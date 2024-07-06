@@ -1,0 +1,37 @@
+.bootstrap {
+    display: flex;
+    flex-direction: column;
+
+    @include breakpoint(md, max) {
+
+    }
+}
+
+.loading {
+    display: flex;
+    
+    @include breakpoint(md, max) {
+        width: 64px;
+        height: 64px;
+    }
+}
+.progression-wrapper {
+    width: 400px;
+    @include breakpoint(md, max) {
+        width: 200px;
+    }
+    
+    height: 16px;
+    display: flex;
+    border-radius: 4px;
+    background-color: #D6D3D1;
+    margin-top: 2rem;
+}
+
+.progression {
+    width: 16px;
+    border-radius: 4px;
+    transition: width 1s ease-in-out;
+    background-color: #404040;
+    
+}

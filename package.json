@@ -1,0 +1,20 @@
+{
+  "name": "gregoire2tours",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "bun --bun vite",
+    "build": "bun -b vite build --base 'greg/'",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "@types/three": "^0.165.0",
+    "typescript": "^5.2.2",
+    "vite": "^5.2.0"
+  },
+  "dependencies": {
+    "sass": "^1.77.5",
+    "three": "^0.165.0"
+  }
+}

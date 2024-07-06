@@ -1,0 +1,27 @@
+.home {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    img {
+        width: 200px;
+        border-radius: 8px;
+    }
+
+    h1 {
+        text-align: center;
+        margin-top: 2rem;
+    }
+
+    button {
+        margin-top: 1rem;
+        padding: .5rem 1rem;
+        border-radius: 4px;
+        outline: none;
+        border: none;
+
+        &:active {
+            transform: translateY(2px);
+        }
+    }
+}
