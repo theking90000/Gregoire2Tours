@@ -58,7 +58,7 @@ export class HudElement<T extends HTMLElement = HTMLDivElement> extends Hud {
   }
 
   public updateStyle() {
-    this._element.style.position = "absolute";
+    this._element.style.position = "fixed";
     this._element.style.top = `${this.position.y}px`;
     if (this.position.x < 0) {
       this._element.style.right = `${-this.position.x}px`;
