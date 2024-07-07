@@ -1,36 +1,41 @@
 import { FlyControls, OrbitControls } from "three/examples/jsm/Addons.js";
 import { GameEngine } from "./engine";
 
-import { world } from "./greg";
-import { Entity } from "./entity";
+import { world, newWorld } from "./greg";
 
 const app = document.querySelector("#app")!;
 
 /** load resources */
 
 globalThis.startGame = () => {
-  const canvas = document.createElement("canvas");
-  canvas.classList.add("game-canvas");
-  app.appendChild(canvas);
+  const h = document.querySelector("#home") as HTMLDivElement;
+
+  h.style.zIndex = "0";
+  // @ts-ignore
+  if (globalThis.engine) {
+    // @ts-ignore
+    globalThis.engine.destroy();
+  }
+
+  // @ts-ignore
+  let canvas = globalThis.canvas;
+  if (!canvas) {
+    canvas = document.createElement("canvas");
+    canvas.classList.add("game-canvas");
+    canvas.style.zIndex = "10";
+    app.appendChild(canvas);
+    // @ts-ignore
+    globalThis.canvas = canvas;
+  }
 
   const engine = new GameEngine(canvas);
+  // @ts-ignore
+  globalThis.engine = engine;
 
+  const world = newWorld();
   engine.setWorld(world);
+  world.onEnd = () => {
+    h.style.zIndex = "100";
+  };
   engine.start();
-
-  /** debgug */
-  console.log("world", world);
-  console.log("engine", engine.renderer.domElement);
-  const controls = new OrbitControls(
-    (world as any).camera,
-    (engine as any).renderer.domElement
-  );
-  world.addEntity({
-    tick() {
-      controls.target.set(0, 0, 0);
-      controls.update();
-    },
-    _injectWorld() {},
-    render() {},
-  });
 };

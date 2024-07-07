@@ -13,6 +13,14 @@ export class Hud {
     this._elements.add(element);
     return element;
   }
+
+  destroy() {
+    console.log("destroy", this._elements.size);
+    for (const element of this._elements) {
+      element.destroy();
+    }
+    this._elements.clear();
+  }
 }
 
 type Position = { x: number; y: number };
@@ -27,6 +35,11 @@ export class HudElement<T extends HTMLElement = HTMLDivElement> extends Hud {
     super(_container);
     this.createElement();
     this._container.appendChild(this._element);
+  }
+
+  destroy(): void {
+    super.destroy();
+    this._element.remove();
   }
 
   protected createElement() {

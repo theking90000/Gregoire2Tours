@@ -118,4 +118,10 @@ export class GameEngine extends Listenable {
     this._tSwipe = false;
     this._tSwipeKey = undefined;
   }
+
+  destroy(): void {
+    this._state = EngineState.STOPPED;
+    this.hud.destroy();
+    this.cleanUp();
+  }
 }

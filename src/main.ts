@@ -60,7 +60,7 @@ const gregImg = pushResource(
 
 function loadTitleScreen() {
   app.innerHTML = `
-    <div class="home">
+    <div class="home" id="home" style="z-index: 100">
         <h1>Grégoire de Tour (2 tours)</h1>
         <button onclick="startGame()">Lancer le jeu</button>
     </div>

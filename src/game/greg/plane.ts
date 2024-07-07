@@ -30,7 +30,7 @@ export class Plane extends Entity3D {
     super(null);
 
     plane.onLoad((object) => {
-      this.setObject(object.scene);
+      this.setObject(object.scene.clone(true));
       //this.setObject(object.scene);
       this.normalize();
       //object.scene.rotation.y = Math.PI;

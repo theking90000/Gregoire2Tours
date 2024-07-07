@@ -11,7 +11,12 @@ import { World } from "../world";
 import { Plane } from "./plane";
 import { Tower } from "./tower";
 import { ProceduralGeneration, Tile } from "./generation";
-import { AnimateFn, AnimateGif, HudCanvasElement, HudElement } from "../hud";
+import {
+  type AnimateFn,
+  AnimateGif,
+  type HudCanvasElement,
+  HudElement,
+} from "../hud";
 
 const SPANW_DISTANCE = 10;
 
@@ -26,6 +31,8 @@ export class Greg2TourWorld extends World<PerspectiveCamera> {
   private _scoreElement: HudElement | undefined = undefined;
   private _explosionGif: AnimateFn | undefined = undefined;
   private _explosionHud: HudCanvasElement | undefined = undefined;
+
+  public onEnd: () => void = () => {};
 
   constructor() {
     super(new PerspectiveCamera(75, 1, 0.01, 1000), new Scene());
@@ -67,6 +74,12 @@ export class Greg2TourWorld extends World<PerspectiveCamera> {
     if (this._collision) {
       // handle game over
       this._explosionHud?.render(this._explosionGif?.(t - this._collision));
+
+      if (t - this._collision > 1000) {
+        this.onEnd();
+        this.onEnd = () => {};
+      }
+
       return;
     }
 
@@ -98,7 +111,7 @@ export class Greg2TourWorld extends World<PerspectiveCamera> {
         (window.innerWidth - 400) / 2,
         (window.innerHeight -
           400 +
-          -80 * (1 + this.plane.group.position.z / 4)) /
+          -80 * (1 + this.plane.group.position.z / 8)) /
           2
       );
     }
@@ -163,7 +176,7 @@ export class Greg2TourWorld extends World<PerspectiveCamera> {
 
   private updateScore() {
     if (!this._scoreElement) {
-      this._scoreElement = new HudElement(document.body);
+      this._scoreElement = this.engine!.hud.createChild();
       this._scoreElement.style({ color: "white", fontSize: "40px" });
     }
     this._scoreElement.setPosition(-10, 10);
