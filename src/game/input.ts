@@ -3,6 +3,11 @@ const KeyBindings = {
   KeyS: "BACKWARD",
   KeyA: "LEFT",
   KeyD: "RIGHT",
+
+  ArrowUp: "FORWARD",
+  ArrowDown: "BACKWARD",
+  ArrowLeft: "LEFT",
+  ArrowRight: "RIGHT",
 } as const;
 
 export function translateKey(key: string): string {
