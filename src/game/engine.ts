@@ -2,6 +2,7 @@ import { Renderer, WebGLRenderer } from "three";
 import { World } from "./world";
 import { Listenable } from "./utils";
 import { translateKey, translateTouch } from "./input";
+import { Hud } from "./hud";
 
 export enum EngineState {
   RUNNING,
@@ -22,9 +23,12 @@ export class GameEngine extends Listenable {
   private _tSwipe: boolean = false;
   private _tSwipeKey: string | undefined;
 
+  public readonly hud: Hud;
+
   constructor(element: HTMLCanvasElement) {
     super();
     this.renderer = new WebGLRenderer({ canvas: element });
+    this.hud = new Hud(element.parentElement as HTMLDivElement);
 
     this._resize();
     this.listen(window, "resize", this._resize.bind(this));

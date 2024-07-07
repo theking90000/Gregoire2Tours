@@ -11,6 +11,7 @@ import { World } from "../world";
 import { Plane } from "./plane";
 import { Tower } from "./tower";
 import { ProceduralGeneration, Tile } from "./generation";
+import { HudElement } from "../hud";
 
 const SPANW_DISTANCE = 10;
 
@@ -21,6 +22,8 @@ export class Greg2TourWorld extends World<PerspectiveCamera> {
   private generation: ProceduralGeneration = new ProceduralGeneration();
 
   private _collision: number | undefined = undefined;
+  private _score = 0;
+  private _scoreElement: HudElement | undefined = undefined;
 
   constructor() {
     super(new PerspectiveCamera(75, 1, 0.01, 1000), new Scene());
@@ -53,6 +56,15 @@ export class Greg2TourWorld extends World<PerspectiveCamera> {
       this.plane.group.position.y - this.plane.planeUpCorrection,
       this.plane.group.position.z
     );
+    this._score = Math.floor(
+      (this.plane.speed * (this._collision ? this._collision : t)) / 10
+    );
+    this.updateScore();
+
+    if (this._collision) {
+      // handle game over
+      return;
+    }
 
     // Spawn tower
     if (this.lastSpawn - this.plane.group.position.z <= SPANW_DISTANCE) {
@@ -128,5 +140,15 @@ export class Greg2TourWorld extends World<PerspectiveCamera> {
       }
     }
     return false;
+  }
+
+  private updateScore() {
+    if (!this._scoreElement) {
+      this._scoreElement = new HudElement(document.body);
+      this._scoreElement.style({ color: "white", fontSize: "40px" });
+    }
+    this._scoreElement.setPosition(-10, 10);
+    this._scoreElement.setSize(200, 50);
+    this._scoreElement.setText(`Score: ${this._score}`);
   }
 }
