@@ -34,8 +34,16 @@ globalThis.startGame = () => {
 
   const world = newWorld();
   engine.setWorld(world);
-  world.onEnd = () => {
+  world.onEnd = (score) => {
     h.style.zIndex = "100";
+    h.style.color = "white";
+    let txt = document.querySelector("#score");
+    if (!txt) {
+      txt = document.createElement("div");
+      txt.id = "score";
+      h.appendChild(txt);
+    }
+    txt.textContent = `Score: ${score}`;
   };
   engine.start();
 };

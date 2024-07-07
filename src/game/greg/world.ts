@@ -32,7 +32,7 @@ export class Greg2TourWorld extends World<PerspectiveCamera> {
   private _explosionGif: AnimateFn | undefined = undefined;
   private _explosionHud: HudCanvasElement | undefined = undefined;
 
-  public onEnd: () => void = () => {};
+  public onEnd: (score: number) => void = () => {};
 
   constructor() {
     super(new PerspectiveCamera(75, 1, 0.01, 1000), new Scene());
@@ -76,7 +76,7 @@ export class Greg2TourWorld extends World<PerspectiveCamera> {
       this._explosionHud?.render(this._explosionGif?.(t - this._collision));
 
       if (t - this._collision > 1000) {
-        this.onEnd();
+        this.onEnd(this._score);
         this.onEnd = () => {};
       }
 
