@@ -55,7 +55,7 @@ void start(FileSlot& slot) noexcept {
     slot.download         = emscripten_fetch(&attributes, slot.location.c_str());
 }
 
-void update(std::span<FileSlot> /*slots*/) noexcept {
+void update(std::span<FileSlot> /*slots*/, const SimulatedNetwork& /*network*/) noexcept {
     // The browser delivers the downloads by itself.
 }
 
@@ -67,5 +67,13 @@ void abort(FileSlot& slot) noexcept {
 }
 
 } // namespace g2t::platform::file_backend
+
+namespace g2t::platform {
+
+SimulatedNetwork simulated_network_from_environment() noexcept {
+    return {}; // the browser has its own throttling (developer tools)
+}
+
+} // namespace g2t::platform
 
 #endif

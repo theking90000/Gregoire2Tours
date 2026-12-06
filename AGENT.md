@@ -201,9 +201,10 @@ appelant.
 | Événements → ordres du jeu (`sim::Controls`, `kKeyBindings`), ordres horodatés (`TimedCommand`, `CommandClock`) | `g2t/sim/controls.hpp`, `g2t/sim/command.hpp` |
 | Lire un `.glb` en maillage CPU (`load_glb`, `Mesh`, `Vertex`, `Rgba8`) ; un maillage nommé par nœud racine (`load_glb_parts`, ex. fichier des silhouettes) | `g2t/assets/gltf.hpp`, `g2t/assets/mesh.hpp` |
 | Identifiant compact d'un asset (`AssetId`, `asset_id("plane.airliner")` constexpr), catalogue des modèles (`Catalog::parse`, `find`, `Entry`, `Model`, `Category`) | `g2t/assets/asset_id.hpp`, `g2t/assets/catalog.hpp` |
-| Charger le catalogue, les silhouettes et les modèles indispensables au démarrage, avec progression ; retrouver un modèle ou sa silhouette par `AssetId` (`Library`) | `g2t/assets/library.hpp` |
+| Charger le catalogue, les silhouettes et les modèles indispensables au démarrage, avec progression, puis les autres en arrière-plan par priorité (`request(id, priorité)`) ; retrouver un modèle ou sa silhouette par `AssetId`, son état (`Library`, `LoadState`) | `g2t/assets/library.hpp` |
+| File de téléchargement par priorité avec limite de téléchargements simultanés, sans allocation (`StreamQueue`) | `g2t/assets/stream_queue.hpp` |
 | Écran de chargement du navigateur : progression, fermeture, erreur (`LoadingScreen`, sans effet en natif) | `g2t/platform/loading_screen.hpp` |
-| Lire un fichier sans bloquer (disque en natif, `fetch` sur le web), progression, erreurs lisibles (`FileLoader`, `default_asset_root()`) | `g2t/platform/file.hpp` |
+| Lire un fichier sans bloquer (disque en natif, `fetch` sur le web), progression, erreurs lisibles (`FileLoader`, `default_asset_root()`) ; réseau lent simulé en natif (`SimulatedNetwork`, `G2T_NETWORK_LATENCY_MS`, `G2T_NETWORK_KBPS`) | `g2t/platform/file.hpp` |
 | Assertions, logs | `g2t/core/assert.hpp`, `g2t/core/log.hpp` |
 
 Les exemples d'usage sont dans la section « Interfaces » de chaque fiche de chantier

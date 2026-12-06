@@ -1,0 +1,150 @@
+{
+  "version": 1,
+  "silhouettes": "models/silhouettes.glb",
+  "assets": [
+    {
+      "id": "first",
+      "category": "building",
+      "essential": true,
+      "variants": [
+        {
+          "file": "models/box.glb",
+          "silhouette": "building.tall",
+          "bounds": {
+            "min": [
+              -1,
+              0,
+              -1
+            ],
+            "max": [
+              1,
+              1,
+              1
+            ]
+          },
+          "triangles": 58
+        }
+      ]
+    },
+    {
+      "id": "a",
+      "category": "building",
+      "essential": false,
+      "variants": [
+        {
+          "file": "models/box.glb",
+          "silhouette": "building.tall",
+          "bounds": {
+            "min": [
+              -1,
+              0,
+              -1
+            ],
+            "max": [
+              1,
+              1,
+              1
+            ]
+          },
+          "triangles": 58
+        }
+      ]
+    },
+    {
+      "id": "b",
+      "category": "building",
+      "essential": false,
+      "variants": [
+        {
+          "file": "models/box.glb",
+          "silhouette": "building.tall",
+          "bounds": {
+            "min": [
+              -1,
+              0,
+              -1
+            ],
+            "max": [
+              1,
+              1,
+              1
+            ]
+          },
+          "triangles": 58
+        }
+      ]
+    },
+    {
+      "id": "missing",
+      "category": "building",
+      "essential": false,
+      "variants": [
+        {
+          "file": "models/missing.glb",
+          "silhouette": "plane.airliner",
+          "bounds": {
+            "min": [
+              -1,
+              0,
+              -1
+            ],
+            "max": [
+              1,
+              1,
+              1
+            ]
+          },
+          "triangles": 58
+        }
+      ]
+    },
+    {
+      "id": "corrupt",
+      "category": "building",
+      "essential": false,
+      "variants": [
+        {
+          "file": "models/corrupt.glb",
+          "silhouette": "building.tall",
+          "bounds": {
+            "min": [
+              -1,
+              0,
+              -1
+            ],
+            "max": [
+              1,
+              1,
+              1
+            ]
+          },
+          "triangles": 58
+        }
+      ]
+    },
+    {
+      "id": "c",
+      "category": "building",
+      "essential": false,
+      "variants": [
+        {
+          "file": "models/box.glb",
+          "silhouette": "building.tall",
+          "bounds": {
+            "min": [
+              -1,
+              0,
+              -1
+            ],
+            "max": [
+              1,
+              1,
+              1
+            ]
+          },
+          "triangles": 58
+        }
+      ]
+    }
+  ]
+}

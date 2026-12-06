@@ -65,6 +65,17 @@ private:
 
 class Game final : public platform::Application {
 public:
+    Game() {
+        // Natively, G2T_NETWORK_LATENCY_MS / G2T_NETWORK_KBPS make files
+        // arrive like slow downloads: the way to watch the loading.
+        const platform::SimulatedNetwork network = platform::simulated_network_from_environment();
+        if (network.is_active()) {
+            log::info("files: simulated network, {:.0f} ms per file, {:.0f} KB/s",
+                      network.latency * 1000.0, network.bytes_per_second / 1024.0);
+            files_.simulate_network(network);
+        }
+    }
+
     void init() override { graphics_.emplace(); }
 
     void frame(Seconds frame_time, Seconds now, const input::EventQueue& events) override {
@@ -114,6 +125,7 @@ public:
 private:
     // Startup loading: progress on the browser's loading screen (logged
     // natively by the library), which closes once the essentials are in.
+    // The other models then stream in the background (logged as they come).
     void load_assets(Seconds now) {
         files_.update();
         library_.update(now);

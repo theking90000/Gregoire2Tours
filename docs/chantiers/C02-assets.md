@@ -319,6 +319,35 @@ On ne les voit pas encore dans le jeu : c'est C01.
     démarrage et est journalisé.
   - Journal : une ligne par fichier lu (taille, pourcentage), puis
     `assets: startup ready in 0.02 s: 3 files, 53.3 KB`.
+- **Streaming** (T6, `g2t/assets/library.hpp`) : dès que le démarrage est prêt, tous
+  les modèles non indispensables partent dans une file, à la priorité de fond (0).
+
+  ```cpp
+  assets::Library library{files, "catalog.json", /*max_downloads=*/2};
+  library.request(asset_id("building.tall"), 10); // plus tôt : priorité plus haute (possible dès le catalogue lu)
+  library.request(id, -5);                         // plus tard, tant qu'il attend dans la file
+  library.state(id);                               // Absent, Loading (en file ou en cours), Ready, Failed
+  library.model(id);                               // nul tant qu'il n'est pas Ready : afficher silhouette(id)
+  library.downloads_in_flight(); library.queued_count();
+  ```
+
+  - Priorité plus haute d'abord, à égalité premier demandé premier servi ; au plus
+    `max_downloads` téléchargements simultanés (2 par défaut). Un modèle en cours, prêt
+    ou en échec n'est plus touché par `request`.
+  - Échec (fichier absent, `.glb` invalide) : `Failed`, la silhouette reste,
+    `[warn] assets: <id> failed, silhouette kept: …` ; jamais réessayé, la partie
+    continue.
+  - Journal : `assets: streaming N models in the background, 2 at a time`, puis
+    `assets: building.tall streamed: models/tower.glb (6.1 KB, 58 triangles), 0.57 s after startup`.
+  - Mémoire : la file (`assets::StreamQueue`, `g2t/assets/stream_queue.hpp`, logique
+    pure) est allouée une fois à la lecture du catalogue ; une frame sans arrivée
+    n'alloue rien (testé). Un modèle alloue à son arrivée (octets, maillage).
+- **Réseau simulé en natif** (T6, `g2t/platform/file.hpp`) :
+  `FileLoader::simulate_network({.latency = 0.4, .bytes_per_second = 40 * 1024})`, ou par
+  l'environnement : `G2T_NETWORK_LATENCY_MS=800 G2T_NETWORK_KBPS=20 just dev`
+  (`platform::simulated_network_from_environment()`, appliqué par `app/main.cpp`).
+  Chaque fichier attend la latence (une erreur aussi), puis arrive au débit donné avec
+  sa progression. Sans effet sur le web : utiliser le bridage des outils du navigateur.
 - `g2t/platform/loading_screen.hpp` (T5) : `platform::LoadingScreen` (un par jeu),
   `show_progress(f)`, `hide()`, `show_error(message)`. Seul un changement (au pour cent
   près) passe au JS, et plus rien une fois l'écran fermé. Natif : sans effet. Web :
@@ -362,7 +391,7 @@ On ne les voit pas encore dans le jeu : c'est C01.
   l'écran de chargement du navigateur (pont web) et journalisée en natif. Un message
   clair s'affiche si un fichier indispensable manque. *(critère : barre de progression
   réelle sur téléphone ; démarrage natif sans erreur)*
-- [ ] T6 — **Streaming en arrière-plan** : file de chargement par priorité, demande et
+- [x] T6 — **Streaming en arrière-plan** : file de chargement par priorité, demande et
   changement de priorité par identifiant, états des modèles, téléchargements
   simultanés limités, échec sans plantage. Une latence simulée en natif permet de
   vérifier le comportement sans réseau lent. *(critère : tests de la file (ordre,
@@ -469,3 +498,14 @@ On ne les voit pas encore dans le jeu : c'est C01.
 - 2026-12-06 — T5 vérifié par l'utilisateur : chargement correct sur téléphone et sur
   ordinateur avec une connexion bridée (« 3G »), le labo s'affiche ensuite. Hausse du
   `.wasm` acceptée pour l'instant (notée en §7 de la roadmap pour C20).
+- 2026-12-06 — T6 fait. `assets::StreamQueue` (priorités, ordre d'arrivée, limite de
+  téléchargements), streaming dans `Library` (`request`, états, échec sans plantage,
+  silhouette gardée), réseau simulé natif (`SimulatedNetwork`, variables
+  `G2T_NETWORK_LATENCY_MS` / `G2T_NETWORK_KBPS`). Tests : file (ordre, priorités,
+  changement de priorité, limite, pas d'allocation), streaming sur un catalogue de test
+  (`tests/data/streaming/` : priorités, deux échecs), frames sans allocation, réseau
+  simulé. Vérifié : en natif avec `G2T_NETWORK_LATENCY_MS=400 G2T_NETWORK_KBPS=40`,
+  `building.tall` arrive 0,57 s après le démarrage ; sur le web (Chrome sans écran),
+  la ligne `building.tall streamed` suit `startup ready`. Piège : `tests/data/streaming/`
+  contient des copies de `tower.glb` et `silhouettes.glb` ; seuls les noms des
+  silhouettes comptent, rien à régénérer quand les vrais changent.

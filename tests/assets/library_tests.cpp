@@ -1,6 +1,7 @@
 #include <g2t/assets/library.hpp>
 
 #include <doctest/doctest.h>
+#include <support/allocations.hpp>
 
 #include <string>
 
@@ -47,15 +48,15 @@ TEST_CASE("library: the game's catalog, silhouettes and essential models load at
     REQUIRE(library.silhouette(kPlane) != nullptr);
     CHECK(library.silhouette(kPlane)->triangle_count() == 12);
 
-    // Not essential: only its silhouette for now.
+    // Not essential: its silhouette at once, the model in the background.
     constexpr assets::AssetId kTall = asset_id("building.tall");
-    CHECK(library.state(kTall) == LoadState::Absent);
+    CHECK(library.state(kTall) == LoadState::Loading);
     CHECK(library.model(kTall) == nullptr);
     CHECK(library.silhouette(kTall) != nullptr);
 
     CHECK(library.state(asset_id("nothing")) == LoadState::Absent);
     CHECK(library.startup_bytes() > 50'000);
-    CHECK(files.active_count() == 0);
+    CHECK(files.active_count() == 1); // the background download
     library.log_catalog();
 }
 
@@ -85,4 +86,130 @@ TEST_CASE("library: an invalid catalog fails the startup with the catalog's mess
     REQUIRE(library.startup_state() == LoadState::Failed);
     CHECK(library.error().message.starts_with(
         R"(invalid.json: assets[1] "building.tall": category)"));
+}
+
+// ---------------------------------------------------------------- streaming
+
+namespace {
+
+constexpr assets::AssetId kA       = asset_id("a");
+constexpr assets::AssetId kB       = asset_id("b");
+constexpr assets::AssetId kC       = asset_id("c");
+constexpr assets::AssetId kMissing = asset_id("missing");
+constexpr assets::AssetId kCorrupt = asset_id("corrupt");
+
+// One frame of the game: files first, then the library.
+void frame(platform::FileLoader& files, Library& library) {
+    files.update();
+    library.update(0.0);
+}
+
+} // namespace
+
+TEST_CASE("library: non-essential models stream in after the startup") {
+    platform::FileLoader files;
+    Library              library(files);
+    constexpr auto       kTall = asset_id("building.tall");
+    run_startup(files, library);
+    REQUIRE(library.startup_state() == LoadState::Ready);
+    CHECK(library.state(kTall) == LoadState::Loading); // asked for as soon as the startup ended
+    CHECK(library.downloads_in_flight() == 1);
+
+    frame(files, library);
+    CHECK(library.state(kTall) == LoadState::Ready);
+    REQUIRE(library.model(kTall) != nullptr);
+    CHECK(library.model(kTall)->triangle_count() == 58);
+    CHECK(library.downloads_in_flight() == 0);
+}
+
+TEST_CASE("library: background downloads follow the priorities, one at a time") {
+    platform::FileLoader files{std::string(G2T_TEST_DATA_DIR) + "streaming"};
+    Library              library(files, "catalog.json", 1);
+
+    frame(files, library); // the catalog
+    REQUIRE(library.catalog() != nullptr);
+    // Asked for before the end of the startup: they wait for it.
+    CHECK(library.request(kC, 5));
+    CHECK(library.request(kB, 1));
+    CHECK_FALSE(library.request(asset_id("unknown")));
+    CHECK(library.state(kC) == LoadState::Loading);
+    CHECK(library.downloads_in_flight() == 0);
+
+    run_startup(files, library);
+    REQUIRE_MESSAGE(library.startup_state() == LoadState::Ready, library.error().message);
+    // The startup queued the rest at the background priority (0), after c and b.
+    CHECK(library.downloads_in_flight() == 1);
+    CHECK(library.queued_count() == 4);
+
+    // "Needed soon": a moves ahead of b while it still waits.
+    CHECK(library.request(kA, 3));
+
+    frame(files, library);
+    CHECK(library.state(kC) == LoadState::Ready);
+    CHECK(library.state(kA) == LoadState::Loading);
+    CHECK(library.state(kB) == LoadState::Loading);
+
+    frame(files, library);
+    CHECK(library.state(kA) == LoadState::Ready);
+    CHECK(library.state(kB) == LoadState::Loading);
+
+    frame(files, library);
+    CHECK(library.state(kB) == LoadState::Ready);
+    CHECK(library.state(kMissing) == LoadState::Loading); // queued first at priority 0
+
+    frame(files, library);
+    frame(files, library);
+    CHECK(library.queued_count() == 0);
+    CHECK(library.downloads_in_flight() == 0);
+}
+
+TEST_CASE("library: a failed background model keeps its silhouette") {
+    platform::FileLoader files{std::string(G2T_TEST_DATA_DIR) + "streaming"};
+    Library              library(files, "catalog.json", 2);
+    run_startup(files, library);
+    REQUIRE(library.startup_state() == LoadState::Ready);
+    CHECK(library.downloads_in_flight() == 2); // the limit
+
+    for (int i = 0; i < 5; ++i) {
+        frame(files, library);
+    }
+    CHECK(library.startup_state() == LoadState::Ready); // never fails the game
+    CHECK(library.state(kMissing) == LoadState::Failed);
+    CHECK(library.model(kMissing) == nullptr);
+    CHECK(library.silhouette(kMissing) != nullptr);
+    CHECK(library.state(kCorrupt) == LoadState::Failed);
+    CHECK(library.silhouette(kCorrupt) != nullptr);
+    CHECK(library.state(kC) == LoadState::Ready);
+
+    // Not retried.
+    CHECK(library.request(kMissing, 9));
+    CHECK(library.state(kMissing) == LoadState::Failed);
+}
+
+TEST_CASE("library: frames without arrivals do not allocate") {
+    platform::FileLoader files{std::string(G2T_TEST_DATA_DIR) + "streaming"};
+    Library              library(files, "catalog.json", 2);
+    run_startup(files, library);
+    REQUIRE(library.startup_state() == LoadState::Ready);
+
+    // Downloads under way but nothing arrives yet.
+    files.simulate_network({.latency = 60.0, .bytes_per_second = 0.0});
+    library.request(kA, 1); // queued, not yet started: no allocation either
+    usize before = g2t::testing::allocation_count();
+    for (int i = 0; i < 3; ++i) {
+        frame(files, library);
+    }
+    CHECK(g2t::testing::allocation_count() == before);
+    CHECK(library.downloads_in_flight() == 2);
+
+    // Everything in: idle frames.
+    files.simulate_network({});
+    for (int i = 0; i < 6; ++i) {
+        frame(files, library);
+    }
+    before = g2t::testing::allocation_count();
+    for (int i = 0; i < 3; ++i) {
+        frame(files, library);
+    }
+    CHECK(g2t::testing::allocation_count() == before);
 }

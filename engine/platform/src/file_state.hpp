@@ -18,7 +18,9 @@ struct FileSlot {
     FileProgress progress;
     FileData     data;
     FileError    error;
-    void*        download = nullptr; // the browser's fetch while it runs
+    void*        download     = nullptr; // the browser's fetch while it runs
+    f64          requested_at = 0.0;     // natively, for a simulated network (seconds)
+    bool         staged       = false;   // natively: read, `data` arriving slowly
 
     void succeed(FileData bytes) noexcept;
     void fail(FileErrorKind kind, u16 http_status = 0) noexcept;
@@ -26,6 +28,7 @@ struct FileSlot {
 
 struct FileLoader::State {
     std::string                                    root;
+    SimulatedNetwork                               network;
     std::array<FileSlot, FileLoader::kMaxRequests> slots;
 };
 
@@ -37,7 +40,7 @@ namespace file_backend {
 void start(FileSlot& slot) noexcept;
 
 // Called by FileLoader::update().
-void update(std::span<FileSlot> slots) noexcept;
+void update(std::span<FileSlot> slots, const SimulatedNetwork& network) noexcept;
 
 // The slot is forgotten while still Pending.
 void abort(FileSlot& slot) noexcept;

@@ -2,9 +2,11 @@
 
 #include <doctest/doctest.h>
 
+#include <chrono>
 #include <cstring>
 #include <string>
 #include <string_view>
+#include <thread>
 #include <vector>
 
 using namespace g2t;
@@ -106,4 +108,37 @@ TEST_CASE("file loader: requests are limited, and freed slots are reused") {
     loader.update();
     CHECK(loader.status(again) == FileStatus::Ready);
     CHECK(loader.status(requests.back()) == FileStatus::Ready);
+}
+
+TEST_CASE("file loader: a simulated network delays files, then delivers them in pieces") {
+    FileLoader loader{G2T_TEST_DATA_DIR};
+    loader.simulate_network({.latency = 0.05, .bytes_per_second = 100.0}); // 20 bytes: 0.2 s
+    const FileRequest file    = must_request(loader, "hello.txt");
+    const FileRequest missing = must_request(loader, "nothing.bin");
+
+    loader.update();
+    CHECK(loader.status(file) == FileStatus::Pending);
+    CHECK(loader.status(missing) == FileStatus::Pending); // errors wait for the latency too
+    CHECK(loader.progress(file).total == 0);              // size unknown before the "headers"
+
+    std::this_thread::sleep_for(std::chrono::milliseconds(120));
+    loader.update();
+    CHECK(loader.status(missing) == FileStatus::Failed);
+    REQUIRE(loader.status(file) == FileStatus::Pending);
+    CHECK(loader.progress(file).total == 20);
+    CHECK(loader.progress(file).loaded > 0);
+    CHECK(loader.progress(file).loaded < 20);
+
+    for (int i = 0; i < 100 && loader.status(file) == FileStatus::Pending; ++i) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        loader.update();
+    }
+    const auto result = loader.take(file);
+    REQUIRE(result);
+    CHECK(as_text(*result) == "Hello, file loader!\n");
+}
+
+TEST_CASE("file loader: no simulated network unless the environment asks") {
+    CHECK_FALSE(platform::SimulatedNetwork{}.is_active());
+    CHECK(platform::SimulatedNetwork{.latency = 0.5, .bytes_per_second = 0.0}.is_active());
 }

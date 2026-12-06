@@ -74,6 +74,7 @@ std::optional<FileRequest> FileLoader::request(std::string_view path) {
         slot.progress = {};
         slot.data     = {};
         slot.error    = {};
+        slot.staged   = false;
         file_backend::start(slot);
         return FileRequest{.slot = index, .generation = slot.generation};
     }
@@ -81,7 +82,7 @@ std::optional<FileRequest> FileLoader::request(std::string_view path) {
 }
 
 void FileLoader::update() noexcept {
-    file_backend::update(state_->slots);
+    file_backend::update(state_->slots, state_->network);
 }
 
 namespace {
@@ -136,6 +137,10 @@ usize FileLoader::active_count() const noexcept {
         count += slot.used ? 1 : 0;
     }
     return count;
+}
+
+void FileLoader::simulate_network(SimulatedNetwork network) noexcept {
+    state_->network = network;
 }
 
 std::string_view FileLoader::root() const noexcept {

@@ -60,6 +60,25 @@ struct FileRequest {
     friend constexpr bool operator==(const FileRequest&, const FileRequest&) noexcept = default;
 };
 
+// Makes native disk reads behave like downloads, to see loading screens and
+// background streaming without a slow network: each file waits `latency`,
+// then arrives at `bytes_per_second` (0: at once), with its progress. No
+// effect in the browser, where the browser's own throttling does that.
+struct SimulatedNetwork {
+    Seconds latency          = 0.0;
+    f64     bytes_per_second = 0.0;
+
+    [[nodiscard]] constexpr bool is_active() const noexcept {
+        return latency > 0.0 || bytes_per_second > 0.0;
+    }
+};
+
+// The simulated network asked for by the environment, natively:
+// G2T_NETWORK_LATENCY_MS (per file) and G2T_NETWORK_KBPS (kilobytes per
+// second), e.g. `G2T_NETWORK_LATENCY_MS=800 G2T_NETWORK_KBPS=20 just dev`.
+// Inactive when neither is set, and always in the browser.
+[[nodiscard]] SimulatedNetwork simulated_network_from_environment() noexcept;
+
 // Where the game's assets live: `assets/` of the source tree in a native
 // build, `<web base>assets/` (`/greg/assets/`) in the browser.
 [[nodiscard]] std::string_view default_asset_root() noexcept;
@@ -96,6 +115,10 @@ public:
     // Natively, reads the files requested since the last call. Call it once
     // per frame.
     void update() noexcept;
+
+    // Natively, from now on, files arrive like downloads (see
+    // SimulatedNetwork). Ignored in the browser.
+    void simulate_network(SimulatedNetwork network) noexcept;
 
     [[nodiscard]] FileStatus   status(FileRequest request) const noexcept;
     [[nodiscard]] FileProgress progress(FileRequest request) const noexcept;

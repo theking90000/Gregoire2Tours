@@ -31,12 +31,13 @@ constexpr f32 kCatalogShare = 0.05f;
 
 } // namespace
 
-Library::Library(platform::FileLoader& files, std::string catalog_path)
-    : files_(&files), catalog_path_(std::move(catalog_path)) {
-    request(FileKind::Catalog, catalog_path_);
+Library::Library(platform::FileLoader& files, std::string catalog_path, usize max_downloads)
+    : files_(&files), catalog_path_(std::move(catalog_path)),
+      max_downloads_(max_downloads > 0 ? max_downloads : 1) {
+    request_file(FileKind::Catalog, catalog_path_);
 }
 
-void Library::request(FileKind kind, std::string_view path, u32 entry, u32 variant) {
+void Library::request_file(FileKind kind, std::string_view path, u32 entry, u32 variant) {
     const std::optional<platform::FileRequest> request = files_->request(path);
     if (!request) {
         fail(std::format("{}: too many files requested at once", path));
@@ -64,6 +65,10 @@ void Library::fail(std::string message) {
 void Library::update(Seconds now) {
     if (!started_at_) {
         started_at_ = now;
+    }
+    if (startup_ == LoadState::Ready) {
+        update_streaming(now);
+        return;
     }
     if (startup_ != LoadState::Loading) {
         return;
@@ -111,11 +116,113 @@ void Library::update(Seconds now) {
 
     const bool all_done = std::ranges::all_of(startup_files_, &StartupFile::done);
     if (startup_ == LoadState::Loading && catalog_ && all_done) {
-        startup_ = LoadState::Ready;
+        startup_  = LoadState::Ready;
+        ready_at_ = now;
         log::info("assets: startup ready in {:.2f} s: {} files, {:.1f} KB",
                   now - started_at_.value_or(now), startup_files_.size(),
                   kilobytes(startup_bytes()));
+        start_streaming();
+        update_streaming(now);
     }
+}
+
+bool Library::request(AssetId id, Priority priority) {
+    if (!catalog_ || !queue_) {
+        return false;
+    }
+    const Entry* entry = catalog_->find(id);
+    if (entry == nullptr) {
+        return false;
+    }
+    const auto index = static_cast<usize>(entry - catalog_->entries().data());
+    for (usize v = 0; v < entry->variants.size(); ++v) {
+        Slot& slot = slots_[index][v];
+        if (slot.state != LoadState::Absent && !queue_->is_queued(model_index_[index][v])) {
+            continue; // downloading, ready or failed
+        }
+        queue_->push(model_index_[index][v], priority);
+        slot.state = LoadState::Loading;
+    }
+    return true;
+}
+
+void Library::start_streaming() {
+    if (!catalog_ || !queue_) {
+        return; // the startup is Ready only with a catalog
+    }
+    const Catalog&     catalog = *catalog_;
+    const StreamQueue& queue   = *queue_;
+    streaming_                 = true;
+    for (const Entry& entry : catalog.entries()) {
+        if (!entry.essential) {
+            request(entry.id, kBackgroundPriority);
+        }
+    }
+    log::info("assets: streaming {} models in the background, {} at a time", queue.queued_count(),
+              max_downloads_);
+}
+
+void Library::update_streaming(Seconds now) {
+    if (!streaming_ || !catalog_ || !queue_) {
+        return;
+    }
+    const Catalog& catalog = *catalog_;
+    StreamQueue&   queue   = *queue_;
+    // Arrivals first: each frees a download slot.
+    for (usize i = downloads_.size(); i-- > 0;) {
+        if (files_->status(downloads_[i].request) == platform::FileStatus::Pending) {
+            continue;
+        }
+        const Download download = downloads_[i];
+        downloads_[i]           = downloads_.back();
+        downloads_.pop_back();
+        queue.finish(download.model);
+        receive_streamed(download, now);
+    }
+    while (downloads_.size() < max_downloads_) {
+        const std::optional<u32> model = queue.next();
+        if (!model) {
+            break;
+        }
+        const ModelRef ref     = models_[*model];
+        const Model&   file    = catalog.entries()[ref.entry].variants[ref.variant];
+        const auto     request = files_->request(file.file);
+        if (!request) {
+            queue.finish(*model);
+            slots_[ref.entry][ref.variant].state = LoadState::Failed;
+            log::warning("assets: {}: too many files requested at once, silhouette kept",
+                         file.file);
+            continue;
+        }
+        downloads_.push_back({.model = *model, .request = *request});
+    }
+}
+
+void Library::receive_streamed(const Download& download, Seconds now) {
+    if (!catalog_) {
+        return; // streaming needs the catalog
+    }
+    const ModelRef ref   = models_[download.model];
+    const Entry&   entry = catalog_->entries()[ref.entry];
+    const Model&   file  = entry.variants[ref.variant];
+    Slot&          slot  = slots_[ref.entry][ref.variant];
+    auto           bytes = files_->take(download.request);
+    if (!bytes) {
+        slot.state = LoadState::Failed;
+        log::warning("assets: {} failed, silhouette kept: {}", entry.name, bytes.error().message());
+        return;
+    }
+    auto mesh = load_glb(*bytes, file.file);
+    if (!mesh) {
+        slot.state = LoadState::Failed;
+        log::warning("assets: {} failed, silhouette kept: {}", entry.name, mesh.error().message);
+        return;
+    }
+    log::info("assets: {} streamed: {} ({:.1f} KB, {} triangles), {:.2f} s after startup",
+              entry.name, file.file, kilobytes(bytes->size()), mesh->triangle_count(),
+              now - ready_at_);
+    slot.model = std::move(*mesh);
+    slot.state = LoadState::Ready;
 }
 
 void Library::receive_catalog(const platform::FileData& bytes) {
@@ -129,10 +236,20 @@ void Library::receive_catalog(const platform::FileData& bytes) {
     const Catalog& catalog = catalog_.emplace(std::move(*parsed));
 
     slots_.clear();
-    for (const Entry& entry : catalog.entries()) {
-        slots_.emplace_back(entry.variants.size());
+    models_.clear();
+    model_index_.clear();
+    const auto all = catalog.entries();
+    for (u32 e = 0; e < all.size(); ++e) {
+        slots_.emplace_back(all[e].variants.size());
+        model_index_.emplace_back();
+        for (u32 v = 0; v < all[e].variants.size(); ++v) {
+            model_index_.back().push_back(static_cast<u32>(models_.size()));
+            models_.push_back({.entry = e, .variant = v});
+        }
     }
-    request(FileKind::Silhouettes, catalog.silhouettes());
+    queue_.emplace(models_.size(), max_downloads_);
+    downloads_.reserve(max_downloads_);
+    request_file(FileKind::Silhouettes, catalog.silhouettes());
     const auto entries = catalog.entries();
     for (u32 e = 0; e < entries.size(); ++e) {
         if (!entries[e].essential) {
@@ -140,7 +257,7 @@ void Library::receive_catalog(const platform::FileData& bytes) {
         }
         for (u32 v = 0; v < entries[e].variants.size(); ++v) {
             slots_[e][v].state = LoadState::Loading;
-            request(FileKind::Model, entries[e].variants[v].file, e, v);
+            request_file(FileKind::Model, entries[e].variants[v].file, e, v);
         }
     }
 }
