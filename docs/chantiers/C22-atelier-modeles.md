@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Planifié | J1 (atelier et premiers modèles), servira en J2 et J5 | C02 |
+| En cours | J1 (atelier et premiers modèles), servira en J2 et J5 | C02 |
 
 ## Objectif
 

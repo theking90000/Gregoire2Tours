@@ -150,7 +150,7 @@ besoin (pas forcément terminés).
 | C19 | Outils de debug | C01 | À planifier | — |
 | C20 | Plateforme et performance | — | À planifier | — |
 | C21 | Affichage bord à bord et zones sûres | C03 | Terminé | [C21](chantiers/C21-bord-a-bord.md) |
-| C22 | Atelier de modèles 3D | C02 | Planifié | [C22](chantiers/C22-atelier-modeles.md) |
+| C22 | Atelier de modèles 3D | C02 | En cours | [C22](chantiers/C22-atelier-modeles.md) |
 
 ### C01 — Rendu 3D et scène
 Caméra perspective, éclairage simple (directionnel + ambiant teinté), brouillard de
