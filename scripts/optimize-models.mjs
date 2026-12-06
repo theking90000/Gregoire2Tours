@@ -6,8 +6,8 @@
  *
  * - plane.glb: the Sketchfab Boeing 767 (~198k triangles, 395 loose pieces
  *   with an inverted-hull outline) is rebuilt as a clean low-poly model from
- *   measurements of the source, coloured with its palette through vertex
- *   colours. See scripts/plane-model.mjs.
+ *   measurements of the source, with a parametric invented livery in vertex
+ *   colours. See scripts/plane-model.mjs and scripts/generate-plane.mjs.
  * - tower.glb: the source tower is ~25k triangles of loose quads (plus a
  *   plaza and rooftop clutter), which no simplifier can reduce cleanly. It is
  *   rebuilt as a textured box (~60 triangles) using the measured dimensions
@@ -20,11 +20,10 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Document, NodeIO, getBounds } from "@gltf-transform/core";
+import { Document, NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS, EXTTextureWebP } from "@gltf-transform/extensions";
 import {
   dedup,
-  dequantize,
   meshopt,
   prune,
   quantize,
@@ -33,7 +32,8 @@ import {
 } from "@gltf-transform/functions";
 import { MeshoptDecoder, MeshoptEncoder } from "meshoptimizer";
 import draco3d from "draco3d";
-import { buildPlaneMesh } from "./plane-model.mjs";
+import { generatePlane } from "./generate-plane.mjs";
+import { LIVERY } from "./plane-model.mjs";
 
 await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready]);
 
@@ -73,38 +73,9 @@ async function finish(doc, out) {
 
 /* ------------------------------------------------------------------ plane */
 
+/** Default livery; other planes: `bun run generate:plane -- --text … --color …`. */
 async function plane() {
-  const src = await io.read(`${SRC}/boeing767/scene.gltf`);
-  await src.transform(dequantize());
-  const srcBox = getBounds(src.getRoot().listScenes()[0]);
-  console.log(`plane source: ${Math.round(triangleCount(src))} triangles`);
-
-  const mesh = buildPlaneMesh();
-  const doc = new Document();
-  const buffer = doc.createBuffer();
-  const accessor = (type, array) => doc.createAccessor().setType(type).setArray(array).setBuffer(buffer);
-  const material = doc.createMaterial("plane")
-    .setBaseColorFactor([1, 1, 1, 1])
-    .setMetallicFactor(0)
-    .setRoughnessFactor(0.6);
-  const prim = doc.createPrimitive()
-    .setMaterial(material)
-    .setIndices(accessor("SCALAR", mesh.indices))
-    .setAttribute("POSITION", accessor("VEC3", mesh.positions))
-    .setAttribute("NORMAL", accessor("VEC3", mesh.normals))
-    .setAttribute("COLOR_0", accessor("VEC3", mesh.colors));
-  const node = doc.createNode("plane").setMesh(doc.createMesh("plane").addPrimitive(prim));
-  doc.createScene("Scene").addChild(node);
-
-  // The game scales and offsets the model from its bounding box: keep the source's.
-  const box = getBounds(doc.getRoot().listScenes()[0]);
-  for (const k of ["min", "max"])
-    for (let a = 0; a < 3; a++)
-      if (Math.abs(box[k][a] - srcBox[k][a]) > 1)
-        throw new Error(`plane bounding box ${k}[${a}] = ${box[k][a]}, source ${srcBox[k][a]}`);
-  console.log(`  parts: ${mesh.parts.map(([n, t]) => `${n} ${t}`).join(", ")}`);
-
-  await finish(doc, `${OUT}/plane.glb`);
+  await generatePlane(LIVERY, `${OUT}/plane.glb`);
 }
 
 /* ------------------------------------------------------------------ tower */

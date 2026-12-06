@@ -66,7 +66,9 @@ const scenes = results.map((gltf) => {
     sun.position.set(-3, 6, -4);
     scene.add(sun);
   }
-  scene.add(placeLikeGame(gltf.scene));
+  const plane = placeLikeGame(gltf.scene);
+  plane.name = "plane";
+  scene.add(plane);
   return scene;
 });
 const grid = new GridHelper(1000, 1000);
@@ -96,7 +98,7 @@ views.forEach((v, row) => {
 const info = results.map((g, i) => {
   let tris = 0;
   g.scene.traverse((o) => { if (o.isMesh) tris += (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3; });
-  const bb = new Box3().setFromObject(scenes[i].children.at(-1));
+  const bb = new Box3().setFromObject(scenes[i].getObjectByName("plane"));
   const f = (v) => v.toArray().map((x) => x.toFixed(4)).join(",");
   return `${models[i]}: ${tris} tris, in-game box min ${f(bb.min)} max ${f(bb.max)}`;
 });

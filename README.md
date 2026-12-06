@@ -32,7 +32,7 @@ bun run optimize:models  # régénérer les modèles 3D (nécessite ImageMagick)
 - `public/assets/` — modèles 3D optimisés (`.glb`, meshopt) et planche de l'explosion
 - `assets-src/models/` — modèles sources, non servis
 - `scripts/optimize-models.mjs` — génère `plane.glb` et `tower.glb` depuis les sources
-  (`scripts/plane-model.mjs` : géométrie de l'avion)
+  (`scripts/plane-model.mjs` : géométrie et livrée de l'avion, `scripts/generate-plane.mjs` : export)
 - `dev/plane-compare.html` — page de dev (hors build) : compare l'avion source et
   `plane.glb` côte à côte, placés comme dans le jeu (`bun run dev`, puis
   `/dev/plane-compare.html`)
@@ -42,9 +42,21 @@ bun run optimize:models  # régénérer les modèles 3D (nécessite ImageMagick)
 Les fichiers servis sont générés par `bun run optimize:models` : ne pas les
 modifier à la main.
 
-- **Avion** : reconstruit en low-poly (~5k triangles, ~43 Ko, un matériau, couleurs
+- **Avion** : reconstruit en low-poly (~5,6k triangles, ~50 Ko, un matériau, couleurs
   par sommet) à partir de mesures du modèle source (~198k triangles) : mêmes
-  proportions, même boîte englobante, livrée reprise de sa palette.
+  proportions, même boîte englobante. Livrée inventée et paramétrable (nom de la
+  compagnie peint en géométrie, deux bandes de couleur, monogramme sur la dérive) :
+
+  ```sh
+  bun run generate:plane                       # livrée par défaut → public/assets/models/plane.glb
+  bun run generate:plane -- --text "Nordwind" --color "#7B2CBF" \
+    [--accent "#F2A900"] [--monogram "NW"] [--body "#C8CCD2"] [--out autre.glb]
+  ```
+
+  ou en JS : `generatePlane({ text, color, accent?, monogram?, body? }, out)` depuis
+  `scripts/generate-plane.mjs`. Sans `accent`, la teinte opposée de `color` est utilisée ;
+  sans `monogram`, les initiales du nom. La livrée par défaut est `LIVERY` dans
+  `scripts/plane-model.mjs`.
 - **Tour** : reconstruite en volume texturé de 58 triangles, aux dimensions
   mesurées sur le modèle source, avec la bande de façade d'origine (64×512 WebP).
 
@@ -53,7 +65,7 @@ modifier à la main.
 - *boeing 767* par [1883](https://sketchfab.com/1883) —
   [Sketchfab](https://sketchfab.com/3d-models/boeing-767-5c79b4502bb9415a9ce5aa30d93767af),
   licence [CC-BY-4.0](http://creativecommons.org/licenses/by/4.0/) ;
-  `plane.glb` en est une version modifiée (reconstruite en low-poly)
+  `plane.glb` en est une version modifiée (reconstruite en low-poly, livrée différente)
 - Tour : reconstruite à partir d'un modèle de tour dont la source et la licence
   ne sont pas documentées dans le dépôt
 - Police Fixel (MacPaw)

@@ -8,7 +8,8 @@
     "build": "bun -b vite build --base 'greg/'",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "optimize:models": "bun scripts/optimize-models.mjs"
+    "optimize:models": "bun scripts/optimize-models.mjs",
+    "generate:plane": "bun scripts/generate-plane.mjs"
   },
   "devDependencies": {
     "@gltf-transform/core": "4.5.1",
