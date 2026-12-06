@@ -314,3 +314,22 @@ On ne les voit pas encore dans le jeu : c'est C01.
   demande : indispensables au démarrage, le reste en streaming, avec une silhouette
   par modèle chargée d'emblée.
 - 2026-12-06 — Fiche validée, lancement de T1–T3.
+- 2026-12-06 — T1 à T3 faits. `platform::FileLoader` (disque en natif, `emscripten_fetch`
+  sur le web), module `assets` (`load_glb` avec cgltf + meshoptimizer, `Box` dans
+  `core`), catalogue JSON (`Catalog`, `AssetId`, yyjson). Tests natifs, LeakSanitizer
+  désormais actif dans `just test` (macOS le laisse éteint par défaut). Reste : pause ⏸
+  (liste et style des premiers modèles), puis T4–T7. À confirmer : yyjson (Décisions).
+  Pièges :
+  - la quantification de gltf-transform met l'échelle et la position du modèle dans le
+    **nœud** : sans appliquer les transformations des nœuds, l'avion tient dans un cube
+    de ±1 ;
+  - le web n'a pu être vérifié qu'à la compilation : Vite ne sert pas encore `assets/`
+    sous `/greg/assets/` (T5). D'ici là, `kLogFiles` dans `app/main.cpp` montre sur le
+    web un échec propre (HTTP 404)… ou, si le serveur renvoie sa page HTML pour un
+    fichier absent, un « succès » de quelques Ko : `load_glb` le refuse alors
+    (« not a binary glTF »), à garder en tête en T5 ;
+  - cgltf 1.15 ne connaît pas le filtre `COLOR` de meshopt (KHR_meshopt_compression) :
+    si les outils l'emploient un jour, il faudra une version plus récente ;
+  - `-Wmissing-designated-field-initializers` et clang-tidy
+    (`readability-redundant-member-init`) se contredisent sur un membre initialisé à
+    vide : `{}` plus un `NOLINT` (voir `tests/assets/catalog_tests.cpp`).
