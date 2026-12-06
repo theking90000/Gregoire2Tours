@@ -19,8 +19,8 @@ namespace {
 
 using namespace g2t;
 
-constexpr u64        kSeed       = 0x6772'6567'3274'6f75; // "greg2tou"
-constexpr gfx::Color kBackground = {0.07f, 0.08f, 0.11f, 1.0f};
+constexpr u64 kSeed           = 0x6772'6567'3274'6f75; // "greg2tou"
+constexpr u32 kBackgroundSrgb = 0x12141C;
 
 // Set to true to log every raw input event (hover moves aside, they would
 // flood the log) and every command, natively and in the browser console:
@@ -111,7 +111,7 @@ public:
             return; // the platform never calls frame() before init()
         }
         auto& [device, view] = *graphics_;
-        device.begin_frame(kBackground);
+        device.begin_frame(gfx::srgb(kBackgroundSrgb));
         // The first screen waits for the essential assets.
         if (library_.startup_state() == assets::LoadState::Ready) {
             view.render(simulation_, clock_.alpha(), platform::aspect_ratio(),

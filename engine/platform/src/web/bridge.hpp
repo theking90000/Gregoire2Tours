@@ -15,6 +15,10 @@ namespace g2t::platform::web {
 // True in the browser build.
 [[nodiscard]] bool is_browser() noexcept;
 
+// Caps the device pixel ratio the canvas is rendered at (see
+// web/pixel_ratio.js). Call before the window is created.
+void set_max_pixel_ratio(f32 ratio) noexcept;
+
 // Reports the tab being hidden or shown again as focus changes: sokol_app
 // only sees window blur/focus, which some browsers skip on a tab switch.
 void watch_visibility(EventFeed& feed) noexcept;

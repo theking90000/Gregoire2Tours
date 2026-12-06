@@ -160,7 +160,14 @@ int run(const WindowConfig& config, Application& app) {
     desc.width               = config.width;
     desc.height              = config.height;
     desc.high_dpi            = true;
-    desc.logger.func         = slog_func;
+    desc.sample_count        = config.sample_count;
+    desc.depth_format        = SAPP_PIXELFORMAT_DEPTH;
+    // Never an sRGB swapchain: WebGL2 cannot have one, so the shaders encode
+    // their output to sRGB themselves on every backend (C01, decision 14).
+    // gfx::Device checks it.
+    desc.srgb = false;
+    web::set_max_pixel_ratio(config.max_pixel_ratio);
+    desc.logger.func = slog_func;
     sapp_run(&desc);
     return 0;
 }

@@ -9,6 +9,17 @@ struct WindowConfig {
     const char* title  = "Grégoire2Tours";
     i32         width  = 1280;
     i32         height = 720;
+
+    // Multisample anti-aliasing of the window: 1 (off) or 4. Fixed for the
+    // life of the window. Smooths the edges of low-poly models, which would
+    // otherwise shimmer.
+    i32 sample_count = 4;
+
+    // In the browser, the most framebuffer pixels per CSS pixel. Phones
+    // report 3; rendering at 2 is still sharp and draws 2.25× fewer pixels
+    // (with 4× MSAA, ~42 MB of framebuffer instead of ~95 MB on a large
+    // phone). Natively the screen's own ratio is used.
+    f32 max_pixel_ratio = 2.0f;
 };
 
 // The game, as seen by the platform layer. Callbacks run on the main thread,

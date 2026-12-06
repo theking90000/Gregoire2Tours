@@ -85,6 +85,10 @@ EM_JS(void, g2t_log_viewport, (double top, double right, double bottom, double l
         ", scroll " + Math.round(scrollY) + "/" + document.documentElement.scrollHeight +
         ", fixed " + (fixed.length ? fixed.join(" ") : "none"));
 });
+// Read by web/pixel_ratio.js.
+EM_JS(void, g2t_set_max_pixel_ratio, (double ratio), {
+    Module["g2tMaxPixelRatio"] = ratio;
+});
 // Loading screen: the shell (web/src/main.ts) listens to these events.
 EM_JS_DEPS(g2t_loading, "$UTF8ToString");
 EM_JS(void, g2t_loading_event, (const char* type, double progress, const char* message, int length), {
@@ -102,6 +106,10 @@ namespace g2t::platform::web {
 
 bool is_browser() noexcept {
     return true;
+}
+
+void set_max_pixel_ratio(f32 ratio) noexcept {
+    g2t_set_max_pixel_ratio(ratio);
 }
 
 void watch_visibility(EventFeed& feed) noexcept {
@@ -141,6 +149,9 @@ void log_viewport() noexcept {
 
 bool is_browser() noexcept {
     return false;
+}
+
+void set_max_pixel_ratio(f32 /*ratio*/) noexcept {
 }
 
 void watch_visibility(EventFeed& /*feed*/) noexcept {

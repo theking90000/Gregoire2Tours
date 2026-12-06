@@ -1,18 +1,16 @@
 #pragma once
 
-#include <g2t/core/types.hpp>
+#include <g2t/core/math/mat4.hpp>
+#include <g2t/gfx/color.hpp>
 
 namespace g2t::gfx {
 
-struct Color {
-    f32 r = 0.0f;
-    f32 g = 0.0f;
-    f32 b = 0.0f;
-    f32 a = 1.0f;
-};
-
 // Owns the sokol_gfx context. Exactly one exists, created once the platform
 // window is up (Application::init) and destroyed before it goes down.
+//
+// The window's swapchain is never sRGB (platform::run asks for a plain one,
+// checked here): the shaders encode their output themselves, the same way
+// on every backend, so the conversion happens exactly once.
 class Device {
 public:
     Device();
@@ -23,10 +21,17 @@ public:
     Device(Device&&)                 = delete;
     Device& operator=(Device&&)      = delete;
 
-    // Starts the frame's pass on the window's swapchain, cleared to `clear`.
+    // The depth range of the backend's clip space, for projection matrices.
+    [[nodiscard]] ClipDepth clip_depth() const noexcept { return clip_depth_; }
+
+    // Starts the frame's pass on the window's swapchain: colour cleared to
+    // `clear` (linear, encoded here), depth cleared to the far plane.
     void begin_frame(Color clear) noexcept;
     // Ends the pass and submits the frame.
     void end_frame() noexcept;
+
+private:
+    ClipDepth clip_depth_ = ClipDepth::ZeroToOne;
 };
 
 } // namespace g2t::gfx

@@ -207,6 +207,7 @@ appelant.
 | File de téléchargement par priorité avec limite de téléchargements simultanés, sans allocation (`StreamQueue`) | `g2t/assets/stream_queue.hpp` |
 | Écran de chargement du navigateur : progression, fermeture, erreur (`LoadingScreen`, sans effet en natif) | `g2t/platform/loading_screen.hpp` |
 | Lire un fichier sans bloquer (disque en natif, `fetch` sur le web), progression, erreurs lisibles (`FileLoader`, `default_asset_root()`) ; réseau lent simulé en natif (`SimulatedNetwork`, `G2T_NETWORK_LATENCY_MS`, `G2T_NETWORK_KBPS`) | `g2t/platform/file.hpp` |
+| Couleur linéaire `gfx::Color`, depuis un code hex sRGB (`gfx::srgb(0xA3D18F)`), conversions `linear_to_srgb` / `srgb_to_linear` / `encode_srgb` | `g2t/gfx/color.hpp` |
 | Assertions, logs | `g2t/core/assert.hpp`, `g2t/core/log.hpp` |
 | *Outils (JS)* — construire un modèle 3D par programme : formes (`box`, `cylinder`, `extrude`, `prism`, `beam`, `lathe`, `repeat`), `Mesh` (déplacer, tourner, fusionner), faces plates et couleurs de sommets (`toArrays`), écriture `.glb` optimisée (`writeMesh`, `writeGlb`) | `tools/assets/modeling/` |
 | *Outils (JS)* — voir tous les modèles et variantes, leurs chiffres et l'échelle (`just gallery`, Vite + three.js, outil de développement jamais livré) | `tools/gallery/` |
@@ -381,6 +382,11 @@ private:
   `canvas` (sélecteur par défaut de sokol_app).
 - Le JS reste **minimal** (chargement, détection, progression). Aucune logique de jeu
   en TypeScript.
+- **Rapport de pixels plafonné** (C01, décision 13) : `platform::WindowConfig::max_pixel_ratio`
+  (2 par défaut ; 3 pour la pleine résolution des téléphones) est le seul réglage.
+  `engine/platform/src/web/pixel_ratio.js` (bibliothèque JS liée par `--js-library`)
+  remplace `emscripten_get_device_pixel_ratio()`, que sokol_app utilise pour tout
+  (framebuffer, pointeurs, `sapp_dpi_scale()`, zone sûre).
 - Tous les échanges C++ ↔ JS passent par **`engine/platform/src/web/bridge.cpp`**
   (`EM_JS` / `EMSCRIPTEN_KEEPALIVE`) : zone sûre, sauvegarde, vibration, visibilité de l'onglet,
   partage… **Pas d'Embind.**
