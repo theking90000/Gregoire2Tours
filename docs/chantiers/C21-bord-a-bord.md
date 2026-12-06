@@ -58,12 +58,46 @@ ses panneaux évitent l'encoche et les barres, en portrait comme en paysage.
 - **La couleur de fond de la page et `theme-color` restent la couleur du ciel**, comme
   aujourd'hui : si un navigateur ne laisse pas le canvas couvrir une zone, la bande qui
   reste se confond avec le décor plutôt que de trancher.
+- **Simulation en natif : variable d'environnement `G2T_SAFE_AREA`** (choix de l'agent,
+  T2). `G2T_SAFE_AREA=iphone just dev` simule un iPhone récent en portrait (59 pt en
+  haut, 34 pt en bas), `iphone-landscape` en paysage (59 pt à gauche et à droite,
+  21 pt en bas) ; les points sont multipliés par l'échelle de l'écran comme sur le web.
+  Le plus simple : ni recompilation, ni touche à réserver. La taille de la fenêtre ne
+  change pas (1280×720) : c'est la mise en page dans les marges qu'on vérifie.
+- **Coque iOS à part** (T1) : la règle CSS propre à Safari iOS passe par
+  `@supports (-webkit-touch-callout: none)`, pour ne pas changer Chrome Android ni
+  l'ordinateur. *À confirmer par l'utilisateur* après l'essai sur téléphone.
 
 ## Interfaces
 
-À remplir au fil des tâches.
+- `g2t/core/math/rect.hpp` (aussi dans `g2t/core/math.hpp`) : `Rect { Vec2 min, max }`,
+  rectangle aligné sur les axes, `size()`, `center()`, `contains(p)` (bords compris) ;
+  `kUnitRect` = tout l'écran en coordonnées normalisées.
+- `g2t/platform/display.hpp` :
+  - `SafeArea { f32 top, right, bottom, left }` : marges en **pixels du framebuffer**
+    (même unité que `sapp_width()` et que `input::Event::screen`) ;
+  - `platform::safe_area()` : la zone sûre courante, en cache (lecture gratuite à
+    chaque frame), remesurée à la création de la fenêtre et à chaque
+    redimensionnement ou rotation (`SAPP_EVENTTYPE_RESIZED`) ;
+  - `platform::safe_rect()` : la même chose en rectangle normalisé [0, 1], origine en
+    haut à gauche, y vers le bas, comme `input::Event::position` ;
+  - `normalized_safe_rect(margins, framebuffer)` (`constexpr`, testée) : la conversion.
+    Des marges qui se chevauchent donnent un rectangle vide au milieu, jamais inversé.
 
-- `g2t/platform/app.hpp` (ou nouvel en-tête `g2t/platform/display.hpp`) : …
+```cpp
+const Rect safe = platform::safe_rect();          // e.g. (0, 0.07)-(1, 0.96) on an iPhone
+const Vec2 score_at{safe.center().x, safe.min.y}; // top centre, below the notch
+if (safe.contains(event.position)) { /* a tap where a button can be */ }
+```
+
+- Journal : à chaque changement, `[info] safe area: top … right … bottom … left … px on
+  WxH (scale s), rect (x0, y0)-(x1, y1)` (terminal en natif, console sur le web) ; sur
+  le web, suivi d'une ligne `viewport: window WxH, visual WxH at y, screen WxH, canvas
+  WxH at y, dpr d` pour diagnostiquer la coque.
+- Privé (`engine/platform/src/`) : `web::safe_area_css()` lit `env(safe-area-inset-*)`
+  via une sonde cachée (`#g2t-safe-area-probe`) dans `bridge.cpp` ;
+  `web::log_viewport()` ; `refresh_safe_area()` (`safe_area.hpp`), appelée par
+  `app.cpp`.
 
 ## Tâches
 
@@ -72,7 +106,7 @@ ses panneaux évitent l'encoche et les barres, en portrait comme en paysage.
   `position: fixed; inset: 0`) et le faire couvrir tout l'écran, rotation comprise.
   Crédits dans la zone sûre. *(critère : rien ne régresse en natif ni sur ordinateur ;
   hypothèse et correctif notés dans le journal, vérification sur téléphone à la pause)*
-- [ ] T2 — **Zone sûre transmise au jeu** : mesure dans le navigateur, pont web,
+- [x] T2 — **Zone sûre transmise au jeu** : mesure dans le navigateur, pont web,
   fonction de `platform` (marges en pixels + rectangle normalisé), simulation en
   natif, journalisation de la zone sûre à chaque changement. *(critère : tests de la
   conversion marges → rectangle ; valeurs journalisées en natif simulé et dans le
@@ -134,3 +168,19 @@ ses panneaux évitent l'encoche et les barres, en portrait comme en paysage.
   `bottom: calc(-1 * env(safe-area-inset-bottom))`. Les mesures journalisées par T2
   (`innerHeight`, `visualViewport`, `screen`, rectangle du canvas) diront laquelle
   essayer. Natif inchangé ; `bun run build` passe.
+- 2026-12-06 — T2 faite. Zone sûre mesurée par une sonde CSS (`padding:
+  env(safe-area-inset-*)`, lue avec `getComputedStyle`), convertie en pixels du
+  framebuffer avec `sapp_dpi_scale()` (le facteur qu'utilise sokol_app pour la taille
+  du canvas), mise en cache dans `display.cpp`, remesurée sur
+  `SAPP_EVENTTYPE_RESIZED` : sokol_app possède déjà le rappel `resize` de la fenêtre
+  (Emscripten n'en garde qu'un par cible), on ne l'enregistre donc pas une seconde
+  fois. Vérifié : natif (`G2T_SAFE_AREA=iphone` → `top 118 bottom 68 px on
+  2560x1440`), valeur inconnue → avertissement, Chrome sans tête en 390×844 (zone sûre
+  nulle et ligne `viewport:` dans la console). Tests de la conversion dans
+  `tests/platform/display_tests.cpp` (les tests lient désormais `g2t::platform`).
+  **Reste** : la pause ⏸ (vérification sur iPhone et Android), puis T3 et T4.
+  **Pièges** : clang-format reformate le JS des `EM_JS` et casse la vérification : les
+  entourer de `// clang-format off/on`. Si Safari ne met pas à jour `env()` avant
+  l'événement `resize` lors d'une rotation, la zone journalisée sera celle de
+  l'orientation précédente : à surveiller dans la console (sinon, remesurer aussi
+  quelques frames après le redimensionnement).

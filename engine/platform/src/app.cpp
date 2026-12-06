@@ -1,6 +1,7 @@
 #include <g2t/platform/app.hpp>
 
 #include "event_feed.hpp"
+#include "safe_area.hpp"
 #include "web/bridge.hpp"
 #include <sokol_app.h>
 #include <sokol_log.h>
@@ -124,8 +125,16 @@ void on_event(const sapp_event* event, void* user_data) noexcept {
     case SAPP_EVENTTYPE_RESTORED:
     case SAPP_EVENTTYPE_RESUMED: runtime.feed.focus_changed(true); break;
 
+    // Also sent on rotation, when the safe area changes too.
+    case SAPP_EVENTTYPE_RESIZED: refresh_safe_area(); break;
+
     default: break;
     }
+}
+
+void on_init(void* user_data) noexcept {
+    refresh_safe_area();
+    runtime_from(user_data).app->init();
 }
 
 void on_frame(void* user_data) noexcept {
@@ -143,7 +152,7 @@ int run(const WindowConfig& config, Application& app) {
 
     sapp_desc desc{};
     desc.user_data           = &runtime;
-    desc.init_userdata_cb    = [](void* user) { runtime_from(user).app->init(); };
+    desc.init_userdata_cb    = on_init;
     desc.frame_userdata_cb   = on_frame;
     desc.cleanup_userdata_cb = [](void* user) { runtime_from(user).app->shutdown(); };
     desc.event_userdata_cb   = on_event;

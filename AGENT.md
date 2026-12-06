@@ -184,6 +184,7 @@ appelant.
 | Scalaires : `lerp`, `clamp`, `saturate`, `remap`, `smoothstep`, angles (`wrap_angle`, `lerp_angle`…), π | `g2t/core/math/scalar.hpp` |
 | Rotations `Quat` (`slerp`, axe-angle, Euler) | `g2t/core/math/quat.hpp` |
 | Matrices `Mat4` (`translation`, `rotation`, `look_at`, `perspective`) | `g2t/core/math/mat4.hpp` |
+| Rectangle `Rect` (`size`, `center`, `contains`), écran entier normalisé `kUnitRect` | `g2t/core/math/rect.hpp` |
 | Tout ce qui précède d'un coup | `g2t/core/math.hpp` |
 | Courbes d'accélération (`Ease`, `CubicBezier`) | `g2t/anim/ease.hpp` |
 | Suivre une cible en douceur (`damp`, `smooth_damp`, angles, quaternions) | `g2t/anim/smooth.hpp` |
@@ -195,6 +196,7 @@ appelant.
 | File FIFO à capacité fixe, sans allocation (`FixedQueue<T, N>`) | `g2t/core/fixed_queue.hpp` |
 | Événements d'entrée bruts (`input::Event`, `Key`, `EventQueue`) | `g2t/input/event.hpp` |
 | Swipes et taps à partir du tactile ou de la souris (`GestureRecognizer`) | `g2t/input/gesture.hpp` |
+| Zone sûre de l'écran (encoche, barres) : marges `safe_area()`, rectangle normalisé `safe_rect()` | `g2t/platform/display.hpp` |
 | Événements → ordres du jeu (`sim::Controls`, `kKeyBindings`), ordres horodatés (`TimedCommand`, `CommandClock`) | `g2t/sim/controls.hpp`, `g2t/sim/command.hpp` |
 | Assertions, logs | `g2t/core/assert.hpp`, `g2t/core/log.hpp` |
 
@@ -336,7 +338,7 @@ private:
 - Le JS reste **minimal** (chargement, détection, progression). Aucune logique de jeu
   en TypeScript.
 - Tous les échanges C++ ↔ JS passent par **`engine/platform/src/web/bridge.cpp`**
-  (`EM_JS` / `EMSCRIPTEN_KEEPALIVE`) : sauvegarde, vibration, visibilité de l'onglet,
+  (`EM_JS` / `EMSCRIPTEN_KEEPALIVE`) : zone sûre, sauvegarde, vibration, visibilité de l'onglet,
   partage… **Pas d'Embind.**
 - Pas de multithreading Wasm pour l'instant (évite d'exiger les en-têtes COOP/COEP chez
   l'hébergeur).

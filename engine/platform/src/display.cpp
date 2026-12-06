@@ -1,0 +1,93 @@
+#include <g2t/core/log.hpp>
+#include <g2t/platform/display.hpp>
+
+#include "safe_area.hpp"
+#include "web/bridge.hpp"
+#include <sokol_app.h>
+
+#include <cstdlib>
+#include <string_view>
+
+namespace g2t::platform {
+
+namespace {
+
+// The last measure, read every frame by safe_area(). The platform layer owns
+// it like sokol_app owns the window: there is only one screen.
+struct Cache {
+    SafeArea margins{};
+    Vec2     framebuffer{};
+};
+
+[[nodiscard]] Cache& cache() noexcept {
+    static Cache instance;
+    return instance;
+}
+
+// A desktop window has no notch. G2T_SAFE_AREA=iphone (portrait) or
+// iphone-landscape simulates the margins of a recent iPhone, in points, to
+// check a layout without a phone.
+[[nodiscard]] SafeArea simulated_safe_area_points() noexcept {
+    // Read on the main thread only, before anything could call setenv().
+    const char* value = std::getenv("G2T_SAFE_AREA"); // NOLINT(concurrency-mt-unsafe)
+    if (value == nullptr || *value == '\0') {
+        return {};
+    }
+    const std::string_view name = value;
+    if (name == "iphone") {
+        return {.top = 59.0f, .right = 0.0f, .bottom = 34.0f, .left = 0.0f};
+    }
+    if (name == "iphone-landscape") {
+        return {.top = 0.0f, .right = 59.0f, .bottom = 21.0f, .left = 59.0f};
+    }
+    log::warning("G2T_SAFE_AREA: unknown value '{}' (iphone, iphone-landscape)", name);
+    return {};
+}
+
+[[nodiscard]] SafeArea scaled(const SafeArea& area, f32 scale) noexcept {
+    return {
+        .top    = area.top * scale,
+        .right  = area.right * scale,
+        .bottom = area.bottom * scale,
+        .left   = area.left * scale,
+    };
+}
+
+// The browser gives CSS pixels, the simulation points: both become
+// framebuffer pixels through the device pixel ratio.
+[[nodiscard]] SafeArea measure() noexcept {
+    const SafeArea logical =
+        web::is_browser() ? web::safe_area_css() : simulated_safe_area_points();
+    return scaled(logical, sapp_dpi_scale());
+}
+
+} // namespace
+
+void refresh_safe_area() noexcept {
+    Cache&         current     = cache();
+    const SafeArea margins     = measure();
+    const Vec2     framebuffer = {sapp_widthf(), sapp_heightf()};
+    if (margins == current.margins && framebuffer == current.framebuffer) {
+        return;
+    }
+    current.margins     = margins;
+    current.framebuffer = framebuffer;
+
+    const Rect rect = normalized_safe_rect(margins, framebuffer);
+    log::info("safe area: top {:.0f} right {:.0f} bottom {:.0f} left {:.0f} px on {:.0f}x{:.0f} "
+              "(scale {:.2f}), rect ({:.3f}, {:.3f})-({:.3f}, {:.3f})",
+              margins.top, margins.right, margins.bottom, margins.left, framebuffer.x,
+              framebuffer.y, sapp_dpi_scale(), rect.min.x, rect.min.y, rect.max.x, rect.max.y);
+    web::log_viewport();
+}
+
+SafeArea safe_area() noexcept {
+    return cache().margins;
+}
+
+Rect safe_rect() noexcept {
+    const Cache& current = cache();
+    return normalized_safe_rect(current.margins, current.framebuffer);
+}
+
+} // namespace g2t::platform

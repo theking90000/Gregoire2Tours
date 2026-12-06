@@ -216,3 +216,17 @@ TEST_CASE("perspective maps the near and far planes to the clip depth range") {
         CHECK(right.x / right.w == doctest::Approx(1.0f));
     }
 }
+
+// ---------------------------------------------------------------- rect
+
+static_assert(kUnitRect.size() == Vec2{1.0f, 1.0f});
+static_assert(kUnitRect.center() == Vec2{0.5f, 0.5f});
+
+TEST_CASE("rect contains its edges and nothing outside") {
+    const Rect rect{.min = {0.25f, 0.5f}, .max = {0.75f, 1.0f}};
+    CHECK(rect.contains({0.25f, 0.5f}));
+    CHECK(rect.contains({0.75f, 1.0f}));
+    CHECK(rect.contains(rect.center()));
+    CHECK_FALSE(rect.contains({0.2f, 0.75f}));
+    CHECK_FALSE(rect.contains({0.5f, 0.4f}));
+}
