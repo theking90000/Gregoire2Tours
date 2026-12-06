@@ -149,7 +149,7 @@ besoin (pas forcément terminés).
 | C18 | Effets et sensations (« juice ») | C01, C04 | À planifier | — |
 | C19 | Outils de debug | C01 | À planifier | — |
 | C20 | Plateforme et performance | — | À planifier | — |
-| C21 | Affichage bord à bord et zones sûres | C03 | En cours | [C21](chantiers/C21-bord-a-bord.md) |
+| C21 | Affichage bord à bord et zones sûres | C03 | Terminé | [C21](chantiers/C21-bord-a-bord.md) |
 
 ### C01 — Rendu 3D et scène
 Caméra perspective, éclairage simple (directionnel + ambiant teinté), brouillard de
@@ -274,6 +274,11 @@ la vitesse et des courbes en direct, compteurs de performance. Visualiseur de se
 Pont web (sauvegarde `localStorage`, visibilité de l'onglet, vibration), sauvegarde
 fichier en natif, pause automatique quand l'onglet ou l'app passe en arrière-plan,
 profils de qualité, budget de performance mobile mesuré.
+**Mode installé sur iPhone** (demandé par l'utilisateur à la clôture de C21) : vrai
+plein écran une fois le jeu ajouté à l'écran d'accueil, sans le dégradé constaté sous
+la barre d'état (fond de page vers canvas). Commencer par un fond de page de la couleur
+du haut de la scène, envoyé par le jeu ; voir les deux idées « Mode installé » et
+« Couleur de fond de la page » de §7, et le journal de la fiche C21.
 
 ### C21 — Affichage bord à bord et zones sûres
 Demandé par l'utilisateur pendant C03 : sur mobile (Safari iOS, Chrome Android), le

@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| En cours | J1 | C03 |
+| Terminé | J1 | C03 |
 
 ## Objectif
 
@@ -331,3 +331,5 @@ if (safe.contains(event.position)) { /* a tap where a button can be */ }
   Installé sur l'écran d'accueil (web app) : le bas est bien pris en compte, mais en
   haut, sous la barre d'état, un dégradé va du bleu ciel du fond de page vers le
   sombre du labo (effet de bord de Safari). Hors périmètre : noté pour C20.
+- 2026-12-06 — Chantier validé par l'utilisateur : `Terminé`. Le dégradé sous la
+  barre d'état en mode installé est confié à C20.
