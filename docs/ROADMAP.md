@@ -235,7 +235,12 @@ adaptée aux formats mobile et bureau (zones sûres), boutons tactiles, **transi
 animées** via C04. HUD : score, pièces, multiplicateur, jauges de power-ups, pause.
 
 ### C13 — Menus et navigation
-Écran titre (l'avion en 3D dans un hangar), Jouer, Hangar / Boutique, Missions,
+Écran titre **dans le monde de la partie** (demandé par l'utilisateur pendant C22,
+façon Subway Surfers) : derrière le menu, la scène du début de la partie est déjà
+affichée et vivante (l'avion au départ, le biome tiré au sort, caméra de
+présentation) ; les menus sont une surcouche. « Jouer » retire la surcouche et la
+caméra rejoint sa place de jeu, sans écran de transition. Jouer, Hangar / Boutique,
+Missions,
 Réglages (son, qualité graphique, contrôles), Crédits. Pause, game over (relance par
 jeton, récapitulatif des gains). Transitions entre écrans.
 
@@ -399,3 +404,8 @@ du catalogue), puis campagne et canyon.
   avec priorité) ; il faudra que le catalogue sache quels modèles appartiennent à
   quel biome (C16), et que « Jouer » attende, avec une barre si besoin, les modèles
   du premier segment.
+  **Précisé par l'utilisateur** : l'écran titre montre déjà le monde de la partie
+  (voir C13). La seed est donc tirée **avant** l'écran titre, et les modèles du début
+  de ce monde font partie du chargement de démarrage (la barre de progression les
+  couvre) ; le reste du biome arrive en arrière-plan pendant le menu. Une nouvelle
+  partie après un game over retire une seed et précharge pendant l'écran de fin.
