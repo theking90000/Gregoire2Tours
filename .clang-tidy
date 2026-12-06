@@ -42,3 +42,5 @@ CheckOptions:
   - { key: readability-identifier-naming.ConstexprVariableCase,  value: CamelCase }
   - { key: readability-identifier-naming.ConstexprVariablePrefix, value: k }
   - { key: readability-identifier-naming.NamespaceCase,          value: lower_case }
+  # doctest's CHECK macros expand to branches: count only the code we write.
+  - { key: readability-function-cognitive-complexity.IgnoreMacros, value: true }

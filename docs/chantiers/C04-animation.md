@@ -50,6 +50,10 @@ autre avec un ressort, et le rendu reste identique que l'écran tourne à 30, 60
   elastic, bounce), en in / out / in-out, plus `cubic_bezier` (comme en CSS, pratique
   pour reprendre une courbe dessinée dans un outil). Sélectionnables par une énumération
   pour pouvoir les décrire en données plus tard.
+  *Mise en œuvre (à confirmer par l'utilisateur)* : chaque famille est définie par sa
+  courbe In ; Out et InOut en sont déduites, donc exactement symétriques. Pour Back et
+  Elastic, l'InOut diffère donc légèrement de celui de Penner / easings.net, qui ajuste
+  ses constantes. `cubic_bezier` est un type appelable `CubicBezier`.
 - **Lissage** : `damp` (décroissance exponentielle) et `smooth_damp` (ressort
   critiquement amorti, sans dépassement), pour scalaires, vecteurs, angles et
   quaternions.
@@ -98,7 +102,17 @@ types (un quaternion et son opposé sont égaux).
 
 ### Animation — `g2t/anim/*.hpp` (namespace `g2t::anim`)
 
-…
+Module `g2t::anim`, dépend seulement de `g2t::core`.
+
+- `anim/ease.hpp` : `enum class Ease : u8` (`Linear`, puis `SineIn`/`SineOut`/`SineInOut`,
+  … jusqu'à `Bounce*` ; `kEaseCount`) et `ease(Ease, t)` (t borné à [0, 1]).
+  `CubicBezier{x1, y1, x2, y2}` (comme `cubic-bezier()` en CSS), appelable :
+  `curve(t)` ; constantes `kCssEase`, `kCssEaseIn`, `kCssEaseOut`, `kCssEaseInOut`.
+
+```cpp
+const f32 x = lerp(start, end, ease(Ease::BackOut, elapsed / duration));
+const f32 y = kCssEaseInOut(progress);
+```
 
 ## Tâches
 
@@ -107,7 +121,7 @@ types (un quaternion et son opposé sont égaux).
   quaternions (`slerp`, axe-angle, depuis des angles d'Euler) ; matrices (translation,
   rotation, échelle, `look_at`, `perspective`). *(critère : tests sur chaque opération,
   `constexpr` là où c'est possible)*
-- [ ] T2 — **Module `anim` et easing** : création du module, toutes les fonctions
+- [x] T2 — **Module `anim` et easing** : création du module, toutes les fonctions
   d'easing, `cubic_bezier`, énumération `Ease`. *(critère : tests : f(0)=0, f(1)=1,
   symétrie in/out, monotonie là où elle est attendue)*
 - [ ] T3 — **Lissage** : `damp` et `smooth_damp` pour `f32`, vecteurs, angles,

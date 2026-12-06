@@ -64,6 +64,7 @@ include(Emscripten)
 # ---------------------------------------------------------------- modules
 
 add_subdirectory(engine/core)
+add_subdirectory(engine/anim)
 add_subdirectory(engine/platform)
 add_subdirectory(engine/gfx)
 
