@@ -38,6 +38,10 @@ public:
         return static_cast<f32>(accumulator_ / step_);
     }
 
+    // Time accumulated towards the next step, in [0, step): together with the
+    // simulated time, where the simulation "virtually" is right now.
+    [[nodiscard]] constexpr Seconds accumulated() const noexcept { return accumulator_; }
+
     [[nodiscard]] constexpr Seconds step() const noexcept { return step_; }
 
 private:

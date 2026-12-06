@@ -1,6 +1,8 @@
 #include <g2t/core/assert.hpp>
 #include <g2t/sim/simulation.hpp>
 
+#include <algorithm>
+
 namespace g2t::sim {
 
 Simulation::Simulation(u64 seed) : seed_(seed) {
@@ -8,13 +10,32 @@ Simulation::Simulation(u64 seed) : seed_(seed) {
     previous_    = current_;
 }
 
+bool Simulation::push(TimedCommand command) noexcept {
+    if (!commands_.empty()) {
+        command.time = std::max(command.time, commands_[commands_.size() - 1].time);
+    }
+    return commands_.push(command);
+}
+
 void Simulation::step(Seconds dt) noexcept {
     G2T_ASSERT(dt > 0.0, "the simulation only moves forward");
     previous_ = current_;
     current_.tick += 1;
     current_.time += dt;
+
+    while (!commands_.empty() && commands_.front().time <= current_.time) {
+        apply(commands_.front().command);
+        commands_.pop();
+    }
+
     lab_.step(static_cast<f32>(dt));
     current_.lab = lab_.state();
+}
+
+void Simulation::apply(Command command) noexcept {
+    current_.command_count += 1;
+    current_.last_command      = command;
+    current_.last_command_tick = current_.tick;
 }
 
 } // namespace g2t::sim

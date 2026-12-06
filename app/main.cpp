@@ -57,15 +57,28 @@ class Game final : public platform::Application {
 public:
     void init() override { graphics_.emplace(); }
 
-    void frame(Seconds frame_time, Seconds /*now*/, const input::EventQueue& events) override {
+    void frame(Seconds frame_time, Seconds now, const input::EventQueue& events) override {
+        // Where the simulation virtually is before and after this frame: the
+        // frame's input events are spread over that span.
+        const Seconds sim_begin = simulation_.current().time + clock_.accumulated();
+        const u32     steps     = clock_.advance(frame_time);
+        const Seconds sim_end = simulation_.current().time +
+                                static_cast<Seconds>(steps) * clock_.step() + clock_.accumulated();
+        command_clock_.begin_frame(now, sim_begin, sim_end);
+
         input_log_.write(events);
         for (const input::Event& event : events) {
             if (const auto command = controls_.feed(event)) {
-                log::info("command {:.3f} {}", event.time, sim::name(*command));
+                const Seconds time = command_clock_.to_sim_time(event.time);
+                log::info("command {:.3f} {} (sim {:.3f})", event.time, sim::name(*command), time);
+                if (!simulation_.push({.command = *command, .time = time})) {
+                    log::warning("input: too many pending commands, {} dropped",
+                                 sim::name(*command));
+                }
             }
         }
 
-        for (u32 steps = clock_.advance(frame_time); steps > 0; --steps) {
+        for (u32 i = 0; i < steps; ++i) {
             simulation_.step(clock_.step());
         }
 
@@ -81,10 +94,11 @@ public:
     void shutdown() override { graphics_.reset(); }
 
 private:
-    sim::Simulation simulation_{kSeed};
-    FixedStepClock  clock_;
-    InputLog        input_log_;
-    sim::Controls   controls_;
+    sim::Simulation   simulation_{kSeed};
+    FixedStepClock    clock_;
+    sim::CommandClock command_clock_;
+    sim::Controls     controls_;
+    InputLog          input_log_;
 
     // Graphics objects need the window, which exists only from init() on.
     // Member order matters: the device outlives every GPU resource.

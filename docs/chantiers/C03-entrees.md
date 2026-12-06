@@ -131,6 +131,32 @@ Quand le chantier est fini, on voit dans le labo un carré qui se déplace sur u
     avertissement unique dans le log.
 - `g2t/sim/command.hpp` : `enum class Command { Left, Right, Up, Down, Pause }`,
   `name(Command)`.
+  - `TimedCommand{command, time}` : `time` en **temps de simulation**.
+  - `CommandClock` : place les événements (horloge de la plateforme) sur l'axe de la
+    simulation. À chaque frame, `begin_frame(now, sim_begin, sim_end)` où `sim_begin`
+    / `sim_end` sont le temps « virtuel » de la simulation (temps simulé +
+    `FixedStepClock::accumulated()`) avant et après `advance` ; puis
+    `to_sim_time(event.time)` répartit proportionnellement (borné à la frame).
+- `g2t/sim/simulation.hpp` : `Simulation::push(TimedCommand)` met un ordre en file
+  (`kMaxPendingCommands` = 64, renvoie `false` si pleine ; un ordre plus ancien que le
+  précédent est traité avec lui). `step(dt)` applique, dans l'ordre, tous les ordres
+  dont `time` ≤ fin du pas. Pour l'instant les ordres sont seulement enregistrés dans
+  `State` (`command_count`, `last_command`, `last_command_tick`) ; l'avion (C05) et la
+  pause (C13) les utiliseront.
+- `g2t/core/fixed_step.hpp` : `FixedStepClock::accumulated()` (temps accumulé vers le
+  prochain pas, en secondes).
+
+  ```cpp
+  // app/main.cpp, à chaque frame
+  const Seconds sim_begin = simulation.current().time + clock.accumulated();
+  const u32     steps     = clock.advance(frame_time);
+  const Seconds sim_end   = simulation.current().time + steps * clock.step() + clock.accumulated();
+  command_clock.begin_frame(now, sim_begin, sim_end);
+  for (const input::Event& event : events)
+      if (const auto command = controls.feed(event))
+          simulation.push({*command, command_clock.to_sim_time(event.time)});
+  for (u32 i = 0; i < steps; ++i) simulation.step(clock.step());
+  ```
 - `g2t/sim/controls.hpp` : la table du jeu.
   - `kKeyBindings` (tableau `constexpr` de `KeyBinding{key, command}`) : flèches et
     WASD (positions physiques, ZQSD en AZERTY) → directions ; `Space`, `Escape`, `P` →
@@ -163,7 +189,7 @@ Quand le chantier est fini, on voit dans le labo un carré qui se déplace sur u
 - [x] T4 — **Ordres de jeu** : `sim::Command` et la table touches/gestes → ordres
   (flèches, WASD, espace, Échap, swipes). *(critère : tests ; la répétition clavier ne
   produit pas d'ordre)*
-- [ ] T5 — **Livraison à la simulation** : file d'ordres horodatés consommée au pas
+- [x] T5 — **Livraison à la simulation** : file d'ordres horodatés consommée au pas
   fixe par `Simulation::step`. *(critère : test de déterminisme : même seed et mêmes
   ordres donnent exactement le même état final, quel que soit le découpage des frames)*
 - [ ] T6 — **Focus et navigateur** : ordre `Pause` automatique à la perte de focus ou
