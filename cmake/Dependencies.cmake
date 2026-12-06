@@ -26,6 +26,7 @@ file(CONFIGURE OUTPUT ${_sokol_impl} CONTENT [[
 #include "sokol_app.h"
 #include "sokol_gfx.h"
 #include "sokol_glue.h"
+#include "sokol_time.h"
 ]])
 
 add_library(sokol STATIC ${_sokol_impl})

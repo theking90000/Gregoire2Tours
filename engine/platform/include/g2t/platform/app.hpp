@@ -1,6 +1,7 @@
 #pragma once
 
 #include <g2t/core/types.hpp>
+#include <g2t/input/event.hpp>
 
 namespace g2t::platform {
 
@@ -22,9 +23,16 @@ public:
     Application& operator=(Application&&)      = delete;
     virtual ~Application()                     = default;
 
-    virtual void init()                    = 0;
-    virtual void frame(Seconds frame_time) = 0;
-    virtual void shutdown()                = 0;
+    virtual void init() = 0;
+
+    // `frame_time`: smoothed duration of the last frame, to advance clocks
+    // and animations. `now`: the platform clock at the start of this frame,
+    // the clock that stamps `input::Event::time`. `events`: everything
+    // received since the previous frame, oldest first; only valid during the
+    // call.
+    virtual void frame(Seconds frame_time, Seconds now, const input::EventQueue& events) = 0;
+
+    virtual void shutdown() = 0;
 };
 
 // Opens the window and drives `app` until it closes.

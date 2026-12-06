@@ -85,7 +85,21 @@ Quand le chantier est fini, on voit dans le labo un carré qui se déplace sur u
       if (event.type == input::EventType::KeyDown && !event.repeat) { ... }
   }
   ```
-- `g2t/platform/app.hpp` : …
+- `g2t/platform/app.hpp` : `Application::frame(Seconds frame_time, Seconds now,
+  const input::EventQueue& events)`. `frame_time` : durée lissée de la frame (horloges,
+  animations) ; `now` : horloge de la plateforme au début de la frame, la même que
+  `Event::time` ; `events` : tout ce qui est arrivé depuis la frame précédente, du plus
+  ancien au plus récent (valide pendant l'appel seulement).
+  - Horodatage : heure de réception via `sokol_time`, secondes depuis le lancement.
+  - Souris : seul le bouton gauche fait `PointerDown`/`PointerUp` ; `PointerMove` est
+    envoyé aussi au survol ; sortir de la fenêtre bouton enfoncé donne `PointerCancel`.
+  - Tactile : un événement par doigt **qui a changé** (`touch.changed` de sokol_app).
+  - Focus : perte de focus, fenêtre réduite, application suspendue (mobile) et onglet
+    masqué (`visibilitychange`, via `engine/platform/src/web/bridge.cpp`) donnent
+    `FocusLost` ; le retour donne `FocusGained`. Les doublons (blur puis onglet masqué)
+    sont fusionnés.
+  - Plus de 256 événements dans une frame : les suivants sont ignorés, avec un
+    avertissement unique dans le log.
 - `g2t/sim/command.hpp` : …
 
 ## Tâches
@@ -94,7 +108,7 @@ Quand le chantier est fini, on voit dans le labo un carré qui se déplace sur u
   enfoncée ou relâchée, pointeur posé / déplacé / levé / annulé avec identifiant,
   focus), positions normalisées, file à capacité fixe. *(critère : tests ; aucune
   allocation après l'initialisation)*
-- [ ] T2 — **Branchement plateforme** : `platform` traduit les événements de sokol_app
+- [x] T2 — **Branchement plateforme** : `platform` traduit les événements de sokol_app
   en événements `input`, les horodate et les livre au jeu à chaque frame (`Application`
   reçoit les événements de la frame). *(critère : les événements sont journalisés en
   natif et sur le web, souris, clavier et tactile)*

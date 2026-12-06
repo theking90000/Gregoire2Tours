@@ -133,7 +133,7 @@ abstractions.
 Graphe de dépendances autorisé (une flèche = « peut dépendre de ») :
 
 ```
-platform → core          gfx, audio → platform, core
+platform → core, input   gfx, audio → platform, core
 assets   → core          anim → core          input → core
 sim      → core, anim    world → sim          rules → world, sim
 view     → sim, gfx, assets, anim

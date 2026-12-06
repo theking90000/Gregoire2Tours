@@ -1,7 +1,9 @@
 // Entry point: assembles the modules and runs the frame loop. Nothing else.
 
 #include <g2t/core/fixed_step.hpp>
+#include <g2t/core/log.hpp>
 #include <g2t/gfx/device.hpp>
+#include <g2t/input/event.hpp>
 #include <g2t/platform/app.hpp>
 #include <g2t/sim/simulation.hpp>
 #include <g2t/view/animation_lab_view.hpp>
@@ -15,11 +17,48 @@ using namespace g2t;
 constexpr u64        kSeed       = 0x6772'6567'3274'6f75; // "greg2tou"
 constexpr gfx::Color kBackground = {0.07f, 0.08f, 0.11f, 1.0f};
 
+// Provisional (C03): logs the raw input events so they can be checked on
+// every platform. Hover moves are skipped, they would flood the log.
+class InputLog {
+public:
+    void write(const input::EventQueue& events) noexcept {
+        for (const input::Event& event : events) {
+            if (event.type == input::EventType::PointerDown) {
+                pressed_ = true;
+            }
+            if (event.is_pointer()) {
+                if (event.type != input::EventType::PointerMove || pressed_) {
+                    log::info("input {:.3f} {} {} #{} ({:.3f}, {:.3f}) on {}x{}", event.time,
+                              input::name(event.type),
+                              event.kind == input::PointerKind::Touch ? "touch" : "mouse",
+                              event.pointer, event.position.x, event.position.y, event.screen.x,
+                              event.screen.y);
+                }
+            } else if (event.type == input::EventType::KeyDown ||
+                       event.type == input::EventType::KeyUp) {
+                log::info("input {:.3f} {} {}{}", event.time, input::name(event.type),
+                          input::name(event.key), event.repeat ? " (repeat)" : "");
+            } else {
+                log::info("input {:.3f} {}", event.time, input::name(event.type));
+            }
+            if (event.type == input::EventType::PointerUp ||
+                event.type == input::EventType::PointerCancel) {
+                pressed_ = false;
+            }
+        }
+    }
+
+private:
+    bool pressed_ = false;
+};
+
 class Game final : public platform::Application {
 public:
     void init() override { graphics_.emplace(); }
 
-    void frame(Seconds frame_time) override {
+    void frame(Seconds frame_time, Seconds /*now*/, const input::EventQueue& events) override {
+        input_log_.write(events);
+
         for (u32 steps = clock_.advance(frame_time); steps > 0; --steps) {
             simulation_.step(clock_.step());
         }
@@ -38,6 +77,7 @@ public:
 private:
     sim::Simulation simulation_{kSeed};
     FixedStepClock  clock_;
+    InputLog        input_log_;
 
     // Graphics objects need the window, which exists only from init() on.
     // Member order matters: the device outlives every GPU resource.

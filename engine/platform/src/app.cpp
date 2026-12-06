@@ -1,5 +1,7 @@
 #include <g2t/platform/app.hpp>
 
+#include "event_feed.hpp"
+#include "web/bridge.hpp"
 #include <sokol_app.h>
 #include <sokol_log.h>
 
@@ -7,18 +9,144 @@ namespace g2t::platform {
 
 namespace {
 
-[[nodiscard]] Application& app_from(void* user_data) noexcept {
-    return *static_cast<Application*>(user_data);
+// Everything the sokol_app callbacks need. It lives as long as the program:
+// in the browser, run() returns before the first frame.
+struct Runtime {
+    Application* app = nullptr;
+    EventFeed    feed;
+    bool         mouse_down = false; // left button held over the window
+};
+
+[[nodiscard]] Runtime& runtime_from(void* user_data) noexcept {
+    return *static_cast<Runtime*>(user_data);
+}
+
+[[nodiscard]] input::Key translate_key(sapp_keycode key) noexcept {
+    if (key >= SAPP_KEYCODE_A && key <= SAPP_KEYCODE_Z) {
+        return static_cast<input::Key>(static_cast<int>(input::Key::A) + (key - SAPP_KEYCODE_A));
+    }
+    switch (key) {
+    case SAPP_KEYCODE_LEFT: return input::Key::Left;
+    case SAPP_KEYCODE_RIGHT: return input::Key::Right;
+    case SAPP_KEYCODE_UP: return input::Key::Up;
+    case SAPP_KEYCODE_DOWN: return input::Key::Down;
+    case SAPP_KEYCODE_SPACE: return input::Key::Space;
+    case SAPP_KEYCODE_ENTER: return input::Key::Enter;
+    case SAPP_KEYCODE_ESCAPE: return input::Key::Escape;
+    case SAPP_KEYCODE_TAB: return input::Key::Tab;
+    case SAPP_KEYCODE_BACKSPACE: return input::Key::Backspace;
+    default: return input::Key::Other;
+    }
+}
+
+[[nodiscard]] Vec2 screen_size() noexcept {
+    return {sapp_widthf(), sapp_heightf()};
+}
+
+// sokol_app gives pixels; input events carry [0, 1] positions.
+[[nodiscard]] input::Event pointer_event(input::EventType type, input::PointerKind kind,
+                                         input::PointerId pointer, f32 x, f32 y) noexcept {
+    const Vec2 screen = screen_size();
+    return {
+        .type     = type,
+        .kind     = kind,
+        .pointer  = pointer,
+        .position = {x / screen.x, y / screen.y},
+        .screen   = screen,
+    };
+}
+
+void on_touches(Runtime& runtime, const sapp_event& event, input::EventType type) noexcept {
+    for (int i = 0; i < event.num_touches; ++i) {
+        const sapp_touchpoint& touch = event.touches[i];
+        if (touch.changed) {
+            runtime.feed.push(pointer_event(type, input::PointerKind::Touch, touch.identifier,
+                                            touch.pos_x, touch.pos_y));
+        }
+    }
+}
+
+void on_mouse(Runtime& runtime, const sapp_event& event, input::EventType type) noexcept {
+    runtime.feed.push(pointer_event(type, input::PointerKind::Mouse, input::kMousePointer,
+                                    event.mouse_x, event.mouse_y));
+}
+
+void on_event(const sapp_event* event, void* user_data) noexcept {
+    Runtime& runtime = runtime_from(user_data);
+    using input::EventType;
+
+    switch (event->type) {
+    case SAPP_EVENTTYPE_KEY_DOWN:
+    case SAPP_EVENTTYPE_KEY_UP:
+        runtime.feed.push({
+            .type = event->type == SAPP_EVENTTYPE_KEY_DOWN ? EventType::KeyDown : EventType::KeyUp,
+            .key  = translate_key(event->key_code),
+            .repeat = event->key_repeat,
+        });
+        break;
+
+    // Only the left button acts as a finger; the others are ignored.
+    case SAPP_EVENTTYPE_MOUSE_DOWN:
+        if (event->mouse_button == SAPP_MOUSEBUTTON_LEFT && !runtime.mouse_down) {
+            runtime.mouse_down = true;
+            on_mouse(runtime, *event, EventType::PointerDown);
+        }
+        break;
+    case SAPP_EVENTTYPE_MOUSE_UP:
+        if (event->mouse_button == SAPP_MOUSEBUTTON_LEFT && runtime.mouse_down) {
+            runtime.mouse_down = false;
+            on_mouse(runtime, *event, EventType::PointerUp);
+        }
+        break;
+    case SAPP_EVENTTYPE_MOUSE_MOVE: on_mouse(runtime, *event, EventType::PointerMove); break;
+    case SAPP_EVENTTYPE_MOUSE_LEAVE:
+        // The release may happen outside the window, where we would not see it.
+        if (runtime.mouse_down) {
+            runtime.mouse_down = false;
+            on_mouse(runtime, *event, EventType::PointerCancel);
+        }
+        break;
+
+    case SAPP_EVENTTYPE_TOUCHES_BEGAN: on_touches(runtime, *event, EventType::PointerDown); break;
+    case SAPP_EVENTTYPE_TOUCHES_MOVED: on_touches(runtime, *event, EventType::PointerMove); break;
+    case SAPP_EVENTTYPE_TOUCHES_ENDED: on_touches(runtime, *event, EventType::PointerUp); break;
+    case SAPP_EVENTTYPE_TOUCHES_CANCELLED:
+        on_touches(runtime, *event, EventType::PointerCancel);
+        break;
+
+    case SAPP_EVENTTYPE_UNFOCUSED:
+    case SAPP_EVENTTYPE_ICONIFIED:
+    case SAPP_EVENTTYPE_SUSPENDED:
+        runtime.mouse_down = false;
+        runtime.feed.focus_changed(false);
+        break;
+    case SAPP_EVENTTYPE_FOCUSED:
+    case SAPP_EVENTTYPE_RESTORED:
+    case SAPP_EVENTTYPE_RESUMED: runtime.feed.focus_changed(true); break;
+
+    default: break;
+    }
+}
+
+void on_frame(void* user_data) noexcept {
+    Runtime& runtime = runtime_from(user_data);
+    runtime.app->frame(sapp_frame_duration(), runtime.feed.now(), runtime.feed.events());
+    runtime.feed.clear();
 }
 
 } // namespace
 
 int run(const WindowConfig& config, Application& app) {
+    static Runtime runtime;
+    runtime.app = &app;
+    web::watch_visibility(runtime.feed);
+
     sapp_desc desc{};
-    desc.user_data           = &app;
-    desc.init_userdata_cb    = [](void* user) { app_from(user).init(); };
-    desc.frame_userdata_cb   = [](void* user) { app_from(user).frame(sapp_frame_duration()); };
-    desc.cleanup_userdata_cb = [](void* user) { app_from(user).shutdown(); };
+    desc.user_data           = &runtime;
+    desc.init_userdata_cb    = [](void* user) { runtime_from(user).app->init(); };
+    desc.frame_userdata_cb   = on_frame;
+    desc.cleanup_userdata_cb = [](void* user) { runtime_from(user).app->shutdown(); };
+    desc.event_userdata_cb   = on_event;
     desc.window_title        = config.title;
     desc.width               = config.width;
     desc.height              = config.height;
