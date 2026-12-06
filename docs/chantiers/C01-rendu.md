@@ -195,9 +195,27 @@ device.end_frame();
 - `DrawList::stats()` (soumis, coupés, refusés, dessinés, lots) et
   `SceneRenderer::counters()` (appels de dessin, copies, triangles).
 
+### `view` (T2)
+
+```cpp
+gfx::MeshStore      meshes(256);
+view::StoreUploader uploader(meshes);
+view::ModelCache    models(uploader);
+models.update(library);                      // chaque frame : silhouettes au démarrage, puis ≤ 2 modèles par frame
+const view::ModelRef ref = models.find(asset_id("building.mid"), variant); // {mesh, bounds, is_silhouette}
+list.add(ref.mesh, ref.bounds, transform);   // kNoMesh (id inconnu) : ignoré
+
+view::RenderStatsLog stats;                  // toutes les 5 s au journal
+stats.record(list.stats(), renderer.counters(), frame_time, now);
+```
+
+- La liste de rendu elle-même est `gfx::DrawList` (sans allocation, regroupée par
+  maillage, voir T1). `ModelCache` envoie à travers une interface (`MeshUploader`) :
+  testé sans GPU avec un envoyeur factice.
+
 ### À venir
 
-- `g2t/view/…` : cache des modèles, scène de démonstration (T2, T3).
+- `g2t/view/…` : scène de démonstration (T3).
 - `g2t/sim/lanes.hpp` : dimensions de la grille (T3).
 
 ## Tâches
@@ -213,7 +231,7 @@ device.end_frame();
   perspective, tampon de profondeur et anticrénelage. *(critère : le shader compile
   pour natif, WebGPU et WebGL2 ; tests sans GPU des matrices de caméra et du
   rangement des copies)*
-- [ ] T2 — **Modèles et liste de rendu** (`view`) : cache GPU des modèles de la
+- [x] T2 — **Modèles et liste de rendu** (`view`) : cache GPU des modèles de la
   `Library` (silhouette puis vrai modèle), liste de rendu sans allocation, regroupée
   par modèle ; comptage appels de dessin, objets, triangles. *(critère : tests sans GPU
   du remplacement silhouette → modèle et du regroupement)*
