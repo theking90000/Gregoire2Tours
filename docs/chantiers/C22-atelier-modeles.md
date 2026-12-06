@@ -89,6 +89,15 @@ Validées par l'utilisateur le 2026-12-06, avec les précisions notées.
    tiré au sort (voir l'idée « Chargement selon le biome » de la roadmap §7) ; seuls
    resteront indispensables ceux dont tout départ a besoin (avion, interface).
 
+8. **Précisions d'exécution (2026-12-06, à confirmer par l'utilisateur)** :
+   - les variantes entrent dans le format v1 du catalogue sans le changer (une entrée
+     par id, une variante par jeu de réglages, silhouette `<id>.<variante>`) ;
+   - `building.mid` (immeuble d'essai, 2 variantes) est déjà **indispensable** : le jeu
+     télécharge donc ses deux fichiers (~17 Ko) avant le premier écran ;
+   - plafonds de triangles et dimensions plausibles par catégorie : voir le tableau
+     de « Interfaces » (valeurs de départ, à ajuster) ;
+   - les tests JS tournent avec `just test` (recette `just test-assets`).
+
 ## Interfaces
 
 À remplir au fil des tâches.
@@ -266,3 +275,18 @@ Validées par l'utilisateur le 2026-12-06, avec les précisions notées.
   précisions : modèles low-poly mais détaillés (choix 5), porte ouverte aux modèles
   extérieurs (choix 1), indispensables temporaires (choix 7). À lancer dans une
   nouvelle conversation.
+- 2026-12-06 — T1 à T3 faits. **T1** : bibliothèque `tools/assets/modeling/` (formes,
+  `Mesh`, faces plates, palette pastel par rôles, écriture `.glb`), première famille
+  `families/building-mid.mjs`. **T2** : liste étendue (famille + variantes ou script +
+  fichier), vérifiée avant toute construction, garde-fous de triangles et de
+  dimensions par catégorie, messages d'une ligne ; `building.mid` a deux variantes
+  (a : sable, réservoir d'eau ; b : rose, 3 étages en retrait, mât). **T3** : galerie
+  `just gallery`. Mêmes octets à chaque `just assets` (vérifié deux fois). Reste :
+  **pause de validation** (galerie, palette, immeuble d'essai), puis T4 à T7. Pièges :
+  three.js laisse la couleur de fond d'une scène comme couleur d'effacement (la
+  galerie la remet à transparent à chaque image) ; un modèle construit en mètres ne
+  passe pas `size` (sinon il serait remis à l'échelle) ; le test C++ du pipeline exige
+  `collision == bounds`, à assouplir au premier modèle à collision réglée ; la tour
+  temporaire s'affiche en gris uni dans la galerie (texture non rendue), sans
+  importance puisqu'elle part en T5. Le rendu téléphone n'a été vérifié qu'en
+  navigateur simulé : à confirmer sur un vrai téléphone.
