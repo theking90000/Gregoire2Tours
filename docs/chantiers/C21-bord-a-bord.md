@@ -249,3 +249,11 @@ if (safe.contains(event.position)) { /* a tap where a button can be */ }
   zone visible sont en bas (hors écran) ou en haut (sous la barre de Safari) : la
   marge les compte en bas ; (3) quand Safari réduit ou rétablit sa barre sans
   événement `resize`, la zone sûre n'est pas remesurée.
+- 2026-12-06 — Test du deuxième essai sur iPhone : bande du bas toujours là, avec ou
+  sans `?edge=b`. Zone sûre en portrait désormais correcte (`bottom 282 px`, 94 pt
+  cachés par la barre). Mais la console affichait `fixed loader credits` : le bloc
+  `@supports` réservé à iOS était placé avant les règles `.loader` et `.credits`, qui
+  le réécrasaient. L'hypothèse « aucun élément fixe » n'avait donc pas été testée.
+  Correction : bloc iOS déplacé en fin de `style.css`. L'utilisateur refuse de
+  laisser la page défiler ; si ce troisième essai échoue, les bandes sont acceptées
+  en mode onglet et le plein écran passe au mode installé (C20).
