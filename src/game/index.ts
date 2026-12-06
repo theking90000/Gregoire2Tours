@@ -1,7 +1,6 @@
-import { FlyControls, OrbitControls } from "three/examples/jsm/Addons.js";
 import { GameEngine } from "./engine";
 
-import { world, newWorld } from "./greg";
+import { newWorld } from "./greg";
 
 const app = document.querySelector("#app")!;
 

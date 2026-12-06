@@ -1,6 +1,5 @@
 import {
   AmbientLight,
-  AxesHelper,
   Box3,
   GridHelper,
   PerspectiveCamera,
@@ -38,7 +37,7 @@ export class Greg2TourWorld extends World<PerspectiveCamera> {
     super(new PerspectiveCamera(75, 1, 0.01, 1000), new Scene());
 
     /** add light */
-    this.scene.add(new AxesHelper(10000).setColors("red", "green", "blue"));
+    // provisional ground: the only visual cue of speed until the scene is reworked
     this.scene.add(new GridHelper(1000, 1000));
     this.scene.add(new AmbientLight(0xffffff, 1));
 
@@ -92,8 +91,6 @@ export class Greg2TourWorld extends World<PerspectiveCamera> {
       // twr.group.position.z = this.plane.group.position.z + 10;
       // this.addEntity(twr);
       //this.lastSpawn = t;
-
-      console.log("entity count:", this._entities.length);
     }
 
     if (this.collision()) {
@@ -126,10 +123,8 @@ export class Greg2TourWorld extends World<PerspectiveCamera> {
   private spawnTower() {
     const row = this.generation.step();
     this.lastSpawn += SPANW_DISTANCE;
-    console.log("spawn tower", row);
     for (let i = 0; i < 3; i++) {
       if (row[i] === Tile.EMPTY) continue;
-      console.log("spawn tower", i, this.lastSpawn, -(2.5 * (i - 1)) + 0.27);
       const twr = new Tower();
       twr.group.position.z = this.lastSpawn;
       twr.group.position.x = -(2.5 * (i - 1)) + 0.47;
@@ -144,7 +139,6 @@ export class Greg2TourWorld extends World<PerspectiveCamera> {
         entity instanceof Tower &&
         this.plane.group.position.z - entity.group.position.z > SPANW_DISTANCE
       ) {
-        console.log("remove tower", entity.group.position.z);
         this.removeEntity(entity);
       }
     }

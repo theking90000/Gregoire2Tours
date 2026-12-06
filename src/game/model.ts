@@ -1,6 +1,6 @@
 import { pushResource } from "../load";
 import { type GLTF, GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { DRACOLoader } from "three/examples/jsm/Addons.js";
+import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 
 export const draco = new DRACOLoader();

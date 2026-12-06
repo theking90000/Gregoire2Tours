@@ -15,7 +15,6 @@ export class Hud {
   }
 
   destroy() {
-    console.log("destroy", this._elements.size);
     for (const element of this._elements) {
       element.destroy();
     }
@@ -89,18 +88,15 @@ export class HudCanvasElement extends HudElement<HTMLCanvasElement> {
   private _context: CanvasRenderingContext2D = null!;
 
   protected createElement(): void {
-    console.log("createElement", this);
     this._element = document.createElement("canvas");
     // // @ts-ignore
     // this._element = this._canvas;
 
     this._context = this._element.getContext("2d") as CanvasRenderingContext2D;
-    console.log("createElement", this._context);
   }
 
   public updateStyle(): void {
     super.updateStyle();
-    console.log("updateStyle", this);
     if (!this.size.width || !this.size.height) return;
     this._element.width = this.size.width;
     this._element.height = this.size.height;

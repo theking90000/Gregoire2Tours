@@ -1,4 +1,3 @@
-import { BoxHelper, Object3D } from "three";
 import { Entity3D } from "../entity";
 import { loadModel } from "../model";
 
@@ -8,9 +7,6 @@ const LANE_MOVE_DURATION = 400;
 const LANE_MOVE_EASE = (x: number) => 1 - Math.pow(1 - x, 4);
 
 const UP_MOVE_DURATION = 1000;
-const UP_MOVE_EASE = (x: number) => 1 - Math.pow(1 - x, 4);
-const UP_MOVE_ANIM = (x: number, object: Object3D) => {};
-
 export class Plane extends Entity3D {
   public lane: number = 1; /** the current lane */
   public lastPositionAt: number = 1; /** the last time the plane moved, for animations */

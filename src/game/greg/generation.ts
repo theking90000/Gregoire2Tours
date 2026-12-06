@@ -8,21 +8,10 @@ export enum Tile {
   TOWER_HIGH,
 }
 
-const COMPAT = {
-  [Tile.EMPTY]: [],
-};
-
 export type Row = [Tile, Tile, Tile];
 
 export class ProceduralGeneration {
-  private _map: Row[];
-
-  constructor() {
-    this._map = [[Tile.EMPTY, Tile.EMPTY, Tile.EMPTY]];
-  }
-
   public step(): Row {
-    const last = this._map[this._map.length - 1];
     const row = [Tile.EMPTY, Tile.EMPTY, Tile.EMPTY] as Row;
 
     let count = 0;

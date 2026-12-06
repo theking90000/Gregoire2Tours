@@ -1,7 +1,7 @@
-@import "./layout.scss";
-@import "./spinner.scss";
-@import "./bootstrap.scss";
-@import "./home.scss";
+@use "layout";
+@use "spinner";
+@use "bootstrap";
+@use "home";
 
 * {
   padding: 0;

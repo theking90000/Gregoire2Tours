@@ -10,7 +10,6 @@ export class Tower extends Entity3D {
 		super(null);
 
 		towerModel.onLoad((object) => {
-			console.log(object);
 			const o = object.scene.clone(true);
 			this.setObject(o);
 			this.normalize();

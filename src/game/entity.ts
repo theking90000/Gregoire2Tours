@@ -10,7 +10,7 @@ export abstract class Entity {
     this.world = world;
   }
 
-  public tick(t: number): void {}
+  public tick(_t: number): void {}
 
   public abstract render(): void;
 }

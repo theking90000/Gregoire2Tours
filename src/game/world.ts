@@ -1,4 +1,4 @@
-import { Camera, Object3D, PerspectiveCamera, Renderer, Scene } from "three";
+import { Camera, Object3D, PerspectiveCamera, Scene, WebGLRenderer } from "three";
 import { Entity } from "./entity";
 import { GameEngine } from "./engine";
 
@@ -36,10 +36,9 @@ export class World<T extends Camera = PerspectiveCamera> {
     this.scene.remove(object);
   }
 
-  public resize(width: number, height: number) {}
+  public resize(_width: number, _height: number) {}
 
-  public render(renderer: Renderer) {
-    //  console.log("rendering", this.scene);
+  public render(renderer: WebGLRenderer) {
     renderer.render(this.scene, this.camera);
   }
 

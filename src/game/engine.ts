@@ -1,4 +1,4 @@
-import { Renderer, WebGLRenderer } from "three";
+import { WebGLRenderer } from "three";
 import { World } from "./world";
 import { Listenable } from "./utils";
 import { translateKey, translateTouch } from "./input";
@@ -10,7 +10,7 @@ export enum EngineState {
 }
 
 export class GameEngine extends Listenable {
-  private renderer: Renderer;
+  private renderer: WebGLRenderer;
 
   private _state = EngineState.STOPPED;
   private _world: World | null = null;
@@ -20,7 +20,6 @@ export class GameEngine extends Listenable {
 
   private _tSx: number = 0;
   private _tSy: number = 0;
-  private _tSwipe: boolean = false;
   private _tSwipeKey: string | undefined;
 
   public readonly hud: Hud;
@@ -45,8 +44,7 @@ export class GameEngine extends Listenable {
     const height = window.innerHeight;
     //const { width, height } = this.renderer.domElement.getBoundingClientRect();
     this.renderer.setSize(width, height);
-    if (this.renderer instanceof WebGLRenderer)
-      this.renderer.setPixelRatio(window.devicePixelRatio);
+    this.renderer.setPixelRatio(window.devicePixelRatio);
     this._world?.resize(width, height);
   }
 
@@ -100,22 +98,17 @@ export class GameEngine extends Listenable {
   public _onTouchMove(e: TouchEvent): void {
     const dx = e.touches[0].clientX - this._tSx;
     const dy = e.touches[0].clientY - this._tSy;
-    console.log("move", dx, dy);
     if (Math.abs(dx) >= 50 || Math.abs(dy) >= 50) {
       const key = translateTouch(dx, dy);
-      console.log("key", key, dx, dy);
       if (key) {
         this._keys[key] = performance.now() - this.t0;
         this._tSwipeKey = key;
-        this._tSwipe = true;
       }
     }
   }
 
-  public _onTouchEnd(e: TouchEvent): void {
+  public _onTouchEnd(): void {
     delete this._keys[this._tSwipeKey!];
-
-    this._tSwipe = false;
     this._tSwipeKey = undefined;
   }
 

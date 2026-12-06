@@ -38,7 +38,6 @@ startLoading(10);
 
 document.addEventListener("DOMContentLoaded", () => {
   setTimeout(() => {
-    console.log("Releasing lock");
     releaseLock(); /** ensure we get all loaded */
   }, 100);
 });
@@ -63,6 +62,11 @@ function loadTitleScreen() {
     <div class="home" id="home" style="z-index: 100">
         <h1>Grégoire de Tour (2 tours)</h1>
         <button onclick="startGame()">Lancer le jeu</button>
+        <small class="credits">
+          Modèle « boeing 767 » par
+          <a href="https://sketchfab.com/3d-models/boeing-767-5c79b4502bb9415a9ce5aa30d93767af" target="_blank" rel="noopener">1883</a>
+          (CC-BY-4.0)
+        </small>
     </div>
   `;
 

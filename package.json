@@ -6,15 +6,16 @@
   "scripts": {
     "dev": "bun --bun vite",
     "build": "bun -b vite build --base 'greg/'",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "@types/three": "^0.165.0",
-    "typescript": "^5.2.2",
-    "vite": "^5.2.0"
+    "@types/three": "^0.187.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1"
   },
   "dependencies": {
-    "sass": "^1.77.5",
-    "three": "^0.165.0"
+    "sass": "^1.108.2",
+    "three": "^0.187.0"
   }
 }
