@@ -85,6 +85,29 @@ Quand le chantier est fini, on voit dans le labo un carré qui se déplace sur u
       if (event.type == input::EventType::KeyDown && !event.repeat) { ... }
   }
   ```
+- `g2t/input/gesture.hpp` : `GestureRecognizer::feed(const Event&)` renvoie au plus un
+  `std::optional<Gesture>` par événement ; `Gesture` : `type` (`Swipe`, `Tap`),
+  `direction` (`Left`, `Right`, `Up`, `Down`, swipe seulement), `kind`, `position` (point
+  de départ du contact, [0, 1]²), `time` (`Event::time` de l'événement qui l'a complété).
+  - Swipe : reconnu **pendant** le mouvement dès que le contact s'est éloigné de
+    `swipe_distance` de son point de départ (aussi au lever pour un lancer sans
+    `PointerMove`) ; axe dominant, horizontal en cas d'égalité ; un seul par contact.
+  - Tap : contact relâché en moins de `tap_max_duration` sans s'être éloigné de plus de
+    `tap_slop`.
+  - Un seul contact suivi (identifié par `kind` + `pointer`) ; les autres doigts sont
+    ignorés jusqu'à son lever. `PointerCancel` et `FocusLost` l'oublient sans geste ;
+    un nouveau `PointerDown` du même contact le redémarre (lever perdu).
+  - Seuils en fraction du **petit côté** de l'écran : `kSwipeDistance = 0.06`,
+    `kTapSlop = 0.02`, `kTapMaxDuration = 0.5 s` ; modifiables par `GestureSettings`
+    (`GestureRecognizer({.swipe_distance = 0.05f})`), réglage fin prévu en C19.
+  - `name(Direction)`, `name(GestureType)` pour les logs.
+
+  ```cpp
+  input::GestureRecognizer gestures;
+  for (const input::Event& event : events) {
+      if (const auto gesture = gestures.feed(event)) { ... }
+  }
+  ```
 - `g2t/platform/app.hpp` : `Application::frame(Seconds frame_time, Seconds now,
   const input::EventQueue& events)`. `frame_time` : durée lissée de la frame (horloges,
   animations) ; `now` : horloge de la plateforme au début de la frame, la même que
@@ -112,7 +135,7 @@ Quand le chantier est fini, on voit dans le labo un carré qui se déplace sur u
   en événements `input`, les horodate et les livre au jeu à chaque frame (`Application`
   reçoit les événements de la frame). *(critère : les événements sont journalisés en
   natif et sur le web, souris, clavier et tactile)*
-- [ ] T3 — **Reconnaissance des gestes** : swipe dans 4 directions pendant le
+- [x] T3 — **Reconnaissance des gestes** : swipe dans 4 directions pendant le
   mouvement, tap, un seul doigt suivi, seuils relatifs à l'écran. *(critère : tests sur
   des suites d'événements synthétiques : swipe lent, swipe rapide, diagonale,
   micro-mouvement qui reste un tap, second doigt ignoré, annulation)*

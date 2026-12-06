@@ -192,6 +192,7 @@ appelant.
 | Pas de temps fixe (`FixedStepClock`, `kStep`) | `g2t/core/fixed_step.hpp` |
 | File FIFO à capacité fixe, sans allocation (`FixedQueue<T, N>`) | `g2t/core/fixed_queue.hpp` |
 | Événements d'entrée bruts (`input::Event`, `Key`, `EventQueue`) | `g2t/input/event.hpp` |
+| Swipes et taps à partir du tactile ou de la souris (`GestureRecognizer`) | `g2t/input/gesture.hpp` |
 | Assertions, logs | `g2t/core/assert.hpp`, `g2t/core/log.hpp` |
 
 Les exemples d'usage sont dans la section « Interfaces » de chaque fiche de chantier
