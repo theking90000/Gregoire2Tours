@@ -41,7 +41,7 @@ namespace {
 // Rounded outwards to 1/1000 by the tools, then quantized in the files.
 constexpr f32 kBoundsTolerance = 0.01f;
 // The silhouettes are quantized to 16 bits over all of them together: a step
-// of about 1/65536 of the tallest one (150 m).
+// of about 1/65536 of the tallest one (the tall building, ~151 m).
 constexpr f32 kSilhouetteTolerance = 0.01f;
 
 } // namespace
@@ -54,17 +54,24 @@ TEST_CASE("pipeline: the produced catalog is valid and holds the expected models
     CHECK(plane->category == assets::Category::Plane);
     CHECK(plane->essential);
 
-    // Temporary, until C22 replaces it (same id).
+    // Invented buildings (C22): two variants each, the low and mid ones essential.
     const assets::Entry* tall = catalog.find(asset_id("building.tall"));
     REQUIRE(tall != nullptr);
     CHECK(tall->category == assets::Category::Building);
     CHECK_FALSE(tall->essential);
+    CHECK(tall->variants.size() == 2);
+    for (const char* name : {"building.low", "building.mid"}) {
+        CAPTURE(name);
+        const assets::Entry* building = catalog.find(asset_id(name));
+        REQUIRE(building != nullptr);
+        CHECK(building->essential);
+        CHECK(building->variants.size() == 2);
+    }
 
     // Sizes from tools/assets/models.mjs, in metres.
     REQUIRE(!plane->variants.empty());
     CHECK(near(plane->variants[0].bounds.size().z, 48.0f, kBoundsTolerance));
-    REQUIRE(!tall->variants.empty());
-    CHECK(near(tall->variants[0].bounds.size().y, 150.0f, kBoundsTolerance));
+    CHECK(tall->variants[0].bounds.size().y > 100.0f); // built in metres: no target size
 }
 
 TEST_CASE("pipeline: every silhouette named in the catalog is in the silhouettes file") {

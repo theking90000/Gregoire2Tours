@@ -197,8 +197,8 @@ Validées par l'utilisateur le 2026-12-06, avec les précisions notées.
 
   - Deux sortes d'entrées : `family` (construite par la bibliothèque, en mètres, sans
     `size`, fichiers nommés d'après l'id) ou `builder` + `file` (+ `size`) : un
-    script qui écrit son fichier (l'avion, la tour temporaire ; plus tard les modèles
-    importés, T6).
+    script qui écrit son fichier (l'avion ; la tour temporaire jusqu'à T5). Les
+    modèles importés ont leur propre sorte d'entrée (`source`, T6).
   - **Variantes dans le catalogue, format v1 inchangé** : une entrée par id, une
     variante du catalogue par variante de la liste. Variante `b` de `building.mid` →
     fichier `models/building-mid-b.glb`, silhouette `building.mid.b`. Sans
@@ -234,15 +234,23 @@ Validées par l'utilisateur le 2026-12-06, avec les précisions notées.
     Une erreur levée par une famille est préfixée par le modèle et la variante.
   - Même liste, mêmes octets : vérifié en lançant `just assets` deux fois.
 - **Premiers modèles** (T4) : `building.low` a/b (indispensable), `building.mid` a/b
-  (indispensable), **`building.tall-draft`** a/b, `obstacle.crane`,
+  (indispensable), `building.tall` a/b, `obstacle.crane`,
   `obstacle.antenna`, `obstacle.balloon` a/b, `scenery.tree` broadleaf/conifer,
   `scenery.water-tower`.
-  - **Tour inventée sous un id provisoire** : `building.tall-draft` (non
-    indispensable) est une entrée normale du catalogue, à côté de la tour temporaire
-    `building.tall` qui reste intacte. Le jeu ne demande pas cet id (il est seulement
-    téléchargé en arrière-plan) ; la galerie la montre comme les autres. En T5 :
-    l'entrée prend l'id `building.tall` (fichiers `building-tall-a/b.glb`), l'entrée de
-    la tour et ses fichiers disparaissent.
+  - La tour inventée a d'abord vécu sous l'id provisoire `building.tall-draft`, à
+    côté de la tour temporaire ; depuis T5 elle est `building.tall` (non
+    indispensable, fichiers `building-tall-a/b.glb`).
+- **Remplacement de la tour** (T5) : entrée `building.tall` temporaire, `tower.glb`,
+  sa source `assets-src/models/worldtradecenter/` et le constructeur `tower` de
+  `optimize-models.mjs` supprimés ; `just assets` n'a plus besoin d'ImageMagick.
+  `tests/data/streaming/models/box.glb` (copie de la tour) est remplacé par
+  `tree.glb` (copie du conifère inventé, 58 triangles aussi). Tests C++ adaptés :
+  `pipeline_tests.cpp` (deux variantes pour `building.low`, `building.mid` et
+  `building.tall`, plus de hauteur cible de 150 m) et `library_tests.cpp` (triangles
+  lus dans le catalogue). Crédits : la tour n'était créditée que dans le `README.md`
+  (ligne retirée) ; `web/index.html` ne crédite que l'avion (CC-BY-4.0), inchangé.
+  `rg -i "trade|wtc|tower"` ne trouve plus que l'historique des fiches (C02, C22) et
+  le château d'eau (`scenery.water-tower`, « water tower », nom validé, sans rapport).
   - Grue et antenne sont **centrées sur leur boîte englobante** (règle commune) : le
     pied de la grue n'est donc pas à l'origine (la flèche déporte la boîte), celui de
     l'antenne si (quatre haubans symétriques). La boîte de l'antenne englobe ses
@@ -332,7 +340,7 @@ Validées par l'utilisateur le 2026-12-06, avec les précisions notées.
   chaque obstacle bloque la grille et valide les dimensions)*
 - [x] ⏸ **Pause : validation par l'utilisateur** de la vue couloirs et des dimensions
   de la grille. *(validé le 2026-12-06)*
-- [ ] T5 — **Remplacement de la tour** : `building.tall` pointe sur le modèle inventé,
+- [x] T5 — **Remplacement de la tour** : `building.tall` pointe sur le modèle inventé,
   `tower.glb` et `assets-src/models/worldtradecenter/` supprimés, ainsi que sa copie
   de test `tests/data/streaming/models/box.glb` (remplacée par un modèle inventé),
   crédits vérifiés.

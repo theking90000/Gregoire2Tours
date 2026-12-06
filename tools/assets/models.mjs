@@ -36,19 +36,6 @@ export const MODELS = [
     size: { length: 48 }, // a mid-size airliner
   },
   {
-    // TEMPORARY: the current tower, rebuilt from a World Trade Center model,
-    // kept under a neutral id until C22 replaces the file with invented
-    // buildings (same id) and deletes the tower and its source. Not essential:
-    // it exercises background streaming.
-    id: "building.tall",
-    category: "building",
-    essential: false,
-    builder: "tower",
-    file: "models/tower.glb",
-    size: { height: 150 },
-  },
-  {
-    // Trial office block of the modeling library (C22), to be validated.
     id: "building.mid",
     category: "building",
     essential: true,
@@ -81,10 +68,7 @@ export const MODELS = [
     ],
   },
   {
-    // DRAFT of the invented building.tall, under a provisional id so that the
-    // temporary tower keeps its id until the user validates this one (C22
-    // T5: this entry takes the id building.tall, the tower entry goes).
-    id: "building.tall-draft",
+    id: "building.tall",
     category: "building",
     essential: false,
     family: "building-tall",

@@ -39,7 +39,7 @@ const SECTION = [
     // The whole balloon centred on the left lane's cruise cell.
     place: (g, box) => [laneX(g, 0), altitudeY(g, 1) - (box.max.y - box.min.y) / 2],
   },
-  { silhouette: "building.tall-draft.a", label: "tour : change de couloir", place: (g) => [laneX(g, 2), 0] },
+  { silhouette: "building.tall.a", label: "tour : change de couloir", place: (g) => [laneX(g, 2), 0] },
   { silhouette: "obstacle.balloon.b", label: "ballon : une case", place: (g, box) => [laneX(g, 2), altitudeY(g, 0) - (box.max.y - box.min.y) / 2] },
   { silhouette: "building.mid.a", label: "immeuble : change de couloir", place: (g) => [laneX(g, 1), 0] },
 ];

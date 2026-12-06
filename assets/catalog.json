@@ -19,22 +19,6 @@
       ]
     },
     {
-      "id": "building.tall",
-      "category": "building",
-      "essential": false,
-      "variants": [
-        {
-          "file": "models/tower.glb",
-          "silhouette": "building.tall",
-          "bounds": {
-            "min": [-11.472, 0, -11.472],
-            "max": [11.472, 150, 11.472]
-          },
-          "triangles": 58
-        }
-      ]
-    },
-    {
       "id": "building.mid",
       "category": "building",
       "essential": true,
@@ -85,13 +69,13 @@
       ]
     },
     {
-      "id": "building.tall-draft",
+      "id": "building.tall",
       "category": "building",
       "essential": false,
       "variants": [
         {
-          "file": "models/building-tall-draft-a.glb",
-          "silhouette": "building.tall-draft.a",
+          "file": "models/building-tall-a.glb",
+          "silhouette": "building.tall.a",
           "bounds": {
             "min": [-15.3, 0, -16.351],
             "max": [15.3, 151, 16.351]
@@ -99,8 +83,8 @@
           "triangles": 1112
         },
         {
-          "file": "models/building-tall-draft-b.glb",
-          "silhouette": "building.tall-draft.b",
+          "file": "models/building-tall-b.glb",
+          "silhouette": "building.tall.b",
           "bounds": {
             "min": [-14.295, 0, -15.348],
             "max": [14.295, 146.101, 15.348]

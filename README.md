@@ -28,7 +28,7 @@ Les modèles de `assets/models/` sont générés depuis `assets-src/` par les sc
 `tools/assets/` : ne pas les modifier à la main.
 
 ```sh
-just assets                                   # régénère les modèles, silhouettes.glb et catalog.json (nécessite ImageMagick)
+just assets                                   # régénère les modèles, silhouettes.glb et catalog.json
 just plane --text "Nordwind" --color "#7B2CBF" \
   [--accent "#F2A900"] [--monogram "NW"] [--body "#C8CCD2"] [--out autre.glb]
 ```
@@ -36,8 +36,9 @@ just plane --text "Nordwind" --color "#7B2CBF" \
 - **Avion** : reconstruit en low-poly (~5,6k triangles, couleurs par sommet) à partir de
   mesures du modèle source, avec une livrée **inventée** et paramétrable (`LIVERY` dans
   `tools/assets/plane-model.mjs`).
-- **Tour** (temporaire, `building.tall`) : volume texturé de 58 triangles, remplacé par
-  des immeubles inventés en C22.
+- **Immeubles, obstacles, décor** : inventés et construits par programme
+  (`tools/assets/families/`, bibliothèque `tools/assets/modeling/`) ; `just gallery`
+  les montre tous dans le navigateur.
 - Tous les modèles sont en mètres, base centrée à l'origine, avant vers +z ;
   `assets/catalog.json` les décrit et `assets/models/silhouettes.glb` contient une boîte
   par modèle.
@@ -48,6 +49,4 @@ just plane --text "Nordwind" --color "#7B2CBF" \
   [Sketchfab](https://sketchfab.com/3d-models/boeing-767-5c79b4502bb9415a9ce5aa30d93767af),
   licence [CC-BY-4.0](http://creativecommons.org/licenses/by/4.0/) ;
   `plane.glb` en est une version modifiée (reconstruite en low-poly, livrée différente)
-- Tour : reconstruite à partir d'un modèle de tour dont la source et la licence
-  ne sont pas documentées dans le dépôt
 - Police Fixel (MacPaw)

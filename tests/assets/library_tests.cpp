@@ -120,7 +120,9 @@ TEST_CASE("library: non-essential models stream in after the startup") {
     frame(files, library);
     CHECK(library.state(kTall) == LoadState::Ready);
     REQUIRE(library.model(kTall) != nullptr);
-    CHECK(library.model(kTall)->triangle_count() == 58);
+    const assets::Entry* tall = library.catalog()->find(kTall);
+    REQUIRE(tall != nullptr);
+    CHECK(library.model(kTall)->triangle_count() == tall->variants[0].triangles);
     CHECK(library.downloads_in_flight() == 1); // the next one, one at a time
 
     for (int i = 0; i < 64 && library.downloads_in_flight() > 0; ++i) {

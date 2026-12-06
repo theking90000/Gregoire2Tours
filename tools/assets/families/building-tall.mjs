@@ -1,5 +1,5 @@
 /**
- * building.tall — an invented slender tower: a podium, then tiers that step
+ * building.tall — an invented slender skyscraper: a podium, then tiers that step
  * back as they rise (window bands between pilasters), a crown and an
  * antenna with warning lights.
  *
@@ -43,7 +43,7 @@ function podium(p) {
   };
 }
 
-/** The tower for `params` (DEFAULTS overridden by the model list). */
+/** The skyscraper for `params` (DEFAULTS overridden by the model list). */
 export function build(params) {
   const p = { ...DEFAULTS, ...params };
   if (!p.tiers.length || p.tiers.some((n) => !(n >= 1))) throw new Error("tiers must list at least one tier of 1 floor or more");

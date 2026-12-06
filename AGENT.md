@@ -236,7 +236,7 @@ Tout mouvement visible (avion, caméra, interface) passe par `anim` : pas d'anim
 | Fonctions, méthodes, variables, paramètres | `snake_case` | `spawn_chunk()`, `frame_index` |
 | Membres privés | `snake_case_` | `obstacles_` |
 | Constantes, `constexpr` | `kPascalCase` | `kStep`, `kMaxObstacles` |
-| Valeurs d'enum | `PascalCase` | `ObstacleKind::Tower` |
+| Valeurs d'enum | `PascalCase` | `ObstacleKind::Crane` |
 | Macros (à éviter) | `G2T_UPPER_CASE` | `G2T_ASSERT` |
 | Espaces de noms | `g2t::<module>` | `g2t::sim` |
 | Fichiers | `snake_case.hpp` / `.cpp` | `pipeline_cache.hpp` |
@@ -351,9 +351,8 @@ private:
   avant le premier écran, les autres en arrière-plan par priorité. Un modèle absent ou
   en échec est remplacé par sa silhouette (la simulation ne dépend jamais du
   chargement : les collisions viennent du catalogue).
-- **Tour temporaire** : `building.tall` est encore la tour tirée d'un modèle du World
-  Trade Center ; C22 la remplace (même identifiant) et supprime le fichier et sa
-  source.
+- **Modèles inventés uniquement** : aucun bâtiment, aucune marque ni compagnie réels
+  (immeubles, obstacles et décor sont générés par `tools/assets/families/`).
 - L'avion est généré procéduralement (`tools/assets/plane-model.mjs`) avec une livrée
   paramétrable. **Livrées inventées uniquement** : jamais de vraie compagnie aérienne.
 

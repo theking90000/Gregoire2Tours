@@ -8,7 +8,7 @@
       "essential": true,
       "variants": [
         {
-          "file": "models/box.glb",
+          "file": "models/tree.glb",
           "silhouette": "building.tall",
           "bounds": {
             "min": [
@@ -32,7 +32,7 @@
       "essential": false,
       "variants": [
         {
-          "file": "models/box.glb",
+          "file": "models/tree.glb",
           "silhouette": "building.tall",
           "bounds": {
             "min": [
@@ -56,7 +56,7 @@
       "essential": false,
       "variants": [
         {
-          "file": "models/box.glb",
+          "file": "models/tree.glb",
           "silhouette": "building.tall",
           "bounds": {
             "min": [
@@ -128,7 +128,7 @@
       "essential": false,
       "variants": [
         {
-          "file": "models/box.glb",
+          "file": "models/tree.glb",
           "silhouette": "building.tall",
           "bounds": {
             "min": [

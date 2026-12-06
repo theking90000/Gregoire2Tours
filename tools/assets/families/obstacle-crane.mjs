@@ -1,5 +1,5 @@
 /**
- * obstacle.crane — an invented tower crane: concrete base, square lattice
+ * obstacle.crane — an invented construction crane: concrete base, square lattice
  * mast, slewing platform and cab, A-frame head with tie bars, a triangular
  * lattice jib with its trolley and hook, a counter-jib with counterweights,
  * warning lights.
