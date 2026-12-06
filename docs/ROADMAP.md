@@ -196,7 +196,11 @@ Collisions par couloir et tranche d'altitude (simples, prévisibles). Heurt lat�
 ### C07 — Génération du monde
 Segments conçus à la main en données (obstacles, pièces, marqueurs de difficulté),
 assemblés de façon seedée. **Validateur de faisabilité** testé sur des milliers de
-seeds. Décor procédural sur les côtés, séparé des obstacles. Tronçons recyclés (pools),
+seeds. Décor procédural sur les côtés, séparé des obstacles.
+**Précisé par l'utilisateur pendant C22** : des motifs procéduraux variés (enchaînements
+d'obstacles à la Subway Surfers), et un décor de fond riche (le décor compte beaucoup
+pour lui). Idée : prévisualiser les segments dans la vue couloirs de la galerie
+(`tools/gallery/lanes.html`, C22 T4b) avant de les voir en jeu. Tronçons recyclés (pools),
 zéro allocation en partie. Transitions entre biomes. Seed fixe pour le debug.
 
 ### C08 — Catalogue d'obstacles
@@ -210,6 +214,7 @@ zéro allocation en partie. Transitions entre biomes. Seed fixe pour le debug.
 | Avions en sens inverse | arrivent en face, avec avertissement |
 | Nuées d'oiseaux | zones mobiles |
 | Tunnels, canyons | couloirs imposés |
+| Viaducs et trains aériens (l'équivalent des trains, demandé par l'utilisateur pendant C22) | longs obstacles sur un couloir et une ou deux altitudes : changer de couloir, passer dessus ou dessous ; un train peut rouler |
 
 Chaque type d'obstacle est une entrée du catalogue (C02) plus un comportement
 (statique, mobile, annoncé).
