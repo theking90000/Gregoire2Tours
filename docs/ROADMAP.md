@@ -256,6 +256,9 @@ Répartition des tâches de production :
   rochers, avions, ballons…), les palettes.
 - **ImageGen** : ciels, sprites de nuages, atlas de façades, icônes d'interface et de
   power-ups, logo, illustrations de menu.
+**Textures facultatives** (demandé par l'utilisateur pendant C02) : si un modèle a une
+texture, l'afficher, sinon sa couleur unie. Lecture dans `assets`, affichage dans le
+rendu (C01). Aujourd'hui `load_glb` tolère les textures mais les ignore.
 Biomes candidats : voir §6.
 
 ### C17 — Audio

@@ -124,6 +124,17 @@ On ne les voit pas encore dans le jeu : c'est C01.
 - **Racine native des assets** (validé par l'utilisateur le 2026-12-06) : le chemin
   absolu de `assets/` du dépôt, figé à la compilation. Un jeu natif distribuable devra
   la revoir (noté en §7 de la roadmap, « Paquet natif distribuable »).
+- **Modèles texturés tolérés, textures ignorées** (validé par l'utilisateur le
+  2026-12-06) : `load_glb` accepte `EXT_texture_webp` et ne garde que la forme ; la
+  silhouette d'un modèle texturé est gris neutre. Utile tant que la tour temporaire
+  existe. L'affichage des textures (« image si présente, sinon couleur unie ») est
+  reporté à C16 / C01.
+- **Échelle commune** (validé par l'utilisateur le 2026-12-06, tâche T4b) : 1 unité =
+  1 mètre ; origine au centre de la base du modèle (x et z centrés, bas à y = 0) ;
+  l'avant du modèle (nez de l'avion) vers +z, y vers le haut. La liste des modèles
+  donne la taille voulue (une dimension) ; le pipeline met chaque modèle à l'échelle
+  et le recentre. Tous les modèles, y compris ceux de C22, passent par cette étape, et
+  le catalogue est donc en mètres.
 
 ## Interfaces
 
@@ -303,6 +314,11 @@ On ne les voit pas encore dans le jeu : c'est C01.
   (non indispensable, pour exercer le streaming). Aucun nouveau modèle.
   *(critère : même entrée, mêmes octets ; le catalogue produit passe la validation de
   `Catalog::parse` dans un test ; tailles et triangles journalisés)*
+- [ ] T4b — **Échelle commune** : étape du pipeline qui met chaque modèle à la taille
+  donnée dans la liste (une dimension cible : longueur, hauteur…) et le recentre selon
+  la règle des Décisions. Avion : environ 48 m de long ; tour temporaire : environ
+  150 m de haut. *(critère : catalogue en mètres, boîtes centrées en x et z et posées
+  sur y = 0, vérifiées par le test du pipeline ; mêmes octets à chaque génération)*
 - [ ] T5 — **Chargement au démarrage** : le catalogue, les silhouettes et les modèles
   indispensables sont chargés avant le premier écran. La progression est envoyée à
   l'écran de chargement du navigateur (pont web) et journalisée en natif. Un message
@@ -388,3 +404,6 @@ On ne les voit pas encore dans le jeu : c'est C01.
   T5–T7. Pièges : la tour exige `EXT_texture_webp`, que `load_glb` refusait ; les
   silhouettes sont quantifiées ensemble, donc à environ une unité près sur la tour
   (41 422 unités de haut dans ses unités d'origine).
+- 2026-12-06 — Validés par l'utilisateur : modèles texturés tolérés (textures
+  ignorées), silhouette gris neutre pour un modèle texturé. Ajout de T4b (échelle
+  commune en mètres) avant T5. Textures affichées : notées pour C16.
