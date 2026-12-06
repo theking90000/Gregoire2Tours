@@ -111,6 +111,15 @@ Validées par l'utilisateur le 2026-12-06 (toutes), avec les précisions 11 et 1
     devient sérieux »). Voir la section « Exigences de qualité » ci-dessous ; elles
     s'ajoutent à `AGENT.md` §7.
 
+13. **Rapport de pixels plafonné à 2 sur le web** dès C01 (validé le 2026-12-06, note
+    de conception §10) : un seul réglage nommé, facile à passer à ×3 ; le réglage par
+    profil de qualité reste à C20.
+14. **Conversion sRGB dans le shader sur les trois backends** (validé le 2026-12-06) :
+    swapchain jamais sRGB (`srgb = false` explicite, vérifié par une assertion), même
+    image partout.
+15. **`Vec3d`, `Sphere` et `Frustum` dans `core`, la scène de démonstration dans `sim`**
+    (validé le 2026-12-06).
+
 ## Exigences de qualité
 
 Le rendu est la base de tout ce qui suit : il doit suivre les pratiques reconnues des
@@ -152,12 +161,12 @@ moteurs de jeu, pas seulement « marcher ».
 
 ## Tâches
 
-- [ ] T0 — **Note de conception** (`docs/chantiers/C01-rendu.md`, section à ajouter,
+- [x] T0 — **Note de conception** (`docs/chantiers/C01-rendu.md`, section à ajouter,
   ou fichier à part) : modules et API, flux d'une frame, formats des sommets et des
   copies, blocs de paramètres du shader, culling, budgets, comment s'étendra la
   lumière (décision 11). *(critère : relue et acceptée par le chef de projet, écarts
   signalés à l'utilisateur)*
-  → [`C01-conception.md`](C01-conception.md), rédigée, en relecture.
+  → [`C01-conception.md`](C01-conception.md), acceptée le 2026-12-06.
 - [ ] T1 — **Dessin 3D de base** (`gfx`) : maillage envoyé au GPU, shader faces plates
   éclairées (soleil, ambiance, brouillard, gamma), dessin instancié, caméra
   perspective, tampon de profondeur et anticrénelage. *(critère : le shader compile
@@ -214,3 +223,6 @@ moteurs de jeu, pas seulement « marcher ».
   swapchain sRGB sur WebGL2 (conversion faite dans le shader partout), profondeur
   24 bits sur WebGL2 (pas de reversed-Z), écritures transientes interdites après le
   premier `bind` de la frame. Points à confirmer par l'utilisateur : note, §10.
+- 2026-12-06 — T0 accepté par le chef de projet et l'utilisateur. Validés : rapport de
+  pixels plafonné à 2 sur le web (décision 13), sRGB dans le shader partout (14),
+  `Vec3d`/`Sphere`/`Frustum` dans `core` et démo dans `sim` (15). Suite : T1–T3.

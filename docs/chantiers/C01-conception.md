@@ -383,10 +383,10 @@ refaire :
 
 | # | Sujet | Proposition | Statut |
 |---|---|---|---|
-| 1 | **Mémoire et remplissage sur téléphone** : à rapport de pixels 3 (iPhone, 1170 × 2532), MSAA 4× = ~95 Mo de swapchain et 12 M d'échantillons par image | plafonner le rapport de pixels à 2 sur le web dès C01 (~42 Mo, image encore nette) ; le réglage fin reste à C20 | **à confirmer par l'utilisateur** |
-| 2 | Gamma dans le shader même sur Metal/WebGPU (où le matériel pourrait le faire) | une seule règle, même image partout ; anticrénelage en espace encodé, comme la galerie | conforme à la fiche, choix technique |
+| 1 | **Mémoire et remplissage sur téléphone** : à rapport de pixels 3 (iPhone, 1170 × 2532), MSAA 4× = ~95 Mo de swapchain et 12 M d'échantillons par image | plafonner le rapport de pixels à 2 sur le web dès C01 (~42 Mo, image encore nette) ; le réglage fin reste à C20 | **validé par l'utilisateur le 2026-12-06** (un seul réglage nommé, ×2 / ×3) |
+| 2 | Gamma dans le shader même sur Metal/WebGPU (où le matériel pourrait le faire) | une seule règle, même image partout ; anticrénelage en espace encodé, comme la galerie | **validé par l'utilisateur le 2026-12-06** |
 | 3 | Pas de reversed-Z | profondeur 24 bits sur WebGL2 ; near 1 m / far = fin du brouillard suffisent | justifié §4 |
-| 4 | Nouveaux outils : `Vec3d`, `Frustum`, `Sphere` dans `core` ; scène de démo dans `sim` (pas `view`) | boîte à outils générique ; contenu du monde là où C07 le remplacera | précision de la fiche |
+| 4 | Nouveaux outils : `Vec3d`, `Frustum`, `Sphere` dans `core` ; scène de démo dans `sim` (pas `view`) | boîte à outils générique ; contenu du monde là où C07 le remplacera | **validé par l'utilisateur le 2026-12-06** |
 | 5 | Silhouette → modèle : remplacement sec (un « pop ») | acceptable (souvent dans le brouillard) ; fondu éventuel en C18 | à noter |
 | 6 | Couleurs 8 bits **linéaires** (C02/C22) : peu de nuances dans les tons sombres | palette pastel claire, impact faible ; à revoir si C16 assombrit (passer en 8 bits sRGB décodés dans le shader) | à surveiller |
 | 7 | `mediump` sur GPU mobiles | position relative mise à l'échelle avant le fragment (§3) | traité |
