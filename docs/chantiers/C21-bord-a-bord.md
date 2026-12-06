@@ -130,12 +130,24 @@ const Vec2 score_at{safe.center().x, safe.min.y}; // top centre, below the notch
 if (safe.contains(event.position)) { /* a tap where a button can be */ }
 ```
 
+- `g2t/view/lab_layout.hpp` (labo, provisoire comme lui) : `LabLayout { Rect grid,
+  easing, demos; bool landscape }` et `view::lab_layout(safe, aspect_ratio)`, pure et
+  testée : les trois panneaux carrés, en coordonnées normalisées, rangés dans `safe`.
+  `AnimationLabView::render(simulation, alpha, aspect_ratio, safe, last_gesture, now)`
+  reçoit la zone sûre de `app/main.cpp` (`platform::safe_rect()`, chaque frame).
+  Le même schéma servira au HUD (C12, C13) : la vue reçoit le rectangle sûr, une
+  fonction pure place les éléments dedans.
 - Journal : à chaque changement, `[info] safe area: top … right … bottom … left … px on
-  WxH (scale s), rect (x0, y0)-(x1, y1)` (terminal en natif, console sur le web) ; sur
-  le web, suivi de deux lignes pour diagnostiquer la coque : `viewport: edge v, window
-  WxH, visual WxH at y, screen WxH, canvas WxH at y0..y1, dpr d` et `viewport css: html
-  H overflow position, body …, svh/dvh/lvh, env t/r/b/l (valeurs brutes), hidden t/r/b/l
-  (canvas hors de la zone visible), scroll y/hauteur, fixed (éléments fixes)`.
+  WxH (scale s), rect (x0, y0)-(x1, y1)` (terminal en natif, console sur le web).
+  Diagnostic de la coque, coupé par défaut (`kLogViewport = true` dans
+  `engine/platform/src/display.cpp` pour le réactiver) : deux lignes de plus sur le
+  web, `viewport: window WxH, visual WxH at y, screen WxH, canvas WxH at y0..y1, dpr d`
+  et `viewport css: html H overflow position, body …, svh/dvh/lvh, env t/r/b/l
+  (valeurs brutes), hidden t/r/b/l (canvas hors de la zone visible), scroll
+  y/hauteur, fixed (éléments fixes)`.
+- Réglages de debug (constantes, recompiler) : `kShowSafeArea` (contour de la zone
+  sûre dans le labo, `game/view/src/animation_lab_view.cpp`), `kLogViewport`
+  (ci-dessus) ; en natif, `G2T_SAFE_AREA=iphone` ou `iphone-landscape`.
 - Privé (`engine/platform/src/`) : `web::safe_area_css()` lit `env(safe-area-inset-*)`
   via une sonde cachée (`#g2t-safe-area-probe`, en `absolute`) et y ajoute le canvas
   caché, dans `bridge.cpp` ;
@@ -160,7 +172,7 @@ if (safe.contains(event.position)) { /* a tap where a button can be */ }
   rangent dans la zone sûre ; un contour discret de la zone sûre, désactivable, aide à
   vérifier. *(critère : agréable sur téléphone en portrait et en paysage, et en natif
   avec la zone simulée)*
-- [ ] T4 — **Documentation** : « Interfaces », `AGENT.md` §8 (coque web) et tableau
+- [x] T4 — **Documentation** : « Interfaces », `AGENT.md` §8 (coque web) et tableau
   « Réutiliser avant d'écrire », état du dépôt.
 
 ## Critères de fin
@@ -310,3 +322,8 @@ if (safe.contains(event.position)) { /* a tap where a button can be */ }
   puis l'essai de l'utilisateur. **Pièges** : `Vec2` n'a pas de division par un
   `Vec2` (multiplier par l'inverse) ; un panneau vide (zone sûre nulle) donnerait une
   échelle nulle : le labo ne dessine alors rien.
+- 2026-12-06 — T4 faite : « Interfaces » (labo dans la zone sûre, réglages de debug),
+  `AGENT.md` §1 (état du dépôt), §5 (tableau « Réutiliser avant d'écrire »), §8 (coque
+  web : bord à bord, aucun `fixed` sur iOS, bloc iOS en fin de `style.css`, zone
+  sûre). **Reste** : l'essai de l'utilisateur sur iPhone et Android (portrait et
+  paysage, fine bande du bas), puis le passage à `Terminé` par l'utilisateur.

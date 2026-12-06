@@ -37,10 +37,10 @@ montre les modules `anim` et `input` à l'œuvre :
 | `core` | types (`u32`, `f32`, `Seconds`…), `G2T_ASSERT`, `log::info/warning/error` (sans allocation), `FixedStepClock` / `kStep`, `FixedQueue<T, N>`, maths (`g2t/core/math.hpp` : `Vec2/3/4`, `Quat`, `Mat4`, `lerp`, angles…) |
 | `anim` | easing (`Ease`, `CubicBezier`), `damp` / `smooth_damp`, `Spring<T>`, `Tween<T>`, `Timeline` (pistes à capacité fixe), `Curve` (Hermite), `StateBlend` (interpolation sim → rendu) ; voir la fiche [C04](docs/chantiers/C04-animation.md) |
 | `input` | événements bruts (`input::Event` : touches, pointeurs souris/tactile, focus ; `EventQueue`), `GestureRecognizer` (swipes pendant le mouvement, taps) ; voir la fiche [C03](docs/chantiers/C03-entrees.md) |
-| `platform` | `platform::run(WindowConfig, Application&)` sur sokol_app, `aspect_ratio()` ; traduit les événements sokol_app en `input::Event` horodatés, livrés à `Application::frame` ; pont web `src/web/bridge.cpp` (visibilité de l'onglet) |
+| `platform` | `platform::run(WindowConfig, Application&)` sur sokol_app, `aspect_ratio()` ; traduit les événements sokol_app en `input::Event` horodatés, livrés à `Application::frame` ; zone sûre (`safe_area()`, `safe_rect()`, simulée en natif par `G2T_SAFE_AREA`) ; pont web `src/web/bridge.cpp` (visibilité de l'onglet, zone sûre) ; voir la fiche [C21](docs/chantiers/C21-bord-a-bord.md) |
 | `gfx` | `gfx::Device` (contexte sokol_gfx, début/fin de frame), `gfx::Resource` (RAII sur les ids sokol : `Buffer`, `Shader`, `Pipeline`) |
 | `sim` | `sim::Simulation` squelette : états précédent/courant pour l'interpolation, ordres horodatés (`push`) appliqués au pas fixe, pause ; ordres de jeu `sim::Command`, table touches/gestes `sim::Controls`, `CommandClock` ; `sim::AnimationLab` et `sim::GridDemo` (**provisoires**, partie à état du labo) |
-| `view` | `view::AnimationLabView` (labo : grille 3×3 des entrées, easing, suiveurs, séquence, courbe ; carrés instanciés, shader `quads.glsl`) : **provisoire**, à remplacer par la vraie scène (C01) |
+| `view` | `view::AnimationLabView` (labo : grille 3×3 des entrées, easing, suiveurs, séquence, courbe ; carrés instanciés, shader `quads.glsl` ; fond sur tout l'écran, panneaux dans la zone sûre par `view::lab_layout()`, contour `kShowSafeArea`) : **provisoire**, à remplacer par la vraie scène (C01) |
 
 Restent à créer, selon §3–4 : `assets`, `audio`, `world`, `rules`, `ui`, Dear ImGui,
 cgltf, meshopt. Un module se crée en ajoutant son dossier et son `add_subdirectory()` dans le
@@ -196,7 +196,7 @@ appelant.
 | File FIFO à capacité fixe, sans allocation (`FixedQueue<T, N>`) | `g2t/core/fixed_queue.hpp` |
 | Événements d'entrée bruts (`input::Event`, `Key`, `EventQueue`) | `g2t/input/event.hpp` |
 | Swipes et taps à partir du tactile ou de la souris (`GestureRecognizer`) | `g2t/input/gesture.hpp` |
-| Zone sûre de l'écran (encoche, barres) : marges `safe_area()`, rectangle normalisé `safe_rect()` | `g2t/platform/display.hpp` |
+| Zone sûre de l'écran (encoche, barres) : marges `safe_area()`, rectangle normalisé `safe_rect()` (à relire chaque frame, gratuit), conversion `normalized_safe_rect()` ; simulée en natif par `G2T_SAFE_AREA=iphone` / `iphone-landscape` | `g2t/platform/display.hpp` |
 | Événements → ordres du jeu (`sim::Controls`, `kKeyBindings`), ordres horodatés (`TimedCommand`, `CommandClock`) | `g2t/sim/controls.hpp`, `g2t/sim/command.hpp` |
 | Assertions, logs | `g2t/core/assert.hpp`, `g2t/core/log.hpp` |
 
@@ -348,7 +348,24 @@ private:
   contextuel sur le canvas ni de pincement iOS (`main.ts`). Les touches de jeu sont
   captées par sokol_app ; l'onglet masqué arrive au jeu comme une perte de focus
   (`bridge.cpp`).
-- **Crédits CC-BY** : en tout petit, gris, en bas de page (dans la coque web).
+- **Bord à bord** (fiche [C21](docs/chantiers/C21-bord-a-bord.md)) : le canvas couvre
+  tout l'écran, sous les barres du navigateur (`viewport-fit=cover`) ; le fond de la
+  page et `theme-color` sont la couleur du ciel, pour qu'une bande qui resterait se
+  confonde avec le décor. Le jeu dessine partout et range lui-même texte et boutons
+  dans la **zone sûre** (`platform::safe_rect()`), que `bridge.cpp` mesure par CSS
+  (`env(safe-area-inset-*)` plus la partie du canvas hors de `visualViewport`, comme
+  sous la barre d'outils flottante de Safari iOS).
+- **Aucun élément `position: fixed` sur iOS** : dès qu'un élément fixe touche un bord
+  voisin d'une barre, Safari 26 recouvre la barre d'une couleur unie (bug WebKit
+  301756). Sur iOS, canvas, écran de chargement, crédits et sonde de zone sûre sont en
+  `absolute`, et l'écran de chargement est retiré du DOM après son fondu.
+- Les règles propres à iOS sont dans le bloc
+  `@supports (-webkit-touch-callout: none)`, qui doit rester **en fin de
+  `style.css`** : placé avant, les règles générales l'écrasent (déjà arrivé).
+- Diagnostic de la coque sur téléphone : `kLogViewport` dans
+  `engine/platform/src/display.cpp` (lignes `viewport:` dans la console).
+- **Crédits CC-BY** : en tout petit, gris, en bas de page (dans la coque web), au-dessus
+  de la zone sûre du bas.
 
 ---
 
