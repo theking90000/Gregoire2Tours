@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  Mesh, PALETTE, box, cylinder, extrude, linearColor, merge, prism, repeat, toArrays,
+  Mesh, PALETTE, beam, box, cylinder, extrude, lathe, linearColor, merge, prism, repeat, toArrays,
 } from "../modeling/index.mjs";
 import { createIO, writeMesh } from "../modeling/glb.mjs";
 import { build as buildingMid } from "../families/building-mid.mjs";
@@ -158,5 +158,32 @@ describe("determinism", () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe("beam and lathe", () => {
+  test("a closed beam joins its two points with the right volume", () => {
+    const b = beam([1, 2, 3], [4, 6, 3], { width: 0.5, ends: "metal" });
+    expect(closed(b)).toBe(true);
+    expect(volume(b)).toBeCloseTo(0.25 * 5, 6);
+    const { min, max } = b.bounds();
+    expect(min[1]).toBeCloseTo(2 - 0.25 * 0.6, 6);
+    expect(max[1]).toBeCloseTo(6 + 0.25 * 0.6, 6);
+  });
+
+  test("a vertical beam works too", () => {
+    expect(volume(beam([0, 0, 0], [0, 3, 0], { width: 1, ends: "metal" }))).toBeCloseTo(3, 6);
+  });
+
+  test("a lathe closed at both poles is a closed outward solid", () => {
+    const l = lathe([[0, 0], [2, 1], [2, 3], [0, 4]], { sides: 8 });
+    expect(closed(l)).toBe(true);
+    expect(volume(l)).toBeGreaterThan(0);
+    expect(l.triangleCount).toBe(8 * 4); // the pole bands lose their degenerate halves
+  });
+
+  test("a lathe paints stripes", () => {
+    const l = lathe([[1, 0], [1, 2]], { sides: 6, color: (k) => (k % 2 ? "obstacle" : "obstacle.white") });
+    expect(new Set(l.triangles.map((t) => t.color))).toEqual(new Set(["obstacle", "obstacle.white"]));
   });
 });

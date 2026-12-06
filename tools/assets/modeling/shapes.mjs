@@ -13,6 +13,8 @@
  *   extrude([[0, 0], [10, 0], [10, 6], [4, 6], [0, 10]], { height: 12 })  // any contour, seen from above
  *   prism([[-5, 0], [5, 0], [0, 3]], { length: 12 })      // a profile (x, y) pushed along z: gable roof
  *   repeat(10, (i) => box({ … at: [0, i * 3, 0] }))       // one mesh from n copies
+ *   beam([0, 0, 0], [4, 10, 0], { width: 0.2, color: "metal" })  // a bar between two points: lattices, cables, guy wires
+ *   lathe([[0, 0], [3, 2], [4, 6], [0, 9]], { sides: 12 })  // a profile [radius, y] turned about y: balloons, tanks, tree crowns
  */
 import { Mesh, merge } from "./mesh.mjs";
 
@@ -134,4 +136,52 @@ export function prism(profile, { length, at = [0, 0, 0], color = "roof", ends = 
 /** One mesh from `count` meshes made by `fn(i)`, i = 0 … count - 1. */
 export function repeat(count, fn) {
   return merge(Array.from({ length: count }, (_, i) => fn(i)));
+}
+
+const norm = (v) => {
+  const l = Math.hypot(...v);
+  return v.map((x) => x / l);
+};
+const crossV = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+
+/**
+ * A square bar of `width` × `depth` from point `from` to point `to`: lattice
+ * members, cables, guy wires, legs. Open ends unless `ends` is a colour.
+ */
+export function beam(from, to, { width = 0.3, depth = width, color = "metal", ends = false } = {}) {
+  const d = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
+  const length = Math.hypot(...d);
+  if (!(length > 0)) throw new Error("beam: its two ends are the same point");
+  const y = d.map((v) => v / length);
+  const x = norm(crossV(Math.abs(y[1]) < 0.99 ? [0, 1, 0] : [1, 0, 0], y));
+  const z = crossV(x, y); // (x, y, z) right-handed: faces stay outward
+  return box({ size: [width, length, depth], color, top: ends, bottom: ends }).map((p) => [
+    from[0] + p[0] * x[0] + p[1] * y[0] + p[2] * z[0],
+    from[1] + p[0] * x[1] + p[1] * y[1] + p[2] * z[1],
+    from[2] + p[0] * x[2] + p[1] * y[2] + p[2] * z[2],
+  ]);
+}
+
+/**
+ * A profile of [radius, y] points, listed from bottom to top, turned about
+ * the y axis with `sides` flat faces, centred on `at`. A radius of 0 at an
+ * end closes it in a point; otherwise that end stays open. `color` is a
+ * role, or a function (side, band) → role for stripes (side 0 … sides - 1
+ * around, band 0 … profile.length - 2 upwards).
+ */
+export function lathe(profile, { sides = 12, at = [0, 0, 0], rotation = Math.PI / sides, color = "facade" } = {}) {
+  if (profile.length < 2) throw new Error(`lathe: a profile needs at least 2 points, got ${profile.length}`);
+  const paint = typeof color === "function" ? color : () => color;
+  // z = -r sin(a): rings turn the same way as extrude's contours, faces outward.
+  const rings = profile.map(([r, y]) => Array.from({ length: sides }, (_, k) => {
+    const a = rotation + (2 * Math.PI * k) / sides;
+    return [at[0] + r * Math.cos(a), at[1] + y, at[2] - r * Math.sin(a)];
+  }));
+  const mesh = new Mesh();
+  for (let j = 0; j + 1 < rings.length; j++)
+    for (let k = 0; k < sides; k++) {
+      const l = (k + 1) % sides;
+      mesh.quad(rings[j][k], rings[j][l], rings[j + 1][l], rings[j + 1][k], paint(k, j));
+    }
+  return mesh;
 }

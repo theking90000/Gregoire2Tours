@@ -4,5 +4,5 @@
  * (« Interfaces ») and the families in tools/assets/families/.
  */
 export { Mesh, merge, toArrays } from "./mesh.mjs";
-export { box, cylinder, extrude, prism, regularPolygon, repeat } from "./shapes.mjs";
+export { beam, box, cylinder, extrude, lathe, prism, regularPolygon, repeat } from "./shapes.mjs";
 export { PALETTE, hexToLinear, linearColor } from "./palette.mjs";
