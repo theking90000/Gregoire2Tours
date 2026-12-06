@@ -7,10 +7,11 @@
  *
  * - models/silhouettes.glb: one box per model, at the model's bounds, in its
  *   average colour. Each box is a root node named after the model's
- *   `silhouette` in the catalog (here, its id): the game finds it by that
- *   name (assets::load_glb_parts).
- * - catalog.json: ids, categories, essential flags, files, silhouettes,
- *   bounds and triangle counts.
+ *   `silhouette` in the catalog (its id, or `<id>.<variant>`): the game
+ *   finds it by that name (assets::load_glb_parts).
+ * - catalog.json: ids, categories, essential flags, and per variant its
+ *   file, silhouette, bounds, collision box (when the list sets one) and
+ *   triangle count.
  *
  * Same models in, same bytes out.
  */
@@ -18,6 +19,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { Document, getBounds } from "@gltf-transform/core";
 import { dedup, meshopt, prune, quantize } from "@gltf-transform/functions";
 import { MeshoptEncoder } from "meshoptimizer";
+import { checkMeasures, variantLabel } from "./model-list.mjs";
 
 const CATALOG_VERSION = 1;
 const SILHOUETTES = "models/silhouettes.glb";
@@ -149,28 +151,39 @@ async function writeSilhouettes(io, silhouettes, out) {
 
 const kb = (path) => (readFileSync(path).length / 1024).toFixed(1);
 
-/** Measures the models of `models` (see models.mjs) under `root`, writes the
- * silhouettes and the catalog there. */
-export async function writeCatalog(io, models, root) {
+/**
+ * Measures the variants of `variants` (resolveModels() of model-list.mjs, in
+ * list order) under `root`, checks the guards (checkMeasures), then writes
+ * the silhouettes and the catalog there: one entry per id, one catalog
+ * variant per variant. Nothing is written if a guard fails.
+ */
+export async function writeCatalog(io, variants, root) {
   const assets = [];
   const silhouettes = [];
-  for (const model of models) {
-    const doc = await io.read(`${root}/${model.file}`);
+  for (const variant of variants) {
+    const doc = await io.read(`${root}/${variant.file}`);
     const scene = doc.getRoot().getDefaultScene() ?? doc.getRoot().listScenes()[0];
     const bounds = roundedBounds(getBounds(scene));
     const triangles = Math.round(triangleCount(doc));
+    checkMeasures(variant, { triangles, bounds });
     const color = averageColor(doc);
-    silhouettes.push({ name: model.id, bounds, color });
-    assets.push({
-      id: model.id,
-      category: model.category,
-      essential: model.essential,
-      variants: [{ file: model.file, silhouette: model.id, bounds, triangles }],
+    silhouettes.push({ name: variant.silhouette, bounds, color });
+    let entry = assets.at(-1);
+    if (entry?.id !== variant.id) {
+      entry = { id: variant.id, category: variant.category, essential: variant.essential, variants: [] };
+      assets.push(entry);
+    }
+    entry.variants.push({
+      file: variant.file,
+      silhouette: variant.silhouette,
+      bounds,
+      ...(variant.collision ? { collision: { min: variant.collision.min, max: variant.collision.max } } : {}),
+      triangles,
     });
     const size = bounds.max.map((x, a) => (x - bounds.min[a]).toFixed(1));
     const rgb = color.map((x) => x.toFixed(2)).join(", ");
-    console.log(`${model.id}: ${model.file}, ${triangles} triangles, ${size.join(" x ")} m, ` +
-      `colour (${rgb})${model.essential ? ", essential" : ""}`);
+    console.log(`${variantLabel(variant)}: ${variant.file}, ${triangles} triangles, ${size.join(" x ")} m, ` +
+      `colour (${rgb})${variant.essential ? ", essential" : ""}`);
   }
 
   const silhouettesPath = `${root}/${SILHOUETTES}`;

@@ -1,0 +1,164 @@
+/**
+ * Reads the model list (models.mjs): checks every entry, expands variants,
+ * and holds the guards every built model must pass (triangle budget and
+ * plausible size per category, collision box inside the model).
+ *
+ * Errors are one readable line, the model first:
+ *   models.mjs: building.mid b: unknown setting "flors" (settings of building-mid: width, depth, …)
+ *   building.mid b: 3120 triangles, over the building budget of 2500
+ *
+ * No Node API here: the gallery (tools/gallery) imports it in the browser.
+ */
+import { FAMILIES } from "./families/index.mjs";
+
+/**
+ * Per category: triangle budget of one variant, and the plausible size range
+ * of its bounding box in metres, [width (x), height (y), length (z)].
+ */
+export const LIMITS = {
+  plane: { triangles: 8000, min: [5, 2, 5], max: [80, 30, 80] },
+  building: { triangles: 2500, min: [4, 3, 4], max: [80, 400, 80] },
+  obstacle: { triangles: 2000, min: [0.5, 0.5, 0.5], max: [80, 300, 80] },
+  scenery: { triangles: 1000, min: [0.3, 0.3, 0.3], max: [60, 80, 60] },
+};
+
+const ID = /^[a-z0-9]+(?:[.\-_][a-z0-9]+)*$/;
+const VARIANT_NAME = /^[a-z0-9]+$/;
+const ENTRY_FIELDS = ["id", "category", "essential", "builder", "family", "file", "size", "params", "collision", "variants"];
+const VARIANT_FIELDS = ["name", "params", "collision"];
+const SIZE_AXES = ["width", "height", "length"];
+
+const list = (values) => values.join(", ");
+const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+
+function unknownFields(where, value, known) {
+  for (const key of Object.keys(value))
+    if (!known.includes(key)) throw new Error(`${where}: unknown field "${key}" (expected ${list(known)})`);
+}
+
+function checkBox(where, box) {
+  const vec = (v) => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite);
+  if (!isObject(box) || !vec(box.min) || !vec(box.max) || Object.keys(box).length !== 2)
+    throw new Error(`${where}: collision must be { min: [x, y, z], max: [x, y, z] } in metres`);
+  if (box.min.some((v, a) => v > box.max[a])) throw new Error(`${where}: collision min is above max`);
+}
+
+function checkParams(where, family, params) {
+  if (!isObject(params)) throw new Error(`${where}: params must be an object of settings`);
+  const defaults = FAMILIES[family].DEFAULTS;
+  const known = Object.keys(defaults);
+  for (const [key, value] of Object.entries(params)) {
+    if (!known.includes(key)) throw new Error(`${where}: unknown setting "${key}" (settings of ${family}: ${list(known)})`);
+    if (typeof value !== typeof defaults[key])
+      throw new Error(`${where}: setting "${key}" must be a ${typeof defaults[key]}, got ${JSON.stringify(value)}`);
+  }
+}
+
+/**
+ * Checks `models` (the MODELS list) and returns one item per variant, in
+ * list order:
+ *   { id, category, essential, variant, file, silhouette, size, collision,
+ *     builder | family + params }
+ * A model without `variants` has one, named "" (its silhouette is its id);
+ * variant `b` of `building.mid` is models/building-mid-b.glb, silhouette
+ * `building.mid.b`.
+ */
+export function resolveModels(models) {
+  if (!Array.isArray(models) || !models.length) throw new Error("models.mjs: MODELS must be a non-empty array");
+  const ids = new Set(), files = new Set();
+  const out = [];
+  models.forEach((model, index) => {
+    const where = `models.mjs: ${model?.id ?? `MODELS[${index}]`}`;
+    if (!isObject(model)) throw new Error(`${where}: an entry must be an object`);
+    unknownFields(where, model, ENTRY_FIELDS);
+    if (typeof model.id !== "string" || !ID.test(model.id))
+      throw new Error(`${where}: id must be lowercase words joined by . - _ (e.g. "building.mid")`);
+    if (ids.has(model.id)) throw new Error(`${where}: listed twice`);
+    ids.add(model.id);
+    if (!(model.category in LIMITS))
+      throw new Error(`${where}: unknown category "${model.category}" (expected ${list(Object.keys(LIMITS))})`);
+    if (model.essential !== undefined && typeof model.essential !== "boolean")
+      throw new Error(`${where}: essential must be true or false`);
+    if ((model.builder === undefined) === (model.family === undefined))
+      throw new Error(`${where}: give either a builder (a script that writes the file) or a family (tools/assets/families/)`);
+    if (model.size !== undefined) {
+      const entries = isObject(model.size) ? Object.entries(model.size) : [];
+      if (entries.length !== 1 || !SIZE_AXES.includes(entries[0][0]) || !(entries[0][1] > 0))
+        throw new Error(`${where}: size must be one of { width | height | length: metres }, got ${JSON.stringify(model.size)}`);
+    }
+    if (model.builder !== undefined) {
+      if (typeof model.file !== "string" || !/^models\/[a-z0-9\-_]+\.glb$/.test(model.file))
+        throw new Error(`${where}: a builder model needs its file, e.g. "models/plane.glb"`);
+      if (model.variants !== undefined || model.params !== undefined)
+        throw new Error(`${where}: variants and params are for families; a builder makes one file`);
+    } else {
+      if (!(model.family in FAMILIES))
+        throw new Error(`${where}: unknown family "${model.family}" (known: ${list(Object.keys(FAMILIES))})`);
+      if (model.file !== undefined) throw new Error(`${where}: a family model's files are named after its id and variants`);
+      checkParams(where, model.family, model.params ?? {});
+    }
+    if (model.collision !== undefined) checkBox(where, model.collision);
+
+    const variants = model.variants ?? [{ name: "" }];
+    if (!Array.isArray(variants) || !variants.length) throw new Error(`${where}: variants must be a non-empty array`);
+    const names = new Set();
+    for (const variant of variants) {
+      if (!isObject(variant)) throw new Error(`${where}: a variant must be an object`);
+      const at = variant.name ? `${where} ${variant.name}` : where;
+      unknownFields(at, variant, VARIANT_FIELDS);
+      if (model.variants && !(typeof variant.name === "string" && VARIANT_NAME.test(variant.name)))
+        throw new Error(`${at}: a variant needs a name of lowercase letters and digits ("a", "b", "glass"…)`);
+      if (names.has(variant.name)) throw new Error(`${at}: variant listed twice`);
+      names.add(variant.name);
+      if (variant.params !== undefined) checkParams(at, model.family, variant.params);
+      if (variant.collision !== undefined) checkBox(at, variant.collision);
+
+      const stem = model.id.replace(/[._]/g, "-") + (variant.name ? `-${variant.name}` : "");
+      const file = model.file ?? `models/${stem}.glb`;
+      if (files.has(file)) throw new Error(`${at}: file ${file} is already used by another model`);
+      files.add(file);
+      out.push({
+        id: model.id,
+        category: model.category,
+        essential: model.essential ?? false,
+        variant: variant.name,
+        file,
+        silhouette: variant.name ? `${model.id}.${variant.name}` : model.id,
+        size: model.size,
+        collision: variant.collision ?? model.collision,
+        ...(model.builder !== undefined
+          ? { builder: model.builder }
+          : { family: model.family, params: { ...model.params, ...variant.params } }),
+      });
+    }
+  });
+  return out;
+}
+
+/** "building.mid b" or "plane.airliner": how errors and logs name a variant. */
+export const variantLabel = (v) => (v.variant ? `${v.id} ${v.variant}` : v.id);
+
+/**
+ * Guards on a built variant, given what was measured on its file: triangles
+ * and bounds ({ min, max }, metres). Throws a readable error.
+ */
+export function checkMeasures(variant, { triangles, bounds }) {
+  const label = variantLabel(variant);
+  const limit = LIMITS[variant.category];
+  if (triangles > limit.triangles)
+    throw new Error(`${label}: ${triangles} triangles, over the ${variant.category} budget of ${limit.triangles}`);
+  const size = bounds.max.map((v, a) => v - bounds.min[a]);
+  const axes = ["width", "height", "length"];
+  for (let a = 0; a < 3; a++) {
+    if (size[a] < limit.min[a] || size[a] > limit.max[a])
+      throw new Error(`${label}: ${axes[a]} ${size[a].toFixed(1)} m is not plausible for a ${variant.category} ` +
+        `(expected ${limit.min[a]} to ${limit.max[a]} m)`);
+  }
+  const box = variant.collision;
+  if (box) {
+    const slack = 0.01; // bounds are rounded outwards to the millimetre
+    if (box.min.some((v, a) => v < bounds.min[a] - slack) || box.max.some((v, a) => v > bounds.max[a] + slack))
+      throw new Error(`${label}: collision box [${box.min}] to [${box.max}] goes outside the model ` +
+        `([${bounds.min}] to [${bounds.max}])`);
+  }
+}

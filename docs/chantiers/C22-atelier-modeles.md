@@ -136,6 +136,57 @@ Validées par l'utilisateur le 2026-12-06, avec les précisions notées.
     `building-mid.mjs` (immeuble d'essai).
   - Un modèle construit en mètres n'a pas de `size` dans la liste :
     `fitModel(io, chemin)` le recentre seulement (échelle 1).
+- **Liste des modèles** (T2, `tools/assets/models.mjs`, lue par
+  `tools/assets/model-list.mjs`) :
+
+  ```js
+  {
+    id: "building.mid", category: "building", essential: true,
+    family: "building-mid",                 // tools/assets/families/building-mid.mjs
+    params: { floorHeight: 3.2 },           // réglages communs (facultatif)
+    variants: [                             // une variante = un jeu de réglages
+      { name: "a", params: { waterTank: true } },
+      { name: "b", params: { floors: 12, setbackFloors: 3, facade: "facade.blue" },
+        collision: { min: [-9, 0, -9], max: [9, 50, 9] } },  // facultatif, mètres
+    ],
+  }
+  ```
+
+  - Deux sortes d'entrées : `family` (construite par la bibliothèque, en mètres, sans
+    `size`, fichiers nommés d'après l'id) ou `builder` + `file` (+ `size`) : un
+    script qui écrit son fichier (l'avion, la tour temporaire ; plus tard les modèles
+    importés, T6).
+  - **Variantes dans le catalogue, format v1 inchangé** : une entrée par id, une
+    variante du catalogue par variante de la liste. Variante `b` de `building.mid` →
+    fichier `models/building-mid-b.glb`, silhouette `building.mid.b`. Sans
+    `variants`, une seule variante : silhouette = id (`plane.airliner`).
+  - `collision` (entrée ou variante) : boîte en mètres dans les coordonnées finales
+    du modèle, écrite telle quelle dans le catalogue ; doit rester dans le modèle.
+    Aucun modèle ne s'en sert encore. **À noter** : le test
+    `tests/assets/pipeline_tests.cpp` vérifie `collision == bounds` pour tout modèle ;
+    le premier modèle à collision réglée devra l'assouplir (« dans `bounds` »).
+  - `resolveModels(MODELS)` vérifie tout avant de construire quoi que ce soit et rend
+    une variante par élément (`id`, `category`, `essential`, `variant`, `file`,
+    `silhouette`, `size`, `collision`, `builder` ou `family` + `params` fusionnés).
+    Refusés avec un message d'une ligne : champ inconnu (`colision`), id mal formé ou
+    en double, catégorie, famille ou réglage inconnus (la liste des réglages connus
+    est donnée), réglage du mauvais type, variante sans nom ou en double, deux
+    modèles sur un même fichier, `size` ou `collision` mal formées. Exemple :
+    `models.mjs: building.mid b: unknown setting "flors" (settings of building-mid: width, depth, …)`.
+  - **Garde-fous** (`LIMITS`, `checkMeasures`), mesurés sur le fichier produit avant
+    d'écrire le catalogue (rien n'est écrit si l'un échoue) :
+
+    | Catégorie | Triangles max | Taille min (l × h × L, m) | Taille max |
+    |---|---|---|---|
+    | `plane` | 8000 | 5 × 2 × 5 | 80 × 30 × 80 |
+    | `building` | 2500 | 4 × 3 × 4 | 80 × 400 × 80 |
+    | `obstacle` | 2000 | 0,5 × 0,5 × 0,5 | 80 × 300 × 80 |
+    | `scenery` | 1000 | 0,3 × 0,3 × 0,3 | 60 × 80 × 60 |
+
+    `building.mid b: 3120 triangles, over the building budget of 2500` ;
+    `building.mid: height 4000.0 m is not plausible for a building (expected 3 to 400 m)`.
+    Une erreur levée par une famille est préfixée par le modèle et la variante.
+  - Même liste, mêmes octets : vérifié en lançant `just assets` deux fois.
   - Tests : `just test-assets` (`bun test` dans `tools/assets/tests/`), lancé aussi
     par `just test`.
 
@@ -144,7 +195,7 @@ Validées par l'utilisateur le 2026-12-06, avec les précisions notées.
 - [x] T1 — **Bibliothèque de modelage** : formes de base, palette, faces plates,
   fusion ; un modèle d'exemple. *(critère : tests `bun test` sur les formes et le
   déterminisme ; le modèle d'exemple passe `load_glb` côté C++)*
-- [ ] T2 — **Liste des modèles et garde-fous** : réglages, variantes, plafonds,
+- [x] T2 — **Liste des modèles et garde-fous** : réglages, variantes, plafonds,
   dimensions ; l'avion et la tour temporaire y passent. *(critère : un modèle trop
   lourd ou mal réglé est refusé avec un message clair ; mêmes octets à chaque
   génération)*

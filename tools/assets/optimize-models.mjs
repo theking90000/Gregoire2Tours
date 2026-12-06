@@ -18,10 +18,12 @@
  * Both outputs keep the source coordinates and bounding box, so the game
  * places them exactly like the original models.
  *
- * Which models exist is listed in models.mjs. Each one is then brought to
- * the common scale (metres, base centred at the origin, see scale.mjs) and,
- * once they are all built,
- * catalog.mjs writes the silhouettes file and assets/catalog.json.
+ * Which models exist is listed in models.mjs (checked and expanded into
+ * variants by model-list.mjs). Models of a family (tools/assets/families/)
+ * are built with the modeling library (tools/assets/modeling/). Each one is
+ * then brought to the common scale (metres, base centred at the origin, see
+ * scale.mjs) and, once they are all built, catalog.mjs checks the guards and
+ * writes the silhouettes file and assets/catalog.json.
  */
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -45,7 +47,8 @@ import { MODELS } from "./models.mjs";
 import { writeCatalog } from "./catalog.mjs";
 import { fitModel } from "./scale.mjs";
 import { writeMesh } from "./modeling/glb.mjs";
-import { build as buildingMid } from "./families/building-mid.mjs";
+import { FAMILIES } from "./families/index.mjs";
+import { resolveModels, variantLabel } from "./model-list.mjs";
 
 await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready]);
 
@@ -201,24 +204,29 @@ async function tower() {
   await finish(doc, `${OUT}/tower.glb`);
 }
 
-/* ------------------------------------------------------------------ families */
+/* ------------------------------------------------------------------ build */
 
-// First model of the modeling library (C22 T1); T2 turns this into variants.
-async function buildingMidA() {
-  const out = `${OUT}/building-mid-a.glb`;
-  const { triangles, bytes } = await writeMesh(io, buildingMid({ waterTank: true, airConditioners: 3 }), out, "building.mid");
-  console.log(`${out}: ${triangles} triangles, ${(bytes / 1024).toFixed(1)} KB`);
-}
+const BUILDERS = { plane, tower };
 
-const BUILDERS = { plane, tower, "building-mid": buildingMidA };
-
-for (const model of MODELS) {
-  const build = BUILDERS[model.builder];
-  if (!build) throw new Error(`${model.id}: unknown builder "${model.builder}"`);
-  await build();
-  const path = `assets/${model.file}`;
-  const { scale, size } = await fitModel(io, path, model.size);
+const variants = resolveModels(MODELS);
+for (const variant of variants) {
+  const label = variantLabel(variant);
+  const path = `assets/${variant.file}`;
+  try {
+    if (variant.builder) {
+      const build = BUILDERS[variant.builder];
+      if (!build) throw new Error(`unknown builder "${variant.builder}" (known: ${Object.keys(BUILDERS).join(", ")})`);
+      await build();
+    } else {
+      const mesh = FAMILIES[variant.family].build(variant.params);
+      const { triangles, bytes } = await writeMesh(io, mesh, path, variant.silhouette);
+      console.log(`${path}: ${triangles} triangles, ${(bytes / 1024).toFixed(1)} KB (${variant.family})`);
+    }
+  } catch (error) {
+    throw new Error(`${label}: ${error.message}`, { cause: error });
+  }
+  const { scale, size } = await fitModel(io, path, variant.size);
   console.log(`${path}: scaled by ${scale.toPrecision(4)} to ` +
     `${size.map((v) => v.toFixed(1)).join(" x ")} m, base centred at the origin`);
 }
-await writeCatalog(io, MODELS, "assets");
+await writeCatalog(io, variants, "assets");

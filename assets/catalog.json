@@ -41,12 +41,21 @@
       "variants": [
         {
           "file": "models/building-mid-a.glb",
-          "silhouette": "building.mid",
+          "silhouette": "building.mid.a",
           "bounds": {
             "min": [-11.601, 0, -9.202],
             "max": [11.601, 44.1, 9.202]
           },
           "triangles": 486
+        },
+        {
+          "file": "models/building-mid-b.glb",
+          "silhouette": "building.mid.b",
+          "bounds": {
+            "min": [-10.449, 0, -11.126],
+            "max": [10.449, 54.6, 11.126]
+          },
+          "triangles": 546
         }
       ]
     }

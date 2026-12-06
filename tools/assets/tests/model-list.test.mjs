@@ -1,0 +1,77 @@
+// The model list (models.mjs) and its guards (model-list.mjs).
+import { describe, expect, test } from "bun:test";
+import { MODELS } from "../models.mjs";
+import { LIMITS, checkMeasures, resolveModels } from "../model-list.mjs";
+import { FAMILIES } from "../families/index.mjs";
+
+const family = (extra = {}) => ({ id: "building.mid", category: "building", family: "building-mid", ...extra });
+const refused = (models, message) => expect(() => resolveModels(models)).toThrow(message);
+
+describe("the game's list", () => {
+  const variants = resolveModels(MODELS);
+
+  test("holds the plane and the essential models", () => {
+    const plane = variants.find((v) => v.id === "plane.airliner");
+    expect(plane).toMatchObject({ essential: true, file: "models/plane.glb", silhouette: "plane.airliner", variant: "" });
+    expect(variants.filter((v) => v.id === "building.mid").every((v) => v.essential)).toBe(true);
+  });
+
+  test("names variants after their id", () => {
+    const b = variants.find((v) => v.id === "building.mid" && v.variant === "b");
+    expect(b.file).toBe("models/building-mid-b.glb");
+    expect(b.silhouette).toBe("building.mid.b");
+    expect(b.family).toBe("building-mid");
+  });
+
+  test("every family model fits its budget and sizes before it is even written", () => {
+    for (const v of variants.filter((v) => v.family)) {
+      const mesh = FAMILIES[v.family].build(v.params);
+      expect(() => checkMeasures(v, { triangles: mesh.triangleCount, bounds: mesh.bounds() })).not.toThrow();
+    }
+  });
+});
+
+describe("a badly set model is refused with a clear message", () => {
+  test("misspelt field", () => refused([family({ colision: {} })], 'models.mjs: building.mid: unknown field "colision"'));
+  test("bad id", () => refused([family({ id: "Building Mid" })], /id must be lowercase/));
+  test("listed twice", () => refused([family(), family()], "models.mjs: building.mid: listed twice"));
+  test("unknown category", () => refused([family({ category: "skyscraper" })], /unknown category "skyscraper" \(expected plane, building/));
+  test("builder and family", () => refused([family({ builder: "plane" })], /either a builder .* or a family/));
+  test("unknown family", () => refused([family({ family: "castle" })], /unknown family "castle" \(known: building-mid/));
+  test("builder without file", () => refused([{ id: "plane.x", category: "plane", builder: "plane" }], /needs its file/));
+  test("bad size", () => refused([family({ size: { height: -3 } })], /size must be one of/));
+  test("unknown setting", () =>
+    refused([family({ variants: [{ name: "b", params: { flors: 3 } }] })],
+      /models.mjs: building.mid b: unknown setting "flors" \(settings of building-mid: width, depth, floors/));
+  test("setting of the wrong type", () => refused([family({ params: { floors: "10" } })], /setting "floors" must be a number, got "10"/));
+  test("unnamed variant", () => refused([family({ variants: [{ params: {} }] })], /variant needs a name/));
+  test("variant twice", () => refused([family({ variants: [{ name: "a" }, { name: "a" }] })], /variant listed twice/));
+  test("bad collision box", () =>
+    refused([family({ collision: { min: [0, 0, 0], max: [1, -1, 1] } })], /collision min is above max/));
+  test("two models on one file", () =>
+    refused([
+      { id: "plane.a", category: "plane", builder: "plane", file: "models/plane.glb" },
+      { id: "plane.b", category: "plane", builder: "plane", file: "models/plane.glb" },
+    ], /file models\/plane.glb is already used/));
+});
+
+describe("guards on built models", () => {
+  const [mid] = resolveModels([family()]);
+  const bounds = { min: [-10, 0, -8], max: [10, 40, 8] };
+
+  test("a plausible model passes", () => {
+    expect(() => checkMeasures(mid, { triangles: 500, bounds })).not.toThrow();
+  });
+  test("a too heavy model is refused", () => {
+    expect(() => checkMeasures(mid, { triangles: LIMITS.building.triangles + 1, bounds }))
+      .toThrow("building.mid: 2501 triangles, over the building budget of 2500");
+  });
+  test("an implausible size is refused", () => {
+    expect(() => checkMeasures(mid, { triangles: 500, bounds: { min: [-10, 0, -8], max: [10, 4000, 8] } }))
+      .toThrow("building.mid: height 4000.0 m is not plausible for a building (expected 3 to 400 m)");
+  });
+  test("a collision box outside the model is refused", () => {
+    const [boxed] = resolveModels([family({ collision: { min: [-10, 0, -8], max: [10, 45, 8] } })]);
+    expect(() => checkMeasures(boxed, { triangles: 500, bounds })).toThrow(/collision box .* goes outside the model/);
+  });
+});

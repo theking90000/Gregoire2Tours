@@ -331,9 +331,15 @@ private:
   (x et z centrés, bas à y = 0) ; l'avant (nez de l'avion) vers +z, y vers le haut.
   `tools/assets/scale.mjs` y amène chaque modèle d'après la taille voulue.
 - La liste des modèles du jeu est `tools/assets/models.mjs` (identifiant, catégorie,
-  indispensable, fonction qui produit le fichier, taille en mètres). `just assets` construit chaque modèle,
+  indispensable, famille et réglages par variante, ou script qui produit le fichier
+  et taille en mètres ; voir la fiche C22, « Interfaces »). Les nouveaux modèles se
+  construisent par programme avec la bibliothèque `tools/assets/modeling/` (formes,
+  palette par rôles, faces plates), une famille par fichier dans
+  `tools/assets/families/`. `just assets` vérifie la liste, construit chaque variante,
+  la refuse si elle dépasse le plafond de triangles ou les dimensions plausibles de sa
+  catégorie (`tools/assets/model-list.mjs`),
   puis `tools/assets/catalog.mjs` écrit `assets/models/silhouettes.glb` (une boîte par
-  modèle) et `assets/catalog.json`, mesurés sur les fichiers produits. Un modèle ajouté
+  variante) et `assets/catalog.json`, mesurés sur les fichiers produits. Un modèle ajouté
   à la liste entre donc au catalogue sans rien écrire à la main ; le test
   `tests/assets/pipeline_tests.cpp` vérifie que le jeu accepte le résultat.
 - Sur le web, les assets sont chargés par `fetch` (pas embarqués dans le `.wasm`) ; en
