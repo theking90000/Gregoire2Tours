@@ -50,14 +50,14 @@ autre avec un ressort, et le rendu reste identique que l'écran tourne à 30, 60
   elastic, bounce), en in / out / in-out, plus `cubic_bezier` (comme en CSS, pratique
   pour reprendre une courbe dessinée dans un outil). Sélectionnables par une énumération
   pour pouvoir les décrire en données plus tard.
-  *Mise en œuvre (à confirmer par l'utilisateur)* : chaque famille est définie par sa
+  *Mise en œuvre (validée le 2026-12-06)* : chaque famille est définie par sa
   courbe In ; Out et InOut en sont déduites, donc exactement symétriques. Pour Back et
   Elastic, l'InOut diffère donc légèrement de celui de Penner / easings.net, qui ajuste
   ses constantes. `cubic_bezier` est un type appelable `CubicBezier`.
 - **Lissage** : `damp` (décroissance exponentielle) et `smooth_damp` (ressort
   critiquement amorti, sans dépassement), pour scalaires, vecteurs, angles et
   quaternions.
-  *Mise en œuvre* : `damp` se règle par une demi-vie (secondes), plus parlante qu'un
+  *Mise en œuvre (validée le 2026-12-06)* : `damp` se règle par une demi-vie (secondes), plus parlante qu'un
   taux. `smooth_damp` reprend la formule de Gems 4 mais avec la vraie exponentielle au
   lieu de son approximation polynomiale : le pas devient exact, donc indépendant du
   framerate au bit près, et le surcoût est négligeable. Le garde-fou anti-dépassement
@@ -66,7 +66,7 @@ autre avec un ressort, et le rendu reste identique que l'écran tourne à 30, 60
   (< 1 = rebond, 1 = critique), résolus de façon stable même avec un grand `dt`.
 - **Tweens et timelines** sans allocation pendant le jeu : capacité fixe, objets
   référencés par handle, annulables, enchaînables (séquence, parallèle, délai).
-  *Mise en œuvre (à confirmer par l'utilisateur)* : la `Timeline` est organisée en
+  *Mise en œuvre (validée le 2026-12-06)* : la `Timeline` est organisée en
   pistes, une par valeur animée, chacune avec sa file d'étapes (tween, attente). La
   séquence est la file d'une piste ; le parallèle, plusieurs pistes ; le délai, une
   attente ; `wait_for` enchaîne deux pistes. L'annulation porte sur une piste. Les
@@ -258,8 +258,9 @@ allocations du programme de test, pour prouver qu'un bloc n'alloue pas.
   `core`, module `anim` : easing, lissage, ressorts, tweens et `Timeline`, courbes,
   `StateBlend`), documentation correspondante (T9 partiel). Tous testés (`just test`),
   `just lint` propre, `web-webgpu` compile. **Reste** : T8 (labo d'animation, attend la
-  validation de l'utilisateur), fin de T9, puis les critères de fin. Décisions
-  « à confirmer » : InOut de Back / Elastic, organisation de la `Timeline` en pistes.
+  validation de l'utilisateur), fin de T9, puis les critères de fin. Décisions de mise
+  en œuvre (InOut de Back / Elastic, `CubicBezier`, `smooth_damp` exact, `Timeline` en
+  pistes) validées par l'utilisateur le jour même.
   **Pièges** :
   - clang lève `-Wmissing-designated-field-initializers` (donc une erreur) quand un
     initialiseur désigné omet un membre sans initialiseur par défaut, même d'un type qui
