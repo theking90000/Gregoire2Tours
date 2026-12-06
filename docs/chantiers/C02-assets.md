@@ -466,3 +466,6 @@ On ne les voit pas encore dans le jeu : c'est C01.
   - `@types/node` ajouté à `web/` pour le greffon de `vite.config.ts` (vérifié par
     `tsc`) ;
   - `EM_JS_DEPS(…, "$UTF8ToString")` est nécessaire pour qu'un `EM_JS` lise une chaîne C.
+- 2026-12-06 — T5 vérifié par l'utilisateur : chargement correct sur téléphone et sur
+  ordinateur avec une connexion bridée (« 3G »), le labo s'affiche ensuite. Hausse du
+  `.wasm` acceptée pour l'instant (notée en §7 de la roadmap pour C20).
