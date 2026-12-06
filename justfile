@@ -60,6 +60,10 @@ lint: (compile "native-debug")
 assets: asset-deps
     bun tools/assets/optimize-models.mjs
 
+# Model gallery in the browser (desktop and phone on the LAN); regenerates the models on change
+gallery: asset-deps gallery-deps
+    cd tools/gallery && bun run dev
+
 # Generate a plane with another livery, e.g. just plane --text "Nordwind" --color "#7B2CBF"
 plane *args: asset-deps
     bun tools/assets/generate-plane.mjs {{args}}
@@ -71,6 +75,10 @@ clean:
 [private]
 web-deps:
     [ -d web/node_modules ] || (cd web && bun install)
+
+[private]
+gallery-deps:
+    [ -d tools/gallery/node_modules ] || (cd tools/gallery && bun install)
 
 [private]
 asset-deps:

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Grégoire2Tours — galerie des modèles</title>
+    <style>
+      :root {
+        --bg: #eef2f5;
+        --card: #ffffff;
+        --ink: #23303b;
+        --muted: #6b7782;
+        --line: #d9e0e6;
+        --bad: #c8412b;
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+        color: var(--ink);
+        background: var(--bg);
+      }
+      body { margin: 0; }
+      /* One WebGL canvas behind the page; each card is a viewport cut out of it. */
+      #view { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 1; }
+      header, main { position: relative; z-index: 0; }
+      header { padding: 16px 20px 4px; }
+      h1 { font-size: 20px; margin: 0 0 4px; }
+      h2 { font-size: 15px; margin: 22px 20px 10px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+      .hint { color: var(--muted); font-size: 13px; margin: 0; overflow-wrap: anywhere; }
+      #status { overflow-wrap: anywhere; margin: 10px 20px 0; padding: 8px 12px; border-radius: 8px; font-size: 13px; background: #e4edf3; }
+      #status.failed { background: #fbe3de; color: var(--bad); font-family: ui-monospace, monospace; white-space: pre-wrap; }
+      #status:empty { display: none; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 14px; padding: 0 20px; }
+      .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; cursor: zoom-in; }
+      .card .stage { height: 300px; }
+      .card .info { padding: 10px 12px 12px; font-size: 13px; line-height: 1.5; border-top: 1px solid var(--line); }
+      .card .name { font-weight: 650; font-size: 15px; }
+      .card .name small { color: var(--muted); font-weight: 500; }
+      .badge { display: inline-block; font-size: 11px; padding: 0 6px; border-radius: 6px; background: #e9eef2; color: var(--muted); margin-left: 4px; vertical-align: 1px; }
+      .badge.essential { background: #fdf0c7; color: #7a5a00; }
+      .over { color: var(--bad); font-weight: 650; }
+      .muted { color: var(--muted); }
+      details { margin-top: 4px; }
+      details pre { margin: 4px 0 0; font-size: 12px; white-space: pre-wrap; color: var(--muted); }
+      .palette { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; padding: 0 20px 40px; }
+      .swatch { border-radius: 10px; overflow: hidden; border: 1px solid var(--line); background: var(--card); font-size: 12px; }
+      .swatch .chip { height: 54px; }
+      .swatch .text { padding: 6px 8px; line-height: 1.35; }
+      .swatch b { font-family: ui-monospace, monospace; font-size: 12px; }
+      #focus { position: fixed; inset: 0; z-index: 2; display: none; background: rgba(35, 48, 59, .25); }
+      #focus.open { display: block; }
+      #focus .stage { position: absolute; inset: 12px; border-radius: 14px; overflow: hidden; touch-action: none; }
+      #focus .bar { position: absolute; left: 24px; right: 24px; top: 22px; display: flex; align-items: start; gap: 12px; z-index: 3; pointer-events: none; }
+      #focus .label { min-width: 0; background: rgba(255,255,255,.85); padding: 6px 10px; border-radius: 8px; font-size: 13px; }
+      #focus button { pointer-events: auto; font: inherit; font-size: 14px; border: 0; border-radius: 8px; padding: 8px 14px; background: #fff; cursor: pointer; }
+    </style>
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+    <header>
+      <h1>Galerie des modèles</h1>
+      <p class="hint">
+        Chaque modèle tourne ; l'avion de ligne (48 m) est posé à côté pour l'échelle, la grille fait 10 m.
+        Toucher une carte pour l'agrandir et la faire tourner au doigt. La page se met à jour quand on modifie un modèle.
+      </p>
+      <p class="hint" id="url"></p>
+    </header>
+    <div id="status"></div>
+    <h2>Modèles</h2>
+    <main class="grid" id="models"></main>
+    <h2>Palette</h2>
+    <section class="palette" id="palette"></section>
+    <div id="focus">
+      <div class="stage"></div>
+      <div class="bar"><button type="button">Fermer</button><div class="label"></div></div>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

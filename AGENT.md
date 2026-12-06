@@ -207,6 +207,7 @@ appelant.
 | Lire un fichier sans bloquer (disque en natif, `fetch` sur le web), progression, erreurs lisibles (`FileLoader`, `default_asset_root()`) ; réseau lent simulé en natif (`SimulatedNetwork`, `G2T_NETWORK_LATENCY_MS`, `G2T_NETWORK_KBPS`) | `g2t/platform/file.hpp` |
 | Assertions, logs | `g2t/core/assert.hpp`, `g2t/core/log.hpp` |
 | *Outils (JS)* — construire un modèle 3D par programme : formes (`box`, `cylinder`, `extrude`, `prism`, `repeat`), `Mesh` (déplacer, tourner, fusionner), faces plates et couleurs de sommets (`toArrays`), écriture `.glb` optimisée (`writeMesh`, `writeGlb`) | `tools/assets/modeling/` |
+| *Outils (JS)* — voir tous les modèles et variantes, leurs chiffres et l'échelle (`just gallery`, Vite + three.js, outil de développement jamais livré) | `tools/gallery/` |
 | *Outils (JS)* — couleurs du jeu par rôle (`PALETTE`, `linearColor("facade")`) : ne jamais écrire un code couleur dans un modèle | `tools/assets/modeling/palette.mjs` |
 
 Les exemples d'usage sont dans la section « Interfaces » de chaque fiche de chantier
@@ -418,10 +419,11 @@ private:
 | `just compile <preset>` | configure (la première fois) et compile un preset |
 | `just web` | build `web-webgpu` en surveillance (watchexec) + `vite dev` (accessible depuis le mobile sur le réseau local, `/greg/`) |
 | `just build` | builds web release (WebGPU + WebGL2) puis `vite build` → `dist/` |
-| `just test` | tests doctest |
+| `just test` | tests doctest, puis tests des outils d'assets (`just test-assets`, `bun test` dans `tools/assets/`) |
 | `just fmt` / `just fmt-check` / `just lint` | clang-format / vérification du formatage / clang-tidy |
 | `just assets` | régénère les modèles de `assets/models/`, les silhouettes et `assets/catalog.json` via `tools/assets/` |
 | `just plane …` | génère un avion avec une autre livrée (inventée) |
+| `just gallery` | galerie des modèles dans le navigateur (ordinateur et téléphone du réseau local, URL affichée) ; régénère les modèles quand on modifie `tools/assets/` |
 | `just clean` | supprime `build/`, `dist/` et les builds web générés |
 
 `just --list` fait foi. Toute nouvelle tâche récurrente doit y être ajoutée.

@@ -1,0 +1,13 @@
+{
+  "name": "g2t-gallery",
+  "private": true,
+  "type": "module",
+  "description": "Development gallery of the game's 3D models (just gallery). Never shipped with the game.",
+  "scripts": {
+    "dev": "vite --host"
+  },
+  "devDependencies": {
+    "three": "^0.187.0",
+    "vite": "^8.4.1"
+  }
+}

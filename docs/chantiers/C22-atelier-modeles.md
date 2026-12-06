@@ -187,6 +187,29 @@ Validées par l'utilisateur le 2026-12-06, avec les précisions notées.
     `building.mid: height 4000.0 m is not plausible for a building (expected 3 to 400 m)`.
     Une erreur levée par une famille est préfixée par le modèle et la variante.
   - Même liste, mêmes octets : vérifié en lançant `just assets` deux fois.
+- **Galerie** (T3, `tools/gallery/`, `just gallery`) : Vite 8 + three.js 0.187, ses
+  propres dépendances (`tools/gallery/package.json`), jamais construite ni livrée
+  (pas de `vite build`, rien dans `dist/`).
+  - `http://localhost:5180/`, et l'adresse réseau affichée par Vite et en haut de la
+    page (`--host`) pour un téléphone du même réseau.
+  - Lit `assets/catalog.json` et les `.glb` (servis sans cache sous `/assets/`), et
+    dans le navigateur la liste (`models.mjs` via `resolveModels`), `LIMITS` et la
+    palette. Une carte par variante : le modèle qui tourne, l'avion de ligne posé à
+    côté (sauf sur sa propre carte), sol et grille de 10 m ; triangles / plafond de
+    la catégorie (en rouge si dépassé), poids du fichier, dimensions, indispensable,
+    réglages. Toucher une carte l'agrandit (rotation à la souris ou au doigt) ;
+    `#building.mid.b` dans l'URL ouvre directement ce modèle.
+  - Rendu : `MeshLambertMaterial`, faces plates, couleurs de sommets, une lumière
+    directionnelle et une ambiante, intensités telles qu'une face éclairée de face
+    montre la couleur de la palette. Décodage meshopt (`MeshoptDecoder` de three).
+  - Rechargement : le serveur surveille `tools/assets/**.mjs` (sauf tests et
+    `node_modules`) et relance `bun tools/assets/optimize-models.mjs` (une génération à
+    la fois), puis la page se recharge en gardant le défilement et le modèle agrandi.
+    Un `just assets` lancé à la main recharge aussi la page (surveillance de
+    `catalog.json`). Une génération en échec (plafond dépassé, réglage inconnu…)
+    s'affiche en rouge en haut de la page avec son message, les anciens modèles
+    restent.
+  - Nuancier de la palette en bas de page (rôle, code, usage).
   - Tests : `just test-assets` (`bun test` dans `tools/assets/tests/`), lancé aussi
     par `just test`.
 
@@ -199,7 +222,7 @@ Validées par l'utilisateur le 2026-12-06, avec les précisions notées.
   dimensions ; l'avion et la tour temporaire y passent. *(critère : un modèle trop
   lourd ou mal réglé est refusé avec un message clair ; mêmes octets à chaque
   génération)*
-- [ ] T3 — **Galerie** `just gallery` : tous les modèles et variantes, rotation,
+- [x] T3 — **Galerie** `just gallery` : tous les modèles et variantes, rotation,
   chiffres, échelle, rechargement automatique. *(critère : la page s'ouvre sur
   ordinateur et sur téléphone, sur le réseau local)*
 - [ ] ⏸ **Pause : validation par l'utilisateur** de la galerie, de la palette et d'un

@@ -59,7 +59,7 @@ export const MODELS = [
         name: "b",
         params: {
           width: 20, depth: 20, floors: 12, setbackFloors: 3,
-          facade: "facade.blue", airConditioners: 1, mast: true,
+          facade: "facade.rose", airConditioners: 1, mast: true,
         },
       },
     ],
