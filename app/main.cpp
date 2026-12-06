@@ -18,11 +18,17 @@ using namespace g2t;
 constexpr u64        kSeed       = 0x6772'6567'3274'6f75; // "greg2tou"
 constexpr gfx::Color kBackground = {0.07f, 0.08f, 0.11f, 1.0f};
 
-// Provisional (C03): logs the raw input events so they can be checked on
-// every platform. Hover moves are skipped, they would flood the log.
+// Set to true to log every raw input event (hover moves aside, they would
+// flood the log) and every command, natively and in the browser console:
+// the way to check what a device really sends.
+constexpr bool kLogInput = false;
+
 class InputLog {
 public:
     void write(const input::EventQueue& events) noexcept {
+        if constexpr (!kLogInput) {
+            return;
+        }
         for (const input::Event& event : events) {
             if (event.type == input::EventType::PointerDown) {
                 pressed_ = true;
@@ -70,7 +76,10 @@ public:
         for (const input::Event& event : events) {
             if (const auto command = controls_.feed(event)) {
                 const Seconds time = command_clock_.to_sim_time(event.time);
-                log::info("command {:.3f} {} (sim {:.3f})", event.time, sim::name(*command), time);
+                if constexpr (kLogInput) {
+                    log::info("command {:.3f} {} (sim {:.3f})", event.time, sim::name(*command),
+                              time);
+                }
                 if (!simulation_.push({.command = *command, .time = time})) {
                     log::warning("input: too many pending commands, {} dropped",
                                  sim::name(*command));
@@ -87,7 +96,8 @@ public:
         }
         auto& [device, view] = *graphics_;
         device.begin_frame(kBackground);
-        view.render(simulation_, clock_.alpha(), platform::aspect_ratio());
+        view.render(simulation_, clock_.alpha(), platform::aspect_ratio(), controls_.last_gesture(),
+                    now);
         device.end_frame();
     }
 

@@ -92,6 +92,10 @@ void check_same(const sim::State& a, const sim::State& b) {
     CHECK(a.command_count == b.command_count);
     CHECK(a.last_command == b.last_command);
     CHECK(a.last_command_tick == b.last_command_tick);
+    CHECK(a.paused == b.paused);
+    CHECK(a.play_time == b.play_time);
+    CHECK(a.grid.column == b.grid.column);
+    CHECK(a.grid.row == b.grid.row);
     CHECK(a.lab.target == b.lab.target);
     CHECK(a.lab.smooth_follower == b.lab.smooth_follower);
     CHECK(a.lab.spring_follower == b.lab.spring_follower);

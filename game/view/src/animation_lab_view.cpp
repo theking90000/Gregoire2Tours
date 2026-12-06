@@ -1,6 +1,7 @@
 #include <g2t/anim/curve.hpp>
 #include <g2t/anim/ease.hpp>
 #include <g2t/anim/interpolate.hpp>
+#include <g2t/anim/smooth.hpp>
 #include <g2t/core/math/scalar.hpp>
 #include <g2t/view/animation_lab_view.hpp>
 
@@ -17,8 +18,9 @@ using anim::Ease;
 
 // ---------------------------------------------------------------- layout
 //
-// Layout units: each panel is a [-1, 1] square, y up. The two panels make a
-// 4 × 2 rectangle in landscape, 2 × 4 in portrait, scaled to fit the screen.
+// Layout units: each panel is a [-1, 1] square, y up. The three panels (grid
+// demo, easing, other demos) make a 6 × 2 rectangle in landscape, 2 × 6 in
+// portrait, scaled to fit the screen.
 
 // A box placed in layout units; positions inside it go from -1 to 1 on each
 // axis, whatever its proportions.
@@ -35,6 +37,7 @@ struct Box {
 
 struct Layout {
     Vec2 to_clip{}; // layout units → clip space
+    Box  grid{};
     Box  easing{};
     Box  followers{};
     Box  sequence{};
@@ -43,16 +46,18 @@ struct Layout {
 
 Layout layout_for(f32 aspect_ratio) noexcept {
     const bool landscape = aspect_ratio >= 1.0f;
-    const Vec2 extent    = landscape ? Vec2{4.0f, 2.0f} : Vec2{2.0f, 4.0f};
+    const Vec2 extent    = landscape ? Vec2{6.0f, 2.0f} : Vec2{2.0f, 6.0f};
     // Clip space spans 2 × aspect by 2 once corrected for the aspect ratio;
     // keep a small margin around the panels.
     const f32 fit = 0.94f * std::fmin(2.0f * aspect_ratio / extent.x, 2.0f / extent.y);
 
-    const Vec2 easing_center = landscape ? Vec2{-1.0f, 0.0f} : Vec2{0.0f, 1.0f};
-    const Box  demos{.center = -easing_center, .half_size = {1.0f, 1.0f}};
+    // Grid first: left in landscape, top in portrait.
+    const Vec2 grid_center = landscape ? Vec2{-2.0f, 0.0f} : Vec2{0.0f, 2.0f};
+    const Box  demos{.center = -grid_center, .half_size = {1.0f, 1.0f}};
     return {
         .to_clip   = {fit / aspect_ratio, fit},
-        .easing    = {.center = easing_center, .half_size = {1.0f, 1.0f}},
+        .grid      = {.center = grid_center, .half_size = {1.0f, 1.0f}},
+        .easing    = {.center = {}, .half_size = {1.0f, 1.0f}},
         .followers = demos.sub({0.0f, 0.5f}, {0.96f, 0.46f}),
         .sequence  = demos.sub({-0.5f, -0.5f}, {0.46f, 0.46f}),
         .curve     = demos.sub({0.5f, -0.5f}, {0.46f, 0.46f}),
@@ -202,6 +207,74 @@ void draw_curve(QuadBatch& quads, const Box& box, Seconds time) noexcept {
     quads.add_square(marker, 0.03f, mix(kCoral, kWhite, 0.4f * kHeartbeat(t)));
 }
 
+// ---------------------------------------------------------------- grid demo
+
+// The cells, and the gesture indicator below them, in panel units.
+constexpr Vec2 kGridCenter{0.0f, 0.15f};
+constexpr f32  kCellPitch    = 0.48f;
+constexpr f32  kCellHalfSize = 0.21f;
+constexpr f32  kSquareHalf   = 0.15f;
+constexpr Vec2 kPadCenter{0.0f, -0.8f};
+constexpr f32  kPadPitch    = 0.1f;
+constexpr f32  kPadDotHalf  = 0.04f;
+constexpr f32  kGestureFade = 0.6f; // seconds for the indicator to settle
+
+// Where cell (column, row) sits in its panel.
+Vec2 cell_position(Vec2 cell) noexcept {
+    return kGridCenter + cell * kCellPitch;
+}
+
+Vec2 pad_offset(const input::Gesture& gesture) noexcept {
+    if (gesture.type == input::GestureType::Tap) {
+        return {};
+    }
+    switch (gesture.direction) {
+    case input::Direction::Left: return {-1.0f, 0.0f};
+    case input::Direction::Right: return {1.0f, 0.0f};
+    case input::Direction::Up: return {0.0f, 1.0f};
+    case input::Direction::Down: return {0.0f, -1.0f};
+    }
+    return {};
+}
+
+// The last swipe or tap: a dot of a 3 × 3 pad lights up (centre for a tap),
+// teal for a finger, violet for the mouse, then settles to a softer colour.
+void draw_gesture(QuadBatch& quads, const Box& panel, const std::optional<input::Gesture>& gesture,
+                  Seconds now) noexcept {
+    for (int row = -1; row <= 1; ++row) {
+        for (int column = -1; column <= 1; ++column) {
+            const Vec2 offset{static_cast<f32>(column), static_cast<f32>(row)};
+            quads.add_square(panel.at(kPadCenter + offset * kPadPitch), kPadDotHalf * 0.6f, kRail);
+        }
+    }
+    if (!gesture) {
+        return;
+    }
+    const f32        age   = saturate(static_cast<f32>(now - gesture->time) / kGestureFade);
+    const gfx::Color color = gesture->kind == input::PointerKind::Touch ? kTeal : kViolet;
+    const Vec2       dot   = panel.at(kPadCenter + pad_offset(*gesture) * kPadPitch);
+    quads.add_square(dot, kPadDotHalf * (1.0f + 0.6f * (1.0f - age)),
+                     mix(mix(kWhite, color, age), kPanel, 0.3f * age));
+}
+
+void draw_grid(QuadBatch& quads, const Box& panel, Vec2 square, bool paused) noexcept {
+    quads.add(panel.center, panel.half_size, kPanel);
+    for (int row = -1; row <= 1; ++row) {
+        for (int column = -1; column <= 1; ++column) {
+            const Vec2 cell{static_cast<f32>(column), static_cast<f32>(row)};
+            quads.add_square(panel.at(cell_position(cell)), kCellHalfSize, kStripe);
+        }
+    }
+    quads.add_square(panel.at(cell_position(square)), kSquareHalf,
+                     paused ? mix(kGold, kPanel, 0.6f) : kGold);
+    if (paused) {
+        // The usual pause sign: two bars over the grid.
+        for (const f32 x : {-0.1f, 0.1f}) {
+            quads.add(panel.at(kGridCenter + Vec2{x, 0.0f}), {0.05f, 0.2f}, kWhite);
+        }
+    }
+}
+
 } // namespace
 
 AnimationLabView::AnimationLabView() : quads_(std::make_unique<QuadBatch>()) {
@@ -209,18 +282,30 @@ AnimationLabView::AnimationLabView() : quads_(std::make_unique<QuadBatch>()) {
 
 AnimationLabView::~AnimationLabView() = default;
 
-void AnimationLabView::render(const sim::Simulation& simulation, f32 alpha,
-                              f32 aspect_ratio) noexcept {
+void AnimationLabView::render(const sim::Simulation& simulation, f32 alpha, f32 aspect_ratio,
+                              const std::optional<input::Gesture>& last_gesture,
+                              Seconds                              now) noexcept {
     const sim::State&      previous = simulation.previous();
     const sim::State&      current  = simulation.current();
     const anim::StateBlend blend{alpha};
 
     // Kept in double precision until each animation wraps it to its own
-    // period: f32 seconds would get jerky after a few hours.
-    const Seconds       time   = blend(previous.time, current.time);
+    // period: f32 seconds would get jerky after a few hours. Play time stands
+    // still during a pause, and so does everything drawn from it.
+    const Seconds       time   = blend(previous.play_time, current.play_time);
     const sim::LabState lab    = blend(previous.lab, current.lab);
     const Layout        layout = layout_for(aspect_ratio);
 
+    // The grid square glides to the simulation's cell, at the pace of play
+    // time: frozen during a pause, the same at any frame rate.
+    const Vec2 cell{static_cast<f32>(current.grid.column), static_cast<f32>(current.grid.row)};
+    const f32  dt = last_time_ ? static_cast<f32>(std::fmax(time - *last_time_, 0.0)) : 0.0f;
+    square_ =
+        last_time_ ? anim::smooth_damp(square_, cell, square_velocity_, kGridSmoothTime, dt) : cell;
+    last_time_ = time;
+
+    draw_grid(*quads_, layout.grid, square_, current.paused);
+    draw_gesture(*quads_, layout.grid, last_gesture, now);
     draw_easing(*quads_, layout.easing, time);
     draw_followers(*quads_, layout.followers, lab);
     draw_sequence(*quads_, layout.sequence, lab);

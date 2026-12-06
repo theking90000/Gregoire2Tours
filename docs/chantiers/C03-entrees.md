@@ -65,6 +65,11 @@ Quand le chantier est fini, on voit dans le labo un carré qui se déplace sur u
 - *(2026-12-06, T4, validé par l'utilisateur)* **Espace = `Pause`** (comme Échap
   et P) plutôt que `Up` : Échap est réservé par les navigateurs en plein écran, il faut
   une autre touche de pause fiable ; `Up` a déjà ↑ et W.
+- *(2026-12-06, T7)* **Pause et reprise, au plus simple** : `Pause` (Espace, Échap, P,
+  perte de focus) met toujours en pause, sans bascule, pour qu'une perte de focus ne
+  puisse jamais relancer le jeu. La partie reprend au premier ordre de direction
+  (flèche, WASD, swipe), qui ne déplace pas le carré : le joueur revoit d'abord le jeu.
+  Le menu de pause viendra avec C13.
 
 ## Interfaces
 
@@ -140,9 +145,24 @@ Quand le chantier est fini, on voit dans le labo un carré qui se déplace sur u
 - `g2t/sim/simulation.hpp` : `Simulation::push(TimedCommand)` met un ordre en file
   (`kMaxPendingCommands` = 64, renvoie `false` si pleine ; un ordre plus ancien que le
   précédent est traité avec lui). `step(dt)` applique, dans l'ordre, tous les ordres
-  dont `time` ≤ fin du pas. Pour l'instant les ordres sont seulement enregistrés dans
-  `State` (`command_count`, `last_command`, `last_command_tick`) ; l'avion (C05) et la
-  pause (C13) les utiliseront.
+  dont `time` ≤ fin du pas, puis fait avancer le jeu s'il n'est pas en pause.
+  - `State::paused` et `State::play_time` : pendant une pause, `tick` et `time` (horloge
+    de simulation, sur laquelle les ordres sont datés) continuent d'avancer, mais pas
+    `play_time`, le labo ni la grille. La vue anime avec `play_time`, jamais avec `time`.
+  - Règle de pause (T7) : `Pause` met en pause, même déjà en pause ; un ordre de
+    direction reprend la partie **sans déplacer** le carré.
+  - `State::grid` (`sim::GridDemo`, provisoire) et, pour les tests, `command_count`,
+    `last_command`, `last_command_tick`.
+- `g2t/sim/grid_demo.hpp` (provisoire, avant-goût de C05) : `GridDemo{column, row}`,
+  cases de -1 à 1, y vers le haut ; `apply(Command)` déplace d'une case et renvoie
+  `false` si le bord bloque (pas de tour) ou pour `Pause`.
+- `g2t/view/animation_lab_view.hpp` : `render(simulation, alpha, aspect_ratio,
+  last_gesture, now)` ; `last_gesture` vient de `Controls::last_gesture()`, `now` est
+  l'horloge de la plateforme passée à `Application::frame`. Le carré glisse vers sa case
+  avec `anim::smooth_damp` (`kGridSmoothTime`), au rythme de `play_time`.
+- `app/main.cpp` : `kLogInput = false`. Le passer à `true` journalise chaque événement
+  brut (sauf le survol de la souris) et chaque ordre (`command <t> <ordre> (sim <t>)`),
+  en natif dans le terminal et sur le web dans la console.
 - `g2t/core/fixed_step.hpp` : `FixedStepClock::accumulated()` (temps accumulé vers le
   prochain pas, en secondes).
 
@@ -197,11 +217,11 @@ Quand le chantier est fini, on voit dans le labo un carré qui se déplace sur u
   quand l'onglet est masqué. Dans la coque web : `touch-action: none`, pas de
   défilement ni de zoom, pas de menu contextuel sur le canvas. *(critère : vérifié en
   natif et dans le navigateur)*
-- [ ] ⏸ **Pause : validation par l'utilisateur avant T7.**
-- [ ] T7 — **Démo dans le labo** : un carré se déplace sur une grille 3×3 au clavier,
+- [x] ⏸ **Pause : validation par l'utilisateur avant T7.**
+- [x] T7 — **Démo dans le labo** : un carré se déplace sur une grille 3×3 au clavier,
   au doigt et à la souris (lissé avec `anim`), avec l'affichage du dernier geste
   reconnu. *(critère : agréable et réactif sur ordinateur et sur téléphone)*
-- [ ] T8 — **Documentation** : section « Interfaces », tableau « Réutiliser avant
+- [x] T8 — **Documentation** : section « Interfaces », tableau « Réutiliser avant
   d'écrire » et graphe de dépendances de `AGENT.md`, état du dépôt.
 
 ## Critères de fin
@@ -258,3 +278,20 @@ Quand le chantier est fini, on voit dans le labo un carré qui se déplace sur u
   zoom, pause à la perte de focus. Les deux décisions de T4 sont validées. Remarque
   hors périmètre : le canvas ne couvre pas les zones sous la barre d'état et la barre
   d'outils de Safari (notée dans la roadmap §7, à traiter avec C20).
+- 2026-12-06 — T7 et T8 faites. Statut laissé `En cours` : l'utilisateur valide le
+  ressenti puis passe le chantier à `Terminé`.
+  - Fait : `sim::GridDemo` dans `State`, pause réelle (`paused`, `play_time`), tests de
+    la grille (bornes, une case par ordre, pause et reprise) ; troisième panneau du
+    labo (à gauche en paysage, en haut en portrait) : grille 3×3, carré doré lissé par
+    `smooth_damp`, deux barres blanches en pause, et dessous un petit pavé 3×3 qui
+    allume le dernier geste (direction du swipe, centre pour un tap ; turquoise au
+    doigt, violet à la souris), puis s'atténue. Le labo n'ayant pas de texte, le geste
+    est montré par des formes. `InputLog` est désactivé par défaut (`kLogInput`).
+  - Les trois panneaux rapetissent un peu par rapport aux deux d'avant (6 × 2 au lieu
+    de 4 × 2).
+  - Vérifié : tests, lint, format, natif qui démarre sans erreur ASan, web-webgpu et
+    web-webgl2 compilent. Pas de capture d'écran possible ici : l'aspect est à vérifier.
+  - Réglages de ressenti : `input::kSwipeDistance`, `kTapSlop`, `kTapMaxDuration`
+    (`engine/input/include/g2t/input/gesture.hpp`) ; `AnimationLabView::kGridSmoothTime`
+    (`game/view/include/g2t/view/animation_lab_view.hpp`) ; `kGestureFade` et tailles
+    de la grille (`game/view/src/animation_lab_view.cpp`).

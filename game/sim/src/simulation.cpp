@@ -28,6 +28,10 @@ void Simulation::step(Seconds dt) noexcept {
         commands_.pop();
     }
 
+    if (current_.paused) {
+        return;
+    }
+    current_.play_time += dt;
     lab_.step(static_cast<f32>(dt));
     current_.lab = lab_.state();
 }
@@ -36,6 +40,15 @@ void Simulation::apply(Command command) noexcept {
     current_.command_count += 1;
     current_.last_command      = command;
     current_.last_command_tick = current_.tick;
+
+    if (command == Command::Pause) {
+        current_.paused = true;
+    } else if (current_.paused) {
+        current_.paused = false; // the resuming command does not move: the player
+                                 // first needs to see the game again
+    } else {
+        current_.grid.apply(command);
+    }
 }
 
 } // namespace g2t::sim

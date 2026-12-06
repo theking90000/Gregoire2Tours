@@ -28,22 +28,22 @@ en cours dans `docs/chantiers/`. Ce fichier-ci dit **comment** écrire le code.
 Le jeu a d'abord été un prototype TypeScript/Three.js, **supprimé** : le moteur C++
 décrit ici repart de zéro (ne rien en reprendre, l'historique git suffit).
 
-**Échafaudage en place** — build natif + web, tests, coque web, et un **labo
-d'animation** provisoire (carrés 2D) qui prouve la chaîne complète sur tous les backends
-et montre le module `anim` à l'œuvre :
+**Échafaudage en place** — build natif + web, tests, coque web, entrées unifiées, et un
+**labo** provisoire (carrés 2D) qui prouve la chaîne complète sur tous les backends et
+montre les modules `anim` et `input` à l'œuvre :
 
 | Module | Contenu actuel |
 |---|---|
-| `core` | types (`u32`, `f32`, `Seconds`…), `G2T_ASSERT`, `log::info/warning/error` (sans allocation), `FixedStepClock` / `kStep`, maths (`g2t/core/math.hpp` : `Vec2/3/4`, `Quat`, `Mat4`, `lerp`, angles…) |
+| `core` | types (`u32`, `f32`, `Seconds`…), `G2T_ASSERT`, `log::info/warning/error` (sans allocation), `FixedStepClock` / `kStep`, `FixedQueue<T, N>`, maths (`g2t/core/math.hpp` : `Vec2/3/4`, `Quat`, `Mat4`, `lerp`, angles…) |
 | `anim` | easing (`Ease`, `CubicBezier`), `damp` / `smooth_damp`, `Spring<T>`, `Tween<T>`, `Timeline` (pistes à capacité fixe), `Curve` (Hermite), `StateBlend` (interpolation sim → rendu) ; voir la fiche [C04](docs/chantiers/C04-animation.md) |
-| `platform` | `platform::run(WindowConfig, Application&)` sur sokol_app, `aspect_ratio()` |
+| `input` | événements bruts (`input::Event` : touches, pointeurs souris/tactile, focus ; `EventQueue`), `GestureRecognizer` (swipes pendant le mouvement, taps) ; voir la fiche [C03](docs/chantiers/C03-entrees.md) |
+| `platform` | `platform::run(WindowConfig, Application&)` sur sokol_app, `aspect_ratio()` ; traduit les événements sokol_app en `input::Event` horodatés, livrés à `Application::frame` ; pont web `src/web/bridge.cpp` (visibilité de l'onglet) |
 | `gfx` | `gfx::Device` (contexte sokol_gfx, début/fin de frame), `gfx::Resource` (RAII sur les ids sokol : `Buffer`, `Shader`, `Pipeline`) |
-| `sim` | `sim::Simulation` squelette : états précédent/courant pour l'interpolation ; `sim::AnimationLab` (**provisoire**, partie à état du labo) |
-| `view` | `view::AnimationLabView` (labo d'animation, carrés instanciés, shader `quads.glsl`) : **provisoire**, à remplacer par la vraie scène (C01) |
+| `sim` | `sim::Simulation` squelette : états précédent/courant pour l'interpolation, ordres horodatés (`push`) appliqués au pas fixe, pause ; ordres de jeu `sim::Command`, table touches/gestes `sim::Controls`, `CommandClock` ; `sim::AnimationLab` et `sim::GridDemo` (**provisoires**, partie à état du labo) |
+| `view` | `view::AnimationLabView` (labo : grille 3×3 des entrées, easing, suiveurs, séquence, courbe ; carrés instanciés, shader `quads.glsl`) : **provisoire**, à remplacer par la vraie scène (C01) |
 
-Restent à créer, selon §3–4 : `assets`, `audio`, `world`, `rules`, `ui`, entrées
-unifiées dans `platform`, pont web `platform/src/web/bridge.cpp`, Dear ImGui, cgltf,
-meshopt. Un module se crée en ajoutant son dossier et son `add_subdirectory()` dans le
+Restent à créer, selon §3–4 : `assets`, `audio`, `world`, `rules`, `ui`, Dear ImGui,
+cgltf, meshopt. Un module se crée en ajoutant son dossier et son `add_subdirectory()` dans le
 `CMakeLists.txt` racine (voir §4).
 
 ---
@@ -91,7 +91,7 @@ engine/                   moteur générique — ne connaît RIEN du jeu (ni avi
   audio/
 
 game/                     le jeu
-  sim/                    logique pure : entités, mouvement, collisions — AUCUN rendu
+  sim/                    logique pure : ordres du joueur, entités, mouvement, collisions — AUCUN rendu
   world/                  génération procédurale par tronçons (chunks), seedée
   rules/                  machine à états (menu/partie/pause/game over), score, difficulté
   view/                   traduit l'état de la sim en commandes de rendu
@@ -136,7 +136,7 @@ Graphe de dépendances autorisé (une flèche = « peut dépendre de ») :
 platform → core, input   gfx, audio → platform, core
 assets   → core          anim → core          input → core
 sim      → core, anim, input             world → sim         rules → world, sim
-view     → sim, gfx, assets, anim
+view     → sim, gfx, assets, anim, input
 ui       → rules, gfx, anim
 app      → tout
 ```
@@ -195,6 +195,7 @@ appelant.
 | File FIFO à capacité fixe, sans allocation (`FixedQueue<T, N>`) | `g2t/core/fixed_queue.hpp` |
 | Événements d'entrée bruts (`input::Event`, `Key`, `EventQueue`) | `g2t/input/event.hpp` |
 | Swipes et taps à partir du tactile ou de la souris (`GestureRecognizer`) | `g2t/input/gesture.hpp` |
+| Événements → ordres du jeu (`sim::Controls`, `kKeyBindings`), ordres horodatés (`TimedCommand`, `CommandClock`) | `g2t/sim/controls.hpp`, `g2t/sim/command.hpp` |
 | Assertions, logs | `g2t/core/assert.hpp`, `g2t/core/log.hpp` |
 
 Les exemples d'usage sont dans la section « Interfaces » de chaque fiche de chantier
