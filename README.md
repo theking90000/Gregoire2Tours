@@ -36,7 +36,11 @@ just plane --text "Nordwind" --color "#7B2CBF" \
 - **Avion** : reconstruit en low-poly (~5,6k triangles, couleurs par sommet) à partir de
   mesures du modèle source, avec une livrée **inventée** et paramétrable (`LIVERY` dans
   `tools/assets/plane-model.mjs`).
-- **Tour** : volume texturé de 58 triangles aux dimensions du modèle source.
+- **Tour** (temporaire, `building.tall`) : volume texturé de 58 triangles, remplacé par
+  des immeubles inventés en C22.
+- Tous les modèles sont en mètres, base centrée à l'origine, avant vers +z ;
+  `assets/catalog.json` les décrit et `assets/models/silhouettes.glb` contient une boîte
+  par modèle.
 
 ## Crédits
 

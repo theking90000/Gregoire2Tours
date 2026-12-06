@@ -38,7 +38,7 @@ montre les modules `anim` et `input` à l'œuvre :
 | `anim` | easing (`Ease`, `CubicBezier`), `damp` / `smooth_damp`, `Spring<T>`, `Tween<T>`, `Timeline` (pistes à capacité fixe), `Curve` (Hermite), `StateBlend` (interpolation sim → rendu) ; voir la fiche [C04](docs/chantiers/C04-animation.md) |
 | `input` | événements bruts (`input::Event` : touches, pointeurs souris/tactile, focus ; `EventQueue`), `GestureRecognizer` (swipes pendant le mouvement, taps) ; voir la fiche [C03](docs/chantiers/C03-entrees.md) |
 | `platform` | `platform::run(WindowConfig, Application&)` sur sokol_app, `aspect_ratio()` ; traduit les événements sokol_app en `input::Event` horodatés, livrés à `Application::frame` ; zone sûre (`safe_area()`, `safe_rect()`, simulée en natif par `G2T_SAFE_AREA`) ; lecture de fichiers asynchrone (`FileLoader`, disque ou `fetch`) ; écran de chargement du navigateur (`LoadingScreen`) ; pont web `src/web/bridge.cpp` (visibilité de l'onglet, zone sûre, progression du chargement) ; voir la fiche [C21](docs/chantiers/C21-bord-a-bord.md) |
-| `assets` | lecture des `.glb` en maillage CPU (`load_glb` → `assets::Mesh` : sommets position/normale/couleur, indices, boîte englobante ; meshopt et quantification décodés, cgltf + meshoptimizer) ; catalogue JSON validé (`Catalog`, `AssetId`, yyjson) ; chargement au démarrage du catalogue, des silhouettes et des modèles indispensables (`Library`) ; voir la fiche [C02](docs/chantiers/C02-assets.md) |
+| `assets` | lecture des `.glb` en maillage CPU (`load_glb` → `assets::Mesh` : sommets position/normale/couleur, indices, boîte englobante ; meshopt et quantification décodés, cgltf + meshoptimizer) ; catalogue JSON validé (`Catalog`, `AssetId`, yyjson) ; chargement au démarrage du catalogue, des silhouettes et des modèles indispensables, puis des autres en arrière-plan par priorité (`Library`, `StreamQueue`) ; voir la fiche [C02](docs/chantiers/C02-assets.md) |
 | `gfx` | `gfx::Device` (contexte sokol_gfx, début/fin de frame), `gfx::Resource` (RAII sur les ids sokol : `Buffer`, `Shader`, `Pipeline`) |
 | `sim` | `sim::Simulation` squelette : états précédent/courant pour l'interpolation, ordres horodatés (`push`) appliqués au pas fixe, pause ; ordres de jeu `sim::Command`, table touches/gestes `sim::Controls`, `CommandClock` ; `sim::AnimationLab` et `sim::GridDemo` (**provisoires**, partie à état du labo) |
 | `view` | `view::AnimationLabView` (labo : grille 3×3 des entrées, easing, suiveurs, séquence, courbe ; carrés instanciés, shader `quads.glsl` ; fond sur tout l'écran, panneaux dans la zone sûre par `view::lab_layout()`, contour `kShowSafeArea`) : **provisoire**, à remplacer par la vraie scène (C01) |
@@ -325,14 +325,24 @@ private:
 - Assets : sources dans `assets-src/`, générés par `tools/assets/` (bun + gltf-transform),
   résultat versionné dans `assets/`. Les modèles sont low-poly, en **couleurs de sommets**
   autant que possible (peu de textures).
+- **Échelle commune** : 1 unité = 1 mètre ; origine au centre de la base du modèle
+  (x et z centrés, bas à y = 0) ; l'avant (nez de l'avion) vers +z, y vers le haut.
+  `tools/assets/scale.mjs` y amène chaque modèle d'après la taille voulue.
 - La liste des modèles du jeu est `tools/assets/models.mjs` (identifiant, catégorie,
-  indispensable, fonction qui produit le fichier). `just assets` construit chaque modèle,
+  indispensable, fonction qui produit le fichier, taille en mètres). `just assets` construit chaque modèle,
   puis `tools/assets/catalog.mjs` écrit `assets/models/silhouettes.glb` (une boîte par
   modèle) et `assets/catalog.json`, mesurés sur les fichiers produits. Un modèle ajouté
   à la liste entre donc au catalogue sans rien écrire à la main ; le test
   `tests/assets/pipeline_tests.cpp` vérifie que le jeu accepte le résultat.
-- Sur le web, les assets sont chargés par `fetch` au démarrage (pas embarqués dans le
-  `.wasm`) ; en natif, lus sur disque. L'accès passe par une seule API dans `engine/assets`.
+- Sur le web, les assets sont chargés par `fetch` (pas embarqués dans le `.wasm`) ; en
+  natif, lus sur disque (`platform::FileLoader`). Le jeu ne lit les modèles que par
+  `assets::Library` et des `AssetId` : catalogue, silhouettes et modèles indispensables
+  avant le premier écran, les autres en arrière-plan par priorité. Un modèle absent ou
+  en échec est remplacé par sa silhouette (la simulation ne dépend jamais du
+  chargement : les collisions viennent du catalogue).
+- **Tour temporaire** : `building.tall` est encore la tour tirée d'un modèle du World
+  Trade Center ; C22 la remplace (même identifiant) et supprime le fichier et sa
+  source.
 - L'avion est généré procéduralement (`tools/assets/plane-model.mjs`) avec une livrée
   paramétrable. **Livrées inventées uniquement** : jamais de vraie compagnie aérienne.
 

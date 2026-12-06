@@ -138,7 +138,7 @@ On ne les voit pas encore dans le jeu : c'est C01.
 
 ## Interfaces
 
-À remplir au fil des tâches.
+Complète à la fin de T7 (2026-12-06).
 
 - `g2t/platform/file.hpp` (T1) : lecture de fichiers sans bloquer la frame, par
   interrogation (pas de callback dans le code du jeu).
@@ -397,7 +397,7 @@ On ne les voit pas encore dans le jeu : c'est C01.
   vérifier le comportement sans réseau lent. *(critère : tests de la file (ordre,
   priorités, échecs) ; dans la console, les modèles non indispensables arrivent après
   le démarrage, sur ordinateur et sur téléphone)*
-- [ ] T7 — **Documentation** : « Interfaces », `AGENT.md` (§1 état du dépôt, §4
+- [x] T7 — **Documentation** : « Interfaces », `AGENT.md` (§1 état du dépôt, §4
   graphe, §5 « Réutiliser avant d'écrire », §7 assets), crédits CC-BY mis à jour si une
   source disparaît.
 
@@ -509,3 +509,22 @@ On ne les voit pas encore dans le jeu : c'est C01.
   la ligne `building.tall streamed` suit `startup ready`. Piège : `tests/data/streaming/`
   contient des copies de `tower.glb` et `silhouettes.glb` ; seuls les noms des
   silhouettes comptent, rien à régénérer quand les vrais changent.
+- 2026-12-06 — T7 fait : « Interfaces » complète (fichiers, assets, catalogue,
+  pipeline, chargement, streaming, réseau simulé), `AGENT.md` (§1 modules, §4 graphe
+  `assets → core, platform`, §5 tableau, §7 assets : échelle commune, `Library`, tour
+  temporaire, §8 coque), `README.md`. Crédits CC-BY inchangés : la source de l'avion
+  (`assets-src/models/boeing767`) et la tour sont toujours là ; la source de la tour
+  n'a pas de licence documentée (déjà signalé dans `README.md`), elle disparaîtra avec
+  C22. Toutes les tâches sont faites ; le chantier reste « En cours » jusqu'à la
+  validation de l'utilisateur. **À vérifier par l'utilisateur pour clore C02** :
+  1. `just dev` : la console liste le catalogue (identifiant, triangles, mètres), puis
+     `building.tall streamed` après `startup ready` ;
+  2. `G2T_NETWORK_LATENCY_MS=800 G2T_NETWORK_KBPS=20 just dev` : le démarrage prend
+     quelques secondes (pourcentages par fichier), puis la tour arrive nettement après ;
+  3. `just web` sur téléphone, réseau bridé : barre de progression réelle, puis dans la
+     console distante `building.tall streamed` après `startup ready` ;
+  4. `just assets` deux fois : `git status` ne montre aucun changement ; ouvrir
+     `assets/models/plane.glb`, `tower.glb` et `silhouettes.glb` dans une visionneuse
+     glTF (mètres, base à l'origine, avion de 48 m nez vers +z) ;
+  5. relire les décisions et le format du catalogue dans cette fiche, puis passer C02 à
+     « Terminé » (fiche et §4 de la roadmap).
