@@ -1,0 +1,78 @@
+{
+  "version": 8,
+  "cmakeMinimumRequired": { "major": 3, "minor": 28, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "CPM_SOURCE_CACHE": "${sourceDir}/build/_deps"
+      }
+    },
+    {
+      "name": "native",
+      "hidden": true,
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "clang",
+        "CMAKE_CXX_COMPILER": "clang++"
+      }
+    },
+    {
+      "name": "native-debug",
+      "displayName": "Native · Debug (ASan + UBSan)",
+      "inherits": "native",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "G2T_SANITIZERS": "ON"
+      }
+    },
+    {
+      "name": "native-release",
+      "displayName": "Native · Release",
+      "inherits": "native",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "G2T_BUILD_TESTS": "OFF"
+      }
+    },
+    {
+      "name": "web",
+      "hidden": true,
+      "inherits": "base",
+      "toolchainFile": "$env{EMSCRIPTEN_ROOT}/cmake/Modules/Platform/Emscripten.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "G2T_BUILD_TESTS": "OFF"
+      }
+    },
+    {
+      "name": "web-webgpu",
+      "displayName": "Web · WebGPU",
+      "inherits": "web",
+      "cacheVariables": { "G2T_GFX_BACKEND": "WebGPU" }
+    },
+    {
+      "name": "web-webgl2",
+      "displayName": "Web · WebGL2",
+      "inherits": "web",
+      "cacheVariables": { "G2T_GFX_BACKEND": "WebGL2" }
+    }
+  ],
+  "buildPresets": [
+    { "name": "native-debug",   "configurePreset": "native-debug" },
+    { "name": "native-release", "configurePreset": "native-release" },
+    { "name": "web-webgpu",     "configurePreset": "web-webgpu" },
+    { "name": "web-webgl2",     "configurePreset": "web-webgl2" }
+  ],
+  "testPresets": [
+    {
+      "name": "native-debug",
+      "configurePreset": "native-debug",
+      "output": { "outputOnFailure": true }
+    }
+  ]
+}

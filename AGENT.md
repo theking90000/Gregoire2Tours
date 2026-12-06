@@ -18,10 +18,24 @@ quand une convention change.
 
 ### État du dépôt
 
-Le jeu a d'abord été un prototype TypeScript/Three.js (`src/`, `styles/`, `index.html`,
-`vite.config.js`). **Ce code est obsolète** : il est remplacé de zéro par le moteur C++
-décrit ici. Ne pas l'étendre, ne pas le corriger, ne rien en reprendre. Il disparaît au
-fur et à mesure que la nouvelle structure se met en place.
+Le jeu a d'abord été un prototype TypeScript/Three.js, **supprimé** : le moteur C++
+décrit ici repart de zéro (ne rien en reprendre, l'historique git suffit).
+
+**Échafaudage en place** — build natif + web, tests, coque web, et un triangle qui tourne
+au rythme de la simulation pour prouver la chaîne complète sur tous les backends :
+
+| Module | Contenu actuel |
+|---|---|
+| `core` | types (`u32`, `f32`, `Seconds`…), `G2T_ASSERT`, `log::info/warning/error` (sans allocation), `FixedStepClock` / `kStep` |
+| `platform` | `platform::run(WindowConfig, Application&)` sur sokol_app, `aspect_ratio()` |
+| `gfx` | `gfx::Device` (contexte sokol_gfx, début/fin de frame), `gfx::Resource` (RAII sur les ids sokol : `Buffer`, `Shader`, `Pipeline`) |
+| `sim` | `sim::Simulation` squelette : états précédent/courant pour l'interpolation |
+| `view` | `view::TriangleView` : **provisoire**, à remplacer par la vraie scène |
+
+Restent à créer, selon §3–4 : `assets`, `audio`, `world`, `rules`, `ui`, entrées
+unifiées dans `platform`, pont web `platform/src/web/bridge.cpp`, Dear ImGui, cgltf,
+meshopt. Un module se crée en ajoutant son dossier et son `add_subdirectory()` dans le
+`CMakeLists.txt` racine (voir §4).
 
 ---
 
@@ -53,8 +67,10 @@ justfile                  toutes les commandes du quotidien (`just --list`)
 .clang-format .clang-tidy .clangd .editorconfig
 .emsdk-version            version d'Emscripten figée
 
-cmake/                    CPM.cmake, Dependencies.cmake, Warnings.cmake,
-                          Emscripten.cmake, Shaders.cmake (g2t_add_shaders)
+cmake/                    CPM.cmake, Dependencies.cmake (sokol, doctest…),
+                          Warnings.cmake (g2t_set_warnings), Modules.cmake (g2t_add_module),
+                          Emscripten.cmake (g2t_configure_web_executable),
+                          Shaders.cmake (g2t_add_shaders)
 
 engine/                   moteur générique — ne connaît RIEN du jeu (ni avion, ni tours)
   core/                   types, assert, log, handles, pools, arènes, maths, temps
@@ -71,7 +87,7 @@ game/                     le jeu
   view/                   traduit l'état de la sim en commandes de rendu
   ui/                     HUD et menus en jeu
 
-app/main.cpp              sokol_main() : assemble les modules, rien d'autre
+app/main.cpp              main() : assemble les modules, rien d'autre
 shaders/                  *.glsl annotés sokol-shdc
 assets/                   assets prêts à charger (générés, versionnés)
 assets-src/               sources brutes des assets
@@ -86,15 +102,23 @@ docs/                     ARCHITECTURE.md et notes de conception
 ## 4. Modules et dépendances
 
 Chaque dossier de `engine/` et `game/` est **une bibliothèque CMake statique**
-(`g2t_core`, `g2t_gfx`, `g2t_sim`…) avec cette structure :
+(`g2t_core`, `g2t_gfx`, `g2t_sim`…, alias `g2t::core`…) avec cette structure :
 
 ```
 engine/gfx/
-  CMakeLists.txt                  add_library(g2t_gfx) ; target_link_libraries(g2t_gfx PUBLIC g2t_core …)
+  CMakeLists.txt                  g2t_add_module(gfx DEPS g2t::core g2t::platform sokol)
   include/g2t/gfx/renderer.hpp    API publique (seule chose visible des autres modules)
-  src/renderer.cpp                implémentation
+  src/renderer.cpp                implémentation (src/*.cpp, trouvés automatiquement)
   src/pipeline_cache.hpp          en-tête privé
 ```
+
+`g2t_add_module(<nom> DEPS … PRIVATE_DEPS …)` (`cmake/Modules.cmake`) déclare la
+bibliothèque, ses dossiers d'en-têtes et les warnings stricts. Un module qui a des
+shaders ajoute `g2t_add_shaders(g2t_<nom> ${PROJECT_SOURCE_DIR}/shaders/<x>.glsl)`.
+
+`gfx` expose pour l'instant `sokol_gfx.h` publiquement (via `gfx/resource.hpp`) : `view`
+et `ui` créent shaders et pipelines avec l'API sokol tant que `gfx` n'a pas ses propres
+abstractions.
 
 Graphe de dépendances autorisé (une flèche = « peut dépendre de ») :
 
@@ -124,7 +148,8 @@ Règles **non négociables** :
 ### Langage et compilation
 
 - C++23. `-fno-exceptions -fno-rtti`. Warnings stricts (`-Wall -Wextra -Wpedantic
-  -Wconversion -Wshadow`), **`-Werror`** sur notre code (jamais sur les dépendances).
+  -Wconversion -Wshadow`…, voir `cmake/Warnings.cmake`), **`-Werror`** sur notre code
+  (jamais sur les dépendances ni sur les en-têtes générés, inclus en `SYSTEM`).
 - Builds natifs de debug avec **AddressSanitizer + UBSan**.
 - Formatage : **clang-format** (le fichier `.clang-format` fait référence), analyse :
   **clang-tidy**. Le code commité est toujours formaté.
@@ -222,8 +247,11 @@ private:
 ## 7. Shaders et assets
 
 - Un shader = un fichier `shaders/<nom>.glsl` annoté pour sokol-shdc, déclaré via
-  `g2t_add_shaders()`. Les en-têtes générés vont dans `build/<preset>/gen/` — **jamais
-  versionnés**. Les uniforms sont manipulés via les structs C++ générées.
+  `g2t_add_shaders()`. Les en-têtes générés vont dans `build/<preset>/gen/shaders/` et
+  s'incluent par `#include <shaders/<nom>.glsl.h>` — **jamais versionnés**. Chaque
+  en-tête contient toutes les variantes (GLSL 410, GLSL ES 300, HLSL 5, MSL, WGSL) ;
+  sokol-shdc est téléchargé par CMake (commit et SHA-256 figés dans
+  `cmake/Shaders.cmake`). Les uniforms sont manipulés via les structs C++ générées.
 - Chaque shader doit fonctionner sur **les deux backends web** (WebGPU et WebGL2).
 - Assets : sources dans `assets-src/`, générés par `tools/assets/` (bun + gltf-transform),
   résultat versionné dans `assets/`. Les modèles sont low-poly, en **couleurs de sommets**
@@ -241,9 +269,10 @@ private:
   `<canvas>`, écran de chargement, styles, manifest, crédits. Le jeu reste jouable en
   natif sans lui.
 - Emscripten produit `g2t-webgpu.{mjs,wasm}` et `g2t-webgl2.{mjs,wasm}`
-  (`MODULARIZE`, `EXPORT_ES6`) dans `web/src/generated/` (ignoré par git).
-  `web/src/main.ts` détecte WebGPU (`navigator.gpu.requestAdapter()`) et importe la
-  bonne variante.
+  (`MODULARIZE`, `EXPORT_ES6`, fabrique `createGame({ canvas })`) dans
+  `web/src/generated/` (ignoré par git). `web/src/main.ts` détecte WebGPU
+  (`navigator.gpu.requestAdapter()`) et importe la bonne variante. Le canvas a l'id
+  `canvas` (sélecteur par défaut de sokol_app).
 - Le JS reste **minimal** (chargement, détection, progression). Aucune logique de jeu
   en TypeScript.
 - Tous les échanges C++ ↔ JS passent par **`engine/platform/src/web/bridge.cpp`**
@@ -262,16 +291,22 @@ private:
 |---|---|
 | `just dev` | build `native-debug` (sanitizers) et lance le jeu dans une fenêtre |
 | `just run [preset]` | lance un build natif donné |
-| `just web` | build `web-webgpu` en surveillance (watchexec) + `vite dev` (accessible depuis le mobile sur le réseau local) |
+| `just compile <preset>` | configure (la première fois) et compile un preset |
+| `just web` | build `web-webgpu` en surveillance (watchexec) + `vite dev` (accessible depuis le mobile sur le réseau local, `/greg/`) |
 | `just build` | builds web release (WebGPU + WebGL2) puis `vite build` → `dist/` |
 | `just test` | tests doctest |
-| `just fmt` / `just lint` | clang-format / clang-tidy |
-| `just assets` | régénère les assets via `tools/assets/` |
+| `just fmt` / `just fmt-check` / `just lint` | clang-format / vérification du formatage / clang-tidy |
+| `just assets` | régénère les modèles de `assets/models/` via `tools/assets/` |
+| `just plane …` | génère un avion avec une autre livrée (inventée) |
+| `just clean` | supprime `build/`, `dist/` et les builds web générés |
 
 `just --list` fait foi. Toute nouvelle tâche récurrente doit y être ajoutée.
 
 Outils requis : CMake ≥ 3.28, Ninja, Clang (Homebrew LLVM), clang-format, clang-tidy,
-emsdk (version de `.emsdk-version`), just, watchexec, bun.
+Emscripten (version de `.emsdk-version`, via emsdk ou Homebrew), just, watchexec, bun.
+Les presets web trouvent la toolchain via `EMSCRIPTEN_ROOT`, que le `justfile` déduit
+de `em-config` ; hors `just`, l'exporter soi-même. Les sources des dépendances CPM sont
+mises en cache dans `build/_deps/`.
 
 ---
 

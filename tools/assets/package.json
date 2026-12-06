@@ -1,0 +1,13 @@
+{
+  "name": "g2t-asset-tools",
+  "private": true,
+  "type": "module",
+  "description": "Generates and optimizes the game's 3D models (run from the repository root via `just assets`).",
+  "devDependencies": {
+    "@gltf-transform/core": "4.5.1",
+    "@gltf-transform/extensions": "4.5.1",
+    "@gltf-transform/functions": "4.5.1",
+    "draco3d": "^1.5.9",
+    "meshoptimizer": "^1.3.0"
+  }
+}

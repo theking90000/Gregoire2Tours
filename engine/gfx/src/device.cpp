@@ -1,0 +1,57 @@
+#include <g2t/core/assert.hpp>
+#include <g2t/core/log.hpp>
+#include <g2t/gfx/device.hpp>
+
+#include <sokol_app.h>
+#include <sokol_gfx.h>
+#include <sokol_glue.h>
+#include <sokol_log.h>
+
+namespace g2t::gfx {
+
+namespace {
+
+[[nodiscard]] constexpr const char* backend_name(sg_backend backend) noexcept {
+    switch (backend) {
+    case SG_BACKEND_GLCORE: return "OpenGL";
+    case SG_BACKEND_GLES3: return "WebGL2 / GLES3";
+    case SG_BACKEND_D3D11: return "Direct3D 11";
+    case SG_BACKEND_METAL_IOS:
+    case SG_BACKEND_METAL_MACOS:
+    case SG_BACKEND_METAL_SIMULATOR: return "Metal";
+    case SG_BACKEND_WGPU: return "WebGPU";
+    case SG_BACKEND_VULKAN: return "Vulkan";
+    case SG_BACKEND_DUMMY: return "dummy";
+    }
+    return "unknown";
+}
+
+} // namespace
+
+Device::Device() {
+    sg_desc desc{};
+    desc.environment = sglue_environment();
+    desc.logger.func = slog_func;
+    sg_setup(&desc);
+    G2T_ASSERT(sg_isvalid(), "sokol_gfx failed to initialize");
+    log::info("graphics backend: {}", backend_name(sg_query_backend()));
+}
+
+Device::~Device() {
+    sg_shutdown();
+}
+
+void Device::begin_frame(Color clear) noexcept {
+    sg_pass pass{};
+    pass.action.colors[0].load_action = SG_LOADACTION_CLEAR;
+    pass.action.colors[0].clear_value = {clear.r, clear.g, clear.b, clear.a};
+    pass.swapchain                    = sglue_swapchain();
+    sg_begin_pass(&pass);
+}
+
+void Device::end_frame() noexcept {
+    sg_end_pass();
+    sg_commit();
+}
+
+} // namespace g2t::gfx

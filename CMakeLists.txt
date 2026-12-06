@@ -1,0 +1,78 @@
+cmake_minimum_required(VERSION 3.28)
+
+project(Gregoire2Tours
+    VERSION 0.1.0
+    DESCRIPTION "Endless 3D runner: a plane flying through an infinite world"
+    LANGUAGES C CXX)
+
+if(APPLE)
+    # sokol_app / sokol_gfx need Objective-C on Apple platforms (Metal, Cocoa),
+    # compiled by the same clang as the rest of the code.
+    if(NOT CMAKE_OBJC_COMPILER)
+        set(CMAKE_OBJC_COMPILER ${CMAKE_C_COMPILER})
+    endif()
+    enable_language(OBJC)
+endif()
+
+set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+# No C++20 modules here: skip the dependency-scanning pass they would need.
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
+# Modules repeat their transitive dependencies on the link line; let CMake
+# de-duplicate them (CMake ≥ 3.31, silently ignored before).
+set(CMAKE_LINK_LIBRARIES_STRATEGY REORDER_FREELY)
+
+# ---------------------------------------------------------------- options
+
+if(EMSCRIPTEN)
+    set(_g2t_default_backend WebGPU)
+elseif(APPLE)
+    set(_g2t_default_backend Metal)
+elseif(WIN32)
+    set(_g2t_default_backend D3D11)
+else()
+    set(_g2t_default_backend GL)
+endif()
+
+set(G2T_GFX_BACKEND ${_g2t_default_backend} CACHE STRING "sokol_gfx backend")
+set_property(CACHE G2T_GFX_BACKEND PROPERTY STRINGS Metal D3D11 GL WebGPU WebGL2)
+
+option(G2T_BUILD_TESTS "Build the doctest suites" ${PROJECT_IS_TOP_LEVEL})
+option(G2T_SANITIZERS  "Build with AddressSanitizer + UBSan (native only)" OFF)
+
+# ---------------------------------------------------------------- flags
+
+if(G2T_SANITIZERS AND NOT EMSCRIPTEN)
+    add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer)
+    add_link_options(-fsanitize=address,undefined)
+endif()
+
+# Exceptions and RTTI are off everywhere (see AGENT.md §5).
+add_compile_options($<$<COMPILE_LANGUAGE:CXX>:-fno-exceptions> $<$<COMPILE_LANGUAGE:CXX>:-fno-rtti>)
+
+# ---------------------------------------------------------------- toolchain
+
+list(APPEND CMAKE_MODULE_PATH ${CMAKE_CURRENT_SOURCE_DIR}/cmake)
+include(Warnings)
+include(Modules)
+include(Dependencies)
+include(Shaders)
+include(Emscripten)
+
+# ---------------------------------------------------------------- modules
+
+add_subdirectory(engine/core)
+add_subdirectory(engine/platform)
+add_subdirectory(engine/gfx)
+
+add_subdirectory(game/sim)
+add_subdirectory(game/view)
+
+add_subdirectory(app)
+
+if(G2T_BUILD_TESTS AND NOT EMSCRIPTEN)
+    enable_testing()
+    add_subdirectory(tests)
+endif()

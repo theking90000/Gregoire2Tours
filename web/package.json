@@ -1,0 +1,17 @@
+{
+  "name": "g2t-web",
+  "private": true,
+  "type": "module",
+  "description": "Web shell of Grégoire2Tours: landing page, canvas and loader around the Wasm game.",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@webgpu/types": "^0.1.66",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1"
+  }
+}
