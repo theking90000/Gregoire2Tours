@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| En cours | J1 | C04 (pour la démo uniquement) |
+| Terminé | J1 | C04 (pour la démo uniquement) |
 
 ## Objectif
 
@@ -65,7 +65,7 @@ Quand le chantier est fini, on voit dans le labo un carré qui se déplace sur u
 - *(2026-12-06, T4, validé par l'utilisateur)* **Espace = `Pause`** (comme Échap
   et P) plutôt que `Up` : Échap est réservé par les navigateurs en plein écran, il faut
   une autre touche de pause fiable ; `Up` a déjà ↑ et W.
-- *(2026-12-06, T7)* **Pause et reprise, au plus simple** : `Pause` (Espace, Échap, P,
+- *(2026-12-06, T7, validé par l'utilisateur)* **Pause et reprise, au plus simple** : `Pause` (Espace, Échap, P,
   perte de focus) met toujours en pause, sans bascule, pour qu'une perte de focus ne
   puisse jamais relancer le jeu. La partie reprend au premier ordre de direction
   (flèche, WASD, swipe), qui ne déplace pas le carré : le joueur revoit d'abord le jeu.
@@ -295,3 +295,6 @@ Quand le chantier est fini, on voit dans le labo un carré qui se déplace sur u
     (`engine/input/include/g2t/input/gesture.hpp`) ; `AnimationLabView::kGridSmoothTime`
     (`game/view/include/g2t/view/animation_lab_view.hpp`) ; `kGestureFade` et tailles
     de la grille (`game/view/src/animation_lab_view.cpp`).
+- 2026-12-06 — Démo validée par l'utilisateur en natif et sur téléphone (clavier,
+  souris, swipes, pause et reprise), ainsi que la règle de pause de T7. Réglages de
+  ressenti conservés. Chantier `Terminé`.
