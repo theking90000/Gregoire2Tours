@@ -135,14 +135,16 @@ Graphe de dépendances autorisé (une flèche = « peut dépendre de ») :
 ```
 platform → core, input   gfx, audio → platform, core
 assets   → core          anim → core          input → core
-sim      → core, anim    world → sim          rules → world, sim
+sim      → core, anim, input              world → sim          rules → world, sim
 view     → sim, gfx, assets, anim
 ui       → rules, gfx, anim
 app      → tout
 ```
 
-`anim` (easing, lissage, ressorts, tweens) est de la logique pure, sans GPU ni
-plateforme : la simulation peut s'en servir, la vue et l'interface aussi.
+`anim` (easing, lissage, ressorts, tweens) et `input` (événements, gestes) sont de la
+logique pure, sans GPU ni plateforme : la simulation peut s'en servir, la vue et
+l'interface aussi. C'est `sim` qui traduit les entrées en ordres de jeu
+(`sim::Controls`), le moteur ne connaît pas ces ordres.
 
 Règles **non négociables** :
 

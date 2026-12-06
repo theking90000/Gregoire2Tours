@@ -5,6 +5,7 @@
 #include <g2t/gfx/device.hpp>
 #include <g2t/input/event.hpp>
 #include <g2t/platform/app.hpp>
+#include <g2t/sim/controls.hpp>
 #include <g2t/sim/simulation.hpp>
 #include <g2t/view/animation_lab_view.hpp>
 
@@ -58,6 +59,11 @@ public:
 
     void frame(Seconds frame_time, Seconds /*now*/, const input::EventQueue& events) override {
         input_log_.write(events);
+        for (const input::Event& event : events) {
+            if (const auto command = controls_.feed(event)) {
+                log::info("command {:.3f} {}", event.time, sim::name(*command));
+            }
+        }
 
         for (u32 steps = clock_.advance(frame_time); steps > 0; --steps) {
             simulation_.step(clock_.step());
@@ -78,6 +84,7 @@ private:
     sim::Simulation simulation_{kSeed};
     FixedStepClock  clock_;
     InputLog        input_log_;
+    sim::Controls   controls_;
 
     // Graphics objects need the window, which exists only from init() on.
     // Member order matters: the device outlives every GPU resource.

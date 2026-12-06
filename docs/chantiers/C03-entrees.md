@@ -59,6 +59,12 @@ Quand le chantier est fini, on voit dans le labo un carré qui se déplace sur u
   seul ordre.
 - **À la souris, glisser = swipe et clic = tap**, pour tester le jeu mobile sur
   ordinateur.
+- *(2026-12-06, T4, à confirmer par l'utilisateur)* La table touches/gestes → ordres
+  (`sim::Controls`) vit dans `sim`, qui dépend donc de `input` (logique pure, comme
+  `anim`) : la logique de jeu reste testable sans fenêtre et `app` ne fait qu'assembler.
+- *(2026-12-06, T4, à confirmer par l'utilisateur)* **Espace = `Pause`** (comme Échap
+  et P) plutôt que `Up` : Échap est réservé par les navigateurs en plein écran, il faut
+  une autre touche de pause fiable ; `Up` a déjà ↑ et W.
 
 ## Interfaces
 
@@ -123,7 +129,22 @@ Quand le chantier est fini, on voit dans le labo un carré qui se déplace sur u
     sont fusionnés.
   - Plus de 256 événements dans une frame : les suivants sont ignorés, avec un
     avertissement unique dans le log.
-- `g2t/sim/command.hpp` : …
+- `g2t/sim/command.hpp` : `enum class Command { Left, Right, Up, Down, Pause }`,
+  `name(Command)`.
+- `g2t/sim/controls.hpp` : la table du jeu.
+  - `kKeyBindings` (tableau `constexpr` de `KeyBinding{key, command}`) : flèches et
+    WASD (positions physiques, ZQSD en AZERTY) → directions ; `Space`, `Escape`, `P` →
+    `Pause`. `command_for(Key, bindings = kKeyBindings)` ; `command_for(const Gesture&)` :
+    swipe → sa direction, tap → rien.
+  - `Controls::feed(const input::Event&)` → `std::optional<Command>` : `KeyDown` sans
+    répétition via la table, pointeurs via un `GestureRecognizer` interne ;
+    `last_gesture()` pour l'affichage.
+
+  ```cpp
+  for (const input::Event& event : events) {
+      if (const auto command = controls.feed(event)) { ... }
+  }
+  ```
 
 ## Tâches
 
@@ -139,7 +160,7 @@ Quand le chantier est fini, on voit dans le labo un carré qui se déplace sur u
   mouvement, tap, un seul doigt suivi, seuils relatifs à l'écran. *(critère : tests sur
   des suites d'événements synthétiques : swipe lent, swipe rapide, diagonale,
   micro-mouvement qui reste un tap, second doigt ignoré, annulation)*
-- [ ] T4 — **Ordres de jeu** : `sim::Command` et la table touches/gestes → ordres
+- [x] T4 — **Ordres de jeu** : `sim::Command` et la table touches/gestes → ordres
   (flèches, WASD, espace, Échap, swipes). *(critère : tests ; la répétition clavier ne
   produit pas d'ordre)*
 - [ ] T5 — **Livraison à la simulation** : file d'ordres horodatés consommée au pas
