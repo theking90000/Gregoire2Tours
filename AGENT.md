@@ -135,7 +135,7 @@ Graphe de dépendances autorisé (une flèche = « peut dépendre de ») :
 ```
 platform → core, input   gfx, audio → platform, core
 assets   → core          anim → core          input → core
-sim      → core, anim, input              world → sim          rules → world, sim
+sim      → core, anim, input             world → sim         rules → world, sim
 view     → sim, gfx, assets, anim
 ui       → rules, gfx, anim
 app      → tout
