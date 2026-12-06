@@ -190,6 +190,22 @@
           "triangles": 586
         }
       ]
+    },
+    {
+      "id": "scenery.sign",
+      "category": "scenery",
+      "essential": false,
+      "variants": [
+        {
+          "file": "models/scenery-sign.glb",
+          "silhouette": "scenery.sign",
+          "bounds": {
+            "min": [-0.472, 0, -0.209],
+            "max": [0.472, 3.2, 0.209]
+          },
+          "triangles": 36
+        }
+      ]
     }
   ]
 }

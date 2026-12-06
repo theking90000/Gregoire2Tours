@@ -2,10 +2,12 @@
  * Build the game's web-ready 3D models (run with: just assets).
  *
  * Which models exist is listed in models.mjs (checked and expanded into
- * variants by model-list.mjs). Each variant is made one of two ways:
+ * variants by model-list.mjs). Each variant is made one of three ways:
  *
  * - family (tools/assets/families/): built in metres with the modeling
  *   library (tools/assets/modeling/), written by writeMesh;
+ * - source: a model made by hand (assets-src/models/), imported in the
+ *   workshop's style by import-model.mjs;
  * - builder: a function below that writes the file itself. Only the plane
  *   today: the Sketchfab Boeing 767 rebuilt as a clean low-poly model from
  *   measurements of its source, with an invented livery in vertex colours
@@ -27,6 +29,7 @@ import { fitModel } from "./scale.mjs";
 import { writeMesh } from "./modeling/glb.mjs";
 import { FAMILIES } from "./families/index.mjs";
 import { resolveModels, variantLabel } from "./model-list.mjs";
+import { importModel } from "./import-model.mjs";
 
 await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready]);
 
@@ -61,6 +64,11 @@ for (const variant of variants) {
       const build = BUILDERS[variant.builder];
       if (!build) throw new Error(`unknown builder "${variant.builder}" (known: ${Object.keys(BUILDERS).join(", ")})`);
       await build();
+    } else if (variant.source) {
+      const { triangles, bytes, warnings, roles } = await importModel(io, variant.source, path, { turn: variant.turn, name: variant.silhouette });
+      for (const warning of warnings) console.warn(`warning: ${label}: ${warning}`);
+      const colours = [...roles].map(([hex, role]) => `${hex} → ${role}`).join(", ");
+      console.log(`${path}: ${triangles} triangles, ${(bytes / 1024).toFixed(1)} KB (imported from ${variant.source}; colours ${colours})`);
     } else {
       const mesh = FAMILIES[variant.family].build(variant.params);
       const { triangles, bytes } = await writeMesh(io, mesh, path, variant.silhouette);

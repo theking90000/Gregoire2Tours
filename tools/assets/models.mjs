@@ -10,9 +10,13 @@
  * - essential: loaded before the first screen; the others stream in later.
  * - family: the model's family, tools/assets/families/<family>.mjs, built in
  *   metres with the modeling library; or
+ * - source: a model made by hand (.glb or .gltf under assets-src/models/),
+ *   imported by import-model.mjs: colours snapped to the palette, flat
+ *   faces; `turn` (0, 90, 180, 270 degrees about y) brings its front to +z;
+ *   or
  * - builder: a function of optimize-models.mjs that writes `file` itself
- *   (the plane's script, imported files).
- * - file: builder models only; family files are named after the id and the
+ *   (the plane's script).
+ * - file: builder models only; the others are named after the id and the
  *   variant: building.mid b → models/building-mid-b.glb.
  * - size: one target dimension in metres ({ width | height | length }); the
  *   model is scaled uniformly to it and recentred (scale.mjs). Left out for
@@ -120,5 +124,15 @@ export const MODELS = [
     category: "scenery",
     essential: false,
     family: "scenery-water-tower",
+  },
+  {
+    // Made by hand (C22 T6): a small glTF file exported in centimetres, its
+    // panel facing -z. Tests and shows the import path.
+    id: "scenery.sign",
+    category: "scenery",
+    essential: false,
+    source: "assets-src/models/street-sign/street-sign.gltf",
+    turn: 180,
+    size: { height: 3.2 },
   },
 ];

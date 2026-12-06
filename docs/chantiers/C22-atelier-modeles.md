@@ -289,6 +289,33 @@ Validées par l'utilisateur le 2026-12-06, avec les précisions notées.
   - Le panneau liste les cases bloquées par chaque obstacle (couloir/altitude). Aux
     valeurs validées : immeubles, pylône et tour bloquent leur couloir entier, la
     grue seulement droite/haute, chaque ballon une seule case.
+- **Import d'un modèle fait à la main** (T6, `tools/assets/import-model.mjs`) : une
+  entrée de la liste avec `source` (un `.glb` ou `.gltf` sous `assets-src/models/`,
+  par exemple exporté de Blender), `size` facultatif, `turn` facultatif (0, 90, 180
+  ou 270° autour de y pour tourner l'avant vers +z) ; fichier nommé d'après l'id.
+
+  ```js
+  { id: "scenery.sign", category: "scenery", source: "assets-src/models/street-sign/street-sign.gltf",
+    turn: 180, size: { height: 3.2 } }
+  ```
+
+  - Tous les triangles de la scène, transformations des nœuds appliquées (un nœud
+    miroir garde ses faces vers l'extérieur) ; points et lignes écartés, textures
+    ignorées (couleur de base du matériau), avec un avertissement.
+  - **Couleurs ramenées à la palette** : chaque triangle prend la couleur moyenne de
+    ses sommets × celle de son matériau, puis le rôle de palette le plus proche
+    (`nearestRole`, distance en sRGB). `just assets` affiche la correspondance
+    (`#f2c24a → obstacle.yellow`). Pour une couleur exacte, utiliser les codes du
+    nuancier de la galerie dans l'outil de modélisation.
+  - Ensuite comme un modèle construit : faces plates, couleurs de sommets,
+    optimisation (`writeMesh`), échelle commune, garde-fous, catalogue, galerie
+    (« importé de … » sur la carte). Lecture Draco possible (`draco3d`).
+  - `documentToMesh(doc, { turn })` → `{ mesh, warnings, roles }` ;
+    `importModel(io, source, out, { turn, name })`.
+  - Essayé sur `assets-src/models/street-sign/street-sign.gltf` : un panneau inventé
+    écrit à la main (glTF en centimètres, nœud racine à l'échelle 0,01, deux
+    maillages, quatre matériaux, panneau tourné de 45°, face vers −z) → 
+    `scenery.sign`, 36 triangles, 0,9 × 3,2 × 0,4 m.
 - **Galerie** (T3, `tools/gallery/`, `just gallery`) : Vite 8 + three.js 0.187, ses
   propres dépendances (`tools/gallery/package.json`), jamais construite ni livrée
   (pas de `vite build`, rien dans `dist/`).
@@ -346,7 +373,7 @@ Validées par l'utilisateur le 2026-12-06, avec les précisions notées.
   crédits vérifiés.
   *(critère : `rg -i "trade|wtc|tower"` ne trouve plus que des mentions historiques
   dans la documentation)*
-- [ ] T6 — **Import d'un modèle fait à la main** : chemin documenté, essayé sur un petit
+- [x] T6 — **Import d'un modèle fait à la main** : chemin documenté, essayé sur un petit
   fichier. *(critère : le modèle importé apparaît dans la galerie et dans le catalogue)*
 - [ ] T7 — **Documentation** : guide « ajouter ou modifier un modèle » (`docs/`),
   `AGENT.md` §7 et « Réutiliser avant d'écrire », « Interfaces ».

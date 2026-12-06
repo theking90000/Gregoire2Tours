@@ -72,7 +72,9 @@ function buildStage(model, reference) {
   addGround(scene, all.getBoundingSphere(new THREE.Sphere()).radius);
   const camera = new THREE.PerspectiveCamera(32, 1, 1, 1000);
   const sphere = frameCamera(camera, all);
-  return { scene, camera, turntable, sphere, box: all };
+  // The enlarged view frames the model alone when it is much smaller than the plane.
+  const small = reference && box.getSize(new THREE.Vector3()).length() < 15;
+  return { scene, camera, turntable, sphere, box: small ? box.clone().expandByScalar(2) : all };
 }
 
 /* ------------------------------------------------------------------ page */
@@ -87,7 +89,8 @@ function cardInfo(item) {
   const name = variant.silhouette === entry.id ? "" : ` <small>${variant.silhouette.slice(entry.id.length + 1)}</small>`;
   const params = listed?.params && Object.keys(listed.params).length
     ? `<details><summary class="muted">réglages${listed.family ? ` (${listed.family})` : ""}</summary><pre>${JSON.stringify(listed.params, null, 1)}</pre></details>`
-    : listed?.family ? `<div class="muted">${listed.family}, réglages par défaut</div>` : "";
+    : listed?.family ? `<div class="muted">${listed.family}, réglages par défaut</div>`
+    : listed?.source ? `<div class="muted">importé de ${listed.source}</div>` : "";
   return `
     <div class="name">${entry.id}${name}
       <span class="badge">${entry.category}</span>${entry.essential ? '<span class="badge essential">indispensable</span>' : ""}
@@ -130,7 +133,7 @@ function openFocus(item) {
   frameCamera(focus.camera, item.stage.box, stage.clientWidth / stage.clientHeight);
   focus.controls?.dispose();
   focus.controls = new OrbitControls(focus.camera, focus.renderer.domElement);
-  focus.controls.target.copy(item.stage.sphere.center);
+  focus.controls.target.copy(item.stage.box.getCenter(new THREE.Vector3()));
   focus.controls.enableDamping = true;
   focus.controls.update();
   focus.element.querySelector(".label").innerHTML = cardInfo(item);

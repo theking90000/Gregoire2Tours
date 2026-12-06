@@ -26,7 +26,7 @@ export const LIMITS = {
 
 const ID = /^[a-z0-9]+(?:[.\-_][a-z0-9]+)*$/;
 const VARIANT_NAME = /^[a-z0-9]+$/;
-const ENTRY_FIELDS = ["id", "category", "essential", "builder", "family", "file", "size", "params", "collision", "variants"];
+const ENTRY_FIELDS = ["id", "category", "essential", "builder", "family", "source", "turn", "file", "size", "params", "collision", "variants"];
 const VARIANT_FIELDS = ["name", "params", "collision"];
 const SIZE_AXES = ["width", "height", "length"];
 
@@ -60,7 +60,7 @@ function checkParams(where, family, params) {
  * Checks `models` (the MODELS list) and returns one item per variant, in
  * list order:
  *   { id, category, essential, variant, file, silhouette, size, collision,
- *     builder | family + params }
+ *     builder | family + params | source + turn }
  * A model without `variants` has one, named "" (its silhouette is its id);
  * variant `b` of `building.mid` is models/building-mid-b.glb, silhouette
  * `building.mid.b`.
@@ -81,8 +81,11 @@ export function resolveModels(models) {
       throw new Error(`${where}: unknown category "${model.category}" (expected ${list(Object.keys(LIMITS))})`);
     if (model.essential !== undefined && typeof model.essential !== "boolean")
       throw new Error(`${where}: essential must be true or false`);
-    if ((model.builder === undefined) === (model.family === undefined))
-      throw new Error(`${where}: give either a builder (a script that writes the file) or a family (tools/assets/families/)`);
+    if ([model.builder, model.family, model.source].filter((v) => v !== undefined).length !== 1)
+      throw new Error(`${where}: give one of family (tools/assets/families/), source (a model made by hand, ` +
+        `assets-src/models/…) or builder (a script that writes the file)`);
+    if (model.turn !== undefined && (model.source === undefined || ![0, 90, 180, 270].includes(model.turn)))
+      throw new Error(`${where}: turn is for imported models (source): 0, 90, 180 or 270 degrees`);
     if (model.size !== undefined) {
       const entries = isObject(model.size) ? Object.entries(model.size) : [];
       if (entries.length !== 1 || !SIZE_AXES.includes(entries[0][0]) || !(entries[0][1] > 0))
@@ -93,6 +96,11 @@ export function resolveModels(models) {
         throw new Error(`${where}: a builder model needs its file, e.g. "models/plane.glb"`);
       if (model.variants !== undefined || model.params !== undefined)
         throw new Error(`${where}: variants and params are for families; a builder makes one file`);
+    } else if (model.source !== undefined) {
+      if (typeof model.source !== "string" || !/^assets-src\/models\/[a-z0-9\-_/]+\.(glb|gltf)$/.test(model.source))
+        throw new Error(`${where}: source must be a .glb or .gltf under assets-src/models/, e.g. "assets-src/models/bench/bench.glb"`);
+      if (model.file !== undefined || model.variants !== undefined || model.params !== undefined)
+        throw new Error(`${where}: an imported model is one file named after its id: no file, variants or params`);
     } else {
       if (!(model.family in FAMILIES))
         throw new Error(`${where}: unknown family "${model.family}" (known: ${list(Object.keys(FAMILIES))})`);
@@ -130,7 +138,9 @@ export function resolveModels(models) {
         collision: variant.collision ?? model.collision,
         ...(model.builder !== undefined
           ? { builder: model.builder }
-          : { family: model.family, params: { ...model.params, ...variant.params } }),
+          : model.source !== undefined
+            ? { source: model.source, turn: model.turn ?? 0 }
+            : { family: model.family, params: { ...model.params, ...variant.params } }),
       });
     }
   });

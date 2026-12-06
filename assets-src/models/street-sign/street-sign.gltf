@@ -1,0 +1,340 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "hand-made test export (C22 T6)"
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "name": "Scene",
+   "nodes": [
+    0
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "StreetSign",
+   "scale": [
+    0.01,
+    0.01,
+    0.01
+   ],
+   "children": [
+    1,
+    2
+   ]
+  },
+  {
+   "name": "Post",
+   "mesh": 0
+  },
+  {
+   "name": "Panel",
+   "mesh": 1,
+   "translation": [
+    0,
+    262,
+    -9
+   ],
+   "rotation": [
+    0,
+    0,
+    0.3826834323650898,
+    0.9238795325112867
+   ]
+  }
+ ],
+ "meshes": [
+  {
+   "name": "Post",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1
+     },
+     "indices": 2,
+     "material": 0
+    },
+    {
+     "attributes": {
+      "POSITION": 3,
+      "NORMAL": 4
+     },
+     "indices": 5,
+     "material": 1
+    }
+   ]
+  },
+  {
+   "name": "Panel",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 6,
+      "NORMAL": 7
+     },
+     "indices": 8,
+     "material": 2
+    },
+    {
+     "attributes": {
+      "POSITION": 9,
+      "NORMAL": 10
+     },
+     "indices": 11,
+     "material": 3
+    }
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "Concrete",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.552,
+     0.521,
+     0.4621,
+     1.0
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.9
+   }
+  },
+  {
+   "name": "Steel",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.2623,
+     0.2918,
+     0.3372,
+     1.0
+    ],
+    "metallicFactor": 0.5,
+    "roughnessFactor": 0.5
+   }
+  },
+  {
+   "name": "SignYellow",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.8879,
+     0.5395,
+     0.0685,
+     1.0
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.6
+   }
+  },
+  {
+   "name": "SignBack",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.2542,
+     0.2789,
+     0.3185,
+     1.0
+    ],
+    "metallicFactor": 0.5,
+    "roughnessFactor": 0.5
+   }
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 24,
+   "type": "VEC3",
+   "min": [
+    -20.0,
+    0.0,
+    -20.0
+   ],
+   "max": [
+    20.0,
+    6.0,
+    20.0
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 24,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5123,
+   "count": 36,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 3,
+   "componentType": 5126,
+   "count": 24,
+   "type": "VEC3",
+   "min": [
+    -5.0,
+    6.0,
+    -5.0
+   ],
+   "max": [
+    5.0,
+    306.0,
+    5.0
+   ]
+  },
+  {
+   "bufferView": 4,
+   "componentType": 5126,
+   "count": 24,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 5,
+   "componentType": 5123,
+   "count": 36,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 6,
+   "componentType": 5126,
+   "count": 24,
+   "type": "VEC3",
+   "min": [
+    -32.0,
+    -32.0,
+    -2.0
+   ],
+   "max": [
+    32.0,
+    32.0,
+    2.0
+   ]
+  },
+  {
+   "bufferView": 7,
+   "componentType": 5126,
+   "count": 24,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 8,
+   "componentType": 5123,
+   "count": 6,
+   "type": "SCALAR"
+  },
+  {
+   "bufferView": 9,
+   "componentType": 5126,
+   "count": 24,
+   "type": "VEC3",
+   "min": [
+    -32.0,
+    -32.0,
+    -2.0
+   ],
+   "max": [
+    32.0,
+    32.0,
+    2.0
+   ]
+  },
+  {
+   "bufferView": 10,
+   "componentType": 5126,
+   "count": 24,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 11,
+   "componentType": 5123,
+   "count": 30,
+   "type": "SCALAR"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 288,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 288,
+   "byteLength": 288,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 576,
+   "byteLength": 72,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 648,
+   "byteLength": 288,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 936,
+   "byteLength": 288,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 1224,
+   "byteLength": 72,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 1296,
+   "byteLength": 288,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 1584,
+   "byteLength": 288,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 1872,
+   "byteLength": 12,
+   "target": 34963
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 1884,
+   "byteLength": 288,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 2172,
+   "byteLength": 288,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 2460,
+   "byteLength": 60,
+   "target": 34963
+  }
+ ],
+ "buffers": [
+  {
+   "byteLength": 2520,
+   "uri": "data:application/octet-stream;base64,AACgQQAAAAAAAKBBAACgQQAAAAAAAKDBAACgQQAAwEAAAKDBAACgQQAAwEAAAKBBAACgwQAAAAAAAKDBAACgwQAAAAAAAKBBAACgwQAAwEAAAKBBAACgwQAAwEAAAKDBAACgwQAAwEAAAKBBAACgQQAAwEAAAKBBAACgQQAAwEAAAKDBAACgwQAAwEAAAKDBAACgwQAAAAAAAKDBAACgQQAAAAAAAKDBAACgQQAAAAAAAKBBAACgwQAAAAAAAKBBAACgwQAAAAAAAKBBAACgQQAAAAAAAKBBAACgQQAAwEAAAKBBAACgwQAAwEAAAKBBAACgQQAAAAAAAKDBAACgwQAAAAAAAKDBAACgwQAAwEAAAKDBAACgQQAAwEAAAKDBAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAABAAIAAAACAAMABAAFAAYABAAGAAcACAAJAAoACAAKAAsADAANAA4ADAAOAA8AEAARABIAEAASABMAFAAVABYAFAAWABcAAACgQAAAwEAAAKBAAACgQAAAwEAAAKDAAACgQAAAmUMAAKDAAACgQAAAmUMAAKBAAACgwAAAwEAAAKDAAACgwAAAwEAAAKBAAACgwAAAmUMAAKBAAACgwAAAmUMAAKDAAACgwAAAmUMAAKBAAACgQAAAmUMAAKBAAACgQAAAmUMAAKDAAACgwAAAmUMAAKDAAACgwAAAwEAAAKDAAACgQAAAwEAAAKDAAACgQAAAwEAAAKBAAACgwAAAwEAAAKBAAACgwAAAwEAAAKBAAACgQAAAwEAAAKBAAACgQAAAmUMAAKBAAACgwAAAmUMAAKBAAACgQAAAwEAAAKDAAACgwAAAwEAAAKDAAACgwAAAmUMAAKDAAACgQAAAmUMAAKDAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAABAAIAAAACAAMABAAFAAYABAAGAAcACAAJAAoACAAKAAsADAANAA4ADAAOAA8AEAARABIAEAASABMAFAAVABYAFAAWABcAAAAAQgAAAMIAAABAAAAAQgAAAMIAAADAAAAAQgAAAEIAAADAAAAAQgAAAEIAAABAAAAAwgAAAMIAAADAAAAAwgAAAMIAAABAAAAAwgAAAEIAAABAAAAAwgAAAEIAAADAAAAAwgAAAEIAAABAAAAAQgAAAEIAAABAAAAAQgAAAEIAAADAAAAAwgAAAEIAAADAAAAAwgAAAMIAAADAAAAAQgAAAMIAAADAAAAAQgAAAMIAAABAAAAAwgAAAMIAAABAAAAAwgAAAMIAAABAAAAAQgAAAMIAAABAAAAAQgAAAEIAAABAAAAAwgAAAEIAAABAAAAAQgAAAMIAAADAAAAAwgAAAMIAAADAAAAAwgAAAEIAAADAAAAAQgAAAEIAAADAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/FAAVABYAFAAWABcAAAAAQgAAAMIAAABAAAAAQgAAAMIAAADAAAAAQgAAAEIAAADAAAAAQgAAAEIAAABAAAAAwgAAAMIAAADAAAAAwgAAAMIAAABAAAAAwgAAAEIAAABAAAAAwgAAAEIAAADAAAAAwgAAAEIAAABAAAAAQgAAAEIAAABAAAAAQgAAAEIAAADAAAAAwgAAAEIAAADAAAAAwgAAAMIAAADAAAAAQgAAAMIAAADAAAAAQgAAAMIAAABAAAAAwgAAAMIAAABAAAAAwgAAAMIAAABAAAAAQgAAAMIAAABAAAAAQgAAAEIAAABAAAAAwgAAAEIAAABAAAAAQgAAAMIAAADAAAAAwgAAAMIAAADAAAAAwgAAAEIAAADAAAAAQgAAAEIAAADAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAABAAIAAAACAAMABAAFAAYABAAGAAcACAAJAAoACAAKAAsADAANAA4ADAAOAA8AEAARABIAEAASABMA"
+  }
+ ]
+}
