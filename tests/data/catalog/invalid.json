@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "silhouettes": "models/silhouettes.glb",
+  "assets": [
+    {
+      "id": "plane.airliner",
+      "category": "plane",
+      "essential": true,
+      "variants": [
+        {
+          "file": "models/plane.glb",
+          "silhouette": "plane.airliner",
+          "bounds": { "min": [-5.16, 0.245, -2013.54], "max": [1863.52, 624.0, -81.16] },
+          "triangles": 5626
+        }
+      ]
+    },
+    {
+      "id": "building.tall",
+      "category": "skyscraper",
+      "variants": [
+        {
+          "file": "models/building-tall.glb",
+          "silhouette": "building.tall",
+          "bounds": { "min": [-10, 0, -10], "max": [10, 120, 10] },
+          "triangles": 140
+        }
+      ]
+    }
+  ]
+}

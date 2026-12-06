@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "silhouettes": "models/silhouettes.glb",
+  "assets": [
+    {
+      "id": "plane.airliner",
+      "category": "plane",
+      "essential": true,
+      "variants": [
+        {
+          "file": "models/plane.glb",
+          "silhouette": "plane.airliner",
+          "bounds": { "min": [-5.16, 0.245, -2013.54], "max": [1863.52, 624.0, -81.16] },
+          "triangles": 5626
+        }
+      ]
+    },
+    {
+      "id": "building.mid",
+      "category": "building",
+      "essential": true,
+      "variants": [
+        {
+          "file": "models/building-mid-a.glb",
+          "silhouette": "building.mid.a",
+          "bounds": { "min": [-10, 0, -10], "max": [10, 40, 10] },
+          "triangles": 120
+        },
+        {
+          "file": "models/building-mid-b.glb",
+          "silhouette": "building.mid.b",
+          "bounds": { "min": [-12, 0, -8], "max": [12, 36, 8] },
+          "collision": { "min": [-11, 0, -7], "max": [11, 34, 7] },
+          "triangles": 96
+        }
+      ]
+    },
+    {
+      "id": "obstacle.crane",
+      "category": "obstacle",
+      "variants": [
+        {
+          "file": "models/crane.glb",
+          "silhouette": "obstacle.crane",
+          "bounds": { "min": [-2, 0, -2], "max": [2, 60, 30] },
+          "triangles": 80
+        }
+      ]
+    }
+  ]
+}

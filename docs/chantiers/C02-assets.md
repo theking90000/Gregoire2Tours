@@ -172,6 +172,75 @@ On ne les voit pas encore dans le jeu : c'est C01.
     ce qu'on obtiendrait d'un serveur qui renvoie sa page HTML pour un fichier absent.
   - Aucune ressource GPU : `assets` reste testable sans fenêtre. Allocation au
     chargement (vecteurs du maillage), jamais pendant une frame.
+- `g2t/assets/asset_id.hpp`, `catalog.hpp` (T3) : le catalogue et ses identifiants.
+
+  ```cpp
+  constexpr assets::AssetId kAirliner = assets::asset_id("plane.airliner"); // calculé à la compilation
+  auto catalog = assets::Catalog::parse(json_text, "catalog.json");          // std::expected<Catalog, Error>
+  if (!catalog) log::error("{}", catalog.error().message);
+  const assets::Entry* plane = catalog->find(kAirliner);                    // nullptr si absent ; n'alloue pas
+  plane->category;        // Category::Plane / Building / Obstacle / Scenery ; name(category) → "plane"
+  plane->essential;       // chargé avant le premier écran
+  for (const assets::Model& model : plane->variants) {
+      model.file;         // "models/plane.glb", relatif à la racine des assets
+      model.silhouette;   // nom de sa silhouette dans catalog->silhouettes()
+      model.bounds;       // Box mesurée par les outils
+      model.collision;    // = bounds, sauf si le catalogue la règle
+      model.triangles;
+  }
+  catalog->entries();     // std::span<const Entry>, dans l'ordre du fichier
+  ```
+
+  - **`AssetId`** : hachage FNV-1a 32 bits du nom (`u32`, comparaisons entières,
+    `constexpr`). 0 veut dire « aucun ». Deux noms de même hachage sont refusés au
+    chargement (« rename one of them ») : la collision ne peut pas passer inaperçue.
+  - **Format de `catalog.json`** (version 1, écrit par `tools/assets` en T4) :
+
+    ```json
+    {
+      "version": 1,
+      "silhouettes": "models/silhouettes.glb",
+      "assets": [
+        {
+          "id": "building.mid",
+          "category": "building",
+          "essential": true,
+          "variants": [
+            {
+              "file": "models/building-mid-a.glb",
+              "silhouette": "building.mid.a",
+              "bounds": { "min": [-10, 0, -10], "max": [10, 40, 10] },
+              "collision": { "min": [-9, 0, -9], "max": [9, 38, 9] },
+              "triangles": 120
+            }
+          ]
+        }
+      ]
+    }
+    ```
+
+    | Champ | Règle |
+    |---|---|
+    | `version` | obligatoire, `1` |
+    | `silhouettes` | obligatoire : le fichier unique des silhouettes |
+    | `assets` | tableau non vide d'entrées |
+    | `id` | obligatoire, unique ; minuscules et chiffres séparés par `.` `-` `_` |
+    | `category` | obligatoire : `plane`, `building`, `obstacle` ou `scenery` |
+    | `essential` | facultatif, `false` par défaut |
+    | `variants` | tableau non vide de modèles interchangeables (une seule variante pour l'avion) |
+    | `file` | obligatoire : chemin relatif `.glb`, avec `/`, sans `..` ni chemin absolu |
+    | `silhouette` | obligatoire : nom de la silhouette dans le fichier des silhouettes |
+    | `bounds` | obligatoire : boîte mesurée, `min` ≤ `max` |
+    | `collision` | facultatif : boîte de collision réglée à la main ; sinon `bounds` |
+    | `triangles` | obligatoire : entier ≥ 1, pour le journal avant même le chargement |
+
+    Tout champ inconnu est une erreur (une faute de frappe comme `colision` ne passe
+    pas en silence). Chemins de fichiers relatifs à la racine des assets
+    (`platform::default_asset_root()`).
+  - **Erreurs** : une ligne, fichier puis entrée puis champ :
+    `catalog.json: assets[1] "building.tall": category: unknown category "skyscraper" (expected plane, building, obstacle or scenery)` ;
+    syntaxe : `catalog.json:3:14: invalid JSON (unexpected character)`.
+  - Lecture avec yyjson ; catalogues de test dans `tests/data/catalog/`.
 
 ## Tâches
 
@@ -183,7 +252,7 @@ On ne les voit pas encore dans le jeu : c'est C01.
   `.glb` → maillage CPU (positions, normales, couleurs, indices), boîte englobante,
   compression et quantification décodées. *(critère : tests sur `plane.glb` et sur un
   petit fichier de test ; aucune fuite sous ASan)*
-- [ ] T3 — **Catalogue** : format JSON, `AssetId`, catégories, indispensable ou non,
+- [x] T3 — **Catalogue** : format JSON, `AssetId`, catégories, indispensable ou non,
   silhouette associée, dimensions de collision (boîte mesurée par défaut, ajustable),
   variantes ; validation au chargement.
   *(critère : tests, dont un catalogue invalide refusé avec un message lisible)*
