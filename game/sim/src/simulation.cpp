@@ -32,6 +32,7 @@ void Simulation::step(Seconds dt) noexcept {
         return;
     }
     current_.play_time += dt;
+    current_.flight.advance(dt);
     lab_.step(static_cast<f32>(dt));
     current_.lab = lab_.state();
 }
@@ -48,6 +49,7 @@ void Simulation::apply(Command command) noexcept {
                                  // first needs to see the game again
     } else {
         current_.grid.apply(command);
+        current_.flight.apply(command);
     }
 }
 

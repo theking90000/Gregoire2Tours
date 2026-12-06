@@ -4,6 +4,7 @@
 #include <g2t/core/types.hpp>
 #include <g2t/sim/animation_lab.hpp>
 #include <g2t/sim/command.hpp>
+#include <g2t/sim/demo_flight.hpp>
 #include <g2t/sim/grid_demo.hpp>
 
 namespace g2t::sim {
@@ -21,8 +22,9 @@ struct State {
     bool    paused    = false;
     Seconds play_time = 0.0; // time spent playing: what the animations follow
 
-    LabState lab;  // provisional, until the real game state arrives
-    GridDemo grid; // provisional too (C03, T7)
+    LabState   lab;    // provisional, until the real game state arrives
+    GridDemo   grid;   // provisional too (C03, T7)
+    DemoFlight flight; // provisional (C01): the demo scene's plane
 
     // Commands applied so far, for tests and debugging.
     u32     command_count     = 0;
