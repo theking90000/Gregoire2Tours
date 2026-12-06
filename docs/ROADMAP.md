@@ -358,3 +358,11 @@ du catalogue), puis campagne et canyon.
   occupées par l'encoche, la barre d'état, la barre d'outils) ; le décor est dessiné
   partout, l'interface (C12) reste dans la zone sûre. À vérifier sur Safari iOS et
   Chrome Android. → Devenu le chantier **C21**.
+- **Paquet natif distribuable** (question de l'utilisateur pendant C02) : en natif,
+  le jeu trouve aujourd'hui `assets/` par le chemin absolu du dépôt, fixé à la
+  compilation (C02 T1). Pour distribuer une version ordinateur : `assets/` copié à
+  côté de l'exécutable (dans `Contents/Resources` d'un `.app` sur macOS), chemin
+  trouvé au lancement à partir de l'exécutable, puis icône, signature et
+  notarisation macOS, et une archive par système. Le web n'est pas concerné : Vite
+  publie déjà `dist/`. Candidat pour C20, ou un chantier à part si le natif devient
+  une vraie cible.
