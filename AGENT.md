@@ -28,20 +28,20 @@ en cours dans `docs/chantiers/`. Ce fichier-ci dit **comment** écrire le code.
 Le jeu a d'abord été un prototype TypeScript/Three.js, **supprimé** : le moteur C++
 décrit ici repart de zéro (ne rien en reprendre, l'historique git suffit).
 
-**Échafaudage en place** — build natif + web, tests, coque web, entrées unifiées, et un
-**labo** provisoire (carrés 2D) qui prouve la chaîne complète sur tous les backends et
-montre les modules `anim` et `input` à l'œuvre :
+**Échafaudage en place** — build natif + web, tests, coque web, entrées unifiées, et le
+**rendu 3D** (C01) avec une **scène de démonstration** provisoire (l'avion sur la grille
+3 × 3, un décor répétitif qui défile) sur tous les backends :
 
 | Module | Contenu actuel |
 |---|---|
-| `core` | types (`u32`, `f32`, `Seconds`…), `G2T_ASSERT`, `log::info/warning/error` (sans allocation), `FixedStepClock` / `kStep`, `FixedQueue<T, N>`, maths (`g2t/core/math.hpp` : `Vec2/3/4`, `Quat`, `Mat4`, `Box`, `lerp`, angles…) |
+| `core` | types (`u32`, `f32`, `Seconds`…), `G2T_ASSERT`, `log::info/warning/error` (sans allocation), `FixedStepClock` / `kStep`, `FixedQueue<T, N>`, maths (`g2t/core/math.hpp` : `Vec2/3/4`, `Vec3d`, `Quat`, `Mat4`, `Box`, `Sphere`, `Frustum`, `lerp`, angles…) |
 | `anim` | easing (`Ease`, `CubicBezier`), `damp` / `smooth_damp`, `Spring<T>`, `Tween<T>`, `Timeline` (pistes à capacité fixe), `Curve` (Hermite), `StateBlend` (interpolation sim → rendu) ; voir la fiche [C04](docs/chantiers/C04-animation.md) |
 | `input` | événements bruts (`input::Event` : touches, pointeurs souris/tactile, focus ; `EventQueue`), `GestureRecognizer` (swipes pendant le mouvement, taps) ; voir la fiche [C03](docs/chantiers/C03-entrees.md) |
 | `platform` | `platform::run(WindowConfig, Application&)` sur sokol_app, `aspect_ratio()` ; traduit les événements sokol_app en `input::Event` horodatés, livrés à `Application::frame` ; zone sûre (`safe_area()`, `safe_rect()`, simulée en natif par `G2T_SAFE_AREA`) ; lecture de fichiers asynchrone (`FileLoader`, disque ou `fetch`) ; écran de chargement du navigateur (`LoadingScreen`) ; pont web `src/web/bridge.cpp` (visibilité de l'onglet, zone sûre, progression du chargement) ; voir la fiche [C21](docs/chantiers/C21-bord-a-bord.md) |
 | `assets` | lecture des `.glb` en maillage CPU (`load_glb` → `assets::Mesh` : sommets position/normale/couleur, indices, boîte englobante ; meshopt et quantification décodés, cgltf + meshoptimizer) ; catalogue JSON validé (`Catalog`, `AssetId`, yyjson) ; chargement au démarrage du catalogue, des silhouettes et des modèles indispensables, puis des autres en arrière-plan par priorité (`Library`, `StreamQueue`) ; voir la fiche [C02](docs/chantiers/C02-assets.md) |
-| `gfx` | `gfx::Device` (contexte sokol_gfx, début/fin de frame), `gfx::Resource` (RAII sur les ids sokol : `Buffer`, `Shader`, `Pipeline`) |
-| `sim` | `sim::Simulation` squelette : états précédent/courant pour l'interpolation, ordres horodatés (`push`) appliqués au pas fixe, pause ; ordres de jeu `sim::Command`, table touches/gestes `sim::Controls`, `CommandClock` ; `sim::AnimationLab` et `sim::GridDemo` (**provisoires**, partie à état du labo) |
-| `view` | `view::AnimationLabView` (labo : grille 3×3 des entrées, easing, suiveurs, séquence, courbe ; carrés instanciés, shader `quads.glsl` ; fond sur tout l'écran, panneaux dans la zone sûre par `view::lab_layout()`, contour `kShowSafeArea`) : **provisoire**, à remplacer par la vraie scène (C01) |
+| `gfx` | `gfx::Device` (contexte sokol_gfx, MSAA 4×, profondeur, swapchain jamais sRGB), `gfx::Resource` (RAII sur les ids sokol), couleurs linéaires (`gfx::Color`, `srgb()`), maillages GPU (`MeshStore`), copies relatives à la caméra (`Transform`, `Instance`), `Camera`, liste de rendu (`DrawList` : culling, regroupement), `SceneRenderer` (shader `lit.glsl` : soleil, ambiance ciel/sol, brouillard, ciel en dégradé, sRGB en sortie) ; voir la fiche [C01](docs/chantiers/C01-rendu.md) |
+| `sim` | `sim::Simulation` squelette : états précédent/courant pour l'interpolation, ordres horodatés (`push`) appliqués au pas fixe, pause ; ordres de jeu `sim::Command`, table touches/gestes `sim::Controls`, `CommandClock` ; grille de vol `sim/lanes.hpp` ; `sim::DemoFlight` et motif du décor (**provisoires**, C01) |
+| `view` | `view::SceneView` (scène de démonstration : avion lissé de case en case, caméra de poursuite `chase_camera` adaptée au portrait et à la zone sûre, décor, sol, ciel), `ModelCache` (silhouette puis modèle), `RenderStatsLog` (statistiques au journal) |
 
 Restent à créer, selon §3–4 : `audio`, `world`, `rules`, `ui`, Dear ImGui. Un module se crée en ajoutant son dossier et son `add_subdirectory()` dans le
 `CMakeLists.txt` racine (voir §4).

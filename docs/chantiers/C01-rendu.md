@@ -213,10 +213,35 @@ stats.record(list.stats(), renderer.counters(), frame_time, now);
   maillage, voir T1). `ModelCache` envoie à travers une interface (`MeshUploader`) :
   testé sans GPU avec un envoyeur factice.
 
-### À venir
+### `sim` (T3)
 
-- `g2t/view/…` : scène de démonstration (T3).
-- `g2t/sim/lanes.hpp` : dimensions de la grille (T3).
+- `g2t/sim/lanes.hpp` : `sim::kLanes` (`lane_spacing` 56, `altitude_spacing` 18,
+  `low_altitude` 14, `obstacle_spacing` 150), `lane_x(0..2)` (0 = gauche vu de derrière,
+  +x), `altitude_y(0..2)`. Copie de `tools/assets/lanes.mjs`, vérifiée par
+  `tools/assets/tests/lanes.test.mjs` (`just test`). Pour C05 et C08.
+- **Provisoire** (`g2t/sim/demo_flight.hpp`, remplacé par C05/C07) :
+  `State::flight` (`sim::DemoFlight` : `distance` en `f64` le long de +z à 70 m/s,
+  `lane`, `altitude`, déplacés d'une case par ordre) ; `for_each_demo_object(de, à,
+  visite)` : motif répétitif du décor par blocs de 30 m (`DemoKind`, position `Vec3d`,
+  lacet). `AnimationLab` et `GridDemo` sont supprimés.
+
+### `view` (T3)
+
+```cpp
+view::SceneView scene{device};               // possède MeshStore, ModelCache, DrawList, SceneRenderer
+scene.update(library);                       // avant la passe
+device.begin_frame(scene.clear_color());
+scene.render(simulation, anim::StateBlend{clock.alpha()},
+             {.aspect = a, .safe = platform::safe_rect(), .frame_time = dt, .now = now});
+device.end_frame();
+```
+
+- `view::chase_camera(avion, aspect, zone_sûre, fin_du_brouillard)` → `{eye (Vec3d),
+  gfx::Camera}` : derrière et au-dessus de l'avion (comme la vue couloirs de la
+  galerie), suit la moitié de ses déplacements, champ vertical 50° (paysage) à 64°
+  (portrait), recule tant que les trois couloirs ne tiennent pas dans la largeur de la
+  zone sûre, centre optique au centre de la zone sûre. Provisoire, C05 la remplacera.
+- La coque web accepte `?webgl2` dans l'URL pour forcer le build WebGL2.
 
 ## Tâches
 
@@ -235,7 +260,7 @@ stats.record(list.stats(), renderer.counters(), frame_time, now);
   `Library` (silhouette puis vrai modèle), liste de rendu sans allocation, regroupée
   par modèle ; comptage appels de dessin, objets, triangles. *(critère : tests sans GPU
   du remplacement silhouette → modèle et du regroupement)*
-- [ ] T3 — **Scène de démonstration** : grille en C++ (`sim/lanes.hpp`, test de
+- [x] T3 — **Scène de démonstration** : grille en C++ (`sim/lanes.hpp`, test de
   cohérence avec `lanes.mjs`), avion au centre, obstacles et décor qui défilent, sol,
   ciel en dégradé, caméra derrière l'avion adaptée au portrait et à la zone sûre,
   déplacement de case en case par les ordres existants, lissé avec `anim`. Le labo
@@ -285,3 +310,29 @@ stats.record(list.stats(), renderer.counters(), frame_time, now);
 - 2026-12-06 — T0 accepté par le chef de projet et l'utilisateur. Validés : rapport de
   pixels plafonné à 2 sur le web (décision 13), sRGB dans le shader partout (14),
   `Vec3d`/`Sphere`/`Frustum` dans `core` et démo dans `sim` (15). Suite : T1–T3.
+- 2026-12-06 — **T1, T2, T3 faits** (11 commits). La scène de démonstration tourne en
+  natif (Metal), WebGPU et WebGL2 : l'avion vole sur la grille, change de case en douceur
+  (flèches, swipes) en s'inclinant, entre deux rues d'immeubles, d'arbres et d'obstacles
+  qui défilent, sol (herbe et bande claire sous la grille), ciel en dégradé, brouillard
+  qui fond l'horizon. Aucune erreur de validation WebGPU dans la console (Chrome).
+  Relevé au journal (1280×720) : 60 images/s, 17 appels de dessin, ~415 objets dessinés
+  (83 coupés), ~137 k triangles ; en portrait 390×844 : 17 appels, ~350 objets, ~118 k
+  triangles. Le labo d'animation est supprimé (`anim`, `input` et leurs tests restent).
+  **Reste** : la pause de validation, puis T4 (100 km, mesures téléphone) et T5.
+  **Choix à confirmer par l'utilisateur** (pris en codant, à juger à la pause) :
+  lumière et ciel repris de la galerie (ambiance ≈ 0,45, soleil 0,6 venant de
+  l'avant-gauche, horizon `#DDE8F0`, zénith `#8DB4DE`) ; brouillard 450 → 1 400 m
+  (la note disait ~1 200 m ; la galerie fait 700 → 1 600) ; caméra reprise de la vue
+  couloirs de la galerie (120 m derrière, 30 m au-dessus) ; sol herbe `foliage` et bande
+  `ground` sous la grille ; l'avion traverse les obstacles (pas de collisions avant
+  C06) ; `GridDemo` remplacé par `DemoFlight` (mêmes règles de déplacement et de pause).
+  **Pièges** : (1) `g2t/core/math.hpp` dit que l'avion vole vers −Z (`kForward`), alors
+  que les modèles et `lanes.mjs` volent vers +Z : le jeu suit +Z (modèles, grille), à
+  harmoniser (commentaire de `core`, sans effet sur le code) ; (2) en Wasm,
+  `difference_type` est `long` 32 bits : `begin() + u32` casse `-Wsign-conversion`
+  seulement sur le web (compiler les deux presets web) ; (3) `G2T_ASSERT` disparaît en
+  release : une fonction qui ne sert qu'à l'assertion doit être `[[maybe_unused]]` ;
+  (4) sokol : un tampon transient ne s'écrit plus après son premier `bind` de la frame,
+  et ne se lie pas s'il n'a pas été écrit ; (5) les captures d'écran natives sont
+  refusées dans cet environnement : la scène a été vérifiée par Chrome sans interface
+  (CDP) sur le serveur Vite, en WebGL2 (`?webgl2`) et WebGPU, paysage et portrait.

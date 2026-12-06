@@ -2,10 +2,8 @@
 
 #include <g2t/core/fixed_queue.hpp>
 #include <g2t/core/types.hpp>
-#include <g2t/sim/animation_lab.hpp>
 #include <g2t/sim/command.hpp>
 #include <g2t/sim/demo_flight.hpp>
-#include <g2t/sim/grid_demo.hpp>
 
 namespace g2t::sim {
 
@@ -16,15 +14,13 @@ struct State {
     u64     tick = 0;   // fixed steps simulated so far, paused or not
     Seconds time = 0.0; // simulated time, tick * step; keeps running during a pause
 
-    // Pause: the game stands still (play_time, lab, grid) while commands
+    // Pause: the game stands still (play_time, flight) while commands
     // keep being timed and applied. Pause pauses, whatever the state (a focus
     // loss must never resume); any direction command resumes, without moving.
     bool    paused    = false;
     Seconds play_time = 0.0; // time spent playing: what the animations follow
 
-    LabState   lab;    // provisional, until the real game state arrives
-    GridDemo   grid;   // provisional too (C03, T7)
-    DemoFlight flight; // provisional (C01): the demo scene's plane
+    DemoFlight flight; // provisional (C01): the demo scene's plane, until C05
 
     // Commands applied so far, for tests and debugging.
     u32     command_count     = 0;
@@ -34,9 +30,9 @@ struct State {
 
 // Pure game logic: deterministic, no rendering, no platform.
 //
-// Bootstrap version: it advances the clock, the animation lab and the grid
-// demo, which the player's commands move and pause. Planes, obstacles and
-// collisions land here next.
+// Bootstrap version: it advances the clock and the demo flight (C01), which
+// the player's commands move and pause. The real flight, obstacles and
+// collisions land here next (C05, C06).
 class Simulation {
 public:
     explicit Simulation(u64 seed);
@@ -61,7 +57,6 @@ private:
     u64                                           seed_;
     State                                         previous_;
     State                                         current_;
-    AnimationLab                                  lab_;
     FixedQueue<TimedCommand, kMaxPendingCommands> commands_;
 };
 
