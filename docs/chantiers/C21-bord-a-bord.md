@@ -72,15 +72,35 @@ ses panneaux évitent l'encoche et les barres, en portrait comme en paysage.
   Sur iOS, le canvas, l'écran de chargement, les crédits et la sonde de zone sûre sont
   donc en `position: absolute`, la page fait `100lvh` de haut, et l'écran de
   chargement est retiré du DOM après son fondu. *Validé par l'utilisateur.*
-- **Essais comparés par l'URL** : `?edge=b` pose `data-edge="b"` sur `<html>`
-  (`main.ts`) et choisit une variante de `style.css`, sans recompiler. La variante
-  active est rappelée dans la ligne `viewport:` de la console. L'interrupteur sert aux
-  essais de C21 : les deux variantes marchent, on le retire en T3. *Validé par
-  l'utilisateur.*
+- **Essais comparés par l'URL** : `?edge=b` posait `data-edge="b"` sur `<html>`
+  (`main.ts`) et choisissait une variante de `style.css`, sans recompiler. Les deux
+  variantes marchent : **retiré en T3** (`main.ts`, `style.css`, ligne `viewport:`).
+  *Validé par l'utilisateur.*
 - **La zone sûre compte aussi le canvas caché** : si le canvas dépasse la zone visible
   (`visualViewport`), ce qui dépasse s'ajoute à la marge `env()` du même côté. Sur
   iPhone en portrait, la partie du canvas derrière la barre d'outils flottante est
   ainsi dans la marge du bas. *Validé par l'utilisateur* (`bottom 282 px` mesuré).
+- **Contour de la zone sûre : constante `kShowSafeArea`** (choix de l'agent, T3), en
+  tête de `game/view/src/animation_lab_view.cpp`, `true` par défaut. Un cadre fin
+  (couleur des rails du labo) juste à l'intérieur de la zone sûre ; rien n'est dessiné
+  quand la zone sûre est l'écran entier (ordinateur sans `G2T_SAFE_AREA`). Le plus
+  simple, comme `kLogInput` : on recompile pour le changer.
+- **Diagnostic de la coque : constante `kLogViewport`** (choix de l'agent, T3), dans
+  `engine/platform/src/display.cpp`, `false` par défaut. Les lignes `viewport:` et
+  `viewport css:` ne s'affichent plus ; la passer à `true` et recompiler pour les
+  retrouver dans la console. La ligne `safe area:` reste toujours.
+- **Panneaux du labo : `view::lab_layout(safe, aspect)`** (T3), fonction pure et
+  testée : les trois panneaux carrés se rangent dans la zone sûre, côte à côte si
+  elle est plus large que haute, empilés sinon (c'est donc la forme de la zone sûre,
+  pas celle de l'écran, qui décide), avec 3 % de marge, centrés dans la zone sûre.
+  Relue à chaque frame (`platform::safe_rect()`, sans allocation).
+- **Canvas plus haut en portrait sur iOS** (T3, essai) : `100lvh + 4rem` au lieu de
+  `100lvh`, pour atteindre le bas de l'écran sous les coins arrondis de la barre
+  d'outils (page à environ 47 pt du haut, `100lvh` = 739 pt, écran 844 pt : il
+  manquait environ 58 pt). Ce qui dépasse est compté dans la marge du bas (canvas
+  hors de `visualViewport`), la zone sûre reste cohérente. *À confirmer par
+  l'utilisateur* sur l'iPhone : si la fine bande reste, Safari ne peint pas la page
+  sous ses coins, et l'essai est à retirer.
 - **Bande du haut en portrait acceptée** en mode onglet : Safari ne donne pas la zone
   de la barre d'état à la page (`env(safe-area-inset-top)` vaut 0, le canvas commence
   sous la barre) et la peint de la couleur de la page, le ciel. Le mode installé (C20)
@@ -134,9 +154,9 @@ if (safe.contains(event.position)) { /* a tap where a button can be */ }
   natif, journalisation de la zone sûre à chaque changement. *(critère : tests de la
   conversion marges → rectangle ; valeurs journalisées en natif simulé et dans le
   navigateur)*
-- [ ] ⏸ **Pause : validation par l'utilisateur avant T3** (sur téléphone : plus de
+- [x] ⏸ **Pause : validation par l'utilisateur avant T3** (sur téléphone : plus de
   bandes, zone sûre journalisée correcte en portrait et en paysage).
-- [ ] T3 — **Labo dans la zone sûre** : le fond couvre tout l'écran, les panneaux se
+- [x] T3 — **Labo dans la zone sûre** : le fond couvre tout l'écran, les panneaux se
   rangent dans la zone sûre ; un contour discret de la zone sûre, désactivable, aide à
   vérifier. *(critère : agréable sur téléphone en portrait et en paysage, et en natif
   avec la zone simulée)*
@@ -274,3 +294,19 @@ if (safe.contains(event.position)) { /* a tap where a button can be */ }
     défilement ;
   - pour C20 : voir l'idée « mode installé » de la roadmap §7.
 - 2026-12-06 — Pause levée : T1 et T2 validées, décisions validées. Suite : T3 et T4.
+- 2026-12-06 — T3 faite (à vérifier sur téléphone). Le fond du labo (couleur
+  d'effacement) couvre tout le canvas ; les panneaux se rangent dans
+  `platform::safe_rect()`, relue à chaque frame : nouvelle fonction pure
+  `view::lab_layout()` (`game/view/include/g2t/view/lab_layout.hpp`), testée dans
+  `tests/view/lab_layout_tests.cpp` avec les mesures de l'iPhone (portrait 1170×2217,
+  `bottom 282` ; paysage 2532×1170, `right 141 bottom 60 left 141`) : panneaux dans
+  la zone sûre, carrés à l'écran, dans l'ordre. Les tests lient désormais `g2t::view`.
+  Contour de la zone sûre (`kShowSafeArea`) ; lignes `viewport:` et `viewport css:`
+  coupées par défaut (`kLogViewport`) ; interrupteur `?edge` retiré. Vérifié en
+  natif : sans zone, `G2T_SAFE_AREA=iphone` (rect (0, 0.082)-(1, 0.953)) et
+  `iphone-landscape` (rect (0.046, 0)-(0.954, 0.971)) démarrent sans erreur ; builds
+  web et `bun run build` passent. **Essai bande du bas** : canvas `100lvh + 4rem` en
+  portrait sur iOS (voir Décisions), non vérifiable sans l'iPhone. **Reste** : T4,
+  puis l'essai de l'utilisateur. **Pièges** : `Vec2` n'a pas de division par un
+  `Vec2` (multiplier par l'inverse) ; un panneau vide (zone sûre nulle) donnerait une
+  échelle nulle : le labo ne dessine alors rien.

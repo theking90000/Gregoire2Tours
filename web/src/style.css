@@ -45,15 +45,6 @@ body {
   touch-action: none;
 }
 
-/* Trial switch, chosen in the URL (?edge=b, see main.ts): the root does not
-   clip its overflow, in case Safari skips what the root clips when it draws
-   behind the toolbar. Scrolling stays blocked by touch-action and
-   overscroll-behavior above. */
-html[data-edge="b"],
-html[data-edge="b"] body {
-  overflow: visible;
-}
-
 .loader {
   position: fixed;
   inset: 0;
@@ -127,6 +118,18 @@ html[data-edge="b"] body {
     left: 0;
     height: 100vh;
     height: 100lvh;
+  }
+
+  /* In portrait the page starts below the status bar (about 47 pt) and
+     100lvh stops about 58 pt above the screen bottom: a thin sky band shows
+     under the rounded corners of the floating toolbar. A taller canvas
+     reaches the bottom of the screen; what it hides is counted in the bottom
+     safe margin (canvas past the visual viewport, bridge.cpp). */
+  @media (orientation: portrait) {
+    #canvas {
+      height: calc(100vh + 4rem);
+      height: calc(100lvh + 4rem);
+    }
   }
 
   .loader {

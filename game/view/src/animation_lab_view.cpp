@@ -4,6 +4,7 @@
 #include <g2t/anim/smooth.hpp>
 #include <g2t/core/math/scalar.hpp>
 #include <g2t/view/animation_lab_view.hpp>
+#include <g2t/view/lab_layout.hpp>
 
 #include "quad_batch.hpp"
 
@@ -19,8 +20,11 @@ using anim::Ease;
 // ---------------------------------------------------------------- layout
 //
 // Layout units: each panel is a [-1, 1] square, y up. The three panels (grid
-// demo, easing, other demos) make a 6 × 2 rectangle in landscape, 2 × 6 in
-// portrait, scaled to fit the screen.
+// demo, easing, other demos) are placed in the safe area by lab_layout().
+
+// Set to false to hide the outline of the safe area (drawn only when the
+// screen has one, on a phone or with G2T_SAFE_AREA).
+constexpr bool kShowSafeArea = true;
 
 // A box placed in layout units; positions inside it go from -1 to 1 on each
 // axis, whatever its proportions.
@@ -35,6 +39,17 @@ struct Box {
     }
 };
 
+// A normalized screen rectangle (origin top-left, y down) as a box in layout
+// units, `to_clip` being the layout units → clip space scale.
+Box to_box(const Rect& rect, Vec2 to_clip) noexcept {
+    const Vec2 center = rect.center();
+    const Vec2 size   = rect.size();
+    return {
+        .center    = {(2.0f * center.x - 1.0f) / to_clip.x, (1.0f - 2.0f * center.y) / to_clip.y},
+        .half_size = {size.x / to_clip.x, size.y / to_clip.y},
+    };
+}
+
 struct Layout {
     Vec2 to_clip{}; // layout units → clip space
     Box  grid{};
@@ -44,20 +59,20 @@ struct Layout {
     Box  curve{};
 };
 
-Layout layout_for(f32 aspect_ratio) noexcept {
-    const bool landscape = aspect_ratio >= 1.0f;
-    const Vec2 extent    = landscape ? Vec2{6.0f, 2.0f} : Vec2{2.0f, 6.0f};
-    // Clip space spans 2 × aspect by 2 once corrected for the aspect ratio;
-    // keep a small margin around the panels.
-    const f32 fit = 0.94f * std::fmin(2.0f * aspect_ratio / extent.x, 2.0f / extent.y);
-
-    // Grid first: left in landscape, top in portrait.
-    const Vec2 grid_center = landscape ? Vec2{-2.0f, 0.0f} : Vec2{0.0f, 2.0f};
-    const Box  demos{.center = -grid_center, .half_size = {1.0f, 1.0f}};
-    return {
-        .to_clip   = {fit / aspect_ratio, fit},
-        .grid      = {.center = grid_center, .half_size = {1.0f, 1.0f}},
-        .easing    = {.center = {}, .half_size = {1.0f, 1.0f}},
+// None when the safe area is empty: there is nothing to draw then.
+std::optional<Layout> layout_for(const Rect& safe, f32 aspect_ratio) noexcept {
+    const LabLayout panels = lab_layout(safe, aspect_ratio);
+    // A normalized width w spans 2w in clip space: a panel's half size, 1
+    // layout unit, is its normalized size.
+    const Vec2 to_clip = panels.easing.size();
+    if (to_clip.x <= 0.0f || to_clip.y <= 0.0f) {
+        return std::nullopt;
+    }
+    const Box demos = to_box(panels.demos, to_clip);
+    return Layout{
+        .to_clip   = to_clip,
+        .grid      = to_box(panels.grid, to_clip),
+        .easing    = to_box(panels.easing, to_clip),
         .followers = demos.sub({0.0f, 0.5f}, {0.96f, 0.46f}),
         .sequence  = demos.sub({-0.5f, -0.5f}, {0.46f, 0.46f}),
         .curve     = demos.sub({0.5f, -0.5f}, {0.46f, 0.46f}),
@@ -207,6 +222,24 @@ void draw_curve(QuadBatch& quads, const Box& box, Seconds time) noexcept {
     quads.add_square(marker, 0.03f, mix(kCoral, kWhite, 0.4f * kHeartbeat(t)));
 }
 
+// ---------------------------------------------------------------- safe area
+
+// A thin frame just inside the safe area, to check where the panels may go.
+void draw_safe_area(QuadBatch& quads, const Rect& safe, Vec2 to_clip, f32 aspect_ratio) noexcept {
+    constexpr f32    kThickness = 0.002f; // of the screen height
+    const Vec2       line{kThickness / std::fmax(aspect_ratio, 1e-6f), kThickness};
+    const std::array edges{
+        Rect{.min = safe.min, .max = {safe.max.x, safe.min.y + line.y}},
+        Rect{.min = {safe.min.x, safe.max.y - line.y}, .max = safe.max},
+        Rect{.min = safe.min, .max = {safe.min.x + line.x, safe.max.y}},
+        Rect{.min = {safe.max.x - line.x, safe.min.y}, .max = safe.max},
+    };
+    for (const Rect& edge : edges) {
+        const Box box = to_box(edge, to_clip);
+        quads.add(box.center, box.half_size, kRail);
+    }
+}
+
 // ---------------------------------------------------------------- grid demo
 
 // The cells, and the gesture indicator below them, in panel units.
@@ -283,8 +316,8 @@ AnimationLabView::AnimationLabView() : quads_(std::make_unique<QuadBatch>()) {
 AnimationLabView::~AnimationLabView() = default;
 
 void AnimationLabView::render(const sim::Simulation& simulation, f32 alpha, f32 aspect_ratio,
-                              const std::optional<input::Gesture>& last_gesture,
-                              Seconds                              now) noexcept {
+                              const Rect& safe, const std::optional<input::Gesture>& last_gesture,
+                              Seconds now) noexcept {
     const sim::State&      previous = simulation.previous();
     const sim::State&      current  = simulation.current();
     const anim::StateBlend blend{alpha};
@@ -292,9 +325,8 @@ void AnimationLabView::render(const sim::Simulation& simulation, f32 alpha, f32 
     // Kept in double precision until each animation wraps it to its own
     // period: f32 seconds would get jerky after a few hours. Play time stands
     // still during a pause, and so does everything drawn from it.
-    const Seconds       time   = blend(previous.play_time, current.play_time);
-    const sim::LabState lab    = blend(previous.lab, current.lab);
-    const Layout        layout = layout_for(aspect_ratio);
+    const Seconds       time = blend(previous.play_time, current.play_time);
+    const sim::LabState lab  = blend(previous.lab, current.lab);
 
     // The grid square glides to the simulation's cell, at the pace of play
     // time: frozen during a pause, the same at any frame rate.
@@ -304,13 +336,20 @@ void AnimationLabView::render(const sim::Simulation& simulation, f32 alpha, f32 
         last_time_ ? anim::smooth_damp(square_, cell, square_velocity_, kGridSmoothTime, dt) : cell;
     last_time_ = time;
 
-    draw_grid(*quads_, layout.grid, square_, current.paused);
-    draw_gesture(*quads_, layout.grid, last_gesture, now);
-    draw_easing(*quads_, layout.easing, time);
-    draw_followers(*quads_, layout.followers, lab);
-    draw_sequence(*quads_, layout.sequence, lab);
-    draw_curve(*quads_, layout.curve, time);
-    quads_->draw(layout.to_clip);
+    const std::optional<Layout> layout = layout_for(safe, aspect_ratio);
+    if (!layout) {
+        return;
+    }
+    if (kShowSafeArea && safe != kUnitRect) {
+        draw_safe_area(*quads_, safe, layout->to_clip, aspect_ratio);
+    }
+    draw_grid(*quads_, layout->grid, square_, current.paused);
+    draw_gesture(*quads_, layout->grid, last_gesture, now);
+    draw_easing(*quads_, layout->easing, time);
+    draw_followers(*quads_, layout->followers, lab);
+    draw_sequence(*quads_, layout->sequence, lab);
+    draw_curve(*quads_, layout->curve, time);
+    quads_->draw(layout->to_clip);
 }
 
 } // namespace g2t::view

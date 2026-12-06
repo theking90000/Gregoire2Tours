@@ -7,13 +7,6 @@ const canvas = document.querySelector<HTMLCanvasElement>("#canvas")!;
 const loader = document.querySelector<HTMLElement>("#loader")!;
 const status = document.querySelector<HTMLElement>("#loader-status")!;
 
-// Edge-to-edge trials on iOS Safari (C21), compared without rebuilding:
-// ?edge=b selects the variant of style.css, and the game logs it.
-const edge = new URLSearchParams(location.search).get("edge");
-if (edge) {
-  document.documentElement.dataset.edge = edge;
-}
-
 // The canvas belongs to the game: no context menu (long press on a phone,
 // right click), and no pinch zoom on iOS Safari, which ignores
 // `user-scalable=no` and sends its own non-standard gesture events. Scrolling

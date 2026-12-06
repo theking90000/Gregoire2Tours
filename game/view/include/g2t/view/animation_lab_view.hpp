@@ -1,5 +1,6 @@
 #pragma once
 
+#include <g2t/core/math/rect.hpp>
 #include <g2t/core/math/vec.hpp>
 #include <g2t/input/gesture.hpp>
 #include <g2t/sim/simulation.hpp>
@@ -14,7 +15,8 @@ class QuadBatch;
 // Provisional view (C04, T8): the animation lab, flat coloured squares that
 // show the anim module at work. Thrown away when C01 brings the real scene.
 //
-// Three square panels, side by side in landscape and stacked in portrait:
+// Three square panels, side by side in landscape and stacked in portrait,
+// inside the safe area (see lab_layout.hpp); the background fills the screen:
 // - the input demo (C03, T7): a square moved on a 3 × 3 grid by the player's
 //   commands, gliding with smooth_damp, two bars over it during a pause, and
 //   below it a small pad lighting up the last swipe or tap;
@@ -37,9 +39,10 @@ public:
     static constexpr f32 kGridSmoothTime = 0.08f;
 
     // `alpha` in [0, 1) blends the simulation's previous and current states.
-    // `last_gesture` and `now` (platform clock, like Gesture::time) drive the
-    // gesture indicator.
-    void render(const sim::Simulation& simulation, f32 alpha, f32 aspect_ratio,
+    // `safe` (normalized, like platform::safe_rect()) is where the panels
+    // go; it may change from one frame to the next. `last_gesture` and `now`
+    // (platform clock, like Gesture::time) drive the gesture indicator.
+    void render(const sim::Simulation& simulation, f32 alpha, f32 aspect_ratio, const Rect& safe,
                 const std::optional<input::Gesture>& last_gesture, Seconds now) noexcept;
 
 private:

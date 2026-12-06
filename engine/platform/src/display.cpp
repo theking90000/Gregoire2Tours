@@ -12,6 +12,11 @@ namespace g2t::platform {
 
 namespace {
 
+// Set to true to follow each safe area line, in the browser console, with the
+// viewport sizes and page styles behind it (web::log_viewport()): the way to
+// diagnose the edge-to-edge layout on a phone.
+constexpr bool kLogViewport = false;
+
 // The last measure, read every frame by safe_area(). The platform layer owns
 // it like sokol_app owns the window: there is only one screen.
 struct Cache {
@@ -78,7 +83,9 @@ void refresh_safe_area() noexcept {
               "(scale {:.2f}), rect ({:.3f}, {:.3f})-({:.3f}, {:.3f})",
               margins.top, margins.right, margins.bottom, margins.left, framebuffer.x,
               framebuffer.y, sapp_dpi_scale(), rect.min.x, rect.min.y, rect.max.x, rect.max.y);
-    web::log_viewport();
+    if constexpr (kLogViewport) {
+        web::log_viewport();
+    }
 }
 
 SafeArea safe_area() noexcept {

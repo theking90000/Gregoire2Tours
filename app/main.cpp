@@ -5,6 +5,7 @@
 #include <g2t/gfx/device.hpp>
 #include <g2t/input/event.hpp>
 #include <g2t/platform/app.hpp>
+#include <g2t/platform/display.hpp>
 #include <g2t/sim/controls.hpp>
 #include <g2t/sim/simulation.hpp>
 #include <g2t/view/animation_lab_view.hpp>
@@ -96,8 +97,8 @@ public:
         }
         auto& [device, view] = *graphics_;
         device.begin_frame(kBackground);
-        view.render(simulation_, clock_.alpha(), platform::aspect_ratio(), controls_.last_gesture(),
-                    now);
+        view.render(simulation_, clock_.alpha(), platform::aspect_ratio(), platform::safe_rect(),
+                    controls_.last_gesture(), now);
         device.end_frame();
     }
 

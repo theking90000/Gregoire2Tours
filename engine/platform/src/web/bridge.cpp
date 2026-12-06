@@ -52,8 +52,7 @@ EM_JS(void, g2t_log_viewport, (double top, double right, double bottom, double l
     const visual = window.visualViewport;
     const size = (w, h) => Math.round(w) + "x" + Math.round(h);
     const px = (v) => Math.round(parseFloat(v) || 0);
-    console.log("viewport: edge " + (document.documentElement.dataset.edge || "a") +
-        ", window " + size(innerWidth, innerHeight) +
+    console.log("viewport: window " + size(innerWidth, innerHeight) +
         ", visual " + (visual ? size(visual.width, visual.height) + " at " + Math.round(visual.offsetTop) : "n/a") +
         ", screen " + size(screen.width, screen.height) +
         ", canvas " + size(box.width, box.height) + " at " + Math.round(box.top) + ".." + Math.round(box.bottom) +
