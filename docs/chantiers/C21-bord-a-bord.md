@@ -62,25 +62,25 @@ ses panneaux évitent l'encoche et les barres, en portrait comme en paysage.
   T2). `G2T_SAFE_AREA=iphone just dev` simule un iPhone récent en portrait (59 pt en
   haut, 34 pt en bas), `iphone-landscape` en paysage (59 pt à gauche et à droite,
   21 pt en bas) ; les points sont multipliés par l'échelle de l'écran comme sur le web.
-  Le plus simple : ni recompilation, ni touche à réserver. La taille de la fenêtre ne
+  Le plus simple : ni recompilation, ni touche à réserver. *Validé par l'utilisateur.* La taille de la fenêtre ne
   change pas (1280×720) : c'est la mise en page dans les marges qu'on vérifie.
 - **Coque iOS à part** (T1) : la règle CSS propre à Safari iOS passe par
   `@supports (-webkit-touch-callout: none)`, pour ne pas changer Chrome Android ni
-  l'ordinateur. *À confirmer par l'utilisateur* après l'essai sur téléphone.
+  l'ordinateur. *Validé par l'utilisateur.*
 - **Rien de `position: fixed` sur iOS** (T1, 2ᵉ essai) : Safari 26 recouvre une barre
   d'une couleur unie dès qu'un élément fixe touche le bord voisin (bug WebKit 301756).
   Sur iOS, le canvas, l'écran de chargement, les crédits et la sonde de zone sûre sont
   donc en `position: absolute`, la page fait `100lvh` de haut, et l'écran de
-  chargement est retiré du DOM après son fondu. *À confirmer par l'utilisateur.*
+  chargement est retiré du DOM après son fondu. *Validé par l'utilisateur.*
 - **Essais comparés par l'URL** : `?edge=b` pose `data-edge="b"` sur `<html>`
   (`main.ts`) et choisit une variante de `style.css`, sans recompiler. La variante
   active est rappelée dans la ligne `viewport:` de la console. L'interrupteur sert aux
-  essais de C21 : on le retire (T4) quand une variante est retenue. *À confirmer par
+  essais de C21 : les deux variantes marchent, on le retire en T3. *Validé par
   l'utilisateur.*
 - **La zone sûre compte aussi le canvas caché** : si le canvas dépasse la zone visible
   (`visualViewport`), ce qui dépasse s'ajoute à la marge `env()` du même côté. Sur
   iPhone en portrait, la partie du canvas derrière la barre d'outils flottante est
-  ainsi dans la marge du bas. *À confirmer par l'utilisateur.*
+  ainsi dans la marge du bas. *Validé par l'utilisateur* (`bottom 282 px` mesuré).
 - **Bande du haut en portrait acceptée** en mode onglet : Safari ne donne pas la zone
   de la barre d'état à la page (`env(safe-area-inset-top)` vaut 0, le canvas commence
   sous la barre) et la peint de la couleur de la page, le ciel. Le mode installé (C20)
@@ -273,3 +273,4 @@ if (safe.contains(event.position)) { /* a tap where a button can be */ }
   - les solutions par défilement (Playgama) sont écartées, l'utilisateur refuse le
     défilement ;
   - pour C20 : voir l'idée « mode installé » de la roadmap §7.
+- 2026-12-06 — Pause levée : T1 et T2 validées, décisions validées. Suite : T3 et T4.
