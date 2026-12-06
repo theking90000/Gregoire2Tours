@@ -104,7 +104,9 @@ Toutes à valider par l'utilisateur.
   l'utilisateur dans la galerie)*
 - [ ] ⏸ **Pause : validation des modèles par l'utilisateur** avant de supprimer la tour.
 - [ ] T5 — **Remplacement de la tour** : `building.tall` pointe sur le modèle inventé,
-  `tower.glb` et `assets-src/models/worldtradecenter/` supprimés, crédits vérifiés.
+  `tower.glb` et `assets-src/models/worldtradecenter/` supprimés, ainsi que sa copie
+  de test `tests/data/streaming/models/box.glb` (remplacée par un modèle inventé),
+  crédits vérifiés.
   *(critère : `rg -i "trade|wtc|tower"` ne trouve plus que des mentions historiques
   dans la documentation)*
 - [ ] T6 — **Import d'un modèle fait à la main** : chemin documenté, essayé sur un petit
