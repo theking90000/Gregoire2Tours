@@ -200,6 +200,23 @@ constexpr Curve kDip = Curve::smooth({{0.0f, 0.0f}, {0.2f, -1.0f}, {0.6f, 0.3f},
 pitch = kDip(time);
 ```
 
+### Labo d'animation (provisoire, T8)
+
+À jeter quand C01 apportera la vraie scène ; rien d'autre ne doit en dépendre.
+
+- `sim/animation_lab.hpp` : `sim::AnimationLab` (cible qui change de place toutes les
+  `kTargetPeriod` = 1,5 s, suiveurs `smooth_damp` et `Spring`, séquence en boucle dans
+  une `Timeline`), avancé par `Simulation::step` ; son instantané `sim::LabState` est
+  dans `sim::State::lab`, et déclare `interpolate` pour passer par `StateBlend`.
+- `view/animation_lab_view.hpp` : `view::AnimationLabView::render(simulation, alpha,
+  aspect_ratio)`, qui remplace `TriangleView`. Deux panneaux carrés, côte à côte en
+  paysage, empilés en portrait : une ligne par famille d'easing (In, Out, InOut en
+  allers-retours) ; suiveurs (sarcelle : `smooth_damp`, corail : ressort) et cible
+  (carré doré creux) ; séquence `Timeline` (carré violet) ; `Curve` « battement de
+  cœur » tracée en pointillés, avec un marqueur qui la parcourt.
+- Rendu : `view/src/quad_batch.hpp` (privé), rectangles colorés instanciés, un seul
+  appel de dessin ; shader `shaders/quads.glsl` (le shader du triangle est supprimé).
+
 Tests : `tests/support/allocations.hpp` (`g2t::testing::allocation_count()`) compte les
 allocations du programme de test, pour prouver qu'un bloc n'alloue pas.
 
@@ -225,9 +242,9 @@ allocations du programme de test, pour prouver qu'un bloc n'alloue pas.
   par les points et de continuité)*
 - [x] T7 — **Interpolation sim → rendu** : aide générique pour mélanger états précédent
   et courant (position par `lerp`, rotation par `slerp`, angles qui passent par ±π).
-  *(critère : tests ; utilisée par la vue)* — testée ; la vue l'adoptera avec T8 (la
-  vue actuelle n'avait pas à être touchée avant validation du labo).
-- [ ] T8 — **Labo d'animation** : remplace `view::TriangleView` par une vue 2D
+  *(critère : tests ; utilisée par la vue)* — testée, et utilisée par le labo (T8) :
+  `StateBlend` sur `sim::LabState` et sur le temps de la simulation.
+- [x] T8 — **Labo d'animation** : remplace `view::TriangleView` par une vue 2D
   provisoire (carrés instanciés, un seul shader) : une ligne par courbe d'easing qui
   fait des allers-retours, un suiveur `smooth_damp` et un suiveur ressort qui
   poursuivent une cible changeant de place toutes les 1,5 s. *(critère : visible en

@@ -4,7 +4,7 @@
 #include <g2t/gfx/device.hpp>
 #include <g2t/platform/app.hpp>
 #include <g2t/sim/simulation.hpp>
-#include <g2t/view/triangle_view.hpp>
+#include <g2t/view/animation_lab_view.hpp>
 
 #include <optional>
 
@@ -13,7 +13,7 @@ namespace {
 using namespace g2t;
 
 constexpr u64        kSeed       = 0x6772'6567'3274'6f75; // "greg2tou"
-constexpr gfx::Color kBackground = {0.53f, 0.75f, 0.92f, 1.0f};
+constexpr gfx::Color kBackground = {0.07f, 0.08f, 0.11f, 1.0f};
 
 class Game final : public platform::Application {
 public:
@@ -42,8 +42,8 @@ private:
     // Graphics objects need the window, which exists only from init() on.
     // Member order matters: the device outlives every GPU resource.
     struct Graphics {
-        gfx::Device        device;
-        view::TriangleView view;
+        gfx::Device            device;
+        view::AnimationLabView view;
     };
     std::optional<Graphics> graphics_;
 };
