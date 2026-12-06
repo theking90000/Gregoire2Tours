@@ -1,0 +1,122 @@
+# C03 — Entrées unifiées
+
+| Statut | Jalon(s) | Dépend de |
+|---|---|---|
+| Brouillon (à valider) | J1 | C04 (pour la démo uniquement) |
+
+## Objectif
+
+Transformer tout ce que fait le joueur (swipe sur mobile, flèches ou WASD au clavier,
+glisser à la souris) en **ordres de jeu** simples et fiables : `Left`, `Right`, `Up`,
+`Down`, `Pause`. Sur mobile, c'est la qualité de cette partie qui fait qu'un runner
+paraît « réactif » ou « mou » : un swipe doit être reconnu **pendant** le geste, pas
+au lever du doigt, et aucun ordre ne doit être perdu ni doublé.
+
+Quand le chantier est fini, on voit dans le labo un carré qui se déplace sur une grille
+3×3 au doigt et au clavier (avant-goût de C05), et le dernier geste reconnu s'affiche.
+
+## Périmètre
+
+**Dans le périmètre :**
+- la capture des événements bruts (clavier, souris, tactile, perte de focus) ;
+- la reconnaissance des gestes : swipe dans 4 directions, tap ;
+- la traduction en ordres de jeu, et leur livraison horodatée à la simulation à pas
+  fixe ;
+- la pause automatique quand la fenêtre ou l'onglet perd le focus ;
+- les réglages de la coque web pour que le navigateur ne vole pas les gestes
+  (défilement, zoom, menu contextuel) ;
+- une démo dans le labo.
+
+**Hors périmètre** (et chantier qui s'en charge) :
+- le vrai déplacement de l'avion (C05) ;
+- la navigation dans les menus et les boutons tactiles (C12, C13), qui réutiliseront
+  ces entrées ;
+- la vibration (C20) ;
+- la manette et la reconfiguration des touches (plus tard, voir « Idées » de la
+  roadmap).
+
+## Décisions de conception
+
+- **Nouveau module `engine/input`** (`g2t::input`), qui ne dépend que de `core` : types
+  d'événements, file d'événements à capacité fixe, reconnaissance des gestes. C'est de
+  la logique pure, testable sans fenêtre. `platform` en dépend et lui transmet les
+  événements de sokol_app. Graphe de `AGENT.md` §4 à mettre à jour :
+  `input → core`, `platform → input`.
+- **Le moteur ne connaît pas les ordres du jeu.** `input` produit des gestes et des
+  touches. La liste des ordres (`sim::Command` : `Left`, `Right`, `Up`, `Down`, `Pause`)
+  appartient au jeu, comme la table qui associe touches et gestes aux ordres.
+- **Swipe reconnu pendant le mouvement**, dès que le doigt a parcouru un seuil exprimé
+  en fraction du petit côté de l'écran (indépendant de la résolution et de la densité
+  de pixels). Un seul swipe par contact. La direction est l'axe dominant. Les seuils
+  sont des constantes nommées, réglables plus tard dans C19.
+- **Un seul doigt suivi** à la fois : un second doigt est ignoré tant que le premier
+  est posé.
+- **Horodatage** : chaque ordre porte l'instant où il a été reconnu. La simulation
+  consomme, à chaque pas fixe, les ordres arrivés avant la fin de ce pas. Le résultat
+  d'une partie ne dépend donc que de la seed et de la suite d'ordres (déterminisme,
+  replays possibles plus tard).
+- **Répétition automatique du clavier ignorée** : maintenir une flèche ne donne qu'un
+  seul ordre.
+- **À la souris, glisser = swipe et clic = tap**, pour tester le jeu mobile sur
+  ordinateur.
+
+## Interfaces
+
+À remplir au fil des tâches.
+
+- `g2t/input/*.hpp` : …
+- `g2t/platform/app.hpp` : …
+- `g2t/sim/command.hpp` : …
+
+## Tâches
+
+- [ ] T1 — **Module `input` et événements** : types d'événements bruts (touche
+  enfoncée ou relâchée, pointeur posé / déplacé / levé / annulé avec identifiant,
+  focus), positions normalisées, file à capacité fixe. *(critère : tests ; aucune
+  allocation après l'initialisation)*
+- [ ] T2 — **Branchement plateforme** : `platform` traduit les événements de sokol_app
+  en événements `input`, les horodate et les livre au jeu à chaque frame (`Application`
+  reçoit les événements de la frame). *(critère : les événements sont journalisés en
+  natif et sur le web, souris, clavier et tactile)*
+- [ ] T3 — **Reconnaissance des gestes** : swipe dans 4 directions pendant le
+  mouvement, tap, un seul doigt suivi, seuils relatifs à l'écran. *(critère : tests sur
+  des suites d'événements synthétiques : swipe lent, swipe rapide, diagonale,
+  micro-mouvement qui reste un tap, second doigt ignoré, annulation)*
+- [ ] T4 — **Ordres de jeu** : `sim::Command` et la table touches/gestes → ordres
+  (flèches, WASD, espace, Échap, swipes). *(critère : tests ; la répétition clavier ne
+  produit pas d'ordre)*
+- [ ] T5 — **Livraison à la simulation** : file d'ordres horodatés consommée au pas
+  fixe par `Simulation::step`. *(critère : test de déterminisme : même seed et mêmes
+  ordres donnent exactement le même état final, quel que soit le découpage des frames)*
+- [ ] T6 — **Focus et navigateur** : ordre `Pause` automatique à la perte de focus ou
+  quand l'onglet est masqué. Dans la coque web : `touch-action: none`, pas de
+  défilement ni de zoom, pas de menu contextuel sur le canvas. *(critère : vérifié en
+  natif et dans le navigateur)*
+- [ ] ⏸ **Pause : validation par l'utilisateur avant T7.**
+- [ ] T7 — **Démo dans le labo** : un carré se déplace sur une grille 3×3 au clavier,
+  au doigt et à la souris (lissé avec `anim`), avec l'affichage du dernier geste
+  reconnu. *(critère : agréable et réactif sur ordinateur et sur téléphone)*
+- [ ] T8 — **Documentation** : section « Interfaces », tableau « Réutiliser avant
+  d'écrire » et graphe de dépendances de `AGENT.md`, état du dépôt.
+
+## Critères de fin
+
+- Sur téléphone, un swipe rapide ou lent déplace le carré d'une case, sans geste
+  perdu, doublé ou mal orienté, et sans que la page défile ou zoome.
+- Au clavier et à la souris, même comportement.
+- Quitter l'onglet ou la fenêtre met en pause.
+- `just test` passe, y compris le test de déterminisme.
+
+## Risques et questions ouvertes
+
+- **Seuils de swipe** : les valeurs justes se trouvent à l'usage, sur un vrai
+  téléphone. On part de valeurs classiques et on règle pendant T7.
+- **Horodatage sur le web** : sokol_app ne fournit pas l'heure de chaque événement ;
+  on utilise l'heure de réception (`sokol_time`), précise à la frame près, ce qui
+  suffit pour un runner.
+- **Safari iOS** : il peut encore intercepter certains gestes (retour arrière par
+  glissement depuis le bord) ; à vérifier sur un appareil.
+
+## Journal
+
+- 2026-12-06 — Fiche rédigée, en attente de validation.
