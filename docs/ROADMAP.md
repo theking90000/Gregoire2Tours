@@ -129,7 +129,7 @@ besoin (pas forcément terminés).
 
 | ID | Chantier | Dépend de | Statut | Fiche |
 |---|---|---|---|---|
-| C01 | Rendu 3D et scène | — | Brouillon | [C01](chantiers/C01-rendu.md) |
+| C01 | Rendu 3D et scène | — | Planifié | [C01](chantiers/C01-rendu.md) |
 | C02 | Assets et catalogue multi-modèles | — | Terminé | [C02](chantiers/C02-assets.md) |
 | C03 | Entrées unifiées | — | Terminé | [C03](chantiers/C03-entrees.md) |
 | C04 | Animation, lissage et transitions | — | Terminé | [C04](chantiers/C04-animation.md) |
@@ -277,6 +277,10 @@ effets de crash. Achat avec les pièces, déblocage par missions.
 
 ### C16 — Direction artistique et biomes
 Palettes par biome, ciel (dégradé), nuages, brouillard teinté, ombres simples.
+**Lumière soignée** (demandé par l'utilisateur pendant la planification de C01) : C01
+pose une base propre (linéaire, sRGB, paramètres en données) ; C16 fait la lumière
+complète et réglée par biome (ombres, ambiance, contour, exposition), avec une pause
+de validation dédiée.
 Répartition des tâches de production :
 - **Généré par script (Opus)** : toute la géométrie (bâtiments, grues, ponts, arbres,
   rochers, avions, ballons…), les palettes.

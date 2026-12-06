@@ -328,6 +328,12 @@ private:
   sokol-shdc est téléchargé par CMake (commit et SHA-256 figés dans
   `cmake/Shaders.cmake`). Les uniforms sont manipulés via les structs C++ générées.
 - Chaque shader doit fonctionner sur **les deux backends web** (WebGPU et WebGL2).
+- **Rendu de qualité moteur de jeu** (demandé par l'utilisateur) : couleurs et lumière
+  en linéaire, conversion sRGB une seule fois en sortie ; frustum culling et
+  regroupement par modèle/pipeline ; aucune allocation par frame, tampons GPU de
+  capacité fixe avec dépassement signalé ; ressources GPU en RAII ; aucune erreur de
+  validation WebGPU ; tout ce qui ne demande pas de GPU est testé. Détail dans la
+  fiche [C01](docs/chantiers/C01-rendu.md), « Exigences de qualité ».
 - Assets : sources dans `assets-src/`, générés par `tools/assets/` (bun + gltf-transform),
   résultat versionné dans `assets/`. Les modèles sont low-poly, en **couleurs de sommets**
   autant que possible (peu de textures).

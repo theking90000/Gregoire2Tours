@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Brouillon | J1 | C02, C04, C21, C22 (livrés) |
+| Planifié | J1 | C02, C04, C21, C22 (livrés) |
 
 ## Objectif
 
@@ -64,7 +64,7 @@ scène pour le montrer et le juger.
 
 ## Décisions de conception
 
-À valider par l'utilisateur.
+Validées par l'utilisateur le 2026-12-06 (toutes), avec les précisions 11 et 12.
 
 1. **Lumière simple et douce** : un soleil un peu de biais, plus une ambiance qui
    vient du ciel (dessus clair) et du sol (dessous plus sombre). C'est peu coûteux et
@@ -99,6 +99,49 @@ scène pour le montrer et le juger.
 10. **Le labo d'animation disparaît** : ses carrés 2D ne servent plus ; les outils
     qu'il montrait (`anim`, `input`) restent, avec leurs tests.
 
+11. **Lumière : une base propre ici, la lumière soignée en C16** (demandé par
+    l'utilisateur, qui ne veut pas d'une lumière bâclée). C01 ne fait qu'un éclairage
+    simple, mais sur des fondations justes : calculs en espace linéaire, sortie sRGB
+    correcte, paramètres de lumière regroupés en données (soleil, ambiance, brouillard)
+    et passés au shader d'un bloc, pensés pour s'étendre sans tout refaire (ombres,
+    lumière par biome, lumière de contour, réglage de l'exposition). La lumière
+    complète et réglée est une partie explicite de C16, qui habille les biomes : la
+    lumière y dépend de chaque biome.
+12. **Standards de qualité d'un moteur de jeu** (demandé par l'utilisateur : « ça
+    devient sérieux »). Voir la section « Exigences de qualité » ci-dessous ; elles
+    s'ajoutent à `AGENT.md` §7.
+
+## Exigences de qualité
+
+Le rendu est la base de tout ce qui suit : il doit suivre les pratiques reconnues des
+moteurs de jeu, pas seulement « marcher ».
+
+- **Conception avant le code** : T0 produit une courte note de conception
+  (architecture, flux d'une frame, formats des données GPU, budgets), relue par le
+  chef de projet avant T1.
+- **Couleurs justes** : couleurs de sommets et palette en linéaire, lumière calculée
+  en linéaire, conversion sRGB une seule fois en sortie (pas de double gamma), quel
+  que soit le backend.
+- **Profondeur** : plans proche et lointain choisis pour la précision (pas de
+  scintillement entre faces proches), faces arrière éliminées (culling).
+- **Pas de travail inutile** : objets hors du champ de la caméra non envoyés
+  (frustum culling, testé), regroupement par modèle et par pipeline, données de
+  frame envoyées en un bloc par frame, aucun changement d'état superflu.
+- **Mémoire maîtrisée** : aucune allocation pendant une frame ; tampons GPU de
+  capacité fixe, dimensionnés au chargement, avec un dépassement signalé clairement
+  (assertion ou journal), jamais silencieux ; ressources GPU détenues en RAII
+  (`gfx::Resource`).
+- **Robustesse** : redimensionnement de la fenêtre, rotation du téléphone, onglet
+  caché puis revenu, rapport de pixels de l'écran ; aucune erreur ni avertissement
+  de la validation WebGPU dans la console du navigateur.
+- **Mesurable** : appels de dessin, objets, triangles et temps de frame comptés ;
+  budget visé : quelques dizaines d'appels de dessin, 60 images/s sur un téléphone
+  récent.
+- **Testé sans GPU** tout ce qui peut l'être : matrices, culling, regroupement, liste
+  de rendu, cache des modèles.
+- **Lisible** : `gfx` générique et documenté, sans rien du jeu ; un shader commenté
+  (ce que fait chaque terme de lumière).
+
 ## Interfaces
 
 À remplir au fil des tâches.
@@ -109,6 +152,11 @@ scène pour le montrer et le juger.
 
 ## Tâches
 
+- [ ] T0 — **Note de conception** (`docs/chantiers/C01-rendu.md`, section à ajouter,
+  ou fichier à part) : modules et API, flux d'une frame, formats des sommets et des
+  copies, blocs de paramètres du shader, culling, budgets, comment s'étendra la
+  lumière (décision 11). *(critère : relue et acceptée par le chef de projet, écarts
+  signalés à l'utilisateur)*
 - [ ] T1 — **Dessin 3D de base** (`gfx`) : maillage envoyé au GPU, shader faces plates
   éclairées (soleil, ambiance, brouillard, gamma), dessin instancié, caméra
   perspective, tampon de profondeur et anticrénelage. *(critère : le shader compile
@@ -155,3 +203,7 @@ scène pour le montrer et le juger.
 ## Journal
 
 - 2026-12-06 — Fiche rédigée (Brouillon), en attente de validation par l'utilisateur.
+- 2026-12-06 — Fiche validée par l'utilisateur (Planifié), tous les choix acceptés.
+  Ajouts à sa demande : lumière sur des bases propres et soignée en C16 (décision 11),
+  standards de qualité de moteur de jeu (décision 12, « Exigences de qualité »,
+  tâche T0). À lancer dans une nouvelle conversation.
