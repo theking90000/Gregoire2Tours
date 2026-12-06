@@ -320,3 +320,10 @@ du catalogue), puis campagne et canyon.
 - Éditeur de segments (si l'écriture des segments en données devient pénible).
 - Replays (rendus possibles par la simulation déterministe).
 - Manette et reconfiguration des touches (après C03).
+- **Affichage bord à bord sur mobile** (remarque de l'utilisateur pendant C03) : sur
+  Safari iOS, le canvas laisse deux bandes vides sous la barre d'état et la barre
+  d'outils. Idée : que le canvas couvre tout l'écran (`viewport-fit=cover`, hauteur
+  dynamique de l'écran) et que la plateforme expose les **zones sûres** (marges
+  occupées par l'encoche, la barre d'état, la barre d'outils) ; le décor est dessiné
+  partout, l'interface (C12) reste dans la zone sûre. À vérifier sur Safari iOS et
+  Chrome Android. Candidat : C20, ou plus tôt si la gêne est forte.

@@ -59,10 +59,10 @@ Quand le chantier est fini, on voit dans le labo un carré qui se déplace sur u
   seul ordre.
 - **À la souris, glisser = swipe et clic = tap**, pour tester le jeu mobile sur
   ordinateur.
-- *(2026-12-06, T4, à confirmer par l'utilisateur)* La table touches/gestes → ordres
+- *(2026-12-06, T4, validé par l'utilisateur)* La table touches/gestes → ordres
   (`sim::Controls`) vit dans `sim`, qui dépend donc de `input` (logique pure, comme
   `anim`) : la logique de jeu reste testable sans fenêtre et `app` ne fait qu'assembler.
-- *(2026-12-06, T4, à confirmer par l'utilisateur)* **Espace = `Pause`** (comme Échap
+- *(2026-12-06, T4, validé par l'utilisateur)* **Espace = `Pause`** (comme Échap
   et P) plutôt que `Up` : Échap est réservé par les navigateurs en plein écran, il faut
   une autre touche de pause fiable ; `Up` a déjà ↑ et W.
 
@@ -253,3 +253,8 @@ Quand le chantier est fini, on voit dans le labo un carré qui se déplace sur u
     `FixedStepClock::advance` plafonne à 0,25 s, en tenir compte dans les tests ;
     clang-tidy exige des virgules finales dans les listes d'initialisation sur plusieurs
     lignes et refuse les `?:` imbriqués.
+- 2026-12-06 — T1 à T6 validées par l'utilisateur, qui a vérifié en natif et sur
+  iPhone (Safari, logs par Web Inspector) : swipes reconnus, pas de défilement ni de
+  zoom, pause à la perte de focus. Les deux décisions de T4 sont validées. Remarque
+  hors périmètre : le canvas ne couvre pas les zones sous la barre d'état et la barre
+  d'outils de Safari (notée dans la roadmap §7, à traiter avec C20).
