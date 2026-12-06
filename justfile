@@ -52,7 +52,7 @@ lint: (compile "native-debug")
     git ls-files --cached --others --exclude-standard 'engine/*.cpp' 'game/*.cpp' 'app/*.cpp' 'tests/*.cpp' \
         | xargs clang-tidy -p build/native-debug --quiet
 
-# Regenerate the 3D models in assets/ from assets-src/ (needs ImageMagick)
+# Regenerate the 3D models, the silhouettes and catalog.json in assets/ (needs ImageMagick)
 assets: asset-deps
     bun tools/assets/optimize-models.mjs
 

@@ -254,6 +254,29 @@ On ne les voit pas encore dans le jeu : c'est C01.
     `catalog.json: assets[1] "building.tall": category: unknown category "skyscraper" (expected plane, building, obstacle or scenery)` ;
     syntaxe : `catalog.json:3:14: invalid JSON (unexpected character)`.
   - Lecture avec yyjson ; catalogues de test dans `tests/data/catalog/`.
+- `load_glb_parts` (T4, `g2t/assets/gltf.hpp`) : comme `load_glb`, mais un
+  `NamedMesh{name, mesh}` par nœud racine de la scène (avec ses enfants), dans l'ordre
+  du fichier. Chaque nœud racine doit avoir un nom et des triangles. Sert au fichier
+  des silhouettes. `EXT_texture_webp` est désormais accepté (les textures sont
+  ignorées) : la tour temporaire se charge.
+- **Pipeline** (T4) :
+  - `tools/assets/models.mjs` : la liste des modèles (`id`, `category`, `essential`,
+    `builder` = fonction de `optimize-models.mjs` qui écrit le fichier, `file`). C22
+    l'étendra (paramètres, variantes, budgets).
+  - `tools/assets/catalog.mjs` : après les modèles, relit chaque fichier produit comme
+    le jeu (transformations des nœuds, quantification) et écrit
+    `assets/models/silhouettes.glb` et `assets/catalog.json` (une variante par
+    identifiant pour l'instant). Boîtes arrondies **vers l'extérieur** au millième.
+  - **Silhouettes** : une boîte (12 triangles) aux dimensions `bounds` du modèle, dans
+    les coordonnées du modèle, de sa **couleur moyenne** (couleurs de sommets pondérées
+    par l'aire des triangles ; sans couleurs de sommets, couleur de base du matériau ;
+    matériau texturé : gris neutre 0,5, la texture n'est pas moyennée). Chaque boîte est
+    un **nœud racine nommé** comme le champ `silhouette` du catalogue (aujourd'hui
+    l'identifiant : `plane.airliner`, `building.tall`) ; le jeu la retrouve par
+    `load_glb_parts` et son nom. Quantifiées et compressées comme les modèles.
+  - `tests/assets/pipeline_tests.cpp` : le catalogue produit passe `Catalog::parse`,
+    chaque silhouette nommée existe (boîte aux bonnes dimensions), chaque modèle a les
+    triangles et la boîte annoncés.
 
 ## Tâches
 
@@ -271,7 +294,7 @@ On ne les voit pas encore dans le jeu : c'est C01.
   *(critère : tests, dont un catalogue invalide refusé avec un message lisible)*
 - [x] ⏸ **Pause : feu vert de l'utilisateur avant T4** (périmètre de T4 révisé le
   2026-12-06).
-- [ ] T4 — **Catalogue et silhouettes produits par le pipeline** : une petite liste des
+- [x] T4 — **Catalogue et silhouettes produits par le pipeline** : une petite liste des
   modèles dans `tools/assets/` (identifiant, catégorie, indispensable, modèle produit),
   que C22 étendra. `just assets` produit, en plus des modèles actuels, le fichier
   unique des silhouettes (une boîte de la couleur moyenne du modèle) et
@@ -356,3 +379,12 @@ On ne les voit pas encore dans le jeu : c'est C01.
   racine native des assets (noté en §7 de la roadmap, paquet natif).
 - 2026-12-06 — Décisions validées par l'utilisateur : yyjson, format du catalogue,
   racine native des assets. Feu vert pour T4 (périmètre révisé).
+- 2026-12-06 — T4 fait. `tools/assets/models.mjs` (liste des modèles) et
+  `tools/assets/catalog.mjs` : `just assets` produit en plus `models/silhouettes.glb`
+  (2 boîtes, 24 triangles, 3,3 Ko) et `catalog.json` (0,8 Ko) ; deux passes donnent
+  les mêmes octets, `plane.glb` et `tower.glb` inchangés. Catalogue : `plane.airliner`
+  (indispensable, 5626 triangles) et `building.tall` (tour temporaire, 58 triangles,
+  non indispensable). `load_glb_parts` ajouté, `EXT_texture_webp` accepté. Reste :
+  T5–T7. Pièges : la tour exige `EXT_texture_webp`, que `load_glb` refusait ; les
+  silhouettes sont quantifiées ensemble, donc à environ une unité près sur la tour
+  (41 422 unités de haut dans ses unités d'origine).

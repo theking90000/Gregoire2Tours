@@ -199,7 +199,7 @@ appelant.
 | Swipes et taps à partir du tactile ou de la souris (`GestureRecognizer`) | `g2t/input/gesture.hpp` |
 | Zone sûre de l'écran (encoche, barres) : marges `safe_area()`, rectangle normalisé `safe_rect()` (à relire chaque frame, gratuit), conversion `normalized_safe_rect()` ; simulée en natif par `G2T_SAFE_AREA=iphone` / `iphone-landscape` | `g2t/platform/display.hpp` |
 | Événements → ordres du jeu (`sim::Controls`, `kKeyBindings`), ordres horodatés (`TimedCommand`, `CommandClock`) | `g2t/sim/controls.hpp`, `g2t/sim/command.hpp` |
-| Lire un `.glb` en maillage CPU (`load_glb`, `Mesh`, `Vertex`, `Rgba8`) | `g2t/assets/gltf.hpp`, `g2t/assets/mesh.hpp` |
+| Lire un `.glb` en maillage CPU (`load_glb`, `Mesh`, `Vertex`, `Rgba8`) ; un maillage nommé par nœud racine (`load_glb_parts`, ex. fichier des silhouettes) | `g2t/assets/gltf.hpp`, `g2t/assets/mesh.hpp` |
 | Identifiant compact d'un asset (`AssetId`, `asset_id("plane.airliner")` constexpr), catalogue des modèles (`Catalog::parse`, `find`, `Entry`, `Model`, `Category`) | `g2t/assets/asset_id.hpp`, `g2t/assets/catalog.hpp` |
 | Lire un fichier sans bloquer (disque en natif, `fetch` sur le web), progression, erreurs lisibles (`FileLoader`, `default_asset_root()`) | `g2t/platform/file.hpp` |
 | Assertions, logs | `g2t/core/assert.hpp`, `g2t/core/log.hpp` |
@@ -322,6 +322,12 @@ private:
 - Assets : sources dans `assets-src/`, générés par `tools/assets/` (bun + gltf-transform),
   résultat versionné dans `assets/`. Les modèles sont low-poly, en **couleurs de sommets**
   autant que possible (peu de textures).
+- La liste des modèles du jeu est `tools/assets/models.mjs` (identifiant, catégorie,
+  indispensable, fonction qui produit le fichier). `just assets` construit chaque modèle,
+  puis `tools/assets/catalog.mjs` écrit `assets/models/silhouettes.glb` (une boîte par
+  modèle) et `assets/catalog.json`, mesurés sur les fichiers produits. Un modèle ajouté
+  à la liste entre donc au catalogue sans rien écrire à la main ; le test
+  `tests/assets/pipeline_tests.cpp` vérifie que le jeu accepte le résultat.
 - Sur le web, les assets sont chargés par `fetch` au démarrage (pas embarqués dans le
   `.wasm`) ; en natif, lus sur disque. L'accès passe par une seule API dans `engine/assets`.
 - L'avion est généré procéduralement (`tools/assets/plane-model.mjs`) avec une livrée
@@ -384,7 +390,7 @@ private:
 | `just build` | builds web release (WebGPU + WebGL2) puis `vite build` → `dist/` |
 | `just test` | tests doctest |
 | `just fmt` / `just fmt-check` / `just lint` | clang-format / vérification du formatage / clang-tidy |
-| `just assets` | régénère les modèles de `assets/models/` via `tools/assets/` |
+| `just assets` | régénère les modèles de `assets/models/`, les silhouettes et `assets/catalog.json` via `tools/assets/` |
 | `just plane …` | génère un avion avec une autre livrée (inventée) |
 | `just clean` | supprime `build/`, `dist/` et les builds web générés |
 

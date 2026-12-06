@@ -8,13 +8,18 @@
  *   with an inverted-hull outline) is rebuilt as a clean low-poly model from
  *   measurements of the source, with a parametric invented livery in vertex
  *   colours. See tools/assets/plane-model.mjs and tools/assets/generate-plane.mjs.
- * - tower.glb: the source tower is ~25k triangles of loose quads (plus a
+ * - tower.glb (TEMPORARY, catalog id building.tall): rebuilt from a World
+ *   Trade Center model, to be replaced by invented buildings and deleted with
+ *   its source in C22. The source tower is ~25k triangles of loose quads (plus a
  *   plaza and rooftop clutter), which no simplifier can reduce cleanly. It is
  *   rebuilt as a textured box (~60 triangles) using the measured dimensions
  *   and the original facade texture strip cut out of the source atlas.
  *
  * Both outputs keep the source coordinates and bounding box, so the game
  * places them exactly like the original models.
+ *
+ * Which models exist is listed in models.mjs. Once they are built,
+ * catalog.mjs writes the silhouettes file and assets/catalog.json.
  */
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -34,6 +39,8 @@ import { MeshoptDecoder, MeshoptEncoder } from "meshoptimizer";
 import draco3d from "draco3d";
 import { generatePlane } from "./generate-plane.mjs";
 import { LIVERY } from "./plane-model.mjs";
+import { MODELS } from "./models.mjs";
+import { writeCatalog } from "./catalog.mjs";
 
 await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready]);
 
@@ -122,6 +129,7 @@ function buildFacadeTexture(atlas) {
   }
 }
 
+// TEMPORARY (see models.mjs): replaced and deleted in C22.
 async function tower() {
   const src = await io.read(`${SRC}/worldtradecenter/worldtradecenter.glb`);
   const srcNode = src.getRoot().listNodes()[0];
@@ -188,5 +196,11 @@ async function tower() {
   await finish(doc, `${OUT}/tower.glb`);
 }
 
-await plane();
-await tower();
+const BUILDERS = { plane, tower };
+
+for (const model of MODELS) {
+  const build = BUILDERS[model.builder];
+  if (!build) throw new Error(`${model.id}: unknown builder "${model.builder}"`);
+  await build();
+}
+await writeCatalog(io, MODELS, "assets");

@@ -21,9 +21,12 @@ namespace g2t::assets {
 namespace {
 
 // Extensions a model may require: the ones tools/assets writes.
-constexpr std::array<std::string_view, 2> kSupportedExtensions = {
+// Extensions a model may require: the ones tools/assets writes. Textures are
+// ignored, so their image formats do not matter.
+constexpr std::array<std::string_view, 3> kSupportedExtensions = {
     "EXT_meshopt_compression",
     "KHR_mesh_quantization",
+    "EXT_texture_webp",
 };
 
 struct GltfFree {
@@ -331,9 +334,16 @@ private:
 
 } // namespace
 
-std::expected<Mesh, Error> load_glb(std::span<const std::byte> bytes, std::string_view name) {
-    const Context context(name);
+namespace {
 
+// A parsed file, its buffers decoded and validated, and its default scene.
+struct Scene {
+    GltfData           data;
+    const cgltf_scene* scene = nullptr;
+};
+
+[[nodiscard]] std::expected<Scene, Error> read_scene(std::span<const std::byte> bytes,
+                                                     const Context&             context) {
     // Checked first: a web server may answer a missing file with its HTML
     // page, which deserves a clearer message than a parse error.
     constexpr std::string_view kMagic = "glTF";
@@ -343,39 +353,51 @@ std::expected<Mesh, Error> load_glb(std::span<const std::byte> bytes, std::strin
     }
 
     cgltf_options options{};
-    options.type        = cgltf_file_type_glb;
-    cgltf_data*    raw  = nullptr;
-    cgltf_result   read = cgltf_parse(&options, bytes.data(), bytes.size(), &raw);
-    const GltfData data(raw);
+    options.type      = cgltf_file_type_glb;
+    cgltf_data*  raw  = nullptr;
+    cgltf_result read = cgltf_parse(&options, bytes.data(), bytes.size(), &raw);
+    Scene        result{.data = GltfData(raw)};
     if (read != cgltf_result_success) {
         return context.fail("{}", describe(read));
     }
-    if (auto supported = check_extensions(*data, context); !supported) {
+    cgltf_data& data = *result.data;
+    if (auto supported = check_extensions(data, context); !supported) {
         return std::unexpected(std::move(supported.error()));
     }
     // Only the binary chunk and data: URIs: the file must hold everything.
-    read = cgltf_load_buffers(&options, data.get(), nullptr);
+    read = cgltf_load_buffers(&options, &data, nullptr);
     if (read != cgltf_result_success) {
         return context.fail("{}", describe(read));
     }
-    if (auto decoded = decode_meshopt(items(data->buffer_views, data->buffer_views_count), context);
+    if (auto decoded = decode_meshopt(items(data.buffer_views, data.buffer_views_count), context);
         !decoded) {
         return std::unexpected(std::move(decoded.error()));
     }
-    read = cgltf_validate(data.get());
+    read = cgltf_validate(&data);
     if (read != cgltf_result_success) {
         return context.fail("{}", describe(read));
     }
 
-    const cgltf_scene* scene = data->scene;
-    if (scene == nullptr && data->scenes_count > 0) {
-        scene = data->scenes;
+    result.scene = data.scene;
+    if (result.scene == nullptr && data.scenes_count > 0) {
+        result.scene = data.scenes;
     }
-    if (scene == nullptr) {
+    if (result.scene == nullptr) {
         return context.fail("no scene");
     }
+    return result;
+}
+
+} // namespace
+
+std::expected<Mesh, Error> load_glb(std::span<const std::byte> bytes, std::string_view name) {
+    const Context context(name);
+    const auto    scene = read_scene(bytes, context);
+    if (!scene) {
+        return std::unexpected(scene.error());
+    }
     MeshBuilder builder(context);
-    for (const cgltf_node* const node : items(scene->nodes, scene->nodes_count)) {
+    for (const cgltf_node* const node : items(scene->scene->nodes, scene->scene->nodes_count)) {
         if (auto added = builder.add_node(*node); !added) {
             return std::unexpected(std::move(added.error()));
         }
@@ -385,6 +407,35 @@ std::expected<Mesh, Error> load_glb(std::span<const std::byte> bytes, std::strin
         return context.fail("no triangles");
     }
     return mesh;
+}
+
+std::expected<std::vector<NamedMesh>, Error> load_glb_parts(std::span<const std::byte> bytes,
+                                                            std::string_view           name) {
+    const Context context(name);
+    const auto    scene = read_scene(bytes, context);
+    if (!scene) {
+        return std::unexpected(scene.error());
+    }
+    std::vector<NamedMesh> parts;
+    for (const cgltf_node* const node : items(scene->scene->nodes, scene->scene->nodes_count)) {
+        const std::string_view part = node->name != nullptr ? node->name : "";
+        if (part.empty()) {
+            return context.fail("a node at the root of the scene has no name");
+        }
+        MeshBuilder builder(context);
+        if (auto added = builder.add_node(*node); !added) {
+            return std::unexpected(std::move(added.error()));
+        }
+        Mesh mesh = std::move(builder).finish();
+        if (mesh.indices.empty()) {
+            return context.fail("node \"{}\" has no triangles", part);
+        }
+        parts.push_back({.name = std::string(part), .mesh = std::move(mesh)});
+    }
+    if (parts.empty()) {
+        return context.fail("no triangles");
+    }
+    return parts;
 }
 
 } // namespace g2t::assets

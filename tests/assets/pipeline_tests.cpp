@@ -1,0 +1,96 @@
+// Checks what `just assets` produced in assets/: the game must accept the
+// catalog, find every silhouette it names, and see the models as measured.
+#include <g2t/assets/catalog.hpp>
+#include <g2t/assets/gltf.hpp>
+#include <g2t/platform/file.hpp>
+
+#include <doctest/doctest.h>
+#include <support/approx.hpp>
+
+#include <algorithm>
+#include <cstring>
+#include <string>
+#include <string_view>
+
+using namespace g2t;
+using assets::asset_id;
+using g2t::testing::near;
+
+namespace {
+
+[[nodiscard]] platform::FileData read_asset(std::string_view path) {
+    platform::FileLoader loader; // the game's asset root
+    const auto           request = loader.request(path);
+    REQUIRE(request.has_value());
+    const platform::FileRequest id = request.value_or(platform::FileRequest{});
+    loader.update();
+    auto bytes = loader.take(id);
+    REQUIRE_MESSAGE(bytes.has_value(), (bytes ? std::string{} : bytes.error().message()));
+    return bytes ? std::move(*bytes) : platform::FileData{};
+}
+
+[[nodiscard]] assets::Catalog read_catalog() {
+    const platform::FileData bytes = read_asset("catalog.json");
+    std::string              text(bytes.size(), '\0');
+    std::memcpy(text.data(), bytes.data(), bytes.size());
+    auto catalog = assets::Catalog::parse(text, "catalog.json");
+    REQUIRE_MESSAGE(catalog.has_value(), (catalog ? std::string{} : catalog.error().message));
+    return std::move(*catalog); // NOLINT(bugprone-unchecked-optional-access): REQUIRE stops before
+}
+
+// Rounded outwards to 1/1000 by the tools, then quantized in the files.
+constexpr f32 kBoundsTolerance = 0.01f;
+// The silhouettes are quantized to 16 bits over all of them together: a step
+// of about 1/65536 of the tower's height (41422 units).
+constexpr f32 kSilhouetteTolerance = 1.0f;
+
+} // namespace
+
+TEST_CASE("pipeline: the produced catalog is valid and holds the expected models") {
+    const assets::Catalog catalog = read_catalog();
+
+    const assets::Entry* plane = catalog.find(asset_id("plane.airliner"));
+    REQUIRE(plane != nullptr);
+    CHECK(plane->category == assets::Category::Plane);
+    CHECK(plane->essential);
+
+    // Temporary, until C22 replaces it (same id).
+    const assets::Entry* tall = catalog.find(asset_id("building.tall"));
+    REQUIRE(tall != nullptr);
+    CHECK(tall->category == assets::Category::Building);
+    CHECK_FALSE(tall->essential);
+}
+
+TEST_CASE("pipeline: every silhouette named in the catalog is in the silhouettes file") {
+    const assets::Catalog catalog = read_catalog();
+    const auto            parts =
+        assets::load_glb_parts(read_asset(catalog.silhouettes()), catalog.silhouettes());
+    REQUIRE_MESSAGE(parts.has_value(), (parts ? std::string{} : parts.error().message));
+
+    for (const assets::Entry& entry : catalog.entries()) {
+        for (const assets::Model& model : entry.variants) {
+            CAPTURE(model.silhouette);
+            const auto part = std::ranges::find(*parts, model.silhouette, &assets::NamedMesh::name);
+            REQUIRE(part != parts->end());
+            // A box at the model's bounds: 6 faces.
+            CHECK(part->mesh.triangle_count() == 12);
+            CHECK(near(part->mesh.bounds.min, model.bounds.min, kSilhouetteTolerance));
+            CHECK(near(part->mesh.bounds.max, model.bounds.max, kSilhouetteTolerance));
+        }
+    }
+}
+
+TEST_CASE("pipeline: the models match their catalog entries") {
+    const assets::Catalog catalog = read_catalog();
+    for (const assets::Entry& entry : catalog.entries()) {
+        for (const assets::Model& model : entry.variants) {
+            CAPTURE(model.file);
+            const auto mesh = assets::load_glb(read_asset(model.file), model.file);
+            REQUIRE_MESSAGE(mesh.has_value(), (mesh ? std::string{} : mesh.error().message));
+            CHECK(mesh->triangle_count() == model.triangles);
+            CHECK(near(mesh->bounds.min, model.bounds.min, kBoundsTolerance));
+            CHECK(near(mesh->bounds.max, model.bounds.max, kBoundsTolerance));
+            CHECK(model.collision == model.bounds);
+        }
+    }
+}

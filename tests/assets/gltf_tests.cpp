@@ -225,3 +225,19 @@ TEST_CASE("glb: the game's plane, quantized and meshopt-compressed") {
         CHECK(index < mesh->vertices.size());
     }
 }
+
+TEST_CASE("glb parts: one named mesh per root node") {
+    const auto parts = assets::load_glb_parts(
+        triangle_glb({.node = R"({"mesh": 0, "name": "box.a", "translation": [0, 5, 0]})"}),
+        "parts.glb");
+    REQUIRE(parts.has_value());
+    REQUIRE(parts->size() == 1);
+    CHECK((*parts)[0].name == "box.a");
+    CHECK((*parts)[0].mesh.triangle_count() == 1);
+    CHECK(near((*parts)[0].mesh.bounds.min, Vec3{0, 5, 0}));
+
+    const auto unnamed = assets::load_glb_parts(triangle_glb(), "parts.glb");
+    REQUIRE_FALSE(unnamed.has_value());
+    CHECK((unnamed ? std::string{} : unnamed.error().message) ==
+          "parts.glb: a node at the root of the scene has no name");
+}
