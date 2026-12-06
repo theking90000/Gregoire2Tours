@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Terminé (à valider par l'utilisateur) | J1 | — |
+| Terminé | J1 | — |
 
 ## Objectif
 
@@ -305,3 +305,4 @@ allocations du programme de test, pour prouver qu'un bloc n'alloue pas.
     avant d'être lié.
   - `git rm` du seul fichier d'un dossier supprime le dossier : le recréer avant d'y
     écrire.
+- 2026-12-06 — Labo validé par l'utilisateur : chantier `Terminé`.

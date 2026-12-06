@@ -128,7 +128,7 @@ besoin (pas forcément terminés).
 | C01 | Rendu 3D et scène | — | À planifier | — |
 | C02 | Assets et catalogue multi-modèles | — | À planifier | — |
 | C03 | Entrées unifiées | — | À planifier | — |
-| C04 | Animation, lissage et transitions | — | Terminé (à valider par l'utilisateur) | [C04](chantiers/C04-animation.md) |
+| C04 | Animation, lissage et transitions | — | Terminé | [C04](chantiers/C04-animation.md) |
 | C05 | Pilotage de l'avion | C03, C04 | À planifier | — |
 | C06 | Collisions et règles de partie | C05 | À planifier | — |
 | C07 | Génération du monde | C06 | À planifier | — |
