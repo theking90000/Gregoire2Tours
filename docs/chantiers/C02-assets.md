@@ -1,0 +1,136 @@
+# C02 — Assets et catalogue multi-modèles (base)
+
+| Statut | Jalon(s) | Dépend de |
+|---|---|---|
+| Brouillon | J1 (base), J2 et J5 pour la suite | — |
+
+## Objectif
+
+Donner au jeu ses **modèles 3D**, de façon organisée. Le jeu demande « l'avion de
+ligne » ou « un immeuble de taille moyenne » par un **identifiant**, sans connaître les
+fichiers. Le chargement se fait au démarrage, avec une **vraie progression** sur
+l'écran de chargement du navigateur, et les modèles sont prêts à être affichés par le
+rendu 3D (C01).
+
+Quand le chantier est fini :
+- l'écran de chargement montre une progression réelle ;
+- la console liste le catalogue chargé (modèles, triangles, dimensions) ;
+- `just assets` régénère tous les modèles à l'identique ;
+- les modèles produits se regardent dans une visionneuse glTF.
+
+On ne les voit pas encore dans le jeu : c'est C01.
+
+## Périmètre
+
+**Dans le périmètre :**
+- le nouveau module `engine/assets` : lecture des fichiers glTF (`.glb`), décodage de la
+  compression meshopt et de la quantification, maillages prêts pour le GPU, boîtes
+  englobantes ;
+- le chargement asynchrone des fichiers (disque en natif, `fetch` sur le web), avec
+  progression ;
+- le **catalogue** décrit en données : identifiant, fichier, catégorie, dimensions de
+  collision, variantes ;
+- le pipeline `tools/assets/`, étendu pour produire plusieurs modèles et le catalogue ;
+- un **premier jeu de modèles** pour J1 : l'avion de ligne actuel et quelques
+  immeubles et obstacles génériques **inventés**, low-poly, en couleurs de sommets ;
+- la progression affichée par l'écran de chargement de la coque web.
+
+**Hors périmètre** (et chantier qui s'en charge) :
+- l'envoi au GPU et l'affichage des modèles (C01) ;
+- le catalogue complet des obstacles et leurs comportements (C08) ;
+- les autres avions et les livrées (C15) ;
+- les textures, les ciels et l'habillage des biomes (C16) ;
+- les sons (C17) ;
+- le rechargement à chaud des modèles pendant le jeu (C19, si utile).
+
+## Décisions de conception
+
+- **Plus de modèles tirés de bâtiments ou d'événements réels.** La tour actuelle
+  (`tower.glb`) est reconstruite à partir d'un modèle du World Trade Center, avec sa
+  texture de façade. Dans un jeu où un avion de ligne heurte des immeubles, cela
+  renvoie directement au 11 septembre. Elle est donc supprimée, avec sa source dans
+  `assets-src/`, et remplacée par des immeubles génériques générés par script, comme le
+  prévoit déjà C16. L'avion reste un avion de ligne générique avec une livrée inventée.
+  On ne le présente pas comme un modèle précis.
+- **Le catalogue est un fichier JSON produit par les outils** (`assets/catalog.json`),
+  à côté des `.glb`. Une seule source de vérité : le script qui génère un modèle écrit
+  aussi son entrée, avec ses dimensions mesurées. Le jeu le lit au démarrage et le
+  valide, avec des erreurs claires.
+- **Identifiants lisibles** (`"plane.airliner"`, `"building.mid"`), transformés en un
+  `AssetId` compact. Le jeu compare des entiers, jamais des chaînes ni des chemins.
+- **Tout est chargé au démarrage.** Il y a peu de modèles et ils sont petits (quelques
+  centaines de triangles chacun) : pas besoin de chargement en continu pour J1. Le
+  budget est à surveiller quand les biomes arriveront (C16).
+- **L'accès aux fichiers passe par `platform`** (lecture disque en natif, `fetch` du
+  navigateur sur le web, avec progression). Le code propre au web reste dans
+  `engine/platform/src/web/` (règle de `AGENT.md` §4). Le graphe devient
+  `assets → core, platform`.
+- **`assets` produit des maillages en mémoire (CPU), pas des ressources GPU.** Le format
+  des sommets suit le style « faces plates, couleurs de sommets » : position, normale,
+  couleur. L'envoi au GPU appartient à C01, et `assets` reste testable sans fenêtre.
+- **Bibliothèques : cgltf** pour lire le glTF **et meshoptimizer** pour décoder la
+  compression, ajoutées par CPM à des commits figés, comme les autres. Le JSON du
+  catalogue est lu avec le lecteur JSON déjà embarqué dans cgltf (jsmn) s'il suffit,
+  sinon avec une petite bibliothèque dédiée (choix noté ici).
+
+## Interfaces
+
+À remplir au fil des tâches.
+
+- `g2t/platform/file.hpp` : …
+- `g2t/assets/*.hpp` : …
+
+## Tâches
+
+- [ ] T1 — **Lecture de fichiers asynchrone** dans `platform` : demande d'un fichier,
+  progression, résultat ou erreur ; disque en natif, `fetch` sur le web (chemins
+  relatifs à la base `/greg/`). *(critère : tests natifs ; un fichier lu et journalisé
+  en natif et sur le web, une erreur claire pour un fichier absent)*
+- [ ] T2 — **Module `assets` et lecture glTF** : cgltf et meshoptimizer ajoutés,
+  `.glb` → maillage CPU (positions, normales, couleurs, indices), boîte englobante,
+  compression et quantification décodées. *(critère : tests sur `plane.glb` et sur un
+  petit fichier de test ; aucune fuite sous ASan)*
+- [ ] T3 — **Catalogue** : format JSON, `AssetId`, catégories, dimensions de collision
+  (boîte mesurée par défaut, ajustable), variantes ; validation au chargement.
+  *(critère : tests, dont un catalogue invalide refusé avec un message lisible)*
+- [ ] ⏸ **Pause : validation par l'utilisateur avant T4** (liste et style des premiers
+  modèles inventés).
+- [ ] T4 — **Pipeline et premiers modèles** : `just assets` produit l'avion de ligne et
+  les premiers immeubles et obstacles inventés, puis écrit `catalog.json`. Suppression
+  de `tower.glb` et de sa source. *(critère : même entrée, mêmes octets ; tailles et
+  triangles journalisés ; modèles vérifiés par l'utilisateur dans une visionneuse
+  glTF)*
+- [ ] T5 — **Chargement au démarrage** : tout le catalogue est chargé avant le premier
+  écran. La progression est envoyée à l'écran de chargement du navigateur (pont web)
+  et journalisée en natif. Un message clair s'affiche si un fichier manque. *(critère :
+  barre de progression réelle sur téléphone ; démarrage natif sans erreur)*
+- [ ] T6 — **Documentation** : « Interfaces », `AGENT.md` (§1 état du dépôt, §4
+  graphe, §5 « Réutiliser avant d'écrire », §7 assets), crédits CC-BY mis à jour si une
+  source disparaît.
+
+## Critères de fin
+
+- L'écran de chargement montre une progression réelle, sur ordinateur et sur
+  téléphone.
+- La console liste les modèles chargés, avec leurs triangles et leurs dimensions.
+- Les nouveaux modèles sont inventés, cohérents avec le style low-poly, et validés par
+  l'utilisateur dans une visionneuse.
+- Plus aucun asset tiré du World Trade Center dans le dépôt (sources comprises).
+- `just test` passe.
+
+## Risques et questions ouvertes
+
+- **Lecture du JSON** : si jsmn (dans cgltf) est trop rudimentaire pour un catalogue
+  lisible, il faudra une petite bibliothèque de plus.
+- **Taille du téléchargement sur mobile** : à mesurer en T5 (cible : quelques dizaines
+  de Ko pour J1).
+- **Historique git** : supprimer la tour du dépôt ne l'efface pas de l'historique.
+  Le réécrire n'est pas prévu ; à décider avec l'utilisateur avant toute publication
+  du dépôt.
+- **Crédits** : l'avion actuel est dérivé d'un modèle Sketchfab sous CC-BY (crédité dans
+  la coque web). Si l'avion devient entièrement généré, l'attribution pourra être
+  revue.
+
+## Journal
+
+- 2026-12-06 — Fiche rédigée, en attente de validation.

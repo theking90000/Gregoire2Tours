@@ -130,7 +130,7 @@ besoin (pas forcément terminés).
 | ID | Chantier | Dépend de | Statut | Fiche |
 |---|---|---|---|---|
 | C01 | Rendu 3D et scène | — | À planifier | — |
-| C02 | Assets et catalogue multi-modèles | — | À planifier | — |
+| C02 | Assets et catalogue multi-modèles | — | Brouillon | [C02](chantiers/C02-assets.md) |
 | C03 | Entrées unifiées | — | Terminé | [C03](chantiers/C03-entrees.md) |
 | C04 | Animation, lissage et transitions | — | Terminé | [C04](chantiers/C04-animation.md) |
 | C05 | Pilotage de l'avion | C03, C04 | À planifier | — |
