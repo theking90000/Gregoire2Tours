@@ -379,3 +379,8 @@ du catalogue), puis campagne et canyon.
   notarisation macOS, et une archive par système. Le web n'est pas concerné : Vite
   publie déjà `dist/`. Candidat pour C20, ou un chantier à part si le natif devient
   une vraie cible.
+- **Poids du `.wasm`** (pour C20, constaté pendant C02 T5) : le programme web de
+  release est passé d'environ 440 à 675 Ko avec cgltf, meshoptimizer et yyjson, plus
+  que les assets indispensables (53 Ko), et son téléchargement n'est pas compté dans la
+  barre de progression. Pas un problème pour l'utilisateur à ce stade : à mesurer et
+  alléger si besoin en C20.
