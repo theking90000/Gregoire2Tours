@@ -1,7 +1,7 @@
 import { Entity3D } from "../entity";
 import { loadModel } from "../model";
 
-const plane = loadModel("assets/models/boeing767/scene.gltf");
+const plane = loadModel("assets/models/plane.glb");
 
 const LANE_MOVE_DURATION = 400;
 const LANE_MOVE_EASE = (x: number) => 1 - Math.pow(1 - x, 4);

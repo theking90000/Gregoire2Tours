@@ -1,3 +1,5 @@
+import { type Resource, pushResource } from "../load";
+
 export class Hud {
   private _elements = new Set<HudElement<HTMLElement>>();
   constructor(protected _container: HTMLElement) {}
@@ -116,40 +118,33 @@ export class HudCanvasElement extends HudElement<HTMLCanvasElement> {
   }
 }
 
-export type AnimateFn = ReturnType<typeof AnimateGif>;
+export type AnimateFn = ReturnType<typeof AnimateSprite>;
 
-export function AnimateGif(frameTemplate: string, count: number, fps: number) {
-  const frameCache = new Map<number, HTMLImageElement>();
-  let lastSuccessImg: HTMLImageElement | undefined = undefined;
-
+/**
+ * Play a horizontal sprite sheet: `count` frames of equal width side by side.
+ * The sheet is loaded once, up front, through the resource queue.
+ */
+export function AnimateSprite(sheet: Resource<HTMLImageElement>, count: number, fps: number) {
   return (t: number) => {
-    const frame = 1 + (Math.floor((fps * t) / 1000) % count);
-    let img = frameCache.get(frame);
-    if (!img) {
-      const nImg = new Image();
-      nImg.src = frameTemplate.replace("%d", frame.toString());
-      nImg.onload = () => {
-        lastSuccessImg = nImg;
-      };
-      frameCache.set(frame, nImg);
-      img = lastSuccessImg ? lastSuccessImg : nImg;
-    }
+    const frame = Math.floor((fps * t) / 1000) % count;
 
     return (context: CanvasRenderingContext2D, size: Size) => {
-      context.fillStyle = "red";
-      context.rect(0, 0, size.width, size.height);
-      context.drawImage(
-        img as HTMLImageElement,
-        0,
-        0,
-        img.width,
-        img.height,
-
-        0,
-        0,
-        size.width,
-        size.height
-      );
+      const img = sheet.value;
+      if (!img) return;
+      const w = img.width / count;
+      context.drawImage(img, frame * w, 0, w, img.height, 0, 0, size.width, size.height);
     };
   };
+}
+
+export function loadImage(url: string): Resource<HTMLImageElement> {
+  return pushResource(
+    () =>
+      new Promise<HTMLImageElement>((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = url;
+      })
+  );
 }

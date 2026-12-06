@@ -31,6 +31,6 @@ body {
 
 @font-face {
   font-family: "Fixel";
-  src: url("../assets/fonts/FixelText-SemiBold.woff2") format("woff2"),
-    url("../assets/fonts/FixelText-SemiBold.otf") format("opentype");
+  src: url("../assets/fonts/FixelText-SemiBold.woff2") format("woff2");
+  font-display: swap;
 }

@@ -12,12 +12,14 @@ import { Tower } from "./tower";
 import { ProceduralGeneration, Tile } from "./generation";
 import {
   type AnimateFn,
-  AnimateGif,
+  AnimateSprite,
+  loadImage,
   type HudCanvasElement,
   HudElement,
 } from "../hud";
 
 const SPANW_DISTANCE = 10;
+const explosionSheet = loadImage("assets/animations/explosion.webp");
 
 export class Greg2TourWorld extends World<PerspectiveCamera> {
   private plane = new Plane();
@@ -97,11 +99,7 @@ export class Greg2TourWorld extends World<PerspectiveCamera> {
       this._collision = t;
       this.plane._collision = t;
 
-      this._explosionGif = AnimateGif(
-        "assets/animations/explosion/frame%d.png",
-        17,
-        7
-      );
+      this._explosionGif = AnimateSprite(explosionSheet, 17, 7);
       this._explosionHud = this.engine!.hud.createCanvas();
       this._explosionHud.setSize(400, 400);
       this._explosionHud.setPosition(

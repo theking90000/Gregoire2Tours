@@ -1,13 +1,9 @@
 import { pushResource } from "../load";
 import { type GLTF, GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
-import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 
-export const draco = new DRACOLoader();
-draco.setDecoderPath("assets/draco/");
-
+/** All models are meshopt-compressed (see scripts/optimize-models.mjs). */
 const loader = new GLTFLoader();
-loader.setDRACOLoader(draco);
 loader.setMeshoptDecoder(MeshoptDecoder);
 
 export function loadModel(url: string, l = loader) {

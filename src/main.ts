@@ -1,6 +1,6 @@
 import "../styles/style.scss";
 
-import greg from "../assets/img/greg.jpg?url";
+import greg from "../assets/img/greg.webp?url";
 
 import {
   onResourceInfoUpdate,
