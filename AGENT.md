@@ -28,8 +28,9 @@ en cours dans `docs/chantiers/`. Ce fichier-ci dit **comment** écrire le code.
 Le jeu a d'abord été un prototype TypeScript/Three.js, **supprimé** : le moteur C++
 décrit ici repart de zéro (ne rien en reprendre, l'historique git suffit).
 
-**Échafaudage en place** — build natif + web, tests, coque web, et un triangle qui tourne
-au rythme de la simulation pour prouver la chaîne complète sur tous les backends :
+**Échafaudage en place** — build natif + web, tests, coque web, et un **labo
+d'animation** provisoire (carrés 2D) qui prouve la chaîne complète sur tous les backends
+et montre le module `anim` à l'œuvre :
 
 | Module | Contenu actuel |
 |---|---|
@@ -37,8 +38,8 @@ au rythme de la simulation pour prouver la chaîne complète sur tous les backen
 | `anim` | easing (`Ease`, `CubicBezier`), `damp` / `smooth_damp`, `Spring<T>`, `Tween<T>`, `Timeline` (pistes à capacité fixe), `Curve` (Hermite), `StateBlend` (interpolation sim → rendu) ; voir la fiche [C04](docs/chantiers/C04-animation.md) |
 | `platform` | `platform::run(WindowConfig, Application&)` sur sokol_app, `aspect_ratio()` |
 | `gfx` | `gfx::Device` (contexte sokol_gfx, début/fin de frame), `gfx::Resource` (RAII sur les ids sokol : `Buffer`, `Shader`, `Pipeline`) |
-| `sim` | `sim::Simulation` squelette : états précédent/courant pour l'interpolation |
-| `view` | `view::TriangleView` : **provisoire**, à remplacer par la vraie scène |
+| `sim` | `sim::Simulation` squelette : états précédent/courant pour l'interpolation ; `sim::AnimationLab` (**provisoire**, partie à état du labo) |
+| `view` | `view::AnimationLabView` (labo d'animation, carrés instanciés, shader `quads.glsl`) : **provisoire**, à remplacer par la vraie scène (C01) |
 
 Restent à créer, selon §3–4 : `assets`, `audio`, `world`, `rules`, `ui`, entrées
 unifiées dans `platform`, pont web `platform/src/web/bridge.cpp`, Dear ImGui, cgltf,

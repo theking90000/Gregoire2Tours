@@ -2,7 +2,7 @@
 #
 # Cross-compiles annotated GLSL with sokol-shdc into C headers placed in
 # <build>/gen/shaders/<name>.glsl.h, and adds <build>/gen to <target>'s
-# include path:  #include <shaders/triangle.glsl.h>
+# include path:  #include <shaders/quads.glsl.h>
 #
 # Every header carries all shader languages we target, so a single build of
 # the shaders serves every sokol_gfx backend.

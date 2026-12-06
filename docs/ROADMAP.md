@@ -128,7 +128,7 @@ besoin (pas forcément terminés).
 | C01 | Rendu 3D et scène | — | À planifier | — |
 | C02 | Assets et catalogue multi-modèles | — | À planifier | — |
 | C03 | Entrées unifiées | — | À planifier | — |
-| C04 | Animation, lissage et transitions | — | En cours | [C04](chantiers/C04-animation.md) |
+| C04 | Animation, lissage et transitions | — | Terminé (à valider par l'utilisateur) | [C04](chantiers/C04-animation.md) |
 | C05 | Pilotage de l'avion | C03, C04 | À planifier | — |
 | C06 | Collisions et règles de partie | C05 | À planifier | — |
 | C07 | Génération du monde | C06 | À planifier | — |
@@ -150,7 +150,7 @@ besoin (pas forcément terminés).
 Caméra perspective, éclairage simple (directionnel + ambiant teinté), brouillard de
 distance, rendu low-poly à faces plates, **instancing** pour tous les objets répétés,
 liste de rendu construite chaque frame à partir de l'état de la simulation (interpolé).
-Plusieurs maillages et matériaux dans la même scène. Remplace `view::TriangleView`.
+Plusieurs maillages et matériaux dans la même scène. Remplace le labo d'animation (`view::AnimationLabView`, `sim::AnimationLab`).
 Grand monde : recentrage régulier de l'origine pour garder la précision des `f32`.
 
 ### C02 — Assets et catalogue multi-modèles

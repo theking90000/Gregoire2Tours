@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| En cours | J1 | — |
+| Terminé (à valider par l'utilisateur) | J1 | — |
 
 ## Objectif
 
@@ -249,9 +249,8 @@ allocations du programme de test, pour prouver qu'un bloc n'alloue pas.
   fait des allers-retours, un suiveur `smooth_damp` et un suiveur ressort qui
   poursuivent une cible changeant de place toutes les 1,5 s. *(critère : visible en
   natif et sur le web, fluide, sans saccade)*
-- [ ] T9 — **Documentation** : section « Interfaces » ci-dessus, graphe de dépendances
-  de `AGENT.md` à jour. — fait pour T1 à T7 (interfaces, graphe §4, état du dépôt
-  §1) ; à compléter avec T8.
+- [x] T9 — **Documentation** : section « Interfaces » ci-dessus, graphe de dépendances
+  de `AGENT.md` à jour.
 
 ## Critères de fin
 
@@ -294,3 +293,15 @@ allocations du programme de test, pour prouver qu'un bloc n'alloue pas.
     sont au bit près, ou presque.
   - `Mat4::perspective` demande la convention de profondeur (`ClipDepth`) : sokol ne
     l'unifie pas, C01 devra passer celle du backend.
+- 2026-12-06 — **Fait** : T8 et T9. Le labo remplace le triangle (`just dev`,
+  `just web`) ; `sim` dépend désormais de `anim`. Vérifié : `just test`, `just lint`,
+  `fmt-check`, natif sans warning, `web-webgpu` et `web-webgl2` compilent, l'appli
+  native démarre sans erreur dans le log (Metal). **Non vérifié par l'agent** :
+  l'aspect à l'écran (pas de capture possible) et l'exécution dans un navigateur,
+  surtout sur mobile. **Reste** : validation visuelle par l'utilisateur, puis statut
+  `Terminé`. **Pièges** :
+  - sokol (cette version) n'a plus `SG_USAGE_STREAM` : un tampon réécrit à chaque frame
+    se crée avec `usage.write_transient` et se remplit par `sg_write_buffer_transient`
+    avant d'être lié.
+  - `git rm` du seul fichier d'un dossier supprime le dossier : le recréer avant d'y
+    écrire.
