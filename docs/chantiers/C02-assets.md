@@ -109,13 +109,21 @@ On ne les voit pas encore dans le jeu : c'est C01.
   catalogue est lu avec le lecteur JSON déjà embarqué dans cgltf (jsmn) s'il suffit,
   sinon avec une petite bibliothèque dédiée (choix noté ici).
 - **JSON du catalogue : yyjson** (MIT, C, un seul `.c`, lecture seule ; ajouté par CPM
-  comme les autres) — *à confirmer par l'utilisateur*. Le jsmn de cgltf n'est pas
+  comme les autres) — **validé par l'utilisateur le 2026-12-06**. Le jsmn de cgltf n'est pas
   utilisable proprement : ses fonctions sont `static`, privées à l'implémentation de
   cgltf, et il ne fait que découper le texte en jetons (ni nombres, ni échappements, ni
   arbre). yyjson donne un arbre typé et la position d'une erreur de syntaxe, d'où des
   messages « fichier, ligne, colonne ».
 - **AABB dans `core`** : la boîte englobante est un type générique `Box`
   (`g2t/core/math/box.hpp`), que les collisions (C05) réutiliseront.
+- **Format du catalogue** (validé par l'utilisateur le 2026-12-06) : les variantes
+  sont une liste de modèles interchangeables sous un même identifiant ; la boîte de
+  collision se règle par variante ; `triangles` est obligatoire ; la silhouette est
+  désignée par son nom dans le fichier unique des silhouettes. Détail dans
+  « Interfaces ».
+- **Racine native des assets** (validé par l'utilisateur le 2026-12-06) : le chemin
+  absolu de `assets/` du dépôt, figé à la compilation. Un jeu natif distribuable devra
+  la revoir (noté en §7 de la roadmap, « Paquet natif distribuable »).
 
 ## Interfaces
 
@@ -261,7 +269,7 @@ On ne les voit pas encore dans le jeu : c'est C01.
   silhouette associée, dimensions de collision (boîte mesurée par défaut, ajustable),
   variantes ; validation au chargement.
   *(critère : tests, dont un catalogue invalide refusé avec un message lisible)*
-- [ ] ⏸ **Pause : feu vert de l'utilisateur avant T4** (périmètre de T4 révisé le
+- [x] ⏸ **Pause : feu vert de l'utilisateur avant T4** (périmètre de T4 révisé le
   2026-12-06).
 - [ ] T4 — **Catalogue et silhouettes produits par le pipeline** : une petite liste des
   modèles dans `tools/assets/` (identifiant, catégorie, indispensable, modèle produit),
@@ -346,3 +354,5 @@ On ne les voit pas encore dans le jeu : c'est C01.
   l'utilisateur. Toujours à confirmer : yyjson, format du catalogue (variantes,
   collision par variante, `triangles` obligatoire, silhouette désignée par son nom),
   racine native des assets (noté en §7 de la roadmap, paquet natif).
+- 2026-12-06 — Décisions validées par l'utilisateur : yyjson, format du catalogue,
+  racine native des assets. Feu vert pour T4 (périmètre révisé).
