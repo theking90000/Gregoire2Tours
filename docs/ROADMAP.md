@@ -149,6 +149,7 @@ besoin (pas forcément terminés).
 | C18 | Effets et sensations (« juice ») | C01, C04 | À planifier | — |
 | C19 | Outils de debug | C01 | À planifier | — |
 | C20 | Plateforme et performance | — | À planifier | — |
+| C21 | Affichage bord à bord et zones sûres | C03 | À planifier | — |
 
 ### C01 — Rendu 3D et scène
 Caméra perspective, éclairage simple (directionnel + ambiant teinté), brouillard de
@@ -274,20 +275,28 @@ Pont web (sauvegarde `localStorage`, visibilité de l'onglet, vibration), sauveg
 fichier en natif, pause automatique quand l'onglet ou l'app passe en arrière-plan,
 profils de qualité, budget de performance mobile mesuré.
 
+### C21 — Affichage bord à bord et zones sûres
+Demandé par l'utilisateur pendant C03 : sur mobile (Safari iOS, Chrome Android), le
+canvas couvre tout l'écran, y compris sous la barre d'état et la barre d'outils du
+navigateur (`viewport-fit=cover`, hauteur dynamique de l'écran). La plateforme expose
+les **zones sûres** (marges cachées par l'encoche et les barres) : le décor est dessiné
+partout, l'interface (C12) et le cadrage de la caméra (C01) en tiennent compte.
+Placé avant C01, dont le cadrage dépend de la vraie taille d'écran.
+
 ---
 
 ## 5. Jalons
 
 | Jalon | Résultat attendu | Chantiers (ou parties) |
 |---|---|---|
-| **J1 — Prototype gris jouable** | On vole sur la grille 3×3, on esquive des cubes, on s'écrase, on voit la distance. Animations déjà fluides. | C01, C02 (base), C03, C04, C05, C06, C07 (base), C19 (base) |
+| **J1 — Prototype gris jouable** | On vole sur la grille 3×3, on esquive des cubes, on s'écrase, on voit la distance. Animations déjà fluides. | C01, C02 (base), C03, C04, C21, C05, C06, C07 (base), C19 (base) |
 | **J2 — Le monde** | Génération par segments, plusieurs obstacles, difficulté, premier biome habillé | C07, C08, C09, C16 (1 biome) |
 | **J3 — La poursuite** | Chasseur, pièces, premiers power-ups, effets | C10, C11, C18, C17 (base) |
 | **J4 — Le jeu complet** | Interface, menus, HUD, progression, sauvegarde | C12, C13, C14, C20 |
 | **J5 — Contenu** | Boutique, avions et livrées, missions, autres biomes | C15, C11 (reste), C16 (autres biomes) |
 
 Jalon courant : **J1**. Ordre dans J1 : **C04** (il apporte aussi la bibliothèque
-mathématique dont tout le reste a besoin) → C03 → C02 → C01 → C05 → C06 → C07 (base)
+mathématique dont tout le reste a besoin) → C03 → C21 → C02 → C01 → C05 → C06 → C07 (base)
 → C19 (base). Les biomes (C16) attendent J2 : on habille le monde une fois qu'on sait
 que le jeu est agréable à jouer.
 
@@ -326,4 +335,4 @@ du catalogue), puis campagne et canyon.
   dynamique de l'écran) et que la plateforme expose les **zones sûres** (marges
   occupées par l'encoche, la barre d'état, la barre d'outils) ; le décor est dessiné
   partout, l'interface (C12) reste dans la zone sûre. À vérifier sur Safari iOS et
-  Chrome Android. Candidat : C20, ou plus tôt si la gêne est forte.
+  Chrome Android. → Devenu le chantier **C21**.
