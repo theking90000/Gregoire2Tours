@@ -1,27 +1,10 @@
 #pragma once
 
 #include <g2t/anim/ease.hpp>
+#include <g2t/anim/interpolate.hpp>
 #include <g2t/core/math.hpp>
 
-#include <concepts>
-
 namespace g2t::anim {
-
-// The natural way to blend each kind of value: straight lines for scalars and
-// vectors, the shortest arc for rotations.
-template <Blendable T>
-[[nodiscard]] constexpr T interpolate(const T& from, const T& to, f32 t) noexcept {
-    return lerp(from, to, t);
-}
-
-[[nodiscard]] inline Quat interpolate(Quat from, Quat to, f32 t) noexcept {
-    return slerp(from, to, t);
-}
-
-template <typename T>
-concept Interpolable = requires(T value, f32 t) {
-    { interpolate(value, value, t) } -> std::same_as<T>;
-};
 
 // One value going from `from` to `to` in `duration` seconds, along an easing
 // curve. A plain struct for the simple cases where its owner drives it;

@@ -153,8 +153,20 @@ follower.target = target_position;
 follower.update(dt); // puis lire follower.value
 ```
 
-- `anim/tween.hpp` : `interpolate(a, b, t)` (lerp pour `Blendable`, slerp pour `Quat`),
-  concept `Interpolable`. `Tween<T>` (agrégat : `from`, `to`, `duration`, `ease`,
+- `anim/interpolate.hpp` : `interpolate(a, b, t)` (lerp pour `Blendable`, slerp pour
+  `Quat`) et concept `Interpolable`. Un type du jeu s'y joint en déclarant son propre
+  `interpolate` à côté de lui (trouvé par ADL) : `Tween` et `StateBlend` l'acceptent
+  alors. `StateBlend{alpha}` mélange états précédent et courant de la simulation pour le
+  rendu : `blend(prev, curr)` (lerp ou slerp selon le type), `blend.angle(prev, curr)`
+  pour un angle en `f32` qui traverse ±π.
+
+```cpp
+const StateBlend blend{clock.alpha()};
+const Vec3 position = blend(previous.position, current.position);
+const f32  heading  = blend.angle(previous.heading, current.heading);
+```
+
+- `anim/tween.hpp` : `Tween<T>` (agrégat : `from`, `to`, `duration`, `ease`,
   `elapsed`) : `update(dt)`, `value()`, `progress()`, `finished()` ; pour les cas
   simples où son propriétaire le fait avancer lui-même.
 - `anim/timeline.hpp` : `Timeline` (capacité fixe `TimelineCapacity{.tracks, .steps}`,
@@ -211,9 +223,10 @@ allocations du programme de test, pour prouver qu'un bloc n'alloue pas.
   d'annulation, de dépassement de capacité ; aucune allocation après l'initialisation)*
 - [x] T6 — **Courbes à points clés** : `Curve` (Hermite). *(critère : tests de passage
   par les points et de continuité)*
-- [ ] T7 — **Interpolation sim → rendu** : aide générique pour mélanger états précédent
+- [x] T7 — **Interpolation sim → rendu** : aide générique pour mélanger états précédent
   et courant (position par `lerp`, rotation par `slerp`, angles qui passent par ±π).
-  *(critère : tests ; utilisée par la vue)*
+  *(critère : tests ; utilisée par la vue)* — testée ; la vue l'adoptera avec T8 (la
+  vue actuelle n'avait pas à être touchée avant validation du labo).
 - [ ] T8 — **Labo d'animation** : remplace `view::TriangleView` par une vue 2D
   provisoire (carrés instanciés, un seul shader) : une ligne par courbe d'easing qui
   fait des allers-retours, un suiveur `smooth_damp` et un suiveur ressort qui
