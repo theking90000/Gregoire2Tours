@@ -85,6 +85,12 @@ EM_JS(void, g2t_log_viewport, (double top, double right, double bottom, double l
         ", scroll " + Math.round(scrollY) + "/" + document.documentElement.scrollHeight +
         ", fixed " + (fixed.length ? fixed.join(" ") : "none"));
 });
+// Loading screen: the shell (web/src/main.ts) listens to these events.
+EM_JS_DEPS(g2t_loading, "$UTF8ToString");
+EM_JS(void, g2t_loading_event, (const char* type, double progress, const char* message, int length), {
+    const detail = { progress: progress, message: UTF8ToString(message, length) };
+    window.dispatchEvent(new CustomEvent(UTF8ToString(type), { detail: detail }));
+});
 // clang-format on
 // NOLINTEND
 
@@ -114,6 +120,18 @@ SafeArea safe_area_css() noexcept {
     return {.top = inset(0), .right = inset(1), .bottom = inset(2), .left = inset(3)};
 }
 
+void loading_progress(f32 fraction) noexcept {
+    g2t_loading_event("g2t:loading", fraction, "", 0);
+}
+
+void loading_done() noexcept {
+    g2t_loading_event("g2t:ready", 1.0, "", 0);
+}
+
+void loading_failed(std::string_view message) noexcept {
+    g2t_loading_event("g2t:error", 0.0, message.data(), static_cast<int>(message.size()));
+}
+
 void log_viewport() noexcept {
     g2t_log_viewport(g2t_canvas_hidden(0), g2t_canvas_hidden(1), g2t_canvas_hidden(2),
                      g2t_canvas_hidden(3));
@@ -133,6 +151,15 @@ SafeArea safe_area_css() noexcept {
 }
 
 void log_viewport() noexcept {
+}
+
+void loading_progress(f32 /*fraction*/) noexcept {
+}
+
+void loading_done() noexcept {
+}
+
+void loading_failed(std::string_view /*message*/) noexcept {
 }
 
 #endif

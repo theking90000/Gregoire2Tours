@@ -2,6 +2,8 @@
 
 #include <g2t/platform/display.hpp>
 
+#include <string_view>
+
 namespace g2t::platform {
 class EventFeed;
 }
@@ -28,5 +30,12 @@ void watch_visibility(EventFeed& feed) noexcept;
 // svh/dvh/lvh, raw env() insets, hidden canvas parts, fixed elements) to the
 // console, to diagnose an edge-to-edge layout on a phone.
 void log_viewport() noexcept;
+
+// The loading screen of the shell (platform::LoadingScreen), told through
+// window events the shell listens to: `g2t:loading` (detail.progress in
+// [0, 1]), `g2t:ready`, `g2t:error` (detail.message).
+void loading_progress(f32 fraction) noexcept;
+void loading_done() noexcept;
+void loading_failed(std::string_view message) noexcept;
 
 } // namespace g2t::platform::web

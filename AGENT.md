@@ -37,8 +37,8 @@ montre les modules `anim` et `input` à l'œuvre :
 | `core` | types (`u32`, `f32`, `Seconds`…), `G2T_ASSERT`, `log::info/warning/error` (sans allocation), `FixedStepClock` / `kStep`, `FixedQueue<T, N>`, maths (`g2t/core/math.hpp` : `Vec2/3/4`, `Quat`, `Mat4`, `Box`, `lerp`, angles…) |
 | `anim` | easing (`Ease`, `CubicBezier`), `damp` / `smooth_damp`, `Spring<T>`, `Tween<T>`, `Timeline` (pistes à capacité fixe), `Curve` (Hermite), `StateBlend` (interpolation sim → rendu) ; voir la fiche [C04](docs/chantiers/C04-animation.md) |
 | `input` | événements bruts (`input::Event` : touches, pointeurs souris/tactile, focus ; `EventQueue`), `GestureRecognizer` (swipes pendant le mouvement, taps) ; voir la fiche [C03](docs/chantiers/C03-entrees.md) |
-| `platform` | `platform::run(WindowConfig, Application&)` sur sokol_app, `aspect_ratio()` ; traduit les événements sokol_app en `input::Event` horodatés, livrés à `Application::frame` ; zone sûre (`safe_area()`, `safe_rect()`, simulée en natif par `G2T_SAFE_AREA`) ; lecture de fichiers asynchrone (`FileLoader`, disque ou `fetch`) ; pont web `src/web/bridge.cpp` (visibilité de l'onglet, zone sûre) ; voir la fiche [C21](docs/chantiers/C21-bord-a-bord.md) |
-| `assets` | lecture des `.glb` en maillage CPU (`load_glb` → `assets::Mesh` : sommets position/normale/couleur, indices, boîte englobante ; meshopt et quantification décodés, cgltf + meshoptimizer) ; catalogue JSON validé (`Catalog`, `AssetId`, yyjson) ; voir la fiche [C02](docs/chantiers/C02-assets.md) |
+| `platform` | `platform::run(WindowConfig, Application&)` sur sokol_app, `aspect_ratio()` ; traduit les événements sokol_app en `input::Event` horodatés, livrés à `Application::frame` ; zone sûre (`safe_area()`, `safe_rect()`, simulée en natif par `G2T_SAFE_AREA`) ; lecture de fichiers asynchrone (`FileLoader`, disque ou `fetch`) ; écran de chargement du navigateur (`LoadingScreen`) ; pont web `src/web/bridge.cpp` (visibilité de l'onglet, zone sûre, progression du chargement) ; voir la fiche [C21](docs/chantiers/C21-bord-a-bord.md) |
+| `assets` | lecture des `.glb` en maillage CPU (`load_glb` → `assets::Mesh` : sommets position/normale/couleur, indices, boîte englobante ; meshopt et quantification décodés, cgltf + meshoptimizer) ; catalogue JSON validé (`Catalog`, `AssetId`, yyjson) ; chargement au démarrage du catalogue, des silhouettes et des modèles indispensables (`Library`) ; voir la fiche [C02](docs/chantiers/C02-assets.md) |
 | `gfx` | `gfx::Device` (contexte sokol_gfx, début/fin de frame), `gfx::Resource` (RAII sur les ids sokol : `Buffer`, `Shader`, `Pipeline`) |
 | `sim` | `sim::Simulation` squelette : états précédent/courant pour l'interpolation, ordres horodatés (`push`) appliqués au pas fixe, pause ; ordres de jeu `sim::Command`, table touches/gestes `sim::Controls`, `CommandClock` ; `sim::AnimationLab` et `sim::GridDemo` (**provisoires**, partie à état du labo) |
 | `view` | `view::AnimationLabView` (labo : grille 3×3 des entrées, easing, suiveurs, séquence, courbe ; carrés instanciés, shader `quads.glsl` ; fond sur tout l'écran, panneaux dans la zone sûre par `view::lab_layout()`, contour `kShowSafeArea`) : **provisoire**, à remplacer par la vraie scène (C01) |
@@ -201,6 +201,8 @@ appelant.
 | Événements → ordres du jeu (`sim::Controls`, `kKeyBindings`), ordres horodatés (`TimedCommand`, `CommandClock`) | `g2t/sim/controls.hpp`, `g2t/sim/command.hpp` |
 | Lire un `.glb` en maillage CPU (`load_glb`, `Mesh`, `Vertex`, `Rgba8`) ; un maillage nommé par nœud racine (`load_glb_parts`, ex. fichier des silhouettes) | `g2t/assets/gltf.hpp`, `g2t/assets/mesh.hpp` |
 | Identifiant compact d'un asset (`AssetId`, `asset_id("plane.airliner")` constexpr), catalogue des modèles (`Catalog::parse`, `find`, `Entry`, `Model`, `Category`) | `g2t/assets/asset_id.hpp`, `g2t/assets/catalog.hpp` |
+| Charger le catalogue, les silhouettes et les modèles indispensables au démarrage, avec progression ; retrouver un modèle ou sa silhouette par `AssetId` (`Library`) | `g2t/assets/library.hpp` |
+| Écran de chargement du navigateur : progression, fermeture, erreur (`LoadingScreen`, sans effet en natif) | `g2t/platform/loading_screen.hpp` |
 | Lire un fichier sans bloquer (disque en natif, `fetch` sur le web), progression, erreurs lisibles (`FileLoader`, `default_asset_root()`) | `g2t/platform/file.hpp` |
 | Assertions, logs | `g2t/core/assert.hpp`, `g2t/core/log.hpp` |
 
@@ -353,6 +355,15 @@ private:
 - Pas de multithreading Wasm pour l'instant (évite d'exiger les en-têtes COOP/COEP chez
   l'hébergeur).
 - Le site est servi sous la base **`/greg/`**.
+- Les **assets du jeu** (`assets/` du dépôt) sont servis sous `/greg/assets/` par le
+  greffon `g2t-game-assets` de `web/vite.config.ts` en dev, et copiés dans
+  `dist/assets/` par `just build`. Un fichier absent répond un vrai 404, jamais la page
+  HTML (le jeu la prendrait pour un modèle).
+- **Écran de chargement** : le jeu le pilote par trois événements de `window`, émis
+  par `bridge.cpp` (`platform::LoadingScreen`) et écoutés par `main.ts` :
+  `g2t:loading` (`detail.progress` dans [0, 1]), `g2t:ready` (fondu puis retrait),
+  `g2t:error` (`detail.message`, affiché en petit sous « Impossible de charger le
+  jeu. »). La barre ne couvre que les assets indispensables, pas le `.wasm`.
 - La page ne doit **jamais voler un geste au jeu** : `touch-action: none`,
   `overscroll-behavior: none`, pas de sélection de texte (`style.css`), pas de menu
   contextuel sur le canvas ni de pincement iOS (`main.ts`). Les touches de jeu sont

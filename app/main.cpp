@@ -1,5 +1,6 @@
 // Entry point: assembles the modules and runs the frame loop. Nothing else.
 
+#include <g2t/assets/library.hpp>
 #include <g2t/core/fixed_step.hpp>
 #include <g2t/core/log.hpp>
 #include <g2t/gfx/device.hpp>
@@ -7,11 +8,11 @@
 #include <g2t/platform/app.hpp>
 #include <g2t/platform/display.hpp>
 #include <g2t/platform/file.hpp>
+#include <g2t/platform/loading_screen.hpp>
 #include <g2t/sim/controls.hpp>
 #include <g2t/sim/simulation.hpp>
 #include <g2t/view/animation_lab_view.hpp>
 
-#include <array>
 #include <optional>
 
 namespace {
@@ -62,60 +63,9 @@ private:
     bool pressed_ = false;
 };
 
-// Set to true to read a few files at startup and log the outcome, natively
-// and in the browser console: the way to check file access on a device.
-// Provisional: the real loading screen comes with the catalog (C02 T5).
-constexpr bool kLogFiles = false;
-
-class FileProbe {
-public:
-    void start() {
-        if constexpr (!kLogFiles) {
-            return;
-        }
-        log::info("files: reading from {}", loader_.root());
-        for (usize i = 0; i < kPaths.size(); ++i) {
-            requests_[i] = loader_.request(kPaths[i]);
-        }
-    }
-
-    void update() noexcept {
-        if constexpr (!kLogFiles) {
-            return;
-        }
-        loader_.update();
-        for (std::optional<platform::FileRequest>& request : requests_) {
-            if (!request || loader_.status(*request) == platform::FileStatus::Pending) {
-                continue;
-            }
-            const std::string path{loader_.path(*request)};
-            const auto        result = loader_.take(*request);
-            if (result) {
-                log::info("files: {} read, {} bytes", path, result->size());
-            } else {
-                log::error("files: {}", result.error().message());
-            }
-            request.reset();
-        }
-    }
-
-private:
-    // One file that exists, one that does not.
-    static constexpr std::array<std::string_view, 2> kPaths = {
-        "models/plane.glb",
-        "models/missing.glb",
-    };
-
-    platform::FileLoader                                            loader_;
-    std::array<std::optional<platform::FileRequest>, kPaths.size()> requests_{};
-};
-
 class Game final : public platform::Application {
 public:
-    void init() override {
-        graphics_.emplace();
-        file_probe_.start();
-    }
+    void init() override { graphics_.emplace(); }
 
     void frame(Seconds frame_time, Seconds now, const input::EventQueue& events) override {
         // Where the simulation virtually is before and after this frame: the
@@ -127,7 +77,7 @@ public:
         command_clock_.begin_frame(now, sim_begin, sim_end);
 
         input_log_.write(events);
-        file_probe_.update();
+        load_assets(now);
         for (const input::Event& event : events) {
             if (const auto command = controls_.feed(event)) {
                 const Seconds time = command_clock_.to_sim_time(event.time);
@@ -151,20 +101,45 @@ public:
         }
         auto& [device, view] = *graphics_;
         device.begin_frame(kBackground);
-        view.render(simulation_, clock_.alpha(), platform::aspect_ratio(), platform::safe_rect(),
-                    controls_.last_gesture(), now);
+        // The first screen waits for the essential assets.
+        if (library_.startup_state() == assets::LoadState::Ready) {
+            view.render(simulation_, clock_.alpha(), platform::aspect_ratio(),
+                        platform::safe_rect(), controls_.last_gesture(), now);
+        }
         device.end_frame();
     }
 
     void shutdown() override { graphics_.reset(); }
 
 private:
+    // Startup loading: progress on the browser's loading screen (logged
+    // natively by the library), which closes once the essentials are in.
+    void load_assets(Seconds now) {
+        files_.update();
+        library_.update(now);
+        switch (library_.startup_state()) {
+        case assets::LoadState::Ready:
+            if (!catalog_logged_) {
+                catalog_logged_ = true;
+                library_.log_catalog();
+            }
+            loading_screen_.hide();
+            break;
+        case assets::LoadState::Failed: loading_screen_.show_error(library_.error().message); break;
+        default: loading_screen_.show_progress(library_.startup_progress()); break;
+        }
+    }
+
     sim::Simulation   simulation_{kSeed};
     FixedStepClock    clock_;
     sim::CommandClock command_clock_;
     sim::Controls     controls_;
     InputLog          input_log_;
-    FileProbe         file_probe_;
+
+    platform::FileLoader    files_;
+    assets::Library         library_{files_};
+    platform::LoadingScreen loading_screen_;
+    bool                    catalog_logged_ = false;
 
     // Graphics objects need the window, which exists only from init() on.
     // Member order matters: the device outlives every GPU resource.

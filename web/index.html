@@ -17,7 +17,11 @@
     <div id="loader" class="loader">
       <img src="/src/assets/greg.webp" alt="" class="loader__picture" />
       <h1 class="loader__title">Grégoire2Tours</h1>
+      <div class="loader__bar" role="progressbar" aria-label="Chargement" aria-valuemin="0" aria-valuemax="100">
+        <div id="loader-fill" class="loader__fill"></div>
+      </div>
       <p id="loader-status" class="loader__status">Chargement…</p>
+      <p id="loader-detail" class="loader__detail" hidden></p>
     </div>
 
     <footer class="credits">

@@ -6,6 +6,9 @@ import type { CreateGame } from "./game-module";
 const canvas = document.querySelector<HTMLCanvasElement>("#canvas")!;
 const loader = document.querySelector<HTMLElement>("#loader")!;
 const status = document.querySelector<HTMLElement>("#loader-status")!;
+const bar = document.querySelector<HTMLElement>(".loader__bar")!;
+const fill = document.querySelector<HTMLElement>("#loader-fill")!;
+const detail = document.querySelector<HTMLElement>("#loader-detail")!;
 
 // The canvas belongs to the game: no context menu (long press on a phone,
 // right click), and no pinch zoom on iOS Safari, which ignores
@@ -32,13 +35,22 @@ async function loadGame(): Promise<CreateGame> {
   return module.default;
 }
 
-async function start(): Promise<void> {
-  const createGame = await loadGame();
-  await createGame({
-    canvas,
-    print: (text) => console.log(text),
-    printErr: (text) => console.error(text),
-  });
+// The game reports the loading of its essential assets
+// (engine/platform/src/web/bridge.cpp): the loader stays until it is ready.
+interface LoadingDetail {
+  progress: number;
+  message: string;
+}
+
+function showProgress(progress: number): void {
+  const percent = Math.round(progress * 100);
+  fill.style.transform = `scaleX(${progress})`;
+  bar.setAttribute("aria-valuenow", String(percent));
+  status.textContent = `Chargement… ${percent} %`;
+}
+
+function hideLoader(): void {
+  showProgress(1);
   // Gone once faded out: a page-sized element left over the canvas could
   // still make iOS Safari tint its bars with the loader colour.
   loader.addEventListener("transitionend", () => loader.remove(), { once: true });
@@ -46,7 +58,31 @@ async function start(): Promise<void> {
   canvas.focus();
 }
 
+function showError(text: string, message = ""): void {
+  status.textContent = text;
+  detail.textContent = message;
+  detail.hidden = message === "";
+  bar.hidden = true;
+}
+
+window.addEventListener("g2t:loading", (event) => {
+  showProgress((event as CustomEvent<LoadingDetail>).detail.progress);
+});
+window.addEventListener("g2t:ready", hideLoader, { once: true });
+window.addEventListener("g2t:error", (event) => {
+  showError("Impossible de charger le jeu.", (event as CustomEvent<LoadingDetail>).detail.message);
+});
+
+async function start(): Promise<void> {
+  const createGame = await loadGame();
+  await createGame({
+    canvas,
+    print: (text) => console.log(text),
+    printErr: (text) => console.error(text),
+  });
+}
+
 start().catch((error: unknown) => {
   console.error(error);
-  status.textContent = "Impossible de lancer le jeu sur ce navigateur.";
+  showError("Impossible de lancer le jeu sur ce navigateur.");
 });

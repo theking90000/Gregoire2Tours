@@ -169,8 +169,8 @@ On ne les voit pas encore dans le jeu : c'est C01.
   - Erreurs : `FileErrorKind::NotFound` (fichier absent, HTTP 404/410), `ReadFailed`
     (dossier, droits, HTTP 403), `Network` (hors ligne, erreur serveur) ;
     `FileError::message()` donne une ligne lisible avec le chemin ou l'URL essayé.
-  - Diagnostic : `kLogFiles` dans `app/main.cpp` (provisoire, remplacé en T5) lit
-    `models/plane.glb` et un fichier absent au démarrage et journalise le résultat.
+  - Diagnostic : la sonde provisoire `kLogFiles` de T1 a été remplacée en T5 par le
+    chargement au démarrage (`assets::Library`), qui journalise chaque fichier lu.
 - `g2t/assets/gltf.hpp`, `mesh.hpp`, `error.hpp` (T2) : un `.glb` → un maillage CPU.
 
   ```cpp
@@ -297,6 +297,35 @@ On ne les voit pas encore dans le jeu : c'est C01.
   - `tests/assets/pipeline_tests.cpp` : le catalogue produit passe `Catalog::parse`,
     chaque silhouette nommée existe (boîte aux bonnes dimensions), chaque modèle a les
     triangles et la boîte annoncés.
+- `g2t/assets/library.hpp` (T5) : chargement au démarrage.
+
+  ```cpp
+  platform::FileLoader files;
+  assets::Library      library{files};        // demande catalog.json tout de suite
+  // à chaque frame :
+  files.update();
+  library.update(now);
+  library.startup_state();                    // Loading, Ready ou Failed
+  library.startup_progress();                 // [0, 1] : 5 % catalogue, puis octets (ou nombre de fichiers tant que les tailles sont inconnues)
+  library.error().message;                    // si Failed : « cannot read an essential file: /greg/assets/models/plane.glb: not found (HTTP 404) »
+  library.model(kAirliner);                   // const Mesh*, nul tant qu'il n'est pas prêt
+  library.silhouette(kAirliner);              // const Mesh*, dès que le démarrage est prêt
+  library.state(id, variant);                 // Absent, Loading, Ready, Failed
+  library.log_catalog();                      // une ligne par modèle : triangles, taille en mètres, état
+  ```
+
+  - Ordre : le catalogue, puis en parallèle les silhouettes et chaque variante des
+    entrées `essential`. Les autres restent `Absent` (T6). Le premier échec arrête le
+    démarrage et est journalisé.
+  - Journal : une ligne par fichier lu (taille, pourcentage), puis
+    `assets: startup ready in 0.02 s: 3 files, 53.3 KB`.
+- `g2t/platform/loading_screen.hpp` (T5) : `platform::LoadingScreen` (un par jeu),
+  `show_progress(f)`, `hide()`, `show_error(message)`. Seul un changement (au pour cent
+  près) passe au JS, et plus rien une fois l'écran fermé. Natif : sans effet. Web :
+  événements `g2t:loading`, `g2t:ready`, `g2t:error` sur `window` (voir `AGENT.md` §8).
+- `app/main.cpp` : `Game` possède `FileLoader`, `Library` et `LoadingScreen` ; le labo
+  ne s'affiche qu'une fois le démarrage prêt (fond seul avant). La sonde `kLogFiles`
+  est supprimée.
 
 ## Tâches
 
@@ -328,7 +357,7 @@ On ne les voit pas encore dans le jeu : c'est C01.
   la règle des Décisions. Avion : environ 48 m de long ; tour temporaire : environ
   150 m de haut. *(critère : catalogue en mètres, boîtes centrées en x et z et posées
   sur y = 0, vérifiées par le test du pipeline ; mêmes octets à chaque génération)*
-- [ ] T5 — **Chargement au démarrage** : le catalogue, les silhouettes et les modèles
+- [x] T5 — **Chargement au démarrage** : le catalogue, les silhouettes et les modèles
   indispensables sont chargés avant le premier écran. La progression est envoyée à
   l'écran de chargement du navigateur (pont web) et journalisée en natif. Un message
   clair s'affiche si un fichier indispensable manque. *(critère : barre de progression
@@ -422,3 +451,18 @@ On ne les voit pas encore dans le jeu : c'est C01.
   L'avion avait déjà le nez vers +z : pas de rotation. Rien dans `game/` ne dépendait
   des anciennes coordonnées ; seul le test de `plane.glb` a changé. `just plane`
   applique aussi l'échelle commune.
+- 2026-12-06 — T5 fait. `assets::Library` (catalogue, puis silhouettes et modèles
+  indispensables), `platform::LoadingScreen` et ses événements web, barre de progression
+  dans la coque, greffon Vite qui sert `assets/` sous `/greg/assets/` (vrai 404) et le
+  copie dans `dist/`. Vérifié dans Chrome sans écran (protocole de débogage) : en dev,
+  les trois fichiers arrivent, l'écran se retire ; `plane.glb` retiré, l'écran affiche
+  « Impossible de charger le jeu. » et le message 404. Indispensables : 53,3 Ko
+  (catalogue 0,8, silhouettes 3,1, avion 49,4), dans la cible. Reste : T6, T7, et le
+  test de la barre sur téléphone par l'utilisateur. Pièges et constats :
+  - le `.wasm` de release passe d'environ 440 à 675 Ko (cgltf, meshoptimizer, yyjson) :
+    bien plus lourd que les assets indispensables, et la barre ne le couvre pas ;
+  - sur un réseau local, les 53 Ko arrivent presque d'un coup : la barre peut sauter de
+    5 % à 100 % ; la latence simulée de T6 la rendra visible en natif ;
+  - `@types/node` ajouté à `web/` pour le greffon de `vite.config.ts` (vérifié par
+    `tsc`) ;
+  - `EM_JS_DEPS(…, "$UTF8ToString")` est nécessaire pour qu'un `EM_JS` lise une chaîne C.
