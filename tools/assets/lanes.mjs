@@ -12,6 +12,9 @@
  *   low + altitudeSpacing, low + 2 × altitudeSpacing; an altitude spans
  *   altitudeSpacing.
  * - Obstacles of a run section come every obstacleSpacing metres along z.
+ *
+ * The game has a copy in game/sim/include/g2t/sim/lanes.hpp (C01): change
+ * both together, tests/lanes.test.mjs fails when they differ.
  */
 export const LANES = {
   // Airliner wingspan 46.4 m plus about 10 m: wings never reach the next

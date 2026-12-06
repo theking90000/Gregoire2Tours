@@ -217,7 +217,8 @@ appelant.
 | *Outils (JS)* — construire un modèle 3D par programme : formes (`box`, `cylinder`, `extrude`, `prism`, `beam`, `lathe`, `repeat`), `Mesh` (déplacer, tourner, fusionner), faces plates et couleurs de sommets (`toArrays`), écriture `.glb` optimisée (`writeMesh`, `writeGlb`) | `tools/assets/modeling/` |
 | *Outils (JS)* — voir tous les modèles et variantes, leurs chiffres et l'échelle (`just gallery`, Vite + three.js, outil de développement jamais livré) | `tools/gallery/` |
 | *Outils (JS)* — pièces d'immeuble (étages à bandes de fenêtres et pilastres, corniche, retrait, édicule, réservoir, climatiseurs, mât, garde-corps) | `tools/assets/families/parts.mjs` |
-| *Outils (JS)* — dimensions de la grille 3 couloirs × 3 altitudes (`LANES`, `laneX`, `altitudeY`), proposées, à valider ; vue `/lanes.html` de la galerie | `tools/assets/lanes.mjs` |
+| Dimensions de la grille 3 couloirs × 3 altitudes en C++ (`sim::kLanes`, `lane_x`, `altitude_y`), copie de `lanes.mjs` vérifiée par `tools/assets/tests/lanes.test.mjs` | `g2t/sim/lanes.hpp` |
+| *Outils (JS)* — dimensions de la grille 3 couloirs × 3 altitudes (`LANES`, `laneX`, `altitudeY`), validées en C22, source de `sim/lanes.hpp` ; vue `/lanes.html` de la galerie | `tools/assets/lanes.mjs` |
 | *Outils (JS)* — importer un modèle fait à la main (`.glb`/`.gltf`, Blender…) au style du jeu : couleurs ramenées à la palette (`nearestRole`), faces plates (`importModel`, `documentToMesh`) ; entrée `source` de `models.mjs` | `tools/assets/import-model.mjs` |
 | *Outils (JS)* — couleurs du jeu par rôle (`PALETTE`, `linearColor("facade")`) : ne jamais écrire un code couleur dans un modèle | `tools/assets/modeling/palette.mjs` |
 
