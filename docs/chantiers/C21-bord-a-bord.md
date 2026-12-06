@@ -327,3 +327,8 @@ if (safe.contains(event.position)) { /* a tap where a button can be */ }
   web : bord à bord, aucun `fixed` sur iOS, bloc iOS en fin de `style.css`, zone
   sûre). **Reste** : l'essai de l'utilisateur sur iPhone et Android (portrait et
   paysage, fine bande du bas), puis le passage à `Terminé` par l'utilisateur.
+- 2026-12-06 — Essais de l'utilisateur sur iPhone : en onglet, portrait et paysage
+  corrects, la fine bande du bas a disparu, les panneaux restent dans la zone sûre.
+  Installé sur l'écran d'accueil (web app) : le bas est bien pris en compte, mais en
+  haut, sous la barre d'état, un dégradé va du bleu ciel du fond de page vers le
+  sombre du labo (effet de bord de Safari). Hors périmètre : noté pour C20.

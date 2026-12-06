@@ -337,6 +337,11 @@ du catalogue), puis campagne et canyon.
   avec des régressions selon la version d'iOS (bug 301994 : 26.1 cassé, 26.2
   corrigé, de nouveau signalé en 26.5). À garder pour la compatibilité, sans
   construire le jeu autour.
+  Constaté pendant C21 (iOS 26, web app installée, portrait) : le bas va bien, mais
+  la zone de la barre d'état montre un dégradé du fond de page (ciel) vers le canvas
+  sombre du labo. Pistes : fond de page de la couleur du haut de la scène (voir
+  l'idée suivante, et `@media (display-mode: standalone)`), puis seulement si
+  nécessaire `black-translucent` pour faire passer le canvas sous la barre d'état.
 - **Couleur de fond de la page pilotée par le jeu** (C20 ou C16) : Safari 26 peint
   ses barres avec le fond de la page. Le jeu pourrait transmettre au pont web la
   couleur du ciel du biome courant (à chaque changement, pas à chaque frame), pour
