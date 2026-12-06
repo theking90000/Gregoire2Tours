@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Planifié | J1 | C03 |
+| En cours | J1 | C03 |
 
 ## Objectif
 
@@ -113,3 +113,4 @@ ses panneaux évitent l'encoche et les barres, en portrait comme en paysage.
 - 2026-12-06 — Fiche rédigée, en attente de validation.
 - 2026-12-06 — Fiche validée par l'utilisateur, qui vérifiera sur iPhone et sur
   Android : chantier `Planifié`.
+- 2026-12-06 — Chantier `En cours` : début de T1 (coque web bord à bord).
