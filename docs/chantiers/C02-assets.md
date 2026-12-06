@@ -108,12 +108,42 @@ On ne les voit pas encore dans le jeu : c'est C01.
 
 À remplir au fil des tâches.
 
-- `g2t/platform/file.hpp` : …
+- `g2t/platform/file.hpp` (T1) : lecture de fichiers sans bloquer la frame, par
+  interrogation (pas de callback dans le code du jeu).
+
+  ```cpp
+  platform::FileLoader loader;                    // racine : default_asset_root()
+  auto request = loader.request("models/plane.glb"); // std::optional<FileRequest>
+  // à chaque frame :
+  loader.update();                                // natif : lit le disque ; web : rien
+  if (loader.status(*request) != platform::FileStatus::Pending) {
+      auto bytes = loader.take(*request);         // std::expected<FileData, FileError>
+      if (!bytes) log::error("{}", bytes.error().message()); // « …/missing.glb: not found (HTTP 404) »
+  }
+  loader.progress(*request);                      // FileProgress{loaded, total}, fraction()
+  loader.cancel(*request);                        // oublie la demande, interrompt le fetch
+  ```
+
+  - Racine par défaut (`platform::default_asset_root()`) : `<dépôt>/assets/` en natif
+    (chemin absolu figé à la compilation), `/greg/assets/` sur le web
+    (`G2T_WEB_BASE` dans `engine/platform/CMakeLists.txt`, à garder égal au `base`
+    de `web/vite.config.ts`). Un `FileLoader("autre/racine")` lit ailleurs (tests).
+  - Au plus `FileLoader::kMaxRequests` (64) demandes non reprises. Une demande reprise
+    (`take`) ou annulée est invalide : la réutiliser déclenche une assertion.
+  - Natif : lecture disque dans `update()`, donc le résultat arrive au plus tôt à la
+    frame suivante, comme sur le web. Web : `emscripten_fetch` (`-sFETCH=1`, lié par
+    `platform`), callbacks entre deux frames, code dans
+    `engine/platform/src/web/file_fetch.cpp`.
+  - Erreurs : `FileErrorKind::NotFound` (fichier absent, HTTP 404/410), `ReadFailed`
+    (dossier, droits, HTTP 403), `Network` (hors ligne, erreur serveur) ;
+    `FileError::message()` donne une ligne lisible avec le chemin ou l'URL essayé.
+  - Diagnostic : `kLogFiles` dans `app/main.cpp` (provisoire, remplacé en T5) lit
+    `models/plane.glb` et un fichier absent au démarrage et journalise le résultat.
 - `g2t/assets/*.hpp` : …
 
 ## Tâches
 
-- [ ] T1 — **Lecture de fichiers asynchrone** dans `platform` : demande d'un fichier,
+- [x] T1 — **Lecture de fichiers asynchrone** dans `platform` : demande d'un fichier,
   progression, résultat ou erreur ; disque en natif, `fetch` sur le web (chemins
   relatifs à la base `/greg/`). *(critère : tests natifs ; un fichier lu et journalisé
   en natif et sur le web, une erreur claire pour un fichier absent)*

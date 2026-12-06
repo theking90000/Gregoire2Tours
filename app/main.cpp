@@ -6,10 +6,12 @@
 #include <g2t/input/event.hpp>
 #include <g2t/platform/app.hpp>
 #include <g2t/platform/display.hpp>
+#include <g2t/platform/file.hpp>
 #include <g2t/sim/controls.hpp>
 #include <g2t/sim/simulation.hpp>
 #include <g2t/view/animation_lab_view.hpp>
 
+#include <array>
 #include <optional>
 
 namespace {
@@ -60,9 +62,60 @@ private:
     bool pressed_ = false;
 };
 
+// Set to true to read a few files at startup and log the outcome, natively
+// and in the browser console: the way to check file access on a device.
+// Provisional: the real loading screen comes with the catalog (C02 T5).
+constexpr bool kLogFiles = false;
+
+class FileProbe {
+public:
+    void start() {
+        if constexpr (!kLogFiles) {
+            return;
+        }
+        log::info("files: reading from {}", loader_.root());
+        for (usize i = 0; i < kPaths.size(); ++i) {
+            requests_[i] = loader_.request(kPaths[i]);
+        }
+    }
+
+    void update() noexcept {
+        if constexpr (!kLogFiles) {
+            return;
+        }
+        loader_.update();
+        for (std::optional<platform::FileRequest>& request : requests_) {
+            if (!request || loader_.status(*request) == platform::FileStatus::Pending) {
+                continue;
+            }
+            const std::string path{loader_.path(*request)};
+            const auto        result = loader_.take(*request);
+            if (result) {
+                log::info("files: {} read, {} bytes", path, result->size());
+            } else {
+                log::error("files: {}", result.error().message());
+            }
+            request.reset();
+        }
+    }
+
+private:
+    // One file that exists, one that does not.
+    static constexpr std::array<std::string_view, 2> kPaths = {
+        "models/plane.glb",
+        "models/missing.glb",
+    };
+
+    platform::FileLoader                                            loader_;
+    std::array<std::optional<platform::FileRequest>, kPaths.size()> requests_{};
+};
+
 class Game final : public platform::Application {
 public:
-    void init() override { graphics_.emplace(); }
+    void init() override {
+        graphics_.emplace();
+        file_probe_.start();
+    }
 
     void frame(Seconds frame_time, Seconds now, const input::EventQueue& events) override {
         // Where the simulation virtually is before and after this frame: the
@@ -74,6 +127,7 @@ public:
         command_clock_.begin_frame(now, sim_begin, sim_end);
 
         input_log_.write(events);
+        file_probe_.update();
         for (const input::Event& event : events) {
             if (const auto command = controls_.feed(event)) {
                 const Seconds time = command_clock_.to_sim_time(event.time);
@@ -110,6 +164,7 @@ private:
     sim::CommandClock command_clock_;
     sim::Controls     controls_;
     InputLog          input_log_;
+    FileProbe         file_probe_;
 
     // Graphics objects need the window, which exists only from init() on.
     // Member order matters: the device outlives every GPU resource.

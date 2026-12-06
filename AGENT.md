@@ -37,7 +37,7 @@ montre les modules `anim` et `input` à l'œuvre :
 | `core` | types (`u32`, `f32`, `Seconds`…), `G2T_ASSERT`, `log::info/warning/error` (sans allocation), `FixedStepClock` / `kStep`, `FixedQueue<T, N>`, maths (`g2t/core/math.hpp` : `Vec2/3/4`, `Quat`, `Mat4`, `lerp`, angles…) |
 | `anim` | easing (`Ease`, `CubicBezier`), `damp` / `smooth_damp`, `Spring<T>`, `Tween<T>`, `Timeline` (pistes à capacité fixe), `Curve` (Hermite), `StateBlend` (interpolation sim → rendu) ; voir la fiche [C04](docs/chantiers/C04-animation.md) |
 | `input` | événements bruts (`input::Event` : touches, pointeurs souris/tactile, focus ; `EventQueue`), `GestureRecognizer` (swipes pendant le mouvement, taps) ; voir la fiche [C03](docs/chantiers/C03-entrees.md) |
-| `platform` | `platform::run(WindowConfig, Application&)` sur sokol_app, `aspect_ratio()` ; traduit les événements sokol_app en `input::Event` horodatés, livrés à `Application::frame` ; zone sûre (`safe_area()`, `safe_rect()`, simulée en natif par `G2T_SAFE_AREA`) ; pont web `src/web/bridge.cpp` (visibilité de l'onglet, zone sûre) ; voir la fiche [C21](docs/chantiers/C21-bord-a-bord.md) |
+| `platform` | `platform::run(WindowConfig, Application&)` sur sokol_app, `aspect_ratio()` ; traduit les événements sokol_app en `input::Event` horodatés, livrés à `Application::frame` ; zone sûre (`safe_area()`, `safe_rect()`, simulée en natif par `G2T_SAFE_AREA`) ; lecture de fichiers asynchrone (`FileLoader`, disque ou `fetch`) ; pont web `src/web/bridge.cpp` (visibilité de l'onglet, zone sûre) ; voir la fiche [C21](docs/chantiers/C21-bord-a-bord.md) |
 | `gfx` | `gfx::Device` (contexte sokol_gfx, début/fin de frame), `gfx::Resource` (RAII sur les ids sokol : `Buffer`, `Shader`, `Pipeline`) |
 | `sim` | `sim::Simulation` squelette : états précédent/courant pour l'interpolation, ordres horodatés (`push`) appliqués au pas fixe, pause ; ordres de jeu `sim::Command`, table touches/gestes `sim::Controls`, `CommandClock` ; `sim::AnimationLab` et `sim::GridDemo` (**provisoires**, partie à état du labo) |
 | `view` | `view::AnimationLabView` (labo : grille 3×3 des entrées, easing, suiveurs, séquence, courbe ; carrés instanciés, shader `quads.glsl` ; fond sur tout l'écran, panneaux dans la zone sûre par `view::lab_layout()`, contour `kShowSafeArea`) : **provisoire**, à remplacer par la vraie scène (C01) |
@@ -198,6 +198,7 @@ appelant.
 | Swipes et taps à partir du tactile ou de la souris (`GestureRecognizer`) | `g2t/input/gesture.hpp` |
 | Zone sûre de l'écran (encoche, barres) : marges `safe_area()`, rectangle normalisé `safe_rect()` (à relire chaque frame, gratuit), conversion `normalized_safe_rect()` ; simulée en natif par `G2T_SAFE_AREA=iphone` / `iphone-landscape` | `g2t/platform/display.hpp` |
 | Événements → ordres du jeu (`sim::Controls`, `kKeyBindings`), ordres horodatés (`TimedCommand`, `CommandClock`) | `g2t/sim/controls.hpp`, `g2t/sim/command.hpp` |
+| Lire un fichier sans bloquer (disque en natif, `fetch` sur le web), progression, erreurs lisibles (`FileLoader`, `default_asset_root()`) | `g2t/platform/file.hpp` |
 | Assertions, logs | `g2t/core/assert.hpp`, `g2t/core/log.hpp` |
 
 Les exemples d'usage sont dans la section « Interfaces » de chaque fiche de chantier
