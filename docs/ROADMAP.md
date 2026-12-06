@@ -149,7 +149,7 @@ besoin (pas forcément terminés).
 | C18 | Effets et sensations (« juice ») | C01, C04 | À planifier | — |
 | C19 | Outils de debug | C01 | À planifier | — |
 | C20 | Plateforme et performance | — | À planifier | — |
-| C21 | Affichage bord à bord et zones sûres | C03 | À planifier | — |
+| C21 | Affichage bord à bord et zones sûres | C03 | Brouillon | [C21](chantiers/C21-bord-a-bord.md) |
 
 ### C01 — Rendu 3D et scène
 Caméra perspective, éclairage simple (directionnel + ambiant teinté), brouillard de
