@@ -103,6 +103,14 @@ On ne les voit pas encore dans le jeu : c'est C01.
   compression, ajoutées par CPM à des commits figés, comme les autres. Le JSON du
   catalogue est lu avec le lecteur JSON déjà embarqué dans cgltf (jsmn) s'il suffit,
   sinon avec une petite bibliothèque dédiée (choix noté ici).
+- **JSON du catalogue : yyjson** (MIT, C, un seul `.c`, lecture seule ; ajouté par CPM
+  comme les autres) — *à confirmer par l'utilisateur*. Le jsmn de cgltf n'est pas
+  utilisable proprement : ses fonctions sont `static`, privées à l'implémentation de
+  cgltf, et il ne fait que découper le texte en jetons (ni nombres, ni échappements, ni
+  arbre). yyjson donne un arbre typé et la position d'une erreur de syntaxe, d'où des
+  messages « fichier, ligne, colonne ».
+- **AABB dans `core`** : la boîte englobante est un type générique `Box`
+  (`g2t/core/math/box.hpp`), que les collisions (C05) réutiliseront.
 
 ## Interfaces
 
@@ -139,7 +147,31 @@ On ne les voit pas encore dans le jeu : c'est C01.
     `FileError::message()` donne une ligne lisible avec le chemin ou l'URL essayé.
   - Diagnostic : `kLogFiles` dans `app/main.cpp` (provisoire, remplacé en T5) lit
     `models/plane.glb` et un fichier absent au démarrage et journalise le résultat.
-- `g2t/assets/*.hpp` : …
+- `g2t/assets/gltf.hpp`, `mesh.hpp`, `error.hpp` (T2) : un `.glb` → un maillage CPU.
+
+  ```cpp
+  std::expected<assets::Mesh, assets::Error> mesh = assets::load_glb(bytes, "models/plane.glb");
+  if (!mesh) log::error("{}", mesh.error().message); // « models/plane.glb: no NORMAL attribute (mesh "x", primitive 0) »
+  mesh->vertices;         // std::vector<Vertex{Vec3 position; Vec3 normal; Rgba8 color;}>, 28 octets
+  mesh->indices;          // std::vector<u32>, triangles dans le sens trigonométrique
+  mesh->bounds;           // Box (g2t/core/math/box.hpp)
+  mesh->triangle_count();
+  ```
+
+  - Toute la scène par défaut est fusionnée en **un seul maillage**, transformations
+    des nœuds appliquées (indispensable : la quantification de gltf-transform range
+    l'échelle et la position dans le nœud). Un nœud miroir garde des triangles
+    tournés vers l'extérieur.
+  - Extensions acceptées : `EXT_meshopt_compression` (décodée par meshoptimizer, filtres
+    compris) et `KHR_mesh_quantization` ; toute autre extension *requise* est refusée.
+  - Chaque primitive : triangles, `POSITION` et `NORMAL` obligatoires ; `COLOR_0`
+    facultatif (sinon couleur de base du matériau, ou blanc). Couleurs telles que
+    stockées (linéaires selon glTF), en 8 bits. Textures et UV ignorées.
+  - Tout le fichier doit être dans le `.glb` (pas de tampon externe). Un fichier qui ne
+    commence pas par `glTF` est refusé d'emblée (« not a binary glTF (.glb) ») : c'est
+    ce qu'on obtiendrait d'un serveur qui renvoie sa page HTML pour un fichier absent.
+  - Aucune ressource GPU : `assets` reste testable sans fenêtre. Allocation au
+    chargement (vecteurs du maillage), jamais pendant une frame.
 
 ## Tâches
 
@@ -147,7 +179,7 @@ On ne les voit pas encore dans le jeu : c'est C01.
   progression, résultat ou erreur ; disque en natif, `fetch` sur le web (chemins
   relatifs à la base `/greg/`). *(critère : tests natifs ; un fichier lu et journalisé
   en natif et sur le web, une erreur claire pour un fichier absent)*
-- [ ] T2 — **Module `assets` et lecture glTF** : cgltf et meshoptimizer ajoutés,
+- [x] T2 — **Module `assets` et lecture glTF** : cgltf et meshoptimizer ajoutés,
   `.glb` → maillage CPU (positions, normales, couleurs, indices), boîte englobante,
   compression et quantification décodées. *(critère : tests sur `plane.glb` et sur un
   petit fichier de test ; aucune fuite sous ASan)*

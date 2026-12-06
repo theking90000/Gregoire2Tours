@@ -67,6 +67,7 @@ add_subdirectory(engine/core)
 add_subdirectory(engine/anim)
 add_subdirectory(engine/input)
 add_subdirectory(engine/platform)
+add_subdirectory(engine/assets)
 add_subdirectory(engine/gfx)
 
 add_subdirectory(game/sim)

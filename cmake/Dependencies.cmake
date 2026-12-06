@@ -72,3 +72,53 @@ if(G2T_BUILD_TESTS AND NOT EMSCRIPTEN)
     target_include_directories(doctest SYSTEM INTERFACE ${doctest_SOURCE_DIR})
     target_compile_definitions(doctest INTERFACE DOCTEST_CONFIG_NO_EXCEPTIONS_BUT_WITH_ALL_ASSERTS)
 endif()
+
+# ---------------------------------------------------------------- cgltf
+
+# glTF reader (engine/assets). Header-only: one translation unit holds the
+# implementation.
+CPMAddPackage(
+    NAME cgltf
+    GITHUB_REPOSITORY jkuhlmann/cgltf
+    GIT_TAG 360db1a95480fe102ae9c69b27c5d101167ff5ba # v1.15, 2025-02-09
+    DOWNLOAD_ONLY YES)
+
+set(_cgltf_impl ${CMAKE_BINARY_DIR}/cgltf/cgltf_impl.c)
+file(CONFIGURE OUTPUT ${_cgltf_impl} CONTENT [[
+#define CGLTF_IMPLEMENTATION
+#include "cgltf.h"
+]])
+
+add_library(cgltf STATIC ${_cgltf_impl})
+target_include_directories(cgltf SYSTEM PUBLIC ${cgltf_SOURCE_DIR})
+
+# ---------------------------------------------------------------- meshoptimizer
+
+# Only the decoders: the game reads meshes compressed by tools/assets
+# (EXT_meshopt_compression), the encoders run in the bun scripts.
+CPMAddPackage(
+    NAME meshoptimizer
+    GITHUB_REPOSITORY zeux/meshoptimizer
+    GIT_TAG 9e1f07b159d3cb777f1c67ed31fc11fd117986f4 # v1.3, 2026-09-25
+    DOWNLOAD_ONLY YES)
+
+add_library(meshoptimizer STATIC
+    ${meshoptimizer_SOURCE_DIR}/src/indexcodec.cpp
+    ${meshoptimizer_SOURCE_DIR}/src/vertexcodec.cpp
+    ${meshoptimizer_SOURCE_DIR}/src/vertexfilter.cpp)
+target_include_directories(meshoptimizer SYSTEM PUBLIC ${meshoptimizer_SOURCE_DIR}/src)
+
+# ---------------------------------------------------------------- yyjson
+
+# JSON reader for the asset catalog (engine/assets). cgltf's embedded jsmn
+# is private to its implementation and only tokenizes (see C02, Décisions).
+CPMAddPackage(
+    NAME yyjson
+    GITHUB_REPOSITORY ibireme/yyjson
+    GIT_TAG 6447536015f3d600f3d65323b10976103b337ca7 # 0.13.0, 2026-09-08
+    DOWNLOAD_ONLY YES)
+
+add_library(yyjson STATIC ${yyjson_SOURCE_DIR}/src/yyjson.c)
+target_include_directories(yyjson SYSTEM PUBLIC ${yyjson_SOURCE_DIR}/src)
+# Reading only: leave the writer and the extras out.
+target_compile_definitions(yyjson PUBLIC YYJSON_DISABLE_WRITER=1 YYJSON_DISABLE_UTILS=1)

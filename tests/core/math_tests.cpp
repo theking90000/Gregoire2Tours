@@ -230,3 +230,30 @@ TEST_CASE("rect contains its edges and nothing outside") {
     CHECK_FALSE(rect.contains({0.2f, 0.75f}));
     CHECK_FALSE(rect.contains({0.5f, 0.4f}));
 }
+
+// ---------------------------------------------------------------- boxes
+
+static_assert(min(Vec3{1, 5, -2}, Vec3{3, 2, -1}) == Vec3{1, 2, -2});
+static_assert(max(Vec3{1, 5, -2}, Vec3{3, 2, -1}) == Vec3{3, 5, -1});
+static_assert(kEmptyBox.is_empty());
+static_assert(enclose(kEmptyBox, Vec3{1, 2, 3}) == Box{.min = {1, 2, 3}, .max = {1, 2, 3}},
+              "a first point gives a box of that point");
+static_assert(!enclose(kEmptyBox, Vec3{1, 2, 3}).is_empty());
+
+TEST_CASE("box: enclosing points and boxes") {
+    Box box = kEmptyBox;
+    for (const Vec3 point : {Vec3{1, 0, -4}, Vec3{-2, 3, 0}, Vec3{0, 1, 2}}) {
+        box = enclose(box, point);
+    }
+    CHECK(box == Box{.min = {-2, 0, -4}, .max = {1, 3, 2}});
+    CHECK(near(box.size(), Vec3{3, 3, 6}));
+    CHECK(near(box.center(), Vec3{-0.5f, 1.5f, -1.0f}));
+    CHECK(near(box.half_extents(), Vec3{1.5f, 1.5f, 3.0f}));
+    CHECK(box.contains({0, 0, 0}));
+    CHECK(box.contains(box.max));
+    CHECK_FALSE(box.contains({0, 4, 0}));
+
+    const Box other{.min = {0, -1, 0}, .max = {5, 0, 0}};
+    CHECK(enclose(box, other) == Box{.min = {-2, -1, -4}, .max = {5, 3, 2}});
+    CHECK(enclose(kEmptyBox, other) == other);
+}
