@@ -38,6 +38,8 @@ autre avec un ressort, et le rendu reste identique que l'écran tourne à 30, 60
   petite, `constexpr`, au style du projet, testée. Pas de glm (lourd à compiler, style
   différent). Conventions : repère main droite, Y vers le haut, l'avion vole vers −Z ;
   matrices colonne-majeure (comme les shaders).
+- **Espace de noms des maths : `g2t`** (pas `g2t::math`) : `Vec3`, `Quat`, `Mat4` sont
+  du vocabulaire partagé par tout le moteur, comme `u32` ou `Seconds`.
 - **Nouveau module `engine/anim`** (`g2t::anim`), qui ne dépend que de `core` et
   n'utilise ni GPU ni plateforme. `sim`, `view` et `ui` peuvent en dépendre : graphe de
   `AGENT.md` §4 à mettre à jour.
@@ -60,14 +62,47 @@ autre avec un ressort, et le rendu reste identique que l'écran tourne à 30, 60
 
 ## Interfaces
 
-À remplir au fil des tâches.
+### Maths — `g2t/core/math.hpp` (namespace `g2t`)
 
-- `g2t/core/math/*.hpp` : …
-- `g2t/anim/*.hpp` : …
+`#include <g2t/core/math.hpp>` inclut tout. Repère main droite, Y en haut, l'avion vole
+vers −Z ; angles en radians ; matrices colonne-majeure (téléversables telles quelles en
+uniform GLSL).
+
+- `math/scalar.hpp` : `kPi`, `kTau`, `radians`, `degrees`, `clamp`, `saturate`,
+  `lerp(a, b, t)` (générique, non borné), `inverse_lerp`, `remap`, `smoothstep` ;
+  angles : `wrap_angle` (→ [−π, π)), `angle_delta` (plus court chemin signé),
+  `lerp_angle`.
+- `math/vec.hpp` : `Vec2`, `Vec3`, `Vec4` (agrégats, `Vec3{}` = zéro), opérateurs
+  composante par composante (`a * b` aussi), `dot`, `cross`, `length`,
+  `length_squared`, `distance`, `normalize` (assert si nul), `normalize_or_zero` ;
+  axes du monde `kRight`, `kUp`, `kForward` (= −Z) ; concept `Vector`.
+- `math/quat.hpp` : `Quat` (défaut = identité), `Quat::from_axis_angle`,
+  `Quat::from_euler(Euler{.pitch, .yaw, .roll})` (lacet, puis tangage, puis roulis, sur
+  les axes de l'avion ; angles positifs : nez qui monte, virage à gauche, aile droite
+  qui monte), `a * b` (b d'abord), `q * v`, `conjugate`, `normalize`, `slerp`,
+  `angle_between`.
+- `math/mat4.hpp` : `Mat4` (`columns[4]`, `m[c]`), `Mat4::identity`, `from_columns`,
+  `translation`, `scale`, `rotation(Quat)`, `look_at(eye, target, up)`,
+  `perspective(fov_y, aspect, z_near, z_far, ClipDepth)`, `m * v`, `a * b`,
+  `transpose`, `transform_point`, `transform_vector`. `ClipDepth::ZeroToOne` (Metal,
+  D3D11, WebGPU) ou `MinusOneToOne` (GL, WebGL2) : sokol ne normalise pas la profondeur,
+  c'est à C01 de passer celle du backend.
+
+```cpp
+const Mat4 model = Mat4::translation(position) * Mat4::rotation(Quat::from_euler({.roll = bank}));
+const Mat4 clip  = Mat4::perspective(radians(60.0f), aspect, 0.1f, 500.0f, depth) * view * model;
+```
+
+Tests : `tests/support/approx.hpp` fournit `g2t::testing::near(a, b)` pour tous ces
+types (un quaternion et son opposé sont égaux).
+
+### Animation — `g2t/anim/*.hpp` (namespace `g2t::anim`)
+
+…
 
 ## Tâches
 
-- [ ] T1 — **Maths de base** : `Vec2`, `Vec3`, `Vec4`, `Quat`, `Mat4` ; `lerp`,
+- [x] T1 — **Maths de base** : `Vec2`, `Vec3`, `Vec4`, `Quat`, `Mat4` ; `lerp`,
   `clamp`, `saturate`, `remap`, `smoothstep`, angles (`wrap_angle`, `lerp_angle`) ;
   quaternions (`slerp`, axe-angle, depuis des angles d'Euler) ; matrices (translation,
   rotation, échelle, `look_at`, `perspective`). *(critère : tests sur chaque opération,
