@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Brouillon | J1 | C03 |
+| Planifié | J1 | C03 |
 
 ## Objectif
 
@@ -101,7 +101,7 @@ ses panneaux évitent l'encoche et les barres, en portrait comme en paysage.
   change selon les barres affichées rendent le comportement de `position: fixed` et des
   unités `vh` / `dvh` / `lvh` délicat. Il faudra peut-être quelques essais sur le
   téléphone de l'utilisateur.
-- **Chrome Android** : le bord à bord dépend de la version et du réglage de
+- **Chrome Android** (l'utilisateur peut vérifier sur un appareil Android) : le bord à bord dépend de la version et du réglage de
   navigation du téléphone. À vérifier si l'utilisateur a un appareil Android ;
   sinon, on s'assure seulement que rien ne casse.
 - **Zone sous la barre d'outils** : le navigateur peut y intercepter les gestes (retour
@@ -111,3 +111,5 @@ ses panneaux évitent l'encoche et les barres, en portrait comme en paysage.
 ## Journal
 
 - 2026-12-06 — Fiche rédigée, en attente de validation.
+- 2026-12-06 — Fiche validée par l'utilisateur, qui vérifiera sur iPhone et sur
+  Android : chantier `Planifié`.
