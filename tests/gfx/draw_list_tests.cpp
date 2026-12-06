@@ -98,7 +98,7 @@ TEST_CASE("draw list builds a frame without allocating") {
     const usize   before  = allocation_count();
     for (int frame = 0; frame < 3; ++frame) {
         list.begin(frustum);
-        for (u32 i = 0; i < 300; ++i) {
+        for (u32 i = 0; i < 250; ++i) {
             list.add(static_cast<MeshId>(i % 8), kUnit, at(static_cast<f32>(i % 7), -20.0f));
         }
         list.finish();

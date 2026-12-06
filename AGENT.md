@@ -211,6 +211,7 @@ appelant.
 | Maillages sur le GPU (`gfx::MeshStore`, `MeshId`, `gfx::Vertex` = disposition d'`assets::Vertex`) ; copie placée relativement à la caméra (`Transform` → `Instance`, `to_instance`) ; caméra à l'origine (`gfx::Camera`, `view_projection`) | `g2t/gfx/mesh.hpp`, `g2t/gfx/instance.hpp`, `g2t/gfx/camera.hpp` |
 | Liste de rendu d'une frame : culling, regroupement par maillage, sans allocation, dépassement compté (`gfx::DrawList`, `DrawBatch`, `DrawStats`) | `g2t/gfx/draw_list.hpp` |
 | Dessiner le monde 3D : lumière (`Lighting`), ciel (`Sky`), brouillard (`Fog`), un appel instancié par maillage puis le ciel (`gfx::SceneRenderer`, `FrameParams`, `RenderCounters`) ; shader `shaders/lit.glsl` | `g2t/gfx/scene_renderer.hpp` |
+| Modèles de la `Library` sur le GPU : silhouette d'abord, vrai modèle à son arrivée, quelques envois par frame (`view::ModelCache`, `find(id, variante)` → `ModelRef`) ; envoi vers `gfx::MeshStore` sans conversion (`StoreUploader`) | `g2t/view/model_cache.hpp` |
 | Assertions, logs | `g2t/core/assert.hpp`, `g2t/core/log.hpp` |
 | *Outils (JS)* — construire un modèle 3D par programme : formes (`box`, `cylinder`, `extrude`, `prism`, `beam`, `lathe`, `repeat`), `Mesh` (déplacer, tourner, fusionner), faces plates et couleurs de sommets (`toArrays`), écriture `.glb` optimisée (`writeMesh`, `writeGlb`) | `tools/assets/modeling/` |
 | *Outils (JS)* — voir tous les modèles et variantes, leurs chiffres et l'échelle (`just gallery`, Vite + three.js, outil de développement jamais livré) | `tools/gallery/` |
