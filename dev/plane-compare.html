@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Plane compare (dev)</title>
+    <style>
+      html, body { margin: 0; background: #111; color: #ddd; font: 13px system-ui, sans-serif; }
+      canvas { display: block; }
+      #labels { position: absolute; inset: 0; pointer-events: none; }
+      #labels div { position: absolute; padding: 2px 6px; background: #000a; }
+    </style>
+  </head>
+  <body>
+    <!--
+      Dev-only page (not part of the build): renders plane models side by side
+      exactly as the game places them (Entity3D.normalize + scale 3).
+      Run `bun run dev`, open /dev/plane-compare.html
+      Query params:
+        models=src,new        columns: src (Sketchfab source), new (public/assets/models/plane.glb),
+                              or any URL of a .glb/.gltf
+        views=game,back,side,top,front,three   rows
+        light=game|lit         game = AmbientLight(1) only, like the game; lit = adds a sun
+        w=, h=                 size of one cell in px
+        zoom=                  magnification of the non-game views
+    -->
+    <div id="labels"></div>
+    <script type="module" src="./plane-compare.js"></script>
+  </body>
+</html>

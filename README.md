@@ -32,14 +32,19 @@ bun run optimize:models  # régénérer les modèles 3D (nécessite ImageMagick)
 - `public/assets/` — modèles 3D optimisés (`.glb`, meshopt) et planche de l'explosion
 - `assets-src/models/` — modèles sources, non servis
 - `scripts/optimize-models.mjs` — génère `plane.glb` et `tower.glb` depuis les sources
+  (`scripts/plane-model.mjs` : géométrie de l'avion)
+- `dev/plane-compare.html` — page de dev (hors build) : compare l'avion source et
+  `plane.glb` côte à côte, placés comme dans le jeu (`bun run dev`, puis
+  `/dev/plane-compare.html`)
 
 ## Modèles 3D
 
 Les fichiers servis sont générés par `bun run optimize:models` : ne pas les
 modifier à la main.
 
-- **Avion** : simplifié d'environ 198k à environ 10k triangles (meshoptimizer), couleurs
-  transférées depuis le modèle source.
+- **Avion** : reconstruit en low-poly (~5k triangles, ~43 Ko, un matériau, couleurs
+  par sommet) à partir de mesures du modèle source (~198k triangles) : mêmes
+  proportions, même boîte englobante, livrée reprise de sa palette.
 - **Tour** : reconstruite en volume texturé de 58 triangles, aux dimensions
   mesurées sur le modèle source, avec la bande de façade d'origine (64×512 WebP).
 
@@ -47,7 +52,8 @@ modifier à la main.
 
 - *boeing 767* par [1883](https://sketchfab.com/1883) —
   [Sketchfab](https://sketchfab.com/3d-models/boeing-767-5c79b4502bb9415a9ce5aa30d93767af),
-  licence [CC-BY-4.0](http://creativecommons.org/licenses/by/4.0/)
+  licence [CC-BY-4.0](http://creativecommons.org/licenses/by/4.0/) ;
+  `plane.glb` en est une version modifiée (reconstruite en low-poly)
 - Tour : reconstruite à partir d'un modèle de tour dont la source et la licence
   ne sont pas documentées dans le dépôt
 - Police Fixel (MacPaw)
