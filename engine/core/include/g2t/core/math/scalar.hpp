@@ -3,6 +3,7 @@
 #include <g2t/core/types.hpp>
 
 #include <cmath>
+#include <concepts>
 #include <numbers>
 
 namespace g2t {
@@ -28,9 +29,17 @@ inline constexpr f32 kTau = 2.0f * kPi;
     return clamp(value, 0.0f, 1.0f);
 }
 
-// Works for any type with + - and * by a scalar: f32 and the vectors.
-// Not clamped: t outside [0, 1] extrapolates, which overshooting easings rely on.
+// A value that blends linearly, component by component: f32 and the vectors,
+// not quaternions (they need slerp).
 template <typename T>
+concept Blendable = requires(T a, f32 s) {
+    { a + a } -> std::same_as<T>;
+    { a - a } -> std::same_as<T>;
+    { a * s } -> std::same_as<T>;
+};
+
+// Not clamped: t outside [0, 1] extrapolates, which overshooting easings rely on.
+template <Blendable T>
 [[nodiscard]] constexpr T lerp(const T& from, const T& to, f32 t) noexcept {
     return from + (to - from) * t;
 }

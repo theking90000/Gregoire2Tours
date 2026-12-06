@@ -57,6 +57,11 @@ autre avec un ressort, et le rendu reste identique que l'écran tourne à 30, 60
 - **Lissage** : `damp` (décroissance exponentielle) et `smooth_damp` (ressort
   critiquement amorti, sans dépassement), pour scalaires, vecteurs, angles et
   quaternions.
+  *Mise en œuvre* : `damp` se règle par une demi-vie (secondes), plus parlante qu'un
+  taux. `smooth_damp` reprend la formule de Gems 4 mais avec la vraie exponentielle au
+  lieu de son approximation polynomiale : le pas devient exact, donc indépendant du
+  framerate au bit près, et le surcoût est négligeable. Le garde-fou anti-dépassement
+  d'Unity n'est pas repris : depuis le repos, un ressort critique ne dépasse jamais.
 - **Ressorts** : paramétrés par **fréquence** (Hz) et **taux d'amortissement**
   (< 1 = rebond, 1 = critique), résolus de façon stable même avec un grand `dt`.
 - **Tweens et timelines** sans allocation pendant le jeu : capacité fixe, objets
@@ -114,6 +119,22 @@ const f32 x = lerp(start, end, ease(Ease::BackOut, elapsed / duration));
 const f32 y = kCssEaseInOut(progress);
 ```
 
+- `anim/smooth.hpp` : lissage indépendant du framerate (solutions exactes, pas
+  d'approximation par frame).
+  - `damp(current, target, half_life, dt)` : décroissance exponentielle, la moitié de la
+    distance restante toutes les `half_life` secondes ; pour tout type `Blendable`
+    (`f32`, `Vec2/3/4` ; concept défini dans `core/math/scalar.hpp`) et `Quat` (slerp) ;
+    `damp_angle` pour un angle.
+  - `smooth_damp(current, target, velocity&, smooth_time, dt)` : ressort critiquement
+    amorti (Game Programming Gems 4 / Unity, sans vitesse max) ; l'appelant garde
+    `velocity` entre les frames. Versions `Blendable`, `smooth_damp_angle`, et `Quat`
+    (vitesse en `Vec4`, à démarrer à zéro).
+
+```cpp
+camera = damp(camera, plane_position, 0.15f, dt);
+bank   = smooth_damp_angle(bank, target_bank, bank_velocity, 0.3f, dt);
+```
+
 ## Tâches
 
 - [x] T1 — **Maths de base** : `Vec2`, `Vec3`, `Vec4`, `Quat`, `Mat4` ; `lerp`,
@@ -124,7 +145,7 @@ const f32 y = kCssEaseInOut(progress);
 - [x] T2 — **Module `anim` et easing** : création du module, toutes les fonctions
   d'easing, `cubic_bezier`, énumération `Ease`. *(critère : tests : f(0)=0, f(1)=1,
   symétrie in/out, monotonie là où elle est attendue)*
-- [ ] T3 — **Lissage** : `damp` et `smooth_damp` pour `f32`, vecteurs, angles,
+- [x] T3 — **Lissage** : `damp` et `smooth_damp` pour `f32`, vecteurs, angles,
   quaternions. *(critère : test qui fait tourner le même lissage à 30, 60 et 144 Hz et
   vérifie que les trajectoires coïncident)*
 - [ ] T4 — **Ressorts** : `Spring<T>` (fréquence, amortissement). *(critère : stable
