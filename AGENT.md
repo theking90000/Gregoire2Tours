@@ -399,7 +399,11 @@ private:
   partage… **Pas d'Embind.**
 - Pas de multithreading Wasm pour l'instant (évite d'exiger les en-têtes COOP/COEP chez
   l'hébergeur).
-- Le site est servi sous la base **`/greg/`**.
+- Le site est servi sous la base **`/greg/`** par défaut. Elle se change par
+  commande (`just build /jeu/`, `just web /jeu/`) ou avec la variable
+  d'environnement `G2T_WEB_BASE` ; `just` la passe à la fois à Vite et à CMake
+  (`G2T_WEB_BASE`, chemin des assets compilé dans le Wasm), et reconfigure le build
+  web quand elle change. Elle doit commencer et finir par `/`.
 - Les **assets du jeu** (`assets/` du dépôt) sont servis sous `/greg/assets/` par le
   greffon `g2t-game-assets` de `web/vite.config.ts` en dev, et copiés dans
   `dist/assets/` par `just build`. Un fichier absent répond un vrai 404, jamais la page

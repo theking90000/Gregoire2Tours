@@ -2,7 +2,8 @@ g2t_add_module(platform DEPS g2t::core g2t::input PRIVATE_DEPS sokol)
 
 # Where FileLoader finds the assets by default (platform::default_asset_root()).
 # In the browser: under the site's base, which must match `base` in
-# web/vite.config.ts.
+# web/vite.config.ts. `just web` / `just build` pass the same value to both
+# (G2T_WEB_BASE, default /greg/).
 set(G2T_WEB_BASE "/greg/" CACHE STRING "URL path the web build is served under")
 if(EMSCRIPTEN)
     set(_g2t_asset_root "${G2T_WEB_BASE}assets/")

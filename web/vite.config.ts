@@ -50,7 +50,9 @@ function gameAssets(): Plugin {
 }
 
 export default defineConfig({
-  base: "/greg/",
+  // Set by `just web` / `just build` (G2T_WEB_BASE); must match the base the
+  // Wasm build was configured with (engine/platform/CMakeLists.txt).
+  base: process.env.G2T_WEB_BASE ?? "/greg/",
   plugins: [gameAssets()],
   build: {
     outDir: "../dist",

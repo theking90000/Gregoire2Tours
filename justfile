@@ -6,6 +6,11 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 # (works with emsdk and with Homebrew's emscripten).
 export EMSCRIPTEN_ROOT := env("EMSCRIPTEN_ROOT", `em-config EMSCRIPTEN_ROOT 2>/dev/null || true`)
 
+# URL path the web build is served under (the game reads its assets under
+# <base>assets/). Change it per command: `just build /jeu/`, `just web /jeu/`,
+# or for every command with the G2T_WEB_BASE environment variable.
+web_base := env("G2T_WEB_BASE", "/greg/")
+
 # Show the available commands
 default:
     @just --list
@@ -17,23 +22,32 @@ dev: (run "native-debug")
 run preset="native-debug": (compile preset)
     ./build/{{preset}}/app/g2t
 
-# Configure (first time only) and build a CMake preset
-compile preset:
-    [ -f build/{{preset}}/build.ninja ] || cmake --preset {{preset}}
+# Configure (first time, or when the web base changes) and build a CMake preset
+compile preset base=web_base: (check-base base)
+    #!/usr/bin/env bash
+    set -euo pipefail
+    dir=build/{{preset}}
+    if [[ "{{preset}}" == web* ]]; then
+        if [ ! -f "$dir/build.ninja" ] || ! grep -qxF "G2T_WEB_BASE:STRING={{base}}" "$dir/CMakeCache.txt"; then
+            cmake --preset {{preset}} -DG2T_WEB_BASE={{base}}
+        fi
+    else
+        [ -f "$dir/build.ninja" ] || cmake --preset {{preset}}
+    fi
     cmake --build --preset {{preset}}
 
 # Web dev loop: rebuild web-webgpu on change + Vite dev server (reachable from the LAN)
-web: web-deps (compile "web-webgpu")
+web base=web_base: web-deps (compile "web-webgpu" base)
     #!/usr/bin/env bash
     set -euo pipefail
     trap 'kill 0' EXIT
     watchexec --postpone --watch engine --watch game --watch app --watch shaders --watch cmake \
         --exts cpp,hpp,glsl,cmake,txt -- cmake --build --preset web-webgpu &
-    (cd web && bun run dev)
+    (cd web && G2T_WEB_BASE={{base}} bun run dev)
 
-# Release web build (WebGPU + WebGL2) → dist/, served under /greg/
-build: web-deps (compile "web-webgpu") (compile "web-webgl2")
-    cd web && bun run build
+# Release web build (WebGPU + WebGL2) → dist/, served under the base (default /greg/)
+build base=web_base: web-deps (compile "web-webgpu" base) (compile "web-webgl2" base)
+    cd web && G2T_WEB_BASE={{base}} bun run build
 
 # Run the doctest suites and the asset tools' tests
 test: (compile "native-debug") test-assets
@@ -71,6 +85,10 @@ plane *args: asset-deps
 # Delete every build directory
 clean:
     rm -rf build dist web/src/generated
+
+[private]
+check-base base:
+    [[ "{{base}}" == /* && "{{base}}" == */ ]] || { echo "web base must start and end with /, e.g. /greg/ (got: {{base}})" >&2; exit 1; }
 
 [private]
 web-deps:
