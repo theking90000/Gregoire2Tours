@@ -150,7 +150,7 @@ besoin (pas forcément terminés).
 | C19 | Outils de debug | C01 | À planifier | — |
 | C20 | Plateforme et performance | — | À planifier | — |
 | C21 | Affichage bord à bord et zones sûres | C03 | Terminé | [C21](chantiers/C21-bord-a-bord.md) |
-| C22 | Atelier de modèles 3D | C02 | En cours | [C22](chantiers/C22-atelier-modeles.md) |
+| C22 | Atelier de modèles 3D | C02 | Terminé | [C22](chantiers/C22-atelier-modeles.md) |
 
 ### C01 — Rendu 3D et scène
 Caméra perspective, éclairage simple (directionnel + ambiant teinté), brouillard de
@@ -371,6 +371,11 @@ du catalogue), puis campagne et canyon.
 ## 7. Idées et dettes
 
 À trier lors de la planification des chantiers concernés.
+
+- **Modèles à étoffer** (remarque de l'utilisateur à la fin de C22) : les premiers
+  modèles sont un peu « faibles » ; les améliorer et en ajouter selon les besoins, avec
+  l'atelier C22 (`docs/GUIDE-MODELES.md`) : obstacles de C08 (ponts, viaducs, câbles…),
+  décor et biomes de C16. Prévoir une tâche « modèles » dans ces fiches.
 
 - Classement en ligne (bien plus tard).
 - Éditeur de segments (si l'écriture des segments en données devient pénible).

@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| En cours | J1 (atelier et premiers modèles), servira en J2 et J5 | C02 |
+| Terminé | J1 (atelier et premiers modèles), servira en J2 et J5 | C02 |
 
 ## Objectif
 
@@ -459,3 +459,7 @@ référence technique.
   relancer) ; le critère `rg -i "trade|wtc|tower"` trouve aussi le château d'eau
   (`scenery.water-tower`), sans rapport. Reste : validation finale du chantier par
   l'utilisateur (statut toujours « En cours »).
+- 2026-12-06 — **Chantier terminé**, validé par l'utilisateur : galerie, vue couloirs,
+  import et guide (guide lu, pas encore essayé). Il précise que les modèles actuels
+  sont un peu « faibles » : ils seront améliorés et complétés selon les besoins (C08,
+  C16), avec cet atelier (voir roadmap §7).
