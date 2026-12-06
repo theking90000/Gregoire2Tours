@@ -239,8 +239,12 @@ animées** via C04. HUD : score, pièces, multiplicateur, jauges de power-ups, p
 façon Subway Surfers) : derrière le menu, la scène du début de la partie est déjà
 affichée et vivante (l'avion au départ, le biome tiré au sort, caméra de
 présentation) ; les menus sont une surcouche. « Jouer » retire la surcouche et la
-caméra rejoint sa place de jeu, sans écran de transition. Jouer, Hangar / Boutique,
-Missions,
+caméra rejoint sa place de jeu, sans écran de transition.
+**Hangar à côté de la piste** (idée de l'utilisateur, à affiner en planifiant C13) :
+sur l'écran titre, l'avion attend sur la piste, vu de côté. Un swipe (ou un bouton)
+fait tourner la caméra vers un hangar voisin, dans la même scène, sans chargement :
+changer d'avion, voir ses statistiques, livrées (C15). Le chemin inverse ramène sur la
+piste, prêt à jouer. Jouer, Hangar / Boutique, Missions,
 Réglages (son, qualité graphique, contrôles), Crédits. Pause, game over (relance par
 jeton, récapitulatif des gains). Transitions entre écrans.
 
