@@ -150,6 +150,7 @@ besoin (pas forcément terminés).
 | C19 | Outils de debug | C01 | À planifier | — |
 | C20 | Plateforme et performance | — | À planifier | — |
 | C21 | Affichage bord à bord et zones sûres | C03 | Terminé | [C21](chantiers/C21-bord-a-bord.md) |
+| C22 | Atelier de modèles 3D | C02 | Brouillon | [C22](chantiers/C22-atelier-modeles.md) |
 
 ### C01 — Rendu 3D et scène
 Caméra perspective, éclairage simple (directionnel + ambiant teinté), brouillard de
@@ -288,20 +289,29 @@ les **zones sûres** (marges cachées par l'encoche et les barres) : le décor e
 partout, l'interface (C12) et le cadrage de la caméra (C01) en tiennent compte.
 Placé avant C01, dont le cadrage dépend de la vraie taille d'écran.
 
+### C22 — Atelier de modèles 3D
+Demandé par l'utilisateur pendant C02 : un environnement pour créer, modifier et
+ajouter des modèles tout au long du projet. Bibliothèque de modelage par programme
+(formes de base, palette, faces plates), modèles paramétrés avec variantes, liste
+unique des modèles qui produit modèles, silhouettes et catalogue, garde-fous
+(triangles, dimensions), **galerie** dans le navigateur, import d'un modèle fait à la
+main. Livre les premiers immeubles et obstacles inventés et remplace la tour
+temporaire. C16 et C15 s'en serviront.
+
 ---
 
 ## 5. Jalons
 
 | Jalon | Résultat attendu | Chantiers (ou parties) |
 |---|---|---|
-| **J1 — Prototype gris jouable** | On vole sur la grille 3×3, on esquive des cubes, on s'écrase, on voit la distance. Animations déjà fluides. | C01, C02 (base), C03, C04, C21, C05, C06, C07 (base), C19 (base) |
+| **J1 — Prototype gris jouable** | On vole sur la grille 3×3, on esquive des cubes, on s'écrase, on voit la distance. Animations déjà fluides. | C01, C02 (base), C22, C03, C04, C21, C05, C06, C07 (base), C19 (base) |
 | **J2 — Le monde** | Génération par segments, plusieurs obstacles, difficulté, premier biome habillé | C07, C08, C09, C16 (1 biome) |
 | **J3 — La poursuite** | Chasseur, pièces, premiers power-ups, effets | C10, C11, C18, C17 (base) |
 | **J4 — Le jeu complet** | Interface, menus, HUD, progression, sauvegarde | C12, C13, C14, C20 |
 | **J5 — Contenu** | Boutique, avions et livrées, missions, autres biomes | C15, C11 (reste), C16 (autres biomes) |
 
 Jalon courant : **J1**. Ordre dans J1 : **C04** (il apporte aussi la bibliothèque
-mathématique dont tout le reste a besoin) → C03 → C21 → C02 → C01 → C05 → C06 → C07 (base)
+mathématique dont tout le reste a besoin) → C03 → C21 → C02 → C22 → C01 → C05 → C06 → C07 (base)
 → C19 (base). Les biomes (C16) attendent J2 : on habille le monde une fois qu'on sait
 que le jeu est agréable à jouer.
 

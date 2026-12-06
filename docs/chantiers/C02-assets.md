@@ -20,8 +20,7 @@ Quand le chantier est fini :
   modèles indispensables sont là ;
 - les autres modèles arrivent en arrière-plan, et la console le montre ;
 - la console liste le catalogue chargé (modèles, triangles, dimensions) ;
-- `just assets` régénère tous les modèles à l'identique ;
-- les modèles produits se regardent dans une visionneuse glTF.
+- `just assets` régénère les modèles, les silhouettes et le catalogue à l'identique.
 
 On ne les voit pas encore dans le jeu : c'est C01.
 
@@ -38,12 +37,14 @@ On ne les voit pas encore dans le jeu : c'est C01.
   pour chaque modèle ;
 - le **catalogue** décrit en données : identifiant, fichier, catégorie, dimensions de
   collision, variantes ;
-- le pipeline `tools/assets/`, étendu pour produire plusieurs modèles et le catalogue ;
-- un **premier jeu de modèles** pour J1 : l'avion de ligne actuel et quelques
-  immeubles et obstacles génériques **inventés**, low-poly, en couleurs de sommets ;
+- le pipeline `tools/assets/`, étendu pour produire le catalogue et le fichier des
+  silhouettes à partir des modèles **existants** : l'avion et, **temporairement**, la
+  tour (voir Décisions) ;
 - la progression affichée par l'écran de chargement de la coque web.
 
 **Hors périmètre** (et chantier qui s'en charge) :
+- l'atelier de modèles (bibliothèque de modelage, galerie, garde-fous), les premiers
+  immeubles et obstacles inventés et le remplacement de la tour (C22) ;
 - l'envoi au GPU et l'affichage des modèles, dont l'aspect « flou » des silhouettes et
   le fondu vers le vrai modèle (C01, effets plus poussés en C18) ;
 - le choix de ce qu'il faut précharger selon les segments à venir (C07, qui utilisera
@@ -61,9 +62,13 @@ On ne les voit pas encore dans le jeu : c'est C01.
 - **Plus de modèles tirés de bâtiments ou d'événements réels.** La tour actuelle
   (`tower.glb`) est reconstruite à partir d'un modèle du World Trade Center, avec sa
   texture de façade. Dans un jeu où un avion de ligne heurte des immeubles, cela
-  renvoie directement au 11 septembre. Elle est donc supprimée, avec sa source dans
-  `assets-src/`, et remplacée par des immeubles génériques générés par script, comme le
-  prévoit déjà C16. L'avion reste un avion de ligne générique avec une livrée inventée.
+  renvoie directement au 11 septembre. Elle sera donc supprimée, avec sa source dans
+  `assets-src/`, et remplacée par des immeubles génériques générés par script.
+  **Révisé le 2026-12-06 à la demande de l'utilisateur** : la création de modèles
+  passe dans un chantier dédié (C22). D'ici là, la tour reste **temporairement**, sous
+  l'identifiant neutre `building.tall`, non indispensable, et marquée comme temporaire
+  dans les outils. C22 remplace son fichier sans changer l'identifiant, puis supprime la
+  tour et sa source. C02 ne crée aucun nouveau modèle. L'avion reste un avion de ligne générique avec une livrée inventée.
   On ne le présente pas comme un modèle précis.
 - **Le catalogue est un fichier JSON produit par les outils** (`assets/catalog.json`),
   à côté des `.glb`. Une seule source de vérité : le script qui génère un modèle écrit
@@ -256,14 +261,17 @@ On ne les voit pas encore dans le jeu : c'est C01.
   silhouette associée, dimensions de collision (boîte mesurée par défaut, ajustable),
   variantes ; validation au chargement.
   *(critère : tests, dont un catalogue invalide refusé avec un message lisible)*
-- [ ] ⏸ **Pause : validation par l'utilisateur avant T4** (liste et style des premiers
-  modèles inventés).
-- [ ] T4 — **Pipeline et premiers modèles** : `just assets` produit l'avion de ligne et
-  les premiers immeubles et obstacles inventés, leurs silhouettes regroupées dans un
-  seul fichier, puis écrit `catalog.json`. Suppression
-  de `tower.glb` et de sa source. *(critère : même entrée, mêmes octets ; tailles et
-  triangles journalisés ; modèles vérifiés par l'utilisateur dans une visionneuse
-  glTF)*
+- [ ] ⏸ **Pause : feu vert de l'utilisateur avant T4** (périmètre de T4 révisé le
+  2026-12-06).
+- [ ] T4 — **Catalogue et silhouettes produits par le pipeline** : une petite liste des
+  modèles dans `tools/assets/` (identifiant, catégorie, indispensable, modèle produit),
+  que C22 étendra. `just assets` produit, en plus des modèles actuels, le fichier
+  unique des silhouettes (une boîte de la couleur moyenne du modèle) et
+  `assets/catalog.json`, avec les boîtes et triangles mesurés. Contenu :
+  `plane.airliner` (indispensable) et `building.tall` = la tour actuelle, **temporaire**
+  (non indispensable, pour exercer le streaming). Aucun nouveau modèle.
+  *(critère : même entrée, mêmes octets ; le catalogue produit passe la validation de
+  `Catalog::parse` dans un test ; tailles et triangles journalisés)*
 - [ ] T5 — **Chargement au démarrage** : le catalogue, les silhouettes et les modèles
   indispensables sont chargés avant le premier écran. La progression est envoyée à
   l'écran de chargement du navigateur (pont web) et journalisée en natif. Un message
@@ -286,21 +294,19 @@ On ne les voit pas encore dans le jeu : c'est C01.
 - Les autres modèles arrivent ensuite en arrière-plan ; chaque modèle a sa silhouette
   disponible dès le départ.
 - La console liste les modèles chargés, avec leurs triangles et leurs dimensions.
-- Les nouveaux modèles sont inventés, cohérents avec le style low-poly, et validés par
-  l'utilisateur dans une visionneuse.
-- Plus aucun asset tiré du World Trade Center dans le dépôt (sources comprises).
+- Le catalogue et les silhouettes sont produits par `just assets`. La tour y figure
+  encore, marquée temporaire : son remplacement et sa suppression sont un critère de
+  fin de C22.
 - `just test` passe.
 
 ## Risques et questions ouvertes
 
-- **Lecture du JSON** : si jsmn (dans cgltf) est trop rudimentaire pour un catalogue
-  lisible, il faudra une petite bibliothèque de plus.
 - **Taille du téléchargement sur mobile** : à mesurer en T5 (cible : quelques dizaines
   de Ko pour les indispensables).
 - **Streaming encore peu sollicité en J1** : avec peu de modèles, tout arrivera presque
   aussitôt. La latence simulée (T6) sert à vérifier que ça tient quand le monde
   grandira.
-- **Historique git** : supprimer la tour du dépôt ne l'efface pas de l'historique.
+- **Historique git** : supprimer la tour du dépôt (C22) ne l'efface pas de l'historique.
   Le réécrire n'est pas prévu ; à décider avec l'utilisateur avant toute publication
   du dépôt.
 - **Crédits** : l'avion actuel est dérivé d'un modèle Sketchfab sous CC-BY (crédité dans
@@ -333,3 +339,10 @@ On ne les voit pas encore dans le jeu : c'est C01.
   - `-Wmissing-designated-field-initializers` et clang-tidy
     (`readability-redundant-member-init`) se contredisent sur un membre initialisé à
     vide : `{}` plus un `NOLINT` (voir `tests/assets/catalog_tests.cpp`).
+- 2026-12-06 — Périmètre révisé avec l'utilisateur : la création de modèles devient un
+  chantier dédié, C22 (atelier de modèles, brouillon). T4 ne produit plus que le
+  catalogue et les silhouettes des modèles existants ; la tour reste temporairement
+  (`building.tall`) jusqu'à C22. C02 est terminé avant C22. T4 attend le feu vert de
+  l'utilisateur. Toujours à confirmer : yyjson, format du catalogue (variantes,
+  collision par variante, `triangles` obligatoire, silhouette désignée par son nom),
+  racine native des assets (noté en §7 de la roadmap, paquet natif).
