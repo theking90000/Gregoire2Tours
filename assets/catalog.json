@@ -33,6 +33,22 @@
           "triangles": 58
         }
       ]
+    },
+    {
+      "id": "building.mid",
+      "category": "building",
+      "essential": true,
+      "variants": [
+        {
+          "file": "models/building-mid-a.glb",
+          "silhouette": "building.mid",
+          "bounds": {
+            "min": [-11.601, 0, -9.202],
+            "max": [11.601, 44.1, 9.202]
+          },
+          "triangles": 486
+        }
+      ]
     }
   ]
 }

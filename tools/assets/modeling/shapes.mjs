@@ -1,0 +1,137 @@
+/**
+ * Basic shapes of the modeling library. Each returns a Mesh (mesh.mjs) in
+ * metres, its base resting on `at` (centre of the base, default the origin).
+ *
+ * Colours are palette roles (palette.mjs). `color` paints the sides; `top`
+ * and `bottom` paint the caps, or leave them out with `false`. Bottoms are
+ * left out by default: most shapes stand on something, and a face nobody
+ * sees still costs triangles.
+ *
+ *   box({ size: [20, 30, 15], color: "facade", top: "roof" })
+ *   box({ size: [20, 30, 15], topScale: 0.8 })           // narrows with height
+ *   cylinder({ radius: 2, height: 4, sides: 8, at: [3, 30, 0], color: "metal" })
+ *   extrude([[0, 0], [10, 0], [10, 6], [4, 6], [0, 10]], { height: 12 })  // any contour, seen from above
+ *   prism([[-5, 0], [5, 0], [0, 3]], { length: 12 })      // a profile (x, y) pushed along z: gable roof
+ *   repeat(10, (i) => box({ … at: [0, i * 3, 0] }))       // one mesh from n copies
+ */
+import { Mesh, merge } from "./mesh.mjs";
+
+/* ------------------------------------------------------------------ contours */
+
+// Contours are lists of [x, z] points, seen from above, in any order of turn.
+const crossY = (u, v) => u[1] * v[0] - u[0] * v[1];
+
+/** Twice the signed area of a contour, positive when its caps face +y in extrude's order. */
+function signedArea(contour) {
+  let s = 0;
+  for (let i = 0; i < contour.length; i++) {
+    const a = contour[i], b = contour[(i + 1) % contour.length];
+    s += a[1] * b[0] - a[0] * b[1];
+  }
+  return s;
+}
+
+function insideTriangle(p, a, b, c) {
+  const d1 = crossY([b[0] - a[0], b[1] - a[1]], [p[0] - a[0], p[1] - a[1]]);
+  const d2 = crossY([c[0] - b[0], c[1] - b[1]], [p[0] - b[0], p[1] - b[1]]);
+  const d3 = crossY([a[0] - c[0], a[1] - c[1]], [p[0] - c[0], p[1] - c[1]]);
+  return d1 >= 0 && d2 >= 0 && d3 >= 0;
+}
+
+/** Ear clipping of a simple contour already in cap order: triangles as index triples. */
+function triangulate(contour) {
+  const left = contour.map((_, i) => i);
+  const out = [];
+  let guard = 0;
+  while (left.length > 3) {
+    if (guard++ > 10000) throw new Error("extrude: the contour crosses itself");
+    let clipped = false;
+    for (let k = 0; k < left.length; k++) {
+      const i = left[(k + left.length - 1) % left.length], j = left[k], l = left[(k + 1) % left.length];
+      const a = contour[i], b = contour[j], c = contour[l];
+      if (crossY([b[0] - a[0], b[1] - a[1]], [c[0] - b[0], c[1] - b[1]]) <= 1e-12) continue; // reflex
+      if (left.some((m) => m !== i && m !== j && m !== l && insideTriangle(contour[m], a, b, c))) continue;
+      out.push([i, j, l]);
+      left.splice(k, 1);
+      clipped = true;
+      break;
+    }
+    if (!clipped) throw new Error("extrude: the contour crosses itself");
+  }
+  out.push(left);
+  return out;
+}
+
+/** Regular polygon of `sides` corners on a circle of `radius`, first corner at `rotation` (radians). */
+export function regularPolygon(sides, radius, rotation = 0) {
+  if (!(sides >= 3)) throw new Error(`regularPolygon: needs at least 3 sides, got ${sides}`);
+  return Array.from({ length: sides }, (_, k) => {
+    const a = rotation + (2 * Math.PI * k) / sides;
+    return [radius * Math.cos(a), radius * Math.sin(a)];
+  });
+}
+
+/* ------------------------------------------------------------------ shapes */
+
+/**
+ * Extrusion of a contour ([x, z] points seen from above, convex or not) from
+ * y = 0 up to `height`. `topScale` narrows (< 1) or widens the top contour
+ * about the contour's origin.
+ */
+export function extrude(contour, { height, at = [0, 0, 0], topScale = 1, color = "facade", top = color, bottom = false } = {}) {
+  if (!(height > 0)) throw new Error(`extrude: height must be > 0, got ${height}`);
+  if (contour.length < 3) throw new Error(`extrude: a contour needs at least 3 points, got ${contour.length}`);
+  const area = signedArea(contour);
+  if (Math.abs(area) < 1e-12) throw new Error("extrude: the contour has no area");
+  const c = area > 0 ? contour : [...contour].reverse();
+  const [x, y, z] = at;
+  const low = c.map(([u, v]) => [x + u, y, z + v]);
+  const high = c.map(([u, v]) => [x + u * topScale, y + height, z + v * topScale]);
+  const mesh = new Mesh();
+  for (let i = 0; i < c.length; i++) {
+    const j = (i + 1) % c.length;
+    mesh.quad(low[i], low[j], high[j], high[i], color);
+  }
+  if (top || bottom) {
+    const tris = triangulate(c);
+    if (top) for (const [i, j, l] of tris) mesh.triangle(high[i], high[j], high[l], top);
+    if (bottom) for (const [i, j, l] of tris) mesh.triangle(low[l], low[j], low[i], bottom);
+  }
+  return mesh;
+}
+
+/** Box of `size` [width (x), height (y), depth (z)], base centred on `at`. */
+export function box({ size, at = [0, 0, 0], topScale = 1, color = "facade", top = color, bottom = false }) {
+  const [w, h, d] = size;
+  if (!(w > 0 && d > 0)) throw new Error(`box: size must be positive, got [${size}]`);
+  const contour = [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]];
+  return extrude(contour, { height: h, at, topScale, color, top, bottom });
+}
+
+/**
+ * Upright cylinder with `sides` flat faces (a prism with few sides). A face,
+ * not a corner, faces +z and +x when `sides` is a multiple of 4.
+ */
+export function cylinder({ radius, height, sides = 8, at = [0, 0, 0], radiusTop = radius, color = "metal", top = color, bottom = false }) {
+  if (!(radius > 0)) throw new Error(`cylinder: radius must be > 0, got ${radius}`);
+  return extrude(regularPolygon(sides, radius, Math.PI / sides), {
+    height, at, topScale: radiusTop / radius, color, top, bottom,
+  });
+}
+
+/**
+ * A profile ([x, y] points, a section seen from the front) pushed along z
+ * over `length`, centred on `at`: gable roofs, wedges, cornice profiles.
+ * `ends` paints the two profile faces (false: open).
+ */
+export function prism(profile, { length, at = [0, 0, 0], color = "roof", ends = color }) {
+  // Extrude along y, then turn y into z: a rotation of +90° about x maps
+  // (x, y, z) to (x, -z, y), so the contour's second coordinate is -y.
+  const along = extrude(profile.map(([x, y]) => [x, -y]), { height: length, color, top: ends, bottom: ends });
+  return along.map(([x, y, z]) => [x + at[0], -z + at[1], y - length / 2 + at[2]]);
+}
+
+/** One mesh from `count` meshes made by `fn(i)`, i = 0 … count - 1. */
+export function repeat(count, fn) {
+  return merge(Array.from({ length: count }, (_, i) => fn(i)));
+}

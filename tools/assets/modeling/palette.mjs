@@ -1,0 +1,56 @@
+/**
+ * The game's colour palette (C22, decision 4: pastel). Models name a colour
+ * by its role ("facade", "glazing", "obstacle"…), never by a hex value, so
+ * the whole world can be retuned here.
+ *
+ * Pastel scenery, saturated obstacles: what the player must avoid stands out
+ * from what is only decor. Shown as a swatch board in the gallery
+ * (`just gallery`).
+ *
+ * Values are sRGB hex, as picked by eye; vertex colours are written in linear
+ * RGB (glTF), see linearColor().
+ */
+
+/** Role → { hex, group, note }. Groups only order the gallery's swatch board. */
+export const PALETTE = {
+  // Building walls: soft tints, one per building so that a street reads varied.
+  facade: { hex: "#EBDCC8", group: "buildings", note: "default wall, warm sand" },
+  "facade.blue": { hex: "#C8DAEA", group: "buildings", note: "wall, powder blue" },
+  "facade.rose": { hex: "#EDCBC5", group: "buildings", note: "wall, dusty rose" },
+  "facade.mint": { hex: "#CDE6D4", group: "buildings", note: "wall, mint" },
+  "facade.lilac": { hex: "#DCD3EC", group: "buildings", note: "wall, lilac" },
+  glazing: { hex: "#86A9CB", group: "buildings", note: "window bands" },
+  "glazing.dark": { hex: "#5F7E9F", group: "buildings", note: "shop fronts, lobbies, dark glass" },
+  trim: { hex: "#F8F4EC", group: "buildings", note: "cornices, ledges, frames, parapets" },
+  roof: { hex: "#A4A3AE", group: "buildings", note: "roof slabs" },
+  rooftop: { hex: "#C2BDB4", group: "buildings", note: "stair houses, machine rooms" },
+  metal: { hex: "#8E959F", group: "buildings", note: "tanks, masts, railings, air conditioners" },
+
+  // Obstacles: vivid, they must pop out of the pastel scenery.
+  obstacle: { hex: "#F0694B", group: "obstacles", note: "main obstacle colour, coral red" },
+  "obstacle.yellow": { hex: "#F7C548", group: "obstacles", note: "cranes, signals" },
+  "obstacle.white": { hex: "#FFFFFF", group: "obstacles", note: "stripes of masts and balloons" },
+  beacon: { hex: "#FF3B3B", group: "obstacles", note: "warning lights" },
+
+  // Scenery.
+  foliage: { hex: "#A3D18F", group: "scenery", note: "trees, hedges" },
+  trunk: { hex: "#A8835F", group: "scenery", note: "trunks, wood" },
+  water: { hex: "#94D3E3", group: "scenery", note: "water, pools" },
+  ground: { hex: "#DCD5C6", group: "scenery", note: "pavement, plinths" },
+};
+
+const srgbToLinear = (c) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+
+/** sRGB hex ("#RRGGBB") → linear RGB in [0, 1]. */
+export function hexToLinear(hex) {
+  if (!/^#[0-9a-fA-F]{6}$/.test(hex)) throw new Error(`"${hex}" is not a #RRGGBB colour`);
+  return [1, 3, 5].map((i) => srgbToLinear(parseInt(hex.slice(i, i + 2), 16) / 255));
+}
+
+/** Linear RGB of a palette role. Unknown roles are an error listing the known ones. */
+export function linearColor(role) {
+  const entry = PALETTE[role];
+  if (!entry)
+    throw new Error(`unknown palette colour "${role}" (known: ${Object.keys(PALETTE).join(", ")})`);
+  return hexToLinear(entry.hex);
+}

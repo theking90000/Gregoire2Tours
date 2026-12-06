@@ -20,19 +20,19 @@ const AXES = { width: 0, height: 1, length: 2 };
 /**
  * Scales `path` uniformly so that its bounding box measures the one dimension
  * given in `size` (e.g. `{ length: 48 }`, in metres), then moves it so that
- * the box is centred in x and z and rests on y = 0. Same file in, same bytes
- * out.
+ * the box is centred in x and z and rests on y = 0. Without `size`, the file
+ * is already in metres and is only moved. Same file in, same bytes out.
  */
 export async function fitModel(io, path, size) {
   const entries = Object.entries(size ?? {});
-  if (entries.length !== 1 || !(entries[0][0] in AXES) || !(entries[0][1] > 0))
+  if (size !== undefined && (entries.length !== 1 || !(entries[0][0] in AXES) || !(entries[0][1] > 0)))
     throw new Error(`${path}: size must be one of { width | height | length: metres }, got ${JSON.stringify(size)}`);
-  const [dimension, metres] = entries[0];
 
   const doc = await io.read(path);
   const scene = doc.getRoot().getDefaultScene() ?? doc.getRoot().listScenes()[0];
   const { min, max } = getBounds(scene);
-  const k = metres / (max[AXES[dimension]] - min[AXES[dimension]]);
+  // Without a size, the model is already in metres (C22 families): only recentred.
+  const k = size === undefined ? 1 : entries[0][1] / (max[AXES[entries[0][0]]] - min[AXES[entries[0][0]]]);
   // New world position: k * old + offset, with the base centre at the origin.
   const offset = [-k * (min[0] + max[0]) / 2, -k * min[1], -k * (min[2] + max[2]) / 2];
 

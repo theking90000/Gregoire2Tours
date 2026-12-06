@@ -10,7 +10,8 @@
  * - builder: the function of optimize-models.mjs that writes the file.
  * - file: the output, relative to assets/.
  * - size: one target dimension in metres ({ width | height | length }); the
- *   model is scaled uniformly to it and recentred (scale.mjs).
+ *   model is scaled uniformly to it and recentred (scale.mjs). Left out for
+ *   models built in metres (modeling library): they are only recentred.
  *
  * To be extended by C22 (model workshop): parameters, several variants per
  * id, triangle budgets.
@@ -35,5 +36,13 @@ export const MODELS = [
     builder: "tower",
     file: "models/tower.glb",
     size: { height: 150 },
+  },
+  {
+    // Trial building of the modeling library (C22), in metres: no size.
+    id: "building.mid",
+    category: "building",
+    essential: true,
+    builder: "building-mid",
+    file: "models/building-mid-a.glb",
   },
 ];

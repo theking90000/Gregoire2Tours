@@ -35,9 +35,13 @@ web: web-deps (compile "web-webgpu")
 build: web-deps (compile "web-webgpu") (compile "web-webgl2")
     cd web && bun run build
 
-# Run the doctest suites
-test: (compile "native-debug")
+# Run the doctest suites and the asset tools' tests
+test: (compile "native-debug") test-assets
     ctest --preset native-debug
+
+# Run the asset tools' tests (modeling library, model list, guards)
+test-assets: asset-deps
+    cd tools/assets && bun test
 
 # Format all C++ sources
 fmt:

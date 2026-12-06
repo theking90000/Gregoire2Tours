@@ -1,0 +1,8 @@
+/**
+ * The modeling library (C22): build a model from basic shapes in palette
+ * colours, merge it, write it as a .glb. See docs/chantiers/C22-atelier-modeles.md
+ * (« Interfaces ») and the families in tools/assets/families/.
+ */
+export { Mesh, merge, toArrays } from "./mesh.mjs";
+export { box, cylinder, extrude, prism, regularPolygon, repeat } from "./shapes.mjs";
+export { PALETTE, hexToLinear, linearColor } from "./palette.mjs";

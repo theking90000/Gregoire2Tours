@@ -93,11 +93,55 @@ Validées par l'utilisateur le 2026-12-06, avec les précisions notées.
 
 À remplir au fil des tâches.
 
-- `tools/assets/…` : bibliothèque de modelage, liste des modèles.
+- **Bibliothèque de modelage** (T1, `tools/assets/modeling/`, tout s'importe depuis
+  `modeling/index.mjs`) : mètres, y en haut, avant vers +z, triangles dans le sens
+  trigonométrique vus de l'extérieur. Les couleurs sont des **rôles de la palette**,
+  jamais des codes.
+
+  ```js
+  import { box, cylinder, extrude, prism, repeat, merge } from "../modeling/index.mjs";
+  const block = merge(
+    box({ size: [20, 30, 15], color: "facade", top: "roof" }),     // base centrée sur `at` (origine par défaut)
+    box({ size: [20, 30, 15], topScale: 0.8 }),                    // rétrécit avec la hauteur
+    cylinder({ radius: 1.6, height: 3, sides: 8, at: [6, 30, 0], color: "metal" }),
+    extrude([[0, 0], [10, 0], [10, 6], [4, 6], [0, 10]], { height: 12 }), // contour [x, z] vu du dessus, concave permis
+    prism([[-5, 0], [5, 0], [0, 3]], { length: 12 }),              // profil [x, y] poussé le long de z (toit à deux pans)
+    repeat(10, (i) => box({ size: [21, 1.6, 16], at: [0, 4 + 3.3 * i, 0], color: "glazing", top: false })),
+  ).rotateY(Math.PI / 2).translate([0, 0, 5]);                     // aussi scale(k | [kx, ky, kz]), map(fn), paint(rôle)
+  ```
+
+  - `color` peint les côtés, `top` / `bottom` les faces du haut et du bas, ou les
+    retirent avec `false` ; **pas de fond par défaut** (une face invisible coûte des
+    triangles). Le sens de parcours d'un contour est indifférent ; un contour qui se
+    croise est refusé.
+  - `Mesh` (`mesh.mjs`) : une liste de triangles `{ p: [a, b, c], color }` ;
+    `triangle`, `quad`, `map`, `translate`, `rotateY`, `scale` (un facteur négatif
+    retourne les faces pour qu'elles restent vers l'extérieur), `paint`, `bounds()`,
+    `triangleCount`. Les opérations rendent un nouveau maillage.
+  - `toArrays(mesh)` : positions, **une normale par face** (faces plates), couleurs
+    de sommets **linéaires** tirées de la palette, indices. Les coins partagés par des
+    faces coplanaires de même couleur sont fusionnés, les autres dupliqués.
+  - `modeling/glb.mjs` : `writeMesh(io, mesh, chemin, nom)` → `{ triangles, bytes }`
+    (un nœud, un matériau blanc, puis réordonnancement, quantification et compression
+    meshopt comme les autres modèles) ; `createIO()`, `meshDocument`, `writeGlb`,
+    `triangleCount`. Même maillage, mêmes octets.
+  - **Palette** (`modeling/palette.mjs`) : `PALETTE[rôle] = { hex, group, note }`
+    (sRGB) ; `linearColor(rôle)` ; un rôle inconnu est une erreur qui liste les rôles
+    connus. Rôles : `facade` (+ `.blue`, `.rose`, `.mint`, `.lilac`), `glazing`,
+    `glazing.dark`, `trim`, `roof`, `rooftop`, `metal` (immeubles) ; `obstacle`,
+    `obstacle.yellow`, `obstacle.white`, `beacon` (obstacles, vifs) ; `foliage`,
+    `trunk`, `water`, `ground` (décor).
+  - **Familles** (`tools/assets/families/<famille>.mjs`) : `DEFAULTS` (réglages
+    commentés) et `build(params) → Mesh`, en mètres. Première famille :
+    `building-mid.mjs` (immeuble d'essai).
+  - Un modèle construit en mètres n'a pas de `size` dans la liste :
+    `fitModel(io, chemin)` le recentre seulement (échelle 1).
+  - Tests : `just test-assets` (`bun test` dans `tools/assets/tests/`), lancé aussi
+    par `just test`.
 
 ## Tâches
 
-- [ ] T1 — **Bibliothèque de modelage** : formes de base, palette, faces plates,
+- [x] T1 — **Bibliothèque de modelage** : formes de base, palette, faces plates,
   fusion ; un modèle d'exemple. *(critère : tests `bun test` sur les formes et le
   déterminisme ; le modèle d'exemple passe `load_glb` côté C++)*
 - [ ] T2 — **Liste des modèles et garde-fous** : réglages, variantes, plafonds,

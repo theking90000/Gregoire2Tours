@@ -1,0 +1,162 @@
+// Shapes, flat faces, palette and determinism of the modeling library.
+import { describe, expect, test } from "bun:test";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+  Mesh, PALETTE, box, cylinder, extrude, linearColor, merge, prism, repeat, toArrays,
+} from "../modeling/index.mjs";
+import { createIO, writeMesh } from "../modeling/glb.mjs";
+import { build as buildingMid } from "../families/building-mid.mjs";
+
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+
+/** Signed volume (positive when every face points outwards). */
+function volume(mesh) {
+  let v = 0;
+  for (const { p } of mesh.triangles) v += dot(p[0], cross(p[1], p[2])) / 6;
+  return v;
+}
+
+/** True when every edge is shared by two faces in opposite directions. */
+function closed(mesh) {
+  const key = (p) => p.map((x) => x.toFixed(5)).join(",");
+  const edges = new Map();
+  for (const { p } of mesh.triangles)
+    for (let k = 0; k < 3; k++) {
+      const e = `${key(p[k])}>${key(p[(k + 1) % 3])}`;
+      edges.set(e, (edges.get(e) ?? 0) + 1);
+    }
+  for (const [e, n] of edges) {
+    const [a, b] = e.split(">");
+    if (n !== 1 || edges.get(`${b}>${a}`) !== 1) return false;
+  }
+  return true;
+}
+
+describe("shapes", () => {
+  test("a closed box has 12 outward triangles and the right volume and bounds", () => {
+    const b = box({ size: [2, 3, 4], at: [1, 5, 0], bottom: "facade" });
+    expect(b.triangleCount).toBe(12);
+    expect(closed(b)).toBe(true);
+    expect(volume(b)).toBeCloseTo(24, 6);
+    expect(b.bounds()).toEqual({ min: [0, 5, -2], max: [2, 8, 2] });
+  });
+
+  test("a box without bottom keeps its sides outward", () => {
+    const b = box({ size: [2, 2, 2] });
+    expect(b.triangleCount).toBe(10);
+    for (const { p } of b.triangles) {
+      const n = cross(sub(p[1], p[0]), sub(p[2], p[0]));
+      const centre = p.reduce((s, v) => s.map((x, a) => x + v[a] / 3), [0, 0, 0]);
+      expect(dot(n, sub(centre, [0, 1, 0]))).toBeGreaterThan(0);
+    }
+  });
+
+  test("a contour gives the same solid in either turning order", () => {
+    const l = [[0, 0], [4, 0], [4, 1], [1, 1], [1, 3], [0, 3]]; // an L, not convex
+    for (const contour of [l, [...l].reverse()]) {
+      const m = extrude(contour, { height: 2, bottom: "facade" });
+      expect(closed(m)).toBe(true);
+      expect(volume(m)).toBeCloseTo(2 * 6, 6);
+    }
+  });
+
+  test("a self-crossing contour is refused", () => {
+    expect(() => extrude([[0, 0], [2, 2], [2, 0], [0, 2]], { height: 1 })).toThrow(/crosses itself|no area/);
+  });
+
+  test("a tapered cylinder narrows with height", () => {
+    const c = cylinder({ radius: 2, radiusTop: 1, height: 3, sides: 8, bottom: "metal" });
+    expect(closed(c)).toBe(true);
+    expect(c.triangleCount).toBe(8 * 2 + 6 * 2);
+    const tops = c.triangles.flatMap((t) => t.p).filter((v) => v[1] === 3);
+    for (const v of tops) expect(Math.hypot(v[0], v[2])).toBeCloseTo(1, 6);
+    // Faces, not corners, look along +x and +z.
+    expect(c.bounds().max[0]).toBeCloseTo(2 * Math.cos(Math.PI / 8), 6);
+  });
+
+  test("a prism pushes a front profile along z, centred", () => {
+    const p = prism([[-2, 0], [2, 0], [0, 1]], { length: 6, at: [0, 10, 0] });
+    expect(closed(p)).toBe(true);
+    expect(volume(p)).toBeCloseTo(2 * 6, 6);
+    const { min, max } = p.bounds();
+    expect(min).toEqual([-2, 10, -3]);
+    expect(max).toEqual([2, 11, 3]);
+  });
+
+  test("repeat and merge add triangles up", () => {
+    const row = repeat(5, (i) => box({ size: [1, 1, 1], at: [2 * i, 0, 0] }));
+    expect(row.triangleCount).toBe(50);
+    expect(merge(row, null, [row]).triangleCount).toBe(100);
+  });
+
+  test("mirroring keeps faces outward", () => {
+    const b = box({ size: [1, 2, 3], bottom: "facade" }).scale([-1, 1, 1]).rotateY(0.3).translate([5, 0, 0]);
+    expect(volume(b)).toBeCloseTo(6, 6);
+  });
+});
+
+describe("flat faces and colours", () => {
+  test("toArrays gives every face its own normal and shares coplanar corners", () => {
+    const b = box({ size: [1, 1, 1], bottom: "facade" });
+    const { positions, normals, colors, indices } = toArrays(b);
+    expect(indices.length).toBe(36);
+    expect(positions.length / 3).toBe(24); // 6 faces x 4 corners
+    for (let i = 0; i < normals.length; i += 3)
+      expect(Math.hypot(normals[i], normals[i + 1], normals[i + 2])).toBeCloseTo(1, 6);
+    const facade = linearColor("facade");
+    for (let i = 0; i < colors.length; i += 3) expect([...colors.slice(i, i + 3)]).toEqual(facade.map(Math.fround));
+  });
+
+  test("an unknown colour role is a clear error", () => {
+    expect(() => toArrays(box({ size: [1, 1, 1], color: "facde" }))).toThrow(/unknown palette colour "facde" \(known: facade/);
+  });
+
+  test("the palette is well-formed", () => {
+    for (const [role, { hex, group, note }] of Object.entries(PALETTE)) {
+      expect(role).toMatch(/^[a-z]+(\.[a-z]+)?$/);
+      expect(hex).toMatch(/^#[0-9A-F]{6}$/);
+      expect(["buildings", "obstacles", "scenery"]).toContain(group);
+      expect(note.length).toBeGreaterThan(0);
+    }
+  });
+
+  test("an empty mesh has no bounds", () => {
+    expect(new Mesh().bounds()).toBeNull();
+  });
+});
+
+describe("building.mid", () => {
+  test("is a plausible building, base centred, within budget", () => {
+    const m = buildingMid({});
+    const { min, max } = m.bounds();
+    expect(min[1]).toBe(0);
+    expect(Math.abs(min[0] + max[0])).toBeLessThan(1e-9);
+    expect(max[1]).toBeGreaterThan(30);
+    expect(max[1]).toBeLessThan(60);
+    expect(m.triangleCount).toBeLessThan(2500);
+  });
+
+  test("refuses a setback without floors below", () => {
+    expect(() => buildingMid({ floors: 3, setbackFloors: 3 })).toThrow(/setbackFloors/);
+  });
+});
+
+describe("determinism", () => {
+  test("the same model is written to the same bytes", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "g2t-modeling-"));
+    try {
+      const io = createIO();
+      const a = join(dir, "a.glb"), b = join(dir, "b.glb");
+      const first = await writeMesh(io, buildingMid({ waterTank: true }), a, "building");
+      await writeMesh(io, buildingMid({ waterTank: true }), b, "building");
+      expect(first.triangles).toBe(buildingMid({ waterTank: true }).triangleCount);
+      expect(readFileSync(a).equals(readFileSync(b))).toBe(true);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});

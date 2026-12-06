@@ -206,6 +206,8 @@ appelant.
 | Écran de chargement du navigateur : progression, fermeture, erreur (`LoadingScreen`, sans effet en natif) | `g2t/platform/loading_screen.hpp` |
 | Lire un fichier sans bloquer (disque en natif, `fetch` sur le web), progression, erreurs lisibles (`FileLoader`, `default_asset_root()`) ; réseau lent simulé en natif (`SimulatedNetwork`, `G2T_NETWORK_LATENCY_MS`, `G2T_NETWORK_KBPS`) | `g2t/platform/file.hpp` |
 | Assertions, logs | `g2t/core/assert.hpp`, `g2t/core/log.hpp` |
+| *Outils (JS)* — construire un modèle 3D par programme : formes (`box`, `cylinder`, `extrude`, `prism`, `repeat`), `Mesh` (déplacer, tourner, fusionner), faces plates et couleurs de sommets (`toArrays`), écriture `.glb` optimisée (`writeMesh`, `writeGlb`) | `tools/assets/modeling/` |
+| *Outils (JS)* — couleurs du jeu par rôle (`PALETTE`, `linearColor("facade")`) : ne jamais écrire un code couleur dans un modèle | `tools/assets/modeling/palette.mjs` |
 
 Les exemples d'usage sont dans la section « Interfaces » de chaque fiche de chantier
 (`docs/chantiers/`). **Quand un chantier ajoute un outil réutilisable, il ajoute sa

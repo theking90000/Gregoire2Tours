@@ -44,6 +44,8 @@ import { LIVERY } from "./plane-model.mjs";
 import { MODELS } from "./models.mjs";
 import { writeCatalog } from "./catalog.mjs";
 import { fitModel } from "./scale.mjs";
+import { writeMesh } from "./modeling/glb.mjs";
+import { build as buildingMid } from "./families/building-mid.mjs";
 
 await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready]);
 
@@ -199,7 +201,16 @@ async function tower() {
   await finish(doc, `${OUT}/tower.glb`);
 }
 
-const BUILDERS = { plane, tower };
+/* ------------------------------------------------------------------ families */
+
+// First model of the modeling library (C22 T1); T2 turns this into variants.
+async function buildingMidA() {
+  const out = `${OUT}/building-mid-a.glb`;
+  const { triangles, bytes } = await writeMesh(io, buildingMid({ waterTank: true, airConditioners: 3 }), out, "building.mid");
+  console.log(`${out}: ${triangles} triangles, ${(bytes / 1024).toFixed(1)} KB`);
+}
+
+const BUILDERS = { plane, tower, "building-mid": buildingMidA };
 
 for (const model of MODELS) {
   const build = BUILDERS[model.builder];
