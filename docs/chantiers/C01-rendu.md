@@ -157,6 +157,7 @@ moteurs de jeu, pas seulement « marcher ».
   copies, blocs de paramètres du shader, culling, budgets, comment s'étendra la
   lumière (décision 11). *(critère : relue et acceptée par le chef de projet, écarts
   signalés à l'utilisateur)*
+  → [`C01-conception.md`](C01-conception.md), rédigée, en relecture.
 - [ ] T1 — **Dessin 3D de base** (`gfx`) : maillage envoyé au GPU, shader faces plates
   éclairées (soleil, ambiance, brouillard, gamma), dessin instancié, caméra
   perspective, tampon de profondeur et anticrénelage. *(critère : le shader compile
@@ -208,3 +209,8 @@ moteurs de jeu, pas seulement « marcher ».
   standards de qualité de moteur de jeu (décision 12, « Exigences de qualité »,
   tâche T0). À lancer dans une nouvelle conversation.
 - 2026-12-06 — Chantier lancé (En cours) : T0, note de conception, en rédaction.
+- 2026-12-06 — T0 : note de conception rédigée ([C01-conception.md](C01-conception.md)),
+  en attente de relecture par le chef de projet avant T1. Vérifié dans sokol : pas de
+  swapchain sRGB sur WebGL2 (conversion faite dans le shader partout), profondeur
+  24 bits sur WebGL2 (pas de reversed-Z), écritures transientes interdites après le
+  premier `bind` de la frame. Points à confirmer par l'utilisateur : note, §10.
