@@ -66,6 +66,13 @@ autre avec un ressort, et le rendu reste identique que l'écran tourne à 30, 60
   (< 1 = rebond, 1 = critique), résolus de façon stable même avec un grand `dt`.
 - **Tweens et timelines** sans allocation pendant le jeu : capacité fixe, objets
   référencés par handle, annulables, enchaînables (séquence, parallèle, délai).
+  *Mise en œuvre (à confirmer par l'utilisateur)* : la `Timeline` est organisée en
+  pistes, une par valeur animée, chacune avec sa file d'étapes (tween, attente). La
+  séquence est la file d'une piste ; le parallèle, plusieurs pistes ; le délai, une
+  attente ; `wait_for` enchaîne deux pistes. L'annulation porte sur une piste. Les
+  valeurs sont stockées en `Vec4` pour qu'une seule `Timeline`, non générique, anime
+  tous les types. Le temps restant à la fin d'une étape passe à la suivante : une file
+  se joue à l'identique quel que soit le framerate.
 - **Courbes à points clés** (Hermite, tangentes réglables) pour les animations
   qu'aucune fonction d'easing ne décrit bien.
 
@@ -146,6 +153,31 @@ follower.target = target_position;
 follower.update(dt); // puis lire follower.value
 ```
 
+- `anim/tween.hpp` : `interpolate(a, b, t)` (lerp pour `Blendable`, slerp pour `Quat`),
+  concept `Interpolable`. `Tween<T>` (agrégat : `from`, `to`, `duration`, `ease`,
+  `elapsed`) : `update(dt)`, `value()`, `progress()`, `finished()` ; pour les cas
+  simples où son propriétaire le fait avancer lui-même.
+- `anim/timeline.hpp` : `Timeline` (capacité fixe `TimelineCapacity{.tracks, .steps}`,
+  allouée une fois dans le constructeur). Une **piste** (`Track<T>`, handle
+  générationnel ; `T` = `f32`, `Vec2/3/4` ou `Quat`) porte une valeur et une file
+  d'étapes jouées dans l'ordre : `tween(track, to, duration, ease)` (part de la valeur
+  qu'aura la piste à ce moment-là), `wait(track, duration)`. Les pistes jouent en
+  parallèle ; `wait_for(suiveuse, meneuse)` fait démarrer la suite de l'une à la fin de
+  l'autre. `add(value)`, `remove`, `cancel` (la valeur s'arrête où elle est), `set`
+  (annule et saute), `update(dt)`, `value(track)`, `remaining`, `is_playing`,
+  `contains`. Plein : `add` rend une piste invalide (`!track`), `tween`/`wait` rendent
+  `false`, avec un avertissement dans le log. Handle périmé : ignoré, `value` rend `T{}`.
+
+```cpp
+const Track<f32> scale = timeline.add(1.0f);
+timeline.tween(scale, 1.3f, 0.12f, Ease::BackOut);
+timeline.tween(scale, 1.0f, 0.25f, Ease::QuadInOut);   // enchaîné
+timeline.update(dt);                                   // puis timeline.value(scale)
+```
+
+Tests : `tests/support/allocations.hpp` (`g2t::testing::allocation_count()`) compte les
+allocations du programme de test, pour prouver qu'un bloc n'alloue pas.
+
 ## Tâches
 
 - [x] T1 — **Maths de base** : `Vec2`, `Vec3`, `Vec4`, `Quat`, `Mat4` ; `lerp`,
@@ -161,7 +193,7 @@ follower.update(dt); // puis lire follower.value
   vérifie que les trajectoires coïncident)*
 - [x] T4 — **Ressorts** : `Spring<T>` (fréquence, amortissement). *(critère : stable
   avec `dt` = 0,25 s ; amortissement 1 sans dépassement ; < 1 rebondit)*
-- [ ] T5 — **Tweens et timelines** : `Tween<T>`, `Timeline` (séquence, parallèle,
+- [x] T5 — **Tweens et timelines** : `Tween<T>`, `Timeline` (séquence, parallèle,
   délai), stockage à capacité fixe et handles. *(critère : tests d'enchaînement,
   d'annulation, de dépassement de capacité ; aucune allocation après l'initialisation)*
 - [ ] T6 — **Courbes à points clés** : `Curve` (Hermite). *(critère : tests de passage
