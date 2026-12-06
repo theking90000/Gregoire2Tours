@@ -8,12 +8,17 @@
 
 Donner au jeu ses **modèles 3D**, de façon organisée. Le jeu demande « l'avion de
 ligne » ou « un immeuble de taille moyenne » par un **identifiant**, sans connaître les
-fichiers. Le chargement se fait au démarrage, avec une **vraie progression** sur
-l'écran de chargement du navigateur, et les modèles sont prêts à être affichés par le
+fichiers. Au démarrage, seuls les modèles **indispensables** sont chargés, avec une
+**vraie progression** sur l'écran de chargement du navigateur. Les autres arrivent
+**en arrière-plan** pendant la partie. En attendant, le jeu dispose pour chacun d'une
+**silhouette** très simple, chargée d'emblée, qu'il peut afficher de façon « floue »
+puis remplacer par le vrai modèle. Les modèles sont prêts à être affichés par le
 rendu 3D (C01).
 
 Quand le chantier est fini :
-- l'écran de chargement montre une progression réelle ;
+- l'écran de chargement montre une progression réelle, et le jeu démarre dès que les
+  modèles indispensables sont là ;
+- les autres modèles arrivent en arrière-plan, et la console le montre ;
 - la console liste le catalogue chargé (modèles, triangles, dimensions) ;
 - `just assets` régénère tous les modèles à l'identique ;
 - les modèles produits se regardent dans une visionneuse glTF.
@@ -28,6 +33,9 @@ On ne les voit pas encore dans le jeu : c'est C01.
   englobantes ;
 - le chargement asynchrone des fichiers (disque en natif, `fetch` sur le web), avec
   progression ;
+- le **chargement en deux temps** : liste des indispensables au démarrage, le reste en
+  arrière-plan (streaming) avec priorités, et une silhouette disponible tout de suite
+  pour chaque modèle ;
 - le **catalogue** décrit en données : identifiant, fichier, catégorie, dimensions de
   collision, variantes ;
 - le pipeline `tools/assets/`, étendu pour produire plusieurs modèles et le catalogue ;
@@ -36,7 +44,12 @@ On ne les voit pas encore dans le jeu : c'est C01.
 - la progression affichée par l'écran de chargement de la coque web.
 
 **Hors périmètre** (et chantier qui s'en charge) :
-- l'envoi au GPU et l'affichage des modèles (C01) ;
+- l'envoi au GPU et l'affichage des modèles, dont l'aspect « flou » des silhouettes et
+  le fondu vers le vrai modèle (C01, effets plus poussés en C18) ;
+- le choix de ce qu'il faut précharger selon les segments à venir (C07, qui utilisera
+  les priorités de ce chantier) ;
+- le déchargement des modèles inutilisés pour économiser la mémoire (C20, si les
+  mesures le justifient) ;
 - le catalogue complet des obstacles et leurs comportements (C08) ;
 - les autres avions et les livrées (C15) ;
 - les textures, les ciels et l'habillage des biomes (C16) ;
@@ -58,9 +71,27 @@ On ne les voit pas encore dans le jeu : c'est C01.
   valide, avec des erreurs claires.
 - **Identifiants lisibles** (`"plane.airliner"`, `"building.mid"`), transformés en un
   `AssetId` compact. Le jeu compare des entiers, jamais des chaînes ni des chemins.
-- **Tout est chargé au démarrage.** Il y a peu de modèles et ils sont petits (quelques
-  centaines de triangles chacun) : pas besoin de chargement en continu pour J1. Le
-  budget est à surveiller quand les biomes arriveront (C16).
+- **Chargement en deux temps** (demandé par l'utilisateur) :
+  - le catalogue marque chaque modèle **indispensable** ou non. Les indispensables
+    (l'avion, l'interface, le premier décor) sont chargés avant le premier écran ;
+  - les autres sont chargés **en arrière-plan**, par ordre de priorité. Le jeu peut
+    demander ou remonter un modèle (« il me faut l'immeuble haut bientôt »). Le nombre
+    de téléchargements simultanés est limité ;
+  - chaque modèle a un **état** lisible : absent, en cours, prêt ou en échec. Un échec
+    garde la silhouette et l'écrit dans le journal, sans planter.
+
+  Le jeu démarre vite sur mobile, et le monde (C07) pourra grandir sans allonger le
+  chargement.
+- **Une silhouette par modèle, chargée d'emblée.** Le pipeline génère pour chaque
+  modèle une version ultra-simplifiée (sa boîte englobante, ou une forme à quelques
+  dizaines de triangles, avec sa couleur moyenne). Toutes les silhouettes tiennent
+  dans **un seul petit fichier** chargé avec les indispensables. Le jeu peut ainsi
+  toujours afficher quelque chose. Le rendu « flou » (transparence, tramage) et le
+  fondu vers le vrai modèle sont décidés dans C01.
+- **La simulation ne dépend jamais du chargement.** Les dimensions de collision sont
+  dans le catalogue, chargé au démarrage. Un obstacle encore en silhouette se heurte
+  donc exactement comme le vrai, et une partie reste déterministe (seed + ordres) quel
+  que soit le réseau.
 - **L'accès aux fichiers passe par `platform`** (lecture disque en natif, `fetch` du
   navigateur sur le web, avec progression). Le code propre au web reste dans
   `engine/platform/src/web/` (règle de `AGENT.md` §4). Le graphe devient
@@ -90,28 +121,39 @@ On ne les voit pas encore dans le jeu : c'est C01.
   `.glb` → maillage CPU (positions, normales, couleurs, indices), boîte englobante,
   compression et quantification décodées. *(critère : tests sur `plane.glb` et sur un
   petit fichier de test ; aucune fuite sous ASan)*
-- [ ] T3 — **Catalogue** : format JSON, `AssetId`, catégories, dimensions de collision
-  (boîte mesurée par défaut, ajustable), variantes ; validation au chargement.
+- [ ] T3 — **Catalogue** : format JSON, `AssetId`, catégories, indispensable ou non,
+  silhouette associée, dimensions de collision (boîte mesurée par défaut, ajustable),
+  variantes ; validation au chargement.
   *(critère : tests, dont un catalogue invalide refusé avec un message lisible)*
 - [ ] ⏸ **Pause : validation par l'utilisateur avant T4** (liste et style des premiers
   modèles inventés).
 - [ ] T4 — **Pipeline et premiers modèles** : `just assets` produit l'avion de ligne et
-  les premiers immeubles et obstacles inventés, puis écrit `catalog.json`. Suppression
+  les premiers immeubles et obstacles inventés, leurs silhouettes regroupées dans un
+  seul fichier, puis écrit `catalog.json`. Suppression
   de `tower.glb` et de sa source. *(critère : même entrée, mêmes octets ; tailles et
   triangles journalisés ; modèles vérifiés par l'utilisateur dans une visionneuse
   glTF)*
-- [ ] T5 — **Chargement au démarrage** : tout le catalogue est chargé avant le premier
-  écran. La progression est envoyée à l'écran de chargement du navigateur (pont web)
-  et journalisée en natif. Un message clair s'affiche si un fichier manque. *(critère :
-  barre de progression réelle sur téléphone ; démarrage natif sans erreur)*
-- [ ] T6 — **Documentation** : « Interfaces », `AGENT.md` (§1 état du dépôt, §4
+- [ ] T5 — **Chargement au démarrage** : le catalogue, les silhouettes et les modèles
+  indispensables sont chargés avant le premier écran. La progression est envoyée à
+  l'écran de chargement du navigateur (pont web) et journalisée en natif. Un message
+  clair s'affiche si un fichier indispensable manque. *(critère : barre de progression
+  réelle sur téléphone ; démarrage natif sans erreur)*
+- [ ] T6 — **Streaming en arrière-plan** : file de chargement par priorité, demande et
+  changement de priorité par identifiant, états des modèles, téléchargements
+  simultanés limités, échec sans plantage. Une latence simulée en natif permet de
+  vérifier le comportement sans réseau lent. *(critère : tests de la file (ordre,
+  priorités, échecs) ; dans la console, les modèles non indispensables arrivent après
+  le démarrage, sur ordinateur et sur téléphone)*
+- [ ] T7 — **Documentation** : « Interfaces », `AGENT.md` (§1 état du dépôt, §4
   graphe, §5 « Réutiliser avant d'écrire », §7 assets), crédits CC-BY mis à jour si une
   source disparaît.
 
 ## Critères de fin
 
 - L'écran de chargement montre une progression réelle, sur ordinateur et sur
-  téléphone.
+  téléphone, et le jeu démarre sans attendre les modèles non indispensables.
+- Les autres modèles arrivent ensuite en arrière-plan ; chaque modèle a sa silhouette
+  disponible dès le départ.
 - La console liste les modèles chargés, avec leurs triangles et leurs dimensions.
 - Les nouveaux modèles sont inventés, cohérents avec le style low-poly, et validés par
   l'utilisateur dans une visionneuse.
@@ -123,7 +165,10 @@ On ne les voit pas encore dans le jeu : c'est C01.
 - **Lecture du JSON** : si jsmn (dans cgltf) est trop rudimentaire pour un catalogue
   lisible, il faudra une petite bibliothèque de plus.
 - **Taille du téléchargement sur mobile** : à mesurer en T5 (cible : quelques dizaines
-  de Ko pour J1).
+  de Ko pour les indispensables).
+- **Streaming encore peu sollicité en J1** : avec peu de modèles, tout arrivera presque
+  aussitôt. La latence simulée (T6) sert à vérifier que ça tient quand le monde
+  grandira.
 - **Historique git** : supprimer la tour du dépôt ne l'efface pas de l'historique.
   Le réécrire n'est pas prévu ; à décider avec l'utilisateur avant toute publication
   du dépôt.
@@ -134,3 +179,6 @@ On ne les voit pas encore dans le jeu : c'est C01.
 ## Journal
 
 - 2026-12-06 — Fiche rédigée, en attente de validation.
+- 2026-12-06 — Choix 1, 2, 4 et 5 validés par l'utilisateur. Choix 3 remplacé à sa
+  demande : indispensables au démarrage, le reste en streaming, avec une silhouette
+  par modèle chargée d'emblée.
