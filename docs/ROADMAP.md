@@ -129,7 +129,7 @@ besoin (pas forcément terminés).
 
 | ID | Chantier | Dépend de | Statut | Fiche |
 |---|---|---|---|---|
-| C01 | Rendu 3D et scène | — | Planifié | [C01](chantiers/C01-rendu.md) |
+| C01 | Rendu 3D et scène | — | En cours | [C01](chantiers/C01-rendu.md) |
 | C02 | Assets et catalogue multi-modèles | — | Terminé | [C02](chantiers/C02-assets.md) |
 | C03 | Entrées unifiées | — | Terminé | [C03](chantiers/C03-entrees.md) |
 | C04 | Animation, lissage et transitions | — | Terminé | [C04](chantiers/C04-animation.md) |

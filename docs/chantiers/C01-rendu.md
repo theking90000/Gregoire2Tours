@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Planifié | J1 | C02, C04, C21, C22 (livrés) |
+| En cours | J1 | C02, C04, C21, C22 (livrés) |
 
 ## Objectif
 
@@ -207,3 +207,4 @@ moteurs de jeu, pas seulement « marcher ».
   Ajouts à sa demande : lumière sur des bases propres et soignée en C16 (décision 11),
   standards de qualité de moteur de jeu (décision 12, « Exigences de qualité »,
   tâche T0). À lancer dans une nouvelle conversation.
+- 2026-12-06 — Chantier lancé (En cours) : T0, note de conception, en rédaction.
