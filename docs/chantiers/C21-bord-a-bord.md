@@ -98,9 +98,8 @@ ses panneaux évitent l'encoche et les barres, en portrait comme en paysage.
   `100lvh`, pour atteindre le bas de l'écran sous les coins arrondis de la barre
   d'outils (page à environ 47 pt du haut, `100lvh` = 739 pt, écran 844 pt : il
   manquait environ 58 pt). Ce qui dépasse est compté dans la marge du bas (canvas
-  hors de `visualViewport`), la zone sûre reste cohérente. *À confirmer par
-  l'utilisateur* sur l'iPhone : si la fine bande reste, Safari ne peint pas la page
-  sous ses coins, et l'essai est à retirer.
+  hors de `visualViewport`), la zone sûre reste cohérente. *Validé par l'utilisateur* : la fine bande a disparu sur
+  l'iPhone.
 - **Bande du haut en portrait acceptée** en mode onglet : Safari ne donne pas la zone
   de la barre d'état à la page (`env(safe-area-inset-top)` vaut 0, le canvas commence
   sous la barre) et la peint de la couleur de la page, le ciel. Le mode installé (C20)
