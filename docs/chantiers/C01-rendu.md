@@ -1,0 +1,157 @@
+# C01 — Rendu 3D et scène
+
+| Statut | Jalon(s) | Dépend de |
+|---|---|---|
+| Brouillon | J1 | C02, C04, C21, C22 (livrés) |
+
+## Objectif
+
+Faire apparaître **le monde en 3D dans le jeu** : les modèles de l'atelier (C22),
+éclairés, avec un brouillard qui fond l'horizon dans le ciel, vus par une caméra
+placée derrière l'avion, en natif comme dans le navigateur (WebGPU et WebGL2), sur
+ordinateur et sur téléphone.
+
+Quand le chantier est fini :
+- `just dev` et `just web` ouvrent une **scène de démonstration** : l'avion vole au
+  milieu de la grille 3 couloirs × 3 altitudes (dimensions validées en C22), des
+  immeubles, obstacles et éléments de décor défilent devant lui et sur les côtés, et
+  les flèches ou les swipes le déplacent de case en case, en douceur ;
+- les couleurs, la lumière et les échelles ressemblent à la galerie (`just gallery`) ;
+- l'image reste fluide sur téléphone avec des centaines d'objets à l'écran ;
+- le labo d'animation (carrés 2D) a disparu.
+
+La scène de démonstration est **provisoire** : le vrai pilotage arrive avec C05, les
+règles avec C06, le monde généré avec C07. C01 livre le **moteur de rendu** et une
+scène pour le montrer et le juger.
+
+## Périmètre
+
+**Dans le périmètre :**
+- envoi des maillages au GPU (sommets, indices) à partir des `assets::Mesh` chargés
+  par `assets::Library`, au fur et à mesure qu'ils arrivent ;
+- un **shader « faces plates éclairées »** : couleur de sommet, soleil (lumière
+  directionnelle), ambiance ciel/sol, brouillard de distance, correction gamma ;
+  fonctionne sur tous les backends (natif, WebGPU, WebGL2) ;
+- **instancing** : un seul appel de dessin par modèle, quel que soit le nombre de
+  copies ;
+- caméra perspective ; cadrage qui s'adapte au portrait, au paysage et à la zone sûre
+  (C21) ;
+- **liste de rendu** reconstruite à chaque frame à partir de l'état de la simulation
+  interpolé (`StateBlend`, C04), sans allocation ;
+- un modèle pas encore chargé est remplacé par sa silhouette, puis le vrai modèle
+  prend sa place à son arrivée ;
+- un **ciel provisoire** (dégradé simple) et un sol uni ;
+- précision sur les longues distances (voir décision 7) ;
+- la scène de démonstration, et la suppression du labo d'animation
+  (`sim::AnimationLab`, `view::AnimationLabView`, `quads.glsl`) ;
+- les dimensions de la grille passées en C++ (`sim`), à l'identique de
+  `tools/assets/lanes.mjs` ;
+- un comptage simple (appels de dessin, objets, triangles) écrit dans le journal du
+  jeu, pour suivre la performance.
+
+**Hors périmètre** (et chantier qui s'en charge) :
+- le pilotage de l'avion (roulis, tangage, vitesse croissante), la caméra qui suit
+  avec retard et ses effets (C05) ;
+- les collisions et les règles (C06) ;
+- la génération du monde par tronçons, le décor procédural, le recyclage (C07) ;
+- les vrais ciels, nuages, ombres, palettes par biome, textures (C16) ;
+- les effets (traînées, secousses, particules) (C18) ;
+- l'interface et le HUD (C12) ;
+- les réglages en direct et l'affichage des statistiques à l'écran (C19) ;
+- les profils de qualité (résolution, distance d'affichage) et la mesure fine sur
+  téléphone (C20) ;
+- plusieurs niveaux de détail par modèle (roadmap §7).
+
+## Décisions de conception
+
+À valider par l'utilisateur.
+
+1. **Lumière simple et douce** : un soleil un peu de biais, plus une ambiance qui
+   vient du ciel (dessus clair) et du sol (dessous plus sombre). C'est peu coûteux et
+   suffisant pour faire ressortir les faces plates du style low-poly ; c'est aussi
+   proche de la galerie.
+2. **Brouillard qui fond l'horizon dans le ciel** : les objets lointains prennent
+   peu à peu la couleur du ciel. Cela cache l'apparition des objets au loin, donne de
+   la profondeur, et limite ce qu'il faut dessiner (bon pour le téléphone).
+3. **Ciel provisoire en dégradé** (bleu pâle à l'horizon, plus soutenu en haut) : de
+   quoi juger la scène ; les vrais ciels viennent avec C16.
+4. **Pas d'ombres pour l'instant** : elles coûtent cher sur téléphone ; « ombres
+   simples » est prévu en C16.
+5. **Anticrénelage 4×** (bords lisses) activé partout : sans lui, les arêtes des
+   modèles low-poly scintillent. Réglable plus tard par profil de qualité (C20).
+6. **Le moteur de rendu (`gfx`) ne connaît pas le jeu** : il dessine des maillages,
+   des copies, une caméra et une lumière. C'est `view` qui traduit l'état du jeu en
+   liste de choses à dessiner. Cela respecte les règles de dépendance d'`AGENT.md` et
+   garde `gfx` réutilisable (interface C12, effets C18).
+7. **Longues distances** : l'avion vole des dizaines de kilomètres ; loin de
+   l'origine, les nombres à virgule (`f32`) perdent en précision et l'image tremble.
+   C01 dessine **par rapport à la caméra** (tout est placé relativement à elle avant
+   l'envoi au GPU) et le prouve avec un test à 100 km. Le recentrage du monde côté
+   simulation se fait avec la génération par tronçons (C07), qui recycle déjà les
+   tronçons.
+8. **Une seule source pour la grille** : les dimensions validées en C22 restent dans
+   `tools/assets/lanes.mjs` ; C01 les recopie dans un en-tête C++ de `sim`, et un test
+   vérifie que les deux sont identiques. C05 et C08 s'en serviront.
+9. **Scène de démonstration provisoire** : obstacles et décor posés selon un motif
+   simple qui se répète (pas de génération, c'est C07), avec les dimensions de la
+   grille, pour voir les échelles comme dans la vue couloirs, mais en jeu et en
+   mouvement. Elle remplace le labo et sera remplacée à son tour par C05 et C07.
+10. **Le labo d'animation disparaît** : ses carrés 2D ne servent plus ; les outils
+    qu'il montrait (`anim`, `input`) restent, avec leurs tests.
+
+## Interfaces
+
+À remplir au fil des tâches.
+
+- `g2t/gfx/…` : maillages sur le GPU, dessin instancié, caméra, lumière.
+- `g2t/view/…` : liste de rendu, cache des modèles, scène de démonstration.
+- `g2t/sim/lanes.hpp` : dimensions de la grille.
+
+## Tâches
+
+- [ ] T1 — **Dessin 3D de base** (`gfx`) : maillage envoyé au GPU, shader faces plates
+  éclairées (soleil, ambiance, brouillard, gamma), dessin instancié, caméra
+  perspective, tampon de profondeur et anticrénelage. *(critère : le shader compile
+  pour natif, WebGPU et WebGL2 ; tests sans GPU des matrices de caméra et du
+  rangement des copies)*
+- [ ] T2 — **Modèles et liste de rendu** (`view`) : cache GPU des modèles de la
+  `Library` (silhouette puis vrai modèle), liste de rendu sans allocation, regroupée
+  par modèle ; comptage appels de dessin, objets, triangles. *(critère : tests sans GPU
+  du remplacement silhouette → modèle et du regroupement)*
+- [ ] T3 — **Scène de démonstration** : grille en C++ (`sim/lanes.hpp`, test de
+  cohérence avec `lanes.mjs`), avion au centre, obstacles et décor qui défilent, sol,
+  ciel en dégradé, caméra derrière l'avion adaptée au portrait et à la zone sûre,
+  déplacement de case en case par les ordres existants, lissé avec `anim`. Le labo
+  d'animation est supprimé. *(critère : `just dev`, `just web` (WebGPU et WebGL2)
+  montrent la scène ; `just test` passe)*
+- [ ] ⏸ **Pause : validation par l'utilisateur** de la scène : lumière, brouillard,
+  couleurs (comparées à la galerie), caméra, fluidité, sur ordinateur et téléphone.
+- [ ] T4 — **Ajustements et longues distances** : retours de l'utilisateur, rendu
+  relatif à la caméra, scène de test à 100 km sans tremblement, mesure de la
+  fluidité sur téléphone (images par seconde notées au journal). *(critère : pas de
+  tremblement visible à 100 km ; quelques dizaines d'appels de dessin par frame au
+  plus)*
+- [ ] T5 — **Documentation** : « Interfaces », `AGENT.md` (§1 état du dépôt, §5
+  « Réutiliser avant d'écrire », §7 shaders), roadmap.
+
+## Critères de fin
+
+- La scène 3D s'affiche en natif et dans le navigateur (WebGPU et WebGL2), sur
+  ordinateur et téléphone, fluide.
+- Les modèles de l'atelier y apparaissent avec leurs couleurs, à la bonne échelle,
+  sur la grille validée.
+- L'avion change de case en douceur avec les flèches et les swipes.
+- Le labo d'animation n'existe plus ; `just test` passe.
+
+## Risques et questions ouvertes
+
+- **Couleurs différentes de la galerie** : three.js et notre shader ne calculent pas
+  la lumière tout à fait pareil ; on ajuste à la pause, et la palette au besoin.
+- **WebGL2 et anticrénelage** : selon le navigateur, l'anticrénelage peut coûter cher
+  sur certains téléphones ; à mesurer en T4, sinon désactivable (C20).
+- **Scène de démonstration trop « finie »** : elle peut donner l'impression d'un jeu ;
+  c'est voulu pour juger le rendu, mais son motif répétitif ne préjuge pas de C07.
+
+## Journal
+
+- 2026-12-06 — Fiche rédigée (Brouillon), en attente de validation par l'utilisateur.
