@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Brouillon | J1 (base), J2 et J5 pour la suite | — |
+| En cours | J1 (base), J2 et J5 pour la suite | — |
 
 ## Objectif
 
@@ -182,3 +182,4 @@ On ne les voit pas encore dans le jeu : c'est C01.
 - 2026-12-06 — Choix 1, 2, 4 et 5 validés par l'utilisateur. Choix 3 remplacé à sa
   demande : indispensables au démarrage, le reste en streaming, avec une silhouette
   par modèle chargée d'emblée.
+- 2026-12-06 — Fiche validée, lancement de T1–T3.
