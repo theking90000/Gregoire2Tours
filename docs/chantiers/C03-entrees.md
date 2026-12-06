@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Planifié | J1 | C04 (pour la démo uniquement) |
+| En cours | J1 | C04 (pour la démo uniquement) |
 
 ## Objectif
 
@@ -121,3 +121,5 @@ Quand le chantier est fini, on voit dans le labo un carré qui se déplace sur u
 
 - 2026-12-06 — Fiche rédigée, en attente de validation.
 - 2026-12-06 — Fiche validée par l'utilisateur : chantier `Planifié`.
+- 2026-12-06 — Chantier démarré : statut `En cours`, T1 à T6 confiées à un agent
+  (arrêt à la pause ⏸ avant T7).

@@ -131,7 +131,7 @@ besoin (pas forcément terminés).
 |---|---|---|---|---|
 | C01 | Rendu 3D et scène | — | À planifier | — |
 | C02 | Assets et catalogue multi-modèles | — | À planifier | — |
-| C03 | Entrées unifiées | — | Planifié | [C03](chantiers/C03-entrees.md) |
+| C03 | Entrées unifiées | — | En cours | [C03](chantiers/C03-entrees.md) |
 | C04 | Animation, lissage et transitions | — | Terminé | [C04](chantiers/C04-animation.md) |
 | C05 | Pilotage de l'avion | C03, C04 | À planifier | — |
 | C06 | Collisions et règles de partie | C05 | À planifier | — |
