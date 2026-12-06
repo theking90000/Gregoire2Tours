@@ -114,6 +114,7 @@ Décollage → vol qui accélère → heurt léger (le chasseur se rapproche) ou
 | 2026-12-06 | Le moteur gère **plusieurs modèles** dès le départ (plusieurs avions, obstacles, décors), via un catalogue d'assets |
 | 2026-12-06 | Le monde est généré en **assemblant des segments conçus à la main** (données), enchaînés de façon procédurale et seedée, avec garantie qu'un chemin existe toujours |
 | 2026-12-06 | Dear ImGui sert **uniquement au debug** (réglages en direct, inspection), absent des builds de release |
+| 2026-12-06 | **Bibliothèque mathématique maison** dans `core` (`g2t/core/math/…`, pas de glm) ; nouveau module **`anim`** (easing, lissage, ressorts, tweens), voir [C04](chantiers/C04-animation.md) |
 
 ---
 
@@ -127,7 +128,7 @@ besoin (pas forcément terminés).
 | C01 | Rendu 3D et scène | — | À planifier | — |
 | C02 | Assets et catalogue multi-modèles | — | À planifier | — |
 | C03 | Entrées unifiées | — | À planifier | — |
-| C04 | Animation, lissage et transitions | — | Brouillon | [C04](chantiers/C04-animation.md) |
+| C04 | Animation, lissage et transitions | — | En cours | [C04](chantiers/C04-animation.md) |
 | C05 | Pilotage de l'avion | C03, C04 | À planifier | — |
 | C06 | Collisions et règles de partie | C05 | À planifier | — |
 | C07 | Génération du monde | C06 | À planifier | — |

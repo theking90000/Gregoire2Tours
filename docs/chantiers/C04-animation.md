@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Brouillon (à valider) | J1 | — |
+| En cours | J1 | — |
 
 ## Objectif
 
