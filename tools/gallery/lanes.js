@@ -24,7 +24,7 @@ const LABELS = {
  * position from the grid (its base centre; y = 0 on the ground).
  *  - buildings and the mast stand in a whole lane (every altitude);
  *  - the crane stands outside the grid, its jib over the right lane, high;
- *  - the balloon floats in one cell, its envelope centred on it.
+ *  - the balloon floats in one cell, centred on it.
  */
 const SECTION = [
   { silhouette: "building.mid.b", label: "immeuble : change de couloir", place: (g) => [laneX(g, 0), 0] },
@@ -36,11 +36,11 @@ const SECTION = [
   { silhouette: "obstacle.antenna", label: "pylône : change de couloir", place: (g) => [laneX(g, 1), 0] },
   {
     silhouette: "obstacle.balloon.a", label: "ballon : une case",
-    // Envelope (widest at ~60 % of the height) centred on the left lane's cruise cell.
-    place: (g, box) => [laneX(g, 0), altitudeY(g, 1) - 0.6 * (box.max.y - box.min.y)],
+    // The whole balloon centred on the left lane's cruise cell.
+    place: (g, box) => [laneX(g, 0), altitudeY(g, 1) - (box.max.y - box.min.y) / 2],
   },
   { silhouette: "building.tall-draft.a", label: "tour : change de couloir", place: (g) => [laneX(g, 2), 0] },
-  { silhouette: "obstacle.balloon.b", label: "ballon : une case", place: (g, box) => [laneX(g, 2), altitudeY(g, 0) - 0.6 * (box.max.y - box.min.y)] },
+  { silhouette: "obstacle.balloon.b", label: "ballon : une case", place: (g, box) => [laneX(g, 2), altitudeY(g, 0) - (box.max.y - box.min.y) / 2] },
   { silhouette: "building.mid.a", label: "immeuble : change de couloir", place: (g) => [laneX(g, 1), 0] },
 ];
 
@@ -152,6 +152,8 @@ function layout() {
 
   // Obstacles every `spacing` metres, and the cells they block.
   const frames = [0];
+  const report = [];
+  const LANE_NAMES = ["gauche", "milieu", "droite"], ALTITUDE_NAMES = ["basse", "croisière", "haute"];
   SECTION.forEach((item, i) => {
     const model = models[item.silhouette];
     if (!model) return;
@@ -163,8 +165,9 @@ function layout() {
     world.add(object);
     const tris = triangles(object);
     const worldBox = new THREE.Box3().setFromObject(object);
-    for (const cell of cells(worldBox.min.z, worldBox.max.z))
-      if (tris.some((t) => cell.box.intersectsTriangle(t))) world.add(cellMesh(cell.box, blockedMaterial));
+    const blocked = cells(worldBox.min.z, worldBox.max.z).filter((cell) => tris.some((t) => cell.box.intersectsTriangle(t)));
+    for (const cell of blocked) world.add(cellMesh(cell.box, blockedMaterial));
+    report.push(`${i + 1}. ${item.label} — ${blocked.map((c) => `${LANE_NAMES[c.lane]}/${ALTITUDE_NAMES[c.altitude]}`).join(", ") || "aucune case"}`);
     frames.push(z);
   });
   world.add(gridLines(-120, end, frames));
@@ -193,6 +196,9 @@ function layout() {
     `Couloirs : x = ${laneX(grid, 0)}, ${laneX(grid, 1)}, ${laneX(grid, 2)} m`,
     `Altitudes : ${[0, 1, 2].map((j) => altitudeY(grid, j)).join(", ")} m (centre de l'avion)`,
     `Haut de la grille : ${altitudeY(grid, 2) + grid.altitudeSpacing / 2} m`,
+    "",
+    "Cases bloquées (couloir/altitude) :",
+    ...report,
   ].join("\n");
 }
 

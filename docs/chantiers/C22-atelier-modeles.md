@@ -117,6 +117,12 @@ Validées par l'utilisateur le 2026-12-06, avec les précisions notées.
    place où il devra être esquivé (tableau de C08 dans la roadmap), et du décor sur les
    côtés. Les dimensions proposées sont ajustées à l'œil par l'utilisateur ; une fois
    validées, elles sont la référence de C05 (pilotage) et C08 (obstacles).
+12. **Dimensions de la grille validées** (par l'utilisateur le 2026-12-06, dans la vue
+    couloirs) : 56 m entre couloirs, 18 m entre altitudes, altitude basse 14 m (centre
+    de l'avion), 150 m entre obstacles. `tools/assets/lanes.mjs` est **la référence**
+    pour C05 et C08. À sa demande, deux modèles ajustés pour respecter la grille : le
+    **ballon** réduit à 15,9 m de haut (rayon 4,5 m) ne bloque qu'une case ; la
+    **grue** (mât à 48 m, câble du crochet de 4 m) ne bloque que l'altitude haute.
 
 ## Interfaces
 
@@ -261,7 +267,7 @@ Validées par l'utilisateur le 2026-12-06, avec les précisions notées.
   - Placement par la vue (les modèles validés ne changent pas) : immeubles et pylône
     au centre d'un couloir, au sol ; grue au sol hors de la grille à droite, flèche
     vers l'intérieur (au-dessus du couloir de droite) ; ballon avec son enveloppe
-    (~60 % de sa hauteur) au centre d'une case.
+    au centre d'une case (le ballon entier, depuis la décision 12).
   - **Dimensions proposées** (`tools/assets/lanes.mjs`, `LANES`, seul module de
     référence ; aides `laneX(lanes, i)`, `altitudeY(lanes, j)`, plages des curseurs
     `LANE_RANGES`) : écart entre couloirs **56 m** (envergure 46,4 m + ~10 m),
@@ -269,9 +275,12 @@ Validées par l'utilisateur le 2026-12-06, avec les précisions notées.
     basse **14 m** (centre de l'avion ; roues à ~6 m), distance entre obstacles
     **150 m** (~2 s à ~70 m/s). Couloirs en x = +56, 0, −56 (gauche, milieu, droite vus
     de derrière, l'avion volant vers +z) ; altitudes 14, 32, 50 m ; haut de la grille
-    59 m. Ainsi les immeubles moyens (44 à 55 m) bloquent tout leur couloir. **À
-    valider par l'utilisateur** ; ensuite référence de C05 et C08 (rien en C++ pour
-    l'instant).
+    59 m. Ainsi les immeubles moyens (44 à 55 m) bloquent tout leur couloir.
+    **Validées le 2026-12-06** (décision 12) : référence de C05 et C08 (rien en C++
+    pour l'instant).
+  - Le panneau liste les cases bloquées par chaque obstacle (couloir/altitude). Aux
+    valeurs validées : immeubles, pylône et tour bloquent leur couloir entier, la
+    grue seulement droite/haute, chaque ballon une seule case.
 - **Galerie** (T3, `tools/gallery/`, `just gallery`) : Vite 8 + three.js 0.187, ses
   propres dépendances (`tools/gallery/package.json`), jamais construite ni livrée
   (pas de `vite build`, rien dans `dist/`).
@@ -321,8 +330,8 @@ Validées par l'utilisateur le 2026-12-06, avec les précisions notées.
   obstacle posé selon son esquive, décor sur les côtés ; dimensions retenues écrites
   dans un seul module partagé et dans la fiche. *(critère : l'utilisateur voit où
   chaque obstacle bloque la grille et valide les dimensions)*
-- [ ] ⏸ **Pause : validation par l'utilisateur** de la vue couloirs et des dimensions
-  de la grille.
+- [x] ⏸ **Pause : validation par l'utilisateur** de la vue couloirs et des dimensions
+  de la grille. *(validé le 2026-12-06)*
 - [ ] T5 — **Remplacement de la tour** : `building.tall` pointe sur le modèle inventé,
   `tower.glb` et `assets-src/models/worldtradecenter/` supprimés, ainsi que sa copie
   de test `tests/data/streaming/models/box.glb` (remplacée par un modèle inventé),
@@ -396,3 +405,6 @@ Validées par l'utilisateur le 2026-12-06, avec les précisions notées.
   qu'une case (18 m) ; seule son enveloppe est centrée sur la case, la nacelle peut
   toucher la case du dessous selon les réglages. Le crochet de la grue pend de ~14 m
   sous la flèche. Reste : pause de validation de la vue et des dimensions, puis T5.
+- 2026-12-06 — Vue couloirs et dimensions validées (décision 12). Ballon réduit à
+  15,9 m, grue à mât de 48 m et crochet à 4 m : vérifié dans la vue (liste des cases
+  bloquées) aux valeurs validées. Suite : T5 à T7.

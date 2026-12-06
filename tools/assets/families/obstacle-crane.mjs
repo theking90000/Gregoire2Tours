@@ -11,10 +11,12 @@ import { beam, box, merge, repeat } from "../modeling/index.mjs";
 import { railing } from "./parts.mjs";
 
 export const DEFAULTS = {
-  height: 42, // top of the mast
+  // Top of the mast: 48 m puts the jib (49 to 50.7 m) in the middle of the
+  // grid's high altitude (41 to 59 m, lanes.mjs), and its head under 59 m.
+  height: 48,
   jib: 40, // length of the jib
   counterJib: 13,
-  hookDrop: 14, // hook cable length under the trolley
+  hookDrop: 4, // hook cable under the trolley: the hook stays in the high altitude
   trolley: 0.6, // trolley position along the jib, 0 … 1
   slew: 0,
   color: "obstacle.yellow",

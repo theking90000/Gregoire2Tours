@@ -118,10 +118,10 @@
           "file": "models/obstacle-crane.glb",
           "silhouette": "obstacle.crane",
           "bounds": {
-            "min": [-26.638, 0, -3.064],
-            "max": [26.638, 50.499, 3.064]
+            "min": [-26.637, 0, -3.066],
+            "max": [26.637, 56.5, 3.066]
           },
-          "triangles": 1240
+          "triangles": 1304
         }
       ]
     },
@@ -150,8 +150,8 @@
           "file": "models/obstacle-balloon-a.glb",
           "silhouette": "obstacle.balloon.a",
           "bounds": {
-            "min": [-7.922, 0, -7.922],
-            "max": [7.922, 28.046, 7.922]
+            "min": [-4.348, 0, -4.348],
+            "max": [4.348, 15.91, 4.348]
           },
           "triangles": 292
         },
@@ -159,8 +159,8 @@
           "file": "models/obstacle-balloon-b.glb",
           "silhouette": "obstacle.balloon.b",
           "bounds": {
-            "min": [-7.922, 0, -7.922],
-            "max": [7.922, 28.046, 7.922]
+            "min": [-4.348, 0, -4.348],
+            "max": [4.348, 15.91, 4.348]
           },
           "triangles": 292
         }

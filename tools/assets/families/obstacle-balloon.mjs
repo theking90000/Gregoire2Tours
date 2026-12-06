@@ -8,7 +8,9 @@
 import { beam, box, lathe, merge } from "../modeling/index.mjs";
 
 export const DEFAULTS = {
-  radius: 8.2, // widest radius of the envelope
+  // Widest radius of the envelope. 4.5 m makes the whole balloon 15.9 m
+  // tall, so that it fits in one cell of the flight grid (18 m, lanes.mjs).
+  radius: 4.5,
   gores: 12, // flat faces around
   stripes: ["obstacle", "obstacle.white"], // gore colours, repeated around
   crown: "obstacle", // colour of the top cap

@@ -1,9 +1,9 @@
 /**
  * The flight grid around the plane: 3 lanes × 3 altitudes (low, cruise,
- * high), in metres. PROPOSED values (C22 T4b), tuned by eye in the gallery's
- * lane view (`just gallery`, /lanes.html); once validated by the user they
- * are the reference of C05 (flying) and C08 (obstacles), which will carry
- * them over to the game.
+ * high), in metres. Proposed in C22 T4b, tuned by eye in the gallery's lane
+ * view (`just gallery`, /lanes.html) and VALIDATED by the user on
+ * 2026-12-06: the reference of C05 (flying) and C08 (obstacles), which will
+ * carry them over to the game.
  *
  * - Lanes are centred on x = +laneSpacing, 0, -laneSpacing (left, middle,
  *   right seen from behind; the middle one on the world's axis); a lane
