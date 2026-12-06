@@ -175,6 +175,19 @@ timeline.tween(scale, 1.0f, 0.25f, Ease::QuadInOut);   // enchaîné
 timeline.update(dt);                                   // puis timeline.value(scale)
 ```
 
+- `anim/curve.hpp` : `Curve`, courbe f32 à points clés reliés par des segments
+  d'Hermite cubiques ; valeur simple, `constexpr`, au plus `Curve::kMaxKeys` (16) clés,
+  sans allocation. `CurveKey{time, value, in_slope, out_slope}` (pentes en unités par
+  seconde ; pentes différentes = cassure). Construction par liste de clés (temps
+  croissants), ou `Curve::smooth({{t, v}, …})` (pentes Catmull-Rom, extrémités plates).
+  `curve(time)` (tient la première / dernière valeur hors des clés), `keys()`,
+  `start_time()`, `end_time()`.
+
+```cpp
+constexpr Curve kDip = Curve::smooth({{0.0f, 0.0f}, {0.2f, -1.0f}, {0.6f, 0.3f}, {1.0f, 0.0f}});
+pitch = kDip(time);
+```
+
 Tests : `tests/support/allocations.hpp` (`g2t::testing::allocation_count()`) compte les
 allocations du programme de test, pour prouver qu'un bloc n'alloue pas.
 
@@ -196,7 +209,7 @@ allocations du programme de test, pour prouver qu'un bloc n'alloue pas.
 - [x] T5 — **Tweens et timelines** : `Tween<T>`, `Timeline` (séquence, parallèle,
   délai), stockage à capacité fixe et handles. *(critère : tests d'enchaînement,
   d'annulation, de dépassement de capacité ; aucune allocation après l'initialisation)*
-- [ ] T6 — **Courbes à points clés** : `Curve` (Hermite). *(critère : tests de passage
+- [x] T6 — **Courbes à points clés** : `Curve` (Hermite). *(critère : tests de passage
   par les points et de continuité)*
 - [ ] T7 — **Interpolation sim → rendu** : aide générique pour mélanger états précédent
   et courant (position par `lerp`, rotation par `slerp`, angles qui passent par ±π).
