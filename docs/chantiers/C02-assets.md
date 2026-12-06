@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| En cours | J1 (base), J2 et J5 pour la suite | — |
+| Terminé | J1 (base), J2 et J5 pour la suite | — |
 
 ## Objectif
 
@@ -528,3 +528,6 @@ Complète à la fin de T7 (2026-12-06).
      glTF (mètres, base à l'origine, avion de 48 m nez vers +z) ;
   5. relire les décisions et le format du catalogue dans cette fiche, puis passer C02 à
      « Terminé » (fiche et §4 de la roadmap).
+- 2026-12-06 — Validé par l'utilisateur : latence simulée en natif (la tour arrive
+  1,13 s après le démarrage) et chargement en ligne vérifiés. Chantier terminé. Suite :
+  C22 (atelier de modèles), qui remplace la tour temporaire.
