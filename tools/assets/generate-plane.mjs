@@ -10,7 +10,7 @@
  *                             [--monogram "NW"] [--body "#C8CCD2"] [--out path.glb]
  *
  * Without options it writes the default livery (LIVERY in plane-model.mjs) to
- * assets/models/plane.glb, like `just assets`.
+ * assets/models/plane.glb, like `just assets`, at the common scale (scale.mjs).
  * Same livery in, same bytes out.
  */
 import { readFileSync } from "node:fs";
@@ -20,6 +20,8 @@ import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import { dedup, meshopt, prune, quantize, reorder } from "@gltf-transform/functions";
 import { MeshoptDecoder, MeshoptEncoder } from "meshoptimizer";
 import { LIVERY, buildPlaneMesh, resolveLivery } from "./plane-model.mjs";
+import { MODELS } from "./models.mjs";
+import { fitModel } from "./scale.mjs";
 
 export const DEFAULT_OUT = "assets/models/plane.glb";
 
@@ -87,4 +89,7 @@ if (import.meta.main) {
   const { out, ...given } = values;
   const livery = Object.keys(given).length ? { ...LIVERY, ...given } : LIVERY;
   await generatePlane(livery, out);
+  // Same common scale as `just assets` (metres, base centred at the origin).
+  const { size } = MODELS.find((model) => model.builder === "plane");
+  await fitModel(io, out, size);
 }

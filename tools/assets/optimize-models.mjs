@@ -18,7 +18,9 @@
  * Both outputs keep the source coordinates and bounding box, so the game
  * places them exactly like the original models.
  *
- * Which models exist is listed in models.mjs. Once they are built,
+ * Which models exist is listed in models.mjs. Each one is then brought to
+ * the common scale (metres, base centred at the origin, see scale.mjs) and,
+ * once they are all built,
  * catalog.mjs writes the silhouettes file and assets/catalog.json.
  */
 import { execFileSync } from "node:child_process";
@@ -41,6 +43,7 @@ import { generatePlane } from "./generate-plane.mjs";
 import { LIVERY } from "./plane-model.mjs";
 import { MODELS } from "./models.mjs";
 import { writeCatalog } from "./catalog.mjs";
+import { fitModel } from "./scale.mjs";
 
 await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready]);
 
@@ -202,5 +205,9 @@ for (const model of MODELS) {
   const build = BUILDERS[model.builder];
   if (!build) throw new Error(`${model.id}: unknown builder "${model.builder}"`);
   await build();
+  const path = `assets/${model.file}`;
+  const { scale, size } = await fitModel(io, path, model.size);
+  console.log(`${path}: scaled by ${scale.toPrecision(4)} to ` +
+    `${size.map((v) => v.toFixed(1)).join(" x ")} m, base centred at the origin`);
 }
 await writeCatalog(io, MODELS, "assets");

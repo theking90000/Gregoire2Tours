@@ -272,8 +272,17 @@ On ne les voit pas encore dans le jeu : c'est C01.
   ignorées) : la tour temporaire se charge.
 - **Pipeline** (T4) :
   - `tools/assets/models.mjs` : la liste des modèles (`id`, `category`, `essential`,
-    `builder` = fonction de `optimize-models.mjs` qui écrit le fichier, `file`). C22
-    l'étendra (paramètres, variantes, budgets).
+    `builder` = fonction de `optimize-models.mjs` qui écrit le fichier, `file`, `size`
+    = une dimension cible en mètres : `{ length: 48 }`, `{ height: 150 }`,
+    `{ width: … }`). C22 l'étendra (paramètres, variantes, budgets).
+  - `tools/assets/scale.mjs`, `fitModel(io, path, size)` (T4b) : met un fichier à
+    l'échelle commune (mètres, base centrée à l'origine, avant vers +z). Ne touche que
+    les transformations des nœuds racine : géométrie, quantification et compression
+    restent celles du constructeur. Appelée pour chaque modèle de la liste après sa
+    construction, et par `just plane`. Pas de rotation : le constructeur doit déjà
+    tourner l'avant vers +z (c'est le cas de l'avion, nez à +z dans les coordonnées de
+    sa source). Résultat : avion 46,4 × 15,5 × 48,0 m, tour temporaire
+    22,9 × 150,0 × 22,9 m.
   - `tools/assets/catalog.mjs` : après les modèles, relit chaque fichier produit comme
     le jeu (transformations des nœuds, quantification) et écrit
     `assets/models/silhouettes.glb` et `assets/catalog.json` (une variante par
@@ -314,7 +323,7 @@ On ne les voit pas encore dans le jeu : c'est C01.
   (non indispensable, pour exercer le streaming). Aucun nouveau modèle.
   *(critère : même entrée, mêmes octets ; le catalogue produit passe la validation de
   `Catalog::parse` dans un test ; tailles et triangles journalisés)*
-- [ ] T4b — **Échelle commune** : étape du pipeline qui met chaque modèle à la taille
+- [x] T4b — **Échelle commune** : étape du pipeline qui met chaque modèle à la taille
   donnée dans la liste (une dimension cible : longueur, hauteur…) et le recentre selon
   la règle des Décisions. Avion : environ 48 m de long ; tour temporaire : environ
   150 m de haut. *(critère : catalogue en mètres, boîtes centrées en x et z et posées
@@ -407,3 +416,9 @@ On ne les voit pas encore dans le jeu : c'est C01.
 - 2026-12-06 — Validés par l'utilisateur : modèles texturés tolérés (textures
   ignorées), silhouette gris neutre pour un modèle texturé. Ajout de T4b (échelle
   commune en mètres) avant T5. Textures affichées : notées pour C16.
+- 2026-12-06 — T4b fait : `tools/assets/scale.mjs` met chaque modèle à l'échelle commune
+  (taille cible dans `models.mjs`), catalogue et silhouettes en mètres, test du pipeline
+  sur les boîtes centrées et posées sur y = 0, mêmes octets d'une passe à l'autre.
+  L'avion avait déjà le nez vers +z : pas de rotation. Rien dans `game/` ne dépendait
+  des anciennes coordonnées ; seul le test de `plane.glb` a changé. `just plane`
+  applique aussi l'échelle commune.

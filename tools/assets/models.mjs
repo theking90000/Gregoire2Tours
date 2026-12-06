@@ -9,6 +9,8 @@
  * - essential: loaded before the first screen; the others stream in later.
  * - builder: the function of optimize-models.mjs that writes the file.
  * - file: the output, relative to assets/.
+ * - size: one target dimension in metres ({ width | height | length }); the
+ *   model is scaled uniformly to it and recentred (scale.mjs).
  *
  * To be extended by C22 (model workshop): parameters, several variants per
  * id, triangle budgets.
@@ -20,6 +22,7 @@ export const MODELS = [
     essential: true,
     builder: "plane",
     file: "models/plane.glb",
+    size: { length: 48 }, // a mid-size airliner
   },
   {
     // TEMPORARY: the current tower, rebuilt from a World Trade Center model,
@@ -31,5 +34,6 @@ export const MODELS = [
     essential: false,
     builder: "tower",
     file: "models/tower.glb",
+    size: { height: 150 },
   },
 ];

@@ -28,7 +28,7 @@ Les modèles de `assets/models/` sont générés depuis `assets-src/` par les sc
 `tools/assets/` : ne pas les modifier à la main.
 
 ```sh
-just assets                                   # régénère plane.glb et tower.glb (nécessite ImageMagick)
+just assets                                   # régénère les modèles, silhouettes.glb et catalog.json (nécessite ImageMagick)
 just plane --text "Nordwind" --color "#7B2CBF" \
   [--accent "#F2A900"] [--monogram "NW"] [--body "#C8CCD2"] [--out autre.glb]
 ```

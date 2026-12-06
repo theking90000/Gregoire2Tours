@@ -209,10 +209,10 @@ TEST_CASE("glb: the game's plane, quantized and meshopt-compressed") {
     CHECK(mesh->vertices.size() == 4974);
     CHECK(mesh->triangle_count() == 5626);
 
-    // The bounding box of the source model, which tools/assets preserves
-    // (generate-plane.mjs checks it to within 1 unit).
-    CHECK(near(mesh->bounds.min, Vec3{-5.16f, 0.245f, -2013.54f}, 1.0f));
-    CHECK(near(mesh->bounds.max, Vec3{1863.52f, 624.0f, -81.16f}, 1.0f));
+    // At the common scale: 48 m long, base centred at the origin.
+    CHECK(near(mesh->bounds.size().z, 48.0f, 0.01f));
+    CHECK(near(mesh->bounds.min, Vec3{-23.21f, 0.0f, -24.0f}, 0.01f));
+    CHECK(near(mesh->bounds.max, Vec3{23.21f, 15.5f, 24.0f}, 0.01f));
 
     std::set<u32> colors;
     for (const assets::Vertex& vertex : mesh->vertices) {

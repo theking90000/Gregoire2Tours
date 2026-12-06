@@ -41,8 +41,8 @@ namespace {
 // Rounded outwards to 1/1000 by the tools, then quantized in the files.
 constexpr f32 kBoundsTolerance = 0.01f;
 // The silhouettes are quantized to 16 bits over all of them together: a step
-// of about 1/65536 of the tower's height (41422 units).
-constexpr f32 kSilhouetteTolerance = 1.0f;
+// of about 1/65536 of the tallest one (150 m).
+constexpr f32 kSilhouetteTolerance = 0.01f;
 
 } // namespace
 
@@ -59,6 +59,12 @@ TEST_CASE("pipeline: the produced catalog is valid and holds the expected models
     REQUIRE(tall != nullptr);
     CHECK(tall->category == assets::Category::Building);
     CHECK_FALSE(tall->essential);
+
+    // Sizes from tools/assets/models.mjs, in metres.
+    REQUIRE(!plane->variants.empty());
+    CHECK(near(plane->variants[0].bounds.size().z, 48.0f, kBoundsTolerance));
+    REQUIRE(!tall->variants.empty());
+    CHECK(near(tall->variants[0].bounds.size().y, 150.0f, kBoundsTolerance));
 }
 
 TEST_CASE("pipeline: every silhouette named in the catalog is in the silhouettes file") {
@@ -91,6 +97,12 @@ TEST_CASE("pipeline: the models match their catalog entries") {
             CHECK(near(mesh->bounds.min, model.bounds.min, kBoundsTolerance));
             CHECK(near(mesh->bounds.max, model.bounds.max, kBoundsTolerance));
             CHECK(model.collision == model.bounds);
+
+            // The common scale: base centred at the origin, in metres.
+            const Box& box = model.bounds;
+            CHECK(near(box.center().x, 0.0f, kBoundsTolerance));
+            CHECK(near(box.center().z, 0.0f, kBoundsTolerance));
+            CHECK(near(box.min.y, 0.0f, kBoundsTolerance));
         }
     }
 }

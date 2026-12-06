@@ -11,8 +11,8 @@
           "file": "models/plane.glb",
           "silhouette": "plane.airliner",
           "bounds": {
-            "min": [-5.146, 0.225, -2013.5],
-            "max": [1863.506, 623.975, -81.16]
+            "min": [-23.209, -0.001, -24],
+            "max": [23.209, 15.495, 24]
           },
           "triangles": 5626
         }
@@ -27,8 +27,8 @@
           "file": "models/tower.glb",
           "silhouette": "building.tall",
           "bounds": {
-            "min": [-3367.639, 0, 5784.386],
-            "max": [2968.208, 41421.918, 12120.232]
+            "min": [-11.472, 0, -11.472],
+            "max": [11.472, 150, 11.472]
           },
           "triangles": 58
         }

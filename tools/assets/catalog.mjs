@@ -167,9 +167,9 @@ export async function writeCatalog(io, models, root) {
       essential: model.essential,
       variants: [{ file: model.file, silhouette: model.id, bounds, triangles }],
     });
-    const size = bounds.max.map((x, a) => Math.round(x - bounds.min[a]));
+    const size = bounds.max.map((x, a) => (x - bounds.min[a]).toFixed(1));
     const rgb = color.map((x) => x.toFixed(2)).join(", ");
-    console.log(`${model.id}: ${model.file}, ${triangles} triangles, ${size.join(" x ")}, ` +
+    console.log(`${model.id}: ${model.file}, ${triangles} triangles, ${size.join(" x ")} m, ` +
       `colour (${rgb})${model.essential ? ", essential" : ""}`);
   }
 
