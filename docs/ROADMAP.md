@@ -27,6 +27,7 @@ doit pouvoir reprendre là où le précédent s'est arrêté sans rien casser ni
   | Statut | Sens |
   |---|---|
   | `À planifier` | seulement décrit dans ce fichier |
+  | `Brouillon` | fiche écrite, en attente de validation |
   | `Planifié` | fiche écrite **et validée par l'utilisateur** |
   | `En cours` | des tâches sont réalisées |
   | `Terminé` | critères de fin atteints, validé par l'utilisateur |
@@ -126,7 +127,7 @@ besoin (pas forcément terminés).
 | C01 | Rendu 3D et scène | — | À planifier | — |
 | C02 | Assets et catalogue multi-modèles | — | À planifier | — |
 | C03 | Entrées unifiées | — | À planifier | — |
-| C04 | Animation, lissage et transitions | — | À planifier | — |
+| C04 | Animation, lissage et transitions | — | Brouillon | [C04](chantiers/C04-animation.md) |
 | C05 | Pilotage de l'avion | C03, C04 | À planifier | — |
 | C06 | Collisions et règles de partie | C05 | À planifier | — |
 | C07 | Génération du monde | C06 | À planifier | — |
@@ -280,8 +281,10 @@ profils de qualité, budget de performance mobile mesuré.
 | **J4 — Le jeu complet** | Interface, menus, HUD, progression, sauvegarde | C12, C13, C14, C20 |
 | **J5 — Contenu** | Boutique, avions et livrées, missions, autres biomes | C15, C11 (reste), C16 (autres biomes) |
 
-Jalon courant : **J1**. Ordre conseillé dans J1 : C04 et C03 (indépendants, petits,
-testables) → C02 → C01 → C05 → C06 → C07 (base) → C19 (base).
+Jalon courant : **J1**. Ordre dans J1 : **C04** (il apporte aussi la bibliothèque
+mathématique dont tout le reste a besoin) → C03 → C02 → C01 → C05 → C06 → C07 (base)
+→ C19 (base). Les biomes (C16) attendent J2 : on habille le monde une fois qu'on sait
+que le jeu est agréable à jouer.
 
 ---
 
