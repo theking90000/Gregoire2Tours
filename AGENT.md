@@ -83,7 +83,8 @@ cmake/                    CPM.cmake, Dependencies.cmake (sokol, doctest…),
 
 engine/                   moteur générique — ne connaît RIEN du jeu (ni avion, ni tours)
   core/                   types, assert, log, handles, pools, arènes, maths, temps
-  platform/               boucle sokol_app, entrées unifiées clavier/souris/tactile,
+  input/                  entrées unifiées : événements bruts, gestes (logique pure)
+  platform/               boucle sokol_app, capture des entrées clavier/souris/tactile,
                           fichiers, pont web (src/web/bridge.cpp)
   gfx/                    device, pipelines, meshes, instancing, caméra, passes
   assets/                 chargement glTF, cache de ressources
@@ -133,7 +134,7 @@ Graphe de dépendances autorisé (une flèche = « peut dépendre de ») :
 
 ```
 platform → core          gfx, audio → platform, core
-assets   → core          anim → core
+assets   → core          anim → core          input → core
 sim      → core, anim    world → sim          rules → world, sim
 view     → sim, gfx, assets, anim
 ui       → rules, gfx, anim
@@ -189,6 +190,8 @@ appelant.
 | Courbe à points clés (`Curve`) | `g2t/anim/curve.hpp` |
 | Interpoler états sim précédent/courant pour le rendu (`StateBlend`) | `g2t/anim/interpolate.hpp` |
 | Pas de temps fixe (`FixedStepClock`, `kStep`) | `g2t/core/fixed_step.hpp` |
+| File FIFO à capacité fixe, sans allocation (`FixedQueue<T, N>`) | `g2t/core/fixed_queue.hpp` |
+| Événements d'entrée bruts (`input::Event`, `Key`, `EventQueue`) | `g2t/input/event.hpp` |
 | Assertions, logs | `g2t/core/assert.hpp`, `g2t/core/log.hpp` |
 
 Les exemples d'usage sont dans la section « Interfaces » de chaque fiche de chantier

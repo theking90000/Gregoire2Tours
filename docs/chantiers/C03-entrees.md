@@ -62,15 +62,35 @@ Quand le chantier est fini, on voit dans le labo un carré qui se déplace sur u
 
 ## Interfaces
 
-À remplir au fil des tâches.
+- `g2t/core/fixed_queue.hpp` : `FixedQueue<T, N>`, file FIFO stockée en place (aucune
+  allocation). `push(v)` renvoie `false` si la file est pleine (rien n'est écrasé),
+  `front()`, `pop()`, `clear()`, `operator[](i)` (0 = le plus ancien), parcours
+  `for (const T& v : queue)` du plus ancien au plus récent.
+- `g2t/input/event.hpp` : un `input::Event` est un agrégat ; seuls les champs de son
+  type comptent.
+  - `type` : `KeyDown`, `KeyUp`, `PointerDown`, `PointerMove` (aussi le survol de la
+    souris, bouton relâché), `PointerUp`, `PointerCancel`, `FocusLost`, `FocusGained`.
+  - `time` : horloge de la plateforme (secondes depuis le lancement) à la réception.
+  - touches : `key` (`Key::Left`…, `Key::A`…`Key::Z`, `Space`, `Enter`, `Escape`, `Tab`,
+    `Backspace`, sinon `Key::Other`), **position physique** (`Key::W` = Z en AZERTY),
+    `repeat` (répétition automatique).
+  - pointeurs : `kind` (`Mouse`, `Touch`), `pointer` (identifiant du contact, unique
+    pour un `kind` donné ; la souris vaut `kMousePointer`), `position` dans [0, 1]²
+    (origine en haut à gauche, y vers le bas), `screen` (taille de l'écran en pixels).
+  - `EventQueue` = `FixedQueue<Event, kMaxEventsPerFrame>` (256) ; `name(Key)`,
+    `name(EventType)` pour les logs.
 
-- `g2t/input/*.hpp` : …
+  ```cpp
+  for (const input::Event& event : events) {
+      if (event.type == input::EventType::KeyDown && !event.repeat) { ... }
+  }
+  ```
 - `g2t/platform/app.hpp` : …
 - `g2t/sim/command.hpp` : …
 
 ## Tâches
 
-- [ ] T1 — **Module `input` et événements** : types d'événements bruts (touche
+- [x] T1 — **Module `input` et événements** : types d'événements bruts (touche
   enfoncée ou relâchée, pointeur posé / déplacé / levé / annulé avec identifiant,
   focus), positions normalisées, file à capacité fixe. *(critère : tests ; aucune
   allocation après l'initialisation)*
