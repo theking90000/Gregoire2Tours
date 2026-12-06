@@ -33,6 +33,8 @@ body {
   -webkit-touch-callout: none;
 }
 
+/* The game draws on the whole screen, safe areas included: it keeps its own
+   text and buttons inside them (platform::safe_area()). */
 #canvas {
   position: fixed;
   inset: 0;
@@ -41,6 +43,24 @@ body {
   display: block;
   outline: none;
   touch-action: none;
+}
+
+/* iOS Safari only (it alone knows -webkit-touch-callout). Since iOS 26, Safari
+   clips fixed elements to the area between the status bar and the floating
+   toolbar, and fills the bars with the page colour: hence the two sky bands.
+   Content in the page flow is drawn behind the bars, so the canvas leaves the
+   fixed layer and takes the large viewport height (toolbar ignored). Chrome
+   Android keeps the rule above: its toolbar does not float, and a canvas
+   taller than the visible area would hide its bottom. */
+@supports (-webkit-touch-callout: none) {
+  #canvas {
+    position: absolute;
+    inset: auto;
+    top: 0;
+    left: 0;
+    height: 100vh;
+    height: 100lvh;
+  }
 }
 
 .loader {

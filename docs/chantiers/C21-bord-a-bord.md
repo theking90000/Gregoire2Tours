@@ -67,7 +67,7 @@ ses panneaux évitent l'encoche et les barres, en portrait comme en paysage.
 
 ## Tâches
 
-- [ ] T1 — **Coque web bord à bord** : trouver pourquoi le canvas s'arrête avant les
+- [x] T1 — **Coque web bord à bord** : trouver pourquoi le canvas s'arrête avant les
   barres sur Safari iOS (la page déclare déjà `viewport-fit=cover` et le canvas est en
   `position: fixed; inset: 0`) et le faire couvrir tout l'écran, rotation comprise.
   Crédits dans la zone sûre. *(critère : rien ne régresse en natif ni sur ordinateur ;
@@ -114,3 +114,23 @@ ses panneaux évitent l'encoche et les barres, en portrait comme en paysage.
 - 2026-12-06 — Fiche validée par l'utilisateur, qui vérifiera sur iPhone et sur
   Android : chantier `Planifié`.
 - 2026-12-06 — Chantier `En cours` : début de T1 (coque web bord à bord).
+- 2026-12-06 — T1 faite (à vérifier sur téléphone). **Hypothèse retenue** pour les
+  bandes : sokol_app ne fixe que la taille interne du canvas (`width`/`height` en
+  pixels du framebuffer), jamais sa taille CSS ; c'est donc le CSS qui décide. Depuis
+  iOS 26, Safari découpe les éléments `position: fixed` à la zone comprise entre la
+  barre d'état et la barre d'outils flottante (bug WebKit signalé : le contenu fixe
+  n'est pas dessiné sous les contrôles) et remplit les barres avec la couleur de la
+  page : d'où les deux bandes `--sky`. Le contenu du flux normal, lui, est dessiné
+  derrière les barres. **Correctif** (`web/src/style.css`) : sur iOS seulement
+  (`@supports (-webkit-touch-callout: none)`), le canvas passe en
+  `position: absolute; top: 0; left: 0; height: 100lvh` (repli `100vh`). Ailleurs
+  (Chrome Android, ordinateur), la règle `fixed; inset: 0` reste : la barre de Chrome
+  ne flotte pas, un canvas en `100lvh` y cacherait son bas. Le fond `--sky` et
+  `theme-color` ne changent pas. **Plans B**, si les bandes restent : (1) bande du bas
+  seule : `html { height: 100lvh }` et canvas en `height: 100%` ; (2) bande du haut
+  seule : c'est sans doute la teinte de la barre d'état de Safari, pas un trou dans le
+  canvas ; essayer `top: calc(-1 * env(safe-area-inset-top))`, sinon l'accepter (elle
+  a la couleur du ciel) jusqu'au mode installé (C20) ; (3) `position: fixed` avec
+  `bottom: calc(-1 * env(safe-area-inset-bottom))`. Les mesures journalisées par T2
+  (`innerHeight`, `visualViewport`, `screen`, rectangle du canvas) diront laquelle
+  essayer. Natif inchangé ; `bun run build` passe.
