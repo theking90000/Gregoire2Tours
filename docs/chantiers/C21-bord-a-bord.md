@@ -263,3 +263,13 @@ if (safe.contains(event.position)) { /* a tap where a button can be */ }
   retirer en T3. Zone sûre correcte (`bottom 282 px`). Restent : la bande du haut
   (barre d'état, acceptée jusqu'au mode installé de C20) et une fine bande couleur
   ciel tout en bas, sous les coins arrondis de la barre d'outils.
+- 2026-12-06 — Recherche externe fournie par l'utilisateur (Safari 26, Liquid Glass) :
+  - bande du **haut** en mode onglet : aucun moyen fiable, confirmé (la zone sûre
+    haute vaut 0 car le viewport commence sous la barre d'état) : acceptée ;
+  - bande du **bas** sans défilement : la recherche ne trouvait pas de solution
+    fiable ; la nôtre (aucun élément fixe, canvas en `absolute` et `100lvh`)
+    marche sur l'iPhone de l'utilisateur. À surveiller : WebKit a eu plusieurs
+    régressions sur ce sujet (bugs 297182, 301756, 312149) ;
+  - les solutions par défilement (Playgama) sont écartées, l'utilisateur refuse le
+    défilement ;
+  - pour C20 : voir l'idée « mode installé » de la roadmap §7.

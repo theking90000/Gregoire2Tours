@@ -329,6 +329,18 @@ du catalogue), puis campagne et canyon.
 - Éditeur de segments (si l'écriture des segments en données devient pénible).
 - Replays (rendus possibles par la simulation déterministe).
 - Manette et reconfiguration des touches (après C03).
+- **Mode installé sur iPhone** (pour C20, tiré de la recherche faite pendant C21) :
+  depuis iOS 26, tout site peut s'installer comme web app (« Ouvrir comme web app »).
+  `display: standalone` dans le manifest ; `fullscreen` n'apporte rien de plus sur
+  iPhone. `apple-mobile-web-app-status-bar-style: black-translucent` est déprécié
+  (ingénieur WebKit, bug 317153) mais sert encore à passer sous la barre d'état,
+  avec des régressions selon la version d'iOS (bug 301994 : 26.1 cassé, 26.2
+  corrigé, de nouveau signalé en 26.5). À garder pour la compatibilité, sans
+  construire le jeu autour.
+- **Couleur de fond de la page pilotée par le jeu** (C20 ou C16) : Safari 26 peint
+  ses barres avec le fond de la page. Le jeu pourrait transmettre au pont web la
+  couleur du ciel du biome courant (à chaque changement, pas à chaque frame), pour
+  que les bandes restantes se fondent dans la scène.
 - **Affichage bord à bord sur mobile** (remarque de l'utilisateur pendant C03) : sur
   Safari iOS, le canvas laisse deux bandes vides sous la barre d'état et la barre
   d'outils. Idée : que le canvas couvre tout l'écran (`viewport-fit=cover`, hauteur
