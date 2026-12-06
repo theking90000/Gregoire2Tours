@@ -150,7 +150,7 @@ besoin (pas forcément terminés).
 | C19 | Outils de debug | C01 | À planifier | — |
 | C20 | Plateforme et performance | — | À planifier | — |
 | C21 | Affichage bord à bord et zones sûres | C03 | Terminé | [C21](chantiers/C21-bord-a-bord.md) |
-| C22 | Atelier de modèles 3D | C02 | Brouillon | [C22](chantiers/C22-atelier-modeles.md) |
+| C22 | Atelier de modèles 3D | C02 | Planifié | [C22](chantiers/C22-atelier-modeles.md) |
 
 ### C01 — Rendu 3D et scène
 Caméra perspective, éclairage simple (directionnel + ambiant teinté), brouillard de
@@ -384,3 +384,18 @@ du catalogue), puis campagne et canyon.
   que les assets indispensables (53 Ko), et son téléchargement n'est pas compté dans la
   barre de progression. Pas un problème pour l'utilisateur à ce stade : à mesurer et
   alléger si besoin en C20.
+- **Plusieurs niveaux de détail par modèle** (demandé par l'utilisateur pendant C22,
+  pas maintenant) : versions basse, moyenne et haute de chaque modèle, choisies selon
+  le profil de qualité (C20) ou la distance (C01). Rien de prévu jusqu'ici, à part la
+  silhouette (le niveau le plus bas) et les profils de qualité de C20. Piste : le
+  pipeline de C22 génère les versions simplifiées, le catalogue les range par
+  modèle. Le format v1 du catalogue n'a pas ce champ : le prévoir comme une évolution
+  du format (version 2).
+- **Chargement selon le biome** (question de l'utilisateur pendant C22, pour C07 et
+  C13) : au lieu d'une liste fixe d'indispensables, le jeu tire la seed de la partie
+  (et donc le biome de départ) dès l'écran titre, et demande en priorité les modèles
+  de ce biome pendant que le joueur est dans le menu. Seuls l'avion et l'interface
+  restent indispensables. Le streaming de C02 le permet déjà (`Library::request`
+  avec priorité) ; il faudra que le catalogue sache quels modèles appartiennent à
+  quel biome (C16), et que « Jouer » attende, avec une barre si besoin, les modèles
+  du premier segment.

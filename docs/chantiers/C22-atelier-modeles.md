@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Brouillon | J1 (atelier et premiers modèles), servira en J2 et J5 | C02 |
+| Planifié | J1 (atelier et premiers modèles), servira en J2 et J5 | C02 |
 
 ## Objectif
 
@@ -54,11 +54,14 @@ On ne voit toujours pas les modèles dans le jeu : c'est C01.
 
 ## Décisions de conception
 
-Toutes à valider par l'utilisateur.
+Validées par l'utilisateur le 2026-12-06, avec les précisions notées.
 
 1. **Les modèles sont construits par programme**, comme l'avion aujourd'hui : c'est
    reproductible, facile à retoucher par un agent, et adapté au style low-poly en
-   aplats. L'import d'un fichier fait à la main reste possible par la même chaîne.
+   aplats. **La porte reste ouverte aux modèles extérieurs** (faits à la main ou
+   récupérés un jour) : ils passent par la même liste, la même mise à l'échelle et les
+   mêmes garde-fous (T6). Ne rien construire qui suppose que tout modèle vient d'un
+   script.
 2. **L'avion garde son script actuel** (`plane-model.mjs`), simplement branché sur la
    liste des modèles : il fonctionne, le réécrire coûterait sans rien apporter au
    joueur. La bibliothèque sert aux nouveaux modèles.
@@ -67,8 +70,11 @@ Toutes à valider par l'utilisateur.
    Son rendu est proche de celui du jeu, pas identique ; afficher les modèles avec le
    vrai moteur viendra avec les outils de debug (C19) si utile.
 4. **Palette pastel** : lisible, et les obstacles se détachent du décor.
-5. **Fenêtres en bandes de couleur**, pas modélisées en relief : peu de triangles, bon
-   pour les téléphones.
+5. **Low-poly, mais avec des détails** (précisé par l'utilisateur) : les modèles ne
+   sont pas de simples blocs. Fenêtres en bandes de couleur par défaut, et des détails
+   de forme qui donnent du caractère (corniches, balcons, édicules, réservoirs,
+   climatiseurs, haubans…), dans les plafonds de triangles. Le niveau de détail se
+   juge à la première pause, sur l'immeuble d'essai, et s'ajuste au besoin.
 6. **Premiers modèles** :
    - `building.low` : bloc de 3 à 4 étages, toit plat avec édicule (2 variantes) ;
    - `building.mid` : bureaux d'une dizaine d'étages, bandes de fenêtres (2 variantes) ;
@@ -79,6 +85,9 @@ Toutes à valider par l'utilisateur.
    - `obstacle.balloon` : montgolfière ou dirigeable ;
    - `scenery.tree`, `scenery.water-tower` : facultatifs.
 7. **Indispensables au démarrage** : l'avion, `building.low` et `building.mid`.
+   **Temporaire** : plus tard, les modèles d'un biome seront demandés selon le monde
+   tiré au sort (voir l'idée « Chargement selon le biome » de la roadmap §7) ; seuls
+   resteront indispensables ceux dont tout départ a besoin (avion, interface).
 
 ## Interfaces
 
@@ -135,3 +144,7 @@ Toutes à valider par l'utilisateur.
 
 - 2026-12-06 — Fiche rédigée à la demande de l'utilisateur (la création de modèles
   sort de C02). En attente de validation ; commence après la fin de C02.
+- 2026-12-06 — Fiche validée par l'utilisateur (statut Planifié), avec trois
+  précisions : modèles low-poly mais détaillés (choix 5), porte ouverte aux modèles
+  extérieurs (choix 1), indispensables temporaires (choix 7). À lancer dans une
+  nouvelle conversation.
