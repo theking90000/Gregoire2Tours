@@ -30,7 +30,8 @@ au rythme de la simulation pour prouver la chaîne complète sur tous les backen
 
 | Module | Contenu actuel |
 |---|---|
-| `core` | types (`u32`, `f32`, `Seconds`…), `G2T_ASSERT`, `log::info/warning/error` (sans allocation), `FixedStepClock` / `kStep` |
+| `core` | types (`u32`, `f32`, `Seconds`…), `G2T_ASSERT`, `log::info/warning/error` (sans allocation), `FixedStepClock` / `kStep`, maths (`g2t/core/math.hpp` : `Vec2/3/4`, `Quat`, `Mat4`, `lerp`, angles…) |
+| `anim` | easing (`Ease`, `CubicBezier`), `damp` / `smooth_damp`, `Spring<T>`, `Tween<T>`, `Timeline` (pistes à capacité fixe), `Curve` (Hermite), `StateBlend` (interpolation sim → rendu) ; voir la fiche [C04](docs/chantiers/C04-animation.md) |
 | `platform` | `platform::run(WindowConfig, Application&)` sur sokol_app, `aspect_ratio()` |
 | `gfx` | `gfx::Device` (contexte sokol_gfx, début/fin de frame), `gfx::Resource` (RAII sur les ids sokol : `Buffer`, `Shader`, `Pipeline`) |
 | `sim` | `sim::Simulation` squelette : états précédent/courant pour l'interpolation |
@@ -128,12 +129,15 @@ Graphe de dépendances autorisé (une flèche = « peut dépendre de ») :
 
 ```
 platform → core          gfx, audio → platform, core
-assets   → core
-sim      → core          world → sim          rules → world, sim
-view     → sim, gfx, assets
-ui       → rules, gfx
+assets   → core          anim → core
+sim      → core, anim    world → sim          rules → world, sim
+view     → sim, gfx, assets, anim
+ui       → rules, gfx, anim
 app      → tout
 ```
+
+`anim` (easing, lissage, ressorts, tweens) est de la logique pure, sans GPU ni
+plateforme : la simulation peut s'en servir, la vue et l'interface aussi.
 
 Règles **non négociables** :
 
@@ -319,6 +323,8 @@ mises en cache dans `build/_deps/`.
 - Tout ce qui est dans `sim/`, `world/`, `rules/` et `core/` est **testable sans GPU**
   et doit l'être : collisions, génération (même seed ⇒ même monde), règles de score.
 - Les tests vivent dans `tests/<module>/`, avec doctest, et tournent via `just test`.
+  Aides partagées dans `tests/support/` (`near()` pour les types mathématiques,
+  `allocation_count()` pour prouver qu'un bloc n'alloue pas).
 - Un bug corrigé dans la logique ⇒ un test qui le reproduit.
 
 ---

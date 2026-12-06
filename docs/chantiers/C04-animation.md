@@ -233,7 +233,8 @@ allocations du programme de test, pour prouver qu'un bloc n'alloue pas.
   poursuivent une cible changeant de place toutes les 1,5 s. *(critère : visible en
   natif et sur le web, fluide, sans saccade)*
 - [ ] T9 — **Documentation** : section « Interfaces » ci-dessus, graphe de dépendances
-  de `AGENT.md` à jour.
+  de `AGENT.md` à jour. — fait pour T1 à T7 (interfaces, graphe §4, état du dépôt
+  §1) ; à compléter avec T8.
 
 ## Critères de fin
 
@@ -253,3 +254,25 @@ allocations du programme de test, pour prouver qu'un bloc n'alloue pas.
 ## Journal
 
 - 2026-12-06 — Fiche rédigée, en attente de validation.
+- 2026-12-06 — Fiche validée, chantier `En cours`. **Fait** : T1 à T7 (maths dans
+  `core`, module `anim` : easing, lissage, ressorts, tweens et `Timeline`, courbes,
+  `StateBlend`), documentation correspondante (T9 partiel). Tous testés (`just test`),
+  `just lint` propre, `web-webgpu` compile. **Reste** : T8 (labo d'animation, attend la
+  validation de l'utilisateur), fin de T9, puis les critères de fin. Décisions
+  « à confirmer » : InOut de Back / Elastic, organisation de la `Timeline` en pistes.
+  **Pièges** :
+  - clang lève `-Wmissing-designated-field-initializers` (donc une erreur) quand un
+    initialiseur désigné omet un membre sans initialiseur par défaut, même d'un type qui
+    en a un : écrire `Vec3 position{};`, jamais `Vec3 position;`, dans un agrégat.
+  - clang-tidy : `readability-math-missing-parentheses` et
+    `cppcoreguidelines-pro-bounds-avoid-unchecked-container-access` désactivés (ils
+    signalaient chaque ligne de calcul) ; complexité cognitive mesurée hors macros
+    (sinon les `CHECK` de doctest la font exploser).
+  - Les en-têtes tout-template (`smooth`, `curve`, `tween`, maths) ne sont compilés que
+    par les tests natifs tant que rien ne les utilise côté jeu : vérifiés une fois à la
+    main avec `em++ -fsyntax-only`. T8 les fera entrer dans le build web.
+  - `smooth_damp` sur un quaternion n'est indépendant du framerate qu'à 1e-3 près (la
+    renormalisation n'est pas linéaire) ; les versions scalaires et vectorielles le
+    sont au bit près, ou presque.
+  - `Mat4::perspective` demande la convention de profondeur (`ClipDepth`) : sokol ne
+    l'unifie pas, C01 devra passer celle du backend.
