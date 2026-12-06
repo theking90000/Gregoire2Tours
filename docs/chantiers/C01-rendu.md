@@ -340,6 +340,6 @@ device.end_frame();
   bien », vérifié en natif, sur navigateur Windows et sur iPhone ; performances
   navigateur bonnes. Réglages de lumière, brouillard, caméra et sol acceptés en
   l'état. Remarques pour plus tard (roadmap §7) : couloirs trop larges, angles de
-  caméra à revoir. **T4 et T5 reportés** à la demande de l'utilisateur : le chantier
-  reste en attente à ce stade. À faire aussi en T4 : corriger le commentaire de
+  caméra à revoir. Simple arrêt de session (quota) : **T4 puis T5 reprennent à la
+  prochaine session**, avec un nouveau sous-agent si l'ancien n'est plus disponible. À faire aussi en T4 : corriger le commentaire de
   `kForward` dans `g2t/core/math.hpp` (dit −Z, le jeu vole vers +Z).
