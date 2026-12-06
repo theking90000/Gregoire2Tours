@@ -90,7 +90,7 @@ Exigences de qualité :
 
 ### Boucle de jeu
 
-Décollage → vol qui accélère → heurt léger (le chasseur se rapproche) ou crash
+Décollage (court, depuis la piste du biome de la partie, voir C13) → vol qui accélère → heurt léger (le chasseur se rapproche) ou crash
 (fin de partie) → écran de score, pièces gagnées → boutique, missions → nouvelle partie.
 
 | Subway Surfers | Grégoire2Tours |
@@ -220,7 +220,8 @@ distance qui débloquent types d'obstacles et segments complexes. Phases de rép
 Courbes réglables en données et en direct (C19).
 
 ### C10 — Le jet de chasse
-Apparaît au décollage et après chaque heurt ; deux heurts rapprochés = rattrapé, fin
+Apparaît après chaque heurt (**pas au décollage** : décidé par l'utilisateur pendant
+C22, le départ reste un décollage seul) ; deux heurts rapprochés = rattrapé, fin
 de partie. Visible derrière l'avion, recule et disparaît après un vol propre.
 Manœuvres scénarisées (C04), pas d'IA physique.
 
@@ -244,7 +245,13 @@ caméra rejoint sa place de jeu, sans écran de transition.
 sur l'écran titre, l'avion attend sur la piste, vu de côté. Un swipe (ou un bouton)
 fait tourner la caméra vers un hangar voisin, dans la même scène, sans chargement :
 changer d'avion, voir ses statistiques, livrées (C15). Le chemin inverse ramène sur la
-piste, prêt à jouer. Jouer, Hangar / Boutique, Missions,
+piste, prêt à jouer.
+**Décollage à chaque partie** (décidé par l'utilisateur) : la piste, et donc
+l'« aéroport », appartient au biome tiré au sort ; chaque partie commence par un
+décollage depuis cette piste, sans chasseur. Il doit être **court** (de l'ordre d'une à
+deux secondes, à régler au ressenti), à la manière du coup de sifflet de Subway
+Surfers : l'avion accélère, décolle, et le joueur a la main dès qu'il est en l'air.
+Jouer, Hangar / Boutique, Missions,
 Réglages (son, qualité graphique, contrôles), Crédits. Pause, game over (relance par
 jeton, récapitulatif des gains). Transitions entre écrans.
 
