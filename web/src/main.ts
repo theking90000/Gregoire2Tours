@@ -28,8 +28,12 @@ async function supportsWebGPU(): Promise<boolean> {
   }
 }
 
+// `?webgl2` in the URL forces the WebGL2 build, to check it on a browser
+// that has WebGPU.
+const forceWebGL2 = new URLSearchParams(location.search).has("webgl2");
+
 async function loadGame(): Promise<CreateGame> {
-  const module = (await supportsWebGPU())
+  const module = !forceWebGL2 && (await supportsWebGPU())
     ? await import("./generated/g2t-webgpu.mjs")
     : await import("./generated/g2t-webgl2.mjs");
   return module.default;

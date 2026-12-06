@@ -11,7 +11,7 @@
 #include <g2t/platform/loading_screen.hpp>
 #include <g2t/sim/controls.hpp>
 #include <g2t/sim/simulation.hpp>
-#include <g2t/view/animation_lab_view.hpp>
+#include <g2t/view/scene_view.hpp>
 
 #include <optional>
 
@@ -19,8 +19,7 @@ namespace {
 
 using namespace g2t;
 
-constexpr u64 kSeed           = 0x6772'6567'3274'6f75; // "greg2tou"
-constexpr u32 kBackgroundSrgb = 0x12141C;
+constexpr u64 kSeed = 0x6772'6567'3274'6f75; // "greg2tou"
 
 // Set to true to log every raw input event (hover moves aside, they would
 // flood the log) and every command, natively and in the browser console:
@@ -110,12 +109,18 @@ public:
         if (!graphics_) {
             return; // the platform never calls frame() before init()
         }
-        auto& [device, view] = *graphics_;
-        device.begin_frame(gfx::srgb(kBackgroundSrgb));
+        auto& [device, scene] = *graphics_;
+        scene.update(library_); // before the pass: models that arrived go to the GPU
+        device.begin_frame(scene.clear_color());
         // The first screen waits for the essential assets.
         if (library_.startup_state() == assets::LoadState::Ready) {
-            view.render(simulation_, clock_.alpha(), platform::aspect_ratio(),
-                        platform::safe_rect(), controls_.last_gesture(), now);
+            scene.render(simulation_, anim::StateBlend{clock_.alpha()},
+                         {
+                             .aspect     = platform::aspect_ratio(),
+                             .safe       = platform::safe_rect(),
+                             .frame_time = frame_time,
+                             .now        = now,
+                         });
         }
         device.end_frame();
     }
@@ -156,8 +161,8 @@ private:
     // Graphics objects need the window, which exists only from init() on.
     // Member order matters: the device outlives every GPU resource.
     struct Graphics {
-        gfx::Device            device;
-        view::AnimationLabView view;
+        gfx::Device     device;
+        view::SceneView scene{device};
     };
     std::optional<Graphics> graphics_;
 };
