@@ -126,7 +126,9 @@ Validées par l'utilisateur le 2026-12-06, avec les précisions notées.
 
 ## Interfaces
 
-À remplir au fil des tâches.
+Guide pour l'utilisateur (voir, modifier, ajouter, importer un modèle, messages
+d'erreur) : [`docs/GUIDE-MODELES.md`](../GUIDE-MODELES.md). Ce qui suit est la
+référence technique.
 
 - **Bibliothèque de modelage** (T1, `tools/assets/modeling/`, tout s'importe depuis
   `modeling/index.mjs`) : mètres, y en haut, avant vers +z, triangles dans le sens
@@ -375,7 +377,7 @@ Validées par l'utilisateur le 2026-12-06, avec les précisions notées.
   dans la documentation)*
 - [x] T6 — **Import d'un modèle fait à la main** : chemin documenté, essayé sur un petit
   fichier. *(critère : le modèle importé apparaît dans la galerie et dans le catalogue)*
-- [ ] T7 — **Documentation** : guide « ajouter ou modifier un modèle » (`docs/`),
+- [x] T7 — **Documentation** : guide « ajouter ou modifier un modèle » (`docs/`),
   `AGENT.md` §7 et « Réutiliser avant d'écrire », « Interfaces ».
 
 ## Critères de fin
@@ -443,3 +445,17 @@ Validées par l'utilisateur le 2026-12-06, avec les précisions notées.
 - 2026-12-06 — Vue couloirs et dimensions validées (décision 12). Ballon réduit à
   15,9 m, grue à mât de 48 m et crochet à 4 m : vérifié dans la vue (liste des cases
   bloquées) aux valeurs validées. Suite : T5 à T7.
+- 2026-12-06 — T5, T6 et T7 faits. **T5** : la tour inventée devient
+  `building.tall` ; tour temporaire, source `worldtradecenter/`, constructeur `tower`
+  et copie de test supprimés (`tests/data/streaming/models/tree.glb` la remplace) ;
+  ImageMagick n'est plus nécessaire ; tests C++ de pipeline et de bibliothèque
+  adaptés ; crédit de la tour retiré du README (`web/index.html` ne la créditait
+  pas). **T6** : import d'un modèle fait à la main (`source`, `turn`, couleurs
+  ramenées à la palette), essayé sur un panneau inventé écrit à la main
+  (`scenery.sign`). **T7** : guide `docs/GUIDE-MODELES.md` (son exemple de kiosque a
+  été essayé de bout en bout, puis retiré), AGENT.md §7 et « Réutiliser avant
+  d'écrire », « Interfaces ». Pièges : une galerie ouverte régénère les modèles
+  pendant qu'on lance les tests (un test peut alors lire un fichier à moitié écrit :
+  relancer) ; le critère `rg -i "trade|wtc|tower"` trouve aussi le château d'eau
+  (`scenery.water-tower`), sans rapport. Reste : validation finale du chantier par
+  l'utilisateur (statut toujours « En cours »).

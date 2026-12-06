@@ -339,7 +339,9 @@ private:
   et taille en mètres ; voir la fiche C22, « Interfaces »). Les nouveaux modèles se
   construisent par programme avec la bibliothèque `tools/assets/modeling/` (formes,
   palette par rôles, faces plates), une famille par fichier dans
-  `tools/assets/families/`. `just assets` vérifie la liste, construit chaque variante,
+  `tools/assets/families/` ; un modèle fait à la main s'importe par une entrée
+  `source`. **Guide pas à pas : [`docs/GUIDE-MODELES.md`](docs/GUIDE-MODELES.md)**
+  (voir, modifier, ajouter, importer un modèle). `just assets` vérifie la liste, construit chaque variante,
   la refuse si ses dimensions ne sont pas plausibles pour sa catégorie et avertit si
   elle dépasse le plafond (indicatif) de triangles (`tools/assets/model-list.mjs`),
   puis `tools/assets/catalog.mjs` écrit `assets/models/silhouettes.glb` (une boîte par

@@ -38,7 +38,8 @@ just plane --text "Nordwind" --color "#7B2CBF" \
   `tools/assets/plane-model.mjs`).
 - **Immeubles, obstacles, décor** : inventés et construits par programme
   (`tools/assets/families/`, bibliothèque `tools/assets/modeling/`) ; `just gallery`
-  les montre tous dans le navigateur.
+  les montre tous dans le navigateur. Pour en ajouter ou en modifier un :
+  [`docs/GUIDE-MODELES.md`](docs/GUIDE-MODELES.md).
 - Tous les modèles sont en mètres, base centrée à l'origine, avant vers +z ;
   `assets/catalog.json` les décrit et `assets/models/silhouettes.glb` contient une boîte
   par modèle.

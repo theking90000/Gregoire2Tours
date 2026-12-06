@@ -1,0 +1,275 @@
+# Guide : ajouter ou modifier un modèle 3D
+
+Ce guide explique comment voir, retoucher, créer ou importer un modèle 3D du jeu
+(immeuble, obstacle, décor). Il ne suppose aucune connaissance de la 3D. Comptez
+quelques minutes pour un réglage, un quart d'heure pour un nouveau modèle simple.
+
+Tous les modèles du jeu sont **inventés** : pas de vrai bâtiment, pas de marque, pas
+de compagnie aérienne.
+
+## 1. En bref
+
+| Je veux… | Je fais… |
+|---|---|
+| voir tous les modèles | `just gallery`, puis ouvrir l'adresse affichée |
+| changer un réglage (couleur, nombre d'étages…) | modifier `tools/assets/models.mjs` |
+| ajouter une variante d'un modèle | ajouter une ligne dans `variants` de `tools/assets/models.mjs` |
+| créer un nouveau modèle | un fichier dans `tools/assets/families/`, une ligne dans `families/index.mjs`, une entrée dans `models.mjs` |
+| importer un modèle fait dans Blender | le fichier dans `assets-src/models/<nom>/`, une entrée `source` dans `models.mjs` |
+| produire ce que le jeu lit | `just assets` (la galerie le fait toute seule quand elle est ouverte) |
+
+Où sont les choses :
+
+- `tools/assets/models.mjs` : **la liste** de tous les modèles du jeu.
+- `tools/assets/families/` : un fichier par sorte de modèle (immeuble bas, grue…),
+  qui dit comment le construire à partir de réglages.
+- `tools/assets/modeling/` : la boîte à outils (formes de base, palette).
+- `assets/models/`, `assets/catalog.json` : ce que le jeu lit. **Ne jamais les modifier
+  à la main** : `just assets` les réécrit.
+
+## 2. Voir les modèles : la galerie
+
+```sh
+just gallery
+```
+
+Le terminal affiche deux adresses :
+
+- `Local: http://localhost:5180/` : à ouvrir sur l'ordinateur ;
+- `Network: http://192.168.…:5180/` : à ouvrir sur un téléphone connecté au même
+  Wi-Fi.
+
+La page montre chaque modèle et chaque variante qui tourne, avec l'avion de ligne
+(48 m) posé à côté pour l'échelle et une grille au sol de 10 m. Sous chaque modèle :
+son nombre de triangles (en orange s'il dépasse le plafond conseillé), le poids du
+fichier et ses dimensions. Toucher une carte l'agrandit ; on la fait tourner au doigt
+ou à la souris. Ajouter `#building.mid.b` à l'adresse ouvre directement ce modèle.
+
+En bas de page, le **nuancier** montre les couleurs du jeu avec leur nom.
+
+Le lien **Vue couloirs** (en haut) montre l'avion sur la grille de vol (3 couloirs ×
+3 altitudes) et les obstacles à l'endroit où il faudra les éviter.
+
+**La galerie se met à jour toute seule** : dès qu'on enregistre un fichier de
+`tools/assets/`, elle régénère les modèles et recharge la page (une seconde environ).
+Si quelque chose ne va pas, un message rouge en haut de la page dit quoi.
+
+## 3. Modifier un modèle existant
+
+### Changer un réglage
+
+Ouvrir `tools/assets/models.mjs`. Chaque modèle y a une entrée :
+
+```js
+{
+  id: "building.low",
+  category: "building",
+  essential: true,
+  family: "building-low",
+  variants: [
+    { name: "a", params: {} },
+    { name: "b", params: { width: 14, floors: 4, facade: "facade.mint", balconies: 0 } },
+  ],
+},
+```
+
+`params` contient les réglages de la variante. Les réglages possibles, avec leur
+valeur par défaut et une explication, sont en haut du fichier de la famille
+(`tools/assets/families/building-low.mjs`, bloc `DEFAULTS`). Par exemple, pour
+donner 5 étages à la variante b : `floors: 5`. Enregistrer : la galerie se met à jour.
+
+Un réglage mal écrit est refusé avec un message clair, par exemple :
+
+```
+models.mjs: building.low b: unknown setting "flors" (settings of building-low: width, depth, floors, …)
+```
+
+### Changer une couleur
+
+Les modèles ne contiennent jamais de code couleur, seulement des **rôles** de la
+palette : `facade`, `facade.rose`, `glazing`, `roof`, `metal`, `obstacle`… Pour
+peindre un immeuble autrement, changer son réglage (`facade: "facade.lilac"`). Pour
+changer une couleur **partout dans le jeu**, modifier sa valeur dans
+`tools/assets/modeling/palette.mjs`.
+
+### Changer la forme
+
+La forme se décrit dans le fichier de la famille (`tools/assets/families/…`). Chaque
+morceau est une forme de base posée à un endroit (voir le §8). Modifier une valeur,
+enregistrer, regarder la galerie.
+
+## 4. Ajouter une variante
+
+Une variante est simplement **un autre jeu de réglages** du même modèle : le jeu
+pourra choisir l'une ou l'autre pour varier les rues. Ajouter une ligne dans
+`variants`, avec un nom court en minuscules :
+
+```js
+{ name: "c", params: { floors: 3, facade: "facade.lilac", awning: "facade.rose" } },
+```
+
+Elle produit `assets/models/building-low-c.glb` et apparaît dans la galerie.
+
+## 5. Créer un nouveau modèle
+
+Exemple : un kiosque à journaux, `scenery.kiosk`.
+
+**1. Le fichier de la famille** : `tools/assets/families/scenery-kiosk.mjs`.
+
+```js
+/**
+ * scenery.kiosk — an invented newspaper kiosk: walls, a shop window on the
+ * front, a gable roof and a chimney. Metres, base centred at the origin.
+ */
+import { box, cylinder, merge, prism } from "../modeling/index.mjs";
+
+export const DEFAULTS = {
+  width: 3, // x, metres
+  depth: 2.4, // z
+  walls: "facade.mint",
+  roof: "facade.rose",
+};
+
+export function build(params) {
+  const p = { ...DEFAULTS, ...params };
+  return merge(
+    box({ size: [p.width, 2.4, p.depth], color: p.walls, top: false }),
+    box({ size: [p.width - 0.6, 1, 0.05], at: [0, 1, p.depth / 2], color: "glazing" }),
+    prism([[-p.width / 2 - 0.3, 0], [p.width / 2 + 0.3, 0], [0, 1.2]], { length: p.depth + 0.6, at: [0, 2.4, 0], color: p.roof }),
+    cylinder({ radius: 0.15, height: 0.8, sides: 6, at: [0, 3.6, 0], color: "metal" }),
+  );
+}
+```
+
+Règles à respecter :
+
+- **en mètres**, le modèle posé au sol (y = 0), centré ;
+- **l'avant vers +z** (la vitrine du kiosque est du côté +z) ;
+- uniquement des **rôles de la palette** comme couleurs ;
+- tous les réglages dans `DEFAULTS`, avec un commentaire.
+
+**2. L'inscrire** dans `tools/assets/families/index.mjs` :
+
+```js
+import * as sceneryKiosk from "./scenery-kiosk.mjs";
+// …
+export const FAMILIES = {
+  // …
+  "scenery-kiosk": sceneryKiosk,
+};
+```
+
+**3. L'ajouter à la liste** `tools/assets/models.mjs` :
+
+```js
+{
+  id: "scenery.kiosk",
+  category: "scenery",
+  essential: false,
+  family: "scenery-kiosk",
+},
+```
+
+- `id` : le nom que le jeu utilisera, en minuscules (`catégorie.nom`).
+- `category` : `building`, `obstacle`, `scenery` ou `plane`.
+- `essential` : `true` seulement si le jeu en a besoin avant le premier écran ;
+  sinon il est téléchargé en arrière-plan.
+- Sans `variants`, le modèle a une seule version.
+
+**4. Regarder** dans la galerie (`just gallery`) : la carte `scenery.kiosk` apparaît.
+
+## 6. Importer un modèle fait à la main (Blender ou autre)
+
+On peut aussi dessiner un modèle dans un logiciel de 3D et l'importer : il passera
+par les mêmes étapes que les autres (couleurs de la palette, faces plates, échelle,
+vérifications).
+
+**Dans Blender :**
+
+1. Modéliser en peu de faces (style low-poly), **posé au sol**, l'avant tourné vers
+   l'avant de Blender (vue de face, touche 1 du pavé numérique).
+2. Couleurs : une couleur unie par matériau (« Base Color »). Pour tomber pile sur
+   une couleur du jeu, copier son code depuis le nuancier de la galerie (par exemple
+   `#F7C548`). Sinon, chaque couleur est remplacée par **la plus proche de la
+   palette**. Les textures sont ignorées.
+3. Fichier → Exporter → glTF 2.0 (`.glb`), avec « +Y Up » coché (réglage par défaut).
+
+**Dans le projet :**
+
+1. Ranger le fichier dans `assets-src/models/<nom>/<nom>.glb` (par exemple
+   `assets-src/models/bench/bench.glb`), nom en minuscules sans espaces.
+2. Ajouter l'entrée à `tools/assets/models.mjs` :
+
+   ```js
+   {
+     id: "scenery.bench",
+     category: "scenery",
+     essential: false,
+     source: "assets-src/models/bench/bench.glb",
+     size: { length: 2 }, // facultatif : une dimension en mètres, le reste suit
+     turn: 180,           // facultatif : quart(s) de tour si l'avant n'est pas vers +z
+   },
+   ```
+
+   - `size` : utile si le fichier n'est pas en mètres. Une seule dimension parmi
+     `width` (largeur), `height` (hauteur), `length` (longueur).
+   - `turn` : 0, 90, 180 ou 270 degrés. Dans la galerie, la face avant du modèle
+     doit être du côté de l'avion vu de face ; sinon, essayer 180.
+3. `just assets` (ou la galerie ouverte) affiche comment les couleurs ont été
+   ramenées à la palette : `#f2c24a → obstacle.yellow`.
+
+Un exemple complet existe : `assets-src/models/street-sign/street-sign.gltf`, un
+panneau en centimètres, tourné de 180° (`scenery.sign` dans la liste).
+
+## 7. Les vérifications, et que faire si…
+
+`just assets` vérifie chaque modèle :
+
+| Message | Ce que ça veut dire | Que faire |
+|---|---|---|
+| `unknown setting "…"` / `unknown field "…"` | faute de frappe dans un réglage ou un champ | corriger le nom (la liste des noms possibles est dans le message) |
+| `setting "floors" must be a number, got "10"` | mauvais type de valeur | enlever les guillemets, ou en mettre |
+| `listed twice`, `variant listed twice` | deux fois le même id ou le même nom de variante | renommer |
+| `unknown palette colour "…"` | rôle de couleur inexistant | prendre un nom du nuancier |
+| `height 4000.0 m is not plausible for a building` | dimensions impossibles, souvent une erreur d'unité (centimètres au lieu de mètres) | vérifier les unités, ou donner `size` |
+| `warning: … triangles, over the indicative … budget` | le modèle est plus lourd que conseillé | simple avertissement : alléger si possible (moins de côtés aux cylindres, moins de répétitions) |
+
+Plafonds conseillés : avion 8000 triangles, immeuble 2500, obstacle 2000, décor 1000.
+Un téléphone affiche des dizaines de modèles à la fois : plus léger, c'est mieux.
+
+## 8. Aide-mémoire des formes
+
+Toutes s'importent depuis `tools/assets/modeling/index.mjs`. Tailles en mètres ;
+`at` est le centre de la base (au sol), `[x, y, z]`.
+
+| Forme | Exemple | Pour |
+|---|---|---|
+| `box` | `box({ size: [20, 30, 15], color: "facade", top: "roof" })` | murs, dalles, étages |
+| `cylinder` | `cylinder({ radius: 1.5, height: 3, sides: 8, color: "metal" })` | réservoirs, poteaux ; `radiusTop: 0` donne un cône |
+| `extrude` | `extrude([[0, 0], [10, 0], [10, 6], [0, 10]], { height: 12 })` | un contour vu du dessus, monté en hauteur |
+| `prism` | `prism([[-5, 0], [5, 0], [0, 3]], { length: 12 })` | un profil vu de face, poussé en longueur (toit à deux pans) |
+| `beam` | `beam([0, 0, 0], [4, 10, 0], { width: 0.2 })` | une barre entre deux points (treillis, câbles) |
+| `lathe` | `lathe([[0, 0], [3, 2], [0, 4]], { sides: 12 })` | un profil tourné autour de l'axe vertical (ballon, cuve) |
+| `repeat` | `repeat(10, (i) => box({ … at: [0, i * 3, 0] }))` | répéter une forme (étages, fenêtres) |
+| `merge` | `merge(a, b, c)` | assembler les morceaux en un seul modèle |
+
+Options de couleur : `color` peint les côtés, `top` et `bottom` le dessus et le
+dessous (`false` pour ne pas les dessiner ; le dessous ne l'est pas par défaut, car
+on ne le voit jamais). Chaque morceau se déplace avec `.translate([x, y, z])`, se
+tourne avec `.rotateY(angle)`.
+
+Pour les immeubles, des pièces toutes faites existent dans
+`tools/assets/families/parts.mjs` : étages avec bandes de fenêtres et pilastres
+(`shaft`), corniche et acrotère (`roofEdge`), retrait (`ledge`), édicule
+(`stairHouse`), réservoir d'eau (`waterTank`), climatiseurs, mât, garde-corps.
+`building-low.mjs` est un bon exemple à recopier.
+
+## 9. Avant de committer
+
+```sh
+just assets      # deux fois de suite : `git status` ne doit rien montrer de nouveau la seconde fois
+just test        # tests du jeu et des outils
+git add tools/assets assets assets-src
+```
+
+Les fichiers de `assets/` font partie du commit : ce sont eux que le jeu télécharge.
