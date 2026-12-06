@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <limits>
+#include <span>
 
 namespace g2t::gfx {
 
@@ -83,8 +84,7 @@ void DrawList::finish() noexcept {
 
     // Nearest first: what is in front hides what is behind, and the GPU
     // skips the hidden pixels (early depth test).
-    std::sort(batches_.begin(), batches_.begin() + batches,
-              [](const DrawBatch& a, const DrawBatch& b) { return a.distance < b.distance; });
+    std::ranges::sort(std::span(batches_).first(batches), {}, &DrawBatch::distance);
 
     stats_.drawn   = count_;
     stats_.batches = batches;

@@ -153,11 +153,52 @@ moteurs de jeu, pas seulement « marcher ».
 
 ## Interfaces
 
-À remplir au fil des tâches.
+Conception détaillée : [C01-conception.md](C01-conception.md).
 
-- `g2t/gfx/…` : maillages sur le GPU, dessin instancié, caméra, lumière.
-- `g2t/view/…` : liste de rendu, cache des modèles, scène de démonstration.
-- `g2t/sim/lanes.hpp` : dimensions de la grille.
+### `core` (T1)
+
+- `Vec3d` (`g2t/core/math/vec3d.hpp`) : position du monde en `f64`. `relative_to(point,
+  camera)` donne l'écart en `f32` (soustraction en double) : **tout ce qui va au GPU
+  passe par là**, la caméra du GPU est toujours à l'origine.
+- `Sphere`, `bounding_sphere(Box)` ; `Frustum::from(view_projection, ClipDepth)`,
+  `intersects(frustum, sphere)` (conservatif).
+- `Mat4::perspective(…, ClipDepth, Vec2 lens_shift = {})` : décalage optique en
+  coordonnées normalisées (cadrage dans la zone sûre).
+
+### `platform` (T1)
+
+- `WindowConfig::sample_count` (4 par défaut), `WindowConfig::max_pixel_ratio`
+  (2 par défaut, web seulement, décision 13). La swapchain n'est jamais sRGB.
+
+### `gfx` (T1)
+
+```cpp
+gfx::Device device;                          // clip_depth(), begin_frame(couleur linéaire)
+gfx::MeshStore meshes(256);
+const gfx::MeshId id = meshes.add({.vertices = …, .indices = …, .bounds = box, .label = "plane"});
+gfx::DrawList list(4096, 256);               // capacités fixes
+gfx::SceneRenderer renderer(device, list.max_instances());
+
+gfx::FrameParams frame{.camera = {.forward = …, .aspect = a, .z_far = fog.end}, .fog = fog};
+list.begin(Frustum::from(frame.camera.view_projection(device.clip_depth()), device.clip_depth()));
+list.add(id, meshes.info(id).sphere, {.position = relative_to(world, camera), .rotation = q});
+list.finish();
+device.begin_frame(frame.sky.horizon);
+renderer.draw(frame, list, meshes);          // copies envoyées en un bloc, un appel par maillage, puis le ciel
+device.end_frame();
+```
+
+- Couleurs : `gfx::Color` linéaire ; `gfx::srgb(0xRRGGBB)` pour une couleur choisie à
+  l'œil ; la conversion sRGB n'a lieu qu'en fin de shader (`encode_output`).
+- `Lighting` (soleil, ambiance ciel/sol, exposition), `Sky` (horizon, zénith,
+  dégradé), `Fog` (début, fin = plan lointain) : données simples, un bloc de shader.
+- `DrawList::stats()` (soumis, coupés, refusés, dessinés, lots) et
+  `SceneRenderer::counters()` (appels de dessin, copies, triangles).
+
+### À venir
+
+- `g2t/view/…` : cache des modèles, scène de démonstration (T2, T3).
+- `g2t/sim/lanes.hpp` : dimensions de la grille (T3).
 
 ## Tâches
 
@@ -167,7 +208,7 @@ moteurs de jeu, pas seulement « marcher ».
   lumière (décision 11). *(critère : relue et acceptée par le chef de projet, écarts
   signalés à l'utilisateur)*
   → [`C01-conception.md`](C01-conception.md), acceptée le 2026-12-06.
-- [ ] T1 — **Dessin 3D de base** (`gfx`) : maillage envoyé au GPU, shader faces plates
+- [x] T1 — **Dessin 3D de base** (`gfx`) : maillage envoyé au GPU, shader faces plates
   éclairées (soleil, ambiance, brouillard, gamma), dessin instancié, caméra
   perspective, tampon de profondeur et anticrénelage. *(critère : le shader compile
   pour natif, WebGPU et WebGL2 ; tests sans GPU des matrices de caméra et du
