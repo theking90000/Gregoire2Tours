@@ -135,6 +135,17 @@ camera = damp(camera, plane_position, 0.15f, dt);
 bank   = smooth_damp_angle(bank, target_bank, bank_velocity, 0.3f, dt);
 ```
 
+- `anim/spring.hpp` : `Spring<T>` (agrégat, `T` `Blendable`) : `value`, `velocity`,
+  `target`, `frequency` (Hz, raideur), `damping_ratio` (< 1 rebondit, 1 critique,
+  > 1 lent) ; `update(dt)`. Résolution par la solution exacte de l'oscillateur amorti
+  (trois régimes) : stable pour tout `dt`, indépendante du découpage du temps.
+
+```cpp
+Spring<Vec3> follower{.value = start, .frequency = 1.5f, .damping_ratio = 0.6f};
+follower.target = target_position;
+follower.update(dt); // puis lire follower.value
+```
+
 ## Tâches
 
 - [x] T1 — **Maths de base** : `Vec2`, `Vec3`, `Vec4`, `Quat`, `Mat4` ; `lerp`,
@@ -148,7 +159,7 @@ bank   = smooth_damp_angle(bank, target_bank, bank_velocity, 0.3f, dt);
 - [x] T3 — **Lissage** : `damp` et `smooth_damp` pour `f32`, vecteurs, angles,
   quaternions. *(critère : test qui fait tourner le même lissage à 30, 60 et 144 Hz et
   vérifie que les trajectoires coïncident)*
-- [ ] T4 — **Ressorts** : `Spring<T>` (fréquence, amortissement). *(critère : stable
+- [x] T4 — **Ressorts** : `Spring<T>` (fréquence, amortissement). *(critère : stable
   avec `dt` = 0,25 s ; amortissement 1 sans dépassement ; < 1 rebondit)*
 - [ ] T5 — **Tweens et timelines** : `Tween<T>`, `Timeline` (séquence, parallèle,
   délai), stockage à capacité fixe et handles. *(critère : tests d'enchaînement,
