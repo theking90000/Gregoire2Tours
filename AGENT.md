@@ -8,6 +8,9 @@ quand une convention change.
 décisions validées, protocole de reprise et de fin de session) et la fiche du chantier
 en cours dans `docs/chantiers/`. Ce fichier-ci dit **comment** écrire le code.
 
+**Avant d'écrire un utilitaire** (maths, animation…) : il existe sûrement déjà, voir
+§5 « Réutiliser avant d'écrire » et chercher avec `rg`.
+
 ---
 
 ## 1. Le projet
@@ -152,6 +155,47 @@ Règles **non négociables** :
 ---
 
 ## 5. Conventions C++
+
+### Réutiliser avant d'écrire
+
+Le moteur a déjà une **boîte à outils** (maths, animation…). Avant d'écrire une
+fonction utilitaire (vecteur, interpolation, easing, lissage, angle, matrice…),
+**chercher si elle existe** :
+
+```sh
+rg -n "smooth_damp|slerp" engine game     # par nom
+rg -n "^\s*(\[\[nodiscard\]\] )?constexpr .*lerp" engine/core   # par forme
+rg --files engine | rg include            # tous les en-têtes publics
+```
+
+Ne **jamais** redéfinir un type ou une fonction équivalente (un second `Vec3`, un
+`lerp` local, une constante π maison…). S'il manque quelque chose de générique, l'ajouter
+au module de la boîte à outils concerné, avec ses tests, plutôt que dans le code
+appelant.
+
+| Besoin | Où regarder |
+|---|---|
+| Types de base (`u32`, `f32`, `Seconds`…) | `g2t/core/types.hpp` |
+| Vecteurs `Vec2/3/4`, opérations, produit scalaire/vectoriel | `g2t/core/math/vec.hpp` |
+| Scalaires : `lerp`, `clamp`, `saturate`, `remap`, `smoothstep`, angles (`wrap_angle`, `lerp_angle`…), π | `g2t/core/math/scalar.hpp` |
+| Rotations `Quat` (`slerp`, axe-angle, Euler) | `g2t/core/math/quat.hpp` |
+| Matrices `Mat4` (`translation`, `rotation`, `look_at`, `perspective`) | `g2t/core/math/mat4.hpp` |
+| Tout ce qui précède d'un coup | `g2t/core/math.hpp` |
+| Courbes d'accélération (`Ease`, `CubicBezier`) | `g2t/anim/ease.hpp` |
+| Suivre une cible en douceur (`damp`, `smooth_damp`, angles, quaternions) | `g2t/anim/smooth.hpp` |
+| Ressort avec rebond (`Spring<T>`) | `g2t/anim/spring.hpp` |
+| Animation de A vers B (`Tween<T>`) ; séquences, parallèle, délais (`Timeline`) | `g2t/anim/tween.hpp`, `g2t/anim/timeline.hpp` |
+| Courbe à points clés (`Curve`) | `g2t/anim/curve.hpp` |
+| Interpoler états sim précédent/courant pour le rendu (`StateBlend`) | `g2t/anim/interpolate.hpp` |
+| Pas de temps fixe (`FixedStepClock`, `kStep`) | `g2t/core/fixed_step.hpp` |
+| Assertions, logs | `g2t/core/assert.hpp`, `g2t/core/log.hpp` |
+
+Les exemples d'usage sont dans la section « Interfaces » de chaque fiche de chantier
+(`docs/chantiers/`). **Quand un chantier ajoute un outil réutilisable, il ajoute sa
+ligne à ce tableau** (dans le même commit).
+
+Tout mouvement visible (avion, caméra, interface) passe par `anim` : pas d'animation
+« à la main » avec des formules recopiées.
 
 ### Langage et compilation
 
