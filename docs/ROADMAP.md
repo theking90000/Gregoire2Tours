@@ -1,0 +1,313 @@
+# ROADMAP — Grégoire2Tours
+
+Plan de réalisation du jeu. **Document vivant** : il évolue avec le projet, mais toute
+modification d'une décision validée passe par l'utilisateur.
+
+Ce fichier est le point d'entrée de tout agent qui reprend le travail (après `AGENT.md`,
+qui décrit les conventions de code). Il dit **quoi faire** ; `AGENT.md` dit **comment
+l'écrire**.
+
+---
+
+## 1. Comment travailler avec ce plan
+
+Le projet est réalisé par **plusieurs agents successifs** (un seul à la fois). Chacun
+doit pouvoir reprendre là où le précédent s'est arrêté sans rien casser ni refaire.
+
+### Organisation
+
+- Le jeu est découpé en **chantiers** (§4). Chaque chantier a un identifiant stable
+  (`C01`, `C02`…) et, une fois planifié, une **fiche** dans `docs/chantiers/`
+  (modèle : [`docs/chantiers/_TEMPLATE.md`](chantiers/_TEMPLATE.md)).
+- Les chantiers sont regroupés en **jalons** (§5) : un jalon est un état jouable et
+  montrable du jeu. Un chantier peut être réparti sur plusieurs jalons (ses tâches
+  indiquent alors le jalon visé).
+- Cycle de vie d'un chantier :
+
+  | Statut | Sens |
+  |---|---|
+  | `À planifier` | seulement décrit dans ce fichier |
+  | `Planifié` | fiche écrite **et validée par l'utilisateur** |
+  | `En cours` | des tâches sont réalisées |
+  | `Terminé` | critères de fin atteints, validé par l'utilisateur |
+
+- **Un seul chantier `En cours` à la fois.**
+
+### Protocole de reprise (à suivre au début de chaque session)
+
+1. Lire `AGENT.md`, ce fichier, puis la fiche du chantier `En cours`.
+2. Lire le journal de la fiche et `git log --oneline -20` pour savoir où on en est.
+3. Prendre la **première tâche non cochée** de la fiche. S'y tenir.
+4. S'il n'y a pas de chantier `En cours` : prendre le prochain chantier du jalon courant.
+   S'il est `À planifier`, **écrire sa fiche d'abord** et la faire valider par
+   l'utilisateur avant d'écrire du code.
+
+### Protocole de fin de session (ou de tâche)
+
+1. Cocher les tâches faites ; ajouter une entrée au **journal** de la fiche (date, ce
+   qui est fait, ce qui reste, pièges rencontrés).
+2. Mettre à jour le statut du chantier dans ce fichier (§4) si besoin.
+3. Si une API publique a été créée ou changée : la décrire dans la section
+   « Interfaces » de la fiche, c'est ce que les chantiers suivants utiliseront.
+4. Committer le code **et** la documentation dans le même commit.
+
+### Règles pour ne pas gêner les autres
+
+- **Rester dans le périmètre** de la tâche. Une idée ou un problème hors périmètre se
+  note dans §7 (« Idées et dettes ») ou dans la fiche du chantier concerné, sans le
+  traiter.
+- **Ne pas changer une décision validée** (§3, ou section « Décisions » d'une fiche)
+  sans l'accord de l'utilisateur. Une fois l'accord obtenu, la consigner avec sa date.
+- Une tâche doit tenir dans **une session** et laisser le dépôt dans un état qui compile,
+  passe les tests et tourne. Si une tâche est trop grosse, la découper dans la fiche
+  avant de commencer.
+- Les fiches se planifient **au moment de commencer** le chantier, pas toutes d'avance :
+  le plan s'appuie ainsi sur ce qui existe vraiment.
+
+---
+
+## 2. Vision
+
+Un **infinite runner 3D** façon Subway Surfers (on reprend les mécaniques, pas les
+personnages, les noms ni le look) : un avion de ligne vole dans un monde généré à
+l'infini, esquive des obstacles de plus en plus rapides, ramasse des pièces et des
+power-ups, poursuivi par un jet de chasse. Entre les parties : menus, boutique
+d'avions et de livrées, missions.
+
+Exigences de qualité :
+
+- **Un vrai jeu vidéo, fluide et « naturel »** : animations soignées, lissages et
+  transitions irréprochables, courbes d'accélération (easing) justes, aucune saccade.
+  Tout ce qui bouge à l'écran (avion, caméra, interface) passe par les outils
+  d'animation du chantier C04.
+- **Performant sur mobile**, en web (WebGPU / WebGL2) comme en natif.
+- **Code C++ élégant et lisible** (voir `AGENT.md`).
+
+### Boucle de jeu
+
+Décollage → vol qui accélère → heurt léger (le chasseur se rapproche) ou crash
+(fin de partie) → écran de score, pièces gagnées → boutique, missions → nouvelle partie.
+
+| Subway Surfers | Grégoire2Tours |
+|---|---|
+| 3 voies, swipe gauche/droite | 3 couloirs, l'avion se penche pour changer |
+| Swipe haut = saut | **Cabrer** : monter d'une altitude |
+| Swipe bas = roulade | **Piquer** : descendre d'une altitude |
+| Trains, barrières | Immeubles, grues, ponts, câbles, ballons, avions… |
+| L'inspecteur et son chien | Un **jet de chasse** qui suit |
+| Pièces, jetpack, aimant, x2, super-baskets | Pièces, postcombustion, aimant, x2, super-montée |
+| Hoverboard | Bouclier |
+| Clés | Jetons de relance |
+
+---
+
+## 3. Décisions validées
+
+| Date | Décision |
+|---|---|
+| 2026-12-06 | Moteur C++23 → Wasm (Emscripten) et natif, sokol, voir `AGENT.md` |
+| 2026-12-06 | Livrées d'avions **inventées uniquement** |
+| 2026-12-06 | Déplacement sur une **grille 3 couloirs × 3 altitudes** (bas / croisière / haut) ; l'avion revient de lui-même à l'altitude de croisière |
+| 2026-12-06 | Direction artistique **low-poly à faces plates**, couleurs de sommets, peu de textures |
+| 2026-12-06 | **Interface (menus, HUD) en C++**, identique en natif et en web ; pas d'UI HTML (la coque web ne sert qu'au chargement et aux crédits) |
+| 2026-12-06 | Le moteur gère **plusieurs modèles** dès le départ (plusieurs avions, obstacles, décors), via un catalogue d'assets |
+| 2026-12-06 | Le monde est généré en **assemblant des segments conçus à la main** (données), enchaînés de façon procédurale et seedée, avec garantie qu'un chemin existe toujours |
+| 2026-12-06 | Dear ImGui sert **uniquement au debug** (réglages en direct, inspection), absent des builds de release |
+
+---
+
+## 4. Chantiers
+
+Dépendances : un chantier ne commence que si ceux dont il dépend ont livré ce dont il a
+besoin (pas forcément terminés).
+
+| ID | Chantier | Dépend de | Statut | Fiche |
+|---|---|---|---|---|
+| C01 | Rendu 3D et scène | — | À planifier | — |
+| C02 | Assets et catalogue multi-modèles | — | À planifier | — |
+| C03 | Entrées unifiées | — | À planifier | — |
+| C04 | Animation, lissage et transitions | — | À planifier | — |
+| C05 | Pilotage de l'avion | C03, C04 | À planifier | — |
+| C06 | Collisions et règles de partie | C05 | À planifier | — |
+| C07 | Génération du monde | C06 | À planifier | — |
+| C08 | Catalogue d'obstacles | C02, C07 | À planifier | — |
+| C09 | Difficulté | C07, C08 | À planifier | — |
+| C10 | Le jet de chasse | C05, C06 | À planifier | — |
+| C11 | Pièces et power-ups | C07 | À planifier | — |
+| C12 | Framework d'interface et HUD | C01, C04 | À planifier | — |
+| C13 | Menus et navigation | C12 | À planifier | — |
+| C14 | Progression et sauvegarde | C06, C20 | À planifier | — |
+| C15 | Cosmétiques et boutique | C02, C13, C14 | À planifier | — |
+| C16 | Direction artistique et biomes | C01, C02 | À planifier | — |
+| C17 | Audio | — | À planifier | — |
+| C18 | Effets et sensations (« juice ») | C01, C04 | À planifier | — |
+| C19 | Outils de debug | C01 | À planifier | — |
+| C20 | Plateforme et performance | — | À planifier | — |
+
+### C01 — Rendu 3D et scène
+Caméra perspective, éclairage simple (directionnel + ambiant teinté), brouillard de
+distance, rendu low-poly à faces plates, **instancing** pour tous les objets répétés,
+liste de rendu construite chaque frame à partir de l'état de la simulation (interpolé).
+Plusieurs maillages et matériaux dans la même scène. Remplace `view::TriangleView`.
+Grand monde : recentrage régulier de l'origine pour garder la précision des `f32`.
+
+### C02 — Assets et catalogue multi-modèles
+Chargement glTF (cgltf + meshopt), cache de ressources, chargement asynchrone
+(`fetch` sur le web, disque en natif) avec progression. **Catalogue** décrit en
+données : chaque modèle (avion, obstacle, décor) a un identifiant, un maillage, des
+dimensions de collision, des variantes. Le jeu manipule des identifiants, jamais des
+chemins de fichiers. Pipeline `tools/assets/` étendu pour générer plusieurs modèles.
+
+### C03 — Entrées unifiées
+Swipes tactiles, clavier (flèches / WASD), souris, traduits en **actions**
+(`Left`, `Right`, `Up`, `Down`, `Pause`, plus les actions de menu). Détection des swipes
+rapide et précise, file d'actions, entrées horodatées pour la simulation à pas fixe.
+
+### C04 — Animation, lissage et transitions
+Le cœur du « ressenti ». Bibliothèque dans `engine/core` (ou un module `anim`) :
+- fonctions d'easing complètes (quad, cubic, expo, back, elastic…, in/out/in-out) ;
+- lissage critique (*critically damped spring*, `smooth_damp`) indépendant du framerate ;
+- ressorts paramétrés par fréquence et amortissement ;
+- tweens et timelines (séquences, parallèle, délais), annulables et enchaînables ;
+- courbes d'animation éditables en données (pour l'avion, la caméra, l'interface) ;
+- interpolation simulation → rendu (déjà amorcée) généralisée, y compris pour les
+  rotations (quaternions, `slerp`).
+Tests unitaires sur les propriétés (bornes, continuité, indépendance au pas de temps).
+
+### C05 — Pilotage de l'avion
+Simulation (sans rendu) du déplacement sur la grille 3×3 : changement de couloir,
+cabré, piqué, retour à l'altitude de croisière, vitesse croissante, file d'ordres,
+tolérance d'entrée tardive. Côté vue : roulis, tangage, léger lacet, caméra qui suit
+avec retard, tout via C04.
+
+### C06 — Collisions et règles de partie
+Collisions par couloir et tranche d'altitude (simples, prévisibles). Heurt latéral
+(ralentissement) contre choc frontal (crash). Machine à états de partie
+(prêt / en vol / crash / game over / pause) dans `game/rules`. Score minimal (distance).
+
+### C07 — Génération du monde
+Segments conçus à la main en données (obstacles, pièces, marqueurs de difficulté),
+assemblés de façon seedée. **Validateur de faisabilité** testé sur des milliers de
+seeds. Décor procédural sur les côtés, séparé des obstacles. Tronçons recyclés (pools),
+zéro allocation en partie. Transitions entre biomes. Seed fixe pour le debug.
+
+### C08 — Catalogue d'obstacles
+| Obstacle | Esquive |
+|---|---|
+| Immeubles | changer de couloir (bloque toutes les altitudes) |
+| Ponts, passerelles, arches | piquer dessous |
+| Câbles, lignes haute tension, banderoles | passer dessus ou dessous |
+| Bras de grue | bloque l'altitude haute |
+| Ballons, dirigeables | mobiles, dérivent entre couloirs |
+| Avions en sens inverse | arrivent en face, avec avertissement |
+| Nuées d'oiseaux | zones mobiles |
+| Tunnels, canyons | couloirs imposés |
+
+Chaque type d'obstacle est une entrée du catalogue (C02) plus un comportement
+(statique, mobile, annoncé).
+
+### C09 — Difficulté
+Réglée en **temps de réaction** : l'espacement s'adapte à la vitesse. Paliers de
+distance qui débloquent types d'obstacles et segments complexes. Phases de répit.
+Courbes réglables en données et en direct (C19).
+
+### C10 — Le jet de chasse
+Apparaît au décollage et après chaque heurt ; deux heurts rapprochés = rattrapé, fin
+de partie. Visible derrière l'avion, recule et disparaît après un vol propre.
+Manœuvres scénarisées (C04), pas d'IA physique.
+
+### C11 — Pièces et power-ups
+Pièces en ligne et en arc, qui guident vers le bon chemin. Power-ups : postcombustion
+(vol au-dessus de tout), aimant, x2, super-montée, bouclier. Objets rares : jetons de
+relance, boîtes surprise.
+
+### C12 — Framework d'interface et HUD
+Interface en C++ : texte SDF net à toutes les résolutions, sprites, mise en page
+adaptée aux formats mobile et bureau (zones sûres), boutons tactiles, **transitions
+animées** via C04. HUD : score, pièces, multiplicateur, jauges de power-ups, pause.
+
+### C13 — Menus et navigation
+Écran titre (l'avion en 3D dans un hangar), Jouer, Hangar / Boutique, Missions,
+Réglages (son, qualité graphique, contrôles), Crédits. Pause, game over (relance par
+jeton, récapitulatif des gains). Transitions entre écrans.
+
+### C14 — Progression et sauvegarde
+Score = distance × multiplicateur. Multiplicateur permanent gagné par séries de
+3 missions. Défis quotidiens (seed du jour). Monnaie, meilleur score. Sauvegarde
+versionnée (migration de format prévue).
+
+### C15 — Cosmétiques et boutique
+Plusieurs **modèles d'avions** générés par script (long-courrier, biplan, hydravion,
+jet privé, cargo, avion-fusée…), **livrées** paramétriques (inventées), traînées,
+effets de crash. Achat avec les pièces, déblocage par missions.
+
+### C16 — Direction artistique et biomes
+Palettes par biome, ciel (dégradé), nuages, brouillard teinté, ombres simples.
+Répartition des tâches de production :
+- **Généré par script (Opus)** : toute la géométrie (bâtiments, grues, ponts, arbres,
+  rochers, avions, ballons…), les palettes.
+- **ImageGen** : ciels, sprites de nuages, atlas de façades, icônes d'interface et de
+  power-ups, logo, illustrations de menu.
+Biomes candidats : voir §6.
+
+### C17 — Audio
+Musique en boucle (par biome ou unique), effets : couloir, pièce, heurt, crash,
+power-up, chasseur, interface.
+
+### C18 — Effets et sensations (« juice »)
+Particules (traînée, pièces, crash), secousse de caméra, ralenti au crash,
+sensation de vitesse (FOV qui s'élargit, lignes de vent), retours visuels sur chaque
+action.
+
+### C19 — Outils de debug
+Dear ImGui (debug uniquement) : seed, invincibilité, apparition d'obstacles, réglage de
+la vitesse et des courbes en direct, compteurs de performance. Visualiseur de segments.
+
+### C20 — Plateforme et performance
+Pont web (sauvegarde `localStorage`, visibilité de l'onglet, vibration), sauvegarde
+fichier en natif, pause automatique quand l'onglet ou l'app passe en arrière-plan,
+profils de qualité, budget de performance mobile mesuré.
+
+---
+
+## 5. Jalons
+
+| Jalon | Résultat attendu | Chantiers (ou parties) |
+|---|---|---|
+| **J1 — Prototype gris jouable** | On vole sur la grille 3×3, on esquive des cubes, on s'écrase, on voit la distance. Animations déjà fluides. | C01, C02 (base), C03, C04, C05, C06, C07 (base), C19 (base) |
+| **J2 — Le monde** | Génération par segments, plusieurs obstacles, difficulté, premier biome habillé | C07, C08, C09, C16 (1 biome) |
+| **J3 — La poursuite** | Chasseur, pièces, premiers power-ups, effets | C10, C11, C18, C17 (base) |
+| **J4 — Le jeu complet** | Interface, menus, HUD, progression, sauvegarde | C12, C13, C14, C20 |
+| **J5 — Contenu** | Boutique, avions et livrées, missions, autres biomes | C15, C11 (reste), C16 (autres biomes) |
+
+Jalon courant : **J1**. Ordre conseillé dans J1 : C04 et C03 (indépendants, petits,
+testables) → C02 → C01 → C05 → C06 → C07 (base) → C19 (base).
+
+---
+
+## 6. Biomes candidats (choix à faire)
+
+| Biome | Obstacles typiques | Intérêt |
+|---|---|---|
+| **Ville portuaire** | immeubles, grues portuaires, ponts, câbles, porte-conteneurs | le plus de types d'obstacles ; bon premier biome |
+| Campagne et éoliennes | éoliennes qui tournent (mobiles), lignes HT, silos, montgolfières | calme, lumineux, facile à lire |
+| Canyon désertique | arches rocheuses, couloirs étroits, montgolfières | sensation de vitesse, peu d'objets à modéliser |
+| Vallée alpine | téléphériques (câbles mobiles), sapins, barrages, ponts | contraste neige / ciel |
+| Côte et falaises | phares, ponts suspendus, voiliers, mouettes | couleurs vives |
+| Zone industrielle | cheminées, fumées, passerelles, tuyauteries | ambiance, obstacles en hauteur |
+| Jungle et cascades | ponts de lianes, arbres géants, rochers | végétation dense |
+| Ville néon (nuit) | dirigeables lumineux, enseignes, monorails | éclairage spectaculaire, plus cher en rendu |
+| Mer de nuages / orage | autres avions, éclairs, cumulus | biome de transition ou bonus |
+
+Recommandation : commencer par la **ville portuaire** (elle couvre le plus d'obstacles
+du catalogue), puis campagne et canyon.
+
+---
+
+## 7. Idées et dettes
+
+À trier lors de la planification des chantiers concernés.
+
+- Classement en ligne (bien plus tard).
+- Éditeur de segments (si l'écriture des segments en données devient pénible).
+- Replays (rendus possibles par la simulation déterministe).

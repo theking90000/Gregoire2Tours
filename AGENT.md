@@ -4,6 +4,10 @@ Ce fichier décrit les conventions et la logique du dépôt. Tout agent (ou huma
 reprend le travail doit le lire en entier avant de toucher au code, et le tenir à jour
 quand une convention change.
 
+**Quoi faire ensuite** : voir [`docs/ROADMAP.md`](docs/ROADMAP.md) (chantiers, jalons,
+décisions validées, protocole de reprise et de fin de session) et la fiche du chantier
+en cours dans `docs/chantiers/`. Ce fichier-ci dit **comment** écrire le code.
+
 ---
 
 ## 1. Le projet
@@ -94,7 +98,7 @@ assets-src/               sources brutes des assets
 tools/assets/             scripts bun de génération/optimisation des modèles
 web/                      coque web Vite (voir §8)
 tests/                    tests doctest (sim, world, core…)
-docs/                     ARCHITECTURE.md et notes de conception
+docs/                     ROADMAP.md (plan), chantiers/ (une fiche par chantier)
 ```
 
 ---
