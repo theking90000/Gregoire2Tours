@@ -381,6 +381,13 @@ du catalogue), puis campagne et canyon.
   l'atelier C22 (`docs/GUIDE-MODELES.md`) : obstacles de C08 (ponts, viaducs, câbles…),
   décor et biomes de C16. Prévoir une tâche « modèles » dans ces fiches.
 
+- **Largeur des couloirs et angles de caméra** (remarque de l'utilisateur à la pause
+  de C01, 2026-12-06) : les couloirs semblent trop larges en jeu ; les angles de la
+  caméra sont à revoir. Largeur : `tools/assets/lanes.mjs` et
+  `game/sim/include/g2t/sim/lanes.hpp` ensemble (un test vérifie qu'ils sont
+  identiques), à rejuger dans la galerie et en jeu. Caméra : avec C05 (caméra qui
+  suit). Rien de décidé : on en reparle.
+
 - Classement en ligne (bien plus tard).
 - Éditeur de segments (si l'écriture des segments en données devient pénible).
 - Replays (rendus possibles par la simulation déterministe).

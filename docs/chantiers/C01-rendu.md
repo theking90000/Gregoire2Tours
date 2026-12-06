@@ -266,7 +266,7 @@ device.end_frame();
   déplacement de case en case par les ordres existants, lissé avec `anim`. Le labo
   d'animation est supprimé. *(critère : `just dev`, `just web` (WebGPU et WebGL2)
   montrent la scène ; `just test` passe)*
-- [ ] ⏸ **Pause : validation par l'utilisateur** de la scène : lumière, brouillard,
+- [x] ⏸ **Pause : validation par l'utilisateur** de la scène : lumière, brouillard,
   couleurs (comparées à la galerie), caméra, fluidité, sur ordinateur et téléphone.
 - [ ] T4 — **Ajustements et longues distances** : retours de l'utilisateur, rendu
   relatif à la caméra, scène de test à 100 km sans tremblement, mesure de la
@@ -336,3 +336,10 @@ device.end_frame();
   et ne se lie pas s'il n'a pas été écrit ; (5) les captures d'écran natives sont
   refusées dans cet environnement : la scène a été vérifiée par Chrome sans interface
   (CDP) sur le serveur Vite, en WebGL2 (`?webgl2`) et WebGPU, paysage et portrait.
+- 2026-12-06 — **Pause validée par l'utilisateur** : rendu jugé « vraiment déjà très
+  bien », vérifié en natif, sur navigateur Windows et sur iPhone ; performances
+  navigateur bonnes. Réglages de lumière, brouillard, caméra et sol acceptés en
+  l'état. Remarques pour plus tard (roadmap §7) : couloirs trop larges, angles de
+  caméra à revoir. **T4 et T5 reportés** à la demande de l'utilisateur : le chantier
+  reste en attente à ce stade. À faire aussi en T4 : corriger le commentaire de
+  `kForward` dans `g2t/core/math.hpp` (dit −Z, le jeu vole vers +Z).
