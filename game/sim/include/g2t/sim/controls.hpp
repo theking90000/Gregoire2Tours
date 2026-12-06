@@ -40,7 +40,8 @@ command_for(input::Key key, std::span<const KeyBinding> bindings = kKeyBindings)
 
 // Turns the raw events of a frame into commands, one event at a time: key
 // presses through the key bindings (holding a key repeats nothing), pointer
-// events through a GestureRecognizer.
+// events through a GestureRecognizer, and a focus loss (window or tab left)
+// into Pause.
 //
 //     for (const input::Event& event : events)
 //         if (const auto command = controls.feed(event)) { ... }

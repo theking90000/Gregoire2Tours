@@ -163,8 +163,9 @@ Quand le chantier est fini, on voit dans le labo un carré qui se déplace sur u
     `Pause`. `command_for(Key, bindings = kKeyBindings)` ; `command_for(const Gesture&)` :
     swipe → sa direction, tap → rien.
   - `Controls::feed(const input::Event&)` → `std::optional<Command>` : `KeyDown` sans
-    répétition via la table, pointeurs via un `GestureRecognizer` interne ;
-    `last_gesture()` pour l'affichage.
+    répétition via la table, pointeurs via un `GestureRecognizer` interne, `FocusLost`
+    (fenêtre quittée, réduite, onglet masqué) → `Pause` (et le contact en cours est
+    oublié) ; `last_gesture()` pour l'affichage.
 
   ```cpp
   for (const input::Event& event : events) {
@@ -192,7 +193,7 @@ Quand le chantier est fini, on voit dans le labo un carré qui se déplace sur u
 - [x] T5 — **Livraison à la simulation** : file d'ordres horodatés consommée au pas
   fixe par `Simulation::step`. *(critère : test de déterminisme : même seed et mêmes
   ordres donnent exactement le même état final, quel que soit le découpage des frames)*
-- [ ] T6 — **Focus et navigateur** : ordre `Pause` automatique à la perte de focus ou
+- [x] T6 — **Focus et navigateur** : ordre `Pause` automatique à la perte de focus ou
   quand l'onglet est masqué. Dans la coque web : `touch-action: none`, pas de
   défilement ni de zoom, pas de menu contextuel sur le canvas. *(critère : vérifié en
   natif et dans le navigateur)*
@@ -227,3 +228,28 @@ Quand le chantier est fini, on voit dans le labo un carré qui se déplace sur u
 - 2026-12-06 — Fiche validée par l'utilisateur : chantier `Planifié`.
 - 2026-12-06 — Chantier démarré : statut `En cours`, T1 à T6 confiées à un agent
   (arrêt à la pause ⏸ avant T7).
+- 2026-12-06 — T1 à T6 faites (arrêt à la pause ⏸, T7 attend la validation).
+  - Fait : module `engine/input` (événements, `GestureRecognizer`) ; `FixedQueue` dans
+    `core` ; `platform` traduit sokol_app → `input::Event`, horodatés avec
+    `sokol_time` (ajouté à l'unité d'implémentation sokol de
+    `cmake/Dependencies.cmake`), livrés à `Application::frame(frame_time, now, events)` ;
+    onglet masqué via `emscripten_set_visibilitychange_callback` dans
+    `engine/platform/src/web/bridge.cpp` (premier fichier du pont) ; `sim::Command`,
+    `sim::Controls` (table touches/gestes, focus perdu → `Pause`), `CommandClock`,
+    `Simulation::push` et test de déterminisme ; coque web : `touch-action: none` et
+    `overscroll-behavior: none` sur toute la page, pas de sélection, pas de menu
+    contextuel, pas de pincement iOS (`gesture*`).
+  - Provisoire dans `app/main.cpp` : `InputLog` journalise les événements bruts (sauf le
+    survol de la souris) et chaque ordre (`command <t> <ordre> (sim <t>)`). À retirer
+    ou à mettre derrière un réglage en T7.
+  - Vérifié : tests, natif (événements souris et `FocusLost` → `Pause` en changeant
+    d'application), compilation web-webgpu et web-webgl2, `bun run build`.
+  - Reste à vérifier par l'utilisateur : clavier, souris et tactile dans un navigateur
+    (console) et sur téléphone, onglet masqué, absence de défilement/zoom/menu.
+  - Le `Pause` n'a encore aucun effet sur la simulation (il est seulement enregistré
+    dans `State`) : l'effet visible viendra avec T7 ou C13.
+  - Pièges : `cmake --preset web-*` lancé hors `just` (sans `EMSCRIPTEN_ROOT`) casse le
+    cache du build web, supprimer `build/web-*` et repasser par `just compile` ;
+    `FixedStepClock::advance` plafonne à 0,25 s, en tenir compte dans les tests ;
+    clang-tidy exige des virgules finales dans les listes d'initialisation sur plusieurs
+    lignes et refuse les `?:` imbriqués.

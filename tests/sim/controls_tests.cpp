@@ -110,6 +110,18 @@ TEST_CASE("Controls turns swipes into commands and remembers the last gesture") 
     CHECK(last.type == input::GestureType::Tap);
 }
 
+TEST_CASE("losing focus pauses, and forgets the contact in progress") {
+    Controls   controls;
+    const auto commands = feed_all(controls, {
+                                                 touch(EventType::PointerDown, {0.5f, 0.5f}),
+                                                 {.type = EventType::FocusLost},
+                                                 touch(EventType::PointerMove, {0.5f, 0.3f}),
+                                                 touch(EventType::PointerUp, {0.5f, 0.3f}),
+                                                 {.type = EventType::FocusGained},
+                                             });
+    CHECK(commands == std::vector{Command::Pause});
+}
+
 TEST_CASE("command names") {
     CHECK(name(Command::Left) == "Left");
     CHECK(name(Command::Pause) == "Pause");

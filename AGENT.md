@@ -340,6 +340,11 @@ private:
 - Pas de multithreading Wasm pour l'instant (évite d'exiger les en-têtes COOP/COEP chez
   l'hébergeur).
 - Le site est servi sous la base **`/greg/`**.
+- La page ne doit **jamais voler un geste au jeu** : `touch-action: none`,
+  `overscroll-behavior: none`, pas de sélection de texte (`style.css`), pas de menu
+  contextuel sur le canvas ni de pincement iOS (`main.ts`). Les touches de jeu sont
+  captées par sokol_app ; l'onglet masqué arrive au jeu comme une perte de focus
+  (`bridge.cpp`).
 - **Crédits CC-BY** : en tout petit, gris, en bas de page (dans la coque web).
 
 ---

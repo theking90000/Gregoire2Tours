@@ -7,6 +7,16 @@ const canvas = document.querySelector<HTMLCanvasElement>("#canvas")!;
 const loader = document.querySelector<HTMLElement>("#loader")!;
 const status = document.querySelector<HTMLElement>("#loader-status")!;
 
+// The canvas belongs to the game: no context menu (long press on a phone,
+// right click), and no pinch zoom on iOS Safari, which ignores
+// `user-scalable=no` and sends its own non-standard gesture events. Scrolling
+// and double-tap zoom are prevented in style.css (`touch-action: none`), and
+// sokol_app cancels the browser's default handling of touches on the canvas.
+canvas.addEventListener("contextmenu", (event) => event.preventDefault());
+for (const type of ["gesturestart", "gesturechange", "gestureend"]) {
+  document.addEventListener(type, (event) => event.preventDefault());
+}
+
 async function supportsWebGPU(): Promise<boolean> {
   try {
     return (await navigator.gpu?.requestAdapter()) != null;

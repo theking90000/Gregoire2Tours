@@ -24,6 +24,13 @@ body {
   color: var(--ink);
   font-family: "Fixel", system-ui, sans-serif;
   -webkit-tap-highlight-color: transparent;
+  /* The page is a game screen: no scrolling, bouncing, zooming or text
+     selection when a swipe starts outside the canvas or lasts too long. */
+  overscroll-behavior: none;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 #canvas {

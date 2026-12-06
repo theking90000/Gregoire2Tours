@@ -25,6 +25,11 @@ std::optional<Command> command_for(const input::Gesture& gesture) noexcept {
 }
 
 std::optional<Command> Controls::feed(const input::Event& event) noexcept {
+    // Leaving the window or the tab pauses the game: the player cannot see it.
+    if (event.type == input::EventType::FocusLost) {
+        gestures_.reset();
+        return Command::Pause;
+    }
     if (event.type == input::EventType::KeyDown) {
         return event.repeat ? std::nullopt : command_for(event.key);
     }
