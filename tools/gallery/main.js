@@ -139,7 +139,7 @@ function cardInfo(item) {
       <span class="badge">${entry.category}</span>${entry.essential ? '<span class="badge essential">indispensable</span>' : ""}
     </div>
     <div><span class="${over ? "over" : ""}">${variant.triangles} triangles</span>
-      <span class="muted">/ ${budget ?? "?"} max</span> · ${nf(bytes / 1024)} Ko</div>
+      <span class="muted">/ ${budget ?? "?"} conseillés</span>${over ? ' <span class="over">au-dessus du plafond</span>' : ""} · ${nf(bytes / 1024)} Ko</div>
     <div>${size.map((v) => nf(v)).join(" × ")} m <span class="muted">(largeur × hauteur × longueur)</span></div>
     ${variant.collision ? `<div class="muted">collision réglée</div>` : ""}
     ${params}`;
@@ -280,7 +280,7 @@ async function main() {
     const element = document.createElement("article");
     element.className = "card";
     if (loaded[i].error) {
-      element.innerHTML = `<div class="info"><div class="name">${item.variant.silhouette}</div><div class="over">${loaded[i].error.message}</div></div>`;
+      element.innerHTML = `<div class="info"><div class="name">${item.variant.silhouette}</div><div class="error">${loaded[i].error.message}</div></div>`;
       grid.appendChild(element);
       return;
     }

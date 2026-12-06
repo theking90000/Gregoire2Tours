@@ -275,6 +275,9 @@ Répartition des tâches de production :
 **Textures facultatives** (demandé par l'utilisateur pendant C02) : si un modèle a une
 texture, l'afficher, sinon sa couleur unie. Lecture dans `assets`, affichage dans le
 rendu (C01). Aujourd'hui `load_glb` tolère les textures mais les ignore.
+**Variété par les variantes** (précisé par l'utilisateur, 2026-12-06) : chaque biome
+pourra avoir plusieurs variantes d'un même immeuble (jeux de réglages de l'atelier C22) ;
+garder ce mécanisme.
 Biomes candidats : voir §6.
 
 ### C17 — Audio

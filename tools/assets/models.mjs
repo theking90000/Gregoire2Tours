@@ -1,7 +1,7 @@
 /**
  * The game's models: one entry per catalog id. `just assets` builds every
- * variant, checks it against the guards of model-list.mjs (triangle budget
- * and plausible size per category), then writes assets/models/silhouettes.glb
+ * variant, checks it against the guards of model-list.mjs (plausible size
+ * per category, blocking; triangle budget, a warning), then writes assets/models/silhouettes.glb
  * and assets/catalog.json from this list. `just gallery` shows them all.
  *
  * Fields of an entry (checked by resolveModels() in model-list.mjs):

@@ -23,10 +23,10 @@ describe("the game's list", () => {
     expect(b.family).toBe("building-mid");
   });
 
-  test("every family model fits its budget and sizes before it is even written", () => {
+  test("every family model has a plausible size and fits its budget", () => {
     for (const v of variants.filter((v) => v.family)) {
       const mesh = FAMILIES[v.family].build(v.params);
-      expect(() => checkMeasures(v, { triangles: mesh.triangleCount, bounds: mesh.bounds() })).not.toThrow();
+      expect(checkMeasures(v, { triangles: mesh.triangleCount, bounds: mesh.bounds() })).toEqual([]);
     }
   });
 });
@@ -59,12 +59,12 @@ describe("guards on built models", () => {
   const [mid] = resolveModels([family()]);
   const bounds = { min: [-10, 0, -8], max: [10, 40, 8] };
 
-  test("a plausible model passes", () => {
-    expect(() => checkMeasures(mid, { triangles: 500, bounds })).not.toThrow();
+  test("a plausible model passes without warning", () => {
+    expect(checkMeasures(mid, { triangles: 500, bounds })).toEqual([]);
   });
-  test("a too heavy model is refused", () => {
-    expect(() => checkMeasures(mid, { triangles: LIMITS.building.triangles + 1, bounds }))
-      .toThrow("building.mid: 2501 triangles, over the building budget of 2500");
+  test("a too heavy model passes with a readable warning", () => {
+    expect(checkMeasures(mid, { triangles: LIMITS.building.triangles + 1, bounds }))
+      .toEqual(["building.mid: 2501 triangles, over the indicative building budget of 2500"]);
   });
   test("an implausible size is refused", () => {
     expect(() => checkMeasures(mid, { triangles: 500, bounds: { min: [-10, 0, -8], max: [10, 4000, 8] } }))

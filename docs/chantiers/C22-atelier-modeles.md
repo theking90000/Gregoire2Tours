@@ -89,14 +89,22 @@ Validées par l'utilisateur le 2026-12-06, avec les précisions notées.
    tiré au sort (voir l'idée « Chargement selon le biome » de la roadmap §7) ; seuls
    resteront indispensables ceux dont tout départ a besoin (avion, interface).
 
-8. **Précisions d'exécution (2026-12-06, à confirmer par l'utilisateur)** :
+8. **Précisions d'exécution** (validées par l'utilisateur le 2026-12-06, à la première
+   pause, avec la galerie, la palette et l'immeuble d'essai) :
    - les variantes entrent dans le format v1 du catalogue sans le changer (une entrée
      par id, une variante par jeu de réglages, silhouette `<id>.<variante>`) ;
    - `building.mid` (immeuble d'essai, 2 variantes) est déjà **indispensable** : le jeu
      télécharge donc ses deux fichiers (~17 Ko) avant le premier écran ;
-   - plafonds de triangles et dimensions plausibles par catégorie : voir le tableau
-     de « Interfaces » (valeurs de départ, à ajuster) ;
+   - **plafonds de triangles indicatifs** (changé par l'utilisateur) : on voudra parfois
+     un modèle plus lourd. Un dépassement donne un avertissement lisible dans la sortie
+     de `just assets` et un chiffre orange dans la galerie, sans bloquer. Restent
+     **bloquantes** : les erreurs de configuration (réglage inconnu, mauvais type,
+     doublon…), qui sont des fautes et non des choix, et les **dimensions
+     plausibles** par catégorie, qui attrapent les erreurs d'unité ;
    - les tests JS tournent avec `just test` (recette `just test-assets`).
+9. **Variété par les variantes** (précisé par l'utilisateur le 2026-12-06, pour C16) :
+   chaque biome pourra avoir plusieurs variantes d'un même immeuble ; la variété vient
+   des variantes (un jeu de réglages chacune), mécanisme à garder.
 
 ## Interfaces
 
@@ -177,22 +185,25 @@ Validées par l'utilisateur le 2026-12-06, avec les précisions notées.
   - `resolveModels(MODELS)` vérifie tout avant de construire quoi que ce soit et rend
     une variante par élément (`id`, `category`, `essential`, `variant`, `file`,
     `silhouette`, `size`, `collision`, `builder` ou `family` + `params` fusionnés).
-    Refusés avec un message d'une ligne : champ inconnu (`colision`), id mal formé ou
+    Refusés (bloquant) avec un message d'une ligne : champ inconnu (`colision`), id mal formé ou
     en double, catégorie, famille ou réglage inconnus (la liste des réglages connus
     est donnée), réglage du mauvais type, variante sans nom ou en double, deux
     modèles sur un même fichier, `size` ou `collision` mal formées. Exemple :
     `models.mjs: building.mid b: unknown setting "flors" (settings of building-mid: width, depth, …)`.
   - **Garde-fous** (`LIMITS`, `checkMeasures`), mesurés sur le fichier produit avant
-    d'écrire le catalogue (rien n'est écrit si l'un échoue) :
+    d'écrire le catalogue. Dimensions hors plage ou boîte de collision qui sort du
+    modèle : **erreur**, rien n'est écrit. Plafond de triangles dépassé :
+    **avertissement** seulement (`checkMeasures` rend la liste des avertissements,
+    `just assets` les affiche `warning: …`, la galerie met le chiffre en orange) :
 
-    | Catégorie | Triangles max | Taille min (l × h × L, m) | Taille max |
+    | Catégorie | Triangles conseillés | Taille min (l × h × L, m) | Taille max |
     |---|---|---|---|
     | `plane` | 8000 | 5 × 2 × 5 | 80 × 30 × 80 |
     | `building` | 2500 | 4 × 3 × 4 | 80 × 400 × 80 |
     | `obstacle` | 2000 | 0,5 × 0,5 × 0,5 | 80 × 300 × 80 |
     | `scenery` | 1000 | 0,3 × 0,3 × 0,3 | 60 × 80 × 60 |
 
-    `building.mid b: 3120 triangles, over the building budget of 2500` ;
+    `warning: building.mid b: 3120 triangles, over the indicative building budget of 2500` ;
     `building.mid: height 4000.0 m is not plausible for a building (expected 3 to 400 m)`.
     Une erreur levée par une famille est préfixée par le modèle et la variante.
   - Même liste, mêmes octets : vérifié en lançant `just assets` deux fois.
@@ -204,8 +215,8 @@ Validées par l'utilisateur le 2026-12-06, avec les précisions notées.
   - Lit `assets/catalog.json` et les `.glb` (servis sans cache sous `/assets/`), et
     dans le navigateur la liste (`models.mjs` via `resolveModels`), `LIMITS` et la
     palette. Une carte par variante : le modèle qui tourne, l'avion de ligne posé à
-    côté (sauf sur sa propre carte), sol et grille de 10 m ; triangles / plafond de
-    la catégorie (en rouge si dépassé), poids du fichier, dimensions, indispensable,
+    côté (sauf sur sa propre carte), sol et grille de 10 m ; triangles / plafond
+    indicatif de la catégorie (en orange si dépassé), poids du fichier, dimensions, indispensable,
     réglages. Toucher une carte l'agrandit (rotation à la souris ou au doigt) ;
     `#building.mid.b` dans l'URL ouvre directement ce modèle.
   - Rendu : `MeshLambertMaterial`, faces plates, couleurs de sommets, une lumière
@@ -215,7 +226,7 @@ Validées par l'utilisateur le 2026-12-06, avec les précisions notées.
     `node_modules`) et relance `bun tools/assets/optimize-models.mjs` (une génération à
     la fois), puis la page se recharge en gardant le défilement et le modèle agrandi.
     Un `just assets` lancé à la main recharge aussi la page (surveillance de
-    `catalog.json`). Une génération en échec (plafond dépassé, réglage inconnu…)
+    `catalog.json`). Une génération en échec (réglage inconnu, taille impossible…)
     s'affiche en rouge en haut de la page avec son message, les anciens modèles
     restent.
   - Nuancier de la palette en bas de page (rôle, code, usage).
@@ -228,14 +239,14 @@ Validées par l'utilisateur le 2026-12-06, avec les précisions notées.
   fusion ; un modèle d'exemple. *(critère : tests `bun test` sur les formes et le
   déterminisme ; le modèle d'exemple passe `load_glb` côté C++)*
 - [x] T2 — **Liste des modèles et garde-fous** : réglages, variantes, plafonds,
-  dimensions ; l'avion et la tour temporaire y passent. *(critère : un modèle trop
-  lourd ou mal réglé est refusé avec un message clair ; mêmes octets à chaque
-  génération)*
+  dimensions ; l'avion et la tour temporaire y passent. *(critère : un modèle mal
+  réglé est refusé avec un message clair, un modèle trop lourd est signalé ; mêmes
+  octets à chaque génération)*
 - [x] T3 — **Galerie** `just gallery` : tous les modèles et variantes, rotation,
   chiffres, échelle, rechargement automatique. *(critère : la page s'ouvre sur
   ordinateur et sur téléphone, sur le réseau local)*
-- [ ] ⏸ **Pause : validation par l'utilisateur** de la galerie, de la palette et d'un
-  premier immeuble d'essai.
+- [x] ⏸ **Pause : validation par l'utilisateur** de la galerie, de la palette et d'un
+  premier immeuble d'essai. *(validé le 2026-12-06)*
 - [ ] T4 — **Premiers modèles** (liste du choix 6). *(critère : validés un par un par
   l'utilisateur dans la galerie)*
 - [ ] ⏸ **Pause : validation des modèles par l'utilisateur** avant de supprimer la tour.
@@ -290,3 +301,8 @@ Validées par l'utilisateur le 2026-12-06, avec les précisions notées.
   temporaire s'affiche en gris uni dans la galerie (texture non rendue), sans
   importance puisqu'elle part en T5. Le rendu téléphone n'a été vérifié qu'en
   navigateur simulé : à confirmer sur un vrai téléphone.
+- 2026-12-06 — Première pause : l'utilisateur valide la galerie, la palette,
+  l'immeuble d'essai (niveau de détail « vraiment ok », les deux variantes) et les
+  précisions 8 ; les plafonds de triangles deviennent indicatifs (avertissement, plus
+  de refus), les dimensions restent bloquantes ; ajout de la décision 9 (variété par
+  les variantes, pour C16). Suite : T4.

@@ -1,18 +1,20 @@
 /**
  * Reads the model list (models.mjs): checks every entry, expands variants,
- * and holds the guards every built model must pass (triangle budget and
- * plausible size per category, collision box inside the model).
+ * and holds the guards every built model goes through: plausible size per
+ * category and collision box inside the model (blocking: these catch unit
+ * and setting mistakes), triangle budget per category (indicative: going
+ * over it is a warning, a model may be heavier on purpose).
  *
- * Errors are one readable line, the model first:
+ * Errors and warnings are one readable line, the model first:
  *   models.mjs: building.mid b: unknown setting "flors" (settings of building-mid: width, depth, …)
- *   building.mid b: 3120 triangles, over the building budget of 2500
+ *   building.mid b: 3120 triangles, over the indicative building budget of 2500
  *
  * No Node API here: the gallery (tools/gallery) imports it in the browser.
  */
 import { FAMILIES } from "./families/index.mjs";
 
 /**
- * Per category: triangle budget of one variant, and the plausible size range
+ * Per category: indicative triangle budget of one variant, and the plausible size range
  * of its bounding box in metres, [width (x), height (y), length (z)].
  */
 export const LIMITS = {
@@ -140,13 +142,16 @@ export const variantLabel = (v) => (v.variant ? `${v.id} ${v.variant}` : v.id);
 
 /**
  * Guards on a built variant, given what was measured on its file: triangles
- * and bounds ({ min, max }, metres). Throws a readable error.
+ * and bounds ({ min, max }, metres). Throws a readable error for an
+ * implausible size or a collision box outside the model; returns the
+ * warnings (triangle budget exceeded), one line each.
  */
 export function checkMeasures(variant, { triangles, bounds }) {
   const label = variantLabel(variant);
   const limit = LIMITS[variant.category];
+  const warnings = [];
   if (triangles > limit.triangles)
-    throw new Error(`${label}: ${triangles} triangles, over the ${variant.category} budget of ${limit.triangles}`);
+    warnings.push(`${label}: ${triangles} triangles, over the indicative ${variant.category} budget of ${limit.triangles}`);
   const size = bounds.max.map((v, a) => v - bounds.min[a]);
   const axes = ["width", "height", "length"];
   for (let a = 0; a < 3; a++) {
@@ -161,4 +166,5 @@ export function checkMeasures(variant, { triangles, bounds }) {
       throw new Error(`${label}: collision box [${box.min}] to [${box.max}] goes outside the model ` +
         `([${bounds.min}] to [${bounds.max}])`);
   }
+  return warnings;
 }

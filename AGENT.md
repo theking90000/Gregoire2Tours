@@ -337,8 +337,8 @@ private:
   construisent par programme avec la bibliothèque `tools/assets/modeling/` (formes,
   palette par rôles, faces plates), une famille par fichier dans
   `tools/assets/families/`. `just assets` vérifie la liste, construit chaque variante,
-  la refuse si elle dépasse le plafond de triangles ou les dimensions plausibles de sa
-  catégorie (`tools/assets/model-list.mjs`),
+  la refuse si ses dimensions ne sont pas plausibles pour sa catégorie et avertit si
+  elle dépasse le plafond (indicatif) de triangles (`tools/assets/model-list.mjs`),
   puis `tools/assets/catalog.mjs` écrit `assets/models/silhouettes.glb` (une boîte par
   variante) et `assets/catalog.json`, mesurés sur les fichiers produits. Un modèle ajouté
   à la liste entre donc au catalogue sans rien écrire à la main ; le test

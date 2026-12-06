@@ -153,9 +153,10 @@ const kb = (path) => (readFileSync(path).length / 1024).toFixed(1);
 
 /**
  * Measures the variants of `variants` (resolveModels() of model-list.mjs, in
- * list order) under `root`, checks the guards (checkMeasures), then writes
- * the silhouettes and the catalog there: one entry per id, one catalog
- * variant per variant. Nothing is written if a guard fails.
+ * list order) under `root`, checks the guards (checkMeasures: an
+ * implausible size stops everything, an exceeded triangle budget is printed
+ * as a warning), then writes the silhouettes and the catalog there: one
+ * entry per id, one catalog variant per variant.
  */
 export async function writeCatalog(io, variants, root) {
   const assets = [];
@@ -165,7 +166,7 @@ export async function writeCatalog(io, variants, root) {
     const scene = doc.getRoot().getDefaultScene() ?? doc.getRoot().listScenes()[0];
     const bounds = roundedBounds(getBounds(scene));
     const triangles = Math.round(triangleCount(doc));
-    checkMeasures(variant, { triangles, bounds });
+    for (const warning of checkMeasures(variant, { triangles, bounds })) console.warn(`warning: ${warning}`);
     const color = averageColor(doc);
     silhouettes.push({ name: variant.silhouette, bounds, color });
     let entry = assets.at(-1);
