@@ -257,3 +257,9 @@ if (safe.contains(event.position)) { /* a tap where a button can be */ }
   Correction : bloc iOS déplacé en fin de `style.css`. L'utilisateur refuse de
   laisser la page défiler ; si ce troisième essai échoue, les bandes sont acceptées
   en mode onglet et le plein écran passe au mode installé (C20).
+- 2026-12-06 — Troisième essai validé sur iPhone (Safari 26, portrait) : plus aucun
+  élément fixe (`fixed none`), le canvas est visible à travers la barre d'outils
+  flottante, avec `?edge=b` comme sans. La variante `?edge=b` est donc inutile, à
+  retirer en T3. Zone sûre correcte (`bottom 282 px`). Restent : la bande du haut
+  (barre d'état, acceptée jusqu'au mode installé de C20) et une fine bande couleur
+  ciel tout en bas, sous les coins arrondis de la barre d'outils.
