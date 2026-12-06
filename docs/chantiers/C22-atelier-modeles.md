@@ -105,6 +105,18 @@ Validées par l'utilisateur le 2026-12-06, avec les précisions notées.
 9. **Variété par les variantes** (précisé par l'utilisateur le 2026-12-06, pour C16) :
    chaque biome pourra avoir plusieurs variantes d'un même immeuble ; la variété vient
    des variantes (un jeu de réglages chacune), mécanisme à garder.
+10. **Premiers modèles validés** (par l'utilisateur le 2026-12-06, « j'aime vraiment
+   beaucoup les assets »), avec les précisions de T4 : rôle de palette
+   `foliage.dark` ; grue centrée sur sa boîte englobante (placement réglé en C07/C08) ;
+   antenne carrée à 4 haubans, boîte englobante haubans compris (collision ajustée
+   en C08) ; `building.low` indispensable.
+11. **Vue couloirs** (demandée par l'utilisateur le 2026-12-06) : il avait du mal à voir
+   comment les obstacles se placent autour de l'avion, et les dimensions de la grille
+   3×3 (écart entre couloirs, entre altitudes, en mètres) n'étaient définies nulle
+   part. La galerie gagne une vue qui pose l'avion sur la grille, chaque obstacle à la
+   place où il devra être esquivé (tableau de C08 dans la roadmap), et du décor sur les
+   côtés. Les dimensions proposées sont ajustées à l'œil par l'utilisateur ; une fois
+   validées, elles sont la référence de C05 (pilotage) et C08 (obstacles).
 
 ## Interfaces
 
@@ -276,7 +288,15 @@ Validées par l'utilisateur le 2026-12-06, avec les précisions notées.
   premier immeuble d'essai. *(validé le 2026-12-06)*
 - [x] T4 — **Premiers modèles** (liste du choix 6). *(critère : validés un par un par
   l'utilisateur dans la galerie)* — faits le 2026-12-06, en attente de validation.
-- [ ] ⏸ **Pause : validation des modèles par l'utilisateur** avant de supprimer la tour.
+- [x] ⏸ **Pause : validation des modèles par l'utilisateur** avant de supprimer la tour.
+  *(validé le 2026-12-06)*
+- [ ] T4b — **Vue couloirs** dans la galerie (décision 11) : grille 3 couloirs × 3
+  altitudes autour de l'avion, dimensions proposées et réglables en direct, chaque
+  obstacle posé selon son esquive, décor sur les côtés ; dimensions retenues écrites
+  dans un seul module partagé et dans la fiche. *(critère : l'utilisateur voit où
+  chaque obstacle bloque la grille et valide les dimensions)*
+- [ ] ⏸ **Pause : validation par l'utilisateur** de la vue couloirs et des dimensions
+  de la grille.
 - [ ] T5 — **Remplacement de la tour** : `building.tall` pointe sur le modèle inventé,
   `tower.glb` et `assets-src/models/worldtradecenter/` supprimés, ainsi que sa copie
   de test `tests/data/streaming/models/box.glb` (remplacée par un modèle inventé),
@@ -341,3 +361,6 @@ Validées par l'utilisateur le 2026-12-06, avec les précisions notées.
   maillage ouvert (dessous de toit, bandes sans fond) ; les tests C++ de
   `assets::Library` lisaient le vrai catalogue et supposaient un seul modèle de fond.
   Reste : validation des modèles un par un, puis T5 à T7.
+- 2026-12-06 — Modèles de T4 et précisions validés par l'utilisateur (décision 10).
+  À sa demande, ajout de T4b « vue couloirs » (décision 11) avant T5 : les dimensions
+  de la grille n'étaient fixées nulle part.

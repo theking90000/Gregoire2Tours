@@ -213,6 +213,11 @@ zéro allocation en partie. Transitions entre biomes. Seed fixe pour le debug.
 
 Chaque type d'obstacle est une entrée du catalogue (C02) plus un comportement
 (statique, mobile, annoncé).
+**Validation type par type** (demandé par l'utilisateur pendant C22) : chaque type a
+une petite fiche (cases de la grille bloquées, esquive, façon de s'annoncer, collision
+ajustée), est joué dans un tronçon d'essai et validé par l'utilisateur avant le type
+suivant, pour vérifier qu'il sert bien la mécanique voulue (à la Subway Surfers). Les
+dimensions de la grille viennent de la vue couloirs de C22 (T4b).
 
 ### C09 — Difficulté
 Réglée en **temps de réaction** : l'espacement s'adapte à la vitesse. Paliers de
