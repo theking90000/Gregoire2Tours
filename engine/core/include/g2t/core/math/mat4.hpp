@@ -67,9 +67,12 @@ struct Mat4 {
     [[nodiscard]] static Mat4 look_at(Vec3 eye, Vec3 target, Vec3 up = kUp) noexcept;
 
     // Right-handed perspective projection. `fov_y` is the full vertical field
-    // of view in radians; `aspect` is width / height.
+    // of view in radians; `aspect` is width / height. `lens_shift` moves the
+    // picture's centre off the view axis, in normalized device coordinates
+    // (1 = half the screen), like a shift lens: the camera keeps its
+    // direction but what it looks at lands elsewhere on the screen.
     [[nodiscard]] static Mat4 perspective(f32 fov_y, f32 aspect, f32 z_near, f32 z_far,
-                                          ClipDepth depth) noexcept;
+                                          ClipDepth depth, Vec2 lens_shift = {}) noexcept;
 
     friend constexpr bool operator==(const Mat4&, const Mat4&) noexcept = default;
 };
@@ -119,20 +122,21 @@ inline Mat4 Mat4::look_at(Vec3 eye, Vec3 target, Vec3 up) noexcept {
     // clang-format on
 }
 
-inline Mat4 Mat4::perspective(f32 fov_y, f32 aspect, f32 z_near, f32 z_far,
-                              ClipDepth depth) noexcept {
+inline Mat4 Mat4::perspective(f32 fov_y, f32 aspect, f32 z_near, f32 z_far, ClipDepth depth,
+                              Vec2 lens_shift) noexcept {
     G2T_ASSERT(fov_y > 0.0f && aspect > 0.0f && 0.0f < z_near && z_near < z_far);
     const f32 focal = 1.0f / std::tan(0.5f * fov_y);
     const f32 range = 1.0f / (z_near - z_far);
     // Maps view-space depth -near → first bound, -far → 1; w takes -z for the
-    // perspective divide.
+    // perspective divide. The shift adds shift × w to x and y, so shift after
+    // the divide.
     const bool zero_to_one = depth == ClipDepth::ZeroToOne;
     const f32  depth_scale = zero_to_one ? z_far * range : (z_far + z_near) * range;
     const f32  depth_shift = zero_to_one ? z_near * z_far * range : 2.0f * z_near * z_far * range;
     // clang-format off
     return from_columns({focal / aspect, 0,     0,           0},
                         {0,              focal, 0,           0},
-                        {0,              0,     depth_scale, -1},
+                        {-lens_shift.x,  -lens_shift.y, depth_scale, -1},
                         {0,              0,     depth_shift, 0});
     // clang-format on
 }

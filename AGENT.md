@@ -183,9 +183,11 @@ appelant.
 | Vecteurs `Vec2/3/4`, opérations, produit scalaire/vectoriel | `g2t/core/math/vec.hpp` |
 | Scalaires : `lerp`, `clamp`, `saturate`, `remap`, `smoothstep`, angles (`wrap_angle`, `lerp_angle`…), π | `g2t/core/math/scalar.hpp` |
 | Rotations `Quat` (`slerp`, axe-angle, Euler) | `g2t/core/math/quat.hpp` |
-| Matrices `Mat4` (`translation`, `rotation`, `look_at`, `perspective`) | `g2t/core/math/mat4.hpp` |
+| Matrices `Mat4` (`translation`, `rotation`, `look_at`, `perspective` avec décalage optique `lens_shift`) | `g2t/core/math/mat4.hpp` |
 | Rectangle `Rect` (`size`, `center`, `contains`), écran entier normalisé `kUnitRect` | `g2t/core/math/rect.hpp` |
 | Boîte alignée sur les axes `Box` (`size`, `center`, `half_extents`, `contains`), `kEmptyBox`, `enclose` (point ou boîte) ; `min` / `max` composante par composante | `g2t/core/math/box.hpp`, `g2t/core/math/vec.hpp` |
+| Position du monde en double précision (`Vec3d`), ramenée en `f32` relative à la caméra (`relative_to`) : rendu loin de l'origine sans tremblement | `g2t/core/math/vec3d.hpp` |
+| Sphère englobante (`Sphere`, `bounding_sphere(Box)`) ; frustum d'une matrice vue-projection (`Frustum::from`, `Plane`) et test de visibilité (`intersects`) | `g2t/core/math/sphere.hpp`, `g2t/core/math/frustum.hpp` |
 | Tout ce qui précède d'un coup | `g2t/core/math.hpp` |
 | Courbes d'accélération (`Ease`, `CubicBezier`) | `g2t/anim/ease.hpp` |
 | Suivre une cible en douceur (`damp`, `smooth_damp`, angles, quaternions) | `g2t/anim/smooth.hpp` |
