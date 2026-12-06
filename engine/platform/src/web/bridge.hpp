@@ -17,13 +17,16 @@ namespace g2t::platform::web {
 // only sees window blur/focus, which some browsers skip on a tab switch.
 void watch_visibility(EventFeed& feed) noexcept;
 
-// The page's env(safe-area-inset-*), in CSS pixels. Forces a style
+// The margins of the canvas the player cannot see, in CSS pixels: the page's
+// env(safe-area-inset-*) plus whatever the canvas reaches past the visible
+// area (on iOS Safari, behind the floating toolbar). Forces a style
 // computation: call it on resize, not every frame. Zero outside the browser.
 [[nodiscard]] SafeArea safe_area_css() noexcept;
 
 // Logs the viewport sizes the browser reports (window, visual viewport,
-// screen, canvas box) to the console, to diagnose an edge-to-edge layout on
-// a phone.
+// screen, canvas box) and the page styles behind them (html and body boxes,
+// svh/dvh/lvh, raw env() insets, hidden canvas parts, fixed elements) to the
+// console, to diagnose an edge-to-edge layout on a phone.
 void log_viewport() noexcept;
 
 } // namespace g2t::platform::web

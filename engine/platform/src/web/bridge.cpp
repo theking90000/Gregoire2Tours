@@ -10,7 +10,8 @@
 #ifdef __EMSCRIPTEN__
 
 // CSS env() values can only be read through a styled element: a hidden probe
-// whose padding is the safe area, created on first use.
+// whose padding is the safe area, created on first use. It is absolute, not
+// fixed: a fixed element at a screen edge makes iOS Safari tint its bars.
 // NOLINTBEGIN
 // clang-format off
 EM_JS(double, g2t_safe_area_inset, (int side), {
@@ -18,7 +19,7 @@ EM_JS(double, g2t_safe_area_inset, (int side), {
     if (!probe) {
         probe = document.createElement("div");
         probe.id = "g2t-safe-area-probe";
-        probe.style.cssText = "position:fixed;top:0;left:0;visibility:hidden;pointer-events:none;" +
+        probe.style.cssText = "position:absolute;top:0;left:0;visibility:hidden;pointer-events:none;" +
             "padding:env(safe-area-inset-top) env(safe-area-inset-right) " +
             "env(safe-area-inset-bottom) env(safe-area-inset-left)";
         document.body.appendChild(probe);
@@ -27,16 +28,63 @@ EM_JS(double, g2t_safe_area_inset, (int side), {
     return parseFloat(getComputedStyle(probe)[sides[side]]) || 0;
 });
 
-EM_JS(void, g2t_log_viewport, (), {
+// How far the canvas reaches past the visible area on one side (top, right,
+// bottom, left), in CSS pixels: on iOS Safari it goes behind the floating
+// toolbar, which the visual viewport leaves out.
+EM_JS(double, g2t_canvas_hidden, (int side), {
     const canvas = Module.canvas || document.getElementById("canvas");
-    const box = canvas ? canvas.getBoundingClientRect() : { width: 0, height: 0, top: 0 };
+    if (!canvas) {
+        return 0;
+    }
+    const box = canvas.getBoundingClientRect();
+    const visual = window.visualViewport;
+    const left = visual ? visual.offsetLeft : 0;
+    const top = visual ? visual.offsetTop : 0;
+    const right = left + (visual ? visual.width : innerWidth);
+    const bottom = top + (visual ? visual.height : innerHeight);
+    const hidden = [top - box.top, box.right - right, box.bottom - bottom, left - box.left];
+    return Math.max(0, hidden[side]);
+});
+
+EM_JS(void, g2t_log_viewport, (double top, double right, double bottom, double left), {
+    const canvas = Module.canvas || document.getElementById("canvas");
+    const box = canvas ? canvas.getBoundingClientRect() : { width: 0, height: 0, top: 0, bottom: 0 };
     const visual = window.visualViewport;
     const size = (w, h) => Math.round(w) + "x" + Math.round(h);
-    console.log("viewport: window " + size(innerWidth, innerHeight) +
+    const px = (v) => Math.round(parseFloat(v) || 0);
+    console.log("viewport: edge " + (document.documentElement.dataset.edge || "a") +
+        ", window " + size(innerWidth, innerHeight) +
         ", visual " + (visual ? size(visual.width, visual.height) + " at " + Math.round(visual.offsetTop) : "n/a") +
         ", screen " + size(screen.width, screen.height) +
-        ", canvas " + size(box.width, box.height) + " at " + Math.round(box.top) +
+        ", canvas " + size(box.width, box.height) + " at " + Math.round(box.top) + ".." + Math.round(box.bottom) +
         ", dpr " + devicePixelRatio);
+
+    const probe = document.createElement("div");
+    probe.style.cssText = "position:absolute;top:0;left:0;width:0;visibility:hidden;pointer-events:none;" +
+        "padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)";
+    document.body.appendChild(probe);
+    const units = ["svh", "dvh", "lvh"].map((unit) => {
+        probe.style.height = "100" + unit;
+        return unit + " " + px(getComputedStyle(probe).height);
+    });
+    const env = getComputedStyle(probe);
+    const insets = [env.paddingTop, env.paddingRight, env.paddingBottom, env.paddingLeft].map(px).join("/");
+    probe.remove();
+
+    const describe = (name, element) => {
+        const style = getComputedStyle(element);
+        return name + " " + px(style.height) + " " + style.overflow + " " + style.position;
+    };
+    const fixed = [...document.querySelectorAll("body *")]
+        .filter((element) => getComputedStyle(element).position === "fixed")
+        .map((element) => element.id || element.className || element.tagName.toLowerCase());
+    console.log("viewport css: " + describe("html", document.documentElement) +
+        ", " + describe("body", document.body) +
+        ", " + units.join(" ") +
+        ", env t/r/b/l " + insets +
+        ", hidden t/r/b/l " + [top, right, bottom, left].map(Math.round).join("/") +
+        ", scroll " + Math.round(scrollY) + "/" + document.documentElement.scrollHeight +
+        ", fixed " + (fixed.length ? fixed.join(" ") : "none"));
 });
 // clang-format on
 // NOLINTEND
@@ -60,12 +108,16 @@ void watch_visibility(EventFeed& feed) noexcept {
 }
 
 SafeArea safe_area_css() noexcept {
-    const auto inset = [](int side) { return static_cast<f32>(g2t_safe_area_inset(side)); };
+    // The insets count from the visible edges; the canvas may reach past them.
+    const auto inset = [](int side) {
+        return static_cast<f32>(g2t_safe_area_inset(side) + g2t_canvas_hidden(side));
+    };
     return {.top = inset(0), .right = inset(1), .bottom = inset(2), .left = inset(3)};
 }
 
 void log_viewport() noexcept {
-    g2t_log_viewport();
+    g2t_log_viewport(g2t_canvas_hidden(0), g2t_canvas_hidden(1), g2t_canvas_hidden(2),
+                     g2t_canvas_hidden(3));
 }
 
 #else

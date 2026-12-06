@@ -67,6 +67,24 @@ ses panneaux évitent l'encoche et les barres, en portrait comme en paysage.
 - **Coque iOS à part** (T1) : la règle CSS propre à Safari iOS passe par
   `@supports (-webkit-touch-callout: none)`, pour ne pas changer Chrome Android ni
   l'ordinateur. *À confirmer par l'utilisateur* après l'essai sur téléphone.
+- **Rien de `position: fixed` sur iOS** (T1, 2ᵉ essai) : Safari 26 recouvre une barre
+  d'une couleur unie dès qu'un élément fixe touche le bord voisin (bug WebKit 301756).
+  Sur iOS, le canvas, l'écran de chargement, les crédits et la sonde de zone sûre sont
+  donc en `position: absolute`, la page fait `100lvh` de haut, et l'écran de
+  chargement est retiré du DOM après son fondu. *À confirmer par l'utilisateur.*
+- **Essais comparés par l'URL** : `?edge=b` pose `data-edge="b"` sur `<html>`
+  (`main.ts`) et choisit une variante de `style.css`, sans recompiler. La variante
+  active est rappelée dans la ligne `viewport:` de la console. L'interrupteur sert aux
+  essais de C21 : on le retire (T4) quand une variante est retenue. *À confirmer par
+  l'utilisateur.*
+- **La zone sûre compte aussi le canvas caché** : si le canvas dépasse la zone visible
+  (`visualViewport`), ce qui dépasse s'ajoute à la marge `env()` du même côté. Sur
+  iPhone en portrait, la partie du canvas derrière la barre d'outils flottante est
+  ainsi dans la marge du bas. *À confirmer par l'utilisateur.*
+- **Bande du haut en portrait acceptée** en mode onglet : Safari ne donne pas la zone
+  de la barre d'état à la page (`env(safe-area-inset-top)` vaut 0, le canvas commence
+  sous la barre) et la peint de la couleur de la page, le ciel. Le mode installé (C20)
+  s'en chargera.
 
 ## Interfaces
 
@@ -78,7 +96,9 @@ ses panneaux évitent l'encoche et les barres, en portrait comme en paysage.
     (même unité que `sapp_width()` et que `input::Event::screen`) ;
   - `platform::safe_area()` : la zone sûre courante, en cache (lecture gratuite à
     chaque frame), remesurée à la création de la fenêtre et à chaque
-    redimensionnement ou rotation (`SAPP_EVENTTYPE_RESIZED`) ;
+    redimensionnement ou rotation (`SAPP_EVENTTYPE_RESIZED`). Sur le web, elle
+    compte `env(safe-area-inset-*)` **plus** la partie du canvas qui dépasse la zone
+    visible (barre d'outils flottante de Safari iOS) ;
   - `platform::safe_rect()` : la même chose en rectangle normalisé [0, 1], origine en
     haut à gauche, y vers le bas, comme `input::Event::position` ;
   - `normalized_safe_rect(margins, framebuffer)` (`constexpr`, testée) : la conversion.
@@ -92,10 +112,13 @@ if (safe.contains(event.position)) { /* a tap where a button can be */ }
 
 - Journal : à chaque changement, `[info] safe area: top … right … bottom … left … px on
   WxH (scale s), rect (x0, y0)-(x1, y1)` (terminal en natif, console sur le web) ; sur
-  le web, suivi d'une ligne `viewport: window WxH, visual WxH at y, screen WxH, canvas
-  WxH at y, dpr d` pour diagnostiquer la coque.
+  le web, suivi de deux lignes pour diagnostiquer la coque : `viewport: edge v, window
+  WxH, visual WxH at y, screen WxH, canvas WxH at y0..y1, dpr d` et `viewport css: html
+  H overflow position, body …, svh/dvh/lvh, env t/r/b/l (valeurs brutes), hidden t/r/b/l
+  (canvas hors de la zone visible), scroll y/hauteur, fixed (éléments fixes)`.
 - Privé (`engine/platform/src/`) : `web::safe_area_css()` lit `env(safe-area-inset-*)`
-  via une sonde cachée (`#g2t-safe-area-probe`) dans `bridge.cpp` ;
+  via une sonde cachée (`#g2t-safe-area-probe`, en `absolute`) et y ajoute le canvas
+  caché, dans `bridge.cpp` ;
   `web::log_viewport()` ; `refresh_safe_area()` (`safe_area.hpp`), appelée par
   `app.cpp`.
 
@@ -184,3 +207,45 @@ if (safe.contains(event.position)) { /* a tap where a button can be */ }
   l'événement `resize` lors d'une rotation, la zone journalisée sera celle de
   l'orientation précédente : à surveiller dans la console (sinon, remesurer aussi
   quelques frames après le redimensionnement).
+- 2026-12-06 — **Essai sur iPhone : T1 ne marche pas en portrait.** Safari 26, barre
+  d'outils flottante en bas, WebGL2. Portrait : bande ciel d'environ 47 pt en haut
+  (sous la barre d'état) et d'environ 94 pt en bas (derrière la barre d'outils) ;
+  crédits collés au bas de la zone visible, panneaux du labo coupés net à cette
+  limite. `safe area: top 0 right 0 bottom 0 left 0 px on 1170x2217 (scale 3.00)` ;
+  `viewport: window 390x645, visual 390x645 at 0, screen 390x844, canvas 390x739 at 0,
+  dpr 3`. Le canvas fait bien `100lvh` (739 pt) mais seuls 645 pt sont visibles, et la
+  zone sûre l'ignore. Paysage correct (barre en haut, canvas jusqu'aux bords) :
+  `top 0 right 141 bottom 60 left 141 px on 2532x1170`, `window 844x326, visual
+  844x326 at 0, canvas 844x390 at 0`. Android (Chrome) correct, seule la barre de
+  gestes reste bleu clair (accepté).
+- 2026-12-06 — T1, 2ᵉ essai, et T2 corrigée (à vérifier sur téléphone).
+  **Nouvelle hypothèse** pour la bande du bas : ce n'est pas le canvas qui s'arrête,
+  c'est Safari qui peint par-dessus. Depuis iOS 26, dès qu'un élément `fixed` ou
+  `sticky` touche un bord voisin d'une barre, Safari recouvre la barre d'une couleur
+  unie prise dans la page, pour ne pas laisser de trou sous l'élément fixe au défilement
+  (WebKit bug 301756, réponse de Wenson Hsieh). Le 1ᵉʳ essai n'avait sorti que le
+  canvas du calque fixe : l'écran de chargement (ciel, `fixed; inset: 0`, seulement
+  rendu transparent), les crédits et la sonde restaient fixes. Ça explique aussi que
+  le paysage marche : aucune barre en bas. **Changements** : sur iOS, plus aucun
+  élément fixe (canvas, chargement, crédits en `absolute`, crédits placés à
+  `100svh`), `html` en `100lvh` (plan B1) ; la sonde est `absolute` partout ;
+  l'écran de chargement est retiré du DOM après son fondu. **Variante `?edge=b`** :
+  en plus, `overflow: visible` sur `html` et `body` (hypothèse 1 : la racine coupe ce
+  qu'elle déborde) ; le défilement reste bloqué par `touch-action` et
+  `overscroll-behavior`. **Zone sûre** : `safe_area_css()` ajoute à `env()` ce que le
+  canvas dépasse de `visualViewport` de chaque côté ; attendu en portrait : `bottom
+  282 px` (94 pt). API publique inchangée. **Console enrichie** : ligne `viewport
+  css:` (hauteur, `overflow` et `position` calculés de `html` et `body`, svh/dvh/lvh,
+  `env()` brut, canvas caché, défilement, éléments encore fixes). Vérifié dans Chrome
+  sans tête (390×844, avec et sans `?edge=b`) : rien ne change hors iOS.
+  **Bande du haut** : sans doute impossible à supprimer en mode onglet. Safari ne met
+  pas la barre d'état dans la page (`env(safe-area-inset-top)` = 0 malgré
+  `viewport-fit=cover`, canvas à 0 visible 47 pt plus bas), et depuis Safari 26
+  `theme-color` est ignoré : la barre prend la couleur du fond de la page, le ciel.
+  Acceptée jusqu'au mode installé (C20). **Hypothèses restantes** : (1) si la bande du
+  bas reste dans les deux variantes, Safari ne dessine peut-être rien sous la barre
+  pour une page qui ne défile pas ; essai suivant : laisser la page défiler de
+  quelques pixels ; (2) en paysage, la console dira si les 64 pt de canvas hors de la
+  zone visible sont en bas (hors écran) ou en haut (sous la barre de Safari) : la
+  marge les compte en bas ; (3) quand Safari réduit ou rétablit sa barre sans
+  événement `resize`, la zone sûre n'est pas remesurée.

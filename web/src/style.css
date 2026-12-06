@@ -45,14 +45,21 @@ body {
   touch-action: none;
 }
 
-/* iOS Safari only (it alone knows -webkit-touch-callout). Since iOS 26, Safari
-   clips fixed elements to the area between the status bar and the floating
-   toolbar, and fills the bars with the page colour: hence the two sky bands.
-   Content in the page flow is drawn behind the bars, so the canvas leaves the
-   fixed layer and takes the large viewport height (toolbar ignored). Chrome
-   Android keeps the rule above: its toolbar does not float, and a canvas
-   taller than the visible area would hide its bottom. */
+/* iOS Safari only (it alone knows -webkit-touch-callout). Since iOS 26, when
+   a fixed (or sticky) element touches a screen edge under a browser bar,
+   Safari covers that bar with a solid colour sampled from the page, instead of
+   drawing the page behind it (WebKit bug 301756): hence the sky band behind
+   the floating toolbar. So on iOS nothing stays fixed: the canvas, the loader
+   and the credits are absolute, and the page takes the large viewport height
+   (toolbar ignored) so the canvas can reach behind the toolbar. Chrome Android
+   keeps the rules above: its toolbar does not float, and a canvas taller than
+   the visible area would hide its bottom. */
 @supports (-webkit-touch-callout: none) {
+  html {
+    height: 100vh;
+    height: 100lvh;
+  }
+
   #canvas {
     position: absolute;
     inset: auto;
@@ -61,6 +68,28 @@ body {
     height: 100vh;
     height: 100lvh;
   }
+
+  .loader {
+    position: absolute;
+    height: 100svh;
+  }
+
+  /* Bottom of the visible area (above the toolbar), not of the canvas. */
+  .credits {
+    position: absolute;
+    bottom: auto;
+    top: calc(100svh - max(0.25rem, env(safe-area-inset-bottom)));
+    transform: translateY(-100%);
+  }
+}
+
+/* Trial switch, chosen in the URL (?edge=b, see main.ts): the root does not
+   clip its overflow, in case Safari skips what the root clips when it draws
+   behind the toolbar. Scrolling stays blocked by touch-action and
+   overscroll-behavior above. */
+html[data-edge="b"],
+html[data-edge="b"] body {
+  overflow: visible;
 }
 
 .loader {
