@@ -2,15 +2,12 @@
 // its numbers, the airliner beside it for scale, and the palette. Reloads
 // when the models are regenerated (see vite.config.mjs).
 import * as THREE from "three";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { MODELS } from "../assets/models.mjs";
 import { LIMITS, resolveModels } from "../assets/model-list.mjs";
 import { PALETTE } from "../assets/modeling/palette.mjs";
+import { GROUND, loadModel, makeScene } from "./render.js";
 
-const SKY = 0xdde8f0;
-const GROUND = PALETTE.ground.hex;
 const REFERENCE = "plane.airliner"; // shown beside every other model
 const TURN_SPEED = 0.35; // rad/s
 const STATE_KEY = "g2t-gallery";
@@ -21,49 +18,6 @@ const status = $("#status");
 function setStatus(text, failed = false) {
   status.textContent = text;
   status.classList.toggle("failed", failed);
-}
-
-/* ------------------------------------------------------------------ loading */
-
-const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-
-/** Lambert, flat faces, vertex colours: close to the game's planned look (C01). */
-function gameMaterials(root) {
-  root.traverse((object) => {
-    if (!object.isMesh) return;
-    const old = object.material;
-    object.material = new THREE.MeshLambertMaterial({
-      color: 0xffffff,
-      map: old.map ?? null,
-      vertexColors: Boolean(object.geometry.attributes.color),
-      flatShading: true,
-    });
-    old.dispose();
-  });
-  return root;
-}
-
-async function loadModel(file) {
-  const response = await fetch(`/assets/${file}`, { cache: "no-store" });
-  if (!response.ok) throw new Error(`${file}: HTTP ${response.status}`);
-  const bytes = await response.arrayBuffer();
-  const gltf = await loader.parseAsync(bytes, "");
-  return { object: gameMaterials(gltf.scene), bytes: bytes.byteLength };
-}
-
-/* ------------------------------------------------------------------ scenes */
-
-function makeScene() {
-  const scene = new THREE.Scene();
-  scene.background = new THREE.Color(SKY);
-  // Directional sun + ambient, as the game will light its world. Intensities
-  // so that a face lit head-on shows its palette colour (three.js divides
-  // diffuse light by π).
-  scene.add(new THREE.AmbientLight(0xffffff, Math.PI * 0.45));
-  const sun = new THREE.DirectionalLight(0xffffff, Math.PI * 0.6);
-  sun.position.set(0.55, 1, 0.4);
-  scene.add(sun);
-  return scene;
 }
 
 /** Ground disc and 10 m grid under a scene whose content spans `radius`. */
@@ -256,6 +210,7 @@ if (import.meta.hot) {
 /* ------------------------------------------------------------------ start */
 
 async function main() {
+  if (window.location.hash === "#lanes") return window.location.replace("./lanes.html");
   showPalette();
   let listed = [];
   try {

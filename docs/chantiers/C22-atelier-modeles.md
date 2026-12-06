@@ -246,6 +246,32 @@ Validées par l'utilisateur le 2026-12-06, avec les précisions notées.
     indispensable dans le catalogue du jeu) : au plus deux téléchargements en
     parallèle au démarrage ; le test de streaming télécharge un modèle à la fois et
     vérifie que tous finissent prêts.
+- **Vue couloirs** (T4b, `tools/gallery/lanes.html` + `lanes.js`, lien en haut de la
+  galerie ; `#lanes` y renvoie) : l'avion au couloir du milieu, à la croisière ; une
+  section de parcours (immeuble, grue, pylône, ballon, tour, ballon, immeuble), un
+  obstacle tous les `obstacleSpacing` mètres ; la grille en lignes fines, la case de
+  l'avion en bleu, les cases bloquées en rouge translucide ; décor sur les côtés
+  (deux rangées, hors grille), sol. Curseurs (au doigt sur téléphone) pour les quatre
+  dimensions, valeurs affichées, gardées au rechargement de la page ; boutons « Vue
+  de jeu » (derrière et au-dessus, recul et grand angle en portrait), « Vue de côté »
+  (décor masqué), « Valeurs proposées ».
+  - **Cases bloquées calculées**, pas déclarées : une case est rouge si un triangle
+    du modèle placé la touche (`Box3.intersectsTriangle`). Ce que montre la vue suit
+    donc les modèles et les curseurs.
+  - Placement par la vue (les modèles validés ne changent pas) : immeubles et pylône
+    au centre d'un couloir, au sol ; grue au sol hors de la grille à droite, flèche
+    vers l'intérieur (au-dessus du couloir de droite) ; ballon avec son enveloppe
+    (~60 % de sa hauteur) au centre d'une case.
+  - **Dimensions proposées** (`tools/assets/lanes.mjs`, `LANES`, seul module de
+    référence ; aides `laneX(lanes, i)`, `altitudeY(lanes, j)`, plages des curseurs
+    `LANE_RANGES`) : écart entre couloirs **56 m** (envergure 46,4 m + ~10 m),
+    écart entre altitudes **18 m** (hauteur de l'avion 15,5 m + marge), altitude
+    basse **14 m** (centre de l'avion ; roues à ~6 m), distance entre obstacles
+    **150 m** (~2 s à ~70 m/s). Couloirs en x = +56, 0, −56 (gauche, milieu, droite vus
+    de derrière, l'avion volant vers +z) ; altitudes 14, 32, 50 m ; haut de la grille
+    59 m. Ainsi les immeubles moyens (44 à 55 m) bloquent tout leur couloir. **À
+    valider par l'utilisateur** ; ensuite référence de C05 et C08 (rien en C++ pour
+    l'instant).
 - **Galerie** (T3, `tools/gallery/`, `just gallery`) : Vite 8 + three.js 0.187, ses
   propres dépendances (`tools/gallery/package.json`), jamais construite ni livrée
   (pas de `vite build`, rien dans `dist/`).
@@ -290,7 +316,7 @@ Validées par l'utilisateur le 2026-12-06, avec les précisions notées.
   l'utilisateur dans la galerie)* — faits le 2026-12-06, en attente de validation.
 - [x] ⏸ **Pause : validation des modèles par l'utilisateur** avant de supprimer la tour.
   *(validé le 2026-12-06)*
-- [ ] T4b — **Vue couloirs** dans la galerie (décision 11) : grille 3 couloirs × 3
+- [x] T4b — **Vue couloirs** dans la galerie (décision 11) : grille 3 couloirs × 3
   altitudes autour de l'avion, dimensions proposées et réglables en direct, chaque
   obstacle posé selon son esquive, décor sur les côtés ; dimensions retenues écrites
   dans un seul module partagé et dans la fiche. *(critère : l'utilisateur voit où
@@ -364,3 +390,9 @@ Validées par l'utilisateur le 2026-12-06, avec les précisions notées.
 - 2026-12-06 — Modèles de T4 et précisions validés par l'utilisateur (décision 10).
   À sa demande, ajout de T4b « vue couloirs » (décision 11) avant T5 : les dimensions
   de la grille n'étaient fixées nulle part.
+- 2026-12-06 — T4b fait : vue couloirs (`/lanes.html`), dimensions proposées dans
+  `tools/assets/lanes.mjs` (56 / 18 / 14 / 150 m). Les rendus de la galerie sont
+  regroupés dans `tools/gallery/render.js`. Constats : un ballon (28 m) est plus haut
+  qu'une case (18 m) ; seule son enveloppe est centrée sur la case, la nacelle peut
+  toucher la case du dessous selon les réglages. Le crochet de la grue pend de ~14 m
+  sous la flèche. Reste : pause de validation de la vue et des dimensions, puis T5.

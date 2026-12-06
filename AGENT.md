@@ -209,6 +209,7 @@ appelant.
 | *Outils (JS)* — construire un modèle 3D par programme : formes (`box`, `cylinder`, `extrude`, `prism`, `beam`, `lathe`, `repeat`), `Mesh` (déplacer, tourner, fusionner), faces plates et couleurs de sommets (`toArrays`), écriture `.glb` optimisée (`writeMesh`, `writeGlb`) | `tools/assets/modeling/` |
 | *Outils (JS)* — voir tous les modèles et variantes, leurs chiffres et l'échelle (`just gallery`, Vite + three.js, outil de développement jamais livré) | `tools/gallery/` |
 | *Outils (JS)* — pièces d'immeuble (étages à bandes de fenêtres et pilastres, corniche, retrait, édicule, réservoir, climatiseurs, mât, garde-corps) | `tools/assets/families/parts.mjs` |
+| *Outils (JS)* — dimensions de la grille 3 couloirs × 3 altitudes (`LANES`, `laneX`, `altitudeY`), proposées, à valider ; vue `/lanes.html` de la galerie | `tools/assets/lanes.mjs` |
 | *Outils (JS)* — couleurs du jeu par rôle (`PALETTE`, `linearColor("facade")`) : ne jamais écrire un code couleur dans un modèle | `tools/assets/modeling/palette.mjs` |
 
 Les exemples d'usage sont dans la section « Interfaces » de chaque fiche de chantier
