@@ -56,7 +56,9 @@ TEST_CASE("library: the game's catalog, silhouettes and essential models load at
 
     CHECK(library.state(asset_id("nothing")) == LoadState::Absent);
     CHECK(library.startup_bytes() > 50'000);
-    CHECK(files.active_count() == 1); // the background download
+    // The background downloads, at most two at a time (the default).
+    CHECK(files.active_count() >= 1);
+    CHECK(files.active_count() <= 2);
     library.log_catalog();
 }
 
@@ -108,8 +110,8 @@ void frame(platform::FileLoader& files, Library& library) {
 
 TEST_CASE("library: non-essential models stream in after the startup") {
     platform::FileLoader files;
-    Library              library(files);
-    constexpr auto       kTall = asset_id("building.tall");
+    Library              library(files, "catalog.json", 1);
+    constexpr auto       kTall = asset_id("building.tall"); // the first non-essential entry
     run_startup(files, library);
     REQUIRE(library.startup_state() == LoadState::Ready);
     CHECK(library.state(kTall) == LoadState::Loading); // asked for as soon as the startup ended
@@ -119,7 +121,17 @@ TEST_CASE("library: non-essential models stream in after the startup") {
     CHECK(library.state(kTall) == LoadState::Ready);
     REQUIRE(library.model(kTall) != nullptr);
     CHECK(library.model(kTall)->triangle_count() == 58);
-    CHECK(library.downloads_in_flight() == 0);
+    CHECK(library.downloads_in_flight() == 1); // the next one, one at a time
+
+    for (int i = 0; i < 64 && library.downloads_in_flight() > 0; ++i) {
+        frame(files, library);
+    }
+    for (const assets::Entry& entry : library.catalog()->entries()) {
+        CAPTURE(entry.name);
+        for (usize variant = 0; variant < entry.variants.size(); ++variant) {
+            CHECK(library.state(entry.id, variant) == LoadState::Ready);
+        }
+    }
 }
 
 TEST_CASE("library: background downloads follow the priorities, one at a time") {

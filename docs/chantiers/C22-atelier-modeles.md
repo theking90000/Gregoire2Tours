@@ -124,6 +124,8 @@ Validées par l'utilisateur le 2026-12-06, avec les précisions notées.
     extrude([[0, 0], [10, 0], [10, 6], [4, 6], [0, 10]], { height: 12 }), // contour [x, z] vu du dessus, concave permis
     prism([[-5, 0], [5, 0], [0, 3]], { length: 12 }),              // profil [x, y] poussé le long de z (toit à deux pans)
     repeat(10, (i) => box({ size: [21, 1.6, 16], at: [0, 4 + 3.3 * i, 0], color: "glazing", top: false })),
+    beam([0, 0, 0], [4, 10, 0], { width: 0.2, color: "metal" }),  // barre entre deux points : treillis, câbles, haubans
+    lathe([[0, 0], [3, 2], [4, 6], [0, 9]], { sides: 12, color: (k, j) => (k % 2 ? "obstacle" : "obstacle.white") }), // profil [rayon, y] tourné autour de y ; rayures
   ).rotateY(Math.PI / 2).translate([0, 0, 5]);                     // aussi scale(k | [kx, ky, kz]), map(fn), paint(rôle)
   ```
 
@@ -147,10 +149,16 @@ Validées par l'utilisateur le 2026-12-06, avec les précisions notées.
     connus. Rôles : `facade` (+ `.blue`, `.rose`, `.mint`, `.lilac`), `glazing`,
     `glazing.dark`, `trim`, `roof`, `rooftop`, `metal` (immeubles) ; `obstacle`,
     `obstacle.yellow`, `obstacle.white`, `beacon` (obstacles, vifs) ; `foliage`,
-    `trunk`, `water`, `ground` (décor).
+    `foliage.dark` (ajouté en T4 pour les conifères), `trunk`, `water`, `ground` (décor).
   - **Familles** (`tools/assets/families/<famille>.mjs`) : `DEFAULTS` (réglages
-    commentés) et `build(params) → Mesh`, en mètres. Première famille :
-    `building-mid.mjs` (immeuble d'essai).
+    commentés) et `build(params) → Mesh`, en mètres ; inscrites dans
+    `families/index.mjs` (`FAMILIES`). Pièces d'immeuble partagées dans
+    `families/parts.mjs` : `shaft` (mur, bandes de fenêtres, pilastres), `pilasters`,
+    `roofEdge` (corniche et acrotère), `ledge` (retrait), `stairHouse`, `waterTank`,
+    `airConditioners`, `mast`, `railing`.
+  - Familles (T4) : `building-low`, `building-mid`, `building-tall`,
+    `obstacle-crane`, `obstacle-antenna`, `obstacle-balloon`, `scenery-tree`
+    (`kind: "broadleaf" | "conifer"`), `scenery-water-tower`.
   - Un modèle construit en mètres n'a pas de `size` dans la liste :
     `fitModel(io, chemin)` le recentre seulement (échelle 1).
 - **Liste des modèles** (T2, `tools/assets/models.mjs`, lue par
@@ -207,6 +215,25 @@ Validées par l'utilisateur le 2026-12-06, avec les précisions notées.
     `building.mid: height 4000.0 m is not plausible for a building (expected 3 to 400 m)`.
     Une erreur levée par une famille est préfixée par le modèle et la variante.
   - Même liste, mêmes octets : vérifié en lançant `just assets` deux fois.
+- **Premiers modèles** (T4) : `building.low` a/b (indispensable), `building.mid` a/b
+  (indispensable), **`building.tall-draft`** a/b, `obstacle.crane`,
+  `obstacle.antenna`, `obstacle.balloon` a/b, `scenery.tree` broadleaf/conifer,
+  `scenery.water-tower`.
+  - **Tour inventée sous un id provisoire** : `building.tall-draft` (non
+    indispensable) est une entrée normale du catalogue, à côté de la tour temporaire
+    `building.tall` qui reste intacte. Le jeu ne demande pas cet id (il est seulement
+    téléchargé en arrière-plan) ; la galerie la montre comme les autres. En T5 :
+    l'entrée prend l'id `building.tall` (fichiers `building-tall-a/b.glb`), l'entrée de
+    la tour et ses fichiers disparaissent.
+  - Grue et antenne sont **centrées sur leur boîte englobante** (règle commune) : le
+    pied de la grue n'est donc pas à l'origine (la flèche déporte la boîte), celui de
+    l'antenne si (quatre haubans symétriques). La boîte de l'antenne englobe ses
+    haubans (34 × 78 × 34 m) : la boîte de collision réglée (`collision`) est à décider
+    avec C08.
+  - `tests/assets/library_tests.cpp` a été adapté (il supposait un seul modèle non
+    indispensable dans le catalogue du jeu) : au plus deux téléchargements en
+    parallèle au démarrage ; le test de streaming télécharge un modèle à la fois et
+    vérifie que tous finissent prêts.
 - **Galerie** (T3, `tools/gallery/`, `just gallery`) : Vite 8 + three.js 0.187, ses
   propres dépendances (`tools/gallery/package.json`), jamais construite ni livrée
   (pas de `vite build`, rien dans `dist/`).
@@ -247,8 +274,8 @@ Validées par l'utilisateur le 2026-12-06, avec les précisions notées.
   ordinateur et sur téléphone, sur le réseau local)*
 - [x] ⏸ **Pause : validation par l'utilisateur** de la galerie, de la palette et d'un
   premier immeuble d'essai. *(validé le 2026-12-06)*
-- [ ] T4 — **Premiers modèles** (liste du choix 6). *(critère : validés un par un par
-  l'utilisateur dans la galerie)*
+- [x] T4 — **Premiers modèles** (liste du choix 6). *(critère : validés un par un par
+  l'utilisateur dans la galerie)* — faits le 2026-12-06, en attente de validation.
 - [ ] ⏸ **Pause : validation des modèles par l'utilisateur** avant de supprimer la tour.
 - [ ] T5 — **Remplacement de la tour** : `building.tall` pointe sur le modèle inventé,
   `tower.glb` et `assets-src/models/worldtradecenter/` supprimés, ainsi que sa copie
@@ -306,3 +333,11 @@ Validées par l'utilisateur le 2026-12-06, avec les précisions notées.
   précisions 8 ; les plafonds de triangles deviennent indicatifs (avertissement, plus
   de refus), les dimensions restent bloquantes ; ajout de la décision 9 (variété par
   les variantes, pour C16). Suite : T4.
+- 2026-12-06 — T4 fait, en attente de validation (pause avant T5). Huit familles,
+  pièces d'immeuble partagées (`families/parts.mjs`, building.mid refactoré à
+  l'octet près), nouvelles formes `beam` et `lathe`, rôle de palette `foliage.dark`.
+  La tour inventée est sous l'id provisoire `building.tall-draft` ; la tour
+  temporaire est intacte. Pièges : le volume signé ne vérifie pas l'orientation d'un
+  maillage ouvert (dessous de toit, bandes sans fond) ; les tests C++ de
+  `assets::Library` lisaient le vrai catalogue et supposaient un seul modèle de fond.
+  Reste : validation des modèles un par un, puis T5 à T7.

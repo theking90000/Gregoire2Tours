@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { MODELS } from "../models.mjs";
 import { LIMITS, checkMeasures, resolveModels } from "../model-list.mjs";
 import { FAMILIES } from "../families/index.mjs";
+import { toArrays } from "../modeling/index.mjs";
 
 const family = (extra = {}) => ({ id: "building.mid", category: "building", family: "building-mid", ...extra });
 const refused = (models, message) => expect(() => resolveModels(models)).toThrow(message);
@@ -31,13 +32,30 @@ describe("the game's list", () => {
   });
 });
 
+describe("every family", () => {
+  test("builds the same arrays twice, base on the ground", () => {
+    for (const v of resolveModels(MODELS).filter((v) => v.family)) {
+      const a = toArrays(FAMILIES[v.family].build(v.params)), b = toArrays(FAMILIES[v.family].build(v.params));
+      expect(Buffer.from(a.positions.buffer).equals(Buffer.from(b.positions.buffer))).toBe(true);
+      expect(Buffer.from(a.indices.buffer).equals(Buffer.from(b.indices.buffer))).toBe(true);
+      const mesh = FAMILIES[v.family].build(v.params);
+      expect(Math.abs(mesh.bounds().min[1])).toBeLessThan(0.1);
+    }
+  });
+
+  test("names its settings in DEFAULTS and refuses a broken one clearly", () => {
+    expect(() => FAMILIES["scenery-tree"].build({ kind: "palm" })).toThrow(/kind must be "broadleaf" or "conifer"/);
+    expect(() => FAMILIES["building-tall"].build({ tiers: [5, 5, 5, 5, 5], tierInset: 4 })).toThrow(/fewer tiers or a smaller tierInset/);
+  });
+});
+
 describe("a badly set model is refused with a clear message", () => {
   test("misspelt field", () => refused([family({ colision: {} })], 'models.mjs: building.mid: unknown field "colision"'));
   test("bad id", () => refused([family({ id: "Building Mid" })], /id must be lowercase/));
   test("listed twice", () => refused([family(), family()], "models.mjs: building.mid: listed twice"));
   test("unknown category", () => refused([family({ category: "skyscraper" })], /unknown category "skyscraper" \(expected plane, building/));
   test("builder and family", () => refused([family({ builder: "plane" })], /either a builder .* or a family/));
-  test("unknown family", () => refused([family({ family: "castle" })], /unknown family "castle" \(known: building-mid/));
+  test("unknown family", () => refused([family({ family: "castle" })], /unknown family "castle" \(known: building-low, building-mid/));
   test("builder without file", () => refused([{ id: "plane.x", category: "plane", builder: "plane" }], /needs its file/));
   test("bad size", () => refused([family({ size: { height: -3 } })], /size must be one of/));
   test("unknown setting", () =>

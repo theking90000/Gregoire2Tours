@@ -64,4 +64,77 @@ export const MODELS = [
       },
     ],
   },
+  {
+    id: "building.low",
+    category: "building",
+    essential: true,
+    family: "building-low",
+    variants: [
+      { name: "a", params: {} }, // 3 floors, rose, balconies
+      {
+        name: "b",
+        params: {
+          width: 14, floors: 4, facade: "facade.mint", awning: "facade.blue",
+          balconies: 0, waterTank: true, airConditioners: 2,
+        },
+      },
+    ],
+  },
+  {
+    // DRAFT of the invented building.tall, under a provisional id so that the
+    // temporary tower keeps its id until the user validates this one (C22
+    // T5: this entry takes the id building.tall, the tower entry goes).
+    id: "building.tall-draft",
+    category: "building",
+    essential: false,
+    family: "building-tall",
+    variants: [
+      { name: "a", params: {} }, // lilac, three tiers
+      {
+        name: "b",
+        params: {
+          width: 22, depth: 22, tiers: [22, 10], bay: 2.6, windowBand: 0.7,
+          facade: "facade.blue", glazing: "glazing.dark", antenna: 14,
+        },
+      },
+    ],
+  },
+  {
+    id: "obstacle.crane",
+    category: "obstacle",
+    essential: false,
+    family: "obstacle-crane",
+  },
+  {
+    id: "obstacle.antenna",
+    category: "obstacle",
+    essential: false,
+    family: "obstacle-antenna",
+  },
+  {
+    id: "obstacle.balloon",
+    category: "obstacle",
+    essential: false,
+    family: "obstacle-balloon",
+    variants: [
+      { name: "a", params: {} }, // coral and white
+      { name: "b", params: { stripes: ["obstacle.yellow", "obstacle", "obstacle.white"], crown: "obstacle.yellow" } },
+    ],
+  },
+  {
+    id: "scenery.tree",
+    category: "scenery",
+    essential: false,
+    family: "scenery-tree",
+    variants: [
+      { name: "broadleaf", params: { kind: "broadleaf" } },
+      { name: "conifer", params: { kind: "conifer", height: 11, foliage: "foliage.dark" } },
+    ],
+  },
+  {
+    id: "scenery.water-tower",
+    category: "scenery",
+    essential: false,
+    family: "scenery-water-tower",
+  },
 ];

@@ -34,6 +34,7 @@ export const PALETTE = {
 
   // Scenery.
   foliage: { hex: "#A3D18F", group: "scenery", note: "trees, hedges" },
+  "foliage.dark": { hex: "#7DB98A", group: "scenery", note: "conifers, shaded foliage" },
   trunk: { hex: "#A8835F", group: "scenery", note: "trunks, wood" },
   water: { hex: "#94D3E3", group: "scenery", note: "water, pools" },
   ground: { hex: "#DCD5C6", group: "scenery", note: "pavement, plinths" },
