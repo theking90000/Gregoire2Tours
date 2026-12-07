@@ -446,6 +446,10 @@ portuaire, campagne, canyon.
   simulation). Candidats : C16 (ambiance) ou C20 (performance).
 - Classement en ligne (bien plus tard).
 - Éditeur de segments (si l'écriture des segments en données devient pénible).
+- **Monde du jour** (idée née de la conception de C07, 2026-12-07) : puisqu'une seed
+  redonne le même monde (`--seed`), une seed commune à tous les joueurs chaque jour,
+  pour comparer les scores sur le même parcours. Avec le classement en ligne, ou en
+  local d'abord (C14).
 - Replays (rendus possibles par la simulation déterministe).
 - Manette et reconfiguration des touches (après C03).
 - **Mode installé sur iPhone** (pour C20, tiré de la recherche faite pendant C21) :

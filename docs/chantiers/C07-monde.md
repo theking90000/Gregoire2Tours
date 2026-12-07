@@ -137,6 +137,576 @@ style seront confirmés aux pauses.
     toits (rampes, toits en escalier) pour que l'enchaînement reste fluide et lisible.
     Le format prévoit aussi les transitions entre biomes (C16).
 
+## Conception
+
+Note de T1 (2026-12-07), **à valider par l'utilisateur** avant T2. Elle s'appuie sur
+les décisions 1 à 16 et sur le rythme de C06 (tempo 1 : 150 → 275 m/s, saut de 27 m en
+0,84 s). La partie A décrit le jeu, sans code ; la partie B dit comment le construire ;
+les questions à trancher sont à la fin.
+
+### A. Gameplay
+
+#### A1. Le monde vu par le joueur
+
+L'avion vole à son **altitude de vol** : pour la simulation, c'est un plancher
+invisible (y = 0) ; dessous, le vide et les toits des tours basses qui défilent, de
+plus en plus noyés dans le brouillard. Une tour a **trois hauteurs possibles, pas
+plus** (décision 4), comptées depuis ce plancher :
+
+| Rôle | Hauteur du toit | Pour le joueur |
+|---|---|---|
+| **Décor** | 20 m sous le plancher ou plus bas | jamais touché, il défile en dessous |
+| **Toit** | +36 m (l'étage haut de C05) | une route où l'on roule, comme le toit d'un train ; **sa face avant est un mur** quand on arrive par le bas |
+| **Tour-obstacle** | +120 à +220 m | bouche le couloir à toutes les hauteurs : changer de couloir |
+
+Repères (centre de l'avion, boîte de collision de C06) : en roulant, le ventre est à
+11,5 m au-dessus de la surface et le dos à 17,4 m ; baissé, le dos descend à 11,4 m ;
+au sommet d'un saut, le ventre est à 38,5 m. Les objets ci-dessous sont placés par
+rapport à la surface où ils se trouvent (le plancher ou un toit) : un même objet a la
+même hauteur partout.
+
+#### A2. Familles d'obstacles (aucun nouveau type, décision 13)
+
+| Lettre | Famille | Où | Hauteur (au-dessus de la surface) | Esquive | Modèle (T2) |
+|---|---|---|---|---|---|
+| `##` | **Tour-obstacle** | un couloir entier | sommet à +120 m ou plus | changer de couloir | gratte-ciel élancé, sommet qui sort de l'écran |
+| `==` | **Toit** | un couloir, sur une longueur | surface à +36 m | y monter (rampe, escalier, saut de côté) ou l'éviter ; de face par le bas = crash | tour de toit, dessus plat clair |
+| `A` | **Antenne** (ou mât, enseigne en treillis) | sort d'une tour basse, ou posée sur un toit | sommet à +25 m | **sauter** ; retomber dessus = se poser (C06) | mât fin avec feux rouges et blancs |
+| `W` | **Château d'eau, édicule** | sur un toit seulement | sommet à +22 m | **sauter** | château d'eau revu |
+| `B` | **Ballon bas** | flotte | bas à +14,5 m | **se baisser** (ou changer de couloir) | ballon existant, couleur vive |
+| `b` | **Ballon à hauteur de vol** | flotte | centré à +18 m | **sauter** ou changer de couloir | même ballon, autre couleur |
+| `G` | **Bras de grue bas** | la grue est sur une tour basse, au bord de la grille ; son bras traverse un ou deux couloirs | bas à +14,5 m | **se baisser** (ou changer de couloir) | grue existante, posée sur une tour |
+
+Deux accès aux toits complètent la liste ; ce ne sont pas des obstacles :
+
+| Lettre | Accès | Effet |
+|---|---|---|
+| `/` | **Rampe** | le sol monte en pente douce jusqu'au toit (comme la rampe de démo de C05) |
+| `1`, `2` | **Marches** (+12 m, +24 m) | un « toit en escalier » : trois marches de 12 m que l'avion monte sans sauter (vol soulevé en douceur, C05) |
+
+Ce qu'on peut faire avec si peu de types : choisir un couloir (tours), sauter
+(antennes, ballons), se baisser (ballons bas, grues), **changer d'étage** (toits,
+rampes, escaliers, fins de toit) et **choisir une route** (en haut ou en bas). C'est
+assez pour une trentaine de tronçons distincts ; au-delà, les enchaînements se
+ressembleront : c'est ce qu'apportera C08 (A5).
+
+#### A3. Comment lire un enchaînement
+
+Une grille par enchaînement, comme l'écran du joueur : **l'avion arrive par le bas** et
+lit vers le haut. Trois colonnes : G (gauche), C (centre), D (droite). Une case fait
+deux caractères : le **sol** puis l'**objet**.
+
+- Sol : `.` plancher (le vide dessous), `=` toit, `/` rampe (monte jusqu'à la rangée
+  suivante), `1` `2` marches, `#` tour-obstacle (`##`).
+- Objet : `.` rien, `A` antenne, `W` château d'eau, `B` ballon bas, `b` ballon à
+  hauteur de vol, `G` bras de grue.
+- Exemples : `..` vide ; `.A` antenne sur le plancher ; `=B` ballon au-dessus d'un
+  toit ; `==` toit nu.
+- La colonne de gauche est l'**écart avec la rangée du dessous, en secondes** (à la
+  vitesse du moment ; décision 7). Une case `==` répétée d'une rangée à l'autre est un
+  toit continu.
+
+Le **temps de réaction** `tr` est le temps libre du joueur : entre la fin de la
+manœuvre précédente (ou l'entrée dans le tronçon) et l'instant où il doit commencer la
+suivante. Quatre classes, réglables d'un seul endroit (C09) :
+
+| Classe | `tr` | à 150 m/s | à 275 m/s | Usage |
+|---|---|---|---|---|
+| large | 1,0 s | 150 m | 275 m | un choix de route à lire, début de partie |
+| normal | 0,7 s | 105 m | 193 m | le cas courant (≈ les 110 m de C06 au départ) |
+| serré | 0,5 s | 75 m | 138 m | deuxième manœuvre d'un enchaînement connu |
+| réflexe | 0,35 s | 53 m | 96 m | seulement la suite d'un geste déjà engagé ; **jamais en dessous** |
+
+Durées des manœuvres (C05, C06) : un couloir 0,2 s, deux couloirs 0,3 s, saut 0,84 s,
+baissé 0,62 s, chute d'un toit 0,58 s. Le passage d'une tour (36 m de profondeur plus
+les 43 m de l'avion) prend 0,53 s à 150 m/s et 0,29 s à 275 m/s : on ne change pas
+de couloir avant de l'avoir dépassée. Un saut franchit au plus 45 m de profondeur
+d'obstacle à 150 m/s : les obstacles à sauter en font moins de 30.
+
+#### A4. Les enchaînements (motifs)
+
+Chacun est un **motif** nommé, la brique des tronçons (B7). Pour chacun : la
+manœuvre attendue, le `tr` minimal et l'écart à écrire entre ses rangées (seconde,
+puis mètres à 150 et 275 m/s).
+
+**1. La porte** — deux tours, un passage.
+```
++0.9  ## .. ##
+```
+Aller au centre. `tr` normal (0,7 s : 105 / 193 m) depuis l'entrée ; écart 0,9 s
+(135 / 248 m). Le motif le plus simple, pour débuter et pour les respirations.
+
+**2. Le slalom** — à gauche, puis tout à droite.
+```
++1.4  ## ## ..
++0.9  .. ## ##
+```
+Couloir G, puis deux couloirs vers D une fois la tour dépassée. `tr` serré (0,5 s :
+75 / 138 m) ; écart 1,4 s (210 / 385 m) = passage 0,53 + deux couloirs 0,3 + 0,5.
+
+**3. Le zigzag** — trois rangées qui obligent à zigzaguer.
+```
++1.3  .. ## ##
++1.3  ## .. ##
++0.9  ## ## ..
+```
+D, C, G, un couloir à la fois. `tr` serré ; écart 1,3 s (195 / 358 m).
+
+**4. La barrière** — des antennes partout.
+```
++1.0  .A .A .A
+```
+Sauter. `tr` normal (105 / 193 m) ; écart 1,0 s (150 / 275 m). Sauter trop tôt fait
+retomber sur l'antenne : on s'y pose (C06, décision 21), pas de crash.
+
+**5. Sous les ballons** — passer dessous, ou chercher le trou.
+```
++1.0  .B .B ##
+```
+Se baisser en G ou en C. `tr` normal ; écart 1,0 s.
+
+**6. La vague** — sauter, puis se baisser.
+```
++1.5  .B .B .B
++1.0  .A .A .A
+```
+Sauter les antennes, se baisser sous les ballons à la retombée (le joueur habile fait
+« bas » pendant le saut pour retomber plus vite). `tr` serré (75 / 138 m) après
+l'atterrissage ; écart 1,5 s (225 / 413 m) = saut 0,84 + 0,5 + marge.
+
+**7. Haut ou bas ?** — deux esquives différentes côte à côte.
+```
++1.0  .A .B ##
+```
+Sauter en G ou se baisser en C : on lit la hauteur avant de choisir. `tr` normal ;
+écart 1,0 s. C'est le motif qui teste la lisibilité des hauteurs (A6).
+
+**8. Le ballon flottant** — un seul ballon à hauteur de vol.
+```
++0.9  .. .b ..
+```
+Sauter par-dessus ou changer de couloir. `tr` normal. Pour les débuts et les
+respirations.
+
+**9. La montée** — une rampe vers les toits.
+```
++1.4  == == ==
++1.0  .. // ..
+```
+Rejoindre C avant le pied de la rampe, puis monter : en haut, trois toits côte à côte
+où l'on change de couloir librement. Les toits G et D commencent par un mur : il faut
+être en C. `tr` normal avant la rampe ; la rampe dure 1,4 s (210 / 385 m ; pente de 10°
+à 150 m/s, plus douce plus vite).
+
+**10. L'escalier** — trois marches de 12 m.
+```
++0.5  .. == ..
++0.5  .. 2. ..
++1.0  .. 1. ..
+```
+Rester en C : l'avion est soulevé de marche en marche, sans sauter. Écart 0,5 s par
+marche (75 / 138 m). Accès plus court qu'une rampe, moins lisible : à juger (question 3).
+
+**11. La route des toits** — rouler sur les toits et y esquiver.
+```
++1.0  == =A ==
++1.0  =B == =W
++1.0  == == ==
+```
+Sur les toits : se baisser sous le ballon en G ou changer de couloir, puis sauter le
+château d'eau ou changer de couloir. Les mêmes esquives qu'en bas, 36 m plus haut.
+`tr` normal ; écart 1,0 s.
+
+**12. Le plongeon** — la fin du toit, puis un obstacle en bas.
+```
++1.3  .A ## ##
++0.5  .. .. ..      ← le toit s'arrête : chute de 36 m
++1.0  == == ==
+```
+L'avion tombe (0,58 s), puis va à gauche et saute. **Rien dans la zone de chute** ;
+`tr` normal après l'atterrissage : 1,3 s (195 / 358 m) entre la fin du toit et
+l'obstacle.
+
+**13. La marche haute** — sauter de côté sur un toit déjà commencé.
+```
++1.0  == .A ##
++1.0  == .. ..
+```
+En C, sauter et glisser à gauche pendant le saut : on se pose sur le toit G (le
+ventre passe au-dessus du toit pendant 0,3 s environ). Sinon, sauter l'antenne en C.
+Route **bonus** seulement (pièces, C11), jamais la seule sortie. `tr` normal.
+
+**14. La fourche** — deux routes, à choisir.
+```
++1.5  =A ## .B
++1.4  == .. .A
++1.0  // ## ..
+```
+À gauche, la rampe puis les toits (une antenne à sauter) ; à droite, en bas, sauter
+puis se baisser (une vague). Les deux passent ; celle du haut rapportera plus (C11).
+`tr` large (1,0 s : 150 / 275 m) pour lire le choix dès la première tour centrale.
+
+**15. La respiration** — rien à éviter pendant 1,5 à 3 s ; le décor fait le spectacle
+(une très haute tour qui passe au bord de la grille, une trouée dans la ville). Elle
+sert aussi de **raccord** entre deux tronçons (B2).
+
+#### A5. Règles d'un bon niveau
+
+1. **Toujours une sortie.** Chaque rangée laisse au moins un passage : un couloir
+   libre, un saut ou un baissé possibles ; jamais `## ## ##` ; jamais un obstacle à
+   sauter sous un autre qui empêche le saut. Le validateur le prouve (B4).
+2. **Le temps de réaction d'abord.** Entre deux manœuvres obligées, au moins la classe
+   déclarée, et jamais moins de 0,35 s, **à toutes les vitesses** : les écarts sont en
+   secondes, convertis en mètres à la vitesse du moment.
+3. **Pas de piège invisible.** Tout ce qui oblige à agir est visible au moins 1,5 s
+   avant (brouillard de distance : 450 m de vue nette à 275 m/s, c'est juste) ; rien
+   dans la zone de chute d'un toit ; pas d'obstacle obligatoire caché derrière une
+   tour dans le couloir où il faut aller ; pas de **cul-de-sac** : une route qui
+   paraît bonne ne se ferme pas avec moins de `tr` pour en sortir.
+4. **La hauteur se lit d'un coup d'œil** : trois hauteurs de tour seulement (A1), une
+   lettre = une hauteur partout, une forme et une couleur par rôle (B8).
+5. **De la variété** : au moins deux manœuvres différentes par tronçon ; sur cinq
+   tronçons de suite, toutes les familles (couloir, saut, baissé, toit) ; pas le même
+   tronçon (ni son miroir) dans les six derniers.
+6. **Tension et répit en alternance** : chaque tronçon a une intensité (calme,
+   soutenu, intense) ; après un ou deux intenses, un calme ou une respiration ; une
+   respiration au moins toutes les 30 s environ (C09 réglera).
+7. **Des choix** : les meilleurs tronçons offrent deux routes (sûre ou payante :
+   toits, pièces), pas une seule bonne réponse.
+8. **Un début doux** : le premier tronçon d'une partie est calme (décollage, C13).
+
+#### A6. Ce que C07 demande aux autres chantiers
+
+- **C08 (catalogue d'obstacles)** : des types qui changent les **hauteurs** et les
+  **longueurs**, ce qui manque le plus : passerelles entre tours (se baisser sur deux
+  ou trois couloirs), câbles (sauter ou se baisser), bras de grue haut qui interdit le
+  saut, trains aériens (un toit qui bouge), ballons qui dérivent, toits à deux étages
+  (+72 m). Chaque type ajoute **une lettre** à la notation, sa règle dans le
+  validateur et son modèle.
+- **C09 (difficulté)** : régler les quatre classes de `tr` selon la vitesse, la
+  courbe de vitesse, les paliers qui débloquent les tronçons de difficulté 3 à 5, la
+  fréquence des respirations et l'alternance des intensités. C07 fournit les
+  marqueurs (difficulté 1 à 5, intensité, motifs) et les mesures (B7).
+- **C11 (pièces et power-ups)** : le format garde une place pour les pièces dans
+  chaque case (B1) ; par défaut, des pièces le long du **chemin trouvé par le
+  validateur** (elles guident vers une sortie) et sur les routes bonus. La
+  **postcombustion** (vol au-dessus de tout) demande soit des tours-obstacles plafonnées
+  sous son altitude, soit un passage sans obstacles pendant qu'elle dure (question 10).
+
+### B. Technique
+
+#### B1. Format des tronçons
+
+Une seule source (décision 6) : des fichiers JavaScript dans `tools/world/segments/`
+(un par lot), comme les modèles de C22. `just segments` (appelé aussi par
+`just assets`) les lit, fabrique les variantes, les vérifie et écrit
+`assets/world/segments.json`, lu par le jeu **et** par la galerie.
+
+```js
+// tools/world/segments/lot-01.mjs
+export const LOT = [
+  {
+    id: "slalom-court",
+    idea: "une tour à droite, puis deux à gauche : zigzag de base",
+    motifs: ["slalom"],
+    difficulty: 2,          // 1 (facile) à 5 (expert) : marqueur pour C09
+    intensity: "soutenu",   // calme | soutenu | intense
+    reaction: "serré",      // la classe la plus serrée voulue ; mesurée et vérifiée
+    biomes: ["cimes"],      // ou "*" : tout biome (C16)
+    variants: ["miroir"],   // variantes automatiques (B7)
+    grid: `
+      +1.4  ## ## ..
+      +0.9  .. ## ##
+    `,
+  },
+];
+```
+
+- **La grille est la notation de A3**, recopiée telle quelle : ce qu'on lit dans
+  cette note est ce qu'on écrit. Une case peut porter un **troisième caractère**,
+  réservé à C11 (`o` pièces, `*` power-up) : `==o`.
+- **Écarts en secondes**, convertis en mètres par l'assembleur (B3). S'étirent avec la
+  vitesse : les écarts, les toits, les rampes (le modèle de rampe est étiré le long de
+  z). Ne s'étirent pas : les obstacles eux-mêmes (ce sont des modèles).
+- **Entrée et sortie** (décision 16) calculées par l'outil depuis la première et la
+  dernière rangée, écrites dans le JSON : couloirs libres, étage de chaque couloir
+  (plancher ou toit), intensité. Un auteur peut les restreindre (`entry: { lanes: "C" }`).
+- **Biome et transitions** : `biomes` dit où un tronçon peut sortir ;
+  `kind: "transition"` (réservé à C16) marquera les tronçons de passage d'un biome à
+  l'autre. Le générateur ne connaît pas les biomes autrement (décision 1).
+- Le choix du **modèle** (variante) de chaque lettre est fait par le monde, seedé :
+  la lettre fixe le rôle et la hauteur, la variante n'apporte que de la variété.
+
+#### B2. Raccords et transitions (décision 16)
+
+Entre deux tronçons, l'assembleur place toujours un **raccord** : une respiration de
+0,6 à 3 s selon l'intensité de sortie et d'entrée. Sa durée minimale est calculée :
+la distance entre les couloirs libres de la sortie et ceux de l'entrée (0, 1 ou 2
+couloirs : 0, 0,2, 0,3 s) plus `tr` normal ; plus la chute (0,58 s) si l'on quitte un
+toit.
+
+- **Toits** : un tronçon qui finit sur les toits ne s'enchaîne qu'avec un tronçon qui
+  commence sur les toits dans les mêmes couloirs (la route continue), ou avec un
+  raccord « fin de toit » (motif 12) ; un tronçon qui commence sur les toits est
+  précédé d'un raccord « accès » : rampe (motif 9) ou escalier (motif 10) dans un
+  couloir libre de la sortie précédente.
+- **Intensité** : pas deux intenses de suite sans raccord long ; un tronçon calme
+  après deux intenses.
+- **Biomes (C16)** : un tronçon `transition` entre deux biomes, plus tard.
+
+#### B3. Assemblage seedé
+
+- **Hasard** : le hachage splitmix64 existe déjà, **en deux copies** (`game/sim/src/demo_scenery.cpp`
+  et `game/rules/src/game.cpp`). T3 le déplace dans `core` (`g2t/core/random.hpp` :
+  `mix64`, et un petit générateur `Random` avec `next()`, `below(n)`, `unit()`), avec
+  ses tests, et retire les copies (AGENT.md §5, « Réutiliser avant d'écrire »).
+- **Choix du tronçon suivant**, à partir de `mix64(seed, numéro du tronçon)` (même
+  seed, même suite) : parmi les tronçons du biome, compatibles avec la sortie
+  précédente, de difficulté autorisée à cette distance (un choix simple pour C07 :
+  1–2 au départ, jusqu'à 3 après 1 km, jusqu'à 5 après 3 km ; C09 le remplacera),
+  hors des six derniers, pondérés pour l'alternance des intensités et la variété des
+  motifs.
+- **Secondes → mètres** avec la vitesse **prévue** à cet endroit : celle de la courbe
+  de `FlightSettings` sans aucun heurt. C'est une borne haute (un heurt ne fait que
+  ralentir, donc donne plus de temps) et elle ne dépend que de la seed et du départ :
+  le monde reste déterministe (décision 11).
+- `--seed` (natif) et `?seed=` (navigateur) fixent la seed de la première partie ;
+  `rules::Game` dérive déjà celle des suivantes.
+
+#### B4. Validateur : prouver qu'un chemin existe
+
+Deux étages, l'un rapide pour chercher, l'autre exact pour vérifier.
+
+1. **Recherche sur une grille abstraite.** L'état du joueur : couloir (ou entre deux
+   couloirs), étage (plancher, marche, toit), phase verticale (roule, saut à l'instant
+   k, baissé à l'instant k, chute), temps depuis sa dernière décision. Le temps avance
+   par pas de 1/60 s le long du tronçon assemblé, converti en mètres à la vitesse
+   choisie. À chaque pas, le joueur peut ne rien faire ou décider (gauche, droite,
+   deux couloirs, sauter, se baisser, sauter + couloir), **mais au plus une décision
+   tous les `tr`** (la classe déclarée par le tronçon) : c'est le temps de réaction,
+   intégré au modèle du joueur. Un état
+   est éliminé s'il touche une boîte d'obstacle (gonflée d'une marge de 1 m) ou une
+   face de toit. La recherche en largeur, avec fusion des états identiques, garde
+   quelques centaines d'états par pas : un tronçon se vérifie en quelques
+   millisecondes. Elle rend le **chemin** (la liste des décisions datées), le `tr`
+   le plus serré rencontré et le nombre de routes distinctes.
+2. **Rejeu dans la vraie simulation.** Le chemin trouvé est rejoué en ordres datés
+   dans `sim::Simulation`, avec le `Ground` et les `Obstacles` du monde : aucun
+   contact autre que « posé » ne doit arriver. Si le rejeu échoue alors que la grille
+   disait oui, c'est la grille qui se trompe : le test échoue et le montre.
+
+Vitesses vérifiées : **150 et 275 m/s** constantes (les obstacles passent plus
+lentement à 150, les sauts couvrent plus à 275 : les deux extrêmes comptent), et la
+**courbe prévue** pour les seeds. Les tests passent **chaque tronçon** (et ses
+variantes) à 150 et 275, **chaque paire de raccords possible**, et **plusieurs
+milliers de seeds** sur trois minutes de jeu chacune. Un tronçon infranchissable
+écrit exprès (`## ## ##`, ou une vague trop serrée) doit être refusé avec un message
+lisible : tronçon, rangée, couloir, raison.
+
+Le validateur est écrit en **C++ seulement**, dans `game/world` (une seule vérité,
+la même que le jeu) ; un petit programme natif `tools/world-check` le lance pour
+`just segments` et écrit un rapport (`segments-report.json` : mesures et chemins) que
+la galerie affiche.
+
+#### B5. Module `game/world`, recyclage et API envisagée
+
+Place dans le graphe (AGENT.md §4, déjà prévue) : `world → core, sim` ; `rules → core,
+world, sim`. Nouveau : **`view → world`** pour dessiner toits, rampes, obstacles et
+décor (question 7). Lecture du JSON avec yyjson en dépendance privée (comme
+`assets`) ; l'app charge le fichier avec `FileLoader` et passe les octets : `world`
+ne voit ni plateforme ni GPU.
+
+**Fenêtre glissante, sans allocation.** Un anneau de 8 tronçons placés (assez pour
+couvrir 150 m derrière l'avion et la fin du brouillard, 1 400 m, devant) ; chaque
+tronçon placé a des tableaux de capacité fixe (obstacles, toits, rampes). Quand
+l'avion dépasse un tronçon, sa place est réutilisée pour le suivant. Positions de
+départ en `f64` ; dans un tronçon, tout est en `f32` relatif à son départ (quelques
+km au plus) ; `Ground::surface(lane, z)` soustrait d'abord le départ, comme le rendu
+(C01) et les collisions (C06). Identifiants d'obstacles croissants le long de z :
+`gather` les rend déjà dans l'ordre demandé.
+
+```cpp
+namespace g2t::world {
+
+// Parsed once at startup from assets/world/segments.json.
+class SegmentLibrary {
+public:
+    static std::expected<SegmentLibrary, ParseError> parse(std::span<const std::byte> json,
+                                                           const sim::ShapeTable& shapes);
+};
+
+struct WorldSettings { /* reaction classes, window ahead/behind, difficulty by distance */ };
+
+class World {
+public:
+    World(const SegmentLibrary& library, const sim::ShapeTable& shapes,
+          const sim::FlightSettings& flight, const WorldSettings& settings = {});
+
+    void reset(u64 seed, f64 start_distance) noexcept; // a new game
+    void advance(f64 plane_distance) noexcept;         // recycle behind, assemble ahead
+
+    [[nodiscard]] const sim::Ground&    ground() const noexcept;    // roofs, ramps, steps
+    [[nodiscard]] const sim::Obstacles& obstacles() const noexcept; // towers, antennas...
+    [[nodiscard]] sim::Environment      environment() const noexcept;
+
+    // For the view and the gallery: placed segments, their pieces and models.
+    template <typename Visit> void for_each_piece(f64 from, f64 to, const Visit& visit) const;
+};
+
+// Decor (decision 9): stateless, from (seed, block); never collides.
+template <typename Visit>
+void for_each_skyline_tower(u64 seed, f64 from, f64 to, const World& world, const Visit& visit);
+
+// Validator (B4).
+[[nodiscard]] Feasibility check(const SegmentLibrary& library, SegmentIndex segment, f32 speed);
+[[nodiscard]] Feasibility check(const World& world, f64 from, f64 to);
+
+} // namespace g2t::world
+```
+
+**Branchement** : `rules::Game` prend un `world::World&` à la place de
+`sim::Environment` ; à chaque nouvelle partie, il appelle `world.reset(seed, départ)`
+(la seed de la partie, qu'il dérive déjà) ; avant chaque pas de simulation,
+`world.advance(distance de l'avion)`. La simulation reçoit `world.environment()` :
+**rien ne change** dans `sim::Flight` ni dans les collisions (décision 5). Le toit
+vaut `upper_height − ground_height` (36 m) de `Lanes`, les marches un tiers et deux
+tiers : pas de nombre recopié. `Lanes::obstacle_spacing` (110 m de la démo) disparaît
+avec la démo.
+
+#### B6. Décor procédural, séparé (décision 9)
+
+Un générateur sans état : la ville est découpée en blocs (un bloc = 60 m de long sur
+une bande de couloir) ; chaque tour de décor se déduit de `mix64(seed, bloc)` (modèle,
+variante, hauteur, rotation), sans rien garder en mémoire, comme le décor de démo.
+
+- **Sous la grille** : des toits de décor à −20 m et plus bas, là où le tronçon a une
+  case `..` ; sous les toits et les tours du tronçon, rien (ils ont déjà leur tour).
+- **Sur les côtés**, jusqu'à ±600 m : une forêt de tours, quelques-unes **plus hautes
+  que le vol**, hors des couloirs (elles donnent l'impression de hauteur sans gêner).
+- Rien du décor n'est donné à la simulation. Budget : instancing de C01, un appel de
+  dessin par modèle ; mesuré sur téléphone à la pause de T6.
+
+#### B7. Méthode de production des tronçons (décision 15)
+
+1. **Motifs** : les quinze de A4, rangés dans `tools/world/motifs.mjs` (nom, grille,
+   manœuvres, `tr`). Un tronçon se compose de **deux à cinq motifs** (4 à 10 s), avec
+   une **idée** en une phrase ; au plus une combinaison nouvelle par tronçon.
+2. **Règles de composition** : celles de A5, plus : jamais deux fois le même motif
+   d'affilée (sauf le zigzag) ; la difficulté d'un tronçon = celle de son motif le
+   plus dur, +1 si deux motifs serrés se suivent ; finir sur une rangée qui laisse au
+   moins deux couloirs libres (raccords plus faciles).
+3. **Lots** : Claude écrit un lot de 10 à 15 tronçons dans un fichier ; `just segments`
+   le vérifie et le mesure ; une erreur s'affiche avec tronçon, rangée et couloir.
+4. **Variantes automatiques** : **miroir** G↔D, et **décalage** d'un couloir quand le
+   motif n'occupe que deux couloirs ; une variante identique à un tronçon existant est
+   ignorée. Un lot de 15 donne ainsi 30 à 45 tronçons.
+5. **Mesures** (dans le rapport, par tronçon et par lot) : faisable à 150 et 275 m/s,
+   `tr` le plus serré, nombre de routes, manœuvres demandées (couloir, saut, baissé,
+   toit), obstacles par seconde, temps passé sur les toits, difficulté estimée contre
+   difficulté déclarée (alerte si l'écart dépasse 1), ressemblance avec les autres
+   tronçons (alerte si presque identiques).
+6. **Planche du lot dans la galerie** (`tools/gallery/segments.html`) : chaque tronçon
+   en petite grille vue de dessus, le chemin du validateur tracé, ses mesures dessous ;
+   un clic l'ouvre dans la vue couloirs en 3D avec les vrais modèles, l'avion et les
+   boîtes ; un mode « seed » montre la suite assemblée d'une seed (écrite par
+   `tools/world-check`). L'utilisateur regarde la planche à chaque pause.
+
+On s'inspire des **principes** du genre (lisibilité, choix de route, routes par les
+toits, rythme) ; aucun tronçon n'est recopié d'un jeu existant.
+
+#### B8. Direction des modèles (décision 14, pour T2)
+
+- **Silhouettes** : des gratte-ciel **très hauts et élancés** (retraits, couronnes,
+  flèches) ; les tours-obstacles plus fines et plus sombres, leur sommet sort de
+  l'écran ; les tours de toit massives et plates, leur dessus bien visible ; le décor
+  plus simple (peu de triangles, beaucoup d'instances).
+- **Tours sans base** : chaque tour s'arrête à **−260 m** sous le plancher, là où le
+  **brouillard en hauteur** est opaque (il commence vers −30 m et s'épaissit vers le
+  bas : version simple en T6, réglée par biome en C16).
+- **Palette « gris pour le décor, couleur pour ce qui compte »** : gris béton, ardoise,
+  verre gris-bleu pour toutes les tours ; un **dessus de toit clair et chaud**, avec un
+  liseré au bord, pour dire « ici on roule » ; les feux rouges et blancs des antennes ;
+  les ballons vifs. De nouveaux rôles de couleur dans `palette.mjs` (jamais de code
+  couleur dans un modèle).
+- **Modèles à faire en T2** (atelier C22, jugés dans la galerie avec l'avion et la
+  grille) :
+
+  | Modèle | Variantes | Contraintes |
+  |---|---|---|
+  | `tower.obstacle` (tour-obstacle) | 4 | sommet +120 à +220 m, largeur 30–40 m (remplit le couloir), boîte = le fût |
+  | `tower.roof` (tour de toit) | 3 longueurs (40, 60, 80 m) × 2 styles | dessus plat à +36 m, largeur ≤ 44 m, garde-corps sans collision |
+  | `tower.step` (marches) | 2 (+12, +24 m) | même style que les tours de toit, lisible comme un escalier |
+  | `ramp.roof` (rampe) | 1 | pente étirée le long de z, se raccorde au toit |
+  | `tower.decor` (décor) | 6 à 8 | sommets de −20 à −200 m (et plus hauts que le vol sur les côtés), budget bas |
+  | `obstacle.antenna` (revue) | 2 | mât fin sur le haut d'une tour basse, sommet +25 m, boîte qui commence au plancher (question 2) |
+  | `obstacle.water-tower` | 2 | sur un toit, sommet +22 m |
+  | `obstacle.balloon` | 2 (bas, à hauteur de vol) | couleurs vives distinctes |
+  | `obstacle.crane` (revue) | 1–2 | posée sur une tour basse, bras à +14,5 m, 4 boîtes |
+
+#### B9. Tests prévus
+
+- **Format** : lecture d'un JSON valide et d'erreurs lisibles (lettre inconnue, case
+  de trois caractères mal formée, rampe sans toit derrière) ; test JS de la notation
+  et du miroir (`tools/assets/tests/`).
+- **Déterminisme** : même seed, même suite de tronçons et mêmes obstacles ; seeds
+  différentes, mondes différents ; `reset` puis rejeu identique.
+- **Zéro allocation** : `advance`, `gather`, `surface` et le décor
+  (`allocation_count`).
+- **Loin de l'origine** : à 1 000 km, surfaces et obstacles exacts au centimètre.
+- **Sol** : hauteur d'un toit, d'une rampe (linéaire), des marches ; chute à la fin
+  d'un toit ; mur à l'avant d'un toit.
+- **Raccords** : sur 10 000 seeds, toute paire voisine compatible, intensités
+  alternées, pas de répétition dans les six derniers.
+- **Validateur** : un tronçon impossible refusé, un faisable accepté ; chemin rejoué
+  dans `sim::Simulation` sans contact (150 et 275 m/s) ; tous les tronçons et leurs
+  variantes ; quelques milliers de seeds sur trois minutes.
+- **Règles** : une partie complète sans entrée dans un monde de répits ne heurte rien ;
+  une nouvelle partie remet le monde à zéro avec sa seed.
+
+### Questions à trancher
+
+1. **Le plancher et l'étage du toit** : je garde la décision 5 à la lettre (toit à
+   +36 m = l'étage haut de C05). Conséquence : en bas, un toit est un **mur** de face,
+   comme un train ; on y monte par une rampe, un escalier ou un saut de côté. Le saut
+   **de face** sur un toit ne laisse qu'une fenêtre de ~0,25 s (le ventre ne dépasse
+   le toit que de 2,5 m) : *recommandation* : ne jamais l'exiger, seulement en route
+   bonus (motif 13).
+2. **Se poser sur une antenne qui sort d'en dessous** : C06 pose l'avion sur un objet
+   « posé au sol » (le bas de sa boîte à moins de 1 m de la surface). Une antenne qui
+   sort d'une tour basse a son pied bien plus bas. *Recommandation* : sa boîte de
+   collision commence au plancher, donc retomber dessus = se poser, comme en C06
+   (décision 21) ; à vérifier en T3.
+3. **Les marches (+12, +24 m) sont une 4e et 5e hauteur**, ce qui écorne la règle des
+   trois hauteurs (décision 4). *Recommandation* : les garder comme accès seulement,
+   toujours trois marches collées à un toit (lisibles comme un escalier) ; vérifier en
+   T3 que le vol de C05 les monte bien en douceur (marche ≤ ventre + 1 m ? sinon 3
+   marches de 11 m) ; à juger dans la galerie, sinon rampes seules.
+4. **Les classes de temps de réaction** (1,0 / 0,7 / 0,5 / 0,35 s) et le plancher de
+   0,35 s. *Recommandation* : oui comme départ, réglées à la pause de T6, puis par C09.
+5. **Secondes → mètres avec la vitesse prévue sans heurt.** *Recommandation* : oui
+   (borne haute, déterministe).
+6. **Données : JSON lu au démarrage** (comme le catalogue) ou en-tête C++ généré.
+   *Recommandation* : JSON, la galerie le lit directement et C19 pourra le recharger
+   en direct.
+7. **`view → world` dans le graphe des modules** (pour dessiner toits, rampes et
+   décor). *Recommandation* : oui ; sinon l'app recopierait tout pour la vue.
+8. **`rules::Game` tient le monde** (reset à chaque partie, `advance` avant chaque
+   pas) plutôt que l'app. *Recommandation* : oui, la seed de chaque partie est déjà
+   dans `rules`.
+9. **Validateur en C++ seulement**, avec un petit programme natif qui écrit le rapport
+   pour la galerie (`just segments` demande donc une compilation native).
+   *Recommandation* : oui, plutôt que deux validateurs (C++ et JS) qui finiraient par
+   diverger.
+10. **Hauteur des tours-obstacles et postcombustion (C11)**. *Recommandation* : les
+    plafonner à +220 m dès T2 et décider en C11 entre voler au-dessus ou un passage
+    libre.
+11. **Un seul étage haut dans C07** (toits à +72 m pour C08). *Recommandation* : oui.
+12. **Couleur des toits praticables** (dessus clair et chaud) plutôt qu'un gris
+    uniforme. *Recommandation* : oui, c'est le principal repère de hauteur avant la
+    lumière de C16 ; à juger en T2.
+13. **Notation** : l'avion en bas, écarts en secondes en tête de rangée, cases de deux
+    caractères. *Recommandation* : la garder ; c'est aussi le format de données.
+
 ## Interfaces
 
 À compléter au fil des tâches. Réutilise : `sim::Ground` (`ground.hpp`),
@@ -146,7 +716,7 @@ de la galerie (`tools/gallery/lanes.html`), l'atelier C22 (`docs/GUIDE-MODELES.m
 
 ## Tâches
 
-- [ ] T1 — **Conception du gameplay et du générateur** (note dans cette fiche,
+- [x] T1 — **Conception du gameplay et du générateur** (note dans cette fiche,
   section « Conception », sans code de jeu) :
   - **gameplay** : familles d'obstacles du monde des cimes avec leur esquive et leur
     modèle ; une douzaine d'**enchaînements** dessinés sur la grille (couloirs ×
@@ -241,3 +811,10 @@ de la galerie (`tools/gallery/lanes.html`), l'atelier C22 (`docs/GUIDE-MODELES.m
   pour le lointain (ROADMAP §7).
 - 2026-12-07 — Fiche validée par l'utilisateur (Planifié). Réalisation plus tard, à
   sa demande.
+- 2026-12-07 — Chantier **En cours**. T1 faite : note « Conception » (familles
+  d'obstacles et notation en grille, quinze motifs avec leur temps de réaction, règles
+  d'un bon niveau, demandes à C08, C09, C11 ; format des tronçons, raccords,
+  assemblage seedé, validateur en deux étages — recherche sur une grille puis rejeu
+  dans la vraie simulation —, module `world` et son API, décor, production en lots,
+  direction des modèles, tests). En attente : validation de la conception et réponses
+  aux 13 questions à trancher (pause ⏸ avant T2).
