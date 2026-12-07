@@ -232,6 +232,11 @@ zéro allocation en partie. Transitions entre biomes. Seed fixe pour le debug.
 | Tunnels, canyons | couloirs imposés |
 | Viaducs et trains aériens (l'équivalent des trains, demandé par l'utilisateur pendant C22) | longs obstacles sur un couloir et une ou deux hauteurs : changer de couloir, passer dessus ou dessous ; un train peut rouler |
 
+Pour les **cimes** (C07), il faut surtout **plus d'obstacles « à passer dessous »**
+(remarque de l'utilisateur après C07 T2 ; aujourd'hui seuls l'hélicoptère seul et la
+flèche de grue s'esquivent en se baissant) : passerelles entre tours, câbles tendus,
+enseignes ou panneaux suspendus, nacelles de laveurs de vitres…
+
 Chaque type d'obstacle est une entrée du catalogue (C02) plus un comportement
 (statique, mobile, annoncé).
 **Validation type par type** (demandé par l'utilisateur pendant C22) : chaque type a

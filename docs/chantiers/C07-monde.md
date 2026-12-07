@@ -400,6 +400,10 @@ sert aussi de **raccord** entre deux tronçons (B2).
   l'autre (décision 17), toits à deux étages
   (+72 m). Chaque type ajoute **une lettre** à la notation, sa règle dans le
   validateur et son modèle.
+  **Plus de variété « à passer dessous »** (remarque de l'utilisateur après T2) : dans
+  les cimes, seuls l'hélicoptère seul et la flèche de grue s'esquivent en se baissant.
+  Il en faut d'autres : passerelles entre tours, câbles tendus, enseignes ou panneaux
+  suspendus, nacelles de laveurs de vitres…
 - **C09 (difficulté)** : régler les quatre classes de `tr` selon la vitesse, la
   courbe de vitesse, les paliers qui débloquent les tronçons de difficulté 3 à 5, la
   fréquence des respirations et l'alternance des intensités. C07 fournit les
@@ -767,7 +771,7 @@ de la galerie (`tools/gallery/lanes.html`), l'atelier C22 (`docs/GUIDE-MODELES.m
   tours de toit et de décor, palette du monde, avec l'atelier C22 ; boîtes de
   collision réglées. *(critère : `just assets` et `just test` passent ; la galerie
   montre chaque modèle avec l'avion et la grille)*
-- [ ] ⏸ **Pause : l'utilisateur valide le style des modèles dans la galerie.**
+- [x] ⏸ **Pause : l'utilisateur valide le style des modèles dans la galerie.**
 - [ ] T3 — **Module `world`** : format et lecture des tronçons, entrées et sorties,
   assemblage seedé avec transitions, fenêtre glissante recyclée, `Ground` et
   `Obstacles` du monde pour la simulation. *(critère : tests sans rendu : même seed =
@@ -886,4 +890,16 @@ de la galerie (`tools/gallery/lanes.html`), l'atelier C22 (`docs/GUIDE-MODELES.m
   ventre à +38,5 m au sommet). Les boîtes de collision sont calculées par les familles
   (`collision()`, aide `recentredBoxes` de `modeling/mesh.mjs`). Profondeurs à sauter
   ≤ 24 m. En attente : validation du style dans la galerie (pause ⏸).
+- **2026-12-07 — Tours télécom réparées, style validé.** Retour de l'utilisateur :
+  « les modèles d'antenne sont un peu cassés ». En cause : les barres en X inclinées
+  (section carrée qui tourne avec la pente : des lames tordues qui se croisent), les
+  pieds faits de la même façon, des paraboles retournées et détachées du treillis, un
+  anneau qui traversait les barres. Réparation de `cimes-mast` : un fût plein et effilé
+  en bandes rouges et blanches, quatre pieds droits de section carrée (boîtes
+  cisaillées, plus de torsion), des anneaux horizontaux et des entretoises vers le fût
+  entre les bandes, des paraboles en tambour tournées vers l'extérieur et fixées au fût
+  par un support (la première face à l'avion). Même échelle, même cabine, mêmes boîtes
+  de collision (haut à +20 m). L'utilisateur valide le style des modèles (pause ⏸
+  cochée). Il remarque qu'il manque des obstacles à passer dessous : noté pour C08
+  (A6 et `docs/ROADMAP.md`).
 

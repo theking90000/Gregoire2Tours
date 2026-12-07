@@ -471,7 +471,7 @@
               "max": [10, 280, 10]
             }
           ],
-          "triangles": 912
+          "triangles": 866
         },
         {
           "file": "models/obstacle-mast-b.glb",
@@ -486,7 +486,7 @@
               "max": [11, 280, 11]
             }
           ],
-          "triangles": 1072
+          "triangles": 1046
         }
       ]
     },
@@ -508,7 +508,7 @@
               "max": [8, 20, 8]
             }
           ],
-          "triangles": 618
+          "triangles": 572
         }
       ]
     },
