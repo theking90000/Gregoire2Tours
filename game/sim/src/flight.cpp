@@ -43,28 +43,27 @@ constexpr f32 kLandingSnap = 3.0f;
     return floor == kUpperFloor ? std::max(surface, settings.upper_height) : surface;
 }
 
-// A step in the air: each phase's gravity, exact over the step. The phases
-// change on the vertical speed relative to the ramp left (decision 33), so
-// that the jump has the same shape over a slope.
+// A step in the air, exact over the step. The rise's gravity until the top
+// (where the speed, relative to the ramp left, reaches zero: decision 33,
+// the same shape over a slope), the fall's after it; a step that crosses
+// the top is split there, so the arc has no break.
 void advance_air(Flight& flight, f32 step, const FlightSettings& settings) noexcept {
-    if (flight.air_phase == AirPhase::Rise && flight.vertical_speed <= flight.carry_speed) {
-        flight.air_phase = AirPhase::Hang;
-        flight.hang_left = settings.jump_hang_time;
-    }
-    if (flight.air_phase == AirPhase::Hang && flight.hang_left <= 0.0) {
+    const auto fly = [&](f32 time, f32 gravity) {
+        flight.y += (flight.vertical_speed * time) - (0.5f * gravity * time * time);
+        flight.vertical_speed -= gravity * time;
+    };
+    if (flight.air_phase == AirPhase::Rise) {
+        const f32 rising = flight.vertical_speed - flight.carry_speed;
+        const f32 to_top = rising / settings.rise_gravity();
+        if (to_top >= step) {
+            fly(step, settings.rise_gravity());
+            return;
+        }
+        fly(std::max(to_top, 0.0f), settings.rise_gravity());
         flight.air_phase = AirPhase::Fall;
+        step -= std::max(to_top, 0.0f);
     }
-    f32 gravity = settings.fall_gravity();
-    switch (flight.air_phase) {
-    case AirPhase::Rise: gravity = settings.rise_gravity(); break;
-    case AirPhase::Hang:
-        gravity = settings.hang_gravity();
-        flight.hang_left -= step;
-        break;
-    case AirPhase::Fall: break;
-    }
-    flight.y += (flight.vertical_speed * step) - (0.5f * gravity * step * step);
-    flight.vertical_speed -= gravity * step;
+    fly(step, settings.fall_gravity());
 }
 
 // The duck's phases: down, hold, up.
@@ -128,7 +127,6 @@ bool Flight::apply(Command command, const FlightSettings& settings) noexcept {
                 .ease     = settings.impact_out_ease,
             };
             impact_returning = false;
-            impact_hold_left = settings.impact_hold_time;
             return false;
         }
         lane     = next;
@@ -201,9 +199,7 @@ void Flight::advance(Seconds dt, const FlightSettings& settings, const Ground& g
     // Across: the lane change and the impact with the wall.
     sideways.update(step);
     impact.update(step);
-    if (!impact_returning && impact.finished() && impact_hold_left > 0.0) {
-        impact_hold_left -= dt; // against the wall
-    } else if (!impact_returning && impact.finished()) {
+    if (!impact_returning && impact.finished()) {
         impact_returning = true;
         impact           = {
             .from     = impact.value(),

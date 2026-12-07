@@ -234,16 +234,20 @@ Rampes, portrait (34°) et décisions 32–35, 37 : acceptés sans remarque. Ret
 saut « trop lent », il faut monter plus vite, rester plus longtemps en l'air, avec un
 départ plus brusque ; au choc, l'avion « tourne mais ne se déplace pas vraiment ».
 
-38. **Saut en trois phases** (remplace la forme de la décision 28) : départ brusque et
-    montée rapide (sommet en **0,2 s**, ~240 m/s au décollage), **suspendu 0,4 s** près
-    du sommet (ne descend que de 2,5 m), puis **retombée en 0,3 s** : 0,9 s en tout,
-    24 m. Chaque phase a sa gravité constante, déduite des réglages (déterministe). Les
-    phases changent sur la vitesse relative à la pente quittée : même forme sur une
-    rampe (décision 33). Bas pendant un saut : retombée accélérée, comme avant. La vue
-    lève le nez plus vite (ressort de tangage à 6 Hz, 18° au plus).
-39. **Choc plus lisible** (revoit la décision 36) : sortie de **0,45 couloir** (~21 m)
-    en 0,12 s, **0,12 s collé** à la paroi, retour en 0,55 s avec un léger dépassement
-    (`BackOut`, au lieu d'`ElasticOut`) ; à-coups de la vue réduits (roulis 3 rad/s,
+38. **Saut en parabole asymétrique** (remplace la forme de la décision 28 ; révisée
+    le même jour : le plateau « suspendu » de la première version donnait un avion qui
+    s'immobilise en l'air) : départ brusque et **montée en 0,35 s** (~137 m/s au
+    décollage), **descente en 0,55 s** : 0,9 s en tout, 24 m. Deux demi-paraboles,
+    chacune avec sa gravité constante déduite des réglages, raccordées au sommet sans
+    cassure (la vitesse verticale y passe par zéro sans s'y arrêter ; le pas qui
+    franchit le sommet est coupé en deux). La bascule se fait sur la vitesse relative à
+    la pente quittée : même forme sur une rampe (décision 33). Bas pendant un saut :
+    retombée accélérée, comme avant. La vue lève le nez plus vite (ressort de tangage à
+    6 Hz, 18° au plus).
+39. **Choc plus lisible** (revoit la décision 36 ; révisée le même jour : plus de temps
+    collé, retour plus rapide) : sortie de **0,45 couloir** (~21 m) en 0,12 s, puis
+    **retour aussitôt en 0,32 s** avec un léger dépassement (`BackOut`, au lieu
+    d'`ElasticOut`) ; à-coups de la vue réduits (roulis 3 rad/s,
     lacet 2,5 rad/s). Cause du choc peu visible en T2c : le décalage de 15 m ne durait
     que ~0,2 s (`ElasticOut` revient presque aussitôt) pendant que le roulis durait
     plus longtemps ; il arrivait bien à l'écran (la caméra ne l'annule pas), mais trop
@@ -268,11 +272,10 @@ dans `g2t/sim/demo_scenery.hpp` (`for_each_demo_object(from, to, visit, lanes)`,
     de la surface quittée), `duck_depth` **−6 m** (baissé : roues à ~4 m au-dessus de
     la surface) ; `ground_height` est compté **au-dessus du sol porteur** ;
   - couloir : `lane_change_time` (0,2 s) + `lane_change_ease` (`QuadOut`) ;
-  - saut (décision 38) : `jump_rise_time` **0,2 s**, `jump_hang_time` **0,4 s**
-    (`jump_hang_drop` 2,5 m), `jump_fall_time` **0,3 s** ; en découlent `jump_speed()`
-    (240 m/s), `rise_gravity()` (1 200 m/s²), `hang_gravity()` (~31 m/s²),
-    `fall_gravity()` (~394 m/s², aussi pour tomber d'un toit) et `jump_time()` ;
-    `Flight::air_phase` (`AirPhase::Rise`, `Hang`, `Fall`) ;
+  - saut (décision 38) : `jump_rise_time` **0,35 s**, `jump_fall_time` **0,55 s** ; en
+    découlent `jump_speed()` (~137 m/s), `rise_gravity()` (~392 m/s²),
+    `fall_gravity()` (~159 m/s², aussi pour tomber d'un toit) et `jump_time()` ;
+    `Flight::air_phase` (`AirPhase::Rise`, `Fall`) ;
     `slam_speed` (150 m/s : bas pendant un saut lance l'avion vers le bas, puis il se
     baisse à l'atterrissage) ;
   - baissé : `duck_down_time` 0,12 s, `duck_hold_time` 0,36 s, `duck_up_time` 0,14 s :
@@ -280,8 +283,7 @@ dans `g2t/sim/demo_scenery.hpp` (`for_each_demo_object(from, to, visit, lanes)`,
   - marche montante (toit rejoint de côté, étage de test) : `step_up_time` 0,5 s pour
     36 m (`SineInOut`) ; un sol qui s'abaisse de plus de 2 m d'un pas fait tomber ;
   - choc contre la paroi (décisions 30, 39) : `impact_depth` (0,45 couloir),
-    `impact_out_time` 0,12 s (`QuadOut`), `impact_hold_time` 0,12 s,
-    `impact_back_time` 0,55 s (`BackOut`) ;
+    `impact_out_time` 0,12 s (`QuadOut`), `impact_back_time` 0,32 s (`BackOut`) ;
   - vitesse : `start_speed` **130 m/s**, `top_speed` **240 m/s**, `speed_ramp_time`
     **120 s**, `speed_ease` (`SineOut`).
 - `Flight` : l'état du vol, dans `sim::State::flight`, copiable trivialement (la vue
@@ -418,8 +420,8 @@ add(plane_model, plane, attitude_.rotation(), rig.eye);
   sans GPU de la part de ciel en portrait ; `just dev`, `just web`)*
 - [ ] ⏸ **Pause : validation par l'utilisateur** de la parabole, de la rampe, du
   choc et du portrait.
-- [ ] T3 — **Réglages** suivant les retours (première partie faite : saut en trois
-  phases et choc lisible, décisions 38–39 ; ⏸ essai par l'utilisateur) ; largeur (46 m) et hauteurs écrites dans
+- [ ] T3 — **Réglages** suivant les retours (première partie faite : saut en parabole
+  asymétrique et choc lisible, décisions 38–39 ; ⏸ essai par l'utilisateur) ; largeur (46 m) et hauteurs écrites dans
   `lanes.mjs` et `lanes.hpp`, galerie vérifiée ; l'option d'essai des largeurs est
   retirée. *(critère : `just test` passe ; l'utilisateur valide le réglage final)*
 - [ ] T4 — **Documentation** : « Interfaces », `AGENT.md` (§1, §5), roadmap (§2, §3).
@@ -532,3 +534,9 @@ add(plane_model, plane, attitude_.rotation(), rig.eye);
   - Piège : une capture d'écran prend ~0,4 s en Chrome sans écran (swiftshader) ; les
     captures « successives » de T2c tombaient après le choc, d'où un choc qui
     paraissait absent : capturer aussitôt après la touche.
+- 2026-12-07 — **T3, retours sur 8aa6160** : l'avion ne doit pas s'immobiliser en
+  l'air, et le choc n'a pas besoin de marquer l'arrêt. Saut en parabole asymétrique
+  (montée 0,35 s, descente 0,55 s, raccord sans cassure au sommet) ; choc sans temps
+  collé, retour en 0,32 s. Tests : sommet, durée, montée plus courte que la descente,
+  pas de plateau (au moins 3 m de variation sur toute fenêtre de 0,15 s hors du
+  sommet) ; choc : amplitude, retour en moins de 0,5 s, léger dépassement.

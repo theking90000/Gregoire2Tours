@@ -4,7 +4,9 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <cmath>
+#include <vector>
 
 using namespace g2t;
 using sim::Command;
@@ -154,20 +156,18 @@ TEST_CASE("flight: the grid's wall: the move is refused, the plane hits it and c
     CHECK(flight.edge_bumps == 1);
     CHECK(flight.last_bump == Command::Left);
 
-    // Out of its lane towards the wall (+x) by almost half a lane, quickly;
-    // a moment against it; back with a slight overshoot.
+    // Out of its lane towards the wall (+x) by almost half a lane, quickly,
+    // and straight back with a slight overshoot.
     const f32 depth   = kSettings.impact_depth * kSettings.lanes.lane_spacing;
     const f32 wall    = lane_x(0) + depth;
     f32       nearest = flight.x;
     Seconds   time    = 0.0;
     Seconds   reached = 0.0; // the wall
-    Seconds   held    = 0.0; // against it
     Seconds   back    = 0.0; // back in the lane (within a metre)
     fly_watching(flight, 2.0, [&](const sim::Flight& f) {
         time += kStep;
         if (std::fabs(f.x - wall) < 0.5f) {
             reached = reached == 0.0 ? time : reached;
-            held += kStep;
         }
         if (back == 0.0 && reached > 0.0 && std::fabs(f.x - lane_x(0)) < 1.0f) {
             back = time;
@@ -176,10 +176,9 @@ TEST_CASE("flight: the grid's wall: the move is refused, the plane hits it and c
     });
     CHECK(depth > 0.4f * kSettings.lanes.lane_spacing);
     CHECK(reached <= kSettings.impact_out_time + 0.02);
-    CHECK(held >= kSettings.impact_hold_time);
-    CHECK(back > kSettings.impact_out_time + kSettings.impact_hold_time + 0.2);
-    CHECK(back <
-          kSettings.impact_out_time + kSettings.impact_hold_time + kSettings.impact_back_time);
+    CHECK(back > kSettings.impact_out_time + 0.1);
+    CHECK(back < kSettings.impact_out_time + kSettings.impact_back_time);
+    CHECK(back < 0.5);                            // quick: no stop against the wall
     CHECK(nearest < lane_x(0) - 0.5f);            // the overshoot...
     CHECK(nearest > lane_x(0) - (0.25f * depth)); // ...slight
     CHECK(flight.x == doctest::Approx(lane_x(0)));
@@ -197,54 +196,51 @@ TEST_CASE("flight: the grid's wall: the move is refused, the plane hits it and c
 
 namespace {
 
-// What a jump looks like, step by step.
-struct JumpShape {
-    f32     top      = 0.0f;
-    Seconds top_time = 0.0; // the top reached (within half a metre)
-    Seconds hanging  = 0.0; // within jump_hang_drop + 0.5 m of the top
-    Seconds landed   = 0.0;
-};
-
-JumpShape watch_jump(sim::Flight& flight) {
-    JumpShape  shape;
-    Seconds    time = 0.0;
-    const auto near = [&](f32 y, f32 by) { return y >= kGround + kJump - by; };
-    fly_watching(flight, 1.5, [&](const sim::Flight& f) {
-        time += kStep;
-        shape.top = std::fmax(shape.top, f.y);
-        if (shape.top_time == 0.0 && near(f.y, 0.5f)) {
-            shape.top_time = time;
+// The heights of a jump, step by step, from take-off to landing.
+std::vector<f32> watch_jump(sim::Flight& flight) {
+    std::vector<f32> heights{flight.y};
+    while (heights.size() < 120) {
+        flight.advance(kStep, kSettings);
+        heights.push_back(flight.y);
+        if (flight.hop != sim::Hop::Air) {
+            break;
         }
-        if (near(f.y, kSettings.jump_hang_drop + 0.5f)) {
-            shape.hanging += kStep;
-        }
-        if (shape.landed == 0.0 && f.hop == sim::Hop::None) {
-            shape.landed = time;
-        }
-    });
-    return shape;
+    }
+    return heights;
 }
 
 } // namespace
 
-TEST_CASE("flight: up jumps fast, hangs near the top, falls back onto the street") {
+TEST_CASE("flight: up jumps along an arc: up fast, over the top without stopping, down") {
     sim::Flight flight = sim::Flight::start(kSettings);
     REQUIRE(flight.apply(Command::Up, kSettings));
     CHECK(flight.hop == sim::Hop::Air);
     CHECK(flight.air_phase == sim::AirPhase::Rise);
-    CHECK(kSettings.jump_speed() > 200.0f); // an abrupt take-off
+    CHECK(kSettings.jump_speed() > 120.0f); // an abrupt take-off
 
-    const JumpShape shape = watch_jump(flight);
-    CHECK(shape.top == doctest::Approx(kGround + kJump).epsilon(0.01));
-    CHECK(shape.top_time == doctest::Approx(kSettings.jump_rise_time).epsilon(0.15));
-    CHECK(shape.hanging >= kSettings.jump_hang_time);
-    CHECK(shape.landed == doctest::Approx(kSettings.jump_time()).epsilon(0.05));
-    CHECK(shape.landed > 0.85);
-    CHECK(shape.landed < 1.0);
-    CHECK(flight.y == kGround); // stays on the street
-    // The fall is quicker than the rise was slow: gravities in that order.
-    CHECK(kSettings.hang_gravity() < kSettings.fall_gravity());
-    CHECK(kSettings.fall_gravity() < kSettings.rise_gravity());
+    const std::vector<f32> heights = watch_jump(flight);
+    const auto             top     = std::ranges::max_element(heights);
+    const Seconds          rise    = static_cast<f64>(top - heights.begin()) * kStep;
+    const Seconds          landed  = static_cast<f64>(heights.size() - 1) * kStep;
+    CHECK(*top == doctest::Approx(kGround + kJump).epsilon(0.01));
+    CHECK(rise == doctest::Approx(kSettings.jump_rise_time).epsilon(0.1));
+    CHECK(landed == doctest::Approx(kSettings.jump_time()).epsilon(0.05));
+    CHECK(landed > 0.85);
+    CHECK(landed < 1.0);
+    CHECK(rise < landed - rise); // up quicker than down
+    CHECK(flight.y == kGround);  // stays on the street
+
+    // No plateau: over any 0.15 s, the height changes by at least 3 m, but
+    // right around the top.
+    const auto window = static_cast<usize>(std::lround(0.15 / kStep));
+    const auto peak   = static_cast<usize>(top - heights.begin());
+    for (usize i = 0; i + window < heights.size(); ++i) {
+        const bool around_top = i + window + 6 > peak && i < peak + 6;
+        if (!around_top) {
+            CAPTURE(i);
+            CHECK(std::fabs(heights[i + window] - heights[i]) > 3.0f);
+        }
+    }
 }
 
 TEST_CASE("flight: no jumping in mid-air") {
@@ -273,7 +269,7 @@ TEST_CASE("flight: down ducks under the riding height for a moment, then comes b
 TEST_CASE("flight: down during a jump throws the plane down, then it ducks") {
     sim::Flight flight = sim::Flight::start(kSettings);
     REQUIRE(flight.apply(Command::Up, kSettings));
-    fly(flight, kSettings.jump_rise_time + (0.5 * kSettings.jump_hang_time));
+    fly(flight, kSettings.jump_rise_time);
     REQUIRE(flight.apply(Command::Down, kSettings));
     CHECK(flight.hop == sim::Hop::Air);
     Seconds landed = 0.0;
