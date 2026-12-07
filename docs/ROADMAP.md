@@ -193,15 +193,19 @@ Côté vue : roulis, tangage, léger lacet, caméra qui suit avec retard (plus h
 portrait), tout via C04.
 
 ### C06 — Collisions et règles de partie
-Collisions par couloir et hauteur de l'avion (roulage, saut, baissé ; simples,
-prévisibles). Tolérance d'entrée
-tardive (déplacée de C05, validé le 2026-12-07). Heurt latéral
-(ralentissement) contre choc frontal (crash). **Choc contre la paroi** au bord de la
-grille = heurt (deux heurts rapprochés = fin de partie, voir C10 ; signalé par C05). Machine à états de partie
-(prêt / en vol / crash / game over / pause) dans `game/rules`. Score minimal (distance).
-**À régler avec les obstacles** (C05, décision 40) : durée du saut (0,9 s) et vitesse
-(130 → 240 m/s) à régler ensemble avec les obstacles ; impression utilisateur : saut
-peut-être trop court ou jeu pas assez rapide.
+Livré (fiche [C06](chantiers/C06-collisions.md)). Collisions par **boîtes balayées**
+(plusieurs boîtes par modèle dans le catalogue, version 2 ; boîte de l'avion mesurée
+sur le modèle), la face touchée décide : **de face** = l'avion est retenu, crash après
+un délai de grâce de 0,15 s (tolérance d'entrée tardive : un ordre donné à temps est
+pardonné) ; **de côté**, contre la **paroi** ou sous/sur un obstacle flottant =
+**heurt** avec rebond et ralentissement (deux heurts en moins de 8 s = fin de partie,
+voir C10 ; heurts à moins de 0,6 s fusionnés) ; **dessus d'un obstacle bas** =
+l'avion s'y pose et continue (comme le toit d'un train). Module `game/rules` : phases
+prêt / en vol / crash / fin, pause, relance par l'action (tap, Espace, Entrée), score =
+distance × multiplicateur (à 1), option `--invincible` / `?invincible`. Animation de
+crash simple (l'explosion est à C18). **Rythme réglé avec les obstacles de démo** à
+l'essai : vitesse 150 → 275 m/s, saut de 27 m en 0,84 s, un obstacle tous les 110 m
+(« tempo 1 », trois réglages comparés, décision 27 de la fiche).
 
 ### C07 — Génération du monde
 Segments conçus à la main en données (obstacles, pièces, marqueurs de difficulté),
@@ -240,9 +244,12 @@ dimensions de la grille viennent de la vue couloirs de C22 (T4b).
 Réglée en **temps de réaction** : l'espacement s'adapte à la vitesse. Paliers de
 distance qui débloquent types d'obstacles et segments complexes. Phases de répit.
 Courbes réglables en données et en direct (C19).
-**À régler avec les obstacles** (C05, décision 40) : durée du saut (0,9 s) et vitesse
-(130 → 240 m/s) à régler ensemble avec les obstacles ; impression utilisateur : saut
-peut-être trop court ou jeu pas assez rapide.
+**Point de départ** : la vitesse et le saut ont été réglés avec les obstacles de démo
+en C06 (tempo 1 retenu par l'utilisateur : 150 → 275 m/s, saut de 27 m en 0,84 s,
+126 à 231 m couverts, un obstacle tous les 110 m). Les deux autres réglages essayés
+(plus rapides et plus serrés) sont notés dans la fiche C06 (décision 27) ; la courbe
+de vitesse et l'espacement définitifs se règlent ici avec les vrais segments (C07,
+C08), en gardant ce ressenti.
 
 ### C10 — Le jet de chasse
 Apparaît après chaque heurt (**pas au décollage** : décidé par l'utilisateur pendant
@@ -414,7 +421,8 @@ du catalogue), puis campagne et canyon.
 
 - **Manque de dynamisme** (remarque de l'utilisateur à la fin de C05, 2026-12-07) :
   le jeu manque un peu de vie. Deux pistes : la **vitesse au départ** paraît un peu
-  lente (à régler avec les obstacles, C06 décision 10, puis C09) ; l'avion devrait
+  lente (→ réglée avec les obstacles en C06 : 150 → 275 m/s, saut plus haut et plus
+  franc ; suite en C09) ; l'avion devrait
   **« gigoter » en vol**, comme un coureur qui court : petits mouvements vivants et
   continus (roulis, tangage, légère houle, vibrations), par les outils d'`anim`,
   dans la vue seulement (la position de la simulation ne bouge pas). → **C18**
