@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| En cours | J1 | C01, C03, C04 (livrés) |
+| Terminé | J1 | C01, C03, C04 (livrés) |
 
 ## Objectif
 
@@ -572,3 +572,5 @@ add(plane_model, plane, attitude_.rotation(), rig.eye);
   `lanes.hpp`, plus d'option `--lanes`) ; `AGENT.md` (§1, §5) et roadmap (§2, §3, §4,
   §5, §7) mis en cohérence. En attente de la validation de fin par l'utilisateur
   (statut inchangé).
+- 2026-12-07 — **Chantier terminé, validé par l'utilisateur.** Saut et vitesse à
+  régler ensemble avec les obstacles (C06, C09), voir décision 40.
