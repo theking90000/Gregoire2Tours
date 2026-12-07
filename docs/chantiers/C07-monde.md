@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Planifié | J1 (base), J2 | C06 (livré : collisions, `Obstacles`, `Ground`, règles) |
+| En cours | J1 (base), J2 | C06 (livré : collisions, `Obstacles`, `Ground`, règles) |
 
 ## Objectif
 
