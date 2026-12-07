@@ -317,6 +317,9 @@ power-up, chasseur, interface.
 Particules (traînée, pièces, crash), secousse de caméra, ralenti au crash,
 sensation de vitesse (FOV qui s'élargit, lignes de vent), retours visuels sur chaque
 action.
+**Avion vivant** (demandé par l'utilisateur à la fin de C05) : l'avion « gigote » en
+vol comme un coureur qui court (roulis, tangage, houle, vibrations), dans la vue
+seulement.
 
 ### C19 — Outils de debug
 Dear ImGui (debug uniquement) : seed, invincibilité, apparition d'obstacles, réglage de
@@ -408,8 +411,8 @@ du catalogue), puis campagne et canyon.
   lente (à régler avec les obstacles, C06 décision 10, puis C09) ; l'avion devrait
   **« gigoter » en vol**, comme un coureur qui court : petits mouvements vivants et
   continus (roulis, tangage, légère houle, vibrations), par les outils d'`anim`,
-  dans la vue seulement (la position de la simulation ne bouge pas). Candidat pour
-  C18, ou une petite tâche plus tôt si l'utilisateur le souhaite.
+  dans la vue seulement (la position de la simulation ne bouge pas). → **C18**
+  (choix de l'utilisateur, 2026-12-07).
 
 - **Pics de frame sur iPhone** (mesuré à la fin de C01, 2026-12-07) : 60 images/s en
   moyenne, mais la frame la plus lente de chaque relevé de 5 s atteint 44 à 50 ms
