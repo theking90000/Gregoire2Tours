@@ -212,21 +212,14 @@ avec le temps de jeu (`State::play_time` interpolé) : elles se figent pendant l
 - `plane_attitude.hpp` :
   - `PlaneAttitudeSettings` : `max_bank` (35°), `max_yaw` (6°), `max_pitch` (18°),
     atteints à `bank_speed` (250 m/s de côté) et `pitch_speed` (80 m/s vertical) ;
-    resso- [x] ⏸ **Pause : validation par l'utilisateur** de la sensation (2026-12-07) :
-  retours et révision dans « Décisions » 16–22.
-- [ ] T2b — **Vol « coureur »** : étages sol et haut (touche de test), saut et
-  baissé, choc contre la paroi, nouvelle vitesse, caméra portrait (décisions 16–22) ;
-  largeur 46 m par défaut. *(critère : tests sans rendu du saut, du baissé, des
-  enchaînements, du changement d'étage et du déterminisme ; tests sans GPU de la
-  caméra en portrait ; `just dev`, `just web`)*
-- [ ] ⏸ **Pause : validation par l'utilisateur** du saut, du baissé, des étages, de
-  la vitesse et de la caméra en portrait (ordinateur et téléphone).
-- [ ] T3 — **Réglages** suivant les retours ; largeur (46 m) et hauteurs écrites dans
-  `lanes.mjs` et `lanes.hpp`, galerie vérifiée ; l'option d'essai des largeurs est
-  retirée. *(critère : `just test` passe ; l'utilisateur valide le réglage final)*
-- [ ] T4 — **Documentation** : « Interfaces », `AGENT.md` (§1, §5), roadmap (§2, §3).
-
-amera.hpp` (remplace `chase_camera` de C01) :
+    ressorts `frequency` (3 Hz) et `damping_ratio` (0,55 : léger rebond) ; `edge_kick`
+    (5 rad/s donnés au roulis par un ordre refusé au bord).
+  - `PlaneAttitude::update(velocity, edge_bumps, last_bump, dt)` ; `bank()`, `pitch()`,
+    `yaw()` (angles « avion » : roulis > 0 = aile gauche basse, il glisse vers sa
+    gauche +x ; tangage > 0 = nez haut ; lacet > 0 = nez à gauche) ; `rotation()`.
+  - `flight_rotation(bank, pitch, yaw)` : la rotation d'un modèle tourné vers +z
+    (`Quat::from_euler` suppose un nez vers −z).
+- `runner_camera.hpp` (remplace `chase_camera` de C01) :
   - `RunnerCameraSettings` : `back` (75 m au moins), `landscape_elevation` /
     `portrait_elevation` (12° / 32° au-dessus de l'avion), `plane_screen_y` (0,7),
     `follow_x` / `follow_y` (0,75 / 0,6 du décalage suivi), ressort `frequency`
@@ -265,13 +258,19 @@ add(plane_model, plane, attitude_.rotation(), rig.eye);
   option de lancement pour essayer 2–3 largeurs de couloirs. *(critère : `just dev`
   et `just web` (WebGPU et WebGL2) ; trois couloirs visibles en portrait ; tests sans
   GPU de la caméra)*
-- [ ] ⏸ **Pause : validation par l'utilisateur** de la sensation : vivacité des
-  changements de couloir, cabré/piqué et retour, caméra, impression de vitesse,
-  largeur des couloirs (sur ordinateur et téléphone).
-- [ ] T3 — **Réglages** suivant les retours ; largeur choisie écrite dans `lanes.mjs`
-  et `lanes.hpp`, galerie vérifiée ; l'option d'essai des largeurs est retirée.
-  *(critère : `just test` passe ; l'utilisateur valide le réglage final)*
-- [ ] T4 — **Documentation** : « Interfaces », `AGENT.md` (§1, §5), roadmap.
+- [x] ⏸ **Pause : validation par l'utilisateur** de la sensation (2026-12-07) :
+  retours et révision dans « Décisions » 16–22.
+- [ ] T2b — **Vol « coureur »** : étages sol et haut (touche de test), saut et
+  baissé, choc contre la paroi, nouvelle vitesse, caméra portrait (décisions 16–22) ;
+  largeur 46 m par défaut. *(critère : tests sans rendu du saut, du baissé, des
+  enchaînements, du changement d'étage et du déterminisme ; tests sans GPU de la
+  caméra en portrait ; `just dev`, `just web`)*
+- [ ] ⏸ **Pause : validation par l'utilisateur** du saut, du baissé, des étages, de
+  la vitesse et de la caméra en portrait (ordinateur et téléphone).
+- [ ] T3 — **Réglages** suivant les retours ; largeur (46 m) et hauteurs écrites dans
+  `lanes.mjs` et `lanes.hpp`, galerie vérifiée ; l'option d'essai des largeurs est
+  retirée. *(critère : `just test` passe ; l'utilisateur valide le réglage final)*
+- [ ] T4 — **Documentation** : « Interfaces », `AGENT.md` (§1, §5), roadmap (§2, §3).
 
 ## Critères de fin
 
