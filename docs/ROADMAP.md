@@ -439,6 +439,11 @@ portuaire, campagne, canyon.
   WebGPU exige un contexte sécurisé (HTTPS ou `localhost`). Pour mesurer WebGPU sur
   téléphone, servir en HTTPS (C20).
 
+- **Courbure du monde** (idée de l'utilisateur pendant la planification de C07,
+  2026-12-07, « pas de suite ») : le monde lointain s'incurve vers le bas, façon
+  Animal Crossing ou Subway Surfers, pour voir loin sans tout dessiner et donner du
+  relief à l'horizon. Se fait dans le shader (vue seulement, sans toucher la
+  simulation). Candidats : C16 (ambiance) ou C20 (performance).
 - Classement en ligne (bien plus tard).
 - Éditeur de segments (si l'écriture des segments en données devient pénible).
 - Replays (rendus possibles par la simulation déterministe).

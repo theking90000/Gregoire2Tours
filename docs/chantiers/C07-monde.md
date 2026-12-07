@@ -114,8 +114,12 @@ conçu pour jouer**. Quand le chantier est fini, dans `just dev` et `just web` :
     (demandé par l'utilisateur) : de très hauts gratte-ciel, un style et une palette
     propres à ce monde (plutôt gris, à confirmer), des variantes pour les trois rôles
     de la décision 4 et pour la variété du décor. Avec l'atelier C22, validés dans la
-    galerie **avec l'avion et la grille** (on juge un modèle en situation). La lumière
-    et l'ambiance complètes restent pour C16.
+    galerie **avec l'avion et la grille** (on juge un modèle en situation). **Tours sans base** (précisé par l'utilisateur) : le
+    bas des tours se perd dans un brouillard sous l'avion, donc les modèles s'arrêtent
+    sous la limite du brouillard (moins de triangles, des tours aussi hautes qu'on
+    veut). Il faut alors un **brouillard en hauteur** (de plus en plus dense vers le
+    bas), en plus du brouillard de distance de C01 : une version simple en T6, réglée
+    par biome en C16. La lumière et l'ambiance complètes restent pour C16.
 15. **Beaucoup de tronçons, produits par Claude avec une méthode outillée** (demandé
     par l'utilisateur) : la note de T1 définit des **motifs** (petits enchaînements
     nommés, réutilisables) et des règles de composition ; Claude écrit les tronçons
@@ -231,3 +235,6 @@ de la galerie (`tools/gallery/lanes.html`), l'atelier C22 (`docs/GUIDE-MODELES.m
   principes du genre (décision 15, T5) ; transitions entre tronçons (décision 16) ;
   nouveaux types d'obstacles en C08 confirmé (décision 13). Tâches renumérotées
   (T1 à T8).
+- 2026-12-07 — Précision de l'utilisateur : tours sans base, cachée par un brouillard
+  en hauteur (décision 14). Idée pour plus tard, hors C07 : une **courbure du monde**
+  pour le lointain (ROADMAP §7).
