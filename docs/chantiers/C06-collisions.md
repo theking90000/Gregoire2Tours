@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| En cours | J1 | C05 (livré), C02 (boîtes de collision du catalogue) |
+| Terminé | J1 | C05 (livré), C02 (boîtes de collision du catalogue) |
 
 ## Objectif
 
@@ -1064,7 +1064,7 @@ if (game.state().phase == rules::Phase::Crashing) { /* la vue joue le crash */ }
   boîtes de l'avion et des obstacles visibles dans la vue couloirs de la galerie.
   *(critère : `just dev` et `just web` (WebGPU et WebGL2) ; une partie complète
   jouable)*
-- [ ] ⏸ **Pause : validation par l'utilisateur** : équité des collisions, heurts et
+- [x] ⏸ **Pause : validation par l'utilisateur** (2026-12-07) : équité des collisions, heurts et
   crash, tolérance, et réglage du saut et de la vitesse (ordinateur et téléphone).
 - [x] T5 — **Réglages** (décisions 26 à 30, tempo 1 retenu) suivant les retours : boîtes, tolérance, ralentissement,
   fenêtre des deux heurts, durée du saut et vitesse. *(critère : `just test` passe ;
@@ -1159,3 +1159,6 @@ if (game.state().phase == rules::Phase::Crashing) { /* la vue joue le crash */ }
   valeurs restent dans la décision 27 pour C09 et C19) ; le test de faisabilité porte
   sur les valeurs par défaut. T6 faite : « Interfaces », `AGENT.md` (§1, graphe des
   modules, §5, coque web, commandes), `ROADMAP.md` (C06 livré, point de départ de C09).
+- 2026-12-07 — Chantier **terminé**, validé par l'utilisateur après le deuxième essai
+  (tempo 1, se poser sur un obstacle bas, crash sans saut de caméra). Explosion au
+  crash : C18.
