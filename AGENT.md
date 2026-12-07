@@ -226,8 +226,8 @@ appelant.
 | *Outils (JS)* — construire un modèle 3D par programme : formes (`box`, `cylinder`, `extrude`, `prism`, `beam`, `lathe`, `repeat`), `Mesh` (déplacer, tourner, fusionner), faces plates et couleurs de sommets (`toArrays`), écriture `.glb` optimisée (`writeMesh`, `writeGlb`) | `tools/assets/modeling/` |
 | *Outils (JS)* — voir tous les modèles et variantes, leurs chiffres et l'échelle (`just gallery`, Vite + three.js, outil de développement jamais livré) | `tools/gallery/` |
 | *Outils (JS)* — pièces d'immeuble (étages à bandes de fenêtres et pilastres, corniche, retrait, édicule, réservoir, climatiseurs, mât, garde-corps) | `tools/assets/families/parts.mjs` |
-| Dimensions de la grille 3 couloirs × 3 altitudes en C++ (`sim::kLanes`, `lane_x`, `altitude_y`), copie de `lanes.mjs` vérifiée par `tools/assets/tests/lanes.test.mjs` | `g2t/sim/lanes.hpp` |
-| *Outils (JS)* — dimensions de la grille 3 couloirs × 3 altitudes (`LANES`, `laneX`, `altitudeY`), validées en C22, source de `sim/lanes.hpp` ; vue `/lanes.html` de la galerie | `tools/assets/lanes.mjs` |
+| Dimensions de la grille en C++ : 3 couloirs (46 m) et hauteurs de l'avion (roulage, étage haut, saut, baissé) (`sim::kLanes`, `lane_x`), copie de `lanes.mjs` vérifiée par `tools/assets/tests/lanes.test.mjs` ; `FlightSettings::lanes` en dérive | `g2t/sim/lanes.hpp` |
+| *Outils (JS)* — dimensions de la grille : 3 couloirs et hauteurs de l'avion (`LANES`, `laneX`, `poses`), validées en C22 puis C05, source de `sim/lanes.hpp` ; vue `/lanes.html` de la galerie | `tools/assets/lanes.mjs` |
 | *Outils (JS)* — importer un modèle fait à la main (`.glb`/`.gltf`, Blender…) au style du jeu : couleurs ramenées à la palette (`nearestRole`), faces plates (`importModel`, `documentToMesh`) ; entrée `source` de `models.mjs` | `tools/assets/import-model.mjs` |
 | *Outils (JS)* — couleurs du jeu par rôle (`PALETTE`, `linearColor("facade")`) : ne jamais écrire un code couleur dans un modèle | `tools/assets/modeling/palette.mjs` |
 
@@ -411,8 +411,7 @@ private:
   `canvas` (sélecteur par défaut de sokol_app).
 - Paramètres d'URL de la coque (outils de développement) : `?webgl2` force le build
   WebGL2 ; `?start_km=100` est passé à `main()` comme l'option native
-  `--start-km=100` (`arguments` d'Emscripten, lu par `app/main.cpp`), de même
-  `?lanes=46` → `--lanes=46` (écart entre couloirs en mètres, essai provisoire C05).
+  `--start-km=100` (`arguments` d'Emscripten, lu par `app/main.cpp`).
 - Le JS reste **minimal** (chargement, détection, progression). Aucune logique de jeu
   en TypeScript.
 - **Rapport de pixels plafonné** (C01, décision 13) : `platform::WindowConfig::max_pixel_ratio`
@@ -469,7 +468,7 @@ private:
 
 | Commande | Effet |
 |---|---|
-| `just dev [options]` | build `native-debug` (sanitizers) et lance le jeu dans une fenêtre ; options du jeu, ex. `just dev --start-km=100` (vol parti à 100 km, provisoire C01), `just dev --lanes=40` (écart entre couloirs, essai provisoire C05, 46 m par défaut) ; en jeu, touche F ou tap : changer d'étage (commande de test provisoire C05) |
+| `just dev [options]` | build `native-debug` (sanitizers) et lance le jeu dans une fenêtre ; options du jeu, ex. `just dev --start-km=100` (vol parti à 100 km, provisoire C01) ; en jeu, touche F ou tap : changer d'étage (commande de test provisoire C05) |
 | `just run [preset] [options]` | lance un build natif donné, avec les mêmes options |
 | `just compile <preset>` | configure (la première fois) et compile un preset |
 | `just web` | build `web-webgpu` en surveillance (watchexec) + `vite dev` (accessible depuis le mobile sur le réseau local, `/greg/`) |

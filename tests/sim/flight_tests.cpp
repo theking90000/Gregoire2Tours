@@ -43,10 +43,10 @@ f32 lane_x(i32 lane) {
     return sim::lane_x(lane, kSettings.lanes);
 }
 
-constexpr f32 kGround = kSettings.ground_height;
-constexpr f32 kUpper  = kSettings.upper_height;
-constexpr f32 kJump   = kSettings.jump_height;
-constexpr f32 kDuck   = kSettings.duck_depth;
+constexpr f32 kGround = kSettings.lanes.ground_height;
+constexpr f32 kUpper  = kSettings.lanes.upper_height;
+constexpr f32 kJump   = kSettings.lanes.jump_height;
+constexpr f32 kDuck   = kSettings.lanes.duck_depth;
 constexpr f32 kRoof   = 36.0f + kGround; // riding on TestGround's roofs
 
 constexpr f32 kDuckTime =
@@ -343,8 +343,8 @@ TEST_CASE("flight: a jump on a ramp follows it, and lands cleanly on it") {
     }
     CHECK(top_above == doctest::Approx(kJump).epsilon(0.02)); // the same arc over the slope
     CHECK(flight.y > take_off);
-    CHECK(flight.y == doctest::Approx(flight.floor_y));    // on the slope
-    CHECK(flight.step_up.value() > -kSettings.duck_depth); // no lift after landing
+    CHECK(flight.y == doctest::Approx(flight.floor_y));          // on the slope
+    CHECK(flight.step_up.value() > -kSettings.lanes.duck_depth); // no lift after landing
 }
 
 TEST_CASE("flight: a duck on a roof stays relative to it") {

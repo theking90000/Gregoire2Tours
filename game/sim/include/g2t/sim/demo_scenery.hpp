@@ -83,9 +83,9 @@ inline constexpr f64 kDemoRampPeriod = 1600.0;
 inline constexpr f64 kDemoRampOffset = 700.0; // from the period's start to the foot
 inline constexpr f64 kDemoRampLength = 240.0; // the slope
 inline constexpr f64 kDemoRoofLength = 400.0;
-// The roof's height: the test upper floor (FlightSettings' upper_height
-// minus ground_height), the mid-rise roofs of C22 (44 to 55 m) give or take.
-inline constexpr f32 kDemoRoofHeight = 36.0f;
+// The roof's height: riding on it is the test upper floor, the mid-rise
+// roofs of C22 (44 to 55 m) give or take.
+inline constexpr f32 kDemoRoofHeight = kLanes.upper_height - kLanes.ground_height;
 
 // The ramp of period `index` (z from index × kDemoRampPeriod on).
 [[nodiscard]] DemoRamp demo_ramp(i64 index) noexcept;

@@ -39,8 +39,8 @@ constexpr f32 kLandingSnap = 3.0f;
 // Where the plane's centre rides over lane `lane` at `z`.
 [[nodiscard]] f32 riding_height(const FlightSettings& settings, const Ground& ground, i32 floor,
                                 i32 lane, f64 z) noexcept {
-    const f32 surface = ground.surface(lane, z) + settings.ground_height;
-    return floor == kUpperFloor ? std::max(surface, settings.upper_height) : surface;
+    const f32 surface = ground.surface(lane, z) + settings.lanes.ground_height;
+    return floor == kUpperFloor ? std::max(surface, settings.lanes.upper_height) : surface;
 }
 
 // A step in the air, exact over the step. The rise's gravity until the top
@@ -79,7 +79,7 @@ void advance_duck(Flight& flight, Seconds dt, const FlightSettings& settings) no
         if (flight.duck_left <= 0.0) {
             flight.duck_left = 0.0;
             flight.hop       = Hop::DuckUp;
-            flight.duck      = move(flight.duck.value(), 0.0f, settings.duck_depth,
+            flight.duck      = move(flight.duck.value(), 0.0f, settings.lanes.duck_depth,
                                     settings.duck_up_time, settings.duck_up_ease);
         }
         break;
@@ -167,7 +167,7 @@ bool Flight::apply(Command command, const FlightSettings& settings) noexcept {
         hop  = Hop::Duck;
         duck = {
             .from     = duck.value(),
-            .to       = -settings.duck_depth,
+            .to       = -settings.lanes.duck_depth,
             .duration = settings.duck_down_time,
             .ease     = settings.duck_down_ease,
         };
@@ -234,10 +234,11 @@ void Flight::advance(Seconds dt, const FlightSettings& settings, const Ground& g
             // Landed: lifted onto a surface well above (a roof met on the
             // way down), or simply on it.
             const f32 under_by = ride - y;
-            step_up = under_by > kLandingSnap
-                          ? move(-under_by, 0.0f, settings.upper_height - settings.ground_height,
-                                 settings.step_up_time, settings.step_up_ease)
-                          : at(0.0f);
+            step_up        = under_by > kLandingSnap
+                                 ? move(-under_by, 0.0f,
+                                        settings.lanes.upper_height - settings.lanes.ground_height,
+                                        settings.step_up_time, settings.step_up_ease)
+                                 : at(0.0f);
             vertical_speed = 0.0f;
             hop            = Hop::None;
             if (duck_on_landing) {
@@ -246,7 +247,7 @@ void Flight::advance(Seconds dt, const FlightSettings& settings, const Ground& g
                 hop             = Hop::Duck;
                 duck            = {
                     .from     = 0.0f,
-                    .to       = -settings.duck_depth,
+                    .to       = -settings.lanes.duck_depth,
                     .duration = settings.duck_down_time,
                     .ease     = settings.duck_down_ease,
                 };
@@ -256,8 +257,8 @@ void Flight::advance(Seconds dt, const FlightSettings& settings, const Ground& g
         // The surface stepped up (onto a roof from the side, the test
         // floor): lifted smoothly from where the plane was.
         const f32 under_by = ride - (last_ride + step_up.value());
-        step_up            = move(-under_by, 0.0f, settings.upper_height - settings.ground_height,
-                                  settings.step_up_time, settings.step_up_ease);
+        step_up = move(-under_by, 0.0f, settings.lanes.upper_height - settings.lanes.ground_height,
+                       settings.step_up_time, settings.step_up_ease);
     }
 
     if (hop != Hop::Air) {

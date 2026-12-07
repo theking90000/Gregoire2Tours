@@ -46,7 +46,8 @@ constexpr Screen kScreens[] = {
 
 // The plane resting in `lane` on `floor`.
 Vec3d plane_at(i32 lane, i32 floor, f64 distance, const sim::Lanes& lanes = kFlight.lanes) {
-    const f32 height = floor == sim::kUpperFloor ? kFlight.upper_height : kFlight.ground_height;
+    const f32 height =
+        floor == sim::kUpperFloor ? kFlight.lanes.upper_height : kFlight.lanes.ground_height;
     return {sim::lane_x(lane, lanes), height, distance};
 }
 
@@ -171,16 +172,16 @@ TEST_CASE("runner camera: the field of view widens with the speed, the camera st
 }
 
 TEST_CASE("runner camera: follows the floor, part of a jump, part of a sideways move") {
-    const f32  ground  = kFlight.ground_height;
-    const f32  upper   = kFlight.upper_height;
-    const Vec2 rest    = view::runner_anchor({0.0f, ground}, ground, kLandscape.aspect);
-    const Vec2 jump    = view::runner_anchor({0.0f, ground + kFlight.jump_height}, ground, 1.7f);
-    const Vec2 roof    = view::runner_anchor({0.0f, upper}, upper, kLandscape.aspect);
-    const Vec2 side    = view::runner_anchor({46.0f, ground}, ground, kLandscape.aspect);
+    const f32  ground = kFlight.lanes.ground_height;
+    const f32  upper  = kFlight.lanes.upper_height;
+    const Vec2 rest   = view::runner_anchor({0.0f, ground}, ground, kLandscape.aspect);
+    const Vec2 jump = view::runner_anchor({0.0f, ground + kFlight.lanes.jump_height}, ground, 1.7f);
+    const Vec2 roof = view::runner_anchor({0.0f, upper}, upper, kLandscape.aspect);
+    const Vec2 side = view::runner_anchor({46.0f, ground}, ground, kLandscape.aspect);
     const Vec2 upright = view::runner_anchor({46.0f, ground}, ground, kPortrait.aspect);
     CHECK(rest == Vec2{0.0f, ground});
     CHECK(jump.y > ground);
-    CHECK(jump.y < ground + kFlight.jump_height);
+    CHECK(jump.y < ground + kFlight.lanes.jump_height);
     CHECK(roof.y == upper);
     CHECK(side.x > 0.0f);
     CHECK(side.x < 46.0f);
@@ -191,17 +192,18 @@ TEST_CASE("runner camera: follows with a lag, frozen during a pause") {
     view::RunnerCamera camera;
     const Screen       screen = kLandscape;
     const auto         update = [&](Vec3d plane, f32 dt) {
-        return camera.update(plane, kFlight.ground_height, 0.0f, dt, screen.aspect, screen.safe,
-                             kFogEnd, kFlight.lanes);
+        return camera.update(plane, kFlight.lanes.ground_height, 0.0f, dt, screen.aspect,
+                             screen.safe, kFogEnd, kFlight.lanes);
     };
     const Vec3d start = plane_at(1, sim::kGroundFloor, 0.0);
     const auto  first = update(start, 0.0f);
     CHECK(first.eye == settled(1, 0, 0.0, screen).eye); // no swoop in at the start
 
-    const Vec3d moved  = plane_at(0, sim::kGroundFloor, 0.0);
-    const Vec2  target = view::runner_anchor({static_cast<f32>(moved.x), kFlight.ground_height},
-                                             kFlight.ground_height, screen.aspect);
-    const auto  soon   = update(moved, 0.05f);
+    const Vec3d moved = plane_at(0, sim::kGroundFloor, 0.0);
+    const Vec2  target =
+        view::runner_anchor({static_cast<f32>(moved.x), kFlight.lanes.ground_height},
+                            kFlight.lanes.ground_height, screen.aspect);
+    const auto soon = update(moved, 0.05f);
     CHECK(soon.eye.x > first.eye.x);
     CHECK(soon.eye.x < first.eye.x + (0.5 * target.x)); // still lagging
 

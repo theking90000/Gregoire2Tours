@@ -60,7 +60,11 @@ TEST_CASE("long distances: the plane, the camera and the scenery are as precise 
     for (const f64 start : kDistances) {
         CAPTURE(start);
         // Mid-glide between two cells: no round numbers.
-        const Vec3d plane{sim::lane_x(2) * 0.73, sim::altitude_y(0) + 2.345, start + 12.3456};
+        const Vec3d plane{
+            sim::lane_x(2) * 0.73,
+            sim::kLanes.ground_height + 2.345,
+            start + 12.3456,
+        };
         const Vec3d near_origin{plane.x, plane.y, plane.z - start};
         const auto  rig  = camera_for(plane);
         const auto  rig0 = camera_for(near_origin);
@@ -131,7 +135,7 @@ TEST_CASE("long distances: from frame to frame, the scenery moves smoothly, with
             const anim::StateBlend blend{clock.alpha()};
             const f64              distance =
                 blend(simulation.previous().flight.distance, simulation.current().flight.distance);
-            const Vec3d plane{sim::lane_x(1), sim::altitude_y(1), distance};
+            const Vec3d plane{sim::lane_x(1), sim::kLanes.upper_height, distance};
             const auto  rig = camera_for(plane);
 
             const Vec3 drawn       = relative_to(building, rig.eye);

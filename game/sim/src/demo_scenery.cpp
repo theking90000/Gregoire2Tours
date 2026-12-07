@@ -1,6 +1,8 @@
 #include <g2t/core/math/scalar.hpp>
 #include <g2t/sim/demo_scenery.hpp>
 
+#include <array>
+
 namespace g2t::sim {
 
 namespace {
@@ -130,9 +132,14 @@ usize demo_block(i64 index, std::span<DemoObject, kMaxObjectsPerBlock> out,
         case 2: add(DemoKind::Antenna, 0, {x, 0.0, next}, 0.0f); break;
         default: {
             // A balloon at one of the altitudes, floating (its base under the cell's centre).
-            const auto altitude = static_cast<i32>(pick(row, 203, kAltitudeCount));
-            add(DemoKind::Balloon, pick(row, 204, 2), {x, altitude_y(altitude, lanes) - 8.0, next},
-                0.0f);
+            // At a riding height, a jump's top or the upper floor.
+            const std::array<f32, 3> heights{
+                lanes.ground_height,
+                lanes.ground_height + lanes.jump_height,
+                lanes.upper_height,
+            };
+            const f32 height = heights.at(pick(row, 203, static_cast<u32>(heights.size())));
+            add(DemoKind::Balloon, pick(row, 204, 2), {x, height - 8.0, next}, 0.0f);
             break;
         }
         }

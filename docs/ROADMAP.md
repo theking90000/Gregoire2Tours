@@ -196,6 +196,9 @@ tardive (déplacée de C05, validé le 2026-12-07). Heurt latéral
 (ralentissement) contre choc frontal (crash). **Choc contre la paroi** au bord de la
 grille = heurt (deux heurts rapprochés = fin de partie, voir C10 ; signalé par C05). Machine à états de partie
 (prêt / en vol / crash / game over / pause) dans `game/rules`. Score minimal (distance).
+**À régler avec les obstacles** (C05, décision 40) : durée du saut (0,9 s) et vitesse
+(130 → 240 m/s) à régler ensemble avec les obstacles ; impression utilisateur : saut
+peut-être trop court ou jeu pas assez rapide.
 
 ### C07 — Génération du monde
 Segments conçus à la main en données (obstacles, pièces, marqueurs de difficulté),
@@ -234,6 +237,9 @@ dimensions de la grille viennent de la vue couloirs de C22 (T4b).
 Réglée en **temps de réaction** : l'espacement s'adapte à la vitesse. Paliers de
 distance qui débloquent types d'obstacles et segments complexes. Phases de répit.
 Courbes réglables en données et en direct (C19).
+**À régler avec les obstacles** (C05, décision 40) : durée du saut (0,9 s) et vitesse
+(130 → 240 m/s) à régler ensemble avec les obstacles ; impression utilisateur : saut
+peut-être trop court ou jeu pas assez rapide.
 
 ### C10 — Le jet de chasse
 Apparaît après chaque heurt (**pas au décollage** : décidé par l'utilisateur pendant

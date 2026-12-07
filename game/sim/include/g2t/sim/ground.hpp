@@ -7,7 +7,7 @@ namespace g2t::sim {
 // What the plane rides on (C05, decision 29): the height of the surface
 // under each lane, along z, that the world provides (C07, C08: ramps,
 // roofs). 0 is the street; a ramp rises continuously, a roof ends with a
-// drop. The plane rides FlightSettings::ground_height above it.
+// drop. The plane rides Lanes::ground_height above it.
 //
 // Must be deterministic: the same lane and z always give the same height.
 //

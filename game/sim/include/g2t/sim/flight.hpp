@@ -19,19 +19,10 @@ inline constexpr i32 kUpperFloor  = 1;
 // Everything that shapes how the plane flies, in one place so it can be
 // tuned live later (C19). Starting values: to be tuned by eye (C05 pauses).
 struct FlightSettings {
-    // The grid the plane moves on. 46 m between lanes, chosen by the user
-    // at C05's first pause; written into lanes.hpp (and the heights below
-    // into it) in C05 T3.
-    Lanes lanes = {.lane_spacing = 46.0f};
-
-    // Heights of the plane's centre (decision 22), from C22's 18 m step.
-    // The plane rides ground_height above the surface under it (the street,
-    // a ramp, a roof: Ground); the model's centre is 7.75 m above its
-    // wheels, so a ducking plane keeps its wheels about 4 m up.
-    f32 ground_height = 18.0f; // above the surface under it
-    f32 upper_height  = 54.0f; // the test upper floor, above the street
-    f32 jump_height   = 24.0f; // a jump's top, above the surface it left
-    f32 duck_depth    = 6.0f;  // a duck's bottom, below the riding height
+    // The grid the plane moves on, and its heights (C05 T3: lanes.hpp,
+    // from tools/assets/lanes.mjs): ground_height above the surface under
+    // the plane (Ground), upper_height, jump_height, duck_depth.
+    Lanes lanes = kLanes;
 
     // Changing lanes is short and crisp: fast at the start, soft on arrival
     // (decision 2). The time is for one lane; a longer or shorter move
@@ -59,7 +50,7 @@ struct FlightSettings {
 
     // A surface that steps up under the plane (a lane change onto a roof,
     // the test upper floor) lifts it smoothly: this long per
-    // (upper_height - ground_height) metres. Continuous ramps are followed
+    // (lanes.upper_height - lanes.ground_height) metres. Continuous ramps are followed
     // exactly; a surface that falls away is left by gravity.
     f32        step_up_time = 0.5f;
     anim::Ease step_up_ease = anim::Ease::SineInOut;
@@ -83,13 +74,13 @@ struct FlightSettings {
     // The jump's constants: up at jump_speed(), slowed by rise_gravity()
     // to the top, then down by fall_gravity().
     [[nodiscard]] constexpr f32 jump_speed() const noexcept {
-        return 2.0f * jump_height / jump_rise_time;
+        return 2.0f * lanes.jump_height / jump_rise_time;
     }
     [[nodiscard]] constexpr f32 rise_gravity() const noexcept {
         return jump_speed() / jump_rise_time;
     }
     [[nodiscard]] constexpr f32 fall_gravity() const noexcept {
-        return 2.0f * jump_height / (jump_fall_time * jump_fall_time);
+        return 2.0f * lanes.jump_height / (jump_fall_time * jump_fall_time);
     }
     // From take-off to landing, on a flat surface.
     [[nodiscard]] constexpr f32 jump_time() const noexcept {

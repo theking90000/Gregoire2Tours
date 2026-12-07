@@ -3,7 +3,7 @@
 // lanes.mjs; this test fails as soon as the C++ copy differs.
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { LANES, altitudeY, laneX } from "../lanes.mjs";
+import { LANES, laneX, poses } from "../lanes.mjs";
 
 const header = readFileSync(
   new URL("../../../game/sim/include/g2t/sim/lanes.hpp", import.meta.url),
@@ -24,12 +24,26 @@ test("lanes.hpp has the dimensions of lanes.mjs", () => {
   }
 });
 
-test("lanes.hpp places lanes and altitudes like lanes.mjs", () => {
-  // The C++ formulas, transcribed: (1 - lane) × spacing, low + altitude × spacing.
+test("lanes.hpp places lanes like lanes.mjs", () => {
+  // The C++ formula, transcribed: (1 - lane) × spacing.
   expect(header).toContain("static_cast<f32>(1 - lane) * lanes.lane_spacing");
-  expect(header).toContain(
-    "lanes.low_altitude + (static_cast<f32>(altitude) * lanes.altitude_spacing)",
+  expect([0, 1, 2].map((i) => laneX(LANES, i))).toEqual([46, 0, -46]);
+});
+
+test("the plane's heights stay over the street and in order", () => {
+  const ys = poses(LANES).map((p) => p.y);
+  expect(ys).toEqual([12, 18, 42, 54]);
+  // Ducked, the wheels (7.75 m under the centre) stay off the street.
+  expect(ys[0] - 7.75).toBeGreaterThan(3);
+});
+
+test("the flight takes its heights from lanes.hpp", () => {
+  const flight = readFileSync(
+    new URL("../../../game/sim/include/g2t/sim/flight.hpp", import.meta.url),
+    "utf8",
   );
-  expect([0, 1, 2].map((i) => laneX(LANES, i))).toEqual([56, 0, -56]);
-  expect([0, 1, 2].map((j) => altitudeY(LANES, j))).toEqual([14, 32, 50]);
+  expect(flight).toContain("Lanes lanes = kLanes;");
+  for (const name of ["ground_height", "upper_height", "jump_height", "duck_depth"]) {
+    expect(flight).not.toMatch(new RegExp(`f32 ${name}\\s*=`));
+  }
 });

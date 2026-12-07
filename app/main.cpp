@@ -32,18 +32,12 @@ constexpr u64 kSeed = 0x6772'6567'3274'6f75; // "greg2tou"
 // the way to check what a device really sends.
 constexpr bool kLogInput = false;
 
-// Launch options. Natively: `g2t --start-km=100 --lanes=46`
-// (`just dev --start-km=100 --lanes=46`); in the browser,
-// `?start_km=100&lanes=46` in the URL (web/src/main.ts passes them on).
+// Launch options. Natively: `g2t --start-km=100` (`just dev --start-km=100`);
+// in the browser, `?start_km=100` in the URL (web/src/main.ts passes it on).
 struct Options {
     // Provisional (C01): where the flight starts, in kilometres, to see the
     // scene far from the world's origin (rendering precision, decision 7).
     f64 start_km = 0.0;
-    // Provisional (C05, decision 9): the distance between two lanes, in
-    // metres, to try other widths in game before writing the chosen one in
-    // lanes.mjs and lanes.hpp. The game's default is 46 (chosen at C05's
-    // first pause), before lanes.hpp (56) follows in C05 T3.
-    std::optional<f32> lane_spacing;
 };
 
 // `argument`'s value after `prefix`, if it is a number in [low, high].
@@ -63,11 +57,6 @@ template <typename T>
 [[nodiscard]] Options parse_options(std::span<char* const> arguments) noexcept {
     constexpr std::string_view kStartKm = "--start-km=";
     constexpr f64              kMaxKm   = 100'000.0; // well past any real flight
-    constexpr std::string_view kLanes   = "--lanes=";
-    // Narrower, the wings (about 46 m) overlap the next lanes; wider, the
-    // grid no longer fits a phone.
-    constexpr f32 kMinLane = 30.0f;
-    constexpr f32 kMaxLane = 80.0f;
 
     Options options;
     // The first argument is the program.
@@ -79,26 +68,11 @@ template <typename T>
             } else {
                 log::warning("options: ignored {} (kilometres, 0 to {:.0f})", argument, kMaxKm);
             }
-        } else if (argument.starts_with(kLanes)) {
-            if (const auto metres = parse_number(argument, kLanes, kMinLane, kMaxLane)) {
-                options.lane_spacing = *metres;
-            } else {
-                log::warning("options: ignored {} (metres between lanes, {:.0f} to {:.0f})",
-                             argument, kMinLane, kMaxLane);
-            }
         } else {
             log::warning("options: unknown {}", argument);
         }
     }
     return options;
-}
-
-[[nodiscard]] sim::FlightSettings flight_settings(const Options& options) noexcept {
-    sim::FlightSettings settings;
-    if (options.lane_spacing) {
-        settings.lanes.lane_spacing = *options.lane_spacing;
-    }
-    return settings;
 }
 
 class InputLog {
@@ -140,13 +114,9 @@ private:
 class Game final : public platform::Application {
 public:
     explicit Game(const Options& options)
-        : simulation_{kSeed, flight_settings(options), options.start_km * 1000.0, ground_} {
+        : simulation_{kSeed, sim::FlightSettings{}, options.start_km * 1000.0, ground_} {
         if (options.start_km > 0.0) {
             log::info("flight: starts at {:.3f} km", options.start_km);
-        }
-        if (options.lane_spacing) {
-            log::info("flight: lanes {:.0f} m apart (default {:.0f})", *options.lane_spacing,
-                      sim::FlightSettings{}.lanes.lane_spacing);
         }
         // Natively, G2T_NETWORK_LATENCY_MS / G2T_NETWORK_KBPS make files
         // arrive like slow downloads: the way to watch the loading.

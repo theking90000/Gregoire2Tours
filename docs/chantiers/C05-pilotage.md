@@ -158,7 +158,8 @@ gardées ; 4, 6, 7, 13 et 14 sont remplacées par :
     l'agent à partir de la grille actuelle (pas de 18 m), vérifiées dans la galerie
     en T3 ; `lanes.mjs` et `lanes.hpp` passent de « 3 altitudes » à ces niveaux.
 
-Précisions prises pendant T2b (**à confirmer par l'utilisateur** à la pause) :
+Précisions prises pendant T2b (validées par l'utilisateur le 2026-12-07 ; 25, 26 et 27
+ont ensuite été remplacées par 30/39, 31/37 et 38) :
 
 23. **Touche de test d'étage : F, et tap à l'écran** (un clic souris est aussi un tap)
     pour pouvoir l'essayer sur téléphone ; provisoire, retirée quand le monde
@@ -203,7 +204,7 @@ encore **trop de ciel** en portrait. Décisions proposées :
     environ 20–25°, à régler) pour réduire le ciel à environ un quart de l'écran.
     Remplace la décision 26.
 
-Choix faits en T2c, **à confirmer par l'utilisateur** :
+Choix faits en T2c (validés par l'utilisateur le 2026-12-07 ; 36 revue par 39) :
 
 32. **Changer de couloir vers un toit ou en descendre** : l'avion suit le sol du
     couloir le plus proche de son centre. Vers un toit plus haut, il est **soulevé en
@@ -252,6 +253,22 @@ départ plus brusque ; au choc, l'avion « tourne mais ne se déplace pas vraime
     que ~0,2 s (`ElasticOut` revient presque aussitôt) pendant que le roulis durait
     plus longtemps ; il arrivait bien à l'écran (la caméra ne l'annule pas), mais trop
     brièvement.
+
+### Fin des réglages (2026-12-07, validée par l'utilisateur)
+
+L'utilisateur garde les valeurs de `dd50d47` (décisions 38–39 révisées, validées).
+
+40. **Durée du saut et vitesse du jeu, à juger ensemble avec les obstacles** :
+    l'utilisateur trouve que le saut ne semble pas encore assez long, sans savoir si
+    c'est le saut (0,9 s) ou la vitesse (130 → 240 m/s). On garde les valeurs et on les
+    règle ensemble quand il y aura des obstacles à sauter (C06, C09 ; noté dans la
+    roadmap).
+41. **Grille écrite** (décision 22 réalisée) : `lanes.mjs` et `lanes.hpp` portent
+    46 m entre couloirs et les hauteurs de l'avion (roulage 18 m au-dessus du sol
+    porteur, étage haut 54 m, saut +24 m, baissé −6 m) au lieu des 3 altitudes ;
+    `FlightSettings::lanes` en dérive (plus de copie des hauteurs). L'option d'essai
+    des largeurs (`--lanes`, `?lanes`) est retirée. La touche F / tap de test d'étage
+    et la rampe de démo restent (décisions 23, 34, 35) jusqu'à C07/C08.
 
 ## Interfaces
 
@@ -420,8 +437,8 @@ add(plane_model, plane, attitude_.rotation(), rig.eye);
   sans GPU de la part de ciel en portrait ; `just dev`, `just web`)*
 - [ ] ⏸ **Pause : validation par l'utilisateur** de la parabole, de la rampe, du
   choc et du portrait.
-- [ ] T3 — **Réglages** suivant les retours (première partie faite : saut en parabole
-  asymétrique et choc lisible, décisions 38–39 ; ⏸ essai par l'utilisateur) ; largeur (46 m) et hauteurs écrites dans
+- [x] T3 — **Réglages** suivant les retours (saut en parabole asymétrique et choc
+  lisible, décisions 38–39 ; saut et vitesse à juger avec les obstacles, décision 40) ; largeur (46 m) et hauteurs écrites dans
   `lanes.mjs` et `lanes.hpp`, galerie vérifiée ; l'option d'essai des largeurs est
   retirée. *(critère : `just test` passe ; l'utilisateur valide le réglage final)*
 - [ ] T4 — **Documentation** : « Interfaces », `AGENT.md` (§1, §5), roadmap (§2, §3).
@@ -540,3 +557,11 @@ add(plane_model, plane, attitude_.rotation(), rig.eye);
   collé, retour en 0,32 s. Tests : sommet, durée, montée plus courte que la descente,
   pas de plateau (au moins 3 m de variation sur toute fenêtre de 0,15 s hors du
   sommet) ; choc : amplitude, retour en moins de 0,5 s, léger dépassement.
+- 2026-12-07 — **T3 faite** : l'utilisateur garde les valeurs de `dd50d47` ; saut et
+  vitesse à juger ensemble avec les obstacles (décision 40, roadmap C06 et C09).
+  Grille écrite dans `lanes.mjs` / `lanes.hpp` (46 m, hauteurs de l'avion au lieu des
+  3 altitudes ; `FlightSettings` en dérive ; décision 41) ; galerie (vue couloirs)
+  adaptée : curseurs des hauteurs, lignes et cases par hauteur de l'avion (baissé,
+  roulage, sommet du saut, étage haut), vérifiée par capture (vue de jeu et de côté)
+  sur un serveur à part (port 5192, arrêté ensuite). Option `--lanes` / `?lanes`
+  retirée (main, web, justfile, AGENT.md). Décisions 23–27 et 32–39 validées.
