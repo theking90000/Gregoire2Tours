@@ -39,10 +39,15 @@ struct FlightSettings {
     f32        lane_change_time = 0.2f; // seconds
     anim::Ease lane_change_ease = anim::Ease::QuadOut;
 
-    // Up jumps along a real parabola (decision 28): a constant gravity,
-    // jump_time seconds from take-off to landing on a flat surface. The
-    // same gravity drops the plane off the end of a roof.
-    f32 jump_time = 0.9f;
+    // Up jumps (decisions 28, 38): an abrupt take-off and a quick rise to
+    // the top in jump_rise_time, a hang near it for jump_hang_time (sinking
+    // only jump_hang_drop metres), then a fall back to the surface in
+    // jump_fall_time. Each phase under its own constant gravity, derived
+    // below. The fall's gravity also drops the plane off a roof's end.
+    f32 jump_rise_time = 0.2f;
+    f32 jump_hang_time = 0.4f;
+    f32 jump_hang_drop = 2.5f; // metres
+    f32 jump_fall_time = 0.3f;
     // Down during a jump: thrown down at this speed, then ducks on landing.
     f32 slam_speed = 150.0f; // m/s
 
@@ -60,13 +65,15 @@ struct FlightSettings {
     f32        step_up_time = 0.5f;
     anim::Ease step_up_ease = anim::Ease::SineInOut;
 
-    // A move into the grid's wall (decision 30): the plane leaves its lane
-    // towards the wall, hits it, and comes back with a damped rebound.
-    f32        impact_depth     = 0.33f; // of a lane spacing
-    f32        impact_out_time  = 0.1f;
+    // A move into the grid's wall (decisions 30, 39): the plane leaves its
+    // lane towards the wall, stays against it a moment, and comes back
+    // with a slight overshoot.
+    f32        impact_depth     = 0.45f; // of a lane spacing
+    f32        impact_out_time  = 0.12f;
     anim::Ease impact_out_ease  = anim::Ease::QuadOut;
-    f32        impact_back_time = 0.7f;
-    anim::Ease impact_back_ease = anim::Ease::ElasticOut;
+    f32        impact_hold_time = 0.12f;
+    f32        impact_back_time = 0.55f;
+    anim::Ease impact_back_ease = anim::Ease::BackOut;
 
     // The speed rises with the time played, then levels off (decision 20).
     // Provisional curve: the real one is tuned with the obstacles (C09).
@@ -75,22 +82,44 @@ struct FlightSettings {
     f32        speed_ramp_time = 120.0f; // seconds of play to reach top_speed
     anim::Ease speed_ease      = anim::Ease::SineOut;
 
-    // The parabola's constants: up at jump_speed(), down by gravity().
-    [[nodiscard]] constexpr f32 gravity() const noexcept {
-        return 8.0f * jump_height / (jump_time * jump_time);
-    }
+    // The jump's constants: up at jump_speed(), slowed by rise_gravity()
+    // to the top, then hang_gravity(), then fall_gravity().
     [[nodiscard]] constexpr f32 jump_speed() const noexcept {
-        return 4.0f * jump_height / jump_time;
+        return 2.0f * jump_height / jump_rise_time;
+    }
+    [[nodiscard]] constexpr f32 rise_gravity() const noexcept {
+        return jump_speed() / jump_rise_time;
+    }
+    [[nodiscard]] constexpr f32 hang_gravity() const noexcept {
+        return 2.0f * jump_hang_drop / (jump_hang_time * jump_hang_time);
+    }
+    [[nodiscard]] constexpr f32 fall_gravity() const noexcept {
+        // From the hang's end (jump_hang_drop below the top, already
+        // sinking) to the surface, in jump_fall_time.
+        const f32 sinking = hang_gravity() * jump_hang_time;
+        const f32 left    = jump_height - jump_hang_drop - (sinking * jump_fall_time);
+        return 2.0f * left / (jump_fall_time * jump_fall_time);
+    }
+    // From take-off to landing, on a flat surface.
+    [[nodiscard]] constexpr f32 jump_time() const noexcept {
+        return jump_rise_time + jump_hang_time + jump_fall_time;
     }
 };
 
 // What the plane is doing up and down.
 enum class Hop : u8 {
     None,     // riding the surface
-    Air,      // jumping, or falling off a roof: under gravity
+    Air,      // jumping, or falling off a roof: under gravity (AirPhase)
     Duck,     // dipping under the riding height
     DuckHold, // staying under
     DuckUp,   // rising back
+};
+
+// The phases of a jump (decision 38), each under its own gravity.
+enum class AirPhase : u8 {
+    Rise, // fast up
+    Hang, // floating near the top
+    Fall, // back down (also off a roof's end, or thrown down)
 };
 
 // The plane's flight, part of the simulation's state: where it really is,
@@ -124,6 +153,9 @@ struct Flight {
     anim::Tween<f32> sideways; // x without the impact, towards `lane`
     Hop              hop             = Hop::None;
     f32              vertical_speed  = 0.0f; // m/s, in the air
+    AirPhase         air_phase       = AirPhase::Fall;
+    f32              carry_speed     = 0.0f; // the ramp's climb at take-off, m/s
+    Seconds          hang_left       = 0.0;
     bool             duck_on_landing = false;
     anim::Tween<f32> duck; // y below the riding height, while ducking
     Seconds          duck_left = 0.0;
@@ -133,6 +165,7 @@ struct Flight {
     // back. C06 will count edge_bumps.
     anim::Tween<f32> impact; // x off the lane
     bool             impact_returning = true;
+    Seconds          impact_hold_left = 0.0; // against the wall
     u32              edge_bumps       = 0;
     Command          last_bump        = Command::Left; // meaningful once edge_bumps > 0
 

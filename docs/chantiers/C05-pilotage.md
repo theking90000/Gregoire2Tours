@@ -228,6 +228,27 @@ Choix faits en T2c, **à confirmer par l'utilisateur** :
     restait vers 40 % de l'écran en 390×844 ; à 34° il est à ~27 % du haut de la zone
     sûre (test sans GPU), soit un ciel d'environ un quart. Paysage inchangé (12°).
 
+### Retours sur T2c (2026-12-07), première partie de T3
+
+Rampes, portrait (34°) et décisions 32–35, 37 : acceptés sans remarque. Retours :
+saut « trop lent », il faut monter plus vite, rester plus longtemps en l'air, avec un
+départ plus brusque ; au choc, l'avion « tourne mais ne se déplace pas vraiment ».
+
+38. **Saut en trois phases** (remplace la forme de la décision 28) : départ brusque et
+    montée rapide (sommet en **0,2 s**, ~240 m/s au décollage), **suspendu 0,4 s** près
+    du sommet (ne descend que de 2,5 m), puis **retombée en 0,3 s** : 0,9 s en tout,
+    24 m. Chaque phase a sa gravité constante, déduite des réglages (déterministe). Les
+    phases changent sur la vitesse relative à la pente quittée : même forme sur une
+    rampe (décision 33). Bas pendant un saut : retombée accélérée, comme avant. La vue
+    lève le nez plus vite (ressort de tangage à 6 Hz, 18° au plus).
+39. **Choc plus lisible** (revoit la décision 36) : sortie de **0,45 couloir** (~21 m)
+    en 0,12 s, **0,12 s collé** à la paroi, retour en 0,55 s avec un léger dépassement
+    (`BackOut`, au lieu d'`ElasticOut`) ; à-coups de la vue réduits (roulis 3 rad/s,
+    lacet 2,5 rad/s). Cause du choc peu visible en T2c : le décalage de 15 m ne durait
+    que ~0,2 s (`ElasticOut` revient presque aussitôt) pendant que le roulis durait
+    plus longtemps ; il arrivait bien à l'écran (la caméra ne l'annule pas), mais trop
+    brièvement.
+
 ## Interfaces
 
 ### Vol simulé — `g2t/sim/flight.hpp` (namespace `g2t::sim`, T1, révisé en T2b et T2c)
@@ -247,16 +268,20 @@ dans `g2t/sim/demo_scenery.hpp` (`for_each_demo_object(from, to, visit, lanes)`,
     de la surface quittée), `duck_depth` **−6 m** (baissé : roues à ~4 m au-dessus de
     la surface) ; `ground_height` est compté **au-dessus du sol porteur** ;
   - couloir : `lane_change_time` (0,2 s) + `lane_change_ease` (`QuadOut`) ;
-  - saut (T2c, décision 28) : **parabole** de `jump_time` **0,9 s** ; `gravity()`
-    (= 8h/T², ~237 m/s²) et `jump_speed()` (= 4h/T, ~107 m/s) en découlent ;
+  - saut (décision 38) : `jump_rise_time` **0,2 s**, `jump_hang_time` **0,4 s**
+    (`jump_hang_drop` 2,5 m), `jump_fall_time` **0,3 s** ; en découlent `jump_speed()`
+    (240 m/s), `rise_gravity()` (1 200 m/s²), `hang_gravity()` (~31 m/s²),
+    `fall_gravity()` (~394 m/s², aussi pour tomber d'un toit) et `jump_time()` ;
+    `Flight::air_phase` (`AirPhase::Rise`, `Hang`, `Fall`) ;
     `slam_speed` (150 m/s : bas pendant un saut lance l'avion vers le bas, puis il se
     baisse à l'atterrissage) ;
   - baissé : `duck_down_time` 0,12 s, `duck_hold_time` 0,36 s, `duck_up_time` 0,14 s :
     0,62 s ;
   - marche montante (toit rejoint de côté, étage de test) : `step_up_time` 0,5 s pour
     36 m (`SineInOut`) ; un sol qui s'abaisse de plus de 2 m d'un pas fait tomber ;
-  - choc contre la paroi (décision 30) : `impact_depth` (0,33 couloir),
-    `impact_out_time` 0,1 s (`QuadOut`), `impact_back_time` 0,7 s (`ElasticOut`) ;
+  - choc contre la paroi (décisions 30, 39) : `impact_depth` (0,45 couloir),
+    `impact_out_time` 0,12 s (`QuadOut`), `impact_hold_time` 0,12 s,
+    `impact_back_time` 0,55 s (`BackOut`) ;
   - vitesse : `start_speed` **130 m/s**, `top_speed` **240 m/s**, `speed_ramp_time`
     **120 s**, `speed_ease` (`SineOut`).
 - `Flight` : l'état du vol, dans `sim::State::flight`, copiable trivialement (la vue
@@ -320,9 +345,10 @@ avec le temps de jeu (`State::play_time` interpolé) : elles se figent pendant l
   - `PlaneAttitudeSettings` : `max_bank` (35°), `max_yaw` (6°), `max_pitch` (14°),
     atteints à `bank_speed` (250 m/s de côté) et `pitch_speed` (80 m/s vertical) ;
     ressorts `frequency` (3 Hz) et `damping_ratio` (0,55 : léger rebond) ; `edge_kick`
-    (9 rad/s donnés au roulis par un choc contre la paroi, en plus du rebond de la
-    simulation), `edge_yaw_kick` (4 rad/s, nez écarté de la paroi), `edge_pitch_kick`
-    (2,5 rad/s, nez haut).
+    (3 rad/s donnés au roulis par un choc contre la paroi, en plus du déplacement de la
+    simulation), `edge_yaw_kick` (2,5 rad/s, nez écarté de la paroi), `edge_pitch_kick`
+    (2,5 rad/s, nez haut) ; `pitch_frequency` (6 Hz : le nez se lève vite au saut) ;
+    `max_pitch` 18°, `pitch_speed` 120 m/s.
   - `PlaneAttitude::update(velocity, edge_bumps, last_bump, dt)` ; `bank()`, `pitch()`,
     `yaw()` (angles « avion » : roulis > 0 = aile gauche basse, il glisse vers sa
     gauche +x ; tangage > 0 = nez haut ; lacet > 0 = nez à gauche) ; `rotation()`.
@@ -392,7 +418,8 @@ add(plane_model, plane, attitude_.rotation(), rig.eye);
   sans GPU de la part de ciel en portrait ; `just dev`, `just web`)*
 - [ ] ⏸ **Pause : validation par l'utilisateur** de la parabole, de la rampe, du
   choc et du portrait.
-- [ ] T3 — **Réglages** suivant les retours ; largeur (46 m) et hauteurs écrites dans
+- [ ] T3 — **Réglages** suivant les retours (première partie faite : saut en trois
+  phases et choc lisible, décisions 38–39 ; ⏸ essai par l'utilisateur) ; largeur (46 m) et hauteurs écrites dans
   `lanes.mjs` et `lanes.hpp`, galerie vérifiée ; l'option d'essai des largeurs est
   retirée. *(critère : `just test` passe ; l'utilisateur valide le réglage final)*
 - [ ] T4 — **Documentation** : « Interfaces », `AGENT.md` (§1, §5), roadmap (§2, §3).
@@ -494,3 +521,14 @@ add(plane_model, plane, attitude_.rotation(), rig.eye);
   - Piège : Vite refuse un second serveur pour le même projet (verrou) ; les captures
     ont été faites sur le serveur de l'utilisateur (5173), en lecture seule, sans
     l'arrêter.
+- 2026-12-07 — **T3, première partie** (retours sur T2c) : saut en trois phases
+  (montée 0,2 s, suspendu 0,4 s, retombée 0,3 s, décision 38) et tangage plus vif ;
+  choc plus lisible (0,45 couloir, temps collé, retour `BackOut` 0,55 s, à-coups
+  réduits, décision 39). Tests : forme du saut (temps au sommet, temps suspendu,
+  durée), amplitude et durées du choc.
+  - Vérifié que `impact` arrive à l'écran : la simulation donne bien −20,7 m puis le
+    retour ; captures paysage et portrait juste après le choc : l'avion est nettement
+    déporté (en portrait, une aile sort un instant de l'écran).
+  - Piège : une capture d'écran prend ~0,4 s en Chrome sans écran (swiftshader) ; les
+    captures « successives » de T2c tombaient après le choc, d'où un choc qui
+    paraissait absent : capturer aussitôt après la touche.

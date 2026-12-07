@@ -43,6 +43,30 @@ constexpr f32 kLandingSnap = 3.0f;
     return floor == kUpperFloor ? std::max(surface, settings.upper_height) : surface;
 }
 
+// A step in the air: each phase's gravity, exact over the step. The phases
+// change on the vertical speed relative to the ramp left (decision 33), so
+// that the jump has the same shape over a slope.
+void advance_air(Flight& flight, f32 step, const FlightSettings& settings) noexcept {
+    if (flight.air_phase == AirPhase::Rise && flight.vertical_speed <= flight.carry_speed) {
+        flight.air_phase = AirPhase::Hang;
+        flight.hang_left = settings.jump_hang_time;
+    }
+    if (flight.air_phase == AirPhase::Hang && flight.hang_left <= 0.0) {
+        flight.air_phase = AirPhase::Fall;
+    }
+    f32 gravity = settings.fall_gravity();
+    switch (flight.air_phase) {
+    case AirPhase::Rise: gravity = settings.rise_gravity(); break;
+    case AirPhase::Hang:
+        gravity = settings.hang_gravity();
+        flight.hang_left -= step;
+        break;
+    case AirPhase::Fall: break;
+    }
+    flight.y += (flight.vertical_speed * step) - (0.5f * gravity * step * step);
+    flight.vertical_speed -= gravity * step;
+}
+
 // The duck's phases: down, hold, up.
 void advance_duck(Flight& flight, Seconds dt, const FlightSettings& settings) noexcept {
     flight.duck.update(static_cast<f32>(dt));
@@ -104,6 +128,7 @@ bool Flight::apply(Command command, const FlightSettings& settings) noexcept {
                 .ease     = settings.impact_out_ease,
             };
             impact_returning = false;
+            impact_hold_left = settings.impact_hold_time;
             return false;
         }
         lane     = next;
@@ -119,6 +144,8 @@ bool Flight::apply(Command command, const FlightSettings& settings) noexcept {
         // From the surface, or at once from a duck (decision 18); on a ramp
         // the plane keeps the ramp's climb, so the arc is the same over it.
         hop             = Hop::Air;
+        air_phase       = AirPhase::Rise;
+        carry_speed     = surface_speed;
         vertical_speed  = settings.jump_speed() + surface_speed;
         duck_on_landing = false;
         duck            = at(0.0f);
@@ -131,6 +158,7 @@ bool Flight::apply(Command command, const FlightSettings& settings) noexcept {
         case Hop::Air:
             // Thrown down, then ducks on landing.
             vertical_speed  = std::min(vertical_speed, -settings.slam_speed);
+            air_phase       = AirPhase::Fall;
             duck_on_landing = true;
             return true;
         case Hop::Duck:
@@ -173,7 +201,9 @@ void Flight::advance(Seconds dt, const FlightSettings& settings, const Ground& g
     // Across: the lane change and the impact with the wall.
     sideways.update(step);
     impact.update(step);
-    if (!impact_returning && impact.finished()) {
+    if (!impact_returning && impact.finished() && impact_hold_left > 0.0) {
+        impact_hold_left -= dt; // against the wall
+    } else if (!impact_returning && impact.finished()) {
         impact_returning = true;
         impact           = {
             .from     = impact.value(),
@@ -195,6 +225,7 @@ void Flight::advance(Seconds dt, const FlightSettings& settings, const Ground& g
     if (hop != Hop::Air && ride < last_ride - kRampStep) {
         // The surface fell away (the end of a roof): falling from there.
         hop             = Hop::Air;
+        air_phase       = AirPhase::Fall;
         vertical_speed  = 0.0f;
         duck_on_landing = false;
         duck            = at(0.0f);
@@ -202,11 +233,7 @@ void Flight::advance(Seconds dt, const FlightSettings& settings, const Ground& g
     }
 
     if (hop == Hop::Air) {
-        // The parabola, exact over the step.
-        const f32 gravity = settings.gravity();
-        const f32 next    = y + (vertical_speed * step) - (0.5f * gravity * step * step);
-        vertical_speed -= gravity * step;
-        y = next;
+        advance_air(*this, step, settings);
         if (vertical_speed <= 0.0f && y <= ride) {
             // Landed: lifted onto a surface well above (a roof met on the
             // way down), or simply on it.

@@ -26,7 +26,7 @@ void PlaneAttitude::update(Vec2 velocity, u32 edge_bumps, sim::Command last_bump
     pitch_.target      = vertical * settings_.max_pitch;
 
     for (anim::Spring<f32>* spring : {&bank_, &pitch_, &yaw_}) {
-        spring->frequency     = settings_.frequency;
+        spring->frequency     = spring == &pitch_ ? settings_.pitch_frequency : settings_.frequency;
         spring->damping_ratio = settings_.damping_ratio;
         spring->update(dt);
     }
