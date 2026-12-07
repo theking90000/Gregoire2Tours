@@ -158,45 +158,79 @@ gardées ; 4, 6, 7, 13 et 14 sont remplacées par :
     l'agent à partir de la grille actuelle (pas de 18 m), vérifiées dans la galerie
     en T3 ; `lanes.mjs` et `lanes.hpp` passent de « 3 altitudes » à ces niveaux.
 
+Précisions prises pendant T2b (**à confirmer par l'utilisateur** à la pause) :
+
+23. **Touche de test d'étage : F, et tap à l'écran** (un clic souris est aussi un tap)
+    pour pouvoir l'essayer sur téléphone ; provisoire, retirée quand le monde
+    changera d'étage.
+24. **Pas de saut en l'air** (haut pendant un saut est ignoré) ; **bas redemandé
+    pendant un baissé relance la tenue**.
+25. **Le choc contre la paroi est un rebond dans la simulation** (ressort sur x, ~3 m
+    vers la paroi) en plus de l'à-coup de roulis de la vue : la position réelle (C06)
+    inclut le rebond.
+26. **Même angle de caméra en portrait** (12°) : en portrait 390×844, environ la
+    moitié haute de l'écran est du ciel ; c'est le prix de « même angle et même
+    hauteur ». Une caméra plus haute en portrait reste possible (réglage
+    `elevation`).
+27. **Tangage maximal réduit à 14°** (18° en T2) : en baissé à l'étage sol, le nez de
+    l'avion piqué reste au-dessus du sol.
+
 ## Interfaces
 
-### Vol simulé — `g2t/sim/flight.hpp` (namespace `g2t::sim`, T1)
+### Vol simulé — `g2t/sim/flight.hpp` (namespace `g2t::sim`, T1, révisé en T2b)
 
 `DemoFlight` (C01) a disparu (décision 11) ; le décor de démonstration est désormais
 dans `g2t/sim/demo_scenery.hpp` (`for_each_demo_object(from, to, visit, lanes)`,
 `demo_block(index, out, lanes)`), placé selon la grille passée.
 
 - `FlightSettings` : **tous les réglages du vol** en données (décision 10, à brancher
-  sur C19) : `lanes` (la grille, `kLanes` par défaut), `lane_change_time` (0,2 s par
-  couloir) + `lane_change_ease` (`QuadOut`), `climb_time` (0,25 s) + `climb_ease`,
-  `hold_time` (0,8 s), `return_time` (0,45 s) + `return_ease` (`SineInOut`),
-  `start_speed` (70 m/s), `top_speed` (140 m/s), `speed_ramp_time` (180 s de jeu),
-  `speed_ease` (`SineOut`).
+  sur C19) :
+  - `lanes` : la grille, **46 m entre couloirs** par défaut (choisi à la première
+    pause ; `lanes.hpp` garde 56 m jusqu'à T3) ;
+  - **hauteurs proposées** (décision 22, centre de l'avion au-dessus du sol, à partir
+    du pas de 18 m ; à écrire dans `lanes.mjs`/`lanes.hpp` en T3) : `ground_height`
+    **18 m** (étage sol, roues à ~10 m), `upper_height` **54 m** (étage haut, deux pas
+    plus haut), `jump_height` **+18 m** (sommet d'un saut : 36 m au sol, au-dessus des
+    immeubles bas de 17–22 m), `duck_depth` **−6 m** (baissé : 12 m au sol, roues à
+    ~4 m, jamais sous le sol) ; `floor_height(floor)` ;
+  - couloir : `lane_change_time` (0,2 s) + `lane_change_ease` (`QuadOut`) ;
+  - saut : `jump_rise_time` 0,28 s (`QuadOut`) puis `jump_fall_time` 0,32 s (`QuadIn`,
+    façon gravité) : 0,6 s ;
+  - baissé : `duck_down_time` 0,12 s, `duck_hold_time` 0,36 s, `duck_up_time` 0,14 s :
+    0,62 s ; `slam_time` (0,12 s de plus depuis le sommet d'un saut) ;
+  - changement d'étage : `floor_rise_time` 0,5 s (`SineInOut`), `floor_fall_time`
+    0,45 s (`QuadIn`) ;
+  - choc contre la paroi : `bump_speed` (100 m/s vers la paroi), ressort
+    `bump_frequency` (2,5 Hz) / `bump_damping` (0,35) : l'avion part ~3 m vers la paroi
+    et revient en rebondissant ;
+  - vitesse : `start_speed` **130 m/s**, `top_speed` **240 m/s**, `speed_ramp_time`
+    **120 s**, `speed_ease` (`SineOut`).
 - `Flight` : l'état du vol, dans `sim::State::flight`, copiable trivialement (la vue
   interpole deux états) :
-  - `x`, `y` : **position réelle** en travers de la grille, même en plein mouvement
-    (décision 1, c'est elle que C06 testera) ; `distance` (f64, le long de +z) ;
-    `position()` → `Vec3d` ; `velocity` (m/s de x et y au dernier pas, pour
-    l'attitude) ;
-  - `speed` (m/s), `flying_time`, `speed_factor(settings)` (0 au départ, 1 à la
-    vitesse maximale) ;
-  - `lane` (0 gauche, 1 milieu, 2 droite) et `altitude` (0 bas, 1 croisière, 2 haut) :
-    **la cible**, pas la case occupée ; `hold` (temps restant en haut ou en bas) ;
-  - `edge_bumps` / `last_bump` : nombre d'ordres refusés au bord et direction du
-    dernier (la vue y répond par un à-coup de roulis) ;
+  - `x`, `y` : **position réelle** (décision 1, c'est elle que C06 testera), choc
+    compris ; `floor_y` : hauteur de l'étage sous l'avion (y sans saut ni baissé) ;
+    `distance` (f64) ; `position()` → `Vec3d` ; `velocity` (m/s de x et y) ;
+  - `speed`, `flying_time`, `speed_factor(settings)` (0 au départ, 1 au maximum) ;
+  - `lane` (0 gauche, 1 milieu, 2 droite) et `floor` (`kGroundFloor`, `kUpperFloor`) :
+    les cibles ; `hop` (`Hop::None`, `Rise`, `Fall`, `Duck`, `DuckHold`, `DuckUp`) ;
+  - `edge_bumps` / `last_bump` : chocs contre la paroi et direction du dernier (C06 les
+    comptera) ;
   - `Flight::start(settings, distance)`, `apply(command, settings)` (faux si refusé :
-    bord ou Pause), `advance(dt, settings)`.
-- Règles : un ordre change la cible **tout de suite** (décision 3) ; chaque mouvement
-  est un `anim::Tween` repartant de la position actuelle, sa durée proportionnelle à la
-  distance (au moins la moitié de la durée d'un couloir). Haut vise toujours l'étage
-  au-dessus de la croisière, bas celui du dessous, même en plein mouvement ; une fois
-  arrivé, l'avion tient `hold_time` puis revient seul (décision 4). Haut redemandé une
-  fois en haut relance la tenue (idem pour bas).
+    paroi, saut en l'air, Pause), **`set_floor(floor, settings)`** (ce que le monde
+    appellera pour les rampes et les toits, C07/C08), `advance(dt, settings)`.
+- Règles : un ordre de couloir change la cible tout de suite (décision 3), durée
+  proportionnelle à la distance (décision 12). Haut saute (refusé en l'air), bas se
+  baisse ; bas pendant un saut = retombée accélérée puis baissé ; haut pendant un
+  baissé = saut aussitôt ; bas redemandé baissé relance la tenue. L'avion reste sur son
+  étage ; saut et baissé s'ajoutent à un changement d'étage en cours.
+- `Command::SwitchFloor` — **commande de test provisoire** (décision 17) : bascule
+  d'étage. Touche **F** (physique : F aussi en AZERTY), et **tap** à l'écran (ou clic
+  souris) pour l'essayer sur téléphone. À retirer quand le monde change d'étage.
 - `Simulation(seed, settings = {}, start_distance = 0)` ; `settings()`.
 
 ```cpp
 sim::FlightSettings settings;
-settings.lanes.lane_spacing = 46.0f; // option --lanes=46
+settings.lanes.lane_spacing = 40.0f; // option --lanes=40
 sim::Simulation simulation(seed, settings, start_km * 1000.0);
 const sim::Flight& flight = simulation.current().flight;
 const Vec3d plane{blend(previous.flight.x, flight.x), blend(previous.flight.y, flight.y),
@@ -210,31 +244,37 @@ pas) ; elle n'ajoute que l'attitude et la caméra. Les animations de la vue avan
 avec le temps de jeu (`State::play_time` interpolé) : elles se figent pendant la pause.
 
 - `plane_attitude.hpp` :
-  - `PlaneAttitudeSettings` : `max_bank` (35°), `max_yaw` (6°), `max_pitch` (18°),
+  - `PlaneAttitudeSettings` : `max_bank` (35°), `max_yaw` (6°), `max_pitch` (14°),
     atteints à `bank_speed` (250 m/s de côté) et `pitch_speed` (80 m/s vertical) ;
     ressorts `frequency` (3 Hz) et `damping_ratio` (0,55 : léger rebond) ; `edge_kick`
-    (5 rad/s donnés au roulis par un ordre refusé au bord).
+    (9 rad/s donnés au roulis par un choc contre la paroi, en plus du rebond de la
+    simulation).
   - `PlaneAttitude::update(velocity, edge_bumps, last_bump, dt)` ; `bank()`, `pitch()`,
     `yaw()` (angles « avion » : roulis > 0 = aile gauche basse, il glisse vers sa
     gauche +x ; tangage > 0 = nez haut ; lacet > 0 = nez à gauche) ; `rotation()`.
   - `flight_rotation(bank, pitch, yaw)` : la rotation d'un modèle tourné vers +z
     (`Quat::from_euler` suppose un nez vers −z).
-- `runner_camera.hpp` (remplace `chase_camera` de C01) :
-  - `RunnerCameraSettings` : `back` (75 m au moins), `landscape_elevation` /
-    `portrait_elevation` (12° / 32° au-dessus de l'avion), `plane_screen_y` (0,7),
-    `follow_x` / `follow_y` (0,75 / 0,6 du décalage suivi), ressort `frequency`
-    (2,2 Hz) / `damping_ratio` (0,9), `landscape_fov_y` / `portrait_fov_y` (50° / 72°),
-    `speed_fov` (+8° à la vitesse maximale), `plane_half_width` (28 m), `z_near`.
-  - `runner_anchor(plane_xy, lanes, settings)` : où la caméra se centre, avion arrêté.
+- `runner_camera.hpp` (remplace `chase_camera` de C01 ; révisé en T2b, décision 21) :
+  - `RunnerCameraSettings` : `back` (75 m au moins), `elevation` (**12° partout** :
+    même angle en portrait qu'en paysage), `plane_screen_y` (0,7), `landscape_follow_x`
+    (0,75) / `portrait_follow_x` (**1** : centrée sur l'avion), `follow_y` (0,6 d'un
+    saut ou d'un baissé ; un changement d'étage est suivi entièrement), ressort
+    `frequency` (2,2 Hz) / `damping_ratio` (0,9), `landscape_fov_y` / `portrait_fov_y`
+    (50° / 72°), `speed_fov` (+8° à la vitesse maximale), `plane_half_width` (28 m),
+    `z_near`.
+  - `portrait_amount(aspect)` (0 large, 1 debout) ;
+    `runner_anchor(plane_xy, floor_y, aspect, settings)` : où la caméra se centre.
   - `runner_camera(distance, anchor, speed_factor, aspect, safe, z_far, lanes,
     settings)` → `CameraRig { Vec3d eye; gfx::Camera camera; }` : cadrage pur, testé
-    sans GPU. Recule en portrait jusqu'à ce que l'avion tienne dans la zone sûre ; le
-    champ de vision dû à la vitesse ne change pas la position de la caméra.
-  - `RunnerCamera::update(plane, speed_factor, dt, aspect, safe, z_far, lanes)` : le
-    même avec le retard (ressort sur l'ancre) ; pas d'arrivée en glissé à la première
-    image.
+    sans GPU. Recule juste assez pour que l'avion (ailes comprises) tienne dans la
+    zone sûre : en portrait 390×844, ~84 m derrière (126 m en T2), les ailes couvrent
+    ~85 % de la largeur. Devant, on voit les couloirs voisins de l'avion (le couloir
+    opposé peut être coupé quand il est sur un bord). Le champ de vision dû à la
+    vitesse ne déplace pas la caméra.
+  - `RunnerCamera::update(plane, floor_y, speed_factor, dt, aspect, safe, z_far,
+    lanes)` : le même avec le retard ; pas d'arrivée en glissé à la première image.
 - `SceneView(device, lanes)` : le sol est dessiné pour la grille donnée.
-- Option de lancement **provisoire** (décision 9, retirée en T3) : `--lanes=<mètres>`
+- Option de lancement **provisoire** (décision 9, retirée en T3 ; défaut 46 m) : `--lanes=<mètres>`
   (30 à 80) en natif, `?lanes=<mètres>` dans le navigateur (`web/src/main.ts`) ; elle
   règle `FlightSettings::lanes.lane_spacing`, donc le vol, la caméra, le sol et le
   décor de démonstration.
@@ -260,7 +300,7 @@ add(plane_model, plane, attitude_.rotation(), rig.eye);
   GPU de la caméra)*
 - [x] ⏸ **Pause : validation par l'utilisateur** de la sensation (2026-12-07) :
   retours et révision dans « Décisions » 16–22.
-- [ ] T2b — **Vol « coureur »** : étages sol et haut (touche de test), saut et
+- [x] T2b — **Vol « coureur »** : étages sol et haut (touche de test), saut et
   baissé, choc contre la paroi, nouvelle vitesse, caméra portrait (décisions 16–22) ;
   largeur 46 m par défaut. *(critère : tests sans rendu du saut, du baissé, des
   enchaînements, du changement d'étage et du déterminisme ; tests sans GPU de la
@@ -328,3 +368,27 @@ add(plane_model, plane, attitude_.rotation(), rig.eye);
   caméra bonne en paysage mais pas en portrait, vitesse trop lente, retour à la
   croisière trop lent. Révision validée : l'avion se pilote comme un coureur (deux
   étages, saut, baissé, choc contre la paroi), décisions 16–22, tâche T2b ajoutée.
+- 2026-12-07 — **T2b faite** (vol « coureur », décisions 16–22) :
+  - Fiche réparée d'abord : la révision avait inséré la liste des tâches au milieu
+    de la section « Interfaces » (texte de T2 perdu, restauré).
+  - `sim` : deux étages (`floor`, `floor_y`, `set_floor` pour le monde, commande de
+    test `SwitchFloor` sur F et tap), saut (`Hop::Rise`/`Fall`, 0,6 s), baissé
+    (`Hop::Duck`/`DuckHold`/`DuckUp`, 0,62 s), retombée accélérée, choc contre la paroi
+    (ressort sur x), vitesse 130 → 240 m/s en 120 s, largeur 46 m par défaut ; plus
+    d'altitudes ni de retour à la croisière. Tests : saut, pas de saut en l'air,
+    baissé, retombée accélérée, saut depuis le baissé, étages (montée, tenue, saut à
+    l'étage haut, chute), choc, vitesse, déterminisme (avec `SwitchFloor`).
+  - `view` : caméra au même angle partout, centrée sur l'avion en portrait (suit tout
+    le déplacement latéral) et plus proche ; suit l'étage entièrement et 0,6 d'un saut ;
+    tangage max 14°, à-coup de roulis 9 rad/s. Tests sans GPU du portrait (avion
+    centré, ailes > 70 % de la largeur, couloirs voisins visibles devant).
+  - Captures (Chrome sans écran, WebGL2, 1280×720 et 390×844) : avion centré et gros
+    en portrait, étage haut, baissé, choc vus ; le paysage est inchangé.
+  - Reste : ⏸ pause (saut, baissé, étages, vitesse, caméra portrait, ordinateur et
+    téléphone), puis T3 (46 m et hauteurs dans `lanes.mjs`/`lanes.hpp`, galerie,
+    option retirée) et T4. Les « Critères de fin » et « Risques » parlent encore de
+    retour à la croisière : à revoir en T4.
+  - Pièges : le serveur Vite de l'utilisateur s'est arrêté en cours de route (un
+    second sur un autre port a servi aux captures, puis a été arrêté). Une phase du
+    saut ou du baissé commence au pas qui suit la fin de la précédente : compter un
+    pas de plus dans les tests.

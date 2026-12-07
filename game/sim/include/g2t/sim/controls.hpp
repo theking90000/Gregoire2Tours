@@ -16,7 +16,7 @@ struct KeyBinding {
 
 // Keyboard layout of the game. Keys are physical positions: WASD is ZQSD on
 // an AZERTY keyboard. Space pauses as well as Escape, which browsers keep for
-// themselves in fullscreen.
+// themselves in fullscreen. F switches floors (provisional test control, C05).
 inline constexpr KeyBinding kKeyBindings[] = {
     {.key = input::Key::Left, .command = Command::Left},
     {.key = input::Key::Right, .command = Command::Right},
@@ -29,13 +29,15 @@ inline constexpr KeyBinding kKeyBindings[] = {
     {.key = input::Key::Space, .command = Command::Pause},
     {.key = input::Key::Escape, .command = Command::Pause},
     {.key = input::Key::P, .command = Command::Pause},
+    {.key = input::Key::F, .command = Command::SwitchFloor},
 };
 
 // The command bound to `key`, if any.
 [[nodiscard]] std::optional<Command>
 command_for(input::Key key, std::span<const KeyBinding> bindings = kKeyBindings) noexcept;
 
-// Swipes move in their direction; taps give no command (yet: menus, C12).
+// Swipes move in their direction. Taps switch floors for now (provisional
+// test control, C05, so that phones can try it too); later the menus (C12).
 [[nodiscard]] std::optional<Command> command_for(const input::Gesture& gesture) noexcept;
 
 // Turns the raw events of a frame into commands, one event at a time: key

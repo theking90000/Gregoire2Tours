@@ -12,8 +12,8 @@ std::optional<Command> command_for(input::Key key, std::span<const KeyBinding> b
 }
 
 std::optional<Command> command_for(const input::Gesture& gesture) noexcept {
-    if (gesture.type != input::GestureType::Swipe) {
-        return std::nullopt;
+    if (gesture.type == input::GestureType::Tap) {
+        return Command::SwitchFloor;
     }
     switch (gesture.direction) {
     case input::Direction::Left: return Command::Left;

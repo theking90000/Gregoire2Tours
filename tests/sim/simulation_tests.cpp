@@ -38,11 +38,11 @@ const std::vector<sim::TimedCommand>& scripted_commands() {
         std::vector<sim::TimedCommand> result;
         constexpr sim::Command         kCycle[] = {
             sim::Command::Left, sim::Command::Up,    sim::Command::Right,
-            sim::Command::Down, sim::Command::Pause,
+            sim::Command::Down, sim::Command::Pause, sim::Command::SwitchFloor,
         };
         Seconds time = 0.01;
         for (usize i = 0; i < 40; ++i) {
-            result.push_back({.command = kCycle[i % 5], .time = time});
+            result.push_back({.command = kCycle[i % 6], .time = time});
             time += (i % 3 == 0) ? 0.0021 : 0.137 + 0.01 * static_cast<Seconds>(i % 7);
         }
         result.push_back({.command = sim::Command::Left, .time = 10.0 * kStep}); // on a boundary
@@ -95,7 +95,8 @@ void check_same(const sim::State& a, const sim::State& b) {
     CHECK(a.paused == b.paused);
     CHECK(a.play_time == b.play_time);
     CHECK(a.flight.lane == b.flight.lane);
-    CHECK(a.flight.altitude == b.flight.altitude);
+    CHECK(a.flight.floor == b.flight.floor);
+    CHECK(a.flight.hop == b.flight.hop);
     CHECK(a.flight.distance == b.flight.distance);
     CHECK(a.flight.x == b.flight.x);
     CHECK(a.flight.y == b.flight.y);

@@ -148,9 +148,10 @@ void SceneView::render(const sim::Simulation& simulation, anim::StateBlend blend
     last_play_time_ = play_time;
 
     attitude_.update(velocity, flight.edge_bumps, flight.last_bump, dt);
-    const CameraRig rig = camera_.update(plane, speed_factor, dt, context.aspect, context.safe,
-                                         frame_.fog.end, lanes);
-    frame_.camera       = rig.camera;
+    const f32       floor_y    = blend(previous.flight.floor_y, flight.floor_y);
+    const CameraRig rig        = camera_.update(plane, floor_y, speed_factor, dt, context.aspect,
+                                                context.safe, frame_.fog.end, lanes);
+    frame_.camera              = rig.camera;
     const Mat4 view_projection = rig.camera.view_projection(clip_depth_);
     list_.begin(Frustum::from(view_projection, clip_depth_));
 

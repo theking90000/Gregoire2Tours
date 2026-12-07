@@ -54,6 +54,10 @@ TEST_CASE("space, Escape and P pause") {
     CHECK(command_for(Key::P) == Command::Pause);
 }
 
+TEST_CASE("F switches floors (provisional test control, C05)") {
+    CHECK(command_for(Key::F) == Command::SwitchFloor);
+}
+
 TEST_CASE("other keys give nothing") {
     CHECK_FALSE(command_for(Key::Other));
     CHECK_FALSE(command_for(Key::Enter));
@@ -66,7 +70,7 @@ TEST_CASE("another binding table can be used") {
     CHECK_FALSE(command_for(Key::Left, kLeftHanded));
 }
 
-TEST_CASE("swipes give their direction, taps give nothing") {
+TEST_CASE("swipes give their direction, taps switch floors (provisional, C05)") {
     using input::Direction;
     using input::Gesture;
     using input::GestureType;
@@ -78,7 +82,7 @@ TEST_CASE("swipes give their direction, taps give nothing") {
           Command::Up);
     CHECK(command_for(Gesture{.type = GestureType::Swipe, .direction = Direction::Down}) ==
           Command::Down);
-    CHECK_FALSE(command_for(Gesture{.type = GestureType::Tap}));
+    CHECK(command_for(Gesture{.type = GestureType::Tap}) == Command::SwitchFloor);
 }
 
 TEST_CASE("holding a key gives a single command") {
@@ -104,7 +108,7 @@ TEST_CASE("Controls turns swipes into commands and remembers the last gesture") 
                                                  touch(EventType::PointerDown, {0.5f, 0.5f}),
                                                  touch(EventType::PointerUp, {0.5f, 0.5f}),
                                              });
-    CHECK(commands == std::vector{Command::Up});
+    CHECK(commands == std::vector{Command::Up, Command::SwitchFloor});
     const auto last =
         controls.last_gesture().value_or(input::Gesture{.type = input::GestureType::Swipe});
     CHECK(last.type == input::GestureType::Tap);
@@ -125,4 +129,5 @@ TEST_CASE("losing focus pauses, and forgets the contact in progress") {
 TEST_CASE("command names") {
     CHECK(name(Command::Left) == "Left");
     CHECK(name(Command::Pause) == "Pause");
+    CHECK(name(Command::SwitchFloor) == "SwitchFloor");
 }

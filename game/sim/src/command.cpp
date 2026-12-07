@@ -9,6 +9,7 @@ std::string_view name(Command command) noexcept {
     case Command::Up: return "Up";
     case Command::Down: return "Down";
     case Command::Pause: return "Pause";
+    case Command::SwitchFloor: return "SwitchFloor";
     }
     return "?";
 }

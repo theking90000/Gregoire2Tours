@@ -42,8 +42,8 @@ constexpr f64 kDistances[] = {0.0, 10'000.0, 100'000.0, 1'000'000.0};
 
 // The runner camera of a plane that has stopped at `plane`.
 [[nodiscard]] view::CameraRig camera_for(Vec3d plane) noexcept {
-    const Vec2 anchor =
-        view::runner_anchor({static_cast<f32>(plane.x), static_cast<f32>(plane.y)}, sim::kLanes);
+    const Vec2 anchor = view::runner_anchor({static_cast<f32>(plane.x), static_cast<f32>(plane.y)},
+                                            static_cast<f32>(plane.y), kAspect);
     return view::runner_camera(plane.z, anchor, 0.0f, kAspect, kUnitRect, kFogEnd, sim::kLanes);
 }
 

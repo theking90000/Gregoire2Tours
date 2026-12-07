@@ -40,7 +40,8 @@ struct Options {
     f64 start_km = 0.0;
     // Provisional (C05, decision 9): the distance between two lanes, in
     // metres, to try other widths in game before writing the chosen one in
-    // lanes.mjs and lanes.hpp. Proposed: 56 (current), 46, 40.
+    // lanes.mjs and lanes.hpp. The game's default is 46 (chosen at C05's
+    // first pause), before lanes.hpp (56) follows in C05 T3.
     std::optional<f32> lane_spacing;
 };
 
@@ -144,7 +145,7 @@ public:
         }
         if (options.lane_spacing) {
             log::info("flight: lanes {:.0f} m apart (default {:.0f})", *options.lane_spacing,
-                      sim::kLanes.lane_spacing);
+                      sim::FlightSettings{}.lanes.lane_spacing);
         }
         // Natively, G2T_NETWORK_LATENCY_MS / G2T_NETWORK_KBPS make files
         // arrive like slow downloads: the way to watch the loading.

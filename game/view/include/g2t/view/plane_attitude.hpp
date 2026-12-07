@@ -15,7 +15,7 @@ struct PlaneAttitudeSettings {
     // Reached at the reference speeds (and no further).
     f32 max_bank    = radians(35.0f); // into a lane change
     f32 max_yaw     = radians(6.0f);  // the nose a little into it too
-    f32 max_pitch   = radians(18.0f); // nose up in a climb, down in a dive
+    f32 max_pitch   = radians(14.0f); // nose up in a jump, down in a duck
     f32 bank_speed  = 250.0f;         // m/s sideways for the full bank
     f32 pitch_speed = 80.0f;          // m/s up or down for the full pitch
 
@@ -23,9 +23,10 @@ struct PlaneAttitudeSettings {
     f32 frequency     = 3.0f; // Hz
     f32 damping_ratio = 0.55f;
 
-    // The jolt of a move refused at the grid's edge (decision 5): radians
-    // per second given to the bank, towards the edge.
-    f32 edge_kick = 5.0f;
+    // The jolt of a move into the grid's wall (decisions 5 and 19), on top
+    // of the simulation's bounce: radians per second given to the bank,
+    // towards the wall.
+    f32 edge_kick = 9.0f;
 };
 
 // The plane's angles, in the plane's own terms: bank > 0 lowers its left

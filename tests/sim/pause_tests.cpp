@@ -21,7 +21,7 @@ TEST_CASE("the simulation moves the plane with the commands it receives") {
     play(simulation, Command::Up);
     play(simulation, Command::Left);
     CHECK(simulation.current().flight.lane == 0);
-    CHECK(simulation.current().flight.altitude == 2);
+    CHECK(simulation.current().flight.hop == sim::Hop::Rise);
     CHECK(simulation.previous().flight.lane == 1); // for interpolation
 }
 
@@ -60,5 +60,5 @@ TEST_CASE("Pause while paused stays paused, so a focus loss never resumes") {
     CHECK(simulation.current().paused);
     play(simulation, Command::Down);
     CHECK_FALSE(simulation.current().paused);
-    CHECK(simulation.current().flight.altitude == 1);
+    CHECK(simulation.current().flight.hop == sim::Hop::None);
 }

@@ -10,7 +10,11 @@ namespace g2t::sim {
 // What the player asks the game to do, whatever the device: a swipe, an
 // arrow key or WASD all become the same command. The simulation only ever
 // sees commands, never raw input.
-enum class Command : u8 { Left, Right, Up, Down, Pause };
+//
+// SwitchFloor is provisional (C05, decision 17): a test control that moves
+// the plane to the other floor, until the world's ramps and roofs do it
+// (C07, C08).
+enum class Command : u8 { Left, Right, Up, Down, Pause, SwitchFloor };
 
 // A command and the simulation time at which the player gave it. The
 // simulation applies it in the first fixed step that ends at or after `time`,
