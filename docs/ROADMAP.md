@@ -133,7 +133,7 @@ besoin (pas forcément terminés).
 | C02 | Assets et catalogue multi-modèles | — | Terminé | [C02](chantiers/C02-assets.md) |
 | C03 | Entrées unifiées | — | Terminé | [C03](chantiers/C03-entrees.md) |
 | C04 | Animation, lissage et transitions | — | Terminé | [C04](chantiers/C04-animation.md) |
-| C05 | Pilotage de l'avion | C03, C04 | Planifié | [C05](chantiers/C05-pilotage.md) |
+| C05 | Pilotage de l'avion | C03, C04 | En cours | [C05](chantiers/C05-pilotage.md) |
 | C06 | Collisions et règles de partie | C05 | À planifier | — |
 | C07 | Génération du monde | C06 | À planifier | — |
 | C08 | Catalogue d'obstacles | C02, C07 | À planifier | — |

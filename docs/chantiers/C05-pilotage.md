@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Planifié | J1 | C01, C03, C04 (livrés) |
+| En cours | J1 | C01, C03, C04 (livrés) |
 
 ## Objectif
 
