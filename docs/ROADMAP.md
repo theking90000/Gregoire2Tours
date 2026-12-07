@@ -389,10 +389,13 @@ du catalogue), puis campagne et canyon.
   suit). Rien de décidé : on en reparle.
 
 - **Pics de frame sur iPhone** (mesuré à la fin de C01, 2026-12-07) : 60 images/s en
-  moyenne, mais une frame atteint 44 à 50 ms toutes les 5 s environ (saccade
-  possible). Le jeu y tournait en **WebGL2**, pas en WebGPU : vérifier pourquoi la
-  détection de WebGPU échoue sur Safari iOS et si WebGPU fait mieux. Pour C20
-  (mesure fine sur téléphone), ou C19 si l'affichage des stats aide à trouver la cause.
+  moyenne, mais la frame la plus lente de chaque relevé de 5 s atteint 44 à 50 ms
+  (saccade possible). Cause inconnue : l'inspecteur Safari branché, le toucher
+  (swipes) ou le navigateur lui-même. À départager en mesurant sans toucher l'écran
+  puis en swipant, idéalement sans inspecteur (affichage à l'écran, C19). Le jeu
+  tournait en WebGL2 parce que la page était servie en `http://` sur le réseau local :
+  WebGPU exige un contexte sécurisé (HTTPS ou `localhost`). Pour mesurer WebGPU sur
+  téléphone, servir en HTTPS (C20).
 
 - Classement en ligne (bien plus tard).
 - Éditeur de segments (si l'écriture des segments en données devient pénible).
