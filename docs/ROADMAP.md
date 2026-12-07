@@ -279,6 +279,9 @@ Surfers : l'avion accélère, décolle, et le joueur a la main dès qu'il est en
 Jouer, Hangar / Boutique, Missions,
 Réglages (son, qualité graphique, contrôles), Crédits. Pause, game over (relance par
 jeton, récapitulatif des gains). Transitions entre écrans.
+**Touches à revoir** (C06, validé par l'utilisateur comme provisoire) : Espace est
+devenu la touche « action » (lancer, relancer, changer d'étage en test) et ne met plus
+en pause ; revoir l'attribution des touches avec les menus et la pause.
 
 ### C14 — Progression et sauvegarde
 Score = distance × multiplicateur. Multiplicateur permanent gagné par séries de

@@ -758,6 +758,10 @@ forme courte normalisée en liste, boîte hors du modèle signalée.
 
 ### Questions à trancher par l'utilisateur
 
+**Tranchées le 2026-12-07 : toutes les recommandations sont validées par l'utilisateur.**
+Pour la question 7, Espace devient la touche « action », mais c'est **provisoire** : on
+revoit l'attribution des touches avec les menus et la pause à l'écran (C12, C13).
+
 1. **Tolérance : (a) contact en suspens ou (b) retour en arrière ?** — Recommandé :
    **(a)**, plus simple, aussi juste à l'usage, et mieux montré au crash (§8).
 2. **Pendant le délai, l'avion est-il retenu contre la face ou traverse-t-il ?** —
@@ -794,7 +798,7 @@ forme courte normalisée en liste, boîte hors du modèle signalée.
   utile, API proposée, algorithmes, choix comparés et recommandés, liste des tests,
   évolution du catalogue pour plusieurs boîtes. Pas de code de jeu. *(critère : la
   note répond à chaque exigence de la décision 11 et compare (a) et (b))*
-- [ ] ⏸ **Pause : validation de la conception par l'utilisateur**.
+- [x] ⏸ **Pause : validation de la conception par l'utilisateur** (2026-12-07).
 - [ ] T2 — **Collisions** (`sim`, et catalogue si plusieurs boîtes) : boîte de
   l'avion en données, obstacles de la démo avec leurs boîtes (fournies par le
   catalogue au démarrage), phase large et fine, test balayé, face touchée, flanc des
@@ -856,3 +860,8 @@ forme courte normalisée en liste, boîte hors du modèle signalée.
   comparées, (a) recommandée avec l'avion retenu contre la face ; tests de T2 et T3).
   Correction : à 240 m/s l'avion avance de 4 m par pas (60 Hz), pas 2 m. En attente
   de validation (pause ⏸) ; questions Q1 à Q8 ouvertes.
+- 2026-12-07 — Conception validée par l'utilisateur : toutes les recommandations
+  (tolérance (a) avec l'avion retenu, délai de 0,15 s, crash immédiat dessus ou
+  dessous, boîte de l'avion dans le catalogue, `AssetId` dans `core`,
+  `Command::Action`, `collision` en liste). Espace = action **à titre provisoire**,
+  à revoir avec C12/C13. Suite : T2 à T4.
