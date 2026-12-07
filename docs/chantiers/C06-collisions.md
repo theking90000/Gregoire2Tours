@@ -173,6 +173,28 @@ implémentée proprement. D'où :
     ignorés (l'écran de chargement est encore là). La classe de l'app s'appelle
     désormais `App` (plus de collision de nom avec `rules::Game`).
 
+### Retours du premier essai (pause avant T5, 2026-12-07)
+
+Décisions 14 à 20 validées par l'utilisateur (dont 17 : le premier ordre lance la
+partie et s'applique). Changements demandés pour T5 :
+
+21. **Poser l'avion sur un obstacle bas** : retomber sur le dessus d'un obstacle bas
+    (sauté trop tôt) ne crashe plus ; l'avion s'y pose et continue, comme sur le toit
+    d'un train. Corrige la décision 4 (question 4 de la conception) : jugé trop injuste
+    à l'essai.
+22. **Dessus ou dessous d'un ballon (obstacle en hauteur) = heurt**, pas crash : seul
+    le choc de face reste un crash.
+23. **Cas sévère de la décision 19 adouci** : paroi puis flanc d'obstacle pendant la
+    retenue ne comptent qu'**un seul heurt**.
+24. **Plus vite, plus serré, saut plus long et plus énergique** : vitesse ~+30 %
+    (départ et maximum), obstacles de démo ~2× plus serrés, saut qui couvre plus de
+    distance et moins « mou » (montée plus vive, retombée plus franche). Option de
+    lancement provisoire `--tempo 1|2|3` (`?tempo=` dans le navigateur) pour comparer
+    trois réglages ; l'utilisateur choisit. Espacement définitif : C07, C09.
+25. **Explosion au crash : C18**, pas C06 (l'utilisateur trouve l'animation de fin
+    actuelle très insuffisante ; priorité de C18). La caméra figée au crash va aussi à
+    C18.
+
 ## Conception
 
 Note de conception de T1 (2026-12-07), à valider avant d'écrire le code (pause ⏸).
@@ -1044,3 +1066,7 @@ if (game.state().phase == rules::Phase::Crashing) { /* la vue joue le crash */ }
   recentré de `fitModel`) ; ne pas lancer la fenêtre native pendant que l'utilisateur
   tape (elle prend le focus et reçoit ses touches). Reste : pause ⏸ de validation,
   puis T5 (réglages) et T6 (documentation).
+- 2026-12-07 — Premier essai par l'utilisateur : décisions 14 à 20 validées ; demandes
+  21 à 25 (se poser sur un obstacle bas, heurt au ballon, un seul heurt paroi + flanc,
+  plus vite et plus serré, saut plus long et énergique, option `--tempo` ; explosion
+  renvoyée à C18). Suite : T5.

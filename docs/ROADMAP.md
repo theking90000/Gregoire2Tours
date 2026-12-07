@@ -320,6 +320,9 @@ power-up, chasseur, interface.
 Particules (traînée, pièces, crash), secousse de caméra, ralenti au crash,
 sensation de vitesse (FOV qui s'élargit, lignes de vent), retours visuels sur chaque
 action.
+**Explosion au crash, prioritaire** (demandé par l'utilisateur pendant C06 : l'avion
+qui pique du nez « vraiment nul ») : éclair, boule de feu, débris, l'avion disparaît ;
+caméra qui secoue au crash (figée aujourd'hui).
 **Avion vivant** (demandé par l'utilisateur à la fin de C05) : l'avion « gigote » en
 vol comme un coureur qui court (roulis, tangage, houle, vibrations), dans la vue
 seulement.
