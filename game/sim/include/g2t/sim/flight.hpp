@@ -92,6 +92,10 @@ struct FlightSettings {
     [[nodiscard]] constexpr f32 jump_time() const noexcept {
         return jump_rise_time + jump_fall_time;
     }
+
+    // The speed after `flying_time` seconds of play, without any slowdown:
+    // what the plane flies at, and what the world plans its rows with (C07).
+    [[nodiscard]] f32 speed_at(Seconds flying_time) const noexcept;
 };
 
 // The top of an obstacle the plane landed on (C06, decision 21): it rides

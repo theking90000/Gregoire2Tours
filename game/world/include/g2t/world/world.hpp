@@ -1,0 +1,293 @@
+#pragma once
+
+#include <g2t/core/asset_id.hpp>
+#include <g2t/core/math/vec3d.hpp>
+#include <g2t/core/random.hpp>
+#include <g2t/core/types.hpp>
+#include <g2t/sim/collision.hpp>
+#include <g2t/sim/flight.hpp>
+#include <g2t/sim/ground.hpp>
+#include <g2t/sim/simulation.hpp>
+#include <g2t/world/segment.hpp>
+
+#include <array>
+#include <span>
+#include <vector>
+
+namespace g2t::world {
+
+// The world (C07, B3 and B5): the segments assembled one after the other,
+// seeded, with a junction between two (B2), in a ring of placed blocks
+// that slides with the plane. It is what the simulation flies over: the
+// ground (sim::Ground: the floor, roofs, ramps, steps) and the obstacles
+// (sim::Obstacles), and what the view draws (for_each_piece).
+//
+//     world::World world(library, shapes, flight_settings);
+//     world.reset(seed, start_distance);           // a new game
+//     world.advance(plane_distance);               // before each step
+//     sim::Simulation simulation(seed, flight_settings, start_distance, world.environment());
+//
+// Nothing is allocated after construction; positions are f64 along z, f32
+// within a block (relative to its start).
+
+// The reaction time classes' times (A3), in seconds: large, normal, serré,
+// réflexe. The one place to tune them (C09).
+inline constexpr std::array<f32, kReactionCount> kReactionTimes = {1.0f, 0.7f, 0.5f, 0.35f};
+
+// The most difficult segment allowed from `from` metres into a game on.
+struct DifficultyStep {
+    f64 from = 0.0;
+    u8  max  = 5;
+};
+
+// Everything that shapes the assembly, in data (C09 will tune it).
+struct WorldSettings {
+    std::array<f32, kReactionCount> reaction_times = kReactionTimes;
+
+    // The ring covers this much behind the plane and ahead of it (the end of
+    // the distance fog, with a margin).
+    f64 behind = 200.0;
+    f64 ahead  = 1700.0;
+
+    // A calm start (A5, rule 8): nothing to dodge for this long.
+    f32 lead_in = 2.5f; // seconds
+
+    // Junctions (B2). The first row of a junction comes this long after the
+    // last row of a segment; a roof that does not go on ends this long
+    // after it (then the plane falls, Flight's own time).
+    f32 junction_start = 0.25f;
+    f32 roof_end       = 0.3f;
+    // Breathing between two segments, by the more intense of the two (calm,
+    // steady, intense); longer between two intense ones; plus up to
+    // `breath_jitter`, seeded.
+    std::array<f32, 3> breath               = {0.6f, 1.0f, 1.5f};
+    f32                breath_after_intense = 2.5f;
+    f32                breath_jitter        = 0.4f;
+    // When there is no segment to place (a script that ended): this long of
+    // nothing.
+    f32 rest = 3.0f;
+
+    // Variety and rhythm (A5, rules 5 and 6): never one of the last `recent`
+    // families again; a calm segment after two intense ones, and at least
+    // every `calm_every` seconds.
+    u32 recent     = 6;
+    f32 calm_every = 25.0f;
+
+    // A simple difficulty by distance for C07 (C09 replaces it): 1-2 at
+    // first, up to 3 after 1 km, up to 5 after 3 km.
+    std::array<DifficultyStep, 3> difficulty = {{{0.0, 2}, {1000.0, 3}, {3000.0, 5}}};
+
+    [[nodiscard]] f32 reaction_time(Reaction reaction) const noexcept {
+        return reaction_times.at(static_cast<usize>(reaction));
+    }
+};
+
+// What the view draws, and the gallery shows: one model placed in the world.
+enum class PieceKind : u8 {
+    Tower,            // ## : a tower-obstacle
+    Ramp,             // /  : a long building's ramp
+    Roof,             // == : a section of a long building
+    Step,             // 1 2: a step of a stair
+    Mast,             // A on the floor (from a low tower in the fog)
+    RoofMast,         // A on a roof
+    WaterTank,        // W
+    Helicopter,       // H
+    LoadedHelicopter, // h
+    Crane,            // G : the crane, its mast beside the grid
+};
+
+struct Piece {
+    PieceKind        kind = PieceKind::Tower;
+    AssetId          model;
+    u32              variant = 0;
+    Vec3d            position; // the model's base (its origin)
+    sim::QuarterTurn turn    = sim::QuarterTurn::None;
+    f32              stretch = 1.0f; // along z (the sections of a long building)
+    sim::ObstacleId  obstacle;       // what the simulation collides with; none for surfaces
+};
+
+// The models the world places, from the catalog (tools/assets/models.mjs).
+namespace models {
+inline constexpr AssetId kTower            = asset_id("tower.obstacle");
+inline constexpr AssetId kRamp             = asset_id("tower.ramp");
+inline constexpr AssetId kRoof             = asset_id("tower.roof");
+inline constexpr AssetId kStep             = asset_id("tower.step");
+inline constexpr AssetId kMast             = asset_id("obstacle.mast");
+inline constexpr AssetId kRoofMast         = asset_id("obstacle.roof-mast");
+inline constexpr AssetId kWaterTank        = asset_id("obstacle.water-tank");
+inline constexpr AssetId kCrane            = asset_id("obstacle.tower-crane");
+inline constexpr AssetId kHelicopter       = asset_id("obstacle.helicopter");
+inline constexpr AssetId kLoadedHelicopter = asset_id("obstacle.helicopter-load");
+} // namespace models
+
+inline constexpr usize kMaxBlockRows      = kMaxSegmentRows + 3; // and the junction's
+inline constexpr usize kMaxBlockObstacles = 64;
+inline constexpr usize kMaxBlockPieces    = 256;
+// Placed blocks at once: enough to cover `behind` and `ahead` with the
+// shortest segments at the top speed.
+inline constexpr usize kRingSize = 12;
+
+inline constexpr i32 kNoSegment = -1;
+
+// A placed block: a junction (B2) then a segment, or a junction then a
+// rest. Rows are along z from `start`; a row's surfaces hold until the next
+// row (the next block's first row after the last one).
+struct Block {
+    u64                              rank          = 0; // since the reset: 0 is the lead-in
+    i32                              segment       = kNoSegment; // in the library
+    f64                              start         = 0.0;        // z of the first row
+    f64                              end           = 0.0;        // z of the next block's first row
+    Seconds                          time          = 0.0;        // planned flying time at `start`
+    Reaction                         reaction      = Reaction::Normal;
+    Intensity                        intensity     = Intensity::Calm;
+    u8                               junction_rows = 0; // the first rows are the junction's
+    u8                               row_count     = 0;
+    std::array<f32, kMaxBlockRows>   row_z{}; // relative to start
+    std::array<Cells, kMaxBlockRows> rows{};
+
+    u16                                           obstacle_count = 0;
+    std::array<sim::Obstacle, kMaxBlockObstacles> obstacles{};
+    std::array<f64, kMaxBlockObstacles>           fronts{}; // z extent of each
+    std::array<f64, kMaxBlockObstacles>           backs{};
+
+    u16                                piece_count = 0;
+    std::array<Piece, kMaxBlockPieces> pieces{};
+
+    [[nodiscard]] f64 z(usize row) const noexcept {
+        return start + static_cast<f64>(row_z.at(row));
+    }
+    [[nodiscard]] std::span<const Piece> placed() const noexcept {
+        return {pieces.data(), piece_count};
+    }
+    // The row whose surfaces hold at `z` (the last one at or before it).
+    [[nodiscard]] usize row_at(f64 z) const noexcept;
+};
+
+class World final : public sim::Ground, public sim::Obstacles {
+public:
+    // All four must outlive the world.
+    World(const SegmentLibrary& library, const sim::ShapeTable& shapes,
+          const sim::FlightSettings& flight, const WorldSettings& settings = {});
+    World(const World&)            = delete;
+    World(World&&)                 = delete;
+    World& operator=(const World&) = delete;
+    World& operator=(World&&)      = delete;
+    ~World()                       = default;
+
+    // A new game: the world of `seed`, the plane starting at
+    // `start_distance`. Assembles what is ahead.
+    void reset(u64 seed, f64 start_distance) noexcept;
+    // A fixed sequence of segments (tests, the validator, the gallery), then
+    // rests only; `seed` picks the models' variants.
+    void reset_script(std::span<const SegmentIndex> script, f64 start_distance,
+                      u64 seed = 0) noexcept;
+    // Recycles the blocks left behind, assembles ahead (call before each step).
+    void advance(f64 plane_distance) noexcept;
+
+    // sim::Ground: the floor (0), a roof, a ramp, a step.
+    [[nodiscard]] f32 surface(i32 lane, f64 z) const noexcept override;
+    // sim::Obstacles: towers, masts, tanks, helicopters, crane jibs.
+    [[nodiscard]] usize            gather(f64 from, f64 to, Seconds time,
+                                          std::span<sim::Obstacle> out) const noexcept override;
+    [[nodiscard]] sim::Environment environment() const noexcept {
+        return {.ground = this, .obstacles = this, .shapes = shapes_};
+    }
+
+    // The placed blocks, in order along z.
+    template <typename Visit>
+    void for_each_block(const Visit& visit) const {
+        for (u64 rank = first_rank_; rank < first_rank_ + count_; ++rank) {
+            visit(blocks_.at(rank % kRingSize));
+        }
+    }
+    // Every piece of the blocks between `from` and `to` (z): the view's and
+    // the gallery's. A piece may reach a little beyond its block.
+    template <typename Visit>
+    void for_each_piece(f64 from, f64 to, const Visit& visit) const {
+        for_each_block([&](const Block& block) {
+            if (block.end >= from && block.start <= to) {
+                for (const Piece& piece : block.placed()) {
+                    visit(piece);
+                }
+            }
+        });
+    }
+    // The block that holds `z`, if it is placed.
+    [[nodiscard]] const Block* block_at(f64 z) const noexcept;
+
+    [[nodiscard]] u64                        seed() const noexcept { return seed_; }
+    [[nodiscard]] const SegmentLibrary&      library() const noexcept { return *library_; }
+    [[nodiscard]] const sim::ShapeTable&     shapes() const noexcept { return *shapes_; }
+    [[nodiscard]] const sim::FlightSettings& flight() const noexcept { return flight_; }
+    [[nodiscard]] const WorldSettings&       settings() const noexcept { return settings_; }
+    [[nodiscard]] const Heights&             heights() const noexcept { return heights_; }
+    [[nodiscard]] f64 start_distance() const noexcept { return start_distance_; }
+    // Where the plane is planned to be after `time` seconds of play, without
+    // any bump (B3): the speed curve of the flight settings.
+    [[nodiscard]] f64 planned_distance(Seconds time) noexcept;
+
+private:
+    void              clear(f64 start_distance, u64 seed) noexcept;
+    void              place_lead_in() noexcept;
+    void              place_next() noexcept;
+    [[nodiscard]] i32 choose(u64 rank, f64 at) noexcept;
+    void              add_row(Block& block, Seconds time, const Cells& cells) noexcept;
+    // Lays out the junction's rows before `segment` (none: a rest); returns
+    // the time the segment starts at (its rows' gaps count from there).
+    [[nodiscard]] Seconds junction(Block& block, const Segment* segment) noexcept;
+    void                  lay_out(Block& block) noexcept;
+    void                  lay_out_row(Block& block, usize row, Random& random) noexcept;
+    void add_obstacle(Block& block, PieceKind kind, AssetId model, u32 variant, Vec3d front,
+                      sim::QuarterTurn turn) noexcept;
+    void add_surface(Block& block, i32 lane, usize first, usize last) noexcept;
+
+    const SegmentLibrary*  library_;
+    const sim::ShapeTable* shapes_;
+    sim::FlightSettings    flight_;
+    WorldSettings          settings_;
+    Heights                heights_;
+
+    // The models: variants and depths (Kit, in world.cpp).
+    std::vector<u32>   roof_variants_; // tower.roof's variants, longest first
+    std::vector<f32>   roof_depths_;
+    u32                tower_variants_      = 1;
+    u32                helicopter_variants_ = 1;
+    u32                mast_variants_       = 1;
+    std::array<f32, 2> crane_mast_x_{}; // the mast's x in the crane's model, by variant
+    f32                step_depth_ = 50.0f;
+
+    // The families of the segments (variants share one), and the ones this
+    // world may pick (its biome).
+    std::vector<u16>          family_of_;
+    std::vector<SegmentIndex> eligible_;
+    std::vector<SegmentIndex> candidates_; // reserved: choosing never allocates
+    std::vector<u32>          weights_;
+
+    std::vector<Block> blocks_; // the ring, kRingSize
+    u64                first_rank_ = 0;
+    u64                count_      = 0;
+
+    u64 seed_           = 0;
+    f64 start_distance_ = 0.0;
+
+    // The script (reset_script), if any.
+    std::array<SegmentIndex, 64> script_{};
+    usize                        script_size_ = 0;
+    bool                         scripted_    = false;
+
+    // The assembly so far: the last row's planned time, the last segments'
+    // families and intensities, when the last calm one was.
+    Seconds            last_row_time_ = 0.0;
+    Portal             exit_;
+    Intensity          last_intensity_ = Intensity::Calm;
+    u32                intense_run_    = 0;
+    Seconds            last_calm_time_ = 0.0;
+    std::array<i32, 8> recent_families_{};
+    i32                last_segment_ = kNoSegment;
+
+    // The plan (B3): the planned distance after plan_ticks_ steps.
+    u64 plan_ticks_    = 0;
+    f64 plan_distance_ = 0.0;
+};
+
+} // namespace g2t::world

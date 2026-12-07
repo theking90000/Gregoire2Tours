@@ -743,10 +743,90 @@ toits, rythme) ; aucun tronçon n'est recopié d'un jeu existant.
 
 ## Interfaces
 
-À compléter au fil des tâches. Réutilise : `sim::Ground` (`ground.hpp`),
-`sim::Obstacles` / `Obstacle` / `ShapeTable` (`collision.hpp`), `Flight::perch`,
-`rules::Game` et `Environment`, la grille `lanes.hpp` / `lanes.mjs`, la vue couloirs
-de la galerie (`tools/gallery/lanes.html`), l'atelier C22 (`docs/GUIDE-MODELES.md`).
+Réutilise : `sim::Ground` (`ground.hpp`), `sim::Obstacles` / `Obstacle` / `ShapeTable`
+(`collision.hpp`), `Flight::perch`, `rules::Game` et `Environment`, la grille
+`lanes.hpp` / `lanes.mjs`, la vue couloirs de la galerie (`tools/gallery/lanes.html`),
+l'atelier C22 (`docs/GUIDE-MODELES.md`).
+
+### Hasard (`g2t/core/random.hpp`, T3)
+
+`mix64(x)` et `mix64(seed, valeur)` (splitmix64) et un petit générateur `Random`
+(`next()`, `below(n)`, `unit()`). Les deux anciennes copies (décor de démo, seed des
+parties dans `rules`) l'utilisent : mêmes nombres qu'avant.
+
+### Tronçons (`g2t/world/segment.hpp`, T3)
+
+```cpp
+auto library = world::SegmentLibrary::parse(json, "segments.json", flight_settings);
+if (!library) log::error("{}", library.error().message); // tronçon, rangée, couloir, raison
+const world::Segment& s = (*library)[index];             // id, family, variant, idea, motifs,
+                                                         // difficulty, intensity, reaction,
+                                                         // rows (depuis l'avion), entry, exit
+```
+
+- Le JSON (`assets/world/segments.json`, écrit par `just segments`) : `version`,
+  `world` (hauteurs de `tools/assets/cimes.mjs` : coupe, toit, marches, rampe, bas des
+  hélicos, de la charge), `segments` (chaque rangée : `gap` en secondes et trois
+  cases dans la notation, `"##"`, `"=A"`, `"==o"`).
+- Le toit et les marches viennent de `sim::Lanes` (`upper_height − ground_height`, un
+  tiers, deux tiers) : le JSON doit dire la même chose, sinon erreur.
+- **Entrée et sortie** (`Portal` : couloirs sur un toit, couloirs ouverts) : calculées
+  par le jeu à la lecture, depuis la première et la dernière rangée (plutôt qu'écrites
+  par l'outil JS : une seule vérité, le C++).
+- Refusé à la lecture, avec un message lisible : lettre inconnue, case mal formée,
+  `## ## ##`, rampe sans toit derrière ou suivie de moins de 1,2 s (sa pente à la
+  vitesse de départ), escalier autre que `1` puis `2` puis toit, objet sur une rampe ou
+  une marche, château d'eau ailleurs que sur un toit, flèche de grue qui ne part pas
+  d'un couloir extérieur (une ou deux cases `G` côte à côte, à une même hauteur), écart
+  sous 0,35 s, plus de 16 rangées ou de 14 s.
+
+### Le monde (`g2t/world/world.hpp`, T3)
+
+```cpp
+world::World world(library, shapes, flight_settings);      // tout doit lui survivre
+world.reset(seed, start_distance);   // une partie : la suite de tronçons de cette seed
+world.advance(plane_distance);       // avant chaque pas : recycle derrière, assemble devant
+sim::Simulation sim(seed, flight_settings, start_distance, world.environment());
+world.for_each_piece(from, to, [](const world::Piece& p) { /* modèle, variante, position,
+                                                              quart de tour, étirement */ });
+world.reset_script(indices, start);  // une suite fixée (tests, validateur, galerie)
+rules::Game game(seed, flight, world, collision, rules_settings); // la partie tient le monde
+```
+
+- `World` **est** un `sim::Ground` (plancher 0, toit +36, rampe linéaire sur 180 m,
+  marches +12 et +24) et un `sim::Obstacles` (identifiants croissants le long de z).
+- Un **bloc** placé = un raccord puis un tronçon (ou un repos). Anneau de 12 blocs,
+  tableaux de capacité fixe : `advance`, `gather`, `surface` n'allouent jamais.
+  Positions de départ en `f64`, rangées en `f32` relatives au bloc.
+- **Secondes → mètres** : `planned_distance(t)` refait exactement le calcul de
+  `Flight::advance` (pas fixe, `FlightSettings::speed_at`) : sans heurt, l'avion passe
+  une rangée exactement à son heure.
+- **Placement des objets** : la face avant de la boîte d'un objet est sur sa rangée ;
+  tours et mâts du plancher partent de la coupe (−260 m), objets d'un toit posés sur
+  le toit, hélicos à +14,5 m (porteur : charge à +2 m) nez vers l'avion, grue : mât à
+  10 m du bord de la grille du côté de sa flèche, position du mât lue dans ses boîtes
+  de collision. Les tailles des modèles (sections de 60, 90, 120 m, marches) sont lues
+  dans la table des formes : aucun nombre recopié.
+- **Raccord** (B2) : sa première rangée continue les toits du tronçon précédent ; les
+  toits que le suivant ne continue pas s'arrêtent 0,3 s plus loin (chute calculée avec
+  la gravité de `FlightSettings`) ; une rampe monte vers chaque couloir où le suivant
+  commence sur un toit, au plus tôt après la chute, le changement de couloir et un `tr`
+  normal, et au moins 1,2 s avant la première rangée du tronçon ; respiration de 0,6 /
+  1,0 / 1,5 s selon l'intensité (2,5 s entre deux intenses) plus jusqu'à 0,4 s seedés.
+- **Choix** (B3) : `mix64(seed, rang)` ; difficulté 1–2 puis 3 après 1 km, 5 après
+  3 km ; pas une des 6 dernières familles (une variante a la famille de sa base) ;
+  calme au départ, après deux intenses et au moins toutes les 25 s ; préférence pour
+  un changement d'intensité et de nouveaux motifs ; règles relâchées une à une si la
+  bibliothèque est trop petite. Réglages : `WorldSettings`.
+
+**Points de la conception tranchés par les tests (T3)** :
+- **Marche de 12 m de face** (question 3) : l'avion monte l'escalier `1`, `2`, toit
+  sans aucun contact, à 150 comme à 275 m/s (le ventre est à 12,45 m, la tolérance de
+  marche de C06 fait le reste) : on garde des marches de 12 m.
+- **Se poser sur un mât qui sort du brouillard** (question 2) : sa boîte part du
+  plancher ; retomber dessus est un « posé » (`landed`, face du dessus), pas un heurt.
+  Sur 60 instants de saut essayés devant une barrière de mâts, 15 passent au-dessus
+  et 20 se posent dessus.
 
 ## Tâches
 
@@ -772,7 +852,7 @@ de la galerie (`tools/gallery/lanes.html`), l'atelier C22 (`docs/GUIDE-MODELES.m
   collision réglées. *(critère : `just assets` et `just test` passent ; la galerie
   montre chaque modèle avec l'avion et la grille)*
 - [x] ⏸ **Pause : l'utilisateur valide le style des modèles dans la galerie.**
-- [ ] T3 — **Module `world`** : format et lecture des tronçons, entrées et sorties,
+- [x] T3 — **Module `world`** : format et lecture des tronçons, entrées et sorties,
   assemblage seedé avec transitions, fenêtre glissante recyclée, `Ground` et
   `Obstacles` du monde pour la simulation. *(critère : tests sans rendu : même seed =
   même monde, zéro allocation par pas, raccords respectés, toits et obstacles bien

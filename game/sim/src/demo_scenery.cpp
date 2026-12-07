@@ -1,4 +1,5 @@
 #include <g2t/core/math/scalar.hpp>
+#include <g2t/core/random.hpp>
 #include <g2t/sim/demo_scenery.hpp>
 
 #include <array>
@@ -8,18 +9,10 @@ namespace g2t::sim {
 
 namespace {
 
-// A well-mixed 64-bit hash (splitmix64): the "random" choices of the
-// pattern, identical on every run and every platform.
-[[nodiscard]] constexpr u64 mix(u64 x) noexcept {
-    x += 0x9E37'79B9'7F4A'7C15ull;
-    x = (x ^ (x >> 30u)) * 0xBF58'476D'1CE4'E5B9ull;
-    x = (x ^ (x >> 27u)) * 0x94D0'49BB'1331'11EBull;
-    return x ^ (x >> 31u);
-}
-
-// A number in [0, count) for a block and a purpose.
+// A number in [0, count) for a block and a purpose: the "random" choices
+// of the pattern, identical on every run and every platform.
 [[nodiscard]] constexpr u32 pick(i64 block, u64 salt, u32 count) noexcept {
-    return static_cast<u32>(mix(static_cast<u64>(block) * 0x1'0000'0001ull + salt) % count);
+    return static_cast<u32>(mix64(static_cast<u64>(block) * 0x1'0000'0001ull + salt) % count);
 }
 
 // In [0, 1).

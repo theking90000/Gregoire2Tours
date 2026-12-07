@@ -1,6 +1,7 @@
 #include <g2t/core/assert.hpp>
 #include <g2t/core/log.hpp>
 #include <g2t/core/math/scalar.hpp>
+#include <g2t/core/random.hpp>
 #include <g2t/rules/game.hpp>
 
 #include <algorithm>
@@ -9,14 +10,6 @@
 namespace g2t::rules {
 
 namespace {
-
-// A well-mixed 64-bit hash (splitmix64): each game's seed from the first.
-[[nodiscard]] constexpr u64 mix(u64 x) noexcept {
-    x += 0x9E37'79B9'7F4A'7C15ull;
-    x = (x ^ (x >> 30u)) * 0xBF58'476D'1CE4'E5B9ull;
-    x = (x ^ (x >> 27u)) * 0x94D0'49BB'1331'11EBull;
-    return x ^ (x >> 31u);
-}
 
 void log_contact(const sim::Contact& contact, std::string_view what) noexcept {
     if (contact.source == sim::ContactSource::Obstacle) {
@@ -40,6 +33,16 @@ Game::Game(u64 seed, const sim::FlightSettings& flight, sim::Environment environ
     previous_ = current_;
 }
 
+Game::Game(u64 seed, const sim::FlightSettings& flight, world::World& world,
+           const sim::CollisionSettings& collision, const RulesSettings& settings,
+           f64 start_distance)
+    : first_seed_(seed), flight_(flight), environment_(world.environment()), world_(&world),
+      collision_(collision), settings_(settings), start_distance_(start_distance),
+      simulation_(seed, flight, start_distance, environment_, collision) {
+    start_game(0);
+    previous_ = current_;
+}
+
 void Game::start_game(u32 game) noexcept {
     const u64     tick  = current_.tick;
     const Seconds time  = current_.time;
@@ -47,8 +50,11 @@ void Game::start_game(u32 game) noexcept {
     current_.tick       = tick;
     current_.time       = time;
     current_.game       = game;
-    current_.seed       = game == 0 ? first_seed_ : mix(first_seed_ + game);
+    current_.seed       = game == 0 ? first_seed_ : mix64(first_seed_ + game);
     current_.start_time = time;
+    if (world_ != nullptr) {
+        world_->reset(current_.seed, start_distance_); // this game's world
+    }
     simulation_ =
         sim::Simulation(current_.seed, flight_, start_distance_, environment_, collision_);
     if (game > 0) {
@@ -131,6 +137,9 @@ void Game::forward(sim::Command command) noexcept {
 }
 
 void Game::fly(Seconds dt) noexcept {
+    if (world_ != nullptr) {
+        world_->advance(simulation_.current().flight.distance);
+    }
     simulation_.step(dt, current_.speed_scale);
     const sim::State& state = simulation_.current();
     if (state.paused) {

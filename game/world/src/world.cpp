@@ -1,0 +1,642 @@
+#include <g2t/core/assert.hpp>
+#include <g2t/core/fixed_step.hpp>
+#include <g2t/core/math/box.hpp>
+#include <g2t/core/math/scalar.hpp>
+#include <g2t/core/random.hpp>
+#include <g2t/world/world.hpp>
+
+#include <algorithm>
+#include <bit>
+#include <cmath>
+#include <numeric>
+#include <utility>
+
+namespace g2t::world {
+
+namespace {
+
+// Obstacle ids: a block's rank, then its obstacle's index, so that they grow
+// along z (gather gives them in increasing order).
+constexpr u32 kIdsPerBlock = 256;
+
+// Salts of the seeded choices of a block.
+constexpr u64 kChoiceSalt   = 1;
+constexpr u64 kModelSalt    = 2;
+constexpr u64 kBreathSalt   = 3;
+constexpr u64 kSaltsPerRank = 4;
+
+// A crane's mast stands this far beside the grid's outer edge.
+constexpr f64 kCraneMargin = 10.0;
+
+// A section of a long building may stretch (or shrink) this much rather
+// than leave a short gap.
+constexpr f64 kMaxStretch = 1.25;
+
+[[nodiscard]] u32 variant_count(const sim::ShapeTable& shapes, AssetId model) noexcept {
+    const auto first = shapes.find(model, 0);
+    if (!first) {
+        return 0;
+    }
+    u32 count = 1;
+    while (count < 32 && shapes.find(model, count) != first) {
+        ++count;
+    }
+    return count;
+}
+
+[[nodiscard]] bool is_raised(Surface surface) noexcept {
+    return surface == Surface::Roof || surface == Surface::Ramp || surface == Surface::LowStep ||
+           surface == Surface::HighStep;
+}
+
+// How many lanes apart the nearest open lanes of two portals are.
+[[nodiscard]] i32 lane_shift(u8 from, u8 to) noexcept {
+    i32 best = sim::kLaneCount;
+    for (i32 a = 0; a < sim::kLaneCount; ++a) {
+        for (i32 b = 0; b < sim::kLaneCount; ++b) {
+            if ((from & (1u << static_cast<u32>(a))) != 0 &&
+                (to & (1u << static_cast<u32>(b))) != 0) {
+                best = std::min(best, std::abs(a - b));
+            }
+        }
+    }
+    return best == sim::kLaneCount ? 0 : best;
+}
+
+[[nodiscard]] bool shares_motif(const Segment& a, const Segment& b) noexcept {
+    return std::ranges::any_of(a.motifs, [&](const std::string& motif) {
+        return std::ranges::find(b.motifs, motif) != b.motifs.end();
+    });
+}
+
+[[nodiscard]] bool in_biome(const Segment& segment) noexcept {
+    return std::ranges::any_of(
+        segment.biomes, [](const std::string& biome) { return biome == "cimes" || biome == "*"; });
+}
+
+// An index into `weights`, with a chance proportional to its weight.
+[[nodiscard]] usize weighted_pick(Random& random, std::span<const u32> weights) noexcept {
+    u32 pick = random.below(std::accumulate(weights.begin(), weights.end(), 0u));
+    for (usize i = 0; i < weights.size(); ++i) {
+        if (pick < weights[i]) {
+            return i;
+        }
+        pick -= weights[i];
+    }
+    return weights.size() - 1;
+}
+
+} // namespace
+
+usize Block::row_at(f64 z) const noexcept {
+    const f64 along = z - start;
+    for (usize row = row_count; row > 0; --row) {
+        if (static_cast<f64>(row_z.at(row - 1)) <= along) {
+            return row - 1;
+        }
+    }
+    return 0;
+}
+
+World::World(const SegmentLibrary& library, const sim::ShapeTable& shapes,
+             const sim::FlightSettings& flight, const WorldSettings& settings)
+    : library_(&library), shapes_(&shapes), flight_(flight), settings_(settings),
+      heights_(library.heights()) {
+    G2T_ASSERT(std::fabs(heights_.roof - (flight.lanes.upper_height - flight.lanes.ground_height)) <
+                   0.01f,
+               "the segments' roof is the flight grid's upper floor");
+
+    // The models' variants and sizes, from their collision boxes (the
+    // catalog's): nothing about them is copied here.
+    const u32 roofs = variant_count(shapes, models::kRoof);
+    for (u32 variant = 0; variant < roofs; ++variant) {
+        roof_variants_.push_back(variant);
+    }
+    const auto depth = [&](AssetId model, u32 variant) {
+        const auto shape = shapes.find(model, variant);
+        return shape ? shapes.bounds(*shape).size().z : 0.0f;
+    };
+    std::ranges::sort(roof_variants_, [&](u32 a, u32 b) {
+        return depth(models::kRoof, a) > depth(models::kRoof, b);
+    });
+    for (const u32 variant : roof_variants_) {
+        roof_depths_.push_back(depth(models::kRoof, variant));
+    }
+    if (const auto step = shapes.find(models::kStep, 0)) {
+        step_depth_ = shapes.bounds(*step).size().z;
+    }
+    tower_variants_      = std::max(1u, variant_count(shapes, models::kTower));
+    helicopter_variants_ = std::max(1u, variant_count(shapes, models::kHelicopter));
+    mast_variants_       = std::max(1u, variant_count(shapes, models::kMast));
+    for (u32 variant = 0; variant < crane_mast_x_.size(); ++variant) {
+        // The mast is the box that goes down to the model's base.
+        if (const auto crane = shapes.find(models::kCrane, variant)) {
+            const auto boxes = shapes.boxes(*crane);
+            const auto mast  = std::ranges::min_element(
+                boxes, [](const Box& a, const Box& b) { return a.min.y < b.min.y; });
+            crane_mast_x_.at(variant) = mast->center().x;
+        }
+    }
+
+    // Families: variants of a segment share their base's.
+    const std::span<const Segment> segments = library.segments();
+    family_of_.resize(segments.size());
+    for (usize i = 0; i < segments.size(); ++i) {
+        family_of_[i] = static_cast<u16>(i);
+        for (usize j = 0; j < i; ++j) {
+            if (segments[j].family == segments[i].family) {
+                family_of_[i] = family_of_[j];
+                break;
+            }
+        }
+        if (in_biome(segments[i])) {
+            eligible_.push_back(static_cast<SegmentIndex>(i));
+        }
+    }
+    candidates_.reserve(segments.size());
+    weights_.reserve(segments.size());
+    blocks_.resize(kRingSize);
+}
+
+f64 World::planned_distance(Seconds time) noexcept {
+    if (time <= 0.0) {
+        return start_distance_ + (static_cast<f64>(flight_.start_speed) * time);
+    }
+    const auto ticks = static_cast<u64>(std::floor(time / kStep));
+    if (ticks < plan_ticks_) { // back in time: plan again from the start
+        plan_ticks_    = 0;
+        plan_distance_ = start_distance_;
+    }
+    // As Flight::advance does: the speed after each step, times the step.
+    while (plan_ticks_ < ticks) {
+        ++plan_ticks_;
+        plan_distance_ +=
+            static_cast<f64>(flight_.speed_at(static_cast<Seconds>(plan_ticks_) * kStep)) * kStep;
+    }
+    const Seconds within = time - (static_cast<Seconds>(ticks) * kStep);
+    return plan_distance_ +
+           (static_cast<f64>(flight_.speed_at(static_cast<Seconds>(ticks + 1) * kStep)) * within);
+}
+
+void World::clear(f64 start_distance, u64 seed) noexcept {
+    seed_           = seed;
+    start_distance_ = start_distance;
+    first_rank_     = 0;
+    count_          = 0;
+    plan_ticks_     = 0;
+    plan_distance_  = start_distance;
+    last_row_time_  = 0.0;
+    exit_           = {};
+    last_intensity_ = Intensity::Calm;
+    intense_run_    = 0;
+    last_calm_time_ = 0.0;
+    recent_families_.fill(kNoSegment);
+    last_segment_ = kNoSegment;
+    script_size_  = 0;
+    scripted_     = false;
+}
+
+void World::reset(u64 seed, f64 start_distance) noexcept {
+    clear(start_distance, seed);
+    place_lead_in();
+    advance(start_distance);
+}
+
+void World::reset_script(std::span<const SegmentIndex> script, f64 start_distance,
+                         u64 seed) noexcept {
+    clear(start_distance, seed);
+    G2T_ASSERT(script.size() <= script_.size(), "a script of 64 segments at most");
+    script_size_ = std::min(script.size(), script_.size());
+    std::copy_n(script.begin(), script_size_, script_.begin());
+    scripted_ = true;
+    place_lead_in();
+    advance(start_distance);
+}
+
+void World::advance(f64 plane_distance) noexcept {
+    while (count_ > 1 &&
+           blocks_.at(first_rank_ % kRingSize).end < plane_distance - settings_.behind) {
+        ++first_rank_;
+        --count_;
+    }
+    while (count_ < kRingSize && blocks_.at((first_rank_ + count_ - 1) % kRingSize).end <
+                                     plane_distance + settings_.ahead) {
+        place_next();
+    }
+}
+
+void World::place_lead_in() noexcept {
+    Block& block         = blocks_.at(0);
+    block.rank           = 0;
+    block.segment        = kNoSegment;
+    block.start          = start_distance_ - settings_.behind;
+    block.time           = 0.0;
+    block.reaction       = Reaction::Normal;
+    block.intensity      = Intensity::Calm;
+    block.row_count      = 1;
+    block.junction_rows  = 1;
+    block.row_z.at(0)    = 0.0f;
+    block.rows.at(0)     = {};
+    block.obstacle_count = 0;
+    block.piece_count    = 0;
+    // The next block's first row comes when the lead-in is over.
+    last_row_time_ = static_cast<Seconds>(settings_.lead_in - settings_.junction_start);
+    block.end      = planned_distance(settings_.lead_in);
+    count_         = 1;
+}
+
+i32 World::choose(u64 rank, f64 at) noexcept {
+    const std::span<const Segment> segments = library_->segments();
+    u8                             hardest  = 5;
+    for (const DifficultyStep& step : settings_.difficulty) {
+        if (at >= step.from) {
+            hardest = step.max;
+        }
+    }
+    const Seconds now       = last_row_time_ + settings_.junction_start;
+    const bool    need_calm = rank == 1 || intense_run_ >= 2 ||
+                              now - last_calm_time_ > static_cast<Seconds>(settings_.calm_every);
+    const auto    recent = std::span(recent_families_)
+                               .first(std::min<usize>(settings_.recent, recent_families_.size()));
+
+    // The strictest choice first, loosened until something fits (a small
+    // library cannot keep every rule): repeats, then the calm, then the
+    // difficulty.
+    const auto allowed = [&](SegmentIndex index, u32 loosen) {
+        const Segment& segment = segments[index];
+        const bool     repeated =
+            std::ranges::find(recent, static_cast<i32>(family_of_.at(index))) != recent.end();
+        return (loosen >= 1 || !repeated) &&
+               (loosen >= 2 || !need_calm || segment.intensity == Intensity::Calm) &&
+               (loosen >= 3 ||
+                (segment.difficulty <= hardest && std::cmp_not_equal(index, last_segment_)));
+    };
+    for (u32 loosen = 0; loosen < 4 && candidates_.empty(); ++loosen) {
+        for (const SegmentIndex index : eligible_) {
+            if (allowed(index, loosen)) {
+                candidates_.push_back(index);
+            }
+        }
+    }
+    if (candidates_.empty()) {
+        return kNoSegment;
+    }
+
+    // Weighted: a change of intensity, and new motifs, are preferred.
+    weights_.clear();
+    for (const SegmentIndex index : candidates_) {
+        u32 weight = segments[index].intensity == last_intensity_ ? 2 : 4;
+        if (last_segment_ != kNoSegment &&
+            shares_motif(segments[index], segments[static_cast<usize>(last_segment_)])) {
+            weight = std::max(1u, weight / 2);
+        }
+        weights_.push_back(weight);
+    }
+    Random    random(mix64(seed_, (rank * kSaltsPerRank) + kChoiceSalt));
+    const i32 found = candidates_.at(weighted_pick(random, weights_));
+    candidates_.clear();
+    return found;
+}
+
+void World::add_row(Block& block, Seconds time, const Cells& cells) noexcept {
+    const usize row     = block.row_count++;
+    block.row_z.at(row) = static_cast<f32>(planned_distance(time) - block.start);
+    block.rows.at(row)  = cells;
+}
+
+Seconds World::junction(Block& block, const Segment* segment) noexcept {
+    const Seconds   t0        = block.time;
+    const Portal    entry     = segment != nullptr ? segment->entry : Portal{};
+    const Intensity intensity = block.intensity;
+
+    // The roofs of the last segment go on; those the next one does not
+    // continue end, and the plane falls (under the fall's gravity).
+    Cells cells{};
+    for (usize lane = 0; lane < cells.size(); ++lane) {
+        cells.at(lane).surface = exit_.roof.at(lane) ? Surface::Roof : Surface::Floor;
+    }
+    add_row(block, t0, cells);
+    Seconds ready   = t0;
+    bool    dropped = false;
+    for (usize lane = 0; lane < cells.size(); ++lane) {
+        if (exit_.roof.at(lane) && !entry.roof.at(lane)) {
+            cells.at(lane).surface = Surface::Floor;
+            dropped                = true;
+        }
+    }
+    if (dropped) {
+        const Seconds end = t0 + settings_.roof_end;
+        add_row(block, end, cells);
+        ready = end + std::sqrt(2.0 * static_cast<f64>(heights_.roof) /
+                                static_cast<f64>(flight_.fall_gravity()));
+    }
+
+    // Breathing, and time to move to the next one's open lanes.
+    const Seconds shift =
+        static_cast<Seconds>(flight_.lane_change_time) * lane_shift(exit_.open, entry.open);
+    Random  random(mix64(seed_, (block.rank * kSaltsPerRank) + kBreathSalt));
+    Seconds breath = settings_.breath.at(static_cast<usize>(std::max(last_intensity_, intensity)));
+    if (last_intensity_ == Intensity::Intense && intensity == Intensity::Intense) {
+        breath = settings_.breath_after_intense;
+    }
+    breath += static_cast<Seconds>(settings_.breath_jitter * random.unit());
+    Seconds start = std::max(t0 + breath, ready + shift);
+
+    // Ramps up to the roofs the next one starts on: time to reach the ramp's
+    // lane, then its whole slope before the segment's first row (its roof).
+    bool ramps = false;
+    for (usize lane = 0; lane < cells.size(); ++lane) {
+        if (entry.roof.at(lane) && !exit_.roof.at(lane)) {
+            cells.at(lane).surface = Surface::Ramp;
+            ramps                  = true;
+        }
+    }
+    if (ramps) {
+        const Seconds foot = std::max(
+            t0 + settings_.roof_end,
+            ready + shift + static_cast<Seconds>(settings_.reaction_time(Reaction::Normal)));
+        add_row(block, foot, cells);
+        const auto first = static_cast<Seconds>(segment->rows.front().gap);
+        start = std::max(start, foot + (heights_.ramp_length / flight_.start_speed) - first);
+    }
+    if (segment == nullptr) {
+        start = std::max(ready, t0 + static_cast<Seconds>(settings_.rest));
+    }
+    block.junction_rows = block.row_count;
+    return start;
+}
+
+void World::place_next() noexcept {
+    const u64     rank  = first_rank_ + count_;
+    Block&        block = blocks_.at(rank % kRingSize);
+    const Seconds t0    = last_row_time_ + settings_.junction_start;
+
+    i32 index = kNoSegment;
+    if (scripted_) {
+        index = rank - 1 < script_size_ ? static_cast<i32>(script_.at(rank - 1)) : kNoSegment;
+    } else {
+        index = choose(rank, planned_distance(t0) - start_distance_);
+    }
+    const Segment* segment =
+        index != kNoSegment ? &(*library_)[static_cast<SegmentIndex>(index)] : nullptr;
+
+    block.rank           = rank;
+    block.segment        = index;
+    block.time           = t0;
+    block.start          = planned_distance(t0);
+    block.reaction       = segment != nullptr ? segment->reaction : Reaction::Normal;
+    block.intensity      = segment != nullptr ? segment->intensity : Intensity::Calm;
+    block.row_count      = 0;
+    block.obstacle_count = 0;
+    block.piece_count    = 0;
+
+    // The junction (B2), then the segment's rows.
+    Seconds time = junction(block, segment);
+    if (segment != nullptr) {
+        for (const Row& row : segment->rows) {
+            time += static_cast<Seconds>(row.gap);
+            add_row(block, time, row.cells);
+        }
+    }
+    last_row_time_ = time;
+    block.end      = planned_distance(last_row_time_ + settings_.junction_start);
+
+    // What the next one follows.
+    exit_        = segment != nullptr ? segment->exit : Portal{};
+    intense_run_ = block.intensity == Intensity::Intense ? intense_run_ + 1 : 0;
+    if (block.intensity == Intensity::Calm) {
+        last_calm_time_ = last_row_time_;
+    }
+    last_intensity_ = block.intensity;
+    if (index != kNoSegment) {
+        std::ranges::shift_right(recent_families_, 1);
+        recent_families_.front() = family_of_.at(static_cast<usize>(index));
+    }
+    last_segment_ = index;
+
+    lay_out(block);
+    count_ += 1;
+}
+
+void World::add_obstacle(Block& block, PieceKind kind, AssetId model, u32 variant, Vec3d front,
+                         sim::QuarterTurn turn) noexcept {
+    if (block.piece_count >= kMaxBlockPieces || block.obstacle_count >= kMaxBlockObstacles) {
+        return;
+    }
+    Piece piece{
+        .kind     = kind,
+        .model    = model,
+        .variant  = variant,
+        .position = front,
+        .turn     = turn,
+        .stretch  = 1.0f,
+        .obstacle = {},
+    };
+    if (const auto shape = shapes_->find(model, variant)) {
+        // Its front (the boxes' nearest face) on the row.
+        const Box bounds = quarter_turned(shapes_->bounds(*shape), static_cast<u32>(turn));
+        piece.position.z -= static_cast<f64>(bounds.min.z);
+        const auto x          = static_cast<f32>(piece.position.x);
+        const u16  i          = block.obstacle_count++;
+        piece.obstacle        = {static_cast<u32>(block.rank * kIdsPerBlock) + i + 1};
+        block.obstacles.at(i) = {
+            .id       = piece.obstacle,
+            .shape    = *shape,
+            .position = piece.position,
+            .turn     = turn,
+            .velocity = {},
+            .epoch    = 0.0,
+            .lanes    = sim::lane_mask(x + bounds.min.x, x + bounds.max.x, flight_.lanes),
+        };
+        block.fronts.at(i) = piece.position.z + static_cast<f64>(bounds.min.z);
+        block.backs.at(i)  = piece.position.z + static_cast<f64>(bounds.max.z);
+    }
+    block.pieces.at(block.piece_count++) = piece;
+}
+
+void World::add_surface(Block& block, i32 lane, usize first, usize last) noexcept {
+    const Surface surface = block.rows.at(first).at(static_cast<usize>(lane)).surface;
+    const f64     x       = static_cast<f64>(sim::lane_x(lane, flight_.lanes));
+    const f64     base    = -static_cast<f64>(heights_.cut);
+    f64           z       = block.z(first);
+    const f64     end     = last + 1 < block.row_count ? block.z(last + 1) : block.end;
+    Random        random(mix64(seed_, (block.rank * kSaltsPerRank) + kModelSalt + first * 8 +
+                                          static_cast<u64>(lane)));
+    const auto    put = [&](PieceKind kind, AssetId model, u32 variant, f64 depth, f64 stretch) {
+        if (block.piece_count >= kMaxBlockPieces) {
+            return;
+        }
+        block.pieces.at(block.piece_count++) = {
+            .kind     = kind,
+            .model    = model,
+            .variant  = variant,
+            .position = {x, base, z + (0.5 * depth * stretch)},
+            .turn     = sim::QuarterTurn::None,
+            .stretch  = static_cast<f32>(stretch),
+            .obstacle = {},
+        };
+        z += depth * stretch;
+    };
+
+    if (surface == Surface::LowStep || surface == Surface::HighStep) {
+        // A step's model, as many times as it takes, stretched to fit.
+        const u32  variant = surface == Surface::LowStep ? 0 : 1;
+        const f64  depth   = step_depth_;
+        const auto count   = std::max(1.0, std::round((end - z) / depth));
+        const f64  stretch = (end - z) / (count * depth);
+        for (i32 i = 0; i < static_cast<i32>(count); ++i) {
+            put(PieceKind::Step, models::kStep, variant, depth, stretch);
+        }
+        return;
+    }
+    if (surface == Surface::Ramp) {
+        put(PieceKind::Ramp, models::kRamp, random.below(2), heights_.ramp_length, 1.0);
+    }
+    // Sections of a long building, the longest that fit, the last one
+    // stretched a little to end where the roof does.
+    while (!roof_depths_.empty() && end - z > 0.5) {
+        const f64 left = end - z;
+        usize     pick = roof_depths_.size() - 1;
+        for (usize i = 0; i < roof_depths_.size(); ++i) {
+            if (static_cast<f64>(roof_depths_[i]) <= left) {
+                pick = i;
+                break;
+            }
+        }
+        const auto depth   = static_cast<f64>(roof_depths_[pick]);
+        const f64  stretch = left <= depth * kMaxStretch ? left / depth : 1.0;
+        put(PieceKind::Roof, models::kRoof, roof_variants_[pick], depth, stretch);
+    }
+}
+
+void World::lay_out(Block& block) noexcept {
+    const auto rows = static_cast<usize>(block.row_count);
+
+    // The long buildings and the stairs, lane by lane.
+    for (i32 lane = 0; lane < sim::kLaneCount; ++lane) {
+        const auto at = [&](usize row) { return block.rows.at(row).at(static_cast<usize>(lane)); };
+        for (usize row = 0; row < rows; ++row) {
+            const Surface surface = at(row).surface;
+            if (!is_raised(surface)) {
+                continue;
+            }
+            usize last = row;
+            while ((surface == Surface::Roof || surface == Surface::Ramp) && last + 1 < rows &&
+                   at(last + 1).surface == Surface::Roof) {
+                ++last;
+            }
+            add_surface(block, lane, row, last);
+            row = last;
+        }
+    }
+
+    // The obstacles, row by row (ids along z).
+    Random random(mix64(seed_, (block.rank * kSaltsPerRank) + kModelSalt));
+    for (usize row = 0; row < rows; ++row) {
+        lay_out_row(block, row, random);
+    }
+}
+
+void World::lay_out_row(Block& block, usize row, Random& random) noexcept {
+    const f64    base  = -static_cast<f64>(heights_.cut);
+    const f64    z     = block.z(row);
+    const Cells& cells = block.rows.at(row);
+    u32          jib   = 0; // the crane's lanes
+    f64          jib_y = 0.0;
+    for (i32 lane = 0; lane < sim::kLaneCount; ++lane) {
+        const Cell& cell = cells.at(static_cast<usize>(lane));
+        const f64   x    = static_cast<f64>(sim::lane_x(lane, flight_.lanes));
+        const auto  y    = static_cast<f64>(heights_.height(cell.surface));
+        switch (cell.thing) {
+        case Thing::None: break;
+        case Thing::Tower:
+            add_obstacle(block, PieceKind::Tower, models::kTower, random.below(tower_variants_),
+                         {x, base, z}, sim::QuarterTurn::None);
+            break;
+        case Thing::Mast:
+            if (cell.surface == Surface::Roof) {
+                add_obstacle(block, PieceKind::RoofMast, models::kRoofMast, 0, {x, y, z},
+                             sim::QuarterTurn::None);
+            } else {
+                // From a low tower in the fog: its box starts at the floor,
+                // so falling onto it is landing on it (C06).
+                add_obstacle(block, PieceKind::Mast, models::kMast, random.below(mast_variants_),
+                             {x, base, z}, sim::QuarterTurn::None);
+            }
+            break;
+        case Thing::WaterTank:
+            add_obstacle(block, PieceKind::WaterTank, models::kWaterTank, 0, {x, y, z},
+                         sim::QuarterTurn::None);
+            break;
+        case Thing::Helicopter: // nose towards the plane
+            add_obstacle(block, PieceKind::Helicopter, models::kHelicopter,
+                         random.below(helicopter_variants_),
+                         {x, y + static_cast<f64>(heights_.duck_bottom), z},
+                         sim::QuarterTurn::Half);
+            break;
+        case Thing::LoadedHelicopter:
+            add_obstacle(block, PieceKind::LoadedHelicopter, models::kLoadedHelicopter, 0,
+                         {x, y + static_cast<f64>(heights_.load_bottom), z},
+                         sim::QuarterTurn::Half);
+            break;
+        case Thing::CraneJib:
+            jib |= 1u << static_cast<u32>(lane);
+            jib_y = y;
+            break;
+        }
+    }
+    if (jib == 0) {
+        return;
+    }
+    // One crane: its mast beside the grid, on the side of the jib's lanes;
+    // the model's jib points towards +x (the left), turned for the right.
+    const u32  variant = std::popcount(jib) > 1 ? 1 : 0;
+    const bool left    = (jib & 1u) != 0;
+    const f64  edge    = (1.5 * static_cast<f64>(flight_.lanes.lane_spacing)) + kCraneMargin;
+    const auto mast    = static_cast<f64>(crane_mast_x_.at(variant));
+    add_obstacle(block, PieceKind::Crane, models::kCrane, variant,
+                 {left ? edge + mast : -edge - mast, jib_y + base, z},
+                 left ? sim::QuarterTurn::Half : sim::QuarterTurn::None);
+}
+
+const Block* World::block_at(f64 z) const noexcept {
+    for (u64 i = count_; i > 0; --i) {
+        const Block& block = blocks_.at((first_rank_ + i - 1) % kRingSize);
+        if (z >= block.start) {
+            return &block;
+        }
+    }
+    return nullptr;
+}
+
+f32 World::surface(i32 lane, f64 z) const noexcept {
+    const Block* block = block_at(z);
+    if (block == nullptr || lane < 0 || lane >= sim::kLaneCount) {
+        return 0.0f;
+    }
+    const usize row  = block->row_at(z);
+    const Cell& cell = block->rows.at(row).at(static_cast<usize>(lane));
+    if (cell.surface == Surface::Ramp) {
+        const auto along = static_cast<f32>(z - block->z(row));
+        return heights_.roof * saturate(along / heights_.ramp_length);
+    }
+    return heights_.height(cell.surface);
+}
+
+usize World::gather(f64 from, f64 to, Seconds /*time*/,
+                    std::span<sim::Obstacle> out) const noexcept {
+    usize count = 0;
+    for_each_block([&](const Block& block) {
+        if (block.start > to) {
+            return;
+        }
+        for (usize i = 0; i < block.obstacle_count && count < out.size(); ++i) {
+            if (block.backs.at(i) >= from && block.fronts.at(i) <= to) {
+                out[count++] = block.obstacles.at(i);
+            }
+        }
+    });
+    return count;
+}
+
+} // namespace g2t::world

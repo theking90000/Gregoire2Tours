@@ -5,6 +5,7 @@
 #include <g2t/sim/collision.hpp>
 #include <g2t/sim/command.hpp>
 #include <g2t/sim/simulation.hpp>
+#include <g2t/world/world.hpp>
 
 #include <string_view>
 
@@ -118,6 +119,13 @@ public:
     Game(u64 seed, const sim::FlightSettings& flight, sim::Environment environment,
          const sim::CollisionSettings& collision, const RulesSettings& settings,
          f64 start_distance = 0.0);
+    // A game in the generated world (C07): each new game resets `world` with
+    // its own seed, and the world advances with the plane before each step
+    // (it provides the ground, the obstacles and their shapes). `world` must
+    // outlive the game.
+    Game(u64 seed, const sim::FlightSettings& flight, world::World& world,
+         const sim::CollisionSettings& collision, const RulesSettings& settings,
+         f64 start_distance = 0.0);
 
     // Queues a command for the first step that ends at or after its time;
     // read in the light of the phase at that step. Returns false, dropping
@@ -131,6 +139,8 @@ public:
     [[nodiscard]] const GameState&       previous() const noexcept { return previous_; }
     [[nodiscard]] const sim::Simulation& simulation() const noexcept { return simulation_; }
     [[nodiscard]] const RulesSettings&   settings() const noexcept { return settings_; }
+    // The generated world the game is played in, if any.
+    [[nodiscard]] const world::World* world() const noexcept { return world_; }
 
     // The blend factor to draw the simulation's previous and current
     // states with, from the clock's `alpha`: once the game stops flying the
@@ -153,6 +163,7 @@ private:
     u64                    first_seed_;
     sim::FlightSettings    flight_;
     sim::Environment       environment_;
+    world::World*          world_ = nullptr; // not owned
     sim::CollisionSettings collision_;
     RulesSettings          settings_;
     f64                    start_distance_;

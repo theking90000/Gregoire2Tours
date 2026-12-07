@@ -47,9 +47,10 @@ de grâce, heurts de côté, se poser sur un obstacle bas, score, relance) :
 | `gfx` | `gfx::Device` (contexte sokol_gfx, MSAA 4×, profondeur, swapchain jamais sRGB), `gfx::Resource` (RAII sur les ids sokol), couleurs linéaires (`gfx::Color`, `srgb()`), maillages GPU (`MeshStore`), copies relatives à la caméra (`Transform`, `Instance`), `Camera`, liste de rendu (`DrawList` : culling, regroupement), `SceneRenderer` (shader `lit.glsl` : soleil, ambiance ciel/sol, brouillard, ciel en dégradé, sRGB en sortie) ; voir la fiche [C01](docs/chantiers/C01-rendu.md) |
 | `sim` | `sim::Simulation` squelette : états précédent/courant pour l'interpolation, ordres horodatés (`push`) appliqués au pas fixe, pause ; ordres de jeu `sim::Command`, table touches/gestes `sim::Controls`, `CommandClock` ; grille de vol `sim/lanes.hpp` ; vol de l'avion `sim::Flight` réglé par `sim::FlightSettings` (C05 : couloirs, saut en parabole, baissé, choc contre la paroi, vitesse croissante, sol porteur `sim::Ground` (`ground.hpp`) fourni par le monde ; départ réglable `Simulation(seed, settings, start_distance, ground)`, option `--start-km`) ; collisions (C06 : `ShapeTable`, obstacles fournis par le monde `Obstacles`, test balayé et face touchée, contacts `State::contacts`, avion retenu contre une face, rebond de côté, posé sur le dessus d'un obstacle bas `Flight::perch`, renvoyé par un obstacle flottant, flancs de toit ; `Environment` ; rythme réglé à l'essai de C06 : 150 → 275 m/s, saut de 27 m en 0,84 s) ; motif du décor de démonstration `demo_scenery.hpp` avec ses obstacles `DemoObstacles` (**provisoire**, C01, jusqu'à C07) |
 | `view` | `view::SceneView` (l'avion à la position de la simulation, incliné par `PlaneAttitude`, secoué par ses heurts, plongeant au crash (C06), suivi par la caméra « runner » `RunnerCamera` adaptée au portrait et à la zone sûre ; décor de démonstration, sol, ciel), `ModelCache` (silhouette puis modèle), `RenderStatsLog` (statistiques au journal), pont catalogue → collisions `collision_shapes` |
+| `world` | le monde généré (C07) : tronçons écrits à la main dans la notation de la fiche C07 (`SegmentLibrary::parse` lit `assets/world/segments.json`, `Segment`, `Row`, `Cell`, entrée et sortie `Portal`), assemblés de façon seedée avec des raccords (`World::reset`, `reset_script`, `advance` : anneau de blocs recyclés, sans allocation), sol porteur et obstacles pour la simulation (`World` est un `sim::Ground` et un `sim::Obstacles`, `environment()`), pièces à dessiner (`for_each_piece`) ; voir la fiche [C07](docs/chantiers/C07-monde.md) |
 | `rules` | règles de partie (C06) : `rules::Game` possède la simulation, phases prêt / en vol / crash / fin, heurts et ralentissement (deux heurts rapprochés terminent la partie, heurts à moins de 0,6 s fusionnés), délai de grâce d'un contact de face, posé sur un dessus sans pénalité, score (distance × multiplicateur), relance, option invincible, `blend_alpha` (dessiner la simulation figée après la partie) ; voir la fiche [C06](docs/chantiers/C06-collisions.md) |
 
-Restent à créer, selon §3–4 : `audio`, `world`, `ui`, Dear ImGui. Un module se crée en ajoutant son dossier et son `add_subdirectory()` dans le
+Restent à créer, selon §3–4 : `audio`, `ui`, Dear ImGui. Un module se crée en ajoutant son dossier et son `add_subdirectory()` dans le
 `CMakeLists.txt` racine (voir §4).
 
 ---
@@ -98,7 +99,7 @@ engine/                   moteur générique — ne connaît RIEN du jeu (ni avi
 
 game/                     le jeu
   sim/                    logique pure : ordres du joueur, entités, mouvement, collisions — AUCUN rendu
-  world/                  génération procédurale par tronçons (chunks), seedée
+  world/                  le monde : tronçons écrits à la main, assemblés de façon seedée (C07)
   rules/                  règles de partie : phases (prêt/en vol/crash/fin), heurts, score ; menus et difficulté plus tard
   view/                   traduit l'état de la sim en commandes de rendu
   ui/                     HUD et menus en jeu
@@ -141,15 +142,16 @@ Graphe de dépendances autorisé (une flèche = « peut dépendre de ») :
 ```
 platform → core, input   gfx, audio → platform, core
 assets   → core, platform anim → core          input → core
-sim      → core, anim, input             world → sim         rules → core, world, sim
-view     → sim, gfx, assets, anim, input
+sim      → core, anim, input             world → core, sim   rules → core, world, sim
+view     → sim, world, gfx, assets, anim, input
 ui       → rules, gfx, anim
 app      → tout
 ```
 
-`rules` dépend aujourd'hui de `core` et `sim` (`world` n'existe pas encore) ; la vue
-ne dépend pas de `rules` : l'app lui passe ce qu'elle en montre (progression du crash,
-facteur de mélange `blend_alpha`).
+`world` (C07) lit ses données JSON avec yyjson, en dépendance privée (comme `assets`) ;
+`view → world` est validé (C07, question 7) pour dessiner toits, rampes et décor, mais
+pas encore utilisé (C07 T6). La vue ne dépend pas de `rules` : l'app lui passe ce
+qu'elle en montre (progression du crash, facteur de mélange `blend_alpha`).
 
 `anim` (easing, lissage, ressorts, tweens) et `input` (événements, gestes) sont de la
 logique pure, sans GPU ni plateforme : la simulation peut s'en servir, la vue et
@@ -238,6 +240,11 @@ appelant.
 | *Provisoire (C01)* — motif répétitif du décor de démonstration (`for_each_demo_object`, `DemoKind`, `demo_model`, selon la grille `Lanes`) et ses obstacles pour les collisions (`DemoObstacles`, C06), à remplacer par C07 | `g2t/sim/demo_scenery.hpp` |
 | Sol porteur sous chaque couloir (rampes, toits : hauteur selon couloir et distance), que le monde fournit au vol (C05 ; C07/C08) | `g2t/sim/ground.hpp` |
 | *Provisoire (C05)* — rampe de test du décor de démonstration, tous les 1 600 m (`DemoGround`, `for_each_demo_ramp`), jusqu'à C07/C08 | `g2t/sim/demo_scenery.hpp` |
+| Hasard déterministe : hachage `mix64(x)`, `mix64(seed, valeur)` (splitmix64), petit générateur `Random` (`next`, `below(n)`, `unit()`) ; même seed, mêmes nombres partout (monde C07, seed de chaque partie C06) | `g2t/core/random.hpp` |
+| Vitesse prévue après un temps de jeu, sans heurt (`FlightSettings::speed_at`) : celle du vol et celle avec laquelle le monde place ses rangées | `g2t/sim/flight.hpp` |
+| Tronçons du monde (C07) : notation (`parse_cell`, `notation`, `Cell`, `Surface`, `Thing`), lecture et vérification de `segments.json` avec erreurs lisibles (tronçon, rangée, couloir) (`SegmentLibrary`, `check_rows`, `Heights`), entrée et sortie (`Portal`), classes de temps de réaction (`Reaction`, `kReactionTimes`) | `g2t/world/segment.hpp` |
+| Le monde généré (C07) : assemblage seedé et raccords, fenêtre glissante sans allocation, sol et obstacles pour la simulation, pièces à dessiner, blocs placés (`World`, `WorldSettings`, `Block`, `Piece`, `models::`) ; distance prévue sans heurt (`planned_distance`) | `g2t/world/world.hpp` |
+| *Tests* — boîtes de collision du vrai catalogue (`game_shapes`), tronçons écrits dans la notation pour un test (`TestSegment`, `test_library`, `segments_json`), tronçons du jeu (`game_library`) | `tests/support/world_data.hpp` |
 | Assertions, logs | `g2t/core/assert.hpp`, `g2t/core/log.hpp` |
 | *Outils (JS)* — construire un modèle 3D par programme : formes (`box`, `cylinder`, `extrude`, `prism`, `beam`, `lathe`, `repeat`), `Mesh` (déplacer, tourner, fusionner), faces plates et couleurs de sommets (`toArrays`), écriture `.glb` optimisée (`writeMesh`, `writeGlb`) | `tools/assets/modeling/` |
 | *Outils (JS)* — voir tous les modèles et variantes, leurs chiffres et l'échelle (`just gallery`, Vite + three.js, outil de développement jamais livré) | `tools/gallery/` |

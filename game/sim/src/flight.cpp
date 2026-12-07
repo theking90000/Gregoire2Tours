@@ -108,6 +108,12 @@ void follow_perch(Flight& flight, Seconds dt) noexcept {
 
 } // namespace
 
+f32 FlightSettings::speed_at(Seconds flying_time) const noexcept {
+    const f32 ramp =
+        speed_ramp_time > 0.0f ? saturate(static_cast<f32>(flying_time) / speed_ramp_time) : 1.0f;
+    return lerp(start_speed, top_speed, anim::ease(speed_ease, ramp));
+}
+
 Flight Flight::start(const FlightSettings& settings, f64 distance, const Ground& ground) noexcept {
     Flight flight;
     flight.distance = distance;
@@ -212,11 +218,7 @@ void Flight::advance(Seconds dt, const FlightSettings& settings, const Ground& g
     const auto step = static_cast<f32>(dt);
 
     flying_time += dt;
-    const f32 ramp = settings.speed_ramp_time > 0.0f
-                         ? saturate(static_cast<f32>(flying_time) / settings.speed_ramp_time)
-                         : 1.0f;
-    speed = speed_scale *
-            lerp(settings.start_speed, settings.top_speed, anim::ease(settings.speed_ease, ramp));
+    speed                     = speed_scale * settings.speed_at(flying_time);
     const f64 before_distance = distance;
     if (!held) {
         distance += static_cast<f64>(speed) * dt;

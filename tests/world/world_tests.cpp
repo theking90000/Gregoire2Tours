@@ -1,0 +1,457 @@
+#include <g2t/core/fixed_step.hpp>
+#include <g2t/rules/game.hpp>
+#include <g2t/sim/simulation.hpp>
+#include <g2t/world/world.hpp>
+
+#include <doctest/doctest.h>
+#include <support/allocations.hpp>
+#include <support/world_data.hpp>
+
+#include <cmath>
+#include <format>
+#include <initializer_list>
+#include <string>
+#include <vector>
+
+using namespace g2t;
+using sim::Command;
+using world::Surface;
+
+namespace {
+
+// A small library: one segment per motif of the design (A4).
+world::SegmentLibrary motifs() {
+    return testing::test_library({
+        {"porte", "+0.9  ## .. ##", "calme", "normal", 1, "porte"},
+        {"slalom", "+1.4  ## ## ..\n+0.9  .. ## ##", "soutenu", "serré", 2, "slalom"},
+        {"barriere", "+1.0  .A .A .A", "soutenu", "normal", 1, "barriere"},
+        {"helicos", "+1.0  .H .H ##", "soutenu", "normal", 1, "helicos"},
+        {"vague", "+1.5  .H .H .H\n+1.0  .A .A .A", "intense", "serré", 3, "vague"},
+        {"montee", "+1.4  == == ==\n+1.0  .. // ..", "calme", "normal", 1, "montee"},
+        {
+            "toits",
+            "+1.0  == =A ==\n+1.0  =H == =W\n+1.0  == == ==",
+            "soutenu",
+            "normal",
+            2,
+            "toits",
+        },
+        {
+            "escalier",
+            "+0.5  .. == ..\n+0.5  .. 2. ..\n+1.0  .. 1. ..",
+            "calme",
+            "normal",
+            1,
+            "escalier",
+        },
+        {
+            "plongeon",
+            "+1.3  .A ## ##\n+0.5  .. .. ..\n+1.0  == == ==",
+            "intense",
+            "normal",
+            2,
+            "plongeon",
+        },
+        {"porteur", "+0.9  .. .h ..", "calme", "normal", 1, "porteur"},
+        {"grue", "+1.2  .G .G ..", "calme", "normal", 1, "grue"},
+    });
+}
+
+constexpr sim::FlightSettings kFlight{};
+
+[[nodiscard]] world::SegmentIndex index_of(const world::SegmentLibrary& library,
+                                           std::string_view             id) {
+    const auto index = library.find(id);
+    REQUIRE(index.has_value());
+    return index.value_or(0);
+}
+
+// One line per block as it is placed: its segment, where, its obstacles.
+std::vector<std::string> trace(world::World& world, f64 until, f64 origin = 0.0) {
+    std::vector<std::string> lines;
+    u64                      next = 0;
+    for (int step = 0; world.start_distance() + (step * 50.0) < until; ++step) {
+        world.advance(world.start_distance() + (step * 50.0));
+        world.for_each_block([&](const world::Block& block) {
+            if (block.rank < next) {
+                return;
+            }
+            next = block.rank + 1;
+            std::string line =
+                std::format("{} {} {:.2f}", block.rank, block.segment, block.start - origin);
+            for (usize i = 0; i < block.obstacle_count; ++i) {
+                const sim::Obstacle& o = block.obstacles.at(i);
+                line += std::format(" [{} {} {:.2f} {:.2f} {:.2f}]", o.id.value, o.shape,
+                                    o.position.x, o.position.y, o.position.z - origin);
+            }
+            lines.push_back(line);
+        });
+    }
+    return lines;
+}
+
+// Flies `world` in a simulation, the plane given `commands`, for `seconds`;
+// every contact on the way.
+struct Flown {
+    std::vector<sim::Contact> contacts;
+    sim::State                last;
+    f32                       highest = 0.0f; // the plane's centre
+};
+
+Flown fly(world::World& world, std::initializer_list<sim::TimedCommand> commands, Seconds seconds,
+          const sim::FlightSettings& flight = kFlight) {
+    sim::Simulation simulation(1, flight, world.start_distance(), world.environment(),
+                               {.plane_box = testing::game_shapes().plane_box});
+    for (const sim::TimedCommand& command : commands) {
+        REQUIRE(simulation.push(command));
+    }
+    Flown flown;
+    for (int i = 0; i < static_cast<int>(std::lround(seconds / kStep)); ++i) {
+        world.advance(simulation.current().flight.distance);
+        simulation.step(kStep);
+        for (const sim::Contact& contact : simulation.current().contacts.view()) {
+            flown.contacts.push_back(contact);
+        }
+        flown.highest = std::max(flown.highest, simulation.current().flight.y);
+    }
+    flown.last = simulation.current();
+    return flown;
+}
+
+// The first block that holds a segment.
+const world::Block& segment_block(const world::World& world) {
+    const world::Block* found = nullptr;
+    world.for_each_block([&](const world::Block& block) {
+        if (found == nullptr && block.segment != world::kNoSegment) {
+            found = &block;
+        }
+    });
+    REQUIRE(found != nullptr);
+    return *found;
+}
+
+} // namespace
+
+TEST_CASE("world: the same seed gives the same world, another seed another one") {
+    const world::SegmentLibrary library = motifs();
+    const auto&                 shapes  = testing::game_shapes().table;
+    world::World                a(library, shapes, kFlight);
+    world::World                b(library, shapes, kFlight);
+
+    a.reset(42, 0.0);
+    b.reset(42, 0.0);
+    const auto first = trace(a, 30'000.0);
+    CHECK(first.size() > 20);
+    CHECK(first == trace(b, 30'000.0));
+
+    b.reset(43, 0.0);
+    CHECK(first != trace(b, 30'000.0));
+
+    a.reset(42, 0.0); // a new game with the same seed: the same world again
+    CHECK(first == trace(a, 30'000.0));
+}
+
+TEST_CASE("world: exact far from the origin (100 and 1 000 km)") {
+    const world::SegmentLibrary library = motifs();
+    const auto&                 shapes  = testing::game_shapes().table;
+    world::World                near_world(library, shapes, kFlight);
+    near_world.reset(7, 0.0);
+    const auto reference = trace(near_world, 8'000.0);
+
+    for (const f64 start : {100'000.0, 1'000'000.0}) {
+        world::World far_world(library, shapes, kFlight);
+        far_world.reset(7, start);
+        CHECK(trace(far_world, start + 8'000.0, start) == reference); // to the centimetre
+
+        near_world.reset(7, 0.0);
+        far_world.reset(7, start);
+        for (int step = 0; step < 820; ++step) {
+            const f64 z = step * 7.3;
+            near_world.advance(z);
+            far_world.advance(start + z);
+            for (i32 lane = 0; lane < sim::kLaneCount; ++lane) {
+                CHECK(std::fabs(near_world.surface(lane, z) - far_world.surface(lane, start + z)) <
+                      0.01f);
+            }
+        }
+    }
+}
+
+TEST_CASE("world: a step never allocates, and the ring covers the view") {
+    const world::SegmentLibrary library = motifs();
+    world::World                world(library, testing::game_shapes().table, kFlight);
+    std::array<sim::Obstacle, sim::kMaxNearObstacles> near{};
+
+    const usize before = testing::allocation_count();
+    world.reset(3, 0.0);
+    bool covered = true;
+    f32  ground  = 0.0f;
+    // Three minutes at the top speed and more.
+    for (int step = 0; step < 13'200; ++step) {
+        const f64 d = step * 275.0 * kStep;
+        world.advance(d);
+        const usize count = world.gather(d - 50.0, d + 80.0, 0.0, near);
+        ground += world.surface(1, d) + static_cast<f32>(count);
+        const world::Block* behind = world.block_at(d - world.settings().behind + 1.0);
+        f64                 end    = 0.0;
+        world.for_each_block([&](const world::Block& block) { end = block.end; });
+        covered = covered && behind != nullptr && end >= d + world.settings().ahead;
+    }
+    CHECK(testing::allocation_count() == before);
+    CHECK(covered);
+    CHECK(ground > 0.0f);
+}
+
+TEST_CASE("world: roofs, ramps, steps and the end of a roof on the ground") {
+    const world::SegmentLibrary library = motifs();
+    world::World                world(library, testing::game_shapes().table, kFlight);
+    const f32                   roof = world.heights().roof;
+
+    SUBCASE("a ramp then three roofs: a wall in the outer lanes") {
+        const std::array script{index_of(library, "montee")};
+        world.reset_script(script, 0.0);
+        const world::Block& block = segment_block(world);
+        const usize         ramp  = block.junction_rows; // the segment's first row
+        const f64           foot  = block.z(ramp);
+        CHECK(block.rows.at(ramp).at(1).surface == Surface::Ramp);
+        CHECK(world.surface(1, foot - 1.0) == 0.0f);
+        CHECK(world.surface(1, foot + 45.0) == doctest::Approx(roof / 4.0f).epsilon(0.01));
+        CHECK(world.surface(1, foot + 90.0) == doctest::Approx(roof / 2.0f).epsilon(0.01));
+        const f64 top = block.z(ramp + 1);
+        CHECK(top - foot >= 180.0);
+        CHECK(world.surface(1, top + 1.0) == roof);
+        CHECK(world.surface(0, top - 1.0) == 0.0f); // the front of a long building
+        CHECK(world.surface(0, top + 1.0) == roof);
+        // After the segment, a rest: the roofs end, the plane falls.
+        CHECK(world.surface(0, block.end + 600.0) == 0.0f);
+    }
+
+    SUBCASE("a stair: 12, 24, then the roof") {
+        const std::array script{index_of(library, "escalier")};
+        world.reset_script(script, 0.0);
+        const world::Block& block = segment_block(world);
+        const usize         first = block.junction_rows;
+        CHECK(world.surface(1, block.z(first) + 1.0) == doctest::Approx(roof / 3.0f));
+        CHECK(world.surface(1, block.z(first + 1) + 1.0) == doctest::Approx(2.0f * roof / 3.0f));
+        CHECK(world.surface(1, block.z(first + 2) + 1.0) == roof);
+        CHECK(world.surface(0, block.z(first + 2) + 1.0) == 0.0f);
+    }
+
+    SUBCASE("a segment that starts on the roofs: a ramp in the junction") {
+        const std::array script{index_of(library, "toits")};
+        world.reset_script(script, 0.0);
+        const world::Block& block = segment_block(world);
+        const usize         first = block.junction_rows;
+        for (usize lane = 0; lane < 3; ++lane) {
+            CHECK(block.rows.at(first - 1).at(lane).surface == Surface::Ramp);
+        }
+        CHECK(block.z(first) - block.z(first - 1) >= 180.0);
+    }
+}
+
+namespace {
+
+// The rules of the assembly and the junctions (A5, B2, B3), checked over
+// one game's world, block after block.
+struct AssemblyRules {
+    explicit AssemblyRules(const world::SegmentLibrary& segments) : library(&segments) {}
+
+    const world::SegmentLibrary* library;
+    u32                          blocks  = 0;
+    u32                          ramps   = 0;
+    u32                          drops   = 0;
+    u32                          onwards = 0; // roofs that go on from one segment to the next
+    u32                          wrong   = 0; // broken rules (counted: millions of checks)
+
+    std::vector<i32>                  families; // this game's, so far
+    u32                               intense = 0;
+    std::array<bool, sim::kLaneCount> was_roof{};
+
+    void new_game() {
+        families.clear();
+        intense  = 0;
+        was_roof = {};
+    }
+
+    void expect(bool rule) { wrong += rule ? 0 : 1; }
+
+    void check(const world::Block& block) {
+        if (block.rank <= families.size() || block.segment == world::kNoSegment) {
+            return; // seen already, or the lead-in
+        }
+        const world::Segment& segment = (*library)[static_cast<world::SegmentIndex>(block.segment)];
+        const auto            family  = static_cast<i32>(library->find(segment.family).value_or(0));
+        ++blocks;
+        if (families.empty()) {
+            expect(segment.intensity == world::Intensity::Calm); // a gentle start
+        }
+        // Never one of the last six again (the library has eleven).
+        for (usize back = 0; back < 6 && back < families.size(); ++back) {
+            expect(families.at(families.size() - 1 - back) != family);
+        }
+        families.push_back(family);
+        intense = segment.intensity == world::Intensity::Intense ? intense + 1 : 0;
+        expect(intense <= 2); // a calm one after two intense ones
+        for (usize lane = 0; lane < sim::kLaneCount; ++lane) {
+            check_lane(block, lane);
+        }
+    }
+
+    // No wall at a segment's start: its roofs are reached; a roof that goes
+    // on is one long building.
+    void check_lane(const world::Block& block, usize lane) {
+        const usize   first  = block.junction_rows;
+        const Surface entry  = block.rows.at(first).at(lane).surface;
+        const Surface before = block.rows.at(first - 1).at(lane).surface;
+        if (entry == Surface::Roof) {
+            expect(before == Surface::Roof || before == Surface::Ramp);
+            ramps += before == Surface::Ramp ? 1 : 0;
+        }
+        if (was_roof.at(lane) && entry == Surface::Roof) {
+            onwards += 1;
+            for (usize row = 0; row < first; ++row) {
+                expect(block.rows.at(row).at(lane).surface == Surface::Roof);
+            }
+        }
+        drops += was_roof.at(lane) && entry != Surface::Roof ? 1 : 0;
+        was_roof.at(lane) = block.rows.at(block.row_count - 1).at(lane).surface == Surface::Roof;
+    }
+};
+
+} // namespace
+
+TEST_CASE("world: junctions keep the routes and the rhythm, over many seeds") {
+    const world::SegmentLibrary library = motifs();
+    world::World                world(library, testing::game_shapes().table, kFlight);
+    AssemblyRules               rules(library);
+    for (u64 seed = 0; seed < 10'000; ++seed) {
+        world.reset(seed, 0.0);
+        rules.new_game();
+        for (int step = 0; step < 23; ++step) {
+            world.advance(step * 400.0);
+            world.for_each_block([&](const world::Block& block) { rules.check(block); });
+        }
+    }
+    MESSAGE(std::format("{} segments placed: {} ramps, {} roofs ended, {} roofs went on",
+                        rules.blocks, rules.ramps, rules.drops, rules.onwards));
+    CHECK(rules.wrong == 0);
+    CHECK(rules.blocks > 100'000);
+    CHECK(rules.ramps > 0);
+    CHECK(rules.drops > 0);
+    CHECK(rules.onwards > 0);
+}
+
+TEST_CASE("world: the simulation flies over its roofs and into its obstacles") {
+    const world::SegmentLibrary library = motifs();
+    world::World                world(library, testing::game_shapes().table, kFlight);
+    const sim::Lanes&           lanes = kFlight.lanes;
+
+    SUBCASE("a gate: through the middle, into a tower from the side lanes") {
+        const std::array script{index_of(library, "porte")};
+        world.reset_script(script, 0.0);
+        CHECK(fly(world, {}, 6.0).contacts.empty());
+        world.reset_script(script, 0.0);
+        const Flown left = fly(world, {{.command = Command::Left, .time = 0.1}}, 6.0);
+        REQUIRE_FALSE(left.contacts.empty());
+        CHECK(left.contacts.front().source == sim::ContactSource::Obstacle);
+        CHECK(left.contacts.front().face == sim::Face::Front);
+    }
+
+    SUBCASE("up the ramp onto the roof; into a long building's front from the floor") {
+        const std::array script{index_of(library, "montee")};
+        world.reset_script(script, 0.0);
+        const Flown middle = fly(world, {}, 6.0);
+        CHECK(middle.contacts.empty());
+        CHECK(middle.highest == doctest::Approx(lanes.upper_height).epsilon(0.001));
+
+        world.reset_script(script, 0.0);
+        const Flown left = fly(world, {{.command = Command::Left, .time = 0.1}}, 6.0);
+        REQUIRE_FALSE(left.contacts.empty());
+        CHECK(left.contacts.front().source == sim::ContactSource::Roof);
+        CHECK(left.contacts.front().face == sim::Face::Front);
+    }
+}
+
+// Two points the design left to T3 (questions 2 and 3), settled here.
+TEST_CASE("world: the plane rides up a stair of 12 m steps from the front, at any speed") {
+    const world::SegmentLibrary library = motifs();
+    const std::array            script{index_of(library, "escalier")};
+    for (const f32 speed : {150.0f, 275.0f}) {
+        CAPTURE(speed);
+        sim::FlightSettings flight;
+        flight.start_speed = speed;
+        flight.top_speed   = speed;
+        world::World world(library, testing::game_shapes().table, flight);
+        world.reset_script(script, 0.0);
+        const Flown flown = fly(world, {}, 8.0, flight);
+        CHECK(flown.contacts.empty());
+        CHECK(flown.highest == doctest::Approx(flight.lanes.upper_height).epsilon(0.001));
+    }
+}
+
+TEST_CASE("world: falling onto a mast from below the floor is landing on it") {
+    const world::SegmentLibrary library = motifs();
+    const std::array            script{index_of(library, "barriere")};
+    world::World                world(library, testing::game_shapes().table, kFlight);
+    world.reset_script(script, 0.0);
+    const world::Block& block  = segment_block(world);
+    const Seconds       row    = (block.z(block.junction_rows) - world.start_distance()) /
+                                 static_cast<f64>(kFlight.start_speed);
+    u32                 landed = 0;
+    u32                 jumped = 0;
+    for (int step = 0; step < 60; ++step) {
+        const Seconds jump = row - 1.2 + (step * 0.02);
+        world.reset_script(script, 0.0);
+        const Flown flown = fly(world, {{.command = Command::Up, .time = jump}}, row + 2.0);
+        if (flown.contacts.empty()) {
+            ++jumped;
+        } else if (flown.contacts.front().landed) {
+            CHECK(flown.contacts.front().face == sim::Face::Top);
+            ++landed;
+        }
+    }
+    MESSAGE(std::format("jumps over the masts: {}, landings on them: {}", jumped, landed));
+    CHECK(jumped > 0);
+    CHECK(landed > 0);
+}
+
+TEST_CASE("rules: a game in the world, and a new game in a new world") {
+    const world::SegmentLibrary rests = testing::test_library({
+        {"rien", "+2.0  .. .. ..", "calme", "normal", 1, "respiration"},
+        {"rien-2", "+1.5  .. .. ..", "calme", "normal", 1, "respiration"},
+    });
+    world::World                quiet(rests, testing::game_shapes().table, kFlight);
+    rules::Game calm(5, kFlight, quiet, {.plane_box = testing::game_shapes().plane_box}, {});
+    REQUIRE(calm.push({.command = Command::Action, .time = 0.0}));
+    for (int i = 0; i < static_cast<int>(180.0 / kStep); ++i) {
+        calm.step(kStep);
+    }
+    CHECK(calm.state().phase == rules::Phase::Flying);
+    CHECK(calm.state().contacts == 0);
+    CHECK(calm.state().score.distance > 40'000.0);
+
+    // A world of gates: into the left tower, then a new game.
+    const world::SegmentLibrary gates = testing::test_library({
+        {"porte", "+0.9  ## .. ##"},
+        {"porte-2", "+1.2  ## .. ##"},
+    });
+    world::World                world(gates, testing::game_shapes().table, kFlight);
+    rules::Game game(9, kFlight, world, {.plane_box = testing::game_shapes().plane_box}, {});
+    CHECK(world.seed() == 9);
+    REQUIRE(game.push({.command = Command::Left, .time = 0.0}));
+    for (int i = 0; i < 600 && game.state().phase != rules::Phase::Over; ++i) {
+        game.step(kStep);
+    }
+    REQUIRE(game.state().phase == rules::Phase::Over);
+    const f64 crashed_at = game.simulation().current().flight.distance;
+    for (int i = 0; i < 60; ++i) { // past the restart guard
+        game.step(kStep);
+    }
+    REQUIRE(game.push({.command = Command::Action, .time = game.state().time}));
+    game.step(kStep);
+    CHECK(game.state().game == 1);
+    CHECK(world.seed() == game.state().seed);
+    CHECK(world.seed() != 9);
+    CHECK(world.block_at(0.0) != nullptr); // back at the start
+    CHECK(crashed_at > 0.0);
+}
