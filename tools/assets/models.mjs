@@ -32,11 +32,10 @@
  *   jib, C06); default: the model's bounds. Must stay inside the model. The
  *   gallery draws them.
  */
-import { CIMES, fromFloor } from "./cimes.mjs";
+import { CIMES } from "./cimes.mjs";
 import { collision as craneCollision } from "./families/cimes-crane.mjs";
-
-/** A mast's box (C07, question 2): from the surface it stands on to its top, so landing on it is landing. */
-const mastBox = (base) => ({ min: [-3, base, -3], max: [3, base + CIMES.mastTop, 3] });
+import { collision as helicopterCollision } from "./families/helicopter.mjs";
+import { collision as mastCollision } from "./families/cimes-mast.mjs";
 
 export const MODELS = [
   {
@@ -246,10 +245,14 @@ export const MODELS = [
     category: "obstacle",
     essential: false,
     family: "cimes-mast",
-    collision: mastBox(fromFloor(0)),
+    // From the floor to its cabin (C07, question 2): landing on it is landing.
     variants: [
-      { name: "a", params: {} },
-      { name: "b", params: { hostTop: -30, bands: 7, dishes: 3, facade: "cimes.concrete" } },
+      { name: "a", params: {}, collision: mastCollision({}) },
+      {
+        name: "b",
+        params: { hostTop: -30, bands: 5, dishes: 4, foot: 24, facade: "cimes.concrete" },
+        collision: mastCollision({ hostTop: -30, bands: 5, dishes: 4, foot: 24 }),
+      },
     ],
   },
   {
@@ -258,16 +261,15 @@ export const MODELS = [
     category: "obstacle",
     essential: false,
     family: "cimes-mast",
-    params: { host: false },
-    collision: mastBox(0),
+    params: { host: false, foot: 18, bands: 3 },
+    collision: mastCollision({ host: false, foot: 18, bands: 3 }),
   },
   {
     // `W`: a water tank on a roof, to jump over.
     id: "obstacle.water-tank",
     category: "obstacle",
     essential: false,
-    family: "scenery-water-tower",
-    params: { legHeight: 13.4, tank: "obstacle" },
+    family: "cimes-tank",
   },
   {
     // `G`: a tall tower crane beside the grid, its jib over one or two lanes, to duck under.
@@ -286,6 +288,8 @@ export const MODELS = [
     category: "obstacle",
     essential: false,
     family: "helicopter",
+    // The cabin and the skids, not the blades nor the tail.
+    collision: helicopterCollision({}),
     variants: [
       { name: "a", params: {} },
       { name: "b", params: { body: "obstacle.yellow", stripe: "cimes.graphite" } },
@@ -298,5 +302,6 @@ export const MODELS = [
     essential: false,
     family: "helicopter",
     params: { load: true },
+    collision: helicopterCollision({ load: true }),
   },
 ];

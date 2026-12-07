@@ -3,6 +3,6 @@
  * colours, merge it, write it as a .glb. See docs/chantiers/C22-atelier-modeles.md
  * (« Interfaces ») and the families in tools/assets/families/.
  */
-export { Mesh, merge, toArrays } from "./mesh.mjs";
+export { Mesh, merge, recentredBoxes, toArrays } from "./mesh.mjs";
 export { beam, box, cylinder, extrude, lathe, prism, regularPolygon, repeat } from "./shapes.mjs";
 export { PALETTE, hexToLinear, linearColor } from "./palette.mjs";

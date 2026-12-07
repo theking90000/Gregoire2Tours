@@ -185,10 +185,10 @@ même hauteur partout.
 |---|---|---|---|---|---|
 | `##` | **Tour-obstacle** | un couloir entier | sommet à +120 m ou plus | changer de couloir | gratte-ciel élancé, sommet qui sort de l'écran |
 | `==` | **Toit** (immeuble allongé) | un couloir, sur une longueur | surface à +36 m | y monter (rampe, escalier, saut de côté) ou l'éviter ; de face par le bas = crash | immeuble allongé : sections de 60 à 120 m mises bout à bout, dessus clair balisé |
-| `A` | **Antenne** (ou mât, enseigne en treillis) | sort d'une tour basse, ou posée sur un toit | sommet à +25 m | **sauter** ; retomber dessus = se poser (C06) | mât fin avec feux rouges et blancs |
-| `W` | **Château d'eau, édicule** | sur un toit seulement | sommet à +22 m | **sauter** | château d'eau revu |
-| `H` | **Hélicoptère** (seul, en stationnaire) | au-dessus d'un couloir | patins à +14,5 m | **se baisser** (ou changer de couloir) | hélico aux couleurs vives, nez vers l'avion |
-| `h` | **Hélicoptère porteur** | au-dessus d'un couloir, sa charge pend à hauteur de vol | charge de +2 à +10 m, rotor vers +20 m | **sauter** ou changer de couloir | le même hélico, câbles et charge (poutrelles) |
+| `A` | **Tour télécom** (mât trapu) | sort d'une tour basse, ou posée sur un toit | cabine à +20 m, pointe à +25 m | **sauter** ; retomber dessus = se poser (C06) | pylône trapu de 18 à 24 m de large au pied, bandes rouges et blanches, grosses paraboles |
+| `W` | **Château d'eau** | sur un toit seulement | sommet à +22 m | **sauter** | grosse cuve rouge de 22 m de large sur quatre pieds épais |
+| `H` | **Hélicoptère** (seul, en stationnaire) | au-dessus d'un couloir | patins à +14,5 m | **se baisser** (ou changer de couloir) | hélico trapu (cabine de 11 m, rotor de 31 m, à peu près un couloir), nez vers l'avion |
+| `h` | **Hélicoptère porteur** | au-dessus d'un couloir, sa charge pend à hauteur de vol | charge de +2 à +11 m, haut de la cabine vers +27 m | **sauter** ou changer de couloir | le même hélico, sa charge : un panneau de façade de 30 m de large |
 | `G` | **Flèche de grue** | une grue de chantier haute dont le mât monte du brouillard au bord de la grille ; sa flèche traverse un ou deux couloirs | bas à +14,5 m | **se baisser** (ou changer de couloir) | grue à tour, jaune, flèche épaisse et lisible |
 
 Deux accès aux toits complètent la liste ; ce ne sont pas des obstacles :
@@ -663,12 +663,12 @@ toits, rythme) ; aucun tronçon n'est recopié d'un jeu existant.
   | `tower.step` | 2 (+12, +24 m) | `1` `2` : marches de 50 m, même style |
   | `tower.decor` | 6 | décor sous la grille et sur les côtés : sommets de −20 à −200 m, budget bas |
   | `tower.skyline` | 3 | décor sur les côtés, plus haut que le vol (+80 à +260 m), jamais dans un couloir |
-  | `obstacle.mast` | 2 | `A` sur le plancher : mât en treillis sur le toit d'une tour basse (−12 m), sommet +25 m ; boîte du plancher au sommet (question 2) |
-  | `obstacle.roof-mast` | 1 | `A` sur un toit : mât de 25 m |
-  | `obstacle.water-tank` | 1 | `W` : château d'eau sur un toit, sommet +22 m |
-  | `obstacle.tower-crane` | 2 (un ou deux couloirs) | `G` : grue de chantier, mât hors de la grille, flèche à +14,5 m |
-  | `obstacle.helicopter` | 2 couleurs | `H` : patins à +14,5 m |
-  | `obstacle.helicopter-load` | 1 | `h` : charge de +2 à +10 m sous l'hélico |
+  | `obstacle.mast` | 2 | `A` sur le plancher : tour télécom trapue (22 à 24 m au pied) sur le toit d'une tour basse (−12 ou −30 m), pointe à +25 m ; boîte du plancher au haut de la cabine, +20 m (question 2) |
+  | `obstacle.roof-mast` | 1 | `A` sur un toit : la même, 18 m au pied, boîte jusqu'à +20 m |
+  | `obstacle.water-tank` | 1 | `W` : château d'eau sur un toit, 22 m de large, sommet +22 m |
+  | `obstacle.tower-crane` | 2 (un ou deux couloirs) | `G` : grue de chantier, mât hors de la grille, flèche épaisse (3,5 m) dont le dessous est à +14,5 m |
+  | `obstacle.helicopter` | 2 couleurs | `H` : patins à +14,5 m, rotor de 31 m ; boîte = cabine et patins (17 m de profondeur), pas les pales ni la queue |
+  | `obstacle.helicopter-load` | 1 | `h` : panneau de 30 m de large de +2 à +11 m sous l'hélico ; boîtes jusqu'à +27 m, 17 m de profondeur |
 
 #### B9. Tests prévus
 
@@ -871,3 +871,19 @@ de la galerie (`tools/gallery/lanes.html`), l'atelier C22 (`docs/GUIDE-MODELES.m
   brouillard en hauteur), à 150 ou 275 m/s, l'avion déplaçable le long du parcours
   (`?z=` dans l'adresse). Anciens modèles gardés pour la démo jusqu'à T6. En attente :
   validation du style dans la galerie (pause ⏸).
+- 2026-12-07 — Retour de l'utilisateur sur T2 : le monde, le décor et les gratte-ciel
+  lui plaisent, les grues vont ; les **obstacles paraissent trop petits** (des petits
+  objets plutôt que des obstacles de jeu). Révision : obstacles à l'échelle du monde,
+  trapus et épais, de la largeur d'un couloir ou presque, couleurs franches. Tour
+  télécom (`cimes-mast`, réécrite : pieds épais, paraboles de 7 m, cabine) de 13,5 m de
+  large (treillis de 3,4 m) à 22–24 m au pied ; château d'eau (`cimes-tank`, nouvelle
+  famille) de 8,7 à 22,7 m de large ; hélicoptère de 9,9 × 14,1 m à 31 × 35 m (cabine
+  11 m, rotor 31 m) ; panneau de l'hélico porteur de 10 à 30 m de large ; flèche de grue
+  plus épaisse (2,4 → 3,5 m). Les hauteurs qui comptent pour les esquives ne changent
+  pas (dessous des hélicos et de la flèche à +14,5 m, haut du château d'eau +22 m) ; la
+  boîte des tours télécom s'arrête à la cabine, +20 m (la pointe fine n'y est pas) ; le
+  haut de l'hélico porteur passe de +20 à +27 m (le saut de 27 m le franchit encore :
+  ventre à +38,5 m au sommet). Les boîtes de collision sont calculées par les familles
+  (`collision()`, aide `recentredBoxes` de `modeling/mesh.mjs`). Profondeurs à sauter
+  ≤ 24 m. En attente : validation du style dans la galerie (pause ⏸).
+

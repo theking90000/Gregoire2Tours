@@ -15,7 +15,7 @@
  * the mast is at x = mastX(params) in the model: collision(params) gives
  * the boxes in the model's coordinates.
  */
-import { beam, box, merge, repeat } from "../modeling/index.mjs";
+import { beam, box, merge, recentredBoxes, repeat } from "../modeling/index.mjs";
 import { CIMES, fromFloor } from "../cimes.mjs";
 
 export const DEFAULTS = {
@@ -26,10 +26,10 @@ export const DEFAULTS = {
 
 const MAST = 4; // mast width
 const SECTION = 4.5;
-const CHORD = 0.45;
-const BRACE = 0.25;
-const JIB_RISE = 2.4; // top chord over the walkway
-const JIB_HALF = 1.3; // bottom chords either side
+const CHORD = 0.7;
+const BRACE = 0.4;
+const JIB_RISE = 3.2; // top chord over the walkway
+const JIB_HALF = 1.8; // bottom chords either side
 
 /** The parts of the crane, the mast on the y axis (before recentring). */
 function parts(params) {
@@ -54,15 +54,15 @@ function parts(params) {
   const sections = Math.round((p.jib - m) / SECTION), js = (p.jib - m) / sections;
   const jx = (i) => m + i * js;
   const jib = merge(
-    box({ size: [p.jib - m, 0.5, 2 * JIB_HALF + 0.4], at: [(p.jib + m) / 2, y, 0], color: p.color, bottom: p.color }),
-    [-1, 1].map((sz) => beam([m, y + 0.5, sz * JIB_HALF], [p.jib, y + 0.5, sz * JIB_HALF], { width: CHORD, color: p.color })),
+    box({ size: [p.jib - m, 1.1, 2 * JIB_HALF + 0.6], at: [(p.jib + m) / 2, y, 0], color: p.color, bottom: p.color }),
+    [-1, 1].map((sz) => beam([m, y + 1.1, sz * JIB_HALF], [p.jib, y + 1.1, sz * JIB_HALF], { width: CHORD, color: p.color })),
     beam([m, y + JIB_RISE, 0], [p.jib - js, y + JIB_RISE, 0], { width: CHORD, color: p.color }),
-    beam([p.jib - js, y + JIB_RISE, 0], [p.jib, y + 0.5, 0], { width: CHORD, color: p.color }),
+    beam([p.jib - js, y + JIB_RISE, 0], [p.jib, y + 1.1, 0], { width: CHORD, color: p.color }),
     repeat(sections - 1, (i) => [-1, 1].map((sz) =>
-      beam([jx(i), y + 0.5, sz * JIB_HALF], [jx(i + 1), y + JIB_RISE, 0], { width: BRACE, color: p.color }))),
+      beam([jx(i), y + 1.1, sz * JIB_HALF], [jx(i + 1), y + JIB_RISE, 0], { width: BRACE, color: p.color }))),
     // Red and white bands at the tip: where the jib ends.
-    box({ size: [3, 0.6, 2 * JIB_HALF + 0.5], at: [p.jib - 1.5, y, 0], color: "obstacle", bottom: "obstacle" }),
-    box({ size: [0.5, 0.5, 0.5], at: [p.jib, y + 0.6, 0], color: "beacon" }),
+    box({ size: [4, 1.3, 2 * JIB_HALF + 0.7], at: [p.jib - 2, y, 0], color: "obstacle", bottom: "obstacle" }),
+    box({ size: [0.9, 0.9, 0.9], at: [p.jib, y + 1.3, 0], color: "beacon" }),
   );
   const top = merge(
     // Slewing platform and cab, on the mast, outside the grid.
@@ -106,11 +106,5 @@ export function mastX(params) {
 /** Collision boxes in the model's coordinates (recentred): mast, jib, counter-jib. */
 export function collision(params) {
   const { mesh, boxes } = parts(params);
-  const { min, max } = mesh.bounds();
-  const shift = [-(min[0] + max[0]) / 2, -min[1], -(min[2] + max[2]) / 2];
-  const r = (v) => Math.round(v * 1000) / 1000;
-  return boxes.map((b) => ({
-    min: b.min.map((v, a) => r(v + shift[a])),
-    max: b.max.map((v, a) => r(v + shift[a])),
-  }));
+  return recentredBoxes(mesh, boxes);
 }

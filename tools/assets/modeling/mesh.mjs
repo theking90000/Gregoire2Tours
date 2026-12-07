@@ -80,6 +80,19 @@ export class Mesh {
   }
 }
 
+/**
+ * Boxes ({ min, max }) given around a mesh as it was built, moved as the
+ * common scale moves the model (scale.mjs: base centred at the origin, x
+ * and z centred on its bounds), rounded to the millimetre: collision boxes
+ * in the model's final coordinates.
+ */
+export function recentredBoxes(mesh, boxes) {
+  const { min, max } = mesh.bounds();
+  const shift = [-(min[0] + max[0]) / 2, -min[1], -(min[2] + max[2]) / 2];
+  const r = (v) => Math.round(v * 1000) / 1000;
+  return boxes.map((b) => ({ min: b.min.map((v, a) => r(v + shift[a])), max: b.max.map((v, a) => r(v + shift[a])) }));
+}
+
 /** One mesh holding the triangles of all `meshes` (nested arrays and nulls allowed). */
 export function merge(...meshes) {
   const out = new Mesh();

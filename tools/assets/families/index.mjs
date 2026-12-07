@@ -9,6 +9,7 @@ import * as buildingTall from "./building-tall.mjs";
 import * as cimesCrane from "./cimes-crane.mjs";
 import * as cimesLong from "./cimes-long.mjs";
 import * as cimesMast from "./cimes-mast.mjs";
+import * as cimesTank from "./cimes-tank.mjs";
 import * as cimesTower from "./cimes-tower.mjs";
 import * as helicopter from "./helicopter.mjs";
 import * as obstacleAntenna from "./obstacle-antenna.mjs";
@@ -24,6 +25,7 @@ export const FAMILIES = {
   "cimes-crane": cimesCrane,
   "cimes-long": cimesLong,
   "cimes-mast": cimesMast,
+  "cimes-tank": cimesTank,
   "cimes-tower": cimesTower,
   helicopter,
   "obstacle-crane": obstacleCrane,

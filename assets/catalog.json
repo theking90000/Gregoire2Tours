@@ -462,31 +462,31 @@
           "file": "models/obstacle-mast-a.glb",
           "silhouette": "obstacle.mast.a",
           "bounds": {
-            "min": [-13.499, 0, -13.499],
-            "max": [13.499, 285, 13.499]
+            "min": [-15.5, 0, -15.5],
+            "max": [15.5, 285, 15.5]
           },
           "collision": [
             {
-              "min": [-3, 260, -3],
-              "max": [3, 285, 3]
+              "min": [-10, 260, -10],
+              "max": [10, 280, 10]
             }
           ],
-          "triangles": 936
+          "triangles": 912
         },
         {
           "file": "models/obstacle-mast-b.glb",
           "silhouette": "obstacle.mast.b",
           "bounds": {
-            "min": [-13.499, 0, -13.499],
-            "max": [13.499, 285, 13.499]
+            "min": [-15.5, 0, -15.5],
+            "max": [15.5, 285, 15.5]
           },
           "collision": [
             {
-              "min": [-3, 260, -3],
-              "max": [3, 285, 3]
+              "min": [-11, 260, -11],
+              "max": [11, 280, 11]
             }
           ],
-          "triangles": 1216
+          "triangles": 1072
         }
       ]
     },
@@ -499,16 +499,16 @@
           "file": "models/obstacle-roof-mast.glb",
           "silhouette": "obstacle.roof-mast",
           "bounds": {
-            "min": [-6.647, 0, -6.647],
-            "max": [6.647, 25.052, 6.647]
+            "min": [-10.981, 0, -10.981],
+            "max": [10.981, 25, 10.981]
           },
           "collision": [
             {
-              "min": [-3, 0, -3],
-              "max": [3, 25, 3]
+              "min": [-8, 0, -8],
+              "max": [8, 20, 8]
             }
           ],
-          "triangles": 674
+          "triangles": 618
         }
       ]
     },
@@ -521,10 +521,10 @@
           "file": "models/obstacle-water-tank.glb",
           "silhouette": "obstacle.water-tank",
           "bounds": {
-            "min": [-4.347, 0, -4.347],
-            "max": [4.347, 22.05, 4.347]
+            "min": [-11.336, 0, -11.205],
+            "max": [11.336, 22.039, 11.205]
           },
-          "triangles": 586
+          "triangles": 354
         }
       ]
     },
@@ -537,21 +537,21 @@
           "file": "models/obstacle-tower-crane-a.glb",
           "silhouette": "obstacle.tower-crane.a",
           "bounds": {
-            "min": [-40.119, 0, -3.716],
-            "max": [40.119, 288.5, 3.716]
+            "min": [-40.23, 0, -3.709],
+            "max": [40.23, 289.3, 3.709]
           },
           "collision": [
             {
-              "min": [-22.425, 0, -3.215],
-              "max": [-17.825, 287.9, 1.385]
+              "min": [-22.525, 0, -3.215],
+              "max": [-17.925, 288.7, 1.385]
             },
             {
-              "min": [-18.125, 274.5, -2.515],
-              "max": [40.125, 277.2, 0.685]
+              "min": [-18.225, 274.5, -3.015],
+              "max": [40.025, 278, 1.185]
             },
             {
-              "min": [-40.125, 271.5, -2.315],
-              "max": [-22.125, 275.5, 0.485]
+              "min": [-40.225, 271.5, -2.315],
+              "max": [-22.225, 275.5, 0.485]
             }
           ],
           "triangles": 1140
@@ -560,21 +560,21 @@
           "file": "models/obstacle-tower-crane-b.glb",
           "silhouette": "obstacle.tower-crane.b",
           "bounds": {
-            "min": [-66.127, 0, -3.716],
-            "max": [66.127, 288.5, 3.716]
+            "min": [-66.222, 0, -3.709],
+            "max": [66.222, 289.3, 3.709]
           },
           "collision": [
             {
-              "min": [-36.425, 0, -3.215],
-              "max": [-31.825, 287.9, 1.385]
+              "min": [-36.525, 0, -3.215],
+              "max": [-31.925, 288.7, 1.385]
             },
             {
-              "min": [-32.125, 274.5, -2.515],
-              "max": [66.125, 277.2, 0.685]
+              "min": [-32.225, 274.5, -3.015],
+              "max": [66.025, 278, 1.185]
             },
             {
-              "min": [-66.125, 271.5, -2.315],
-              "max": [-36.125, 275.5, 0.485]
+              "min": [-66.225, 271.5, -2.315],
+              "max": [-36.225, 275.5, 0.485]
             }
           ],
           "triangles": 1284
@@ -590,19 +590,31 @@
           "file": "models/obstacle-helicopter-a.glb",
           "silhouette": "obstacle.helicopter.a",
           "bounds": {
-            "min": [-4.968, 0, -7.034],
-            "max": [4.968, 5.651, 7.034]
+            "min": [-15.601, 0, -17.45],
+            "max": [15.601, 14.351, 17.45]
           },
-          "triangles": 246
+          "collision": [
+            {
+              "min": [-6.5, 0.05, -5.15],
+              "max": [6.5, 12.05, 11.85]
+            }
+          ],
+          "triangles": 300
         },
         {
           "file": "models/obstacle-helicopter-b.glb",
           "silhouette": "obstacle.helicopter.b",
           "bounds": {
-            "min": [-4.968, 0, -7.034],
-            "max": [4.968, 5.651, 7.034]
+            "min": [-15.601, 0, -17.45],
+            "max": [15.601, 14.351, 17.45]
           },
-          "triangles": 246
+          "collision": [
+            {
+              "min": [-6.5, 0.05, -5.15],
+              "max": [6.5, 12.05, 11.85]
+            }
+          ],
+          "triangles": 300
         }
       ]
     },
@@ -615,10 +627,20 @@
           "file": "models/obstacle-helicopter-load.glb",
           "silhouette": "obstacle.helicopter-load",
           "bounds": {
-            "min": [-5.301, 0, -7.034],
-            "max": [5.301, 18.201, 7.034]
+            "min": [-15.601, 0, -17.45],
+            "max": [15.601, 27.002, 17.45]
           },
-          "triangles": 338
+          "collision": [
+            {
+              "min": [-15, 0, 0.85],
+              "max": [15, 9.2, 4.85]
+            },
+            {
+              "min": [-6.5, 12.7, -5.15],
+              "max": [6.5, 24.7, 11.85]
+            }
+          ],
+          "triangles": 384
         }
       ]
     }
