@@ -230,6 +230,397 @@
           "triangles": 36
         }
       ]
+    },
+    {
+      "id": "tower.obstacle",
+      "category": "building",
+      "essential": false,
+      "variants": [
+        {
+          "file": "models/tower-obstacle-a.glb",
+          "silhouette": "tower.obstacle.a",
+          "bounds": {
+            "min": [-18.44, 0, -18.44],
+            "max": [18.44, 424.3, 18.44]
+          },
+          "triangles": 602
+        },
+        {
+          "file": "models/tower-obstacle-b.glb",
+          "silhouette": "tower.obstacle.b",
+          "bounds": {
+            "min": [-17.439, 0, -17.439],
+            "max": [17.439, 436.201, 17.439]
+          },
+          "triangles": 634
+        },
+        {
+          "file": "models/tower-obstacle-c.glb",
+          "silhouette": "tower.obstacle.c",
+          "bounds": {
+            "min": [-19.452, 0, -16.44],
+            "max": [19.452, 461.201, 16.44]
+          },
+          "triangles": 750
+        },
+        {
+          "file": "models/tower-obstacle-d.glb",
+          "silhouette": "tower.obstacle.d",
+          "bounds": {
+            "min": [-18.451, 0, -18.451],
+            "max": [18.451, 485.201, 18.451]
+          },
+          "triangles": 802
+        }
+      ]
+    },
+    {
+      "id": "tower.ramp",
+      "category": "building",
+      "essential": false,
+      "variants": [
+        {
+          "file": "models/tower-ramp-a.glb",
+          "silhouette": "tower.ramp.a",
+          "bounds": {
+            "min": [-20.39, 0, -90.408],
+            "max": [20.39, 296.15, 90.408]
+          },
+          "triangles": 278
+        },
+        {
+          "file": "models/tower-ramp-b.glb",
+          "silhouette": "tower.ramp.b",
+          "bounds": {
+            "min": [-20.39, 0, -90.408],
+            "max": [20.39, 296.15, 90.408]
+          },
+          "triangles": 278
+        }
+      ]
+    },
+    {
+      "id": "tower.roof",
+      "category": "building",
+      "essential": false,
+      "variants": [
+        {
+          "file": "models/tower-roof-a.glb",
+          "silhouette": "tower.roof.a",
+          "bounds": {
+            "min": [-20.39, 0, -30.405],
+            "max": [20.39, 296.15, 30.405]
+          },
+          "triangles": 234
+        },
+        {
+          "file": "models/tower-roof-b.glb",
+          "silhouette": "tower.roof.b",
+          "bounds": {
+            "min": [-20.39, 0, -45.394],
+            "max": [20.39, 296.15, 45.394]
+          },
+          "triangles": 260
+        },
+        {
+          "file": "models/tower-roof-c.glb",
+          "silhouette": "tower.roof.c",
+          "bounds": {
+            "min": [-20.39, 0, -60.397],
+            "max": [20.39, 296.15, 60.397]
+          },
+          "triangles": 342
+        }
+      ]
+    },
+    {
+      "id": "tower.step",
+      "category": "building",
+      "essential": false,
+      "variants": [
+        {
+          "file": "models/tower-step-a.glb",
+          "silhouette": "tower.step.a",
+          "bounds": {
+            "min": [-20.399, 0, -25.399],
+            "max": [20.399, 272.15, 25.399]
+          },
+          "triangles": 190
+        },
+        {
+          "file": "models/tower-step-b.glb",
+          "silhouette": "tower.step.b",
+          "bounds": {
+            "min": [-20.397, 0, -25.392],
+            "max": [20.397, 284.15, 25.392]
+          },
+          "triangles": 198
+        }
+      ]
+    },
+    {
+      "id": "tower.decor",
+      "category": "building",
+      "essential": false,
+      "variants": [
+        {
+          "file": "models/tower-decor-a.glb",
+          "silhouette": "tower.decor.a",
+          "bounds": {
+            "min": [-15.446, 0, -15.446],
+            "max": [15.446, 245.2, 15.446]
+          },
+          "triangles": 242
+        },
+        {
+          "file": "models/tower-decor-b.glb",
+          "silhouette": "tower.decor.b",
+          "bounds": {
+            "min": [-20.448, 0, -14.451],
+            "max": [20.448, 231.2, 14.451]
+          },
+          "triangles": 262
+        },
+        {
+          "file": "models/tower-decor-c.glb",
+          "silhouette": "tower.decor.c",
+          "bounds": {
+            "min": [-13.453, 0, -13.453],
+            "max": [13.453, 209.9, 13.453]
+          },
+          "triangles": 262
+        },
+        {
+          "file": "models/tower-decor-d.glb",
+          "silhouette": "tower.decor.d",
+          "bounds": {
+            "min": [-18.455, 0, -18.455],
+            "max": [18.455, 145.2, 18.455]
+          },
+          "triangles": 242
+        },
+        {
+          "file": "models/tower-decor-e.glb",
+          "silhouette": "tower.decor.e",
+          "bounds": {
+            "min": [-16.448, 0, -20.452],
+            "max": [16.448, 111.2, 20.452]
+          },
+          "triangles": 242
+        },
+        {
+          "file": "models/tower-decor-f.glb",
+          "silhouette": "tower.decor.f",
+          "bounds": {
+            "min": [-22.499, 0, -15.498],
+            "max": [22.499, 65.2, 15.498]
+          },
+          "triangles": 158
+        }
+      ]
+    },
+    {
+      "id": "tower.skyline",
+      "category": "building",
+      "essential": false,
+      "variants": [
+        {
+          "file": "models/tower-skyline-a.glb",
+          "silhouette": "tower.skyline.a",
+          "bounds": {
+            "min": [-20.459, 0, -20.459],
+            "max": [20.459, 356.201, 20.459]
+          },
+          "triangles": 546
+        },
+        {
+          "file": "models/tower-skyline-b.glb",
+          "silhouette": "tower.skyline.b",
+          "bounds": {
+            "min": [-17.45, 0, -17.45],
+            "max": [17.45, 431.201, 17.45]
+          },
+          "triangles": 614
+        },
+        {
+          "file": "models/tower-skyline-c.glb",
+          "silhouette": "tower.skyline.c",
+          "bounds": {
+            "min": [-22.447, 0, -22.447],
+            "max": [22.447, 543.201, 22.447]
+          },
+          "triangles": 854
+        }
+      ]
+    },
+    {
+      "id": "obstacle.mast",
+      "category": "obstacle",
+      "essential": false,
+      "variants": [
+        {
+          "file": "models/obstacle-mast-a.glb",
+          "silhouette": "obstacle.mast.a",
+          "bounds": {
+            "min": [-13.499, 0, -13.499],
+            "max": [13.499, 285, 13.499]
+          },
+          "collision": [
+            {
+              "min": [-3, 260, -3],
+              "max": [3, 285, 3]
+            }
+          ],
+          "triangles": 936
+        },
+        {
+          "file": "models/obstacle-mast-b.glb",
+          "silhouette": "obstacle.mast.b",
+          "bounds": {
+            "min": [-13.499, 0, -13.499],
+            "max": [13.499, 285, 13.499]
+          },
+          "collision": [
+            {
+              "min": [-3, 260, -3],
+              "max": [3, 285, 3]
+            }
+          ],
+          "triangles": 1216
+        }
+      ]
+    },
+    {
+      "id": "obstacle.roof-mast",
+      "category": "obstacle",
+      "essential": false,
+      "variants": [
+        {
+          "file": "models/obstacle-roof-mast.glb",
+          "silhouette": "obstacle.roof-mast",
+          "bounds": {
+            "min": [-6.647, 0, -6.647],
+            "max": [6.647, 25.052, 6.647]
+          },
+          "collision": [
+            {
+              "min": [-3, 0, -3],
+              "max": [3, 25, 3]
+            }
+          ],
+          "triangles": 674
+        }
+      ]
+    },
+    {
+      "id": "obstacle.water-tank",
+      "category": "obstacle",
+      "essential": false,
+      "variants": [
+        {
+          "file": "models/obstacle-water-tank.glb",
+          "silhouette": "obstacle.water-tank",
+          "bounds": {
+            "min": [-4.347, 0, -4.347],
+            "max": [4.347, 22.05, 4.347]
+          },
+          "triangles": 586
+        }
+      ]
+    },
+    {
+      "id": "obstacle.tower-crane",
+      "category": "obstacle",
+      "essential": false,
+      "variants": [
+        {
+          "file": "models/obstacle-tower-crane-a.glb",
+          "silhouette": "obstacle.tower-crane.a",
+          "bounds": {
+            "min": [-40.119, 0, -3.716],
+            "max": [40.119, 288.5, 3.716]
+          },
+          "collision": [
+            {
+              "min": [-22.425, 0, -3.215],
+              "max": [-17.825, 287.9, 1.385]
+            },
+            {
+              "min": [-18.125, 274.5, -2.515],
+              "max": [40.125, 277.2, 0.685]
+            },
+            {
+              "min": [-40.125, 271.5, -2.315],
+              "max": [-22.125, 275.5, 0.485]
+            }
+          ],
+          "triangles": 1140
+        },
+        {
+          "file": "models/obstacle-tower-crane-b.glb",
+          "silhouette": "obstacle.tower-crane.b",
+          "bounds": {
+            "min": [-66.127, 0, -3.716],
+            "max": [66.127, 288.5, 3.716]
+          },
+          "collision": [
+            {
+              "min": [-36.425, 0, -3.215],
+              "max": [-31.825, 287.9, 1.385]
+            },
+            {
+              "min": [-32.125, 274.5, -2.515],
+              "max": [66.125, 277.2, 0.685]
+            },
+            {
+              "min": [-66.125, 271.5, -2.315],
+              "max": [-36.125, 275.5, 0.485]
+            }
+          ],
+          "triangles": 1284
+        }
+      ]
+    },
+    {
+      "id": "obstacle.helicopter",
+      "category": "obstacle",
+      "essential": false,
+      "variants": [
+        {
+          "file": "models/obstacle-helicopter-a.glb",
+          "silhouette": "obstacle.helicopter.a",
+          "bounds": {
+            "min": [-4.968, 0, -7.034],
+            "max": [4.968, 5.651, 7.034]
+          },
+          "triangles": 246
+        },
+        {
+          "file": "models/obstacle-helicopter-b.glb",
+          "silhouette": "obstacle.helicopter.b",
+          "bounds": {
+            "min": [-4.968, 0, -7.034],
+            "max": [4.968, 5.651, 7.034]
+          },
+          "triangles": 246
+        }
+      ]
+    },
+    {
+      "id": "obstacle.helicopter-load",
+      "category": "obstacle",
+      "essential": false,
+      "variants": [
+        {
+          "file": "models/obstacle-helicopter-load.glb",
+          "silhouette": "obstacle.helicopter-load",
+          "bounds": {
+            "min": [-5.301, 0, -7.034],
+            "max": [5.301, 18.201, 7.034]
+          },
+          "triangles": 338
+        }
+      ]
     }
   ]
 }

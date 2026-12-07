@@ -26,6 +26,17 @@ export const PALETTE = {
   rooftop: { hex: "#C2BDB4", group: "buildings", note: "stair houses, machine rooms" },
   metal: { hex: "#8E959F", group: "buildings", note: "tanks, masts, railings, air conditioners" },
 
+  // The world of peaks (C07, decision 14): grey towers, colour only for what
+  // matters (the roofs one rides on, the obstacles).
+  "cimes.concrete": { hex: "#B4B8BD", group: "buildings", note: "peaks: light concrete walls" },
+  "cimes.slate": { hex: "#7E848C", group: "buildings", note: "peaks: slate walls" },
+  "cimes.graphite": { hex: "#5C626B", group: "buildings", note: "peaks: dark walls of the obstacle towers" },
+  "cimes.glass": { hex: "#8D9BAA", group: "buildings", note: "peaks: grey-blue glass bands" },
+  "cimes.darkglass": { hex: "#4E5967", group: "buildings", note: "peaks: dark glass" },
+  "cimes.trim": { hex: "#D3D6D9", group: "buildings", note: "peaks: crowns, frames, ledges" },
+  "cimes.ride": { hex: "#E9DCC3", group: "buildings", note: "peaks: a roof the plane rides on, warm and light" },
+  "cimes.marking": { hex: "#F0A847", group: "buildings", note: "peaks: amber edges and chevrons of a ridden roof" },
+
   // Obstacles: vivid, they must pop out of the pastel scenery.
   obstacle: { hex: "#F0694B", group: "obstacles", note: "main obstacle colour, coral red" },
   "obstacle.yellow": { hex: "#F7C548", group: "obstacles", note: "cranes, signals" },

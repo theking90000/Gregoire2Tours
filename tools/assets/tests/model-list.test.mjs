@@ -90,7 +90,7 @@ describe("guards on built models", () => {
   });
   test("an implausible size is refused", () => {
     expect(() => checkMeasures(mid, { triangles: 500, bounds: { min: [-10, 0, -8], max: [10, 4000, 8] } }))
-      .toThrow("building.mid: height 4000.0 m is not plausible for a building (expected 3 to 400 m)");
+      .toThrow("building.mid: height 4000.0 m is not plausible for a building (expected 3 to 560 m)");
   });
   test("collision boxes: one or a list, always resolved as a list", () => {
     const one = { min: [-10, 0, -8], max: [10, 30, 8] };

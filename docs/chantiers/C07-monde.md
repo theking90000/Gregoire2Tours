@@ -188,7 +188,7 @@ même hauteur partout.
 | `A` | **Antenne** (ou mât, enseigne en treillis) | sort d'une tour basse, ou posée sur un toit | sommet à +25 m | **sauter** ; retomber dessus = se poser (C06) | mât fin avec feux rouges et blancs |
 | `W` | **Château d'eau, édicule** | sur un toit seulement | sommet à +22 m | **sauter** | château d'eau revu |
 | `H` | **Hélicoptère** (seul, en stationnaire) | au-dessus d'un couloir | patins à +14,5 m | **se baisser** (ou changer de couloir) | hélico aux couleurs vives, nez vers l'avion |
-| `h` | **Hélicoptère porteur** | au-dessus d'un couloir, sa charge pend à hauteur de vol | charge de +2 à +10 m, rotor vers +21 m | **sauter** ou changer de couloir | le même hélico, câbles et charge (poutrelles) |
+| `h` | **Hélicoptère porteur** | au-dessus d'un couloir, sa charge pend à hauteur de vol | charge de +2 à +10 m, rotor vers +20 m | **sauter** ou changer de couloir | le même hélico, câbles et charge (poutrelles) |
 | `G` | **Flèche de grue** | une grue de chantier haute dont le mât monte du brouillard au bord de la grille ; sa flèche traverse un ou deux couloirs | bas à +14,5 m | **se baisser** (ou changer de couloir) | grue à tour, jaune, flèche épaisse et lisible |
 
 Deux accès aux toits complètent la liste ; ce ne sont pas des obstacles :
@@ -763,7 +763,7 @@ de la galerie (`tools/gallery/lanes.html`), l'atelier C22 (`docs/GUIDE-MODELES.m
   *(critère : chaque point ci-dessus est traité ; les enchaînements se lisent sans
   connaître le code)*
 - [x] ⏸ **Pause : validation de la conception par l'utilisateur.**
-- [ ] T2 — **Modèles du monde des cimes** (décision 14) : très hauts gratte-ciel,
+- [x] T2 — **Modèles du monde des cimes** (décision 14) : très hauts gratte-ciel,
   tours de toit et de décor, palette du monde, avec l'atelier C22 ; boîtes de
   collision réglées. *(critère : `just assets` et `just test` passent ; la galerie
   montre chaque modèle avec l'avion et la grille)*
@@ -854,3 +854,20 @@ de la galerie (`tools/gallery/lanes.html`), l'atelier C22 (`docs/GUIDE-MODELES.m
   une rampe à l'avant comme forme principale du toit ; questions 1 à 13 tranchées
   selon les recommandations. Note révisée (A1, A2, A3, motifs 5 à 9, 11, 14, A6, B1,
   B8). Suite : T2 (modèles).
+- 2026-12-07 — T2 faite : modèles du monde des cimes avec l'atelier C22. Hauteurs de
+  référence dans `tools/assets/cimes.mjs` (coupe à −260 m, toit +36 m tiré de
+  `lanes.mjs`, marches, rampe de 180 m, hauteurs des objets). Cinq familles :
+  `cimes-tower` (tours-obstacles, décor, tours de ligne d'horizon), `cimes-long`
+  (sections, rampe et marches des immeubles allongés : dessus clair balisé d'ambre),
+  `cimes-mast` (mât sur une tour basse ou sur un toit, réutilise `obstacle-antenna`),
+  `cimes-crane` (grue de chantier haute, boîtes calculées : `collision()`, `mastX()`),
+  `helicopter` (seul ou porteur d'un panneau de façade). Douze modèles, 29 variantes,
+  8 couleurs `cimes.*` dans la palette, plafonds de taille relevés (immeubles jusqu'à
+  560 m de haut et 200 m de long, obstacles jusqu'à 160 m de large). Galerie : les
+  cartes des modèles qui montent du brouillard montrent la grille au plancher de vol
+  et l'avion qui y vole ; nouvelle **vue des cimes** (`/cimes.html`) : un parcours
+  écrit dans la notation des tronçons, posé comme le fera le monde (sections bout à
+  bout, objets sur la surface de leur case, décor sous la grille et sur les côtés,
+  brouillard en hauteur), à 150 ou 275 m/s, l'avion déplaçable le long du parcours
+  (`?z=` dans l'adresse). Anciens modèles gardés pour la démo jusqu'à T6. En attente :
+  validation du style dans la galerie (pause ⏸).

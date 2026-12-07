@@ -32,6 +32,12 @@
  *   jib, C06); default: the model's bounds. Must stay inside the model. The
  *   gallery draws them.
  */
+import { CIMES, fromFloor } from "./cimes.mjs";
+import { collision as craneCollision } from "./families/cimes-crane.mjs";
+
+/** A mast's box (C07, question 2): from the surface it stands on to its top, so landing on it is landing. */
+const mastBox = (base) => ({ min: [-3, base, -3], max: [3, base + CIMES.mastTop, 3] });
+
 export const MODELS = [
   {
     id: "plane.airliner",
@@ -148,5 +154,149 @@ export const MODELS = [
     source: "assets-src/models/street-sign/street-sign.gltf",
     turn: 180,
     size: { height: 3.2 },
+  },
+
+  /* ---------------------------------------------------------------------------
+   * The world of peaks (C07, docs/chantiers/C07-monde.md, B8). Towers with no
+   * base: their y = 0 is the cut in the fog, CIMES.cut (260 m) under the
+   * flight floor; the world places them there. Heights in tools/assets/cimes.mjs.
+   */
+  {
+    // `##`: fills a lane at every height, its top out of the screen.
+    id: "tower.obstacle",
+    category: "building",
+    essential: false,
+    family: "cimes-tower",
+    params: { facade: "cimes.graphite", glazing: "cimes.darkglass" },
+    variants: [
+      { name: "a", params: { top: 130, crown: "spire" } },
+      { name: "b", params: { top: 160, crown: "stepped", width: 34, depth: 34, facade: "cimes.slate" } },
+      { name: "c", params: { top: 190, crown: "slant", width: 38, depth: 32, fins: 3 } },
+      { name: "d", params: { top: 220, crown: "flat", setbacks: [0.45, 0.7, 0.88], inset: 2.5 } },
+    ],
+  },
+  {
+    // `/`: the front of a long building, a ramp from the floor to the roof.
+    id: "tower.ramp",
+    category: "building",
+    essential: false,
+    family: "cimes-long",
+    params: { piece: "ramp" },
+    variants: [
+      { name: "a", params: {} },
+      { name: "b", params: { facade: "cimes.slate", glazing: "cimes.darkglass" } },
+    ],
+  },
+  {
+    // `==`: sections of a long building, put end to end; the plane rides on top.
+    id: "tower.roof",
+    category: "building",
+    essential: false,
+    family: "cimes-long",
+    variants: [
+      { name: "a", params: { length: 60 } },
+      { name: "b", params: { length: 90, facade: "cimes.slate", glazing: "cimes.darkglass" } },
+      { name: "c", params: { length: 120, bandEvery: 5 } },
+    ],
+  },
+  {
+    // `1`, `2`: the steps of a stair up to a roof.
+    id: "tower.step",
+    category: "building",
+    essential: false,
+    family: "cimes-long",
+    params: { piece: "step", length: 50 },
+    variants: [
+      { name: "a", params: { level: CIMES.steps[0] } },
+      { name: "b", params: { level: CIMES.steps[1] } },
+    ],
+  },
+  {
+    // Decor under the grid and beside it: tops well under the floor, never touched.
+    id: "tower.decor",
+    category: "building",
+    essential: false,
+    family: "cimes-tower",
+    params: { fins: 1, setbacks: [0.6], facade: "cimes.concrete" },
+    variants: [
+      { name: "a", params: { top: -20, width: 30, depth: 30, crown: "flat" } },
+      { name: "b", params: { top: -45, width: 40, depth: 28, crown: "stepped", facade: "cimes.slate" } },
+      { name: "c", params: { top: -80, width: 26, depth: 26, crown: "spire" } },
+      { name: "d", params: { top: -120, width: 36, depth: 36, crown: "flat", facade: "cimes.slate", glazing: "cimes.darkglass" } },
+      { name: "e", params: { top: -160, width: 32, depth: 40, crown: "slant" } },
+      { name: "f", params: { top: -200, width: 44, depth: 30, crown: "flat", setbacks: [] } },
+    ],
+  },
+  {
+    // Decor beside the grid, higher than the flight: the forest of towers.
+    id: "tower.skyline",
+    category: "building",
+    essential: false,
+    family: "cimes-tower",
+    params: { facade: "cimes.concrete", glazing: "cimes.glass" },
+    variants: [
+      { name: "a", params: { top: 80, width: 40, depth: 40, crown: "stepped" } },
+      { name: "b", params: { top: 160, width: 34, depth: 34, crown: "slant", facade: "cimes.slate" } },
+      { name: "c", params: { top: 250, width: 44, depth: 44, crown: "spire", setbacks: [0.35, 0.65, 0.85], inset: 3.5 } },
+    ],
+  },
+  {
+    // `A` on the floor: a mast on a lower tower's roof, to jump over.
+    id: "obstacle.mast",
+    category: "obstacle",
+    essential: false,
+    family: "cimes-mast",
+    collision: mastBox(fromFloor(0)),
+    variants: [
+      { name: "a", params: {} },
+      { name: "b", params: { hostTop: -30, bands: 7, dishes: 3, facade: "cimes.concrete" } },
+    ],
+  },
+  {
+    // `A` on a roof: the mast alone.
+    id: "obstacle.roof-mast",
+    category: "obstacle",
+    essential: false,
+    family: "cimes-mast",
+    params: { host: false },
+    collision: mastBox(0),
+  },
+  {
+    // `W`: a water tank on a roof, to jump over.
+    id: "obstacle.water-tank",
+    category: "obstacle",
+    essential: false,
+    family: "scenery-water-tower",
+    params: { legHeight: 13.4, tank: "obstacle" },
+  },
+  {
+    // `G`: a tall tower crane beside the grid, its jib over one or two lanes, to duck under.
+    id: "obstacle.tower-crane",
+    category: "obstacle",
+    essential: false,
+    family: "cimes-crane",
+    variants: [
+      { name: "a", params: { jib: 60 }, collision: craneCollision({ jib: 60 }) },
+      { name: "b", params: { jib: 100 }, collision: craneCollision({ jib: 100 }) },
+    ],
+  },
+  {
+    // `H`: a helicopter hovering high, to duck under.
+    id: "obstacle.helicopter",
+    category: "obstacle",
+    essential: false,
+    family: "helicopter",
+    variants: [
+      { name: "a", params: {} },
+      { name: "b", params: { body: "obstacle.yellow", stripe: "cimes.graphite" } },
+    ],
+  },
+  {
+    // `h`: a helicopter carrying a facade panel at riding height, to jump over.
+    id: "obstacle.helicopter-load",
+    category: "obstacle",
+    essential: false,
+    family: "helicopter",
+    params: { load: true },
   },
 ];

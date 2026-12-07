@@ -19,8 +19,11 @@ import { FAMILIES } from "./families/index.mjs";
  */
 export const LIMITS = {
   plane: { triangles: 8000, min: [5, 2, 5], max: [80, 30, 80] },
-  building: { triangles: 2500, min: [4, 3, 4], max: [80, 400, 80] },
-  obstacle: { triangles: 2000, min: [0.5, 0.5, 0.5], max: [80, 300, 80] },
+  // The peaks' towers (C07) rise from the fog 260 m under the floor, up to
+  // 300 m over it; their long buildings are sections of up to 180 m.
+  building: { triangles: 2500, min: [4, 3, 4], max: [80, 560, 200] },
+  // The peaks' tower cranes reach over two lanes from beside the grid.
+  obstacle: { triangles: 2000, min: [0.5, 0.5, 0.5], max: [160, 400, 80] },
   scenery: { triangles: 1000, min: [0.3, 0.3, 0.3], max: [60, 80, 60] },
 };
 

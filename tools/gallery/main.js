@@ -6,6 +6,8 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { MODELS } from "../assets/models.mjs";
 import { LIMITS, resolveModels } from "../assets/model-list.mjs";
 import { PALETTE } from "../assets/modeling/palette.mjs";
+import { CIMES } from "../assets/cimes.mjs";
+import { LANES } from "../assets/lanes.mjs";
 import { GROUND, collisionBoxes, loadModel, makeScene } from "./render.js";
 
 const REFERENCE = "plane.airliner"; // shown beside every other model
@@ -20,17 +22,28 @@ function setStatus(text, failed = false) {
   status.classList.toggle("failed", failed);
 }
 
-/** Ground disc and 10 m grid under a scene whose content spans `radius`. */
-function addGround(scene, radius) {
+/**
+ * Models of the world of peaks (C07) that rise from the fog: their base is
+ * the cut, CIMES.cut under the flight floor. Their card shows the grid on
+ * the floor and the plane flying on it, where the game will put them.
+ */
+const FROM_THE_CUT = ["cimes-tower", "cimes-long", "cimes-crane"];
+const floorOf = (listed) =>
+  listed && (FROM_THE_CUT.includes(listed.family) || (listed.family === "cimes-mast" && listed.params.host !== false))
+    ? CIMES.cut : 0;
+
+/** Ground disc and 10 m grid under a scene whose content spans `radius`, at height `y` (see-through above the ground). */
+function addGround(scene, radius, y = 0) {
   const size = Math.ceil((radius * 2.6) / 10) * 10;
   const ground = new THREE.Mesh(
     new THREE.CircleGeometry(size / 2, 48).rotateX(-Math.PI / 2),
     new THREE.MeshLambertMaterial({ color: new THREE.Color(GROUND) }),
   );
-  ground.position.y = -0.02;
+  ground.position.y = y - 0.02;
+  if (y > 0) Object.assign(ground.material, { transparent: true, opacity: 0.35, depthWrite: false });
   scene.add(ground);
   const grid = new THREE.GridHelper(size, size / 10, 0xb9b2a4, 0xc9c2b4);
-  grid.position.y = -0.01;
+  grid.position.y = y - 0.01;
   scene.add(grid);
 }
 
@@ -50,9 +63,10 @@ function frameCamera(camera, box, aspect = 1) {
 
 /**
  * A card's scene: the model on a turntable, the reference plane beside it
- * (nose towards the viewer), ground and grid.
+ * (nose towards the viewer), ground and grid; at the flight floor `floor`
+ * metres up for the models of the peaks, the plane riding on it.
  */
-function buildStage(model, reference) {
+function buildStage(model, reference, floor = 0) {
   const scene = makeScene();
   const turntable = new THREE.Group();
   turntable.add(model);
@@ -64,12 +78,13 @@ function buildStage(model, reference) {
     const plane = reference.clone();
     const planeBox = new THREE.Box3().setFromObject(plane);
     plane.position.x = reach + 6 - planeBox.min.x;
+    if (floor > 0) plane.position.y = floor + LANES.groundHeight - (planeBox.min.y + planeBox.max.y) / 2;
     scene.add(plane);
     all.union(new THREE.Box3().setFromObject(plane));
   }
   // Leave room for the corners swinging round.
   all.expandByPoint(new THREE.Vector3(-reach, 0, -reach)).expandByPoint(new THREE.Vector3(reach, 0, reach));
-  addGround(scene, all.getBoundingSphere(new THREE.Sphere()).radius);
+  addGround(scene, floor > 0 ? reach + 60 : all.getBoundingSphere(new THREE.Sphere()).radius, floor);
   const camera = new THREE.PerspectiveCamera(32, 1, 1, 1000);
   const sphere = frameCamera(camera, all);
   // The enlarged view frames the model alone when it is much smaller than the plane.
@@ -255,7 +270,7 @@ async function main() {
     }
     item.bytes = loaded[i].bytes;
     const model = i === referenceIndex ? loaded[i].object.clone() : loaded[i].object;
-    item.stage = buildStage(model, item.entry.id === REFERENCE ? null : reference);
+    item.stage = buildStage(model, item.entry.id === REFERENCE ? null : reference, floorOf(item.listed));
     element.innerHTML = `<div class="stage"></div><div class="info">${cardInfo(item)}</div>`;
     element.addEventListener("click", (e) => {
       if (!e.target.closest("details")) openFocus(item);

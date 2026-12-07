@@ -50,6 +50,12 @@ En bas de page, le **nuancier** montre les couleurs du jeu avec leur nom.
 Le lien **Vue couloirs** (en haut) montre l'avion sur la grille de vol (3 couloirs ×
 3 altitudes) et les obstacles à l'endroit où il faudra les éviter.
 
+Le lien **Vue des cimes** montre les modèles du monde des cimes (C07) en situation :
+l'avion qui vole au-dessus des toits, un petit parcours d'obstacles, les tours de décor
+et le brouillard en hauteur. Ces tours n'ont pas de pied : elles montent d'un
+brouillard 260 m sous l'avion (hauteurs dans `tools/assets/cimes.mjs`) ; sur leur
+carte, la grille est donc à la hauteur de vol, avec l'avion.
+
 **La galerie se met à jour toute seule** : dès qu'on enregistre un fichier de
 `tools/assets/`, elle régénère les modèles et recharge la page (une seconde environ).
 Si quelque chose ne va pas, un message rouge en haut de la page dit quoi.

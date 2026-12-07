@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Grégoire2Tours — vue des cimes</title>
+    <style>
+      :root { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #23303b; }
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #dde8f0; }
+      #view { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; touch-action: none; }
+      .panel {
+        position: fixed; left: 10px; top: 10px; width: min(330px, calc(100vw - 20px));
+        background: rgba(255, 255, 255, .9); border-radius: 12px; padding: 10px 12px;
+        font-size: 13px; line-height: 1.4; box-shadow: 0 2px 10px rgba(0, 0, 0, .08);
+        max-height: calc(100vh - 20px); overflow: auto; box-sizing: border-box;
+      }
+      .panel h1 { font-size: 15px; margin: 0; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+      .panel a { color: inherit; }
+      .panel button { font: inherit; border: 0; border-radius: 8px; padding: 6px 10px; background: #e6edf2; cursor: pointer; }
+      .panel.closed .body { display: none; }
+      .row { margin-top: 10px; }
+      .row label { display: flex; justify-content: space-between; font-weight: 600; }
+      .row label span { font-weight: 500; font-variant-numeric: tabular-nums; }
+      .row .why { color: #6b7782; font-size: 12px; }
+      /* Sliders big enough for a finger. */
+      input[type="range"] { width: 100%; height: 32px; margin: 2px 0 0; accent-color: #5f7e9f; }
+      .legend { margin-top: 10px; color: #4b5863; }
+      .muted { color: #6b7782; }
+      .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 4px; }
+      .buttons { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; }
+      #status { margin-top: 8px; color: #c8412b; white-space: pre-wrap; }
+      #status:empty { display: none; }
+      pre { margin: 6px 0 0; font-size: 12px; background: #f2f5f7; padding: 6px 8px; border-radius: 6px; white-space: pre-wrap; }
+    </style>
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+    <div class="panel" id="panel">
+      <h1><span>Vue des cimes</span><button type="button" id="toggle">Réduire</button></h1>
+      <div class="body">
+        <div class="muted"><a href="./">← Galerie des modèles</a> · <a href="./lanes.html">Vue couloirs</a></div>
+        <div class="legend">
+          Le monde des cimes (C07) : l'avion vole au plancher de vol, au-dessus des toits ; les tours montent
+          d'un brouillard 260 m plus bas. Le parcours ci-dessous est écrit dans la notation des tronçons
+          (fiche C07, A3) : l'avion arrive par le bas, écarts en secondes.
+        </div>
+        <div class="row">
+          <label for="advance">Position de l'avion <span id="advance-value"></span></label>
+          <input type="range" id="advance" min="0" max="1000" step="1" value="0" />
+        </div>
+        <div class="buttons">
+          <button type="button" id="speed150">150 m/s (départ)</button>
+          <button type="button" id="speed275">275 m/s (maximum)</button>
+        </div>
+        <div class="row"><label><span><input type="checkbox" id="decor" checked /> Décor (tours sous la grille et sur les côtés)</span></label></div>
+        <div class="row"><label><span><input type="checkbox" id="fog" checked /> Brouillard en hauteur</span></label></div>
+        <div class="row"><label><span><input type="checkbox" id="lines" checked /> Lignes de la grille</span></label></div>
+        <div class="row"><label><span><input type="checkbox" id="boxes" /> Boîtes de collision (en rouge)</span></label></div>
+        <div class="buttons">
+          <button type="button" id="camera">Vue de jeu</button>
+          <button type="button" id="side">Vue de côté</button>
+          <button type="button" id="above">Vue plongeante</button>
+        </div>
+        <pre id="values"></pre>
+        <div id="status"></div>
+      </div>
+    </div>
+    <script type="module" src="./cimes.js"></script>
+  </body>
+</html>
