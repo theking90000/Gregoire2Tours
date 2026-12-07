@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Brouillon | J1 (base), J2 | C06 (livré : collisions, `Obstacles`, `Ground`, règles) |
+| Planifié | J1 (base), J2 | C06 (livré : collisions, `Obstacles`, `Ground`, règles) |
 
 ## Objectif
 
@@ -59,7 +59,8 @@ conçu pour jouer**. Quand le chantier est fini, dans `just dev` et `just web` :
 
 ## Décisions de conception
 
-À valider par l'utilisateur. Les décisions 1 à 3 sont déjà acceptées (2026-12-07).
+Validées par l'utilisateur le 2026-12-07 (décisions 1 à 16) ; les valeurs et le
+style seront confirmés aux pauses.
 
 1. **Premier monde : « les cimes »** (nom provisoire), au-dessus des toits d'une ville
    de gratte-ciel, sans rue. *Accepté par l'utilisateur* ; il remplace la ville
@@ -238,3 +239,5 @@ de la galerie (`tools/gallery/lanes.html`), l'atelier C22 (`docs/GUIDE-MODELES.m
 - 2026-12-07 — Précision de l'utilisateur : tours sans base, cachée par un brouillard
   en hauteur (décision 14). Idée pour plus tard, hors C07 : une **courbure du monde**
   pour le lointain (ROADMAP §7).
+- 2026-12-07 — Fiche validée par l'utilisateur (Planifié). Réalisation plus tard, à
+  sa demande.
