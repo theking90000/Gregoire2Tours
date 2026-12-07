@@ -387,6 +387,9 @@ private:
   `web/src/generated/` (ignoré par git). `web/src/main.ts` détecte WebGPU
   (`navigator.gpu.requestAdapter()`) et importe la bonne variante. Le canvas a l'id
   `canvas` (sélecteur par défaut de sokol_app).
+- Paramètres d'URL de la coque (outils de développement) : `?webgl2` force le build
+  WebGL2 ; `?start_km=100` est passé à `main()` comme l'option native
+  `--start-km=100` (`arguments` d'Emscripten, lu par `app/main.cpp`).
 - Le JS reste **minimal** (chargement, détection, progression). Aucune logique de jeu
   en TypeScript.
 - **Rapport de pixels plafonné** (C01, décision 13) : `platform::WindowConfig::max_pixel_ratio`
@@ -443,8 +446,8 @@ private:
 
 | Commande | Effet |
 |---|---|
-| `just dev` | build `native-debug` (sanitizers) et lance le jeu dans une fenêtre |
-| `just run [preset]` | lance un build natif donné |
+| `just dev [options]` | build `native-debug` (sanitizers) et lance le jeu dans une fenêtre ; options du jeu, ex. `just dev --start-km=100` (vol de démo parti à 100 km, provisoire C01) |
+| `just run [preset] [options]` | lance un build natif donné, avec les mêmes options |
 | `just compile <preset>` | configure (la première fois) et compile un preset |
 | `just web` | build `web-webgpu` en surveillance (watchexec) + `vite dev` (accessible depuis le mobile sur le réseau local, `/greg/`) |
 | `just build` | builds web release (WebGPU + WebGL2) puis `vite build` → `dist/` |

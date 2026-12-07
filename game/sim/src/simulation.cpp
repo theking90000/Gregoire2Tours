@@ -5,8 +5,9 @@
 
 namespace g2t::sim {
 
-Simulation::Simulation(u64 seed) : seed_(seed) {
-    previous_ = current_;
+Simulation::Simulation(u64 seed, const DemoFlight& start) : seed_(seed) {
+    current_.flight = start;
+    previous_       = current_;
 }
 
 bool Simulation::push(TimedCommand command) noexcept {

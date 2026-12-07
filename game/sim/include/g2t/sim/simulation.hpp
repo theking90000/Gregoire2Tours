@@ -35,7 +35,9 @@ struct State {
 // collisions land here next (C05, C06).
 class Simulation {
 public:
-    explicit Simulation(u64 seed);
+    // `start`: where the demo flight begins (provisional, C01): a start far
+    // from the world's origin shows the rendering's precision there.
+    explicit Simulation(u64 seed, const DemoFlight& start = {});
 
     // Queues a command for the first step that ends at or after its time.
     // Commands are expected in time order; an earlier one is treated as

@@ -13,7 +13,12 @@
 #include <g2t/sim/simulation.hpp>
 #include <g2t/view/scene_view.hpp>
 
+#include <algorithm>
+#include <charconv>
+#include <memory>
 #include <optional>
+#include <span>
+#include <string_view>
 
 namespace {
 
@@ -25,6 +30,39 @@ constexpr u64 kSeed = 0x6772'6567'3274'6f75; // "greg2tou"
 // flood the log) and every command, natively and in the browser console:
 // the way to check what a device really sends.
 constexpr bool kLogInput = false;
+
+// Launch options. Natively: `g2t --start-km=100` (`just dev --start-km=100`);
+// in the browser, `?start_km=100` in the URL (web/src/main.ts passes it on).
+struct Options {
+    // Provisional (C01): where the demo flight starts, in kilometres, to see
+    // the scene far from the world's origin (rendering precision, decision 7).
+    f64 start_km = 0.0;
+};
+
+[[nodiscard]] Options parse_options(std::span<char* const> arguments) noexcept {
+    constexpr std::string_view kStartKm = "--start-km=";
+    constexpr f64              kMaxKm   = 100'000.0; // well past any real flight
+
+    Options options;
+    // The first argument is the program.
+    for (const std::string_view argument :
+         arguments.subspan(std::min<usize>(1, arguments.size()))) {
+        if (argument.starts_with(kStartKm)) {
+            const std::string_view value = argument.substr(kStartKm.size());
+            f64                    km    = 0.0;
+            const char* const      last  = std::to_address(value.end());
+            const auto [end, error] = std::from_chars(std::to_address(value.begin()), last, km);
+            if (error != std::errc{} || end != last || !(km >= 0.0) || km > kMaxKm) {
+                log::warning("options: ignored {} (kilometres, 0 to {:.0f})", argument, kMaxKm);
+                continue;
+            }
+            options.start_km = km;
+        } else {
+            log::warning("options: unknown {}", argument);
+        }
+    }
+    return options;
+}
 
 class InputLog {
 public:
@@ -64,7 +102,11 @@ private:
 
 class Game final : public platform::Application {
 public:
-    Game() {
+    explicit Game(const Options& options)
+        : simulation_{kSeed, {.distance = options.start_km * 1000.0}} {
+        if (options.start_km > 0.0) {
+            log::info("demo: the flight starts at {:.3f} km", options.start_km);
+        }
         // Natively, G2T_NETWORK_LATENCY_MS / G2T_NETWORK_KBPS make files
         // arrive like slow downloads: the way to watch the loading.
         const platform::SimulatedNetwork network = platform::simulated_network_from_environment();
@@ -147,7 +189,7 @@ private:
         }
     }
 
-    sim::Simulation   simulation_{kSeed};
+    sim::Simulation   simulation_;
     FixedStepClock    clock_;
     sim::CommandClock command_clock_;
     sim::Controls     controls_;
@@ -169,8 +211,9 @@ private:
 
 } // namespace
 
-int main() {
+int main(int argc, char* argv[]) {
+    const Options options = parse_options({argv, static_cast<usize>(argc)});
     // Static: in the browser main() returns before the first frame.
-    static Game game;
+    static Game game{options};
     return platform::run({}, game);
 }

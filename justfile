@@ -15,12 +15,12 @@ web_base := env("G2T_WEB_BASE", "/greg/")
 default:
     @just --list
 
-# Build native-debug (ASan + UBSan) and run the game in a window
-dev: (run "native-debug")
+# Build native-debug (ASan + UBSan) and run the game in a window (options: just dev --start-km=100)
+dev *options: (run "native-debug" options)
 
-# Build and run a native preset (native-debug or native-release)
-run preset="native-debug": (compile preset)
-    ./build/{{preset}}/app/g2t
+# Build and run a native preset (native-debug or native-release), with the game's options
+run preset="native-debug" *options: (compile preset)
+    ./build/{{preset}}/app/g2t {{options}}
 
 # Configure (first time, or when the web base changes) and build a CMake preset
 compile preset base=web_base: (check-base base)

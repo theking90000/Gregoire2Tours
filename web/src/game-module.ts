@@ -3,6 +3,7 @@
 
 export interface GameOptions {
   canvas: HTMLCanvasElement;
+  arguments?: string[]; // passed to main(), after the program's name
   print?: (text: string) => void;
   printErr?: (text: string) => void;
 }

@@ -243,6 +243,27 @@ device.end_frame();
   zone sûre, centre optique au centre de la zone sûre. Provisoire, C05 la remplacera.
 - La coque web accepte `?webgl2` dans l'URL pour forcer le build WebGL2.
 
+### Longues distances (T4)
+
+- **Preuve** : `tests/view/long_distance_tests.cpp` suit la chaîne du jeu (simulation →
+  `StateBlend` → `chase_camera` → `relative_to`) à 0, 10, 100 et 1 000 km. Erreur des
+  positions envoyées au GPU (avion et tout le décor visible) : ≤ 0,02 mm à toutes les
+  distances ; d'une frame à l'autre (75 Hz contre 60 Hz de simulation) le décor avance
+  d'exactement `70 m/s × dt` à 0,05 mm près, l'avion reste immobile devant la caméra.
+  Le test vérifie aussi qu'un rendu en coordonnées du monde `f32` se verrait (≈ 6 mm
+  d'erreur et 4 mm de saut à 100 km, 6 cm à 1 000 km) : il attraperait une régression.
+- **Voir la scène loin de l'origine** (provisoire, comme `DemoFlight`) :
+  `sim::Simulation(seed, DemoFlight start = {})` fait partir le vol où l'on veut.
+  Option de lancement du jeu `--start-km=<km>` (0 à 100 000, lue par `app/main.cpp`,
+  refusée avec un avertissement au journal sinon) : `just dev --start-km=100`,
+  `just run native-release --start-km=100` ; dans le navigateur `?start_km=100`
+  (`web/src/main.ts` la passe à `main()` par `arguments` d'Emscripten), cumulable avec
+  `?webgl2`.
+- Conventions d'axes (`g2t/core/math.hpp`) : le monde et les modèles regardent vers
+  **+Z** (l'avion vole vers +Z, sa gauche est +X). `kForward` (−Z) et `kRight` (+X)
+  restent les axes d'une **vue** (style OpenGL), ceux de `look_at` et
+  `Quat::from_euler` ; l'avant de l'avion dans le monde est donc `-kForward`.
+
 ## Tâches
 
 - [x] T0 — **Note de conception** (`docs/chantiers/C01-rendu.md`, section à ajouter,
@@ -268,11 +289,13 @@ device.end_frame();
   montrent la scène ; `just test` passe)*
 - [x] ⏸ **Pause : validation par l'utilisateur** de la scène : lumière, brouillard,
   couleurs (comparées à la galerie), caméra, fluidité, sur ordinateur et téléphone.
-- [ ] T4 — **Ajustements et longues distances** : retours de l'utilisateur, rendu
+- [x] T4 — **Ajustements et longues distances** : retours de l'utilisateur, rendu
   relatif à la caméra, scène de test à 100 km sans tremblement, mesure de la
   fluidité sur téléphone (images par seconde notées au journal). *(critère : pas de
   tremblement visible à 100 km ; quelques dizaines d'appels de dessin par frame au
   plus)*
+  → Test à 100 et 1 000 km, scène visible par `--start-km` / `?start_km`, 17 appels de
+  dessin à 100 km comme à l'origine. Mesure téléphone : à faire par l'utilisateur.
 - [ ] T5 — **Documentation** : « Interfaces », `AGENT.md` (§1 état du dépôt, §5
   « Réutiliser avant d'écrire », §7 shaders), roadmap.
 

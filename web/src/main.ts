@@ -28,9 +28,19 @@ async function supportsWebGPU(): Promise<boolean> {
   }
 }
 
+const params = new URLSearchParams(location.search);
+
 // `?webgl2` in the URL forces the WebGL2 build, to check it on a browser
 // that has WebGPU.
-const forceWebGL2 = new URLSearchParams(location.search).has("webgl2");
+const forceWebGL2 = params.has("webgl2");
+
+// Launch options for the game's main() (app/main.cpp reads and checks them):
+// `?start_km=100` starts the demo flight 100 km from the world's origin.
+const gameArguments: string[] = [];
+const startKm = params.get("start_km");
+if (startKm !== null) {
+  gameArguments.push(`--start-km=${startKm}`);
+}
 
 async function loadGame(): Promise<CreateGame> {
   const module = !forceWebGL2 && (await supportsWebGPU())
@@ -81,6 +91,7 @@ async function start(): Promise<void> {
   const createGame = await loadGame();
   await createGame({
     canvas,
+    arguments: gameArguments,
     print: (text) => console.log(text),
     printErr: (text) => console.error(text),
   });
