@@ -12,13 +12,15 @@ namespace g2t::view {
 // The runner's camera (C05, decisions 7 and 21): low and close behind the
 // plane, following its moves with a slight lag, looking ahead along the
 // lanes with the plane low on the screen, its field of view widening with
-// the speed. The same angle on every screen; on a phone held upright it
-// comes closer and centres on the plane. Starting values, tuned by eye.
+// the speed. On a phone held upright it comes closer, centres on the plane
+// and looks down more, for less sky (decisions 21, 31). Starting values,
+// tuned by eye.
 struct RunnerCameraSettings {
     f32 back = 75.0f; // metres behind the plane (at least)
     // How far above the plane it is, seen from the plane: degrees above the
-    // horizontal.
-    f32 elevation = 12.0f;
+    // horizontal, on a wide screen and upright.
+    f32 landscape_elevation = 12.0f;
+    f32 portrait_elevation  = 34.0f;
     // Where the plane sits on the screen (at rest, in its lane): 0 at the
     // top of the safe area, 1 at its bottom. The camera looks ahead, the
     // plane below the middle.
@@ -39,6 +41,12 @@ struct RunnerCameraSettings {
     f32 landscape_fov_y = 50.0f; // degrees, on a wide screen
     f32 portrait_fov_y  = 72.0f; // degrees, on a phone held upright
     f32 speed_fov       = 8.0f;  // degrees added at the top speed
+
+    // A short shake when the plane hits the grid's wall (decision 30; the
+    // full effects are C18's): a kick of shake_speed m/s on a stiff spring.
+    f32 shake_speed     = 40.0f;
+    f32 shake_frequency = 7.0f; // Hz
+    f32 shake_damping   = 0.3f;
 
     // Must stay visible: the plane this far either side of its centre.
     f32 plane_half_width = 28.0f;
@@ -79,16 +87,22 @@ public:
     explicit RunnerCamera(const RunnerCameraSettings& settings = {}) noexcept
         : settings_(settings) {}
 
-    // `dt` is the animation's time step (zero during a pause: it freezes).
-    // `floor_y`: the height of the floor under the plane (sim::Flight).
+    // `plane`: what to follow (without the impact with the wall, which the
+    // camera lets the plane do on the screen). `floor_y`: the riding height
+    // over the surface under it (sim::Flight). `dt`: the animation's time
+    // step (zero during a pause: it freezes).
     [[nodiscard]] CameraRig update(Vec3d plane, f32 floor_y, f32 speed_factor, f32 dt, f32 aspect,
                                    const Rect& safe, f32 z_far, const sim::Lanes& lanes) noexcept;
+
+    // Shakes the camera, sideways towards `side` (+1 left, -1 right) and up.
+    void shake(f32 side) noexcept;
 
     [[nodiscard]] const RunnerCameraSettings& settings() const noexcept { return settings_; }
 
 private:
     RunnerCameraSettings settings_;
     anim::Spring<Vec2>   follow_;
+    anim::Spring<Vec2>   shake_;
     bool                 started_ = false;
 };
 

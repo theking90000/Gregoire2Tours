@@ -6,6 +6,7 @@
 
 #include <array>
 #include <cmath>
+#include <utility>
 
 namespace g2t::view {
 
@@ -106,6 +107,57 @@ gfx::MeshId make_ground(gfx::MeshStore& store, const sim::Lanes& lanes) {
     });
 }
 
+// The test ramp (C05, decision 29, provisional until C07/C08): a slope from
+// the street up to a flat roof, as wide as a lane less a gap, with its
+// sides and the roof's end wall; flat faces. Its origin is the foot of the
+// slope, on the lane's axis; its top follows sim::DemoRamp::surface.
+gfx::MeshId make_ramp(gfx::MeshStore& store, const sim::Lanes& lanes) {
+    const f32  half  = 0.5f * (lanes.lane_spacing - 8.0f);
+    const auto slope = static_cast<f32>(sim::kDemoRampLength);
+    const auto end   = static_cast<f32>(sim::kDemoRampLength + sim::kDemoRoofLength);
+    const f32  top   = sim::kDemoRoofHeight;
+
+    const std::array<u8, 4>     deck = vertex_color(0x8FA3B8);
+    const std::array<u8, 4>     wall = vertex_color(0x6E7F91);
+    std::array<gfx::Vertex, 20> vertices{};
+    std::array<u32, 30>         indices{};
+    u32                         quads = 0;
+    // A flat quad facing `outward`, its corners put counter-clockwise seen
+    // from there.
+    const auto quad = [&](std::array<Vec3, 4> corners, Vec3 outward, std::array<u8, 4> color) {
+        if (dot(cross(corners[1] - corners[0], corners[2] - corners[0]), outward) < 0.0f) {
+            std::swap(corners[1], corners[3]);
+        }
+        const Vec3 normal = normalize(cross(corners[1] - corners[0], corners[2] - corners[0]));
+        const u32  v      = quads * 4;
+        for (u32 i = 0; i < 4; ++i) {
+            vertices[v + i] = {.position = corners[i], .normal = normal, .color = color};
+        }
+        const u32 order[] = {v, v + 1, v + 2, v, v + 2, v + 3};
+        for (u32 i = 0; i < 6; ++i) {
+            indices[(quads * 6) + i] = order[i];
+        }
+        ++quads;
+    };
+    const Vec3 slope_up{0.0f, slope, -top}; // perpendicular to the slope, up and back
+    quad({{{half, 0.0f, 0.0f}, {half, top, slope}, {-half, top, slope}, {-half, 0.0f, 0.0f}}},
+         slope_up, deck);
+    quad({{{half, top, slope}, {half, top, end}, {-half, top, end}, {-half, top, slope}}}, kUp,
+         deck); // the roof
+    quad({{{half, 0.0f, end}, {-half, 0.0f, end}, {-half, top, end}, {half, top, end}}},
+         {0.0f, 0.0f, 1.0f}, wall); // the end wall
+    quad({{{half, 0.0f, 0.0f}, {half, 0.0f, end}, {half, top, end}, {half, top, slope}}}, kRight,
+         wall); // the left side
+    quad({{{-half, 0.0f, 0.0f}, {-half, 0.0f, end}, {-half, top, end}, {-half, top, slope}}},
+         -kRight, wall); // the right side
+    return store.add({
+        .vertices = vertices,
+        .indices  = indices,
+        .bounds   = {.min = {-half, 0.0f, 0.0f}, .max = {half, top, end}},
+        .label    = "test ramp",
+    });
+}
+
 } // namespace
 
 SceneView::SceneView(const gfx::Device& device, const sim::Lanes& lanes)
@@ -113,6 +165,8 @@ SceneView::SceneView(const gfx::Device& device, const sim::Lanes& lanes)
       list_(kMaxInstances, kMaxMeshes), renderer_(device, kMaxInstances), frame_(demo_frame()) {
     const gfx::MeshId ground = make_ground(meshes_, lanes);
     ground_ = {.mesh = ground, .bounds = meshes_.info(ground).sphere, .is_silhouette = false};
+    const gfx::MeshId ramp = make_ramp(meshes_, lanes);
+    ramp_ = {.mesh = ramp, .bounds = meshes_.info(ramp).sphere, .is_silhouette = false};
 }
 
 void SceneView::update(const assets::Library& library) {
@@ -148,8 +202,17 @@ void SceneView::render(const sim::Simulation& simulation, anim::StateBlend blend
     last_play_time_ = play_time;
 
     attitude_.update(velocity, flight.edge_bumps, flight.last_bump, dt);
-    const f32       floor_y    = blend(previous.flight.floor_y, flight.floor_y);
-    const CameraRig rig        = camera_.update(plane, floor_y, speed_factor, dt, context.aspect,
+    if (edge_bumps_ && *edge_bumps_ != flight.edge_bumps) {
+        camera_.shake(flight.last_bump == sim::Command::Left ? 1.0f : -1.0f);
+    }
+    edge_bumps_ = flight.edge_bumps;
+
+    // The camera does not follow the impact with the wall: the plane is
+    // seen leaving its lane.
+    const f32       impact  = blend(previous.flight.impact.value(), flight.impact.value());
+    const f32       floor_y = blend(previous.flight.floor_y, flight.floor_y);
+    const Vec3d     followed{plane.x - impact, plane.y, plane.z};
+    const CameraRig rig        = camera_.update(followed, floor_y, speed_factor, dt, context.aspect,
                                                 context.safe, frame_.fog.end, lanes);
     frame_.camera              = rig.camera;
     const Mat4 view_projection = rig.camera.view_projection(clip_depth_);
@@ -164,6 +227,10 @@ void SceneView::render(const sim::Simulation& simulation, anim::StateBlend blend
     }
 
     add(ground_, {0.0, 0.0, rig.eye.z}, {}, rig.eye);
+    sim::for_each_demo_ramp(
+        plane.z - 150.0, plane.z + frame_.fog.end, [&](const sim::DemoRamp& ramp) {
+            add(ramp_, {sim::lane_x(ramp.lane, lanes), 0.0, ramp.start}, {}, rig.eye);
+        });
 
     sim::for_each_demo_object(
         plane.z - 150.0, plane.z + frame_.fog.end,

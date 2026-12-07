@@ -52,7 +52,40 @@ TEST_CASE(
             CHECK(object.kind != DemoKind::Crane);
         }
     }
-    CHECK(obstacles == 9); // rows 1 to 9 (none at the start line)
+    // Rows 1 to 9 (none at the start line), but none on the test ramp.
+    CHECK(obstacles >= 7);
+    CHECK(obstacles <= 9);
+}
+
+TEST_CASE("demo test ramp: a slope up to a roof, then a drop, in one lane per period") {
+    const sim::DemoGround ground;
+    for (const i64 index : {0, 1, 2, 50, 1000}) {
+        CAPTURE(index);
+        const sim::DemoRamp ramp = sim::demo_ramp(index);
+        CHECK(ramp.lane >= 0);
+        CHECK(ramp.lane < sim::kLaneCount);
+        CHECK(ramp.start >= static_cast<f64>(index) * sim::kDemoRampPeriod);
+        CHECK(ramp.end < static_cast<f64>(index + 1) * sim::kDemoRampPeriod);
+        // Continuous along the slope, flat on the roof, nothing elsewhere.
+        CHECK(ground.surface(ramp.lane, ramp.start - 1.0) == 0.0f);
+        CHECK(ground.surface(ramp.lane, ramp.start + 1.0) < 0.5f);
+        const f64 middle = 0.5 * (ramp.start + ramp.roof_start);
+        CHECK(ground.surface(ramp.lane, middle) == doctest::Approx(0.5f * sim::kDemoRoofHeight));
+        CHECK(ground.surface(ramp.lane, ramp.end - 1.0) == sim::kDemoRoofHeight);
+        CHECK(ground.surface(ramp.lane, ramp.end + 1.0) == 0.0f);
+        CHECK(ground.surface((ramp.lane + 1) % sim::kLaneCount, middle) == 0.0f);
+        // No obstacle on it.
+        sim::for_each_demo_object(ramp.start - 60.0, ramp.end + 60.0, [&](const DemoObject& o) {
+            const bool in_grid = std::abs(o.position.x) < 1.5 * sim::kLanes.lane_spacing;
+            if (in_grid && o.position.z > ramp.start - 50.0 && o.position.z < ramp.end + 50.0) {
+                CHECK(std::abs(o.position.x - sim::lane_x(ramp.lane)) > 1.0);
+            }
+        });
+    }
+    usize count = 0;
+    sim::for_each_demo_ramp(0.0, 3.0 * sim::kDemoRampPeriod,
+                            [&](const sim::DemoRamp&) { ++count; });
+    CHECK(count == 3);
 }
 
 TEST_CASE("demo scenery: visiting never allocates") {

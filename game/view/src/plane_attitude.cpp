@@ -15,6 +15,8 @@ void PlaneAttitude::update(Vec2 velocity, u32 edge_bumps, sim::Command last_bump
         // Left is +x: the plane leans its left wing down, towards that edge.
         const f32 towards = last_bump == sim::Command::Left ? 1.0f : -1.0f;
         bank_.velocity += towards * settings_.edge_kick;
+        yaw_.velocity -= towards * settings_.edge_yaw_kick;
+        pitch_.velocity += settings_.edge_pitch_kick;
     }
 
     const f32 sideways = clamp(velocity.x / settings_.bank_speed, -1.0f, 1.0f);

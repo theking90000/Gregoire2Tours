@@ -10,6 +10,7 @@
 #include <g2t/platform/file.hpp>
 #include <g2t/platform/loading_screen.hpp>
 #include <g2t/sim/controls.hpp>
+#include <g2t/sim/demo_scenery.hpp>
 #include <g2t/sim/simulation.hpp>
 #include <g2t/view/scene_view.hpp>
 
@@ -139,7 +140,7 @@ private:
 class Game final : public platform::Application {
 public:
     explicit Game(const Options& options)
-        : simulation_{kSeed, flight_settings(options), options.start_km * 1000.0} {
+        : simulation_{kSeed, flight_settings(options), options.start_km * 1000.0, ground_} {
         if (options.start_km > 0.0) {
             log::info("flight: starts at {:.3f} km", options.start_km);
         }
@@ -229,6 +230,9 @@ private:
         }
     }
 
+    // Provisional (C05): the street and the test ramps, until the world (C07).
+    // Before the simulation, which rides on it.
+    sim::DemoGround   ground_;
     sim::Simulation   simulation_;
     FixedStepClock    clock_;
     sim::CommandClock command_clock_;

@@ -32,9 +32,10 @@ CameraRig runner_camera(f64 distance, Vec2 anchor, f32 speed_factor, f32 aspect,
 
     // Tilted down so that the plane is plane_screen_y down the safe area:
     // that far below the middle of the picture, in the field of view.
-    const f32  elevation = radians(settings.elevation);
-    const f32  below     = (2.0f * settings.plane_screen_y) - 1.0f; // -1 top, 1 bottom
-    const auto off_axis  = [&](f32 fov) {
+    const f32 elevation =
+        radians(lerp(settings.landscape_elevation, settings.portrait_elevation, portrait));
+    const f32  below    = (2.0f * settings.plane_screen_y) - 1.0f; // -1 top, 1 bottom
+    const auto off_axis = [&](f32 fov) {
         return std::atan(below * safe.size().y * std::tan(0.5f * fov));
     };
 
@@ -77,8 +78,15 @@ CameraRig RunnerCamera::update(Vec3d plane, f32 floor_y, f32 speed_factor, f32 d
         started_      = true;
     }
     follow_.update(dt);
-    return runner_camera(plane.z, follow_.value, speed_factor, aspect, safe, z_far, lanes,
-                         settings_);
+    shake_.frequency     = settings_.shake_frequency;
+    shake_.damping_ratio = settings_.shake_damping;
+    shake_.update(dt);
+    return runner_camera(plane.z, follow_.value + shake_.value, speed_factor, aspect, safe, z_far,
+                         lanes, settings_);
+}
+
+void RunnerCamera::shake(f32 side) noexcept {
+    shake_.velocity += Vec2{side, 0.5f} * settings_.shake_speed;
 }
 
 } // namespace g2t::view

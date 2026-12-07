@@ -8,6 +8,15 @@ namespace g2t::sim {
 
 namespace {
 
+// How much the riding height may change in one step and still be a ramp
+// to follow: more is a step up (lifted smoothly) or a drop (fallen down).
+// A steep ramp at top speed moves well under a metre per step.
+constexpr f32 kRampStep = 2.0f;
+
+// A landing this far below the surface is lifted onto it smoothly; nearer
+// (a step of overshoot at landing speed), it snaps.
+constexpr f32 kLandingSnap = 3.0f;
+
 // A move from `from` to `to` that takes `time` per `unit` metres, never
 // less than half of it: a change of mind just after a start goes back
 // quickly, two lanes at once take longer, but not twice as long.
@@ -27,66 +36,114 @@ namespace {
     return {.from = value, .to = value};
 }
 
+// Where the plane's centre rides over lane `lane` at `z`.
+[[nodiscard]] f32 riding_height(const FlightSettings& settings, const Ground& ground, i32 floor,
+                                i32 lane, f64 z) noexcept {
+    const f32 surface = ground.surface(lane, z) + settings.ground_height;
+    return floor == kUpperFloor ? std::max(surface, settings.upper_height) : surface;
+}
+
+// The duck's phases: down, hold, up.
+void advance_duck(Flight& flight, Seconds dt, const FlightSettings& settings) noexcept {
+    flight.duck.update(static_cast<f32>(dt));
+    if (!flight.duck.finished()) {
+        return;
+    }
+    switch (flight.hop) {
+    case Hop::Duck: flight.hop = Hop::DuckHold; break;
+    case Hop::DuckHold:
+        flight.duck_left -= dt;
+        if (flight.duck_left <= 0.0) {
+            flight.duck_left = 0.0;
+            flight.hop       = Hop::DuckUp;
+            flight.duck      = move(flight.duck.value(), 0.0f, settings.duck_depth,
+                                    settings.duck_up_time, settings.duck_up_ease);
+        }
+        break;
+    case Hop::DuckUp: flight.hop = Hop::None; break;
+    case Hop::None:
+    case Hop::Air: break;
+    }
+}
+
 } // namespace
 
-Flight Flight::start(const FlightSettings& settings, f64 distance) noexcept {
+Flight Flight::start(const FlightSettings& settings, f64 distance, const Ground& ground) noexcept {
     Flight flight;
     flight.distance = distance;
     flight.speed    = settings.start_speed;
     flight.x        = lane_x(flight.lane, settings.lanes);
-    flight.floor_y  = settings.floor_height(flight.floor);
+    flight.floor_y  = riding_height(settings, ground, flight.floor, flight.lane, distance);
     flight.y        = flight.floor_y;
     flight.sideways = at(flight.x);
-    flight.climb    = at(flight.floor_y);
-    flight.hop_move = at(0.0f);
+    flight.duck     = at(0.0f);
+    flight.step_up  = at(0.0f);
+    flight.impact   = at(0.0f);
     return flight;
+}
+
+i32 Flight::lane_under(const FlightSettings& settings) const noexcept {
+    const f32 lanes = sideways.value() / settings.lanes.lane_spacing; // +1 left, -1 right
+    return std::clamp(1 - static_cast<i32>(std::lround(lanes)), 0, kLaneCount - 1);
 }
 
 bool Flight::apply(Command command, const FlightSettings& settings) noexcept {
     const Lanes& lanes = settings.lanes;
-    // Where the jump or the duck is now, relative to the floor.
-    const f32 offset = hop_move.value();
 
     const auto change_lane = [&](i32 step) {
         const i32 next = lane + step;
         if (next < 0 || next >= kLaneCount) {
-            // Into the wall: bounced back (decision 19).
+            // Into the wall: out of the lane, then back (decision 30).
             edge_bumps += 1;
-            last_bump = command;
-            bump.velocity += static_cast<f32>(-step) * settings.bump_speed; // left is +x
+            last_bump           = command;
+            const f32 wall_side = static_cast<f32>(-step); // left is +x
+            impact              = {
+                .from     = impact.value(),
+                .to       = wall_side * settings.impact_depth * lanes.lane_spacing,
+                .duration = settings.impact_out_time,
+                .ease     = settings.impact_out_ease,
+            };
+            impact_returning = false;
             return false;
         }
         lane     = next;
-        sideways = move(x - bump.value, lane_x(lane, lanes), lanes.lane_spacing,
+        sideways = move(sideways.value(), lane_x(lane, lanes), lanes.lane_spacing,
                         settings.lane_change_time, settings.lane_change_ease);
         return true;
     };
 
     const auto jump = [&] {
-        if (hop == Hop::Rise || hop == Hop::Fall) {
+        if (hop == Hop::Air) {
             return false; // no jumping in mid-air
         }
-        // From wherever the duck is: at once (decision 18).
-        hop      = Hop::Rise;
-        hop_move = move(offset, settings.jump_height, settings.jump_height, settings.jump_rise_time,
-                        settings.jump_rise_ease);
+        // From the surface, or at once from a duck (decision 18); on a ramp
+        // the plane keeps the ramp's climb, so the arc is the same over it.
+        hop             = Hop::Air;
+        vertical_speed  = settings.jump_speed() + surface_speed;
+        duck_on_landing = false;
+        duck            = at(0.0f);
         return true;
     };
 
-    const auto duck = [&] {
+    const auto dip = [&] {
         duck_left = settings.duck_hold_time;
-        if (hop == Hop::Duck || hop == Hop::DuckHold) {
-            return true; // asked again: stays under a little longer
+        switch (hop) {
+        case Hop::Air:
+            // Thrown down, then ducks on landing.
+            vertical_speed  = std::min(vertical_speed, -settings.slam_speed);
+            duck_on_landing = true;
+            return true;
+        case Hop::Duck:
+        case Hop::DuckHold: return true; // asked again: stays under a little longer
+        case Hop::None:
+        case Hop::DuckUp: break;
         }
-        // Slammed down from a jump, faster than a fall; dipped from the floor.
-        const bool slam = offset > 0.0f;
-        hop             = Hop::Duck;
-        hop_move        = {
-            .from     = offset,
+        hop  = Hop::Duck;
+        duck = {
+            .from     = duck.value(),
             .to       = -settings.duck_depth,
-            .duration = settings.duck_down_time +
-                        (settings.slam_time * std::max(offset, 0.0f) / settings.jump_height),
-            .ease     = slam ? anim::Ease::QuadIn : settings.duck_down_ease,
+            .duration = settings.duck_down_time,
+            .ease     = settings.duck_down_ease,
         };
         return true;
     };
@@ -95,26 +152,14 @@ bool Flight::apply(Command command, const FlightSettings& settings) noexcept {
     case Command::Left: return change_lane(-1);
     case Command::Right: return change_lane(1);
     case Command::Up: return jump();
-    case Command::Down: return duck();
-    case Command::SwitchFloor: set_floor(kUpperFloor - floor, settings); return true;
+    case Command::Down: return dip();
+    case Command::SwitchFloor: set_floor(kUpperFloor - floor); return true;
     case Command::Pause: return false;
     }
     return false;
 }
 
-void Flight::set_floor(i32 next, const FlightSettings& settings) noexcept {
-    if (next == floor) {
-        return;
-    }
-    floor           = next;
-    const f32  to   = settings.floor_height(floor);
-    const bool rise = to > floor_y;
-    climb           = move(floor_y, to, std::fabs(settings.upper_height - settings.ground_height),
-                           rise ? settings.floor_rise_time : settings.floor_fall_time,
-                           rise ? settings.floor_rise_ease : settings.floor_fall_ease);
-}
-
-void Flight::advance(Seconds dt, const FlightSettings& settings) noexcept {
+void Flight::advance(Seconds dt, const FlightSettings& settings, const Ground& ground) noexcept {
     const auto step = static_cast<f32>(dt);
 
     flying_time += dt;
@@ -122,44 +167,83 @@ void Flight::advance(Seconds dt, const FlightSettings& settings) noexcept {
                          ? saturate(static_cast<f32>(flying_time) / settings.speed_ramp_time)
                          : 1.0f;
     speed = lerp(settings.start_speed, settings.top_speed, anim::ease(settings.speed_ease, ramp));
+    const f64 before_distance = distance;
     distance += static_cast<f64>(speed) * dt;
 
-    // The jump and the duck go from one phase to the next.
-    hop_move.update(step);
-    if (hop_move.finished()) {
-        const f32 offset = hop_move.value();
-        switch (hop) {
-        case Hop::Rise:
-            hop      = Hop::Fall;
-            hop_move = move(offset, 0.0f, settings.jump_height, settings.jump_fall_time,
-                            settings.jump_fall_ease);
-            break;
-        case Hop::Duck: hop = Hop::DuckHold; break;
-        case Hop::DuckHold:
-            duck_left -= dt;
-            if (duck_left <= 0.0) {
-                duck_left = 0.0;
-                hop       = Hop::DuckUp;
-                hop_move  = move(offset, 0.0f, settings.duck_depth, settings.duck_up_time,
-                                 settings.duck_up_ease);
-            }
-            break;
-        case Hop::Fall:
-        case Hop::DuckUp: hop = Hop::None; break;
-        case Hop::None: break;
-        }
+    // Across: the lane change and the impact with the wall.
+    sideways.update(step);
+    impact.update(step);
+    if (!impact_returning && impact.finished()) {
+        impact_returning = true;
+        impact           = {
+            .from     = impact.value(),
+            .to       = 0.0f,
+            .duration = settings.impact_back_time,
+            .ease     = settings.impact_back_ease,
+        };
     }
 
-    sideways.update(step);
-    climb.update(step);
-    bump.frequency     = settings.bump_frequency;
-    bump.damping_ratio = settings.bump_damping;
-    bump.update(step);
+    // The surface under the plane, and how fast it rises along this lane.
+    const i32 under     = lane_under(settings);
+    const f32 ride      = riding_height(settings, ground, floor, under, distance);
+    const f32 behind    = riding_height(settings, ground, floor, under, before_distance);
+    surface_speed       = std::fabs(ride - behind) <= kRampStep ? (ride - behind) / step : 0.0f;
+    const f32 last_ride = floor_y;
+    floor_y             = ride;
 
     const Vec2 before{x, y};
-    floor_y  = climb.value();
-    x        = sideways.value() + bump.value;
-    y        = floor_y + hop_move.value();
+    if (hop != Hop::Air && ride < last_ride - kRampStep) {
+        // The surface fell away (the end of a roof): falling from there.
+        hop             = Hop::Air;
+        vertical_speed  = 0.0f;
+        duck_on_landing = false;
+        duck            = at(0.0f);
+        step_up         = at(0.0f);
+    }
+
+    if (hop == Hop::Air) {
+        // The parabola, exact over the step.
+        const f32 gravity = settings.gravity();
+        const f32 next    = y + (vertical_speed * step) - (0.5f * gravity * step * step);
+        vertical_speed -= gravity * step;
+        y = next;
+        if (vertical_speed <= 0.0f && y <= ride) {
+            // Landed: lifted onto a surface well above (a roof met on the
+            // way down), or simply on it.
+            const f32 under_by = ride - y;
+            step_up = under_by > kLandingSnap
+                          ? move(-under_by, 0.0f, settings.upper_height - settings.ground_height,
+                                 settings.step_up_time, settings.step_up_ease)
+                          : at(0.0f);
+            vertical_speed = 0.0f;
+            hop            = Hop::None;
+            if (duck_on_landing) {
+                duck_on_landing = false;
+                duck_left       = settings.duck_hold_time;
+                hop             = Hop::Duck;
+                duck            = {
+                    .from     = 0.0f,
+                    .to       = -settings.duck_depth,
+                    .duration = settings.duck_down_time,
+                    .ease     = settings.duck_down_ease,
+                };
+            }
+        }
+    } else if (ride > last_ride + kRampStep) {
+        // The surface stepped up (onto a roof from the side, the test
+        // floor): lifted smoothly from where the plane was.
+        const f32 under_by = ride - (last_ride + step_up.value());
+        step_up            = move(-under_by, 0.0f, settings.upper_height - settings.ground_height,
+                                  settings.step_up_time, settings.step_up_ease);
+    }
+
+    if (hop != Hop::Air) {
+        step_up.update(step);
+        advance_duck(*this, dt, settings);
+        y = ride + step_up.value() + duck.value();
+    }
+
+    x        = sideways.value() + impact.value();
     velocity = (Vec2{x, y} - before) * (1.0f / step);
 }
 

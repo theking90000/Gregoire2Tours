@@ -36,8 +36,10 @@ class Simulation {
 public:
     // `start_distance`: where the flight begins along z, in metres. A start
     // far from the world's origin shows the rendering's precision there
-    // (C01's `--start-km`).
-    explicit Simulation(u64 seed, const FlightSettings& settings = {}, f64 start_distance = 0.0);
+    // (C01's `--start-km`). `ground`: the surface the plane rides on (the
+    // world's ramps and roofs); it must outlive the simulation.
+    explicit Simulation(u64 seed, const FlightSettings& settings = {}, f64 start_distance = 0.0,
+                        const Ground& ground = kFlatGround);
 
     // Queues a command for the first step that ends at or after its time.
     // Commands are expected in time order; an earlier one is treated as
@@ -52,6 +54,7 @@ public:
     [[nodiscard]] const State&          current() const noexcept { return current_; }
     [[nodiscard]] u64                   seed() const noexcept { return seed_; }
     [[nodiscard]] const FlightSettings& settings() const noexcept { return settings_; }
+    [[nodiscard]] const Ground&         ground() const noexcept { return *ground_; }
     [[nodiscard]] usize pending_commands() const noexcept { return commands_.size(); }
 
 private:
@@ -59,6 +62,7 @@ private:
 
     u64                                           seed_;
     FlightSettings                                settings_;
+    const Ground*                                 ground_; // not owned
     State                                         previous_;
     State                                         current_;
     FixedQueue<TimedCommand, kMaxPendingCommands> commands_;

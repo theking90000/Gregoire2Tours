@@ -67,6 +67,8 @@ private:
     PlaneAttitude          attitude_;
     RunnerCamera           camera_;
     std::optional<Seconds> last_play_time_; // the animations' clock
+    std::optional<u32>     edge_bumps_;     // seen so far: a new one shakes the camera
+    ModelRef               ramp_;           // the test ramp (C05, provisional)
 };
 
 } // namespace g2t::view

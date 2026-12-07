@@ -5,9 +5,10 @@
 
 namespace g2t::sim {
 
-Simulation::Simulation(u64 seed, const FlightSettings& settings, f64 start_distance)
-    : seed_(seed), settings_(settings) {
-    current_.flight = Flight::start(settings_, start_distance);
+Simulation::Simulation(u64 seed, const FlightSettings& settings, f64 start_distance,
+                       const Ground& ground)
+    : seed_(seed), settings_(settings), ground_(&ground) {
+    current_.flight = Flight::start(settings_, start_distance, ground);
     previous_       = current_;
 }
 
@@ -33,7 +34,7 @@ void Simulation::step(Seconds dt) noexcept {
         return;
     }
     current_.play_time += dt;
-    current_.flight.advance(dt, settings_);
+    current_.flight.advance(dt, settings_, *ground_);
 }
 
 void Simulation::apply(Command command) noexcept {

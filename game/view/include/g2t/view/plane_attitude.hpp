@@ -23,10 +23,13 @@ struct PlaneAttitudeSettings {
     f32 frequency     = 3.0f; // Hz
     f32 damping_ratio = 0.55f;
 
-    // The jolt of a move into the grid's wall (decisions 5 and 19), on top
-    // of the simulation's bounce: radians per second given to the bank,
-    // towards the wall.
-    f32 edge_kick = 9.0f;
+    // The jolt of hitting the grid's wall (decision 30), on top of the
+    // simulation's impact: radians per second given to the bank (towards
+    // the wall), to the yaw (the nose knocked away from it) and to the
+    // pitch (nose up).
+    f32 edge_kick       = 9.0f;
+    f32 edge_yaw_kick   = 4.0f;
+    f32 edge_pitch_kick = 2.5f;
 };
 
 // The plane's angles, in the plane's own terms: bank > 0 lowers its left

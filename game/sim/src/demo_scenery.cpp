@@ -31,6 +31,42 @@ namespace {
 
 } // namespace
 
+f32 DemoRamp::surface(f64 z) const noexcept {
+    if (z < start || z >= end) {
+        return 0.0f;
+    }
+    if (z >= roof_start) {
+        return height;
+    }
+    return height * static_cast<f32>((z - start) / (roof_start - start));
+}
+
+DemoRamp demo_ramp(i64 index) noexcept {
+    const f64 start = (static_cast<f64>(index) * kDemoRampPeriod) + kDemoRampOffset;
+    return {
+        .lane       = static_cast<i32>(pick(index, 300, kLaneCount)),
+        .start      = start,
+        .roof_start = start + kDemoRampLength,
+        .end        = start + kDemoRampLength + kDemoRoofLength,
+        .height     = kDemoRoofHeight,
+    };
+}
+
+f32 DemoGround::surface(i32 lane, f64 z) const noexcept {
+    const DemoRamp ramp = demo_ramp(static_cast<i64>(std::floor(z / kDemoRampPeriod)));
+    return ramp.lane == lane ? ramp.surface(z) : 0.0f;
+}
+
+namespace {
+
+// On the test ramp of lane `lane`, or just before or after it.
+[[nodiscard]] bool near_test_ramp(i32 lane, f64 z) noexcept {
+    const DemoRamp ramp = demo_ramp(static_cast<i64>(std::floor(z / kDemoRampPeriod)));
+    return ramp.lane == lane && z > ramp.start - 60.0 && z < ramp.end + 60.0;
+}
+
+} // namespace
+
 usize demo_block(i64 index, std::span<DemoObject, kMaxObjectsPerBlock> out,
                  const Lanes& lanes) noexcept {
     usize      count = 0;
@@ -82,7 +118,10 @@ usize demo_block(i64 index, std::span<DemoObject, kMaxObjectsPerBlock> out,
     if (next < z + kDemoBlockLength && next > 0.0) {
         const auto row  = static_cast<i64>(next / spacing);
         const i32  lane = static_cast<i32>(pick(row, 200, kLaneCount));
-        const f64  x    = lane_x(lane, lanes);
+        if (near_test_ramp(lane, next)) {
+            return count; // the ramp is the obstacle there
+        }
+        const f64 x = lane_x(lane, lanes);
         switch (pick(row, 201, 4)) {
         case 0: // an office block: closes the whole lane
             add(DemoKind::BuildingMid, pick(row, 202, 2), {x, 0.0, next}, 0.0f);

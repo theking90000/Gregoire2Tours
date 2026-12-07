@@ -21,7 +21,7 @@ TEST_CASE("the simulation moves the plane with the commands it receives") {
     play(simulation, Command::Up);
     play(simulation, Command::Left);
     CHECK(simulation.current().flight.lane == 0);
-    CHECK(simulation.current().flight.hop == sim::Hop::Rise);
+    CHECK(simulation.current().flight.hop == sim::Hop::Air);
     CHECK(simulation.previous().flight.lane == 1); // for interpolation
 }
 

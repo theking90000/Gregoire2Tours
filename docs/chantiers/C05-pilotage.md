@@ -203,9 +203,34 @@ encore **trop de ciel** en portrait. Décisions proposées :
     environ 20–25°, à régler) pour réduire le ciel à environ un quart de l'écran.
     Remplace la décision 26.
 
+Choix faits en T2c, **à confirmer par l'utilisateur** :
+
+32. **Changer de couloir vers un toit ou en descendre** : l'avion suit le sol du
+    couloir le plus proche de son centre. Vers un toit plus haut, il est **soulevé en
+    douceur** (`step_up_time` 0,5 s pour 36 m, `SineInOut`) ; vers un sol plus bas, il
+    **tombe par gravité**. Pas de choc contre le flanc d'un toit (ce sera C06).
+33. **Saut sur une rampe** : l'avion garde la montée de la rampe au décollage, donc
+    l'arc fait les mêmes ~24 m **au-dessus de la pente** et retombe proprement dessus.
+    Un atterrissage plus de 3 m sous la surface (un toit rencontré en descendant) est
+    soulevé en douceur plutôt que de passer au travers.
+34. **Touche F gardée** : l'étage haut de test devient une hauteur porteuse minimale
+    (54 m) ; on y monte en douceur, on en redescend par gravité.
+35. **Rampe de test** : tous les **1 600 m** (première à ~700 m), dans un couloir qui
+    change d'une rampe à l'autre ; pente de 240 m jusqu'à un toit de 36 m (étage haut de
+    test : 54 m au centre de l'avion), toit de 400 m puis chute. Bleu-gris, sans
+    obstacle dessus. Provisoire jusqu'à C07/C08.
+36. **Choc** : sortie vers la paroi d'un tiers de couloir (~15 m) en 0,1 s
+    (`QuadOut`), retour en 0,7 s (`ElasticOut` : rebond amorti) ; la vue ajoute un
+    à-coup de roulis (9 rad/s), de lacet (4 rad/s, nez écarté de la paroi), de cabrage
+    (2,5 rad/s) et une secousse de caméra (40 m/s, ressort 7 Hz amorti 0,3). La caméra
+    **ne suit pas** la sortie de couloir : on voit l'avion quitter son couloir.
+37. **Élévation en portrait : 34°** (au lieu des 20–25° proposés) : à 20–25° l'horizon
+    restait vers 40 % de l'écran en 390×844 ; à 34° il est à ~27 % du haut de la zone
+    sûre (test sans GPU), soit un ciel d'environ un quart. Paysage inchangé (12°).
+
 ## Interfaces
 
-### Vol simulé — `g2t/sim/flight.hpp` (namespace `g2t::sim`, T1, révisé en T2b)
+### Vol simulé — `g2t/sim/flight.hpp` (namespace `g2t::sim`, T1, révisé en T2b et T2c)
 
 `DemoFlight` (C01) a disparu (décision 11) ; le décor de démonstration est désormais
 dans `g2t/sim/demo_scenery.hpp` (`for_each_demo_object(from, to, visit, lanes)`,
@@ -218,34 +243,52 @@ dans `g2t/sim/demo_scenery.hpp` (`for_each_demo_object(from, to, visit, lanes)`,
   - **hauteurs proposées** (décision 22, centre de l'avion au-dessus du sol, à partir
     du pas de 18 m ; à écrire dans `lanes.mjs`/`lanes.hpp` en T3) : `ground_height`
     **18 m** (étage sol, roues à ~10 m), `upper_height` **54 m** (étage haut, deux pas
-    plus haut), `jump_height` **+18 m** (sommet d'un saut : 36 m au sol, au-dessus des
-    immeubles bas de 17–22 m), `duck_depth` **−6 m** (baissé : 12 m au sol, roues à
-    ~4 m, jamais sous le sol) ; `floor_height(floor)` ;
+    plus haut, étage de test), `jump_height` **+24 m** (T2c : sommet d'un saut au-dessus
+    de la surface quittée), `duck_depth` **−6 m** (baissé : roues à ~4 m au-dessus de
+    la surface) ; `ground_height` est compté **au-dessus du sol porteur** ;
   - couloir : `lane_change_time` (0,2 s) + `lane_change_ease` (`QuadOut`) ;
-  - saut : `jump_rise_time` 0,28 s (`QuadOut`) puis `jump_fall_time` 0,32 s (`QuadIn`,
-    façon gravité) : 0,6 s ;
+  - saut (T2c, décision 28) : **parabole** de `jump_time` **0,9 s** ; `gravity()`
+    (= 8h/T², ~237 m/s²) et `jump_speed()` (= 4h/T, ~107 m/s) en découlent ;
+    `slam_speed` (150 m/s : bas pendant un saut lance l'avion vers le bas, puis il se
+    baisse à l'atterrissage) ;
   - baissé : `duck_down_time` 0,12 s, `duck_hold_time` 0,36 s, `duck_up_time` 0,14 s :
-    0,62 s ; `slam_time` (0,12 s de plus depuis le sommet d'un saut) ;
-  - changement d'étage : `floor_rise_time` 0,5 s (`SineInOut`), `floor_fall_time`
-    0,45 s (`QuadIn`) ;
-  - choc contre la paroi : `bump_speed` (100 m/s vers la paroi), ressort
-    `bump_frequency` (2,5 Hz) / `bump_damping` (0,35) : l'avion part ~3 m vers la paroi
-    et revient en rebondissant ;
+    0,62 s ;
+  - marche montante (toit rejoint de côté, étage de test) : `step_up_time` 0,5 s pour
+    36 m (`SineInOut`) ; un sol qui s'abaisse de plus de 2 m d'un pas fait tomber ;
+  - choc contre la paroi (décision 30) : `impact_depth` (0,33 couloir),
+    `impact_out_time` 0,1 s (`QuadOut`), `impact_back_time` 0,7 s (`ElasticOut`) ;
   - vitesse : `start_speed` **130 m/s**, `top_speed` **240 m/s**, `speed_ramp_time`
     **120 s**, `speed_ease` (`SineOut`).
 - `Flight` : l'état du vol, dans `sim::State::flight`, copiable trivialement (la vue
   interpole deux états) :
   - `x`, `y` : **position réelle** (décision 1, c'est elle que C06 testera), choc
-    compris ; `floor_y` : hauteur de l'étage sous l'avion (y sans saut ni baissé) ;
+    compris ; `floor_y` : hauteur de roulage sur le sol porteur (y sans saut ni
+    baissé) ; `surface_speed` (montée de la rampe, m/s) ; `impact` (tween : x hors du
+    couloir pendant un choc) ; `lane_under(settings)` (couloir sous le centre) ;
     `distance` (f64) ; `position()` → `Vec3d` ; `velocity` (m/s de x et y) ;
   - `speed`, `flying_time`, `speed_factor(settings)` (0 au départ, 1 au maximum) ;
   - `lane` (0 gauche, 1 milieu, 2 droite) et `floor` (`kGroundFloor`, `kUpperFloor`) :
-    les cibles ; `hop` (`Hop::None`, `Rise`, `Fall`, `Duck`, `DuckHold`, `DuckUp`) ;
+    les cibles ; `hop` (`Hop::None`, `Air` — saut ou chute, sous gravité —, `Duck`,
+    `DuckHold`, `DuckUp`) ;
   - `edge_bumps` / `last_bump` : chocs contre la paroi et direction du dernier (C06 les
     comptera) ;
-  - `Flight::start(settings, distance)`, `apply(command, settings)` (faux si refusé :
-    paroi, saut en l'air, Pause), **`set_floor(floor, settings)`** (ce que le monde
-    appellera pour les rampes et les toits, C07/C08), `advance(dt, settings)`.
+  - `Flight::start(settings, distance, ground)`, `apply(command, settings)` (faux si
+    refusé : paroi, saut en l'air, Pause), `set_floor(floor)` (étage de test),
+    `advance(dt, settings, ground)`.
+- **Sol porteur** — `g2t/sim/ground.hpp` (T2c, décision 29) : `class Ground` avec
+  `virtual f32 surface(i32 lane, f64 z) const noexcept` = hauteur au-dessus de la rue
+  du sol sous un couloir à la distance z, **déterministe** ; c'est ce que C07/C08
+  fourniront (rampes et toits). `FlatGround` / `kFlatGround` : la rue partout (défaut).
+  La simulation garde une **référence** (non possédée) : `Simulation(seed, settings,
+  start_distance, ground)`, `ground()`. Une rampe continue est suivie exactement, un
+  sol qui monte d'un coup soulève l'avion en douceur, un sol qui s'abaisse d'un coup le
+  fait tomber.
+- Rampe de test — `demo_scenery.hpp` (provisoire, décision 35) : `DemoRamp {lane,
+  start, roof_start, end, height; surface(z)}`, `demo_ramp(index)`,
+  `for_each_demo_ramp(from, to, visit)`, `DemoGround` (le `Ground` de la démo, utilisé
+  par `app/main.cpp`) ; constantes `kDemoRampPeriod` (1 600 m), `kDemoRampOffset`
+  (700 m), `kDemoRampLength` (240 m), `kDemoRoofLength` (400 m), `kDemoRoofHeight`
+  (36 m). Les obstacles de démo évitent la rampe.
 - Règles : un ordre de couloir change la cible tout de suite (décision 3), durée
   proportionnelle à la distance (décision 12). Haut saute (refusé en l'air), bas se
   baisse ; bas pendant un saut = retombée accélérée puis baissé ; haut pendant un
@@ -254,12 +297,14 @@ dans `g2t/sim/demo_scenery.hpp` (`for_each_demo_object(from, to, visit, lanes)`,
 - `Command::SwitchFloor` — **commande de test provisoire** (décision 17) : bascule
   d'étage. Touche **F** (physique : F aussi en AZERTY), et **tap** à l'écran (ou clic
   souris) pour l'essayer sur téléphone. À retirer quand le monde change d'étage.
-- `Simulation(seed, settings = {}, start_distance = 0)` ; `settings()`.
+- `Simulation(seed, settings = {}, start_distance = 0, ground = kFlatGround)` ;
+  `settings()`, `ground()`.
 
 ```cpp
 sim::FlightSettings settings;
 settings.lanes.lane_spacing = 40.0f; // option --lanes=40
-sim::Simulation simulation(seed, settings, start_km * 1000.0);
+sim::DemoGround ground; // must outlive the simulation
+sim::Simulation simulation(seed, settings, start_km * 1000.0, ground);
 const sim::Flight& flight = simulation.current().flight;
 const Vec3d plane{blend(previous.flight.x, flight.x), blend(previous.flight.y, flight.y),
                   blend(previous.flight.distance, flight.distance)};
@@ -276,20 +321,22 @@ avec le temps de jeu (`State::play_time` interpolé) : elles se figent pendant l
     atteints à `bank_speed` (250 m/s de côté) et `pitch_speed` (80 m/s vertical) ;
     ressorts `frequency` (3 Hz) et `damping_ratio` (0,55 : léger rebond) ; `edge_kick`
     (9 rad/s donnés au roulis par un choc contre la paroi, en plus du rebond de la
-    simulation).
+    simulation), `edge_yaw_kick` (4 rad/s, nez écarté de la paroi), `edge_pitch_kick`
+    (2,5 rad/s, nez haut).
   - `PlaneAttitude::update(velocity, edge_bumps, last_bump, dt)` ; `bank()`, `pitch()`,
     `yaw()` (angles « avion » : roulis > 0 = aile gauche basse, il glisse vers sa
     gauche +x ; tangage > 0 = nez haut ; lacet > 0 = nez à gauche) ; `rotation()`.
   - `flight_rotation(bank, pitch, yaw)` : la rotation d'un modèle tourné vers +z
     (`Quat::from_euler` suppose un nez vers −z).
 - `runner_camera.hpp` (remplace `chase_camera` de C01 ; révisé en T2b, décision 21) :
-  - `RunnerCameraSettings` : `back` (75 m au moins), `elevation` (**12° partout** :
-    même angle en portrait qu'en paysage), `plane_screen_y` (0,7), `landscape_follow_x`
+  - `RunnerCameraSettings` : `back` (75 m au moins), `landscape_elevation` (12°) /
+    `portrait_elevation` (**34°**, T2c : ciel ~¼ de l'écran debout), `plane_screen_y` (0,7), `landscape_follow_x`
     (0,75) / `portrait_follow_x` (**1** : centrée sur l'avion), `follow_y` (0,6 d'un
     saut ou d'un baissé ; un changement d'étage est suivi entièrement), ressort
     `frequency` (2,2 Hz) / `damping_ratio` (0,9), `landscape_fov_y` / `portrait_fov_y`
-    (50° / 72°), `speed_fov` (+8° à la vitesse maximale), `plane_half_width` (28 m),
-    `z_near`.
+    (50° / 72°), `speed_fov` (+8° à la vitesse maximale), secousse `shake_speed`
+    (40 m/s) / `shake_frequency` (7 Hz) / `shake_damping` (0,3), `plane_half_width`
+    (28 m), `z_near`.
   - `portrait_amount(aspect)` (0 large, 1 debout) ;
     `runner_anchor(plane_xy, floor_y, aspect, settings)` : où la caméra se centre.
   - `runner_camera(distance, anchor, speed_factor, aspect, safe, z_far, lanes,
@@ -301,7 +348,10 @@ avec le temps de jeu (`State::play_time` interpolé) : elles se figent pendant l
     vitesse ne déplace pas la caméra.
   - `RunnerCamera::update(plane, floor_y, speed_factor, dt, aspect, safe, z_far,
     lanes)` : le même avec le retard ; pas d'arrivée en glissé à la première image.
-- `SceneView(device, lanes)` : le sol est dessiné pour la grille donnée.
+    La vue lui passe la position **sans** le choc (`flight.impact`). `shake(side)` :
+    secousse courte (la vue l'appelle à chaque nouveau choc).
+- `SceneView(device, lanes)` : le sol et la rampe de test sont dessinés pour la
+  grille donnée (rampe : maillage à faces plates, couloir moins 8 m de large).
 - Option de lancement **provisoire** (décision 9, retirée en T3 ; défaut 46 m) : `--lanes=<mètres>`
   (30 à 80) en natif, `?lanes=<mètres>` dans le navigateur (`web/src/main.ts`) ; elle
   règle `FlightSettings::lanes.lane_spacing`, donc le vol, la caméra, le sol et le
@@ -335,7 +385,7 @@ add(plane_model, plane, attitude_.rotation(), rig.eye);
   caméra en portrait ; `just dev`, `just web`)*
 - [x] ⏸ **Pause : validation par l'utilisateur** du saut, du baissé, des étages, de
   la vitesse et de la caméra en portrait (2026-12-07) : révision 28–31.
-- [ ] T2c — **Parabole, rampes, choc, portrait** (décisions 28–31) : saut en
+- [x] T2c — **Parabole, rampes, choc, portrait** (décisions 28–31) : saut en
   parabole, sol porteur continu et rampe de test, vrai choc contre la paroi, caméra
   plus haute en portrait. *(critère : tests sans rendu de la parabole, de la rampe
   (suivre, sauter, se baisser, tomber d'un toit), du choc et du déterminisme ; test
@@ -430,3 +480,17 @@ add(plane_model, plane, attitude_.rotation(), rig.eye);
 - 2026-12-07 — **Deuxième pause, retours de l'utilisateur** : saut trop court (veut
   une parabole), rampes où le sol monte en continu, choc contre la paroi trop faible,
   trop de ciel en portrait. Révision proposée (décisions 28–31), tâche T2c ajoutée.
+- 2026-12-07 — **T2c faite** (décisions 28–31 ; choix 32–37 à confirmer) : saut en
+  parabole (0,9 s, +24 m, gravité constante) ; sol porteur `sim::Ground` fourni par le
+  monde, suivi sur les rampes, chute par gravité au bout d'un toit, marche montante en
+  douceur ; rampe de test dans le décor de démo (`DemoGround`, tous les 1 600 m) ;
+  choc : sortie d'un tiers de couloir et retour élastique, à-coups roulis/lacet/cabrage
+  et secousse de caméra ; caméra portrait à 34° d'élévation.
+  - Tests : parabole (durée, sommet, gravité constante), rampe (suivre, sauter,
+    se baisser, tomber du toit, changer de couloir vers et depuis un toit), choc,
+    déterminisme, rampe de démo ; sans GPU, horizon à 20–30 % de l'écran debout.
+  - Captures (Chrome sans écran, WebGL2, 1280×720 et 390×844) : montée de la rampe,
+    toit, chute, choc à droite, saut ; ciel ~¼ en portrait.
+  - Piège : Vite refuse un second serveur pour le même projet (verrou) ; les captures
+    ont été faites sur le serveur de l'utilisateur (5173), en lecture seule, sans
+    l'arrêter.
