@@ -137,7 +137,7 @@ besoin (pas forcément terminés).
 | C04 | Animation, lissage et transitions | — | Terminé | [C04](chantiers/C04-animation.md) |
 | C05 | Pilotage de l'avion | C03, C04 | Terminé | [C05](chantiers/C05-pilotage.md) |
 | C06 | Collisions et règles de partie | C05 | Terminé | [C06](chantiers/C06-collisions.md) |
-| C07 | Génération du monde | C06 | À planifier | — |
+| C07 | Génération du monde | C06 | Brouillon | [C07](chantiers/C07-monde.md) |
 | C08 | Catalogue d'obstacles | C02, C07 | À planifier | — |
 | C09 | Difficulté | C07, C08 | À planifier | — |
 | C10 | Le jet de chasse | C05, C06 | À planifier | — |
@@ -398,8 +398,10 @@ que le jeu est agréable à jouer.
 | Ville néon (nuit) | dirigeables lumineux, enseignes, monorails | éclairage spectaculaire, plus cher en rendu |
 | Mer de nuages / orage | autres avions, éclairs, cumulus | biome de transition ou bonus |
 
-Recommandation : commencer par la **ville portuaire** (elle couvre le plus d'obstacles
-du catalogue), puis campagne et canyon.
+~~Recommandation : commencer par la **ville portuaire**~~ (remplacé le 2026-12-07) :
+**premier monde : « les cimes »**, au-dessus des toits d'une ville de gratte-ciel, sans
+rue (choisi par l'utilisateur, voir [C07](chantiers/C07-monde.md)). Ensuite : ville
+portuaire, campagne, canyon.
 
 ---
 
