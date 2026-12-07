@@ -181,6 +181,8 @@ public:
     // rests only; `seed` picks the models' variants.
     void reset_script(std::span<const SegmentIndex> script, f64 start_distance,
                       u64 seed = 0) noexcept;
+    // The last reset again (seeded or scripted): the same world from its start.
+    void restart() noexcept;
     // Recycles the blocks left behind, assembles ahead (call before each step).
     void advance(f64 plane_distance) noexcept;
 
@@ -212,6 +214,8 @@ public:
             }
         });
     }
+    // The piece of an obstacle, if its block is placed.
+    [[nodiscard]] const Piece* piece_of(sim::ObstacleId obstacle) const noexcept;
     // The block that holds `z`, if it is placed.
     [[nodiscard]] const Block* block_at(f64 z) const noexcept;
 

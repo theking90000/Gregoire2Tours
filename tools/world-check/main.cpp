@@ -1,0 +1,729 @@
+// world-check: the validator (C07, B4) over every segment of
+// assets/world/segments.json, alone at 150 and 275 m/s, then over thousands
+// of seeds along the game's speed curve; writes the measures, the paths and
+// the layouts to assets/world/segments-report.json for the gallery's board.
+//
+//     world-check [--root DIR] [--segments PATH] [--seeds N] [--first-seed K] [--seconds S]
+//                 [--threads T] [--samples N] [--report PATH]
+//
+// Exit code 1 when a segment or a seed has no way through (or the replay
+// disagrees with the search), 2 when the inputs cannot be read.
+
+#include <g2t/assets/catalog.hpp>
+#include <g2t/core/asset_id.hpp>
+#include <g2t/core/fixed_step.hpp>
+#include <g2t/view/collision_shapes.hpp>
+#include <g2t/world/feasibility.hpp>
+#include <g2t/world/segment.hpp>
+#include <g2t/world/world.hpp>
+
+#include "json_writer.hpp"
+
+#include <algorithm>
+#include <array>
+#include <atomic>
+#include <chrono>
+#include <cmath>
+#include <cstdlib>
+#include <format>
+#include <fstream>
+#include <map>
+#include <mutex>
+#include <optional>
+#include <print>
+#include <span>
+#include <sstream>
+#include <string>
+#include <string_view>
+#include <thread>
+#include <vector>
+
+using namespace g2t;
+
+namespace {
+
+// States kept per step by the seeds' first search.
+constexpr usize kNarrowStates = 100;
+
+constexpr std::array<f32, 2>             kSpeeds{150.0f, 275.0f};
+constexpr std::array<world::Reaction, 4> kClasses{
+    world::Reaction::Wide,
+    world::Reaction::Normal,
+    world::Reaction::Tight,
+    world::Reaction::Reflex,
+};
+
+struct Options {
+    std::string root     = ".";
+    std::string segments = "assets/world/segments.json";
+    std::string report   = "assets/world/segments-report.json";
+    u64         seeds    = 2000;
+    u64         first    = 1;
+    f64         seconds  = 180.0;
+    u32         threads  = 0; // 0: one per core
+    u64         samples  = 3; // seeds laid out in the report for the gallery
+};
+
+[[nodiscard]] std::optional<Options> read_options(std::span<char*> args) {
+    Options options;
+    for (usize i = 1; i < args.size(); ++i) {
+        const std::string_view name = args[i];
+        if (i + 1 >= args.size()) {
+            std::println(stderr, "world-check: {} needs a value", name);
+            return std::nullopt;
+        }
+        const std::string value = args[++i];
+        if (name == "--root") {
+            options.root = value;
+        } else if (name == "--segments") {
+            options.segments = value;
+        } else if (name == "--report") {
+            options.report = value;
+        } else if (name == "--seeds") {
+            options.seeds = std::strtoull(value.c_str(), nullptr, 10);
+        } else if (name == "--first-seed") {
+            options.first = std::strtoull(value.c_str(), nullptr, 10);
+        } else if (name == "--seconds") {
+            options.seconds = std::strtod(value.c_str(), nullptr);
+        } else if (name == "--threads") {
+            options.threads = static_cast<u32>(std::strtoul(value.c_str(), nullptr, 10));
+        } else if (name == "--samples") {
+            options.samples = std::strtoull(value.c_str(), nullptr, 10);
+        } else {
+            std::println(stderr, "world-check: unknown option {}", name);
+            return std::nullopt;
+        }
+    }
+    if (options.threads == 0) {
+        options.threads = std::max(1u, std::thread::hardware_concurrency());
+    }
+    return options;
+}
+
+// A path of the options: as given when absolute, else under the root.
+[[nodiscard]] std::string resolve(const Options& options, const std::string& path) {
+    return path.starts_with('/') ? path : options.root + "/" + path;
+}
+
+[[nodiscard]] std::optional<std::string> read_file(const std::string& path) {
+    const std::ifstream file(path, std::ios::binary);
+    if (!file.good()) {
+        std::println(stderr, "world-check: cannot read {}", path);
+        return std::nullopt;
+    }
+    std::ostringstream text;
+    text << file.rdbuf();
+    return text.str();
+}
+
+// Runs `work(i)` for i in [0, count) on `threads` threads.
+template <typename Work>
+void in_parallel(usize count, u32 threads, Work work) {
+    std::atomic<usize>       next{0};
+    std::vector<std::thread> pool;
+    for (u32 t = 0; t < std::min<usize>(threads, std::max<usize>(count, 1)); ++t) {
+        pool.emplace_back([&] {
+            for (usize i = next++; i < count; i = next++) {
+                work(i);
+            }
+        });
+    }
+    for (std::thread& thread : pool) {
+        thread.join();
+    }
+}
+
+[[nodiscard]] f64 seconds_since(std::chrono::steady_clock::time_point start) {
+    return std::chrono::duration<f64>(std::chrono::steady_clock::now() - start).count();
+}
+
+// ------------------------------------------------------------ inputs
+
+struct Inputs {
+    view::CollisionShapes shapes;
+    world::SegmentLibrary library;
+};
+
+[[nodiscard]] std::optional<Inputs> load(const Options& options) {
+    const auto catalog_text  = read_file(options.root + "/assets/catalog.json");
+    const auto segments_text = read_file(resolve(options, options.segments));
+    if (!catalog_text || !segments_text) {
+        return std::nullopt;
+    }
+    const auto catalog = assets::Catalog::parse(*catalog_text, "catalog.json");
+    if (!catalog) {
+        std::println(stderr, "world-check: {}", catalog.error().message);
+        return std::nullopt;
+    }
+    auto shapes = view::collision_shapes(*catalog, asset_id("plane.airliner"));
+    if (!shapes) {
+        return std::nullopt;
+    }
+    auto library = world::SegmentLibrary::parse(*segments_text, "segments.json");
+    if (!library) {
+        std::println(stderr, "world-check: {}", library.error().message);
+        return std::nullopt;
+    }
+    return Inputs{.shapes = *shapes, .library = std::move(*library)};
+}
+
+[[nodiscard]] world::CheckSettings check_settings(const Inputs& inputs) {
+    world::CheckSettings settings;
+    settings.collision.plane_box = inputs.shapes.plane_box;
+    return settings;
+}
+
+[[nodiscard]] std::string_view model_name(AssetId model) noexcept {
+    namespace m = world::models;
+    constexpr std::array<std::pair<AssetId, std::string_view>, 10> kNames{
+        {
+            {m::kTower, "tower.obstacle"},
+            {m::kRamp, "tower.ramp"},
+            {m::kRoof, "tower.roof"},
+            {m::kStep, "tower.step"},
+            {m::kMast, "obstacle.mast"},
+            {m::kRoofMast, "obstacle.roof-mast"},
+            {m::kWaterTank, "obstacle.water-tank"},
+            {m::kCrane, "obstacle.tower-crane"},
+            {m::kHelicopter, "obstacle.helicopter"},
+            {m::kLoadedHelicopter, "obstacle.helicopter-load"},
+        },
+    };
+    for (const auto& [id, name] : kNames) {
+        if (id == model) {
+            return name;
+        }
+    }
+    return "?";
+}
+
+// ------------------------------------------------------------ segments
+
+struct Layout {
+    std::vector<world::Piece> pieces;
+    struct Span {
+        i32              segment       = world::kNoSegment;
+        f64              start         = 0.0;
+        f64              end           = 0.0;
+        u8               junction_rows = 0;
+        std::vector<f64> rows; // z of each row
+    };
+    std::vector<Span> blocks;
+};
+
+// Every block placed by `world` from its start up to `until`, once each.
+[[nodiscard]] Layout lay_out(world::World& world, f64 until) {
+    Layout layout;
+    u64    next_rank = 0;
+    // Far enough ahead to place every block that starts before `until`.
+    const auto steps = static_cast<int>(std::ceil((until - world.start_distance()) / 400.0)) + 1;
+    for (int k = 0; k <= steps; ++k) {
+        world.advance(world.start_distance() + (400.0 * k));
+        world.for_each_block([&](const world::Block& block) {
+            if (block.rank != next_rank || block.start > until) {
+                return;
+            }
+            next_rank += 1;
+            Layout::Span span{
+                .segment       = block.segment,
+                .start         = block.start,
+                .end           = block.end,
+                .junction_rows = block.junction_rows,
+                .rows          = {},
+            };
+            for (usize row = 0; row < block.row_count; ++row) {
+                span.rows.push_back(block.z(row));
+            }
+            layout.blocks.push_back(std::move(span));
+            for (const world::Piece& piece : block.placed()) {
+                layout.pieces.push_back(piece);
+            }
+        });
+    }
+    return layout;
+}
+
+struct SegmentResult {
+    std::array<world::SegmentCheck, kSpeeds.size()> checks;
+    std::optional<world::Reaction> measured; // the widest class with a way through at both speeds
+    Layout                         layout;   // alone at 150 m/s
+    std::vector<std::string>       alerts;
+    u32                            estimated            = 0;
+    f64                            obstacles_per_second = 0.0;
+};
+
+[[nodiscard]] bool passes(const world::SegmentCheck& check) {
+    return check.result.feasible && !check.replay_problem;
+}
+
+[[nodiscard]] u32 count_obstacles(const world::Segment& segment) {
+    u32 count = 0;
+    for (const world::Row& row : segment.rows) {
+        for (const world::Cell& cell : row.cells) {
+            count += cell.thing == world::Thing::None ? 0 : 1;
+        }
+    }
+    return count;
+}
+
+// The difficulty the measures suggest (to confirm by the user): the class
+// of reaction it really needs, plus one when it asks more than one
+// manoeuvre a second at 150 m/s.
+[[nodiscard]] u32 estimate(const SegmentResult& result, const world::Segment& segment) {
+    const auto index = static_cast<u32>(
+        std::ranges::find(kClasses, result.measured.value_or(world::Reaction::Reflex)) -
+        kClasses.begin());
+    const world::Feasibility& slow       = result.checks[0].result;
+    const u32                 manoeuvres = slow.lane_changes + slow.jumps + slow.ducks;
+    const f32                 duration   = std::max(segment.duration(), 0.5f);
+    const u32                 busy       = static_cast<f32>(manoeuvres) / duration > 1.0f ? 1 : 0;
+    return std::clamp(1 + index + busy, 1u, 5u);
+}
+
+[[nodiscard]] SegmentResult check_segment(const Inputs& inputs, world::SegmentIndex index) {
+    SegmentResult        result;
+    const std::array     script{index};
+    world::CheckSettings settings = check_settings(inputs);
+    for (usize s = 0; s < kSpeeds.size(); ++s) {
+        result.checks.at(s) = world::check_segments(inputs.library, inputs.shapes.table, script,
+                                                    kSpeeds.at(s), settings);
+    }
+    for (const world::Reaction reaction : kClasses) {
+        settings.reaction = reaction;
+        const bool both   = std::ranges::all_of(kSpeeds, [&](f32 speed) {
+            return world::check_segments(inputs.library, inputs.shapes.table, script, speed,
+                                         settings)
+                .result.feasible;
+        });
+        if (both) {
+            result.measured = reaction;
+            break;
+        }
+    }
+    sim::FlightSettings flight;
+    flight.start_speed = kSpeeds[0];
+    flight.top_speed   = kSpeeds[0];
+    world::World world(inputs.library, inputs.shapes.table, flight);
+    world.reset_script(script, 0.0);
+    result.layout = lay_out(world, result.checks[0].until);
+
+    const world::Segment& segment = inputs.library[index];
+    result.estimated              = estimate(result, segment);
+    result.obstacles_per_second =
+        static_cast<f64>(count_obstacles(segment)) / std::max(segment.duration(), 0.5f);
+    for (usize s = 0; s < kSpeeds.size(); ++s) {
+        const world::SegmentCheck& check = result.checks.at(s);
+        if (!check.result.feasible) {
+            result.alerts.push_back(check.result.blocked ? check.result.blocked->reason : "");
+        } else if (check.replay_problem) {
+            result.alerts.push_back(
+                std::format("at {:.0f} m/s, {}", kSpeeds.at(s), *check.replay_problem));
+        }
+        if (check.result.capped) {
+            result.alerts.push_back(std::format("search capped at {:.0f} m/s", kSpeeds.at(s)));
+        }
+    }
+    if (result.measured && static_cast<u8>(*result.measured) > static_cast<u8>(segment.reaction)) {
+        result.alerts.push_back(std::format("needs a reaction class tighter than declared ({})",
+                                            world::name(*result.measured)));
+    }
+    if (std::abs(static_cast<i32>(result.estimated) - static_cast<i32>(segment.difficulty)) > 1) {
+        result.alerts.push_back(std::format("estimated difficulty {} far from declared {}",
+                                            result.estimated, segment.difficulty));
+    }
+    return result;
+}
+
+// Two segments of different families almost alike: the same cells row by
+// row (or mirrored), gaps within a fifth of a second.
+[[nodiscard]] bool alike(const world::Segment& a, const world::Segment& b, bool mirrored) {
+    if (a.rows.size() != b.rows.size()) {
+        return false;
+    }
+    for (usize r = 0; r < a.rows.size(); ++r) {
+        const world::Row& x = a.rows[r];
+        const world::Row& y = b.rows[r];
+        if (std::abs(x.gap - y.gap) > 0.2f) {
+            return false;
+        }
+        for (usize lane = 0; lane < 3; ++lane) {
+            const world::Cell& u = x.cells.at(lane);
+            const world::Cell& v = y.cells.at(mirrored ? 2 - lane : lane);
+            if (u.surface != v.surface || u.thing != v.thing) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+void add_similarity_alerts(const world::SegmentLibrary& library,
+                           std::vector<SegmentResult>&  results) {
+    const auto segments = library.segments();
+    for (usize i = 0; i < segments.size(); ++i) {
+        for (usize j = i + 1; j < segments.size(); ++j) {
+            if (segments[i].family == segments[j].family) {
+                continue;
+            }
+            if (alike(segments[i], segments[j], false) || alike(segments[i], segments[j], true)) {
+                results[j].alerts.push_back(
+                    std::format("almost the same as \"{}\"", segments[i].id));
+            }
+        }
+    }
+}
+
+// ------------------------------------------------------------ seeds
+
+struct SeedFailure {
+    u64         seed = 0;
+    std::string reason;
+};
+
+struct SeedRun {
+    std::vector<SeedFailure> failures;
+    usize                    most_states = 0;
+    u64                      capped      = 0;
+    u64                      retried     = 0;   // the narrow search found no way
+    f64                      seconds     = 0.0; // wall time
+};
+
+[[nodiscard]] SeedRun check_seeds(const Inputs& inputs, const Options& options) {
+    SeedRun    run;
+    std::mutex lock;
+    const auto started  = std::chrono::steady_clock::now();
+    const auto settings = check_settings(inputs);
+    in_parallel(options.seeds, options.threads, [&](usize i) {
+        const u64    seed = options.first + i;
+        world::World world(inputs.library, inputs.shapes.table, sim::FlightSettings{});
+        world.reset(seed, 0.0);
+        const f64 until = world.planned_distance(options.seconds);
+        // A narrow search first: a way it finds is a way (it is replayed);
+        // only a narrow search that finds none is redone wide.
+        world::CheckSettings narrow = settings;
+        narrow.max_states           = kNarrowStates;
+        auto       result           = world::check(world, until, narrow);
+        const bool retried          = !result.feasible && result.capped;
+        if (retried) {
+            result = world::check(world, until, settings);
+        }
+        std::optional<std::string> problem;
+        if (!result.feasible) {
+            problem = result.blocked->reason;
+        } else if (auto replayed = world::replay(world, result.path, until, settings.collision)) {
+            problem = std::move(replayed);
+        }
+        const std::scoped_lock guard(lock);
+        run.most_states = std::max(run.most_states, result.most_states);
+        run.capped += result.capped ? 1 : 0;
+        run.retried += retried ? 1 : 0;
+        if (problem) {
+            run.failures.push_back({.seed = seed, .reason = *problem});
+        }
+    });
+    std::ranges::sort(run.failures, {}, &SeedFailure::seed);
+    run.seconds = seconds_since(started);
+    return run;
+}
+
+struct SeedSample {
+    u64                world_seed = 0;
+    Layout             layout;
+    world::Feasibility result;
+    std::vector<Vec3d> trail;
+};
+
+[[nodiscard]] SeedSample sample_seed(const Inputs& inputs, u64 seed, f64 seconds) {
+    SeedSample sample;
+    sample.world_seed = seed;
+    world::World world(inputs.library, inputs.shapes.table, sim::FlightSettings{});
+    world.reset(seed, 0.0);
+    const f64            until    = world.planned_distance(seconds);
+    const auto           settings = check_settings(inputs);
+    world::CheckSettings narrow   = settings;
+    narrow.max_states             = kNarrowStates;
+    sample.result                 = world::check(world, until, narrow);
+    if (sample.result.feasible) {
+        (void)world::replay(world, sample.result.path, until, settings.collision, &sample.trail);
+    }
+    world.restart();
+    sample.layout = lay_out(world, until);
+    return sample;
+}
+
+// ------------------------------------------------------------ report
+
+void write_pieces(tools::JsonWriter& json, std::span<const world::Piece> pieces) {
+    json.key("pieces").open('[');
+    for (const world::Piece& piece : pieces) {
+        json.open('[')
+            .text(model_name(piece.model))
+            .integer(piece.variant)
+            .number(piece.position.x, 2)
+            .number(piece.position.y, 2)
+            .number(piece.position.z, 2)
+            .integer(static_cast<i64>(piece.turn))
+            .number(piece.stretch, 3)
+            .close();
+    }
+    json.close();
+}
+
+void write_layout(tools::JsonWriter& json, const world::SegmentLibrary& library,
+                  const Layout& layout) {
+    json.key("blocks").open('[');
+    for (const Layout::Span& span : layout.blocks) {
+        json.open('{');
+        json.key("segment");
+        if (span.segment == world::kNoSegment) {
+            json.null();
+        } else {
+            json.text(library[static_cast<world::SegmentIndex>(span.segment)].id);
+        }
+        json.key("start").number(span.start, 2).key("end").number(span.end, 2);
+        json.key("junctionRows").integer(span.junction_rows);
+        json.key("rows").open('[');
+        for (const f64 z : span.rows) {
+            json.number(z, 2);
+        }
+        json.close().close();
+    }
+    json.close();
+    write_pieces(json, layout.pieces);
+}
+
+void write_path(tools::JsonWriter& json, const world::Feasibility& result,
+                std::span<const Vec3d> trail) {
+    json.key("path").open('[');
+    for (const world::Decision& decision : result.path) {
+        json.open('{')
+            .key("step")
+            .integer(decision.step)
+            .key("move")
+            .text(world::name(decision.move));
+        if (decision.step < trail.size()) {
+            json.key("z").number(trail[decision.step].z, 1);
+        }
+        json.close();
+    }
+    json.close();
+    // The plane every tenth of a second: x, y, z.
+    json.key("trail").open('[');
+    for (usize i = 0; i < trail.size(); i += 6) {
+        json.open('[').number(trail[i].x, 1).number(trail[i].y, 1).number(trail[i].z, 1).close();
+    }
+    json.close();
+}
+
+void write_check(tools::JsonWriter& json, const world::SegmentCheck& check) {
+    const world::Feasibility& r = check.result;
+    json.open('{');
+    json.key("feasible").boolean(r.feasible && !check.replay_problem);
+    if (r.blocked) {
+        json.key("reason").text(r.blocked->reason).key("row").integer(r.blocked->row);
+    }
+    if (check.replay_problem) {
+        json.key("reason").text(*check.replay_problem);
+    }
+    json.key("laneChanges").integer(r.lane_changes).key("jumps").integer(r.jumps);
+    json.key("ducks").integer(r.ducks).key("roofTime").number(r.roof_time, 2);
+    json.key("routes").integer(r.routes).key("states").integer(static_cast<i64>(r.most_states));
+    json.key("until").number(check.until, 1);
+    write_path(json, r, check.trail);
+    json.close();
+}
+
+void write_rows(tools::JsonWriter& json, const world::Segment& segment) {
+    json.key("rows").open('[');
+    for (const world::Row& row : segment.rows) {
+        json.open('{').key("gap").number(row.gap, 2).key("cells").open('[');
+        for (const world::Cell& cell : row.cells) {
+            json.text(world::notation(cell));
+        }
+        json.close().close();
+    }
+    json.close();
+}
+
+void write_strings(tools::JsonWriter& json, std::string_view name,
+                   std::span<const std::string> values) {
+    json.key(name).open('[');
+    for (const std::string& value : values) {
+        json.text(value);
+    }
+    json.close();
+}
+
+void write_segment(tools::JsonWriter& json, const world::SegmentLibrary& library,
+                   const world::Segment& segment, const SegmentResult& result) {
+    json.open('{');
+    json.key("id").text(segment.id).key("family").text(segment.family);
+    json.key("variant").text(segment.variant).key("idea").text(segment.idea);
+    write_strings(json, "motifs", segment.motifs);
+    write_strings(json, "biomes", segment.biomes);
+    json.key("difficulty").integer(segment.difficulty);
+    json.key("intensity").text(world::name(segment.intensity));
+    json.key("reaction").text(world::name(segment.reaction));
+    json.key("duration").number(segment.duration(), 2);
+    write_rows(json, segment);
+    json.key("measured").open('{');
+    json.key("reaction");
+    if (result.measured) {
+        json.text(world::name(*result.measured));
+    } else {
+        json.null();
+    }
+    json.key("difficulty").integer(result.estimated);
+    json.key("obstaclesPerSecond").number(result.obstacles_per_second, 2);
+    json.close();
+    json.key("checks").open('{');
+    for (usize s = 0; s < kSpeeds.size(); ++s) {
+        json.key(std::format("{:.0f}", kSpeeds.at(s)));
+        write_check(json, result.checks.at(s));
+    }
+    json.close();
+    write_strings(json, "alerts", result.alerts);
+    json.key("layout").open('{');
+    write_layout(json, library, result.layout);
+    json.close();
+    json.close();
+}
+
+template <typename Key>
+void write_counts(tools::JsonWriter& json, std::string_view name,
+                  const std::map<Key, u32>& counts) {
+    json.key(name).open('{');
+    for (const auto& [key, count] : counts) {
+        if constexpr (std::is_integral_v<Key>) {
+            json.key(std::to_string(key)).integer(count);
+        } else {
+            json.key(key).integer(count);
+        }
+    }
+    json.close();
+}
+
+void write_lot(tools::JsonWriter& json, const world::SegmentLibrary& library) {
+    std::map<std::string, u32> motifs;
+    std::map<std::string, u32> families;
+    std::map<std::string, u32> intensities;
+    std::map<std::string, u32> reactions;
+    std::map<u32, u32>         difficulties;
+    for (const world::Segment& segment : library.segments()) {
+        for (const std::string& motif : segment.motifs) {
+            motifs[motif] += 1;
+        }
+        families[segment.family] += 1;
+        intensities[std::string(world::name(segment.intensity))] += 1;
+        reactions[std::string(world::name(segment.reaction))] += 1;
+        difficulties[segment.difficulty] += 1;
+    }
+    json.key("lot").open('{');
+    json.key("segments").integer(static_cast<i64>(library.size()));
+    json.key("families").integer(static_cast<i64>(families.size()));
+    write_counts(json, "motifs", motifs);
+    write_counts(json, "intensities", intensities);
+    write_counts(json, "reactions", reactions);
+    write_counts(json, "difficulties", difficulties);
+    json.close();
+}
+
+void write_seeds(tools::JsonWriter& json, const Inputs& inputs, const Options& options,
+                 const SeedRun& run, std::span<const SeedSample> samples) {
+    json.key("seeds").open('{');
+    json.key("count").integer(static_cast<i64>(options.seeds));
+    json.key("first").integer(static_cast<i64>(options.first));
+    json.key("seconds").number(options.seconds, 1);
+    json.key("wallSeconds").number(run.seconds, 1);
+    json.key("mostStates").integer(static_cast<i64>(run.most_states));
+    json.key("capped").integer(static_cast<i64>(run.capped));
+    json.key("retried").integer(static_cast<i64>(run.retried));
+    json.key("failures").open('[');
+    for (const SeedFailure& failure : run.failures) {
+        json.open('{').key("seed").integer(static_cast<i64>(failure.seed));
+        json.key("reason").text(failure.reason).close();
+    }
+    json.close();
+    json.key("samples").open('[');
+    for (const SeedSample& sample : samples) {
+        json.open('{').key("seed").integer(static_cast<i64>(sample.world_seed));
+        json.key("feasible").boolean(sample.result.feasible);
+        write_layout(json, inputs.library, sample.layout);
+        write_path(json, sample.result, sample.trail);
+        json.close();
+    }
+    json.close();
+    json.close();
+}
+
+[[nodiscard]] bool write_report(const std::string& path, const std::string& text) {
+    std::ofstream file(path, std::ios::binary);
+    file << text;
+    if (!file.good()) {
+        std::println(stderr, "world-check: cannot write {}", path);
+        return false;
+    }
+    return true;
+}
+
+} // namespace
+
+int main(int argc, char** argv) {
+    const auto options = read_options(std::span(argv, static_cast<usize>(argc)));
+    if (!options) {
+        return 2;
+    }
+    const auto inputs = load(*options);
+    if (!inputs) {
+        return 2;
+    }
+    const world::SegmentLibrary& library = inputs->library;
+
+    const auto                 started = std::chrono::steady_clock::now();
+    std::vector<SegmentResult> results(library.size());
+    in_parallel(library.size(), options->threads, [&](usize i) {
+        results[i] = check_segment(*inputs, static_cast<world::SegmentIndex>(i));
+    });
+    add_similarity_alerts(library, results);
+    const f64 segment_seconds = seconds_since(started);
+
+    const SeedRun           run = check_seeds(*inputs, *options);
+    std::vector<SeedSample> samples(std::min(options->samples, options->seeds));
+    in_parallel(samples.size(), options->threads,
+                [&](usize i) { samples[i] = sample_seed(*inputs, options->first + i, 60.0); });
+
+    tools::JsonWriter json;
+    json.open('{').key("version").integer(1);
+    json.key("speeds").open('[').number(kSpeeds[0]).number(kSpeeds[1]).close();
+    json.key("segments").open('[');
+    for (usize i = 0; i < library.size(); ++i) {
+        write_segment(json, library, library.segments()[i], results[i]);
+    }
+    json.close();
+    write_lot(json, library);
+    write_seeds(json, *inputs, *options, run, samples);
+    json.close();
+    if (!write_report(resolve(*options, options->report), json.str())) {
+        return 2;
+    }
+
+    u32 blocked = 0;
+    u32 alerts  = 0;
+    for (usize i = 0; i < library.size(); ++i) {
+        const bool ok = std::ranges::all_of(results[i].checks, passes);
+        blocked += ok ? 0 : 1;
+        alerts += static_cast<u32>(results[i].alerts.size());
+        for (const std::string& alert : results[i].alerts) {
+            std::println("{} {}: {}", ok ? "alert" : "BLOCKED", library.segments()[i].id, alert);
+        }
+    }
+    for (const SeedFailure& failure : run.failures) {
+        std::println("BLOCKED seed {}: {}", failure.seed, failure.reason);
+    }
+    std::println("world-check: {} segments at 150 and 275 m/s in {:.1f} s ({} blocked, {} alerts); "
+                 "{} seeds x {:.0f} s of play in {:.1f} s ({} blocked, {} searched again wide, {} "
+                 "states at most); report: {}",
+                 library.size(), segment_seconds, blocked, alerts, options->seeds, options->seconds,
+                 run.seconds, run.failures.size(), run.retried, run.most_states, options->report);
+    return blocked == 0 && run.failures.empty() ? 0 : 1;
+}

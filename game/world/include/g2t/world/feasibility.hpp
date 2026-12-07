@@ -1,0 +1,127 @@
+#pragma once
+
+#include <g2t/core/types.hpp>
+#include <g2t/sim/collision.hpp>
+#include <g2t/world/segment.hpp>
+#include <g2t/world/world.hpp>
+
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace g2t::world {
+
+// The validator (C07, B4): proves that a way through the world exists, with
+// time to react, in two stages.
+//
+// 1. A search over the player's decisions: every fixed step, each kept
+//    state of the plane (the real sim::Flight, moved by Flight::advance)
+//    may do nothing or decide (a lane or two, a jump, a duck, a jump or a
+//    duck with a lane), but at most once per reaction time of the segment it
+//    is in. A state that touches an obstacle's box (grown by a margin) or a
+//    roof's front or flank is dropped; states alike are merged. What is
+//    left at the end is a way through: the timed decisions of a path.
+// 2. The path replayed in the real sim::Simulation over the world's ground
+//    and obstacles: no contact but a landing may happen. If the replay
+//    fails where the search succeeded, the search is wrong (a test fails).
+//
+//     world.reset(seed, 0.0);
+//     const auto result = world::check(world, world.planned_distance(180.0), collision);
+//     if (!result.feasible) log::error("{}", result.reason);
+
+// A player's decision: one or two commands given at once.
+enum class Move : u8 {
+    Left,
+    Right,
+    TwoLeft,
+    TwoRight,
+    Jump,
+    Duck,
+    JumpLeft,
+    JumpRight,
+    DuckLeft,
+    DuckRight,
+};
+
+inline constexpr usize kMoveCount = 10;
+
+// A decision of a path, at the start of fixed step `step` (counted from the
+// world's start: the plane's first step is 0).
+struct Decision {
+    u32  step = 0;
+    Move move = Move::Left;
+};
+
+struct CheckSettings {
+    // The plane's collision box and the step tolerance of the simulation.
+    sim::CollisionSettings collision{};
+    // Obstacle boxes are grown by this much (B4): a way through is never a
+    // shave.
+    f32 margin = 1.0f; // metres
+    // The player decides on these steps only (a 20 Hz finger is plenty).
+    u32 decision_steps = 3;
+    // The reaction time to use everywhere, instead of each segment's own
+    // class (to measure how tight a segment really is).
+    std::optional<Reaction> reaction;
+    // States kept at most per step (the closest to being free to act
+    // first); a search that needs more is reported.
+    usize max_states = 3000;
+};
+
+// Why the search stopped, where it did.
+struct Blocked {
+    i32         segment = kNoSegment; // in the library; none in a junction or a rest
+    i32         row     = 0;          // the segment's row, from 1 (0: its junction)
+    f64         z       = 0.0;
+    std::string reason; // readable: the segment, the row, what each lane ran into
+};
+
+struct Feasibility {
+    bool                   feasible = false;
+    std::optional<Blocked> blocked;   // when not feasible
+    std::vector<Decision>  path;      // when feasible: a way through
+    u32                    steps = 0; // flown
+    // Measures of the path (B7): what it asks of the player.
+    u32 lane_changes = 0;
+    u32 jumps        = 0;
+    u32 ducks        = 0;
+    f32 roof_time    = 0.0f; // seconds on a roof
+    // Distinct routes still alive at the end: states told apart by the
+    // lane they were in at each row (a lower bound).
+    u32   routes      = 0;
+    usize most_states = 0;     // the search's widest step
+    bool  capped      = false; // more than max_states at some step
+};
+
+// Searches a way through `world` (already reset: its start is the plane's)
+// up to `until` (z).
+[[nodiscard]] Feasibility check(World& world, f64 until, const CheckSettings& settings = {});
+
+// Replays `path` in a sim::Simulation over `world` (reset again from its
+// start) up to `until`: nullopt when the plane touches nothing but what it
+// lands on, else what it ran into. `trail`, if given, gets the plane's
+// position after each step (x, y, z).
+[[nodiscard]] std::optional<std::string> replay(World& world, std::span<const Decision> path,
+                                                f64 until, const sim::CollisionSettings& collision,
+                                                std::vector<Vec3d>* trail = nullptr);
+
+// One segment alone at a constant `speed`: the lead-in, the segment's
+// junction (from the floor), the segment, then a rest; searched, then the
+// path replayed.
+struct SegmentCheck {
+    Feasibility                result;
+    std::optional<std::string> replay_problem; // when the replay failed
+    std::vector<Vec3d>         trail;          // the replayed plane, step by step
+    f64                        until = 0.0;    // where the check ends (z)
+};
+[[nodiscard]] SegmentCheck check_segments(const SegmentLibrary&         library,
+                                          const sim::ShapeTable&        shapes,
+                                          std::span<const SegmentIndex> script, f32 speed,
+                                          const CheckSettings& settings = {});
+
+// English names, for reports.
+[[nodiscard]] std::string_view name(Move move) noexcept;
+
+} // namespace g2t::world

@@ -77,6 +77,11 @@ add_subdirectory(game/view)
 
 add_subdirectory(app)
 
+# Development tools in C++ (native only, never shipped).
+if(NOT EMSCRIPTEN)
+    add_subdirectory(tools/world-check)
+endif()
+
 if(G2T_BUILD_TESTS AND NOT EMSCRIPTEN)
     enable_testing()
     add_subdirectory(tests)

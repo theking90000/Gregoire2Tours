@@ -53,6 +53,11 @@ build base=web_base: web-deps (compile "web-webgpu" base) (compile "web-webgl2" 
 test: (compile "native-debug") test-assets
     ctest --preset native-debug
 
+# The world's validator over every segment (150 and 275 m/s) and thousands of seeds
+# (3 min of play each, ~1 min): writes assets/world/segments-report.json (options: --seeds 500)
+world-check *options: (compile "native-release")
+    ./build/native-release/tools/world-check/world-check {{options}}
+
 # Run the asset tools' tests (modeling library, model list, guards)
 test-assets: asset-deps
     cd tools/assets && bun test
@@ -67,7 +72,7 @@ fmt-check:
 
 # Run clang-tidy on our sources (uses the native-debug compile database)
 lint: (compile "native-debug")
-    git ls-files --cached --others --exclude-standard 'engine/*.cpp' 'game/*.cpp' 'app/*.cpp' 'tests/*.cpp' \
+    git ls-files --cached --others --exclude-standard 'engine/*.cpp' 'game/*.cpp' 'app/*.cpp' 'tests/*.cpp' 'tools/*.cpp' \
         | xargs clang-tidy -p build/native-debug --quiet
 
 # Regenerate the 3D models, the silhouettes and catalog.json in assets/

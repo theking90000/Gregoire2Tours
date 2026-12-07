@@ -819,6 +819,58 @@ rules::Game game(seed, flight, world, collision, rules_settings); // la partie t
   un changement d'intensité et de nouveaux motifs ; règles relâchées une à une si la
   bibliothèque est trop petite. Réglages : `WorldSettings`.
 
+### Le validateur (`g2t/world/feasibility.hpp`, T4)
+
+```cpp
+world.reset(seed, 0.0);                                  // ou reset_script(...)
+const f64 until = world.planned_distance(180.0);         // 3 min de jeu
+world::Feasibility r = world::check(world, until, settings); // settings.collision.plane_box
+if (!r.feasible) log::error("{}", r.blocked->reason);
+// "\"vague-serree\": row 2: no way through at 150 m/s (lane G: helicopter, lane C: …)"
+auto problem = world::replay(world, r.path, until, settings.collision); // nullopt : ok
+auto one = world::check_segments(library, shapes, script, 275.0f);      // un tronçon seul
+```
+
+- **Recherche** : chaque état est un vrai `sim::Flight` avancé par `Flight::advance`
+  (rien de recopié de la physique) ; tous les états avancent ensemble (même distance).
+  À un pas sur trois (20 fois par seconde), un état prêt peut ne rien faire ou
+  essayer l'un des 10 gestes (`Move` : un ou deux couloirs, sauter, se baisser, sauter
+  ou se baisser avec un couloir) ; après un geste, plus rien pendant le `tr` du bloc où
+  il est (ou celui imposé par `CheckSettings::reaction`).
+- **Touché** = la boîte de l'avion balayée sur le pas touche une boîte d'obstacle
+  **gonflée de 1 m**, élargie à toute la largeur des couloirs qu'elle gêne (la case de
+  A3 : on ne passe pas « entre deux » obstacles en plein changement de couloir), ou un
+  sol plus haut que le ventre + la tolérance de marche (face ou flanc d'un toit).
+- **Fusion** des états presque pareils (même couloir, phase, à environ 1 m près), et
+  au plus `max_states` (3 000) gardés par pas, choisis pour rester variés (par sorte
+  d'état : couloir, étage, en l'air, baissé). Un chemin trouvé avec peu d'états reste
+  une preuve (il est rejoué) ; seul un refus d'une recherche **plafonnée** (`capped`)
+  est douteux.
+- **Rejeu** : les gestes datés sont poussés dans une vraie `sim::Simulation` sur le
+  monde ; tout contact autre que « posé » fait échouer.
+- **Mesures** (dans `Feasibility`) : changements de couloir, sauts, baissés, temps sur
+  les toits, routes encore possibles à la fin (états distingués par le couloir pris à
+  chaque rangée), états au plus.
+- **`tools/world-check`** (`just world-check`) : chaque tronçon seul à 150 et 275 m/s
+  avec sa classe, puis avec chaque classe de la plus large à la plus serrée (la
+  **classe mesurée** = la plus large qui passe aux deux vitesses) ; la **difficulté
+  estimée** = 1 + rang de la classe mesurée (large 0 … réflexe 3) + 1 si plus d'une
+  manœuvre par seconde à 150 m/s — alerte si l'écart avec la difficulté déclarée
+  dépasse 1 (*formule à confirmer par l'utilisateur*) ; alerte aussi si la classe
+  mesurée est plus serrée que la déclarée, ou si deux tronçons de familles différentes
+  sont presque identiques (mêmes cases, en miroir ou non, écarts à 0,2 s près). Puis
+  2 000 seeds × 180 s de jeu sur la courbe de vitesse (recherche étroite de 100 états,
+  refaite large si elle ne trouve rien), en parallèle : ≈ 1 min sur 10 cœurs. Le
+  rapport (`segments-report.json`) donne pour chaque tronçon ses rangées, mesures,
+  chemins et traces de l'avion aux deux vitesses, ses alertes et ses pièces placées
+  (modèle, variante, position, quart de tour, étirement) ; pour le lot, les comptes par
+  motif, intensité, classe, difficulté ; pour les seeds, les échecs et trois seeds
+  dessinées sur 60 s (blocs, pièces, chemin).
+- **Durée des tests** : dans `just test` (build debug avec sanitizers, lent), chaque
+  motif de A4 à 150 et 275 m/s, deux tronçons infranchissables, la classe de réaction,
+  et deux seeds sur 30 s : ≈ 6 s de plus (`just test` ≈ 12 s). Les **milliers de
+  seeds** sont dans `just world-check` (build release), à part.
+
 **Points de la conception tranchés par les tests (T3)** :
 - **Marche de 12 m de face** (question 3) : l'avion monte l'escalier `1`, `2`, toit
   sans aucun contact, à 150 comme à 275 m/s (le ventre est à 12,45 m, la tolérance de
@@ -857,7 +909,7 @@ rules::Game game(seed, flight, world, collision, rules_settings); // la partie t
   `Obstacles` du monde pour la simulation. *(critère : tests sans rendu : même seed =
   même monde, zéro allocation par pas, raccords respectés, toits et obstacles bien
   rendus à la simulation, loin de l'origine)*
-- [ ] T4 — **Validateur de faisabilité et mesures** (variété, difficulté, temps de
+- [x] T4 — **Validateur de faisabilité et mesures** (variété, difficulté, temps de
   réaction), tests sur des milliers de seeds à la vitesse de départ et maximale.
   *(critère : un tronçon infranchissable écrit exprès est refusé ; aucune seed testée
   n'est infranchissable)*

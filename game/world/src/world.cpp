@@ -213,6 +213,15 @@ void World::reset_script(std::span<const SegmentIndex> script, f64 start_distanc
     advance(start_distance);
 }
 
+void World::restart() noexcept {
+    if (scripted_) {
+        const std::array<SegmentIndex, 64> script = script_;
+        reset_script(std::span(script).first(script_size_), start_distance_, seed_);
+    } else {
+        reset(seed_, start_distance_);
+    }
+}
+
 void World::advance(f64 plane_distance) noexcept {
     while (count_ > 1 &&
            blocks_.at(first_rank_ % kRingSize).end < plane_distance - settings_.behind) {
@@ -607,6 +616,18 @@ const Block* World::block_at(f64 z) const noexcept {
         }
     }
     return nullptr;
+}
+
+const Piece* World::piece_of(sim::ObstacleId obstacle) const noexcept {
+    const Piece* found = nullptr;
+    for_each_block([&](const Block& block) {
+        for (const Piece& piece : block.placed()) {
+            if (piece.obstacle == obstacle) {
+                found = &piece;
+            }
+        }
+    });
+    return found;
 }
 
 f32 World::surface(i32 lane, f64 z) const noexcept {
