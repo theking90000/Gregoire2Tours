@@ -35,7 +35,10 @@ struct Vec4 {
     friend constexpr bool operator==(const Vec4&, const Vec4&) noexcept = default;
 };
 
-// World axes. Right-handed, Y up, and the plane flies towards -Z.
+// The axes of a view: right-handed, Y up, looking down -Z (OpenGL style), as
+// look_at and Quat::from_euler expect. Not the game's direction of flight:
+// the world and the models face +Z, so the plane's own forward is -kForward
+// and its right is -kRight (math.hpp).
 inline constexpr Vec3 kRight{1.0f, 0.0f, 0.0f};
 inline constexpr Vec3 kUp{0.0f, 1.0f, 0.0f};
 inline constexpr Vec3 kForward{0.0f, 0.0f, -1.0f};

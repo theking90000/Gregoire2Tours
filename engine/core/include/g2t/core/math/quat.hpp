@@ -8,9 +8,10 @@
 
 namespace g2t {
 
-// Plane attitude, in radians. Positive angles turn counter-clockwise when
-// looking from the tip of the axis towards the origin: pitch (around X) lifts
-// the nose, yaw (around Y) turns left, roll (around Z) raises the right wing.
+// Plane attitude, in radians, for a nose along kForward (-Z, see math.hpp).
+// Positive angles turn counter-clockwise when looking from the tip of the
+// axis towards the origin: pitch (around X) lifts the nose, yaw (around Y)
+// turns left, roll (around Z) raises the right wing.
 struct Euler {
     f32 pitch = 0.0f;
     f32 yaw   = 0.0f;

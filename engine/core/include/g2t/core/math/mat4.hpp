@@ -63,7 +63,7 @@ struct Mat4 {
     }
 
     // View matrix of a camera at `eye` looking at `target`: the camera looks
-    // down its own -Z, like the plane. `up` only needs to be roughly up.
+    // down its own -Z (kForward). `up` only needs to be roughly up.
     [[nodiscard]] static Mat4 look_at(Vec3 eye, Vec3 target, Vec3 up = kUp) noexcept;
 
     // Right-handed perspective projection. `fov_y` is the full vertical field
