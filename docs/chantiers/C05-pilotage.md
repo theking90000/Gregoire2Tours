@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Brouillon | J1 | C01, C03, C04 (livrés) |
+| Planifié | J1 | C01, C03, C04 (livrés) |
 
 ## Objectif
 
@@ -54,6 +54,9 @@ L'avion traverse toujours les obstacles : les collisions arrivent avec C06.
 - l'affichage de la vitesse ou de la distance (C12) ; le réglage en direct (C19).
 
 ## Décisions de conception
+
+Validées par l'utilisateur le 2026-12-07 (toutes, recommandations retenues) ; les
+valeurs chiffrées sont des points de départ, affinés à la pause selon ses retours.
 
 1. **La simulation possède la position réelle de l'avion, y compris en plein
    mouvement.** C06 testera les collisions sur cette position ; si elle n'existait que
@@ -148,3 +151,5 @@ L'avion traverse toujours les obstacles : les collisions arrivent avec C06.
 - 2026-12-07 — Fiche rédigée (Brouillon), en attente de validation par
   l'utilisateur. Ajouts demandés : largeur des couloirs et sensation « runner » (à la
   Subway Surfers) dans ce chantier ; le « look » reste en C16.
+- 2026-12-07 — Fiche validée par l'utilisateur (Planifié) : les 7 choix proposés sont
+  retenus, valeurs à affiner à la pause. Tolérance d'entrée tardive déplacée en C06.

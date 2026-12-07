@@ -133,7 +133,7 @@ besoin (pas forcément terminés).
 | C02 | Assets et catalogue multi-modèles | — | Terminé | [C02](chantiers/C02-assets.md) |
 | C03 | Entrées unifiées | — | Terminé | [C03](chantiers/C03-entrees.md) |
 | C04 | Animation, lissage et transitions | — | Terminé | [C04](chantiers/C04-animation.md) |
-| C05 | Pilotage de l'avion | C03, C04 | Brouillon | [C05](chantiers/C05-pilotage.md) |
+| C05 | Pilotage de l'avion | C03, C04 | Planifié | [C05](chantiers/C05-pilotage.md) |
 | C06 | Collisions et règles de partie | C05 | À planifier | — |
 | C07 | Génération du monde | C06 | À planifier | — |
 | C08 | Catalogue d'obstacles | C02, C07 | À planifier | — |
@@ -189,7 +189,8 @@ tolérance d'entrée tardive. Côté vue : roulis, tangage, léger lacet, camér
 avec retard, tout via C04.
 
 ### C06 — Collisions et règles de partie
-Collisions par couloir et tranche d'altitude (simples, prévisibles). Heurt latéral
+Collisions par couloir et tranche d'altitude (simples, prévisibles). Tolérance d'entrée
+tardive (déplacée de C05, validé le 2026-12-07). Heurt latéral
 (ralentissement) contre choc frontal (crash). Machine à états de partie
 (prêt / en vol / crash / game over / pause) dans `game/rules`. Score minimal (distance).
 
