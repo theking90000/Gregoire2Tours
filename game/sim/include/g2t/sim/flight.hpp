@@ -36,8 +36,8 @@ struct FlightSettings {
     // its own constant gravity (derived below), joined at the top without
     // a break: the vertical speed goes through zero there, never stays
     // near it. The fall's gravity also drops the plane off a roof's end.
-    f32 jump_rise_time = 0.35f;
-    f32 jump_fall_time = 0.55f;
+    f32 jump_rise_time = 0.34f; // C06 T5 (tempo 1): a quicker rise,
+    f32 jump_fall_time = 0.50f; // a franker fall, a higher top
     // Down during a jump: thrown down at this speed, then ducks on landing.
     f32 slam_speed = 150.0f; // m/s
 
@@ -70,9 +70,10 @@ struct FlightSettings {
     f32 bounce_speed = 30.0f; // m/s
 
     // The speed rises with the time played, then levels off (decision 20).
-    // Provisional curve: the real one is tuned with the obstacles (C09).
-    f32        start_speed     = 130.0f; // m/s
-    f32        top_speed       = 240.0f; // m/s
+    // Tuned with the demo's obstacles at C06's playtest (tempo 1, +15 %
+    // over C05); the final curve comes with the world's obstacles (C09).
+    f32        start_speed     = 150.0f; // m/s
+    f32        top_speed       = 275.0f; // m/s
     f32        speed_ramp_time = 120.0f; // seconds of play to reach top_speed
     anim::Ease speed_ease      = anim::Ease::SineOut;
 

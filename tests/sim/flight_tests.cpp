@@ -225,8 +225,8 @@ TEST_CASE("flight: up jumps along an arc: up fast, over the top without stopping
     CHECK(*top == doctest::Approx(kGround + kJump).epsilon(0.01));
     CHECK(rise == doctest::Approx(kSettings.jump_rise_time).epsilon(0.1));
     CHECK(landed == doctest::Approx(kSettings.jump_time()).epsilon(0.05));
-    CHECK(landed > 0.85);
-    CHECK(landed < 1.0);
+    CHECK(landed > 0.8); // C06 T5: 0.84 s
+    CHECK(landed < 0.9);
     CHECK(rise < landed - rise); // up quicker than down
     CHECK(flight.y == kGround);  // stays on the street
 
@@ -451,11 +451,11 @@ TEST_CASE("flight: the speed rises with the time flown, then levels off at the t
 
     sim::Flight fresh = sim::Flight::start(kSettings);
     CHECK(fresh.speed_factor(kSettings) == 0.0f);
-    CHECK(fresh.speed == doctest::Approx(130.0f)); // decision 20
+    CHECK(fresh.speed == doctest::Approx(150.0f)); // decision 20, C06 T5
     fly(fresh, 60.0);
-    CHECK(fresh.speed > 200.0f); // most of the way after a minute
+    CHECK(fresh.speed > 230.0f); // most of the way after a minute
     fly(fresh, 60.0);
-    CHECK(fresh.speed == doctest::Approx(240.0f)); // the top after two
+    CHECK(fresh.speed == doctest::Approx(275.0f)); // the top after two
 }
 
 TEST_CASE("flight: other lanes move the plane less far") {

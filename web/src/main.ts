@@ -36,8 +36,7 @@ const forceWebGL2 = params.has("webgl2");
 
 // Launch options for the game's main() (app/main.cpp reads and checks them):
 // `?start_km=100` starts the flight 100 km from the world's origin;
-// `?invincible` lets the plane through everything (contacts are logged);
-// `?tempo=1|2|3` picks the pace (provisional, C06).
+// `?invincible` lets the plane through everything (contacts are logged).
 const gameArguments: string[] = [];
 const startKm = params.get("start_km");
 if (startKm !== null) {
@@ -45,11 +44,6 @@ if (startKm !== null) {
 }
 if (params.has("invincible")) {
   gameArguments.push("--invincible");
-}
-// `?tempo=1|2|3`: the pace to compare (provisional, C06).
-const tempo = params.get("tempo");
-if (tempo !== null) {
-  gameArguments.push(`--tempo=${tempo}`);
 }
 
 async function loadGame(): Promise<CreateGame> {

@@ -13,7 +13,6 @@
 #include <g2t/sim/controls.hpp>
 #include <g2t/sim/demo_scenery.hpp>
 #include <g2t/sim/simulation.hpp>
-#include <g2t/sim/tempo.hpp>
 #include <g2t/view/collision_shapes.hpp>
 #include <g2t/view/scene_view.hpp>
 
@@ -35,19 +34,15 @@ constexpr u64 kSeed = 0x6772'6567'3274'6f75; // "greg2tou"
 // the way to check what a device really sends.
 constexpr bool kLogInput = false;
 
-// Launch options. Natively: `g2t --start-km=100 --invincible --tempo=3`
-// (`just dev --start-km=100 --invincible --tempo=3`; `--tempo 3` works
-// too); in the browser, `?start_km=100&invincible&tempo=3` in the URL
-// (web/src/main.ts passes them on).
+// Launch options. Natively: `g2t --start-km=100 --invincible`
+// (`just dev --start-km=100 --invincible`); in the browser,
+// `?start_km=100&invincible` in the URL (web/src/main.ts passes them on).
 struct Options {
     // Provisional (C01): where the flight starts, in kilometres, to see the
     // scene far from the world's origin (rendering precision, decision 7).
     f64 start_km = 0.0;
     // The plane goes through everything; contacts are logged (C06).
     bool invincible = false;
-    // Provisional (C06, decision 24): the pace to compare, 1 to 3
-    // (sim::tempo_settings).
-    i32 tempo = sim::kDefaultTempo;
 };
 
 // `argument`'s value after `prefix`, if it is a number in [low, high].
@@ -66,30 +61,13 @@ template <typename T>
 
 [[nodiscard]] Options parse_options(std::span<char* const> arguments) noexcept {
     constexpr std::string_view kStartKm = "--start-km=";
-    constexpr std::string_view kTempo   = "--tempo=";
     constexpr f64              kMaxKm   = 100'000.0; // well past any real flight
-
-    const auto set_tempo = [](Options& options, std::string_view argument,
-                              std::string_view prefix) {
-        if (const auto tempo = parse_number(argument, prefix, sim::kMinTempo, sim::kMaxTempo)) {
-            options.tempo = *tempo;
-        } else {
-            log::warning("options: ignored {} (tempo, {} to {})", argument, sim::kMinTempo,
-                         sim::kMaxTempo);
-        }
-    };
-
-    Options options;
+    Options                    options;
     // The first argument is the program.
-    const std::span<char* const> given = arguments.subspan(std::min<usize>(1, arguments.size()));
-    for (usize i = 0; i < given.size(); ++i) {
-        const std::string_view argument = given[i];
+    for (const std::string_view argument :
+         arguments.subspan(std::min<usize>(1, arguments.size()))) {
         if (argument == "--invincible") {
             options.invincible = true;
-        } else if (argument == "--tempo" && i + 1 < given.size()) {
-            set_tempo(options, given[++i], "");
-        } else if (argument.starts_with(kTempo)) {
-            set_tempo(options, argument, kTempo);
         } else if (argument.starts_with(kStartKm)) {
             if (const auto km = parse_number(argument, kStartKm, 0.0, kMaxKm)) {
                 options.start_km = *km;
@@ -141,11 +119,7 @@ private:
 
 class App final : public platform::Application {
 public:
-    explicit App(const Options& options)
-        : options_(options), flight_settings_(sim::tempo_settings(options.tempo)) {
-        log::info("flight: tempo {} ({:.0f} to {:.0f} m/s, an obstacle every {:.0f} m)",
-                  options.tempo, flight_settings_.start_speed, flight_settings_.top_speed,
-                  flight_settings_.lanes.obstacle_spacing);
+    explicit App(const Options& options) : options_(options) {
         if (options.start_km > 0.0) {
             log::info("flight: starts at {:.3f} km", options.start_km);
         }

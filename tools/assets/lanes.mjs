@@ -28,13 +28,14 @@ export const LANES = {
   groundHeight: 18,
   // Two steps up: the mid-rise roofs (44 to 55 m).
   upperHeight: 54,
-  // A jump's top (42 m over the street): over the low buildings.
-  jumpHeight: 24,
+  // A jump's top (45 m over the street): over the low buildings, onto the
+  // test roof from the side. Raised from 24 m with the faster pace (C06 T5).
+  jumpHeight: 27,
   // Ducked (12 m over the street): wheels about 4 m up.
   duckDepth: 6,
-  // About two seconds at airliner approach speed (~70 m/s) between two
-  // obstacles: time to read and swipe on a phone.
-  obstacleSpacing: 150,
+  // Between two obstacles of the demo: a little under a second at the
+  // start speed (150 m/s), chosen at C06's playtest (tempo 1).
+  obstacleSpacing: 110,
 };
 
 /** Ranges of the lane view's sliders: [min, max, step]. */

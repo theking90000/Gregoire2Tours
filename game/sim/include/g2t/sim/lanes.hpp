@@ -23,12 +23,14 @@ struct Lanes {
     // The test upper floor (C05, decision 23), above the street: two steps
     // up, as high as the mid-rise roofs.
     f32 upper_height = 54.0f;
-    // A jump's top, above the surface it left: over the low buildings.
-    f32 jump_height = 24.0f;
+    // A jump's top, above the surface it left: over the low buildings,
+    // onto the test roof from the side (raised from 24 m in C06 T5).
+    f32 jump_height = 27.0f;
     // A duck's bottom, under the riding height: wheels about 4 m up.
     f32 duck_depth = 6.0f;
-    // Between two obstacles of a run section, along z.
-    f32 obstacle_spacing = 150.0f;
+    // Between two obstacles of a run section, along z (C06 T5: the demo's
+    // pace, chosen at the playtest; the world's own comes with C07, C09).
+    f32 obstacle_spacing = 110.0f;
 };
 
 inline constexpr Lanes kLanes{};

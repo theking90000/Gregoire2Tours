@@ -2,7 +2,6 @@
 #include <g2t/platform/file.hpp>
 #include <g2t/rules/game.hpp>
 #include <g2t/sim/demo_scenery.hpp>
-#include <g2t/sim/tempo.hpp>
 #include <g2t/view/collision_shapes.hpp>
 
 #include <doctest/doctest.h>
@@ -13,7 +12,8 @@
 #include <optional>
 #include <string>
 
-// Every demo obstacle can be passed at every tempo (C06, decision 24), with
+// Every demo obstacle can be passed at the game's pace (C06, decisions 24
+// and 27), with
 // the real collision boxes of the catalog: for each, the manoeuvre that
 // passes it (a jump, a duck, a lane change) has a window of time in which
 // it can be given, at the start speed and at the top speed.
@@ -155,27 +155,24 @@ namespace {
 
 } // namespace
 
-TEST_CASE("demo feasibility: every obstacle has a window for its manoeuvre, at every tempo") {
+TEST_CASE("demo feasibility: every obstacle has a window for its manoeuvre, at any speed") {
     const assets::Catalog catalog = game_catalog();
     const auto            found   = view::collision_shapes(catalog, asset_id("plane.airliner"));
     REQUIRE(found.has_value());
     const view::CollisionShapes& shapes = *found; // NOLINT(bugprone-unchecked-optional-access)
 
-    for (i32 tempo = sim::kMinTempo; tempo <= sim::kMaxTempo; ++tempo) {
-        for (const bool top : {false, true}) {
-            sim::FlightSettings flight = sim::tempo_settings(tempo);
-            if (top) {
-                flight.start_speed = flight.top_speed; // as fast as it gets
-            }
-            for (const Case& c : kCases) {
-                const Seconds     seconds = window(flight, shapes, c);
-                const std::string line    = "tempo " + std::to_string(tempo) +
-                                            (top ? " top" : " start") + " speed, " + c.name + ": " +
-                                            std::to_string(seconds) + " s";
-                MESSAGE(line);
-                CAPTURE(line);
-                CHECK(seconds >= 0.1);
-            }
+    for (const bool top : {false, true}) {
+        sim::FlightSettings flight;
+        if (top) {
+            flight.start_speed = flight.top_speed; // as fast as it gets
+        }
+        for (const Case& c : kCases) {
+            const Seconds     seconds = window(flight, shapes, c);
+            const std::string line    = std::string(top ? "top" : "start") + " speed, " + c.name +
+                                        ": " + std::to_string(seconds) + " s";
+            MESSAGE(line);
+            CAPTURE(line);
+            CHECK(seconds >= 0.1);
         }
     }
 }

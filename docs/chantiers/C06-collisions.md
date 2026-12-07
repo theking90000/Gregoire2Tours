@@ -207,25 +207,25 @@ partie et s'applique). Changements demandés pour T5 :
     la gravité quand l'arrière de sa boîte dépasse la fin du dessus ou qu'il en sort
     de côté (changement de couloir) ; il peut y sauter ; il ne peut pas s'y baisser.
     Ensuite, le même chemin que le sol : `advance` prend le plus haut des deux.
-    Contact `landed`, ni heurt ni crash. *À confirmer par l'utilisateur.*
-27. **Tempos (24)** : `sim::tempo_settings(1|2|3)` (`g2t/sim/tempo.hpp`), défaut 2,
-    option `--tempo=N` (ou `--tempo N`), `?tempo=N`. Le saut monte plus haut que la
-    grille de référence (`lanes.mjs`, 24 m) à partir du tempo 1 : plus de distance
+    Contact `landed`, ni heurt ni crash. *Validé par l'utilisateur au deuxième essai.*
+27. **Rythme (24) : tempo 1 retenu par l'utilisateur le 2026-12-07.** Trois réglages
+    complets ont été comparés à l'essai (option provisoire `--tempo`, retirée
+    depuis) ; le tempo 1 est devenu les valeurs par défaut de `FlightSettings`
+    (vitesse, saut) et de `Lanes` (`jump_height` 27 m, `obstacle_spacing` 110 m, aussi
+    dans `tools/assets/lanes.mjs`). Le saut monte plus haut qu'en C05 : plus de distance
     sans plus de flottement demande un arc plus haut sur des gravités plus fortes. Les
-    réglages par défaut de `FlightSettings` restent ceux de C05 (les tests s'y
-    appuient) ; le jeu prend le tempo choisi. L'espacement des obstacles de démo
-    passe par `Lanes::obstacle_spacing` du tempo.
+    trois, pour C09 (courbe de vitesse et espacement avec les vrais obstacles) et C19
+    (réglages en direct) :
 
     | Tempo | Vitesse départ → max | Espacement | Saut : hauteur, durée (montée + chute) | Distance d'un saut (départ / max) |
     |---|---|---|---|---|
     | C05 (avant) | 130 → 240 m/s | 150 m | 24 m, 0,90 s (0,35 + 0,55) | 117 m / 216 m |
-    | 1 | 150 → 275 m/s | 110 m | 27 m, 0,84 s (0,34 + 0,50) | 126 m / 231 m |
-    | 2 (recommandé) | 170 → 312 m/s | 75 m | 30 m, 0,82 s (0,34 + 0,48) | 139 m / 256 m |
+    | **1 (retenu)** | 150 → 275 m/s | 110 m | 27 m, 0,84 s (0,34 + 0,50) | 126 m / 231 m |
+    | 2 | 170 → 312 m/s | 75 m | 30 m, 0,82 s (0,34 + 0,48) | 139 m / 256 m |
     | 3 | 195 → 360 m/s | 65 m | 33 m, 0,76 s (0,32 + 0,44) ; couloir en 0,18 s | 148 m / 274 m |
 
-    Gravités au tempo 2 : montée 519 m/s², chute 260 m/s² (C05 : 392 et 159) :
-    départ plus vif, retombée nettement plus franche. *À confirmer par l'utilisateur
-    à l'essai.*
+    Gravités au tempo 1 : montée 467 m/s², chute 216 m/s² (C05 : 392 et 159) : départ
+    plus vif, retombée plus franche. *Validé.*
 28. **Dessus et dessous d'un obstacle flottant (22)** : rebond physique
     (`Flight::bounce`, `FlightSettings::bounce_speed` 30 m/s, vers le haut sur un
     dessus, vers le bas sous un dessous) et heurt dans les règles. Sur un long dessus
@@ -234,7 +234,7 @@ partie et s'applique). Changements demandés pour T5 :
     `bump_merge` (0,6 s) après le précédent est le même ; chaque nouveau contact
     prolonge ce délai. Couvre la paroi puis le flanc, l'avion coincé entre paroi et
     bloc qui touche plusieurs fois le flanc, les rebonds sur un dessus flottant.
-    *À confirmer par l'utilisateur.*
+    *Validé.*
 30. **Correction : heurt de côté loin de l'obstacle**. Le rebond d'un heurt sans
     changement de couloir visait une position fixe (½ impact) au lieu de s'éloigner
     de la position courante : après un choc contre la paroi, il ramenait l'avion dans
@@ -923,7 +923,8 @@ revoit l'attribution des touches avec les menus et la pause à l'écran (C12, C1
   catalogue, recentrée : **x ±9, y −6,55 à −0,65, z −20 à +23** (le centre des bornes
   du modèle est haut, à cause de la dérive : le fuselage est sous le centre).
 - `Contact` { `source` (`Obstacle`, `Roof`, `Wall`), `face` (`Front`, `Side`, `Top`,
-  `Bottom`, `Back`), `obstacle`, `lane` (toit), `normal`, `distance` } ; `Contacts`
+  `Bottom`, `Back`), `obstacle`, `lane` (toit), `normal`, `distance`, `landed` (dessus
+  d'un obstacle posé au sol : l'avion s'y pose, T5) } ; `Contacts`
   (4 par pas) ; `name(source)`, `name(face)`.
 
 ### Simulation — `g2t/sim/simulation.hpp` (T2)
@@ -987,8 +988,9 @@ for (const sim::Contact& contact : simulation.current().contacts.view()) { /* ru
 - `sim::Perch` et `Flight::perch`, `Flight::land_on(top)`, `Flight::bounce(touch_y,
   up, settings)`, `FlightSettings::bounce_speed` ; `Contact::landed` ; `Face::Top`
   et `Bottom` ne retiennent plus l'avion.
-- `sim::tempo_settings(tempo)`, `kMinTempo`, `kMaxTempo`, `kDefaultTempo`
-  (`g2t/sim/tempo.hpp`, **provisoire**).
+- Valeurs par défaut du tempo 1 (décision 27) : `FlightSettings::start_speed` 150,
+  `top_speed` 275, `jump_rise_time` 0,34, `jump_fall_time` 0,50 ; `Lanes::jump_height`
+  27, `obstacle_spacing` 110.
 - `RulesSettings::bump_merge` ; `GameState::merge_until` ; seul un contact de face
   est un crash.
 - `rules::Game::blend_alpha(alpha)` : le facteur de mélange des états de la
@@ -1016,11 +1018,13 @@ simulation et décide de ce qui compte.
   start_distance)` ; `push(TimedCommand)` (daté sur `state().time`, lu selon la phase
   au pas où il tombe) ; `step(dt)` ; `state()`, `previous()`, `simulation()`,
   `settings()`.
-- Ce que fait chaque contact : de côté, par l'arrière, la paroi → **heurt** (le
-  deuxième en moins de `bump_window` termine la partie, `Ending::Bumps`) ; de face →
-  l'avion est retenu, **crash** après `grace_time` s'il n'est pas dégagé (sinon
-  `forgiven`) ; dessus, dessous → **crash** aussitôt. En invincible, tout est compté et
-  écrit au journal, l'avion traverse (`Simulation::release`, `let_go`).
+- Ce que fait chaque contact (après T5) : de face → l'avion est retenu, **crash**
+  après `grace_time` s'il n'est pas dégagé (sinon `forgiven`) ; dessus d'un obstacle
+  posé au sol → **posé**, rien ne compte ; tout le reste (côté, arrière, paroi, dessus
+  ou dessous d'un obstacle flottant) → **heurt** (le deuxième en moins de
+  `bump_window` termine la partie, `Ending::Bumps` ; deux heurts à moins de
+  `bump_merge` n'en font qu'un). En invincible, tout est compté et écrit au journal,
+  l'avion traverse (`Simulation::release`, `let_go`).
 - Journal : début et fin de chaque partie (cause, distance, score), heurts, contacts
   pardonnés.
 - `sim::Command::Action` (tap, Espace, Entrée ; Espace **provisoire**, à revoir avec
@@ -1062,10 +1066,10 @@ if (game.state().phase == rules::Phase::Crashing) { /* la vue joue le crash */ }
   jouable)*
 - [ ] ⏸ **Pause : validation par l'utilisateur** : équité des collisions, heurts et
   crash, tolérance, et réglage du saut et de la vitesse (ordinateur et téléphone).
-- [ ] T5 — **Réglages** (fait, en attente de l'essai : décisions 26 à 30) suivant les retours : boîtes, tolérance, ralentissement,
+- [x] T5 — **Réglages** (décisions 26 à 30, tempo 1 retenu) suivant les retours : boîtes, tolérance, ralentissement,
   fenêtre des deux heurts, durée du saut et vitesse. *(critère : `just test` passe ;
   l'utilisateur valide)*
-- [ ] T6 — **Documentation** : « Interfaces », `AGENT.md` (§1, §3 graphe des modules,
+- [x] T6 — **Documentation** : « Interfaces », `AGENT.md` (§1, §3 graphe des modules,
   §5, §9), roadmap.
 
 ## Critères de fin
@@ -1147,3 +1151,11 @@ if (game.state().phase == rules::Phase::Crashing) { /* la vue joue le crash */ }
   jamais et ne saute pas (le test échoue sans la correction). Reste : la faisabilité
   d'une suite d'obstacles serrés (75 m) n'est testée qu'obstacle par obstacle ; à
   juger à l'essai.
+- 2026-12-07 — Deuxième essai : tout convient à l'utilisateur. Tempo 1 retenu, se
+  poser sur un obstacle bas validé, décisions 26, 27 et 29 confirmées. T5 terminée :
+  le tempo 1 devient les valeurs par défaut (`FlightSettings` 150 → 275 m/s, saut
+  0,34 + 0,50 s ; `Lanes` saut 27 m, obstacles tous les 110 m, aussi dans
+  `lanes.mjs`) ; l'option `--tempo` et les tempos 2 et 3 sont retirés du code (leurs
+  valeurs restent dans la décision 27 pour C09 et C19) ; le test de faisabilité porte
+  sur les valeurs par défaut. T6 faite : « Interfaces », `AGENT.md` (§1, graphe des
+  modules, §5, coque web, commandes), `ROADMAP.md` (C06 livré, point de départ de C09).
