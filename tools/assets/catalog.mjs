@@ -10,7 +10,7 @@
  *   `silhouette` in the catalog (its id, or `<id>.<variant>`): the game
  *   finds it by that name (assets::load_glb_parts).
  * - catalog.json: ids, categories, essential flags, and per variant its
- *   file, silhouette, bounds, collision box (when the list sets one) and
+ *   file, silhouette, bounds, collision boxes (when the list sets them) and
  *   triangle count.
  *
  * Same models in, same bytes out.
@@ -21,7 +21,7 @@ import { dedup, meshopt, prune, quantize } from "@gltf-transform/functions";
 import { MeshoptEncoder } from "meshoptimizer";
 import { checkMeasures, variantLabel } from "./model-list.mjs";
 
-const CATALOG_VERSION = 1;
+const CATALOG_VERSION = 2; // 2: collision is a list of boxes (C06)
 const SILHOUETTES = "models/silhouettes.glb";
 
 /**
@@ -178,7 +178,7 @@ export async function writeCatalog(io, variants, root) {
       file: variant.file,
       silhouette: variant.silhouette,
       bounds,
-      ...(variant.collision ? { collision: { min: variant.collision.min, max: variant.collision.max } } : {}),
+      ...(variant.collision ? { collision: variant.collision } : {}),
       triangles,
     });
     const size = bounds.max.map((x, a) => (x - bounds.min[a]).toFixed(1));

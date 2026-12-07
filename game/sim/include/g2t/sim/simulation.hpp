@@ -2,8 +2,11 @@
 
 #include <g2t/core/fixed_queue.hpp>
 #include <g2t/core/types.hpp>
+#include <g2t/sim/collision.hpp>
 #include <g2t/sim/command.hpp>
 #include <g2t/sim/flight.hpp>
+
+#include <array>
 
 namespace g2t::sim {
 
@@ -22,24 +25,43 @@ struct State {
 
     Flight flight; // the plane
 
+    // Collisions (C06). What the plane touched during the last step, the
+    // wall included; what holds it while flight.held (a front contact);
+    // when that began. The rules read these.
+    Contacts contacts;
+    Contact  blocker;
+    u64      held_since = 0; // tick
+
+    // Obstacles the plane passes through (Simulation::release), and the ones
+    // it overlaps (reported once, not at every step), until they are left.
+    std::array<ObstacleId, 4> ghosts{};
+    std::array<ObstacleId, 4> touching{};
+
     // Commands applied so far, for tests and debugging.
     u32     command_count     = 0;
     Command last_command      = Command::Pause; // meaningful once command_count > 0
     u64     last_command_tick = 0;
 };
 
+// What the world provides to the simulation; everything must outlive it.
+struct Environment {
+    const Ground*     ground    = &kFlatGround;  // the surface: ramps, roofs
+    const Obstacles*  obstacles = &kNoObstacles; // what can be run into
+    const ShapeTable* shapes    = nullptr;       // their boxes (needed with obstacles)
+};
+
 // Pure game logic: deterministic, no rendering, no platform.
 //
-// For now: the clock and the plane's flight (C05), which the player's
-// commands steer and pause. Obstacles and collisions land here next (C06).
+// The clock, the plane's flight (C05), which the player's commands steer
+// and pause, and its collisions with the world (C06). What they mean
+// (crash, bump, the end of the game) is for the rules (game/rules).
 class Simulation {
 public:
     // `start_distance`: where the flight begins along z, in metres. A start
     // far from the world's origin shows the rendering's precision there
-    // (C01's `--start-km`). `ground`: the surface the plane rides on (the
-    // world's ramps and roofs); it must outlive the simulation.
+    // (C01's `--start-km`). `environment`: the ground and the obstacles.
     explicit Simulation(u64 seed, const FlightSettings& settings = {}, f64 start_distance = 0.0,
-                        const Ground& ground = kFlatGround);
+                        Environment environment = {}, const CollisionSettings& collision = {});
 
     // Queues a command for the first step that ends at or after its time.
     // Commands are expected in time order; an earlier one is treated as
@@ -48,13 +70,20 @@ public:
     [[nodiscard]] bool push(TimedCommand command) noexcept;
 
     // Advances by one fixed step, applying the commands due by its end.
-    void step(Seconds dt) noexcept;
+    // `speed_scale`: the rules' slowdown after a bump (1: none).
+    void step(Seconds dt, f32 speed_scale = 1.0f) noexcept;
 
-    [[nodiscard]] const State&          previous() const noexcept { return previous_; }
-    [[nodiscard]] const State&          current() const noexcept { return current_; }
-    [[nodiscard]] u64                   seed() const noexcept { return seed_; }
-    [[nodiscard]] const FlightSettings& settings() const noexcept { return settings_; }
-    [[nodiscard]] const Ground&         ground() const noexcept { return *ground_; }
+    // The plane passes through `obstacle` until it has left it behind
+    // (`--invincible`); lets go of the plane if it held it.
+    void release(ObstacleId obstacle) noexcept;
+
+    [[nodiscard]] const State&             previous() const noexcept { return previous_; }
+    [[nodiscard]] const State&             current() const noexcept { return current_; }
+    [[nodiscard]] u64                      seed() const noexcept { return seed_; }
+    [[nodiscard]] const FlightSettings&    settings() const noexcept { return settings_; }
+    [[nodiscard]] const Ground&            ground() const noexcept { return *environment_.ground; }
+    [[nodiscard]] const Environment&       environment() const noexcept { return environment_; }
+    [[nodiscard]] const CollisionSettings& collision() const noexcept { return collision_; }
     [[nodiscard]] usize pending_commands() const noexcept { return commands_.size(); }
 
 private:
@@ -62,7 +91,8 @@ private:
 
     u64                                           seed_;
     FlightSettings                                settings_;
-    const Ground*                                 ground_; // not owned
+    Environment                                   environment_; // not owned
+    CollisionSettings                             collision_;
     State                                         previous_;
     State                                         current_;
     FixedQueue<TimedCommand, kMaxPendingCommands> commands_;

@@ -1,4 +1,4 @@
-#include <g2t/assets/asset_id.hpp>
+#include <g2t/core/asset_id.hpp>
 #include <g2t/core/math.hpp>
 #include <g2t/sim/demo_scenery.hpp>
 #include <g2t/sim/lanes.hpp>
@@ -12,24 +12,7 @@ namespace g2t::view {
 
 namespace {
 
-using assets::asset_id;
-
-constexpr assets::AssetId kPlane = asset_id("plane.airliner");
-
-[[nodiscard]] constexpr assets::AssetId model_of(sim::DemoKind kind) noexcept {
-    switch (kind) {
-    case sim::DemoKind::BuildingLow: return asset_id("building.low");
-    case sim::DemoKind::BuildingMid: return asset_id("building.mid");
-    case sim::DemoKind::BuildingTall: return asset_id("building.tall");
-    case sim::DemoKind::Crane: return asset_id("obstacle.crane");
-    case sim::DemoKind::Antenna: return asset_id("obstacle.antenna");
-    case sim::DemoKind::Balloon: return asset_id("obstacle.balloon");
-    case sim::DemoKind::Tree: return asset_id("scenery.tree");
-    case sim::DemoKind::WaterTower: return asset_id("scenery.water-tower");
-    case sim::DemoKind::Sign: return asset_id("scenery.sign");
-    }
-    return {};
-}
+constexpr AssetId kPlane = asset_id("plane.airliner");
 
 // The light and the sky of the demo, after the gallery (tools/gallery):
 // ambient 0.45 and a white sun of 0.6 from the front left, above; the
@@ -235,8 +218,8 @@ void SceneView::render(const sim::Simulation& simulation, anim::StateBlend blend
     sim::for_each_demo_object(
         plane.z - 150.0, plane.z + frame_.fog.end,
         [&](const sim::DemoObject& object) {
-            const assets::AssetId id       = model_of(object.kind);
-            const usize           variants = models_.variant_count(id);
+            const AssetId id       = sim::demo_model(object.kind);
+            const usize   variants = models_.variant_count(id);
             if (variants == 0) {
                 return;
             }

@@ -138,6 +138,22 @@ implémentée proprement. D'où :
     n'utilise que les modèles existants pour la démo ; son moteur doit simplement
     être prêt à les accueillir (décision 11).
 
+### Précisions en réalisation (T2, 2026-12-07)
+
+14. **Le pont catalogue → simulation est dans `view`** (`view::collision_shapes`) et non
+    dans `app` comme le disait la note : `view` est le seul module qui voit à la fois
+    `assets` et `sim`, et la fonction se teste ainsi sur le vrai catalogue. *À confirmer
+    par l'utilisateur.*
+15. **Boîte de l'avion mesurée sur le modèle** : fuselage et moteurs, de 1,2 à 7,1 m
+    au-dessus des roues ; le centre de l'avion (celui des bornes, dérive comprise) est à
+    7,75 m, donc la boîte va de −6,55 à −0,65 m autour du centre, et non −4 à +2 m comme
+    l'estimait la note. Conséquence : au sommet d'un saut depuis la rue, le dessous de
+    l'avion est à 35,45 m, juste sous un toit de 36 m (1 m de marge comprise : le saut de
+    côté sur le toit de démo passe de justesse, sinon c'est le flanc). À revoir au
+    réglage (T5). *À confirmer par l'utilisateur.*
+16. **Catalogue en version 2** (le format de `collision` change) : `just assets`
+    réécrit `catalog.json`, rien d'autre à migrer.
+
 ## Conception
 
 Note de conception de T1 (2026-12-07), à valider avant d'écrire le code (pause ⏸).
@@ -789,7 +805,79 @@ revoit l'attribution des touches avec les menus et la pause à l'écran (C12, C1
 
 ## Interfaces
 
-À compléter au fil des tâches.
+### Géométrie — `core` (T2)
+
+- `g2t/core/math/box.hpp` : `overlaps(a, b)` (volume partagé, des faces qui se touchent
+  ne comptent pas), `translated(box, offset)`, `inflated(box, half_extents)` (somme de
+  Minkowski), `quarter_turned(box, turns)` (quarts de tour autour de +y, comme
+  `Quat::from_axis_angle(kUp, n·π/2)`).
+- `g2t/core/math/sweep.hpp` : `sweep(moving, motion, fixed)` → `std::optional<SweepHit>`
+  { `time` (fraction du trajet), `normal` (face touchée, sortant de `fixed`), `entry`
+  (instant d'entrée par axe, pour les coins), `started_inside` (normale = sortie la plus
+  courte) }.
+- `g2t/core/math/vec.hpp` : `component(v, axis)`, `along_axis(axis, length)`.
+- `g2t/core/asset_id.hpp` : `AssetId` / `asset_id()` ont quitté `assets` pour `core`
+  (question 6) : `g2t::AssetId`.
+
+### Collisions — `g2t/sim/collision.hpp` (namespace `g2t::sim`, T2)
+
+- `ShapeTable` : les boîtes de chaque modèle et variante (`add(model, variant, boxes)`,
+  `find(model, variant)` qui boucle sur les variantes comme la vue, `boxes(shape)`,
+  `bounds(shape)`), capacité fixe (`kMaxShapes` 128, `kMaxShapeBoxes` 512, 8 boîtes par
+  forme). Remplie au démarrage depuis le catalogue par `view::collision_shapes` (voir
+  plus bas) ; les tests la remplissent à la main.
+- `Obstacle` { `id` (`ObstacleId`, 0 = aucun), `shape`, `position` (`Vec3d`, base à
+  l'instant `epoch`), `turn` (`QuarterTurn`), `velocity`, `epoch`, `lanes` (masque) } ;
+  `position_at(time)` ; `quarter_turn(yaw)` ; `lane_mask(min_x, max_x, lanes)`.
+- `class Obstacles` (fourni par le monde, comme `Ground`) :
+  `gather(from, to, time, span<Obstacle>)` → nombre, par identifiant croissant, sans
+  allocation. `NoObstacles` / `kNoObstacles`.
+- `CollisionSettings` { `plane_box` (autour du centre de l'avion), `corner_margin`
+  0,5 m, `step_tolerance` 1 m } ; la valeur par défaut de `plane_box` est celle du
+  catalogue, recentrée : **x ±9, y −6,55 à −0,65, z −20 à +23** (le centre des bornes
+  du modèle est haut, à cause de la dérive : le fuselage est sous le centre).
+- `Contact` { `source` (`Obstacle`, `Roof`, `Wall`), `face` (`Front`, `Side`, `Top`,
+  `Bottom`, `Back`), `obstacle`, `lane` (toit), `normal`, `distance` } ; `Contacts`
+  (4 par pas) ; `name(source)`, `name(face)`.
+
+### Simulation — `g2t/sim/simulation.hpp` (T2)
+
+- `Environment` { `ground`, `obstacles`, `shapes` } (pointeurs non possédés) remplace
+  le paramètre `ground` : `Simulation(seed, settings, start_distance, environment,
+  collision_settings)`.
+- `step(dt, speed_scale = 1)` : le ralentissement des règles. `release(id)` : l'avion
+  traverse cet obstacle jusqu'à l'avoir laissé derrière (`--invincible`), et il est
+  lâché s'il était retenu.
+- `State` : `contacts` (ceux du dernier pas, la paroi comprise), `blocker` et
+  `held_since` (contact de face qui retient l'avion), `ghosts`, `touching`.
+- `Flight` : `held` (retenu : la distance n'avance plus), `from_lane` (couloir quitté),
+  `side_bumps` / `last_side_bump` (pour la vue), `advance(dt, settings, ground,
+  speed_scale)`, `bump_side(touch_x, away, settings)`.
+
+```cpp
+sim::DemoObstacles obstacles(shapes.table);
+sim::Simulation simulation(seed, {}, 0.0,
+                           {.ground = &ground, .obstacles = &obstacles, .shapes = &shapes.table},
+                           {.plane_box = shapes.plane_box});
+simulation.step(kStep, speed_scale);
+for (const sim::Contact& contact : simulation.current().contacts.view()) { /* rules */ }
+```
+
+### Démo et catalogue (T2)
+
+- `demo_scenery.hpp` : `DemoObject::obstacle` (identifiant de rangée, seulement pour ce
+  qui se heurte), `demo_model(kind)` (le modèle du catalogue, utilisé aussi par la vue),
+  `DemoObstacles(shapes, lanes)` (les obstacles de la démo pour la simulation),
+  `kDemoDuckBalloonBase` (14,5 m). Une rangée tous les 150 m : immeuble ou pylône qui
+  bouche le couloir, petit immeuble à sauter, ballon à passer dessous, ballon à hauteur
+  de vol, grue au bord de la grille, flèche au-dessus d'un couloir extérieur.
+- Catalogue **version 2** : `collision` est une liste de boîtes (1 à 8,
+  `assets::kMaxCollisionBoxes`) ; `Model::collision` est un `std::vector<Box>`
+  (`[bounds]` par défaut). `models.mjs` accepte une boîte ou une liste. Réglées : l'avion
+  (`plane.airliner`) et la grue (mât, flèche, crochet, contre-flèche).
+- `g2t/view/collision_shapes.hpp` : `collision_shapes(catalog, plane)` →
+  `CollisionShapes { ShapeTable table; Box plane_box; }` : les bâtiments et obstacles du
+  catalogue, et la boîte de l'avion recentrée.
 
 ## Tâches
 
@@ -799,7 +887,7 @@ revoit l'attribution des touches avec les menus et la pause à l'écran (C12, C1
   évolution du catalogue pour plusieurs boîtes. Pas de code de jeu. *(critère : la
   note répond à chaque exigence de la décision 11 et compare (a) et (b))*
 - [x] ⏸ **Pause : validation de la conception par l'utilisateur** (2026-12-07).
-- [ ] T2 — **Collisions** (`sim`, et catalogue si plusieurs boîtes) : boîte de
+- [x] T2 — **Collisions** (`sim`, et catalogue si plusieurs boîtes) : boîte de
   l'avion en données, obstacles de la démo avec leurs boîtes (fournies par le
   catalogue au démarrage), phase large et fine, test balayé, face touchée, flanc des
   toits, paroi ; obstacles de démo revus (décision 8). *(critère : tests sans

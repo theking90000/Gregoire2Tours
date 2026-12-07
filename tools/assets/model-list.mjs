@@ -38,11 +38,23 @@ function unknownFields(where, value, known) {
     if (!known.includes(key)) throw new Error(`${where}: unknown field "${key}" (expected ${list(known)})`);
 }
 
+/** The most collision boxes a model may have (engine/assets catalog.hpp, kMaxCollisionBoxes). */
+export const MAX_COLLISION_BOXES = 8;
+
 function checkBox(where, box) {
   const vec = (v) => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite);
   if (!isObject(box) || !vec(box.min) || !vec(box.max) || Object.keys(box).length !== 2)
-    throw new Error(`${where}: collision must be { min: [x, y, z], max: [x, y, z] } in metres`);
+    throw new Error(`${where}: collision must be { min: [x, y, z], max: [x, y, z] } in metres, or a list of them`);
   if (box.min.some((v, a) => v > box.max[a])) throw new Error(`${where}: collision min is above max`);
+}
+
+/** One box or a list of boxes (C06: a crane is its mast and its jib), always returned as a list. */
+function checkCollision(where, collision) {
+  const boxes = Array.isArray(collision) ? collision : [collision];
+  if (!boxes.length || boxes.length > MAX_COLLISION_BOXES)
+    throw new Error(`${where}: collision needs 1 to ${MAX_COLLISION_BOXES} boxes`);
+  boxes.forEach((box, i) => checkBox(boxes.length > 1 ? `${where} collision[${i}]` : where, box));
+  return boxes.map(({ min, max }) => ({ min, max }));
 }
 
 function checkParams(where, family, params) {
@@ -107,7 +119,7 @@ export function resolveModels(models) {
       if (model.file !== undefined) throw new Error(`${where}: a family model's files are named after its id and variants`);
       checkParams(where, model.family, model.params ?? {});
     }
-    if (model.collision !== undefined) checkBox(where, model.collision);
+    const modelCollision = model.collision === undefined ? undefined : checkCollision(where, model.collision);
 
     const variants = model.variants ?? [{ name: "" }];
     if (!Array.isArray(variants) || !variants.length) throw new Error(`${where}: variants must be a non-empty array`);
@@ -121,7 +133,7 @@ export function resolveModels(models) {
       if (names.has(variant.name)) throw new Error(`${at}: variant listed twice`);
       names.add(variant.name);
       if (variant.params !== undefined) checkParams(at, model.family, variant.params);
-      if (variant.collision !== undefined) checkBox(at, variant.collision);
+      const collision = variant.collision === undefined ? modelCollision : checkCollision(at, variant.collision);
 
       const stem = model.id.replace(/[._]/g, "-") + (variant.name ? `-${variant.name}` : "");
       const file = model.file ?? `models/${stem}.glb`;
@@ -135,7 +147,7 @@ export function resolveModels(models) {
         file,
         silhouette: variant.name ? `${model.id}.${variant.name}` : model.id,
         size: model.size,
-        collision: variant.collision ?? model.collision,
+        collision,
         ...(model.builder !== undefined
           ? { builder: model.builder }
           : model.source !== undefined
@@ -169,9 +181,8 @@ export function checkMeasures(variant, { triangles, bounds }) {
       throw new Error(`${label}: ${axes[a]} ${size[a].toFixed(1)} m is not plausible for a ${variant.category} ` +
         `(expected ${limit.min[a]} to ${limit.max[a]} m)`);
   }
-  const box = variant.collision;
-  if (box) {
-    const slack = 0.01; // bounds are rounded outwards to the millimetre
+  const slack = 0.01; // bounds are rounded outwards to the millimetre
+  for (const box of variant.collision ?? []) {
     if (box.min.some((v, a) => v < bounds.min[a] - slack) || box.max.some((v, a) => v > bounds.max[a] + slack))
       throw new Error(`${label}: collision box [${box.min}] to [${box.max}] goes outside the model ` +
         `([${bounds.min}] to [${bounds.max}])`);

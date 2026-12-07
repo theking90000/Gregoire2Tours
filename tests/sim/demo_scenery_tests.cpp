@@ -44,12 +44,15 @@ TEST_CASE(
     u32       obstacles = 0;
     for (const DemoObject& object : objects_between(0.0, 10.0 * spacing - 1.0)) {
         const bool in_grid = std::abs(object.position.x) < 1.5 * sim::kLanes.lane_spacing;
-        if (in_grid) {
+        if (object.obstacle.is_valid()) {
             ++obstacles;
             const f64 row = object.position.z / spacing;
             CHECK(row == doctest::Approx(std::round(row)));
+            CHECK(object.obstacle.value == static_cast<u32>(std::lround(row)));
+            // In a lane, or a crane beside the grid with its jib over it.
+            CHECK((in_grid || object.kind == DemoKind::Crane));
         } else {
-            CHECK(object.kind != DemoKind::Crane);
+            CHECK_FALSE(in_grid);
         }
     }
     // Rows 1 to 9 (none at the start line), but none on the test ramp.
@@ -104,8 +107,10 @@ TEST_CASE("demo scenery: narrower lanes bring the obstacles and the streets clos
         0.0, 3000.0,
         [&](const DemoObject& object) {
             const f64 x = std::abs(object.position.x);
-            if (x < 1.5 * narrow.lane_spacing) {
-                widest_obstacle = std::max(widest_obstacle, x);
+            if (object.obstacle.is_valid()) {
+                if (object.kind != DemoKind::Crane) { // the crane stands beside the grid
+                    widest_obstacle = std::max(widest_obstacle, x);
+                }
             } else {
                 nearest_street = std::min(nearest_street, x);
             }

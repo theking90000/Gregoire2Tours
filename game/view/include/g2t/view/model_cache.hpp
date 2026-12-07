@@ -1,8 +1,8 @@
 #pragma once
 
-#include <g2t/assets/asset_id.hpp>
 #include <g2t/assets/library.hpp>
 #include <g2t/assets/mesh.hpp>
+#include <g2t/core/asset_id.hpp>
 #include <g2t/core/math/sphere.hpp>
 #include <g2t/gfx/mesh.hpp>
 
@@ -63,10 +63,10 @@ public:
     // Ready once the silhouettes are uploaded.
     [[nodiscard]] bool is_ready() const noexcept { return !slots_.empty(); }
 
-    [[nodiscard]] ModelRef find(assets::AssetId id, usize variant = 0) const noexcept;
+    [[nodiscard]] ModelRef find(AssetId id, usize variant = 0) const noexcept;
 
     // Variants of a catalog entry (0 for an unknown id).
-    [[nodiscard]] usize variant_count(assets::AssetId id) const noexcept;
+    [[nodiscard]] usize variant_count(AssetId id) const noexcept;
 
     // Real models uploaded so far.
     [[nodiscard]] u32 model_count() const noexcept { return model_count_; }
@@ -79,7 +79,7 @@ private:
     };
 
     void                                   start(const assets::Library& library);
-    [[nodiscard]] const std::vector<Slot>* entry_slots(assets::AssetId id) const noexcept;
+    [[nodiscard]] const std::vector<Slot>* entry_slots(AssetId id) const noexcept;
 
     MeshUploader*                  uploader_; // never null
     const assets::Catalog*         catalog_ = nullptr;

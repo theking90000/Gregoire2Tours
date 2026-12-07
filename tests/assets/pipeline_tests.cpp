@@ -13,7 +13,6 @@
 #include <string_view>
 
 using namespace g2t;
-using assets::asset_id;
 using g2t::testing::near;
 
 namespace {
@@ -103,7 +102,16 @@ TEST_CASE("pipeline: the models match their catalog entries") {
             CHECK(mesh->triangle_count() == model.triangles);
             CHECK(near(mesh->bounds.min, model.bounds.min, kBoundsTolerance));
             CHECK(near(mesh->bounds.max, model.bounds.max, kBoundsTolerance));
-            CHECK(model.collision == model.bounds);
+            // Collision boxes (C06): inside the model.
+            REQUIRE_FALSE(model.collision.empty());
+            for (const Box& box : model.collision) {
+                CHECK(box.min.x >= model.bounds.min.x - kBoundsTolerance);
+                CHECK(box.min.y >= model.bounds.min.y - kBoundsTolerance);
+                CHECK(box.min.z >= model.bounds.min.z - kBoundsTolerance);
+                CHECK(box.max.x <= model.bounds.max.x + kBoundsTolerance);
+                CHECK(box.max.y <= model.bounds.max.y + kBoundsTolerance);
+                CHECK(box.max.z <= model.bounds.max.z + kBoundsTolerance);
+            }
 
             // The common scale: base centred at the origin, in metres.
             const Box& box = model.bounds;

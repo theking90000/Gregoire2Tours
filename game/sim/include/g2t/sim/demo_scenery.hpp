@@ -1,7 +1,9 @@
 #pragma once
 
+#include <g2t/core/asset_id.hpp>
 #include <g2t/core/math/vec3d.hpp>
 #include <g2t/core/types.hpp>
+#include <g2t/sim/collision.hpp>
 #include <g2t/sim/ground.hpp>
 #include <g2t/sim/lanes.hpp>
 
@@ -27,17 +29,26 @@ enum class DemoKind : u8 {
     Sign,
 };
 
+// The catalog's model of each kind.
+[[nodiscard]] AssetId demo_model(DemoKind kind) noexcept;
+
 struct DemoObject {
     DemoKind kind    = DemoKind::Tree;
     u8       variant = 0; // the view wraps it to the model's variant count
     Vec3d    position;    // base of the object, on the ground (or in the air)
-    f32      yaw = 0.0f;  // around y, radians
+    f32      yaw = 0.0f;  // around y, radians (quarter turns for an obstacle)
+    // Something to dodge (C06): collides, identified by its row. The
+    // streets' scenery beside the grid never does.
+    ObstacleId obstacle;
 };
 
 // The demo's scenery is cut into blocks along z, each laid out by a simple,
 // repeating, deterministic pattern (no generation: that is C07): buildings
-// and trees on both sides of the grid, an obstacle in a cell every
-// lanes.obstacle_spacing metres.
+// and trees on both sides of the grid, an obstacle every
+// lanes.obstacle_spacing metres (C06, decision 8): a block filling a lane
+// (change lanes), a low building (jump), a balloon to duck under, a balloon
+// at the riding height (jump or change lanes), a crane beside the grid with
+// its jib over a lane (high: only the test upper floor reaches it).
 inline constexpr f64   kDemoBlockLength    = 30.0;
 inline constexpr usize kMaxObjectsPerBlock = 16;
 
@@ -61,6 +72,27 @@ void for_each_demo_object(f64 from, f64 to, const Visit& visit, const Lanes& lan
         }
     }
 }
+
+// The base of a balloon to duck under: above the plane's box ducked
+// (its top ~11.4 m up on the street), below it riding (~17.4 m), from the
+// catalog's plane box (C06). To tune with the box (T5).
+inline constexpr f32 kDemoDuckBalloonBase = 14.5f;
+
+// The demo's obstacles for the collisions (C06): the `obstacle` objects of
+// the blocks, with their shapes from `shapes` (an object whose model is not
+// in the table is left out). Both must outlive it.
+class DemoObstacles final : public Obstacles {
+public:
+    explicit DemoObstacles(const ShapeTable& shapes, const Lanes& lanes = kLanes) noexcept
+        : shapes_(&shapes), lanes_(lanes) {}
+
+    [[nodiscard]] usize gather(f64 from, f64 to, Seconds time,
+                               std::span<Obstacle> out) const noexcept override;
+
+private:
+    const ShapeTable* shapes_;
+    Lanes             lanes_;
+};
 
 // ---------------------------------------------------------------- test ramp
 

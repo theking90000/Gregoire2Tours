@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "silhouettes": "models/silhouettes.glb",
   "assets": [
     {
@@ -30,7 +30,7 @@
           "file": "models/building-mid-b.glb",
           "silhouette": "building.mid.b",
           "bounds": { "min": [-12, 0, -8], "max": [12, 36, 8] },
-          "collision": { "min": [-11, 0, -7], "max": [11, 34, 7] },
+          "collision": [{ "min": [-11, 0, -7], "max": [11, 34, 7] }],
           "triangles": 96
         }
       ]

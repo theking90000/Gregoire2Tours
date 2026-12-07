@@ -79,7 +79,7 @@ void ModelCache::update(const assets::Library& library, u32 max_uploads) {
     }
 }
 
-const std::vector<ModelCache::Slot>* ModelCache::entry_slots(assets::AssetId id) const noexcept {
+const std::vector<ModelCache::Slot>* ModelCache::entry_slots(AssetId id) const noexcept {
     if (catalog_ == nullptr) {
         return nullptr;
     }
@@ -90,7 +90,7 @@ const std::vector<ModelCache::Slot>* ModelCache::entry_slots(assets::AssetId id)
     return &slots_[static_cast<usize>(entry - catalog_->entries().data())];
 }
 
-ModelRef ModelCache::find(assets::AssetId id, usize variant) const noexcept {
+ModelRef ModelCache::find(AssetId id, usize variant) const noexcept {
     const std::vector<Slot>* slots = entry_slots(id);
     if (slots == nullptr || variant >= slots->size()) {
         return {};
@@ -99,7 +99,7 @@ ModelRef ModelCache::find(assets::AssetId id, usize variant) const noexcept {
     return slot.model.mesh != gfx::kNoMesh ? slot.model : slot.silhouette;
 }
 
-usize ModelCache::variant_count(assets::AssetId id) const noexcept {
+usize ModelCache::variant_count(AssetId id) const noexcept {
     const std::vector<Slot>* slots = entry_slots(id);
     return slots == nullptr ? 0 : slots->size();
 }

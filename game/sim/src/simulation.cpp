@@ -1,14 +1,18 @@
 #include <g2t/core/assert.hpp>
 #include <g2t/sim/simulation.hpp>
 
+#include "collide.hpp"
+
 #include <algorithm>
 
 namespace g2t::sim {
 
 Simulation::Simulation(u64 seed, const FlightSettings& settings, f64 start_distance,
-                       const Ground& ground)
-    : seed_(seed), settings_(settings), ground_(&ground) {
-    current_.flight = Flight::start(settings_, start_distance, ground);
+                       Environment environment, const CollisionSettings& collision)
+    : seed_(seed), settings_(settings), environment_(environment), collision_(collision) {
+    G2T_ASSERT(environment_.ground != nullptr && environment_.obstacles != nullptr,
+               "a simulation needs a ground and obstacles (kFlatGround, kNoObstacles)");
+    current_.flight = Flight::start(settings_, start_distance, *environment_.ground);
     previous_       = current_;
 }
 
@@ -19,11 +23,12 @@ bool Simulation::push(TimedCommand command) noexcept {
     return commands_.push(command);
 }
 
-void Simulation::step(Seconds dt) noexcept {
+void Simulation::step(Seconds dt, f32 speed_scale) noexcept {
     G2T_ASSERT(dt > 0.0, "the simulation only moves forward");
     previous_ = current_;
     current_.tick += 1;
     current_.time += dt;
+    current_.contacts = {};
 
     while (!commands_.empty() && commands_.front().time <= current_.time) {
         apply(commands_.front().command);
@@ -34,7 +39,24 @@ void Simulation::step(Seconds dt) noexcept {
         return;
     }
     current_.play_time += dt;
-    current_.flight.advance(dt, settings_, *ground_);
+    const Flight before = current_.flight;
+    current_.flight.advance(dt, settings_, *environment_.ground, speed_scale);
+    collide(current_, before, current_.time - dt, dt, environment_, collision_, settings_);
+}
+
+void Simulation::release(ObstacleId obstacle) noexcept {
+    if (!obstacle.is_valid()) {
+        return;
+    }
+    if (auto* const free = std::ranges::find(current_.ghosts, ObstacleId{});
+        free != current_.ghosts.end() &&
+        std::ranges::find(current_.ghosts, obstacle) == current_.ghosts.end()) {
+        *free = obstacle;
+    }
+    if (current_.flight.held && current_.blocker.obstacle == obstacle) {
+        current_.flight.held = false;
+        current_.blocker     = {};
+    }
 }
 
 void Simulation::apply(Command command) noexcept {
@@ -48,7 +70,19 @@ void Simulation::apply(Command command) noexcept {
         current_.paused = false; // the resuming command does not move: the player
                                  // first needs to see the game again
     } else {
+        const u32 edge_bumps = current_.flight.edge_bumps;
         current_.flight.apply(command, settings_);
+        if (current_.flight.edge_bumps != edge_bumps) {
+            const f32 side = current_.flight.last_bump == Command::Left ? -1.0f : 1.0f;
+            current_.contacts.add({
+                .source   = ContactSource::Wall,
+                .face     = Face::Side,
+                .obstacle = {},
+                .lane     = -1,
+                .normal   = {side, 0.0f, 0.0f},
+                .distance = current_.flight.distance,
+            });
+        }
     }
 }
 

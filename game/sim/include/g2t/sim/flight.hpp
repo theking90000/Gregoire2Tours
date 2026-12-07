@@ -104,8 +104,8 @@ enum class AirPhase : u8 {
 };
 
 // The plane's flight, part of the simulation's state: where it really is,
-// even halfway between two lanes (decision 1: collisions will test this
-// position, C06). Trivially copyable, so the view can blend two of them.
+// even halfway between two lanes (decision 1: the collisions of C06 test
+// this position). Trivially copyable, so the view can blend two of them.
 //
 //     Flight flight = Flight::start(settings);
 //     flight.apply(Command::Left, settings);
@@ -130,6 +130,9 @@ struct Flight {
     // The lane it moves to (0 left, 1 middle, 2 right); the test floor.
     i32 lane  = 1;
     i32 floor = kGroundFloor;
+    // The lane it was in when it last changed lanes: where a bump against
+    // the side of an obstacle sends it back (C06).
+    i32 from_lane = 1;
 
     anim::Tween<f32> sideways; // x without the impact, towards `lane`
     Hop              hop             = Hop::None;
@@ -142,11 +145,21 @@ struct Flight {
     anim::Tween<f32> step_up; // y below a surface that just stepped up (<= 0)
 
     // A move into the grid's wall (decision 30): out towards the wall, then
-    // back. C06 will count edge_bumps.
+    // back. The rules count edge_bumps as bumps (C06).
     anim::Tween<f32> impact; // x off the lane
     bool             impact_returning = true;
     u32              edge_bumps       = 0;
     Command          last_bump        = Command::Left; // meaningful once edge_bumps > 0
+
+    // Bumps against the side of an obstacle or a roof (C06), and the way the
+    // last one threw the plane (+1 towards +x, the left; -1 the right).
+    u32 side_bumps     = 0;
+    f32 last_side_bump = 0.0f;
+
+    // Held against the front of what it ran into (C06): it stops moving
+    // along z, still moves across and up and down, until it gets clear or
+    // the rules call it a crash.
+    bool held = false;
 
     // A plane on the street in the middle lane, `distance` metres along.
     [[nodiscard]] static Flight start(const FlightSettings& settings, f64 distance = 0.0,
@@ -163,8 +176,15 @@ struct Flight {
     void set_floor(i32 next) noexcept { floor = next; }
 
     // `ground`: the surface under the lanes (the world's ramps and roofs).
-    void advance(Seconds dt, const FlightSettings& settings,
-                 const Ground& ground = kFlatGround) noexcept;
+    // `speed_scale`: the rules' slowdown after a bump (C06), 1 otherwise.
+    void advance(Seconds dt, const FlightSettings& settings, const Ground& ground = kFlatGround,
+                 f32 speed_scale = 1.0f) noexcept;
+
+    // Thrown back by the side of something it ran into (C06), from `touch_x`
+    // (the plane's x when it touched): back to the lane it came from, or,
+    // if it was not changing lanes, away (`away`: +1 towards +x, -1
+    // towards -x) and back, like against the wall.
+    void bump_side(f32 touch_x, f32 away, const FlightSettings& settings) noexcept;
 
     [[nodiscard]] Vec3d position() const noexcept { return {x, y, distance}; }
 

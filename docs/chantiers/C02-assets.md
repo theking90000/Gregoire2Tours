@@ -196,10 +196,10 @@ Complète à la fin de T7 (2026-12-06).
     ce qu'on obtiendrait d'un serveur qui renvoie sa page HTML pour un fichier absent.
   - Aucune ressource GPU : `assets` reste testable sans fenêtre. Allocation au
     chargement (vecteurs du maillage), jamais pendant une frame.
-- `g2t/assets/asset_id.hpp`, `catalog.hpp` (T3) : le catalogue et ses identifiants.
+- `g2t/core/asset_id.hpp` (déplacé de `assets` vers `core` en C06), `catalog.hpp` (T3) : le catalogue et ses identifiants.
 
   ```cpp
-  constexpr assets::AssetId kAirliner = assets::asset_id("plane.airliner"); // calculé à la compilation
+  constexpr AssetId kAirliner = asset_id("plane.airliner"); // calculé à la compilation
   auto catalog = assets::Catalog::parse(json_text, "catalog.json");          // std::expected<Catalog, Error>
   if (!catalog) log::error("{}", catalog.error().message);
   const assets::Entry* plane = catalog->find(kAirliner);                    // nullptr si absent ; n'alloue pas
@@ -209,7 +209,7 @@ Complète à la fin de T7 (2026-12-06).
       model.file;         // "models/plane.glb", relatif à la racine des assets
       model.silhouette;   // nom de sa silhouette dans catalog->silhouettes()
       model.bounds;       // Box mesurée par les outils
-      model.collision;    // = bounds, sauf si le catalogue la règle
+      model.collision;    // std::vector<Box> : [bounds], sauf si le catalogue les règle (C06)
       model.triangles;
   }
   catalog->entries();     // std::span<const Entry>, dans l'ordre du fichier
@@ -218,11 +218,11 @@ Complète à la fin de T7 (2026-12-06).
   - **`AssetId`** : hachage FNV-1a 32 bits du nom (`u32`, comparaisons entières,
     `constexpr`). 0 veut dire « aucun ». Deux noms de même hachage sont refusés au
     chargement (« rename one of them ») : la collision ne peut pas passer inaperçue.
-  - **Format de `catalog.json`** (version 1, écrit par `tools/assets` en T4) :
+  - **Format de `catalog.json`** (version 2 depuis C06, écrit par `tools/assets` en T4) :
 
     ```json
     {
-      "version": 1,
+      "version": 2,
       "silhouettes": "models/silhouettes.glb",
       "assets": [
         {
@@ -234,7 +234,7 @@ Complète à la fin de T7 (2026-12-06).
               "file": "models/building-mid-a.glb",
               "silhouette": "building.mid.a",
               "bounds": { "min": [-10, 0, -10], "max": [10, 40, 10] },
-              "collision": { "min": [-9, 0, -9], "max": [9, 38, 9] },
+              "collision": [{ "min": [-9, 0, -9], "max": [9, 38, 9] }],
               "triangles": 120
             }
           ]
@@ -245,7 +245,7 @@ Complète à la fin de T7 (2026-12-06).
 
     | Champ | Règle |
     |---|---|
-    | `version` | obligatoire, `1` |
+    | `version` | obligatoire, `2` (C06 ; `1` avait une seule boîte de collision) |
     | `silhouettes` | obligatoire : le fichier unique des silhouettes |
     | `assets` | tableau non vide d'entrées |
     | `id` | obligatoire, unique ; minuscules et chiffres séparés par `.` `-` `_` |
@@ -255,7 +255,7 @@ Complète à la fin de T7 (2026-12-06).
     | `file` | obligatoire : chemin relatif `.glb`, avec `/`, sans `..` ni chemin absolu |
     | `silhouette` | obligatoire : nom de la silhouette dans le fichier des silhouettes |
     | `bounds` | obligatoire : boîte mesurée, `min` ≤ `max` |
-    | `collision` | facultatif : boîte de collision réglée à la main ; sinon `bounds` |
+    | `collision` | facultatif : liste de 1 à 8 boîtes de collision réglées à la main (C06) ; sinon `[bounds]` |
     | `triangles` | obligatoire : entier ≥ 1, pour le journal avant même le chargement |
 
     Tout champ inconnu est une erreur (une faute de frappe comme `colision` ne passe

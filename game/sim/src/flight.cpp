@@ -129,9 +129,10 @@ bool Flight::apply(Command command, const FlightSettings& settings) noexcept {
             impact_returning = false;
             return false;
         }
-        lane     = next;
-        sideways = move(sideways.value(), lane_x(lane, lanes), lanes.lane_spacing,
-                        settings.lane_change_time, settings.lane_change_ease);
+        from_lane = lane_under(settings);
+        lane      = next;
+        sideways  = move(sideways.value(), lane_x(lane, lanes), lanes.lane_spacing,
+                         settings.lane_change_time, settings.lane_change_ease);
         return true;
     };
 
@@ -185,16 +186,20 @@ bool Flight::apply(Command command, const FlightSettings& settings) noexcept {
     return false;
 }
 
-void Flight::advance(Seconds dt, const FlightSettings& settings, const Ground& ground) noexcept {
+void Flight::advance(Seconds dt, const FlightSettings& settings, const Ground& ground,
+                     f32 speed_scale) noexcept {
     const auto step = static_cast<f32>(dt);
 
     flying_time += dt;
     const f32 ramp = settings.speed_ramp_time > 0.0f
                          ? saturate(static_cast<f32>(flying_time) / settings.speed_ramp_time)
                          : 1.0f;
-    speed = lerp(settings.start_speed, settings.top_speed, anim::ease(settings.speed_ease, ramp));
+    speed = speed_scale *
+            lerp(settings.start_speed, settings.top_speed, anim::ease(settings.speed_ease, ramp));
     const f64 before_distance = distance;
-    distance += static_cast<f64>(speed) * dt;
+    if (!held) {
+        distance += static_cast<f64>(speed) * dt;
+    }
 
     // Across: the lane change and the impact with the wall.
     sideways.update(step);
@@ -269,6 +274,34 @@ void Flight::advance(Seconds dt, const FlightSettings& settings, const Ground& g
 
     x        = sideways.value() + impact.value();
     velocity = (Vec2{x, y} - before) * (1.0f / step);
+}
+
+void Flight::bump_side(f32 touch_x, f32 away, const FlightSettings& settings) noexcept {
+    side_bumps += 1;
+    last_side_bump = away;
+    const f32 base = touch_x - impact.value(); // x without the impact
+    if (lane != from_lane && std::fabs(lane_x(lane, settings.lanes) - base) > 0.5f) {
+        // Changing lanes: back where it came from, with the wall's bounce.
+        lane     = from_lane;
+        sideways = {
+            .from     = base,
+            .to       = lane_x(lane, settings.lanes),
+            .duration = settings.impact_back_time,
+            .ease     = settings.impact_back_ease,
+        };
+    } else {
+        // Hit while staying in its lane (something drifting into it): away
+        // and back, like against the wall.
+        sideways = at(base);
+        impact   = {
+            .from     = impact.value(),
+            .to       = away * settings.impact_depth * 0.5f * settings.lanes.lane_spacing,
+            .duration = settings.impact_out_time,
+            .ease     = settings.impact_out_ease,
+        };
+        impact_returning = false;
+    }
+    x = sideways.value() + impact.value();
 }
 
 f32 Flight::speed_factor(const FlightSettings& settings) const noexcept {

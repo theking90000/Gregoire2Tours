@@ -5,9 +5,9 @@
 #include <compare>
 #include <string_view>
 
-namespace g2t::assets {
+namespace g2t {
 
-// A catalog entry, named by a readable id ("plane.airliner") but compared as
+// An asset of the catalog (C02), named by a readable id ("plane.airliner") but compared as
 // an integer: the 32-bit FNV-1a hash of the name. The catalog refuses two
 // names with the same hash. Zero means "no asset".
 struct AssetId {
@@ -29,4 +29,4 @@ struct AssetId {
     return {hash == 0 ? 1u : hash};
 }
 
-} // namespace g2t::assets
+} // namespace g2t

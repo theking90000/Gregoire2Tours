@@ -27,7 +27,11 @@ describe("the game's list", () => {
   test("every family model has a plausible size and fits its budget", () => {
     for (const v of variants.filter((v) => v.family)) {
       const mesh = FAMILIES[v.family].build(v.params);
-      expect(checkMeasures(v, { triangles: mesh.triangleCount, bounds: mesh.bounds() })).toEqual([]);
+      // Recentred as fitModel() does (base centred at the origin): where the collision boxes are.
+      const { min, max } = mesh.bounds();
+      const offset = [-(min[0] + max[0]) / 2, -min[1], -(min[2] + max[2]) / 2];
+      const bounds = { min: min.map((x, a) => x + offset[a]), max: max.map((x, a) => x + offset[a]) };
+      expect(checkMeasures(v, { triangles: mesh.triangleCount, bounds })).toEqual([]);
     }
   });
 });
@@ -87,6 +91,19 @@ describe("guards on built models", () => {
   test("an implausible size is refused", () => {
     expect(() => checkMeasures(mid, { triangles: 500, bounds: { min: [-10, 0, -8], max: [10, 4000, 8] } }))
       .toThrow("building.mid: height 4000.0 m is not plausible for a building (expected 3 to 400 m)");
+  });
+  test("collision boxes: one or a list, always resolved as a list", () => {
+    const one = { min: [-10, 0, -8], max: [10, 30, 8] };
+    const two = [one, { min: [-1, 0, -1], max: [1, 40, 1] }];
+    expect(resolveModels([family({ collision: one })])[0].collision).toEqual([one]);
+    expect(resolveModels([family({ collision: two })])[0].collision).toEqual(two);
+    expect(resolveModels([family()])[0].collision).toBeUndefined();
+  });
+  test("too many or no collision boxes are refused", () => {
+    const box = { min: [0, 0, 0], max: [1, 1, 1] };
+    refused([family({ collision: [] })], /collision needs 1 to 8 boxes/);
+    refused([family({ collision: Array(9).fill(box) })], /collision needs 1 to 8 boxes/);
+    refused([family({ collision: [box, { min: [0, 0, 0], max: [1, -1, 1] }] })], /collision\[1\]: collision min is above max/);
   });
   test("a collision box outside the model is refused", () => {
     const [boxed] = resolveModels([family({ collision: { min: [-10, 0, -8], max: [10, 45, 8] } })]);

@@ -27,8 +27,10 @@
  *   settings: [{ name: "a", params: { … } }, …]. Its silhouette is named
  *   `<id>.<name>`. Without variants, a model has one, named after its id.
  * - collision: optional collision box { min: [x, y, z], max: [x, y, z] } in
- *   metres, in the model's final coordinates, on the entry or a variant;
- *   default: the model's bounds. Must stay inside the model.
+ *   metres, in the model's final coordinates, on the entry or a variant, or
+ *   a list of up to 8 boxes when one would be unfair (a crane: mast and
+ *   jib, C06); default: the model's bounds. Must stay inside the model. The
+ *   gallery draws them.
  */
 export const MODELS = [
   {
@@ -38,6 +40,10 @@ export const MODELS = [
     builder: "plane",
     file: "models/plane.glb",
     size: { length: 48 }, // a mid-size airliner
+    // Forgiving (C06, decision 2): the fuselage and the engines, not the
+    // wing tips, the fin or the gear: ~40 % of a lane wide, the nose and
+    // the tail cone trimmed. The simulation centres it on the plane.
+    collision: { min: [-9, 1.2, -20], max: [9, 7.1, 23] },
   },
   {
     id: "building.mid",
@@ -92,6 +98,14 @@ export const MODELS = [
     category: "obstacle",
     essential: false,
     family: "obstacle-crane",
+    // The mast with its head and cab, the jib, the hook, the counter-jib
+    // (C06): one box would close the whole space under the jib.
+    collision: [
+      { min: [-15.3, 0, -1.7], max: [-11.3, 56.5, 3.06] },
+      { min: [-13.6, 48.4, -1.1], max: [26.637, 50.9, 1.1] },
+      { min: [9.9, 43.2, -0.3], max: [10.9, 48.4, 0.3] },
+      { min: [-26.637, 47.2, -1.1], max: [-13.6, 50.7, 1.1] },
+    ],
   },
   {
     id: "obstacle.antenna",

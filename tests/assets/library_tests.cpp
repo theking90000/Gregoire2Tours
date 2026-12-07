@@ -6,7 +6,6 @@
 #include <string>
 
 using namespace g2t;
-using assets::asset_id;
 using assets::Library;
 using assets::LoadState;
 
@@ -41,7 +40,7 @@ TEST_CASE("library: the game's catalog, silhouettes and essential models load at
     REQUIRE_MESSAGE(library.startup_state() == LoadState::Ready, library.error().message);
     CHECK(library.startup_progress() == 1.0f);
 
-    constexpr assets::AssetId kPlane = asset_id("plane.airliner");
+    constexpr AssetId kPlane = asset_id("plane.airliner");
     CHECK(library.state(kPlane) == LoadState::Ready);
     REQUIRE(library.model(kPlane) != nullptr);
     CHECK(library.model(kPlane)->triangle_count() == 5626);
@@ -49,7 +48,7 @@ TEST_CASE("library: the game's catalog, silhouettes and essential models load at
     CHECK(library.silhouette(kPlane)->triangle_count() == 12);
 
     // Not essential: its silhouette at once, the model in the background.
-    constexpr assets::AssetId kTall = asset_id("building.tall");
+    constexpr AssetId kTall = asset_id("building.tall");
     CHECK(library.state(kTall) == LoadState::Loading);
     CHECK(library.model(kTall) == nullptr);
     CHECK(library.silhouette(kTall) != nullptr);
@@ -94,11 +93,11 @@ TEST_CASE("library: an invalid catalog fails the startup with the catalog's mess
 
 namespace {
 
-constexpr assets::AssetId kA       = asset_id("a");
-constexpr assets::AssetId kB       = asset_id("b");
-constexpr assets::AssetId kC       = asset_id("c");
-constexpr assets::AssetId kMissing = asset_id("missing");
-constexpr assets::AssetId kCorrupt = asset_id("corrupt");
+constexpr AssetId kA       = asset_id("a");
+constexpr AssetId kB       = asset_id("b");
+constexpr AssetId kC       = asset_id("c");
+constexpr AssetId kMissing = asset_id("missing");
+constexpr AssetId kCorrupt = asset_id("corrupt");
 
 // One frame of the game: files first, then the library.
 void frame(platform::FileLoader& files, Library& library) {

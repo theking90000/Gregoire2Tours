@@ -2,6 +2,7 @@
 #include <g2t/sim/demo_scenery.hpp>
 
 #include <array>
+#include <optional>
 
 namespace g2t::sim {
 
@@ -69,16 +70,61 @@ namespace {
 
 } // namespace
 
+namespace {
+
+// The obstacle of row `row`, at `z` (C06, decision 8), given to
+// `add(kind, variant, position, yaw, id)`.
+template <typename Add>
+void add_row_obstacle(i64 row, f64 z, const Lanes& lanes, const Add& add) {
+    const i32 lane = static_cast<i32>(pick(row, 200, kLaneCount));
+    if (near_test_ramp(lane, z)) {
+        return; // the ramp is the obstacle there
+    }
+    const ObstacleId id{static_cast<u32>(row)};
+    const f64        x = lane_x(lane, lanes);
+    switch (pick(row, 201, 6)) {
+    case 0: // an office block: closes the whole lane
+        add(DemoKind::BuildingMid, pick(row, 202, 2), Vec3d{x, 0.0, z}, 0.0f, id);
+        break;
+    case 1: add(DemoKind::Antenna, 0, Vec3d{x, 0.0, z}, 0.0f, id); break;
+    case 2: // a low building: to jump over
+        add(DemoKind::BuildingLow, pick(row, 202, 2), Vec3d{x, 0.0, z}, 0.0f, id);
+        break;
+    case 3: // a balloon to duck under
+        add(DemoKind::Balloon, pick(row, 204, 2), Vec3d{x, kDemoDuckBalloonBase, z}, 0.0f, id);
+        break;
+    case 4: // a balloon around the riding height: jump over it or go round
+        add(DemoKind::Balloon, pick(row, 204, 2), Vec3d{x, lanes.ground_height - 8.0, z}, 0.0f, id);
+        break;
+    default: {
+        // A crane beside the grid, its jib over the outer lane: as in the
+        // gallery's lane view, the mast 6 m outside the grid (it stands
+        // 13.6 m from the model's centre, on the side of its counter-jib).
+        // Turned so that the jib points inwards.
+        constexpr f64 kMastOffset = 13.637;
+        const f64     side        = lane == 0 ? 1.0 : -1.0; // the nearer street
+        const f64     grid_edge   = 1.5 * static_cast<f64>(lanes.lane_spacing);
+        add(DemoKind::Crane, 0, Vec3d{side * (grid_edge + 6.0 - kMastOffset), 0.0, z},
+            side > 0.0 ? kPi : 0.0f, id);
+        break;
+    }
+    }
+}
+
+} // namespace
+
 usize demo_block(i64 index, std::span<DemoObject, kMaxObjectsPerBlock> out,
                  const Lanes& lanes) noexcept {
     usize      count = 0;
-    const auto add   = [&](DemoKind kind, u32 variant, Vec3d position, f32 yaw) {
+    const auto add   = [&](DemoKind kind, u32 variant, Vec3d position, f32 yaw,
+                           ObstacleId obstacle = {}) {
         if (count < out.size()) {
             out[count++] = {
                 .kind     = kind,
                 .variant  = static_cast<u8>(variant),
                 .position = position,
                 .yaw      = yaw,
+                .obstacle = obstacle,
             };
         }
     };
@@ -114,36 +160,60 @@ usize demo_block(i64 index, std::span<DemoObject, kMaxObjectsPerBlock> out,
         }
     }
 
-    // An obstacle in one cell every obstacle_spacing metres.
+    // An obstacle every obstacle_spacing metres (C06, decision 8).
     const auto spacing = static_cast<f64>(lanes.obstacle_spacing);
     const f64  next    = std::ceil(z / spacing) * spacing;
     if (next < z + kDemoBlockLength && next > 0.0) {
-        const auto row  = static_cast<i64>(next / spacing);
-        const i32  lane = static_cast<i32>(pick(row, 200, kLaneCount));
-        if (near_test_ramp(lane, next)) {
-            return count; // the ramp is the obstacle there
-        }
-        const f64 x = lane_x(lane, lanes);
-        switch (pick(row, 201, 4)) {
-        case 0: // an office block: closes the whole lane
-            add(DemoKind::BuildingMid, pick(row, 202, 2), {x, 0.0, next}, 0.0f);
-            break;
-        case 1: add(DemoKind::Crane, 0, {x, 0.0, next}, kPi / 2.0f); break;
-        case 2: add(DemoKind::Antenna, 0, {x, 0.0, next}, 0.0f); break;
-        default: {
-            // A balloon at one of the altitudes, floating (its base under the cell's centre).
-            // At a riding height, a jump's top or the upper floor.
-            const std::array<f32, 3> heights{
-                lanes.ground_height,
-                lanes.ground_height + lanes.jump_height,
-                lanes.upper_height,
-            };
-            const f32 height = heights.at(pick(row, 203, static_cast<u32>(heights.size())));
-            add(DemoKind::Balloon, pick(row, 204, 2), {x, height - 8.0, next}, 0.0f);
-            break;
-        }
-        }
+        add_row_obstacle(static_cast<i64>(next / spacing), next, lanes, add);
     }
+    return count;
+}
+
+AssetId demo_model(DemoKind kind) noexcept {
+    switch (kind) {
+    case DemoKind::BuildingLow: return asset_id("building.low");
+    case DemoKind::BuildingMid: return asset_id("building.mid");
+    case DemoKind::BuildingTall: return asset_id("building.tall");
+    case DemoKind::Crane: return asset_id("obstacle.crane");
+    case DemoKind::Antenna: return asset_id("obstacle.antenna");
+    case DemoKind::Balloon: return asset_id("obstacle.balloon");
+    case DemoKind::Tree: return asset_id("scenery.tree");
+    case DemoKind::WaterTower: return asset_id("scenery.water-tower");
+    case DemoKind::Sign: return asset_id("scenery.sign");
+    }
+    return {};
+}
+
+usize DemoObstacles::gather(f64 from, f64 to, Seconds /*time*/,
+                            std::span<Obstacle> out) const noexcept {
+    // The widest obstacle reaches this far along z from its base.
+    constexpr f64 kReach = 30.0;
+    usize         count  = 0;
+    for_each_demo_object(
+        from - kReach, to + kReach,
+        [&](const DemoObject& object) {
+            if (!object.obstacle.is_valid() || count == out.size()) {
+                return;
+            }
+            const std::optional<ShapeId> shape =
+                shapes_->find(demo_model(object.kind), object.variant);
+            if (!shape) {
+                return;
+            }
+            const QuarterTurn turn = quarter_turn(object.yaw);
+            const Box  bounds = quarter_turned(shapes_->bounds(*shape), static_cast<u32>(turn));
+            const auto x      = static_cast<f32>(object.position.x);
+            out[count++]      = {
+                .id       = object.obstacle,
+                .shape    = *shape,
+                .position = object.position,
+                .turn     = turn,
+                .velocity = {},
+                .epoch    = 0.0,
+                .lanes    = lane_mask(x + bounds.min.x, x + bounds.max.x, lanes_),
+            };
+        },
+        lanes_);
     return count;
 }
 

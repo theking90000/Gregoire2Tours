@@ -12,5 +12,6 @@
 #include <g2t/core/math/rect.hpp>
 #include <g2t/core/math/scalar.hpp>
 #include <g2t/core/math/sphere.hpp>
+#include <g2t/core/math/sweep.hpp>
 #include <g2t/core/math/vec.hpp>
 #include <g2t/core/math/vec3d.hpp>

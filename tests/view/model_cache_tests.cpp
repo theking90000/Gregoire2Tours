@@ -7,7 +7,6 @@
 #include <vector>
 
 using namespace g2t;
-using assets::asset_id;
 using assets::LoadState;
 using view::ModelCache;
 

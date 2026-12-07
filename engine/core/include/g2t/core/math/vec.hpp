@@ -104,6 +104,24 @@ inline constexpr Vec3 kForward{0.0f, 0.0f, -1.0f};
 }
 
 // Component by component.
+// Component `axis` of `v`: 0 is x, 1 y, 2 z (loops over the axes).
+[[nodiscard]] constexpr f32 component(Vec3 v, usize axis) noexcept {
+    switch (axis) {
+    case 0: return v.x;
+    case 1: return v.y;
+    default: return v.z;
+    }
+}
+
+// The vector of length `length` along axis `axis` (0 x, 1 y, 2 z).
+[[nodiscard]] constexpr Vec3 along_axis(usize axis, f32 length = 1.0f) noexcept {
+    switch (axis) {
+    case 0: return {length, 0.0f, 0.0f};
+    case 1: return {0.0f, length, 0.0f};
+    default: return {0.0f, 0.0f, length};
+    }
+}
+
 [[nodiscard]] constexpr Vec3 min(Vec3 a, Vec3 b) noexcept {
     return {a.x < b.x ? a.x : b.x, a.y < b.y ? a.y : b.y, a.z < b.z ? a.z : b.z};
 }

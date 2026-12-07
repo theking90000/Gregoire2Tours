@@ -11,8 +11,6 @@
 #include <string_view>
 
 using namespace g2t;
-using assets::asset_id;
-using assets::AssetId;
 using assets::Catalog;
 using assets::Category;
 
@@ -52,7 +50,7 @@ struct Fields {
 };
 
 [[nodiscard]] std::string catalog_with(const Fields& f) {
-    return std::format(R"({{"version": 1, "silhouettes": "models/silhouettes.glb", "assets": [
+    return std::format(R"({{"version": 2, "silhouettes": "models/silhouettes.glb", "assets": [
         {{"id": {}, "category": {}, "variants": [
             {{"file": {}, "silhouette": "building.mid", "bounds": {}, "triangles": {}{}}}
         ]}}
@@ -97,9 +95,9 @@ TEST_CASE("catalog: a valid catalog") {
     REQUIRE(building->variants.size() == 2);
     const assets::Model& a = building->variants[0];
     const assets::Model& b = building->variants[1];
-    CHECK(a.collision == a.bounds); // measured box by default
+    CHECK(a.collision == std::vector<Box>{a.bounds}); // measured box by default
     CHECK(b.bounds == Box{.min = {-12, 0, -8}, .max = {12, 36, 8}});
-    CHECK(b.collision == Box{.min = {-11, 0, -7}, .max = {11, 34, 7}});
+    CHECK(b.collision == std::vector<Box>{Box{.min = {-11, 0, -7}, .max = {11, 34, 7}}});
 
     const assets::Entry* crane = catalog->find(asset_id("obstacle.crane"));
     REQUIRE(crane != nullptr);
@@ -125,7 +123,7 @@ TEST_CASE("catalog: an invalid catalog file is refused, naming the entry and the
 }
 
 TEST_CASE("catalog: syntax errors give a line and a column") {
-    const std::string message = error_of("{\n  \"version\": 1,\n  \"assets\": [,]\n}");
+    const std::string message = error_of("{\n  \"version\": 2,\n  \"assets\": [,]\n}");
     CHECK(message.starts_with("catalog.json:3:14: invalid JSON ("));
 }
 
@@ -135,12 +133,12 @@ TEST_CASE("catalog: the minimal catalog is valid") {
 
 TEST_CASE("catalog: structure errors") {
     CHECK(error_of("[]") == "catalog.json: top level: expected an object, got an array");
-    CHECK(error_of(R"({"version": 2, "silhouettes": "s.glb", "assets": []})") ==
-          "catalog.json: version: unsupported version (this game reads version 1)");
-    CHECK(error_of(R"({"version": 1, "assets": []})") == "catalog.json: silhouettes: missing");
     CHECK(error_of(R"({"version": 1, "silhouettes": "s.glb", "assets": []})") ==
+          "catalog.json: version: unsupported version (this game reads version 2)");
+    CHECK(error_of(R"({"version": 2, "assets": []})") == "catalog.json: silhouettes: missing");
+    CHECK(error_of(R"({"version": 2, "silhouettes": "s.glb", "assets": []})") ==
           "catalog.json: assets: empty array");
-    CHECK(error_of(R"({"version": 1, "silhouettes": "s.glb", "assets": [], "extra": 0})") ==
+    CHECK(error_of(R"({"version": 2, "silhouettes": "s.glb", "assets": [], "extra": 0})") ==
           "catalog.json: extra: unknown field");
 }
 
@@ -176,15 +174,26 @@ TEST_CASE("catalog: model errors") {
     check({.triangles = "0"}, "variants[0].triangles: 0 is out of range");
     check({.extra = R"(, "colision": {"min": [0, 0, 0], "max": [1, 1, 1]})"},
           "variants[0].colision: unknown field");
-    check({.extra = R"(, "collision": {"min": [0, 0, 0], "max": [1, 1]})"},
-          "variants[0].collision.max: expected 3 numbers");
+    check({.extra = R"(, "collision": [{"min": [0, 0, 0], "max": [1, 1]}])"},
+          "variants[0].collision[0].max: expected 3 numbers");
+    check({.extra = R"(, "collision": {"min": [0, 0, 0], "max": [1, 1, 1]})"},
+          "variants[0].collision: expected an array, got an object");
+    check({.extra = R"(, "collision": [])"}, "variants[0].collision: empty array");
+    const std::string nine_boxes = [] {
+        std::string boxes;
+        for (usize i = 0; i < 9; ++i) {
+            boxes += std::string(i == 0 ? "" : ", ") + R"({"min": [0, 0, 0], "max": [1, 1, 1]})";
+        }
+        return R"(, "collision": [)" + boxes + "]";
+    }();
+    check({.extra = nine_boxes}, "variants[0].collision: more than 8 boxes");
 }
 
 TEST_CASE("catalog: an entry needs variants") {
-    CHECK(error_of(R"({"version": 1, "silhouettes": "s.glb", "assets": [
+    CHECK(error_of(R"({"version": 2, "silhouettes": "s.glb", "assets": [
                        {"id": "a", "category": "scenery", "variants": []}]})") ==
           R"(catalog.json: assets[0] "a": variants: empty array)");
-    CHECK(error_of(R"({"version": 1, "silhouettes": "s.glb", "assets": [
+    CHECK(error_of(R"({"version": 2, "silhouettes": "s.glb", "assets": [
                        {"id": "a", "category": "scenery", "essential": "yes", "variants": []}]})") ==
           R"(catalog.json: assets[0] "a": essential: expected true or false, got a string)");
 }
@@ -194,7 +203,7 @@ TEST_CASE("catalog: ids must be unique, as names and as AssetIds") {
         constexpr std::string_view kVariants =
             R"([{"file": "m.glb", "silhouette": "s", "triangles": 1,
                  "bounds": {"min": [0, 0, 0], "max": [1, 1, 1]}}])";
-        return std::format(R"({{"version": 1, "silhouettes": "s.glb", "assets": [
+        return std::format(R"({{"version": 2, "silhouettes": "s.glb", "assets": [
             {{"id": "{}", "category": "scenery", "variants": {}}},
             {{"id": "{}", "category": "scenery", "variants": {}}}]}})",
                            first, kVariants, second, kVariants);

@@ -1,0 +1,64 @@
+#include <g2t/platform/file.hpp>
+#include <g2t/sim/collision.hpp>
+#include <g2t/sim/demo_scenery.hpp>
+#include <g2t/view/collision_shapes.hpp>
+
+#include <doctest/doctest.h>
+
+#include <cstring>
+#include <string>
+
+using namespace g2t;
+
+namespace {
+
+[[nodiscard]] assets::Catalog game_catalog() {
+    platform::FileLoader loader; // the game's asset root
+    const auto           request = loader.request("catalog.json");
+    REQUIRE(request.has_value());
+    loader.update();
+    auto bytes = loader.take(request.value_or(platform::FileRequest{}));
+    REQUIRE(bytes.has_value());
+    std::string text(bytes->size(), '\0');
+    std::memcpy(text.data(), bytes->data(), bytes->size());
+    auto catalog = assets::Catalog::parse(text, "catalog.json");
+    REQUIRE(catalog.has_value());
+    return std::move(*catalog); // NOLINT(bugprone-unchecked-optional-access): REQUIRE stops before
+}
+
+} // namespace
+
+TEST_CASE("collision shapes: the game's catalog gives every demo obstacle and the plane's box") {
+    const assets::Catalog catalog = game_catalog();
+    const auto            found   = view::collision_shapes(catalog, asset_id("plane.airliner"));
+    REQUIRE(found.has_value());
+    const view::CollisionShapes& shapes = *found; // NOLINT(bugprone-unchecked-optional-access)
+
+    for (const sim::DemoKind kind : {
+             sim::DemoKind::BuildingLow,
+             sim::DemoKind::BuildingMid,
+             sim::DemoKind::Crane,
+             sim::DemoKind::Antenna,
+             sim::DemoKind::Balloon,
+         }) {
+        CAPTURE(static_cast<int>(kind));
+        CHECK(shapes.table.find(sim::demo_model(kind)).has_value());
+    }
+    CHECK_FALSE(shapes.table.find(asset_id("scenery.tree"))); // never collides
+    // The crane is its parts, not its bounds.
+    const auto crane = shapes.table.find(asset_id("obstacle.crane"));
+    REQUIRE(crane.has_value());
+    CHECK(shapes.table.boxes(crane.value_or(0)).size() > 1);
+
+    // The plane's box: forgiving (about 40 % of a lane), around its centre.
+    const Box& plane = shapes.plane_box;
+    CHECK(plane.size().x == doctest::Approx(0.4f * sim::kLanes.lane_spacing).epsilon(0.05));
+    CHECK(plane.min.y < 0.0f);
+    CHECK(plane.max.y <= 0.0f + 1.0f);
+    // The simulation's default is the same box, for the tests.
+    const sim::CollisionSettings defaults;
+    CHECK(plane.min.x == doctest::Approx(defaults.plane_box.min.x).epsilon(0.01));
+    CHECK(plane.min.y == doctest::Approx(defaults.plane_box.min.y).epsilon(0.01));
+    CHECK(plane.max.y == doctest::Approx(defaults.plane_box.max.y).epsilon(0.02));
+    CHECK(plane.max.z == doctest::Approx(defaults.plane_box.max.z).epsilon(0.01));
+}

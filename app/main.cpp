@@ -114,7 +114,8 @@ private:
 class Game final : public platform::Application {
 public:
     explicit Game(const Options& options)
-        : simulation_{kSeed, sim::FlightSettings{}, options.start_km * 1000.0, ground_} {
+        : simulation_{kSeed, sim::FlightSettings{}, options.start_km * 1000.0,
+                      sim::Environment{.ground = &ground_}} {
         if (options.start_km > 0.0) {
             log::info("flight: starts at {:.3f} km", options.start_km);
         }

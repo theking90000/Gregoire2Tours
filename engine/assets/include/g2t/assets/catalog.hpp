@@ -1,7 +1,7 @@
 #pragma once
 
-#include <g2t/assets/asset_id.hpp>
 #include <g2t/assets/error.hpp>
+#include <g2t/core/asset_id.hpp>
 #include <g2t/core/math/box.hpp>
 
 #include <expected>
@@ -21,14 +21,20 @@ enum class Category : u8 {
 
 [[nodiscard]] std::string_view name(Category category) noexcept;
 
+// The most collision boxes a model may have.
+inline constexpr usize kMaxCollisionBoxes = 8;
+
 // One model of an entry: a .glb file and what is known of it before it is
 // loaded.
 struct Model {
     std::string file;       // relative to the asset root, e.g. "models/plane.glb"
     std::string silhouette; // its stand-in's mesh in the silhouettes file
     Box         bounds;     // measured by tools/assets
-    Box         collision;  // `bounds` unless the catalog overrides it
-    u32         triangles = 0;
+    // What collides (C06): one to kMaxCollisionBoxes boxes, in the model's
+    // coordinates; [bounds] unless the catalog sets them (a crane: mast
+    // and jib, not the empty space between).
+    std::vector<Box> collision;
+    u32              triangles = 0;
 };
 
 // What the game asks for: "the airliner", "a mid-rise building". Variants

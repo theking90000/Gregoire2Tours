@@ -14,7 +14,7 @@ namespace g2t::assets {
 
 namespace {
 
-constexpr u64 kVersion = 1;
+constexpr u64 kVersion = 2; // 2: collision is a list of boxes (C06)
 
 constexpr std::array<Category, 4> kCategories = {
     Category::Plane,
@@ -291,20 +291,31 @@ private:
         if (!bounds) {
             return Fail(std::move(bounds.error()));
         }
-        model.bounds    = *bounds;
-        model.collision = *bounds;
+        model.bounds = *bounds;
     }
     {
         auto collision = reader.field(value, "collision", where, false);
         if (!collision) {
             return Fail(std::move(collision.error()));
         }
-        if (*collision != nullptr) {
-            auto box = reader.box(*collision, where / "collision");
-            if (!box) {
-                return Fail(std::move(box.error()));
+        if (*collision == nullptr) {
+            model.collision.push_back(model.bounds);
+        } else {
+            auto boxes = reader.array(*collision, where / "collision");
+            if (!boxes) {
+                return Fail(std::move(boxes.error()));
             }
-            model.collision = *box;
+            if (yyjson_arr_size(*boxes) > kMaxCollisionBoxes) {
+                return reader.fail(where / "collision", "more than {} boxes", kMaxCollisionBoxes);
+            }
+            yyjson_arr_iter iterator = yyjson_arr_iter_with(*boxes);
+            while (yyjson_val* item = yyjson_arr_iter_next(&iterator)) {
+                auto box = reader.box(item, (where / "collision")[model.collision.size()]);
+                if (!box) {
+                    return Fail(std::move(box.error()));
+                }
+                model.collision.push_back(*box);
+            }
         }
     }
     {
