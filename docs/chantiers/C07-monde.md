@@ -136,11 +136,25 @@ style seront confirmés aux pauses.
     des tronçons compatibles et place des **zones de respiration** et des accès aux
     toits (rampes, toits en escalier) pour que l'enchaînement reste fluide et lisible.
     Le format prévoit aussi les transitions entre biomes (C16).
+17. **Retours sur la note de conception** (validée par l'utilisateur le 2026-12-07) :
+    - **plus de ballons dans le monde des cimes** : des **hélicoptères en vol
+      stationnaire** reprennent leurs deux rôles (l'hélico seul, haut : passer dessous ;
+      l'hélico porteur, sa charge suspendue à hauteur de vol : sauter ou changer de
+      couloir). Immobiles dans C07 ; s'ils bougent un jour, c'est C08. Ce n'est pas un
+      nouveau type au sens de la décision 13 : le même rôle, un autre modèle ;
+    - **grues revues** : de vraies **grues de chantier hautes** (mât de tour qui monte
+      du brouillard, flèche), cohérentes avec les gratte-ciel ; on passe toujours sous
+      la flèche ;
+    - **immeubles allongés avec une rampe à l'avant**, comme les trains d'un runner :
+      c'est la forme principale du toit (route des toits, montée…), en longueurs
+      variées ; on y monte par la rampe, le saut de face reste un bonus (question 1) ;
+    - **questions 1 à 13 tranchées** selon les recommandations de la note.
 
 ## Conception
 
-Note de T1 (2026-12-07), **à valider par l'utilisateur** avant T2. Elle s'appuie sur
-les décisions 1 à 16 et sur le rythme de C06 (tempo 1 : 150 → 275 m/s, saut de 27 m en
+Note de T1 (2026-12-07), **validée par l'utilisateur** le 2026-12-07 avec les retours
+de la décision 17 (hélicoptères, grues hautes, immeubles allongés à rampe), déjà
+intégrés ci-dessous. Elle s'appuie sur les décisions 1 à 16 et sur le rythme de C06 (tempo 1 : 150 → 275 m/s, saut de 27 m en
 0,84 s). La partie A décrit le jeu, sans code ; la partie B dit comment le construire ;
 les questions à trancher sont à la fin.
 
@@ -156,7 +170,7 @@ plus** (décision 4), comptées depuis ce plancher :
 | Rôle | Hauteur du toit | Pour le joueur |
 |---|---|---|
 | **Décor** | 20 m sous le plancher ou plus bas | jamais touché, il défile en dessous |
-| **Toit** | +36 m (l'étage haut de C05) | une route où l'on roule, comme le toit d'un train ; **sa face avant est un mur** quand on arrive par le bas |
+| **Toit** | +36 m (l'étage haut de C05) | un **immeuble allongé**, comme un train : une route où l'on roule, rejointe par la **rampe** à son avant ; sans rampe, **sa face avant est un mur** quand on arrive par le bas |
 | **Tour-obstacle** | +120 à +220 m | bouche le couloir à toutes les hauteurs : changer de couloir |
 
 Repères (centre de l'avion, boîte de collision de C06) : en roulant, le ventre est à
@@ -170,22 +184,22 @@ même hauteur partout.
 | Lettre | Famille | Où | Hauteur (au-dessus de la surface) | Esquive | Modèle (T2) |
 |---|---|---|---|---|---|
 | `##` | **Tour-obstacle** | un couloir entier | sommet à +120 m ou plus | changer de couloir | gratte-ciel élancé, sommet qui sort de l'écran |
-| `==` | **Toit** | un couloir, sur une longueur | surface à +36 m | y monter (rampe, escalier, saut de côté) ou l'éviter ; de face par le bas = crash | tour de toit, dessus plat clair |
+| `==` | **Toit** (immeuble allongé) | un couloir, sur une longueur | surface à +36 m | y monter (rampe, escalier, saut de côté) ou l'éviter ; de face par le bas = crash | immeuble allongé : sections de 60 à 120 m mises bout à bout, dessus clair balisé |
 | `A` | **Antenne** (ou mât, enseigne en treillis) | sort d'une tour basse, ou posée sur un toit | sommet à +25 m | **sauter** ; retomber dessus = se poser (C06) | mât fin avec feux rouges et blancs |
 | `W` | **Château d'eau, édicule** | sur un toit seulement | sommet à +22 m | **sauter** | château d'eau revu |
-| `B` | **Ballon bas** | flotte | bas à +14,5 m | **se baisser** (ou changer de couloir) | ballon existant, couleur vive |
-| `b` | **Ballon à hauteur de vol** | flotte | centré à +18 m | **sauter** ou changer de couloir | même ballon, autre couleur |
-| `G` | **Bras de grue bas** | la grue est sur une tour basse, au bord de la grille ; son bras traverse un ou deux couloirs | bas à +14,5 m | **se baisser** (ou changer de couloir) | grue existante, posée sur une tour |
+| `H` | **Hélicoptère** (seul, en stationnaire) | au-dessus d'un couloir | patins à +14,5 m | **se baisser** (ou changer de couloir) | hélico aux couleurs vives, nez vers l'avion |
+| `h` | **Hélicoptère porteur** | au-dessus d'un couloir, sa charge pend à hauteur de vol | charge de +2 à +10 m, rotor vers +21 m | **sauter** ou changer de couloir | le même hélico, câbles et charge (poutrelles) |
+| `G` | **Flèche de grue** | une grue de chantier haute dont le mât monte du brouillard au bord de la grille ; sa flèche traverse un ou deux couloirs | bas à +14,5 m | **se baisser** (ou changer de couloir) | grue à tour, jaune, flèche épaisse et lisible |
 
 Deux accès aux toits complètent la liste ; ce ne sont pas des obstacles :
 
 | Lettre | Accès | Effet |
 |---|---|---|
-| `/` | **Rampe** | le sol monte en pente douce jusqu'au toit (comme la rampe de démo de C05) |
+| `/` | **Rampe** | l'avant d'un immeuble allongé : 180 m de pente douce (11°) jusqu'au toit, comme la rampe de démo de C05 |
 | `1`, `2` | **Marches** (+12 m, +24 m) | un « toit en escalier » : trois marches de 12 m que l'avion monte sans sauter (vol soulevé en douceur, C05) |
 
 Ce qu'on peut faire avec si peu de types : choisir un couloir (tours), sauter
-(antennes, ballons), se baisser (ballons bas, grues), **changer d'étage** (toits,
+(antennes, hélicos porteurs), se baisser (hélicos, grues), **changer d'étage** (toits,
 rampes, escaliers, fins de toit) et **choisir une route** (en haut ou en bas). C'est
 assez pour une trentaine de tronçons distincts ; au-delà, les enchaînements se
 ressembleront : c'est ce qu'apportera C08 (A5).
@@ -196,15 +210,16 @@ Une grille par enchaînement, comme l'écran du joueur : **l'avion arrive par le
 lit vers le haut. Trois colonnes : G (gauche), C (centre), D (droite). Une case fait
 deux caractères : le **sol** puis l'**objet**.
 
-- Sol : `.` plancher (le vide dessous), `=` toit, `/` rampe (monte jusqu'à la rangée
-  suivante), `1` `2` marches, `#` tour-obstacle (`##`).
-- Objet : `.` rien, `A` antenne, `W` château d'eau, `B` ballon bas, `b` ballon à
-  hauteur de vol, `G` bras de grue.
-- Exemples : `..` vide ; `.A` antenne sur le plancher ; `=B` ballon au-dessus d'un
+- Sol : `.` plancher (le vide dessous), `=` toit, `/` rampe (un immeuble allongé
+  commence ici par sa rampe), `1` `2` marches, `#` tour-obstacle (`##`).
+- Objet : `.` rien, `A` antenne, `W` château d'eau, `H` hélicoptère, `h` hélicoptère
+  porteur, `G` flèche de grue.
+- Exemples : `..` vide ; `.A` antenne sur le plancher ; `=H` hélico au-dessus d'un
   toit ; `==` toit nu.
 - La colonne de gauche est l'**écart avec la rangée du dessous, en secondes** (à la
   vitesse du moment ; décision 7). Une case `==` répétée d'une rangée à l'autre est un
-  toit continu.
+  toit continu : le même immeuble allongé. Un `==` qui suit un `..` commence un
+  immeuble sans rampe (un mur de face).
 
 Le **temps de réaction** `tr` est le temps libre du joueur : entre la fin de la
 manœuvre précédente (ou l'entrée dans le tronçon) et l'instant où il doit commencer la
@@ -259,46 +274,47 @@ D, C, G, un couloir à la fois. `tr` serré ; écart 1,3 s (195 / 358 m).
 Sauter. `tr` normal (105 / 193 m) ; écart 1,0 s (150 / 275 m). Sauter trop tôt fait
 retomber sur l'antenne : on s'y pose (C06, décision 21), pas de crash.
 
-**5. Sous les ballons** — passer dessous, ou chercher le trou.
+**5. Sous les hélicos** — passer dessous, ou chercher le trou.
 ```
-+1.0  .B .B ##
++1.0  .H .H ##
 ```
 Se baisser en G ou en C. `tr` normal ; écart 1,0 s.
 
 **6. La vague** — sauter, puis se baisser.
 ```
-+1.5  .B .B .B
++1.5  .H .H .H
 +1.0  .A .A .A
 ```
-Sauter les antennes, se baisser sous les ballons à la retombée (le joueur habile fait
+Sauter les antennes, se baisser sous les hélicos à la retombée (le joueur habile fait
 « bas » pendant le saut pour retomber plus vite). `tr` serré (75 / 138 m) après
 l'atterrissage ; écart 1,5 s (225 / 413 m) = saut 0,84 + 0,5 + marge.
 
 **7. Haut ou bas ?** — deux esquives différentes côte à côte.
 ```
-+1.0  .A .B ##
++1.0  .A .H ##
 ```
 Sauter en G ou se baisser en C : on lit la hauteur avant de choisir. `tr` normal ;
 écart 1,0 s. C'est le motif qui teste la lisibilité des hauteurs (A6).
 
-**8. Le ballon flottant** — un seul ballon à hauteur de vol.
+**8. L'hélico porteur** — une charge suspendue à hauteur de vol.
 ```
-+0.9  .. .b ..
++0.9  .. .h ..
 ```
-Sauter par-dessus ou changer de couloir. `tr` normal. Pour les débuts et les
+Sauter par-dessus la charge ou changer de couloir. `tr` normal. Pour les débuts et les
 respirations.
 
-**9. La montée** — une rampe vers les toits.
+**9. La montée** — un immeuble allongé et sa rampe.
 ```
 +1.4  == == ==
 +1.0  .. // ..
 ```
 Rejoindre C avant le pied de la rampe, puis monter : en haut, trois toits côte à côte
-où l'on change de couloir librement. Les toits G et D commencent par un mur : il faut
-être en C. `tr` normal avant la rampe ; la rampe dure 1,4 s (210 / 385 m ; pente de 10°
-à 150 m/s, plus douce plus vite).
+où l'on change de couloir librement. Les immeubles G et D commencent par un mur : il
+faut être en C. `tr` normal avant la rampe. La rampe fait toujours 180 m (c'est un
+modèle) : 1,2 s à 150 m/s, 0,65 s à 275 m/s ; la rangée qui suit un `/` est donc au
+moins 1,2 s plus loin.
 
-**10. L'escalier** — trois marches de 12 m.
+**10. L'escalier** — trois marches de 12 m, l'autre façon de monter.
 ```
 +0.5  .. == ..
 +0.5  .. 2. ..
@@ -310,10 +326,10 @@ marche (75 / 138 m). Accès plus court qu'une rampe, moins lisible : à juger (q
 **11. La route des toits** — rouler sur les toits et y esquiver.
 ```
 +1.0  == =A ==
-+1.0  =B == =W
++1.0  =H == =W
 +1.0  == == ==
 ```
-Sur les toits : se baisser sous le ballon en G ou changer de couloir, puis sauter le
+Sur les toits : se baisser sous l'hélico en G ou changer de couloir, puis sauter le
 château d'eau ou changer de couloir. Les mêmes esquives qu'en bas, 36 m plus haut.
 `tr` normal ; écart 1,0 s.
 
@@ -338,7 +354,7 @@ Route **bonus** seulement (pièces, C11), jamais la seule sortie. `tr` normal.
 
 **14. La fourche** — deux routes, à choisir.
 ```
-+1.5  =A ## .B
++1.5  =A ## .H
 +1.4  == .. .A
 +1.0  // ## ..
 ```
@@ -380,7 +396,8 @@ sert aussi de **raccord** entre deux tronçons (B2).
 - **C08 (catalogue d'obstacles)** : des types qui changent les **hauteurs** et les
   **longueurs**, ce qui manque le plus : passerelles entre tours (se baisser sur deux
   ou trois couloirs), câbles (sauter ou se baisser), bras de grue haut qui interdit le
-  saut, trains aériens (un toit qui bouge), ballons qui dérivent, toits à deux étages
+  saut, trains aériens (un toit qui bouge), hélicoptères qui se déplacent d'un couloir à
+  l'autre (décision 17), toits à deux étages
   (+72 m). Chaque type ajoute **une lettre** à la notation, sa règle dans le
   validateur et son modèle.
 - **C09 (difficulté)** : régler les quatre classes de `tr` selon la vitesse, la
@@ -426,8 +443,10 @@ export const LOT = [
   cette note est ce qu'on écrit. Une case peut porter un **troisième caractère**,
   réservé à C11 (`o` pièces, `*` power-up) : `==o`.
 - **Écarts en secondes**, convertis en mètres par l'assembleur (B3). S'étirent avec la
-  vitesse : les écarts, les toits, les rampes (le modèle de rampe est étiré le long de
-  z). Ne s'étirent pas : les obstacles eux-mêmes (ce sont des modèles).
+  vitesse : les écarts et la longueur des immeubles allongés (des sections de 60, 90 et
+  120 m mises bout à bout, la dernière étirée le long de z d'au plus 25 %). Ne
+  s'étirent pas : les obstacles et la rampe (180 m), qui sont des modèles ; la rangée
+  qui suit un `/` est au moins à 1,2 s.
 - **Entrée et sortie** (décision 16) calculées par l'outil depuis la première et la
   dernière rangée, écrites dans le JSON : couloirs libres, étage de chaque couloir
   (plancher ou toit), intensité. Un auteur peut les restreindre (`entry: { lanes: "C" }`).
@@ -614,34 +633,42 @@ variante, hauteur, rotation), sans rien garder en mémoire, comme le décor de d
 On s'inspire des **principes** du genre (lisibilité, choix de route, routes par les
 toits, rythme) ; aucun tronçon n'est recopié d'un jeu existant.
 
-#### B8. Direction des modèles (décision 14, pour T2)
+#### B8. Direction des modèles (décisions 14 et 17, pour T2)
 
 - **Silhouettes** : des gratte-ciel **très hauts et élancés** (retraits, couronnes,
   flèches) ; les tours-obstacles plus fines et plus sombres, leur sommet sort de
-  l'écran ; les tours de toit massives et plates, leur dessus bien visible ; le décor
-  plus simple (peu de triangles, beaucoup d'instances).
+  l'écran ; les **immeubles allongés** massifs et plats, leur dessus bien visible, une
+  rampe à l'avant ou un mur ; le décor plus simple (peu de triangles, beaucoup
+  d'instances).
 - **Tours sans base** : chaque tour s'arrête à **−260 m** sous le plancher, là où le
   **brouillard en hauteur** est opaque (il commence vers −30 m et s'épaissit vers le
-  bas : version simple en T6, réglée par biome en C16).
+  bas : version simple en T6, réglée par biome en C16). Les détails (bandes de
+  fenêtres) ne sont dessinés que là où on les voit : de 80 m sous le plancher jusqu'au
+  sommet.
 - **Palette « gris pour le décor, couleur pour ce qui compte »** : gris béton, ardoise,
-  verre gris-bleu pour toutes les tours ; un **dessus de toit clair et chaud**, avec un
-  liseré au bord, pour dire « ici on roule » ; les feux rouges et blancs des antennes ;
-  les ballons vifs. De nouveaux rôles de couleur dans `palette.mjs` (jamais de code
-  couleur dans un modèle).
+  graphite, verre gris-bleu pour toutes les tours ; un **dessus de toit clair et
+  chaud**, balisé d'ambre (bords et chevrons), pour dire « ici on roule » ; les feux
+  rouges et blancs des mâts ; les hélicos et les grues en couleurs vives. Rôles de
+  couleur `cimes.*` dans `palette.mjs` (jamais de code couleur dans un modèle).
+- **Hauteurs** dans `tools/assets/cimes.mjs` (coupe à −260 m, toit à +36 m tiré de
+  `lanes.mjs`, marches, rampe) : les modèles en dérivent, comme le jeu le fera en T3.
 - **Modèles à faire en T2** (atelier C22, jugés dans la galerie avec l'avion et la
-  grille) :
+  grille). Leur base est la coupe dans le brouillard : le monde les pose à −260 m.
 
-  | Modèle | Variantes | Contraintes |
+  | Modèle | Variantes | Rôle et contraintes |
   |---|---|---|
-  | `tower.obstacle` (tour-obstacle) | 4 | sommet +120 à +220 m, largeur 30–40 m (remplit le couloir), boîte = le fût |
-  | `tower.roof` (tour de toit) | 3 longueurs (40, 60, 80 m) × 2 styles | dessus plat à +36 m, largeur ≤ 44 m, garde-corps sans collision |
-  | `tower.step` (marches) | 2 (+12, +24 m) | même style que les tours de toit, lisible comme un escalier |
-  | `ramp.roof` (rampe) | 1 | pente étirée le long de z, se raccorde au toit |
-  | `tower.decor` (décor) | 6 à 8 | sommets de −20 à −200 m (et plus hauts que le vol sur les côtés), budget bas |
-  | `obstacle.antenna` (revue) | 2 | mât fin sur le haut d'une tour basse, sommet +25 m, boîte qui commence au plancher (question 2) |
-  | `obstacle.water-tower` | 2 | sur un toit, sommet +22 m |
-  | `obstacle.balloon` | 2 (bas, à hauteur de vol) | couleurs vives distinctes |
-  | `obstacle.crane` (revue) | 1–2 | posée sur une tour basse, bras à +14,5 m, 4 boîtes |
+  | `tower.obstacle` | 4 | `##` : sommet de +130 à +220 m, 34 à 38 m de large (remplit le couloir), boîte = le fût |
+  | `tower.ramp` | 2 | `/` : l'avant d'un immeuble allongé, rampe de 180 m du plancher à +36 m, 40 m de large |
+  | `tower.roof` | 3 (60, 90, 120 m) | `==` : sections d'immeuble allongé, dessus à +36 m, mises bout à bout |
+  | `tower.step` | 2 (+12, +24 m) | `1` `2` : marches de 50 m, même style |
+  | `tower.decor` | 6 | décor sous la grille et sur les côtés : sommets de −20 à −200 m, budget bas |
+  | `tower.skyline` | 3 | décor sur les côtés, plus haut que le vol (+80 à +260 m), jamais dans un couloir |
+  | `obstacle.mast` | 2 | `A` sur le plancher : mât en treillis sur le toit d'une tour basse (−12 m), sommet +25 m ; boîte du plancher au sommet (question 2) |
+  | `obstacle.roof-mast` | 1 | `A` sur un toit : mât de 25 m |
+  | `obstacle.water-tank` | 1 | `W` : château d'eau sur un toit, sommet +22 m |
+  | `obstacle.tower-crane` | 2 (un ou deux couloirs) | `G` : grue de chantier, mât hors de la grille, flèche à +14,5 m |
+  | `obstacle.helicopter` | 2 couleurs | `H` : patins à +14,5 m |
+  | `obstacle.helicopter-load` | 1 | `h` : charge de +2 à +10 m sous l'hélico |
 
 #### B9. Tests prévus
 
@@ -664,6 +691,9 @@ toits, rythme) ; aucun tronçon n'est recopié d'un jeu existant.
   une nouvelle partie remet le monde à zéro avec sa seed.
 
 ### Questions à trancher
+
+*Tranchées par l'utilisateur le 2026-12-07 : toutes selon la recommandation
+(décision 17).*
 
 1. **Le plancher et l'étage du toit** : je garde la décision 5 à la lettre (toit à
    +36 m = l'étage haut de C05). Conséquence : en bas, un toit est un **mur** de face,
@@ -732,7 +762,7 @@ de la galerie (`tools/gallery/lanes.html`), l'atelier C22 (`docs/GUIDE-MODELES.m
     modèles à faire) ; questions à trancher, avec une recommandation.
   *(critère : chaque point ci-dessus est traité ; les enchaînements se lisent sans
   connaître le code)*
-- [ ] ⏸ **Pause : validation de la conception par l'utilisateur.**
+- [x] ⏸ **Pause : validation de la conception par l'utilisateur.**
 - [ ] T2 — **Modèles du monde des cimes** (décision 14) : très hauts gratte-ciel,
   tours de toit et de décor, palette du monde, avec l'atelier C22 ; boîtes de
   collision réglées. *(critère : `just assets` et `just test` passent ; la galerie
@@ -818,3 +848,9 @@ de la galerie (`tools/gallery/lanes.html`), l'atelier C22 (`docs/GUIDE-MODELES.m
   dans la vraie simulation —, module `world` et son API, décor, production en lots,
   direction des modèles, tests). En attente : validation de la conception et réponses
   aux 13 questions à trancher (pause ⏸ avant T2).
+- 2026-12-07 — Conception **validée** par l'utilisateur, avec trois retours
+  (décision 17) : hélicoptères à la place des ballons (mêmes rôles : `H` à passer
+  dessous, `h` porteur à sauter), grues de chantier hautes, immeubles allongés avec
+  une rampe à l'avant comme forme principale du toit ; questions 1 à 13 tranchées
+  selon les recommandations. Note révisée (A1, A2, A3, motifs 5 à 9, 11, 14, A6, B1,
+  B8). Suite : T2 (modèles).
