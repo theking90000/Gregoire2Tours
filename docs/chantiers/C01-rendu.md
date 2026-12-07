@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| En cours | J1 | C02, C04, C21, C22 (livrés) |
+| Terminé | J1 | C02, C04, C21, C22 (livrés) |
 
 ## Objectif
 
@@ -119,6 +119,9 @@ Validées par l'utilisateur le 2026-12-06 (toutes), avec les précisions 11 et 1
     image partout.
 15. **`Vec3d`, `Sphere` et `Frustum` dans `core`, la scène de démonstration dans `sim`**
     (validé le 2026-12-06).
+16. **Départ réglable provisoire** (validé le 2026-12-07) : `--start-km` en natif,
+    `?start_km` dans le navigateur, borné de 0 à 100 000 km ; disparaît ou évolue avec
+    `DemoFlight` (C05/C07).
 
 ## Exigences de qualité
 
@@ -295,7 +298,8 @@ device.end_frame();
   tremblement visible à 100 km ; quelques dizaines d'appels de dessin par frame au
   plus)*
   → Test à 100 et 1 000 km, scène visible par `--start-km` / `?start_km`, 17 appels de
-  dessin à 100 km comme à l'origine. Mesure téléphone : à faire par l'utilisateur.
+  dessin à 100 km comme à l'origine. iPhone (Safari, WebGL2) : 59–60 images/s, 15 à 17
+  appels de dessin, ~360 objets, ~120 k triangles.
 - [x] T5 — **Documentation** : « Interfaces », `AGENT.md` (§1 état du dépôt, §5
   « Réutiliser avant d'écrire », §7 shaders), roadmap.
 
@@ -395,3 +399,9 @@ device.end_frame();
   jour et se ferme en cours de session (relancer avec `--disable-component-update`) ;
   `clang-tidy` refuse l'arithmétique de pointeurs et `string_view::data()` pour
   `std::from_chars` (passer par `std::to_address`).
+- 2026-12-07 — **Chantier terminé, validé par l'utilisateur.** Scène à 100 km vérifiée
+  par l'utilisateur dans le navigateur. Mesure sur iPhone (Safari, build WebGL2,
+  relevés `render:` sur 25 s) : 59–60 images/s, frame moyenne 16,2–17,0 ms (pics à
+  44–50 ms), 15 à 17 appels de dessin, 353–360 objets dessinés (~147 coupés),
+  117–122 k triangles. Départ réglable validé comme provisoire (décision 16).
+  Pics de frame et choix WebGL2 sur iPhone notés en roadmap §7 pour C20.
