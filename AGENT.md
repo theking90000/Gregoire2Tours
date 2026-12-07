@@ -44,7 +44,7 @@ baissé, sol porteur, choc contre la paroi, vitesse croissante, caméra qui suit
 | `assets` | lecture des `.glb` en maillage CPU (`load_glb` → `assets::Mesh` : sommets position/normale/couleur, indices, boîte englobante ; meshopt et quantification décodés, cgltf + meshoptimizer) ; catalogue JSON validé (`Catalog`, `AssetId`, yyjson) ; chargement au démarrage du catalogue, des silhouettes et des modèles indispensables, puis des autres en arrière-plan par priorité (`Library`, `StreamQueue`) ; voir la fiche [C02](docs/chantiers/C02-assets.md) |
 | `gfx` | `gfx::Device` (contexte sokol_gfx, MSAA 4×, profondeur, swapchain jamais sRGB), `gfx::Resource` (RAII sur les ids sokol), couleurs linéaires (`gfx::Color`, `srgb()`), maillages GPU (`MeshStore`), copies relatives à la caméra (`Transform`, `Instance`), `Camera`, liste de rendu (`DrawList` : culling, regroupement), `SceneRenderer` (shader `lit.glsl` : soleil, ambiance ciel/sol, brouillard, ciel en dégradé, sRGB en sortie) ; voir la fiche [C01](docs/chantiers/C01-rendu.md) |
 | `sim` | `sim::Simulation` squelette : états précédent/courant pour l'interpolation, ordres horodatés (`push`) appliqués au pas fixe, pause ; ordres de jeu `sim::Command`, table touches/gestes `sim::Controls`, `CommandClock` ; grille de vol `sim/lanes.hpp` ; vol de l'avion `sim::Flight` réglé par `sim::FlightSettings` (C05 : couloirs, saut en parabole, baissé, choc contre la paroi, vitesse croissante, sol porteur `sim::Ground` (`ground.hpp`) fourni par le monde ; départ réglable `Simulation(seed, settings, start_distance, ground)`, option `--start-km`) ; collisions (C06 : `ShapeTable`, obstacles fournis par le monde `Obstacles`, test balayé et face touchée, contacts `State::contacts`, avion retenu contre une face, rebond de côté, flancs de toit ; `Environment`) ; motif du décor de démonstration `demo_scenery.hpp` avec ses obstacles `DemoObstacles` (**provisoire**, C01, jusqu'à C07) |
-| `view` | `view::SceneView` (l'avion à la position de la simulation, incliné par `PlaneAttitude`, suivi par la caméra « runner » `RunnerCamera` adaptée au portrait et à la zone sûre ; décor de démonstration, sol, ciel), `ModelCache` (silhouette puis modèle), `RenderStatsLog` (statistiques au journal) |
+| `view` | `view::SceneView` (l'avion à la position de la simulation, incliné par `PlaneAttitude`, secoué par ses heurts, plongeant au crash (C06), suivi par la caméra « runner » `RunnerCamera` adaptée au portrait et à la zone sûre ; décor de démonstration, sol, ciel), `ModelCache` (silhouette puis modèle), `RenderStatsLog` (statistiques au journal) |
 
 | `rules` | règles de partie (C06) : `rules::Game` possède la simulation, phases prêt / en vol / crash / fin, heurts et ralentissement, deux heurts rapprochés, délai de grâce d'un contact de face, score (distance × multiplicateur), relance, option invincible |
 
@@ -221,11 +221,13 @@ appelant.
 | Modèles de la `Library` sur le GPU : silhouette d'abord, vrai modèle à son arrivée, quelques envois par frame (`view::ModelCache`, `find(id, variante)` → `ModelRef`) ; envoi vers `gfx::MeshStore` sans conversion (`StoreUploader`) | `g2t/view/model_cache.hpp` |
 | Statistiques de rendu au journal toutes les 5 s (images/s, temps de frame, appels de dessin, objets, triangles ; alerte au-delà du budget) (`view::RenderStatsLog`, `RenderSummary`) | `g2t/view/render_stats.hpp` |
 | Caméra « runner » (C05) : basse et proche derrière l'avion, plus haute et centrée sur l'avion en portrait, suit avec un ressort (le sol porteur entièrement, une part du saut, pas le choc contre la paroi), courte secousse au choc, avion bas à l'écran, champ de vision élargi par la vitesse, zone sûre (`portrait_amount`, `view::RunnerCamera`, cadrage pur `runner_camera` / `runner_anchor`, réglages `RunnerCameraSettings`, résultat `CameraRig` = `Vec3d` de l'œil + `gfx::Camera`) | `g2t/view/runner_camera.hpp` |
-| Attitude de l'avion à l'écran : roulis, tangage, lacet sur ressorts selon sa vitesse, à-coups au choc contre la paroi (`view::PlaneAttitude`, `PlaneAttitudeSettings`) ; rotation d'un modèle tourné vers +z à partir d'angles « avion » (`flight_rotation`) | `g2t/view/plane_attitude.hpp` |
+| Attitude de l'avion à l'écran : roulis, tangage, lacet sur ressorts selon sa vitesse, à-coups au choc contre la paroi ou au heurt d'un obstacle (`view::PlaneAttitude`, `PlaneAttitudeSettings`, `jolt`) ; rotation d'un modèle tourné vers +z à partir d'angles « avion » (`flight_rotation`) | `g2t/view/plane_attitude.hpp` |
 | Vol de l'avion dans la simulation (`sim::Flight` : position réelle sur la grille même en plein mouvement, `apply(Command)`, `advance(dt, settings, ground)` sur le sol porteur du monde, étage de test `set_floor`, saut en parabole et baissé `Hop` / `AirPhase`, vitesse, chocs contre la paroi `impact` / `edge_bumps`) ; tous ses réglages en données (`sim::FlightSettings` : durées, courbes, vitesse ; grille et hauteurs tirées de `Lanes`) | `g2t/sim/flight.hpp` |
 | Collisions (C06) : boîtes des modèles (`ShapeTable`), obstacle placé (`Obstacle`, `ObstacleId`, `QuarterTurn`, `quarter_turn`, `lane_mask`), obstacles fournis par le monde (`Obstacles::gather`, `kNoObstacles`), réglages (`CollisionSettings` : boîte de l'avion, coins, marche), contacts (`Contact`, `ContactSource`, `Face`, `Contacts`) | `g2t/sim/collision.hpp` |
 | Ce que le monde fournit à la simulation (`Environment` : sol, obstacles, formes) ; ralentissement (`step(dt, speed_scale)`), obstacle traversé (`release`) | `g2t/sim/simulation.hpp` |
 | Boîtes de collision du catalogue pour la simulation, boîte de l'avion recentrée (`view::collision_shapes`, `CollisionShapes`) | `g2t/view/collision_shapes.hpp` |
+| Animation du crash dans la vue (`FrameContext::crash`, progression 0 à 1 donnée par l'app depuis `rules`, `CrashSettings`) ; modèle de l'avion `kPlaneModel` | `g2t/view/scene_view.hpp` |
+| *Outils (JS)* — boîtes de collision d'une variante du catalogue en fil de fer rouge, à ajouter au modèle (`collisionBoxes`) ; affichées dans la galerie et la vue couloirs | `tools/gallery/render.js` |
 | Une partie et ses règles : phases (`Phase`, `Ending`), réglages (`RulesSettings`), score (`Score`), état (`GameState`), la partie qui possède la simulation (`rules::Game` : `push`, `step`, `state`, `previous`, `simulation`) | `g2t/rules/game.hpp` |
 | *Provisoire (C01)* — motif répétitif du décor de démonstration (`for_each_demo_object`, `DemoKind`, `demo_model`, selon la grille `Lanes`) et ses obstacles pour les collisions (`DemoObstacles`, C06), à remplacer par C07 | `g2t/sim/demo_scenery.hpp` |
 | Sol porteur sous chaque couloir (rampes, toits : hauteur selon couloir et distance), que le monde fournit au vol (C05 ; C07/C08) | `g2t/sim/ground.hpp` |
@@ -419,7 +421,8 @@ private:
   `canvas` (sélecteur par défaut de sokol_app).
 - Paramètres d'URL de la coque (outils de développement) : `?webgl2` force le build
   WebGL2 ; `?start_km=100` est passé à `main()` comme l'option native
-  `--start-km=100` (`arguments` d'Emscripten, lu par `app/main.cpp`).
+  `--start-km=100` (`arguments` d'Emscripten, lu par `app/main.cpp`), `?invincible`
+  comme `--invincible` (C06 : l'avion traverse tout, contacts au journal).
 - Le JS reste **minimal** (chargement, détection, progression). Aucune logique de jeu
   en TypeScript.
 - **Rapport de pixels plafonné** (C01, décision 13) : `platform::WindowConfig::max_pixel_ratio`
@@ -476,7 +479,7 @@ private:
 
 | Commande | Effet |
 |---|---|
-| `just dev [options]` | build `native-debug` (sanitizers) et lance le jeu dans une fenêtre ; options du jeu, ex. `just dev --start-km=100` (vol parti à 100 km, provisoire C01) ; en jeu, touche F ou tap : changer d'étage (commande de test provisoire C05) |
+| `just dev [options]` | build `native-debug` (sanitizers) et lance le jeu dans une fenêtre ; options du jeu, ex. `just dev --start-km=100` (vol parti à 100 km, provisoire C01), `just dev --invincible` (C06 : l'avion traverse tout, contacts au journal) ; en jeu : flèches ou WASD, Espace, Entrée ou tap pour lancer et relancer une partie (en vol : changer d'étage, comme F, commande de test provisoire C05), Échap ou P pour la pause |
 | `just run [preset] [options]` | lance un build natif donné, avec les mêmes options |
 | `just compile <preset>` | configure (la première fois) et compile un preset |
 | `just web` | build `web-webgpu` en surveillance (watchexec) + `vite dev` (accessible depuis le mobile sur le réseau local, `/greg/`) |

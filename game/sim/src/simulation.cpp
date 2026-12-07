@@ -48,10 +48,13 @@ void Simulation::release(ObstacleId obstacle) noexcept {
     if (!obstacle.is_valid()) {
         return;
     }
-    if (auto* const free = std::ranges::find(current_.ghosts, ObstacleId{});
-        free != current_.ghosts.end() &&
-        std::ranges::find(current_.ghosts, obstacle) == current_.ghosts.end()) {
-        *free = obstacle;
+    if (std::ranges::find(current_.ghosts, obstacle) == current_.ghosts.end()) {
+        for (ObstacleId& slot : current_.ghosts) {
+            if (!slot.is_valid()) {
+                slot = obstacle;
+                break;
+            }
+        }
     }
     if (current_.flight.held && current_.blocker.obstacle == obstacle) {
         current_.flight.held = false;

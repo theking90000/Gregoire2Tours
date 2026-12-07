@@ -69,6 +69,14 @@ TEST_CASE("plane attitude: a move refused at the edge jolts the wings towards it
     CHECK(attitude.bank() < -0.05f);
 }
 
+TEST_CASE("plane attitude: a bump against an obstacle jolts the wings the same way (C06)") {
+    view::PlaneAttitude attitude;
+    attitude.jolt(-1.0f); // hit on its right
+    attitude.update({}, 0, Command::Left, 0.05f);
+    CHECK(attitude.bank() < -0.05f);
+    CHECK(attitude.pitch() > 0.0f);
+}
+
 TEST_CASE("plane attitude: frozen during a pause") {
     view::PlaneAttitude attitude;
     attitude.update({}, 0, Command::Left, 0.0f);

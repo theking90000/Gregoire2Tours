@@ -35,11 +35,15 @@ const params = new URLSearchParams(location.search);
 const forceWebGL2 = params.has("webgl2");
 
 // Launch options for the game's main() (app/main.cpp reads and checks them):
-// `?start_km=100` starts the flight 100 km from the world's origin.
+// `?start_km=100` starts the flight 100 km from the world's origin;
+// `?invincible` lets the plane through everything (contacts are logged).
 const gameArguments: string[] = [];
 const startKm = params.get("start_km");
 if (startKm !== null) {
   gameArguments.push(`--start-km=${startKm}`);
+}
+if (params.has("invincible")) {
+  gameArguments.push("--invincible");
 }
 
 async function loadGame(): Promise<CreateGame> {

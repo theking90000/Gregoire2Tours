@@ -1,3 +1,4 @@
+#include <g2t/anim/ease.hpp>
 #include <g2t/core/asset_id.hpp>
 #include <g2t/core/math.hpp>
 #include <g2t/sim/demo_scenery.hpp>
@@ -11,8 +12,6 @@
 namespace g2t::view {
 
 namespace {
-
-constexpr AssetId kPlane = asset_id("plane.airliner");
 
 // The light and the sky of the demo, after the gallery (tools/gallery):
 // ambient 0.45 and a white sun of 0.6 from the front left, above; the
@@ -180,7 +179,15 @@ void SceneView::render(const sim::Simulation& simulation, anim::StateBlend blend
 
     // The animations follow the time played: they freeze during a pause.
     const Seconds play_time = blend(previous.play_time, current.play_time);
-    const f32     dt =
+    if (last_play_time_ && play_time < *last_play_time_) {
+        // A new game: its plane starts afresh.
+        attitude_ = PlaneAttitude{attitude_.settings()};
+        camera_   = RunnerCamera{camera_.settings()};
+        edge_bumps_.reset();
+        side_bumps_.reset();
+        last_play_time_.reset();
+    }
+    const f32 dt =
         last_play_time_ ? static_cast<f32>(std::fmax(play_time - *last_play_time_, 0.0)) : 0.0f;
     last_play_time_ = play_time;
 
@@ -189,6 +196,12 @@ void SceneView::render(const sim::Simulation& simulation, anim::StateBlend blend
         camera_.shake(flight.last_bump == sim::Command::Left ? 1.0f : -1.0f);
     }
     edge_bumps_ = flight.edge_bumps;
+    if (side_bumps_ && *side_bumps_ != flight.side_bumps) {
+        // Thrown away from what it hit: jolted towards it.
+        attitude_.jolt(-flight.last_side_bump);
+        camera_.shake(-flight.last_side_bump);
+    }
+    side_bumps_ = flight.side_bumps;
 
     // The camera does not follow the impact with the wall: the plane is
     // seen leaving its lane.
@@ -201,11 +214,21 @@ void SceneView::render(const sim::Simulation& simulation, anim::StateBlend blend
     const Mat4 view_projection = rig.camera.view_projection(clip_depth_);
     list_.begin(Frustum::from(view_projection, clip_depth_));
 
-    if (const ModelRef model = models_.find(kPlane); model.mesh != gfx::kNoMesh) {
+    if (const ModelRef model = models_.find(kPlaneModel); model.mesh != gfx::kNoMesh) {
+        Quat  rotation = attitude_.rotation();
+        Vec3d centre   = plane;
+        if (context.crash) {
+            // The dive: nose down, a roll, down towards the floor.
+            const f32 t = anim::ease(anim::Ease::QuadOut, clamp(*context.crash, 0.0f, 1.0f));
+            const f32 sink =
+                clamp(static_cast<f32>(plane.y) - floor_y - 2.0f, 0.0f, crash_settings_.max_sink);
+            rotation = rotation *
+                       flight_rotation(crash_settings_.bank * t, crash_settings_.pitch * t, 0.0f);
+            centre.y -= static_cast<f64>(sink * t);
+        }
         // The model's origin is at its base: place it so that the plane
         // turns around its centre, where the simulation puts it.
-        const Quat rotation = attitude_.rotation();
-        add(model, plane + (rotation * Vec3{0.0f, -model.bounds.center.y, 0.0f}), rotation,
+        add(model, centre + (rotation * Vec3{0.0f, -model.bounds.center.y, 0.0f}), rotation,
             rig.eye);
     }
 

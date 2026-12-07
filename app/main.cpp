@@ -9,9 +9,11 @@
 #include <g2t/platform/display.hpp>
 #include <g2t/platform/file.hpp>
 #include <g2t/platform/loading_screen.hpp>
+#include <g2t/rules/game.hpp>
 #include <g2t/sim/controls.hpp>
 #include <g2t/sim/demo_scenery.hpp>
 #include <g2t/sim/simulation.hpp>
+#include <g2t/view/collision_shapes.hpp>
 #include <g2t/view/scene_view.hpp>
 
 #include <algorithm>
@@ -32,12 +34,15 @@ constexpr u64 kSeed = 0x6772'6567'3274'6f75; // "greg2tou"
 // the way to check what a device really sends.
 constexpr bool kLogInput = false;
 
-// Launch options. Natively: `g2t --start-km=100` (`just dev --start-km=100`);
-// in the browser, `?start_km=100` in the URL (web/src/main.ts passes it on).
+// Launch options. Natively: `g2t --start-km=100 --invincible`
+// (`just dev --start-km=100 --invincible`); in the browser,
+// `?start_km=100&invincible` in the URL (web/src/main.ts passes them on).
 struct Options {
     // Provisional (C01): where the flight starts, in kilometres, to see the
     // scene far from the world's origin (rendering precision, decision 7).
     f64 start_km = 0.0;
+    // The plane goes through everything; contacts are logged (C06).
+    bool invincible = false;
 };
 
 // `argument`'s value after `prefix`, if it is a number in [low, high].
@@ -62,7 +67,9 @@ template <typename T>
     // The first argument is the program.
     for (const std::string_view argument :
          arguments.subspan(std::min<usize>(1, arguments.size()))) {
-        if (argument.starts_with(kStartKm)) {
+        if (argument == "--invincible") {
+            options.invincible = true;
+        } else if (argument.starts_with(kStartKm)) {
             if (const auto km = parse_number(argument, kStartKm, 0.0, kMaxKm)) {
                 options.start_km = *km;
             } else {
@@ -111,13 +118,14 @@ private:
     bool pressed_ = false;
 };
 
-class Game final : public platform::Application {
+class App final : public platform::Application {
 public:
-    explicit Game(const Options& options)
-        : simulation_{kSeed, sim::FlightSettings{}, options.start_km * 1000.0,
-                      sim::Environment{.ground = &ground_}} {
+    explicit App(const Options& options) : options_(options) {
         if (options.start_km > 0.0) {
             log::info("flight: starts at {:.3f} km", options.start_km);
+        }
+        if (options.invincible) {
+            log::info("rules: invincible, contacts are only logged");
         }
         // Natively, G2T_NETWORK_LATENCY_MS / G2T_NETWORK_KBPS make files
         // arrive like slow downloads: the way to watch the loading.
@@ -129,35 +137,41 @@ public:
         }
     }
 
-    void init() override { graphics_.emplace(simulation_.settings().lanes); }
+    void init() override { graphics_.emplace(flight_settings_.lanes); }
 
     void frame(Seconds frame_time, Seconds now, const input::EventQueue& events) override {
-        // Where the simulation virtually is before and after this frame: the
-        // frame's input events are spread over that span.
-        const Seconds sim_begin = simulation_.current().time + clock_.accumulated();
-        const u32     steps     = clock_.advance(frame_time);
-        const Seconds sim_end = simulation_.current().time +
-                                static_cast<Seconds>(steps) * clock_.step() + clock_.accumulated();
-        command_clock_.begin_frame(now, sim_begin, sim_end);
-
         input_log_.write(events);
         load_assets(now);
+        start_game();
+
+        // Where the game virtually is before and after this frame: the
+        // frame's input events are spread over that span. Before the game
+        // exists (loading), they are dropped.
+        const Seconds game_time = game_ ? game_->state().time : 0.0;
+        const Seconds sim_begin = game_time + clock_.accumulated();
+        const u32     steps     = clock_.advance(frame_time);
+        const Seconds sim_end =
+            game_time + static_cast<Seconds>(steps) * clock_.step() + clock_.accumulated();
+        command_clock_.begin_frame(now, sim_begin, sim_end);
+
         for (const input::Event& event : events) {
-            if (const auto command = controls_.feed(event)) {
+            if (const auto command = controls_.feed(event); command && game_) {
                 const Seconds time = command_clock_.to_sim_time(event.time);
                 if constexpr (kLogInput) {
-                    log::info("command {:.3f} {} (sim {:.3f})", event.time, sim::name(*command),
+                    log::info("command {:.3f} {} (game {:.3f})", event.time, sim::name(*command),
                               time);
                 }
-                if (!simulation_.push({.command = *command, .time = time})) {
+                if (!game_->push({.command = *command, .time = time})) {
                     log::warning("input: too many pending commands, {} dropped",
                                  sim::name(*command));
                 }
             }
         }
 
-        for (u32 i = 0; i < steps; ++i) {
-            simulation_.step(clock_.step());
+        if (game_) {
+            for (u32 i = 0; i < steps; ++i) {
+                game_->step(clock_.step());
+            }
         }
 
         if (!graphics_) {
@@ -167,13 +181,15 @@ public:
         scene.update(library_); // before the pass: models that arrived go to the GPU
         device.begin_frame(scene.clear_color());
         // The first screen waits for the essential assets.
-        if (library_.startup_state() == assets::LoadState::Ready) {
-            scene.render(simulation_, anim::StateBlend{clock_.alpha()},
+        if (const rules::Game* const game = game_ ? &*game_ : nullptr) {
+            const anim::StateBlend blend{clock_.alpha()};
+            scene.render(game->simulation(), blend,
                          {
                              .aspect     = platform::aspect_ratio(),
                              .safe       = platform::safe_rect(),
                              .frame_time = frame_time,
                              .now        = now,
+                             .crash      = crash_progress(*game, blend),
                          });
         }
         device.end_frame();
@@ -182,6 +198,49 @@ public:
     void shutdown() override { graphics_.reset(); }
 
 private:
+    // The game starts once the catalog is in: the collisions need its
+    // shapes (C06).
+    void start_game() {
+        if (game_ || library_.startup_state() != assets::LoadState::Ready) {
+            return;
+        }
+        const assets::Catalog* const catalog = library_.catalog();
+        if (catalog == nullptr) {
+            return;
+        }
+        shapes_ = view::collision_shapes(*catalog, view::kPlaneModel);
+        if (!shapes_) {
+            return; // logged; the game cannot be played without them
+        }
+        obstacles_.emplace(shapes_->table, flight_settings_.lanes);
+        game_.emplace(kSeed, flight_settings_,
+                      sim::Environment{
+                          .ground    = &ground_,
+                          .obstacles = &*obstacles_,
+                          .shapes    = &shapes_->table,
+                      },
+                      sim::CollisionSettings{.plane_box = shapes_->plane_box},
+                      rules::RulesSettings{.invincible = options_.invincible},
+                      options_.start_km * 1000.0);
+    }
+
+    // The crash animation's progress for the view.
+    [[nodiscard]] static std::optional<f32> crash_progress(const rules::Game& game,
+                                                           anim::StateBlend   blend) noexcept {
+        const rules::GameState& state    = game.state();
+        const rules::GameState& previous = game.previous();
+        if (state.phase == rules::Phase::Over) {
+            return 1.0f;
+        }
+        if (state.phase != rules::Phase::Crashing) {
+            return std::nullopt;
+        }
+        const Seconds played = previous.phase == rules::Phase::Crashing
+                                   ? blend(previous.phase_time, state.phase_time)
+                                   : state.phase_time;
+        return static_cast<f32>(played / game.settings().crash_time);
+    }
+
     // Startup loading: progress on the browser's loading screen (logged
     // natively by the library), which closes once the essentials are in.
     // The other models then stream in the background (logged as they come).
@@ -201,14 +260,18 @@ private:
         }
     }
 
-    // Provisional (C05): the street and the test ramps, until the world (C07).
-    // Before the simulation, which rides on it.
-    sim::DemoGround   ground_;
-    sim::Simulation   simulation_;
-    FixedStepClock    clock_;
-    sim::CommandClock command_clock_;
-    sim::Controls     controls_;
-    InputLog          input_log_;
+    Options             options_;
+    sim::FlightSettings flight_settings_;
+    // Provisional (C05, C06): the street, the test ramps and the demo's
+    // obstacles, until the world (C07). Before the game, which rides on them.
+    sim::DemoGround                      ground_;
+    std::optional<view::CollisionShapes> shapes_;
+    std::optional<sim::DemoObstacles>    obstacles_;
+    std::optional<rules::Game>           game_; // once the catalog is in
+    FixedStepClock                       clock_;
+    sim::CommandClock                    command_clock_;
+    sim::Controls                        controls_;
+    InputLog                             input_log_;
 
     platform::FileLoader    files_;
     assets::Library         library_{files_};
@@ -231,6 +294,6 @@ private:
 int main(int argc, char* argv[]) {
     const Options options = parse_options({argv, static_cast<usize>(argc)});
     // Static: in the browser main() returns before the first frame.
-    static Game game{options};
-    return platform::run({}, game);
+    static App app{options};
+    return platform::run({}, app);
 }

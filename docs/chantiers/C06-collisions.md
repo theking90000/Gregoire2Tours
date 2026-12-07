@@ -154,6 +154,25 @@ implémentée proprement. D'où :
 16. **Catalogue en version 2** (le format de `collision` change) : `just assets`
     réécrit `catalog.json`, rien d'autre à migrer.
 
+### Précisions en réalisation (T3, T4, 2026-12-07)
+
+17. **En « prêt », le premier ordre lance la partie** : un déplacement (flèche,
+    glissement) lance et s'applique aussitôt ; `Action` lance seulement ; la pause
+    (perte de focus comprise) ne lance rien. *À confirmer par l'utilisateur.*
+18. **La vue ne dépend pas de `rules`** (graphe §3 : `view → sim`) : l'app lui passe
+    la progression du crash (`FrameContext::crash`). Pendant le crash et la fin, la
+    simulation n'avance plus : l'avion plonge (nez bas, roulis, s'enfonce vers le sol)
+    mais la caméra reste figée, sans secousse (elle suit le temps de jeu). Animation
+    provisoire, les effets sont à C18.
+19. **Une paroi peut renvoyer l'avion dans le flanc d'un obstacle** : ordre vers la
+    paroi pendant qu'il est retenu contre une face → heurt de paroi, l'avion sort de
+    la face, puis revient dans le flanc de l'obstacle → deuxième heurt, fin de partie
+    (testé). Logique mais sévère : à juger à la pause. *À confirmer par
+    l'utilisateur.*
+20. **Le jeu démarre quand le catalogue est chargé** : avant, les ordres sont
+    ignorés (l'écran de chargement est encore là). La classe de l'app s'appelle
+    désormais `App` (plus de collision de nom avec `rules::Game`).
+
 ## Conception
 
 Note de conception de T1 (2026-12-07), à valider avant d'écrire le code (pause ⏸).
@@ -879,6 +898,23 @@ for (const sim::Contact& contact : simulation.current().contacts.view()) { /* ru
   `CollisionShapes { ShapeTable table; Box plane_box; }` : les bâtiments et obstacles du
   catalogue, et la boîte de l'avion recentrée.
 
+### À l'écran — `view`, `app`, galerie (T4)
+
+- `view::FrameContext::crash` : progression du crash, 0 à 1 (1 en fin de partie),
+  `nullopt` en vol ; `view::CrashSettings` (tangage −40°, roulis 30°, enfoncement
+  12 m au plus, jamais sous le sol) ; `view::kPlaneModel`.
+- `PlaneAttitude::jolt(towards)` : l'à-coup d'un heurt (paroi ou flanc d'obstacle) ;
+  la vue le déclenche à chaque nouveau `Flight::side_bumps`, avec la secousse de
+  caméra.
+- Une simulation qui recommence (nouvelle partie : son temps de jeu repart de 0)
+  remet à zéro l'attitude, la caméra et les compteurs de heurts de la vue.
+- App : `rules::Game` créé quand le catalogue est prêt, avec
+  `view::collision_shapes` et `sim::DemoObstacles` ; options `--invincible` (natif)
+  et `?invincible` (web).
+- Galerie : boîtes de collision en fil de fer rouge sur chaque modèle (cartes et vue
+  agrandie, avion de référence compris) et dans la vue couloirs (case « Boîtes de
+  collision ») ; `collisionBoxes(variant.collision)` dans `tools/gallery/render.js`.
+
 ### Règles de partie — `g2t/rules/game.hpp` (namespace `g2t::rules`, nouveau module `game/rules`, T3)
 
 `rules → core, sim` pour l'instant (`world` n'existe pas encore). Le module possède la
@@ -889,7 +925,7 @@ simulation et décide de ce qui compte.
   (`Action` après `restart_guard` relance une partie). `Ending` : `None`, `Crash`,
   `Bumps`. `name(phase)`, `name(ending)`.
 - `RulesSettings` : `grace_time` 0,15 s (9 pas), `bump_window` 8 s, `bump_slowdown`
-  0,15, `slowdown_recovery` 2 s, `crash_time` 1,5 s, `restart_guard` 0,3 s,
+  0,15, `slowdown_recovery` 2 s, `crash_time` 1,5 s, `restart_guard` 0,5 s,
   `invincible`.
 - `Score` { `distance`, `multiplier` = 1 ; `points()` }.
 - `GameState` (copiable trivialement, précédent et courant comme la simulation) :
@@ -940,7 +976,7 @@ if (game.state().phase == rules::Phase::Crashing) { /* la vue joue le crash */ }
   score = distance × multiplicateur, relance, pause. *(critère : tests sans rendu
   de chaque transition, de la tolérance (ordre juste à temps, juste trop tard) et
   du déterminisme d'une partie rejouée)*
-- [ ] T4 — **À l'écran** (`view`, `app`) : rebond au heurt, crash simple, avion figé
+- [x] T4 — **À l'écran** (`view`, `app`) : rebond au heurt, crash simple, avion figé
   en « prêt » et en « fin », relance au tap ou à Espace, option `--invincible` ;
   boîtes de l'avion et des obstacles visibles dans la vue couloirs de la galerie.
   *(critère : `just dev` et `just web` (WebGPU et WebGL2) ; une partie complète
@@ -994,3 +1030,17 @@ if (game.state().phase == rules::Phase::Crashing) { /* la vue joue le crash */ }
   dessous, boîte de l'avion dans le catalogue, `AssetId` dans `core`,
   `Command::Action`, `collision` en liste). Espace = action **à titre provisoire**,
   à revoir avec C12/C13. Suite : T2 à T4.
+- 2026-12-07 — T2 à T4 faites (commits « Add swept box collisions to the simulation »,
+  « Add the rules module… », « Show bumps and crashes… »). Fait : collisions dans
+  `sim` (test balayé, faces, avion retenu, rebond de côté, flancs de toit, obstacles
+  mobiles, catalogue v2 à plusieurs boîtes, `AssetId` dans `core`) ; module `rules`
+  (phases, heurts et ralentissement, deux heurts en 8 s, délai de grâce 0,15 s,
+  score, relance, invincible) ; `Command::Action` (tap, Espace provisoire, Entrée) ;
+  à l'écran : à-coup au heurt, plongeon au crash, relance, `--invincible`, boîtes dans
+  la galerie. Décisions 14 à 20, dont 14, 15, 17 et 19 à confirmer. Pièges : un
+  `std::ranges::find` sur `std::array` rend un pointeur avec la libc++ native mais un
+  itérateur enveloppé avec Emscripten (ne pas écrire `auto*`) ; les tests des outils
+  mesurent les modèles non recentrés (les boîtes de collision sont dans le repère
+  recentré de `fitModel`) ; ne pas lancer la fenêtre native pendant que l'utilisateur
+  tape (elle prend le focus et reçoit ses touches). Reste : pause ⏸ de validation,
+  puis T5 (réglages) et T6 (documentation).

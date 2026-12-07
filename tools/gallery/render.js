@@ -35,6 +35,25 @@ export async function loadModel(file) {
   return { object: gameMaterials(gltf.scene), bytes: bytes.byteLength };
 }
 
+/**
+ * The collision boxes of a catalog variant (`variant.collision`, in the
+ * model's coordinates) as red wireframes, to add to the model so that they
+ * follow it. Tagged `userData.collision` to show or hide them.
+ */
+export function collisionBoxes(boxes) {
+  const group = new THREE.Group();
+  group.userData.collision = true;
+  const material = new THREE.LineBasicMaterial({ color: 0xd23c3c, depthTest: false, transparent: true, opacity: 0.85 });
+  for (const { min, max } of boxes ?? []) {
+    const size = max.map((v, a) => v - min[a]);
+    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(...size)), material);
+    edges.position.set(...min.map((v, a) => v + size[a] / 2));
+    edges.renderOrder = 1;
+    group.add(edges);
+  }
+  return group;
+}
+
 /** The catalog of assets/catalog.json. */
 export async function loadCatalog() {
   return (await fetch("/assets/catalog.json", { cache: "no-store" })).json();

@@ -6,7 +6,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { MODELS } from "../assets/models.mjs";
 import { LIMITS, resolveModels } from "../assets/model-list.mjs";
 import { PALETTE } from "../assets/modeling/palette.mjs";
-import { GROUND, loadModel, makeScene } from "./render.js";
+import { GROUND, collisionBoxes, loadModel, makeScene } from "./render.js";
 
 const REFERENCE = "plane.airliner"; // shown beside every other model
 const TURN_SPEED = 0.35; // rad/s
@@ -81,6 +81,15 @@ function buildStage(model, reference) {
 
 const nf = (x, digits = 1) => x.toLocaleString("fr-FR", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
+/** "la boîte englobante", or how many boxes were set by hand. */
+function collisionText(variant) {
+  const boxes = variant.collision ?? [];
+  const same = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 1e-3);
+  if (boxes.length === 1 && same(boxes[0].min, variant.bounds.min) && same(boxes[0].max, variant.bounds.max))
+    return "la boîte englobante";
+  return `${boxes.length} boîte${boxes.length > 1 ? "s" : ""} réglée${boxes.length > 1 ? "s" : ""}`;
+}
+
 function cardInfo(item) {
   const { entry, variant, listed, bytes } = item;
   const size = variant.bounds.max.map((v, a) => v - variant.bounds.min[a]);
@@ -98,7 +107,7 @@ function cardInfo(item) {
     <div><span class="${over ? "over" : ""}">${variant.triangles} triangles</span>
       <span class="muted">/ ${budget ?? "?"} conseillés</span>${over ? ' <span class="over">au-dessus du plafond</span>' : ""} · ${nf(bytes / 1024)} Ko</div>
     <div>${size.map((v) => nf(v)).join(" × ")} m <span class="muted">(largeur × hauteur × longueur)</span></div>
-    ${variant.collision ? `<div class="muted">collision réglée</div>` : ""}
+    <div class="muted">collision : ${collisionText(variant)} <span style="color:#d23c3c">(en rouge)</span></div>
     ${params}`;
 }
 
@@ -230,6 +239,8 @@ async function main() {
     setStatus(`Pas encore dans le catalogue (lancer just assets) : ${missing.map((l) => l.silhouette).join(", ")}`);
 
   const loaded = await Promise.all(items.map((item) => loadModel(item.variant.file).catch((error) => ({ error }))));
+  // Each model carries its collision boxes (C06), the reference plane's included.
+  loaded.forEach((model, i) => model.object?.add(collisionBoxes(items[i].variant.collision)));
   const referenceIndex = items.findIndex((i) => i.entry.id === REFERENCE);
   const reference = loaded[referenceIndex]?.object ?? null;
 

@@ -50,6 +50,10 @@ public:
     // wings. `dt`: the animation's time step (zero during a pause).
     void update(Vec2 velocity, u32 edge_bumps, sim::Command last_bump, f32 dt) noexcept;
 
+    // The jolt of a bump: the wall's, or the side of an obstacle (C06).
+    // `towards`: where the plane hit, +1 its left (+x), -1 its right.
+    void jolt(f32 towards) noexcept;
+
     [[nodiscard]] f32 bank() const noexcept { return bank_.value; }
     [[nodiscard]] f32 pitch() const noexcept { return pitch_.value; }
     [[nodiscard]] f32 yaw() const noexcept { return yaw_.value; }

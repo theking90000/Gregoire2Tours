@@ -61,8 +61,11 @@ void insert(std::array<ObstacleId, 4>& ids, ObstacleId id) noexcept {
     if (contains(ids, id)) {
         return;
     }
-    if (auto* const free = std::ranges::find(ids, ObstacleId{}); free != ids.end()) {
-        *free = id;
+    for (ObstacleId& slot : ids) {
+        if (!slot.is_valid()) {
+            slot = id;
+            return;
+        }
     }
 }
 

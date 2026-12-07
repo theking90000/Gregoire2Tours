@@ -8,7 +8,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { LANES, LANE_RANGES, laneX, poses } from "../assets/lanes.mjs";
 import { DEFAULTS as CRANE } from "../assets/families/obstacle-crane.mjs";
 import { PALETTE } from "../assets/modeling/palette.mjs";
-import { GROUND, loadCatalog, loadModel, makeScene } from "./render.js";
+import { GROUND, collisionBoxes, loadCatalog, loadModel, makeScene } from "./render.js";
 
 const $ = (selector) => document.querySelector(selector);
 const STATE_KEY = "g2t-lanes-c05";
@@ -205,6 +205,12 @@ function layout() {
         scenery.add(object);
       }
 
+  // The collision boxes (C06), on every model that carries them.
+  const showBoxes = $("#boxes").checked;
+  world.traverse((object) => {
+    if (object.userData.collision) object.visible = showBoxes;
+  });
+
   $("#values").textContent = [
     `Couloirs : x = ${laneX(grid, 0)}, ${laneX(grid, 1)}, ${laneX(grid, 2)} m`,
     `Hauteurs (centre de l'avion, au-dessus de la rue) : ${poses(grid).map((p) => `${POSE_NAMES[p.name]} ${p.y}`).join(", ")} m`,
@@ -270,6 +276,7 @@ function setScenery(visible) {
   layout();
 }
 $("#scenery").addEventListener("change", layout);
+$("#boxes").addEventListener("change", layout);
 $("#camera").addEventListener("click", () => {
   setScenery(true);
   gameCamera();
@@ -301,11 +308,16 @@ function frame() {
 
 async function main() {
   const catalog = await loadCatalog();
-  const files = new Map(catalog.assets.flatMap((entry) => entry.variants.map((v) => [v.silhouette, v.file])));
+  const variants = new Map(catalog.assets.flatMap((entry) => entry.variants.map((v) => [v.silhouette, v])));
+  const files = new Map([...variants].map(([name, v]) => [name, v.file]));
   const wanted = new Set(["plane.airliner", ...SECTION.map((s) => s.silhouette), ...SCENERY]);
   const missing = [...wanted].filter((name) => !files.has(name));
   if (missing.length) $("#status").textContent = `Absents du catalogue : ${missing.join(", ")}`;
-  const loaded = await Promise.all([...wanted].filter((n) => files.has(n)).map(async (name) => [name, (await loadModel(files.get(name))).object]));
+  const loaded = await Promise.all([...wanted].filter((n) => files.has(n)).map(async (name) => {
+    const { object } = await loadModel(files.get(name));
+    object.add(collisionBoxes(variants.get(name).collision));
+    return [name, object];
+  }));
   models = Object.fromEntries(loaded);
   // A small screen in portrait starts with the panel folded.
   if (window.innerWidth < 600) $("#toggle").click();

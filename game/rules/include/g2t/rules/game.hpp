@@ -53,7 +53,7 @@ struct RulesSettings {
     Seconds crash_time = 1.5;
     // Action only plays again this long after the game is over: a tap in a
     // panic at the crash never restarts at once.
-    Seconds restart_guard = 0.3;
+    Seconds restart_guard = 0.5;
     // `--invincible`: contacts are counted and logged, the game never ends.
     bool invincible = false;
 };
