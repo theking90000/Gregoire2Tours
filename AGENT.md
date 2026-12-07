@@ -30,7 +30,9 @@ décrit ici repart de zéro (ne rien en reprendre, l'historique git suffit).
 
 **Échafaudage en place** — build natif + web, tests, coque web, entrées unifiées, et le
 **rendu 3D** (C01) avec une **scène de démonstration** provisoire (l'avion sur la grille
-3 × 3, un décor répétitif qui défile) sur tous les backends :
+3 × 3, un décor répétitif qui défile) sur tous les backends (natif Metal, WebGPU,
+WebGL2), dessinée **relativement à la caméra** (précise loin de l'origine, testé à
+100 et 1 000 km) :
 
 | Module | Contenu actuel |
 |---|---|
@@ -40,7 +42,7 @@ décrit ici repart de zéro (ne rien en reprendre, l'historique git suffit).
 | `platform` | `platform::run(WindowConfig, Application&)` sur sokol_app, `aspect_ratio()` ; traduit les événements sokol_app en `input::Event` horodatés, livrés à `Application::frame` ; zone sûre (`safe_area()`, `safe_rect()`, simulée en natif par `G2T_SAFE_AREA`) ; lecture de fichiers asynchrone (`FileLoader`, disque ou `fetch`) ; écran de chargement du navigateur (`LoadingScreen`) ; pont web `src/web/bridge.cpp` (visibilité de l'onglet, zone sûre, progression du chargement) ; voir la fiche [C21](docs/chantiers/C21-bord-a-bord.md) |
 | `assets` | lecture des `.glb` en maillage CPU (`load_glb` → `assets::Mesh` : sommets position/normale/couleur, indices, boîte englobante ; meshopt et quantification décodés, cgltf + meshoptimizer) ; catalogue JSON validé (`Catalog`, `AssetId`, yyjson) ; chargement au démarrage du catalogue, des silhouettes et des modèles indispensables, puis des autres en arrière-plan par priorité (`Library`, `StreamQueue`) ; voir la fiche [C02](docs/chantiers/C02-assets.md) |
 | `gfx` | `gfx::Device` (contexte sokol_gfx, MSAA 4×, profondeur, swapchain jamais sRGB), `gfx::Resource` (RAII sur les ids sokol), couleurs linéaires (`gfx::Color`, `srgb()`), maillages GPU (`MeshStore`), copies relatives à la caméra (`Transform`, `Instance`), `Camera`, liste de rendu (`DrawList` : culling, regroupement), `SceneRenderer` (shader `lit.glsl` : soleil, ambiance ciel/sol, brouillard, ciel en dégradé, sRGB en sortie) ; voir la fiche [C01](docs/chantiers/C01-rendu.md) |
-| `sim` | `sim::Simulation` squelette : états précédent/courant pour l'interpolation, ordres horodatés (`push`) appliqués au pas fixe, pause ; ordres de jeu `sim::Command`, table touches/gestes `sim::Controls`, `CommandClock` ; grille de vol `sim/lanes.hpp` ; `sim::DemoFlight` et motif du décor (**provisoires**, C01) |
+| `sim` | `sim::Simulation` squelette : états précédent/courant pour l'interpolation, ordres horodatés (`push`) appliqués au pas fixe, pause ; ordres de jeu `sim::Command`, table touches/gestes `sim::Controls`, `CommandClock` ; grille de vol `sim/lanes.hpp` ; `sim::DemoFlight` (départ réglable : `Simulation(seed, start)`, option `--start-km`) et motif du décor (**provisoires**, C01) |
 | `view` | `view::SceneView` (scène de démonstration : avion lissé de case en case, caméra de poursuite `chase_camera` adaptée au portrait et à la zone sûre, décor, sol, ciel), `ModelCache` (silhouette puis modèle), `RenderStatsLog` (statistiques au journal) |
 
 Restent à créer, selon §3–4 : `audio`, `world`, `rules`, `ui`, Dear ImGui. Un module se crée en ajoutant son dossier et son `add_subdirectory()` dans le
@@ -186,7 +188,7 @@ appelant.
 | Matrices `Mat4` (`translation`, `rotation`, `look_at`, `perspective` avec décalage optique `lens_shift`) | `g2t/core/math/mat4.hpp` |
 | Rectangle `Rect` (`size`, `center`, `contains`), écran entier normalisé `kUnitRect` | `g2t/core/math/rect.hpp` |
 | Boîte alignée sur les axes `Box` (`size`, `center`, `half_extents`, `contains`), `kEmptyBox`, `enclose` (point ou boîte) ; `min` / `max` composante par composante | `g2t/core/math/box.hpp`, `g2t/core/math/vec.hpp` |
-| Position du monde en double précision (`Vec3d`), ramenée en `f32` relative à la caméra (`relative_to`) : rendu loin de l'origine sans tremblement | `g2t/core/math/vec3d.hpp` |
+| Position du monde en double précision (`Vec3d`), ramenée en `f32` relative à la caméra (`relative_to`) : rendu loin de l'origine sans tremblement (**tout ce qui va au GPU passe par là** ; preuve : `tests/view/long_distance_tests.cpp`) | `g2t/core/math/vec3d.hpp` |
 | Sphère englobante (`Sphere`, `bounding_sphere(Box)`) ; frustum d'une matrice vue-projection (`Frustum::from`, `Plane`) et test de visibilité (`intersects`) | `g2t/core/math/sphere.hpp`, `g2t/core/math/frustum.hpp` |
 | Tout ce qui précède d'un coup | `g2t/core/math.hpp` |
 | Courbes d'accélération (`Ease`, `CubicBezier`) | `g2t/anim/ease.hpp` |
@@ -207,12 +209,14 @@ appelant.
 | File de téléchargement par priorité avec limite de téléchargements simultanés, sans allocation (`StreamQueue`) | `g2t/assets/stream_queue.hpp` |
 | Écran de chargement du navigateur : progression, fermeture, erreur (`LoadingScreen`, sans effet en natif) | `g2t/platform/loading_screen.hpp` |
 | Lire un fichier sans bloquer (disque en natif, `fetch` sur le web), progression, erreurs lisibles (`FileLoader`, `default_asset_root()`) ; réseau lent simulé en natif (`SimulatedNetwork`, `G2T_NETWORK_LATENCY_MS`, `G2T_NETWORK_KBPS`) | `g2t/platform/file.hpp` |
+| Contexte de rendu `gfx::Device` (MSAA, profondeur, `clip_depth()`, `begin_frame` / `end_frame`) ; ressource GPU possédée, détruite à la fin de vie (`gfx::Resource`, RAII sur les ids sokol) | `g2t/gfx/device.hpp`, `g2t/gfx/resource.hpp` |
 | Couleur linéaire `gfx::Color`, depuis un code hex sRGB (`gfx::srgb(0xA3D18F)`), conversions `linear_to_srgb` / `srgb_to_linear` / `encode_srgb` | `g2t/gfx/color.hpp` |
 | Maillages sur le GPU (`gfx::MeshStore`, `MeshId`, `gfx::Vertex` = disposition d'`assets::Vertex`) ; copie placée relativement à la caméra (`Transform` → `Instance`, `to_instance`) ; caméra à l'origine (`gfx::Camera`, `view_projection`) | `g2t/gfx/mesh.hpp`, `g2t/gfx/instance.hpp`, `g2t/gfx/camera.hpp` |
 | Liste de rendu d'une frame : culling, regroupement par maillage, sans allocation, dépassement compté (`gfx::DrawList`, `DrawBatch`, `DrawStats`) | `g2t/gfx/draw_list.hpp` |
 | Dessiner le monde 3D : lumière (`Lighting`), ciel (`Sky`), brouillard (`Fog`), un appel instancié par maillage puis le ciel (`gfx::SceneRenderer`, `FrameParams`, `RenderCounters`) ; shader `shaders/lit.glsl` | `g2t/gfx/scene_renderer.hpp` |
 | Modèles de la `Library` sur le GPU : silhouette d'abord, vrai modèle à son arrivée, quelques envois par frame (`view::ModelCache`, `find(id, variante)` → `ModelRef`) ; envoi vers `gfx::MeshStore` sans conversion (`StoreUploader`) | `g2t/view/model_cache.hpp` |
 | Statistiques de rendu au journal toutes les 5 s (images/s, temps de frame, appels de dessin, objets, triangles ; alerte au-delà du budget) (`view::RenderStatsLog`, `RenderSummary`) | `g2t/view/render_stats.hpp` |
+| *Provisoire (C01)* — caméra de poursuite de la démo (`view::chase_camera` : derrière et au-dessus de l'avion, adaptée au portrait et à la zone sûre, `Vec3d` de l'œil + `gfx::Camera`), à remplacer par C05 | `g2t/view/chase_camera.hpp` |
 | *Provisoire (C01)* — vol de démonstration (`sim::DemoFlight` : distance, case) et motif répétitif du décor (`for_each_demo_object`, `DemoKind`), à remplacer par C05/C07 | `g2t/sim/demo_flight.hpp` |
 | Assertions, logs | `g2t/core/assert.hpp`, `g2t/core/log.hpp` |
 | *Outils (JS)* — construire un modèle 3D par programme : formes (`box`, `cylinder`, `extrude`, `prism`, `beam`, `lathe`, `repeat`), `Mesh` (déplacer, tourner, fusionner), faces plates et couleurs de sommets (`toArrays`), écriture `.glb` optimisée (`writeMesh`, `writeGlb`) | `tools/assets/modeling/` |
@@ -338,6 +342,20 @@ private:
   sokol-shdc est téléchargé par CMake (commit et SHA-256 figés dans
   `cmake/Shaders.cmake`). Les uniforms sont manipulés via les structs C++ générées.
 - Chaque shader doit fonctionner sur **les deux backends web** (WebGPU et WebGL2).
+- **Shaders du monde** (`shaders/lit.glsl`, C01) : programme `lit` (maillages éclairés,
+  instanciés) et programme `sky` (dégradé plein écran, dessiné après les objets).
+  - **Couleurs en linéaire** partout (couleurs de sommets, `gfx::Color`, `gfx::srgb()`
+    pour un code hex choisi à l'œil) ; la **conversion sRGB** est la dernière ligne de
+    chaque fragment shader (`encode_output`, avec l'exposition), sur les trois
+    backends : la swapchain n'est **jamais** sRGB. Ne jamais convertir ailleurs.
+  - **Lumière en un bloc** : `@block lighting` (soleil, ambiance ciel/sol, ciel,
+    brouillard, exposition), rempli depuis `gfx::Lighting`, `gfx::Sky`, `gfx::Fog`.
+    Un nouveau shader qui éclaire ou montre le ciel fait `@include_block lighting` ;
+    étendre la lumière (ombres, biomes, C16) = ajouter un champ au bloc et à la struct
+    C++, pas un nouvel uniform isolé.
+  - **Positions relatives à la caméra**, caméra à l'origine (voir `Vec3d` en §5) ; le
+    fragment shader peut tourner en demi-précision sur téléphone (`mediump`) : les
+    distances y sont ramenées vers 1 (divisées par la fin du brouillard).
 - **Rendu de qualité moteur de jeu** (demandé par l'utilisateur) : couleurs et lumière
   en linéaire, conversion sRGB une seule fois en sortie ; frustum culling et
   regroupement par modèle/pipeline ; aucune allocation par frame, tampons GPU de

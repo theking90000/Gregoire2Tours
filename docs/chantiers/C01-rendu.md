@@ -296,7 +296,7 @@ device.end_frame();
   plus)*
   → Test à 100 et 1 000 km, scène visible par `--start-km` / `?start_km`, 17 appels de
   dessin à 100 km comme à l'origine. Mesure téléphone : à faire par l'utilisateur.
-- [ ] T5 — **Documentation** : « Interfaces », `AGENT.md` (§1 état du dépôt, §5
+- [x] T5 — **Documentation** : « Interfaces », `AGENT.md` (§1 état du dépôt, §5
   « Réutiliser avant d'écrire », §7 shaders), roadmap.
 
 ## Critères de fin
@@ -366,3 +366,32 @@ device.end_frame();
   caméra à revoir. Simple arrêt de session (quota) : **T4 puis T5 reprennent à la
   prochaine session**, avec un nouveau sous-agent si l'ancien n'est plus disponible. À faire aussi en T4 : corriger le commentaire de
   `kForward` dans `g2t/core/math.hpp` (dit −Z, le jeu vole vers +Z).
+- 2026-12-07 — **T4 et T5 faits** (3 commits). **Longues distances** : test
+  `tests/view/long_distance_tests.cpp` sur la chaîne simulation → interpolation →
+  caméra de poursuite → positions pour le GPU, à 0, 10, 100 et 1 000 km : erreur
+  ≤ 0,02 mm (avion et tout le décor jusqu'au brouillard), saut d'une frame à l'autre ≤ 0,05 mm,
+  identiques à toutes les distances (en `f32` du monde : 6 mm et 4 mm à 100 km, 6 cm à
+  1 000 km). Scène visible loin de l'origine : `just dev --start-km=100`,
+  `?start_km=100` dans le navigateur ; vérifiée en natif (journal), WebGPU et WebGL2
+  (Chrome sans interface, CDP, captures successives) à 100 et 1 000 km : avion
+  immobile au pixel près d'une capture à l'autre, décor correct, aucune erreur ni
+  avertissement de validation. Relevé (1280×720) : **17 appels de dessin** à 100 km
+  comme à l'origine, ~440 objets, ~145 k triangles, 60 images/s. Le motif du décor
+  (blocs de 30 m) est en `f64`/`i64` : correct loin de l'origine (testé).
+  Commentaire de `kForward` corrigé : le monde regarde vers +Z, `kForward` (−Z) est
+  l'axe d'une vue (`look_at`, `from_euler`) ; valeur inchangée (la changer inverserait
+  `from_euler` et ses tests sans rien apporter au rendu). T5 : `AGENT.md` §1, §5
+  (`Device`/`Resource`, `chase_camera`, `Vec3d` comme passage obligé vers le GPU), §7
+  (shaders du monde : sRGB en sortie, bloc `lighting`, positions relatives), §8–9
+  (options de lancement).
+  **Mesure téléphone : à faire par l'utilisateur** : le relevé `render:` (images/s,
+  temps de frame, appels de dessin, objets, triangles) s'écrit toutes les 5 s dans la
+  console ; sur iPhone, Safari du Mac → menu Développement → l'iPhone → la page
+  (« Inspecteur web » activé dans Réglages → Safari → Avancé), onglet Console.
+  **Reste** : la mesure téléphone, puis la validation de fin de chantier par
+  l'utilisateur. **Choix à confirmer par l'utilisateur** : départ réglable par option de
+  lancement (`--start-km`, `?start_km`) passée à `main()` plutôt qu'une variable
+  d'environnement ; borne 0–100 000 km. **Pièges** : Chrome sans interface se met à
+  jour et se ferme en cours de session (relancer avec `--disable-component-update`) ;
+  `clang-tidy` refuse l'arithmétique de pointeurs et `string_view::data()` pour
+  `std::from_chars` (passer par `std::to_address`).
