@@ -43,7 +43,7 @@ WebGL2), dessinée **relativement à la caméra** (précise loin de l'origine, t
 | `assets` | lecture des `.glb` en maillage CPU (`load_glb` → `assets::Mesh` : sommets position/normale/couleur, indices, boîte englobante ; meshopt et quantification décodés, cgltf + meshoptimizer) ; catalogue JSON validé (`Catalog`, `AssetId`, yyjson) ; chargement au démarrage du catalogue, des silhouettes et des modèles indispensables, puis des autres en arrière-plan par priorité (`Library`, `StreamQueue`) ; voir la fiche [C02](docs/chantiers/C02-assets.md) |
 | `gfx` | `gfx::Device` (contexte sokol_gfx, MSAA 4×, profondeur, swapchain jamais sRGB), `gfx::Resource` (RAII sur les ids sokol), couleurs linéaires (`gfx::Color`, `srgb()`), maillages GPU (`MeshStore`), copies relatives à la caméra (`Transform`, `Instance`), `Camera`, liste de rendu (`DrawList` : culling, regroupement), `SceneRenderer` (shader `lit.glsl` : soleil, ambiance ciel/sol, brouillard, ciel en dégradé, sRGB en sortie) ; voir la fiche [C01](docs/chantiers/C01-rendu.md) |
 | `sim` | `sim::Simulation` squelette : états précédent/courant pour l'interpolation, ordres horodatés (`push`) appliqués au pas fixe, pause ; ordres de jeu `sim::Command`, table touches/gestes `sim::Controls`, `CommandClock` ; grille de vol `sim/lanes.hpp` ; vol de l'avion `sim::Flight` réglé par `sim::FlightSettings` (C05 : couloirs, cabré/piqué, vitesse croissante ; départ réglable `Simulation(seed, settings, start_distance)`, option `--start-km`) ; motif du décor de démonstration `demo_scenery.hpp` (**provisoire**, C01, jusqu'à C07) |
-| `view` | `view::SceneView` (scène de démonstration : avion lissé de case en case, caméra de poursuite `chase_camera` adaptée au portrait et à la zone sûre, décor, sol, ciel), `ModelCache` (silhouette puis modèle), `RenderStatsLog` (statistiques au journal) |
+| `view` | `view::SceneView` (l'avion à la position de la simulation, incliné par `PlaneAttitude`, suivi par la caméra « runner » `RunnerCamera` adaptée au portrait et à la zone sûre ; décor de démonstration, sol, ciel), `ModelCache` (silhouette puis modèle), `RenderStatsLog` (statistiques au journal) |
 
 Restent à créer, selon §3–4 : `audio`, `world`, `rules`, `ui`, Dear ImGui. Un module se crée en ajoutant son dossier et son `add_subdirectory()` dans le
 `CMakeLists.txt` racine (voir §4).
@@ -216,7 +216,8 @@ appelant.
 | Dessiner le monde 3D : lumière (`Lighting`), ciel (`Sky`), brouillard (`Fog`), un appel instancié par maillage puis le ciel (`gfx::SceneRenderer`, `FrameParams`, `RenderCounters`) ; shader `shaders/lit.glsl` | `g2t/gfx/scene_renderer.hpp` |
 | Modèles de la `Library` sur le GPU : silhouette d'abord, vrai modèle à son arrivée, quelques envois par frame (`view::ModelCache`, `find(id, variante)` → `ModelRef`) ; envoi vers `gfx::MeshStore` sans conversion (`StoreUploader`) | `g2t/view/model_cache.hpp` |
 | Statistiques de rendu au journal toutes les 5 s (images/s, temps de frame, appels de dessin, objets, triangles ; alerte au-delà du budget) (`view::RenderStatsLog`, `RenderSummary`) | `g2t/view/render_stats.hpp` |
-| *Provisoire (C01)* — caméra de poursuite de la démo (`view::chase_camera` : derrière et au-dessus de l'avion, adaptée au portrait et à la zone sûre, `Vec3d` de l'œil + `gfx::Camera`), à remplacer par C05 | `g2t/view/chase_camera.hpp` |
+| Caméra « runner » (C05) : basse et proche derrière l'avion, suit avec un ressort, avion bas à l'écran, champ de vision élargi par la vitesse, adaptée au portrait et à la zone sûre (`view::RunnerCamera`, cadrage pur `runner_camera` / `runner_anchor`, réglages `RunnerCameraSettings`, résultat `CameraRig` = `Vec3d` de l'œil + `gfx::Camera`) | `g2t/view/runner_camera.hpp` |
+| Attitude de l'avion à l'écran : roulis, tangage, lacet sur ressorts selon sa vitesse, à-coup au bord (`view::PlaneAttitude`, `PlaneAttitudeSettings`) ; rotation d'un modèle tourné vers +z à partir d'angles « avion » (`flight_rotation`) | `g2t/view/plane_attitude.hpp` |
 | Vol de l'avion dans la simulation (`sim::Flight` : position réelle sur la grille même en plein mouvement, `apply(Command)`, `advance`, vitesse, à-coups au bord `edge_bumps`) ; tous ses réglages en données (`sim::FlightSettings` : durées, courbes, vitesse, grille) | `g2t/sim/flight.hpp` |
 | *Provisoire (C01)* — motif répétitif du décor de démonstration (`for_each_demo_object`, `DemoKind`, selon la grille `Lanes`), à remplacer par C07 | `g2t/sim/demo_scenery.hpp` |
 | Assertions, logs | `g2t/core/assert.hpp`, `g2t/core/log.hpp` |
@@ -408,7 +409,8 @@ private:
   `canvas` (sélecteur par défaut de sokol_app).
 - Paramètres d'URL de la coque (outils de développement) : `?webgl2` force le build
   WebGL2 ; `?start_km=100` est passé à `main()` comme l'option native
-  `--start-km=100` (`arguments` d'Emscripten, lu par `app/main.cpp`).
+  `--start-km=100` (`arguments` d'Emscripten, lu par `app/main.cpp`), de même
+  `?lanes=46` → `--lanes=46` (écart entre couloirs en mètres, essai provisoire C05).
 - Le JS reste **minimal** (chargement, détection, progression). Aucune logique de jeu
   en TypeScript.
 - **Rapport de pixels plafonné** (C01, décision 13) : `platform::WindowConfig::max_pixel_ratio`
@@ -465,7 +467,7 @@ private:
 
 | Commande | Effet |
 |---|---|
-| `just dev [options]` | build `native-debug` (sanitizers) et lance le jeu dans une fenêtre ; options du jeu, ex. `just dev --start-km=100` (vol parti à 100 km, provisoire C01) |
+| `just dev [options]` | build `native-debug` (sanitizers) et lance le jeu dans une fenêtre ; options du jeu, ex. `just dev --start-km=100` (vol parti à 100 km, provisoire C01), `just dev --lanes=46` (couloirs à 46 m, essai provisoire C05) |
 | `just run [preset] [options]` | lance un build natif donné, avec les mêmes options |
 | `just compile <preset>` | configure (la première fois) et compile un preset |
 | `just web` | build `web-webgpu` en surveillance (watchexec) + `vite dev` (accessible depuis le mobile sur le réseau local, `/greg/`) |

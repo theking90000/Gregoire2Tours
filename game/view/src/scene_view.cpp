@@ -2,7 +2,6 @@
 #include <g2t/core/math.hpp>
 #include <g2t/sim/demo_scenery.hpp>
 #include <g2t/sim/lanes.hpp>
-#include <g2t/view/chase_camera.hpp>
 #include <g2t/view/scene_view.hpp>
 
 #include <array>
@@ -66,8 +65,8 @@ constexpr f32 kGroundHalfWidth = 3000.0f;
 constexpr f32 kGroundBehind    = 600.0f;
 constexpr f32 kGroundAhead     = 2600.0f;
 
-gfx::MeshId make_ground(gfx::MeshStore& store) {
-    const f32               strip    = (1.5f * sim::kLanes.lane_spacing) + 15.0f;
+gfx::MeshId make_ground(gfx::MeshStore& store, const sim::Lanes& lanes) {
+    const f32               strip    = (1.5f * lanes.lane_spacing) + 15.0f;
     const f32               edges[]  = {-kGroundHalfWidth, -strip, strip, kGroundHalfWidth};
     const std::array<u8, 4> colors[] = {
         vertex_color(0xA3D18F),
@@ -109,10 +108,10 @@ gfx::MeshId make_ground(gfx::MeshStore& store) {
 
 } // namespace
 
-SceneView::SceneView(const gfx::Device& device)
+SceneView::SceneView(const gfx::Device& device, const sim::Lanes& lanes)
     : clip_depth_(device.clip_depth()), meshes_(kMaxMeshes), uploader_(meshes_), models_(uploader_),
       list_(kMaxInstances, kMaxMeshes), renderer_(device, kMaxInstances), frame_(demo_frame()) {
-    const gfx::MeshId ground = make_ground(meshes_);
+    const gfx::MeshId ground = make_ground(meshes_, lanes);
     ground_ = {.mesh = ground, .bounds = meshes_.info(ground).sphere, .is_silhouette = false};
 }
 
@@ -137,36 +136,46 @@ void SceneView::render(const sim::Simulation& simulation, anim::StateBlend blend
         blend(previous.flight.y, flight.y),
         blend(previous.flight.distance, flight.distance),
     };
-    const Vec2 velocity = blend(previous.flight.velocity, flight.velocity);
+    const Vec2        velocity     = blend(previous.flight.velocity, flight.velocity);
+    const f32         speed_factor = blend(previous.flight.speed_factor(simulation.settings()),
+                                           flight.speed_factor(simulation.settings()));
+    const sim::Lanes& lanes        = simulation.settings().lanes;
 
-    const ChaseCamera rig      = chase_camera(plane, context.aspect, context.safe, frame_.fog.end);
-    frame_.camera              = rig.camera;
+    // The animations follow the time played: they freeze during a pause.
+    const Seconds play_time = blend(previous.play_time, current.play_time);
+    const f32     dt =
+        last_play_time_ ? static_cast<f32>(std::fmax(play_time - *last_play_time_, 0.0)) : 0.0f;
+    last_play_time_ = play_time;
+
+    attitude_.update(velocity, flight.edge_bumps, flight.last_bump, dt);
+    const CameraRig rig = camera_.update(plane, speed_factor, dt, context.aspect, context.safe,
+                                         frame_.fog.end, lanes);
+    frame_.camera       = rig.camera;
     const Mat4 view_projection = rig.camera.view_projection(clip_depth_);
     list_.begin(Frustum::from(view_projection, clip_depth_));
 
-    // The plane banks into its sideways moves and pitches into its climbs.
     if (const ModelRef model = models_.find(kPlane); model.mesh != gfx::kNoMesh) {
-        constexpr f32 kBankPerSpeed = 0.006f; // radians per m/s
-        const f32     roll          = clamp(-velocity.x * kBankPerSpeed, -0.6f, 0.6f);
-        const f32     pitch         = clamp(-velocity.y * kBankPerSpeed, -0.3f, 0.3f);
-        const Quat    attitude =
-            Quat::from_axis_angle(kRight, pitch) * Quat::from_axis_angle({0.0f, 0.0f, 1.0f}, roll);
-        // The model's origin is at its base: lift it so its centre is the plane's.
-        add(model, plane + Vec3{0.0f, -model.bounds.center.y, 0.0f}, attitude, rig.eye);
+        // The model's origin is at its base: place it so that the plane
+        // turns around its centre, where the simulation puts it.
+        const Quat rotation = attitude_.rotation();
+        add(model, plane + (rotation * Vec3{0.0f, -model.bounds.center.y, 0.0f}), rotation,
+            rig.eye);
     }
 
     add(ground_, {0.0, 0.0, rig.eye.z}, {}, rig.eye);
 
-    sim::for_each_demo_object(plane.z - 150.0, plane.z + frame_.fog.end,
-                              [&](const sim::DemoObject& object) {
-                                  const assets::AssetId id       = model_of(object.kind);
-                                  const usize           variants = models_.variant_count(id);
-                                  if (variants == 0) {
-                                      return;
-                                  }
-                                  add(models_.find(id, object.variant % variants), object.position,
-                                      Quat::from_axis_angle(kUp, object.yaw), rig.eye);
-                              });
+    sim::for_each_demo_object(
+        plane.z - 150.0, plane.z + frame_.fog.end,
+        [&](const sim::DemoObject& object) {
+            const assets::AssetId id       = model_of(object.kind);
+            const usize           variants = models_.variant_count(id);
+            if (variants == 0) {
+                return;
+            }
+            add(models_.find(id, object.variant % variants), object.position,
+                Quat::from_axis_angle(kUp, object.yaw), rig.eye);
+        },
+        lanes);
 
     list_.finish();
     renderer_.draw(frame_, list_, meshes_);

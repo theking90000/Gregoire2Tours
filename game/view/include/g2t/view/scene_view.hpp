@@ -8,9 +8,14 @@
 #include <g2t/gfx/draw_list.hpp>
 #include <g2t/gfx/mesh.hpp>
 #include <g2t/gfx/scene_renderer.hpp>
+#include <g2t/sim/lanes.hpp>
 #include <g2t/sim/simulation.hpp>
 #include <g2t/view/model_cache.hpp>
+#include <g2t/view/plane_attitude.hpp>
 #include <g2t/view/render_stats.hpp>
+#include <g2t/view/runner_camera.hpp>
+
+#include <optional>
 
 namespace g2t::view {
 
@@ -21,9 +26,10 @@ struct FrameContext {
     Seconds now        = 0.0;       // platform clock: smoothing, statistics
 };
 
-// The 3D world as the player sees it (C01). For now the provisional demo
-// scene (decision 9): the plane flying on the 3 × 3 grid through a
-// repeating street, chased by the camera, lit, fogged into the sky.
+// The 3D world as the player sees it (C01). The plane flies where the
+// simulation says, leaning into its moves (PlaneAttitude), followed by the
+// runner's camera (C05), through the provisional demo scenery (C01,
+// decision 9: a repeating street), lit, fogged into the sky.
 //
 // Owns everything the world needs on the GPU (meshes, draw list, renderer).
 // Per frame: update() before the pass, render() inside it.
@@ -32,7 +38,8 @@ public:
     static constexpr u32 kMaxMeshes    = 256;
     static constexpr u32 kMaxInstances = 4096;
 
-    explicit SceneView(const gfx::Device& device);
+    // `lanes`: the grid the ground is drawn for.
+    SceneView(const gfx::Device& device, const sim::Lanes& lanes);
 
     // Uploads the models that arrived.
     void update(const assets::Library& library);
@@ -56,6 +63,10 @@ private:
     RenderStatsLog     stats_;
     gfx::FrameParams   frame_;
     ModelRef           ground_;
+
+    PlaneAttitude          attitude_;
+    RunnerCamera           camera_;
+    std::optional<Seconds> last_play_time_; // the animations' clock
 };
 
 } // namespace g2t::view

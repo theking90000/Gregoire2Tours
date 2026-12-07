@@ -100,6 +100,22 @@ valeurs chiffrées sont des points de départ, affinés à la pause selon ses re
 11. **`DemoFlight` disparaît**, remplacé par le vrai vol ; le décor de démonstration
     et l'option `--start-km` restent jusqu'à C07.
 
+Précisions prises pendant T1–T2 (**à confirmer par l'utilisateur** à la pause) :
+
+12. **Durée d'un mouvement proportionnelle à la distance** à parcourir (au moins la
+    moitié de la durée d'un couloir) : enchaîner deux couloirs prend ~0,3 s au lieu de
+    0,4 s, un demi-tour juste après le départ ~0,1 s.
+13. **Haut redemandé une fois en haut relance la tenue** (idem bas en bas) au lieu
+    d'être refusé avec un à-coup : le joueur qui insiste reste en haut. Pas d'à-coup
+    au bord vertical.
+14. **Caméra : l'avion placé à une hauteur fixe de l'écran** (70 % de la zone sûre en
+    partant du haut) plutôt qu'un point visé devant l'avion : la caméra s'incline
+    d'elle-même ; elle est **plus haute en portrait** (24° → 32° au-dessus de l'avion)
+    pour montrer plus de sol et moins de ciel. Les trois couloirs restent visibles
+    plus loin devant (vérifié à 500 m, règle de C01).
+15. **Animations de la vue figées pendant la pause** (elles suivent le temps de jeu,
+    pas l'horloge) : l'avion et la caméra s'arrêtent net avec le jeu.
+
 ## Interfaces
 
 ### Vol simulé — `g2t/sim/flight.hpp` (namespace `g2t::sim`, T1)
@@ -145,6 +161,48 @@ const Vec3d plane{blend(previous.flight.x, flight.x), blend(previous.flight.y, f
                   blend(previous.flight.distance, flight.distance)};
 ```
 
+### Avion et caméra à l'écran — `g2t/view/*.hpp` (namespace `g2t::view`, T2)
+
+La vue dessine l'avion **à la position de la simulation** (interpolée entre deux
+pas) ; elle n'ajoute que l'attitude et la caméra. Les animations de la vue avancent
+avec le temps de jeu (`State::play_time` interpolé) : elles se figent pendant la pause.
+
+- `plane_attitude.hpp` :
+  - `PlaneAttitudeSettings` : `max_bank` (35°), `max_yaw` (6°), `max_pitch` (18°),
+    atteints à `bank_speed` (250 m/s de côté) et `pitch_speed` (80 m/s vertical) ;
+    ressorts `frequency` (3 Hz) et `damping_ratio` (0,55 : léger rebond) ; `edge_kick`
+    (5 rad/s donnés au roulis par un ordre refusé au bord).
+  - `PlaneAttitude::update(velocity, edge_bumps, last_bump, dt)` ; `bank()`, `pitch()`,
+    `yaw()` (angles « avion » : roulis > 0 = aile gauche basse, il glisse vers sa
+    gauche +x ; tangage > 0 = nez haut ; lacet > 0 = nez à gauche) ; `rotation()`.
+  - `flight_rotation(bank, pitch, yaw)` : la rotation d'un modèle tourné vers +z
+    (`Quat::from_euler` suppose un nez vers −z).
+- `runner_camera.hpp` (remplace `chase_camera` de C01) :
+  - `RunnerCameraSettings` : `back` (75 m au moins), `landscape_elevation` /
+    `portrait_elevation` (12° / 32° au-dessus de l'avion), `plane_screen_y` (0,7),
+    `follow_x` / `follow_y` (0,75 / 0,6 du décalage suivi), ressort `frequency`
+    (2,2 Hz) / `damping_ratio` (0,9), `landscape_fov_y` / `portrait_fov_y` (50° / 72°),
+    `speed_fov` (+8° à la vitesse maximale), `plane_half_width` (28 m), `z_near`.
+  - `runner_anchor(plane_xy, lanes, settings)` : où la caméra se centre, avion arrêté.
+  - `runner_camera(distance, anchor, speed_factor, aspect, safe, z_far, lanes,
+    settings)` → `CameraRig { Vec3d eye; gfx::Camera camera; }` : cadrage pur, testé
+    sans GPU. Recule en portrait jusqu'à ce que l'avion tienne dans la zone sûre ; le
+    champ de vision dû à la vitesse ne change pas la position de la caméra.
+  - `RunnerCamera::update(plane, speed_factor, dt, aspect, safe, z_far, lanes)` : le
+    même avec le retard (ressort sur l'ancre) ; pas d'arrivée en glissé à la première
+    image.
+- `SceneView(device, lanes)` : le sol est dessiné pour la grille donnée.
+- Option de lancement **provisoire** (décision 9, retirée en T3) : `--lanes=<mètres>`
+  (30 à 80) en natif, `?lanes=<mètres>` dans le navigateur (`web/src/main.ts`) ; elle
+  règle `FlightSettings::lanes.lane_spacing`, donc le vol, la caméra, le sol et le
+  décor de démonstration.
+
+```cpp
+attitude_.update(velocity, flight.edge_bumps, flight.last_bump, dt);
+const CameraRig rig = camera_.update(plane, speed_factor, dt, aspect, safe, fog_end, lanes);
+add(plane_model, plane, attitude_.rotation(), rig.eye);
+```
+
 ## Tâches
 
 - [x] T1 — **Vol simulé** (`sim`) : position continue sur la grille, changement de
@@ -153,7 +211,7 @@ const Vec3d plane{blend(previous.flight.x, flight.x), blend(previous.flight.y, f
   *(critère : tests sans rendu des durées, des enchaînements, des changements d'avis,
   du bord, de la pause et du déterminisme ; la démo tourne comme avant avec le
   nouveau vol)*
-- [ ] T2 — **Avion et caméra à l'écran** (`view`) : roulis, tangage et lacet lissés,
+- [x] T2 — **Avion et caméra à l'écran** (`view`) : roulis, tangage et lacet lissés,
   à-coup au bord, nouvelle caméra qui suit, champ de vision selon la vitesse ;
   option de lancement pour essayer 2–3 largeurs de couloirs. *(critère : `just dev`
   et `just web` (WebGPU et WebGL2) ; trois couloirs visibles en portrait ; tests sans
@@ -194,3 +252,27 @@ const Vec3d plane{blend(previous.flight.x, flight.x), blend(previous.flight.y, f
   Subway Surfers) dans ce chantier ; le « look » reste en C16.
 - 2026-12-07 — Fiche validée par l'utilisateur (Planifié) : les 7 choix proposés sont
   retenus, valeurs à affiner à la pause. Tolérance d'entrée tardive déplacée en C06.
+- 2026-12-07 — Statut « En cours ». **T1 et T2 faites** :
+  - T1 : `sim::Flight` + `FlightSettings` (position réelle dans la simulation,
+    changements de couloir interruptibles par `anim::Tween`, cabré/piqué avec tenue et
+    retour, bord refusé avec compteur d'à-coups, vitesse 70 → 140 m/s en 180 s) ;
+    `DemoFlight` supprimé, décor de démonstration déplacé dans `demo_scenery.hpp` et
+    paramétré par la grille. Tests : durées, enchaînements, changements d'avis, bord,
+    pause, vitesse, déterminisme.
+  - T2 : `view::PlaneAttitude` (ressorts sur roulis/tangage/lacet, à-coup au bord),
+    `view::RunnerCamera` (remplace `chase_camera`), champ de vision selon la vitesse,
+    option `--lanes` / `?lanes=` ; tests sans GPU de la caméra (avion et trois
+    couloirs dans la zone sûre pour 56/46/40 m, paysage/portrait/très large) et de
+    l'attitude.
+  - Réglages de départ vérifiés par captures (Chrome sans écran, WebGL2, paysage
+    1280×720 et portrait 390×844) : la première caméra (55 m derrière, ressort à
+    1,6 Hz) laissait sortir l'avion de l'écran pendant un changement de couloir, et
+    en portrait la moitié de l'écran était du ciel ; corrigé par les décisions 14 et
+    les valeurs ci-dessus.
+  - Reste : ⏸ pause (sensation, caméra, vitesse, largeur 56/46/40 sur ordinateur et
+    téléphone), puis T3 (réglages, largeur écrite dans `lanes.mjs`/`lanes.hpp`,
+    option retirée) et T4 (documentation).
+  - Pièges : sous Chrome sans écran (SwiftShader), les images sont lentes et le temps
+    simulé est plafonné : les captures ne montrent pas les durées réelles. Un
+    `just web` lancé en parallèle relance la compilation `web-webgpu` (message
+    « ninja: premature end of file », sans conséquence).

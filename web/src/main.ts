@@ -35,11 +35,16 @@ const params = new URLSearchParams(location.search);
 const forceWebGL2 = params.has("webgl2");
 
 // Launch options for the game's main() (app/main.cpp reads and checks them):
-// `?start_km=100` starts the demo flight 100 km from the world's origin.
+// `?start_km=100` starts the flight 100 km from the world's origin;
+// `?lanes=46` sets the distance between lanes, in metres (trial, C05).
 const gameArguments: string[] = [];
 const startKm = params.get("start_km");
 if (startKm !== null) {
   gameArguments.push(`--start-km=${startKm}`);
+}
+const lanes = params.get("lanes");
+if (lanes !== null) {
+  gameArguments.push(`--lanes=${lanes}`);
 }
 
 async function loadGame(): Promise<CreateGame> {

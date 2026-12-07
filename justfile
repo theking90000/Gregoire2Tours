@@ -15,7 +15,7 @@ web_base := env("G2T_WEB_BASE", "/greg/")
 default:
     @just --list
 
-# Build native-debug (ASan + UBSan) and run the game in a window (options: just dev --start-km=100)
+# Build native-debug (ASan + UBSan) and run the game in a window (options: just dev --start-km=100 --lanes=46)
 dev *options: (run "native-debug" options)
 
 # Build and run a native preset (native-debug or native-release), with the game's options

@@ -31,37 +31,72 @@ constexpr u64 kSeed = 0x6772'6567'3274'6f75; // "greg2tou"
 // the way to check what a device really sends.
 constexpr bool kLogInput = false;
 
-// Launch options. Natively: `g2t --start-km=100` (`just dev --start-km=100`);
-// in the browser, `?start_km=100` in the URL (web/src/main.ts passes it on).
+// Launch options. Natively: `g2t --start-km=100 --lanes=46`
+// (`just dev --start-km=100 --lanes=46`); in the browser,
+// `?start_km=100&lanes=46` in the URL (web/src/main.ts passes them on).
 struct Options {
-    // Provisional (C01): where the flight starts, in kilometres, to see
-    // the scene far from the world's origin (rendering precision, decision 7).
+    // Provisional (C01): where the flight starts, in kilometres, to see the
+    // scene far from the world's origin (rendering precision, decision 7).
     f64 start_km = 0.0;
+    // Provisional (C05, decision 9): the distance between two lanes, in
+    // metres, to try other widths in game before writing the chosen one in
+    // lanes.mjs and lanes.hpp. Proposed: 56 (current), 46, 40.
+    std::optional<f32> lane_spacing;
 };
+
+// `argument`'s value after `prefix`, if it is a number in [low, high].
+template <typename T>
+[[nodiscard]] std::optional<T> parse_number(std::string_view argument, std::string_view prefix,
+                                            T low, T high) noexcept {
+    const std::string_view value = argument.substr(prefix.size());
+    T                      number{};
+    const char* const      last = std::to_address(value.end());
+    const auto [end, error]     = std::from_chars(std::to_address(value.begin()), last, number);
+    if (error != std::errc{} || end != last || !(number >= low) || number > high) {
+        return std::nullopt;
+    }
+    return number;
+}
 
 [[nodiscard]] Options parse_options(std::span<char* const> arguments) noexcept {
     constexpr std::string_view kStartKm = "--start-km=";
     constexpr f64              kMaxKm   = 100'000.0; // well past any real flight
+    constexpr std::string_view kLanes   = "--lanes=";
+    // Narrower, the wings (about 46 m) overlap the next lanes; wider, the
+    // grid no longer fits a phone.
+    constexpr f32 kMinLane = 30.0f;
+    constexpr f32 kMaxLane = 80.0f;
 
     Options options;
     // The first argument is the program.
     for (const std::string_view argument :
          arguments.subspan(std::min<usize>(1, arguments.size()))) {
         if (argument.starts_with(kStartKm)) {
-            const std::string_view value = argument.substr(kStartKm.size());
-            f64                    km    = 0.0;
-            const char* const      last  = std::to_address(value.end());
-            const auto [end, error] = std::from_chars(std::to_address(value.begin()), last, km);
-            if (error != std::errc{} || end != last || !(km >= 0.0) || km > kMaxKm) {
+            if (const auto km = parse_number(argument, kStartKm, 0.0, kMaxKm)) {
+                options.start_km = *km;
+            } else {
                 log::warning("options: ignored {} (kilometres, 0 to {:.0f})", argument, kMaxKm);
-                continue;
             }
-            options.start_km = km;
+        } else if (argument.starts_with(kLanes)) {
+            if (const auto metres = parse_number(argument, kLanes, kMinLane, kMaxLane)) {
+                options.lane_spacing = *metres;
+            } else {
+                log::warning("options: ignored {} (metres between lanes, {:.0f} to {:.0f})",
+                             argument, kMinLane, kMaxLane);
+            }
         } else {
             log::warning("options: unknown {}", argument);
         }
     }
     return options;
+}
+
+[[nodiscard]] sim::FlightSettings flight_settings(const Options& options) noexcept {
+    sim::FlightSettings settings;
+    if (options.lane_spacing) {
+        settings.lanes.lane_spacing = *options.lane_spacing;
+    }
+    return settings;
 }
 
 class InputLog {
@@ -102,9 +137,14 @@ private:
 
 class Game final : public platform::Application {
 public:
-    explicit Game(const Options& options) : simulation_{kSeed, {}, options.start_km * 1000.0} {
+    explicit Game(const Options& options)
+        : simulation_{kSeed, flight_settings(options), options.start_km * 1000.0} {
         if (options.start_km > 0.0) {
             log::info("flight: starts at {:.3f} km", options.start_km);
+        }
+        if (options.lane_spacing) {
+            log::info("flight: lanes {:.0f} m apart (default {:.0f})", *options.lane_spacing,
+                      sim::kLanes.lane_spacing);
         }
         // Natively, G2T_NETWORK_LATENCY_MS / G2T_NETWORK_KBPS make files
         // arrive like slow downloads: the way to watch the loading.
@@ -116,7 +156,7 @@ public:
         }
     }
 
-    void init() override { graphics_.emplace(); }
+    void init() override { graphics_.emplace(simulation_.settings().lanes); }
 
     void frame(Seconds frame_time, Seconds now, const input::EventQueue& events) override {
         // Where the simulation virtually is before and after this frame: the
@@ -202,8 +242,10 @@ private:
     // Graphics objects need the window, which exists only from init() on.
     // Member order matters: the device outlives every GPU resource.
     struct Graphics {
+        explicit Graphics(const sim::Lanes& lanes) : scene{device, lanes} {}
+
         gfx::Device     device;
-        view::SceneView scene{device};
+        view::SceneView scene;
     };
     std::optional<Graphics> graphics_;
 };

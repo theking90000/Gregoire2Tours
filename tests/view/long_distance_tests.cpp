@@ -2,7 +2,7 @@
 // position at 100 km only has steps of 7.8 mm (62.5 mm at 1000 km): drawn
 // that way, the picture would shake. Everything the GPU receives is placed
 // relative to the camera (Vec3d, relative_to). These tests follow the chain
-// the view uses (simulation → interpolation → chase camera → offsets for the
+// the view uses (simulation → interpolation → runner camera → offsets for the
 // GPU) far from the origin, and check it stays as precise as at the origin.
 
 #include <g2t/anim/interpolate.hpp>
@@ -11,7 +11,7 @@
 #include <g2t/sim/demo_scenery.hpp>
 #include <g2t/sim/lanes.hpp>
 #include <g2t/sim/simulation.hpp>
-#include <g2t/view/chase_camera.hpp>
+#include <g2t/view/runner_camera.hpp>
 
 #include <doctest/doctest.h>
 #include <support/approx.hpp>
@@ -40,6 +40,13 @@ constexpr f64 kDistances[] = {0.0, 10'000.0, 100'000.0, 1'000'000.0};
     return std::sqrt((d.x * d.x) + (d.y * d.y) + (d.z * d.z));
 }
 
+// The runner camera of a plane that has stopped at `plane`.
+[[nodiscard]] view::CameraRig camera_for(Vec3d plane) noexcept {
+    const Vec2 anchor =
+        view::runner_anchor({static_cast<f32>(plane.x), static_cast<f32>(plane.y)}, sim::kLanes);
+    return view::runner_camera(plane.z, anchor, 0.0f, kAspect, kUnitRect, kFogEnd, sim::kLanes);
+}
+
 // What rendering in f32 world coordinates would send instead: the error
 // these tests guard against.
 [[nodiscard]] Vec3 naive_offset(Vec3d point, Vec3d eye) noexcept {
@@ -55,8 +62,8 @@ TEST_CASE("long distances: the plane, the camera and the scenery are as precise 
         // Mid-glide between two cells: no round numbers.
         const Vec3d plane{sim::lane_x(2) * 0.73, sim::altitude_y(0) + 2.345, start + 12.3456};
         const Vec3d near_origin{plane.x, plane.y, plane.z - start};
-        const auto  rig  = view::chase_camera(plane, kAspect, kUnitRect, kFogEnd);
-        const auto  rig0 = view::chase_camera(near_origin, kAspect, kUnitRect, kFogEnd);
+        const auto  rig  = camera_for(plane);
+        const auto  rig0 = camera_for(near_origin);
 
         // The same camera, the same plane on the screen.
         CHECK(near(rig.camera.forward, rig0.camera.forward, 1e-6f));
@@ -125,7 +132,7 @@ TEST_CASE("long distances: from frame to frame, the scenery moves smoothly, with
             const f64              distance =
                 blend(simulation.previous().flight.distance, simulation.current().flight.distance);
             const Vec3d plane{sim::lane_x(1), sim::altitude_y(1), distance};
-            const auto  rig = view::chase_camera(plane, kAspect, kUnitRect, kFogEnd);
+            const auto  rig = camera_for(plane);
 
             const Vec3 drawn       = relative_to(building, rig.eye);
             const Vec3 drawn_naive = naive_offset(building, rig.eye);
