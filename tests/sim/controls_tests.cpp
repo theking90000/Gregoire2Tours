@@ -48,8 +48,9 @@ TEST_CASE("arrows and WASD give the four directions") {
     CHECK(command_for(Key::S) == Command::Down);
 }
 
-TEST_CASE("space, Escape and P pause") {
-    CHECK(command_for(Key::Space) == Command::Pause);
+TEST_CASE("Escape and P pause, Space and Enter are the action") {
+    CHECK(command_for(Key::Space) == Command::Action); // provisional (C06, then C12, C13)
+    CHECK(command_for(Key::Enter) == Command::Action);
     CHECK(command_for(Key::Escape) == Command::Pause);
     CHECK(command_for(Key::P) == Command::Pause);
 }
@@ -60,7 +61,7 @@ TEST_CASE("F switches floors (provisional test control, C05)") {
 
 TEST_CASE("other keys give nothing") {
     CHECK_FALSE(command_for(Key::Other));
-    CHECK_FALSE(command_for(Key::Enter));
+    CHECK_FALSE(command_for(Key::Tab));
     CHECK_FALSE(command_for(Key::Q));
 }
 
@@ -70,7 +71,7 @@ TEST_CASE("another binding table can be used") {
     CHECK_FALSE(command_for(Key::Left, kLeftHanded));
 }
 
-TEST_CASE("swipes give their direction, taps switch floors (provisional, C05)") {
+TEST_CASE("swipes give their direction, a tap is the action (C06)") {
     using input::Direction;
     using input::Gesture;
     using input::GestureType;
@@ -82,7 +83,7 @@ TEST_CASE("swipes give their direction, taps switch floors (provisional, C05)") 
           Command::Up);
     CHECK(command_for(Gesture{.type = GestureType::Swipe, .direction = Direction::Down}) ==
           Command::Down);
-    CHECK(command_for(Gesture{.type = GestureType::Tap}) == Command::SwitchFloor);
+    CHECK(command_for(Gesture{.type = GestureType::Tap}) == Command::Action);
 }
 
 TEST_CASE("holding a key gives a single command") {
@@ -108,7 +109,7 @@ TEST_CASE("Controls turns swipes into commands and remembers the last gesture") 
                                                  touch(EventType::PointerDown, {0.5f, 0.5f}),
                                                  touch(EventType::PointerUp, {0.5f, 0.5f}),
                                              });
-    CHECK(commands == std::vector{Command::Up, Command::SwitchFloor});
+    CHECK(commands == std::vector{Command::Up, Command::Action});
     const auto last =
         controls.last_gesture().value_or(input::Gesture{.type = input::GestureType::Swipe});
     CHECK(last.type == input::GestureType::Tap);
@@ -130,4 +131,5 @@ TEST_CASE("command names") {
     CHECK(name(Command::Left) == "Left");
     CHECK(name(Command::Pause) == "Pause");
     CHECK(name(Command::SwitchFloor) == "SwitchFloor");
+    CHECK(name(Command::Action) == "Action");
 }

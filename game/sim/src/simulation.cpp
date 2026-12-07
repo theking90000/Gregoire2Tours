@@ -59,6 +59,11 @@ void Simulation::release(ObstacleId obstacle) noexcept {
     }
 }
 
+void Simulation::let_go() noexcept {
+    current_.flight.held = false;
+    current_.blocker     = {};
+}
+
 void Simulation::apply(Command command) noexcept {
     current_.command_count += 1;
     current_.last_command      = command;

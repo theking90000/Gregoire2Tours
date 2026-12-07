@@ -15,8 +15,10 @@ struct KeyBinding {
 };
 
 // Keyboard layout of the game. Keys are physical positions: WASD is ZQSD on
-// an AZERTY keyboard. Space pauses as well as Escape, which browsers keep for
-// themselves in fullscreen. F switches floors (provisional test control, C05).
+// an AZERTY keyboard. Escape and P pause (browsers keep Escape for
+// themselves in fullscreen). F switches floors (provisional test control,
+// C05). Space and Enter are the action, like a tap (C06): provisional, the
+// keys are to be reviewed with the menus and the on-screen pause (C12, C13).
 inline constexpr KeyBinding kKeyBindings[] = {
     {.key = input::Key::Left, .command = Command::Left},
     {.key = input::Key::Right, .command = Command::Right},
@@ -26,7 +28,8 @@ inline constexpr KeyBinding kKeyBindings[] = {
     {.key = input::Key::D, .command = Command::Right},
     {.key = input::Key::W, .command = Command::Up},
     {.key = input::Key::S, .command = Command::Down},
-    {.key = input::Key::Space, .command = Command::Pause},
+    {.key = input::Key::Space, .command = Command::Action}, // provisional (C12, C13)
+    {.key = input::Key::Enter, .command = Command::Action},
     {.key = input::Key::Escape, .command = Command::Pause},
     {.key = input::Key::P, .command = Command::Pause},
     {.key = input::Key::F, .command = Command::SwitchFloor},
@@ -36,8 +39,9 @@ inline constexpr KeyBinding kKeyBindings[] = {
 [[nodiscard]] std::optional<Command>
 command_for(input::Key key, std::span<const KeyBinding> bindings = kKeyBindings) noexcept;
 
-// Swipes move in their direction. Taps switch floors for now (provisional
-// test control, C05, so that phones can try it too); later the menus (C12).
+// Swipes move in their direction. A tap is the action (C06): it starts and
+// restarts a game, and switches floors in flight for now (the provisional
+// test control of C05, so that phones can try it too).
 [[nodiscard]] std::optional<Command> command_for(const input::Gesture& gesture) noexcept;
 
 // Turns the raw events of a frame into commands, one event at a time: key

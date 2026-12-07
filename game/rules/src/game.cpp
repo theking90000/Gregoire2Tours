@@ -1,0 +1,243 @@
+#include <g2t/core/assert.hpp>
+#include <g2t/core/log.hpp>
+#include <g2t/core/math/scalar.hpp>
+#include <g2t/rules/game.hpp>
+
+#include <algorithm>
+#include <cmath>
+
+namespace g2t::rules {
+
+namespace {
+
+// A well-mixed 64-bit hash (splitmix64): each game's seed from the first.
+[[nodiscard]] constexpr u64 mix(u64 x) noexcept {
+    x += 0x9E37'79B9'7F4A'7C15ull;
+    x = (x ^ (x >> 30u)) * 0xBF58'476D'1CE4'E5B9ull;
+    x = (x ^ (x >> 27u)) * 0x94D0'49BB'1331'11EBull;
+    return x ^ (x >> 31u);
+}
+
+[[nodiscard]] bool is_crash(sim::Face face) noexcept {
+    return face == sim::Face::Front || face == sim::Face::Top || face == sim::Face::Bottom;
+}
+
+void log_contact(const sim::Contact& contact, std::string_view what) noexcept {
+    if (contact.source == sim::ContactSource::Obstacle) {
+        log::info("rules: {} ({} of obstacle {}) at {:.1f} m", what, sim::name(contact.face),
+                  contact.obstacle.value, contact.distance);
+    } else {
+        log::info("rules: {} ({} of the {}) at {:.1f} m", what, sim::name(contact.face),
+                  sim::name(contact.source), contact.distance);
+    }
+}
+
+} // namespace
+
+Game::Game(u64 seed, const sim::FlightSettings& flight, sim::Environment environment,
+           const sim::CollisionSettings& collision, const RulesSettings& settings,
+           f64 start_distance)
+    : first_seed_(seed), flight_(flight), environment_(environment), collision_(collision),
+      settings_(settings), start_distance_(start_distance),
+      simulation_(seed, flight, start_distance, environment, collision) {
+    start_game(0);
+    previous_ = current_;
+}
+
+void Game::start_game(u32 game) noexcept {
+    const u64     tick  = current_.tick;
+    const Seconds time  = current_.time;
+    current_            = {};
+    current_.tick       = tick;
+    current_.time       = time;
+    current_.game       = game;
+    current_.seed       = game == 0 ? first_seed_ : mix(first_seed_ + game);
+    current_.start_time = time;
+    simulation_ =
+        sim::Simulation(current_.seed, flight_, start_distance_, environment_, collision_);
+    if (game > 0) {
+        log::info("rules: game {} ready (seed {:#x})", game + 1, current_.seed);
+    }
+}
+
+bool Game::push(sim::TimedCommand command) noexcept {
+    if (!commands_.empty()) {
+        command.time = std::max(command.time, commands_[commands_.size() - 1].time);
+    }
+    return commands_.push(command);
+}
+
+void Game::step(Seconds dt) noexcept {
+    G2T_ASSERT(dt > 0.0, "the game only moves forward");
+    previous_ = current_;
+    current_.tick += 1;
+    current_.time += dt;
+
+    while (!commands_.empty() && commands_.front().time <= current_.time) {
+        apply(commands_.front().command);
+        commands_.pop();
+    }
+
+    switch (current_.phase) {
+    case Phase::Ready: break; // the plane waits
+    case Phase::Flying: fly(dt); break;
+    case Phase::Crashing:
+        if (!current_.paused) {
+            current_.phase_time += dt;
+            if (current_.phase_time >= settings_.crash_time) {
+                current_.phase      = Phase::Over;
+                current_.phase_time = 0.0;
+            }
+        }
+        break;
+    case Phase::Over: current_.phase_time += dt; break;
+    }
+}
+
+void Game::apply(sim::Command command) noexcept {
+    using sim::Command;
+    switch (current_.phase) {
+    case Phase::Ready:
+        if (command == Command::Pause) {
+            return; // nothing to pause yet (a focus loss, say)
+        }
+        current_.phase      = Phase::Flying;
+        current_.phase_time = 0.0;
+        log::info("rules: game {} starts", current_.game + 1);
+        if (command != Command::Action) {
+            forward(command); // a move starts the game and moves at once
+        }
+        return;
+    case Phase::Flying:
+        // The action switches floors in flight for now (C05's test control).
+        forward(command == Command::Action ? Command::SwitchFloor : command);
+        return;
+    case Phase::Crashing:
+        if (command == Command::Pause) {
+            current_.paused = true;
+        } else if (current_.paused) {
+            current_.paused = false; // any other command resumes
+        }
+        return;
+    case Phase::Over:
+        if (command == Command::Action && current_.phase_time >= settings_.restart_guard) {
+            start_game(current_.game + 1);
+        }
+        return;
+    }
+}
+
+void Game::forward(sim::Command command) noexcept {
+    // Applied in the simulation's next step: this one.
+    if (!simulation_.push({.command = command, .time = simulation_.current().time})) {
+        log::warning("rules: too many commands for the simulation, {} dropped", sim::name(command));
+    }
+}
+
+void Game::fly(Seconds dt) noexcept {
+    simulation_.step(dt, current_.speed_scale);
+    const sim::State& state = simulation_.current();
+    if (state.paused) {
+        return;
+    }
+    current_.score.distance = state.flight.distance - start_distance_;
+
+    for (const sim::Contact& contact : state.contacts.view()) {
+        judge(contact);
+        if (current_.phase != Phase::Flying) {
+            return;
+        }
+    }
+
+    // A front contact holds the plane: a crash once the grace time is over,
+    // forgiven if it gets clear before (§8).
+    if (state.flight.held) {
+        current_.held_steps += 1;
+        const auto grace_steps =
+            std::max<u32>(1, static_cast<u32>(std::lround(settings_.grace_time / dt)));
+        if (current_.held_steps >= grace_steps) {
+            end(Ending::Crash, &state.blocker);
+            return;
+        }
+    } else if (current_.held_steps > 0) {
+        current_.held_steps = 0;
+        current_.forgiven += 1;
+        log::info("rules: late input forgiven at {:.1f} m", state.flight.distance);
+    }
+
+    // A bump's slowdown fades out.
+    if (current_.bumps > 0) {
+        const auto since = static_cast<f32>(state.play_time - current_.last_bump_time);
+        current_.speed_scale =
+            lerp(1.0f - settings_.bump_slowdown, 1.0f,
+                 smoothstep(0.0f, static_cast<f32>(settings_.slowdown_recovery), since));
+    }
+}
+
+void Game::judge(const sim::Contact& contact) noexcept {
+    current_.contacts += 1;
+    if (settings_.invincible) {
+        log_contact(contact, "contact, invincible");
+        if (is_crash(contact.face)) {
+            if (contact.obstacle.is_valid()) {
+                simulation_.release(contact.obstacle);
+            } else {
+                simulation_.let_go();
+            }
+        }
+        return;
+    }
+    switch (contact.face) {
+    case sim::Face::Side:
+    case sim::Face::Back: bump(contact); break;
+    case sim::Face::Front: log_contact(contact, "front contact, held"); break;
+    case sim::Face::Top:
+    case sim::Face::Bottom: end(Ending::Crash, &contact); break;
+    }
+}
+
+void Game::bump(const sim::Contact& contact) noexcept {
+    const Seconds now = simulation_.current().play_time;
+    if (current_.bumps > 0 && now - current_.last_bump_time < settings_.bump_window) {
+        current_.bumps += 1;
+        end(Ending::Bumps, &contact);
+        return;
+    }
+    current_.bumps += 1;
+    current_.last_bump_time = now;
+    log_contact(contact, "bump");
+}
+
+void Game::end(Ending ending, const sim::Contact* contact) noexcept {
+    current_.phase      = Phase::Crashing;
+    current_.ending     = ending;
+    current_.phase_time = 0.0;
+    current_.paused     = false;
+    if (contact != nullptr) {
+        log_contact(*contact, ending == Ending::Bumps ? "second bump" : "crash");
+    }
+    const Score& score = current_.score;
+    log::info("rules: game {} over ({}): {:.0f} m, score {:.0f} (x{:.0f})", current_.game + 1,
+              name(ending), score.distance, score.points(), score.multiplier);
+}
+
+std::string_view name(Phase phase) noexcept {
+    switch (phase) {
+    case Phase::Ready: return "ready";
+    case Phase::Flying: return "flying";
+    case Phase::Crashing: return "crashing";
+    case Phase::Over: return "over";
+    }
+    return "?";
+}
+
+std::string_view name(Ending ending) noexcept {
+    switch (ending) {
+    case Ending::None: return "none";
+    case Ending::Crash: return "crash";
+    case Ending::Bumps: return "two bumps";
+    }
+    return "?";
+}
+
+} // namespace g2t::rules

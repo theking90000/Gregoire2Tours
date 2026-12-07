@@ -13,7 +13,7 @@ std::optional<Command> command_for(input::Key key, std::span<const KeyBinding> b
 
 std::optional<Command> command_for(const input::Gesture& gesture) noexcept {
     if (gesture.type == input::GestureType::Tap) {
-        return Command::SwitchFloor;
+        return Command::Action;
     }
     switch (gesture.direction) {
     case input::Direction::Left: return Command::Left;

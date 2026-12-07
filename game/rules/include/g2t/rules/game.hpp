@@ -1,0 +1,156 @@
+#pragma once
+
+#include <g2t/core/fixed_queue.hpp>
+#include <g2t/core/types.hpp>
+#include <g2t/sim/collision.hpp>
+#include <g2t/sim/command.hpp>
+#include <g2t/sim/simulation.hpp>
+
+#include <string_view>
+
+namespace g2t::rules {
+
+// The rules of a game (C06): what the simulation's contacts mean. The
+// simulation is the physics (where the plane is, what it touched); the
+// rules decide what counts: a crash, a bump, the end of the game, the
+// score. Deterministic, no rendering: a game only depends on its seed and
+// its timed commands.
+
+// Where a game is.
+//
+//   Ready --first command--> Flying --crash / 2nd close bump--> Crashing --1.5 s--> Over
+//     ^                                                                              |
+//     +------------------- Action (tap, Space, Enter): a new game -------------------+
+//
+// Pause stands over Flying and Crashing.
+enum class Phase : u8 {
+    Ready,    // the plane waits, still; the first command starts the game
+    Flying,   // playing
+    Crashing, // the crash plays out (the view animates it)
+    Over,     // the plane lies still; Action plays again
+};
+
+// Why a game ended.
+enum class Ending : u8 {
+    None,
+    Crash, // ran into something, too late to be forgiven
+    Bumps, // two bumps too close together (C10's jet will catch the plane)
+};
+
+// Everything that shapes the rules, in data (to tune live: C19). Starting
+// values, to tune at the pause (C06, decisions 4, 5 and the design's §8).
+struct RulesSettings {
+    // A front contact holds the plane this long before it is a crash: an
+    // order given in that time that gets it clear is forgiven (§8).
+    Seconds grace_time = 0.15;
+    // Two bumps closer than this end the game.
+    Seconds bump_window = 8.0;
+    // A bump slows the plane down by this share of its speed, regained over
+    // slowdown_recovery.
+    f32     bump_slowdown     = 0.15f;
+    Seconds slowdown_recovery = 2.0;
+    // The crash plays out this long, then the game is over.
+    Seconds crash_time = 1.5;
+    // Action only plays again this long after the game is over: a tap in a
+    // panic at the crash never restarts at once.
+    Seconds restart_guard = 0.3;
+    // `--invincible`: contacts are counted and logged, the game never ends.
+    bool invincible = false;
+};
+
+// The score (decision 7): the distance flown, times a multiplier which
+// missions (C15) and power-ups (C11) will raise. 1 for now.
+struct Score {
+    f64 distance   = 0.0; // metres flown this game
+    f32 multiplier = 1.0f;
+
+    [[nodiscard]] f64 points() const noexcept { return distance * static_cast<f64>(multiplier); }
+};
+
+// The rules' state. Trivially copyable: the game keeps the previous and the
+// current ones for the view, like the simulation.
+struct GameState {
+    u64     tick = 0;   // steps since the game object began, all games together
+    Seconds time = 0.0; // tick * step: the clock commands are timed on
+
+    Phase   phase      = Phase::Ready;
+    Ending  ending     = Ending::None;
+    bool    paused     = false; // during Crashing (Flying pauses the simulation)
+    Seconds phase_time = 0.0;   // played in this phase (not while paused)
+
+    u32     game       = 0;   // 0 for the first game, then one more at each restart
+    u64     seed       = 0;   // this game's
+    Seconds start_time = 0.0; // when this game's simulation began, on `time`
+
+    // Bumps (decision 4): how many in this game, when the last one was (on
+    // the simulation's play time), and the slowdown they leave.
+    u32     bumps          = 0;
+    Seconds last_bump_time = 0.0;
+    f32     speed_scale    = 1.0f;
+
+    // The late input (§8): steps the plane has been held against a front
+    // (a crash at grace_time), front contacts forgiven this game.
+    u32 held_steps = 0;
+    u32 forgiven   = 0;
+    // Contacts this game (all kinds, also when invincible).
+    u32 contacts = 0;
+
+    Score score;
+};
+
+inline constexpr usize kMaxPendingGameCommands = 64;
+
+// A game, and the next ones: owns the simulation, reads its contacts,
+// starts and ends games.
+//
+//     rules::Game game(seed, flight_settings, environment, collision, rules_settings);
+//     game.push({command, time});  // time on game.state().time, like the simulation's
+//     game.step(kStep);
+//     draw(game.simulation(), game.previous(), game.state());
+class Game {
+public:
+    // `environment` (the ground, the obstacles and their shapes) must
+    // outlive the game. Each game starts `start_distance` metres along.
+    Game(u64 seed, const sim::FlightSettings& flight, sim::Environment environment,
+         const sim::CollisionSettings& collision, const RulesSettings& settings,
+         f64 start_distance = 0.0);
+
+    // Queues a command for the first step that ends at or after its time;
+    // read in the light of the phase at that step. Returns false, dropping
+    // it, when kMaxPendingGameCommands are already waiting.
+    [[nodiscard]] bool push(sim::TimedCommand command) noexcept;
+
+    // Advances by one fixed step.
+    void step(Seconds dt) noexcept;
+
+    [[nodiscard]] const GameState&       state() const noexcept { return current_; }
+    [[nodiscard]] const GameState&       previous() const noexcept { return previous_; }
+    [[nodiscard]] const sim::Simulation& simulation() const noexcept { return simulation_; }
+    [[nodiscard]] const RulesSettings&   settings() const noexcept { return settings_; }
+
+private:
+    void start_game(u32 game) noexcept;
+    void apply(sim::Command command) noexcept;
+    void forward(sim::Command command) noexcept;
+    void fly(Seconds dt) noexcept;
+    void judge(const sim::Contact& contact) noexcept;
+    void bump(const sim::Contact& contact) noexcept;
+    void end(Ending ending, const sim::Contact* contact) noexcept;
+
+    u64                    first_seed_;
+    sim::FlightSettings    flight_;
+    sim::Environment       environment_;
+    sim::CollisionSettings collision_;
+    RulesSettings          settings_;
+    f64                    start_distance_;
+    sim::Simulation        simulation_; // this game's, replaced at each new game
+    GameState              previous_;
+    GameState              current_;
+    FixedQueue<sim::TimedCommand, kMaxPendingGameCommands> commands_;
+};
+
+// English names, for logs.
+[[nodiscard]] std::string_view name(Phase phase) noexcept;
+[[nodiscard]] std::string_view name(Ending ending) noexcept;
+
+} // namespace g2t::rules

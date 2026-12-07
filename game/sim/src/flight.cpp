@@ -181,7 +181,8 @@ bool Flight::apply(Command command, const FlightSettings& settings) noexcept {
     case Command::Up: return jump();
     case Command::Down: return dip();
     case Command::SwitchFloor: set_floor(kUpperFloor - floor); return true;
-    case Command::Pause: return false;
+    case Command::Pause:
+    case Command::Action: return false;
     }
     return false;
 }

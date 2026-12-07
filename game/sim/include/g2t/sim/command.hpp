@@ -14,7 +14,11 @@ namespace g2t::sim {
 // SwitchFloor is provisional (C05, decision 17): a test control that moves
 // the plane to the other floor, until the world's ramps and roofs do it
 // (C07, C08).
-enum class Command : u8 { Left, Right, Up, Down, Pause, SwitchFloor };
+//
+// Action is the main gesture (a tap, Space, Enter: C06), whose meaning the
+// rules give: start a game, play again, and for now switch floors in
+// flight. The plane itself ignores it.
+enum class Command : u8 { Left, Right, Up, Down, Pause, SwitchFloor, Action };
 
 // A command and the simulation time at which the player gave it. The
 // simulation applies it in the first fixed step that ends at or after `time`,

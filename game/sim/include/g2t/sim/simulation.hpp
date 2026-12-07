@@ -76,6 +76,9 @@ public:
     // The plane passes through `obstacle` until it has left it behind
     // (`--invincible`); lets go of the plane if it held it.
     void release(ObstacleId obstacle) noexcept;
+    // Lets go of the plane, whatever holds it (a roof's front has no
+    // obstacle to release).
+    void let_go() noexcept;
 
     [[nodiscard]] const State&             previous() const noexcept { return previous_; }
     [[nodiscard]] const State&             current() const noexcept { return current_; }

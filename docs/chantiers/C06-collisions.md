@@ -879,6 +879,47 @@ for (const sim::Contact& contact : simulation.current().contacts.view()) { /* ru
   `CollisionShapes { ShapeTable table; Box plane_box; }` : les bâtiments et obstacles du
   catalogue, et la boîte de l'avion recentrée.
 
+### Règles de partie — `g2t/rules/game.hpp` (namespace `g2t::rules`, nouveau module `game/rules`, T3)
+
+`rules → core, sim` pour l'instant (`world` n'existe pas encore). Le module possède la
+simulation et décide de ce qui compte.
+
+- `Phase` : `Ready` (l'avion attend, figé ; le premier ordre lance la partie, et un
+  déplacement est aussitôt appliqué), `Flying`, `Crashing` (`crash_time`), `Over`
+  (`Action` après `restart_guard` relance une partie). `Ending` : `None`, `Crash`,
+  `Bumps`. `name(phase)`, `name(ending)`.
+- `RulesSettings` : `grace_time` 0,15 s (9 pas), `bump_window` 8 s, `bump_slowdown`
+  0,15, `slowdown_recovery` 2 s, `crash_time` 1,5 s, `restart_guard` 0,3 s,
+  `invincible`.
+- `Score` { `distance`, `multiplier` = 1 ; `points()` }.
+- `GameState` (copiable trivialement, précédent et courant comme la simulation) :
+  `tick`, `time` (l'horloge des ordres, continue d'une partie à l'autre), `phase`,
+  `ending`, `paused` (pendant le crash), `phase_time`, `game` (numéro), `seed`
+  (dérivée de la première à chaque partie), `start_time`, `bumps`, `last_bump_time`,
+  `speed_scale`, `held_steps`, `forgiven`, `contacts`, `score`.
+- `Game(seed, flight_settings, environment, collision_settings, rules_settings,
+  start_distance)` ; `push(TimedCommand)` (daté sur `state().time`, lu selon la phase
+  au pas où il tombe) ; `step(dt)` ; `state()`, `previous()`, `simulation()`,
+  `settings()`.
+- Ce que fait chaque contact : de côté, par l'arrière, la paroi → **heurt** (le
+  deuxième en moins de `bump_window` termine la partie, `Ending::Bumps`) ; de face →
+  l'avion est retenu, **crash** après `grace_time` s'il n'est pas dégagé (sinon
+  `forgiven`) ; dessus, dessous → **crash** aussitôt. En invincible, tout est compté et
+  écrit au journal, l'avion traverse (`Simulation::release`, `let_go`).
+- Journal : début et fin de chaque partie (cause, distance, score), heurts, contacts
+  pardonnés.
+- `sim::Command::Action` (tap, Espace, Entrée ; Espace **provisoire**, à revoir avec
+  C12/C13) : lance en `Ready`, relance en `Over`, bascule d'étage en vol (test de C05,
+  la touche F aussi). Espace ne met plus en pause (Échap, P, perte de focus).
+
+```cpp
+rules::Game game(seed, {}, {.ground = &ground, .obstacles = &obstacles, .shapes = &shapes.table},
+                 {.plane_box = shapes.plane_box}, {.invincible = options.invincible});
+game.push({command, command_clock.to_sim_time(event.time)}); // sur game.state().time
+game.step(kStep);
+if (game.state().phase == rules::Phase::Crashing) { /* la vue joue le crash */ }
+```
+
 ## Tâches
 
 - [x] T1 — **Conception du moteur de collisions et de la tolérance** (décisions 11
@@ -894,7 +935,7 @@ for (const sim::Contact& contact : simulation.current().contacts.view()) { /* ru
   rendu : sauter un obstacle bas, passer sous un obstacle haut, heurt de côté, crash
   de face, aile qui frôle sans contact, flanc de toit, obstacle tourné, obstacle
   mobile, loin de l'origine, déterminisme)*
-- [ ] T3 — **Règles de partie** (`game/rules`, nouveau module) : états, heurts et
+- [x] T3 — **Règles de partie** (`game/rules`, nouveau module) : états, heurts et
   ralentissement, fenêtre des deux heurts, crash, tolérance (méthode validée),
   score = distance × multiplicateur, relance, pause. *(critère : tests sans rendu
   de chaque transition, de la tolérance (ordre juste à temps, juste trop tard) et

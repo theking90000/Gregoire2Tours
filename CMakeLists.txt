@@ -71,6 +71,7 @@ add_subdirectory(engine/assets)
 add_subdirectory(engine/gfx)
 
 add_subdirectory(game/sim)
+add_subdirectory(game/rules)
 add_subdirectory(game/view)
 
 add_subdirectory(app)

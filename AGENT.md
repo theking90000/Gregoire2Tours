@@ -46,7 +46,9 @@ baissé, sol porteur, choc contre la paroi, vitesse croissante, caméra qui suit
 | `sim` | `sim::Simulation` squelette : états précédent/courant pour l'interpolation, ordres horodatés (`push`) appliqués au pas fixe, pause ; ordres de jeu `sim::Command`, table touches/gestes `sim::Controls`, `CommandClock` ; grille de vol `sim/lanes.hpp` ; vol de l'avion `sim::Flight` réglé par `sim::FlightSettings` (C05 : couloirs, saut en parabole, baissé, choc contre la paroi, vitesse croissante, sol porteur `sim::Ground` (`ground.hpp`) fourni par le monde ; départ réglable `Simulation(seed, settings, start_distance, ground)`, option `--start-km`) ; collisions (C06 : `ShapeTable`, obstacles fournis par le monde `Obstacles`, test balayé et face touchée, contacts `State::contacts`, avion retenu contre une face, rebond de côté, flancs de toit ; `Environment`) ; motif du décor de démonstration `demo_scenery.hpp` avec ses obstacles `DemoObstacles` (**provisoire**, C01, jusqu'à C07) |
 | `view` | `view::SceneView` (l'avion à la position de la simulation, incliné par `PlaneAttitude`, suivi par la caméra « runner » `RunnerCamera` adaptée au portrait et à la zone sûre ; décor de démonstration, sol, ciel), `ModelCache` (silhouette puis modèle), `RenderStatsLog` (statistiques au journal) |
 
-Restent à créer, selon §3–4 : `audio`, `world`, `rules`, `ui`, Dear ImGui. Un module se crée en ajoutant son dossier et son `add_subdirectory()` dans le
+| `rules` | règles de partie (C06) : `rules::Game` possède la simulation, phases prêt / en vol / crash / fin, heurts et ralentissement, deux heurts rapprochés, délai de grâce d'un contact de face, score (distance × multiplicateur), relance, option invincible |
+
+Restent à créer, selon §3–4 : `audio`, `world`, `ui`, Dear ImGui. Un module se crée en ajoutant son dossier et son `add_subdirectory()` dans le
 `CMakeLists.txt` racine (voir §4).
 
 ---
@@ -224,6 +226,7 @@ appelant.
 | Collisions (C06) : boîtes des modèles (`ShapeTable`), obstacle placé (`Obstacle`, `ObstacleId`, `QuarterTurn`, `quarter_turn`, `lane_mask`), obstacles fournis par le monde (`Obstacles::gather`, `kNoObstacles`), réglages (`CollisionSettings` : boîte de l'avion, coins, marche), contacts (`Contact`, `ContactSource`, `Face`, `Contacts`) | `g2t/sim/collision.hpp` |
 | Ce que le monde fournit à la simulation (`Environment` : sol, obstacles, formes) ; ralentissement (`step(dt, speed_scale)`), obstacle traversé (`release`) | `g2t/sim/simulation.hpp` |
 | Boîtes de collision du catalogue pour la simulation, boîte de l'avion recentrée (`view::collision_shapes`, `CollisionShapes`) | `g2t/view/collision_shapes.hpp` |
+| Une partie et ses règles : phases (`Phase`, `Ending`), réglages (`RulesSettings`), score (`Score`), état (`GameState`), la partie qui possède la simulation (`rules::Game` : `push`, `step`, `state`, `previous`, `simulation`) | `g2t/rules/game.hpp` |
 | *Provisoire (C01)* — motif répétitif du décor de démonstration (`for_each_demo_object`, `DemoKind`, `demo_model`, selon la grille `Lanes`) et ses obstacles pour les collisions (`DemoObstacles`, C06), à remplacer par C07 | `g2t/sim/demo_scenery.hpp` |
 | Sol porteur sous chaque couloir (rampes, toits : hauteur selon couloir et distance), que le monde fournit au vol (C05 ; C07/C08) | `g2t/sim/ground.hpp` |
 | *Provisoire (C05)* — rampe de test du décor de démonstration, tous les 1 600 m (`DemoGround`, `for_each_demo_ramp`), jusqu'à C07/C08 | `g2t/sim/demo_scenery.hpp` |
