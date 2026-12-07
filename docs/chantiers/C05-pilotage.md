@@ -116,6 +116,48 @@ Précisions prises pendant T1–T2 (**à confirmer par l'utilisateur** à la pau
 15. **Animations de la vue figées pendant la pause** (elles suivent le temps de jeu,
     pas l'horloge) : l'avion et la caméra s'arrêtent net avec le jeu.
 
+### Révision à la première pause (2026-12-07, validée par l'utilisateur)
+
+Retours de l'utilisateur sur T1–T2 : vivacité des couloirs **bonne** ; largeur
+**46 m** retenue ; caméra **bonne sur ordinateur**, mais **trop éloignée et mal
+centrée en portrait** (angle et hauteur différents de l'ordinateur) ; vitesse **bien
+trop lente** comparée à Subway Surfers ; altitude de croisière au milieu pas
+convaincante, et le retour à la croisière **trop lent**. L'utilisateur demande de
+traiter l'avion **comme le coureur de Subway Surfers**. Les décisions 12 et 15 sont
+gardées ; 4, 6, 7, 13 et 14 sont remplacées par :
+
+16. **Deux étages, comme le sol et le toit des trains** : l'avion « roule » sur un
+    sol invisible, l'**étage sol** (par défaut) ou l'**étage haut**. Il y reste tant
+    qu'il n'en change pas : plus de retour automatique vers une altitude du milieu.
+    Remplace la décision 4 et la règle « 3 altitudes, retour à la croisière » de la
+    roadmap §3.
+17. **On change d'étage par le monde**, pas par un geste : monter par une rampe (par
+    exemple un courant ascendant) ou en sautant sur le toit d'un obstacle, rester en
+    haut tant qu'il y a un toit, retomber au sol sinon. Ces éléments arrivent avec
+    C07/C08 ; **C05 livre le mécanisme** (un étage porteur que le monde pourra fixer)
+    et une **touche de test provisoire** pour passer d'un étage à l'autre.
+18. **Haut = saut** sur l'étage courant : montée vive, puis retombée façon gravité,
+    **rapide**, sur l'étage (de l'ordre de 0,6–0,7 s en tout, à régler). Le saut doit
+    pouvoir franchir un obstacle bas. **Bas = se baisser** (la « roulade ») : l'avion
+    descend moins bas pendant un court instant (~0,6 s) pour passer sous un obstacle,
+    puis remonte à son étage. Bas pendant un saut = **retombée accélérée** puis
+    baissé ; haut pendant un baissé = saut aussitôt.
+19. **Choc contre la paroi** : un ordre vers l'extérieur au bord de la grille fait un
+    choc visible (rebond, secousse) et le signale (`edge_bumps`). La règle « deux chocs
+    rapprochés = fin de partie » est en C06, le gardien (jet de chasse) qui se
+    rapproche en C10.
+20. **Vitesse bien plus élevée dès le départ** : point de départ ~130 m/s, montant
+    vers ~240 m/s en ~2 min (à régler à la prochaine pause). Remplace les valeurs de
+    la décision 6.
+21. **Caméra : même angle et même hauteur qu'en paysage**, plus proche en portrait et
+    **centrée sur l'avion** (elle suit tout son déplacement latéral). On voit toujours
+    le couloir de l'avion et ses voisins ; le couloir opposé peut être un peu coupé
+    quand l'avion est sur un bord. Remplace la règle de C01 « trois couloirs
+    entièrement visibles en portrait » et la décision 14.
+22. **Hauteurs** (étage sol, étage haut, sommet des sauts, baissé) : proposées par
+    l'agent à partir de la grille actuelle (pas de 18 m), vérifiées dans la galerie
+    en T3 ; `lanes.mjs` et `lanes.hpp` passent de « 3 altitudes » à ces niveaux.
+
 ## Interfaces
 
 ### Vol simulé — `g2t/sim/flight.hpp` (namespace `g2t::sim`, T1)
@@ -170,14 +212,21 @@ avec le temps de jeu (`State::play_time` interpolé) : elles se figent pendant l
 - `plane_attitude.hpp` :
   - `PlaneAttitudeSettings` : `max_bank` (35°), `max_yaw` (6°), `max_pitch` (18°),
     atteints à `bank_speed` (250 m/s de côté) et `pitch_speed` (80 m/s vertical) ;
-    ressorts `frequency` (3 Hz) et `damping_ratio` (0,55 : léger rebond) ; `edge_kick`
-    (5 rad/s donnés au roulis par un ordre refusé au bord).
-  - `PlaneAttitude::update(velocity, edge_bumps, last_bump, dt)` ; `bank()`, `pitch()`,
-    `yaw()` (angles « avion » : roulis > 0 = aile gauche basse, il glisse vers sa
-    gauche +x ; tangage > 0 = nez haut ; lacet > 0 = nez à gauche) ; `rotation()`.
-  - `flight_rotation(bank, pitch, yaw)` : la rotation d'un modèle tourné vers +z
-    (`Quat::from_euler` suppose un nez vers −z).
-- `runner_camera.hpp` (remplace `chase_camera` de C01) :
+    resso- [x] ⏸ **Pause : validation par l'utilisateur** de la sensation (2026-12-07) :
+  retours et révision dans « Décisions » 16–22.
+- [ ] T2b — **Vol « coureur »** : étages sol et haut (touche de test), saut et
+  baissé, choc contre la paroi, nouvelle vitesse, caméra portrait (décisions 16–22) ;
+  largeur 46 m par défaut. *(critère : tests sans rendu du saut, du baissé, des
+  enchaînements, du changement d'étage et du déterminisme ; tests sans GPU de la
+  caméra en portrait ; `just dev`, `just web`)*
+- [ ] ⏸ **Pause : validation par l'utilisateur** du saut, du baissé, des étages, de
+  la vitesse et de la caméra en portrait (ordinateur et téléphone).
+- [ ] T3 — **Réglages** suivant les retours ; largeur (46 m) et hauteurs écrites dans
+  `lanes.mjs` et `lanes.hpp`, galerie vérifiée ; l'option d'essai des largeurs est
+  retirée. *(critère : `just test` passe ; l'utilisateur valide le réglage final)*
+- [ ] T4 — **Documentation** : « Interfaces », `AGENT.md` (§1, §5), roadmap (§2, §3).
+
+amera.hpp` (remplace `chase_camera` de C01) :
   - `RunnerCameraSettings` : `back` (75 m au moins), `landscape_elevation` /
     `portrait_elevation` (12° / 32° au-dessus de l'avion), `plane_screen_y` (0,7),
     `follow_x` / `follow_y` (0,75 / 0,6 du décalage suivi), ressort `frequency`
@@ -276,3 +325,7 @@ add(plane_model, plane, attitude_.rotation(), rig.eye);
     simulé est plafonné : les captures ne montrent pas les durées réelles. Un
     `just web` lancé en parallèle relance la compilation `web-webgpu` (message
     « ninja: premature end of file », sans conséquence).
+- 2026-12-07 — **Pause : retours de l'utilisateur** : couloirs vifs, largeur 46 m,
+  caméra bonne en paysage mais pas en portrait, vitesse trop lente, retour à la
+  croisière trop lent. Révision validée : l'avion se pilote comme un coureur (deux
+  étages, saut, baissé, choc contre la paroi), décisions 16–22, tâche T2b ajoutée.

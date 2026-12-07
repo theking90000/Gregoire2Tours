@@ -96,8 +96,9 @@ Décollage (court, depuis la piste du biome de la partie, voir C13) → vol qui 
 | Subway Surfers | Grégoire2Tours |
 |---|---|
 | 3 voies, swipe gauche/droite | 3 couloirs, l'avion se penche pour changer |
-| Swipe haut = saut | **Cabrer** : monter d'une altitude |
-| Swipe bas = roulade | **Piquer** : descendre d'une altitude |
+| Sol et toits des trains | **Deux étages** : sol et étage haut, atteint par le monde |
+| Swipe haut = saut | **Cabrer** : sauter, retombée rapide sur l'étage |
+| Swipe bas = roulade | **Piquer** : se baisser un instant |
 | Trains, barrières | Immeubles, grues, ponts, câbles, ballons, avions… |
 | L'inspecteur et son chien | Un **jet de chasse** qui suit |
 | Pièces, jetpack, aimant, x2, super-baskets | Pièces, postcombustion, aimant, x2, super-montée |
@@ -112,7 +113,8 @@ Décollage (court, depuis la piste du biome de la partie, voir C13) → vol qui 
 |---|---|
 | 2026-12-06 | Moteur C++23 → Wasm (Emscripten) et natif, sokol, voir `AGENT.md` |
 | 2026-12-06 | Livrées d'avions **inventées uniquement** |
-| 2026-12-06 | Déplacement sur une **grille 3 couloirs × 3 altitudes** (bas / croisière / haut) ; l'avion revient de lui-même à l'altitude de croisière |
+| 2026-12-06 | ~~Déplacement sur une grille 3 couloirs × 3 altitudes, retour automatique à la croisière~~ (remplacé le 2026-12-07) |
+| 2026-12-07 | Pilotage **comme un coureur** : 3 couloirs (46 m) ; deux **étages** (sol par défaut, étage haut atteint par le monde) ; haut = saut, bas = se baisser, retombée rapide ; choc contre la paroi au bord (voir [C05](chantiers/C05-pilotage.md), décisions 16–22) |
 | 2026-12-06 | Direction artistique **low-poly à faces plates**, couleurs de sommets, peu de textures |
 | 2026-12-06 | **Interface (menus, HUD) en C++**, identique en natif et en web ; pas d'UI HTML (la coque web ne sert qu'au chargement et aux crédits) |
 | 2026-12-06 | Le moteur gère **plusieurs modèles** dès le départ (plusieurs avions, obstacles, décors), via un catalogue d'assets |
@@ -183,21 +185,24 @@ Le cœur du « ressenti ». Bibliothèque dans `engine/core` (ou un module `anim
 Tests unitaires sur les propriétés (bornes, continuité, indépendance au pas de temps).
 
 ### C05 — Pilotage de l'avion
-Simulation (sans rendu) du déplacement sur la grille 3×3 : changement de couloir,
-cabré, piqué, retour à l'altitude de croisière, vitesse croissante, file d'ordres,
-tolérance d'entrée tardive. Côté vue : roulis, tangage, léger lacet, caméra qui suit
+Simulation (sans rendu) du déplacement : changement de couloir, deux étages, saut et
+baissé (révisé le 2026-12-07), choc contre la paroi, vitesse croissante, file
+d'ordres. Côté vue : roulis, tangage, léger lacet, caméra qui suit
 avec retard, tout via C04.
 
 ### C06 — Collisions et règles de partie
 Collisions par couloir et tranche d'altitude (simples, prévisibles). Tolérance d'entrée
 tardive (déplacée de C05, validé le 2026-12-07). Heurt latéral
-(ralentissement) contre choc frontal (crash). Machine à états de partie
+(ralentissement) contre choc frontal (crash). **Choc contre la paroi** au bord de la
+grille = heurt (deux heurts rapprochés = fin de partie, voir C10 ; signalé par C05). Machine à états de partie
 (prêt / en vol / crash / game over / pause) dans `game/rules`. Score minimal (distance).
 
 ### C07 — Génération du monde
 Segments conçus à la main en données (obstacles, pièces, marqueurs de difficulté),
 assemblés de façon seedée. **Validateur de faisabilité** testé sur des milliers de
-seeds. Décor procédural sur les côtés, séparé des obstacles.
+seeds. Décor procédural sur les côtés, séparé des obstacles. **Étage haut** (C05,
+décision 17) : rampes (courants ascendants) et toits sur lesquels l'avion se pose,
+comme les trains de Subway Surfers.
 **Précisé par l'utilisateur pendant C22** : des motifs procéduraux variés (enchaînements
 d'obstacles à la Subway Surfers), et un décor de fond riche (le décor compte beaucoup
 pour lui). Idée : prévisualiser les segments dans la vue couloirs de la galerie
