@@ -175,6 +175,34 @@ Précisions prises pendant T2b (**à confirmer par l'utilisateur** à la pause) 
 27. **Tangage maximal réduit à 14°** (18° en T2) : en baissé à l'étage sol, le nez de
     l'avion piqué reste au-dessus du sol.
 
+### Révision à la deuxième pause (2026-12-07)
+
+Retours de l'utilisateur sur T2b : saut **trop court**, il veut une belle parabole
+comme dans Subway Surfers ; il veut des **rampes** où le sol monte en continu (et où
+l'on peut sauter et se baisser) ; le **choc contre la paroi** est bien trop faible ;
+encore **trop de ciel** en portrait. Décisions proposées :
+
+28. **Saut en vraie parabole, plus long** : gravité constante (montée qui ralentit,
+    retombée qui accélère), durée ~0,9 s, sommet un peu plus haut (~24 m au-dessus de
+    l'étage, à régler) ; remplace les durées du saut de T2b. La retombée accélérée
+    (bas pendant un saut) reste.
+29. **Sol porteur continu** : l'étage n'est plus seulement « sol » ou « haut » mais
+    une **hauteur de sol sous l'avion** que le monde fournit et qui peut varier en
+    continu (rampe). L'avion la suit sur une rampe ; sauter et se baisser restent
+    possibles dessus ; en quittant un toit, il tombe par gravité. C05 livre ce
+    mécanisme et **une rampe de test** dans le décor de démonstration (forme simple,
+    menant à l'étage haut) ; les vraies rampes et toits, avec leur modèle, sont en
+    C07/C08. La touche de test d'étage (décision 23) peut rester pour l'instant.
+30. **Vrai choc contre la paroi** : l'avion **sort franchement de son couloir** vers
+    la paroi (~un tiers de couloir), s'y cogne, puis revient avec une animation
+    complète : secousse en roulis **et** lacet, léger cabrage, rebond amorti ; une
+    courte secousse de la caméra est permise (les effets complets restent en C18).
+    Remplace l'amplitude de la décision 25 (le rebond reste dans la simulation).
+31. **Caméra plus haute en portrait** : on garde le centrage et la taille de l'avion,
+    mais la caméra regarde plus vers le bas (élévation plus grande en portrait,
+    environ 20–25°, à régler) pour réduire le ciel à environ un quart de l'écran.
+    Remplace la décision 26.
+
 ## Interfaces
 
 ### Vol simulé — `g2t/sim/flight.hpp` (namespace `g2t::sim`, T1, révisé en T2b)
@@ -305,8 +333,15 @@ add(plane_model, plane, attitude_.rotation(), rig.eye);
   largeur 46 m par défaut. *(critère : tests sans rendu du saut, du baissé, des
   enchaînements, du changement d'étage et du déterminisme ; tests sans GPU de la
   caméra en portrait ; `just dev`, `just web`)*
-- [ ] ⏸ **Pause : validation par l'utilisateur** du saut, du baissé, des étages, de
-  la vitesse et de la caméra en portrait (ordinateur et téléphone).
+- [x] ⏸ **Pause : validation par l'utilisateur** du saut, du baissé, des étages, de
+  la vitesse et de la caméra en portrait (2026-12-07) : révision 28–31.
+- [ ] T2c — **Parabole, rampes, choc, portrait** (décisions 28–31) : saut en
+  parabole, sol porteur continu et rampe de test, vrai choc contre la paroi, caméra
+  plus haute en portrait. *(critère : tests sans rendu de la parabole, de la rampe
+  (suivre, sauter, se baisser, tomber d'un toit), du choc et du déterminisme ; test
+  sans GPU de la part de ciel en portrait ; `just dev`, `just web`)*
+- [ ] ⏸ **Pause : validation par l'utilisateur** de la parabole, de la rampe, du
+  choc et du portrait.
 - [ ] T3 — **Réglages** suivant les retours ; largeur (46 m) et hauteurs écrites dans
   `lanes.mjs` et `lanes.hpp`, galerie vérifiée ; l'option d'essai des largeurs est
   retirée. *(critère : `just test` passe ; l'utilisateur valide le réglage final)*
@@ -392,3 +427,6 @@ add(plane_model, plane, attitude_.rotation(), rig.eye);
     second sur un autre port a servi aux captures, puis a été arrêté). Une phase du
     saut ou du baissé commence au pas qui suit la fin de la précédente : compter un
     pas de plus dans les tests.
+- 2026-12-07 — **Deuxième pause, retours de l'utilisateur** : saut trop court (veut
+  une parabole), rampes où le sol monte en continu, choc contre la paroi trop faible,
+  trop de ciel en portrait. Révision proposée (décisions 28–31), tâche T2c ajoutée.
