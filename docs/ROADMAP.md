@@ -136,7 +136,7 @@ besoin (pas forcément terminés).
 | C03 | Entrées unifiées | — | Terminé | [C03](chantiers/C03-entrees.md) |
 | C04 | Animation, lissage et transitions | — | Terminé | [C04](chantiers/C04-animation.md) |
 | C05 | Pilotage de l'avion | C03, C04 | Terminé | [C05](chantiers/C05-pilotage.md) |
-| C06 | Collisions et règles de partie | C05 | À planifier | — |
+| C06 | Collisions et règles de partie | C05 | Brouillon | [C06](chantiers/C06-collisions.md) |
 | C07 | Génération du monde | C06 | À planifier | — |
 | C08 | Catalogue d'obstacles | C02, C07 | À planifier | — |
 | C09 | Difficulté | C07, C08 | À planifier | — |
@@ -402,6 +402,14 @@ du catalogue), puis campagne et canyon.
   `game/sim/include/g2t/sim/lanes.hpp` ensemble (un test vérifie qu'ils sont
   identiques), à rejuger dans la galerie et en jeu. Caméra : avec C05 (caméra qui
   suit). → Les deux sont traités en **C05** (fait : 46 m, caméra « runner »).
+
+- **Manque de dynamisme** (remarque de l'utilisateur à la fin de C05, 2026-12-07) :
+  le jeu manque un peu de vie. Deux pistes : la **vitesse au départ** paraît un peu
+  lente (à régler avec les obstacles, C06 décision 10, puis C09) ; l'avion devrait
+  **« gigoter » en vol**, comme un coureur qui court : petits mouvements vivants et
+  continus (roulis, tangage, légère houle, vibrations), par les outils d'`anim`,
+  dans la vue seulement (la position de la simulation ne bouge pas). Candidat pour
+  C18, ou une petite tâche plus tôt si l'utilisateur le souhaite.
 
 - **Pics de frame sur iPhone** (mesuré à la fin de C01, 2026-12-07) : 60 images/s en
   moyenne, mais la frame la plus lente de chaque relevé de 5 s atteint 44 à 50 ms
