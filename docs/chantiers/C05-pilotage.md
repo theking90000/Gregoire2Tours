@@ -13,15 +13,18 @@ monte. On s'inspire de la sensation du genre, sans rien copier de ce jeu.
 Quand le chantier est fini, dans `just dev` et `just web` :
 - un swipe ou une flèche gauche/droite fait **glisser l'avion d'un couloir à l'autre
   en une fraction de seconde**, en s'inclinant ; on peut enchaîner deux couloirs d'affilée
-  ou changer d'avis en plein mouvement ;
-- haut : l'avion **se cabre** et monte d'un étage ; bas : il **pique** et descend d'un
-  étage. Après un court moment, il **revient de lui-même à l'altitude de croisière**
-  (règle validée, roadmap §3) ;
+  ou changer d'avis en plein mouvement ; vers l'extérieur au bord de la grille,
+  l'avion **heurte la paroi** (il sort de son couloir et revient) ;
+- l'avion **roule sur un sol porteur** que le monde fournit (la rue, une rampe, un
+  toit) : il monte une rampe, reste sur un toit, en tombe au bout ;
+- haut : l'avion **saute** (départ brusque, arc en parabole, ~0,9 s) ; bas : il **se
+  baisse** un instant ; bas pendant un saut le fait retomber aussitôt ;
 - la **vitesse augmente** au fil de la partie, et on la sent : décor qui défile plus
   vite, champ de vision qui s'élargit un peu ;
-- la **caméra**, plus basse et plus proche qu'aujourd'hui, suit l'avion avec un léger
-  retard ;
-- la **largeur des couloirs** a été rejugée en jeu par l'utilisateur et fixée.
+- la **caméra**, basse et proche, suit l'avion avec un léger retard, centrée sur lui
+  en portrait ;
+- la **largeur des couloirs** (46 m) et les hauteurs de l'avion sont fixées dans la
+  grille (`lanes.mjs`, `lanes.hpp`).
 
 L'avion traverse toujours les obstacles : les collisions arrivent avec C06.
 
@@ -29,9 +32,9 @@ L'avion traverse toujours les obstacles : les collisions arrivent avec C06.
 
 **Dans le périmètre :**
 - **simulation du vol** (`sim`, sans rendu, déterministe, testée) : position continue
-  de l'avion sur la grille, changement de couloir, cabré et piqué, retour automatique
-  à la croisière, vitesse croissante, ordres reçus pendant un mouvement, bord de la
-  grille ;
+  de l'avion sur la grille, changement de couloir, saut et baissé, sol porteur
+  (rampes, toits) fourni par le monde, vitesse croissante, ordres reçus pendant un
+  mouvement, choc contre la paroi au bord de la grille ;
 - **attitude de l'avion à l'écran** (`view`) : roulis, tangage, léger lacet, avec les
   outils d'`anim` (ressorts, lissage) ;
 - **caméra qui suit** : remplace la caméra provisoire de C01 (`view::chase_camera`) ;
@@ -280,10 +283,9 @@ dans `g2t/sim/demo_scenery.hpp` (`for_each_demo_object(from, to, visit, lanes)`,
 
 - `FlightSettings` : **tous les réglages du vol** en données (décision 10, à brancher
   sur C19) :
-  - `lanes` : la grille, **46 m entre couloirs** par défaut (choisi à la première
-    pause ; `lanes.hpp` garde 56 m jusqu'à T3) ;
-  - **hauteurs proposées** (décision 22, centre de l'avion au-dessus du sol, à partir
-    du pas de 18 m ; à écrire dans `lanes.mjs`/`lanes.hpp` en T3) : `ground_height`
+  - `lanes` : la grille, `sim::kLanes` par défaut (`lanes.hpp`, copie de `lanes.mjs`,
+    décision 41) : **46 m entre couloirs** et les **hauteurs** de l'avion (décision 22,
+    centre de l'avion) : `ground_height`
     **18 m** (étage sol, roues à ~10 m), `upper_height` **54 m** (étage haut, deux pas
     plus haut, étage de test), `jump_height` **+24 m** (T2c : sommet d'un saut au-dessus
     de la surface quittée), `duck_depth` **−6 m** (baissé : roues à ~4 m au-dessus de
@@ -346,7 +348,6 @@ dans `g2t/sim/demo_scenery.hpp` (`for_each_demo_object(from, to, visit, lanes)`,
 
 ```cpp
 sim::FlightSettings settings;
-settings.lanes.lane_spacing = 40.0f; // option --lanes=40
 sim::DemoGround ground; // must outlive the simulation
 sim::Simulation simulation(seed, settings, start_km * 1000.0, ground);
 const sim::Flight& flight = simulation.current().flight;
@@ -397,14 +398,10 @@ avec le temps de jeu (`State::play_time` interpolé) : elles se figent pendant l
     secousse courte (la vue l'appelle à chaque nouveau choc).
 - `SceneView(device, lanes)` : le sol et la rampe de test sont dessinés pour la
   grille donnée (rampe : maillage à faces plates, couloir moins 8 m de large).
-- Option de lancement **provisoire** (décision 9, retirée en T3 ; défaut 46 m) : `--lanes=<mètres>`
-  (30 à 80) en natif, `?lanes=<mètres>` dans le navigateur (`web/src/main.ts`) ; elle
-  règle `FlightSettings::lanes.lane_spacing`, donc le vol, la caméra, le sol et le
-  décor de démonstration.
-
 ```cpp
 attitude_.update(velocity, flight.edge_bumps, flight.last_bump, dt);
-const CameraRig rig = camera_.update(plane, speed_factor, dt, aspect, safe, fog_end, lanes);
+const CameraRig rig =
+    camera_.update(plane_without_impact, floor_y, speed_factor, dt, aspect, safe, fog_end, lanes);
 add(plane_model, plane, attitude_.rotation(), rig.eye);
 ```
 
@@ -441,28 +438,32 @@ add(plane_model, plane, attitude_.rotation(), rig.eye);
   lisible, décisions 38–39 ; saut et vitesse à juger avec les obstacles, décision 40) ; largeur (46 m) et hauteurs écrites dans
   `lanes.mjs` et `lanes.hpp`, galerie vérifiée ; l'option d'essai des largeurs est
   retirée. *(critère : `just test` passe ; l'utilisateur valide le réglage final)*
-- [ ] T4 — **Documentation** : « Interfaces », `AGENT.md` (§1, §5), roadmap (§2, §3).
+- [x] T4 — **Documentation** : « Interfaces », `AGENT.md` (§1, §5), roadmap (§2, §3).
 
 ## Critères de fin
 
 - L'avion change de couloir vivement, enchaîne et change d'avis sans attendre, aux
-  flèches comme aux swipes.
-- Haut et bas font monter et descendre l'avion, qui revient seul à la croisière.
+  flèches comme aux swipes ; au bord, il heurte la paroi et revient.
+- Haut fait sauter l'avion en arc, bas le fait se baisser ; il suit une rampe, reste
+  sur un toit et en tombe au bout (rampe de démonstration).
 - La vitesse monte au fil de la partie et ça se sent.
 - La caméra suit l'avion de façon agréable, en paysage comme en portrait.
-- La largeur des couloirs est fixée et te convient, en jeu et dans la galerie.
+- La largeur des couloirs et les hauteurs sont fixées et te conviennent, en jeu et dans
+  la galerie.
 - `just test` passe.
 
 ## Risques et questions ouvertes
 
-- **La sensation se règle à l'œil** : les valeurs de départ seront fausses, c'est
-  normal ; la pause sert à ça, et T3 peut demander plusieurs allers-retours.
-- **Couloirs plus étroits** : les ailes peuvent sembler toucher les obstacles des
-  couloirs voisins ; à juger à la pause, et à revoir avec les boîtes de collision
-  (C06).
-- **Retour automatique à la croisière** : trop rapide, on n'a pas le temps de passer
-  un obstacle ; trop lent, ça paraît mou. La durée devra être revue avec les obstacles
-  (C06, C08).
+- **Durée du saut et vitesse** (décision 40) : le saut paraît peut-être court, ou le
+  jeu pas assez rapide ; à régler ensemble avec des obstacles à sauter (C06, C09).
+- **Couloirs de 46 m** : les ailes (46,4 m) frôlent les couloirs voisins ; à revoir
+  avec les boîtes de collision (C06).
+- **Sol porteur** : changer de couloir vers un toit soulève l'avion en douceur, au lieu
+  d'un choc contre son flanc ; C06 décidera si heurter le flanc d'un toit est un heurt.
+  Les vraies rampes et toits (modèles, placement) arrivent avec C07/C08.
+- **Commandes de test** : la touche F / tap (étage haut de test) et la rampe de
+  démonstration sont provisoires ; à retirer quand le monde fournira ses rampes et
+  toits (C07/C08).
 
 ## Journal
 
@@ -565,3 +566,9 @@ add(plane_model, plane, attitude_.rotation(), rig.eye);
   roulage, sommet du saut, étage haut), vérifiée par capture (vue de jeu et de côté)
   sur un serveur à part (port 5192, arrêté ensuite). Option `--lanes` / `?lanes`
   retirée (main, web, justfile, AGENT.md). Décisions 23–27 et 32–39 validées.
+- 2026-12-07 — **T4 faite** : « Objectif », « Périmètre », « Critères de fin » et
+  « Risques » réécrits pour le pilotage actuel (couloirs, saut, baissé, sol porteur,
+  rampes, choc ; plus de retour à la croisière) ; « Interfaces » à jour (grille dans
+  `lanes.hpp`, plus d'option `--lanes`) ; `AGENT.md` (§1, §5) et roadmap (§2, §3, §4,
+  §5, §7) mis en cohérence. En attente de la validation de fin par l'utilisateur
+  (statut inchangé).

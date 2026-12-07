@@ -97,7 +97,7 @@ Décollage (court, depuis la piste du biome de la partie, voir C13) → vol qui 
 |---|---|
 | 3 voies, swipe gauche/droite | 3 couloirs, l'avion se penche pour changer |
 | Sol et toits des trains | **Deux étages** : sol et étage haut, atteint par le monde |
-| Swipe haut = saut | **Cabrer** : sauter, retombée rapide sur l'étage |
+| Swipe haut = saut | **Cabrer** : sauter en arc, retombée sur le sol porteur |
 | Swipe bas = roulade | **Piquer** : se baisser un instant |
 | Trains, barrières | Immeubles, grues, ponts, câbles, ballons, avions… |
 | L'inspecteur et son chien | Un **jet de chasse** qui suit |
@@ -114,7 +114,7 @@ Décollage (court, depuis la piste du biome de la partie, voir C13) → vol qui 
 | 2026-12-06 | Moteur C++23 → Wasm (Emscripten) et natif, sokol, voir `AGENT.md` |
 | 2026-12-06 | Livrées d'avions **inventées uniquement** |
 | 2026-12-06 | ~~Déplacement sur une grille 3 couloirs × 3 altitudes, retour automatique à la croisière~~ (remplacé le 2026-12-07) |
-| 2026-12-07 | Pilotage **comme un coureur** : 3 couloirs (46 m) ; deux **étages** (sol par défaut, étage haut atteint par le monde) ; haut = saut, bas = se baisser, retombée rapide ; choc contre la paroi au bord (voir [C05](chantiers/C05-pilotage.md), décisions 16–22) |
+| 2026-12-07 | Pilotage **comme un coureur** : 3 couloirs (46 m) ; l'avion roule sur un **sol porteur** fourni par le monde (rue, rampes, toits ; étage haut atteint par le monde) ; haut = saut en parabole (~0,9 s), bas = se baisser ; choc contre la paroi au bord (voir [C05](chantiers/C05-pilotage.md), décisions 16–41) |
 | 2026-12-06 | Direction artistique **low-poly à faces plates**, couleurs de sommets, peu de textures |
 | 2026-12-06 | **Interface (menus, HUD) en C++**, identique en natif et en web ; pas d'UI HTML (la coque web ne sert qu'au chargement et aux crédits) |
 | 2026-12-06 | Le moteur gère **plusieurs modèles** dès le départ (plusieurs avions, obstacles, décors), via un catalogue d'assets |
@@ -185,13 +185,16 @@ Le cœur du « ressenti ». Bibliothèque dans `engine/core` (ou un module `anim
 Tests unitaires sur les propriétés (bornes, continuité, indépendance au pas de temps).
 
 ### C05 — Pilotage de l'avion
-Simulation (sans rendu) du déplacement : changement de couloir, deux étages, saut et
-baissé (révisé le 2026-12-07), choc contre la paroi, vitesse croissante, file
-d'ordres. Côté vue : roulis, tangage, léger lacet, caméra qui suit
-avec retard, tout via C04.
+Simulation (sans rendu) du déplacement : changement de couloir, saut en parabole et
+baissé, sol porteur fourni par le monde (`sim::Ground` : rampes, toits ; rampe de
+démonstration en attendant C07/C08), choc contre la paroi, vitesse croissante, file
+d'ordres. Grille (46 m, hauteurs de l'avion) écrite dans `lanes.mjs` / `lanes.hpp`.
+Côté vue : roulis, tangage, léger lacet, caméra qui suit avec retard (plus haute en
+portrait), tout via C04.
 
 ### C06 — Collisions et règles de partie
-Collisions par couloir et tranche d'altitude (simples, prévisibles). Tolérance d'entrée
+Collisions par couloir et hauteur de l'avion (roulage, saut, baissé ; simples,
+prévisibles). Tolérance d'entrée
 tardive (déplacée de C05, validé le 2026-12-07). Heurt latéral
 (ralentissement) contre choc frontal (crash). **Choc contre la paroi** au bord de la
 grille = heurt (deux heurts rapprochés = fin de partie, voir C10 ; signalé par C05). Machine à états de partie
@@ -215,15 +218,15 @@ zéro allocation en partie. Transitions entre biomes. Seed fixe pour le debug.
 ### C08 — Catalogue d'obstacles
 | Obstacle | Esquive |
 |---|---|
-| Immeubles | changer de couloir (bloque toutes les altitudes) |
+| Immeubles | changer de couloir (bloque toutes les hauteurs) |
 | Ponts, passerelles, arches | piquer dessous |
 | Câbles, lignes haute tension, banderoles | passer dessus ou dessous |
-| Bras de grue | bloque l'altitude haute |
+| Bras de grue | bloque le saut ou l'étage haut |
 | Ballons, dirigeables | mobiles, dérivent entre couloirs |
 | Avions en sens inverse | arrivent en face, avec avertissement |
 | Nuées d'oiseaux | zones mobiles |
 | Tunnels, canyons | couloirs imposés |
-| Viaducs et trains aériens (l'équivalent des trains, demandé par l'utilisateur pendant C22) | longs obstacles sur un couloir et une ou deux altitudes : changer de couloir, passer dessus ou dessous ; un train peut rouler |
+| Viaducs et trains aériens (l'équivalent des trains, demandé par l'utilisateur pendant C22) | longs obstacles sur un couloir et une ou deux hauteurs : changer de couloir, passer dessus ou dessous ; un train peut rouler |
 
 Chaque type d'obstacle est une entrée du catalogue (C02) plus un comportement
 (statique, mobile, annoncé).
@@ -352,7 +355,7 @@ temporaire. C16 et C15 s'en serviront.
 
 | Jalon | Résultat attendu | Chantiers (ou parties) |
 |---|---|---|
-| **J1 — Prototype gris jouable** | On vole sur la grille 3×3, on esquive des cubes, on s'écrase, on voit la distance. Animations déjà fluides. | C01, C02 (base), C22, C03, C04, C21, C05, C06, C07 (base), C19 (base) |
+| **J1 — Prototype gris jouable** | On vole sur les 3 couloirs (saut, baissé), on esquive des cubes, on s'écrase, on voit la distance. Animations déjà fluides. | C01, C02 (base), C22, C03, C04, C21, C05, C06, C07 (base), C19 (base) |
 | **J2 — Le monde** | Génération par segments, plusieurs obstacles, difficulté, premier biome habillé | C07, C08, C09, C16 (1 biome) |
 | **J3 — La poursuite** | Chasseur, pièces, premiers power-ups, effets | C10, C11, C18, C17 (base) |
 | **J4 — Le jeu complet** | Interface, menus, HUD, progression, sauvegarde | C12, C13, C14, C20 |
@@ -398,7 +401,7 @@ du catalogue), puis campagne et canyon.
   caméra sont à revoir. Largeur : `tools/assets/lanes.mjs` et
   `game/sim/include/g2t/sim/lanes.hpp` ensemble (un test vérifie qu'ils sont
   identiques), à rejuger dans la galerie et en jeu. Caméra : avec C05 (caméra qui
-  suit). → Les deux sont traités en **C05**.
+  suit). → Les deux sont traités en **C05** (fait : 46 m, caméra « runner »).
 
 - **Pics de frame sur iPhone** (mesuré à la fin de C01, 2026-12-07) : 60 images/s en
   moyenne, mais la frame la plus lente de chaque relevé de 5 s atteint 44 à 50 ms

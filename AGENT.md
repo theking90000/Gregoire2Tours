@@ -29,10 +29,11 @@ Le jeu a d'abord été un prototype TypeScript/Three.js, **supprimé** : le mote
 décrit ici repart de zéro (ne rien en reprendre, l'historique git suffit).
 
 **Échafaudage en place** — build natif + web, tests, coque web, entrées unifiées, et le
-**rendu 3D** (C01) avec une **scène de démonstration** provisoire (l'avion sur la grille
-3 × 3, un décor répétitif qui défile) sur tous les backends (natif Metal, WebGPU,
-WebGL2), dessinée **relativement à la caméra** (précise loin de l'origine, testé à
-100 et 1 000 km) :
+**rendu 3D** (C01) avec une **scène de démonstration** provisoire (un décor répétitif
+qui défile, une rampe de test) sur tous les backends (natif Metal, WebGPU, WebGL2),
+dessinée **relativement à la caméra** (précise loin de l'origine, testé à 100 et
+1 000 km), et le **pilotage** de l'avion comme un coureur (C05 : 3 couloirs, saut,
+baissé, sol porteur, choc contre la paroi, vitesse croissante, caméra qui suit) :
 
 | Module | Contenu actuel |
 |---|---|
@@ -216,9 +217,9 @@ appelant.
 | Dessiner le monde 3D : lumière (`Lighting`), ciel (`Sky`), brouillard (`Fog`), un appel instancié par maillage puis le ciel (`gfx::SceneRenderer`, `FrameParams`, `RenderCounters`) ; shader `shaders/lit.glsl` | `g2t/gfx/scene_renderer.hpp` |
 | Modèles de la `Library` sur le GPU : silhouette d'abord, vrai modèle à son arrivée, quelques envois par frame (`view::ModelCache`, `find(id, variante)` → `ModelRef`) ; envoi vers `gfx::MeshStore` sans conversion (`StoreUploader`) | `g2t/view/model_cache.hpp` |
 | Statistiques de rendu au journal toutes les 5 s (images/s, temps de frame, appels de dessin, objets, triangles ; alerte au-delà du budget) (`view::RenderStatsLog`, `RenderSummary`) | `g2t/view/render_stats.hpp` |
-| Caméra « runner » (C05) : basse et proche derrière l'avion, même angle partout, centrée sur l'avion en portrait, suit avec un ressort (l'étage entièrement, une part du saut), avion bas à l'écran, champ de vision élargi par la vitesse, zone sûre (`portrait_amount`, `view::RunnerCamera`, cadrage pur `runner_camera` / `runner_anchor`, réglages `RunnerCameraSettings`, résultat `CameraRig` = `Vec3d` de l'œil + `gfx::Camera`) | `g2t/view/runner_camera.hpp` |
-| Attitude de l'avion à l'écran : roulis, tangage, lacet sur ressorts selon sa vitesse, à-coup au bord (`view::PlaneAttitude`, `PlaneAttitudeSettings`) ; rotation d'un modèle tourné vers +z à partir d'angles « avion » (`flight_rotation`) | `g2t/view/plane_attitude.hpp` |
-| Vol de l'avion dans la simulation (`sim::Flight` : position réelle sur la grille même en plein mouvement, `apply(Command)`, `advance(dt, settings, ground)` sur le sol porteur du monde, étage de test `set_floor`, saut en parabole et baissé `Hop`, vitesse, chocs contre la paroi `edge_bumps`) ; tous ses réglages en données (`sim::FlightSettings` : hauteurs, durées, courbes, vitesse, grille) | `g2t/sim/flight.hpp` |
+| Caméra « runner » (C05) : basse et proche derrière l'avion, plus haute et centrée sur l'avion en portrait, suit avec un ressort (le sol porteur entièrement, une part du saut, pas le choc contre la paroi), courte secousse au choc, avion bas à l'écran, champ de vision élargi par la vitesse, zone sûre (`portrait_amount`, `view::RunnerCamera`, cadrage pur `runner_camera` / `runner_anchor`, réglages `RunnerCameraSettings`, résultat `CameraRig` = `Vec3d` de l'œil + `gfx::Camera`) | `g2t/view/runner_camera.hpp` |
+| Attitude de l'avion à l'écran : roulis, tangage, lacet sur ressorts selon sa vitesse, à-coups au choc contre la paroi (`view::PlaneAttitude`, `PlaneAttitudeSettings`) ; rotation d'un modèle tourné vers +z à partir d'angles « avion » (`flight_rotation`) | `g2t/view/plane_attitude.hpp` |
+| Vol de l'avion dans la simulation (`sim::Flight` : position réelle sur la grille même en plein mouvement, `apply(Command)`, `advance(dt, settings, ground)` sur le sol porteur du monde, étage de test `set_floor`, saut en parabole et baissé `Hop` / `AirPhase`, vitesse, chocs contre la paroi `impact` / `edge_bumps`) ; tous ses réglages en données (`sim::FlightSettings` : durées, courbes, vitesse ; grille et hauteurs tirées de `Lanes`) | `g2t/sim/flight.hpp` |
 | *Provisoire (C01)* — motif répétitif du décor de démonstration (`for_each_demo_object`, `DemoKind`, selon la grille `Lanes`), à remplacer par C07 | `g2t/sim/demo_scenery.hpp` |
 | Sol porteur sous chaque couloir (rampes, toits : hauteur selon couloir et distance), que le monde fournit au vol (C05 ; C07/C08) | `g2t/sim/ground.hpp` |
 | *Provisoire (C05)* — rampe de test du décor de démonstration, tous les 1 600 m (`DemoGround`, `for_each_demo_ramp`), jusqu'à C07/C08 | `g2t/sim/demo_scenery.hpp` |
