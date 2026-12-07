@@ -34,7 +34,7 @@ constexpr bool kLogInput = false;
 // Launch options. Natively: `g2t --start-km=100` (`just dev --start-km=100`);
 // in the browser, `?start_km=100` in the URL (web/src/main.ts passes it on).
 struct Options {
-    // Provisional (C01): where the demo flight starts, in kilometres, to see
+    // Provisional (C01): where the flight starts, in kilometres, to see
     // the scene far from the world's origin (rendering precision, decision 7).
     f64 start_km = 0.0;
 };
@@ -102,10 +102,9 @@ private:
 
 class Game final : public platform::Application {
 public:
-    explicit Game(const Options& options)
-        : simulation_{kSeed, {.distance = options.start_km * 1000.0}} {
+    explicit Game(const Options& options) : simulation_{kSeed, {}, options.start_km * 1000.0} {
         if (options.start_km > 0.0) {
-            log::info("demo: the flight starts at {:.3f} km", options.start_km);
+            log::info("flight: starts at {:.3f} km", options.start_km);
         }
         // Natively, G2T_NETWORK_LATENCY_MS / G2T_NETWORK_KBPS make files
         // arrive like slow downloads: the way to watch the loading.

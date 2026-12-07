@@ -97,6 +97,9 @@ void check_same(const sim::State& a, const sim::State& b) {
     CHECK(a.flight.lane == b.flight.lane);
     CHECK(a.flight.altitude == b.flight.altitude);
     CHECK(a.flight.distance == b.flight.distance);
+    CHECK(a.flight.x == b.flight.x);
+    CHECK(a.flight.y == b.flight.y);
+    CHECK(a.flight.speed == b.flight.speed);
 }
 
 } // namespace

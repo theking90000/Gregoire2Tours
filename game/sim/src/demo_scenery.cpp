@@ -1,18 +1,9 @@
 #include <g2t/core/math/scalar.hpp>
-#include <g2t/sim/demo_flight.hpp>
+#include <g2t/sim/demo_scenery.hpp>
 
 namespace g2t::sim {
 
 namespace {
-
-bool step_towards(i32& cell, i32 delta, i32 count) noexcept {
-    const i32 next = cell + delta;
-    if (next < 0 || next >= count) {
-        return false;
-    }
-    cell = next;
-    return true;
-}
 
 // A well-mixed 64-bit hash (splitmix64): the "random" choices of the
 // pattern, identical on every run and every platform.
@@ -34,22 +25,14 @@ bool step_towards(i32& cell, i32 delta, i32 count) noexcept {
 }
 
 // Edge of the grid: the outer lanes' outer side, plus a margin.
-constexpr f64 kStreetEdge = (1.5 * static_cast<f64>(kLanes.lane_spacing)) + 10.0;
+[[nodiscard]] constexpr f64 street_edge(const Lanes& lanes) noexcept {
+    return (1.5 * static_cast<f64>(lanes.lane_spacing)) + 10.0;
+}
 
 } // namespace
 
-bool DemoFlight::apply(Command command) noexcept {
-    switch (command) {
-    case Command::Left: return step_towards(lane, -1, kLaneCount);
-    case Command::Right: return step_towards(lane, 1, kLaneCount);
-    case Command::Up: return step_towards(altitude, 1, kAltitudeCount);
-    case Command::Down: return step_towards(altitude, -1, kAltitudeCount);
-    case Command::Pause: return false;
-    }
-    return false;
-}
-
-usize demo_block(i64 index, std::span<DemoObject, kMaxObjectsPerBlock> out) noexcept {
+usize demo_block(i64 index, std::span<DemoObject, kMaxObjectsPerBlock> out,
+                 const Lanes& lanes) noexcept {
     usize      count = 0;
     const auto add   = [&](DemoKind kind, u32 variant, Vec3d position, f32 yaw) {
         if (count < out.size()) {
@@ -61,7 +44,8 @@ usize demo_block(i64 index, std::span<DemoObject, kMaxObjectsPerBlock> out) noex
             };
         }
     };
-    const f64 z = static_cast<f64>(index) * kDemoBlockLength;
+    const f64 z    = static_cast<f64>(index) * kDemoBlockLength;
+    const f64 edge = street_edge(lanes);
 
     for (const f64 side : {1.0, -1.0}) { // +x is the left side
         const u64 salt = side > 0.0 ? 0 : 100;
@@ -69,37 +53,36 @@ usize demo_block(i64 index, std::span<DemoObject, kMaxObjectsPerBlock> out) noex
         const DemoKind front =
             pick(index, salt + 1, 3) == 0 ? DemoKind::BuildingMid : DemoKind::BuildingLow;
         const f32 facing = side > 0.0 ? -kPi / 2.0f : kPi / 2.0f;
-        add(front, pick(index, salt + 2, 2), {side * (kStreetEdge + 22.0), 0.0, z + 15.0}, facing);
+        add(front, pick(index, salt + 2, 2), {side * (edge + 22.0), 0.0, z + 15.0}, facing);
         // ...taller ones behind them, one block in two...
         if (pick(index, salt + 3, 2) == 0) {
             const DemoKind back =
                 pick(index, salt + 4, 3) == 0 ? DemoKind::BuildingTall : DemoKind::BuildingMid;
-            add(back, pick(index, salt + 5, 2), {side * (kStreetEdge + 70.0), 0.0, z + 10.0},
-                facing);
+            add(back, pick(index, salt + 5, 2), {side * (edge + 70.0), 0.0, z + 10.0}, facing);
         }
         // ...trees along the pavement...
         for (u64 t = 0; t < 3; ++t) {
             const f64 along =
                 4.0 + (10.0 * static_cast<f64>(t)) + (4.0 * unit(index, salt + 10 + t));
             add(DemoKind::Tree, pick(index, salt + 20 + t, 2),
-                {side * (kStreetEdge + 2.0), 0.0, z + along}, kTau * unit(index, salt + 30 + t));
+                {side * (edge + 2.0), 0.0, z + along}, kTau * unit(index, salt + 30 + t));
         }
         // ...and now and then a sign or a water tower.
         const u32 extra = pick(index, salt + 6, 8);
         if (extra == 0) {
-            add(DemoKind::WaterTower, 0, {side * (kStreetEdge + 45.0), 0.0, z + 5.0}, 0.0f);
+            add(DemoKind::WaterTower, 0, {side * (edge + 45.0), 0.0, z + 5.0}, 0.0f);
         } else if (extra == 1) {
-            add(DemoKind::Sign, 0, {side * (kStreetEdge - 2.0), 0.0, z + 25.0}, facing);
+            add(DemoKind::Sign, 0, {side * (edge - 2.0), 0.0, z + 25.0}, facing);
         }
     }
 
     // An obstacle in one cell every obstacle_spacing metres.
-    const auto spacing = static_cast<f64>(kLanes.obstacle_spacing);
+    const auto spacing = static_cast<f64>(lanes.obstacle_spacing);
     const f64  next    = std::ceil(z / spacing) * spacing;
     if (next < z + kDemoBlockLength && next > 0.0) {
         const auto row  = static_cast<i64>(next / spacing);
         const i32  lane = static_cast<i32>(pick(row, 200, kLaneCount));
-        const f64  x    = lane_x(lane);
+        const f64  x    = lane_x(lane, lanes);
         switch (pick(row, 201, 4)) {
         case 0: // an office block: closes the whole lane
             add(DemoKind::BuildingMid, pick(row, 202, 2), {x, 0.0, next}, 0.0f);
@@ -109,7 +92,8 @@ usize demo_block(i64 index, std::span<DemoObject, kMaxObjectsPerBlock> out) noex
         default: {
             // A balloon at one of the altitudes, floating (its base under the cell's centre).
             const auto altitude = static_cast<i32>(pick(row, 203, kAltitudeCount));
-            add(DemoKind::Balloon, pick(row, 204, 2), {x, altitude_y(altitude) - 8.0, next}, 0.0f);
+            add(DemoKind::Balloon, pick(row, 204, 2), {x, altitude_y(altitude, lanes) - 8.0, next},
+                0.0f);
             break;
         }
         }

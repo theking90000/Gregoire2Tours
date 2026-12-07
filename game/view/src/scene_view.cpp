@@ -1,7 +1,6 @@
-#include <g2t/anim/smooth.hpp>
 #include <g2t/assets/asset_id.hpp>
 #include <g2t/core/math.hpp>
-#include <g2t/sim/demo_flight.hpp>
+#include <g2t/sim/demo_scenery.hpp>
 #include <g2t/sim/lanes.hpp>
 #include <g2t/view/chase_camera.hpp>
 #include <g2t/view/scene_view.hpp>
@@ -131,16 +130,14 @@ void SceneView::render(const sim::Simulation& simulation, anim::StateBlend blend
     const sim::State& previous = simulation.previous();
     const sim::State& current  = simulation.current();
 
-    // The plane glides towards its cell's centre (it does not snap).
-    const sim::DemoFlight& flight = current.flight;
-    const Vec2             cell{sim::lane_x(flight.lane), sim::altitude_y(flight.altitude)};
-    const f32 dt = last_time_ ? static_cast<f32>(std::fmax(context.now - *last_time_, 0.0)) : 0.0f;
-    plane_ =
-        last_time_ ? anim::smooth_damp(plane_, cell, plane_velocity_, kCellSmoothTime, dt) : cell;
-    last_time_ = context.now;
-
-    const f64   distance = blend(previous.flight.distance, current.flight.distance);
-    const Vec3d plane{plane_.x, plane_.y, distance};
+    // Where the simulation says the plane is (C05, decision 1).
+    const sim::Flight& flight = current.flight;
+    const Vec3d        plane{
+        blend(previous.flight.x, flight.x),
+        blend(previous.flight.y, flight.y),
+        blend(previous.flight.distance, flight.distance),
+    };
+    const Vec2 velocity = blend(previous.flight.velocity, flight.velocity);
 
     const ChaseCamera rig      = chase_camera(plane, context.aspect, context.safe, frame_.fog.end);
     frame_.camera              = rig.camera;
@@ -150,8 +147,8 @@ void SceneView::render(const sim::Simulation& simulation, anim::StateBlend blend
     // The plane banks into its sideways moves and pitches into its climbs.
     if (const ModelRef model = models_.find(kPlane); model.mesh != gfx::kNoMesh) {
         constexpr f32 kBankPerSpeed = 0.006f; // radians per m/s
-        const f32     roll          = clamp(-plane_velocity_.x * kBankPerSpeed, -0.6f, 0.6f);
-        const f32     pitch         = clamp(-plane_velocity_.y * kBankPerSpeed, -0.3f, 0.3f);
+        const f32     roll          = clamp(-velocity.x * kBankPerSpeed, -0.6f, 0.6f);
+        const f32     pitch         = clamp(-velocity.y * kBankPerSpeed, -0.3f, 0.3f);
         const Quat    attitude =
             Quat::from_axis_angle(kRight, pitch) * Quat::from_axis_angle({0.0f, 0.0f, 1.0f}, roll);
         // The model's origin is at its base: lift it so its centre is the plane's.
@@ -160,7 +157,7 @@ void SceneView::render(const sim::Simulation& simulation, anim::StateBlend blend
 
     add(ground_, {0.0, 0.0, rig.eye.z}, {}, rig.eye);
 
-    sim::for_each_demo_object(distance - 150.0, distance + frame_.fog.end,
+    sim::for_each_demo_object(plane.z - 150.0, plane.z + frame_.fog.end,
                               [&](const sim::DemoObject& object) {
                                   const assets::AssetId id       = model_of(object.kind);
                                   const usize           variants = models_.variant_count(id);

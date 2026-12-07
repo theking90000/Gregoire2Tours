@@ -3,7 +3,7 @@
 #include <g2t/core/fixed_queue.hpp>
 #include <g2t/core/types.hpp>
 #include <g2t/sim/command.hpp>
-#include <g2t/sim/demo_flight.hpp>
+#include <g2t/sim/flight.hpp>
 
 namespace g2t::sim {
 
@@ -20,7 +20,7 @@ struct State {
     bool    paused    = false;
     Seconds play_time = 0.0; // time spent playing: what the animations follow
 
-    DemoFlight flight; // provisional (C01): the demo scene's plane, until C05
+    Flight flight; // the plane
 
     // Commands applied so far, for tests and debugging.
     u32     command_count     = 0;
@@ -30,14 +30,14 @@ struct State {
 
 // Pure game logic: deterministic, no rendering, no platform.
 //
-// Bootstrap version: it advances the clock and the demo flight (C01), which
-// the player's commands move and pause. The real flight, obstacles and
-// collisions land here next (C05, C06).
+// For now: the clock and the plane's flight (C05), which the player's
+// commands steer and pause. Obstacles and collisions land here next (C06).
 class Simulation {
 public:
-    // `start`: where the demo flight begins (provisional, C01): a start far
-    // from the world's origin shows the rendering's precision there.
-    explicit Simulation(u64 seed, const DemoFlight& start = {});
+    // `start_distance`: where the flight begins along z, in metres. A start
+    // far from the world's origin shows the rendering's precision there
+    // (C01's `--start-km`).
+    explicit Simulation(u64 seed, const FlightSettings& settings = {}, f64 start_distance = 0.0);
 
     // Queues a command for the first step that ends at or after its time.
     // Commands are expected in time order; an earlier one is treated as
@@ -48,15 +48,17 @@ public:
     // Advances by one fixed step, applying the commands due by its end.
     void step(Seconds dt) noexcept;
 
-    [[nodiscard]] const State& previous() const noexcept { return previous_; }
-    [[nodiscard]] const State& current() const noexcept { return current_; }
-    [[nodiscard]] u64          seed() const noexcept { return seed_; }
-    [[nodiscard]] usize        pending_commands() const noexcept { return commands_.size(); }
+    [[nodiscard]] const State&          previous() const noexcept { return previous_; }
+    [[nodiscard]] const State&          current() const noexcept { return current_; }
+    [[nodiscard]] u64                   seed() const noexcept { return seed_; }
+    [[nodiscard]] const FlightSettings& settings() const noexcept { return settings_; }
+    [[nodiscard]] usize pending_commands() const noexcept { return commands_.size(); }
 
 private:
     void apply(Command command) noexcept;
 
     u64                                           seed_;
+    FlightSettings                                settings_;
     State                                         previous_;
     State                                         current_;
     FixedQueue<TimedCommand, kMaxPendingCommands> commands_;

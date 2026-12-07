@@ -1,58 +1,15 @@
-#include <g2t/core/fixed_step.hpp>
-#include <g2t/sim/demo_flight.hpp>
-#include <g2t/sim/simulation.hpp>
+#include <g2t/sim/demo_scenery.hpp>
 
 #include <doctest/doctest.h>
 #include <support/allocations.hpp>
 
+#include <algorithm>
+#include <cmath>
 #include <vector>
 
 using namespace g2t;
-using sim::Command;
 using sim::DemoKind;
 using sim::DemoObject;
-
-TEST_CASE("demo flight: the plane starts in the middle cell and moves one cell per command") {
-    sim::DemoFlight flight;
-    CHECK(flight.lane == 1);
-    CHECK(flight.altitude == 1);
-    CHECK(flight.apply(Command::Left));
-    CHECK(flight.lane == 0);
-    CHECK_FALSE(flight.apply(Command::Left)); // the edge
-    CHECK(flight.apply(Command::Up));
-    CHECK_FALSE(flight.apply(Command::Up));
-    CHECK(flight.altitude == 2);
-    CHECK(flight.apply(Command::Right));
-    CHECK(flight.apply(Command::Right));
-    CHECK(flight.lane == 2);
-    CHECK_FALSE(flight.apply(Command::Pause));
-
-    // Lane 2 is on the right, seen from behind: -x.
-    CHECK(flight.cell_centre().x == doctest::Approx(-56.0));
-    CHECK(flight.cell_centre().y == doctest::Approx(50.0));
-}
-
-TEST_CASE("demo flight: the simulation flies it forward, except during a pause") {
-    sim::Simulation simulation(1);
-    for (int i = 0; i < 60; ++i) {
-        simulation.step(kStep);
-    }
-    CHECK(simulation.current().flight.distance == doctest::Approx(sim::DemoFlight::kSpeed));
-
-    REQUIRE(simulation.push({.command = Command::Pause, .time = simulation.current().time}));
-    simulation.step(kStep);
-    const f64 paused_at = simulation.current().flight.distance;
-    simulation.step(kStep);
-    CHECK(simulation.current().flight.distance == paused_at);
-
-    // Resuming does not move; the next command does.
-    REQUIRE(simulation.push({.command = Command::Down, .time = simulation.current().time}));
-    simulation.step(kStep);
-    CHECK(simulation.current().flight.altitude == 1);
-    REQUIRE(simulation.push({.command = Command::Down, .time = simulation.current().time}));
-    simulation.step(kStep);
-    CHECK(simulation.current().flight.altitude == 0);
-}
 
 namespace {
 
@@ -104,4 +61,24 @@ TEST_CASE("demo scenery: visiting never allocates") {
     sim::for_each_demo_object(5000.0, 6200.0, [&](const DemoObject&) { ++count; });
     CHECK(g2t::testing::allocation_count() == before);
     CHECK(count > 0);
+}
+
+TEST_CASE("demo scenery: narrower lanes bring the obstacles and the streets closer") {
+    const sim::Lanes narrow{.lane_spacing = 40.0f};
+    f64              widest_obstacle = 0.0;
+    f64              nearest_street  = 1e9;
+    sim::for_each_demo_object(
+        0.0, 3000.0,
+        [&](const DemoObject& object) {
+            const f64 x = std::abs(object.position.x);
+            if (x < 1.5 * narrow.lane_spacing) {
+                widest_obstacle = std::max(widest_obstacle, x);
+            } else {
+                nearest_street = std::min(nearest_street, x);
+            }
+        },
+        narrow);
+    CHECK(widest_obstacle == doctest::Approx(40.0)); // the outer lanes' centres
+    CHECK(nearest_street > 1.5 * narrow.lane_spacing);
+    CHECK(nearest_street < 1.5 * sim::kLanes.lane_spacing); // closer than with the default
 }

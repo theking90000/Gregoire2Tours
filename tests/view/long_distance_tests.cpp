@@ -8,7 +8,7 @@
 #include <g2t/anim/interpolate.hpp>
 #include <g2t/core/fixed_step.hpp>
 #include <g2t/core/math.hpp>
-#include <g2t/sim/demo_flight.hpp>
+#include <g2t/sim/demo_scenery.hpp>
 #include <g2t/sim/lanes.hpp>
 #include <g2t/sim/simulation.hpp>
 #include <g2t/view/chase_camera.hpp>
@@ -91,12 +91,14 @@ TEST_CASE("long distances: from frame to frame, the scenery moves smoothly, with
     // Frames that do not line up with the simulation's steps (75 Hz against
     // 60 Hz): the view interpolates between the last two states, as in game.
     constexpr Seconds kFrameTime = 1.0 / 75.0;
-    constexpr f64     kExpected  = sim::DemoFlight::kSpeed * kFrameTime; // per frame
-    constexpr u32     kFrames    = 240;
+    // A constant speed, so that every frame moves by the same amount.
+    constexpr sim::FlightSettings kSettings{.start_speed = 70.0f, .top_speed = 70.0f};
+    constexpr f64                 kExpected = 70.0 * kFrameTime; // per frame
+    constexpr u32                 kFrames   = 240;
 
     for (const f64 start : kDistances) {
         CAPTURE(start);
-        sim::Simulation simulation(1, {.distance = start});
+        sim::Simulation simulation(1, kSettings, start);
         FixedStepClock  clock;
 
         // A building ahead, standing still while the camera flies past it.

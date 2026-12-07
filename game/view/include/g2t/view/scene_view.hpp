@@ -12,8 +12,6 @@
 #include <g2t/view/model_cache.hpp>
 #include <g2t/view/render_stats.hpp>
 
-#include <optional>
-
 namespace g2t::view {
 
 struct FrameContext {
@@ -33,8 +31,6 @@ class SceneView {
 public:
     static constexpr u32 kMaxMeshes    = 256;
     static constexpr u32 kMaxInstances = 4096;
-    // How long the plane takes, roughly, to glide to a new cell.
-    static constexpr f32 kCellSmoothTime = 0.25f;
 
     explicit SceneView(const gfx::Device& device);
 
@@ -60,11 +56,6 @@ private:
     RenderStatsLog     stats_;
     gfx::FrameParams   frame_;
     ModelRef           ground_;
-
-    // The plane, gliding from cell to cell (x and y, metres).
-    Vec2                   plane_{};
-    Vec2                   plane_velocity_{};
-    std::optional<Seconds> last_time_;
 };
 
 } // namespace g2t::view

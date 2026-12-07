@@ -102,11 +102,52 @@ valeurs chiffrées sont des points de départ, affinés à la pause selon ses re
 
 ## Interfaces
 
-À compléter au fil des tâches.
+### Vol simulé — `g2t/sim/flight.hpp` (namespace `g2t::sim`, T1)
+
+`DemoFlight` (C01) a disparu (décision 11) ; le décor de démonstration est désormais
+dans `g2t/sim/demo_scenery.hpp` (`for_each_demo_object(from, to, visit, lanes)`,
+`demo_block(index, out, lanes)`), placé selon la grille passée.
+
+- `FlightSettings` : **tous les réglages du vol** en données (décision 10, à brancher
+  sur C19) : `lanes` (la grille, `kLanes` par défaut), `lane_change_time` (0,2 s par
+  couloir) + `lane_change_ease` (`QuadOut`), `climb_time` (0,25 s) + `climb_ease`,
+  `hold_time` (0,8 s), `return_time` (0,45 s) + `return_ease` (`SineInOut`),
+  `start_speed` (70 m/s), `top_speed` (140 m/s), `speed_ramp_time` (180 s de jeu),
+  `speed_ease` (`SineOut`).
+- `Flight` : l'état du vol, dans `sim::State::flight`, copiable trivialement (la vue
+  interpole deux états) :
+  - `x`, `y` : **position réelle** en travers de la grille, même en plein mouvement
+    (décision 1, c'est elle que C06 testera) ; `distance` (f64, le long de +z) ;
+    `position()` → `Vec3d` ; `velocity` (m/s de x et y au dernier pas, pour
+    l'attitude) ;
+  - `speed` (m/s), `flying_time`, `speed_factor(settings)` (0 au départ, 1 à la
+    vitesse maximale) ;
+  - `lane` (0 gauche, 1 milieu, 2 droite) et `altitude` (0 bas, 1 croisière, 2 haut) :
+    **la cible**, pas la case occupée ; `hold` (temps restant en haut ou en bas) ;
+  - `edge_bumps` / `last_bump` : nombre d'ordres refusés au bord et direction du
+    dernier (la vue y répond par un à-coup de roulis) ;
+  - `Flight::start(settings, distance)`, `apply(command, settings)` (faux si refusé :
+    bord ou Pause), `advance(dt, settings)`.
+- Règles : un ordre change la cible **tout de suite** (décision 3) ; chaque mouvement
+  est un `anim::Tween` repartant de la position actuelle, sa durée proportionnelle à la
+  distance (au moins la moitié de la durée d'un couloir). Haut vise toujours l'étage
+  au-dessus de la croisière, bas celui du dessous, même en plein mouvement ; une fois
+  arrivé, l'avion tient `hold_time` puis revient seul (décision 4). Haut redemandé une
+  fois en haut relance la tenue (idem pour bas).
+- `Simulation(seed, settings = {}, start_distance = 0)` ; `settings()`.
+
+```cpp
+sim::FlightSettings settings;
+settings.lanes.lane_spacing = 46.0f; // option --lanes=46
+sim::Simulation simulation(seed, settings, start_km * 1000.0);
+const sim::Flight& flight = simulation.current().flight;
+const Vec3d plane{blend(previous.flight.x, flight.x), blend(previous.flight.y, flight.y),
+                  blend(previous.flight.distance, flight.distance)};
+```
 
 ## Tâches
 
-- [ ] T1 — **Vol simulé** (`sim`) : position continue sur la grille, changement de
+- [x] T1 — **Vol simulé** (`sim`) : position continue sur la grille, changement de
   couloir interruptible, cabré/piqué avec retour à la croisière, bord de la grille,
   vitesse croissante, pause ; réglages regroupés ; remplace `DemoFlight`.
   *(critère : tests sans rendu des durées, des enchaînements, des changements d'avis,

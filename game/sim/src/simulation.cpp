@@ -5,8 +5,9 @@
 
 namespace g2t::sim {
 
-Simulation::Simulation(u64 seed, const DemoFlight& start) : seed_(seed) {
-    current_.flight = start;
+Simulation::Simulation(u64 seed, const FlightSettings& settings, f64 start_distance)
+    : seed_(seed), settings_(settings) {
+    current_.flight = Flight::start(settings_, start_distance);
     previous_       = current_;
 }
 
@@ -32,7 +33,7 @@ void Simulation::step(Seconds dt) noexcept {
         return;
     }
     current_.play_time += dt;
-    current_.flight.advance(dt);
+    current_.flight.advance(dt, settings_);
 }
 
 void Simulation::apply(Command command) noexcept {
@@ -46,7 +47,7 @@ void Simulation::apply(Command command) noexcept {
         current_.paused = false; // the resuming command does not move: the player
                                  // first needs to see the game again
     } else {
-        current_.flight.apply(command);
+        current_.flight.apply(command, settings_);
     }
 }
 
