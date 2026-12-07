@@ -176,8 +176,8 @@ enum class ContactSource : u8 {
 enum class Face : u8 {
     Front,  // ran into it: a crash, after the grace time (rules)
     Side,   // from the side, changing lanes: a bump
-    Top,    // fell onto it: a crash
-    Bottom, // jumped into it from below: a crash
+    Top,    // fell onto it: lands on what stands on the ground, a bump otherwise
+    Bottom, // jumped into it from below: a bump
     Back,   // caught up from behind by a faster obstacle: a bump
 };
 
@@ -189,6 +189,8 @@ struct Contact {
     i32           lane = -1;      // when source is Roof: the raised lane
     Vec3          normal{};       // of the face, out of what was touched
     f64           distance = 0.0; // where the plane touched it, along z
+    // A top the plane now rides on (C06, decision 21): no bump.
+    bool landed = false;
 };
 
 inline constexpr usize kMaxContactsPerStep = 4;

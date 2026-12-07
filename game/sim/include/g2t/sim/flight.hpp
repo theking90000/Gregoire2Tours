@@ -64,6 +64,11 @@ struct FlightSettings {
     f32        impact_back_time = 0.32f;
     anim::Ease impact_back_ease = anim::Ease::BackOut;
 
+    // Hitting the top or the bottom of something floating (a balloon, a
+    // crane's jib: C06, decision 22) throws the plane up or down at this
+    // speed.
+    f32 bounce_speed = 30.0f; // m/s
+
     // The speed rises with the time played, then levels off (decision 20).
     // Provisional curve: the real one is tuned with the obstacles (C09).
     f32        start_speed     = 130.0f; // m/s
@@ -86,6 +91,18 @@ struct FlightSettings {
     [[nodiscard]] constexpr f32 jump_time() const noexcept {
         return jump_rise_time + jump_fall_time;
     }
+};
+
+// The top of an obstacle the plane landed on (C06, decision 21): it rides
+// there, its box resting on the top, until it leaves it (past its end, or
+// off its side), then falls. Moves with the obstacle.
+struct Perch {
+    bool active = false;
+    f32  ride   = 0.0f; // the plane's centre y while on it
+    f64  until  = 0.0;  // along z: the plane's rear leaves the top there
+    f32  min_x  = 0.0f; // the plane's centre x over the top
+    f32  max_x  = 0.0f;
+    Vec3 velocity{}; // the obstacle's (x and z followed)
 };
 
 // What the plane is doing up and down.
@@ -161,6 +178,9 @@ struct Flight {
     // the rules call it a crash.
     bool held = false;
 
+    // On the top of an obstacle (C06, decision 21).
+    Perch perch;
+
     // A plane on the street in the middle lane, `distance` metres along.
     [[nodiscard]] static Flight start(const FlightSettings& settings, f64 distance = 0.0,
                                       const Ground& ground = kFlatGround) noexcept;
@@ -185,6 +205,14 @@ struct Flight {
     // if it was not changing lanes, away (`away`: +1 towards +x, -1
     // towards -x) and back, like against the wall.
     void bump_side(f32 touch_x, f32 away, const FlightSettings& settings) noexcept;
+
+    // Landed on the top of an obstacle (C06, decision 21): rides on `top`
+    // from now on, at once (no bounce, no lift).
+    void land_on(const Perch& top) noexcept;
+
+    // Thrown up (`up`) or down by the top or bottom of something floating
+    // (C06, decision 22), from height `touch_y`: in the air from there.
+    void bounce(f32 touch_y, bool up, const FlightSettings& settings) noexcept;
 
     [[nodiscard]] Vec3d position() const noexcept { return {x, y, distance}; }
 

@@ -1,3 +1,4 @@
+#include <g2t/anim/interpolate.hpp>
 #include <g2t/core/fixed_step.hpp>
 #include <g2t/rules/game.hpp>
 #include <g2t/sim/collision.hpp>
@@ -78,6 +79,13 @@ void play(rules::Game& game, std::initializer_list<sim::TimedCommand> commands, 
     }
     const auto steps = static_cast<int>(std::lround(seconds / kStep));
     for (int i = 0; i < steps; ++i) {
+        game.step(kStep);
+    }
+}
+
+// Steps until the plane's centre is `distance` metres along.
+void reach(rules::Game& game, f64 distance) {
+    for (int i = 0; i < 6000 && game.simulation().current().flight.distance < distance; ++i) {
         game.step(kStep);
     }
 }
@@ -188,7 +196,7 @@ TEST_CASE("rules: an order a hair late is forgiven, a little later it is not") {
     }
 }
 
-TEST_CASE("rules: an order into the wall while held is a bump, and the end") {
+TEST_CASE("rules: an order into the wall while held, then the side: one bump (decision 23)") {
     Course course;
     course.place(kBlock, 2, 300.0);
     rules::Game   game  = make_game(course);
@@ -200,27 +208,90 @@ TEST_CASE("rules: an order into the wall while held is a bump, and the end") {
          },
          3.0);
     // The wall throws the plane out of its lane (C05): off the block's
-    // front, so it flies on, then bounces back into the block's side: a
-    // second bump within the window.
+    // front, so it flies on, then bounces back into the block's side: the
+    // same bump.
+    CHECK(game.state().bumps == 1);
+    CHECK(game.state().phase == Phase::Flying);
+    // Wedged between the wall and the block, it may knock the block's side
+    // more than once: all the same bump.
+    CHECK(game.simulation().current().flight.side_bumps >= 1);
+    CHECK(game.simulation().current().flight.edge_bumps == 1);
+}
+
+TEST_CASE("rules: bumps further apart than bump_merge are two") {
+    Course course;
+    course.place(kBlock, 1, 400.0);
+    rules::Game game = make_game(course);
+    // Into the wall, then, more than a second later, into the block's
+    // side from lane 2 (its nose past the block's front).
+    play(game,
+         {
+             {.command = Command::Right, .time = 0.0},
+             {.command = Command::Right, .time = 0.3},
+         },
+         0.5);
+    reach(game, 372.0);
+    play(game, {{.command = Command::Left, .time = game.state().time}}, 1.0);
     CHECK(game.state().bumps == 2);
     CHECK(game.state().ending == Ending::Bumps);
 }
 
-TEST_CASE("rules: falling onto an obstacle is a crash at once") {
+TEST_CASE("rules: falling onto a low obstacle lands on it, and off its end (decision 21)") {
     Course course;
     course.place(kLongLow, 1, 400.0);
     rules::Game game = make_game(course);
     // Over its front at the top of the jump, then down onto it.
     const Seconds over = contact_time(340.0);
-    play(game,
-         {
-             {.command = Command::Action, .time = 0.0},
-             {.command = Command::Up, .time = over - 0.3},
-         },
-         3.0);
-    CHECK(game.state().ending == Ending::Crash);
-    CHECK(game.state().held_steps == 0); // no grace time on top
-    CHECK(game.simulation().current().contacts.view().front().face == sim::Face::Top);
+    REQUIRE(game.push({.command = Command::Action, .time = 0.0}));
+    REQUIRE(game.push({.command = Command::Up, .time = over - 0.3}));
+    bool rode = false;
+    for (int i = 0; i < 240; ++i) {
+        game.step(kStep);
+        const sim::Flight& flight = game.simulation().current().flight;
+        if (flight.perch.active) {
+            rode = true;
+            // Resting on it: the box's bottom on the top, 17 m.
+            CHECK(flight.y + kCollision.plane_box.min.y == doctest::Approx(17.0).epsilon(1e-3));
+            CHECK(flight.distance < 460.0 - static_cast<f64>(kCollision.plane_box.min.z));
+        }
+    }
+    CHECK(rode);
+    CHECK(game.state().phase == Phase::Flying);
+    CHECK(game.state().bumps == 0);
+    CHECK(game.state().contacts == 1);
+    CHECK(game.simulation().current().flight.y == doctest::Approx(18.0)); // back on the street
+    CHECK(game.simulation().current().flight.distance > 700.0);
+}
+
+TEST_CASE("rules: the top or the bottom of something floating is a bump (decision 22)") {
+    SUBCASE("falling onto it bounces up") {
+        Course course;
+        course.place(kLongLow, 1, 400.0, 1.5); // floating 1.5 m up
+        rules::Game game = make_game(course);
+        play(game,
+             {
+                 {.command = Command::Action, .time = 0.0},
+                 {.command = Command::Up, .time = contact_time(340.0) - 0.3},
+             },
+             3.0);
+        CHECK(game.state().phase == Phase::Flying);
+        CHECK(game.state().bumps == 1);
+        CHECK_FALSE(game.simulation().current().flight.perch.active);
+    }
+    SUBCASE("jumping into it from below throws down") {
+        Course course;
+        course.place(kLongLow, 1, 400.0, 30.0);
+        rules::Game game = make_game(course);
+        play(game,
+             {
+                 {.command = Command::Action, .time = 0.0},
+                 {.command = Command::Up, .time = contact_time(380.0)},
+             },
+             3.0);
+        CHECK(game.state().phase == Phase::Flying);
+        CHECK(game.state().bumps == 1);
+        CHECK(game.simulation().current().flight.distance > 500.0);
+    }
 }
 
 TEST_CASE("rules: a bump slows down for a while, two close bumps end the game") {
@@ -369,4 +440,96 @@ TEST_CASE("rules: a game replayed gives the same game") {
         REQUIRE(a[i].contacts == b[i].contacts);
     }
     CHECK(a.back().contacts > 0);
+}
+
+namespace {
+
+// What the view draws of the plane in a frame (the app's blend).
+struct Drawn {
+    Seconds play_time = 0.0;
+    f64     distance  = 0.0;
+    f32     x         = 0.0f;
+    f32     y         = 0.0f;
+};
+
+[[nodiscard]] Drawn drawn(const rules::Game& game, f32 alpha) {
+    const anim::StateBlend blend{game.blend_alpha(alpha)};
+    const sim::State&      previous = game.simulation().previous();
+    const sim::State&      current  = game.simulation().current();
+    return {
+        .play_time = blend(previous.play_time, current.play_time),
+        .distance  = blend(previous.flight.distance, current.flight.distance),
+        .x         = blend(previous.flight.x, current.flight.x),
+        .y         = blend(previous.flight.y, current.flight.y),
+    };
+}
+
+// Plays `commands` frame by frame, at uneven frame rates, until the game
+// is over, and checks that the plane drawn never jumps: no step back in
+// time or along z, nothing faster sideways or up than the plane moves.
+void check_drawn_crash(const Course& course, std::initializer_list<sim::TimedCommand> commands) {
+    rules::Game game = make_game(course);
+    for (const sim::TimedCommand& command : commands) {
+        REQUIRE(game.push(command));
+    }
+    constexpr std::array<Seconds, 5> kFrames{
+        1.0 / 60.0, 1.0 / 144.0, 1.0 / 30.0, 1.0 / 90.0, 1.0 / 47.0,
+    };
+    FixedStepClock clock;
+    Drawn          last    = drawn(game, clock.alpha());
+    bool           crashed = false;
+    for (usize frame = 0; frame < 2000 && game.state().phase != Phase::Over; ++frame) {
+        const Seconds frame_time = kFrames.at(frame % kFrames.size());
+        const u32     steps      = clock.advance(frame_time);
+        for (u32 i = 0; i < steps; ++i) {
+            game.step(kStep);
+        }
+        crashed         = crashed || game.state().phase == Phase::Crashing;
+        const Drawn now = drawn(game, clock.alpha());
+        CAPTURE(frame);
+        REQUIRE(now.play_time >= last.play_time);
+        REQUIRE(now.distance >= last.distance);
+        // Across and up: never faster than 700 m/s (a lane change starts at
+        // about 460, the wall's impact at about 350), over at most the
+        // frame and the step it is late.
+        const auto reach = static_cast<f32>(700.0 * (frame_time + kStep));
+        REQUIRE(std::fabs(now.x - last.x) <= reach);
+        REQUIRE(std::fabs(now.y - last.y) <= reach);
+        last = now;
+    }
+    CHECK(crashed);
+    CHECK(game.state().phase == Phase::Over);
+}
+
+} // namespace
+
+TEST_CASE("rules: the plane drawn never jumps through a crash, whatever the frame rate") {
+    SUBCASE("head on during a lane change") {
+        Course course;
+        course.place(kBlock, 0, 300.0);
+        check_drawn_crash(course, {
+                                      {.command = Command::Action, .time = 0.0},
+                                      {.command = Command::Left, .time = contact_time(291.0) - 0.1},
+                                  });
+    }
+    SUBCASE("against the wall") {
+        Course course;
+        course.place(kBlock, 2, 300.0);
+        course.place(kBlock, 2, 600.0);
+        check_drawn_crash(course,
+                          {
+                              {.command = Command::Right, .time = 0.0},
+                              {.command = Command::Right, .time = contact_time(291.0) + 0.02},
+                          });
+    }
+    SUBCASE("after a bump") {
+        Course course;
+        course.place(kBlock, 1, 500.0);
+        check_drawn_crash(course, {
+                                      {.command = Command::Action, .time = 0.0},
+                                      {.command = Command::Right, .time = 0.5},
+                                      {.command = Command::Right, .time = 0.8},
+                                      {.command = Command::Left, .time = 1.0},
+                                  });
+    }
 }

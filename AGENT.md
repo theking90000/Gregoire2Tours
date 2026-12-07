@@ -228,7 +228,9 @@ appelant.
 | Boîtes de collision du catalogue pour la simulation, boîte de l'avion recentrée (`view::collision_shapes`, `CollisionShapes`) | `g2t/view/collision_shapes.hpp` |
 | Animation du crash dans la vue (`FrameContext::crash`, progression 0 à 1 donnée par l'app depuis `rules`, `CrashSettings`) ; modèle de l'avion `kPlaneModel` | `g2t/view/scene_view.hpp` |
 | *Outils (JS)* — boîtes de collision d'une variante du catalogue en fil de fer rouge, à ajouter au modèle (`collisionBoxes`) ; affichées dans la galerie et la vue couloirs | `tools/gallery/render.js` |
-| Une partie et ses règles : phases (`Phase`, `Ending`), réglages (`RulesSettings`), score (`Score`), état (`GameState`), la partie qui possède la simulation (`rules::Game` : `push`, `step`, `state`, `previous`, `simulation`) | `g2t/rules/game.hpp` |
+| *Provisoire (C06)* — trois réglages complets du rythme (vitesse, espacement des obstacles de démo, saut) à comparer, option `--tempo` (`sim::tempo_settings`) | `g2t/sim/tempo.hpp` |
+| L'avion posé sur le dessus d'un obstacle (`sim::Perch`, `Flight::perch`, `land_on`), renvoyé par un obstacle flottant (`Flight::bounce`) | `g2t/sim/flight.hpp` |
+| Une partie et ses règles : phases (`Phase`, `Ending`), réglages (`RulesSettings`), score (`Score`), état (`GameState`), la partie qui possède la simulation (`rules::Game` : `push`, `step`, `state`, `previous`, `simulation`, `blend_alpha` pour dessiner la simulation figée après la partie) | `g2t/rules/game.hpp` |
 | *Provisoire (C01)* — motif répétitif du décor de démonstration (`for_each_demo_object`, `DemoKind`, `demo_model`, selon la grille `Lanes`) et ses obstacles pour les collisions (`DemoObstacles`, C06), à remplacer par C07 | `g2t/sim/demo_scenery.hpp` |
 | Sol porteur sous chaque couloir (rampes, toits : hauteur selon couloir et distance), que le monde fournit au vol (C05 ; C07/C08) | `g2t/sim/ground.hpp` |
 | *Provisoire (C05)* — rampe de test du décor de démonstration, tous les 1 600 m (`DemoGround`, `for_each_demo_ramp`), jusqu'à C07/C08 | `g2t/sim/demo_scenery.hpp` |
@@ -422,7 +424,8 @@ private:
 - Paramètres d'URL de la coque (outils de développement) : `?webgl2` force le build
   WebGL2 ; `?start_km=100` est passé à `main()` comme l'option native
   `--start-km=100` (`arguments` d'Emscripten, lu par `app/main.cpp`), `?invincible`
-  comme `--invincible` (C06 : l'avion traverse tout, contacts au journal).
+  comme `--invincible` (C06 : l'avion traverse tout, contacts au journal), `?tempo=3`
+  comme `--tempo=3` (rythme, provisoire C06).
 - Le JS reste **minimal** (chargement, détection, progression). Aucune logique de jeu
   en TypeScript.
 - **Rapport de pixels plafonné** (C01, décision 13) : `platform::WindowConfig::max_pixel_ratio`
@@ -479,7 +482,7 @@ private:
 
 | Commande | Effet |
 |---|---|
-| `just dev [options]` | build `native-debug` (sanitizers) et lance le jeu dans une fenêtre ; options du jeu, ex. `just dev --start-km=100` (vol parti à 100 km, provisoire C01), `just dev --invincible` (C06 : l'avion traverse tout, contacts au journal) ; en jeu : flèches ou WASD, Espace, Entrée ou tap pour lancer et relancer une partie (en vol : changer d'étage, comme F, commande de test provisoire C05), Échap ou P pour la pause |
+| `just dev [options]` | build `native-debug` (sanitizers) et lance le jeu dans une fenêtre ; options du jeu, ex. `just dev --start-km=100` (vol parti à 100 km, provisoire C01), `just dev --invincible` (C06 : l'avion traverse tout, contacts au journal), `just dev --tempo=3` (rythme 1 à 3, provisoire C06, défaut 2) ; en jeu : flèches ou WASD, Espace, Entrée ou tap pour lancer et relancer une partie (en vol : changer d'étage, comme F, commande de test provisoire C05), Échap ou P pour la pause |
 | `just run [preset] [options]` | lance un build natif donné, avec les mêmes options |
 | `just compile <preset>` | configure (la première fois) et compile un preset |
 | `just web` | build `web-webgpu` en surveillance (watchexec) + `vite dev` (accessible depuis le mobile sur le réseau local, `/greg/`) |

@@ -89,6 +89,7 @@ void Simulation::apply(Command command) noexcept {
                 .lane     = -1,
                 .normal   = {side, 0.0f, 0.0f},
                 .distance = current_.flight.distance,
+                .landed   = false,
             });
         }
     }

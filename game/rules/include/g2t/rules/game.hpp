@@ -45,6 +45,9 @@ struct RulesSettings {
     Seconds grace_time = 0.15;
     // Two bumps closer than this end the game.
     Seconds bump_window = 8.0;
+    // Bumps closer than this are one and the same (C06, decision 23): the
+    // wall then the side of the obstacle the plane was held against.
+    Seconds bump_merge = 0.6;
     // A bump slows the plane down by this share of its speed, regained over
     // slowdown_recovery.
     f32     bump_slowdown     = 0.15f;
@@ -86,6 +89,7 @@ struct GameState {
     // the simulation's play time), and the slowdown they leave.
     u32     bumps          = 0;
     Seconds last_bump_time = 0.0;
+    Seconds merge_until    = 0.0; // a bump before this is the last one again
     f32     speed_scale    = 1.0f;
 
     // The late input (§8): steps the plane has been held against a front
@@ -127,6 +131,15 @@ public:
     [[nodiscard]] const GameState&       previous() const noexcept { return previous_; }
     [[nodiscard]] const sim::Simulation& simulation() const noexcept { return simulation_; }
     [[nodiscard]] const RulesSettings&   settings() const noexcept { return settings_; }
+
+    // The blend factor to draw the simulation's previous and current
+    // states with, from the clock's `alpha`: once the game stops flying the
+    // simulation no longer steps, its two states stay as they were, and
+    // only the current one is drawn (blending them with a varying alpha
+    // would move the plane back and forth, and the play time with it).
+    [[nodiscard]] f32 blend_alpha(f32 alpha) const noexcept {
+        return current_.phase == Phase::Flying ? alpha : 1.0f;
+    }
 
 private:
     void start_game(u32 game) noexcept;

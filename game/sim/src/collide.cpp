@@ -23,6 +23,14 @@ constexpr f64 kSkin = 0.001;
 // Halving the gap to a roof's front edge this many times: to a few
 // millimetres over a step.
 constexpr u32 kEdgeSearch = 12;
+// A box whose bottom is at most this far above the surface under it stands
+// on it.
+constexpr f32 kStandingGap = 1.0f;
+
+// The lane whose cell holds `x` (clamped: beside the grid, the outer lane).
+[[nodiscard]] i32 lane_at(f32 x, const Lanes& lanes) noexcept {
+    return std::clamp(1 - static_cast<i32>(std::lround(x / lanes.lane_spacing)), 0, kLaneCount - 1);
+}
 
 // A box the plane may run into during the step.
 struct Collider {
@@ -31,6 +39,9 @@ struct Collider {
     ContactSource source = ContactSource::Obstacle;
     ObstacleId    id;
     i32           lane = -1;
+    // Its bottom rests on the surface under it (C06, decision 21): its top
+    // can be landed on. A floating box (a balloon, a jib) bounces instead.
+    bool standing = false;
 };
 
 struct Colliders {
@@ -165,7 +176,8 @@ struct Move {
 // Broad phase (§1): the world's obstacles near the plane, as boxes.
 usize add_obstacles(Colliders& colliders, std::span<Obstacle> near, const State& state,
                     const Move& move, u8 crossed, const Environment& environment,
-                    const CollisionSettings& settings, f64 end_distance) noexcept {
+                    const CollisionSettings& settings, const Lanes& lanes,
+                    f64 end_distance) noexcept {
     const Box&  plane = settings.plane_box;
     const f64   reach = (static_cast<f64>(kMaxObstacleSpeed) * move.dt) + 1.0;
     const usize count = environment.obstacles->gather(
@@ -177,16 +189,23 @@ usize add_obstacles(Colliders& colliders, std::span<Obstacle> near, const State&
             continue;
         }
         G2T_ASSERT(environment.shapes != nullptr, "obstacles need their shape table");
-        const Vec3 at     = relative_to(obstacle.position_at(move.start), move.origin);
-        const Vec3 motion = obstacle.velocity * static_cast<f32>(move.dt);
-        const auto turns  = static_cast<u32>(obstacle.turn);
-        for (const Box& box : environment.shapes->boxes(obstacle.shape)) {
+        const Vec3d position = obstacle.position_at(move.start);
+        const Vec3  at       = relative_to(position, move.origin);
+        const Vec3  motion   = obstacle.velocity * static_cast<f32>(move.dt);
+        const auto  turns    = static_cast<u32>(obstacle.turn);
+        for (const Box& shape : environment.shapes->boxes(obstacle.shape)) {
+            const Box  box    = quarter_turned(shape, turns);
+            const Vec3 centre = box.center();
+            const f32  floor =
+                environment.ground->surface(lane_at(static_cast<f32>(position.x) + centre.x, lanes),
+                                            position.z + static_cast<f64>(centre.z));
             colliders.add({
-                .box    = translated(quarter_turned(box, turns), at),
-                .motion = motion,
-                .source = ContactSource::Obstacle,
-                .id     = obstacle.id,
-                .lane   = -1,
+                .box      = translated(box, at),
+                .motion   = motion,
+                .source   = ContactSource::Obstacle,
+                .id       = obstacle.id,
+                .lane     = -1,
+                .standing = static_cast<f32>(position.y) + box.min.y <= floor + kStandingGap,
             });
         }
     }
@@ -227,20 +246,26 @@ struct FirstHit {
     return first;
 }
 
-// The physical answer to a contact (§4): a bump, or held against the face.
-void answer(State& state, const FirstHit& first, const Flight& before, Vec3 move,
-            const FlightSettings& flight_settings) noexcept {
-    Flight&       flight = state.flight;
-    const f32     t      = first.hit.started_inside ? 0.0f : first.hit.time;
-    const Contact contact{
-        .source   = first.collider->source,
+// The physical answer to a contact (§4): a bump, held against a front,
+// landed on a top, or thrown off a floating box (decisions 21, 22).
+void answer(State& state, const FirstHit& first, const Flight& before, Vec3 move, Seconds dt,
+            const CollisionSettings& settings, const FlightSettings& flight_settings) noexcept {
+    Flight&         flight   = state.flight;
+    const f32       t        = first.hit.started_inside ? 0.0f : first.hit.time;
+    const Collider& collider = *first.collider;
+    const Contact   contact{
+        .source   = collider.source,
         .face     = face_of(first.normal),
-        .obstacle = first.collider->id,
-        .lane     = first.collider->lane,
+        .obstacle = collider.id,
+        .lane     = collider.lane,
         .normal   = first.normal,
         .distance = before.distance + static_cast<f64>(move.z * t),
+        .landed   = face_of(first.normal) == Face::Top && collider.standing,
     };
     state.contacts.add(contact);
+    // The box where the plane touched it, relative to the step's start.
+    const Box  touched = translated(collider.box, collider.motion * t);
+    const Box& plane   = settings.plane_box;
     switch (contact.face) {
     case Face::Side:
     case Face::Back: {
@@ -252,9 +277,29 @@ void answer(State& state, const FirstHit& first, const Flight& before, Vec3 move
         flight.bump_side(before.x + (move.x * t), away, flight_settings);
         break;
     }
-    case Face::Front:
     case Face::Top:
+        if (contact.landed) {
+            // Rides on it, its box resting on the top, until its rear is
+            // past the top's end or its box is off the top's sides.
+            const Vec3 velocity = dt > 0.0 ? collider.motion * static_cast<f32>(1.0 / dt) : Vec3{};
+            flight.land_on({
+                .active   = true,
+                .ride     = before.y + touched.max.y - plane.min.y + static_cast<f32>(kSkin),
+                .until    = before.distance + static_cast<f64>(touched.max.z - plane.min.z),
+                .min_x    = before.x + touched.min.x - plane.max.x,
+                .max_x    = before.x + touched.max.x - plane.min.x,
+                .velocity = velocity,
+            });
+        } else {
+            flight.bounce(before.y + touched.max.y - plane.min.y + static_cast<f32>(kSkin), true,
+                          flight_settings);
+        }
+        break;
     case Face::Bottom:
+        flight.bounce(before.y + touched.min.y - plane.max.y - static_cast<f32>(kSkin), false,
+                      flight_settings);
+        break;
+    case Face::Front:
         flight.held      = true;
         flight.distance  = std::max(before.distance, contact.distance - kSkin);
         state.blocker    = contact;
@@ -320,14 +365,14 @@ void collide(State& state, const Flight& before, Seconds start_time, Seconds dt,
     Colliders                               colliders;
     std::array<Obstacle, kMaxNearObstacles> near{};
     const usize gathered = add_obstacles(colliders, near, state, move, crossed, environment,
-                                         settings, flight.distance);
+                                         settings, flight_settings.lanes, flight.distance);
     add_raised_surfaces(colliders, before, flight, move.origin, crossed, *environment.ground,
                         settings, flight_settings.lanes);
 
     const bool     was_held = flight.held;
     const FirstHit first    = first_hit(colliders, state, was_held, move.delta, settings);
     if (first.collider != nullptr) {
-        answer(state, first, before, move.delta, flight_settings);
+        answer(state, first, before, move.delta, dt, settings, flight_settings);
     }
     if (was_held && flight.held) {
         let_go_if_clear(state, colliders, move.delta, settings);

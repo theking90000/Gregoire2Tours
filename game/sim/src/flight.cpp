@@ -89,6 +89,23 @@ void advance_duck(Flight& flight, Seconds dt, const FlightSettings& settings) no
     }
 }
 
+// The top the plane rides on moves with its obstacle, until the plane
+// leaves it (C06, decision 21).
+void follow_perch(Flight& flight, Seconds dt) noexcept {
+    Perch& perch = flight.perch;
+    if (!perch.active) {
+        return;
+    }
+    const auto step = static_cast<f32>(dt);
+    perch.until += static_cast<f64>(perch.velocity.z) * dt;
+    perch.min_x += perch.velocity.x * step;
+    perch.max_x += perch.velocity.x * step;
+    const f32 across = flight.sideways.value() + flight.impact.value();
+    if (flight.distance >= perch.until || across < perch.min_x || across > perch.max_x) {
+        perch = {};
+    }
+}
+
 } // namespace
 
 Flight Flight::start(const FlightSettings& settings, f64 distance, const Ground& ground) noexcept {
@@ -152,6 +169,9 @@ bool Flight::apply(Command command, const FlightSettings& settings) noexcept {
     };
 
     const auto dip = [&] {
+        if (perch.active && hop != Hop::Air) {
+            return false; // no ducking into the top it rides on
+        }
         duck_left = settings.duck_hold_time;
         switch (hop) {
         case Hop::Air:
@@ -215,10 +235,14 @@ void Flight::advance(Seconds dt, const FlightSettings& settings, const Ground& g
         };
     }
 
+    follow_perch(*this, dt);
+
     // The surface under the plane, and how fast it rises along this lane.
-    const i32 under     = lane_under(settings);
-    const f32 ride      = riding_height(settings, ground, floor, under, distance);
-    const f32 behind    = riding_height(settings, ground, floor, under, before_distance);
+    const i32 under   = lane_under(settings);
+    const f32 perched = perch.active ? perch.ride : -1e9f;
+    const f32 ride    = std::max(riding_height(settings, ground, floor, under, distance), perched);
+    const f32 behind =
+        std::max(riding_height(settings, ground, floor, under, before_distance), perched);
     surface_speed       = std::fabs(ride - behind) <= kRampStep ? (ride - behind) / step : 0.0f;
     const f32 last_ride = floor_y;
     floor_y             = ride;
@@ -247,6 +271,9 @@ void Flight::advance(Seconds dt, const FlightSettings& settings, const Ground& g
                                  : at(0.0f);
             vertical_speed = 0.0f;
             hop            = Hop::None;
+            if (duck_on_landing && perch.active) {
+                duck_on_landing = false; // nowhere to duck on a top
+            }
             if (duck_on_landing) {
                 duck_on_landing = false;
                 duck_left       = settings.duck_hold_time;
@@ -296,13 +323,37 @@ void Flight::bump_side(f32 touch_x, f32 away, const FlightSettings& settings) no
         sideways = at(base);
         impact   = {
             .from     = impact.value(),
-            .to       = away * settings.impact_depth * 0.5f * settings.lanes.lane_spacing,
+            .to       = impact.value() +
+                        (away * settings.impact_depth * 0.5f * settings.lanes.lane_spacing),
             .duration = settings.impact_out_time,
             .ease     = settings.impact_out_ease,
         };
         impact_returning = false;
     }
     x = sideways.value() + impact.value();
+}
+
+void Flight::land_on(const Perch& top) noexcept {
+    perch           = top;
+    perch.active    = true;
+    hop             = Hop::None;
+    vertical_speed  = 0.0f;
+    duck_on_landing = false;
+    duck            = at(0.0f);
+    step_up         = at(0.0f);
+    floor_y         = std::max(floor_y, top.ride);
+    y               = floor_y;
+}
+
+void Flight::bounce(f32 touch_y, bool up, const FlightSettings& settings) noexcept {
+    hop             = Hop::Air;
+    air_phase       = up ? AirPhase::Rise : AirPhase::Fall;
+    carry_speed     = 0.0f;
+    vertical_speed  = up ? settings.bounce_speed : -settings.bounce_speed;
+    duck_on_landing = false;
+    duck            = at(0.0f);
+    step_up         = at(0.0f);
+    y               = touch_y;
 }
 
 f32 Flight::speed_factor(const FlightSettings& settings) const noexcept {

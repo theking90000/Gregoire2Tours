@@ -18,10 +18,6 @@ namespace {
     return x ^ (x >> 31u);
 }
 
-[[nodiscard]] bool is_crash(sim::Face face) noexcept {
-    return face == sim::Face::Front || face == sim::Face::Top || face == sim::Face::Bottom;
-}
-
 void log_contact(const sim::Contact& contact, std::string_view what) noexcept {
     if (contact.source == sim::ContactSource::Obstacle) {
         log::info("rules: {} ({} of obstacle {}) at {:.1f} m", what, sim::name(contact.face),
@@ -178,7 +174,7 @@ void Game::judge(const sim::Contact& contact) noexcept {
     current_.contacts += 1;
     if (settings_.invincible) {
         log_contact(contact, "contact, invincible");
-        if (is_crash(contact.face)) {
+        if (contact.face == sim::Face::Front) {
             if (contact.obstacle.is_valid()) {
                 simulation_.release(contact.obstacle);
             } else {
@@ -187,17 +183,25 @@ void Game::judge(const sim::Contact& contact) noexcept {
         }
         return;
     }
-    switch (contact.face) {
-    case sim::Face::Side:
-    case sim::Face::Back: bump(contact); break;
-    case sim::Face::Front: log_contact(contact, "front contact, held"); break;
-    case sim::Face::Top:
-    case sim::Face::Bottom: end(Ending::Crash, &contact); break;
+    // Only a front is a crash (C06, decisions 21 and 22): a top stood on is
+    // landed on, any other contact is a bump.
+    if (contact.face == sim::Face::Front) {
+        log_contact(contact, "front contact, held");
+    } else if (contact.landed) {
+        log_contact(contact, "landed");
+    } else {
+        bump(contact);
     }
 }
 
 void Game::bump(const sim::Contact& contact) noexcept {
     const Seconds now = simulation_.current().play_time;
+    if (current_.bumps > 0 && now < current_.merge_until) {
+        current_.merge_until = now + settings_.bump_merge; // still knocking about
+        log_contact(contact, "bump, the same as the last one");
+        return;
+    }
+    current_.merge_until = now + settings_.bump_merge;
     if (current_.bumps > 0 && now - current_.last_bump_time < settings_.bump_window) {
         current_.bumps += 1;
         end(Ending::Bumps, &contact);

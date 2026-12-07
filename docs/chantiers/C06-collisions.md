@@ -142,15 +142,14 @@ implémentée proprement. D'où :
 
 14. **Le pont catalogue → simulation est dans `view`** (`view::collision_shapes`) et non
     dans `app` comme le disait la note : `view` est le seul module qui voit à la fois
-    `assets` et `sim`, et la fonction se teste ainsi sur le vrai catalogue. *À confirmer
-    par l'utilisateur.*
+    `assets` et `sim`, et la fonction se teste ainsi sur le vrai catalogue. *Validé.*
 15. **Boîte de l'avion mesurée sur le modèle** : fuselage et moteurs, de 1,2 à 7,1 m
     au-dessus des roues ; le centre de l'avion (celui des bornes, dérive comprise) est à
     7,75 m, donc la boîte va de −6,55 à −0,65 m autour du centre, et non −4 à +2 m comme
     l'estimait la note. Conséquence : au sommet d'un saut depuis la rue, le dessous de
     l'avion est à 35,45 m, juste sous un toit de 36 m (1 m de marge comprise : le saut de
     côté sur le toit de démo passe de justesse, sinon c'est le flanc). À revoir au
-    réglage (T5). *À confirmer par l'utilisateur.*
+    réglage (T5). *Validé* ; le saut plus haut de T5 (décision 27) donne de la marge.
 16. **Catalogue en version 2** (le format de `collision` change) : `just assets`
     réécrit `catalog.json`, rien d'autre à migrer.
 
@@ -158,7 +157,7 @@ implémentée proprement. D'où :
 
 17. **En « prêt », le premier ordre lance la partie** : un déplacement (flèche,
     glissement) lance et s'applique aussitôt ; `Action` lance seulement ; la pause
-    (perte de focus comprise) ne lance rien. *À confirmer par l'utilisateur.*
+    (perte de focus comprise) ne lance rien. *Validé.*
 18. **La vue ne dépend pas de `rules`** (graphe §3 : `view → sim`) : l'app lui passe
     la progression du crash (`FrameContext::crash`). Pendant le crash et la fin, la
     simulation n'avance plus : l'avion plonge (nez bas, roulis, s'enfonce vers le sol)
@@ -167,8 +166,7 @@ implémentée proprement. D'où :
 19. **Une paroi peut renvoyer l'avion dans le flanc d'un obstacle** : ordre vers la
     paroi pendant qu'il est retenu contre une face → heurt de paroi, l'avion sort de
     la face, puis revient dans le flanc de l'obstacle → deuxième heurt, fin de partie
-    (testé). Logique mais sévère : à juger à la pause. *À confirmer par
-    l'utilisateur.*
+    (testé). *Validé, puis adouci par la décision 23.*
 20. **Le jeu démarre quand le catalogue est chargé** : avant, les ordres sont
     ignorés (l'écran de chargement est encore là). La classe de l'app s'appelle
     désormais `App` (plus de collision de nom avec `rules::Game`).
@@ -194,6 +192,53 @@ partie et s'applique). Changements demandés pour T5 :
 25. **Explosion au crash : C18**, pas C06 (l'utilisateur trouve l'animation de fin
     actuelle très insuffisante ; priorité de C18). La caméra figée au crash va aussi à
     C18.
+
+### Précisions en réalisation (T5, 2026-12-07)
+
+26. **Se poser sur un obstacle bas (21) : une surface « dessus » propre à l'avion**,
+    pas le sol porteur. Le sol porteur (`Ground`) est par couloir entier et sans
+    temps : un pylône fin y deviendrait un mur de toute la largeur du couloir, et un
+    obstacle mobile (train, C08) n'y entre pas. À la place, un contact « dessus » avec
+    une boîte **posée sur le sol** (son bas à moins de 1 m de la surface sous elle)
+    pose l'avion : `Flight::perch` (`Perch` : hauteur, fin le long de z, étendue en x,
+    vitesse de l'obstacle). L'avion y roule **boîte contre boîte** (le dessous de sa
+    boîte sur le dessus), sans remonter de 11 m comme sur un toit (hauteur de roulage
+    au-dessus du sol), ce qui aurait fait un rebond à l'atterrissage. Il en tombe par
+    la gravité quand l'arrière de sa boîte dépasse la fin du dessus ou qu'il en sort
+    de côté (changement de couloir) ; il peut y sauter ; il ne peut pas s'y baisser.
+    Ensuite, le même chemin que le sol : `advance` prend le plus haut des deux.
+    Contact `landed`, ni heurt ni crash. *À confirmer par l'utilisateur.*
+27. **Tempos (24)** : `sim::tempo_settings(1|2|3)` (`g2t/sim/tempo.hpp`), défaut 2,
+    option `--tempo=N` (ou `--tempo N`), `?tempo=N`. Le saut monte plus haut que la
+    grille de référence (`lanes.mjs`, 24 m) à partir du tempo 1 : plus de distance
+    sans plus de flottement demande un arc plus haut sur des gravités plus fortes. Les
+    réglages par défaut de `FlightSettings` restent ceux de C05 (les tests s'y
+    appuient) ; le jeu prend le tempo choisi. L'espacement des obstacles de démo
+    passe par `Lanes::obstacle_spacing` du tempo.
+
+    | Tempo | Vitesse départ → max | Espacement | Saut : hauteur, durée (montée + chute) | Distance d'un saut (départ / max) |
+    |---|---|---|---|---|
+    | C05 (avant) | 130 → 240 m/s | 150 m | 24 m, 0,90 s (0,35 + 0,55) | 117 m / 216 m |
+    | 1 | 150 → 275 m/s | 110 m | 27 m, 0,84 s (0,34 + 0,50) | 126 m / 231 m |
+    | 2 (recommandé) | 170 → 312 m/s | 75 m | 30 m, 0,82 s (0,34 + 0,48) | 139 m / 256 m |
+    | 3 | 195 → 360 m/s | 65 m | 33 m, 0,76 s (0,32 + 0,44) ; couloir en 0,18 s | 148 m / 274 m |
+
+    Gravités au tempo 2 : montée 519 m/s², chute 260 m/s² (C05 : 392 et 159) :
+    départ plus vif, retombée nettement plus franche. *À confirmer par l'utilisateur
+    à l'essai.*
+28. **Dessus et dessous d'un obstacle flottant (22)** : rebond physique
+    (`Flight::bounce`, `FlightSettings::bounce_speed` 30 m/s, vers le haut sur un
+    dessus, vers le bas sous un dessous) et heurt dans les règles. Sur un long dessus
+    flottant, l'avion peut rebondir plusieurs fois : un seul heurt (décision 29).
+29. **Un seul heurt pour une même bousculade (23)** : un heurt moins de
+    `bump_merge` (0,6 s) après le précédent est le même ; chaque nouveau contact
+    prolonge ce délai. Couvre la paroi puis le flanc, l'avion coincé entre paroi et
+    bloc qui touche plusieurs fois le flanc, les rebonds sur un dessus flottant.
+    *À confirmer par l'utilisateur.*
+30. **Correction : heurt de côté loin de l'obstacle**. Le rebond d'un heurt sans
+    changement de couloir visait une position fixe (½ impact) au lieu de s'éloigner
+    de la position courante : après un choc contre la paroi, il ramenait l'avion dans
+    le flanc, ce qui faisait un heurt à chaque pas.
 
 ## Conception
 
@@ -937,6 +982,18 @@ for (const sim::Contact& contact : simulation.current().contacts.view()) { /* ru
   agrandie, avion de référence compris) et dans la vue couloirs (case « Boîtes de
   collision ») ; `collisionBoxes(variant.collision)` dans `tools/gallery/render.js`.
 
+### Réglages de T5
+
+- `sim::Perch` et `Flight::perch`, `Flight::land_on(top)`, `Flight::bounce(touch_y,
+  up, settings)`, `FlightSettings::bounce_speed` ; `Contact::landed` ; `Face::Top`
+  et `Bottom` ne retiennent plus l'avion.
+- `sim::tempo_settings(tempo)`, `kMinTempo`, `kMaxTempo`, `kDefaultTempo`
+  (`g2t/sim/tempo.hpp`, **provisoire**).
+- `RulesSettings::bump_merge` ; `GameState::merge_until` ; seul un contact de face
+  est un crash.
+- `rules::Game::blend_alpha(alpha)` : le facteur de mélange des états de la
+  simulation pour la vue (1 dès que la partie ne vole plus).
+
 ### Règles de partie — `g2t/rules/game.hpp` (namespace `g2t::rules`, nouveau module `game/rules`, T3)
 
 `rules → core, sim` pour l'instant (`world` n'existe pas encore). Le module possède la
@@ -1005,7 +1062,7 @@ if (game.state().phase == rules::Phase::Crashing) { /* la vue joue le crash */ }
   jouable)*
 - [ ] ⏸ **Pause : validation par l'utilisateur** : équité des collisions, heurts et
   crash, tolérance, et réglage du saut et de la vitesse (ordinateur et téléphone).
-- [ ] T5 — **Réglages** suivant les retours : boîtes, tolérance, ralentissement,
+- [ ] T5 — **Réglages** (fait, en attente de l'essai : décisions 26 à 30) suivant les retours : boîtes, tolérance, ralentissement,
   fenêtre des deux heurts, durée du saut et vitesse. *(critère : `just test` passe ;
   l'utilisateur valide)*
 - [ ] T6 — **Documentation** : « Interfaces », `AGENT.md` (§1, §3 graphe des modules,
@@ -1070,3 +1127,23 @@ if (game.state().phase == rules::Phase::Crashing) { /* la vue joue le crash */ }
   21 à 25 (se poser sur un obstacle bas, heurt au ballon, un seul heurt paroi + flanc,
   plus vite et plus serré, saut plus long et énergique, option `--tempo` ; explosion
   renvoyée à C18). Suite : T5.
+- 2026-12-07 — T5 faite, en attente du deuxième essai. Décisions 14 à 20 validées.
+  Fait : se poser sur un obstacle bas (26) ; dessus et dessous d'un ballon = heurt
+  avec rebond (28) ; heurts rapprochés fusionnés (29) ; tempos 1 à 3 (27) ;
+  correction du rebond de côté (30). Tests : atterrissage et chute en fin de dessus,
+  rebonds, heurt unique paroi + flanc, faisabilité de chaque obstacle de démo à chaque
+  tempo (vrai catalogue, à la vitesse de départ et à la vitesse max : fenêtre d'au
+  moins 0,1 s, en pratique 0,37 s pour le baissé et plus de 0,75 s pour le saut).
+  **Bug corrigé (avion qui part de côté, caméra qui se « téléporte » au crash)** :
+  pendant le crash et la fin, la simulation ne fait plus de pas, mais l'app mélangeait
+  toujours ses deux derniers états avec le facteur de l'horloge, qui varie d'une
+  image à l'autre. L'avion dessiné faisait donc des allers-retours entre deux
+  positions (d'autant plus visibles pendant un changement de couloir ou un rebond),
+  et son temps de jeu reculait. La vue y voyait une nouvelle partie et remettait à
+  zéro la caméra et l'attitude : d'où la téléportation. Correction :
+  `rules::Game::blend_alpha` (1 dès que la partie ne vole plus). Test sans rendu : la
+  position dessinée image par image, à des cadences irrégulières, pendant un crash
+  de face en changement de couloir, contre la paroi et après un heurt, ne recule
+  jamais et ne saute pas (le test échoue sans la correction). Reste : la faisabilité
+  d'une suite d'obstacles serrés (75 m) n'est testée qu'obstacle par obstacle ; à
+  juger à l'essai.
