@@ -65,7 +65,7 @@ struct FlightSettings {
     f32 bounce_speed = 30.0f; // m/s
 
     // The speed rises with the time played, then levels off (decision 20).
-    // Tuned with the demo's obstacles at C06's playtest (tempo 1, +15 %
+    // Tuned with C06's playtest obstacles (tempo 1, +15 %
     // over C05); the final curve comes with the world's obstacles (C09).
     f32        start_speed     = 150.0f; // m/s
     f32        top_speed       = 275.0f; // m/s

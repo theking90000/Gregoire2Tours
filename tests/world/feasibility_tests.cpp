@@ -100,7 +100,7 @@ TEST_CASE("feasibility: an impassable segment is refused, with where and why") {
         // Stopped at the load or at the helicopter (too tall to jump since
         // T6: the search may see the end coming from the load on).
         CHECK(reason_of(dead_end.result).contains("\"impasse\": row "));
-        CHECK(dead_end.result.blocked->row >= 1);
+        CHECK(dead_end.result.blocked.value_or(world::Blocked{}).row >= 1);
     }
 }
 

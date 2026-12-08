@@ -34,6 +34,21 @@ TEST_CASE("to_instance places, turns and scales like the model matrix") {
                1e-5f));
 }
 
+TEST_CASE("to_instance stretches along the model's z before turning it") {
+    const Transform t{
+        .position = {5.0f, 0.0f, -40.0f},
+        .rotation = Quat::from_axis_angle(kUp, radians(90.0f)),
+        .scale    = 1.0f,
+        .stretch  = 1.25f,
+    };
+    const Instance instance = to_instance(t);
+    const Mat4     model    = Mat4::translation(t.position) * Mat4::rotation(t.rotation) *
+                              Mat4::scale({1.0f, 1.0f, t.stretch});
+    for (const Vec3 p : {Vec3{}, Vec3{1.0f, 0.0f, 0.0f}, Vec3{0.5f, 2.0f, -3.0f}}) {
+        CHECK(near(transform_point(instance, p), transform_point(model, p), 1e-4f));
+    }
+}
+
 TEST_CASE("camera looks along forward, what it looks at lands in the centre") {
     for (const ClipDepth depth : {ClipDepth::ZeroToOne, ClipDepth::MinusOneToOne}) {
         const Camera camera{.forward = normalize(Vec3{0.0f, -0.3f, 1.0f}), .aspect = 0.5f};

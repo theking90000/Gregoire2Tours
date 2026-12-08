@@ -28,9 +28,6 @@ struct Lanes {
     f32 jump_height = 27.0f;
     // A duck's bottom, under the riding height: wheels about 4 m up.
     f32 duck_depth = 6.0f;
-    // Between two obstacles of a run section, along z (C06 T5: the demo's
-    // pace, chosen at the playtest; the world's own comes with C07, C09).
-    f32 obstacle_spacing = 110.0f;
 };
 
 inline constexpr Lanes kLanes{};

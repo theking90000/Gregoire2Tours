@@ -10,12 +10,13 @@
 #include <g2t/gfx/draw_list.hpp>
 #include <g2t/gfx/mesh.hpp>
 #include <g2t/gfx/scene_renderer.hpp>
-#include <g2t/sim/lanes.hpp>
 #include <g2t/sim/simulation.hpp>
 #include <g2t/view/model_cache.hpp>
 #include <g2t/view/plane_attitude.hpp>
 #include <g2t/view/render_stats.hpp>
 #include <g2t/view/runner_camera.hpp>
+#include <g2t/world/decor.hpp>
+#include <g2t/world/world.hpp>
 
 #include <optional>
 
@@ -45,9 +46,11 @@ struct CrashSettings {
 // The 3D world as the player sees it (C01). The plane flies where the
 // simulation says, leaning into its moves (PlaneAttitude), jolted by its
 // bumps and diving in a crash (C06), followed by the runner's camera (C05),
-// through the provisional demo scenery (C01, decision 9: a repeating
-// street), lit, fogged into the sky. A simulation that starts again (a new
-// game: its play time goes back) starts the animations again.
+// through the generated world (C07): its pieces (towers, long buildings,
+// masts, helicopters, cranes) and the decor towers under the grid and
+// beside it, lit, fogged into the sky with distance and into the height fog
+// downwards. A simulation that starts again (a new game: its play time goes
+// back) starts the animations again.
 //
 // Owns everything the world needs on the GPU (meshes, draw list, renderer).
 // Per frame: update() before the pass, render() inside it.
@@ -56,8 +59,7 @@ public:
     static constexpr u32 kMaxMeshes    = 256;
     static constexpr u32 kMaxInstances = 4096;
 
-    // `lanes`: the grid the ground is drawn for.
-    SceneView(const gfx::Device& device, const sim::Lanes& lanes);
+    explicit SceneView(const gfx::Device& device);
 
     // Uploads the models that arrived.
     void update(const assets::Library& library);
@@ -65,22 +67,24 @@ public:
     // The colour the frame is cleared to (the sky covers it).
     [[nodiscard]] gfx::Color clear_color() const noexcept { return frame_.sky.horizon; }
 
-    // `blend` mixes the simulation's previous and current states.
+    // `blend` mixes the simulation's previous and current states; `world`
+    // is the one the simulation flies over.
     void render(const sim::Simulation& simulation, anim::StateBlend blend,
-                const FrameContext& context) noexcept;
+                const world::World& world, const FrameContext& context) noexcept;
 
 private:
-    void add(ModelRef model, Vec3d position, Quat rotation, Vec3d eye) noexcept;
+    void add(ModelRef model, Vec3d position, Quat rotation, Vec3d eye, f32 stretch = 1.0f) noexcept;
+    void add_world(const world::World& world, f64 plane_z, Vec3d eye) noexcept;
 
-    ClipDepth          clip_depth_;
-    gfx::MeshStore     meshes_;
-    StoreUploader      uploader_;
-    ModelCache         models_;
-    gfx::DrawList      list_;
-    gfx::SceneRenderer renderer_;
-    RenderStatsLog     stats_;
-    gfx::FrameParams   frame_;
-    ModelRef           ground_;
+    ClipDepth            clip_depth_;
+    gfx::MeshStore       meshes_;
+    StoreUploader        uploader_;
+    ModelCache           models_;
+    gfx::DrawList        list_;
+    gfx::SceneRenderer   renderer_;
+    RenderStatsLog       stats_;
+    gfx::FrameParams     frame_;
+    world::DecorSettings decor_;
 
     PlaneAttitude          attitude_;
     RunnerCamera           camera_;
@@ -88,7 +92,6 @@ private:
     std::optional<u32>     edge_bumps_;     // seen so far: a new one shakes the camera
     std::optional<u32>     side_bumps_;     // the same against obstacles (C06)
     CrashSettings          crash_settings_;
-    ModelRef               ramp_; // the test ramp (C05, provisional)
 };
 
 } // namespace g2t::view

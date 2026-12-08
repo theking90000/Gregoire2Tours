@@ -27,6 +27,8 @@ static_assert(sizeof(sky_frame_t) == 4 * sizeof(Vec4));
 [[nodiscard]] lighting_t lighting_block(const FrameParams& frame) noexcept {
     const Lighting& light = frame.lighting;
     G2T_ASSERT(frame.fog.start < frame.fog.end);
+    const HeightFog& height = frame.fog.height;
+    G2T_ASSERT(height.bottom < height.top);
     return {
         .sun_direction  = xyz(normalize(light.sun_direction)),
         .sun_color      = rgb(light.sun),
@@ -34,8 +36,16 @@ static_assert(sizeof(sky_frame_t) == 4 * sizeof(Vec4));
         .ground_ambient = rgb(light.ground_ambient),
         .horizon_color  = rgb(frame.sky.horizon),
         .zenith_color   = rgb(frame.sky.zenith, frame.sky.gradient),
-        .fog            = {frame.fog.start / frame.fog.end, 0.0f, 0.0f, 0.0f},
-        .grading        = {light.exposure, 0.0f, 0.0f, 0.0f},
+        // The height fog in fog lengths, like the positions the fragment
+        // shader sees: its top, and 1 / its depth.
+        .fog =
+            {
+                frame.fog.start / frame.fog.end,
+                height.top / frame.fog.end,
+                frame.fog.end / (height.top - height.bottom),
+                height.amount,
+            },
+        .grading = {light.exposure, 0.0f, 0.0f, 0.0f},
     };
 }
 

@@ -1,6 +1,7 @@
 #include <g2t/core/fixed_step.hpp>
 #include <g2t/rules/game.hpp>
 #include <g2t/sim/simulation.hpp>
+#include <g2t/world/decor.hpp>
 #include <g2t/world/world.hpp>
 
 #include <doctest/doctest.h>
@@ -500,4 +501,57 @@ TEST_CASE("rules: a game in the world, and a new game in a new world") {
     CHECK(world.seed() != 9);
     CHECK(world.block_at(0.0) != nullptr); // back at the start
     CHECK(crashed_at > 0.0);
+}
+
+TEST_CASE("decor: the same for a seed, never where the world stands, never allocating") {
+    const world::SegmentLibrary library = testing::game_library();
+    world::World                world(library, testing::game_shapes().table, kFlight);
+    world::DecorSettings        decor;
+    decor.decor_variants   = 6;
+    decor.skyline_variants = 3;
+    const auto collect     = [&](u64 seed) {
+        world.reset(seed, 0.0);
+        std::vector<world::DecorTower> towers;
+        world::for_each_decor_tower(world, 0.0, 1500.0, decor, [&](const world::DecorTower& tower) {
+            towers.push_back(tower);
+        });
+        return towers;
+    };
+    const auto a = collect(3);
+    const auto b = collect(3);
+    const auto c = collect(4);
+    REQUIRE(a.size() == b.size());
+    for (usize i = 0; i < a.size(); ++i) {
+        CHECK(a[i].model == b[i].model);
+        CHECK(a[i].variant == b[i].variant);
+        CHECK(a[i].position.x == b[i].position.x);
+        CHECK(a[i].position.z == b[i].position.z);
+    }
+    CHECK((a.size() != c.size() || a.front().position.x != c.front().position.x));
+
+    // Under the grid, only where nothing of the world stands.
+    world.reset(3, 0.0);
+    const f32 half  = 0.5f * kFlight.lanes.lane_spacing;
+    usize     under = 0;
+    world::for_each_decor_tower(world, 0.0, 1500.0, decor, [&](const world::DecorTower& tower) {
+        CHECK(tower.variant < (tower.model == world::models::kDecor ? 6u : 3u));
+        if (std::abs(tower.position.x) > static_cast<f64>(3.0f * half)) {
+            return; // beside the grid
+        }
+        ++under;
+        CHECK(tower.model == world::models::kDecor);
+        const auto lane = static_cast<i32>(
+            std::lround(1.0 - (tower.position.x / static_cast<f64>(kFlight.lanes.lane_spacing))));
+        const f64 block = std::floor(tower.position.z / decor.block_length) * decor.block_length;
+        CHECK((world::standing_lanes(world, block, block + decor.block_length) &
+               (1u << static_cast<u32>(lane))) == 0);
+    });
+    CHECK(under > 0);
+
+    const usize before = testing::allocation_count();
+    usize       count  = 0;
+    world::for_each_decor_tower(world, 0.0, 1500.0, decor,
+                                [&](const world::DecorTower&) { ++count; });
+    CHECK(testing::allocation_count() == before);
+    CHECK(count > 200);
 }

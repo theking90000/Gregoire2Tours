@@ -25,7 +25,9 @@ layout(binding = 1) uniform lighting {
     vec4 ground_ambient; // rgb: light bounced off the ground, on faces looking down
     vec4 horizon_color;  // rgb: the sky at the horizon, and the fog
     vec4 zenith_color;   // rgb: the sky straight up; w: gradient exponent
-    vec4 fog;            // x: where the fog starts, as a fraction of where it is total
+    vec4 fog;            // x: where the fog starts, as a fraction of where it is total;
+                         // y: the height fog's top (camera-relative, in fog lengths),
+                         // z: 1 / its depth (in fog lengths), w: its amount at the bottom
     vec4 grading;        // x: exposure
 };
 
@@ -98,6 +100,10 @@ out vec4 frag_color;
 
 void main() {
     vec3 color = shade(albedo, normalize(face_normal));
+    // Height fog (C07): the horizon's colour, thicker downwards from its
+    // top, hiding the foot of the towers.
+    float below = clamp((fog.y - relative.y) * fog.z, 0.0, 1.0);
+    color = mix(color, horizon_color.rgb, fog.w * smoothstep(0.0, 1.0, below));
     // Fog: the colour of the sky behind the fragment, reached at the fog's
     // end (where the far plane is: nothing pops in or out of view).
     float fog_distance = length(relative);

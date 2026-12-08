@@ -394,7 +394,7 @@ TEST_CASE("rules: in flight, the action does nothing (C07, decision 12)") {
 
 namespace {
 
-// A whole game of the demo-like course, its states at every step.
+// A whole game of a course, its states at every step.
 std::vector<rules::GameState> replay(const Course& course, bool all_at_once) {
     const std::array commands{
         sim::TimedCommand{.command = Command::Action, .time = 0.2},

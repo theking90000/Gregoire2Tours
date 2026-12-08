@@ -3,6 +3,7 @@
 #include <g2t/gfx/draw_list.hpp>
 
 #include <algorithm>
+#include <cmath>
 #include <limits>
 #include <span>
 
@@ -26,10 +27,12 @@ bool DrawList::add(MeshId mesh, const Sphere& bounds, const Transform& transform
     G2T_ASSERT(mesh < counts_.size(), "MeshId beyond the draw list's max_meshes");
     ++stats_.submitted;
 
-    // The model-space sphere, moved like the copy.
+    // The model-space sphere, moved like the copy (a stretch grows it all
+    // round: a little larger than needed, never too small).
+    const Vec3   center = {bounds.center.x, bounds.center.y, bounds.center.z * transform.stretch};
     const Sphere placed{
-        .center = transform.position + (transform.rotation * (bounds.center * transform.scale)),
-        .radius = bounds.radius * transform.scale,
+        .center = transform.position + (transform.rotation * (center * transform.scale)),
+        .radius = bounds.radius * transform.scale * std::fmax(1.0f, transform.stretch),
     };
     if (!intersects(frustum_, placed)) {
         ++stats_.culled;

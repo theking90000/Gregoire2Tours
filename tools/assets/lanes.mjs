@@ -11,9 +11,8 @@
  *   spans laneSpacing.
  * - Heights are of the plane's centre: groundHeight above the surface it
  *   rides on (the street, a ramp, a roof), jumpHeight more at a jump's top,
- *   duckDepth less when it ducks; upperHeight is the test upper floor (above
- *   the street), as high as a mid-rise roof.
- * - Obstacles of a run section come every obstacleSpacing metres along z.
+ *   duckDepth less when it ducks; upperHeight is the riding height on a
+ *   roof (C07: a roof is 36 m above the flight floor).
  *
  * The game has a copy in game/sim/include/g2t/sim/lanes.hpp (C01), which the
  * flight's settings take their heights from: change both together,
@@ -26,16 +25,13 @@ export const LANES = {
   // C22's 18 m step: wheels about 10 m up, low buildings (17 to 22 m) in the
   // way.
   groundHeight: 18,
-  // Two steps up: the mid-rise roofs (44 to 55 m).
+  // On a roof of the world of peaks: 36 m over the flight floor (C07).
   upperHeight: 54,
-  // A jump's top (45 m over the street): over the low buildings, onto the
-  // test roof from the side. Raised from 24 m with the faster pace (C06 T5).
+  // A jump's top (45 m over the street): over the masts, onto a roof from
+  // the side. Raised from 24 m with the faster pace (C06 T5).
   jumpHeight: 27,
   // Ducked (12 m over the street): wheels about 4 m up.
   duckDepth: 6,
-  // Between two obstacles of the demo: a little under a second at the
-  // start speed (150 m/s), chosen at C06's playtest (tempo 1).
-  obstacleSpacing: 110,
 };
 
 /** Ranges of the lane view's sliders: [min, max, step]. */
@@ -45,7 +41,6 @@ export const LANE_RANGES = {
   upperHeight: [30, 90, 1],
   jumpHeight: [8, 50, 1],
   duckDepth: [0, 15, 1],
-  obstacleSpacing: [60, 400, 10],
 };
 
 /**

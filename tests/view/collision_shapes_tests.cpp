@@ -1,7 +1,7 @@
 #include <g2t/platform/file.hpp>
 #include <g2t/sim/collision.hpp>
-#include <g2t/sim/demo_scenery.hpp>
 #include <g2t/view/collision_shapes.hpp>
+#include <g2t/world/world.hpp>
 
 #include <doctest/doctest.h>
 
@@ -28,25 +28,30 @@ namespace {
 
 } // namespace
 
-TEST_CASE("collision shapes: the game's catalog gives every demo obstacle and the plane's box") {
+TEST_CASE("collision shapes: the game's catalog gives every world piece and the plane's box") {
     const assets::Catalog catalog = game_catalog();
     const auto            found   = view::collision_shapes(catalog, asset_id("plane.airliner"));
     REQUIRE(found.has_value());
     const view::CollisionShapes& shapes = *found; // NOLINT(bugprone-unchecked-optional-access)
 
-    for (const sim::DemoKind kind : {
-             sim::DemoKind::BuildingLow,
-             sim::DemoKind::BuildingMid,
-             sim::DemoKind::Crane,
-             sim::DemoKind::Antenna,
-             sim::DemoKind::Balloon,
+    for (const AssetId id : {
+             world::models::kTower,
+             world::models::kRamp,
+             world::models::kRoof,
+             world::models::kStep,
+             world::models::kMast,
+             world::models::kRoofMast,
+             world::models::kWaterTank,
+             world::models::kCrane,
+             world::models::kHelicopter,
+             world::models::kLoadedHelicopter,
          }) {
-        CAPTURE(static_cast<int>(kind));
-        CHECK(shapes.table.find(sim::demo_model(kind)).has_value());
+        CAPTURE(id.value);
+        CHECK(shapes.table.find(id).has_value());
     }
-    CHECK_FALSE(shapes.table.find(asset_id("scenery.tree"))); // never collides
+    CHECK_FALSE(shapes.table.find(asset_id("scenery.sign"))); // never collides
     // The crane is its parts, not its bounds.
-    const auto crane = shapes.table.find(asset_id("obstacle.crane"));
+    const auto crane = shapes.table.find(world::models::kCrane);
     REQUIRE(crane.has_value());
     CHECK(shapes.table.boxes(crane.value_or(0)).size() > 1);
 

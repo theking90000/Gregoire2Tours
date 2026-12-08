@@ -8,13 +8,15 @@
 #include <g2t/anim/interpolate.hpp>
 #include <g2t/core/fixed_step.hpp>
 #include <g2t/core/math.hpp>
-#include <g2t/sim/demo_scenery.hpp>
 #include <g2t/sim/lanes.hpp>
 #include <g2t/sim/simulation.hpp>
 #include <g2t/view/runner_camera.hpp>
+#include <g2t/world/decor.hpp>
+#include <g2t/world/world.hpp>
 
 #include <doctest/doctest.h>
 #include <support/approx.hpp>
+#include <support/world_data.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -47,6 +49,18 @@ constexpr f64 kDistances[] = {0.0, 10'000.0, 100'000.0, 1'000'000.0};
     return view::runner_camera(plane.z, anchor, 0.0f, kAspect, kUnitRect, kFogEnd, sim::kLanes);
 }
 
+// The game's world, assembled from `start` on, and everything the view
+// draws of it (its pieces and the decor) between `from` and `to`.
+template <typename Visit>
+void for_each_drawn(f64 start, f64 from, f64 to, const Visit& visit) {
+    static const world::SegmentLibrary library = testing::game_library();
+    world::World                       world(library, testing::game_shapes().table, {});
+    world.reset(7, start);
+    world.for_each_piece(from, to, [&](const world::Piece& piece) { visit(piece.position); });
+    world::for_each_decor_tower(world, from, to, {},
+                                [&](const world::DecorTower& tower) { visit(tower.position); });
+}
+
 // What rendering in f32 world coordinates would send instead: the error
 // these tests guard against.
 [[nodiscard]] Vec3 naive_offset(Vec3d point, Vec3d eye) noexcept {
@@ -76,18 +90,20 @@ TEST_CASE("long distances: the plane, the camera and the scenery are as precise 
         CHECK(error(relative_to(plane, rig.eye), plane - rig.eye) <= kMaxError);
         CHECK(near(relative_to(plane, rig.eye), relative_to(near_origin, rig0.eye), 1e-4f));
 
-        // Everything the demo draws, from behind the camera to the fog's end.
+        // Everything the world draws, from behind the camera to the fog's end.
         f64   worst       = 0.0;
         f64   worst_naive = 0.0;
         usize count       = 0;
-        sim::for_each_demo_object(
-            start - 150.0, start + kFogEnd, [&](const sim::DemoObject& object) {
-                const Vec3d exact = object.position - rig.eye;
-                worst = std::max(worst, error(relative_to(object.position, rig.eye), exact));
-                worst_naive =
-                    std::max(worst_naive, error(naive_offset(object.position, rig.eye), exact));
-                ++count;
-            });
+        for_each_drawn(start, start - 150.0, start + kFogEnd, [&](Vec3d position) {
+            // An f32 offset itself is only exact to about 1e-7 of its length
+            // (0.15 mm for a tower 1.4 km away, the same at the origin).
+            const Vec3d exact    = position - rig.eye;
+            const f64   distance = error(Vec3{}, exact); // its length
+            const f64   scale    = std::max(1.0, distance * 1.2e-7 / kMaxError);
+            worst       = std::max(worst, error(relative_to(position, rig.eye), exact) / scale);
+            worst_naive = std::max(worst_naive, error(naive_offset(position, rig.eye), exact));
+            ++count;
+        });
         CHECK(count > 300);
         CHECK(worst <= kMaxError);
         // The test would see the shake: in f32 world coordinates, millimetres
@@ -112,11 +128,11 @@ TEST_CASE("long distances: from frame to frame, the scenery moves smoothly, with
         sim::Simulation simulation(1, kSettings, start);
         FixedStepClock  clock;
 
-        // A building ahead, standing still while the camera flies past it.
+        // A tower ahead, standing still while the camera flies past it.
         Vec3d building{};
         bool  found = false;
-        sim::for_each_demo_object(start + 600.0, start + 630.0, [&](const sim::DemoObject& object) {
-            building = found ? building : object.position;
+        for_each_drawn(start, start + 600.0, start + 660.0, [&](Vec3d position) {
+            building = found ? building : position;
             found    = true;
         });
         REQUIRE(found);
@@ -164,19 +180,25 @@ TEST_CASE("long distances: from frame to frame, the scenery moves smoothly, with
     }
 }
 
-TEST_CASE("long distances: the demo's scenery keeps its pattern far from the origin") {
+TEST_CASE("long distances: the decor keeps its pattern far from the origin") {
+    static const world::SegmentLibrary library = testing::game_library();
+    const world::DecorSettings         decor;
     for (const f64 start : kDistances) {
         CAPTURE(start);
+        world::World world(library, testing::game_shapes().table, {});
+        world.reset(7, start);
         usize count = 0;
-        sim::for_each_demo_object(start, start + 300.0, [&](const sim::DemoObject& object) {
-            // Each object inside its block, at the place the pattern gives it.
-            const f64 block = std::floor(object.position.z / sim::kDemoBlockLength);
-            const f64 along = object.position.z - (block * sim::kDemoBlockLength);
-            CHECK(along >= 0.0);
-            CHECK(along < sim::kDemoBlockLength);
-            CHECK(std::abs(object.position.x) < 400.0);
-            ++count;
-        });
+        world::for_each_decor_tower(
+            world, start, start + 300.0, decor, [&](const world::DecorTower& tower) {
+                // Each tower near its block's middle, beside or under the grid.
+                const f64 block = std::floor(tower.position.z / decor.block_length);
+                const f64 along = tower.position.z - (block * decor.block_length);
+                CHECK(along >= 0.0);
+                CHECK(along < decor.block_length);
+                CHECK(std::abs(tower.position.x) < 600.0);
+                CHECK(tower.position.y == -static_cast<f64>(world.heights().cut));
+                ++count;
+            });
         CHECK(count > 50);
     }
 }

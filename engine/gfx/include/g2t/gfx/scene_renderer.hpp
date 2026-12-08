@@ -31,11 +31,23 @@ struct Sky {
     f32   gradient = 0.6f; // exponent: lower keeps the pale band thinner
 };
 
+// Height fog (C07, decision 14): thicker and thicker downwards, from `top`
+// to `bottom`, where it is `amount` (1: opaque); the colour of the sky at
+// the horizon. Heights relative to the camera, like everything the GPU
+// sees (the view subtracts the eye's height). An amount of 0 turns it off.
+struct HeightFog {
+    f32 top    = 0.0f;
+    f32 bottom = -1.0f; // below top
+    f32 amount = 0.0f;
+};
+
 // Distance fog, in metres from the camera. Total at `end`, which is also
-// where the camera's far plane should be (nothing visible gets cut).
+// where the camera's far plane should be (nothing visible gets cut). And
+// the height fog under it.
 struct Fog {
-    f32 start = 300.0f;
-    f32 end   = 1200.0f;
+    f32       start = 300.0f;
+    f32       end   = 1200.0f;
+    HeightFog height;
 };
 
 struct FrameParams {

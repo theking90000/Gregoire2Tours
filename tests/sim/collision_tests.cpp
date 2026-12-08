@@ -1,6 +1,5 @@
 #include <g2t/core/fixed_step.hpp>
 #include <g2t/sim/collision.hpp>
-#include <g2t/sim/demo_scenery.hpp>
 #include <g2t/sim/simulation.hpp>
 
 #include <doctest/doctest.h>
@@ -23,6 +22,9 @@ namespace {
 constexpr sim::FlightSettings    kSteady{.start_speed = 200.0f, .top_speed = 200.0f};
 constexpr f32                    kSpacing = kSteady.lanes.lane_spacing;
 constexpr sim::CollisionSettings kCollision{};
+// Something to duck under hovers this high over the surface (the world's
+// helicopters and crane jibs: tools/assets/cimes.mjs).
+constexpr f64 kDuckBase = 14.5;
 
 // Shapes in their models' coordinates (base centred at the origin).
 constexpr Box kBlock{.min = {-11.0f, 0.0f, -9.0f}, .max = {11.0f, 44.0f, 9.0f}}; // fills a lane
@@ -227,8 +229,7 @@ TEST_CASE("collision: ducking passes under a high obstacle") {
     for (const bool duck : {true, false}) {
         CAPTURE(duck);
         Run run;
-        run.obstacles.place(run.shapes.balloon, run.shapes.table, 1, 400.0,
-                            sim::kDemoDuckBalloonBase);
+        run.obstacles.place(run.shapes.balloon, run.shapes.table, 1, 400.0, kDuckBase);
         sim::Simulation simulation = run.start();
         if (duck) {
             // Down before the plane's nose reaches it.
@@ -509,33 +510,29 @@ TEST_CASE("collision: released obstacles are passed through") {
     CHECK_FALSE(simulation.current().ghosts[0].is_valid()); // forgotten once left behind
 }
 
-// ---------------------------------------------------------------- the demo
+// ---------------------------------------------------------------- a course
 
 namespace {
 
-// The demo's models with boxes close to the catalog's.
-sim::ShapeTable demo_shapes() {
-    sim::ShapeTable table;
-    const auto      add = [&](std::string_view name, u32 variant, const Box& box) {
-        REQUIRE(table.add(asset_id(name), variant, std::span<const Box>{&box, 1}));
-    };
-    add("building.mid", 0, {.min = {-11.6f, 0, -9.2f}, .max = {11.6f, 44.1f, 9.2f}});
-    add("building.mid", 1, {.min = {-10.4f, 0, -11.1f}, .max = {10.4f, 54.6f, 11.1f}});
-    add("building.low", 0, {.min = {-8.6f, 0, -7.2f}, .max = {8.6f, 17.1f, 7.2f}});
-    add("building.low", 1, {.min = {-7.6f, 0, -7.2f}, .max = {7.6f, 21.9f, 7.2f}});
-    add("obstacle.antenna", 0, {.min = {-16.9f, 0, -16.9f}, .max = {16.9f, 78.0f, 16.9f}});
-    add("obstacle.balloon", 0, kBalloon);
-    add("obstacle.balloon", 1, kBalloon);
-    REQUIRE(table.add(asset_id("obstacle.crane"), 0, kCrane));
-    return table;
-}
-
-// Flies the demo with a fixed list of commands; the states of every step.
-std::vector<sim::State> fly_demo(const sim::ShapeTable& shapes, int steps) {
-    const sim::DemoObstacles obstacles(shapes);
-    const sim::DemoGround    ground;
-    sim::Simulation  simulation(9, {}, 0.0,
-                                {.ground = &ground, .obstacles = &obstacles, .shapes = &shapes});
+// A course of every kind of obstacle, one after the other, flown with a
+// fixed list of commands; the states of every step.
+std::vector<sim::State> fly_course(int steps) {
+    Run run;
+    for (int i = 0; i < 12; ++i) {
+        const f64 z = 300.0 + (i * 160.0);
+        switch (i % 4) {
+        case 0: run.obstacles.place(run.shapes.block, run.shapes.table, i % 3, z); break;
+        case 1: run.obstacles.place(run.shapes.low, run.shapes.table, (i + 1) % 3, z); break;
+        case 2:
+            run.obstacles.place(run.shapes.balloon, run.shapes.table, i % 3, z, kDuckBase);
+            break;
+        default:
+            run.obstacles.place(run.shapes.crane, run.shapes.table, 1, z, 0.0,
+                                sim::QuarterTurn::Quarter);
+            break;
+        }
+    }
+    sim::Simulation  simulation = run.start();
     const std::array commands{
         sim::TimedCommand{.command = Command::Left, .time = 0.5},
         sim::TimedCommand{.command = Command::Up, .time = 1.3},
@@ -562,11 +559,10 @@ std::vector<sim::State> fly_demo(const sim::ShapeTable& shapes, int steps) {
 
 } // namespace
 
-TEST_CASE("collision: the demo's obstacles collide, the same way every time") {
-    const sim::ShapeTable shapes   = demo_shapes();
-    const auto            a        = fly_demo(shapes, 1200);
-    const auto            b        = fly_demo(shapes, 1200);
-    usize                 contacts = 0;
+TEST_CASE("collision: a course of obstacles collides, the same way every time") {
+    const auto a        = fly_course(800);
+    const auto b        = fly_course(800);
+    usize      contacts = 0;
     for (usize i = 0; i < a.size(); ++i) {
         CAPTURE(i);
         REQUIRE(a[i].flight.distance == b[i].flight.distance);
@@ -579,16 +575,17 @@ TEST_CASE("collision: the demo's obstacles collide, the same way every time") {
         }
         contacts += a[i].contacts.count;
     }
-    CHECK(contacts > 0); // 20 s of the demo do run into things
+    CHECK(contacts > 0); // the course does run into things
 }
 
 TEST_CASE("collision: a step never allocates") {
-    const sim::ShapeTable    shapes = demo_shapes();
-    const sim::DemoObstacles obstacles(shapes);
-    const sim::DemoGround    ground;
-    sim::Simulation simulation(9, {}, 0.0,
-                               {.ground = &ground, .obstacles = &obstacles, .shapes = &shapes});
-    const usize     before = g2t::testing::allocation_count();
+    Run run;
+    for (int i = 0; i < 12; ++i) {
+        run.obstacles.place(i % 2 == 0 ? run.shapes.block : run.shapes.low, run.shapes.table, i % 3,
+                            300.0 + (i * 120.0));
+    }
+    sim::Simulation simulation = run.start();
+    const usize     before     = g2t::testing::allocation_count();
     for (int i = 0; i < 1000; ++i) {
         simulation.step(kStep);
         if (simulation.current().flight.held) {

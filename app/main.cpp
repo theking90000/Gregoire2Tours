@@ -11,38 +11,48 @@
 #include <g2t/platform/loading_screen.hpp>
 #include <g2t/rules/game.hpp>
 #include <g2t/sim/controls.hpp>
-#include <g2t/sim/demo_scenery.hpp>
 #include <g2t/sim/simulation.hpp>
 #include <g2t/view/collision_shapes.hpp>
 #include <g2t/view/scene_view.hpp>
+#include <g2t/world/segment.hpp>
+#include <g2t/world/world.hpp>
 
 #include <algorithm>
 #include <charconv>
+#include <cstring>
 #include <memory>
 #include <optional>
+#include <random>
 #include <span>
+#include <string>
 #include <string_view>
+#include <utility>
 
 namespace {
 
 using namespace g2t;
 
-constexpr u64 kSeed = 0x6772'6567'3274'6f75; // "greg2tou"
+// The world's segments (C07), written by `just segments`.
+constexpr std::string_view kSegmentsPath = "world/segments.json";
 
 // Set to true to log every raw input event (hover moves aside, they would
 // flood the log) and every command, natively and in the browser console:
 // the way to check what a device really sends.
 constexpr bool kLogInput = false;
 
-// Launch options. Natively: `g2t --start-km=100 --invincible`
-// (`just dev --start-km=100 --invincible`); in the browser,
-// `?start_km=100&invincible` in the URL (web/src/main.ts passes them on).
+// Launch options. Natively: `g2t --start-km=100 --invincible --seed=0x2a`
+// (`just dev --start-km=100 --invincible --seed=0x2a`); in the browser,
+// `?start_km=100&invincible&seed=0x2a` in the URL (web/src/main.ts passes
+// them on).
 struct Options {
     // Provisional (C01): where the flight starts, in kilometres, to see the
     // scene far from the world's origin (rendering precision, decision 7).
     f64 start_km = 0.0;
     // The plane goes through everything; contacts are logged (C06).
     bool invincible = false;
+    // The first game's world (C07, decision 11): the same seed, the same
+    // world. Without it, a random one, logged to play it again.
+    std::optional<u64> seed;
 };
 
 // `argument`'s value after `prefix`, if it is a number in [low, high].
@@ -59,8 +69,33 @@ template <typename T>
     return number;
 }
 
+// `argument`'s value after `prefix`: a seed, decimal or hexadecimal (0x…).
+[[nodiscard]] std::optional<u64> parse_seed(std::string_view argument,
+                                            std::string_view prefix) noexcept {
+    std::string_view value = argument.substr(prefix.size());
+    int              base  = 10;
+    if (value.starts_with("0x") || value.starts_with("0X")) {
+        value = value.substr(2);
+        base  = 16;
+    }
+    u64               seed{};
+    const char* const last  = std::to_address(value.end());
+    const auto [end, error] = std::from_chars(std::to_address(value.begin()), last, seed, base);
+    if (value.empty() || error != std::errc{} || end != last) {
+        return std::nullopt;
+    }
+    return seed;
+}
+
+// A seed nobody chose: from the system's entropy (the browser's crypto).
+[[nodiscard]] u64 random_seed() {
+    std::random_device device;
+    return (static_cast<u64>(device()) << 32u) ^ static_cast<u64>(device());
+}
+
 [[nodiscard]] Options parse_options(std::span<char* const> arguments) noexcept {
     constexpr std::string_view kStartKm = "--start-km=";
+    constexpr std::string_view kSeed    = "--seed=";
     constexpr f64              kMaxKm   = 100'000.0; // well past any real flight
     Options                    options;
     // The first argument is the program.
@@ -68,6 +103,11 @@ template <typename T>
          arguments.subspan(std::min<usize>(1, arguments.size()))) {
         if (argument == "--invincible") {
             options.invincible = true;
+        } else if (argument.starts_with(kSeed)) {
+            options.seed = parse_seed(argument, kSeed);
+            if (!options.seed) {
+                log::warning("options: ignored {} (a whole number, or hexadecimal: 0x…)", argument);
+            }
         } else if (argument.starts_with(kStartKm)) {
             if (const auto km = parse_number(argument, kStartKm, 0.0, kMaxKm)) {
                 options.start_km = *km;
@@ -119,7 +159,10 @@ private:
 
 class App final : public platform::Application {
 public:
-    explicit App(const Options& options) : options_(options) {
+    explicit App(const Options& options)
+        : options_(options), seed_(options.seed ? *options.seed : random_seed()) {
+        log::info("world: seed {:#x} (play it again: --seed={:#x}, ?seed={:#x} in the browser)",
+                  seed_, seed_, seed_);
         if (options.start_km > 0.0) {
             log::info("flight: starts at {:.3f} km", options.start_km);
         }
@@ -136,11 +179,12 @@ public:
         }
     }
 
-    void init() override { graphics_.emplace(flight_settings_.lanes); }
+    void init() override { graphics_.emplace(); }
 
     void frame(Seconds frame_time, Seconds now, const input::EventQueue& events) override {
         input_log_.write(events);
         load_assets(now);
+        load_segments();
         start_game();
 
         // Where the game virtually is before and after this frame: the
@@ -180,15 +224,16 @@ public:
         scene.update(library_); // before the pass: models that arrived go to the GPU
         device.begin_frame(scene.clear_color());
         // The first screen waits for the essential assets.
-        if (const rules::Game* const game = game_ ? &*game_ : nullptr) {
-            const anim::StateBlend blend{game->blend_alpha(clock_.alpha())};
-            scene.render(game->simulation(), blend,
+        if (game_ && world_) {
+            const rules::Game&     game = *game_;
+            const anim::StateBlend blend{game.blend_alpha(clock_.alpha())};
+            scene.render(game.simulation(), blend, *world_,
                          {
                              .aspect     = platform::aspect_ratio(),
                              .safe       = platform::safe_rect(),
                              .frame_time = frame_time,
                              .now        = now,
-                             .crash      = crash_progress(*game, anim::StateBlend{clock_.alpha()}),
+                             .crash      = crash_progress(game, anim::StateBlend{clock_.alpha()}),
                          });
         }
         device.end_frame();
@@ -197,10 +242,46 @@ public:
     void shutdown() override { graphics_.reset(); }
 
 private:
-    // The game starts once the catalog is in: the collisions need its
-    // shapes (C06).
+    // The world's segments (C07): read once, at startup, like the catalog.
+    // The game cannot be played without them.
+    void load_segments() {
+        if (segments_ || segments_failed_) {
+            return;
+        }
+        if (!segments_request_) {
+            segments_request_ = files_.request(kSegmentsPath);
+            return;
+        }
+        if (files_.status(*segments_request_) == platform::FileStatus::Pending) {
+            return;
+        }
+        auto data         = files_.take(*segments_request_);
+        segments_request_ = std::nullopt;
+        if (!data) {
+            fail_segments(data.error().message());
+            return;
+        }
+        std::string json(data->size(), '\0');
+        std::memcpy(json.data(), data->data(), data->size());
+        auto library = world::SegmentLibrary::parse(json, kSegmentsPath, flight_settings_);
+        if (!library) {
+            fail_segments(library.error().message);
+            return;
+        }
+        log::info("world: {} segments", library->size());
+        segments_.emplace(std::move(*library));
+    }
+
+    void fail_segments(std::string_view message) {
+        segments_failed_ = true;
+        log::error("world: {}", message);
+        loading_screen_.show_error(message);
+    }
+
+    // The game starts once the catalog (the collisions need its shapes,
+    // C06) and the world's segments are in.
     void start_game() {
-        if (game_ || library_.startup_state() != assets::LoadState::Ready) {
+        if (game_ || !segments_ || library_.startup_state() != assets::LoadState::Ready) {
             return;
         }
         const assets::Catalog* const catalog = library_.catalog();
@@ -211,13 +292,8 @@ private:
         if (!shapes_) {
             return; // logged; the game cannot be played without them
         }
-        obstacles_.emplace(shapes_->table, flight_settings_.lanes);
-        game_.emplace(kSeed, flight_settings_,
-                      sim::Environment{
-                          .ground    = &ground_,
-                          .obstacles = &*obstacles_,
-                          .shapes    = &shapes_->table,
-                      },
+        world_.emplace(*segments_, shapes_->table, flight_settings_);
+        game_.emplace(seed_, flight_settings_, *world_,
                       sim::CollisionSettings{.plane_box = shapes_->plane_box},
                       rules::RulesSettings{.invincible = options_.invincible},
                       options_.start_km * 1000.0);
@@ -252,7 +328,9 @@ private:
                 catalog_logged_ = true;
                 library_.log_catalog();
             }
-            loading_screen_.hide();
+            if (!segments_failed_) {
+                loading_screen_.hide();
+            }
             break;
         case assets::LoadState::Failed: loading_screen_.show_error(library_.error().message); break;
         default: loading_screen_.show_progress(library_.startup_progress()); break;
@@ -260,13 +338,16 @@ private:
     }
 
     Options             options_;
+    u64                 seed_; // the first game's world
     sim::FlightSettings flight_settings_;
-    // Provisional (C05, C06): the street, the test ramps and the demo's
-    // obstacles, until the world (C07). Before the game, which rides on them.
-    sim::DemoGround                      ground_;
+    // The world (C07) and what it is made of, before the game, which flies
+    // over it.
+    std::optional<platform::FileRequest> segments_request_;
+    std::optional<world::SegmentLibrary> segments_;
+    bool                                 segments_failed_ = false;
     std::optional<view::CollisionShapes> shapes_;
-    std::optional<sim::DemoObstacles>    obstacles_;
-    std::optional<rules::Game>           game_; // once the catalog is in
+    std::optional<world::World>          world_;
+    std::optional<rules::Game>           game_; // once the catalog and the segments are in
     FixedStepClock                       clock_;
     sim::CommandClock                    command_clock_;
     sim::Controls                        controls_;
@@ -280,7 +361,7 @@ private:
     // Graphics objects need the window, which exists only from init() on.
     // Member order matters: the device outlives every GPU resource.
     struct Graphics {
-        explicit Graphics(const sim::Lanes& lanes) : scene{device, lanes} {}
+        Graphics() : scene{device} {}
 
         gfx::Device     device;
         view::SceneView scene;
