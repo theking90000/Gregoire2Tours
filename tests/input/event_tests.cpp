@@ -37,6 +37,8 @@ TEST_CASE("keys and event types have readable names") {
     CHECK(name(Key::A) == "A");
     CHECK(name(Key::W) == "W");
     CHECK(name(Key::Z) == "Z");
+    CHECK(name(Key::LeftBracket) == "[");
+    CHECK(name(Key::RightBracket) == "]");
     CHECK(name(EventType::PointerCancel) == "PointerCancel");
     CHECK(name(EventType::FocusGained) == "FocusGained");
 }

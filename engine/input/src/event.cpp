@@ -15,7 +15,14 @@ std::string_view name(Key key) noexcept {
         return kNamed[index];
     }
     const usize letter = index - static_cast<usize>(Key::A);
-    return letter < kLetters.size() ? kLetters.substr(letter, 1) : "?";
+    if (letter < kLetters.size()) {
+        return kLetters.substr(letter, 1);
+    }
+    switch (key) {
+    case Key::LeftBracket: return "[";
+    case Key::RightBracket: return "]";
+    default: return "?";
+    }
 }
 
 std::string_view name(EventType type) noexcept {

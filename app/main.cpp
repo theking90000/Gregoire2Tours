@@ -3,6 +3,7 @@
 #include <g2t/assets/library.hpp>
 #include <g2t/core/fixed_step.hpp>
 #include <g2t/core/log.hpp>
+#include <g2t/core/time_control.hpp>
 #include <g2t/gfx/device.hpp>
 #include <g2t/input/event.hpp>
 #include <g2t/input/multi_tap.hpp>
@@ -20,6 +21,7 @@
 #include <g2t/world/world.hpp>
 
 #include <algorithm>
+#include <array>
 #include <charconv>
 #include <cstring>
 #include <memory>
@@ -59,7 +61,16 @@ struct Options {
     // The performance counter (C19), shown from the start; a three-finger
     // tap hides and shows it again.
     bool perf = false;
+    // The debug keys (C19): pause, slow motion, frame by frame.
+    bool debug = false;
+    // Plays this segment of the world again and again (C19), e.g.
+    // `gate-carrier`.
+    std::string segment;
 };
+
+// The debug keys (C19), shown with --debug. [ and ] are physical keys: ^
+// and $ on an AZERTY keyboard.
+constexpr std::string_view kDebugHelp = "F pause  [ ] speed  N next frame";
 
 // `argument`'s value after `prefix`, if it is a number in [low, high].
 template <typename T>
@@ -102,6 +113,7 @@ template <typename T>
 [[nodiscard]] Options parse_options(std::span<char* const> arguments) noexcept {
     constexpr std::string_view kStartKm = "--start-km=";
     constexpr std::string_view kSeed    = "--seed=";
+    constexpr std::string_view kSegment = "--segment=";
     constexpr f64              kMaxKm   = 100'000.0; // well past any real flight
     Options                    options;
     // The first argument is the program.
@@ -111,6 +123,10 @@ template <typename T>
             options.invincible = true;
         } else if (argument == "--perf") {
             options.perf = true;
+        } else if (argument == "--debug") {
+            options.debug = true;
+        } else if (argument.starts_with(kSegment)) {
+            options.segment = argument.substr(kSegment.size());
         } else if (argument.starts_with(kSeed)) {
             options.seed = parse_seed(argument, kSeed);
             if (!options.seed) {
@@ -180,6 +196,9 @@ public:
         if (options.perf) {
             log::info("debug: performance counter (a three-finger tap hides or shows it)");
         }
+        if (options.debug) {
+            log::info("debug: keys {}", kDebugHelp);
+        }
         // Natively, G2T_NETWORK_LATENCY_MS / G2T_NETWORK_KBPS make files
         // arrive like slow downloads: the way to watch the loading.
         const platform::SimulatedNetwork network = platform::simulated_network_from_environment();
@@ -190,7 +209,7 @@ public:
         }
     }
 
-    void init() override { graphics_.emplace(options_.perf); }
+    void init() override { graphics_.emplace(options_.perf || options_.debug); }
 
     void frame(Seconds frame_time, Seconds now, const input::EventQueue& events) override {
         const Seconds interval = frame_interval(frame_time, now);
@@ -204,7 +223,9 @@ public:
         // exists (loading), they are dropped.
         const Seconds game_time = game_ ? game_->state().time : 0.0;
         const Seconds sim_begin = game_time + clock_.accumulated();
-        const u32     steps     = clock_.advance(frame_time);
+        // The debug keys change the time given to the clock, never the
+        // simulation's step.
+        const u32     steps = clock_.advance(options_.debug ? time_.frame(frame_time) : frame_time);
         const Seconds sim_end =
             game_time + static_cast<Seconds>(steps) * clock_.step() + clock_.accumulated();
         command_clock_.begin_frame(now, sim_begin, sim_end);
@@ -261,6 +282,9 @@ private:
     // The debug tools' input (C19): a three-finger tap shows or hides the
     // performance counter. True when the event is theirs alone.
     [[nodiscard]] bool debug_input(const input::Event& event) noexcept {
+        if (options_.debug && debug_key(event)) {
+            return true;
+        }
         if (!options_.perf) {
             return false;
         }
@@ -288,13 +312,75 @@ private:
         return interval;
     }
 
-    void draw_overlay(const view::SceneView&             scene,
-                      std::optional<view::DebugOverlay>& overlay) const noexcept {
+    // The debug keys (C19, with --debug): F pauses (P is the game's own
+    // pause), [ and ] slow down and speed up, N steps once while paused.
+    // True when the key is theirs.
+    [[nodiscard]] bool debug_key(const input::Event& event) noexcept {
+        if (event.type != input::EventType::KeyDown) {
+            return false;
+        }
+        switch (event.key) {
+        case input::Key::F:
+            if (!event.repeat) {
+                time_.toggle_pause();
+            }
+            return true;
+        case input::Key::N: time_.step_once(); return true; // held: steps on
+        case input::Key::LeftBracket:
+            if (!event.repeat) {
+                time_.slower();
+            }
+            return true;
+        case input::Key::RightBracket:
+            if (!event.repeat) {
+                time_.faster();
+            }
+            return true;
+        default: return false;
+        }
+    }
+
+    void draw_overlay(const view::SceneView& scene, std::optional<view::DebugOverlay>& overlay) {
         if (!overlay) {
             return;
         }
-        overlay->draw(perf_shown_ ? &scene.stats().live() : nullptr, {}, platform::safe_rect(),
-                      platform::framebuffer_size(), platform::pixel_scale());
+        std::array<std::string_view, 2> lines{};
+        usize                           count = 0;
+        if (options_.debug) {
+            lines.at(count++) = kDebugHelp;
+            if (!time_.normal()) {
+                lines.at(count++) = time_state();
+            }
+        }
+        overlay->draw(perf_shown_ ? &scene.stats().live() : nullptr, std::span(lines).first(count),
+                      platform::safe_rect(), platform::framebuffer_size(), platform::pixel_scale());
+    }
+
+    // The line under the debug keys' help when time is not normal.
+    [[nodiscard]] std::string_view time_state() const noexcept {
+        if (time_.paused()) {
+            return "PAUSED";
+        }
+        return time_.speed() >= 0.5 ? "SLOW x0.5" : "SLOW x0.25";
+    }
+
+    // `--segment=`: the segment every world plays (C19), if it exists.
+    void force_segment(const world::SegmentLibrary& library) {
+        if (options_.segment.empty()) {
+            return;
+        }
+        if (const auto index = library.find(options_.segment)) {
+            world_settings_.forced_segment = *index;
+            log::info("world: only segment {}, again and again", options_.segment);
+            return;
+        }
+        std::string names;
+        for (const world::Segment& segment : library.segments()) {
+            names += names.empty() ? "" : ", ";
+            names += segment.id;
+        }
+        log::warning("options: no segment \"{}\", the world is the usual one; segments: {}",
+                     options_.segment, names);
     }
 
     // The world's segments (C07): read once, at startup, like the catalog.
@@ -324,6 +410,7 @@ private:
             return;
         }
         log::info("world: {} segments", library->size());
+        force_segment(*library);
         segments_.emplace(std::move(*library));
     }
 
@@ -347,7 +434,7 @@ private:
         if (!shapes_) {
             return; // logged; the game cannot be played without them
         }
-        world_.emplace(*segments_, shapes_->table, flight_settings_);
+        world_.emplace(*segments_, shapes_->table, flight_settings_, world_settings_);
         game_.emplace(seed_, flight_settings_, *world_,
                       sim::CollisionSettings{.plane_box = shapes_->plane_box},
                       rules::RulesSettings{.invincible = options_.invincible},
@@ -392,9 +479,10 @@ private:
         }
     }
 
-    Options             options_;
-    u64                 seed_; // the first game's world
-    sim::FlightSettings flight_settings_;
+    Options              options_;
+    u64                  seed_; // the first game's world
+    sim::FlightSettings  flight_settings_;
+    world::WorldSettings world_settings_;
     // The world (C07) and what it is made of, before the game, which flies
     // over it.
     std::optional<platform::FileRequest> segments_request_;
@@ -410,6 +498,7 @@ private:
     // The debug tools (C19).
     input::MultiTap        multi_tap_;
     bool                   perf_shown_ = options_.perf;
+    TimeControl            time_;
     std::optional<Seconds> last_frame_start_;
 
     platform::FileLoader    files_;

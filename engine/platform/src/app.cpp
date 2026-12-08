@@ -36,6 +36,8 @@ struct Runtime {
     case SAPP_KEYCODE_ESCAPE: return input::Key::Escape;
     case SAPP_KEYCODE_TAB: return input::Key::Tab;
     case SAPP_KEYCODE_BACKSPACE: return input::Key::Backspace;
+    case SAPP_KEYCODE_LEFT_BRACKET: return input::Key::LeftBracket;
+    case SAPP_KEYCODE_RIGHT_BRACKET: return input::Key::RightBracket;
     default: return input::Key::Other;
     }
 }

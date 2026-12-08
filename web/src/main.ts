@@ -38,7 +38,9 @@ const forceWebGL2 = params.has("webgl2");
 // `?start_km=100` starts the flight 100 km from the world's origin;
 // `?invincible` lets the plane through everything (contacts are logged);
 // `?seed=1234` (or `?seed=0x4d2`) plays that world again (C07);
-// `?perf=1` shows the performance counter (C19).
+// `?perf=1` shows the performance counter (C19); `?debug=1` turns on the
+// debug keys (C19); `?segment=gate-carrier` plays that segment again and
+// again (C19).
 const gameArguments: string[] = [];
 const startKm = params.get("start_km");
 if (startKm !== null) {
@@ -58,6 +60,13 @@ function flag(name: string): boolean {
 }
 if (flag("perf")) {
   gameArguments.push("--perf");
+}
+if (flag("debug")) {
+  gameArguments.push("--debug");
+}
+const segment = params.get("segment");
+if (segment !== null && segment !== "") {
+  gameArguments.push(`--segment=${segment}`);
 }
 
 async function loadGame(): Promise<CreateGame> {

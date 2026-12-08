@@ -95,6 +95,17 @@ Choix faits pendant le chantier :
     de deux images (`FrameContext::frame_time`). Seules les statistiques s'en servent
     (journal et compteur) ; la simulation garde le temps lissé. Le « max » du journal
     montre donc désormais les vraies saccades.
+12. **Pause de debug sur `F`, pas `P`** (T2) : `P` (comme Échap) est déjà la pause du
+    jeu dans `sim::kKeyBindings`. `F` (« freeze ») fige le temps donné à la
+    simulation, `N` avance d'une image, `[` / `]` (touches physiques : `^` / `$` sur
+    AZERTY) ralentissent et accélèrent (×1, ×0,5, ×0,25). *À confirmer par
+    l'utilisateur.*
+13. **`--segment=` par un réglage du monde, pas par `reset_script`** (T2) :
+    `rules::Game` remet le monde à zéro avec `World::reset(seed)` à chaque partie, ce
+    qui effacerait un script ; et un script se termine (64 tronçons au plus, puis du
+    vide). `WorldSettings::forced_segment` fait jouer ce tronçon en boucle à tout
+    monde seedé, après le départ calme, avec ses raccords, partie après partie ; les
+    scripts ne sont pas touchés. *À confirmer par l'utilisateur.*
 
 ## Interfaces
 
@@ -135,12 +146,32 @@ Choix faits pendant le chantier :
   premier doigt, à annuler dans `sim::Controls`).
 - `platform::framebuffer_size()`, `platform::pixel_scale()` (`g2t/platform/display.hpp`).
 
+### Options et touches (T2)
+
+- **Options** : `--debug` (`?debug=1`) allume les touches de debug et leur ligne
+  d'aide sous le compteur ; `--segment=gate-carrier` (`?segment=gate-carrier`) fait
+  jouer ce tronçon en boucle (nom inconnu : avertissement au journal avec la liste
+  des noms, et monde normal). Exemple : `just dev --perf --debug --segment=gate-carrier`.
+- **Touches** (avec `--debug`) : `F` pause / reprise, `N` image suivante en pause
+  (maintenue : avance image par image), `[` plus lent, `]` plus rapide (×1, ×0,5,
+  ×0,25 ; `^` et `$` sur AZERTY). Ces touches n'arrivent jamais aux contrôles du jeu.
+  La ligne d'aide est suivie de `PAUSED` ou `SLOW x0.5` quand le temps n'est pas
+  normal. `C`, `L`, `T` restent libres pour T4.
+- `TimeControl` (`g2t/core/time_control.hpp`) : pause, ralenti, pas à pas sur le
+  temps donné à un `FixedStepClock` (`clock.advance(time.frame(frame_time))`) ; le
+  pas fixe ne change pas, donc la partie reste la même à toute vitesse (test
+  `tests/rules/time_control_tests.cpp`).
+- `world::WorldSettings::forced_segment` (`std::optional<SegmentIndex>`) : tout monde
+  seedé ne joue que ce tronçon, après le départ calme ; la seed choisit toujours les
+  variantes des modèles.
+- `input::Key::LeftBracket`, `RightBracket` (touches physiques `[` et `]`).
+
 ## Tâches
 
 - [x] T1 — **Compteur de performance** : `sokol_debugtext` branché, compteur dans un
   coin, `--perf` / `?perf=1`, tap à trois doigts sur téléphone. *(critère : visible et
   lisible sur ordinateur et téléphone, rien sans l'option ; tests, fmt, lint)*
-- [ ] T2 — **Options et touches** : `--segment=`, `--debug`, pause, ralenti, image par
+- [x] T2 — **Options et touches** : `--segment=`, `--debug`, pause, ralenti, image par
   image, ligne d'aide. *(critère : chaque commande marche en jeu ; même seed = même
   partie, ralenti ou pas ; tests de ce qui touche `world`)*
 - [ ] ⏸ **Pause : l'utilisateur essaie le compteur (ordinateur et iPhone) et les
@@ -187,3 +218,13 @@ Choix faits pendant le chantier :
 - 2026-12-08 — Fiche validée par l'utilisateur (Planifié), touches de debug comprises.
 - 2026-12-08 — Chantier commencé (En cours) : T1 (compteur) puis T2 (options et
   touches), jusqu'à la pause.
+- 2026-12-08 — T1 et T2 faits. Compteur `--perf` / `?perf=1` (`sokol_debugtext`, trois
+  backends, zone sûre, tap à trois doigts), touches `--debug` (`F`, `N`, `[`, `]`),
+  `--segment=`. Reste : la pause ⏸ (l'utilisateur essaie le compteur sur ordinateur et
+  iPhone, et les touches), puis T3 à T6. Pièges : `sokol_debugtext.h` doit être inclus
+  après `sokol_gfx.h` (clang-format les réordonne : bloc `clang-format off`) ; le temps
+  de frame de sokol est lissé et masque les saccades (décision 11) ; `P` était déjà la
+  pause du jeu (décision 12) ; `Game` refait `World::reset` à chaque partie, d'où
+  `forced_segment` plutôt que `reset_script` (décision 13). Décisions 10, 12 et 13 à
+  confirmer par l'utilisateur. Le rendu du compteur n'a pas pu être vu par l'agent
+  (capture d'écran refusée par macOS ; ce sera T5) : à juger à la pause.

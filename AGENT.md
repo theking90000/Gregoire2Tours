@@ -214,6 +214,7 @@ appelant.
 | Courbe à points clés (`Curve`) | `g2t/anim/curve.hpp` |
 | Interpoler états sim précédent/courant pour le rendu (`StateBlend`) | `g2t/anim/interpolate.hpp` |
 | Pas de temps fixe (`FixedStepClock`, `kStep`) | `g2t/core/fixed_step.hpp` |
+| Pause, ralenti et image par image sur le temps donné à l'horloge, sans toucher au pas fixe (`TimeControl`, C19) | `g2t/core/time_control.hpp` |
 | File FIFO à capacité fixe, sans allocation (`FixedQueue<T, N>`) | `g2t/core/fixed_queue.hpp` |
 | Événements d'entrée bruts (`input::Event`, `Key`, `EventQueue`) | `g2t/input/event.hpp` |
 | Swipes et taps à partir du tactile ou de la souris (`GestureRecognizer`) | `g2t/input/gesture.hpp` |
@@ -249,7 +250,7 @@ appelant.
 | Hasard déterministe : hachage `mix64(x)`, `mix64(seed, valeur)` (splitmix64), petit générateur `Random` (`next`, `below(n)`, `unit()`) ; même seed, mêmes nombres partout (monde C07, seed de chaque partie C06) | `g2t/core/random.hpp` |
 | Vitesse prévue après un temps de jeu, sans heurt (`FlightSettings::speed_at`) : celle du vol et celle avec laquelle le monde place ses rangées | `g2t/sim/flight.hpp` |
 | Tronçons du monde (C07) : notation (`parse_cell`, `notation`, `Cell`, `Surface`, `Thing`), lecture et vérification de `segments.json` avec erreurs lisibles (tronçon, rangée, couloir) (`SegmentLibrary`, `check_rows`, `Heights`), entrée et sortie (`Portal`), classes de temps de réaction (`Reaction`, `kReactionTimes`) | `g2t/world/segment.hpp` |
-| Le monde généré (C07) : assemblage seedé et raccords, fenêtre glissante sans allocation, sol et obstacles pour la simulation, pièces à dessiner, blocs placés (`World`, `WorldSettings`, `Block`, `Piece`, `models::`) ; distance prévue sans heurt (`planned_distance`) ; la même partie depuis son début (`restart`), la pièce d'un obstacle (`piece_of`) | `g2t/world/world.hpp` |
+| Le monde généré (C07) : assemblage seedé et raccords, fenêtre glissante sans allocation, sol et obstacles pour la simulation, pièces à dessiner, blocs placés (`World`, `WorldSettings`, `Block`, `Piece`, `models::`) ; distance prévue sans heurt (`planned_distance`) ; la même partie depuis son début (`restart`), la pièce d'un obstacle (`piece_of`) ; un seul tronçon en boucle (`WorldSettings::forced_segment`, C19, `--segment=`) | `g2t/world/world.hpp` |
 | Les tours de décor du monde (C07, B6) : sous les couloirs libres et sur les côtés, sans état ni collision ni allocation, la même seed donne la même ville (`for_each_decor_tower`, `DecorSettings`, `DecorTower`, `decor_block`) ; les couloirs où le monde a quelque chose de bâti (`standing_lanes`) | `g2t/world/decor.hpp` |
 | Le validateur du monde (C07, B4) : recherche d'un chemin avec le temps de réaction (`check`, `CheckSettings` — `reaction` imposée, `notice` pour un vrai préavis —, `Feasibility` et le chemin le plus simple, `Blocked`, `Decision`, `Move`), rejeu dans la vraie `sim::Simulation` (`replay`, trace de l'avion), un tronçon seul à vitesse fixe (`check_segments`) ; fenêtres des changements de couloir forcés, avec la boîte de l'avion (`lane_windows`, `LaneWindow`, `least_window`) | `g2t/world/feasibility.hpp` |
 | *Outils (JS)* — notation des tronçons : lire une grille (`parseGrid`), variantes (`mirror`, `shift`), `signature` ; les motifs de A4 (`MOTIFS`) ; construire `segments.json` depuis les lots (`buildSegments`, `segmentsJson`) ; méthode pas à pas : [`docs/GUIDE-TRONCONS.md`](docs/GUIDE-TRONCONS.md) | `tools/world/grid.mjs`, `motifs.mjs`, `build-segments.mjs` |
@@ -460,7 +461,9 @@ private:
   `--start-km=100` (`arguments` d'Emscripten, lu par `app/main.cpp`), `?invincible`
   comme `--invincible` (C06 : l'avion traverse tout, contacts au journal), `?seed=0x2a`
 comme `--seed=0x2a` (C07 : rejouer un monde ; décimal ou hexadécimal) ; outils de
-debug (C19) : `?perf=1` comme `--perf` (compteur de performance).
+debug (C19) : `?perf=1` comme `--perf` (compteur de performance), `?debug=1` comme
+`--debug` (touches de debug), `?segment=gate-carrier` comme `--segment=gate-carrier`
+(ce tronçon en boucle).
 - Le JS reste **minimal** (chargement, détection, progression). Aucune logique de jeu
   en TypeScript.
 - **Rapport de pixels plafonné** (C01, décision 13) : `platform::WindowConfig::max_pixel_ratio`
@@ -517,10 +520,10 @@ debug (C19) : `?perf=1` comme `--perf` (compteur de performance).
 
 | Commande | Effet |
 |---|---|
-| `just dev [options]` | build `native-debug` (sanitizers) et lance le jeu dans une fenêtre ; options du jeu, ex. `just dev --start-km=100` (vol parti à 100 km, provisoire C01), `just dev --invincible` (C06 : l'avion traverse tout, contacts au journal), `just dev --seed=0x2a` (C07 : rejouer le monde d'une seed ; sans option, seed au hasard, écrite au journal), `just dev --perf` (C19 : compteur de performance ; tap à trois doigts pour le cacher) ; en jeu : flèches ou WASD, Espace, Entrée ou tap pour lancer et relancer une partie (en vol : rien, C07), Échap ou P pour la pause |
+| `just dev [options]` | build `native-debug` (sanitizers) et lance le jeu dans une fenêtre ; options du jeu, ex. `just dev --start-km=100` (vol parti à 100 km, provisoire C01), `just dev --invincible` (C06 : l'avion traverse tout, contacts au journal), `just dev --seed=0x2a` (C07 : rejouer le monde d'une seed ; sans option, seed au hasard, écrite au journal), `just dev --perf` (C19 : compteur de performance ; tap à trois doigts pour le cacher), `just dev --debug` (C19 : touches de debug `F` pause, `[` / `]` ralenti, `N` image suivante), `just dev --segment=gate-carrier` (C19 : ce tronçon en boucle) ; en jeu : flèches ou WASD, Espace, Entrée ou tap pour lancer et relancer une partie (en vol : rien, C07), Échap ou P pour la pause |
 | `just run [preset] [options]` | lance un build natif donné, avec les mêmes options |
 | `just compile <preset>` | configure (la première fois) et compile un preset |
-| `just web` | build `web-webgpu` en surveillance (watchexec) + `vite dev` (accessible depuis le mobile sur le réseau local, `/greg/`) ; options du jeu en paramètres d'URL : `?invincible`, `?start_km=100`, `?seed=0x2a`, `?perf=1`, `?webgl2` |
+| `just web` | build `web-webgpu` en surveillance (watchexec) + `vite dev` (accessible depuis le mobile sur le réseau local, `/greg/`) ; options du jeu en paramètres d'URL : `?invincible`, `?start_km=100`, `?seed=0x2a`, `?perf=1`, `?debug=1`, `?segment=gate-carrier`, `?webgl2` |
 | `just build` | builds web release (WebGPU + WebGL2) puis `vite build` → `dist/` |
 | `just test` | tests doctest, puis tests des outils (`just test-assets`, `bun test` dans `tools/assets/` et `tools/world/`), puis le validateur du monde en release (`just world-check --seeds 100`) |
 | `just fmt` / `just fmt-check` / `just lint` | clang-format / vérification du formatage / clang-tidy |

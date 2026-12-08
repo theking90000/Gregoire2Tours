@@ -48,6 +48,8 @@ enum class Key : u8 {
     X,
     Y,
     Z,
+    LeftBracket,  // [ on QWERTY (^ on AZERTY)
+    RightBracket, // ] on QWERTY ($ on AZERTY)
 };
 
 enum class EventType : u8 {

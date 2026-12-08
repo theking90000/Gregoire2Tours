@@ -773,3 +773,36 @@ TEST_CASE("decor: the same for a seed, never where the world stands, never alloc
     CHECK(testing::allocation_count() == before);
     CHECK(count > 200);
 }
+
+TEST_CASE("world: a forced segment, again and again (C19, --segment=)") {
+    const world::SegmentLibrary library = motifs();
+    const auto&                 shapes  = testing::game_shapes().table;
+    const world::SegmentIndex   climb   = index_of(library, "climb");
+    world::World                world(library, shapes, kFlight, {.forced_segment = climb});
+
+    for (const u64 seed : {1u, 2u}) {
+        world.reset(seed, 0.0);
+        const auto lines = trace(world, 20'000.0);
+        world.reset(seed, 0.0);
+        CHECK(trace(world, 20'000.0) == lines); // the same seed, the same world
+
+        // Past the calm start, nothing but the forced segment.
+        world.reset(seed, 0.0);
+        usize blocks = 0;
+        for (int step = 0; step < 400; ++step) {
+            world.advance(step * 50.0);
+            world.for_each_block([&](const world::Block& block) {
+                if (block.rank > 0) {
+                    CHECK(block.segment == static_cast<i32>(climb));
+                    ++blocks;
+                }
+            });
+        }
+        CHECK(blocks > 10);
+    }
+
+    // A script still plays its own segments.
+    const std::array script{index_of(library, "gate")};
+    world.reset_script(script, 0.0);
+    CHECK(segment_block(world).segment == static_cast<i32>(script[0]));
+}

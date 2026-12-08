@@ -105,6 +105,8 @@ World::World(const SegmentLibrary& library, const sim::ShapeTable& shapes,
     G2T_ASSERT(std::fabs(heights_.roof - (flight.lanes.upper_height - flight.lanes.ground_height)) <
                    0.01f,
                "the segments' roof is the flight grid's upper floor");
+    G2T_ASSERT(!settings.forced_segment || *settings.forced_segment < library.size(),
+               "a forced segment of the library");
 
     // The models' variants and sizes, from their collision boxes (the
     // catalog's): nothing about them is copied here.
@@ -384,6 +386,8 @@ void World::place_next() noexcept {
     if (scripted_) {
         index = rank - 1 < script_size_ ? static_cast<i32>(script_.at(static_cast<usize>(rank - 1)))
                                         : kNoSegment;
+    } else if (settings_.forced_segment) {
+        index = *settings_.forced_segment;
     } else {
         index = choose(rank, planned_distance(t0) - start_distance_);
     }

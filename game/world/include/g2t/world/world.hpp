@@ -11,6 +11,7 @@
 #include <g2t/world/segment.hpp>
 
 #include <array>
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -76,6 +77,12 @@ struct WorldSettings {
     // A simple difficulty by distance for C07 (C09 replaces it): 1-2 at
     // first, up to 3 after 1 km, up to 5 after 3 km.
     std::array<DifficultyStep, 3> difficulty = {{{0.0, 2}, {1000.0, 3}, {3000.0, 5}}};
+
+    // A debug tool (C19, `--segment=`): every seeded world plays this
+    // segment again and again, after the calm start, with its junctions;
+    // the seed still picks the models' variants. Scripts (reset_script)
+    // are not affected.
+    std::optional<SegmentIndex> forced_segment;
 
     [[nodiscard]] f32 reaction_time(Reaction reaction) const noexcept {
         return reaction_times.at(static_cast<usize>(reaction));
