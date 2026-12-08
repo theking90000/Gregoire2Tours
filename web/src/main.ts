@@ -30,6 +30,48 @@ async function supportsWebGPU(): Promise<boolean> {
 
 const params = new URLSearchParams(location.search);
 
+// TEMPORARY (C19 T3, the swipe lag of the installed app on iPhone): fixes
+// to try one by one, `?touchfix=prevent,noextra,fixed`. Each adds a
+// `touchfix-<name>` class to <html> (style.css); a small menu of links
+// switches between them without leaving the installed app. To be removed
+// once the cause is known.
+//   prevent: cancel every touch's default handling on the whole page;
+//   noextra: no canvas taller than the screen (the 4 rem under Safari's
+//            toolbar, useless without a toolbar);
+//   fixed:   the page pinned in place (position: fixed).
+const kTouchFixes = ["prevent", "noextra", "fixed"];
+const touchFix = params.get("touchfix");
+if (touchFix !== null) {
+  const active = touchFix.split(",").filter((name) => kTouchFixes.includes(name));
+  for (const name of active) {
+    document.documentElement.classList.add(`touchfix-${name}`);
+  }
+  const menu = document.createElement("nav");
+  menu.className = "touchfix";
+  if (active.includes("prevent")) {
+    const cancel = (event: Event) => {
+      if (!menu.contains(event.target as Node)) {
+        event.preventDefault();
+      }
+    };
+    for (const type of ["touchstart", "touchmove", "touchend"]) {
+      document.addEventListener(type, cancel, { passive: false });
+    }
+  }
+  for (const choice of [[], ...kTouchFixes.map((name) => [name]), kTouchFixes]) {
+    const link = document.createElement("a");
+    const next = new URLSearchParams(params);
+    next.set("touchfix", choice.join(","));
+    link.href = `?${next.toString()}`;
+    link.textContent = choice.length === 0 ? "aucun" : choice.length > 1 ? "tous" : choice[0];
+    if (choice.length === active.length && choice.every((name) => active.includes(name))) {
+      link.className = "touchfix__active";
+    }
+    menu.append(link);
+  }
+  document.body.append(menu);
+}
+
 // `?webgl2` in the URL forces the WebGL2 build, to check it on a browser
 // that has WebGPU.
 const forceWebGL2 = params.has("webgl2");

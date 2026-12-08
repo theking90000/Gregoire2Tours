@@ -465,7 +465,8 @@ private:
 comme `--seed=0x2a` (C07 : rejouer un monde ; décimal ou hexadécimal) ; outils de
 debug (C19) : `?perf=1` comme `--perf` (compteur de performance), `?debug=1` comme
 `--debug` (touches de debug), `?segment=gate-carrier` comme `--segment=gate-carrier`
-(ce tronçon en boucle).
+(ce tronçon en boucle). Temporaire (C19 T3) : `?touchfix=prevent,noextra,fixed`, pistes contre le
+lag au swipe de l'app installée sur iPhone (fiche C19), à retirer.
 - Le JS reste **minimal** (chargement, détection, progression). Aucune logique de jeu
   en TypeScript.
 - **Rapport de pixels plafonné** (C01, décision 13) : `platform::WindowConfig::max_pixel_ratio`
