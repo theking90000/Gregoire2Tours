@@ -125,6 +125,15 @@ function drawTop(canvas, blocks, trail, z0, z1, { across = 60, scale, horizontal
 
 const yesNo = (check) => (check.feasible ? "oui" : "<b style='color:#c8412b'>NON</b>");
 const manoeuvres = (c) => `${c.laneChanges} couloir, ${c.jumps} saut, ${c.ducks} baissé`;
+// The shortest window of a forced lane change (C07 T7): seconds at 150 and 275 m/s.
+const LANES = "GCD";
+function windows(segment) {
+  const all = segment.windows ?? [];
+  if (all.length === 0) return "aucun changement forcé";
+  const w = all.reduce((a, b) => (b.times[0] < a.times[0] ? b : a));
+  return `${w.times[0].toFixed(2)} / ${w.times[1].toFixed(2)} s (rangée ${w.row} → ${w.row + 1}, ` +
+    `${LANES[w.from]} → ${LANES[w.to]}${w.follows ? ", juste après un autre" : ""})`;
+}
 
 function segmentCard(segment) {
   const card = document.createElement("div");
@@ -148,6 +157,7 @@ function segmentCard(segment) {
     <tr><td>faisable</td><td>150 m/s : ${yesNo(slow)} · 275 m/s : ${yesNo(fast)}</td></tr>
     <tr><td>difficulté</td><td>déclarée ${segment.difficulty}, estimée ${m.difficulty}</td></tr>
     <tr><td>réaction</td><td>déclarée ${segment.reaction}, mesurée ${m.reaction ?? "—"}</td></tr>
+    <tr><td>fenêtre</td><td>${windows(segment)}</td></tr>
     <tr><td>intensité</td><td>${segment.intensity} · ${segment.duration.toFixed(1)} s · ${m.obstaclesPerSecond} obst./s</td></tr>
     <tr><td>à 150 m/s</td><td>${manoeuvres(slow)} ; toits ${slow.roofTime} s ; ${slow.routes} routes</td></tr>
     <tr><td>à 275 m/s</td><td>${manoeuvres(fast)} ; toits ${fast.roofTime} s ; ${fast.routes} routes</td></tr>`;

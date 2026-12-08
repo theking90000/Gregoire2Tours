@@ -5,6 +5,7 @@
 
 #include <format>
 #include <string>
+#include <tuple>
 
 using namespace g2t;
 
@@ -170,5 +171,55 @@ TEST_CASE("feasibility: the game's segments are read, and the first of each fami
         CAPTURE(segment.id);
         CHECK_MESSAGE(check.result.feasible, reason_of(check.result));
         CHECK_MESSAGE(!check.replay_problem.has_value(), check.replay_problem.value_or(""));
+    }
+}
+
+TEST_CASE("feasibility: a forced lane change's window counts the plane's box (C07 T7)") {
+    // Masts in a zigzag: through the gate in C, then to G or D, then back
+    // to C. At 0.9 s a row, the plane's length and the masts' depth leave
+    // half a second to change lanes at 150 m/s; 1.15 s leave a normal one.
+    const world::SegmentLibrary library = testing::test_library({
+        {"weave-tight", "+0.9  .A .. .A\n+0.9  .. .A ..\n+0.9  .A .. .A\n+1.0  ## .. ##"},
+        {"weave", "+1.15  .A .. .A\n+1.15  .. .A ..\n+0.9  .A .. .A\n+1.0  ## .. ##"},
+    });
+    const auto&                 shapes  = testing::game_shapes();
+    const auto                  windows = [&](std::string_view id, f32 speed) {
+        return world::lane_windows(library, shapes.table, library.find(id).value_or(0), speed,
+                                   settings().collision);
+    };
+    for (const auto& [id, least, most] :
+         {std::tuple{"weave-tight", 0.45f, 0.55f}, std::tuple{"weave", 0.7f, 0.8f}}) {
+        const auto found = windows(id, 150.0f);
+        CAPTURE(id);
+        REQUIRE(found.size() == 4); // C to G or D, then back to C
+        for (const world::LaneWindow& window : found) {
+            CAPTURE(window.row);
+            CHECK(window.time >= least);
+            CHECK(window.time <= most);
+            CHECK(window.follows == (window.row == 3)); // the way back follows the way out
+            CHECK(world::least_window(window) ==
+                  (window.follows ? world::Reaction::Normal : world::Reaction::Tight));
+        }
+    }
+    // Faster, the same gap in seconds is longer than the boxes: more time.
+    CHECK(windows("weave-tight", 275.0f).front().time > 0.65f);
+}
+
+TEST_CASE("feasibility: the game's forced lane changes leave their reaction time") {
+    const world::SegmentLibrary library = testing::game_library();
+    const world::WorldSettings  world_settings;
+    for (usize i = 0; i < library.size(); ++i) {
+        const world::Segment& segment = library.segments()[i];
+        if (segment.variant != "base") {
+            continue;
+        }
+        for (const world::LaneWindow& window : world::lane_windows(
+                 library, testing::game_shapes().table, static_cast<world::SegmentIndex>(i), 150.0f,
+                 settings().collision)) {
+            CAPTURE(segment.id);
+            CAPTURE(window.row);
+            CHECK(window.time + 0.005f >=
+                  world_settings.reaction_time(world::least_window(window)));
+        }
     }
 }

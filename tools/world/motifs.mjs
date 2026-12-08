@@ -7,6 +7,11 @@
  * idea in one sentence; never the same motif twice in a row (but the
  * zigzag); its difficulty is its hardest motif's, plus one when two tight
  * motifs follow each other; it ends on a row with at least two lanes free.
+ *
+ * A lane change forced by the next row leaves a window of at least 0.5 s
+ * (tight), 0.7 s (normal) right after another forced change: the plane's
+ * length and the obstacles' depth eat into the gap (two rows of masts 0.9 s
+ * apart leave 0.5 s at 150 m/s). world-check measures it and alerts.
  */
 export const MOTIFS = {
   gate: {

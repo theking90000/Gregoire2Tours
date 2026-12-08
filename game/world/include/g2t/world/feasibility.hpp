@@ -121,6 +121,35 @@ struct SegmentCheck {
                                           std::span<const SegmentIndex> script, f32 speed,
                                           const CheckSettings& settings = {});
 
+// A lane change the grid forces (C07 T7): the plane passes row `row` in
+// lane `from` (open there) and must leave it before the next row, where
+// something stands in it, for lane `to` (open there, on the same surface).
+// Its window is what the player really has: from the first moment the
+// change can start without touching either row's obstacles (the plane's
+// rear past the first row's) to the last one (its nose still short of the
+// next row's), with the real lane change and the real boxes, no margin.
+struct LaneWindow {
+    i32 row  = 0; // the segment's row passed, from 1
+    i32 from = 0; // lanes
+    i32 to   = 0;
+    f32 time = 0.0f; // seconds; 0 when no start works
+    // The plane had to change lanes for `row` too (from a lane open in the
+    // row before and closed in `row`): a change right after another, like
+    // a left-right-left between masts.
+    bool follows = false;
+};
+
+// The forced lane changes of segment `index` alone at a constant `speed`
+// (its lead-in and junction first, as check_segments).
+[[nodiscard]] std::vector<LaneWindow> lane_windows(const SegmentLibrary&  library,
+                                                   const sim::ShapeTable& shapes,
+                                                   SegmentIndex index, f32 speed,
+                                                   const sim::CollisionSettings& collision = {});
+
+// The least window a forced lane change must leave (A5, rule 2): a tight
+// reaction time, a normal one when it follows another (C07 T7).
+[[nodiscard]] Reaction least_window(const LaneWindow& window) noexcept;
+
 // English names, for reports.
 [[nodiscard]] std::string_view name(Move move) noexcept;
 

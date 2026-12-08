@@ -112,7 +112,7 @@ export const LOT = [
     reaction: "normal",
     grid: `
       +1.0  == == ==
-      +1.0  =H == =W   ← se baisser à gauche, sauter à droite, ou rester au centre
+      +1.1  =H == =W   ← se baisser à gauche, sauter à droite, ou revenir au centre
       +1.0  == =A ==   ← un mât au centre : changer de couloir
       +1.4  == == ==   ← en haut : trois toits côte à côte
       +1.0  .. // ..   ← la rampe au centre
@@ -195,7 +195,7 @@ export const LOT = [
     reaction: "tight",
     grid: `
       +1.0  == == ==
-      +1.0  == == =A
+      +1.1  == == =A   ← un mât à droite : revenir à gauche ou au centre
       +1.0  =A =H ==   ← un mât à gauche, un hélico au centre
       +1.4  == == ==   ← le toit de droite commence : être sur une rampe
       +1.0  // // ..
@@ -205,12 +205,12 @@ export const LOT = [
     id: "mast-corridor",
     idea: "des mâts en quinconce : sauter à chaque rangée, ou se faufiler",
     motifs: ["gate", "barrier"],
-    difficulty: 3,
+    difficulty: 2,
     intensity: "intense",
-    reaction: "tight",
+    reaction: "normal",
     grid: `
-      +0.9  .A .. .A
-      +0.9  .. .A ..
+      +1.15 .A .. .A   ← en se faufilant : retour au centre
+      +1.15 .. .A ..   ← en se faufilant : à gauche ou à droite
       +0.9  .A .. .A
       +1.0  ## .. ##
     `,

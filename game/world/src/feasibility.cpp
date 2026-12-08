@@ -9,6 +9,7 @@
 #include <cmath>
 #include <format>
 #include <limits>
+#include <utility>
 
 namespace g2t::world {
 
@@ -530,6 +531,179 @@ SegmentCheck check_segments(const SegmentLibrary& library, const sim::ShapeTable
             replay(world, check.result.path, until, settings.collision, &check.trail);
     }
     return check;
+}
+
+namespace {
+
+// Something stands in the cell: a lane to leave, not one to go to.
+[[nodiscard]] bool closed(const Cell& cell) noexcept {
+    return cell.thing != Thing::None || cell.surface == Surface::Tower;
+}
+
+// The plane in lane `from` at `distance`, its lane change settled.
+[[nodiscard]] sim::Flight in_lane(i32 from, f64 distance,
+                                  const sim::FlightSettings& flight) noexcept {
+    sim::Flight plane = sim::Flight::start(flight, distance);
+    const f32   x     = sim::lane_x(from, flight.lanes);
+    plane.lane        = from;
+    plane.from_lane   = from;
+    plane.x           = x;
+    plane.sideways    = {.from = x, .to = x};
+    return plane;
+}
+
+// Two rows of a segment, as the world placed them at a constant speed: the
+// obstacles' boxes, z relative to the first row; the plane's flight there.
+struct RowPair {
+    std::vector<Box>       boxes;
+    f64                    z0 = 0.0; // the rows
+    f64                    z1 = 0.0;
+    sim::FlightSettings    flight;
+    sim::CollisionSettings collision;
+    f32                    speed = 0.0f;
+};
+
+void gather_boxes(RowPair& pair, const Block& block, const sim::ShapeTable& shapes) {
+    pair.boxes.clear();
+    for (usize i = 0; i < block.obstacle_count; ++i) {
+        if (block.fronts.at(i) < pair.z0 - 0.5 || block.fronts.at(i) > pair.z1 + 0.5) {
+            continue;
+        }
+        const sim::Obstacle& obstacle = block.obstacles.at(i);
+        const Vec3           at{
+            static_cast<f32>(obstacle.position.x),
+            static_cast<f32>(obstacle.position.y),
+            static_cast<f32>(obstacle.position.z - pair.z0),
+        };
+        for (const Box& shape : shapes.boxes(obstacle.shape)) {
+            pair.boxes.push_back(
+                translated(quarter_turned(shape, static_cast<u32>(obstacle.turn)), at));
+        }
+    }
+}
+
+// The plane's lane change from `from` to `to`, riding at `ride`, from
+// `lead_in`, started at step `start`, touches none of the rows' boxes.
+[[nodiscard]] bool clear_change(const RowPair& pair, const sim::Flight& lead_in, i32 to, u32 start,
+                                f32 ride) noexcept {
+    const i32   from  = lead_in.lane;
+    const f64   until = pair.z1 + 100.0;
+    sim::Flight plane = lead_in;
+    for (u32 step = 0; plane.distance < until; ++step) {
+        if (step == start) {
+            for (i32 lane = from; lane != to; lane += to > from ? 1 : -1) {
+                plane.apply(to > from ? sim::Command::Right : sim::Command::Left, pair.flight);
+            }
+        }
+        plane.advance(kStep, pair.flight);
+        const Box box = translated(pair.collision.plane_box,
+                                   {plane.x, ride, static_cast<f32>(plane.distance - pair.z0)});
+        if (std::ranges::any_of(pair.boxes, [&](const Box& b) { return overlaps(box, b); })) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// The window of the change from `from` to `to`: the starts that touch
+// nothing, from a second before the first row on.
+[[nodiscard]] f32 window_of(const RowPair& pair, i32 from, i32 to, f32 ride) noexcept {
+    const sim::Flight lead_in = in_lane(from, pair.z0 - static_cast<f64>(pair.speed), pair.flight);
+    const auto        last_start = static_cast<u32>(
+        std::ceil((pair.z1 - lead_in.distance) / (static_cast<f64>(pair.speed) * kStep)));
+    std::optional<u32> first;
+    u32                last = 0;
+    for (u32 start = 0; start <= last_start; ++start) {
+        if (clear_change(pair, lead_in, to, start, ride)) {
+            first = first.value_or(start);
+            last  = start;
+        }
+    }
+    return first ? static_cast<f32>(static_cast<f64>(last - *first) * kStep) : 0.0f;
+}
+
+// The plane had to change lanes for row `r` too: a lane open in the row
+// before is closed in it.
+[[nodiscard]] bool follows_change(std::span<const Row> rows, usize r, i32 from) noexcept {
+    if (r == 0) {
+        return false;
+    }
+    for (i32 lane = 0; lane < sim::kLaneCount; ++lane) {
+        const auto l = static_cast<usize>(lane);
+        if (lane != from && !closed(rows[r - 1].cells.at(l)) && closed(rows[r].cells.at(l))) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// The block of the script's only segment; the world is not advanced again
+// while it is read.
+[[nodiscard]] const Block* segment_block(World& world, SegmentIndex index) noexcept {
+    const Block* found = nullptr;
+    for (u32 k = 0; found == nullptr && k < 200; ++k) {
+        world.advance(500.0 * k);
+        world.for_each_block([&](const Block& placed) {
+            if (std::cmp_equal(placed.segment, index) && found == nullptr) {
+                found = &placed;
+            }
+        });
+    }
+    return found;
+}
+
+} // namespace
+
+std::vector<LaneWindow> lane_windows(const SegmentLibrary& library, const sim::ShapeTable& shapes,
+                                     SegmentIndex index, f32 speed,
+                                     const sim::CollisionSettings& collision) {
+    RowPair pair;
+    pair.flight.start_speed = speed;
+    pair.flight.top_speed   = speed;
+    pair.collision          = collision;
+    pair.speed              = speed;
+    World            world(library, shapes, pair.flight);
+    const std::array script{index};
+    world.reset_script(script, 0.0);
+    const Block*            block = segment_block(world, index);
+    std::vector<LaneWindow> windows;
+    if (block == nullptr) {
+        return windows;
+    }
+    const std::span<const Row> rows = library[index].rows;
+    for (usize r = 0; r + 1 < rows.size(); ++r) {
+        const Cells& pass = rows[r].cells;
+        const Cells& next = rows[r + 1].cells;
+        pair.z0           = block->z(block->junction_rows + r);
+        pair.z1           = block->z(block->junction_rows + r + 1);
+        gather_boxes(pair, *block, shapes);
+        for (i32 from = 0; from < sim::kLaneCount; ++from) {
+            const Cell& here  = pass.at(static_cast<usize>(from));
+            const Cell& ahead = next.at(static_cast<usize>(from));
+            if (closed(here) || !closed(ahead) || here.surface != ahead.surface) {
+                continue;
+            }
+            const f32 ride = world.surface(from, pair.z0) + pair.flight.lanes.ground_height;
+            for (i32 to = 0; to < sim::kLaneCount; ++to) {
+                const Cell& target = next.at(static_cast<usize>(to));
+                if (to == from || closed(target) || target.surface != ahead.surface) {
+                    continue;
+                }
+                windows.push_back({
+                    .row     = static_cast<i32>(r) + 1,
+                    .from    = from,
+                    .to      = to,
+                    .time    = window_of(pair, from, to, ride),
+                    .follows = follows_change(rows, r, from),
+                });
+            }
+        }
+    }
+    return windows;
+}
+
+Reaction least_window(const LaneWindow& window) noexcept {
+    return window.follows ? Reaction::Normal : Reaction::Tight;
 }
 
 std::string_view name(Move move) noexcept {

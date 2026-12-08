@@ -375,7 +375,15 @@ sert aussi de **raccord** entre deux tronçons (B2).
    sauter sous un autre qui empêche le saut. Le validateur le prouve (B4).
 2. **Le temps de réaction d'abord.** Entre deux manœuvres obligées, au moins la classe
    déclarée, et jamais moins de 0,35 s, **à toutes les vitesses** : les écarts sont en
-   secondes, convertis en mètres à la vitesse du moment.
+   secondes, convertis en mètres à la vitesse du moment. **Un changement de couloir
+   forcé** (un obstacle dans le couloir à la rangée suivante) laisse une **fenêtre**
+   d'au moins 0,5 s (serré), et d'au moins **0,7 s (normal) s'il suit un autre
+   changement forcé** (gauche-droite-gauche entre des mâts) : la fenêtre est le temps
+   réel pour commencer le changement, entre le moment où l'arrière de l'avion a passé
+   l'obstacle d'avant et celui où son nez arriverait sur le suivant. La longueur de
+   l'avion (43 m) et la profondeur des obstacles (22 m pour un mât) en mangent une
+   bonne part : à 150 m/s, deux rangées de mâts à 0,9 s ne laissent que 0,5 s
+   (T7a, demandé par l'utilisateur).
 3. **Pas de piège invisible.** Tout ce qui oblige à agir est visible au moins 1,5 s
    avant (brouillard de distance : 450 m de vue nette à 275 m/s, c'est juste) ; rien
    dans la zone de chute d'un toit ; pas d'obstacle obligatoire caché derrière une
@@ -856,12 +864,22 @@ auto one = world::check_segments(library, shapes, script, 275.0f);      // un tr
 - **Mesures** (dans `Feasibility`) : changements de couloir, sauts, baissés, temps sur
   les toits, routes encore possibles à la fin (états distingués par le couloir pris à
   chaque rangée), états au plus.
+- **Fenêtres des changements de couloir forcés** (T7a) :
+  `world::lane_windows(library, shapes, index, speed, collision)` rend, pour chaque
+  paire de rangées où le couloir de l'avion se ferme, la fenêtre de chaque changement
+  possible (`LaneWindow` : rangée, couloirs, temps, `follows` s'il suit un autre
+  changement forcé), mesurée avec le vrai changement de couloir de `sim::Flight` et
+  les vraies boîtes, sans marge ; `least_window` donne la classe minimale (serré, ou
+  normal s'il suit un autre). Le validateur ne le voyait pas : sa recherche laisse le
+  joueur anticiper et ses obstacles sont déjà élargis à toute la case ; c'est la
+  précision demandée au joueur, pas la faisabilité, qui manquait.
 - **`tools/world-check`** (`just world-check`) : chaque tronçon seul à 150 et 275 m/s
   avec sa classe, puis avec chaque classe de la plus large à la plus serrée (la
   **classe mesurée** = la plus large qui passe aux deux vitesses) ; la **difficulté
   estimée** = 1 + rang de la classe mesurée (large 0 … réflexe 3) + deux par manœuvre
   par seconde du chemin le plus simple à 150 m/s (arrondi) — alerte si l'écart avec la difficulté déclarée
-  dépasse 1 (*formule à confirmer par l'utilisateur*) ; alerte aussi si la classe
+  dépasse 1 (*formule à confirmer par l'utilisateur*) ; alerte si une fenêtre de
+  changement de couloir forcé est sous sa classe minimale (T7a) ; alerte aussi si la classe
   mesurée est plus serrée que la déclarée, ou si deux tronçons de familles différentes
   sont presque identiques (mêmes cases, en miroir ou non, écarts à 0,2 s près). Puis
   2 000 seeds × 180 s de jeu sur la courbe de vitesse (recherche étroite de 100 états,

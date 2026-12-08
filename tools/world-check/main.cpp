@@ -256,8 +256,10 @@ struct SegmentResult {
     std::optional<world::Reaction> measured; // the widest class with a way through at both speeds
     Layout                         layout;   // alone at 150 m/s
     std::vector<std::string>       alerts;
-    u32                            estimated            = 0;
-    f64                            obstacles_per_second = 0.0;
+    // The forced lane changes' windows, at each speed (C07 T7).
+    std::array<std::vector<world::LaneWindow>, kSpeeds.size()> windows;
+    u32                                                        estimated            = 0;
+    f64                                                        obstacles_per_second = 0.0;
 };
 
 [[nodiscard]] bool passes(const world::SegmentCheck& check) {
@@ -287,6 +289,28 @@ struct SegmentResult {
     const f32                 duration   = std::max(segment.duration(), 0.5f);
     const auto busy = static_cast<u32>(std::lround(2.0f * static_cast<f32>(manoeuvres) / duration));
     return std::clamp(1 + index + busy, 1u, 5u);
+}
+
+// The forced lane changes' windows at each speed (C07 T7), and an alert
+// for each under its least reaction class.
+void add_window_alerts(const Inputs& inputs, world::SegmentIndex index, SegmentResult& result) {
+    const world::WorldSettings world_settings;
+    for (usize s = 0; s < kSpeeds.size(); ++s) {
+        result.windows.at(s) = world::lane_windows(inputs.library, inputs.shapes.table, index,
+                                                   kSpeeds.at(s), check_settings(inputs).collision);
+        for (const world::LaneWindow& window : result.windows.at(s)) {
+            const world::Reaction least = world::least_window(window);
+            if (window.time + 0.005f >= world_settings.reaction_time(least)) {
+                continue;
+            }
+            result.alerts.push_back(std::format(
+                "row {} to {}, lane {} to {}: {:.2f} s to change lanes at {:.0f} m/s, under the {} "
+                "class{}",
+                window.row, window.row + 1, world::lane_letter(window.from),
+                world::lane_letter(window.to), window.time, kSpeeds.at(s), world::name(least),
+                window.follows ? " (right after another change)" : ""));
+        }
+    }
 }
 
 [[nodiscard]] SegmentResult check_segment(const Inputs& inputs, world::SegmentIndex index) {
@@ -336,6 +360,7 @@ struct SegmentResult {
         result.alerts.push_back(std::format("needs a reaction class tighter than declared ({})",
                                             world::name(*result.measured)));
     }
+    add_window_alerts(inputs, index, result);
     if (std::abs(static_cast<i32>(result.estimated) - static_cast<i32>(segment.difficulty)) > 1) {
         result.alerts.push_back(std::format("estimated difficulty {} far from declared {}",
                                             result.estimated, segment.difficulty));
@@ -594,6 +619,19 @@ void write_segment(tools::JsonWriter& json, const world::SegmentLibrary& library
     for (usize s = 0; s < kSpeeds.size(); ++s) {
         json.key(std::format("{:.0f}", kSpeeds.at(s)));
         write_check(json, result.checks.at(s));
+    }
+    json.close();
+    json.key("windows").open('[');
+    for (usize w = 0; w < result.windows[0].size(); ++w) {
+        const world::LaneWindow& window = result.windows[0].at(w);
+        json.open('{').key("row").integer(window.row);
+        json.key("from").integer(window.from).key("to").integer(window.to);
+        json.key("follows").boolean(window.follows).key("times").open('[');
+        for (usize s = 0; s < kSpeeds.size(); ++s) {
+            const auto& at = result.windows.at(s);
+            json.number(w < at.size() ? at[w].time : 0.0f, 2);
+        }
+        json.close().close();
     }
     json.close();
     write_strings(json, "alerts", result.alerts);
