@@ -17,7 +17,7 @@
  * - builder: a function of optimize-models.mjs that writes `file` itself
  *   (the plane's script).
  * - file: builder models only; the others are named after the id and the
- *   variant: building.mid b → models/building-mid-b.glb.
+ *   variant: tower.decor b → models/tower-decor-b.glb.
  * - size: one target dimension in metres ({ width | height | length }); the
  *   model is scaled uniformly to it and recentred (scale.mjs). Left out for
  *   models built in metres (families): they are only recentred.
@@ -51,100 +51,6 @@ export const MODELS = [
     collision: { min: [-9, 1.2, -20], max: [9, 7.1, 23] },
   },
   {
-    id: "building.mid",
-    category: "building",
-    essential: true,
-    family: "building-mid",
-    variants: [
-      { name: "a", params: { waterTank: true, airConditioners: 3 } },
-      {
-        name: "b",
-        params: {
-          width: 20, depth: 20, floors: 12, setbackFloors: 3,
-          facade: "facade.rose", airConditioners: 1, mast: true,
-        },
-      },
-    ],
-  },
-  {
-    id: "building.low",
-    category: "building",
-    essential: true,
-    family: "building-low",
-    variants: [
-      { name: "a", params: {} }, // 3 floors, rose, balconies
-      {
-        name: "b",
-        params: {
-          width: 14, floors: 4, facade: "facade.mint", awning: "facade.blue",
-          balconies: 0, waterTank: true, airConditioners: 2,
-        },
-      },
-    ],
-  },
-  {
-    id: "building.tall",
-    category: "building",
-    essential: false,
-    family: "building-tall",
-    variants: [
-      { name: "a", params: {} }, // lilac, three tiers
-      {
-        name: "b",
-        params: {
-          width: 22, depth: 22, tiers: [22, 10], bay: 2.6, windowBand: 0.7,
-          facade: "facade.blue", glazing: "glazing.dark", antenna: 14,
-        },
-      },
-    ],
-  },
-  {
-    id: "obstacle.crane",
-    category: "obstacle",
-    essential: false,
-    family: "obstacle-crane",
-    // The mast with its head and cab, the jib, the hook, the counter-jib
-    // (C06): one box would close the whole space under the jib.
-    collision: [
-      { min: [-15.3, 0, -1.7], max: [-11.3, 56.5, 3.06] },
-      { min: [-13.6, 48.4, -1.1], max: [26.637, 50.9, 1.1] },
-      { min: [9.9, 43.2, -0.3], max: [10.9, 48.4, 0.3] },
-      { min: [-26.637, 47.2, -1.1], max: [-13.6, 50.7, 1.1] },
-    ],
-  },
-  {
-    id: "obstacle.antenna",
-    category: "obstacle",
-    essential: false,
-    family: "obstacle-antenna",
-  },
-  {
-    id: "obstacle.balloon",
-    category: "obstacle",
-    essential: false,
-    family: "obstacle-balloon",
-    variants: [
-      { name: "a", params: {} }, // coral and white
-      { name: "b", params: { stripes: ["obstacle.yellow", "obstacle", "obstacle.white"], crown: "obstacle.yellow" } },
-    ],
-  },
-  {
-    id: "scenery.tree",
-    category: "scenery",
-    essential: false,
-    family: "scenery-tree",
-    variants: [
-      { name: "broadleaf", params: { kind: "broadleaf" } },
-      { name: "conifer", params: { kind: "conifer", height: 11, foliage: "foliage.dark" } },
-    ],
-  },
-  {
-    id: "scenery.water-tower",
-    category: "scenery",
-    essential: false,
-    family: "scenery-water-tower",
-  },
-  {
     // Made by hand (C22 T6): a small glTF file exported in centimetres, its
     // panel facing -z. Tests and shows the import path.
     id: "scenery.sign",
@@ -164,7 +70,7 @@ export const MODELS = [
     // `##`: fills a lane at every height, its top out of the screen.
     id: "tower.obstacle",
     category: "building",
-    essential: false,
+    essential: true, // the bulk of the scene from the first frame (C07 T6)
     family: "cimes-tower",
     params: { facade: "cimes.graphite", glazing: "cimes.darkglass" },
     variants: [
@@ -178,7 +84,7 @@ export const MODELS = [
     // `/`: the front of a long building, a ramp from the floor to the roof.
     id: "tower.ramp",
     category: "building",
-    essential: false,
+    essential: true, // the bulk of the scene from the first frame (C07 T6)
     family: "cimes-long",
     params: { piece: "ramp" },
     variants: [
@@ -190,7 +96,7 @@ export const MODELS = [
     // `==`: sections of a long building, put end to end; the plane rides on top.
     id: "tower.roof",
     category: "building",
-    essential: false,
+    essential: true, // the bulk of the scene from the first frame (C07 T6)
     family: "cimes-long",
     variants: [
       { name: "a", params: { length: 60 } },
@@ -214,7 +120,7 @@ export const MODELS = [
     // Decor under the grid and beside it: tops well under the floor, never touched.
     id: "tower.decor",
     category: "building",
-    essential: false,
+    essential: true, // the bulk of the scene from the first frame (C07 T6)
     family: "cimes-tower",
     params: { fins: 1, setbacks: [0.6], facade: "cimes.concrete" },
     variants: [

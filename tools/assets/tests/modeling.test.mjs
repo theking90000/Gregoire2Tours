@@ -7,7 +7,7 @@ import {
   Mesh, PALETTE, beam, box, cylinder, extrude, lathe, linearColor, merge, prism, repeat, toArrays,
 } from "../modeling/index.mjs";
 import { createIO, writeMesh } from "../modeling/glb.mjs";
-import { build as buildingMid } from "../families/building-mid.mjs";
+import { build as cimesTower } from "../families/cimes-tower.mjs";
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -129,19 +129,19 @@ describe("flat faces and colours", () => {
   });
 });
 
-describe("building.mid", () => {
-  test("is a plausible building, base centred, within budget", () => {
-    const m = buildingMid({});
+describe("a tower of the peaks", () => {
+  test("is a plausible tower, base centred at the cut, within budget", () => {
+    const m = cimesTower({ top: 160 });
     const { min, max } = m.bounds();
     expect(min[1]).toBe(0);
-    expect(Math.abs(min[0] + max[0])).toBeLessThan(1e-9);
-    expect(max[1]).toBeGreaterThan(30);
-    expect(max[1]).toBeLessThan(60);
+    expect(Math.abs(min[0] + max[0])).toBeLessThan(1e-6);
+    expect(max[1]).toBeGreaterThan(260 + 150); // the cut, then 160 m over the floor (its crown)
+    expect(max[1]).toBeLessThan(260 + 260);
     expect(m.triangleCount).toBeLessThan(2500);
   });
 
-  test("refuses a setback without floors below", () => {
-    expect(() => buildingMid({ floors: 3, setbackFloors: 3 })).toThrow(/setbackFloors/);
+  test("refuses a top under the cut", () => {
+    expect(() => cimesTower({ top: -250 })).toThrow(/too low/);
   });
 });
 
@@ -151,9 +151,9 @@ describe("determinism", () => {
     try {
       const io = createIO();
       const a = join(dir, "a.glb"), b = join(dir, "b.glb");
-      const first = await writeMesh(io, buildingMid({ waterTank: true }), a, "building");
-      await writeMesh(io, buildingMid({ waterTank: true }), b, "building");
-      expect(first.triangles).toBe(buildingMid({ waterTank: true }).triangleCount);
+      const first = await writeMesh(io, cimesTower({ top: -45 }), a, "building");
+      await writeMesh(io, cimesTower({ top: -45 }), b, "building");
+      expect(first.triangles).toBe(cimesTower({ top: -45 }).triangleCount);
       expect(readFileSync(a).equals(readFileSync(b))).toBe(true);
     } finally {
       rmSync(dir, { recursive: true, force: true });

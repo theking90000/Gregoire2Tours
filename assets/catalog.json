@@ -25,197 +25,6 @@
       ]
     },
     {
-      "id": "building.mid",
-      "category": "building",
-      "essential": true,
-      "variants": [
-        {
-          "file": "models/building-mid-a.glb",
-          "silhouette": "building.mid.a",
-          "bounds": {
-            "min": [-11.601, 0, -9.202],
-            "max": [11.601, 44.1, 9.202]
-          },
-          "triangles": 486
-        },
-        {
-          "file": "models/building-mid-b.glb",
-          "silhouette": "building.mid.b",
-          "bounds": {
-            "min": [-10.449, 0, -11.126],
-            "max": [10.449, 54.6, 11.126]
-          },
-          "triangles": 546
-        }
-      ]
-    },
-    {
-      "id": "building.low",
-      "category": "building",
-      "essential": true,
-      "variants": [
-        {
-          "file": "models/building-low-a.glb",
-          "silhouette": "building.low.a",
-          "bounds": {
-            "min": [-8.601, 0, -7.205],
-            "max": [8.601, 17.051, 7.205]
-          },
-          "triangles": 956
-        },
-        {
-          "file": "models/building-low-b.glb",
-          "silhouette": "building.low.b",
-          "bounds": {
-            "min": [-7.6, 0, -7.206],
-            "max": [7.6, 21.9, 7.206]
-          },
-          "triangles": 408
-        }
-      ]
-    },
-    {
-      "id": "building.tall",
-      "category": "building",
-      "essential": false,
-      "variants": [
-        {
-          "file": "models/building-tall-a.glb",
-          "silhouette": "building.tall.a",
-          "bounds": {
-            "min": [-15.3, 0, -16.351],
-            "max": [15.3, 151, 16.351]
-          },
-          "triangles": 1112
-        },
-        {
-          "file": "models/building-tall-b.glb",
-          "silhouette": "building.tall.b",
-          "bounds": {
-            "min": [-14.295, 0, -15.348],
-            "max": [14.295, 146.101, 15.348]
-          },
-          "triangles": 972
-        }
-      ]
-    },
-    {
-      "id": "obstacle.crane",
-      "category": "obstacle",
-      "essential": false,
-      "variants": [
-        {
-          "file": "models/obstacle-crane.glb",
-          "silhouette": "obstacle.crane",
-          "bounds": {
-            "min": [-26.637, 0, -3.066],
-            "max": [26.637, 56.5, 3.066]
-          },
-          "collision": [
-            {
-              "min": [-15.3, 0, -1.7],
-              "max": [-11.3, 56.5, 3.06]
-            },
-            {
-              "min": [-13.6, 48.4, -1.1],
-              "max": [26.637, 50.9, 1.1]
-            },
-            {
-              "min": [9.9, 43.2, -0.3],
-              "max": [10.9, 48.4, 0.3]
-            },
-            {
-              "min": [-26.637, 47.2, -1.1],
-              "max": [-13.6, 50.7, 1.1]
-            }
-          ],
-          "triangles": 1304
-        }
-      ]
-    },
-    {
-      "id": "obstacle.antenna",
-      "category": "obstacle",
-      "essential": false,
-      "variants": [
-        {
-          "file": "models/obstacle-antenna.glb",
-          "silhouette": "obstacle.antenna",
-          "bounds": {
-            "min": [-16.893, 0, -16.893],
-            "max": [16.893, 78.042, 16.893]
-          },
-          "triangles": 1410
-        }
-      ]
-    },
-    {
-      "id": "obstacle.balloon",
-      "category": "obstacle",
-      "essential": false,
-      "variants": [
-        {
-          "file": "models/obstacle-balloon-a.glb",
-          "silhouette": "obstacle.balloon.a",
-          "bounds": {
-            "min": [-4.348, 0, -4.348],
-            "max": [4.348, 15.91, 4.348]
-          },
-          "triangles": 292
-        },
-        {
-          "file": "models/obstacle-balloon-b.glb",
-          "silhouette": "obstacle.balloon.b",
-          "bounds": {
-            "min": [-4.348, 0, -4.348],
-            "max": [4.348, 15.91, 4.348]
-          },
-          "triangles": 292
-        }
-      ]
-    },
-    {
-      "id": "scenery.tree",
-      "category": "scenery",
-      "essential": false,
-      "variants": [
-        {
-          "file": "models/scenery-tree-broadleaf.glb",
-          "silhouette": "scenery.tree.broadleaf",
-          "bounds": {
-            "min": [-3.028, 0, -2.58],
-            "max": [3.028, 7.696, 2.58]
-          },
-          "triangles": 184
-        },
-        {
-          "file": "models/scenery-tree-conifer.glb",
-          "silhouette": "scenery.tree.conifer",
-          "bounds": {
-            "min": [-2.236, 0, -2.236],
-            "max": [2.236, 11, 2.236]
-          },
-          "triangles": 58
-        }
-      ]
-    },
-    {
-      "id": "scenery.water-tower",
-      "category": "scenery",
-      "essential": false,
-      "variants": [
-        {
-          "file": "models/scenery-water-tower.glb",
-          "silhouette": "scenery.water-tower",
-          "bounds": {
-            "min": [-4.347, 0, -4.347],
-            "max": [4.347, 23.648, 4.347]
-          },
-          "triangles": 586
-        }
-      ]
-    },
-    {
       "id": "scenery.sign",
       "category": "scenery",
       "essential": false,
@@ -234,7 +43,7 @@
     {
       "id": "tower.obstacle",
       "category": "building",
-      "essential": false,
+      "essential": true,
       "variants": [
         {
           "file": "models/tower-obstacle-a.glb",
@@ -277,7 +86,7 @@
     {
       "id": "tower.ramp",
       "category": "building",
-      "essential": false,
+      "essential": true,
       "variants": [
         {
           "file": "models/tower-ramp-a.glb",
@@ -302,7 +111,7 @@
     {
       "id": "tower.roof",
       "category": "building",
-      "essential": false,
+      "essential": true,
       "variants": [
         {
           "file": "models/tower-roof-a.glb",
@@ -361,7 +170,7 @@
     {
       "id": "tower.decor",
       "category": "building",
-      "essential": false,
+      "essential": true,
       "variants": [
         {
           "file": "models/tower-decor-a.glb",

@@ -48,10 +48,10 @@ TEST_CASE("library: the game's catalog, silhouettes and essential models load at
     CHECK(library.silhouette(kPlane)->triangle_count() == 12);
 
     // Not essential: its silhouette at once, the model in the background.
-    constexpr AssetId kTall = asset_id("building.tall");
-    CHECK(library.state(kTall) == LoadState::Loading);
-    CHECK(library.model(kTall) == nullptr);
-    CHECK(library.silhouette(kTall) != nullptr);
+    constexpr AssetId kSign = asset_id("scenery.sign");
+    CHECK(library.state(kSign) == LoadState::Loading);
+    CHECK(library.model(kSign) == nullptr);
+    CHECK(library.silhouette(kSign) != nullptr);
 
     CHECK(library.state(asset_id("nothing")) == LoadState::Absent);
     CHECK(library.startup_bytes() > 50'000);
@@ -110,18 +110,18 @@ void frame(platform::FileLoader& files, Library& library) {
 TEST_CASE("library: non-essential models stream in after the startup") {
     platform::FileLoader files;
     Library              library(files, "catalog.json", 1);
-    constexpr auto       kTall = asset_id("building.tall"); // the first non-essential entry
+    constexpr auto       kSign = asset_id("scenery.sign"); // the first non-essential entry
     run_startup(files, library);
     REQUIRE(library.startup_state() == LoadState::Ready);
-    CHECK(library.state(kTall) == LoadState::Loading); // asked for as soon as the startup ended
+    CHECK(library.state(kSign) == LoadState::Loading); // asked for as soon as the startup ended
     CHECK(library.downloads_in_flight() == 1);
 
     frame(files, library);
-    CHECK(library.state(kTall) == LoadState::Ready);
-    REQUIRE(library.model(kTall) != nullptr);
-    const assets::Entry* tall = library.catalog()->find(kTall);
-    REQUIRE(tall != nullptr);
-    CHECK(library.model(kTall)->triangle_count() == tall->variants[0].triangles);
+    CHECK(library.state(kSign) == LoadState::Ready);
+    REQUIRE(library.model(kSign) != nullptr);
+    const assets::Entry* sign = library.catalog()->find(kSign);
+    REQUIRE(sign != nullptr);
+    CHECK(library.model(kSign)->triangle_count() == sign->variants[0].triangles);
     CHECK(library.downloads_in_flight() == 1); // the next one, one at a time
 
     for (int i = 0; i < 64 && library.downloads_in_flight() > 0; ++i) {

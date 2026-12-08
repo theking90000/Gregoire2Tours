@@ -40,7 +40,7 @@ namespace {
 // Rounded outwards to 1/1000 by the tools, then quantized in the files.
 constexpr f32 kBoundsTolerance = 0.01f;
 // The silhouettes are quantized to 16 bits over all of them together: a step
-// of about 1/65536 of the tallest one (the tall building, ~151 m).
+// of about 1/65536 of the tallest one (a skyline tower, ~545 m: 8 mm).
 constexpr f32 kSilhouetteTolerance = 0.01f;
 
 } // namespace
@@ -53,24 +53,26 @@ TEST_CASE("pipeline: the produced catalog is valid and holds the expected models
     CHECK(plane->category == assets::Category::Plane);
     CHECK(plane->essential);
 
-    // Invented buildings (C22): two variants each, the low and mid ones essential.
-    const assets::Entry* tall = catalog.find(asset_id("building.tall"));
-    REQUIRE(tall != nullptr);
-    CHECK(tall->category == assets::Category::Building);
-    CHECK_FALSE(tall->essential);
-    CHECK(tall->variants.size() == 2);
-    for (const char* name : {"building.low", "building.mid"}) {
+    // The world of peaks (C07): its towers, the bulk of the scene, essential.
+    const assets::Entry* tower = catalog.find(asset_id("tower.obstacle"));
+    REQUIRE(tower != nullptr);
+    CHECK(tower->category == assets::Category::Building);
+    CHECK(tower->essential);
+    CHECK(tower->variants.size() == 4);
+    for (const char* name : {"tower.roof", "tower.ramp", "tower.decor"}) {
         CAPTURE(name);
         const assets::Entry* building = catalog.find(asset_id(name));
         REQUIRE(building != nullptr);
         CHECK(building->essential);
-        CHECK(building->variants.size() == 2);
     }
+    const assets::Entry* helicopter = catalog.find(asset_id("obstacle.helicopter"));
+    REQUIRE(helicopter != nullptr);
+    CHECK_FALSE(helicopter->essential);
 
     // Sizes from tools/assets/models.mjs, in metres.
     REQUIRE(!plane->variants.empty());
     CHECK(near(plane->variants[0].bounds.size().z, 48.0f, kBoundsTolerance));
-    CHECK(tall->variants[0].bounds.size().y > 100.0f); // built in metres: no target size
+    CHECK(tower->variants[0].bounds.size().y > 300.0f); // built in metres, from the cut
 }
 
 TEST_CASE("pipeline: every silhouette named in the catalog is in the silhouettes file") {
