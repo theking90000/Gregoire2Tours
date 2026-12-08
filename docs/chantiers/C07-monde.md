@@ -1133,7 +1133,7 @@ flight.advance(kStep, settings, *environment.ground, 1.0f, overhead); // kNoCeil
       les motifs de la note gardent leur nom français, avec la traduction une fois ;
       règle ajoutée dans `AGENT.md` : identifiants des données en anglais.
   - [x] ⏸ **Pause : l'utilisateur rejoue.**
-  - [ ] T7b — **lot 2** :
+  - [x] T7b — **lot 2** :
     - **toits et rampes hors de portée d'un saut depuis l'altitude de base**, ni de
       côté ni de face : toits plus hauts que le sommet du saut (ventre à +38,5 m) avec
       marge, flancs de rampe = murs (on n'y entre que par l'avant), marches et rampe
@@ -1335,3 +1335,28 @@ flight.advance(kStep, settings, *environment.ground, 1.0f, overhead); // kNoCeil
   (`--invincible`) à part : l'avion reste baissé dessous, sans effet de jeu.
 - 2026-12-08 — Pause après T7a : l'utilisateur a rejoué et valide le lot 1 (« ça
   devrait aller ») et les trois points à confirmer (décision 18). Suite : T7b.
+- 2026-12-08 — **T7b faite** (lot 2). **Hauteurs** : toit +36 → **+44 m**
+  (`upper_height` 54 → 62), marches +12, +24 → **+11, +22, +33 m** (nouvelle marche `3`,
+  modèle `tower-step-c`), rampe toujours de 180 m (pente 11° → 14°, parapets de 2,5 m),
+  chute d'un toit 0,58 → 0,64 s. Un saut depuis le plancher plafonne le ventre à
+  38,5 m : aucun toit atteint, de face ni de côté ; posé sur un mât (+20 m) ou un
+  château d'eau (+22 m), le saut monte à 47 ou 49 m : l'**appui** atteint le toit.
+  **Flancs** : `sim::Ground::flank`, les rampes et marches sont des murs pour un avion
+  venu d'une surface plus basse : heurt de côté (C06), pas de crash ; d'une rampe
+  voisine à la même hauteur, on passe. Tronçons : `high-step` devient une route d'appui
+  (mât en G, puis le toit G qui commence 0,6 s plus loin) ; nouveau `foothold-roofs`
+  (mât en C, toits G et C qui commencent derrière, route basse à droite) ; les
+  escaliers prennent la marche `3`. Validateur : 32 tronçons (17 écrits) à 150 et
+  275 m/s, 0 bloqué, 0 alerte ; 2 000 seeds × 180 s, 0 bloquée. **Choix provisoires
+  revus** : chemin le plus simple = le moins de manœuvres (la porte : 1 changement de
+  couloir, plus « baisser à droite ») ; classe mesurée **avec préavis**
+  (`CheckSettings::notice` : on ne répond à une rangée qu'une fois la précédente
+  passée, un temps de réaction plus tard) : elle n'est plus « large » partout (la
+  porte, les slaloms, les toits : normal) ; difficulté estimée = 1 + 2 × manœuvres/s +
+  classes au-delà de normal. Effet : estimations à ±1 des déclarées partout (porte 2
+  pour 1, slalom d'hélicos 4 pour 3, climb-roofs et mast-corridor 1 pour 2). La courbe
+  de difficulté (quels tronçons à quelle distance) reste pour C09. La hauteur des
+  hélicos ne change pas (cohérente avec le toit à +44 m : on passe dessous en baissé,
+  on ne les saute pas). *À confirmer par l'utilisateur* : toit à +44 m et marches de
+  11 m ; les flancs de rampe en murs ; la formule de difficulté ; le préavis.
+  Reste : pause ⏸ (l'utilisateur rejoue).
