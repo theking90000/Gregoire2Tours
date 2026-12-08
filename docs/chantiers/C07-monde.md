@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| En cours | J1 (base), J2 | C06 (livré : collisions, `Obstacles`, `Ground`, règles) |
+| Terminé | J1 (base), J2 | C06 (livré : collisions, `Obstacles`, `Ground`, règles) |
 
 ## Objectif
 
@@ -1432,3 +1432,5 @@ flight.advance(kStep, settings, *environment.ground, 1.0f, overhead); // kNoCeil
   livré, C08, C09, C11, C16) ; nouveau guide [`docs/GUIDE-TRONCONS.md`](../GUIDE-TRONCONS.md).
   Ouvert pour C08 : un deuxième étage à +72 m serait à portée d'un saut depuis un toit
   à +44 m (question 11). Le chantier attend la validation finale de l'utilisateur.
+- 2026-12-08 — Chantier validé par l'utilisateur après T8 : **Terminé**. Point laissé à
+  C08 : hauteur d'un deuxième étage (vers +88 m pour garder la règle de T7b).
