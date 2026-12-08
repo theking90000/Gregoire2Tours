@@ -16,10 +16,12 @@ import { LANES } from "./lanes.mjs";
 export const CIMES = {
   // Where the towers stop, under the floor: the height fog is opaque there.
   cut: 260,
-  // A roof the plane rides on: the upper floor of C05 (54 - 18 = 36 m).
+  // A roof the plane rides on: the upper floor of C05 (62 - 18 = 44 m),
+  // over a jump from the floor, under a jump from a mast (C07 T7b).
   roof: LANES.upperHeight - LANES.groundHeight,
-  // The steps of a stair to a roof: a third and two thirds of it.
-  steps: [12, 24],
+  // The steps of a stair to a roof: a quarter, a half and three quarters
+  // of it (11 m each: the plane rides up 12 m at most, C05).
+  steps: [11, 22, 33],
   // The ramp at the front of a long building, from the floor to the roof.
   rampLength: 180,
   // A long building's width: a lane (46 m) less a gap between neighbours.

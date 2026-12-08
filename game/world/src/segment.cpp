@@ -174,6 +174,25 @@ constexpr std::array<std::string_view, 4> kReactionNames  = {"wide", "normal", "
     return std::nullopt;
 }
 
+[[nodiscard]] bool is_step(Surface surface) noexcept {
+    return surface == Surface::LowStep || surface == Surface::HighStep ||
+           surface == Surface::TopStep;
+}
+
+// What follows a step on a stair (a roof after the last one).
+[[nodiscard]] Surface step_after(Surface surface) noexcept {
+    switch (surface) {
+    case Surface::LowStep: return Surface::HighStep;
+    case Surface::HighStep: return Surface::TopStep;
+    case Surface::TopStep: return Surface::Roof;
+    case Surface::Floor:
+    case Surface::Roof:
+    case Surface::Ramp:
+    case Surface::Tower: break;
+    }
+    return Surface::Floor;
+}
+
 // The second character of a cell with nothing on it: `==` and `//` repeat
 // their surface.
 [[nodiscard]] char empty_mark(Surface surface) noexcept {
@@ -183,6 +202,7 @@ constexpr std::array<std::string_view, 4> kReactionNames  = {"wide", "normal", "
     case Surface::Floor:
     case Surface::LowStep:
     case Surface::HighStep:
+    case Surface::TopStep:
     case Surface::Tower: return '.';
     }
     return '.';
@@ -203,6 +223,7 @@ f32 Heights::height(Surface surface) const noexcept {
     case Surface::Roof: return roof;
     case Surface::LowStep: return low_step;
     case Surface::HighStep: return high_step;
+    case Surface::TopStep: return top_step;
     case Surface::Floor:
     case Surface::Ramp:
     case Surface::Tower: return 0.0f;
@@ -222,10 +243,11 @@ std::expected<Cell, std::string> parse_cell(std::string_view text) {
     case '/': cell.surface = Surface::Ramp; break;
     case '1': cell.surface = Surface::LowStep; break;
     case '2': cell.surface = Surface::HighStep; break;
+    case '3': cell.surface = Surface::TopStep; break;
     case '#': cell.surface = Surface::Tower; break;
     default:
         return std::unexpected(
-            std::format("\"{}\": unknown surface '{}' (expected . = / 1 2 #)", text, text[0]));
+            std::format("\"{}\": unknown surface '{}' (expected . = / 1 2 3 #)", text, text[0]));
     }
     switch (text[1]) {
     case '.': cell.thing = Thing::None; break;
@@ -269,6 +291,7 @@ std::string notation(const Cell& cell) {
     case Surface::Ramp: text += '/'; break;
     case Surface::LowStep: text += '1'; break;
     case Surface::HighStep: text += '2'; break;
+    case Surface::TopStep: text += '3'; break;
     case Surface::Tower: text += '#'; break;
     }
     switch (cell.thing) {
@@ -301,8 +324,7 @@ struct LaneView {
 // What is wrong with a cell in its lane, if anything.
 [[nodiscard]] std::optional<std::string_view> lane_problem(const LaneView& view) {
     const Surface surface = view.cell.surface;
-    const bool    sloped =
-        surface == Surface::Ramp || surface == Surface::LowStep || surface == Surface::HighStep;
+    const bool    sloped  = surface == Surface::Ramp || is_step(surface);
     if (sloped && view.cell.thing != Thing::None) {
         return "nothing stands on a ramp or a step";
     }
@@ -318,14 +340,13 @@ struct LaneView {
     if (surface == Surface::Ramp && view.ahead->surface != Surface::Roof) {
         return "a ramp without a roof behind it (the next row must be ==)";
     }
-    const Surface next_step = surface == Surface::LowStep ? Surface::HighStep : Surface::Roof;
-    const bool    climbs    = surface == Surface::HighStep
-                                  ? view.below != nullptr && view.below->surface == Surface::LowStep
-                                  : true;
-    if (surface != Surface::Ramp && (view.ahead->surface != next_step || !climbs)) {
-        return "a stair is 1, then 2, then a roof";
+    if (surface != Surface::Ramp &&
+        (view.ahead->surface != step_after(surface) ||
+         (surface != Surface::LowStep &&
+          (view.below == nullptr || step_after(view.below->surface) != surface)))) {
+        return "a stair is 1, then 2, then 3, then a roof";
     }
-    if (surface != Surface::HighStep && view.below != nullptr &&
+    if ((surface == Surface::Ramp || surface == Surface::LowStep) && view.below != nullptr &&
         !stands_on_floor_level(view.below->surface)) {
         return "a ramp or a stair starts from the floor";
     }
@@ -449,19 +470,21 @@ std::expected<SegmentLibrary, Error> SegmentLibrary::parse(std::string_view     
     }
     h.cut           = *cut;
     h.roof          = lanes.upper_height - lanes.ground_height;
-    h.low_step      = h.roof / 3.0f;
-    h.high_step     = 2.0f * h.roof / 3.0f;
+    h.low_step      = h.roof / 4.0f;
+    h.high_step     = h.roof / 2.0f;
+    h.top_step      = 3.0f * h.roof / 4.0f;
     h.ramp_length   = *ramp_length;
     h.duck_bottom   = *duck_bottom;
     h.load_bottom   = *load_bottom;
     const auto same = [](f64 a, f64 b) { return std::fabs(a - b) < 0.01; };
-    if (!same(*roof, h.roof) || !yyjson_is_arr(steps) || yyjson_arr_size(steps) != 2 ||
+    if (!same(*roof, h.roof) || !yyjson_is_arr(steps) || yyjson_arr_size(steps) != 3 ||
         !same(yyjson_get_num(yyjson_arr_get(steps, 0)), h.low_step) ||
-        !same(yyjson_get_num(yyjson_arr_get(steps, 1)), h.high_step)) {
+        !same(yyjson_get_num(yyjson_arr_get(steps, 1)), h.high_step) ||
+        !same(yyjson_get_num(yyjson_arr_get(steps, 2)), h.top_step)) {
         return failure(std::format(
-            "{}: world: the roof and the steps must be the flight grid's ({} m, {} and {} m: "
+            "{}: world: the roof and the steps must be the flight grid's ({} m, {}, {} and {} m: "
             "tools/assets/lanes.mjs and sim/lanes.hpp)",
-            source, h.roof, h.low_step, h.high_step));
+            source, h.roof, h.low_step, h.high_step, h.top_step));
     }
 
     const yyjson_val* segments = reader.field(root, "segments", "segments");

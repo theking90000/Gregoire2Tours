@@ -12,7 +12,8 @@
  * - Heights are of the plane's centre: groundHeight above the surface it
  *   rides on (the street, a ramp, a roof), jumpHeight more at a jump's top,
  *   duckDepth less when it ducks; upperHeight is the riding height on a
- *   roof (C07: a roof is 36 m above the flight floor).
+ *   roof (C07: a roof is 44 m above the flight floor, out of a jump's reach
+ *   from it: C07 T7b).
  *
  * The game has a copy in game/sim/include/g2t/sim/lanes.hpp (C01), which the
  * flight's settings take their heights from: change both together,
@@ -25,10 +26,13 @@ export const LANES = {
   // C22's 18 m step: wheels about 10 m up, low buildings (17 to 22 m) in the
   // way.
   groundHeight: 18,
-  // On a roof of the world of peaks: 36 m over the flight floor (C07).
-  upperHeight: 54,
-  // A jump's top (45 m over the street): over the masts, onto a roof from
-  // the side. Raised from 24 m with the faster pace (C06 T5).
+  // On a roof of the world of peaks: 44 m over the flight floor (C07 T7b,
+  // asked by the user): a jump from the floor tops out with the belly at
+  // 38.5 m, under it; a jump from a mast (+20 m) or a water tank (+22 m)
+  // tops out at 47 to 49 m, over it.
+  upperHeight: 62,
+  // A jump's top (45 m over the street): over the masts, not onto a roof
+  // (but from a mast). Raised from 24 m with the faster pace (C06 T5).
   jumpHeight: 27,
   // Ducked (12 m over the street): wheels about 4 m up.
   duckDepth: 6,

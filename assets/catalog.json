@@ -92,19 +92,19 @@
           "file": "models/tower-ramp-a.glb",
           "silhouette": "tower.ramp.a",
           "bounds": {
-            "min": [-20.39, 0, -90.408],
-            "max": [20.39, 296.15, 90.408]
+            "min": [-20.392, 0, -90.406],
+            "max": [20.392, 306.5, 90.406]
           },
-          "triangles": 278
+          "triangles": 422
         },
         {
           "file": "models/tower-ramp-b.glb",
           "silhouette": "tower.ramp.b",
           "bounds": {
-            "min": [-20.39, 0, -90.408],
-            "max": [20.39, 296.15, 90.408]
+            "min": [-20.392, 0, -90.406],
+            "max": [20.392, 306.5, 90.406]
           },
-          "triangles": 278
+          "triangles": 422
         }
       ]
     },
@@ -117,28 +117,28 @@
           "file": "models/tower-roof-a.glb",
           "silhouette": "tower.roof.a",
           "bounds": {
-            "min": [-20.39, 0, -30.405],
-            "max": [20.39, 296.15, 30.405]
+            "min": [-20.403, 0, -30.39],
+            "max": [20.403, 304.15, 30.39]
           },
-          "triangles": 234
+          "triangles": 242
         },
         {
           "file": "models/tower-roof-b.glb",
           "silhouette": "tower.roof.b",
           "bounds": {
-            "min": [-20.39, 0, -45.394],
-            "max": [20.39, 296.15, 45.394]
+            "min": [-20.403, 0, -45.395],
+            "max": [20.403, 304.15, 45.395]
           },
-          "triangles": 260
+          "triangles": 268
         },
         {
           "file": "models/tower-roof-c.glb",
           "silhouette": "tower.roof.c",
           "bounds": {
-            "min": [-20.39, 0, -60.397],
-            "max": [20.39, 296.15, 60.397]
+            "min": [-20.403, 0, -60.395],
+            "max": [20.403, 304.15, 60.395]
           },
-          "triangles": 342
+          "triangles": 350
         }
       ]
     },
@@ -151,19 +151,28 @@
           "file": "models/tower-step-a.glb",
           "silhouette": "tower.step.a",
           "bounds": {
-            "min": [-20.399, 0, -25.399],
-            "max": [20.399, 272.15, 25.399]
+            "min": [-20.407, 0, -25.405],
+            "max": [20.407, 271.15, 25.405]
           },
-          "triangles": 190
+          "triangles": 182
         },
         {
           "file": "models/tower-step-b.glb",
           "silhouette": "tower.step.b",
           "bounds": {
-            "min": [-20.397, 0, -25.392],
-            "max": [20.397, 284.15, 25.392]
+            "min": [-20.391, 0, -25.402],
+            "max": [20.391, 282.15, 25.402]
           },
           "triangles": 198
+        },
+        {
+          "file": "models/tower-step-c.glb",
+          "silhouette": "tower.step.c",
+          "bounds": {
+            "min": [-20.399, 0, -25.391],
+            "max": [20.399, 293.15, 25.391]
+          },
+          "triangles": 214
         }
       ]
     },

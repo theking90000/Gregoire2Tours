@@ -85,8 +85,9 @@ TEST_CASE("segments: a valid file parses, with its entry and exit") {
 
     CHECK(library.find("climb").value_or(99) == 1);
     CHECK_FALSE(library.find("nowhere").has_value());
-    CHECK(library.heights().roof == doctest::Approx(36.0));
-    CHECK(library.heights().low_step == doctest::Approx(12.0));
+    CHECK(library.heights().roof == doctest::Approx(44.0));
+    CHECK(library.heights().low_step == doctest::Approx(11.0));
+    CHECK(library.heights().top_step == doctest::Approx(33.0));
 }
 
 TEST_CASE("segments: readable errors for badly written ones") {
@@ -108,7 +109,13 @@ TEST_CASE("segments: readable errors for badly written ones") {
             +0.5  .. == ..
             +0.5  .. 2. ..
           )"})
-              .contains("a stair is 1, then 2, then a roof"));
+              .contains("a stair is 1, then 2, then 3, then a roof"));
+    CHECK(error_of({"x", R"(
+            +0.5  .. == ..
+            +0.5  .. 2. ..
+            +1.0  .. 1. ..
+          )"})
+              .contains("a stair is 1, then 2, then 3, then a roof"));
     CHECK(error_of({"x", "+1.0  .W .. .."}).contains("on a roof only"));
     CHECK(error_of({"x", "+1.0  .. .G .."}).contains("crane's jib"));
     CHECK(error_of({"x", "+1.0  .G .G .G"}).contains("crane's jib"));
@@ -123,7 +130,7 @@ TEST_CASE("segments: readable errors for badly written ones") {
     CHECK(error_of({"ok", "+1.0  .. =W .H"}).empty());
 
     const auto wrong = world::SegmentLibrary::parse(R"({"version": 1, "world": {"cut": 260,
-        "roof": 40, "steps": [12, 24], "rampLength": 180, "duckBottom": 14.5, "loadBottom": 2},
+        "roof": 40, "steps": [11, 22, 33], "rampLength": 180, "duckBottom": 14.5, "loadBottom": 2},
         "segments": []})");
     REQUIRE_FALSE(wrong.has_value());
     CHECK(wrong.error().message.contains("flight grid"));

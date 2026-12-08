@@ -90,6 +90,7 @@ export const MOTIFS = {
     title: "L'escalier",
     grid: `
       +0.5  .. == ..
+      +0.5  .. 3. ..
       +0.5  .. 2. ..
       +1.0  .. 1. ..`,
     manoeuvre: "rester en C, soulevé de marche en marche",
@@ -117,11 +118,12 @@ export const MOTIFS = {
     difficulty: 2,
   },
   "high-step": {
-    title: "La marche haute",
+    title: "La marche haute (l'appui)",
     grid: `
       +1.0  == .A ##
-      +1.0  == .. ..`,
-    manoeuvre: "sauter de côté sur le toit G (route bonus), ou sauter le mât",
+      +0.6  == .. ..
+      +1.0  .A .. ..`,
+    manoeuvre: "se poser sur le mât G, puis sauter sur le toit qui commence (route bonus) ; sinon, en bas, sauter le mât C",
     reaction: "normal",
     difficulty: 3,
   },

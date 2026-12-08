@@ -176,12 +176,15 @@ plus** (décision 4), comptées depuis ce plancher :
 | Rôle | Hauteur du toit | Pour le joueur |
 |---|---|---|
 | **Décor** | 20 m sous le plancher ou plus bas | jamais touché, il défile en dessous |
-| **Toit** | +36 m (l'étage haut de C05) | un **immeuble allongé**, comme un train : une route où l'on roule, rejointe par la **rampe** à son avant ; sans rampe, **sa face avant est un mur** quand on arrive par le bas |
+| **Toit** | +44 m (l'étage haut de C05 ; +36 m jusqu'à T7a) | un **immeuble allongé**, comme un train : une route où l'on roule, rejointe par la **rampe** à son avant, l'**escalier**, ou un saut depuis un **appui** (mât) ; sans rampe, **sa face avant est un mur** quand on arrive par le bas ; **hors de portée d'un saut depuis le plancher** (T7b) |
 | **Tour-obstacle** | +120 à +220 m | bouche le couloir à toutes les hauteurs : changer de couloir |
 
 Repères (centre de l'avion, boîte de collision de C06) : en roulant, le ventre est à
 11,5 m au-dessus de la surface et le dos à 17,4 m ; baissé, le dos descend à 11,4 m ;
-au sommet d'un saut, le ventre est à 38,5 m. Les objets ci-dessous sont placés par
+au sommet d'un saut, le ventre est à 38,5 m : sous le toit (+44 m), avec 5,5 m de
+marge ; depuis un mât (+20 m) ou un château d'eau (+22 m), où l'avion est posé, il
+monte à 47 ou 49 m : au-dessus du toit, avec 3 à 5 m de marge (l'**appui**, T7b,
+demandé par l'utilisateur). Les objets ci-dessous sont placés par
 rapport à la surface où ils se trouvent (le plancher ou un toit) : un même objet a la
 même hauteur partout.
 
@@ -190,7 +193,7 @@ même hauteur partout.
 | Lettre | Famille | Où | Hauteur (au-dessus de la surface) | Esquive | Modèle (T2) |
 |---|---|---|---|---|---|
 | `##` | **Tour-obstacle** | un couloir entier | sommet à +120 m ou plus | changer de couloir | gratte-ciel élancé, sommet qui sort de l'écran |
-| `==` | **Toit** (immeuble allongé) | un couloir, sur une longueur | surface à +36 m | y monter (rampe, escalier, saut de côté) ou l'éviter ; de face par le bas = crash | immeuble allongé : sections de 60 à 120 m mises bout à bout, dessus clair balisé |
+| `==` | **Toit** (immeuble allongé) | un couloir, sur une longueur | surface à +44 m | y monter (rampe, escalier, saut depuis un mât) ou l'éviter ; de face par le bas = crash ; un saut depuis le plancher ne l'atteint pas, ni de face ni de côté | immeuble allongé : sections de 60 à 120 m mises bout à bout, dessus clair balisé |
 | `A` | **Tour télécom** (mât trapu) | sort d'une tour basse, ou posée sur un toit | cabine à +20 m, pointe à +25 m | **sauter** ; retomber dessus = se poser (C06) | pylône trapu de 18 à 24 m de large au pied, bandes rouges et blanches, grosses paraboles |
 | `W` | **Château d'eau** | sur un toit seulement | sommet à +22 m | **sauter** | grosse cuve rouge de 22 m de large sur quatre pieds épais |
 | `H` | **Hélicoptère** (seul, en stationnaire) | au-dessus d'un couloir | bas de sa charge à +14,5 m, haut de la cabine vers +43 m (T6 : ne se saute plus) | **se baisser** (ou changer de couloir) | hélico trapu (cabine de 11 m, rotor de 31 m, à peu près un couloir), nez vers l'avion ; sous lui pend un gros **module technique** de 24 m de large et 12 m de haut, bas rayé jaune et noir |
@@ -201,8 +204,8 @@ Deux accès aux toits complètent la liste ; ce ne sont pas des obstacles :
 
 | Lettre | Accès | Effet |
 |---|---|---|
-| `/` | **Rampe** | l'avant d'un immeuble allongé : 180 m de pente douce (11°) jusqu'au toit, comme la rampe de démo de C05 |
-| `1`, `2` | **Marches** (+12 m, +24 m) | un « toit en escalier » : trois marches de 12 m que l'avion monte sans sauter (vol soulevé en douceur, C05) |
+| `/` | **Rampe** | l'avant d'un immeuble allongé : 180 m de pente (14°) jusqu'au toit ; **ses flancs sont des murs** (parapets) : on n'y entre que par son pied, à l'avant (T7b) ; d'une rampe voisine à la même hauteur, on passe |
+| `1`, `2`, `3` | **Marches** (+11, +22, +33 m) | un « toit en escalier » : quatre montées de 11 m que l'avion monte sans sauter (vol soulevé en douceur, C05) ; flancs = murs, comme la rampe |
 
 Ce qu'on peut faire avec si peu de types : choisir un couloir (tours), sauter
 (antennes, hélicos porteurs), se baisser (hélicos, grues), **changer d'étage** (toits,
@@ -239,7 +242,7 @@ suivante. Quatre classes, réglables d'un seul endroit (C09) :
 | réflexe | 0,35 s | 53 m | 96 m | seulement la suite d'un geste déjà engagé ; **jamais en dessous** |
 
 Durées des manœuvres (C05, C06) : un couloir 0,2 s, deux couloirs 0,3 s, saut 0,84 s,
-baissé 0,62 s, chute d'un toit 0,58 s. Le passage d'une tour (36 m de profondeur plus
+baissé 0,62 s, chute d'un toit 0,64 s (0,58 s avec le toit à +36 m). Le passage d'une tour (36 m de profondeur plus
 les 43 m de l'avion) prend 0,53 s à 150 m/s et 0,29 s à 275 m/s : on ne change pas
 de couloir avant de l'avoir dépassée. Un saut franchit au plus 45 m de profondeur
 d'obstacle à 150 m/s : les obstacles à sauter en font moins de 30.
@@ -322,9 +325,10 @@ faut être en C. `tr` normal avant la rampe. La rampe fait toujours 180 m (c'est
 modèle) : 1,2 s à 150 m/s, 0,65 s à 275 m/s ; la rangée qui suit un `/` est donc au
 moins 1,2 s plus loin.
 
-**10. L'escalier** (`stairs`) — trois marches de 12 m, l'autre façon de monter.
+**10. L'escalier** (`stairs`) — trois marches de 11 m, l'autre façon de monter.
 ```
 +0.5  .. == ..
++0.5  .. 3. ..
 +0.5  .. 2. ..
 +1.0  .. 1. ..
 ```
@@ -338,27 +342,30 @@ marche (75 / 138 m). Accès plus court qu'une rampe, moins lisible : à juger (q
 +1.0  == == ==
 ```
 Sur les toits : se baisser sous l'hélico en G ou changer de couloir, puis sauter le
-château d'eau ou changer de couloir. Les mêmes esquives qu'en bas, 36 m plus haut.
+château d'eau ou changer de couloir. Les mêmes esquives qu'en bas, 44 m plus haut.
 `tr` normal ; écart 1,0 s.
 
 **12. Le plongeon** (`dive`) — la fin du toit, puis un obstacle en bas.
 ```
 +1.3  .A ## ##
-+0.5  .. .. ..      ← le toit s'arrête : chute de 36 m
++0.5  .. .. ..      ← le toit s'arrête : chute de 44 m
 +1.0  == == ==
 ```
-L'avion tombe (0,58 s), puis va à gauche et saute. **Rien dans la zone de chute** ;
+L'avion tombe (0,64 s), puis va à gauche et saute. **Rien dans la zone de chute** ;
 `tr` normal après l'atterrissage : 1,3 s (195 / 358 m) entre la fin du toit et
 l'obstacle.
 
-**13. La marche haute** (`high-step`) — sauter de côté sur un toit déjà commencé.
+**13. La marche haute (l'appui)** (`high-step`) — se poser sur un mât pour sauter sur
+un toit (revu en T7b : un saut depuis le plancher n'atteint plus les toits).
 ```
 +1.0  == .A ##
-+1.0  == .. ..
++0.6  == .. ..
++1.0  .A .. ..
 ```
-En C, sauter et glisser à gauche pendant le saut : on se pose sur le toit G (le
-ventre passe au-dessus du toit pendant 0,3 s environ). Sinon, sauter l'antenne en C.
-Route **bonus** seulement (pièces, C11), jamais la seule sortie. `tr` normal.
+En G, sauter pour se poser sur le mât, puis sauter de nouveau depuis le mât : on
+monte sur le toit G qui commence 0,6 s plus loin (le ventre passe au-dessus du toit
+pendant 0,3 s environ, de face ou de côté). Sinon, en bas, sauter le mât en C. Route
+**bonus** seulement (pièces, C11), jamais la seule sortie. `tr` normal.
 
 **14. La fourche** (`fork`) — deux routes, à choisir.
 ```
@@ -609,8 +616,8 @@ void for_each_skyline_tower(u64 seed, f64 from, f64 to, const World& world, cons
 (la seed de la partie, qu'il dérive déjà) ; avant chaque pas de simulation,
 `world.advance(distance de l'avion)`. La simulation reçoit `world.environment()` :
 **rien ne change** dans `sim::Flight` ni dans les collisions (décision 5). Le toit
-vaut `upper_height − ground_height` (36 m) de `Lanes`, les marches un tiers et deux
-tiers : pas de nombre recopié. `Lanes::obstacle_spacing` (110 m de la démo) disparaît
+vaut `upper_height − ground_height` (44 m depuis T7b) de `Lanes`, les marches un
+quart, la moitié et trois quarts : pas de nombre recopié. `Lanes::obstacle_spacing` (110 m de la démo) disparaît
 avec la démo.
 
 #### B6. Décor procédural, séparé (décision 9)
@@ -671,17 +678,17 @@ toits, rythme) ; aucun tronçon n'est recopié d'un jeu existant.
   chaud**, balisé d'ambre (bords et chevrons), pour dire « ici on roule » ; les feux
   rouges et blancs des mâts ; les hélicos et les grues en couleurs vives. Rôles de
   couleur `cimes.*` dans `palette.mjs` (jamais de code couleur dans un modèle).
-- **Hauteurs** dans `tools/assets/cimes.mjs` (coupe à −260 m, toit à +36 m tiré de
-  `lanes.mjs`, marches, rampe) : les modèles en dérivent, comme le jeu le fera en T3.
+- **Hauteurs** dans `tools/assets/cimes.mjs` (coupe à −260 m, toit à +44 m tiré de
+  `lanes.mjs` — +36 m jusqu'à T7a —, marches +11, +22, +33 m, rampe) : les modèles en dérivent, comme le jeu le fera en T3.
 - **Modèles à faire en T2** (atelier C22, jugés dans la galerie avec l'avion et la
   grille). Leur base est la coupe dans le brouillard : le monde les pose à −260 m.
 
   | Modèle | Variantes | Rôle et contraintes |
   |---|---|---|
   | `tower.obstacle` | 4 | `##` : sommet de +130 à +220 m, 34 à 38 m de large (remplit le couloir), boîte = le fût |
-  | `tower.ramp` | 2 | `/` : l'avant d'un immeuble allongé, rampe de 180 m du plancher à +36 m, 40 m de large |
-  | `tower.roof` | 3 (60, 90, 120 m) | `==` : sections d'immeuble allongé, dessus à +36 m, mises bout à bout |
-  | `tower.step` | 2 (+12, +24 m) | `1` `2` : marches de 50 m, même style |
+  | `tower.ramp` | 2 | `/` : l'avant d'un immeuble allongé, rampe de 180 m du plancher à +44 m, 40 m de large, parapets de 2,5 m sur les flancs (T7b) |
+  | `tower.roof` | 3 (60, 90, 120 m) | `==` : sections d'immeuble allongé, dessus à +44 m, mises bout à bout |
+  | `tower.step` | 3 (+11, +22, +33 m) | `1` `2` `3` : marches de 50 m, même style (la 3e ajoutée en T7b) |
   | `tower.decor` | 6 | décor sous la grille et sur les côtés : sommets de −20 à −200 m, budget bas |
   | `tower.skyline` | 3 | décor sur les côtés, plus haut que le vol (+80 à +260 m), jamais dans un couloir |
   | `obstacle.mast` | 2 | `A` sur le plancher : tour télécom trapue (22 à 24 m au pied) sur le toit d'une tour basse (−12 ou −30 m), pointe à +25 m ; boîte du plancher au haut de la cabine, +20 m (question 2) |
@@ -810,8 +817,9 @@ world.reset_script(indices, start);  // une suite fixée (tests, validateur, gal
 rules::Game game(seed, flight, world, collision, rules_settings); // la partie tient le monde
 ```
 
-- `World` **est** un `sim::Ground` (plancher 0, toit +36, rampe linéaire sur 180 m,
-  marches +12 et +24) et un `sim::Obstacles` (identifiants croissants le long de z).
+- `World` **est** un `sim::Ground` (plancher 0, toit +44, rampe linéaire sur 180 m,
+  marches +11, +22 et +33 ; flancs des rampes et marches à la hauteur du toit :
+  `flank`, T7b) et un `sim::Obstacles` (identifiants croissants le long de z).
 - Un **bloc** placé = un raccord puis un tronçon (ou un repos). Anneau de 12 blocs,
   tableaux de capacité fixe : `advance`, `gather`, `surface` n'allouent jamais.
   Positions de départ en `f64`, rangées en `f32` relatives au bloc.
@@ -1026,6 +1034,28 @@ flight.advance(kStep, settings, *environment.ground, 1.0f, overhead); // kNoCeil
   avant (toutes vitesses). Plus tôt encore, l'avion est déjà remonté : c'est voulu.
 - **Animation** : la vue suit `flight.y` et sa vitesse ; la tenue prolongée garde la
   même hauteur, la remontée part de là : aucun saut visuel.
+
+### Toits hors de portée, appui, flancs des rampes (T7b)
+
+- **Hauteurs** (`lanes.mjs` / `sim/lanes.hpp`, `cimes.mjs`) : `upper_height` 54 → **62 m**,
+  donc toit **+36 → +44 m** ; marches `[12, 24]` → **`[11, 22, 33]`** (nouvelle marche
+  `3`, `Surface::TopStep`, `Heights::top_step`, troisième variante de `tower.step`) ;
+  rampe toujours de 180 m (pente 11° → 14°, rangée suivante toujours à 1,2 s au moins).
+  Les objets restent placés par rapport à leur surface : rien ne change pour eux.
+- **Un saut depuis le plancher n'atteint pas un toit** : ventre à 38,5 m au sommet,
+  toit à 44 m (de côté, il faudrait 43 m). **L'appui** : posé sur un mât (+20 m), le
+  ventre monte à 47 m ; sur un château d'eau (+22 m), à 49 m.
+- **`sim::Ground::flank(lane, z)`** (par défaut : la surface) : la hauteur des flancs
+  d'un couloir. `World` rend la hauteur du toit pour une rampe et pour les marches.
+  Dans les collisions (et la recherche du validateur, même règle), un couloir voisin
+  dont la surface dépasse celle du couloir de l'avion (au même z) de plus de la
+  tolérance de marche est un **mur jusqu'à son flanc** : heurt de côté (C06, l'avion
+  revient dans son couloir, pas de crash). D'une rampe voisine à la même hauteur, ou
+  d'un toit plus haut, on passe. Les rampes ont des parapets de 2,5 m (balisage).
+- **Tests** : `world: no jump from the floor reaches a roof, from the front or the
+  side` (120 essais par vitesse, aucun sur le toit), `world: from a mast, a jump
+  reaches the roof that starts behind it` (de face et de côté, 150 et 275 m/s),
+  `world: a ramp is climbed from its foot only, its sides are walls`.
 
 **Points de la conception tranchés par les tests (T3)** :
 - **Marche de 12 m de face** (question 3) : l'avion monte l'escalier `1`, `2`, toit

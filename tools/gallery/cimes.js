@@ -21,16 +21,17 @@ const $ = (selector) => document.querySelector(selector);
  * The run, as a segment would be written (A3): the plane comes from the
  * bottom; each row is its gap after the row under it, in seconds, then the
  * three lanes (left, middle, right), two characters each: the surface
- * (. floor, = roof, / ramp, 1 2 steps, # tower) then the object (. none,
+ * (. floor, = roof, / ramp, 1 2 3 steps, # tower) then the object (. none,
  * A mast, W water tank, H helicopter, h helicopter with a load, G crane jib).
  */
 const RUN = `
   +1.5  .. == ..   ← le toit continue
+  +0.5  .. 3. ..   ← escalier : troisième marche
   +0.5  .. 2. ..   ← escalier : deuxième marche
   +0.6  .. 1. ..   ← escalier : première marche
   +1.2  .G .G ..   ← grue : se baisser à gauche ou au centre, ou aller à droite
   +1.3  .A ## ##   ← plongeon : à gauche, sauter le mât
-  +0.5  .. .. ..   ← fin des toits : chute de 36 m
+  +0.5  .. .. ..   ← fin des toits : chute de 44 m
   +1.0  == =A ==   ← mât sur le toit
   +1.0  =H == =W   ← hélico (se baisser) et château d'eau (sauter)
   +1.0  =h == ==   ← hélico porteur sur le toit
@@ -42,7 +43,7 @@ const RUN = `
   +1.0  ## .. ##   ← la porte : aller au centre
 `;
 
-const FLOORS = { ".": 0, "=": CIMES.roof, "/": 0, 1: CIMES.steps[0], 2: CIMES.steps[1], "#": 0 };
+const FLOORS = { ".": 0, "=": CIMES.roof, "/": 0, 1: CIMES.steps[0], 2: CIMES.steps[1], 3: CIMES.steps[2], "#": 0 };
 
 /** Rows of the run from the plane on: { gap, cells: [[surface, object] × 3], note }. */
 function parseRun(text) {
@@ -142,8 +143,8 @@ function layout() {
         place("tower.ramp", [x, -CIMES.cut, row.z + CIMES.rampLength / 2], { seed });
         sections(longest("tower.roof"), x, row.z + CIMES.rampLength, end);
       } else if (surface === "=") sections(longest("tower.roof"), x, row.z, end);
-      else if (surface === "1" || surface === "2")
-        sections([variantsOf["tower.step"][Number(surface) - 1]], x, row.z, end); // a: +12 m, b: +24 m
+      else if ("123".includes(surface))
+        sections([variantsOf["tower.step"][Number(surface) - 1]], x, row.z, end); // a: +11 m, b: +22 m, c: +33 m
       if (surface !== "." && surface !== "#") occupied[lane].push([row.z, end]);
     });
   }

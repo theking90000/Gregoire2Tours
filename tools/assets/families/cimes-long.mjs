@@ -9,7 +9,9 @@
  * - "section": a block whose flat top is at the roof (CIMES.roof above the
  *   floor), amber edges and a dashed centre line of chevrons: « ride here ».
  * - "ramp": the front of a long building, a slope from the floor up to the
- *   roof over CIMES.rampLength, its front at the floor's height.
+ *   roof over CIMES.rampLength, its front at the floor's height; a low
+ *   parapet along each side says it is climbed from its front only (its
+ *   sides are walls for the game, C07 T7b).
  * - "step": a block whose top is a step of a stair (`level`, metres above
  *   the floor: CIMES.steps).
  *
@@ -92,8 +94,25 @@ function ramp(p) {
     .triangle([-hw, foot, z0], [-hw, foot, z1], [-hw, top, z1], p.facade)
     .quad([-hw, foot, z1], [hw, foot, z1], [hw, top, z1], [-hw, top, z1], p.facade)
     .quad([-hw, foot, z0], [-hw, top, z1], [hw, top, z1], [hw, foot, z0], "cimes.ride");
+  // Parapets along both sides, from the foot to the top: striped amber and
+  // trim, outer face, inner face, top.
+  const wall = 2.5, thick = 1.2, lift = 0.15, pieces = 12;
+  for (let i = 0; i < pieces; i++) {
+    const za = z0 + (i * L) / pieces, zb = z0 + ((i + 1) * L) / pieces;
+    const ya = slopeY(za), yb = slopeY(zb);
+    const color = i % 2 === 0 ? "cimes.marking" : "cimes.trim";
+    for (const s of [-1, 1]) {
+      const out = s * (hw + 0.3), inn = s * (hw + 0.3 - thick);
+      const face = (x, flip) => flip
+        ? wedge.quad([x, ya, za], [x, ya + wall, za], [x, yb + wall, zb], [x, yb, zb], color)
+        : wedge.quad([x, ya, za], [x, yb, zb], [x, yb + wall, zb], [x, ya + wall, za], color);
+      face(out, s > 0);
+      face(inn, s < 0);
+      const [l, r] = s < 0 ? [out, inn] : [inn, out];
+      wedge.quad([l, ya + wall, za], [l, yb + wall, zb], [r, yb + wall, zb], [r, ya + wall, za], color);
+    }
+  }
   // Amber edges along the slope, chevrons up its middle.
-  const lift = 0.15, pieces = 12;
   for (let i = 0; i < pieces; i++) {
     const za = z0 + (i * L) / pieces, zb = z0 + ((i + 1) * L) / pieces;
     const ya = slopeY(za) + lift, yb = slopeY(zb) + lift;

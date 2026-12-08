@@ -35,8 +35,8 @@ constexpr Box kThin{.min = {-5.0f, 0.0f, -0.25f}, .max = {5.0f, 40.0f, 0.25f}};
 constexpr Box kBeside{.min = {-5.0f, 0.0f, -9.0f}, .max = {45.0f, 44.0f, 9.0f}};
 // A crane: mast and jib along x (as obstacle.crane).
 constexpr std::array<Box, 2> kCrane{
-    Box{.min = {-15.0f, 0.0f, -2.0f}, .max = {-11.0f, 56.0f, 2.0f}},
-    Box{.min = {-13.0f, 48.0f, -1.0f}, .max = {27.0f, 51.0f, 1.0f}},
+    Box{.min = {-15.0f, 0.0f, -2.0f}, .max = {-11.0f, 64.0f, 2.0f}},
+    Box{.min = {-13.0f, 56.0f, -1.0f}, .max = {27.0f, 59.0f, 1.0f}},
 };
 
 // Hung kDuckBase over the surface: a helicopter's module (a lane wide,

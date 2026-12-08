@@ -75,6 +75,7 @@ struct Near {
     std::array<sim::ObstacleId, sim::kMaxNearObstacles * sim::kMaxBoxesPerShape> ids{};
     usize                                                                        count = 0;
     std::array<f32, sim::kLaneCount> highest{}; // the highest surface along the plane
+    std::array<f32, sim::kLaneCount> flank{};   // its highest side (Ground::flank)
 };
 
 // Alike: the same lane, phase and motion, to a metre or so. The
@@ -243,14 +244,17 @@ private:
         }
         for (i32 lane = 0; lane < sim::kLaneCount; ++lane) {
             f32 highest = 0.0f;
+            f32 flank   = 0.0f;
             for (const f64 z : {
                      before + static_cast<f64>(plane.min.z),
                      after,
                      after + static_cast<f64>(plane.max.z),
                  }) {
                 highest = std::max(highest, world_->surface(lane, z));
+                flank   = std::max(flank, world_->flank(lane, z));
             }
             near_.highest.at(static_cast<usize>(lane)) = highest;
+            near_.flank.at(static_cast<usize>(lane))   = flank;
         }
         // A row crossed by the plane's centre this step: routes are told
         // apart by the lane they took there.
@@ -293,11 +297,19 @@ private:
                 return true;
             }
         }
-        const f32 belly = std::min(was.y, now.y) + plane.min.y + settings_.collision.step_tolerance;
-        const u8  lanes = sim::lane_mask(swept.min.x, swept.max.x, flight_.lanes);
+        const f32 tolerance = settings_.collision.step_tolerance;
+        const f32 belly     = std::min(was.y, now.y) + plane.min.y + tolerance;
+        const u8  lanes     = sim::lane_mask(swept.min.x, swept.max.x, flight_.lanes);
+        // The simulation's rule: beside its lane, a ramp's or a stair's
+        // sides are walls for a plane off a lower surface.
+        const auto own = static_cast<usize>(was.lane_under(flight_));
         for (i32 l = 0; l < sim::kLaneCount; ++l) {
-            if ((lanes & (1u << static_cast<u32>(l))) != 0 &&
-                near_.highest.at(static_cast<usize>(l)) > belly) {
+            const auto at  = static_cast<usize>(l);
+            f32        top = near_.highest.at(at);
+            if (at != own && top > near_.highest.at(own) + tolerance) {
+                top = std::max(top, near_.flank.at(at));
+            }
+            if ((lanes & (1u << static_cast<u32>(l))) != 0 && top > belly) {
                 hits_.at(lane) = {.any = true, .obstacle = {}, .roof = true};
                 return true;
             }

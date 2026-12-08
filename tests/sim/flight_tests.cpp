@@ -15,16 +15,19 @@ namespace {
 
 constexpr sim::FlightSettings kSettings{};
 
+// A roof's height over the floor (44 m).
+constexpr f32 kRoofTop = kSettings.lanes.upper_height - kSettings.lanes.ground_height;
+
 // A ground with one ramp in lane 0: a slope from z = 100 to 300 up to a
-// roof 36 m high, which ends at z = 600; and a roof of the same height in
-// lane 1 from z = 2000 to 2200.
+// roof, which ends at z = 600; and a roof of the same height in lane 1 from
+// z = 2000 to 2200.
 class TestGround final : public sim::Ground {
 public:
     [[nodiscard]] f32 surface(i32 lane, f64 z) const noexcept override {
         if (lane == 0 && z >= 100.0 && z < 600.0) {
-            return z < 300.0 ? 36.0f * static_cast<f32>((z - 100.0) / 200.0) : 36.0f;
+            return z < 300.0 ? kRoofTop * static_cast<f32>((z - 100.0) / 200.0) : kRoofTop;
         }
-        return lane == 1 && z >= 2000.0 && z < 2200.0 ? 36.0f : 0.0f;
+        return lane == 1 && z >= 2000.0 && z < 2200.0 ? kRoofTop : 0.0f;
     }
 };
 
@@ -47,7 +50,7 @@ constexpr f32 kGround = kSettings.lanes.ground_height;
 constexpr f32 kUpper  = kSettings.lanes.upper_height;
 constexpr f32 kJump   = kSettings.lanes.jump_height;
 constexpr f32 kDuck   = kSettings.lanes.duck_depth;
-constexpr f32 kRoof   = 36.0f + kGround; // riding on TestGround's roofs
+constexpr f32 kRoof   = kRoofTop + kGround; // riding on TestGround's roofs
 
 constexpr f32 kDuckTime =
     kSettings.duck_down_time + kSettings.duck_hold_time + kSettings.duck_up_time;
@@ -308,9 +311,9 @@ TEST_CASE("flight: the plane rides up a ramp, along its roof, and falls off its 
     REQUIRE(flight.apply(Command::Left, kSteady)); // lane 0, where the ramp is
     fly_to(flight, 200.0);
     CHECK(flight.hop == sim::Hop::None);
-    CHECK(flight.y == doctest::Approx(kGround + 18.0f).epsilon(0.01));   // halfway up
-    CHECK(flight.surface_speed == doctest::Approx(18.0f).epsilon(0.01)); // 36 m in 2 s
-    CHECK(flight.velocity.y == doctest::Approx(18.0f).epsilon(0.01));
+    CHECK(flight.y == doctest::Approx(kGround + (kRoofTop / 2.0f)).epsilon(0.01)); // halfway up
+    CHECK(flight.surface_speed == doctest::Approx(kRoofTop / 2.0f).epsilon(0.01)); // in 2 s
+    CHECK(flight.velocity.y == doctest::Approx(kRoofTop / 2.0f).epsilon(0.01));
 
     fly_to(flight, 400.0);
     CHECK(flight.y == doctest::Approx(kRoof));

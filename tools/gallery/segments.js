@@ -98,7 +98,7 @@ function drawTop(canvas, blocks, trail, z0, z1, { across = 60, scale, horizontal
         else if (surface === "/") {
           rect(c0, c1, z, z + CIMES.rampLength, COLORS.ramp);
           rect(c0, c1, z + CIMES.rampLength, next, COLORS.roof);
-        } else if (surface === "1" || surface === "2") rect(c0, c1, z, next, COLORS.step);
+        } else if ("123".includes(surface)) rect(c0, c1, z, next, COLORS.step);
         else if (surface === "#") rect(lane + 0.1, lane + 0.9, z, z + 37, COLORS.tower);
         const object = { A: "mast", W: "tank", H: "heli", h: "load", G: "crane" }[thing];
         if (object) rect(lane + 0.25, lane + 0.75, z, z + 20, COLORS[object]);

@@ -16,7 +16,7 @@
  * error says the lot and the segment.
  */
 
-const SURFACES = ".=/12#";
+const SURFACES = ".=/123#";
 // A roof is written `==`, a ramp `//`: the second character repeats the
 // surface, nothing stands there.
 const THINGS = ".AWHhG#=/";

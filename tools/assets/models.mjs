@@ -114,6 +114,7 @@ export const MODELS = [
     variants: [
       { name: "a", params: { level: CIMES.steps[0] } },
       { name: "b", params: { level: CIMES.steps[1] } },
+      { name: "c", params: { level: CIMES.steps[2] } }, // C07 T7b: a fourth rise to a higher roof
     ],
   },
   {

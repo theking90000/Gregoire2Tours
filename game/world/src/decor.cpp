@@ -33,7 +33,8 @@ u8 standing_lanes(const World& world, f64 from, f64 to) noexcept {
                 case Surface::Roof:
                 case Surface::Ramp:
                 case Surface::LowStep:
-                case Surface::HighStep: end = next; break; // until the next row
+                case Surface::HighStep:
+                case Surface::TopStep: end = next; break; // until the next row
                 case Surface::Tower: end = z + kStandingDepth; break;
                 case Surface::Floor:
                     if (cell.thing != Thing::Mast) {

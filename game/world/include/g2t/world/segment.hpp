@@ -23,8 +23,9 @@ enum class Surface : u8 {
     Floor,    // `.`  the flight floor (the void and the low towers under it)
     Roof,     // `=`  a long building's roof, the upper floor (+36 m)
     Ramp,     // `/`  a long building's front: a slope from the floor to its roof
-    LowStep,  // `1`  the first step of a stair (+12 m)
-    HighStep, // `2`  its second step (+24 m)
+    LowStep,  // `1`  the first step of a stair (+11 m)
+    HighStep, // `2`  its second step (+22 m)
+    TopStep,  // `3`  its third step (+33 m)
     Tower,    // `#`  a tower that blocks the lane at every height (`##`)
 };
 
@@ -106,9 +107,10 @@ struct Segment {
 // The roof and the steps are checked against sim::Lanes: one truth.
 struct Heights {
     f32 cut         = 260.0f; // the towers' base, under the floor (in the height fog)
-    f32 roof        = 36.0f;  // Lanes::upper_height - Lanes::ground_height
-    f32 low_step    = 12.0f;  // a third of the roof
-    f32 high_step   = 24.0f;  // two thirds
+    f32 roof        = 44.0f;  // Lanes::upper_height - Lanes::ground_height
+    f32 low_step    = 11.0f;  // a quarter of the roof
+    f32 high_step   = 22.0f;  // a half
+    f32 top_step    = 33.0f;  // three quarters
     f32 ramp_length = 180.0f; // a ramp's slope, along z
     f32 duck_bottom = 14.5f;  // a helicopter's skids
     f32 load_bottom = 2.0f;   // a loaded helicopter's load

@@ -20,6 +20,13 @@ public:
     // 1 middle, 2 right) at `z`, in metres.
     [[nodiscard]] virtual f32 surface(i32 lane, f64 z) const noexcept = 0;
 
+    // How high the sides of lane `lane` are at `z` (C07 T7b): the surface
+    // itself, or more when it is to be climbed from its front only (a
+    // ramp's sides are walls up to its roof). A plane coming from the side
+    // off a lower surface runs into them; from a surface as high (a ramp
+    // beside a ramp) or higher (a roof), it does not.
+    [[nodiscard]] virtual f32 flank(i32 lane, f64 z) const noexcept { return surface(lane, z); }
+
 protected:
     Ground()                         = default;
     Ground(const Ground&)            = default;

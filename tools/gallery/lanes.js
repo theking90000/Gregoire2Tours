@@ -23,7 +23,7 @@ const poseY = (g, name) => poses(g).find((p) => p.name === name).y;
 const LABELS = {
   laneSpacing: ["Écart entre couloirs", "envergure de l'avion 46 m + marge"],
   groundHeight: ["Hauteur de roulage (centre de l'avion)", "au-dessus du sol porteur"],
-  upperHeight: ["Étage haut", "sur un toit (+36 m au-dessus du plancher)"],
+  upperHeight: ["Étage haut", "sur un toit (+44 m au-dessus du plancher)"],
   jumpHeight: ["Hauteur du saut", "au-dessus du sol quitté"],
   duckDepth: ["Profondeur du baissé", "sous la hauteur de roulage"],
   obstacleSpacing: ["Distance entre obstacles", "le long du parcours (vue seulement)"],

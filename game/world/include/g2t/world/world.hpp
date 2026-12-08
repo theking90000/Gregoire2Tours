@@ -188,6 +188,9 @@ public:
 
     // sim::Ground: the floor (0), a roof, a ramp, a step.
     [[nodiscard]] f32 surface(i32 lane, f64 z) const noexcept override;
+    // A ramp's and a stair's sides are walls up to the roof (C07 T7b): they
+    // are climbed from their front only.
+    [[nodiscard]] f32 flank(i32 lane, f64 z) const noexcept override;
     // sim::Obstacles: towers, masts, tanks, helicopters, crane jibs.
     [[nodiscard]] usize            gather(f64 from, f64 to, Seconds time,
                                           std::span<sim::Obstacle> out) const noexcept override;

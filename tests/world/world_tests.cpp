@@ -11,6 +11,7 @@
 #include <cmath>
 #include <format>
 #include <initializer_list>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -39,7 +40,7 @@ world::SegmentLibrary motifs() {
         },
         {
             "stairs",
-            "+0.5  .. == ..\n+0.5  .. 2. ..\n+1.0  .. 1. ..",
+            "+0.5  .. == ..\n+0.5  .. 3. ..\n+0.5  .. 2. ..\n+1.0  .. 1. ..",
             "calm",
             "normal",
             1,
@@ -227,15 +228,19 @@ TEST_CASE("world: roofs, ramps, steps and the end of a roof on the ground") {
         CHECK(world.surface(0, block.end + 600.0) == 0.0f);
     }
 
-    SUBCASE("a stair: 12, 24, then the roof") {
+    SUBCASE("a stair: 11, 22, 33, then the roof") {
         const std::array script{index_of(library, "stairs")};
         world.reset_script(script, 0.0);
         const world::Block& block = segment_block(world);
         const usize         first = block.junction_rows;
-        CHECK(world.surface(1, block.z(first) + 1.0) == doctest::Approx(roof / 3.0f));
-        CHECK(world.surface(1, block.z(first + 1) + 1.0) == doctest::Approx(2.0f * roof / 3.0f));
-        CHECK(world.surface(1, block.z(first + 2) + 1.0) == roof);
-        CHECK(world.surface(0, block.z(first + 2) + 1.0) == 0.0f);
+        CHECK(world.surface(1, block.z(first) + 1.0) == doctest::Approx(roof / 4.0f));
+        CHECK(world.surface(1, block.z(first + 1) + 1.0) == doctest::Approx(roof / 2.0f));
+        CHECK(world.surface(1, block.z(first + 2) + 1.0) == doctest::Approx(3.0f * roof / 4.0f));
+        CHECK(world.surface(1, block.z(first + 3) + 1.0) == roof);
+        CHECK(world.surface(0, block.z(first + 3) + 1.0) == 0.0f);
+        // Climbed from its front only: its sides are walls up to the roof.
+        CHECK(world.flank(1, block.z(first) + 1.0) == roof);
+        CHECK(world.flank(0, block.z(first) + 1.0) == 0.0f);
     }
 
     SUBCASE("a segment that starts on the roofs: a ramp in the junction") {
@@ -374,7 +379,7 @@ TEST_CASE("world: the simulation flies over its roofs and into its obstacles") {
 }
 
 // Two points the design left to T3 (questions 2 and 3), settled here.
-TEST_CASE("world: the plane rides up a stair of 12 m steps from the front, at any speed") {
+TEST_CASE("world: the plane rides up a stair of 11 m steps from the front, at any speed") {
     const world::SegmentLibrary library = motifs();
     const std::array            script{index_of(library, "stairs")};
     for (const f32 speed : {150.0f, 275.0f}) {
@@ -510,6 +515,168 @@ TEST_CASE("world: a duck a little early under a helicopter or a jib is no crash 
             CHECK(earliest < 1.0);
             CHECK(last <= 0.1);
         }
+    }
+}
+
+namespace {
+
+// Flies `world` with `commands`, step by step, up to `seconds`: the
+// contacts other than landings, the steps perched on a mast, whether the
+// plane ever rode on a roof.
+struct Ride {
+    std::vector<sim::Contact> bumps;
+    std::vector<Seconds>      perched; // times
+    bool                      on_roof = false;
+};
+
+Ride ride(world::World& world, std::span<const sim::TimedCommand> commands, Seconds seconds,
+          const sim::FlightSettings& flight) {
+    world.restart();
+    sim::Simulation simulation(1, flight, world.start_distance(), world.environment(),
+                               {.plane_box = testing::game_shapes().plane_box});
+    for (const sim::TimedCommand& command : commands) {
+        REQUIRE(simulation.push(command));
+    }
+    Ride       result;
+    const auto roof  = flight.lanes.upper_height;
+    const auto steps = static_cast<int>(std::lround(seconds / kStep));
+    for (int i = 0; i < steps; ++i) {
+        world.advance(simulation.current().flight.distance);
+        simulation.step(kStep);
+        const sim::State& state = simulation.current();
+        for (const sim::Contact& contact : state.contacts.view()) {
+            if (!contact.landed) {
+                result.bumps.push_back(contact);
+            }
+        }
+        if (state.flight.perch.active) {
+            result.perched.push_back(state.time);
+        }
+        const bool riding = state.flight.hop == sim::Hop::None && !state.flight.perch.active;
+        result.on_roof    = result.on_roof || (riding && state.flight.floor_y > roof - 0.5f);
+    }
+    return result;
+}
+
+[[nodiscard]] sim::FlightSettings at_speed(f32 speed) {
+    sim::FlightSettings flight;
+    flight.start_speed = speed;
+    flight.top_speed   = speed;
+    return flight;
+}
+
+// When the plane's centre reaches the segment's row `row` (from 0).
+[[nodiscard]] Seconds row_time(const world::World& world, usize row, f32 speed) {
+    const world::Block& block = segment_block(world);
+    return (block.z(block.junction_rows + row) - world.start_distance()) / static_cast<f64>(speed);
+}
+
+} // namespace
+
+TEST_CASE("world: no jump from the floor reaches a roof, from the front or the side (C07 T7b)") {
+    // The roof is over a jump's top from the floor: the belly tops out at
+    // 38.5 m, the roof is at 44 m.
+    const auto& lanes = kFlight.lanes;
+    const f32   belly =
+        lanes.ground_height + lanes.jump_height + testing::game_shapes().plane_box.min.y;
+    CHECK(lanes.upper_height - lanes.ground_height > belly + 4.0f);
+
+    const world::SegmentLibrary library = testing::test_library({
+        {"front", "+2.0  .. == ..\n+1.0  .. .. .."},                // a wall ahead in C
+        {"side", "+2.0  == .. ..\n+1.4  == .. ..\n+1.0  // .. .."}, // a roof beside C
+    });
+    for (const f32 speed : {150.0f, 275.0f}) {
+        CAPTURE(speed);
+        const sim::FlightSettings flight = at_speed(speed);
+        world::World              world(library, testing::game_shapes().table, flight);
+        u32                       tries = 0;
+        for (const std::string_view id : {"front", "side"}) {
+            CAPTURE(id);
+            const std::array script{index_of(library, id)};
+            world.reset_script(script, 0.0);
+            const Seconds row = row_time(world, 1, speed);
+            for (int step = 0; step < 60; ++step) {
+                const Seconds                  when = row - 1.5 + (step * 0.025);
+                std::vector<sim::TimedCommand> commands{{.command = Command::Up, .time = when}};
+                if (id == "side") {
+                    commands.push_back({.command = Command::Left, .time = when + 0.1});
+                }
+                const Ride jump = ride(world, commands, row + 2.5, flight);
+                CHECK_FALSE(jump.on_roof);
+                tries += 1;
+            }
+        }
+        CHECK(tries == 120);
+    }
+}
+
+TEST_CASE("world: from a mast, a jump reaches the roof that starts behind it (C07 T7b)") {
+    // The foothold: onto the mast with a first jump, then up onto the roof
+    // with a second, from its front (same lane) or its side (the next one).
+    const world::SegmentLibrary library = testing::test_library({
+        {"front", "+2.0  .. == ..\n+0.6  .. == ..\n+1.0  .. .A .."},
+        {"side", "+2.0  == .. ..\n+0.6  == .. ..\n+1.0  .. .A .."},
+    });
+    for (const f32 speed : {150.0f, 275.0f}) {
+        for (const std::string_view id : {"front", "side"}) {
+            CAPTURE(speed);
+            CAPTURE(id);
+            const sim::FlightSettings flight = at_speed(speed);
+            world::World              world(library, testing::game_shapes().table, flight);
+            const std::array          script{index_of(library, id)};
+            world.reset_script(script, 0.0);
+            const Seconds mast = row_time(world, 0, speed);
+            u32           up   = 0;
+            for (int first = 0; first < 40 && up == 0; ++first) {
+                const Seconds    onto = mast - 1.0 + (first * 0.025);
+                const std::array first_jump{
+                    sim::TimedCommand{.command = Command::Up, .time = onto},
+                };
+                const Ride perch = ride(world, first_jump, mast + 1.0, flight);
+                for (const Seconds when : perch.perched) {
+                    std::vector<sim::TimedCommand> commands{
+                        {.command = Command::Up, .time = onto},
+                        {.command = Command::Up, .time = when},
+                    };
+                    if (id == "side") {
+                        commands.push_back({.command = Command::Left, .time = when + 0.05});
+                    }
+                    const Ride jump = ride(world, commands, mast + 3.0, flight);
+                    up += jump.on_roof && jump.bumps.empty() ? 1 : 0;
+                }
+            }
+            CHECK(up > 0);
+        }
+    }
+}
+
+TEST_CASE("world: a ramp is climbed from its foot only, its sides are walls (C07 T7b)") {
+    // Beside a ramp, on the floor: moving onto it is a bump back, no crash;
+    // from the ramp beside it, at the same height, the plane rides across.
+    const world::SegmentLibrary library = testing::test_library({
+        {"ramp", "+1.4  == .. ..\n+1.0  // .. .."},
+        {"ramps", "+1.4  == == ..\n+1.0  // // .."},
+    });
+    for (const f32 speed : {150.0f, 275.0f}) {
+        CAPTURE(speed);
+        const sim::FlightSettings flight = at_speed(speed);
+        world::World              world(library, testing::game_shapes().table, flight);
+        const std::array          one{index_of(library, "ramp")};
+        world.reset_script(one, 0.0);
+        // Halfway up the ramp (the ramp is 180 m long).
+        const Seconds    half = row_time(world, 0, speed) + (90.0 / static_cast<f64>(speed));
+        const std::array left{sim::TimedCommand{.command = Command::Left, .time = half}};
+        const Ride       onto = ride(world, left, half + 1.0, flight);
+        REQUIRE(onto.bumps.size() == 1);
+        CHECK(onto.bumps[0].source == sim::ContactSource::Roof);
+        CHECK(onto.bumps[0].face == sim::Face::Side);
+        CHECK_FALSE(onto.on_roof);
+
+        const std::array two{index_of(library, "ramps")};
+        world.reset_script(two, 0.0);
+        const Ride across = ride(world, left, half + 3.0, flight);
+        CHECK(across.bumps.empty());
+        CHECK(across.on_roof);
     }
 }
 

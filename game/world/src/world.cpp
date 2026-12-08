@@ -46,7 +46,7 @@ constexpr f64 kMaxStretch = 1.25;
 
 [[nodiscard]] bool is_raised(Surface surface) noexcept {
     return surface == Surface::Roof || surface == Surface::Ramp || surface == Surface::LowStep ||
-           surface == Surface::HighStep;
+           surface == Surface::HighStep || surface == Surface::TopStep;
 }
 
 // How many lanes apart the nearest open lanes of two portals are.
@@ -488,9 +488,15 @@ void World::add_surface(Block& block, i32 lane, usize first, usize last) noexcep
         z += depth * stretch;
     };
 
-    if (surface == Surface::LowStep || surface == Surface::HighStep) {
+    if (surface == Surface::LowStep || surface == Surface::HighStep ||
+        surface == Surface::TopStep) {
         // A step's model, as many times as it takes, stretched to fit.
-        const u32  variant = surface == Surface::LowStep ? 0 : 1;
+        u32 variant = 2; // the third step
+        if (surface == Surface::LowStep) {
+            variant = 0;
+        } else if (surface == Surface::HighStep) {
+            variant = 1;
+        }
         const f64  depth   = step_depth_;
         const auto count   = std::max(1.0, std::round((end - z) / depth));
         const f64  stretch = (end - z) / (count * depth);
@@ -643,6 +649,17 @@ f32 World::surface(i32 lane, f64 z) const noexcept {
         return heights_.roof * saturate(along / heights_.ramp_length);
     }
     return heights_.height(cell.surface);
+}
+
+f32 World::flank(i32 lane, f64 z) const noexcept {
+    const Block* block = block_at(z);
+    if (block == nullptr || lane < 0 || lane >= sim::kLaneCount) {
+        return 0.0f;
+    }
+    const Surface kind = block->rows.at(block->row_at(z)).at(static_cast<usize>(lane)).surface;
+    const bool    front_only = kind == Surface::Ramp || kind == Surface::LowStep ||
+                               kind == Surface::HighStep || kind == Surface::TopStep;
+    return front_only ? heights_.roof : surface(lane, z);
 }
 
 usize World::gather(f64 from, f64 to, Seconds /*time*/,

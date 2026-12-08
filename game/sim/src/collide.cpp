@@ -114,7 +114,9 @@ void insert(std::array<ObstacleId, 4>& ids, ObstacleId id) noexcept {
 // The raised surfaces (Ground) of the lanes the plane's move crosses, as
 // boxes: a roof or a ramp higher than the plane's belly (give or take
 // step_tolerance) is solid, its flank a bump, its front a crash. Lower,
-// the plane rides onto it (C05).
+// the plane rides onto it (C05). Beside the lane the plane rides in, a
+// lane climbed from its front only (Ground::flank: a ramp, a stair) is a
+// wall up to its flank's top for a plane off a lower surface (C07 T7b).
 void add_raised_surfaces(Colliders& colliders, const Flight& before, const Flight& after,
                          Vec3d origin, u8 crossed, const Ground& ground,
                          const CollisionSettings& settings, const Lanes& lanes) noexcept {
@@ -123,11 +125,21 @@ void add_raised_surfaces(Colliders& colliders, const Flight& before, const Fligh
     const f64  back  = before.distance + static_cast<f64>(plane.min.z);
     const f64  front = after.distance + static_cast<f64>(plane.max.z);
     const f32  half  = 0.5f * lanes.lane_spacing;
+    const i32  own   = lane_at(before.sideways.value(), lanes);
     for (i32 lane = 0; lane < kLaneCount; ++lane) {
         if ((crossed & (1u << static_cast<u32>(lane))) == 0) {
             continue;
         }
-        const auto raised = [&](f64 z) { return ground.surface(lane, z) > belly; };
+        const auto side = [&](f64 z) {
+            const f32 surface = ground.surface(lane, z);
+            // Off the plane's own lane's surface there (a ramp beside a ramp
+            // rises with it).
+            if (lane == own || surface <= ground.surface(own, z) + settings.step_tolerance) {
+                return surface;
+            }
+            return std::max(surface, ground.flank(lane, z));
+        };
+        const auto raised = [&](f64 z) { return side(z) > belly; };
         f64        edge   = back - 1.0;
         if (!raised(back)) {
             if (!raised(front)) {
@@ -142,9 +154,8 @@ void add_raised_surfaces(Colliders& colliders, const Flight& before, const Fligh
             }
             edge = high;
         }
-        const f32 height =
-            std::max(ground.surface(lane, std::max(edge, back)), ground.surface(lane, front));
-        const auto x = static_cast<f32>(static_cast<f64>(lane_x(lane, lanes)) - origin.x);
+        const f32  height = std::max(side(std::max(edge, back)), side(front));
+        const auto x      = static_cast<f32>(static_cast<f64>(lane_x(lane, lanes)) - origin.x);
         const Vec3 low{x - half, -kRoofReach, static_cast<f32>(edge - origin.z)};
         const auto top = static_cast<f32>(static_cast<f64>(height) - origin.y);
         const auto far = static_cast<f32>(front - origin.z) + kRoofReach;

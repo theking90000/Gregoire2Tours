@@ -59,7 +59,7 @@ std::string rows_json(std::string_view grid) {
 } // namespace
 
 std::string segments_json(std::initializer_list<TestSegment> segments) {
-    std::string json  = R"({"version": 1, "world": {"cut": 260, "roof": 36, "steps": [12, 24],
+    std::string json  = R"({"version": 1, "world": {"cut": 260, "roof": 44, "steps": [11, 22, 33],
         "rampLength": 180, "duckBottom": 14.5, "loadBottom": 2}, "segments": [)";
     bool        first = true;
     for (const TestSegment& s : segments) {

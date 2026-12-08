@@ -32,7 +32,7 @@ test("lanes.hpp places lanes like lanes.mjs", () => {
 
 test("the plane's heights stay over the street and in order", () => {
   const ys = poses(LANES).map((p) => p.y);
-  expect(ys).toEqual([12, 18, 45, 54]);
+  expect(ys).toEqual([12, 18, 45, 62]);
   // Ducked, the wheels (7.75 m under the centre) stay off the street.
   expect(ys[0] - 7.75).toBeGreaterThan(3);
 });

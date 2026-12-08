@@ -59,6 +59,7 @@ export const LOT = [
       +1.2  == =A ==   ← un mât sur le toit du centre
       +0.6  == == ==   ← les toits voisins commencent : rester au centre
       +0.5  .. == ..
+      +0.5  .. 3. ..
       +0.5  .. 2. ..
       +1.0  .. 1. ..   ← l'escalier au centre
     `,
@@ -174,7 +175,7 @@ export const LOT = [
   },
   {
     id: "high-step",
-    idea: "un saut de côté sur un toit déjà commencé, ou rester en bas et sauter le mât",
+    idea: "se poser sur un mât pour sauter sur un toit qui commence (l'appui), ou rester en bas et sauter le mât",
     motifs: ["carrier", "high-step"],
     difficulty: 3,
     intensity: "steady",
@@ -182,8 +183,22 @@ export const LOT = [
     grid: `
       +1.2  == .. ..
       +1.0  == .A ##   ← sauter le mât, ou être déjà sur le toit
-      +1.0  == .. ..   ← le toit de gauche commence : sauter de côté dessus
-      +1.0  .. .h ..   ← la charge au centre
+      +0.6  == .. ..   ← le toit de gauche commence : depuis le mât, sauter dessus
+      +1.0  .A .h ..   ← la charge au centre ; un mât à gauche : s'y poser (l'appui)
+    `,
+  },
+  {
+    id: "foothold-roofs",
+    idea: "un mât au centre pour monter sur les toits d'un saut (l'appui), ou rester en bas à droite",
+    motifs: ["high-step", "roofs"],
+    difficulty: 3,
+    intensity: "steady",
+    reaction: "normal",
+    grid: `
+      +1.0  == == ..
+      +1.2  =A == ..   ← sur les toits : un mât à gauche
+      +0.6  == == ..   ← les toits G et C commencent : depuis le mât, sauter dessus
+      +1.0  .. .A ..   ← un mât au centre : s'y poser (l'appui), ou passer à droite
     `,
   },
   {

@@ -21,10 +21,11 @@ struct Lanes {
     // wheels about 10 m up.
     f32 ground_height = 18.0f;
     // The upper floor: the riding height on a roof (C07: a roof is
-    // upper_height - ground_height, 36 m, above the floor).
-    f32 upper_height = 54.0f;
-    // A jump's top, above the surface it left: over the low buildings,
-    // onto the test roof from the side (raised from 24 m in C06 T5).
+    // upper_height - ground_height, 44 m, above the floor: out of a jump's
+    // reach from the floor, in reach from a mast, C07 T7b).
+    f32 upper_height = 62.0f;
+    // A jump's top, above the surface it left: over the masts (raised from
+    // 24 m in C06 T5).
     f32 jump_height = 27.0f;
     // A duck's bottom, under the riding height: wheels about 4 m up.
     f32 duck_depth = 6.0f;
