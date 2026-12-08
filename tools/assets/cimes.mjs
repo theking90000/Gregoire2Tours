@@ -33,7 +33,8 @@ export const CIMES = {
   // tops and bottoms, in metres above it (A2).
   mastTop: 25, // A: to jump over
   waterTankTop: 22, // W: to jump over
-  duckBottom: 14.5, // H, G: to duck under (the plane ducked tops at 11.4 m)
+  duckBottom: 14.5, // H, G: to duck under (the plane ducked tops at 11.4 m);
+  // H's helicopter, over its hanging module, tops a jump: about +43 m (C07 T6)
   loadBottom: 2, // h: a helicopter's load, to jump over
 };
 

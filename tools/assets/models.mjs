@@ -283,13 +283,15 @@ export const MODELS = [
     ],
   },
   {
-    // `H`: a helicopter hovering high, to duck under.
+    // `H`: a helicopter hovering high with a tall module hanging under it:
+    // duck under the module; the helicopter tops a jump (C07 T6).
     id: "obstacle.helicopter",
     category: "obstacle",
     essential: false,
     family: "helicopter",
-    // The cabin and the skids, not the blades nor the tail.
-    collision: helicopterCollision({}),
+    params: { load: "module" },
+    // The module, its slings, the cabin and the skids; not the blades nor the tail.
+    collision: helicopterCollision({ load: "module" }),
     variants: [
       { name: "a", params: {} },
       { name: "b", params: { body: "obstacle.yellow", stripe: "cimes.graphite" } },
@@ -301,7 +303,7 @@ export const MODELS = [
     category: "obstacle",
     essential: false,
     family: "helicopter",
-    params: { load: true },
-    collision: helicopterCollision({ load: true }),
+    params: { load: "panel" },
+    collision: helicopterCollision({ load: "panel" }),
   },
 ];

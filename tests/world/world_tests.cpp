@@ -415,6 +415,52 @@ TEST_CASE("world: falling onto a mast from below the floor is landing on it") {
     CHECK(landed > 0);
 }
 
+TEST_CASE("world: a lone helicopter is ducked under, never jumped over (C07 T6)") {
+    // Its highest box tops the belly at a jump's top with a margin.
+    const view::CollisionShapes& shapes = testing::game_shapes();
+    const auto                   shape  = shapes.table.find(world::models::kHelicopter);
+    REQUIRE(shape.has_value());
+    const f32 top = shapes.table.bounds(shape.value_or(0)).max.y + 14.5f; // over the surface
+    const f32 belly =
+        kFlight.lanes.ground_height + kFlight.lanes.jump_height + shapes.plane_box.min.y;
+    CHECK(top > belly + 3.0f);
+
+    const world::SegmentLibrary library = testing::test_library({
+        {"helicos", "+1.0  .H .H .H", "soutenu", "normal", 1, "helicos"},
+    });
+    const std::array            script{index_of(library, "helicos")};
+    for (const f32 speed : {150.0f, 275.0f}) {
+        CAPTURE(speed);
+        sim::FlightSettings flight;
+        flight.start_speed = speed;
+        flight.top_speed   = speed;
+        world::World world(library, shapes.table, flight);
+        world.reset_script(script, 0.0);
+        const world::Block& block = segment_block(world);
+        const Seconds       row =
+            (block.z(block.junction_rows) - world.start_distance()) / static_cast<f64>(speed);
+        u32 jumped = 0;
+        u32 ducked = 0;
+        for (int step = 0; step < 60; ++step) {
+            const Seconds when = row - 1.2 + (step * 0.02);
+            world.reset_script(script, 0.0);
+            jumped += fly(world, {{.command = Command::Up, .time = when}}, row + 2.0, flight)
+                              .contacts.empty()
+                          ? 1
+                          : 0;
+            world.reset_script(script, 0.0);
+            ducked += fly(world, {{.command = Command::Down, .time = when}}, row + 2.0, flight)
+                              .contacts.empty()
+                          ? 1
+                          : 0;
+        }
+        MESSAGE(
+            std::format("at {:.0f} m/s, jumps over: {}, ducks under: {}", speed, jumped, ducked));
+        CHECK(jumped == 0);
+        CHECK(ducked > 0);
+    }
+}
+
 TEST_CASE("rules: a game in the world, and a new game in a new world") {
     const world::SegmentLibrary rests = testing::test_library({
         {"rien", "+2.0  .. .. ..", "calme", "normal", 1, "respiration"},

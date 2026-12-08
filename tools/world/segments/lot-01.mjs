@@ -80,7 +80,7 @@ export const LOT = [
     id: "slalom-helicos",
     idea: "se baisser sous les hélicos, puis le slalom entre les tours",
     motifs: ["helicos", "slalom"],
-    difficulty: 2,
+    difficulty: 3,
     intensity: "soutenu",
     reaction: "serré",
     grid: `
@@ -219,7 +219,7 @@ export const LOT = [
     id: "double-vague",
     idea: "sauter, se baisser, sauter : la vague et sa réplique",
     motifs: ["vague", "barriere"],
-    difficulty: 3,
+    difficulty: 4,
     intensity: "intense",
     reaction: "serré",
     grid: `

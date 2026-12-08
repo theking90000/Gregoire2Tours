@@ -187,7 +187,7 @@ même hauteur partout.
 | `==` | **Toit** (immeuble allongé) | un couloir, sur une longueur | surface à +36 m | y monter (rampe, escalier, saut de côté) ou l'éviter ; de face par le bas = crash | immeuble allongé : sections de 60 à 120 m mises bout à bout, dessus clair balisé |
 | `A` | **Tour télécom** (mât trapu) | sort d'une tour basse, ou posée sur un toit | cabine à +20 m, pointe à +25 m | **sauter** ; retomber dessus = se poser (C06) | pylône trapu de 18 à 24 m de large au pied, bandes rouges et blanches, grosses paraboles |
 | `W` | **Château d'eau** | sur un toit seulement | sommet à +22 m | **sauter** | grosse cuve rouge de 22 m de large sur quatre pieds épais |
-| `H` | **Hélicoptère** (seul, en stationnaire) | au-dessus d'un couloir | patins à +14,5 m | **se baisser** (ou changer de couloir) | hélico trapu (cabine de 11 m, rotor de 31 m, à peu près un couloir), nez vers l'avion |
+| `H` | **Hélicoptère** (seul, en stationnaire) | au-dessus d'un couloir | bas de sa charge à +14,5 m, haut de la cabine vers +43 m (T6 : ne se saute plus) | **se baisser** (ou changer de couloir) | hélico trapu (cabine de 11 m, rotor de 31 m, à peu près un couloir), nez vers l'avion ; sous lui pend un gros **module technique** de 24 m de large et 12 m de haut, bas rayé jaune et noir |
 | `h` | **Hélicoptère porteur** | au-dessus d'un couloir, sa charge pend à hauteur de vol | charge de +2 à +11 m, haut de la cabine vers +27 m | **sauter** ou changer de couloir | le même hélico, sa charge : un panneau de façade de 30 m de large |
 | `G` | **Flèche de grue** | une grue de chantier haute dont le mât monte du brouillard au bord de la grille ; sa flèche traverse un ou deux couloirs | bas à +14,5 m | **se baisser** (ou changer de couloir) | grue à tour, jaune, flèche épaisse et lisible |
 
@@ -671,7 +671,7 @@ toits, rythme) ; aucun tronçon n'est recopié d'un jeu existant.
   | `obstacle.roof-mast` | 1 | `A` sur un toit : la même, 18 m au pied, boîte jusqu'à +20 m |
   | `obstacle.water-tank` | 1 | `W` : château d'eau sur un toit, 22 m de large, sommet +22 m |
   | `obstacle.tower-crane` | 2 (un ou deux couloirs) | `G` : grue de chantier, mât hors de la grille, flèche épaisse (3,5 m) dont le dessous est à +14,5 m |
-  | `obstacle.helicopter` | 2 couleurs | `H` : patins à +14,5 m, rotor de 31 m ; boîte = cabine et patins (17 m de profondeur), pas les pales ni la queue |
+  | `obstacle.helicopter` | 2 couleurs | `H` : rotor de 31 m ; (T6) un module technique suspendu de +14,5 à +27,7 m, l'hélico au-dessus jusqu'à +43 m ; boîtes = module, élingues, cabine et patins, pas les pales ni la queue |
   | `obstacle.helicopter-load` | 1 | `h` : panneau de 30 m de large de +2 à +11 m sous l'hélico ; boîtes jusqu'à +27 m, 17 m de profondeur |
 
 #### B9. Tests prévus
@@ -911,10 +911,8 @@ auto one = world::check_segments(library, shapes, script, 275.0f);      // un tr
     plus une décision par `tr`) laisse le joueur anticiper, et nos écarts sont assez
     longs. Pour mesurer un vrai préavis, il faudrait n'autoriser une décision qu'une
     fois l'obstacle visible ou la manœuvre précédente finie (à voir en T7) ;
-  - **un hélicoptère `H` se saute** : le haut de la cabine est vers +27 m et le ventre
-    au sommet d'un saut à 38,5 m. Le chemin le plus simple de la vague est donc « sauter,
-    sauter » plutôt que « sauter, se baisser ». C'est un choix de jeu (ou des hélicos
-    plus hauts, ou une vague `A` puis `G`) ;
+  - ~~un hélicoptère `H` se saute~~ : réglé en T6 (l'hélico porte un module suspendu,
+    son sommet est vers +43 m, au-dessus du ventre au sommet d'un saut, 38,5 m) ;
   - la formule de la difficulté estimée (ci-dessus).
 
 **Points de la conception tranchés par les tests (T3)** :

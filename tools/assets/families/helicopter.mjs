@@ -2,13 +2,16 @@
  * helicopter — an invented helicopter hovering still (C07, decision 17),
  * drawn like a game prop (T2 review): a big round-shouldered cabin, thick
  * skids, a fat tail, a rotor as wide as a lane. It takes the balloons' roles
- * in the world of peaks. Alone (`H`), it hovers high: the plane ducks under
- * its skids. Carrying a load (`h`, `load: true`), a glass facade panel for a
- * tower under construction hangs under it at the plane's riding height: the
- * plane jumps over it.
+ * in the world of peaks. Both carry a load for a tower under construction:
+ *   - `load: "module"` (`H`): a tall rooftop machine module hangs high, its
+ *     bottom (hazard stripes) above the ducked plane, the helicopter well
+ *     above a jump's top (C07 T6: no longer jumped over): duck under it;
+ *   - `load: "panel"` (`h`): a glass facade panel hangs at the plane's
+ *     riding height: jump over it;
+ *   - `load: "none"`: the helicopter alone.
  *
- * collision(params): the cabin and the skids (the load included), not the
- * thin rotor blades nor the tail, in the model's coordinates.
+ * collision(params): the cabin and the skids, the load and its slings, not
+ * the thin rotor blades nor the tail, in the model's coordinates.
  *
  * Metres, base centred at the origin (the skids, or the load's bottom),
  * nose towards +z.
@@ -18,10 +21,13 @@ import { beam, box, cylinder, merge, recentredBoxes, repeat } from "../modeling/
 export const DEFAULTS = {
   body: "obstacle", // main colour
   stripe: "obstacle.white",
-  load: false, // a facade panel hanging under it
+  load: "none", // what hangs under it: "none", "panel" or "module"
   loadHeight: 8, // the panel, from its bottom (the model's base) up
   loadWidth: 30,
-  cable: 3.5, // from the panel's top to the skids
+  moduleWidth: 24, // the module: tall enough that the helicopter above
+  moduleHeight: 12, // tops a jump (cimes.mjs: helicopterTop)
+  moduleDepth: 9,
+  cable: 3.5, // from the load's top to the skids
 };
 
 const ROTOR = 15; // blade length from the axis: a 30 m disc
@@ -72,22 +78,61 @@ function panel(p) {
   );
 }
 
+/**
+ * A rooftop machine module on its way to a tower: a steel box with louvres,
+ * yellow corner posts, a lifting frame on top and hazard stripes along its
+ * bottom edge (what the plane ducks under).
+ */
+function machineModule(p) {
+  const w = p.moduleWidth, h = p.moduleHeight, d = p.moduleDepth;
+  const stripes = 6;
+  return merge(
+    box({ size: [w, h, d], color: "cimes.slate", bottom: "cimes.graphite", top: "cimes.graphite" }),
+    // Louvre bands on the faces.
+    repeat(Math.floor((h - 4) / 1.6), (i) => box({ size: [w - 4, 0.5, d + 0.3], at: [0, 3.2 + i * 1.6, 0], color: "cimes.graphite", top: false })),
+    // Hazard stripes along the bottom: the edge to duck under.
+    repeat(stripes, (i) => box({
+      size: [w / stripes + 0.02, 1.6, d + 0.4],
+      at: [-w / 2 + (i + 0.5) * (w / stripes), 0, 0],
+      color: i % 2 ? "cimes.graphite" : "obstacle.yellow",
+      bottom: i % 2 ? "cimes.graphite" : "obstacle.yellow",
+    })),
+    // Yellow corner posts and the lifting frame.
+    [-1, 1].flatMap((sx) => [-1, 1].map((sz) =>
+      box({ size: [1.4, h, 1.4], at: [sx * (w / 2 - 0.5), 0, sz * (d / 2 - 0.5)], color: "obstacle.yellow", top: "obstacle.yellow" }))),
+    box({ size: [w + 1, 1.2, d + 1], at: [0, h, 0], color: "obstacle.yellow", bottom: "obstacle.yellow" }),
+  );
+}
+
 function parts(params) {
   const p = { ...DEFAULTS, ...params };
   const cabin = (y0) => ({ min: [-6.5, y0, -8], max: [6.5, y0 + CABIN.y + CABIN.h + 2.2, 9] });
-  if (!p.load) return { mesh: helicopter(p), boxes: [cabin(0)] };
-  const skids = p.loadHeight + 1.2 + p.cable;
+  if (p.load === "none") return { mesh: helicopter(p), boxes: [cabin(0)] };
+  if (p.load !== "panel" && p.load !== "module") throw new Error(`helicopter: unknown load "${p.load}"`);
+  const module = p.load === "module";
+  const top = (module ? p.moduleHeight : p.loadHeight) + 1.2; // the lifting frame's top
+  const half = (module ? p.moduleWidth : p.loadWidth) / 2;
+  const skids = top + p.cable;
   const hook = [0, skids + 1, 0];
+  const slings = module
+    ? [-1, 1].flatMap((sx) => [-1, 1].map((sz) => [sx * (half - 2), top, sz * (p.moduleDepth / 2 - 1)]))
+    : [-1, 1].map((s) => [s * (half - 3), top, 0]);
   return {
     mesh: merge(
-      panel(p),
-      [-1, 1].map((s) => beam([s * (p.loadWidth / 2 - 3), p.loadHeight + 1.2, 0], hook, { width: 0.5, color: "metal" })),
+      module ? machineModule(p) : panel(p),
+      slings.map((from) => beam(from, hook, { width: 0.5, color: "metal" })),
       helicopter(p).translate([0, skids, 0]),
     ),
-    boxes: [
-      { min: [-p.loadWidth / 2, 0, -2], max: [p.loadWidth / 2, p.loadHeight + 1.2, 2] }, // the panel
-      cabin(skids),
-    ],
+    boxes: module
+      ? [
+        { min: [-half, 0, -p.moduleDepth / 2], max: [half, top, p.moduleDepth / 2] }, // the module
+        { min: [-half + 2, top, -2], max: [half - 2, skids + 1, 2] }, // the slings
+        cabin(skids),
+      ]
+      : [
+        { min: [-half, 0, -2], max: [half, top, 2] }, // the panel
+        cabin(skids),
+      ],
   };
 }
 
