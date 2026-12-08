@@ -228,3 +228,4 @@ Choix faits pendant le chantier :
   `forced_segment` plutôt que `reset_script` (décision 13). Décisions 10, 12 et 13 à
   confirmer par l'utilisateur. Le rendu du compteur n'a pas pu être vu par l'agent
   (capture d'écran refusée par macOS ; ce sera T5) : à juger à la pause.
+- 2026-12-08 — Pause après T2 : l'utilisateur valide l'affichage du compteur sur iPhone (60 images/s sans toucher l'écran). Le lag au swipe ne semble exister que dans la version **installée** sur l'écran d'accueil (mode « standalone »), pas dans Safari. Décisions 10 à 13 et touches du ralenti (AZERTY) encore à confirmer.
