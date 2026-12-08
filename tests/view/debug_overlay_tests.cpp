@@ -28,3 +28,8 @@ TEST_CASE("debug overlay: about 12 points a glyph, in whole pixels") {
     CHECK(view::debug_text_scale(3.0f) == 5.0f); // 40 px
     CHECK(view::debug_text_scale(0.25f) == 1.0f);
 }
+
+TEST_CASE("debug overlay: a formatted line, cut when too long") {
+    CHECK(view::text_line("touch {:.0f}/{:.0f} ms", 4.2, 12.0).view() == "touch 4/12 ms");
+    CHECK(view::text_line("{:>60}", "x").view().size() == view::TextLine::kSize);
+}

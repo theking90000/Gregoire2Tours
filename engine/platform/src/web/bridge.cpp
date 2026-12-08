@@ -95,6 +95,51 @@ EM_JS(void, g2t_loading_event, (const char* type, double progress, const char* m
     const detail = { progress: progress, message: UTF8ToString(message, length) };
     window.dispatchEvent(new CustomEvent(UTF8ToString(type), { detail: detail }));
 });
+// The page around the game (C19 T3): touch delivery delays, scrolls,
+// visual viewport changes. Passive listeners that only count: they never
+// change how the page or the game handle an event.
+EM_JS(void, g2t_watch_page, (), {
+    if (Module["g2tPage"]) {
+        return;
+    }
+    const page = { last: 0, worst: 0, scrolls: 0, viewport: 0 };
+    Module["g2tPage"] = page;
+    const touch = (event) => {
+        // Some engines stamp events in epoch milliseconds.
+        const stamp = event.timeStamp;
+        const delay = stamp > 1e12 ? Date.now() - stamp : performance.now() - stamp;
+        page.last = delay;
+        page.worst = Math.max(page.worst, delay);
+    };
+    const options = { capture: true, passive: true };
+    for (const type of ["touchstart", "touchmove", "touchend", "touchcancel"]) {
+        window.addEventListener(type, touch, options);
+    }
+    document.addEventListener("scroll", () => { page.scrolls += 1; }, options);
+    if (window.visualViewport) {
+        const moved = () => { page.viewport += 1; };
+        window.visualViewport.addEventListener("resize", moved);
+        window.visualViewport.addEventListener("scroll", moved);
+    }
+});
+// 0: last delay, 1: worst delay (then reset), 2: scrolls, 3: viewport
+// changes, 4: scroll position, 5: standalone.
+EM_JS(double, g2t_page_value, (int which), {
+    const page = Module["g2tPage"];
+    if (!page) {
+        return 0;
+    }
+    switch (which) {
+    case 0: return page.last;
+    case 1: { const worst = page.worst; page.worst = 0; return worst; }
+    case 2: return page.scrolls;
+    case 3: return page.viewport;
+    case 4: return window.scrollY || document.documentElement.scrollTop || 0;
+    case 5: return (navigator.standalone === true ||
+                    window.matchMedia("(display-mode: standalone)").matches) ? 1 : 0;
+    default: return 0;
+    }
+});
 // clang-format on
 // NOLINTEND
 
@@ -140,6 +185,21 @@ void loading_failed(std::string_view message) noexcept {
     g2t_loading_event("g2t:error", 0.0, message.data(), static_cast<int>(message.size()));
 }
 
+void watch_page() noexcept {
+    g2t_watch_page();
+}
+
+PageReadings read_page() noexcept {
+    return {
+        .touch_delay_ms       = g2t_page_value(0),
+        .touch_delay_worst_ms = g2t_page_value(1),
+        .scrolls              = static_cast<u32>(g2t_page_value(2)),
+        .viewport_changes     = static_cast<u32>(g2t_page_value(3)),
+        .scroll_y             = static_cast<f32>(g2t_page_value(4)),
+        .standalone           = g2t_page_value(5) != 0.0,
+    };
+}
+
 void log_viewport() noexcept {
     g2t_log_viewport(g2t_canvas_hidden(0), g2t_canvas_hidden(1), g2t_canvas_hidden(2),
                      g2t_canvas_hidden(3));
@@ -162,6 +222,13 @@ SafeArea safe_area_css() noexcept {
 }
 
 void log_viewport() noexcept {
+}
+
+void watch_page() noexcept {
+}
+
+PageReadings read_page() noexcept {
+    return {};
 }
 
 void loading_progress(f32 /*fraction*/) noexcept {

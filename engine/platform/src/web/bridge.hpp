@@ -1,6 +1,7 @@
 #pragma once
 
 #include <g2t/platform/display.hpp>
+#include <g2t/platform/page.hpp>
 
 #include <string_view>
 
@@ -41,5 +42,9 @@ void log_viewport() noexcept;
 void loading_progress(f32 fraction) noexcept;
 void loading_done() noexcept;
 void loading_failed(std::string_view message) noexcept;
+
+// platform::watch_page() and read_page() (C19 T3).
+void         watch_page() noexcept;
+PageReadings read_page() noexcept;
 
 } // namespace g2t::platform::web

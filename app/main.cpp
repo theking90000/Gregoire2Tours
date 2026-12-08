@@ -7,10 +7,12 @@
 #include <g2t/gfx/device.hpp>
 #include <g2t/input/event.hpp>
 #include <g2t/input/multi_tap.hpp>
+#include <g2t/input/touch_timing.hpp>
 #include <g2t/platform/app.hpp>
 #include <g2t/platform/display.hpp>
 #include <g2t/platform/file.hpp>
 #include <g2t/platform/loading_screen.hpp>
+#include <g2t/platform/page.hpp>
 #include <g2t/rules/game.hpp>
 #include <g2t/sim/controls.hpp>
 #include <g2t/sim/simulation.hpp>
@@ -209,7 +211,12 @@ public:
         }
     }
 
-    void init() override { graphics_.emplace(options_.perf || options_.debug); }
+    void init() override {
+        graphics_.emplace(options_.perf || options_.debug);
+        if (options_.perf) {
+            platform::watch_page(); // the swipe lag on iPhone (C19 T3)
+        }
+    }
 
     void frame(Seconds frame_time, Seconds now, const input::EventQueue& events) override {
         const Seconds interval = frame_interval(frame_time, now);
@@ -229,12 +236,20 @@ public:
         const Seconds sim_end =
             game_time + static_cast<Seconds>(steps) * clock_.step() + clock_.accumulated();
         command_clock_.begin_frame(now, sim_begin, sim_end);
+        measure_touches(now);
 
         for (const input::Event& event : events) {
+            if (options_.perf) {
+                touch_timing_.feed(event);
+            }
             if (debug_input(event)) {
                 continue; // the debug tools' own: never a game command
             }
-            if (const auto command = controls_.feed(event); command && game_) {
+            const auto command = controls_.feed(event);
+            if (command && options_.perf) {
+                touch_timing_.gesture(event);
+            }
+            if (command && game_) {
                 const Seconds time = command_clock_.to_sim_time(event.time);
                 if constexpr (kLogInput) {
                     log::info("command {:.3f} {} (game {:.3f})", event.time, sim::name(*command),
@@ -344,8 +359,13 @@ private:
         if (!overlay) {
             return;
         }
-        std::array<std::string_view, 2> lines{};
+        std::array<std::string_view, 5> lines{};
         usize                           count = 0;
+        if (perf_shown_) {
+            for (const view::TextLine& line : touch_lines_) {
+                lines.at(count++) = line.view();
+            }
+        }
         if (options_.debug) {
             lines.at(count++) = kDebugHelp;
             if (!time_.normal()) {
@@ -354,6 +374,35 @@ private:
         }
         overlay->draw(perf_shown_ ? &scene.stats().live() : nullptr, std::span(lines).first(count),
                       platform::safe_rect(), platform::framebuffer_size(), platform::pixel_scale());
+    }
+
+    // The touch measures under the counter (C19 T3: the swipe lag on
+    // iPhone). See the C19 sheet, « Interfaces », to read them.
+    void measure_touches(Seconds now) {
+        ++frames_;
+        if (!options_.perf) {
+            return;
+        }
+        touch_timing_.begin_frame(now);
+        const platform::PageReadings page = platform::read_page();
+        if (now - page_window_start_ >= input::TouchTiming::kWindow) {
+            page_worst_.at(1)  = page_worst_.at(0);
+            page_worst_.at(0)  = 0.0;
+            page_window_start_ = now;
+        }
+        page_worst_.at(0)    = std::max(page_worst_.at(0), page.touch_delay_worst_ms);
+        const f64 page_worst = std::max(page_worst_.at(0), page_worst_.at(1));
+
+        const input::TouchReading touch = touch_timing_.reading();
+        touch_lines_.at(0) = view::text_line("touch {:.0f}/{:.0f} wait {:.0f}/{:.0f} ms b{}/{}",
+                                             page.touch_delay_ms, page_worst, touch.wait_ms,
+                                             touch.wait_ms_worst, touch.burst, touch.burst_worst);
+        touch_lines_.at(1) = view::text_line("swipe {:.0f}/{:.0f} ms {}mv y{:.0f}%",
+                                             touch.gesture_ms, touch.gesture_ms_worst,
+                                             touch.gesture_moves, touch.gesture_start_y * 100.0f);
+        touch_lines_.at(2) = view::text_line(
+            "scr{} vv{} y{:.0f} foc{}{} #{}", page.scrolls, page.viewport_changes, page.scroll_y,
+            touch.focus_losses, page.standalone ? " PWA" : "", frames_);
     }
 
     // The line under the debug keys' help when time is not normal.
@@ -496,10 +545,15 @@ private:
     sim::Controls                        controls_;
     InputLog                             input_log_;
     // The debug tools (C19).
-    input::MultiTap        multi_tap_;
-    bool                   perf_shown_ = options_.perf;
-    TimeControl            time_;
-    std::optional<Seconds> last_frame_start_;
+    input::MultiTap               multi_tap_;
+    input::TouchTiming            touch_timing_;
+    std::array<view::TextLine, 3> touch_lines_{};
+    std::array<f64, 2>            page_worst_{}; // this window's and the previous one's
+    Seconds                       page_window_start_ = 0.0;
+    u64                           frames_     = 0; // drawn so far: a frozen screen shows a jump
+    bool                          perf_shown_ = options_.perf;
+    TimeControl                   time_;
+    std::optional<Seconds>        last_frame_start_;
 
     platform::FileLoader    files_;
     assets::Library         library_{files_};

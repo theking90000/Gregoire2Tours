@@ -6,9 +6,13 @@
 #include <g2t/gfx/debug_text.hpp>
 #include <g2t/view/render_stats.hpp>
 
+#include <algorithm>
 #include <array>
+#include <cstddef>
+#include <format>
 #include <span>
 #include <string_view>
+#include <utility>
 
 namespace g2t::view {
 
@@ -34,6 +38,29 @@ struct PerfText {
 };
 
 [[nodiscard]] PerfText format_perf(const RenderLive& live) noexcept;
+
+// One line of debug text, formatted without allocating; cut when too long.
+//
+//     const TextLine line = text_line("touch {:.0f} ms", delay);
+//     overlay.draw(..., {line.view()}, ...);
+struct TextLine {
+    static constexpr usize kSize = 48;
+
+    std::array<char, kSize> chars{};
+    usize                   size = 0;
+
+    [[nodiscard]] std::string_view view() const noexcept { return {chars.data(), size}; }
+};
+
+template <typename... Args>
+[[nodiscard]] TextLine text_line(std::format_string<Args...> format, Args&&... args) noexcept {
+    TextLine   line;
+    const auto result =
+        std::format_to_n(line.chars.data(), static_cast<std::ptrdiff_t>(line.chars.size()), format,
+                         std::forward<Args>(args)...);
+    line.size = std::min(static_cast<usize>(result.size), line.chars.size());
+    return line;
+}
 
 // How many times the 8-pixel font is scaled, for a screen of `pixel_scale`
 // framebuffer pixels per point: about 12 points a glyph, whole pixels.

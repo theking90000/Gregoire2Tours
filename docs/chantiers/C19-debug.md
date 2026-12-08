@@ -165,6 +165,68 @@ Choix faits pendant le chantier :
   variantes des modèles.
 - `input::Key::LeftBracket`, `RightBracket` (touches physiques `[` et `]`).
 
+### Mesures du lag au swipe (T3)
+
+Avec `--perf` / `?perf=1`, trois lignes de plus sous le compteur (« dernier / pire » ;
+le pire couvre les 5 à 10 dernières secondes) :
+
+```
+touch 4/12 wait 9/16 ms b3/6
+swipe 80/140 ms 5mv y82%
+scr0 vv0 y0 foc0 PWA #12345
+```
+
+- `touch A/B` : retard de livraison des événements tactiles à la page, de
+  `Event.timeStamp` au moment où la page les traite (écouteurs passifs posés par
+  `bridge.cpp`). Gros : iOS a retenu le toucher avant de le donner à la page.
+- `wait C/D ms` : attente des événements tactiles dans le jeu jusqu'à l'image qui les
+  traite (de l'heure de réception à l'image ; la commande s'applique dans cette image
+  ou la suivante).
+- `bE/F` : événements tactiles reçus dans une seule image. Beaucoup d'un coup
+  (> 3–4) : ils sont arrivés en paquet, donc en retard.
+- `swipe G/H ms` : du doigt posé à l'événement qui déclenche le swipe (sur les heures
+  de réception). `Nmv` : mouvements reçus entre les deux ; `y%` : hauteur où le doigt
+  s'est posé (0 % en haut). Un temps très court avec beaucoup de mouvements = paquet
+  retardé ; un retard seulement quand `y` est près du bas = zone des gestes système
+  (indicateur d'accueil).
+- `scrN` : défilements de la page ou d'un élément ; `vvN` : changements du visual
+  viewport ; `yN` : position de défilement de la page (doit rester 0) ; `focN` : pertes
+  de focus (une perte de focus met le jeu en pause) ; `PWA` : version installée
+  (display-mode standalone) ; `#N` : numéro d'image dessinée.
+- **Gel de la composition (hypothèse b)** : invisible pour le jeu (`requestAnimationFrame`
+  continue, rien ne dit que l'image n'est pas montrée). Le numéro `#N` sert à le voir :
+  filmer l'écran de l'iPhone (enregistrement d'écran) et regarder image par image.
+  Pendant un gel, si `#N` saute ensuite de plusieurs dizaines, le jeu dessinait mais iOS
+  ne montrait pas (composition figée) ; si `#N` repart sans saut alors que la scène
+  était figée, c'est le jeu qui a calé.
+- API : `platform::watch_page()`, `read_page()` → `PageReadings`
+  (`g2t/platform/page.hpp`, zéro en natif) ; `input::TouchTiming` → `TouchReading`
+  (`g2t/input/touch_timing.hpp`) ; `view::TextLine`, `text_line(format, …)` : une ligne
+  de texte formatée sans allocation (`g2t/view/debug_overlay.hpp`).
+
+### Pistes de correction à essayer (T3, temporaire)
+
+`?touchfix=` (liste séparée par des virgules) ; un petit menu de liens en haut à droite
+passe de l'une à l'autre sans quitter l'app installée (`aucun`, `prevent`, `noextra`,
+`fixed`, `tous`). À retirer une fois la cause trouvée.
+
+- `prevent` : `preventDefault()` sur `touchstart` / `touchmove` / `touchend` de toute la
+  page (écouteurs `passive: false`), pas seulement du canvas (sokol).
+- `noextra` : canvas à la hauteur de l'écran (`100lvh`) au lieu de `100lvh + 4rem` en
+  portrait sur iOS : ces 4 rem passent sous la barre flottante de Safari, mais dans
+  l'app installée il n'y a pas de barre et la page dépasse alors de l'écran.
+- `fixed` : `html` et `body` en `position: fixed` (sans risque de teinte des barres
+  dans l'app installée, qui n'en a pas ; à ne pas garder pour Safari, C21).
+
+Relevé de la coque (ce qui diffère dans l'app installée) : pas de `start_url` dans le
+manifeste (iOS ouvre l'adresse utilisée à l'installation, paramètres compris) ; pas de
+meta `apple-mobile-web-app-capable` ni `apple-mobile-web-app-status-bar-style` (le
+manifeste `display: standalone` suffit) ; `touch-action: none`,
+`overscroll-behavior: none`, `user-select: none`, `-webkit-touch-callout: none` déjà en
+place ; aucun élément `position: fixed` sur iOS ; le canvas plus haut que l'écran en
+portrait (piste `noextra`). La zone des gestes système (bas de l'écran, indicateur
+d'accueil) ne se désactive pas depuis une page web.
+
 ## Tâches
 
 - [x] T1 — **Compteur de performance** : `sokol_debugtext` branché, compteur dans un
@@ -232,3 +294,13 @@ Choix faits pendant le chantier :
   version installée : toujours 60 images/s, mais un **gel à chaque swipe**. Le message
   « bump, the same as the last one » du journal reste tel quel pour l'instant
   (choix de l'utilisateur). Pause levée : suite avec T3.
+- 2026-12-08 — T3, première partie : le compteur (`?perf=1`) montre de quoi départager
+  « toucher livré en retard » et « composition figée » (voir « Mesures du lag au
+  swipe ») ; trois pistes de correction essayables par `?touchfix=` dans l'app
+  installée (voir « Pistes de correction »). Reste : l'utilisateur mesure dans l'app
+  installée (sans toucher, en swipant, avec chaque piste ; si possible un
+  enregistrement d'écran), puis on garde la bonne correction (ou on note la cause
+  pour C20) et on retire `?touchfix`. Pièges : `sapp` ne donne pas `Event.timeStamp`,
+  d'où les écouteurs passifs de `bridge.cpp` ; une app installée sans `start_url`
+  garde l'adresse d'installation : il faut réinstaller l'icône pour changer ses
+  paramètres (le menu `touchfix` évite de le faire pour chaque piste).
