@@ -87,25 +87,24 @@ Choix faits pendant le chantier :
     puis réaffiche le compteur. Sans l'option, aucun geste n'est intercepté (le jeu
     reste strictement le même). Pendant un appui à plusieurs doigts, aucun doigt
     n'arrive aux contrôles du jeu : le premier est annulé dès que le deuxième se
-    pose. *À confirmer par l'utilisateur* (les critères de fin disent « avec
-    `?perf=1` (ou trois doigts) », ce qui pourrait vouloir dire « trois doigts sans
-    option »).
+    pose. *Validé par l'utilisateur le 2026-12-08.*
 11. **Temps des images mesuré sans lissage** (T1) : `sapp_frame_duration()` est lissé
     par sokol et efface justement les saccades ; l'app mesure l'écart entre les débuts
     de deux images (`FrameContext::frame_time`). Seules les statistiques s'en servent
     (journal et compteur) ; la simulation garde le temps lissé. Le « max » du journal
-    montre donc désormais les vraies saccades.
+    montre donc désormais les vraies saccades. *Validé par l'utilisateur le
+    2026-12-08.*
 12. **Pause de debug sur `F`, pas `P`** (T2) : `P` (comme Échap) est déjà la pause du
     jeu dans `sim::kKeyBindings`. `F` (« freeze ») fige le temps donné à la
     simulation, `N` avance d'une image, `[` / `]` (touches physiques : `^` / `$` sur
-    AZERTY) ralentissent et accélèrent (×1, ×0,5, ×0,25). *À confirmer par
-    l'utilisateur.*
+    AZERTY, gardées telles quelles) ralentissent et accélèrent (×1, ×0,5, ×0,25).
+    *Validé par l'utilisateur le 2026-12-08.*
 13. **`--segment=` par un réglage du monde, pas par `reset_script`** (T2) :
     `rules::Game` remet le monde à zéro avec `World::reset(seed)` à chaque partie, ce
     qui effacerait un script ; et un script se termine (64 tronçons au plus, puis du
     vide). `WorldSettings::forced_segment` fait jouer ce tronçon en boucle à tout
     monde seedé, après le départ calme, avec ses raccords, partie après partie ; les
-    scripts ne sont pas touchés. *À confirmer par l'utilisateur.*
+    scripts ne sont pas touchés. *Validé par l'utilisateur le 2026-12-08.*
 
 ## Interfaces
 
@@ -229,3 +228,7 @@ Choix faits pendant le chantier :
   confirmer par l'utilisateur. Le rendu du compteur n'a pas pu être vu par l'agent
   (capture d'écran refusée par macOS ; ce sera T5) : à juger à la pause.
 - 2026-12-08 — Pause après T2 : l'utilisateur valide l'affichage du compteur sur iPhone (60 images/s sans toucher l'écran). Le lag au swipe ne semble exister que dans la version **installée** sur l'écran d'accueil (mode « standalone »), pas dans Safari. Décisions 10 à 13 et touches du ralenti (AZERTY) encore à confirmer.
+- 2026-12-08 — Décisions 10 à 13 validées (`^` / `$` gardées en AZERTY). Mesure dans la
+  version installée : toujours 60 images/s, mais un **gel à chaque swipe**. Le message
+  « bump, the same as the last one » du journal reste tel quel pour l'instant
+  (choix de l'utilisateur). Pause levée : suite avec T3.
