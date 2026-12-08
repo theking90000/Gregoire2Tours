@@ -6,31 +6,32 @@
 
 ## Objectif
 
-Pouvoir **régler et inspecter le jeu pendant qu'il tourne**, sur ordinateur **et sur
-téléphone**, sans recompiler ni lire le journal. Quand le chantier est fini :
-- une touche (ou un geste sur téléphone) ouvre un **panneau de debug** par-dessus le
-  jeu ;
-- on y voit et change la **seed**, on rejoue un monde, on part à un kilomètre donné, on
-  force un **tronçon** précis, on passe en **invincible**, on met en **pause**, au
-  **ralenti** ou on avance image par image ;
-- on voit **où l'on est dans le monde** : le tronçon en cours (nom, difficulté), les
-  suivants, et, en option, les **boîtes de collision** et la **grille des couloirs**
-  dessinées dans le jeu ;
-- on **règle le pilotage en direct** (vitesse, saut, baissé…) pour sentir un
-  changement tout de suite, puis on copie les valeurs retenues ;
-- un **compteur de performance** toujours lisible à l'écran (images/s, pire image,
-  appels de dessin), y compris sur iPhone, pour comprendre les saccades ;
-- l'agent peut **faire une capture d'écran du jeu** lui-même (option de lancement),
-  pour vérifier un rendu sans toi ;
-- rien de tout ça n'existe dans la version publiée du jeu.
+Pouvoir **inspecter le jeu pendant qu'il tourne**, sur ordinateur **et sur téléphone**,
+sans lire le journal, et donner aux agents un moyen de **voir le jeu** eux-mêmes. Quand
+le chantier est fini :
+- un **compteur de performance** s'affiche dans un coin de l'écran (images/s, pire
+  image récente, appels de dessin), y compris sur iPhone, pour comprendre les
+  saccades ;
+- le **lag au swipe sur iPhone** est mesuré et expliqué (corrigé s'il vient de la
+  page web) ;
+- on peut **partir sur un tronçon précis** (`--segment=…`), en plus de la seed, du
+  kilomètre de départ et de l'invincibilité qui existent déjà ;
+- sur ordinateur, quelques **touches de debug** : pause, ralenti, image par image,
+  afficher les boîtes de collision, les couloirs et les limites des tronçons ;
+- un agent peut **faire une capture d'écran du jeu** (option de lancement) pour
+  vérifier un rendu sans toi.
+
+Pas de panneau à curseurs ni de réglages en direct (choix de l'utilisateur,
+2026-12-08 : le pilotage se règle par réglages tout prêts comparés à l'essai, comme en
+C06, et les valeurs finissent dans le code).
 
 ## Périmètre
 
 **Dans le périmètre :**
-- intégration de **Dear ImGui** (décision validée, ROADMAP §3 : debug uniquement,
-  absent des builds de release) en natif et sur le web, souris, clavier et tactile ;
-- un nouveau module **`game/debug`** : les panneaux ;
-- panneaux **Partie**, **Monde**, **Pilotage**, **Performance** (voir Tâches) ;
+- compteur de performance à l'écran, par `sokol_debugtext` (texte simple fourni avec
+  sokol) ;
+- option de lancement `--segment=` (et `?segment=` sur le web) ;
+- touches de debug (ordinateur) ;
 - **dessins de debug** dans la scène : boîtes de collision, couloirs, limites et noms
   des tronçons ;
 - **capture d'écran** par option de lancement (pour les agents) ;
@@ -38,105 +39,94 @@ téléphone**, sans recompiler ni lire le journal. Quand le chantier est fini :
   la cause est la page (défilement, rebond) ; sinon, la cause est notée pour C20.
 
 **Hors périmètre** (et chantier qui s'en charge) :
-- éditeur de tronçons dans le jeu : idée de §7 ; la planche de la galerie (C07) reste
-  l'outil pour regarder les tronçons ;
-- courbe de difficulté réglable : **C09** (il réutilisera le panneau) ;
+- Dear ImGui, panneau cliquable, réglages en direct : abandonnés (choix de
+  l'utilisateur, 2026-12-08) ; à reconsidérer seulement si un vrai besoin apparaît ;
+- éditeur de tronçons : idée de §7 ; la galerie (C07) reste l'outil pour regarder les
+  tronçons ;
+- courbe de difficulté : **C09** (réglée en données) ;
 - profils de qualité, HTTPS pour WebGPU sur téléphone, optimisation : **C20** ;
-- interface du joueur (HUD, menus) : **C12**, sans ImGui.
+- interface du joueur (HUD, menus) : **C12**.
 
 ## Décisions de conception
 
 À valider par l'utilisateur.
 
-1. **ImGui seulement dans les builds « outils »** : une option CMake `G2T_DEBUG_TOOLS`,
-   allumée en `native-debug` et dans un nouveau build web de debug (`just web --debug`,
-   ou une recette `just web-debug`), éteinte en release (`just build`). Respecte la
-   décision §3 ; un test vérifie que la release n'en contient rien.
-2. **Un module `game/debug`**, qui peut dépendre de `rules`, `world`, `sim`, `view`,
-   `gfx`, `platform` ; seul `app` le connaît. Le jeu ne sait pas que le debug existe :
-   le panneau agit par les mêmes portes que les options de lancement (seed, invincible,
-   départ) et par des réglages exposés.
-3. **ImGui par `sokol_imgui`** (fourni avec sokol, déjà utilisé) : dessiné après la
-   scène, sur les trois backends (Metal, WebGPU, WebGL2). Pas de nouvelle dépendance
-   lourde.
-4. **Ouvrir le panneau** : touche **F1** (ou `²`/`` ` ``) sur ordinateur ; sur
-   téléphone, **tap à trois doigts**. Quand ImGui a le pointeur ou le clavier, le jeu
-   ne reçoit pas l'événement (un swipe sur le panneau ne fait pas changer de couloir).
-5. **Compteur de performance séparé du panneau** : une petite ligne fixe dans un coin
-   (images/s, pire image des 5 dernières secondes, appels de dessin), affichable seule.
-   Il réutilise `RenderStatsLog` (C01). C'est l'outil pour les saccades d'iPhone.
-6. **Réglages en direct et déterminisme** : changer le pilotage en pleine partie casse
-   la promesse « même seed, même partie » et le validateur ne l'a pas vérifié. Le
-   panneau l'affiche (« réglages modifiés ») et le journal l'écrit. Bouton « valeurs
-   d'origine » et « copier » (le texte C++ des réglages, à coller dans le code).
-7. **Forcer un tronçon** : le panneau (et une option `--segment=gate-carrier`)
-   enchaîne un tronçon choisi, avec `World::reset_script` (C07). Pour tester un
-   enchaînement sans chercher une seed.
+1. **Pas d'ImGui.** Le texte à l'écran passe par `sokol_debugtext` (déjà dans sokol,
+   minuscule, marche sur Metal, WebGPU et WebGL2) ; le reste passe par des options de
+   lancement et des touches. Évite une intégration sur trois backends, un build web
+   séparé et un panneau mal adapté au tactile.
+2. **Tout est éteint par défaut, et s'allume par option** : `--perf` (`?perf=1`) pour
+   le compteur, `--debug` (`?debug=1`) pour les touches et les dessins de debug. Le
+   code est présent dans tous les builds, comme `--seed` ou `--invincible` aujourd'hui :
+   on peut ainsi mesurer l'iPhone sur la **vraie** version web, sans build spécial. Un
+   joueur qui n'ajoute rien à l'adresse ne voit rien.
+3. **Sur téléphone, un tap à trois doigts** affiche ou cache le compteur (pratique pour
+   mesurer « sans toucher » puis « en swipant » sans recharger la page).
+4. **Le compteur réutilise `RenderStatsLog` (C01)** : mêmes mesures qu'au journal,
+   affichées à l'écran (images/s, pire image des 5 dernières secondes, appels de
+   dessin, triangles).
+5. **Touches de debug** (avec `--debug`, ordinateur seulement) : `P` pause, `[`/`]`
+   ralenti (×1, ×0,5, ×0,25), `N` image suivante en pause, `C` boîtes de collision,
+   `L` couloirs, `T` limites et noms des tronçons. Une ligne d'aide s'affiche à côté du
+   compteur. Choix des touches ajustable.
+6. **Ralenti et image par image dans la boucle de `app`**, pas dans la simulation :
+   le pas fixe et le déterminisme restent intacts (même seed, même partie).
+7. **Forcer un tronçon** : `--segment=gate-carrier` enchaîne ce tronçon en boucle par
+   `World::reset_script` (C07), pour tester un passage sans chercher une seed.
 8. **Dessins de debug par un petit rendu de lignes** dans `gfx` (primitive « lignes »
-   de sokol, debug seulement) : plus simple et plus lisible que des boîtes pleines.
-9. **Capture d'écran** : option `--screenshot=chemin.png --after=3` en natif (lecture
-   de l'image rendue, écriture PNG, puis le jeu se ferme) ; c'est pour les agents, qui
-   ne peuvent pas capturer la fenêtre. Sur le web, pas pour l'instant.
+   de sokol) : plus simple et plus lisible que des boîtes pleines.
+9. **Capture d'écran** : `--screenshot=chemin.png --after=3` en natif (lecture de
+   l'image rendue, écriture PNG, puis le jeu se ferme). La capture montre ce que les
+   options demandent (`--seed`, `--segment`, `--start-km`, dessins par
+   `--draw=collision,lanes`) : l'agent ne peut pas appuyer sur des touches. Sur le
+   web, pas pour l'instant.
 
 ## Interfaces
 
 À compléter au fil des tâches. Réutilise : `view::RenderStatsLog` (C01),
 `world::World` (`reset`, `reset_script`, `piece_of`, `for_each_piece`),
-`sim::FlightSettings`, `rules::Game` et `RulesSettings`, `view::collision_shapes`, les
-options de `app/main.cpp` (`--seed`, `--start-km`, `--invincible`).
+`rules::Game`, `view::collision_shapes`, les options de `app/main.cpp` (`--seed`,
+`--start-km`, `--invincible`).
 
 ## Tâches
 
-- [ ] T1 — **ImGui branché** : option `G2T_DEBUG_TOOLS`, module `game/debug`, rendu
-  sokol_imgui sur les trois backends, F1 et tap à trois doigts, entrées captées par le
-  panneau, build web de debug. *(critère : `just dev` et le build web de debug
-  affichent une fenêtre vide qu'on ouvre et ferme ; `just build` n'en contient rien ;
-  tests, fmt, lint)*
-- [ ] T2 — **Panneau Partie** : seed (voir, copier, nouvelle, rejouer), partir à X km,
-  invincible, pause, ralenti (×0,25, ×0,5), image par image, forcer un tronçon (et
-  `--segment=`). *(critère : chaque commande marche en jeu ; tests de ce qui touche
-  `rules`/`world`)*
-- [ ] T3 — **Performance** : la ligne fixe (images/s, pire image, appels de dessin), et
-  dans le panneau un graphe des temps d'image et les compteurs de C01. *(critère :
-  lisible sur ordinateur et téléphone)*
-- [ ] ⏸ **Pause : l'utilisateur essaie le panneau sur ordinateur et téléphone**
-  (ouverture, lisibilité, tactile).
-- [ ] T4 — **Monde et dessins de debug** : tronçon en cours et suivants (nom,
-  variante, difficulté, classe), boîtes de collision, couloirs, limites des tronçons
-  dans la scène, chacun activable. *(critère : visible en jeu, rien quand c'est
-  éteint)*
-- [ ] T5 — **Panneau Pilotage** : réglages de `FlightSettings` et des règles en direct,
-  « valeurs d'origine », « copier », mention « réglages modifiés ». *(critère : un
-  changement se sent tout de suite ; la copie se colle dans le code)*
-- [ ] T6 — **Capture d'écran** pour les agents (`--screenshot`, `--after`).
-  *(critère : `just dev --seed=1 --screenshot=build/shot.png --after=3` écrit une image
-  correcte)*
-- [ ] T7 — **Lag au swipe sur iPhone** : mesurer avec toi (sans toucher, puis en
+- [ ] T1 — **Compteur de performance** : `sokol_debugtext` branché, compteur dans un
+  coin, `--perf` / `?perf=1`, tap à trois doigts sur téléphone. *(critère : visible et
+  lisible sur ordinateur et téléphone, rien sans l'option ; tests, fmt, lint)*
+- [ ] T2 — **Options et touches** : `--segment=`, `--debug`, pause, ralenti, image par
+  image, ligne d'aide. *(critère : chaque commande marche en jeu ; même seed = même
+  partie, ralenti ou pas ; tests de ce qui touche `world`)*
+- [ ] ⏸ **Pause : l'utilisateur essaie le compteur (ordinateur et iPhone) et les
+  touches.**
+- [ ] T3 — **Lag au swipe sur iPhone** : mesurer avec toi (sans toucher, puis en
   swipant) ; si la page bouge, corriger la coque web (`touch-action`,
   `overscroll-behavior`…) ; sinon, noter la cause pour C20. *(critère : mesure faite et
   expliquée)*
+- [ ] T4 — **Dessins de debug** : boîtes de collision, couloirs, limites et noms des
+  tronçons, chacun activable (`C`, `L`, `T`, ou `--draw=`). *(critère : visible en jeu,
+  rien quand c'est éteint)*
+- [ ] T5 — **Capture d'écran** pour les agents (`--screenshot`, `--after`).
+  *(critère : `just dev --seed=1 --screenshot=build/shot.png --after=3` écrit une image
+  correcte)*
 - [ ] ⏸ **Pause : validation par l'utilisateur.**
-- [ ] T8 — **Documentation** : « Interfaces », `AGENT.md` (§1, §4 graphe avec `debug`,
-  §9 commandes et touches), roadmap.
+- [ ] T6 — **Documentation** : « Interfaces », `AGENT.md` (§1, §2 sans ImGui, §9
+  options et touches, « Réutiliser avant d'écrire »), roadmap.
 
 ## Critères de fin
 
-- F1 (ou trois doigts sur téléphone) ouvre un panneau de debug lisible, qui ne gêne
-  pas le jeu quand il est fermé.
-- Tu peux rejouer une seed, partir loin, forcer un tronçon, passer en invincible,
-  ralentir ou figer le jeu depuis le panneau.
-- Tu vois le tronçon en cours et, si tu veux, les boîtes de collision et les couloirs.
-- Tu règles le pilotage en direct et tu peux garder les valeurs.
-- Le compteur montre les images/s et les saccades, sur ordinateur et iPhone ; le lag
-  au swipe est expliqué (et corrigé s'il vient de la page).
+- Avec `?perf=1` (ou trois doigts), tu vois les images/s et les saccades, sur
+  ordinateur et iPhone ; le lag au swipe est expliqué (et corrigé s'il vient de la
+  page).
+- Tu peux partir sur un tronçon précis, mettre en pause, ralentir, avancer image par
+  image.
+- Tu vois, si tu veux, les boîtes de collision, les couloirs et les tronçons.
 - Un agent peut faire une capture d'écran du jeu.
-- La version publiée ne contient rien de tout ça.
+- Sans option, le jeu est exactement le même qu'avant.
 
 ## Risques et questions ouvertes
 
-- **Tactile** : ImGui est fait pour la souris ; sur téléphone il faut une taille de
-  police et de boutons adaptée. À juger à la pause.
-- **Taille du build web de debug** : ImGui ajoute du poids, sans effet sur la release.
+- **Lisibilité du texte sur téléphone** : `sokol_debugtext` est une police pixel ; il
+  faudra l'agrandir selon l'écran. À juger à la pause.
 - **Capture d'écran** : lire l'image rendue diffère selon le backend (Metal en
   natif) ; si c'est trop coûteux, repli sur une capture de la fenêtre par l'app.
 - **Lag iPhone** : la cause peut être Safari lui-même ; on n'en promet pas la
@@ -145,3 +135,5 @@ options de `app/main.cpp` (`--seed`, `--start-km`, `--invincible`).
 ## Journal
 
 - 2026-12-08 — Fiche rédigée (Brouillon), en attente de validation.
+- 2026-12-08 — Réécrite à la demande de l'utilisateur : pas d'ImGui ni de réglages en
+  direct ; compteur par `sokol_debugtext`, options de lancement et touches de debug.

@@ -119,7 +119,8 @@ Décollage (court, depuis la piste du biome de la partie, voir C13) → vol qui 
 | 2026-12-06 | **Interface (menus, HUD) en C++**, identique en natif et en web ; pas d'UI HTML (la coque web ne sert qu'au chargement et aux crédits) |
 | 2026-12-06 | Le moteur gère **plusieurs modèles** dès le départ (plusieurs avions, obstacles, décors), via un catalogue d'assets |
 | 2026-12-06 | Le monde est généré en **assemblant des segments conçus à la main** (données), enchaînés de façon procédurale et seedée, avec garantie qu'un chemin existe toujours |
-| 2026-12-06 | Dear ImGui sert **uniquement au debug** (réglages en direct, inspection), absent des builds de release |
+| 2026-12-06 | ~~Dear ImGui sert **uniquement au debug** (réglages en direct, inspection), absent des builds de release~~ (remplacé le 2026-12-08) |
+| 2026-12-08 | **Pas d'ImGui ni de réglages en direct** : outils de debug par texte à l'écran (`sokol_debugtext`), options de lancement et touches, éteints par défaut ; ImGui reconsidéré seulement si un vrai besoin apparaît, voir [C19](chantiers/C19-debug.md) |
 | 2026-12-06 | **Bibliothèque mathématique maison** dans `core` (`g2t/core/math/…`, pas de glm) ; nouveau module **`anim`** (easing, lissage, ressorts, tweens), voir [C04](chantiers/C04-animation.md) |
 
 ---
@@ -273,7 +274,7 @@ dimensions de la grille viennent de la vue couloirs de C22 (T4b).
 ### C09 — Difficulté
 Réglée en **temps de réaction** : l'espacement s'adapte à la vitesse. Paliers de
 distance qui débloquent types d'obstacles et segments complexes. Phases de répit.
-Courbes réglables en données et en direct (C19).
+Courbes réglables en données.
 **Point de départ** : la vitesse et le saut ont été réglés avec les obstacles de démo
 en C06 (tempo 1 retenu par l'utilisateur : 150 → 275 m/s, saut de 27 m en 0,84 s,
 126 à 231 m couverts, un obstacle tous les 110 m). Les deux autres réglages essayés
@@ -396,8 +397,10 @@ vol comme un coureur qui court (roulis, tangage, houle, vibrations), dans la vue
 seulement.
 
 ### C19 — Outils de debug
-Dear ImGui (debug uniquement) : seed, invincibilité, apparition d'obstacles, réglage de
-la vitesse et des courbes en direct, compteurs de performance. Visualiseur de segments.
+Compteur de performance à l'écran (`sokol_debugtext`), départ sur un tronçon choisi,
+touches de debug (pause, ralenti, image par image), dessins des collisions, couloirs et
+tronçons, capture d'écran pour les agents, mesure du lag au swipe sur iPhone. Sans
+ImGui ni réglages en direct (choix de l'utilisateur, 2026-12-08).
 
 ### C20 — Plateforme et performance
 Pont web (sauvegarde `localStorage`, visibilité de l'onglet, vibration), sauvegarde

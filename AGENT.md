@@ -52,7 +52,7 @@ appui ; option `--seed`). La scène de démonstration de C01 n'existe plus :
 | `world` | le monde généré (C07) : tronçons écrits à la main dans la notation de la fiche C07 (`SegmentLibrary::parse` lit `assets/world/segments.json`, `Segment`, `Row`, `Cell`, entrée et sortie `Portal`), assemblés de façon seedée avec des raccords (`World::reset`, `reset_script`, `advance` : anneau de blocs recyclés, sans allocation), sol porteur et obstacles pour la simulation (`World` est un `sim::Ground` et un `sim::Obstacles`, `environment()`), pièces à dessiner (`for_each_piece`), tours de décor (`for_each_decor_tower`), validateur de faisabilité et mesures (`check`, `replay`, `check_segments`, `lane_windows`) ; voir la fiche [C07](docs/chantiers/C07-monde.md) et le guide [`docs/GUIDE-TRONCONS.md`](docs/GUIDE-TRONCONS.md) |
 | `rules` | règles de partie (C06) : `rules::Game` possède la simulation, phases prêt / en vol / crash / fin, heurts et ralentissement (deux heurts rapprochés terminent la partie, heurts à moins de 0,6 s fusionnés), délai de grâce d'un contact de face, posé sur un dessus sans pénalité, score (distance × multiplicateur), relance, option invincible, `blend_alpha` (dessiner la simulation figée après la partie) ; voir la fiche [C06](docs/chantiers/C06-collisions.md) |
 
-Restent à créer, selon §3–4 : `audio`, `ui`, Dear ImGui. Un module se crée en ajoutant son dossier et son `add_subdirectory()` dans le
+Restent à créer, selon §3–4 : `audio`, `ui`. Un module se crée en ajoutant son dossier et son `add_subdirectory()` dans le
 `CMakeLists.txt` racine (voir §4).
 
 ---
@@ -67,7 +67,7 @@ Restent à créer, selon §3–4 : `audio`, `ui`, Dear ImGui. Un module se crée
 | Shaders | GLSL annoté, écrit **une seule fois**, cross-compilé par **`sokol-shdc`** (WGSL, GLSL ES, MSL, HLSL) |
 | Modèles 3D | glTF binaire (`.glb`), chargé par **cgltf**, géométrie compressée **meshopt** |
 | Audio | `sokol_audio` / miniaudio |
-| Debug UI | Dear ImGui (builds de debug uniquement) |
+| Debug UI | texte à l'écran par `sokol_debugtext`, options de lancement et touches (pas d'ImGui, voir C19) |
 | Tests | doctest |
 | Build | **CMake + Ninja**, `CMakePresets.json`, dépendances via **CPM.cmake** à des commits figés |
 | Lanceur de tâches | **just** (`justfile`) |
