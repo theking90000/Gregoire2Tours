@@ -127,6 +127,39 @@ TEST_CASE("feasibility: a tighter reaction class finds what a wider one cannot")
     CHECK(check_one(library, "zigzag", 150.0f, tight).result.feasible);
 }
 
+TEST_CASE("feasibility: the simplest way has the fewest manoeuvres (C07 T7b)") {
+    // The gate, then a load in C and two masts in G and C: one move to the
+    // right is enough, not a duck to the right (two manoeuvres).
+    const world::SegmentLibrary library = testing::test_library({
+        {"gate-carrier", "+1.2  .A .A ..\n+1.2  .. .h ..\n+0.9  ## .. ##"},
+    });
+    for (const f32 speed : {150.0f, 275.0f}) {
+        CAPTURE(speed);
+        const world::Feasibility result = check_one(library, "gate-carrier", speed).result;
+        REQUIRE(result.feasible);
+        CHECK(result.lane_changes == 1);
+        CHECK(result.jumps == 0);
+        CHECK(result.ducks == 0);
+    }
+}
+
+TEST_CASE("feasibility: with a real notice, rows close together need a tighter class (C07 T7b)") {
+    // Rows 1 s apart: the player sees a row once the one before it is
+    // passed, and needs its reaction time to answer it.
+    const world::SegmentLibrary library = testing::test_library({
+        {"slalom", "+1.0  ## .. ##\n+1.0  .. ## ##\n+1.0  ## .. ##"},
+    });
+    world::CheckSettings        early   = settings();
+    early.reaction                      = world::Reaction::Wide;
+    world::CheckSettings wide           = early;
+    wide.notice                         = true;
+    world::CheckSettings tight          = wide;
+    tight.reaction                      = world::Reaction::Tight;
+    CHECK(check_one(library, "slalom", 150.0f, early).result.feasible); // acting early
+    CHECK_FALSE(check_one(library, "slalom", 150.0f, wide).result.feasible);
+    CHECK(check_one(library, "slalom", 150.0f, tight).result.feasible);
+}
+
 TEST_CASE("feasibility: seeds along the speed curve have a way through, replayed") {
     // A few seeds here (the debug build is slow); `just world-check` runs
     // thousands of them, three minutes of play each.

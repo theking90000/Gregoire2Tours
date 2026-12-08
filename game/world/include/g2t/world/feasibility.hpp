@@ -65,6 +65,10 @@ struct CheckSettings {
     // The reaction time to use everywhere, instead of each segment's own
     // class (to measure how tight a segment really is).
     std::optional<Reaction> reaction;
+    // A real notice (C07 T7b): the player answers a row only once the one
+    // before it is passed, a reaction time later; off, the search lets the
+    // player act as early as it likes (feasibility: is there a way).
+    bool notice = false;
     // States kept at most per step (the closest to being free to act
     // first); a search that needs more is reported.
     usize max_states = 3000;

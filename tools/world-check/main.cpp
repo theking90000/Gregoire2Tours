@@ -276,19 +276,21 @@ struct SegmentResult {
     return count;
 }
 
-// The difficulty the measures suggest (to confirm by the user): 1, plus
-// two per manoeuvre a second that the fewest-decisions way asks at 150 m/s,
-// plus the rank of the widest reaction class it passes with (wide 0 …
-// reflex 3).
+// The difficulty the measures suggest (to confirm by the user; the curve
+// itself is C09's): 1, plus two per manoeuvre a second that the simplest way
+// asks at 150 m/s (a jump to the left is two manoeuvres), plus one per
+// reaction class tighter than normal it needs with a real notice (wide and
+// normal 0, tight 1, reflex 2).
 [[nodiscard]] u32 estimate(const SegmentResult& result, const world::Segment& segment) {
     const auto index = static_cast<u32>(
         std::ranges::find(kClasses, result.measured.value_or(world::Reaction::Reflex)) -
         kClasses.begin());
+    const u32                 tighter    = index > 1 ? index - 1 : 0;
     const world::Feasibility& slow       = result.checks[0].result;
     const u32                 manoeuvres = slow.lane_changes + slow.jumps + slow.ducks;
     const f32                 duration   = std::max(segment.duration(), 0.5f);
     const auto busy = static_cast<u32>(std::lround(2.0f * static_cast<f32>(manoeuvres) / duration));
-    return std::clamp(1 + index + busy, 1u, 5u);
+    return std::clamp(1 + tighter + busy, 1u, 5u);
 }
 
 // The forced lane changes' windows at each speed (C07 T7), and an alert
@@ -321,6 +323,8 @@ void add_window_alerts(const Inputs& inputs, world::SegmentIndex index, SegmentR
         result.checks.at(s) = world::check_segments(inputs.library, inputs.shapes.table, script,
                                                     kSpeeds.at(s), settings);
     }
+    // The measured class: the widest that passes with a real notice.
+    settings.notice = true;
     for (const world::Reaction reaction : kClasses) {
         settings.reaction = reaction;
         const bool both   = std::ranges::all_of(kSpeeds, [&](f32 speed) {

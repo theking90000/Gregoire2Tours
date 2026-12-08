@@ -56,6 +56,7 @@ struct State {
     u64         route      = 0; // the lanes it went through each row in
     u32         roof_steps = 0;
     u32         decisions  = 0; // taken so far
+    u32         effort     = 0; // commands given so far: "duck right" is two
     // A decision taken this step, logged if the state is kept.
     bool     decided = false;
     Decision decision;
@@ -152,17 +153,22 @@ private:
     // Every way on from each state over one step.
     void expand(u32 step) {
         next_.clear();
-        hits_                = {};
-        const f64 before     = frontier_.front().flight.distance;
-        bool      near_ready = false;
-        for (const State& state : frontier_) {
-            if (!near_ready) {
-                // The distance after this step is every state's.
-                sim::Flight probe = state.flight;
-                probe.advance(kStep, flight_, *world_);
-                look_around(before, probe.distance);
-                near_ready = true;
+        hits_            = {};
+        const f64 before = frontier_.front().flight.distance;
+        {
+            // The distance after this step is every state's.
+            sim::Flight probe = frontier_.front().flight;
+            probe.advance(kStep, flight_, *world_);
+            look_around(before, probe.distance);
+        }
+        if (settings_.notice && crossed_row_) {
+            // A row passed: the next one is what the player now looks at,
+            // and answers after a reaction time.
+            for (State& state : frontier_) {
+                state.ready = std::max(state.ready, step + cooldown_steps(before));
             }
+        }
+        for (const State& state : frontier_) {
             try_move(state, step, std::nullopt);
             if (step >= state.ready && step % settings_.decision_steps == 0) {
                 for (usize m = 0; m < kMoveCount; ++m) {
@@ -185,6 +191,7 @@ private:
             state.decided  = true;
             state.decision = {.step = step, .move = *move};
             state.decisions += 1;
+            state.effort += given.count;
             state.ready = step + cooldown_steps(state.flight.distance);
         }
         const sim::Flight was = state.flight;
@@ -330,7 +337,10 @@ private:
             if (x.key != y.key) {
                 return x.key < y.key;
             }
-            return x.ready != y.ready ? x.ready < y.ready : x.decisions < y.decisions;
+            if (x.ready != y.ready) {
+                return x.ready < y.ready;
+            }
+            return x.effort != y.effort ? x.effort < y.effort : x.decisions < y.decisions;
         });
         frontier_.clear();
         for (usize i = 0; i < order_.size(); ++i) {
@@ -431,17 +441,25 @@ private:
         result.steps       = steps;
         result.most_states = most_;
         result.capped      = capped_;
-        // The way with the fewest decisions: what a player would do.
-        const State& best = *std::ranges::min_element(frontier_, {}, &State::decisions);
+        // The way with the fewest manoeuvres (a jump to the left is two),
+        // then the fewest decisions: what a player would do.
+        const State& best = *std::ranges::min_element(frontier_, {}, [](const State& state) {
+            return std::pair{state.effort, state.decisions};
+        });
         for (u32 node = best.node; node != kNone; node = log_.at(node).parent) {
             result.path.push_back(log_.at(node).decision);
         }
         std::ranges::reverse(result.path);
         for (const Decision& decision : result.path) {
             const Move m = decision.move;
-            result.lane_changes += m == Move::Jump || m == Move::Duck ? 0 : 1;
-            result.jumps += m == Move::Jump || m == Move::JumpLeft || m == Move::JumpRight ? 1 : 0;
-            result.ducks += m == Move::Duck || m == Move::DuckLeft || m == Move::DuckRight ? 1 : 0;
+            const u32  jumps =
+                m == Move::Jump || m == Move::JumpLeft || m == Move::JumpRight ? 1 : 0;
+            const u32 ducks =
+                m == Move::Duck || m == Move::DuckLeft || m == Move::DuckRight ? 1 : 0;
+            // Every command given that is not a jump or a duck is a lane.
+            result.lane_changes += commands(m).count - jumps - ducks;
+            result.jumps += jumps;
+            result.ducks += ducks;
         }
         result.roof_time = static_cast<f32>(static_cast<f64>(best.roof_steps) * kStep);
         std::vector<u64> routes;

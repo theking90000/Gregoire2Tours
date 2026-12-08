@@ -889,10 +889,16 @@ auto one = world::check_segments(library, shapes, script, 275.0f);      // un tr
   précision demandée au joueur, pas la faisabilité, qui manquait.
 - **`tools/world-check`** (`just world-check`) : chaque tronçon seul à 150 et 275 m/s
   avec sa classe, puis avec chaque classe de la plus large à la plus serrée (la
-  **classe mesurée** = la plus large qui passe aux deux vitesses) ; la **difficulté
-  estimée** = 1 + rang de la classe mesurée (large 0 … réflexe 3) + deux par manœuvre
-  par seconde du chemin le plus simple à 150 m/s (arrondi) — alerte si l'écart avec la difficulté déclarée
-  dépasse 1 (*formule à confirmer par l'utilisateur*) ; alerte si une fenêtre de
+  **classe mesurée** = la plus large qui passe aux deux vitesses **avec un vrai
+  préavis** : `CheckSettings::notice`, le joueur ne répond à une rangée qu'une fois la
+  précédente passée, un temps de réaction plus tard — T7b ; sans préavis, la recherche
+  le laissait se placer d'avance et tout passait en « large ») ; la **difficulté
+  estimée** = 1 + deux par manœuvre par seconde du **chemin le plus simple** à 150 m/s
+  (arrondi ; le moins de manœuvres, un saut à gauche en compte deux — T7b ; avant, le
+  moins de décisions, d'où « baisser à droite » au lieu de « à droite ») + un par
+  classe plus serrée que normal (serré 1, réflexe 2) — alerte si l'écart avec la
+  difficulté déclarée dépasse 1 (*formule à confirmer par l'utilisateur ; la courbe de
+  difficulté elle-même est pour C09*) ; alerte si une fenêtre de
   changement de couloir forcé est sous sa classe minimale (T7a) ; alerte aussi si la classe
   mesurée est plus serrée que la déclarée, ou si deux tronçons de familles différentes
   sont presque identiques (mêmes cases, en miroir ou non, écarts à 0,2 s près). Puis
