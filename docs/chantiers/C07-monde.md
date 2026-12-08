@@ -155,6 +155,15 @@ style seront confirmés aux pauses.
     en difficulté 2, classe normale ; l'avion **reste baissé tant qu'un obstacle est
     au-dessus**, mais un baissé lancé beaucoup trop tôt (plus de 0,62 s) remonte quand
     même avant l'obstacle ; identifiants des données en anglais (valeurs comprises).
+19. **Réglages du lot 2 de T7** (validés par l'utilisateur le 2026-12-08, après avoir
+    rejoué) : **toit à +44 m** (hors de portée d'un saut depuis le plancher, ventre à
+    38,5 m) et **trois marches de 11 m** (+11, +22, +33) ; on monte sur un toit par la
+    rampe, l'escalier ou un saut depuis un **appui** (mât, château d'eau) ; les **flancs
+    des rampes et des escaliers sont des murs** (parapets), heurt de côté sans crash ;
+    **difficulté estimée** = 1 + 2 × manœuvres par seconde du chemin le plus simple (le
+    moins de manœuvres) + une par classe plus serrée que normal ; **classe mesurée avec
+    un préavis** (on répond à une rangée une fois la précédente passée). Ceci remplace
+    le « saut de côté » sur un toit des décisions 12 et 17.
 
 ## Conception
 
@@ -1143,7 +1152,7 @@ flight.advance(kStep, settings, *environment.ground, 1.0f, overhead); // kNoCeil
     - choix provisoires à revoir avec de vraies mesures de jeu : hauteur des hélicos,
       formule de difficulté (et « chemin le plus simple » non minimal), mesure du temps
       de réaction (préavis visible).
-  - [ ] ⏸ **Pause : l'utilisateur rejoue.**
+  - [x] ⏸ **Pause : l'utilisateur rejoue.**
   *(critère : l'utilisateur valide)*
 - [ ] T8 — **Documentation** : « Interfaces », `AGENT.md` (§1, §3, §4 graphe des
   modules avec `world`, §5, §9), roadmap (C08, C09, C11, C16 : ce que C07 leur laisse) ;
@@ -1360,3 +1369,5 @@ flight.advance(kStep, settings, *environment.ground, 1.0f, overhead); // kNoCeil
   on ne les saute pas). *À confirmer par l'utilisateur* : toit à +44 m et marches de
   11 m ; les flancs de rampe en murs ; la formule de difficulté ; le préavis.
   Reste : pause ⏸ (l'utilisateur rejoue).
+- 2026-12-08 — Pause après T7b : l'utilisateur valide le lot 2 et les quatre points à
+  confirmer (décision 19). Suite : T8.
