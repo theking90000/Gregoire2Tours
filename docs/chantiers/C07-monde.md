@@ -963,7 +963,7 @@ auto one = world::check_segments(library, shapes, script, 275.0f);      // un tr
   trentaine de tronçons, variantes automatiques, **planche du lot dans la galerie**
   (vue couloirs : un tronçon ou une seed, obstacles et boîtes). *(critère : le lot
   passe le validateur ; `just gallery` montre chaque tronçon)*
-- [ ] ⏸ **Pause : l'utilisateur regarde les tronçons dans la galerie.**
+- [x] ⏸ **Pause : l'utilisateur regarde les tronçons dans la galerie.**
 - [ ] T6 — **Le monde des cimes en jeu** : altitude de vol, tours de décor en dessous
   et sur les côtés, monde généré à la place de la démo (retirée), retrait de
   `SwitchFloor`, option `--seed`. *(critère : `just dev` et `just web` (WebGPU et
@@ -1093,3 +1093,10 @@ auto one = world::check_segments(library, shapes, script, 275.0f);      // un tr
   sans élargir les obstacles à leur couloir, la recherche passait « entre deux »
   hélicos en plein changement de couloir ; le build debug est lent pour la recherche
   (les milliers de seeds tournent en release, hors des tests doctest).
+- 2026-12-08 — **Tronçons validés pour l'instant** par l'utilisateur (pause ⏸ après T5
+  cochée). Il accepte provisoirement les recommandations, à revoir en T7 avec de
+  vraies mesures de jeu (« on manque de mesures ») : (1) **relever l'hélicoptère seul
+  `H`** pour qu'il ne se saute plus (on passe dessous en se baissant, un seul rôle) :
+  fait dans T6 ; (2) formule de la difficulté estimée gardée telle quelle, réglée en
+  T7 / C09 ; (3) mesure du temps de réaction (préavis visible) à revoir en T7 ;
+  (4) motif « grue » et rapport du validateur dans `build/` : validés.
