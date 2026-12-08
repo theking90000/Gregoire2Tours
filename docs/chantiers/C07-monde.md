@@ -1016,7 +1016,7 @@ const u8 lanes = world::standing_lanes(world, z0, z1);  // couloirs où le monde
   et sur les côtés, monde généré à la place de la démo (retirée), retrait de
   `SwitchFloor`, option `--seed`. *(critère : `just dev` et `just web` (WebGPU et
   WebGL2) ; une partie complète dans le monde généré)*
-- [ ] ⏸ **Pause : validation par l'utilisateur** : intérêt des enchaînements,
+- [x] ⏸ **Pause : validation par l'utilisateur** : intérêt des enchaînements,
   transitions, équité, rythme, impression de hauteur et de vitesse (ordinateur et
   téléphone).
 - [ ] T7 — **Réglages et lots de tronçons supplémentaires** suivant les retours.
@@ -1036,7 +1036,10 @@ const u8 lanes = world::standing_lanes(world, z0, z1);  // couloirs où le monde
   - choix provisoires à revoir avec de vraies mesures de jeu : hauteur des hélicos,
     formule de difficulté (et « chemin le plus simple » non minimal), mesure du temps
     de réaction (préavis visible) ;
-  - les retours de la pause de T6.
+  - retours de la pause de T6 : **espacer un peu les enchaînements gauche-droite-gauche
+    entre mâts/antennes**, trop durs à cause de la boîte de l'avion (allonger l'écart
+    des motifs concernés, ou la classe de réaction minimale d'un changement de couloir
+    après un autre).
   *(critère : l'utilisateur valide)*
 - [ ] T8 — **Documentation** : « Interfaces », `AGENT.md` (§1, §3, §4 graphe des
   modules avec `world`, §5, §9), roadmap (C08, C09, C11, C16 : ce que C07 leur laisse) ;
@@ -1188,3 +1191,8 @@ const u8 lanes = world::standing_lanes(world, z0, z1);  // couloirs où le monde
   difficulté estimée — à revoir en T7 avec la formule ; une erreur de 0,1 mm sur une
   tour à 1,4 km est la précision du `f32` lui-même, pas un défaut du rendu relatif (le
   test en tient compte).
+- 2026-12-08 — Pause de T6 : l'utilisateur a joué sur ordinateur et téléphone, « le
+  jeu va bien ». Seul retour : les enchaînements gauche-droite-gauche entre mâts sont
+  un peu durs à cause de la boîte de l'avion, à espacer un peu (ajouté à T7). Les deux
+  choix de T6 (quatre modèles indispensables, décor différent galerie/jeu) acceptés par
+  défaut. Lag au swipe sur iPhone noté en ROADMAP §7 (pour plus tard).

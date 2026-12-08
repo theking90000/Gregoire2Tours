@@ -424,6 +424,13 @@ portuaire, campagne, canyon.
 
 À trier lors de la planification des chantiers concernés.
 
+- **Lag au swipe sur iPhone** (remarque de l'utilisateur pendant C07, 2026-12-08) :
+  sur iPhone, un swipe fait parfois lagger le jeu, jamais sur ordinateur. Pas sûr que
+  ce soit le jeu : peut-être la page ou le canevas qui « essaie de bouger » (défilement,
+  rebond, geste du navigateur) et fait sauter des images. Pistes : `touch-action`,
+  `overscroll-behavior`, `preventDefault` sur les événements tactiles, mesurer les
+  images/s pendant un swipe. Pour C03/C21 ou C19 (outils de debug), plus tard.
+
 - **Modèles à étoffer** (remarque de l'utilisateur à la fin de C22) : les premiers
   modèles sont un peu « faibles » ; les améliorer et en ajouter selon les besoins, avec
   l'atelier C22 (`docs/GUIDE-MODELES.md`) : obstacles de C08 (ponts, viaducs, câbles…),
