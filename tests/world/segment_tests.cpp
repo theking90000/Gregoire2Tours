@@ -51,21 +51,21 @@ TEST_CASE("segments: cells in the notation") {
 
 TEST_CASE("segments: a valid file parses, with its entry and exit") {
     const world::SegmentLibrary library = testing::test_library({
-        {"porte", "+0.9  ## .. ##"},
+        {"gate", "+0.9  ## .. ##"},
         {
-            "montee",
+            "climb",
             R"(
             +1.4  == == ==
             +1.0  .. // ..
          )",
-            "soutenu",
-            "serré",
+            "steady",
+            "tight",
             2,
         },
     });
     REQUIRE(library.size() == 2);
     const world::Segment& gate = library[0];
-    CHECK(gate.id == "porte");
+    CHECK(gate.id == "gate");
     CHECK(gate.rows.size() == 1);
     CHECK(gate.rows[0].gap == doctest::Approx(0.9));
     CHECK(gate.entry.open == 0b010);
@@ -83,7 +83,7 @@ TEST_CASE("segments: a valid file parses, with its entry and exit") {
     CHECK(climb.exit.roof[2]);
     CHECK(climb.duration() == doctest::Approx(2.4));
 
-    CHECK(library.find("montee").value_or(99) == 1);
+    CHECK(library.find("climb").value_or(99) == 1);
     CHECK_FALSE(library.find("nowhere").has_value());
     CHECK(library.heights().roof == doctest::Approx(36.0));
     CHECK(library.heights().low_step == doctest::Approx(12.0));
@@ -118,7 +118,7 @@ TEST_CASE("segments: readable errors for badly written ones") {
           )"})
               .contains("row 2: a gap of 0.20 s"));
     CHECK(error_of({"x", "+1.0  .. // .."}).contains("not on the last row"));
-    CHECK(error_of({"x", "+1.0  .. .G ..", "fou"}).contains("intensity: unknown value \"fou\""));
+    CHECK(error_of({"x", "+1.0  .. .G ..", "wild"}).contains("intensity: unknown value \"wild\""));
     CHECK(error_of({"ok", "+1.0  .G .G .."}).empty());
     CHECK(error_of({"ok", "+1.0  .. =W .H"}).empty());
 

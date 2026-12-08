@@ -9,7 +9,7 @@
  * motifs follow each other; it ends on a row with at least two lanes free.
  */
 export const MOTIFS = {
-  porte: {
+  gate: {
     title: "La porte",
     grid: "+0.9  ## .. ##",
     manoeuvre: "aller au centre",
@@ -22,7 +22,7 @@ export const MOTIFS = {
       +1.4  ## ## ..
       +0.9  .. ## ##`,
     manoeuvre: "à gauche, puis deux couloirs à droite après la tour",
-    reaction: "serré",
+    reaction: "tight",
     difficulty: 2,
   },
   zigzag: {
@@ -32,47 +32,47 @@ export const MOTIFS = {
       +1.3  ## .. ##
       +0.9  ## ## ..`,
     manoeuvre: "un couloir à la fois, D, C, G",
-    reaction: "serré",
+    reaction: "tight",
     difficulty: 2,
   },
-  barriere: {
+  barrier: {
     title: "La barrière",
     grid: "+1.0  .A .A .A",
     manoeuvre: "sauter (retomber sur un mât : on s'y pose)",
     reaction: "normal",
     difficulty: 1,
   },
-  helicos: {
+  helicopters: {
     title: "Sous les hélicos",
     grid: "+1.0  .H .H ##",
     manoeuvre: "se baisser en G ou en C",
     reaction: "normal",
     difficulty: 1,
   },
-  vague: {
+  wave: {
     title: "La vague",
     grid: `
       +1.5  .H .H .H
       +1.0  .A .A .A`,
     manoeuvre: "sauter, puis se baisser à la retombée",
-    reaction: "serré",
+    reaction: "tight",
     difficulty: 3,
   },
-  "haut-bas": {
+  "high-low": {
     title: "Haut ou bas ?",
     grid: "+1.0  .A .H ##",
     manoeuvre: "sauter en G ou se baisser en C : lire la hauteur",
     reaction: "normal",
     difficulty: 1,
   },
-  porteur: {
+  carrier: {
     title: "L'hélico porteur",
     grid: "+0.9  .. .h ..",
     manoeuvre: "sauter la charge ou changer de couloir",
     reaction: "normal",
     difficulty: 1,
   },
-  montee: {
+  climb: {
     title: "La montée",
     grid: `
       +1.4  == == ==
@@ -81,7 +81,7 @@ export const MOTIFS = {
     reaction: "normal",
     difficulty: 1,
   },
-  escalier: {
+  stairs: {
     title: "L'escalier",
     grid: `
       +0.5  .. == ..
@@ -91,7 +91,7 @@ export const MOTIFS = {
     reaction: "normal",
     difficulty: 1,
   },
-  toits: {
+  roofs: {
     title: "La route des toits",
     grid: `
       +1.0  == =A ==
@@ -101,7 +101,7 @@ export const MOTIFS = {
     reaction: "normal",
     difficulty: 2,
   },
-  plongeon: {
+  dive: {
     title: "Le plongeon",
     grid: `
       +1.3  .A ## ##
@@ -111,7 +111,7 @@ export const MOTIFS = {
     reaction: "normal",
     difficulty: 2,
   },
-  "marche-haute": {
+  "high-step": {
     title: "La marche haute",
     grid: `
       +1.0  == .A ##
@@ -120,24 +120,24 @@ export const MOTIFS = {
     reaction: "normal",
     difficulty: 3,
   },
-  fourche: {
+  fork: {
     title: "La fourche",
     grid: `
       +1.5  =A ## .H
       +1.4  == .. .A
       +1.0  // ## ..`,
     manoeuvre: "choisir : la rampe et les toits, ou la vague d'en bas",
-    reaction: "large",
+    reaction: "wide",
     difficulty: 2,
   },
-  respiration: {
+  breather: {
     title: "La respiration",
     grid: "+2.0  .. .. ..",
     manoeuvre: "rien : le décor fait le spectacle",
-    reaction: "large",
+    reaction: "wide",
     difficulty: 1,
   },
-  grue: {
+  crane: {
     title: "La flèche de grue",
     grid: "+1.2  .G .G ..",
     manoeuvre: "se baisser sous la flèche, ou aller à droite",

@@ -5,17 +5,17 @@
  * validator and writes assets/world/segments.json.
  *
  * Each segment: id, idea (one sentence), motifs, difficulty (1 to 5),
- * intensity (calme | soutenu | intense), reaction (the tightest class meant:
- * large | normal | serré | réflexe), biomes, variants, and the grid (A3):
+ * intensity (calm | steady | intense), reaction (the tightest class meant:
+ * wide | normal | tight | reflex), biomes, variants, and the grid (A3):
  * the plane comes from the bottom, gaps in seconds after the row under.
  */
 export const LOT = [
   {
-    id: "porte-porteur",
+    id: "gate-carrier",
     idea: "passer la porte, puis la charge d'un hélico et deux mâts : un couloir libre à trouver",
-    motifs: ["porte", "porteur", "barriere"],
+    motifs: ["gate", "carrier", "barrier"],
     difficulty: 1,
-    intensity: "calme",
+    intensity: "calm",
     reaction: "normal",
     grid: `
       +1.2  .A .A ..   ← deux mâts : sauter, ou aller à droite
@@ -24,11 +24,11 @@ export const LOT = [
     `,
   },
   {
-    id: "haut-ou-bas",
+    id: "high-or-low",
     idea: "deux fois la même question, sauter ou se baisser, dans un ordre différent",
-    motifs: ["haut-bas", "porteur"],
+    motifs: ["high-low", "carrier"],
     difficulty: 2,
-    intensity: "calme",
+    intensity: "calm",
     reaction: "normal",
     grid: `
       +1.3  .. .A .H   ← un mât au centre, un hélico à droite
@@ -37,11 +37,11 @@ export const LOT = [
     `,
   },
   {
-    id: "grue-et-mat",
+    id: "crane-and-mast",
     idea: "une flèche de grue à passer dessous, puis un mât seul au centre",
-    motifs: ["grue", "barriere"],
+    motifs: ["crane", "barrier"],
     difficulty: 2,
-    intensity: "calme",
+    intensity: "calm",
     reaction: "normal",
     grid: `
       +1.3  .. .A ..   ← un mât au centre
@@ -49,11 +49,11 @@ export const LOT = [
     `,
   },
   {
-    id: "escalier-toits",
+    id: "stairs-roofs",
     idea: "monter l'escalier sans sauter, puis un mât sur le toit à éviter",
-    motifs: ["escalier", "toits"],
+    motifs: ["stairs", "roofs"],
     difficulty: 1,
-    intensity: "calme",
+    intensity: "calm",
     reaction: "normal",
     grid: `
       +1.2  == =A ==   ← un mât sur le toit du centre
@@ -64,12 +64,12 @@ export const LOT = [
     `,
   },
   {
-    id: "respiration-rampe",
+    id: "breather-ramp",
     idea: "un répit, avec une rampe à prendre pour le plaisir et une charge à éviter",
-    motifs: ["respiration", "montee", "porteur"],
+    motifs: ["breather", "climb", "carrier"],
     difficulty: 1,
-    intensity: "calme",
-    reaction: "large",
+    intensity: "calm",
+    reaction: "wide",
     grid: `
       +1.5  .. .. ..   ← la fin du toit
       +1.4  == .. ..   ← sur le toit de gauche, ou en bas
@@ -77,12 +77,12 @@ export const LOT = [
     `,
   },
   {
-    id: "slalom-helicos",
+    id: "helicopters-slalom",
     idea: "se baisser sous les hélicos, puis le slalom entre les tours",
-    motifs: ["helicos", "slalom"],
+    motifs: ["helicopters", "slalom"],
     difficulty: 3,
-    intensity: "soutenu",
-    reaction: "serré",
+    intensity: "steady",
+    reaction: "tight",
     grid: `
       +1.4  .. ## ##   ← tout à gauche
       +1.4  ## ## ..   ← à droite
@@ -90,12 +90,12 @@ export const LOT = [
     `,
   },
   {
-    id: "zigzag-barriere",
+    id: "zigzag-barrier",
     idea: "un zigzag d'un couloir à la fois, conclu par une barrière de mâts",
-    motifs: ["zigzag", "barriere"],
+    motifs: ["zigzag", "barrier"],
     difficulty: 3,
-    intensity: "soutenu",
-    reaction: "serré",
+    intensity: "steady",
+    reaction: "tight",
     grid: `
       +1.2  .A .A .A   ← sauter
       +1.3  .. ## ##
@@ -104,11 +104,11 @@ export const LOT = [
     `,
   },
   {
-    id: "montee-toits",
+    id: "climb-roofs",
     idea: "la rampe au centre, puis la route des toits et ses esquives",
-    motifs: ["montee", "toits"],
+    motifs: ["climb", "roofs"],
     difficulty: 2,
-    intensity: "soutenu",
+    intensity: "steady",
     reaction: "normal",
     grid: `
       +1.0  == == ==
@@ -119,11 +119,11 @@ export const LOT = [
     `,
   },
   {
-    id: "montee-plongeon",
+    id: "climb-dive",
     idea: "monter sur les toits pour mieux en tomber, puis un mât à sauter à gauche",
-    motifs: ["montee", "plongeon"],
+    motifs: ["climb", "dive"],
     difficulty: 2,
-    intensity: "soutenu",
+    intensity: "steady",
     reaction: "normal",
     grid: `
       +1.3  .A ## ##   ← à gauche, sauter
@@ -134,12 +134,12 @@ export const LOT = [
     `,
   },
   {
-    id: "fourche",
+    id: "fork",
     idea: "deux routes : la rampe et les toits à gauche, la vague d'en bas à droite",
-    motifs: ["fourche"],
+    motifs: ["fork"],
     difficulty: 2,
-    intensity: "soutenu",
-    reaction: "large",
+    intensity: "steady",
+    reaction: "wide",
     grid: `
       +1.5  =A ## .H
       +1.4  == .. .A
@@ -147,11 +147,11 @@ export const LOT = [
     `,
   },
   {
-    id: "grue-sur-les-toits",
+    id: "crane-over-roofs",
     idea: "trois rampes, puis une flèche de grue au-dessus des toits",
-    motifs: ["montee", "grue"],
+    motifs: ["climb", "crane"],
     difficulty: 2,
-    intensity: "soutenu",
+    intensity: "steady",
     reaction: "normal",
     grid: `
       +1.0  == =G =G   ← la flèche : se baisser, ou aller à gauche
@@ -160,12 +160,12 @@ export const LOT = [
     `,
   },
   {
-    id: "vague-porte",
+    id: "gate-wave",
     idea: "la porte, puis la vague : sauter les mâts et se baisser à la retombée",
-    motifs: ["porte", "vague"],
+    motifs: ["gate", "wave"],
     difficulty: 3,
     intensity: "intense",
-    reaction: "serré",
+    reaction: "tight",
     grid: `
       +1.5  .H .H .H   ← se baisser à la retombée
       +1.0  .A .A .A   ← sauter
@@ -173,11 +173,11 @@ export const LOT = [
     `,
   },
   {
-    id: "marche-haute",
+    id: "high-step",
     idea: "un saut de côté sur un toit déjà commencé, ou rester en bas et sauter le mât",
-    motifs: ["porteur", "marche-haute"],
+    motifs: ["carrier", "high-step"],
     difficulty: 3,
-    intensity: "soutenu",
+    intensity: "steady",
     reaction: "normal",
     grid: `
       +1.2  == .. ..
@@ -187,12 +187,12 @@ export const LOT = [
     `,
   },
   {
-    id: "toits-slalom",
+    id: "roofs-slalom",
     idea: "sur les toits, un mât, un hélico puis un mât de l'autre côté",
-    motifs: ["montee", "toits"],
+    motifs: ["climb", "roofs"],
     difficulty: 2,
-    intensity: "soutenu",
-    reaction: "serré",
+    intensity: "steady",
+    reaction: "tight",
     grid: `
       +1.0  == == ==
       +1.0  == == =A
@@ -202,12 +202,12 @@ export const LOT = [
     `,
   },
   {
-    id: "couloir-des-mats",
+    id: "mast-corridor",
     idea: "des mâts en quinconce : sauter à chaque rangée, ou se faufiler",
-    motifs: ["porte", "barriere"],
+    motifs: ["gate", "barrier"],
     difficulty: 3,
     intensity: "intense",
-    reaction: "serré",
+    reaction: "tight",
     grid: `
       +0.9  .A .. .A
       +0.9  .. .A ..
@@ -216,12 +216,12 @@ export const LOT = [
     `,
   },
   {
-    id: "double-vague",
+    id: "double-wave",
     idea: "sauter, se baisser, sauter : la vague et sa réplique",
-    motifs: ["vague", "barriere"],
+    motifs: ["wave", "barrier"],
     difficulty: 4,
     intensity: "intense",
-    reaction: "serré",
+    reaction: "tight",
     grid: `
       +1.5  .A .A .A   ← sauter encore
       +1.5  .H .H .H   ← se baisser

@@ -276,8 +276,8 @@ struct SegmentResult {
 
 // The difficulty the measures suggest (to confirm by the user): 1, plus
 // two per manoeuvre a second that the fewest-decisions way asks at 150 m/s,
-// plus the rank of the widest reaction class it passes with (large 0 …
-// réflexe 3).
+// plus the rank of the widest reaction class it passes with (wide 0 …
+// reflex 3).
 [[nodiscard]] u32 estimate(const SegmentResult& result, const world::Segment& segment) {
     const auto index = static_cast<u32>(
         std::ranges::find(kClasses, result.measured.value_or(world::Reaction::Reflex)) -

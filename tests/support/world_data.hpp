@@ -22,7 +22,7 @@ namespace g2t::testing {
 // A segment for a test: `grid` in the notation, the plane coming from the
 // bottom, one row per line: "+1.4  ## ## ..".
 struct TestSegment {
-    TestSegment(std::string name, std::string rows, std::string how_intense = "calme",
+    TestSegment(std::string name, std::string rows, std::string how_intense = "calm",
                 std::string tightest = "normal", int level = 1, std::string motif_name = "test",
                 std::string family_name = {})
         : id(std::move(name)), grid(std::move(rows)), intensity(std::move(how_intense)),

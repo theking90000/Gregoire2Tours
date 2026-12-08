@@ -37,22 +37,22 @@ namespace {
 
 TEST_CASE("feasibility: each motif has a way through, replayed in the simulation") {
     const world::SegmentLibrary library = testing::test_library({
-        {"porte", "+0.9  ## .. ##"},
-        {"slalom", "+1.4  ## ## ..\n+0.9  .. ## ##", "soutenu", "serré", 2},
-        {"zigzag", "+1.3  .. ## ##\n+1.3  ## .. ##\n+0.9  ## ## ..", "soutenu", "serré", 2},
-        {"barriere", "+1.0  .A .A .A"},
-        {"helicos", "+1.0  .H .H ##"},
-        {"vague", "+1.5  .H .H .H\n+1.0  .A .A .A", "intense", "serré", 3},
-        {"haut-bas", "+1.0  .A .H ##"},
-        {"porteur", "+0.9  .. .h .."},
-        {"montee", "+1.4  == == ==\n+1.0  .. // .."},
-        {"escalier", "+0.5  .. == ..\n+0.5  .. 2. ..\n+1.0  .. 1. .."},
-        {"toits", "+1.0  == =A ==\n+1.0  =H == =W\n+1.0  == == =="},
-        {"plongeon", "+1.3  .A ## ##\n+0.5  .. .. ..\n+1.0  == == =="},
-        {"marche-haute", "+1.0  == .A ##\n+1.0  == .. .."},
-        {"fourche", "+1.5  =A ## .H\n+1.4  == .. .A\n+1.0  // ## ..", "soutenu", "large", 2},
-        {"grue", "+1.2  .G .G .."},
-        {"grue-toit", "+1.0  == =G =G\n+1.0  == == =="},
+        {"gate", "+0.9  ## .. ##"},
+        {"slalom", "+1.4  ## ## ..\n+0.9  .. ## ##", "steady", "tight", 2},
+        {"zigzag", "+1.3  .. ## ##\n+1.3  ## .. ##\n+0.9  ## ## ..", "steady", "tight", 2},
+        {"barrier", "+1.0  .A .A .A"},
+        {"helicopters", "+1.0  .H .H ##"},
+        {"wave", "+1.5  .H .H .H\n+1.0  .A .A .A", "intense", "tight", 3},
+        {"high-low", "+1.0  .A .H ##"},
+        {"carrier", "+0.9  .. .h .."},
+        {"climb", "+1.4  == == ==\n+1.0  .. // .."},
+        {"stairs", "+0.5  .. == ..\n+0.5  .. 2. ..\n+1.0  .. 1. .."},
+        {"roofs", "+1.0  == =A ==\n+1.0  =H == =W\n+1.0  == == =="},
+        {"dive", "+1.3  .A ## ##\n+0.5  .. .. ..\n+1.0  == == =="},
+        {"high-step", "+1.0  == .A ##\n+1.0  == .. .."},
+        {"fork", "+1.5  =A ## .H\n+1.4  == .. .A\n+1.0  // ## ..", "steady", "wide", 2},
+        {"crane", "+1.2  .G .G .."},
+        {"crane-roof", "+1.0  == =G =G\n+1.0  == == =="},
     });
     // A narrow search: a way it finds is a way (replayed below), and it is
     // much quicker in the debug build.
@@ -78,28 +78,28 @@ TEST_CASE("feasibility: an impassable segment is refused, with where and why") {
     const world::SegmentLibrary library = testing::test_library({
         // A wave too tight at the start speed: the helicopters come while
         // the plane is still up over the masts.
-        {"vague-serree", "+0.35  .H .H .H\n+1.0  .A .A .A", "intense", "serré", 5},
+        {"tight-wave", "+0.35  .H .H .H\n+1.0  .A .A .A", "intense", "tight", 5},
         // Between two towers: jump the load, then a helicopter to duck
         // under while still in the air.
-        {"impasse", "+0.35  ## .H ##\n+1.0  ## .h ##"},
+        {"dead-end", "+0.35  ## .H ##\n+1.0  ## .h ##"},
     });
-    const world::SegmentCheck   wave    = check_one(library, "vague-serree", 150.0f);
+    const world::SegmentCheck   wave    = check_one(library, "tight-wave", 150.0f);
     REQUIRE_FALSE(wave.result.feasible);
     REQUIRE(wave.result.blocked.has_value());
     const std::string reason = reason_of(wave.result);
     MESSAGE(reason);
-    CHECK(reason.contains("\"vague-serree\": row 2: no way through at 150 m/s"));
+    CHECK(reason.contains("\"tight-wave\": row 2: no way through at 150 m/s"));
     CHECK(reason.contains("lane G: "));
     CHECK(row_of(wave.result) == 2);
 
     for (const f32 speed : {150.0f, 275.0f}) {
-        const world::SegmentCheck dead_end = check_one(library, "impasse", speed);
+        const world::SegmentCheck dead_end = check_one(library, "dead-end", speed);
         REQUIRE_FALSE(dead_end.result.feasible);
         REQUIRE(dead_end.result.blocked.has_value());
         MESSAGE(reason_of(dead_end.result));
         // Stopped at the load or at the helicopter (too tall to jump since
         // T6: the search may see the end coming from the load on).
-        CHECK(reason_of(dead_end.result).contains("\"impasse\": row "));
+        CHECK(reason_of(dead_end.result).contains("\"dead-end\": row "));
         CHECK(dead_end.result.blocked.value_or(world::Blocked{}).row >= 1);
     }
 }
@@ -110,7 +110,7 @@ TEST_CASE("feasibility: a tighter reaction class finds what a wider one cannot")
             "zigzag",
             "+0.8  ## .. ##\n+0.8  .. ## ##\n+0.8  ## .. ##\n+1.0  .. ## ##",
             "intense",
-            "réflexe",
+            "reflex",
             4,
         },
     });
@@ -130,14 +130,14 @@ TEST_CASE("feasibility: seeds along the speed curve have a way through, replayed
     // A few seeds here (the debug build is slow); `just world-check` runs
     // thousands of them, three minutes of play each.
     const world::SegmentLibrary library = testing::test_library({
-        {"porte", "+0.9  ## .. ##"},
-        {"slalom", "+1.4  ## ## ..\n+0.9  .. ## ##", "soutenu", "serré", 2},
-        {"vague", "+1.5  .H .H .H\n+1.0  .A .A .A", "intense", "serré", 3},
-        {"haut-bas", "+1.0  .A .H ##"},
-        {"montee", "+1.4  == == ==\n+1.0  .. // .."},
-        {"toits", "+1.0  == =A ==\n+1.0  =H == =W\n+1.0  == == =="},
-        {"plongeon", "+1.3  .A ## ##\n+0.5  .. .. ..\n+1.0  == == =="},
-        {"grue", "+1.2  .G .G .."},
+        {"gate", "+0.9  ## .. ##"},
+        {"slalom", "+1.4  ## ## ..\n+0.9  .. ## ##", "steady", "tight", 2},
+        {"wave", "+1.5  .H .H .H\n+1.0  .A .A .A", "intense", "tight", 3},
+        {"high-low", "+1.0  .A .H ##"},
+        {"climb", "+1.4  == == ==\n+1.0  .. // .."},
+        {"roofs", "+1.0  == =A ==\n+1.0  =H == =W\n+1.0  == == =="},
+        {"dive", "+1.3  .A ## ##\n+0.5  .. .. ..\n+1.0  == == =="},
+        {"crane", "+1.2  .G .G .."},
     });
     world::CheckSettings        with    = settings();
     with.max_states                     = 100;

@@ -67,19 +67,19 @@ export function formatGrid(rows) {
 
 const empty = (cell) => cell === "..";
 
-/** Left and right swapped (variant « miroir »). */
+/** Left and right swapped (variant "mirror"). */
 export const mirror = (rows) => rows.map((row) => ({ ...row, cells: [...row.cells].reverse() }));
 
 /**
- * Moved one lane towards `side` ("g" or "d") when the lane on that side is
- * empty in every row (variant « decalage »): null when it is not.
+ * Moved one lane towards `side` ("left" or "right") when the lane on that
+ * side is empty in every row (variant "shift"): null when it is not.
  */
 export function shift(rows, side) {
-  const lane = side === "g" ? 0 : 2;
+  const lane = side === "left" ? 0 : 2;
   if (!rows.every((row) => empty(row.cells[lane]))) return null;
   return rows.map((row) => {
     const [g, c, d] = row.cells;
-    return { ...row, cells: side === "g" ? [c, d, ".."] : ["..", g, c] };
+    return { ...row, cells: side === "left" ? [c, d, ".."] : ["..", g, c] };
   });
 }
 

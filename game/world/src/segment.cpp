@@ -138,8 +138,8 @@ private:
     std::optional<std::string> error_;
 };
 
-constexpr std::array<std::string_view, 3> kIntensityNames = {"calme", "soutenu", "intense"};
-constexpr std::array<std::string_view, 4> kReactionNames  = {"large", "normal", "serré", "réflexe"};
+constexpr std::array<std::string_view, 3> kIntensityNames = {"calm", "steady", "intense"};
+constexpr std::array<std::string_view, 4> kReactionNames  = {"wide", "normal", "tight", "reflex"};
 
 [[nodiscard]] bool stands_on_floor_level(Surface surface) noexcept {
     return surface == Surface::Floor || surface == Surface::Tower;

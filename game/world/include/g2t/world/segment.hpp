@@ -61,11 +61,11 @@ struct Row {
 };
 
 // How much a segment asks of the player (A5, rule 6).
-enum class Intensity : u8 { Calm, Steady, Intense }; // calme, soutenu, intense
+enum class Intensity : u8 { Calm, Steady, Intense }; // "calm", "steady", "intense"
 
 // The reaction time classes (A3): the free time the player has between two
 // manoeuvres, from the widest to the tightest.
-enum class Reaction : u8 { Wide, Normal, Tight, Reflex }; // large, normal, serré, réflexe
+enum class Reaction : u8 { Wide, Normal, Tight, Reflex }; // "wide", "normal", "tight", "reflex"
 
 inline constexpr usize kReactionCount = 4;
 
@@ -84,9 +84,9 @@ inline constexpr usize kMaxSegmentRows = 16;
 inline constexpr f32 kMaxSegmentDuration = 14.0f; // seconds
 
 struct Segment {
-    std::string              id;      // unique: "slalom-court", "slalom-court.miroir"
+    std::string              id;      // unique: "gate-carrier", "gate-carrier.mirror"
     std::string              family;  // the segment it is a variant of (its own id otherwise)
-    std::string              variant; // "base", "miroir", "decalage-g"...
+    std::string              variant; // "base", "mirror", "shift-left"...
     std::string              idea;    // one sentence
     std::vector<std::string> motifs;
     std::vector<std::string> biomes;         // "cimes", or "*" for any

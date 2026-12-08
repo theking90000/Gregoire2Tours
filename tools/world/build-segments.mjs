@@ -18,9 +18,9 @@ import { mirror, parseGrid, shift, signature } from "./grid.mjs";
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, "../..");
 
-const INTENSITIES = ["calme", "soutenu", "intense"];
-const REACTIONS = ["large", "normal", "serré", "réflexe"];
-const DEFAULT_VARIANTS = ["miroir", "decalage"];
+const INTENSITIES = ["calm", "steady", "intense"];
+const REACTIONS = ["wide", "normal", "tight", "reflex"];
+const DEFAULT_VARIANTS = ["mirror", "shift"];
 
 /** A segment of a lot, checked: what the JSON says of it, but the rows. */
 function checkSegment(segment, where) {
@@ -59,11 +59,11 @@ function expand(segment, rows) {
   const out = [entry(segment.id, "base", rows)];
   const wanted = segment.variants ?? DEFAULT_VARIANTS;
   const mirrored = mirror(rows);
-  if (wanted.includes("miroir")) out.push(entry(`${segment.id}.miroir`, "miroir", mirrored));
-  if (wanted.includes("decalage")) {
-    for (const side of ["g", "d"]) {
+  if (wanted.includes("mirror")) out.push(entry(`${segment.id}.mirror`, "mirror", mirrored));
+  if (wanted.includes("shift")) {
+    for (const side of ["left", "right"]) {
       const shifted = shift(rows, side);
-      if (shifted) out.push(entry(`${segment.id}.decalage-${side}`, `decalage-${side}`, shifted));
+      if (shifted) out.push(entry(`${segment.id}.shift-${side}`, `shift-${side}`, shifted));
     }
   }
   return out;

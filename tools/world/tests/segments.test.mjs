@@ -34,11 +34,11 @@ test("mirror swaps left and right; shift needs an empty outer lane", () => {
     ["..", ".A", ".."],
     ["..", ".G", ".G"],
   ]);
-  expect(shift(rows, "d").map((r) => r.cells)).toEqual([
+  expect(shift(rows, "right").map((r) => r.cells)).toEqual([
     ["..", "..", ".A"],
     ["..", ".G", ".G"],
   ]);
-  expect(shift(rows, "g")).toBeNull();
+  expect(shift(rows, "left")).toBeNull();
 });
 
 test("every motif of A4 is written in the notation", () => {
@@ -56,7 +56,7 @@ test("the lots give about thirty distinct segments, variants included", async ()
   const families = new Set(segments.map((s) => s.family));
   expect(families.size).toBeGreaterThanOrEqual(12);
   // A start that is easy enough: calm segments of difficulty 1.
-  expect(segments.some((s) => s.intensity === "calme" && s.difficulty === 1)).toBe(true);
+  expect(segments.some((s) => s.intensity === "calm" && s.difficulty === 1)).toBe(true);
 });
 
 test("assets/world/segments.json is up to date with the lots (just segments)", async () => {

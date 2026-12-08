@@ -240,18 +240,20 @@ d'obstacle à 150 m/s : les obstacles à sauter en font moins de 30.
 
 #### A4. Les enchaînements (motifs)
 
-Chacun est un **motif** nommé, la brique des tronçons (B7). Pour chacun : la
+Chacun est un **motif** nommé, la brique des tronçons (B7) ; entre parenthèses, son
+identifiant dans les données (`tools/world/motifs.mjs`, en anglais comme tous les
+identifiants des données). Pour chacun : la
 manœuvre attendue, le `tr` minimal et l'écart à écrire entre ses rangées (seconde,
 puis mètres à 150 et 275 m/s).
 
-**1. La porte** — deux tours, un passage.
+**1. La porte** (`gate`) — deux tours, un passage.
 ```
 +0.9  ## .. ##
 ```
 Aller au centre. `tr` normal (0,7 s : 105 / 193 m) depuis l'entrée ; écart 0,9 s
 (135 / 248 m). Le motif le plus simple, pour débuter et pour les respirations.
 
-**2. Le slalom** — à gauche, puis tout à droite.
+**2. Le slalom** (`slalom`) — à gauche, puis tout à droite.
 ```
 +1.4  ## ## ..
 +0.9  .. ## ##
@@ -259,7 +261,7 @@ Aller au centre. `tr` normal (0,7 s : 105 / 193 m) depuis l'entrée ; écart 0,9
 Couloir G, puis deux couloirs vers D une fois la tour dépassée. `tr` serré (0,5 s :
 75 / 138 m) ; écart 1,4 s (210 / 385 m) = passage 0,53 + deux couloirs 0,3 + 0,5.
 
-**3. Le zigzag** — trois rangées qui obligent à zigzaguer.
+**3. Le zigzag** (`zigzag`) — trois rangées qui obligent à zigzaguer.
 ```
 +1.3  .. ## ##
 +1.3  ## .. ##
@@ -267,20 +269,20 @@ Couloir G, puis deux couloirs vers D une fois la tour dépassée. `tr` serré (0
 ```
 D, C, G, un couloir à la fois. `tr` serré ; écart 1,3 s (195 / 358 m).
 
-**4. La barrière** — des antennes partout.
+**4. La barrière** (`barrier`) — des antennes partout.
 ```
 +1.0  .A .A .A
 ```
 Sauter. `tr` normal (105 / 193 m) ; écart 1,0 s (150 / 275 m). Sauter trop tôt fait
 retomber sur l'antenne : on s'y pose (C06, décision 21), pas de crash.
 
-**5. Sous les hélicos** — passer dessous, ou chercher le trou.
+**5. Sous les hélicos** (`helicopters`) — passer dessous, ou chercher le trou.
 ```
 +1.0  .H .H ##
 ```
 Se baisser en G ou en C. `tr` normal ; écart 1,0 s.
 
-**6. La vague** — sauter, puis se baisser.
+**6. La vague** (`wave`) — sauter, puis se baisser.
 ```
 +1.5  .H .H .H
 +1.0  .A .A .A
@@ -289,21 +291,21 @@ Sauter les antennes, se baisser sous les hélicos à la retombée (le joueur hab
 « bas » pendant le saut pour retomber plus vite). `tr` serré (75 / 138 m) après
 l'atterrissage ; écart 1,5 s (225 / 413 m) = saut 0,84 + 0,5 + marge.
 
-**7. Haut ou bas ?** — deux esquives différentes côte à côte.
+**7. Haut ou bas ?** (`high-low`) — deux esquives différentes côte à côte.
 ```
 +1.0  .A .H ##
 ```
 Sauter en G ou se baisser en C : on lit la hauteur avant de choisir. `tr` normal ;
 écart 1,0 s. C'est le motif qui teste la lisibilité des hauteurs (A6).
 
-**8. L'hélico porteur** — une charge suspendue à hauteur de vol.
+**8. L'hélico porteur** (`carrier`) — une charge suspendue à hauteur de vol.
 ```
 +0.9  .. .h ..
 ```
 Sauter par-dessus la charge ou changer de couloir. `tr` normal. Pour les débuts et les
 respirations.
 
-**9. La montée** — un immeuble allongé et sa rampe.
+**9. La montée** (`climb`) — un immeuble allongé et sa rampe.
 ```
 +1.4  == == ==
 +1.0  .. // ..
@@ -314,7 +316,7 @@ faut être en C. `tr` normal avant la rampe. La rampe fait toujours 180 m (c'est
 modèle) : 1,2 s à 150 m/s, 0,65 s à 275 m/s ; la rangée qui suit un `/` est donc au
 moins 1,2 s plus loin.
 
-**10. L'escalier** — trois marches de 12 m, l'autre façon de monter.
+**10. L'escalier** (`stairs`) — trois marches de 12 m, l'autre façon de monter.
 ```
 +0.5  .. == ..
 +0.5  .. 2. ..
@@ -323,7 +325,7 @@ moins 1,2 s plus loin.
 Rester en C : l'avion est soulevé de marche en marche, sans sauter. Écart 0,5 s par
 marche (75 / 138 m). Accès plus court qu'une rampe, moins lisible : à juger (question 3).
 
-**11. La route des toits** — rouler sur les toits et y esquiver.
+**11. La route des toits** (`roofs`) — rouler sur les toits et y esquiver.
 ```
 +1.0  == =A ==
 +1.0  =H == =W
@@ -333,7 +335,7 @@ Sur les toits : se baisser sous l'hélico en G ou changer de couloir, puis saute
 château d'eau ou changer de couloir. Les mêmes esquives qu'en bas, 36 m plus haut.
 `tr` normal ; écart 1,0 s.
 
-**12. Le plongeon** — la fin du toit, puis un obstacle en bas.
+**12. Le plongeon** (`dive`) — la fin du toit, puis un obstacle en bas.
 ```
 +1.3  .A ## ##
 +0.5  .. .. ..      ← le toit s'arrête : chute de 36 m
@@ -343,7 +345,7 @@ L'avion tombe (0,58 s), puis va à gauche et saute. **Rien dans la zone de chute
 `tr` normal après l'atterrissage : 1,3 s (195 / 358 m) entre la fin du toit et
 l'obstacle.
 
-**13. La marche haute** — sauter de côté sur un toit déjà commencé.
+**13. La marche haute** (`high-step`) — sauter de côté sur un toit déjà commencé.
 ```
 +1.0  == .A ##
 +1.0  == .. ..
@@ -352,7 +354,7 @@ En C, sauter et glisser à gauche pendant le saut : on se pose sur le toit G (le
 ventre passe au-dessus du toit pendant 0,3 s environ). Sinon, sauter l'antenne en C.
 Route **bonus** seulement (pièces, C11), jamais la seule sortie. `tr` normal.
 
-**14. La fourche** — deux routes, à choisir.
+**14. La fourche** (`fork`) — deux routes, à choisir.
 ```
 +1.5  =A ## .H
 +1.4  == .. .A
@@ -362,7 +364,7 @@ Route **bonus** seulement (pièces, C11), jamais la seule sortie. `tr` normal.
 puis se baisser (une vague). Les deux passent ; celle du haut rapportera plus (C11).
 `tr` large (1,0 s : 150 / 275 m) pour lire le choix dès la première tour centrale.
 
-**15. La respiration** — rien à éviter pendant 1,5 à 3 s ; le décor fait le spectacle
+**15. La respiration** (`breather`) — rien à éviter pendant 1,5 à 3 s ; le décor fait le spectacle
 (une très haute tour qui passe au bord de la grille, une trouée dans la ville). Elle
 sert aussi de **raccord** entre deux tronçons (B2).
 
@@ -427,14 +429,15 @@ Une seule source (décision 6) : des fichiers JavaScript dans `tools/world/segme
 // tools/world/segments/lot-01.mjs
 export const LOT = [
   {
-    id: "slalom-court",
+    id: "short-slalom",     // identifiants en anglais (AGENT.md §5)
     idea: "une tour à droite, puis deux à gauche : zigzag de base",
     motifs: ["slalom"],
     difficulty: 2,          // 1 (facile) à 5 (expert) : marqueur pour C09
-    intensity: "soutenu",   // calme | soutenu | intense
-    reaction: "serré",      // la classe la plus serrée voulue ; mesurée et vérifiée
+    intensity: "steady",    // calm | steady | intense (calme, soutenu, intense)
+    reaction: "tight",      // wide | normal | tight | reflex (A3 : large … réflexe) :
+                            // la classe la plus serrée voulue ; mesurée et vérifiée
     biomes: ["cimes"],      // ou "*" : tout biome (C16)
-    variants: ["miroir"],   // variantes automatiques (B7)
+    variants: ["mirror"],   // variantes automatiques (B7) : mirror, shift
     grid: `
       +1.4  ## ## ..
       +0.9  .. ## ##
@@ -620,8 +623,8 @@ variante, hauteur, rotation), sans rien garder en mémoire, comme le décor de d
    moins deux couloirs libres (raccords plus faciles).
 3. **Lots** : Claude écrit un lot de 10 à 15 tronçons dans un fichier ; `just segments`
    le vérifie et le mesure ; une erreur s'affiche avec tronçon, rangée et couloir.
-4. **Variantes automatiques** : **miroir** G↔D, et **décalage** d'un couloir quand le
-   motif n'occupe que deux couloirs ; une variante identique à un tronçon existant est
+4. **Variantes automatiques** : **miroir** G↔D (`.mirror`), et **décalage** d'un
+   couloir quand le motif n'occupe que deux couloirs (`.shift-left`, `.shift-right`) ; une variante identique à un tronçon existant est
    ignorée. Un lot de 15 donne ainsi 30 à 45 tronçons.
 5. **Mesures** (dans le rapport, par tronçon et par lot) : faisable à 150 et 275 m/s,
    `tr` le plus serré, nombre de routes, manœuvres demandées (couloir, saut, baissé,
@@ -826,7 +829,7 @@ world.reset(seed, 0.0);                                  // ou reset_script(...)
 const f64 until = world.planned_distance(180.0);         // 3 min de jeu
 world::Feasibility r = world::check(world, until, settings); // settings.collision.plane_box
 if (!r.feasible) log::error("{}", r.blocked->reason);
-// "\"vague-serree\": row 2: no way through at 150 m/s (lane G: helicopter, lane C: …)"
+// "\"tight-wave\": row 2: no way through at 150 m/s (lane G: helicopter, lane C: …)"
 auto problem = world::replay(world, r.path, until, settings.collision); // nullopt : ok
 auto one = world::check_segments(library, shapes, script, 275.0f);      // un tronçon seul
 ```
@@ -881,7 +884,7 @@ auto one = world::check_segments(library, shapes, script, 275.0f);      // un tr
 ### Production des tronçons (`tools/world/`, T5)
 
 - `tools/world/motifs.mjs` : les quinze motifs de A4 (grille, manœuvre, classe,
-  difficulté), plus **la flèche de grue** (`grue`, `.G .G ..`) qui n'avait pas de motif
+  difficulté), plus **la flèche de grue** (`crane`, `.G .G ..`) qui n'avait pas de motif
   à elle.
 - `tools/world/grid.mjs` : lecture d'une grille (`parseGrid`, notes après `←`),
   `mirror`, `shift` (décalage d'un couloir quand un couloir extérieur est vide à toutes
@@ -904,8 +907,8 @@ auto one = world::check_segments(library, shapes, script, 275.0f);      // un tr
   sont partagés avec la vue des cimes (`tools/gallery/peaks.js`).
 - **Mesures du lot 1** (2 000 seeds × 3 min, et 3 000 de plus) : tous faisables aux
   deux vitesses, aucune seed infranchissable ; aucune alerte après avoir aligné quatre
-  difficultés déclarées sur la mesure (`haut-ou-bas`, `grue-et-mat` 1 → 2,
-  `zigzag-barriere` 2 → 3, `toits-slalom` 3 → 2).
+  difficultés déclarées sur la mesure (`high-or-low`, `crane-and-mast` 1 → 2,
+  `zigzag-barrier` 2 → 3, `roofs-slalom` 3 → 2).
 - **Constats à confirmer par l'utilisateur** :
   - la classe mesurée est **« large » pour tous les tronçons** : le modèle de B4 (au
     plus une décision par `tr`) laisse le joueur anticiper, et nos écarts sont assez

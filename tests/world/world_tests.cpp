@@ -23,38 +23,38 @@ namespace {
 // A small library: one segment per motif of the design (A4).
 world::SegmentLibrary motifs() {
     return testing::test_library({
-        {"porte", "+0.9  ## .. ##", "calme", "normal", 1, "porte"},
-        {"slalom", "+1.4  ## ## ..\n+0.9  .. ## ##", "soutenu", "serré", 2, "slalom"},
-        {"barriere", "+1.0  .A .A .A", "soutenu", "normal", 1, "barriere"},
-        {"helicos", "+1.0  .H .H ##", "soutenu", "normal", 1, "helicos"},
-        {"vague", "+1.5  .H .H .H\n+1.0  .A .A .A", "intense", "serré", 3, "vague"},
-        {"montee", "+1.4  == == ==\n+1.0  .. // ..", "calme", "normal", 1, "montee"},
+        {"gate", "+0.9  ## .. ##", "calm", "normal", 1, "gate"},
+        {"slalom", "+1.4  ## ## ..\n+0.9  .. ## ##", "steady", "tight", 2, "slalom"},
+        {"barrier", "+1.0  .A .A .A", "steady", "normal", 1, "barrier"},
+        {"helicopters", "+1.0  .H .H ##", "steady", "normal", 1, "helicopters"},
+        {"wave", "+1.5  .H .H .H\n+1.0  .A .A .A", "intense", "tight", 3, "wave"},
+        {"climb", "+1.4  == == ==\n+1.0  .. // ..", "calm", "normal", 1, "climb"},
         {
-            "toits",
+            "roofs",
             "+1.0  == =A ==\n+1.0  =H == =W\n+1.0  == == ==",
-            "soutenu",
+            "steady",
             "normal",
             2,
-            "toits",
+            "roofs",
         },
         {
-            "escalier",
+            "stairs",
             "+0.5  .. == ..\n+0.5  .. 2. ..\n+1.0  .. 1. ..",
-            "calme",
+            "calm",
             "normal",
             1,
-            "escalier",
+            "stairs",
         },
         {
-            "plongeon",
+            "dive",
             "+1.3  .A ## ##\n+0.5  .. .. ..\n+1.0  == == ==",
             "intense",
             "normal",
             2,
-            "plongeon",
+            "dive",
         },
-        {"porteur", "+0.9  .. .h ..", "calme", "normal", 1, "porteur"},
-        {"grue", "+1.2  .G .G ..", "calme", "normal", 1, "grue"},
+        {"carrier", "+0.9  .. .h ..", "calm", "normal", 1, "carrier"},
+        {"crane", "+1.2  .G .G ..", "calm", "normal", 1, "crane"},
     });
 }
 
@@ -209,7 +209,7 @@ TEST_CASE("world: roofs, ramps, steps and the end of a roof on the ground") {
     const f32                   roof = world.heights().roof;
 
     SUBCASE("a ramp then three roofs: a wall in the outer lanes") {
-        const std::array script{index_of(library, "montee")};
+        const std::array script{index_of(library, "climb")};
         world.reset_script(script, 0.0);
         const world::Block& block = segment_block(world);
         const usize         ramp  = block.junction_rows; // the segment's first row
@@ -228,7 +228,7 @@ TEST_CASE("world: roofs, ramps, steps and the end of a roof on the ground") {
     }
 
     SUBCASE("a stair: 12, 24, then the roof") {
-        const std::array script{index_of(library, "escalier")};
+        const std::array script{index_of(library, "stairs")};
         world.reset_script(script, 0.0);
         const world::Block& block = segment_block(world);
         const usize         first = block.junction_rows;
@@ -239,7 +239,7 @@ TEST_CASE("world: roofs, ramps, steps and the end of a roof on the ground") {
     }
 
     SUBCASE("a segment that starts on the roofs: a ramp in the junction") {
-        const std::array script{index_of(library, "toits")};
+        const std::array script{index_of(library, "roofs")};
         world.reset_script(script, 0.0);
         const world::Block& block = segment_block(world);
         const usize         first = block.junction_rows;
@@ -348,7 +348,7 @@ TEST_CASE("world: the simulation flies over its roofs and into its obstacles") {
     const sim::Lanes&           lanes = kFlight.lanes;
 
     SUBCASE("a gate: through the middle, into a tower from the side lanes") {
-        const std::array script{index_of(library, "porte")};
+        const std::array script{index_of(library, "gate")};
         world.reset_script(script, 0.0);
         CHECK(fly(world, {}, 6.0).contacts.empty());
         world.reset_script(script, 0.0);
@@ -359,7 +359,7 @@ TEST_CASE("world: the simulation flies over its roofs and into its obstacles") {
     }
 
     SUBCASE("up the ramp onto the roof; into a long building's front from the floor") {
-        const std::array script{index_of(library, "montee")};
+        const std::array script{index_of(library, "climb")};
         world.reset_script(script, 0.0);
         const Flown middle = fly(world, {}, 6.0);
         CHECK(middle.contacts.empty());
@@ -376,7 +376,7 @@ TEST_CASE("world: the simulation flies over its roofs and into its obstacles") {
 // Two points the design left to T3 (questions 2 and 3), settled here.
 TEST_CASE("world: the plane rides up a stair of 12 m steps from the front, at any speed") {
     const world::SegmentLibrary library = motifs();
-    const std::array            script{index_of(library, "escalier")};
+    const std::array            script{index_of(library, "stairs")};
     for (const f32 speed : {150.0f, 275.0f}) {
         CAPTURE(speed);
         sim::FlightSettings flight;
@@ -392,7 +392,7 @@ TEST_CASE("world: the plane rides up a stair of 12 m steps from the front, at an
 
 TEST_CASE("world: falling onto a mast from below the floor is landing on it") {
     const world::SegmentLibrary library = motifs();
-    const std::array            script{index_of(library, "barriere")};
+    const std::array            script{index_of(library, "barrier")};
     world::World                world(library, testing::game_shapes().table, kFlight);
     world.reset_script(script, 0.0);
     const world::Block& block  = segment_block(world);
@@ -427,9 +427,9 @@ TEST_CASE("world: a lone helicopter is ducked under, never jumped over (C07 T6)"
     CHECK(top > belly + 3.0f);
 
     const world::SegmentLibrary library = testing::test_library({
-        {"helicos", "+1.0  .H .H .H", "soutenu", "normal", 1, "helicos"},
+        {"helicopters", "+1.0  .H .H .H", "steady", "normal", 1, "helicopters"},
     });
-    const std::array            script{index_of(library, "helicos")};
+    const std::array            script{index_of(library, "helicopters")};
     for (const f32 speed : {150.0f, 275.0f}) {
         CAPTURE(speed);
         sim::FlightSettings flight;
@@ -464,8 +464,8 @@ TEST_CASE("world: a lone helicopter is ducked under, never jumped over (C07 T6)"
 
 TEST_CASE("rules: a game in the world, and a new game in a new world") {
     const world::SegmentLibrary rests = testing::test_library({
-        {"rien", "+2.0  .. .. ..", "calme", "normal", 1, "respiration"},
-        {"rien-2", "+1.5  .. .. ..", "calme", "normal", 1, "respiration"},
+        {"nothing", "+2.0  .. .. ..", "calm", "normal", 1, "breather"},
+        {"nothing-2", "+1.5  .. .. ..", "calm", "normal", 1, "breather"},
     });
     world::World                quiet(rests, testing::game_shapes().table, kFlight);
     rules::Game calm(5, kFlight, quiet, {.plane_box = testing::game_shapes().plane_box}, {});
@@ -479,8 +479,8 @@ TEST_CASE("rules: a game in the world, and a new game in a new world") {
 
     // A world of gates: into the left tower, then a new game.
     const world::SegmentLibrary gates = testing::test_library({
-        {"porte", "+0.9  ## .. ##"},
-        {"porte-2", "+1.2  ## .. ##"},
+        {"gate", "+0.9  ## .. ##"},
+        {"gate-2", "+1.2  ## .. ##"},
     });
     world::World                world(gates, testing::game_shapes().table, kFlight);
     rules::Game game(9, kFlight, world, {.plane_box = testing::game_shapes().plane_box}, {});

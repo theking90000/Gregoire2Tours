@@ -311,6 +311,13 @@ Tout mouvement visible (avion, caméra, interface) passe par `anim` : pas d'anim
 - `[[nodiscard]]`, `const`, `noexcept`, `std::span`, `std::string_view` partout où c'est pertinent.
 - Fonctions courtes, noms explicites ; un commentaire explique **pourquoi**, pas quoi.
 - Code, identifiants et commentaires **en anglais**.
+- **Identifiants des données en anglais** aussi (modèles, familles, tronçons, motifs,
+  variantes, valeurs comme les intensités ou les classes de réaction…), en kebab-case,
+  avec des points pour les sous-parties : `tower.obstacle`, `gate-carrier`,
+  `gate-carrier.mirror`, `high-low`, `tight`. Les textes montrés à l'utilisateur
+  (idées des tronçons, titres des motifs, notes des grilles) et la documentation de
+  `docs/` restent en français ; une note de conception peut garder le nom français
+  d'un motif, avec son identifiant indiqué une fois (« La porte (`gate`) »).
 
 ### Exemple de référence
 

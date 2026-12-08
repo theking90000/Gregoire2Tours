@@ -13,7 +13,7 @@ namespace g2t::tools {
 //
 //     JsonWriter json;
 //     json.open('{');
-//     json.key("id").text("porte");
+//     json.key("id").text("gate");
 //     json.key("rows").open('[').number(1.0).close();
 //     json.close();
 class JsonWriter {

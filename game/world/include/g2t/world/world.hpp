@@ -30,8 +30,8 @@ namespace g2t::world {
 // Nothing is allocated after construction; positions are f64 along z, f32
 // within a block (relative to its start).
 
-// The reaction time classes' times (A3), in seconds: large, normal, serré,
-// réflexe. The one place to tune them (C09).
+// The reaction time classes' times (A3), in seconds: wide, normal, tight,
+// reflex. The one place to tune them (C09).
 inline constexpr std::array<f32, kReactionCount> kReactionTimes = {1.0f, 0.7f, 0.5f, 0.35f};
 
 // The most difficult segment allowed from `from` metres into a game on.
