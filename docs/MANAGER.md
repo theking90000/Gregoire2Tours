@@ -76,9 +76,13 @@ que s'il le demande.
 
 ## Méthode 2 — Lancer un sous-agent
 
-Un sous-agent `general-purpose` par chantier (ou par portion jusqu'à la pause). On peut
-**reprendre le même sous-agent** (SendMessage) pour la suite du même chantier, il a
-déjà le contexte ; un nouveau chantier = un nouveau sous-agent.
+Un sous-agent `general-purpose` par chantier (ou par portion jusqu'à la pause). On
+**reprend le même sous-agent** (SendMessage) pour les retours et corrections sur ce
+qu'il vient de faire, il a déjà le contexte. Un nouveau chantier, ou un **changement de
+nature du travail** dans un chantier (conception et modèles 3D → code du moteur, par
+exemple), = un nouveau sous-agent, pour ne pas encombrer son contexte (demandé par
+l'utilisateur). Après une coupure (limite d'usage, réseau), reprendre le même
+sous-agent : `git status` dit où il en était.
 
 Le brief doit être **autonome** (le sous-agent ne voit pas la conversation) et lui
 éviter de relire tout le dépôt. Modèle :
