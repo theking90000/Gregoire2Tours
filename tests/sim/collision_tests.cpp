@@ -39,8 +39,15 @@ constexpr std::array<Box, 2> kCrane{
     Box{.min = {-13.0f, 48.0f, -1.0f}, .max = {27.0f, 51.0f, 1.0f}},
 };
 
+// Hung kDuckBase over the surface: a helicopter's module (a lane wide,
+// 13.5 m deep, as obstacle.helicopter) and a crane's jib across the grid.
+constexpr Box kModule{.min = {-12.0f, 0.0f, 0.0f}, .max = {12.0f, 13.2f, 13.5f}};
+constexpr Box kJib{.min = {-60.0f, 0.0f, -2.3f}, .max = {60.0f, 3.5f, 2.3f}};
+
 struct Shapes {
     sim::ShapeTable table;
+    sim::ShapeId    module  = add("test.module", kModule);
+    sim::ShapeId    jib     = add("test.jib", kJib);
     sim::ShapeId    block   = add("test.block", kBlock);
     sim::ShapeId    low     = add("test.low", kLow);
     sim::ShapeId    balloon = add("test.balloon", kBalloon);
@@ -584,8 +591,10 @@ TEST_CASE("collision: a step never allocates") {
         run.obstacles.place(i % 2 == 0 ? run.shapes.block : run.shapes.low, run.shapes.table, i % 3,
                             300.0 + (i * 120.0));
     }
+    run.obstacles.place(run.shapes.module, run.shapes.table, 1, 250.0, kDuckBase);
     sim::Simulation simulation = run.start();
-    const usize     before     = g2t::testing::allocation_count();
+    REQUIRE(simulation.push({.command = Command::Down, .time = when_at(250.0 - kFront) - 0.55}));
+    const usize before = g2t::testing::allocation_count();
     for (int i = 0; i < 1000; ++i) {
         simulation.step(kStep);
         if (simulation.current().flight.held) {
@@ -593,4 +602,121 @@ TEST_CASE("collision: a step never allocates") {
         }
     }
     CHECK(g2t::testing::allocation_count() == before);
+}
+
+// ---------------------------------------------------------------- ducking longer (C07 T7)
+
+namespace {
+
+// Ducks at `when`, then flies to z 600, noting how long the plane stays
+// under (in a duck's hold) and every contact.
+struct DuckRun {
+    std::vector<sim::Contact> contacts;
+    Seconds                   held = 0.0;   // in DuckHold
+    bool                      rose = false; // back to riding by z 600
+};
+
+[[nodiscard]] DuckRun duck_under(Run& run, Seconds when) {
+    sim::Simulation simulation = run.start();
+    REQUIRE(simulation.push({.command = Command::Down, .time = when}));
+    DuckRun result;
+    for (int i = 0; i < 400 && simulation.current().flight.distance < 600.0; ++i) {
+        run.step(simulation);
+        result.held += simulation.current().flight.hop == sim::Hop::DuckHold ? kStep : 0.0;
+    }
+    const sim::Flight& flight = simulation.current().flight;
+    result.rose               = flight.hop == sim::Hop::None && flight.y == flight.floor_y;
+    result.contacts           = run.contacts;
+    return result;
+}
+
+} // namespace
+
+TEST_CASE("collision: a duck a little early lasts while something is over the plane") {
+    // The plane's nose reaches the obstacle 0.55 s after the duck: its hold
+    // would end 0.07 s before, and its rise run into it.
+    for (const bool jib : {false, true}) {
+        CAPTURE(jib);
+        Run run;
+        run.obstacles.place(jib ? run.shapes.jib : run.shapes.module, run.shapes.table, 1, 400.0,
+                            kDuckBase);
+        const f64     front = 400.0 + (jib ? kJib.min.z : kModule.min.z);
+        const DuckRun duck  = duck_under(run, when_at(front - kFront) - 0.55);
+        CHECK(duck.contacts.empty());
+        CHECK(duck.rose);
+        // Held until the plane's rear is past the obstacle's back.
+        const f64 back = 400.0 + (jib ? kJib.max.z : kModule.max.z);
+        const f64 past = back - kCollision.plane_box.min.z;
+        CHECK(duck.held > kSteady.duck_hold_time + 0.05);
+        CHECK(duck.held < when_at(past) - (when_at(front - kFront) - 0.55));
+    }
+}
+
+TEST_CASE("collision: nothing over the plane, a duck lasts its set time") {
+    // An obstacle in the next lane changes nothing: the same flight, step by
+    // step, as without any ceiling.
+    Run run;
+    run.obstacles.place(run.shapes.module, run.shapes.table, 0, 400.0, kDuckBase);
+    sim::Simulation simulation = run.start();
+    const Seconds   when       = when_at(400.0 - kFront) - 0.55;
+    REQUIRE(simulation.push({.command = Command::Down, .time = when}));
+    sim::Flight alone   = sim::Flight::start(kSteady);
+    bool        applied = false;
+    for (int i = 0; i < 200; ++i) {
+        simulation.step(kStep);
+        if (!applied && simulation.current().time >= when) {
+            alone.apply(Command::Down, kSteady);
+            applied = true;
+        }
+        alone.advance(kStep, kSteady);
+        REQUIRE(simulation.current().flight.y == alone.y);
+        REQUIRE(simulation.current().flight.hop == alone.hop);
+    }
+    CHECK(simulation.current().contacts.empty());
+}
+
+TEST_CASE("collision: a duck held longer ends when the plane moves out from under") {
+    // Under the module, the plane changes lanes: it stays under while its
+    // box is under the module, rises once out from under it, sideways, long
+    // before the module's back. Nothing touched.
+    Run run;
+    run.obstacles.place(run.shapes.module, run.shapes.table, 1, 400.0, kDuckBase);
+    const Seconds   nose       = when_at(400.0 - kFront);
+    sim::Simulation simulation = run.start();
+    REQUIRE(simulation.push({.command = Command::Down, .time = nose - 0.55}));
+    REQUIRE(simulation.push({.command = Command::Left, .time = nose + 0.05}));
+    f64 rose_at = 0.0;
+    for (int i = 0; i < 400 && simulation.current().flight.distance < 600.0; ++i) {
+        const sim::Hop was = simulation.current().flight.hop;
+        run.step(simulation);
+        const sim::Flight& flight = simulation.current().flight;
+        if (was == sim::Hop::DuckHold && flight.hop == sim::Hop::DuckUp) {
+            rose_at = flight.distance;
+            // Out from under: its box's side past the module's.
+            CHECK(flight.x + kCollision.plane_box.min.x >= kModule.max.x - 0.01f);
+        }
+    }
+    CHECK(run.contacts.empty());
+    CHECK(rose_at > 400.0 - kFront);
+    CHECK(rose_at < 400.0 + kModule.max.z - kCollision.plane_box.min.z);
+}
+
+TEST_CASE("collision: what counts as over the plane") {
+    Run run;
+    run.obstacles.place(run.shapes.module, run.shapes.table, 1, 400.0, kDuckBase); // over
+    run.obstacles.place(run.shapes.low, run.shapes.table, 1, 600.0);               // in front
+    run.obstacles.place(run.shapes.module, run.shapes.table, 0, 800.0, kDuckBase); // beside
+    const sim::Environment environment{
+        .ground    = &sim::kFlatGround,
+        .obstacles = &run.obstacles,
+        .shapes    = &run.shapes.table,
+    };
+    const sim::Overhead overhead(environment, kCollision, 0.0);
+    const f64           ducked = kSteady.lanes.ground_height - kSteady.lanes.duck_depth;
+    CHECK(overhead.over({0.0, ducked, 400.0}, 0.0));
+    CHECK(overhead.over({0.0, ducked, 400.0 - kFront - 10.0}, 20.0)); // ahead, within reach
+    CHECK_FALSE(overhead.over({0.0, ducked, 400.0 - kFront - 10.0}, 5.0));
+    CHECK_FALSE(overhead.over({0.0, ducked, 600.0}, 0.0)); // a box from the ground: not over
+    CHECK_FALSE(overhead.over({0.0, ducked, 800.0}, 0.0));
+    CHECK(overhead.over({kSpacing, ducked, 800.0}, 0.0));
 }

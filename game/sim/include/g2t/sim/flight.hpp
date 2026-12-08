@@ -93,6 +93,35 @@ struct FlightSettings {
     [[nodiscard]] f32 speed_at(Seconds flying_time) const noexcept;
 };
 
+// What hangs over the ducking plane (C07 T7): a duck does not end under
+// something, so that ducking a little early under a helicopter or a jib is
+// no crash; the plane rises once out from under it. The world's obstacles
+// answer (sim::Overhead, simulation.hpp), for the simulation and the
+// world's validator alike.
+class Ceiling {
+public:
+    // Whether something stands over the plane's box centred at `at` (its
+    // ducked position), from its rear to `ahead` metres past its nose: in
+    // its column, its bottom above the plane's belly.
+    [[nodiscard]] virtual bool over(Vec3d at, f32 ahead) const noexcept = 0;
+
+protected:
+    Ceiling()                          = default;
+    Ceiling(const Ceiling&)            = default;
+    Ceiling(Ceiling&&)                 = default;
+    Ceiling& operator=(const Ceiling&) = default;
+    Ceiling& operator=(Ceiling&&)      = default;
+    ~Ceiling()                         = default; // never owned through a Ceiling
+};
+
+// Nothing overhead: a duck lasts its set time.
+class NoCeiling final : public Ceiling {
+public:
+    [[nodiscard]] bool over(Vec3d /*at*/, f32 /*ahead*/) const noexcept override { return false; }
+};
+
+inline constexpr NoCeiling kNoCeiling{};
+
 // The top of an obstacle the plane landed on (C06, decision 21): it rides
 // there, its box resting on the top, until it leaves it (past its end, or
 // off its side), then falls. Moves with the obstacle.
@@ -110,7 +139,7 @@ enum class Hop : u8 {
     None,     // riding the surface
     Air,      // jumping, or falling off a roof: under gravity (AirPhase)
     Duck,     // dipping under the riding height
-    DuckHold, // staying under
+    DuckHold, // staying under (longer while something is over it: Ceiling)
     DuckUp,   // rising back
 };
 
@@ -156,9 +185,9 @@ struct Flight {
     AirPhase         air_phase       = AirPhase::Fall;
     f32              carry_speed     = 0.0f; // the ramp's climb at take-off, m/s
     bool             duck_on_landing = false;
-    anim::Tween<f32> duck; // y below the riding height, while ducking
-    Seconds          duck_left = 0.0;
-    anim::Tween<f32> step_up; // y below a surface that just stepped up (<= 0)
+    anim::Tween<f32> duck;            // y below the riding height, while ducking
+    Seconds          duck_left = 0.0; // of the hold; 0 while held longer (Ceiling)
+    anim::Tween<f32> step_up;         // y below a surface that just stepped up (<= 0)
 
     // A move into the grid's wall (decision 30): out towards the wall, then
     // back. The rules count edge_bumps as bumps (C06).
@@ -191,8 +220,11 @@ struct Flight {
 
     // `ground`: the surface under the lanes (the world's ramps and roofs).
     // `speed_scale`: the rules' slowdown after a bump (C06), 1 otherwise.
+    // `ceiling`: what a duck must not rise into (C07 T7): at the end of its
+    // hold, the plane stays under while something is over it, its rise
+    // included (duck_up_time ahead), then rises.
     void advance(Seconds dt, const FlightSettings& settings, const Ground& ground = kFlatGround,
-                 f32 speed_scale = 1.0f) noexcept;
+                 f32 speed_scale = 1.0f, const Ceiling& ceiling = kNoCeiling) noexcept;
 
     // Thrown back by the side of something it ran into (C06), from `touch_x`
     // (the plane's x when it touched): back to the lane it came from, or,

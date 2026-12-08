@@ -50,6 +50,27 @@ struct Environment {
     const ShapeTable* shapes    = nullptr;       // their boxes (needed with obstacles)
 };
 
+// The world's obstacles over the ducking plane (Ceiling, C07 T7): a box in
+// the plane's column (its x range, from its rear to `ahead` past its nose)
+// whose bottom is above the plane's belly and whose top is above its back.
+// The simulation and the world's validator use it alike. Never allocates.
+//
+//     const sim::Overhead overhead(environment, collision, time);
+//     flight.advance(kStep, settings, *environment.ground, 1.0f, overhead);
+class Overhead final : public Ceiling {
+public:
+    Overhead(const Environment& environment, const CollisionSettings& collision,
+             Seconds time) noexcept
+        : environment_(&environment), collision_(&collision), time_(time) {}
+
+    [[nodiscard]] bool over(Vec3d at, f32 ahead) const noexcept override;
+
+private:
+    const Environment*       environment_; // not owned
+    const CollisionSettings* collision_;
+    Seconds                  time_ = 0.0;
+};
+
 // Pure game logic: deterministic, no rendering, no platform.
 //
 // The clock, the plane's flight (C05), which the player's commands steer

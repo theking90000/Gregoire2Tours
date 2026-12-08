@@ -39,8 +39,9 @@ void Simulation::step(Seconds dt, f32 speed_scale) noexcept {
         return;
     }
     current_.play_time += dt;
-    const Flight before = current_.flight;
-    current_.flight.advance(dt, settings_, *environment_.ground, speed_scale);
+    const Flight   before = current_.flight;
+    const Overhead overhead(environment_, collision_, current_.time);
+    current_.flight.advance(dt, settings_, *environment_.ground, speed_scale, overhead);
     collide(current_, before, current_.time - dt, dt, environment_, collision_, settings_);
 }
 

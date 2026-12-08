@@ -65,8 +65,10 @@ void advance_air(Flight& flight, f32 step, const FlightSettings& settings) noexc
     fly(step, settings.fall_gravity());
 }
 
-// The duck's phases: down, hold, up.
-void advance_duck(Flight& flight, Seconds dt, const FlightSettings& settings) noexcept {
+// The duck's phases: down, hold (longer while something is over the plane,
+// up to where its rise would take it), up. `ride`: the riding height.
+void advance_duck(Flight& flight, Seconds dt, const FlightSettings& settings, f32 ride,
+                  const Ceiling& ceiling) noexcept {
     flight.duck.update(static_cast<f32>(dt));
     if (!flight.duck.finished()) {
         return;
@@ -74,12 +76,19 @@ void advance_duck(Flight& flight, Seconds dt, const FlightSettings& settings) no
     switch (flight.hop) {
     case Hop::Duck: flight.hop = Hop::DuckHold; break;
     case Hop::DuckHold:
-        flight.duck_left -= dt;
+        flight.duck_left = std::max(flight.duck_left - dt, 0.0);
         if (flight.duck_left <= 0.0) {
-            flight.duck_left = 0.0;
-            flight.hop       = Hop::DuckUp;
-            flight.duck      = move(flight.duck.value(), 0.0f, settings.lanes.duck_depth,
-                                    settings.duck_up_time, settings.duck_up_ease);
+            const Vec3d ducked{
+                flight.sideways.value() + flight.impact.value(),
+                ride + flight.step_up.value() + flight.duck.value(),
+                flight.distance,
+            };
+            if (ceiling.over(ducked, flight.speed * settings.duck_up_time)) {
+                break; // stays under, and looks again next step
+            }
+            flight.hop  = Hop::DuckUp;
+            flight.duck = move(flight.duck.value(), 0.0f, settings.lanes.duck_depth,
+                               settings.duck_up_time, settings.duck_up_ease);
         }
         break;
     case Hop::DuckUp: flight.hop = Hop::None; break;
@@ -212,7 +221,7 @@ bool Flight::apply(Command command, const FlightSettings& settings) noexcept {
 }
 
 void Flight::advance(Seconds dt, const FlightSettings& settings, const Ground& ground,
-                     f32 speed_scale) noexcept {
+                     f32 speed_scale, const Ceiling& ceiling) noexcept {
     const auto step = static_cast<f32>(dt);
 
     flying_time += dt;
@@ -295,7 +304,7 @@ void Flight::advance(Seconds dt, const FlightSettings& settings, const Ground& g
 
     if (hop != Hop::Air) {
         step_up.update(step);
-        advance_duck(*this, dt, settings);
+        advance_duck(*this, dt, settings, ride, ceiling);
         y = ride + step_up.value() + duck.value();
     }
 

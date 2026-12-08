@@ -462,6 +462,57 @@ TEST_CASE("world: a lone helicopter is ducked under, never jumped over (C07 T6)"
     }
 }
 
+TEST_CASE("world: a duck a little early under a helicopter or a jib is no crash (C07 T7)") {
+    // The duck lasts while something is over the plane: the instants a
+    // duck passes under make one stretch, longer than a duck (0.62 s) before
+    // the plane reaches the row; much earlier, the plane is up again.
+    const view::CollisionShapes& shapes  = testing::game_shapes();
+    const world::SegmentLibrary  library = testing::test_library({
+        {"helicopters", "+1.0  .H .H .H", "steady", "normal", 1, "helicopters"},
+        {"crane", "+1.2  .G .G ..", "calm", "normal", 1, "crane"},
+    });
+    for (const std::string_view id : {"helicopters", "crane"}) {
+        const std::array script{index_of(library, id)};
+        for (const f32 speed : {150.0f, 275.0f}) {
+            CAPTURE(id);
+            CAPTURE(speed);
+            sim::FlightSettings flight;
+            flight.start_speed = speed;
+            flight.top_speed   = speed;
+            world::World world(library, shapes.table, flight);
+            world.reset_script(script, 0.0);
+            const world::Block& block = segment_block(world);
+            // When the plane's nose reaches the row.
+            const Seconds      nose = (block.z(block.junction_rows) - world.start_distance() -
+                                       static_cast<f64>(shapes.plane_box.max.z)) /
+                                      static_cast<f64>(speed);
+            std::optional<f64> first;
+            f64                last  = 0.0;
+            u32                count = 0;
+            for (int step = 0; step <= 200; ++step) {
+                const f64 before = 2.0 - (step * 0.01); // seconds before the nose
+                world.reset_script(script, 0.0);
+                const Flown flown = fly(world, {{.command = Command::Down, .time = nose - before}},
+                                        nose + 2.0, flight);
+                if (flown.contacts.empty()) {
+                    first = first.value_or(before);
+                    last  = before;
+                    count += 1;
+                }
+            }
+            REQUIRE(first.has_value());
+            const f64 earliest = first.value_or(0.0);
+            MESSAGE(std::format("{} at {:.0f} m/s: a duck from {:.2f} to {:.2f} s before the "
+                                "nose reaches it passes under",
+                                id, speed, earliest, last));
+            CHECK(static_cast<f64>(count) * 0.01 == doctest::Approx(earliest - last + 0.01));
+            CHECK(earliest >= 0.6);
+            CHECK(earliest < 1.0);
+            CHECK(last <= 0.1);
+        }
+    }
+}
+
 TEST_CASE("rules: a game in the world, and a new game in a new world") {
     const world::SegmentLibrary rests = testing::test_library({
         {"nothing", "+2.0  .. .. ..", "calm", "normal", 1, "breather"},

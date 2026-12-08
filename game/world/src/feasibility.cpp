@@ -187,7 +187,10 @@ private:
             state.ready = step + cooldown_steps(state.flight.distance);
         }
         const sim::Flight was = state.flight;
-        state.flight.advance(kStep, flight_, *world_);
+        // The simulation's rule: a duck lasts while something is over it.
+        const sim::Environment environment = world_->environment();
+        const sim::Overhead    overhead(environment, settings_.collision, 0.0);
+        state.flight.advance(kStep, flight_, *world_, 1.0f, overhead);
         if (touches(was, state.flight)) {
             return;
         }

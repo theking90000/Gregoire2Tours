@@ -986,6 +986,39 @@ const u8 lanes = world::standing_lanes(world, z0, z1);  // couloirs où le monde
   `scenery.water-tower` et leurs familles (`scenery.sign` reste : modèle de test de
   l'import). La vue couloirs de la galerie montre maintenant les obstacles des cimes.
 
+### Le baissé prolongé (`g2t/sim/flight.hpp`, `simulation.hpp`, T7a)
+
+```cpp
+// Ce qui est au-dessus de l'avion baissé : le monde répond (sim::Overhead).
+const sim::Overhead overhead(environment, collision, time);
+flight.advance(kStep, settings, *environment.ground, 1.0f, overhead); // kNoCeiling par défaut
+```
+
+- **Règle** : à la fin de la tenue du baissé (0,12 + 0,36 s), si un obstacle est
+  **au-dessus** de l'avion, il reste baissé (`Hop::DuckHold`, `duck_left` à 0) et
+  regarde de nouveau au pas suivant ; il remonte (0,14 s) dès que plus rien n'est
+  au-dessus. « Au-dessus » : une boîte d'obstacle dans la **colonne** de l'avion (sa
+  largeur, à sa position du moment), de son arrière jusqu'à la distance que sa
+  remontée parcourt devant son nez (`vitesse × duck_up_time`, 21 m à 150 m/s, 38,5 m à
+  275 m/s), dont le **bas est au-dessus du ventre** de l'avion baissé et le haut
+  au-dessus de son dos : l'hélico `H` et la flèche de grue `G`, pas un mât, une tour
+  ni la charge `h` (qu'on saute). Prolongement automatique seulement : aucune touche.
+- **Sans obstacle au-dessus** : le baissé dure exactement 0,62 s, comme avant (test :
+  même vol pas à pas qu'un `Flight` seul).
+- **Changement de couloir pendant le prolongement** : la colonne suit l'avion ; il
+  reste baissé tant que sa boîte est encore sous l'obstacle, puis remonte dès qu'il en
+  est sorti de côté, sans contact. Sauter pendant le prolongement reste possible
+  (saut aussitôt, décision 18 de C05) : sous l'obstacle, c'est un heurt, comme avant.
+- **Même règle partout** : `sim::Simulation::step` et la recherche du validateur
+  (`world::check`) passent le même `sim::Overhead` à `Flight::advance` ; le rejeu est
+  la vraie simulation. Aucune allocation (tableau fixe d'obstacles proches).
+- **Effet mesuré** (test `world: a duck a little early under a helicopter or a jib`) :
+  on pouvait se baisser de 0,19 à 0,00 s avant que le nez arrive sous l'hélico à
+  150 m/s (0,36 à 0,02 s à 275 m/s ; grue : 0,24 et 0,39 s) ; maintenant de **0,62 s**
+  avant (toutes vitesses). Plus tôt encore, l'avion est déjà remonté : c'est voulu.
+- **Animation** : la vue suit `flight.y` et sa vitesse ; la tenue prolongée garde la
+  même hauteur, la remontée part de là : aucun saut visuel.
+
 **Points de la conception tranchés par les tests (T3)** :
 - **Marche de 12 m de face** (question 3) : l'avion monte l'escalier `1`, `2`, toit
   sans aucun contact, à 150 comme à 275 m/s (le ventre est à 12,45 m, la tolérance de
