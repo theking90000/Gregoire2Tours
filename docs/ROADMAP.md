@@ -150,7 +150,7 @@ besoin (pas forcément terminés).
 | C16 | Direction artistique et biomes | C01, C02 | À planifier | — |
 | C17 | Audio | — | À planifier | — |
 | C18 | Effets et sensations (« juice ») | C01, C04 | À planifier | — |
-| C19 | Outils de debug | C01 | Planifié | [C19](chantiers/C19-debug.md) |
+| C19 | Outils de debug | C01 | En cours | [C19](chantiers/C19-debug.md) |
 | C20 | Plateforme et performance | — | À planifier | — |
 | C21 | Affichage bord à bord et zones sûres | C03 | Terminé | [C21](chantiers/C21-bord-a-bord.md) |
 | C22 | Atelier de modèles 3D | C02 | Terminé | [C22](chantiers/C22-atelier-modeles.md) |

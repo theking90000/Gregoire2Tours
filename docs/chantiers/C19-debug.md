@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Planifié | J1 (base) | C01 (rendu), C06 (règles), C07 (monde) |
+| En cours | J1 (base) | C01 (rendu), C06 (règles), C07 (monde) |
 
 ## Objectif
 
@@ -138,3 +138,5 @@ Validées par l'utilisateur le 2026-12-08 (touches de debug comprises).
 - 2026-12-08 — Réécrite à la demande de l'utilisateur : pas d'ImGui ni de réglages en
   direct ; compteur par `sokol_debugtext`, options de lancement et touches de debug.
 - 2026-12-08 — Fiche validée par l'utilisateur (Planifié), touches de debug comprises.
+- 2026-12-08 — Chantier commencé (En cours) : T1 (compteur) puis T2 (options et
+  touches), jusqu'à la pause.
