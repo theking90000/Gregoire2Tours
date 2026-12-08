@@ -157,6 +157,8 @@ relayer.
   `main`.
 - Un seul chantier `En cours`, un seul sous-agent actif.
 - Si une idée sort du périmètre : la noter dans `ROADMAP.md` §7, ne pas la traiter.
+- Ne jamais demander à un sous-agent de **supprimer des modèles ou des contenus**
+  sans l'accord explicite de l'utilisateur (demandé par l'utilisateur).
 - Si une demande de l'utilisateur change une règle générale (comme « réutiliser avant
   d'écrire ») : l'écrire dans `AGENT.md` (règle de code) ou `ROADMAP.md` (règle de
   pilotage), pas seulement dans la conversation.

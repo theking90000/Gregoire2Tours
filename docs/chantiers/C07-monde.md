@@ -1020,6 +1020,23 @@ const u8 lanes = world::standing_lanes(world, z0, z1);  // couloirs où le monde
   transitions, équité, rythme, impression de hauteur et de vitesse (ordinateur et
   téléphone).
 - [ ] T7 — **Réglages et lots de tronçons supplémentaires** suivant les retours.
+  Demandes déjà notées (utilisateur, 2026-12-08) :
+  - **identifiants des tronçons en anglais** (`porte-porteur` → `gate-carrier`…) ;
+    les motifs de la note gardent leur nom français, avec la traduction une fois ;
+    règle ajoutée dans `AGENT.md` : identifiants des données en anglais ;
+  - **toits et rampes hors de portée d'un saut depuis l'altitude de base**, ni de côté
+    ni de face : toits plus hauts que le sommet du saut (ventre à +38,5 m) avec marge,
+    flancs de rampe = murs (on n'y entre que par l'avant), marches et rampe adaptées ;
+    un saut depuis un obstacle où l'on est posé (mât, château d'eau) atteint toujours
+    les toits (« appui », comme dans le genre) ; le validateur le vérifie ;
+  - **rester baissé tant qu'un obstacle est au-dessus** : le baissé ne se termine pas
+    sous un obstacle, l'avion remonte dès qu'il en est sorti (se baisser un peu tôt ne
+    doit pas faire perdre) ; prolongement automatique seulement ; le validateur suit
+    la même règle ;
+  - choix provisoires à revoir avec de vraies mesures de jeu : hauteur des hélicos,
+    formule de difficulté (et « chemin le plus simple » non minimal), mesure du temps
+    de réaction (préavis visible) ;
+  - les retours de la pause de T6.
   *(critère : l'utilisateur valide)*
 - [ ] T8 — **Documentation** : « Interfaces », `AGENT.md` (§1, §3, §4 graphe des
   modules avec `world`, §5, §9), roadmap (C08, C09, C11, C16 : ce que C07 leur laisse) ;

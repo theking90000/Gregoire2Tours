@@ -307,6 +307,16 @@ effets de crash. Achat avec les pièces, déblocage par missions.
 
 ### C16 — Direction artistique et biomes
 Palettes par biome, ciel (dégradé), nuages, brouillard teinté, ombres simples.
+**Biome « ville »** (noté pendant C07) : l'ancienne ville de la démo est un biome
+possible. Ses modèles (bâtiments, ballons, arbres, ancienne grue, antenne, château
+d'eau) ont été retirés en C07 T6 : les récupérer depuis le commit `1e51307` ou les
+refaire avec l'atelier, en suivant les leçons des cimes (obstacles gros, lisibles, un
+seul rôle chacun).
+**Chargement selon le biome** (demandé par l'utilisateur, voir aussi §7) : aujourd'hui
+tous les modèles non indispensables partent en arrière-plan au démarrage (C02). À
+changer : ne télécharger que ce que le monde demande pour le biome de la partie ; les
+silhouettes restent toutes chargées d'emblée ; le catalogue dit à quel biome
+appartient chaque modèle.
 **Lumière soignée** (demandé par l'utilisateur pendant la planification de C01) : C01
 pose une base propre (linéaire, sRGB, paramètres en données) ; C16 fait la lumière
 complète et réglée par biome (ombres, ambiance, contour, exposition), avec une pause
