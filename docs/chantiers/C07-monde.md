@@ -926,7 +926,9 @@ auto one = world::check_segments(library, shapes, script, 275.0f);      // un tr
 - **Mesures du lot 1** (2 000 seeds × 3 min, et 3 000 de plus) : tous faisables aux
   deux vitesses, aucune seed infranchissable ; aucune alerte après avoir aligné quatre
   difficultés déclarées sur la mesure (`high-or-low`, `crane-and-mast` 1 → 2,
-  `zigzag-barrier` 2 → 3, `roofs-slalom` 3 → 2).
+  `zigzag-barrier` 2 → 3, `roofs-slalom` 3 → 2). T7a : `mast-corridor`, `climb-roofs`
+  et `roofs-slalom` espacés (fenêtres des changements de couloir), `mast-corridor`
+  passe en difficulté 2 et classe normale.
 - **Constats à confirmer par l'utilisateur** :
   - la classe mesurée est **« large » pour tous les tronçons** : le modèle de B4 (au
     plus une décision par `tr`) laisse le joueur anticiper, et nos écarts sont assez
@@ -1076,7 +1078,7 @@ flight.advance(kStep, settings, *environment.ground, 1.0f, overhead); // kNoCeil
 - [ ] T7 — **Réglages et lots de tronçons supplémentaires** suivant les retours.
   Demandes déjà notées (utilisateur, 2026-12-08), en deux lots avec une pause entre
   les deux (découpage validé par l'utilisateur le 2026-12-08) :
-  - [ ] T7a — **lot 1** :
+  - [x] T7a — **lot 1** :
     - retours de la pause de T6 : **espacer un peu les enchaînements
       gauche-droite-gauche entre mâts/antennes**, trop durs à cause de la boîte de
       l'avion (allonger l'écart des motifs concernés, ou la classe de réaction minimale
@@ -1256,3 +1258,36 @@ flight.advance(kStep, settings, *environment.ground, 1.0f, overhead); // kNoCeil
   un peu durs à cause de la boîte de l'avion, à espacer un peu (ajouté à T7). Les deux
   choix de T6 (quatre modèles indispensables, décor différent galerie/jeu) acceptés par
   défaut. Lag au swipe sur iPhone noté en ROADMAP §7 (pour plus tard).
+- 2026-12-08 — **T7a faite** (lot 1 de T7, découpage validé par l'utilisateur : T7a,
+  pause, T7b, pause). (1) **Identifiants en anglais** : tronçons (`porte-porteur` →
+  `gate-carrier`…), motifs (`porte` → `gate`…, nom français gardé dans A4 avec
+  l'identifiant une fois), variantes (`.mirror`, `.shift-left`, `.shift-right`),
+  intensités (`calm`, `steady`, `intense`) et classes (`wide`, `normal`, `tight`,
+  `reflex`), dans les lots, `segments.json`, la lecture C++, les outils, les tests ;
+  règle ajoutée dans `AGENT.md` §5. (2) **Changements de couloir espacés** : la
+  « fenêtre » d'un changement de couloir forcé (de l'arrière de l'avion passé
+  l'obstacle d'avant au nez sur le suivant) perd la longueur de l'avion (43 m) et la
+  profondeur de l'obstacle (22 m pour un mât) : à 150 m/s, `mast-corridor` (mâts en
+  quinconce à 0,9 s) ne laissait que **0,50 s** (0,68 s à 275 m/s) pour revenir au
+  centre juste après en être parti ; `climb-roofs` 0,62 s, `roofs-slalom` 0,63 s.
+  Nouvelle règle (A5, règle 2) : fenêtre ≥ 0,5 s, et ≥ 0,7 s juste après un autre
+  changement forcé. Rangées concernées passées à 1,15 s (`mast-corridor`) et 1,1 s
+  (les deux autres) : **0,75 / 0,93 s**, 0,72 / 0,90 s, 0,73 / 0,90 s à 150 / 275 m/s.
+  Mesure dans le jeu (`world::lane_windows`), alerte de `world-check`, ligne
+  « fenêtre » sur la planche de la galerie. Le validateur ne pouvait pas le voir (sa
+  recherche laisse anticiper, ses obstacles sont élargis à la case) : c'est une mesure
+  de précision, pas de faisabilité. (3) **Baissé prolongé** : à la fin de la tenue,
+  l'avion reste baissé tant qu'un obstacle est au-dessus (`sim::Ceiling`,
+  `sim::Overhead`), dans la simulation et la recherche du validateur ; se baisser sous
+  un hélico passait de 0,19 s à 0 s avant le nez à 150 m/s, maintenant de 0,62 s à 0 s
+  (grue : 0,24 → 0,62 s). 2 000 seeds × 3 min : aucune bloquée.
+  *À confirmer par l'utilisateur* : les seuils de fenêtre (0,5 s, 0,7 s après un autre
+  changement) ; `mast-corridor` en difficulté 2, classe normale (la mesure l'estime
+  à 1) ; un baissé lancé plus de 0,62 s trop tôt fait toujours remonter avant
+  l'obstacle (le prolongement ne commence qu'à la fin de la tenue) ; les intensités et
+  classes traduites aussi (valeurs des données, pas seulement les identifiants).
+  Reste : pause ⏸ (l'utilisateur rejoue), puis T7b. **Pièges** : `lane_windows` mesure
+  seulement les changements d'un couloir fermé vers un couloir ouvert sur la même
+  surface (pas les sauts de côté vers un toit) ; elle ne regarde que les deux rangées
+  concernées ; le baissé prolongé ne compte pas les obstacles « fantômes »
+  (`--invincible`) à part : l'avion reste baissé dessous, sans effet de jeu.
