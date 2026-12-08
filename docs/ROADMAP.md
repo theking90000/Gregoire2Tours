@@ -208,7 +208,24 @@ l'essai : vitesse 150 → 275 m/s, saut de 27 m en 0,84 s, un obstacle tous les 
 (« tempo 1 », trois réglages comparés, décision 27 de la fiche).
 
 ### C07 — Génération du monde
-Segments conçus à la main en données (obstacles, pièces, marqueurs de difficulté),
+Livré (fiche [C07](chantiers/C07-monde.md), en attente de la validation finale de
+l'utilisateur). Premier monde : **les cimes**, au-dessus des toits d'une ville de
+gratte-ciel, sans rue ; l'avion vole sur un plancher invisible, les tours ont trois
+rôles selon leur hauteur (décor dessous, **toit** à +44 m où l'on roule, tour-obstacle).
+Module `game/world` : **tronçons écrits à la main** dans une notation en grille
+(`tools/world/`, 17 tronçons écrits, 32 avec les variantes miroir et décalage),
+assemblés de façon **seedée** avec des raccords et des respirations, recyclés sans
+allocation ; `World` est le sol et les obstacles de la simulation. Toits atteints par
+une **rampe** (flancs en murs), un **escalier** (3 marches de 11 m) ou un saut depuis un
+**appui** (mât, château d'eau), jamais d'un saut depuis le plancher. Baissé prolongé
+tant qu'un obstacle est au-dessus. **Validateur** (`just segments`) : un chemin prouvé
+pour chaque tronçon à 150 et 275 m/s et pour 2 000 seeds, rejoué dans la vraie
+simulation, avec mesures (classe de réaction avec préavis, difficulté estimée, fenêtres
+des changements de couloir). Tours de décor et brouillard en hauteur, modèles des
+cimes, `SwitchFloor` retiré, option `--seed` / `?seed=`. Méthode réutilisable :
+[`docs/GUIDE-TRONCONS.md`](GUIDE-TRONCONS.md).
+
+*Description d'origine* : segments conçus à la main en données (obstacles, pièces, marqueurs de difficulté),
 assemblés de façon seedée. **Validateur de faisabilité** testé sur des milliers de
 seeds. Décor procédural sur les côtés, séparé des obstacles. **Étage haut** (C05,
 décision 17) : rampes (courants ascendants) et toits sur lesquels l'avion se pose,
@@ -232,6 +249,14 @@ zéro allocation en partie. Transitions entre biomes. Seed fixe pour le debug.
 | Tunnels, canyons | couloirs imposés |
 | Viaducs et trains aériens (l'équivalent des trains, demandé par l'utilisateur pendant C22) | longs obstacles sur un couloir et une ou deux hauteurs : changer de couloir, passer dessus ou dessous ; un train peut rouler |
 
+**Ce que C07 laisse à C08** (fiche C07, A6 et question 11) : chaque type ajoute une
+lettre à la notation des tronçons, sa règle dans le jeu et le validateur, son modèle
+et sa vue dans la galerie (voir [`GUIDE-TRONCONS.md`](GUIDE-TRONCONS.md)) ; des
+hélicoptères qui se déplacent d'un couloir à l'autre ; des **toits à deux étages**
+(envisagés à +72 m) : depuis T7b le toit est à +44 m, et un saut depuis un toit monte
+le ventre à 82,5 m, donc un étage à +72 m s'atteindrait d'un saut ; le placer vers
++88 m pour garder la règle « un étage se prend par une rampe ou un appui », ou
+l'accepter (à trancher avec l'utilisateur).
 Pour les **cimes** (C07), il faut surtout **plus d'obstacles « à passer dessous »**
 (remarque de l'utilisateur après C07 T2 ; aujourd'hui seuls l'hélicoptère seul et la
 flèche de grue s'esquivent en se baissant) : passerelles entre tours, câbles tendus,
@@ -255,6 +280,15 @@ en C06 (tempo 1 retenu par l'utilisateur : 150 → 275 m/s, saut de 27 m en 0,84
 (plus rapides et plus serrés) sont notés dans la fiche C06 (décision 27) ; la courbe
 de vitesse et l'espacement définitifs se règlent ici avec les vrais segments (C07,
 C08), en gardant ce ressenti.
+**Ce que C07 laisse à C09** : les tronçons portent leurs marqueurs (difficulté 1 à 5,
+intensité calme / soutenu / intense, classe de réaction, motifs) ; les **quatre classes
+de temps de réaction** (1,0 / 0,7 / 0,5 / 0,35 s, `WorldSettings::reaction_times`) et
+les règles de fenêtre (0,5 s, 0,7 s après un autre changement forcé) sont à régler en
+jeu ; la **courbe de difficulté** de C07 est provisoire (difficulté 1–2 au départ, 3
+après 1 km, 5 après 3 km ; respirations selon l'intensité, `WorldSettings`) ; la
+**formule de difficulté estimée** du validateur (1 + 2 × manœuvres par seconde du chemin
+le plus simple + 1 par classe plus serrée que normal, mesurée avec préavis) est validée
+comme repère, à recaler sur de vraies parties.
 
 ### C10 — Le jet de chasse
 Apparaît après chaque heurt (**pas au décollage** : décidé par l'utilisateur pendant
@@ -266,6 +300,13 @@ Manœuvres scénarisées (C04), pas d'IA physique.
 Pièces en ligne et en arc, qui guident vers le bon chemin. Power-ups : postcombustion
 (vol au-dessus de tout), aimant, x2, super-montée, bouclier. Objets rares : jetons de
 relance, boîtes surprise.
+**Ce que C07 laisse à C11** : chaque case de la notation a une place pour un troisième
+caractère (`o` pièces, `*` power-up, ex. `==o`), lu et vérifié par le jeu mais pas
+encore utilisé ; par défaut, des pièces le long du **chemin trouvé par le validateur**
+(il est dans le rapport) et sur les **routes bonus** (toits atteints par un appui,
+`high-step`, `foothold-roofs`) ; la **postcombustion** demande soit des
+tours-obstacles plafonnées sous son altitude (elles le sont à +220 m), soit un passage
+sans obstacles pendant qu'elle dure (fiche C07, question 10).
 
 ### C12 — Framework d'interface et HUD
 Interface en C++ : texte SDF net à toutes les résolutions, sprites, mise en page
@@ -307,6 +348,11 @@ effets de crash. Achat avec les pièces, déblocage par missions.
 
 ### C16 — Direction artistique et biomes
 Palettes par biome, ciel (dégradé), nuages, brouillard teinté, ombres simples.
+**Ce que C07 laisse à C16** : le **brouillard en hauteur** (`gfx::HeightFog`, réglé à
+la main pour les cimes) à régler par biome, avec la lumière ; le générateur ne connaît
+pas les biomes : un tronçon dit où il peut sortir (`biomes`) et `kind: "transition"`
+est réservé aux tronçons de passage d'un biome à l'autre (fiche C07, B1) ; le biome
+« ville » et le chargement par biome ci-dessous.
 **Biome « ville »** (noté pendant C07) : l'ancienne ville de la démo est un biome
 possible. Ses modèles (bâtiments, ballons, arbres, ancienne grue, antenne, château
 d'eau) ont été retirés en C07 T6 : les récupérer depuis le commit `1e51307` ou les

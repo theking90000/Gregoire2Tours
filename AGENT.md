@@ -36,8 +36,8 @@ choc contre la paroi, vitesse croissante, caméra qui suit), de **vraies parties
 collisions par boîtes balayées, crash de face avec délai de grâce, heurts de côté, se
 poser sur un obstacle bas, score, relance), et le **monde généré** (C07 : le monde des
 cimes, des tronçons écrits à la main assemblés selon une seed, validés, avec leurs
-tours de décor et le brouillard en hauteur ; option `--seed`). La scène de
-démonstration de C01 n'existe plus :
+tours de décor et le brouillard en hauteur ; toits atteints par rampe, escalier ou
+appui ; option `--seed`). La scène de démonstration de C01 n'existe plus :
 
 | Module | Contenu actuel |
 |---|---|
@@ -47,9 +47,9 @@ démonstration de C01 n'existe plus :
 | `platform` | `platform::run(WindowConfig, Application&)` sur sokol_app, `aspect_ratio()` ; traduit les événements sokol_app en `input::Event` horodatés, livrés à `Application::frame` ; zone sûre (`safe_area()`, `safe_rect()`, simulée en natif par `G2T_SAFE_AREA`) ; lecture de fichiers asynchrone (`FileLoader`, disque ou `fetch`) ; écran de chargement du navigateur (`LoadingScreen`) ; pont web `src/web/bridge.cpp` (visibilité de l'onglet, zone sûre, progression du chargement) ; voir la fiche [C21](docs/chantiers/C21-bord-a-bord.md) |
 | `assets` | lecture des `.glb` en maillage CPU (`load_glb` → `assets::Mesh` : sommets position/normale/couleur, indices, boîte englobante ; meshopt et quantification décodés, cgltf + meshoptimizer) ; catalogue JSON validé (`Catalog`, `AssetId`, yyjson) ; chargement au démarrage du catalogue, des silhouettes et des modèles indispensables, puis des autres en arrière-plan par priorité (`Library`, `StreamQueue`) ; voir la fiche [C02](docs/chantiers/C02-assets.md) |
 | `gfx` | `gfx::Device` (contexte sokol_gfx, MSAA 4×, profondeur, swapchain jamais sRGB), `gfx::Resource` (RAII sur les ids sokol), couleurs linéaires (`gfx::Color`, `srgb()`), maillages GPU (`MeshStore`), copies relatives à la caméra (`Transform`, `Instance`), `Camera`, liste de rendu (`DrawList` : culling, regroupement), `SceneRenderer` (shader `lit.glsl` : soleil, ambiance ciel/sol, brouillard, ciel en dégradé, sRGB en sortie) ; voir la fiche [C01](docs/chantiers/C01-rendu.md) |
-| `sim` | `sim::Simulation` squelette : états précédent/courant pour l'interpolation, ordres horodatés (`push`) appliqués au pas fixe, pause ; ordres de jeu `sim::Command`, table touches/gestes `sim::Controls`, `CommandClock` ; grille de vol `sim/lanes.hpp` ; vol de l'avion `sim::Flight` réglé par `sim::FlightSettings` (C05 : couloirs, saut en parabole, baissé, choc contre la paroi, vitesse croissante, sol porteur `sim::Ground` (`ground.hpp`) fourni par le monde ; départ réglable `Simulation(seed, settings, start_distance, ground)`, option `--start-km`) ; collisions (C06 : `ShapeTable`, obstacles fournis par le monde `Obstacles`, test balayé et face touchée, contacts `State::contacts`, avion retenu contre une face, rebond de côté, posé sur le dessus d'un obstacle bas `Flight::perch`, renvoyé par un obstacle flottant, flancs de toit ; `Environment` ; rythme réglé à l'essai de C06 : 150 → 275 m/s, saut de 27 m en 0,84 s) |
+| `sim` | `sim::Simulation` squelette : états précédent/courant pour l'interpolation, ordres horodatés (`push`) appliqués au pas fixe, pause ; ordres de jeu `sim::Command`, table touches/gestes `sim::Controls`, `CommandClock` ; grille de vol `sim/lanes.hpp` ; vol de l'avion `sim::Flight` réglé par `sim::FlightSettings` (C05 : couloirs, saut en parabole, baissé, choc contre la paroi, vitesse croissante, sol porteur `sim::Ground` (`ground.hpp`) fourni par le monde ; départ réglable `Simulation(seed, settings, start_distance, ground)`, option `--start-km`) ; collisions (C06 : `ShapeTable`, obstacles fournis par le monde `Obstacles`, test balayé et face touchée, contacts `State::contacts`, avion retenu contre une face, rebond de côté, posé sur le dessus d'un obstacle bas `Flight::perch`, renvoyé par un obstacle flottant, flancs de toit, de rampe et de marche (`Ground::flank`, C07) ; baissé prolongé sous un obstacle (`Overhead`, C07) ; `Environment` ; rythme réglé à l'essai de C06 : 150 → 275 m/s, saut de 27 m en 0,84 s) |
 | `view` | `view::SceneView` (l'avion à la position de la simulation, incliné par `PlaneAttitude`, secoué par ses heurts, plongeant au crash (C06), suivi par la caméra « runner » `RunnerCamera` adaptée au portrait et à la zone sûre ; le monde généré : ses pièces et ses tours de décor, ciel, brouillard en hauteur), `ModelCache` (silhouette puis modèle), `RenderStatsLog` (statistiques au journal), pont catalogue → collisions `collision_shapes` |
-| `world` | le monde généré (C07) : tronçons écrits à la main dans la notation de la fiche C07 (`SegmentLibrary::parse` lit `assets/world/segments.json`, `Segment`, `Row`, `Cell`, entrée et sortie `Portal`), assemblés de façon seedée avec des raccords (`World::reset`, `reset_script`, `advance` : anneau de blocs recyclés, sans allocation), sol porteur et obstacles pour la simulation (`World` est un `sim::Ground` et un `sim::Obstacles`, `environment()`), pièces à dessiner (`for_each_piece`) ; voir la fiche [C07](docs/chantiers/C07-monde.md) |
+| `world` | le monde généré (C07) : tronçons écrits à la main dans la notation de la fiche C07 (`SegmentLibrary::parse` lit `assets/world/segments.json`, `Segment`, `Row`, `Cell`, entrée et sortie `Portal`), assemblés de façon seedée avec des raccords (`World::reset`, `reset_script`, `advance` : anneau de blocs recyclés, sans allocation), sol porteur et obstacles pour la simulation (`World` est un `sim::Ground` et un `sim::Obstacles`, `environment()`), pièces à dessiner (`for_each_piece`), tours de décor (`for_each_decor_tower`), validateur de faisabilité et mesures (`check`, `replay`, `check_segments`, `lane_windows`) ; voir la fiche [C07](docs/chantiers/C07-monde.md) et le guide [`docs/GUIDE-TRONCONS.md`](docs/GUIDE-TRONCONS.md) |
 | `rules` | règles de partie (C06) : `rules::Game` possède la simulation, phases prêt / en vol / crash / fin, heurts et ralentissement (deux heurts rapprochés terminent la partie, heurts à moins de 0,6 s fusionnés), délai de grâce d'un contact de face, posé sur un dessus sans pénalité, score (distance × multiplicateur), relance, option invincible, `blend_alpha` (dessiner la simulation figée après la partie) ; voir la fiche [C06](docs/chantiers/C06-collisions.md) |
 
 Restent à créer, selon §3–4 : `audio`, `ui`, Dear ImGui. Un module se crée en ajoutant son dossier et son `add_subdirectory()` dans le
@@ -108,14 +108,16 @@ game/                     le jeu
 
 app/main.cpp              main() : assemble les modules, rien d'autre
 shaders/                  *.glsl annotés sokol-shdc
-assets/                   assets prêts à charger (générés, versionnés)
+assets/                   assets prêts à charger (générés, versionnés) : models/,
+                          catalog.json, world/segments.json (tronçons, `just segments`)
 assets-src/               sources brutes des assets
 tools/assets/             scripts bun de génération/optimisation des modèles
 tools/world/              tronçons du monde (C07) : notation, motifs, lots (segments/), `just segments`
 tools/world-check/        validateur du monde en natif (C07) : tronçons et seeds, rapport pour la galerie
 web/                      coque web Vite (voir §8)
 tests/                    tests doctest (sim, world, core…)
-docs/                     ROADMAP.md (plan), chantiers/ (une fiche par chantier)
+docs/                     ROADMAP.md (plan), chantiers/ (une fiche par chantier),
+                          GUIDE-MODELES.md, GUIDE-TRONCONS.md (guides pas à pas)
 ```
 
 ---
@@ -246,8 +248,8 @@ appelant.
 | Tronçons du monde (C07) : notation (`parse_cell`, `notation`, `Cell`, `Surface`, `Thing`), lecture et vérification de `segments.json` avec erreurs lisibles (tronçon, rangée, couloir) (`SegmentLibrary`, `check_rows`, `Heights`), entrée et sortie (`Portal`), classes de temps de réaction (`Reaction`, `kReactionTimes`) | `g2t/world/segment.hpp` |
 | Le monde généré (C07) : assemblage seedé et raccords, fenêtre glissante sans allocation, sol et obstacles pour la simulation, pièces à dessiner, blocs placés (`World`, `WorldSettings`, `Block`, `Piece`, `models::`) ; distance prévue sans heurt (`planned_distance`) ; la même partie depuis son début (`restart`), la pièce d'un obstacle (`piece_of`) | `g2t/world/world.hpp` |
 | Les tours de décor du monde (C07, B6) : sous les couloirs libres et sur les côtés, sans état ni collision ni allocation, la même seed donne la même ville (`for_each_decor_tower`, `DecorSettings`, `DecorTower`, `decor_block`) ; les couloirs où le monde a quelque chose de bâti (`standing_lanes`) | `g2t/world/decor.hpp` |
-| Le validateur du monde (C07, B4) : recherche d'un chemin avec le temps de réaction (`check`, `CheckSettings`, `Feasibility`, `Blocked`, `Decision`, `Move`), rejeu dans la vraie `sim::Simulation` (`replay`, trace de l'avion), un tronçon seul à vitesse fixe (`check_segments`) ; fenêtres des changements de couloir forcés, avec la boîte de l'avion (`lane_windows`, `LaneWindow`, `least_window`) | `g2t/world/feasibility.hpp` |
-| *Outils (JS)* — notation des tronçons : lire une grille (`parseGrid`), variantes (`mirror`, `shift`), `signature` ; les motifs de A4 (`MOTIFS`) ; construire `segments.json` depuis les lots (`buildSegments`, `segmentsJson`) | `tools/world/grid.mjs`, `motifs.mjs`, `build-segments.mjs` |
+| Le validateur du monde (C07, B4) : recherche d'un chemin avec le temps de réaction (`check`, `CheckSettings` — `reaction` imposée, `notice` pour un vrai préavis —, `Feasibility` et le chemin le plus simple, `Blocked`, `Decision`, `Move`), rejeu dans la vraie `sim::Simulation` (`replay`, trace de l'avion), un tronçon seul à vitesse fixe (`check_segments`) ; fenêtres des changements de couloir forcés, avec la boîte de l'avion (`lane_windows`, `LaneWindow`, `least_window`) | `g2t/world/feasibility.hpp` |
+| *Outils (JS)* — notation des tronçons : lire une grille (`parseGrid`), variantes (`mirror`, `shift`), `signature` ; les motifs de A4 (`MOTIFS`) ; construire `segments.json` depuis les lots (`buildSegments`, `segmentsJson`) ; méthode pas à pas : [`docs/GUIDE-TRONCONS.md`](docs/GUIDE-TRONCONS.md) | `tools/world/grid.mjs`, `motifs.mjs`, `build-segments.mjs` |
 | *Outils (JS)* — le monde des cimes dans la galerie : brouillard en hauteur (`heightFog`, `addHeightFog`), tours de décor (`decor`), `hash` ; planche des tronçons (`segments.html`) | `tools/gallery/peaks.js` |
 | *Outils (C++)* — le validateur sur tous les tronçons (150 et 275 m/s) et des milliers de seeds, rapport `build/world/segments-report.json` (`just world-check`) ; écrire du JSON à la main (`tools::JsonWriter`, le writer de yyjson n'est pas compilé) | `tools/world-check/` |
 | *Tests* — boîtes de collision du vrai catalogue (`game_shapes`), tronçons écrits dans la notation pour un test (`TestSegment`, `test_library`, `segments_json`), tronçons du jeu (`game_library`) | `tests/support/world_data.hpp` |
@@ -423,6 +425,10 @@ private:
   variante) et `assets/catalog.json`, mesurés sur les fichiers produits. Un modèle ajouté
   à la liste entre donc au catalogue sans rien écrire à la main ; le test
   `tests/assets/pipeline_tests.cpp` vérifie que le jeu accepte le résultat.
+- **Tronçons du monde** (C07) : écrits par lots dans `tools/world/segments/`, dans la
+  notation de la fiche C07 ; `just segments` écrit `assets/world/segments.json` (jamais
+  à la main) et lance le validateur (aucune alerte, aucune seed bloquée avant un
+  commit). **Guide pas à pas : [`docs/GUIDE-TRONCONS.md`](docs/GUIDE-TRONCONS.md)**.
 - Sur le web, les assets sont chargés par `fetch` (pas embarqués dans le `.wasm`) ; en
   natif, lus sur disque (`platform::FileLoader`). Le jeu ne lit les modèles que par
   `assets::Library` et des `AssetId` : catalogue, silhouettes et modèles indispensables
@@ -515,8 +521,8 @@ comme `--seed=0x2a` (C07 : rejouer un monde ; décimal ou hexadécimal).
 | `just test` | tests doctest, puis tests des outils (`just test-assets`, `bun test` dans `tools/assets/` et `tools/world/`), puis le validateur du monde en release (`just world-check --seeds 100`) |
 | `just fmt` / `just fmt-check` / `just lint` | clang-format / vérification du formatage / clang-tidy |
 | `just assets` | régénère les modèles de `assets/models/`, les silhouettes et `assets/catalog.json` via `tools/assets/` |
-| `just world-check [options]` | build `native-release` puis le validateur du monde : chaque tronçon de `assets/world/segments.json` à 150 et 275 m/s, puis 2 000 seeds × 3 min de jeu (≈ 1 min) ; écrit `build/world/segments-report.json` ; options `--seeds N`, `--seconds S`, `--segments chemin`, `--threads T` ; échoue si un tronçon ou une seed est infranchissable |
-| `just segments [options]` | construit `assets/world/segments.json` depuis les lots de `tools/world/segments/` (variantes comprises), puis `just world-check` ; la planche de la galerie (`/segments.html`) montre le rapport |
+| `just world-check [options]` | build `native-release` puis le validateur du monde : chaque tronçon de `assets/world/segments.json` à 150 et 275 m/s (classe mesurée avec préavis, difficulté estimée, fenêtres des changements de couloir, alertes), puis 2 000 seeds × 3 min de jeu (≈ 3 min) ; écrit `build/world/segments-report.json` ; options `--seeds N`, `--seconds S`, `--segments chemin`, `--threads T` ; échoue si un tronçon ou une seed est infranchissable |
+| `just segments [options]` | construit `assets/world/segments.json` depuis les lots de `tools/world/segments/` (variantes comprises), puis `just world-check` (mêmes options, ex. `--seeds 100` pour aller vite) ; la planche de la galerie (`/segments.html`) montre le rapport ; voir [`docs/GUIDE-TRONCONS.md`](docs/GUIDE-TRONCONS.md) |
 | `just plane …` | génère un avion avec une autre livrée (inventée) |
 | `just gallery` | galerie des modèles dans le navigateur (ordinateur et téléphone du réseau local, URL affichée) ; régénère les modèles quand on modifie `tools/assets/` ; planche des tronçons sur `/segments.html` (relance `just segments` quand on modifie `tools/world/`) |
 | `just clean` | supprime `build/`, `dist/` et les builds web générés |

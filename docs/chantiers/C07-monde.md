@@ -59,8 +59,10 @@ conçu pour jouer**. Quand le chantier est fini, dans `just dev` et `just web` :
 
 ## Décisions de conception
 
-Validées par l'utilisateur le 2026-12-07 (décisions 1 à 16) ; les valeurs et le
-style seront confirmés aux pauses.
+Validées par l'utilisateur le 2026-12-07 (décisions 1 à 16), puis 17 (2026-12-07),
+18 et 19 (2026-12-08). Toutes sont validées ; aucune n'est ouverte. Les points encore
+ouverts pour la suite sont dans « Risques et questions ouvertes » et dans la roadmap
+(C08, C09, C11, C16).
 
 1. **Premier monde : « les cimes »** (nom provisoire), au-dessus des toits d'une ville
    de gratte-ciel, sans rue. *Accepté par l'utilisateur* ; il remplace la ville
@@ -106,7 +108,9 @@ style seront confirmés aux pauses.
     déjà notée en C06). Option `--seed` / `?seed=` pour rejouer.
 12. **Fin de la commande « changer d'étage »** (`Command::SwitchFloor`, tap et F) :
     demandé par l'utilisateur, c'était devenu de la triche. On monte sur un toit en le
-    rejoignant (de côté ou en sautant), comme prévu par C05. En vol, `Action` ne fait
+    rejoignant (de côté ou en sautant), comme prévu par C05. *Depuis T7b (décision 19) :
+    par la rampe, l'escalier ou un saut depuis un appui ; plus de saut depuis le
+    plancher.* En vol, `Action` ne fait
     plus rien.
 13. **Pas de nouveau type d'obstacle dans C07** : tours, antennes, grues, ballons
     seulement. Les nouveaux types (passerelles entre tours, câbles, trains aériens…)
@@ -732,7 +736,9 @@ toits, rythme) ; aucun tronçon n'est recopié d'un jeu existant.
 *Tranchées par l'utilisateur le 2026-12-07 : toutes selon la recommandation
 (décision 17).*
 
-1. **Le plancher et l'étage du toit** : je garde la décision 5 à la lettre (toit à
+1. **Le plancher et l'étage du toit** *(revu en T7b, décision 19 : toit à +44 m, hors
+   de portée d'un saut depuis le plancher ; on y monte par la rampe, l'escalier ou un
+   appui)* : je garde la décision 5 à la lettre (toit à
    +36 m = l'étage haut de C05). Conséquence : en bas, un toit est un **mur** de face,
    comme un train ; on y monte par une rampe, un escalier ou un saut de côté. Le saut
    **de face** sur un toit ne laisse qu'une fenêtre de ~0,25 s (le ventre ne dépasse
@@ -743,7 +749,8 @@ toits, rythme) ; aucun tronçon n'est recopié d'un jeu existant.
    sort d'une tour basse a son pied bien plus bas. *Recommandation* : sa boîte de
    collision commence au plancher, donc retomber dessus = se poser, comme en C06
    (décision 21) ; à vérifier en T3.
-3. **Les marches (+12, +24 m) sont une 4e et 5e hauteur**, ce qui écorne la règle des
+3. *(T7b : trois marches de 11 m, +11, +22, +33 m, décision 19)* **Les marches (+12,
+   +24 m) sont une 4e et 5e hauteur**, ce qui écorne la règle des
    trois hauteurs (décision 4). *Recommandation* : les garder comme accès seulement,
    toujours trois marches collées à un toit (lisibles comme un escalier) ; vérifier en
    T3 que le vol de C05 les monte bien en douceur (marche ≤ ventre + 1 m ? sinon 3
@@ -768,6 +775,9 @@ toits, rythme) ; aucun tronçon n'est recopié d'un jeu existant.
     plafonner à +220 m dès T2 et décider en C11 entre voler au-dessus ou un passage
     libre.
 11. **Un seul étage haut dans C07** (toits à +72 m pour C08). *Recommandation* : oui.
+    *Note de T7b* : avec le toit à +44 m, un saut depuis un toit monte le ventre à
+    82,5 m : un deuxième étage à +72 m s'atteindrait d'un saut ; à revoir en C08
+    (≈ +88 m pour garder la règle de T7b, ou l'accepter).
 12. **Couleur des toits praticables** (dessus clair et chaud) plutôt qu'un gris
     uniforme. *Recommandation* : oui, c'est le principal repère de hauteur avant la
     lumière de C16 ; à juger en T2.
@@ -780,6 +790,23 @@ Réutilise : `sim::Ground` (`ground.hpp`), `sim::Obstacles` / `Obstacle` / `Shap
 (`collision.hpp`), `Flight::perch`, `rules::Game` et `Environment`, la grille
 `lanes.hpp` / `lanes.mjs`, la vue couloirs de la galerie (`tools/gallery/lanes.html`),
 l'atelier C22 (`docs/GUIDE-MODELES.md`).
+
+**Méthode de production des tronçons, pas à pas : [`docs/GUIDE-TRONCONS.md`](../GUIDE-TRONCONS.md)**
+(notation, motifs, règles, écrire un lot, variantes, mesures et alertes, planche de
+la galerie, commandes, pièges).
+
+| Quoi | Où | Section |
+|---|---|---|
+| Hasard déterministe | `g2t/core/random.hpp` | ci-dessous |
+| Tronçons, notation, lecture | `g2t/world/segment.hpp` | « Tronçons » |
+| Monde : assemblage, sol, obstacles, pièces | `g2t/world/world.hpp` | « Le monde » |
+| Décor | `g2t/world/decor.hpp` | « Le monde en jeu » |
+| Validateur, fenêtres, mesures | `g2t/world/feasibility.hpp`, `tools/world-check/` | « Le validateur » |
+| Baissé prolongé | `g2t/sim/flight.hpp` (`Ceiling`), `g2t/sim/simulation.hpp` (`Overhead`) | « Le baissé prolongé » |
+| Flancs des rampes et marches | `g2t/sim/ground.hpp` (`Ground::flank`) | « Toits hors de portée » |
+| Lots, motifs, variantes | `tools/world/` | « Production des tronçons » |
+| Hauteurs des cimes | `tools/assets/cimes.mjs`, `lanes.mjs` / `sim/lanes.hpp` | B8, « Toits hors de portée » |
+| Planche et vue des cimes | `tools/gallery/segments.html`, `cimes.html` | « Production des tronçons » |
 
 ### Hasard (`g2t/core/random.hpp`, T3)
 
@@ -802,13 +829,14 @@ const world::Segment& s = (*library)[index];             // id, family, variant,
   hélicos, de la charge), `segments` (chaque rangée : `gap` en secondes et trois
   cases dans la notation, `"##"`, `"=A"`, `"==o"`).
 - Le toit et les marches viennent de `sim::Lanes` (`upper_height − ground_height`, un
-  tiers, deux tiers) : le JSON doit dire la même chose, sinon erreur.
+  quart, la moitié, trois quarts depuis T7b) : le JSON doit dire la même chose, sinon
+  erreur.
 - **Entrée et sortie** (`Portal` : couloirs sur un toit, couloirs ouverts) : calculées
   par le jeu à la lecture, depuis la première et la dernière rangée (plutôt qu'écrites
   par l'outil JS : une seule vérité, le C++).
 - Refusé à la lecture, avec un message lisible : lettre inconnue, case mal formée,
   `## ## ##`, rampe sans toit derrière ou suivie de moins de 1,2 s (sa pente à la
-  vitesse de départ), escalier autre que `1` puis `2` puis toit, objet sur une rampe ou
+  vitesse de départ), escalier autre que `1`, `2`, `3` puis toit, objet sur une rampe ou
   une marche, château d'eau ailleurs que sur un toit, flèche de grue qui ne part pas
   d'un couloir extérieur (une ou deux cases `G` côte à côte, à une même hauteur), écart
   sous 0,35 s, plus de 16 rangées ou de 14 s.
@@ -870,18 +898,22 @@ auto one = world::check_segments(library, shapes, script, 275.0f);      // un tr
   À un pas sur trois (20 fois par seconde), un état prêt peut ne rien faire ou
   essayer l'un des 10 gestes (`Move` : un ou deux couloirs, sauter, se baisser, sauter
   ou se baisser avec un couloir) ; après un geste, plus rien pendant le `tr` du bloc où
-  il est (ou celui imposé par `CheckSettings::reaction`).
+  il est (ou celui imposé par `CheckSettings::reaction`). Avec `CheckSettings::notice`
+  (T7b, pour mesurer la classe seulement), plus rien non plus pendant un `tr` après
+  chaque rangée passée : le joueur ne répond à la suivante qu'après l'avoir vue.
 - **Touché** = la boîte de l'avion balayée sur le pas touche une boîte d'obstacle
   **gonflée de 1 m**, élargie à toute la largeur des couloirs qu'elle gêne (la case de
   A3 : on ne passe pas « entre deux » obstacles en plein changement de couloir), ou un
-  sol plus haut que le ventre + la tolérance de marche (face ou flanc d'un toit).
+  sol plus haut que le ventre + la tolérance de marche (face ou flanc d'un toit ; flanc
+  d'une rampe ou d'une marche à la hauteur du toit, `Ground::flank`, T7b).
 - **Fusion** des états presque pareils (même couloir, phase, à environ 1 m près), et
   au plus `max_states` (3 000) gardés par pas, choisis pour rester variés (par sorte
   d'état : couloir, étage, en l'air, baissé). Un chemin trouvé avec peu d'états reste
   une preuve (il est rejoué) ; seul un refus d'une recherche **plafonnée** (`capped`)
   est douteux.
-- **Le chemin rendu** est celui qui demande le moins de décisions parmi ceux qui
-  arrivent au bout (ce que ferait un joueur).
+- **Le chemin rendu** est celui qui demande le moins de manœuvres parmi ceux qui
+  arrivent au bout (un saut ou un baissé de côté en compte deux), puis le moins de
+  décisions : ce que ferait un joueur (T7b ; avant, le moins de décisions seulement).
 - **Rejeu** : les gestes datés sont poussés dans une vraie `sim::Simulation` sur le
   monde ; tout contact autre que « posé » fait échouer.
 - **Mesures** (dans `Feasibility`) : changements de couloir, sauts, baissés, temps sur
@@ -936,11 +968,12 @@ auto one = world::check_segments(library, shapes, script, 275.0f);      // un tr
 - `tools/world/grid.mjs` : lecture d'une grille (`parseGrid`, notes après `←`),
   `mirror`, `shift` (décalage d'un couloir quand un couloir extérieur est vide à toutes
   les rangées), `signature` (deux grilles identiques).
-- `tools/world/segments/lot-01.mjs` : **16 tronçons écrits**, chacun avec son idée,
+- `tools/world/segments/lot-01.mjs` : **17 tronçons écrits** (16 en T5,
+  `foothold-roofs` en T7b), chacun avec son idée,
   ses motifs, sa difficulté, son intensité, sa classe. `just segments` ajoute les
   variantes (miroir et décalage par défaut, `variants: [...]` pour choisir), ignore
   celles identiques à un tronçon déjà là (4 miroirs symétriques), écrit
-  `assets/world/segments.json` (**29 tronçons**, 16 familles), puis lance
+  `assets/world/segments.json` (**32 tronçons** depuis T7b, 17 familles), puis lance
   `just world-check`.
 - Tests JS (`cd tools/world && bun test`, dans `just test-assets`) : notation,
   variantes, nombre et diversité du lot, `segments.json` à jour avec les lots.
@@ -959,13 +992,12 @@ auto one = world::check_segments(library, shapes, script, 275.0f);      // un tr
   et `roofs-slalom` espacés (fenêtres des changements de couloir), `mast-corridor`
   passe en difficulté 2 et classe normale.
 - **Constats à confirmer par l'utilisateur** :
-  - la classe mesurée est **« large » pour tous les tronçons** : le modèle de B4 (au
-    plus une décision par `tr`) laisse le joueur anticiper, et nos écarts sont assez
-    longs. Pour mesurer un vrai préavis, il faudrait n'autoriser une décision qu'une
-    fois l'obstacle visible ou la manœuvre précédente finie (à voir en T7) ;
+  - ~~la classe mesurée est « large » pour tous les tronçons~~ : réglé en T7b (mesure
+    avec préavis, `CheckSettings::notice` ; décision 19) ;
   - ~~un hélicoptère `H` se saute~~ : réglé en T6 (l'hélico porte un module suspendu,
     son sommet est vers +43 m, au-dessus du ventre au sommet d'un saut, 38,5 m) ;
-  - la formule de la difficulté estimée (ci-dessus).
+  - ~~la formule de la difficulté estimée~~ : revue en T7b et validée (décision 19) ;
+    la courbe de difficulté reste pour C09.
 
 ### Le monde en jeu (T6)
 
@@ -1075,7 +1107,8 @@ flight.advance(kStep, settings, *environment.ground, 1.0f, overhead); // kNoCeil
 **Points de la conception tranchés par les tests (T3)** :
 - **Marche de 12 m de face** (question 3) : l'avion monte l'escalier `1`, `2`, toit
   sans aucun contact, à 150 comme à 275 m/s (le ventre est à 12,45 m, la tolérance de
-  marche de C06 fait le reste) : on garde des marches de 12 m.
+  marche de C06 fait le reste) : on garde des marches de 12 m. *T7b : avec le toit à
+  +44 m, trois marches de 11 m (`1`, `2`, `3`), toujours sans contact.*
 - **Se poser sur un mât qui sort du brouillard** (question 2) : sa boîte part du
   plancher ; retomber dessus est un « posé » (`landed`, face du dessus), pas un heurt.
   Sur 60 instants de saut essayés devant une barrière de mâts, 15 passent au-dessus
@@ -1126,7 +1159,7 @@ flight.advance(kStep, settings, *environment.ground, 1.0f, overhead); // kNoCeil
 - [x] ⏸ **Pause : validation par l'utilisateur** : intérêt des enchaînements,
   transitions, équité, rythme, impression de hauteur et de vitesse (ordinateur et
   téléphone).
-- [ ] T7 — **Réglages et lots de tronçons supplémentaires** suivant les retours.
+- [x] T7 — **Réglages et lots de tronçons supplémentaires** suivant les retours.
   Demandes déjà notées (utilisateur, 2026-12-08), en deux lots avec une pause entre
   les deux (découpage validé par l'utilisateur le 2026-12-08) :
   - [x] T7a — **lot 1** :
@@ -1154,10 +1187,10 @@ flight.advance(kStep, settings, *environment.ground, 1.0f, overhead); // kNoCeil
       de réaction (préavis visible).
   - [x] ⏸ **Pause : l'utilisateur rejoue.**
   *(critère : l'utilisateur valide)*
-- [ ] T8 — **Documentation** : « Interfaces », `AGENT.md` (§1, §3, §4 graphe des
+- [x] T8 — **Documentation** : « Interfaces », `AGENT.md` (§1, §3, §4 graphe des
   modules avec `world`, §5, §9), roadmap (C08, C09, C11, C16 : ce que C07 leur laisse) ;
   la méthode de production des tronçons écrite pour être réutilisée (comme
-  `docs/GUIDE-MODELES.md`).
+  `docs/GUIDE-MODELES.md`) : [`docs/GUIDE-TRONCONS.md`](../GUIDE-TRONCONS.md).
 
 ## Critères de fin
 
@@ -1174,9 +1207,25 @@ flight.advance(kStep, settings, *environment.ground, 1.0f, overhead); // kNoCeil
   monde.
 - `just test` passe, dont le validateur sur des milliers de seeds.
 
+*Relus en T8 (2026-12-08)*, en attente de la validation finale de l'utilisateur :
+1. ville de tours sans rue, vide et tours en dessous : **atteint** (T6, validé à la
+   pause, ordinateur et téléphone) ;
+2. enchaînements variés, jamais impossibles ni trop serrés : **atteint** (32 tronçons,
+   0 alerte, 2 000 seeds sans blocage ; fenêtres et préavis mesurés ; lots 1 et 2 de T7
+   validés en jeu) ;
+3. style des tours : **atteint** (pause de T2) ;
+4. raccords fluides : **atteint** (pause de T6) ;
+5. toits, plus de tap « changer d'étage » : **atteint** (`SwitchFloor` retiré en T6 ;
+   T7b : rampe, escalier, appui) ;
+6. seeds différentes, `--seed` rejoue : **atteint** (tests « même seed = même monde »,
+   option `--seed` / `?seed=`) ;
+7. `just test` passe avec le validateur : **atteint**, avec une nuance : `just test`
+   vérifie 100 seeds (pour rester court) ; les milliers (2 000) passent par
+   `just segments` / `just world-check`.
+
 ## Risques et questions ouvertes
 
-- **Peu de types d'obstacles avant C08** : avec tours, antennes, grues et ballons, les
+- **Peu de types d'obstacles avant C08** : avec tours, antennes, grues et hélicos, les
   enchaînements risquent de se ressembler. La note de T1 dit jusqu'où on peut aller et
   ce qui attend C08.
 - **Lisibilité de la hauteur** : il faut voir d'un coup d'œil si un toit est à hauteur
@@ -1186,6 +1235,10 @@ flight.advance(kStep, settings, *environment.ground, 1.0f, overhead); // kNoCeil
   (instancing de C01, culling). Mesure sur téléphone à la pause.
 - **Espacement définitif** : C07 fixe un rythme de base ; la courbe selon la distance
   est pour C09.
+- **Ouvert, laissé aux chantiers suivants** (roadmap) : la courbe de difficulté, les
+  classes et la formule à régler en jeu (C09) ; un deuxième étage de toits et plus
+  d'obstacles « à passer dessous » (C08) ; la place des pièces (C11) ; le brouillard en
+  hauteur par biome, le biome « ville » et le chargement par biome (C16).
 
 ## Journal
 
@@ -1371,3 +1424,11 @@ flight.advance(kStep, settings, *environment.ground, 1.0f, overhead); // kNoCeil
   Reste : pause ⏸ (l'utilisateur rejoue).
 - 2026-12-08 — Pause après T7b : l'utilisateur valide le lot 2 et les quatre points à
   confirmer (décision 19). Suite : T8.
+- 2026-12-08 — **T8 faite** (documentation) : « Interfaces » complétée (tableau des
+  points d'entrée, flancs, préavis, chemin le plus simple, chiffres du lot à jour) ;
+  décisions et questions marquées (décision 19 remplace le saut de côté sur un toit) ;
+  critères de fin relus, tous atteints (nuance : `just test` vérifie 100 seeds, les
+  2 000 passent par `just segments`) ; `AGENT.md` (§1, §3, §5, §9) ; roadmap (C07
+  livré, C08, C09, C11, C16) ; nouveau guide [`docs/GUIDE-TRONCONS.md`](../GUIDE-TRONCONS.md).
+  Ouvert pour C08 : un deuxième étage à +72 m serait à portée d'un saut depuis un toit
+  à +44 m (question 11). Le chantier attend la validation finale de l'utilisateur.
