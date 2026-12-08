@@ -376,7 +376,7 @@ TEST_CASE("rules: pause holds everything, the grace time and the crash too") {
     CHECK(game.state().phase == Phase::Over);
 }
 
-TEST_CASE("rules: in flight, the action switches floors (C05's test control)") {
+TEST_CASE("rules: in flight, the action does nothing (C07, decision 12)") {
     const Course course;
     rules::Game  game = make_game(course);
     play(game,
@@ -385,7 +385,11 @@ TEST_CASE("rules: in flight, the action switches floors (C05's test control)") {
              {.command = Command::Action, .time = 0.5},
          },
          1.0);
-    CHECK(game.simulation().current().flight.floor == sim::kUpperFloor);
+    const sim::Flight& flight = game.simulation().current().flight;
+    CHECK(game.state().phase == Phase::Flying);
+    CHECK(flight.hop == sim::Hop::None);
+    CHECK(flight.lane == 1);
+    CHECK(flight.y == doctest::Approx(kSteady.lanes.ground_height));
 }
 
 namespace {

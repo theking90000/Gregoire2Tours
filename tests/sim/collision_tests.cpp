@@ -331,11 +331,24 @@ public:
         if (lane == 1 && z >= 5000.0 && z < 6000.0) {
             return z < 5240.0 ? 36.0f * static_cast<f32>((z - 5000.0) / 240.0) : 36.0f;
         }
+        if (lane <= 1 && z >= 7000.0 && z < 8000.0) {
+            return 36.0f; // two roofs side by side
+        }
         return 0.0f;
     }
 };
 
 constexpr Roofs kRoofs{};
+
+// A roof under every lane, everywhere: the plane rides on the upper floor.
+class UpperFloor final : public sim::Ground {
+public:
+    [[nodiscard]] f32 surface(i32 /*lane*/, f64 /*z*/) const noexcept override {
+        return kSteady.lanes.upper_height - kSteady.lanes.ground_height;
+    }
+};
+
+constexpr UpperFloor kUpperFloor{};
 
 } // namespace
 
@@ -351,12 +364,16 @@ TEST_CASE("collision: a roof's flank is a bump, landing on it from above is not"
     CHECK(run.contacts[0].lane == 0);
     CHECK(simulation.current().flight.lane == 1);
 
-    // From the test upper floor, the roof is below: the plane rides onto it.
-    REQUIRE(simulation.push({.command = Command::SwitchFloor, .time = when_at(800.0)}));
-    REQUIRE(simulation.push({.command = Command::Left, .time = when_at(1100.0)}));
-    run.fly_to(simulation, 1500.0);
-    CHECK(run.contacts.size() == 1);
-    CHECK(simulation.current().flight.lane == 0);
+    // From a roof beside it, at the same height: the plane rides onto it.
+    Run             beside;
+    sim::Simulation across = [&] {
+        beside.ground = &kRoofs;
+        return beside.start(7000.0);
+    }();
+    REQUIRE(across.push({.command = Command::Left, .time = 0.3}));
+    beside.fly_to(across, 7600.0);
+    CHECK(beside.contacts.empty());
+    CHECK(across.current().flight.lane == 0);
 }
 
 TEST_CASE("collision: a roof rising ahead without a ramp is a front contact, a ramp is not") {
@@ -400,10 +417,10 @@ TEST_CASE("collision: a turned crane, its mast in the lane, its jib overhead") {
         Run run;
         run.obstacles.place(run.shapes.crane, run.shapes.table, 1, 400.0, 0.0,
                             sim::QuarterTurn::Quarter);
-        sim::Simulation simulation = run.start();
         if (upper) {
-            REQUIRE(simulation.push({.command = Command::SwitchFloor, .time = 0.1}));
+            run.ground = &kUpperFloor;
         }
+        sim::Simulation simulation = run.start();
         run.fly_to(simulation, 500.0, 200);
         REQUIRE(run.contacts.size() == 1);
         CHECK(run.contacts[0].face == Face::Front);

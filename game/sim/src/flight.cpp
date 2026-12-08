@@ -37,10 +37,9 @@ constexpr f32 kLandingSnap = 3.0f;
 }
 
 // Where the plane's centre rides over lane `lane` at `z`.
-[[nodiscard]] f32 riding_height(const FlightSettings& settings, const Ground& ground, i32 floor,
-                                i32 lane, f64 z) noexcept {
-    const f32 surface = ground.surface(lane, z) + settings.lanes.ground_height;
-    return floor == kUpperFloor ? std::max(surface, settings.lanes.upper_height) : surface;
+[[nodiscard]] f32 riding_height(const FlightSettings& settings, const Ground& ground, i32 lane,
+                                f64 z) noexcept {
+    return ground.surface(lane, z) + settings.lanes.ground_height;
 }
 
 // A step in the air, exact over the step. The rise's gravity until the top
@@ -119,7 +118,7 @@ Flight Flight::start(const FlightSettings& settings, f64 distance, const Ground&
     flight.distance = distance;
     flight.speed    = settings.start_speed;
     flight.x        = lane_x(flight.lane, settings.lanes);
-    flight.floor_y  = riding_height(settings, ground, flight.floor, flight.lane, distance);
+    flight.floor_y  = riding_height(settings, ground, flight.lane, distance);
     flight.y        = flight.floor_y;
     flight.sideways = at(flight.x);
     flight.duck     = at(0.0f);
@@ -206,7 +205,6 @@ bool Flight::apply(Command command, const FlightSettings& settings) noexcept {
     case Command::Right: return change_lane(1);
     case Command::Up: return jump();
     case Command::Down: return dip();
-    case Command::SwitchFloor: set_floor(kUpperFloor - floor); return true;
     case Command::Pause:
     case Command::Action: return false;
     }
@@ -242,10 +240,9 @@ void Flight::advance(Seconds dt, const FlightSettings& settings, const Ground& g
     // The surface under the plane, and how fast it rises along this lane.
     const i32 under   = lane_under(settings);
     const f32 perched = perch.active ? perch.ride : -1e9f;
-    const f32 ride    = std::max(riding_height(settings, ground, floor, under, distance), perched);
-    const f32 behind =
-        std::max(riding_height(settings, ground, floor, under, before_distance), perched);
-    surface_speed       = std::fabs(ride - behind) <= kRampStep ? (ride - behind) / step : 0.0f;
+    const f32 ride    = std::max(riding_height(settings, ground, under, distance), perched);
+    const f32 behind  = std::max(riding_height(settings, ground, under, before_distance), perched);
+    surface_speed     = std::fabs(ride - behind) <= kRampStep ? (ride - behind) / step : 0.0f;
     const f32 last_ride = floor_y;
     floor_y             = ride;
 
@@ -289,8 +286,8 @@ void Flight::advance(Seconds dt, const FlightSettings& settings, const Ground& g
             }
         }
     } else if (ride > last_ride + kRampStep) {
-        // The surface stepped up (onto a roof from the side, the test
-        // floor): lifted smoothly from where the plane was.
+        // The surface stepped up (onto a roof from the side, a step):
+        // lifted smoothly from where the plane was.
         const f32 under_by = ride - (last_ride + step_up.value());
         step_up = move(-under_by, 0.0f, settings.lanes.upper_height - settings.lanes.ground_height,
                        settings.step_up_time, settings.step_up_ease);

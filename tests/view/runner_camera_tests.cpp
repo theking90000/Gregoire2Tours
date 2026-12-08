@@ -44,10 +44,14 @@ constexpr Screen kScreens[] = {
     {2.16f, {.min = {0.05f, 0.0f}, .max = {0.95f, 1.0f}}},
 };
 
+// The floors the plane rides on: the floor, a roof.
+constexpr i32 kGroundFloor = 0;
+constexpr i32 kUpperFloor  = 1;
+
 // The plane resting in `lane` on `floor`.
 Vec3d plane_at(i32 lane, i32 floor, f64 distance, const sim::Lanes& lanes = kFlight.lanes) {
     const f32 height =
-        floor == sim::kUpperFloor ? kFlight.lanes.upper_height : kFlight.lanes.ground_height;
+        floor == kUpperFloor ? kFlight.lanes.upper_height : kFlight.lanes.ground_height;
     return {sim::lane_x(lane, lanes), height, distance};
 }
 
@@ -100,7 +104,7 @@ TEST_CASE("runner camera: the plane in view, the lanes beside it visible ahead")
             CAPTURE(spacing);
             CAPTURE(screen.aspect);
             for (const i32 lane : {0, 1, 2}) {
-                for (const i32 floor : {sim::kGroundFloor, sim::kUpperFloor}) {
+                for (const i32 floor : {kGroundFloor, kUpperFloor}) {
                     check_framing(screen, {.lane_spacing = spacing}, lane, floor);
                 }
             }
@@ -109,8 +113,8 @@ TEST_CASE("runner camera: the plane in view, the lanes beside it visible ahead")
 }
 
 TEST_CASE("runner camera: on a wide screen, low and close behind the plane, looking ahead") {
-    const auto  rig      = settled(1, sim::kGroundFloor, 0.0, kLandscape);
-    const Vec3  offset   = relative_to(rig.eye, plane_at(1, sim::kGroundFloor, 0.0));
+    const auto  rig      = settled(1, kGroundFloor, 0.0, kLandscape);
+    const Vec3  offset   = relative_to(rig.eye, plane_at(1, kGroundFloor, 0.0));
     const auto& settings = view::RunnerCameraSettings{};
     CHECK(offset.z == doctest::Approx(-settings.back));
     CHECK(offset.y ==
@@ -123,9 +127,9 @@ TEST_CASE("runner camera: on a wide screen, low and close behind the plane, look
 TEST_CASE("runner camera: upright, steeper, close and centred on the plane") {
     for (const i32 lane : {0, 1, 2}) {
         CAPTURE(lane);
-        const Vec3d plane     = plane_at(lane, sim::kGroundFloor, 0.0);
-        const auto  landscape = settled(lane, sim::kGroundFloor, 0.0, kLandscape);
-        const auto  portrait  = settled(lane, sim::kGroundFloor, 0.0, kPortrait);
+        const Vec3d plane     = plane_at(lane, kGroundFloor, 0.0);
+        const auto  landscape = settled(lane, kGroundFloor, 0.0, kLandscape);
+        const auto  portrait  = settled(lane, kGroundFloor, 0.0, kPortrait);
         const Vec3  wide      = relative_to(landscape.eye, plane);
         const Vec3  upright   = relative_to(portrait.eye, plane);
         // Looking down more steeply (decision 31).
@@ -149,7 +153,7 @@ TEST_CASE("runner camera: the plane sits low in the safe area, in the middle") {
     const view::RunnerCameraSettings settings;
     for (const Screen& screen : kScreens) {
         CAPTURE(screen.aspect);
-        const Vec3d plane = plane_at(1, sim::kGroundFloor, 1000.0);
+        const Vec3d plane = plane_at(1, kGroundFloor, 1000.0);
         const Vec2  point = in_safe(screen.safe, on_screen(settled(1, 0, plane.z, screen), plane));
         CHECK(point.x == doctest::Approx(0.5f));
         CHECK(point.y == doctest::Approx(settings.plane_screen_y).epsilon(0.01));
@@ -195,11 +199,11 @@ TEST_CASE("runner camera: follows with a lag, frozen during a pause") {
         return camera.update(plane, kFlight.lanes.ground_height, 0.0f, dt, screen.aspect,
                              screen.safe, kFogEnd, kFlight.lanes);
     };
-    const Vec3d start = plane_at(1, sim::kGroundFloor, 0.0);
+    const Vec3d start = plane_at(1, kGroundFloor, 0.0);
     const auto  first = update(start, 0.0f);
     CHECK(first.eye == settled(1, 0, 0.0, screen).eye); // no swoop in at the start
 
-    const Vec3d moved = plane_at(0, sim::kGroundFloor, 0.0);
+    const Vec3d moved = plane_at(0, kGroundFloor, 0.0);
     const Vec2  target =
         view::runner_anchor({static_cast<f32>(moved.x), kFlight.lanes.ground_height},
                             kFlight.lanes.ground_height, screen.aspect);
@@ -220,7 +224,7 @@ TEST_CASE("runner camera: follows with a lag, frozen during a pause") {
 TEST_CASE("runner camera: the sky takes about a quarter of an upright phone's screen") {
     // The horizon: where a point far ahead at the camera's height lands.
     const auto horizon = [](const Screen& screen) {
-        const auto rig = settled(1, sim::kGroundFloor, 0.0, screen);
+        const auto rig = settled(1, kGroundFloor, 0.0, screen);
         return on_screen(rig, rig.eye + Vec3{0.0f, 0.0f, 20'000.0f}).y;
     };
     const f32 upright = horizon(kPortrait);

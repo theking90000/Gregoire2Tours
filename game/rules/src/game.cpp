@@ -111,8 +111,10 @@ void Game::apply(sim::Command command) noexcept {
         }
         return;
     case Phase::Flying:
-        // The action switches floors in flight for now (C05's test control).
-        forward(command == Command::Action ? Command::SwitchFloor : command);
+        // The action does nothing in flight (C07, decision 12).
+        if (command != Command::Action) {
+            forward(command);
+        }
         return;
     case Phase::Crashing:
         if (command == Command::Pause) {

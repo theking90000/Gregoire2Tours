@@ -20,8 +20,8 @@ struct Lanes {
     // The plane's centre above the surface it rides on (C22's 18 m step):
     // wheels about 10 m up.
     f32 ground_height = 18.0f;
-    // The test upper floor (C05, decision 23), above the street: two steps
-    // up, as high as the mid-rise roofs.
+    // The upper floor: the riding height on a roof (C07: a roof is
+    // upper_height - ground_height, 36 m, above the floor).
     f32 upper_height = 54.0f;
     // A jump's top, above the surface it left: over the low buildings,
     // onto the test roof from the side (raised from 24 m in C06 T5).

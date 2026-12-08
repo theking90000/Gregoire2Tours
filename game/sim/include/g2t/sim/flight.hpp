@@ -11,11 +11,6 @@
 
 namespace g2t::sim {
 
-// The test floors (decision 23): F or a tap lifts the plane onto an
-// invisible upper floor, until the world's ramps and roofs do it for real.
-inline constexpr i32 kGroundFloor = 0;
-inline constexpr i32 kUpperFloor  = 1;
-
 // Everything that shapes how the plane flies, in one place so it can be
 // tuned live later (C19). Starting values: to be tuned by eye (C05 pauses).
 struct FlightSettings {
@@ -49,7 +44,7 @@ struct FlightSettings {
     anim::Ease duck_up_ease   = anim::Ease::SineInOut;
 
     // A surface that steps up under the plane (a lane change onto a roof,
-    // the test upper floor) lifts it smoothly: this long per
+    // a step of a stair) lifts it smoothly: this long per
     // (lanes.upper_height - lanes.ground_height) metres. Continuous ramps are followed
     // exactly; a surface that falls away is left by gravity.
     f32        step_up_time = 0.5f;
@@ -149,9 +144,8 @@ struct Flight {
     f32 floor_y       = 0.0f;
     f32 surface_speed = 0.0f; // m/s, along a ramp
 
-    // The lane it moves to (0 left, 1 middle, 2 right); the test floor.
-    i32 lane  = 1;
-    i32 floor = kGroundFloor;
+    // The lane it moves to (0 left, 1 middle, 2 right).
+    i32 lane = 1;
     // The lane it was in when it last changed lanes: where a bump against
     // the side of an obstacle sends it back (C06).
     i32 from_lane = 1;
@@ -193,12 +187,7 @@ struct Flight {
     // Turns towards a new target at once, even in the middle of a move
     // (decision 3). Returns false for a command it refuses: a move into the
     // grid's wall (counted in edge_bumps), up in the air, or Pause.
-    // SwitchFloor is the provisional test control (decision 23).
     bool apply(Command command, const FlightSettings& settings) noexcept;
-
-    // The test floor: on the upper one the plane rides at least at
-    // upper_height. Provisional (decision 23), until the world does it.
-    void set_floor(i32 next) noexcept { floor = next; }
 
     // `ground`: the surface under the lanes (the world's ramps and roofs).
     // `speed_scale`: the rules' slowdown after a bump (C06), 1 otherwise.

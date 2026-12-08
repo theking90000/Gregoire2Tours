@@ -74,10 +74,9 @@ void fly_to(sim::Flight& flight, f64 z, const sim::Ground& ground = kRamps) {
 
 } // namespace
 
-TEST_CASE("flight: starts on the ground floor in the middle lane, at the start speed") {
+TEST_CASE("flight: starts on the floor in the middle lane, at the start speed") {
     const sim::Flight flight = sim::Flight::start(kSettings, 1234.0);
     CHECK(flight.lane == 1);
-    CHECK(flight.floor == sim::kGroundFloor);
     CHECK(flight.hop == sim::Hop::None);
     CHECK(flight.x == lane_x(1));
     CHECK(flight.y == kGround);
@@ -377,27 +376,15 @@ TEST_CASE("flight: changing lanes onto a roof steps up, off a roof falls down") 
     CHECK(flight.y == doctest::Approx(kGround));
 }
 
-TEST_CASE("flight: the test floor lifts the plane, and drops it by gravity") {
-    sim::Flight flight = sim::Flight::start(kSettings);
-    REQUIRE(flight.apply(Command::SwitchFloor, kSettings));
-    CHECK(flight.floor == sim::kUpperFloor);
-    flight.advance(kStep, kSettings);
-    CHECK(flight.y > kGround);
-    CHECK(flight.y < kUpper);
-    fly(flight, kSettings.step_up_time);
+TEST_CASE("flight: a jump from a roof rises as high above it, and the roof's end drops it") {
+    sim::Flight flight = sim::Flight::start(kSettings, 2000.0, kRamps); // on lane 1's roof
     CHECK(flight.y == doctest::Approx(kUpper));
-    fly(flight, 5.0);
-    CHECK(flight.y == doctest::Approx(kUpper)); // no return on its own
-
     REQUIRE(flight.apply(Command::Up, kSettings));
-    fly(flight, kSettings.jump_rise_time + (2.0 * kStep));
+    fly(flight, kSettings.jump_rise_time + (2.0 * kStep), kSettings, kRamps);
     CHECK(flight.y == doctest::Approx(kUpper + kJump).epsilon(0.01));
-    fly(flight, 1.0);
 
-    REQUIRE(flight.apply(Command::SwitchFloor, kSettings));
-    flight.advance(kStep, kSettings);
-    CHECK(flight.hop == sim::Hop::Air); // falls
-    fly(flight, 1.5);
+    fly(flight, 2.5, kSettings, kRamps); // past the roof's end (2200)
+    CHECK(flight.distance > 2200.0);
     CHECK(flight.y == doctest::Approx(kGround));
 }
 

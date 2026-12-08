@@ -38,7 +38,7 @@ const std::vector<sim::TimedCommand>& scripted_commands() {
         std::vector<sim::TimedCommand> result;
         constexpr sim::Command         kCycle[] = {
             sim::Command::Left, sim::Command::Up,    sim::Command::Right,
-            sim::Command::Down, sim::Command::Pause, sim::Command::SwitchFloor,
+            sim::Command::Down, sim::Command::Pause, sim::Command::Action,
         };
         Seconds time = 0.01;
         for (usize i = 0; i < 40; ++i) {
@@ -95,7 +95,6 @@ void check_same(const sim::State& a, const sim::State& b) {
     CHECK(a.paused == b.paused);
     CHECK(a.play_time == b.play_time);
     CHECK(a.flight.lane == b.flight.lane);
-    CHECK(a.flight.floor == b.flight.floor);
     CHECK(a.flight.hop == b.flight.hop);
     CHECK(a.flight.distance == b.flight.distance);
     CHECK(a.flight.x == b.flight.x);

@@ -55,8 +55,8 @@ TEST_CASE("Escape and P pause, Space and Enter are the action") {
     CHECK(command_for(Key::P) == Command::Pause);
 }
 
-TEST_CASE("F switches floors (provisional test control, C05)") {
-    CHECK(command_for(Key::F) == Command::SwitchFloor);
+TEST_CASE("F does nothing: no more floor switching (C07, decision 12)") {
+    CHECK_FALSE(command_for(Key::F));
 }
 
 TEST_CASE("other keys give nothing") {
@@ -130,6 +130,5 @@ TEST_CASE("losing focus pauses, and forgets the contact in progress") {
 TEST_CASE("command names") {
     CHECK(name(Command::Left) == "Left");
     CHECK(name(Command::Pause) == "Pause");
-    CHECK(name(Command::SwitchFloor) == "SwitchFloor");
     CHECK(name(Command::Action) == "Action");
 }
