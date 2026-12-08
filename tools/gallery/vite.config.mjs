@@ -10,6 +10,9 @@
  *   shown in the page.
  * - Watches assets/catalog.json, so a `just assets` run by hand reloads the
  *   page's models too.
+ * - Serves build/world/ under /world/ (the validator's report, for the
+ *   board of segments) and, when a lot of segments changes (tools/world/),
+ *   runs `just segments --seeds 100` and tells the page (g2t:segments).
  */
 import { spawn } from "node:child_process";
 import { readFile, stat } from "node:fs/promises";
@@ -21,14 +24,16 @@ const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, "../..");
 const assets = join(repo, "assets");
 const tools = join(repo, "tools/assets");
+const worldTools = join(repo, "tools/world");
+const worldReport = join(repo, "build/world");
 
 const TYPES = { ".json": "application/json", ".glb": "model/gltf-binary" };
 
-/** Serves assets/ at /assets/ without caching. */
-function serveAssets(server) {
-  server.middlewares.use("/assets", async (req, res, next) => {
-    const path = normalize(join(assets, decodeURIComponent(req.url.split("?")[0])));
-    if (!path.startsWith(assets + sep)) return next();
+/** Serves `dir` at `/prefix` without caching. */
+function serveDir(server, prefix, dir) {
+  server.middlewares.use(prefix, async (req, res, next) => {
+    const path = normalize(join(dir, decodeURIComponent(req.url.split("?")[0])));
+    if (!path.startsWith(dir + sep)) return next();
     try {
       if (!(await stat(path)).isFile()) return next();
       const ext = path.slice(path.lastIndexOf("."));
@@ -98,6 +103,47 @@ function regenerateOnChange(server) {
   });
 }
 
+/** Runs `just segments` (build, check, report) when a lot changes; tells the board. */
+function checkSegmentsOnChange(server) {
+  let running = false, again = false, timer = null;
+  const send = (data) => server.ws.send({ type: "custom", event: "g2t:segments", data });
+  const run = () => {
+    if (running) {
+      again = true;
+      return;
+    }
+    running = true;
+    send({ state: "running" });
+    const child = spawn("just", ["segments", "--seeds", "100"], { cwd: repo });
+    let output = "";
+    child.stdout.on("data", (d) => (output += d));
+    child.stderr.on("data", (d) => (output += d));
+    child.on("close", (code) => {
+      running = false;
+      const lines = output.split("\n").map((l) => l.trim()).filter(Boolean);
+      if (code === 0) {
+        server.config.logger.info(`gallery: ${lines.at(-1) ?? "segments checked"}`, { timestamp: true });
+        send({ state: "done" });
+      } else {
+        const message = lines.filter((l) => /error|BLOCKED|world-check:/.test(l)).join("\n") || lines.at(-1);
+        server.config.logger.error(`gallery: just segments failed: ${message}`, { timestamp: true });
+        send({ state: "failed", message });
+      }
+      if (again) {
+        again = false;
+        run();
+      }
+    });
+  };
+  server.watcher.add(worldTools);
+  server.watcher.on("change", (file) => {
+    const rel = relative(worldTools, file);
+    if (rel.startsWith("..") || !rel.endsWith(".mjs") || rel.includes("node_modules") || rel.startsWith("tests")) return;
+    clearTimeout(timer);
+    timer = setTimeout(run, 150);
+  });
+}
+
 export default defineConfig({
   root: here,
   clearScreen: false,
@@ -110,8 +156,10 @@ export default defineConfig({
     {
       name: "g2t-gallery",
       configureServer(server) {
-        serveAssets(server);
+        serveDir(server, "/assets", assets);
+        serveDir(server, "/world", worldReport);
         regenerateOnChange(server);
+        checkSegmentsOnChange(server);
       },
       // The addresses to open from a phone on the same network.
       transformIndexHtml(html, { server }) {
@@ -124,7 +172,7 @@ export default defineConfig({
       // Editing a model's source must not reload the page: the generation
       // runs first, then the page reloads its models (g2t:build).
       handleHotUpdate({ file }) {
-        if (file.startsWith(tools + sep)) return [];
+        if (file.startsWith(tools + sep) || file.startsWith(worldTools + sep)) return [];
       },
     },
   ],

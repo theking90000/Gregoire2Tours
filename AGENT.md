@@ -109,6 +109,7 @@ shaders/                  *.glsl annotés sokol-shdc
 assets/                   assets prêts à charger (générés, versionnés)
 assets-src/               sources brutes des assets
 tools/assets/             scripts bun de génération/optimisation des modèles
+tools/world/              tronçons du monde (C07) : notation, motifs, lots (segments/), `just segments`
 tools/world-check/        validateur du monde en natif (C07) : tronçons et seeds, rapport pour la galerie
 web/                      coque web Vite (voir §8)
 tests/                    tests doctest (sim, world, core…)
@@ -246,7 +247,9 @@ appelant.
 | Tronçons du monde (C07) : notation (`parse_cell`, `notation`, `Cell`, `Surface`, `Thing`), lecture et vérification de `segments.json` avec erreurs lisibles (tronçon, rangée, couloir) (`SegmentLibrary`, `check_rows`, `Heights`), entrée et sortie (`Portal`), classes de temps de réaction (`Reaction`, `kReactionTimes`) | `g2t/world/segment.hpp` |
 | Le monde généré (C07) : assemblage seedé et raccords, fenêtre glissante sans allocation, sol et obstacles pour la simulation, pièces à dessiner, blocs placés (`World`, `WorldSettings`, `Block`, `Piece`, `models::`) ; distance prévue sans heurt (`planned_distance`) ; la même partie depuis son début (`restart`), la pièce d'un obstacle (`piece_of`) | `g2t/world/world.hpp` |
 | Le validateur du monde (C07, B4) : recherche d'un chemin avec le temps de réaction (`check`, `CheckSettings`, `Feasibility`, `Blocked`, `Decision`, `Move`), rejeu dans la vraie `sim::Simulation` (`replay`, trace de l'avion), un tronçon seul à vitesse fixe (`check_segments`) | `g2t/world/feasibility.hpp` |
-| *Outils (C++)* — le validateur sur tous les tronçons (150 et 275 m/s) et des milliers de seeds, rapport `assets/world/segments-report.json` (`just world-check`) ; écrire du JSON à la main (`tools::JsonWriter`, le writer de yyjson n'est pas compilé) | `tools/world-check/` |
+| *Outils (JS)* — notation des tronçons : lire une grille (`parseGrid`), variantes (`mirror`, `shift`), `signature` ; les motifs de A4 (`MOTIFS`) ; construire `segments.json` depuis les lots (`buildSegments`, `segmentsJson`) | `tools/world/grid.mjs`, `motifs.mjs`, `build-segments.mjs` |
+| *Outils (JS)* — le monde des cimes dans la galerie : brouillard en hauteur (`heightFog`, `addHeightFog`), tours de décor (`decor`), `hash` ; planche des tronçons (`segments.html`) | `tools/gallery/peaks.js` |
+| *Outils (C++)* — le validateur sur tous les tronçons (150 et 275 m/s) et des milliers de seeds, rapport `build/world/segments-report.json` (`just world-check`) ; écrire du JSON à la main (`tools::JsonWriter`, le writer de yyjson n'est pas compilé) | `tools/world-check/` |
 | *Tests* — boîtes de collision du vrai catalogue (`game_shapes`), tronçons écrits dans la notation pour un test (`TestSegment`, `test_library`, `segments_json`), tronçons du jeu (`game_library`) | `tests/support/world_data.hpp` |
 | Assertions, logs | `g2t/core/assert.hpp`, `g2t/core/log.hpp` |
 | *Outils (JS)* — construire un modèle 3D par programme : formes (`box`, `cylinder`, `extrude`, `prism`, `beam`, `lathe`, `repeat`), `Mesh` (déplacer, tourner, fusionner), faces plates et couleurs de sommets (`toArrays`), écriture `.glb` optimisée (`writeMesh`, `writeGlb`) | `tools/assets/modeling/` |
@@ -502,12 +505,13 @@ private:
 | `just compile <preset>` | configure (la première fois) et compile un preset |
 | `just web` | build `web-webgpu` en surveillance (watchexec) + `vite dev` (accessible depuis le mobile sur le réseau local, `/greg/`) ; options du jeu en paramètres d'URL : `?invincible`, `?start_km=100`, `?webgl2` |
 | `just build` | builds web release (WebGPU + WebGL2) puis `vite build` → `dist/` |
-| `just test` | tests doctest, puis tests des outils d'assets (`just test-assets`, `bun test` dans `tools/assets/`) |
+| `just test` | tests doctest, puis tests des outils (`just test-assets`, `bun test` dans `tools/assets/` et `tools/world/`), puis le validateur du monde en release (`just world-check --seeds 100`) |
 | `just fmt` / `just fmt-check` / `just lint` | clang-format / vérification du formatage / clang-tidy |
 | `just assets` | régénère les modèles de `assets/models/`, les silhouettes et `assets/catalog.json` via `tools/assets/` |
-| `just world-check [options]` | build `native-release` puis le validateur du monde : chaque tronçon de `assets/world/segments.json` à 150 et 275 m/s, puis 2 000 seeds × 3 min de jeu (≈ 1 min) ; écrit `assets/world/segments-report.json` ; options `--seeds N`, `--seconds S`, `--segments chemin`, `--threads T` ; échoue si un tronçon ou une seed est infranchissable |
+| `just world-check [options]` | build `native-release` puis le validateur du monde : chaque tronçon de `assets/world/segments.json` à 150 et 275 m/s, puis 2 000 seeds × 3 min de jeu (≈ 1 min) ; écrit `build/world/segments-report.json` ; options `--seeds N`, `--seconds S`, `--segments chemin`, `--threads T` ; échoue si un tronçon ou une seed est infranchissable |
+| `just segments [options]` | construit `assets/world/segments.json` depuis les lots de `tools/world/segments/` (variantes comprises), puis `just world-check` ; la planche de la galerie (`/segments.html`) montre le rapport |
 | `just plane …` | génère un avion avec une autre livrée (inventée) |
-| `just gallery` | galerie des modèles dans le navigateur (ordinateur et téléphone du réseau local, URL affichée) ; régénère les modèles quand on modifie `tools/assets/` |
+| `just gallery` | galerie des modèles dans le navigateur (ordinateur et téléphone du réseau local, URL affichée) ; régénère les modèles quand on modifie `tools/assets/` ; planche des tronçons sur `/segments.html` (relance `just segments` quand on modifie `tools/world/`) |
 | `just clean` | supprime `build/`, `dist/` et les builds web générés |
 
 `just --list` fait foi. Toute nouvelle tâche récurrente doit y être ajoutée.

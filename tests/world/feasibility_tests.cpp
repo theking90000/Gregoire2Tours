@@ -149,3 +149,23 @@ TEST_CASE("feasibility: seeds along the speed curve have a way through, replayed
         CHECK_MESSAGE(!problem.has_value(), problem.value_or(""));
     }
 }
+
+TEST_CASE("feasibility: the game's segments are read, and the first of each family passes") {
+    // assets/world/segments.json (`just segments`). Every segment and
+    // variant, at both speeds, and hundreds of seeds are checked by
+    // `just world-check` (release build), which `just test` runs too: here
+    // only what the slow debug build can afford.
+    const world::SegmentLibrary library = testing::game_library();
+    CHECK(library.size() >= 25);
+    world::CheckSettings narrow = settings();
+    narrow.max_states           = 100;
+    for (const world::Segment& segment : library.segments()) {
+        if (segment.variant != "base") {
+            continue;
+        }
+        const world::SegmentCheck check = check_one(library, segment.id, 275.0f, narrow);
+        CAPTURE(segment.id);
+        CHECK_MESSAGE(check.result.feasible, reason_of(check.result));
+        CHECK_MESSAGE(!check.replay_problem.has_value(), check.replay_problem.value_or(""));
+    }
+}

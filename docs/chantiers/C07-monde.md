@@ -846,6 +846,8 @@ auto one = world::check_segments(library, shapes, script, 275.0f);      // un tr
   d'état : couloir, étage, en l'air, baissé). Un chemin trouvé avec peu d'états reste
   une preuve (il est rejoué) ; seul un refus d'une recherche **plafonnée** (`capped`)
   est douteux.
+- **Le chemin rendu** est celui qui demande le moins de décisions parmi ceux qui
+  arrivent au bout (ce que ferait un joueur).
 - **Rejeu** : les gestes datés sont poussés dans une vraie `sim::Simulation` sur le
   monde ; tout contact autre que « posé » fait échouer.
 - **Mesures** (dans `Feasibility`) : changements de couloir, sauts, baissés, temps sur
@@ -854,22 +856,66 @@ auto one = world::check_segments(library, shapes, script, 275.0f);      // un tr
 - **`tools/world-check`** (`just world-check`) : chaque tronçon seul à 150 et 275 m/s
   avec sa classe, puis avec chaque classe de la plus large à la plus serrée (la
   **classe mesurée** = la plus large qui passe aux deux vitesses) ; la **difficulté
-  estimée** = 1 + rang de la classe mesurée (large 0 … réflexe 3) + 1 si plus d'une
-  manœuvre par seconde à 150 m/s — alerte si l'écart avec la difficulté déclarée
+  estimée** = 1 + rang de la classe mesurée (large 0 … réflexe 3) + deux par manœuvre
+  par seconde du chemin le plus simple à 150 m/s (arrondi) — alerte si l'écart avec la difficulté déclarée
   dépasse 1 (*formule à confirmer par l'utilisateur*) ; alerte aussi si la classe
   mesurée est plus serrée que la déclarée, ou si deux tronçons de familles différentes
   sont presque identiques (mêmes cases, en miroir ou non, écarts à 0,2 s près). Puis
   2 000 seeds × 180 s de jeu sur la courbe de vitesse (recherche étroite de 100 états,
   refaite large si elle ne trouve rien), en parallèle : ≈ 1 min sur 10 cœurs. Le
-  rapport (`segments-report.json`) donne pour chaque tronçon ses rangées, mesures,
+  rapport (`build/world/segments-report.json` : pas dans `assets/`, il n'est pas
+  livré avec le jeu ; la galerie le sert sous `/world/`) donne pour chaque tronçon ses rangées, mesures,
   chemins et traces de l'avion aux deux vitesses, ses alertes et ses pièces placées
   (modèle, variante, position, quart de tour, étirement) ; pour le lot, les comptes par
   motif, intensité, classe, difficulté ; pour les seeds, les échecs et trois seeds
-  dessinées sur 60 s (blocs, pièces, chemin).
-- **Durée des tests** : dans `just test` (build debug avec sanitizers, lent), chaque
-  motif de A4 à 150 et 275 m/s, deux tronçons infranchissables, la classe de réaction,
-  et deux seeds sur 30 s : ≈ 6 s de plus (`just test` ≈ 12 s). Les **milliers de
-  seeds** sont dans `just world-check` (build release), à part.
+  dessinées sur 60 s (blocs avec leurs cases, pièces, chemin).
+- **Durée des tests** : dans les tests doctest (build debug avec sanitizers, lent),
+  chaque motif de A4 à 150 et 275 m/s, deux tronçons infranchissables, la classe de
+  réaction, deux seeds sur 30 s et chaque tronçon de base du jeu à 275 m/s : ≈ 8 s de
+  plus. Puis `just test` lance `just world-check --seeds 100` (build release : tous
+  les tronçons et variantes aux deux vitesses, 100 seeds × 3 min, ≈ 4 s) ; en tout,
+  `just test` passe d'environ 5 s à environ 20 s. Les
+  **milliers de seeds** : `just segments` / `just world-check` (2 000 seeds, ≈ 70 s),
+  à part, pour garder `just test` court.
+
+### Production des tronçons (`tools/world/`, T5)
+
+- `tools/world/motifs.mjs` : les quinze motifs de A4 (grille, manœuvre, classe,
+  difficulté), plus **la flèche de grue** (`grue`, `.G .G ..`) qui n'avait pas de motif
+  à elle.
+- `tools/world/grid.mjs` : lecture d'une grille (`parseGrid`, notes après `←`),
+  `mirror`, `shift` (décalage d'un couloir quand un couloir extérieur est vide à toutes
+  les rangées), `signature` (deux grilles identiques).
+- `tools/world/segments/lot-01.mjs` : **16 tronçons écrits**, chacun avec son idée,
+  ses motifs, sa difficulté, son intensité, sa classe. `just segments` ajoute les
+  variantes (miroir et décalage par défaut, `variants: [...]` pour choisir), ignore
+  celles identiques à un tronçon déjà là (4 miroirs symétriques), écrit
+  `assets/world/segments.json` (**29 tronçons**, 16 familles), puis lance
+  `just world-check`.
+- Tests JS (`cd tools/world && bun test`, dans `just test-assets`) : notation,
+  variantes, nombre et diversité du lot, `segments.json` à jour avec les lots.
+- **Planche** : `tools/gallery/segments.html` (`just gallery`, puis
+  http://localhost:5180/segments.html). Chaque tronçon vu de dessus (cases, chemin du
+  validateur à 150 m/s, plus foncé en l'air), ses mesures et alertes ; un clic l'ouvre
+  en 3D avec les vrais modèles placés par le monde du jeu, l'avion qui suit le chemin
+  (curseur ou « Lecture »), les boîtes de collision, le décor ; onglet « Seeds » : la
+  première minute de trois seeds, assemblée par le jeu. Modifier un lot relance
+  `just segments --seeds 100` et recharge la page. Le décor et le brouillard en hauteur
+  sont partagés avec la vue des cimes (`tools/gallery/peaks.js`).
+- **Mesures du lot 1** (2 000 seeds × 3 min, et 3 000 de plus) : tous faisables aux
+  deux vitesses, aucune seed infranchissable ; aucune alerte après avoir aligné quatre
+  difficultés déclarées sur la mesure (`haut-ou-bas`, `grue-et-mat` 1 → 2,
+  `zigzag-barriere` 2 → 3, `toits-slalom` 3 → 2).
+- **Constats à confirmer par l'utilisateur** :
+  - la classe mesurée est **« large » pour tous les tronçons** : le modèle de B4 (au
+    plus une décision par `tr`) laisse le joueur anticiper, et nos écarts sont assez
+    longs. Pour mesurer un vrai préavis, il faudrait n'autoriser une décision qu'une
+    fois l'obstacle visible ou la manœuvre précédente finie (à voir en T7) ;
+  - **un hélicoptère `H` se saute** : le haut de la cabine est vers +27 m et le ventre
+    au sommet d'un saut à 38,5 m. Le chemin le plus simple de la vague est donc « sauter,
+    sauter » plutôt que « sauter, se baisser ». C'est un choix de jeu (ou des hélicos
+    plus hauts, ou une vague `A` puis `G`) ;
+  - la formule de la difficulté estimée (ci-dessus).
 
 **Points de la conception tranchés par les tests (T3)** :
 - **Marche de 12 m de face** (question 3) : l'avion monte l'escalier `1`, `2`, toit
@@ -913,7 +959,7 @@ auto one = world::check_segments(library, shapes, script, 275.0f);      // un tr
   réaction), tests sur des milliers de seeds à la vitesse de départ et maximale.
   *(critère : un tronçon infranchissable écrit exprès est refusé ; aucune seed testée
   n'est infranchissable)*
-- [ ] T5 — **Production des tronçons** (décision 15) : motifs, un premier lot d'une
+- [x] T5 — **Production des tronçons** (décision 15) : motifs, un premier lot d'une
   trentaine de tronçons, variantes automatiques, **planche du lot dans la galerie**
   (vue couloirs : un tronçon ou une seed, obstacles et boîtes). *(critère : le lot
   passe le validateur ; `just gallery` montre chaque tronçon)*
@@ -1034,4 +1080,16 @@ auto one = world::check_segments(library, shapes, script, 275.0f);      // un tr
   de collision (haut à +20 m). L'utilisateur valide le style des modèles (pause ⏸
   cochée). Il remarque qu'il manque des obstacles à passer dessous : noté pour C08
   (A6 et `docs/ROADMAP.md`).
-
+- 2026-12-08 — T3, T4 et T5 faites. T3 : module `game/world` (lecture des tronçons,
+  assemblage seedé avec raccords, anneau de blocs sans allocation, sol et obstacles pour
+  la simulation), `g2t/core/random.hpp`, `FlightSettings::speed_at` ; points tranchés :
+  marches de 12 m gardées, se poser sur un mât fonctionne. T4 : validateur
+  (`g2t/world/feasibility.hpp` : recherche sur le vrai `Flight`, rejeu dans
+  `sim::Simulation`) et `tools/world-check` (mesures, 2 000 seeds en ≈ 70 s). T5 :
+  motifs, lot 1 (16 tronçons écrits, 29 avec les variantes), `just segments`, planche
+  dans la galerie. Reste : pause ⏸ (l'utilisateur regarde la planche), puis T6 (le
+  monde en jeu). Pièges : une recherche plafonnée qui garde les états « prêts les
+  premiers » jette ceux qui viennent d'esquiver (on garde maintenant des états variés) ;
+  sans élargir les obstacles à leur couloir, la recherche passait « entre deux »
+  hélicos en plein changement de couloir ; le build debug est lent pour la recherche
+  (les milliers de seeds tournent en release, hors des tests doctest).

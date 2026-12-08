@@ -54,6 +54,7 @@ struct State {
     u64         key        = 0; // alike states share it
     u64         route      = 0; // the lanes it went through each row in
     u32         roof_steps = 0;
+    u32         decisions  = 0; // taken so far
     // A decision taken this step, logged if the state is kept.
     bool     decided = false;
     Decision decision;
@@ -181,7 +182,8 @@ private:
             }
             state.decided  = true;
             state.decision = {.step = step, .move = *move};
-            state.ready    = step + cooldown_steps(state.flight.distance);
+            state.decisions += 1;
+            state.ready = step + cooldown_steps(state.flight.distance);
         }
         const sim::Flight was = state.flight;
         state.flight.advance(kStep, flight_, *world_);
@@ -309,7 +311,10 @@ private:
         std::ranges::sort(order_, [&](u32 a, u32 b) {
             const State& x = next_[a];
             const State& y = next_[b];
-            return x.key != y.key ? x.key < y.key : x.ready < y.ready;
+            if (x.key != y.key) {
+                return x.key < y.key;
+            }
+            return x.ready != y.ready ? x.ready < y.ready : x.decisions < y.decisions;
         });
         frontier_.clear();
         for (usize i = 0; i < order_.size(); ++i) {
@@ -410,7 +415,8 @@ private:
         result.steps       = steps;
         result.most_states = most_;
         result.capped      = capped_;
-        const State& best  = frontier_.front();
+        // The way with the fewest decisions: what a player would do.
+        const State& best = *std::ranges::min_element(frontier_, {}, &State::decisions);
         for (u32 node = best.node; node != kNone; node = log_.at(node).parent) {
             result.path.push_back(log_.at(node).decision);
         }

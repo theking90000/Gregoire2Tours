@@ -1,7 +1,7 @@
 // world-check: the validator (C07, B4) over every segment of
 // assets/world/segments.json, alone at 150 and 275 m/s, then over thousands
 // of seeds along the game's speed curve; writes the measures, the paths and
-// the layouts to assets/world/segments-report.json for the gallery's board.
+// the layouts to build/world/segments-report.json for the gallery's board.
 //
 //     world-check [--root DIR] [--segments PATH] [--seeds N] [--first-seed K] [--seconds S]
 //                 [--threads T] [--samples N] [--report PATH]
@@ -25,6 +25,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdlib>
+#include <filesystem>
 #include <format>
 #include <fstream>
 #include <map>
@@ -56,12 +57,13 @@ constexpr std::array<world::Reaction, 4> kClasses{
 struct Options {
     std::string root     = ".";
     std::string segments = "assets/world/segments.json";
-    std::string report   = "assets/world/segments-report.json";
-    u64         seeds    = 2000;
-    u64         first    = 1;
-    f64         seconds  = 180.0;
-    u32         threads  = 0; // 0: one per core
-    u64         samples  = 3; // seeds laid out in the report for the gallery
+    // Not under assets/: the report is for the gallery, never shipped.
+    std::string report  = "build/world/segments-report.json";
+    u64         seeds   = 2000;
+    u64         first   = 1;
+    f64         seconds = 180.0;
+    u32         threads = 0; // 0: one per core
+    u64         samples = 3; // seeds laid out in the report for the gallery
 };
 
 [[nodiscard]] std::optional<Options> read_options(std::span<char*> args) {
@@ -202,11 +204,12 @@ struct Inputs {
 struct Layout {
     std::vector<world::Piece> pieces;
     struct Span {
-        i32              segment       = world::kNoSegment;
-        f64              start         = 0.0;
-        f64              end           = 0.0;
-        u8               junction_rows = 0;
-        std::vector<f64> rows; // z of each row
+        i32                      segment       = world::kNoSegment;
+        f64                      start         = 0.0;
+        f64                      end           = 0.0;
+        u8                       junction_rows = 0;
+        std::vector<f64>         rows;  // z of each row
+        std::vector<std::string> cells; // its cells: "## .. ##"
     };
     std::vector<Span> blocks;
 };
@@ -230,9 +233,14 @@ struct Layout {
                 .end           = block.end,
                 .junction_rows = block.junction_rows,
                 .rows          = {},
+                .cells         = {},
             };
             for (usize row = 0; row < block.row_count; ++row) {
                 span.rows.push_back(block.z(row));
+                const world::Cells& cells = block.rows.at(row);
+                span.cells.push_back(std::format("{} {} {}", world::notation(cells[0]),
+                                                 world::notation(cells[1]),
+                                                 world::notation(cells[2])));
             }
             layout.blocks.push_back(std::move(span));
             for (const world::Piece& piece : block.placed()) {
@@ -266,9 +274,10 @@ struct SegmentResult {
     return count;
 }
 
-// The difficulty the measures suggest (to confirm by the user): the class
-// of reaction it really needs, plus one when it asks more than one
-// manoeuvre a second at 150 m/s.
+// The difficulty the measures suggest (to confirm by the user): 1, plus
+// two per manoeuvre a second that the fewest-decisions way asks at 150 m/s,
+// plus the rank of the widest reaction class it passes with (large 0 …
+// réflexe 3).
 [[nodiscard]] u32 estimate(const SegmentResult& result, const world::Segment& segment) {
     const auto index = static_cast<u32>(
         std::ranges::find(kClasses, result.measured.value_or(world::Reaction::Reflex)) -
@@ -276,7 +285,7 @@ struct SegmentResult {
     const world::Feasibility& slow       = result.checks[0].result;
     const u32                 manoeuvres = slow.lane_changes + slow.jumps + slow.ducks;
     const f32                 duration   = std::max(segment.duration(), 0.5f);
-    const u32                 busy       = static_cast<f32>(manoeuvres) / duration > 1.0f ? 1 : 0;
+    const auto busy = static_cast<u32>(std::lround(2.0f * static_cast<f32>(manoeuvres) / duration));
     return std::clamp(1 + index + busy, 1u, 5u);
 }
 
@@ -319,7 +328,7 @@ struct SegmentResult {
             result.alerts.push_back(
                 std::format("at {:.0f} m/s, {}", kSpeeds.at(s), *check.replay_problem));
         }
-        if (check.result.capped) {
+        if (check.result.capped && !check.result.feasible) {
             result.alerts.push_back(std::format("search capped at {:.0f} m/s", kSpeeds.at(s)));
         }
     }
@@ -485,6 +494,11 @@ void write_layout(tools::JsonWriter& json, const world::SegmentLibrary& library,
         json.key("rows").open('[');
         for (const f64 z : span.rows) {
             json.number(z, 2);
+        }
+        json.close();
+        json.key("cells").open('[');
+        for (const std::string& cells : span.cells) {
+            json.text(cells);
         }
         json.close().close();
     }
@@ -657,6 +671,8 @@ void write_seeds(tools::JsonWriter& json, const Inputs& inputs, const Options& o
 }
 
 [[nodiscard]] bool write_report(const std::string& path, const std::string& text) {
+    std::error_code ignored;
+    std::filesystem::create_directories(std::filesystem::path(path).parent_path(), ignored);
     std::ofstream file(path, std::ios::binary);
     file << text;
     if (!file.good()) {

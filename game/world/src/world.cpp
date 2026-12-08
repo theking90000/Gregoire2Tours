@@ -382,7 +382,8 @@ void World::place_next() noexcept {
 
     i32 index = kNoSegment;
     if (scripted_) {
-        index = rank - 1 < script_size_ ? static_cast<i32>(script_.at(rank - 1)) : kNoSegment;
+        index = rank - 1 < script_size_ ? static_cast<i32>(script_.at(static_cast<usize>(rank - 1)))
+                                        : kNoSegment;
     } else {
         index = choose(rank, planned_distance(t0) - start_distance_);
     }

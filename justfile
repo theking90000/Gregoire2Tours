@@ -49,18 +49,25 @@ web base=web_base: web-deps (compile "web-webgpu" base)
 build base=web_base: web-deps (compile "web-webgpu" base) (compile "web-webgl2" base)
     cd web && G2T_WEB_BASE={{base}} bun run build
 
-# Run the doctest suites and the asset tools' tests
+# Run the doctest suites, the asset tools' tests, then the world's validator (every segment, 100 seeds)
 test: (compile "native-debug") test-assets
     ctest --preset native-debug
+    just world-check --seeds 100 --report build/world/test-report.json
 
 # The world's validator over every segment (150 and 275 m/s) and thousands of seeds
-# (3 min of play each, ~1 min): writes assets/world/segments-report.json (options: --seeds 500)
+# (3 min of play each, ~1 min): writes build/world/segments-report.json (options: --seeds 500)
 world-check *options: (compile "native-release")
     ./build/native-release/tools/world-check/world-check {{options}}
 
-# Run the asset tools' tests (modeling library, model list, guards)
+# Run the asset tools' tests (modeling library, model list, guards, segments' grids)
 test-assets: asset-deps
     cd tools/assets && bun test
+    cd tools/world && bun test
+
+# Build assets/world/segments.json from the lots (tools/world/segments/), then check and measure them
+segments *options:
+    bun tools/world/build-segments.mjs
+    just world-check {{options}}
 
 # Format all C++ sources
 fmt:
@@ -79,8 +86,9 @@ lint: (compile "native-debug")
 assets: asset-deps
     bun tools/assets/optimize-models.mjs
 
-# Model gallery in the browser (desktop and phone on the LAN); regenerates the models on change
+# Model gallery and board of segments in the browser (desktop and phone on the LAN); regenerates on change
 gallery: asset-deps gallery-deps
+    [ -f build/world/segments-report.json ] || just segments --seeds 200
     cd tools/gallery && bun run dev
 
 # Generate a plane with another livery, e.g. just plane --text "Nordwind" --color "#7B2CBF"
