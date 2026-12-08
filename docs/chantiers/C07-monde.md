@@ -149,6 +149,12 @@ style seront confirmés aux pauses.
       c'est la forme principale du toit (route des toits, montée…), en longueurs
       variées ; on y monte par la rampe, le saut de face reste un bonus (question 1) ;
     - **questions 1 à 13 tranchées** selon les recommandations de la note.
+18. **Réglages du lot 1 de T7** (validés par l'utilisateur le 2026-12-08, après avoir
+    rejoué : « ça devrait aller ») : un changement de couloir forcé laisse une
+    **fenêtre d'au moins 0,5 s**, et **0,7 s juste après un autre** ; `mast-corridor`
+    en difficulté 2, classe normale ; l'avion **reste baissé tant qu'un obstacle est
+    au-dessus**, mais un baissé lancé beaucoup trop tôt (plus de 0,62 s) remonte quand
+    même avant l'obstacle ; identifiants des données en anglais (valeurs comprises).
 
 ## Conception
 
@@ -1090,7 +1096,7 @@ flight.advance(kStep, settings, *environment.ground, 1.0f, overhead); // kNoCeil
     - **identifiants des tronçons en anglais** (`porte-porteur` → `gate-carrier`…) ;
       les motifs de la note gardent leur nom français, avec la traduction une fois ;
       règle ajoutée dans `AGENT.md` : identifiants des données en anglais.
-  - [ ] ⏸ **Pause : l'utilisateur rejoue.**
+  - [x] ⏸ **Pause : l'utilisateur rejoue.**
   - [ ] T7b — **lot 2** :
     - **toits et rampes hors de portée d'un saut depuis l'altitude de base**, ni de
       côté ni de face : toits plus hauts que le sommet du saut (ventre à +38,5 m) avec
@@ -1291,3 +1297,5 @@ flight.advance(kStep, settings, *environment.ground, 1.0f, overhead); // kNoCeil
   surface (pas les sauts de côté vers un toit) ; elle ne regarde que les deux rangées
   concernées ; le baissé prolongé ne compte pas les obstacles « fantômes »
   (`--invincible`) à part : l'avion reste baissé dessous, sans effet de jeu.
+- 2026-12-08 — Pause après T7a : l'utilisateur a rejoué et valide le lot 1 (« ça
+  devrait aller ») et les trois points à confirmer (décision 18). Suite : T7b.
