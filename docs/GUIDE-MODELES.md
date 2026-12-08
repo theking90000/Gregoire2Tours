@@ -43,12 +43,12 @@ La page montre chaque modèle et chaque variante qui tourne, avec l'avion de lig
 (48 m) posé à côté pour l'échelle et une grille au sol de 10 m. Sous chaque modèle :
 son nombre de triangles (en orange s'il dépasse le plafond conseillé), le poids du
 fichier et ses dimensions. Toucher une carte l'agrandit ; on la fait tourner au doigt
-ou à la souris. Ajouter `#building.mid.b` à l'adresse ouvre directement ce modèle.
+ou à la souris. Ajouter `#tower.decor.b` à l'adresse ouvre directement ce modèle.
 
 En bas de page, le **nuancier** montre les couleurs du jeu avec leur nom.
 
-Le lien **Vue couloirs** (en haut) montre l'avion sur la grille de vol (3 couloirs ×
-3 altitudes) et les obstacles à l'endroit où il faudra les éviter.
+Le lien **Vue couloirs** (en haut) montre l'avion sur la grille de vol (3 couloirs et
+ses hauteurs) et les obstacles du monde des cimes à l'endroit où il faudra les éviter.
 
 Le lien **Vue des cimes** montre les modèles du monde des cimes (C07) en situation :
 l'avion qui vole au-dessus des toits, un petit parcours d'obstacles, les tours de décor
@@ -68,33 +68,34 @@ Ouvrir `tools/assets/models.mjs`. Chaque modèle y a une entrée :
 
 ```js
 {
-  id: "building.low",
+  id: "tower.decor",
   category: "building",
   essential: true,
-  family: "building-low",
+  family: "cimes-tower",
+  params: { fins: 1, setbacks: [0.6], facade: "cimes.concrete" },
   variants: [
-    { name: "a", params: {} },
-    { name: "b", params: { width: 14, floors: 4, facade: "facade.mint", balconies: 0 } },
+    { name: "a", params: { top: -20, width: 30, depth: 30, crown: "flat" } },
+    { name: "b", params: { top: -45, width: 40, depth: 28, crown: "stepped", facade: "cimes.slate" } },
   ],
 },
 ```
 
 `params` contient les réglages de la variante. Les réglages possibles, avec leur
 valeur par défaut et une explication, sont en haut du fichier de la famille
-(`tools/assets/families/building-low.mjs`, bloc `DEFAULTS`). Par exemple, pour
-donner 5 étages à la variante b : `floors: 5`. Enregistrer : la galerie se met à jour.
+(`tools/assets/families/cimes-tower.mjs`, bloc `DEFAULTS`). Par exemple, pour
+monter le sommet de la variante b à 30 m sous l'avion : `top: -30`. Enregistrer : la galerie se met à jour.
 
 Un réglage mal écrit est refusé avec un message clair, par exemple :
 
 ```
-models.mjs: building.low b: unknown setting "flors" (settings of building-low: width, depth, floors, …)
+models.mjs: tower.decor b: unknown setting "tpo" (settings of cimes-tower: top, width, depth, …)
 ```
 
 ### Changer une couleur
 
 Les modèles ne contiennent jamais de code couleur, seulement des **rôles** de la
-palette : `facade`, `facade.rose`, `glazing`, `roof`, `metal`, `obstacle`… Pour
-peindre un immeuble autrement, changer son réglage (`facade: "facade.lilac"`). Pour
+palette : `cimes.slate`, `cimes.concrete`, `cimes.glass`, `metal`, `obstacle`… Pour
+peindre une tour autrement, changer son réglage (`facade: "cimes.graphite"`). Pour
 changer une couleur **partout dans le jeu**, modifier sa valeur dans
 `tools/assets/modeling/palette.mjs`.
 
@@ -107,14 +108,14 @@ enregistrer, regarder la galerie.
 ## 4. Ajouter une variante
 
 Une variante est simplement **un autre jeu de réglages** du même modèle : le jeu
-pourra choisir l'une ou l'autre pour varier les rues. Ajouter une ligne dans
+pourra choisir l'une ou l'autre pour varier la ville. Ajouter une ligne dans
 `variants`, avec un nom court en minuscules :
 
 ```js
-{ name: "c", params: { floors: 3, facade: "facade.lilac", awning: "facade.rose" } },
+{ name: "g", params: { top: -60, width: 28, depth: 34, crown: "slant" } },
 ```
 
-Elle produit `assets/models/building-low-c.glb` et apparaît dans la galerie.
+Elle produit `assets/models/tower-decor-g.glb` et apparaît dans la galerie.
 
 ## 5. Créer un nouveau modèle
 
@@ -264,11 +265,8 @@ dessous (`false` pour ne pas les dessiner ; le dessous ne l'est pas par défaut,
 on ne le voit jamais). Chaque morceau se déplace avec `.translate([x, y, z])`, se
 tourne avec `.rotateY(angle)`.
 
-Pour les immeubles, des pièces toutes faites existent dans
-`tools/assets/families/parts.mjs` : étages avec bandes de fenêtres et pilastres
-(`shaft`), corniche et acrotère (`roofEdge`), retrait (`ledge`), édicule
-(`stairHouse`), réservoir d'eau (`waterTank`), climatiseurs, mât, garde-corps.
-`building-low.mjs` est un bon exemple à recopier.
+Pour une tour, `cimes-tower.mjs` (étages en retrait, bandes de fenêtres, couronne)
+est un bon exemple à recopier ; pour un obstacle, `cimes-tank.mjs` (château d'eau).
 
 ## 9. Avant de committer
 

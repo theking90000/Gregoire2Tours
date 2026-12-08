@@ -449,6 +449,11 @@ portuaire, campagne, canyon.
   Animal Crossing ou Subway Surfers, pour voir loin sans tout dessiner et donner du
   relief à l'horizon. Se fait dans le shader (vue seulement, sans toucher la
   simulation). Candidats : C16 (ambiance) ou C20 (performance).
+- **Captures d'écran du jeu par l'agent** (constaté en C07 T6, 2026-12-08) : l'agent ne
+  peut pas faire de capture de la fenêtre native (pas d'autorisation d'enregistrement
+  d'écran) ; il vérifie le rendu par les statistiques du journal seulement. Piste : une
+  option `--screenshot=chemin --after=3` qui lit l'image rendue (sokol) et l'écrit en
+  PNG, ou une capture dans la coque web. Candidat : C19 (outils de réglage).
 - Classement en ligne (bien plus tard).
 - Éditeur de segments (si l'écriture des segments en données devient pénible).
 - **Monde du jour** (idée née de la conception de C07, 2026-12-07) : puisqu'une seed

@@ -29,13 +29,15 @@ Le jeu a d'abord été un prototype TypeScript/Three.js, **supprimé** : le mote
 décrit ici repart de zéro (ne rien en reprendre, l'historique git suffit).
 
 **Échafaudage en place** — build natif + web, tests, coque web, entrées unifiées, et le
-**rendu 3D** (C01) avec une **scène de démonstration** provisoire (un décor répétitif
-qui défile, une rampe de test) sur tous les backends (natif Metal, WebGPU, WebGL2),
-dessinée **relativement à la caméra** (précise loin de l'origine, testé à 100 et
-1 000 km), le **pilotage** de l'avion comme un coureur (C05 : 3 couloirs, saut,
-baissé, sol porteur, choc contre la paroi, vitesse croissante, caméra qui suit), et
-de **vraies parties** (C06 : collisions par boîtes balayées, crash de face avec délai
-de grâce, heurts de côté, se poser sur un obstacle bas, score, relance) :
+**rendu 3D** (C01) sur tous les backends (natif Metal, WebGPU, WebGL2), dessiné
+**relativement à la caméra** (précis loin de l'origine, testé à 100 et 1 000 km), le
+**pilotage** de l'avion comme un coureur (C05 : 3 couloirs, saut, baissé, sol porteur,
+choc contre la paroi, vitesse croissante, caméra qui suit), de **vraies parties** (C06 :
+collisions par boîtes balayées, crash de face avec délai de grâce, heurts de côté, se
+poser sur un obstacle bas, score, relance), et le **monde généré** (C07 : le monde des
+cimes, des tronçons écrits à la main assemblés selon une seed, validés, avec leurs
+tours de décor et le brouillard en hauteur ; option `--seed`). La scène de
+démonstration de C01 n'existe plus :
 
 | Module | Contenu actuel |
 |---|---|
@@ -45,8 +47,8 @@ de grâce, heurts de côté, se poser sur un obstacle bas, score, relance) :
 | `platform` | `platform::run(WindowConfig, Application&)` sur sokol_app, `aspect_ratio()` ; traduit les événements sokol_app en `input::Event` horodatés, livrés à `Application::frame` ; zone sûre (`safe_area()`, `safe_rect()`, simulée en natif par `G2T_SAFE_AREA`) ; lecture de fichiers asynchrone (`FileLoader`, disque ou `fetch`) ; écran de chargement du navigateur (`LoadingScreen`) ; pont web `src/web/bridge.cpp` (visibilité de l'onglet, zone sûre, progression du chargement) ; voir la fiche [C21](docs/chantiers/C21-bord-a-bord.md) |
 | `assets` | lecture des `.glb` en maillage CPU (`load_glb` → `assets::Mesh` : sommets position/normale/couleur, indices, boîte englobante ; meshopt et quantification décodés, cgltf + meshoptimizer) ; catalogue JSON validé (`Catalog`, `AssetId`, yyjson) ; chargement au démarrage du catalogue, des silhouettes et des modèles indispensables, puis des autres en arrière-plan par priorité (`Library`, `StreamQueue`) ; voir la fiche [C02](docs/chantiers/C02-assets.md) |
 | `gfx` | `gfx::Device` (contexte sokol_gfx, MSAA 4×, profondeur, swapchain jamais sRGB), `gfx::Resource` (RAII sur les ids sokol), couleurs linéaires (`gfx::Color`, `srgb()`), maillages GPU (`MeshStore`), copies relatives à la caméra (`Transform`, `Instance`), `Camera`, liste de rendu (`DrawList` : culling, regroupement), `SceneRenderer` (shader `lit.glsl` : soleil, ambiance ciel/sol, brouillard, ciel en dégradé, sRGB en sortie) ; voir la fiche [C01](docs/chantiers/C01-rendu.md) |
-| `sim` | `sim::Simulation` squelette : états précédent/courant pour l'interpolation, ordres horodatés (`push`) appliqués au pas fixe, pause ; ordres de jeu `sim::Command`, table touches/gestes `sim::Controls`, `CommandClock` ; grille de vol `sim/lanes.hpp` ; vol de l'avion `sim::Flight` réglé par `sim::FlightSettings` (C05 : couloirs, saut en parabole, baissé, choc contre la paroi, vitesse croissante, sol porteur `sim::Ground` (`ground.hpp`) fourni par le monde ; départ réglable `Simulation(seed, settings, start_distance, ground)`, option `--start-km`) ; collisions (C06 : `ShapeTable`, obstacles fournis par le monde `Obstacles`, test balayé et face touchée, contacts `State::contacts`, avion retenu contre une face, rebond de côté, posé sur le dessus d'un obstacle bas `Flight::perch`, renvoyé par un obstacle flottant, flancs de toit ; `Environment` ; rythme réglé à l'essai de C06 : 150 → 275 m/s, saut de 27 m en 0,84 s) ; motif du décor de démonstration `demo_scenery.hpp` avec ses obstacles `DemoObstacles` (**provisoire**, C01, jusqu'à C07) |
-| `view` | `view::SceneView` (l'avion à la position de la simulation, incliné par `PlaneAttitude`, secoué par ses heurts, plongeant au crash (C06), suivi par la caméra « runner » `RunnerCamera` adaptée au portrait et à la zone sûre ; décor de démonstration, sol, ciel), `ModelCache` (silhouette puis modèle), `RenderStatsLog` (statistiques au journal), pont catalogue → collisions `collision_shapes` |
+| `sim` | `sim::Simulation` squelette : états précédent/courant pour l'interpolation, ordres horodatés (`push`) appliqués au pas fixe, pause ; ordres de jeu `sim::Command`, table touches/gestes `sim::Controls`, `CommandClock` ; grille de vol `sim/lanes.hpp` ; vol de l'avion `sim::Flight` réglé par `sim::FlightSettings` (C05 : couloirs, saut en parabole, baissé, choc contre la paroi, vitesse croissante, sol porteur `sim::Ground` (`ground.hpp`) fourni par le monde ; départ réglable `Simulation(seed, settings, start_distance, ground)`, option `--start-km`) ; collisions (C06 : `ShapeTable`, obstacles fournis par le monde `Obstacles`, test balayé et face touchée, contacts `State::contacts`, avion retenu contre une face, rebond de côté, posé sur le dessus d'un obstacle bas `Flight::perch`, renvoyé par un obstacle flottant, flancs de toit ; `Environment` ; rythme réglé à l'essai de C06 : 150 → 275 m/s, saut de 27 m en 0,84 s) |
+| `view` | `view::SceneView` (l'avion à la position de la simulation, incliné par `PlaneAttitude`, secoué par ses heurts, plongeant au crash (C06), suivi par la caméra « runner » `RunnerCamera` adaptée au portrait et à la zone sûre ; le monde généré : ses pièces et ses tours de décor, ciel, brouillard en hauteur), `ModelCache` (silhouette puis modèle), `RenderStatsLog` (statistiques au journal), pont catalogue → collisions `collision_shapes` |
 | `world` | le monde généré (C07) : tronçons écrits à la main dans la notation de la fiche C07 (`SegmentLibrary::parse` lit `assets/world/segments.json`, `Segment`, `Row`, `Cell`, entrée et sortie `Portal`), assemblés de façon seedée avec des raccords (`World::reset`, `reset_script`, `advance` : anneau de blocs recyclés, sans allocation), sol porteur et obstacles pour la simulation (`World` est un `sim::Ground` et un `sim::Obstacles`, `environment()`), pièces à dessiner (`for_each_piece`) ; voir la fiche [C07](docs/chantiers/C07-monde.md) |
 | `rules` | règles de partie (C06) : `rules::Game` possède la simulation, phases prêt / en vol / crash / fin, heurts et ralentissement (deux heurts rapprochés terminent la partie, heurts à moins de 0,6 s fusionnés), délai de grâce d'un contact de face, posé sur un dessus sans pénalité, score (distance × multiplicateur), relance, option invincible, `blend_alpha` (dessiner la simulation figée après la partie) ; voir la fiche [C06](docs/chantiers/C06-collisions.md) |
 
@@ -151,8 +153,7 @@ app      → tout
 ```
 
 `world` (C07) lit ses données JSON avec yyjson, en dépendance privée (comme `assets`) ;
-`view → world` est validé (C07, question 7) pour dessiner toits, rampes et décor, mais
-pas encore utilisé (C07 T6). La vue ne dépend pas de `rules` : l'app lui passe ce
+`view → world` (C07, question 7) sert à dessiner les pièces du monde et son décor. La vue ne dépend pas de `rules` : l'app lui passe ce
 qu'elle en montre (progression du crash, facteur de mélange `blend_alpha`).
 
 `anim` (easing, lissage, ressorts, tweens) et `input` (événements, gestes) sont de la
@@ -224,9 +225,9 @@ appelant.
 | Lire un fichier sans bloquer (disque en natif, `fetch` sur le web), progression, erreurs lisibles (`FileLoader`, `default_asset_root()`) ; réseau lent simulé en natif (`SimulatedNetwork`, `G2T_NETWORK_LATENCY_MS`, `G2T_NETWORK_KBPS`) | `g2t/platform/file.hpp` |
 | Contexte de rendu `gfx::Device` (MSAA, profondeur, `clip_depth()`, `begin_frame` / `end_frame`) ; ressource GPU possédée, détruite à la fin de vie (`gfx::Resource`, RAII sur les ids sokol) | `g2t/gfx/device.hpp`, `g2t/gfx/resource.hpp` |
 | Couleur linéaire `gfx::Color`, depuis un code hex sRGB (`gfx::srgb(0xA3D18F)`), conversions `linear_to_srgb` / `srgb_to_linear` / `encode_srgb` | `g2t/gfx/color.hpp` |
-| Maillages sur le GPU (`gfx::MeshStore`, `MeshId`, `gfx::Vertex` = disposition d'`assets::Vertex`) ; copie placée relativement à la caméra (`Transform` → `Instance`, `to_instance`) ; caméra à l'origine (`gfx::Camera`, `view_projection`) | `g2t/gfx/mesh.hpp`, `g2t/gfx/instance.hpp`, `g2t/gfx/camera.hpp` |
+| Maillages sur le GPU (`gfx::MeshStore`, `MeshId`, `gfx::Vertex` = disposition d'`assets::Vertex`) ; copie placée relativement à la caméra, avec échelle et étirement le long de z (`Transform` → `Instance`, `to_instance`) ; caméra à l'origine (`gfx::Camera`, `view_projection`) | `g2t/gfx/mesh.hpp`, `g2t/gfx/instance.hpp`, `g2t/gfx/camera.hpp` |
 | Liste de rendu d'une frame : culling, regroupement par maillage, sans allocation, dépassement compté (`gfx::DrawList`, `DrawBatch`, `DrawStats`) | `g2t/gfx/draw_list.hpp` |
-| Dessiner le monde 3D : lumière (`Lighting`), ciel (`Sky`), brouillard (`Fog`), un appel instancié par maillage puis le ciel (`gfx::SceneRenderer`, `FrameParams`, `RenderCounters`) ; shader `shaders/lit.glsl` | `g2t/gfx/scene_renderer.hpp` |
+| Dessiner le monde 3D : lumière (`Lighting`), ciel (`Sky`), brouillard de distance (`Fog`) et en hauteur (`HeightFog`, C07), un appel instancié par maillage puis le ciel (`gfx::SceneRenderer`, `FrameParams`, `RenderCounters`) ; shader `shaders/lit.glsl` | `g2t/gfx/scene_renderer.hpp` |
 | Modèles de la `Library` sur le GPU : silhouette d'abord, vrai modèle à son arrivée, quelques envois par frame (`view::ModelCache`, `find(id, variante)` → `ModelRef`) ; envoi vers `gfx::MeshStore` sans conversion (`StoreUploader`) | `g2t/view/model_cache.hpp` |
 | Statistiques de rendu au journal toutes les 5 s (images/s, temps de frame, appels de dessin, objets, triangles ; alerte au-delà du budget) (`view::RenderStatsLog`, `RenderSummary`) | `g2t/view/render_stats.hpp` |
 | Caméra « runner » (C05) : basse et proche derrière l'avion, plus haute et centrée sur l'avion en portrait, suit avec un ressort (le sol porteur entièrement, une part du saut, pas le choc contre la paroi), courte secousse au choc, avion bas à l'écran, champ de vision élargi par la vitesse, zone sûre (`portrait_amount`, `view::RunnerCamera`, cadrage pur `runner_camera` / `runner_anchor`, réglages `RunnerCameraSettings`, résultat `CameraRig` = `Vec3d` de l'œil + `gfx::Camera`) | `g2t/view/runner_camera.hpp` |
@@ -239,13 +240,12 @@ appelant.
 | *Outils (JS)* — boîtes de collision d'une variante du catalogue en fil de fer rouge, à ajouter au modèle (`collisionBoxes`) ; affichées dans la galerie et la vue couloirs | `tools/gallery/render.js` |
 | L'avion posé sur le dessus d'un obstacle (`sim::Perch`, `Flight::perch`, `land_on`), renvoyé par un obstacle flottant (`Flight::bounce`) | `g2t/sim/flight.hpp` |
 | Une partie et ses règles : phases (`Phase`, `Ending`), réglages (`RulesSettings`), score (`Score`), état (`GameState`), la partie qui possède la simulation (`rules::Game` : `push`, `step`, `state`, `previous`, `simulation`, `blend_alpha` pour dessiner la simulation figée après la partie) | `g2t/rules/game.hpp` |
-| *Provisoire (C01)* — motif répétitif du décor de démonstration (`for_each_demo_object`, `DemoKind`, `demo_model`, selon la grille `Lanes`) et ses obstacles pour les collisions (`DemoObstacles`, C06), à remplacer par C07 | `g2t/sim/demo_scenery.hpp` |
 | Sol porteur sous chaque couloir (rampes, toits : hauteur selon couloir et distance), que le monde fournit au vol (C05 ; C07/C08) | `g2t/sim/ground.hpp` |
-| *Provisoire (C05)* — rampe de test du décor de démonstration, tous les 1 600 m (`DemoGround`, `for_each_demo_ramp`), jusqu'à C07/C08 | `g2t/sim/demo_scenery.hpp` |
 | Hasard déterministe : hachage `mix64(x)`, `mix64(seed, valeur)` (splitmix64), petit générateur `Random` (`next`, `below(n)`, `unit()`) ; même seed, mêmes nombres partout (monde C07, seed de chaque partie C06) | `g2t/core/random.hpp` |
 | Vitesse prévue après un temps de jeu, sans heurt (`FlightSettings::speed_at`) : celle du vol et celle avec laquelle le monde place ses rangées | `g2t/sim/flight.hpp` |
 | Tronçons du monde (C07) : notation (`parse_cell`, `notation`, `Cell`, `Surface`, `Thing`), lecture et vérification de `segments.json` avec erreurs lisibles (tronçon, rangée, couloir) (`SegmentLibrary`, `check_rows`, `Heights`), entrée et sortie (`Portal`), classes de temps de réaction (`Reaction`, `kReactionTimes`) | `g2t/world/segment.hpp` |
 | Le monde généré (C07) : assemblage seedé et raccords, fenêtre glissante sans allocation, sol et obstacles pour la simulation, pièces à dessiner, blocs placés (`World`, `WorldSettings`, `Block`, `Piece`, `models::`) ; distance prévue sans heurt (`planned_distance`) ; la même partie depuis son début (`restart`), la pièce d'un obstacle (`piece_of`) | `g2t/world/world.hpp` |
+| Les tours de décor du monde (C07, B6) : sous les couloirs libres et sur les côtés, sans état ni collision ni allocation, la même seed donne la même ville (`for_each_decor_tower`, `DecorSettings`, `DecorTower`, `decor_block`) ; les couloirs où le monde a quelque chose de bâti (`standing_lanes`) | `g2t/world/decor.hpp` |
 | Le validateur du monde (C07, B4) : recherche d'un chemin avec le temps de réaction (`check`, `CheckSettings`, `Feasibility`, `Blocked`, `Decision`, `Move`), rejeu dans la vraie `sim::Simulation` (`replay`, trace de l'avion), un tronçon seul à vitesse fixe (`check_segments`) | `g2t/world/feasibility.hpp` |
 | *Outils (JS)* — notation des tronçons : lire une grille (`parseGrid`), variantes (`mirror`, `shift`), `signature` ; les motifs de A4 (`MOTIFS`) ; construire `segments.json` depuis les lots (`buildSegments`, `segmentsJson`) | `tools/world/grid.mjs`, `motifs.mjs`, `build-segments.mjs` |
 | *Outils (JS)* — le monde des cimes dans la galerie : brouillard en hauteur (`heightFog`, `addHeightFog`), tours de décor (`decor`), `hash` ; planche des tronçons (`segments.html`) | `tools/gallery/peaks.js` |
@@ -254,7 +254,6 @@ appelant.
 | Assertions, logs | `g2t/core/assert.hpp`, `g2t/core/log.hpp` |
 | *Outils (JS)* — construire un modèle 3D par programme : formes (`box`, `cylinder`, `extrude`, `prism`, `beam`, `lathe`, `repeat`), `Mesh` (déplacer, tourner, fusionner), faces plates et couleurs de sommets (`toArrays`), écriture `.glb` optimisée (`writeMesh`, `writeGlb`) | `tools/assets/modeling/` |
 | *Outils (JS)* — voir tous les modèles et variantes, leurs chiffres et l'échelle (`just gallery`, Vite + three.js, outil de développement jamais livré) | `tools/gallery/` |
-| *Outils (JS)* — pièces d'immeuble (étages à bandes de fenêtres et pilastres, corniche, retrait, édicule, réservoir, climatiseurs, mât, garde-corps) | `tools/assets/families/parts.mjs` |
 | Dimensions de la grille en C++ : 3 couloirs (46 m) et hauteurs de l'avion (roulage, étage haut, saut, baissé) (`sim::kLanes`, `lane_x`), copie de `lanes.mjs` vérifiée par `tools/assets/tests/lanes.test.mjs` ; `FlightSettings::lanes` en dérive | `g2t/sim/lanes.hpp` |
 | *Outils (JS)* — dimensions de la grille : 3 couloirs et hauteurs de l'avion (`LANES`, `laneX`, `poses`), validées en C22 puis C05, source de `sim/lanes.hpp` ; vue `/lanes.html` de la galerie | `tools/assets/lanes.mjs` |
 | *Outils (JS)* — importer un modèle fait à la main (`.glb`/`.gltf`, Blender…) au style du jeu : couleurs ramenées à la palette (`nearestRole`), faces plates (`importModel`, `documentToMesh`) ; entrée `source` de `models.mjs` | `tools/assets/import-model.mjs` |
@@ -443,7 +442,8 @@ private:
 - Paramètres d'URL de la coque (outils de développement) : `?webgl2` force le build
   WebGL2 ; `?start_km=100` est passé à `main()` comme l'option native
   `--start-km=100` (`arguments` d'Emscripten, lu par `app/main.cpp`), `?invincible`
-  comme `--invincible` (C06 : l'avion traverse tout, contacts au journal).
+  comme `--invincible` (C06 : l'avion traverse tout, contacts au journal), `?seed=0x2a`
+comme `--seed=0x2a` (C07 : rejouer un monde ; décimal ou hexadécimal).
 - Le JS reste **minimal** (chargement, détection, progression). Aucune logique de jeu
   en TypeScript.
 - **Rapport de pixels plafonné** (C01, décision 13) : `platform::WindowConfig::max_pixel_ratio`
@@ -500,10 +500,10 @@ private:
 
 | Commande | Effet |
 |---|---|
-| `just dev [options]` | build `native-debug` (sanitizers) et lance le jeu dans une fenêtre ; options du jeu, ex. `just dev --start-km=100` (vol parti à 100 km, provisoire C01), `just dev --invincible` (C06 : l'avion traverse tout, contacts au journal) ; en jeu : flèches ou WASD, Espace, Entrée ou tap pour lancer et relancer une partie (en vol : rien, C07), Échap ou P pour la pause |
+| `just dev [options]` | build `native-debug` (sanitizers) et lance le jeu dans une fenêtre ; options du jeu, ex. `just dev --start-km=100` (vol parti à 100 km, provisoire C01), `just dev --invincible` (C06 : l'avion traverse tout, contacts au journal), `just dev --seed=0x2a` (C07 : rejouer le monde d'une seed ; sans option, seed au hasard, écrite au journal) ; en jeu : flèches ou WASD, Espace, Entrée ou tap pour lancer et relancer une partie (en vol : rien, C07), Échap ou P pour la pause |
 | `just run [preset] [options]` | lance un build natif donné, avec les mêmes options |
 | `just compile <preset>` | configure (la première fois) et compile un preset |
-| `just web` | build `web-webgpu` en surveillance (watchexec) + `vite dev` (accessible depuis le mobile sur le réseau local, `/greg/`) ; options du jeu en paramètres d'URL : `?invincible`, `?start_km=100`, `?webgl2` |
+| `just web` | build `web-webgpu` en surveillance (watchexec) + `vite dev` (accessible depuis le mobile sur le réseau local, `/greg/`) ; options du jeu en paramètres d'URL : `?invincible`, `?start_km=100`, `?seed=0x2a`, `?webgl2` |
 | `just build` | builds web release (WebGPU + WebGL2) puis `vite build` → `dist/` |
 | `just test` | tests doctest, puis tests des outils (`just test-assets`, `bun test` dans `tools/assets/` et `tools/world/`), puis le validateur du monde en release (`just world-check --seeds 100`) |
 | `just fmt` / `just fmt-check` / `just lint` | clang-format / vérification du formatage / clang-tidy |

@@ -915,6 +915,56 @@ auto one = world::check_segments(library, shapes, script, 275.0f);      // un tr
     son sommet est vers +43 m, au-dessus du ventre au sommet d'un saut, 38,5 m) ;
   - la formule de la difficulté estimée (ci-dessus).
 
+### Le monde en jeu (T6)
+
+```cpp
+// app/main.cpp : le jeu lit assets/world/segments.json au démarrage (FileLoader),
+// puis, une fois le catalogue là :
+world::World world(library, shapes.table, flight_settings);
+rules::Game  game(seed, flight_settings, world, collision, rules_settings, start);
+scene.render(game.simulation(), blend, world, context);   // view::SceneView
+
+// Le décor (g2t/world/decor.hpp) : sans état, sans collision, sans allocation.
+world::DecorSettings decor;                 // blocs de 60 m, colonnes, trouées…
+decor.decor_variants = 6; decor.skyline_variants = 3;
+world::for_each_decor_tower(world, from, to, decor, [](const world::DecorTower& t) {
+    /* t.model (tower.decor ou tower.skyline), t.variant, t.position, t.turn */
+});
+const u8 lanes = world::standing_lanes(world, z0, z1);  // couloirs où le monde a bâti
+```
+
+- **Seed** : `--seed=42` ou `--seed=0x2a` (natif), `?seed=0x2a` (navigateur). Sans
+  option, une seed au hasard (`std::random_device`), écrite au journal
+  (`world: seed 0x… (play it again: --seed=0x…)`). Les parties suivantes dérivent
+  leur seed de la première (`rules`), écrite aussi au journal (`rules: game 2 ready
+  (seed 0x…)`) : la rejouer avec `--seed=` donne le même monde.
+- **Décor** (B6) : par bloc de 60 m, sous chaque couloir où rien du monde n'est bâti
+  (ni tour, ni mât du plancher, ni immeuble allongé), 70 % des fois une tour
+  `tower.decor` ; de chaque côté, 7 colonnes de tours (une sur sept manque), des
+  `tower.skyline` plus hautes que le vol (7 % près de la grille, 25 % plus loin). Les
+  mêmes règles que la galerie (`tools/gallery/peaks.js`), mais pas les mêmes nombres
+  au hasard : la galerie et le jeu ne montrent pas la même ville pour une seed.
+- **Brouillard en hauteur** (`gfx::HeightFog` dans `gfx::Fog`, `shaders/lit.glsl`) :
+  couleur de l'horizon, de −30 m (sous le plancher de vol) jusqu'à opaque 30 m
+  au-dessus de la coupe des tours (−230 m), en douceur (`smoothstep`), puis le
+  brouillard de distance par-dessus. Hauteurs relatives à l'œil, en longueurs de
+  brouillard dans le shader (précision `mediump`). Réglé par biome en C16.
+- **Étirement** : `gfx::Transform::stretch` étire un modèle le long de son z (les
+  sections d'immeuble allongé, jusqu'à 25 %).
+- **Modèles indispensables** (chargés avant le premier écran) : l'avion,
+  `tower.obstacle`, `tower.roof`, `tower.ramp`, `tower.decor` ; les autres arrivent
+  en arrière-plan (leur silhouette en attendant).
+- **Hélicoptère `H`** : il porte un module technique suspendu (24 × 12 × 9 m, bas
+  rayé jaune et noir) de +14,5 à +27,7 m, l'hélico au-dessus jusqu'à +43 m : on passe
+  dessous en se baissant, on ne le saute plus (test `world: a lone helicopter is ducked
+  under, never jumped over`).
+- Retirés : `demo_scenery` (`DemoGround`, `DemoObstacles`, décor et rampe de test),
+  `Lanes::obstacle_spacing`, `Command::SwitchFloor` (et la touche F), l'étage de test
+  de `sim::Flight` (`floor`, `set_floor`, `kUpperFloor`) ; les anciens modèles
+  `building.low/mid/tall`, `obstacle.crane/antenna/balloon`, `scenery.tree`,
+  `scenery.water-tower` et leurs familles (`scenery.sign` reste : modèle de test de
+  l'import). La vue couloirs de la galerie montre maintenant les obstacles des cimes.
+
 **Points de la conception tranchés par les tests (T3)** :
 - **Marche de 12 m de face** (question 3) : l'avion monte l'escalier `1`, `2`, toit
   sans aucun contact, à 150 comme à 275 m/s (le ventre est à 12,45 m, la tolérance de
@@ -962,7 +1012,7 @@ auto one = world::check_segments(library, shapes, script, 275.0f);      // un tr
   (vue couloirs : un tronçon ou une seed, obstacles et boîtes). *(critère : le lot
   passe le validateur ; `just gallery` montre chaque tronçon)*
 - [x] ⏸ **Pause : l'utilisateur regarde les tronçons dans la galerie.**
-- [ ] T6 — **Le monde des cimes en jeu** : altitude de vol, tours de décor en dessous
+- [x] T6 — **Le monde des cimes en jeu** : altitude de vol, tours de décor en dessous
   et sur les côtés, monde généré à la place de la démo (retirée), retrait de
   `SwitchFloor`, option `--seed`. *(critère : `just dev` et `just web` (WebGPU et
   WebGL2) ; une partie complète dans le monde généré)*
@@ -1098,3 +1148,26 @@ auto one = world::check_segments(library, shapes, script, 275.0f);      // un tr
   fait dans T6 ; (2) formule de la difficulté estimée gardée telle quelle, réglée en
   T7 / C09 ; (3) mesure du temps de réaction (préavis visible) à revoir en T7 ;
   (4) motif « grue » et rapport du validateur dans `build/` : validés.
+- 2026-12-08 — **T6 faite** : le jeu se joue dans le monde généré. Le jeu lit
+  `segments.json` au démarrage, chaque partie remet le monde à zéro avec sa seed
+  (`--seed`, `?seed=`, sinon au hasard et écrite au journal), la vue dessine les pièces
+  du monde avec les modèles des cimes, les tours de décor (sans collision, recyclées
+  sans allocation) et un brouillard en hauteur (trois backends : natif, WebGPU,
+  WebGL2 compilés). Retirés : la démo, `SwitchFloor` (tap et F : en vol, Action ne
+  fait plus rien), l'étage de test, les anciens modèles et leurs familles.
+  **Hélicoptère `H` relevé** : un module suspendu sous lui, sommet vers +43 m (le
+  ventre au sommet d'un saut : 38,5 m) ; tous les tronçons restent franchissables
+  (2 000 seeds × 3 min, aucune bloquée) ; deux difficultés déclarées suivent la mesure
+  (`slalom-helicos` 2 → 3, `double-vague` 3 → 4). Mesures sur Mac (natif, Metal,
+  2560 × 1440) : 60 images/s, 15 à 23 appels de dessin, environ 300 objets dessinés
+  (80 écartés par le culling), 100 à 120 k triangles.
+  *À confirmer par l'utilisateur* : l'allure du nouvel hélico `H` (module technique
+  suspendu) ; le réglage du brouillard en hauteur et la densité du décor ; les quatre
+  modèles du monde rendus indispensables (chargement un peu plus long). Reste : pause ⏸
+  (ordinateur et téléphone), puis T7. **Pièges** : l'agent n'a pas pu faire de capture
+  d'écran de la fenêtre native (pas d'autorisation) : le rendu n'a été vérifié que par
+  le journal (idée en ROADMAP §7) ; dans le validateur, le « chemin le plus simple »
+  n'est pas toujours minimal (la porte : 2 décisions pour 0), ce qui gonfle la
+  difficulté estimée — à revoir en T7 avec la formule ; une erreur de 0,1 mm sur une
+  tour à 1,4 km est la précision du `f32` lui-même, pas un défaut du rendu relatif (le
+  test en tient compte).
