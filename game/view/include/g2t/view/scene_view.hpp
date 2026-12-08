@@ -23,10 +23,12 @@
 namespace g2t::view {
 
 struct FrameContext {
-    f32     aspect     = 1.0f;      // width / height of the screen
-    Rect    safe       = kUnitRect; // platform::safe_rect()
-    Seconds frame_time = 0.0;       // of the last frame, for the statistics
-    Seconds now        = 0.0;       // platform clock: smoothing, statistics
+    f32  aspect = 1.0f;      // width / height of the screen
+    Rect safe   = kUnitRect; // platform::safe_rect()
+    // Between the starts of the last two frames, unsmoothed: what the
+    // player saw, hitches included. For the statistics only.
+    Seconds frame_time = 0.0;
+    Seconds now        = 0.0; // platform clock: smoothing, statistics
     // How far the crash has played out (C06), 0 to 1, blended; 1 once the
     // game is over. Nullopt while the plane flies.
     std::optional<f32> crash;
@@ -71,6 +73,9 @@ public:
     // is the one the simulation flies over.
     void render(const sim::Simulation& simulation, anim::StateBlend blend,
                 const world::World& world, const FrameContext& context) noexcept;
+
+    // What the frames drew and how long they took (C19's counter reads it).
+    [[nodiscard]] const RenderStatsLog& stats() const noexcept { return stats_; }
 
 private:
     void add(ModelRef model, Vec3d position, Quat rotation, Vec3d eye, f32 stretch = 1.0f) noexcept;

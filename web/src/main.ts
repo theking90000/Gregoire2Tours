@@ -37,7 +37,8 @@ const forceWebGL2 = params.has("webgl2");
 // Launch options for the game's main() (app/main.cpp reads and checks them):
 // `?start_km=100` starts the flight 100 km from the world's origin;
 // `?invincible` lets the plane through everything (contacts are logged);
-// `?seed=1234` (or `?seed=0x4d2`) plays that world again (C07).
+// `?seed=1234` (or `?seed=0x4d2`) plays that world again (C07);
+// `?perf=1` shows the performance counter (C19).
 const gameArguments: string[] = [];
 const startKm = params.get("start_km");
 if (startKm !== null) {
@@ -49,6 +50,14 @@ if (seed !== null) {
 }
 if (params.has("invincible")) {
   gameArguments.push("--invincible");
+}
+// A debug tool is on with `?name` or `?name=1`, off with `?name=0`.
+function flag(name: string): boolean {
+  const value = params.get(name);
+  return value !== null && value !== "0" && value !== "false";
+}
+if (flag("perf")) {
+  gameArguments.push("--perf");
 }
 
 async function loadGame(): Promise<CreateGame> {

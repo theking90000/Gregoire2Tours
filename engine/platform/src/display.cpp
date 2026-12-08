@@ -97,4 +97,12 @@ Rect safe_rect() noexcept {
     return normalized_safe_rect(current.margins, current.framebuffer);
 }
 
+Vec2 framebuffer_size() noexcept {
+    return {sapp_widthf(), sapp_heightf()};
+}
+
+f32 pixel_scale() noexcept {
+    return sapp_dpi_scale();
+}
+
 } // namespace g2t::platform

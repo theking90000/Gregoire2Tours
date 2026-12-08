@@ -81,6 +81,21 @@ Validées par l'utilisateur le 2026-12-08 (touches de debug comprises).
    `--draw=collision,lanes`) : l'agent ne peut pas appuyer sur des touches. Sur le
    web, pas pour l'instant.
 
+Choix faits pendant le chantier :
+
+10. **Le tap à trois doigts n'existe qu'avec `--perf` / `?perf=1`** (T1) : il cache
+    puis réaffiche le compteur. Sans l'option, aucun geste n'est intercepté (le jeu
+    reste strictement le même). Pendant un appui à plusieurs doigts, aucun doigt
+    n'arrive aux contrôles du jeu : le premier est annulé dès que le deuxième se
+    pose. *À confirmer par l'utilisateur* (les critères de fin disent « avec
+    `?perf=1` (ou trois doigts) », ce qui pourrait vouloir dire « trois doigts sans
+    option »).
+11. **Temps des images mesuré sans lissage** (T1) : `sapp_frame_duration()` est lissé
+    par sokol et efface justement les saccades ; l'app mesure l'écart entre les débuts
+    de deux images (`FrameContext::frame_time`). Seules les statistiques s'en servent
+    (journal et compteur) ; la simulation garde le temps lissé. Le « max » du journal
+    montre donc désormais les vraies saccades.
+
 ## Interfaces
 
 À compléter au fil des tâches. Réutilise : `view::RenderStatsLog` (C01),
@@ -88,9 +103,41 @@ Validées par l'utilisateur le 2026-12-08 (touches de debug comprises).
 `rules::Game`, `view::collision_shapes`, les options de `app/main.cpp` (`--seed`,
 `--start-km`, `--invincible`).
 
+### Compteur de performance (T1)
+
+- **Option** : `--perf` (natif, `just dev --perf`) ou `?perf=1` (web ; `?perf` seul
+  marche aussi, `?perf=0` l'éteint). Le compteur s'affiche en haut à gauche de la
+  zone sûre ; un tap à trois doigts le cache ou le réaffiche (seulement avec
+  l'option).
+- **Contenu** : `60 fps  worst 18.3 ms` (images de la dernière seconde entière, pire
+  image des 5 dernières secondes ; en jaune au-delà de 34 ms, deux rafraîchissements
+  à 60 Hz) puis `12 draws  45.2k tris` (appels de dessin et triangles de la dernière
+  image).
+- `gfx::DebugText` (`g2t/gfx/debug_text.hpp`) : texte en police pixel par
+  `sokol_debugtext`, sur les trois backends, avec une ombre sombre pour rester lisible
+  sur le ciel. Créé seulement si un outil de debug le demande (il réserve ses tampons
+  et son pipeline), après le `gfx::Device`. Par image : `begin(framebuffer, scale)`,
+  `text(position_px, ligne, 0xRRGGBB)`, puis `draw()` dans la passe, après la scène.
+  Couleurs en sRGB (le texte n'est pas éclairé).
+- `view::RenderStatsLog::live()` → `RenderLive` (`fps`, `worst_ms`, `draw_calls`,
+  `objects`, `triangles`) : relevés tenus à jour à chaque `record()`, sans
+  allocation ; `SceneView::stats()` donne le `RenderStatsLog` de la scène.
+- `view::DebugOverlay` (`g2t/view/debug_overlay.hpp`) : dessine le compteur puis des
+  lignes libres (aide des touches, T2) dans la zone sûre :
+  `overlay.draw(&scene.stats().live(), lignes, platform::safe_rect(),
+  platform::framebuffer_size(), platform::pixel_scale())` (`nullptr` cache le
+  compteur). `format_perf(RenderLive)` → `PerfText` (deux lignes, sans allocation) ;
+  `debug_text_scale(pixel_scale)` : environ 12 points par caractère, en pixels
+  entiers.
+- `input::MultiTap` (`g2t/input/multi_tap.hpp`) : reconnaît un tap à N doigts
+  (3 par défaut, 0,5 s au plus) et réclame tout appui à plusieurs doigts
+  (`MultiTapResult` : `tap`, `claimed` = à garder loin des contrôles, `cancel` = le
+  premier doigt, à annuler dans `sim::Controls`).
+- `platform::framebuffer_size()`, `platform::pixel_scale()` (`g2t/platform/display.hpp`).
+
 ## Tâches
 
-- [ ] T1 — **Compteur de performance** : `sokol_debugtext` branché, compteur dans un
+- [x] T1 — **Compteur de performance** : `sokol_debugtext` branché, compteur dans un
   coin, `--perf` / `?perf=1`, tap à trois doigts sur téléphone. *(critère : visible et
   lisible sur ordinateur et téléphone, rien sans l'option ; tests, fmt, lint)*
 - [ ] T2 — **Options et touches** : `--segment=`, `--debug`, pause, ralenti, image par

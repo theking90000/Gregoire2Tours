@@ -48,4 +48,12 @@ struct SafeArea {
 // safe_area() as a normalized rectangle of the current framebuffer.
 [[nodiscard]] Rect safe_rect() noexcept;
 
+// The size of the window's framebuffer, in pixels.
+[[nodiscard]] Vec2 framebuffer_size() noexcept;
+
+// Framebuffer pixels per point (per CSS pixel in the browser, capped by
+// WindowConfig::max_pixel_ratio): what keeps text the same size on screens
+// of every density.
+[[nodiscard]] f32 pixel_scale() noexcept;
+
 } // namespace g2t::platform

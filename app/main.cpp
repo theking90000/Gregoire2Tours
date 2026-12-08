@@ -5,6 +5,7 @@
 #include <g2t/core/log.hpp>
 #include <g2t/gfx/device.hpp>
 #include <g2t/input/event.hpp>
+#include <g2t/input/multi_tap.hpp>
 #include <g2t/platform/app.hpp>
 #include <g2t/platform/display.hpp>
 #include <g2t/platform/file.hpp>
@@ -13,6 +14,7 @@
 #include <g2t/sim/controls.hpp>
 #include <g2t/sim/simulation.hpp>
 #include <g2t/view/collision_shapes.hpp>
+#include <g2t/view/debug_overlay.hpp>
 #include <g2t/view/scene_view.hpp>
 #include <g2t/world/segment.hpp>
 #include <g2t/world/world.hpp>
@@ -43,7 +45,8 @@ constexpr bool kLogInput = false;
 // Launch options. Natively: `g2t --start-km=100 --invincible --seed=0x2a`
 // (`just dev --start-km=100 --invincible --seed=0x2a`); in the browser,
 // `?start_km=100&invincible&seed=0x2a` in the URL (web/src/main.ts passes
-// them on).
+// them on). The debug tools (C19) are off unless asked for: without
+// options, the game is the player's.
 struct Options {
     // Provisional (C01): where the flight starts, in kilometres, to see the
     // scene far from the world's origin (rendering precision, decision 7).
@@ -53,6 +56,9 @@ struct Options {
     // The first game's world (C07, decision 11): the same seed, the same
     // world. Without it, a random one, logged to play it again.
     std::optional<u64> seed;
+    // The performance counter (C19), shown from the start; a three-finger
+    // tap hides and shows it again.
+    bool perf = false;
 };
 
 // `argument`'s value after `prefix`, if it is a number in [low, high].
@@ -103,6 +109,8 @@ template <typename T>
          arguments.subspan(std::min<usize>(1, arguments.size()))) {
         if (argument == "--invincible") {
             options.invincible = true;
+        } else if (argument == "--perf") {
+            options.perf = true;
         } else if (argument.starts_with(kSeed)) {
             options.seed = parse_seed(argument, kSeed);
             if (!options.seed) {
@@ -169,6 +177,9 @@ public:
         if (options.invincible) {
             log::info("rules: invincible, contacts are only logged");
         }
+        if (options.perf) {
+            log::info("debug: performance counter (a three-finger tap hides or shows it)");
+        }
         // Natively, G2T_NETWORK_LATENCY_MS / G2T_NETWORK_KBPS make files
         // arrive like slow downloads: the way to watch the loading.
         const platform::SimulatedNetwork network = platform::simulated_network_from_environment();
@@ -179,9 +190,10 @@ public:
         }
     }
 
-    void init() override { graphics_.emplace(); }
+    void init() override { graphics_.emplace(options_.perf); }
 
     void frame(Seconds frame_time, Seconds now, const input::EventQueue& events) override {
+        const Seconds interval = frame_interval(frame_time, now);
         input_log_.write(events);
         load_assets(now);
         load_segments();
@@ -198,6 +210,9 @@ public:
         command_clock_.begin_frame(now, sim_begin, sim_end);
 
         for (const input::Event& event : events) {
+            if (debug_input(event)) {
+                continue; // the debug tools' own: never a game command
+            }
             if (const auto command = controls_.feed(event); command && game_) {
                 const Seconds time = command_clock_.to_sim_time(event.time);
                 if constexpr (kLogInput) {
@@ -220,7 +235,7 @@ public:
         if (!graphics_) {
             return; // the platform never calls frame() before init()
         }
-        auto& [device, scene] = *graphics_;
+        auto& [device, scene, overlay] = *graphics_;
         scene.update(library_); // before the pass: models that arrived go to the GPU
         device.begin_frame(scene.clear_color());
         // The first screen waits for the essential assets.
@@ -231,17 +246,57 @@ public:
                          {
                              .aspect     = platform::aspect_ratio(),
                              .safe       = platform::safe_rect(),
-                             .frame_time = frame_time,
+                             .frame_time = interval,
                              .now        = now,
                              .crash      = crash_progress(game, anim::StateBlend{clock_.alpha()}),
                          });
         }
+        draw_overlay(scene, overlay);
         device.end_frame();
     }
 
     void shutdown() override { graphics_.reset(); }
 
 private:
+    // The debug tools' input (C19): a three-finger tap shows or hides the
+    // performance counter. True when the event is theirs alone.
+    [[nodiscard]] bool debug_input(const input::Event& event) noexcept {
+        if (!options_.perf) {
+            return false;
+        }
+        const input::MultiTapResult touch = multi_tap_.feed(event);
+        if (touch.cancel) {
+            // The first finger was the game's: it must not end as a tap or a
+            // swipe.
+            input::Event cancel = event;
+            cancel.type         = input::EventType::PointerCancel;
+            cancel.pointer      = *touch.cancel;
+            static_cast<void>(controls_.feed(cancel));
+        }
+        if (touch.tap) {
+            perf_shown_ = !perf_shown_;
+        }
+        return touch.claimed;
+    }
+
+    // The time since the last frame started, unsmoothed (the platform's
+    // `frame_time` is smoothed and would hide the hitches the counter is
+    // for).
+    [[nodiscard]] Seconds frame_interval(Seconds frame_time, Seconds now) noexcept {
+        const Seconds interval = last_frame_start_ ? now - *last_frame_start_ : frame_time;
+        last_frame_start_      = now;
+        return interval;
+    }
+
+    void draw_overlay(const view::SceneView&             scene,
+                      std::optional<view::DebugOverlay>& overlay) const noexcept {
+        if (!overlay) {
+            return;
+        }
+        overlay->draw(perf_shown_ ? &scene.stats().live() : nullptr, {}, platform::safe_rect(),
+                      platform::framebuffer_size(), platform::pixel_scale());
+    }
+
     // The world's segments (C07): read once, at startup, like the catalog.
     // The game cannot be played without them.
     void load_segments() {
@@ -352,6 +407,10 @@ private:
     sim::CommandClock                    command_clock_;
     sim::Controls                        controls_;
     InputLog                             input_log_;
+    // The debug tools (C19).
+    input::MultiTap        multi_tap_;
+    bool                   perf_shown_ = options_.perf;
+    std::optional<Seconds> last_frame_start_;
 
     platform::FileLoader    files_;
     assets::Library         library_{files_};
@@ -361,10 +420,15 @@ private:
     // Graphics objects need the window, which exists only from init() on.
     // Member order matters: the device outlives every GPU resource.
     struct Graphics {
-        Graphics() : scene{device} {}
+        explicit Graphics(bool overlay) : scene{device} {
+            if (overlay) {
+                debug_overlay.emplace(device);
+            }
+        }
 
-        gfx::Device     device;
-        view::SceneView scene;
+        gfx::Device                       device;
+        view::SceneView                   scene;
+        std::optional<view::DebugOverlay> debug_overlay; // only for the debug tools (C19)
     };
     std::optional<Graphics> graphics_;
 };

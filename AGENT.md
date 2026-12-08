@@ -231,7 +231,10 @@ appelant.
 | Liste de rendu d'une frame : culling, regroupement par maillage, sans allocation, dépassement compté (`gfx::DrawList`, `DrawBatch`, `DrawStats`) | `g2t/gfx/draw_list.hpp` |
 | Dessiner le monde 3D : lumière (`Lighting`), ciel (`Sky`), brouillard de distance (`Fog`) et en hauteur (`HeightFog`, C07), un appel instancié par maillage puis le ciel (`gfx::SceneRenderer`, `FrameParams`, `RenderCounters`) ; shader `shaders/lit.glsl` | `g2t/gfx/scene_renderer.hpp` |
 | Modèles de la `Library` sur le GPU : silhouette d'abord, vrai modèle à son arrivée, quelques envois par frame (`view::ModelCache`, `find(id, variante)` → `ModelRef`) ; envoi vers `gfx::MeshStore` sans conversion (`StoreUploader`) | `g2t/view/model_cache.hpp` |
-| Statistiques de rendu au journal toutes les 5 s (images/s, temps de frame, appels de dessin, objets, triangles ; alerte au-delà du budget) (`view::RenderStatsLog`, `RenderSummary`) | `g2t/view/render_stats.hpp` |
+| Statistiques de rendu au journal toutes les 5 s (images/s, temps de frame, appels de dessin, objets, triangles ; alerte au-delà du budget) (`view::RenderStatsLog`, `RenderSummary`) ; relevés en direct pour un compteur à l'écran (`live()`, `RenderLive` : images/s, pire image des 5 dernières secondes) | `g2t/view/render_stats.hpp` |
+| Texte de debug à l'écran, police pixel, trois backends (`gfx::DebugText`, C19) ; compteur de performance et lignes d'aide dans la zone sûre (`view::DebugOverlay`, `format_perf`, `debug_text_scale`) | `g2t/gfx/debug_text.hpp`, `g2t/view/debug_overlay.hpp` |
+| Tap à plusieurs doigts, et appuis à plusieurs doigts tenus loin des contrôles du jeu (`input::MultiTap`) | `g2t/input/multi_tap.hpp` |
+| Taille du framebuffer, pixels par point (`platform::framebuffer_size`, `pixel_scale`) | `g2t/platform/display.hpp` |
 | Caméra « runner » (C05) : basse et proche derrière l'avion, plus haute et centrée sur l'avion en portrait, suit avec un ressort (le sol porteur entièrement, une part du saut, pas le choc contre la paroi), courte secousse au choc, avion bas à l'écran, champ de vision élargi par la vitesse, zone sûre (`portrait_amount`, `view::RunnerCamera`, cadrage pur `runner_camera` / `runner_anchor`, réglages `RunnerCameraSettings`, résultat `CameraRig` = `Vec3d` de l'œil + `gfx::Camera`) | `g2t/view/runner_camera.hpp` |
 | Attitude de l'avion à l'écran : roulis, tangage, lacet sur ressorts selon sa vitesse, à-coups au choc contre la paroi ou au heurt d'un obstacle (`view::PlaneAttitude`, `PlaneAttitudeSettings`, `jolt`) ; rotation d'un modèle tourné vers +z à partir d'angles « avion » (`flight_rotation`) | `g2t/view/plane_attitude.hpp` |
 | Vol de l'avion dans la simulation (`sim::Flight` : position réelle sur la grille même en plein mouvement, `apply(Command)`, `advance(dt, settings, ground)` sur le sol porteur du monde, saut en parabole et baissé `Hop` / `AirPhase` — baissé prolongé tant que quelque chose est au-dessus, `Ceiling`, `kNoCeiling` (C07) —, vitesse, chocs contre la paroi `impact` / `edge_bumps`) ; tous ses réglages en données (`sim::FlightSettings` : durées, courbes, vitesse ; grille et hauteurs tirées de `Lanes`) | `g2t/sim/flight.hpp` |
@@ -456,7 +459,8 @@ private:
   WebGL2 ; `?start_km=100` est passé à `main()` comme l'option native
   `--start-km=100` (`arguments` d'Emscripten, lu par `app/main.cpp`), `?invincible`
   comme `--invincible` (C06 : l'avion traverse tout, contacts au journal), `?seed=0x2a`
-comme `--seed=0x2a` (C07 : rejouer un monde ; décimal ou hexadécimal).
+comme `--seed=0x2a` (C07 : rejouer un monde ; décimal ou hexadécimal) ; outils de
+debug (C19) : `?perf=1` comme `--perf` (compteur de performance).
 - Le JS reste **minimal** (chargement, détection, progression). Aucune logique de jeu
   en TypeScript.
 - **Rapport de pixels plafonné** (C01, décision 13) : `platform::WindowConfig::max_pixel_ratio`
@@ -513,10 +517,10 @@ comme `--seed=0x2a` (C07 : rejouer un monde ; décimal ou hexadécimal).
 
 | Commande | Effet |
 |---|---|
-| `just dev [options]` | build `native-debug` (sanitizers) et lance le jeu dans une fenêtre ; options du jeu, ex. `just dev --start-km=100` (vol parti à 100 km, provisoire C01), `just dev --invincible` (C06 : l'avion traverse tout, contacts au journal), `just dev --seed=0x2a` (C07 : rejouer le monde d'une seed ; sans option, seed au hasard, écrite au journal) ; en jeu : flèches ou WASD, Espace, Entrée ou tap pour lancer et relancer une partie (en vol : rien, C07), Échap ou P pour la pause |
+| `just dev [options]` | build `native-debug` (sanitizers) et lance le jeu dans une fenêtre ; options du jeu, ex. `just dev --start-km=100` (vol parti à 100 km, provisoire C01), `just dev --invincible` (C06 : l'avion traverse tout, contacts au journal), `just dev --seed=0x2a` (C07 : rejouer le monde d'une seed ; sans option, seed au hasard, écrite au journal), `just dev --perf` (C19 : compteur de performance ; tap à trois doigts pour le cacher) ; en jeu : flèches ou WASD, Espace, Entrée ou tap pour lancer et relancer une partie (en vol : rien, C07), Échap ou P pour la pause |
 | `just run [preset] [options]` | lance un build natif donné, avec les mêmes options |
 | `just compile <preset>` | configure (la première fois) et compile un preset |
-| `just web` | build `web-webgpu` en surveillance (watchexec) + `vite dev` (accessible depuis le mobile sur le réseau local, `/greg/`) ; options du jeu en paramètres d'URL : `?invincible`, `?start_km=100`, `?seed=0x2a`, `?webgl2` |
+| `just web` | build `web-webgpu` en surveillance (watchexec) + `vite dev` (accessible depuis le mobile sur le réseau local, `/greg/`) ; options du jeu en paramètres d'URL : `?invincible`, `?start_km=100`, `?seed=0x2a`, `?perf=1`, `?webgl2` |
 | `just build` | builds web release (WebGPU + WebGL2) puis `vite build` → `dist/` |
 | `just test` | tests doctest, puis tests des outils (`just test-assets`, `bun test` dans `tools/assets/` et `tools/world/`), puis le validateur du monde en release (`just world-check --seeds 100`) |
 | `just fmt` / `just fmt-check` / `just lint` | clang-format / vérification du formatage / clang-tidy |

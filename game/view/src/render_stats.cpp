@@ -2,12 +2,14 @@
 #include <g2t/view/render_stats.hpp>
 
 #include <algorithm>
+#include <cmath>
 
 namespace g2t::view {
 
 std::optional<RenderSummary> RenderStatsLog::record(const gfx::DrawStats&      draw,
                                                     const gfx::RenderCounters& render,
                                                     Seconds frame_time, Seconds now) noexcept {
+    record_live(render, frame_time, now);
     if (!started_) {
         started_ = now;
     }
@@ -56,6 +58,32 @@ std::optional<RenderSummary> RenderStatsLog::record(const gfx::DrawStats&      d
     sums_           = {};
     frame_time_sum_ = 0.0;
     return summary;
+}
+
+void RenderStatsLog::record_live(const gfx::RenderCounters& render, Seconds frame_time,
+                                 Seconds now) noexcept {
+    const auto index  = static_cast<i64>(std::floor(now));
+    const auto slots  = static_cast<i64>(seconds_.size());
+    Second&    second = seconds_.at(static_cast<usize>(((index % slots) + slots) % slots));
+    if (second.index != index) {
+        second = {.index = index};
+    }
+    second.frames += 1;
+    second.worst_ms = std::max(second.worst_ms, frame_time * 1000.0);
+
+    live_.worst_ms = 0.0;
+    live_.fps      = 0.0;
+    for (const Second& s : seconds_) {
+        if (s.index >= 0 && s.index > index - slots) {
+            live_.worst_ms = std::max(live_.worst_ms, s.worst_ms);
+        }
+        if (s.index == index - 1) {
+            live_.fps = static_cast<f64>(s.frames);
+        }
+    }
+    live_.draw_calls = render.draw_calls;
+    live_.objects    = render.instances;
+    live_.triangles  = render.triangles;
 }
 
 } // namespace g2t::view

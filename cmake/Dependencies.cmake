@@ -27,10 +27,12 @@ file(CONFIGURE OUTPUT ${_sokol_impl} CONTENT [[
 #include "sokol_gfx.h"
 #include "sokol_glue.h"
 #include "sokol_time.h"
+#include "sokol_debugtext.h"
 ]])
 
 add_library(sokol STATIC ${_sokol_impl})
-target_include_directories(sokol SYSTEM PUBLIC ${sokol_SOURCE_DIR})
+# util/: sokol_debugtext.h, the on-screen debug text (C19).
+target_include_directories(sokol SYSTEM PUBLIC ${sokol_SOURCE_DIR} ${sokol_SOURCE_DIR}/util)
 
 if(G2T_GFX_BACKEND STREQUAL "Metal")
     target_compile_definitions(sokol PUBLIC SOKOL_METAL)
