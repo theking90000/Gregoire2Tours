@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Brouillon | J1 (base) | C01 (rendu), C06 (règles), C07 (monde) |
+| Planifié | J1 (base) | C01 (rendu), C06 (règles), C07 (monde) |
 
 ## Objectif
 
@@ -49,7 +49,7 @@ C06, et les valeurs finissent dans le code).
 
 ## Décisions de conception
 
-À valider par l'utilisateur.
+Validées par l'utilisateur le 2026-12-08 (touches de debug comprises).
 
 1. **Pas d'ImGui.** Le texte à l'écran passe par `sokol_debugtext` (déjà dans sokol,
    minuscule, marche sur Metal, WebGPU et WebGL2) ; le reste passe par des options de
@@ -137,3 +137,4 @@ C06, et les valeurs finissent dans le code).
 - 2026-12-08 — Fiche rédigée (Brouillon), en attente de validation.
 - 2026-12-08 — Réécrite à la demande de l'utilisateur : pas d'ImGui ni de réglages en
   direct ; compteur par `sokol_debugtext`, options de lancement et touches de debug.
+- 2026-12-08 — Fiche validée par l'utilisateur (Planifié), touches de debug comprises.
