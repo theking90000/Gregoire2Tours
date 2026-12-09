@@ -112,7 +112,8 @@ Choix faits pendant le chantier :
     dessin), pour voir les boîtes cachées dans les tours. Traits d'un pixel (sokol ne
     fait pas plus épais). Pas de `?draw=` sur le web pour l'instant : `main.ts` ne
     transmet que les paramètres qu'il connaît et la coque n'était pas à toucher ; les
-    touches `C`, `L`, `T` marchent avec `?debug=1`. *À confirmer par l'utilisateur.*
+    touches `C`, `L`, `T` marchent avec `?debug=1`. *Validé par l'utilisateur le
+    2026-12-09 (pas de `?draw=` sur le web).*
 15. **Capture d'écran par une image hors écran relue avec Metal** (T5) : l'image de la
     capture est dessinée dans un `gfx::RenderTarget` identique à la fenêtre (même
     format, MSAA, profondeur : tous les pipelines s'en servent tels quels), puis copiée
@@ -121,18 +122,32 @@ Choix faits pendant le chantier :
     à un commit figé). Choisi plutôt que lire l'image de la fenêtre (sokol la crée en
     `framebufferOnly`, illisible) : ne dépend ni de la fenêtre ni de l'autorisation
     d'enregistrement de l'écran. Sur le web (et les autres backends natifs) : option
-    ignorée avec un avertissement. *À confirmer par l'utilisateur.*
+    ignorée avec un avertissement. *Validé par l'utilisateur le 2026-12-09.*
 16. **Une partie de capture joue seule** (T5) : avec `--screenshot=`, la partie démarre
     d'elle-même et **ignore toutes les entrées**, perte de focus comprise (une fenêtre
     ouverte en arrière-plan mettait le jeu en pause et la capture n'arrivait jamais) ;
     `--after=` compte les secondes **de vol** (temps de jeu de la simulation, pas
     l'horloge ; 3 par défaut). Sans pilote, l'avion reste dans le couloir du milieu :
     au-delà de quelques secondes, ajouter `--invincible` pour ne pas capturer un crash.
-    *À confirmer par l'utilisateur.*
+    *Validé par l'utilisateur le 2026-12-09.*
 
 ## Interfaces
 
-À compléter au fil des tâches. Réutilise : `view::RenderStatsLog` (C01),
+### En bref : options et touches
+
+| Natif | Web | Effet |
+|---|---|---|
+| `--perf` | `?perf=1` | compteur de performance (et mesures des touchers) ; tap à trois doigts : le cacher / le montrer |
+| `--debug` | `?debug=1` | touches de debug et leur ligne d'aide |
+| `--segment=gate-carrier` | `?segment=gate-carrier` | ce tronçon en boucle |
+| `--draw=collision,lanes,segments` | — | dessins de debug allumés dès le départ |
+| `--screenshot=build/shot.png --after=3` | — (ignorée) | capture PNG après 3 s de vol, puis le jeu se ferme (Metal) |
+
+Touches (avec `--debug`, ordinateur) : `F` pause / reprise, `N` image suivante en pause,
+`[` / `]` plus lent / plus rapide (`^` / `$` sur AZERTY), `C` boîtes de collision, `L`
+couloirs, `T` tronçons (mêmes touches en AZERTY).
+
+Réutilise : `view::RenderStatsLog` (C01),
 `world::World` (`reset`, `reset_script`, `piece_of`, `for_each_piece`),
 `rules::Game`, `view::collision_shapes`, les options de `app/main.cpp` (`--seed`,
 `--start-km`, `--invincible`).
@@ -160,7 +175,8 @@ Choix faits pendant le chantier :
   lignes libres (aide des touches, T2) dans la zone sûre :
   `overlay.draw(&scene.stats().live(), lignes, platform::safe_rect(),
   platform::framebuffer_size(), platform::pixel_scale())` (`nullptr` cache le
-  compteur). `format_perf(RenderLive)` → `PerfText` (deux lignes, sans allocation) ;
+  compteur ; dernier argument facultatif : les étiquettes `ScreenText` des dessins de
+  debug, T4). `format_perf(RenderLive)` → `PerfText` (deux lignes, sans allocation) ;
   `debug_text_scale(pixel_scale)` : environ 12 points par caractère, en pixels
   entiers.
 - `input::MultiTap` (`g2t/input/multi_tap.hpp`) : reconnaît un tap à N doigts
@@ -179,7 +195,7 @@ Choix faits pendant le chantier :
   (maintenue : avance image par image), `[` plus lent, `]` plus rapide (×1, ×0,5,
   ×0,25 ; `^` et `$` sur AZERTY). Ces touches n'arrivent jamais aux contrôles du jeu.
   La ligne d'aide est suivie de `PAUSED` ou `SLOW x0.5` quand le temps n'est pas
-  normal. `C`, `L`, `T` restent libres pour T4.
+  normal. `C`, `L`, `T` : les dessins de debug (T4).
 - `TimeControl` (`g2t/core/time_control.hpp`) : pause, ralenti, pas à pas sur le
   temps donné à un `FixedStepClock` (`clock.advance(time.frame(frame_time))`) ; le
   pas fixe ne change pas, donc la partie reste la même à toute vitesse (test
@@ -196,8 +212,7 @@ Choix faits pendant le chantier :
   départ, pour les captures. Avec `--debug`, les touches `C` (boîtes de collision),
   `L` (couloirs) et `T` (tronçons) les allument ou les éteignent ; la ligne d'aide
   devient `F pause  [ ] speed  N next  C boxes  L lanes  T segments`. Sur le web,
-  pas de `?draw=` : `main.ts` ne transmet que les paramètres qu'il connaît (à ajouter
-  en T6 ou plus tard si besoin) ; les touches marchent avec `?debug=1`.
+  pas de `?draw=` (décision 14) ; les touches marchent avec `?debug=1`.
 - **Ce qu'on voit** :
   - `C` : la boîte de l'avion (cyan) et les boîtes de chaque obstacle (rouge), de
     60 m derrière l'avion à 900 m devant ; ce sont les boîtes de la simulation
@@ -344,7 +359,7 @@ d'accueil) ne se désactive pas depuis une page web.
 - [x] T2 — **Options et touches** : `--segment=`, `--debug`, pause, ralenti, image par
   image, ligne d'aide. *(critère : chaque commande marche en jeu ; même seed = même
   partie, ralenti ou pas ; tests de ce qui touche `world`)*
-- [ ] ⏸ **Pause : l'utilisateur essaie le compteur (ordinateur et iPhone) et les
+- [x] ⏸ **Pause : l'utilisateur essaie le compteur (ordinateur et iPhone) et les
   touches.**
 - [x] T3 — **Lag au swipe sur iPhone** : mesurer avec toi (sans toucher, puis en
   swipant) ; si la page bouge, corriger la coque web (`touch-action`,
@@ -356,8 +371,8 @@ d'accueil) ne se désactive pas depuis une page web.
 - [x] T5 — **Capture d'écran** pour les agents (`--screenshot`, `--after`).
   *(critère : `just dev --seed=1 --screenshot=build/shot.png --after=3` écrit une image
   correcte)*
-- [ ] ⏸ **Pause : validation par l'utilisateur.**
-- [ ] T6 — **Documentation** : « Interfaces », `AGENT.md` (§1, §2 sans ImGui, §9
+- [x] ⏸ **Pause : validation par l'utilisateur.**
+- [x] T6 — **Documentation** : « Interfaces », `AGENT.md` (§1, §2 sans ImGui, §9
   options et touches, « Réutiliser avant d'écrire »), roadmap.
 
 ## Critères de fin
@@ -436,3 +451,9 @@ d'accueil) ne se désactive pas depuis une page web.
   avec Metal, hors `just fmt` / `just lint` qui ne voient que `*.cpp` / `*.hpp`) ; les
   traits de sokol font un pixel, fins sur Retina ; au loin, les noms des tronçons
   s'empilaient (une étiquette trop proche d'une plus proche est omise).
+- 2026-12-09 — Décisions 14 à 16 validées par l'utilisateur (pas de `?draw=` sur le
+  web) ; pause levée. T6 fait : « Interfaces » relue (tableau des options et touches
+  en tête), `AGENT.md` (§1 état du dépôt et modules, §9 options et touches), roadmap.
+  `just fmt`, `fmt-check` et `lint` couvrent désormais aussi les fichiers `*.mm`
+  (`read_metal.mm`). Reste : la validation finale par l'utilisateur (statut
+  « Terminé »).

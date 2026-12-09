@@ -6,6 +6,7 @@
 #import <Metal/Metal.h>
 
 #include <format>
+#include <span>
 
 namespace g2t::gfx {
 
@@ -16,8 +17,8 @@ std::expected<Screenshot, std::string> read_metal(sg_image image, sg_pixel_forma
         return std::unexpected(std::format("cannot read pixel format {}", static_cast<int>(format)));
     }
     const sg_mtl_image_info   info    = sg_mtl_query_image_info(image);
-    const id<MTLTexture>      texture = (__bridge id<MTLTexture>)info.tex[info.active_slot];
-    const id<MTLCommandQueue> queue   = (__bridge id<MTLCommandQueue>)sg_mtl_command_queue();
+    const auto texture = (__bridge id<MTLTexture>)info.tex[info.active_slot];
+    const auto queue = (__bridge id<MTLCommandQueue>)sg_mtl_command_queue();
     if (texture == nil || queue == nil) {
         return std::unexpected(std::string("no Metal texture or queue to read from"));
     }
@@ -51,13 +52,13 @@ std::expected<Screenshot, std::string> read_metal(sg_image image, sg_pixel_forma
     // Metal's rows are top first, like a PNG's; alpha is dropped.
     Screenshot shot{.width = width, .height = height, .rgb = {}};
     shot.rgb.resize(columns * rows * 3);
-    const auto* const pixels = static_cast<const u8*>(buffer.contents);
-    for (NSUInteger i = 0; i < columns * rows; ++i) {
-        const u8* const pixel = pixels + (i * 4);
-        u8* const       out   = shot.rgb.data() + (i * 3);
-        out[0]                = bgra ? pixel[2] : pixel[0];
-        out[1]                = pixel[1];
-        out[2]                = bgra ? pixel[0] : pixel[2];
+    const std::span<const u8> pixels{static_cast<const u8*>(buffer.contents), stride * rows};
+    for (usize i = 0; i < columns * rows; ++i) {
+        const auto pixel = pixels.subspan(i * 4, 4);
+        const auto out   = std::span(shot.rgb).subspan(i * 3, 3);
+        out[0]           = bgra ? pixel[2] : pixel[0];
+        out[1]           = pixel[1];
+        out[2]           = bgra ? pixel[0] : pixel[2];
     }
     return shot;
 }

@@ -401,6 +401,12 @@ Compteur de performance à l'écran (`sokol_debugtext`), départ sur un tronçon
 touches de debug (pause, ralenti, image par image), dessins des collisions, couloirs et
 tronçons, capture d'écran pour les agents, mesure du lag au swipe sur iPhone. Sans
 ImGui ni réglages en direct (choix de l'utilisateur, 2026-12-08).
+**Fait (T1 à T6, 2026-12-09)** : `--perf` / `?perf=1` (compteur, tap à trois doigts,
+mesures des touchers), `--debug` / `?debug=1` (touches `F`, `N`, `[`, `]`, `C`, `L`,
+`T`), `--segment=` / `?segment=`, `--draw=collision,lanes,segments`,
+`--screenshot=… --after=…` (natif Metal : image rendue hors écran, PNG). Lag au swipe :
+reçu en moins de deux images, gel de l'app installée renvoyé à C20. En attente de la
+validation finale de l'utilisateur.
 
 ### C20 — Plateforme et performance
 Pont web (sauvegarde `localStorage`, visibilité de l'onglet, vibration), sauvegarde
@@ -522,7 +528,8 @@ portuaire, campagne, canyon.
   Animal Crossing ou Subway Surfers, pour voir loin sans tout dessiner et donner du
   relief à l'horizon. Se fait dans le shader (vue seulement, sans toucher la
   simulation). Candidats : C16 (ambiance) ou C20 (performance).
-- **Captures d'écran du jeu par l'agent** (constaté en C07 T6, 2026-12-08) : l'agent ne
+- **Captures d'écran du jeu par l'agent** (constaté en C07 T6, 2026-12-08 ; **fait en
+  C19 T5, 2026-12-09** : `--screenshot=chemin --after=3`) : l'agent ne
   peut pas faire de capture de la fenêtre native (pas d'autorisation d'enregistrement
   d'écran) ; il vérifie le rendu par les statistiques du journal seulement. Piste : une
   option `--screenshot=chemin --after=3` qui lit l'image rendue (sokol) et l'écrit en

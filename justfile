@@ -71,15 +71,15 @@ segments *options:
 
 # Format all C++ sources
 fmt:
-    git ls-files --cached --others --exclude-standard '*.cpp' '*.hpp' | xargs clang-format -i
+    git ls-files --cached --others --exclude-standard '*.cpp' '*.hpp' '*.mm' | xargs clang-format -i
 
 # Check formatting without touching files (what CI would run)
 fmt-check:
-    git ls-files --cached --others --exclude-standard '*.cpp' '*.hpp' | xargs clang-format --dry-run --Werror
+    git ls-files --cached --others --exclude-standard '*.cpp' '*.hpp' '*.mm' | xargs clang-format --dry-run --Werror
 
 # Run clang-tidy on our sources (uses the native-debug compile database)
 lint: (compile "native-debug")
-    git ls-files --cached --others --exclude-standard 'engine/*.cpp' 'game/*.cpp' 'app/*.cpp' 'tests/*.cpp' 'tools/*.cpp' \
+    git ls-files --cached --others --exclude-standard 'engine/*.cpp' 'engine/*.mm' 'game/*.cpp' 'app/*.cpp' 'tests/*.cpp' 'tools/*.cpp' \
         | xargs clang-tidy -p build/native-debug --quiet
 
 # Regenerate the 3D models, the silhouettes and catalog.json in assets/
