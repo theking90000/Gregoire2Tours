@@ -43,5 +43,7 @@ private:
 using Buffer   = Resource<sg_buffer, sg_destroy_buffer>;
 using Shader   = Resource<sg_shader, sg_destroy_shader>;
 using Pipeline = Resource<sg_pipeline, sg_destroy_pipeline>;
+using Texture  = Resource<sg_image, sg_destroy_image>;
+using View     = Resource<sg_view, sg_destroy_view>;
 
 } // namespace g2t::gfx

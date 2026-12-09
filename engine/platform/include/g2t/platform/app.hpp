@@ -55,4 +55,8 @@ int run(const WindowConfig& config, Application& app);
 
 [[nodiscard]] f32 aspect_ratio() noexcept;
 
+// Asks the window to close (natively: run() then returns, after the
+// Application's shutdown()). Used by the debug tools' screenshot (C19).
+void quit() noexcept;
+
 } // namespace g2t::platform

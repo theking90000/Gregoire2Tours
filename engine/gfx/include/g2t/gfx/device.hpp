@@ -11,6 +11,8 @@ namespace g2t::gfx {
 // The window's swapchain is never sRGB (platform::run asks for a plain one,
 // checked here): the shaders encode their output themselves, the same way
 // on every backend, so the conversion happens exactly once.
+class RenderTarget;
+
 class Device {
 public:
     Device();
@@ -24,9 +26,10 @@ public:
     // The depth range of the backend's clip space, for projection matrices.
     [[nodiscard]] ClipDepth clip_depth() const noexcept { return clip_depth_; }
 
-    // Starts the frame's pass on the window's swapchain: colour cleared to
-    // `clear` (linear, encoded here), depth cleared to the far plane.
-    void begin_frame(Color clear) noexcept;
+    // Starts the frame's pass on the window's swapchain, or on `target`
+    // (a frame to read back, C19): colour cleared to `clear` (linear,
+    // encoded here), depth cleared to the far plane.
+    void begin_frame(Color clear, const RenderTarget* target = nullptr) noexcept;
     // Ends the pass and submits the frame.
     void end_frame() noexcept;
 

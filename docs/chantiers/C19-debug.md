@@ -106,6 +106,30 @@ Choix faits pendant le chantier :
     monde seedé, après le départ calme, avec ses raccords, partie après partie ; les
     scripts ne sont pas touchés. *Validé par l'utilisateur le 2026-12-08.*
 
+14. **Dessins de debug** (T4) : couleurs en sRGB écrites telles quelles, comme le texte
+    de debug (seule exception à la conversion sRGB du §7 d'`AGENT.md`) ; chaque ligne
+    dessinée pâle à travers la scène puis vive là où elle est visible (deux appels de
+    dessin), pour voir les boîtes cachées dans les tours. Traits d'un pixel (sokol ne
+    fait pas plus épais). Pas de `?draw=` sur le web pour l'instant : `main.ts` ne
+    transmet que les paramètres qu'il connaît et la coque n'était pas à toucher ; les
+    touches `C`, `L`, `T` marchent avec `?debug=1`. *À confirmer par l'utilisateur.*
+15. **Capture d'écran par une image hors écran relue avec Metal** (T5) : l'image de la
+    capture est dessinée dans un `gfx::RenderTarget` identique à la fenêtre (même
+    format, MSAA, profondeur : tous les pipelines s'en servent tels quels), puis copiée
+    par Metal (sous sokol : `sg_mtl_command_queue`, `sg_mtl_query_image_info`, une
+    copie vers un tampon partagé) et écrite en PNG par `stb_image_write` (ajouté par CPM
+    à un commit figé). Choisi plutôt que lire l'image de la fenêtre (sokol la crée en
+    `framebufferOnly`, illisible) : ne dépend ni de la fenêtre ni de l'autorisation
+    d'enregistrement de l'écran. Sur le web (et les autres backends natifs) : option
+    ignorée avec un avertissement. *À confirmer par l'utilisateur.*
+16. **Une partie de capture joue seule** (T5) : avec `--screenshot=`, la partie démarre
+    d'elle-même et **ignore toutes les entrées**, perte de focus comprise (une fenêtre
+    ouverte en arrière-plan mettait le jeu en pause et la capture n'arrivait jamais) ;
+    `--after=` compte les secondes **de vol** (temps de jeu de la simulation, pas
+    l'horloge ; 3 par défaut). Sans pilote, l'avion reste dans le couloir du milieu :
+    au-delà de quelques secondes, ajouter `--invincible` pour ne pas capturer un crash.
+    *À confirmer par l'utilisateur.*
+
 ## Interfaces
 
 À compléter au fil des tâches. Réutilise : `view::RenderStatsLog` (C01),
@@ -211,6 +235,31 @@ Choix faits pendant le chantier :
   argument de `DebugOverlay::draw`. `SceneView::camera_rig()` : la caméra de la
   dernière image.
 
+### Capture d'écran (T5)
+
+- **Options** (natif, Metal) : `--screenshot=build/shot.png --after=3` : après 3 s de
+  vol, l'image rendue est écrite en PNG (taille du framebuffer : 2560×1440 sur un
+  écran Retina en 1280×720 points) et le jeu se ferme ; le chemin est relatif au
+  dossier courant (la racine du dépôt avec `just dev`). La partie démarre seule et
+  ignore les entrées (décision 16). L'image montre ce que demandent les autres
+  options : `--seed`, `--segment`, `--start-km`, `--invincible`, `--draw=`,
+  `--perf`… Journal : `debug: screenshot build/shot.png (2560x1440, after 3.02 s of
+  flight)`, ou `debug: no screenshot: …` en cas d'échec. Sur le web : ignorée, avec
+  un avertissement.
+- Exemples (pour un agent, qui regarde ensuite l'image) :
+  `just dev --seed=1 --screenshot=build/shot.png --after=3` ;
+  `just dev --seed=1 --screenshot=build/shot-draw.png --after=3 --draw=collision,lanes,segments` ;
+  `just dev --seed=1 --invincible --segment=gate-carrier --screenshot=build/shot-gate.png --after=8 --draw=collision,segments`.
+- `gfx::RenderTarget` (`g2t/gfx/render_target.hpp`) : image hors écran identique à
+  celle de la fenêtre ; `device.begin_frame(clear, &target)` dessine dedans, puis,
+  après `device.end_frame()`, `target.read()` → `std::expected<Screenshot, std::string>`
+  (attend le GPU). `RenderTarget::can_read()` : vrai avec Metal seulement. Alloue ses
+  images : à créer pour une capture, pas à chaque image.
+- `gfx::Screenshot` (largeur, hauteur, RGB 8 bits, ligne du haut d'abord) et
+  `gfx::write_png(chemin, image)` → `std::expected<void, std::string>`.
+- `platform::quit()` (`g2t/platform/app.hpp`) : ferme la fenêtre (`run()` revient après
+  `shutdown()`).
+
 ### Mesures du lag au swipe (T3)
 
 Avec `--perf` / `?perf=1`, trois lignes de plus sous le compteur (« dernier / pire » ;
@@ -304,7 +353,7 @@ d'accueil) ne se désactive pas depuis une page web.
 - [x] T4 — **Dessins de debug** : boîtes de collision, couloirs, limites et noms des
   tronçons, chacun activable (`C`, `L`, `T`, ou `--draw=`). *(critère : visible en jeu,
   rien quand c'est éteint)*
-- [ ] T5 — **Capture d'écran** pour les agents (`--screenshot`, `--after`).
+- [x] T5 — **Capture d'écran** pour les agents (`--screenshot`, `--after`).
   *(critère : `just dev --seed=1 --screenshot=build/shot.png --after=3` écrit une image
   correcte)*
 - [ ] ⏸ **Pause : validation par l'utilisateur.**
@@ -371,3 +420,19 @@ d'accueil) ne se désactive pas depuis une page web.
   saut de `#N`). Gardé : canvas à la hauteur de l'écran dans l'app installée
   (classe `standalone`) ; `?touchfix=`, son menu et les pistes `prevent` / `fixed`
   retirés. Reste : T4 (dessins de debug), T5, pause, T6.
+- 2026-12-09 — T4 et T5 faits. Dessins de debug (`--draw=collision,lanes,segments`,
+  touches `C`, `L`, `T` avec `--debug`) : boîtes de collision de la simulation, couloirs
+  et hauteur de vol, portiques et noms des tronçons ; petit rendu de lignes dans `gfx`.
+  Capture d'écran (`--screenshot=… --after=…`) par une image hors écran relue avec
+  Metal, PNG par `stb_image_write` ; vérifiée par l'agent sur trois captures (scène
+  seule, trois couches, `gate-carrier` avec collisions et tronçons). Reste : la pause ⏸
+  (l'utilisateur regarde les captures et essaie les touches), puis T6 (documentation :
+  `AGENT.md` §1, §9 avec `--draw`, `--screenshot`, `--after` et `C`/`L`/`T`, roadmap ;
+  `?draw=` sur le web si voulu). Décisions 14 à 16 à confirmer. Pièges : une partie
+  sans entrée ne démarre pas (phase « prêt ») et une perte de focus la met en pause :
+  la capture n'arrivait jamais quand la fenêtre s'ouvrait en arrière-plan (d'où la
+  décision 16) ; sokol crée l'image de la fenêtre en `framebufferOnly` (illisible) ; la
+  lecture Metal est dans un fichier Objective-C++ (`read_metal.mm`, compilé seulement
+  avec Metal, hors `just fmt` / `just lint` qui ne voient que `*.cpp` / `*.hpp`) ; les
+  traits de sokol font un pixel, fins sur Retina ; au loin, les noms des tronçons
+  s'empilaient (une étiquette trop proche d'une plus proche est omise).

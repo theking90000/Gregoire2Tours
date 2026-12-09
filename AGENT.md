@@ -67,7 +67,7 @@ Restent à créer, selon §3–4 : `audio`, `ui`. Un module se crée en ajoutant
 | Shaders | GLSL annoté, écrit **une seule fois**, cross-compilé par **`sokol-shdc`** (WGSL, GLSL ES, MSL, HLSL) |
 | Modèles 3D | glTF binaire (`.glb`), chargé par **cgltf**, géométrie compressée **meshopt** |
 | Audio | `sokol_audio` / miniaudio |
-| Debug UI | texte à l'écran par `sokol_debugtext`, options de lancement et touches (pas d'ImGui, voir C19) |
+| Debug UI | texte à l'écran par `sokol_debugtext`, options de lancement et touches (pas d'ImGui, voir C19) ; captures d'écran en PNG par **stb_image_write** |
 | Tests | doctest |
 | Build | **CMake + Ninja**, `CMakePresets.json`, dépendances via **CPM.cmake** à des commits figés |
 | Lanceur de tâches | **just** (`justfile`) |
@@ -237,6 +237,7 @@ appelant.
 | Lignes de couleur dans la scène 3D pour le debug (C19) : liste de lignes et de boîtes de la frame, sans allocation, dépassement compté (`gfx::LineList`, `LineVertex`) ; rendu par la primitive lignes de sokol, pâle à travers tout puis vif là où rien n'est devant (`gfx::LineRenderer`, shader `shaders/lines.glsl`) | `g2t/gfx/line_list.hpp`, `g2t/gfx/line_renderer.hpp` |
 | Où un point (relatif à la caméra) apparaît à l'écran, normalisé depuis le haut à gauche (`gfx::project`) | `g2t/gfx/camera.hpp` |
 | Dessins de debug (C19) : boîtes de collision de l'avion et des obstacles (mêmes formes que la simulation), couloirs et hauteur de vol au-dessus du sol, entrées des tronçons et leurs noms à l'écran (`view::DebugScene`, `DebugLayers`, `parse_debug_layers`, `debug_colors`) ; texte posé n'importe où à l'écran (`view::ScreenText`, dernier argument de `DebugOverlay::draw`) ; caméra de la dernière image (`SceneView::camera_rig`) | `g2t/view/debug_scene.hpp`, `g2t/view/debug_overlay.hpp`, `g2t/view/scene_view.hpp` |
+| Image rendue hors écran comme celle de la fenêtre (même format, MSAA, profondeur), relue sur le CPU (Metal pour l'instant : `RenderTarget::can_read`) ; écriture PNG (`gfx::RenderTarget`, `Screenshot`, `write_png`, `Device::begin_frame(clear, &target)`, C19) ; fermer la fenêtre (`platform::quit`) | `g2t/gfx/render_target.hpp`, `g2t/platform/app.hpp` |
 | Tap à plusieurs doigts, et appuis à plusieurs doigts tenus loin des contrôles du jeu (`input::MultiTap`) | `g2t/input/multi_tap.hpp` |
 | Mesures des touchers (C19 T3) : du doigt posé au geste, attente jusqu'à l'image, paquets d'événements par image, pertes de focus (`input::TouchTiming`, `TouchReading`) ; ce que fait la page web autour (retard de livraison des touchers, défilements, visual viewport, app installée : `platform::watch_page`, `read_page`, `PageReadings`) | `g2t/input/touch_timing.hpp`, `g2t/platform/page.hpp` |
 | Une ligne de texte formatée sans allocation (`view::TextLine`, `text_line`) | `g2t/view/debug_overlay.hpp` |

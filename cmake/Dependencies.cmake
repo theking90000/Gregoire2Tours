@@ -110,6 +110,25 @@ add_library(meshoptimizer STATIC
     ${meshoptimizer_SOURCE_DIR}/src/vertexfilter.cpp)
 target_include_directories(meshoptimizer SYSTEM PUBLIC ${meshoptimizer_SOURCE_DIR}/src)
 
+# ---------------------------------------------------------------- stb_image_write
+
+# PNG writer for the screenshots of the debug tools (engine/gfx, C19).
+# Header-only: one translation unit holds the implementation.
+CPMAddPackage(
+    NAME stb
+    GITHUB_REPOSITORY nothings/stb
+    GIT_TAG 6b5799bae8a1fe3792691ef4b72ae26434c3e799 # 2026-11-19
+    DOWNLOAD_ONLY YES)
+
+set(_stb_impl ${CMAKE_BINARY_DIR}/stb/stb_image_write_impl.c)
+file(CONFIGURE OUTPUT ${_stb_impl} CONTENT [[
+#define STB_IMAGE_WRITE_IMPLEMENTATION
+#include "stb_image_write.h"
+]])
+
+add_library(stb_image_write STATIC ${_stb_impl})
+target_include_directories(stb_image_write SYSTEM PUBLIC ${stb_SOURCE_DIR})
+
 # ---------------------------------------------------------------- yyjson
 
 # JSON reader for the asset catalog (engine/assets). cgltf's embedded jsmn

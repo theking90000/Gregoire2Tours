@@ -178,4 +178,8 @@ f32 aspect_ratio() noexcept {
     return sapp_widthf() / sapp_heightf();
 }
 
+void quit() noexcept {
+    sapp_request_quit();
+}
+
 } // namespace g2t::platform

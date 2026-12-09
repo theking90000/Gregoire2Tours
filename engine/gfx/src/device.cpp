@@ -1,6 +1,7 @@
 #include <g2t/core/assert.hpp>
 #include <g2t/core/log.hpp>
 #include <g2t/gfx/device.hpp>
+#include <g2t/gfx/render_target.hpp>
 
 #include <sokol_app.h>
 #include <sokol_gfx.h>
@@ -60,7 +61,7 @@ Device::~Device() {
     sg_shutdown();
 }
 
-void Device::begin_frame(Color clear) noexcept {
+void Device::begin_frame(Color clear, const RenderTarget* target) noexcept {
     sg_pass     pass{};
     const Color encoded               = encode_srgb(clear);
     pass.action.colors[0].load_action = SG_LOADACTION_CLEAR;
@@ -70,7 +71,15 @@ void Device::begin_frame(Color clear) noexcept {
     pass.action.depth.load_action  = SG_LOADACTION_CLEAR;
     pass.action.depth.store_action = SG_STOREACTION_DONTCARE;
     pass.action.depth.clear_value  = 1.0f;
-    pass.swapchain                 = sglue_swapchain();
+    if (target == nullptr) {
+        pass.swapchain = sglue_swapchain();
+    } else {
+        pass.attachments = target->attachments();
+        // With MSAA only the resolved image is kept.
+        if (target->multisampled()) {
+            pass.action.colors[0].store_action = SG_STOREACTION_DONTCARE;
+        }
+    }
     sg_begin_pass(&pass);
 }
 

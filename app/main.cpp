@@ -6,6 +6,7 @@
 #include <g2t/core/time_control.hpp>
 #include <g2t/gfx/device.hpp>
 #include <g2t/gfx/line_renderer.hpp>
+#include <g2t/gfx/render_target.hpp>
 #include <g2t/input/event.hpp>
 #include <g2t/input/multi_tap.hpp>
 #include <g2t/input/touch_timing.hpp>
@@ -72,6 +73,11 @@ struct Options {
     std::string segment;
     // The debug drawings shown from the start (C19): `--draw=collision,lanes`.
     view::DebugLayers draw;
+    // A screenshot of the game (C19, for agents): the frame rendered after
+    // `after` seconds of flight is written to this PNG file, then the game
+    // quits. The game starts by itself.
+    std::string screenshot;
+    f64         after = 3.0;
 };
 
 // The debug keys (C19), shown with --debug. [ and ] are physical keys: ^
@@ -116,11 +122,37 @@ template <typename T>
     return (static_cast<u64>(device()) << 32u) ^ static_cast<u64>(device());
 }
 
+// The options of the debug tools' pictures (C19): --draw=, --screenshot=,
+// --after=. False when `argument` is none of them.
+bool parse_capture_option(std::string_view argument, Options& options) noexcept {
+    constexpr std::string_view kDraw     = "--draw=";
+    constexpr std::string_view kShot     = "--screenshot=";
+    constexpr std::string_view kAfter    = "--after=";
+    constexpr f64              kMaxAfter = 3600.0;
+    if (argument.starts_with(kDraw)) {
+        if (const auto layers = view::parse_debug_layers(argument.substr(kDraw.size()))) {
+            options.draw = *layers;
+        } else {
+            log::warning("options: ignored {} (collision, lanes, segments)", argument);
+        }
+    } else if (argument.starts_with(kShot)) {
+        options.screenshot = argument.substr(kShot.size());
+    } else if (argument.starts_with(kAfter)) {
+        if (const auto after = parse_number(argument, kAfter, 0.0, kMaxAfter)) {
+            options.after = *after;
+        } else {
+            log::warning("options: ignored {} (seconds, 0 to {:.0f})", argument, kMaxAfter);
+        }
+    } else {
+        return false;
+    }
+    return true;
+}
+
 [[nodiscard]] Options parse_options(std::span<char* const> arguments) noexcept {
     constexpr std::string_view kStartKm = "--start-km=";
     constexpr std::string_view kSeed    = "--seed=";
     constexpr std::string_view kSegment = "--segment=";
-    constexpr std::string_view kDraw    = "--draw=";
     constexpr f64              kMaxKm   = 100'000.0; // well past any real flight
     Options                    options;
     // The first argument is the program.
@@ -132,12 +164,8 @@ template <typename T>
             options.perf = true;
         } else if (argument == "--debug") {
             options.debug = true;
-        } else if (argument.starts_with(kDraw)) {
-            if (const auto layers = view::parse_debug_layers(argument.substr(kDraw.size()))) {
-                options.draw = *layers;
-            } else {
-                log::warning("options: ignored {} (collision, lanes, segments)", argument);
-            }
+        } else if (parse_capture_option(argument, options)) {
+            // --draw=, --screenshot=, --after=
         } else if (argument.starts_with(kSegment)) {
             options.segment = argument.substr(kSegment.size());
         } else if (argument.starts_with(kSeed)) {
@@ -227,6 +255,15 @@ public:
     }
 
     void init() override {
+        if (!options_.screenshot.empty()) {
+            if (gfx::RenderTarget::can_read()) {
+                log::info("debug: screenshot to {} after {:.1f} s of flight, then quit",
+                          options_.screenshot, options_.after);
+            } else {
+                log::warning("options: --screenshot ignored (not supported here yet)");
+                options_.screenshot.clear();
+            }
+        }
         graphics_.emplace(options_.perf || options_.debug || options_.draw.any(),
                           options_.debug || options_.draw.any());
         if (options_.perf) {
@@ -260,6 +297,11 @@ public:
             }
             if (debug_input(event)) {
                 continue; // the debug tools' own: never a game command
+            }
+            if (!options_.screenshot.empty()) {
+                // A screenshot's game plays alone: a click, or the window
+                // losing the focus (a pause), would change or stop it.
+                continue;
             }
             const auto command = controls_.feed(event);
             if (command && options_.perf) {
@@ -318,7 +360,13 @@ private:
         Graphics& graphics = *graphics_;
         // Before the pass: models that arrived go to the GPU.
         graphics.scene.update(library_);
-        graphics.device.begin_frame(graphics.scene.clear_color());
+        // The screenshot's frame is drawn off screen, to be read back.
+        std::optional<gfx::RenderTarget> capture;
+        if (screenshot_due()) {
+            const Vec2 size = platform::framebuffer_size();
+            capture.emplace(graphics.device, static_cast<i32>(size.x), static_cast<i32>(size.y));
+        }
+        graphics.device.begin_frame(graphics.scene.clear_color(), capture ? &*capture : nullptr);
         // The first screen waits for the essential assets.
         std::span<const view::ScreenText> labels;
         if (game_ && world_) {
@@ -337,6 +385,30 @@ private:
         }
         draw_overlay(graphics.scene, graphics.debug_overlay, labels);
         graphics.device.end_frame();
+        if (capture) {
+            save_screenshot(*capture);
+        }
+    }
+
+    // The screenshot (C19): once the game has flown `--after` seconds.
+    [[nodiscard]] bool screenshot_due() const noexcept {
+        return !options_.screenshot.empty() && !screenshot_taken_ && game_ &&
+               game_->simulation().current().play_time >= options_.after;
+    }
+
+    void save_screenshot(const gfx::RenderTarget& target) {
+        screenshot_taken_   = true;
+        const Seconds flown = game_ ? game_->simulation().current().play_time : 0.0;
+        auto          image = target.read();
+        if (!image) {
+            log::error("debug: no screenshot: {}", image.error());
+        } else if (const auto written = gfx::write_png(options_.screenshot, *image); !written) {
+            log::error("debug: no screenshot: {}", written.error());
+        } else {
+            log::info("debug: screenshot {} ({}x{}, after {:.2f} s of flight)", options_.screenshot,
+                      image->width, image->height, flown);
+        }
+        platform::quit();
     }
 
     // The debug drawings (C19) over the scene; their labels, for the
@@ -559,6 +631,10 @@ private:
                       sim::CollisionSettings{.plane_box = shapes_->plane_box},
                       rules::RulesSettings{.invincible = options_.invincible},
                       options_.start_km * 1000.0);
+        if (!options_.screenshot.empty()) {
+            // Nobody will press a key: the game starts by itself.
+            static_cast<void>(game_->push({.command = sim::Command::Action, .time = 0.0}));
+        }
     }
 
     // The crash animation's progress for the view.
@@ -624,7 +700,8 @@ private:
     u64                           frames_     = 0; // drawn so far: a frozen screen shows a jump
     bool                          perf_shown_ = options_.perf;
     TimeControl                   time_;
-    view::DebugLayers             layers_ = options_.draw; // the debug drawings on
+    view::DebugLayers             layers_           = options_.draw; // the debug drawings on
+    bool                          screenshot_taken_ = false;
     std::optional<Seconds>        last_frame_start_;
 
     platform::FileLoader    files_;
