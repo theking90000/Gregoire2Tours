@@ -150,7 +150,7 @@ besoin (pas forcément terminés).
 | C16 | Direction artistique et biomes | C01, C02 | À planifier | — |
 | C17 | Audio | — | À planifier | — |
 | C18 | Effets et sensations (« juice ») | C01, C04 | À planifier | — |
-| C19 | Outils de debug | C01 | En cours | [C19](chantiers/C19-debug.md) |
+| C19 | Outils de debug | C01 | Terminé | [C19](chantiers/C19-debug.md) |
 | C20 | Plateforme et performance | — | À planifier | — |
 | C21 | Affichage bord à bord et zones sûres | C03 | Terminé | [C21](chantiers/C21-bord-a-bord.md) |
 | C22 | Atelier de modèles 3D | C02 | Terminé | [C22](chantiers/C22-atelier-modeles.md) |
@@ -449,7 +449,10 @@ temporaire. C16 et C15 s'en serviront.
 | **J4 — Le jeu complet** | Interface, menus, HUD, progression, sauvegarde | C12, C13, C14, C20 |
 | **J5 — Contenu** | Boutique, avions et livrées, missions, autres biomes | C15, C11 (reste), C16 (autres biomes) |
 
-Jalon courant : **J1**. Ordre dans J1 : **C04** (il apporte aussi la bibliothèque
+J1 terminé le 2026-12-09 (C19 était le dernier chantier). Jalon courant : **J2** ; ordre
+proposé, à valider : C08 → C09 → C16 (1 biome).
+
+Ordre suivi dans J1 : **C04** (il apporte aussi la bibliothèque
 mathématique dont tout le reste a besoin) → C03 → C21 → C02 → C22 → C01 → C05 → C06 → C07 (base)
 → C19 (base). Les biomes (C16) attendent J2 : on habille le monde une fois qu'on sait
 que le jeu est agréable à jouer.

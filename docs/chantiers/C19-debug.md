@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| En cours | J1 (base) | C01 (rendu), C06 (règles), C07 (monde) |
+| Terminé | J1 (base) | C01 (rendu), C06 (règles), C07 (monde) |
 
 ## Objectif
 
@@ -457,3 +457,4 @@ d'accueil) ne se désactive pas depuis une page web.
   `just fmt`, `fmt-check` et `lint` couvrent désormais aussi les fichiers `*.mm`
   (`read_metal.mm`). Reste : la validation finale par l'utilisateur (statut
   « Terminé »).
+- 2026-12-09 — Validé par l'utilisateur : chantier **Terminé**. Dernier chantier de J1.
