@@ -2,6 +2,7 @@
 #include <g2t/gfx/camera.hpp>
 #include <g2t/view/debug_scene.hpp>
 
+#include <algorithm>
 #include <cmath>
 
 namespace g2t::view {
@@ -25,6 +26,10 @@ constexpr f64 kMetreMark = 100.0;
 [[nodiscard]] bool on_screen(Vec2 position) noexcept {
     return position.x >= 0.0f && position.x <= 1.0f && position.y >= 0.0f && position.y <= 1.0f;
 }
+
+// Far away, the segments' labels pile up: a label this close (normalized
+// screen) to an earlier, nearer one is left out.
+constexpr Vec2 kLabelRoom{0.2f, 0.03f};
 
 } // namespace
 
@@ -138,16 +143,22 @@ void DebugScene::lanes(const world::World& world, const sim::Lanes& lanes, f64 p
 
 void DebugScene::segments(const world::World& world, const sim::Lanes& lanes, f64 plane_z,
                           Vec3d eye, const Mat4& view_projection) noexcept {
-    const f64  from  = plane_z - kBehind;
-    const f64  to    = plane_z + kSegmentsAhead;
-    const auto edge  = static_cast<f64>(grid_edge(lanes));
-    const auto top   = static_cast<f64>(lanes.upper_height + kGateAbove);
+    const f64  from    = plane_z - kBehind;
+    const f64  to      = plane_z + kSegmentsAhead;
+    const auto edge    = static_cast<f64>(grid_edge(lanes));
+    const auto top     = static_cast<f64>(lanes.upper_height + kGateAbove);
+    const auto crowded = [&](Vec2 position) {
+        return std::ranges::any_of(labels(), [&](const ScreenText& other) {
+            return std::fabs(other.position.x - position.x) < kLabelRoom.x &&
+                   std::fabs(other.position.y - position.y) < kLabelRoom.y;
+        });
+    };
     const auto label = [&](f64 z, const TextLine& text, u32 rgb) {
         if (label_count_ == labels_.size()) {
             return;
         }
         const auto position = gfx::project(view_projection, relative_to({edge, top, z}, eye));
-        if (position && on_screen(*position)) {
+        if (position && on_screen(*position) && !crowded(*position)) {
             texts_.at(label_count_)  = text;
             labels_.at(label_count_) = {
                 .position = *position,
