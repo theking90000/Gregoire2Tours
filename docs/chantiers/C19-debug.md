@@ -165,6 +165,52 @@ Choix faits pendant le chantier :
   variantes des modèles.
 - `input::Key::LeftBracket`, `RightBracket` (touches physiques `[` et `]`).
 
+### Dessins de debug (T4)
+
+- **Option** : `--draw=collision,lanes,segments` (un ou plusieurs, séparés par des
+  virgules ; nom inconnu : avertissement au journal, option ignorée) les allume dès le
+  départ, pour les captures. Avec `--debug`, les touches `C` (boîtes de collision),
+  `L` (couloirs) et `T` (tronçons) les allument ou les éteignent ; la ligne d'aide
+  devient `F pause  [ ] speed  N next  C boxes  L lanes  T segments`. Sur le web,
+  pas de `?draw=` : `main.ts` ne transmet que les paramètres qu'il connaît (à ajouter
+  en T6 ou plus tard si besoin) ; les touches marchent avec `?debug=1`.
+- **Ce qu'on voit** :
+  - `C` : la boîte de l'avion (cyan) et les boîtes de chaque obstacle (rouge), de
+    60 m derrière l'avion à 900 m devant ; ce sont les boîtes de la simulation
+    (`Environment` : `gather` du monde et `ShapeTable`), placées à la même position
+    interpolée que la scène ;
+  - `L` : les bords des trois couloirs au niveau du sol de vol (bleu), un trait en
+    travers tous les 100 m (fixe dans le monde : on voit défiler), et la hauteur de
+    vol au-dessus du sol de chaque couloir (vert : rues, rampes, toits, marches), de
+    60 m derrière à 600 m devant ;
+  - `T` : un trait gris au sol au début de chaque bloc (son raccord), un portique
+    jaune au-dessus de la grille à la première rangée de son tronçon, et en haut à
+    gauche du portique `famille variante dN` (difficulté), ou `lead-in` / `rest` ;
+    jusqu'à 1 400 m devant.
+  - Chaque ligne est dessinée deux fois : pâle à travers tout (on voit ce qui est
+    caché), puis vive là où rien n'est devant.
+- Rien n'est créé sans `--debug` ni `--draw=` (ni tampon, ni pipeline), et rien n'est
+  construit ni dessiné quand les trois couches sont éteintes.
+- `gfx::LineList` (`g2t/gfx/line_list.hpp`) : lignes de la frame, sans allocation
+  (capacité fixe, dépassement compté puis écrit au journal) ; `line(a, b, 0xRRGGBB)`,
+  `box(Box, 0xRRGGBB)`, positions relatives à la caméra, couleurs en sRGB.
+- `gfx::LineRenderer` (`g2t/gfx/line_renderer.hpp`, shader `shaders/lines.glsl`) :
+  `draw(camera, lines)` dans la passe, après la scène (il lit sa profondeur) ; deux
+  appels de dessin, un tampon de sommets écrit une fois par frame.
+- `gfx::project(view_projection, point)` (`g2t/gfx/camera.hpp`) : où un point relatif
+  à la caméra apparaît à l'écran, normalisé (0 à 1 depuis le haut à gauche), ou rien
+  s'il est derrière.
+- `view::DebugScene` (`g2t/view/debug_scene.hpp`) : construit les lignes et les
+  étiquettes sur le CPU (testé sans GPU) :
+  `debug.build(layers, game.simulation(), blend, world, scene.camera_rig(), device.clip_depth())`,
+  puis `line_renderer.draw(rig.camera, debug.lines())` et `debug.labels()` →
+  `DebugOverlay::draw(..., labels)`. `DebugLayers` (`collision`, `lanes`,
+  `segments`), `parse_debug_layers("collision,lanes")`, couleurs dans
+  `view::debug_colors`.
+- `view::ScreenText` : texte posé n'importe où à l'écran (position normalisée), dernier
+  argument de `DebugOverlay::draw`. `SceneView::camera_rig()` : la caméra de la
+  dernière image.
+
 ### Mesures du lag au swipe (T3)
 
 Avec `--perf` / `?perf=1`, trois lignes de plus sous le compteur (« dernier / pire » ;
@@ -255,7 +301,7 @@ d'accueil) ne se désactive pas depuis une page web.
   swipant) ; si la page bouge, corriger la coque web (`touch-action`,
   `overscroll-behavior`…) ; sinon, noter la cause pour C20. *(critère : mesure faite et
   expliquée)*
-- [ ] T4 — **Dessins de debug** : boîtes de collision, couloirs, limites et noms des
+- [x] T4 — **Dessins de debug** : boîtes de collision, couloirs, limites et noms des
   tronçons, chacun activable (`C`, `L`, `T`, ou `--draw=`). *(critère : visible en jeu,
   rien quand c'est éteint)*
 - [ ] T5 — **Capture d'écran** pour les agents (`--screenshot`, `--after`).

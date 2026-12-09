@@ -66,9 +66,18 @@ template <typename... Args>
 // framebuffer pixels per point: about 12 points a glyph, whole pixels.
 [[nodiscard]] f32 debug_text_scale(f32 pixel_scale) noexcept;
 
+// Text placed anywhere on the screen: `position` normalized (0 to 1 from the
+// top left, like platform::safe_rect()), the text's top-left corner.
+struct ScreenText {
+    Vec2             position;
+    std::string_view text;
+    u32              rgb = gfx::DebugText::kWhite;
+};
+
 // The debug tools' text over the frame (C19): the performance counter in the
 // top-left corner of the safe area, then other lines (the debug keys' help
-// and state) under it. Created only when a debug option asks for it.
+// and state) under it; and labels anywhere (the debug drawings' names of
+// the segments). Created only when a debug option asks for it.
 //
 //     overlay.draw(&scene.stats().live(), lines, platform::safe_rect(),
 //                  platform::framebuffer_size(), platform::pixel_scale());
@@ -77,9 +86,10 @@ public:
     explicit DebugOverlay(const gfx::Device& device) : text_(device) {}
 
     // Inside the frame's pass, after the scene. `perf`: the counter's
-    // readings, or null to hide it.
+    // readings, or null to hide it. `labels` are drawn first, under the
+    // lines.
     void draw(const RenderLive* perf, std::span<const std::string_view> lines, Rect safe,
-              Vec2 framebuffer, f32 pixel_scale) noexcept;
+              Vec2 framebuffer, f32 pixel_scale, std::span<const ScreenText> labels = {}) noexcept;
 
 private:
     gfx::DebugText text_;

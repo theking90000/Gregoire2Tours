@@ -4,6 +4,8 @@
 #include <g2t/core/math/scalar.hpp>
 #include <g2t/core/math/vec.hpp>
 
+#include <optional>
+
 namespace g2t::gfx {
 
 // A perspective camera at the origin: what it looks at is placed relative
@@ -27,5 +29,17 @@ struct Camera {
         return projection(depth) * view();
     }
 };
+
+// Where `point` (camera-relative) shows on the screen, normalized: 0 to 1
+// from the left and from the top (like platform::safe_rect()); nullopt when
+// it is behind the camera. Points outside the picture give values outside
+// [0, 1]. The same in every clip depth convention.
+[[nodiscard]] inline std::optional<Vec2> project(const Mat4& view_projection, Vec3 point) noexcept {
+    const Vec4 clip = view_projection * Vec4{point.x, point.y, point.z, 1.0f};
+    if (clip.w <= 0.0f) {
+        return std::nullopt;
+    }
+    return Vec2{0.5f + 0.5f * clip.x / clip.w, 0.5f - 0.5f * clip.y / clip.w};
+}
 
 } // namespace g2t::gfx

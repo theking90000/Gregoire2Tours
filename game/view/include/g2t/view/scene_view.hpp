@@ -77,6 +77,9 @@ public:
     // What the frames drew and how long they took (C19's counter reads it).
     [[nodiscard]] const RenderStatsLog& stats() const noexcept { return stats_; }
 
+    // The camera of the last render() (C19's debug drawings use it).
+    [[nodiscard]] const CameraRig& camera_rig() const noexcept { return rig_; }
+
 private:
     void add(ModelRef model, Vec3d position, Quat rotation, Vec3d eye, f32 stretch = 1.0f) noexcept;
     void add_world(const world::World& world, f64 plane_z, Vec3d eye) noexcept;
@@ -93,6 +96,7 @@ private:
 
     PlaneAttitude          attitude_;
     RunnerCamera           camera_;
+    CameraRig              rig_;
     std::optional<Seconds> last_play_time_; // the animations' clock
     std::optional<u32>     edge_bumps_;     // seen so far: a new one shakes the camera
     std::optional<u32>     side_bumps_;     // the same against obstacles (C06)

@@ -234,6 +234,9 @@ appelant.
 | Modèles de la `Library` sur le GPU : silhouette d'abord, vrai modèle à son arrivée, quelques envois par frame (`view::ModelCache`, `find(id, variante)` → `ModelRef`) ; envoi vers `gfx::MeshStore` sans conversion (`StoreUploader`) | `g2t/view/model_cache.hpp` |
 | Statistiques de rendu au journal toutes les 5 s (images/s, temps de frame, appels de dessin, objets, triangles ; alerte au-delà du budget) (`view::RenderStatsLog`, `RenderSummary`) ; relevés en direct pour un compteur à l'écran (`live()`, `RenderLive` : images/s, pire image des 5 dernières secondes) | `g2t/view/render_stats.hpp` |
 | Texte de debug à l'écran, police pixel, trois backends (`gfx::DebugText`, C19) ; compteur de performance et lignes d'aide dans la zone sûre (`view::DebugOverlay`, `format_perf`, `debug_text_scale`) | `g2t/gfx/debug_text.hpp`, `g2t/view/debug_overlay.hpp` |
+| Lignes de couleur dans la scène 3D pour le debug (C19) : liste de lignes et de boîtes de la frame, sans allocation, dépassement compté (`gfx::LineList`, `LineVertex`) ; rendu par la primitive lignes de sokol, pâle à travers tout puis vif là où rien n'est devant (`gfx::LineRenderer`, shader `shaders/lines.glsl`) | `g2t/gfx/line_list.hpp`, `g2t/gfx/line_renderer.hpp` |
+| Où un point (relatif à la caméra) apparaît à l'écran, normalisé depuis le haut à gauche (`gfx::project`) | `g2t/gfx/camera.hpp` |
+| Dessins de debug (C19) : boîtes de collision de l'avion et des obstacles (mêmes formes que la simulation), couloirs et hauteur de vol au-dessus du sol, entrées des tronçons et leurs noms à l'écran (`view::DebugScene`, `DebugLayers`, `parse_debug_layers`, `debug_colors`) ; texte posé n'importe où à l'écran (`view::ScreenText`, dernier argument de `DebugOverlay::draw`) ; caméra de la dernière image (`SceneView::camera_rig`) | `g2t/view/debug_scene.hpp`, `g2t/view/debug_overlay.hpp`, `g2t/view/scene_view.hpp` |
 | Tap à plusieurs doigts, et appuis à plusieurs doigts tenus loin des contrôles du jeu (`input::MultiTap`) | `g2t/input/multi_tap.hpp` |
 | Mesures des touchers (C19 T3) : du doigt posé au geste, attente jusqu'à l'image, paquets d'événements par image, pertes de focus (`input::TouchTiming`, `TouchReading`) ; ce que fait la page web autour (retard de livraison des touchers, défilements, visual viewport, app installée : `platform::watch_page`, `read_page`, `PageReadings`) | `g2t/input/touch_timing.hpp`, `g2t/platform/page.hpp` |
 | Une ligne de texte formatée sans allocation (`view::TextLine`, `text_line`) | `g2t/view/debug_overlay.hpp` |
@@ -405,6 +408,9 @@ private:
   - **Positions relatives à la caméra**, caméra à l'origine (voir `Vec3d` en §5) ; le
     fragment shader peut tourner en demi-précision sur téléphone (`mediump`) : les
     distances y sont ramenées vers 1 (divisées par la fin du brouillard).
+- **Lignes de debug** (`shaders/lines.glsl`, C19) : seule exception à la règle sRGB,
+  leurs couleurs sont données en sRGB (comme le texte de debug) et écrites telles
+  quelles, sans éclairage, brouillard ni `encode_output`.
 - **Rendu de qualité moteur de jeu** (demandé par l'utilisateur) : couleurs et lumière
   en linéaire, conversion sRGB une seule fois en sortie ; frustum culling et
   regroupement par modèle/pipeline ; aucune allocation par frame, tampons GPU de

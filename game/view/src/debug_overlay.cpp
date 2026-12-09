@@ -40,13 +40,17 @@ f32 debug_text_scale(f32 pixel_scale) noexcept {
 }
 
 void DebugOverlay::draw(const RenderLive* perf, std::span<const std::string_view> lines, Rect safe,
-                        Vec2 framebuffer, f32 pixel_scale) noexcept {
-    if (perf == nullptr && lines.empty()) {
+                        Vec2 framebuffer, f32 pixel_scale,
+                        std::span<const ScreenText> labels) noexcept {
+    if (perf == nullptr && lines.empty() && labels.empty()) {
         return;
     }
     text_.begin(framebuffer, debug_text_scale(pixel_scale));
     const f32 glyph = text_.glyph();
     const f32 line  = glyph * 1.5f;
+    for (const ScreenText& label : labels) {
+        text_.text(label.position * framebuffer, label.text, label.rgb);
+    }
     // Half a glyph inside the safe area: clear of the rounded corners.
     Vec2 at = Vec2{safe.min.x * framebuffer.x, safe.min.y * framebuffer.y} +
               Vec2{glyph * 0.5f, glyph * 0.5f};

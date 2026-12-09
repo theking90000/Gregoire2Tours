@@ -5,6 +5,7 @@
 #include <g2t/core/log.hpp>
 #include <g2t/core/time_control.hpp>
 #include <g2t/gfx/device.hpp>
+#include <g2t/gfx/line_renderer.hpp>
 #include <g2t/input/event.hpp>
 #include <g2t/input/multi_tap.hpp>
 #include <g2t/input/touch_timing.hpp>
@@ -18,6 +19,7 @@
 #include <g2t/sim/simulation.hpp>
 #include <g2t/view/collision_shapes.hpp>
 #include <g2t/view/debug_overlay.hpp>
+#include <g2t/view/debug_scene.hpp>
 #include <g2t/view/scene_view.hpp>
 #include <g2t/world/segment.hpp>
 #include <g2t/world/world.hpp>
@@ -68,11 +70,13 @@ struct Options {
     // Plays this segment of the world again and again (C19), e.g.
     // `gate-carrier`.
     std::string segment;
+    // The debug drawings shown from the start (C19): `--draw=collision,lanes`.
+    view::DebugLayers draw;
 };
 
 // The debug keys (C19), shown with --debug. [ and ] are physical keys: ^
 // and $ on an AZERTY keyboard.
-constexpr std::string_view kDebugHelp = "F pause  [ ] speed  N next frame";
+constexpr std::string_view kDebugHelp = "F pause  [ ] speed  N next  C boxes  L lanes  T segments";
 
 // `argument`'s value after `prefix`, if it is a number in [low, high].
 template <typename T>
@@ -116,6 +120,7 @@ template <typename T>
     constexpr std::string_view kStartKm = "--start-km=";
     constexpr std::string_view kSeed    = "--seed=";
     constexpr std::string_view kSegment = "--segment=";
+    constexpr std::string_view kDraw    = "--draw=";
     constexpr f64              kMaxKm   = 100'000.0; // well past any real flight
     Options                    options;
     // The first argument is the program.
@@ -127,6 +132,12 @@ template <typename T>
             options.perf = true;
         } else if (argument == "--debug") {
             options.debug = true;
+        } else if (argument.starts_with(kDraw)) {
+            if (const auto layers = view::parse_debug_layers(argument.substr(kDraw.size()))) {
+                options.draw = *layers;
+            } else {
+                log::warning("options: ignored {} (collision, lanes, segments)", argument);
+            }
         } else if (argument.starts_with(kSegment)) {
             options.segment = argument.substr(kSegment.size());
         } else if (argument.starts_with(kSeed)) {
@@ -201,6 +212,10 @@ public:
         if (options.debug) {
             log::info("debug: keys {}", kDebugHelp);
         }
+        if (options.draw.any()) {
+            log::info("debug: drawings{}{}{}", options.draw.collision ? " collision" : "",
+                      options.draw.lanes ? " lanes" : "", options.draw.segments ? " segments" : "");
+        }
         // Natively, G2T_NETWORK_LATENCY_MS / G2T_NETWORK_KBPS make files
         // arrive like slow downloads: the way to watch the loading.
         const platform::SimulatedNetwork network = platform::simulated_network_from_environment();
@@ -212,7 +227,8 @@ public:
     }
 
     void init() override {
-        graphics_.emplace(options_.perf || options_.debug);
+        graphics_.emplace(options_.perf || options_.debug || options_.draw.any(),
+                          options_.debug || options_.draw.any());
         if (options_.perf) {
             platform::watch_page(); // the swipe lag on iPhone (C19 T3)
         }
@@ -268,32 +284,75 @@ public:
             }
         }
 
-        if (!graphics_) {
-            return; // the platform never calls frame() before init()
-        }
-        auto& [device, scene, overlay] = *graphics_;
-        scene.update(library_); // before the pass: models that arrived go to the GPU
-        device.begin_frame(scene.clear_color());
-        // The first screen waits for the essential assets.
-        if (game_ && world_) {
-            const rules::Game&     game = *game_;
-            const anim::StateBlend blend{game.blend_alpha(clock_.alpha())};
-            scene.render(game.simulation(), blend, *world_,
-                         {
-                             .aspect     = platform::aspect_ratio(),
-                             .safe       = platform::safe_rect(),
-                             .frame_time = interval,
-                             .now        = now,
-                             .crash      = crash_progress(game, anim::StateBlend{clock_.alpha()}),
-                         });
-        }
-        draw_overlay(scene, overlay);
-        device.end_frame();
+        draw(interval, now);
     }
 
     void shutdown() override { graphics_.reset(); }
 
 private:
+    // Graphics objects need the window, which exists only from init() on.
+    // Member order matters: the device outlives every GPU resource.
+    struct Graphics {
+        Graphics(bool overlay, bool drawings) : scene{device} {
+            if (overlay) {
+                debug_overlay.emplace(device);
+            }
+            if (drawings) {
+                debug_scene.emplace();
+                line_renderer.emplace(device, view::DebugScene::kMaxLines);
+            }
+        }
+
+        gfx::Device     device;
+        view::SceneView scene;
+        // Only for the debug tools (C19): their text, and their drawings.
+        std::optional<view::DebugOverlay> debug_overlay;
+        std::optional<view::DebugScene>   debug_scene;
+        std::optional<gfx::LineRenderer>  line_renderer;
+    };
+
+    void draw(Seconds interval, Seconds now) {
+        if (!graphics_) {
+            return; // the platform never calls frame() before init()
+        }
+        Graphics& graphics = *graphics_;
+        // Before the pass: models that arrived go to the GPU.
+        graphics.scene.update(library_);
+        graphics.device.begin_frame(graphics.scene.clear_color());
+        // The first screen waits for the essential assets.
+        std::span<const view::ScreenText> labels;
+        if (game_ && world_) {
+            const rules::Game&     game = *game_;
+            const anim::StateBlend blend{game.blend_alpha(clock_.alpha())};
+            graphics.scene.render(
+                game.simulation(), blend, *world_,
+                {
+                    .aspect     = platform::aspect_ratio(),
+                    .safe       = platform::safe_rect(),
+                    .frame_time = interval,
+                    .now        = now,
+                    .crash      = crash_progress(game, anim::StateBlend{clock_.alpha()}),
+                });
+            labels = draw_debug(graphics, game, blend);
+        }
+        draw_overlay(graphics.scene, graphics.debug_overlay, labels);
+        graphics.device.end_frame();
+    }
+
+    // The debug drawings (C19) over the scene; their labels, for the
+    // overlay.
+    [[nodiscard]] std::span<const view::ScreenText>
+    draw_debug(Graphics& graphics, const rules::Game& game, anim::StateBlend blend) noexcept {
+        if (!layers_.any() || !graphics.debug_scene || !graphics.line_renderer || !world_) {
+            return {};
+        }
+        const view::CameraRig& rig = graphics.scene.camera_rig();
+        graphics.debug_scene->build(layers_, game.simulation(), blend, *world_, rig,
+                                    graphics.device.clip_depth());
+        graphics.line_renderer->draw(rig.camera, graphics.debug_scene->lines());
+        return graphics.debug_scene->labels();
+    }
+
     // The debug tools' input (C19): a three-finger tap shows or hides the
     // performance counter. True when the event is theirs alone.
     [[nodiscard]] bool debug_input(const input::Event& event) noexcept {
@@ -327,9 +386,16 @@ private:
         return interval;
     }
 
+    // A debug drawing's key: on, off (held: once).
+    static void toggle(const input::Event& event, bool& layer) noexcept {
+        if (!event.repeat) {
+            layer = !layer;
+        }
+    }
+
     // The debug keys (C19, with --debug): F pauses (P is the game's own
-    // pause), [ and ] slow down and speed up, N steps once while paused.
-    // True when the key is theirs.
+    // pause), [ and ] slow down and speed up, N steps once while paused; C,
+    // L and T show or hide the debug drawings. True when the key is theirs.
     [[nodiscard]] bool debug_key(const input::Event& event) noexcept {
         if (event.type != input::EventType::KeyDown) {
             return false;
@@ -351,11 +417,15 @@ private:
                 time_.faster();
             }
             return true;
+        case input::Key::C: toggle(event, layers_.collision); return true;
+        case input::Key::L: toggle(event, layers_.lanes); return true;
+        case input::Key::T: toggle(event, layers_.segments); return true;
         default: return false;
         }
     }
 
-    void draw_overlay(const view::SceneView& scene, std::optional<view::DebugOverlay>& overlay) {
+    void draw_overlay(const view::SceneView& scene, std::optional<view::DebugOverlay>& overlay,
+                      std::span<const view::ScreenText> labels) {
         if (!overlay) {
             return;
         }
@@ -373,7 +443,8 @@ private:
             }
         }
         overlay->draw(perf_shown_ ? &scene.stats().live() : nullptr, std::span(lines).first(count),
-                      platform::safe_rect(), platform::framebuffer_size(), platform::pixel_scale());
+                      platform::safe_rect(), platform::framebuffer_size(), platform::pixel_scale(),
+                      labels);
     }
 
     // The touch measures under the counter (C19 T3: the swipe lag on
@@ -553,6 +624,7 @@ private:
     u64                           frames_     = 0; // drawn so far: a frozen screen shows a jump
     bool                          perf_shown_ = options_.perf;
     TimeControl                   time_;
+    view::DebugLayers             layers_ = options_.draw; // the debug drawings on
     std::optional<Seconds>        last_frame_start_;
 
     platform::FileLoader    files_;
@@ -560,19 +632,6 @@ private:
     platform::LoadingScreen loading_screen_;
     bool                    catalog_logged_ = false;
 
-    // Graphics objects need the window, which exists only from init() on.
-    // Member order matters: the device outlives every GPU resource.
-    struct Graphics {
-        explicit Graphics(bool overlay) : scene{device} {
-            if (overlay) {
-                debug_overlay.emplace(device);
-            }
-        }
-
-        gfx::Device                       device;
-        view::SceneView                   scene;
-        std::optional<view::DebugOverlay> debug_overlay; // only for the debug tools (C19)
-    };
     std::optional<Graphics> graphics_;
 };
 

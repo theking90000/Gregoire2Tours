@@ -125,11 +125,12 @@ void SceneView::render(const sim::Simulation& simulation, anim::StateBlend blend
 
     // The camera does not follow the impact with the wall: the plane is
     // seen leaving its lane.
-    const f32       impact  = blend(previous.flight.impact.value(), flight.impact.value());
-    const f32       floor_y = blend(previous.flight.floor_y, flight.floor_y);
-    const Vec3d     followed{plane.x - impact, plane.y, plane.z};
-    const CameraRig rig        = camera_.update(followed, floor_y, speed_factor, dt, context.aspect,
-                                                context.safe, frame_.fog.end, lanes);
+    const f32   impact  = blend(previous.flight.impact.value(), flight.impact.value());
+    const f32   floor_y = blend(previous.flight.floor_y, flight.floor_y);
+    const Vec3d followed{plane.x - impact, plane.y, plane.z};
+    rig_ = camera_.update(followed, floor_y, speed_factor, dt, context.aspect, context.safe,
+                          frame_.fog.end, lanes);
+    const CameraRig& rig       = rig_;
     frame_.camera              = rig.camera;
     const Mat4 view_projection = rig.camera.view_projection(clip_depth_);
     list_.begin(Frustum::from(view_projection, clip_depth_));
