@@ -173,42 +173,10 @@ body {
     transform: translateY(-100%);
   }
 
-  /* TEMPORARY (C19 T3): `?touchfix=noextra`, see main.ts. */
-  html.touchfix-noextra #canvas {
+  /* The installed app (html.standalone, set by main.ts) has no toolbar
+     to reach behind: the canvas is the screen's height (C19 T3). */
+  html.standalone #canvas {
     height: 100vh;
     height: 100lvh;
   }
-}
-
-/* TEMPORARY (C19 T3): the fixes to try for the swipe lag of the installed
-   app, see main.ts. After the iOS block so that they win. */
-html.touchfix-fixed,
-html.touchfix-fixed body {
-  position: fixed;
-  inset: 0;
-  overflow: hidden;
-}
-
-.touchfix {
-  position: absolute;
-  top: calc(env(safe-area-inset-top) + 0.5rem);
-  right: calc(env(safe-area-inset-right) + 0.5rem);
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.5rem;
-  font: 13px/1 system-ui, sans-serif;
-}
-
-.touchfix a {
-  padding: 0.35rem 0.5rem;
-  border-radius: 0.3rem;
-  background: rgb(0 0 0 / 0.35);
-  color: white;
-  text-decoration: none;
-}
-
-.touchfix a.touchfix__active {
-  background: rgb(0 0 0 / 0.75);
-  font-weight: 700;
 }

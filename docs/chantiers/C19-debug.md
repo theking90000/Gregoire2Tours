@@ -204,19 +204,33 @@ scr0 vv0 y0 foc0 PWA #12345
   (`g2t/input/touch_timing.hpp`) ; `view::TextLine`, `text_line(format, …)` : une ligne
   de texte formatée sans allocation (`g2t/view/debug_overlay.hpp`).
 
-### Pistes de correction à essayer (T3, temporaire)
+### Résultat de la mesure et correction (T3)
 
-`?touchfix=` (liste séparée par des virgules) ; un petit menu de liens en haut à droite
-passe de l'une à l'autre sans quitter l'app installée (`aucun`, `prevent`, `noextra`,
-`fixed`, `tous`). À retirer une fois la cause trouvée.
+Mesuré par l'utilisateur le 2026-12-08 dans l'app installée (`?perf=1`, swipes), avec
+chaque piste essayée par un paramètre `?touchfix=` temporaire (retiré depuis) :
 
-- `prevent` : `preventDefault()` sur `touchstart` / `touchmove` / `touchend` de toute la
-  page (écouteurs `passive: false`), pas seulement du canvas (sokol).
-- `noextra` : canvas à la hauteur de l'écran (`100lvh`) au lieu de `100lvh + 4rem` en
-  portrait sur iOS : ces 4 rem passent sous la barre flottante de Safari, mais dans
-  l'app installée il n'y a pas de barre et la page dépasse alors de l'écran.
-- `fixed` : `html` et `body` en `position: fixed` (sans risque de teinte des barres
-  dans l'app installée, qui n'en a pas ; à ne pas garder pour Safari, C21).
+| Piste | `touch` (ms) | `swipe` (ms) |
+|---|---|---|
+| aucune | 17/27 (`wait` 1/14, 2 mv) | 17/99 |
+| `noextra` (canvas à la hauteur de l'écran) | 7/28 | 15/81 |
+| `prevent` (`preventDefault` sur toute la page) | 15/24 | 15/46 |
+| `fixed` (page en `position: fixed`) | 18/28 | 14/63 |
+| toutes | 10/25 | 17/65 |
+
+Partout : `scr0 vv0 y0 foc0 PWA`, 60 images/s, pire image ≈ 33 ms. Impression :
+« peut-être moins de lag », sans certitude.
+
+**Conclusion (validée par l'utilisateur)** : le jeu reçoit les touchers en moins de
+deux images, la page ne bouge pas, il n'y a ni perte de focus ni image perdue. Le gel
+ressenti dans l'app installée n'est donc pas expliqué par le jeu ; cause probable :
+la composition d'iOS (non vérifié, pas d'enregistrement d'écran) → noté pour C20.
+
+**Gardé** : seulement `noextra`, et seulement dans l'app installée. `main.ts` met la
+classe `standalone` sur `<html>` (`navigator.standalone` ou
+`matchMedia('(display-mode: standalone)')`), et `style.css` y donne au canvas la
+hauteur de l'écran (`100lvh`) au lieu de `100lvh + 4rem` : sans barre Safari, ces
+4 rem dépassaient de l'écran. Safari normal est inchangé (C21). `prevent` et `fixed`
+sont retirés. Les mesures du compteur restent (elles resserviront).
 
 Relevé de la coque (ce qui diffère dans l'app installée) : pas de `start_url` dans le
 manifeste (iOS ouvre l'adresse utilisée à l'installation, paramètres compris) ; pas de
@@ -237,7 +251,7 @@ d'accueil) ne se désactive pas depuis une page web.
   partie, ralenti ou pas ; tests de ce qui touche `world`)*
 - [ ] ⏸ **Pause : l'utilisateur essaie le compteur (ordinateur et iPhone) et les
   touches.**
-- [ ] T3 — **Lag au swipe sur iPhone** : mesurer avec toi (sans toucher, puis en
+- [x] T3 — **Lag au swipe sur iPhone** : mesurer avec toi (sans toucher, puis en
   swipant) ; si la page bouge, corriger la coque web (`touch-action`,
   `overscroll-behavior`…) ; sinon, noter la cause pour C20. *(critère : mesure faite et
   expliquée)*
@@ -304,3 +318,10 @@ d'accueil) ne se désactive pas depuis une page web.
   d'où les écouteurs passifs de `bridge.cpp` ; une app installée sans `start_url`
   garde l'adresse d'installation : il faut réinstaller l'icône pour changer ses
   paramètres (le menu `touchfix` évite de le faire pour chaque piste).
+- 2026-12-09 — T3 terminé. Mesures de l'utilisateur dans l'app installée (voir
+  « Résultat de la mesure ») : touchers reçus en moins de deux images, page immobile,
+  ni perte de focus ni image perdue ; le gel ressenti n'est pas expliqué par le jeu
+  (composition iOS probable, à vérifier en C20 par un enregistrement d'écran et le
+  saut de `#N`). Gardé : canvas à la hauteur de l'écran dans l'app installée
+  (classe `standalone`) ; `?touchfix=`, son menu et les pistes `prevent` / `fixed`
+  retirés. Reste : T4 (dessins de debug), T5, pause, T6.

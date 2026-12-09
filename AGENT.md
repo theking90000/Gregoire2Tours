@@ -465,8 +465,7 @@ private:
 comme `--seed=0x2a` (C07 : rejouer un monde ; décimal ou hexadécimal) ; outils de
 debug (C19) : `?perf=1` comme `--perf` (compteur de performance), `?debug=1` comme
 `--debug` (touches de debug), `?segment=gate-carrier` comme `--segment=gate-carrier`
-(ce tronçon en boucle). Temporaire (C19 T3) : `?touchfix=prevent,noextra,fixed`, pistes contre le
-lag au swipe de l'app installée sur iPhone (fiche C19), à retirer.
+(ce tronçon en boucle).
 - Le JS reste **minimal** (chargement, détection, progression). Aucune logique de jeu
   en TypeScript.
 - **Rapport de pixels plafonné** (C01, décision 13) : `platform::WindowConfig::max_pixel_ratio`
@@ -514,6 +513,9 @@ lag au swipe de l'app installée sur iPhone (fiche C19), à retirer.
   `style.css`** : placé avant, les règles générales l'écrasent (déjà arrivé).
 - Diagnostic de la coque sur téléphone : `kLogViewport` dans
   `engine/platform/src/display.cpp` (lignes `viewport:` dans la console).
+- **App installée** (écran d'accueil, `display: standalone`) : `main.ts` met la classe
+  `standalone` sur `<html>` ; sans barre Safari, le canvas y fait la hauteur de
+  l'écran, sans les 4 rem du portrait (C19 T3).
 - **Crédits CC-BY** : en tout petit, gris, en bas de page (dans la coque web), au-dessus
   de la zone sûre du bas.
 

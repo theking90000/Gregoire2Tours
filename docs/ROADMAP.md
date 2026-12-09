@@ -410,7 +410,9 @@ profils de qualité, budget de performance mobile mesuré.
 plein écran une fois le jeu ajouté à l'écran d'accueil, sans le dégradé constaté sous
 la barre d'état (fond de page vers canvas). Commencer par un fond de page de la couleur
 du haut de la scène, envoyé par le jeu ; voir les deux idées « Mode installé » et
-« Couleur de fond de la page » de §7, et le journal de la fiche C21.
+« Couleur de fond de la page » de §7, et le journal de la fiche C21. Gel au swipe en
+mode installé non expliqué par le jeu (C19 T3) : cause probable côté iOS, à vérifier
+par un enregistrement d'écran (saut du numéro `#N` du compteur `?perf=1`).
 
 ### C21 — Affichage bord à bord et zones sûres
 Demandé par l'utilisateur pendant C03 : sur mobile (Safari iOS, Chrome Android), le
@@ -479,6 +481,11 @@ portuaire, campagne, canyon.
   rebond, geste du navigateur) et fait sauter des images. Pistes : `touch-action`,
   `overscroll-behavior`, `preventDefault` sur les événements tactiles, mesurer les
   images/s pendant un swipe. Pour C03/C21 ou C19 (outils de debug), plus tard.
+  **Traité en C19 (T3, 2026-12-09)** : le lag n'existe que dans l'app installée ;
+  le compteur (`?perf=1`) montre des touchers reçus en moins de deux images, une page
+  immobile, aucune perte de focus ni image perdue : le gel n'est pas expliqué par le
+  jeu (composition iOS probable). Canvas ramené à la hauteur de l'écran dans l'app
+  installée ; suite en C20.
 
 - **Modèles à étoffer** (remarque de l'utilisateur à la fin de C22) : les premiers
   modèles sont un peu « faibles » ; les améliorer et en ajouter selon les besoins, avec
