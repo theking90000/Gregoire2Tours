@@ -458,3 +458,4 @@ d'essai et deux à quatre tronçons ; `just segments` sans alerte ni seed bloqu�
   (échafaudage bas puis passerelle) rapprochés d'environ 13 % (écart 1,8 → 1,57 s) ;
   difficulté déclarée 4 → 3 (le validateur l'estime désormais à 2 : alerte sinon).
   `just segments` : 68 tronçons, 0 alerte, 0 seed bloquée sur 2 000.
+- 2026-12-11 — **T5 validée par l'utilisateur** (lot de mélange, `site-wave` retouché).
