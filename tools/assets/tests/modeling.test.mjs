@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  Mesh, PALETTE, beam, box, cylinder, extrude, lathe, linearColor, merge, prism, repeat, toArrays,
+  Mesh, PALETTE, beam, box, cylinder, dodgeSign, extrude, lathe, linearColor, merge, prism, repeat, toArrays,
 } from "../modeling/index.mjs";
 import { createIO, writeMesh } from "../modeling/glb.mjs";
 import { build as cimesTower } from "../families/cimes-tower.mjs";
@@ -185,5 +185,25 @@ describe("beam and lathe", () => {
   test("a lathe paints stripes", () => {
     const l = lathe([[1, 0], [1, 2]], { sides: 6, color: (k) => (k % 2 ? "obstacle" : "obstacle.white") });
     expect(new Set(l.triangles.map((t) => t.color))).toEqual(new Set(["obstacle", "obstacle.white"]));
+  });
+});
+
+describe("dodge sign", () => {
+  // The arrow's tip: its lowest (down) or highest (up) "dodge" point, on the
+  // plate's axis.
+  const arrow = (sign) => sign.triangles.filter((t) => t.color === "dodge").flatMap((t) => t.p);
+  test("points down or up, in the dodge colour, on the face it is given", () => {
+    const down = arrow(dodgeSign({ direction: "down", height: 10, at: [0, 2, 4] }));
+    const low = down.reduce((a, b) => (b[1] < a[1] ? b : a));
+    expect(low[0]).toBeCloseTo(0);
+    expect(Math.min(...down.map((v) => v[1]))).toBeCloseTo(2.8); // a margin over the plate's bottom
+    expect(Math.min(...down.map((v) => v[2]))).toBeGreaterThan(4.39); // in front of the plate
+    const up = arrow(dodgeSign({ direction: "up", height: 10, at: [0, 2, 4] }));
+    const high = up.reduce((a, b) => (b[1] > a[1] ? b : a));
+    expect(high[0]).toBeCloseTo(0);
+    // Free-standing: an arrow on each face.
+    const both = arrow(dodgeSign({ height: 4, side: "both", depth: 2 }));
+    expect(Math.min(...both.map((v) => v[2]))).toBeLessThan(-1);
+    expect(Math.max(...both.map((v) => v[2]))).toBeGreaterThan(1);
   });
 });

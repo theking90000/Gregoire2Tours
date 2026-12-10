@@ -15,7 +15,7 @@
  * the mast is at x = mastX(params) in the model: collision(params) gives
  * the boxes in the model's coordinates.
  */
-import { beam, box, merge, recentredBoxes, repeat } from "../modeling/index.mjs";
+import { beam, box, dodgeSign, merge, recentredBoxes, repeat } from "../modeling/index.mjs";
 import { CIMES, fromFloor } from "../cimes.mjs";
 
 export const DEFAULTS = {
@@ -30,6 +30,7 @@ const CHORD = 0.7;
 const BRACE = 0.4;
 const JIB_RISE = 3.2; // top chord over the walkway
 const JIB_HALF = 1.8; // bottom chords either side
+const SIGN_EVERY = 8; // the dodge arrows along the jib (C08, decision 11)
 
 /** The parts of the crane, the mast on the y axis (before recentring). */
 function parts(params) {
@@ -63,6 +64,12 @@ function parts(params) {
     // Red and white bands at the tip: where the jib ends.
     box({ size: [4, 1.3, 2 * JIB_HALF + 0.7], at: [p.jib - 2, y, 0], color: "obstacle", bottom: "obstacle" }),
     box({ size: [0.9, 0.9, 0.9], at: [p.jib, y + 1.3, 0], color: "beacon" }),
+    // Duck under it (C08, decision 11): a row of arrows down on both faces,
+    // as tall as the jib so that its collision box stays the same.
+    repeat(Math.floor((p.jib - m - 8) / SIGN_EVERY), (i) => dodgeSign({
+      direction: "down", height: JIB_RISE + 0.2, width: 4.2, side: "both", depth: 2 * JIB_HALF + 0.7,
+      at: [m + 6 + i * SIGN_EVERY, y + 0.05, 0],
+    })),
   );
   const top = merge(
     // Slewing platform and cab, on the mast, outside the grid.

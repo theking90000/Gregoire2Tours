@@ -112,6 +112,14 @@ tard, décision 11 ajoutée à sa demande).
       assez grande pour se lire à 1 s d'avance à 275 m/s ;
     - chaque nouveau type l'a dès sa première version ; un type qu'on ne comprend pas
       au premier essai à la pause est revu avant d'aller plus loin.
+12. **Flèches de la grue : petites mais nombreuses** (T1, *à confirmer par
+    l'utilisateur*). La flèche de grue n'a que 3,5 m de haut et sa boîte de collision
+    ne doit pas changer : une grosse flèche au-dessus d'elle serait un décor sans
+    collision qu'un avion qui saute par-dessus la flèche (c'est possible depuis le
+    plancher) traverserait. D'où une rangée de flèches de 3,4 m tous les 8 m, dans
+    la hauteur de la flèche de grue, sur ses deux faces : elle se lit comme une bande
+    « ▼▼▼ » plutôt que comme un panneau. Une flèche plus grande demanderait une flèche
+    de grue plus épaisse (une autre boîte), à voir avec T4 (flèche haute).
 
 ## Les types
 
@@ -139,6 +147,33 @@ partout (C07, A1).
 À remplir au fil des tâches (nouvelles valeurs de `world::Thing` et `world::Surface`,
 entrées du catalogue, rôle de couleur des flèches).
 
+### Le code visuel des esquives (T1)
+
+```js
+import { dodgeSign } from "../modeling/index.mjs";
+// Sur la face d'un modèle tournée vers l'avion (ici z = d / 2) :
+dodgeSign({ direction: "down", height: 10, width: 14, at: [0, 1.6, d / 2] });
+// Panneau libre, une flèche sur chaque face (la flèche de grue) :
+dodgeSign({ direction: "down", height: 3.4, width: 4.2, side: "both", depth: 4.3, at: [x, y, 0] });
+```
+
+- `tools/assets/modeling/dodge.mjs` : `dodgeSign({ direction, height, width, at, side,
+  depth, plate })` — une flèche pleine (tige et pointe, prisme plat) sur une plaque
+  sombre (`cimes.graphite`). `direction` : `"down"` (se baisser) ou `"up"` (sauter) ;
+  `side` : `"front"` (+z), `"back"` (−z) ou `"both"` (panneau libre) ; `at` = milieu
+  du bas de la plaque, sur la face. La flèche garde une proportion lisible (largeur au
+  plus 0,9 × sa hauteur) quelle que soit la plaque.
+- **Rôle de couleur `dodge`** (`palette.mjs`, `#3FF0FF`, cyan lumineux) : la seule
+  couleur des flèches, partout ; aucune autre pièce ne l'utilise.
+- **Où** : `H` (module de l'hélicoptère, face avant : plaque de 14,4 × 10,4 m, flèche
+  de 8,3 m) ; `G` (une rangée de petites flèches tous les 8 m sur les deux faces de la
+  flèche de grue, aussi hautes qu'elle : 3,4 m) ; `h` (flèche vers le haut de 7 m sur
+  la face avant du panneau). Les modèles tournés vers l'avion (`H`, `h` : demi-tour par
+  le monde) n'ont la flèche que devant ; la grue, tournée selon son côté, des deux.
+- **Boîtes de collision inchangées** (catalogue identique, seuls les triangles
+  changent) : les plaques restent dans la boîte de leur pièce, à quelques décimètres
+  près en z.
+
 ## Tâches
 
 Chaque tâche de type comprend : le modèle (atelier C22, regardé dans la galerie avec
@@ -146,7 +181,7 @@ l'avion et la grille), les boîtes de collision, la lettre (lecture JS et C++), 
 règle dans le jeu et le validateur, la vue dans la galerie, un motif, un tronçon
 d'essai et deux à quatre tronçons ; `just segments` sans alerte ni seed bloquée.
 
-- [ ] T1 — **Code visuel des esquives** (décision 11) sur les obstacles existants :
+- [x] T1 — **Code visuel des esquives** (décision 11) sur les obstacles existants :
   grosse flèche vers le bas sur le panneau du module de l'hélicoptère seul (`H`), puis
   sur la flèche de grue (`G`) ; repère vers le haut sur la charge de l'hélico porteur
   (`h`) si lisible ; rôle de couleur dans `palette.mjs`. *(critère : dans la galerie,

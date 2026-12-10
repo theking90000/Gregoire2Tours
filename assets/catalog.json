@@ -372,7 +372,7 @@
               "max": [-22.225, 275.5, 0.485]
             }
           ],
-          "triangles": 1140
+          "triangles": 1500
         },
         {
           "file": "models/obstacle-tower-crane-b.glb",
@@ -395,7 +395,7 @@
               "max": [-36.225, 275.5, 0.485]
             }
           ],
-          "triangles": 1284
+          "triangles": 1944
         }
       ]
     },
@@ -425,7 +425,7 @@
               "max": [6.5, 28.7, 11.85]
             }
           ],
-          "triangles": 508
+          "triangles": 544
         },
         {
           "file": "models/obstacle-helicopter-b.glb",
@@ -448,7 +448,7 @@
               "max": [6.5, 28.7, 11.85]
             }
           ],
-          "triangles": 508
+          "triangles": 544
         }
       ]
     },
@@ -474,7 +474,7 @@
               "max": [6.5, 24.7, 11.85]
             }
           ],
-          "triangles": 384
+          "triangles": 420
         }
       ]
     }
