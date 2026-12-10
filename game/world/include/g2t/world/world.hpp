@@ -104,6 +104,7 @@ enum class PieceKind : u8 {
     Skybridge,        // P : a skybridge (or its sign, its gondola), its core beside the grid
     LowScaffold,      // s : a scaffold walkway, its tower beside the grid
     HighScaffold,     // S : a scaffold bridge, its tower beside the grid
+    HighCrane,        // J : the high crane, its mast beside the grid
 };
 
 struct Piece {
@@ -136,6 +137,8 @@ inline constexpr AssetId kSkybridgeGondola = asset_id("obstacle.skybridge-gondol
 // C08. Over 1, 2 or 3 lanes: variants 0, 1, 2.
 inline constexpr AssetId kLowScaffold  = asset_id("obstacle.scaffold");
 inline constexpr AssetId kHighScaffold = asset_id("obstacle.scaffold-high");
+// C08 T4. Over 1 or 2 lanes: variants 0, 1.
+inline constexpr AssetId kHighCrane = asset_id("obstacle.tower-crane-high");
 } // namespace models
 
 inline constexpr usize kMaxBlockRows      = kMaxSegmentRows + 3; // and the junction's
@@ -269,6 +272,9 @@ private:
     void add_skybridge(Block& block, u32 lanes, f64 y, f64 z, Random& random) noexcept;
     // A scaffold (low or high) over `lanes` of a row at `z`, its model's base at `y`.
     void add_scaffold(Block& block, bool high, u32 lanes, f64 y, f64 z) noexcept;
+    // A crane (G, or J if `high`) whose jib spans `lanes` of a row at `z`,
+    // its model's base at `y`.
+    void add_crane(Block& block, bool high, u32 lanes, f64 y, f64 z) noexcept;
 
     const SegmentLibrary*  library_;
     const sim::ShapeTable* shapes_;
@@ -277,12 +283,13 @@ private:
     Heights                heights_;
 
     // The models: variants and depths (Kit, in world.cpp).
-    std::vector<u32>   roof_variants_; // tower.roof's variants, longest first
-    std::vector<f32>   roof_depths_;
-    u32                tower_variants_      = 1;
-    u32                helicopter_variants_ = 1;
-    u32                mast_variants_       = 1;
-    std::array<f32, 2> crane_mast_x_{}; // the mast's x in the crane's model, by variant
+    std::vector<u32> roof_variants_; // tower.roof's variants, longest first
+    std::vector<f32> roof_depths_;
+    u32              tower_variants_      = 1;
+    u32              helicopter_variants_ = 1;
+    u32              mast_variants_       = 1;
+    // The mast's x in the crane's model (G, then J), by variant.
+    std::array<std::array<f32, 2>, 2> crane_mast_x_{};
     // The grid's edge in each skybridge model (its span's face on the core's
     // side): by lanes covered, then the sign and the gondola.
     std::array<f32, 3> skybridge_edge_x_{};

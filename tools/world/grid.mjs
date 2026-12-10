@@ -19,7 +19,7 @@
 const SURFACES = ".=/123#";
 // A roof is written `==`, a ramp `//`: the second character repeats the
 // surface, nothing stands there.
-const THINGS = ".AWHhGPsS#=/";
+const THINGS = ".AWHhGPsSJ#=/";
 const EXTRAS = "o*";
 
 /** One cell: two characters (surface, object), maybe a third (C11). */

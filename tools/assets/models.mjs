@@ -33,11 +33,16 @@
  *   gallery draws them.
  */
 import { CIMES } from "./cimes.mjs";
+import { LANES } from "./lanes.mjs";
 import { collision as craneCollision } from "./families/cimes-crane.mjs";
 import { collision as helicopterCollision } from "./families/helicopter.mjs";
 import { collision as mastCollision } from "./families/cimes-mast.mjs";
 import { collision as scaffoldCollision } from "./families/cimes-scaffold.mjs";
 import { collision as skybridgeCollision } from "./families/cimes-skybridge.mjs";
+
+// A crane's mast stands this far beside the grid's edge (game/world:
+// kCraneMargin; the gallery's views).
+const CRANE_MARGIN = 10;
 
 export const MODELS = [
   {
@@ -190,6 +195,21 @@ export const MODELS = [
       { name: "a", params: { jib: 60 }, collision: craneCollision({ jib: 60 }) },
       { name: "b", params: { jib: 100 }, collision: craneCollision({ jib: 100 }) },
     ],
+  },
+  {
+    // `J` (C08 T4): the high crane, its deep jib over one or two lanes, over
+    // the riding plane and under a jump: ride under it, never jump. Its mast
+    // stands where the crane's does (10 m beside the grid); its tip stops
+    // 1 m short of the next lane.
+    id: "obstacle.tower-crane-high",
+    category: "obstacle",
+    essential: false,
+    family: "cimes-crane",
+    params: { high: true },
+    variants: [1, 2].map((lanes, i) => {
+      const jib = CRANE_MARGIN + lanes * LANES.laneSpacing - 1; // from the mast's axis to the tip
+      return { name: "ab"[i], params: { jib }, collision: craneCollision({ jib, high: true }) };
+    }),
   },
   {
     // `H`: a helicopter hovering high with a tall module hanging under it:

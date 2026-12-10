@@ -400,6 +400,59 @@
       ]
     },
     {
+      "id": "obstacle.tower-crane-high",
+      "category": "obstacle",
+      "essential": false,
+      "variants": [
+        {
+          "file": "models/obstacle-tower-crane-high-a.glb",
+          "silhouette": "obstacle.tower-crane-high.a",
+          "bounds": {
+            "min": [-36.995, 0, -3.911],
+            "max": [36.995, 323.601, 3.911]
+          },
+          "collision": [
+            {
+              "min": [-20.799, 0, -3.015],
+              "max": [-16.199, 323, 1.585]
+            },
+            {
+              "min": [-16.499, 290, -3.915],
+              "max": [36.751, 312, 2.485]
+            },
+            {
+              "min": [-36.999, 287, -2.115],
+              "max": [-20.499, 291, 0.685]
+            }
+          ],
+          "triangles": 1180
+        },
+        {
+          "file": "models/obstacle-tower-crane-high-b.glb",
+          "silhouette": "obstacle.tower-crane-high.b",
+          "bounds": {
+            "min": [-66.904, 0, -3.911],
+            "max": [66.904, 323.601, 3.911]
+          },
+          "collision": [
+            {
+              "min": [-36.895, 0, -3.015],
+              "max": [-32.295, 323, 1.585]
+            },
+            {
+              "min": [-32.595, 290, -3.915],
+              "max": [66.655, 312, 2.485]
+            },
+            {
+              "min": [-66.895, 287, -2.115],
+              "max": [-36.595, 291, 0.685]
+            }
+          ],
+          "triangles": 1276
+        }
+      ]
+    },
+    {
       "id": "obstacle.helicopter",
       "category": "obstacle",
       "essential": false,

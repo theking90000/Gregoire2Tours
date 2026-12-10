@@ -173,4 +173,18 @@ export const MOTIFS = {
     reaction: "normal",
     difficulty: 2,
   },
+  "high-jib": {
+    title: "La flèche haute",
+    grid: "+1.2  .J .J ..",
+    manoeuvre: "passer dessous en roulant, sans rien faire ; un saut dessous la heurte",
+    reaction: "normal",
+    difficulty: 1,
+  },
+  "high-jib-masts": {
+    title: "Les mâts sous les flèches",
+    grid: "+0.35 .J .J ..\n+0.35 .A .A ..\n+1.2  .J .J ..",
+    manoeuvre: "deux mâts entre deux flèches hautes : on ne peut pas les sauter, aller à droite",
+    reaction: "normal",
+    difficulty: 2,
+  },
 };
