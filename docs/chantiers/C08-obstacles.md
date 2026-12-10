@@ -125,17 +125,6 @@ tard, décision 11 ajoutée à sa demande).
     qui scintillaient (z-fighting avec le bras) et que l'utilisateur ne veut pas.
     La grue est revenue à son modèle d'avant T1 ; sa forme (une flèche de grue
     au-dessus du couloir, balisée) suffit.
-13. **Pas de flèche ni de signe sur la flèche haute `J`** (*choix de
-    l'utilisateur*, option A, avant T4), comme sur la grue (décision 12) : elle se
-    comprend par sa hauteur et sa silhouette (une flèche de grue profonde, haut
-    au-dessus de l'avion) ; on juge en jouant.
-14. **Une flèche haute seule n'interdit pas un saut : il en faut deux, autour de
-    ce qu'on voudrait sauter** (*à confirmer par l'utilisateur*, T4). Une flèche
-    est mince (6 m) et l'écart entre deux rangées est d'au moins 0,35 s : un saut
-    qui passe un mât retombe avant une flèche posée 0,35 s après lui (la fin d'un
-    saut est basse), quelle que soit la hauteur de la flèche. D'où le motif « les
-    mâts sous les flèches » : une flèche 0,35 s avant le mât, une 0,35 s après ;
-    entre les deux, un saut n'a pas la place (0,7 s), à 150 comme à 275 m/s.
 
 ## Les types
 
@@ -148,7 +137,7 @@ partout (C07, A1).
 | T2 | **Passerelle** entre tours | `P` | 1, 2 ou 3 côte à côte | dessous à +14,5 m, dessus à +43 m ou plus (ne se saute pas) | **se baisser** ; sur 3 couloirs, le baissé est obligatoire | couloir vitré entre deux tours, ou structure accrochée aux tours-obstacles voisines ; dessous balisé (bandes) ; variantes : enseigne suspendue, nacelle de laveurs (1 couloir) ; flèche vers le bas sur le dessous |
 | T3 | **Échafaudage bas** (remplace le câble bas, refusé par l'utilisateur) | `s` | 1 à 3, depuis un couloir extérieur | de +2 m (la charge de l'hélico porteur) à +14,5 m | **sauter** ; sur 3 couloirs, le saut est obligatoire | passerelle d'échafaudage de chantier accrochée à une tour en construction hors de la grille, étayée par-dessous ; tubes jaunes, planchers de bois, filets orange, plinthe rayée ; flèche vers le haut en relief sur le filet |
 | T3 | **Échafaudage haut** (remplace le câble haut) | `S` | 1 à 3, depuis un couloir extérieur | dessous à +14,5 m, dessus à +44 m (ne se saute pas) | **se baisser** ; sur 3 couloirs, le baissé est obligatoire | pont d'échafaudage sur cinq niveaux, haubané depuis le haut de la tour en construction ; même habillage ; flèche vers le bas en relief sur le filet |
-| T4 | **Flèche haute** (plafond) | `J` | 1 ou 2, depuis un couloir extérieur | dessous à +30 m (au-dessus de la dérive de l'avion qui roule, 25,8 m), dessus à +52 m (au-dessus d'un saut, même depuis un appui) | **ne pas sauter** dessous : passer en roulant ; deux flèches autour d'un mât interdisent de le sauter (décision 14) | la grue de C07, flèche haute et profonde ; même jaune ; **ni flèche ni signe** (décision 13) |
+| T4 | **Flèche haute** (plafond) | `J` | 1 ou 2, depuis un couloir extérieur | dessous au-dessus du dos en vol (+17,4 m), sous le sommet d'un saut | **ne pas sauter** dessous : passer en roulant ; sert à interdire le saut au-dessus d'un mât ou vers un appui | la grue de C07, flèche plus haute ; même jaune |
 | T6 | **Deuxième étage** | surface `^` | un couloir, sur une longueur | +88 m | y monter par une rampe posée sur un toit ou un appui (mât sur un toit) ; route bonus seulement | immeuble allongé plus haut, même code couleur du dessus (clair, balisé d'ambre) |
 
 **Plus tard** (hors périmètre ; conception gardée pour quand on les reprendra) :
@@ -296,67 +285,6 @@ dodgeArrow({ direction: "down", height: 15, side: "both", depth: 7.4, relief: 0.
   (S) »), vue des cimes (deux rangées), vue couloirs (le bas sur un couloir), cartes
   des six variantes.
 
-### La flèche haute (`J`, T4)
-
-```
-+0.35 .J .J ..   ← une flèche haute au-dessus de la retombée
-+0.35 .A .A ..   ← deux mâts entre deux flèches : on ne saute pas, aller à droite
-+1.2  .J .J ..   ← une flèche haute avant les mâts (seule : passer dessous en roulant)
-```
-
-- **Notation** : `J` (`world::Thing::HighJib`), sur le plancher ou un toit. Comme
-  `G`, elle **vient du bord de la grille** : une ou deux cases `J` côte à côte
-  depuis un couloir extérieur, à une même hauteur (`check_from_side`, entrée
-  `kHighJib`) ; « a high crane's jib comes from beside the grid… ». Tronçons en
-  `variants: ["mirror"]`. Un `G` et un `J` peuvent partager une rangée.
-- **Hauteurs** (`CIMES.highJibBottom`, `CIMES.highJibTop` dans
-  `tools/assets/cimes.mjs`) : dessous à **+30 m**, dessus à **+52 m** au-dessus de
-  la surface. Pourquoi : la boîte de l'avion qui roule s'arrête à 17,4 m mais sa
-  dérive monte à 25,8 m (le modèle) : sous 30 m, elle toucherait la flèche à
-  l'écran ; un saut atteint 30 m 0,09 s après le départ et n'en redescend que
-  0,70 s après (tout saut lancé avant ou sous la flèche la touche) ; à 32 m, le
-  validateur trouvait un saut entre deux flèches à 0,7 s l'une de l'autre (275
-  m/s). Le dessus, `CIMES.waterTankTop + LANES.jumpHeight + 3` (52 m), passe le
-  ventre au sommet d'un saut même depuis un château d'eau (49 m) : on ne la saute
-  jamais par-dessus. 6,4 m de profondeur.
-- **Modèle** (famille `cimes-crane`, réglage `high: true`, fonction `highParts`) :
-  `obstacle.tower-crane-high`, variantes a et b (1 et 2 couloirs, flèche de 55 et
-  101 m depuis l'axe du mât, `CRANE_MARGIN + couloirs × 46 − 1` dans `models.mjs` :
-  le bout s'arrête à 1 m du couloir suivant). Le même mât, la même cabine, la même
-  tête et la même contre-flèche que `G` ; une flèche en treillis Warren de 22 m de
-  haut (membrures 1,2 m, diagonales 0,8 m, pour se lire de loin), un montant rouge
-  au bout, bandes rouges dessous, feu en haut. Pas de face coplanaire de même sens
-  (bande du bout sous la passerelle et au-delà, cabine sous la plateforme). La
-  grue `G` ne change pas (mêmes fichiers `.glb`). 1 200 à 1 300 triangles.
-- **Boîtes** : comme `G`, trois boîtes (mât et tête, flèche, contre-flèche) ; celle
-  de la flèche va de +30 à +52 m.
-- **Dans le monde** (`World::add_crane`, partagé avec `G` ; `PieceKind::HighCrane`,
-  `models::kHighCrane`) : le mât à 10 m du bord de la grille (`kCraneMargin`), du
-  côté du couloir extérieur ; position du mât lue dans les boîtes (`crane_mast_x_`,
-  par grue et variante).
-- **Règle** : rien de nouveau dans la simulation ni le validateur, la boîte suffit :
-  en roulant on passe dessous, en se baissant aussi, un saut dessous la heurte.
-  Tests : `feasibility: no jump under a high crane's jib…` (mâts encadrés : 0 saut,
-  un changement de couloir ; sans couloir libre : aucun chemin, « high crane's
-  jib ») et `world: a high crane's jib is ridden or ducked under, never jumped
-  under`.
-- **Ce qui reste possible en jeu** (mesuré, pas dans le validateur qui grossit les
-  boîtes de 1 m) : entre deux flèches à 0,35 s d'un mât, un **saut suivi d'un
-  plongeon** (bas pendant le saut) ou un **saut lancé depuis le baissé**, à l'image
-  près, passe parfois à 200-275 m/s (2 à 4 % des instants essayés ; jamais à 150
-  m/s). Un geste d'expert, pas un chemin prévu.
-- **Motifs** : la flèche haute (`high-jib`, `+1.2  .J .J ..`, passer dessous en
-  roulant ; difficulté 1) et les mâts sous les flèches (`high-jib-masts`, ci-dessus ;
-  difficulté 2).
-- **Lot 4** (`tools/world/segments/lot-04.mjs`) : `high-jib-trial` (le tronçon
-  d'essai : `just dev --segment=high-jib-trial`), `high-jib-masts` (mâts encadrés,
-  puis la grue basse), `high-jib-barrier` (barrière de trois mâts encadrée sur deux
-  couloirs : sauter, à droite seulement), `high-jib-roofs` (sur les toits, deux
-  châteaux d'eau encadrés) ; 8 tronçons avec les miroirs (57 en tout).
-- **Galerie** : planche (olive « flèche haute (J) »), vue des cimes (le motif des
-  mâts encadrés et une flèche depuis la droite, au début du parcours), vue couloirs
-  (flèche haute sur deux couloirs depuis la droite), cartes des deux variantes.
-
 ## Tâches
 
 Chaque tâche de type comprend : le modèle (atelier C22, regardé dans la galerie avec
@@ -382,7 +310,7 @@ d'essai et deux à quatre tronçons ; `just segments` sans alerte ni seed bloqu�
   `C`) refusés par l'utilisateur. *(critère : on les distingue à l'œil à 1 s
   d'avance ; le validateur exige saut ou baissé quand ils couvrent la largeur)*
 - ⏸ Pause : validation par l'utilisateur (il joue les échafaudages)
-- [x] T4 — **Flèche haute** (`J`). *(critère : un tronçon où un mât est suivi d'une
+- [ ] T4 — **Flèche haute** (`J`). *(critère : un tronçon où un mât est suivi d'une
   flèche haute force le changement de couloir ; le validateur refuse le saut dessous)*
 - ⏸ Pause : validation par l'utilisateur
 - [ ] T5 — **Lot de mélange** : une dizaine de tronçons qui combinent anciens et
@@ -489,20 +417,3 @@ d'essai et deux à quatre tronçons ; `just segments` sans alerte ni seed bloqu�
   partent toujours du bord de la grille (un poteau entre deux couloirs serait traversé
   par les ailes) ; mêmes filets orange pour les deux, distingués par la hauteur et le
   sens de la flèche. Intégré sur `main` (`dcc6110`), worktree supprimé. Suite : T4.
-- 2026-12-10 — **T4 fait** (en attente de la pause ⏸) : la flèche haute `J`. Famille
-  `cimes-crane` avec `high: true` (la grue `G` inchangée), flèche en treillis
-  profond de +30 à +52 m, sans flèche ni signe (décision 13, option A de
-  l'utilisateur) ; lettre en JS et C++, placement partagé avec `G`
-  (`World::add_crane`), tests (lecture, placement, roulage et baissé dessous, saut
-  dessous refusé, mâts encadrés), galerie (planche, cimes, couloirs, cartes), deux
-  motifs, lot 4 (4 tronçons, 8 avec les miroirs). `just segments` : aucune alerte,
-  aucune seed bloquée sur 2 000. **Hauteur retenue : 30 m** (dessous) — au-dessus
-  de la dérive (25,8 m) de 4 m, et assez bas pour qu'un saut la touche tôt ; 32 m
-  laissait au validateur un saut entre deux flèches. **À confirmer à la pause** :
-  le look (treillis de 22 m de haut), la hauteur, la décision 14 (deux flèches
-  autour d'un mât, une seule ne suffit pas). **Pièges** : une flèche mince se
-  saute par-dessus si son dessus est sous un sommet de saut (d'où le dessus à 52
-  m) ; un saut qui passe un mât retombe avant une flèche posée 0,35 s après ; la
-  dérive de l'avion dépasse sa boîte de 8 m (ne pas régler un plafond sur la
-  boîte seule) ; saut + plongeon passe parfois entre deux flèches en jeu (voir
-  « Interfaces »).

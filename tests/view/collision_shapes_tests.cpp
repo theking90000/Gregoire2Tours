@@ -50,7 +50,6 @@ TEST_CASE("collision shapes: the game's catalog gives every world piece and the 
              world::models::kSkybridgeGondola,
              world::models::kLowScaffold,
              world::models::kHighScaffold,
-             world::models::kHighCrane,
          }) {
         CAPTURE(id.value);
         CHECK(shapes.table.find(id).has_value());
@@ -60,12 +59,6 @@ TEST_CASE("collision shapes: the game's catalog gives every world piece and the 
     const auto crane = shapes.table.find(world::models::kCrane);
     REQUIRE(crane.has_value());
     CHECK(shapes.table.boxes(crane.value_or(0)).size() > 1);
-    // The high crane over 1 or 2 lanes, its parts too (C08 T4).
-    for (u32 variant = 0; variant < 2; ++variant) {
-        const auto high = shapes.table.find(world::models::kHighCrane, variant);
-        REQUIRE(high.has_value());
-        CHECK(shapes.table.boxes(high.value_or(0)).size() > 1);
-    }
     // A scaffold over 1, 2, 3 lanes, low or high (C08 T3).
     for (u32 variant = 0; variant < 3; ++variant) {
         CHECK(shapes.table.find(world::models::kLowScaffold, variant).has_value());

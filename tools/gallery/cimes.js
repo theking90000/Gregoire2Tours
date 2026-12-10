@@ -23,7 +23,7 @@ const $ = (selector) => document.querySelector(selector);
  * three lanes (left, middle, right), two characters each: the surface
  * (. floor, = roof, / ramp, 1 2 3 steps, # tower) then the object (. none,
  * A mast, W water tank, H helicopter, h helicopter with a load, G crane jib,
- * P skybridge, s low scaffold, S high scaffold, J high crane jib).
+ * P skybridge, s low scaffold, S high scaffold).
  */
 const RUN = `
   +1.5  .. == ..   ← le toit continue
@@ -46,10 +46,6 @@ const RUN = `
   +1.5  .S .S .S   ← échafaudage haut sur toute la largeur : se baisser
   +1.5  .s .s ..   ← échafaudage bas sur deux couloirs : sauter, ou à droite
   +1.0  ## .. ##   ← la porte : aller au centre
-  +1.4  .. .J .J   ← flèche haute à droite : passer dessous en roulant
-  +0.35 .J .J ..   ← flèche haute au-dessus de la retombée
-  +0.35 .A .A ..   ← deux mâts entre deux flèches hautes : aller à droite, sans sauter
-  +1.2  .J .J ..   ← flèche haute avant les mâts
 `;
 
 const FLOORS = { ".": 0, "=": CIMES.roof, "/": 0, 1: CIMES.steps[0], 2: CIMES.steps[1], 3: CIMES.steps[2], "#": 0 };
@@ -161,7 +157,7 @@ function layout() {
 
   // Objects on the surface of their cell.
   rows.forEach((row, i) => {
-    const cranes = { G: [], J: [] };
+    const cranes = [];
     const spans = [];
     const scaffolds = { s: [], S: [] };
     row.cells.forEach(([surface, object], lane) => {
@@ -176,25 +172,20 @@ function layout() {
       } else if (object === "W") place("obstacle.water-tank", [x, y, row.z], { seed });
       else if (object === "H") place("obstacle.helicopter", [x, y + CIMES.duckBottom, row.z], { seed, yaw: Math.PI });
       else if (object === "h") place("obstacle.helicopter-load", [x, y + CIMES.loadBottom, row.z], { seed, yaw: Math.PI });
-      else if (object === "G" || object === "J") cranes[object].push(lane);
+      else if (object === "G") cranes.push(lane);
       else if (object === "P") spans.push([lane, y]);
       else if (object === "s" || object === "S") scaffolds[object].push([lane, y]);
       if (object === "A" && y === 0) occupied[lane].push([row.z - 20, row.z + 20]);
     });
-    for (const [letter, lanes] of Object.entries(cranes)) {
-      if (!lanes.length) continue;
-      // The mast outside the grid on the side of the jib's lanes, the jib
-      // pointing in; J: the high crane (C08 T4), placed the same way.
-      const id = letter === "G" ? "obstacle.tower-crane" : "obstacle.tower-crane-high";
-      const listed = MODELS.find((m) => m.id === id);
-      const left = lanes.includes(0), v = lanes.length > 1 ? 1 : 0;
-      const name = variantsOf[id][v];
-      const params = { ...listed.params, ...listed.variants[v].params };
+    if (cranes.length) {
+      // The mast outside the grid on the side of the jib's lanes, the jib pointing in.
+      const left = cranes.includes(0);
+      const name = variantsOf["obstacle.tower-crane"][cranes.length > 1 ? 1 : 0];
+      const params = MODELS.find((m) => m.id === "obstacle.tower-crane").variants[cranes.length > 1 ? 1 : 0].params;
       const mastWorld = (left ? 1 : -1) * (1.5 * LANES.laneSpacing + 10);
       const yaw = left ? Math.PI : 0; // the model's jib points towards +x
       const offset = (left ? -1 : 1) * mastX(params);
-      const y = FLOORS[row.cells[lanes[0]][0]];
-      place(id, [mastWorld - offset, -CIMES.cut + y, row.z], { variant: name, yaw });
+      place("obstacle.tower-crane", [mastWorld - offset, -CIMES.cut, row.z], { variant: name, yaw });
     }
     if (spans.length) {
       // A skybridge (C08) from its core beside the grid: over one lane, the
@@ -342,7 +333,7 @@ function frame() {
 const IDS = ["plane.airliner", "tower.obstacle", "tower.ramp", "tower.roof", "tower.step", "tower.decor", "tower.skyline",
   "obstacle.mast", "obstacle.roof-mast", "obstacle.water-tank", "obstacle.tower-crane", "obstacle.helicopter",
   "obstacle.helicopter-load", "obstacle.skybridge", "obstacle.skybridge-sign", "obstacle.skybridge-gondola",
-  "obstacle.scaffold", "obstacle.scaffold-high", "obstacle.tower-crane-high"];
+  "obstacle.scaffold", "obstacle.scaffold-high"];
 
 async function main() {
   const catalog = await loadCatalog();

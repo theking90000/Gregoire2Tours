@@ -44,8 +44,6 @@ const DEFAULTS = { ...LANES, ...VIEW };
 const CRANE_JIB = MODELS.find((m) => m.id === "obstacle.tower-crane").variants[0].params;
 const SKYBRIDGE_EDGE = skybridgeCollision({ lanes: 2 })[0].max[0]; // the grid's edge in the model
 const SCAFFOLD_EDGE = scaffoldCollision({ lanes: 1 })[0].max[0];
-const HIGH_CRANE = MODELS.find((m) => m.id === "obstacle.tower-crane-high");
-const HIGH_JIB = { ...HIGH_CRANE.params, ...HIGH_CRANE.variants[1].params };
 const SECTION = [
   { silhouette: "tower.obstacle.a", label: "tour : change de couloir", place: (g) => [laneX(g, 0), -CIMES.cut] },
   {
@@ -67,11 +65,6 @@ const SECTION = [
     silhouette: "obstacle.scaffold.a", label: "échafaudage bas : sauter (C08)",
     // From its tower outside the grid on the left, over the left lane.
     place: (g) => [1.5 * g.laneSpacing - SCAFFOLD_EDGE, -CIMES.cut],
-  },
-  {
-    silhouette: "obstacle.tower-crane-high.b", label: "flèche haute : passer dessous, ne pas sauter (C08)",
-    // Mast just outside the grid on the right, jib over two lanes.
-    place: (g) => [-(1.5 * g.laneSpacing + 10) - mastX(HIGH_JIB), -CIMES.cut],
   },
 ];
 

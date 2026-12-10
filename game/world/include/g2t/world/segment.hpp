@@ -43,8 +43,6 @@ enum class Thing : u8 {
                       //      the load's height: jump it (C08)
     HighScaffold,     // `S`  a scaffold bridge from beside the grid over 1 to 3 lanes, too
                       //      tall to jump: duck under it (C08)
-    HighJib,          // `J`  a high crane's jib, from beside the grid over 1 or 2 lanes,
-                      //      over the riding plane: ride under it, never jump (C08)
     Tower,            // `#`  the second half of `##`
 };
 

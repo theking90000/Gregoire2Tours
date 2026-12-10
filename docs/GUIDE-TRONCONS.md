@@ -67,7 +67,6 @@ colonnes : G (gauche), C (centre), D (droite). Chaque ligne est une **rangée** 
 | `P` | passerelle (C08), depuis un couloir extérieur : une, deux ou trois cases `P` côte à côte, à une même hauteur ; sur un seul couloir, le jeu met parfois une enseigne ou une nacelle à la place (même rôle, même boîte) | se baisser (trop haute pour être sautée : dessus au niveau d'un toit) ; sur trois couloirs, **se baisser obligatoirement** |
 | `s` | échafaudage bas (C08), depuis un couloir extérieur comme `P` : de +2 à +14,5 m | sauter ; sur trois couloirs, **sauter obligatoirement** |
 | `S` | échafaudage haut (C08), depuis un couloir extérieur comme `P` : de +14,5 à +44 m | se baisser (trop haut pour être sauté) ; sur trois couloirs, **se baisser obligatoirement** |
-| `J` | flèche haute (C08), depuis un couloir extérieur comme `G` (une ou deux cases `J`) : de +30 à +52 m | **rien** : on passe dessous en roulant ; un saut dessous la heurte. Pour interdire de sauter un mât, l'encadrer de deux flèches hautes à 0,35 s (motif `high-jib-masts`) : une seule ne suffit pas |
 
 Exemples : `..` vide ; `.A` mât sur le plancher ; `=H` hélico au-dessus d'un toit ;
 `==` toit nu. Un `==` qui suit un `..` dans le même couloir commence un immeuble
@@ -93,8 +92,7 @@ les hélicos (`helicopters`), la vague (`wave`), haut ou bas (`high-low`), l'hé
 porteur (`carrier`), la montée (`climb`), l'escalier (`stairs`), la route des toits
 (`roofs`), le plongeon (`dive`), la marche haute ou l'appui (`high-step`), la fourche
 (`fork`), la respiration (`breather`), la flèche de grue (`crane`), la passerelle (`skybridge`, C08), l'échafaudage bas (`low-scaffold`, C08),
-l'échafaudage haut (`high-scaffold`, C08), la flèche haute (`high-jib`, C08), les mâts
-sous les flèches (`high-jib-masts`, C08). Ils sont décrits
+l'échafaudage haut (`high-scaffold`, C08). Ils sont décrits
 dans la fiche C07 (A4) (ceux de C08 dans sa fiche) et rangés dans `tools/world/motifs.mjs`, chacun avec sa grille,
 la manœuvre attendue, sa classe de réaction et sa difficulté.
 
@@ -277,12 +275,9 @@ rejouer).
   (`AGENT.md` §5).
 - **Un nouveau type d'obstacle** (une nouvelle lettre) n'est pas un tronçon : c'est un
   chantier (C08), avec sa règle dans le jeu, le validateur et la galerie (§11).
-- **Ce qui vient du bord de la grille** (`G`, `P`, `s`, `S`, `J`) ne se décale pas d'un couloir :
+- **Ce qui vient du bord de la grille** (`G`, `P`, `s`, `S`) ne se décale pas d'un couloir :
   `.P .. ..` décalé donnerait `.. .P ..`, refusé. Ses tronçons ont
   `variants: ["mirror"]`.
-- **Un obstacle mince n'interdit pas un saut à lui seul** (C08 T4) : un saut qui passe
-  un mât retombe avant ce qui vient 0,35 s après (la fin d'un saut est basse). Pour
-  interdire le saut, encadrer : une flèche haute 0,35 s avant, une 0,35 s après.
 - **Le chemin du validateur commence parfois par un saut inutile** (« sauter, puis se
   baisser ») : il compte autant de manœuvres que d'autres ; la difficulté estimée
   peut en être gonflée d'un point.
@@ -290,13 +285,11 @@ rejouer).
 ## 11. Recette : ajouter un type d'obstacle
 
 Écrite avec la passerelle (`P`, C08 T2), le type « pilote », suivie pour les
-échafaudages (`s`, `S`, T3) et la flèche haute (`J`, T4) : la suivre pour les
-suivants. Un type = un seul rôle (sauter, se baisser, changer de couloir, ou passer
-dessous sans rien faire comme `J`), une flèche d'esquive dessus (`dodgeArrow`, fiche
-C08, décision 11 : en relief sur la surface de l'obstacle, jamais sur une plaque
-ajoutée, jamais coplanaire avec une autre face ; pas sur les grues `G` et `J`,
-décisions 12 et 13), des hauteurs tirées de `tools/assets/cimes.mjs` (jamais
-recopiées).
+échafaudages (`s`, `S`, T3) : la suivre pour les suivants. Un type = un seul rôle
+(sauter, se baisser ou changer de couloir), une flèche d'esquive dessus (`dodgeArrow`,
+fiche C08, décision 11 : en relief sur la surface de l'obstacle, jamais sur une plaque
+ajoutée, jamais coplanaire avec une autre face), des hauteurs tirées de
+`tools/assets/cimes.mjs` (jamais recopiées).
 
 **Avant de dessiner** : l'envergure de l'avion (46,4 m) dépasse un couloir (46 m) ;
 rien de visible ne doit se tenir entre deux couloirs là où passent les ailes (un
@@ -305,19 +298,10 @@ roule à côté). Un objet sur une partie des couloirs part donc du bord de la g
 s'arrête à 1 m du couloir suivant, tenu par-dessus (haubans) ou par-dessous (étais
 sous le plancher de vol), selon l'endroit où l'avion ne passe jamais.
 
-**Régler une hauteur** : la boîte de l'avion est indulgente (dessus à +17,4 m en
-roulant) mais sa dérive monte à +25,8 m : un plafond se règle sur le modèle, pas sur
-la boîte. Un obstacle qu'on ne doit pas sauter par-dessus a son dessus au-dessus du
-ventre au sommet d'un saut, même depuis un appui (49 m). Mesurer les cas limites
-avec le validateur (`just segments --seeds 100`) et en vol (`world_tests.cpp`).
-
 **1. Le modèle** (guide [`GUIDE-MODELES.md`](GUIDE-MODELES.md)) :
 
 - une famille `tools/assets/families/<famille>.mjs` (`DEFAULTS`, `build`, et
-  `collision(params)` qui rend ses boîtes recentrées, `recentredBoxes`), ou un
-  réglage d'une famille qui existe quand le type en est une variante (`high: true`
-  de `cimes-scaffold` pour `S`, de `cimes-crane` pour `J`, sans changer le modèle
-  déjà validé : vérifier que ses `.glb` restent identiques) ; la flèche
+  `collision(params)` qui rend ses boîtes recentrées, `recentredBoxes`) ; la flèche
   `dodgeArrow` en relief sur sa face tournée vers l'avion (jamais sur une plaque
   ajoutée, jamais coplanaire avec une autre face) ;
 - l'inscrire dans `families/index.mjs` ; l'entrée dans `tools/assets/models.mjs`
@@ -342,9 +326,8 @@ avec le validateur (`just segments --seeds 100`) et en vol (`world_tests.cpp`).
   identifiant dans `models::` ;
 - `game/world/src/world.cpp` : son placement dans `World::lay_out_row` (`add_obstacle`
   pour un objet d'une case ; une fonction à part s'il couvre plusieurs couloirs, comme
-  `add_skybridge`, ou celle d'un type voisin, comme `add_crane` pour `G` et `J`) ;
-  les tailles et positions lues dans ses boîtes (`ShapeTable`), au constructeur,
-  jamais recopiées ;
+  `add_skybridge`) ; les tailles et positions lues dans ses boîtes (`ShapeTable`), au
+  constructeur, jamais recopiées ;
 - `game/world/src/feasibility.cpp` : son nom dans `what(PieceKind)` (les messages du
   validateur) ; `tools/world-check/main.cpp` : son identifiant dans `model_name` (le
   rapport et la galerie).

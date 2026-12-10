@@ -53,15 +53,12 @@ TEST_CASE("segments: cells in the notation") {
     REQUIRE(bridge.has_value());
     CHECK(bridge->thing == Thing::Skybridge);
     CHECK(world::notation(*bridge) == "=P");
-    for (const auto& [text, thing] : {
-             std::pair{".s", Thing::LowScaffold}, // C08 T3
-             std::pair{"=S", Thing::HighScaffold},
-             std::pair{".J", Thing::HighJib}, // C08 T4
-         }) {
-        const auto cell = world::parse_cell(text);
-        REQUIRE(cell.has_value());
-        CHECK(cell->thing == thing);
-        CHECK(world::notation(*cell) == text);
+    for (const auto& [text, thing] :
+         {std::pair{".s", Thing::LowScaffold}, std::pair{"=S", Thing::HighScaffold}}) {
+        const auto scaffold = world::parse_cell(text); // C08 T3
+        REQUIRE(scaffold.has_value());
+        CHECK(scaffold->thing == thing);
+        CHECK(world::notation(*scaffold) == text);
     }
 }
 
@@ -147,15 +144,6 @@ TEST_CASE("segments: readable errors for badly written ones") {
     CHECK(error_of({"ok", "+1.0  .s .s .s"}).empty());
     CHECK(error_of({"ok", "+1.0  .s .. .S"}).empty());
     CHECK(error_of({"ok", "+1.0  .. =S =S"}).empty());
-    // So does a high crane's jib, over one or two lanes (C08 T4).
-    CHECK(error_of({"x", "+1.0  .. .J .."})
-              .contains("a high crane's jib comes from beside the grid"));
-    CHECK(error_of({"x", "+1.0  .J .J .J"})
-              .contains("a high crane's jib comes from beside the grid"));
-    CHECK(error_of({"x", "+1.0  .J =J .."}).contains("a high crane's jib is at one height"));
-    CHECK(error_of({"x", "+1.0  /J .. .."}).contains("nothing stands on a ramp"));
-    CHECK(error_of({"ok", "+1.0  .J .. .G"}).empty());
-    CHECK(error_of({"ok", "+1.0  .. =J =J"}).empty());
     CHECK(error_of({"x", "+1.0  /P .. .."}).contains("nothing stands on a ramp"));
     CHECK(error_of({"ok", "+1.0  .P .P .P"}).empty());
     CHECK(error_of({"ok", "+1.0  .. =P =P"}).empty());

@@ -25,8 +25,7 @@ constexpr u64 kModelSalt    = 2;
 constexpr u64 kBreathSalt   = 3;
 constexpr u64 kSaltsPerRank = 4;
 
-// A crane's mast stands this far beside the grid's outer edge (the high
-// crane's jib length depends on it: CRANE_MARGIN in tools/assets/models.mjs).
+// A crane's mast stands this far beside the grid's outer edge.
 constexpr f64 kCraneMargin = 10.0;
 
 // A section of a long building may stretch (or shrink) this much rather
@@ -131,16 +130,13 @@ World::World(const SegmentLibrary& library, const sim::ShapeTable& shapes,
     tower_variants_      = std::max(1u, variant_count(shapes, models::kTower));
     helicopter_variants_ = std::max(1u, variant_count(shapes, models::kHelicopter));
     mast_variants_       = std::max(1u, variant_count(shapes, models::kMast));
-    for (const usize high : {0uz, 1uz}) {
-        const AssetId model = high == 1 ? models::kHighCrane : models::kCrane;
-        for (u32 variant = 0; variant < crane_mast_x_.at(high).size(); ++variant) {
-            // The mast is the box that goes down to the model's base.
-            if (const auto crane = shapes.find(model, variant)) {
-                const auto boxes = shapes.boxes(*crane);
-                const auto mast  = std::ranges::min_element(
-                    boxes, [](const Box& a, const Box& b) { return a.min.y < b.min.y; });
-                crane_mast_x_.at(high).at(variant) = mast->center().x;
-            }
+    for (u32 variant = 0; variant < crane_mast_x_.size(); ++variant) {
+        // The mast is the box that goes down to the model's base.
+        if (const auto crane = shapes.find(models::kCrane, variant)) {
+            const auto boxes = shapes.boxes(*crane);
+            const auto mast  = std::ranges::min_element(
+                boxes, [](const Box& a, const Box& b) { return a.min.y < b.min.y; });
+            crane_mast_x_.at(variant) = mast->center().x;
         }
     }
     // A skybridge's one box is its span over the lanes; its +x face is the
@@ -578,11 +574,11 @@ void World::lay_out(Block& block) noexcept {
 }
 
 void World::lay_out_row(Block& block, usize row, Random& random) noexcept {
-    const f64          base  = -static_cast<f64>(heights_.cut);
-    const f64          z     = block.z(row);
-    const Cells&       cells = block.rows.at(row);
-    std::array<u32, 2> jib{}; // the crane's lanes (G, then J)
-    std::array<f64, 2> jib_y{};
+    const f64          base   = -static_cast<f64>(heights_.cut);
+    const f64          z      = block.z(row);
+    const Cells&       cells  = block.rows.at(row);
+    u32                jib    = 0; // the crane's lanes
+    f64                jib_y  = 0.0;
     u32                span   = 0; // the skybridge's lanes
     f64                span_y = 0.0;
     std::array<u32, 2> scaffold{}; // the low and the high scaffold's lanes
@@ -624,12 +620,9 @@ void World::lay_out_row(Block& block, usize row, Random& random) noexcept {
                          sim::QuarterTurn::Half);
             break;
         case Thing::CraneJib:
-        case Thing::HighJib: {
-            const usize high = cell.thing == Thing::HighJib ? 1 : 0;
-            jib.at(high) |= 1u << static_cast<u32>(lane);
-            jib_y.at(high) = y;
+            jib |= 1u << static_cast<u32>(lane);
+            jib_y = y;
             break;
-        }
         case Thing::Skybridge:
             span |= 1u << static_cast<u32>(lane);
             span_y = y;
@@ -651,23 +644,17 @@ void World::lay_out_row(Block& block, usize row, Random& random) noexcept {
             add_scaffold(block, high == 1, scaffold.at(high), scaffold_y.at(high) + base, z);
         }
     }
-    for (const usize high : {0uz, 1uz}) {
-        if (jib.at(high) != 0) {
-            add_crane(block, high == 1, jib.at(high), jib_y.at(high) + base, z);
-        }
+    if (jib == 0) {
+        return;
     }
-}
-
-void World::add_crane(Block& block, bool high, u32 lanes, f64 y, f64 z) noexcept {
     // One crane: its mast beside the grid, on the side of the jib's lanes;
     // the model's jib points towards +x (the left), turned for the right.
-    const u32  variant = std::popcount(lanes) > 1 ? 1 : 0;
-    const bool left    = (lanes & 1u) != 0;
+    const u32  variant = std::popcount(jib) > 1 ? 1 : 0;
+    const bool left    = (jib & 1u) != 0;
     const f64  edge    = (1.5 * static_cast<f64>(flight_.lanes.lane_spacing)) + kCraneMargin;
-    const auto mast    = static_cast<f64>(crane_mast_x_.at(high ? 1 : 0).at(variant));
-    add_obstacle(block, high ? PieceKind::HighCrane : PieceKind::Crane,
-                 high ? models::kHighCrane : models::kCrane, variant,
-                 {left ? edge + mast : -edge - mast, y, z},
+    const auto mast    = static_cast<f64>(crane_mast_x_.at(variant));
+    add_obstacle(block, PieceKind::Crane, models::kCrane, variant,
+                 {left ? edge + mast : -edge - mast, jib_y + base, z},
                  left ? sim::QuarterTurn::Half : sim::QuarterTurn::None);
 }
 

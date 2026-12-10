@@ -30,7 +30,6 @@ const COLORS = {
   skybridge: "#1fa7b8",
   scaffoldLow: "#f08a1e",
   scaffoldHigh: "#8a4fc8",
-  highJib: "#8f7a12",
   path: "#2563c9",
   segment: "#fffbe8",
 };
@@ -48,7 +47,6 @@ const LEGEND = [
   ["skybridge", "passerelle (P)"],
   ["scaffoldLow", "échafaudage bas (s), à sauter"],
   ["scaffoldHigh", "échafaudage haut (S), à passer dessous"],
-  ["highJib", "flèche haute (J), passer dessous sans sauter"],
   ["path", "chemin du validateur (à 150 m/s ; plus foncé en l'air)"],
 ];
 
@@ -115,8 +113,6 @@ function drawTop(canvas, blocks, trail, z0, z1, { across = 60, scale, horizontal
         // So does a scaffold (C08 T3).
         if (thing === "s") rect(lane, lane + 1, z, z + 10, COLORS.scaffoldLow);
         if (thing === "S") rect(lane, lane + 1, z, z + 10, COLORS.scaffoldHigh);
-        // A high crane's jib too (C08 T4): a thin line across its lane.
-        if (thing === "J") rect(lane, lane + 1, z, z + 6, COLORS.highJib);
       });
     });
   }

@@ -59,8 +59,6 @@ TEST_CASE("feasibility: each motif has a way through, replayed in the simulation
         {"skybridge-wide", "+1.2  .P .P .P", "calm", "normal", 2},
         {"low-scaffold", "+1.3  .s .s .s", "calm", "normal", 2}, // C08 T3
         {"high-scaffold", "+1.3  .S .S .S", "calm", "normal", 2},
-        {"high-jib", "+1.2  .J .J .."}, // C08 T4
-        {"high-jib-masts", "+0.35 .J .J ..\n+0.35 .A .A ..\n+1.2  .J .J ..", "calm", "normal", 2},
     });
     // A narrow search: a way it finds is a way (replayed below), and it is
     // much quicker in the debug build.
@@ -151,39 +149,6 @@ TEST_CASE("feasibility: a scaffold over the three lanes is jumped (low) or ducke
         REQUIRE(high.result.feasible);
         CHECK_FALSE(high.replay_problem.has_value());
         CHECK(high.result.ducks >= 1);
-    }
-}
-
-TEST_CASE("feasibility: no jump under a high crane's jib: masts between two jibs are passed beside "
-          "them, or not at all (C08 T4)") {
-    const world::SegmentLibrary library = testing::test_library({
-        {"masts", "+1.2  .A .A ##", "calm", "normal", 2},
-        {"framed", "+0.35 .J .J ..\n+0.35 .A .A ..\n+1.2  .J .J ..", "calm", "normal", 2},
-        {"framed-closed", "+0.35 .J .J ..\n+0.35 .A .A ##\n+1.2  .J .J ..", "calm", "normal", 2},
-        {"jib", "+1.2  .J .J ##", "calm", "normal", 1},
-    });
-    for (const f32 speed : {150.0f, 275.0f}) {
-        CAPTURE(speed);
-        // Without the jibs, the masts are jumped.
-        const world::SegmentCheck masts = check_one(library, "masts", speed);
-        REQUIRE(masts.result.feasible);
-        CHECK(masts.result.jumps >= 1);
-        // Between two jibs, no jump: the way is beside them.
-        const world::SegmentCheck framed = check_one(library, "framed", speed);
-        REQUIRE(framed.result.feasible);
-        CHECK_FALSE(framed.replay_problem.has_value());
-        CHECK(framed.result.jumps == 0);
-        CHECK(framed.result.lane_changes >= 1);
-        // And with no lane beside them, no way.
-        const world::SegmentCheck closed = check_one(library, "framed-closed", speed);
-        REQUIRE_FALSE(closed.result.feasible);
-        MESSAGE(reason_of(closed.result));
-        CHECK(reason_of(closed.result).contains("high crane's jib"));
-        // A jib alone is ridden under, no move.
-        const world::SegmentCheck jib = check_one(library, "jib", speed);
-        REQUIRE(jib.result.feasible);
-        CHECK_FALSE(jib.replay_problem.has_value());
-        CHECK(jib.result.jumps + jib.result.ducks + jib.result.lane_changes == 0);
     }
 }
 

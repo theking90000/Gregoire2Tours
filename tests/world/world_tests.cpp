@@ -8,7 +8,6 @@
 #include <support/allocations.hpp>
 #include <support/world_data.hpp>
 
-#include <bit>
 #include <cmath>
 #include <format>
 #include <initializer_list>
@@ -633,106 +632,6 @@ TEST_CASE("world: a scaffold spans its lanes from beside the grid; the low one i
             CHECK((high ? jumped : ducked) == 0);
             CHECK((high ? ducked : jumped) > 0);
         }
-    }
-}
-
-TEST_CASE("world: a high crane's jib spans its lanes from beside the grid, over the riding plane "
-          "(C08 T4)") {
-    const view::CollisionShapes& shapes  = testing::game_shapes();
-    const world::SegmentLibrary  library = testing::test_library({
-        {"left", "+1.3  .J .. ..", "calm", "normal", 1, "high-jib"},
-        {"left-two", "+1.3  .J .J ..", "calm", "normal", 1, "high-jib"},
-        {"right-roof", "+1.3  == =J =J", "calm", "normal", 1, "high-jib"},
-    });
-    // Where it stands: its jib (its widest box) over exactly its lanes, from
-    // CIMES.highJibBottom to CIMES.highJibTop over the surface, its tip short
-    // of the next lane.
-    const f32 half_lane = kFlight.lanes.lane_spacing / 2.0f;
-    for (const auto& [id, lanes, surface] : {
-             std::tuple{"left", 0b001u, 0.0f},
-             std::tuple{"left-two", 0b011u, 0.0f},
-             std::tuple{"right-roof", 0b110u, 44.0f},
-         }) {
-        CAPTURE(id);
-        world::World     world(library, shapes.table, kFlight);
-        const std::array script{index_of(library, id)};
-        world.reset_script(script, 0.0);
-        const world::Block& block = segment_block(world);
-        u32                 found = 0;
-        for (usize i = 0; i < block.obstacle_count; ++i) {
-            const sim::Obstacle& obstacle = block.obstacles.at(i);
-            const auto           variant  = static_cast<u32>(std::popcount(lanes) - 1);
-            if (shapes.table.find(world::models::kHighCrane, variant) != obstacle.shape) {
-                continue; // a roof's section
-            }
-            found += 1;
-            CHECK(obstacle.lanes == lanes);
-            Box jib = kEmptyBox;
-            for (const Box& part : shapes.table.boxes(obstacle.shape)) {
-                const Box placed = translated(quarter_turned(part, static_cast<u32>(obstacle.turn)),
-                                              Vec3{
-                                                  static_cast<f32>(obstacle.position.x),
-                                                  static_cast<f32>(obstacle.position.y),
-                                                  0.0f,
-                                              });
-                if (placed.size().x > jib.size().x) {
-                    jib = placed;
-                }
-            }
-            CHECK(jib.min.y == doctest::Approx(surface + 30.0f).epsilon(0.001));
-            CHECK(jib.max.y == doctest::Approx(surface + 52.0f).epsilon(0.001));
-            // Over the riding plane's box, under a jump's top (its belly).
-            CHECK(jib.min.y - surface >
-                  kFlight.lanes.ground_height + shapes.plane_box.max.y + 6.0f);
-            CHECK(jib.min.y - surface <
-                  kFlight.lanes.ground_height + kFlight.lanes.jump_height + shapes.plane_box.min.y);
-            const f32 next = half_lane * (std::popcount(lanes) == 1 ? 1.0f : -1.0f);
-            if ((lanes & 0b001u) != 0) {
-                CHECK(jib.min.x > next);
-                CHECK(jib.min.x < next + 1.5f);
-            } else {
-                CHECK(jib.max.x < -next);
-                CHECK(jib.max.x > -next - 1.5f);
-            }
-        }
-        CHECK(found == 1);
-    }
-}
-
-TEST_CASE("world: a high crane's jib is ridden or ducked under, never jumped under (C08 T4)") {
-    const view::CollisionShapes& shapes  = testing::game_shapes();
-    const world::SegmentLibrary  library = testing::test_library({
-        {"left-two", "+1.3  .J .J ..", "calm", "normal", 1, "high-jib"},
-    });
-    // Over the middle lane, where the plane flies.
-    const std::array script{index_of(library, "left-two")};
-    for (const f32 speed : {150.0f, 275.0f}) {
-        CAPTURE(speed);
-        sim::FlightSettings flight;
-        flight.start_speed = speed;
-        flight.top_speed   = speed;
-        world::World world(library, shapes.table, flight);
-        world.reset_script(script, 0.0);
-        const world::Block& block = segment_block(world);
-        const Seconds       row =
-            (block.z(block.junction_rows) - world.start_distance()) / static_cast<f64>(speed);
-        world.reset_script(script, 0.0);
-        CHECK(fly(world, {}, row + 2.0, flight).contacts.empty()); // riding on: under it
-        world.reset_script(script, 0.0);
-        CHECK(fly(world, {{.command = Command::Down, .time = row - 0.3}}, row + 2.0, flight)
-                  .contacts.empty());
-        // Any jump the plane is in the air under it hits it: from 0.7 s before
-        // it to the plane's nose under it.
-        u32 jumped = 0;
-        for (int step = 0; step <= 30; ++step) {
-            const Seconds when = row - 0.7 + (step * 0.02);
-            world.reset_script(script, 0.0);
-            jumped += fly(world, {{.command = Command::Up, .time = when}}, row + 2.0, flight)
-                              .contacts.empty()
-                          ? 1
-                          : 0;
-        }
-        CHECK(jumped == 0);
     }
 }
 
