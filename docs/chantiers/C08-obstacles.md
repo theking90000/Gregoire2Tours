@@ -412,3 +412,8 @@ d'essai et deux à quatre tronçons ; `just segments` sans alerte ni seed bloqu�
   couloir suivant, haubans au-dessus pour le haut, étais sous le plancher pour le
   bas. Intégré sur `main` après la reprise des flèches : les échafaudages utilisent
   l'outil commun `dodgeArrow`.
+- 2026-12-10 — **T3 validée par l'utilisateur** (échafaudages bas `s` et haut `S`),
+  avec les trois choix : lettres `s` / `S` à la place de `c` / `C` ; les échafaudages
+  partent toujours du bord de la grille (un poteau entre deux couloirs serait traversé
+  par les ailes) ; mêmes filets orange pour les deux, distingués par la hauteur et le
+  sens de la flèche. Intégré sur `main` (`dcc6110`), worktree supprimé. Suite : T4.
