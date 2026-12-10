@@ -1,0 +1,165 @@
+/**
+ * Mixing lot of the world of peaks (C08 T5): the new obstacles of C08 (the
+ * skybridge `P`, the low and high scaffolds `s` and `S`) mixed with those of
+ * C07 (towers, roofs, ramps, stairs, masts, water towers, helicopters, the
+ * crane), from docs/chantiers/C08-obstacles.md. Same fields as lot-01.mjs.
+ *
+ * Written after T4 was dropped (a "crane, jump, crane" chain looked
+ * impossible to the user): two different manoeuvres one after the other are
+ * far apart (1.5 s or more between a jump and a duck), so each segment reads
+ * as easy as the validator proves it. A segment with an obstacle from beside
+ * the grid (`G`, `P`, `s`, `S`) is not shifted by a lane (variants: mirror
+ * only).
+ */
+export const LOT = [
+  {
+    id: "skybridge-or-roofs",
+    idea: "la rampe et le toit à gauche, ou rester en bas et se baisser sous la passerelle",
+    motifs: ["climb", "skybridge", "barrier"],
+    difficulty: 2,
+    intensity: "steady",
+    reaction: "normal",
+    variants: ["mirror"],
+    grid: `
+      +1.5  .. .A ..   ← fin du toit ; en bas, un mât au centre : sauter, ou à côté
+      +1.3  =W .P .P   ← en haut : sauter le château d'eau ; en bas : se baisser sous la passerelle
+      +1.4  == .. ..   ← le toit de gauche
+      +1.0  // .. ..   ← une rampe à gauche, ou rester en bas
+    `,
+  },
+  {
+    id: "crossed-scaffolds",
+    idea: "deux rangées d'échafaudages croisés : lire la hauteur à chaque fois, sauter ou se baisser",
+    motifs: ["low-scaffold", "high-scaffold"],
+    difficulty: 3,
+    intensity: "steady",
+    reaction: "normal",
+    variants: ["mirror"],
+    grid: `
+      +1.7  .S .S .s   ← l'inverse : se baisser à gauche et au centre, ou sauter à droite
+      +1.3  .s .s .S   ← sauter à gauche et au centre, ou se baisser à droite
+    `,
+  },
+  {
+    id: "stairs-over-the-site",
+    idea: "l'escalier et le toit à droite, ou en bas sous le chantier : se baisser puis sauter",
+    motifs: ["stairs", "high-scaffold", "low-scaffold"],
+    difficulty: 3,
+    intensity: "steady",
+    reaction: "normal",
+    variants: ["mirror"],
+    grid: `
+      +1.4  .. .. ..   ← fin du toit
+      +1.6  .s .s =H   ← en bas : sauter l'échafaudage bas ; en haut : se baisser sous l'hélico
+      +1.4  .S .S ==   ← en bas : se baisser sous l'échafaudage haut ; en haut : rien
+      +0.6  .. .. ==
+      +0.5  .. .. 3.
+      +0.5  .. .. 2.
+      +1.0  .. .. 1.   ← l'escalier à droite, ou rester en bas
+    `,
+  },
+  {
+    id: "under-high-or-low",
+    idea: "en haut ou en bas, on finit dessous : la passerelle sur les toits, ou un mât puis l'hélico en bas à gauche",
+    motifs: ["climb", "skybridge", "barrier", "helicopters"],
+    difficulty: 2,
+    intensity: "steady",
+    reaction: "normal",
+    variants: ["mirror"],
+    grid: `
+      +1.4  .. .. ..   ← fin des toits
+      +1.4  .H =P =P   ← en bas : se baisser sous l'hélico ; sur les toits : se baisser sous la passerelle
+      +1.0  .. == ==
+      +1.4  .A == ==   ← en bas : sauter le mât ; sur les toits : rien
+      +1.0  .. // //   ← deux rampes, ou rester en bas à gauche
+    `,
+  },
+  {
+    id: "bridges-zigzag",
+    idea: "une grue puis une passerelle : se baisser deux fois au centre, ou les contourner en zigzag",
+    motifs: ["crane", "skybridge"],
+    difficulty: 2,
+    intensity: "steady",
+    reaction: "normal",
+    variants: ["mirror"],
+    grid: `
+      +1.4  .A .. ..   ← un mât à gauche : rester au centre ou à droite
+      +1.4  .. .P .P   ← la passerelle : se baisser, ou à gauche
+      +1.2  .G .G ..   ← la grue : se baisser, ou à droite
+    `,
+  },
+  {
+    id: "towers-under-bridges",
+    idea: "se faufiler entre les tours en passant sous une passerelle et une grue",
+    motifs: ["skybridge", "slalom", "crane"],
+    difficulty: 3,
+    intensity: "steady",
+    reaction: "normal",
+    variants: ["mirror"],
+    grid: `
+      +1.4  .G .. ..   ← la grue à gauche : se baisser, ou au centre
+      +1.4  .. ## ##   ← tout à gauche
+      +1.0  ## .P .P   ← sous la passerelle : se baisser au centre ou à droite
+    `,
+  },
+  {
+    id: "under-three-times",
+    idea: "trois fois dessous : les hélicos, la passerelle sur toute la largeur, la grue",
+    motifs: ["helicopters", "skybridge", "crane"],
+    difficulty: 2,
+    intensity: "steady",
+    reaction: "normal",
+    variants: ["mirror"],
+    grid: `
+      +1.4  .. .. ..
+      +1.3  ## .G .G   ← la grue : se baisser
+      +1.3  .P .P .P   ← la passerelle : se baisser
+      +1.0  .H .H ##   ← les hélicos : se baisser
+    `,
+  },
+  {
+    id: "site-wave",
+    idea: "la vague du chantier, sans échappatoire : sauter l'échafaudage, se baisser sous la passerelle, sauter les mâts",
+    motifs: ["low-scaffold", "skybridge", "barrier"],
+    difficulty: 4,
+    intensity: "intense",
+    reaction: "normal",
+    variants: ["mirror"],
+    grid: `
+      +1.6  .A .A .A   ← sauter les mâts
+      +1.8  .P .P .P   ← se baisser sous la passerelle
+      +1.3  .s .s .s   ← sauter l'échafaudage bas
+    `,
+  },
+  {
+    id: "roofs-site-dive",
+    idea: "sur les toits, se baisser sous l'échafaudage ou sauter le château d'eau, puis la chute et un échafaudage bas",
+    motifs: ["climb", "high-scaffold", "dive", "low-scaffold"],
+    difficulty: 3,
+    intensity: "steady",
+    reaction: "normal",
+    variants: ["mirror"],
+    grid: `
+      +1.6  .s .s ..   ← en bas : sauter l'échafaudage, ou à droite
+      +1.4  .. .. ..   ← fin des toits : la chute
+      +1.3  =S =S =W   ← se baisser à gauche ou au centre, ou sauter le château d'eau à droite
+      +1.4  == == ==
+      +1.0  // // //   ← trois rampes
+    `,
+  },
+  {
+    id: "roofs-or-carriers",
+    idea: "par les toits sur les côtés, ou au milieu : sauter la charge puis se baisser sous l'hélico",
+    motifs: ["climb", "carrier", "helicopters"],
+    difficulty: 2,
+    intensity: "steady",
+    reaction: "normal",
+    grid: `
+      +1.4  .. .. ..   ← fin des toits
+      +1.7  == .H =W   ← au centre : se baisser ; à droite : sauter le château d'eau
+      +1.3  =W .h ==   ← au centre : sauter la charge ; à gauche : sauter le château d'eau
+      +1.4  == .. ==
+      +1.0  // .. //   ← deux rampes sur les côtés, ou rester au centre
+    `,
+  },
+];

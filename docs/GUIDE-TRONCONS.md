@@ -15,7 +15,7 @@ fiche C07, sections A (gameplay) et B (technique), et dans ses « Interfaces ».
 |---|---|
 | voir tous les tronçons | `just gallery`, puis `/segments.html` |
 | retoucher un tronçon | modifier sa grille dans `tools/world/segments/lot-01.mjs` |
-| ajouter un lot | un nouveau fichier `tools/world/segments/lot-03.mjs` (§5) |
+| ajouter un lot | un nouveau fichier `tools/world/segments/lot-05.mjs` (§5) |
 | ajouter un type d'obstacle (une lettre) | la recette du §11 |
 | ajouter un motif | une entrée dans `tools/world/motifs.mjs` (§3) |
 | vérifier et mesurer | `just segments` (aucune alerte, aucune seed bloquée) |
@@ -119,6 +119,12 @@ Détail dans la fiche C07 (A5) ; en pratique :
 
    Durées des manœuvres : un couloir 0,2 s, deux couloirs 0,3 s, saut 0,84 s, baissé
    0,62 s (prolongé tant qu'un obstacle est au-dessus), chute d'un toit 0,64 s.
+
+   Le validateur prouve qu'un passage **existe**, pas qu'il **paraît faisable** (leçon
+   de C08 T4 : « grue, saut, grue » à 0,35 s, accepté mais injouable). Entre deux
+   manœuvres **différentes** qui s'enchaînent, être généreux : 1,6 à 1,8 s d'un saut à
+   un baissé, 1,5 s d'un baissé à un saut, 1,3 s entre deux baissés ou deux sauts ; le
+   lot 4 tient ainsi en classe mesurée « large » partout.
 3. **Un changement de couloir forcé** laisse une fenêtre d'au moins 0,5 s, et 0,7 s
    juste après un autre (gauche-droite-gauche entre des mâts). La longueur de l'avion
    (43 m) et la profondeur des obstacles mangent une bonne part de l'écart : deux
@@ -266,6 +272,15 @@ rejouer).
   plancher donne un heurt de côté.
 - **Le chemin du validateur est le plus simple, pas le seul** : une route bonus
   n'apparaît pas forcément sur la planche ; la vérifier en jeu ou par un test.
+  Méthode rapide (C08 T5) : un lot de **sonde** temporaire (`lot-99-probe.mjs`, à
+  supprimer avant le commit) où l'on copie le tronçon en bouchant l'autre route par
+  des tours `##` ; `just segments --seeds 1` dit si la route restante passe seule, et
+  sa classe mesurée.
+- **L'appui (mât puis toit) n'est pas trouvé par le validateur** : même seul (route
+  basse bouchée), `high-step` et `foothold-roofs` sont refusés. La simulation le
+  permet (test `from a mast, a jump reaches the roof…`), mais pour un premier saut
+  calé à quelques centièmes près : un geste trop précis pour en faire une route. Ne
+  pas écrire de nouveau tronçon qui compte dessus (constaté en C08 T5).
 - **Le préavis est une mesure, pas une règle de faisabilité** : un tronçon peut passer
   en « large » sans préavis et mesurer « normal » avec. C'est la classe mesurée qui
   compte pour l'alerte.

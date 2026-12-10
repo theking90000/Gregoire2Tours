@@ -285,6 +285,18 @@ dodgeArrow({ direction: "down", height: 15, side: "both", depth: 7.4, relief: 0.
   (S) »), vue des cimes (deux rangées), vue couloirs (le bas sur un couloir), cartes
   des six variantes.
 
+### Le lot de mélange (T5)
+
+- **Lot 4** (`tools/world/segments/lot-04.mjs`) : 10 tronçons qui mélangent `P`, `s`,
+  `S` et les obstacles de C07, aucun nouveau motif ; 19 avec les miroirs (68 en tout).
+  Cinq ont **deux routes** (`skybridge-or-roofs`, `stairs-over-the-site`,
+  `under-high-or-low`, `bridges-zigzag`, `roofs-or-carriers`), chacune prouvée seule
+  par une sonde (l'autre route bouchée, guide §10). Les dix ont au moins un passage
+  « par-dessous » (`H`, `G`, `P` ou `S`).
+- **Écarts généreux** (leçon de T4) : 1,6 à 1,8 s d'un saut à un baissé, 1,5 s d'un
+  baissé à un saut, 1,3 s entre deux gestes pareils ; tous déclarés `normal` et
+  mesurés `wide` ; aucun appui (guide §10).
+
 ## Tâches
 
 Chaque tâche de type comprend : le modèle (atelier C22, regardé dans la galerie avec
@@ -313,7 +325,7 @@ d'essai et deux à quatre tronçons ; `just segments` sans alerte ni seed bloqu�
 - [x] ~~T4 — **Flèche haute** (`J`).~~ **Abandonnée par l'utilisateur** (2026-12-11) : faite puis retirée, voir journal. *(critère : un tronçon où un mât est suivi d'une
   flèche haute force le changement de couloir ; le validateur refuse le saut dessous)*
 - ⏸ Pause : validation par l'utilisateur
-- [ ] T5 — **Lot de mélange** : une dizaine de tronçons qui combinent anciens et
+- [x] T5 — **Lot de mélange** : une dizaine de tronçons qui combinent anciens et
   nouveaux types (routes sûres ou payantes, plus de « à passer dessous »), planche à
   la galerie. *(critère : `just segments` sans alerte ; au moins la moitié des
   tronçons du lot ont deux routes)*
@@ -427,3 +439,18 @@ d'essai et deux à quatre tronçons ; `just segments` sans alerte ni seed bloqu�
   retombe avant un bras placé à l'écart minimal de 0,35 s) ; la dérive de l'avion
   monte à 25,8 m, plus haut que sa boîte (17,4 m) : un plafond se règle sur le modèle
   visible, pas seulement sur la boîte. Suite : T5 (lot de mélange).
+- 2026-12-11 — **T5 faite** (en attente de la pause ⏸). Lot 4
+  (`tools/world/segments/lot-04.mjs`) : 10 tronçons (19 avec les miroirs, 68 en
+  tout), dont **5 à deux routes** (une sûre, une payante par les toits ou par un
+  détour) ; les dix passent dessous au moins une fois ; difficultés 2 (×5), 3 (×4), 4
+  (×1, `site-wave`). Écarts généreux (1,6 à 1,8 s d'un saut à un baissé, 1,5 s d'un
+  baissé à un saut) : tous mesurés en classe `wide`, fenêtres de changement de couloir
+  d'au moins 0,82 s. Aucun nouveau motif, aucun code touché. `just segments` : aucune
+  alerte, aucune seed bloquée sur 2 000. **Pièges** : le validateur ne montre que le
+  chemin le plus simple, d'où une **sonde** temporaire par tronçon à deux routes (la
+  route basse bouchée, puis la haute) pour prouver chaque route seule (méthode ajoutée
+  au guide, §10) ; **l'appui (mât puis toit) n'est jamais trouvé** par le validateur,
+  même pour `high-step` et `foothold-roofs` du lot 1 : la simulation le permet, mais
+  au centième près ; le premier jet `foothold-over-scaffold` a été remplacé, et le
+  guide le note (§10). Règle d'écarts généreux ajoutée au guide (§4). **Reste** : la
+  pause (l'utilisateur regarde la planche et joue quelques tronçons), puis T6.
