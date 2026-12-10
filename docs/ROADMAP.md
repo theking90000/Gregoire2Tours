@@ -86,6 +86,10 @@ Exigences de qualité :
   Tout ce qui bouge à l'écran (avion, caméra, interface) passe par les outils
   d'animation du chantier C04.
 - **Performant sur mobile**, en web (WebGPU / WebGL2) comme en natif.
+- **Obstacles intuitifs** (demandé par l'utilisateur, 2026-12-10) : un obstacle se
+  comprend sans apprendre ; sa forme et un signe sur lui disent comment l'esquiver
+  (flèche vers le bas sur ce qui se passe dessous, voir [C08](chantiers/C08-obstacles.md),
+  décision 11).
 - **Code C++ élégant et lisible** (voir `AGENT.md`).
 
 ### Boucle de jeu
@@ -139,7 +143,7 @@ besoin (pas forcément terminés).
 | C05 | Pilotage de l'avion | C03, C04 | Terminé | [C05](chantiers/C05-pilotage.md) |
 | C06 | Collisions et règles de partie | C05 | Terminé | [C06](chantiers/C06-collisions.md) |
 | C07 | Génération du monde | C06 | Terminé | [C07](chantiers/C07-monde.md) |
-| C08 | Catalogue d'obstacles | C02, C07 | Brouillon | [C08](chantiers/C08-obstacles.md) |
+| C08 | Catalogue d'obstacles | C02, C07 | Planifié | [C08](chantiers/C08-obstacles.md) |
 | C09 | Difficulté | C07, C08 | À planifier | — |
 | C10 | Le jet de chasse | C05, C06 | À planifier | — |
 | C11 | Pièces et power-ups | C07 | À planifier | — |
@@ -265,6 +269,12 @@ enseignes ou panneaux suspendus, nacelles de laveurs de vitres…
 
 Chaque type d'obstacle est une entrée du catalogue (C02) plus un comportement
 (statique, mobile, annoncé).
+**Planifié** (fiche [C08](chantiers/C08-obstacles.md), 2026-12-10) : code visuel des
+esquives (flèche vers le bas sur ce qui se passe dessous, d'abord l'hélicoptère),
+passerelles, câbles, flèche de grue haute, lot de mélange, deuxième étage à +88 m.
+**Plus tard** (choix de l'utilisateur : plus compliqués) : les **obstacles mobiles**
+(hélicoptère qui glisse d'un couloir à l'autre, train aérien qui arrive en face) ; leur
+conception est déjà dans la fiche C08 (décisions 6 et 7, tableau « Plus tard »).
 **Validation type par type** (demandé par l'utilisateur pendant C22) : chaque type a
 une petite fiche (cases de la grille bloquées, esquive, façon de s'annoncer, collision
 ajustée), est joué dans un tronçon d'essai et validé par l'utilisateur avant le type

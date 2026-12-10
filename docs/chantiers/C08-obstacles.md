@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Brouillon | J2 | C02 (catalogue), C07 (tronçons, validateur, galerie), C22 (atelier de modèles), C19 (`--segment=`, dessins de debug) |
+| Planifié | J2 | C02 (catalogue), C07 (tronçons, validateur, galerie), C22 (atelier de modèles), C19 (`--segment=`, dessins de debug) |
 
 ## Objectif
 
@@ -10,14 +10,16 @@ Donner au monde des cimes **de nouveaux obstacles**, pour que les enchaînements
 ressemblent plus et qu'il y ait enfin **plusieurs façons de passer dessous**. Quand le
 chantier est fini, dans `just dev` et `just web` :
 
+- chaque obstacle **dit lui-même comment l'esquiver** : une grosse flèche vers le bas
+  sur ce qui se passe dessous (à commencer par le module de l'hélicoptère, demandé par
+  l'utilisateur), un repère vers le haut sur ce qui se saute ;
 - on croise des **passerelles** entre les tours (se baisser, parfois sur toute la
   largeur), des **câbles tendus** balisés (sauter ou se baisser selon leur hauteur),
   des **flèches de grue hautes** qui empêchent de sauter ;
-- les premiers **obstacles qui bougent** : un hélicoptère qui glisse d'un couloir à
-  l'autre, un **train aérien** qui arrive en face sur son couloir, annoncé de loin ;
 - un **deuxième étage de toits**, plus haut, pour des routes bonus ;
 - chaque nouveau type a été **joué et validé par l'utilisateur, un par un**, avant le
-  suivant ; chacun a un seul rôle, se lit d'un coup d'œil et a une collision juste ;
+  suivant ; chacun a un seul rôle, se comprend du premier coup et a une collision
+  juste ;
 - de nouveaux tronçons les utilisent, tous prouvés franchissables par le validateur.
 
 ## Périmètre
@@ -29,14 +31,18 @@ chantier est fini, dans `just dev` et `just web` :
   catalogue, sa **règle** dans le jeu et dans le validateur, sa **vue** dans la galerie
   (planche et 3D), un **motif** au moins et un **tronçon d'essai** jouable avec
   `--segment=` ;
-- les **obstacles mobiles** : placement dans le temps, règle du validateur, annonce
-  dans le monde (lumières, mouvement visible de loin), sans interface ;
+- le **code visuel des esquives** (décision 11), appliqué aussi aux obstacles de C07
+  (hélicoptère seul en premier, demandé par l'utilisateur) ;
 - de nouveaux **lots de tronçons** qui mélangent anciens et nouveaux types ;
 - le **deuxième étage** de toits (surface, accès, validateur, modèles) ;
 - `docs/GUIDE-TRONCONS.md` : une recette « ajouter un type d'obstacle » et les
   nouvelles lettres.
 
 **Hors périmètre** (et chantier qui s'en charge) :
+- les **obstacles mobiles** (hélicoptère qui glisse d'un couloir à l'autre, train
+  aérien qui arrive en face) : **plus tard**, plus compliqués à faire (décision de
+  l'utilisateur, 2026-12-10) ; notés dans la roadmap (C08, « plus tard ») avec la
+  conception déjà faite (décisions 6 et 7) ;
 - la courbe de difficulté, la vitesse, les paliers qui débloquent les types (C09) :
   C08 ne fait que déclarer la difficulté de ses tronçons ;
 - avions en sens inverse, nuées d'oiseaux, ballons et dirigeables, tunnels et canyons :
@@ -50,7 +56,8 @@ chantier est fini, dans `just dev` et `just web` :
 
 ## Décisions de conception
 
-À valider par l'utilisateur avec la fiche.
+Validées par l'utilisateur le 2026-12-10, avec la fiche (les mobiles repoussés à plus
+tard, décision 11 ajoutée à sa demande).
 
 1. **Un type à la fois, joué avant le suivant** (demandé par l'utilisateur pendant
    C22) : chaque tâche de type se termine par une pause ⏸ où l'utilisateur joue le
@@ -71,13 +78,14 @@ chantier est fini, dans `just dev` et `just web` :
    faisant, l'agent écrit dans `GUIDE-TRONCONS.md` la marche à suivre pour ajouter un
    type (fichiers à toucher, tests). Les types suivants la suivent ; on ne construit
    pas de mécanisme général avant d'en avoir besoin.
-6. **Un mobile s'écrit là où on le rencontre** : dans la grille, un obstacle mobile
+6. *(Pour plus tard : les mobiles sont hors périmètre.)* **Un mobile s'écrit là où on
+   le rencontre** : dans la grille, un obstacle mobile
    est noté à la rangée et au couloir où l'avion le croise ; le monde calcule d'où il
    part pour y être pile au moment prévu (à la vitesse du moment). La grille reste
    lisible comme l'écran, et le validateur raisonne comme pour un obstacle fixe, plus
    le chemin du mobile. La simulation le sait déjà faire (`sim::Obstacle::velocity`,
    position calculée, jamais accumulée : déterministe).
-7. **L'annonce est dans le monde** : un mobile se voit bouger ou s'allumer **au moins
+7. *(Pour plus tard.)* **L'annonce est dans le monde** : un mobile se voit bouger ou s'allumer **au moins
    le temps de réaction de sa classe** avant qu'il faille réagir (phares du train,
    feux clignotants de l'hélico qui va glisser). Pas d'icône à l'écran (C12).
 8. **Variété visuelle sans nouvelle règle** : enseignes suspendues, panneaux et
@@ -90,6 +98,20 @@ chantier est fini, dans `just dev` et `just web` :
 10. **Nouveaux tronçons dans de nouveaux lots** (`lot-02.mjs`, `lot-03.mjs`…) : le
     lot 1 ne bouge pas. Chaque tâche de type ajoute son tronçon d'essai et deux à
     quatre tronçons qui l'utilisent ; T5 écrit un lot de mélange.
+11. **Des obstacles intuitifs : l'obstacle montre l'esquive** (demandé par
+    l'utilisateur, 2026-12-10). Le joueur doit comprendre sans apprendre :
+    - **se baisser** : une grosse **flèche vers le bas** (ou des chevrons) peinte ou
+      affichée sur l'obstacle, face à l'avion. D'abord sur le **panneau du module de
+      l'hélicoptère seul** (`H`, demandé par l'utilisateur), puis sur la flèche de
+      grue (`G`), la passerelle et le câble haut ;
+    - **sauter** : un repère vers le haut (chevrons) sur ce qui se saute (charge de
+      l'hélico porteur, câble bas), si ça reste lisible ;
+    - **changer de couloir** : rien à ajouter (une tour se comprend seule) ;
+    - même couleur et même forme de flèche partout (rôle de couleur dans
+      `palette.mjs`), en géométrie dans le modèle (faces plates, pas de texture),
+      assez grande pour se lire à 1 s d'avance à 275 m/s ;
+    - chaque nouveau type l'a dès sa première version ; un type qu'on ne comprend pas
+      au premier essai à la pause est revu avant d'aller plus loin.
 
 ## Les types
 
@@ -99,13 +121,18 @@ partout (C07, A1).
 
 | Tâche | Type | Lettre | Couloirs | Hauteur | Esquive | Modèle et lisibilité |
 |---|---|---|---|---|---|---|
-| T1 | **Passerelle** entre tours | `P` | 1, 2 ou 3 côte à côte | dessous à +14,5 m, dessus à +43 m ou plus (ne se saute pas) | **se baisser** ; sur 3 couloirs, le baissé est obligatoire | couloir vitré entre deux tours, ou structure accrochée aux tours-obstacles voisines ; dessous balisé (bandes) ; variantes : enseigne suspendue, nacelle de laveurs (1 couloir) |
-| T2 | **Câble bas** | `c` | 1 à 3 (souvent toute la largeur) | à la hauteur de la charge de l'hélico porteur | **sauter** | câbles épais tendus entre deux pylônes hors de la grille, **grosses boules de balisage orange** pour être vus de loin |
-| T2 | **Câble haut** | `C` | 1 à 3 | dessous à +14,5 m | **se baisser** | même modèle, plus haut ; boules blanches et rouges pour le distinguer du bas |
-| T3 | **Flèche haute** (plafond) | `J` | 1 ou 2, depuis un couloir extérieur | dessous au-dessus du dos en vol (+17,4 m), sous le sommet d'un saut | **ne pas sauter** dessous : passer en roulant ; sert à interdire le saut au-dessus d'un mât ou vers un appui | la grue de C07, flèche plus haute ; même jaune |
-| T4 | **Hélico qui glisse** | `>` / `<` | part d'un couloir, finit sur le voisin | celle de l'hélico seul (`H`) | **se baisser** ou choisir le couloir qu'il quitte | l'hélico de C07, feux qui clignotent du côté où il va ; mobile (décision 6) |
-| T6 | **Train aérien** | `T` | 1 couloir, long (deux à quatre rangées) | du plancher à +44 m (le toit) | **changer de couloir** ; se poser dessus depuis un toit voisin : à juger en jeu, pas promis | rame de monorail sur un viaduc qui sort du brouillard ; arrive **en face**, phares allumés de loin ; peut aussi être à l'arrêt |
-| T7 | **Deuxième étage** | surface `^` | un couloir, sur une longueur | +88 m | y monter par une rampe posée sur un toit ou un appui (mât sur un toit) ; route bonus seulement | immeuble allongé plus haut, même code couleur du dessus (clair, balisé d'ambre) |
+| T2 | **Passerelle** entre tours | `P` | 1, 2 ou 3 côte à côte | dessous à +14,5 m, dessus à +43 m ou plus (ne se saute pas) | **se baisser** ; sur 3 couloirs, le baissé est obligatoire | couloir vitré entre deux tours, ou structure accrochée aux tours-obstacles voisines ; dessous balisé (bandes) ; variantes : enseigne suspendue, nacelle de laveurs (1 couloir) ; flèche vers le bas sur le dessous |
+| T3 | **Câble bas** | `c` | 1 à 3 (souvent toute la largeur) | à la hauteur de la charge de l'hélico porteur | **sauter** | câbles épais tendus entre deux pylônes hors de la grille, **grosses boules de balisage orange** pour être vus de loin ; repère vers le haut |
+| T3 | **Câble haut** | `C` | 1 à 3 | dessous à +14,5 m | **se baisser** | même modèle, plus haut ; boules blanches et rouges pour le distinguer du bas ; flèche vers le bas |
+| T4 | **Flèche haute** (plafond) | `J` | 1 ou 2, depuis un couloir extérieur | dessous au-dessus du dos en vol (+17,4 m), sous le sommet d'un saut | **ne pas sauter** dessous : passer en roulant ; sert à interdire le saut au-dessus d'un mât ou vers un appui | la grue de C07, flèche plus haute ; même jaune |
+| T6 | **Deuxième étage** | surface `^` | un couloir, sur une longueur | +88 m | y monter par une rampe posée sur un toit ou un appui (mât sur un toit) ; route bonus seulement | immeuble allongé plus haut, même code couleur du dessus (clair, balisé d'ambre) |
+
+**Plus tard** (hors périmètre ; conception gardée pour quand on les reprendra) :
+
+| Tâche | Type | Lettre | Couloirs | Hauteur | Esquive | Modèle et lisibilité |
+|---|---|---|---|---|---|---|
+| — | **Hélico qui glisse** | `>` / `<` | part d'un couloir, finit sur le voisin | celle de l'hélico seul (`H`) | **se baisser** ou choisir le couloir qu'il quitte | l'hélico de C07, feux qui clignotent du côté où il va ; mobile (décision 6) |
+| — | **Train aérien** | `T` | 1 couloir, long (deux à quatre rangées) | du plancher à +44 m (le toit) | **changer de couloir** ; se poser dessus depuis un toit voisin : à juger en jeu, pas promis | rame de monorail sur un viaduc qui sort du brouillard ; arrive **en face**, phares allumés de loin ; peut aussi être à l'arrêt |
 
 ## Interfaces
 
@@ -119,51 +146,45 @@ l'avion et la grille), les boîtes de collision, la lettre (lecture JS et C++), 
 règle dans le jeu et le validateur, la vue dans la galerie, un motif, un tronçon
 d'essai et deux à quatre tronçons ; `just segments` sans alerte ni seed bloquée.
 
-- [ ] T1 — **Passerelle** (`P`), type pilote, et ses variantes (enseigne, nacelle) ;
+- [ ] T1 — **Code visuel des esquives** (décision 11) sur les obstacles existants :
+  grosse flèche vers le bas sur le panneau du module de l'hélicoptère seul (`H`), puis
+  sur la flèche de grue (`G`) ; repère vers le haut sur la charge de l'hélico porteur
+  (`h`) si lisible ; rôle de couleur dans `palette.mjs`. *(critère : dans la galerie,
+  avec l'avion et la grille, et en jeu, on lit la flèche à 1 s d'avance ; boîtes de
+  collision inchangées)*
+- [ ] T2 — **Passerelle** (`P`), type pilote, et ses variantes (enseigne, nacelle) ;
   recette « ajouter un type » dans `GUIDE-TRONCONS.md`. *(critère : `just dev
   --segment=<essai-passerelle>` la montre ; le validateur exige le baissé quand elle
   couvre 3 couloirs ; la recette est écrite)*
-- ⏸ Pause : validation par l'utilisateur (il joue la passerelle)
-- [ ] T2 — **Câbles** bas et haut (`c`, `C`). *(critère : on les distingue à
+- ⏸ Pause : validation par l'utilisateur (il regarde les flèches et joue la
+  passerelle)
+- [ ] T3 — **Câbles** bas et haut (`c`, `C`). *(critère : on les distingue à
   l'œil à 1 s d'avance ; le validateur exige saut ou baissé quand ils couvrent la
   largeur)*
 - ⏸ Pause : validation par l'utilisateur (il joue les câbles)
-- [ ] T3 — **Flèche haute** (`J`). *(critère : un tronçon où un mât est suivi d'une
+- [ ] T4 — **Flèche haute** (`J`). *(critère : un tronçon où un mât est suivi d'une
   flèche haute force le changement de couloir ; le validateur refuse le saut dessous)*
 - ⏸ Pause : validation par l'utilisateur
-- [ ] T4 — **Obstacles mobiles**, avec l'**hélico qui glisse** (`>`, `<`) : placement
-  dans le temps (décision 6), annonce (décision 7), règle du validateur (et rejeu dans
-  la vraie simulation), vue animée dans la galerie. *(critère : même seed, même
-  trajet du mobile ; le validateur prouve le passage à 150 et 275 m/s ; la galerie le
-  montre bouger)*
-- ⏸ Pause : validation par l'utilisateur (il joue l'hélico qui glisse)
 - [ ] T5 — **Lot de mélange** : une dizaine de tronçons qui combinent anciens et
   nouveaux types (routes sûres ou payantes, plus de « à passer dessous »), planche à
   la galerie. *(critère : `just segments` sans alerte ; au moins la moitié des
   tronçons du lot ont deux routes)*
 - ⏸ Pause : validation par l'utilisateur (il regarde la planche et joue quelques
   seeds)
-- [ ] T6 — **Train aérien** (`T`), qui arrive en face ou reste à l'arrêt. *(critère :
-  annoncé par ses phares au moins une classe de réaction avant ; jamais deux trains
-  qui ferment tous les couloirs ; le validateur le prouve)*
-- ⏸ Pause : validation par l'utilisateur (il joue le train ; il décide si on peut se
-  poser dessus)
-- [ ] T7 — **Deuxième étage** (`^`, +88 m) : surface, rampe sur un toit, appui sur un
+- [ ] T6 — **Deuxième étage** (`^`, +88 m) : surface, rampe sur un toit, appui sur un
   toit, modèles, tronçons bonus. *(critère : on ne l'atteint jamais d'un saut depuis
   le toit ; une route basse existe toujours)*
 - ⏸ Pause : validation par l'utilisateur
-- [ ] T8 — **Documentation** : « Interfaces », `GUIDE-TRONCONS.md` (lettres, mobiles,
-  deuxième étage), `AGENT.md` (§1, §5 si un outil réutilisable apparaît), roadmap.
-  *(critère : un agent peut ajouter un type en suivant le guide seul)*
+- [ ] T7 — **Documentation** : « Interfaces », `GUIDE-TRONCONS.md` (lettres, code
+  visuel, deuxième étage), `AGENT.md` (§1, §5 si un outil réutilisable apparaît),
+  roadmap. *(critère : un agent peut ajouter un type en suivant le guide seul)*
 
 ## Critères de fin
 
 - En jouant quelques parties, on croise régulièrement les nouveaux obstacles, et il y
   a nettement plus de passages « par-dessous » qu'avant.
-- Chaque type se comprend du premier coup : on sait s'il faut sauter, se baisser ou
-  changer de couloir avant d'y être.
-- Les obstacles mobiles sont annoncés, ne surprennent jamais injustement, et une même
-  seed redonne exactement la même partie.
+- Chaque obstacle se comprend du premier coup : on sait s'il faut sauter, se baisser
+  ou changer de couloir avant d'y être, grâce à sa forme et à sa flèche.
 - Aucun crash « injuste » (collision qui ne correspond pas à ce qu'on voit) : vérifiable
   avec `--draw=collision`.
 - `just segments` : aucun tronçon refusé, aucune alerte, aucune seed bloquée sur 2 000.
@@ -174,20 +195,21 @@ d'essai et deux à quatre tronçons ; `just segments` sans alerte ni seed bloqu�
 - **Câbles peu lisibles** : un câble fin se voit mal à 275 m/s. D'où des câbles
   épais et des boules de balisage ; si ça ne suffit pas, les supprimer plutôt que de
   garder un obstacle injuste.
-- **Mobiles et validateur** : un obstacle qui bouge complique la preuve de passage ;
-  c'est pour ça qu'ils arrivent en T4, après les types fixes, avec un seul mobile
-  simple d'abord.
+- **Flèches trop discrètes ou trop chargées** : une flèche trop petite ne sert à
+  rien, trop de signes rendent l'écran confus. Jugé à la première pause, sur
+  l'hélicoptère, avant de l'appliquer partout.
 - **Baissé ou saut obligatoire sur toute la largeur** : nouveau pour le joueur (plus
   d'échappatoire par le côté) ; à doser (rare, classe large ou normale), réglage fin
   en C09.
-- **Se poser sur un train qui bouge** : la simulation suit déjà la vitesse d'un
-  obstacle sur lequel on est posé (`flight.hpp`), mais ce n'a jamais été joué ;
-  décision repoussée à la pause de T6.
-- **Taille du chantier** : sept types et un lot. Si c'est trop long, on peut arrêter
-  J2 après T5 (types fixes, hélico mobile, lot de mélange) et repousser T6–T7 :
-  à décider à la pause de T5.
+- **Taille du chantier** : cinq tâches de jeu et la documentation ; les mobiles,
+  plus longs à faire, attendent une suite.
 
 ## Journal
 
 - 2026-12-10 — Fiche écrite par le chef de projet (statut `Brouillon`), après la
   validation de l'ordre de J2 (C08 → C09 → C16) par l'utilisateur.
+- 2026-12-10 — Fiche **validée par l'utilisateur** (statut `Planifié`), avec deux
+  changements : les **obstacles mobiles** (hélico qui glisse, train aérien) sont
+  repoussés à plus tard, plus compliqués à faire ; les obstacles doivent être
+  **intuitifs**, avec une **flèche vers le bas** sur le panneau de l'hélicoptère
+  (décision 11, nouvelle tâche T1). Tâches renumérotées (T1 à T7).
