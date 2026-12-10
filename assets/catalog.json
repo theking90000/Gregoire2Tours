@@ -477,6 +477,102 @@
           "triangles": 420
         }
       ]
+    },
+    {
+      "id": "obstacle.skybridge",
+      "category": "obstacle",
+      "essential": false,
+      "variants": [
+        {
+          "file": "models/obstacle-skybridge-a.glb",
+          "silhouette": "obstacle.skybridge.a",
+          "bounds": {
+            "min": [-31.7, 0, -11.406],
+            "max": [31.7, 341, 11.406]
+          },
+          "collision": [
+            {
+              "min": [-31.695, 274.5, -4],
+              "max": [13.305, 304, 4]
+            }
+          ],
+          "triangles": 536
+        },
+        {
+          "file": "models/obstacle-skybridge-b.glb",
+          "silhouette": "obstacle.skybridge.b",
+          "bounds": {
+            "min": [-54.704, 0, -11.406],
+            "max": [54.704, 341, 11.406]
+          },
+          "collision": [
+            {
+              "min": [-54.695, 274.5, -4],
+              "max": [36.305, 304, 4]
+            }
+          ],
+          "triangles": 694
+        },
+        {
+          "file": "models/obstacle-skybridge-c.glb",
+          "silhouette": "obstacle.skybridge.c",
+          "bounds": {
+            "min": [-87.407, 0, -11.406],
+            "max": [87.407, 341, 11.406]
+          },
+          "collision": [
+            {
+              "min": [-69, 274.5, -4],
+              "max": [69, 304, 4]
+            }
+          ],
+          "triangles": 1078
+        }
+      ]
+    },
+    {
+      "id": "obstacle.skybridge-sign",
+      "category": "obstacle",
+      "essential": false,
+      "variants": [
+        {
+          "file": "models/obstacle-skybridge-sign.glb",
+          "silhouette": "obstacle.skybridge-sign",
+          "bounds": {
+            "min": [-31.7, 0, -11.406],
+            "max": [31.7, 341, 11.406]
+          },
+          "collision": [
+            {
+              "min": [-31.7, 274.5, -4],
+              "max": [13.3, 304, 4]
+            }
+          ],
+          "triangles": 542
+        }
+      ]
+    },
+    {
+      "id": "obstacle.skybridge-gondola",
+      "category": "obstacle",
+      "essential": false,
+      "variants": [
+        {
+          "file": "models/obstacle-skybridge-gondola.glb",
+          "silhouette": "obstacle.skybridge-gondola",
+          "bounds": {
+            "min": [-31.7, 0, -11.406],
+            "max": [31.7, 341, 11.406]
+          },
+          "collision": [
+            {
+              "min": [-31.7, 274.5, -4],
+              "max": [13.3, 304, 4]
+            }
+          ],
+          "triangles": 702
+        }
+      ]
     }
   ]
 }

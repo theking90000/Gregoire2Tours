@@ -22,7 +22,8 @@ const $ = (selector) => document.querySelector(selector);
  * bottom; each row is its gap after the row under it, in seconds, then the
  * three lanes (left, middle, right), two characters each: the surface
  * (. floor, = roof, / ramp, 1 2 3 steps, # tower) then the object (. none,
- * A mast, W water tank, H helicopter, h helicopter with a load, G crane jib).
+ * A mast, W water tank, H helicopter, h helicopter with a load, G crane jib,
+ * P skybridge).
  */
 const RUN = `
   +1.5  .. == ..   ← le toit continue
@@ -40,6 +41,8 @@ const RUN = `
   +1.2  .h .. ..   ← hélico porteur : sauter la charge
   +1.0  .A .A .A   ← barrière de mâts : sauter
   +1.4  .H .H ##   ← sous les hélicos : se baisser
+  +1.4  .P .P .P   ← passerelle sur toute la largeur : se baisser
+  +1.3  .. .. .P   ← passerelle à droite (ou enseigne, nacelle) : se baisser, ou à côté
   +1.0  ## .. ##   ← la porte : aller au centre
 `;
 
@@ -84,6 +87,7 @@ function surfaceAt(lane, z) {
 
 let models = {}; // silhouette → object
 let variantsOf = {}; // id → silhouettes
+let collisionOf = {}; // silhouette → collision boxes (the catalog's)
 
 /** A copy of a model (a variant of `id` picked by `seed`), its base at `at`, turned by `yaw`. */
 function place(id, at, { seed = 0, yaw = 0, scaleZ = 1, variant } = {}) {
@@ -152,6 +156,7 @@ function layout() {
   // Objects on the surface of their cell.
   rows.forEach((row, i) => {
     const cranes = [];
+    const spans = [];
     row.cells.forEach(([surface, object], lane) => {
       const x = laneX(LANES, lane), y = FLOORS[surface], seed = i * 10 + lane;
       if (surface === "#") {
@@ -165,6 +170,7 @@ function layout() {
       else if (object === "H") place("obstacle.helicopter", [x, y + CIMES.duckBottom, row.z], { seed, yaw: Math.PI });
       else if (object === "h") place("obstacle.helicopter-load", [x, y + CIMES.loadBottom, row.z], { seed, yaw: Math.PI });
       else if (object === "G") cranes.push(lane);
+      else if (object === "P") spans.push([lane, y]);
       if (object === "A" && y === 0) occupied[lane].push([row.z - 20, row.z + 20]);
     });
     if (cranes.length) {
@@ -176,6 +182,18 @@ function layout() {
       const yaw = left ? Math.PI : 0; // the model's jib points towards +x
       const offset = (left ? -1 : 1) * mastX(params);
       place("obstacle.tower-crane", [mastWorld - offset, -CIMES.cut, row.z], { variant: name, yaw });
+    }
+    if (spans.length) {
+      // A skybridge (C08) from its core beside the grid: over one lane, the
+      // bridge, the sign or the gondola; its box's +x face on the grid's
+      // edge on the core's side (game/world, World::add_skybridge).
+      const n = spans.length, left = spans[0][0] === 0, seed = i * 10;
+      const pick = n === 1 ? Math.floor(hash(seed, 31) * 3) : 0;
+      const id = ["obstacle.skybridge", "obstacle.skybridge-sign", "obstacle.skybridge-gondola"][pick];
+      const name = pick === 0 ? variantsOf[id][n - 1] : variantsOf[id][0];
+      const [span] = collisionOf[name];
+      const x = 1.5 * LANES.laneSpacing - span.max[0];
+      place(id, [left ? x : -x, -CIMES.cut + spans[0][1], row.z - span.min[2]], { variant: name, yaw: left ? 0 : Math.PI });
     }
     report.push(`${row.z.toFixed(0).padStart(5)} m  ${row.cells.map((c) => c.join("")).join(" ")}  ${row.note}`);
   });
@@ -300,7 +318,7 @@ function frame() {
 
 const IDS = ["plane.airliner", "tower.obstacle", "tower.ramp", "tower.roof", "tower.step", "tower.decor", "tower.skyline",
   "obstacle.mast", "obstacle.roof-mast", "obstacle.water-tank", "obstacle.tower-crane", "obstacle.helicopter",
-  "obstacle.helicopter-load"];
+  "obstacle.helicopter-load", "obstacle.skybridge", "obstacle.skybridge-sign", "obstacle.skybridge-gondola"];
 
 async function main() {
   const catalog = await loadCatalog();
@@ -308,6 +326,7 @@ async function main() {
   const missing = IDS.filter((id) => !entries.some((e) => e.id === id));
   if (missing.length) $("#status").textContent = `Absents du catalogue (lancer just assets) : ${missing.join(", ")}`;
   variantsOf = Object.fromEntries(entries.map((e) => [e.id, e.variants.map((v) => v.silhouette)]));
+  collisionOf = Object.fromEntries(entries.flatMap((e) => e.variants.map((v) => [v.silhouette, v.collision])));
   const loaded = await Promise.all(entries.flatMap((e) => e.variants.map(async (v) => {
     const { object } = await loadModel(v.file);
     object.add(collisionBoxes(v.collision));

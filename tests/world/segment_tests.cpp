@@ -47,6 +47,11 @@ TEST_CASE("segments: cells in the notation") {
         CHECK_FALSE(world::parse_cell(bad).has_value());
     }
     CHECK(world::parse_cell(".Q").error().contains("unknown object 'Q'"));
+
+    const auto bridge = world::parse_cell("=P"); // C08
+    REQUIRE(bridge.has_value());
+    CHECK(bridge->thing == Thing::Skybridge);
+    CHECK(world::notation(*bridge) == "=P");
 }
 
 TEST_CASE("segments: a valid file parses, with its entry and exit") {
@@ -119,6 +124,14 @@ TEST_CASE("segments: readable errors for badly written ones") {
     CHECK(error_of({"x", "+1.0  .W .. .."}).contains("on a roof only"));
     CHECK(error_of({"x", "+1.0  .. .G .."}).contains("crane's jib"));
     CHECK(error_of({"x", "+1.0  .G .G .G"}).contains("crane's jib"));
+    // A skybridge comes from beside the grid too, over one to three lanes (C08).
+    CHECK(error_of({"x", "+1.0  .. .P .."}).contains("a skybridge comes from beside the grid"));
+    CHECK(error_of({"x", "+1.0  .P .. .P"}).contains("a skybridge comes from beside the grid"));
+    CHECK(error_of({"x", "+1.0  .P =P .."}).contains("a skybridge is at one height"));
+    CHECK(error_of({"x", "+1.0  /P .. .."}).contains("nothing stands on a ramp"));
+    CHECK(error_of({"ok", "+1.0  .P .P .P"}).empty());
+    CHECK(error_of({"ok", "+1.0  .. =P =P"}).empty());
+    CHECK(error_of({"ok", "+1.0  .P .. .G"}).empty());
     CHECK(error_of({"x", R"(
             +0.2  .. .A ..
             +1.0  .. .. ..

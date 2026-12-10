@@ -36,6 +36,7 @@ import { CIMES } from "./cimes.mjs";
 import { collision as craneCollision } from "./families/cimes-crane.mjs";
 import { collision as helicopterCollision } from "./families/helicopter.mjs";
 import { collision as mastCollision } from "./families/cimes-mast.mjs";
+import { collision as skybridgeCollision } from "./families/cimes-skybridge.mjs";
 
 export const MODELS = [
   {
@@ -212,5 +213,40 @@ export const MODELS = [
     family: "helicopter",
     params: { load: "panel" },
     collision: helicopterCollision({ load: "panel" }),
+  },
+
+  /* ---------------------------------------------------------------------------
+   * The obstacle catalogue (C08, docs/chantiers/C08-obstacles.md, « Les types »).
+   */
+  {
+    // `P`: a skybridge from a core beside the grid over one, two or three
+    // lanes (the variant: a, b, c), to duck under; too tall to be jumped.
+    id: "obstacle.skybridge",
+    category: "obstacle",
+    essential: false,
+    family: "cimes-skybridge",
+    variants: [1, 2, 3].map((lanes, i) => ({
+      name: "abc"[i],
+      params: { lanes },
+      collision: skybridgeCollision({ lanes }),
+    })),
+  },
+  {
+    // `P` over one lane, the same role and box (decision 8): a big sign.
+    id: "obstacle.skybridge-sign",
+    category: "obstacle",
+    essential: false,
+    family: "cimes-skybridge",
+    params: { kind: "sign" },
+    collision: skybridgeCollision({ kind: "sign" }),
+  },
+  {
+    // `P` over one lane: a window cleaners' cradle and its netted scaffold.
+    id: "obstacle.skybridge-gondola",
+    category: "obstacle",
+    essential: false,
+    family: "cimes-skybridge",
+    params: { kind: "gondola" },
+    collision: skybridgeCollision({ kind: "gondola" }),
   },
 ];

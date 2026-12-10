@@ -177,7 +177,7 @@ struct Inputs {
 
 [[nodiscard]] std::string_view model_name(AssetId model) noexcept {
     namespace m = world::models;
-    constexpr std::array<std::pair<AssetId, std::string_view>, 10> kNames{
+    constexpr std::array<std::pair<AssetId, std::string_view>, 13> kNames{
         {
             {m::kTower, "tower.obstacle"},
             {m::kRamp, "tower.ramp"},
@@ -189,6 +189,9 @@ struct Inputs {
             {m::kCrane, "obstacle.tower-crane"},
             {m::kHelicopter, "obstacle.helicopter"},
             {m::kLoadedHelicopter, "obstacle.helicopter-load"},
+            {m::kSkybridge, "obstacle.skybridge"},
+            {m::kSkybridgeSign, "obstacle.skybridge-sign"},
+            {m::kSkybridgeGondola, "obstacle.skybridge-gondola"},
         },
     };
     for (const auto& [id, name] : kNames) {

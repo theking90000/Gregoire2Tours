@@ -45,6 +45,9 @@ TEST_CASE("collision shapes: the game's catalog gives every world piece and the 
              world::models::kCrane,
              world::models::kHelicopter,
              world::models::kLoadedHelicopter,
+             world::models::kSkybridge,
+             world::models::kSkybridgeSign,
+             world::models::kSkybridgeGondola,
          }) {
         CAPTURE(id.value);
         CHECK(shapes.table.find(id).has_value());
@@ -54,6 +57,18 @@ TEST_CASE("collision shapes: the game's catalog gives every world piece and the 
     const auto crane = shapes.table.find(world::models::kCrane);
     REQUIRE(crane.has_value());
     CHECK(shapes.table.boxes(crane.value_or(0)).size() > 1);
+    // A skybridge over 1, 2, 3 lanes; its sign and gondola have its box (C08, decision 8).
+    for (u32 variant = 0; variant < 3; ++variant) {
+        CHECK(shapes.table.find(world::models::kSkybridge, variant).has_value());
+    }
+    const auto size = [&](AssetId id) {
+        return shapes.table.bounds(shapes.table.find(id).value_or(0)).size();
+    };
+    for (const AssetId id : {world::models::kSkybridgeSign, world::models::kSkybridgeGondola}) {
+        CHECK(size(id).x == doctest::Approx(size(world::models::kSkybridge).x));
+        CHECK(size(id).y == doctest::Approx(size(world::models::kSkybridge).y));
+        CHECK(size(id).z == doctest::Approx(size(world::models::kSkybridge).z));
+    }
 
     // The plane's box: forgiving (about 40 % of a lane), around its centre.
     const Box& plane = shapes.plane_box;

@@ -269,7 +269,8 @@ enseignes ou panneaux suspendus, nacelles de laveurs de vitres…
 
 Chaque type d'obstacle est une entrée du catalogue (C02) plus un comportement
 (statique, mobile, annoncé).
-**Planifié** (fiche [C08](chantiers/C08-obstacles.md), 2026-12-10) : code visuel des
+**En cours** (fiche [C08](chantiers/C08-obstacles.md)) : T1 (flèches d'esquive) et T2
+(passerelle `P`) faits le 2026-12-10, en attente de validation. Planifié : code visuel des
 esquives (flèche vers le bas sur ce qui se passe dessous, d'abord l'hélicoptère),
 passerelles, câbles, flèche de grue haute, lot de mélange, deuxième étage à +88 m.
 **Plus tard** (choix de l'utilisateur : plus compliqués) : les **obstacles mobiles**

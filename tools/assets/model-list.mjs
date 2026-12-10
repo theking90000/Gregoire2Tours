@@ -22,8 +22,9 @@ export const LIMITS = {
   // The peaks' towers (C07) rise from the fog 260 m under the floor, up to
   // 300 m over it; their long buildings are sections of up to 180 m.
   building: { triangles: 2500, min: [4, 3, 4], max: [80, 560, 200] },
-  // The peaks' tower cranes reach over two lanes from beside the grid.
-  obstacle: { triangles: 2000, min: [0.5, 0.5, 0.5], max: [160, 400, 80] },
+  // The peaks' tower cranes reach over two lanes from beside the grid, a
+  // skybridge over the three lanes and its two cores (C08).
+  obstacle: { triangles: 2000, min: [0.5, 0.5, 0.5], max: [200, 400, 80] },
   scenery: { triangles: 1000, min: [0.3, 0.3, 0.3], max: [60, 80, 60] },
 };
 

@@ -174,6 +174,60 @@ dodgeSign({ direction: "down", height: 3.4, width: 4.2, side: "both", depth: 4.3
   changent) : les plaques restent dans la boîte de leur pièce, à quelques décimètres
   près en z.
 
+### La passerelle (`P`, T2)
+
+```
++1.6  .P .P .P   ← toute la largeur : se baisser (obligatoire)
++1.5  .. .. .P   ← un couloir, depuis la droite : se baisser, ou à côté
++1.3  .P .P ..   ← deux couloirs, depuis la gauche : se baisser, ou à droite
+```
+
+- **Notation** : `P` (`world::Thing::Skybridge`), sur le plancher ou un toit, jamais
+  sur une rampe ou une marche. Comme `G`, elle **vient du bord de la grille** : une,
+  deux ou trois cases `P` côte à côte depuis un couloir extérieur, à une même hauteur
+  (`check_from_side` dans `segment.cpp`, partagé avec la grue) ; sinon la lecture la
+  refuse (« a skybridge comes from beside the grid… », « a skybridge is at one
+  height… »). Ses tronçons n'ont que le miroir (`variants: ["mirror"]`).
+- **Hauteurs** (aucun nombre nouveau, décision 4) : dessous à `CIMES.duckBottom`
+  (+14,5 m, comme `H` et `G`), dessus à `CIMES.roof` (+44 m : au-dessus du ventre au
+  sommet d'un saut, 38,5 m ; elle ne se saute pas). 8 m de profondeur.
+- **Modèles** (famille `tools/assets/families/cimes-skybridge.mjs`, réglages `lanes`
+  1 à 3 et `kind`) : un noyau en béton hors de la grille (deux sur trois couloirs),
+  d'où part la passerelle, haubanée vers son bout libre ; bandes jaunes et graphite
+  sous elle, une flèche vers le bas par couloir sur ses deux faces.
+
+  | Modèle | Variantes | Rôle |
+  |---|---|---|
+  | `obstacle.skybridge` | a, b, c (1, 2, 3 couloirs) | couloir vitré à cadre corail, sur cinq niveaux |
+  | `obstacle.skybridge-sign` | 1 | un couloir : grande enseigne en caisson suspendue sous une poutre |
+  | `obstacle.skybridge-gondola` | 1 | un couloir : nacelle de laveurs et son échafaudage bâché, sous une potence |
+
+  **Une seule boîte** : la travée au-dessus des couloirs (de +14,5 à +44 m, 8 m de
+  profondeur, du bord de la grille jusqu'à 1 m du couloir suivant) ; la même pour
+  l'enseigne et la nacelle (décision 8). Les noyaux et les haubans, hors de portée,
+  n'en ont pas : le devant de la boîte (sur la rangée) est celui de la travée.
+- **Dans le monde** (`World::add_skybridge`, `PieceKind::Skybridge`,
+  `models::kSkybridge`, `kSkybridgeSign`, `kSkybridgeGondola`) : une pièce par rangée,
+  variante selon le nombre de couloirs ; sur un couloir, la passerelle, l'enseigne ou
+  la nacelle, une fois sur trois chacune (seedé) ; le noyau du côté du couloir
+  extérieur (tournée d'un demi-tour à droite). Le bord de la grille dans chaque modèle
+  est lu dans sa boîte (face +x), au constructeur.
+- **Règle** : rien de nouveau dans la simulation ni le validateur : la boîte suffit
+  (heurt, baissé prolongé sous elle par `sim::Overhead`). Sur trois couloirs, le seul
+  chemin est le baissé (test `feasibility: a skybridge over the three lanes is passed
+  ducking, or not at all`).
+- **Motif** : la passerelle (`skybridge`), `+1.2  .P .P ..`, se baisser ou aller à
+  droite ; sur trois couloirs, se baisser. Normal, difficulté 1.
+- **Lot 2** (`tools/world/segments/lot-02.mjs`) : `skybridge-trial` (le tronçon
+  d'essai : `just dev --segment=skybridge-trial`), `skybridge-gate` (la porte, la
+  passerelle sur toute la largeur, deux mâts), `skybridge-load` (une passerelle puis la
+  charge d'un hélico), `skybridge-roofs` (une passerelle au-dessus des toits) ; avec
+  leurs miroirs, 8 tronçons de plus (40 en tout).
+- **Galerie** : planche (`/segments.html`, cyan « passerelle (P) »), vue des cimes
+  (deux rangées de passerelles dans le parcours), vue couloirs (passerelle sur deux
+  couloirs), cartes des trois modèles.
+- **Recette pour les types suivants** : `docs/GUIDE-TRONCONS.md`, §11.
+
 ## Tâches
 
 Chaque tâche de type comprend : le modèle (atelier C22, regardé dans la galerie avec
@@ -187,7 +241,7 @@ d'essai et deux à quatre tronçons ; `just segments` sans alerte ni seed bloqu�
   (`h`) si lisible ; rôle de couleur dans `palette.mjs`. *(critère : dans la galerie,
   avec l'avion et la grille, et en jeu, on lit la flèche à 1 s d'avance ; boîtes de
   collision inchangées)*
-- [ ] T2 — **Passerelle** (`P`), type pilote, et ses variantes (enseigne, nacelle) ;
+- [x] T2 — **Passerelle** (`P`), type pilote, et ses variantes (enseigne, nacelle) ;
   recette « ajouter un type » dans `GUIDE-TRONCONS.md`. *(critère : `just dev
   --segment=<essai-passerelle>` la montre ; le validateur exige le baissé quand elle
   couvre 3 couloirs ; la recette est écrite)*
@@ -248,3 +302,19 @@ d'essai et deux à quatre tronçons ; `just segments` sans alerte ni seed bloqu�
   repoussés à plus tard, plus compliqués à faire ; les obstacles doivent être
   **intuitifs**, avec une **flèche vers le bas** sur le panneau de l'hélicoptère
   (décision 11, nouvelle tâche T1). Tâches renumérotées (T1 à T7).
+- 2026-12-10 — Chantier `En cours`. **T1 fait** : `dodgeSign` et le rôle `dodge`
+  (cyan) ; grosse flèche vers le bas sur le module de `H`, rangée de petites flèches
+  sur la flèche de grue `G` (décision 12, à confirmer), flèche vers le haut sur la
+  charge de `h` ; boîtes de collision inchangées. **T2 fait** : la passerelle `P`
+  (trois modèles : passerelle sur 1 à 3 couloirs, enseigne, nacelle), règle de lecture
+  partagée avec la grue, placement dans le monde, tests (lecture, placement, saut
+  impossible, baissé obligatoire sur trois couloirs, baissé un peu tôt), galerie, lot
+  2 (4 tronçons, 8 avec les miroirs), recette au §11 du guide des tronçons. `just
+  segments` : aucune alerte, aucune seed bloquée sur 2 000. **Reste** : la pause ⏸
+  (l'utilisateur regarde les flèches et joue `skybridge-trial`), puis T3. **Pièges** :
+  un modèle qui sort du brouillard est recentré sur ses bornes : le monde lit sa
+  position dans ses boîtes (`just assets` avant `just segments`, sinon le catalogue
+  est périmé et la pièce mal placée) ; le chemin « le plus simple » du validateur
+  commence parfois par un saut inutile, ce qui gonfle la difficulté estimée (d'où
+  `skybridge-trial` déclaré en difficulté 2) ; la limite de largeur des obstacles
+  passe de 160 à 200 m (passerelle sur trois couloirs et ses deux noyaux : 175 m).

@@ -101,6 +101,7 @@ enum class PieceKind : u8 {
     Helicopter,       // H
     LoadedHelicopter, // h
     Crane,            // G : the crane, its mast beside the grid
+    Skybridge,        // P : a skybridge (or its sign, its gondola), its core beside the grid
 };
 
 struct Piece {
@@ -125,6 +126,11 @@ inline constexpr AssetId kWaterTank        = asset_id("obstacle.water-tank");
 inline constexpr AssetId kCrane            = asset_id("obstacle.tower-crane");
 inline constexpr AssetId kHelicopter       = asset_id("obstacle.helicopter");
 inline constexpr AssetId kLoadedHelicopter = asset_id("obstacle.helicopter-load");
+// C08. Over 1, 2 or 3 lanes: variants 0, 1, 2. Over one lane, the sign or the
+// gondola may stand in for it (same role, same box).
+inline constexpr AssetId kSkybridge        = asset_id("obstacle.skybridge");
+inline constexpr AssetId kSkybridgeSign    = asset_id("obstacle.skybridge-sign");
+inline constexpr AssetId kSkybridgeGondola = asset_id("obstacle.skybridge-gondola");
 } // namespace models
 
 inline constexpr usize kMaxBlockRows      = kMaxSegmentRows + 3; // and the junction's
@@ -254,6 +260,8 @@ private:
     void add_obstacle(Block& block, PieceKind kind, AssetId model, u32 variant, Vec3d front,
                       sim::QuarterTurn turn) noexcept;
     void add_surface(Block& block, i32 lane, usize first, usize last) noexcept;
+    // A skybridge over `lanes` (a bit each) of a row at `z`, its model's base at `y`.
+    void add_skybridge(Block& block, u32 lanes, f64 y, f64 z, Random& random) noexcept;
 
     const SegmentLibrary*  library_;
     const sim::ShapeTable* shapes_;
@@ -268,7 +276,12 @@ private:
     u32                helicopter_variants_ = 1;
     u32                mast_variants_       = 1;
     std::array<f32, 2> crane_mast_x_{}; // the mast's x in the crane's model, by variant
-    f32                step_depth_ = 50.0f;
+    // The grid's edge in each skybridge model (its span's face on the core's
+    // side): by lanes covered, then the sign and the gondola.
+    std::array<f32, 3> skybridge_edge_x_{};
+    f32                sign_edge_x_    = 0.0f;
+    f32                gondola_edge_x_ = 0.0f;
+    f32                step_depth_     = 50.0f;
 
     // The families of the segments (variants share one), and the ones this
     // world may pick (its biome).

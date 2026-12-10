@@ -9,6 +9,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { LANES, LANE_RANGES, laneX, poses } from "../assets/lanes.mjs";
 import { CIMES } from "../assets/cimes.mjs";
 import { mastX } from "../assets/families/cimes-crane.mjs";
+import { collision as skybridgeCollision } from "../assets/families/cimes-skybridge.mjs";
 import { MODELS } from "../assets/models.mjs";
 import { collisionBoxes, loadCatalog, loadModel, makeScene } from "./render.js";
 
@@ -40,6 +41,7 @@ const DEFAULTS = { ...LANES, ...VIEW };
  * towers' base at the cut in the fog, CIMES.cut under it).
  */
 const CRANE_JIB = MODELS.find((m) => m.id === "obstacle.tower-crane").variants[0].params;
+const SKYBRIDGE_EDGE = skybridgeCollision({ lanes: 2 })[0].max[0]; // the grid's edge in the model
 const SECTION = [
   { silhouette: "tower.obstacle.a", label: "tour : change de couloir", place: (g) => [laneX(g, 0), -CIMES.cut] },
   {
@@ -52,6 +54,11 @@ const SECTION = [
   { silhouette: "tower.obstacle.b", label: "tour : change de couloir", place: (g) => [laneX(g, 2), -CIMES.cut] },
   { silhouette: "obstacle.helicopter.a", label: "hélico : se baisser", place: (g) => [laneX(g, 2), CIMES.duckBottom] },
   { silhouette: "tower.obstacle.c", label: "tour : change de couloir", place: (g) => [laneX(g, 1), -CIMES.cut] },
+  {
+    silhouette: "obstacle.skybridge.b", label: "passerelle : se baisser (C08)",
+    // From its core outside the grid on the left, over two lanes.
+    place: (g) => [1.5 * g.laneSpacing - SKYBRIDGE_EDGE, -CIMES.cut],
+  },
 ];
 
 /** Decor on both sides, outside the grid, repeated along the run. */

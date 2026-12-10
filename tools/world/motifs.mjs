@@ -151,4 +151,12 @@ export const MOTIFS = {
     reaction: "normal",
     difficulty: 1,
   },
+  // C08 (docs/chantiers/C08-obstacles.md, « Les types »).
+  skybridge: {
+    title: "La passerelle",
+    grid: "+1.2  .P .P ..",
+    manoeuvre: "se baisser sous la passerelle, ou aller à droite ; sur trois couloirs, se baisser",
+    reaction: "normal",
+    difficulty: 1,
+  },
 };

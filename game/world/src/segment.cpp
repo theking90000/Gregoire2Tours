@@ -145,29 +145,56 @@ constexpr std::array<std::string_view, 4> kReactionNames  = {"wide", "normal", "
     return surface == Surface::Floor || surface == Surface::Tower;
 }
 
-// The lanes of a row's crane jib must make one jib from beside the grid:
-// one lane or two side by side, from an outer lane, at one height.
-[[nodiscard]] std::optional<std::string> check_crane(const Cells& cells) {
+// What comes from beside the grid over a row's lanes: a crane's jib, a
+// skybridge (C08). Its lanes must make one piece: side by side from an
+// outer lane, at most `most` of them, at one height.
+struct FromSide {
+    Thing            thing;
+    i32              most; // lanes
+    std::string_view what; // in messages
+    char             letter;
+};
+
+constexpr FromSide kCraneJib{
+    .thing  = Thing::CraneJib,
+    .most   = 2,
+    .what   = "a crane's jib",
+    .letter = 'G',
+};
+constexpr FromSide kSkybridge{
+    .thing  = Thing::Skybridge,
+    .most   = 3,
+    .what   = "a skybridge",
+    .letter = 'P',
+};
+
+[[nodiscard]] std::optional<std::string> check_from_side(const Cells&    cells,
+                                                         const FromSide& piece) {
     u32 mask = 0;
     for (i32 lane = 0; lane < sim::kLaneCount; ++lane) {
-        if (cells.at(static_cast<usize>(lane)).thing == Thing::CraneJib) {
+        if (cells.at(static_cast<usize>(lane)).thing == piece.thing) {
             mask |= 1u << static_cast<u32>(lane);
         }
     }
     if (mask == 0) {
         return std::nullopt;
     }
-    if (mask != 0b001 && mask != 0b011 && mask != 0b100 && mask != 0b110) {
-        return "a crane's jib comes from beside the grid: G in one or two lanes from an "
-               "outer one (G, GC, D or CD)";
+    const bool from_side = mask == 0b001 || mask == 0b011 || mask == 0b100 || mask == 0b110 ||
+                           (mask == 0b111 && piece.most == 3);
+    if (!from_side) {
+        return std::format("{} comes from beside the grid: {} in {} lanes side by side from "
+                           "an outer one",
+                           piece.what, piece.letter,
+                           piece.most == 3 ? "one to three" : "one or two");
     }
     std::optional<Surface> surface;
     for (const Cell& cell : cells) {
-        if (cell.thing != Thing::CraneJib) {
+        if (cell.thing != piece.thing) {
             continue;
         }
         if (surface && *surface != cell.surface) {
-            return "a crane's jib is at one height: its lanes must have the same surface";
+            return std::format("{} is at one height: its lanes must have the same surface",
+                               piece.what);
         }
         surface = cell.surface;
     }
@@ -256,6 +283,7 @@ std::expected<Cell, std::string> parse_cell(std::string_view text) {
     case 'H': cell.thing = Thing::Helicopter; break;
     case 'h': cell.thing = Thing::LoadedHelicopter; break;
     case 'G': cell.thing = Thing::CraneJib; break;
+    case 'P': cell.thing = Thing::Skybridge; break;
     case '#': cell.thing = Thing::Tower; break;
     // A ramp is written `//`, a roof `==`: the second character repeats the
     // surface, nothing stands there.
@@ -263,7 +291,7 @@ std::expected<Cell, std::string> parse_cell(std::string_view text) {
     case '=': cell.thing = text[1] == text[0] ? Thing::None : Thing::Tower; break;
     default:
         return std::unexpected(
-            std::format("\"{}\": unknown object '{}' (expected . A W H h G)", text, text[1]));
+            std::format("\"{}\": unknown object '{}' (expected . A W H h G P)", text, text[1]));
     }
     if ((text[1] == '/' || text[1] == '=') && text[1] != text[0]) {
         return std::unexpected(std::format("\"{}\": '{}' only repeats its surface", text, text[1]));
@@ -301,6 +329,7 @@ std::string notation(const Cell& cell) {
     case Thing::Helicopter: text += 'H'; break;
     case Thing::LoadedHelicopter: text += 'h'; break;
     case Thing::CraneJib: text += 'G'; break;
+    case Thing::Skybridge: text += 'P'; break;
     case Thing::Tower: text += '#'; break;
     }
     switch (cell.extra) {
@@ -375,7 +404,10 @@ struct LaneView {
     if (std::ranges::all_of(row.cells, [](const Cell& c) { return c.surface == Surface::Tower; })) {
         return "no way through: a tower in every lane";
     }
-    return check_crane(row.cells);
+    if (auto problem = check_from_side(row.cells, kCraneJib)) {
+        return problem;
+    }
+    return check_from_side(row.cells, kSkybridge);
 }
 
 } // namespace

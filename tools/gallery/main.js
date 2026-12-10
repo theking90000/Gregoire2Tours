@@ -27,7 +27,7 @@ function setStatus(text, failed = false) {
  * the cut, CIMES.cut under the flight floor. Their card shows the grid on
  * the floor and the plane flying on it, where the game will put them.
  */
-const FROM_THE_CUT = ["cimes-tower", "cimes-long", "cimes-crane"];
+const FROM_THE_CUT = ["cimes-tower", "cimes-long", "cimes-crane", "cimes-skybridge"];
 const floorOf = (listed) =>
   listed && (FROM_THE_CUT.includes(listed.family) || (listed.family === "cimes-mast" && listed.params.host !== false))
     ? CIMES.cut : 0;

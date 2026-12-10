@@ -27,6 +27,7 @@ const COLORS = {
   heli: "#e08a1e",
   load: "#b5651d",
   crane: "#e3b505",
+  skybridge: "#1fa7b8",
   path: "#2563c9",
   segment: "#fffbe8",
 };
@@ -41,6 +42,7 @@ const LEGEND = [
   ["heli", "hélico (H)"],
   ["load", "hélico porteur (h)"],
   ["crane", "flèche de grue (G)"],
+  ["skybridge", "passerelle (P)"],
   ["path", "chemin du validateur (à 150 m/s ; plus foncé en l'air)"],
 ];
 
@@ -102,6 +104,8 @@ function drawTop(canvas, blocks, trail, z0, z1, { across = 60, scale, horizontal
         else if (surface === "#") rect(lane + 0.1, lane + 0.9, z, z + 37, COLORS.tower);
         const object = { A: "mast", W: "tank", H: "heli", h: "load", G: "crane" }[thing];
         if (object) rect(lane + 0.25, lane + 0.75, z, z + 20, COLORS[object]);
+        // A skybridge spans its whole lane (C08).
+        if (thing === "P") rect(lane, lane + 1, z, z + 14, COLORS.skybridge);
       });
     });
   }
@@ -126,13 +130,13 @@ function drawTop(canvas, blocks, trail, z0, z1, { across = 60, scale, horizontal
 const yesNo = (check) => (check.feasible ? "oui" : "<b style='color:#c8412b'>NON</b>");
 const manoeuvres = (c) => `${c.laneChanges} couloir, ${c.jumps} saut, ${c.ducks} baissé`;
 // The shortest window of a forced lane change (C07 T7): seconds at 150 and 275 m/s.
-const LANES = "GCD";
+const LANE_LETTERS = "GCD";
 function windows(segment) {
   const all = segment.windows ?? [];
   if (all.length === 0) return "aucun changement forcé";
   const w = all.reduce((a, b) => (b.times[0] < a.times[0] ? b : a));
   return `${w.times[0].toFixed(2)} / ${w.times[1].toFixed(2)} s (rangée ${w.row} → ${w.row + 1}, ` +
-    `${LANES[w.from]} → ${LANES[w.to]}${w.follows ? ", juste après un autre" : ""})`;
+    `${LANE_LETTERS[w.from]} → ${LANE_LETTERS[w.to]}${w.follows ? ", juste après un autre" : ""})`;
 }
 
 function segmentCard(segment) {

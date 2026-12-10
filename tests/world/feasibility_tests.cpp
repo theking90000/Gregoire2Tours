@@ -3,6 +3,7 @@
 #include <doctest/doctest.h>
 #include <support/world_data.hpp>
 
+#include <algorithm>
 #include <format>
 #include <string>
 #include <tuple>
@@ -54,6 +55,8 @@ TEST_CASE("feasibility: each motif has a way through, replayed in the simulation
         {"fork", "+1.5  =A ## .H\n+1.4  == .. .A\n+1.0  // ## ..", "steady", "wide", 2},
         {"crane", "+1.2  .G .G .."},
         {"crane-roof", "+1.0  == =G =G\n+1.0  == == =="},
+        {"skybridge", "+1.2  .P .P .."}, // C08
+        {"skybridge-wide", "+1.2  .P .P .P", "calm", "normal", 2},
     });
     // A narrow search: a way it finds is a way (replayed below), and it is
     // much quicker in the debug build.
@@ -103,6 +106,29 @@ TEST_CASE("feasibility: an impassable segment is refused, with where and why") {
         CHECK(reason_of(dead_end.result).contains("\"dead-end\": row "));
         CHECK(dead_end.result.blocked.value_or(world::Blocked{}).row >= 1);
     }
+}
+
+TEST_CASE("feasibility: a skybridge over the three lanes is passed ducking, or not at all (C08)") {
+    const world::SegmentLibrary library = testing::test_library({
+        {"wide", "+1.2  .P .P .P", "calm", "normal", 2},
+        // Still in the air over the masts when the skybridge comes.
+        {"too-soon", "+0.35  .P .P .P\n+1.0  .A .A .A", "intense", "reflex", 5},
+    });
+    for (const f32 speed : {150.0f, 275.0f}) {
+        CAPTURE(speed);
+        const world::SegmentCheck wide = check_one(library, "wide", speed);
+        REQUIRE(wide.result.feasible);
+        CHECK_FALSE(wide.replay_problem.has_value());
+        CHECK(std::ranges::any_of(wide.result.path, [](const world::Decision& d) {
+            return d.move == world::Move::Duck || d.move == world::Move::DuckLeft ||
+                   d.move == world::Move::DuckRight;
+        }));
+        CHECK(wide.result.ducks >= 1);
+    }
+    const world::SegmentCheck soon = check_one(library, "too-soon", 150.0f);
+    REQUIRE_FALSE(soon.result.feasible);
+    MESSAGE(reason_of(soon.result));
+    CHECK(reason_of(soon.result).contains("lane C: skybridge"));
 }
 
 TEST_CASE("feasibility: a tighter reaction class finds what a wider one cannot") {

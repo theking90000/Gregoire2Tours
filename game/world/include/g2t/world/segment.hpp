@@ -21,7 +21,7 @@ namespace g2t::world {
 // What a cell's surface is: the notation's first character.
 enum class Surface : u8 {
     Floor,    // `.`  the flight floor (the void and the low towers under it)
-    Roof,     // `=`  a long building's roof, the upper floor (+36 m)
+    Roof,     // `=`  a long building's roof, the upper floor (+44 m)
     Ramp,     // `/`  a long building's front: a slope from the floor to its roof
     LowStep,  // `1`  the first step of a stair (+11 m)
     HighStep, // `2`  its second step (+22 m)
@@ -37,6 +37,8 @@ enum class Thing : u8 {
     Helicopter,       // `H`  hovering: duck under it
     LoadedHelicopter, // `h`  its load hangs at the flight height: jump it
     CraneJib,         // `G`  a tower crane's jib, from beside the grid: duck under it
+    Skybridge,        // `P`  from beside the grid over 1 to 3 lanes, too tall to jump:
+                      //      duck under it (C08)
     Tower,            // `#`  the second half of `##`
 };
 

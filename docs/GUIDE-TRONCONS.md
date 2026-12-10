@@ -15,10 +15,11 @@ fiche C07, sections A (gameplay) et B (technique), et dans ses « Interfaces ».
 |---|---|
 | voir tous les tronçons | `just gallery`, puis `/segments.html` |
 | retoucher un tronçon | modifier sa grille dans `tools/world/segments/lot-01.mjs` |
-| ajouter un lot | un nouveau fichier `tools/world/segments/lot-02.mjs` (§5) |
+| ajouter un lot | un nouveau fichier `tools/world/segments/lot-03.mjs` (§5) |
+| ajouter un type d'obstacle (une lettre) | la recette du §11 |
 | ajouter un motif | une entrée dans `tools/world/motifs.mjs` (§3) |
 | vérifier et mesurer | `just segments` (aucune alerte, aucune seed bloquée) |
-| jouer un tronçon en vrai | une seed qui le contient : `just dev --seed=…` (§8) |
+| jouer un tronçon en vrai | `just dev --segment=<id>` (le tronçon en boucle), ou une seed qui le contient : `just dev --seed=…` (§8) |
 
 Où sont les choses :
 
@@ -63,6 +64,7 @@ colonnes : G (gauche), C (centre), D (droite). Chaque ligne est une **rangée** 
 | `H` | hélicoptère seul (trop haut pour être sauté) | se baisser, ou changer de couloir |
 | `h` | hélicoptère porteur (sa charge à hauteur de vol) | sauter, ou changer de couloir |
 | `G` | flèche de grue, depuis un couloir extérieur (une ou deux cases `G` côte à côte) | se baisser, ou changer de couloir |
+| `P` | passerelle (C08), depuis un couloir extérieur : une, deux ou trois cases `P` côte à côte, à une même hauteur ; sur un seul couloir, le jeu met parfois une enseigne ou une nacelle à la place (même rôle, même boîte) | se baisser (trop haute pour être sautée : dessus au niveau d'un toit) ; sur trois couloirs, **se baisser obligatoirement** |
 
 Exemples : `..` vide ; `.A` mât sur le plancher ; `=H` hélico au-dessus d'un toit ;
 `==` toit nu. Un `==` qui suit un `..` dans le même couloir commence un immeuble
@@ -87,8 +89,8 @@ Un **motif** est un petit enchaînement nommé (une à trois rangées) : la port
 les hélicos (`helicopters`), la vague (`wave`), haut ou bas (`high-low`), l'hélico
 porteur (`carrier`), la montée (`climb`), l'escalier (`stairs`), la route des toits
 (`roofs`), le plongeon (`dive`), la marche haute ou l'appui (`high-step`), la fourche
-(`fork`), la respiration (`breather`), la flèche de grue (`crane`). Ils sont décrits
-dans la fiche C07 (A4) et rangés dans `tools/world/motifs.mjs`, chacun avec sa grille,
+(`fork`), la respiration (`breather`), la flèche de grue (`crane`), la passerelle (`skybridge`, C08). Ils sont décrits
+dans la fiche C07 (A4) (ceux de C08 dans sa fiche) et rangés dans `tools/world/motifs.mjs`, chacun avec sa grille,
 la manœuvre attendue, sa classe de réaction et sa difficulté.
 
 Un tronçon cite les motifs qu'il utilise (`motifs: ["gate", "carrier"]`) : la galerie
@@ -269,4 +271,84 @@ rejouer).
 - **Identifiants en anglais**, textes (idée, notes, titres de motifs) en français
   (`AGENT.md` §5).
 - **Un nouveau type d'obstacle** (une nouvelle lettre) n'est pas un tronçon : c'est un
-  chantier (C08), avec sa règle dans le jeu, le validateur et la galerie.
+  chantier (C08), avec sa règle dans le jeu, le validateur et la galerie (§11).
+- **Ce qui vient du bord de la grille** (`G`, `P`) ne se décale pas d'un couloir :
+  `.P .. ..` décalé donnerait `.. .P ..`, refusé. Ses tronçons ont
+  `variants: ["mirror"]`.
+- **Le chemin du validateur commence parfois par un saut inutile** (« sauter, puis se
+  baisser ») : il compte autant de manœuvres que d'autres ; la difficulté estimée
+  peut en être gonflée d'un point.
+
+## 11. Recette : ajouter un type d'obstacle
+
+Écrite avec la passerelle (`P`, C08 T2), le type « pilote » : la suivre pour les
+suivants. Un type = un seul rôle (sauter, se baisser ou changer de couloir), une
+flèche d'esquive dessus (`dodgeSign`, fiche C08, décision 11), des hauteurs tirées de
+`tools/assets/cimes.mjs` (jamais recopiées).
+
+**1. Le modèle** (guide [`GUIDE-MODELES.md`](GUIDE-MODELES.md)) :
+
+- une famille `tools/assets/families/<famille>.mjs` (`DEFAULTS`, `build`, et
+  `collision(params)` qui rend ses boîtes recentrées, `recentredBoxes`) ; la flèche
+  `dodgeSign` sur la face tournée vers l'avion ;
+- l'inscrire dans `families/index.mjs` ; l'entrée dans `tools/assets/models.mjs`
+  (`collision: <famille>Collision(params)` par variante) ; si le modèle sort des
+  limites de sa catégorie, les justifier dans `LIMITS` (`model-list.mjs`) ;
+- s'il sort du brouillard (base à la coupe), ajouter sa famille à `FROM_THE_CUT`
+  (`tools/gallery/main.js`) ;
+- `just assets`, puis la galerie.
+
+**2. La lettre** (lecture JS et C++) :
+
+- `tools/world/grid.mjs` : la lettre dans `THINGS` ;
+- `game/world/include/g2t/world/segment.hpp` : une valeur de `world::Thing` ;
+  `game/world/src/segment.cpp` : `parse_cell`, `notation`, et sa règle de lecture
+  s'il en a une (où il peut être, sur combien de couloirs : `lane_problem` pour une
+  case, `row_problem` pour une rangée ; exemple : `check_from_side` pour `G` et `P`).
+
+**3. Dans le monde** :
+
+- `game/world/include/g2t/world/world.hpp` : une valeur de `PieceKind`, son
+  identifiant dans `models::` ;
+- `game/world/src/world.cpp` : son placement dans `World::lay_out_row` (`add_obstacle`
+  pour un objet d'une case ; une fonction à part s'il couvre plusieurs couloirs, comme
+  `add_skybridge`) ; les tailles et positions lues dans ses boîtes (`ShapeTable`), au
+  constructeur, jamais recopiées ;
+- `game/world/src/feasibility.cpp` : son nom dans `what(PieceKind)` (les messages du
+  validateur) ; `tools/world-check/main.cpp` : son identifiant dans `model_name` (le
+  rapport et la galerie).
+
+La règle de jeu vient de ses boîtes : la simulation et le validateur s'en servent tels
+quels (collision, baissé prolongé sous ce qui est au-dessus : `sim::Overhead`). Un
+rôle nouveau (autre que sauter, se baisser, éviter) demanderait plus : ce n'est pas
+cette recette.
+
+**4. La galerie** :
+
+- planche (`tools/gallery/segments.js`) : sa couleur dans `COLORS`, sa ligne dans
+  `LEGEND`, son dessin dans la grille ;
+- vue des cimes (`tools/gallery/cimes.js`) : son placement (comme le jeu) et une
+  rangée dans `RUN` ; ses identifiants dans `IDS` ;
+- vue couloirs (`tools/gallery/lanes.js`) : une entrée de `SECTION`.
+
+**5. Les tronçons** : un motif dans `tools/world/motifs.mjs` (et dans la fiche du
+chantier), un tronçon d'essai et deux à quatre tronçons dans un nouveau lot
+(`tools/world/segments/lot-NN.mjs`) ; `just segments --seeds 100` pendant l'écriture,
+`just segments` avant le commit (aucune alerte, aucune seed bloquée). Le tronçon
+d'essai se joue avec `just dev --segment=<id>` (`--draw=collision` pour voir les
+boîtes, `--screenshot=… --after=3` pour une image).
+
+**6. Les tests** :
+
+- `tests/world/segment_tests.cpp` : la lettre lue et écrite, ses erreurs de lecture ;
+- `tests/world/world_tests.cpp` : où le monde le pose (boîte, couloirs, hauteurs) et
+  son esquive en vol (le saut échoue, le baissé passe, ou l'inverse) ;
+- `tests/world/feasibility_tests.cpp` : son motif dans « each motif has a way
+  through », et ce que le validateur exige ;
+- `tests/view/collision_shapes_tests.cpp` : ses modèles dans le catalogue du jeu ;
+- `just test` (tests JS compris : `segments.json` à jour), `just fmt-check`,
+  `just lint`.
+
+**7. La documentation** : sa ligne dans le tableau des objets (§2), son motif (§3),
+« Interfaces » de la fiche du chantier.
+

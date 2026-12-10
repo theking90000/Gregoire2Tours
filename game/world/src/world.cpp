@@ -139,6 +139,17 @@ World::World(const SegmentLibrary& library, const sim::ShapeTable& shapes,
             crane_mast_x_.at(variant) = mast->center().x;
         }
     }
+    // A skybridge's one box is its span over the lanes; its +x face is the
+    // grid's edge on the core's side.
+    const auto edge_x = [&](AssetId model, u32 variant) {
+        const auto shape = shapes.find(model, variant);
+        return shape ? shapes.bounds(*shape).max.x : 0.0f;
+    };
+    for (u32 variant = 0; variant < skybridge_edge_x_.size(); ++variant) {
+        skybridge_edge_x_.at(variant) = edge_x(models::kSkybridge, variant);
+    }
+    sign_edge_x_    = edge_x(models::kSkybridgeSign, 0);
+    gondola_edge_x_ = edge_x(models::kSkybridgeGondola, 0);
 
     // Families: variants of a segment share their base's.
     const std::span<const Segment> segments = library.segments();
@@ -558,11 +569,13 @@ void World::lay_out(Block& block) noexcept {
 }
 
 void World::lay_out_row(Block& block, usize row, Random& random) noexcept {
-    const f64    base  = -static_cast<f64>(heights_.cut);
-    const f64    z     = block.z(row);
-    const Cells& cells = block.rows.at(row);
-    u32          jib   = 0; // the crane's lanes
-    f64          jib_y = 0.0;
+    const f64    base   = -static_cast<f64>(heights_.cut);
+    const f64    z      = block.z(row);
+    const Cells& cells  = block.rows.at(row);
+    u32          jib    = 0; // the crane's lanes
+    f64          jib_y  = 0.0;
+    u32          span   = 0; // the skybridge's lanes
+    f64          span_y = 0.0;
     for (i32 lane = 0; lane < sim::kLaneCount; ++lane) {
         const Cell& cell = cells.at(static_cast<usize>(lane));
         const f64   x    = static_cast<f64>(sim::lane_x(lane, flight_.lanes));
@@ -603,7 +616,14 @@ void World::lay_out_row(Block& block, usize row, Random& random) noexcept {
             jib |= 1u << static_cast<u32>(lane);
             jib_y = y;
             break;
+        case Thing::Skybridge:
+            span |= 1u << static_cast<u32>(lane);
+            span_y = y;
+            break;
         }
+    }
+    if (span != 0) {
+        add_skybridge(block, span, span_y + base, z, random);
     }
     if (jib == 0) {
         return;
@@ -617,6 +637,36 @@ void World::lay_out_row(Block& block, usize row, Random& random) noexcept {
     add_obstacle(block, PieceKind::Crane, models::kCrane, variant,
                  {left ? edge + mast : -edge - mast, jib_y + base, z},
                  left ? sim::QuarterTurn::Half : sim::QuarterTurn::None);
+}
+
+void World::add_skybridge(Block& block, u32 lanes, f64 y, f64 z, Random& random) noexcept {
+    // From its core beside the grid, on the side of an outer lane: the
+    // model's core is on its +x side (the left), turned for the right. Over
+    // the three lanes, it has a core on each side.
+    const auto count   = std::popcount(lanes);
+    AssetId    model   = models::kSkybridge;
+    u32        variant = static_cast<u32>(count - 1);
+    f32        edge_x  = skybridge_edge_x_.at(variant);
+    if (count == 1) {
+        // Over one lane, the sign or the gondola as often as the bridge.
+        switch (random.below(3)) {
+        case 1:
+            model   = models::kSkybridgeSign;
+            variant = 0;
+            edge_x  = sign_edge_x_;
+            break;
+        case 2:
+            model   = models::kSkybridgeGondola;
+            variant = 0;
+            edge_x  = gondola_edge_x_;
+            break;
+        default: break;
+        }
+    }
+    const bool left = (lanes & 1u) != 0;
+    const f64  edge = 1.5 * static_cast<f64>(flight_.lanes.lane_spacing) - static_cast<f64>(edge_x);
+    add_obstacle(block, PieceKind::Skybridge, model, variant, {left ? edge : -edge, y, z},
+                 left ? sim::QuarterTurn::None : sim::QuarterTurn::Half);
 }
 
 const Block* World::block_at(f64 z) const noexcept {
