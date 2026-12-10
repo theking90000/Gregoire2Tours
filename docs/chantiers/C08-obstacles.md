@@ -137,7 +137,7 @@ partout (C07, A1).
 | T2 | **Passerelle** entre tours | `P` | 1, 2 ou 3 côte à côte | dessous à +14,5 m, dessus à +43 m ou plus (ne se saute pas) | **se baisser** ; sur 3 couloirs, le baissé est obligatoire | couloir vitré entre deux tours, ou structure accrochée aux tours-obstacles voisines ; dessous balisé (bandes) ; variantes : enseigne suspendue, nacelle de laveurs (1 couloir) ; flèche vers le bas sur le dessous |
 | T3 | **Échafaudage bas** (remplace le câble bas, refusé par l'utilisateur) | `s` | 1 à 3, depuis un couloir extérieur | de +2 m (la charge de l'hélico porteur) à +14,5 m | **sauter** ; sur 3 couloirs, le saut est obligatoire | passerelle d'échafaudage de chantier accrochée à une tour en construction hors de la grille, étayée par-dessous ; tubes jaunes, planchers de bois, filets orange, plinthe rayée ; flèche vers le haut en relief sur le filet |
 | T3 | **Échafaudage haut** (remplace le câble haut) | `S` | 1 à 3, depuis un couloir extérieur | dessous à +14,5 m, dessus à +44 m (ne se saute pas) | **se baisser** ; sur 3 couloirs, le baissé est obligatoire | pont d'échafaudage sur cinq niveaux, haubané depuis le haut de la tour en construction ; même habillage ; flèche vers le bas en relief sur le filet |
-| T4 | **Flèche haute** (plafond) | `J` | 1 ou 2, depuis un couloir extérieur | dessous au-dessus du dos en vol (+17,4 m), sous le sommet d'un saut | **ne pas sauter** dessous : passer en roulant ; sert à interdire le saut au-dessus d'un mât ou vers un appui | la grue de C07, flèche plus haute ; même jaune |
+| ~~T4~~ | ~~**Flèche haute** (plafond)~~ **abandonnée** (2026-12-11, voir journal) | `J` | 1 ou 2, depuis un couloir extérieur | dessous au-dessus du dos en vol (+17,4 m), sous le sommet d'un saut | **ne pas sauter** dessous : passer en roulant ; sert à interdire le saut au-dessus d'un mât ou vers un appui | la grue de C07, flèche plus haute ; même jaune |
 | T6 | **Deuxième étage** | surface `^` | un couloir, sur une longueur | +88 m | y monter par une rampe posée sur un toit ou un appui (mât sur un toit) ; route bonus seulement | immeuble allongé plus haut, même code couleur du dessus (clair, balisé d'ambre) |
 
 **Plus tard** (hors périmètre ; conception gardée pour quand on les reprendra) :
@@ -310,7 +310,7 @@ d'essai et deux à quatre tronçons ; `just segments` sans alerte ni seed bloqu�
   `C`) refusés par l'utilisateur. *(critère : on les distingue à l'œil à 1 s
   d'avance ; le validateur exige saut ou baissé quand ils couvrent la largeur)*
 - ⏸ Pause : validation par l'utilisateur (il joue les échafaudages)
-- [ ] T4 — **Flèche haute** (`J`). *(critère : un tronçon où un mât est suivi d'une
+- [x] ~~T4 — **Flèche haute** (`J`).~~ **Abandonnée par l'utilisateur** (2026-12-11) : faite puis retirée, voir journal. *(critère : un tronçon où un mât est suivi d'une
   flèche haute force le changement de couloir ; le validateur refuse le saut dessous)*
 - ⏸ Pause : validation par l'utilisateur
 - [ ] T5 — **Lot de mélange** : une dizaine de tronçons qui combinent anciens et
@@ -417,3 +417,13 @@ d'essai et deux à quatre tronçons ; `just segments` sans alerte ni seed bloqu�
   partent toujours du bord de la grille (un poteau entre deux couloirs serait traversé
   par les ailes) ; mêmes filets orange pour les deux, distingués par la hauteur et le
   sens de la flèche. Intégré sur `main` (`dcc6110`), worktree supprimé. Suite : T4.
+- 2026-12-11 — **T4 faite puis abandonnée.** La flèche haute `J` (grue en treillis,
+  bras de +30 à +52 m, motif « mâts sous les flèches » : un bras 0,35 s avant le mât,
+  un 0,35 s après) a été jouée par l'utilisateur : l'enchaînement grue, saut, grue
+  paraît **impossible** (distances trop serrées), et il n'aime pas la grande grue.
+  Décision de l'utilisateur : **garder seulement la petite grue** (`G`). Commit
+  `d3c43f3` annulé par `d3ec3d5` : le dépôt est revenu exactement à l'état d'après
+  T3. Leçons à garder : un seul plafond n'interdit pas de sauter un mât (le saut
+  retombe avant un bras placé à l'écart minimal de 0,35 s) ; la dérive de l'avion
+  monte à 25,8 m, plus haut que sa boîte (17,4 m) : un plafond se règle sur le modèle
+  visible, pas seulement sur la boîte. Suite : T5 (lot de mélange).
