@@ -16,7 +16,11 @@ chantier est fini, dans `just dev` et `just web` :
 - on croise des **passerelles** entre les tours (se baisser, parfois sur toute la
   largeur), des **câbles tendus** balisés (sauter ou se baisser selon leur hauteur),
   des **flèches de grue hautes** qui empêchent de sauter ;
-- un **deuxième étage de toits**, plus haut, pour des routes bonus ;
+  *(livré : passerelles `P` ; les câbles ont été remplacés par des **échafaudages**
+  `s` / `S`, l'utilisateur ayant refusé leur design ; la flèche haute a été essayée
+  puis abandonnée, T4)*
+- un **deuxième étage de toits**, plus haut, pour des routes bonus ; *(repoussé à
+  plus tard, T6)*
 - chaque nouveau type a été **joué et validé par l'utilisateur, un par un**, avant le
   suivant ; chacun a un seul rôle, se comprend du premier coup et a une collision
   juste ;
@@ -34,7 +38,8 @@ chantier est fini, dans `just dev` et `just web` :
 - le **code visuel des esquives** (décision 11), appliqué aussi aux obstacles de C07
   (hélicoptère seul en premier, demandé par l'utilisateur) ;
 - de nouveaux **lots de tronçons** qui mélangent anciens et nouveaux types ;
-- le **deuxième étage** de toits (surface, accès, validateur, modèles) ;
+- le **deuxième étage** de toits (surface, accès, validateur, modèles) ; *(repoussé
+  à plus tard par l'utilisateur, 2026-12-11)*
 - `docs/GUIDE-TRONCONS.md` : une recette « ajouter un type d'obstacle » et les
   nouvelles lettres.
 
@@ -92,7 +97,7 @@ tard, décision 11 ajoutée à sa demande).
    nacelles de laveurs de vitres sont des **variantes de la passerelle** (même rôle,
    même boîte, autre modèle), comme l'hélicoptère a remplacé le ballon en C07
    (décision 17). Plus de « à passer dessous » sans multiplier les règles.
-9. **Deuxième étage à +88 m** (question laissée par C07) : à +72 m, un saut depuis un
+9. *(Pour plus tard : T6 repoussée.)* **Deuxième étage à +88 m** (question laissée par C07) : à +72 m, un saut depuis un
    toit (+44 m) l'atteindrait ; à +88 m on garde la règle de T7b : un étage se prend
    par une rampe ou un appui (mât posé sur un toit), jamais d'un simple saut.
 10. **Nouveaux tronçons dans de nouveaux lots** (`lot-02.mjs`, `lot-03.mjs`…) : le
@@ -103,9 +108,11 @@ tard, décision 11 ajoutée à sa demande).
     - **se baisser** : une grosse **flèche vers le bas** (ou des chevrons) peinte ou
       affichée sur l'obstacle, face à l'avion. D'abord sur le **panneau du module de
       l'hélicoptère seul** (`H`, demandé par l'utilisateur), puis sur la flèche de
-      grue (`G`), la passerelle et le câble haut ;
+      grue (`G`), la passerelle et le câble haut ; *(au final : `H`, `P` et
+      l'échafaudage haut `S` ; pas la grue, décision 12)*
     - **sauter** : un repère vers le haut (chevrons) sur ce qui se saute (charge de
-      l'hélico porteur, câble bas), si ça reste lisible ;
+      l'hélico porteur, câble bas), si ça reste lisible ; *(au final : une flèche
+      vers le haut sur la charge `h` et l'échafaudage bas `s`)*
     - **changer de couloir** : rien à ajouter (une tour se comprend seule) ;
     - même couleur et même forme de flèche partout (rôle de couleur dans
       `palette.mjs`), en géométrie dans le modèle (faces plates, pas de texture),
@@ -128,17 +135,18 @@ tard, décision 11 ajoutée à sa demande).
 
 ## Les types
 
-Ordre des tâches. Lettres et chiffres proposés, ajustables en jeu (noté au journal).
-« Surface » = le plancher ou le toit sous l'obstacle : un même objet a la même hauteur
-partout (C07, A1).
+Ordre des tâches. Lettres et chiffres retenus après les pauses (le détail des
+réglages est au journal). « Surface » = le plancher ou le toit sous l'obstacle : un
+même objet a la même hauteur partout (C07, A1). **Dans le jeu aujourd'hui** : `P`,
+`s`, `S` (et les flèches de T1 sur `H` et `h`) ; rien d'autre.
 
 | Tâche | Type | Lettre | Couloirs | Hauteur | Esquive | Modèle et lisibilité |
 |---|---|---|---|---|---|---|
 | T2 | **Passerelle** entre tours | `P` | 1, 2 ou 3 côte à côte | dessous à +14,5 m, dessus à +43 m ou plus (ne se saute pas) | **se baisser** ; sur 3 couloirs, le baissé est obligatoire | couloir vitré entre deux tours, ou structure accrochée aux tours-obstacles voisines ; dessous balisé (bandes) ; variantes : enseigne suspendue, nacelle de laveurs (1 couloir) ; flèche vers le bas sur le dessous |
 | T3 | **Échafaudage bas** (remplace le câble bas, refusé par l'utilisateur) | `s` | 1 à 3, depuis un couloir extérieur | de +2 m (la charge de l'hélico porteur) à +14,5 m | **sauter** ; sur 3 couloirs, le saut est obligatoire | passerelle d'échafaudage de chantier accrochée à une tour en construction hors de la grille, étayée par-dessous ; tubes jaunes, planchers de bois, filets orange, plinthe rayée ; flèche vers le haut en relief sur le filet |
 | T3 | **Échafaudage haut** (remplace le câble haut) | `S` | 1 à 3, depuis un couloir extérieur | dessous à +14,5 m, dessus à +44 m (ne se saute pas) | **se baisser** ; sur 3 couloirs, le baissé est obligatoire | pont d'échafaudage sur cinq niveaux, haubané depuis le haut de la tour en construction ; même habillage ; flèche vers le bas en relief sur le filet |
-| ~~T4~~ | ~~**Flèche haute** (plafond)~~ **abandonnée** (2026-12-11, voir journal) | `J` | 1 ou 2, depuis un couloir extérieur | dessous au-dessus du dos en vol (+17,4 m), sous le sommet d'un saut | **ne pas sauter** dessous : passer en roulant ; sert à interdire le saut au-dessus d'un mât ou vers un appui | la grue de C07, flèche plus haute ; même jaune |
-| ~~T6~~ plus tard | **Deuxième étage** | surface `^` | un couloir, sur une longueur | +88 m | y monter par une rampe posée sur un toit ou un appui (mât sur un toit) ; route bonus seulement | immeuble allongé plus haut, même code couleur du dessus (clair, balisé d'ambre) |
+| ~~T4~~ abandonnée | ~~**Flèche haute** (plafond)~~ : essayée puis retirée (2026-12-11, voir journal) | aucune (la lettre `J` essayée n'existe plus) | — | — | (devait interdire le saut : passer en roulant) | — |
+| ~~T6~~ plus tard | **Deuxième étage** (non fait) | surface `^` proposée | un couloir, sur une longueur | +88 m | y monter par une rampe posée sur un toit ou un appui (mât sur un toit) ; route bonus seulement | immeuble allongé plus haut, même code couleur du dessus (clair, balisé d'ambre) |
 
 **Plus tard** (hors périmètre ; conception gardée pour quand on les reprendra) :
 
@@ -149,8 +157,38 @@ partout (C07, A1).
 
 ## Interfaces
 
-À remplir au fil des tâches (nouvelles valeurs de `world::Thing` et `world::Surface`,
-entrées du catalogue, rôle de couleur des flèches).
+### En bref (état du dépôt à la fin de C08)
+
+| Lettre | `world::Thing` | `PieceKind` | Modèles (`models::`) | Famille | Hauteur | Esquive | Motif | Lot |
+|---|---|---|---|---|---|---|---|---|
+| `P` | `Skybridge` | `Skybridge` | `obstacle.skybridge` a/b/c (`kSkybridge`), `obstacle.skybridge-sign` (`kSkybridgeSign`), `obstacle.skybridge-gondola` (`kSkybridgeGondola`) | `cimes-skybridge` | +14,5 → +44 m | se baisser | `skybridge` | `lot-02.mjs` |
+| `s` | `LowScaffold` | `LowScaffold` | `obstacle.scaffold` a/b/c (`kLowScaffold`) | `cimes-scaffold` | +2 → +14,5 m | sauter | `low-scaffold` | `lot-03.mjs` |
+| `S` | `HighScaffold` | `HighScaffold` | `obstacle.scaffold-high` a/b/c (`kHighScaffold`) | `cimes-scaffold` | +14,5 → +44 m | se baisser | `high-scaffold` | `lot-03.mjs` |
+
+- **Aucune nouvelle valeur de `world::Surface`** (le deuxième étage `^` est repoussé).
+  Les lettres valides côté JS : `THINGS` dans `tools/world/grid.mjs`
+  (`.AWHhGPsS#=/`).
+- **Règle de lecture commune « depuis le bord de la grille »** (`G`, `P`, `s`, `S`) :
+  `check_from_side` et ses entrées `FromSide` (`kCraneJib`, au plus 2 couloirs ;
+  `kSkybridge`, `kLowScaffold`, `kHighScaffold`, 1 à 3) dans
+  `game/world/src/segment.cpp`, appelées par `row_problem` : des cases côte à côte
+  depuis un couloir extérieur, sur une même surface. Tronçons en
+  `variants: ["mirror"]` (le décalage d'un couloir les rendrait illisibles).
+- **Limite de largeur des obstacles : 200 m** (`LIMITS.obstacle.max`,
+  `tools/assets/model-list.mjs` ; 160 m avant C08) : la passerelle sur trois couloirs
+  avec ses deux noyaux fait 175 m.
+- **Rôles de couleur ajoutés** (`tools/assets/modeling/palette.mjs`) : `dodge`
+  (`#3FF0FF`, les flèches), `scaffold.net` (`#FF8A1E`, filets) et `scaffold.plank`
+  (`#D9A35E`, planchers).
+- **Règle de jeu** : aucune nouvelle ; la simulation et le validateur se servent des
+  boîtes (heurt, renvoi d'un obstacle flottant, baissé prolongé `sim::Overhead`).
+- **Placement** : `World::lay_out_row` appelle `World::add_skybridge` et
+  `World::add_scaffold` ; le bord de chaque modèle est lu dans sa boîte au
+  constructeur. Noms dans les messages : `what(PieceKind)` (`feasibility.cpp`) ; dans
+  le rapport : `model_name` (`tools/world-check/main.cpp`).
+- **Tronçons** : 68 en tout avec les variantes (lots 2 à 4 : 36), `just segments` sans
+  alerte ni seed bloquée sur 2 000.
+- **Recette pour ajouter un type** : `docs/GUIDE-TRONCONS.md`, §11.
 
 ### Le code visuel des esquives (T1)
 
@@ -177,8 +215,10 @@ dodgeArrow({ direction: "down", height: 15, side: "both", depth: 7.4, relief: 0.
   est passé du blanc à `glazing.dark` pour qu'elle s'y lise.
 - **Où** : `H` (module de l'hélicoptère, face avant : flèche de 9,6 m, 0,4 m devant
   les persiennes) ; `h` (flèche vers le haut de 6,8 m sur la vitre de la charge) ;
-  `P` et ses variantes (une flèche de 15 à 16 m par couloir, sur les deux faces). Pas
-  de flèche sur la grue `G` (décision 12).
+  `P` et ses variantes (une flèche de 15 à 16 m par couloir, sur les deux faces) ;
+  `s` (vers le haut) et `S` (vers le bas), une par couloir sur chaque face, sur le
+  filet (T3). Pas de flèche sur la grue `G` (décision 12) ; rien sur les mâts, les
+  châteaux d'eau ni les tours (leur forme suffit).
 - **Boîtes de collision inchangées** : seuls les triangles changent ; les flèches
   restent dans la boîte de leur pièce, à quelques décimètres près en z.
 
@@ -295,7 +335,9 @@ dodgeArrow({ direction: "down", height: 15, side: "both", depth: 7.4, relief: 0.
   « par-dessous » (`H`, `G`, `P` ou `S`).
 - **Écarts généreux** (leçon de T4) : 1,6 à 1,8 s d'un saut à un baissé, 1,5 s d'un
   baissé à un saut, 1,3 s entre deux gestes pareils ; tous déclarés `normal` et
-  mesurés `wide` ; aucun appui (guide §10).
+  mesurés `wide` ; aucun appui (guide §10). Seule exception, voulue par
+  l'utilisateur : dans `site-wave`, l'échafaudage bas puis la passerelle sont à
+  1,57 s. Difficultés déclarées : 2 (×5) et 3 (×5).
 
 ## Tâches
 
@@ -322,47 +364,75 @@ d'essai et deux à quatre tronçons ; `just segments` sans alerte ni seed bloqu�
   `C`) refusés par l'utilisateur. *(critère : on les distingue à l'œil à 1 s
   d'avance ; le validateur exige saut ou baissé quand ils couvrent la largeur)*
 - ⏸ Pause : validation par l'utilisateur (il joue les échafaudages)
-- [x] ~~T4 — **Flèche haute** (`J`).~~ **Abandonnée par l'utilisateur** (2026-12-11) : faite puis retirée, voir journal. *(critère : un tronçon où un mât est suivi d'une
-  flèche haute force le changement de couloir ; le validateur refuse le saut dessous)*
-- ⏸ Pause : validation par l'utilisateur
+- ~~T4 — **Flèche haute** (`J`).~~ **Abandonnée par l'utilisateur** (2026-12-11) :
+  faite, jouée, puis annulée (revert) ; plus rien de `J` dans le dépôt, voir journal.
+  *(critère d'origine, sans objet : un tronçon où un mât est suivi d'une flèche haute
+  force le changement de couloir ; le validateur refuse le saut dessous)*
+- ⏸ Pause : faite (l'utilisateur a joué `J` et l'a refusée)
 - [x] T5 — **Lot de mélange** : une dizaine de tronçons qui combinent anciens et
   nouveaux types (routes sûres ou payantes, plus de « à passer dessous »), planche à
   la galerie. *(critère : `just segments` sans alerte ; au moins la moitié des
   tronçons du lot ont deux routes)*
 - ⏸ Pause : validation par l'utilisateur (il regarde la planche et joue quelques
   seeds)
-- [ ] *(Repoussée à plus tard, choix de l'utilisateur du 2026-12-11.)* T6 — **Deuxième étage** (`^`, +88 m) : surface, rampe sur un toit, appui sur un
-  toit, modèles, tronçons bonus. *(critère : on ne l'atteint jamais d'un saut depuis
-  le toit ; une route basse existe toujours)*
-- ⏸ Pause : validation par l'utilisateur
-- [ ] T7 — **Documentation** : « Interfaces », `GUIDE-TRONCONS.md` (lettres, code
-  visuel, deuxième étage), `AGENT.md` (§1, §5 si un outil réutilisable apparaît),
-  roadmap. *(critère : un agent peut ajouter un type en suivant le guide seul)*
+- ~~T6 — **Deuxième étage** (`^`, +88 m)~~ **repoussée à plus tard** (choix de
+  l'utilisateur, 2026-12-11) : surface, rampe sur un toit, appui sur un toit,
+  modèles, tronçons bonus ; la conception reste ici (décision 9, tableau « Les
+  types »). *(critère pour plus tard : on ne l'atteint jamais d'un saut depuis le
+  toit ; une route basse existe toujours)*
+- ⏸ Pause : sans objet
+- [x] T7 — **Documentation** : « Interfaces », `GUIDE-TRONCONS.md` (lettres, code
+  visuel, recette, leçons), `AGENT.md` (§1, §5), roadmap. *(critère : un agent peut
+  ajouter un type en suivant le guide seul)*
 
 ## Critères de fin
 
+État au 2026-12-11 (T7), avant la validation finale de l'utilisateur.
+
 - En jouant quelques parties, on croise régulièrement les nouveaux obstacles, et il y
-  a nettement plus de passages « par-dessous » qu'avant.
+  a nettement plus de passages « par-dessous » qu'avant. — **Atteint** : 36 tronçons
+  sur 68 (variantes comprises) utilisent `P`, `s` ou `S` ; dans les seeds 1 à 3 du
+  rapport, 2 à 5 tronçons sur 10 ou 11 en contiennent, et les cases « à passer
+  dessous » (`H`, `G`, `P`, `S`) sont deux à six fois plus nombreuses que dans les
+  tronçons de C07 seuls. La fréquence fine (quand ils apparaissent) est à régler en
+  C09.
 - Chaque obstacle se comprend du premier coup : on sait s'il faut sauter, se baisser
-  ou changer de couloir avant d'y être, grâce à sa forme et à sa flèche.
+  ou changer de couloir avant d'y être, grâce à sa forme et à sa flèche. — **Atteint
+  pour les types validés** (`P` et ses variantes, `s`, `S`, flèches de `H` et `h`) ;
+  la grue `G` n'a pas de flèche (décision 12), sa forme suffit selon l'utilisateur.
 - Aucun crash « injuste » (collision qui ne correspond pas à ce qu'on voit) : vérifiable
-  avec `--draw=collision`.
+  avec `--draw=collision`. — **Atteint** pour les nouveaux types (boîtes vérifiées
+  dans la galerie et en jeu, rien entre deux couloirs là où passent les ailes) ;
+  nuance : l'**appui** (se poser sur un mât de la queue seulement, puis sauter) est
+  jugé jouable par l'utilisateur mais très précis, et gardé tel quel.
 - `just segments` : aucun tronçon refusé, aucune alerte, aucune seed bloquée sur 2 000.
-- Les images par seconde sur téléphone ne baissent pas de façon visible.
+  — **Atteint** (68 tronçons, 0 alerte, 0 seed bloquée ; revérifié par `just
+  world-check` en T7).
+- Les images par seconde sur téléphone ne baissent pas de façon visible. — **Non
+  mesuré par les agents** : chaque modèle reste sous le plafond indicatif de 2 000
+  triangles des obstacles (`model-list.mjs`), une pièce par rangée ; à confirmer par
+  l'utilisateur sur son téléphone.
 
 ## Risques et questions ouvertes
 
 - **Câbles peu lisibles** : un câble fin se voit mal à 275 m/s. D'où des câbles
   épais et des boules de balisage ; si ça ne suffit pas, les supprimer plutôt que de
-  garder un obstacle injuste.
+  garder un obstacle injuste. *(Réglé : les câbles ont été remplacés par les
+  échafaudages, T3.)*
 - **Flèches trop discrètes ou trop chargées** : une flèche trop petite ne sert à
   rien, trop de signes rendent l'écran confus. Jugé à la première pause, sur
-  l'hélicoptère, avant de l'appliquer partout.
+  l'hélicoptère, avant de l'appliquer partout. *(Réglé : flèches en relief validées,
+  pas sur la grue.)*
 - **Baissé ou saut obligatoire sur toute la largeur** : nouveau pour le joueur (plus
   d'échappatoire par le côté) ; à doser (rare, classe large ou normale), réglage fin
   en C09.
-- **Taille du chantier** : cinq tâches de jeu et la documentation ; les mobiles,
-  plus longs à faire, attendent une suite.
+- **Le validateur prouve qu'un passage existe, pas qu'il paraît faisable** (T4 :
+  « grue, saut, grue » à 0,35 s accepté mais injouable) : d'où les écarts généreux du
+  lot 4 ; à reprendre en C09 avec les classes de réaction.
+- **L'appui** (mât puis toit) n'est jamais trouvé par le validateur : un geste au
+  centième près ; aucun nouveau tronçon ne compte dessus (guide §10).
+- **Taille du chantier** : cinq tâches de jeu et la documentation ; les mobiles et le
+  deuxième étage, plus longs à faire, attendent une suite.
 
 ## Journal
 
@@ -467,3 +537,15 @@ d'essai et deux à quatre tronçons ; `just segments` sans alerte ni seed bloqu�
   l'air (`flight.cpp`, « no jumping in mid-air ») ; un délai de grâce et un saut
   mémorisé ont été proposés : **l'utilisateur garde le comportement tel quel**. Suite :
   T7 (documentation), puis fin du chantier.
+- 2026-12-11 — **T7 faite** (documentation, aucun code, modèle ni tronçon touché).
+  Fiche remise d'aplomb : « Interfaces » complétée (tableau récapitulatif des lettres
+  `P`, `s`, `S` avec `world::Thing`, `PieceKind`, `models::`, familles, motifs et lots ;
+  règle commune `check_from_side` ; limite de largeur 200 m ; rôles de couleur
+  `dodge`, `scaffold.net`, `scaffold.plank` ; flèches de `s` et `S`) ; plus aucune
+  mention de `J` comme type existant ; T4 et T6 rayées (abandonnée, plus tard) ;
+  critères de fin annotés (atteints, sauf les images par seconde sur téléphone, non
+  mesurées par les agents) ; risques mis à jour. `GUIDE-TRONCONS.md` (code visuel
+  des esquives, leçons de T4 et de l'appui, limite de largeur dans la recette),
+  `AGENT.md` (§1, §5) et la roadmap (C08, ce qui reste à C09 et C16) mis à jour.
+  `just world-check` : 68 tronçons, 0 alerte, 0 seed bloquée sur 2 000. **Reste** : la
+  validation finale de l'utilisateur, puis le statut `Terminé`.

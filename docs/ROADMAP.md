@@ -269,14 +269,24 @@ enseignes ou panneaux suspendus, nacelles de laveurs de vitres…
 
 Chaque type d'obstacle est une entrée du catalogue (C02) plus un comportement
 (statique, mobile, annoncé).
-**En cours** (fiche [C08](chantiers/C08-obstacles.md)) : T1 (flèches d'esquive) et T2
-(passerelle `P`) faits le 2026-12-10, en attente de validation. Planifié : code visuel des
-esquives (flèche vers le bas sur ce qui se passe dessous, d'abord l'hélicoptère),
-passerelles, câbles, flèche de grue haute, lot de mélange, deuxième étage à +88 m.
-**Plus tard** : le **deuxième étage** de toits à +88 m (repoussé par l'utilisateur le
-2026-12-11, conception dans la fiche C08) ; (choix de l'utilisateur : plus compliqués) les **obstacles mobiles**
-(hélicoptère qui glisse d'un couloir à l'autre, train aérien qui arrive en face) ; leur
-conception est déjà dans la fiche C08 (décisions 6 et 7, tableau « Plus tard »).
+**Livré** (fiche [C08](chantiers/C08-obstacles.md), T1 à T5 et T7, en attente de la
+validation finale de l'utilisateur) : le **code visuel des esquives** (une flèche cyan
+en relief sur l'obstacle, vers le bas pour se baisser, vers le haut pour sauter ;
+outil `dodgeArrow`, rôle de couleur `dodge` ; pas de flèche sur la grue) ; la
+**passerelle** `P` et ses variantes enseigne et nacelle (se baisser) ; les
+**échafaudages** bas `s` (sauter) et haut `S` (se baisser), à la place des câbles
+refusés ; tous venus du bord de la grille sur un à trois couloirs (saut ou baissé
+obligatoire sur trois) ; trois lots de tronçons (68 avec les variantes, dont un lot de
+mélange à deux routes), `just segments` sans alerte ; la recette « ajouter un type
+d'obstacle » ([`GUIDE-TRONCONS.md`](GUIDE-TRONCONS.md), §11). La **flèche de grue
+haute** (`J`) a été essayée puis **abandonnée** par l'utilisateur (2026-12-11).
+**Plus tard** (conception gardée dans la fiche C08) : le **deuxième étage** de toits à
++88 m (repoussé par l'utilisateur le 2026-12-11, décision 9) ; les **obstacles
+mobiles** (hélicoptère qui glisse d'un couloir à l'autre, train aérien qui arrive en
+face ; décisions 6 et 7, tableau « Plus tard » ; plus compliqués, choix de
+l'utilisateur). Les **avions en sens inverse**, **nuées d'oiseaux**, **ballons et
+dirigeables**, **tunnels et canyons** du tableau ci-dessus appartiennent à d'autres
+biomes (C16).
 **Validation type par type** (demandé par l'utilisateur pendant C22) : chaque type a
 une petite fiche (cases de la grille bloquées, esquive, façon de s'annoncer, collision
 ajustée), est joué dans un tronçon d'essai et validé par l'utilisateur avant le type
@@ -302,6 +312,18 @@ après 1 km, 5 après 3 km ; respirations selon l'intensité, `WorldSettings`) ;
 **formule de difficulté estimée** du validateur (1 + 2 × manœuvres par seconde du chemin
 le plus simple + 1 par classe plus serrée que normal, mesurée avec préavis) est validée
 comme repère, à recaler sur de vraies parties.
+**Ce que C08 laisse à C09** (fiche C08, critères de fin et journal) : les nouveaux
+types (`P`, `s`, `S`) sont déclarés dans les tronçons (difficulté 2 ou 3) mais aucun
+palier ne les débloque encore ; doser le **baissé ou saut obligatoire sur toute la
+largeur** (rare, classe large ou normale). Les **écarts** du lot 4 sont généreux (1,6 à
+1,8 s d'un saut à un baissé, 1,5 s d'un baissé à un saut, 1,3 s entre deux gestes
+pareils ; tous mesurés en classe large) : à régler avec les classes de réaction. Leçon
+à garder : **le validateur prouve qu'un passage existe, pas qu'il paraît faisable**
+(C08 T4 : « grue, saut, grue » à 0,35 s, accepté mais injouable) ; la difficulté et
+les classes doivent s'appuyer sur des parties jouées. L'**appui** (se poser de la queue
+sur un mât puis sauter sur un toit) est jugé jouable par l'utilisateur mais très
+précis, et le validateur ne le trouve jamais : gardé tel quel (choix de l'utilisateur,
+2026-12-11), à surveiller si la vitesse change.
 
 ### C10 — Le jet de chasse
 Apparaît après chaque heurt (**pas au décollage** : décidé par l'utilisateur pendant
@@ -391,6 +413,11 @@ rendu (C01). Aujourd'hui `load_glb` tolère les textures mais les ignore.
 **Variété par les variantes** (précisé par l'utilisateur, 2026-12-06) : chaque biome
 pourra avoir plusieurs variantes d'un même immeuble (jeux de réglages de l'atelier C22) ;
 garder ce mécanisme.
+**Ce que C08 laisse à C16** : les obstacles propres à d'autres biomes (avions en
+sens inverse, nuées d'oiseaux, ballons et dirigeables, tunnels et canyons), à faire
+avec la recette « ajouter un type d'obstacle » (`GUIDE-TRONCONS.md`, §11) et le code
+visuel des esquives (flèche `dodge` en relief) ; le deuxième étage et les mobiles
+restent à C08 « plus tard ».
 Biomes candidats : voir §6.
 
 ### C17 — Audio

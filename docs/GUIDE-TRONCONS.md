@@ -7,14 +7,16 @@ ajouter un lot, retoucher un tronçon ou comprendre une alerte. Comptez quelques
 minutes pour retoucher un tronçon, une heure pour un lot de dix.
 
 Le détail des choix (pourquoi ces hauteurs, ces classes, ce validateur) est dans la
-fiche C07, sections A (gameplay) et B (technique), et dans ses « Interfaces ».
+fiche C07, sections A (gameplay) et B (technique), et dans ses « Interfaces » ; ceux
+des obstacles ajoutés ensuite (`P`, `s`, `S`, les flèches d'esquive) dans la fiche
+[C08](chantiers/C08-obstacles.md).
 
 ## 1. En bref
 
 | Je veux… | Je fais… |
 |---|---|
 | voir tous les tronçons | `just gallery`, puis `/segments.html` |
-| retoucher un tronçon | modifier sa grille dans `tools/world/segments/lot-01.mjs` |
+| retoucher un tronçon | modifier sa grille dans son lot, `tools/world/segments/lot-NN.mjs` (lots 01 à 04) |
 | ajouter un lot | un nouveau fichier `tools/world/segments/lot-05.mjs` (§5) |
 | ajouter un type d'obstacle (une lettre) | la recette du §11 |
 | ajouter un motif | une entrée dans `tools/world/motifs.mjs` (§3) |
@@ -67,6 +69,18 @@ colonnes : G (gauche), C (centre), D (droite). Chaque ligne est une **rangée** 
 | `P` | passerelle (C08), depuis un couloir extérieur : une, deux ou trois cases `P` côte à côte, à une même hauteur ; sur un seul couloir, le jeu met parfois une enseigne ou une nacelle à la place (même rôle, même boîte) | se baisser (trop haute pour être sautée : dessus au niveau d'un toit) ; sur trois couloirs, **se baisser obligatoirement** |
 | `s` | échafaudage bas (C08), depuis un couloir extérieur comme `P` : de +2 à +14,5 m | sauter ; sur trois couloirs, **sauter obligatoirement** |
 | `S` | échafaudage haut (C08), depuis un couloir extérieur comme `P` : de +14,5 à +44 m | se baisser (trop haut pour être sauté) ; sur trois couloirs, **se baisser obligatoirement** |
+
+**Ce qui vient du bord de la grille** (`G`, `P`, `s`, `S`) : des cases côte à côte
+depuis un couloir extérieur (`G` : une ou deux ; `P`, `s`, `S` : une à trois), sur une
+même surface ; `.. .P ..` seul est refusé. Un `s` et un `S` peuvent partager une
+rangée (`.s .. .S`).
+
+**Le code visuel des esquives** (C08, décision 11) : l'obstacle montre lui-même
+l'esquive par une grosse flèche cyan (rôle de couleur `dodge`) en relief sur sa face
+tournée vers l'avion : **vers le bas** pour se baisser (`H`, `P`, `S`), **vers le
+haut** pour sauter (`h`, `s`). Rien sur la grue `G` (choix de l'utilisateur : sa
+forme suffit), ni sur les mâts, les châteaux d'eau et les tours. Un nouveau type a sa
+flèche dès sa première version (§11).
 
 Exemples : `..` vide ; `.A` mât sur le plancher ; `=H` hélico au-dessus d'un toit ;
 `==` toit nu. Un `==` qui suit un `..` dans le même couloir commence un immeuble
@@ -280,7 +294,12 @@ rejouer).
   basse bouchée), `high-step` et `foothold-roofs` sont refusés. La simulation le
   permet (test `from a mast, a jump reaches the roof…`), mais pour un premier saut
   calé à quelques centièmes près : un geste trop précis pour en faire une route. Ne
-  pas écrire de nouveau tronçon qui compte dessus (constaté en C08 T5).
+  pas écrire de nouveau tronçon qui compte dessus (constaté en C08 T5). Pourquoi si
+  précis : posé de la queue seulement, l'avion ne reste sur le mât que jusqu'à ce que
+  l'arrière de sa boîte en dépasse le bout (`Flight::land_on` et sa borne `until`, posée par `game/sim/src/collide.cpp`),
+  puis il tombe, et le saut est refusé en l'air (`game/sim/src/flight.cpp`).
+  L'utilisateur le juge jouable et **garde ce comportement** (pas de délai de grâce
+  ni de saut mémorisé) ; les tronçons du lot 1 qui l'utilisent restent.
 - **Le préavis est une mesure, pas une règle de faisabilité** : un tronçon peut passer
   en « large » sans préavis et mesurer « normal » avec. C'est la classe mesurée qui
   compte pour l'alerte.
@@ -293,6 +312,13 @@ rejouer).
 - **Ce qui vient du bord de la grille** (`G`, `P`, `s`, `S`) ne se décale pas d'un couloir :
   `.P .. ..` décalé donnerait `.. .P ..`, refusé. Ses tronçons ont
   `variants: ["mirror"]`.
+- **Le validateur prouve qu'un passage existe, pas qu'il paraît faisable** : la
+  flèche haute `J` (C08 T4, un plafond pour interdire de sauter un mât, essai
+  **abandonné** et retiré du dépôt) passait le validateur à 0,35 s d'écart et
+  paraissait impossible en jeu. D'où les écarts généreux du §4. Autre leçon de cet
+  essai : la dérive de l'avion (son aileron de queue) monte à 25,8 m, plus haut que
+  le dessus de sa boîte (17,4 m) ; un plafond se règle sur le modèle visible, pas
+  seulement sur la boîte.
 - **Le chemin du validateur commence parfois par un saut inutile** (« sauter, puis se
   baisser ») : il compte autant de manœuvres que d'autres ; la difficulté estimée
   peut en être gonflée d'un point.
@@ -321,7 +347,12 @@ sous le plancher de vol), selon l'endroit où l'avion ne passe jamais.
   ajoutée, jamais coplanaire avec une autre face) ;
 - l'inscrire dans `families/index.mjs` ; l'entrée dans `tools/assets/models.mjs`
   (`collision: <famille>Collision(params)` par variante) ; si le modèle sort des
-  limites de sa catégorie, les justifier dans `LIMITS` (`model-list.mjs`) ;
+  limites de sa catégorie (`LIMITS`, `model-list.mjs` : un obstacle fait au plus
+  200 m de large, ce qui suffit à la passerelle sur trois couloirs et ses deux
+  noyaux, 175 m ; 2 000 triangles indicatifs), les justifier ;
+- couleurs par rôle seulement (`tools/assets/modeling/palette.mjs`) ; un rôle nouveau
+  s'y ajoute (exemple : `scaffold.net`, `scaffold.plank` en T3) ; la flèche est
+  toujours `dodge` ;
 - s'il sort du brouillard (base à la coupe), ajouter sa famille à `FROM_THE_CUT`
   (`tools/gallery/main.js`) ;
 - `just assets`, puis la galerie.
@@ -380,6 +411,7 @@ boîtes, `--screenshot=… --after=3` pour une image).
 - `just test` (tests JS compris : `segments.json` à jour), `just fmt-check`,
   `just lint`.
 
-**7. La documentation** : sa ligne dans le tableau des objets (§2), son motif (§3),
-« Interfaces » de la fiche du chantier.
+**7. La documentation** : sa ligne dans le tableau des objets (§2), sa flèche dans
+« le code visuel des esquives » (§2), son motif (§3), « Interfaces » de la fiche du
+chantier.
 
