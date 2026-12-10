@@ -143,7 +143,7 @@ besoin (pas forcément terminés).
 | C05 | Pilotage de l'avion | C03, C04 | Terminé | [C05](chantiers/C05-pilotage.md) |
 | C06 | Collisions et règles de partie | C05 | Terminé | [C06](chantiers/C06-collisions.md) |
 | C07 | Génération du monde | C06 | Terminé | [C07](chantiers/C07-monde.md) |
-| C08 | Catalogue d'obstacles | C02, C07 | Planifié | [C08](chantiers/C08-obstacles.md) |
+| C08 | Catalogue d'obstacles | C02, C07 | En cours | [C08](chantiers/C08-obstacles.md) |
 | C09 | Difficulté | C07, C08 | À planifier | — |
 | C10 | Le jet de chasse | C05, C06 | À planifier | — |
 | C11 | Pièces et power-ups | C07 | À planifier | — |

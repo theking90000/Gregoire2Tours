@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Planifié | J2 | C02 (catalogue), C07 (tronçons, validateur, galerie), C22 (atelier de modèles), C19 (`--segment=`, dessins de debug) |
+| En cours | J2 | C02 (catalogue), C07 (tronçons, validateur, galerie), C22 (atelier de modèles), C19 (`--segment=`, dessins de debug) |
 
 ## Objectif
 
