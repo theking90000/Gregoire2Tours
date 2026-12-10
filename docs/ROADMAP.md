@@ -139,7 +139,7 @@ besoin (pas forcément terminés).
 | C05 | Pilotage de l'avion | C03, C04 | Terminé | [C05](chantiers/C05-pilotage.md) |
 | C06 | Collisions et règles de partie | C05 | Terminé | [C06](chantiers/C06-collisions.md) |
 | C07 | Génération du monde | C06 | Terminé | [C07](chantiers/C07-monde.md) |
-| C08 | Catalogue d'obstacles | C02, C07 | À planifier | — |
+| C08 | Catalogue d'obstacles | C02, C07 | Brouillon | [C08](chantiers/C08-obstacles.md) |
 | C09 | Difficulté | C07, C08 | À planifier | — |
 | C10 | Le jet de chasse | C05, C06 | À planifier | — |
 | C11 | Pièces et power-ups | C07 | À planifier | — |
@@ -450,7 +450,7 @@ temporaire. C16 et C15 s'en serviront.
 | **J5 — Contenu** | Boutique, avions et livrées, missions, autres biomes | C15, C11 (reste), C16 (autres biomes) |
 
 J1 terminé le 2026-12-09 (C19 était le dernier chantier). Jalon courant : **J2** ; ordre
-proposé, à valider : C08 → C09 → C16 (1 biome).
+validé par l'utilisateur le 2026-12-10 : C08 → C09 → C16 (1 biome).
 
 Ordre suivi dans J1 : **C04** (il apporte aussi la bibliothèque
 mathématique dont tout le reste a besoin) → C03 → C21 → C02 → C22 → C01 → C05 → C06 → C07 (base)
