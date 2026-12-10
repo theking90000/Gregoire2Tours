@@ -137,7 +137,7 @@ partout (C07, A1).
 ## Interfaces
 
 À remplir au fil des tâches (nouvelles valeurs de `world::Thing` et `world::Surface`,
-règle des mobiles dans `world::World` et le validateur, entrées du catalogue).
+entrées du catalogue, rôle de couleur des flèches).
 
 ## Tâches
 
