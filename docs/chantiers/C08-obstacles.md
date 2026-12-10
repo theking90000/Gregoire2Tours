@@ -138,7 +138,7 @@ partout (C07, A1).
 | T3 | **Échafaudage bas** (remplace le câble bas, refusé par l'utilisateur) | `s` | 1 à 3, depuis un couloir extérieur | de +2 m (la charge de l'hélico porteur) à +14,5 m | **sauter** ; sur 3 couloirs, le saut est obligatoire | passerelle d'échafaudage de chantier accrochée à une tour en construction hors de la grille, étayée par-dessous ; tubes jaunes, planchers de bois, filets orange, plinthe rayée ; flèche vers le haut en relief sur le filet |
 | T3 | **Échafaudage haut** (remplace le câble haut) | `S` | 1 à 3, depuis un couloir extérieur | dessous à +14,5 m, dessus à +44 m (ne se saute pas) | **se baisser** ; sur 3 couloirs, le baissé est obligatoire | pont d'échafaudage sur cinq niveaux, haubané depuis le haut de la tour en construction ; même habillage ; flèche vers le bas en relief sur le filet |
 | ~~T4~~ | ~~**Flèche haute** (plafond)~~ **abandonnée** (2026-12-11, voir journal) | `J` | 1 ou 2, depuis un couloir extérieur | dessous au-dessus du dos en vol (+17,4 m), sous le sommet d'un saut | **ne pas sauter** dessous : passer en roulant ; sert à interdire le saut au-dessus d'un mât ou vers un appui | la grue de C07, flèche plus haute ; même jaune |
-| T6 | **Deuxième étage** | surface `^` | un couloir, sur une longueur | +88 m | y monter par une rampe posée sur un toit ou un appui (mât sur un toit) ; route bonus seulement | immeuble allongé plus haut, même code couleur du dessus (clair, balisé d'ambre) |
+| ~~T6~~ plus tard | **Deuxième étage** | surface `^` | un couloir, sur une longueur | +88 m | y monter par une rampe posée sur un toit ou un appui (mât sur un toit) ; route bonus seulement | immeuble allongé plus haut, même code couleur du dessus (clair, balisé d'ambre) |
 
 **Plus tard** (hors périmètre ; conception gardée pour quand on les reprendra) :
 
@@ -331,7 +331,7 @@ d'essai et deux à quatre tronçons ; `just segments` sans alerte ni seed bloqu�
   tronçons du lot ont deux routes)*
 - ⏸ Pause : validation par l'utilisateur (il regarde la planche et joue quelques
   seeds)
-- [ ] T6 — **Deuxième étage** (`^`, +88 m) : surface, rampe sur un toit, appui sur un
+- [ ] *(Repoussée à plus tard, choix de l'utilisateur du 2026-12-11.)* T6 — **Deuxième étage** (`^`, +88 m) : surface, rampe sur un toit, appui sur un
   toit, modèles, tronçons bonus. *(critère : on ne l'atteint jamais d'un saut depuis
   le toit ; une route basse existe toujours)*
 - ⏸ Pause : validation par l'utilisateur
@@ -459,3 +459,11 @@ d'essai et deux à quatre tronçons ; `just segments` sans alerte ni seed bloqu�
   difficulté déclarée 4 → 3 (le validateur l'estime désormais à 2 : alerte sinon).
   `just segments` : 68 tronçons, 0 alerte, 0 seed bloquée sur 2 000.
 - 2026-12-11 — **T5 validée par l'utilisateur** (lot de mélange, `site-wave` retouché).
+- 2026-12-11 — Décisions de l'utilisateur : **T6 (deuxième étage) repoussée à plus
+  tard**, comme les mobiles ; l'**appui** (se poser sur un mât puis sauter sur un
+  toit) est jugé jouable par l'utilisateur. Expliqué : posé de la queue seulement,
+  l'avion ne reste sur le mât que jusqu'à ce que l'arrière de sa boîte en dépasse le
+  bout (`collide.cpp`, `land_on` : `until`), puis tombe, et le saut est refusé en
+  l'air (`flight.cpp`, « no jumping in mid-air ») ; un délai de grâce et un saut
+  mémorisé ont été proposés : **l'utilisateur garde le comportement tel quel**. Suite :
+  T7 (documentation), puis fin du chantier.

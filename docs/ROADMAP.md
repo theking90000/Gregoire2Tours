@@ -273,7 +273,8 @@ Chaque type d'obstacle est une entrée du catalogue (C02) plus un comportement
 (passerelle `P`) faits le 2026-12-10, en attente de validation. Planifié : code visuel des
 esquives (flèche vers le bas sur ce qui se passe dessous, d'abord l'hélicoptère),
 passerelles, câbles, flèche de grue haute, lot de mélange, deuxième étage à +88 m.
-**Plus tard** (choix de l'utilisateur : plus compliqués) : les **obstacles mobiles**
+**Plus tard** : le **deuxième étage** de toits à +88 m (repoussé par l'utilisateur le
+2026-12-11, conception dans la fiche C08) ; (choix de l'utilisateur : plus compliqués) les **obstacles mobiles**
 (hélicoptère qui glisse d'un couloir à l'autre, train aérien qui arrive en face) ; leur
 conception est déjà dans la fiche C08 (décisions 6 et 7, tableau « Plus tard »).
 **Validation type par type** (demandé par l'utilisateur pendant C22) : chaque type a
