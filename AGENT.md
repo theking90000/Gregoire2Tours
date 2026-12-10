@@ -274,7 +274,7 @@ appelant.
 | *Outils (JS)* — dimensions de la grille : 3 couloirs et hauteurs de l'avion (`LANES`, `laneX`, `poses`), validées en C22 puis C05, source de `sim/lanes.hpp` ; vue `/lanes.html` de la galerie | `tools/assets/lanes.mjs` |
 | *Outils (JS)* — importer un modèle fait à la main (`.glb`/`.gltf`, Blender…) au style du jeu : couleurs ramenées à la palette (`nearestRole`), faces plates (`importModel`, `documentToMesh`) ; entrée `source` de `models.mjs` | `tools/assets/import-model.mjs` |
 | *Outils (JS)* — couleurs du jeu par rôle (`PALETTE`, `linearColor("facade")`) : ne jamais écrire un code couleur dans un modèle | `tools/assets/modeling/palette.mjs` |
-| *Outils (JS)* — le code visuel des esquives (C08) : une flèche vers le bas (se baisser) ou vers le haut (sauter) sur une plaque sombre, face à l'avion, couleur `dodge` (`dodgeSign`) | `tools/assets/modeling/dodge.mjs` |
+| *Outils (JS)* — le code visuel des esquives (C08) : une flèche vers le bas (se baisser) ou vers le haut (sauter) en relief sur la surface du modèle, face à l'avion, jamais coplanaire, couleur `dodge` (`dodgeArrow`) | `tools/assets/modeling/dodge.mjs` |
 | *Outils (JS)* — hauteurs du monde des cimes (C07) : coupe des tours dans le brouillard, toit, marches, rampe, hauteurs des objets (`CIMES`, `fromFloor`) ; familles `cimes-*` et `helicopter` ; boîtes de collision données autour d'un modèle en construction, ramenées à son échelle commune (`recentredBoxes`) | `tools/assets/cimes.mjs`, `tools/assets/families/`, `tools/assets/modeling/mesh.mjs` |
 | *Outils (JS)* — vue des cimes de la galerie (`/cimes.html`) : un parcours écrit dans la notation des tronçons, posé avec les vrais modèles, l'avion, la grille, le décor et le brouillard en hauteur | `tools/gallery/cimes.js` |
 

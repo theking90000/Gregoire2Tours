@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  Mesh, PALETTE, beam, box, cylinder, dodgeSign, extrude, lathe, linearColor, merge, prism, repeat, toArrays,
+  Mesh, PALETTE, beam, box, cylinder, dodgeArrow, extrude, lathe, linearColor, merge, prism, repeat, toArrays,
 } from "../modeling/index.mjs";
 import { createIO, writeMesh } from "../modeling/glb.mjs";
 import { build as cimesTower } from "../families/cimes-tower.mjs";
@@ -188,22 +188,26 @@ describe("beam and lathe", () => {
   });
 });
 
-describe("dodge sign", () => {
-  // The arrow's tip: its lowest (down) or highest (up) "dodge" point, on the
-  // plate's axis.
-  const arrow = (sign) => sign.triangles.filter((t) => t.color === "dodge").flatMap((t) => t.p);
-  test("points down or up, in the dodge colour, on the face it is given", () => {
-    const down = arrow(dodgeSign({ direction: "down", height: 10, at: [0, 2, 4] }));
-    const low = down.reduce((a, b) => (b[1] < a[1] ? b : a));
+describe("dodge arrow", () => {
+  const points = (arrow) => arrow.triangles.flatMap((t) => t.p);
+  test("points down or up, in the dodge colour, in relief on the surface it is given", () => {
+    const down = dodgeArrow({ direction: "down", height: 10, at: [0, 2, 4] });
+    expect(new Set(down.triangles.map((t) => t.color))).toEqual(new Set(["dodge"]));
+    const low = points(down).reduce((a, b) => (b[1] < a[1] ? b : a));
     expect(low[0]).toBeCloseTo(0);
-    expect(Math.min(...down.map((v) => v[1]))).toBeCloseTo(2.8); // a margin over the plate's bottom
-    expect(Math.min(...down.map((v) => v[2]))).toBeGreaterThan(4.39); // in front of the plate
-    const up = arrow(dodgeSign({ direction: "up", height: 10, at: [0, 2, 4] }));
-    const high = up.reduce((a, b) => (b[1] > a[1] ? b : a));
+    expect(low[1]).toBeCloseTo(2);
+    // Out of the surface and sunk into it: no face on the surface itself.
+    const zs = points(down).map((v) => v[2]);
+    expect(Math.max(...zs)).toBeCloseTo(4.4);
+    expect(Math.min(...zs)).toBeCloseTo(3.9);
+    const up = dodgeArrow({ direction: "up", height: 10, at: [0, 2, 4] });
+    const high = points(up).reduce((a, b) => (b[1] > a[1] ? b : a));
     expect(high[0]).toBeCloseTo(0);
-    // Free-standing: an arrow on each face.
-    const both = arrow(dodgeSign({ height: 4, side: "both", depth: 2 }));
-    expect(Math.min(...both.map((v) => v[2]))).toBeLessThan(-1);
-    expect(Math.max(...both.map((v) => v[2]))).toBeGreaterThan(1);
+    expect(high[1]).toBeCloseTo(12);
+    // Both faces of a slab 2 m thick.
+    const both = points(dodgeArrow({ height: 4, side: "both", depth: 2 })).map((v) => v[2]);
+    expect(Math.min(...both)).toBeCloseTo(-1.4);
+    expect(Math.max(...both)).toBeCloseTo(1.4);
+    expect(() => dodgeArrow({ height: 4, sink: 0 })).toThrow(/no face on the surface/);
   });
 });

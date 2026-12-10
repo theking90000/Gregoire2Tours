@@ -12,7 +12,8 @@
  *   - "sign": a big billboard hung under a girder (one lane);
  *   - "gondola": a window cleaners' cradle and its netted scaffold, hung
  *     under a davit (one lane).
- * Each shows a big arrow down per lane on both faces (decision 11) and
+ * Each shows a big arrow down in relief per lane on both faces (decision
+ * 11) and
  * hazard stripes along its underside.
  *
  * Metres. Like every tower of the peaks, y = 0 is the cut. Built with the
@@ -21,7 +22,7 @@
  * one box in the model's coordinates, the span over the lanes, whose +x
  * face is the grid's edge (the world places it there).
  */
-import { beam, box, dodgeSign, merge, recentredBoxes, repeat } from "../modeling/index.mjs";
+import { beam, box, dodgeArrow, merge, recentredBoxes, repeat } from "../modeling/index.mjs";
 import { CIMES, fromFloor } from "../cimes.mjs";
 import { LANES } from "../lanes.mjs";
 
@@ -61,10 +62,13 @@ function stripes(x0, x1, y, depth) {
   });
 }
 
-/** An arrow down on both faces of each covered lane, `depth` apart. */
-function arrows(p, y, depth, height, width) {
-  return repeat(p.lanes, (i) => ["front", "back"].map((side) =>
-    dodgeSign({ direction: "down", height, width, side, at: [-(i + 0.5) * S, y, (side === "front" ? 1 : -1) * depth / 2] })));
+/**
+ * An arrow down in relief on both faces of each covered lane: on the
+ * surfaces at z = ±face, standing out by `relief` (past the frames).
+ */
+function arrows(p, y, face, height, relief, sink = 0.1) {
+  return repeat(p.lanes, (i) =>
+    dodgeArrow({ direction: "down", height, side: "both", depth: 2 * face, relief, sink, at: [-(i + 0.5) * S, y, 0] }));
 }
 
 /** Stay cables from the core's top to the free end, on both faces. */
@@ -89,7 +93,8 @@ function bridge(p, tip, end) {
     box({ size: [len, 2, DEPTH + 0.6], at: [mid, y1 - 2, 0], color: p.frame, top: "cimes.trim", bottom: p.frame }),
     // Posts along the faces, every half lane.
     repeat(Math.floor(len / (S / 2)) + 1, (i) => box({ size: [1.2, y1 - y0 - 2.4, DEPTH + 0.2], at: [Math.min(tip + 0.6 + i * (S / 2), end - 0.6), y0 + 2.4, 0], color: p.frame, top: false })),
-    arrows(p, y0 + 3.2, DEPTH + 0.3, 15, 15),
+    // On the glass, out past the slabs and the posts.
+    arrows(p, y0 + 3.2, (DEPTH - 0.6) / 2, 15, 0.7),
   );
 }
 
@@ -109,10 +114,11 @@ function sign(p, tip) {
   const top = y1 - GIRDER - 3, x = tip / 2, w = -tip - 4;
   return merge(
     box({ size: [w, top - y0, DEPTH], at: [x, y0, 0], color: p.frame, top: p.frame, bottom: p.frame }),
-    [-1, 1].map((sz) => box({ size: [w - 3, top - y0 - 4.4, 0.2], at: [x, y0 + 2.6, sz * DEPTH / 2], color: "obstacle.white", top: false })),
+    [-1, 1].map((sz) => box({ size: [w - 3, top - y0 - 4.4, 0.2], at: [x, y0 + 2.6, sz * DEPTH / 2], color: "glazing.dark", top: false })),
     stripes(x - w / 2, x + w / 2, y0, DEPTH),
     [-1, 1].map((sx) => [-1, 1].map((sz) => beam([x + sx * (w / 2 - 3), top, sz * (DEPTH / 2 - 1)], [x + sx * (w / 2 - 3), y1 - GIRDER, sz * 1.5], { width: 0.4, color: "metal" }))),
-    arrows(p, y0 + 3.4, DEPTH + 0.2, 16, 18),
+    // On the sign's face (0.1 m out of the box).
+    arrows(p, y0 + 3.4, DEPTH / 2 + 0.1, 16, 0.4, 0.15),
   );
 }
 
@@ -129,11 +135,13 @@ function gondola(p, tip) {
     repeat(5, (i) => [-1, 1].map((sz) => beam([x - w / 2 + 0.5 + i * ((w - 1) / 4), y0 + 3.5, sz * (d / 2 - 0.3)], [x - w / 2 + 0.5 + i * ((w - 1) / 4), top - 1, sz * (d / 2 - 0.3)], { width: 0.6, color: "metal" }))),
     repeat(levels, (i) => [
       box({ size: [w, 0.6, d], at: [x, y0 + 3.5 + (i + 1) * level - 0.6, 0], color: "obstacle.yellow", bottom: "obstacle.yellow" }),
-      [-1, 1].map((sz) => box({ size: [w - 1.2, level - 1.6, 0.2], at: [x, y0 + 3.5 + i * level + 0.5, sz * (d / 2 - 0.1)], color: p.frame, top: false })),
+      // The nets, a little behind the posts (never coplanar with them).
+      [-1, 1].map((sz) => box({ size: [w - 1.2, level - 1.6, 0.2], at: [x, y0 + 3.5 + i * level + 0.5, sz * (d / 2 - 0.35)], color: p.frame, top: false })),
     ]),
     // Hoist ropes up to the davit.
     [-1, 1].map((sx) => beam([x + sx * (w / 2 - 1), top - 1, 0], [x + sx * (w / 2 - 1), top, 0], { width: 0.4, color: "metal" })),
-    arrows(p, y0 + 4.2, d + 0.4, 15, 16),
+    // On the nets, out past the posts and the decks.
+    arrows(p, y0 + 4.2, d / 2 - 0.25, 15, 0.6),
   );
 }
 

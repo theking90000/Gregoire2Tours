@@ -372,7 +372,7 @@
               "max": [-22.225, 275.5, 0.485]
             }
           ],
-          "triangles": 1500
+          "triangles": 1140
         },
         {
           "file": "models/obstacle-tower-crane-b.glb",
@@ -395,7 +395,7 @@
               "max": [-36.225, 275.5, 0.485]
             }
           ],
-          "triangles": 1944
+          "triangles": 1284
         }
       ]
     },
@@ -425,7 +425,7 @@
               "max": [6.5, 28.7, 11.85]
             }
           ],
-          "triangles": 544
+          "triangles": 532
         },
         {
           "file": "models/obstacle-helicopter-b.glb",
@@ -448,7 +448,7 @@
               "max": [6.5, 28.7, 11.85]
             }
           ],
-          "triangles": 544
+          "triangles": 532
         }
       ]
     },
@@ -474,7 +474,7 @@
               "max": [6.5, 24.7, 11.85]
             }
           ],
-          "triangles": 420
+          "triangles": 408
         }
       ]
     },
@@ -496,7 +496,7 @@
               "max": [13.305, 304, 4]
             }
           ],
-          "triangles": 536
+          "triangles": 512
         },
         {
           "file": "models/obstacle-skybridge-b.glb",
@@ -511,7 +511,7 @@
               "max": [36.305, 304, 4]
             }
           ],
-          "triangles": 694
+          "triangles": 646
         },
         {
           "file": "models/obstacle-skybridge-c.glb",
@@ -526,7 +526,7 @@
               "max": [69, 304, 4]
             }
           ],
-          "triangles": 1078
+          "triangles": 1006
         }
       ]
     },
@@ -548,7 +548,7 @@
               "max": [13.3, 304, 4]
             }
           ],
-          "triangles": 542
+          "triangles": 518
         }
       ]
     },
@@ -570,7 +570,7 @@
               "max": [13.3, 304, 4]
             }
           ],
-          "triangles": 702
+          "triangles": 678
         }
       ]
     }

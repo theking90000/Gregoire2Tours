@@ -5,5 +5,5 @@
  */
 export { Mesh, merge, recentredBoxes, toArrays } from "./mesh.mjs";
 export { beam, box, cylinder, extrude, lathe, prism, regularPolygon, repeat } from "./shapes.mjs";
-export { dodgeSign } from "./dodge.mjs";
+export { dodgeArrow } from "./dodge.mjs";
 export { PALETTE, hexToLinear, linearColor } from "./palette.mjs";

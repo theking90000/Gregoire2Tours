@@ -283,14 +283,15 @@ rejouer).
 
 Écrite avec la passerelle (`P`, C08 T2), le type « pilote » : la suivre pour les
 suivants. Un type = un seul rôle (sauter, se baisser ou changer de couloir), une
-flèche d'esquive dessus (`dodgeSign`, fiche C08, décision 11), des hauteurs tirées de
+flèche d'esquive dessus (`dodgeArrow`, fiche C08, décision 11), des hauteurs tirées de
 `tools/assets/cimes.mjs` (jamais recopiées).
 
 **1. Le modèle** (guide [`GUIDE-MODELES.md`](GUIDE-MODELES.md)) :
 
 - une famille `tools/assets/families/<famille>.mjs` (`DEFAULTS`, `build`, et
   `collision(params)` qui rend ses boîtes recentrées, `recentredBoxes`) ; la flèche
-  `dodgeSign` sur la face tournée vers l'avion ;
+  `dodgeArrow` en relief sur sa face tournée vers l'avion (jamais sur une plaque
+  ajoutée, jamais coplanaire avec une autre face) ;
 - l'inscrire dans `families/index.mjs` ; l'entrée dans `tools/assets/models.mjs`
   (`collision: <famille>Collision(params)` par variante) ; si le modèle sort des
   limites de sa catégorie, les justifier dans `LIMITS` (`model-list.mjs`) ;

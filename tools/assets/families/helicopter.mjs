@@ -16,7 +16,7 @@
  * Metres, base centred at the origin (the skids, or the load's bottom),
  * nose towards +z.
  */
-import { beam, box, cylinder, dodgeSign, merge, recentredBoxes, repeat } from "../modeling/index.mjs";
+import { beam, box, cylinder, dodgeArrow, merge, recentredBoxes, repeat } from "../modeling/index.mjs";
 
 export const DEFAULTS = {
   body: "obstacle", // main colour
@@ -75,8 +75,9 @@ function panel(p) {
     repeat(Math.floor(h / 2.6), (i) => box({ size: [w + 0.2, 0.6, d + 0.2], at: [0, 1.8 + i * 2.6, 0], color: "cimes.trim", top: false })),
     [-1, 1].map((s) => box({ size: [1.4, h, d + 0.4], at: [s * (w / 2 - 0.7), 0, 0], color: "obstacle.yellow", top: "obstacle.yellow" })),
     box({ size: [w + 1, 1.2, d + 0.6], at: [0, h, 0], color: "obstacle.yellow", bottom: "obstacle.yellow" }),
-    // Jump over it (C08, decision 11), on the face towards the plane.
-    dodgeSign({ direction: "up", height: h - 1, width: h - 1, at: [0, 0.5, d / 2] }),
+    // Jump over it (C08, decision 11): an arrow up in relief on the glass,
+    // on the face towards the plane, over the bands.
+    dodgeArrow({ direction: "up", height: h - 1.2, at: [0, 0.6, d / 2] }),
   );
 }
 
@@ -104,8 +105,8 @@ function machineModule(p) {
       box({ size: [1.4, h, 1.4], at: [sx * (w / 2 - 0.5), 0, sz * (d / 2 - 0.5)], color: "obstacle.yellow", top: "obstacle.yellow" }))),
     box({ size: [w + 1, 1.2, d + 1], at: [0, h, 0], color: "obstacle.yellow", bottom: "obstacle.yellow" }),
     // Duck under it (C08, decision 11, asked by the user): a big arrow down
-    // on the face towards the plane, over the stripes.
-    dodgeSign({ direction: "down", height: h - 1.6, width: w * 0.6, at: [0, 1.6, d / 2] }),
+    // in relief on the module's face towards the plane, over the louvres.
+    dodgeArrow({ direction: "down", height: h - 2.4, at: [0, 1.9, d / 2] }),
   );
 }
 
