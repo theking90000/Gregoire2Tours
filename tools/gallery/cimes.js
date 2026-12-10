@@ -23,7 +23,7 @@ const $ = (selector) => document.querySelector(selector);
  * three lanes (left, middle, right), two characters each: the surface
  * (. floor, = roof, / ramp, 1 2 3 steps, # tower) then the object (. none,
  * A mast, W water tank, H helicopter, h helicopter with a load, G crane jib,
- * P skybridge).
+ * P skybridge, s low scaffold, S high scaffold).
  */
 const RUN = `
   +1.5  .. == ..   ← le toit continue
@@ -43,6 +43,8 @@ const RUN = `
   +1.4  .H .H ##   ← sous les hélicos : se baisser
   +1.4  .P .P .P   ← passerelle sur toute la largeur : se baisser
   +1.3  .. .. .P   ← passerelle à droite (ou enseigne, nacelle) : se baisser, ou à côté
+  +1.5  .S .S .S   ← échafaudage haut sur toute la largeur : se baisser
+  +1.5  .s .s ..   ← échafaudage bas sur deux couloirs : sauter, ou à droite
   +1.0  ## .. ##   ← la porte : aller au centre
 `;
 
@@ -157,6 +159,7 @@ function layout() {
   rows.forEach((row, i) => {
     const cranes = [];
     const spans = [];
+    const scaffolds = { s: [], S: [] };
     row.cells.forEach(([surface, object], lane) => {
       const x = laneX(LANES, lane), y = FLOORS[surface], seed = i * 10 + lane;
       if (surface === "#") {
@@ -171,6 +174,7 @@ function layout() {
       else if (object === "h") place("obstacle.helicopter-load", [x, y + CIMES.loadBottom, row.z], { seed, yaw: Math.PI });
       else if (object === "G") cranes.push(lane);
       else if (object === "P") spans.push([lane, y]);
+      else if (object === "s" || object === "S") scaffolds[object].push([lane, y]);
       if (object === "A" && y === 0) occupied[lane].push([row.z - 20, row.z + 20]);
     });
     if (cranes.length) {
@@ -194,6 +198,16 @@ function layout() {
       const [span] = collisionOf[name];
       const x = 1.5 * LANES.laneSpacing - span.max[0];
       place(id, [left ? x : -x, -CIMES.cut + spans[0][1], row.z - span.min[2]], { variant: name, yaw: left ? 0 : Math.PI });
+    }
+    for (const [letter, lanes] of Object.entries(scaffolds)) {
+      if (!lanes.length) continue;
+      // A scaffold (C08 T3) from its tower beside the grid, like a
+      // skybridge (game/world, World::add_scaffold).
+      const id = letter === "s" ? "obstacle.scaffold" : "obstacle.scaffold-high";
+      const left = lanes[0][0] === 0, name = variantsOf[id][lanes.length - 1];
+      const [box] = collisionOf[name];
+      const x = 1.5 * LANES.laneSpacing - box.max[0];
+      place(id, [left ? x : -x, -CIMES.cut + lanes[0][1], row.z - box.min[2]], { variant: name, yaw: left ? 0 : Math.PI });
     }
     report.push(`${row.z.toFixed(0).padStart(5)} m  ${row.cells.map((c) => c.join("")).join(" ")}  ${row.note}`);
   });
@@ -318,7 +332,8 @@ function frame() {
 
 const IDS = ["plane.airliner", "tower.obstacle", "tower.ramp", "tower.roof", "tower.step", "tower.decor", "tower.skyline",
   "obstacle.mast", "obstacle.roof-mast", "obstacle.water-tank", "obstacle.tower-crane", "obstacle.helicopter",
-  "obstacle.helicopter-load", "obstacle.skybridge", "obstacle.skybridge-sign", "obstacle.skybridge-gondola"];
+  "obstacle.helicopter-load", "obstacle.skybridge", "obstacle.skybridge-sign", "obstacle.skybridge-gondola",
+  "obstacle.scaffold", "obstacle.scaffold-high"];
 
 async function main() {
   const catalog = await loadCatalog();

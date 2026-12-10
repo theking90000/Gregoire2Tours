@@ -48,6 +48,8 @@ TEST_CASE("collision shapes: the game's catalog gives every world piece and the 
              world::models::kSkybridge,
              world::models::kSkybridgeSign,
              world::models::kSkybridgeGondola,
+             world::models::kLowScaffold,
+             world::models::kHighScaffold,
          }) {
         CAPTURE(id.value);
         CHECK(shapes.table.find(id).has_value());
@@ -57,6 +59,11 @@ TEST_CASE("collision shapes: the game's catalog gives every world piece and the 
     const auto crane = shapes.table.find(world::models::kCrane);
     REQUIRE(crane.has_value());
     CHECK(shapes.table.boxes(crane.value_or(0)).size() > 1);
+    // A scaffold over 1, 2, 3 lanes, low or high (C08 T3).
+    for (u32 variant = 0; variant < 3; ++variant) {
+        CHECK(shapes.table.find(world::models::kLowScaffold, variant).has_value());
+        CHECK(shapes.table.find(world::models::kHighScaffold, variant).has_value());
+    }
     // A skybridge over 1, 2, 3 lanes; its sign and gondola have its box (C08, decision 8).
     for (u32 variant = 0; variant < 3; ++variant) {
         CHECK(shapes.table.find(world::models::kSkybridge, variant).has_value());

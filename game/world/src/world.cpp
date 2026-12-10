@@ -150,6 +150,11 @@ World::World(const SegmentLibrary& library, const sim::ShapeTable& shapes,
     }
     sign_edge_x_    = edge_x(models::kSkybridgeSign, 0);
     gondola_edge_x_ = edge_x(models::kSkybridgeGondola, 0);
+    // So is a scaffold's (C08): its one box, its +x face on the tower's side.
+    for (u32 variant = 0; variant < 3; ++variant) {
+        scaffold_edge_x_.at(0).at(variant) = edge_x(models::kLowScaffold, variant);
+        scaffold_edge_x_.at(1).at(variant) = edge_x(models::kHighScaffold, variant);
+    }
 
     // Families: variants of a segment share their base's.
     const std::span<const Segment> segments = library.segments();
@@ -569,13 +574,15 @@ void World::lay_out(Block& block) noexcept {
 }
 
 void World::lay_out_row(Block& block, usize row, Random& random) noexcept {
-    const f64    base   = -static_cast<f64>(heights_.cut);
-    const f64    z      = block.z(row);
-    const Cells& cells  = block.rows.at(row);
-    u32          jib    = 0; // the crane's lanes
-    f64          jib_y  = 0.0;
-    u32          span   = 0; // the skybridge's lanes
-    f64          span_y = 0.0;
+    const f64          base   = -static_cast<f64>(heights_.cut);
+    const f64          z      = block.z(row);
+    const Cells&       cells  = block.rows.at(row);
+    u32                jib    = 0; // the crane's lanes
+    f64                jib_y  = 0.0;
+    u32                span   = 0; // the skybridge's lanes
+    f64                span_y = 0.0;
+    std::array<u32, 2> scaffold{}; // the low and the high scaffold's lanes
+    std::array<f64, 2> scaffold_y{};
     for (i32 lane = 0; lane < sim::kLaneCount; ++lane) {
         const Cell& cell = cells.at(static_cast<usize>(lane));
         const f64   x    = static_cast<f64>(sim::lane_x(lane, flight_.lanes));
@@ -620,10 +627,22 @@ void World::lay_out_row(Block& block, usize row, Random& random) noexcept {
             span |= 1u << static_cast<u32>(lane);
             span_y = y;
             break;
+        case Thing::LowScaffold:
+        case Thing::HighScaffold: {
+            const usize high = cell.thing == Thing::HighScaffold ? 1 : 0;
+            scaffold.at(high) |= 1u << static_cast<u32>(lane);
+            scaffold_y.at(high) = y;
+            break;
+        }
         }
     }
     if (span != 0) {
         add_skybridge(block, span, span_y + base, z, random);
+    }
+    for (const usize high : {0uz, 1uz}) {
+        if (scaffold.at(high) != 0) {
+            add_scaffold(block, high == 1, scaffold.at(high), scaffold_y.at(high) + base, z);
+        }
     }
     if (jib == 0) {
         return;
@@ -666,6 +685,20 @@ void World::add_skybridge(Block& block, u32 lanes, f64 y, f64 z, Random& random)
     const bool left = (lanes & 1u) != 0;
     const f64  edge = 1.5 * static_cast<f64>(flight_.lanes.lane_spacing) - static_cast<f64>(edge_x);
     add_obstacle(block, PieceKind::Skybridge, model, variant, {left ? edge : -edge, y, z},
+                 left ? sim::QuarterTurn::None : sim::QuarterTurn::Half);
+}
+
+void World::add_scaffold(Block& block, bool high, u32 lanes, f64 y, f64 z) noexcept {
+    // Like a skybridge: from its tower beside the grid on the side of an
+    // outer lane, the model's tower on its +x side (the left), turned for
+    // the right; over the three lanes, a tower on each side.
+    const auto variant = static_cast<u32>(std::popcount(lanes) - 1);
+    const bool left    = (lanes & 1u) != 0;
+    const f64  edge    = (1.5 * static_cast<f64>(flight_.lanes.lane_spacing)) -
+                         static_cast<f64>(scaffold_edge_x_.at(high ? 1 : 0).at(variant));
+    add_obstacle(block, high ? PieceKind::HighScaffold : PieceKind::LowScaffold,
+                 high ? models::kHighScaffold : models::kLowScaffold, variant,
+                 {left ? edge : -edge, y, z},
                  left ? sim::QuarterTurn::None : sim::QuarterTurn::Half);
 }
 

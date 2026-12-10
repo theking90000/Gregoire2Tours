@@ -10,6 +10,7 @@ import { LANES, LANE_RANGES, laneX, poses } from "../assets/lanes.mjs";
 import { CIMES } from "../assets/cimes.mjs";
 import { mastX } from "../assets/families/cimes-crane.mjs";
 import { collision as skybridgeCollision } from "../assets/families/cimes-skybridge.mjs";
+import { collision as scaffoldCollision } from "../assets/families/cimes-scaffold.mjs";
 import { MODELS } from "../assets/models.mjs";
 import { collisionBoxes, loadCatalog, loadModel, makeScene } from "./render.js";
 
@@ -42,6 +43,7 @@ const DEFAULTS = { ...LANES, ...VIEW };
  */
 const CRANE_JIB = MODELS.find((m) => m.id === "obstacle.tower-crane").variants[0].params;
 const SKYBRIDGE_EDGE = skybridgeCollision({ lanes: 2 })[0].max[0]; // the grid's edge in the model
+const SCAFFOLD_EDGE = scaffoldCollision({ lanes: 1 })[0].max[0];
 const SECTION = [
   { silhouette: "tower.obstacle.a", label: "tour : change de couloir", place: (g) => [laneX(g, 0), -CIMES.cut] },
   {
@@ -58,6 +60,11 @@ const SECTION = [
     silhouette: "obstacle.skybridge.b", label: "passerelle : se baisser (C08)",
     // From its core outside the grid on the left, over two lanes.
     place: (g) => [1.5 * g.laneSpacing - SKYBRIDGE_EDGE, -CIMES.cut],
+  },
+  {
+    silhouette: "obstacle.scaffold.a", label: "échafaudage bas : sauter (C08)",
+    // From its tower outside the grid on the left, over the left lane.
+    place: (g) => [1.5 * g.laneSpacing - SCAFFOLD_EDGE, -CIMES.cut],
   },
 ];
 

@@ -42,6 +42,9 @@ export const PALETTE = {
   "obstacle.yellow": { hex: "#F7C548", group: "obstacles", note: "cranes, signals" },
   "obstacle.white": { hex: "#FFFFFF", group: "obstacles", note: "stripes of masts and balloons" },
   beacon: { hex: "#FF3B3B", group: "obstacles", note: "warning lights" },
+  // C08 T3: the building site's scaffolds.
+  "scaffold.net": { hex: "#FF8A1E", group: "obstacles", note: "scaffolds: orange safety nets" },
+  "scaffold.plank": { hex: "#D9A35E", group: "obstacles", note: "scaffolds: wooden decks" },
   // C08, decision 11: the arrow an obstacle shows the dodge with (down: duck,
   // up: jump), the same everywhere, in relief on the model (modeling/dodge.mjs).
   dodge: { hex: "#3FF0FF", group: "obstacles", note: "dodge arrows: duck under, jump over" },

@@ -548,6 +548,93 @@ TEST_CASE("world: a skybridge spans its lanes from beside the grid, ducked under
     }
 }
 
+TEST_CASE("world: a scaffold spans its lanes from beside the grid; the low one is jumped, the "
+          "high one ducked under (C08 T3)") {
+    const view::CollisionShapes& shapes  = testing::game_shapes();
+    const world::SegmentLibrary  library = testing::test_library({
+        {"low-wide", "+1.3  .s .s .s", "calm", "normal", 2, "low-scaffold"},
+        {"low-left", "+1.3  .s .s ..", "calm", "normal", 1, "low-scaffold"},
+        {"high-wide", "+1.3  .S .S .S", "calm", "normal", 2, "high-scaffold"},
+        {"high-right", "+1.3  .. .. .S", "calm", "normal", 1, "high-scaffold"},
+        {"high-roof", "+1.3  == =S =S", "calm", "normal", 1, "high-scaffold"},
+    });
+    // Where it stands: its box over exactly its lanes, between the heights
+    // already played (the load's bottom, the duck's, the roof's).
+    for (const auto& [id, lanes, bottom, top] : {
+             std::tuple{"low-wide", 0b111u, 2.0f, 14.5f},
+             std::tuple{"low-left", 0b011u, 2.0f, 14.5f},
+             std::tuple{"high-wide", 0b111u, 14.5f, 44.0f},
+             std::tuple{"high-right", 0b100u, 14.5f, 44.0f},
+             std::tuple{"high-roof", 0b110u, 44.0f + 14.5f, 88.0f},
+         }) {
+        CAPTURE(id);
+        world::World     world(library, shapes.table, kFlight);
+        const std::array script{index_of(library, id)};
+        world.reset_script(script, 0.0);
+        const world::Block& block = segment_block(world);
+        u32                 found = 0;
+        for (usize i = 0; i < block.obstacle_count; ++i) {
+            const sim::Obstacle& obstacle = block.obstacles.at(i);
+            const Box box = translated(quarter_turned(shapes.table.bounds(obstacle.shape),
+                                                      static_cast<u32>(obstacle.turn)),
+                                       Vec3{
+                                           static_cast<f32>(obstacle.position.x),
+                                           static_cast<f32>(obstacle.position.y),
+                                           0.0f,
+                                       });
+            if (box.min.y < bottom - 1.0f) {
+                continue; // a roof's section
+            }
+            found += 1;
+            CHECK(obstacle.lanes == lanes);
+            CHECK(box.min.y == doctest::Approx(bottom).epsilon(0.001));
+            CHECK(box.max.y == doctest::Approx(top).epsilon(0.001));
+            const f32 edge = 1.5f * kFlight.lanes.lane_spacing;
+            CHECK(((lanes & 0b001u) == 0 || box.max.x == doctest::Approx(edge).epsilon(0.001)));
+            CHECK(((lanes & 0b100u) == 0 || box.min.x == doctest::Approx(-edge).epsilon(0.001)));
+        }
+        CHECK(found == 1);
+    }
+
+    // Over the three lanes: the low one only jumped, the high one only ducked under.
+    for (const auto& [id, high] : {std::pair{"low-wide", false}, std::pair{"high-wide", true}}) {
+        const std::array script{index_of(library, id)};
+        for (const f32 speed : {150.0f, 275.0f}) {
+            CAPTURE(id);
+            CAPTURE(speed);
+            sim::FlightSettings flight;
+            flight.start_speed = speed;
+            flight.top_speed   = speed;
+            world::World world(library, shapes.table, flight);
+            world.reset_script(script, 0.0);
+            const world::Block& block = segment_block(world);
+            const Seconds       row =
+                (block.z(block.junction_rows) - world.start_distance()) / static_cast<f64>(speed);
+            world.reset_script(script, 0.0);
+            CHECK_FALSE(fly(world, {}, row + 2.0, flight).contacts.empty()); // riding on: a crash
+            u32 jumped = 0;
+            u32 ducked = 0;
+            for (int step = 0; step < 60; ++step) {
+                const Seconds when = row - 1.2 + (step * 0.02);
+                world.reset_script(script, 0.0);
+                jumped += fly(world, {{.command = Command::Up, .time = when}}, row + 2.0, flight)
+                                  .contacts.empty()
+                              ? 1
+                              : 0;
+                world.reset_script(script, 0.0);
+                ducked += fly(world, {{.command = Command::Down, .time = when}}, row + 2.0, flight)
+                                  .contacts.empty()
+                              ? 1
+                              : 0;
+            }
+            MESSAGE(std::format("{} at {:.0f} m/s, jumps over: {}, ducks under: {}", id, speed,
+                                jumped, ducked));
+            CHECK((high ? jumped : ducked) == 0);
+            CHECK((high ? ducked : jumped) > 0);
+        }
+    }
+}
+
 TEST_CASE("world: a duck a little early under a helicopter or a jib is no crash (C07 T7)") {
     // The duck lasts while something is over the plane: the instants a
     // duck passes under make one stretch, longer than a duck (0.62 s) before

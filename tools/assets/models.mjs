@@ -36,6 +36,7 @@ import { CIMES } from "./cimes.mjs";
 import { collision as craneCollision } from "./families/cimes-crane.mjs";
 import { collision as helicopterCollision } from "./families/helicopter.mjs";
 import { collision as mastCollision } from "./families/cimes-mast.mjs";
+import { collision as scaffoldCollision } from "./families/cimes-scaffold.mjs";
 import { collision as skybridgeCollision } from "./families/cimes-skybridge.mjs";
 
 export const MODELS = [
@@ -248,5 +249,33 @@ export const MODELS = [
     family: "cimes-skybridge",
     params: { kind: "gondola" },
     collision: skybridgeCollision({ kind: "gondola" }),
+  },
+  {
+    // `s`: a low scaffold walkway from a tower under construction beside
+    // the grid, over one, two or three lanes (the variant: a, b, c), to jump
+    // over (C08 T3).
+    id: "obstacle.scaffold",
+    category: "obstacle",
+    essential: false,
+    family: "cimes-scaffold",
+    variants: [1, 2, 3].map((lanes, i) => ({
+      name: "abc"[i],
+      params: { lanes },
+      collision: scaffoldCollision({ lanes }),
+    })),
+  },
+  {
+    // `S`: a high scaffold bridge, the same variants, to duck under; too
+    // tall to be jumped.
+    id: "obstacle.scaffold-high",
+    category: "obstacle",
+    essential: false,
+    family: "cimes-scaffold",
+    params: { high: true },
+    variants: [1, 2, 3].map((lanes, i) => ({
+      name: "abc"[i],
+      params: { lanes },
+      collision: scaffoldCollision({ lanes, high: true }),
+    })),
   },
 ];

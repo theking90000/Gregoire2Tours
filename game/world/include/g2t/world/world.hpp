@@ -102,6 +102,8 @@ enum class PieceKind : u8 {
     LoadedHelicopter, // h
     Crane,            // G : the crane, its mast beside the grid
     Skybridge,        // P : a skybridge (or its sign, its gondola), its core beside the grid
+    LowScaffold,      // s : a scaffold walkway, its tower beside the grid
+    HighScaffold,     // S : a scaffold bridge, its tower beside the grid
 };
 
 struct Piece {
@@ -131,6 +133,9 @@ inline constexpr AssetId kLoadedHelicopter = asset_id("obstacle.helicopter-load"
 inline constexpr AssetId kSkybridge        = asset_id("obstacle.skybridge");
 inline constexpr AssetId kSkybridgeSign    = asset_id("obstacle.skybridge-sign");
 inline constexpr AssetId kSkybridgeGondola = asset_id("obstacle.skybridge-gondola");
+// C08. Over 1, 2 or 3 lanes: variants 0, 1, 2.
+inline constexpr AssetId kLowScaffold  = asset_id("obstacle.scaffold");
+inline constexpr AssetId kHighScaffold = asset_id("obstacle.scaffold-high");
 } // namespace models
 
 inline constexpr usize kMaxBlockRows      = kMaxSegmentRows + 3; // and the junction's
@@ -262,6 +267,8 @@ private:
     void add_surface(Block& block, i32 lane, usize first, usize last) noexcept;
     // A skybridge over `lanes` (a bit each) of a row at `z`, its model's base at `y`.
     void add_skybridge(Block& block, u32 lanes, f64 y, f64 z, Random& random) noexcept;
+    // A scaffold (low or high) over `lanes` of a row at `z`, its model's base at `y`.
+    void add_scaffold(Block& block, bool high, u32 lanes, f64 y, f64 z) noexcept;
 
     const SegmentLibrary*  library_;
     const sim::ShapeTable* shapes_;
@@ -281,7 +288,9 @@ private:
     std::array<f32, 3> skybridge_edge_x_{};
     f32                sign_edge_x_    = 0.0f;
     f32                gondola_edge_x_ = 0.0f;
-    f32                step_depth_     = 50.0f;
+    // The grid's edge in each scaffold model (low, high), by lanes covered.
+    std::array<std::array<f32, 3>, 2> scaffold_edge_x_{};
+    f32                               step_depth_ = 50.0f;
 
     // The families of the segments (variants share one), and the ones this
     // world may pick (its biome).

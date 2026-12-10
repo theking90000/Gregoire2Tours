@@ -57,6 +57,8 @@ TEST_CASE("feasibility: each motif has a way through, replayed in the simulation
         {"crane-roof", "+1.0  == =G =G\n+1.0  == == =="},
         {"skybridge", "+1.2  .P .P .."}, // C08
         {"skybridge-wide", "+1.2  .P .P .P", "calm", "normal", 2},
+        {"low-scaffold", "+1.3  .s .s .s", "calm", "normal", 2}, // C08 T3
+        {"high-scaffold", "+1.3  .S .S .S", "calm", "normal", 2},
     });
     // A narrow search: a way it finds is a way (replayed below), and it is
     // much quicker in the debug build.
@@ -129,6 +131,25 @@ TEST_CASE("feasibility: a skybridge over the three lanes is passed ducking, or n
     REQUIRE_FALSE(soon.result.feasible);
     MESSAGE(reason_of(soon.result));
     CHECK(reason_of(soon.result).contains("lane C: skybridge"));
+}
+
+TEST_CASE("feasibility: a scaffold over the three lanes is jumped (low) or ducked under (high), "
+          "or not at all (C08 T3)") {
+    const world::SegmentLibrary library = testing::test_library({
+        {"low", "+1.3  .s .s .s", "calm", "normal", 2},
+        {"high", "+1.3  .S .S .S", "calm", "normal", 2},
+    });
+    for (const f32 speed : {150.0f, 275.0f}) {
+        CAPTURE(speed);
+        const world::SegmentCheck low = check_one(library, "low", speed);
+        REQUIRE(low.result.feasible);
+        CHECK_FALSE(low.replay_problem.has_value());
+        CHECK(low.result.jumps >= 1);
+        const world::SegmentCheck high = check_one(library, "high", speed);
+        REQUIRE(high.result.feasible);
+        CHECK_FALSE(high.replay_problem.has_value());
+        CHECK(high.result.ducks >= 1);
+    }
 }
 
 TEST_CASE("feasibility: a tighter reaction class finds what a wider one cannot") {

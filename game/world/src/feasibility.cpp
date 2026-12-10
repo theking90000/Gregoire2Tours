@@ -112,6 +112,8 @@ struct Near {
     case PieceKind::LoadedHelicopter: return "helicopter's load";
     case PieceKind::Crane: return "crane's jib";
     case PieceKind::Skybridge: return "skybridge";
+    case PieceKind::LowScaffold: return "low scaffold";
+    case PieceKind::HighScaffold: return "high scaffold";
     }
     return "?";
 }

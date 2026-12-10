@@ -39,6 +39,10 @@ enum class Thing : u8 {
     CraneJib,         // `G`  a tower crane's jib, from beside the grid: duck under it
     Skybridge,        // `P`  from beside the grid over 1 to 3 lanes, too tall to jump:
                       //      duck under it (C08)
+    LowScaffold,      // `s`  a scaffold walkway from beside the grid over 1 to 3 lanes, at
+                      //      the load's height: jump it (C08)
+    HighScaffold,     // `S`  a scaffold bridge from beside the grid over 1 to 3 lanes, too
+                      //      tall to jump: duck under it (C08)
     Tower,            // `#`  the second half of `##`
 };
 

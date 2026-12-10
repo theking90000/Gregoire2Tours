@@ -573,6 +573,110 @@
           "triangles": 678
         }
       ]
+    },
+    {
+      "id": "obstacle.scaffold",
+      "category": "obstacle",
+      "essential": false,
+      "variants": [
+        {
+          "file": "models/obstacle-scaffold-a.glb",
+          "silhouette": "obstacle.scaffold.a",
+          "bounds": {
+            "min": [-32.798, 0, -12.596],
+            "max": [32.798, 335, 12.596]
+          },
+          "collision": [
+            {
+              "min": [-32.795, 262, -3.85],
+              "max": [12.205, 274.5, 3.85]
+            }
+          ],
+          "triangles": 780
+        },
+        {
+          "file": "models/obstacle-scaffold-b.glb",
+          "silhouette": "obstacle.scaffold.b",
+          "bounds": {
+            "min": [-55.807, 0, -12.596],
+            "max": [55.807, 335, 12.596]
+          },
+          "collision": [
+            {
+              "min": [-55.795, 262, -3.85],
+              "max": [35.205, 274.5, 3.85]
+            }
+          ],
+          "triangles": 970
+        },
+        {
+          "file": "models/obstacle-scaffold-c.glb",
+          "silhouette": "obstacle.scaffold.c",
+          "bounds": {
+            "min": [-89.611, 0, -12.596],
+            "max": [89.611, 335, 12.596]
+          },
+          "collision": [
+            {
+              "min": [-69, 262, -3.85],
+              "max": [69, 274.5, 3.85]
+            }
+          ],
+          "triangles": 1622
+        }
+      ]
+    },
+    {
+      "id": "obstacle.scaffold-high",
+      "category": "obstacle",
+      "essential": false,
+      "variants": [
+        {
+          "file": "models/obstacle-scaffold-high-a.glb",
+          "silhouette": "obstacle.scaffold-high.a",
+          "bounds": {
+            "min": [-32.798, 0, -12.596],
+            "max": [32.798, 335, 12.596]
+          },
+          "collision": [
+            {
+              "min": [-32.795, 274.5, -3.85],
+              "max": [12.205, 304, 3.85]
+            }
+          ],
+          "triangles": 920
+        },
+        {
+          "file": "models/obstacle-scaffold-high-b.glb",
+          "silhouette": "obstacle.scaffold-high.b",
+          "bounds": {
+            "min": [-55.807, 0, -12.596],
+            "max": [55.807, 335, 12.596]
+          },
+          "collision": [
+            {
+              "min": [-55.795, 274.5, -3.85],
+              "max": [35.205, 304, 3.85]
+            }
+          ],
+          "triangles": 1110
+        },
+        {
+          "file": "models/obstacle-scaffold-high-c.glb",
+          "silhouette": "obstacle.scaffold-high.c",
+          "bounds": {
+            "min": [-89.611, 0, -12.596],
+            "max": [89.611, 335, 12.596]
+          },
+          "collision": [
+            {
+              "min": [-69, 274.5, -3.85],
+              "max": [69, 304, 3.85]
+            }
+          ],
+          "triangles": 1762
+        }
+      ]
     }
   ]
 }

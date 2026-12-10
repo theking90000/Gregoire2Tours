@@ -135,8 +135,8 @@ partout (C07, A1).
 | Tâche | Type | Lettre | Couloirs | Hauteur | Esquive | Modèle et lisibilité |
 |---|---|---|---|---|---|---|
 | T2 | **Passerelle** entre tours | `P` | 1, 2 ou 3 côte à côte | dessous à +14,5 m, dessus à +43 m ou plus (ne se saute pas) | **se baisser** ; sur 3 couloirs, le baissé est obligatoire | couloir vitré entre deux tours, ou structure accrochée aux tours-obstacles voisines ; dessous balisé (bandes) ; variantes : enseigne suspendue, nacelle de laveurs (1 couloir) ; flèche vers le bas sur le dessous |
-| T3 | **Câble bas** | `c` | 1 à 3 (souvent toute la largeur) | à la hauteur de la charge de l'hélico porteur | **sauter** | câbles épais tendus entre deux pylônes hors de la grille, **grosses boules de balisage orange** pour être vus de loin ; repère vers le haut |
-| T3 | **Câble haut** | `C` | 1 à 3 | dessous à +14,5 m | **se baisser** | même modèle, plus haut ; boules blanches et rouges pour le distinguer du bas ; flèche vers le bas |
+| T3 | **Échafaudage bas** (remplace le câble bas, refusé par l'utilisateur) | `s` | 1 à 3, depuis un couloir extérieur | de +2 m (la charge de l'hélico porteur) à +14,5 m | **sauter** ; sur 3 couloirs, le saut est obligatoire | passerelle d'échafaudage de chantier accrochée à une tour en construction hors de la grille, étayée par-dessous ; tubes jaunes, planchers de bois, filets orange, plinthe rayée ; flèche vers le haut en relief sur le filet |
+| T3 | **Échafaudage haut** (remplace le câble haut) | `S` | 1 à 3, depuis un couloir extérieur | dessous à +14,5 m, dessus à +44 m (ne se saute pas) | **se baisser** ; sur 3 couloirs, le baissé est obligatoire | pont d'échafaudage sur cinq niveaux, haubané depuis le haut de la tour en construction ; même habillage ; flèche vers le bas en relief sur le filet |
 | T4 | **Flèche haute** (plafond) | `J` | 1 ou 2, depuis un couloir extérieur | dessous au-dessus du dos en vol (+17,4 m), sous le sommet d'un saut | **ne pas sauter** dessous : passer en roulant ; sert à interdire le saut au-dessus d'un mât ou vers un appui | la grue de C07, flèche plus haute ; même jaune |
 | T6 | **Deuxième étage** | surface `^` | un couloir, sur une longueur | +88 m | y monter par une rampe posée sur un toit ou un appui (mât sur un toit) ; route bonus seulement | immeuble allongé plus haut, même code couleur du dessus (clair, balisé d'ambre) |
 
@@ -236,6 +236,55 @@ dodgeArrow({ direction: "down", height: 15, side: "both", depth: 7.4, relief: 0.
   couloirs), cartes des trois modèles.
 - **Recette pour les types suivants** : `docs/GUIDE-TRONCONS.md`, §11.
 
+### Les échafaudages (`s`, `S`, T3)
+
+```
++1.6  .S .S .S   ← échafaudage haut sur toute la largeur : se baisser (obligatoire)
++1.6  .s .s .s   ← échafaudage bas sur toute la largeur : sauter (obligatoire)
++1.3  .s .. .S   ← sauter à gauche, se baisser à droite, ou rester au centre
+```
+
+- **Notation** : `s` (`world::Thing::LowScaffold`) et `S` (`HighScaffold`), sur le
+  plancher ou un toit. Comme `P`, ils **viennent du bord de la grille** (une, deux ou
+  trois cases côte à côte depuis un couloir extérieur, à une même hauteur :
+  `check_from_side`, entrées `kLowScaffold` et `kHighScaffold`) ; tronçons en
+  `variants: ["mirror"]`. Un `s` et un `S` peuvent partager une rangée.
+- **Hauteurs** (aucun nombre nouveau, décision 4) : le bas de `CIMES.loadBottom`
+  (+2 m) à `CIMES.duckBottom` (+14,5 m) : il attrape l'avion qui roule (11,45 à
+  17,35 m) et l'avion baissé (5,45 à 11,35 m), un saut le franchit ; le haut de
+  `CIMES.duckBottom` à `CIMES.roof` (+44 m), comme `P`. 7,7 m de profondeur.
+- **Modèles** (famille `tools/assets/families/cimes-scaffold.mjs`, réglages `lanes`
+  1 à 3 et `high`) : `obstacle.scaffold` (bas) et `obstacle.scaffold-high` (haut),
+  variantes a, b, c (1, 2, 3 couloirs). Une tour en construction hors de la grille
+  (deux sur trois couloirs : dalles, derniers étages ouverts, filet orange) ;
+  l'échafaudage part de sa face. Le bas est étayé par un éventail de jambes de force
+  sous le plancher de vol (rien au-dessus : on le saute) ; le haut est haubané depuis
+  le haut de la tour (rien dessous : on passe dessous). Une seule boîte, l'échafaudage
+  au-dessus des couloirs ; le bout libre s'arrête à 1 m du couloir suivant, comme la
+  passerelle. Nouveaux rôles de couleur : `scaffold.net` (filets orange),
+  `scaffold.plank` (planchers de bois).
+- **Flèches** (règle de l'utilisateur depuis T2) : une flèche par couloir sur chaque
+  face, en relief sur le filet de l'échafaudage, sans plaque ; profondeurs étagées
+  (planchers, filet, flèche, montants, lisses) pour qu'aucune face ne soit coplanaire
+  avec une autre (outil commun `dodgeArrow`).
+- **Dans le monde** (`World::add_scaffold`, `PieceKind::LowScaffold`,
+  `HighScaffold`, `models::kLowScaffold`, `kHighScaffold`) : une pièce par rangée et
+  par sorte, variante selon le nombre de couloirs, tour du côté du couloir extérieur
+  (demi-tour à droite) ; le bord de la grille est lu dans la boîte (face +x).
+- **Règle** : rien de nouveau dans la simulation ni le validateur (la boîte suffit).
+  Le bas, flottant, renvoie l'avion qui retombe dessus (comme la charge de `h`).
+- **Motifs** : l'échafaudage bas (`low-scaffold`, `+1.3  .s .s .s`, sauter) et
+  l'échafaudage haut (`high-scaffold`, `+1.3  .S .S .S`, se baisser). Normal,
+  difficulté 2.
+- **Lot 3** (`tools/world/segments/lot-03.mjs`) : `scaffold-trial` (le tronçon
+  d'essai : `just dev --segment=scaffold-trial`), `scaffold-gate`,
+  `scaffold-high-low` (haut puis bas, sans échappatoire), `scaffold-sides` (bas à
+  gauche, haut à droite, centre libre), `scaffold-roofs` (le haut au-dessus des
+  toits) ; 9 tronçons avec les miroirs (49 en tout).
+- **Galerie** : planche (orange « échafaudage bas (s) », violet « échafaudage haut
+  (S) »), vue des cimes (deux rangées), vue couloirs (le bas sur un couloir), cartes
+  des six variantes.
+
 ## Tâches
 
 Chaque tâche de type comprend : le modèle (atelier C22, regardé dans la galerie avec
@@ -257,10 +306,10 @@ d'essai et deux à quatre tronçons ; `just segments` sans alerte ni seed bloqu�
   couvre 3 couloirs ; la recette est écrite)*
 - ⏸ Pause : validation par l'utilisateur (il regarde les flèches et joue la
   passerelle)
-- [ ] T3 — **Câbles** bas et haut (`c`, `C`). *(critère : on les distingue à
-  l'œil à 1 s d'avance ; le validateur exige saut ou baissé quand ils couvrent la
-  largeur)*
-- ⏸ Pause : validation par l'utilisateur (il joue les câbles)
+- [x] T3 — **Échafaudages** bas et haut (`s`, `S`), à la place des câbles (`c`,
+  `C`) refusés par l'utilisateur. *(critère : on les distingue à l'œil à 1 s
+  d'avance ; le validateur exige saut ou baissé quand ils couvrent la largeur)*
+- ⏸ Pause : validation par l'utilisateur (il joue les échafaudages)
 - [ ] T4 — **Flèche haute** (`J`). *(critère : un tronçon où un mât est suivi d'une
   flèche haute force le changement de couloir ; le validateur refuse le saut dessous)*
 - ⏸ Pause : validation par l'utilisateur
@@ -345,3 +394,21 @@ d'essai et deux à quatre tronçons ; `just segments` sans alerte ni seed bloqu�
   été lancé en parallèle, dans un worktree séparé, pendant la reprise des flèches ;
   c'est **exceptionnel** : la règle « un seul sous-agent actif à la fois » reste en
   vigueur pour la suite (précisé par l'utilisateur).
+- 2026-12-10 — **T3 fait** (en attente de la pause ⏸). **Design câbles refusé par
+  l'utilisateur, remplacé par des échafaudages** de chantier : même gameplay (le bas
+  se saute de +2 à +14,5 m, le haut se passe dessous de +14,5 à +44 m, sur 1 à 3
+  couloirs, saut ou baissé obligatoire sur 3), nouvelles lettres `s` / `S` (au lieu de
+  `c` / `C`, à confirmer), venant du bord de la grille comme `P`. Famille
+  `cimes-scaffold` (tour en construction, tubes, planchers, filets orange, plinthes
+  rayées), rôles `scaffold.net` et `scaffold.plank`, flèches en relief sur le filet
+  (jamais de plaque, aucune face coplanaire), règle de lecture, placement, tests
+  (lecture, placement, saut et baissé sur trois couloirs, validateur), galerie, deux
+  motifs, lot 3 (5 tronçons, 9 avec les miroirs). `just segments` : aucune alerte,
+  aucune seed bloquée sur 2 000. **À confirmer à la pause** : le look, les lettres,
+  les couleurs (filets orange pour les deux sortes). **Pièges** : avec un poteau entre
+  deux couloirs (premier essai de câbles sur le couloir du milieu seul), les ailes
+  (46,4 m d'envergure pour des couloirs de 46 m) traversent le poteau quand on se
+  baisse dessous : d'où des échafaudages qui viennent du bord, bout libre à 1 m du
+  couloir suivant, haubans au-dessus pour le haut, étais sous le plancher pour le
+  bas. Intégré sur `main` après la reprise des flèches : les échafaudages utilisent
+  l'outil commun `dodgeArrow`.

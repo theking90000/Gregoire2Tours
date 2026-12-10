@@ -159,4 +159,18 @@ export const MOTIFS = {
     reaction: "normal",
     difficulty: 1,
   },
+  "low-scaffold": {
+    title: "L'échafaudage bas",
+    grid: "+1.3  .s .s .s",
+    manoeuvre: "sauter l'échafaudage sur toute la largeur ; sur un ou deux couloirs, sauter ou aller à côté",
+    reaction: "normal",
+    difficulty: 2,
+  },
+  "high-scaffold": {
+    title: "L'échafaudage haut",
+    grid: "+1.3  .S .S .S",
+    manoeuvre: "se baisser sous l'échafaudage sur toute la largeur ; sur un ou deux couloirs, se baisser ou aller à côté",
+    reaction: "normal",
+    difficulty: 2,
+  },
 };

@@ -28,6 +28,8 @@ const COLORS = {
   load: "#b5651d",
   crane: "#e3b505",
   skybridge: "#1fa7b8",
+  scaffoldLow: "#f08a1e",
+  scaffoldHigh: "#8a4fc8",
   path: "#2563c9",
   segment: "#fffbe8",
 };
@@ -43,6 +45,8 @@ const LEGEND = [
   ["load", "hélico porteur (h)"],
   ["crane", "flèche de grue (G)"],
   ["skybridge", "passerelle (P)"],
+  ["scaffoldLow", "échafaudage bas (s), à sauter"],
+  ["scaffoldHigh", "échafaudage haut (S), à passer dessous"],
   ["path", "chemin du validateur (à 150 m/s ; plus foncé en l'air)"],
 ];
 
@@ -106,6 +110,9 @@ function drawTop(canvas, blocks, trail, z0, z1, { across = 60, scale, horizontal
         if (object) rect(lane + 0.25, lane + 0.75, z, z + 20, COLORS[object]);
         // A skybridge spans its whole lane (C08).
         if (thing === "P") rect(lane, lane + 1, z, z + 14, COLORS.skybridge);
+        // So does a scaffold (C08 T3).
+        if (thing === "s") rect(lane, lane + 1, z, z + 10, COLORS.scaffoldLow);
+        if (thing === "S") rect(lane, lane + 1, z, z + 10, COLORS.scaffoldHigh);
       });
     });
   }

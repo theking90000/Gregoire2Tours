@@ -4,6 +4,7 @@
 #include <support/world_data.hpp>
 
 #include <string>
+#include <utility>
 
 using namespace g2t;
 using testing::segments_json;
@@ -52,6 +53,13 @@ TEST_CASE("segments: cells in the notation") {
     REQUIRE(bridge.has_value());
     CHECK(bridge->thing == Thing::Skybridge);
     CHECK(world::notation(*bridge) == "=P");
+    for (const auto& [text, thing] :
+         {std::pair{".s", Thing::LowScaffold}, std::pair{"=S", Thing::HighScaffold}}) {
+        const auto scaffold = world::parse_cell(text); // C08 T3
+        REQUIRE(scaffold.has_value());
+        CHECK(scaffold->thing == thing);
+        CHECK(world::notation(*scaffold) == text);
+    }
 }
 
 TEST_CASE("segments: a valid file parses, with its entry and exit") {
@@ -128,6 +136,14 @@ TEST_CASE("segments: readable errors for badly written ones") {
     CHECK(error_of({"x", "+1.0  .. .P .."}).contains("a skybridge comes from beside the grid"));
     CHECK(error_of({"x", "+1.0  .P .. .P"}).contains("a skybridge comes from beside the grid"));
     CHECK(error_of({"x", "+1.0  .P =P .."}).contains("a skybridge is at one height"));
+    // So do the scaffolds (C08 T3).
+    CHECK(error_of({"x", "+1.0  .. .s .."}).contains("a low scaffold comes from beside the grid"));
+    CHECK(error_of({"x", "+1.0  .S .. .S"}).contains("a high scaffold comes from beside the grid"));
+    CHECK(error_of({"x", "+1.0  .s =s .."}).contains("a low scaffold is at one height"));
+    CHECK(error_of({"x", "+1.0  /S .. .."}).contains("nothing stands on a ramp"));
+    CHECK(error_of({"ok", "+1.0  .s .s .s"}).empty());
+    CHECK(error_of({"ok", "+1.0  .s .. .S"}).empty());
+    CHECK(error_of({"ok", "+1.0  .. =S =S"}).empty());
     CHECK(error_of({"x", "+1.0  /P .. .."}).contains("nothing stands on a ramp"));
     CHECK(error_of({"ok", "+1.0  .P .P .P"}).empty());
     CHECK(error_of({"ok", "+1.0  .. =P =P"}).empty());
