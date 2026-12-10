@@ -338,3 +338,10 @@ d'essai et deux à quatre tronçons ; `just segments` sans alerte ni seed bloqu�
   étaient coplanaires). Boîtes inchangées, tronçons inchangés. Vérifié en natif par
   captures (`--screenshot`), de loin et de près. **Reste** : nouvelle pause ⏸ avant
   T3.
+- 2026-12-10 — **T1 et T2 validées par l'utilisateur** (flèches intégrées, passerelle
+  et ses variantes), ainsi que : la passerelle part toujours du bord de la grille,
+  comme la grue ; la limite de largeur des obstacles passe à 200 m ; pas de flèche sur
+  la grue (décision 12). **Exception** : à la demande de l'utilisateur, T3 (câbles) a
+  été lancé en parallèle, dans un worktree séparé, pendant la reprise des flèches ;
+  c'est **exceptionnel** : la règle « un seul sous-agent actif à la fois » reste en
+  vigueur pour la suite (précisé par l'utilisateur).

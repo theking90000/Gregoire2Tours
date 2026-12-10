@@ -156,6 +156,9 @@ relayer.
   décision validée, pas de push sans son accord explicite. Commits directement sur
   `main`.
 - Un seul chantier `En cours`, un seul sous-agent actif.
+  Pas de sous-agents en parallèle (worktree ou autre) : l'utilisateur l'a accepté une
+  seule fois, à titre exceptionnel ; ne pas le reproposer ni le refaire sans qu'il le
+  demande lui-même.
 - Si une idée sort du périmètre : la noter dans `ROADMAP.md` §7, ne pas la traiter.
 - Ne jamais demander à un sous-agent de **supprimer des modèles ou des contenus**
   sans l'accord explicite de l'utilisateur (demandé par l'utilisateur).
