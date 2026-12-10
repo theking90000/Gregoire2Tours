@@ -121,13 +121,13 @@ export const LOT = [
     id: "site-wave",
     idea: "la vague du chantier, sans échappatoire : sauter l'échafaudage, se baisser sous la passerelle, sauter les mâts",
     motifs: ["low-scaffold", "skybridge", "barrier"],
-    difficulty: 4,
+    difficulty: 3,
     intensity: "intense",
     reaction: "normal",
     variants: ["mirror"],
     grid: `
       +1.6  .A .A .A   ← sauter les mâts
-      +1.8  .P .P .P   ← se baisser sous la passerelle
+      +1.57 .P .P .P   ← se baisser sous la passerelle
       +1.3  .s .s .s   ← sauter l'échafaudage bas
     `,
   },

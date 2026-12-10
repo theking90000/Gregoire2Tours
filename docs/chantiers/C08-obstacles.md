@@ -454,3 +454,7 @@ d'essai et deux à quatre tronçons ; `just segments` sans alerte ni seed bloqu�
   au centième près ; le premier jet `foothold-over-scaffold` a été remplacé, et le
   guide le note (§10). Règle d'écarts généreux ajoutée au guide (§4). **Reste** : la
   pause (l'utilisateur regarde la planche et joue quelques tronçons), puis T6.
+- 2026-12-11 — Retour de l'utilisateur sur `site-wave` : les deux premiers obstacles
+  (échafaudage bas puis passerelle) rapprochés d'environ 13 % (écart 1,8 → 1,57 s) ;
+  difficulté déclarée 4 → 3 (le validateur l'estime désormais à 2 : alerte sinon).
+  `just segments` : 68 tronçons, 0 alerte, 0 seed bloquée sur 2 000.
