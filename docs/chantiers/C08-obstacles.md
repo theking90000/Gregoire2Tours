@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| En cours | J2 | C02 (catalogue), C07 (tronçons, validateur, galerie), C22 (atelier de modèles), C19 (`--segment=`, dessins de debug) |
+| Terminé | J2 | C02 (catalogue), C07 (tronçons, validateur, galerie), C22 (atelier de modèles), C19 (`--segment=`, dessins de debug) |
 
 ## Objectif
 
@@ -549,3 +549,7 @@ d'essai et deux à quatre tronçons ; `just segments` sans alerte ni seed bloqu�
   `AGENT.md` (§1, §5) et la roadmap (C08, ce qui reste à C09 et C16) mis à jour.
   `just world-check` : 68 tronçons, 0 alerte, 0 seed bloquée sur 2 000. **Reste** : la
   validation finale de l'utilisateur, puis le statut `Terminé`.
+- 2026-12-11 — Chantier **validé par l'utilisateur** après T7 : **Terminé**. La
+  mesure des images par seconde sur téléphone n'a pas été faite : à vérifier pendant
+  C09 (`just web`, `?perf=1`). Restent pour plus tard : obstacles mobiles, deuxième
+  étage.
