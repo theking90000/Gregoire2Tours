@@ -2,6 +2,7 @@
 #include <g2t/core/assert.hpp>
 #include <g2t/core/math/scalar.hpp>
 
+#include <array>
 #include <cmath>
 
 namespace g2t::anim {
@@ -122,6 +123,33 @@ f32 ease(Ease curve, f32 t) noexcept {
     case Ease::BounceInOut: return in_out(bounce_in, t);
     }
     return t;
+}
+
+namespace {
+
+// In the enum's order.
+constexpr std::array<std::string_view, kEaseCount> kEaseNames{
+    "linear",        "sine-in",    "sine-out",    "sine-in-out",    "quad-in",   "quad-out",
+    "quad-in-out",   "cubic-in",   "cubic-out",   "cubic-in-out",   "quart-in",  "quart-out",
+    "quart-in-out",  "quint-in",   "quint-out",   "quint-in-out",   "expo-in",   "expo-out",
+    "expo-in-out",   "circ-in",    "circ-out",    "circ-in-out",    "back-in",   "back-out",
+    "back-in-out",   "elastic-in", "elastic-out", "elastic-in-out", "bounce-in", "bounce-out",
+    "bounce-in-out",
+};
+
+} // namespace
+
+std::string_view name(Ease curve) noexcept {
+    return kEaseNames.at(static_cast<usize>(curve));
+}
+
+std::optional<Ease> parse_ease(std::string_view name) noexcept {
+    for (usize i = 0; i < kEaseNames.size(); ++i) {
+        if (kEaseNames.at(i) == name) {
+            return static_cast<Ease>(i);
+        }
+    }
+    return std::nullopt;
 }
 
 f32 CubicBezier::operator()(f32 t) const noexcept {

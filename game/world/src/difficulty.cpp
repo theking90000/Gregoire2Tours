@@ -1,0 +1,213 @@
+#include <g2t/anim/ease.hpp>
+#include <g2t/core/math/scalar.hpp>
+#include <g2t/world/difficulty.hpp>
+#include <g2t/world/world.hpp>
+
+#include "json_reader.hpp"
+
+#include <algorithm>
+#include <format>
+#include <optional>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace g2t::world {
+
+namespace {
+
+constexpr u64 kVersion = 1;
+
+// Generous bounds: a value out of them is a typo, not a tuning.
+constexpr f64 kLongest = 3600.0; // seconds
+
+using json::Document;
+using json::Fail;
+using json::failure;
+using json::Reader;
+
+// Reads one tier; `before`: the one before it, if any.
+[[nodiscard]] std::optional<Tier> read_tier(Reader& reader, const yyjson_val* item,
+                                            std::string_view where, const Tier* before) {
+    if (!reader.only(item, where, {"at", "difficulty", "intense", "calmEvery"})) {
+        return std::nullopt;
+    }
+    const auto        at         = reader.number(item, where, "at", 0, kLongest);
+    const yyjson_val* range      = reader.field(item, where, "difficulty");
+    const auto        intense    = reader.number(item, where, "intense", 0, 1);
+    const auto        calm_every = reader.number(item, where, "calmEvery", 5, 120);
+    if (!at || range == nullptr || !intense || !calm_every) {
+        return std::nullopt;
+    }
+    if (!yyjson_is_arr(range) || yyjson_arr_size(range) != 2 ||
+        !yyjson_is_num(yyjson_arr_get(range, 0)) || !yyjson_is_num(yyjson_arr_get(range, 1))) {
+        reader.fail(where, "difficulty: expected [easiest, hardest], two numbers from 1 to 5");
+        return std::nullopt;
+    }
+    const f64 easiest = yyjson_get_num(yyjson_arr_get(range, 0));
+    const f64 hardest = yyjson_get_num(yyjson_arr_get(range, 1));
+    if (easiest < 1.0 || hardest > 5.0 || easiest > hardest) {
+        reader.fail(where, "difficulty: [{}, {}]: expected 1 <= easiest <= hardest <= 5", easiest,
+                    hardest);
+        return std::nullopt;
+    }
+    // Seconds stay in double precision: a tier's moment is compared with
+    // the world's planned times, which are.
+    const f64 moment = yyjson_get_num(yyjson_obj_get(item, "at"));
+    if (before == nullptr && moment != 0.0) {
+        reader.fail(where, "at: the first tier is at 0 s (the start of a game)");
+        return std::nullopt;
+    }
+    if (before != nullptr && moment < before->at) {
+        reader.fail(where, "at: {} s comes before the tier above ({} s): tiers go in order", moment,
+                    before->at);
+        return std::nullopt;
+    }
+    return Tier{
+        .at         = moment,
+        .easiest    = static_cast<f32>(easiest),
+        .hardest    = static_cast<f32>(hardest),
+        .intense    = *intense,
+        .calm_every = *calm_every,
+    };
+}
+
+[[nodiscard]] bool read_tiers(Reader& reader, const yyjson_val* root, std::vector<Tier>& tiers) {
+    const yyjson_val* list = reader.field(root, "tiers", "tiers");
+    if (list == nullptr) {
+        return false;
+    }
+    if (!yyjson_is_arr(list) || yyjson_arr_size(list) == 0) {
+        return reader.fail("tiers", "expected a non-empty array");
+    }
+    usize             index = 0;
+    usize             count = 0;
+    const yyjson_val* item  = nullptr;
+    yyjson_arr_foreach(list, index, count, item) {
+        const std::string where = std::format("tiers[{}]", index);
+        const auto tier = read_tier(reader, item, where, tiers.empty() ? nullptr : &tiers.back());
+        if (!tier) {
+            return false;
+        }
+        if (tiers.size() >= 2 && tier->at == tiers.back().at &&
+            tiers[tiers.size() - 2].at == tier->at) {
+            return reader.fail(where, "at: three tiers at {} s (two make a step)", tier->at);
+        }
+        tiers.push_back(*tier);
+    }
+    return true;
+}
+
+[[nodiscard]] bool read_speed(Reader& reader, const yyjson_val* root, sim::FlightSettings& flight) {
+    const yyjson_val* speed = reader.field(root, "speed", "speed");
+    if (speed == nullptr || !reader.only(speed, "speed", {"start", "top", "rampTime", "ease"})) {
+        return false;
+    }
+    const auto start = reader.number(speed, "speed", "start", 50, 1000);
+    const auto top   = reader.number(speed, "speed", "top", 50, 1000);
+    const auto ramp  = reader.number(speed, "speed", "rampTime", 0, kLongest);
+    const auto ease  = reader.string(speed, "speed", "ease");
+    if (!start || !top || !ramp || !ease) {
+        return false;
+    }
+    const std::optional<anim::Ease> curve = anim::parse_ease(*ease);
+    if (!curve) {
+        return reader.fail("speed",
+                           "ease: unknown curve \"{}\" (\"linear\", \"sine-out\", "
+                           "\"quad-out\"...: g2t/anim/ease.hpp)",
+                           *ease);
+    }
+    if (*top < *start) {
+        return reader.fail("speed", "top: {} m/s is under the start speed ({} m/s)", *top, *start);
+    }
+    flight.start_speed     = *start;
+    flight.top_speed       = *top;
+    flight.speed_ramp_time = *ramp;
+    flight.speed_ease      = *curve;
+    return true;
+}
+
+[[nodiscard]] bool read_breathing(Reader& reader, const yyjson_val* root, WorldSettings& world) {
+    const yyjson_val* breath = reader.field(root, "breath", "breath");
+    if (breath == nullptr ||
+        !reader.only(breath, "breath", {"calm", "steady", "intense", "afterIntense", "jitter"})) {
+        return false;
+    }
+    const auto calm    = reader.number(breath, "breath", "calm", 0, 30);
+    const auto steady  = reader.number(breath, "breath", "steady", 0, 30);
+    const auto intense = reader.number(breath, "breath", "intense", 0, 30);
+    const auto after   = reader.number(breath, "breath", "afterIntense", 0, 30);
+    const auto jitter  = reader.number(breath, "breath", "jitter", 0, 10);
+    const auto lead_in = reader.number(root, "leadIn", "leadIn", 0, 30);
+    const auto between = reader.number(root, "junction", "junction", 0.1, 5);
+    const auto recent  = reader.number(root, "recent", "recent", 0, 8);
+    if (!calm || !steady || !intense || !after || !jitter || !lead_in || !between || !recent) {
+        return false;
+    }
+    world.breath               = {*calm, *steady, *intense};
+    world.breath_after_intense = *after;
+    world.breath_jitter        = *jitter;
+    world.lead_in              = *lead_in;
+    world.junction_start       = *between;
+    world.recent               = static_cast<u32>(*recent);
+    return true;
+}
+
+} // namespace
+
+Progress progress_at(std::span<const Tier> tiers, Seconds time) noexcept {
+    if (tiers.empty()) {
+        return {};
+    }
+    usize reached = 0;
+    while (reached + 1 < tiers.size() && tiers[reached + 1].at <= time) {
+        ++reached;
+    }
+    const Tier& from = tiers[reached];
+    const Tier& to   = reached + 1 < tiers.size() ? tiers[reached + 1] : from;
+    // `to` is later than `time` (or the last tier): never a division by 0.
+    const f32 along =
+        to.at > from.at ? saturate(static_cast<f32>((time - from.at) / (to.at - from.at))) : 0.0f;
+    return {
+        .tier       = reached,
+        .easiest    = lerp(from.easiest, to.easiest, along),
+        .hardest    = lerp(from.hardest, to.hardest, along),
+        .intense    = lerp(from.intense, to.intense, along),
+        .calm_every = lerp(from.calm_every, to.calm_every, along),
+    };
+}
+
+std::expected<void, Error> read_difficulty(std::string_view json, std::string_view source,
+                                           sim::FlightSettings& flight, WorldSettings& world) {
+    Reader         reader(source);
+    const Document document(yyjson_read(json.data(), json.size(), YYJSON_READ_NOFLAG));
+    if (!document) {
+        return failure(std::format("{}: not valid JSON", source));
+    }
+    const yyjson_val* root = yyjson_doc_get_root(document.get());
+    if (!reader.only(root, "the file",
+                     {"version", "speed", "leadIn", "junction", "breath", "recent", "tiers"})) {
+        return Fail(reader.error());
+    }
+    const std::optional<f32> version = reader.number(root, "version", "version", 0, 1e9);
+    if (!version) {
+        return Fail(reader.error());
+    }
+    if (static_cast<u64>(*version) != kVersion) {
+        return failure(
+            std::format("{}: version {} (this game reads version {})", source, *version, kVersion));
+    }
+    // Read into copies: nothing changes on an error.
+    sim::FlightSettings read_flight = flight;
+    WorldSettings       read_world  = world;
+    read_world.tiers.clear();
+    if (!read_speed(reader, root, read_flight) || !read_breathing(reader, root, read_world) ||
+        !read_tiers(reader, root, read_world.tiers)) {
+        return Fail(reader.error());
+    }
+    flight = read_flight;
+    world  = std::move(read_world);
+    return {};
+}
+
+} // namespace g2t::world

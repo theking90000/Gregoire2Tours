@@ -24,6 +24,7 @@ constexpr u64 kChoiceSalt   = 1;
 constexpr u64 kModelSalt    = 2;
 constexpr u64 kBreathSalt   = 3;
 constexpr u64 kSaltsPerRank = 4;
+constexpr u64 kTierSalt     = 0; // the chances of a tier (C09)
 
 // A crane's mast stands this far beside the grid's outer edge.
 constexpr f64 kCraneMargin = 10.0;
@@ -202,12 +203,6 @@ void World::clear(f64 start_distance, u64 seed, Seconds start_time) noexcept {
     seed_           = seed;
     start_distance_ = start_distance;
     start_time_     = start_time;
-    // As planned_distance does, from the game's start.
-    skipped_distance_ = 0.0;
-    for (u64 tick = 1; static_cast<Seconds>(tick) * kStep <= start_time; ++tick) {
-        skipped_distance_ +=
-            static_cast<f64>(flight_.speed_at(static_cast<Seconds>(tick) * kStep)) * kStep;
-    }
     first_rank_     = 0;
     count_          = 0;
     plan_ticks_     = 0;
@@ -285,23 +280,27 @@ void World::place_lead_in() noexcept {
     count_               = 1;
 }
 
-i32 World::choose(Block& block, f64 at) noexcept {
+i32 World::choose(Block& block, Seconds time) noexcept {
     const u64                      rank     = block.rank;
     const std::span<const Segment> segments = library_->segments();
-    u8                             hardest  = 5;
-    for (usize tier = 0; tier < settings_.difficulty.size(); ++tier) {
-        const DifficultyStep& step = settings_.difficulty.at(tier);
-        if (at >= step.from) {
-            hardest    = step.max;
-            block.tier = static_cast<u8>(tier);
-        }
-    }
-    block.hardest           = hardest;
-    const Seconds now       = last_row_time_ + settings_.junction_start;
-    const bool    need_calm = rank == 1 || intense_run_ >= 2 ||
-                              now - last_calm_time_ > static_cast<Seconds>(settings_.calm_every);
-    const auto    recent = std::span(recent_families_)
-                               .first(std::min<usize>(settings_.recent, recent_families_.size()));
+
+    // The tier's ranges, their fractions drawn (C09, decision 4).
+    const Progress progress = progress_at(settings_.tiers, start_time_ + time);
+    Random         chances(mix64(seed_, (rank * kSaltsPerRank) + kTierSalt));
+    const auto     draw = [&](f32 value) {
+        const f32 whole = std::floor(value);
+        return static_cast<u8>(static_cast<u8>(whole) +
+                               (chances.unit() < static_cast<f64>(value - whole) ? 1 : 0));
+    };
+    const u8   hardest    = draw(progress.hardest);
+    const u8   easiest    = draw(progress.easiest);
+    const bool intense_ok = chances.unit() < static_cast<f64>(progress.intense);
+    block.tier            = static_cast<u8>(progress.tier);
+    block.hardest         = hardest;
+    const bool need_calm  = rank == 1 || intense_run_ >= 2 ||
+                            time - last_calm_time_ > static_cast<Seconds>(progress.calm_every);
+    const auto recent     = std::span(recent_families_)
+                                .first(std::min<usize>(settings_.recent, recent_families_.size()));
 
     // The strictest choice first, loosened until something fits (a small
     // library cannot keep every rule): repeats, then the calm, then the
@@ -312,8 +311,9 @@ i32 World::choose(Block& block, f64 at) noexcept {
             std::ranges::find(recent, static_cast<i32>(family_of_.at(index))) != recent.end();
         return (loosen >= 1 || !repeated) &&
                (loosen >= 2 || !need_calm || segment.intensity == Intensity::Calm) &&
-               (loosen >= 3 ||
-                (segment.difficulty <= hardest && std::cmp_not_equal(index, last_segment_)));
+               (loosen >= 2 || intense_ok || segment.intensity != Intensity::Intense) &&
+               (loosen >= 3 || (segment.difficulty <= hardest && segment.difficulty >= easiest &&
+                                std::cmp_not_equal(index, last_segment_)));
     };
     for (u32 loosen = 0; loosen < 4 && candidates_.empty(); ++loosen) {
         for (const SegmentIndex index : eligible_) {
@@ -425,7 +425,7 @@ void World::place_next() noexcept {
     } else if (settings_.forced_segment) {
         index = *settings_.forced_segment;
     } else {
-        index = choose(block, skipped_distance_ + planned_distance(t0) - start_distance_);
+        index = choose(block, t0);
     }
     const Segment* segment =
         index != kNoSegment ? &(*library_)[static_cast<SegmentIndex>(index)] : nullptr;

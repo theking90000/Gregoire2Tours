@@ -3,8 +3,12 @@
 // of seeds along the game's speed curve; writes the measures, the paths and
 // the layouts to build/world/segments-report.json for the gallery's board.
 //
-//     world-check [--root DIR] [--segments PATH] [--seeds N] [--first-seed K] [--seconds S]
-//                 [--threads T] [--samples N] [--report PATH] [--progress-seconds S]
+//     world-check [--root DIR] [--segments PATH] [--difficulty PATH] [--seeds N]
+//                 [--first-seed K] [--seconds S] [--threads T] [--samples N]
+//                 [--report PATH] [--progress-seconds S]
+//
+// The seeds are played with the game's settings: assets/world/difficulty.json
+// (C09), the speed curve and the tiers.
 //
 // Then the progression report (C09): the same seeds assembled over
 // `--progress-seconds` (8 min) of play, minute by minute (no search).
@@ -60,8 +64,9 @@ constexpr std::array<world::Reaction, 4> kClasses{
 };
 
 struct Options {
-    std::string root     = ".";
-    std::string segments = "assets/world/segments.json";
+    std::string root       = ".";
+    std::string segments   = "assets/world/segments.json";
+    std::string difficulty = "assets/world/difficulty.json";
     // Not under assets/: the report is for the gallery, never shipped.
     std::string report           = "build/world/segments-report.json";
     u64         seeds            = 2000;
@@ -85,6 +90,8 @@ struct Options {
             options.root = value;
         } else if (name == "--segments") {
             options.segments = value;
+        } else if (name == "--difficulty") {
+            options.difficulty = value;
         } else if (name == "--report") {
             options.report = value;
         } else if (name == "--seeds") {
@@ -137,12 +144,24 @@ using tools::in_parallel;
 struct Inputs {
     view::CollisionShapes shapes;
     world::SegmentLibrary library;
+    // The game's (C09): the speed curve, the tiers.
+    sim::FlightSettings  flight;
+    world::WorldSettings world;
 };
 
 [[nodiscard]] std::optional<Inputs> load(const Options& options) {
-    const auto catalog_text  = read_file(options.root + "/assets/catalog.json");
-    const auto segments_text = read_file(resolve(options, options.segments));
-    if (!catalog_text || !segments_text) {
+    const auto catalog_text    = read_file(options.root + "/assets/catalog.json");
+    const auto segments_text   = read_file(resolve(options, options.segments));
+    const auto difficulty_text = read_file(resolve(options, options.difficulty));
+    if (!catalog_text || !segments_text || !difficulty_text) {
+        return std::nullopt;
+    }
+    sim::FlightSettings  flight;
+    world::WorldSettings settings;
+    if (const auto read =
+            world::read_difficulty(*difficulty_text, "difficulty.json", flight, settings);
+        !read) {
+        std::println(stderr, "world-check: {}", read.error().message);
         return std::nullopt;
     }
     const auto catalog = assets::Catalog::parse(*catalog_text, "catalog.json");
@@ -154,12 +173,17 @@ struct Inputs {
     if (!shapes) {
         return std::nullopt;
     }
-    auto library = world::SegmentLibrary::parse(*segments_text, "segments.json");
+    auto library = world::SegmentLibrary::parse(*segments_text, "segments.json", flight);
     if (!library) {
         std::println(stderr, "world-check: {}", library.error().message);
         return std::nullopt;
     }
-    return Inputs{.shapes = *shapes, .library = std::move(*library)};
+    return Inputs{
+        .shapes  = *shapes,
+        .library = std::move(*library),
+        .flight  = flight,
+        .world   = std::move(settings),
+    };
 }
 
 [[nodiscard]] world::CheckSettings check_settings(const Inputs& inputs) {
@@ -431,7 +455,7 @@ struct SeedRun {
     const auto settings = check_settings(inputs);
     in_parallel(options.seeds, options.threads, [&](usize i) {
         const u64    seed = options.first + i;
-        world::World world(inputs.library, inputs.shapes.table, sim::FlightSettings{});
+        world::World world(inputs.library, inputs.shapes.table, inputs.flight, inputs.world);
         world.reset(seed, 0.0);
         const f64 until = world.planned_distance(options.seconds);
         // A narrow search first: a way it finds is a way (it is replayed);
@@ -472,7 +496,7 @@ struct SeedSample {
 [[nodiscard]] SeedSample sample_seed(const Inputs& inputs, u64 seed, f64 seconds) {
     SeedSample sample;
     sample.world_seed = seed;
-    world::World world(inputs.library, inputs.shapes.table, sim::FlightSettings{});
+    world::World world(inputs.library, inputs.shapes.table, inputs.flight, inputs.world);
     world.reset(seed, 0.0);
     const f64            until    = world.planned_distance(seconds);
     const auto           settings = check_settings(inputs);
@@ -749,7 +773,7 @@ int main(int argc, char** argv) {
                 [&](usize i) { samples[i] = sample_seed(*inputs, options->first + i, 60.0); });
 
     const tools::Progression progression = tools::measure_progression(
-        library, inputs->shapes.table, sim::FlightSettings{}, world::WorldSettings{},
+        library, inputs->shapes.table, inputs->flight, inputs->world,
         {
             .first        = options->first,
             .seeds        = options->seeds,

@@ -115,6 +115,7 @@ Validées par l'utilisateur le 2026-12-11.
 | Partir plus tard | `--start-time=180` | `?start_time=180` | chaque partie démarre à 180 s de vol : vitesse et paliers compris (T1) |
 | Ligne de progression | `--debug` | `?debug=1` | sous l'aide des touches : temps de vol, vitesse, palier, tronçon en cours (T1) |
 | Rapport de progression | `just world-check` / `just segments` | — | minute par minute sur les mêmes seeds, 8 min de jeu, dans le terminal et dans `build/world/segments-report.json` (`progression`) (T1) |
+| Réglages | `assets/world/difficulty.json` | le même fichier | vitesse, paliers en secondes, respirations ; lu par le jeu et `world-check` (T2) |
 
 ### Mesurer (T1)
 
@@ -172,6 +173,67 @@ présentés seuls. Le plus long moment sans tronçon calme : 33 s en moyenne, 36
 pire (le réglage dit 25 s, compté avant le tronçon suivant). Au plateau : 36 familles,
 la plus fréquente (`crane-and-mast`) 0,55 fois par minute.
 
+### Le fichier de réglages (T2)
+
+`assets/world/difficulty.json`, **écrit à la main** (rien ne le génère), lu par le jeu
+(`app/main.cpp`, avec `segments.json` : la difficulté d'abord, car les tronçons sont
+vérifiés avec sa vitesse de départ) et par `world-check` (`--difficulty chemin`).
+
+```json
+{
+  "version": 1,
+  "speed": { "start": 150, "top": 275, "rampTime": 120, "ease": "sine-out" },
+  "leadIn": 2.5,
+  "junction": 0.25,
+  "breath": { "calm": 0.6, "steady": 1.0, "intense": 1.5, "afterIntense": 2.5, "jitter": 0.4 },
+  "recent": 6,
+  "tiers": [
+    { "at": 0, "difficulty": [1, 2], "intense": 1, "calmEvery": 25 },
+    { "at": 60, "difficulty": [1.5, 3], "intense": 0.5, "calmEvery": 22 }
+  ]
+}
+```
+
+| Clé | Sens | Va dans |
+|---|---|---|
+| `speed` | vitesse de départ, plafond (m/s), temps pour l'atteindre (s), courbe (`linear`, `sine-out`, `quad-out`… : `anim::name(Ease)`) | `FlightSettings::start_speed`, `top_speed`, `speed_ramp_time`, `speed_ease` |
+| `leadIn` | départ calme, rien à esquiver (s) | `WorldSettings::lead_in` |
+| `junction` | de la dernière rangée d'un tronçon à la première du raccord (s) | `junction_start` |
+| `breath` | respiration entre deux tronçons selon le plus intense des deux, entre deux intenses, plus jusqu'à `jitter` au hasard (s) | `breath`, `breath_after_intense`, `breath_jitter` |
+| `recent` | jamais une des N dernières familles (0 à 8) | `recent` |
+| `tiers` | les paliers (ci-dessous) | `tiers` |
+
+Un **palier** (`world::Tier`) : `at` (secondes de vol ; le premier à 0, dans l'ordre),
+`difficulty` (`[la plus facile, la plus dure]`, de 1 à 5), `intense` (chance qu'un
+tronçon intense soit permis, de 0 à 1), `calmEvery` (un tronçon calme au moins
+toutes les N secondes, décision 6). **Entre deux paliers, chaque valeur va en ligne
+droite** (`world::progress_at(tiers, temps)` → `Progress`) ; **deux paliers au même
+moment font une marche** (trois, c'est une erreur). Une difficulté **non entière est
+une chance** : `[1.5, 3.4]` permet la difficulté 4 dans 40 % des choix et écarte la
+difficulté 1 dans la moitié ; le monde tire ces chances par bloc (son propre tirage,
+qui ne change pas les autres), puis garde la difficulté tirée dans `Block::hardest`.
+`intense` est tiré de la même façon. Ces règles se relâchent comme avant quand rien ne
+convient (d'abord la répétition des familles, puis le calme et l'intensité, puis la
+difficulté).
+
+- Lecture : `world::read_difficulty(json, source, flight, world)` remplace les valeurs
+  du fichier dans `flight` et `world` ; tout est vérifié (bornes, paliers dans l'ordre,
+  premier à 0, **clé inconnue refusée** pour qu'une faute de frappe ne passe pas en
+  silence) ; à la moindre erreur rien ne change et le message dit où :
+  `difficulty.json: tiers[2]: at: 30 s comes before the tier above (60 s): tiers go in
+  order`. Dans le jeu, une erreur s'affiche sur l'écran de chargement, comme pour
+  `segments.json`.
+- `WorldSettings` par défaut = la courbe de C07 (`world::kC07Tiers`) : les tests en
+  dépendent ; le jeu et `world-check` lisent le fichier.
+- **Mêmes mondes qu'avant** : la première version du fichier reprend C07 en secondes —
+  1 km et 3 km de la courbe de vitesse tombent à 6,44001153 s et 18,2002144 s, deux
+  marches ; empreinte des mondes inchangée (`0x41c1f10fa805e73d`, 2 000 seeds × 480 s ;
+  test `difficulty: C07's curve in seconds is its curve in metres`).
+- `json::Reader` (`game/world/src/json_reader.hpp`, privé au module) : la lecture de
+  `segments.json`, partagée ; `only(objet, où, {clés})` refuse les clés inconnues.
+- `anim::name(Ease)` / `anim::parse_ease("sine-out")` : les courbes par leur nom dans
+  un fichier de données.
+
 ## Tâches
 
 - [x] T1 — **Mesurer avant de régler** : rapport de progression dans `world-check`
@@ -181,7 +243,7 @@ la plus fréquente (`crane-and-mast`) 0,55 fois par minute.
   (et `?start_time=` sur le web) qui démarre la partie à ce moment, vitesse et paliers
   compris. Aucun changement de jeu. *(critère : le rapport décrit la courbe actuelle ;
   `just dev --start-time=180` part à 3 min de vol)*
-- [ ] T2 — **Le fichier de réglages** : `assets/world/difficulty.json` (vitesse,
+- [x] T2 — **Le fichier de réglages** : `assets/world/difficulty.json` (vitesse,
   paliers en secondes, respirations), lecture vérifiée, branché dans le jeu et le
   validateur ; valeurs qui reproduisent exactement le jeu actuel. *(critère : mêmes
   seeds, mêmes mondes qu'avant ; une erreur dans le fichier donne un message clair)*

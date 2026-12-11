@@ -116,7 +116,8 @@ game/                     le jeu
 app/main.cpp              main() : assemble les modules, rien d'autre
 shaders/                  *.glsl annotés sokol-shdc
 assets/                   assets prêts à charger (générés, versionnés) : models/,
-                          catalog.json, world/segments.json (tronçons, `just segments`)
+                          catalog.json, world/segments.json (tronçons, `just segments`),
+                          world/difficulty.json (courbe de difficulté, écrite à la main, C09)
 assets-src/               sources brutes des assets
 tools/assets/             scripts bun de génération/optimisation des modèles
 tools/world/              tronçons du monde (C07) : notation, motifs, lots (segments/), `just segments`
@@ -214,7 +215,7 @@ appelant.
 | Position du monde en double précision (`Vec3d`), ramenée en `f32` relative à la caméra (`relative_to`) : rendu loin de l'origine sans tremblement (**tout ce qui va au GPU passe par là** ; preuve : `tests/view/long_distance_tests.cpp`) | `g2t/core/math/vec3d.hpp` |
 | Sphère englobante (`Sphere`, `bounding_sphere(Box)`) ; frustum d'une matrice vue-projection (`Frustum::from`, `Plane`) et test de visibilité (`intersects`) | `g2t/core/math/sphere.hpp`, `g2t/core/math/frustum.hpp` |
 | Tout ce qui précède d'un coup | `g2t/core/math.hpp` |
-| Courbes d'accélération (`Ease`, `CubicBezier`) | `g2t/anim/ease.hpp` |
+| Courbes d'accélération (`Ease`, `CubicBezier`) ; leur nom dans les fichiers de données (`name(Ease)` → `"sine-out"`, `parse_ease`, C09) | `g2t/anim/ease.hpp` |
 | Suivre une cible en douceur (`damp`, `smooth_damp`, angles, quaternions) | `g2t/anim/smooth.hpp` |
 | Ressort avec rebond (`Spring<T>`) | `g2t/anim/spring.hpp` |
 | Animation de A vers B (`Tween<T>`) ; séquences, parallèle, délais (`Timeline`) | `g2t/anim/tween.hpp`, `g2t/anim/timeline.hpp` |
@@ -265,6 +266,7 @@ appelant.
 | Tronçons du monde (C07) : notation (`parse_cell`, `notation`, `Cell`, `Surface`, `Thing` — dont `Skybridge`, `LowScaffold`, `HighScaffold` de C08 ; règle « depuis le bord de la grille » partagée par `G`, `P`, `s`, `S` : `check_from_side` et une entrée `FromSide` dans `segment.cpp`), lecture et vérification de `segments.json` avec erreurs lisibles (tronçon, rangée, couloir) (`SegmentLibrary`, `check_rows`, `Heights`), entrée et sortie (`Portal`), classes de temps de réaction (`Reaction`, `kReactionTimes`) ; types d'obstacles d'un tronçon lus dans sa grille (`ObstacleType`, `ObstacleTypes`, `type_bit`, `types_of`, `Segment::types`, C09) ; ajouter un type d'obstacle (une lettre) : recette au §11 de [`docs/GUIDE-TRONCONS.md`](docs/GUIDE-TRONCONS.md) (C08) | `g2t/world/segment.hpp` |
 | Le monde généré (C07) : assemblage seedé et raccords, fenêtre glissante sans allocation, sol et obstacles pour la simulation, pièces à dessiner, blocs placés (`World`, `WorldSettings`, `Block`, `Piece`, `models::`) ; distance prévue sans heurt (`planned_distance`) ; la même partie depuis son début (`restart`), la pièce d'un obstacle (`piece_of`) ; un seul tronçon en boucle (`WorldSettings::forced_segment`, C19, `--segment=`) ; une partie qui part plus loin dans la progression (`reset(seed, start, start_time)`, `start_time()`), temps prévus des rangées d'un bloc et palier qui l'a choisi (`Block::first_row_time`, `last_row_time`, `tier`, `hardest`, C09) | `g2t/world/world.hpp` |
 | Les tours de décor du monde (C07, B6) : sous les couloirs libres et sur les côtés, sans état ni collision ni allocation, la même seed donne la même ville (`for_each_decor_tower`, `DecorSettings`, `DecorTower`, `decor_block`) ; les couloirs où le monde a quelque chose de bâti (`standing_lanes`) | `g2t/world/decor.hpp` |
+| La difficulté d'une partie (C09) : paliers en secondes de vol, linéaires entre deux, une marche avec deux paliers au même moment (`Tier`, `Progress`, `progress_at`), lecture vérifiée de `assets/world/difficulty.json` sur `sim::FlightSettings` et `WorldSettings` (`read_difficulty`), la courbe de C07 en secondes (`kC07Tiers`) ; lecture d'un JSON du monde avec erreurs lisibles, clés inconnues refusées (`json::Reader`, privé : `game/world/src/json_reader.hpp`) | `g2t/world/difficulty.hpp` |
 | Le validateur du monde (C07, B4) : recherche d'un chemin avec le temps de réaction (`check`, `CheckSettings` — `reaction` imposée, `notice` pour un vrai préavis —, `Feasibility` et le chemin le plus simple, `Blocked`, `Decision`, `Move`), rejeu dans la vraie `sim::Simulation` (`replay`, trace de l'avion), un tronçon seul à vitesse fixe (`check_segments`) ; fenêtres des changements de couloir forcés, avec la boîte de l'avion (`lane_windows`, `LaneWindow`, `least_window`) | `g2t/world/feasibility.hpp` |
 | *Outils (JS)* — notation des tronçons : lire une grille (`parseGrid`), variantes (`mirror`, `shift`), `signature` ; les motifs de A4 (`MOTIFS`) ; construire `segments.json` depuis les lots (`buildSegments`, `segmentsJson`) ; méthode pas à pas : [`docs/GUIDE-TRONCONS.md`](docs/GUIDE-TRONCONS.md) | `tools/world/grid.mjs`, `motifs.mjs`, `build-segments.mjs` |
 | *Outils (JS)* — le monde des cimes dans la galerie : brouillard en hauteur (`heightFog`, `addHeightFog`), tours de décor (`decor`), `hash` ; planche des tronçons (`segments.html`) | `tools/gallery/peaks.js` |
@@ -451,6 +453,11 @@ private:
   à la main) et lance le validateur (aucune alerte, aucune seed bloquée avant un
   commit). **Guide pas à pas : [`docs/GUIDE-TRONCONS.md`](docs/GUIDE-TRONCONS.md)**,
   dont la recette pour ajouter un type d'obstacle (§11, C08).
+- **Difficulté** (C09) : `assets/world/difficulty.json`, **écrit à la main** (vitesse,
+  paliers en secondes de vol, respirations), lu par le jeu et par `world-check`, vérifié
+  à la lecture (`world::read_difficulty`, erreurs lisibles) ; après une retouche,
+  `just world-check` (rapport de progression). Détail : fiche
+  [C09](docs/chantiers/C09-difficulte.md), « Interfaces ».
 - Sur le web, les assets sont chargés par `fetch` (pas embarqués dans le `.wasm`) ; en
   natif, lus sur disque (`platform::FileLoader`). Le jeu ne lit les modèles que par
   `assets::Library` et des `AssetId` : catalogue, silhouettes et modèles indispensables
@@ -551,7 +558,7 @@ décisions 14 et 15).
 | `just test` | tests doctest, puis tests des outils (`just test-assets`, `bun test` dans `tools/assets/` et `tools/world/`), puis le validateur du monde en release (`just world-check --seeds 100`) |
 | `just fmt` / `just fmt-check` / `just lint` | clang-format / vérification du formatage / clang-tidy (fichiers `*.cpp`, `*.hpp` et Objective-C++ `*.mm`) |
 | `just assets` | régénère les modèles de `assets/models/`, les silhouettes et `assets/catalog.json` via `tools/assets/` |
-| `just world-check [options]` | build `native-release` puis le validateur du monde : chaque tronçon de `assets/world/segments.json` à 150 et 275 m/s (classe mesurée avec préavis, difficulté estimée, fenêtres des changements de couloir, alertes), puis 2 000 seeds × 3 min de jeu (≈ 3 min), puis le rapport de progression (C09 : les mêmes seeds sur 8 min, minute par minute, sans recherche, et l'empreinte des mondes) ; écrit `build/world/segments-report.json` ; options `--seeds N`, `--seconds S`, `--progress-seconds S`, `--segments chemin`, `--threads T` ; échoue si un tronçon ou une seed est infranchissable |
+| `just world-check [options]` | build `native-release` puis le validateur du monde : chaque tronçon de `assets/world/segments.json` à 150 et 275 m/s (classe mesurée avec préavis, difficulté estimée, fenêtres des changements de couloir, alertes), puis 2 000 seeds × 3 min de jeu (≈ 3 min), puis le rapport de progression (C09 : les mêmes seeds sur 8 min, minute par minute, sans recherche, et l'empreinte des mondes) ; écrit `build/world/segments-report.json` ; options `--seeds N`, `--seconds S`, `--progress-seconds S`, `--segments chemin`, `--difficulty chemin` (par défaut `assets/world/difficulty.json`, celui du jeu), `--threads T` ; échoue si un tronçon ou une seed est infranchissable |
 | `just segments [options]` | construit `assets/world/segments.json` depuis les lots de `tools/world/segments/` (variantes comprises), puis `just world-check` (mêmes options, ex. `--seeds 100` pour aller vite) ; la planche de la galerie (`/segments.html`) montre le rapport ; voir [`docs/GUIDE-TRONCONS.md`](docs/GUIDE-TRONCONS.md) |
 | `just plane …` | génère un avion avec une autre livrée (inventée) |
 | `just gallery` | galerie des modèles dans le navigateur (ordinateur et téléphone du réseau local, URL affichée) ; régénère les modèles quand on modifie `tools/assets/` ; planche des tronçons sur `/segments.html` (relance `just segments` quand on modifie `tools/world/`) |

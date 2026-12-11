@@ -4,12 +4,17 @@
 #include <g2t/core/fixed_step.hpp>
 #include <g2t/rules/game.hpp>
 #include <g2t/sim/simulation.hpp>
+#include <g2t/world/difficulty.hpp>
 #include <g2t/world/world.hpp>
 
 #include <doctest/doctest.h>
 #include <support/world_data.hpp>
 
+#include <array>
 #include <cmath>
+#include <format>
+#include <string>
+#include <string_view>
 
 using namespace g2t;
 
@@ -77,4 +82,144 @@ TEST_CASE("difficulty: a segment's obstacle types are read from its grid") {
            world::type_bit(ObstacleType::LowScaffold) |
            world::type_bit(ObstacleType::HighScaffold)));
     CHECK(world::name(ObstacleType::LoadedHelicopter) == "loaded-helicopter");
+}
+
+namespace {
+
+// A difficulty.json for the tests: `tiers` is the array's text.
+std::string difficulty_json(std::string_view tiers, std::string_view extra = {}) {
+    return std::format(R"({{
+  "version": 1,
+  "speed": {{ "start": 140, "top": 300, "rampTime": 150, "ease": "quad-out" }},
+  "leadIn": 3, "junction": 0.3,
+  "breath": {{ "calm": 0.5, "steady": 0.9, "intense": 1.4, "afterIntense": 2.4, "jitter": 0.3 }},
+  "recent": 5{},
+  "tiers": {}
+}})",
+                       extra, tiers);
+}
+
+constexpr std::string_view kTwoTiers =
+    R"([{ "at": 0, "difficulty": [1, 2], "intense": 0, "calmEvery": 20 },
+        { "at": 60, "difficulty": [2, 4], "intense": 1, "calmEvery": 30 }])";
+
+} // namespace
+
+TEST_CASE("difficulty: difficulty.json sets the speed curve, the breathing and the tiers") {
+    sim::FlightSettings  flight;
+    world::WorldSettings settings;
+    REQUIRE(
+        world::read_difficulty(difficulty_json(kTwoTiers), "difficulty.json", flight, settings));
+    CHECK(flight.start_speed == 140.0f);
+    CHECK(flight.top_speed == 300.0f);
+    CHECK(flight.speed_ramp_time == 150.0f);
+    CHECK(flight.speed_ease == anim::Ease::QuadOut);
+    CHECK(settings.lead_in == 3.0f);
+    CHECK(settings.junction_start == doctest::Approx(0.3f));
+    CHECK(settings.breath[1] == doctest::Approx(0.9f));
+    CHECK(settings.breath_after_intense == doctest::Approx(2.4f));
+    CHECK(settings.breath_jitter == doctest::Approx(0.3f));
+    CHECK(settings.recent == 5);
+    REQUIRE(settings.tiers.size() == 2);
+    CHECK(settings.tiers[1].at == 60.0);
+
+    // Between two tiers, in a straight line; after the last one, its values.
+    const world::Progress half = world::progress_at(settings.tiers, 30.0);
+    CHECK(half.tier == 0);
+    CHECK(half.easiest == doctest::Approx(1.5f));
+    CHECK(half.hardest == doctest::Approx(3.0f));
+    CHECK(half.intense == doctest::Approx(0.5f));
+    CHECK(half.calm_every == doctest::Approx(25.0f));
+    const world::Progress late = world::progress_at(settings.tiers, 600.0);
+    CHECK(late.tier == 1);
+    CHECK(late.hardest == 4.0f);
+    // Two tiers at the same moment: a step.
+    const std::array<world::Tier, 3> step{{
+        {.at = 0.0, .hardest = 2.0f},
+        {.at = 10.0, .hardest = 2.0f},
+        {.at = 10.0, .hardest = 4.0f},
+    }};
+    CHECK(world::progress_at(step, 9.99).hardest == 2.0f);
+    CHECK(world::progress_at(step, 10.0).hardest == 4.0f);
+    CHECK(world::progress_at({}, 10.0).hardest == 5.0f);
+
+    // The game's own file reads.
+    sim::FlightSettings  game_flight;
+    world::WorldSettings game_settings;
+    CHECK(world::read_difficulty(testing::read_source_file("assets/world/difficulty.json"),
+                                 "difficulty.json", game_flight, game_settings));
+}
+
+TEST_CASE("difficulty: a mistake in difficulty.json is a readable error, and changes nothing") {
+    const auto error = [](const std::string& json) {
+        sim::FlightSettings  flight;
+        world::WorldSettings settings;
+        const auto read = world::read_difficulty(json, "difficulty.json", flight, settings);
+        CHECK_FALSE(read);
+        CHECK(flight.top_speed == sim::FlightSettings{}.top_speed);
+        CHECK(settings.tiers.size() == world::kC07Tiers.size());
+        return read ? std::string() : read.error().message;
+    };
+    CHECK(error("{") == "difficulty.json: not valid JSON");
+    CHECK(error(difficulty_json(kTwoTiers, R"(, "tempo": 1)")) ==
+          "difficulty.json: the file: unknown key \"tempo\"");
+    CHECK(error(difficulty_json(
+              R"([{ "at": 0, "difficulty": [1, 6], "intense": 0, "calmEvery": 20 }])")) ==
+          "difficulty.json: tiers[0]: difficulty: [1, 6]: expected 1 <= easiest <= hardest <= 5");
+    CHECK(error(difficulty_json(
+              R"([{ "at": 5, "difficulty": [1, 2], "intense": 0, "calmEvery": 20 }])")) ==
+          "difficulty.json: tiers[0]: at: the first tier is at 0 s (the start of a game)");
+    CHECK(
+        error(difficulty_json(R"([{ "at": 0, "difficulty": [1, 2], "intense": 0, "calmEvery": 20 },
+               { "at": 60, "difficulty": [1, 2], "intense": 0, "calmEvery": 20 },
+               { "at": 30, "difficulty": [1, 2], "intense": 0, "calmEvery": 20 }])")) ==
+        "difficulty.json: tiers[2]: at: 30 s comes before the tier above (60 s): tiers go in "
+        "order");
+    CHECK(error(difficulty_json(
+              R"([{ "at": 0, "difficulty": [1, 2], "intense": 2, "calmEvery": 20 }])")) ==
+          "difficulty.json: tiers[0]: intense: 2 is out of range [0, 1]");
+    CHECK(
+        error(difficulty_json(
+            R"([{ "at": 0, "difficulty": [1, 2], "intense": 0, "calmEvery": 20, "hard": 1 }])")) ==
+        "difficulty.json: tiers[0]: unknown key \"hard\"");
+    std::string slow = difficulty_json(kTwoTiers);
+    slow.replace(slow.find("quad-out"), 8, "slow");
+    CHECK(error(slow) == "difficulty.json: speed: ease: unknown curve \"slow\" (\"linear\", "
+                         "\"sine-out\", \"quad-out\"...: g2t/anim/ease.hpp)");
+}
+
+TEST_CASE("difficulty: C07's curve in seconds is its curve in metres (1 km and 3 km)") {
+    const world::SegmentLibrary library = testing::game_library();
+    world::World                world(library, testing::game_shapes().table, kFlight);
+    world.reset(1, 0.0);
+    CHECK(world.planned_distance(world::kC07Tiers[1].at) == doctest::Approx(1000.0).epsilon(1e-6));
+    CHECK(world.planned_distance(world::kC07Tiers[3].at) == doctest::Approx(3000.0).epsilon(1e-6));
+}
+
+TEST_CASE("difficulty: a fraction of a difficulty is a chance") {
+    const world::SegmentLibrary library = testing::game_library();
+    world::WorldSettings        settings;
+    settings.tiers = {{.at = 0.0, .easiest = 1.5f, .hardest = 2.5f}};
+    world::World         world(library, testing::game_shapes().table, kFlight, settings);
+    std::array<usize, 6> chosen{};
+    std::array<usize, 6> allowed{};
+    for (u64 seed = 1; seed <= 40; ++seed) {
+        world.reset(seed, 0.0);
+        for (int step = 0; step < 100; ++step) {
+            world.advance(step * 300.0);
+        }
+        world.for_each_block([&](const world::Block& block) {
+            if (block.segment != world::kNoSegment) {
+                chosen.at(library[static_cast<world::SegmentIndex>(block.segment)].difficulty) += 1;
+                allowed.at(block.hardest) += 1;
+            }
+        });
+    }
+    CHECK(allowed[2] > 0);
+    CHECK(allowed[3] > 0);
+    CHECK(allowed[2] + allowed[3] == chosen[1] + chosen[2] + chosen[3]);
+    CHECK(chosen[1] > 0); // kept out half of the times only
+    CHECK(chosen[3] > 0);
+    CHECK(chosen[4] == 0);
+    CHECK(chosen[5] == 0);
 }

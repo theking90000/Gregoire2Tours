@@ -8,6 +8,7 @@
 #include <g2t/sim/flight.hpp>
 #include <g2t/sim/ground.hpp>
 #include <g2t/sim/simulation.hpp>
+#include <g2t/world/difficulty.hpp>
 #include <g2t/world/segment.hpp>
 
 #include <array>
@@ -35,13 +36,9 @@ namespace g2t::world {
 // reflex. The one place to tune them (C09).
 inline constexpr std::array<f32, kReactionCount> kReactionTimes = {1.0f, 0.7f, 0.5f, 0.35f};
 
-// The most difficult segment allowed from `from` metres into a game on.
-struct DifficultyStep {
-    f64 from = 0.0;
-    u8  max  = 5;
-};
-
-// Everything that shapes the assembly, in data (C09 will tune it).
+// Everything that shapes the assembly, in data: the game's values come from
+// assets/world/difficulty.json (C09, read_difficulty), the defaults are
+// C07's.
 struct WorldSettings {
     std::array<f32, kReactionCount> reaction_times = kReactionTimes;
 
@@ -69,14 +66,13 @@ struct WorldSettings {
     f32 rest = 3.0f;
 
     // Variety and rhythm (A5, rules 5 and 6): never one of the last `recent`
-    // families again; a calm segment after two intense ones, and at least
-    // every `calm_every` seconds.
-    u32 recent     = 6;
-    f32 calm_every = 25.0f;
+    // families again (8 at most); a calm segment after two intense ones, and
+    // at least every `Tier::calm_every` seconds.
+    u32 recent = 6;
 
-    // A simple difficulty by distance for C07 (C09 replaces it): 1-2 at
-    // first, up to 3 after 1 km, up to 5 after 3 km.
-    std::array<DifficultyStep, 3> difficulty = {{{0.0, 2}, {1000.0, 3}, {3000.0, 5}}};
+    // The game's progression (C09): the difficulties, the intense segments
+    // and the calm ones allowed, by seconds of flight.
+    std::vector<Tier> tiers{kC07Tiers.begin(), kC07Tiers.end()};
 
     // A debug tool (C19, `--segment=`): every seeded world plays this
     // segment again and again, after the calm start, with its junctions;
@@ -162,7 +158,8 @@ struct Block {
     Seconds first_row_time = 0.0;
     Seconds last_row_time  = 0.0;
     // The difficulty tier the segment was chosen in, and the most difficult
-    // segment it allowed (C09: the debug line, the progression report).
+    // segment it allowed, drawn from the tier's (C09: the debug line, the
+    // progression report).
     u8                               tier          = 0;
     u8                               hardest       = 5;
     Reaction                         reaction      = Reaction::Normal;
@@ -269,7 +266,7 @@ private:
     void              clear(f64 start_distance, u64 seed, Seconds start_time) noexcept;
     void              place_lead_in() noexcept;
     void              place_next() noexcept;
-    [[nodiscard]] i32 choose(Block& block, f64 at) noexcept;
+    [[nodiscard]] i32 choose(Block& block, Seconds time) noexcept;
     void              add_row(Block& block, Seconds time, const Cells& cells) noexcept;
     // Lays out the junction's rows before `segment` (none: a rest); returns
     // the time the segment starts at (its rows' gaps count from there).
@@ -320,9 +317,6 @@ private:
     u64     seed_           = 0;
     f64     start_distance_ = 0.0;
     Seconds start_time_     = 0.0;
-    // The distance a game flies before start_time_ (the tiers are by
-    // distance into the game until C09 T2).
-    f64 skipped_distance_ = 0.0;
 
     // The script (reset_script), if any.
     std::array<SegmentIndex, 64> script_{};

@@ -2,6 +2,9 @@
 
 #include <g2t/core/types.hpp>
 
+#include <optional>
+#include <string_view>
+
 namespace g2t::anim {
 
 // The classic easing curves (see easings.net). Each maps progress in [0, 1]
@@ -33,6 +36,11 @@ inline constexpr usize kEaseCount = static_cast<usize>(Ease::BounceInOut) + 1;
 
 // Eased progress. `t` is clamped to [0, 1].
 [[nodiscard]] f32 ease(Ease curve, f32 t) noexcept;
+
+// A curve's name in data files: "linear", "sine-in", "sine-out",
+// "sine-in-out", "quad-in"... "bounce-in-out"; and back (nullopt when unknown).
+[[nodiscard]] std::string_view    name(Ease curve) noexcept;
+[[nodiscard]] std::optional<Ease> parse_ease(std::string_view name) noexcept;
 
 // A CSS-style `cubic-bezier(x1, y1, x2, y2)` timing function: a curve drawn
 // in a design tool (or copied from a stylesheet) can be reused as is. The

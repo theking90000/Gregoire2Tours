@@ -133,3 +133,13 @@ TEST_CASE("cubic_bezier behaves like CSS") {
         CHECK(steep(0.5f) <= 1.0f);
     }
 }
+
+TEST_CASE("ease: every curve has a name in data files, read back") {
+    for (usize i = 0; i < kEaseCount; ++i) {
+        const auto curve = static_cast<Ease>(i);
+        CHECK(parse_ease(name(curve)) == curve);
+    }
+    CHECK(name(Ease::SineOut) == "sine-out");
+    CHECK(name(Ease::BounceInOut) == "bounce-in-out");
+    CHECK_FALSE(parse_ease("sine_out"));
+}

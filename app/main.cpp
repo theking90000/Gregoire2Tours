@@ -22,6 +22,7 @@
 #include <g2t/view/debug_overlay.hpp>
 #include <g2t/view/debug_scene.hpp>
 #include <g2t/view/scene_view.hpp>
+#include <g2t/world/difficulty.hpp>
 #include <g2t/world/segment.hpp>
 #include <g2t/world/world.hpp>
 
@@ -41,8 +42,10 @@ namespace {
 
 using namespace g2t;
 
-// The world's segments (C07), written by `just segments`.
-constexpr std::string_view kSegmentsPath = "world/segments.json";
+// The world's segments (C07), written by `just segments`, and the
+// difficulty's settings (C09), written by hand.
+constexpr std::string_view kSegmentsPath   = "world/segments.json";
+constexpr std::string_view kDifficultyPath = "world/difficulty.json";
 
 // Set to true to log every raw input event (hover moves aside, they would
 // flood the log) and every command, natively and in the browser console:
@@ -614,28 +617,48 @@ private:
                      options_.segment, names);
     }
 
-    // The world's segments (C07): read once, at startup, like the catalog.
-    // The game cannot be played without them.
+    // The world's segments (C07) and the difficulty's settings (C09): read
+    // once, at startup, like the catalog. The game cannot be played without
+    // them. The difficulty first: the segments are checked against its
+    // speed curve.
     void load_segments() {
         if (segments_ || segments_failed_) {
             return;
         }
-        if (!segments_request_) {
-            segments_request_ = files_.request(kSegmentsPath);
+        if (!segments_request_ || !difficulty_request_) {
+            segments_request_ =
+                segments_request_ ? segments_request_ : files_.request(kSegmentsPath);
+            difficulty_request_ =
+                difficulty_request_ ? difficulty_request_ : files_.request(kDifficultyPath);
             return;
         }
-        if (files_.status(*segments_request_) == platform::FileStatus::Pending) {
+        if (files_.status(*segments_request_) == platform::FileStatus::Pending ||
+            files_.status(*difficulty_request_) == platform::FileStatus::Pending) {
             return;
         }
-        auto data         = files_.take(*segments_request_);
-        segments_request_ = std::nullopt;
+        auto data           = files_.take(*segments_request_);
+        auto difficulty     = files_.take(*difficulty_request_);
+        segments_request_   = std::nullopt;
+        difficulty_request_ = std::nullopt;
+        if (!difficulty) {
+            fail_segments(difficulty.error().message());
+            return;
+        }
+        if (const auto read = world::read_difficulty(text_of(*difficulty), kDifficultyPath,
+                                                     flight_settings_, world_settings_);
+            !read) {
+            fail_segments(read.error().message);
+            return;
+        }
+        log::info("world: difficulty in {} tiers, {:.0f} to {:.0f} m/s",
+                  world_settings_.tiers.size(), flight_settings_.start_speed,
+                  flight_settings_.top_speed);
         if (!data) {
             fail_segments(data.error().message());
             return;
         }
-        std::string json(data->size(), '\0');
-        std::memcpy(json.data(), data->data(), data->size());
-        auto library = world::SegmentLibrary::parse(json, kSegmentsPath, flight_settings_);
+        auto library =
+            world::SegmentLibrary::parse(text_of(*data), kSegmentsPath, flight_settings_);
         if (!library) {
             fail_segments(library.error().message);
             return;
@@ -643,6 +666,12 @@ private:
         log::info("world: {} segments", library->size());
         force_segment(*library);
         segments_.emplace(std::move(*library));
+    }
+
+    [[nodiscard]] static std::string text_of(const platform::FileData& data) {
+        std::string text(data.size(), '\0');
+        std::memcpy(text.data(), data.data(), data.size());
+        return text;
     }
 
     void fail_segments(std::string_view message) {
@@ -721,6 +750,7 @@ private:
     // The world (C07) and what it is made of, before the game, which flies
     // over it.
     std::optional<platform::FileRequest> segments_request_;
+    std::optional<platform::FileRequest> difficulty_request_;
     std::optional<world::SegmentLibrary> segments_;
     bool                                 segments_failed_ = false;
     std::optional<view::CollisionShapes> shapes_;
