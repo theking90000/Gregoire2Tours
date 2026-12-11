@@ -515,3 +515,7 @@ et depuis 5 min).
   entre tronçons 2,10 → 1,36 s, 12,1 → 14,3 tronçons par minute. L'objectif de
   0,5–0,8 s demanderait de raccourcir le premier écart des tronçons sous leur temps
   de réaction (à décider par l'utilisateur).
+- 2026-12-11 — L'utilisateur a **rejoué la fin** après le resserrement des séquences
+  (T7, première partie) et demande **T6** : nouveau sous-agent (changement de nature
+  du travail : écriture de tronçons). La case T7 reste ouverte (reprise après T6) ; le
+  raccourcissement du premier écart d'un tronçon reste à décider.
