@@ -76,6 +76,34 @@ enum class Reaction : u8 { Wide, Normal, Tight, Reflex }; // "wide", "normal", "
 
 inline constexpr usize kReactionCount = 4;
 
+// What a player learns to get through (C09, decision 5): each kind of
+// obstacle, and the raised surfaces (roofs and their ramps, stairs). A
+// segment's types are read from its grid, never written by hand.
+enum class ObstacleType : u8 {
+    Tower,            // ##
+    Mast,             // A
+    WaterTank,        // W
+    Helicopter,       // H
+    LoadedHelicopter, // h
+    Crane,            // G
+    Skybridge,        // P
+    LowScaffold,      // s
+    HighScaffold,     // S
+    Roof,             // = and / : riding a long building
+    Stairs,           // 1 2 3
+};
+
+inline constexpr usize kObstacleTypeCount = 11;
+
+// A set of obstacle types: a bit per type.
+using ObstacleTypes = u16;
+
+inline constexpr ObstacleTypes kAllObstacleTypes = (1u << kObstacleTypeCount) - 1;
+
+[[nodiscard]] constexpr ObstacleTypes type_bit(ObstacleType type) noexcept {
+    return static_cast<ObstacleTypes>(1u << static_cast<u32>(type));
+}
+
 // One end of a segment (decision 16), worked out from its first or last
 // row: which lanes are on a roof, which are open (no tower).
 struct Portal {
@@ -103,6 +131,7 @@ struct Segment {
     std::vector<Row>         rows;                          // from the plane on
     Portal                   entry;
     Portal                   exit;
+    ObstacleTypes            types = 0; // what its grid holds (C09)
 
     // From the segment's start to its last row.
     [[nodiscard]] f32 duration() const noexcept;
@@ -159,7 +188,11 @@ private:
     std::vector<Segment> segments_;
 };
 
-// Checks a segment's rows (A5, B1) and works out its entry and exit. Used by
+// The obstacle types of a cell, of rows (C09).
+[[nodiscard]] ObstacleTypes types_of(const Cell& cell) noexcept;
+[[nodiscard]] ObstacleTypes types_of(std::span<const Row> rows) noexcept;
+
+// Checks a segment's rows (A5, B1) and works out its entry, exit and types. Used by
 // the parser; exposed for the tests. `where` names it in errors.
 // `ramp_time`: the least gap after a ramp's row (its slope at the start
 // speed: 1.2 s).
@@ -176,6 +209,9 @@ private:
 // French names, as written in the segments' files.
 [[nodiscard]] std::string_view name(Intensity intensity) noexcept;
 [[nodiscard]] std::string_view name(Reaction reaction) noexcept;
+// "tower", "mast", "water-tank", "helicopter", "loaded-helicopter", "crane",
+// "skybridge", "low-scaffold", "high-scaffold", "roof", "stairs".
+[[nodiscard]] std::string_view name(ObstacleType type) noexcept;
 // The lane's letter in messages: G, C, D (gauche, centre, droite).
 [[nodiscard]] char lane_letter(i32 lane) noexcept;
 

@@ -25,20 +25,21 @@ void log_contact(const sim::Contact& contact, std::string_view what) noexcept {
 
 Game::Game(u64 seed, const sim::FlightSettings& flight, sim::Environment environment,
            const sim::CollisionSettings& collision, const RulesSettings& settings,
-           f64 start_distance)
+           f64 start_distance, Seconds start_time)
     : first_seed_(seed), flight_(flight), environment_(environment), collision_(collision),
-      settings_(settings), start_distance_(start_distance),
-      simulation_(seed, flight, start_distance, environment, collision) {
+      settings_(settings), start_distance_(start_distance), start_time_(start_time),
+      simulation_(seed, flight, start_distance, environment, collision, start_time) {
     start_game(0);
     previous_ = current_;
 }
 
 Game::Game(u64 seed, const sim::FlightSettings& flight, world::World& world,
            const sim::CollisionSettings& collision, const RulesSettings& settings,
-           f64 start_distance)
+           f64 start_distance, Seconds start_time)
     : first_seed_(seed), flight_(flight), environment_(world.environment()), world_(&world),
       collision_(collision), settings_(settings), start_distance_(start_distance),
-      simulation_(seed, flight, start_distance, environment_, collision) {
+      start_time_(start_time),
+      simulation_(seed, flight, start_distance, environment_, collision, start_time) {
     start_game(0);
     previous_ = current_;
 }
@@ -53,10 +54,10 @@ void Game::start_game(u32 game) noexcept {
     current_.seed       = game == 0 ? first_seed_ : mix64(first_seed_ + game);
     current_.start_time = time;
     if (world_ != nullptr) {
-        world_->reset(current_.seed, start_distance_); // this game's world
+        world_->reset(current_.seed, start_distance_, start_time_); // this game's world
     }
-    simulation_ =
-        sim::Simulation(current_.seed, flight_, start_distance_, environment_, collision_);
+    simulation_ = sim::Simulation(current_.seed, flight_, start_distance_, environment_, collision_,
+                                  start_time_);
     if (game > 0) {
         log::info("rules: game {} ready (seed {:#x})", game + 1, current_.seed);
     }

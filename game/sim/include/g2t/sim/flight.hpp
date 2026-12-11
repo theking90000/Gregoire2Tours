@@ -209,9 +209,12 @@ struct Flight {
     // On the top of an obstacle (C06, decision 21).
     Perch perch;
 
-    // A plane on the street in the middle lane, `distance` metres along.
+    // A plane on the street in the middle lane, `distance` metres along,
+    // `flying_time` seconds into the game's progression (C09's
+    // `--start-time=`: the speed curve starts there).
     [[nodiscard]] static Flight start(const FlightSettings& settings, f64 distance = 0.0,
-                                      const Ground& ground = kFlatGround) noexcept;
+                                      const Ground& ground      = kFlatGround,
+                                      Seconds       flying_time = 0.0) noexcept;
 
     // Turns towards a new target at once, even in the middle of a move
     // (decision 3). Returns false for a command it refuses: a move into the

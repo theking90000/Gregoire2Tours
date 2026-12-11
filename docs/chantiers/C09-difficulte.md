@@ -108,12 +108,73 @@ Validées par l'utilisateur le 2026-12-11.
 
 ## Interfaces
 
-À remplir au fil des tâches (`difficulty.json` et sa lecture, `WorldSettings`,
-`FlightSettings`, rapport de `world-check`, option `--start-time=`, ligne de debug).
+### En bref
+
+| Outil | Natif | Web | Effet |
+|---|---|---|---|
+| Partir plus tard | `--start-time=180` | `?start_time=180` | chaque partie démarre à 180 s de vol : vitesse et paliers compris (T1) |
+| Ligne de progression | `--debug` | `?debug=1` | sous l'aide des touches : temps de vol, vitesse, palier, tronçon en cours (T1) |
+| Rapport de progression | `just world-check` / `just segments` | — | minute par minute sur les mêmes seeds, 8 min de jeu, dans le terminal et dans `build/world/segments-report.json` (`progression`) (T1) |
+
+### Mesurer (T1)
+
+- **`--start-time=180`** (natif, de 0 à 3 600 s) ou **`?start_time=180`** (web,
+  `web/src/main.ts` le passe à `main()`) : chaque partie commence à 180 s de vol.
+  `rules::Game(seed, flight, world, collision, rules, start_distance, start_time)` le
+  passe à `world::World::reset(seed, start_distance, start_time)` et à
+  `sim::Simulation(..., collision, start_time)`, puis à
+  `sim::Flight::start(settings, distance, ground, flying_time)` : `Flight::flying_time`
+  part de là (donc la vitesse, `FlightSettings::speed_at`), et le monde planifie ses
+  rangées et choisit ses paliers à partir de ce moment. `World::start_time()` le
+  rend ; les temps des blocs (`Block::time`, `first_row_time`, `last_row_time`) restent
+  comptés depuis la remise à zéro. Le départ calme (`lead_in`) est gardé. Test :
+  `difficulty: a game started 180 s in flies at that speed, in that tier`.
+- **Ligne de debug** (avec `--debug` / `?debug=1`, sous l'aide des touches) :
+  `t 184.0 s  275 m/s  tier 2  d<=5`, puis `skybridge-trial d2` (le tronçon sous
+  l'avion et sa difficulté, ou `lead-in` / `rest`). Le palier et la difficulté
+  permise sont ceux **du bloc sous l'avion**, tels qu'ils ont servi à le choisir
+  (`Block::tier`, `Block::hardest`). T4 y ajoutera le tempo.
+- **Types d'obstacles d'un tronçon** (`g2t/world/segment.hpp`) : `ObstacleType`
+  (`tower`, `mast`, `water-tank`, `helicopter`, `loaded-helicopter`, `crane`,
+  `skybridge`, `low-scaffold`, `high-scaffold`, `roof` — toits et rampes —, `stairs`),
+  ensembles `ObstacleTypes` (un bit par type, `type_bit`), `types_of(cell)` /
+  `types_of(rows)`, et `Segment::types`, calculé à la lecture (`check_rows`) : rien à
+  écrire dans les lots. `name(ObstacleType)` pour les rapports.
+- **Rapport de progression** (`tools/world-check/progression.hpp`,
+  `measure_progression`, `print_progression`, `write_progression`) : après les seeds,
+  les **mêmes seeds** (`--seeds`, 2 000 par défaut) assemblées sur
+  `--progress-seconds` (480 s par défaut) avec les réglages du jeu, sans recherche de
+  chemin (≈ 1 s). Par minute, en moyenne par partie : vitesse au début de la minute,
+  difficulté permise (moyenne), tronçons, part de chaque difficulté et intensité,
+  respiration (de la dernière rangée d'un tronçon à la première du suivant : moyenne
+  et plus courte), rangées sans couloir libre (« manœuvre obligatoire sur toute la
+  largeur »), familles distinctes et la plus répétée ; puis le nombre de tronçons de
+  chaque type par minute ; la première apparition de chaque type (moyenne, plus tôt,
+  plus tard, part des parties, part dans une présentation — T3) ; le plus long moment
+  sans tronçon calme ; au plateau (les deux dernières minutes), les familles les plus
+  fréquentes par minute. Dans le JSON : `progression` (`minutes`, `firstAppearance`,
+  `calmGap`, `plateau.perMinute`).
+- **Empreinte des mondes** : chaque bloc de chaque seed (tronçon, positions des
+  rangées, cases, pièces placées) haché bit à bit ; affichée en tête du rapport
+  (`worlds fingerprint 0x…`) et dans `progression.fingerprint`. Même empreinte = mêmes
+  mondes : c'est la preuve de T2. Avant C09 (2 000 seeds × 480 s) :
+  **`0x41c1f10fa805e73d`**.
+- `tools/world-check/parallel.hpp` : `tools::in_parallel(count, threads, work)`.
+
+**La courbe actuelle (avant tout réglage)**, 2 000 seeds × 8 min : la difficulté 5
+est permise dès ≈ 20 s (3 km) ; ensuite rien ne bouge d'une minute à l'autre :
+≈ 10,4 tronçons par minute, 10 % de difficulté 1, 60 % de 2, 28 % de 3, 2 % de 4 ;
+29 % calmes, 61 % moyens, 10 % intenses ; respiration 2,6 s en moyenne (1,75 s au
+plus court) ; 8 rangées sans couloir libre par minute ; 10 familles distinctes par
+minute, la plus répétée 1,25 fois. Tous les types apparaissent dans la première
+minute (en moyenne entre 9 et 27 s ; château d'eau 53 s, escalier 89 s), jamais
+présentés seuls. Le plus long moment sans tronçon calme : 33 s en moyenne, 36,5 s au
+pire (le réglage dit 25 s, compté avant le tronçon suivant). Au plateau : 36 familles,
+la plus fréquente (`crane-and-mast`) 0,55 fois par minute.
 
 ## Tâches
 
-- [ ] T1 — **Mesurer avant de régler** : rapport de progression dans `world-check`
+- [x] T1 — **Mesurer avant de régler** : rapport de progression dans `world-check`
   (sur N seeds, minute par minute : difficultés, types, intensités, respirations,
   manœuvres obligatoires sur toute la largeur) ; ligne de debug à l'écran (temps de
   vol, palier, tempo, tronçon en cours et sa difficulté) ; option `--start-time=`

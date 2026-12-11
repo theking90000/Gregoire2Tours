@@ -151,11 +151,20 @@ inline constexpr i32 kNoSegment = -1;
 // rest. Rows are along z from `start`; a row's surfaces hold until the next
 // row (the next block's first row after the last one).
 struct Block {
-    u64                              rank          = 0; // since the reset: 0 is the lead-in
-    i32                              segment       = kNoSegment; // in the library
-    f64                              start         = 0.0;        // z of the first row
-    f64                              end           = 0.0;        // z of the next block's first row
-    Seconds                          time          = 0.0;        // planned flying time at `start`
+    u64 rank    = 0;          // since the reset: 0 is the lead-in
+    i32 segment = kNoSegment; // in the library
+    f64 start   = 0.0;        // z of the first row
+    f64 end     = 0.0;        // z of the next block's first row
+    // Planned times since the reset (World::start_time() before it): at
+    // `start`, at the segment's first row and at its last one (C09's
+    // measures: the breath between two segments).
+    Seconds time           = 0.0;
+    Seconds first_row_time = 0.0;
+    Seconds last_row_time  = 0.0;
+    // The difficulty tier the segment was chosen in, and the most difficult
+    // segment it allowed (C09: the debug line, the progression report).
+    u8                               tier          = 0;
+    u8                               hardest       = 5;
     Reaction                         reaction      = Reaction::Normal;
     Intensity                        intensity     = Intensity::Calm;
     u8                               junction_rows = 0; // the first rows are the junction's
@@ -193,8 +202,10 @@ public:
     ~World()                       = default;
 
     // A new game: the world of `seed`, the plane starting at
-    // `start_distance`. Assembles what is ahead.
-    void reset(u64 seed, f64 start_distance) noexcept;
+    // `start_distance`, `start_time` seconds into the game's progression
+    // (C09's `--start-time=`: the speed curve and the tiers start there).
+    // Assembles what is ahead.
+    void reset(u64 seed, f64 start_distance, Seconds start_time = 0.0) noexcept;
     // A fixed sequence of segments (tests, the validator, the gallery), then
     // rests only; `seed` picks the models' variants.
     void reset_script(std::span<const SegmentIndex> script, f64 start_distance,
@@ -247,15 +258,18 @@ public:
     [[nodiscard]] const WorldSettings&       settings() const noexcept { return settings_; }
     [[nodiscard]] const Heights&             heights() const noexcept { return heights_; }
     [[nodiscard]] f64 start_distance() const noexcept { return start_distance_; }
-    // Where the plane is planned to be after `time` seconds of play, without
-    // any bump (B3): the speed curve of the flight settings.
+    // How far into the game's progression the reset put the plane (C09).
+    [[nodiscard]] Seconds start_time() const noexcept { return start_time_; }
+    // Where the plane is planned to be after `time` seconds of play since
+    // the reset, without any bump (B3): the speed curve of the flight
+    // settings, from start_time() on.
     [[nodiscard]] f64 planned_distance(Seconds time) noexcept;
 
 private:
-    void              clear(f64 start_distance, u64 seed) noexcept;
+    void              clear(f64 start_distance, u64 seed, Seconds start_time) noexcept;
     void              place_lead_in() noexcept;
     void              place_next() noexcept;
-    [[nodiscard]] i32 choose(u64 rank, f64 at) noexcept;
+    [[nodiscard]] i32 choose(Block& block, f64 at) noexcept;
     void              add_row(Block& block, Seconds time, const Cells& cells) noexcept;
     // Lays out the junction's rows before `segment` (none: a rest); returns
     // the time the segment starts at (its rows' gaps count from there).
@@ -303,8 +317,12 @@ private:
     u64                first_rank_ = 0;
     u64                count_      = 0;
 
-    u64 seed_           = 0;
-    f64 start_distance_ = 0.0;
+    u64     seed_           = 0;
+    f64     start_distance_ = 0.0;
+    Seconds start_time_     = 0.0;
+    // The distance a game flies before start_time_ (the tiers are by
+    // distance into the game until C09 T2).
+    f64 skipped_distance_ = 0.0;
 
     // The script (reset_script), if any.
     std::array<SegmentIndex, 64> script_{};

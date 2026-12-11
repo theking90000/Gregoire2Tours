@@ -178,7 +178,7 @@ World::World(const SegmentLibrary& library, const sim::ShapeTable& shapes,
 
 f64 World::planned_distance(Seconds time) noexcept {
     if (time <= 0.0) {
-        return start_distance_ + (static_cast<f64>(flight_.start_speed) * time);
+        return start_distance_ + (static_cast<f64>(flight_.speed_at(start_time_)) * time);
     }
     const auto ticks = static_cast<u64>(std::floor(time / kStep));
     if (ticks < plan_ticks_) { // back in time: plan again from the start
@@ -188,17 +188,26 @@ f64 World::planned_distance(Seconds time) noexcept {
     // As Flight::advance does: the speed after each step, times the step.
     while (plan_ticks_ < ticks) {
         ++plan_ticks_;
-        plan_distance_ +=
-            static_cast<f64>(flight_.speed_at(static_cast<Seconds>(plan_ticks_) * kStep)) * kStep;
+        plan_distance_ += static_cast<f64>(flight_.speed_at(
+                              start_time_ + (static_cast<Seconds>(plan_ticks_) * kStep))) *
+                          kStep;
     }
     const Seconds within = time - (static_cast<Seconds>(ticks) * kStep);
-    return plan_distance_ +
-           (static_cast<f64>(flight_.speed_at(static_cast<Seconds>(ticks + 1) * kStep)) * within);
+    return plan_distance_ + (static_cast<f64>(flight_.speed_at(
+                                 start_time_ + (static_cast<Seconds>(ticks + 1) * kStep))) *
+                             within);
 }
 
-void World::clear(f64 start_distance, u64 seed) noexcept {
+void World::clear(f64 start_distance, u64 seed, Seconds start_time) noexcept {
     seed_           = seed;
     start_distance_ = start_distance;
+    start_time_     = start_time;
+    // As planned_distance does, from the game's start.
+    skipped_distance_ = 0.0;
+    for (u64 tick = 1; static_cast<Seconds>(tick) * kStep <= start_time; ++tick) {
+        skipped_distance_ +=
+            static_cast<f64>(flight_.speed_at(static_cast<Seconds>(tick) * kStep)) * kStep;
+    }
     first_rank_     = 0;
     count_          = 0;
     plan_ticks_     = 0;
@@ -214,15 +223,15 @@ void World::clear(f64 start_distance, u64 seed) noexcept {
     scripted_     = false;
 }
 
-void World::reset(u64 seed, f64 start_distance) noexcept {
-    clear(start_distance, seed);
+void World::reset(u64 seed, f64 start_distance, Seconds start_time) noexcept {
+    clear(start_distance, seed, start_time);
     place_lead_in();
     advance(start_distance);
 }
 
 void World::reset_script(std::span<const SegmentIndex> script, f64 start_distance,
                          u64 seed) noexcept {
-    clear(start_distance, seed);
+    clear(start_distance, seed, 0.0);
     G2T_ASSERT(script.size() <= script_.size(), "a script of 64 segments at most");
     script_size_ = std::min(script.size(), script_.size());
     std::copy_n(script.begin(), script_size_, script_.begin());
@@ -236,7 +245,7 @@ void World::restart() noexcept {
         const std::array<SegmentIndex, 64> script = script_;
         reset_script(std::span(script).first(script_size_), start_distance_, seed_);
     } else {
-        reset(seed_, start_distance_);
+        reset(seed_, start_distance_, start_time_);
     }
 }
 
@@ -267,19 +276,27 @@ void World::place_lead_in() noexcept {
     block.obstacle_count = 0;
     block.piece_count    = 0;
     // The next block's first row comes when the lead-in is over.
-    last_row_time_ = static_cast<Seconds>(settings_.lead_in - settings_.junction_start);
-    block.end      = planned_distance(settings_.lead_in);
-    count_         = 1;
+    last_row_time_       = static_cast<Seconds>(settings_.lead_in - settings_.junction_start);
+    block.first_row_time = 0.0;
+    block.last_row_time  = last_row_time_;
+    block.tier           = 0;
+    block.hardest        = 0;
+    block.end            = planned_distance(settings_.lead_in);
+    count_               = 1;
 }
 
-i32 World::choose(u64 rank, f64 at) noexcept {
+i32 World::choose(Block& block, f64 at) noexcept {
+    const u64                      rank     = block.rank;
     const std::span<const Segment> segments = library_->segments();
     u8                             hardest  = 5;
-    for (const DifficultyStep& step : settings_.difficulty) {
+    for (usize tier = 0; tier < settings_.difficulty.size(); ++tier) {
+        const DifficultyStep& step = settings_.difficulty.at(tier);
         if (at >= step.from) {
-            hardest = step.max;
+            hardest    = step.max;
+            block.tier = static_cast<u8>(tier);
         }
     }
+    block.hardest           = hardest;
     const Seconds now       = last_row_time_ + settings_.junction_start;
     const bool    need_calm = rank == 1 || intense_run_ >= 2 ||
                               now - last_calm_time_ > static_cast<Seconds>(settings_.calm_every);
@@ -398,14 +415,17 @@ void World::place_next() noexcept {
     Block&        block = blocks_.at(rank % kRingSize);
     const Seconds t0    = last_row_time_ + settings_.junction_start;
 
-    i32 index = kNoSegment;
+    block.rank    = rank;
+    block.tier    = 0;
+    block.hardest = 5;
+    i32 index     = kNoSegment;
     if (scripted_) {
         index = rank - 1 < script_size_ ? static_cast<i32>(script_.at(static_cast<usize>(rank - 1)))
                                         : kNoSegment;
     } else if (settings_.forced_segment) {
         index = *settings_.forced_segment;
     } else {
-        index = choose(rank, planned_distance(t0) - start_distance_);
+        index = choose(block, skipped_distance_ + planned_distance(t0) - start_distance_);
     }
     const Segment* segment =
         index != kNoSegment ? &(*library_)[static_cast<SegmentIndex>(index)] : nullptr;
@@ -421,15 +441,18 @@ void World::place_next() noexcept {
     block.piece_count    = 0;
 
     // The junction (B2), then the segment's rows.
-    Seconds time = junction(block, segment);
+    Seconds time         = junction(block, segment);
+    block.first_row_time = time;
     if (segment != nullptr) {
         for (const Row& row : segment->rows) {
             time += static_cast<Seconds>(row.gap);
             add_row(block, time, row.cells);
         }
+        block.first_row_time += static_cast<Seconds>(segment->rows.front().gap);
     }
-    last_row_time_ = time;
-    block.end      = planned_distance(last_row_time_ + settings_.junction_start);
+    block.last_row_time = time;
+    last_row_time_      = time;
+    block.end           = planned_distance(last_row_time_ + settings_.junction_start);
 
     // What the next one follows.
     exit_        = segment != nullptr ? segment->exit : Portal{};
@@ -439,7 +462,10 @@ void World::place_next() noexcept {
     }
     last_intensity_ = block.intensity;
     if (index != kNoSegment) {
-        std::ranges::shift_right(recent_families_, 1);
+        // Shifted right by one (std::ranges::shift_right is not in every
+        // standard library yet).
+        std::ranges::copy_backward(recent_families_.begin(), recent_families_.end() - 1,
+                                   recent_families_.end());
         recent_families_.front() = family_of_.at(static_cast<usize>(index));
     }
     last_segment_ = index;

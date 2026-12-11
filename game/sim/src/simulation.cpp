@@ -8,11 +8,12 @@
 namespace g2t::sim {
 
 Simulation::Simulation(u64 seed, const FlightSettings& settings, f64 start_distance,
-                       Environment environment, const CollisionSettings& collision)
+                       Environment environment, const CollisionSettings& collision,
+                       Seconds start_time)
     : seed_(seed), settings_(settings), environment_(environment), collision_(collision) {
     G2T_ASSERT(environment_.ground != nullptr && environment_.obstacles != nullptr,
                "a simulation needs a ground and obstacles (kFlatGround, kNoObstacles)");
-    current_.flight = Flight::start(settings_, start_distance, *environment_.ground);
+    current_.flight = Flight::start(settings_, start_distance, *environment_.ground, start_time);
     previous_       = current_;
 }
 

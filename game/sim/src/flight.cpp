@@ -122,17 +122,19 @@ f32 FlightSettings::speed_at(Seconds flying_time) const noexcept {
     return lerp(start_speed, top_speed, anim::ease(speed_ease, ramp));
 }
 
-Flight Flight::start(const FlightSettings& settings, f64 distance, const Ground& ground) noexcept {
+Flight Flight::start(const FlightSettings& settings, f64 distance, const Ground& ground,
+                     Seconds flying_time) noexcept {
     Flight flight;
-    flight.distance = distance;
-    flight.speed    = settings.start_speed;
-    flight.x        = lane_x(flight.lane, settings.lanes);
-    flight.floor_y  = riding_height(settings, ground, flight.lane, distance);
-    flight.y        = flight.floor_y;
-    flight.sideways = at(flight.x);
-    flight.duck     = at(0.0f);
-    flight.step_up  = at(0.0f);
-    flight.impact   = at(0.0f);
+    flight.distance    = distance;
+    flight.flying_time = flying_time;
+    flight.speed       = settings.speed_at(flying_time);
+    flight.x           = lane_x(flight.lane, settings.lanes);
+    flight.floor_y     = riding_height(settings, ground, flight.lane, distance);
+    flight.y           = flight.floor_y;
+    flight.sideways    = at(flight.x);
+    flight.duck        = at(0.0f);
+    flight.step_up     = at(0.0f);
+    flight.impact      = at(0.0f);
     return flight;
 }
 

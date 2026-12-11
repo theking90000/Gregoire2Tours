@@ -81,8 +81,11 @@ public:
     // `start_distance`: where the flight begins along z, in metres. A start
     // far from the world's origin shows the rendering's precision there
     // (C01's `--start-km`). `environment`: the ground and the obstacles.
+    // `start_time`: the flight begins this far into the game's progression
+    // (C09's `--start-time=`: the speed curve and the world's tiers).
     explicit Simulation(u64 seed, const FlightSettings& settings = {}, f64 start_distance = 0.0,
-                        Environment environment = {}, const CollisionSettings& collision = {});
+                        Environment environment = {}, const CollisionSettings& collision = {},
+                        Seconds start_time = 0.0);
 
     // Queues a command for the first step that ends at or after its time.
     // Commands are expected in time order; an earlier one is treated as

@@ -63,6 +63,9 @@ struct Options {
     // The first game's world (C07, decision 11): the same seed, the same
     // world. Without it, a random one, logged to play it again.
     std::optional<u64> seed;
+    // A tuning tool (C09): each game starts this many seconds into the
+    // game's progression, its speed and its tiers included.
+    f64 start_time = 0.0;
     // The performance counter (C19), shown from the start; a three-finger
     // tap hides and shows it again.
     bool perf = false;
@@ -150,10 +153,12 @@ bool parse_capture_option(std::string_view argument, Options& options) noexcept 
 }
 
 [[nodiscard]] Options parse_options(std::span<char* const> arguments) noexcept {
-    constexpr std::string_view kStartKm = "--start-km=";
-    constexpr std::string_view kSeed    = "--seed=";
-    constexpr std::string_view kSegment = "--segment=";
-    constexpr f64              kMaxKm   = 100'000.0; // well past any real flight
+    constexpr std::string_view kStartKm   = "--start-km=";
+    constexpr std::string_view kSeed      = "--seed=";
+    constexpr std::string_view kSegment   = "--segment=";
+    constexpr std::string_view kStartTime = "--start-time=";
+    constexpr f64              kMaxKm     = 100'000.0; // well past any real flight
+    constexpr f64              kMaxTime   = 3600.0;
     Options                    options;
     // The first argument is the program.
     for (const std::string_view argument :
@@ -172,6 +177,13 @@ bool parse_capture_option(std::string_view argument, Options& options) noexcept 
             options.seed = parse_seed(argument, kSeed);
             if (!options.seed) {
                 log::warning("options: ignored {} (a whole number, or hexadecimal: 0x…)", argument);
+            }
+        } else if (argument.starts_with(kStartTime)) {
+            if (const auto time = parse_number(argument, kStartTime, 0.0, kMaxTime)) {
+                options.start_time = *time;
+            } else {
+                log::warning("options: ignored {} (seconds of flight, 0 to {:.0f})", argument,
+                             kMaxTime);
             }
         } else if (argument.starts_with(kStartKm)) {
             if (const auto km = parse_number(argument, kStartKm, 0.0, kMaxKm)) {
@@ -230,6 +242,10 @@ public:
                   seed_, seed_, seed_);
         if (options.start_km > 0.0) {
             log::info("flight: starts at {:.3f} km", options.start_km);
+        }
+        if (options.start_time > 0.0) {
+            log::info("flight: each game starts {:.1f} s into the game (speed and tiers)",
+                      options.start_time);
         }
         if (options.invincible) {
             log::info("rules: invincible, contacts are only logged");
@@ -501,7 +517,7 @@ private:
         if (!overlay) {
             return;
         }
-        std::array<std::string_view, 5> lines{};
+        std::array<std::string_view, 7> lines{};
         usize                           count = 0;
         if (perf_shown_) {
             for (const view::TextLine& line : touch_lines_) {
@@ -512,6 +528,11 @@ private:
             lines.at(count++) = kDebugHelp;
             if (!time_.normal()) {
                 lines.at(count++) = time_state();
+            }
+            if (game_ && world_) {
+                describe_progress(game_->simulation().current().flight, *world_);
+                lines.at(count++) = progress_lines_.at(0).view();
+                lines.at(count++) = progress_lines_.at(1).view();
             }
         }
         overlay->draw(perf_shown_ ? &scene.stats().live() : nullptr, std::span(lines).first(count),
@@ -546,6 +567,24 @@ private:
         touch_lines_.at(2) = view::text_line(
             "scr{} vv{} y{:.0f} foc{}{} #{}", page.scrolls, page.viewport_changes, page.scroll_y,
             touch.focus_losses, page.standalone ? " PWA" : "", frames_);
+    }
+
+    // Where the game is in its progression (C09, with --debug): the time of
+    // flight, the speed, the tier the segment under the plane was chosen in,
+    // then that segment and its difficulty.
+    void describe_progress(const sim::Flight& flight, const world::World& world) noexcept {
+        const world::Block* block = world.block_at(flight.distance);
+        progress_lines_.at(0)     = view::text_line(
+            "t {:.1f} s  {:.0f} m/s  tier {}  d<={}", flight.flying_time, flight.speed,
+            block != nullptr ? block->tier : 0, block != nullptr ? block->hardest : 0);
+        if (block == nullptr || block->segment == world::kNoSegment) {
+            progress_lines_.at(1) =
+                view::text_line("{}", block != nullptr && block->rank == 0 ? "lead-in" : "rest");
+            return;
+        }
+        const world::Segment& segment =
+            world.library()[static_cast<world::SegmentIndex>(block->segment)];
+        progress_lines_.at(1) = view::text_line("{} d{}", segment.id, segment.difficulty);
     }
 
     // The line under the debug keys' help when time is not normal.
@@ -630,7 +669,7 @@ private:
         game_.emplace(seed_, flight_settings_, *world_,
                       sim::CollisionSettings{.plane_box = shapes_->plane_box},
                       rules::RulesSettings{.invincible = options_.invincible},
-                      options_.start_km * 1000.0);
+                      options_.start_km * 1000.0, options_.start_time);
         if (!options_.screenshot.empty()) {
             // Nobody will press a key: the game starts by itself.
             static_cast<void>(game_->push({.command = sim::Command::Action, .time = 0.0}));
@@ -695,7 +734,8 @@ private:
     input::MultiTap               multi_tap_;
     input::TouchTiming            touch_timing_;
     std::array<view::TextLine, 3> touch_lines_{};
-    std::array<f64, 2>            page_worst_{}; // this window's and the previous one's
+    std::array<view::TextLine, 2> progress_lines_{}; // C09, with --debug
+    std::array<f64, 2>            page_worst_{};     // this window's and the previous one's
     Seconds                       page_window_start_ = 0.0;
     u64                           frames_     = 0; // drawn so far: a frozen screen shows a jump
     bool                          perf_shown_ = options_.perf;

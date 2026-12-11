@@ -115,17 +115,19 @@ inline constexpr usize kMaxPendingGameCommands = 64;
 class Game {
 public:
     // `environment` (the ground, the obstacles and their shapes) must
-    // outlive the game. Each game starts `start_distance` metres along.
+    // outlive the game. Each game starts `start_distance` metres along, and
+    // `start_time` seconds into the game's progression (C09's
+    // `--start-time=`: the speed curve and the world's tiers start there).
     Game(u64 seed, const sim::FlightSettings& flight, sim::Environment environment,
          const sim::CollisionSettings& collision, const RulesSettings& settings,
-         f64 start_distance = 0.0);
+         f64 start_distance = 0.0, Seconds start_time = 0.0);
     // A game in the generated world (C07): each new game resets `world` with
     // its own seed, and the world advances with the plane before each step
     // (it provides the ground, the obstacles and their shapes). `world` must
     // outlive the game.
     Game(u64 seed, const sim::FlightSettings& flight, world::World& world,
          const sim::CollisionSettings& collision, const RulesSettings& settings,
-         f64 start_distance = 0.0);
+         f64 start_distance = 0.0, Seconds start_time = 0.0);
 
     // Queues a command for the first step that ends at or after its time;
     // read in the light of the phase at that step. Returns false, dropping
@@ -167,6 +169,7 @@ private:
     sim::CollisionSettings collision_;
     RulesSettings          settings_;
     f64                    start_distance_;
+    Seconds                start_time_;
     sim::Simulation        simulation_; // this game's, replaced at each new game
     GameState              previous_;
     GameState              current_;

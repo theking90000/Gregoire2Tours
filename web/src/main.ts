@@ -47,11 +47,16 @@ const forceWebGL2 = params.has("webgl2");
 // `?seed=1234` (or `?seed=0x4d2`) plays that world again (C07);
 // `?perf=1` shows the performance counter (C19); `?debug=1` turns on the
 // debug keys (C19); `?segment=gate-carrier` plays that segment again and
-// again (C19).
+// again (C19); `?start_time=180` starts each game 180 s into the game's
+// progression, its speed and tiers included (C09).
 const gameArguments: string[] = [];
 const startKm = params.get("start_km");
 if (startKm !== null) {
   gameArguments.push(`--start-km=${startKm}`);
+}
+const startTime = params.get("start_time");
+if (startTime !== null) {
+  gameArguments.push(`--start-time=${startTime}`);
 }
 const seed = params.get("seed");
 if (seed !== null) {

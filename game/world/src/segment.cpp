@@ -475,7 +475,44 @@ std::expected<void, Error> check_rows(Segment& segment, std::string_view where, 
 
     segment.entry = portal(rows.front());
     segment.exit  = portal(rows.back());
+    segment.types = types_of(rows);
     return {};
+}
+
+ObstacleTypes types_of(const Cell& cell) noexcept {
+    ObstacleTypes types = 0;
+    switch (cell.surface) {
+    case Surface::Roof:
+    case Surface::Ramp: types |= type_bit(ObstacleType::Roof); break;
+    case Surface::LowStep:
+    case Surface::HighStep:
+    case Surface::TopStep: types |= type_bit(ObstacleType::Stairs); break;
+    case Surface::Tower: types |= type_bit(ObstacleType::Tower); break;
+    case Surface::Floor: break;
+    }
+    switch (cell.thing) {
+    case Thing::None: break;
+    case Thing::Tower: types |= type_bit(ObstacleType::Tower); break;
+    case Thing::Mast: types |= type_bit(ObstacleType::Mast); break;
+    case Thing::WaterTank: types |= type_bit(ObstacleType::WaterTank); break;
+    case Thing::Helicopter: types |= type_bit(ObstacleType::Helicopter); break;
+    case Thing::LoadedHelicopter: types |= type_bit(ObstacleType::LoadedHelicopter); break;
+    case Thing::CraneJib: types |= type_bit(ObstacleType::Crane); break;
+    case Thing::Skybridge: types |= type_bit(ObstacleType::Skybridge); break;
+    case Thing::LowScaffold: types |= type_bit(ObstacleType::LowScaffold); break;
+    case Thing::HighScaffold: types |= type_bit(ObstacleType::HighScaffold); break;
+    }
+    return types;
+}
+
+ObstacleTypes types_of(std::span<const Row> rows) noexcept {
+    ObstacleTypes types = 0;
+    for (const Row& row : rows) {
+        for (const Cell& cell : row.cells) {
+            types |= types_of(cell);
+        }
+    }
+    return types;
 }
 
 std::expected<SegmentLibrary, Error> SegmentLibrary::parse(std::string_view           json,
@@ -651,6 +688,15 @@ std::string_view name(Intensity intensity) noexcept {
 
 std::string_view name(Reaction reaction) noexcept {
     return kReactionNames.at(static_cast<usize>(reaction));
+}
+
+std::string_view name(ObstacleType type) noexcept {
+    constexpr std::array<std::string_view, kObstacleTypeCount> kNames{
+        "tower",  "mast",      "water-tank",   "helicopter",    "loaded-helicopter",
+        "crane",  "skybridge", "low-scaffold", "high-scaffold", "roof",
+        "stairs",
+    };
+    return kNames.at(static_cast<usize>(type));
 }
 
 char lane_letter(i32 lane) noexcept {

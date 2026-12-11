@@ -4,7 +4,10 @@
 // the layouts to build/world/segments-report.json for the gallery's board.
 //
 //     world-check [--root DIR] [--segments PATH] [--seeds N] [--first-seed K] [--seconds S]
-//                 [--threads T] [--samples N] [--report PATH]
+//                 [--threads T] [--samples N] [--report PATH] [--progress-seconds S]
+//
+// Then the progression report (C09): the same seeds assembled over
+// `--progress-seconds` (8 min) of play, minute by minute (no search).
 //
 // Exit code 1 when a segment or a seed has no way through (or the replay
 // disagrees with the search), 2 when the inputs cannot be read.
@@ -18,6 +21,8 @@
 #include <g2t/world/world.hpp>
 
 #include "json_writer.hpp"
+#include "parallel.hpp"
+#include "progression.hpp"
 
 #include <algorithm>
 #include <array>
@@ -58,12 +63,13 @@ struct Options {
     std::string root     = ".";
     std::string segments = "assets/world/segments.json";
     // Not under assets/: the report is for the gallery, never shipped.
-    std::string report  = "build/world/segments-report.json";
-    u64         seeds   = 2000;
-    u64         first   = 1;
-    f64         seconds = 180.0;
-    u32         threads = 0; // 0: one per core
-    u64         samples = 3; // seeds laid out in the report for the gallery
+    std::string report           = "build/world/segments-report.json";
+    u64         seeds            = 2000;
+    u64         first            = 1;
+    f64         seconds          = 180.0;
+    u32         threads          = 0;     // 0: one per core
+    u64         samples          = 3;     // seeds laid out in the report for the gallery
+    f64         progress_seconds = 480.0; // the progression report's games (C09)
 };
 
 [[nodiscard]] std::optional<Options> read_options(std::span<char*> args) {
@@ -91,6 +97,8 @@ struct Options {
             options.threads = static_cast<u32>(std::strtoul(value.c_str(), nullptr, 10));
         } else if (name == "--samples") {
             options.samples = std::strtoull(value.c_str(), nullptr, 10);
+        } else if (name == "--progress-seconds") {
+            options.progress_seconds = std::strtod(value.c_str(), nullptr);
         } else {
             std::println(stderr, "world-check: unknown option {}", name);
             return std::nullopt;
@@ -118,22 +126,7 @@ struct Options {
     return text.str();
 }
 
-// Runs `work(i)` for i in [0, count) on `threads` threads.
-template <typename Work>
-void in_parallel(usize count, u32 threads, Work work) {
-    std::atomic<usize>       next{0};
-    std::vector<std::thread> pool;
-    for (u32 t = 0; t < std::min<usize>(threads, std::max<usize>(count, 1)); ++t) {
-        pool.emplace_back([&] {
-            for (usize i = next++; i < count; i = next++) {
-                work(i);
-            }
-        });
-    }
-    for (std::thread& thread : pool) {
-        thread.join();
-    }
-}
+using tools::in_parallel;
 
 [[nodiscard]] f64 seconds_since(std::chrono::steady_clock::time_point start) {
     return std::chrono::duration<f64>(std::chrono::steady_clock::now() - start).count();
@@ -755,6 +748,16 @@ int main(int argc, char** argv) {
     in_parallel(samples.size(), options->threads,
                 [&](usize i) { samples[i] = sample_seed(*inputs, options->first + i, 60.0); });
 
+    const tools::Progression progression = tools::measure_progression(
+        library, inputs->shapes.table, sim::FlightSettings{}, world::WorldSettings{},
+        {
+            .first        = options->first,
+            .seeds        = options->seeds,
+            .seconds      = options->progress_seconds,
+            .threads      = options->threads,
+            .plateau_from = std::max(0.0, options->progress_seconds - 120.0),
+        });
+
     tools::JsonWriter json;
     json.open('{').key("version").integer(1);
     json.key("speeds").open('[').number(kSpeeds[0]).number(kSpeeds[1]).close();
@@ -765,6 +768,7 @@ int main(int argc, char** argv) {
     json.close();
     write_lot(json, library);
     write_seeds(json, *inputs, *options, run, samples);
+    tools::write_progression(json, progression);
     json.close();
     if (!write_report(resolve(*options, options->report), json.str())) {
         return 2;
@@ -780,6 +784,7 @@ int main(int argc, char** argv) {
             std::println("{} {}: {}", ok ? "alert" : "BLOCKED", library.segments()[i].id, alert);
         }
     }
+    tools::print_progression(progression);
     for (const SeedFailure& failure : run.failures) {
         std::println("BLOCKED seed {}: {}", failure.seed, failure.reason);
     }
