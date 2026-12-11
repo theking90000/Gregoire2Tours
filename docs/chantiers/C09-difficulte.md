@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| En cours | J2 | C07 (monde, tronçons, validateur), C08 (obstacles `P`, `s`, `S`), C19 (outils de debug) |
+| Terminé | J2 | C07 (monde, tronçons, validateur), C08 (obstacles `P`, `s`, `S`), C19 (outils de debug) |
 
 ## Objectif
 
@@ -825,3 +825,9 @@ densité »).
   tempo, `lead`, paires) ; `AGENT.md` ; ROADMAP §4 (ce que C09 laisse aux suivants)
   et §7 (estimation de difficulté sensible au chemin). Reste : la clôture par le
   chef de projet. Piège : aucun.
+- 2026-12-11 — T8 vérifiée par le chef de projet (`just test` passe). **Chantier
+  terminé**, à la demande de l'utilisateur (« clôture C09 »). Reste pour la suite :
+  mémoire des présentations vues (C14), pièces dans les respirations (C11), estimation
+  de difficulté sensible au chemin du validateur (ROADMAP §7), écart de 1,0 s au
+  plateau limité par la classe des tronçons (aller plus serré = écrire d'autres
+  tronçons).
