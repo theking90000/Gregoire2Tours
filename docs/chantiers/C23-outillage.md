@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Planifié | transverse (avant J3) | C07, C09 (`world-check`), C16 (`just smoke`) |
+| En cours | transverse (avant J3) | C07, C09 (`world-check`), C16 (`just smoke`) |
 
 ## Objectif
 
@@ -114,3 +114,4 @@ Validées par l'utilisateur le 2026-12-11.
 - 2026-12-11 — Fiche écrite par le chef de projet (statut `Brouillon`) à la demande
   de l'utilisateur, après C16 ; mesures de départ ci-dessus.
 - 2026-12-11 — Fiche **validée par l'utilisateur** (statut `Planifié`).
+- 2026-12-11 — Chantier démarré (statut `En cours`) par un sous-agent : T1 à T4, pause avant validation.
