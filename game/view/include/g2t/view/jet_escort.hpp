@@ -18,12 +18,12 @@ enum class EscortStage : u8 {
     Arriving, // from behind the camera into their places
     Present,  // beside the plane, following it
     Leaving,  // falling back, out of the picture
-    Capture,  // the second bump (C10 T4 animates it; for now, Present)
+    Capture,  // the second bump: they close in on the plane, which surrenders
 };
 
 struct EscortFrame {
     EscortStage stage = EscortStage::Present;
-    // How far Arriving or Leaving has played out, 0 to 1 (blended).
+    // How far Arriving, Leaving or Capture has played out, 0 to 1 (blended).
     f32 progress = 0.0f;
 };
 
@@ -74,7 +74,38 @@ struct JetEscortSettings {
     f32 sway_period     = 2.8f; // s
     f32 shift_every     = 2.5f; // s
     f32 shift_frequency = 0.5f; // Hz
+
+    // The capture (decision 3): the jets come forward level with the plane
+    // and close in on either side, `capture_squeeze` metres nearer than
+    // their place, a little above its wings, in the first `capture_reach`
+    // of the capture, then hold it there.
+    f32 capture_squeeze = 3.0f;
+    f32 capture_above   = 4.0f;
+    f32 capture_back    = 4.0f;
+    f32 capture_reach   = 0.6f;
+    // The plane surrenders: it slows down from its speed to a stop in
+    // `surrender_glide` seconds (gliding speed × glide / 2 metres), and over
+    // `surrender_time` (≈ the rules' crash_time) sinks `surrender_sink`
+    // metres under its riding height, its nose a little down, its wings
+    // levelled.
+    f32 surrender_glide = 0.8f; // s
+    f32 surrender_time  = 1.5f; // s
+    f32 surrender_sink  = 7.0f;
+    f32 surrender_pitch = radians(-6.0f);
 };
+
+// Where the plane is taken by its surrender, `time` seconds into it.
+struct Surrender {
+    f32 forward = 0.0f; // metres glided on along the run
+    f32 sink    = 0.0f; // metres down
+    f32 pitch   = 0.0f; // added to the plane's (nose down < 0)
+    f32 level   = 0.0f; // 0 to 1: how far its wings are levelled
+};
+
+// `speed`: the plane's when it was caught (m/s); `above_riding`: how high
+// it is over its riding height (sim::Flight's y - floor_y; > 0 in a jump).
+[[nodiscard]] Surrender surrender(f32 time, f32 speed, f32 above_riding,
+                                  const JetEscortSettings& settings = {}) noexcept;
 
 // A jet's centre in the world and its rotation (models face +z).
 struct JetPose {
@@ -118,6 +149,7 @@ private:
     };
 
     [[nodiscard]] Vec3 formation(usize jet) const noexcept;
+    [[nodiscard]] Vec3 capture(usize jet) const noexcept;
     void               start(Vec3d plane, f64 eye_z) noexcept;
     void               begin_stage(EscortStage stage) noexcept;
     void               maneuver(f32 dt) noexcept;

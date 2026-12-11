@@ -534,6 +534,7 @@ private:
                     .frame_time = interval,
                     .now        = now,
                     .crash      = crash_progress(game, anim::StateBlend{clock_.alpha()}),
+                    .ended      = ended_time(game, anim::StateBlend{clock_.alpha()}),
                     .escort     = escort_frame(game, anim::StateBlend{clock_.alpha()}),
                 });
         }
@@ -1034,9 +1035,31 @@ private:
                 .stage    = view::EscortStage::Leaving,
                 .progress = static_cast<f32>(played / settings.chase_leave),
             };
-        case rules::Chase::Capture: return view::EscortFrame{.stage = view::EscortStage::Capture};
+        case rules::Chase::Capture:
+            return view::EscortFrame{
+                .stage    = view::EscortStage::Capture,
+                .progress = static_cast<f32>(played / settings.crash_time),
+            };
         }
         return std::nullopt;
+    }
+
+    // How long the game has been over, for the view's animations (C10).
+    [[nodiscard]] static Seconds ended_time(const rules::Game& game,
+                                            anim::StateBlend   blend) noexcept {
+        const rules::GameState& state    = game.state();
+        const rules::GameState& previous = game.previous();
+        if (state.phase != rules::Phase::Crashing && state.phase != rules::Phase::Over) {
+            return 0.0;
+        }
+        // Over starts once crash_time has played: its time follows on.
+        const auto since = [&](const rules::GameState& at) {
+            return at.phase == rules::Phase::Over ? game.settings().crash_time + at.phase_time
+                                                  : at.phase_time;
+        };
+        const bool ended_before =
+            previous.phase == rules::Phase::Crashing || previous.phase == rules::Phase::Over;
+        return ended_before ? blend(since(previous), since(state)) : since(state);
     }
 
     // The crash animation's progress for the view.

@@ -743,3 +743,30 @@ TEST_CASE("rules: a game replayed gives the same chase") {
     CHECK(seen(Chase::Capture));
     CHECK(a.back().first == Chase::Capture);
 }
+
+TEST_CASE("rules: a crash while the jets are there: they fall back, the crash stays a crash") {
+    using rules::Chase;
+    constexpr rules::RulesSettings kSettings{};
+    Course                         course;
+    course.place(kBlock, 1, 1000.0); // ahead in lane 1
+    rules::Game game = make_game(course);
+    play(game, {{.command = Command::Action, .time = 0.0}}, 1.0);
+    game.bump_now();
+    play(game, {}, 2.0);
+    REQUIRE(game.state().chase == Chase::Present);
+    while (game.state().phase == Phase::Flying) {
+        game.step(kStep);
+    }
+    CHECK(game.state().ending == Ending::Crash);
+    CHECK(game.state().chase == Chase::Leaving);
+    CHECK(game.state().chase_time == 0.0);
+    play(game, {}, kSettings.chase_leave - 0.1);
+    CHECK(game.state().chase == Chase::Leaving);
+    play(game, {}, 0.2);
+    CHECK(game.state().chase == Chase::Absent);
+    while (game.state().phase == Phase::Crashing) {
+        game.step(kStep);
+    }
+    CHECK(game.state().phase == Phase::Over);
+    CHECK(game.state().chase == Chase::Absent);
+}

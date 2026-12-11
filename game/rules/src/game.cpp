@@ -88,9 +88,7 @@ void Game::step(Seconds dt) noexcept {
     case Phase::Crashing:
         if (!current_.paused) {
             current_.phase_time += dt;
-            if (current_.chase == Chase::Capture) {
-                current_.chase_time += dt;
-            }
+            after_end_chase(dt);
             if (current_.phase_time >= settings_.crash_time) {
                 current_.phase      = Phase::Over;
                 current_.phase_time = 0.0;
@@ -99,10 +97,21 @@ void Game::step(Seconds dt) noexcept {
         break;
     case Phase::Over:
         current_.phase_time += dt;
-        if (current_.chase == Chase::Capture) {
-            current_.chase_time += dt;
-        }
+        after_end_chase(dt);
         break;
+    }
+}
+
+void Game::after_end_chase(Seconds dt) noexcept {
+    if (current_.chase == Chase::Absent) {
+        return;
+    }
+    current_.chase_time += dt;
+    // Jets that saw a crash fall back as after a clean flight.
+    if (current_.chase == Chase::Leaving && current_.chase_time >= settings_.chase_leave) {
+        current_.chase      = Chase::Absent;
+        current_.chase_time = 0.0;
+        log::info("rules: chase {}", name(current_.chase));
     }
 }
 
@@ -292,6 +301,11 @@ void Game::end(Ending ending, const sim::Contact* contact) noexcept {
         // The jets catch the plane (C10, decision 3).
         current_.chase      = Chase::Capture;
         current_.chase_time = 0.0;
+    } else if (current_.chase == Chase::Arriving || current_.chase == Chase::Present) {
+        // A crash while they are there: they fall back (from where they are).
+        current_.chase      = Chase::Leaving;
+        current_.chase_time = 0.0;
+        log::info("rules: chase {}", name(current_.chase));
     }
     if (contact != nullptr) {
         log_contact(*contact, ending == Ending::Bumps ? "second bump" : "crash");

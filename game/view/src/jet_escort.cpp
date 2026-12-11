@@ -33,6 +33,28 @@ Vec3 JetEscort::formation(usize jet) const noexcept {
     return mirrored({side_, settings_.above, -settings_.back}, jet);
 }
 
+Vec3 JetEscort::capture(usize jet) const noexcept {
+    return mirrored(
+        {side_ - settings_.capture_squeeze, settings_.capture_above, -settings_.capture_back}, jet);
+}
+
+Surrender surrender(f32 time, f32 speed, f32 above_riding,
+                    const JetEscortSettings& settings) noexcept {
+    // Quad-out leaves at twice its mean rate: at `speed`, the plane's own.
+    const f32 glide = settings.surrender_glide;
+    const f32 slowed =
+        glide > 0.0f ? anim::ease(anim::Ease::QuadOut, saturate(time / glide)) : 1.0f;
+    const f32 down = anim::ease(
+        anim::Ease::SineInOut,
+        settings.surrender_time > 0.0f ? saturate(time / settings.surrender_time) : 1.0f);
+    return {
+        .forward = 0.5f * speed * glide * slowed,
+        .sink    = std::fmax(above_riding + settings.surrender_sink, 0.0f) * down,
+        .pitch   = settings.surrender_pitch * down,
+        .level   = down,
+    };
+}
+
 void JetEscort::start(Vec3d plane, f64 eye_z) noexcept {
     follow_ = {
         .value         = {static_cast<f32>(plane.x), static_cast<f32>(plane.y)},
@@ -72,6 +94,14 @@ void JetEscort::begin_stage(EscortStage stage) noexcept {
 
 void JetEscort::maneuver(f32 dt) noexcept {
     time_ += dt;
+    if (stage_ == EscortStage::Capture) {
+        // Holding the plane: no more shifting about.
+        for (Jet& jet : state_) {
+            jet.shift.target = {};
+            jet.shift.update(dt);
+        }
+        return;
+    }
     // In turns, one jet shifts its place.
     while (settings_.shift_every > 0.0f &&
            time_ >= settings_.shift_every * static_cast<f32>(shifts_ + 1)) {
@@ -119,8 +149,14 @@ void JetEscort::update(Vec3d plane, f64 eye_z, f32 portrait,
         case EscortStage::Arriving:
             jet.place = lerp(jet.from, formation(i), anim::ease(anim::Ease::CubicOut, progress));
             break;
-        case EscortStage::Present:
-        case EscortStage::Capture: jet.place = formation(i); break;
+        case EscortStage::Present: jet.place = formation(i); break;
+        case EscortStage::Capture: {
+            const f32 reach = settings_.capture_reach > 0.0f
+                                  ? saturate(progress / settings_.capture_reach)
+                                  : 1.0f;
+            jet.place       = lerp(jet.from, capture(i), anim::ease(anim::Ease::SineInOut, reach));
+            break;
+        }
         case EscortStage::Leaving: {
             const Vec3 away = mirrored(
                 {

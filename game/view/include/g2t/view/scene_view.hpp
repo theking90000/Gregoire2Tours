@@ -36,6 +36,10 @@ struct FrameContext {
     // How far the crash has played out (C06), 0 to 1, blended; 1 once the
     // game is over. Nullopt while the plane flies.
     std::optional<f32> crash;
+    // How long the game has been over (C10): crashing, then over, blended;
+    // 0 while it flies. The animations go on on it once the simulation has
+    // stopped (the jets' capture, their falling back), frozen by a pause.
+    Seconds ended = 0.0;
     // The fighter jets' chase (C10), from the rules: nullopt while absent.
     std::optional<EscortFrame> escort;
 };
@@ -47,7 +51,8 @@ inline constexpr AssetId kPlaneModel = asset_id("plane.airliner");
 inline constexpr AssetId kChaserModel = asset_id("plane.chaser");
 
 // The crash (C06, provisional until C18's effects): the plane dives nose
-// down, rolls and sinks towards the floor, then stops.
+// down, rolls and sinks towards the floor, then stops. Not for the end of
+// two bumps: the plane then surrenders to the jets (C10, `surrender`).
 struct CrashSettings {
     f32 pitch    = radians(-40.0f); // nose down
     f32 bank     = radians(30.0f);

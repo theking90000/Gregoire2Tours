@@ -219,3 +219,97 @@ TEST_CASE("jet escort: both jets in the picture, wide and upright, in every lane
         }
     }
 }
+
+TEST_CASE("jet escort: the capture, level with the plane and closer, both in the picture") {
+    constexpr sim::FlightSettings kFlight{};
+    struct Screen {
+        const char* name   = "";
+        f32         aspect = 1.0f;
+        Rect        safe;
+    };
+    const Screen screens[] = {
+        {"landscape", 16.0f / 9.0f, kUnitRect},
+        {"portrait", 0.46f, {.min = {0.0f, 0.06f}, .max = {1.0f, 0.96f}}},
+    };
+    for (const Screen& screen : screens) {
+        CAPTURE(std::string_view{screen.name});
+        const f32          portrait = view::portrait_amount(screen.aspect);
+        view::RunnerCamera camera;
+        view::JetEscort    escort;
+        f64                time = 0.0;
+        view::CameraRig    rig;
+        const auto         frame = [&](EscortStage stage, f32 progress, Vec3d plane) {
+            rig = camera.update(plane, kFlight.lanes.ground_height, 0.5f, kDt, screen.aspect,
+                                screen.safe, 1400.0f, kFlight.lanes);
+            escort.update(plane, rig.eye.z, portrait,
+                          EscortFrame{.stage = stage, .progress = progress}, kDt);
+        };
+        for (int i = 0; i < 3 * 60; ++i) {
+            time += kDt;
+            frame(i < 72 ? EscortStage::Arriving : EscortStage::Present,
+                  static_cast<f32>(i + 1) / 72.0f, plane_at(time));
+        }
+        // The capture: the plane slows down and sinks (the view's surrender).
+        const Vec3d caught = plane_at(time);
+        Vec3d       plane  = caught;
+        for (int i = 0; i < 90; ++i) {
+            const f32  t     = static_cast<f32>(i + 1) * kDt;
+            const auto taken = view::surrender(t, static_cast<f32>(kSpeed), 0.0f);
+            plane            = {
+                caught.x,
+                caught.y - static_cast<f64>(taken.sink),
+                caught.z + static_cast<f64>(taken.forward),
+            };
+            frame(EscortStage::Capture, t / 1.5f, plane);
+        }
+        const f32  side = lerp(kSettings.side, kSettings.portrait_side, portrait);
+        const Mat4 vp   = rig.camera.view_projection(ClipDepth::ZeroToOne);
+        for (usize jet = 0; jet < view::JetEscort::kJets; ++jet) {
+            CAPTURE(jet);
+            const Vec3d p = escort.jets().at(jet).position;
+            const Vec3  at{
+                static_cast<f32>(p.x - plane.x),
+                static_cast<f32>(p.y - plane.y),
+                static_cast<f32>(p.z - plane.z),
+            };
+            // Closer than their place, level with the plane, a little above.
+            CHECK(std::fabs(at.x) ==
+                  doctest::Approx(side - kSettings.capture_squeeze).epsilon(0.1));
+            CHECK(at.y == doctest::Approx(kSettings.capture_above).epsilon(0.5));
+            CHECK(at.z == doctest::Approx(-kSettings.capture_back).epsilon(0.5));
+            for (const f64 out : {0.0, 8.0}) {
+                CAPTURE(out);
+                const Vec3d point{p.x + (jet == 0 ? out : -out), p.y, p.z};
+                const Vec2  seen =
+                    gfx::project(vp, relative_to(point, rig.eye)).value_or(Vec2{-1.0f, -1.0f});
+                CHECK(seen.x > 0.0f);
+                CHECK(seen.x < 1.0f);
+                CHECK(seen.y > 0.0f);
+                CHECK(seen.y < 1.0f);
+            }
+        }
+    }
+}
+
+TEST_CASE("jet escort: the plane's surrender slows it to a stop and lets it sink") {
+    constexpr f32 kAt   = 250.0f; // m/s
+    const auto    start = view::surrender(0.0f, kAt, 0.0f);
+    CHECK(start.forward == 0.0f);
+    CHECK(start.sink == 0.0f);
+    // It leaves at its own speed...
+    const f32 dt = 0.001f;
+    CHECK(view::surrender(dt, kAt, 0.0f).forward / dt == doctest::Approx(kAt).epsilon(0.01));
+    // ...and stops after the glide.
+    const f32 glide = kSettings.surrender_glide;
+    CHECK(view::surrender(glide, kAt, 0.0f).forward == doctest::Approx(0.5f * kAt * glide));
+    CHECK(view::surrender(glide + 1.0f, kAt, 0.0f).forward ==
+          view::surrender(glide, kAt, 0.0f).forward);
+    // Down under its riding height, the nose a little down, wings level.
+    const auto end = view::surrender(kSettings.surrender_time, kAt, 0.0f);
+    CHECK(end.sink == doctest::Approx(kSettings.surrender_sink));
+    CHECK(end.pitch == doctest::Approx(kSettings.surrender_pitch));
+    CHECK(end.level == doctest::Approx(1.0f));
+    // Caught in a jump: down to the same height.
+    CHECK(view::surrender(kSettings.surrender_time, kAt, 10.0f).sink ==
+          doctest::Approx(kSettings.surrender_sink + 10.0f));
+}

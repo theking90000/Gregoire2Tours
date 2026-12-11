@@ -44,6 +44,7 @@ enum class Ending : u8 {
 //   Absent --bump--> Arriving --chase_arrival--> Present --bump_window closes--> Leaving
 //     ^                 |                           |                              |
 //     |                 +------- 2nd close bump ----+--> Capture (Crashing, Over)  |
+//     |                 +------- crash -------------+--> Leaving ------------------+
 //     +-------------------------------- chase_leave -------------------------------+
 //
 // The window counts from the bump: arriving is part of it. A bump while
@@ -119,7 +120,9 @@ struct GameState {
 
     // The chase (C10): its phase, and how long it has been in it (not
     // while paused). Derived from the last bump and the play time while
-    // flying; Capture from the end of the game on, until the next game.
+    // flying; once the game has ended, Capture (two bumps) until the next
+    // game, or, after a crash while the jets were there, Leaving then
+    // Absent.
     Chase   chase      = Chase::Absent;
     Seconds chase_time = 0.0;
 
@@ -197,6 +200,7 @@ private:
     void judge(const sim::Contact& contact) noexcept;
     void bump(const sim::Contact* contact) noexcept;
     void follow_chase(Seconds now) noexcept;
+    void after_end_chase(Seconds dt) noexcept;
     void end(Ending ending, const sim::Contact* contact) noexcept;
 
     u64                    first_seed_;

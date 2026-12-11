@@ -102,6 +102,18 @@ Validées par l'utilisateur le 2026-12-11.
     l'avion de ligne sous l'aile du jet) ; vus de derrière, les jets passent devant
     les bouts d'ailes de l'avion. En portrait, les deux jets restent dans l'image.
     Position en jeu à régler en T3.
+13. **En portrait, jets à 17 m sur le côté** au lieu de 24 m (`portrait_side`), sinon
+    leurs bouts d'ailes sortent de l'image (T3, **validé par l'utilisateur le
+    2026-12-12**).
+14. **L'arrivée (1,2 s) est comprise dans la fenêtre de 8 s** : les jets sont là
+    exactement pendant `bump_window`, comptée depuis le heurt (T3, **validé par
+    l'utilisateur le 2026-12-12**).
+15. **Avec `--invincible`, un second heurt rapproché relance la fenêtre** au lieu de
+    finir la partie (heurts de debug ; T3, **validé par l'utilisateur le
+    2026-12-12**).
+16. **Les jets montent au-dessus des obstacles des couloirs voisins** quand un
+    obstacle arrive, au lieu de les traverser (demandé par l'utilisateur le
+    2026-12-12, à faire en T5).
 
 ## Interfaces
 
@@ -174,7 +186,28 @@ Validées par l'utilisateur le 2026-12-11.
   et `chase_time` (mélangés comme le crash). `view::kChaserModel` (`plane.chaser`, à
   côté de `kPlaneModel`) : tant que le vrai modèle n'est pas arrivé (silhouette), les
   jets ne sont pas dessinés. Ils ont le contour vif de l'avion et des obstacles et
-  portent une ombre. En `Capture`, ils restent à leur place pour l'instant (T4).
+  portent une ombre.
+- **Capture** (T4, décision 3) : au second heurt rapproché (`EscortStage::Capture`,
+  `progress` = `chase_time / crash_time`), les jets quittent leur place et viennent à
+  hauteur de l'avion, plus serrés : `capture_squeeze` 3 m plus près que leur place
+  (21 m en paysage, 14 m en portrait), `capture_above` 4 m au-dessus,
+  `capture_back` 4 m en retrait, atteint dans les premiers `capture_reach` (60 %) de
+  la capture (courbe `SineInOut`), sans plus de décalages. L'avion « se rend » :
+  `view::surrender(temps, vitesse, au-dessus du vol)` → `Surrender { forward, sink,
+  pitch, level }` : il continue sur sa lancée en ralentissant jusqu'à l'arrêt en
+  `surrender_glide` (0,8 s, d'abord à sa vitesse, `QuadOut` : environ 100 m à 250
+  m/s), descend de `surrender_sink` (7 m) sous sa hauteur de vol en
+  `surrender_time` (1,5 s, `SineInOut`), le nez un peu bas (`surrender_pitch` −6°),
+  les ailes remises à plat ; caméra et jets le suivent. Réglages dans
+  `JetEscortSettings`. Le crash de face garde sa plongée (`CrashSettings`). Si le
+  modèle du jet n'est pas arrivé, l'avion se rend seul (même mouvement, lisible).
+  Fin de partie et relance inchangées (`crash_time`, `restart_guard`).
+- **Temps des animations après la fin** : `view::FrameContext::ended` (secondes
+  depuis la fin de partie, `Crashing` puis `Over`, mélangées ; 0 en vol), rempli par
+  l'app : la scène anime avec `temps de vol + ended`, donc ressorts (avion, caméra,
+  jets) et mouvements continuent après l'arrêt de la simulation, et se figent en
+  pause. Effet de bord sur le crash de face : ses ressorts (attitude, caméra)
+  finissent de se poser au lieu de se figer net.
 - **Provoquer un heurt** (T3, C19) : touche **`B`** avec `--debug` / `?debug=1`
   (aide : `… T segments  B bump`) ; option `--bump-at=3` ou `--bump-at=3,6` (secondes
   de vol de chaque partie, dans l'ordre, 8 au plus), `?bump_at=3,6` sur le web. Deux
@@ -184,8 +217,10 @@ Validées par l'utilisateur le 2026-12-11.
 - **Capture d'écran** : `--after=` compte maintenant le temps de la partie (et non
   plus le vol) : une capture après la fin de partie (crash, capture par les jets)
   est possible ; identique tant que l'avion vole (la partie démarre seule).
-- **Fin par un crash** (de face) pendant que les jets sont là : la poursuite reste
-  figée dans sa phase (les jets restent) ; à revoir en T4 si besoin.
+- **Fin par un crash** (de face) pendant que les jets sont là (`Arriving` ou
+  `Present`) : ils décrochent (`Leaving` depuis le crash, `chase_leave`, puis `Absent`,
+  pendant `Crashing` et `Over`) ; s'ils partaient déjà, ils finissent de partir (T4,
+  **à confirmer par l'utilisateur**).
 
 ## Tâches
 
@@ -203,10 +238,12 @@ Validées par l'utilisateur le 2026-12-11.
   un heurt. *(critère : visible dans `just dev` et `just web` ; captures)*
 - ⏸ Pause : validation par l'utilisateur (il provoque des heurts et regarde les jets
   arriver, le suivre, puis décrocher).
-- [ ] T4 — **Capture** : animation du second heurt (décision 3), puis fin de partie
+- [x] T4 — **Capture** : animation du second heurt (décision 3), puis fin de partie
   et relance comme aujourd'hui. *(critère : visible, relance inchangée)*
 - [ ] T5 — **Réglages et documentation** : durées et placement ajustés avec
-  l'utilisateur, Interfaces, AGENT.md si un outil réutilisable est ajouté.
+  l'utilisateur ; **les jets montent au-dessus des obstacles des couloirs voisins
+  quand un obstacle arrive** (décision 16, demandé par l'utilisateur le 2026-12-12) ;
+  Interfaces, AGENT.md si un outil réutilisable est ajouté.
 - ⏸ Pause : validation finale par l'utilisateur.
 
 ## Critères de fin
@@ -227,12 +264,13 @@ Validées par l'utilisateur le 2026-12-11.
 - **Constaté en T3** : les jets traversent ce qui dépasse dans les couloirs voisins
   (ex. la flèche d'une grue, seed 1 vers 7 s de vol : capture
   `landscape-7.png`), comme prévu sans collisions. Pas corrigé (à juger par
-  l'utilisateur à la pause). Possible aussi : un bout d'aile de l'avion très incliné
+  l'utilisateur à la pause). Décision de l'utilisateur (2026-12-12) : les faire
+  monter au-dessus quand un obstacle arrive, en T5 (décision 16). Possible aussi : un bout d'aile de l'avion très incliné
   (35°) qui frôle un jet pendant un changement de couloir (retard borné, non vu en
   capture).
 - **Portrait** : à 24 m, les bouts d'ailes extérieurs sortent de l'image en portrait
   (calcul sur la vraie caméra, test) : rapprochés à 17 m en portrait
-  (`portrait_side`, à confirmer). Pas de capture en portrait : aucune option de
+  (`portrait_side`, décision 13, validée le 2026-12-12). Pas de capture en portrait : aucune option de
   taille de fenêtre en natif.
 - **Fenêtre de 8 s** : peut paraître longue avec un jet à l'écran ; réglable en T5
   (ça change aussi la règle des deux heurts, donc à décider avec l'utilisateur).
@@ -283,3 +321,16 @@ Validées par l'utilisateur le 2026-12-11.
   partie : une capture demandée après une fin ne venait jamais et le jeu restait
   ouvert (corrigé : temps de la partie) ; les jets traversent les obstacles des
   couloirs voisins (grue) ; pas de capture en portrait en natif.
+- 2026-12-12 — Validé par l'utilisateur : T2 et T3 (rendu des jets en jeu), décisions
+  13 à 15 ; jets au-dessus des obstacles voisins demandés pour T5 (décision 16).
+- 2026-12-12 — **T4 faite** : capture au second heurt (jets serrés à hauteur de
+  l'avion, l'avion ralentit et descend, escorté), `view::surrender`,
+  `FrameContext::ended` (animations après la fin de partie) ; crash de face pendant
+  que les jets sont là : ils décrochent (à confirmer). Tests : règles (crash avec les
+  jets), vue (place de capture dans l'image en paysage et portrait, glissade et
+  descente). Captures paysage à 5,0 / 5,3 / 5,6 / 6,0 / 6,6 s (`--bump-at=3,5`).
+  Reste : T5 (réglages, jets au-dessus des obstacles voisins). Pièges : pendant la
+  fin de partie la simulation ne tourne plus, et toutes les animations de la vue
+  (réglées sur le temps de vol) se figeaient : d'où `ended`. En capture, un jet peut
+  traverser une grue du couloir voisin (T5) ; à 21 m, l'aile d'un jet passe juste
+  au-dessus du bout d'aile de l'avion (à juger, `capture_squeeze`).

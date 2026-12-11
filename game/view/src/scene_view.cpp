@@ -123,7 +123,7 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
 
     // Where the simulation says the plane is (C05, decision 1).
     const sim::Flight& flight = current.flight;
-    const Vec3d        plane{
+    Vec3d              plane{
         blend(previous.flight.x, flight.x),
         blend(previous.flight.y, flight.y),
         blend(previous.flight.distance, flight.distance),
@@ -133,8 +133,9 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
                                            flight.speed_factor(simulation.settings()));
     const sim::Lanes& lanes        = simulation.settings().lanes;
 
-    // The animations follow the time played: they freeze during a pause.
-    const Seconds play_time = blend(previous.play_time, current.play_time);
+    // The animations follow the time played, then the time since the game
+    // ended (the simulation stops): they freeze during a pause.
+    const Seconds play_time = blend(previous.play_time, current.play_time) + context.ended;
     if (last_play_time_ && play_time < *last_play_time_) {
         // A new game: its plane starts afresh.
         attitude_ = PlaneAttitude{attitude_.settings()};
@@ -160,10 +161,21 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
     }
     side_bumps_ = flight.side_bumps;
 
+    // Caught by the jets (C10, decision 3): the plane glides on, slowing
+    // down, and sinks; the camera and the jets follow it.
+    const f32  floor_y  = blend(previous.flight.floor_y, flight.floor_y);
+    const bool captured = context.escort && context.escort->stage == EscortStage::Capture;
+    Surrender  taken;
+    if (captured) {
+        taken = surrender(static_cast<f32>(context.ended), flight.speed,
+                          static_cast<f32>(plane.y) - floor_y, escort_.settings());
+        plane.z += static_cast<f64>(taken.forward);
+        plane.y -= static_cast<f64>(taken.sink);
+    }
+
     // The camera does not follow the impact with the wall: the plane is
     // seen leaving its lane.
-    const f32   impact  = blend(previous.flight.impact.value(), flight.impact.value());
-    const f32   floor_y = blend(previous.flight.floor_y, flight.floor_y);
+    const f32   impact = blend(previous.flight.impact.value(), flight.impact.value());
     const Vec3d followed{plane.x - impact, plane.y, plane.z};
     rig_ = camera_.update(followed, floor_y, speed_factor, dt, context.aspect, context.safe,
                           frame_.fog.end, lanes);
@@ -205,7 +217,12 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
     if (const ModelRef model = models_.find(kPlaneModel); model.mesh != gfx::kNoMesh) {
         Quat  rotation = attitude_.rotation();
         Vec3d centre   = plane;
-        if (context.crash) {
+        if (captured) {
+            // It surrenders: wings levelled, the nose a little down.
+            const f32 keep = 1.0f - taken.level;
+            rotation = flight_rotation(attitude_.bank() * keep, attitude_.pitch() + taken.pitch,
+                                       attitude_.yaw() * keep);
+        } else if (context.crash) {
             // The dive: nose down, a roll, down towards the floor.
             const f32 t = anim::ease(anim::Ease::QuadOut, clamp(*context.crash, 0.0f, 1.0f));
             const f32 sink =
