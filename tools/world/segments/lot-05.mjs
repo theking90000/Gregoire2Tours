@@ -45,7 +45,6 @@ export const LOT = [
     intensity: "calm",
     reaction: "wide",
     grid: `
-      +1.5  .. .. ..   ← fin du toit : la chute, rien dessous
       +1.4  == .. .A   ← un mât à droite : sauter, ou à côté
       +1.0  // .. ..   ← une rampe à gauche : la monter, ou rester en bas
     `,
@@ -58,7 +57,6 @@ export const LOT = [
     intensity: "steady",
     reaction: "wide",
     grid: `
-      +1.5  .. .. ..   ← fin des toits : la chute
       +1.4  == =A ..   ← un mât sur le toit du centre : à gauche, ou sauter
       +1.4  == == ..
       +1.0  // // ..   ← deux rampes, ou rester en bas à droite
@@ -112,7 +110,6 @@ export const LOT = [
     intensity: "steady",
     reaction: "wide",
     grid: `
-      +1.5  .. .. ..   ← fin des toits : la chute
       +1.4  .. =W ==   ← un château d'eau au centre : sauter, ou à droite
       +1.4  .. == ==
       +1.0  .. // //   ← deux rampes, ou rester en bas à gauche
@@ -126,7 +123,6 @@ export const LOT = [
     intensity: "calm",
     reaction: "wide",
     grid: `
-      +1.5  .. .. ..   ← fin du toit : la chute, rien dessous
       +1.4  == .A ..   ← en bas, un mât au centre : sauter, ou à droite
       +0.5  == .. ..
       +0.5  3. .. ..
@@ -142,7 +138,6 @@ export const LOT = [
     intensity: "calm",
     reaction: "wide",
     grid: `
-      +1.5  .. .. ..   ← fin des toits : la chute
       +1.4  == .A ==   ← un mât au centre : sauter, ou être sur un toit
       +0.5  == .. ==
       +0.5  3. .. 3.

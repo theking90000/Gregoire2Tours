@@ -158,7 +158,15 @@ Détail dans la fiche C07 (A5) ; en pratique :
    payante).
 8. **Finir ouvert** : la dernière rangée laisse au moins deux couloirs libres (les
    raccords sont plus faciles).
-9. Limites lues par le jeu : écart d'au moins 0,35 s, au plus 16 rangées et 14 s.
+9. **Finir sur une rangée pleine, jamais sur une rangée vide** (C09 T7) : le blanc
+   après un tronçon est celui du **raccord**, que l'assembleur règle par la courbe
+   (`breathScale` et `spacing` des paliers de `assets/world/difficulty.json`) : large
+   au début, presque nul au plateau. Une rangée vide à la fin (`.. .. ..`) ajoutait
+   un blanc fixe que la courbe ne pouvait pas réduire. La fin d'un toit n'a pas
+   besoin de rangée vide non plus : le raccord prolonge le toit un instant, le
+   termine, et place le tronçon suivant après la chute (rien dans la zone de chute).
+   `just segments` refuse une dernière rangée vide.
+10. Limites lues par le jeu : écart d'au moins 0,35 s, au plus 16 rangées et 14 s.
 
 La difficulté (1 à 5) d'un tronçon est celle de son motif le plus dur, +1 si deux
 motifs serrés se suivent. L'intensité (`calm`, `steady`, `intense`) règle les

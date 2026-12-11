@@ -49,7 +49,6 @@ export const LOT = [
     reaction: "normal",
     variants: ["mirror"],
     grid: `
-      +1.4  .. .. ..   ← fin du toit
       +1.6  .s .s =H   ← en bas : sauter l'échafaudage bas ; en haut : se baisser sous l'hélico
       +1.4  .S .S ==   ← en bas : se baisser sous l'échafaudage haut ; en haut : rien
       +0.6  .. .. ==
@@ -67,7 +66,6 @@ export const LOT = [
     reaction: "normal",
     variants: ["mirror"],
     grid: `
-      +1.4  .. .. ..   ← fin des toits
       +1.4  .H =P =P   ← en bas : se baisser sous l'hélico ; sur les toits : se baisser sous la passerelle
       +1.0  .. == ==
       +1.4  .A == ==   ← en bas : sauter le mât ; sur les toits : rien
@@ -111,7 +109,6 @@ export const LOT = [
     reaction: "normal",
     variants: ["mirror"],
     grid: `
-      +1.4  .. .. ..
       +1.3  ## .G .G   ← la grue : se baisser
       +1.3  .P .P .P   ← la passerelle : se baisser
       +1.0  .H .H ##   ← les hélicos : se baisser
@@ -155,7 +152,6 @@ export const LOT = [
     intensity: "steady",
     reaction: "normal",
     grid: `
-      +1.4  .. .. ..   ← fin des toits
       +1.7  == .H =W   ← au centre : se baisser ; à droite : sauter le château d'eau
       +1.3  =W .h ==   ← au centre : sauter la charge ; à gauche : sauter le château d'eau
       +1.4  == .. ==

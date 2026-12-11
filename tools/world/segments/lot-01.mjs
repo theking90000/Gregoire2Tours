@@ -72,7 +72,6 @@ export const LOT = [
     intensity: "calm",
     reaction: "wide",
     grid: `
-      +1.5  .. .. ..   ← la fin du toit
       +1.4  == .. ..   ← sur le toit de gauche, ou en bas
       +1.0  // .. .h   ← une rampe à gauche, une charge à droite
     `,

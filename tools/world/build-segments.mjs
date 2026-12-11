@@ -35,11 +35,17 @@ function checkSegment(segment, where) {
     fail("difficulty: 1 to 5");
   if (!INTENSITIES.includes(segment.intensity)) fail(`intensity: ${INTENSITIES.join(" | ")}`);
   if (!REACTIONS.includes(segment.reaction)) fail(`reaction: ${REACTIONS.join(" | ")}`);
+  let rows;
   try {
-    return parseGrid(segment.grid ?? "");
+    rows = parseGrid(segment.grid ?? "");
   } catch (error) {
     fail(error.message);
   }
+  // The space between two segments is the assembler's, tuned in the curve
+  // (C09 T7): a segment ends on its last row with something in it.
+  if (rows.at(-1).cells.every((cell) => cell === ".."))
+    fail("the last row is empty: the junction gives the space after a segment");
+  return rows;
 }
 
 /** The base segment and its variants, as JSON objects. */

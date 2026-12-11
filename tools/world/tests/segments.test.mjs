@@ -59,6 +59,17 @@ test("the lots give about thirty distinct segments, variants included", async ()
   expect(segments.some((s) => s.intensity === "calm" && s.difficulty === 1)).toBe(true);
 });
 
+test("a segment never ends on an empty row (C09 T7)", async () => {
+  const { segments } = await buildSegments();
+  for (const segment of segments) {
+    const last = segment.rows.at(-1).cells;
+    expect({ id: segment.id, empty: last.every((cell) => cell === "..") }).toEqual({
+      id: segment.id,
+      empty: false,
+    });
+  }
+});
+
 test("assets/world/segments.json is up to date with the lots (just segments)", async () => {
   const { segments } = await buildSegments();
   const file = readFileSync(new URL("../../../assets/world/segments.json", import.meta.url), "utf8");
