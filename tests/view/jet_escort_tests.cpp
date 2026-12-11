@@ -1,4 +1,5 @@
 #include <g2t/gfx/camera.hpp>
+#include <g2t/sim/collision.hpp>
 #include <g2t/sim/flight.hpp>
 #include <g2t/sim/lanes.hpp>
 #include <g2t/view/jet_escort.hpp>
@@ -8,7 +9,9 @@
 
 #include <cmath>
 #include <optional>
+#include <span>
 #include <string_view>
+#include <vector>
 
 using namespace g2t;
 using view::EscortFrame;
@@ -18,8 +21,9 @@ namespace {
 
 constexpr view::JetEscortSettings kSettings{};
 constexpr f32                     kDt    = 1.0f / 60.0f;
-constexpr f64                     kSpeed = 200.0; // m/s along the run
-constexpr f64                     kBack  = 75.0;  // the camera behind the plane
+constexpr f64                     kSpeed = 200.0;  // m/s along the run
+constexpr f64                     kBack  = 75.0;   // the camera behind the plane
+constexpr f32                     kFree  = 1.0e6f; // room to glide: nothing ahead
 
 // A plane flying along lane 1 (x = 0) at 18 m, `time` seconds in.
 [[nodiscard]] Vec3d plane_at(f64 time, f64 x = 0.0) {
@@ -254,7 +258,7 @@ TEST_CASE("jet escort: the capture, level with the plane and closer, both in the
         Vec3d       plane  = caught;
         for (int i = 0; i < 90; ++i) {
             const f32  t     = static_cast<f32>(i + 1) * kDt;
-            const auto taken = view::surrender(t, static_cast<f32>(kSpeed), 0.0f);
+            const auto taken = view::surrender(t, static_cast<f32>(kSpeed), 0.0f, kFree);
             plane            = {
                 caught.x,
                 caught.y - static_cast<f64>(taken.sink),
@@ -293,23 +297,157 @@ TEST_CASE("jet escort: the capture, level with the plane and closer, both in the
 
 TEST_CASE("jet escort: the plane's surrender slows it to a stop and lets it sink") {
     constexpr f32 kAt   = 250.0f; // m/s
-    const auto    start = view::surrender(0.0f, kAt, 0.0f);
+    const auto    start = view::surrender(0.0f, kAt, 0.0f, kFree);
     CHECK(start.forward == 0.0f);
     CHECK(start.sink == 0.0f);
     // It leaves at its own speed...
     const f32 dt = 0.001f;
-    CHECK(view::surrender(dt, kAt, 0.0f).forward / dt == doctest::Approx(kAt).epsilon(0.01));
+    CHECK(view::surrender(dt, kAt, 0.0f, kFree).forward / dt == doctest::Approx(kAt).epsilon(0.01));
     // ...and stops after the glide.
     const f32 glide = kSettings.surrender_glide;
-    CHECK(view::surrender(glide, kAt, 0.0f).forward == doctest::Approx(0.5f * kAt * glide));
-    CHECK(view::surrender(glide + 1.0f, kAt, 0.0f).forward ==
-          view::surrender(glide, kAt, 0.0f).forward);
+    CHECK(view::surrender(glide, kAt, 0.0f, kFree).forward == doctest::Approx(0.5f * kAt * glide));
+    CHECK(view::surrender(glide + 1.0f, kAt, 0.0f, kFree).forward ==
+          view::surrender(glide, kAt, 0.0f, kFree).forward);
     // Down under its riding height, the nose a little down, wings level.
-    const auto end = view::surrender(kSettings.surrender_time, kAt, 0.0f);
+    const auto end = view::surrender(kSettings.surrender_time, kAt, 0.0f, kFree);
     CHECK(end.sink == doctest::Approx(kSettings.surrender_sink));
     CHECK(end.pitch == doctest::Approx(kSettings.surrender_pitch));
     CHECK(end.level == doctest::Approx(1.0f));
     // Caught in a jump: down to the same height.
-    CHECK(view::surrender(kSettings.surrender_time, kAt, 10.0f).sink ==
+    CHECK(view::surrender(kSettings.surrender_time, kAt, 10.0f, kFree).sink ==
           doctest::Approx(kSettings.surrender_sink + 10.0f));
+}
+
+namespace {
+
+// Obstacles placed by hand (decision 16's tests).
+class Boxes final : public sim::Obstacles {
+public:
+    sim::ShapeTable            shapes;
+    std::vector<sim::Obstacle> all;
+
+    void place(const Box& box, Vec3d at) {
+        const auto shape =
+            shapes
+                .add(asset_id("test"), static_cast<u32>(all.size()), std::span<const Box>{&box, 1})
+                .value_or(0);
+        all.push_back({
+            .id       = sim::ObstacleId{static_cast<u32>(all.size() + 1)},
+            .shape    = shape,
+            .position = at,
+        });
+    }
+
+    [[nodiscard]] usize gather(f64 from, f64 to, Seconds /*time*/,
+                               std::span<sim::Obstacle> out) const noexcept override {
+        usize count = 0;
+        for (const sim::Obstacle& obstacle : all) {
+            if (obstacle.position.z > from - 100.0 && obstacle.position.z < to + 100.0 &&
+                count < out.size()) {
+                out[count++] = obstacle;
+            }
+        }
+        return count;
+    }
+
+    [[nodiscard]] sim::Environment environment() const noexcept {
+        return {.obstacles = this, .shapes = &shapes};
+    }
+};
+
+// A box `width` wide, `depth` long, from `bottom` to `top` (relative to its base).
+[[nodiscard]] Box block(f32 width, f32 depth, f32 bottom, f32 top) {
+    return {
+        .min = {-0.5f * width, bottom, -0.5f * depth},
+        .max = {0.5f * width, top, 0.5f * depth},
+    };
+}
+
+} // namespace
+
+TEST_CASE("jet escort: what stands in a jet's way") {
+    const Vec3d jet{24.0, 24.0, 1000.0}; // the left jet of a plane at x = 0, y = 18
+    SUBCASE("nothing") {
+        const Boxes boxes;
+        const auto  way = view::way_of(boxes.environment(), 0.0, jet, 1.0f, 200.0f);
+        CHECK_FALSE(way.top.has_value());
+        CHECK(way.tuck == 0.0f);
+    }
+    SUBCASE("a crane's jib ahead, under its wing: climb over it") {
+        Boxes boxes;
+        boxes.place(block(80.0f, 4.0f, 0.0f, 4.0f), {30.0, 18.0, 1100.0}); // top at 22
+        const auto way = view::way_of(boxes.environment(), 0.0, jet, 1.0f, 200.0f);
+        REQUIRE(way.top.has_value());
+        CHECK(way.top.value_or(0.0) == doctest::Approx(22.0));
+        CHECK(way.tuck == 0.0f);
+        // Too far ahead for now.
+        CHECK_FALSE(view::way_of(boxes.environment(), 0.0, jet, 1.0f, 50.0f).top.has_value());
+        // Already well under it.
+        Boxes low;
+        low.place(block(80.0f, 4.0f, 0.0f, 4.0f), {30.0, 5.0, 1100.0});
+        CHECK_FALSE(view::way_of(low.environment(), 0.0, jet, 1.0f, 200.0f).top.has_value());
+    }
+    SUBCASE("a tall tower of the next lane: in towards the plane") {
+        Boxes boxes;
+        boxes.place(block(36.0f, 36.0f, -400.0f, 200.0f), {46.0, 0.0, 1050.0}); // x 28..64
+        const auto way = view::way_of(boxes.environment(), 0.0, jet, 1.0f, 200.0f);
+        CHECK_FALSE(way.top.has_value());
+        const f32 across = kSettings.half_span + kSettings.climb_margin;
+        CHECK(way.tuck == doctest::Approx(24.0f + across - 28.0f));
+        // The right jet, mirrored.
+        Boxes mirrored;
+        mirrored.place(block(36.0f, 36.0f, -400.0f, 200.0f), {-46.0, 0.0, 1050.0});
+        CHECK(
+            view::way_of(mirrored.environment(), 0.0, {-24.0, 24.0, 1000.0}, -1.0f, 200.0f).tuck ==
+            doctest::Approx(24.0f + across - 28.0f));
+    }
+    SUBCASE("a tall tower of the plane's own lane: out") {
+        Boxes boxes;
+        boxes.place(block(36.0f, 36.0f, -400.0f, 200.0f), {0.0, 0.0, 1050.0}); // x -18..18
+        const auto way    = view::way_of(boxes.environment(), 0.0, jet, 1.0f, 200.0f);
+        const f32  across = kSettings.half_span + kSettings.climb_margin;
+        CHECK(way.tuck == doctest::Approx(-(18.0f - 24.0f + across)));
+    }
+}
+
+TEST_CASE("jet escort: climbs over, tucks in, then back to its place") {
+    view::JetEscort escort;
+    f64             time = 0.0;
+    play(escort, time, EscortStage::Arriving, 1.2, 1.2);
+    play(escort, time, EscortStage::Present, 1.0);
+    const Vec3 before = offset(escort, 0, time);
+    const auto with   = [&](view::JetWay way, f64 seconds) {
+        escort.avoid({way, view::JetWay{}});
+        play(escort, time, EscortStage::Present, seconds);
+    };
+    with({.top = 18.0 + 20.0, .tuck = 6.0f}, 3.0);
+    const Vec3 avoiding = offset(escort, 0, time);
+    CHECK(avoiding.y - kSettings.belly ==
+          doctest::Approx(20.0f + kSettings.climb_clearance).epsilon(0.1));
+    CHECK(avoiding.x == doctest::Approx(before.x - 6.0f).epsilon(0.15));
+    // Never nearer the plane than tuck_side.
+    with({.top = std::nullopt, .tuck = 40.0f}, 3.0);
+    CHECK(offset(escort, 0, time).x == doctest::Approx(kSettings.tuck_side).epsilon(0.15));
+    with({}, 4.0);
+    const Vec3 after = offset(escort, 0, time);
+    CHECK(after.x == doctest::Approx(kSettings.side).epsilon(0.15));
+    CHECK(after.y == doctest::Approx(kSettings.above).epsilon(0.5));
+}
+
+TEST_CASE("jet escort: the plane's glide stops short of what stands ahead") {
+    constexpr Box kPlaneBox{.min = {-20.0f, -5.0f, -24.0f}, .max = {20.0f, 5.0f, 24.0f}};
+    const Vec3d   plane{0.0, 18.0, 1000.0};
+    Boxes         boxes;
+    CHECK(view::room_ahead(boxes.environment(), 0.0, plane, kPlaneBox, 7.0f, 120.0f) == 120.0f);
+    boxes.place(block(22.0f, 18.0f, 0.0f, 30.0f), {0.0, 0.0, 1100.0}); // front at 1091
+    CHECK(view::room_ahead(boxes.environment(), 0.0, plane, kPlaneBox, 7.0f, 120.0f) ==
+          doctest::Approx(1091.0 - 1024.0));
+    // Beside its way, or above it: no matter.
+    Boxes beside;
+    beside.place(block(22.0f, 18.0f, 0.0f, 30.0f), {40.0, 0.0, 1100.0});
+    beside.place(block(80.0f, 4.0f, 0.0f, 4.0f), {0.0, 30.0, 1060.0});
+    CHECK(view::room_ahead(beside.environment(), 0.0, plane, kPlaneBox, 7.0f, 120.0f) == 120.0f);
+    // Short of room, the plane brakes harder and stops before it.
+    const auto taken = view::surrender(10.0f, 250.0f, 0.0f, 40.0f);
+    CHECK(taken.forward == doctest::Approx(40.0f));
 }

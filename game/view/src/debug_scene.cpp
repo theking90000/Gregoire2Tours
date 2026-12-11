@@ -1,6 +1,7 @@
 #include <g2t/core/math/box.hpp>
 #include <g2t/gfx/camera.hpp>
 #include <g2t/view/debug_scene.hpp>
+#include <g2t/view/obstacle_boxes.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -84,21 +85,10 @@ void DebugScene::collision(const sim::Simulation& simulation, anim::StateBlend b
 
     // The obstacles as the simulation sees them (Environment), at the
     // blended time, like the plane.
-    const sim::Environment& environment = simulation.environment();
-    if (environment.obstacles == nullptr || environment.shapes == nullptr) {
-        return;
-    }
     const Seconds time = blend(simulation.previous().time, simulation.current().time);
-    std::array<sim::Obstacle, kMaxDrawnObstacles> near{};
-    const usize                                   count =
-        environment.obstacles->gather(plane.z - kBehind, plane.z + kCollisionAhead, time, near);
-    for (const sim::Obstacle& obstacle : std::span(near).first(count)) {
-        const Vec3 at    = relative_to(obstacle.position_at(time), eye);
-        const auto turns = static_cast<u32>(obstacle.turn);
-        for (const Box& shape : environment.shapes->boxes(obstacle.shape)) {
-            lines_.box(translated(quarter_turned(shape, turns), at), debug_colors::kObstacle);
-        }
-    }
+    for_each_obstacle_box<kMaxDrawnObstacles>(
+        simulation.environment(), time, eye, plane.z - kBehind, plane.z + kCollisionAhead,
+        [&](const Box& box) { lines_.box(box, debug_colors::kObstacle); });
 }
 
 void DebugScene::lanes(const world::World& world, const sim::Lanes& lanes, f64 plane_z,

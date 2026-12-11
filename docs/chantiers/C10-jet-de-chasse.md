@@ -113,7 +113,25 @@ Validées par l'utilisateur le 2026-12-11.
     2026-12-12**).
 16. **Les jets montent au-dessus des obstacles des couloirs voisins** quand un
     obstacle arrive, au lieu de les traverser (demandé par l'utilisateur le
-    2026-12-12, à faire en T5).
+    2026-12-12, fait en T5). Approche simple et déterministe : les boîtes de
+    collision des obstacles connus du monde, sans IA. Ce qui ne dépasse pas trop
+    (flèche de grue, toit, passerelle : sommet à moins de `climb_max` 30 m au-dessus
+    du jet), il le survole, le ventre 6 m au-dessus. Ce qui est trop haut (une tour
+    entière du couloir voisin, jusqu'à 200 m au-dessus, fréquente dans la ville), il
+    ne peut pas le survoler sans quitter l'image : il se décale de côté juste ce qu'il
+    faut, vers l'avion (jamais à moins de 14 m de son axe) si la tour est à
+    l'extérieur, vers l'extérieur (10 m au plus) si elle est dans le couloir de
+    l'avion (que l'avion va quitter). Puis retour à sa place, sur ressorts, capture
+    comprise (T5, **à confirmer par l'utilisateur** : le décalage de côté pour les
+    tours hautes).
+17. **Glissade de capture arrêtée avant l'obstacle** : pendant la capture, l'avion
+    glisse au plus jusqu'à 10 m (`surrender_margin`) avant le premier obstacle devant
+    lui (boîtes de collision sur sa trajectoire, descente comprise) ; il freine
+    seulement plus fort (même durée). Rien devant : environ 100 m comme avant (T5,
+    **à confirmer par l'utilisateur**).
+18. **Capture un peu plus large** : `capture_squeeze` 1,5 m (au lieu de 3) et
+    `capture_above` 5 m (au lieu de 4) : à 22,5 m, l'aile du jet ne frôle plus le bout
+    d'aile de l'avion (T5, **à confirmer par l'utilisateur**).
 
 ## Interfaces
 
@@ -189,14 +207,15 @@ Validées par l'utilisateur le 2026-12-11.
   portent une ombre.
 - **Capture** (T4, décision 3) : au second heurt rapproché (`EscortStage::Capture`,
   `progress` = `chase_time / crash_time`), les jets quittent leur place et viennent à
-  hauteur de l'avion, plus serrés : `capture_squeeze` 3 m plus près que leur place
-  (21 m en paysage, 14 m en portrait), `capture_above` 4 m au-dessus,
+  hauteur de l'avion, plus serrés : `capture_squeeze` 1,5 m plus près que leur place
+  (22,5 m en paysage, 15,5 m en portrait ; 3 m en T4, élargi en T5, décision 18),
+  `capture_above` 5 m au-dessus (4 m en T4),
   `capture_back` 4 m en retrait, atteint dans les premiers `capture_reach` (60 %) de
   la capture (courbe `SineInOut`), sans plus de décalages. L'avion « se rend » :
-  `view::surrender(temps, vitesse, au-dessus du vol)` → `Surrender { forward, sink,
-  pitch, level }` : il continue sur sa lancée en ralentissant jusqu'à l'arrêt en
-  `surrender_glide` (0,8 s, d'abord à sa vitesse, `QuadOut` : environ 100 m à 250
-  m/s), descend de `surrender_sink` (7 m) sous sa hauteur de vol en
+  `view::surrender(temps, vitesse, au-dessus du vol, place devant)` → `Surrender {
+  forward, sink, pitch, level }` : il continue sur sa lancée en ralentissant jusqu'à
+  l'arrêt en `surrender_glide` (0,8 s, d'abord à sa vitesse, `QuadOut` : environ
+  100 m à 250 m/s, moins s'il y a un obstacle devant, décision 17), descend de `surrender_sink` (7 m) sous sa hauteur de vol en
   `surrender_time` (1,5 s, `SineInOut`), le nez un peu bas (`surrender_pitch` −6°),
   les ailes remises à plat ; caméra et jets le suivent. Réglages dans
   `JetEscortSettings`. Le crash de face garde sa plongée (`CrashSettings`). Si le
@@ -220,7 +239,57 @@ Validées par l'utilisateur le 2026-12-11.
 - **Fin par un crash** (de face) pendant que les jets sont là (`Arriving` ou
   `Present`) : ils décrochent (`Leaving` depuis le crash, `chase_leave`, puis `Absent`,
   pendant `Crashing` et `Over`) ; s'ils partaient déjà, ils finissent de partir (T4,
-  **à confirmer par l'utilisateur**).
+  **validé par l'utilisateur le 2026-12-12**, ainsi que la capture et l'effet de bord
+  des ressorts qui finissent de se poser). À terme, l'utilisateur veut remplacer la
+  plongée du crash de face par une explosion à particules : noté pour C18 (pas ici).
+- **Au-dessus des obstacles** (T5, décision 16, `g2t/view/jet_escort.hpp`) :
+  `view::way_of(environnement, temps, jet, côté, vitesse)` → `JetWay { top, tuck }` :
+  ce qui est sur le chemin d'un jet (boîtes de collision sous ses ailes, de sa queue
+  jusqu'où il sera dans `climb_ahead` s) : `top` le plus haut sommet à survoler (monde,
+  vide : rien), `tuck` les mètres de décalage vers l'avion (négatif : vers
+  l'extérieur) pour les tours trop hautes. La scène le calcule à chaque image à la
+  place de chaque jet avant montée et décalage (`JetEscort::bases()`), à vitesse
+  nulle après la fin de partie, et le donne par `JetEscort::avoid(ways)` avant
+  `update` ; deux ressorts par jet (`climb`, `tuck`, `climb_frequency`, sans
+  rebond). `view::room_ahead(environnement, temps, avion, boîte de l'avion,
+  descente, portée)` : la place libre devant le nez de l'avion jusqu'au premier
+  obstacle sur sa trajectoire (portée si rien), pour la glissade de capture
+  (décision 17).
+- **Parcourir les boîtes des obstacles** (T5, `g2t/view/obstacle_boxes.hpp`) :
+  `view::for_each_obstacle_box<kMax = 64>(environnement, temps, origine, de, à,
+  visite)` : chaque boîte de collision (tournée, placée au temps donné, relative à
+  `origine`) des obstacles entre `de` et `à` (z monde). Partagé par la vue de debug
+  `--draw=collision` et les jets.
+- **Réglages** (T5) : pas d'interface en jeu ; on change la valeur dans le code et on
+  relance. Jets : struct `view::JetEscortSettings` dans
+  `game/view/include/g2t/view/jet_escort.hpp` ; règles : `rules::RulesSettings` dans
+  `game/rules/include/g2t/rules/game.hpp`.
+
+  | Groupe | Réglage | Valeur | Où | Effet |
+  |---|---|---|---|---|
+  | Place | `side` / `back` / `above` | 24 / 15 / 6 m | `JetEscortSettings` | Écart sur le côté, retrait et hauteur de chaque jet par rapport au centre de l'avion. |
+  | Portrait | `portrait_side` | 17 m | `JetEscortSettings` | Écart sur le côté sur un téléphone tenu droit (mélangé avec `side` selon l'orientation). |
+  | Suivi | `follow_frequency` / `follow_damping` | 1,6 Hz / 0,85 | `JetEscortSettings` | Raideur du ressort qui tire les jets derrière l'avion : plus haut, ils suivent plus vite. |
+  | Suivi | `max_lag` | 7 m côté, 2 m hauteur | `JetEscortSettings` | Retard maximal sur l'avion quand il change de couloir. |
+  | Suivi | `max_bank` / `bank_speed` | 40° / 120 m/s | `JetEscortSettings` | Inclinaison maximale et vitesse de côté qui la donne. |
+  | Arrivée | `chase_arrival` | 1,2 s | `RulesSettings` | Durée de l'arrivée après le premier heurt. |
+  | Arrivée | `arrival_behind_eye` / `arrival_side` / `arrival_above` | 40 / 70 / 16 m | `JetEscortSettings` | D'où ils arrivent (derrière la caméra, sur le côté, plus haut) : ils entrent par les bords. |
+  | Présence | `bump_window` | 8 s | `RulesSettings` | Durée de présence depuis le heurt, arrivée comprise ; c'est aussi la fenêtre des deux heurts (change la règle). |
+  | Départ | `chase_leave` | 1,5 s | `RulesSettings` | Durée du départ après un vol propre (ou un crash de face). |
+  | Départ | `leave_back` / `leave_side` / `leave_above` | 240 / 40 / 18 m | `JetEscortSettings` | Où ils repartent (loin derrière, un peu sur le côté et plus haut). |
+  | Manœuvres | `sway_height` / `sway_roll` / `sway_period` | 0,8 m / 4° / 2,8 s | `JetEscortSettings` | Balancement lent de haut en bas avec un peu de roulis. |
+  | Manœuvres | `shift_every` / `shift_frequency` | 2,5 s / 0,5 Hz | `JetEscortSettings` | Toutes les 2,5 s, un jet à tour de rôle se décale un peu, sur un ressort doux. |
+  | Capture | `crash_time` | 1,5 s | `RulesSettings` | Durée de la capture avant l'écran de fin. |
+  | Capture | `capture_squeeze` / `capture_above` / `capture_back` | 1,5 / 5 / 4 m | `JetEscortSettings` | Les jets se resserrent de tant, montent de tant et reculent de tant autour de l'avion. |
+  | Capture | `capture_reach` | 0,6 | `JetEscortSettings` | Part de la capture pour atteindre leur place de capture. |
+  | Capture | `surrender_glide` / `surrender_sink` / `surrender_pitch` | 0,8 s / 7 m / −6° | `JetEscortSettings` | L'avion glisse jusqu'à l'arrêt en 0,8 s, descend de 7 m, le nez un peu bas. |
+  | Capture | `surrender_margin` | 10 m | `JetEscortSettings` | La glissade s'arrête au moins à cette distance du premier obstacle devant. |
+  | Obstacles | `climb_ahead` | 0,8 s | `JetEscortSettings` | Jusqu'où devant un jet regarde (en temps de vol) : plus grand, il monte plus tôt. |
+  | Obstacles | `climb_clearance` | 6 m | `JetEscortSettings` | Hauteur du ventre du jet au-dessus du sommet survolé. |
+  | Obstacles | `climb_max` | 30 m | `JetEscortSettings` | Au-delà de cette hauteur au-dessus du jet, il ne survole plus : il se décale de côté. |
+  | Obstacles | `tuck_side` / `spread_max` | 14 m / 10 m | `JetEscortSettings` | Au plus près de l'axe de l'avion en se décalant vers lui ; au plus loin vers l'extérieur. |
+  | Obstacles | `climb_frequency` | 1,2 Hz | `JetEscortSettings` | Raideur des ressorts de montée et de décalage : plus haut, plus vif. |
+  | Obstacles | `climb_margin` / `half_span` / `half_length` / `belly` | 2 / 8,1 / 13 / 3,5 m | `JetEscortSettings` | Taille du jet (avec une marge) pour savoir ce qui est sous lui. |
 
 ## Tâches
 
@@ -240,7 +309,7 @@ Validées par l'utilisateur le 2026-12-11.
   arriver, le suivre, puis décrocher).
 - [x] T4 — **Capture** : animation du second heurt (décision 3), puis fin de partie
   et relance comme aujourd'hui. *(critère : visible, relance inchangée)*
-- [ ] T5 — **Réglages et documentation** : durées et placement ajustés avec
+- [x] T5 — **Réglages et documentation** : durées et placement ajustés avec
   l'utilisateur ; **les jets montent au-dessus des obstacles des couloirs voisins
   quand un obstacle arrive** (décision 16, demandé par l'utilisateur le 2026-12-12) ;
   Interfaces, AGENT.md si un outil réutilisable est ajouté.
@@ -334,3 +403,22 @@ Validées par l'utilisateur le 2026-12-11.
   (réglées sur le temps de vol) se figeaient : d'où `ended`. En capture, un jet peut
   traverser une grue du couloir voisin (T5) ; à 21 m, l'aile d'un jet passe juste
   au-dessus du bout d'aile de l'avion (à juger, `capture_squeeze`).
+- 2026-12-12 — Validé par l'utilisateur : T4 (la capture), décision « crash de face
+  pendant que les jets sont là → ils décrochent », effet de bord des ressorts au
+  crash de face (accepté pour l'instant ; explosion à particules notée pour C18).
+- 2026-12-12 — **T5 faite** (en attente de la validation finale, ⏸) : jets
+  au-dessus des obstacles (décision 16 : survol de ce qui dépasse peu, décalage de
+  côté devant les tours hautes), glissade de capture arrêtée avant l'obstacle
+  (décision 17), capture un peu plus large (décision 18), tableau des réglages dans
+  Interfaces, `view::for_each_obstacle_box` partagé avec la vue de debug. Tests :
+  `way_of` (rien, flèche de grue, tour voisine des deux côtés, tour du couloir de
+  l'avion), montée et décalage puis retour, `room_ahead` et glissade raccourcie.
+  Captures seed 1 avant / après (grue vers 7 s, capture 5,6 / 6,6 s, tours 10,2 et
+  11,8 s). À confirmer par l'utilisateur : décisions 16 (décalage de côté pour les
+  tours hautes), 17 et 18. Reste : la validation finale, puis le passage à
+  « Terminé » et le CHANGELOG. Pièges : dans la ville, la plupart des boîtes
+  rencontrées par un jet sont des tours entières (jusqu'à 200 m au-dessus de lui) :
+  les survoler toutes le sortirait de l'image, d'où le décalage de côté ; chercher ce
+  qui gêne à la place affichée (après montée) faisait osciller le jet (il montait,
+  ne voyait plus l'obstacle, redescendait) : on cherche à sa place avant montée et
+  décalage (`bases()`).

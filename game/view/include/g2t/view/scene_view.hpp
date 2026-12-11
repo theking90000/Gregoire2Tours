@@ -125,7 +125,8 @@ private:
     void add(ModelRef model, Vec3d position, Quat rotation, Vec3d eye, f32 stretch = 1.0f,
              bool emphasized = false) noexcept;
     void add_world(const world::World& world, f64 plane_z, Vec3d eye) noexcept;
-    void add_jets(Vec3d plane, Vec3d eye, const FrameContext& context, f32 dt) noexcept;
+    void add_jets(const sim::Simulation& simulation, Seconds time, Vec3d plane, Vec3d eye,
+                  const FrameContext& context, f32 dt) noexcept;
 
     ClipDepth                    clip_depth_;
     gfx::MeshStore               meshes_;

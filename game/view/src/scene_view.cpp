@@ -101,7 +101,19 @@ void SceneView::add_world(const world::World& world, f64 plane_z, Vec3d eye) noe
     });
 }
 
-void SceneView::add_jets(Vec3d plane, Vec3d eye, const FrameContext& context, f32 dt) noexcept {
+void SceneView::add_jets(const sim::Simulation& simulation, Seconds time, Vec3d plane, Vec3d eye,
+                         const FrameContext& context, f32 dt) noexcept {
+    // What stands in their way, where they were last frame (decision 16);
+    // once the game has ended, the plane no longer flies on.
+    std::array<JetWay, JetEscort::kJets> ways{};
+    if (escort_.visible()) {
+        const f32 speed = context.ended > 0.0 ? 0.0f : simulation.current().flight.speed;
+        for (usize i = 0; i < JetEscort::kJets; ++i) {
+            ways.at(i) = way_of(simulation.environment(), time, escort_.bases().at(i),
+                                i == 0 ? 1.0f : -1.0f, speed, escort_.settings());
+        }
+    }
+    escort_.avoid(ways);
     escort_.update(plane, eye.z, portrait_amount(context.aspect), context.escort, dt);
     const ModelRef model = models_.find(kChaserModel);
     if (!escort_.visible() || model.mesh == gfx::kNoMesh || model.is_silhouette) {
@@ -167,8 +179,17 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
     const bool captured = context.escort && context.escort->stage == EscortStage::Capture;
     Surrender  taken;
     if (captured) {
-        taken = surrender(static_cast<f32>(context.ended), flight.speed,
-                          static_cast<f32>(plane.y) - floor_y, escort_.settings());
+        // Its glide stops short of what stands ahead in its way.
+        const JetEscortSettings& escort       = escort_.settings();
+        const f32                above_riding = static_cast<f32>(plane.y) - floor_y;
+        const f32                glide        = 0.5f * flight.speed * escort.surrender_glide;
+        const f32 room = room_ahead(simulation.environment(), current.time, plane,
+                                    simulation.collision().plane_box,
+                                    std::fmax(above_riding + escort.surrender_sink, 0.0f),
+                                    glide + escort.surrender_margin) -
+                         escort.surrender_margin;
+        taken =
+            surrender(static_cast<f32>(context.ended), flight.speed, above_riding, room, escort);
         plane.z += static_cast<f64>(taken.forward);
         plane.y -= static_cast<f64>(taken.sink);
     }
@@ -243,7 +264,7 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
         }
     }
 
-    add_jets(plane, rig.eye, context, dt);
+    add_jets(simulation, blend(previous.time, current.time), plane, rig.eye, context, dt);
     add_world(world, plane.z, rig.eye);
 
     list_.finish();
