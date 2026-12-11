@@ -144,7 +144,7 @@ besoin (pas forcément terminés).
 | C06 | Collisions et règles de partie | C05 | Terminé | [C06](chantiers/C06-collisions.md) |
 | C07 | Génération du monde | C06 | Terminé | [C07](chantiers/C07-monde.md) |
 | C08 | Catalogue d'obstacles | C02, C07 | Terminé | [C08](chantiers/C08-obstacles.md) |
-| C09 | Difficulté | C07, C08 | Planifié | [C09](chantiers/C09-difficulte.md) |
+| C09 | Difficulté | C07, C08 | En cours | [C09](chantiers/C09-difficulte.md) |
 | C10 | Le jet de chasse | C05, C06 | À planifier | — |
 | C11 | Pièces et power-ups | C07 | À planifier | — |
 | C12 | Framework d'interface et HUD | C01, C04 | À planifier | — |

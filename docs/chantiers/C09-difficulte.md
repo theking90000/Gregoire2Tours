@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Planifié | J2 | C07 (monde, tronçons, validateur), C08 (obstacles `P`, `s`, `S`), C19 (outils de debug) |
+| En cours | J2 | C07 (monde, tronçons, validateur), C08 (obstacles `P`, `s`, `S`), C19 (outils de debug) |
 
 ## Objectif
 
@@ -195,3 +195,5 @@ Validées par l'utilisateur le 2026-12-11.
   variées, réglage pour les éteindre, mémoire entre parties en C14).
 - 2026-12-11 — Fiche **validée par l'utilisateur** (statut `Planifié`), avec les
   précisions ci-dessus. Sous-agent lancé pour T1 à T5.
+- 2026-12-11 — Statut `En cours` : début de T1 (sous-agent, T1 à T5, arrêt à la
+  pause 1).
