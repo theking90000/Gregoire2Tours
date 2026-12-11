@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "biome": "cimes",
+  "description": "Matin clair et frais : soleil bas et pâle sur la droite, ciel bleu franc, air limpide qui porte loin, brume blanche en contrebas.",
+  "light": {
+    "sunDirection": [-0.75, 0.5, -0.3],
+    "sun": { "color": "#FFF1D6", "intensity": 1.0 },
+    "skyAmbient": { "color": "#BFD8FF", "intensity": 0.4 },
+    "groundAmbient": { "color": "#E6E8F2", "intensity": 0.22 },
+    "exposure": 1.0
+  },
+  "sky": { "horizon": "#E2F0FA", "zenith": "#3F86E0", "gradient": 0.85 },
+  "fog": { "start": 650, "end": 1700 },
+  "heightFog": { "top": -45, "aboveCut": 30, "amount": 0.95 }
+}

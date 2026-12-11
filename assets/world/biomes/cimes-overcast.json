@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "biome": "cimes",
+  "description": "Ciel couvert, brume bleutée : lumière douce venue d'en haut, presque sans ombre, ciel gris-bleu uniforme, brume proche qui avale les tours au loin.",
+  "light": {
+    "sunDirection": [0.2, 1.0, 0.1],
+    "sun": { "color": "#E8EEF5", "intensity": 0.3 },
+    "skyAmbient": { "color": "#C8D6E6", "intensity": 0.6 },
+    "groundAmbient": { "color": "#A8B4C4", "intensity": 0.45 },
+    "exposure": 1.0
+  },
+  "sky": { "horizon": "#B4C4D4", "zenith": "#8FA3BA", "gradient": 0.8 },
+  "fog": { "start": 250, "end": 1100 },
+  "heightFog": { "top": -10, "aboveCut": 30, "amount": 1 }
+}

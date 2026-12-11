@@ -166,6 +166,23 @@ exactement au même instant d'une fois à l'autre).
 chiffres, `-` et `.`, jamais un chemin (sinon l'option est ignorée, avec un
 avertissement). Un fichier absent ou faux : message sur l'écran de chargement.
 
+### Les trois ambiances proposées (T2, pause 1)
+
+À côté de `cimes.json` (l'image d'origine), en données seulement, avec le rendu actuel :
+
+| Fichier | Ambiance | Réglages marquants |
+|---|---|---|
+| `cimes-morning.json` | matin clair et frais | soleil pâle `#FFF1D6` ×1,0, bas sur la droite ; ciel bleu franc (`#3F86E0` en haut) ; brouillard lointain (650 → 1700 m) |
+| `cimes-golden.json` | fin d'après-midi dorée (recommandée) | soleil orangé `#FFC48A` ×1,0, bas, derrière l'avion à gauche ; ombres bleutées (ambiance ciel `#9DB4F0`) ; horizon pêche `#F8D9B0`, haut bleu |
+| `cimes-overcast.json` | ciel couvert, brume bleutée | soleil faible (×0,3) au zénith, ambiance forte ; ciel gris-bleu presque uni ; brouillard proche (250 → 1100 m), brume plus haute (−10 m) |
+
+Captures (non versionnées) : `build/ambiances/<current|morning|golden|overcast>/<start|middle|end>.png`
+et les planches `build/ambiances/planche-<start|middle|end>.png`, prises par
+`build/native-release/app/g2t --seed=0x2a --invincible --start-time=<0|150|400> --after=<6|4|6>
+--ambiance=<nom> --screenshot=…` (moments choisis parce qu'ils montrent grue, mât, toit,
+porte de tours et charge d'hélico, et parce que la capture y tombe sur la même image d'une
+fois à l'autre).
+
 ### L'étiquette de biome du catalogue (T1, décision 5)
 
 Chaque entrée de `tools/assets/models.mjs` dit `biomes: ["cimes"]` (ou `["*"]` : tous
@@ -181,7 +198,7 @@ lecture, `["*"]` par défaut). Le chargement ne s'en sert pas encore : tout est 
   l'image actuelle ; étiquette de biome dans le catalogue (décision 5).
   *(critère : même image qu'avant, capture à l'appui ; une erreur dans le fichier
   donne un message clair)*
-- [ ] T2 — **Trois ambiances proposées** (décision 1), en données seulement, avec
+- [x] T2 — **Trois ambiances proposées** (décision 1), en données seulement, avec
   pour chacune trois captures en jeu (début, milieu, fin de partie, avec obstacles et
   décor) et une sur téléphone si possible. *(critère : trois fichiers d'ambiance
   et leurs captures, lançables par une option)*
@@ -242,3 +259,34 @@ lecture, `["*"]` par défaut). Le chargement ne s'en sert pas encore : tout est 
   nuages low-poly, obstacles d'abord).
 - 2026-12-11 — Chantier **commencé** (statut `En cours`) : T1 (fichier d'ambiance) et
   T2 (trois ambiances en captures), jusqu'à la pause 1.
+- 2026-12-11 — **T1 et T2 faites** (agent), arrêt à la pause 1.
+  - **Fait** : `assets/world/biomes/cimes.json` (lumière, ciel, brouillards ; couleurs
+    sRGB `#RRGGBB`, lumières en teinte × intensité), lu et vérifié par
+    `world::read_ambiance`, posé par `SceneView::set_ambiance` (plus rien en dur dans
+    `scene_view.cpp`) ; option `--ambiance=` / `?ambiance=` ; étiquette `biomes` dans
+    `models.mjs` et le catalogue (`assets::Entry::biomes`) ; trois ambiances
+    (`cimes-morning`, `cimes-golden`, `cimes-overcast`) et leurs captures (voir
+    « Interfaces »).
+  - **Image d'avant** : identique à l'œil ; les lumières, autrefois des flottants
+    linéaires, passent par un code sRGB 8 bits (écart < 0,002, moins d'un niveau sur
+    255).
+  - **Lisibilité** : les obstacles (grue jaune, mât rouge et blanc, charge orange,
+    porte de tours sombres) restent ce qu'on lit en premier dans les trois ; la grue
+    jaune ressort un peu moins sur la brume pêche de l'ambiance dorée, la brume du
+    couvert éteint les couleurs au loin (les obstacles proches restent nets). Aucune
+    couleur écrasée : dans la plus sombre (dorée, faces à l'ombre), vitres et façades
+    restent séparées d'une vingtaine de niveaux.
+  - **Pièges** :
+    - capture lancée depuis un autre dossier que la racine du dépôt : le jeu ne trouve
+      pas ses assets et attend sans fin (le chemin des assets est relatif) ;
+    - la capture ne tombe pas toujours sur la même image (`--after` atteint à une
+      image près, et la caméra suit sur ressort avec le temps réel) : près d'une tour,
+      la caméra peut être dedans une fois sur deux ; choisir des moments stables
+      (vérifié sur quatre lancers) ;
+    - la ligne d'horizon du ciel se voit quand l'horizon et le zénith sont très
+      différents avec un `gradient` bas (< 0,5) : garder 0,55 ou plus en attendant le
+      ciel de T3 ; la bande blanche du brouillard en hauteur sous l'horizon se voit
+      aussi dans l'ambiance d'origine (pour T3, mer de brume).
+  - **Reste** : pause 1 (choix de l'ambiance par l'utilisateur), puis T3 à T8. Pas de
+    capture sur téléphone (le web n'a pas `--screenshot`) : à regarder avec
+    `?ambiance=` à la pause.
