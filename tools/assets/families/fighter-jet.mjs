@@ -1,24 +1,27 @@
 /**
  * fighter-jet — the invented fighter jet that chases the plane after a bump
- * (C10, decision 4): low-poly with flat faces, dark steel with one vivid
- * colour, a silhouette far from the player's airliner so that it reads at a
+ * (C10, decision 4): low-poly with flat faces, a sober livery, a silhouette far from the player's airliner so that it reads at a
  * glance: a flat chined body, a bubble canopy, swept wings, two fins canted
  * outwards, two nozzles. No real aircraft, air force or marking.
  *
  * Drawn at a reference length of about 21 m (a real fighter is 15 to 19 m),
- * then scaled to `length`. The vivid colour sits where the game's camera,
- * behind and above, sees it: fin tips, a stripe along the spine, wing tips.
+ * then scaled to `length`. Colours are settings (the liveries to choose
+ * from are variants in models.mjs): a skin, a belly (two-tone), a touch
+ * where the game's camera, behind and above, sees it (fin tips, wing tips),
+ * an optional stripe along the spine, the canopy.
  *
  * Metres, base centred at the origin, nose towards +z.
  */
-import { box, cylinder, extrude, loft, merge } from "../modeling/index.mjs";
+import { cylinder, extrude, loft, merge } from "../modeling/index.mjs";
 
 export const DEFAULTS = {
   length: 26, // nose to nozzles, metres (span ≈ 0.6 × length); bigger than a real fighter to read beside the 48 m airliner
   finCant: 22, // the fins lean outwards by this many degrees
-  body: "chaser", // skin
-  dark: "chaser.dark", // intakes, nozzles
-  accent: "chaser.accent", // fin tips, spine stripe, wing tips
+  body: "chaser", // skin: top and sides
+  belly: "chaser", // underside of the body and wings (another role: two-tone)
+  dark: "chaser.dark", // intake mouths, nozzles
+  accent: "chaser.amber", // fin tips and wing tips
+  stripe: "chaser", // the spine between canopy and fins (the body's role: no stripe)
   canopy: "chaser.canopy",
 };
 
@@ -38,7 +41,10 @@ function section(z, w, top, bottom, y = 0) {
 }
 const point = (z, y, n) => ({ z, points: Array.from({ length: n }, () => [0, y]) });
 
-/** The body, back to nose; a stripe along the spine (side 2: the flat top). */
+/**
+ * The body, back to nose. Sides of a section: 2 the flat top (the spine
+ * stripe), 5 to 7 the belly.
+ */
 function body(p) {
   const sections = [
     section(-9.6, 3.0, 0.75, 0.7),
@@ -50,7 +56,11 @@ function body(p) {
     section(8.2, 1.1, 0.45, 0.4, 0.05),
     point(10, 0.1, 8),
   ];
-  return loft(sections, { color: (k, j) => (k === 2 && j >= 1 && j <= 3 ? p.accent : p.body), back: p.dark });
+  const paint = (k, j) => {
+    if (k === 2 && j >= 1 && j <= 3) return p.stripe;
+    return k >= 5 ? p.belly : p.body;
+  };
+  return loft(sections, { color: paint, back: p.dark });
 }
 
 /** The bubble canopy and the fairing behind it, sunk in the body's top. */
@@ -61,17 +71,21 @@ function canopy(p) {
   });
 }
 
-/** Air intakes under the chines, their mouths dark. */
+/**
+ * Air intakes under the chines: a duct that grows out of the body's side
+ * towards the front, its mouth dark.
+ */
 function intakes(p) {
-  return [-1, 1].map((s) => merge(
-    box({ size: [0.9, 0.75, 5], at: [s * 1.45, -0.8, 1.5], color: p.body, bottom: p.body }),
-    box({ size: [0.7, 0.55, 0.2], at: [s * 1.45, -0.7, 4.05], color: p.dark, top: p.dark }),
-  ));
+  const duct = (z, x, w, h) => ({ z, points: [[x + w / 2, -0.05], [x - w / 2, -0.05], [x - w / 2, -0.05 - h], [x + w / 2, -0.05 - h]] });
+  return [-1, 1].map((s) => loft([duct(-3, s * 1.3, 0.4, 0.45), duct(0, s * 1.45, 0.9, 0.75), duct(3.9, s * 1.45, 0.9, 0.75)], {
+    color: (k) => (k === 2 ? p.belly : p.body), // side 2: the bottom
+    front: p.dark,
+  }));
 }
 
 /** A flat panel of planform `contour` ([x, z] points) and `thickness`, at height y. */
-const panel = (contour, thickness, y, color, top = color) =>
-  extrude(contour, { height: thickness, at: [0, y - thickness / 2, 0], color, top, bottom: color });
+const panel = (contour, thickness, y, color, top, bottom) =>
+  extrude(contour, { height: thickness, at: [0, y - thickness / 2, 0], color, top, bottom });
 
 /**
  * One side's swept wing and tailplane (x > 0); the wing tip painted on top.
@@ -79,9 +93,9 @@ const panel = (contour, thickness, y, color, top = color) =>
  */
 function rightWings(p) {
   return merge(
-    panel([[1.2, 2.8], [5.6, -3.42], [5.6, -5.98], [1.2, -6.45]], 0.3, -0.1, p.body),
-    panel([[5.6, -3.42], [6.4, -4.6], [6.4, -5.9], [5.6, -5.98]], 0.24, -0.1, p.body, p.accent),
-    panel([[1.2, -6.9], [4.6, -9.6], [4.6, -10.5], [1.2, -10.1]], 0.2, -0.05, p.body),
+    panel([[1.2, 2.8], [5.6, -3.42], [5.6, -5.98], [1.2, -6.45]], 0.3, -0.1, p.body, p.body, p.belly),
+    panel([[5.6, -3.42], [6.4, -4.6], [6.4, -5.9], [5.6, -5.98]], 0.24, -0.1, p.body, p.accent, p.belly),
+    panel([[1.2, -6.9], [4.6, -9.6], [4.6, -10.5], [1.2, -10.1]], 0.2, -0.05, p.body, p.body, p.belly),
   );
 }
 

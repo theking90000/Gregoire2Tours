@@ -49,13 +49,31 @@
       "biomes": ["*"],
       "variants": [
         {
-          "file": "models/plane-chaser.glb",
-          "silhouette": "plane.chaser",
+          "file": "models/plane-chaser-a.glb",
+          "silhouette": "plane.chaser.a",
           "bounds": {
             "min": [-8.039, 0, -13],
             "max": [8.039, 6.962, 13]
           },
-          "triangles": 342
+          "triangles": 334
+        },
+        {
+          "file": "models/plane-chaser-b.glb",
+          "silhouette": "plane.chaser.b",
+          "bounds": {
+            "min": [-8.039, 0, -13],
+            "max": [8.039, 6.962, 13]
+          },
+          "triangles": 334
+        },
+        {
+          "file": "models/plane-chaser-c.glb",
+          "silhouette": "plane.chaser.c",
+          "bounds": {
+            "min": [-8.039, 0, -13],
+            "max": [8.039, 6.962, 13]
+          },
+          "triangles": 334
         }
       ]
     },

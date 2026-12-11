@@ -79,6 +79,18 @@ export const MODELS = [
     essential: false,
     biomes: ["*"],
     family: "fighter-jet",
+    // Three liveries for the user to compare (C10 T1); one will stay.
+    variants: [
+      { name: "a", params: {} }, // steel grey, soft amber fin and wing tips
+      {
+        name: "b", // two-tone blue-grey, pale belly and tips, smoked canopy
+        params: { body: "chaser.blue", belly: "chaser.pale", accent: "chaser.pale", stripe: "chaser.blue", canopy: "chaser.smoke" },
+      },
+      {
+        name: "c", // matte dark, steel fin tips, gold canopy
+        params: { body: "chaser.matte", belly: "chaser.matte", accent: "chaser", stripe: "chaser.matte", canopy: "chaser.gold" },
+      },
+    ],
   },
 
   /* ---------------------------------------------------------------------------
