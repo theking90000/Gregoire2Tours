@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Brouillon | J3 | C04 (animation), C05 (pilotage, caméra), C06 (heurts, règles), C22 (atelier des modèles) |
+| Planifié | J3 | C04 (animation), C05 (pilotage, caméra), C06 (heurts, règles), C22 (atelier des modèles) |
 
 ## Objectif
 
@@ -10,15 +10,16 @@ Donner un **visage** à la règle des deux heurts. Aujourd'hui, un heurt de côt
 ralentit l'avion, et un deuxième heurt dans les 8 s met fin à la partie, mais rien ne
 le montre à l'écran. Quand le chantier est fini :
 
-- au premier heurt, un **jet de chasse** surgit derrière l'avion et se cale dans le
-  champ de la caméra : le joueur **voit** qu'il est en sursis ;
-- tant que le jet est là, il suit l'avion avec un peu de retard et fait quelques
-  manœuvres (il penche, il se décale), sans jamais gêner la lecture du parcours ;
-- après un **vol propre** (pas de nouveau heurt pendant la fenêtre), il décroche,
-  recule et disparaît ;
-- au **deuxième heurt** pendant qu'il est là, il rattrape l'avion : courte animation
-  de capture, puis fin de partie ;
-- au décollage, il n'est pas là (décidé pendant C22 : le départ reste un décollage
+- au premier heurt, **deux jets de chasse** surgissent de derrière et se calent de
+  part et d'autre de l'avion, un peu en retrait : le joueur **voit** qu'il est en
+  sursis ;
+- tant qu'ils sont là, ils suivent l'avion avec un peu de retard et font quelques
+  manœuvres (ils penchent, ils se décalent), sans jamais gêner la lecture du parcours ;
+- après un **vol propre** (pas de nouveau heurt pendant la fenêtre), ils décrochent,
+  reculent et disparaissent ;
+- au **deuxième heurt** pendant qu'ils sont là, ils rattrapent l'avion et l'encadrent :
+  courte animation de capture, puis fin de partie ;
+- au décollage, ils ne sont pas là (décidé pendant C22 : le départ reste un décollage
   seul).
 
 ## Périmètre
@@ -47,21 +48,23 @@ le montre à l'écran. Quand le chantier est fini :
 
 ## Décisions de conception
 
-À valider par l'utilisateur (les choix numérotés 1 à 4 lui sont présentés).
+Validées par l'utilisateur le 2026-12-11.
 
 1. **Le jet est visible exactement pendant la fenêtre des deux heurts** (8 s
    aujourd'hui, `bump_window`). Une seule règle pour le joueur : *tant que le jet est
    là, un heurt de plus et c'est perdu*. Quand la fenêtre se ferme, il recule (≈ 1,5 s)
    et disparaît.
-2. **Place à l'écran : derrière et au-dessus de l'avion, légèrement décalé sur le
-   côté**, dans le haut de l'image. La caméra est basse et proche derrière l'avion :
-   juste derrière, le jet serait hors champ ou masquerait l'avion. Au-dessus, il reste
-   visible sans cacher les obstacles qui arrivent. Il arrive par le haut de l'image,
-   depuis derrière la caméra.
-3. **Capture : le jet remonte à hauteur de l'avion, se place à côté, et l'avion
-   « se rend »** : il ralentit et descend doucement, escorté, puis la partie se
-   termine. Plus lisible qu'un second crash : le joueur comprend que c'est le jet qui
-   l'a eu. Durée proche du crash actuel (≈ 1,5 s).
+2. **Deux jets, même modèle, un à gauche et un à droite, un peu en retrait** de
+   l'avion *(proposé par l'utilisateur, 2026-12-11)*. Ils encadrent l'avion comme une
+   escorte : la menace se lit tout de suite et ils ne cachent ni l'avion ni le couloir
+   devant lui. Ils volent un peu plus haut que l'avion pour ne pas masquer les
+   obstacles des couloirs voisins, et suivent ses changements de couloir (au bord de
+   la grille, celui du côté extérieur survole le vide : pas de collisions,
+   décision 5). Ils arrivent de derrière la caméra, par les bords de l'image.
+3. **Capture : les deux jets remontent à hauteur de l'avion et le serrent de chaque
+   côté, et l'avion « se rend »** : il ralentit et descend doucement, escorté, puis la
+   partie se termine. Plus lisible qu'un second crash : le joueur comprend que ce sont
+   les jets qui l'ont eu. Durée proche du crash actuel (≈ 1,5 s).
 4. **Modèle : un jet de chasse inventé, low-poly à faces plates, sombre (gris acier)
    avec une touche de couleur vive**, silhouette très différente de l'avion du joueur
    (ailes en flèche, deux dérives) pour qu'on le reconnaisse d'un coup d'œil. Aucune
@@ -87,7 +90,7 @@ le montre à l'écran. Quand le chantier est fini :
 ## Tâches
 
 - [ ] T1 — **Modèle du jet** : dans l'atelier (C22), ajouté au catalogue, vu dans la
-  galerie **à côté de l'avion du joueur, sur la grille des couloirs et avec le décor**,
+  galerie **de part et d'autre de l'avion du joueur, sur la grille des couloirs et avec le décor**,
   à l'échelle. *(critère : le modèle est dans la galerie ; captures jointes)*
 - ⏸ Pause : validation du modèle par l'utilisateur.
 - [ ] T2 — **Poursuite dans les règles** : phases (absent, arrivée, présent, recul,
@@ -95,10 +98,10 @@ le montre à l'écran. Quand le chantier est fini :
   la fin « deux heurts » passe par la capture. Tests : premier heurt → arrivée,
   vol propre → recul puis absent, second heurt → capture puis fin, pause, relance.
   *(critère : tests verts, une partie rejouée donne les mêmes phases)*
-- [ ] T3 — **Affichage du jet** : placement (décision 2), arrivée par le haut, suivi
+- [ ] T3 — **Affichage du jet** : placement des deux jets (décision 2), arrivée par les bords, suivi
   avec retard, manœuvres (décision 7), recul ; touche ou option de debug qui provoque
   un heurt. *(critère : visible dans `just dev` et `just web` ; captures)*
-- ⏸ Pause : validation par l'utilisateur (il provoque des heurts et regarde le jet
+- ⏸ Pause : validation par l'utilisateur (il provoque des heurts et regarde les jets
   arriver, le suivre, puis décrocher).
 - [ ] T4 — **Capture** : animation du second heurt (décision 3), puis fin de partie
   et relance comme aujourd'hui. *(critère : visible, relance inchangée)*
@@ -108,20 +111,24 @@ le montre à l'écran. Quand le chantier est fini :
 
 ## Critères de fin
 
-- Au premier heurt, le jet apparaît et reste visible sans cacher le parcours.
-- Après un vol propre, il recule et disparaît.
-- Un second heurt pendant qu'il est là : il rattrape l'avion, la partie se termine.
-- Au décollage, il n'est pas là.
+- Au premier heurt, les deux jets apparaissent et restent visibles sans cacher le parcours.
+- Après un vol propre, ils reculent et disparaissent.
+- Un second heurt pendant qu'ils sont là : ils encadrent l'avion, la partie se termine.
+- Au décollage, ils ne sont pas là.
 
 ## Risques et questions ouvertes
 
-- **Lisibilité en portrait** : l'image est étroite et haute ; le jet doit rester
-  visible sans masquer les obstacles. À vérifier dans les deux orientations (T3).
-- **Le jet devant les tours** : au-dessus des toits, des tours hautes peuvent passer
-  devant lui ; acceptable (il est en arrière-plan), à vérifier.
+- **Lisibilité en portrait** : l'image est étroite ; les deux jets sur les côtés
+  risquent d'en sortir en partie. Les rapprocher de l'avion en portrait si besoin. À
+  vérifier dans les deux orientations (T3).
+- **Les jets traversent les tours** : sans collisions, une tour haute du couloir
+  voisin peut passer à travers un jet ; à voir en jeu (T3), sinon les faire monter
+  au-dessus quand une tour arrive.
 - **Fenêtre de 8 s** : peut paraître longue avec un jet à l'écran ; réglable en T5
   (ça change aussi la règle des deux heurts, donc à décider avec l'utilisateur).
 
 ## Journal
 
 - 2026-12-11 — Fiche écrite par le chef de projet (statut `Brouillon`).
+- 2026-12-11 — Deux jets de part et d'autre de l'avion (idée de l'utilisateur) ;
+  fiche **validée par l'utilisateur** (statut `Planifié`).
