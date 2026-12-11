@@ -570,6 +570,7 @@ décisions 14 et 15).
 | `just web` | build `web-webgpu` en surveillance (watchexec) + `vite dev` (accessible depuis le mobile sur le réseau local, `/greg/`) ; options du jeu en paramètres d'URL : `?invincible`, `?start_km=100`, `?seed=0x2a`, `?perf=1`, `?debug=1` (touches de debug, dont `C`, `L`, `T`), `?segment=gate-carrier`, `?start_time=180` (C09), `?ambiance=cimes-golden` (C16), `?shadows=1024` (C16), `?webgl2` ; pas d'équivalent web à `--draw=` ni `--screenshot=` |
 | `just build` | builds web release (WebGPU + WebGL2) puis `vite build` → `dist/` |
 | `just test` | tests doctest, puis tests des outils (`just test-assets`, `bun test` dans `tools/assets/` et `tools/world/`), puis le validateur du monde en release (`just world-check --seeds 100`) |
+| `just smoke` | lance le jeu quelques secondes en `native-debug` (validation sokol active) pour chaque ambiance de `assets/world/ambiances/` et chaque `--shadows=` (4096 à `off`), par une capture ; échoue sur toute erreur `[sg]` ou une capture absente ; journaux et images dans `build/smoke/` (≈ 2 à 3 min, Metal) |
 | `just fmt` / `just fmt-check` / `just lint` | clang-format / vérification du formatage / clang-tidy (fichiers `*.cpp`, `*.hpp` et Objective-C++ `*.mm`) |
 | `just assets` | régénère les modèles de `assets/models/`, les silhouettes et `assets/catalog.json` via `tools/assets/` |
 | `just world-check [options]` | build `native-release` puis le validateur du monde : chaque tronçon de `assets/world/segments.json` à 150 et 275 m/s, au tempo le plus serré qu'il peut rencontrer à chaque vitesse et au plus lâche (C09), puis chaque paire de tronçons au raccord le plus serré (classe mesurée avec préavis, difficulté estimée, fenêtres des changements de couloir, alertes), puis 2 000 seeds × 3 min de jeu (≈ 3 min), puis le rapport de progression (C09 : les mêmes seeds sur 8 min, minute par minute, sans recherche, et l'empreinte des mondes) ; écrit `build/world/segments-report.json` ; options `--seeds N`, `--seconds S`, `--start-time S` (les seeds partent à S s de vol : le tempo du plateau), `--progress-seconds S`, `--segments chemin`, `--difficulty chemin` (par défaut `assets/world/difficulty.json`, celui du jeu), `--threads T`, `--pairs 0` (sans la vérification des paires : essais rapides, C09 T7) ; échoue si un tronçon ou une seed est infranchissable |
@@ -596,6 +597,11 @@ mises en cache dans `build/_deps/`.
   Aides partagées dans `tests/support/` (`near()` pour les types mathématiques,
   `allocation_count()` pour prouver qu'un bloc n'alloue pas).
 - Un bug corrigé dans la logique ⇒ un test qui le reproduit.
+- **Chantiers de rendu** (shaders, passes, pipelines) : avant chaque commit, en plus
+  de `just test` et des deux builds web, `just smoke`. Les captures en
+  `native-release` ne suffisent pas : la validation de sokol n'y tourne pas, et une
+  erreur de pipeline n'apparaît qu'en `native-debug` (C16 T4 : passe d'ombre
+  « profondeur seule » refusée, `just dev` plantait au lancement).
 
 ---
 

@@ -533,3 +533,12 @@ lecture, `["*"]` par défaut). Le chargement ne s'en sert pas encore : tout est 
       écrire les PNG en couleurs vraies (`-define png:color-type=2`) ;
     - mesurer le GPU sur Mac : `MTL_HUD_ENABLED=1 MTL_HUD_LOG_ENABLED=1`, lignes
       `metal-HUD:` sur la sortie standard.
+- 2026-12-11 — **Correction de T4 après la pause** : `just dev` plantait au lancement
+  (`VALIDATE_APIP_COLORATTACHMENTS_COUNT` dans la passe d'ombre). Cause : le pipeline
+  « profondeur seule » mettait `color_count = 0`, mais pour sokol 0 veut dire « par
+  défaut », donc 1 ; c'est `colors[0].pixel_format = SG_PIXELFORMAT_NONE` qui dit
+  « pas de couleur ». **Piège** : la validation de sokol ne tourne qu'en
+  `native-debug` ; les captures et mesures, faites en `native-release`, ne l'ont pas
+  vu, et en release Metal acceptait le pipeline. Ajout de `just smoke` (chaque
+  ambiance × chaque `--shadows=` en `native-debug`, échoue sur toute erreur `[sg]`),
+  à lancer avant chaque commit d'un chantier de rendu (`AGENT.md` §10).

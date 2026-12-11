@@ -54,6 +54,31 @@ test: (compile "native-debug") test-assets
     ctest --preset native-debug
     just world-check --seeds 100 --report build/world/test-report.json
 
+# Launch the game a few seconds in native-debug (sokol's validation on) for every
+# ambiance and shadow quality, through a capture: fails on any sokol error
+# (C16: a render error the release build lets through). 2-3 min, Metal only.
+smoke: (compile "native-debug")
+    #!/usr/bin/env bash
+    set -euo pipefail
+    out=build/smoke
+    mkdir -p "$out"
+    failed=0
+    for path in assets/world/ambiances/*.json; do
+        ambiance=$(basename "$path" .json)
+        for shadows in 4096 2048 1024 512 blob off; do
+            log="$out/$ambiance-$shadows.log"
+            if ./build/native-debug/app/g2t --ambiance="$ambiance" --shadows="$shadows" --seed=0x29 \
+                    --invincible --after=3 --screenshot="$out/$ambiance-$shadows.png" > "$log" 2>&1 \
+                    && ! grep -q '\[sg\]' "$log" && [ -f "$out/$ambiance-$shadows.png" ]; then
+                echo "ok    $ambiance --shadows=$shadows"
+            else
+                echo "FAIL  $ambiance --shadows=$shadows (see $log)"
+                failed=1
+            fi
+        done
+    done
+    exit $failed
+
 # The world's validator over every segment (150 and 275 m/s) and thousands of seeds
 # (3 min of play each, ~1 min): writes build/world/segments-report.json (options: --seeds 500)
 world-check *options: (compile "native-release")

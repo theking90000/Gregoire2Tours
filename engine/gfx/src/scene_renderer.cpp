@@ -262,6 +262,10 @@ SceneRenderer::SceneRenderer(const Device& device, u32 max_instances, u32 shadow
     caster.depth.write_enabled = true;
     // Pushed away from the sun on slanted faces: no shadow acne.
     caster.depth.bias_slope_scale = 1.5f;
+    // Depth only: sokol reads that from colors[0] being NONE, not from a
+    // color_count of 0 (0 is its default, made 1); without it the debug
+    // build's validation stops at sg_apply_pipeline in the shadow pass.
+    caster.colors[0].pixel_format = SG_PIXELFORMAT_NONE;
     caster.color_count            = 0;
     caster.sample_count           = 1;
     caster.label                  = "shadow";
