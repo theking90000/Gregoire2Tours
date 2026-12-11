@@ -616,3 +616,13 @@ densité »).
   généreux, un d5 n'existe que si chaque rangée demande un couloir **et** un saut ou un
   baissé (règle ajoutée au §10 du guide) ; (3) les d4/d5 durent 7 à 8 s : moins de
   tronçons par minute (14,3 → 13,0), mais plus de rangées pleine largeur (11,7 → 13,4).
+- 2026-12-11 — T6 vérifiée par le chef de projet (`just test` passe, aucun tronçon
+  retiré). Retour de l'utilisateur : les enchaînements restent parfois trop éloignés,
+  trop de « blanc » entre les séquences. Accord de l'utilisateur pour **T7, deuxième
+  partie** : retirer la rangée vide finale des 22 tronçons qui en ont une (le blanc
+  passe dans l'assembleur, réglable dans la courbe, large au début, presque nul au
+  plateau) et raccourcir le premier écart d'un tronçon au plateau jusqu'à sa classe de
+  réaction, jamais en dessous (les raccords qui ne tiennent pas sont corrigés, pas
+  acceptés). Visée : ≈ 0,8 s entre deux tronçons au plateau (1,36 s aujourd'hui).
+  Alerte `skybridge-trial.mirror` (difficulté estimée 4, déclarée 2), déjà là avant
+  T6 : laissée en l'état, à rejuger en jouant.
