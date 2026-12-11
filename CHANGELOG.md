@@ -1,122 +1,98 @@
-# Journal des nouveautés
-
-Ce qui change pour le joueur, version par version, de la plus récente à la plus
-ancienne. Le jeu est en développement : la version 1.0.0 sera la première sortie
-publique.
+# Nouveautés
 
 ## À venir
 
-- La poursuite : un jet de chasse sur vos talons, des pièces à ramasser, des bonus,
-  des effets et des sons.
-- Le jeu complet : écran de jeu, menus, progression et sauvegarde.
-- Plus tard : boutique, nouveaux avions et livrées, missions, autres décors.
+- Un premier décor complet, avec une ville plus colorée et détaillée.
+- Un avion de chasse à vos trousses pendant les parties.
+- Des pièces à collecter et des bonus à récupérer en plein vol.
+- De nouveaux effets visuels et sonores.
+- Un système de progression et la sauvegarde de votre progression.
+- De nouveaux avions, des livrées, des missions, une boutique et d'autres décors.
 
-## 0.13.0 — Les cimes prennent vie (2026-12-11)
+## 0.13.0 — Lumières et ambiances (11/12/2026)
 
-- La ville a maintenant une heure et une lumière : matin clair, fin d'après-midi
-  dorée ou ciel couvert, tirés au hasard à chaque partie.
-- Un soleil dans le ciel, une mer de brume qui cache la rue tout en bas, un horizon
-  sans coupure.
-- Les objets ont du relief : ombres du soleil autour de l'avion, contour lumineux qui
-  détache l'avion et les obstacles du décor.
-- Au loin, le monde s'incurve vers le bas, tandis que tout reste droit autour de
-  l'avion.
-- Les obstacles se lisent mieux : couleurs plus franches, la brume les voile moins
-  que le décor.
-- Sur téléphone, le fond de la page prend la couleur du ciel.
+- Chaque partie se déroule sous une ambiance tirée au hasard : matin clair, fin d'après-midi dorée ou ciel couvert.
+- Un soleil apparaît dans le ciel et une mer de brume recouvre les rues en contrebas.
+- Le soleil projette des ombres autour de votre avion.
+- Un contour lumineux détache l'avion et les obstacles du décor.
+- Au loin, l'horizon s'incurve vers le bas pour donner davantage de profondeur au paysage.
+- Les obstacles sont plus faciles à repérer grâce à des couleurs plus vives et une brume plus légère.
+- Sur téléphone, le fond de l'écran prend la couleur du ciel.
 
-## 0.12.0 — Une partie qui monte en puissance (2026-12-11)
+## 0.12.0 — Progression de la difficulté (11/12/2026)
 
-- Le début de partie est aéré et apprend le jeu tout seul : chaque nouvel obstacle
-  arrive d'abord seul, avec de la place, avant d'être mélangé aux autres.
-- Au fil des minutes, la partie se resserre : passages plus exigeants, obstacles plus
-  rapprochés.
-- Des moments pour souffler reviennent régulièrement, même tard dans la partie.
-- Après quelques minutes, la difficulté atteint un plafond exigeant mais juste :
-  aucun passage ne paraît impossible.
+- Les nouveaux obstacles sont introduits progressivement en début de partie pour vous laisser le temps de vous familiariser avec eux.
+- Les passages deviennent plus exigeants et les obstacles se rapprochent au fil de la partie.
+- Des passages plus calmes permettent de reprendre votre souffle, même après plusieurs minutes de jeu.
+- La difficulté se stabilise après quelques minutes. Tous les passages restent franchissables.
 
-## 0.11.0 — De nouveaux obstacles (2026-12-11)
+## 0.11.0 — Nouveaux obstacles (11/12/2026)
 
-- Des passerelles relient les tours : on passe dessous en se baissant, parfois sur
-  toute la largeur.
-- Des échafaudages, à sauter ou à passer dessous selon leur hauteur.
-- Chaque obstacle montre comment l'esquiver : une grosse flèche vers le bas sur ce qui
-  se passe dessous, un repère vers le haut sur ce qui se saute.
-- Bien plus de passages « par-dessous » qu'avant, et des enchaînements plus variés.
+- Des passerelles relient désormais les immeubles. Certaines traversent les trois couloirs.
+- De nouveaux échafaudages à franchir par-dessus ou par-dessous, selon leur hauteur.
+- Des flèches sur les obstacles indiquent s'il faut sauter ou se baisser.
+- Des enchaînements d'obstacles plus variés, avec davantage de passages par-dessous.
 
-## 0.10.0 — Coulisses : outils d'inspection (2026-12-09)
+## 0.10.0 — Corrections d'affichage (09/12/2026)
 
-- Coulisses : de quoi mesurer la fluidité du jeu, y compris sur téléphone, et
-  rejouer un passage précis pour le régler. Le jeu lui-même ne change pas.
-- Sur iPhone, dans l'application installée sur l'écran d'accueil, l'image reste
-  désormais bien ajustée à l'écran.
+- Correction de l'affichage sur iPhone lorsque le jeu est installé sur l'écran d'accueil.
 
-## 0.9.0 — Une ville infinie au-dessus des toits (2026-12-08)
+## 0.9.0 — Ville et parcours infinis (08/12/2026)
 
-- On vole au-dessus d'une ville de gratte-ciel, sans rue : du vide et des tours plus
-  basses défilent en dessous.
-- Les tours trop hautes bouchent un couloir ; les toits à hauteur de l'avion servent
-  de route où se poser, puis d'où redescendre.
-- Antennes, grues et ballons au sommet des tours se sautent ou se passent dessous.
-- Les obstacles arrivent en enchaînements pensés, toujours franchissables, avec le
-  temps de réagir.
-- Chaque partie offre une ville différente, générée à l'infini.
+- Survolez une ville de gratte-ciel générée à l'infini.
+- Circulez sur les toits, passez d'un immeuble à l'autre et évitez les tours qui bloquent votre chemin.
+- De nouveaux obstacles font leur apparition : antennes, grues et ballons.
+- Les obstacles s'enchaînent tout en vous laissant suffisamment de temps pour réagir.
+- Le parcours change à chaque partie.
 
-## 0.8.0 — Une vraie partie (2026-12-07)
+## 0.8.0 — Collisions et esquives (07/12/2026)
 
-- Foncer de face dans un obstacle, c'est le crash : la partie s'arrête, et un tap
-  relance la suivante.
-- Toucher un obstacle de côté fait rebondir l'avion et le ralentit un instant ; deux
-  heurts rapprochés et la partie est perdue.
-- Les obstacles bas se sautent, ceux en hauteur se passent en se baissant.
-- Des collisions justes : une aile qui frôle le couloir voisin ne compte pas, et un
-  geste donné un poil trop tard est pardonné.
-- La durée du saut et la vitesse sont réglées pour ces obstacles.
+- Une collision frontale met fin à la partie. Touchez l'écran pour recommencer.
+- Un choc latéral fait rebondir et ralentit temporairement votre avion. Deux chocs rapprochés mettent fin à la partie.
+- Sautez au-dessus des obstacles bas et baissez-vous pour passer sous ceux en hauteur.
+- Les collisions sont plus précises : frôler un obstacle dans le couloir voisin ne provoque plus de choc.
+- Les esquives de dernière seconde sont plus faciles à réaliser.
+- La durée des sauts et la vitesse de déplacement ont été ajustées.
 
-## 0.7.0 — Aux commandes de l'avion (2026-12-07)
+## 0.7.0 — Amélioration du pilotage (07/12/2026)
 
-- L'avion file d'un couloir à l'autre en une fraction de seconde, en s'inclinant ; on
-  peut enchaîner deux couloirs ou changer d'avis en plein mouvement.
-- Vers le haut, l'avion saute ; vers le bas, il se baisse.
-- Il roule sur les rampes et les toits, et en tombe au bout.
-- La vitesse monte au fil de la partie, et on la sent.
-- La caméra, basse et proche, suit l'avion avec souplesse, en paysage comme en
-  portrait.
+- L'avion change de couloir plus rapidement et s'incline pendant ses déplacements.
+- Vous pouvez enchaîner plusieurs changements de direction ou changer d'avis en plein mouvement.
+- Il est désormais possible de sauter, de se baisser et de circuler sur les rampes et les toits.
+- La vitesse augmente progressivement au cours de la partie.
+- La caméra est plus proche de l'avion et suit ses mouvements avec davantage de souplesse.
 
-## 0.6.0 — Le monde en 3D (2026-12-07)
+## 0.6.0 — Environnement 3D (07/12/2026)
 
-- La ville apparaît en 3D : immeubles, obstacles et décor défilent autour de l'avion,
-  sous un ciel en dégradé, avec une brume qui fond l'horizon.
-- Les flèches et les swipes déplacent l'avion de case en case, en douceur.
-- L'image reste fluide sur téléphone, même avec des centaines d'objets à l'écran.
+- La ville prend forme en 3D avec ses premiers immeubles, obstacles et éléments de décor.
+- Un nouveau ciel et un horizon brumeux donnent davantage de profondeur au paysage.
+- Les changements de couloir sont plus fluides.
+- Amélioration de la fluidité du jeu sur téléphone.
 
-## 0.5.0 — Coulisses : l'atelier des modèles (2026-12-06)
+## 0.5.0 — Premiers éléments de décor (06/12/2026)
 
-- Les premiers immeubles et obstacles du jeu, inventés de toutes pièces dans un style
-  simple et coloré.
-- Coulisses : de quoi dessiner, comparer et ajouter facilement de nouveaux modèles.
+- Ajout des premiers modèles d'immeubles et d'obstacles.
+- Introduction d'un style visuel simple et coloré.
 
-## 0.4.0 — Chargement rapide (2026-12-06)
+## 0.4.0 — Chargement du jeu (06/12/2026)
 
-- L'écran de chargement montre une vraie progression.
-- Le jeu démarre dès que l'essentiel est là ; le reste arrive pendant qu'on joue.
+- L'écran de chargement indique désormais la progression du téléchargement.
+- Vous pouvez commencer à jouer plus rapidement, sans attendre le chargement de tous les éléments du jeu.
 
-## 0.3.0 — Plein écran sur téléphone (2026-12-06)
+## 0.3.0 — Affichage plein écran (06/12/2026)
 
-- Sur téléphone, le jeu occupe tout l'écran, sans bande en haut ni en bas, en portrait
-  comme en paysage.
-- Ce qui doit rester lisible évite l'encoche et les barres du téléphone.
+- Le jeu occupe désormais tout l'écran sur téléphone, en portrait comme en paysage.
+- Les éléments de l'interface ne sont plus masqués par les encoches et les barres du téléphone.
 
-## 0.2.0 — Des commandes réactives (2026-12-06)
+## 0.2.0 — Amélioration des commandes (06/12/2026)
 
-- Swipe sur téléphone, flèches ou WASD au clavier, glisser à la souris : tout se
-  pilote de la même façon.
-- Un swipe est reconnu pendant le geste, sans attendre qu'on lève le doigt, et aucun
-  geste n'est perdu ni compté deux fois.
-- La page ne défile plus et ne zoome plus pendant qu'on joue.
-- Quitter l'onglet ou la fenêtre met le jeu en pause.
+- Jouez avec les gestes tactiles, les flèches du clavier, les touches WASD ou la souris.
+- Les gestes tactiles sont reconnus sans attendre que vous releviez le doigt.
+- Les commandes sont plus réactives et plus fiables.
+- Le défilement et le zoom accidentels sont désactivés pendant les parties.
+- Le jeu se met automatiquement en pause lorsque vous quittez l'onglet ou la fenêtre.
 
-## 0.1.0 — Des mouvements fluides (2026-12-06)
+## 0.1.0 — Fluidité des déplacements (06/12/2026)
 
-- Tout ce qui bouge le fait avec souplesse, et le jeu reste aussi fluide à 30, 60 ou
-  120 images par seconde.
+- Introduction des premiers déplacements de l'avion.
+- Les mouvements et les animations restent réguliers à 30, 60 ou 120 images par seconde.

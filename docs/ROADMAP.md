@@ -65,7 +65,12 @@ chef de projet :
    `0.1.0`, C09 la `0.12.0`) ; une retouche notable pour le joueur entre deux clôtures
    peut donner une `0.N.P` ; `1.0.0` sera la première sortie publique ;
 2. ajoute son entrée en tête de [`CHANGELOG.md`](../CHANGELOG.md), écrite pour le
-   joueur (ce qu'il voit, ressent ou peut faire ; pas de jargon ni de nom de chantier) ;
+   joueur (ce qu'il voit, ressent ou peut faire ; pas de jargon ni de nom de chantier).
+   Style validé par l'utilisateur le 2026-12-11 : titre court et descriptif
+   (« Nouveaux obstacles »), date JJ/MM/AAAA, une phrase complète et sobre par ligne,
+   vouvoiement (« vous », « votre avion »), pas de formule imagée ; les changements
+   invisibles pour le joueur (outils, coulisses) ne figurent pas. Modèle : les
+   entrées existantes ;
 3. pose l'étiquette annotée `v0.N.0` sur le commit de clôture (message
    « Grégoire2Tours 0.N.0 — <titre court> »), sans la pousser.
 
