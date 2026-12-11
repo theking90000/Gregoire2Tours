@@ -101,6 +101,19 @@ void SceneView::add_world(const world::World& world, f64 plane_z, Vec3d eye) noe
     });
 }
 
+void SceneView::add_jets(Vec3d plane, Vec3d eye, const FrameContext& context, f32 dt) noexcept {
+    escort_.update(plane, eye.z, portrait_amount(context.aspect), context.escort, dt);
+    const ModelRef model = models_.find(kChaserModel);
+    if (!escort_.visible() || model.mesh == gfx::kNoMesh || model.is_silhouette) {
+        return; // absent, or its model has not arrived yet (it streams in)
+    }
+    for (const JetPose& jet : escort_.jets()) {
+        // Turned around its centre, like the plane.
+        add(model, jet.position + (jet.rotation * Vec3{0.0f, -model.bounds.center.y, 0.0f}),
+            jet.rotation, eye, 1.0f, true);
+    }
+}
+
 void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blend,
                         const world::World& world, const FrameContext& context) noexcept {
     context_                   = context;
@@ -126,6 +139,7 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
         // A new game: its plane starts afresh.
         attitude_ = PlaneAttitude{attitude_.settings()};
         camera_   = RunnerCamera{camera_.settings()};
+        escort_   = JetEscort{escort_.settings()};
         edge_bumps_.reset();
         side_bumps_.reset();
         last_play_time_.reset();
@@ -212,6 +226,7 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
         }
     }
 
+    add_jets(plane, rig.eye, context, dt);
     add_world(world, plane.z, rig.eye);
 
     list_.finish();

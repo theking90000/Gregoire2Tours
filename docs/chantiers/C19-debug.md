@@ -141,11 +141,13 @@ Choix faits pendant le chantier :
 | `--debug` | `?debug=1` | touches de debug et leur ligne d'aide |
 | `--segment=gate-carrier` | `?segment=gate-carrier` | ce tronçon en boucle |
 | `--draw=collision,lanes,segments` | — | dessins de debug allumés dès le départ |
-| `--screenshot=build/shot.png --after=3` | — (ignorée) | capture PNG après 3 s de vol, puis le jeu se ferme (Metal) |
+| `--screenshot=build/shot.png --after=3` | — (ignorée) | capture PNG après 3 s de partie, puis le jeu se ferme (Metal) |
+| `--bump-at=3,6` | `?bump_at=3,6` | un heurt à 3 et 6 s de vol de chaque partie, sans rien toucher (C10 : les jets de chasse) |
 
 Touches (avec `--debug`, ordinateur) : `F` pause / reprise, `N` image suivante en pause,
 `[` / `]` plus lent / plus rapide (`^` / `$` sur AZERTY), `C` boîtes de collision, `L`
-couloirs, `T` tronçons (mêmes touches en AZERTY).
+couloirs, `T` tronçons, `B` un heurt sans rien toucher (C10 : les jets de chasse ; mêmes
+touches en AZERTY).
 
 Réutilise : `view::RenderStatsLog` (C01),
 `world::World` (`reset`, `reset_script`, `piece_of`, `for_each_piece`),
@@ -253,13 +255,14 @@ Réutilise : `view::RenderStatsLog` (C01),
 ### Capture d'écran (T5)
 
 - **Options** (natif, Metal) : `--screenshot=build/shot.png --after=3` : après 3 s de
-  vol, l'image rendue est écrite en PNG (taille du framebuffer : 2560×1440 sur un
+  partie (de vol tant que l'avion vole ; C10 : le temps continue après la fin de
+  partie, pour capturer un crash ou la capture par les jets), l'image rendue est écrite en PNG (taille du framebuffer : 2560×1440 sur un
   écran Retina en 1280×720 points) et le jeu se ferme ; le chemin est relatif au
   dossier courant (la racine du dépôt avec `just dev`). La partie démarre seule et
   ignore les entrées (décision 16). L'image montre ce que demandent les autres
   options : `--seed`, `--segment`, `--start-km`, `--invincible`, `--draw=`,
   `--perf`… Journal : `debug: screenshot build/shot.png (2560x1440, after 3.02 s of
-  flight)`, ou `debug: no screenshot: …` en cas d'échec. Sur le web : ignorée, avec
+  game)`, ou `debug: no screenshot: …` en cas d'échec. Sur le web : ignorée, avec
   un avertissement.
 - Exemples (pour un agent, qui regarde ensuite l'image) :
   `just dev --seed=1 --screenshot=build/shot.png --after=3` ;

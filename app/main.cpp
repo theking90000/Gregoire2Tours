@@ -105,11 +105,15 @@ struct Options {
     // past its start, metres ahead of the plane where it starts), instead
     // of the ambiance file's.
     std::optional<std::pair<f32, f32>> curve;
+    // Bumps without hitting anything (C10, to see the fighter jets):
+    // `--bump-at=3,6`, at these seconds of flight of each game.
+    std::vector<f64> bump_at;
 };
 
 // The debug keys (C19), shown with --debug. [ and ] are physical keys: ^
 // and $ on an AZERTY keyboard.
-constexpr std::string_view kDebugHelp = "F pause  [ ] speed  N next  C boxes  L lanes  T segments";
+constexpr std::string_view kDebugHelp =
+    "F pause  [ ] speed  N next  C boxes  L lanes  T segments  B bump";
 
 // `argument`'s value after `prefix`, if it is a number in [low, high].
 template <typename T>
@@ -222,6 +226,39 @@ bool parse_curve_option(std::string_view argument, Options& options) noexcept {
     return true;
 }
 
+// --bump-at=<seconds>[,<seconds>…] (C10). False when `argument` is not it.
+bool parse_bump_option(std::string_view argument, Options& options) {
+    constexpr std::string_view kBumpAt   = "--bump-at=";
+    constexpr usize            kMaxBumps = 8;
+    constexpr f64              kMaxTime  = 3600.0;
+    if (!argument.starts_with(kBumpAt)) {
+        return false;
+    }
+    std::vector<f64> times;
+    std::string_view rest = argument.substr(kBumpAt.size());
+    while (times.size() <= kMaxBumps) {
+        const usize comma = rest.find(',');
+        const auto  time  = parse_number(rest.substr(0, comma), "", 0.0, kMaxTime);
+        if (!time || (!times.empty() && *time < times.back())) {
+            times.clear();
+            break;
+        }
+        times.push_back(*time);
+        if (comma == std::string_view::npos) {
+            break;
+        }
+        rest = rest.substr(comma + 1);
+    }
+    if (times.empty() || times.size() > kMaxBumps) {
+        log::warning("options: ignored {} (seconds of flight, in order, at most {}, e.g. "
+                     "--bump-at=3,6)",
+                     argument, kMaxBumps);
+    } else {
+        options.bump_at = std::move(times);
+    }
+    return true;
+}
+
 // --ambiance= (C16). False when `argument` is not it.
 bool parse_ambiance_option(std::string_view argument, Options& options) noexcept {
     constexpr std::string_view kAmbianceOption = "--ambiance=";
@@ -238,7 +275,7 @@ bool parse_ambiance_option(std::string_view argument, Options& options) noexcept
     return true;
 }
 
-[[nodiscard]] Options parse_options(std::span<char* const> arguments) noexcept {
+[[nodiscard]] Options parse_options(std::span<char* const> arguments) {
     constexpr std::string_view kStartKm   = "--start-km=";
     constexpr std::string_view kSeed      = "--seed=";
     constexpr std::string_view kSegment   = "--segment=";
@@ -258,8 +295,9 @@ bool parse_ambiance_option(std::string_view argument, Options& options) noexcept
         } else if (parse_capture_option(argument, options) ||
                    parse_ambiance_option(argument, options) ||
                    parse_shadows_option(argument, options) ||
-                   parse_curve_option(argument, options)) {
-            // --draw=, --screenshot=, --after=, --ambiance=, --shadows=, --curve=
+                   parse_curve_option(argument, options) || parse_bump_option(argument, options)) {
+            // --draw=, --screenshot=, --after=, --ambiance=, --shadows=, --curve=,
+            // --bump-at=
         } else if (argument.starts_with(kSegment)) {
             options.segment = argument.substr(kSegment.size());
         } else if (argument.starts_with(kSeed)) {
@@ -345,6 +383,13 @@ public:
         if (options.debug) {
             log::info("debug: keys {}", kDebugHelp);
         }
+        if (!options.bump_at.empty()) {
+            std::string times;
+            for (const f64 time : options.bump_at) {
+                times += std::format("{}{:.1f}", times.empty() ? "" : ", ", time);
+            }
+            log::info("debug: a bump at {} s of flight of each game", times);
+        }
         if (options.draw.any()) {
             log::info("debug: drawings{}{}{}", options.draw.collision ? " collision" : "",
                       options.draw.lanes ? " lanes" : "", options.draw.segments ? " segments" : "");
@@ -362,7 +407,7 @@ public:
     void init() override {
         if (!options_.screenshot.empty()) {
             if (gfx::RenderTarget::can_read()) {
-                log::info("debug: screenshot to {} after {:.1f} s of flight, then quit",
+                log::info("debug: screenshot to {} after {:.1f} s of game, then quit",
                           options_.screenshot, options_.after);
             } else {
                 log::warning("options: --screenshot ignored (not supported here yet)");
@@ -434,8 +479,10 @@ public:
         }
 
         if (game_) {
+            rules::Game& game = *game_;
             for (u32 i = 0; i < steps; ++i) {
-                game_->step(clock_.step());
+                scheduled_bump(game);
+                game.step(clock_.step());
             }
         }
 
@@ -487,6 +534,7 @@ private:
                     .frame_time = interval,
                     .now        = now,
                     .crash      = crash_progress(game, anim::StateBlend{clock_.alpha()}),
+                    .escort     = escort_frame(game, anim::StateBlend{clock_.alpha()}),
                 });
         }
         // The screenshot's frame is drawn off screen, to be read back.
@@ -511,22 +559,24 @@ private:
         }
     }
 
-    // The screenshot (C19): once the game has flown `--after` seconds.
+    // The screenshot (C19): once the game has run `--after` seconds. The
+    // game's clock, not the flight's: once the game ends (a crash, the
+    // jets' capture, C10) the flight stops, the game's clock does not.
     [[nodiscard]] bool screenshot_due() const noexcept {
         return !options_.screenshot.empty() && !screenshot_taken_ && game_ &&
-               game_->simulation().current().play_time >= options_.after;
+               game_->state().time - game_->state().start_time >= options_.after;
     }
 
     void save_screenshot(const gfx::RenderTarget& target) {
         screenshot_taken_   = true;
-        const Seconds flown = game_ ? game_->simulation().current().play_time : 0.0;
+        const Seconds flown = game_ ? game_->state().time - game_->state().start_time : 0.0;
         auto          image = target.read();
         if (!image) {
             log::error("debug: no screenshot: {}", image.error());
         } else if (const auto written = gfx::write_png(options_.screenshot, *image); !written) {
             log::error("debug: no screenshot: {}", written.error());
         } else {
-            log::info("debug: screenshot {} ({}x{}, after {:.2f} s of flight)", options_.screenshot,
+            log::info("debug: screenshot {} ({}x{}, after {:.2f} s of game)", options_.screenshot,
                       image->width, image->height, flown);
         }
         platform::quit();
@@ -613,6 +663,12 @@ private:
         case input::Key::C: toggle(event, layers_.collision); return true;
         case input::Key::L: toggle(event, layers_.lanes); return true;
         case input::Key::T: toggle(event, layers_.segments); return true;
+        case input::Key::B:
+            // A bump without hitting anything: the fighter jets (C10).
+            if (!event.repeat && game_) {
+                game_->bump_now();
+            }
+            return true;
         default: return false;
         }
     }
@@ -937,6 +993,52 @@ private:
         }
     }
 
+    // `--bump-at=` (C10): a bump at each of its times of flight, in every
+    // game.
+    void scheduled_bump(rules::Game& game) noexcept {
+        if (options_.bump_at.empty()) {
+            return;
+        }
+        const rules::GameState& state = game.state();
+        if (state.game != bump_game_) {
+            bump_game_ = state.game;
+            next_bump_ = 0;
+        }
+        if (next_bump_ < options_.bump_at.size() && state.phase == rules::Phase::Flying &&
+            game.simulation().current().play_time >= options_.bump_at.at(next_bump_)) {
+            ++next_bump_;
+            game.bump_now();
+        }
+    }
+
+    // The fighter jets' chase (C10) for the view: its stage, and how far
+    // their arrival or their leaving has played out.
+    [[nodiscard]] static std::optional<view::EscortFrame>
+    escort_frame(const rules::Game& game, anim::StateBlend blend) noexcept {
+        const rules::GameState&     state    = game.state();
+        const rules::GameState&     previous = game.previous();
+        const rules::RulesSettings& settings = game.settings();
+        const Seconds               played   = previous.chase == state.chase
+                                                   ? blend(previous.chase_time, state.chase_time)
+                                                   : state.chase_time;
+        switch (state.chase) {
+        case rules::Chase::Absent: return std::nullopt;
+        case rules::Chase::Arriving:
+            return view::EscortFrame{
+                .stage    = view::EscortStage::Arriving,
+                .progress = static_cast<f32>(played / settings.chase_arrival),
+            };
+        case rules::Chase::Present: return view::EscortFrame{.stage = view::EscortStage::Present};
+        case rules::Chase::Leaving:
+            return view::EscortFrame{
+                .stage    = view::EscortStage::Leaving,
+                .progress = static_cast<f32>(played / settings.chase_leave),
+            };
+        case rules::Chase::Capture: return view::EscortFrame{.stage = view::EscortStage::Capture};
+        }
+        return std::nullopt;
+    }
+
     // The crash animation's progress for the view.
     [[nodiscard]] static std::optional<f32> crash_progress(const rules::Game& game,
                                                            anim::StateBlend   blend) noexcept {
@@ -1014,6 +1116,8 @@ private:
     TimeControl                   time_;
     view::DebugLayers             layers_           = options_.draw; // the debug drawings on
     bool                          screenshot_taken_ = false;
+    u32                           bump_game_        = 0; // --bump-at= (C10): the game, its next
+    usize                         next_bump_        = 0;
     std::optional<Seconds>        last_frame_start_;
 
     platform::FileLoader    files_;

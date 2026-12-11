@@ -150,6 +150,40 @@ Validées par l'utilisateur le 2026-12-11.
   (ralentissement, poursuite) ; ignoré si la partie ne vole pas. Avec `--invincible`,
   il compte aussi, mais un second heurt rapproché relance seulement la fenêtre (pas de
   fin) ; les vrais contacts restent seulement notés au journal.
+- **Affichage des jets** (T3, `g2t/view/jet_escort.hpp`) : `view::JetEscort`
+  (`update(plane, eye_z, portrait, frame, dt)`, `visible()`, `jets()` → deux
+  `JetPose { position, rotation }`, 0 à gauche de l'avion (+x), 1 à droite), réglages
+  `view::JetEscortSettings` (une seule struct, valeurs de départ à régler en T5) :
+  place `side` 24 m, `back` 15 m, `above` 6 m (décision 12), `portrait_side` 17 m
+  (téléphone en portrait, mélangé par `portrait_amount`) ; arrivée depuis 40 m
+  derrière la caméra, 70 m sur le côté, 16 m plus haut (`arrival_*`, courbe
+  `CubicOut`) : ils entrent par les bords de l'image ; départ vers 240 m derrière,
+  40 m plus loin sur le côté, 18 m plus haut (`leave_*`, `QuadIn`) ; suivi avec
+  retard par un ressort (`follow_frequency` 1,6 Hz, amorti 0,85), retard borné à
+  `max_lag` (7 m de côté, 2 m en hauteur : l'avion ne leur rentre jamais dedans) ;
+  inclinaison, lacet et tangage sur ressorts selon leur propre vitesse (ils penchent
+  quand l'avion change de couloir et en arrivant) ; manœuvres (décision 7) : balancement
+  de 0,8 m et 4° de roulis sur 2,8 s, les deux jets décalés, et toutes les 2,5 s un jet
+  à tour de rôle se décale un peu (table de six décalages, jamais plus bas, au plus 2 m
+  vers l'intérieur, ressort doux). Pause : `dt` nul, tout se fige. Testé sans GPU
+  (`tests/view/jet_escort_tests.cpp`, dont « les deux jets dans l'image en paysage et
+  en portrait, dans chaque couloir »).
+- **Dans la scène** : `view::FrameContext::escort` (`std::optional<EscortFrame>` :
+  `EscortStage` `Arriving` / `Present` / `Leaving` / `Capture`, `progress` 0 à 1 de
+  l'arrivée ou du départ ; vide = absents), rempli par l'app depuis `GameState::chase`
+  et `chase_time` (mélangés comme le crash). `view::kChaserModel` (`plane.chaser`, à
+  côté de `kPlaneModel`) : tant que le vrai modèle n'est pas arrivé (silhouette), les
+  jets ne sont pas dessinés. Ils ont le contour vif de l'avion et des obstacles et
+  portent une ombre. En `Capture`, ils restent à leur place pour l'instant (T4).
+- **Provoquer un heurt** (T3, C19) : touche **`B`** avec `--debug` / `?debug=1`
+  (aide : `… T segments  B bump`) ; option `--bump-at=3` ou `--bump-at=3,6` (secondes
+  de vol de chaque partie, dans l'ordre, 8 au plus), `?bump_at=3,6` sur le web. Deux
+  heurts à moins de 8 s : capture et fin de partie ; avec `--invincible`, le second
+  relance seulement la fenêtre. Exemples : `just dev --debug` puis `B` ;
+  `just dev --seed=1 --invincible --bump-at=3 --screenshot=build/jets.png --after=7`.
+- **Capture d'écran** : `--after=` compte maintenant le temps de la partie (et non
+  plus le vol) : une capture après la fin de partie (crash, capture par les jets)
+  est possible ; identique tant que l'avion vole (la partie démarre seule).
 - **Fin par un crash** (de face) pendant que les jets sont là : la poursuite reste
   figée dans sa phase (les jets restent) ; à revoir en T4 si besoin.
 
@@ -164,7 +198,7 @@ Validées par l'utilisateur le 2026-12-11.
   la fin « deux heurts » passe par la capture. Tests : premier heurt → arrivée,
   vol propre → recul puis absent, second heurt → capture puis fin, pause, relance.
   *(critère : tests verts, une partie rejouée donne les mêmes phases)*
-- [ ] T3 — **Affichage du jet** : placement des deux jets (décision 2), arrivée par les bords, suivi
+- [x] T3 — **Affichage du jet** : placement des deux jets (décision 2), arrivée par les bords, suivi
   avec retard, manœuvres (décision 7), recul ; touche ou option de debug qui provoque
   un heurt. *(critère : visible dans `just dev` et `just web` ; captures)*
 - ⏸ Pause : validation par l'utilisateur (il provoque des heurts et regarde les jets
@@ -190,6 +224,16 @@ Validées par l'utilisateur le 2026-12-11.
 - **Les jets traversent les tours** : sans collisions, une tour haute du couloir
   voisin peut passer à travers un jet ; à voir en jeu (T3), sinon les faire monter
   au-dessus quand une tour arrive.
+- **Constaté en T3** : les jets traversent ce qui dépasse dans les couloirs voisins
+  (ex. la flèche d'une grue, seed 1 vers 7 s de vol : capture
+  `landscape-7.png`), comme prévu sans collisions. Pas corrigé (à juger par
+  l'utilisateur à la pause). Possible aussi : un bout d'aile de l'avion très incliné
+  (35°) qui frôle un jet pendant un changement de couloir (retard borné, non vu en
+  capture).
+- **Portrait** : à 24 m, les bouts d'ailes extérieurs sortent de l'image en portrait
+  (calcul sur la vraie caméra, test) : rapprochés à 17 m en portrait
+  (`portrait_side`, à confirmer). Pas de capture en portrait : aucune option de
+  taille de fenêtre en natif.
 - **Fenêtre de 8 s** : peut paraître longue avec un jet à l'écran ; réglable en T5
   (ça change aussi la règle des deux heurts, donc à décider avec l'utilisateur).
 
@@ -228,3 +272,14 @@ Validées par l'utilisateur le 2026-12-11.
   la livrée retenue). Le jet redevient un modèle sans variantes
   (`plane-chaser.glb`) ; aucun fichier orphelin dans `assets/models`. Prochaine
   tâche : T2.
+- 2026-12-11 — **T2 et T3 faites** (en attente de la validation de l'utilisateur, ⏸) :
+  poursuite dans les règles (`rules::Chase`, `chase_at`, `Game::bump_now`, 8 tests),
+  deux jets dans la scène (`view::JetEscort`, 7 tests), touche `B` et
+  `--bump-at=` / `?bump_at=` pour provoquer un heurt. Captures en paysage (arrivée,
+  présents, départ, capture). À confirmer par l'utilisateur : `portrait_side` 17 m
+  (décision 12 en portrait), arrivée en 1,2 s (dans la fenêtre de 8 s), heurt de
+  debug compté même avec `--invincible` (sans fin de partie). Reste : T4 (animation
+  de capture), T5. Pièges : `--after=` comptait le temps de vol, figé à la fin de
+  partie : une capture demandée après une fin ne venait jamais et le jeu restait
+  ouvert (corrigé : temps de la partie) ; les jets traversent les obstacles des
+  couloirs voisins (grue) ; pas de capture en portrait en natif.

@@ -52,7 +52,9 @@ const forceWebGL2 = params.has("webgl2");
 // dresses the world with assets/world/ambiances/cimes-golden.json (C16);
 // `?shadows=1024` (or 512, 2048, blob, off) sets the sun's shadows (C16 T4);
 // `?curve=80,300` the world's curvature: metres down 1 km past its start,
-// and its start in metres ahead of the plane (C16 T7).
+// and its start in metres ahead of the plane (C16 T7); `?bump_at=3,6`
+// bumps at 3 and 6 s of flight of each game, without hitting anything, to
+// see the fighter jets (C10).
 const gameArguments: string[] = [];
 const startKm = params.get("start_km");
 if (startKm !== null) {
@@ -92,6 +94,10 @@ if (shadows !== null && shadows !== "") {
 const curve = params.get("curve");
 if (curve !== null && curve !== "") {
   gameArguments.push(`--curve=${curve}`);
+}
+const bumpAt = params.get("bump_at");
+if (bumpAt !== null && bumpAt !== "") {
+  gameArguments.push(`--bump-at=${bumpAt}`);
 }
 const ambiance = params.get("ambiance");
 if (ambiance !== null && ambiance !== "") {

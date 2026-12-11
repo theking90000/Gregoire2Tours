@@ -11,6 +11,7 @@
 #include <g2t/gfx/mesh.hpp>
 #include <g2t/gfx/scene_renderer.hpp>
 #include <g2t/sim/simulation.hpp>
+#include <g2t/view/jet_escort.hpp>
 #include <g2t/view/model_cache.hpp>
 #include <g2t/view/plane_attitude.hpp>
 #include <g2t/view/render_stats.hpp>
@@ -35,10 +36,15 @@ struct FrameContext {
     // How far the crash has played out (C06), 0 to 1, blended; 1 once the
     // game is over. Nullopt while the plane flies.
     std::optional<f32> crash;
+    // The fighter jets' chase (C10), from the rules: nullopt while absent.
+    std::optional<EscortFrame> escort;
 };
 
 // The plane's model.
 inline constexpr AssetId kPlaneModel = asset_id("plane.airliner");
+// The fighter jets' (C10): not essential, it streams in after the first
+// screen; until it has arrived, the jets are not drawn.
+inline constexpr AssetId kChaserModel = asset_id("plane.chaser");
 
 // The crash (C06, provisional until C18's effects): the plane dives nose
 // down, rolls and sinks towards the floor, then stops.
@@ -51,7 +57,8 @@ struct CrashSettings {
 // The 3D world as the player sees it (C01). The plane flies where the
 // simulation says, leaning into its moves (PlaneAttitude), jolted by its
 // bumps and diving in a crash (C06), followed by the runner's camera (C05),
-// through the generated world (C07): its pieces (towers, long buildings,
+// escorted by the chase's fighter jets after a bump (C10), through the
+// generated world (C07): its pieces (towers, long buildings,
 // masts, helicopters, cranes) and the decor towers under the grid and
 // beside it, lit, fogged into the sky with distance and into the height fog
 // downwards. A simulation that starts again (a new game: its play time goes
@@ -113,6 +120,7 @@ private:
     void add(ModelRef model, Vec3d position, Quat rotation, Vec3d eye, f32 stretch = 1.0f,
              bool emphasized = false) noexcept;
     void add_world(const world::World& world, f64 plane_z, Vec3d eye) noexcept;
+    void add_jets(Vec3d plane, Vec3d eye, const FrameContext& context, f32 dt) noexcept;
 
     ClipDepth                    clip_depth_;
     gfx::MeshStore               meshes_;
@@ -133,6 +141,7 @@ private:
 
     PlaneAttitude          attitude_;
     RunnerCamera           camera_;
+    JetEscort              escort_; // the chase's fighter jets (C10)
     CameraRig              rig_;
     std::optional<Seconds> last_play_time_; // the animations' clock
     std::optional<u32>     edge_bumps_;     // seen so far: a new one shakes the camera
