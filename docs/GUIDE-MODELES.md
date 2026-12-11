@@ -49,6 +49,8 @@ En bas de page, le **nuancier** montre les couleurs du jeu avec leur nom.
 
 Le lien **Vue couloirs** (en haut) montre l'avion sur la grille de vol (3 couloirs et
 ses hauteurs) et les obstacles du monde des cimes à l'endroit où il faudra les éviter.
+La case **Jets de chasse** y montre les deux jets de part et d'autre de l'avion, avec
+leurs curseurs (écart sur le côté, retrait, hauteur).
 
 Le lien **Vue des cimes** montre les modèles du monde des cimes (C07) en situation :
 l'avion qui vole au-dessus des toits, un petit parcours d'obstacles, les tours de décor
@@ -257,6 +259,7 @@ Toutes s'importent depuis `tools/assets/modeling/index.mjs`. Tailles en mètres 
 | `prism` | `prism([[-5, 0], [5, 0], [0, 3]], { length: 12 })` | un profil vu de face, poussé en longueur (toit à deux pans) |
 | `beam` | `beam([0, 0, 0], [4, 10, 0], { width: 0.2 })` | une barre entre deux points (treillis, câbles) |
 | `lathe` | `lathe([[0, 0], [3, 2], [0, 4]], { sides: 12 })` | un profil tourné autour de l'axe vertical (ballon, cuve) |
+| `loft` | `loft([{ z: -5, points: carré }, { z: 5, points: [[0, 0], [0, 0], [0, 0], [0, 0]] }])` | des sections (vues de face) reliées le long de la longueur : fuselage, nez en pointe (le jet de chasse, `fighter-jet.mjs`) |
 | `repeat` | `repeat(10, (i) => box({ … at: [0, i * 3, 0] }))` | répéter une forme (étages, fenêtres) |
 | `merge` | `merge(a, b, c)` | assembler les morceaux en un seul modèle |
 
@@ -265,7 +268,7 @@ dessous (`false` pour ne pas les dessiner ; le dessous ne l'est pas par défaut,
 on ne le voit jamais). Chaque morceau se déplace avec `.translate([x, y, z])`, se
 tourne avec `.rotateY(angle)`.
 
-Pour une tour, `cimes-tower.mjs` (étages en retrait, bandes de fenêtres, couronne)
+Pour un avion, `fighter-jet.mjs` (fuselage en sections, ailes, dérives) ; pour une tour, `cimes-tower.mjs` (étages en retrait, bandes de fenêtres, couronne)
 est un bon exemple à recopier ; pour un obstacle, `cimes-tank.mjs` (château d'eau).
 
 ## 9. Avant de committer

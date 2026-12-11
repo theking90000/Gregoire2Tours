@@ -82,14 +82,48 @@ Validées par l'utilisateur le 2026-12-11.
    Elles servent à le rendre vivant, pas à distraire du parcours.
 8. **Un modèle par rôle dans le catalogue** (`chaser`), comme l'avion : C15 pourra
    ajouter des variantes sans toucher au code.
+9. **Taille du jet : 26 m de long, 16 m d'envergure** (T1, *à confirmer par
+   l'utilisateur*). Un vrai chasseur fait 15 à 19 m ; à côté de l'avion de 48 m
+   (46 m d'envergure), vu de derrière et sur un téléphone, il paraîtrait petit. Agrandi
+   d'environ 1,4 fois, il reste nettement plus petit que l'avion (un tiers de son
+   envergure) mais se lit d'un coup d'œil. Réglage `length` de la famille.
+10. **Id `plane.chaser`, catégorie `plane`, non indispensable** (T1, *à confirmer par
+    l'utilisateur*) : il n'apparaît qu'après un premier heurt, il se télécharge donc
+    après le premier écran (8,5 Ko). Les garde-fous des avions s'appliquent.
 
 ## Interfaces
 
-*(À remplir pendant le chantier.)*
+- **Modèle** (T1) : `plane.chaser` dans `tools/assets/models.mjs` (catégorie `plane`,
+  `essential: false`, `biomes: ["*"]`, pas de `collision` : décision 5), fichier
+  `assets/models/plane-chaser.glb`, 342 triangles, 16,1 × 7,0 × 26,0 m (largeur ×
+  hauteur × longueur), nez vers +z, posé sur y = 0 comme tout modèle. Rangé après
+  `scenery.sign` : `tests/assets/library_tests.cpp` suppose que le panneau est le
+  premier modèle téléchargé en arrière-plan.
+- **Famille** `fighter-jet` (`tools/assets/families/fighter-jet.mjs`) : fuselage à
+  arêtes vives (`loft`), verrière, entrées d'air, ailes en flèche et empennages
+  horizontaux, deux dérives inclinées vers l'extérieur, deux tuyères. Dessiné à
+  environ 21 m puis mis à l'échelle. Réglages (`DEFAULTS`) : `length` (26 m),
+  `finCant` (22°), `body`, `dark`, `accent`, `canopy` (rôles de la palette).
+- **Palette** (groupe `planes`, « Avions » dans le nuancier) : `chaser` #4F5862 (peau
+  gris acier), `chaser.dark` #2E343B (entrées d'air, tuyères, arrière du fuselage),
+  `chaser.accent` #FF4A3D (rouge vif : haut des dérives, bande sur le dos, bouts
+  d'ailes, là où la caméra, derrière et au-dessus, les voit), `chaser.canopy` #9FC6E0
+  (verrière claire, lisible sur la peau sombre). Livrée inventée, sans cocarde ni
+  marquage.
+- **Bibliothèque** : nouvelle forme `loft(sections, { color, back, front })`
+  (`modeling/shapes.mjs`) : sections `{ z, points: [[x, y], …] }` vues de face, de
+  l'arrière vers l'avant, même nombre de points ; une section réduite à un point ferme
+  en pointe ; `color` peut être une fonction (côté, tranche) → rôle, comme `lathe`.
+- **Vue couloirs** (`tools/gallery/lanes.js`) : case « Jets de chasse (après un
+  heurt) », cochée par défaut, gardée au rechargement ; curseurs « Jets : écart sur le
+  côté » (défaut : l'écart entre couloirs, 46 m), « Jets : retrait » (30 m, du centre
+  de l'avion au centre du jet), « Jets : au-dessus de l'avion » (12 m), gardés comme
+  les autres et remis par « Valeurs proposées ». Vue seulement : la position en jeu
+  se règle en T3.
 
 ## Tâches
 
-- [ ] T1 — **Modèle du jet** : dans l'atelier (C22), ajouté au catalogue, vu dans la
+- [x] T1 — **Modèle du jet** : dans l'atelier (C22), ajouté au catalogue, vu dans la
   galerie **de part et d'autre de l'avion du joueur, sur la grille des couloirs et avec le décor**,
   à l'échelle. *(critère : le modèle est dans la galerie ; captures jointes)*
 - ⏸ Pause : validation du modèle par l'utilisateur.
@@ -133,3 +167,16 @@ Validées par l'utilisateur le 2026-12-11.
 - 2026-12-11 — Deux jets de part et d'autre de l'avion (idée de l'utilisateur) ;
   fiche **validée par l'utilisateur** (statut `Planifié`).
 - 2026-12-11 — Chantier commencé (statut `En cours`) : T1, le modèle du jet.
+- 2026-12-11 — **T1 faite** (en attente de la validation de l'utilisateur, ⏸) : jet
+  inventé `plane.chaser` (famille `fighter-jet`, 342 triangles, 26 × 16,1 m, gris
+  acier et rouge vif), forme `loft` ajoutée à la bibliothèque (avec ses tests), quatre
+  rôles de palette `chaser*`, deux jets dans la vue couloirs (case et trois curseurs).
+  `just assets` deux fois : mêmes octets ; `just check render web` passe. À confirmer
+  par l'utilisateur : taille (décision 9), id et catégorie (décision 10), position des
+  jets dans la vue. Reste : T2 à T5. Pièges : une famille doit poser son modèle sur
+  y = 0 (test `model-list.test.mjs`) ; le test de streaming de `library_tests.cpp`
+  suppose que `scenery.sign` est le premier modèle non indispensable de la liste
+  (jet rangé après lui, aucun test C++ modifié) ; le test de la palette n'acceptait
+  que trois groupes (`planes` ajouté) ; en portrait, aux valeurs par défaut (46 m sur
+  le côté), les jets sortent presque de l'image de la vue couloirs (à 30 m, ils
+  entrent) : à régler en T3 (risque déjà noté).
