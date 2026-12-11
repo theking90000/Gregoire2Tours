@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Brouillon | J2 | C07 (monde, tronçons, validateur), C08 (obstacles `P`, `s`, `S`), C19 (outils de debug) |
+| Planifié | J2 | C07 (monde, tronçons, validateur), C08 (obstacles `P`, `s`, `S`), C19 (outils de debug) |
 
 ## Objectif
 
@@ -49,7 +49,7 @@ plafond difficile mais juste. Quand le chantier est fini, dans `just dev` et `ju
 
 ## Décisions de conception
 
-À valider par l'utilisateur avec la fiche.
+Validées par l'utilisateur le 2026-12-11.
 
 1. **La progression se compte en temps de vol, pas en distance.** Les paliers de C07
    étaient en km (difficulté 3 après 1 km, 5 après 3 km), mais à 150–275 m/s, 1 km
@@ -193,3 +193,5 @@ plafond difficile mais juste. Quand le chantier est fini, dans `just dev` et `ju
   difficulté vient des écarts (décision 2) ; les présentations ne doivent pas devenir
   un tutoriel à refaire à chaque partie (décision 5 : début court, présentations
   variées, réglage pour les éteindre, mémoire entre parties en C14).
+- 2026-12-11 — Fiche **validée par l'utilisateur** (statut `Planifié`), avec les
+  précisions ci-dessus. Sous-agent lancé pour T1 à T5.
