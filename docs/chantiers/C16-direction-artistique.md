@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Planifié | J2 (les cimes) ; J5 (autres biomes, plus tard) | C01 (rendu, `Lighting`, `Sky`, `Fog`), C02 (catalogue), C07 (monde, brouillard en hauteur), C08 (obstacles), C19 (captures, `--perf`), C22 (atelier) |
+| En cours | J2 (les cimes) ; J5 (autres biomes, plus tard) | C01 (rendu, `Lighting`, `Sky`, `Fog`), C02 (catalogue), C07 (monde, brouillard en hauteur), C08 (obstacles), C19 (captures, `--perf`), C22 (atelier) |
 
 ## Objectif
 
@@ -165,3 +165,5 @@ recommandation.
   les recommandations (ambiance choisie en images à la pause 1, vraies ombres si le
   téléphone suit, courbure en réglage, étiquette de biome sans tri, pas de textures,
   nuages low-poly, obstacles d'abord).
+- 2026-12-11 — Chantier **commencé** (statut `En cours`) : T1 (fichier d'ambiance) et
+  T2 (trois ambiances en captures), jusqu'à la pause 1.
