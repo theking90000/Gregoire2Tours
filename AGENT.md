@@ -125,7 +125,8 @@ tools/world-check/        validateur du monde en natif (C07) : tronçons et seed
 web/                      coque web Vite (voir §8)
 tests/                    tests doctest (sim, world, core…)
 docs/                     ROADMAP.md (plan), chantiers/ (une fiche par chantier),
-                          GUIDE-MODELES.md, GUIDE-TRONCONS.md (guides pas à pas)
+                          GUIDE-MODELES.md, GUIDE-TRONCONS.md, GUIDE-DIFFICULTE.md
+                          (guides pas à pas)
 ```
 
 ---
@@ -456,8 +457,10 @@ private:
 - **Difficulté** (C09) : `assets/world/difficulty.json`, **écrit à la main** (vitesse,
   paliers en secondes de vol, respirations), lu par le jeu et par `world-check`, vérifié
   à la lecture (`world::read_difficulty`, erreurs lisibles) ; après une retouche,
-  `just world-check` (rapport de progression). Détail : fiche
-  [C09](docs/chantiers/C09-difficulte.md), « Interfaces ».
+  `just world-check` (rapport de progression ; essai rapide `just world-check --pairs 0
+  --seconds 1 --difficulty <essai>`). **Que changer pour quel effet :
+  [`docs/GUIDE-DIFFICULTE.md`](docs/GUIDE-DIFFICULTE.md)** ; clés et bornes : fiche
+  [C09](docs/chantiers/C09-difficulte.md), « Interfaces », « En bref ».
 - Sur le web, les assets sont chargés par `fetch` (pas embarqués dans le `.wasm`) ; en
   natif, lus sur disque (`platform::FileLoader`). Le jeu ne lit les modèles que par
   `assets::Library` et des `AssetId` : catalogue, silhouettes et modèles indispensables

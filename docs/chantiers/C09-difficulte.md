@@ -106,7 +106,7 @@ Validées par l'utilisateur le 2026-12-11.
    plafond tourne en rond, et l'utilisateur décide de T6 (écrire des tronçons de
    difficulté 4 et 5, ou plafonner plus bas).
 
-Choix faits pendant les tâches, **à confirmer par l'utilisateur** à la pause 1 :
+Choix faits pendant les tâches (T3), **validés par l'utilisateur, 2026-12-11** :
 
 - *(T3)* **Ce qui fait une présentation** : un tronçon dont **un seul type** n'a pas
   encore été rencontré dans la partie, **pas intense** et de **difficulté 2 au plus**
@@ -120,8 +120,11 @@ Choix faits pendant les tâches, **à confirmer par l'utilisateur** à la pause 
 - *(T3)* **Un type qu'aucun palier ne débloque est là dès le départ** : la courbe
   n'écrit que ce qui arrive plus tard.
 
-Choix faits pendant T7 (deuxième partie), **à confirmer par l'utilisateur** à la
-pause 2 :
+Choix faits pendant T7, **validés par l'utilisateur, 2026-12-11** (pause 2) :
+
+- *(T7, première partie)* **Le premier écart d'un tronçon ne descend jamais sous sa
+  classe déclarée** (l'essai qui le faisait produisait des alertes) ; la courbe est
+  gardée telle quelle.
 
 - *(T7)* **Le blanc d'un raccord réutilise `breathScale` et `spacing`** plutôt
   qu'une nouvelle clé : la respiration est déjà le blanc entre deux tronçons, et
@@ -142,15 +145,75 @@ pause 2 :
 
 ## Interfaces
 
-### En bref
+### En bref (état final, T8)
 
-| Outil | Natif | Web | Effet |
-|---|---|---|---|
-| Partir plus tard | `--start-time=180` | `?start_time=180` | chaque partie démarre à 180 s de vol : vitesse et paliers compris (T1) |
-| Ligne de progression | `--debug` | `?debug=1` | sous l'aide des touches : temps de vol, vitesse, palier, tronçon en cours (T1) |
-| Rapport de progression | `just world-check` / `just segments` | — | minute par minute sur les mêmes seeds, 8 min de jeu, dans le terminal et dans `build/world/segments-report.json` (`progression`) (T1) |
-| Réglages | `assets/world/difficulty.json` | le même fichier | vitesse, paliers en secondes, respirations ; lu par le jeu et `world-check` (T2) ; types débloqués et présentations (T3) |
-| Présentation en cours | `--debug` | `?debug=1` | la ligne du tronçon finit par `+crane` quand il présente un type (T3) ; la première ligne donne le tempo (T4) |
+Le guide de réglage, « que changer pour quel effet » :
+[`docs/GUIDE-DIFFICULTE.md`](../GUIDE-DIFFICULTE.md). Écrire des tronçons :
+[`docs/GUIDE-TRONCONS.md`](../GUIDE-TRONCONS.md).
+
+**Le fichier de réglages** : `assets/world/difficulty.json`, écrit à la main, lu par
+le jeu (`app/main.cpp`) et par `world-check` (`--difficulty`), vérifié à la lecture
+(`world::read_difficulty`, `g2t/world/difficulty.hpp`) : bornes, paliers dans
+l'ordre, clé inconnue refusée, message qui dit où.
+
+| Clé | Sens | Bornes (valeur actuelle) |
+|---|---|---|
+| `speed.start`, `speed.top` | vitesse de départ et plafond (m/s) | 50–1 000 (150, 275) |
+| `speed.rampTime`, `speed.ease` | temps pour atteindre le plafond (s), courbe (`anim::parse_ease`) | ≥ 0 (120, `sine-out`) |
+| `leadIn` | départ calme, rien à esquiver (s) | 0–30 (2,5) |
+| `junction` | de la dernière rangée d'un tronçon au début du raccord (s), × tempo × `spacing` ; le toit continue jusque-là | 0,1–5 (0,25) |
+| `breath.calm/steady/intense` | respiration (blanc) selon le plus intense des deux tronçons (s) | 0–30 (0,6 / 1,0 / 1,5) |
+| `breath.afterIntense`, `breath.jitter` | entre deux intenses ; plus jusqu'à `jitter` au hasard (s) | 0–30, 0–10 (2,5, 0,4) |
+| `recent` | jamais une des N dernières familles | 0–8 (6) |
+| `presentations` | `enabled`, `known` (types jamais présentés), `mostDifficult` (difficulté maximale d'une présentation) | 1–5 (`true`, tour et mât, 2) |
+| `tiers` | les paliers, ci-dessous | le premier à 0 s, dans l'ordre |
+
+Clés d'un **palier** (en ligne droite entre deux paliers ; deux paliers au même
+moment font une marche) :
+
+| Clé | Sens | Bornes (défaut) |
+|---|---|---|
+| `at` | moment, en secondes de vol | ≥ 0, croissant |
+| `difficulty` | `[la plus facile, la plus dure]` ; une décimale est une chance | 1–5 |
+| `intense` | chance qu'un tronçon intense soit permis | 0–1 |
+| `calmEvery` | un tronçon calme au moins toutes les N s (borne vraie : le tronçon doit finir avant) | 5–120 |
+| `tempo` | multiplie chaque écart (jamais sous la classe du tronçon) | 0,7–1,5 (1) |
+| `breathScale` | multiplie la respiration : le blanc de chaque raccord | 0–2 (1) |
+| `spacing` | multiplie le début du raccord **et** le premier écart du tronçon suivant (jamais sous sa classe ni son `lead`, pas entre deux manœuvres forcées) | 0–1,5 (1) |
+| `unlock` | types débloqués à ce palier (sinon là dès le départ) | noms de `world::name(ObstacleType)` |
+
+La courbe actuelle :
+
+| Moment | Difficulté | Intenses | Calme toutes les | Tempo | `breathScale` | `spacing` | Débloque |
+|---|---|---|---|---|---|---|---|
+| 0 s | 1–2 | 0 | 20 s | 1,15 | 1,5 | 1 | (tout ce que rien ne débloque) |
+| 12 s | 1–2 | 0 | 20 s | 1,12 | 1,45 | 1 | toit, hélico |
+| 25 s | 1–2,5 | 0,2 | 22 s | 1,10 | 1,45 | 1 | échafaudages bas et haut |
+| 40 s | 1–3 | 0,4 | 22 s | 1,07 | 1,45 | 1 | château d'eau, escaliers |
+| 2 min | 1–3,5 | 0,7 | 25 s | 1,0 | 0,7 | 1 | — |
+| 4 min | 1,3–4,5 | 0,9 | 28 s | 0,95 | 0,25 | 0,6 | — |
+| 6 min | 1,5–5 | 1 | 32 s | 0,9 | 0,05 | 0,1 | — (plateau) |
+
+**Côté tronçons** (lots, `segments.json`) : la difficulté (1–5), l'intensité, la
+classe de réaction et les types (lus dans la grille) servent au choix ; `lead`
+(facultatif, de 0,35 s au premier écart) est le premier écart le plus court qu'il
+garde au plateau (`Segment::lead`, T7) ; un tronçon ne finit jamais sur une rangée
+vide.
+
+| Outil | Commande | Effet |
+|---|---|---|
+| Partir plus tard | `just dev --start-time=300` (web `?start_time=300`) | la partie démarre à 300 s de vol, vitesse et paliers compris |
+| Ligne de debug | `--debug` (web `?debug=1`) | temps de vol, vitesse, palier, tempo, tronçon en cours, `+type` s'il présente un type |
+| Un tronçon en boucle | `--segment=mast-maze` | avec ses raccords, au moment de `--start-time` |
+| Rapport complet | `just world-check` (≈ 3 min) | tronçons (au tempo le plus serré et le plus lâche), 10 816 paires aux raccords les plus serrés, 2 000 seeds × 3 min, progression minute par minute sur 8 min, empreinte |
+| Seeds au plateau | `just world-check --start-time 300` | les seeds partent à 300 s |
+| Essai rapide | `just world-check --pairs 0 --seconds 1` (≈ 2 s) | alertes des tronçons et progression, sans paires ni seeds |
+| Un autre fichier | `--difficulty chemin` | essayer une courbe sans toucher celle du jeu |
+
+Empreinte des mondes finale : **`0x5bf266c8e16de1e5`** (2 000 seeds × 8 min). Au
+plateau : 14,8 tronçons par minute, écart moyen entre deux tronçons 1,00 s
+(min. 0,57), 15,3 rangées pleine largeur par minute ; première minute : 9,5
+tronçons, écart 3,19 s ; aucun type avant son palier, chacun d'abord présenté.
 
 ### Mesurer (T1)
 
@@ -169,7 +232,7 @@ pause 2 :
   `t 184.0 s  275 m/s  tier 2  d<=5`, puis `skybridge-trial d2` (le tronçon sous
   l'avion et sa difficulté, ou `lead-in` / `rest`). Le palier et la difficulté
   permise sont ceux **du bloc sous l'avion**, tels qu'ils ont servi à le choisir
-  (`Block::tier`, `Block::hardest`). T4 y ajoutera le tempo.
+  (`Block::tier`, `Block::hardest`) ; le tempo y est depuis T4.
 - **Types d'obstacles d'un tronçon** (`g2t/world/segment.hpp`) : `ObstacleType`
   (`tower`, `mast`, `water-tank`, `helicopter`, `loaded-helicopter`, `crane`,
   `skybridge`, `low-scaffold`, `high-scaffold`, `roof` — toits et rampes —, `stairs`),
@@ -338,7 +401,8 @@ difficulté).
 
 ### La courbe v1 (T5)
 
-Proposée pour la pause 1, **à juger en jouant** (décision 7). Dans
+*Historique : la courbe a été retouchée en T7 (respirations, `spacing`) ; l'état
+final est dans « En bref ».* Proposée pour la pause 1, **à juger en jouant** (décision 7). Dans
 `assets/world/difficulty.json` :
 
 | Moment | Difficulté | Intenses | Calme au moins toutes les | Tempo | Respirations | Débloque |
@@ -387,6 +451,10 @@ Ce que montre le rapport (2 000 seeds × 8 min, `just world-check`) :
 
 ### Séquences rapprochées (T7, première partie, après la pause 1)
 
+*Historique : les valeurs de `spacing` et `breathScale` ci-dessous ont été
+remplacées en T7, deuxième partie (et `spacing` y rapproche aussi le premier
+écart).*
+
 Retour de l'utilisateur : la fin de partie est trop facile, les séquences doivent être
 beaucoup plus rapprochées. Changé :
 
@@ -395,8 +463,9 @@ beaucoup plus rapprochées. Changé :
   écart d'un tronçon n'est pas touché** (au tempo seulement) : c'est le temps de
   réaction à sa première rangée. Essayé : le raccourcir jusqu'à la classe du tronçon
   gagnait encore 0,25 s au plateau (1,09 s au lieu de 1,36 s), mais 12 tronçons
-  demandaient alors une classe plus serrée que déclarée (alertes) — refusé, **à
-  confirmer par l'utilisateur**.
+  demandaient alors une classe plus serrée que déclarée (alertes) — refusé (validé
+  par l'utilisateur) ; repris en T7, deuxième partie, avec un plancher propre à
+  chaque tronçon (`lead`).
 - **Le calme vraiment borné** : un tronçon non calme n'est plus choisi s'il finirait
   après `calmEvery` secondes depuis le dernier calme (sa durée comptée), au lieu de
   regarder seulement le moment du choix. Au plateau, `calmEvery` passe à 32 s.
@@ -625,7 +694,7 @@ densité »).
   avec la raison)*
 - ⏸ Pause 2 : validation par l'utilisateur (nouvelles parties avec la courbe
   réglée).
-- [ ] T8 — **Documentation** : « Interfaces », `GUIDE-TRONCONS.md` (difficulté,
+- [x] T8 — **Documentation** : « Interfaces », `GUIDE-TRONCONS.md` (difficulté,
   présentations, tempo), un court guide de réglage (que changer pour quel effet),
   `AGENT.md`, roadmap. *(critère : un agent peut retoucher la courbe en suivant le
   guide seul)*
@@ -746,3 +815,13 @@ densité »).
   plateau (1,32 s) sous-estimait le blanc réel (1,56 s) ; (4) un baissé « dans la
   chute » n'est pas un couloir libre : il précipite l'avion (paire
   `foothold-roofs` puis `under-holes` bloquée à l'essai).
+- 2026-12-11 — Pause 2 : l'utilisateur **valide** les cinq choix de T7 (deuxième
+  partie), ceux de T3 et de T7 (première partie : premier écart jamais sous la
+  classe, courbe gardée), et demande T8 puis la clôture de C09.
+- 2026-12-11 — **T8 fait** (sous-agent) : « En bref » à jour en tête des
+  Interfaces (réglages et bornes, courbe, `lead`, outils, empreinte finale), sections
+  dépassées marquées « historique » ; `docs/GUIDE-DIFFICULTE.md` (nouveau, « que
+  changer pour quel effet ») ; `GUIDE-TRONCONS.md` (difficulté, présentations,
+  tempo, `lead`, paires) ; `AGENT.md` ; ROADMAP §4 (ce que C09 laisse aux suivants)
+  et §7 (estimation de difficulté sensible au chemin). Reste : la clôture par le
+  chef de projet. Piège : aucun.

@@ -324,6 +324,17 @@ les classes doivent s'appuyer sur des parties jouées. L'**appui** (se poser de 
 sur un mât puis sauter sur un toit) est jugé jouable par l'utilisateur mais très
 précis, et le validateur ne le trouve jamais : gardé tel quel (choix de l'utilisateur,
 2026-12-11), à surveiller si la vitesse change.
+**Ce que C09 laisse aux suivants** : la courbe tient dans
+`assets/world/difficulty.json` (paliers en secondes de vol, tempo, respirations,
+`spacing`, types débloqués, présentations) ; la retoucher : guide
+[`GUIDE-DIFFICULTE.md`](GUIDE-DIFFICULTE.md), mesurer : `just world-check` (rapport de
+progression, empreinte des mondes). Pour **C14** : se souvenir des types déjà
+présentés (`presentations.enabled` existe, il faut la mémoire du joueur) et
+raccourcir le début pour un joueur confirmé. Pour **C11** : les pièces ont leur place
+dans les tronçons calmes (les respirations) et sur les routes bonus. Tout nouveau
+tronçon finit sur une rangée pleine et donne un `lead` si sa première rangée ne tient
+pas à sa classe au plateau (`GUIDE-TRONCONS.md` §12). Dette : §7, « difficulté
+estimée sensible au chemin ».
 
 ### C10 — Le jet de chasse
 Apparaît après chaque heurt (**pas au décollage** : décidé par l'utilisateur pendant
@@ -559,6 +570,16 @@ portuaire, campagne, canyon.
   valeur, ou compter jusqu'au tronçon calme suivant). **Traité en C09 (T7, première
   partie)** : un tronçon non calme n'est plus choisi s'il finirait après
   `calmEvery` ; il reste quelques secondes (le raccord et le premier écart du calme).
+
+- **Difficulté estimée sensible au chemin du validateur** (vu pendant C09, T6 et
+  T7) : l'estimation part du chemin le plus simple trouvé à 150 m/s, qui commence
+  parfois par un saut inutile ou un changement de couloir de trop, et qui change avec
+  le raccord au rythme le plus serré de la courbe. Une retouche de la courbe fait donc
+  apparaître ou disparaître des alertes sans que le tronçon change
+  (`skybridge-trial.mirror`, estimé 4 puis 3 pour 2 déclaré ; `under-three-times`).
+  Piste : estimer sur le chemin le plus simple des deux vitesses, ou ignorer les
+  manœuvres hors des rangées du tronçon (à décider avec l'utilisateur : change les
+  mesures de tous les tronçons).
 
 - **Lag au swipe sur iPhone** (remarque de l'utilisateur pendant C07, 2026-12-08) :
   sur iPhone, un swipe fait parfois lagger le jeu, jamais sur ordinateur. Pas sûr que

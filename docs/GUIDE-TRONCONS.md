@@ -21,7 +21,8 @@ des obstacles ajoutés ensuite (`P`, `s`, `S`, les flèches d'esquive) dans la f
 | ajouter un type d'obstacle (une lettre) | la recette du §11 |
 | ajouter un motif | une entrée dans `tools/world/motifs.mjs` (§3) |
 | vérifier et mesurer | `just segments` (aucune alerte, aucune seed bloquée) |
-| jouer un tronçon en vrai | `just dev --segment=<id>` (le tronçon en boucle), ou une seed qui le contient : `just dev --seed=…` (§8) |
+| jouer un tronçon en vrai | `just dev --segment=<id>` (le tronçon en boucle), ou une seed qui le contient : `just dev --seed=…` (§8) ; à un moment de la partie : `--start-time=300` |
+| savoir quand le jeu le sortira | §12 (difficulté, intensité, types, présentations, tempo) ; régler la courbe : [`GUIDE-DIFFICULTE.md`](GUIDE-DIFFICULTE.md) |
 
 Où sont les choses :
 
@@ -236,7 +237,15 @@ famille de sa base : l'assembleur ne les enchaîne pas de près.
   (le moins de manœuvres, un saut de côté en compte deux) + 1 par classe plus serrée
   que normal ;
 - les **fenêtres** des changements de couloir forcés ;
-- puis **2 000 seeds** × 3 min de jeu, sur la courbe de vitesse.
+- **chaque paire** de tronçons (l'un puis l'autre, dans les deux ordres) aux deux
+  vitesses, au raccord le plus serré de la courbe (tempo, respirations, `spacing`,
+  sans hasard) : un chemin doit exister (`BLOCKED pair a then b`) ;
+- puis **2 000 seeds** × 3 min de jeu, sur la courbe de vitesse et de difficulté
+  (`--start-time 300` : depuis le plateau) ;
+- enfin le **rapport de progression** (C09), minute par minute sur 8 min.
+
+Pour essayer vite : `just world-check --pairs 0 --seconds 1` (≈ 2 s) donne les
+alertes des tronçons et la progression, sans paires ni seeds.
 
 | Alerte ou erreur | Que faire |
 |---|---|
@@ -247,6 +256,7 @@ famille de sa base : l'assembleur ne les enchaîne pas de près.
 | `estimated difficulty N far from declared M` | revoir la difficulté déclarée (ou le tronçon, s'il est plus dur que voulu) |
 | deux tronçons presque identiques | changer l'un des deux, ou le supprimer (avec l'accord de l'utilisateur) |
 | erreur de lecture (`row 2, lane C: …`) | la grille enfreint une règle de §4 (rampe trop courte, escalier incomplet, objet sur une rampe…) : le message dit laquelle |
+| paire bloquée (`BLOCKED pair a then b at 275 m/s: the junction before "b": …`) | le raccord le plus serré entre ces deux tronçons coince : souvent une première rangée sans couloir libre juste après une fin difficile ; allonger le premier écart de `b`, ou lui donner un `lead` |
 | seed bloquée (`2000 seeds … (1 blocked, …)`, la seed est citée au-dessus) | un raccord entre deux tronçons coince : relancer avec la seed citée, regarder le rapport ; souvent une sortie trop fermée |
 
 ## 8. Regarder et jouer
@@ -440,3 +450,33 @@ boîtes, `--screenshot=… --after=3` pour une image).
 « le code visuel des esquives » (§2), son motif (§3), « Interfaces » de la fiche du
 chantier.
 
+## 12. Le tronçon dans la partie (C09)
+
+Ce que le jeu lit d'un tronçon pour décider **quand** il sort (chantier
+[C09](chantiers/C09-difficulte.md) ; la courbe elle-même :
+[`GUIDE-DIFFICULTE.md`](GUIDE-DIFFICULTE.md)) :
+
+- **`difficulty`** (1 à 5) : chaque palier de la courbe permet une plage (`[1, 2]` au
+  départ, jusqu'à `[1,5, 5]` au plateau). Celle d'un tronçon est celle de son motif
+  le plus dur (§4) ; `world-check` l'estime et alerte à deux points d'écart. Une
+  difficulté 4 ou 5 se mesure en densité (§10).
+- **`intensity`** : `calm` (les respirations : un tronçon calme revient au moins
+  toutes les `calmEvery` secondes), `steady`, `intense` (permis selon le palier ;
+  jamais trois de suite). Elle règle aussi la respiration avant et après lui.
+- **Les types** (tour, mât, hélico…) se lisent dans la grille, rien à écrire ; un
+  tronçon ne sort qu'une fois tous ses types débloqués par la courbe.
+- **Une présentation** est un tronçon où le type débloqué apparaît pour la première
+  fois de la partie : **un seul type nouveau** dans le tronçon, **pas intense**, de
+  **difficulté 2 au plus** (`mostDifficult`). Le jeu la tire parmi toutes celles qui
+  conviennent. Pour en écrire une : ce type seul, sur un couloir ou deux, classe
+  large, calme (modèles : `lot-05.mjs`). La tour et le mât ne sont jamais présentés.
+- **Le tempo** multiplie tous les écarts (× 1,15 au départ, × 0,9 au plateau), sans
+  jamais descendre sous la classe du tronçon (`reaction`) : vérifié par
+  `world-check` au plus serré et au plus lâche. Écrire les écarts pour le tempo 1.
+- **Le premier écart** est en plus rapproché au plateau (`spacing`), jusqu'à la
+  classe, ou jusqu'à **`lead`** si le tronçon le donne : le premier écart le plus
+  court qui garde sa classe (§5, §7). Il n'est pas rapproché quand le tronçon d'avant
+  finit sur un saut ou un baissé obligatoire et que la première rangée en demande un
+  aussi (§10).
+- **Le blanc entre deux tronçons** est celui du raccord, réglé par la courbe : un
+  tronçon ne finit jamais sur une rangée vide (§4, règle 9).
