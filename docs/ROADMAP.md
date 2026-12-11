@@ -169,7 +169,7 @@ besoin (pas forcément terminés).
 | C07 | Génération du monde | C06 | Terminé | [C07](chantiers/C07-monde.md) |
 | C08 | Catalogue d'obstacles | C02, C07 | Terminé | [C08](chantiers/C08-obstacles.md) |
 | C09 | Difficulté | C07, C08 | Terminé | [C09](chantiers/C09-difficulte.md) |
-| C10 | Le jet de chasse | C05, C06 | À planifier | — |
+| C10 | Le jet de chasse | C05, C06 | Brouillon | [C10](chantiers/C10-jet-de-chasse.md) |
 | C11 | Pièces et power-ups | C07 | À planifier | — |
 | C12 | Framework d'interface et HUD | C01, C04 | À planifier | — |
 | C13 | Menus et navigation | C12 | À planifier | — |
@@ -567,8 +567,8 @@ l'utilisateur.
 | **J5 — Contenu** | Boutique, avions et livrées, missions, autres biomes | C15, C11 (reste), C24 (autres biomes) |
 
 J1 terminé le 2026-12-09 (C19 était le dernier chantier). J2 terminé le 2026-12-11
-(ordre suivi : C08 → C09 → C16, biome des cimes). Jalon courant : **J3** ; ordre à
-valider par l'utilisateur.
+(ordre suivi : C08 → C09 → C16, biome des cimes). Jalon courant : **J3** ; ordre
+validé par l'utilisateur le 2026-12-11 : C10 → C11 → C18 → C17.
 
 Ordre suivi dans J1 : **C04** (il apporte aussi la bibliothèque
 mathématique dont tout le reste a besoin) → C03 → C21 → C02 → C22 → C01 → C05 → C06 → C07 (base)
