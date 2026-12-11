@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| En cours | J2 (les cimes) ; J5 (autres biomes, plus tard) | C01 (rendu, `Lighting`, `Sky`, `Fog`), C02 (catalogue), C07 (monde, brouillard en hauteur), C08 (obstacles), C19 (captures, `--perf`), C22 (atelier) |
+| Terminé | J2 (les cimes) ; J5 (autres biomes, plus tard) | C01 (rendu, `Lighting`, `Sky`, `Fog`), C02 (catalogue), C07 (monde, brouillard en hauteur), C08 (obstacles), C19 (captures, `--perf`), C22 (atelier) |
 
 ## Objectif
 
@@ -664,3 +664,8 @@ lecture, `["*"]` par défaut). Le chargement ne s'en sert pas encore : tout est 
   « Ce que C16 laisse aux suivants ». Reste ouvert : le `git stash` de la courbure
   latérale (à jeter ou garder : à l'utilisateur), la clôture du chantier (chef de
   projet).
+- 2026-12-11 — T8 vérifiée par le chef de projet. **Chantier terminé** (partie J2,
+  les cimes), validé par l'utilisateur après avoir joué sur ordinateur et téléphone.
+  Version **0.13.0**. Les autres biomes (J5) feront l'objet d'une nouvelle fiche.
+  Restent : stash de courbure latérale (à jeter ou garder, décision de
+  l'utilisateur), coût des ombres sur téléphone non chiffré.

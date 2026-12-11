@@ -6,11 +6,24 @@ publique.
 
 ## À venir
 
-- Une ville habillée de ses vraies couleurs, avec un premier décor complet.
 - La poursuite : un jet de chasse sur vos talons, des pièces à ramasser, des bonus,
   des effets et des sons.
 - Le jeu complet : écran de jeu, menus, progression et sauvegarde.
 - Plus tard : boutique, nouveaux avions et livrées, missions, autres décors.
+
+## 0.13.0 — Les cimes prennent vie (2026-12-11)
+
+- La ville a maintenant une heure et une lumière : matin clair, fin d'après-midi
+  dorée ou ciel couvert, tirés au hasard à chaque partie.
+- Un soleil dans le ciel, une mer de brume qui cache la rue tout en bas, un horizon
+  sans coupure.
+- Les objets ont du relief : ombres du soleil autour de l'avion, contour lumineux qui
+  détache l'avion et les obstacles du décor.
+- Au loin, le monde s'incurve vers le bas, tandis que tout reste droit autour de
+  l'avion.
+- Les obstacles se lisent mieux : couleurs plus franches, la brume les voile moins
+  que le décor.
+- Sur téléphone, le fond de la page prend la couleur du ciel.
 
 ## 0.12.0 — Une partie qui monte en puissance (2026-12-11)
 

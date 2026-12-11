@@ -167,7 +167,7 @@ besoin (pas forcément terminés).
 | C13 | Menus et navigation | C12 | À planifier | — |
 | C14 | Progression et sauvegarde | C06, C20 | À planifier | — |
 | C15 | Cosmétiques et boutique | C02, C13, C14 | À planifier | — |
-| C16 | Direction artistique et biomes | C01, C02 | En cours | [C16](chantiers/C16-direction-artistique.md) |
+| C16 | Direction artistique et biomes | C01, C02 | Terminé (cimes ; autres biomes en J5) | [C16](chantiers/C16-direction-artistique.md) |
 | C17 | Audio | — | À planifier | — |
 | C18 | Effets et sensations (« juice ») | C01, C04 | À planifier | — |
 | C19 | Outils de debug | C01 | Terminé | [C19](chantiers/C19-debug.md) |
@@ -532,8 +532,9 @@ temporaire. C16 et C15 s'en serviront.
 | **J4 — Le jeu complet** | Interface, menus, HUD, progression, sauvegarde | C12, C13, C14, C20 |
 | **J5 — Contenu** | Boutique, avions et livrées, missions, autres biomes | C15, C11 (reste), C16 (autres biomes) |
 
-J1 terminé le 2026-12-09 (C19 était le dernier chantier). Jalon courant : **J2** ; ordre
-validé par l'utilisateur le 2026-12-10 : C08 → C09 → C16 (1 biome).
+J1 terminé le 2026-12-09 (C19 était le dernier chantier). J2 terminé le 2026-12-11
+(ordre suivi : C08 → C09 → C16, biome des cimes). Jalon courant : **J3** ; ordre à
+valider par l'utilisateur.
 
 Ordre suivi dans J1 : **C04** (il apporte aussi la bibliothèque
 mathématique dont tout le reste a besoin) → C03 → C21 → C02 → C22 → C01 → C05 → C06 → C07 (base)
