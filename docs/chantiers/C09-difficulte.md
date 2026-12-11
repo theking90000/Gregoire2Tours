@@ -56,27 +56,36 @@ plafond difficile mais juste. Quand le chantier est fini, dans `just dev` et `ju
    ne dure que 4 à 7 secondes : on atteignait le maximum en vingt secondes. En
    secondes, les réglages se lisent comme le joueur les vit (« après une minute… »),
    et la vitesse en dépend déjà. Le score reste la distance.
-2. **La vitesse plafonne à 275 m/s**, atteinte en deux minutes comme aujourd'hui. Le
-   saut, l'appui et tous les tronçons ont été réglés et joués à ces vitesses ; aller
-   plus vite changerait les distances de saut et le ressenti de toute la base. Au-delà
-   de deux minutes, la difficulté vient du choix des tronçons, du tempo et des
-   respirations. On pourra rouvrir la question après les essais (pause 2).
+2. **La vitesse de la courbe v1 plafonne à 275 m/s**, atteinte en deux minutes comme
+   aujourd'hui : le saut, l'appui et tous les tronçons ont été réglés et joués à ces
+   vitesses. Mais la vitesse maximale et sa montée sont **des réglages du fichier**, et
+   l'utilisateur veut un jeu qui accélère comme Subway Surfers : à la pause 1, on lui
+   fait aussi essayer une **variante plus rapide** (par exemple un plafond vers
+   300–320 m/s, ou une montée lente qui continue après deux minutes), et il choisit.
+   Plus vite, le saut couvre plus de mètres : la variante est vérifiée par le
+   validateur avant d'être proposée. *(Précisé avec l'utilisateur le 2026-12-11.)*
 3. **Les écarts restent en secondes** (C07) : un tronçon garde le même temps de
    réaction quelle que soit la vitesse. Le **tempo** les multiplie : par exemple
-   × 1,15 au départ (plus aéré), × 1,0 vers deux minutes, × 0,9 au plafond. Il ne
+   × 1,15 au départ (plus aéré), × 1,0 vers deux minutes, × 0,9 au plafond. Il
+   s'applique aussi à **l'espacement entre deux tronçons** (entre deux séquences),
+   pas seulement aux rangées d'un tronçon *(demandé par l'utilisateur le
+   2026-12-11)*. Il ne
    descend **jamais** sous la classe de réaction d'un tronçon : le validateur vérifie
    chaque tronçon au tempo le plus serré auquel il peut sortir.
 4. **Des paliers simples, en données** : une petite liste de moments (0 s, 30 s,
    1 min, 2 min, 4 min, 6 min, par exemple) qui disent la difficulté de tronçon
    permise (minimum et maximum), les types d'obstacles débloqués, la part de
-   tronçons intenses et la longueur des respirations. Entre deux paliers, on passe
-   en douceur.
+   tronçons intenses et la longueur des respirations. Entre deux paliers, les valeurs
+   évoluent **en ligne droite** (linéaire par morceaux) : pas de marche brusque, et
+   chaque morceau se règle à part.
 5. **Chaque nouveau type est présenté avant d'être mélangé** (dans la suite de la
    règle « des obstacles intuitifs ») : la première fois qu'un type apparaît dans une
    partie, c'est dans un **tronçon de présentation** (seul, sur un couloir ou deux,
    classe large). Les types d'un tronçon se déduisent de sa grille, sans étiquette à
    écrire à la main.
-6. **Les respirations ne disparaissent jamais** : elles raccourcissent avec la
+6. **Les respirations ne disparaissent jamais.** Une respiration, c'est un tronçon
+   calme : peu d'obstacles, simples, au niveau de la rue, pour relâcher la tension
+   (plus tard, on y mettra des pièces, C11). Elles raccourcissent avec la
    progression, mais un tronçon calme revient toujours au bout d'un temps borné
    (aujourd'hui 25 s au plus).
 7. **Ce qui fait juste, c'est le jeu joué** (leçon de C08 T4) : le validateur et le
@@ -86,9 +95,11 @@ plafond difficile mais juste. Quand le chantier est fini, dans `just dev` et `ju
    par le jeu et par `world-check`, vérifié à la lecture (erreurs lisibles), comme
    `segments.json`. Les valeurs par défaut de la première version reproduisent le
    comportement actuel (même seed, même monde) avant tout nouveau réglage.
-9. **Des tronçons écrits pour la courbe** : de quoi présenter chaque type, et assez de
-   tronçons de difficulté 4 et 5 pour que le plafond ne tourne pas en rond, écrits
-   avec la règle des écarts généreux (`GUIDE-TRONCONS.md`, §4).
+9. **Des tronçons écrits pour la courbe : à décider à la pause 1.** L'utilisateur
+   n'est pas sûr d'en vouloir tout de suite (2026-12-11). T3 utilise d'abord les
+   tronçons existants pour les présentations ; à la pause 1, le rapport montre si le
+   plafond tourne en rond, et l'utilisateur décide de T6 (écrire des tronçons de
+   difficulté 4 et 5, ou plafonner plus bas).
 
 ## Interfaces
 
@@ -120,17 +131,19 @@ plafond difficile mais juste. Quand le chantier est fini, dans `just dev` et `ju
   et un plafond vers 6 min)*
 - ⏸ Pause 1 : validation par l'utilisateur. Il joue trois parties complètes (seeds
   données), puis le milieu et la fin avec `--start-time=` ; il mesure les images par
-  seconde sur son téléphone (`just web`, `?perf=1`). Il dit ce qui est trop facile,
-  trop dur ou injuste.
-- [ ] T6 — **Tronçons pour la courbe** (décision 9) : présentations manquantes, et un
+  seconde sur son téléphone (`just web`, `?perf=1`). Il essaie aussi la variante plus
+  rapide (décision 2). Il dit ce qui est trop facile, trop dur ou injuste, choisit la
+  vitesse et décide de T6 (décision 9).
+- [ ] T6 — *(seulement si l'utilisateur le décide à la pause 1)* **Tronçons pour la
+  courbe** (décision 9) : présentations manquantes, et un
   lot de difficulté 4 et 5, joués en simulation et à la main. *(critère : au plafond,
   le rapport ne montre pas le même tronçon plus d'une fois par minute en moyenne ;
   `just segments` sans alerte)*
 - [ ] T7 — **Réglage après les retours** de la pause 1 (valeurs seulement, dans le
   fichier). *(critère : les points soulevés par l'utilisateur sont traités, ou notés
   avec la raison)*
-- ⏸ Pause 2 : validation par l'utilisateur (nouvelles parties ; décision sur la
-  vitesse au-delà de 275 m/s, décision 2).
+- ⏸ Pause 2 : validation par l'utilisateur (nouvelles parties avec la courbe
+  réglée).
 - [ ] T8 — **Documentation** : « Interfaces », `GUIDE-TRONCONS.md` (difficulté,
   présentations, tempo), un court guide de réglage (que changer pour quel effet),
   `AGENT.md`, roadmap. *(critère : un agent peut retoucher la courbe en suivant le
@@ -166,3 +179,7 @@ plafond difficile mais juste. Quand le chantier est fini, dans `just dev` et `ju
   clôture de C08. Constats de départ : paliers de C07 en distance, atteints en vingt
   secondes ; 68 tronçons dont un seul de difficulté 4 ; mesure sur téléphone laissée
   par C08.
+- 2026-12-11 — Retours de l'utilisateur sur la fiche : choix gardés, avec quatre
+  précisions. Vitesse plus rapide à essayer à la pause 1 (décision 2), tempo appliqué
+  aussi entre les tronçons (décision 3), paliers linéaires par morceaux (décision 4),
+  nouveaux tronçons décidés à la pause 1 (décision 9). Statut toujours `Brouillon`.
