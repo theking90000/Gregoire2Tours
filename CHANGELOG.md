@@ -3,11 +3,18 @@
 ## À venir
 
 - Un premier décor complet, avec une ville plus colorée et détaillée.
-- Un avion de chasse à vos trousses pendant les parties.
 - Des pièces à collecter et des bonus à récupérer en plein vol.
 - De nouveaux effets visuels et sonores.
 - Un système de progression et la sauvegarde de votre progression.
 - De nouveaux avions, des livrées, des missions, une boutique et d'autres décors.
+
+## 0.14.0 — Les avions de chasse (12/12/2026)
+
+- Au premier heurt, deux avions de chasse surgissent derrière vous et se placent de part et d'autre de votre avion.
+- Tant qu'ils vous escortent, un heurt de plus met fin à la partie.
+- Après quelques secondes sans nouveau heurt, ils décrochent et disparaissent.
+- Au second heurt, ils vous encadrent et votre avion se rend : il ralentit et descend doucement avant la fin de la partie.
+- Les avions de chasse passent au-dessus des obstacles ou les contournent pour ne jamais vous cacher le parcours.
 
 ## 0.13.0 — Lumières et ambiances (11/12/2026)
 

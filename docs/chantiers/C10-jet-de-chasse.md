@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| En cours | J3 | C04 (animation), C05 (pilotage, caméra), C06 (heurts, règles), C22 (atelier des modèles) |
+| Terminé | J3 | C04 (animation), C05 (pilotage, caméra), C06 (heurts, règles), C22 (atelier des modèles) |
 
 ## Objectif
 
@@ -122,16 +122,16 @@ Validées par l'utilisateur le 2026-12-11.
     faut, vers l'avion (jamais à moins de 14 m de son axe) si la tour est à
     l'extérieur, vers l'extérieur (10 m au plus) si elle est dans le couloir de
     l'avion (que l'avion va quitter). Puis retour à sa place, sur ressorts, capture
-    comprise (T5, **à confirmer par l'utilisateur** : le décalage de côté pour les
+    comprise (T5, **validé par l'utilisateur le 2026-12-12** : le décalage de côté pour les
     tours hautes).
 17. **Glissade de capture arrêtée avant l'obstacle** : pendant la capture, l'avion
     glisse au plus jusqu'à 10 m (`surrender_margin`) avant le premier obstacle devant
     lui (boîtes de collision sur sa trajectoire, descente comprise) ; il freine
     seulement plus fort (même durée). Rien devant : environ 100 m comme avant (T5,
-    **à confirmer par l'utilisateur**).
+    **validé par l'utilisateur le 2026-12-12**).
 18. **Capture un peu plus large** : `capture_squeeze` 1,5 m (au lieu de 3) et
     `capture_above` 5 m (au lieu de 4) : à 22,5 m, l'aile du jet ne frôle plus le bout
-    d'aile de l'avion (T5, **à confirmer par l'utilisateur**).
+    d'aile de l'avion (T5, **validé par l'utilisateur le 2026-12-12**).
 
 ## Interfaces
 
@@ -422,3 +422,6 @@ Validées par l'utilisateur le 2026-12-11.
   qui gêne à la place affichée (après montée) faisait osciller le jet (il montait,
   ne voyait plus l'obstacle, redescendait) : on cherche à sa place avant montée et
   décalage (`bases()`).
+- 2026-12-12 — Décisions 16 à 18 validées par l'utilisateur. **Chantier terminé**,
+  validé par l'utilisateur : version 0.14.0. Reste pour plus tard : explosion au crash
+  de face (C18), son du réacteur et alarme (C17), indicateur « un heurt de plus » (C12).

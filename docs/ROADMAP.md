@@ -169,7 +169,7 @@ besoin (pas forcément terminés).
 | C07 | Génération du monde | C06 | Terminé | [C07](chantiers/C07-monde.md) |
 | C08 | Catalogue d'obstacles | C02, C07 | Terminé | [C08](chantiers/C08-obstacles.md) |
 | C09 | Difficulté | C07, C08 | Terminé | [C09](chantiers/C09-difficulte.md) |
-| C10 | Le jet de chasse | C05, C06 | En cours | [C10](chantiers/C10-jet-de-chasse.md) |
+| C10 | Le jet de chasse | C05, C06 | Terminé | [C10](chantiers/C10-jet-de-chasse.md) |
 | C11 | Pièces et power-ups | C07 | À planifier | — |
 | C12 | Framework d'interface et HUD | C01, C04 | À planifier | — |
 | C13 | Menus et navigation | C12 | À planifier | — |
