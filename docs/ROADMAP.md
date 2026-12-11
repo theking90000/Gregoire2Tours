@@ -534,6 +534,12 @@ portuaire, campagne, canyon.
   dossier et `ftell` rend une taille absurde. Sans effet sur le jeu (macOS et web) ;
   à corriger si on construit un jour sous Linux (vérifier que le chemin est un
   fichier avant de le lire).
+  Deuxième souci Linux (vérifié par le chef de projet) : sous GCC/libstdc++,
+  AddressSanitizer signale un `alloc-dealloc-mismatch` dans le validateur
+  (`stable_sort` de `Search::thin_out`, code de C07) : le compteur d'allocations des
+  tests (`tests/support/allocations.cpp`) remplace `operator new` mais pas sa version
+  `nothrow`. Défaut des tests, pas du jeu. Sous Linux, en attendant :
+  `ASAN_OPTIONS=alloc_dealloc_mismatch=0` (329 tests passent).
 
 - **Un calme vraiment toutes les N secondes** (vu pendant C09, 2026-12-11) :
   `calmEvery` compte depuis la fin du dernier tronçon calme jusqu'au moment du choix ;
