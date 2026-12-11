@@ -167,7 +167,7 @@ besoin (pas forcément terminés).
 | C13 | Menus et navigation | C12 | À planifier | — |
 | C14 | Progression et sauvegarde | C06, C20 | À planifier | — |
 | C15 | Cosmétiques et boutique | C02, C13, C14 | À planifier | — |
-| C16 | Direction artistique et biomes | C01, C02 | Brouillon | [C16](chantiers/C16-direction-artistique.md) |
+| C16 | Direction artistique et biomes | C01, C02 | Planifié | [C16](chantiers/C16-direction-artistique.md) |
 | C17 | Audio | — | À planifier | — |
 | C18 | Effets et sensations (« juice ») | C01, C04 | À planifier | — |
 | C19 | Outils de debug | C01 | Terminé | [C19](chantiers/C19-debug.md) |

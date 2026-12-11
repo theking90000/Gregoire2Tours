@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Brouillon | J2 (les cimes) ; J5 (autres biomes, plus tard) | C01 (rendu, `Lighting`, `Sky`, `Fog`), C02 (catalogue), C07 (monde, brouillard en hauteur), C08 (obstacles), C19 (captures, `--perf`), C22 (atelier) |
+| Planifié | J2 (les cimes) ; J5 (autres biomes, plus tard) | C01 (rendu, `Lighting`, `Sky`, `Fog`), C02 (catalogue), C07 (monde, brouillard en hauteur), C08 (obstacles), C19 (captures, `--perf`), C22 (atelier) |
 
 ## Objectif
 
@@ -52,7 +52,7 @@ d'ombre). Quand ce chantier est fini, dans `just dev` et `just web` :
 
 ## Décisions de conception
 
-À valider par l'utilisateur. Les choix numérotés sont présentés avec une
+Validées par l'utilisateur le 2026-12-11, avec les recommandations. Les choix numérotés sont présentés avec une
 recommandation.
 
 1. **On commence par choisir une ambiance, en images.** Avant d'écrire le moindre
@@ -161,3 +161,7 @@ recommandation.
   clôture de C09 et l'ajout des versions (`CHANGELOG.md`). Point de départ : ciel en
   dégradé, lumière de base de C01 (`Lighting`, `Sky`, `Fog`, brouillard en hauteur de
   C07), silhouettes au loin, aucune ombre ni texture.
+- 2026-12-11 — Fiche **validée par l'utilisateur** (statut `Planifié`), avec toutes
+  les recommandations (ambiance choisie en images à la pause 1, vraies ombres si le
+  téléphone suit, courbure en réglage, étiquette de biome sans tri, pas de textures,
+  nuages low-poly, obstacles d'abord).
