@@ -57,7 +57,7 @@ function core(side) {
 function stripes(x0, x1, y, depth) {
   const n = Math.max(1, Math.round((x1 - x0) / STRIPE)), w = (x1 - x0) / n;
   return repeat(n, (i) => {
-    const color = i % 2 ? "cimes.graphite" : "obstacle.yellow";
+    const color = i % 2 ? "cimes.graphite" : "obstacle.amber";
     return box({ size: [w + 0.02, 1.6, depth + 0.4], at: [x0 + (i + 0.5) * w, y, 0], color, top: false, bottom: color });
   });
 }
@@ -102,7 +102,7 @@ function bridge(p, tip, end) {
 function girder(tip, end) {
   const y1 = fromFloor(CIMES.roof);
   return merge(
-    box({ size: [end - tip, GIRDER, 4], at: [(tip + end) / 2, y1 - GIRDER, 0], color: "obstacle.yellow", bottom: "obstacle.yellow", top: "cimes.trim" }),
+    box({ size: [end - tip, GIRDER, 4], at: [(tip + end) / 2, y1 - GIRDER, 0], color: "obstacle.amber", bottom: "obstacle.amber", top: "cimes.trim" }),
     repeat(Math.floor((end - tip) / 8), (i) => box({ size: [0.6, GIRDER + 0.1, 4.2], at: [tip + 4 + i * 8, y1 - GIRDER, 0], color: "cimes.graphite", top: false })),
     box({ size: [0.9, 0.9, 0.9], at: [tip + 0.5, y1, 0], color: "beacon" }),
   );
@@ -129,12 +129,12 @@ function gondola(p, tip) {
   const levels = 4, level = (top - 1 - (y0 + 3.5)) / levels;
   return merge(
     // The cradle: a yellow platform with its rail, stripes under it.
-    box({ size: [w, 3.5, d], at: [x, y0, 0], color: "obstacle.yellow", top: "metal", bottom: "obstacle.yellow" }),
+    box({ size: [w, 3.5, d], at: [x, y0, 0], color: "obstacle.amber", top: "metal", bottom: "obstacle.amber" }),
     stripes(x - w / 2, x + w / 2, y0, d),
     // The scaffold: posts, decks, nets on both faces (a level each).
     repeat(5, (i) => [-1, 1].map((sz) => beam([x - w / 2 + 0.5 + i * ((w - 1) / 4), y0 + 3.5, sz * (d / 2 - 0.3)], [x - w / 2 + 0.5 + i * ((w - 1) / 4), top - 1, sz * (d / 2 - 0.3)], { width: 0.6, color: "metal" }))),
     repeat(levels, (i) => [
-      box({ size: [w, 0.6, d], at: [x, y0 + 3.5 + (i + 1) * level - 0.6, 0], color: "obstacle.yellow", bottom: "obstacle.yellow" }),
+      box({ size: [w, 0.6, d], at: [x, y0 + 3.5 + (i + 1) * level - 0.6, 0], color: "obstacle.amber", bottom: "obstacle.amber" }),
       // The nets, a little behind the posts (never coplanar with them).
       [-1, 1].map((sz) => box({ size: [w - 1.2, level - 1.6, 0.2], at: [x, y0 + 3.5 + i * level + 0.5, sz * (d / 2 - 0.35)], color: p.frame, top: false })),
     ]),

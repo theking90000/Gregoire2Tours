@@ -165,12 +165,13 @@ read_light(Reader& reader, const yyjson_val* object, std::string_view where, std
 
 [[nodiscard]] bool read_fogs(Reader& reader, const yyjson_val* root, Ambiance& ambiance) {
     const yyjson_val* fog = reader.field(root, "the file", "fog");
-    if (fog == nullptr || !reader.only(fog, "fog", {"start", "end"})) {
+    if (fog == nullptr || !reader.only(fog, "fog", {"start", "end", "obstacles"})) {
         return false;
     }
     const auto start = reader.number(fog, "fog", "start", 0.0, kMaxFogEnd);
     const auto end   = reader.number(fog, "fog", "end", 100.0, kMaxFogEnd);
-    if (!start || !end) {
+    const auto spare = reader.number(fog, "fog", "obstacles", 0.0, 0.9);
+    if (!start || !end || !spare) {
         return false;
     }
     if (*start >= *end) {
@@ -191,6 +192,7 @@ read_light(Reader& reader, const yyjson_val* object, std::string_view where, std
     ambiance.mist                 = *color;
     ambiance.fog_start            = *start;
     ambiance.fog_end              = *end;
+    ambiance.fog_obstacles        = *spare;
     ambiance.height_fog_top       = *top;
     ambiance.height_fog_above_cut = *above_cut;
     ambiance.height_fog_amount    = *amount;

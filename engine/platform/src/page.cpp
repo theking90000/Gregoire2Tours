@@ -12,4 +12,8 @@ PageReadings read_page() noexcept {
     return web::read_page();
 }
 
+void set_page_color(u32 srgb) noexcept {
+    web::set_page_color(srgb);
+}
+
 } // namespace g2t::platform

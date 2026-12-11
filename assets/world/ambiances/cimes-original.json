@@ -14,7 +14,7 @@
     "sun": { "color": "#FFFFFF", "intensity": 0, "size": 0 },
     "halo": { "color": "#FFFFFF", "intensity": 0, "spread": 10 }
   },
-  "fog": { "start": 450, "end": 1400 },
+  "fog": { "start": 450, "end": 1400, "obstacles": 0 },
   "heightFog": { "top": -30, "aboveCut": 30, "amount": 1, "color": "#DDE8F0" },
   "shadows": { "strength": 0 },
   "rim": { "color": "#FFFFFF", "intensity": 0, "power": 3, "scenery": 0 },

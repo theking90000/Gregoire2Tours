@@ -69,6 +69,10 @@ struct Ambiance {
     // takes away (0: none, 1: all of it, only the ambient light is left).
     f32 shadow_strength = 0.0f;
 
+    // How much the fogs spare the plane and the obstacles (C16 T6, 0 to
+    // 0.9): they read first, even far away in a thick mist.
+    f32 fog_obstacles = 0.0f;
+
     // The rim light (C16 T5): faces seen edge-on glow in `rim` (colour ×
     // intensity), sharper with `rim_sharpness`; fully on the plane and the
     // obstacles, `rim_scenery` of it on the rest.

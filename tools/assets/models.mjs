@@ -219,7 +219,7 @@ export const MODELS = [
     collision: helicopterCollision({ load: "module" }),
     variants: [
       { name: "a", params: {} },
-      { name: "b", params: { body: "obstacle.yellow", stripe: "cimes.graphite" } },
+      { name: "b", params: { body: "obstacle.amber", stripe: "cimes.graphite" } },
     ],
   },
   {

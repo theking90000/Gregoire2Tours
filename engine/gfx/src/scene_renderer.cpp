@@ -124,7 +124,8 @@ void instanced_layout(sg_pipeline_desc& desc, int position, int normal, int colo
 // the emphasized meshes, `scenery` for the others.
 struct Emphasis {
     std::span<const bool> emphasized;
-    f32                   scenery = 0.0f;
+    f32                   scenery   = 0.0f;
+    f32                   clearance = 0.0f;
 };
 
 void draw_batches(const DrawList& list, const MeshStore& meshes, sg_buffer instances,
@@ -137,7 +138,9 @@ void draw_batches(const DrawList& list, const MeshStore& meshes, sg_buffer insta
                 batch.mesh < emphasis->emphasized.size() && emphasis->emphasized[batch.mesh];
             const f32 share = full ? 1.0f : emphasis->scenery;
             if (share != applied) {
-                const batch_t block{.emphasis = {share, 0.0f, 0.0f, 0.0f}};
+                const batch_t block{
+                    .emphasis = {share, full ? emphasis->clearance : 0.0f, 0.0f, 0.0f},
+                };
                 sg_apply_uniforms(UB_batch, SG_RANGE(block));
                 applied = share;
             }
@@ -174,6 +177,22 @@ void draw_batches(const DrawList& list, const MeshStore& meshes, sg_buffer insta
 }
 
 } // namespace
+
+Color sky_gradient(const Sky& sky, f32 up) noexcept {
+    // shaders/lit.glsl, sky_gradient().
+    constexpr f32 kLift  = 0.03f;
+    const f32     g      = sky.gradient;
+    const f32     base   = std::pow(kLift, g);
+    const f32     height = clamp((std::pow(clamp(up, 0.0f, 1.0f) + kLift, g) - base) /
+                                     (std::pow(1.0f + kLift, g) - base),
+                                 0.0f, 1.0f);
+    return {
+        lerp(sky.horizon.r, sky.zenith.r, height),
+        lerp(sky.horizon.g, sky.zenith.g, height),
+        lerp(sky.horizon.b, sky.zenith.b, height),
+        1.0f,
+    };
+}
 
 SceneRenderer::SceneRenderer(const Device& device, u32 max_instances, u32 shadow_size)
     : clip_depth_(device.clip_depth()), origin_top_left_(sg_query_features().origin_top_left),
@@ -308,7 +327,11 @@ void SceneRenderer::draw(const FrameParams& frame, const DrawList& list, const M
         sg_apply_pipeline(lit_pipeline_.get());
         sg_apply_uniforms(UB_frame, SG_RANGE(frame_block));
         sg_apply_uniforms(UB_lighting, SG_RANGE(lighting));
-        const Emphasis emphasis{.emphasized = emphasized, .scenery = frame.lighting.rim_scenery};
+        const Emphasis emphasis{
+            .emphasized = emphasized,
+            .scenery    = frame.lighting.rim_scenery,
+            .clearance  = frame.lighting.emphasized_clearance,
+        };
         draw_batches(list, meshes, instances_.get(), shadow_texture_.get(), shadow_sampler_.get(),
                      counters_, &emphasis);
     }

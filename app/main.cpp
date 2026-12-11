@@ -4,6 +4,7 @@
 #include <g2t/core/fixed_step.hpp>
 #include <g2t/core/log.hpp>
 #include <g2t/core/time_control.hpp>
+#include <g2t/gfx/color.hpp>
 #include <g2t/gfx/device.hpp>
 #include <g2t/gfx/line_renderer.hpp>
 #include <g2t/gfx/render_target.hpp>
@@ -846,6 +847,14 @@ private:
         dressed_seed_   = seed;
         ambiance_index_ = options_.ambiance.empty() ? world::pick_ambiance(*biome_, seed) : 0;
         graphics_->scene.set_ambiance(ambiances_.at(ambiance_index_));
+        // The web page around the canvas takes the sky's colour (C16 T6),
+        // only when it changes (ROADMAP §7: nothing to the page each frame).
+        const u32 page = gfx::srgb_code(graphics_->scene.page_color());
+        if (page != page_color_) {
+            page_color_ = page;
+            platform::set_page_color(page);
+            log::info("page: background #{:06X}", page);
+        }
         log::info("world: ambiance {} (biome {}, seed {:#x})", ambiance_names_.at(ambiance_index_),
                   ambiances_.at(ambiance_index_).biome, seed);
     }
@@ -944,6 +953,7 @@ private:
     bool                                 ambiances_ready_ = false;
     std::optional<u64>                   dressed_seed_; // the game its ambiance was drawn for
     usize                                ambiance_index_ = 0;
+    u32                                  page_color_     = 0xFFFFFFFFu; // none sent yet
     bool                                 data_failed_    = false;
     std::optional<view::CollisionShapes> shapes_;
     std::optional<world::World>          world_;

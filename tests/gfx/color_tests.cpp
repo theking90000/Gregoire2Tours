@@ -30,3 +30,10 @@ TEST_CASE("srgb reads a hex colour into linear RGB") {
     CHECK(c.g == doctest::Approx(0.2158f).epsilon(1e-3));
     CHECK(encode_srgb(c).b == doctest::Approx(128.0f / 255.0f).epsilon(1e-4));
 }
+
+TEST_CASE("srgb_code writes back the hex code srgb read (C16 T6)") {
+    for (const u32 code : {0x000000u, 0xFFFFFFu, 0x87BFEBu, 0xF8D9B0u, 0x123456u}) {
+        CHECK(srgb_code(srgb(code)) == code);
+    }
+    CHECK(srgb_code(Color{2.0f, -1.0f, 0.0f, 1.0f}) == 0xFF0000u); // clamped
+}

@@ -21,7 +21,7 @@ import { CIMES, fromFloor } from "../cimes.mjs";
 export const DEFAULTS = {
   jib: 60, // from the mast's axis to the tip: 60 m covers one lane, 100 m two
   counterJib: 0.3, // share of the jib
-  color: "obstacle.yellow",
+  color: "obstacle.amber",
 };
 
 const MAST = 4; // mast width

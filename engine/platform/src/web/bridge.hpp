@@ -46,5 +46,7 @@ void loading_failed(std::string_view message) noexcept;
 // platform::watch_page() and read_page() (C19 T3).
 void         watch_page() noexcept;
 PageReadings read_page() noexcept;
+// platform::set_page_color() (C16 T6).
+void set_page_color(u32 srgb) noexcept;
 
 } // namespace g2t::platform::web

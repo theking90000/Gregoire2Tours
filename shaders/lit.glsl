@@ -165,7 +165,8 @@ out vec4 frag_color;
 
 // Per batch (C16 T5): x, how much of the rim light this mesh takes (1: the
 // plane and the obstacles, which must stand out; the ambiance's share for
-// the scenery).
+// the scenery); y, how much the fogs spare it (C16 T6: the obstacles read
+// first, 0 for the scenery).
 layout(binding = 2) uniform batch {
     vec4 emphasis;
 };
@@ -211,12 +212,15 @@ void main() {
     // Height fog (C07): the mist's colour, thicker downwards from its top,
     // hiding the foot of the towers in the sea of mist.
     float below = clamp((fog.y - relative.y) * fog.z, 0.0, 1.0);
-    color = mix(color, mist.rgb, fog.w * smoothstep(0.0, 1.0, below));
+    color = mix(color, mist.rgb, fog.w * (1.0 - emphasis.y) * smoothstep(0.0, 1.0, below));
     // Fog: the colour of the sky behind the fragment, reached at the fog's
     // end (where the far plane is: nothing pops in or out of view).
     float fog_distance = length(relative);
     vec3 direction = relative / max(fog_distance, 1e-4);
-    color = mix(color, sky_color(direction), smoothstep(fog.x, 1.0, fog_distance));
+    // Spared meshes fade later but still fully at the end: none pops in.
+    float fade = smoothstep(fog.x, 1.0, fog_distance);
+    fade = pow(fade, 1.0 / (1.0 - emphasis.y));
+    color = mix(color, sky_color(direction), fade);
     frag_color = vec4(encode_output(color, gl_FragCoord.xy), 1.0);
 }
 @end

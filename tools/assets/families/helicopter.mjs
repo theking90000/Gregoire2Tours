@@ -73,8 +73,8 @@ function panel(p) {
   return merge(
     box({ size: [w, h, d], color: "cimes.glass", bottom: "cimes.trim", top: "cimes.trim" }),
     repeat(Math.floor(h / 2.6), (i) => box({ size: [w + 0.2, 0.6, d + 0.2], at: [0, 1.8 + i * 2.6, 0], color: "cimes.trim", top: false })),
-    [-1, 1].map((s) => box({ size: [1.4, h, d + 0.4], at: [s * (w / 2 - 0.7), 0, 0], color: "obstacle.yellow", top: "obstacle.yellow" })),
-    box({ size: [w + 1, 1.2, d + 0.6], at: [0, h, 0], color: "obstacle.yellow", bottom: "obstacle.yellow" }),
+    [-1, 1].map((s) => box({ size: [1.4, h, d + 0.4], at: [s * (w / 2 - 0.7), 0, 0], color: "obstacle.amber", top: "obstacle.amber" })),
+    box({ size: [w + 1, 1.2, d + 0.6], at: [0, h, 0], color: "obstacle.amber", bottom: "obstacle.amber" }),
     // Jump over it (C08, decision 11): an arrow up in relief on the glass,
     // on the face towards the plane, over the bands.
     dodgeArrow({ direction: "up", height: h - 1.2, at: [0, 0.6, d / 2] }),
@@ -97,13 +97,13 @@ function machineModule(p) {
     repeat(stripes, (i) => box({
       size: [w / stripes + 0.02, 1.6, d + 0.4],
       at: [-w / 2 + (i + 0.5) * (w / stripes), 0, 0],
-      color: i % 2 ? "cimes.graphite" : "obstacle.yellow",
-      bottom: i % 2 ? "cimes.graphite" : "obstacle.yellow",
+      color: i % 2 ? "cimes.graphite" : "obstacle.amber",
+      bottom: i % 2 ? "cimes.graphite" : "obstacle.amber",
     })),
     // Yellow corner posts and the lifting frame.
     [-1, 1].flatMap((sx) => [-1, 1].map((sz) =>
-      box({ size: [1.4, h, 1.4], at: [sx * (w / 2 - 0.5), 0, sz * (d / 2 - 0.5)], color: "obstacle.yellow", top: "obstacle.yellow" }))),
-    box({ size: [w + 1, 1.2, d + 1], at: [0, h, 0], color: "obstacle.yellow", bottom: "obstacle.yellow" }),
+      box({ size: [1.4, h, 1.4], at: [sx * (w / 2 - 0.5), 0, sz * (d / 2 - 0.5)], color: "obstacle.amber", top: "obstacle.amber" }))),
+    box({ size: [w + 1, 1.2, d + 1], at: [0, h, 0], color: "obstacle.amber", bottom: "obstacle.amber" }),
     // Duck under it (C08, decision 11, asked by the user): a big arrow down
     // in relief on the module's face towards the plane, over the louvres.
     dodgeArrow({ direction: "down", height: h - 2.4, at: [0, 1.9, d / 2] }),

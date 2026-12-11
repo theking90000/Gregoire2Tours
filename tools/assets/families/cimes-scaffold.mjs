@@ -94,16 +94,16 @@ function scaffold(x0, x1, y0, y1, lifts, lanes, up) {
   // As big as the net allows, between the standards a quarter lane away.
   const arrowHeight = Math.min(y1 - y0 - TOE - 1.5, 18), arrowWidth = Math.min(arrowHeight * 0.9, S / 2 - 3);
   return merge(
-    standards.map((x) => [-1, 1].map((sz) => beam([x, y0, sz * STANDARD_Z], [x, y1, sz * STANDARD_Z], { width: TUBE, color: "obstacle.yellow", ends: "obstacle.yellow" }))),
+    standards.map((x) => [-1, 1].map((sz) => beam([x, y0, sz * STANDARD_Z], [x, y1, sz * STANDARD_Z], { width: TUBE, color: "obstacle.amber", ends: "obstacle.amber" }))),
     // A ledger along each face at every lift, and a deck of planks on it.
     lifts.map((y) => [
-      [-1, 1].map((sz) => beam([x0, y, sz * LEDGER_Z], [x1, y, sz * LEDGER_Z], { width: TUBE, color: "obstacle.yellow", ends: "obstacle.yellow" })),
+      [-1, 1].map((sz) => beam([x0, y, sz * LEDGER_Z], [x1, y, sz * LEDGER_Z], { width: TUBE, color: "obstacle.amber", ends: "obstacle.amber" })),
       box({ size: [len, 0.4, 2 * DECK], at: [mid, y - 0.5, 0], color: "scaffold.plank", top: "scaffold.plank", bottom: "scaffold.plank" }),
     ]),
     // The guardrail on top and the striped toe board along the bottom.
-    [-1, 1].map((sz) => beam([x0, y1 - TUBE / 2, sz * LEDGER_Z], [x1, y1 - TUBE / 2, sz * LEDGER_Z], { width: TUBE, color: "obstacle.yellow" })),
+    [-1, 1].map((sz) => beam([x0, y1 - TUBE / 2, sz * LEDGER_Z], [x1, y1 - TUBE / 2, sz * LEDGER_Z], { width: TUBE, color: "obstacle.amber" })),
     repeat(stripes, (i) => {
-      const color = i % 2 ? "cimes.graphite" : "obstacle.yellow";
+      const color = i % 2 ? "cimes.graphite" : "obstacle.amber";
       return box({ size: [w + 0.02, TOE, 2 * TOE_Z], at: [x0 + (i + 0.5) * w, y0, 0], color, top: false, bottom: color });
     }),
     // Nets on both faces, from the toe board to the guardrail.
@@ -135,11 +135,11 @@ function parts(params) {
   const lifts = Array.from({ length: count }, (_, i) => y0 + 0.6 + (i * (y1 - y0 - 2.6)) / (count - 1));
   const body = scaffold(tip, 0, y0, y1, lifts, lanes, !p.high);
   // Into the tower: the scaffold's ledgers run on to its face.
-  const tie = [-1, 1].flatMap((sz) => lifts.map((y) => beam([0, y, sz * LEDGER_Z], [TOWER.gap, y, sz * LEDGER_Z], { width: TUBE, color: "obstacle.yellow" })));
+  const tie = [-1, 1].flatMap((sz) => lifts.map((y) => beam([0, y, sz * LEDGER_Z], [TOWER.gap, y, sz * LEDGER_Z], { width: TUBE, color: "obstacle.amber" })));
   const holds = p.high ? stays(tip, y1) : struts(tip, y0, both);
   return {
     mesh: merge(body, tie, tower(1), both && tower(-1).translate([tip, 0, 0]),
-      both && [-1, 1].flatMap((sz) => lifts.map((y) => beam([tip - TOWER.gap, y, sz * LEDGER_Z], [tip, y, sz * LEDGER_Z], { width: TUBE, color: "obstacle.yellow" }))),
+      both && [-1, 1].flatMap((sz) => lifts.map((y) => beam([tip - TOWER.gap, y, sz * LEDGER_Z], [tip, y, sz * LEDGER_Z], { width: TUBE, color: "obstacle.amber" }))),
       holds),
     // The scaffold over the lanes only: the towers stand beside the grid,
     // out of the plane's reach, as do the struts (under the floor) and the
@@ -159,7 +159,7 @@ function struts(tip, y0, both) {
     ? [[TOWER.gap, [tip / 6, tip / 3, tip / 2 + 2]], [tip - TOWER.gap, [tip / 2 - 2, (2 * tip) / 3, (5 * tip) / 6]]]
     : [[TOWER.gap, [tip / 3, (2 * tip) / 3, tip + 1]]];
   return [-1, 1].map((sz) => fans.map(([footX, ends]) => ends.map((x) =>
-    beam([footX, foot, sz * (STANDARD_Z - 0.4)], [x, y0, sz * (STANDARD_Z - 0.4)], { width: 0.8, color: "obstacle.yellow" }))));
+    beam([footX, foot, sz * (STANDARD_Z - 0.4)], [x, y0, sz * (STANDARD_Z - 0.4)], { width: 0.8, color: "obstacle.amber" }))));
 }
 
 /** The high bridge's stays, from the tower's top to the free end, on both faces. */

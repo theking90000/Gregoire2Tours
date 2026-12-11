@@ -49,4 +49,14 @@ struct Color {
     return {linear_to_srgb(linear.r), linear_to_srgb(linear.g), linear_to_srgb(linear.b), linear.a};
 }
 
+// The sRGB code 0xRRGGBB of a linear colour (the inverse of srgb()), e.g.
+// for the web page's CSS (C16 T6).
+[[nodiscard]] inline u32 srgb_code(Color linear) noexcept {
+    const Color e       = encode_srgb(linear);
+    const auto  channel = [](f32 v) {
+        return static_cast<u32>(std::lround(std::fmin(std::fmax(v, 0.0f), 1.0f) * 255.0f));
+    };
+    return (channel(e.r) << 16u) | (channel(e.g) << 8u) | channel(e.b);
+}
+
 } // namespace g2t::gfx

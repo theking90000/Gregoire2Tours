@@ -39,7 +39,10 @@ export const PALETTE = {
 
   // Obstacles: vivid, they must pop out of the pastel scenery.
   obstacle: { hex: "#F0694B", group: "obstacles", note: "main obstacle colour, coral red" },
-  "obstacle.yellow": { hex: "#F7C548", group: "obstacles", note: "cranes, signals" },
+  "obstacle.yellow": { hex: "#F7C548", group: "obstacles", note: "signals, signs" },
+  // C16 T6: the peaks' cranes, scaffolds, bridges and helicopters, deeper than
+  // obstacle.yellow, which was lost in the golden ambiance's peach mist.
+  "obstacle.amber": { hex: "#F5B21E", group: "obstacles", note: "peaks: cranes, scaffolds, bridges, helicopters" },
   "obstacle.white": { hex: "#FFFFFF", group: "obstacles", note: "stripes of masts and balloons" },
   beacon: { hex: "#FF3B3B", group: "obstacles", note: "warning lights" },
   // C08 T3: the building site's scaffolds.

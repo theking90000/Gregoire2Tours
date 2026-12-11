@@ -112,6 +112,21 @@ recommandation.
    cela n'est fait en C16 (il n'y a qu'un biome) ; la structure de T2b doit le
    permettre sans être refaite (la lumière s'interpole déjà, conception C01).
 
+**Choix faits par l'agent en T3 à T6, *à confirmer par l'utilisateur* (pause 2)** :
+
+- **Soleil de la dorée devant à gauche**, bas (`[0.462, 0.174, 0.869]`) : sinon il est
+  derrière la caméra et ne se voit jamais ; prix : contre-jour, faces vues sombres.
+- **Ombres en carte 2048 par défaut** (`--shadows=` / `?shadows=` pour 1024, `blob`,
+  `off`) : à mesurer sur téléphone avec `?perf=1` ; si c'est trop cher, 1024 ou
+  l'ombre simple deviennent le défaut sur le web.
+- **Courbure 120 m à 1 km** dans les trois ambiances (0 l'éteint).
+- **Obstacles épargnés par la brume** (`fog.obstacles`, nouvelle clé) plutôt que de
+  changer l'ambiance (décision 8 dit « c'est l'ambiance qui change ») : la brume
+  dorée reste, seuls les obstacles et l'avion la traversent mieux.
+- **Nouveau rôle `obstacle.amber`** pour les obstacles jaunes des cimes, plutôt que
+  de foncer `obstacle.yellow` : celui-ci aurait fait basculer le panneau de rue
+  importé vers le rôle `cimes.marking`.
+
 ## Interfaces
 
 ### Le biome et ses ambiances (T2b, décisions 9 et 10)
@@ -205,6 +220,7 @@ pas sans son ambiance.
 | `light.exposure` | multiplie tout avant la conversion sRGB | 0,05 à 8 |
 | `sky.horizon`, `sky.zenith`, `sky.gradient` | dégradé du ciel ; l'exposant `gradient` (plus bas : bande pâle plus fine). Le brouillard prend la couleur du ciel derrière l'objet, le brouillard en hauteur celle de l'horizon | gradient 0,05 à 8 |
 | `fog.start`, `fog.end` | brouillard de distance, en mètres de la caméra ; `end` est aussi la distance de dessin du monde (plan lointain) | 0 ≤ start < end ≤ 2000 |
+| `fog.obstacles` (T6, décision 8) | combien les brouillards **épargnent l'avion et les obstacles** : la brume en prend d'autant moins, le brouillard de distance vient plus tard (`fade^(1/(1−x))`) et reste entier au bout (rien n'apparaît d'un coup) ; 0 : comme le décor | 0 à 0,9 |
 | `heightFog.top` | haut du brouillard en hauteur, en mètres (plancher de vol à 0) | −1000 à 100 |
 | `heightFog.aboveCut` | il est total (`amount`) à tant de mètres au-dessus de la coupe des tours (`Heights::cut`) | 0 à 1000 |
 | `heightFog.amount` | opacité en bas (0 : éteint, 1 : opaque) | 0 à 1 |
@@ -310,6 +326,29 @@ exactement au même instant d'une fois à l'autre).
   trois (*à juger à la pause 2*). `cimes-original` garde l'image d'avant (tout à 0
   ou 1).
 
+### Palette et page web (T6)
+
+- **Rôle `obstacle.amber`** (`#F5B21E`, `tools/assets/modeling/palette.mjs`) : la grue,
+  les échafaudages, les passerelles et l'hélicoptère des cimes, un jaune plus profond
+  que `obstacle.yellow` (`#F7C548`, gardé pour les panneaux et le panneau de rue
+  importé, qui se colle au rôle le plus proche). Les modèles sont régénérés
+  (`just assets`), aucun n'est supprimé ni renommé.
+- **`fog.obstacles`** (ci-dessus) : 0,3 au matin, 0,65 à la dorée, 0,45 au couvert,
+  0 dans `cimes-original`. Mêmes lots marqués que pour le contour (T5) : le shader
+  lit `emphasis.y` dans le bloc `batch`.
+- Façades, vitres et toits des cimes **inchangés** : dans les trois ambiances, le
+  gris des tours laisse la couleur aux obstacles, ce que veut la décision 8 ; le toit
+  roulé reste chaud et clair, bleuté en contre-jour dans la dorée (voulu : « faces
+  bleutées »), ses bords ambre se lisent.
+- **Page web** : `platform::set_page_color(0xRRGGBB)` pose la variable CSS `--sky`
+  (fond de `html`, `body`, écran de chargement) et la balise `theme-color` ; l'app
+  l'appelle au changement d'ambiance seulement, si la couleur change (log
+  `page: background #…`). La couleur est le dégradé du ciel à 35 % de hauteur
+  (`SceneView::page_color`, `gfx::sky_gradient`), la teinte du haut de l'écran
+  (que Safari prolonge dans ses barres). Rien en natif.
+- Captures : `build/ambiances/t6/` ; un obstacle jaune (portique et flèches) en contre-jour dans la brume dorée, avant / après :
+  `build/ambiances/t6/obstacle-jaune-doree-avant-apres.png`.
+
 ### L'option `--ambiance=` (T1, T2)
 
 `--ambiance=cimes-golden` (natif) ou `?ambiance=cimes-golden` (web) : lit
@@ -371,7 +410,7 @@ lecture, `["*"]` par défaut). Le chargement ne s'en sert pas encore : tout est 
 - [x] T5 — **Contour, exposition et courbe de tons** (C01, conception §7) ; courbure du
   monde en réglage (décision 4). *(critère : captures avec et sans ; une seule
   conversion sRGB, comme le veut C01)*
-- [ ] T6 — **Palette des cimes** : couleurs des tours et du décor (atelier, variantes),
+- [x] T6 — **Palette des cimes** : couleurs des tours et du décor (atelier, variantes),
   obstacles retouchés seulement s'ils se lisent mal (décision 8) ; couleur de fond de
   la page web prise sur le ciel. *(critère : galerie et captures en jeu)*
 - ⏸ Pause 2 : validation par l'utilisateur, en jouant (`just dev`, `just web` sur
@@ -468,3 +507,29 @@ lecture, `["*"]` par défaut). Le chargement ne s'en sert pas encore : tout est 
     couvert.
   Le modèle reste dans l'atelier, mis de côté (`SHELVED` de `tools/assets/models.mjs`) ;
   la vue ne sème plus rien, les fichiers d'ambiance n'ont pas de clé `clouds`.
+- 2026-12-11 — **T2b à T6 faites** (agent), arrêt à la **pause 2**.
+  - **Fait** : biome et ambiances tirées par seed (T2b) ; ciel avec soleil, lueur et
+    mer de brume, horizon corrigé, bruit anti-bandes (T3) ; ombres du soleil autour
+    de l'avion, carte 512 à 4096 ou ombre simple (T4) ; contour, courbe de tons,
+    courbure (T5) ; obstacles épargnés par la brume, rôle `obstacle.amber`, fond de la
+    page web pris sur le ciel (T6). Commits a8a5864, 22d6c78, 5000540, 6eb31fd et
+    celui de T6.
+  - **Coût GPU** (Mac, 2560×1440, MSAA 4×, médiane) : 1,95 ms avant T3 ; 2,45 après
+    T3 ; 2,91 ombres éteintes, 2,95 ombre simple, 3,33 carte 1024, 4,28 carte 2048
+    (matin) ; 4,99 dorée après T5, 5,04 après T6 (contour et brume épargnée : < 0,1
+    ms). 60 i/s partout. **Téléphone non mesuré** : à faire à la pause avec
+    `?perf=1`.
+  - **Reste** : pause 2 (jouer les trois ambiances), T7, T8. Le web n'a été que
+    **compilé** (WebGPU et WebGL2), pas lancé dans un navigateur par l'agent : à
+    vérifier en jouant (ombres, fond de page).
+  - **Pièges** :
+    - les nuages (voir plus haut) ;
+    - changer un rôle de la palette touche aussi les modèles **importés** (ils se
+      collent au rôle le plus proche, `nearestRole`) : les tests de l'atelier
+      (`bun test` dans `tools/assets`) l'attrapent ;
+    - en contre-jour, un obstacle jaune montre sa face à l'ombre (jaune × ciel bleu :
+      gris-olive), que la brume pêche avale : la couleur seule n'y suffit pas ;
+    - les planches réduites montrent des bandes qui n'existent pas en pleine taille :
+      écrire les PNG en couleurs vraies (`-define png:color-type=2`) ;
+    - mesurer le GPU sur Mac : `MTL_HUD_ENABLED=1 MTL_HUD_LOG_ENABLED=1`, lignes
+      `metal-HUD:` sur la sortie standard.

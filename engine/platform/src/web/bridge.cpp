@@ -124,6 +124,15 @@ EM_JS(void, g2t_watch_page, (), {
 });
 // 0: last delay, 1: worst delay (then reset), 2: scrolls, 3: viewport
 // changes, 4: scroll position, 5: standalone.
+// The page's sky (C16 T6): the CSS variable the page's background uses, and
+// the browser's bar colour.
+EM_JS(void, g2t_set_page_color, (int rgb), {
+    const css = "#" + (rgb >>> 0).toString(16).padStart(6, "0");
+    document.documentElement.style.setProperty("--sky", css);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", css);
+});
+
 EM_JS(double, g2t_page_value, (int which), {
     const page = Module["g2tPage"];
     if (!page) {
@@ -200,6 +209,10 @@ PageReadings read_page() noexcept {
     };
 }
 
+void set_page_color(u32 srgb) noexcept {
+    g2t_set_page_color(static_cast<int>(srgb & 0xFFFFFFu));
+}
+
 void log_viewport() noexcept {
     g2t_log_viewport(g2t_canvas_hidden(0), g2t_canvas_hidden(1), g2t_canvas_hidden(2),
                      g2t_canvas_hidden(3));
@@ -229,6 +242,9 @@ void watch_page() noexcept {
 
 PageReadings read_page() noexcept {
     return {};
+}
+
+void set_page_color(u32 /*srgb*/) noexcept {
 }
 
 void loading_progress(f32 /*fraction*/) noexcept {

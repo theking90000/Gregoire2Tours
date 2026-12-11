@@ -82,6 +82,12 @@ public:
     // until then, the renderer's defaults.
     void set_ambiance(const world::Ambiance& ambiance) noexcept;
 
+    // The sky at the top of the screen, for the web page around the canvas
+    // (C16 T6): linear.
+    [[nodiscard]] gfx::Color page_color() const noexcept {
+        return gfx::sky_gradient(frame_.sky, 0.35f);
+    }
+
     // The colour the frame is cleared to (the sky covers it).
     [[nodiscard]] gfx::Color clear_color() const noexcept { return frame_.sky.horizon; }
 

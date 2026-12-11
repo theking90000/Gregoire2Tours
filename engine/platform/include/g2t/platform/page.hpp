@@ -25,4 +25,11 @@ void watch_page() noexcept;
 // The readings so far; resets touch_delay_worst_ms.
 [[nodiscard]] PageReadings read_page() noexcept;
 
+// The page's background and the browser's bar colour (`theme-color`), as
+// an sRGB code 0xRRGGBB (C16 T6: the sky of the game's ambiance, so that
+// what the canvas does not cover, or Safari paints in its bars, blends with
+// the scene). Call it when the colour changes, not every frame. Does
+// nothing natively.
+void set_page_color(u32 srgb) noexcept;
+
 } // namespace g2t::platform

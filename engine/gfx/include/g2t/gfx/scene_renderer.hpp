@@ -33,6 +33,10 @@ struct Lighting {
     Color rim{0.0f, 0.0f, 0.0f};
     f32   rim_sharpness = 3.0f;
     f32   rim_scenery   = 0.0f;
+    // How much the fogs spare the emphasized meshes (C16 T6), 0 to 0.9: the
+    // height fog takes that much less, the distance fog comes later (and
+    // still whole at its end).
+    f32 emphasized_clearance = 0.0f;
 };
 
 // The sky: a gradient from the horizon to the zenith. The fog takes the
@@ -55,6 +59,10 @@ struct Sky {
 // the sky shows below the horizon as a sea of mist at `bottom` (C16 T3). Heights relative to the
 // camera, like everything the GPU sees (the view subtracts the eye's height). An amount of 0 turns
 // it off.
+// The sky's gradient `up` (the sine of the elevation, 0 at the horizon)
+// above the horizon, as the sky shader draws it (without the sun's glow).
+[[nodiscard]] Color sky_gradient(const Sky& sky, f32 up) noexcept;
+
 struct HeightFog {
     f32   top    = 0.0f;
     f32   bottom = -1.0f; // below top: also the level of the sea of mist under the world

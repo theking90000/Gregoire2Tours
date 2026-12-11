@@ -34,15 +34,16 @@ SceneView::SceneView(const gfx::Device& device, ShadowQuality shadows)
 void SceneView::set_ambiance(const world::Ambiance& ambiance) noexcept {
     ambiance_       = ambiance;
     frame_.lighting = {
-        .sun_direction  = ambiance.sun_direction,
-        .sun            = light_color(ambiance.sun),
-        .sky_ambient    = light_color(ambiance.sky_ambient),
-        .ground_ambient = light_color(ambiance.ground_ambient),
-        .exposure       = ambiance.exposure,
-        .tone_shoulder  = ambiance.tone_shoulder,
-        .rim            = light_color(ambiance.rim),
-        .rim_sharpness  = ambiance.rim_sharpness,
-        .rim_scenery    = ambiance.rim_scenery,
+        .sun_direction        = ambiance.sun_direction,
+        .sun                  = light_color(ambiance.sun),
+        .sky_ambient          = light_color(ambiance.sky_ambient),
+        .ground_ambient       = light_color(ambiance.ground_ambient),
+        .exposure             = ambiance.exposure,
+        .tone_shoulder        = ambiance.tone_shoulder,
+        .rim                  = light_color(ambiance.rim),
+        .rim_sharpness        = ambiance.rim_sharpness,
+        .rim_scenery          = ambiance.rim_scenery,
+        .emphasized_clearance = ambiance.fog_obstacles,
     };
     frame_.sky = {
         .horizon     = gfx::srgb(ambiance.horizon),
