@@ -591,3 +591,7 @@ lecture, `["*"]` par défaut). Le chargement ne s'en sert pas encore : tout est 
     (`down` plus fort = obstacles cachés derrière l'avion). Un binaire construit avec
     un autre format de fichier d'ambiance attend sans fin au chargement (erreur à
     l'écran de chargement, pas de sortie) : toujours reconstruire avant une capture.
+- 2026-12-11 — **Courbure validée par l'utilisateur** : valeur par défaut gardée
+  (`down` 260, `start` 500 : droit sur 500 m devant l'avion, puis plongée), sans
+  virage latéral. Restent de la pause 2 : ambiance, lisibilité, fluidité sur
+  téléphone.
