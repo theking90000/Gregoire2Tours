@@ -10,6 +10,6 @@
     "exposure": 1.0
   },
   "sky": { "horizon": "#B4C4D4", "zenith": "#8FA3BA", "gradient": 0.8 },
-  "fog": { "start": 250, "end": 1100 },
+  "fog": { "start": 450, "end": 1300 },
   "heightFog": { "top": -10, "aboveCut": 30, "amount": 1 }
 }

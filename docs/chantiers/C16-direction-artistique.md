@@ -112,10 +112,65 @@ recommandation.
 
 ## Interfaces
 
+### Le biome et ses ambiances (T2b, décisions 9 et 10)
+
+Deux sortes de fichiers, chacune dans son dossier :
+
+- `assets/world/biomes/<biome>.json` : **le biome**, qui nomme ses ambiances et leur
+  poids ;
+- `assets/world/ambiances/<nom>.json` : **une ambiance** (lumière, ciel, brumes ; format
+  ci-dessous), qui dit à quel biome elle appartient (`"biome": "cimes"`).
+
+```json
+{
+  "version": 1,
+  "biome": "cimes",
+  "description": "texte libre",
+  "ambiances": [
+    { "name": "cimes-morning", "weight": 3 },
+    { "name": "cimes-golden", "weight": 3 },
+    { "name": "cimes-overcast", "weight": 1 }
+  ]
+}
+```
+
+Pourquoi ce rangement (plutôt qu'un dossier par biome) : le nom d'une ambiance reste
+un nom de fichier unique, celui que prend `--ambiance=` (`cimes-golden`, inchangé
+depuis T2) ; le biome ne fait que les référencer, et le jour où l'on changera de biome
+en cours de partie (décision 10), le jeu lira le fichier du biome suivant puis ses
+ambiances, sans rien d'autre à apprendre. Le dossier `biomes/` ne contient que des
+biomes, `ambiances/` que des ambiances : chaque test lit tout un dossier avec le bon
+lecteur.
+
+Au **début de chaque partie** (chaque nouvelle seed, relance comprise), le jeu tire une
+ambiance du biome : `world::pick_ambiance(biome, seed)`, tirage pondéré par son propre
+`Random(mix64(seed, sel))`, qui ne touche aucun tirage du monde (empreinte de
+`world-check` inchangée). Même seed, même ambiance. `--ambiance=<nom>` /
+`?ambiance=<nom>` force une ambiance pour toutes les parties (n'importe quel fichier de
+`ambiances/`, même hors de la liste du biome). La ligne `--debug` dit
+`biome cimes  ambiance cimes-golden` ; le journal le dit à chaque partie.
+
+| Seed | Ambiance tirée |
+|---|---|
+| `0x28` | `cimes-morning` |
+| `0x29` | `cimes-golden` |
+| `0x2a` | `cimes-overcast` (celle des captures de T2 avec `--seed=0x2a`) |
+
+(Test « the seeds the documentation gives draw each ambiance of the peaks ».)
+
+```cpp
+// game/world/include/g2t/world/biome.hpp
+auto biome = world::read_biome(json, "world/biomes/cimes.json"); // std::expected<Biome, Error>
+const usize pick = world::pick_ambiance(*biome, game_seed);       // index dans biome->ambiances
+```
+
+L'ambiance d'origine (C07, avant C16) est gardée sous `ambiances/cimes-original.json`,
+hors de la liste du biome : `--ambiance=cimes-original` pour comparer.
+
 ### Le fichier d'ambiance (T1)
 
-Un fichier par ambiance dans `assets/world/biomes/` ; le jeu lit `cimes.json` (celle du
-biome des cimes), ou celui que donne l'option `--ambiance=` (ci-dessous). **Écrit à la
+Un fichier par ambiance dans `assets/world/ambiances/` (T2b ; avant : `biomes/`), choisi
+par le biome (ci-dessus) ou par l'option `--ambiance=` (ci-dessous). **Écrit à la
 main**, lu au démarrage (natif : disque ; web : `fetch`, comme `difficulty.json`), vérifié
 à la lecture : toutes les clés sont obligatoires (sauf `description`), une clé inconnue
 est une erreur, chaque erreur dit où (`biomes/cimes.json: light.sun: color: "#FFF" is
@@ -163,7 +218,7 @@ connaît pas `gfx` : les couleurs y restent en code sRGB ; la vue
 (`SceneView::set_ambiance`) les décode et pose le brouillard en hauteur chaque image
 (relatif à l'œil). **Ajouter un réglage** (C16 T3-T6 : ombres, contour, courbure…) : un
 champ dans `Ambiance`, sa clé dans `read_ambiance` (et dans `only`), sa ligne ici, et
-la valeur dans chaque fichier de `assets/world/biomes/` (le test « every ambiance file
+la valeur dans chaque fichier de `assets/world/ambiances/` (le test « every ambiance file
 of the game reads » les lit tous).
 
 **Reproduire l'image d'avant** : les lumières étaient des flottants linéaires
@@ -177,7 +232,8 @@ exactement au même instant d'une fois à l'autre).
 ### L'option `--ambiance=` (T1, T2)
 
 `--ambiance=cimes-golden` (natif) ou `?ambiance=cimes-golden` (web) : lit
-`assets/world/biomes/cimes-golden.json` au lieu de `cimes.json`. Le nom : minuscules,
+`assets/world/ambiances/cimes-golden.json` pour toutes les parties, au lieu de l'ambiance
+tirée (T2b). Le nom : minuscules,
 chiffres, `-` et `.`, jamais un chemin (sinon l'option est ignorée, avec un
 avertissement). Un fichier absent ou faux : message sur l'écran de chargement.
 
@@ -220,7 +276,7 @@ lecture, `["*"]` par défaut). Le chargement ne s'en sert pas encore : tout est 
 - ⏸ Pause 1 : validation par l'utilisateur. Il choisit l'ambiance (ou un mélange), et
   dit ce qui lui manque le plus (ciel, relief, couleurs).
   **Fait le 2026-12-11** : les trois ambiances sont gardées (décision 9).
-- [ ] T2b — **Le biome et ses ambiances** (décisions 9 et 10) : un biome décrit ses
+- [x] T2b — **Le biome et ses ambiances** (décisions 9 et 10) : un biome décrit ses
   ambiances et leurs poids, tirage lié à la seed au début de la partie, ligne de
   debug qui dit le biome et l'ambiance ; brume du ciel couvert repoussée pour que les
   obstacles se lisent aussi tôt que dans les autres. *(critère : trois seeds donnent

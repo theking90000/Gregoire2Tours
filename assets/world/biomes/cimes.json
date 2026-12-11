@@ -1,15 +1,10 @@
 {
   "version": 1,
   "biome": "cimes",
-  "description": "Les cimes, la lumière d'origine (C07) : jour clair et pâle, soleil blanc de face à gauche, brume blanche en contrebas.",
-  "light": {
-    "sunDirection": [0.55, 1.0, 0.4],
-    "sun": { "color": "#FFFBF4", "intensity": 0.62 },
-    "skyAmbient": { "color": "#F3F7FF", "intensity": 0.56 },
-    "groundAmbient": { "color": "#FFF9F0", "intensity": 0.4 },
-    "exposure": 1.0
-  },
-  "sky": { "horizon": "#DDE8F0", "zenith": "#8DB4DE", "gradient": 0.6 },
-  "fog": { "start": 450, "end": 1400 },
-  "heightFog": { "top": -30, "aboveCut": 30, "amount": 1 }
+  "description": "Les cimes : une ville de gratte-ciel au-dessus d'une mer de brume. Une ambiance tirée au début de chaque partie, selon la seed ; le ciel couvert plus rare.",
+  "ambiances": [
+    { "name": "cimes-morning", "weight": 3 },
+    { "name": "cimes-golden", "weight": 3 },
+    { "name": "cimes-overcast", "weight": 1 }
+  ]
 }

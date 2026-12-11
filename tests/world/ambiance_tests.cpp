@@ -61,9 +61,10 @@ TEST_CASE("ambiance: the file sets the light, the sky and the fogs") {
     CHECK(ambiance->height_fog_amount == 1.0f);
 }
 
-TEST_CASE("ambiance: cimes.json keeps the light the peaks had before C16") {
+TEST_CASE("ambiance: cimes-original.json keeps the light the peaks had before C16") {
     const auto ambiance = world::read_ambiance(
-        testing::read_source_file("assets/world/biomes/cimes.json"), "cimes.json");
+        testing::read_source_file("assets/world/ambiances/cimes-original.json"),
+        "cimes-original.json");
     REQUIRE(ambiance);
     // The values once written in game/view/src/scene_view.cpp (C07).
     check_near(linear(ambiance->sun), {0.62f, 0.60f, 0.56f});
@@ -80,7 +81,7 @@ TEST_CASE("ambiance: cimes.json keeps the light the peaks had before C16") {
 
 TEST_CASE("ambiance: every ambiance file of the game reads") {
     const std::filesystem::path folder =
-        std::filesystem::path(G2T_SOURCE_DIR) / "assets/world/biomes";
+        std::filesystem::path(G2T_SOURCE_DIR) / "assets/world/ambiances";
     int files = 0;
     for (const auto& entry : std::filesystem::directory_iterator(folder)) {
         if (entry.path().extension() != ".json") {
@@ -88,7 +89,7 @@ TEST_CASE("ambiance: every ambiance file of the game reads") {
         }
         const std::string name = entry.path().filename().string();
         const auto        read =
-            world::read_ambiance(testing::read_source_file("assets/world/biomes/" + name), name);
+            world::read_ambiance(testing::read_source_file("assets/world/ambiances/" + name), name);
         INFO(name, ": ", read ? std::string() : read.error().message);
         CHECK(read.has_value());
         ++files;

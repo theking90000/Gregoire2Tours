@@ -49,7 +49,7 @@ const forceWebGL2 = params.has("webgl2");
 // debug keys (C19); `?segment=gate-carrier` plays that segment again and
 // again (C19); `?start_time=180` starts each game 180 s into the game's
 // progression, its speed and tiers included (C09); `?ambiance=cimes-golden`
-// dresses the world with assets/world/biomes/cimes-golden.json (C16).
+// dresses the world with assets/world/ambiances/cimes-golden.json (C16).
 const gameArguments: string[] = [];
 const startKm = params.get("start_km");
 if (startKm !== null) {

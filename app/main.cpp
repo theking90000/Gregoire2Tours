@@ -23,6 +23,7 @@
 #include <g2t/view/debug_scene.hpp>
 #include <g2t/view/scene_view.hpp>
 #include <g2t/world/ambiance.hpp>
+#include <g2t/world/biome.hpp>
 #include <g2t/world/difficulty.hpp>
 #include <g2t/world/segment.hpp>
 #include <g2t/world/world.hpp>
@@ -39,6 +40,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 namespace {
 
@@ -48,9 +50,10 @@ using namespace g2t;
 // difficulty's settings (C09), written by hand.
 constexpr std::string_view kSegmentsPath   = "world/segments.json";
 constexpr std::string_view kDifficultyPath = "world/difficulty.json";
-// The biomes' ambiance files (C16): light, sky and fogs, written by hand.
-constexpr std::string_view kAmbianceDir = "world/biomes/";
-constexpr std::string_view kAmbiance    = "cimes";
+// The biome (C16, decision 9): its file names its ambiances (light, sky,
+// fogs), each a file of its own; all written by hand.
+constexpr std::string_view kBiomePath   = "world/biomes/cimes.json";
+constexpr std::string_view kAmbianceDir = "world/ambiances/";
 
 // Set to true to log every raw input event (hover moves aside, they would
 // flood the log) and every command, natively and in the browser console:
@@ -89,9 +92,10 @@ struct Options {
     // quits. The game starts by itself.
     std::string screenshot;
     f64         after = 3.0;
-    // The ambiance file (C16): world/biomes/<name>.json, e.g. `cimes-golden`
-    // to try another light on the peaks.
-    std::string ambiance{kAmbiance};
+    // The ambiance file (C16): world/ambiances/<name>.json, e.g.
+    // `cimes-golden`, for every game; empty: drawn from the biome's at the
+    // start of each game, from its seed.
+    std::string ambiance;
 };
 
 // The debug keys (C19), shown with --debug. [ and ] are physical keys: ^
@@ -163,14 +167,6 @@ bool parse_capture_option(std::string_view argument, Options& options) noexcept 
     return true;
 }
 
-// An ambiance's name, a file of world/biomes/: lowercase letters, digits,
-// `-` and `.`, never a path.
-[[nodiscard]] bool is_ambiance_name(std::string_view name) noexcept {
-    return !name.empty() && name.front() != '.' && std::ranges::all_of(name, [](char c) {
-        return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' || c == '.';
-    });
-}
-
 // --ambiance= (C16). False when `argument` is not it.
 bool parse_ambiance_option(std::string_view argument, Options& options) noexcept {
     constexpr std::string_view kAmbianceOption = "--ambiance=";
@@ -178,7 +174,7 @@ bool parse_ambiance_option(std::string_view argument, Options& options) noexcept
         return false;
     }
     if (const std::string_view name = argument.substr(kAmbianceOption.size());
-        is_ambiance_name(name)) {
+        world::is_data_name(name)) {
         options.ambiance = name;
     } else {
         log::warning("options: ignored {} (a file of assets/{}, without .json)", argument,
@@ -328,8 +324,9 @@ public:
         input_log_.write(events);
         load_assets(now);
         load_segments();
-        load_ambiance();
+        load_ambiances();
         start_game();
+        dress_game();
 
         // Where the game virtually is before and after this frame: the
         // frame's input events are spread over that span. Before the game
@@ -554,7 +551,7 @@ private:
         if (!overlay) {
             return;
         }
-        std::array<std::string_view, 7> lines{};
+        std::array<std::string_view, 8> lines{};
         usize                           count = 0;
         if (perf_shown_) {
             for (const view::TextLine& line : touch_lines_) {
@@ -570,6 +567,7 @@ private:
                 describe_progress(game_->simulation().current().flight, *world_);
                 lines.at(count++) = progress_lines_.at(0).view();
                 lines.at(count++) = progress_lines_.at(1).view();
+                lines.at(count++) = progress_lines_.at(2).view();
             }
         }
         overlay->draw(perf_shown_ ? &scene.stats().live() : nullptr, std::span(lines).first(count),
@@ -610,6 +608,11 @@ private:
     // flight, the speed, the tier the segment under the plane was chosen in
     // and its tempo, then that segment and its difficulty (and the type it presents, if any).
     void describe_progress(const sim::Flight& flight, const world::World& world) noexcept {
+        // The biome and the game's ambiance (C16).
+        progress_lines_.at(2)     = biome_ && ambiances_ready_
+                                        ? view::text_line("biome {}  ambiance {}", biome_->name,
+                                                          ambiance_names_.at(ambiance_index_))
+                                        : view::text_line("");
         const world::Block* block = world.block_at(flight.distance);
         progress_lines_.at(0)     = view::text_line(
             "t {:.1f} s  {:.0f} m/s  tier {}  d<={}  tempo {:.2f}", flight.flying_time,
@@ -706,37 +709,106 @@ private:
         segments_.emplace(std::move(*library));
     }
 
-    // The biome's ambiance (C16): its light, sky and fogs, read once at
-    // startup. The game waits for it: its look is part of it.
-    void load_ambiance() {
-        if (ambiance_ || data_failed_) {
+    // The biome (C16, decision 9) and its ambiances (light, sky, fogs),
+    // read once at startup: the biome's file, then every ambiance it names
+    // (or only the one --ambiance= asks for). The game waits for them: its
+    // look is part of it.
+    void load_ambiances() {
+        if (ambiances_ready_ || data_failed_) {
             return;
         }
-        const std::string path = std::format("{}{}.json", kAmbianceDir, options_.ambiance);
-        if (!ambiance_request_) {
-            ambiance_request_ = files_.request(path);
+        if (!biome_) {
+            load_biome();
             return;
         }
-        if (files_.status(*ambiance_request_) == platform::FileStatus::Pending) {
+        if (ambiance_requests_.empty()) {
+            for (const std::string& name : ambiance_names_) {
+                const auto request = files_.request(std::format("{}{}.json", kAmbianceDir, name));
+                if (!request) {
+                    fail_data(std::format("cannot request the ambiance {}", name));
+                    return;
+                }
+                ambiance_requests_.push_back(*request);
+            }
             return;
         }
-        auto data         = files_.take(*ambiance_request_);
-        ambiance_request_ = std::nullopt;
+        if (std::ranges::any_of(ambiance_requests_, [&](platform::FileRequest request) {
+                return files_.status(request) == platform::FileStatus::Pending;
+            })) {
+            return;
+        }
+        for (usize i = 0; i < ambiance_requests_.size(); ++i) {
+            const std::string path = std::format("{}{}.json", kAmbianceDir, ambiance_names_.at(i));
+            auto              data = files_.take(ambiance_requests_.at(i));
+            if (!data) {
+                fail_data(data.error().message());
+                return;
+            }
+            auto ambiance = world::read_ambiance(text_of(*data), path);
+            if (!ambiance) {
+                fail_data(ambiance.error().message);
+                return;
+            }
+            if (options_.ambiance.empty() && ambiance->biome != biome_->name) {
+                fail_data(std::format(R"({}: biome "{}", listed by {} (biome "{}"))", path,
+                                      ambiance->biome, kBiomePath, biome_->name));
+                return;
+            }
+            ambiances_.push_back(std::move(*ambiance));
+        }
+        ambiance_requests_.clear();
+        ambiances_ready_ = true;
+        log::info("world: biome {}, ambiances {}", biome_->name,
+                  options_.ambiance.empty()
+                      ? "drawn at each game from its seed (force one: --ambiance=<name>)"
+                      : std::format("always {}", options_.ambiance));
+    }
+
+    // The biome's file, and the names of the ambiances to load.
+    void load_biome() {
+        if (!biome_request_) {
+            biome_request_ = files_.request(kBiomePath);
+            return;
+        }
+        if (files_.status(*biome_request_) == platform::FileStatus::Pending) {
+            return;
+        }
+        auto data      = files_.take(*biome_request_);
+        biome_request_ = std::nullopt;
         if (!data) {
             fail_data(data.error().message());
             return;
         }
-        auto ambiance = world::read_ambiance(text_of(*data), path);
-        if (!ambiance) {
-            fail_data(ambiance.error().message);
+        auto biome = world::read_biome(text_of(*data), kBiomePath);
+        if (!biome) {
+            fail_data(biome.error().message);
             return;
         }
-        log::info("world: ambiance {} (biome {}{})", options_.ambiance, ambiance->biome,
-                  options_.ambiance == kAmbiance ? "" : "; the usual one: --ambiance=cimes");
-        if (graphics_) {
-            graphics_->scene.set_ambiance(*ambiance);
+        biome_.emplace(std::move(*biome));
+        if (!options_.ambiance.empty()) {
+            ambiance_names_ = {options_.ambiance};
+            return;
         }
-        ambiance_.emplace(std::move(*ambiance));
+        for (const world::BiomeAmbiance& ambiance : biome_->ambiances) {
+            ambiance_names_.push_back(ambiance.name);
+        }
+    }
+
+    // At the start of each game (a new seed), its ambiance: drawn from the
+    // seed among the biome's (decision 9), or the one --ambiance= forces.
+    void dress_game() {
+        if (!game_ || !graphics_ || !ambiances_ready_ || !biome_) {
+            return;
+        }
+        const u64 seed = game_->state().seed;
+        if (dressed_seed_ == seed) {
+            return;
+        }
+        dressed_seed_   = seed;
+        ambiance_index_ = options_.ambiance.empty() ? world::pick_ambiance(*biome_, seed) : 0;
+        graphics_->scene.set_ambiance(ambiances_.at(ambiance_index_));
+        log::info("world: ambiance {} (biome {}, seed {:#x})", ambiance_names_.at(ambiance_index_),
+                  ambiances_.at(ambiance_index_).biome, seed);
     }
 
     [[nodiscard]] static std::string text_of(const platform::FileData& data) {
@@ -754,7 +826,7 @@ private:
     // The game starts once the catalog (the collisions need its shapes,
     // C06) and the world's segments are in.
     void start_game() {
-        if (game_ || !segments_ || !ambiance_ ||
+        if (game_ || !segments_ || !ambiances_ready_ ||
             library_.startup_state() != assets::LoadState::Ready) {
             return;
         }
@@ -824,9 +896,16 @@ private:
     std::optional<platform::FileRequest> segments_request_;
     std::optional<platform::FileRequest> difficulty_request_;
     std::optional<world::SegmentLibrary> segments_;
-    std::optional<platform::FileRequest> ambiance_request_;
-    std::optional<world::Ambiance>       ambiance_; // C16
-    bool                                 data_failed_ = false;
+    // The biome and its ambiances (C16), the one of this game.
+    std::optional<platform::FileRequest> biome_request_;
+    std::optional<world::Biome>          biome_;
+    std::vector<std::string>             ambiance_names_; // to load: the biome's, or the forced one
+    std::vector<platform::FileRequest>   ambiance_requests_;
+    std::vector<world::Ambiance>         ambiances_;
+    bool                                 ambiances_ready_ = false;
+    std::optional<u64>                   dressed_seed_; // the game its ambiance was drawn for
+    usize                                ambiance_index_ = 0;
+    bool                                 data_failed_    = false;
     std::optional<view::CollisionShapes> shapes_;
     std::optional<world::World>          world_;
     std::optional<rules::Game>           game_; // once the catalog and the segments are in
@@ -838,7 +917,7 @@ private:
     input::MultiTap               multi_tap_;
     input::TouchTiming            touch_timing_;
     std::array<view::TextLine, 3> touch_lines_{};
-    std::array<view::TextLine, 2> progress_lines_{}; // C09, with --debug
+    std::array<view::TextLine, 3> progress_lines_{}; // C09 and C16, with --debug
     std::array<f64, 2>            page_worst_{};     // this window's and the previous one's
     Seconds                       page_window_start_ = 0.0;
     u64                           frames_     = 0; // drawn so far: a frozen screen shows a jump
