@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Brouillon | transverse (avant J3) | C07, C09 (`world-check`), C16 (`just smoke`) |
+| Planifié | transverse (avant J3) | C07, C09 (`world-check`), C16 (`just smoke`) |
 
 ## Objectif
 
@@ -56,7 +56,7 @@ chantier est fini :
 
 ## Décisions de conception
 
-À valider par l'utilisateur.
+Validées par l'utilisateur le 2026-12-11.
 
 1. **Trois niveaux de vérification.**
    - **Rapide** (`just test`, à chaque commit, < 15 s visé) : tous les tests C++ et
@@ -113,3 +113,4 @@ chantier est fini :
 
 - 2026-12-11 — Fiche écrite par le chef de projet (statut `Brouillon`) à la demande
   de l'utilisateur, après C16 ; mesures de départ ci-dessus.
+- 2026-12-11 — Fiche **validée par l'utilisateur** (statut `Planifié`).

@@ -174,7 +174,8 @@ besoin (pas forcément terminés).
 | C20 | Plateforme et performance | — | À planifier | — |
 | C21 | Affichage bord à bord et zones sûres | C03 | Terminé | [C21](chantiers/C21-bord-a-bord.md) |
 | C22 | Atelier de modèles 3D | C02 | Terminé | [C22](chantiers/C22-atelier-modeles.md) |
-| C23 | Vérifications rapides (outillage) | C07, C09, C16 | Brouillon | [C23](chantiers/C23-outillage.md) |
+| C23 | Vérifications rapides (outillage) | C07, C09, C16 | Planifié | [C23](chantiers/C23-outillage.md) |
+| C24 | Nouveaux décors (biomes après les cimes) | C16 | À planifier | — |
 
 ### C01 — Rendu 3D et scène
 Caméra perspective, éclairage simple (directionnel + ambiant teinté), brouillard de
@@ -531,7 +532,7 @@ temporaire. C16 et C15 s'en serviront.
 | **J2 — Le monde** | Génération par segments, plusieurs obstacles, difficulté, premier biome habillé | C07, C08, C09, C16 (1 biome) |
 | **J3 — La poursuite** | Chasseur, pièces, premiers power-ups, effets | C10, C11, C18, C17 (base) |
 | **J4 — Le jeu complet** | Interface, menus, HUD, progression, sauvegarde | C12, C13, C14, C20 |
-| **J5 — Contenu** | Boutique, avions et livrées, missions, autres biomes | C15, C11 (reste), C16 (autres biomes) |
+| **J5 — Contenu** | Boutique, avions et livrées, missions, autres biomes | C15, C11 (reste), C24 (autres biomes) |
 
 J1 terminé le 2026-12-09 (C19 était le dernier chantier). J2 terminé le 2026-12-11
 (ordre suivi : C08 → C09 → C16, biome des cimes). Jalon courant : **J3** ; ordre à
