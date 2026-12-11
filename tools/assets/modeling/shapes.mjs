@@ -15,6 +15,7 @@
  *   repeat(10, (i) => box({ … at: [0, i * 3, 0] }))       // one mesh from n copies
  *   beam([0, 0, 0], [4, 10, 0], { width: 0.2, color: "metal" })  // a bar between two points: lattices, cables, guy wires
  *   lathe([[0, 0], [3, 2], [4, 6], [0, 9]], { sides: 12 })  // a profile [radius, y] turned about y: balloons, tanks, tree crowns
+ *   loft([{ z: 0, points: hexagon }, { z: 6, points: [[0, 0], [0, 0], …] }])  // sections along z: fuselages, a pointed nose
  */
 import { Mesh, merge } from "./mesh.mjs";
 
@@ -183,5 +184,57 @@ export function lathe(profile, { sides = 12, at = [0, 0, 0], rotation = Math.PI 
       const l = (k + 1) % sides;
       mesh.quad(rings[j][k], rings[j][l], rings[j + 1][l], rings[j + 1][k], paint(k, j));
     }
+  return mesh;
+}
+
+/**
+ * A skin through cross-sections along z, from back to front: fuselages,
+ * nacelles, canopies. Each section is { z, points: [[x, y], …] }, a contour
+ * seen from the front (any turning order, the same for all), every section
+ * with as many points; sections go by increasing z. A section whose points
+ * are all the same closes the skin in a point (a nose). `color` is a role,
+ * or a function (side, band) → role (side 0 … points - 1 around, band 0 …
+ * sections - 2 forwards); `back` and `front` paint the end sections, or
+ * leave them open with `false`. Faces between two unlike sections are split
+ * into flat triangles.
+ */
+export function loft(sections, { color = "metal", back = false, front = false } = {}) {
+  if (sections.length < 2) throw new Error(`loft: needs at least 2 sections, got ${sections.length}`);
+  const n = sections[0].points.length;
+  if (n < 3) throw new Error(`loft: a section needs at least 3 points, got ${n}`);
+  for (let j = 0; j < sections.length; j++) {
+    if (sections[j].points.length !== n) throw new Error(`loft: section ${j} has ${sections[j].points.length} points, not ${n}`);
+    if (j > 0 && !(sections[j].z > sections[j - 1].z)) throw new Error(`loft: sections must go by increasing z (section ${j})`);
+  }
+  // Twice the signed area seen from +z (positive: counter-clockwise, faces outward as built).
+  const area = (points) => points.reduce((s, a, i) => {
+    const b = points[(i + 1) % points.length];
+    return s + a[0] * b[1] - b[0] * a[1];
+  }, 0);
+  const largest = sections.reduce((a, b) => (Math.abs(area(b.points)) > Math.abs(area(a.points)) ? b : a));
+  if (Math.abs(area(largest.points)) < 1e-12) throw new Error("loft: every section is flat");
+  const turn = area(largest.points) > 0 ? (pts) => pts : (pts) => [...pts].reverse();
+  const rings = sections.map(({ z, points }) => turn(points).map(([x, y]) => [x, y, z]));
+  const paint = typeof color === "function" ? color : () => color;
+  const mesh = new Mesh();
+  for (let j = 0; j + 1 < rings.length; j++)
+    for (let k = 0; k < n; k++) {
+      const l = (k + 1) % n;
+      mesh.quad(rings[j][k], rings[j][l], rings[j + 1][l], rings[j + 1][k], paint(k, j));
+    }
+  // End caps, turned to face -z (back) or +z (front).
+  const cap = (ring, facing, role) => {
+    if (!role || Math.abs(area(ring)) < 1e-12) return;
+    const flat = ring.map(([x, y]) => [x, y]); // ear clipping in (x, y), read as its (x, z)
+    const order = signedArea(flat) > 0 ? flat.map((_, i) => i) : flat.map((_, i) => flat.length - 1 - i);
+    for (const tri of triangulate(order.map((i) => flat[i]))) {
+      let [a, b, c] = tri.map((t) => ring[order[t]]);
+      const nz = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+      if (nz * facing < 0) [b, c] = [c, b];
+      mesh.triangle(a, b, c, role);
+    }
+  };
+  cap(rings[0], -1, back);
+  cap(rings[rings.length - 1], 1, front);
   return mesh;
 }
