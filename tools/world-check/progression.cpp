@@ -73,11 +73,16 @@ public:
         totals.hardest_sum += block.hardest;
         totals.tempo_sum += 1.0;
         for (usize t = 0; t < world::kObstacleTypeCount; ++t) {
-            if ((segment.types & world::type_bit(static_cast<world::ObstacleType>(t))) != 0) {
+            const auto type = static_cast<world::ObstacleType>(t);
+            if ((segment.types & world::type_bit(type)) != 0) {
                 totals.types.at(t) += 1.0;
-                run_->first.at(t) = run_->first.at(t).value_or(time);
+                if (!run_->first.at(t)) {
+                    run_->first.at(t)     = time;
+                    run_->presented.at(t) = block.presents == type;
+                }
             }
         }
+        totals.presentations += block.presents ? 1.0 : 0.0;
         for (usize row = block.junction_rows; row < block.row_count; ++row) {
             totals.full_width_rows += full_width(block.rows.at(row)) ? 1.0 : 0.0;
         }
@@ -179,6 +184,36 @@ void add(MinuteTotals& to, const MinuteTotals& from) {
     return whole > 0.0 ? 100.0 * part / whole : 0.0;
 }
 
+// Each type's first appearance, and those met without a presentation.
+void print_first_appearances(const Progression& progression, f64 seeds) {
+    std::println("  first appearance (unlocked at s; s: mean, earliest, latest; seeds where it "
+                 "appears; first in a presentation{}):",
+                 progression.presentations ? "" : ", presentations off");
+    std::string unpresented;
+    for (usize i = 0; i < world::kObstacleTypeCount; ++i) {
+        const TypeAppearance& first = progression.first.at(i);
+        const auto            name  = world::name(static_cast<world::ObstacleType>(i));
+        if (first.seeds == 0.0) {
+            std::println("    {:<17} {:>5.1f}  never", name, progression.unlock_at.at(i));
+            continue;
+        }
+        std::println("    {:<17} {:>5.1f}  {:>5.1f} {:>5.1f} {:>5.1f}  {:>3.0f} %  {:>3.0f} %{}",
+                     name, progression.unlock_at.at(i), first.time_sum / first.seeds,
+                     first.earliest, first.latest, share(first.seeds, seeds),
+                     share(first.presented, first.seeds),
+                     progression.known.at(i) ? "  (known)" : "");
+        if (progression.presentations && !progression.known.at(i) &&
+            first.presented < first.seeds) {
+            unpresented += std::format("{}{} ({:.0f} %)", unpresented.empty() ? "" : ", ", name,
+                                       100.0 - share(first.presented, first.seeds));
+        }
+    }
+    if (progression.presentations) {
+        std::println("  met without a presentation (share of seeds): {}",
+                     unpresented.empty() ? "none" : unpresented);
+    }
+}
+
 } // namespace
 
 Progression measure_progression(const world::SegmentLibrary& library, const sim::ShapeTable& shapes,
@@ -192,6 +227,14 @@ Progression measure_progression(const world::SegmentLibrary& library, const sim:
         measured.speeds.push_back(flight.speed_at(60.0 * static_cast<f64>(m)));
     }
     measured.plateau_minutes = std::max(0.0, (options.seconds - options.plateau_from) / 60.0);
+    for (usize t = 0; t < world::kObstacleTypeCount; ++t) {
+        const auto bit  = world::type_bit(static_cast<world::ObstacleType>(t));
+        const auto tier = std::ranges::find_if(
+            settings.tiers, [&](const world::Tier& at) { return (at.unlocks & bit) != 0; });
+        measured.unlock_at.at(t) = tier != settings.tiers.end() ? tier->at : 0.0;
+        measured.known.at(t)     = (settings.presentations.known & bit) != 0;
+    }
+    measured.presentations = settings.presentations.enabled;
     std::vector<SeedProgression> runs(options.seeds);
     in_parallel(options.seeds, options.threads, [&](usize i) {
         world::World world(library, shapes, flight, settings);
@@ -231,12 +274,12 @@ void print_progression(const Progression& progression) {
                  "{:#018x})",
                  progression.options.seeds, progression.options.seconds, progression.fingerprint);
     std::println("  min  m/s  hardest  segs  d1  d2  d3  d4  d5 %  calm stdy ints %  breath "
-                 "(least) s  full-width  families  repeat");
+                 "(least) s  full-width  families  repeat  shown");
     for (usize m = 0; m < progression.minutes.size(); ++m) {
         const MinuteTotals& t = progression.minutes[m];
         std::println("  {:>3}  {:>3.0f}  {:>7.1f}  {:>4.1f} {:>3.0f} {:>3.0f} {:>3.0f} {:>3.0f} "
                      "{:>3.0f}    {:>4.0f} {:>4.0f} {:>4.0f}    {:>5.2f} ({:>4.2f})  {:>10.1f}  "
-                     "{:>8.1f}  {:>6.2f}",
+                     "{:>8.1f}  {:>6.2f}  {:>5.2f}",
                      m, progression.speeds[m], t.segments > 0 ? t.hardest_sum / t.segments : 0.0,
                      t.segments / seeds, share(t.difficulty[0], t.segments),
                      share(t.difficulty[1], t.segments), share(t.difficulty[2], t.segments),
@@ -245,7 +288,7 @@ void print_progression(const Progression& progression) {
                      share(t.intensity[2], t.segments),
                      t.breath_count > 0 ? t.breath_sum / t.breath_count : 0.0,
                      t.breath_least < 1e8 ? t.breath_least : 0.0, t.full_width_rows / seeds,
-                     t.distinct / seeds, t.most_repeated / seeds);
+                     t.distinct / seeds, t.most_repeated / seeds, t.presentations / seeds);
     }
     std::println("  segments holding each type, per minute:");
     std::string header = "  min";
@@ -260,19 +303,7 @@ void print_progression(const Progression& progression) {
         }
         std::println("{}", line);
     }
-    std::println("  first appearance (s: mean, earliest, latest; seeds where it appears; first in "
-                 "a presentation):");
-    for (usize i = 0; i < world::kObstacleTypeCount; ++i) {
-        const TypeAppearance& first = progression.first.at(i);
-        if (first.seeds == 0.0) {
-            std::println("    {:<17} never", world::name(static_cast<world::ObstacleType>(i)));
-            continue;
-        }
-        std::println("    {:<17} {:>5.1f} {:>5.1f} {:>5.1f}  {:>3.0f} %  {:>3.0f} %",
-                     world::name(static_cast<world::ObstacleType>(i)), first.time_sum / first.seeds,
-                     first.earliest, first.latest, share(first.seeds, seeds),
-                     share(first.presented, first.seeds));
-    }
+    print_first_appearances(progression, seeds);
     std::println("  longest without a calm segment: {:.1f} s on average, {:.1f} s at worst",
                  progression.calm_gap_sum / seeds, progression.calm_gap_worst);
     if (progression.plateau_minutes > 0.0) {
@@ -344,6 +375,8 @@ void write_progression(JsonWriter& json, const Progression& progression) {
             json.key("latest").number(first.latest, 1);
             json.key("presented").number(first.presented / first.seeds, 3);
         }
+        json.key("unlockedAt").number(progression.unlock_at.at(i), 1);
+        json.key("known").boolean(progression.known.at(i));
         json.close();
     }
     json.close();

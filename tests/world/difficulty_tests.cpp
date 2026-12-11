@@ -93,7 +93,8 @@ std::string difficulty_json(std::string_view tiers, std::string_view extra = {})
   "speed": {{ "start": 140, "top": 300, "rampTime": 150, "ease": "quad-out" }},
   "leadIn": 3, "junction": 0.3,
   "breath": {{ "calm": 0.5, "steady": 0.9, "intense": 1.4, "afterIntense": 2.4, "jitter": 0.3 }},
-  "recent": 5{},
+  "recent": 5,
+  "presentations": {{ "enabled": true, "known": ["tower", "mast"], "mostDifficult": 2 }}{},
   "tiers": {}
 }})",
                        extra, tiers);
@@ -101,7 +102,8 @@ std::string difficulty_json(std::string_view tiers, std::string_view extra = {})
 
 constexpr std::string_view kTwoTiers =
     R"([{ "at": 0, "difficulty": [1, 2], "intense": 0, "calmEvery": 20 },
-        { "at": 60, "difficulty": [2, 4], "intense": 1, "calmEvery": 30 }])";
+        { "at": 60, "difficulty": [2, 4], "intense": 1, "calmEvery": 30,
+          "unlock": ["crane", "stairs"] }])";
 
 } // namespace
 
@@ -143,6 +145,18 @@ TEST_CASE("difficulty: difficulty.json sets the speed curve, the breathing and t
     CHECK(world::progress_at(step, 10.0).hardest == 4.0f);
     CHECK(world::progress_at({}, 10.0).hardest == 5.0f);
 
+    // The types: those no tier unlocks from the start, the others from
+    // their tier on; the presentations.
+    const auto crane = world::type_bit(world::ObstacleType::Crane);
+    const auto tower = world::type_bit(world::ObstacleType::Tower);
+    CHECK(settings.tiers[1].unlocks == (crane | world::type_bit(world::ObstacleType::Stairs)));
+    CHECK((half.unlocked & crane) == 0);
+    CHECK((half.unlocked & tower) != 0);
+    CHECK(late.unlocked == world::kAllObstacleTypes);
+    CHECK(settings.presentations.enabled);
+    CHECK(settings.presentations.known == (tower | world::type_bit(world::ObstacleType::Mast)));
+    CHECK(settings.presentations.most_difficult == 2);
+
     // The game's own file reads.
     sim::FlightSettings  game_flight;
     world::WorldSettings game_settings;
@@ -182,6 +196,20 @@ TEST_CASE("difficulty: a mistake in difficulty.json is a readable error, and cha
         error(difficulty_json(
             R"([{ "at": 0, "difficulty": [1, 2], "intense": 0, "calmEvery": 20, "hard": 1 }])")) ==
         "difficulty.json: tiers[0]: unknown key \"hard\"");
+    CHECK(
+        error(difficulty_json(
+            R"([{ "at": 0, "difficulty": [1, 2], "intense": 0, "calmEvery": 20, "unlock": ["ufo"] }])")) ==
+        "difficulty.json: tiers[0]: unlock: unknown type \"ufo\" (tower, mast, water-tank, "
+        "helicopter, loaded-helicopter, crane, skybridge, low-scaffold, high-scaffold, roof, "
+        "stairs)");
+    CHECK(error(difficulty_json(
+              R"([{ "at": 0, "difficulty": [1, 2], "intense": 0, "calmEvery": 20 },
+                  { "at": 9, "difficulty": [1, 2], "intense": 0, "calmEvery": 20, "unlock": ["roof"] },
+                  { "at": 20, "difficulty": [1, 2], "intense": 0, "calmEvery": 20, "unlock": ["roof"] }])")) ==
+          "difficulty.json: tiers[2]: unlock: a type already unlocked by a tier above");
+    std::string off = difficulty_json(kTwoTiers);
+    off.replace(off.find("true"), 4, "1");
+    CHECK(error(off) == "difficulty.json: presentations: enabled: expected true or false");
     std::string slow = difficulty_json(kTwoTiers);
     slow.replace(slow.find("quad-out"), 8, "slow");
     CHECK(error(slow) == "difficulty.json: speed: ease: unknown curve \"slow\" (\"linear\", "
@@ -222,4 +250,71 @@ TEST_CASE("difficulty: a fraction of a difficulty is a chance") {
     CHECK(chosen[3] > 0);
     CHECK(chosen[4] == 0);
     CHECK(chosen[5] == 0);
+}
+
+namespace {
+
+// Every block of a seed's first `seconds` of play, in order.
+template <typename Visit>
+void follow_blocks(world::World& world, u64 seed, Seconds seconds, const Visit& visit) {
+    world.reset(seed, 0.0);
+    const f64 until = world.planned_distance(seconds);
+    u64       next  = 0;
+    for (f64 at = 0.0; at < until; at += 400.0) {
+        world.advance(at);
+        world.for_each_block([&](const world::Block& block) {
+            if (block.rank == next && block.start <= until) {
+                next += 1;
+                visit(block);
+            }
+        });
+    }
+}
+
+} // namespace
+
+TEST_CASE("difficulty: a type comes once unlocked, presented alone first (decision 5)") {
+    const world::SegmentLibrary library = testing::game_library();
+    const auto                  known =
+        world::type_bit(world::ObstacleType::Tower) | world::type_bit(world::ObstacleType::Mast);
+    const auto           skybridge = world::type_bit(world::ObstacleType::Skybridge);
+    world::WorldSettings settings;
+    settings.tiers         = {{.at = 0.0, .hardest = 3.0f},
+                              {.at = 40.0, .hardest = 3.0f, .unlocks = skybridge}};
+    settings.presentations = {.enabled = true, .known = known, .most_difficult = 2};
+    world::World world(library, testing::game_shapes().table, kFlight, settings);
+
+    usize presentations = 0;
+    for (u64 seed = 1; seed <= 30; ++seed) {
+        world::ObstacleTypes seen = known;
+        follow_blocks(world, seed, 90.0, [&](const world::Block& block) {
+            if (block.segment == world::kNoSegment) {
+                return;
+            }
+            const world::Segment& segment =
+                library[static_cast<world::SegmentIndex>(block.segment)];
+            const auto fresh = static_cast<world::ObstacleTypes>(segment.types & ~seen);
+            if (block.time < 40.0) {
+                CHECK((segment.types & skybridge) == 0); // not unlocked yet
+            }
+            if (block.presents) {
+                presentations += 1;
+                // Simple, and the one type not met yet.
+                CHECK(fresh == world::type_bit(*block.presents));
+                CHECK(segment.difficulty <= 2);
+                CHECK(segment.intensity != world::Intensity::Intense);
+            } else if (fresh != 0) {
+                MESSAGE(std::format("seed {}: {} met without a presentation", seed, segment.id));
+            }
+            seen |= segment.types;
+        });
+    }
+    // Every type but the basics, presented in every game (the library has a
+    // presentation for each).
+    CHECK(presentations == 30 * (world::kObstacleTypeCount - 2));
+
+    // Off: no presentation, the same types.
+    settings.presentations.enabled = false;
+    world::World plain(library, testing::game_shapes().table, kFlight, settings);
+    follow_blocks(plain, 1, 90.0, [&](const world::Block& block) { CHECK_FALSE(block.presents); });
 }

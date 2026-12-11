@@ -73,6 +73,8 @@ struct WorldSettings {
     // The game's progression (C09): the difficulties, the intense segments
     // and the calm ones allowed, by seconds of flight.
     std::vector<Tier> tiers{kC07Tiers.begin(), kC07Tiers.end()};
+    // Each new type shown alone first (C09, decision 5); off by default.
+    Presentations presentations{};
 
     // A debug tool (C19, `--segment=`): every seeded world plays this
     // segment again and again, after the calm start, with its junctions;
@@ -160,8 +162,11 @@ struct Block {
     // The difficulty tier the segment was chosen in, and the most difficult
     // segment it allowed, drawn from the tier's (C09: the debug line, the
     // progression report).
-    u8                               tier          = 0;
-    u8                               hardest       = 5;
+    u8 tier    = 0;
+    u8 hardest = 5;
+    // The new type the segment presents, if it is a presentation (C09,
+    // decision 5).
+    std::optional<ObstacleType>      presents;
     Reaction                         reaction      = Reaction::Normal;
     Intensity                        intensity     = Intensity::Calm;
     u8                               junction_rows = 0; // the first rows are the junction's
@@ -267,6 +272,12 @@ private:
     void              place_lead_in() noexcept;
     void              place_next() noexcept;
     [[nodiscard]] i32 choose(Block& block, Seconds time) noexcept;
+    // A presentation of one of the `pending` types, if one fits (C09).
+    [[nodiscard]] i32 present(Block& block, ObstacleTypes pending, ObstacleTypes unlocked,
+                              bool need_calm) noexcept;
+    // Picks among candidates_ (weighted, seeded by the block's rank), and
+    // empties it.
+    [[nodiscard]] i32 pick(u64 rank) noexcept;
     void              add_row(Block& block, Seconds time, const Cells& cells) noexcept;
     // Lays out the junction's rows before `segment` (none: a rest); returns
     // the time the segment starts at (its rows' gaps count from there).
@@ -331,7 +342,9 @@ private:
     u32                intense_run_    = 0;
     Seconds            last_calm_time_ = 0.0;
     std::array<i32, 8> recent_families_{};
-    i32                last_segment_ = kNoSegment;
+    // The types met so far in this game (C09: the presentations).
+    ObstacleTypes seen_         = 0;
+    i32           last_segment_ = kNoSegment;
 
     // The plan (B3): the planned distance after plan_ticks_ steps.
     u64 plan_ticks_    = 0;

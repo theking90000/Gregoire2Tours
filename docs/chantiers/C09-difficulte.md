@@ -106,6 +106,20 @@ Validées par l'utilisateur le 2026-12-11.
    plafond tourne en rond, et l'utilisateur décide de T6 (écrire des tronçons de
    difficulté 4 et 5, ou plafonner plus bas).
 
+Choix faits pendant les tâches, **à confirmer par l'utilisateur** à la pause 1 :
+
+- *(T3)* **Ce qui fait une présentation** : un tronçon dont **un seul type** n'a pas
+  encore été rencontré dans la partie, **pas intense** et de **difficulté 2 au plus**
+  (réglable : `mostDifficult`). La décision 5 parlait aussi d'« un couloir ou deux,
+  classe large » : ce n'est pas vérifié, car presque aucun tronçon existant ne le
+  remplit (les présentations viendraient alors de T6) ; le critère se resserre
+  facilement si les parties montrent des présentations trop chargées.
+- *(T3)* **La tour et le mât sont « connus »** (`known`) : ce sont les obstacles de
+  base, sans tronçon simple où ils seraient seuls (`mast-corridor` est intense), et
+  ils ne demandent qu'un écart. Ils ne sont pas présentés.
+- *(T3)* **Un type qu'aucun palier ne débloque est là dès le départ** : la courbe
+  n'écrit que ce qui arrive plus tard.
+
 ## Interfaces
 
 ### En bref
@@ -115,7 +129,8 @@ Validées par l'utilisateur le 2026-12-11.
 | Partir plus tard | `--start-time=180` | `?start_time=180` | chaque partie démarre à 180 s de vol : vitesse et paliers compris (T1) |
 | Ligne de progression | `--debug` | `?debug=1` | sous l'aide des touches : temps de vol, vitesse, palier, tronçon en cours (T1) |
 | Rapport de progression | `just world-check` / `just segments` | — | minute par minute sur les mêmes seeds, 8 min de jeu, dans le terminal et dans `build/world/segments-report.json` (`progression`) (T1) |
-| Réglages | `assets/world/difficulty.json` | le même fichier | vitesse, paliers en secondes, respirations ; lu par le jeu et `world-check` (T2) |
+| Réglages | `assets/world/difficulty.json` | le même fichier | vitesse, paliers en secondes, respirations ; lu par le jeu et `world-check` (T2) ; types débloqués et présentations (T3) |
+| Présentation en cours | `--debug` | `?debug=1` | la ligne du tronçon finit par `new: crane` quand il présente un type (T3) |
 
 ### Mesurer (T1)
 
@@ -234,6 +249,37 @@ difficulté).
 - `anim::name(Ease)` / `anim::parse_ease("sine-out")` : les courbes par leur nom dans
   un fichier de données.
 
+### Types débloqués et présentations (T3)
+
+- **Les types d'un tronçon** se lisent dans sa grille (`Segment::types`, un bit par
+  `world::ObstacleType` : `type_bit`, `name` → `"loaded-helicopter"`…), rien à écrire à
+  la main.
+- **Déblocage** : un palier peut porter `"unlock": ["crane", "stairs"]` ; ces types ne
+  sortent qu'à partir de ce palier (`Tier::unlocks`, `Progress::unlocked`) ; **un
+  type qu'aucun palier ne débloque est là dès le départ**. C'est une règle dure : elle
+  ne se relâche jamais (un tronçon qui contient un type pas encore débloqué n'est
+  jamais tiré). Un type débloqué deux fois, ou un nom inconnu, est une erreur.
+- **Présentations** (`"presentations": { "enabled": true, "known": ["tower", "mast"],
+  "mostDifficult": 2 }`, `WorldSettings::presentations`) : la première fois qu'un type
+  débloqué (hors `known`) sort dans une partie, c'est dans une **présentation** — un
+  tronçon où c'est le seul type pas encore rencontré, pas intense, de difficulté
+  `mostDifficult` au plus — tirée au hasard parmi toutes celles qui conviennent (avec
+  les mêmes poids que les autres choix ; les répétitions puis le calme se relâchent
+  s'il le faut). Si aucun tronçon ne peut présenter un type à ce moment, il est
+  rencontré sans présentation ; le rapport le dit. `enabled: false` les éteint (C14
+  pourra les éteindre pour un joueur qui les a vues). `Block::presents` = le type
+  présenté.
+- **Le rapport** : colonne `shown` (présentations par minute) ; pour chaque type, le
+  moment de son déblocage, de sa première apparition, et la part des parties où il
+  apparaît d'abord dans une présentation ; la ligne `met without a presentation` liste
+  les types qui en manquent (ce qu'il faudrait écrire en T6). Avec les tronçons
+  actuels, **chaque type a une présentation possible** : avec tout débloqué au départ,
+  les neuf types arrivent tous en présentation pendant la première minute (20 seeds,
+  essai).
+- Le fichier du jeu garde pour l'instant `enabled: false` et tout débloqué au départ :
+  **mêmes mondes qu'avant** (empreinte `0x41c1f10fa805e73d`) ; la courbe v1 (T5) les
+  règle.
+
 ## Tâches
 
 - [x] T1 — **Mesurer avant de régler** : rapport de progression dans `world-check`
@@ -247,7 +293,7 @@ difficulté).
   paliers en secondes, respirations), lecture vérifiée, branché dans le jeu et le
   validateur ; valeurs qui reproduisent exactement le jeu actuel. *(critère : mêmes
   seeds, mêmes mondes qu'avant ; une erreur dans le fichier donne un message clair)*
-- [ ] T3 — **Paliers, types débloqués et présentations** (décisions 4 et 5) :
+- [x] T3 — **Paliers, types débloqués et présentations** (décisions 4 et 5) :
   types d'un tronçon déduits de sa grille, déblocage par palier, tronçon de
   présentation à la première apparition, réglage qui éteint les présentations. *(critère : dans le rapport, aucun type
   avant son palier ; chaque type apparaît d'abord dans une présentation)*

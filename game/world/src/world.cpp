@@ -213,6 +213,7 @@ void World::clear(f64 start_distance, u64 seed, Seconds start_time) noexcept {
     intense_run_    = 0;
     last_calm_time_ = 0.0;
     recent_families_.fill(kNoSegment);
+    seen_         = settings_.presentations.known;
     last_segment_ = kNoSegment;
     script_size_  = 0;
     scripted_     = false;
@@ -302,6 +303,20 @@ i32 World::choose(Block& block, Seconds time) noexcept {
     const auto recent     = std::span(recent_families_)
                                 .first(std::min<usize>(settings_.recent, recent_families_.size()));
 
+    // A type newly unlocked is presented first (C09, decision 5); one that
+    // no presentation fits is met as it comes.
+    const ObstacleTypes unlocked = progress.unlocked;
+    if (settings_.presentations.enabled) {
+        const ObstacleTypes pending = unlocked & static_cast<ObstacleTypes>(~seen_);
+        if (pending != 0) {
+            const i32 found = present(block, pending, unlocked, need_calm);
+            if (found != kNoSegment) {
+                return found;
+            }
+            seen_ |= pending;
+        }
+    }
+
     // The strictest choice first, loosened until something fits (a small
     // library cannot keep every rule): repeats, then the calm, then the
     // difficulty.
@@ -312,6 +327,7 @@ i32 World::choose(Block& block, Seconds time) noexcept {
         return (loosen >= 1 || !repeated) &&
                (loosen >= 2 || !need_calm || segment.intensity == Intensity::Calm) &&
                (loosen >= 2 || intense_ok || segment.intensity != Intensity::Intense) &&
+               (segment.types & ~unlocked) == 0 &&
                (loosen >= 3 || (segment.difficulty <= hardest && segment.difficulty >= easiest &&
                                 std::cmp_not_equal(index, last_segment_)));
     };
@@ -325,7 +341,49 @@ i32 World::choose(Block& block, Seconds time) noexcept {
     if (candidates_.empty()) {
         return kNoSegment;
     }
+    const i32 found = pick(rank);
+    seen_ |= segments[static_cast<usize>(found)].types;
+    return found;
+}
 
+i32 World::present(Block& block, ObstacleTypes pending, ObstacleTypes unlocked,
+                   bool need_calm) noexcept {
+    const std::span<const Segment> segments = library_->segments();
+    const auto recent = std::span(recent_families_)
+                            .first(std::min<usize>(settings_.recent, recent_families_.size()));
+    // A presentation: one type not met yet, a pending one; simple (not
+    // intense, not too difficult). Repeats, then the calm, are loosened.
+    const auto fits = [&](SegmentIndex index, u32 loosen) {
+        const Segment&      segment = segments[index];
+        const ObstacleTypes fresh   = segment.types & static_cast<ObstacleTypes>(~seen_);
+        const bool          repeated =
+            std::ranges::find(recent, static_cast<i32>(family_of_.at(index))) != recent.end();
+        return std::popcount(fresh) == 1 && (fresh & pending) != 0 &&
+               (segment.types & ~unlocked) == 0 &&
+               segment.difficulty <= settings_.presentations.most_difficult &&
+               segment.intensity != Intensity::Intense && (loosen >= 1 || !repeated) &&
+               (loosen >= 2 || !need_calm || segment.intensity == Intensity::Calm);
+    };
+    for (u32 loosen = 0; loosen < 3 && candidates_.empty(); ++loosen) {
+        for (const SegmentIndex index : eligible_) {
+            if (fits(index, loosen)) {
+                candidates_.push_back(index);
+            }
+        }
+    }
+    if (candidates_.empty()) {
+        return kNoSegment;
+    }
+    const i32           found = pick(block.rank);
+    const ObstacleTypes fresh =
+        segments[static_cast<usize>(found)].types & static_cast<ObstacleTypes>(~seen_);
+    block.presents = static_cast<ObstacleType>(std::countr_zero(fresh));
+    seen_ |= fresh;
+    return found;
+}
+
+i32 World::pick(u64 rank) noexcept {
+    const std::span<const Segment> segments = library_->segments();
     // Weighted: a change of intensity, and new motifs, are preferred.
     weights_.clear();
     for (const SegmentIndex index : candidates_) {
@@ -415,10 +473,11 @@ void World::place_next() noexcept {
     Block&        block = blocks_.at(rank % kRingSize);
     const Seconds t0    = last_row_time_ + settings_.junction_start;
 
-    block.rank    = rank;
-    block.tier    = 0;
-    block.hardest = 5;
-    i32 index     = kNoSegment;
+    block.rank     = rank;
+    block.tier     = 0;
+    block.hardest  = 5;
+    block.presents = std::nullopt;
+    i32 index      = kNoSegment;
     if (scripted_) {
         index = rank - 1 < script_size_ ? static_cast<i32>(script_.at(static_cast<usize>(rank - 1)))
                                         : kNoSegment;

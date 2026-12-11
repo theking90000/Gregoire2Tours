@@ -5,6 +5,7 @@
   "junction": 0.25,
   "breath": { "calm": 0.6, "steady": 1.0, "intense": 1.5, "afterIntense": 2.5, "jitter": 0.4 },
   "recent": 6,
+  "presentations": { "enabled": false, "known": ["tower", "mast"], "mostDifficult": 2 },
   "tiers": [
     { "at": 0, "difficulty": [1, 2], "intense": 1, "calmEvery": 25 },
     { "at": 6.44001153, "difficulty": [1, 2], "intense": 1, "calmEvery": 25 },

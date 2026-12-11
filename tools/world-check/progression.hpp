@@ -70,6 +70,11 @@ struct Progression {
     // The longest stretch without a calm segment, per seed (decision 6).
     f64 calm_gap_sum   = 0.0;
     f64 calm_gap_worst = 0.0;
+    // Each type's unlock (seconds), whether players know it already, and
+    // whether the presentations are on (the settings, C09 T3).
+    std::array<f64, world::kObstacleTypeCount>  unlock_at{};
+    std::array<bool, world::kObstacleTypeCount> known{};
+    bool                                        presentations = false;
     // The speed at the start of each minute.
     std::vector<f32> speeds;
     // Every block of every seed hashed bit for bit: the same fingerprint,

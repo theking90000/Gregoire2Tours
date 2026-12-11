@@ -26,17 +26,54 @@ using json::Fail;
 using json::failure;
 using json::Reader;
 
+// The obstacle types of a list of names (`where`'s `key`), if they are all known.
+[[nodiscard]] std::optional<ObstacleTypes>
+read_types(Reader& reader, const yyjson_val* object, std::string_view where, std::string_view key) {
+    const auto names = reader.strings(object, where, key);
+    if (!names) {
+        return std::nullopt;
+    }
+    ObstacleTypes types = 0;
+    for (const std::string& name : *names) {
+        bool found = false;
+        for (usize i = 0; i < kObstacleTypeCount; ++i) {
+            const auto type = static_cast<ObstacleType>(i);
+            if (world::name(type) == name) {
+                found = true;
+                if ((types & type_bit(type)) != 0) {
+                    reader.fail(where, "{}: \"{}\" twice", key, name);
+                    return std::nullopt;
+                }
+                types |= type_bit(type);
+            }
+        }
+        if (!found) {
+            reader.fail(where,
+                        "{}: unknown type \"{}\" (tower, mast, water-tank, helicopter, "
+                        "loaded-helicopter, crane, skybridge, low-scaffold, "
+                        "high-scaffold, roof, stairs)",
+                        key, name);
+            return std::nullopt;
+        }
+    }
+    return types;
+}
+
 // Reads one tier; `before`: the one before it, if any.
 [[nodiscard]] std::optional<Tier> read_tier(Reader& reader, const yyjson_val* item,
                                             std::string_view where, const Tier* before) {
-    if (!reader.only(item, where, {"at", "difficulty", "intense", "calmEvery"})) {
+    if (!reader.only(item, where, {"at", "difficulty", "intense", "calmEvery", "unlock"})) {
         return std::nullopt;
+    }
+    std::optional<ObstacleTypes> unlocks = ObstacleTypes{0};
+    if (yyjson_obj_get(item, "unlock") != nullptr) {
+        unlocks = read_types(reader, item, where, "unlock");
     }
     const auto        at         = reader.number(item, where, "at", 0, kLongest);
     const yyjson_val* range      = reader.field(item, where, "difficulty");
     const auto        intense    = reader.number(item, where, "intense", 0, 1);
     const auto        calm_every = reader.number(item, where, "calmEvery", 5, 120);
-    if (!at || range == nullptr || !intense || !calm_every) {
+    if (!at || range == nullptr || !intense || !calm_every || !unlocks) {
         return std::nullopt;
     }
     if (!yyjson_is_arr(range) || yyjson_arr_size(range) != 2 ||
@@ -69,6 +106,7 @@ using json::Reader;
         .hardest    = static_cast<f32>(hardest),
         .intense    = *intense,
         .calm_every = *calm_every,
+        .unlocks    = *unlocks,
     };
 }
 
@@ -80,9 +118,10 @@ using json::Reader;
     if (!yyjson_is_arr(list) || yyjson_arr_size(list) == 0) {
         return reader.fail("tiers", "expected a non-empty array");
     }
-    usize             index = 0;
-    usize             count = 0;
-    const yyjson_val* item  = nullptr;
+    ObstacleTypes     unlocked = 0;
+    usize             index    = 0;
+    usize             count    = 0;
+    const yyjson_val* item     = nullptr;
     yyjson_arr_foreach(list, index, count, item) {
         const std::string where = std::format("tiers[{}]", index);
         const auto tier = read_tier(reader, item, where, tiers.empty() ? nullptr : &tiers.back());
@@ -93,8 +132,36 @@ using json::Reader;
             tiers[tiers.size() - 2].at == tier->at) {
             return reader.fail(where, "at: three tiers at {} s (two make a step)", tier->at);
         }
+        if ((unlocked & tier->unlocks) != 0) {
+            return reader.fail(where, "unlock: a type already unlocked by a tier above");
+        }
+        unlocked |= tier->unlocks;
         tiers.push_back(*tier);
     }
+    return true;
+}
+
+[[nodiscard]] bool read_presentations(Reader& reader, const yyjson_val* root,
+                                      Presentations& presentations) {
+    const yyjson_val* object = reader.field(root, "presentations", "presentations");
+    if (object == nullptr ||
+        !reader.only(object, "presentations", {"enabled", "known", "mostDifficult"})) {
+        return false;
+    }
+    const yyjson_val* enabled = reader.field(object, "presentations", "enabled");
+    const auto        known   = read_types(reader, object, "presentations", "known");
+    const auto        most    = reader.number(object, "presentations", "mostDifficult", 1, 5);
+    if (enabled == nullptr || !known || !most) {
+        return false;
+    }
+    if (!yyjson_is_bool(enabled)) {
+        return reader.fail("presentations", "enabled: expected true or false");
+    }
+    presentations = {
+        .enabled        = yyjson_get_bool(enabled),
+        .known          = *known,
+        .most_difficult = static_cast<u8>(*most),
+    };
     return true;
 }
 
@@ -168,12 +235,17 @@ Progress progress_at(std::span<const Tier> tiers, Seconds time) noexcept {
     // `to` is later than `time` (or the last tier): never a division by 0.
     const f32 along =
         to.at > from.at ? saturate(static_cast<f32>((time - from.at) / (to.at - from.at))) : 0.0f;
+    ObstacleTypes unlocked = kAllObstacleTypes;
+    for (usize i = reached + 1; i < tiers.size(); ++i) {
+        unlocked &= static_cast<ObstacleTypes>(~tiers[i].unlocks);
+    }
     return {
         .tier       = reached,
         .easiest    = lerp(from.easiest, to.easiest, along),
         .hardest    = lerp(from.hardest, to.hardest, along),
         .intense    = lerp(from.intense, to.intense, along),
         .calm_every = lerp(from.calm_every, to.calm_every, along),
+        .unlocked   = unlocked,
     };
 }
 
@@ -186,7 +258,8 @@ std::expected<void, Error> read_difficulty(std::string_view json, std::string_vi
     }
     const yyjson_val* root = yyjson_doc_get_root(document.get());
     if (!reader.only(root, "the file",
-                     {"version", "speed", "leadIn", "junction", "breath", "recent", "tiers"})) {
+                     {"version", "speed", "leadIn", "junction", "breath", "recent", "presentations",
+                      "tiers"})) {
         return Fail(reader.error());
     }
     const std::optional<f32> version = reader.number(root, "version", "version", 0, 1e9);
@@ -202,6 +275,7 @@ std::expected<void, Error> read_difficulty(std::string_view json, std::string_vi
     WorldSettings       read_world  = world;
     read_world.tiers.clear();
     if (!read_speed(reader, root, read_flight) || !read_breathing(reader, root, read_world) ||
+        !read_presentations(reader, root, read_world.presentations) ||
         !read_tiers(reader, root, read_world.tiers)) {
         return Fail(reader.error());
     }

@@ -37,19 +37,40 @@ struct Tier {
     f32 intense = 1.0f;
     // A calm segment comes back at least this often, in seconds (decision 6).
     f32 calm_every = 25.0f;
+    // The obstacle types allowed from this tier on (decision 5): a segment
+    // that holds a type not unlocked yet is never chosen. The types no tier
+    // unlocks are there from the start.
+    ObstacleTypes unlocks = 0;
 };
 
 // The tiers' values at a moment.
 struct Progress {
-    usize tier       = 0; // the last tier reached
-    f32   easiest    = 1.0f;
-    f32   hardest    = 5.0f;
-    f32   intense    = 1.0f;
-    f32   calm_every = 25.0f;
+    usize         tier       = 0; // the last tier reached
+    f32           easiest    = 1.0f;
+    f32           hardest    = 5.0f;
+    f32           intense    = 1.0f;
+    f32           calm_every = 25.0f;
+    ObstacleTypes unlocked   = kAllObstacleTypes; // by the tiers reached
+};
+
+// Each new type is shown alone first (decision 5): the first time a type
+// unlocked by the tiers comes in a game, it comes in a presentation, a
+// simple segment where it is the only type the player has not met yet,
+// drawn among all those that qualify. A type no segment can present is met
+// without one (the progression report says which).
+struct Presentations {
+    bool enabled = false;
+    // The types a player knows without a presentation (the basics).
+    ObstacleTypes known = kAllObstacleTypes;
+    // What qualifies a segment as a presentation: not intense, and at most
+    // this difficult.
+    u8 most_difficult = 2;
 };
 
 // The values at `time` (seconds of flight): the last tier reached, moving
-// in a straight line towards the next one. No tiers: the defaults.
+// in a straight line towards the next one; the types unlocked by every tier
+// reached (and those no tier unlocks). No tiers: the defaults (everything
+// allowed).
 [[nodiscard]] Progress progress_at(std::span<const Tier> tiers, Seconds time) noexcept;
 
 // C07's curve, in seconds of flight on the default speed curve: up to
