@@ -41,7 +41,6 @@ const LABELS = {
 // a little behind and above (about 5 m clear of its wing). To settle in the
 // game in C10 T3.
 const VIEW = { obstacleSpacing: 150, chaserSide: 24, chaserBack: 15, chaserHeight: 6 };
-const CHASER_LIVERIES = { a: "acier, touche ambre", b: "gris-bleu bicolore", c: "mat sombre, verrière dorée" };
 const RANGES = {
   ...LANE_RANGES, obstacleSpacing: [60, 400, 10],
   chaserSide: [20, 120, 2], chaserBack: [-40, 160, 5], chaserHeight: [-10, 60, 1],
@@ -185,7 +184,7 @@ function layout() {
   world.add(cellMesh(planeCell.box, planeMaterial));
 
   // The two chasing jets (C10), mirrored about the plane's axis.
-  const chaser = models[`plane.chaser.${$("#livery").value}`];
+  const chaser = models["plane.chaser"];
   if (chaser && $("#chasers").checked) {
     const box = new THREE.Box3().setFromObject(chaser);
     const y = poseY(grid, "ground") + grid.chaserHeight - (box.min.y + box.max.y) / 2;
@@ -314,12 +313,6 @@ $("#chasers").addEventListener("change", () => {
   sessionStorage.setItem(CHASERS_KEY, $("#chasers").checked ? "on" : "off");
   layout();
 });
-$("#livery").innerHTML = Object.entries(CHASER_LIVERIES).map(([name, label]) => `<option value="${name}">${name} — ${label}</option>`).join("");
-$("#livery").value = sessionStorage.getItem(`${CHASERS_KEY}-livery`) ?? "a";
-$("#livery").addEventListener("change", () => {
-  sessionStorage.setItem(`${CHASERS_KEY}-livery`, $("#livery").value);
-  layout();
-});
 $("#boxes").addEventListener("change", layout);
 $("#camera").addEventListener("click", () => {
   setScenery(true);
@@ -354,7 +347,7 @@ async function main() {
   const catalog = await loadCatalog();
   const variants = new Map(catalog.assets.flatMap((entry) => entry.variants.map((v) => [v.silhouette, v])));
   const files = new Map([...variants].map(([name, v]) => [name, v.file]));
-  const wanted = new Set(["plane.airliner", ...Object.keys(CHASER_LIVERIES).map((n) => `plane.chaser.${n}`), ...SECTION.map((s) => s.silhouette), ...SCENERY]);
+  const wanted = new Set(["plane.airliner", "plane.chaser", ...SECTION.map((s) => s.silhouette), ...SCENERY]);
   const missing = [...wanted].filter((name) => !files.has(name));
   if (missing.length) $("#status").textContent = `Absents du catalogue : ${missing.join(", ")}`;
   const loaded = await Promise.all([...wanted].filter((n) => files.has(n)).map(async (name) => {

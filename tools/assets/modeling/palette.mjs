@@ -52,20 +52,14 @@ export const PALETTE = {
   // up: jump), the same everywhere, in relief on the model (modeling/dodge.mjs).
   dodge: { hex: "#3FF0FF", group: "obstacles", note: "dodge arrows: duck under, jump over" },
 
-  // C10 T1: the fighter jets that chase the plane after a bump: soft and
-  // sober like the rest of the game, apart from the plane's polished metal.
-  // Three liveries to choose from (variants of plane.chaser); the roles of
-  // the two left out go when the user has chosen. Invented: no real air
-  // force's colours or markings.
+  // C10 T1: the fighter jets that chase the plane after a bump: steel grey
+  // with soft amber tips, sober like the rest of the game, apart from the
+  // plane's polished metal (livery chosen by the user on 2026-12-11).
+  // Invented: no real air force's colours or markings.
   chaser: { hex: "#5C6672", group: "planes", note: "fighter jet: steel grey skin" },
   "chaser.dark": { hex: "#2E343B", group: "planes", note: "fighter jet: intake mouths, nozzles" },
-  "chaser.canopy": { hex: "#9FC6E0", group: "planes", note: "fighter jet: light tinted canopy (steel livery)" },
-  "chaser.amber": { hex: "#E8B54D", group: "planes", note: "fighter jet: soft amber fin and wing tips (steel livery)" },
-  "chaser.blue": { hex: "#9AACC0", group: "planes", note: "fighter jet: blue-grey skin (two-tone livery)" },
-  "chaser.pale": { hex: "#DDE4EB", group: "planes", note: "fighter jet: pale belly and tips (two-tone livery)" },
-  "chaser.smoke": { hex: "#46546A", group: "planes", note: "fighter jet: smoked canopy (two-tone livery)" },
-  "chaser.matte": { hex: "#3C424A", group: "planes", note: "fighter jet: matte dark skin (dark livery)" },
-  "chaser.gold": { hex: "#D9AE5C", group: "planes", note: "fighter jet: gold canopy (dark livery)" },
+  "chaser.canopy": { hex: "#9FC6E0", group: "planes", note: "fighter jet: light tinted canopy" },
+  "chaser.amber": { hex: "#E8B54D", group: "planes", note: "fighter jet: soft amber fin and wing tips" },
 
   // Scenery.
   foliage: { hex: "#A3D18F", group: "scenery", note: "trees, hedges" },
