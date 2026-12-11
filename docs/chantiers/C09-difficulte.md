@@ -451,3 +451,19 @@ Ce que montre le rapport (2 000 seeds × 8 min, `just world-check`) :
   précisions ci-dessus. Sous-agent lancé pour T1 à T5.
 - 2026-12-11 — Statut `En cours` : début de T1 (sous-agent, T1 à T5, arrêt à la
   pause 1).
+- 2026-12-11 — **T1 à T5 faits** (sous-agent), arrêt à la pause 1. Fait : rapport de
+  progression et ligne de debug (T1) ; `assets/world/difficulty.json` qui reproduisait
+  d'abord C07 à l'identique (empreinte `0x41c1f10fa805e73d` sur 2 000 seeds × 8 min,
+  T2) ; types débloqués par palier et présentations (T3) ; tempo et respirations par
+  palier, validateur au tempo le plus serré de chaque vitesse et au plus lâche,
+  `--start-time` pour les seeds (T4) ; courbe v1 (T5) : 0 alerte, 0 seed bloquée
+  depuis 0 s et depuis 5 min. Reste : la pause 1 (trois parties, seeds 1, 3 et 4 :
+  elles commencent par les trois présentations possibles), puis T6 à décider, T7, T8.
+  Pièges : (1) `World::choose` lisait le rang du bloc avant qu'il soit écrit, ce qui
+  changeait les mondes dès T1 — l'empreinte des mondes l'a montré tout de suite ;
+  (2) le tempo appliqué à 150 m/s au plus serré de la courbe (0,9) fait passer des
+  fenêtres de changement de couloir sous la classe normale, alors que ce tempo n'arrive
+  qu'à 275 m/s : d'où une vérification par vitesse ; (3) environnement Linux : le test
+  `file loader: a directory cannot be read` échoue sous Linux (dette notée au §7 de
+  la ROADMAP), `read_metal.mm` ne peut pas passer `clang-tidy` hors macOS, et seul
+  clang-format 22 donne un formatage propre.

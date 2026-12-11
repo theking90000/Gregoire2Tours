@@ -529,6 +529,18 @@ portuaire, campagne, canyon.
   réglage pour éteindre les présentations ; se souvenir des types déjà vus (et
   raccourcir le début pour un joueur confirmé) → **C14**.
 
+- **Lecture d'un dossier sous Linux** (vu pendant C09, 2026-12-11) : le test
+  `file loader: a directory cannot be read` échoue sous Linux : `fopen` ouvre un
+  dossier et `ftell` rend une taille absurde. Sans effet sur le jeu (macOS et web) ;
+  à corriger si on construit un jour sous Linux (vérifier que le chemin est un
+  fichier avant de le lire).
+
+- **Un calme vraiment toutes les N secondes** (vu pendant C09, 2026-12-11) :
+  `calmEvery` compte depuis la fin du dernier tronçon calme jusqu'au moment du choix ;
+  le rapport mesure donc jusqu'à 32 s en moyenne (36 s au pire) entre deux calmes avec
+  `calmEvery` à 25 s. À régler en T7 de C09 si les parties le font sentir (baisser la
+  valeur, ou compter jusqu'au tronçon calme suivant).
+
 - **Lag au swipe sur iPhone** (remarque de l'utilisateur pendant C07, 2026-12-08) :
   sur iPhone, un swipe fait parfois lagger le jeu, jamais sur ordinateur. Pas sûr que
   ce soit le jeu : peut-être la page ou le canevas qui « essaie de bouger » (défilement,
