@@ -67,6 +67,8 @@ struct Progression {
     // The plateau: each family's appearances, all seeds together.
     std::map<std::string, f64> plateau;
     f64                        plateau_minutes = 0.0;
+    // The presentations: by type, then by segment (all seeds together).
+    std::map<std::string, std::map<std::string, f64>> presenters;
     // The longest stretch without a calm segment, per seed (decision 6).
     f64 calm_gap_sum   = 0.0;
     f64 calm_gap_worst = 0.0;

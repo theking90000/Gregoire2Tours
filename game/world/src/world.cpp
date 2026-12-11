@@ -214,7 +214,9 @@ void World::clear(f64 start_distance, u64 seed, Seconds start_time) noexcept {
     intense_run_    = 0;
     last_calm_time_ = 0.0;
     recent_families_.fill(kNoSegment);
-    seen_         = settings_.presentations.known;
+    // A game started late (--start-time) has met what was unlocked before.
+    seen_         = settings_.presentations.known |
+                    (start_time > 0.0 ? progress_at(settings_.tiers, start_time).unlocked : 0);
     last_segment_ = kNoSegment;
     script_size_  = 0;
     scripted_     = false;

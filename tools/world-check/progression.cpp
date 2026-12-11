@@ -22,6 +22,7 @@ struct SeedProgression {
     std::array<std::optional<f64>, world::kObstacleTypeCount> first{};
     std::array<bool, world::kObstacleTypeCount>               presented{};
     std::map<std::string, f64>                                plateau;
+    std::map<std::string, std::map<std::string, f64>>         presenters;
     f64                                                       calm_gap    = 0.0;
     u64                                                       fingerprint = 0;
 };
@@ -82,7 +83,10 @@ public:
                 }
             }
         }
-        totals.presentations += block.presents ? 1.0 : 0.0;
+        if (block.presents) {
+            totals.presentations += 1.0;
+            run_->presenters[std::string(world::name(*block.presents))][segment.id] += 1.0;
+        }
         for (usize row = block.junction_rows; row < block.row_count; ++row) {
             totals.full_width_rows += full_width(block.rows.at(row)) ? 1.0 : 0.0;
         }
@@ -184,6 +188,22 @@ void add(MinuteTotals& to, const MinuteTotals& from) {
     return whole > 0.0 ? 100.0 * part / whole : 0.0;
 }
 
+// Which segments presented each type.
+void print_presenters(const Progression& progression) {
+    std::println("  presented by (share of the type's presentations):");
+    for (const auto& [type, segments] : progression.presenters) {
+        f64 total = 0.0;
+        for (const auto& [id, count] : segments) {
+            total += count;
+        }
+        std::string line;
+        for (const auto& [id, count] : segments) {
+            line += std::format("{}{} {:.0f} %", line.empty() ? "" : ", ", id, share(count, total));
+        }
+        std::println("    {:<17} {}", type, line);
+    }
+}
+
 // Each type's first appearance, and those met without a presentation.
 void print_first_appearances(const Progression& progression, f64 seeds) {
     std::println("  first appearance (unlocked at s; s: mean, earliest, latest; seeds where it "
@@ -211,6 +231,7 @@ void print_first_appearances(const Progression& progression, f64 seeds) {
     if (progression.presentations) {
         std::println("  met without a presentation (share of seeds): {}",
                      unpresented.empty() ? "none" : unpresented);
+        print_presenters(progression);
     }
 }
 
@@ -260,6 +281,11 @@ Progression measure_progression(const world::SegmentLibrary& library, const sim:
         }
         for (const auto& [family, count] : run.plateau) {
             measured.plateau[family] += count;
+        }
+        for (const auto& [type, segments] : run.presenters) {
+            for (const auto& [id, count] : segments) {
+                measured.presenters[type][id] += count;
+            }
         }
         measured.calm_gap_sum += run.calm_gap;
         measured.calm_gap_worst = std::max(measured.calm_gap_worst, run.calm_gap);
@@ -378,6 +404,15 @@ void write_progression(JsonWriter& json, const Progression& progression) {
         }
         json.key("unlockedAt").number(progression.unlock_at.at(i), 1);
         json.key("known").boolean(progression.known.at(i));
+        json.close();
+    }
+    json.close();
+    json.key("presenters").open('{');
+    for (const auto& [type, segments] : progression.presenters) {
+        json.key(type).open('{');
+        for (const auto& [id, count] : segments) {
+            json.key(id).number(count / seeds, 3);
+        }
         json.close();
     }
     json.close();

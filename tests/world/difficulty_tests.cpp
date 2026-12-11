@@ -313,6 +313,13 @@ TEST_CASE("difficulty: a type comes once unlocked, presented alone first (decisi
     // presentation for each).
     CHECK(presentations == 30 * (world::kObstacleTypeCount - 2));
 
+    // Started late (--start-time): what was unlocked before is met already.
+    world.reset(1, 0.0, 100.0);
+    for (int step = 0; step < 20; ++step) {
+        world.advance(step * 300.0);
+        world.for_each_block([&](const world::Block& block) { CHECK_FALSE(block.presents); });
+    }
+
     // Off: no presentation, the same types.
     settings.presentations.enabled = false;
     world::World plain(library, testing::game_shapes().table, kFlight, settings);

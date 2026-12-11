@@ -276,9 +276,14 @@ difficulté).
   actuels, **chaque type a une présentation possible** : avec tout débloqué au départ,
   les neuf types arrivent tous en présentation pendant la première minute (20 seeds,
   essai).
-- Le fichier du jeu garde pour l'instant `enabled: false` et tout débloqué au départ :
-  **mêmes mondes qu'avant** (empreinte `0x41c1f10fa805e73d`) ; la courbe v1 (T5) les
-  règle.
+- À la fin de T3, le fichier du jeu gardait `enabled: false` et tout débloqué au
+  départ : mêmes mondes qu'avant (empreinte `0x41c1f10fa805e73d`) ; la courbe v1 (T5)
+  les règle.
+- Le rapport dit aussi **quel tronçon présente quel type** (`presented by`, et
+  `presenters` dans le JSON).
+- **Partir plus tard** (`--start-time=`) : la partie fait comme si le joueur avait déjà
+  rencontré les types débloqués avant ce moment (pas de présentations au plateau) ;
+  seuls ceux débloqués après sont présentés.
 
 ### Tempo et respirations (T4)
 
@@ -308,7 +313,57 @@ difficulté).
   de couloir passent sous la classe normale (`climb-roofs`, `roofs-slalom`,
   `mast-corridor`, 0,55–0,58 s à 150 m/s) ; **0,9 au plateau passe sans alerte** à
   275 m/s.
-- Le fichier du jeu n'a pas encore de tempo (1 partout) : mêmes mondes qu'avant.
+- À la fin de T4, le fichier du jeu n'avait pas de tempo (1 partout) : mêmes mondes
+  qu'avant.
+
+### La courbe v1 (T5)
+
+Proposée pour la pause 1, **à juger en jouant** (décision 7). Dans
+`assets/world/difficulty.json` :
+
+| Moment | Difficulté | Intenses | Calme au moins toutes les | Tempo | Respirations | Débloque |
+|---|---|---|---|---|---|---|
+| 0 s | 1–2 | 0 | 20 s | 1,15 | × 1,2 | tour, mât (connus), hélico chargé, grue, passerelle |
+| 12 s | 1–2 | 0 | 20 s | 1,12 | × 1,15 | toit, hélico |
+| 25 s | 1–2,5 | 0,2 | 22 s | 1,10 | × 1,1 | échafaudages bas et haut |
+| 40 s | 1–3 | 0,4 | 22 s | 1,07 | × 1,05 | château d'eau, escaliers |
+| 2 min | 1–3,5 | 0,7 | 25 s | 1,0 | × 1 | — |
+| 4 min | 1,3–4,5 | 0,9 | 25 s | 0,95 | × 0,85 | — |
+| 6 min | 1,5–5 | 1 | 25 s | 0,9 | × 0,75 | — (plateau) |
+
+Vitesse inchangée : 150 → 275 m/s en 2 min (`sine-out`), plafond 275 (décision 2).
+Présentations allumées, tour et mât connus. Les trois premiers types sont ceux qui ont
+une présentation calme (`gate-carrier`, `crane-and-mast`, `skybridge-trial`) : la
+partie ne commence pas toujours par le même tronçon.
+
+Ce que montre le rapport (2 000 seeds × 8 min, `just world-check`) :
+
+| Minute | Vitesse | Tempo | Tronçons/min | d1/d2/d3/d4 % | Intenses | Respiration moy. (min.) | Rangées pleine largeur/min |
+|---|---|---|---|---|---|---|---|
+| 0 | 150 | 1,10 | 9,5 | 21/78/2/0 | 0 % | 2,80 s (2,01) | 4,9 |
+| 1 | 238 | 1,03 | 10,2 | 10/61/29/0 | 6 % | 2,66 s (1,78) | 7,3 |
+| 2 | 275 | 0,99 | 10,6 | 9/61/28/1 | 8 % | 2,51 s (1,68) | 8,0 |
+| 4 | 275 | 0,94 | 11,5 | 7/62/29/2 | 10 % | 2,25 s (1,53) | 9,2 |
+| 6–7 | 275 | 0,90 | 12,1 | 6/62/30/2 | 11 % | 2,10 s (1,44) | 9,9 |
+
+- **Montée régulière, plateau à 6 min** : plus de tronçons par minute, des respirations
+  plus courtes (jamais supprimées), deux fois plus de rangées sur toute la largeur.
+- **Présentations** : les neuf types arrivent dans la première minute, chacun d'abord
+  dans une présentation (100 % des parties), tirée parmi plusieurs tronçons, sauf
+  **les escaliers (`stairs-roofs` seul)** ; le toit, le bas échafaudage et la grue
+  ont surtout un ou deux présentateurs (`climb-dive`, `scaffold-gate`,
+  `crane-and-mast`). Aucun type n'apparaît avant son palier (règle dure).
+- **Plateau** : 36 familles ; la plus fréquente, `crane-and-mast`, revient 0,71 fois
+  par minute (environ toutes les 85 s) ; 11,5 familles différentes pour 12,1 tronçons
+  par minute. **La bibliothèque plafonne la difficulté** : presque aucun tronçon de
+  difficulté 4 (2 %) et aucun de difficulté 5, même quand le palier les permet — c'est
+  la question de T6.
+- **Plus long sans tronçon calme** : 32 s en moyenne, 36 s au pire (comme avant C09) :
+  `calmEvery` compte depuis la fin du dernier calme jusqu'au début du choix, pas
+  jusqu'au tronçon calme suivant.
+- Validateur : 0 alerte (tempo 1,0 à 150 m/s, 0,9 à 275 m/s, 1,15 aux deux) ; 2 000
+  seeds × 3 min sans blocage depuis 0 s et depuis 5 min (`--start-time 300`).
+- Empreinte des mondes de la courbe v1 : `0x64e1930c17ab6a01`.
 
 ## Tâches
 
@@ -330,7 +385,7 @@ difficulté).
 - [x] T4 — **Tempo et respirations** (décisions 3 et 6), avec la vérification du
   validateur au tempo le plus serré. *(critère : `just segments` sans alerte ; aucun
   tronçon ne sort sous sa classe)*
-- [ ] T5 — **Courbe v1** : premières valeurs proposées (vitesse, paliers, tempo,
+- [x] T5 — **Courbe v1** : premières valeurs proposées (vitesse, paliers, tempo,
   respirations), rapport à l'appui. *(critère : le rapport montre une montée régulière
   et un plafond vers 6 min)*
 - ⏸ Pause 1 : validation par l'utilisateur. Il joue trois parties complètes (seeds
