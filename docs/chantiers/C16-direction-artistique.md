@@ -94,6 +94,21 @@ recommandation.
 8. **Les obstacles d'abord.** Toute retouche de couleur ou de lumière est jugée sur la
    lisibilité des obstacles en jeu (code visuel des esquives de C08 compris) ; si
    l'ambiance les noie, c'est l'ambiance qui change.
+9. **Un biome, une ou plusieurs ambiances** *(décidé par l'utilisateur à la pause 1,
+   2026-12-11)*. Le **biome** est le décor (modèles, obstacles, tronçons, palette) ;
+   l'**ambiance** est son éclairage (lumière, ciel, brumes). Un biome a une ou
+   plusieurs ambiances, chacune avec un poids. Les cimes gardent les **trois**
+   ambiances de T2 (matin, dorée, couvert ; couvert plus rare). Au début d'une partie,
+   une ambiance du biome est **tirée au hasard, liée à la seed** (même seed, même
+   ambiance) ; `--ambiance=` / `?ambiance=` en force une. Tout ce qui suit (ciel,
+   ombres, contour, palette) doit être bon **dans les trois ambiances** : les
+   captures les montrent toujours toutes.
+10. **Changer de biome en cours de partie : plus tard** *(idée de l'utilisateur,
+   2026-12-11)*. Une partie commencera dans un biome et passera à un autre au bout
+   d'un moment, par un tronçon `kind: "transition"` (C07) et un fondu d'une ambiance
+   à l'autre ; à l'entrée de chaque biome, une de ses ambiances est tirée. Rien de
+   cela n'est fait en C16 (il n'y a qu'un biome) ; la structure de T2b doit le
+   permettre sans être refaite (la lumière s'interpole déjà, conception C01).
 
 ## Interfaces
 
@@ -204,6 +219,12 @@ lecture, `["*"]` par défaut). Le chargement ne s'en sert pas encore : tout est 
   et leurs captures, lançables par une option)*
 - ⏸ Pause 1 : validation par l'utilisateur. Il choisit l'ambiance (ou un mélange), et
   dit ce qui lui manque le plus (ciel, relief, couleurs).
+  **Fait le 2026-12-11** : les trois ambiances sont gardées (décision 9).
+- [ ] T2b — **Le biome et ses ambiances** (décisions 9 et 10) : un biome décrit ses
+  ambiances et leurs poids, tirage lié à la seed au début de la partie, ligne de
+  debug qui dit le biome et l'ambiance ; brume du ciel couvert repoussée pour que les
+  obstacles se lisent aussi tôt que dans les autres. *(critère : trois seeds donnent
+  les trois ambiances ; même seed, même ambiance ; tests)*
 - [ ] T3 — **Le ciel** : soleil, nuages low-poly (atelier), mer de brume en contrebas,
   silhouettes d'horizon réglées. *(critère : captures en jeu ; fluidité inchangée au
   journal `--perf`)*
@@ -290,3 +311,8 @@ lecture, `["*"]` par défaut). Le chargement ne s'en sert pas encore : tout est 
   - **Reste** : pause 1 (choix de l'ambiance par l'utilisateur), puis T3 à T8. Pas de
     capture sur téléphone (le web n'a pas `--screenshot`) : à regarder avec
     `?ambiance=` à la pause.
+- 2026-12-11 — **Pause 1** : l'utilisateur garde les **trois ambiances** comme
+  variantes des cimes, tirées à chaque partie (décision 9), et précise la hiérarchie
+  biome → ambiances, avec plus tard des changements de biome en cours de partie
+  (décision 10). Ajout de T2b. Suite lancée : T2b à T6, arrêt à la pause 2 (nouveau
+  sous-agent : passage au code du rendu).
