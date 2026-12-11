@@ -135,6 +135,23 @@ Validées par l'utilisateur le 2026-12-11.
 - `just test` lance `ctest -j <cœurs>` (`jobs` du justfile : `sysctl -n hw.ncpu`, sinon
   `nproc`).
 
+### Commandes (T3)
+
+| Commande | Niveau | Ce qu'elle lance |
+|---|---|---|
+| `just test` | rapide, avant chaque commit | `fmt-check` ; compile native-debug et native-release ; `just test-assets` (`bun test`) ; `ctest -j <cœurs>` ; `world-check --seeds 20 --pairs 0` (chaque tronçon seul aux deux vitesses et tempos, 20 seeds, rapport dans `build/world/test-report.json`) |
+| `just world-check [options]` | ciblé : tronçons, difficulté, génération | inchangé : chaque tronçon, les 10 816 paires, 2 000 seeds, progression ; `build/world/segments-report.json` |
+| `just smoke` | ciblé : rendu, shaders, ambiances | inchangé |
+| `just lint [fichiers]` | complet (fin de tâche) | `run-clang-tidy -j <cœurs>` sur toutes nos sources, ou sur les fichiers donnés ; chaque avertissement une fois (un en-tête vu par plusieurs fichiers) ; copie dans `build/lint.log` ; dernière ligne `lint: N files, K warnings` |
+| `just lint-changed [base]` | ciblé, en cours de tâche | `just lint` sur les sources modifiées depuis `base` (défaut `HEAD` ; fichiers non committés et nouveaux compris) et sur les sources qui incluent directement un en-tête modifié |
+| `just check [kinds]` | fin de tâche : porte pour cocher | toujours : `just test`, `just world-check --seeds 100` (paires comprises, l'ancien contenu de `just test`), `just lint` complet, `just compile web-webgpu`. `world` : `just world-check` complet (2 000 seeds) au lieu des 100 ; `render` : `just smoke` et `just compile web-webgl2` ; `web` : `just build` (deux builds web + Vite) ; `all` : tout. Ex. `just check world render`. Échoue au premier échec ; dernière ligne `check: all passed (…)` |
+
+- `jobs` (justfile) : nombre de cœurs, `sysctl -n hw.ncpu` (macOS) ou `nproc`.
+- `run-clang-tidy` est fourni avec LLVM (Homebrew : `/opt/homebrew/opt/llvm/bin`).
+- Le lint ne fait **pas** échouer sur un avertissement (`WarningsAsErrors` vide,
+  inchangé) : il faut lire sa dernière ligne. Les 19 avertissements existants sont
+  notés dans les mesures (T1).
+
 ## Tâches
 
 - [x] T1 — **Mesurer** : temps de chaque étape, et le détail du binaire de tests
@@ -142,7 +159,7 @@ Validées par l'utilisateur le 2026-12-11.
 - [x] T2 — **Tests en parallèle** : découper l'exécution des tests pour que `ctest`
   les lance sur plusieurs cœurs, sans en perdre un. *(critère : même nombre de cas,
   temps divisé)*
-- [ ] T3 — **Trois niveaux** : `just test` rapide, `just world-check` complet à part,
+- [x] T3 — **Trois niveaux** : `just test` rapide, `just world-check` complet à part,
   `just lint` complet et sur fichiers modifiés (en parallèle), `just check` de fin de
   tâche avec ses options. *(critère : `just test` < 15 s après un petit changement ;
   `just check` lance tout)*

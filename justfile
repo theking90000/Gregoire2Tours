@@ -52,14 +52,57 @@ web base=web_base: web-deps (compile "web-webgpu" base)
 build base=web_base: web-deps (compile "web-webgpu" base) (compile "web-webgl2" base)
     cd web && G2T_WEB_BASE={{base}} bun run build
 
-# Run the doctest suites, the asset tools' tests, then the world's validator (every segment, 100 seeds)
-test: (compile "native-debug") test-assets
+# Quick check, before each commit (< 15 s after a small change; C23): formatting, the
+# doctest suites over every core, the asset tools' tests, every segment alone and 20 seeds
+# (the pairs and more seeds: just world-check, run by just check).
+[doc("Quick check before each commit: fmt-check, tests over every core, segments + 20 seeds (< 15 s)")]
+test: fmt-check (compile "native-debug") (compile "native-release") test-assets
     ctest --preset native-debug -j {{jobs}}
-    just world-check --seeds 100 --report build/world/test-report.json
+    ./build/native-release/tools/world-check/world-check --seeds 20 --pairs 0 --report build/world/test-report.json
+
+# End of task: everything, the full lint included; a task is never ticked without it (C23).
+# Always: just test, world-check (every pair, 100 seeds), full lint, web-webgpu build.
+# Kinds add what the work touched: world (full world-check: every pair, 2000 seeds),
+# render (just smoke + web-webgl2), web (just build: both web builds + Vite), all.
+[doc("End of task, before ticking it: everything, full lint included (kinds: world render web all)")]
+check *kinds:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    world=0; render=0; web=0
+    for kind in {{kinds}}; do
+        case "$kind" in
+            world) world=1 ;;
+            render) render=1 ;;
+            web) web=1 ;;
+            all) world=1; render=1; web=1 ;;
+            *) echo "unknown kind: $kind (world, render, web, all)" >&2; exit 1 ;;
+        esac
+    done
+    step() { echo; echo "== check: $*"; }
+    step "just test"; just test
+    if [ $world = 1 ]; then
+        step "full world-check (every pair, 2000 seeds)"; just world-check
+    else
+        step "world-check: every pair, 100 seeds"; just world-check --seeds 100 --report build/world/test-report.json
+    fi
+    step "full lint"; just lint
+    if [ $render = 1 ]; then
+        step "smoke"; just smoke
+    fi
+    if [ $web = 1 ]; then
+        step "web release build"; just build
+    else
+        step "web-webgpu"; just compile web-webgpu
+        if [ $render = 1 ]; then
+            step "web-webgl2"; just compile web-webgl2
+        fi
+    fi
+    echo; echo "check: all passed ({{ if kinds == "" { "base" } else { kinds } }})"
 
 # Launch the game a few seconds in native-debug (sokol's validation on) for every
 # ambiance and shadow quality, through a capture: fails on any sokol error
 # (C16: a render error the release build lets through). 2-3 min, Metal only.
+[doc("Launch the game in native-debug for every ambiance and shadow quality: fails on any sokol error (2-3 min)")]
 smoke: (compile "native-debug")
     #!/usr/bin/env bash
     set -euo pipefail
@@ -84,6 +127,8 @@ smoke: (compile "native-debug")
 
 # The world's validator over every segment (150 and 275 m/s) and thousands of seeds
 # (3 min of play each, ~1 min): writes build/world/segments-report.json (options: --seeds 500)
+# The full world check (C23): run it when segments, difficulty or world generation change.
+[doc("Full world check: every segment, every pair, 2000 seeds (options: --seeds 500, --pairs 0)")]
 world-check *options: (compile "native-release")
     ./build/native-release/tools/world-check/world-check {{options}}
 
@@ -101,14 +146,46 @@ segments *options:
 fmt:
     git ls-files --cached --others --exclude-standard '*.cpp' '*.hpp' '*.mm' | xargs clang-format -i
 
-# Check formatting without touching files (what CI would run)
+# Check formatting without touching files (part of just test)
 fmt-check:
     git ls-files --cached --others --exclude-standard '*.cpp' '*.hpp' '*.mm' | xargs clang-format --dry-run --Werror
 
-# Run clang-tidy on our sources (uses the native-debug compile database)
-lint: (compile "native-debug")
-    git ls-files --cached --others --exclude-standard 'engine/*.cpp' 'engine/*.mm' 'game/*.cpp' 'app/*.cpp' 'tests/*.cpp' 'tools/*.cpp' \
-        | xargs clang-tidy -p build/native-debug --quiet
+# clang-tidy over every core (uses the native-debug compile database): all our sources,
+# or the files given. Each warning once, even when a header is seen from several files;
+# the output is also kept in build/lint.log.
+[doc("clang-tidy over every core: all our sources, or the files given")]
+lint *files: (compile "native-debug")
+    #!/usr/bin/env bash
+    set -euo pipefail
+    files=({{files}})
+    [ ${#files[@]} -gt 0 ] || files=($(just lint-files))
+    [ ${#files[@]} -gt 0 ] || { echo "lint: no file"; exit 0; }
+    # run-clang-tidy (LLVM) takes path regexes: anchor each file at its end.
+    run-clang-tidy -p build/native-debug -quiet -hide-progress -j {{jobs}} \
+        $(printf '%s$\n' "${files[@]}") 2>&1 \
+        | awk '/^[^ ].*:[0-9]+:[0-9]+: (warning|error):/ { skip = seen[$0]++ } !skip' \
+        | tee build/lint.log
+    echo "lint: ${#files[@]} files, $(grep -cE '^[^ ].*:[0-9]+:[0-9]+: (warning|error):' build/lint.log || true) warnings"
+
+# clang-tidy on what changed since a commit (default HEAD; uncommitted and new files
+# included): the changed sources, and the sources that include a changed header.
+[doc("clang-tidy on the sources changed since a commit (default HEAD), and those including a changed header")]
+lint-changed base="HEAD":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    changed=$( { git diff --name-only --diff-filter=d {{base}} --; git ls-files --others --exclude-standard; } | sort -u)
+    all=$(just lint-files)
+    files=$(grep -Fxf <(printf '%s\n' "$changed") <<< "$all" || true)
+    for header in $(grep -E '\.hpp$' <<< "$changed" || true); do
+        files+=$'\n'$(grep -lF "$(basename "$header")" $all || true)
+    done
+    files=$(grep -v '^$' <<< "$files" | sort -u || true)
+    if [ -z "$files" ]; then echo "lint-changed: no source changed since {{base}}"; exit 0; fi
+    just lint $files
+
+[private]
+lint-files:
+    @git ls-files --cached --others --exclude-standard 'engine/*.cpp' 'engine/*.mm' 'game/*.cpp' 'app/*.cpp' 'tests/*.cpp' 'tools/*.cpp'
 
 # Regenerate the 3D models, the silhouettes and catalog.json in assets/
 assets: asset-deps
