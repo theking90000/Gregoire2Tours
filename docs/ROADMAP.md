@@ -59,7 +59,10 @@ du rôle de chef de projet.
 ### Versions et journal des nouveautés
 
 Règle validée par l'utilisateur le 2026-12-11. À chaque **clôture de chantier**, le
-chef de projet :
+chef de projet fait ce qui suit. Exception (validée par l'utilisateur le 2026-12-11,
+à la clôture de C23) : un chantier qui ne change rien pour le joueur (outillage,
+coulisses seules) se clôt **sans nouvelle version**, sans entrée au changelog ni
+étiquette ; la version suivante reprend au numéro libre suivant.
 
 1. donne au jeu une nouvelle version `0.N.0` (N = rang de clôture : C04 a été la
    `0.1.0`, C09 la `0.12.0`) ; une retouche notable pour le joueur entre deux clôtures
@@ -179,7 +182,7 @@ besoin (pas forcément terminés).
 | C20 | Plateforme et performance | — | À planifier | — |
 | C21 | Affichage bord à bord et zones sûres | C03 | Terminé | [C21](chantiers/C21-bord-a-bord.md) |
 | C22 | Atelier de modèles 3D | C02 | Terminé | [C22](chantiers/C22-atelier-modeles.md) |
-| C23 | Vérifications rapides (outillage) | C07, C09, C16 | En cours | [C23](chantiers/C23-outillage.md) |
+| C23 | Vérifications rapides (outillage) | C07, C09, C16 | Terminé | [C23](chantiers/C23-outillage.md) |
 | C24 | Nouveaux décors (biomes après les cimes) | C16 | À planifier | — |
 
 ### C01 — Rendu 3D et scène

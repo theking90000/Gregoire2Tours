@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| En cours | transverse (avant J3) | C07, C09 (`world-check`), C16 (`just smoke`) |
+| Terminé | transverse (avant J3) | C07, C09 (`world-check`), C16 (`just smoke`) |
 
 ## Objectif
 
@@ -242,3 +242,6 @@ Validées par l'utilisateur le 2026-12-11.
   inchangé : 346 cas passent ; `just world-check` complet donne le même rapport
   (seul `wallSeconds` change) et la même empreinte des mondes (0x5bf266c8e16de1e5).
   `just check world` : 2 min 54, passe.
+- 2026-12-11 — **Chantier validé par l'utilisateur** (statut `Terminé`). Pas de
+  nouvelle version : rien ne change pour le joueur (exception ajoutée à la règle des
+  versions, ROADMAP §1).
