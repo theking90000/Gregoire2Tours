@@ -53,6 +53,7 @@ void Game::start_game(u32 game) noexcept {
     current_.game       = game;
     current_.seed       = game == 0 ? first_seed_ : mix64(first_seed_ + game);
     current_.start_time = time;
+    bump_pending_       = false;
     if (world_ != nullptr) {
         world_->reset(current_.seed, start_distance_, start_time_); // this game's world
     }
@@ -87,13 +88,27 @@ void Game::step(Seconds dt) noexcept {
     case Phase::Crashing:
         if (!current_.paused) {
             current_.phase_time += dt;
+            if (current_.chase == Chase::Capture) {
+                current_.chase_time += dt;
+            }
             if (current_.phase_time >= settings_.crash_time) {
                 current_.phase      = Phase::Over;
                 current_.phase_time = 0.0;
             }
         }
         break;
-    case Phase::Over: current_.phase_time += dt; break;
+    case Phase::Over:
+        current_.phase_time += dt;
+        if (current_.chase == Chase::Capture) {
+            current_.chase_time += dt;
+        }
+        break;
+    }
+}
+
+void Game::bump_now() noexcept {
+    if (current_.phase == Phase::Flying) {
+        bump_pending_ = true;
     }
 }
 
@@ -156,6 +171,14 @@ void Game::fly(Seconds dt) noexcept {
             return;
         }
     }
+    if (bump_pending_) {
+        bump_pending_ = false;
+        bump(nullptr);
+        if (current_.phase != Phase::Flying) {
+            return;
+        }
+    }
+    follow_chase(state.play_time);
 
     // A front contact holds the plane: a crash once the grace time is over,
     // forgiven if it gets clear before (§8).
@@ -202,26 +225,62 @@ void Game::judge(const sim::Contact& contact) noexcept {
     } else if (contact.landed) {
         log_contact(contact, "landed");
     } else {
-        bump(contact);
+        bump(&contact);
     }
 }
 
-void Game::bump(const sim::Contact& contact) noexcept {
+// `contact`: null for a bump_now().
+void Game::bump(const sim::Contact* contact) noexcept {
     const Seconds now = simulation_.current().play_time;
     if (current_.bumps > 0 && now < current_.merge_until) {
         current_.merge_until = now + settings_.bump_merge; // still knocking about
-        log_contact(contact, "bump, the same as the last one");
+        if (contact != nullptr) {
+            log_contact(*contact, "bump, the same as the last one");
+        }
         return;
     }
     current_.merge_until = now + settings_.bump_merge;
-    if (current_.bumps > 0 && now - current_.last_bump_time < settings_.bump_window) {
+    if (current_.bumps > 0 && now - current_.last_bump_time < settings_.bump_window &&
+        !settings_.invincible) {
         current_.bumps += 1;
-        end(Ending::Bumps, &contact);
+        end(Ending::Bumps, contact);
         return;
     }
     current_.bumps += 1;
     current_.last_bump_time = now;
-    log_contact(contact, "bump");
+    if (contact != nullptr) {
+        log_contact(*contact, "bump");
+    } else {
+        log::info("rules: bump (debug) at {:.1f} m", simulation_.current().flight.distance);
+    }
+}
+
+void Game::follow_chase(Seconds now) noexcept {
+    const ChaseAt chase = chase_at(current_.bumps, current_.last_bump_time, now, settings_);
+    if (chase.chase != current_.chase) {
+        log::info("rules: chase {}", name(chase.chase));
+    }
+    current_.chase      = chase.chase;
+    current_.chase_time = chase.time;
+}
+
+ChaseAt chase_at(u32 bumps, Seconds last_bump_time, Seconds now,
+                 const RulesSettings& settings) noexcept {
+    if (bumps == 0) {
+        return {};
+    }
+    const Seconds since   = now - last_bump_time;
+    const Seconds arrival = std::min(settings.chase_arrival, settings.bump_window);
+    if (since < arrival) {
+        return {.chase = Chase::Arriving, .time = since};
+    }
+    if (since < settings.bump_window) {
+        return {.chase = Chase::Present, .time = since - arrival};
+    }
+    if (since < settings.bump_window + settings.chase_leave) {
+        return {.chase = Chase::Leaving, .time = since - settings.bump_window};
+    }
+    return {.chase = Chase::Absent, .time = since - settings.bump_window - settings.chase_leave};
 }
 
 void Game::end(Ending ending, const sim::Contact* contact) noexcept {
@@ -229,8 +288,15 @@ void Game::end(Ending ending, const sim::Contact* contact) noexcept {
     current_.ending     = ending;
     current_.phase_time = 0.0;
     current_.paused     = false;
+    if (ending == Ending::Bumps) {
+        // The jets catch the plane (C10, decision 3).
+        current_.chase      = Chase::Capture;
+        current_.chase_time = 0.0;
+    }
     if (contact != nullptr) {
         log_contact(*contact, ending == Ending::Bumps ? "second bump" : "crash");
+    } else {
+        log::info("rules: {} (debug)", ending == Ending::Bumps ? "second bump" : "crash");
     }
     const Score& score = current_.score;
     log::info("rules: game {} over ({}): {:.0f} m, score {:.0f} (x{:.0f})", current_.game + 1,
@@ -252,6 +318,17 @@ std::string_view name(Ending ending) noexcept {
     case Ending::None: return "none";
     case Ending::Crash: return "crash";
     case Ending::Bumps: return "two bumps";
+    }
+    return "?";
+}
+
+std::string_view name(Chase chase) noexcept {
+    switch (chase) {
+    case Chase::Absent: return "absent";
+    case Chase::Arriving: return "arriving";
+    case Chase::Present: return "present";
+    case Chase::Leaving: return "leaving";
+    case Chase::Capture: return "capture";
     }
     return "?";
 }

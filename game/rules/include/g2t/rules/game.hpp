@@ -35,7 +35,25 @@ enum class Phase : u8 {
 enum class Ending : u8 {
     None,
     Crash, // ran into something, too late to be forgiven
-    Bumps, // two bumps too close together (C10's jet will catch the plane)
+    Bumps, // two bumps too close together: the fighter jets catch the plane (C10)
+};
+
+// The fighter jets' chase (C10, decision 1): the jets are there exactly
+// while a second bump would end the game.
+//
+//   Absent --bump--> Arriving --chase_arrival--> Present --bump_window closes--> Leaving
+//     ^                 |                           |                              |
+//     |                 +------- 2nd close bump ----+--> Capture (Crashing, Over)  |
+//     +-------------------------------- chase_leave -------------------------------+
+//
+// The window counts from the bump: arriving is part of it. A bump while
+// they leave is a first bump again (the window has closed): they come back.
+enum class Chase : u8 {
+    Absent,
+    Arriving, // from behind the camera into their places beside the plane
+    Present,  // escorting the plane: one more bump and the game is over
+    Leaving,  // a clean flight: they fall back and disappear
+    Capture,  // the second bump: they close in, the game ends
 };
 
 // Everything that shapes the rules, in data (to tune live: C19). Starting
@@ -60,6 +78,12 @@ struct RulesSettings {
     Seconds restart_guard = 0.5;
     // `--invincible`: contacts are counted and logged, the game never ends.
     bool invincible = false;
+
+    // The chase (C10): the jets take this long to come into their places
+    // after a bump (within bump_window), and this long to fall back once
+    // the window closes.
+    Seconds chase_arrival = 1.2;
+    Seconds chase_leave   = 1.5;
 };
 
 // The score (decision 7): the distance flown, times a multiplier which
@@ -92,6 +116,12 @@ struct GameState {
     Seconds last_bump_time = 0.0;
     Seconds merge_until    = 0.0; // a bump before this is the last one again
     f32     speed_scale    = 1.0f;
+
+    // The chase (C10): its phase, and how long it has been in it (not
+    // while paused). Derived from the last bump and the play time while
+    // flying; Capture from the end of the game on, until the next game.
+    Chase   chase      = Chase::Absent;
+    Seconds chase_time = 0.0;
 
     // The late input (§8): steps the plane has been held against a front
     // (a crash at grace_time), front contacts forgiven this game.
@@ -137,6 +167,12 @@ public:
     // Advances by one fixed step.
     void step(Seconds dt) noexcept;
 
+    // A debug tool (C19, C10's `B` key and `--bump-at=`): a bump as if the
+    // plane had knocked something, at the next step it flies (unpaused).
+    // Counted like any bump, also when invincible (then a second close
+    // bump only starts the window again). Ignored unless the game flies.
+    void bump_now() noexcept;
+
     [[nodiscard]] const GameState&       state() const noexcept { return current_; }
     [[nodiscard]] const GameState&       previous() const noexcept { return previous_; }
     [[nodiscard]] const sim::Simulation& simulation() const noexcept { return simulation_; }
@@ -159,7 +195,8 @@ private:
     void forward(sim::Command command) noexcept;
     void fly(Seconds dt) noexcept;
     void judge(const sim::Contact& contact) noexcept;
-    void bump(const sim::Contact& contact) noexcept;
+    void bump(const sim::Contact* contact) noexcept;
+    void follow_chase(Seconds now) noexcept;
     void end(Ending ending, const sim::Contact* contact) noexcept;
 
     u64                    first_seed_;
@@ -174,10 +211,23 @@ private:
     GameState              previous_;
     GameState              current_;
     FixedQueue<sim::TimedCommand, kMaxPendingGameCommands> commands_;
+    bool                                                   bump_pending_ = false; // bump_now()
 };
+
+// Where the chase is while flying, `now` on the simulation's play time:
+// Absent before any bump, then from the last one (`last_bump_time`)
+// Arriving, Present until bump_window, Leaving, Absent. `time`: how long it
+// has been in that phase.
+struct ChaseAt {
+    Chase   chase = Chase::Absent;
+    Seconds time  = 0.0;
+};
+[[nodiscard]] ChaseAt chase_at(u32 bumps, Seconds last_bump_time, Seconds now,
+                               const RulesSettings& settings) noexcept;
 
 // English names, for logs.
 [[nodiscard]] std::string_view name(Phase phase) noexcept;
 [[nodiscard]] std::string_view name(Ending ending) noexcept;
+[[nodiscard]] std::string_view name(Chase chase) noexcept;
 
 } // namespace g2t::rules

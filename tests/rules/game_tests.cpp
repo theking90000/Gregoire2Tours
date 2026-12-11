@@ -5,10 +5,12 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <initializer_list>
 #include <span>
+#include <utility>
 #include <vector>
 
 using namespace g2t;
@@ -442,6 +444,8 @@ TEST_CASE("rules: a game replayed gives the same game") {
         REQUIRE(a[i].score.distance == b[i].score.distance);
         REQUIRE(a[i].bumps == b[i].bumps);
         REQUIRE(a[i].contacts == b[i].contacts);
+        REQUIRE(a[i].chase == b[i].chase);
+        REQUIRE(a[i].chase_time == b[i].chase_time);
     }
     CHECK(a.back().contacts > 0);
 }
@@ -536,4 +540,206 @@ TEST_CASE("rules: the plane drawn never jumps through a crash, whatever the fram
                                       {.command = Command::Left, .time = 1.0},
                                   });
     }
+}
+
+// The fighter jets' chase (C10).
+
+namespace {
+
+// Lane 2, then into the right wall at `at` (a bump), on an empty course.
+Seconds bump_into_wall(rules::Game& game, Seconds at = 0.5) {
+    play(game,
+         {
+             {.command = Command::Right, .time = 0.0},
+             {.command = Command::Right, .time = at},
+         },
+         at + 0.1);
+    REQUIRE(game.state().bumps == 1);
+    return game.state().last_bump_time;
+}
+
+} // namespace
+
+TEST_CASE("rules: the chase follows the bump window") {
+    using rules::Chase;
+    constexpr rules::RulesSettings kSettings{};
+    const Course                   course;
+    rules::Game                    game = make_game(course);
+    CHECK(game.state().chase == Chase::Absent); // at the take-off, no jets
+    play(game, {{.command = Command::Action, .time = 0.0}}, 0.3);
+    CHECK(game.state().chase == Chase::Absent);
+
+    const Seconds bumped = bump_into_wall(game);
+    CHECK(game.state().chase == Chase::Arriving);
+    // Steps until the play time is `t` after the bump.
+    const auto until = [&](Seconds t) {
+        while (game.simulation().current().play_time < bumped + t - 1e-9) {
+            game.step(kStep);
+        }
+    };
+    until(kSettings.chase_arrival - 0.05);
+    CHECK(game.state().chase == Chase::Arriving);
+    until(kSettings.chase_arrival + 0.05);
+    CHECK(game.state().chase == Chase::Present);
+    CHECK(game.state().chase_time == doctest::Approx(0.05).epsilon(0.5));
+    until(kSettings.bump_window - 0.05);
+    CHECK(game.state().chase == Chase::Present);
+    until(kSettings.bump_window + 0.05);
+    CHECK(game.state().chase == Chase::Leaving); // a clean flight: they fall back
+    until(kSettings.bump_window + kSettings.chase_leave + 0.05);
+    CHECK(game.state().chase == Chase::Absent);
+    CHECK(game.state().phase == Phase::Flying);
+}
+
+TEST_CASE("rules: a second close bump is the capture, then the end") {
+    using rules::Chase;
+    const Course course;
+    rules::Game  game = make_game(course);
+    bump_into_wall(game);
+    play(game, {}, 3.0);
+    REQUIRE(game.state().chase == Chase::Present);
+    // Back into the wall from lane 1: lane 2, then the wall again.
+    play(game, {{.command = Command::Right, .time = game.state().time}}, 1.0);
+    CHECK(game.state().ending == Ending::Bumps);
+    CHECK(game.state().phase == Phase::Crashing);
+    CHECK(game.state().chase == Chase::Capture);
+    while (game.state().phase == Phase::Crashing) {
+        CHECK(game.state().chase_time == game.state().phase_time);
+        game.step(kStep);
+    }
+    CHECK(game.state().phase == Phase::Over);
+    CHECK(game.state().chase == Chase::Capture);
+
+    // A new game starts without them.
+    play(game, {{.command = Command::Action, .time = game.state().time + 0.6}}, 0.7);
+    REQUIRE(game.state().phase == Phase::Ready);
+    CHECK(game.state().chase == Chase::Absent);
+    CHECK(game.state().chase_time == 0.0);
+}
+
+TEST_CASE("rules: a pause holds the chase, its capture too") {
+    using rules::Chase;
+    const Course course;
+    rules::Game  game = make_game(course);
+    bump_into_wall(game);
+    play(game, {}, 2.0);
+    REQUIRE(game.state().chase == Chase::Present);
+    const Seconds held = game.state().chase_time;
+    play(game, {{.command = Command::Pause, .time = game.state().time}}, 10.0);
+    CHECK(game.state().chase == Chase::Present);
+    CHECK(game.state().chase_time == doctest::Approx(held).epsilon(0.01));
+    play(game, {{.command = Command::Up, .time = game.state().time}}, 0.5);
+    CHECK(game.state().chase_time > held);
+
+    game.bump_now(); // the second bump
+    play(game, {}, 0.1);
+    REQUIRE(game.state().chase == Chase::Capture);
+    play(game, {{.command = Command::Pause, .time = game.state().time}}, 0.1);
+    const Seconds capture = game.state().chase_time;
+    play(game, {}, 5.0);
+    CHECK(game.state().phase == Phase::Crashing);
+    CHECK(game.state().chase_time == capture);
+}
+
+TEST_CASE("rules: a bump while the jets leave brings them back") {
+    using rules::Chase;
+    constexpr rules::RulesSettings kSettings{};
+    const Course                   course;
+    rules::Game                    game = make_game(course);
+    bump_into_wall(game);
+    play(game, {}, kSettings.bump_window + 0.3);
+    REQUIRE(game.state().chase == Chase::Leaving);
+    game.bump_now();
+    play(game, {}, 0.1);
+    CHECK(game.state().phase == Phase::Flying); // the window had closed: a first bump
+    CHECK(game.state().bumps == 2);
+    CHECK(game.state().chase == Chase::Arriving);
+}
+
+TEST_CASE("rules: bump_now, the debug bump") {
+    using rules::Chase;
+    const Course course;
+    SUBCASE("ignored before the take-off") {
+        rules::Game game = make_game(course);
+        game.bump_now();
+        play(game, {{.command = Command::Action, .time = game.state().time}}, 1.0);
+        CHECK(game.state().bumps == 0);
+        CHECK(game.state().chase == Chase::Absent);
+    }
+    SUBCASE("a bump like any other: slowed down, the jets come") {
+        rules::Game game = make_game(course);
+        play(game, {{.command = Command::Action, .time = 0.0}}, 1.0);
+        game.bump_now();
+        play(game, {}, 0.1);
+        CHECK(game.state().bumps == 1);
+        CHECK(game.state().speed_scale < 0.9f);
+        CHECK(game.state().chase == Chase::Arriving);
+    }
+    SUBCASE("invincible: a second close bump starts the window again") {
+        rules::Game game = make_game(course, {.invincible = true});
+        play(game, {{.command = Command::Action, .time = 0.0}}, 1.0);
+        game.bump_now();
+        play(game, {}, 5.0);
+        REQUIRE(game.state().chase == Chase::Present);
+        game.bump_now();
+        play(game, {}, 0.1);
+        CHECK(game.state().phase == Phase::Flying);
+        CHECK(game.state().bumps == 2);
+        CHECK(game.state().chase == Chase::Arriving);
+        play(game, {}, 7.0);
+        CHECK(game.state().chase == Chase::Present); // the window counts from the last bump
+    }
+}
+
+TEST_CASE("rules: chase_at, the chase from the last bump") {
+    using rules::Chase;
+    constexpr rules::RulesSettings kSettings{
+        .bump_window   = 8.0,
+        .chase_arrival = 1.0,
+        .chase_leave   = 1.5,
+    };
+    CHECK(rules::chase_at(0, 0.0, 100.0, kSettings).chase == Chase::Absent);
+    const auto at = [&](Seconds since) {
+        return rules::chase_at(1, 10.0, 10.0 + since, kSettings);
+    };
+    CHECK(at(0.0).chase == Chase::Arriving);
+    CHECK(at(0.5).time == doctest::Approx(0.5));
+    CHECK(at(1.0).chase == Chase::Present);
+    CHECK(at(3.0).time == doctest::Approx(2.0));
+    CHECK(at(8.0).chase == Chase::Leaving);
+    CHECK(at(9.0).time == doctest::Approx(1.0));
+    CHECK(at(9.5).chase == Chase::Absent);
+}
+
+TEST_CASE("rules: a game replayed gives the same chase") {
+    using rules::Chase;
+    const auto chases = [] {
+        const Course course;
+        rules::Game  game = make_game(course);
+        REQUIRE(game.push({.command = Command::Right, .time = 0.0}));
+        REQUIRE(game.push({.command = Command::Right, .time = 0.5}));  // the wall: a bump
+        REQUIRE(game.push({.command = Command::Left, .time = 11.0}));  // after the window
+        REQUIRE(game.push({.command = Command::Right, .time = 12.0})); // lane 2
+        REQUIRE(game.push({.command = Command::Right, .time = 12.5})); // the wall again
+        REQUIRE(game.push({.command = Command::Left, .time = 14.0}));
+        REQUIRE(game.push({.command = Command::Right, .time = 14.5}));
+        REQUIRE(game.push({.command = Command::Right, .time = 15.0})); // and again: caught
+        std::vector<std::pair<Chase, Seconds>> states;
+        for (int i = 0; i < 1200; ++i) {
+            game.step(kStep);
+            states.emplace_back(game.state().chase, game.state().chase_time);
+        }
+        return states;
+    };
+    const auto a = chases();
+    const auto b = chases();
+    CHECK(a == b);
+    const auto seen = [&](Chase chase) {
+        return std::ranges::any_of(a, [&](const auto& state) { return state.first == chase; });
+    };
+    CHECK(seen(Chase::Arriving));
+    CHECK(seen(Chase::Present));
+    CHECK(seen(Chase::Leaving));
+    CHECK(seen(Chase::Capture));
+    CHECK(a.back().first == Chase::Capture);
 }

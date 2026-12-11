@@ -132,6 +132,26 @@ Validées par l'utilisateur le 2026-12-11.
   le côté » (24 m), « Jets : retrait » (15 m, du centre de l'avion au centre du jet),
   « Jets : au-dessus de l'avion » (6 m), gardés comme les autres et remis par
   « Valeurs proposées ». Vue seulement : la position en jeu se règle en T3.
+- **Poursuite dans les règles** (T2, `g2t/rules/game.hpp`) : `rules::Chase`
+  (`Absent`, `Arriving`, `Present`, `Leaving`, `Capture`) dans `GameState::chase`, et
+  `GameState::chase_time` (temps passé dans la phase, hors pause). En vol, la phase est
+  tirée du dernier heurt et du temps de vol de la simulation par la fonction pure
+  `rules::chase_at(bumps, last_bump_time, now, settings)` → `ChaseAt { chase, time }` :
+  `Arriving` pendant `RulesSettings::chase_arrival` (1,2 s) après le heurt, `Present`
+  jusqu'à la fin de `bump_window` (8 s, comptées depuis le heurt, arrivée comprise :
+  décision 1), `Leaving` pendant `chase_leave` (1,5 s), puis `Absent`. Le second heurt
+  rapproché met la partie en `Crashing` (raison `Bumps`) **et** la poursuite en
+  `Capture`, qui dure jusqu'à la partie suivante (`chase_time` avance avec
+  `phase_time`, s'arrête en pause). Un heurt pendant `Leaving` est un premier heurt (la
+  fenêtre est fermée) : retour en `Arriving`. Nouvelle partie : `Absent`. Au journal :
+  `rules: chase arriving`… à chaque changement ; `name(Chase)`.
+- **Heurt de debug** (T2) : `rules::Game::bump_now()` : un heurt comme si l'avion avait
+  touché quelque chose, au prochain pas de vol (hors pause), compté comme les autres
+  (ralentissement, poursuite) ; ignoré si la partie ne vole pas. Avec `--invincible`,
+  il compte aussi, mais un second heurt rapproché relance seulement la fenêtre (pas de
+  fin) ; les vrais contacts restent seulement notés au journal.
+- **Fin par un crash** (de face) pendant que les jets sont là : la poursuite reste
+  figée dans sa phase (les jets restent) ; à revoir en T4 si besoin.
 
 ## Tâches
 
@@ -139,7 +159,7 @@ Validées par l'utilisateur le 2026-12-11.
   galerie **de part et d'autre de l'avion du joueur, sur la grille des couloirs et avec le décor**,
   à l'échelle. *(critère : le modèle est dans la galerie ; captures jointes)*
 - ⏸ Pause : validation du modèle par l'utilisateur. *Passée le 2026-12-11.*
-- [ ] T2 — **Poursuite dans les règles** : phases (absent, arrivée, présent, recul,
+- [x] T2 — **Poursuite dans les règles** : phases (absent, arrivée, présent, recul,
   capture) et leurs instants dans `GameState`, tirées des heurts et de la fenêtre ;
   la fin « deux heurts » passe par la capture. Tests : premier heurt → arrivée,
   vol propre → recul puis absent, second heurt → capture puis fin, pause, relance.
