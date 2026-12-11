@@ -119,7 +119,8 @@ recommandation.
 - **Ombres en carte 2048 par défaut** (`--shadows=` / `?shadows=` pour 1024, `blob`,
   `off`) : à mesurer sur téléphone avec `?perf=1` ; si c'est trop cher, 1024 ou
   l'ombre simple deviennent le défaut sur le web.
-- **Courbure 120 m à 1 km** dans les trois ambiances (0 l'éteint).
+- ~~Courbure 120 m à 1 km~~ : en T7, **par morceaux : droit jusqu'à 500 m devant
+  l'avion, puis 260 m plus bas 1 km après** (voir le journal).
 - **Obstacles épargnés par la brume** (`fog.obstacles`, nouvelle clé) plutôt que de
   changer l'ambiance (décision 8 dit « c'est l'ambiance qui change ») : la brume
   dorée reste, seuls les obstacles et l'avion la traversent mieux.
@@ -229,7 +230,7 @@ pas sans son ambiance.
 | `shadows.strength` (T4) | part de la lumière du soleil qu'une ombre retire (0 : pas d'ombre, 1 : il ne reste que l'ambiance) | 0 à 1 |
 | `rim` (T5) | `{ "color", "intensity", "power", "scenery" }` : **contour** lumineux sur les faces vues de biais (`(1 − n·v)^power`), plein sur l'avion et les obstacles (catégorie `obstacle` du catalogue), `scenery` de lui sur le reste | intensité 0 à 8, power 0,5 à 16, scenery 0 à 1 |
 | `grading.shoulder` (T5) | **courbe de tons** : droite jusqu'à `shoulder`, puis s'arrondit vers le blanc au lieu de couper (1 : coupure nette, l'image d'avant) ; appliquée avec l'exposition dans `encode_output`, juste avant l'unique conversion sRGB | 0,3 à 1 |
-| `curvature` (T5, décision 4) | **courbure du monde** : mètres dont le monde descend à 1 000 m devant la caméra (y −= k·z², vue seulement : ni simulation, ni collisions, ni ombres) ; 0 : éteinte ; proposée : 120 | 0 à 1000 |
+| `curvature` (T5, T7, décision 4) | `{ "down", "start" }` : **courbure du monde, vers le bas seulement**, vue seulement (ni simulation, ni collisions, ni ombres). Le monde reste **droit jusqu'à `start` mètres devant l'avion** (le long de la course : même valeur quel que soit le couloir), puis descend de `down` · (d / 1000)² mètres à d mètres au-delà (`down` : mètres plus bas 1 km après le départ ; pente nulle au départ, pas de cassure). `down` 0 : éteinte. Retenue (T7) : **260 dès 500 m**. L'option `--curve=<down>,<start>` / `?curve=` remplace la valeur du fichier | down 0 à 1000, start 0 à 2000 |
 | `heightFog.color` (T3) | couleur de la **brume** (brouillard en hauteur), et de la **mer de brume** vue sous l'horizon entre les tours ; avant T3, c'était `sky.horizon` | — |
 
 ```cpp
@@ -316,9 +317,14 @@ exactement au même instant d'une fois à l'autre).
   quand il change) : `SceneView` marque les maillages de l'avion et des obstacles
   (`ModelCache::category`), `SceneRenderer::draw(…, emphasized)`.
 - La courbure plie les sommets dans `lit_vs` après le calcul de la coordonnée d'ombre :
-  l'ombre est faite et lue sur le monde droit. Le culling ne la connaît pas (un objet
-  très haut et lointain qui descendrait dans l'image peut manquer : pas vu en
-  pratique) ; les dessins de debug (C19) ne sont pas courbés.
+  l'ombre est faite et lue sur le monde droit. **Culling** (T7) : `gfx::Bend` et
+  `gfx::bent()` (`draw_list.hpp`) font sur le CPU la même courbure que le shader ;
+  `DrawList::begin(frustum, bend)` teste la sphère courbée, grossie de ce que son
+  côté lointain descend de plus (un objet vu n'est jamais retiré ; test dans
+  `tests/gfx/draw_list_tests.cpp`) ; la liste des ombres reste droite. Le départ est
+  compté depuis l'avion : `SceneView::prepare` y ajoute chaque image l'écart
+  caméra-avion le long de la course. Les dessins de debug (C19) ne sont pas
+  courbés.
 - Captures avec et sans : `build/ambiances/t5/avec-sans-golden.png` (même instant, la
   dorée sans contour, sans courbe de tons, sans courbure, puis avec).
 - Valeurs proposées : contour blanc-bleu 0,35 au matin, orangé 0,6 à la dorée
@@ -542,3 +548,46 @@ lecture, `["*"]` par défaut). Le chargement ne s'en sert pas encore : tout est 
   vu, et en release Metal acceptait le pipeline. Ajout de `just smoke` (chaque
   ambiance × chaque `--shadows=` en `native-debug`, échoue sur toute erreur `[sg]`),
   à lancer avant chaque commit d'un chantier de rendu (`AGENT.md` §10).
+- 2026-12-11 — **T7, première retouche : la courbure** (retours de l'utilisateur à la
+  pause 2, en jouant ; T7 reste ouverte).
+  - **Retours, dans l'ordre** : « que ça parte sur la gauche » ; puis « point de
+    fuite vers la droite et vers le bas, prononcé » ; puis « pas de virage, seulement
+    la plongée, plus marquée » ; puis, à 80 m vers le bas et 300 vers la droite dès
+    800 m : « un peu trop, plus léger, légèrement à droite tout au fond » ; puis
+    « trop à droite, pas assez vers le bas, la **distorsion** est trop perturbante ».
+    Décision : **courbure verticale seule, par morceaux** (droit près de l'avion).
+  - **Abandonné : la courbure latérale.** Déplacer chaque sommet de k·z² de côté
+    n'est pas un virage mais un **cisaillement** : les fuyantes droites (bords des
+    toits, rampes) deviennent des paraboles et les tours lointaines glissent en bloc,
+    ce que l'œil lit comme une image tordue. Le code (clé `right`, `rightFrom`) est
+    dans un `git stash` (« C16 T7 essais de courbure… »), non repris.
+  - **Fait** : clé `curvature: { "down", "start" }`, départ compté depuis l'avion le
+    long de la course (stable aux changements de couloir) ; culling courbé ; option
+    `--curve=<down>,<start>` / `?curve=`. Retenu : **260 dès 500 m** dans les trois
+    ambiances (`cimes-original` : 0).
+  - **Lisibilité** : la plongée fait descendre les obstacles lointains du couloir de
+    l'avion **derrière l'avion** (vu à `down` 400 : le mât disparaît). Calcul pour un
+    mât (haut à 20 m du plancher ; l'avion roule à 18 m ; caméra 75 m derrière, 34 m
+    au-dessus du plancher en paysage, 69 m en portrait) : distance où son haut passe
+    au-dessus de l'avion et du plancher courbé, en secondes à 275 m/s.
+
+    | Courbure | Paysage | Portrait | Chute à 1,4 km de la caméra |
+    |---|---|---|---|
+    | 120 dès la caméra (avant T7) | 3,15 s | 3,95 s | 235 m |
+    | 125 dès 150 m | 3,24 s | 3,98 s | 173 m |
+    | 155 dès 300 m | 3,20 s | 3,80 s | 163 m |
+    | **260 dès 500 m** (retenue) | **3,20 s** | 3,53 s | 177 m |
+    | 300 dès 300 m | 2,49 s | 2,87 s | 315 m |
+    | 500 dès 500 m | 2,75 s | 2,93 s | 340 m |
+
+    Avec au moins 3,2 s (l'avant-T7), aucun départ ne donne une plongée lointaine
+    plus forte qu'avant : ce qui la limite, c'est la zone de 600 à 900 m, où les
+    obstacles doivent encore passer au-dessus de l'avion. Partir loin garde le près
+    droit pour le même temps de lecture. Planche (dorée, milieu puis début de partie ;
+    colonnes : avant T7, 125 dès 150, 155 dès 300, 260 dès 500) :
+    `build/ambiances/t7-courbe-morceaux/doree-actuelle-150-300-500.png`.
+  - **Pièges** : une plongée forte paraît « plus de vitesse » sur une capture, mais
+    cache les obstacles en jeu ; au-delà de ~3,2 s il faut refaire le calcul
+    (`down` plus fort = obstacles cachés derrière l'avion). Un binaire construit avec
+    un autre format de fichier d'ambiance attend sans fin au chargement (erreur à
+    l'écran de chargement, pas de sortie) : toujours reconstruire avant une capture.

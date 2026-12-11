@@ -227,16 +227,23 @@ read_light(Reader& reader, const yyjson_val* object, std::string_view where, std
         !reader.only(grading, "grading", {"shoulder"})) {
         return false;
     }
-    const auto shoulder  = reader.number(grading, "grading", "shoulder", 0.3, 1.0);
-    const auto curvature = reader.number(root, "the file", "curvature", 0.0, 1000.0);
-    if (!shoulder || !curvature) {
+    const auto        shoulder  = reader.number(grading, "grading", "shoulder", 0.3, 1.0);
+    const yyjson_val* curvature = reader.field(root, "the file", "curvature");
+    if (!shoulder || curvature == nullptr ||
+        !reader.only(curvature, "curvature", {"down", "start"})) {
         return false;
     }
-    ambiance.rim           = {.color = *color, .intensity = *intensity};
-    ambiance.rim_sharpness = *power;
-    ambiance.rim_scenery   = *scenery;
-    ambiance.tone_shoulder = *shoulder;
-    ambiance.curvature     = *curvature;
+    const auto down  = reader.number(curvature, "curvature", "down", 0.0, 1000.0);
+    const auto start = reader.number(curvature, "curvature", "start", 0.0, kMaxFogEnd);
+    if (!down || !start) {
+        return false;
+    }
+    ambiance.rim             = {.color = *color, .intensity = *intensity};
+    ambiance.rim_sharpness   = *power;
+    ambiance.rim_scenery     = *scenery;
+    ambiance.tone_shoulder   = *shoulder;
+    ambiance.curvature       = *down;
+    ambiance.curvature_start = *start;
     return true;
 }
 

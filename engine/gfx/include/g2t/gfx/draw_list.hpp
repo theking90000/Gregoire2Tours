@@ -28,6 +28,22 @@ struct DrawStats {
     u32 batches   = 0;
 };
 
+// The world's curvature (C16 T5, T7, decision 4), for the view only: a
+// point straight up to `start` metres ahead of the camera (camera-relative
+// z, the run's axis), then going down by `down` × (z − start)² (metres per
+// square metre: no kink where it starts). The vertex shader (lit_vs) bends
+// the same way; the draw list culls the bent copies.
+struct Bend {
+    f32 down  = 0.0f;
+    f32 start = 0.0f;
+};
+
+// Where a camera-relative point is drawn once bent (lit_vs, the same).
+[[nodiscard]] constexpr Vec3 bent(Vec3 point, Bend bend) noexcept {
+    const f32 past = point.z > bend.start ? point.z - bend.start : 0.0f;
+    return {point.x, point.y - (bend.down * past * past), point.z};
+}
+
 // What to draw this frame, built from scratch every frame without
 // allocating (capacities fixed at construction): copies outside the view
 // are culled as they are added, then finish() groups the rest by mesh, one
@@ -43,8 +59,8 @@ public:
     DrawList(u32 max_instances, u32 max_meshes);
 
     // Starts a frame: empties the list. Copies are culled against `frustum`
-    // (camera-relative, like the transforms).
-    void begin(const Frustum& frustum) noexcept;
+    // (camera-relative, like the transforms), where `bend` draws them.
+    void begin(const Frustum& frustum, Bend bend = {}) noexcept;
 
     // Adds a copy of `mesh` whose model-space bounds are `bounds`. False
     // when it is culled, or dropped because the list is full: counted in
@@ -72,6 +88,7 @@ private:
     };
 
     Frustum                frustum_;
+    Bend                   bend_;
     std::vector<Item>      items_;     // max_instances, filled up to count_
     std::vector<Instance>  instances_; // max_instances, grouped by mesh
     std::vector<u32>       counts_;    // per mesh, then next free slot per mesh

@@ -19,5 +19,5 @@
   "shadows": { "strength": 0.75 },
   "rim": { "color": "#FFC68A", "intensity": 0.6, "power": 2.5, "scenery": 0.25 },
   "grading": { "shoulder": 0.75 },
-  "curvature": 120
+  "curvature": { "down": 260, "start": 500 }
 }

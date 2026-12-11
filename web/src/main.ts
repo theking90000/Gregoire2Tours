@@ -50,7 +50,9 @@ const forceWebGL2 = params.has("webgl2");
 // again (C19); `?start_time=180` starts each game 180 s into the game's
 // progression, its speed and tiers included (C09); `?ambiance=cimes-golden`
 // dresses the world with assets/world/ambiances/cimes-golden.json (C16);
-// `?shadows=1024` (or 512, 2048, blob, off) sets the sun's shadows (C16 T4).
+// `?shadows=1024` (or 512, 2048, blob, off) sets the sun's shadows (C16 T4);
+// `?curve=80,300` the world's curvature: metres down 1 km past its start,
+// and its start in metres ahead of the plane (C16 T7).
 const gameArguments: string[] = [];
 const startKm = params.get("start_km");
 if (startKm !== null) {
@@ -86,6 +88,10 @@ if (segment !== null && segment !== "") {
 const shadows = params.get("shadows");
 if (shadows !== null && shadows !== "") {
   gameArguments.push(`--shadows=${shadows}`);
+}
+const curve = params.get("curve");
+if (curve !== null && curve !== "") {
+  gameArguments.push(`--curve=${curve}`);
 }
 const ambiance = params.get("ambiance");
 if (ambiance !== null && ambiance !== "") {

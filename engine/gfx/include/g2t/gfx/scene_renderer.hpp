@@ -101,9 +101,9 @@ struct FrameParams {
     Sky      sky;
     Fog      fog;
     Shadow   shadow;
-    // The world bends down ahead of the camera (C16 T5, decision 4), for
-    // the view only: metres down per square metre ahead (0: flat).
-    f32 curvature = 0.0f;
+    // The world bends down ahead (C16 T5, T7, decision 4), for the view
+    // only (0: flat); the draw list must cull with the same bend.
+    Bend bend;
 };
 
 // What the GPU was asked to do in the last draw().

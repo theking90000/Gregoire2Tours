@@ -105,3 +105,30 @@ TEST_CASE("draw list builds a frame without allocating") {
     }
     CHECK(allocation_count() == before);
 }
+
+TEST_CASE("draw list culls where the bent world is drawn (C16 T7)") {
+    // Looking along +z, as the game's camera does.
+    const Camera  camera{.forward = {0.0f, 0.0f, 1.0f}, .z_near = 1.0f, .z_far = 1000.0f};
+    const Frustum frustum = Frustum::from(camera.view_projection(kDepth), kDepth);
+    // Above the view straight (its top is at 289 m, 500 m ahead), in it
+    // once bent down by 250 m (500 m past a start at 0).
+    const Transform high{.position = {0.0f, 400.0f, 500.0f}};
+    DrawList        list(4, 1);
+    list.begin(frustum);
+    CHECK_FALSE(list.add(0, kUnit, high));
+    list.begin(frustum, {.down = 1e-3f});
+    CHECK(list.add(0, kUnit, high));
+    // Straight up to the start: nothing moves before it.
+    list.begin(frustum, {.down = 1e-3f, .start = 600.0f});
+    CHECK_FALSE(list.add(0, kUnit, high));
+    // In the view straight, under it once bent: culled.
+    const Transform low{.position = {0.0f, -250.0f, 500.0f}};
+    list.begin(frustum);
+    CHECK(list.add(0, kUnit, low));
+    list.begin(frustum, {.down = 1e-3f});
+    CHECK_FALSE(list.add(0, kUnit, low));
+    // The CPU bends as the shader does: square of the distance past the start.
+    CHECK(bent({0.0f, 0.0f, 1300.0f}, {.down = 1e-4f, .start = 300.0f}).y ==
+          doctest::Approx(-100.0f));
+    CHECK(bent({0.0f, 0.0f, 200.0f}, {.down = 1e-4f, .start = 300.0f}).y == 0.0f);
+}

@@ -114,8 +114,9 @@ vec3 encode_output(vec3 linear, vec2 pixel) {
 layout(binding = 0) uniform frame {
     mat4 view_projection; // camera at the origin
     mat4 shadow_matrix;   // camera-relative position → shadow map (u, v, depth), C16 T4
-    vec4 fog_scale;       // x: 1 / where the fog is total; y: the world's curvature (C16 T5),
-                          // metres down per square metre ahead
+    vec4 fog_scale;       // x: 1 / where the fog is total; the world's curvature (C16 T5,
+                          // T7, gfx::bent() on the CPU): y metres down per square
+                          // metre past z metres ahead
 };
 
 layout(location = 0) in vec3 position; // per vertex, model space
@@ -134,10 +135,11 @@ void main() {
     vec4 p = vec4(position, 1.0);
     vec3 world = vec3(dot(row0, p), dot(row1, p), dot(row2, p));
     shadow_coord = (shadow_matrix * vec4(world, 1.0)).xyz;
-    // The world bends down ahead (C16 T5, decision 4): the view only, the
-    // shadows are cast and looked up on the straight world.
-    float ahead = max(world.z, 0.0);
-    world.y -= fog_scale.y * ahead * ahead;
+    // The world bends down ahead (C16 T5, T7, decision 4), straight up to
+    // its start: the view only, the shadows are cast and looked up on the
+    // straight world.
+    float past = max(world.z - fog_scale.z, 0.0);
+    world.y -= fog_scale.y * past * past;
     gl_Position = view_projection * vec4(world, 1.0);
     relative = world * fog_scale.x;
     // Uniform scale only: the rotated normal just needs renormalizing,

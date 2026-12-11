@@ -14,8 +14,9 @@ DrawList::DrawList(u32 max_instances, u32 max_meshes)
       batches_(max_meshes) {
 }
 
-void DrawList::begin(const Frustum& frustum) noexcept {
+void DrawList::begin(const Frustum& frustum, Bend bend) noexcept {
     frustum_ = frustum;
+    bend_    = bend;
     count_   = 0;
     stats_   = {};
 }
@@ -34,7 +35,14 @@ bool DrawList::add(MeshId mesh, const Sphere& bounds, const Transform& transform
         .center = transform.position + (transform.rotation * (center * transform.scale)),
         .radius = bounds.radius * transform.scale * std::fmax(1.0f, transform.stretch),
     };
-    if (!intersects(frustum_, placed)) {
+    // Bent like the vertex shader bends it (C16 T7): the centre moves, and
+    // the sphere grows by how much more its far side (z + r) goes down than
+    // its centre, so that what is drawn is never culled.
+    const f32    far  = std::fmax(placed.center.z + placed.radius - bend_.start, 0.0f);
+    const f32    near = std::fmax(placed.center.z - bend_.start, 0.0f);
+    const f32    sink = bend_.down * ((far * far) - (near * near));
+    const Sphere seen{.center = bent(placed.center, bend_), .radius = placed.radius + sink};
+    if (!intersects(frustum_, seen)) {
         ++stats_.culled;
         return false;
     }

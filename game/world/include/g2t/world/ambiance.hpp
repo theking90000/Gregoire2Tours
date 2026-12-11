@@ -85,6 +85,10 @@ struct Ambiance {
     // The world's curvature (C16 T5, decision 4): metres it bends down
     // 1000 m ahead of the camera, for the view only (0: flat).
     f32 curvature = 0.0f;
+    // Where it starts (C16 T7, the user at pause 2): straight up to
+    // `curvature_start` metres ahead of the plane, `curvature` metres down
+    // 1000 m past it.
+    f32 curvature_start = 0.0f;
 };
 
 // Reads a biome's ambiance file. Everything is checked (keys, ranges,

@@ -101,6 +101,10 @@ struct Options {
     // the default), `1024`, `512`, `blob` (the fallback: a round shadow
     // under the plane, no map) or `off`.
     view::ShadowQuality shadows;
+    // The world's curvature (C16 T7): `--curve=80,300` (metres down 1 km
+    // past its start, metres ahead of the plane where it starts), instead
+    // of the ambiance file's.
+    std::optional<std::pair<f32, f32>> curve;
 };
 
 // The debug keys (C19), shown with --debug. [ and ] are physical keys: ^
@@ -192,6 +196,32 @@ bool parse_shadows_option(std::string_view argument, Options& options) noexcept 
     return true;
 }
 
+// --curve=<down>,<start> (C16 T7). False when `argument` is not it.
+bool parse_curve_option(std::string_view argument, Options& options) noexcept {
+    constexpr std::string_view kCurve    = "--curve=";
+    constexpr f64              kMaxDown  = 1000.0;
+    constexpr f64              kMaxStart = 2000.0;
+    if (!argument.starts_with(kCurve)) {
+        return false;
+    }
+    const std::string_view value = argument.substr(kCurve.size());
+    const usize            comma = value.find(',');
+    const auto             down  = comma == std::string_view::npos
+                                       ? std::nullopt
+                                       : parse_number(value.substr(0, comma), "", 0.0, kMaxDown);
+    const auto             start = comma == std::string_view::npos
+                                       ? std::nullopt
+                                       : parse_number(value.substr(comma + 1), "", 0.0, kMaxStart);
+    if (down && start) {
+        options.curve = {static_cast<f32>(*down), static_cast<f32>(*start)};
+    } else {
+        log::warning("options: ignored {} (<metres down at 1 km, 0 to {:.0f}>,<start, metres "
+                     "ahead of the plane, 0 to {:.0f}>, e.g. --curve=80,300)",
+                     argument, kMaxDown, kMaxStart);
+    }
+    return true;
+}
+
 // --ambiance= (C16). False when `argument` is not it.
 bool parse_ambiance_option(std::string_view argument, Options& options) noexcept {
     constexpr std::string_view kAmbianceOption = "--ambiance=";
@@ -227,8 +257,9 @@ bool parse_ambiance_option(std::string_view argument, Options& options) noexcept
             options.debug = true;
         } else if (parse_capture_option(argument, options) ||
                    parse_ambiance_option(argument, options) ||
-                   parse_shadows_option(argument, options)) {
-            // --draw=, --screenshot=, --after=, --ambiance=, --shadows=
+                   parse_shadows_option(argument, options) ||
+                   parse_curve_option(argument, options)) {
+            // --draw=, --screenshot=, --after=, --ambiance=, --shadows=, --curve=
         } else if (argument.starts_with(kSegment)) {
             options.segment = argument.substr(kSegment.size());
         } else if (argument.starts_with(kSeed)) {
@@ -846,7 +877,13 @@ private:
         }
         dressed_seed_   = seed;
         ambiance_index_ = options_.ambiance.empty() ? world::pick_ambiance(*biome_, seed) : 0;
-        graphics_->scene.set_ambiance(ambiances_.at(ambiance_index_));
+        world::Ambiance ambiance = ambiances_.at(ambiance_index_);
+        if (options_.curve) {
+            // --curve= (C16 T7): the user's, over the file's.
+            ambiance.curvature       = options_.curve->first;
+            ambiance.curvature_start = options_.curve->second;
+        }
+        graphics_->scene.set_ambiance(ambiance);
         // The web page around the canvas takes the sky's colour (C16 T6),
         // only when it changes (ROADMAP §7: nothing to the page each frame).
         const u32 page = gfx::srgb_code(graphics_->scene.page_color());
@@ -857,6 +894,9 @@ private:
         }
         log::info("world: ambiance {} (biome {}, seed {:#x})", ambiance_names_.at(ambiance_index_),
                   ambiances_.at(ambiance_index_).biome, seed);
+        log::info("world: curvature {:.0f} m down 1 km past {:.0f} m ahead of the plane{}",
+                  ambiance.curvature, ambiance.curvature_start,
+                  options_.curve ? " (--curve=)" : "");
     }
 
     [[nodiscard]] static std::string text_of(const platform::FileData& data) {

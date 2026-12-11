@@ -326,7 +326,7 @@ void SceneRenderer::draw(const FrameParams& frame, const DrawList& list, const M
             .view_projection = frame.camera.view_projection(clip_depth_),
             .shadow_matrix =
                 clip_to_texture(clip_depth_, origin_top_left_) * frame.shadow.view_projection,
-            .fog_scale = {1.0f / frame.fog.end, frame.curvature, 0.0f, 0.0f},
+            .fog_scale = {1.0f / frame.fog.end, frame.bend.down, frame.bend.start, 0.0f},
         };
         sg_apply_pipeline(lit_pipeline_.get());
         sg_apply_uniforms(UB_frame, SG_RANGE(frame_block));

@@ -54,8 +54,9 @@ void SceneView::set_ambiance(const world::Ambiance& ambiance) noexcept {
         .halo        = light_color(ambiance.halo),
         .halo_spread = radians(ambiance.halo_spread),
     };
-    // Metres down at 1 km ahead → per square metre.
-    frame_.curvature = ambiance.curvature / (1000.0f * 1000.0f);
+    // Metres down 1 km past its start → per square metre; the start follows
+    // the plane (prepare()).
+    frame_.bend.down = ambiance.curvature / (1000.0f * 1000.0f);
     // The height fog: per frame, it follows the eye.
     frame_.fog = {.start = ambiance.fog_start, .end = ambiance.fog_end, .height = {}};
 }
@@ -155,7 +156,10 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
     const CameraRig& rig       = rig_;
     frame_.camera              = rig.camera;
     const Mat4 view_projection = rig.camera.view_projection(clip_depth_);
-    list_.begin(Frustum::from(view_projection, clip_depth_));
+    // The curvature starts `curvature_start` metres ahead of the plane,
+    // along the run (C16 T7): the same whatever the lane, the camera's lag.
+    frame_.bend.start = ambiance_.curvature_start + static_cast<f32>(followed.z - rig.eye.z);
+    list_.begin(Frustum::from(view_projection, clip_depth_), frame_.bend);
 
     // The sun's shadows (C16 T4): the box around the plane seen from the
     // sun, and everything in that view casts.
