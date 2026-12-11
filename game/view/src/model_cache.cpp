@@ -79,6 +79,11 @@ void ModelCache::update(const assets::Library& library, u32 max_uploads) {
     }
 }
 
+assets::Category ModelCache::category(AssetId id) const noexcept {
+    const assets::Entry* entry = catalog_ != nullptr ? catalog_->find(id) : nullptr;
+    return entry != nullptr ? entry->category : assets::Category::Scenery;
+}
+
 const std::vector<ModelCache::Slot>* ModelCache::entry_slots(AssetId id) const noexcept {
     if (catalog_ == nullptr) {
         return nullptr;

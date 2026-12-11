@@ -20,6 +20,7 @@
 #include <g2t/world/decor.hpp>
 #include <g2t/world/world.hpp>
 
+#include <array>
 #include <optional>
 
 namespace g2t::view {
@@ -101,24 +102,28 @@ public:
     [[nodiscard]] const CameraRig& camera_rig() const noexcept { return rig_; }
 
 private:
-    void add(ModelRef model, Vec3d position, Quat rotation, Vec3d eye, f32 stretch = 1.0f) noexcept;
+    // `emphasized`: the plane and the obstacles, which take the full rim
+    // light (C16 T5).
+    void add(ModelRef model, Vec3d position, Quat rotation, Vec3d eye, f32 stretch = 1.0f,
+             bool emphasized = false) noexcept;
     void add_world(const world::World& world, f64 plane_z, Vec3d eye) noexcept;
 
-    ClipDepth            clip_depth_;
-    gfx::MeshStore       meshes_;
-    StoreUploader        uploader_;
-    ModelCache           models_;
-    gfx::DrawList        list_;
-    gfx::DrawList        casters_; // what casts a shadow (C16 T4)
-    ShadowQuality        shadow_quality_;
-    ShadowSettings       shadow_settings_;
-    bool                 prepared_ = false;
-    FrameContext         context_;
-    gfx::SceneRenderer   renderer_;
-    RenderStatsLog       stats_;
-    gfx::FrameParams     frame_;
-    world::Ambiance      ambiance_;
-    world::DecorSettings decor_;
+    ClipDepth                    clip_depth_;
+    gfx::MeshStore               meshes_;
+    StoreUploader                uploader_;
+    ModelCache                   models_;
+    gfx::DrawList                list_;
+    gfx::DrawList                casters_;      // what casts a shadow (C16 T4)
+    std::array<bool, kMaxMeshes> emphasized_{}; // by mesh: the full rim light (C16 T5)
+    ShadowQuality                shadow_quality_;
+    ShadowSettings               shadow_settings_;
+    bool                         prepared_ = false;
+    FrameContext                 context_;
+    gfx::SceneRenderer           renderer_;
+    RenderStatsLog               stats_;
+    gfx::FrameParams             frame_;
+    world::Ambiance              ambiance_;
+    world::DecorSettings         decor_;
 
     PlaneAttitude          attitude_;
     RunnerCamera           camera_;

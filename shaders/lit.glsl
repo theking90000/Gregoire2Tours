@@ -28,7 +28,8 @@ layout(binding = 1) uniform lighting {
     vec4 fog;            // x: where the fog starts, as a fraction of where it is total;
                          // y: the height fog's top (camera-relative, in fog lengths),
                          // z: 1 / its depth (in fog lengths), w: its amount at the bottom
-    vec4 grading;        // x: exposure
+    vec4 grading;        // x: exposure, y: where the tone curve's shoulder starts (1: none),
+                         // z: the rim light's share on the scenery (C16 T5)
     vec4 mist;           // rgb: the height fog's colour, the sea of mist (C16 T3);
                          // w: the sea's level (camera-relative, in fog lengths, < 0)
     vec4 sun_disc;       // rgb: the sun's disc in the sky; w: cos of its radius (> 1: none)
@@ -37,6 +38,7 @@ layout(binding = 1) uniform lighting {
                          // bias, z: one texel of the shadow map, w: 1 with a shadow map
     vec4 blob;           // the fallback shadow (C16 T4, without a map): a sphere around the
                          // plane, xyz: its centre (camera-relative, in fog lengths), w: radius
+    vec4 rim;            // rgb: the rim light (C16 T5), w: its sharpness (an exponent)
 };
 
 // The gradient of the sky above the horizon: horizon colour at the
@@ -80,12 +82,24 @@ vec3 shade(vec3 albedo, vec3 n, float visibility) {
     return albedo * (ambient + sun);
 }
 
-// Exposure, then the exact sRGB encoding (IEC 61966-2-1): the one and only
-// conversion from linear light to screen values. Then half a step of noise
-// (interleaved gradient noise, per pixel): the 8-bit screen would show the
-// sky's soft gradients as bands.
+// The tone curve (C16 T5): straight up to the shoulder, then bending
+// smoothly towards white instead of clipping (1: a plain clip).
+vec3 tone(vec3 c) {
+    float s = grading.y;
+    if (s >= 1.0) {
+        return clamp(c, 0.0, 1.0);
+    }
+    vec3 over = max(c - s, 0.0);
+    vec3 bent = s + (1.0 - s) * (1.0 - exp(-over / (1.0 - s)));
+    return clamp(mix(c, bent, step(vec3(s), c)), 0.0, 1.0);
+}
+
+// Exposure and the tone curve, then the exact sRGB encoding (IEC
+// 61966-2-1): the one and only conversion from linear light to screen
+// values. Then half a step of noise (interleaved gradient noise, per
+// pixel): the 8-bit screen would show the sky's soft gradients as bands.
 vec3 encode_output(vec3 linear, vec2 pixel) {
-    vec3 c = clamp(linear * grading.x, 0.0, 1.0);
+    vec3 c = tone(max(linear * grading.x, 0.0));
     vec3 low = c * 12.92;
     vec3 high = 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055;
     vec3 encoded = mix(low, high, step(vec3(0.0031308), c));
@@ -100,7 +114,8 @@ vec3 encode_output(vec3 linear, vec2 pixel) {
 layout(binding = 0) uniform frame {
     mat4 view_projection; // camera at the origin
     mat4 shadow_matrix;   // camera-relative position → shadow map (u, v, depth), C16 T4
-    vec4 fog_scale;       // x: 1 / where the fog is total
+    vec4 fog_scale;       // x: 1 / where the fog is total; y: the world's curvature (C16 T5),
+                          // metres down per square metre ahead
 };
 
 layout(location = 0) in vec3 position; // per vertex, model space
@@ -118,9 +133,13 @@ out vec3 shadow_coord; // where the shadow map sees it: u, v, depth
 void main() {
     vec4 p = vec4(position, 1.0);
     vec3 world = vec3(dot(row0, p), dot(row1, p), dot(row2, p));
+    shadow_coord = (shadow_matrix * vec4(world, 1.0)).xyz;
+    // The world bends down ahead (C16 T5, decision 4): the view only, the
+    // shadows are cast and looked up on the straight world.
+    float ahead = max(world.z, 0.0);
+    world.y -= fog_scale.y * ahead * ahead;
     gl_Position = view_projection * vec4(world, 1.0);
     relative = world * fog_scale.x;
-    shadow_coord = (shadow_matrix * vec4(world, 1.0)).xyz;
     // Uniform scale only: the rotated normal just needs renormalizing,
     // done per fragment.
     face_normal = vec3(dot(row0.xyz, normal), dot(row1.xyz, normal), dot(row2.xyz, normal));
@@ -143,6 +162,13 @@ in vec3 face_normal;
 in vec3 albedo;
 in vec3 shadow_coord;
 out vec4 frag_color;
+
+// Per batch (C16 T5): x, how much of the rim light this mesh takes (1: the
+// plane and the obstacles, which must stand out; the ambiance's share for
+// the scenery).
+layout(binding = 2) uniform batch {
+    vec4 emphasis;
+};
 
 // How much of the sun reaches this fragment: the shadow map, four lookups
 // half a texel around it; outside the map, the sun.
@@ -177,6 +203,11 @@ float sun_visibility() {
 void main() {
     vec3 n = normalize(face_normal);
     vec3 color = shade(albedo, n, sun_visibility());
+    // Rim light (C16 T5): faces seen edge-on glow, detaching the shape from
+    // what is behind it.
+    vec3 towards_eye = normalize(-relative);
+    float edge_on = 1.0 - max(dot(n, towards_eye), 0.0);
+    color += rim.rgb * (pow(edge_on, rim.w) * emphasis.x);
     // Height fog (C07): the mist's colour, thicker downwards from its top,
     // hiding the foot of the towers in the sea of mist.
     float below = clamp((fog.y - relative.y) * fog.z, 0.0, 1.0);

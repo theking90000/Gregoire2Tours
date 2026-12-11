@@ -16,5 +16,8 @@
   },
   "fog": { "start": 450, "end": 1300 },
   "heightFog": { "top": -10, "aboveCut": 30, "amount": 1, "color": "#A7B6C6" },
-  "shadows": { "strength": 0.35 }
+  "shadows": { "strength": 0.35 },
+  "rim": { "color": "#E8EEF6", "intensity": 0.3, "power": 3, "scenery": 0.05 },
+  "grading": { "shoulder": 0.85 },
+  "curvature": 120
 }

@@ -68,6 +68,19 @@ struct Ambiance {
     // The sun's shadows (C16 T4): how much of the sun's light a shadow
     // takes away (0: none, 1: all of it, only the ambient light is left).
     f32 shadow_strength = 0.0f;
+
+    // The rim light (C16 T5): faces seen edge-on glow in `rim` (colour ×
+    // intensity), sharper with `rim_sharpness`; fully on the plane and the
+    // obstacles, `rim_scenery` of it on the rest.
+    AmbianceLight rim{.color = 0xFFFFFF, .intensity = 0.0f};
+    f32           rim_sharpness = 3.0f;
+    f32           rim_scenery   = 0.0f;
+    // The tone curve (C16 T5): straight up to `tone_shoulder`, then bending
+    // towards white (1: a plain clip).
+    f32 tone_shoulder = 1.0f;
+    // The world's curvature (C16 T5, decision 4): metres it bends down
+    // 1000 m ahead of the camera, for the view only (0: flat).
+    f32 curvature = 0.0f;
 };
 
 // Reads a biome's ambiance file. Everything is checked (keys, ranges,

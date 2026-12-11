@@ -211,6 +211,9 @@ pas sans son ambiance.
 | `sky.sun` (T3) | `{ "color", "intensity", "size" }` : le **disque du soleil** dans le ciel, vers `light.sunDirection` ; `size` = rayon en degrés (0 : pas de disque) ; dessiné par le ciel seulement (derrière tout) | intensité 0 à 8, taille 0 à 90 |
 | `sky.halo` (T3) | `{ "color", "intensity", "spread" }` : la **lueur** autour du soleil, ajoutée au ciel, à la mer de brume et donc au brouillard ; il en reste un tiers à `spread` degrés | spread 1 à 90 |
 | `shadows.strength` (T4) | part de la lumière du soleil qu'une ombre retire (0 : pas d'ombre, 1 : il ne reste que l'ambiance) | 0 à 1 |
+| `rim` (T5) | `{ "color", "intensity", "power", "scenery" }` : **contour** lumineux sur les faces vues de biais (`(1 − n·v)^power`), plein sur l'avion et les obstacles (catégorie `obstacle` du catalogue), `scenery` de lui sur le reste | intensité 0 à 8, power 0,5 à 16, scenery 0 à 1 |
+| `grading.shoulder` (T5) | **courbe de tons** : droite jusqu'à `shoulder`, puis s'arrondit vers le blanc au lieu de couper (1 : coupure nette, l'image d'avant) ; appliquée avec l'exposition dans `encode_output`, juste avant l'unique conversion sRGB | 0,3 à 1 |
+| `curvature` (T5, décision 4) | **courbure du monde** : mètres dont le monde descend à 1 000 m devant la caméra (y −= k·z², vue seulement : ni simulation, ni collisions, ni ombres) ; 0 : éteinte ; proposée : 120 | 0 à 1000 |
 | `heightFog.color` (T3) | couleur de la **brume** (brouillard en hauteur), et de la **mer de brume** vue sous l'horizon entre les tours ; avant T3, c'était `sky.horizon` | — |
 
 ```cpp
@@ -289,6 +292,24 @@ exactement au même instant d'une fois à l'autre).
   filtrage permis par WebGL2 en mode comparaison) ; pas vérifié à l'écran par l'agent
   (pas de capture web).
 
+### Contour, courbe de tons, courbure (T5)
+
+- Une seule conversion sRGB, toujours au même endroit : `encode_output` fait
+  exposition → courbe de tons (`tone`) → sRGB → bruit anti-bandes.
+- Le contour est choisi **par lot** (un uniform `batch` par maillage, posé seulement
+  quand il change) : `SceneView` marque les maillages de l'avion et des obstacles
+  (`ModelCache::category`), `SceneRenderer::draw(…, emphasized)`.
+- La courbure plie les sommets dans `lit_vs` après le calcul de la coordonnée d'ombre :
+  l'ombre est faite et lue sur le monde droit. Le culling ne la connaît pas (un objet
+  très haut et lointain qui descendrait dans l'image peut manquer : pas vu en
+  pratique) ; les dessins de debug (C19) ne sont pas courbés.
+- Captures avec et sans : `build/ambiances/t5/avec-sans-golden.png` (même instant, la
+  dorée sans contour, sans courbe de tons, sans courbure, puis avec).
+- Valeurs proposées : contour blanc-bleu 0,35 au matin, orangé 0,6 à la dorée
+  (contre-jour), 0,3 au couvert ; épaule 0,8 / 0,75 / 0,85 ; courbure 120 m dans les
+  trois (*à juger à la pause 2*). `cimes-original` garde l'image d'avant (tout à 0
+  ou 1).
+
 ### L'option `--ambiance=` (T1, T2)
 
 `--ambiance=cimes-golden` (natif) ou `?ambiance=cimes-golden` (web) : lit
@@ -347,7 +368,7 @@ lecture, `["*"]` par défaut). Le chargement ne s'en sert pas encore : tout est 
 - [x] T4 — **Ombres** (décision 3) : ombre du soleil autour de l'avion, qualité
   réglable ; mesure sur téléphone ; ombre simple de secours si besoin.
   *(critère : ombres visibles en jeu ; images par seconde notées avant/après)*
-- [ ] T5 — **Contour, exposition et courbe de tons** (C01, conception §7) ; courbure du
+- [x] T5 — **Contour, exposition et courbe de tons** (C01, conception §7) ; courbure du
   monde en réglage (décision 4). *(critère : captures avec et sans ; une seule
   conversion sRGB, comme le veut C01)*
 - [ ] T6 — **Palette des cimes** : couleurs des tours et du décor (atelier, variantes),

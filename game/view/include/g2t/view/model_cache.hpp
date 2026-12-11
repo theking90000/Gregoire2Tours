@@ -65,6 +65,10 @@ public:
 
     [[nodiscard]] ModelRef find(AssetId id, usize variant = 0) const noexcept;
 
+    // A catalog entry's category (C16 T5: obstacles take the full rim
+    // light); Scenery for an unknown id.
+    [[nodiscard]] assets::Category category(AssetId id) const noexcept;
+
     // Variants of a catalog entry (0 for an unknown id).
     [[nodiscard]] usize variant_count(AssetId id) const noexcept;
 

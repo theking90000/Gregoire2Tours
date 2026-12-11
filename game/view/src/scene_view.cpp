@@ -39,6 +39,10 @@ void SceneView::set_ambiance(const world::Ambiance& ambiance) noexcept {
         .sky_ambient    = light_color(ambiance.sky_ambient),
         .ground_ambient = light_color(ambiance.ground_ambient),
         .exposure       = ambiance.exposure,
+        .tone_shoulder  = ambiance.tone_shoulder,
+        .rim            = light_color(ambiance.rim),
+        .rim_sharpness  = ambiance.rim_sharpness,
+        .rim_scenery    = ambiance.rim_scenery,
     };
     frame_.sky = {
         .horizon     = gfx::srgb(ambiance.horizon),
@@ -49,6 +53,8 @@ void SceneView::set_ambiance(const world::Ambiance& ambiance) noexcept {
         .halo        = light_color(ambiance.halo),
         .halo_spread = radians(ambiance.halo_spread),
     };
+    // Metres down at 1 km ahead → per square metre.
+    frame_.curvature = ambiance.curvature / (1000.0f * 1000.0f);
     // The height fog: per frame, it follows the eye.
     frame_.fog = {.start = ambiance.fog_start, .end = ambiance.fog_end, .height = {}};
 }
@@ -57,8 +63,11 @@ void SceneView::update(const assets::Library& library) {
     models_.update(library);
 }
 
-void SceneView::add(ModelRef model, Vec3d position, Quat rotation, Vec3d eye,
-                    f32 stretch) noexcept {
+void SceneView::add(ModelRef model, Vec3d position, Quat rotation, Vec3d eye, f32 stretch,
+                    bool emphasized) noexcept {
+    if (model.mesh < emphasized_.size()) {
+        emphasized_.at(model.mesh) = emphasized;
+    }
     const gfx::Transform transform{
         .position = relative_to(position, eye),
         .rotation = rotation,
@@ -76,8 +85,9 @@ void SceneView::add_world(const world::World& world, f64 plane_z, Vec3d eye) noe
 
     // The world's pieces: what the simulation collides with and rides on.
     world.for_each_piece(from, to, [&](const world::Piece& piece) {
+        const bool obstacle = models_.category(piece.model) == assets::Category::Obstacle;
         add(models_.find(piece.model, piece.variant), piece.position, quarter_rotation(piece.turn),
-            eye, piece.stretch);
+            eye, piece.stretch, obstacle);
     });
 
     // The decor (decision 9): never collides, the same for a seed.
@@ -188,7 +198,7 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
         // The model's origin is at its base: place it so that the plane
         // turns around its centre, where the simulation puts it.
         add(model, centre + (rotation * Vec3{0.0f, -model.bounds.center.y, 0.0f}), rotation,
-            rig.eye);
+            rig.eye, 1.0f, true);
         if (shadow_quality_.blob && renderer_.shadow_size() == 0) {
             // The fallback: a round shadow the plane's size, around its
             // centre (its wings are most of its spread).
@@ -211,7 +221,7 @@ void SceneView::render() noexcept {
         return;
     }
     prepared_ = false;
-    renderer_.draw(frame_, list_, meshes_);
+    renderer_.draw(frame_, list_, meshes_, emphasized_);
     gfx::RenderCounters        counters = renderer_.counters();
     const gfx::RenderCounters& shadow   = renderer_.shadow_counters();
     counters.draw_calls += shadow.draw_calls;

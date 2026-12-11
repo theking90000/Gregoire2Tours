@@ -30,7 +30,10 @@ std::string ambiance_json(std::string_view sun = kSun, std::string_view extra = 
                  "halo": { "color": "#FFB070", "intensity": 0.4, "spread": 20 } },
         "fog": { "start": 450, "end": 1400 },
         "heightFog": { "top": -30, "aboveCut": 30, "amount": 1, "color": "#C0D0E0" },
-        "shadows": { "strength": 0.7 })" +
+        "shadows": { "strength": 0.7 },
+        "rim": { "color": "#FFE6C0", "intensity": 0.5, "power": 3, "scenery": 0.2 },
+        "grading": { "shoulder": 0.8 },
+        "curvature": 90)" +
            std::string(extra) + "}";
 }
 
@@ -69,6 +72,12 @@ TEST_CASE("ambiance: the file sets the light, the sky and the fogs") {
     CHECK(ambiance->halo_spread == doctest::Approx(20.0f));
     CHECK(ambiance->mist == 0xC0D0E0u);
     CHECK(ambiance->shadow_strength == doctest::Approx(0.7f));
+    // C16 T5.
+    CHECK(ambiance->rim.color == 0xFFE6C0u);
+    CHECK(ambiance->rim_sharpness == doctest::Approx(3.0f));
+    CHECK(ambiance->rim_scenery == doctest::Approx(0.2f));
+    CHECK(ambiance->tone_shoulder == doctest::Approx(0.8f));
+    CHECK(ambiance->curvature == doctest::Approx(90.0f));
 }
 
 TEST_CASE("ambiance: cimes-original.json keeps the light the peaks had before C16") {

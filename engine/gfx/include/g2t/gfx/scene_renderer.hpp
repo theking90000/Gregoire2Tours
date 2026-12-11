@@ -8,6 +8,8 @@
 #include <g2t/gfx/mesh.hpp>
 #include <g2t/gfx/resource.hpp>
 
+#include <span>
+
 namespace g2t::gfx {
 
 class Device;
@@ -21,6 +23,16 @@ struct Lighting {
     Color sky_ambient{0.55f, 0.62f, 0.75f};                    // on faces looking up
     Color ground_ambient{0.32f, 0.30f, 0.28f};                 // on faces looking down
     f32   exposure = 1.0f;
+    // The tone curve (C16 T5): straight up to `tone_shoulder`, then bending
+    // towards white (1: a plain clip, the look before C16).
+    f32 tone_shoulder = 1.0f;
+    // The rim light (C16 T5): faces seen edge-on glow in `rim` (colour ×
+    // intensity), sharper with `rim_sharpness`; fully on the meshes the
+    // draw marks as emphasized (the plane, the obstacles), `rim_scenery` of
+    // it on the others.
+    Color rim{0.0f, 0.0f, 0.0f};
+    f32   rim_sharpness = 3.0f;
+    f32   rim_scenery   = 0.0f;
 };
 
 // The sky: a gradient from the horizon to the zenith. The fog takes the
@@ -81,6 +93,9 @@ struct FrameParams {
     Sky      sky;
     Fog      fog;
     Shadow   shadow;
+    // The world bends down ahead of the camera (C16 T5, decision 4), for
+    // the view only: metres down per square metre ahead (0: flat).
+    f32 curvature = 0.0f;
 };
 
 // What the GPU was asked to do in the last draw().
@@ -107,8 +122,10 @@ public:
                       const MeshStore& meshes) noexcept;
 
     // Between Device::begin_frame and end_frame. Uploads every instance in
-    // one write, then draws.
-    void draw(const FrameParams& frame, const DrawList& list, const MeshStore& meshes) noexcept;
+    // one write, then draws. `emphasized[mesh]` true: that mesh takes the
+    // full rim light (shorter than the meshes: false).
+    void draw(const FrameParams& frame, const DrawList& list, const MeshStore& meshes,
+              std::span<const bool> emphasized = {}) noexcept;
 
     [[nodiscard]] u32                   shadow_size() const noexcept { return shadow_size_; }
     [[nodiscard]] const RenderCounters& counters() const noexcept { return counters_; }

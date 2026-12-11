@@ -14,9 +14,10 @@ namespace g2t::gfx {
 
 namespace {
 
-static_assert(sizeof(lighting_t) == 13 * sizeof(Vec4), "lighting block: vec4s only (std140)");
+static_assert(sizeof(lighting_t) == 14 * sizeof(Vec4), "lighting block: vec4s only (std140)");
 static_assert(sizeof(frame_t) == (2 * sizeof(Mat4)) + sizeof(Vec4));
 static_assert(sizeof(shadow_frame_t) == sizeof(Mat4));
+static_assert(sizeof(batch_t) == sizeof(Vec4));
 static_assert(sizeof(sky_frame_t) == 4 * sizeof(Vec4));
 
 [[nodiscard]] constexpr Vec4 rgb(Color c, f32 w = 0.0f) noexcept {
@@ -56,7 +57,7 @@ static_assert(sizeof(sky_frame_t) == 4 * sizeof(Vec4));
                 frame.fog.end / (height.top - height.bottom),
                 height.amount,
             },
-        .grading = {light.exposure, 0.0f, 0.0f, 0.0f},
+        .grading = {light.exposure, light.tone_shoulder, light.rim_scenery, 0.0f},
         .mist    = rgb(height.color, std::fmin(height.bottom, -1.0f) / frame.fog.end),
         // A disc's edge: the cosine of its radius (none: never reached).
         .sun_disc = rgb(frame.sky.sun_disc,
@@ -71,6 +72,7 @@ static_assert(sizeof(sky_frame_t) == 4 * sizeof(Vec4));
             },
         .blob = xyz(frame.shadow.blob_centre * (1.0f / frame.fog.end),
                     with_map ? 0.0f : frame.shadow.blob_radius / frame.fog.end),
+        .rim  = rgb(light.rim, light.rim_sharpness),
     };
 }
 
@@ -118,9 +120,28 @@ void instanced_layout(sg_pipeline_desc& desc, int position, int normal, int colo
 // One instanced call per batch of `list`; counted in `counters`.
 // With the lit shader, `shadow_map` and `sampler` are its shadow map; the
 // shadow pass binds none.
+// The rim light's share of each batch (C16 T5), for the lit shader: 1 for
+// the emphasized meshes, `scenery` for the others.
+struct Emphasis {
+    std::span<const bool> emphasized;
+    f32                   scenery = 0.0f;
+};
+
 void draw_batches(const DrawList& list, const MeshStore& meshes, sg_buffer instances,
-                  sg_view shadow_map, sg_sampler sampler, RenderCounters& counters) noexcept {
+                  sg_view shadow_map, sg_sampler sampler, RenderCounters& counters,
+                  const Emphasis* emphasis = nullptr) noexcept {
+    f32 applied = -1.0f;
     for (const DrawBatch& batch : list.batches()) {
+        if (emphasis != nullptr) {
+            const bool full =
+                batch.mesh < emphasis->emphasized.size() && emphasis->emphasized[batch.mesh];
+            const f32 share = full ? 1.0f : emphasis->scenery;
+            if (share != applied) {
+                const batch_t block{.emphasis = {share, 0.0f, 0.0f, 0.0f}};
+                sg_apply_uniforms(UB_batch, SG_RANGE(block));
+                applied = share;
+            }
+        }
         sg_bindings bindings{};
         bindings.vertex_buffers[0]        = meshes.vertex_buffer(batch.mesh);
         bindings.vertex_buffers[1]        = instances;
@@ -261,8 +282,8 @@ void SceneRenderer::draw_shadows(const FrameParams& frame, const DrawList& caste
     shadow_drawn_ = true;
 }
 
-void SceneRenderer::draw(const FrameParams& frame, const DrawList& list,
-                         const MeshStore& meshes) noexcept {
+void SceneRenderer::draw(const FrameParams& frame, const DrawList& list, const MeshStore& meshes,
+                         std::span<const bool> emphasized) noexcept {
     counters_                           = {};
     const std::span<const Instance> all = list.instances();
     G2T_ASSERT(all.size() <= max_instances_, "draw list larger than the renderer's buffer");
@@ -282,13 +303,14 @@ void SceneRenderer::draw(const FrameParams& frame, const DrawList& list,
             .view_projection = frame.camera.view_projection(clip_depth_),
             .shadow_matrix =
                 clip_to_texture(clip_depth_, origin_top_left_) * frame.shadow.view_projection,
-            .fog_scale = {1.0f / frame.fog.end, 0.0f, 0.0f, 0.0f},
+            .fog_scale = {1.0f / frame.fog.end, frame.curvature, 0.0f, 0.0f},
         };
         sg_apply_pipeline(lit_pipeline_.get());
         sg_apply_uniforms(UB_frame, SG_RANGE(frame_block));
         sg_apply_uniforms(UB_lighting, SG_RANGE(lighting));
+        const Emphasis emphasis{.emphasized = emphasized, .scenery = frame.lighting.rim_scenery};
         draw_batches(list, meshes, instances_.get(), shadow_texture_.get(), shadow_sampler_.get(),
-                     counters_);
+                     counters_, &emphasis);
     }
 
     const sky_frame_t sky = sky_block(frame.camera);

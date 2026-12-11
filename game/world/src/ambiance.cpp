@@ -210,6 +210,34 @@ read_light(Reader& reader, const yyjson_val* object, std::string_view where, std
     return true;
 }
 
+// The rim light, the tone curve and the curvature (C16 T5).
+[[nodiscard]] bool read_finish(Reader& reader, const yyjson_val* root, Ambiance& ambiance) {
+    const yyjson_val* rim = reader.field(root, "the file", "rim");
+    if (rim == nullptr || !reader.only(rim, "rim", {"color", "intensity", "power", "scenery"})) {
+        return false;
+    }
+    const auto        color     = read_color(reader, rim, "rim", "color");
+    const auto        intensity = reader.number(rim, "rim", "intensity", 0.0, kMaxIntensity);
+    const auto        power     = reader.number(rim, "rim", "power", 0.5, 16.0);
+    const auto        scenery   = reader.number(rim, "rim", "scenery", 0.0, 1.0);
+    const yyjson_val* grading   = reader.field(root, "the file", "grading");
+    if (!color || !intensity || !power || !scenery || grading == nullptr ||
+        !reader.only(grading, "grading", {"shoulder"})) {
+        return false;
+    }
+    const auto shoulder  = reader.number(grading, "grading", "shoulder", 0.3, 1.0);
+    const auto curvature = reader.number(root, "the file", "curvature", 0.0, 1000.0);
+    if (!shoulder || !curvature) {
+        return false;
+    }
+    ambiance.rim           = {.color = *color, .intensity = *intensity};
+    ambiance.rim_sharpness = *power;
+    ambiance.rim_scenery   = *scenery;
+    ambiance.tone_shoulder = *shoulder;
+    ambiance.curvature     = *curvature;
+    return true;
+}
+
 } // namespace
 
 std::expected<Ambiance, Error> read_ambiance(std::string_view json, std::string_view source) {
@@ -219,9 +247,20 @@ std::expected<Ambiance, Error> read_ambiance(std::string_view json, std::string_
         return failure(std::format("{}: not valid JSON", source));
     }
     const yyjson_val* root = yyjson_doc_get_root(document.get());
-    if (!reader.only(
-            root, "the file",
-            {"version", "biome", "description", "light", "sky", "fog", "heightFog", "shadows"})) {
+    if (!reader.only(root, "the file",
+                     {
+                         "version",
+                         "biome",
+                         "description",
+                         "light",
+                         "sky",
+                         "fog",
+                         "heightFog",
+                         "shadows",
+                         "rim",
+                         "grading",
+                         "curvature",
+                     })) {
         return Fail(reader.error());
     }
     const std::optional<f32> version = reader.number(root, "version", "version", 0, 1e9);
@@ -243,7 +282,8 @@ std::expected<Ambiance, Error> read_ambiance(std::string_view json, std::string_
         return Fail(reader.error());
     }
     if (!read_lighting(reader, root, ambiance) || !read_sky(reader, root, ambiance) ||
-        !read_fogs(reader, root, ambiance) || !read_shadows(reader, root, ambiance)) {
+        !read_fogs(reader, root, ambiance) || !read_shadows(reader, root, ambiance) ||
+        !read_finish(reader, root, ambiance)) {
         return Fail(reader.error());
     }
     return ambiance;
