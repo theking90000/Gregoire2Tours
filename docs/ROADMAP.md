@@ -545,7 +545,9 @@ portuaire, campagne, canyon.
   `calmEvery` compte depuis la fin du dernier tronçon calme jusqu'au moment du choix ;
   le rapport mesure donc jusqu'à 32 s en moyenne (36 s au pire) entre deux calmes avec
   `calmEvery` à 25 s. À régler en T7 de C09 si les parties le font sentir (baisser la
-  valeur, ou compter jusqu'au tronçon calme suivant).
+  valeur, ou compter jusqu'au tronçon calme suivant). **Traité en C09 (T7, première
+  partie)** : un tronçon non calme n'est plus choisi s'il finirait après
+  `calmEvery` ; il reste quelques secondes (le raccord et le premier écart du calme).
 
 - **Lag au swipe sur iPhone** (remarque de l'utilisateur pendant C07, 2026-12-08) :
   sur iPhone, un swipe fait parfois lagger le jeu, jamais sur ordinateur. Pas sûr que

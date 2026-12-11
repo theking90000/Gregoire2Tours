@@ -75,6 +75,12 @@ struct CheckSettings {
     // The tempo the segments are laid out at (C09, decision 3): world-check
     // checks each one at the curve's tightest and loosest.
     f32 tempo = 1.0f;
+    // The space between two segments (C09): the breaths' scale, the
+    // spacing, and whether the breath's seeded jitter is added (none: the
+    // tightest junctions).
+    f32  breath_scale = 1.0f;
+    f32  spacing      = 1.0f;
+    bool jitter       = true;
 };
 
 // Why the search stopped, where it did.

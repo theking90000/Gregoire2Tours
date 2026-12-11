@@ -47,6 +47,12 @@ struct Tier {
     // The breaths between two segments (decision 6) are also multiplied by
     // this: shorter with the progression, never gone.
     f32 breath_scale = 1.0f;
+    // The junction's start (the first row after a segment) is also
+    // multiplied by this (the user's request at C09's pause 1: segments
+    // much closer). A segment's own first gap is not: it is the reaction to
+    // its first row (cut, segments need a tighter class than declared).
+    // world-check checks every pair of segments at the tightest pace.
+    f32 spacing = 1.0f;
     // The obstacle types allowed from this tier on (decision 5): a segment
     // that holds a type not unlocked yet is never chosen. The types no tier
     // unlocks are there from the start.
@@ -62,6 +68,7 @@ struct Progress {
     f32           calm_every   = 25.0f;
     f32           tempo        = 1.0f;
     f32           breath_scale = 1.0f;
+    f32           spacing      = 1.0f;
     ObstacleTypes unlocked     = kAllObstacleTypes; // by the tiers reached
 };
 

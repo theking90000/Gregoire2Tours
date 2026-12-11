@@ -20,8 +20,8 @@
       "at": 40, "difficulty": [1, 3], "intense": 0.4, "calmEvery": 22, "tempo": 1.07, "breathScale": 1.05,
       "unlock": ["water-tank", "stairs"]
     },
-    { "at": 120, "difficulty": [1, 3.5], "intense": 0.7, "calmEvery": 25, "tempo": 1.0, "breathScale": 1.0 },
-    { "at": 240, "difficulty": [1.3, 4.5], "intense": 0.9, "calmEvery": 25, "tempo": 0.95, "breathScale": 0.85 },
-    { "at": 360, "difficulty": [1.5, 5], "intense": 1, "calmEvery": 25, "tempo": 0.9, "breathScale": 0.75 }
+    { "at": 120, "difficulty": [1, 3.5], "intense": 0.7, "calmEvery": 25, "tempo": 1.0, "breathScale": 0.5, "spacing": 0.6 },
+    { "at": 240, "difficulty": [1.3, 4.5], "intense": 0.9, "calmEvery": 28, "tempo": 0.95, "breathScale": 0.2, "spacing": 0.4 },
+    { "at": 360, "difficulty": [1.5, 5], "intense": 1, "calmEvery": 32, "tempo": 0.9, "breathScale": 0.1, "spacing": 0.3 }
   ]
 }

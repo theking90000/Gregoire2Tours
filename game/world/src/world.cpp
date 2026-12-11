@@ -302,10 +302,16 @@ i32 World::choose(Block& block, Seconds time) noexcept {
     const bool intense_ok = chances.unit() < static_cast<f64>(progress.intense);
     block.tier            = static_cast<u8>(progress.tier);
     block.hardest         = hardest;
-    const bool need_calm  = rank == 1 || intense_run_ >= 2 ||
-                            time - last_calm_time_ > static_cast<Seconds>(progress.calm_every);
-    const auto recent     = std::span(recent_families_)
-                                .first(std::min<usize>(settings_.recent, recent_families_.size()));
+    // A calm segment at the start, after two intense ones, and before the
+    // last one ends `calm_every` seconds ago: a segment that is not calm
+    // must end before that (decision 6).
+    const bool    must_calm  = rank == 1 || intense_run_ >= 2;
+    const Seconds calm_until = last_calm_time_ + static_cast<Seconds>(progress.calm_every) - time;
+    const auto    need_calm  = [&](const Segment& segment) {
+        return must_calm || static_cast<Seconds>(segment.duration()) > calm_until;
+    };
+    const auto recent = std::span(recent_families_)
+                            .first(std::min<usize>(settings_.recent, recent_families_.size()));
 
     // A type newly unlocked is presented first (C09, decision 5); one that
     // no presentation fits is met as it comes.
@@ -313,7 +319,7 @@ i32 World::choose(Block& block, Seconds time) noexcept {
     if (settings_.presentations.enabled) {
         const ObstacleTypes pending = unlocked & static_cast<ObstacleTypes>(~seen_);
         if (pending != 0) {
-            const i32 found = present(block, pending, unlocked, need_calm);
+            const i32 found = present(block, pending, unlocked, must_calm, calm_until);
             if (found != kNoSegment) {
                 return found;
             }
@@ -329,7 +335,7 @@ i32 World::choose(Block& block, Seconds time) noexcept {
         const bool     repeated =
             std::ranges::find(recent, static_cast<i32>(family_of_.at(index))) != recent.end();
         return (loosen >= 1 || !repeated) &&
-               (loosen >= 2 || !need_calm || segment.intensity == Intensity::Calm) &&
+               (loosen >= 2 || !need_calm(segment) || segment.intensity == Intensity::Calm) &&
                (loosen >= 2 || intense_ok || segment.intensity != Intensity::Intense) &&
                (segment.types & ~unlocked) == 0 &&
                (loosen >= 3 || (segment.difficulty <= hardest && segment.difficulty >= easiest &&
@@ -350,13 +356,16 @@ i32 World::choose(Block& block, Seconds time) noexcept {
     return found;
 }
 
-i32 World::present(Block& block, ObstacleTypes pending, ObstacleTypes unlocked,
-                   bool need_calm) noexcept {
+i32 World::present(Block& block, ObstacleTypes pending, ObstacleTypes unlocked, bool must_calm,
+                   Seconds calm_until) noexcept {
     const std::span<const Segment> segments = library_->segments();
     const auto recent = std::span(recent_families_)
                             .first(std::min<usize>(settings_.recent, recent_families_.size()));
     // A presentation: one type not met yet, a pending one; simple (not
     // intense, not too difficult). Repeats, then the calm, are loosened.
+    const auto need_calm = [&](const Segment& segment) {
+        return must_calm || static_cast<Seconds>(segment.duration()) > calm_until;
+    };
     const auto fits = [&](SegmentIndex index, u32 loosen) {
         const Segment&      segment = segments[index];
         const ObstacleTypes fresh   = segment.types & static_cast<ObstacleTypes>(~seen_);
@@ -366,7 +375,7 @@ i32 World::present(Block& block, ObstacleTypes pending, ObstacleTypes unlocked,
                (segment.types & ~unlocked) == 0 &&
                segment.difficulty <= settings_.presentations.most_difficult &&
                segment.intensity != Intensity::Intense && (loosen >= 1 || !repeated) &&
-               (loosen >= 2 || !need_calm || segment.intensity == Intensity::Calm);
+               (loosen >= 2 || !need_calm(segment) || segment.intensity == Intensity::Calm);
     };
     for (u32 loosen = 0; loosen < 3 && candidates_.empty(); ++loosen) {
         for (const SegmentIndex index : eligible_) {
@@ -517,19 +526,20 @@ void World::place_next() noexcept {
     Seconds time         = junction(block, segment, pace);
     block.first_row_time = time;
     if (segment != nullptr) {
+        bool first = true;
         for (const Row& row : segment->rows) {
             time += paced_gap(*segment, row, pace.tempo);
             add_row(block, time, row.cells);
+            block.first_row_time = first ? time : block.first_row_time;
+            first                = false;
         }
-        block.first_row_time += paced_gap(*segment, segment->rows.front(), pace.tempo);
     }
     block.last_row_time = time;
     last_row_time_      = time;
     // The next junction's start, at the pace there.
+    const Progress next = progress_at(settings_.tiers, start_time_ + last_row_time_);
     next_time_ =
-        last_row_time_ +
-        static_cast<Seconds>(settings_.junction_start *
-                             progress_at(settings_.tiers, start_time_ + last_row_time_).tempo);
+        last_row_time_ + static_cast<Seconds>(settings_.junction_start * next.tempo * next.spacing);
     block.end = planned_distance(next_time_);
 
     // What the next one follows.

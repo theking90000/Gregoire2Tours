@@ -335,9 +335,10 @@ TEST_CASE("difficulty: the tempo spaces rows and segments, never under the react
     const f32 floor = world::kReactionTimes.at(static_cast<usize>(segment.reaction));
 
     // The blocks of the script at `tempo` (and `breath_scale`).
-    const auto lay_out = [&](f32 tempo, f32 breath_scale) {
+    const auto lay_out = [&](f32 tempo, f32 breath_scale, f32 spacing = 1.0f) {
         world::WorldSettings settings;
-        settings.tiers = {{.at = 0.0, .tempo = tempo, .breath_scale = breath_scale}};
+        settings.tiers = {
+            {.at = 0.0, .tempo = tempo, .breath_scale = breath_scale, .spacing = spacing}};
         world::World world(library, shapes.table, kFlight, settings);
         world.reset_script(script, 0.0);
         world.advance(0.0);
@@ -374,6 +375,10 @@ TEST_CASE("difficulty: the tempo spaces rows and segments, never under the react
     };
     CHECK(between(airy) > between(plain));
     CHECK(between(lay_out(1.0f, 0.5f)) < between(plain));
+    // The spacing: the junction's start, never the segment's own first gap.
+    const auto close = lay_out(1.0f, 1.0f, 0.4f);
+    CHECK(between(close) == doctest::Approx(between(plain) - (0.6 * 0.25)).epsilon(1e-4));
+    CHECK(rows_time(close[1]) == doctest::Approx(rows_time(plain[1])));
 }
 
 TEST_CASE("difficulty: difficulty.json reads each tier's tempo and breaths") {
@@ -383,13 +388,14 @@ TEST_CASE("difficulty: difficulty.json reads each tier's tempo and breaths") {
         difficulty_json(R"([{ "at": 0, "difficulty": [1, 2], "intense": 0, "calmEvery": 20,
                               "tempo": 1.15 },
                             { "at": 100, "difficulty": [1, 2], "intense": 0, "calmEvery": 20,
-                              "tempo": 0.9, "breathScale": 0.6 }])"),
+                              "tempo": 0.9, "breathScale": 0.6, "spacing": 0.5 }])"),
         "difficulty.json", flight, settings));
     CHECK(settings.tiers[0].tempo == doctest::Approx(1.15f));
     CHECK(settings.tiers[0].breath_scale == 1.0f); // not given
     const world::Progress half = world::progress_at(settings.tiers, 50.0);
     CHECK(half.tempo == doctest::Approx(1.025f));
     CHECK(half.breath_scale == doctest::Approx(0.8f));
+    CHECK(half.spacing == doctest::Approx(0.75f));
 
     const auto read = world::read_difficulty(
         difficulty_json(

@@ -40,6 +40,7 @@
 #include <filesystem>
 #include <format>
 #include <fstream>
+#include <limits>
 #include <map>
 #include <mutex>
 #include <optional>
@@ -50,6 +51,7 @@
 #include <string>
 #include <string_view>
 #include <thread>
+#include <tuple>
 #include <vector>
 
 using namespace g2t;
@@ -158,8 +160,10 @@ struct Inputs {
     // kSpeeds (while the speed ramps up for the first, the curve's for the
     // second: a lane change's window is shorter at a lower speed and a
     // tighter tempo), and the curve's loosest.
-    std::array<f32, kSpeeds.size()> tightest{1.0f, 1.0f};
-    f32                             loosest = 1.0f;
+    // The space between two segments goes the same way: the breaths' scale
+    // and the spacing, tightest at each speed (the pairs' check).
+    std::array<world::Tier, kSpeeds.size()> tightest{};
+    f32                                     loosest = 1.0f;
 };
 
 [[nodiscard]] std::optional<Inputs> load(const Options& options) {
@@ -193,19 +197,29 @@ struct Inputs {
     }
     // Tiers go in a straight line: the extremes are at tiers (or at the end
     // of the ramp).
-    const auto tempos              = settings.tiers | std::views::transform(&world::Tier::tempo);
-    const auto [tightest, loosest] = std::ranges::minmax(tempos);
-    const Seconds ramp             = flight.speed_ramp_time;
-    f32           early            = world::progress_at(settings.tiers, ramp).tempo;
-    for (const world::Tier& tier : settings.tiers) {
-        early = tier.at <= ramp ? std::min(early, tier.tempo) : early;
-    }
+    const auto    tempos  = settings.tiers | std::views::transform(&world::Tier::tempo);
+    const f32     loosest = std::ranges::max(tempos);
+    const Seconds ramp    = flight.speed_ramp_time;
+    const auto    least   = [&](Seconds until) {
+        const world::Progress end = world::progress_at(settings.tiers, until);
+        world::Tier           tight{
+            .tempo = end.tempo, .breath_scale = end.breath_scale, .spacing = end.spacing};
+        for (const world::Tier& tier : settings.tiers) {
+            if (tier.at <= until) {
+                tight.tempo        = std::min(tight.tempo, tier.tempo);
+                tight.breath_scale = std::min(tight.breath_scale, tier.breath_scale);
+                tight.spacing      = std::min(tight.spacing, tier.spacing);
+            }
+        }
+        return tight;
+    };
+    const std::array tightest{least(ramp), least(std::numeric_limits<Seconds>::max())};
     return Inputs{
         .shapes   = *shapes,
         .library  = std::move(*library),
         .flight   = flight,
         .world    = std::move(settings),
-        .tightest = {early, tightest},
+        .tightest = tightest,
         .loosest  = loosest,
     };
 }
@@ -214,7 +228,11 @@ struct Inputs {
 [[nodiscard]] world::CheckSettings check_settings(const Inputs& inputs, usize speed = 1) {
     world::CheckSettings settings;
     settings.collision.plane_box = inputs.shapes.plane_box;
-    settings.tempo               = inputs.tightest.at(speed);
+    const world::Tier& pace      = inputs.tightest.at(speed);
+    settings.tempo               = pace.tempo;
+    settings.breath_scale        = pace.breath_scale;
+    settings.spacing             = pace.spacing;
+    settings.jitter              = false;
     return settings;
 }
 
@@ -348,7 +366,7 @@ void add_window_alerts(const Inputs& inputs, world::SegmentIndex index, SegmentR
     for (usize s = 0; s < kSpeeds.size(); ++s) {
         result.windows.at(s) =
             world::lane_windows(inputs.library, inputs.shapes.table, index, kSpeeds.at(s),
-                                check_settings(inputs).collision, inputs.tightest.at(s));
+                                check_settings(inputs).collision, inputs.tightest.at(s).tempo);
         for (const world::LaneWindow& window : result.windows.at(s)) {
             const world::Reaction least = world::least_window(window);
             if (window.time + 0.005f >= world_settings.reaction_time(least)) {
@@ -367,12 +385,14 @@ void add_window_alerts(const Inputs& inputs, world::SegmentIndex index, SegmentR
 // At the loosest tempo too: wider gaps can break a way (a jump from roof
 // to roof).
 void add_loose_alerts(const Inputs& inputs, world::SegmentIndex index, SegmentResult& result) {
-    if (inputs.loosest <= std::ranges::max(inputs.tightest)) {
+    if (inputs.loosest <= std::max(inputs.tightest[0].tempo, inputs.tightest[1].tempo)) {
         return;
     }
     const std::array     script{index};
     world::CheckSettings loose = check_settings(inputs);
     loose.tempo                = inputs.loosest;
+    loose.breath_scale         = 1.0f;
+    loose.spacing              = 1.0f;
     for (const f32 speed : kSpeeds) {
         const world::SegmentCheck check =
             world::check_segments(inputs.library, inputs.shapes.table, script, speed, loose);
@@ -413,7 +433,7 @@ void add_loose_alerts(const Inputs& inputs, world::SegmentIndex index, SegmentRe
     flight.start_speed = kSpeeds[0];
     flight.top_speed   = kSpeeds[0];
     world::WorldSettings tight;
-    tight.tiers = {{.at = 0.0, .tempo = inputs.tightest[0]}};
+    tight.tiers = {inputs.tightest[0]};
     world::World world(inputs.library, inputs.shapes.table, flight, tight);
     world.reset_script(script, 0.0);
     result.layout = lay_out(world, result.checks[0].until);
@@ -491,6 +511,62 @@ struct SeedFailure {
     u64         seed = 0;
     std::string reason;
 };
+
+// Every segment followed by every other (C09, the user's request at pause
+// 1): the junctions at the tightest pace of each speed (tempo, breaths,
+// spacing, no jitter): a way through each (as the seeds: a real notice is
+// too strict for some junctions at tempo 0.9, see C09's file).
+struct PairFailure {
+    std::string first;
+    std::string second;
+    f32         speed = 0.0f;
+    std::string reason;
+};
+
+struct PairRun {
+    std::vector<PairFailure> failures;
+    u64                      checked = 0;
+    f64                      seconds = 0.0;
+};
+
+[[nodiscard]] PairRun check_pairs(const Inputs& inputs, const Options& options) {
+    PairRun     run;
+    std::mutex  lock;
+    const auto  started = std::chrono::steady_clock::now();
+    const usize count   = inputs.library.size();
+    in_parallel(count * count, options.threads, [&](usize i) {
+        const std::array script{static_cast<world::SegmentIndex>(i / count),
+                                static_cast<world::SegmentIndex>(i % count)};
+        for (usize s = 0; s < kSpeeds.size(); ++s) {
+            // Narrow first, as the seeds; wide only when that finds no way.
+            world::CheckSettings settings = check_settings(inputs, s);
+            settings.max_states           = kNarrowStates;
+            world::SegmentCheck check = world::check_segments(inputs.library, inputs.shapes.table,
+                                                              script, kSpeeds.at(s), settings);
+            if (!check.result.feasible && check.result.capped) {
+                check = world::check_segments(inputs.library, inputs.shapes.table, script,
+                                              kSpeeds.at(s), check_settings(inputs, s));
+            }
+            if (check.result.feasible && !check.replay_problem) {
+                continue;
+            }
+            const std::scoped_lock guard(lock);
+            run.failures.push_back({
+                .first  = inputs.library[script[0]].id,
+                .second = inputs.library[script[1]].id,
+                .speed  = kSpeeds.at(s),
+                .reason = check.replay_problem.value_or(
+                    check.result.blocked ? check.result.blocked->reason : "no way"),
+            });
+        }
+    });
+    run.checked = count * count;
+    std::ranges::sort(run.failures, {}, [](const PairFailure& failure) {
+        return std::tie(failure.first, failure.second, failure.speed);
+    });
+    run.seconds = seconds_since(started);
+    return run;
+}
 
 struct SeedRun {
     std::vector<SeedFailure> failures;
@@ -819,7 +895,8 @@ int main(int argc, char** argv) {
     add_similarity_alerts(library, results);
     const f64 segment_seconds = seconds_since(started);
 
-    const SeedRun           run = check_seeds(*inputs, *options);
+    const PairRun           pairs = check_pairs(*inputs, *options);
+    const SeedRun           run   = check_seeds(*inputs, *options);
     std::vector<SeedSample> samples(std::min(options->samples, options->seeds));
     in_parallel(samples.size(), options->threads,
                 [&](usize i) { samples[i] = sample_seed(*inputs, options->first + i, 60.0); });
@@ -861,16 +938,20 @@ int main(int argc, char** argv) {
         }
     }
     tools::print_progression(progression);
+    for (const PairFailure& failure : pairs.failures) {
+        std::println("BLOCKED pair {} then {} at {:.0f} m/s: {}", failure.first, failure.second,
+                     failure.speed, failure.reason);
+    }
     for (const SeedFailure& failure : run.failures) {
         std::println("BLOCKED seed {}: {}", failure.seed, failure.reason);
     }
     std::println("world-check: {} segments at 150 and 275 m/s (tempo {:.2f} and {:.2f}, and "
-                 "{:.2f}) in {:.1f} s ({} blocked, {} alerts); {} seeds x {:.0f} s of play from "
-                 "{:.0f} s in {:.1f} s ({} blocked, {} searched again wide, {} states at most); "
-                 "report: {}",
-                 library.size(), inputs->tightest[0], inputs->tightest[1], inputs->loosest,
-                 segment_seconds, blocked, alerts, options->seeds, options->seconds,
-                 options->start_time, run.seconds, run.failures.size(), run.retried,
-                 run.most_states, options->report);
-    return blocked == 0 && run.failures.empty() ? 0 : 1;
+                 "{:.2f}) in {:.1f} s ({} blocked, {} alerts); {} pairs at the tightest junctions "
+                 "in {:.1f} s ({} blocked); {} seeds x {:.0f} s of play from {:.0f} s in {:.1f} s "
+                 "({} blocked, {} searched again wide, {} states at most); report: {}",
+                 library.size(), inputs->tightest[0].tempo, inputs->tightest[1].tempo,
+                 inputs->loosest, segment_seconds, blocked, alerts, pairs.checked, pairs.seconds,
+                 pairs.failures.size(), options->seeds, options->seconds, options->start_time,
+                 run.seconds, run.failures.size(), run.retried, run.most_states, options->report);
+    return blocked == 0 && pairs.failures.empty() && run.failures.empty() ? 0 : 1;
 }

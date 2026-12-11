@@ -541,10 +541,14 @@ std::optional<std::string> replay(World& world, std::span<const Decision> path, 
 
 namespace {
 
-// The world's settings with one tempo all along (the checks').
-[[nodiscard]] WorldSettings at_tempo(f32 tempo) {
+// The world's settings with one pace all along (the checks').
+[[nodiscard]] WorldSettings at_pace(const CheckSettings& check) {
     WorldSettings settings;
-    settings.tiers = {{.at = 0.0, .tempo = tempo}};
+    settings.tiers         = {{.at           = 0.0,
+                               .tempo        = check.tempo,
+                               .breath_scale = check.breath_scale,
+                               .spacing      = check.spacing}};
+    settings.breath_jitter = check.jitter ? settings.breath_jitter : 0.0f;
     return settings;
 }
 
@@ -556,7 +560,7 @@ SegmentCheck check_segments(const SegmentLibrary& library, const sim::ShapeTable
     sim::FlightSettings flight;
     flight.start_speed = speed;
     flight.top_speed   = speed;
-    World world(library, shapes, flight, at_tempo(settings.tempo));
+    World world(library, shapes, flight, at_pace(settings));
     world.reset_script(script, 0.0);
     // Up to the end of the last segment's block, and its obstacles.
     f64 until = 0.0;
@@ -710,7 +714,9 @@ std::vector<LaneWindow> lane_windows(const SegmentLibrary& library, const sim::S
     pair.flight.top_speed   = speed;
     pair.collision          = collision;
     pair.speed              = speed;
-    World            world(library, shapes, pair.flight, at_tempo(tempo));
+    CheckSettings pace;
+    pace.tempo = tempo;
+    World            world(library, shapes, pair.flight, at_pace(pace));
     const std::array script{index};
     world.reset_script(script, 0.0);
     const Block*            block = segment_block(world, index);

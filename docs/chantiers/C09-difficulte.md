@@ -365,6 +365,45 @@ Ce que montre le rapport (2 000 seeds × 8 min, `just world-check`) :
   seeds × 3 min sans blocage depuis 0 s et depuis 5 min (`--start-time 300`).
 - Empreinte des mondes de la courbe v1 : `0x64e1930c17ab6a01`.
 
+### Séquences rapprochées (T7, première partie, après la pause 1)
+
+Retour de l'utilisateur : la fin de partie est trop facile, les séquences doivent être
+beaucoup plus rapprochées. Changé :
+
+- **`spacing`** (nouveau, par palier, de 0,3 à 1,5, 1 par défaut) multiplie le début du
+  raccord (`junction`) ; `breathScale` peut maintenant descendre jusqu'à 0. Le **premier
+  écart d'un tronçon n'est pas touché** (au tempo seulement) : c'est le temps de
+  réaction à sa première rangée. Essayé : le raccourcir jusqu'à la classe du tronçon
+  gagnait encore 0,25 s au plateau (1,09 s au lieu de 1,36 s), mais 12 tronçons
+  demandaient alors une classe plus serrée que déclarée (alertes) — refusé, **à
+  confirmer par l'utilisateur**.
+- **Le calme vraiment borné** : un tronçon non calme n'est plus choisi s'il finirait
+  après `calmEvery` secondes depuis le dernier calme (sa durée comptée), au lieu de
+  regarder seulement le moment du choix. Au plateau, `calmEvery` passe à 32 s.
+- **Courbe** : à 2 min `breathScale` 0,5 et `spacing` 0,6 ; à 4 min 0,2 et 0,4,
+  `calmEvery` 28 ; à 6 min 0,1 et 0,3, `calmEvery` 32. Tempo inchangé (0,9 au
+  plateau), vitesse inchangée (275 m/s), début (0 à 1 min) inchangé.
+- **Validateur** : chaque paire de tronçons (68 × 68, dans les deux ordres) est
+  vérifiée aux deux vitesses, au rythme le plus serré de chacune (tempo, respirations,
+  `spacing`, sans le hasard des respirations) : un chemin doit exister, rejoué dans la
+  simulation (`world-check`, ligne `pairs at the tightest junctions`, ≈ 40 s). Avec un
+  vrai préavis, une vingtaine de raccords (`breather-ramp` puis un tronçon serré,
+  `climb-dive` puis `foothold-roofs`) passent sous leur classe ; c'était déjà le cas,
+  pour 12 d'entre eux, avec la courbe v1 au tempo 0,9 (aucun avec C07) : la vérification
+  des paires est donc la faisabilité, comme celle des seeds.
+
+| Au plateau (6–7 min, 2 000 seeds) | Avant | Après |
+|---|---|---|
+| Écart moyen entre deux tronçons (dernière rangée → première du suivant) | 2,10 s (min 1,44) | 1,36 s (min 0,93) |
+| Tronçons par minute | 12,1 | 14,3 |
+| Rangées sur toute la largeur par minute | 9,9 | 11,7 |
+| Plus long sans tronçon calme (moyenne, pire) | 32,0 s, 36,3 s | 31,3 s, 34,8 s |
+
+L'objectif de 0,5 à 0,8 s n'est pas atteint : il reste le premier écart du tronçon
+suivant (0,8 à 1,3 s au tempo 0,9), plus les temps physiques du raccord (chute d'un
+toit, changement de couloir, rampe). 0 alerte, 0 paire et 0 seed bloquées (depuis 0 s
+et depuis 5 min).
+
 ## Tâches
 
 - [x] T1 — **Mesurer avant de régler** : rapport de progression dans `world-check`
@@ -467,3 +506,12 @@ Ce que montre le rapport (2 000 seeds × 8 min, `just world-check`) :
   `file loader: a directory cannot be read` échoue sous Linux (dette notée au §7 de
   la ROADMAP), `read_metal.mm` ne peut pas passer `clang-tidy` hors macOS, et seul
   clang-format 22 donne un formatage propre.
+- 2026-12-11 — **Pause 1, retours de l'utilisateur** : « la fin de partie me semble
+  beaucoup trop facile ; il manque toujours un espacement beaucoup plus rapproché des
+  séquences ». Plan accepté : rapprocher fortement les séquences (première partie de
+  T7, case laissée ouverte), T6 ensuite par un autre agent, vitesse gardée à 275 m/s
+  (rejugée après l'essai). Fait : réglage `spacing`, respirations jusqu'à 0, calme
+  vraiment borné, vérification de toutes les paires de tronçons ; au plateau, écart
+  entre tronçons 2,10 → 1,36 s, 12,1 → 14,3 tronçons par minute. L'objectif de
+  0,5–0,8 s demanderait de raccourcir le premier écart des tronçons sous leur temps
+  de réaction (à décider par l'utilisateur).

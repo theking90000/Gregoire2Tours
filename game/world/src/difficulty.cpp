@@ -72,9 +72,9 @@ read_types(Reader& reader, const yyjson_val* object, std::string_view where, std
 // Reads one tier; `before`: the one before it, if any.
 [[nodiscard]] std::optional<Tier> read_tier(Reader& reader, const yyjson_val* item,
                                             std::string_view where, const Tier* before) {
-    if (!reader.only(
-            item, where,
-            {"at", "difficulty", "intense", "calmEvery", "tempo", "breathScale", "unlock"})) {
+    if (!reader.only(item, where,
+                     {"at", "difficulty", "intense", "calmEvery", "tempo", "breathScale", "spacing",
+                      "unlock"})) {
         return std::nullopt;
     }
     std::optional<ObstacleTypes> unlocks = ObstacleTypes{0};
@@ -86,8 +86,10 @@ read_types(Reader& reader, const yyjson_val* object, std::string_view where, std
     const auto        intense    = reader.number(item, where, "intense", 0, 1);
     const auto        calm_every = reader.number(item, where, "calmEvery", 5, 120);
     const auto        tempo      = number_or(reader, item, where, "tempo", 0.7, 1.5, 1.0f);
-    const auto        breath     = number_or(reader, item, where, "breathScale", 0.3, 2.0, 1.0f);
-    if (!at || range == nullptr || !intense || !calm_every || !tempo || !breath || !unlocks) {
+    const auto        breath     = number_or(reader, item, where, "breathScale", 0.0, 2.0, 1.0f);
+    const auto        spacing    = number_or(reader, item, where, "spacing", 0.3, 1.5, 1.0f);
+    if (!at || range == nullptr || !intense || !calm_every || !tempo || !breath || !spacing ||
+        !unlocks) {
         return std::nullopt;
     }
     if (!yyjson_is_arr(range) || yyjson_arr_size(range) != 2 ||
@@ -122,6 +124,7 @@ read_types(Reader& reader, const yyjson_val* object, std::string_view where, std
         .calm_every   = *calm_every,
         .tempo        = *tempo,
         .breath_scale = *breath,
+        .spacing      = *spacing,
         .unlocks      = *unlocks,
     };
 }
@@ -263,6 +266,7 @@ Progress progress_at(std::span<const Tier> tiers, Seconds time) noexcept {
         .calm_every   = lerp(from.calm_every, to.calm_every, along),
         .tempo        = lerp(from.tempo, to.tempo, along),
         .breath_scale = lerp(from.breath_scale, to.breath_scale, along),
+        .spacing      = lerp(from.spacing, to.spacing, along),
         .unlocked     = unlocked,
     };
 }
