@@ -99,6 +99,7 @@ const nf = (x, digits = 1) => x.toLocaleString("fr-FR", { minimumFractionDigits:
 /** "la boîte englobante", or how many boxes were set by hand. */
 function collisionText(variant) {
   const boxes = variant.collision ?? [];
+  if (!boxes.length) return "la boîte englobante (par défaut)";
   const same = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 1e-3);
   if (boxes.length === 1 && same(boxes[0].min, variant.bounds.min) && same(boxes[0].max, variant.bounds.max))
     return "la boîte englobante";
@@ -127,7 +128,7 @@ function cardInfo(item) {
 }
 
 function showPalette() {
-  const groups = { buildings: "Immeubles", obstacles: "Obstacles", scenery: "Décor" };
+  const groups = { buildings: "Immeubles", obstacles: "Obstacles", scenery: "Décor", planes: "Avions" };
   $("#palette").innerHTML = Object.entries(PALETTE)
     .sort(([, a], [, b]) => Object.keys(groups).indexOf(a.group) - Object.keys(groups).indexOf(b.group))
     .map(([role, { hex, group, note }]) => `

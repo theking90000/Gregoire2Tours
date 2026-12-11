@@ -3,7 +3,8 @@
 // obstacles (C07) placed where they will have to be dodged, the cells each
 // one blocks (a lane at one of the plane's heights), decor towers on both
 // sides, and the grid's dimensions on sliders. Defaults:
-// tools/assets/lanes.mjs.
+// tools/assets/lanes.mjs. On demand, the two chasing jets (C10, decision 2)
+// flanking the plane, a little behind and above it, on their own sliders.
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { LANES, LANE_RANGES, laneX, poses } from "../assets/lanes.mjs";
@@ -29,11 +30,22 @@ const LABELS = {
   jumpHeight: ["Hauteur du saut", "au-dessus du sol quitté"],
   duckDepth: ["Profondeur du baissé", "sous la hauteur de roulage"],
   obstacleSpacing: ["Distance entre obstacles", "le long du parcours (vue seulement)"],
+  chaserSide: ["Jets : écart sur le côté", "de l'axe de l'avion au jet (vue seulement)"],
+  chaserBack: ["Jets : retrait", "du centre de l'avion au centre du jet, vers l'arrière (vue seulement)"],
+  chaserHeight: ["Jets : au-dessus de l'avion", "d'un centre à l'autre (vue seulement)"],
 };
 
 // Settings of this view only (not of the game's grid).
-const VIEW = { obstacleSpacing: 150 };
-const RANGES = { ...LANE_RANGES, obstacleSpacing: [60, 400, 10] };
+// The chasers (C10, decision 2): one lane spacing out, so that they fly over
+// the neighbour lanes, their noses behind the plane's wings, a little above
+// it to keep the neighbour lanes' obstacles in view. To settle with the user
+// (C10 T3).
+const VIEW = { obstacleSpacing: 150, chaserSide: LANES.laneSpacing, chaserBack: 30, chaserHeight: 12 };
+const RANGES = {
+  ...LANE_RANGES, obstacleSpacing: [60, 400, 10],
+  chaserSide: [20, 120, 2], chaserBack: [-40, 160, 5], chaserHeight: [-10, 60, 1],
+};
+const CHASERS_KEY = "g2t-lanes-chasers";
 const DEFAULTS = { ...LANES, ...VIEW };
 
 /**
@@ -171,6 +183,18 @@ function layout() {
   const [planeCell] = cells(planeBox.min.z, planeBox.max.z).filter((c) => c.lane === 1 && c.pose === "ground");
   world.add(cellMesh(planeCell.box, planeMaterial));
 
+  // The two chasing jets (C10), mirrored about the plane's axis.
+  const chaser = models["plane.chaser"];
+  if (chaser && $("#chasers").checked) {
+    const box = new THREE.Box3().setFromObject(chaser);
+    const y = poseY(grid, "ground") + grid.chaserHeight - (box.min.y + box.max.y) / 2;
+    for (const side of [-1, 1]) {
+      const jet = chaser.clone();
+      jet.position.set(laneX(grid, 1) + side * grid.chaserSide, y, -grid.chaserBack);
+      world.add(jet);
+    }
+  }
+
   // Obstacles every `spacing` metres, and the cells they block.
   const frames = [0];
   const report = [];
@@ -284,6 +308,11 @@ function setScenery(visible) {
   layout();
 }
 $("#scenery").addEventListener("change", layout);
+$("#chasers").checked = sessionStorage.getItem(CHASERS_KEY) !== "off";
+$("#chasers").addEventListener("change", () => {
+  sessionStorage.setItem(CHASERS_KEY, $("#chasers").checked ? "on" : "off");
+  layout();
+});
 $("#boxes").addEventListener("change", layout);
 $("#camera").addEventListener("click", () => {
   setScenery(true);
@@ -318,7 +347,7 @@ async function main() {
   const catalog = await loadCatalog();
   const variants = new Map(catalog.assets.flatMap((entry) => entry.variants.map((v) => [v.silhouette, v])));
   const files = new Map([...variants].map(([name, v]) => [name, v.file]));
-  const wanted = new Set(["plane.airliner", ...SECTION.map((s) => s.silhouette), ...SCENERY]);
+  const wanted = new Set(["plane.airliner", "plane.chaser", ...SECTION.map((s) => s.silhouette), ...SCENERY]);
   const missing = [...wanted].filter((name) => !files.has(name));
   if (missing.length) $("#status").textContent = `Absents du catalogue : ${missing.join(", ")}`;
   const loaded = await Promise.all([...wanted].filter((n) => files.has(n)).map(async (name) => {
