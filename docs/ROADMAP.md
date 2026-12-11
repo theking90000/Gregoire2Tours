@@ -484,7 +484,10 @@ sensation de vitesse (FOV qui s'élargit, lignes de vent), retours visuels sur c
 action.
 **Explosion au crash, prioritaire** (demandé par l'utilisateur pendant C06 : l'avion
 qui pique du nez « vraiment nul ») : éclair, boule de feu, débris, l'avion disparaît ;
-caméra qui secoue au crash (figée aujourd'hui).
+caméra qui secoue au crash (figée aujourd'hui). **Rappelé pendant C10 (2026-12-12)** :
+retirer la plongée et l'inclinaison de l'avion au crash de face ; l'avion explose
+(animation, particules). La capture par les jets (fin « deux heurts ») n'est pas
+concernée.
 **Avion vivant** (demandé par l'utilisateur à la fin de C05) : l'avion « gigote » en
 vol comme un coureur qui court (roulis, tangage, houle, vibrations), dans la vue
 seulement.
