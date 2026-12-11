@@ -50,7 +50,7 @@ En bas de page, le **nuancier** montre les couleurs du jeu avec leur nom.
 Le lien **Vue couloirs** (en haut) montre l'avion sur la grille de vol (3 couloirs et
 ses hauteurs) et les obstacles du monde des cimes à l'endroit où il faudra les éviter.
 La case **Jets de chasse** y montre les deux jets de part et d'autre de l'avion, avec
-leurs curseurs (écart sur le côté, retrait, hauteur).
+leurs curseurs (écart sur le côté, retrait, hauteur) et le choix de leur livrée.
 
 Le lien **Vue des cimes** montre les modèles du monde des cimes (C07) en situation :
 l'avion qui vole au-dessus des toits, un petit parcours d'obstacles, les tours de décor

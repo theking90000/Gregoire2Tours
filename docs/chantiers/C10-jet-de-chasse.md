@@ -90,36 +90,56 @@ Validées par l'utilisateur le 2026-12-11.
 10. **Id `plane.chaser`, catégorie `plane`, non indispensable** (T1, *à confirmer par
     l'utilisateur*) : il n'apparaît qu'après un premier heurt, il se télécharge donc
     après le premier écran (8,5 Ko). Les garde-fous des avions s'appliquent.
+11. **Livrée sobre, sans rouge** (retour de l'utilisateur sur T1, 2026-12-11 : le rouge
+    vif « pas beau »). Trois livrées à comparer, variantes de `plane.chaser` : **a**
+    gris acier, bouts des dérives et des ailes ambre doux ; **b** gris-bleu bicolore,
+    ventre et bouts pâles, verrière fumée ; **c** mat sombre, bouts acier, verrière
+    dorée. *À choisir par l'utilisateur* ; proposé : **a** (lisible sur les tours
+    grises, l'ambre rappelle celui des grues et passerelles, sombre sans être noir ; b
+    se rapproche du blanc-gris de l'avion de ligne, c se perd sur les tours sombres).
+    Une seule restera ; les rôles de palette des deux autres partiront avec elles.
+12. **Jets rapprochés de l'avion** (retour de l'utilisateur, 2026-12-11) : dans la vue
+    couloirs, 24 m sur le côté, 15 m en retrait, 6 m au-dessus (d'un centre à
+    l'autre). Aucun contact : le point le plus proche est à 5,1 m (bout de l'aile de
+    l'avion de ligne sous l'aile du jet) ; vus de derrière, les jets passent devant
+    les bouts d'ailes de l'avion. En portrait, les deux jets restent dans l'image.
+    Position en jeu à régler en T3.
 
 ## Interfaces
 
 - **Modèle** (T1) : `plane.chaser` dans `tools/assets/models.mjs` (catégorie `plane`,
-  `essential: false`, `biomes: ["*"]`, pas de `collision` : décision 5), fichier
-  `assets/models/plane-chaser.glb`, 342 triangles, 16,1 × 7,0 × 26,0 m (largeur ×
-  hauteur × longueur), nez vers +z, posé sur y = 0 comme tout modèle. Rangé après
-  `scenery.sign` : `tests/assets/library_tests.cpp` suppose que le panneau est le
-  premier modèle téléchargé en arrière-plan.
+  `essential: false`, `biomes: ["*"]`, pas de `collision` : décision 5), trois
+  variantes de livrée a, b, c (décision 11) : fichiers
+  `assets/models/plane-chaser-{a,b,c}.glb`, silhouettes `plane.chaser.a` … ; 334
+  triangles, 16,1 × 7,0 × 26,0 m (largeur × hauteur × longueur), nez vers +z, posé
+  sur y = 0 comme tout modèle. Rangé après `scenery.sign` :
+  `tests/assets/library_tests.cpp` suppose que le panneau est le premier modèle
+  téléchargé en arrière-plan.
 - **Famille** `fighter-jet` (`tools/assets/families/fighter-jet.mjs`) : fuselage à
-  arêtes vives (`loft`), verrière, entrées d'air, ailes en flèche et empennages
-  horizontaux, deux dérives inclinées vers l'extérieur, deux tuyères. Dessiné à
-  environ 21 m puis mis à l'échelle. Réglages (`DEFAULTS`) : `length` (26 m),
-  `finCant` (22°), `body`, `dark`, `accent`, `canopy` (rôles de la palette).
-- **Palette** (groupe `planes`, « Avions » dans le nuancier) : `chaser` #4F5862 (peau
-  gris acier), `chaser.dark` #2E343B (entrées d'air, tuyères, arrière du fuselage),
-  `chaser.accent` #FF4A3D (rouge vif : haut des dérives, bande sur le dos, bouts
-  d'ailes, là où la caméra, derrière et au-dessus, les voit), `chaser.canopy` #9FC6E0
-  (verrière claire, lisible sur la peau sombre). Livrée inventée, sans cocarde ni
-  marquage.
+  arêtes vives (`loft`), verrière, entrées d'air (conduits à bouche sombre), ailes en
+  flèche et empennages horizontaux, deux dérives inclinées vers l'extérieur, deux
+  tuyères. Dessiné à environ 21 m puis mis à l'échelle. Réglages (`DEFAULTS`) :
+  `length` (26 m), `finCant` (22°), et les couleurs (rôles de la palette) `body`
+  (dessus et flancs), `belly` (dessous du fuselage et des ailes : bicolore si
+  différent), `dark` (bouches, tuyères), `accent` (haut des dérives, bouts d'ailes),
+  `stripe` (dos entre verrière et dérives ; le rôle de `body` : pas de bande),
+  `canopy`.
+- **Palette** (groupe `planes`, « Avions » dans le nuancier) : `chaser` #5C6672 (gris
+  acier), `chaser.dark` #2E343B, `chaser.canopy` #9FC6E0 ; livrée a : `chaser.amber`
+  #E8B54D ; livrée b : `chaser.blue` #9AACC0, `chaser.pale` #DDE4EB, `chaser.smoke`
+  #46546A ; livrée c : `chaser.matte` #3C424A, `chaser.gold` #D9AE5C. Le rouge
+  `chaser.accent` de la première version est retiré. Livrées inventées, sans cocarde
+  ni marquage.
 - **Bibliothèque** : nouvelle forme `loft(sections, { color, back, front })`
   (`modeling/shapes.mjs`) : sections `{ z, points: [[x, y], …] }` vues de face, de
   l'arrière vers l'avant, même nombre de points ; une section réduite à un point ferme
   en pointe ; `color` peut être une fonction (côté, tranche) → rôle, comme `lathe`.
 - **Vue couloirs** (`tools/gallery/lanes.js`) : case « Jets de chasse (après un
-  heurt) », cochée par défaut, gardée au rechargement ; curseurs « Jets : écart sur le
-  côté » (défaut : l'écart entre couloirs, 46 m), « Jets : retrait » (30 m, du centre
-  de l'avion au centre du jet), « Jets : au-dessus de l'avion » (12 m), gardés comme
-  les autres et remis par « Valeurs proposées ». Vue seulement : la position en jeu
-  se règle en T3.
+  heurt) », cochée par défaut, et liste « Livrée des jets » (a, b, c), gardées au
+  rechargement ; curseurs « Jets : écart sur le côté » (24 m), « Jets : retrait »
+  (15 m, du centre de l'avion au centre du jet), « Jets : au-dessus de l'avion »
+  (6 m), gardés comme les autres et remis par « Valeurs proposées ». Vue seulement :
+  la position en jeu se règle en T3.
 
 ## Tâches
 
@@ -180,3 +200,11 @@ Validées par l'utilisateur le 2026-12-11.
   que trois groupes (`planes` ajouté) ; en portrait, aux valeurs par défaut (46 m sur
   le côté), les jets sortent presque de l'image de la vue couloirs (à 30 m, ils
   entrent) : à régler en T3 (risque déjà noté).
+- 2026-12-11 — **T1 reprise** après les retours de l'utilisateur (rouge « pas beau »,
+  jets trop loin) : trois livrées sobres en variantes (décision 11), réglages `belly`
+  et `stripe` dans la famille, entrées d'air redessinées (conduit qui sort du flanc,
+  bouche sombre, au lieu d'une boîte posée) ; jets rapprochés dans la vue couloirs,
+  24 / 15 / 6 m (décision 12, aucun contact : 5,1 m au plus près) ; liste de livrée
+  dans la vue. Ancien fichier `plane-chaser.glb` retiré (remplacé par les trois
+  variantes ; `just assets` ne supprime pas un fichier devenu inutile). Reste : le
+  choix de la livrée (puis retirer les deux autres et leurs rôles), la pause ⏸.
