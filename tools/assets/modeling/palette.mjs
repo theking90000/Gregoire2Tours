@@ -55,6 +55,9 @@ export const PALETTE = {
   trunk: { hex: "#A8835F", group: "scenery", note: "trunks, wood" },
   water: { hex: "#94D3E3", group: "scenery", note: "water, pools" },
   ground: { hex: "#DCD5C6", group: "scenery", note: "pavement, plinths" },
+  // C16 T3: the sky's low-poly clouds; the light of the ambiance tints them.
+  cloud: { hex: "#F7F8FA", group: "scenery", note: "clouds: the sunlit puffs" },
+  "cloud.shade": { hex: "#D5DCE6", group: "scenery", note: "clouds: flat bases, lower bands" },
 };
 
 const srgbToLinear = (c) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));

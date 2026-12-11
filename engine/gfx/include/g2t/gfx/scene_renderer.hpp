@@ -29,16 +29,25 @@ struct Sky {
     Color horizon{0.62f, 0.76f, 0.90f};
     Color zenith{0.25f, 0.45f, 0.78f};
     f32   gradient = 0.6f; // exponent: lower keeps the pale band thinner
+    // The sun in the sky (C16 T3), towards Lighting::sun_direction: a disc
+    // (`sun_radius` radians; 0: none) and a glow around it, over the sky and
+    // the fog, down to a third at `halo_spread` radians.
+    Color sun_disc{0.0f, 0.0f, 0.0f};
+    f32   sun_radius = 0.0f;
+    Color halo{0.0f, 0.0f, 0.0f};
+    f32   halo_spread = 0.2f;
 };
 
 // Height fog (C07, decision 14): thicker and thicker downwards, from `top`
-// to `bottom`, where it is `amount` (1: opaque); the colour of the sky at
-// the horizon. Heights relative to the camera, like everything the GPU
-// sees (the view subtracts the eye's height). An amount of 0 turns it off.
+// to `bottom`, where it is `amount` (1: opaque); in its own colour, which
+// the sky shows below the horizon as a sea of mist at `bottom` (C16 T3). Heights relative to the
+// camera, like everything the GPU sees (the view subtracts the eye's height). An amount of 0 turns
+// it off.
 struct HeightFog {
-    f32 top    = 0.0f;
-    f32 bottom = -1.0f; // below top
-    f32 amount = 0.0f;
+    f32   top    = 0.0f;
+    f32   bottom = -1.0f; // below top: also the level of the sea of mist under the world
+    f32   amount = 0.0f;
+    Color color{0.62f, 0.76f, 0.90f}; // the mist's (C16 T3), seen below the horizon
 };
 
 // Distance fog, in metres from the camera. Total at `end`, which is also

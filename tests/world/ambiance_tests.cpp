@@ -25,9 +25,11 @@ std::string ambiance_json(std::string_view sun = kSun, std::string_view extra = 
             "skyAmbient": { "color": "#F3F7FF", "intensity": 0.56 },
             "groundAmbient": { "color": "#FFF9F0", "intensity": 0.4 },
             "exposure": 1.0 },
-        "sky": { "horizon": "#DDE8F0", "zenith": "#8DB4DE", "gradient": 0.6 },
+        "sky": { "horizon": "#DDE8F0", "zenith": "#8DB4DE", "gradient": 0.6,
+                 "sun": { "color": "#FFE2B0", "intensity": 2, "size": 2.5 },
+                 "halo": { "color": "#FFB070", "intensity": 0.4, "spread": 20 } },
         "fog": { "start": 450, "end": 1400 },
-        "heightFog": { "top": -30, "aboveCut": 30, "amount": 1 })" +
+        "heightFog": { "top": -30, "aboveCut": 30, "amount": 1, "color": "#C0D0E0" })" +
            std::string(extra) + "}";
 }
 
@@ -59,6 +61,12 @@ TEST_CASE("ambiance: the file sets the light, the sky and the fogs") {
     CHECK(ambiance->height_fog_top == -30.0f);
     CHECK(ambiance->height_fog_above_cut == 30.0f);
     CHECK(ambiance->height_fog_amount == 1.0f);
+    // C16 T3: the sun in the sky, the sea of mist.
+    CHECK(ambiance->sun_disc.color == 0xFFE2B0u);
+    CHECK(ambiance->sun_size == doctest::Approx(2.5f));
+    CHECK(ambiance->halo.intensity == doctest::Approx(0.4f));
+    CHECK(ambiance->halo_spread == doctest::Approx(20.0f));
+    CHECK(ambiance->mist == 0xC0D0E0u);
 }
 
 TEST_CASE("ambiance: cimes-original.json keeps the light the peaks had before C16") {
@@ -112,8 +120,11 @@ TEST_CASE("ambiance: a mistake in the file is a readable error") {
           "cimes.json: light.sun: unknown key \"glow\"");
     CHECK(error(ambiance_json(R"({ "color": "#FFFBF4" })")) ==
           "cimes.json: light.sun: intensity is missing");
-    CHECK(error(ambiance_json(kSun, R"(, "clouds": 3)")) ==
-          "cimes.json: the file: unknown key \"clouds\"");
+    CHECK(error(ambiance_json(kSun, R"(, "rain": 3)")) ==
+          "cimes.json: the file: unknown key \"rain\"");
+    std::string halo = ambiance_json();
+    halo.replace(halo.find(R"("spread": 20)"), 12, R"("spread": 0)");
+    CHECK(error(halo) == "cimes.json: sky.halo: spread: 0 is out of range [1, 90]");
     std::string backwards = ambiance_json();
     backwards.replace(backwards.find(R"("start": 450)"), 12, R"("start": 1500)");
     CHECK(error(backwards) == "cimes.json: fog: start (1500) must be before end (1400)");

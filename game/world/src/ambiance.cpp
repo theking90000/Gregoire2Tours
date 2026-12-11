@@ -119,15 +119,42 @@ read_light(Reader& reader, const yyjson_val* object, std::string_view where, std
     return true;
 }
 
+// A light with an angle: { "color": "#RRGGBB", "intensity": 1, "<angle>": 2 }
+// (degrees, in [min_angle, 90]).
+[[nodiscard]] bool read_glow(Reader& reader, const yyjson_val* object, std::string_view key,
+                             std::string_view angle_key, f64 min_angle, AmbianceLight& light,
+                             f32& angle) {
+    const yyjson_val* value = reader.field(object, "sky", key);
+    if (value == nullptr) {
+        return false;
+    }
+    const std::string at = std::format("sky.{}", key);
+    if (!reader.only(value, at, {"color", "intensity", angle_key})) {
+        return false;
+    }
+    const std::optional<u32> color     = read_color(reader, value, at, "color");
+    const std::optional<f32> intensity = reader.number(value, at, "intensity", 0.0, kMaxIntensity);
+    const std::optional<f32> degrees   = reader.number(value, at, angle_key, min_angle, 90.0);
+    if (!color || !intensity || !degrees) {
+        return false;
+    }
+    light = {.color = *color, .intensity = *intensity};
+    angle = *degrees;
+    return true;
+}
+
 [[nodiscard]] bool read_sky(Reader& reader, const yyjson_val* root, Ambiance& ambiance) {
     const yyjson_val* sky = reader.field(root, "the file", "sky");
-    if (sky == nullptr || !reader.only(sky, "sky", {"horizon", "zenith", "gradient"})) {
+    if (sky == nullptr ||
+        !reader.only(sky, "sky", {"horizon", "zenith", "gradient", "sun", "halo"})) {
         return false;
     }
     const auto horizon  = read_color(reader, sky, "sky", "horizon");
     const auto zenith   = read_color(reader, sky, "sky", "zenith");
     const auto gradient = reader.number(sky, "sky", "gradient", 0.05, 8.0);
-    if (!horizon || !zenith || !gradient) {
+    if (!horizon || !zenith || !gradient ||
+        !read_glow(reader, sky, "sun", "size", 0.0, ambiance.sun_disc, ambiance.sun_size) ||
+        !read_glow(reader, sky, "halo", "spread", 1.0, ambiance.halo, ambiance.halo_spread)) {
         return false;
     }
     ambiance.horizon  = *horizon;
@@ -150,15 +177,18 @@ read_light(Reader& reader, const yyjson_val* object, std::string_view where, std
         return reader.fail("fog", "start ({}) must be before end ({})", *start, *end);
     }
     const yyjson_val* height = reader.field(root, "the file", "heightFog");
-    if (height == nullptr || !reader.only(height, "heightFog", {"top", "aboveCut", "amount"})) {
+    if (height == nullptr ||
+        !reader.only(height, "heightFog", {"top", "aboveCut", "amount", "color"})) {
         return false;
     }
     const auto top       = reader.number(height, "heightFog", "top", -1000.0, 100.0);
     const auto above_cut = reader.number(height, "heightFog", "aboveCut", 0.0, 1000.0);
     const auto amount    = reader.number(height, "heightFog", "amount", 0.0, 1.0);
-    if (!top || !above_cut || !amount) {
+    const auto color     = read_color(reader, height, "heightFog", "color");
+    if (!top || !above_cut || !amount || !color) {
         return false;
     }
+    ambiance.mist                 = *color;
     ambiance.fog_start            = *start;
     ambiance.fog_end              = *end;
     ambiance.height_fog_top       = *top;

@@ -41,6 +41,13 @@ struct Ambiance {
     u32 horizon  = 0xFFFFFF;
     u32 zenith   = 0xFFFFFF;
     f32 gradient = 1.0f;
+    // The sun in the sky (C16 T3), towards `sun_direction`: a disc of
+    // `sun_size` degrees (radius; 0: none) and a glow around it that falls
+    // to a third at `halo_spread` degrees, over the sky and the fog.
+    AmbianceLight sun_disc{.color = 0xFFFFFF, .intensity = 0.0f};
+    f32           sun_size = 0.0f;
+    AmbianceLight halo{.color = 0xFFFFFF, .intensity = 0.0f};
+    f32           halo_spread = 10.0f;
 
     // The distance fog (gfx::Fog), metres from the camera: total at
     // `fog_end`, which is also how far the world is drawn.
@@ -54,6 +61,9 @@ struct Ambiance {
     f32 height_fog_top       = -30.0f;
     f32 height_fog_above_cut = 30.0f;
     f32 height_fog_amount    = 1.0f;
+    // Its colour, the sea of mist's (C16 T3): seen below the horizon,
+    // between the towers.
+    u32 mist = 0xFFFFFF;
 };
 
 // Reads a biome's ambiance file. Everything is checked (keys, ranges,

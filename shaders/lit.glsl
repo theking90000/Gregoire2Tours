@@ -29,13 +29,39 @@ layout(binding = 1) uniform lighting {
                          // y: the height fog's top (camera-relative, in fog lengths),
                          // z: 1 / its depth (in fog lengths), w: its amount at the bottom
     vec4 grading;        // x: exposure
+    vec4 mist;           // rgb: the height fog's colour, the sea of mist (C16 T3);
+                         // w: the sea's level (camera-relative, in fog lengths, < 0)
+    vec4 sun_disc;       // rgb: the sun's disc in the sky; w: cos of its radius (> 1: none)
+    vec4 sun_halo;       // rgb: the glow around it; w: its sharpness (an exponent)
 };
 
-// The colour of the sky in a direction: horizon colour at and below the
-// horizon, towards the zenith colour as the direction rises.
+// The gradient of the sky above the horizon: horizon colour at the
+// horizon, towards the zenith colour as the direction rises. The exponent
+// is applied from a little below the horizon: its slope stays finite there,
+// no line along the horizon even with a low exponent.
+vec3 sky_gradient(float up) {
+    const float lift = 0.03;
+    float g = zenith_color.w;
+    float base = pow(lift, g);
+    float height = (pow(clamp(up, 0.0, 1.0) + lift, g) - base) / (pow(1.0 + lift, g) - base);
+    return mix(horizon_color.rgb, zenith_color.rgb, clamp(height, 0.0, 1.0));
+}
+
+// What lies behind everything in a direction (C16 T3): the sky above the
+// horizon; below it, the sea of mist the towers rise from, the mist's
+// colour near, the horizon's far away (a ray reaching the sea at the fog's
+// end); and the sun's glow over both. The fog fades every object into this:
+// no seam between the world and its background.
 vec3 sky_color(vec3 direction) {
-    float height = pow(clamp(direction.y, 0.0, 1.0), zenith_color.w);
-    return mix(horizon_color.rgb, zenith_color.rgb, height);
+    vec3 color;
+    if (direction.y >= 0.0) {
+        color = sky_gradient(direction.y);
+    } else {
+        float reach = mist.w / min(direction.y, -1e-4); // the sea's distance, in fog lengths
+        color = mix(mist.rgb, horizon_color.rgb, smoothstep(0.0, 1.0, reach));
+    }
+    float facing = max(dot(direction, sun_direction.xyz), 0.0);
+    return color + sun_halo.rgb * pow(facing, sun_halo.w);
 }
 
 // Light reaching a face with the unit normal `n`, times its colour.
@@ -50,12 +76,16 @@ vec3 shade(vec3 albedo, vec3 n) {
 }
 
 // Exposure, then the exact sRGB encoding (IEC 61966-2-1): the one and only
-// conversion from linear light to screen values.
-vec3 encode_output(vec3 linear) {
+// conversion from linear light to screen values. Then half a step of noise
+// (interleaved gradient noise, per pixel): the 8-bit screen would show the
+// sky's soft gradients as bands.
+vec3 encode_output(vec3 linear, vec2 pixel) {
     vec3 c = clamp(linear * grading.x, 0.0, 1.0);
     vec3 low = c * 12.92;
     vec3 high = 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055;
-    return mix(low, high, step(vec3(0.0031308), c));
+    vec3 encoded = mix(low, high, step(vec3(0.0031308), c));
+    float noise = fract(52.9829189 * fract(dot(pixel, vec2(0.06711056, 0.00583715))));
+    return encoded + (noise - 0.5) / 255.0;
 }
 @end
 
@@ -100,16 +130,16 @@ out vec4 frag_color;
 
 void main() {
     vec3 color = shade(albedo, normalize(face_normal));
-    // Height fog (C07): the horizon's colour, thicker downwards from its
-    // top, hiding the foot of the towers.
+    // Height fog (C07): the mist's colour, thicker downwards from its top,
+    // hiding the foot of the towers in the sea of mist.
     float below = clamp((fog.y - relative.y) * fog.z, 0.0, 1.0);
-    color = mix(color, horizon_color.rgb, fog.w * smoothstep(0.0, 1.0, below));
+    color = mix(color, mist.rgb, fog.w * smoothstep(0.0, 1.0, below));
     // Fog: the colour of the sky behind the fragment, reached at the fog's
     // end (where the far plane is: nothing pops in or out of view).
     float fog_distance = length(relative);
     vec3 direction = relative / max(fog_distance, 1e-4);
     color = mix(color, sky_color(direction), smoothstep(fog.x, 1.0, fog_distance));
-    frag_color = vec4(encode_output(color), 1.0);
+    frag_color = vec4(encode_output(color, gl_FragCoord.xy), 1.0);
 }
 @end
 
@@ -148,7 +178,13 @@ in vec3 direction;
 out vec4 frag_color;
 
 void main() {
-    frag_color = vec4(encode_output(sky_color(normalize(direction))), 1.0);
+    vec3 d = normalize(direction);
+    vec3 color = sky_color(d);
+    // The sun's disc, its edge smoothed over about a pixel.
+    float facing = dot(d, sun_direction.xyz);
+    float edge = max(fwidth(facing), 1e-5);
+    color = mix(color, sun_disc.rgb, smoothstep(sun_disc.w - edge, sun_disc.w + edge, facing));
+    frag_color = vec4(encode_output(color, gl_FragCoord.xy), 1.0);
 }
 @end
 

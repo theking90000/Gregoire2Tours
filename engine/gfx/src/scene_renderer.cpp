@@ -12,7 +12,7 @@ namespace g2t::gfx {
 
 namespace {
 
-static_assert(sizeof(lighting_t) == 8 * sizeof(Vec4), "lighting block: vec4s only (std140)");
+static_assert(sizeof(lighting_t) == 11 * sizeof(Vec4), "lighting block: vec4s only (std140)");
 static_assert(sizeof(frame_t) == sizeof(Mat4) + sizeof(Vec4));
 static_assert(sizeof(sky_frame_t) == 4 * sizeof(Vec4));
 
@@ -22,6 +22,13 @@ static_assert(sizeof(sky_frame_t) == 4 * sizeof(Vec4));
 
 [[nodiscard]] constexpr Vec4 xyz(Vec3 v, f32 w = 0.0f) noexcept {
     return {v.x, v.y, v.z, w};
+}
+
+// The exponent n of the sun's glow, pow(cos(angle), n): a third of it left
+// at `spread` radians.
+[[nodiscard]] f32 halo_sharpness(f32 spread) noexcept {
+    const f32 c = std::cos(clamp(spread, 0.01f, 1.5f));
+    return std::log(3.0f) / -std::log(c);
 }
 
 [[nodiscard]] lighting_t lighting_block(const FrameParams& frame) noexcept {
@@ -46,6 +53,11 @@ static_assert(sizeof(sky_frame_t) == 4 * sizeof(Vec4));
                 height.amount,
             },
         .grading = {light.exposure, 0.0f, 0.0f, 0.0f},
+        .mist    = rgb(height.color, std::fmin(height.bottom, -1.0f) / frame.fog.end),
+        // A disc's edge: the cosine of its radius (none: never reached).
+        .sun_disc = rgb(frame.sky.sun_disc,
+                        frame.sky.sun_radius > 0.0f ? std::cos(frame.sky.sun_radius) : 2.0f),
+        .sun_halo = rgb(frame.sky.halo, halo_sharpness(frame.sky.halo_spread)),
     };
 }
 

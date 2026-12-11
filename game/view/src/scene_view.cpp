@@ -40,9 +40,13 @@ void SceneView::set_ambiance(const world::Ambiance& ambiance) noexcept {
         .exposure       = ambiance.exposure,
     };
     frame_.sky = {
-        .horizon  = gfx::srgb(ambiance.horizon),
-        .zenith   = gfx::srgb(ambiance.zenith),
-        .gradient = ambiance.gradient,
+        .horizon     = gfx::srgb(ambiance.horizon),
+        .zenith      = gfx::srgb(ambiance.zenith),
+        .gradient    = ambiance.gradient,
+        .sun_disc    = light_color(ambiance.sun_disc),
+        .sun_radius  = radians(ambiance.sun_size),
+        .halo        = light_color(ambiance.halo),
+        .halo_spread = radians(ambiance.halo_spread),
     };
     // The height fog: per frame, it follows the eye.
     frame_.fog = {.start = ambiance.fog_start, .end = ambiance.fog_end, .height = {}};
@@ -141,6 +145,7 @@ void SceneView::render(const sim::Simulation& simulation, anim::StateBlend blend
         .top    = top - eye_y,
         .bottom = bottom - eye_y,
         .amount = ambiance_.height_fog_amount,
+        .color  = gfx::srgb(ambiance_.mist),
     };
 
     if (const ModelRef model = models_.find(kPlaneModel); model.mesh != gfx::kNoMesh) {

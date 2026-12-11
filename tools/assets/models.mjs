@@ -301,3 +301,29 @@ export const MODELS = [
     })),
   },
 ];
+
+/**
+ * Models kept in the workshop but out of the game (not built, not in the
+ * catalog, never downloaded): the user's choice, kept to be brought back by
+ * moving the entry into MODELS.
+ *
+ * - scenery.cloud (C16 T3): low-poly cumulus of the family `cloud`. Shelved on
+ *   2026-12-11, the user preferring no clouds (they read badly in the game:
+ *   flat saucers seen edge-on, cut by the screen's edge, one below the
+ *   plane among the obstacles).
+ */
+export const SHELVED = [
+  {
+    id: "scenery.cloud",
+    category: "scenery",
+    essential: false,
+    biomes: ["*"],
+    family: "cloud",
+    variants: [
+      { name: "a", params: { seed: 1 } },
+      { name: "b", params: { seed: 2, width: 54, depth: 30, height: 26, puffs: 7 } },
+      { name: "c", params: { seed: 3, width: 36, depth: 30, height: 32, puffs: 4 } },
+      { name: "d", params: { seed: 4, width: 54, depth: 40, height: 18, puffs: 8 } },
+    ],
+  },
+];

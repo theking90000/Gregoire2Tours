@@ -9,7 +9,11 @@
     "groundAmbient": { "color": "#E6E8F2", "intensity": 0.22 },
     "exposure": 1.0
   },
-  "sky": { "horizon": "#E2F0FA", "zenith": "#3F86E0", "gradient": 0.85 },
+  "sky": {
+    "horizon": "#E2F0FA", "zenith": "#3F86E0", "gradient": 0.85,
+    "sun": { "color": "#FFF6E0", "intensity": 2.0, "size": 2.2 },
+    "halo": { "color": "#FFE6B8", "intensity": 0.25, "spread": 12 }
+  },
   "fog": { "start": 650, "end": 1700 },
-  "heightFog": { "top": -45, "aboveCut": 30, "amount": 0.95 }
+  "heightFog": { "top": -45, "aboveCut": 30, "amount": 0.95, "color": "#BCD0E4" }
 }

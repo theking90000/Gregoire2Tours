@@ -88,7 +88,9 @@ recommandation.
    textures (façades, ImageGen) ne viennent que si un vrai besoin apparaît à la
    pause 2. *Recommandation : d'accord ; on les ajoute dans un chantier à part si
    l'image le demande.*
-7. **Nuages : en modèles low-poly, pas en images.** Faits avec l'atelier (C22), dans
+7. ~~**Nuages : en modèles low-poly, pas en images.**~~ **Remplacée le 2026-12-11 :
+   pas de nuages** (choix de l'utilisateur, ils s'affichaient mal ; voir le journal).
+   Texte d'origine : **Nuages : en modèles low-poly, pas en images.** Faits avec l'atelier (C22), dans
    le même style que le reste, sans texture ni transparence (moins cher sur
    téléphone). *Recommandation : d'accord.*
 8. **Les obstacles d'abord.** Toute retouche de couleur ou de lumière est jugée sur la
@@ -206,6 +208,9 @@ pas sans son ambiance.
 | `heightFog.top` | haut du brouillard en hauteur, en mètres (plancher de vol à 0) | −1000 à 100 |
 | `heightFog.aboveCut` | il est total (`amount`) à tant de mètres au-dessus de la coupe des tours (`Heights::cut`) | 0 à 1000 |
 | `heightFog.amount` | opacité en bas (0 : éteint, 1 : opaque) | 0 à 1 |
+| `sky.sun` (T3) | `{ "color", "intensity", "size" }` : le **disque du soleil** dans le ciel, vers `light.sunDirection` ; `size` = rayon en degrés (0 : pas de disque) ; dessiné par le ciel seulement (derrière tout) | intensité 0 à 8, taille 0 à 90 |
+| `sky.halo` (T3) | `{ "color", "intensity", "spread" }` : la **lueur** autour du soleil, ajoutée au ciel, à la mer de brume et donc au brouillard ; il en reste un tiers à `spread` degrés | spread 1 à 90 |
+| `heightFog.color` (T3) | couleur de la **brume** (brouillard en hauteur), et de la **mer de brume** vue sous l'horizon entre les tours ; avant T3, c'était `sky.horizon` | — |
 
 ```cpp
 // game/world/include/g2t/world/ambiance.hpp (données pures, couleurs sRGB 0xRRGGBB)
@@ -228,6 +233,36 @@ d'un niveau sur 255 à l'écran. Captures avant/après : identiques à l'œil ; 
 moyen mesuré (0,2 à 0,3 niveau sur 255 entre les captures les plus proches) est plus
 petit que l'écart entre deux captures du même build (la capture tombe à 3,02 s, pas
 exactement au même instant d'une fois à l'autre).
+
+### Le ciel (T3)
+
+- **Arrière-plan** (`sky_color()` de `shaders/lit.glsl`, partagé par le ciel et le
+  brouillard) : au-dessus de l'horizon, le dégradé ; en dessous, la **mer de brume**,
+  un plan virtuel au niveau où le brouillard en hauteur devient opaque
+  (`heightFog.aboveCut` au-dessus de la coupe), couleur `heightFog.color` de près,
+  `sky.horizon` là où un rayon l'atteint à la fin du brouillard ; la lueur du soleil
+  par-dessus. Plus de bande blanche sous l'horizon : la brume a sa couleur, et le
+  brouillard des tours et la mer de brume sont la même.
+- **Ligne d'horizon** avec `gradient` bas : l'exposant part d'un peu sous l'horizon
+  (pente finie) ; les **bandes** du dégradé (8 bits) sont cassées par un bruit d'un
+  demi-niveau par pixel dans `encode_output` (bandes visibles seulement sur les planches
+  réduites, pas sur les captures).
+- **Pas de nuages** (décision 7 remplacée) : la famille `cloud` de l'atelier
+  (`tools/assets/families/cloud.mjs`, rôles `cloud` et `cloud.shade` de la palette) et
+  son entrée `scenery.cloud` sont **mises de côté** dans `SHELVED` de
+  `tools/assets/models.mjs` : ni construites, ni au catalogue, ni téléchargées. Pour les
+  ramener : déplacer l'entrée dans `MODELS`, puis les semer dans la vue.
+- **Soleil visible** : seulement là où `sunDirection` le met dans le champ ; la caméra
+  regarde vers +z, champ vertical de 50° en paysage. D'où le soleil de `cimes-golden`
+  passé **devant à gauche**, bas (contre-jour doré ; *à confirmer par l'utilisateur*) ;
+  celui du matin reste derrière à droite (faces éclairées), le couvert n'a qu'une
+  lueur diffuse.
+
+- **Coût** (Mac, Metal, 2560×1440, MSAA ×4, temps GPU relevé par le HUD Metal,
+  `MTL_HUD_ENABLED=1 MTL_HUD_LOG_ENABLED=1`, médiane sur 20 s, `cimes-golden`) :
+  1,95 ms avant T3, 2,45 ms après (le ciel calcule la mer de brume, la lueur et le
+  disque sur chaque pixel du fond) ; images par seconde inchangées (60, plafond de
+  l'écran).
 
 ### L'option `--ambiance=` (T1, T2)
 
@@ -281,8 +316,8 @@ lecture, `["*"]` par défaut). Le chargement ne s'en sert pas encore : tout est 
   debug qui dit le biome et l'ambiance ; brume du ciel couvert repoussée pour que les
   obstacles se lisent aussi tôt que dans les autres. *(critère : trois seeds donnent
   les trois ambiances ; même seed, même ambiance ; tests)*
-- [ ] T3 — **Le ciel** : soleil, nuages low-poly (atelier), mer de brume en contrebas,
-  silhouettes d'horizon réglées. *(critère : captures en jeu ; fluidité inchangée au
+- [x] T3 — **Le ciel** : soleil, ~~nuages low-poly (atelier)~~ (retirés le 2026-12-11,
+  décision 7), mer de brume en contrebas, silhouettes d'horizon réglées. *(critère : captures en jeu ; fluidité inchangée au
   journal `--perf`)*
 - [ ] T4 — **Ombres** (décision 3) : ombre du soleil autour de l'avion, qualité
   réglable ; mesure sur téléphone ; ombre simple de secours si besoin.
@@ -372,3 +407,18 @@ lecture, `["*"]` par défaut). Le chargement ne s'en sert pas encore : tout est 
   biome → ambiances, avec plus tard des changements de biome en cours de partie
   (décision 10). Ajout de T2b. Suite lancée : T2b à T6, arrêt à la pause 2 (nouveau
   sous-agent : passage au code du rendu).
+- 2026-12-11 — **Nuages retirés** (choix de l'utilisateur, décision 7 remplacée), avant
+  le commit de T3. Ce qui n'allait pas à l'affichage, pour les suivants :
+  - vus de profil à hauteur de vol, des amas bas et plats (18 m de haut pour 50 m de
+    large) lisaient comme des **soucoupes** ; plus hauts, ils restaient de petits
+    objets isolés, sans rapport d'échelle avec les tours de 300 m ;
+  - semés au hasard à côté des couloirs, ils tombaient souvent **coupés par le bord de
+    l'écran** ou collés à une tour, et la plupart étaient cachés par la forêt de tours ;
+  - placés sous le plancher « partout », un grand nuage (base à −60 m, échelle 3,5)
+    **montait au ras de l'avion**, au milieu des obstacles : il faut borner le haut du
+    nuage (base + hauteur × échelle), pas sa base ;
+  - éclairés comme les tours (faces plates, ambiance et soleil), ils ne prenaient pas
+    la lumière d'un nuage (pas de diffusion) : blancs crayeux au matin, gris sales au
+    couvert.
+  Le modèle reste dans l'atelier, mis de côté (`SHELVED` de `tools/assets/models.mjs`) ;
+  la vue ne sème plus rien, les fichiers d'ambiance n'ont pas de clé `clouds`.
