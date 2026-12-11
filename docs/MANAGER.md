@@ -150,7 +150,9 @@ relayer.
 4. Quand l'utilisateur valide des décisions : les faire marquer comme validées
    (par le sous-agent repris, ou toi-même dans la fiche).
 5. Quand il valide le résultat final : statut `Terminé` (fiche + roadmap + journal),
-   commit, puis proposer le chantier suivant (méthode 1).
+   entrée de la nouvelle version dans `CHANGELOG.md` (pour le joueur, règle au §1 de
+   la roadmap), commit, étiquette `v0.N.0` sur ce commit (locale, pas de push sans
+   accord), puis proposer le chantier suivant (méthode 1).
 
 ## Règles
 
