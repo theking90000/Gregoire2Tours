@@ -47,6 +47,9 @@ option(G2T_SANITIZERS  "Build with AddressSanitizer + UBSan (native only)" OFF)
 if(G2T_SANITIZERS AND NOT EMSCRIPTEN)
     add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer)
     add_link_options(-fsanitize=address,undefined)
+    # -O1, as AddressSanitizer advises (C23): the same checks, tests about five
+    # times faster than -O0; the debugger may show some variables optimized out.
+    add_compile_options(-O1)
 endif()
 
 # Exceptions and RTTI are off everywhere (see AGENT.md §5).

@@ -10,8 +10,23 @@ target_compile_definitions(g2t_tests PRIVATE
     G2T_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data/"
     G2T_SOURCE_DIR="${PROJECT_SOURCE_DIR}/")
 
-add_test(NAME g2t_tests COMMAND g2t_tests)
+# The test cases are split into several ctest tests (cmake/DoctestCases.cmake,
+# read by ctest when it starts), so that `ctest -j` spreads them over every
+# core (C23): the slow files' cases one per process, the others by groups.
+# A file whose cases take seconds belongs in this list (`just test` waits for
+# the longest process).
+set(g2t_test_slow_files "*/world/feasibility_tests.cpp" "*/world/world_tests.cpp")
+set(g2t_test_group_size 24)
 # macOS leaves LeakSanitizer off by default: turn it on, a leak fails the tests.
+set(g2t_test_env "")
 if(G2T_SANITIZERS)
-    set_tests_properties(g2t_tests PROPERTIES ENVIRONMENT "ASAN_OPTIONS=detect_leaks=1")
+    set(g2t_test_env "ASAN_OPTIONS=detect_leaks=1")
 endif()
+file(GENERATE OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/g2t_tests_cases.cmake CONTENT
+"set(G2T_TEST_EXE [==[$<TARGET_FILE:g2t_tests>]==])
+set(G2T_TEST_ENV [==[${g2t_test_env}]==])
+set(G2T_TEST_SLOW_FILES [==[${g2t_test_slow_files}]==])
+set(G2T_TEST_GROUP_SIZE ${g2t_test_group_size})
+include([==[${PROJECT_SOURCE_DIR}/cmake/DoctestCases.cmake]==])
+")
+set_property(DIRECTORY APPEND PROPERTY TEST_INCLUDE_FILES ${CMAKE_CURRENT_BINARY_DIR}/g2t_tests_cases.cmake)

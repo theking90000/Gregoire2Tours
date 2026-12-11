@@ -11,6 +11,9 @@ export EMSCRIPTEN_ROOT := env("EMSCRIPTEN_ROOT", `em-config EMSCRIPTEN_ROOT 2>/d
 # or for every command with the G2T_WEB_BASE environment variable.
 web_base := env("G2T_WEB_BASE", "/greg/")
 
+# Parallel jobs for ctest and clang-tidy: the machine's cores (macOS, then Linux).
+jobs := `sysctl -n hw.ncpu 2>/dev/null || nproc`
+
 # Show the available commands
 default:
     @just --list
@@ -51,7 +54,7 @@ build base=web_base: web-deps (compile "web-webgpu" base) (compile "web-webgl2" 
 
 # Run the doctest suites, the asset tools' tests, then the world's validator (every segment, 100 seeds)
 test: (compile "native-debug") test-assets
-    ctest --preset native-debug
+    ctest --preset native-debug -j {{jobs}}
     just world-check --seeds 100 --report build/world/test-report.json
 
 # Launch the game a few seconds in native-debug (sokol's validation on) for every

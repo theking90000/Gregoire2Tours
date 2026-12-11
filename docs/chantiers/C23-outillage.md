@@ -32,6 +32,33 @@ chantier est fini :
 | `just fmt-check`, `just test-assets` | ≈ 1 s | — |
 | `just smoke` (C16) | 2 à 3 min | AGENT.md le demande avant chaque commit de rendu |
 
+### Détail (T1)
+
+- **Binaire de tests** : 346 cas, 102 707 assertions, 29 s lancé seul (`-O0`, ASan +
+  UBSan + LeakSanitizer). Deux fichiers font 90 % du temps :
+  `tests/world/feasibility_tests.cpp` (11 cas, 20,4 s) et
+  `tests/world/world_tests.cpp` (18 cas, 6,1 s) ; les 54 autres fichiers tiennent en
+  ≈ 2,5 s. Cas les plus lents : « the game's segments are read, and the first of each
+  family passes » 9,6 s, « each motif has a way through, replayed in the simulation »
+  5,1 s, « junctions keep the routes and the rhythm, over many seeds » 3,4 s, puis
+  1,6 s, 1,5 s, 1,3 s ; tous les autres sous la seconde.
+- **Coût d'un processus de test** : ≈ 0,06 s seul, mais ≈ 0,4 s de CPU (dont ≈ 0,25 s
+  pour LeakSanitizer à la sortie) quand dix démarrent ensemble. Un processus par cas
+  (346) coûte donc plus qu'il ne rapporte (essayé : 25 à 35 s).
+- **Niveau d'optimisation** : le même binaire en `-O1` (sanitizers gardés) passe les
+  346 cas en 5,9 s au lieu de 29 s (cas le plus lent : 1,5 s au lieu de 9,6 s).
+- **Petit changement** (un `.cpp` de `game/world` touché) : recompilation
+  native-debug 2,6 s + native-release 1,3 s.
+- **`world-check --pairs 0`** : 1,4 s pour 10 seeds, 2,1 s pour 30, 4,3 s pour 100
+  (les tronçons seuls : 1,1 s).
+- **clang-tidy** : 116 fichiers, 52 s en un processus ; `run-clang-tidy -j 10` (fourni
+  avec LLVM) : 17 s, mêmes avertissements. Le lint n'est **pas propre** aujourd'hui :
+  19 avertissements distincts (`readability-trailing-comma`, `bugprone-signed-bitwise`,
+  `bugprone-float-loop-counter`, `cppcoreguidelines-pro-bounds-pointer-arithmetic`)
+  dans `game/world`, `tests/world` et `tools/world-check` ; `WarningsAsErrors` est
+  vide, donc `just lint` ne fait jamais échouer.
+- `just test-assets` 0,5 s, `just fmt-check` 0,5 s.
+
 ## Périmètre
 
 **Dans le périmètre :**
@@ -74,16 +101,45 @@ Validées par l'utilisateur le 2026-12-11.
    vérification des paires ; un test compte le nombre de cas avant/après.
 4. **Les règles sont écrites là où les agents les lisent** (AGENT.md et le brief) :
    c'est la vraie cause des tâches d'une heure (tout relancé à chaque commit).
+5. **native-debug compile en `-O1`** (C23 T2, *à confirmer par l'utilisateur*) : le
+   parallélisme seul laisse `ctest` à ≈ 13 s (le cas le plus lent fait 9,6 s, et plus
+   quand tous les cœurs sont pris) : l'objectif de 15 s pour tout `just test` n'était
+   pas tenable. `-O1` est le niveau conseillé par AddressSanitizer : mêmes
+   sanitizers, mêmes vérifications, tests ≈ 5 fois plus rapides. Revers : dans un
+   débogueur, quelques variables apparaissent « optimized out » ; `just dev` tourne
+   plus vite. Pour revenir en arrière : retirer `add_compile_options(-O1)` du
+   `CMakeLists.txt` racine.
 
 ## Interfaces
 
-*(À remplir pendant le chantier.)*
+### Tests découpés pour `ctest -j` (T2)
+
+- `cmake/DoctestCases.cmake`, lu par `ctest` à chaque lancement (`TEST_INCLUDE_FILES`
+  de `tests/CMakeLists.txt`) : enregistre le binaire `g2t_tests` en **plusieurs tests
+  ctest**. Les cas des fichiers lents (`g2t_test_slow_files` dans
+  `tests/CMakeLists.txt` : `feasibility_tests.cpp`, `world_tests.cpp`) tournent un
+  par processus (`g2t_tests/feasibility_tests/009 <nom>`) ; les autres par groupes de
+  24 (`g2t_tests/001-024 from <premier nom>`). 43 tests ctest.
+- Un cas est choisi par son **rang** (`--order-by=file --first=N --last=N`, avec
+  `--source-file` / `--source-file-exclude`), jamais par son nom (les noms contiennent
+  `,` `;` `[`). Le script vérifie que les morceaux couvrent exactement le compte du
+  binaire, sinon `ctest` échoue au démarrage.
+- **Ajouter un fichier de tests lent** (des cas de plusieurs secondes) : l'ajouter à
+  `g2t_test_slow_files`. Sinon rien à faire : un nouveau cas est pris automatiquement.
+- `ctest -R feasibility` lance les cas dont le nom contient « feasibility ».
+- **Nombre de cas** : 346 avant, 346 après (vérifié : l'union des listes
+  `--list-test-cases` de chaque test ctest est exactement la liste du binaire, chaque
+  cas une fois). Les assertions passent de 102 707 à 102 771 : certains cas, lancés
+  seuls, font deux vérifications de plus (le chargement partagé des fichiers du monde,
+  refait dans chaque processus) ; aucune n'en fait moins.
+- `just test` lance `ctest -j <cœurs>` (`jobs` du justfile : `sysctl -n hw.ncpu`, sinon
+  `nproc`).
 
 ## Tâches
 
-- [ ] T1 — **Mesurer** : temps de chaque étape, et le détail du binaire de tests
+- [x] T1 — **Mesurer** : temps de chaque étape, et le détail du binaire de tests
   (suites les plus lentes). *(critère : tableau dans la fiche)*
-- [ ] T2 — **Tests en parallèle** : découper l'exécution des tests pour que `ctest`
+- [x] T2 — **Tests en parallèle** : découper l'exécution des tests pour que `ctest`
   les lance sur plusieurs cœurs, sans en perdre un. *(critère : même nombre de cas,
   temps divisé)*
 - [ ] T3 — **Trois niveaux** : `just test` rapide, `just world-check` complet à part,
