@@ -67,6 +67,19 @@ export const MODELS = [
     turn: 180,
     size: { height: 3.2 },
   },
+  {
+    // The chaser (C10, decision 8: one model per role): two of them flank the
+    // plane while one more bump would end the run. Invented (decision 4); no
+    // collision set: it touches nothing (decision 5), the game never tests it.
+    id: "plane.chaser",
+    category: "plane",
+    // Shown only after a first bump: streams in after the first screen. Listed
+    // after scenery.sign, which tests/assets/library_tests.cpp expects first
+    // among the streamed models.
+    essential: false,
+    biomes: ["*"],
+    family: "fighter-jet",
+  },
 
   /* ---------------------------------------------------------------------------
    * The world of peaks (C07, docs/chantiers/C07-monde.md, B8). Towers with no

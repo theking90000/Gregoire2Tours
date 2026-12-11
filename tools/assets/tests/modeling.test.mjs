@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  Mesh, PALETTE, beam, box, cylinder, dodgeArrow, extrude, lathe, linearColor, merge, prism, repeat, toArrays,
+  Mesh, PALETTE, beam, box, cylinder, dodgeArrow, extrude, lathe, linearColor, loft, merge, prism, repeat, toArrays,
 } from "../modeling/index.mjs";
 import { createIO, writeMesh } from "../modeling/glb.mjs";
 import { build as cimesTower } from "../families/cimes-tower.mjs";
@@ -119,7 +119,7 @@ describe("flat faces and colours", () => {
     for (const [role, { hex, group, note }] of Object.entries(PALETTE)) {
       expect(role).toMatch(/^[a-z]+(\.[a-z]+)?$/);
       expect(hex).toMatch(/^#[0-9A-F]{6}$/);
-      expect(["buildings", "obstacles", "scenery"]).toContain(group);
+      expect(["buildings", "obstacles", "scenery", "planes"]).toContain(group);
       expect(note.length).toBeGreaterThan(0);
     }
   });
@@ -185,6 +185,33 @@ describe("beam and lathe", () => {
   test("a lathe paints stripes", () => {
     const l = lathe([[1, 0], [1, 2]], { sides: 6, color: (k) => (k % 2 ? "obstacle" : "obstacle.white") });
     expect(new Set(l.triangles.map((t) => t.color))).toEqual(new Set(["obstacle", "obstacle.white"]));
+  });
+});
+
+describe("loft", () => {
+  const square = (z, h) => ({ z, points: [[-h, -h], [h, -h], [h, h], [-h, h]] });
+
+  test("two squares with both ends make a closed outward box", () => {
+    const l = loft([square(0, 1), square(3, 1)], { back: "metal", front: "metal" });
+    expect(closed(l)).toBe(true);
+    expect(volume(l)).toBeCloseTo(12, 6);
+    expect(l.triangleCount).toBe(12);
+  });
+
+  test("either turning order gives the same outward solid, and a point closes it", () => {
+    const nose = { z: 5, points: [[0, 0], [0, 0], [0, 0], [0, 0]] };
+    for (const turn of [(s) => s, (s) => ({ z: s.z, points: [...s.points].reverse() })]) {
+      const l = loft([square(0, 1), square(2, 1), nose].map(turn), { back: "metal" });
+      expect(closed(l)).toBe(true);
+      expect(volume(l)).toBeCloseTo(8 + 4 * 3 / 3, 6); // a box, then a pyramid
+    }
+  });
+
+  test("paints bands and refuses bad sections", () => {
+    const l = loft([square(0, 1), square(1, 1), square(2, 1)], { color: (k, j) => (j ? "obstacle" : "metal") });
+    expect(new Set(l.triangles.map((t) => t.color))).toEqual(new Set(["metal", "obstacle"]));
+    expect(() => loft([square(1, 1), square(0, 1)])).toThrow("increasing z");
+    expect(() => loft([square(0, 1), { z: 1, points: [[0, 0], [1, 0], [0, 1]] }])).toThrow("points");
   });
 });
 

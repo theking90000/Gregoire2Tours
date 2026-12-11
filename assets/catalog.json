@@ -43,6 +43,23 @@
       ]
     },
     {
+      "id": "plane.chaser",
+      "category": "plane",
+      "essential": false,
+      "biomes": ["*"],
+      "variants": [
+        {
+          "file": "models/plane-chaser.glb",
+          "silhouette": "plane.chaser",
+          "bounds": {
+            "min": [-8.039, 0, -13],
+            "max": [8.039, 6.962, 13]
+          },
+          "triangles": 342
+        }
+      ]
+    },
+    {
       "id": "tower.obstacle",
       "category": "building",
       "essential": true,

@@ -52,6 +52,15 @@ export const PALETTE = {
   // up: jump), the same everywhere, in relief on the model (modeling/dodge.mjs).
   dodge: { hex: "#3FF0FF", group: "obstacles", note: "dodge arrows: duck under, jump over" },
 
+  // C10 T1: the fighter jets that chase the plane after a bump. Dark steel,
+  // apart from the pastel city and the plane's polished metal, with one vivid
+  // colour seen from behind (fin tips, spine, wing tips). An invented scheme:
+  // no real air force's colours or markings.
+  chaser: { hex: "#4F5862", group: "planes", note: "fighter jet: steel grey skin" },
+  "chaser.dark": { hex: "#2E343B", group: "planes", note: "fighter jet: intakes, nozzles, panels" },
+  "chaser.accent": { hex: "#FF4A3D", group: "planes", note: "fighter jet: fin tips, spine and wing tips, vivid red" },
+  "chaser.canopy": { hex: "#9FC6E0", group: "planes", note: "fighter jet: light tinted canopy, readable on the dark skin" },
+
   // Scenery.
   foliage: { hex: "#A3D18F", group: "scenery", note: "trees, hedges" },
   "foliage.dark": { hex: "#7DB98A", group: "scenery", note: "conifers, shaded foliage" },
