@@ -65,7 +65,7 @@ describe("import", () => {
   });
 
   test("the list checks imported entries", () => {
-    const entry = { id: "scenery.sign", category: "scenery", source: SIGN };
+    const entry = { id: "scenery.sign", category: "scenery", biomes: ["*"], source: SIGN };
     expect(resolveModels([entry])[0]).toMatchObject({ file: "models/scenery-sign.glb", source: SIGN, turn: 0 });
     expect(() => resolveModels([{ ...entry, source: "sign.obj" }])).toThrow(/source must be a .glb or .gltf under assets-src\/models\//);
     expect(() => resolveModels([{ ...entry, turn: 45 }])).toThrow(/turn is for imported models/);

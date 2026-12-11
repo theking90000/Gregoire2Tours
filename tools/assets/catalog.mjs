@@ -9,7 +9,7 @@
  *   average colour. Each box is a root node named after the model's
  *   `silhouette` in the catalog (its id, or `<id>.<variant>`): the game
  *   finds it by that name (assets::load_glb_parts).
- * - catalog.json: ids, categories, essential flags, and per variant its
+ * - catalog.json: ids, categories, essential flags, biomes (C16), and per variant its
  *   file, silhouette, bounds, collision boxes (when the list sets them) and
  *   triangle count.
  *
@@ -171,7 +171,9 @@ export async function writeCatalog(io, variants, root) {
     silhouettes.push({ name: variant.silhouette, bounds, color });
     let entry = assets.at(-1);
     if (entry?.id !== variant.id) {
-      entry = { id: variant.id, category: variant.category, essential: variant.essential, variants: [] };
+      entry = {
+        id: variant.id, category: variant.category, essential: variant.essential, biomes: variant.biomes, variants: [],
+      };
       assets.push(entry);
     }
     entry.variants.push({
@@ -194,9 +196,11 @@ export async function writeCatalog(io, variants, root) {
 
   const catalogPath = `${root}/catalog.json`;
   const catalog = { version: CATALOG_VERSION, silhouettes: SILHOUETTES, assets };
-  // Indented, but vectors on one line: `"min": [-5.146, 0.225, -2013.5]`.
+  // Indented, but vectors and lists of names on one line:
+  // `"min": [-5.146, 0.225, -2013.5]`, `"biomes": ["cimes"]`.
   const json = JSON.stringify(catalog, null, 2)
-    .replace(/\[\s*(-?[\d.e+-]+(?:,\s*-?[\d.e+-]+)*)\s*\]/g, (_, list) => `[${list.split(/,\s*/).join(", ")}]`);
+    .replace(/\[\s*(-?[\d.e+-]+(?:,\s*-?[\d.e+-]+)*)\s*\]/g, (_, list) => `[${list.split(/,\s*/).join(", ")}]`)
+    .replace(/\[\s*("[^"\n]*"(?:,\s*"[^"\n]*")*)\s*\]/g, (_, list) => `[${list.split(/,\s*/).join(", ")}]`);
   writeFileSync(catalogPath, json + "\n");
   console.log(`${catalogPath}: ${assets.length} assets, ${kb(catalogPath)} KB`);
 }

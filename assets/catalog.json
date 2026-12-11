@@ -6,6 +6,7 @@
       "id": "plane.airliner",
       "category": "plane",
       "essential": true,
+      "biomes": ["*"],
       "variants": [
         {
           "file": "models/plane.glb",
@@ -28,6 +29,7 @@
       "id": "scenery.sign",
       "category": "scenery",
       "essential": false,
+      "biomes": ["*"],
       "variants": [
         {
           "file": "models/scenery-sign.glb",
@@ -44,6 +46,7 @@
       "id": "tower.obstacle",
       "category": "building",
       "essential": true,
+      "biomes": ["cimes"],
       "variants": [
         {
           "file": "models/tower-obstacle-a.glb",
@@ -87,6 +90,7 @@
       "id": "tower.ramp",
       "category": "building",
       "essential": true,
+      "biomes": ["cimes"],
       "variants": [
         {
           "file": "models/tower-ramp-a.glb",
@@ -112,6 +116,7 @@
       "id": "tower.roof",
       "category": "building",
       "essential": true,
+      "biomes": ["cimes"],
       "variants": [
         {
           "file": "models/tower-roof-a.glb",
@@ -146,6 +151,7 @@
       "id": "tower.step",
       "category": "building",
       "essential": false,
+      "biomes": ["cimes"],
       "variants": [
         {
           "file": "models/tower-step-a.glb",
@@ -180,6 +186,7 @@
       "id": "tower.decor",
       "category": "building",
       "essential": true,
+      "biomes": ["cimes"],
       "variants": [
         {
           "file": "models/tower-decor-a.glb",
@@ -241,6 +248,7 @@
       "id": "tower.skyline",
       "category": "building",
       "essential": false,
+      "biomes": ["cimes"],
       "variants": [
         {
           "file": "models/tower-skyline-a.glb",
@@ -275,6 +283,7 @@
       "id": "obstacle.mast",
       "category": "obstacle",
       "essential": false,
+      "biomes": ["cimes"],
       "variants": [
         {
           "file": "models/obstacle-mast-a.glb",
@@ -312,6 +321,7 @@
       "id": "obstacle.roof-mast",
       "category": "obstacle",
       "essential": false,
+      "biomes": ["cimes"],
       "variants": [
         {
           "file": "models/obstacle-roof-mast.glb",
@@ -334,6 +344,7 @@
       "id": "obstacle.water-tank",
       "category": "obstacle",
       "essential": false,
+      "biomes": ["cimes"],
       "variants": [
         {
           "file": "models/obstacle-water-tank.glb",
@@ -350,6 +361,7 @@
       "id": "obstacle.tower-crane",
       "category": "obstacle",
       "essential": false,
+      "biomes": ["cimes"],
       "variants": [
         {
           "file": "models/obstacle-tower-crane-a.glb",
@@ -403,6 +415,7 @@
       "id": "obstacle.helicopter",
       "category": "obstacle",
       "essential": false,
+      "biomes": ["cimes"],
       "variants": [
         {
           "file": "models/obstacle-helicopter-a.glb",
@@ -456,6 +469,7 @@
       "id": "obstacle.helicopter-load",
       "category": "obstacle",
       "essential": false,
+      "biomes": ["cimes"],
       "variants": [
         {
           "file": "models/obstacle-helicopter-load.glb",
@@ -482,6 +496,7 @@
       "id": "obstacle.skybridge",
       "category": "obstacle",
       "essential": false,
+      "biomes": ["cimes"],
       "variants": [
         {
           "file": "models/obstacle-skybridge-a.glb",
@@ -534,6 +549,7 @@
       "id": "obstacle.skybridge-sign",
       "category": "obstacle",
       "essential": false,
+      "biomes": ["cimes"],
       "variants": [
         {
           "file": "models/obstacle-skybridge-sign.glb",
@@ -556,6 +572,7 @@
       "id": "obstacle.skybridge-gondola",
       "category": "obstacle",
       "essential": false,
+      "biomes": ["cimes"],
       "variants": [
         {
           "file": "models/obstacle-skybridge-gondola.glb",
@@ -578,6 +595,7 @@
       "id": "obstacle.scaffold",
       "category": "obstacle",
       "essential": false,
+      "biomes": ["cimes"],
       "variants": [
         {
           "file": "models/obstacle-scaffold-a.glb",
@@ -630,6 +648,7 @@
       "id": "obstacle.scaffold-high",
       "category": "obstacle",
       "essential": false,
+      "biomes": ["cimes"],
       "variants": [
         {
           "file": "models/obstacle-scaffold-high-a.glb",

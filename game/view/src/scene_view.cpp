@@ -10,32 +10,11 @@ namespace g2t::view {
 
 namespace {
 
-// The light and the sky of the world of peaks until C16, after the gallery
-// (tools/gallery): ambient 0.45 and a white sun of 0.6 from the front left,
-// above; the gallery's pale sky at the horizon.
-gfx::FrameParams peaks_frame() {
-    gfx::FrameParams frame;
-    frame.lighting = {
-        .sun_direction  = normalize(Vec3{0.55f, 1.0f, 0.4f}),
-        .sun            = {0.62f, 0.60f, 0.56f},
-        .sky_ambient    = {0.50f, 0.52f, 0.56f},
-        .ground_ambient = {0.40f, 0.38f, 0.35f},
-        .exposure       = 1.0f,
-    };
-    frame.sky = {
-        .horizon  = gfx::srgb(0xDDE8F0),
-        .zenith   = gfx::srgb(0x8DB4DE),
-        .gradient = 0.6f,
-    };
-    frame.fog = {.start = 450.0f, .end = 1400.0f, .height = {}}; // the height fog: per frame
-    return frame;
+// A light of the ambiance file: its sRGB hue, decoded, times its intensity.
+[[nodiscard]] gfx::Color light_color(world::AmbianceLight light) noexcept {
+    const gfx::Color hue = gfx::srgb(light.color);
+    return {hue.r * light.intensity, hue.g * light.intensity, hue.b * light.intensity, 1.0f};
 }
-
-// The height fog of the peaks (C07, decision 14; tuned per biome in C16),
-// as in the gallery (tools/gallery/peaks.js): from 30 m under the flight
-// floor, thicker downwards, opaque 30 m above the towers' cut.
-constexpr f32 kHeightFogTop      = -30.0f;
-constexpr f32 kHeightFogAboveCut = 30.0f;
 
 // What is drawn behind the plane (the camera is behind it).
 constexpr f64 kBehind = 150.0;
@@ -48,7 +27,25 @@ constexpr f64 kBehind = 150.0;
 
 SceneView::SceneView(const gfx::Device& device)
     : clip_depth_(device.clip_depth()), meshes_(kMaxMeshes), uploader_(meshes_), models_(uploader_),
-      list_(kMaxInstances, kMaxMeshes), renderer_(device, kMaxInstances), frame_(peaks_frame()) {
+      list_(kMaxInstances, kMaxMeshes), renderer_(device, kMaxInstances) {
+}
+
+void SceneView::set_ambiance(const world::Ambiance& ambiance) noexcept {
+    ambiance_       = ambiance;
+    frame_.lighting = {
+        .sun_direction  = ambiance.sun_direction,
+        .sun            = light_color(ambiance.sun),
+        .sky_ambient    = light_color(ambiance.sky_ambient),
+        .ground_ambient = light_color(ambiance.ground_ambient),
+        .exposure       = ambiance.exposure,
+    };
+    frame_.sky = {
+        .horizon  = gfx::srgb(ambiance.horizon),
+        .zenith   = gfx::srgb(ambiance.zenith),
+        .gradient = ambiance.gradient,
+    };
+    // The height fog: per frame, it follows the eye.
+    frame_.fog = {.start = ambiance.fog_start, .end = ambiance.fog_end, .height = {}};
 }
 
 void SceneView::update(const assets::Library& library) {
@@ -135,12 +132,15 @@ void SceneView::render(const sim::Simulation& simulation, anim::StateBlend blend
     const Mat4 view_projection = rig.camera.view_projection(clip_depth_);
     list_.begin(Frustum::from(view_projection, clip_depth_));
 
-    // The height fog, relative to the eye like everything the GPU sees.
+    // The height fog, relative to the eye like everything the GPU sees;
+    // opaque above the towers' cut, always under its top.
     const auto eye_y  = static_cast<f32>(rig.eye.y);
+    const f32  top    = ambiance_.height_fog_top;
+    const f32  bottom = std::fmin(ambiance_.height_fog_above_cut - world.heights().cut, top - 1.0f);
     frame_.fog.height = {
-        .top    = kHeightFogTop - eye_y,
-        .bottom = kHeightFogAboveCut - world.heights().cut - eye_y,
-        .amount = 1.0f,
+        .top    = top - eye_y,
+        .bottom = bottom - eye_y,
+        .amount = ambiance_.height_fog_amount,
     };
 
     if (const ModelRef model = models_.find(kPlaneModel); model.mesh != gfx::kNoMesh) {

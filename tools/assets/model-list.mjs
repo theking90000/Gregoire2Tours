@@ -30,7 +30,7 @@ export const LIMITS = {
 
 const ID = /^[a-z0-9]+(?:[.\-_][a-z0-9]+)*$/;
 const VARIANT_NAME = /^[a-z0-9]+$/;
-const ENTRY_FIELDS = ["id", "category", "essential", "builder", "family", "source", "turn", "file", "size", "params", "collision", "variants"];
+const ENTRY_FIELDS = ["id", "category", "essential", "biomes", "builder", "family", "source", "turn", "file", "size", "params", "collision", "variants"];
 const VARIANT_FIELDS = ["name", "params", "collision"];
 const SIZE_AXES = ["width", "height", "length"];
 
@@ -97,6 +97,10 @@ export function resolveModels(models) {
       throw new Error(`${where}: unknown category "${model.category}" (expected ${list(Object.keys(LIMITS))})`);
     if (model.essential !== undefined && typeof model.essential !== "boolean")
       throw new Error(`${where}: essential must be true or false`);
+    if (!Array.isArray(model.biomes) || !model.biomes.length ||
+        !model.biomes.every((b) => typeof b === "string" && (b === "*" || ID.test(b))) ||
+        new Set(model.biomes).size !== model.biomes.length || (model.biomes.includes("*") && model.biomes.length > 1))
+      throw new Error(`${where}: biomes must list the biomes the model belongs to, e.g. ["cimes"], or ["*"] for every biome`);
     if ([model.builder, model.family, model.source].filter((v) => v !== undefined).length !== 1)
       throw new Error(`${where}: give one of family (tools/assets/families/), source (a model made by hand, ` +
         `assets-src/models/…) or builder (a script that writes the file)`);
@@ -147,6 +151,7 @@ export function resolveModels(models) {
         id: model.id,
         category: model.category,
         essential: model.essential ?? false,
+        biomes: [...model.biomes],
         variant: variant.name,
         file,
         silhouette: variant.name ? `${model.id}.${variant.name}` : model.id,

@@ -15,6 +15,7 @@
 #include <g2t/view/plane_attitude.hpp>
 #include <g2t/view/render_stats.hpp>
 #include <g2t/view/runner_camera.hpp>
+#include <g2t/world/ambiance.hpp>
 #include <g2t/world/decor.hpp>
 #include <g2t/world/world.hpp>
 
@@ -66,6 +67,10 @@ public:
     // Uploads the models that arrived.
     void update(const assets::Library& library);
 
+    // The biome's light, sky and fogs (C16), read from its ambiance file;
+    // until then, the renderer's defaults.
+    void set_ambiance(const world::Ambiance& ambiance) noexcept;
+
     // The colour the frame is cleared to (the sky covers it).
     [[nodiscard]] gfx::Color clear_color() const noexcept { return frame_.sky.horizon; }
 
@@ -92,6 +97,7 @@ private:
     gfx::SceneRenderer   renderer_;
     RenderStatsLog       stats_;
     gfx::FrameParams     frame_;
+    world::Ambiance      ambiance_;
     world::DecorSettings decor_;
 
     PlaneAttitude          attitude_;

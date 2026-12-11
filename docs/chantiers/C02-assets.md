@@ -251,6 +251,7 @@ Complète à la fin de T7 (2026-12-06).
     | `id` | obligatoire, unique ; minuscules et chiffres séparés par `.` `-` `_` |
     | `category` | obligatoire : `plane`, `building`, `obstacle` ou `scenery` |
     | `essential` | facultatif, `false` par défaut |
+    | `biomes` | facultatif (C16) : biomes du modèle, `["cimes"]`, ou `["*"]` pour tous (défaut) ; pas encore utilisé au chargement (`Entry::biomes`) ; `tools/assets` l'écrit toujours |
     | `variants` | tableau non vide de modèles interchangeables (une seule variante pour l'avion) |
     | `file` | obligatoire : chemin relatif `.glb`, avec `/`, sans `..` ni chemin absolu |
     | `silhouette` | obligatoire : nom de la silhouette dans le fichier des silhouettes |

@@ -1,7 +1,8 @@
 #pragma once
 
-// Reading the world's JSON files (segments.json, difficulty.json) with
-// yyjson, with readable errors: the file, where in it, what is wrong.
+// Reading the world's JSON files (segments.json, difficulty.json, the
+// biomes' ambiances) with yyjson, with readable errors: the file, where in
+// it, what is wrong.
 // Private to the world module.
 
 #include <g2t/world/segment.hpp>

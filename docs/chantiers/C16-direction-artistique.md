@@ -97,11 +97,86 @@ recommandation.
 
 ## Interfaces
 
-*(À remplir pendant le chantier.)*
+### Le fichier d'ambiance (T1)
+
+Un fichier par ambiance dans `assets/world/biomes/` ; le jeu lit `cimes.json` (celle du
+biome des cimes), ou celui que donne l'option `--ambiance=` (ci-dessous). **Écrit à la
+main**, lu au démarrage (natif : disque ; web : `fetch`, comme `difficulty.json`), vérifié
+à la lecture : toutes les clés sont obligatoires (sauf `description`), une clé inconnue
+est une erreur, chaque erreur dit où (`biomes/cimes.json: light.sun: color: "#FFF" is
+not a colour (#RRGGBB, sRGB)`), affichée sur l'écran de chargement ; le jeu ne démarre
+pas sans son ambiance.
+
+```json
+{
+  "version": 1,
+  "biome": "cimes",
+  "description": "texte libre, pour l'humain",
+  "light": {
+    "sunDirection": [0.55, 1.0, 0.4],
+    "sun": { "color": "#FFFBF4", "intensity": 0.62 },
+    "skyAmbient": { "color": "#F3F7FF", "intensity": 0.56 },
+    "groundAmbient": { "color": "#FFF9F0", "intensity": 0.4 },
+    "exposure": 1.0
+  },
+  "sky": { "horizon": "#DDE8F0", "zenith": "#8DB4DE", "gradient": 0.6 },
+  "fog": { "start": 450, "end": 1400 },
+  "heightFog": { "top": -30, "aboveCut": 30, "amount": 1 }
+}
+```
+
+| Clé | Sens | Bornes |
+|---|---|---|
+| **Couleurs** | toujours `"#RRGGBB"` en **sRGB** (ce que montre une pipette), décodées en linéaire à la lecture par la vue (`gfx::srgb`) | — |
+| `light.sunDirection` | direction **vers** le soleil `[x, y, z]` (y en haut, vol vers +z, +x à gauche du joueur), normalisée à la lecture | non nulle |
+| `light.sun`, `skyAmbient`, `groundAmbient` | une lumière = teinte (`color`) × `intensity` (peut dépasser 1) ; ambiance du ciel sur les faces tournées vers le haut, du sol vers le bas | intensité 0 à 8 |
+| `light.exposure` | multiplie tout avant la conversion sRGB | 0,05 à 8 |
+| `sky.horizon`, `sky.zenith`, `sky.gradient` | dégradé du ciel ; l'exposant `gradient` (plus bas : bande pâle plus fine). Le brouillard prend la couleur du ciel derrière l'objet, le brouillard en hauteur celle de l'horizon | gradient 0,05 à 8 |
+| `fog.start`, `fog.end` | brouillard de distance, en mètres de la caméra ; `end` est aussi la distance de dessin du monde (plan lointain) | 0 ≤ start < end ≤ 2000 |
+| `heightFog.top` | haut du brouillard en hauteur, en mètres (plancher de vol à 0) | −1000 à 100 |
+| `heightFog.aboveCut` | il est total (`amount`) à tant de mètres au-dessus de la coupe des tours (`Heights::cut`) | 0 à 1000 |
+| `heightFog.amount` | opacité en bas (0 : éteint, 1 : opaque) | 0 à 1 |
+
+```cpp
+// game/world/include/g2t/world/ambiance.hpp (données pures, couleurs sRGB 0xRRGGBB)
+auto ambiance = world::read_ambiance(json, "world/biomes/cimes.json"); // std::expected<Ambiance, Error>
+scene.set_ambiance(*ambiance); // view::SceneView : remplit gfx::Lighting, gfx::Sky, gfx::Fog
+```
+
+`world::Ambiance` vit dans `world` (qui lit déjà ses JSON avec `json::Reader`) et ne
+connaît pas `gfx` : les couleurs y restent en code sRGB ; la vue
+(`SceneView::set_ambiance`) les décode et pose le brouillard en hauteur chaque image
+(relatif à l'œil). **Ajouter un réglage** (C16 T3-T6 : ombres, contour, courbure…) : un
+champ dans `Ambiance`, sa clé dans `read_ambiance` (et dans `only`), sa ligne ici, et
+la valeur dans chaque fichier de `assets/world/biomes/` (le test « every ambiance file
+of the game reads » les lit tous).
+
+**Reproduire l'image d'avant** : les lumières étaient des flottants linéaires
+(`0.62, 0.60, 0.56`…) ; écrites en teinte sRGB 8 bits × intensité, elles s'en écartent
+de moins de 0,002 (test « cimes.json keeps the light the peaks had before C16 »), moins
+d'un niveau sur 255 à l'écran. Captures avant/après : identiques à l'œil ; l'écart
+moyen mesuré (0,2 à 0,3 niveau sur 255 entre les captures les plus proches) est plus
+petit que l'écart entre deux captures du même build (la capture tombe à 3,02 s, pas
+exactement au même instant d'une fois à l'autre).
+
+### L'option `--ambiance=` (T1, T2)
+
+`--ambiance=cimes-golden` (natif) ou `?ambiance=cimes-golden` (web) : lit
+`assets/world/biomes/cimes-golden.json` au lieu de `cimes.json`. Le nom : minuscules,
+chiffres, `-` et `.`, jamais un chemin (sinon l'option est ignorée, avec un
+avertissement). Un fichier absent ou faux : message sur l'écran de chargement.
+
+### L'étiquette de biome du catalogue (T1, décision 5)
+
+Chaque entrée de `tools/assets/models.mjs` dit `biomes: ["cimes"]` (ou `["*"]` : tous
+les biomes ; l'avion, et le panneau importé de C22) ; **obligatoire** dans la liste
+(`model-list.mjs` refuse une entrée sans), écrite dans `assets/catalog.json`
+(`"biomes": ["cimes"]`), lue par le jeu dans `assets::Entry::biomes` (facultative à la
+lecture, `["*"]` par défaut). Le chargement ne s'en sert pas encore : tout est chargé.
 
 ## Tâches
 
-- [ ] T1 — **Le fichier d'ambiance** : `assets/world/biomes/cimes.json` (lumière,
+- [x] T1 — **Le fichier d'ambiance** : `assets/world/biomes/cimes.json` (lumière,
   ciel, brouillards), lecture vérifiée, branché dans le jeu ; valeurs qui reproduisent
   l'image actuelle ; étiquette de biome dans le catalogue (décision 5).
   *(critère : même image qu'avant, capture à l'appui ; une erreur dans le fichier

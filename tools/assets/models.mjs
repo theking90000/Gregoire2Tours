@@ -8,6 +8,9 @@
  * - id: the catalog id the game asks for (lowercase words joined by . - _).
  * - category: plane, building, obstacle or scenery (sets the guards, LIMITS).
  * - essential: loaded before the first screen; the others stream in later.
+ * - biomes: the biomes the model belongs to (C16, decision 5), e.g.
+ *   ["cimes"], or ["*"] for every biome (the plane). Written to the catalog;
+ *   the game still loads every model (the sorting comes with a second biome).
  * - family: the model's family, tools/assets/families/<family>.mjs, built in
  *   metres with the modeling library; or
  * - source: a model made by hand (.glb or .gltf under assets-src/models/),
@@ -44,6 +47,7 @@ export const MODELS = [
     id: "plane.airliner",
     category: "plane",
     essential: true,
+    biomes: ["*"], // flies over every biome
     builder: "plane",
     file: "models/plane.glb",
     size: { length: 48 }, // a mid-size airliner
@@ -58,6 +62,7 @@ export const MODELS = [
     id: "scenery.sign",
     category: "scenery",
     essential: false,
+    biomes: ["*"],
     source: "assets-src/models/street-sign/street-sign.gltf",
     turn: 180,
     size: { height: 3.2 },
@@ -73,6 +78,7 @@ export const MODELS = [
     id: "tower.obstacle",
     category: "building",
     essential: true, // the bulk of the scene from the first frame (C07 T6)
+    biomes: ["cimes"],
     family: "cimes-tower",
     params: { facade: "cimes.graphite", glazing: "cimes.darkglass" },
     variants: [
@@ -87,6 +93,7 @@ export const MODELS = [
     id: "tower.ramp",
     category: "building",
     essential: true, // the bulk of the scene from the first frame (C07 T6)
+    biomes: ["cimes"],
     family: "cimes-long",
     params: { piece: "ramp" },
     variants: [
@@ -99,6 +106,7 @@ export const MODELS = [
     id: "tower.roof",
     category: "building",
     essential: true, // the bulk of the scene from the first frame (C07 T6)
+    biomes: ["cimes"],
     family: "cimes-long",
     variants: [
       { name: "a", params: { length: 60 } },
@@ -111,6 +119,7 @@ export const MODELS = [
     id: "tower.step",
     category: "building",
     essential: false,
+    biomes: ["cimes"],
     family: "cimes-long",
     params: { piece: "step", length: 50 },
     variants: [
@@ -124,6 +133,7 @@ export const MODELS = [
     id: "tower.decor",
     category: "building",
     essential: true, // the bulk of the scene from the first frame (C07 T6)
+    biomes: ["cimes"],
     family: "cimes-tower",
     params: { fins: 1, setbacks: [0.6], facade: "cimes.concrete" },
     variants: [
@@ -140,6 +150,7 @@ export const MODELS = [
     id: "tower.skyline",
     category: "building",
     essential: false,
+    biomes: ["cimes"],
     family: "cimes-tower",
     params: { facade: "cimes.concrete", glazing: "cimes.glass" },
     variants: [
@@ -153,6 +164,7 @@ export const MODELS = [
     id: "obstacle.mast",
     category: "obstacle",
     essential: false,
+    biomes: ["cimes"],
     family: "cimes-mast",
     // From the floor to its cabin (C07, question 2): landing on it is landing.
     variants: [
@@ -169,6 +181,7 @@ export const MODELS = [
     id: "obstacle.roof-mast",
     category: "obstacle",
     essential: false,
+    biomes: ["cimes"],
     family: "cimes-mast",
     params: { host: false, foot: 18, bands: 3 },
     collision: mastCollision({ host: false, foot: 18, bands: 3 }),
@@ -178,6 +191,7 @@ export const MODELS = [
     id: "obstacle.water-tank",
     category: "obstacle",
     essential: false,
+    biomes: ["cimes"],
     family: "cimes-tank",
   },
   {
@@ -185,6 +199,7 @@ export const MODELS = [
     id: "obstacle.tower-crane",
     category: "obstacle",
     essential: false,
+    biomes: ["cimes"],
     family: "cimes-crane",
     variants: [
       { name: "a", params: { jib: 60 }, collision: craneCollision({ jib: 60 }) },
@@ -197,6 +212,7 @@ export const MODELS = [
     id: "obstacle.helicopter",
     category: "obstacle",
     essential: false,
+    biomes: ["cimes"],
     family: "helicopter",
     params: { load: "module" },
     // The module, its slings, the cabin and the skids; not the blades nor the tail.
@@ -211,6 +227,7 @@ export const MODELS = [
     id: "obstacle.helicopter-load",
     category: "obstacle",
     essential: false,
+    biomes: ["cimes"],
     family: "helicopter",
     params: { load: "panel" },
     collision: helicopterCollision({ load: "panel" }),
@@ -225,6 +242,7 @@ export const MODELS = [
     id: "obstacle.skybridge",
     category: "obstacle",
     essential: false,
+    biomes: ["cimes"],
     family: "cimes-skybridge",
     variants: [1, 2, 3].map((lanes, i) => ({
       name: "abc"[i],
@@ -237,6 +255,7 @@ export const MODELS = [
     id: "obstacle.skybridge-sign",
     category: "obstacle",
     essential: false,
+    biomes: ["cimes"],
     family: "cimes-skybridge",
     params: { kind: "sign" },
     collision: skybridgeCollision({ kind: "sign" }),
@@ -246,6 +265,7 @@ export const MODELS = [
     id: "obstacle.skybridge-gondola",
     category: "obstacle",
     essential: false,
+    biomes: ["cimes"],
     family: "cimes-skybridge",
     params: { kind: "gondola" },
     collision: skybridgeCollision({ kind: "gondola" }),
@@ -257,6 +277,7 @@ export const MODELS = [
     id: "obstacle.scaffold",
     category: "obstacle",
     essential: false,
+    biomes: ["cimes"],
     family: "cimes-scaffold",
     variants: [1, 2, 3].map((lanes, i) => ({
       name: "abc"[i],
@@ -270,6 +291,7 @@ export const MODELS = [
     id: "obstacle.scaffold-high",
     category: "obstacle",
     essential: false,
+    biomes: ["cimes"],
     family: "cimes-scaffold",
     params: { high: true },
     variants: [1, 2, 3].map((lanes, i) => ({

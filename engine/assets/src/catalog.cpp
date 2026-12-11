@@ -332,7 +332,9 @@ private:
 
 [[nodiscard]] std::expected<Entry, Error> read_entry(const Reader& reader, yyjson_val* value,
                                                      Where where) {
-    constexpr std::array<std::string_view, 4> kFields = {"id", "category", "essential", "variants"};
+    constexpr std::array<std::string_view, 5> kFields = {
+        "id", "category", "essential", "biomes", "variants",
+    };
     if (auto checked = reader.object(value, where); !checked) {
         return Fail(std::move(checked.error()));
     }
@@ -379,6 +381,28 @@ private:
                 return Fail(std::move(flag.error()));
             }
             entry.essential = *flag;
+        }
+    }
+    {
+        // The biomes it belongs to (C16): optional, every biome by default.
+        auto biomes = reader.field(value, "biomes", where, false);
+        if (!biomes) {
+            return Fail(std::move(biomes.error()));
+        }
+        if (*biomes != nullptr) {
+            auto list = reader.array(*biomes, where / "biomes");
+            if (!list) {
+                return Fail(std::move(list.error()));
+            }
+            entry.biomes.clear();
+            yyjson_arr_iter iterator = yyjson_arr_iter_with(*list);
+            while (yyjson_val* item = yyjson_arr_iter_next(&iterator)) {
+                auto biome = reader.string(item, (where / "biomes")[entry.biomes.size()]);
+                if (!biome) {
+                    return Fail(std::move(biome.error()));
+                }
+                entry.biomes.emplace_back(*biome);
+            }
         }
     }
     {

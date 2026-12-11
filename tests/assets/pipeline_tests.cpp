@@ -11,6 +11,7 @@
 #include <cstring>
 #include <string>
 #include <string_view>
+#include <vector>
 
 using namespace g2t;
 using g2t::testing::near;
@@ -52,6 +53,7 @@ TEST_CASE("pipeline: the produced catalog is valid and holds the expected models
     REQUIRE(plane != nullptr);
     CHECK(plane->category == assets::Category::Plane);
     CHECK(plane->essential);
+    CHECK(plane->biomes == std::vector<std::string>{"*"}); // C16: every biome
 
     // The world of peaks (C07): its towers, the bulk of the scene, essential.
     const assets::Entry* tower = catalog.find(asset_id("tower.obstacle"));
@@ -59,6 +61,7 @@ TEST_CASE("pipeline: the produced catalog is valid and holds the expected models
     CHECK(tower->category == assets::Category::Building);
     CHECK(tower->essential);
     CHECK(tower->variants.size() == 4);
+    CHECK(tower->biomes == std::vector<std::string>{"cimes"});
     for (const char* name : {"tower.roof", "tower.ramp", "tower.decor"}) {
         CAPTURE(name);
         const assets::Entry* building = catalog.find(asset_id(name));

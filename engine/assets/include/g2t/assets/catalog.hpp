@@ -40,11 +40,14 @@ struct Model {
 // What the game asks for: "the airliner", "a mid-rise building". Variants
 // are interchangeable models of the same thing (at least one).
 struct Entry {
-    AssetId            id;
-    std::string        name;
-    Category           category  = Category::Scenery;
-    bool               essential = false; // loaded before the first screen
-    std::vector<Model> variants;
+    AssetId     id;
+    std::string name;
+    Category    category  = Category::Scenery;
+    bool        essential = false; // loaded before the first screen
+    // The biomes it belongs to (C16, decision 5): "cimes", or "*" for every
+    // biome. Not used for loading yet: every model is loaded.
+    std::vector<std::string> biomes{"*"};
+    std::vector<Model>       variants;
 };
 
 // Every asset the game knows, read from assets/catalog.json (written by

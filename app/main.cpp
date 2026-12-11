@@ -22,6 +22,7 @@
 #include <g2t/view/debug_overlay.hpp>
 #include <g2t/view/debug_scene.hpp>
 #include <g2t/view/scene_view.hpp>
+#include <g2t/world/ambiance.hpp>
 #include <g2t/world/difficulty.hpp>
 #include <g2t/world/segment.hpp>
 #include <g2t/world/world.hpp>
@@ -30,6 +31,7 @@
 #include <array>
 #include <charconv>
 #include <cstring>
+#include <format>
 #include <memory>
 #include <optional>
 #include <random>
@@ -46,6 +48,9 @@ using namespace g2t;
 // difficulty's settings (C09), written by hand.
 constexpr std::string_view kSegmentsPath   = "world/segments.json";
 constexpr std::string_view kDifficultyPath = "world/difficulty.json";
+// The biomes' ambiance files (C16): light, sky and fogs, written by hand.
+constexpr std::string_view kAmbianceDir = "world/biomes/";
+constexpr std::string_view kAmbiance    = "cimes";
 
 // Set to true to log every raw input event (hover moves aside, they would
 // flood the log) and every command, natively and in the browser console:
@@ -84,6 +89,9 @@ struct Options {
     // quits. The game starts by itself.
     std::string screenshot;
     f64         after = 3.0;
+    // The ambiance file (C16): world/biomes/<name>.json, e.g. `cimes-golden`
+    // to try another light on the peaks.
+    std::string ambiance{kAmbiance};
 };
 
 // The debug keys (C19), shown with --debug. [ and ] are physical keys: ^
@@ -155,6 +163,30 @@ bool parse_capture_option(std::string_view argument, Options& options) noexcept 
     return true;
 }
 
+// An ambiance's name, a file of world/biomes/: lowercase letters, digits,
+// `-` and `.`, never a path.
+[[nodiscard]] bool is_ambiance_name(std::string_view name) noexcept {
+    return !name.empty() && name.front() != '.' && std::ranges::all_of(name, [](char c) {
+        return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' || c == '.';
+    });
+}
+
+// --ambiance= (C16). False when `argument` is not it.
+bool parse_ambiance_option(std::string_view argument, Options& options) noexcept {
+    constexpr std::string_view kAmbianceOption = "--ambiance=";
+    if (!argument.starts_with(kAmbianceOption)) {
+        return false;
+    }
+    if (const std::string_view name = argument.substr(kAmbianceOption.size());
+        is_ambiance_name(name)) {
+        options.ambiance = name;
+    } else {
+        log::warning("options: ignored {} (a file of assets/{}, without .json)", argument,
+                     kAmbianceDir);
+    }
+    return true;
+}
+
 [[nodiscard]] Options parse_options(std::span<char* const> arguments) noexcept {
     constexpr std::string_view kStartKm   = "--start-km=";
     constexpr std::string_view kSeed      = "--seed=";
@@ -172,8 +204,9 @@ bool parse_capture_option(std::string_view argument, Options& options) noexcept 
             options.perf = true;
         } else if (argument == "--debug") {
             options.debug = true;
-        } else if (parse_capture_option(argument, options)) {
-            // --draw=, --screenshot=, --after=
+        } else if (parse_capture_option(argument, options) ||
+                   parse_ambiance_option(argument, options)) {
+            // --draw=, --screenshot=, --after=, --ambiance=
         } else if (argument.starts_with(kSegment)) {
             options.segment = argument.substr(kSegment.size());
         } else if (argument.starts_with(kSeed)) {
@@ -295,6 +328,7 @@ public:
         input_log_.write(events);
         load_assets(now);
         load_segments();
+        load_ambiance();
         start_game();
 
         // Where the game virtually is before and after this frame: the
@@ -626,7 +660,7 @@ private:
     // them. The difficulty first: the segments are checked against its
     // speed curve.
     void load_segments() {
-        if (segments_ || segments_failed_) {
+        if (segments_ || data_failed_) {
             return;
         }
         if (!segments_request_ || !difficulty_request_) {
@@ -645,31 +679,64 @@ private:
         segments_request_   = std::nullopt;
         difficulty_request_ = std::nullopt;
         if (!difficulty) {
-            fail_segments(difficulty.error().message());
+            fail_data(difficulty.error().message());
             return;
         }
         if (const auto read = world::read_difficulty(text_of(*difficulty), kDifficultyPath,
                                                      flight_settings_, world_settings_);
             !read) {
-            fail_segments(read.error().message);
+            fail_data(read.error().message);
             return;
         }
         log::info("world: difficulty in {} tiers, {:.0f} to {:.0f} m/s",
                   world_settings_.tiers.size(), flight_settings_.start_speed,
                   flight_settings_.top_speed);
         if (!data) {
-            fail_segments(data.error().message());
+            fail_data(data.error().message());
             return;
         }
         auto library =
             world::SegmentLibrary::parse(text_of(*data), kSegmentsPath, flight_settings_);
         if (!library) {
-            fail_segments(library.error().message);
+            fail_data(library.error().message);
             return;
         }
         log::info("world: {} segments", library->size());
         force_segment(*library);
         segments_.emplace(std::move(*library));
+    }
+
+    // The biome's ambiance (C16): its light, sky and fogs, read once at
+    // startup. The game waits for it: its look is part of it.
+    void load_ambiance() {
+        if (ambiance_ || data_failed_) {
+            return;
+        }
+        const std::string path = std::format("{}{}.json", kAmbianceDir, options_.ambiance);
+        if (!ambiance_request_) {
+            ambiance_request_ = files_.request(path);
+            return;
+        }
+        if (files_.status(*ambiance_request_) == platform::FileStatus::Pending) {
+            return;
+        }
+        auto data         = files_.take(*ambiance_request_);
+        ambiance_request_ = std::nullopt;
+        if (!data) {
+            fail_data(data.error().message());
+            return;
+        }
+        auto ambiance = world::read_ambiance(text_of(*data), path);
+        if (!ambiance) {
+            fail_data(ambiance.error().message);
+            return;
+        }
+        log::info("world: ambiance {} (biome {}{})", options_.ambiance, ambiance->biome,
+                  options_.ambiance == kAmbiance ? "" : "; the usual one: --ambiance=cimes");
+        if (graphics_) {
+            graphics_->scene.set_ambiance(*ambiance);
+        }
+        ambiance_.emplace(std::move(*ambiance));
     }
 
     [[nodiscard]] static std::string text_of(const platform::FileData& data) {
@@ -678,8 +745,8 @@ private:
         return text;
     }
 
-    void fail_segments(std::string_view message) {
-        segments_failed_ = true;
+    void fail_data(std::string_view message) {
+        data_failed_ = true;
         log::error("world: {}", message);
         loading_screen_.show_error(message);
     }
@@ -687,7 +754,8 @@ private:
     // The game starts once the catalog (the collisions need its shapes,
     // C06) and the world's segments are in.
     void start_game() {
-        if (game_ || !segments_ || library_.startup_state() != assets::LoadState::Ready) {
+        if (game_ || !segments_ || !ambiance_ ||
+            library_.startup_state() != assets::LoadState::Ready) {
             return;
         }
         const assets::Catalog* const catalog = library_.catalog();
@@ -738,7 +806,7 @@ private:
                 catalog_logged_ = true;
                 library_.log_catalog();
             }
-            if (!segments_failed_) {
+            if (!data_failed_) {
                 loading_screen_.hide();
             }
             break;
@@ -756,7 +824,9 @@ private:
     std::optional<platform::FileRequest> segments_request_;
     std::optional<platform::FileRequest> difficulty_request_;
     std::optional<world::SegmentLibrary> segments_;
-    bool                                 segments_failed_ = false;
+    std::optional<platform::FileRequest> ambiance_request_;
+    std::optional<world::Ambiance>       ambiance_; // C16
+    bool                                 data_failed_ = false;
     std::optional<view::CollisionShapes> shapes_;
     std::optional<world::World>          world_;
     std::optional<rules::Game>           game_; // once the catalog and the segments are in

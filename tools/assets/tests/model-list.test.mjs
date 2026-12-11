@@ -5,7 +5,7 @@ import { LIMITS, checkMeasures, resolveModels } from "../model-list.mjs";
 import { FAMILIES } from "../families/index.mjs";
 import { toArrays } from "../modeling/index.mjs";
 
-const family = (extra = {}) => ({ id: "tower.decor", category: "building", family: "cimes-tower", ...extra });
+const family = (extra = {}) => ({ id: "tower.decor", category: "building", biomes: ["cimes"], family: "cimes-tower", ...extra });
 const refused = (models, message) => expect(() => resolveModels(models)).toThrow(message);
 
 describe("the game's list", () => {
@@ -15,6 +15,12 @@ describe("the game's list", () => {
     const plane = variants.find((v) => v.id === "plane.airliner");
     expect(plane).toMatchObject({ essential: true, file: "models/plane.glb", silhouette: "plane.airliner", variant: "" });
     expect(variants.filter((v) => v.id === "tower.obstacle").every((v) => v.essential)).toBe(true);
+  });
+
+  test("says the biomes of every model (C16): the plane everywhere, the towers in the peaks", () => {
+    expect(variants.find((v) => v.id === "plane.airliner").biomes).toEqual(["*"]);
+    expect(variants.find((v) => v.id === "tower.obstacle").biomes).toEqual(["cimes"]);
+    expect(variants.every((v) => v.biomes.length > 0)).toBe(true);
   });
 
   test("names variants after their id", () => {
@@ -54,13 +60,16 @@ describe("every family", () => {
 });
 
 describe("a badly set model is refused with a clear message", () => {
+  test("no biomes", () => refused([family({ biomes: undefined })], /biomes must list the biomes .* \["cimes"\], or \["\*"\]/));
+  test("bad biome", () => refused([family({ biomes: ["Cimes"] })], /biomes must list/));
+  test("every biome and one more", () => refused([family({ biomes: ["*", "cimes"] })], /biomes must list/));
   test("misspelt field", () => refused([family({ colision: {} })], 'models.mjs: tower.decor: unknown field "colision"'));
   test("bad id", () => refused([family({ id: "Building Mid" })], /id must be lowercase/));
   test("listed twice", () => refused([family(), family()], "models.mjs: tower.decor: listed twice"));
   test("unknown category", () => refused([family({ category: "skyscraper" })], /unknown category "skyscraper" \(expected plane, building/));
   test("builder and family", () => refused([family({ builder: "plane" })], /give one of family .*, source .* or builder/));
   test("unknown family", () => refused([family({ family: "castle" })], /unknown family "castle" \(known: cimes-crane, cimes-long/));
-  test("builder without file", () => refused([{ id: "plane.x", category: "plane", builder: "plane" }], /needs its file/));
+  test("builder without file", () => refused([{ id: "plane.x", category: "plane", biomes: ["*"], builder: "plane" }], /needs its file/));
   test("bad size", () => refused([family({ size: { height: -3 } })], /size must be one of/));
   test("unknown setting", () =>
     refused([family({ variants: [{ name: "b", params: { tpo: 3 } }] })],
@@ -72,8 +81,8 @@ describe("a badly set model is refused with a clear message", () => {
     refused([family({ collision: { min: [0, 0, 0], max: [1, -1, 1] } })], /collision min is above max/));
   test("two models on one file", () =>
     refused([
-      { id: "plane.a", category: "plane", builder: "plane", file: "models/plane.glb" },
-      { id: "plane.b", category: "plane", builder: "plane", file: "models/plane.glb" },
+      { id: "plane.a", category: "plane", biomes: ["*"], builder: "plane", file: "models/plane.glb" },
+      { id: "plane.b", category: "plane", biomes: ["*"], builder: "plane", file: "models/plane.glb" },
     ], /file models\/plane.glb is already used/));
 });
 

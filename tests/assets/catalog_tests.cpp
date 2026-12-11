@@ -9,6 +9,7 @@
 #include <format>
 #include <string>
 #include <string_view>
+#include <vector>
 
 using namespace g2t;
 using assets::Catalog;
@@ -216,4 +217,26 @@ TEST_CASE("catalog: ids must be unique, as names and as AssetIds") {
     CHECK(
         error_of(two("prop.539599", "prop.722382")) ==
         R"(catalog.json: assets[1] "prop.722382": id: same AssetId as "prop.539599" (assets[0]): rename one of them)");
+}
+
+TEST_CASE("catalog: an entry says its biomes (C16), every biome when it does not") {
+    const auto with_biomes = [](std::string_view biomes) {
+        return std::format(R"({{"version": 2, "silhouettes": "s.glb", "assets": [
+            {{"id": "building.mid", "category": "building", "biomes": {}, "variants": [
+                {{"file": "m.glb", "silhouette": "building.mid",
+                  "bounds": {{"min": [-1, 0, -1], "max": [1, 2, 1]}}, "triangles": 12}}
+            ]}}
+        ]}})",
+                           biomes);
+    };
+    const auto catalog = Catalog::parse(with_biomes(R"(["cimes", "ville"])"), "catalog.json");
+    REQUIRE(catalog.has_value());
+    CHECK(catalog->entries()[0].biomes == std::vector<std::string>{"cimes", "ville"});
+    const auto plain = Catalog::parse(catalog_with({}), "catalog.json");
+    REQUIRE(plain.has_value());
+    CHECK(plain->entries()[0].biomes == std::vector<std::string>{"*"});
+    CHECK(error_of(with_biomes("[]")) ==
+          R"(catalog.json: assets[0] "building.mid": biomes: empty array)");
+    CHECK(error_of(with_biomes("[3]")) ==
+          R"(catalog.json: assets[0] "building.mid": biomes[0]: expected a string, got a number)");
 }
