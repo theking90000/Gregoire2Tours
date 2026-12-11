@@ -59,11 +59,28 @@ struct Fog {
     HeightFog height;
 };
 
+// The sun's shadows (C16 T4). With a map (SceneRenderer's `shadow_size`
+// above 0): the meshes are drawn from the sun, `view_projection` taking
+// camera-relative positions to the sun's clip space (an orthographic box
+// around where the player looks), and a face takes `strength` of the sun
+// away where something stands between it and the sun. Without a map, the
+// fallback: a soft round shadow cast by a sphere (`blob_centre`,
+// camera-relative, `blob_radius` metres; 0: none), the plane's.
+struct Shadow {
+    Mat4 view_projection = Mat4::identity();
+    f32  strength        = 0.0f; // 0: no shadow at all
+    f32  bias            = 0.4f; // metres, along the sun's rays: no self-shadowing
+    f32  depth_range     = 1.0f; // metres, the box's near to far
+    Vec3 blob_centre{};
+    f32  blob_radius = 0.0f;
+};
+
 struct FrameParams {
     Camera   camera;
     Lighting lighting;
     Sky      sky;
     Fog      fog;
+    Shadow   shadow;
 };
 
 // What the GPU was asked to do in the last draw().
@@ -74,28 +91,52 @@ struct RenderCounters {
 };
 
 // Draws a frame of the 3D world: the draw list's batches with the lit
-// shader (one instanced call per mesh), then the sky behind them. Owns its
-// shaders, pipelines and the per-frame instance buffer (fixed capacity:
-// the draw list's).
+// shader (one instanced call per mesh), then the sky behind them; before
+// that, in a pass of its own, the shadow casters from the sun (C16 T4).
+// Owns its shaders, pipelines, the shadow map and the per-frame instance
+// buffers (fixed capacity: the draw lists').
 class SceneRenderer {
 public:
-    SceneRenderer(const Device& device, u32 max_instances);
+    // `shadow_size`: the shadow map's width and height in texels (0: no
+    // map; Shadow's fallback still works).
+    SceneRenderer(const Device& device, u32 max_instances, u32 shadow_size);
+
+    // Outside any pass, before Device::begin_frame: the casters' depth from
+    // the sun, into the shadow map. Nothing without a map or a shadow.
+    void draw_shadows(const FrameParams& frame, const DrawList& casters,
+                      const MeshStore& meshes) noexcept;
 
     // Between Device::begin_frame and end_frame. Uploads every instance in
     // one write, then draws.
     void draw(const FrameParams& frame, const DrawList& list, const MeshStore& meshes) noexcept;
 
+    [[nodiscard]] u32                   shadow_size() const noexcept { return shadow_size_; }
     [[nodiscard]] const RenderCounters& counters() const noexcept { return counters_; }
+    // The shadow pass's (zero without it).
+    [[nodiscard]] const RenderCounters& shadow_counters() const noexcept {
+        return shadow_counters_;
+    }
 
 private:
     ClipDepth      clip_depth_;
+    bool           origin_top_left_;
     u32            max_instances_;
+    u32            shadow_size_;
+    bool           shadow_drawn_ = false; // this frame
     Shader         lit_shader_;
     Pipeline       lit_pipeline_;
     Shader         sky_shader_;
     Pipeline       sky_pipeline_;
+    Shader         shadow_shader_;
+    Pipeline       shadow_pipeline_;
+    Texture        shadow_map_;
+    View           shadow_target_;  // the map as the shadow pass's depth attachment
+    View           shadow_texture_; // the map as the lit shader reads it
+    Sampler        shadow_sampler_;
     Buffer         instances_;
+    Buffer         shadow_instances_;
     RenderCounters counters_;
+    RenderCounters shadow_counters_;
 };
 
 } // namespace g2t::gfx

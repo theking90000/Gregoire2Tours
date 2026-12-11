@@ -15,6 +15,7 @@
 #include <g2t/view/plane_attitude.hpp>
 #include <g2t/view/render_stats.hpp>
 #include <g2t/view/runner_camera.hpp>
+#include <g2t/view/sun_shadow.hpp>
 #include <g2t/world/ambiance.hpp>
 #include <g2t/world/decor.hpp>
 #include <g2t/world/world.hpp>
@@ -55,14 +56,23 @@ struct CrashSettings {
 // downwards. A simulation that starts again (a new game: its play time goes
 // back) starts the animations again.
 //
-// Owns everything the world needs on the GPU (meshes, draw list, renderer).
-// Per frame: update() before the pass, render() inside it.
+// The sun's shadows (C16 T4, decision 3), a quality chosen at startup
+// (--shadows=, ?shadows=): a shadow map of `map_size` texels (0: none), or
+// without one the fallback, a soft round shadow under the plane (`blob`).
+struct ShadowQuality {
+    u32  map_size = 2048;
+    bool blob     = false;
+};
+
+// Owns everything the world needs on the GPU (meshes, draw lists, renderer).
+// Per frame: update() and prepare() before the pass (prepare() draws the
+// shadow map, a pass of its own), render() inside it.
 class SceneView {
 public:
     static constexpr u32 kMaxMeshes    = 256;
     static constexpr u32 kMaxInstances = 4096;
 
-    explicit SceneView(const gfx::Device& device);
+    explicit SceneView(const gfx::Device& device, ShadowQuality shadows = {});
 
     // Uploads the models that arrived.
     void update(const assets::Library& library);
@@ -74,10 +84,15 @@ public:
     // The colour the frame is cleared to (the sky covers it).
     [[nodiscard]] gfx::Color clear_color() const noexcept { return frame_.sky.horizon; }
 
-    // `blend` mixes the simulation's previous and current states; `world`
-    // is the one the simulation flies over.
-    void render(const sim::Simulation& simulation, anim::StateBlend blend,
-                const world::World& world, const FrameContext& context) noexcept;
+    // The frame: the plane, the camera, what is in view and what casts a
+    // shadow, then the shadow map. Before the frame's pass. `blend` mixes
+    // the simulation's previous and current states; `world` is the one the
+    // simulation flies over.
+    void prepare(const sim::Simulation& simulation, anim::StateBlend blend,
+                 const world::World& world, const FrameContext& context) noexcept;
+
+    // Draws what prepare() gathered, inside the frame's pass.
+    void render() noexcept;
 
     // What the frames drew and how long they took (C19's counter reads it).
     [[nodiscard]] const RenderStatsLog& stats() const noexcept { return stats_; }
@@ -94,6 +109,11 @@ private:
     StoreUploader        uploader_;
     ModelCache           models_;
     gfx::DrawList        list_;
+    gfx::DrawList        casters_; // what casts a shadow (C16 T4)
+    ShadowQuality        shadow_quality_;
+    ShadowSettings       shadow_settings_;
+    bool                 prepared_ = false;
+    FrameContext         context_;
     gfx::SceneRenderer   renderer_;
     RenderStatsLog       stats_;
     gfx::FrameParams     frame_;

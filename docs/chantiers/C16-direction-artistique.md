@@ -210,6 +210,7 @@ pas sans son ambiance.
 | `heightFog.amount` | opacité en bas (0 : éteint, 1 : opaque) | 0 à 1 |
 | `sky.sun` (T3) | `{ "color", "intensity", "size" }` : le **disque du soleil** dans le ciel, vers `light.sunDirection` ; `size` = rayon en degrés (0 : pas de disque) ; dessiné par le ciel seulement (derrière tout) | intensité 0 à 8, taille 0 à 90 |
 | `sky.halo` (T3) | `{ "color", "intensity", "spread" }` : la **lueur** autour du soleil, ajoutée au ciel, à la mer de brume et donc au brouillard ; il en reste un tiers à `spread` degrés | spread 1 à 90 |
+| `shadows.strength` (T4) | part de la lumière du soleil qu'une ombre retire (0 : pas d'ombre, 1 : il ne reste que l'ambiance) | 0 à 1 |
 | `heightFog.color` (T3) | couleur de la **brume** (brouillard en hauteur), et de la **mer de brume** vue sous l'horizon entre les tours ; avant T3, c'était `sky.horizon` | — |
 
 ```cpp
@@ -263,6 +264,30 @@ exactement au même instant d'une fois à l'autre).
   1,95 ms avant T3, 2,45 ms après (le ciel calcule la mer de brume, la lueur et le
   disque sur chaque pixel du fond) ; images par seconde inchangées (60, plafond de
   l'écran).
+
+### Les ombres (T4, décision 3)
+
+- **Carte d'ombre** : une passe de profondeur vue du soleil, avant la passe de l'image
+  (`gfx::SceneRenderer::draw_shadows`, programme `shadow` de `shaders/lit.glsl`, texture
+  `SG_PIXELFORMAT_DEPTH` lue par un échantillonneur de comparaison : bilinéaire, quatre
+  lectures à un demi-texel) ; `shade()` multiplie le soleil par la visibilité ; les
+  ombres s'effacent vers les bords de la carte (pas d'ombre qui surgit).
+- **Zone** : une boîte autour de l'avion, 60 m derrière à 420 m devant, ±170 m de
+  côté, de −90 à +80 m (`view::ShadowSettings`) ; tout ce qui est entre elle et le
+  soleil jusqu'à 700 m porte ombre (deuxième liste de rendu, culling par le frustum du
+  soleil : `view::sun_shadow`, qui déplace la boîte par texels entiers, sans
+  scintillement). Ortho : `Mat4::orthographic` (core).
+- **Qualité** : `--shadows=` / `?shadows=` : `2048` (par défaut), `1024`, `512`,
+  `4096`, `blob` (secours : une tache ronde douce sous l'avion, calculée dans le
+  shader, sans passe ; *l'avion seulement*, pas les obstacles) ou `off`.
+- **Coût mesuré** (Mac, Metal, 2560×1440, MSAA ×4, temps GPU médian du HUD Metal,
+  `cimes-morning`, 15 s) : sans ombre 2,9 ms ; `blob` 2,95 ms ; `1024` 3,3 ms ; `2048`
+  4,3 ms. Images par seconde inchangées sur le Mac (60, plafond). **Sur téléphone :
+  à mesurer par l'utilisateur** avec `?perf=1` (images par seconde, pire image), en
+  comparant `?shadows=2048`, `?shadows=1024`, `?shadows=blob` et `?shadows=off`.
+- Sur le web : compilé pour WebGPU et WebGL2 (texture de profondeur 32F comparée :
+  filtrage permis par WebGL2 en mode comparaison) ; pas vérifié à l'écran par l'agent
+  (pas de capture web).
 
 ### L'option `--ambiance=` (T1, T2)
 
@@ -319,7 +344,7 @@ lecture, `["*"]` par défaut). Le chargement ne s'en sert pas encore : tout est 
 - [x] T3 — **Le ciel** : soleil, ~~nuages low-poly (atelier)~~ (retirés le 2026-12-11,
   décision 7), mer de brume en contrebas, silhouettes d'horizon réglées. *(critère : captures en jeu ; fluidité inchangée au
   journal `--perf`)*
-- [ ] T4 — **Ombres** (décision 3) : ombre du soleil autour de l'avion, qualité
+- [x] T4 — **Ombres** (décision 3) : ombre du soleil autour de l'avion, qualité
   réglable ; mesure sur téléphone ; ombre simple de secours si besoin.
   *(critère : ombres visibles en jeu ; images par seconde notées avant/après)*
 - [ ] T5 — **Contour, exposition et courbe de tons** (C01, conception §7) ; courbure du

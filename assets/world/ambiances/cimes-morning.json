@@ -15,5 +15,6 @@
     "halo": { "color": "#FFE6B8", "intensity": 0.25, "spread": 12 }
   },
   "fog": { "start": 650, "end": 1700 },
-  "heightFog": { "top": -45, "aboveCut": 30, "amount": 0.95, "color": "#BCD0E4" }
+  "heightFog": { "top": -45, "aboveCut": 30, "amount": 0.95, "color": "#BCD0E4" },
+  "shadows": { "strength": 0.7 }
 }

@@ -64,6 +64,10 @@ struct Ambiance {
     // Its colour, the sea of mist's (C16 T3): seen below the horizon,
     // between the towers.
     u32 mist = 0xFFFFFF;
+
+    // The sun's shadows (C16 T4): how much of the sun's light a shadow
+    // takes away (0: none, 1: all of it, only the ambient light is left).
+    f32 shadow_strength = 0.0f;
 };
 
 // Reads a biome's ambiance file. Everything is checked (keys, ranges,

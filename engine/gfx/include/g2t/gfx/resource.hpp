@@ -45,5 +45,6 @@ using Shader   = Resource<sg_shader, sg_destroy_shader>;
 using Pipeline = Resource<sg_pipeline, sg_destroy_pipeline>;
 using Texture  = Resource<sg_image, sg_destroy_image>;
 using View     = Resource<sg_view, sg_destroy_view>;
+using Sampler  = Resource<sg_sampler, sg_destroy_sampler>;
 
 } // namespace g2t::gfx

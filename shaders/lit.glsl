@@ -33,6 +33,10 @@ layout(binding = 1) uniform lighting {
                          // w: the sea's level (camera-relative, in fog lengths, < 0)
     vec4 sun_disc;       // rgb: the sun's disc in the sky; w: cos of its radius (> 1: none)
     vec4 sun_halo;       // rgb: the glow around it; w: its sharpness (an exponent)
+    vec4 shadow;         // x: how much of the sun a shadow takes (0: no shadow), y: depth
+                         // bias, z: one texel of the shadow map, w: 1 with a shadow map
+    vec4 blob;           // the fallback shadow (C16 T4, without a map): a sphere around the
+                         // plane, xyz: its centre (camera-relative, in fog lengths), w: radius
 };
 
 // The gradient of the sky above the horizon: horizon colour at the
@@ -64,14 +68,15 @@ vec3 sky_color(vec3 direction) {
     return color + sun_halo.rgb * pow(facing, sun_halo.w);
 }
 
-// Light reaching a face with the unit normal `n`, times its colour.
-vec3 shade(vec3 albedo, vec3 n) {
+// Light reaching a face with the unit normal `n`, times its colour;
+// `visibility` of the sun (C16 T4: 0 in a shadow, 1 in the sun).
+vec3 shade(vec3 albedo, vec3 n, float visibility) {
     // Ambient: a hemisphere, the sky above and the ground below, blended
     // by how much the face looks up. Gives the faces their volume even
     // in the shade.
     vec3 ambient = mix(ground_ambient.rgb, sky_ambient.rgb, n.y * 0.5 + 0.5);
     // Sun: Lambert, full on faces facing it, nothing on faces turned away.
-    vec3 sun = sun_color.rgb * max(dot(n, sun_direction.xyz), 0.0);
+    vec3 sun = sun_color.rgb * max(dot(n, sun_direction.xyz), 0.0) * visibility;
     return albedo * (ambient + sun);
 }
 
@@ -94,6 +99,7 @@ vec3 encode_output(vec3 linear, vec2 pixel) {
 @vs lit_vs
 layout(binding = 0) uniform frame {
     mat4 view_projection; // camera at the origin
+    mat4 shadow_matrix;   // camera-relative position → shadow map (u, v, depth), C16 T4
     vec4 fog_scale;       // x: 1 / where the fog is total
 };
 
@@ -107,12 +113,14 @@ layout(location = 5) in vec4 row2;   // (camera-relative) in w
 out vec3 relative; // camera-relative position, in fog lengths
 out vec3 face_normal;
 out vec3 albedo;
+out vec3 shadow_coord; // where the shadow map sees it: u, v, depth
 
 void main() {
     vec4 p = vec4(position, 1.0);
     vec3 world = vec3(dot(row0, p), dot(row1, p), dot(row2, p));
     gl_Position = view_projection * vec4(world, 1.0);
     relative = world * fog_scale.x;
+    shadow_coord = (shadow_matrix * vec4(world, 1.0)).xyz;
     // Uniform scale only: the rotated normal just needs renormalizing,
     // done per fragment.
     face_normal = vec3(dot(row0.xyz, normal), dot(row1.xyz, normal), dot(row2.xyz, normal));
@@ -123,13 +131,52 @@ void main() {
 @fs lit_fs
 @include_block lighting
 
+// The sun's depth, seen from the sun (C16 T4): a depth texture compared in
+// the sampler (bilinear: four texels per lookup on every backend).
+layout(binding = 0) uniform texture2D shadow_map;
+layout(binding = 0) uniform sampler shadow_sampler;
+@image_sample_type shadow_map depth
+@sampler_type shadow_sampler comparison
+
 in vec3 relative;
 in vec3 face_normal;
 in vec3 albedo;
+in vec3 shadow_coord;
 out vec4 frag_color;
 
+// How much of the sun reaches this fragment: the shadow map, four lookups
+// half a texel around it; outside the map, the sun.
+float sun_visibility() {
+    float visibility = 1.0;
+    if (shadow.w > 0.5) {
+        vec3 c = shadow_coord;
+        if (c.x > 0.0 && c.x < 1.0 && c.y > 0.0 && c.y < 1.0 && c.z < 1.0) {
+            // Faces turned from the sun are already dark: no lookup acne.
+            float depth = c.z - shadow.y;
+            float t = 0.5 * shadow.z;
+            float lit = texture(sampler2DShadow(shadow_map, shadow_sampler), vec3(c.xy + vec2(-t, -t), depth))
+                      + texture(sampler2DShadow(shadow_map, shadow_sampler), vec3(c.xy + vec2(t, -t), depth))
+                      + texture(sampler2DShadow(shadow_map, shadow_sampler), vec3(c.xy + vec2(-t, t), depth))
+                      + texture(sampler2DShadow(shadow_map, shadow_sampler), vec3(c.xy + vec2(t, t), depth));
+            // Fading out towards the map's edges: no shadow pops in as the
+            // box moves ahead.
+            float edge = min(min(c.x, 1.0 - c.x), min(c.y, 1.0 - c.y));
+            visibility = mix(1.0, lit * 0.25, smoothstep(0.0, 0.08, edge));
+        }
+    } else if (blob.w > 0.0) {
+        // The fallback: the sun's ray from this fragment passes near the
+        // plane's centre, above it: a soft round shadow.
+        vec3 to_plane = blob.xyz - relative;
+        float along = dot(to_plane, sun_direction.xyz);
+        float miss = length(to_plane - along * sun_direction.xyz);
+        visibility = along > 0.0 ? smoothstep(0.5 * blob.w, blob.w, miss) : 1.0;
+    }
+    return mix(1.0, visibility, shadow.x);
+}
+
 void main() {
-    vec3 color = shade(albedo, normalize(face_normal));
+    vec3 n = normalize(face_normal);
+    vec3 color = shade(albedo, n, sun_visibility());
     // Height fog (C07): the mist's colour, thicker downwards from its top,
     // hiding the foot of the towers in the sea of mist.
     float below = clamp((fog.y - relative.y) * fog.z, 0.0, 1.0);
@@ -144,6 +191,33 @@ void main() {
 @end
 
 @program lit lit_vs lit_fs
+
+// ---------------------------------------------------------------- shadow map
+
+@vs shadow_vs
+// The meshes seen from the sun (C16 T4): depth only.
+layout(binding = 0) uniform shadow_frame {
+    mat4 light_view_projection; // camera-relative position → the sun's clip space
+};
+
+layout(location = 0) in vec3 position; // per vertex, model space
+layout(location = 1) in vec4 row0;     // per instance, as in lit_vs
+layout(location = 2) in vec4 row1;
+layout(location = 3) in vec4 row2;
+
+void main() {
+    vec4 p = vec4(position, 1.0);
+    vec3 world = vec3(dot(row0, p), dot(row1, p), dot(row2, p));
+    gl_Position = light_view_projection * vec4(world, 1.0);
+}
+@end
+
+@fs shadow_fs
+void main() {
+}
+@end
+
+@program shadow shadow_vs shadow_fs
 
 // ---------------------------------------------------------------- sky
 

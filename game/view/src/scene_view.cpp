@@ -25,9 +25,10 @@ constexpr f64 kBehind = 150.0;
 
 } // namespace
 
-SceneView::SceneView(const gfx::Device& device)
+SceneView::SceneView(const gfx::Device& device, ShadowQuality shadows)
     : clip_depth_(device.clip_depth()), meshes_(kMaxMeshes), uploader_(meshes_), models_(uploader_),
-      list_(kMaxInstances, kMaxMeshes), renderer_(device, kMaxInstances) {
+      list_(kMaxInstances, kMaxMeshes), casters_(kMaxInstances, kMaxMeshes),
+      shadow_quality_(shadows), renderer_(device, kMaxInstances, shadows.map_size) {
 }
 
 void SceneView::set_ambiance(const world::Ambiance& ambiance) noexcept {
@@ -58,8 +59,15 @@ void SceneView::update(const assets::Library& library) {
 
 void SceneView::add(ModelRef model, Vec3d position, Quat rotation, Vec3d eye,
                     f32 stretch) noexcept {
-    list_.add(model.mesh, model.bounds,
-              {.position = relative_to(position, eye), .rotation = rotation, .stretch = stretch});
+    const gfx::Transform transform{
+        .position = relative_to(position, eye),
+        .rotation = rotation,
+        .stretch  = stretch,
+    };
+    list_.add(model.mesh, model.bounds, transform);
+    if (renderer_.shadow_size() > 0) {
+        casters_.add(model.mesh, model.bounds, transform);
+    }
 }
 
 void SceneView::add_world(const world::World& world, f64 plane_z, Vec3d eye) noexcept {
@@ -81,8 +89,10 @@ void SceneView::add_world(const world::World& world, f64 plane_z, Vec3d eye) noe
     });
 }
 
-void SceneView::render(const sim::Simulation& simulation, anim::StateBlend blend,
-                       const world::World& world, const FrameContext& context) noexcept {
+void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blend,
+                        const world::World& world, const FrameContext& context) noexcept {
+    context_                   = context;
+    prepared_                  = true;
     const sim::State& previous = simulation.previous();
     const sim::State& current  = simulation.current();
 
@@ -136,6 +146,21 @@ void SceneView::render(const sim::Simulation& simulation, anim::StateBlend blend
     const Mat4 view_projection = rig.camera.view_projection(clip_depth_);
     list_.begin(Frustum::from(view_projection, clip_depth_));
 
+    // The sun's shadows (C16 T4): the box around the plane seen from the
+    // sun, and everything in that view casts.
+    const f32 strength =
+        shadow_quality_.map_size > 0 || shadow_quality_.blob ? ambiance_.shadow_strength : 0.0f;
+    const SunShadow sun = sun_shadow(plane, rig.eye, frame_.lighting.sun_direction,
+                                     shadow_settings_, renderer_.shadow_size(), clip_depth_);
+    frame_.shadow       = {
+        .view_projection = sun.view_projection,
+        .strength        = strength,
+        .depth_range     = sun.depth_range,
+    };
+    if (renderer_.shadow_size() > 0) {
+        casters_.begin(Frustum::from(sun.view_projection, clip_depth_));
+    }
+
     // The height fog, relative to the eye like everything the GPU sees;
     // opaque above the towers' cut, always under its top.
     const auto eye_y  = static_cast<f32>(rig.eye.y);
@@ -164,13 +189,34 @@ void SceneView::render(const sim::Simulation& simulation, anim::StateBlend blend
         // turns around its centre, where the simulation puts it.
         add(model, centre + (rotation * Vec3{0.0f, -model.bounds.center.y, 0.0f}), rotation,
             rig.eye);
+        if (shadow_quality_.blob && renderer_.shadow_size() == 0) {
+            // The fallback: a round shadow the plane's size, around its
+            // centre (its wings are most of its spread).
+            frame_.shadow.blob_centre = relative_to(centre, rig.eye);
+            frame_.shadow.blob_radius = 0.5f * model.bounds.radius;
+        }
     }
 
     add_world(world, plane.z, rig.eye);
 
     list_.finish();
+    if (renderer_.shadow_size() > 0) {
+        casters_.finish();
+        renderer_.draw_shadows(frame_, casters_, meshes_);
+    }
+}
+
+void SceneView::render() noexcept {
+    if (!prepared_) {
+        return;
+    }
+    prepared_ = false;
     renderer_.draw(frame_, list_, meshes_);
-    stats_.record(list_.stats(), renderer_.counters(), context.frame_time, context.now);
+    gfx::RenderCounters        counters = renderer_.counters();
+    const gfx::RenderCounters& shadow   = renderer_.shadow_counters();
+    counters.draw_calls += shadow.draw_calls;
+    counters.triangles += shadow.triangles;
+    stats_.record(list_.stats(), counters, context_.frame_time, context_.now);
 }
 
 } // namespace g2t::view

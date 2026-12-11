@@ -74,6 +74,12 @@ struct Mat4 {
     [[nodiscard]] static Mat4 perspective(f32 fov_y, f32 aspect, f32 z_near, f32 z_far,
                                           ClipDepth depth, Vec2 lens_shift = {}) noexcept;
 
+    // Right-handed orthographic projection of the view-space box from
+    // (left, bottom, -z_near) to (right, top, -z_far): parallel rays, like the
+    // sun's (C16 shadows).
+    [[nodiscard]] static Mat4 orthographic(f32 left, f32 right, f32 bottom, f32 top, f32 z_near,
+                                           f32 z_far, ClipDepth depth) noexcept;
+
     friend constexpr bool operator==(const Mat4&, const Mat4&) noexcept = default;
 };
 
@@ -138,6 +144,24 @@ inline Mat4 Mat4::perspective(f32 fov_y, f32 aspect, f32 z_near, f32 z_far, Clip
                         {0,              focal, 0,           0},
                         {-lens_shift.x,  -lens_shift.y, depth_scale, -1},
                         {0,              0,     depth_shift, 0});
+    // clang-format on
+}
+
+inline Mat4 Mat4::orthographic(f32 left, f32 right, f32 bottom, f32 top, f32 z_near, f32 z_far,
+                               ClipDepth depth) noexcept {
+    G2T_ASSERT(left < right && bottom < top && z_near < z_far);
+    const f32  w           = 1.0f / (right - left);
+    const f32  h           = 1.0f / (top - bottom);
+    const f32  d           = 1.0f / (z_far - z_near);
+    const bool zero_to_one = depth == ClipDepth::ZeroToOne;
+    // View-space z = -near → first bound (0 or -1), -far → 1.
+    const f32 depth_scale = zero_to_one ? -d : -2.0f * d;
+    const f32 depth_shift = zero_to_one ? -z_near * d : -(z_far + z_near) * d;
+    // clang-format off
+    return from_columns({2.0f * w,                0,                       0,           0},
+                        {0,                       2.0f * h,                0,           0},
+                        {0,                       0,                       depth_scale, 0},
+                        {-(right + left) * w,     -(top + bottom) * h,     depth_shift, 1});
     // clang-format on
 }
 

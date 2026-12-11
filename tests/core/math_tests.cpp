@@ -257,3 +257,16 @@ TEST_CASE("box: enclosing points and boxes") {
     CHECK(enclose(box, other) == Box{.min = {-2, -1, -4}, .max = {5, 3, 2}});
     CHECK(enclose(kEmptyBox, other) == other);
 }
+
+TEST_CASE("Mat4::orthographic maps its box to clip space, in both depth conventions") {
+    for (const ClipDepth depth : {ClipDepth::ZeroToOne, ClipDepth::MinusOneToOne}) {
+        const Mat4 m       = Mat4::orthographic(-10.0f, 30.0f, -5.0f, 15.0f, 2.0f, 102.0f, depth);
+        const f32  near_z  = depth == ClipDepth::ZeroToOne ? 0.0f : -1.0f;
+        const Vec3 corner0 = transform_point(m, {-10.0f, -5.0f, -2.0f});
+        const Vec3 corner1 = transform_point(m, {30.0f, 15.0f, -102.0f});
+        CHECK(near(corner0, Vec3{-1.0f, -1.0f, near_z}));
+        CHECK(near(corner1, Vec3{1.0f, 1.0f, 1.0f}));
+        // Parallel: no perspective divide.
+        CHECK(near((m * Vec4{10.0f, 5.0f, -52.0f, 1.0f}).w, 1.0f));
+    }
+}

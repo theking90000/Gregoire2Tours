@@ -96,6 +96,10 @@ struct Options {
     // `cimes-golden`, for every game; empty: drawn from the biome's at the
     // start of each game, from its seed.
     std::string ambiance;
+    // The sun's shadows (C16 T4): `--shadows=2048` (a map of 2048 texels,
+    // the default), `1024`, `512`, `blob` (the fallback: a round shadow
+    // under the plane, no map) or `off`.
+    view::ShadowQuality shadows;
 };
 
 // The debug keys (C19), shown with --debug. [ and ] are physical keys: ^
@@ -167,6 +171,26 @@ bool parse_capture_option(std::string_view argument, Options& options) noexcept 
     return true;
 }
 
+// --shadows= (C16 T4). False when `argument` is not it.
+bool parse_shadows_option(std::string_view argument, Options& options) noexcept {
+    constexpr std::string_view kShadows = "--shadows=";
+    if (!argument.starts_with(kShadows)) {
+        return false;
+    }
+    const std::string_view value = argument.substr(kShadows.size());
+    if (value == "off") {
+        options.shadows = {.map_size = 0, .blob = false};
+    } else if (value == "blob") {
+        options.shadows = {.map_size = 0, .blob = true};
+    } else if (const auto size = parse_number(argument, kShadows, 512.0, 4096.0);
+               size && (value == "512" || value == "1024" || value == "2048" || value == "4096")) {
+        options.shadows = {.map_size = static_cast<u32>(*size), .blob = false};
+    } else {
+        log::warning("options: ignored {} (off, blob, 512, 1024, 2048 or 4096)", argument);
+    }
+    return true;
+}
+
 // --ambiance= (C16). False when `argument` is not it.
 bool parse_ambiance_option(std::string_view argument, Options& options) noexcept {
     constexpr std::string_view kAmbianceOption = "--ambiance=";
@@ -201,8 +225,9 @@ bool parse_ambiance_option(std::string_view argument, Options& options) noexcept
         } else if (argument == "--debug") {
             options.debug = true;
         } else if (parse_capture_option(argument, options) ||
-                   parse_ambiance_option(argument, options)) {
-            // --draw=, --screenshot=, --after=, --ambiance=
+                   parse_ambiance_option(argument, options) ||
+                   parse_shadows_option(argument, options)) {
+            // --draw=, --screenshot=, --after=, --ambiance=, --shadows=
         } else if (argument.starts_with(kSegment)) {
             options.segment = argument.substr(kSegment.size());
         } else if (argument.starts_with(kSeed)) {
@@ -312,7 +337,13 @@ public:
                 options_.screenshot.clear();
             }
         }
-        graphics_.emplace(options_.perf || options_.debug || options_.draw.any(),
+        if (options_.shadows.map_size > 0) {
+            log::info("graphics: shadows, a map of {} texels", options_.shadows.map_size);
+        } else {
+            log::info("graphics: shadows {}",
+                      options_.shadows.blob ? "blob (round, under the plane)" : "off");
+        }
+        graphics_.emplace(options_.shadows, options_.perf || options_.debug || options_.draw.any(),
                           options_.debug || options_.draw.any());
         if (options_.perf) {
             platform::watch_page(); // the swipe lag on iPhone (C19 T3)
@@ -385,7 +416,8 @@ private:
     // Graphics objects need the window, which exists only from init() on.
     // Member order matters: the device outlives every GPU resource.
     struct Graphics {
-        Graphics(bool overlay, bool drawings) : scene{device} {
+        Graphics(view::ShadowQuality shadows, bool overlay, bool drawings)
+            : scene{device, shadows} {
             if (overlay) {
                 debug_overlay.emplace(device);
             }
@@ -410,6 +442,21 @@ private:
         Graphics& graphics = *graphics_;
         // Before the pass: models that arrived go to the GPU.
         graphics.scene.update(library_);
+        // The frame's scene, and its shadow map (a pass of its own) before
+        // the frame's pass.
+        if (game_ && world_) {
+            const rules::Game&     game = *game_;
+            const anim::StateBlend blend{game.blend_alpha(clock_.alpha())};
+            graphics.scene.prepare(
+                game.simulation(), blend, *world_,
+                {
+                    .aspect     = platform::aspect_ratio(),
+                    .safe       = platform::safe_rect(),
+                    .frame_time = interval,
+                    .now        = now,
+                    .crash      = crash_progress(game, anim::StateBlend{clock_.alpha()}),
+                });
+        }
         // The screenshot's frame is drawn off screen, to be read back.
         std::optional<gfx::RenderTarget> capture;
         if (screenshot_due()) {
@@ -422,15 +469,7 @@ private:
         if (game_ && world_) {
             const rules::Game&     game = *game_;
             const anim::StateBlend blend{game.blend_alpha(clock_.alpha())};
-            graphics.scene.render(
-                game.simulation(), blend, *world_,
-                {
-                    .aspect     = platform::aspect_ratio(),
-                    .safe       = platform::safe_rect(),
-                    .frame_time = interval,
-                    .now        = now,
-                    .crash      = crash_progress(game, anim::StateBlend{clock_.alpha()}),
-                });
+            graphics.scene.render();
             labels = draw_debug(graphics, game, blend);
         }
         draw_overlay(graphics.scene, graphics.debug_overlay, labels);

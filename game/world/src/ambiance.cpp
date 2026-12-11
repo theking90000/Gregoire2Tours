@@ -197,6 +197,19 @@ read_light(Reader& reader, const yyjson_val* object, std::string_view where, std
     return true;
 }
 
+[[nodiscard]] bool read_shadows(Reader& reader, const yyjson_val* root, Ambiance& ambiance) {
+    const yyjson_val* shadows = reader.field(root, "the file", "shadows");
+    if (shadows == nullptr || !reader.only(shadows, "shadows", {"strength"})) {
+        return false;
+    }
+    const auto strength = reader.number(shadows, "shadows", "strength", 0.0, 1.0);
+    if (!strength) {
+        return false;
+    }
+    ambiance.shadow_strength = *strength;
+    return true;
+}
+
 } // namespace
 
 std::expected<Ambiance, Error> read_ambiance(std::string_view json, std::string_view source) {
@@ -206,8 +219,9 @@ std::expected<Ambiance, Error> read_ambiance(std::string_view json, std::string_
         return failure(std::format("{}: not valid JSON", source));
     }
     const yyjson_val* root = yyjson_doc_get_root(document.get());
-    if (!reader.only(root, "the file",
-                     {"version", "biome", "description", "light", "sky", "fog", "heightFog"})) {
+    if (!reader.only(
+            root, "the file",
+            {"version", "biome", "description", "light", "sky", "fog", "heightFog", "shadows"})) {
         return Fail(reader.error());
     }
     const std::optional<f32> version = reader.number(root, "version", "version", 0, 1e9);
@@ -229,7 +243,7 @@ std::expected<Ambiance, Error> read_ambiance(std::string_view json, std::string_
         return Fail(reader.error());
     }
     if (!read_lighting(reader, root, ambiance) || !read_sky(reader, root, ambiance) ||
-        !read_fogs(reader, root, ambiance)) {
+        !read_fogs(reader, root, ambiance) || !read_shadows(reader, root, ambiance)) {
         return Fail(reader.error());
     }
     return ambiance;

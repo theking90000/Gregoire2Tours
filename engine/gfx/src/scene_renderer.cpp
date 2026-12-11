@@ -3,7 +3,9 @@
 #include <g2t/gfx/device.hpp>
 #include <g2t/gfx/scene_renderer.hpp>
 
+#include <algorithm>
 #include <cmath>
+#include <span>
 // Uses g2t::Mat4 and g2t::Vec4 for mat4 and vec4 (@ctype).
 #include <g2t/core/math/mat4.hpp>
 #include <shaders/lit.glsl.h>
@@ -12,8 +14,9 @@ namespace g2t::gfx {
 
 namespace {
 
-static_assert(sizeof(lighting_t) == 11 * sizeof(Vec4), "lighting block: vec4s only (std140)");
-static_assert(sizeof(frame_t) == sizeof(Mat4) + sizeof(Vec4));
+static_assert(sizeof(lighting_t) == 13 * sizeof(Vec4), "lighting block: vec4s only (std140)");
+static_assert(sizeof(frame_t) == (2 * sizeof(Mat4)) + sizeof(Vec4));
+static_assert(sizeof(shadow_frame_t) == sizeof(Mat4));
 static_assert(sizeof(sky_frame_t) == 4 * sizeof(Vec4));
 
 [[nodiscard]] constexpr Vec4 rgb(Color c, f32 w = 0.0f) noexcept {
@@ -31,7 +34,8 @@ static_assert(sizeof(sky_frame_t) == 4 * sizeof(Vec4));
     return std::log(3.0f) / -std::log(c);
 }
 
-[[nodiscard]] lighting_t lighting_block(const FrameParams& frame) noexcept {
+[[nodiscard]] lighting_t lighting_block(const FrameParams& frame, bool with_map,
+                                        f32 shadow_texel) noexcept {
     const Lighting& light = frame.lighting;
     G2T_ASSERT(frame.fog.start < frame.fog.end);
     const HeightFog& height = frame.fog.height;
@@ -58,7 +62,81 @@ static_assert(sizeof(sky_frame_t) == 4 * sizeof(Vec4));
         .sun_disc = rgb(frame.sky.sun_disc,
                         frame.sky.sun_radius > 0.0f ? std::cos(frame.sky.sun_radius) : 2.0f),
         .sun_halo = rgb(frame.sky.halo, halo_sharpness(frame.sky.halo_spread)),
+        .shadow =
+            {
+                frame.shadow.strength,
+                frame.shadow.bias / frame.shadow.depth_range,
+                shadow_texel,
+                with_map ? 1.0f : 0.0f,
+            },
+        .blob = xyz(frame.shadow.blob_centre * (1.0f / frame.fog.end),
+                    with_map ? 0.0f : frame.shadow.blob_radius / frame.fog.end),
     };
+}
+
+// From the sun's clip space to the shadow map's texture coordinates and
+// depth, in the backend's conventions: v down from the top on Metal and
+// WebGPU, up on GL; depth 0..1 from clip z in 0..1 or in -1..1.
+[[nodiscard]] Mat4 clip_to_texture(ClipDepth depth, bool origin_top_left) noexcept {
+    const f32 v  = origin_top_left ? -0.5f : 0.5f;
+    const f32 dz = depth == ClipDepth::ZeroToOne ? 1.0f : 0.5f;
+    const f32 d0 = depth == ClipDepth::ZeroToOne ? 0.0f : 0.5f;
+    return Mat4::from_columns({0.5f, 0, 0, 0}, {0, v, 0, 0}, {0, 0, dz, 0}, {0.5f, 0.5f, d0, 1});
+}
+
+// The instanced meshes' vertex layout: a vertex buffer and an instance
+// buffer (three rows of the model matrix).
+void instanced_layout(sg_pipeline_desc& desc, int position, int normal, int color, int row0,
+                      int row1, int row2) noexcept {
+    desc.layout.buffers[0].stride    = sizeof(Vertex);
+    desc.layout.buffers[1].stride    = sizeof(Instance);
+    desc.layout.buffers[1].step_func = SG_VERTEXSTEP_PER_INSTANCE;
+    auto& attrs                      = desc.layout.attrs;
+    attrs[position] = {.buffer_index = 0, .offset = 0, .format = SG_VERTEXFORMAT_FLOAT3};
+    if (normal >= 0) {
+        attrs[normal] = {.buffer_index = 0, .offset = 12, .format = SG_VERTEXFORMAT_FLOAT3};
+    }
+    if (color >= 0) {
+        attrs[color] = {.buffer_index = 0, .offset = 24, .format = SG_VERTEXFORMAT_UBYTE4N};
+    }
+    attrs[row0]     = {.buffer_index = 1, .offset = 0, .format = SG_VERTEXFORMAT_FLOAT4};
+    attrs[row1]     = {.buffer_index = 1, .offset = 16, .format = SG_VERTEXFORMAT_FLOAT4};
+    attrs[row2]     = {.buffer_index = 1, .offset = 32, .format = SG_VERTEXFORMAT_FLOAT4};
+    desc.index_type = SG_INDEXTYPE_UINT32;
+}
+
+[[nodiscard]] Buffer instance_buffer(u32 max_instances, const char* label) noexcept {
+    // Rewritten every frame (sokol keeps one copy per frame in flight).
+    sg_buffer_desc desc{};
+    desc.size                  = static_cast<usize>(max_instances) * sizeof(Instance);
+    desc.usage.vertex_buffer   = true;
+    desc.usage.write_transient = true;
+    desc.label                 = label;
+    return Buffer(sg_make_buffer(&desc));
+}
+
+// One instanced call per batch of `list`; counted in `counters`.
+// With the lit shader, `shadow_map` and `sampler` are its shadow map; the
+// shadow pass binds none.
+void draw_batches(const DrawList& list, const MeshStore& meshes, sg_buffer instances,
+                  sg_view shadow_map, sg_sampler sampler, RenderCounters& counters) noexcept {
+    for (const DrawBatch& batch : list.batches()) {
+        sg_bindings bindings{};
+        bindings.vertex_buffers[0]        = meshes.vertex_buffer(batch.mesh);
+        bindings.vertex_buffers[1]        = instances;
+        bindings.vertex_buffer_offsets[1] = static_cast<int>(batch.first * sizeof(Instance));
+        bindings.index_buffer             = meshes.index_buffer(batch.mesh);
+        if (shadow_map.id != SG_INVALID_ID) {
+            bindings.views[VIEW_shadow_map]       = shadow_map;
+            bindings.samplers[SMP_shadow_sampler] = sampler;
+        }
+        sg_apply_bindings(&bindings);
+        const u32 indices = meshes.info(batch.mesh).index_count;
+        sg_draw(0, static_cast<int>(indices), static_cast<int>(batch.count));
+        ++counters.draw_calls;
+        counters.instances += batch.count;
+        counters.triangles += static_cast<u64>(indices / 3) * batch.count;
+    }
 }
 
 [[nodiscard]] sky_frame_t sky_block(const Camera& camera) noexcept {
@@ -76,24 +154,16 @@ static_assert(sizeof(sky_frame_t) == 4 * sizeof(Vec4));
 
 } // namespace
 
-SceneRenderer::SceneRenderer(const Device& device, u32 max_instances)
-    : clip_depth_(device.clip_depth()), max_instances_(max_instances) {
+SceneRenderer::SceneRenderer(const Device& device, u32 max_instances, u32 shadow_size)
+    : clip_depth_(device.clip_depth()), origin_top_left_(sg_query_features().origin_top_left),
+      max_instances_(max_instances), shadow_size_(shadow_size) {
     const sg_backend backend = sg_query_backend();
 
     lit_shader_ = Shader(sg_make_shader(lit_shader_desc(backend)));
     sg_pipeline_desc lit{};
-    lit.shader                      = lit_shader_.get();
-    lit.layout.buffers[0].stride    = sizeof(Vertex);
-    lit.layout.buffers[1].stride    = sizeof(Instance);
-    lit.layout.buffers[1].step_func = SG_VERTEXSTEP_PER_INSTANCE;
-    auto& attrs                     = lit.layout.attrs;
-    attrs[ATTR_lit_position] = {.buffer_index = 0, .offset = 0, .format = SG_VERTEXFORMAT_FLOAT3};
-    attrs[ATTR_lit_normal]   = {.buffer_index = 0, .offset = 12, .format = SG_VERTEXFORMAT_FLOAT3};
-    attrs[ATTR_lit_color0]   = {.buffer_index = 0, .offset = 24, .format = SG_VERTEXFORMAT_UBYTE4N};
-    attrs[ATTR_lit_row0]     = {.buffer_index = 1, .offset = 0, .format = SG_VERTEXFORMAT_FLOAT4};
-    attrs[ATTR_lit_row1]     = {.buffer_index = 1, .offset = 16, .format = SG_VERTEXFORMAT_FLOAT4};
-    attrs[ATTR_lit_row2]     = {.buffer_index = 1, .offset = 32, .format = SG_VERTEXFORMAT_FLOAT4};
-    lit.index_type           = SG_INDEXTYPE_UINT32;
+    lit.shader = lit_shader_.get();
+    instanced_layout(lit, ATTR_lit_position, ATTR_lit_normal, ATTR_lit_color0, ATTR_lit_row0,
+                     ATTR_lit_row1, ATTR_lit_row2);
     // Models are counter-clockwise seen from outside (sokol's default is
     // clockwise): back faces are never seen, skip them.
     lit.face_winding        = SG_FACEWINDING_CCW;
@@ -112,13 +182,83 @@ SceneRenderer::SceneRenderer(const Device& device, u32 max_instances)
     sky.label               = "sky";
     sky_pipeline_           = Pipeline(sg_make_pipeline(&sky));
 
-    // Rewritten every frame (sokol keeps one copy per frame in flight).
-    sg_buffer_desc instances{};
-    instances.size                  = static_cast<usize>(max_instances) * sizeof(Instance);
-    instances.usage.vertex_buffer   = true;
-    instances.usage.write_transient = true;
-    instances.label                 = "instances";
-    instances_                      = Buffer(sg_make_buffer(&instances));
+    // The shadow map (C16 T4): depth only, read back through a comparison
+    // sampler. Without shadows, a tiny one: the lit shader always has a
+    // texture bound, it just never reads it.
+    const int     size = static_cast<int>(std::max(shadow_size, 16u));
+    sg_image_desc map{};
+    map.usage.depth_stencil_attachment = true;
+    map.width                          = size;
+    map.height                         = size;
+    map.pixel_format                   = SG_PIXELFORMAT_DEPTH;
+    map.sample_count                   = 1;
+    map.label                          = "shadow-map";
+    shadow_map_                        = Texture(sg_make_image(&map));
+    sg_view_desc target{};
+    target.depth_stencil_attachment.image = shadow_map_.get();
+    shadow_target_                        = View(sg_make_view(&target));
+    sg_view_desc texture{};
+    texture.texture.image = shadow_map_.get();
+    shadow_texture_       = View(sg_make_view(&texture));
+    sg_sampler_desc sampler{};
+    sampler.min_filter = SG_FILTER_LINEAR;
+    sampler.mag_filter = SG_FILTER_LINEAR;
+    sampler.wrap_u     = SG_WRAP_CLAMP_TO_EDGE;
+    sampler.wrap_v     = SG_WRAP_CLAMP_TO_EDGE;
+    // Lit where the fragment is no deeper than what the sun saw.
+    sampler.compare = SG_COMPAREFUNC_LESS_EQUAL;
+    sampler.label   = "shadow-sampler";
+    shadow_sampler_ = Sampler(sg_make_sampler(&sampler));
+
+    shadow_shader_ = Shader(sg_make_shader(shadow_shader_desc(backend)));
+    sg_pipeline_desc caster{};
+    caster.shader = shadow_shader_.get();
+    instanced_layout(caster, ATTR_shadow_position, -1, -1, ATTR_shadow_row0, ATTR_shadow_row1,
+                     ATTR_shadow_row2);
+    // Both faces: some models are open (a crane's lattice, a sign's panel).
+    caster.cull_mode           = SG_CULLMODE_NONE;
+    caster.depth.pixel_format  = SG_PIXELFORMAT_DEPTH;
+    caster.depth.compare       = SG_COMPAREFUNC_LESS_EQUAL;
+    caster.depth.write_enabled = true;
+    // Pushed away from the sun on slanted faces: no shadow acne.
+    caster.depth.bias_slope_scale = 1.5f;
+    caster.color_count            = 0;
+    caster.sample_count           = 1;
+    caster.label                  = "shadow";
+    shadow_pipeline_              = Pipeline(sg_make_pipeline(&caster));
+
+    instances_        = instance_buffer(max_instances, "instances");
+    shadow_instances_ = instance_buffer(max_instances, "shadow-instances");
+}
+
+void SceneRenderer::draw_shadows(const FrameParams& frame, const DrawList& casters,
+                                 const MeshStore& meshes) noexcept {
+    shadow_counters_ = {};
+    shadow_drawn_    = false;
+    if (shadow_size_ == 0 || frame.shadow.strength <= 0.0f) {
+        return;
+    }
+    const std::span<const Instance> all = casters.instances();
+    G2T_ASSERT(all.size() <= max_instances_, "draw list larger than the renderer's buffer");
+    sg_pass pass{};
+    pass.attachments.depth_stencil = shadow_target_.get();
+    pass.action.depth.load_action  = SG_LOADACTION_CLEAR;
+    pass.action.depth.store_action = SG_STOREACTION_STORE;
+    pass.action.depth.clear_value  = 1.0f;
+    pass.label                     = "shadow-pass";
+    sg_begin_pass(&pass);
+    if (!all.empty()) {
+        sg_write_buffer_desc write{};
+        write.src.data   = {all.data(), all.size_bytes()};
+        write.dst.buffer = shadow_instances_.get();
+        sg_write_buffer_transient(&write);
+        const shadow_frame_t block{.light_view_projection = frame.shadow.view_projection};
+        sg_apply_pipeline(shadow_pipeline_.get());
+        sg_apply_uniforms(UB_shadow_frame, SG_RANGE(block));
+        draw_batches(casters, meshes, shadow_instances_.get(), {}, {}, shadow_counters_);
+    }
+    sg_end_pass();
+    shadow_drawn_ = true;
 }
 
 void SceneRenderer::draw(const FrameParams& frame, const DrawList& list,
@@ -126,7 +266,8 @@ void SceneRenderer::draw(const FrameParams& frame, const DrawList& list,
     counters_                           = {};
     const std::span<const Instance> all = list.instances();
     G2T_ASSERT(all.size() <= max_instances_, "draw list larger than the renderer's buffer");
-    const lighting_t lighting = lighting_block(frame);
+    const f32        texel    = 1.0f / static_cast<f32>(std::max(shadow_size_, 1u));
+    const lighting_t lighting = lighting_block(frame, shadow_drawn_, texel);
 
     // A transient buffer may only be written before it is first bound in
     // the frame, and must not be bound unless written: one write, and no
@@ -139,26 +280,15 @@ void SceneRenderer::draw(const FrameParams& frame, const DrawList& list,
 
         const frame_t frame_block{
             .view_projection = frame.camera.view_projection(clip_depth_),
-            .fog_scale       = {1.0f / frame.fog.end, 0.0f, 0.0f, 0.0f},
+            .shadow_matrix =
+                clip_to_texture(clip_depth_, origin_top_left_) * frame.shadow.view_projection,
+            .fog_scale = {1.0f / frame.fog.end, 0.0f, 0.0f, 0.0f},
         };
         sg_apply_pipeline(lit_pipeline_.get());
         sg_apply_uniforms(UB_frame, SG_RANGE(frame_block));
         sg_apply_uniforms(UB_lighting, SG_RANGE(lighting));
-
-        for (const DrawBatch& batch : list.batches()) {
-            sg_bindings bindings{};
-            bindings.vertex_buffers[0]        = meshes.vertex_buffer(batch.mesh);
-            bindings.vertex_buffers[1]        = instances_.get();
-            bindings.vertex_buffer_offsets[1] = static_cast<int>(batch.first * sizeof(Instance));
-            bindings.index_buffer             = meshes.index_buffer(batch.mesh);
-            sg_apply_bindings(&bindings);
-
-            const u32 indices = meshes.info(batch.mesh).index_count;
-            sg_draw(0, static_cast<int>(indices), static_cast<int>(batch.count));
-            ++counters_.draw_calls;
-            counters_.instances += batch.count;
-            counters_.triangles += static_cast<u64>(indices / 3) * batch.count;
-        }
+        draw_batches(list, meshes, instances_.get(), shadow_texture_.get(), shadow_sampler_.get(),
+                     counters_);
     }
 
     const sky_frame_t sky = sky_block(frame.camera);
@@ -167,6 +297,7 @@ void SceneRenderer::draw(const FrameParams& frame, const DrawList& list,
     sg_apply_uniforms(UB_lighting, SG_RANGE(lighting));
     sg_draw(0, 3, 1);
     ++counters_.draw_calls;
+    shadow_drawn_ = false;
 }
 
 } // namespace g2t::gfx
