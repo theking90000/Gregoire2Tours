@@ -120,6 +120,26 @@ Choix faits pendant les tâches, **à confirmer par l'utilisateur** à la pause 
 - *(T3)* **Un type qu'aucun palier ne débloque est là dès le départ** : la courbe
   n'écrit que ce qui arrive plus tard.
 
+Choix faits pendant T7 (deuxième partie), **à confirmer par l'utilisateur** à la
+pause 2 :
+
+- *(T7)* **Le blanc d'un raccord réutilise `breathScale` et `spacing`** plutôt
+  qu'une nouvelle clé : la respiration est déjà le blanc entre deux tronçons, et
+  `spacing` règle déjà le rapprochement ; il rapproche maintenant aussi le premier
+  écart du tronçon suivant (une seule clé pour « à quel point les tronçons se
+  suivent »).
+- *(T7)* **Un plancher propre à neuf tronçons (`lead`)**, mesuré par le
+  validateur, plutôt qu'une marge pour tous : 0,1 s de plus que la classe pour
+  ceux dont la première rangée demande un geste immédiat.
+- *(T7)* **Deux manoeuvres forcées de suite au raccord gardent l'écart écrit**
+  (tempo seul) : leçon de C08, l'écart à la classe y serait possible mais pas
+  forcément jouable à l'oeil.
+- *(T7)* **Après un toit, la première rangée avec un couloir libre arrive dès
+  l'atterrissage** (on y répond pendant la chute) ; avec un saut ou un baissé
+  obligatoire, un temps de réaction après l'atterrissage.
+- *(T7)* **Plateau à 1,0 s au lieu de 0,8 s** : la visée demanderait de passer
+  sous les classes déclarées (surtout la classe large des tronçons calmes).
+
 ## Interfaces
 
 ### En bref
@@ -404,6 +424,86 @@ suivant (0,8 à 1,3 s au tempo 0,9), plus les temps physiques du raccord (chute 
 toit, changement de couloir, rampe). 0 alerte, 0 paire et 0 seed bloquées (depuis 0 s
 et depuis 5 min).
 
+### Raccords serrés (T7, deuxième partie, après T6)
+
+Retour de l'utilisateur après T6 : trop de « blanc » entre les séquences en fin de
+partie. Changé :
+
+- **Plus de rangée vide en fin de tronçon** : 10 tronçons écrits (22 avec leurs
+  variantes : `breather-ramp`, `stairs-over-the-site`, `under-high-or-low`,
+  `under-three-times`, `roofs-or-carriers`, `ramp-trial`, `twin-ramps-mast`,
+  `water-tank-roofs`, `stairs-side`, `twin-stairs`) finissaient sur `.. .. ..`,
+  1,4 à 1,5 s de blanc que la courbe ne réduisait pas. Retirée dans les lots (aucun
+  tronçon supprimé) ; `just segments` refuse désormais une dernière rangée vide
+  (guide §4, règle 9). Son rôle — sauf `under-three-times`, sans toit, où elle ne
+  servait à rien — était la **fin du toit** : redescendre, rien dans la zone de
+  chute. Le raccord le garantissait déjà : il prolonge le toit (`junction` ×
+  tempo × `spacing`, plus `roof_end`), le termine, et place le tronçon suivant
+  après la chute (voir ci-dessous).
+- **Le blanc de chaque raccord vient de la courbe** : c'est la respiration
+  (`breath` × `breathScale` × tempo) plus le début du raccord (`junction` × tempo ×
+  `spacing`), deux réglages existants, un seul blanc par raccord. Pour garder la
+  première minute, `breathScale` monte au début (1,5 à 0 s, 1,45 de 12 à 40 s,
+  0,7 à 2 min) ; au plateau il tombe à 0,05.
+- **`spacing` rapproche aussi le premier écart du tronçon suivant**
+  (`max(écart × tempo × spacing, min(écart, plancher))`), le plancher étant sa
+  classe de réaction ou, plus long, son **`lead`** (nouvelle clé facultative d'un
+  tronçon dans son lot et dans `segments.json`, `Segment::lead`, au plus son
+  premier écart) : le premier écart le plus court qui garde sa classe mesurée avec
+  préavis. Neuf familles en ont besoin (0,8 s pour une classe normale, 0,6 s pour
+  `double-wave`, serrée) : `double-wave`, `scaffold-high-low`, `crossed-scaffolds`,
+  `site-wave`, `towers-under-bridges`, `under-three-times`, `threaded-gates`,
+  `mast-maze`, `under-holes` — trouvées en montant par pas de 0,05 s depuis la
+  classe jusqu'à ce que `world-check` n'alerte plus. Aucune classe ni règle du
+  validateur changée. Les autres écarts d'un tronçon ne bougent qu'avec le tempo.
+- **Marge pour certaines paires** : si le tronçon d'avant finit sur une rangée
+  sans couloir libre (un saut ou un baissé obligatoire) et que la première rangée
+  du suivant n'en a pas non plus, son premier écart n'est pas rapproché (tempo
+  seul) : deux manoeuvres forcées gardent l'écart écrit (`Portal::free`, guide §4,
+  règle 2).
+- **La chute d'un toit** : si la première rangée du suivant a un couloir libre
+  au niveau du sol, on y répond depuis la fin du toit (une rangée passée, comme le
+  préavis du validateur), pendant la chute, où l'on peut changer de couloir ; elle
+  arrive au plus tôt à l'atterrissage. Sinon (saut ou baissé demandé : un saut est
+  refusé en l'air, un baissé y précipite l'avion), elle vient comme avant un temps
+  de réaction après l'atterrissage. Essai refusé : compter aussi les couloirs à
+  baisser comme libres bloquait `foothold-roofs` puis `under-holes` à 275 m/s.
+- **Courbe** : `spacing` (maintenant de 0 à 1,5) 1 jusqu'à 2 min (rien ne change
+  avant), 0,6 à 4 min, 0,1 au plateau ; `breathScale` 0,25 à 4 min, 0,05 au plateau. Tempo, vitesse, paliers
+  inchangés.
+- `world-check --pairs 0` saute la vérification des paires (essais rapides :
+  `--pairs 0 --seconds 1` donne les alertes et la progression en 2 s).
+
+Mesures (2 000 seeds × 8 min ; « avant » mesuré depuis la dernière rangée **non
+vide**, le rapport comptait la rangée vide comme fin du tronçon : 2,76 s et 1,32 s) :
+
+| | Avant (T6) | Après |
+|---|---|---|
+| Écart moyen entre deux tronçons, 1ʳᵉ minute (min.) | 3,15 s (1,93) | 3,19 s (2,12) |
+| Écart moyen, 2ᵉ minute (min.) | 2,58 s (1,41) | 2,60 s (1,61) |
+| Écart moyen au plateau, 6–7 min (min.) | 1,56 s (0,93) | **1,00 s (0,57)** |
+| Tronçons par minute, 1ʳᵉ minute / plateau | 9,6 / 13,0 | 9,5 / 14,8 |
+| Rangées pleine largeur par minute, 1ʳᵉ minute / plateau | 3,5 / 13,4 | 3,5 / 15,3 |
+| Plus long sans tronçon calme (moy., pire) | 30,8 s, 34,7 s | 29,9 s, 33,6 s |
+| Empreinte des mondes | `0xf6f8078c3bac389a` | `0x5bf266c8e16de1e5` |
+
+- **La visée de 0,8 s n'est pas atteinte** : au plateau, même sans aucun blanc
+  (`breathScale` 0 et `spacing` 0, essai) l'écart moyen reste à 0,93 s. Ce qui
+  reste : le plancher des tronçons de classe large (1,0 s, un cinquième des
+  raccords au plateau : présentations et tronçons calmes), les `lead`, les
+  premières rangées sans couloir libre après un toit (chute de 0,64 s plus un
+  temps de réaction) et les paires de manoeuvres forcées. Descendre plus bas
+  demanderait de passer sous la classe déclarée, ou de déclarer plus serrés les
+  tronçons larges.
+- Validateur : 104 tronçons, 0 alerte ; 10 816 paires aux raccords les plus
+  serrés, 0 bloquée ; 2 000 seeds × 3 min, 0 bloquée depuis 0 s et depuis 5 min.
+- **L'alerte `skybridge-trial.mirror` a disparu** sans que le tronçon change : sa
+  difficulté estimée vient du chemin trouvé à 150 m/s, qui dépend du raccord au
+  rythme le plus serré de la montée (`breathScale` 0,7 à 2 min au lieu de 0,5) ;
+  il est maintenant estimé 3 pour 2 déclaré. Le piège (§10 du guide) reste.
+  De même, sans sa rangée vide, `under-three-times` était estimé 4 pour 2 avec
+  l'ancienne courbe (sa durée a baissé de 1,4 s) ; 3 avec la nouvelle.
+
 ### Tronçons pour la courbe (T6)
 
 Deux lots ajoutés, aucun tronçon existant touché, courbe inchangée : 68 → 104 tronçons
@@ -520,7 +620,7 @@ densité »).
   lot de difficulté 4 et 5, joués en simulation et à la main. *(critère : au plafond,
   le rapport ne montre pas le même tronçon plus d'une fois par minute en moyenne ;
   `just segments` sans alerte)*
-- [ ] T7 — **Réglage après les retours** de la pause 1 (valeurs seulement, dans le
+- [x] T7 — **Réglage après les retours** de la pause 1 (valeurs seulement, dans le
   fichier). *(critère : les points soulevés par l'utilisateur sont traités, ou notés
   avec la raison)*
 - ⏸ Pause 2 : validation par l'utilisateur (nouvelles parties avec la courbe
@@ -626,3 +726,23 @@ densité »).
   acceptés). Visée : ≈ 0,8 s entre deux tronçons au plateau (1,36 s aujourd'hui).
   Alerte `skybridge-trial.mirror` (difficulté estimée 4, déclarée 2), déjà là avant
   T6 : laissée en l'état, à rejuger en jouant.
+- 2026-12-11 — **T7 fait (deuxième partie)** (sous-agent), arrêt à la pause 2.
+  Fait : rangée vide finale retirée des 22 tronçons (règle au guide, refusée par
+  `just segments`) ; blanc des raccords réglé par la courbe (`breathScale` relevé au
+  début pour garder la première minute : 3,15 → 3,19 s) ; `spacing` rapproche le
+  premier écart jusqu'à la classe ou au nouveau `lead` (neuf familles), sauf entre
+  deux manoeuvres forcées ; après un toit, réponse pendant la chute si la première
+  rangée a un couloir libre. Au plateau : écart entre tronçons 1,56 → 1,00 s
+  (min. 0,57), 13,0 → 14,8 tronçons par minute ; 0 alerte, 0 paire et 0 seed
+  bloquées (depuis 0 s et 5 min) ; empreinte `0x5bf266c8e16de1e5`. Reste : la pause
+  2 (jouer la fin, juger les raccords serrés, surtout un saut juste après une
+  chute de toit et les d5 enchaînés), les choix « à confirmer » ci-dessus, T8.
+  Pièges : (1) la rangée vide gonflait la durée d'un tronçon, donc baissait sa
+  difficulté estimée (`under-three-times` passait à 4 pour 2 sans elle) ; (2) le
+  chemin du validateur dépend du raccord au rythme le plus serré : changer la
+  courbe fait apparaître ou disparaître des alertes de difficulté estimée
+  (`skybridge-trial.mirror` a disparu ainsi, sans être corrigée) ; (3) le rapport
+  mesure l'écart depuis la dernière rangée, vide ou non : l'ancien chiffre du
+  plateau (1,32 s) sous-estimait le blanc réel (1,56 s) ; (4) un baissé « dans la
+  chute » n'est pas un couloir libre : il précipite l'avion (paire
+  `foothold-roofs` puis `under-holes` bloquée à l'essai).
