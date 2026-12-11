@@ -112,7 +112,9 @@ conventions spécifiques, pièges connus tirés des journaux des fiches>
 just test, just fmt-check, just lint, native-debug sans warning ; à la fin
 just compile web-webgpu (et web-webgl2 si shaders). Un commit par tâche au moins,
 message anglais à l'impératif terminé par la ligne d'attribution Co-Authored-By
-demandée par le harnais. Jamais de push, jamais de branche.
+demandée par le harnais. Jamais de nouvelle branche. En local : jamais de push.
+<si session cloud : « Tu travailles sur la branche <branche>. Après chaque commit,
+pousse-la (git push -u origin <branche>) pour ne rien perdre. »>
 
 ## Suivi
 Après chaque tâche : cocher dans la fiche, compléter « Interfaces », et le tableau
@@ -155,6 +157,11 @@ relayer.
 - L'utilisateur garde la main : pas de nouveau chantier, pas de changement de
   décision validée, pas de push sans son accord explicite. Commits directement sur
   `main`.
+- **Session cloud** (agent dans un conteneur distant) : on committe sur la branche
+  imposée par la session, pas sur `main`, et on **pousse cette branche après chaque
+  commit**, pour ne rien perdre si le conteneur disparaît (demandé par l'utilisateur,
+  2026-12-11). Le brief des sous-agents le leur demande aussi. `main` n'est jamais
+  poussé sans son accord.
 - Un seul chantier `En cours`, un seul sous-agent actif.
   Pas de sous-agents en parallèle (worktree ou autre) : l'utilisateur l'a accepté une
   seule fois, à titre exceptionnel ; ne pas le reproposer ni le refaire sans qu'il le

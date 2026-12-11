@@ -58,12 +58,11 @@ plafond difficile mais juste. Quand le chantier est fini, dans `just dev` et `ju
    et la vitesse en dépend déjà. Le score reste la distance.
 2. **La vitesse de la courbe v1 plafonne à 275 m/s**, atteinte en deux minutes comme
    aujourd'hui : le saut, l'appui et tous les tronçons ont été réglés et joués à ces
-   vitesses. Mais la vitesse maximale et sa montée sont **des réglages du fichier**, et
-   l'utilisateur veut un jeu qui accélère comme Subway Surfers : à la pause 1, on lui
-   fait aussi essayer une **variante plus rapide** (par exemple un plafond vers
-   300–320 m/s, ou une montée lente qui continue après deux minutes), et il choisit.
-   Plus vite, le saut couvre plus de mètres : la variante est vérifiée par le
-   validateur avant d'être proposée. *(Précisé avec l'utilisateur le 2026-12-11.)*
+   vitesses. La difficulté de la suite vient surtout des **écarts qui se resserrent**
+   (tempo, décision 3), pas d'une vitesse plus haute *(choix de l'utilisateur,
+   2026-12-11)*. La vitesse maximale reste un réglage du fichier : si 275 m/s paraît
+   lent à la pause 1, on la monte un peu (la nouvelle valeur passe d'abord par le
+   validateur, car plus vite, le saut couvre plus de mètres).
 3. **Les écarts restent en secondes** (C07) : un tronçon garde le même temps de
    réaction quelle que soit la vitesse. Le **tempo** les multiplie : par exemple
    × 1,15 au départ (plus aéré), × 1,0 vers deux minutes, × 0,9 au plafond. Il
@@ -82,7 +81,13 @@ plafond difficile mais juste. Quand le chantier est fini, dans `just dev` et `ju
    règle « des obstacles intuitifs ») : la première fois qu'un type apparaît dans une
    partie, c'est dans un **tronçon de présentation** (seul, sur un couloir ou deux,
    classe large). Les types d'un tronçon se déduisent de sa grille, sans étiquette à
-   écrire à la main.
+   écrire à la main. **Ce n'est pas un tutoriel à refaire** *(remarque de
+   l'utilisateur, 2026-12-11 : un joueur qui joue beaucoup ne veut pas le revoir
+   cent fois)* : une présentation n'est qu'un tronçon simple parmi les autres,
+   tirée au hasard parmi plusieurs, dans le début facile de la partie, qui doit
+   rester **court** (les types arrivent vite, pas un par minute). Sauter les
+   présentations pour un joueur qui les a déjà vues demande de se souvenir de ses
+   parties : c'est pour C14 (sauvegarde) ; C09 laisse un réglage pour les éteindre.
 6. **Les respirations ne disparaissent jamais.** Une respiration, c'est un tronçon
    calme : peu d'obstacles, simples, au niveau de la rue, pour relâcher la tension
    (plus tard, on y mettra des pièces, C11). Elles raccourcissent avec la
@@ -121,7 +126,7 @@ plafond difficile mais juste. Quand le chantier est fini, dans `just dev` et `ju
   seeds, mêmes mondes qu'avant ; une erreur dans le fichier donne un message clair)*
 - [ ] T3 — **Paliers, types débloqués et présentations** (décisions 4 et 5) :
   types d'un tronçon déduits de sa grille, déblocage par palier, tronçon de
-  présentation à la première apparition. *(critère : dans le rapport, aucun type
+  présentation à la première apparition, réglage qui éteint les présentations. *(critère : dans le rapport, aucun type
   avant son palier ; chaque type apparaît d'abord dans une présentation)*
 - [ ] T4 — **Tempo et respirations** (décisions 3 et 6), avec la vérification du
   validateur au tempo le plus serré. *(critère : `just segments` sans alerte ; aucun
@@ -132,8 +137,9 @@ plafond difficile mais juste. Quand le chantier est fini, dans `just dev` et `ju
 - ⏸ Pause 1 : validation par l'utilisateur. Il joue trois parties complètes (seeds
   données), puis le milieu et la fin avec `--start-time=` ; il mesure les images par
   seconde sur son téléphone (`just web`, `?perf=1`). Il essaie aussi la variante plus
-  rapide (décision 2). Il dit ce qui est trop facile, trop dur ou injuste, choisit la
-  vitesse et décide de T6 (décision 9).
+  vitesse (décision 2) : trop lente ou bien ? Il dit ce qui est trop facile, trop dur
+  ou injuste, si le début facile est trop long à revivre, et décide de T6
+  (décision 9).
 - [ ] T6 — *(seulement si l'utilisateur le décide à la pause 1)* **Tronçons pour la
   courbe** (décision 9) : présentations manquantes, et un
   lot de difficulté 4 et 5, joués en simulation et à la main. *(critère : au plafond,
@@ -183,3 +189,7 @@ plafond difficile mais juste. Quand le chantier est fini, dans `just dev` et `ju
   précisions. Vitesse plus rapide à essayer à la pause 1 (décision 2), tempo appliqué
   aussi entre les tronçons (décision 3), paliers linéaires par morceaux (décision 4),
   nouveaux tronçons décidés à la pause 1 (décision 9). Statut toujours `Brouillon`.
+- 2026-12-11 — Deuxièmes retours : pas de variante beaucoup plus rapide, la
+  difficulté vient des écarts (décision 2) ; les présentations ne doivent pas devenir
+  un tutoriel à refaire à chaque partie (décision 5 : début court, présentations
+  variées, réglage pour les éteindre, mémoire entre parties en C14).

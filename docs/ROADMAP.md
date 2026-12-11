@@ -523,6 +523,12 @@ portuaire, campagne, canyon.
 
 À trier lors de la planification des chantiers concernés.
 
+- **Ne pas refaire les présentations à chaque partie** (remarque de l'utilisateur en
+  planifiant C09, 2026-12-11) : un joueur qui joue beaucoup ne veut pas revoir
+  l'arrivée de chaque obstacle cent fois. C09 garde un début court et laisse un
+  réglage pour éteindre les présentations ; se souvenir des types déjà vus (et
+  raccourcir le début pour un joueur confirmé) → **C14**.
+
 - **Lag au swipe sur iPhone** (remarque de l'utilisateur pendant C07, 2026-12-08) :
   sur iPhone, un swipe fait parfois lagger le jeu, jamais sur ordinateur. Pas sûr que
   ce soit le jeu : peut-être la page ou le canevas qui « essaie de bouger » (défilement,
