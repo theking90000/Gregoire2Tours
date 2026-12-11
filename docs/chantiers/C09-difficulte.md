@@ -1,0 +1,168 @@
+# C09 — Difficulté
+
+| Statut | Jalon(s) | Dépend de |
+|---|---|---|
+| Brouillon | J2 | C07 (monde, tronçons, validateur), C08 (obstacles `P`, `s`, `S`), C19 (outils de debug) |
+
+## Objectif
+
+Donner à une partie une **vraie progression** : facile, aérée et lisible au départ,
+puis de plus en plus dense et exigeante, avec des moments pour souffler, jusqu'à un
+plafond difficile mais juste. Quand le chantier est fini, dans `just dev` et `just web` :
+
+- la première minute **apprend le jeu** : peu d'obstacles, chaque nouveau type
+  d'obstacle est d'abord **présenté seul**, avec de la place, avant d'être mélangé ;
+- ensuite le jeu **se resserre** : tronçons plus durs, enchaînements plus rapprochés,
+  respirations plus courtes (jamais supprimées) ;
+- un débutant tient environ une minute, un bon joueur trois à cinq minutes ; après
+  environ six minutes, la difficulté reste à son plafond ;
+- une partie n'est **jamais injuste** : pas d'enchaînement qui « paraît impossible »,
+  même au plafond (leçon de C08) ;
+- tous les réglages sont **dans un fichier de données** lisible, avec un rapport qui
+  montre la courbe obtenue sur des centaines de parties.
+
+## Périmètre
+
+**Dans le périmètre :**
+- la **courbe de vitesse** (aujourd'hui 150 → 275 m/s en deux minutes) ;
+- les **paliers** : quelles difficultés de tronçon, quels types d'obstacles et quelles
+  intensités sont permis à quel moment de la partie ;
+- la **présentation des nouveaux types** (première apparition seule et aérée) ;
+- le **tempo** : un facteur qui écarte les rangées au début et les rapproche ensuite,
+  sans jamais passer sous la classe de réaction d'un tronçon ;
+- les **respirations** (longueur, fréquence) selon la progression ;
+- un **fichier de réglages** (`assets/world/difficulty.json`) lu par le jeu et le
+  validateur, et un **rapport de progression** sur des centaines de seeds ;
+- des **outils de réglage** : une ligne de debug (palier, tempo, tronçon en cours) et
+  une option pour partir à un moment donné de la partie (`--start-time=`) ;
+- les **tronçons qui manquent** pour remplir la courbe (aujourd'hui 68 tronçons :
+  5 en difficulté 1, 42 en 2, 20 en 3, 1 en 4, aucun en 5) ;
+- la mesure des images par seconde sur téléphone, laissée par C08.
+
+**Hors périmètre** (et chantier qui s'en charge) :
+- nouveaux types d'obstacles, obstacles mobiles, deuxième étage (C08, plus tard) ;
+- le jet de chasse qui punit les heurts (C10), pièces et power-ups (C11) ;
+- l'affichage du score et de la distance dans un vrai HUD (C12) ;
+- missions et progression entre les parties (C14) ;
+- retoucher le saut, le baissé ou la règle de l'appui (gardée telle quelle, choix de
+  l'utilisateur du 2026-12-11) : seulement à signaler si la vitesse la rend injouable.
+
+## Décisions de conception
+
+À valider par l'utilisateur avec la fiche.
+
+1. **La progression se compte en temps de vol, pas en distance.** Les paliers de C07
+   étaient en km (difficulté 3 après 1 km, 5 après 3 km), mais à 150–275 m/s, 1 km
+   ne dure que 4 à 7 secondes : on atteignait le maximum en vingt secondes. En
+   secondes, les réglages se lisent comme le joueur les vit (« après une minute… »),
+   et la vitesse en dépend déjà. Le score reste la distance.
+2. **La vitesse plafonne à 275 m/s**, atteinte en deux minutes comme aujourd'hui. Le
+   saut, l'appui et tous les tronçons ont été réglés et joués à ces vitesses ; aller
+   plus vite changerait les distances de saut et le ressenti de toute la base. Au-delà
+   de deux minutes, la difficulté vient du choix des tronçons, du tempo et des
+   respirations. On pourra rouvrir la question après les essais (pause 2).
+3. **Les écarts restent en secondes** (C07) : un tronçon garde le même temps de
+   réaction quelle que soit la vitesse. Le **tempo** les multiplie : par exemple
+   × 1,15 au départ (plus aéré), × 1,0 vers deux minutes, × 0,9 au plafond. Il ne
+   descend **jamais** sous la classe de réaction d'un tronçon : le validateur vérifie
+   chaque tronçon au tempo le plus serré auquel il peut sortir.
+4. **Des paliers simples, en données** : une petite liste de moments (0 s, 30 s,
+   1 min, 2 min, 4 min, 6 min, par exemple) qui disent la difficulté de tronçon
+   permise (minimum et maximum), les types d'obstacles débloqués, la part de
+   tronçons intenses et la longueur des respirations. Entre deux paliers, on passe
+   en douceur.
+5. **Chaque nouveau type est présenté avant d'être mélangé** (dans la suite de la
+   règle « des obstacles intuitifs ») : la première fois qu'un type apparaît dans une
+   partie, c'est dans un **tronçon de présentation** (seul, sur un couloir ou deux,
+   classe large). Les types d'un tronçon se déduisent de sa grille, sans étiquette à
+   écrire à la main.
+6. **Les respirations ne disparaissent jamais** : elles raccourcissent avec la
+   progression, mais un tronçon calme revient toujours au bout d'un temps borné
+   (aujourd'hui 25 s au plus).
+7. **Ce qui fait juste, c'est le jeu joué** (leçon de C08 T4) : le validateur et le
+   rapport servent de garde-fous et de mesures ; les réglages se décident aux pauses,
+   en jouant. On préfère un plafond un peu facile à un plafond injuste.
+8. **Un fichier de réglages, une seule source** : `assets/world/difficulty.json`, lu
+   par le jeu et par `world-check`, vérifié à la lecture (erreurs lisibles), comme
+   `segments.json`. Les valeurs par défaut de la première version reproduisent le
+   comportement actuel (même seed, même monde) avant tout nouveau réglage.
+9. **Des tronçons écrits pour la courbe** : de quoi présenter chaque type, et assez de
+   tronçons de difficulté 4 et 5 pour que le plafond ne tourne pas en rond, écrits
+   avec la règle des écarts généreux (`GUIDE-TRONCONS.md`, §4).
+
+## Interfaces
+
+À remplir au fil des tâches (`difficulty.json` et sa lecture, `WorldSettings`,
+`FlightSettings`, rapport de `world-check`, option `--start-time=`, ligne de debug).
+
+## Tâches
+
+- [ ] T1 — **Mesurer avant de régler** : rapport de progression dans `world-check`
+  (sur N seeds, minute par minute : difficultés, types, intensités, respirations,
+  manœuvres obligatoires sur toute la largeur) ; ligne de debug à l'écran (temps de
+  vol, palier, tempo, tronçon en cours et sa difficulté) ; option `--start-time=`
+  (et `?start_time=` sur le web) qui démarre la partie à ce moment, vitesse et paliers
+  compris. Aucun changement de jeu. *(critère : le rapport décrit la courbe actuelle ;
+  `just dev --start-time=180` part à 3 min de vol)*
+- [ ] T2 — **Le fichier de réglages** : `assets/world/difficulty.json` (vitesse,
+  paliers en secondes, respirations), lecture vérifiée, branché dans le jeu et le
+  validateur ; valeurs qui reproduisent exactement le jeu actuel. *(critère : mêmes
+  seeds, mêmes mondes qu'avant ; une erreur dans le fichier donne un message clair)*
+- [ ] T3 — **Paliers, types débloqués et présentations** (décisions 4 et 5) :
+  types d'un tronçon déduits de sa grille, déblocage par palier, tronçon de
+  présentation à la première apparition. *(critère : dans le rapport, aucun type
+  avant son palier ; chaque type apparaît d'abord dans une présentation)*
+- [ ] T4 — **Tempo et respirations** (décisions 3 et 6), avec la vérification du
+  validateur au tempo le plus serré. *(critère : `just segments` sans alerte ; aucun
+  tronçon ne sort sous sa classe)*
+- [ ] T5 — **Courbe v1** : premières valeurs proposées (vitesse, paliers, tempo,
+  respirations), rapport à l'appui. *(critère : le rapport montre une montée régulière
+  et un plafond vers 6 min)*
+- ⏸ Pause 1 : validation par l'utilisateur. Il joue trois parties complètes (seeds
+  données), puis le milieu et la fin avec `--start-time=` ; il mesure les images par
+  seconde sur son téléphone (`just web`, `?perf=1`). Il dit ce qui est trop facile,
+  trop dur ou injuste.
+- [ ] T6 — **Tronçons pour la courbe** (décision 9) : présentations manquantes, et un
+  lot de difficulté 4 et 5, joués en simulation et à la main. *(critère : au plafond,
+  le rapport ne montre pas le même tronçon plus d'une fois par minute en moyenne ;
+  `just segments` sans alerte)*
+- [ ] T7 — **Réglage après les retours** de la pause 1 (valeurs seulement, dans le
+  fichier). *(critère : les points soulevés par l'utilisateur sont traités, ou notés
+  avec la raison)*
+- ⏸ Pause 2 : validation par l'utilisateur (nouvelles parties ; décision sur la
+  vitesse au-delà de 275 m/s, décision 2).
+- [ ] T8 — **Documentation** : « Interfaces », `GUIDE-TRONCONS.md` (difficulté,
+  présentations, tempo), un court guide de réglage (que changer pour quel effet),
+  `AGENT.md`, roadmap. *(critère : un agent peut retoucher la courbe en suivant le
+  guide seul)*
+
+## Critères de fin
+
+- La première minute s'apprend sans lire de règle : chaque obstacle arrive d'abord
+  seul et se comprend.
+- On sent la partie se resserrer, et on souffle de temps en temps, même tard.
+- Aucune mort ne paraît injuste, même au plafond.
+- Les réglages tiennent dans un fichier, et le rapport montre la courbe sur des
+  centaines de parties.
+- `just segments` : aucune alerte, aucune seed bloquée ; le jeu reste fluide sur
+  téléphone.
+
+## Risques et questions ouvertes
+
+- **Le plafond tourne en rond** : avec un seul tronçon de difficulté 4 aujourd'hui,
+  le haut de la courbe manque de contenu ; T6 doit en écrire assez (sinon, plafonner
+  plus bas).
+- **Un tempo serré qui reste « faisable » sur le papier** mais pas à l'œil : d'où les
+  pauses de jeu et la règle des écarts généreux ; au besoin, un tempo plancher plus
+  haut.
+- **Changer les valeurs change les mondes** : une seed ne redonnera plus le même
+  monde qu'avant C09. Acceptable (rien n'est encore sauvegardé, C14), à noter.
+- **L'appui à grande vitesse** : déjà très précis ; si le tempo le rend injouable, le
+  signaler plutôt que de changer la règle sans l'utilisateur.
+
+## Journal
+
+- 2026-12-11 — Fiche écrite par le chef de projet (statut `Brouillon`), après la
+  clôture de C08. Constats de départ : paliers de C07 en distance, atteints en vingt
+  secondes ; 68 tronçons dont un seul de difficulté 4 ; mesure sur téléphone laissée
+  par C08.
