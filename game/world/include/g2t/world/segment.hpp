@@ -109,6 +109,9 @@ inline constexpr ObstacleTypes kAllObstacleTypes = (1u << kObstacleTypeCount) - 
 struct Portal {
     std::array<bool, sim::kLaneCount> roof{};
     u8                                open = 0b111; // a bit per lane
+    // A lane with nothing to jump or duck in it (C09 T7): the row asks at
+    // most for a lane change.
+    bool free = true;
 };
 
 using SegmentIndex = u16;
@@ -128,10 +131,14 @@ struct Segment {
     u8                       difficulty = 1; // 1 (easy) to 5 (expert), for C09
     Intensity                intensity  = Intensity::Calm;
     Reaction                 reaction   = Reaction::Normal; // the tightest the author meant
-    std::vector<Row>         rows;                          // from the plane on
-    Portal                   entry;
-    Portal                   exit;
-    ObstacleTypes            types = 0; // what its grid holds (C09)
+    // The shortest its first gap may be brought to by the tiers' spacing
+    // (C09 T7), when its reaction time is not enough there: the time to
+    // answer its first row coming from a junction (0: its reaction time).
+    f32              lead = 0.0f;
+    std::vector<Row> rows; // from the plane on
+    Portal           entry;
+    Portal           exit;
+    ObstacleTypes    types = 0; // what its grid holds (C09)
 
     // From the segment's start to its last row.
     [[nodiscard]] f32 duration() const noexcept;

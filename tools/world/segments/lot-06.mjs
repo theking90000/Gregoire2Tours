@@ -22,6 +22,7 @@ export const LOT = [
     difficulty: 5,
     intensity: "intense",
     reaction: "normal",
+    lead: 0.8, // C09 T7: the shortest first gap that keeps its class (world-check)
     variants: ["mirror"],
     grid: `
       +1.3  .. ## ..   ← sortie : à gauche ou à droite
@@ -38,6 +39,7 @@ export const LOT = [
     difficulty: 5,
     intensity: "intense",
     reaction: "normal",
+    lead: 0.8, // C09 T7: the shortest first gap that keeps its class (world-check)
     variants: ["mirror"],
     grid: `
       +1.3  ## .. ..   ← sortie : au centre ou à droite
@@ -55,6 +57,7 @@ export const LOT = [
     difficulty: 5,
     intensity: "intense",
     reaction: "normal",
+    lead: 0.8, // C09 T7: the shortest first gap that keeps its class (world-check)
     variants: ["mirror"],
     grid: `
       +1.3  ## .. ..   ← sortie : au centre ou à droite

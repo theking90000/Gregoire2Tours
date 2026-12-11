@@ -285,11 +285,14 @@ private:
     void              add_row(Block& block, Seconds time, const Cells& cells) noexcept;
     // Lays out the junction's rows before `segment` (none: a rest); returns
     // the time the segment starts at (its rows' gaps count from there).
-    [[nodiscard]] Seconds junction(Block& block, const Segment* segment,
-                                   const Progress& pace) noexcept;
-    // A row's gap at `tempo` (C09, decision 3).
-    [[nodiscard]] Seconds paced_gap(const Segment& segment, const Row& row,
-                                    f32 tempo) const noexcept;
+    // `closer`: its first gap is brought closer by the spacing (C09 T7).
+    [[nodiscard]] Seconds junction(Block& block, const Segment* segment, const Progress& pace,
+                                   bool closer) noexcept;
+    // A row's gap at `pace` (C09, decision 3): its tempo; with `closer`
+    // (the first row's, the space before the segment), its spacing too,
+    // never under the segment's lead (C09 T7).
+    [[nodiscard]] Seconds paced_gap(const Segment& segment, const Row& row, const Progress& pace,
+                                    bool closer) const noexcept;
     void                  lay_out(Block& block) noexcept;
     void                  lay_out_row(Block& block, usize row, Random& random) noexcept;
     void add_obstacle(Block& block, PieceKind kind, AssetId model, u32 variant, Vec3d front,

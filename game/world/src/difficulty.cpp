@@ -87,7 +87,7 @@ read_types(Reader& reader, const yyjson_val* object, std::string_view where, std
     const auto        calm_every = reader.number(item, where, "calmEvery", 5, 120);
     const auto        tempo      = number_or(reader, item, where, "tempo", 0.7, 1.5, 1.0f);
     const auto        breath     = number_or(reader, item, where, "breathScale", 0.0, 2.0, 1.0f);
-    const auto        spacing    = number_or(reader, item, where, "spacing", 0.3, 1.5, 1.0f);
+    const auto        spacing    = number_or(reader, item, where, "spacing", 0.0, 1.5, 1.0f);
     if (!at || range == nullptr || !intense || !calm_every || !tempo || !breath || !spacing ||
         !unlocks) {
         return std::nullopt;

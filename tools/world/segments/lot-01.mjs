@@ -236,6 +236,7 @@ export const LOT = [
     difficulty: 4,
     intensity: "intense",
     reaction: "tight",
+    lead: 0.6, // C09 T7: the shortest first gap that keeps its class (world-check)
     grid: `
       +1.5  .A .A .A   ← sauter encore
       +1.5  .H .H .H   ← se baisser

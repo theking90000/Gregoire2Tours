@@ -95,6 +95,8 @@ TEST_CASE("segments: a valid file parses, with its entry and exit") {
     CHECK(climb.exit.roof[0]);
     CHECK(climb.exit.roof[2]);
     CHECK(climb.duration() == doctest::Approx(2.4));
+    CHECK(climb.lead == 0.0f); // not written: its reaction time (C09 T7)
+    CHECK(gate.exit.free);     // its open lane has nothing in it (C09 T7)
 
     CHECK(library.find("climb").value_or(99) == 1);
     CHECK_FALSE(library.find("nowhere").has_value());
@@ -104,6 +106,9 @@ TEST_CASE("segments: a valid file parses, with its entry and exit") {
 }
 
 TEST_CASE("segments: readable errors for badly written ones") {
+    testing::TestSegment early{"x", "+1.0  .A .. .."};
+    early.lead = 1.2f;
+    CHECK(error_of(early).contains("lead: 1.20 s, more than its first gap (1.00 s)"));
     CHECK(error_of({"x", "+1.0  .. .Q .."})
               .contains("\"x\": row 1, lane C: \".Q\": unknown object 'Q'"));
     CHECK(error_of({"x", "+1.0  .. ..o. .."}).contains("lane C"));

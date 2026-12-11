@@ -64,6 +64,14 @@ constexpr f64 kMaxStretch = 1.25;
     return best == sim::kLaneCount ? 0 : best;
 }
 
+// A row with a free lane on the floor: nothing to jump or duck there,
+// only a lane to reach (also in the air, falling off a roof).
+[[nodiscard]] bool has_free_floor(const Row& row) noexcept {
+    return std::ranges::any_of(row.cells, [](const Cell& cell) {
+        return cell.surface == Surface::Floor && cell.thing == Thing::None;
+    });
+}
+
 [[nodiscard]] bool shares_motif(const Segment& a, const Segment& b) noexcept {
     return std::ranges::any_of(a.motifs, [&](const std::string& motif) {
         return std::ranges::find(b.motifs, motif) != b.motifs.end();
@@ -419,13 +427,21 @@ void World::add_row(Block& block, Seconds time, const Cells& cells) noexcept {
     block.rows.at(row)  = cells;
 }
 
-Seconds World::paced_gap(const Segment& segment, const Row& row, f32 tempo) const noexcept {
-    // Never under the segment's reaction time (a shorter gap stays as it is).
-    const f32 floor = std::min(row.gap, settings_.reaction_time(segment.reaction));
-    return static_cast<Seconds>(std::max(row.gap * tempo, floor));
+Seconds World::paced_gap(const Segment& segment, const Row& row, const Progress& pace,
+                         bool closer) const noexcept {
+    // Never under the segment's reaction time (a shorter gap stays as it
+    // is); brought closer, never under its lead either.
+    f32 least = settings_.reaction_time(segment.reaction);
+    f32 scale = pace.tempo;
+    if (closer) {
+        least = std::max(least, segment.lead);
+        scale *= pace.spacing;
+    }
+    return static_cast<Seconds>(std::max(row.gap * scale, std::min(row.gap, least)));
 }
 
-Seconds World::junction(Block& block, const Segment* segment, const Progress& pace) noexcept {
+Seconds World::junction(Block& block, const Segment* segment, const Progress& pace,
+                        bool closer) noexcept {
     const Seconds   t0        = block.time;
     const Portal    entry     = segment != nullptr ? segment->entry : Portal{};
     const Intensity intensity = block.intensity;
@@ -445,11 +461,11 @@ Seconds World::junction(Block& block, const Segment* segment, const Progress& pa
             dropped                = true;
         }
     }
+    const Seconds drop = t0 + settings_.roof_end;
     if (dropped) {
-        const Seconds end = t0 + settings_.roof_end;
-        add_row(block, end, cells);
-        ready = end + std::sqrt(2.0 * static_cast<f64>(heights_.roof) /
-                                static_cast<f64>(flight_.fall_gravity()));
+        add_row(block, drop, cells);
+        ready = drop + std::sqrt(2.0 * static_cast<f64>(heights_.roof) /
+                                 static_cast<f64>(flight_.fall_gravity()));
     }
 
     // Breathing, and time to move to the next one's open lanes.
@@ -463,6 +479,15 @@ Seconds World::junction(Block& block, const Segment* segment, const Progress& pa
     breath += static_cast<Seconds>(settings_.breath_jitter * random.unit());
     breath *= static_cast<Seconds>(pace.breath_scale * pace.tempo);
     Seconds start = std::max(t0 + breath, ready + shift);
+    // Off a roof, a first row with a free lane is answered from the roof's
+    // end (a row passed, as the validator's notice): the plane falls and
+    // moves across meanwhile, and is on the floor by then. A row that asks
+    // for a jump or a duck waits for the landing: a jump is refused in the
+    // air, and a duck there throws the plane down (C09 T7).
+    if (dropped && segment != nullptr && has_free_floor(segment->rows.front())) {
+        const Seconds first = paced_gap(*segment, segment->rows.front(), pace, closer);
+        start               = std::max({t0 + breath, drop + shift, ready + shift - first});
+    }
 
     // Ramps up to the roofs the next one starts on: time to reach the ramp's
     // lane, then its whole slope before the segment's first row (its roof).
@@ -478,7 +503,7 @@ Seconds World::junction(Block& block, const Segment* segment, const Progress& pa
             t0 + settings_.roof_end,
             ready + shift + static_cast<Seconds>(settings_.reaction_time(Reaction::Normal)));
         add_row(block, foot, cells);
-        const Seconds first = paced_gap(*segment, segment->rows.front(), pace.tempo);
+        const Seconds first = paced_gap(*segment, segment->rows.front(), pace, closer);
         start = std::max(start, foot + (heights_.ramp_length / flight_.start_speed) - first);
     }
     if (segment == nullptr) {
@@ -522,13 +547,17 @@ void World::place_next() noexcept {
     block.obstacle_count = 0;
     block.piece_count    = 0;
 
-    // The junction (B2), then the segment's rows.
-    Seconds time         = junction(block, segment, pace);
+    // The junction (B2), then the segment's rows. The spacing brings the
+    // first row closer (C09 T7), but not when the last segment ends on a
+    // jump or a duck and the first row asks for one too: the time between
+    // two such manoeuvres stays as written (GUIDE-TRONCONS §4, rule 2).
+    const bool closer    = segment != nullptr && (exit_.free || segment->entry.free);
+    Seconds    time      = junction(block, segment, pace, closer);
     block.first_row_time = time;
     if (segment != nullptr) {
         bool first = true;
         for (const Row& row : segment->rows) {
-            time += paced_gap(*segment, row, pace.tempo);
+            time += paced_gap(*segment, row, pace, first && closer);
             add_row(block, time, row.cells);
             block.first_row_time = first ? time : block.first_row_time;
             first                = false;

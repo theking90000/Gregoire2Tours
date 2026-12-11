@@ -4,6 +4,7 @@
 #include <doctest/doctest.h>
 #include <support/world_data.hpp>
 
+#include <format>
 #include <fstream>
 #include <optional>
 #include <sstream>
@@ -66,8 +67,9 @@ std::string segments_json(std::initializer_list<TestSegment> segments) {
         json += first ? "" : ", ";
         first = false;
         json += R"({"id": ")" + s.id + R"(", "family": ")" + (s.family.empty() ? s.id : s.family) +
-                R"(", "variant": "base", "idea": "test", "motifs": [")" + s.motif +
-                R"("], "biomes": ["cimes"], "difficulty": )" + std::to_string(s.difficulty) +
+                R"(", "variant": "base", "idea": "test", "motifs": [")" + s.motif + R"("])" +
+                (s.lead > 0.0f ? std::format(R"(, "lead": {})", s.lead) : std::string()) +
+                R"(, "biomes": ["cimes"], "difficulty": )" + std::to_string(s.difficulty) +
                 R"(, "intensity": ")" + s.intensity + R"(", "reaction": ")" + s.reaction +
                 R"(", "rows": )" + rows_json(s.grid) + "}";
     }

@@ -375,10 +375,60 @@ TEST_CASE("difficulty: the tempo spaces rows and segments, never under the react
     };
     CHECK(between(airy) > between(plain));
     CHECK(between(lay_out(1.0f, 0.5f)) < between(plain));
-    // The spacing: the junction's start, never the segment's own first gap.
+    // The spacing: the junction's start, and the segment's first gap, never
+    // under its reaction time (C09 T7); not its other rows.
     const auto close = lay_out(1.0f, 1.0f, 0.4f);
-    CHECK(between(close) == doctest::Approx(between(plain) - (0.6 * 0.25)).epsilon(1e-4));
+    const f32  first = segment.rows.front().gap;
+    REQUIRE(first * 0.4f < floor);
+    CHECK(between(close) ==
+          doctest::Approx(between(plain) - (0.6 * 0.25) - static_cast<f64>(first - floor))
+              .epsilon(1e-4));
     CHECK(rows_time(close[1]) == doctest::Approx(rows_time(plain[1])));
+}
+
+TEST_CASE("difficulty: the spacing brings the next segment's first row closer, never under its "
+          "floor (C09 T7)") {
+    testing::TestSegment led{"led", "+1.2  .A .A ..\n+1.2  .. .A .A", "calm", "normal", 1, "led"};
+    led.lead                            = 0.9f;
+    const world::SegmentLibrary library = testing::test_library({
+        {"open", "+1.2  .A .A ..\n+1.2  .. .A .A", "calm", "normal", 1, "open"},
+        led,
+        {"forced", "+1.3  .H .H .H\n+1.3  .A .A .A", "calm", "normal", 1, "forced"},
+        {"roof", "+1.4  == .. ..\n+1.2  // .. ..", "calm", "normal", 1, "roof"},
+    });
+    const auto&                 shapes  = testing::game_shapes();
+    // From the last row of the first segment to the first row of the second,
+    // without breath, at the spacing.
+    const auto between = [&](std::string_view a, std::string_view b, f32 spacing) {
+        world::WorldSettings settings;
+        settings.tiers = {{.at = 0.0, .tempo = 1.0f, .breath_scale = 0.0f, .spacing = spacing}};
+        world::World     world(library, shapes.table, kFlight, settings);
+        const std::array script{*library.find(a), *library.find(b)};
+        world.reset_script(script, 0.0);
+        world.advance(0.0);
+        Seconds last  = 0.0;
+        Seconds first = 0.0;
+        world.for_each_block([&](const world::Block& block) {
+            last  = block.rank == 1 ? block.last_row_time : last;
+            first = block.rank == 2 ? block.first_row_time : first;
+        });
+        return first - last;
+    };
+    const f64 junction = 0.25 * 0.2;
+    // Written: the junction's start, then the first gap.
+    CHECK(between("open", "open", 1.0f) == doctest::Approx(0.25 + 1.2));
+    // Closer: down to the reaction time (normal), or the segment's lead.
+    CHECK(between("open", "open", 0.2f) == doctest::Approx(junction + 0.7));
+    CHECK(between("open", "led", 0.2f) == doctest::Approx(junction + 0.9));
+    // A duck, then a jump: both rows ask for one, the gap stays as written.
+    CHECK(between("forced", "forced", 0.2f) == doctest::Approx(junction + 1.3));
+    CHECK(between("open", "forced", 0.2f) == doctest::Approx(junction + 0.7));
+    // Off a roof: a first row with a free lane is answered from the roof's
+    // end, while falling; one without waits for the landing.
+    const f64 fall = std::sqrt(2.0 * 44.0 / static_cast<f64>(kFlight.fall_gravity()));
+    REQUIRE(fall < 0.7);
+    CHECK(between("roof", "open", 0.2f) == doctest::Approx(junction + 0.3 + 0.7));
+    CHECK(between("roof", "forced", 0.2f) == doctest::Approx(junction + 0.3 + fall + 0.7));
 }
 
 TEST_CASE("difficulty: difficulty.json reads each tier's tempo and breaths") {

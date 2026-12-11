@@ -5,7 +5,7 @@
 //
 //     world-check [--root DIR] [--segments PATH] [--difficulty PATH] [--seeds N]
 //                 [--first-seed K] [--seconds S] [--threads T] [--samples N]
-//                 [--report PATH] [--progress-seconds S] [--start-time S]
+//                 [--report PATH] [--progress-seconds S] [--start-time S] [--pairs 0]
 //
 // Each segment is checked at the tightest tempo it can meet at each speed
 // (C09, decision 3): at 150 m/s, the tightest while the speed ramps up; at
@@ -82,6 +82,7 @@ struct Options {
     u64         samples          = 3;     // seeds laid out in the report for the gallery
     f64         progress_seconds = 480.0; // the progression report's games (C09)
     f64         start_time       = 0.0;   // the seeds' games start this late (C09)
+    bool        pairs            = true;  // `--pairs 0`: not the pairs' check (quicker tries)
 };
 
 [[nodiscard]] std::optional<Options> read_options(std::span<char*> args) {
@@ -115,6 +116,8 @@ struct Options {
             options.progress_seconds = std::strtod(value.c_str(), nullptr);
         } else if (name == "--start-time") {
             options.start_time = std::strtod(value.c_str(), nullptr);
+        } else if (name == "--pairs") {
+            options.pairs = value != "0";
         } else {
             std::println(stderr, "world-check: unknown option {}", name);
             return std::nullopt;
@@ -895,7 +898,7 @@ int main(int argc, char** argv) {
     add_similarity_alerts(library, results);
     const f64 segment_seconds = seconds_since(started);
 
-    const PairRun           pairs = check_pairs(*inputs, *options);
+    const PairRun           pairs = options->pairs ? check_pairs(*inputs, *options) : PairRun{};
     const SeedRun           run   = check_seeds(*inputs, *options);
     std::vector<SeedSample> samples(std::min(options->samples, options->seeds));
     in_parallel(samples.size(), options->threads,

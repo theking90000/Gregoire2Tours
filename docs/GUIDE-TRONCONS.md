@@ -187,6 +187,7 @@ export const LOT = [
     intensity: "steady",            // calm | steady | intense
     reaction: "normal",             // la classe la plus serrée voulue : wide | normal | tight | reflex
     // variants: ["mirror"],        // facultatif (§6)
+    // lead: 0.8,                   // facultatif (§7) : le premier écart le plus court au plateau
     grid: `
       +1.0  == == ..
       +1.2  =A == ..   ← sur les toits : un mât à gauche
@@ -241,7 +242,7 @@ famille de sa base : l'assembleur ne les enchaîne pas de près.
 |---|---|
 | `"id": row N: no way through at 150 m/s (lane G: …)` | aucun chemin : ouvrir un couloir, allonger un écart, ou changer d'obstacle ; la raison dit ce que chaque couloir a rencontré |
 | `at 275 m/s, …` (rejeu) | le chemin trouvé ne passe pas dans la vraie simulation : signaler (c'est un écart entre validateur et jeu) |
-| `needs a reaction class tighter than declared` | allonger les écarts, ou déclarer la classe plus serrée |
+| `needs a reaction class tighter than declared` | allonger les écarts, ou déclarer la classe plus serrée ; si c'est la **première rangée** qui coince au plateau (son premier écart y est ramené à la classe, C09 T7), donner au tronçon un `lead` : le premier écart le plus court qui garde sa classe (essayer par pas de 0,05 s depuis la classe ; `just world-check --pairs 0 --seconds 1` va vite) |
 | `row N to N+1, lane X to Y: 0.45 s to change lanes …, under the tight class` | allonger l'écart entre ces deux rangées (≈ +0,1 s par 0,1 s manquant) |
 | `estimated difficulty N far from declared M` | revoir la difficulté déclarée (ou le tronçon, s'il est plus dur que voulu) |
 | deux tronçons presque identiques | changer l'un des deux, ou le supprimer (avec l'accord de l'utilisateur) |
@@ -308,6 +309,12 @@ rejouer).
   puis il tombe, et le saut est refusé en l'air (`game/sim/src/flight.cpp`).
   L'utilisateur le juge jouable et **garde ce comportement** (pas de délai de grâce
   ni de saut mémorisé) ; les tronçons du lot 1 qui l'utilisent restent.
+- **Le premier écart n'est pas sacré** (C09 T7) : au plateau, la courbe (`spacing`)
+  ramène le premier écart d'un tronçon à sa classe (ou à son `lead`), sauf quand
+  le tronçon d'avant finit sur un saut ou un baissé obligatoire **et** que la
+  première rangée en demande un aussi (alors il reste tel qu'écrit, au tempo). Ne
+  pas compter sur un premier écart long pour laisser souffler : c'est le rôle du
+  raccord et des tronçons calmes. Les autres écarts ne bougent qu'avec le tempo.
 - **Le préavis est une mesure, pas une règle de faisabilité** : un tronçon peut passer
   en « large » sans préavis et mesurer « normal » avec. C'est la classe mesurée qui
   compte pour l'alerte.

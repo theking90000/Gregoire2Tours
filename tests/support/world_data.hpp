@@ -35,7 +35,8 @@ struct TestSegment {
     std::string reaction;
     int         difficulty;
     std::string motif;
-    std::string family; // its id when empty
+    std::string family;      // its id when empty
+    f32         lead = 0.0f; // written when not 0 (C09 T7)
 };
 
 // segments.json with these segments and the world's heights.

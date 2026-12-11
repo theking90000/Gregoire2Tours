@@ -45,6 +45,10 @@ function checkSegment(segment, where) {
   // (C09 T7): a segment ends on its last row with something in it.
   if (rows.at(-1).cells.every((cell) => cell === ".."))
     fail("the last row is empty: the junction gives the space after a segment");
+  // The shortest its first gap may become late in the game (C09 T7), when
+  // its reaction time is not enough there (world-check says so).
+  if (segment.lead !== undefined && !(segment.lead >= 0.35 && segment.lead <= rows[0].gap))
+    fail(`lead: from 0.35 s to its first gap (${rows[0].gap} s)`);
   return rows;
 }
 
@@ -60,6 +64,7 @@ function expand(segment, rows) {
     difficulty: segment.difficulty,
     intensity: segment.intensity,
     reaction: segment.reaction,
+    ...(segment.lead !== undefined && { lead: segment.lead }),
     rows: variantRows.map(({ gap, cells }) => ({ gap, cells })),
   });
   const out = [entry(segment.id, "base", rows)];

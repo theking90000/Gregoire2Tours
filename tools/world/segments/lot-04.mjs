@@ -34,6 +34,7 @@ export const LOT = [
     difficulty: 3,
     intensity: "steady",
     reaction: "normal",
+    lead: 0.8, // C09 T7: the shortest first gap that keeps its class (world-check)
     variants: ["mirror"],
     grid: `
       +1.7  .S .S .s   ← l'inverse : se baisser à gauche et au centre, ou sauter à droite
@@ -93,6 +94,7 @@ export const LOT = [
     difficulty: 3,
     intensity: "steady",
     reaction: "normal",
+    lead: 0.8, // C09 T7: the shortest first gap that keeps its class (world-check)
     variants: ["mirror"],
     grid: `
       +1.4  .G .. ..   ← la grue à gauche : se baisser, ou au centre
@@ -107,6 +109,7 @@ export const LOT = [
     difficulty: 2,
     intensity: "steady",
     reaction: "normal",
+    lead: 0.8, // C09 T7: the shortest first gap that keeps its class (world-check)
     variants: ["mirror"],
     grid: `
       +1.3  ## .G .G   ← la grue : se baisser
@@ -121,6 +124,7 @@ export const LOT = [
     difficulty: 3,
     intensity: "intense",
     reaction: "normal",
+    lead: 0.8, // C09 T7: the shortest first gap that keeps its class (world-check)
     variants: ["mirror"],
     grid: `
       +1.6  .A .A .A   ← sauter les mâts

@@ -291,11 +291,13 @@ struct LaneView {
 [[nodiscard]] Portal portal(const Row& row) noexcept {
     Portal portal;
     portal.open = 0;
+    portal.free = false;
     for (i32 lane = 0; lane < sim::kLaneCount; ++lane) {
         const Cell& cell                         = row.cells.at(static_cast<usize>(lane));
         portal.roof.at(static_cast<usize>(lane)) = cell.surface == Surface::Roof;
         if (cell.surface != Surface::Tower) {
             portal.open |= static_cast<u8>(1u << static_cast<u32>(lane));
+            portal.free = portal.free || cell.thing == Thing::None;
         }
     }
     return portal;
@@ -490,17 +492,21 @@ std::expected<SegmentLibrary, Error> SegmentLibrary::parse(std::string_view     
             return failure(std::format("{}: {}: the id is used twice", source, where));
         }
 
-        auto              family     = reader.string(item, where, "family");
-        auto              variant    = reader.string(item, where, "variant");
-        auto              idea       = reader.string(item, where, "idea");
-        auto              motifs     = reader.strings(item, where, "motifs");
-        auto              biomes     = reader.strings(item, where, "biomes");
-        auto              difficulty = reader.number(item, where, "difficulty", 1, 5);
-        auto              intensity  = reader.choice(item, where, "intensity", kIntensityNames);
-        auto              reaction   = reader.choice(item, where, "reaction", kReactionNames);
-        const yyjson_val* rows       = reader.field(item, where, "rows");
-        if (!family || !variant || !idea || !motifs || !biomes || !difficulty || !intensity ||
-            !reaction || rows == nullptr) {
+        auto               family     = reader.string(item, where, "family");
+        auto               variant    = reader.string(item, where, "variant");
+        auto               idea       = reader.string(item, where, "idea");
+        auto               motifs     = reader.strings(item, where, "motifs");
+        auto               biomes     = reader.strings(item, where, "biomes");
+        auto               difficulty = reader.number(item, where, "difficulty", 1, 5);
+        auto               intensity  = reader.choice(item, where, "intensity", kIntensityNames);
+        auto               reaction   = reader.choice(item, where, "reaction", kReactionNames);
+        const yyjson_val*  rows       = reader.field(item, where, "rows");
+        std::optional<f32> lead       = 0.0f;
+        if (yyjson_obj_get(item, "lead") != nullptr) {
+            lead = reader.number(item, where, "lead", kMinGap, kMaxSegmentDuration);
+        }
+        if (!lead || !family || !variant || !idea || !motifs || !biomes || !difficulty ||
+            !intensity || !reaction || rows == nullptr) {
             return Fail(reader.error());
         }
         segment.family     = std::move(*family);
@@ -511,6 +517,7 @@ std::expected<SegmentLibrary, Error> SegmentLibrary::parse(std::string_view     
         segment.difficulty = static_cast<u8>(std::lround(*difficulty));
         segment.intensity  = static_cast<Intensity>(*intensity);
         segment.reaction   = static_cast<Reaction>(*reaction);
+        segment.lead       = *lead;
 
         if (!yyjson_is_arr(rows)) {
             return failure(std::format("{}: {}: rows: expected an array", source, where));
@@ -548,6 +555,10 @@ std::expected<SegmentLibrary, Error> SegmentLibrary::parse(std::string_view     
         if (auto checked = check_rows(segment, std::format("{}: {}", source, where), ramp_time);
             !checked) {
             return Fail(std::move(checked.error()));
+        }
+        if (segment.lead > segment.rows.front().gap) {
+            return failure(std::format("{}: {}: lead: {:.2f} s, more than its first gap ({:.2f} s)",
+                                       source, where, segment.lead, segment.rows.front().gap));
         }
         library.segments_.push_back(std::move(segment));
     }
