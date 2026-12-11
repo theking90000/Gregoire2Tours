@@ -446,6 +446,23 @@ avec la recette « ajouter un type d'obstacle » (`GUIDE-TRONCONS.md`, §11) et 
 visuel des esquives (flèche `dodge` en relief) ; le deuxième étage et les mobiles
 restent à C08 « plus tard ».
 Biomes candidats : voir §6.
+**Ce que C16 laisse aux suivants** (2026-12-11 ; guide :
+[`GUIDE-BIOMES.md`](GUIDE-BIOMES.md)) :
+- **changer de biome en cours de partie** (décision 10 de C16) : un tronçon
+  `kind: "transition"` et un **fondu d'une ambiance à l'autre** (la lumière
+  s'interpole déjà ; le tirage d'une ambiance par biome existe : `pick_ambiance`) ;
+  aujourd'hui le biome lu est en dur (`kBiomePath` dans `app/main.cpp`), comme le
+  filtre des tronçons (`in_biome` dans `world.cpp`) et les hauteurs (`world::Heights`) ;
+- le **chargement selon le biome** (ci-dessus) : l'étiquette `biomes` est dans le
+  catalogue et lue par le jeu, pas encore utilisée pour charger ;
+- les **nuages** low-poly, mis de côté (`SHELVED` de `tools/assets/models.mjs`, `.glb`
+  dans `build/shelved-models/`) : mal affichés, retirés à la demande de l'utilisateur ;
+- la **courbure** : le culling la connaît (`gfx::Bend`), pas les **lignes de debug**
+  (C19), dessinées sur le monde droit ; la courbure latérale essayée en T7 (un
+  cisaillement, abandonnée) dort dans un `git stash` « C16 T7 essais de courbure… »,
+  **à jeter ou garder selon l'utilisateur** ;
+- le coût des ombres sur téléphone n'a pas de chiffre relevé (l'utilisateur : « ça
+  tourne ») : `?perf=1&shadows=…` si un téléphone peine.
 
 ### C17 — Audio
 Musique en boucle (par biome ou unique), effets : couloir, pièce, heurt, crash,

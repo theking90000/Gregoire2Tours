@@ -112,7 +112,17 @@ recommandation.
    cela n'est fait en C16 (il n'y a qu'un biome) ; la structure de T2b doit le
    permettre sans être refaite (la lumière s'interpole déjà, conception C01).
 
-**Choix faits par l'agent en T3 à T6, *à confirmer par l'utilisateur* (pause 2)** :
+**Choix faits par l'agent en T1 à T7, *validés par l'utilisateur, 2026-12-11*** (en
+jouant, après les retouches de T7 : vaut pauses 2 et 3) :
+
+- **Couleurs en sRGB hexadécimal** (`"#RRGGBB"`, ce que montre une pipette) dans les
+  fichiers d'ambiance, lumières en teinte × intensité (T1).
+- **Un fichier faux arrête le jeu** : toutes les clés obligatoires, l'erreur dit où, sur
+  l'écran de chargement ; pas de valeur par défaut silencieuse (T1).
+- **Option `--ambiance=cimes-golden`** / `?ambiance=` : le nom du fichier, sans
+  dossier ni `.json` (T1, T2).
+- **`data_failed_`** dans `app/main.cpp` : le drapeau d'échec des données couvre les
+  tronçons et les ambiances (renommé en T1).
 
 - **Soleil de la dorée devant à gauche**, bas (`[0.462, 0.174, 0.869]`) : sinon il est
   derrière la caméra et ne se voit jamais ; prix : contre-jour, faces vues sombres.
@@ -120,7 +130,8 @@ recommandation.
   `off`) : à mesurer sur téléphone avec `?perf=1` ; si c'est trop cher, 1024 ou
   l'ombre simple deviennent le défaut sur le web.
 - ~~Courbure 120 m à 1 km~~ : en T7, **par morceaux : droit jusqu'à 500 m devant
-  l'avion, puis 260 m plus bas 1 km après** (voir le journal).
+  l'avion, puis 260 m plus bas 1 km après** (voir le journal) ; courbure latérale
+  essayée puis abandonnée.
 - **Obstacles épargnés par la brume** (`fog.obstacles`, nouvelle clé) plutôt que de
   changer l'ambiance (décision 8 dit « c'est l'ambiance qui change ») : la brume
   dorée reste, seuls les obstacles et l'avion la traversent mieux.
@@ -129,6 +140,62 @@ recommandation.
   importé vers le rôle `cimes.marking`.
 
 ## Interfaces
+
+### En bref (état final, 2026-12-11)
+
+Pour faire un autre biome, suivre [`docs/GUIDE-BIOMES.md`](../GUIDE-BIOMES.md) ; le
+détail de chaque morceau est dans les sections qui suivent.
+
+- **Fichiers** : `assets/world/biomes/<biome>.json` (le biome : ses ambiances et leurs
+  poids) et `assets/world/ambiances/<nom>.json` (une ambiance). Les cimes :
+  `cimes-morning` (poids 3), `cimes-golden` (3), `cimes-overcast` (1) ;
+  `cimes-original` (l'image d'avant C16) hors liste.
+- **Tirage** : à chaque partie, `world::pick_ambiance(biome, seed)`, pondéré, lié à la
+  seed par un sel à part (empreinte des mondes inchangée). Seeds de démonstration :
+  `0x28` matin, `0x29` dorée, `0x2a` couvert.
+- **Une ambiance, toutes ses clés** (toutes obligatoires sauf `description` ; couleurs
+  `"#RRGGBB"` sRGB ; une erreur arrête le chargement en disant où) :
+
+```jsonc
+{
+  "version": 1,
+  "biome": "cimes",
+  "description": "texte libre",
+  "light": {
+    "sunDirection": [0.462, 0.174, 0.869],          // vers le soleil, non nul
+    "sun": { "color": "#FFC48A", "intensity": 1.0 }, // intensité 0 à 8
+    "skyAmbient": { "color": "#9DB4F0", "intensity": 0.5 },
+    "groundAmbient": { "color": "#D9A48A", "intensity": 0.28 },
+    "exposure": 1.0                                  // 0,05 à 8
+  },
+  "sky": {
+    "horizon": "#F8D9B0", "zenith": "#5A93D0", "gradient": 0.55,      // 0,05 à 8
+    "sun": { "color": "#FFE2B0", "intensity": 2.0, "size": 2.8 },     // taille 0 à 90°
+    "halo": { "color": "#FFB070", "intensity": 0.45, "spread": 20 }   // 1 à 90°
+  },
+  "fog": { "start": 450, "end": 1400, "obstacles": 0.65 },  // start < end ≤ 2000 ; 0 à 0,9
+  "heightFog": { "top": -30, "aboveCut": 30, "amount": 1, "color": "#E0BC9A" },
+  "shadows": { "strength": 0.75 },                          // 0 à 1
+  "rim": { "color": "#FFC68A", "intensity": 0.6, "power": 2.5, "scenery": 0.25 },
+  "grading": { "shoulder": 0.75 },                          // 0,3 à 1
+  "curvature": { "down": 260, "start": 500 }                // 0 à 1000 ; 0 à 2000 m
+}
+```
+
+  (Le vrai fichier n'a pas de commentaires : JSON strict.) Bornes de `heightFog` :
+  `top` −1000 à 100, `aboveCut` 0 à 1000, `amount` 0 à 1 ; de `rim` : intensité 0 à
+  8, `power` 0,5 à 16, `scenery` 0 à 1.
+- **Options** (natif / web) : `--ambiance=cimes-golden` / `?ambiance=` (force une
+  ambiance) ; `--shadows=2048|1024|512|4096|blob|off` / `?shadows=` (2048 par défaut) ;
+  `--curve=<down>,<start>` / `?curve=` (remplace la courbure du fichier) ;
+  `--seed=0x29` / `?seed=` (donc l'ambiance tirée).
+- **Vérifier** : `just test` (lit chaque fichier d'ambiance et de biome), `just smoke`
+  (chaque ambiance × chaque qualité d'ombre en `native-debug`, validation sokol),
+  captures `--screenshot=… --after=… --invincible`.
+- **Coûts mesurés** (Mac, 2560×1440, MSAA 4×, temps GPU médian ; 60 i/s partout) :
+  1,95 ms avant C16 ; 2,45 après le ciel (T3) ; ombres éteintes 2,91, ombre simple
+  2,95, carte 1024 3,33, carte 2048 4,28 (T4) ; tout compris, dorée en 2048 : 5,04
+  (T6). Téléphone : l'utilisateur a joué, « ça tourne » (pas de chiffre relevé).
 
 ### Le biome et ses ambiances (T2b, décisions 9 et 10)
 
@@ -191,27 +258,12 @@ Un fichier par ambiance dans `assets/world/ambiances/` (T2b ; avant : `biomes/`)
 par le biome (ci-dessus) ou par l'option `--ambiance=` (ci-dessous). **Écrit à la
 main**, lu au démarrage (natif : disque ; web : `fetch`, comme `difficulty.json`), vérifié
 à la lecture : toutes les clés sont obligatoires (sauf `description`), une clé inconnue
-est une erreur, chaque erreur dit où (`biomes/cimes.json: light.sun: color: "#FFF" is
-not a colour (#RRGGBB, sRGB)`), affichée sur l'écran de chargement ; le jeu ne démarre
+est une erreur, chaque erreur dit où (`ambiances/cimes-golden.json: light.sun: color:
+"#FFF" is not a colour (#RRGGBB, sRGB)`), affichée sur l'écran de chargement ; le jeu ne démarre
 pas sans son ambiance.
 
-```json
-{
-  "version": 1,
-  "biome": "cimes",
-  "description": "texte libre, pour l'humain",
-  "light": {
-    "sunDirection": [0.55, 1.0, 0.4],
-    "sun": { "color": "#FFFBF4", "intensity": 0.62 },
-    "skyAmbient": { "color": "#F3F7FF", "intensity": 0.56 },
-    "groundAmbient": { "color": "#FFF9F0", "intensity": 0.4 },
-    "exposure": 1.0
-  },
-  "sky": { "horizon": "#DDE8F0", "zenith": "#8DB4DE", "gradient": 0.6 },
-  "fog": { "start": 450, "end": 1400 },
-  "heightFog": { "top": -30, "aboveCut": 30, "amount": 1 }
-}
-```
+Le fichier complet (état final, ici `cimes-golden.json`) est dans « En bref »
+ci-dessus ; le tableau ci-dessous dit chaque clé, dans l'ordre où elles sont venues.
 
 | Clé | Sens | Bornes |
 |---|---|---|
@@ -235,7 +287,7 @@ pas sans son ambiance.
 
 ```cpp
 // game/world/include/g2t/world/ambiance.hpp (données pures, couleurs sRGB 0xRRGGBB)
-auto ambiance = world::read_ambiance(json, "world/biomes/cimes.json"); // std::expected<Ambiance, Error>
+auto ambiance = world::read_ambiance(json, "world/ambiances/cimes-golden.json"); // std::expected<Ambiance, Error>
 scene.set_ambiance(*ambiance); // view::SceneView : remplit gfx::Lighting, gfx::Sky, gfx::Fog
 ```
 
@@ -275,7 +327,8 @@ exactement au même instant d'une fois à l'autre).
   ramener : déplacer l'entrée dans `MODELS`, puis les semer dans la vue.
 - **Soleil visible** : seulement là où `sunDirection` le met dans le champ ; la caméra
   regarde vers +z, champ vertical de 50° en paysage. D'où le soleil de `cimes-golden`
-  passé **devant à gauche**, bas (contre-jour doré ; *à confirmer par l'utilisateur*) ;
+  passé **devant à gauche**, bas (contre-jour doré ; *validé par l'utilisateur,
+  2026-12-11*) ;
   celui du matin reste derrière à droite (faces éclairées), le couvert n'a qu'une
   lueur diffuse.
 
@@ -422,10 +475,13 @@ lecture, `["*"]` par défaut). Le chargement ne s'en sert pas encore : tout est 
 - ⏸ Pause 2 : validation par l'utilisateur, en jouant (`just dev`, `just web` sur
   téléphone avec `?perf=1`) : ambiance, lisibilité des obstacles, fluidité, courbure
   gardée ou non, textures nécessaires ou non.
-- [ ] T7 — **Réglages après les retours** de la pause 2 (données surtout).
-  *(critère : points soulevés traités, ou notés avec la raison)*
-- ⏸ Pause 3 : validation finale par l'utilisateur.
-- [ ] T8 — **Documentation** : « Interfaces », un court guide « faire un biome »
+- ✅ Pause 2 **validée le 2026-12-11** (retour : la courbure, traitée en T7).
+- [x] T7 — **Réglages après les retours** de la pause 2 (données surtout).
+  *(critère : points soulevés traités, ou notés avec la raison)* — la courbure, par
+  morceaux (seul retour).
+- ⏸ Pause 3 : validation finale par l'utilisateur. ✅ **Validée le 2026-12-11** (en
+  jouant, ordinateur et téléphone : « ça tourne »).
+- [x] T8 — **Documentation** : « Interfaces », un court guide « faire un biome »
   (`docs/GUIDE-BIOMES.md` : fichier d'ambiance, modèles, étiquettes, que changer pour
   quel effet), `AGENT.md`, roadmap. *(critère : un agent peut préparer un deuxième
   biome en suivant le guide seul)*
@@ -595,3 +651,16 @@ lecture, `["*"]` par défaut). Le chargement ne s'en sert pas encore : tout est 
   (`down` 260, `start` 500 : droit sur 500 m devant l'avion, puis plongée), sans
   virage latéral. Restent de la pause 2 : ambiance, lisibilité, fluidité sur
   téléphone.
+- 2026-12-11 — **Pauses 2 et 3 validées par l'utilisateur** (il a joué sur ordinateur
+  et téléphone : « ça tourne »), courbure par défaut comprise (260 dès 500 m) ; toutes
+  les décisions « à confirmer » sont validées (voir « Décisions »). **T7 faite** (la
+  courbure, seul retour).
+- 2026-12-11 — **T8 faite** (agent) : « Interfaces » relue, avec un « En bref (état
+  final) » en tête (fichier d'ambiance complet et bornes, biome et tirage, options,
+  `just smoke`, coûts) et les exemples remis à jour (chemins `ambiances/`) ; nouveau
+  guide [`docs/GUIDE-BIOMES.md`](../GUIDE-BIOMES.md) (faire un biome, ce qui est encore
+  en dur pour les cimes, palette et rôles, captures et planches, « que changer pour
+  quel effet », essais abandonnés) ; `AGENT.md` y renvoie ; `docs/ROADMAP.md` §4 :
+  « Ce que C16 laisse aux suivants ». Reste ouvert : le `git stash` de la courbure
+  latérale (à jeter ou garder : à l'utilisateur), la clôture du chantier (chef de
+  projet).

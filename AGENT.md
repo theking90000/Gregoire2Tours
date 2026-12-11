@@ -125,7 +125,8 @@ tools/world-check/        validateur du monde en natif (C07) : tronçons et seed
 web/                      coque web Vite (voir §8)
 tests/                    tests doctest (sim, world, core…)
 docs/                     ROADMAP.md (plan), chantiers/ (une fiche par chantier),
-                          GUIDE-MODELES.md, GUIDE-TRONCONS.md, GUIDE-DIFFICULTE.md
+                          GUIDE-MODELES.md, GUIDE-TRONCONS.md, GUIDE-DIFFICULTE.md,
+                          GUIDE-BIOMES.md
                           (guides pas à pas)
 ```
 
@@ -268,7 +269,7 @@ appelant.
 | Tronçons du monde (C07) : notation (`parse_cell`, `notation`, `Cell`, `Surface`, `Thing` — dont `Skybridge`, `LowScaffold`, `HighScaffold` de C08 ; règle « depuis le bord de la grille » partagée par `G`, `P`, `s`, `S` : `check_from_side` et une entrée `FromSide` dans `segment.cpp`), lecture et vérification de `segments.json` avec erreurs lisibles (tronçon, rangée, couloir) (`SegmentLibrary`, `check_rows`, `Heights`), entrée et sortie (`Portal`), classes de temps de réaction (`Reaction`, `kReactionTimes`) ; types d'obstacles d'un tronçon lus dans sa grille (`ObstacleType`, `ObstacleTypes`, `type_bit`, `types_of`, `Segment::types`, C09) ; premier écart le plus court d'un tronçon (`Segment::lead`) et rangée d'entrée ou de sortie sans saut ni baissé obligatoire (`Portal::free`, C09 T7) ; ajouter un type d'obstacle (une lettre) : recette au §11 de [`docs/GUIDE-TRONCONS.md`](docs/GUIDE-TRONCONS.md) (C08) | `g2t/world/segment.hpp` |
 | Le monde généré (C07) : assemblage seedé et raccords, fenêtre glissante sans allocation, sol et obstacles pour la simulation, pièces à dessiner, blocs placés (`World`, `WorldSettings`, `Block`, `Piece`, `models::`) ; distance prévue sans heurt (`planned_distance`) ; la même partie depuis son début (`restart`), la pièce d'un obstacle (`piece_of`) ; un seul tronçon en boucle (`WorldSettings::forced_segment`, C19, `--segment=`) ; une partie qui part plus loin dans la progression (`reset(seed, start, start_time)`, `start_time()`), temps prévus des rangées d'un bloc et palier qui l'a choisi (`Block::first_row_time`, `last_row_time`, `tier`, `hardest`, C09) | `g2t/world/world.hpp` |
 | Les tours de décor du monde (C07, B6) : sous les couloirs libres et sur les côtés, sans état ni collision ni allocation, la même seed donne la même ville (`for_each_decor_tower`, `DecorSettings`, `DecorTower`, `decor_block`) ; les couloirs où le monde a quelque chose de bâti (`standing_lanes`) | `g2t/world/decor.hpp` |
-| L'ambiance d'un biome (C16) : lumière, ciel, brouillards en données, couleurs sRGB `#RRGGBB`, lecture vérifiée de `assets/world/ambiances/<nom>.json` (`world::Ambiance`, `AmbianceLight`, `read_ambiance`) ; posée sur le rendu par `view::SceneView::set_ambiance` ; biomes d'un modèle du catalogue (`assets::Entry::biomes`) ; le biome et ses ambiances pondérées (`assets/world/biomes/<biome>.json`, `world::Biome`, `read_biome`), l'ambiance d'une partie tirée de sa seed sans toucher aux tirages du monde (`pick_ambiance`), nom de fichier de données sûr (`is_data_name`) | `g2t/world/ambiance.hpp`, `g2t/world/biome.hpp`, `g2t/view/scene_view.hpp` |
+| L'ambiance d'un biome (C16) : lumière, ciel, brouillards en données, couleurs sRGB `#RRGGBB`, lecture vérifiée de `assets/world/ambiances/<nom>.json` (`world::Ambiance`, `AmbianceLight`, `read_ambiance`) ; méthode et « que changer pour quel effet » : [`docs/GUIDE-BIOMES.md`](docs/GUIDE-BIOMES.md) ; posée sur le rendu par `view::SceneView::set_ambiance` ; biomes d'un modèle du catalogue (`assets::Entry::biomes`) ; le biome et ses ambiances pondérées (`assets/world/biomes/<biome>.json`, `world::Biome`, `read_biome`), l'ambiance d'une partie tirée de sa seed sans toucher aux tirages du monde (`pick_ambiance`), nom de fichier de données sûr (`is_data_name`) | `g2t/world/ambiance.hpp`, `g2t/world/biome.hpp`, `g2t/view/scene_view.hpp` |
 | La difficulté d'une partie (C09) : paliers en secondes de vol, linéaires entre deux, une marche avec deux paliers au même moment (`Tier`, `Progress`, `progress_at`), tempo, respirations (le blanc de chaque raccord) et rapprochement des tronçons — début du raccord et premier écart du suivant — par palier (`Tier::tempo`, `Tier::breath_scale`, `Tier::spacing`, `Block::tempo`), types débloqués par palier (`Tier::unlocks`, `Progress::unlocked`) et présentations des nouveaux types (`Presentations`, `Block::presents`), lecture vérifiée de `assets/world/difficulty.json` sur `sim::FlightSettings` et `WorldSettings` (`read_difficulty`), la courbe de C07 en secondes (`kC07Tiers`) ; lecture d'un JSON du monde avec erreurs lisibles, clés inconnues refusées (`json::Reader`, privé : `game/world/src/json_reader.hpp`) | `g2t/world/difficulty.hpp` |
 | Le validateur du monde (C07, B4) : recherche d'un chemin avec le temps de réaction (`check`, `CheckSettings` — `reaction` imposée, `notice` pour un vrai préavis —, `Feasibility` et le chemin le plus simple, `Blocked`, `Decision`, `Move`), rejeu dans la vraie `sim::Simulation` (`replay`, trace de l'avion), un tronçon seul à vitesse fixe (`check_segments`), à un tempo donné (`CheckSettings::tempo`, C09) ; fenêtres des changements de couloir forcés, avec la boîte de l'avion (`lane_windows`, avec un tempo, `LaneWindow`, `least_window`) | `g2t/world/feasibility.hpp` |
 | *Outils (JS)* — notation des tronçons : lire une grille (`parseGrid`), variantes (`mirror`, `shift`), `signature` ; les motifs de A4 (`MOTIFS`) ; construire `segments.json` depuis les lots (`buildSegments`, `segmentsJson`) ; méthode pas à pas : [`docs/GUIDE-TRONCONS.md`](docs/GUIDE-TRONCONS.md) | `tools/world/grid.mjs`, `motifs.mjs`, `build-segments.mjs` |
@@ -465,11 +466,13 @@ private:
   [C09](docs/chantiers/C09-difficulte.md), « Interfaces », « En bref ».
 - **Biomes et ambiances** (C16) : `assets/world/biomes/cimes.json` (le biome : ses
   ambiances et leurs poids) et `assets/world/ambiances/<nom>.json` (une ambiance :
-  lumière, ciel, brouillards ; couleurs en sRGB `#RRGGBB`), **écrits à la main**, lus au
+  lumière, ciel, brumes, ombres, contour, courbure ; couleurs en sRGB `#RRGGBB`),
+  **écrits à la main**, lus au
   démarrage et vérifiés (`world::read_biome`, `world::read_ambiance`) ; une ambiance du
   biome est tirée de la seed au début de chaque partie, `--ambiance=` en force une.
   Format et bornes : fiche [C16](docs/chantiers/C16-direction-artistique.md),
-  « Interfaces ». Chaque modèle de `tools/assets/models.mjs` dit ses biomes (`biomes:
+  « Interfaces », « En bref ». **Faire un biome, régler une ambiance (symptôme → clé) :
+  [`docs/GUIDE-BIOMES.md`](docs/GUIDE-BIOMES.md).** Chaque modèle de `tools/assets/models.mjs` dit ses biomes (`biomes:
   ["cimes"]` ou `["*"]`), écrits dans le catalogue.
 - Sur le web, les assets sont chargés par `fetch` (pas embarqués dans le `.wasm`) ; en
   natif, lus sur disque (`platform::FileLoader`). Le jeu ne lit les modèles que par
@@ -503,7 +506,8 @@ comme `--seed=0x2a` (C07 : rejouer un monde ; décimal ou hexadécimal), `?start
 debug (C19) : `?perf=1` comme `--perf` (compteur de performance), `?debug=1` comme
 `--debug` (touches de debug), `?segment=gate-carrier` comme `--segment=gate-carrier`
 (ce tronçon en boucle) ; `?ambiance=cimes-golden` comme `--ambiance=cimes-golden` (C16 :
-une autre ambiance) ; `?shadows=1024` comme `--shadows=1024` (C16 : qualité des ombres). `--draw=` et `--screenshot=` n'ont pas d'équivalent web (C19,
+une autre ambiance) ; `?shadows=1024` comme `--shadows=1024` (C16 : qualité des ombres) ; `?curve=260,500` comme `--curve=260,500`
+(C16 T7 : courbure du monde). `--draw=` et `--screenshot=` n'ont pas d'équivalent web (C19,
 décisions 14 et 15).
 - Le JS reste **minimal** (chargement, détection, progression). Aucune logique de jeu
   en TypeScript.

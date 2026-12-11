@@ -1,0 +1,218 @@
+# Guide : faire un biome, régler une ambiance
+
+Ce guide sert à **préparer un deuxième biome** (après les cimes) et à **retoucher
+l'ambiance** d'un biome existant. Il résume ce que C16 a mis en place ; le détail de
+chaque morceau (format, code, mesures) est dans la fiche
+[C16](chantiers/C16-direction-artistique.md), section « Interfaces ».
+
+Mots utilisés :
+
+- le **biome** est le **décor** : modèles, obstacles, tronçons, palette (les cimes :
+  une ville de gratte-ciel coupés dans la brume) ;
+- une **ambiance** est son **éclairage** : soleil, ciel, brumes, ombres, contour,
+  courbure. Un biome a une ou plusieurs ambiances, chacune avec un poids ; au début
+  de chaque partie, une ambiance du biome est tirée, liée à la seed.
+
+## 1. En bref
+
+| Je veux… | Je fais… | Je vérifie avec… |
+|---|---|---|
+| Une nouvelle ambiance pour un biome | copier un fichier de `assets/world/ambiances/`, le régler, l'ajouter au biome (§3) | `just dev --ambiance=<nom>`, captures (§6) |
+| Changer la lumière, le ciel, la brume… | la clé du fichier d'ambiance (§7) | `just dev --ambiance=<nom>`, planches (§6) |
+| Un nouveau biome | §2 à §6, dans l'ordre | `just test`, `just smoke`, planches |
+| Un modèle pour un biome | l'atelier et l'étiquette `biomes` (§4) | `just gallery`, en jeu |
+| Une couleur d'obstacle ou de décor | un rôle de la palette (§5) | `just assets`, `bun test` dans `tools/assets`, en jeu |
+
+Règle d'or (décision 8 de C16) : **les obstacles d'abord**. Toute retouche se juge en
+jeu, sur la lisibilité des obstacles, dans **toutes** les ambiances du biome.
+
+## 2. Ce qu'il faut pour un nouveau biome
+
+Un biome, c'est :
+
+1. un **fichier de biome** `assets/world/biomes/<biome>.json` (§3) ;
+2. une ou plusieurs **ambiances** `assets/world/ambiances/<biome>-<nom>.json` (§3, §7) ;
+3. des **modèles** étiquetés `biomes: ["<biome>"]` dans l'atelier (§4) ;
+4. des **tronçons** étiquetés `biomes: ["<biome>"]` (voir
+   [`GUIDE-TRONCONS.md`](GUIDE-TRONCONS.md)) ;
+5. les **couleurs** dans la palette de l'atelier (§5).
+
+**Ce qui est encore en dur pour les cimes** (à changer dans le chantier qui ajoute
+le deuxième biome, pas avant) :
+
+- le jeu lit un seul biome : `kBiomePath = "world/biomes/cimes.json"` dans
+  `app/main.cpp` ;
+- le générateur ne prend que les tronçons `cimes` ou `*` : `in_biome()` dans
+  `game/world/src/world.cpp` ;
+- les hauteurs du monde (coupe des tours sous le plancher, toits, marches, rampes)
+  sont celles des cimes : `world::Heights` (`game/world/include/g2t/world/segment.hpp`)
+  et leur référence côté atelier `tools/assets/cimes.mjs` ;
+- tous les modèles sont chargés, quel que soit le biome (l'étiquette `biomes` est lue
+  mais pas encore utilisée pour charger : ROADMAP, « chargement selon le biome ») ;
+- le changement de biome en cours de partie n'existe pas encore (décision 10 de C16 :
+  un tronçon `kind: "transition"` et un fondu d'une ambiance à l'autre, plus tard).
+
+Pour **préparer** un biome sans toucher à ce code : écrire ses ambiances et les
+essayer sur le monde des cimes avec `--ambiance=` (la lumière et le ciel se jugent
+très bien ainsi), faire ses modèles dans l'atelier (la galerie les montre), écrire
+ses tronçons. Le branchement (lire le bon biome, filtrer les tronçons) vient ensuite.
+
+## 3. Le biome et ses ambiances
+
+### Le fichier de biome
+
+`assets/world/biomes/<biome>.json` :
+
+```json
+{
+  "version": 1,
+  "biome": "cimes",
+  "description": "texte libre",
+  "ambiances": [
+    { "name": "cimes-morning", "weight": 3 },
+    { "name": "cimes-golden", "weight": 3 },
+    { "name": "cimes-overcast", "weight": 1 }
+  ]
+}
+```
+
+- `name` : un fichier de `assets/world/ambiances/` (sans `.json`), qui doit dire
+  `"biome": "<biome>"` ;
+- `weight` : poids du tirage, > 0 (jusqu'à 1000) ; ici le couvert sort une partie sur
+  sept ;
+- pas de doublon ; une erreur arrête le chargement et dit où.
+
+Le tirage : `world::pick_ambiance(biome, seed)`, avec son propre sel, ne change aucun
+autre tirage du monde (l'empreinte de `just world-check` reste la même). Pour trouver
+une seed qui tire chaque ambiance (pratique pour les captures et pour l'utilisateur),
+s'inspirer du test « the seeds the documentation gives draw each ambiance of the
+peaks » (`tests/world/biome_tests.cpp`) ; pour les cimes : `0x28` matin, `0x29`
+dorée, `0x2a` couvert.
+
+### Une ambiance
+
+Partir d'un fichier existant (`cimes-golden.json` est le plus complet à lire), le
+copier sous `<biome>-<nom>.json`, changer `"biome"` et `"description"`, puis régler
+(§7). Toutes les clés sont **obligatoires** (sauf `description`), bornées, et une clé
+inconnue est une erreur : c'est voulu, un fichier faux ne passe pas en silence.
+Format complet et bornes : fiche C16, « Interfaces », « En bref ».
+
+Essayer : `just dev --ambiance=<biome>-<nom>` (natif), `?ambiance=<biome>-<nom>` (web).
+L'option prend n'importe quel fichier du dossier, même hors de la liste d'un biome.
+`cimes-original` garde l'image d'avant C16, pour comparer.
+
+**Ajouter un réglage** à toutes les ambiances (une nouvelle clé) : un champ dans
+`world::Ambiance`, sa lecture dans `read_ambiance` (et la liste `only`), sa ligne dans
+la fiche C16, la valeur dans **chaque** fichier de `assets/world/ambiances/` (le test
+« every ambiance file of the game reads » les lit tous), puis la vue
+(`SceneView::set_ambiance`) et le shader (`shaders/lit.glsl`).
+
+## 4. Les modèles d'un biome
+
+Méthode complète : [`GUIDE-MODELES.md`](GUIDE-MODELES.md). Pour un biome :
+
+- chaque entrée de `tools/assets/models.mjs` dit `biomes: ["<biome>"]`, ou `["*"]`
+  pour tous les biomes (l'avion) ; obligatoire, écrit dans `assets/catalog.json` ;
+- la **variété** passe par les **variantes** (jeux de réglages d'une même famille) ;
+- une famille par fichier dans `tools/assets/families/` ; un modèle mis de côté (pas
+  construit, pas téléchargé, gardé pour plus tard) va dans `SHELVED` de `models.mjs`
+  (exemple : les nuages de C16) ;
+- **ne jamais supprimer un modèle** sans l'accord de l'utilisateur ;
+- les obstacles se reconnaissent par leur catégorie `obstacle` : le contour lumineux
+  et la brume épargnée (§7) s'y appliquent d'eux-mêmes.
+
+## 5. La palette
+
+`tools/assets/modeling/palette.mjs` : les modèles nomment un **rôle** (`facade`,
+`obstacle`, `cimes.ride`…), jamais une couleur ; changer un rôle recolore tout ce qui
+l'utilise après `just assets`.
+
+- Décor en teintes douces, **obstacles saturés** : ce qu'il faut éviter se voit avant
+  le reste.
+- Pour un biome, préfixer ses rôles (`cimes.concrete`, `cimes.slate`…).
+- **Changer un rôle existant touche aussi les modèles importés** (ils se collent au
+  rôle le plus proche, `nearestRole`) : en C16, foncer `obstacle.yellow` aurait fait
+  passer le panneau de rue importé vers `cimes.marking`. Préférer un **nouveau rôle**
+  (`obstacle.amber`, C16 T6). `bun test` dans `tools/assets` attrape ce cas.
+- Les sommets sont en linéaire, la palette en sRGB : rien à convertir à la main.
+
+## 6. Juger : captures et planches
+
+- Capture : `./build/native-release/app/g2t --seed=0x29 --invincible --start-time=150
+  --after=4 --screenshot=build/shot.png` (lancer **depuis la racine du dépôt** ; sinon
+  le jeu ne trouve pas ses assets et attend sans fin). Ajouter `--ambiance=<nom>`.
+- **Toujours reconstruire** avant une capture : un binaire qui attend un autre format
+  de fichier d'ambiance attend aussi sans fin au chargement.
+- Planches : les ambiances côte à côte, à trois moments (début `--start-time=0
+  --after=6`, milieu `150` / `4`, fin `400` / `6`), même seed, avec `magick montage …
+  -define png:color-type=2` (en couleurs vraies : sinon la réduction fait des bandes
+  qui n'existent pas en pleine taille). Les ranger dans `build/ambiances/<étape>/`.
+- **Juger autour de l'avion, sur la grille, avec le décor**, et regarder les
+  obstacles proches ET lointains. Le moment exact d'une capture varie d'un lancement
+  à l'autre (temps réel, caméra sur ressort) : choisir des moments stables.
+- **`just smoke`** avant de committer un changement de rendu : chaque ambiance ×
+  chaque qualité d'ombre, quelques secondes en `native-debug` (validation sokol
+  active) ; une capture en `native-release` ne voit pas les erreurs de pipeline.
+- Coût GPU (Mac) : lancer avec `MTL_HUD_ENABLED=1 MTL_HUD_LOG_ENABLED=1` et lire les
+  lignes `metal-HUD:` ; sur téléphone : `?perf=1`.
+
+## 7. Que changer pour quel effet
+
+Toutes les clés sont dans le fichier d'ambiance. « Sens » : dans quel sens tourner la
+valeur.
+
+| Symptôme | Clé | Sens | Bornes | Vérifier |
+|---|---|---|---|---|
+| Image trop sombre ou trop claire partout | `light.exposure` | ↑ plus clair | 0,05 à 8 | captures des trois moments |
+| Les blancs brûlent (ciel, avion) | `grading.shoulder` | ↓ arrondit plus tôt vers le blanc | 0,3 à 1 (1 : coupure nette) | ciel près du soleil, avion |
+| Faces au soleil trop fades / trop dures | `light.sun.intensity`, `light.sun.color` | ↑ plus de contraste | 0 à 8 | façades au soleil et à l'ombre |
+| Faces à l'ombre bouchées | `light.skyAmbient`, `light.groundAmbient` | ↑ plus clair | 0 à 8 | faces vues en contre-jour |
+| Le soleil n'est jamais visible | `light.sunDirection` | le mettre **devant** la caméra (z > 0), bas (y petit) | non nul | le disque dans le ciel ; prix : contre-jour |
+| Disque du soleil trop gros, trop vif | `sky.sun.size`, `sky.sun.intensity` | ↓ | taille 0 à 90° (0 : pas de disque) | le ciel |
+| Lueur autour du soleil trop large / absente | `sky.halo.spread`, `sky.halo.intensity` | ↓ plus serrée | spread 1 à 90° | ciel et brouillard côté soleil |
+| Ligne visible à l'horizon du ciel | `sky.gradient` | ↑ (garder ≥ 0,5) | 0,05 à 8 | horizon, captures pleine taille |
+| Le loin apparaît trop tôt / trop tard | `fog.start`, `fog.end` | ↑ voir plus loin (`end` = distance de dessin, coût) | start < end ≤ 2000 | obstacles lointains, coût GPU |
+| Les obstacles se noient dans la brume | `fog.obstacles` | ↑ la brume les épargne | 0 à 0,9 | obstacles à 300–800 m, contre-jour |
+| Bas des tours trop visible / trop caché | `heightFog.top`, `heightFog.aboveCut`, `heightFog.amount` | ↑ `amount` plus opaque | −1000 à 100 ; 0 à 1000 ; 0 à 1 | entre les tours, sous l'horizon |
+| Bande claire sous l'horizon, mer de brume mal teintée | `heightFog.color` | proche du bas du ciel | sRGB | horizon, entre les tours |
+| Ombres trop dures ou trop légères | `shadows.strength` | ↓ plus légères | 0 à 1 | avion sur un toit, tours ; `--shadows=` |
+| Obstacles et avion collés au fond | `rim.intensity`, `rim.power` | ↑ intensité ; ↑ power = liseré plus fin | 0 à 8 ; 0,5 à 16 | silhouettes en contre-jour |
+| Le décor scintille / brille trop sur les bords | `rim.scenery` | ↓ | 0 à 1 | façades vues de biais |
+| Le monde ne « plonge » pas assez / trop au loin | `curvature.down`, `curvature.start` | ↑ `down` plonge plus ; ↑ `start` garde le près droit plus loin | 0 à 1000 ; 0 à 2000 m | **temps pour voir venir un obstacle** (ci-dessous) |
+| Couleur d'un obstacle perdue dans une ambiance | un rôle de la palette (§5), pas l'ambiance | nouveau rôle plus profond | — | l'obstacle dans chaque ambiance |
+| Le fond de la page web jure avec le jeu | rien : il suit le ciel de l'ambiance (`platform::set_page_color`) | — | — | `just web` |
+
+**La courbure et les obstacles** : plonger fait descendre les obstacles lointains du
+couloir de l'avion **derrière l'avion lui-même**. Garder au moins **3,2 s** pour voir
+venir un mât à 275 m/s (en paysage, le cas le plus dur) ; la fiche C16 (journal de
+T7) donne le calcul et un tableau. Retenu pour les cimes : 260 dès 500 m. Réglage en
+direct sans toucher au fichier : `just dev --curve=<down>,<start>` / `?curve=`.
+
+## 8. Essayé et abandonné (ne pas refaire sans raison neuve)
+
+- **Nuages en modèles low-poly** (C16 T3) : de profil, des amas plats lisaient comme
+  des soucoupes ; plus hauts, de petits objets sans échelle face aux tours ; semés au
+  hasard, souvent coupés par le bord de l'écran ou cachés par les tours ; éclairés
+  comme les tours, ils n'avaient pas la lumière d'un nuage. Retirés à la demande de
+  l'utilisateur ; le modèle est dans `SHELVED`, les `.glb` dans
+  `build/shelved-models/`.
+- **Courbure latérale** (virage à gauche, puis à droite, puis « tout au fond »,
+  C16 T7) : décaler chaque sommet de côté de k·z² n'est pas un virage mais un
+  **cisaillement** : les fuyantes droites deviennent des paraboles, les tours lointaines
+  glissent en bloc ; l'utilisateur l'a trouvée « trop perturbante ». Le code est dans
+  un `git stash` (« C16 T7 essais de courbure… »).
+- **Plongée forte** (`down` 300 à 400 dès la caméra) : belle sur une capture fixe,
+  mais les obstacles lointains disparaissent derrière l'avion (1 s de lecture ou
+  moins).
+- **Textures** : aucune en C16 (décision 6) ; elles ne viendront que si un vrai
+  besoin apparaît, dans un chantier à part.
+
+## 9. Avant de committer
+
+- `just test` (lit chaque biome et chaque ambiance), `just fmt-check`, `just lint` ;
+- un changement de rendu : `just smoke`, `just compile web-webgpu` et
+  `just compile web-webgl2` ;
+- un changement de modèles : `just assets`, `bun test` dans `tools/assets`, et
+  **aucun modèle supprimé** ;
+- les planches regardées, les obstacles lisibles dans **chaque** ambiance ;
+- la fiche du chantier : « Interfaces » et journal.
