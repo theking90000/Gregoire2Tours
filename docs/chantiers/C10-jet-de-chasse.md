@@ -82,23 +82,21 @@ Validées par l'utilisateur le 2026-12-11.
    Elles servent à le rendre vivant, pas à distraire du parcours.
 8. **Un modèle par rôle dans le catalogue** (`chaser`), comme l'avion : C15 pourra
    ajouter des variantes sans toucher au code.
-9. **Taille du jet : 26 m de long, 16 m d'envergure** (T1, *à confirmer par
-   l'utilisateur*). Un vrai chasseur fait 15 à 19 m ; à côté de l'avion de 48 m
+9. **Taille du jet : 26 m de long, 16 m d'envergure** (T1, **validée par
+   l'utilisateur le 2026-12-11**). Un vrai chasseur fait 15 à 19 m ; à côté de l'avion de 48 m
    (46 m d'envergure), vu de derrière et sur un téléphone, il paraîtrait petit. Agrandi
    d'environ 1,4 fois, il reste nettement plus petit que l'avion (un tiers de son
    envergure) mais se lit d'un coup d'œil. Réglage `length` de la famille.
-10. **Id `plane.chaser`, catégorie `plane`, non indispensable** (T1, *à confirmer par
-    l'utilisateur*) : il n'apparaît qu'après un premier heurt, il se télécharge donc
+10. **Id `plane.chaser`, catégorie `plane`, non indispensable** (T1, **validé par
+    l'utilisateur le 2026-12-11**) : il n'apparaît qu'après un premier heurt, il se télécharge donc
     après le premier écran (8,5 Ko). Les garde-fous des avions s'appliquent.
-11. **Livrée sobre, sans rouge** (retour de l'utilisateur sur T1, 2026-12-11 : le rouge
-    vif « pas beau »). Trois livrées à comparer, variantes de `plane.chaser` : **a**
-    gris acier, bouts des dérives et des ailes ambre doux ; **b** gris-bleu bicolore,
-    ventre et bouts pâles, verrière fumée ; **c** mat sombre, bouts acier, verrière
-    dorée. *À choisir par l'utilisateur* ; proposé : **a** (lisible sur les tours
-    grises, l'ambre rappelle celui des grues et passerelles, sombre sans être noir ; b
-    se rapproche du blanc-gris de l'avion de ligne, c se perd sur les tours sombres).
-    Une seule restera ; les rôles de palette des deux autres partiront avec elles.
-12. **Jets rapprochés de l'avion** (retour de l'utilisateur, 2026-12-11) : dans la vue
+11. **Livrée : gris acier, bouts des dérives et des ailes ambre doux** (**validée par
+    l'utilisateur le 2026-12-11**, « parfaite »). Après une première version au rouge
+    vif jugée « pas belle », trois livrées sobres ont été comparées (a acier et ambre,
+    b gris-bleu bicolore, c mat sombre à verrière dorée) ; a retenue, b et c retirées.
+    Lisible sur les tours grises, l'ambre rappelle celui des grues et passerelles.
+12. **Jets rapprochés de l'avion** (**validé par l'utilisateur le 2026-12-11** comme
+    point de départ de T3) : dans la vue
     couloirs, 24 m sur le côté, 15 m en retrait, 6 m au-dessus (d'un centre à
     l'autre). Aucun contact : le point le plus proche est à 5,1 m (bout de l'aile de
     l'avion de ligne sous l'aile du jet) ; vus de derrière, les jets passent devant
@@ -108,10 +106,9 @@ Validées par l'utilisateur le 2026-12-11.
 ## Interfaces
 
 - **Modèle** (T1) : `plane.chaser` dans `tools/assets/models.mjs` (catégorie `plane`,
-  `essential: false`, `biomes: ["*"]`, pas de `collision` : décision 5), trois
-  variantes de livrée a, b, c (décision 11) : fichiers
-  `assets/models/plane-chaser-{a,b,c}.glb`, silhouettes `plane.chaser.a` … ; 334
-  triangles, 16,1 × 7,0 × 26,0 m (largeur × hauteur × longueur), nez vers +z, posé
+  `essential: false`, `biomes: ["*"]`, pas de `collision` : décision 5), sans
+  variantes : fichier `assets/models/plane-chaser.glb`, silhouette `plane.chaser` ;
+  334 triangles, 16,1 × 7,0 × 26,0 m (largeur × hauteur × longueur), nez vers +z, posé
   sur y = 0 comme tout modèle. Rangé après `scenery.sign` :
   `tests/assets/library_tests.cpp` suppose que le panneau est le premier modèle
   téléchargé en arrière-plan.
@@ -120,33 +117,28 @@ Validées par l'utilisateur le 2026-12-11.
   flèche et empennages horizontaux, deux dérives inclinées vers l'extérieur, deux
   tuyères. Dessiné à environ 21 m puis mis à l'échelle. Réglages (`DEFAULTS`) :
   `length` (26 m), `finCant` (22°), et les couleurs (rôles de la palette) `body`
-  (dessus et flancs), `belly` (dessous du fuselage et des ailes : bicolore si
-  différent), `dark` (bouches, tuyères), `accent` (haut des dérives, bouts d'ailes),
-  `stripe` (dos entre verrière et dérives ; le rôle de `body` : pas de bande),
-  `canopy`.
+  (peau), `dark` (bouches d'entrée d'air, tuyères), `accent` (haut des dérives, bouts
+  d'ailes), `canopy`.
 - **Palette** (groupe `planes`, « Avions » dans le nuancier) : `chaser` #5C6672 (gris
-  acier), `chaser.dark` #2E343B, `chaser.canopy` #9FC6E0 ; livrée a : `chaser.amber`
-  #E8B54D ; livrée b : `chaser.blue` #9AACC0, `chaser.pale` #DDE4EB, `chaser.smoke`
-  #46546A ; livrée c : `chaser.matte` #3C424A, `chaser.gold` #D9AE5C. Le rouge
-  `chaser.accent` de la première version est retiré. Livrées inventées, sans cocarde
-  ni marquage.
+  acier), `chaser.dark` #2E343B (bouches, tuyères), `chaser.amber` #E8B54D (bouts des
+  dérives et des ailes), `chaser.canopy` #9FC6E0 (verrière). Livrée inventée, sans
+  cocarde ni marquage.
 - **Bibliothèque** : nouvelle forme `loft(sections, { color, back, front })`
   (`modeling/shapes.mjs`) : sections `{ z, points: [[x, y], …] }` vues de face, de
   l'arrière vers l'avant, même nombre de points ; une section réduite à un point ferme
   en pointe ; `color` peut être une fonction (côté, tranche) → rôle, comme `lathe`.
 - **Vue couloirs** (`tools/gallery/lanes.js`) : case « Jets de chasse (après un
-  heurt) », cochée par défaut, et liste « Livrée des jets » (a, b, c), gardées au
-  rechargement ; curseurs « Jets : écart sur le côté » (24 m), « Jets : retrait »
-  (15 m, du centre de l'avion au centre du jet), « Jets : au-dessus de l'avion »
-  (6 m), gardés comme les autres et remis par « Valeurs proposées ». Vue seulement :
-  la position en jeu se règle en T3.
+  heurt) », cochée par défaut, gardée au rechargement ; curseurs « Jets : écart sur
+  le côté » (24 m), « Jets : retrait » (15 m, du centre de l'avion au centre du jet),
+  « Jets : au-dessus de l'avion » (6 m), gardés comme les autres et remis par
+  « Valeurs proposées ». Vue seulement : la position en jeu se règle en T3.
 
 ## Tâches
 
 - [x] T1 — **Modèle du jet** : dans l'atelier (C22), ajouté au catalogue, vu dans la
   galerie **de part et d'autre de l'avion du joueur, sur la grille des couloirs et avec le décor**,
   à l'échelle. *(critère : le modèle est dans la galerie ; captures jointes)*
-- ⏸ Pause : validation du modèle par l'utilisateur.
+- ⏸ Pause : validation du modèle par l'utilisateur. *Passée le 2026-12-11.*
 - [ ] T2 — **Poursuite dans les règles** : phases (absent, arrivée, présent, recul,
   capture) et leurs instants dans `GameState`, tirées des heurts et de la fenêtre ;
   la fin « deux heurts » passe par la capture. Tests : premier heurt → arrivée,
@@ -208,3 +200,11 @@ Validées par l'utilisateur le 2026-12-11.
   dans la vue. Ancien fichier `plane-chaser.glb` retiré (remplacé par les trois
   variantes ; `just assets` ne supprime pas un fichier devenu inutile). Reste : le
   choix de la livrée (puis retirer les deux autres et leurs rôles), la pause ⏸.
+- 2026-12-11 — **T1 validée par l'utilisateur** (pause passée) : livrée a
+  « parfaite », taille de 26 m, `plane.chaser` non indispensable et position 24 / 15 /
+  6 m validés (décisions 9 à 12). Livrées b et c retirées : variantes, rôles de
+  palette (`chaser.blue`, `.pale`, `.smoke`, `.matte`, `.gold`), fichiers et liste de
+  la vue couloirs ; réglages `belly` et `stripe` retirés de la famille (inutiles pour
+  la livrée retenue). Le jet redevient un modèle sans variantes
+  (`plane-chaser.glb`) ; aucun fichier orphelin dans `assets/models`. Prochaine
+  tâche : T2.
