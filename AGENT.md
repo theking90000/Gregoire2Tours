@@ -599,5 +599,9 @@ mises en cache dans `build/_deps/`.
   changement d'architecture ou de mécanique) avant d'enchaîner.
 - Avant chaque commit : le code compile sans warning sur au moins `native-debug`,
   `just test` passe, le code est formaté.
+- `CHANGELOG.md` (journal des nouveautés pour le joueur) et les étiquettes de version
+  `v0.N.0` sont tenus par le chef de projet à la clôture d'un chantier (règle :
+  `docs/ROADMAP.md` §1, « Versions et journal des nouveautés ») ; un agent de chantier
+  n'y touche pas.
 - Ce fichier fait référence : s'il devient faux, le corriger dans le même commit que le
   changement qui le rend faux.

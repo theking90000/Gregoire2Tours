@@ -56,6 +56,22 @@ du rôle de chef de projet.
    « Interfaces » de la fiche, c'est ce que les chantiers suivants utiliseront.
 4. Committer le code **et** la documentation dans le même commit.
 
+### Versions et journal des nouveautés
+
+Règle validée par l'utilisateur le 2026-12-11. À chaque **clôture de chantier**, le
+chef de projet :
+
+1. donne au jeu une nouvelle version `0.N.0` (N = rang de clôture : C04 a été la
+   `0.1.0`, C09 la `0.12.0`) ; une retouche notable pour le joueur entre deux clôtures
+   peut donner une `0.N.P` ; `1.0.0` sera la première sortie publique ;
+2. ajoute son entrée en tête de [`CHANGELOG.md`](../CHANGELOG.md), écrite pour le
+   joueur (ce qu'il voit, ressent ou peut faire ; pas de jargon ni de nom de chantier) ;
+3. pose l'étiquette annotée `v0.N.0` sur le commit de clôture (message
+   « Grégoire2Tours 0.N.0 — <titre court> »), sans la pousser.
+
+L'affichage du numéro dans le jeu viendra avec C12/C13 (numéro injecté à la
+compilation par CMake).
+
 ### Règles pour ne pas gêner les autres
 
 - **Rester dans le périmètre** de la tâche. Une idée ou un problème hors périmètre se
@@ -541,15 +557,11 @@ portuaire, campagne, canyon.
   raccourcir le début pour un joueur confirmé) → **C14**.
 
 - **Numéros de version et journal des nouveautés** (demande de l'utilisateur pendant
-  C09, 2026-12-11) : un numéro de version affiché dans le jeu (menu, écran « à
-  propos ») et un changelog écrit pour le joueur final. Proposition : une version
-  `0.x` par chantier terminé (jalon J2 fini = `0.y`, première sortie publique =
-  `1.0`), un `CHANGELOG.md` en langage de joueur, généré **rétroactivement** à partir
-  de l'historique git et des journaux des fiches (dates de clôture, « ce que le joueur
-  voit »), puis tenu à jour à chaque clôture de chantier ; étiquettes git
-  (`v0.9.0`…) posées sur les commits de clôture. Le numéro est injecté à la
-  compilation (CMake). Affichage → **C12/C13** ; règle de numérotation et changelog
-  rétroactif : petite tâche de pilotage, faisable avant (à décider par l'utilisateur).
+  C09, 2026-12-11). **Fait** le 2026-12-11 : règle de numérotation (§1, « Versions et
+  journal des nouveautés »), [`CHANGELOG.md`](../CHANGELOG.md) reconstitué
+  rétroactivement pour le joueur, étiquettes `v0.1.0` à `v0.12.0` posées sur les
+  commits de clôture (locales). **Reste** : afficher le numéro dans le jeu (menu,
+  écran « à propos »), injecté à la compilation par CMake → **C12/C13**.
 
 - **Lecture d'un dossier sous Linux** (vu pendant C09, 2026-12-11) : le test
   `file loader: a directory cannot be read` échoue sous Linux : `fopen` ouvre un
