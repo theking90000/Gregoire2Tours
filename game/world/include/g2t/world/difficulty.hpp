@@ -37,6 +37,16 @@ struct Tier {
     f32 intense = 1.0f;
     // A calm segment comes back at least this often, in seconds (decision 6).
     f32 calm_every = 25.0f;
+    // The tempo (decision 3): every gap of a segment's rows, and the
+    // spacing between two segments (the junction's start, the breath), is
+    // multiplied by it: 1.15 airier, 0.9 tighter. A row's gap never goes
+    // under its segment's reaction time this way (a shorter gap stays as
+    // written). world-check checks every segment at the curve's tightest
+    // and loosest tempos.
+    f32 tempo = 1.0f;
+    // The breaths between two segments (decision 6) are also multiplied by
+    // this: shorter with the progression, never gone.
+    f32 breath_scale = 1.0f;
     // The obstacle types allowed from this tier on (decision 5): a segment
     // that holds a type not unlocked yet is never chosen. The types no tier
     // unlocks are there from the start.
@@ -45,12 +55,14 @@ struct Tier {
 
 // The tiers' values at a moment.
 struct Progress {
-    usize         tier       = 0; // the last tier reached
-    f32           easiest    = 1.0f;
-    f32           hardest    = 5.0f;
-    f32           intense    = 1.0f;
-    f32           calm_every = 25.0f;
-    ObstacleTypes unlocked   = kAllObstacleTypes; // by the tiers reached
+    usize         tier         = 0; // the last tier reached
+    f32           easiest      = 1.0f;
+    f32           hardest      = 5.0f;
+    f32           intense      = 1.0f;
+    f32           calm_every   = 25.0f;
+    f32           tempo        = 1.0f;
+    f32           breath_scale = 1.0f;
+    ObstacleTypes unlocked     = kAllObstacleTypes; // by the tiers reached
 };
 
 // Each new type is shown alone first (decision 5): the first time a type

@@ -130,7 +130,8 @@ public:
     Feasibility run() {
         world_->restart();
         State start;
-        start.flight = sim::Flight::start(flight_, world_->start_distance(), *world_);
+        start.flight =
+            sim::Flight::start(flight_, world_->start_distance(), *world_, world_->start_time());
         frontier_.push_back(start);
         Feasibility result;
         u32         step = 0;
@@ -502,7 +503,7 @@ std::optional<std::string> replay(World& world, std::span<const Decision> path, 
                                   std::vector<Vec3d>*           trail) {
     world.restart();
     sim::Simulation simulation(world.seed(), world.flight(), world.start_distance(),
-                               world.environment(), collision);
+                               world.environment(), collision, world.start_time());
     usize           next = 0;
     for (u32 step = 0; simulation.current().flight.distance < until; ++step) {
         // A decision of step `step` is given during it, as the search did.
@@ -538,13 +539,24 @@ std::optional<std::string> replay(World& world, std::span<const Decision> path, 
     return std::nullopt;
 }
 
+namespace {
+
+// The world's settings with one tempo all along (the checks').
+[[nodiscard]] WorldSettings at_tempo(f32 tempo) {
+    WorldSettings settings;
+    settings.tiers = {{.at = 0.0, .tempo = tempo}};
+    return settings;
+}
+
+} // namespace
+
 SegmentCheck check_segments(const SegmentLibrary& library, const sim::ShapeTable& shapes,
                             std::span<const SegmentIndex> script, f32 speed,
                             const CheckSettings& settings) {
     sim::FlightSettings flight;
     flight.start_speed = speed;
     flight.top_speed   = speed;
-    World world(library, shapes, flight);
+    World world(library, shapes, flight, at_tempo(settings.tempo));
     world.reset_script(script, 0.0);
     // Up to the end of the last segment's block, and its obstacles.
     f64 until = 0.0;
@@ -692,13 +704,13 @@ void gather_boxes(RowPair& pair, const Block& block, const sim::ShapeTable& shap
 
 std::vector<LaneWindow> lane_windows(const SegmentLibrary& library, const sim::ShapeTable& shapes,
                                      SegmentIndex index, f32 speed,
-                                     const sim::CollisionSettings& collision) {
+                                     const sim::CollisionSettings& collision, f32 tempo) {
     RowPair pair;
     pair.flight.start_speed = speed;
     pair.flight.top_speed   = speed;
     pair.collision          = collision;
     pair.speed              = speed;
-    World            world(library, shapes, pair.flight);
+    World            world(library, shapes, pair.flight, at_tempo(tempo));
     const std::array script{index};
     world.reset_script(script, 0.0);
     const Block*            block = segment_block(world, index);

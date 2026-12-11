@@ -573,13 +573,14 @@ private:
     }
 
     // Where the game is in its progression (C09, with --debug): the time of
-    // flight, the speed, the tier the segment under the plane was chosen in,
-    // then that segment and its difficulty (and the type it presents, if any).
+    // flight, the speed, the tier the segment under the plane was chosen in
+    // and its tempo, then that segment and its difficulty (and the type it presents, if any).
     void describe_progress(const sim::Flight& flight, const world::World& world) noexcept {
         const world::Block* block = world.block_at(flight.distance);
         progress_lines_.at(0)     = view::text_line(
-            "t {:.1f} s  {:.0f} m/s  tier {}  d<={}", flight.flying_time, flight.speed,
-            block != nullptr ? block->tier : 0, block != nullptr ? block->hardest : 0);
+            "t {:.1f} s  {:.0f} m/s  tier {}  d<={}  tempo {:.2f}", flight.flying_time,
+            flight.speed, block != nullptr ? block->tier : 0, block != nullptr ? block->hardest : 0,
+            block != nullptr ? block->tempo : 1.0f);
         if (block == nullptr || block->segment == world::kNoSegment) {
             progress_lines_.at(1) =
                 view::text_line("{}", block != nullptr && block->rank == 0 ? "lead-in" : "rest");
@@ -587,10 +588,10 @@ private:
         }
         const world::Segment& segment =
             world.library()[static_cast<world::SegmentIndex>(block->segment)];
-        progress_lines_.at(1) =
-            block->presents ? view::text_line("{} d{}  new: {}", segment.id, segment.difficulty,
-                                              world::name(*block->presents))
-                            : view::text_line("{} d{}", segment.id, segment.difficulty);
+        progress_lines_.at(1) = block->presents
+                                    ? view::text_line("{} d{} +{}", segment.id, segment.difficulty,
+                                                      world::name(*block->presents))
+                                    : view::text_line("{} d{}", segment.id, segment.difficulty);
     }
 
     // The line under the debug keys' help when time is not normal.

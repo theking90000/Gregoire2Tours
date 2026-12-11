@@ -130,7 +130,7 @@ Choix faits pendant les tâches, **à confirmer par l'utilisateur** à la pause 
 | Ligne de progression | `--debug` | `?debug=1` | sous l'aide des touches : temps de vol, vitesse, palier, tronçon en cours (T1) |
 | Rapport de progression | `just world-check` / `just segments` | — | minute par minute sur les mêmes seeds, 8 min de jeu, dans le terminal et dans `build/world/segments-report.json` (`progression`) (T1) |
 | Réglages | `assets/world/difficulty.json` | le même fichier | vitesse, paliers en secondes, respirations ; lu par le jeu et `world-check` (T2) ; types débloqués et présentations (T3) |
-| Présentation en cours | `--debug` | `?debug=1` | la ligne du tronçon finit par `new: crane` quand il présente un type (T3) |
+| Présentation en cours | `--debug` | `?debug=1` | la ligne du tronçon finit par `+crane` quand il présente un type (T3) ; la première ligne donne le tempo (T4) |
 
 ### Mesurer (T1)
 
@@ -280,6 +280,36 @@ difficulté).
   **mêmes mondes qu'avant** (empreinte `0x41c1f10fa805e73d`) ; la courbe v1 (T5) les
   règle.
 
+### Tempo et respirations (T4)
+
+- Un palier peut porter `"tempo": 0.9` (de 0,7 à 1,5, 1 par défaut) et
+  `"breathScale": 0.7` (de 0,3 à 2, 1 par défaut), en ligne droite entre deux paliers
+  comme le reste (`Tier::tempo`, `Tier::breath_scale`, `Progress`).
+- **Le tempo multiplie** chaque écart des rangées d'un tronçon, le début du raccord
+  (`junction`) et la respiration entre deux tronçons ; **un écart ne descend jamais
+  sous le temps de réaction du tronçon** (`max(écart × tempo, min(écart, classe))` :
+  un écart déjà plus court, écrit ainsi, reste tel quel). Le tempo d'un bloc est
+  celui du moment où il commence (`Block::tempo`, sur la ligne de debug et dans le
+  rapport, colonne `tempo`).
+- **La respiration** est multipliée par `breathScale × tempo` ; les temps physiques
+  du raccord (chute d'un toit, changement de couloir, rampe) ne bougent pas : elle
+  raccourcit, elle ne disparaît pas (décision 6).
+- **Le validateur** (`world-check`, `CheckSettings::tempo`, `lane_windows(…, tempo)`)
+  vérifie chaque tronçon **au tempo le plus serré qu'il peut rencontrer à chaque
+  vitesse** : à 150 m/s, le plus serré pendant la montée en vitesse (`rampTime`) ; à
+  275 m/s, le plus serré de toute la courbe — une fenêtre de changement de couloir est
+  plus courte à basse vitesse et à tempo serré, donc ces deux cas bornent tous les
+  autres. Puis **au tempo le plus lâche**, aux deux vitesses (des écarts plus longs
+  peuvent casser un chemin, un saut de toit à toit). La dernière ligne les donne :
+  `68 segments at 150 and 275 m/s (tempo 1.00 and 0.90, and 1.15)`.
+- `--start-time S` fait partir les seeds de la vérification à S s de vol (le plateau :
+  `just world-check --start-time 360 --seconds 120`).
+- Essai (rampe 1,15 → 1,0 à 2 min → 0,85 à 6 min) : à 0,85, des fenêtres de changement
+  de couloir passent sous la classe normale (`climb-roofs`, `roofs-slalom`,
+  `mast-corridor`, 0,55–0,58 s à 150 m/s) ; **0,9 au plateau passe sans alerte** à
+  275 m/s.
+- Le fichier du jeu n'a pas encore de tempo (1 partout) : mêmes mondes qu'avant.
+
 ## Tâches
 
 - [x] T1 — **Mesurer avant de régler** : rapport de progression dans `world-check`
@@ -297,7 +327,7 @@ difficulté).
   types d'un tronçon déduits de sa grille, déblocage par palier, tronçon de
   présentation à la première apparition, réglage qui éteint les présentations. *(critère : dans le rapport, aucun type
   avant son palier ; chaque type apparaît d'abord dans une présentation)*
-- [ ] T4 — **Tempo et respirations** (décisions 3 et 6), avec la vérification du
+- [x] T4 — **Tempo et respirations** (décisions 3 et 6), avec la vérification du
   validateur au tempo le plus serré. *(critère : `just segments` sans alerte ; aucun
   tronçon ne sort sous sa classe)*
 - [ ] T5 — **Courbe v1** : premières valeurs proposées (vitesse, paliers, tempo,

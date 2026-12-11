@@ -318,3 +318,77 @@ TEST_CASE("difficulty: a type comes once unlocked, presented alone first (decisi
     world::World plain(library, testing::game_shapes().table, kFlight, settings);
     follow_blocks(plain, 1, 90.0, [&](const world::Block& block) { CHECK_FALSE(block.presents); });
 }
+
+TEST_CASE("difficulty: the tempo spaces rows and segments, never under the reaction time") {
+    const world::SegmentLibrary library = testing::game_library();
+    const auto&                 shapes  = testing::game_shapes();
+    const world::SegmentIndex   index   = *library.find("skybridge-trial");
+    const world::Segment&       segment = library[index];
+    const std::array            script{index, index};
+    const f32 floor = world::kReactionTimes.at(static_cast<usize>(segment.reaction));
+
+    // The blocks of the script at `tempo` (and `breath_scale`).
+    const auto lay_out = [&](f32 tempo, f32 breath_scale) {
+        world::WorldSettings settings;
+        settings.tiers = {{.at = 0.0, .tempo = tempo, .breath_scale = breath_scale}};
+        world::World world(library, shapes.table, kFlight, settings);
+        world.reset_script(script, 0.0);
+        world.advance(0.0);
+        std::array<world::Block, 3> blocks{};
+        world.for_each_block([&](const world::Block& block) {
+            if (block.rank < blocks.size()) {
+                blocks.at(block.rank) = block;
+            }
+        });
+        return blocks;
+    };
+    const auto plain     = lay_out(1.0f, 1.0f);
+    const auto airy      = lay_out(1.2f, 1.0f);
+    const auto tight     = lay_out(0.5f, 1.0f);
+    const auto rows_time = [](const world::Block& block) {
+        return block.last_row_time - block.first_row_time;
+    };
+    CHECK(plain[1].tempo == 1.0f);
+    CHECK(airy[1].tempo == 1.2f);
+    f64 expected_airy  = 0.0;
+    f64 expected_tight = 0.0;
+    for (usize r = 1; r < segment.rows.size(); ++r) {
+        const f32 gap = segment.rows[r].gap;
+        expected_airy += static_cast<f64>(gap * 1.2f);
+        expected_tight += static_cast<f64>(std::max(gap * 0.5f, std::min(gap, floor)));
+    }
+    CHECK(rows_time(airy[1]) == doctest::Approx(expected_airy));
+    CHECK(rows_time(tight[1]) == doctest::Approx(expected_tight));
+    CHECK(rows_time(tight[1]) < rows_time(plain[1]));
+
+    // Between two segments: the junction's start and the breath too.
+    const auto between = [](const std::array<world::Block, 3>& blocks) {
+        return blocks[2].first_row_time - blocks[1].last_row_time;
+    };
+    CHECK(between(airy) > between(plain));
+    CHECK(between(lay_out(1.0f, 0.5f)) < between(plain));
+}
+
+TEST_CASE("difficulty: difficulty.json reads each tier's tempo and breaths") {
+    sim::FlightSettings  flight;
+    world::WorldSettings settings;
+    REQUIRE(world::read_difficulty(
+        difficulty_json(R"([{ "at": 0, "difficulty": [1, 2], "intense": 0, "calmEvery": 20,
+                              "tempo": 1.15 },
+                            { "at": 100, "difficulty": [1, 2], "intense": 0, "calmEvery": 20,
+                              "tempo": 0.9, "breathScale": 0.6 }])"),
+        "difficulty.json", flight, settings));
+    CHECK(settings.tiers[0].tempo == doctest::Approx(1.15f));
+    CHECK(settings.tiers[0].breath_scale == 1.0f); // not given
+    const world::Progress half = world::progress_at(settings.tiers, 50.0);
+    CHECK(half.tempo == doctest::Approx(1.025f));
+    CHECK(half.breath_scale == doctest::Approx(0.8f));
+
+    const auto read = world::read_difficulty(
+        difficulty_json(
+            R"([{ "at": 0, "difficulty": [1, 2], "intense": 0, "calmEvery": 20, "tempo": 0.5 }])"),
+        "difficulty.json", flight, settings);
+    REQUIRE_FALSE(read);
+    CHECK(read.error().message ==
+          "difficulty.json: tiers[0]: tempo: 0.5 is out of range [0.7, 1.5]");
+}

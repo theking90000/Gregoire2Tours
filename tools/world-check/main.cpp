@@ -5,10 +5,13 @@
 //
 //     world-check [--root DIR] [--segments PATH] [--difficulty PATH] [--seeds N]
 //                 [--first-seed K] [--seconds S] [--threads T] [--samples N]
-//                 [--report PATH] [--progress-seconds S]
+//                 [--report PATH] [--progress-seconds S] [--start-time S]
 //
-// The seeds are played with the game's settings: assets/world/difficulty.json
-// (C09), the speed curve and the tiers.
+// Each segment is checked at the tightest tempo it can meet at each speed
+// (C09, decision 3): at 150 m/s, the tightest while the speed ramps up; at
+// 275 m/s, the curve's tightest; and again at the loosest tempo. The seeds are played with the
+// game's settings: assets/world/difficulty.json (C09), the speed curve, the tiers and their tempo;
+// `--start-time` starts them that far into the progression (the plateau's tempo).
 //
 // Then the progression report (C09): the same seeds assembled over
 // `--progress-seconds` (8 min) of play, minute by minute (no search).
@@ -41,6 +44,7 @@
 #include <mutex>
 #include <optional>
 #include <print>
+#include <ranges>
 #include <span>
 #include <sstream>
 #include <string>
@@ -75,6 +79,7 @@ struct Options {
     u32         threads          = 0;     // 0: one per core
     u64         samples          = 3;     // seeds laid out in the report for the gallery
     f64         progress_seconds = 480.0; // the progression report's games (C09)
+    f64         start_time       = 0.0;   // the seeds' games start this late (C09)
 };
 
 [[nodiscard]] std::optional<Options> read_options(std::span<char*> args) {
@@ -106,6 +111,8 @@ struct Options {
             options.samples = std::strtoull(value.c_str(), nullptr, 10);
         } else if (name == "--progress-seconds") {
             options.progress_seconds = std::strtod(value.c_str(), nullptr);
+        } else if (name == "--start-time") {
+            options.start_time = std::strtod(value.c_str(), nullptr);
         } else {
             std::println(stderr, "world-check: unknown option {}", name);
             return std::nullopt;
@@ -147,6 +154,12 @@ struct Inputs {
     // The game's (C09): the speed curve, the tiers.
     sim::FlightSettings  flight;
     world::WorldSettings world;
+    // The tempos each segment is checked at (C09): the tightest at each of
+    // kSpeeds (while the speed ramps up for the first, the curve's for the
+    // second: a lane change's window is shorter at a lower speed and a
+    // tighter tempo), and the curve's loosest.
+    std::array<f32, kSpeeds.size()> tightest{1.0f, 1.0f};
+    f32                             loosest = 1.0f;
 };
 
 [[nodiscard]] std::optional<Inputs> load(const Options& options) {
@@ -178,17 +191,30 @@ struct Inputs {
         std::println(stderr, "world-check: {}", library.error().message);
         return std::nullopt;
     }
+    // Tiers go in a straight line: the extremes are at tiers (or at the end
+    // of the ramp).
+    const auto tempos              = settings.tiers | std::views::transform(&world::Tier::tempo);
+    const auto [tightest, loosest] = std::ranges::minmax(tempos);
+    const Seconds ramp             = flight.speed_ramp_time;
+    f32           early            = world::progress_at(settings.tiers, ramp).tempo;
+    for (const world::Tier& tier : settings.tiers) {
+        early = tier.at <= ramp ? std::min(early, tier.tempo) : early;
+    }
     return Inputs{
-        .shapes  = *shapes,
-        .library = std::move(*library),
-        .flight  = flight,
-        .world   = std::move(settings),
+        .shapes   = *shapes,
+        .library  = std::move(*library),
+        .flight   = flight,
+        .world    = std::move(settings),
+        .tightest = {early, tightest},
+        .loosest  = loosest,
     };
 }
 
-[[nodiscard]] world::CheckSettings check_settings(const Inputs& inputs) {
+// `speed`: an index in kSpeeds, for a segment's check at its tightest tempo.
+[[nodiscard]] world::CheckSettings check_settings(const Inputs& inputs, usize speed = 1) {
     world::CheckSettings settings;
     settings.collision.plane_box = inputs.shapes.plane_box;
+    settings.tempo               = inputs.tightest.at(speed);
     return settings;
 }
 
@@ -320,8 +346,9 @@ struct SegmentResult {
 void add_window_alerts(const Inputs& inputs, world::SegmentIndex index, SegmentResult& result) {
     const world::WorldSettings world_settings;
     for (usize s = 0; s < kSpeeds.size(); ++s) {
-        result.windows.at(s) = world::lane_windows(inputs.library, inputs.shapes.table, index,
-                                                   kSpeeds.at(s), check_settings(inputs).collision);
+        result.windows.at(s) =
+            world::lane_windows(inputs.library, inputs.shapes.table, index, kSpeeds.at(s),
+                                check_settings(inputs).collision, inputs.tightest.at(s));
         for (const world::LaneWindow& window : result.windows.at(s)) {
             const world::Reaction least = world::least_window(window);
             if (window.time + 0.005f >= world_settings.reaction_time(least)) {
@@ -337,32 +364,57 @@ void add_window_alerts(const Inputs& inputs, world::SegmentIndex index, SegmentR
     }
 }
 
-[[nodiscard]] SegmentResult check_segment(const Inputs& inputs, world::SegmentIndex index) {
-    SegmentResult        result;
+// At the loosest tempo too: wider gaps can break a way (a jump from roof
+// to roof).
+void add_loose_alerts(const Inputs& inputs, world::SegmentIndex index, SegmentResult& result) {
+    if (inputs.loosest <= std::ranges::max(inputs.tightest)) {
+        return;
+    }
     const std::array     script{index};
-    world::CheckSettings settings = check_settings(inputs);
+    world::CheckSettings loose = check_settings(inputs);
+    loose.tempo                = inputs.loosest;
+    for (const f32 speed : kSpeeds) {
+        const world::SegmentCheck check =
+            world::check_segments(inputs.library, inputs.shapes.table, script, speed, loose);
+        if (!check.result.feasible || check.replay_problem) {
+            result.alerts.push_back(
+                std::format("at tempo {:.2f} and {:.0f} m/s, {}", inputs.loosest, speed,
+                            check.replay_problem.value_or(
+                                check.result.blocked ? check.result.blocked->reason : "no way")));
+        }
+    }
+}
+
+[[nodiscard]] SegmentResult check_segment(const Inputs& inputs, world::SegmentIndex index) {
+    SegmentResult    result;
+    const std::array script{index};
     for (usize s = 0; s < kSpeeds.size(); ++s) {
         result.checks.at(s) = world::check_segments(inputs.library, inputs.shapes.table, script,
-                                                    kSpeeds.at(s), settings);
+                                                    kSpeeds.at(s), check_settings(inputs, s));
     }
     // The measured class: the widest that passes with a real notice.
-    settings.notice = true;
     for (const world::Reaction reaction : kClasses) {
-        settings.reaction = reaction;
-        const bool both   = std::ranges::all_of(kSpeeds, [&](f32 speed) {
-            return world::check_segments(inputs.library, inputs.shapes.table, script, speed,
+        bool both = true;
+        for (usize s = 0; s < kSpeeds.size() && both; ++s) {
+            world::CheckSettings settings = check_settings(inputs, s);
+            settings.notice               = true;
+            settings.reaction             = reaction;
+            both = world::check_segments(inputs.library, inputs.shapes.table, script, kSpeeds.at(s),
                                          settings)
-                .result.feasible;
-        });
+                       .result.feasible;
+        }
         if (both) {
             result.measured = reaction;
             break;
         }
     }
+    add_loose_alerts(inputs, index, result);
     sim::FlightSettings flight;
     flight.start_speed = kSpeeds[0];
     flight.top_speed   = kSpeeds[0];
-    world::World world(inputs.library, inputs.shapes.table, flight);
+    world::WorldSettings tight;
+    tight.tiers = {{.at = 0.0, .tempo = inputs.tightest[0]}};
+    world::World world(inputs.library, inputs.shapes.table, flight, tight);
     world.reset_script(script, 0.0);
     result.layout = lay_out(world, result.checks[0].until);
 
@@ -456,7 +508,7 @@ struct SeedRun {
     in_parallel(options.seeds, options.threads, [&](usize i) {
         const u64    seed = options.first + i;
         world::World world(inputs.library, inputs.shapes.table, inputs.flight, inputs.world);
-        world.reset(seed, 0.0);
+        world.reset(seed, 0.0, options.start_time);
         const f64 until = world.planned_distance(options.seconds);
         // A narrow search first: a way it finds is a way (it is replayed);
         // only a narrow search that finds none is redone wide.
@@ -812,10 +864,13 @@ int main(int argc, char** argv) {
     for (const SeedFailure& failure : run.failures) {
         std::println("BLOCKED seed {}: {}", failure.seed, failure.reason);
     }
-    std::println("world-check: {} segments at 150 and 275 m/s in {:.1f} s ({} blocked, {} alerts); "
-                 "{} seeds x {:.0f} s of play in {:.1f} s ({} blocked, {} searched again wide, {} "
-                 "states at most); report: {}",
-                 library.size(), segment_seconds, blocked, alerts, options->seeds, options->seconds,
-                 run.seconds, run.failures.size(), run.retried, run.most_states, options->report);
+    std::println("world-check: {} segments at 150 and 275 m/s (tempo {:.2f} and {:.2f}, and "
+                 "{:.2f}) in {:.1f} s ({} blocked, {} alerts); {} seeds x {:.0f} s of play from "
+                 "{:.0f} s in {:.1f} s ({} blocked, {} searched again wide, {} states at most); "
+                 "report: {}",
+                 library.size(), inputs->tightest[0], inputs->tightest[1], inputs->loosest,
+                 segment_seconds, blocked, alerts, options->seeds, options->seconds,
+                 options->start_time, run.seconds, run.failures.size(), run.retried,
+                 run.most_states, options->report);
     return blocked == 0 && run.failures.empty() ? 0 : 1;
 }

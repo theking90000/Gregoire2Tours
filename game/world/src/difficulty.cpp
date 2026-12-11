@@ -59,10 +59,22 @@ read_types(Reader& reader, const yyjson_val* object, std::string_view where, std
     return types;
 }
 
+// `key`'s number if `object` has it, else `otherwise`.
+[[nodiscard]] std::optional<f32> number_or(Reader& reader, const yyjson_val* object,
+                                           std::string_view where, std::string_view key, f64 min,
+                                           f64 max, f32 otherwise) {
+    if (yyjson_obj_getn(object, key.data(), key.size()) == nullptr) {
+        return otherwise;
+    }
+    return reader.number(object, where, key, min, max);
+}
+
 // Reads one tier; `before`: the one before it, if any.
 [[nodiscard]] std::optional<Tier> read_tier(Reader& reader, const yyjson_val* item,
                                             std::string_view where, const Tier* before) {
-    if (!reader.only(item, where, {"at", "difficulty", "intense", "calmEvery", "unlock"})) {
+    if (!reader.only(
+            item, where,
+            {"at", "difficulty", "intense", "calmEvery", "tempo", "breathScale", "unlock"})) {
         return std::nullopt;
     }
     std::optional<ObstacleTypes> unlocks = ObstacleTypes{0};
@@ -73,7 +85,9 @@ read_types(Reader& reader, const yyjson_val* object, std::string_view where, std
     const yyjson_val* range      = reader.field(item, where, "difficulty");
     const auto        intense    = reader.number(item, where, "intense", 0, 1);
     const auto        calm_every = reader.number(item, where, "calmEvery", 5, 120);
-    if (!at || range == nullptr || !intense || !calm_every || !unlocks) {
+    const auto        tempo      = number_or(reader, item, where, "tempo", 0.7, 1.5, 1.0f);
+    const auto        breath     = number_or(reader, item, where, "breathScale", 0.3, 2.0, 1.0f);
+    if (!at || range == nullptr || !intense || !calm_every || !tempo || !breath || !unlocks) {
         return std::nullopt;
     }
     if (!yyjson_is_arr(range) || yyjson_arr_size(range) != 2 ||
@@ -101,12 +115,14 @@ read_types(Reader& reader, const yyjson_val* object, std::string_view where, std
         return std::nullopt;
     }
     return Tier{
-        .at         = moment,
-        .easiest    = static_cast<f32>(easiest),
-        .hardest    = static_cast<f32>(hardest),
-        .intense    = *intense,
-        .calm_every = *calm_every,
-        .unlocks    = *unlocks,
+        .at           = moment,
+        .easiest      = static_cast<f32>(easiest),
+        .hardest      = static_cast<f32>(hardest),
+        .intense      = *intense,
+        .calm_every   = *calm_every,
+        .tempo        = *tempo,
+        .breath_scale = *breath,
+        .unlocks      = *unlocks,
     };
 }
 
@@ -240,12 +256,14 @@ Progress progress_at(std::span<const Tier> tiers, Seconds time) noexcept {
         unlocked &= static_cast<ObstacleTypes>(~tiers[i].unlocks);
     }
     return {
-        .tier       = reached,
-        .easiest    = lerp(from.easiest, to.easiest, along),
-        .hardest    = lerp(from.hardest, to.hardest, along),
-        .intense    = lerp(from.intense, to.intense, along),
-        .calm_every = lerp(from.calm_every, to.calm_every, along),
-        .unlocked   = unlocked,
+        .tier         = reached,
+        .easiest      = lerp(from.easiest, to.easiest, along),
+        .hardest      = lerp(from.hardest, to.hardest, along),
+        .intense      = lerp(from.intense, to.intense, along),
+        .calm_every   = lerp(from.calm_every, to.calm_every, along),
+        .tempo        = lerp(from.tempo, to.tempo, along),
+        .breath_scale = lerp(from.breath_scale, to.breath_scale, along),
+        .unlocked     = unlocked,
     };
 }
 

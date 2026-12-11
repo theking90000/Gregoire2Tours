@@ -71,7 +71,7 @@ public:
         totals.difficulty.at(std::clamp<usize>(segment.difficulty, 1, 5) - 1) += 1.0;
         totals.intensity.at(static_cast<usize>(segment.intensity)) += 1.0;
         totals.hardest_sum += block.hardest;
-        totals.tempo_sum += 1.0;
+        totals.tempo_sum += block.tempo;
         for (usize t = 0; t < world::kObstacleTypeCount; ++t) {
             const auto type = static_cast<world::ObstacleType>(t);
             if ((segment.types & world::type_bit(type)) != 0) {
@@ -273,22 +273,23 @@ void print_progression(const Progression& progression) {
     std::println("progression: {} seeds x {:.0f} s (means per seed and minute; worlds fingerprint "
                  "{:#018x})",
                  progression.options.seeds, progression.options.seconds, progression.fingerprint);
-    std::println("  min  m/s  hardest  segs  d1  d2  d3  d4  d5 %  calm stdy ints %  breath "
+    std::println("  min  m/s  tempo  hardest  segs  d1  d2  d3  d4  d5 %  calm stdy ints %  breath "
                  "(least) s  full-width  families  repeat  shown");
     for (usize m = 0; m < progression.minutes.size(); ++m) {
         const MinuteTotals& t = progression.minutes[m];
-        std::println("  {:>3}  {:>3.0f}  {:>7.1f}  {:>4.1f} {:>3.0f} {:>3.0f} {:>3.0f} {:>3.0f} "
-                     "{:>3.0f}    {:>4.0f} {:>4.0f} {:>4.0f}    {:>5.2f} ({:>4.2f})  {:>10.1f}  "
-                     "{:>8.1f}  {:>6.2f}  {:>5.2f}",
-                     m, progression.speeds[m], t.segments > 0 ? t.hardest_sum / t.segments : 0.0,
-                     t.segments / seeds, share(t.difficulty[0], t.segments),
-                     share(t.difficulty[1], t.segments), share(t.difficulty[2], t.segments),
-                     share(t.difficulty[3], t.segments), share(t.difficulty[4], t.segments),
-                     share(t.intensity[0], t.segments), share(t.intensity[1], t.segments),
-                     share(t.intensity[2], t.segments),
-                     t.breath_count > 0 ? t.breath_sum / t.breath_count : 0.0,
-                     t.breath_least < 1e8 ? t.breath_least : 0.0, t.full_width_rows / seeds,
-                     t.distinct / seeds, t.most_repeated / seeds, t.presentations / seeds);
+        std::println(
+            "  {:>3}  {:>3.0f}  {:>5.2f}  {:>7.1f}  {:>4.1f} {:>3.0f} {:>3.0f} {:>3.0f} {:>3.0f} "
+            "{:>3.0f}    {:>4.0f} {:>4.0f} {:>4.0f}    {:>5.2f} ({:>4.2f})  {:>10.1f}  "
+            "{:>8.1f}  {:>6.2f}  {:>5.2f}",
+            m, progression.speeds[m], t.segments > 0 ? t.tempo_sum / t.segments : 0.0,
+            t.segments > 0 ? t.hardest_sum / t.segments : 0.0, t.segments / seeds,
+            share(t.difficulty[0], t.segments), share(t.difficulty[1], t.segments),
+            share(t.difficulty[2], t.segments), share(t.difficulty[3], t.segments),
+            share(t.difficulty[4], t.segments), share(t.intensity[0], t.segments),
+            share(t.intensity[1], t.segments), share(t.intensity[2], t.segments),
+            t.breath_count > 0 ? t.breath_sum / t.breath_count : 0.0,
+            t.breath_least < 1e8 ? t.breath_least : 0.0, t.full_width_rows / seeds,
+            t.distinct / seeds, t.most_repeated / seeds, t.presentations / seeds);
     }
     std::println("  segments holding each type, per minute:");
     std::string header = "  min";

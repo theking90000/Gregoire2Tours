@@ -72,6 +72,9 @@ struct CheckSettings {
     // States kept at most per step (the closest to being free to act
     // first); a search that needs more is reported.
     usize max_states = 3000;
+    // The tempo the segments are laid out at (C09, decision 3): world-check
+    // checks each one at the curve's tightest and loosest.
+    f32 tempo = 1.0f;
 };
 
 // Why the search stopped, where it did.
@@ -145,10 +148,9 @@ struct LaneWindow {
 
 // The forced lane changes of segment `index` alone at a constant `speed`
 // (its lead-in and junction first, as check_segments).
-[[nodiscard]] std::vector<LaneWindow> lane_windows(const SegmentLibrary&  library,
-                                                   const sim::ShapeTable& shapes,
-                                                   SegmentIndex index, f32 speed,
-                                                   const sim::CollisionSettings& collision = {});
+[[nodiscard]] std::vector<LaneWindow>
+lane_windows(const SegmentLibrary& library, const sim::ShapeTable& shapes, SegmentIndex index,
+             f32 speed, const sim::CollisionSettings& collision = {}, f32 tempo = 1.0f);
 
 // The least window a forced lane change must leave (A5, rule 2): a tight
 // reaction time, a normal one when it follows another (C07 T7).

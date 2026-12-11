@@ -166,7 +166,9 @@ struct Block {
     u8 hardest = 5;
     // The new type the segment presents, if it is a presentation (C09,
     // decision 5).
-    std::optional<ObstacleType>      presents;
+    std::optional<ObstacleType> presents;
+    // The tempo of its rows and breath (C09, decision 3).
+    f32                              tempo         = 1.0f;
     Reaction                         reaction      = Reaction::Normal;
     Intensity                        intensity     = Intensity::Calm;
     u8                               junction_rows = 0; // the first rows are the junction's
@@ -281,7 +283,11 @@ private:
     void              add_row(Block& block, Seconds time, const Cells& cells) noexcept;
     // Lays out the junction's rows before `segment` (none: a rest); returns
     // the time the segment starts at (its rows' gaps count from there).
-    [[nodiscard]] Seconds junction(Block& block, const Segment* segment) noexcept;
+    [[nodiscard]] Seconds junction(Block& block, const Segment* segment,
+                                   const Progress& pace) noexcept;
+    // A row's gap at `tempo` (C09, decision 3).
+    [[nodiscard]] Seconds paced_gap(const Segment& segment, const Row& row,
+                                    f32 tempo) const noexcept;
     void                  lay_out(Block& block) noexcept;
     void                  lay_out_row(Block& block, usize row, Random& random) noexcept;
     void add_obstacle(Block& block, PieceKind kind, AssetId model, u32 variant, Vec3d front,
@@ -337,6 +343,7 @@ private:
     // The assembly so far: the last row's planned time, the last segments'
     // families and intensities, when the last calm one was.
     Seconds            last_row_time_ = 0.0;
+    Seconds            next_time_     = 0.0; // the next block's start
     Portal             exit_;
     Intensity          last_intensity_ = Intensity::Calm;
     u32                intense_run_    = 0;

@@ -208,6 +208,7 @@ void World::clear(f64 start_distance, u64 seed, Seconds start_time) noexcept {
     plan_ticks_     = 0;
     plan_distance_  = start_distance;
     last_row_time_  = 0.0;
+    next_time_      = 0.0;
     exit_           = {};
     last_intensity_ = Intensity::Calm;
     intense_run_    = 0;
@@ -273,11 +274,12 @@ void World::place_lead_in() noexcept {
     block.piece_count    = 0;
     // The next block's first row comes when the lead-in is over.
     last_row_time_       = static_cast<Seconds>(settings_.lead_in - settings_.junction_start);
+    next_time_           = last_row_time_ + settings_.junction_start;
     block.first_row_time = 0.0;
     block.last_row_time  = last_row_time_;
     block.tier           = 0;
     block.hardest        = 0;
-    block.end            = planned_distance(settings_.lead_in);
+    block.end            = planned_distance(next_time_);
     count_               = 1;
 }
 
@@ -406,7 +408,13 @@ void World::add_row(Block& block, Seconds time, const Cells& cells) noexcept {
     block.rows.at(row)  = cells;
 }
 
-Seconds World::junction(Block& block, const Segment* segment) noexcept {
+Seconds World::paced_gap(const Segment& segment, const Row& row, f32 tempo) const noexcept {
+    // Never under the segment's reaction time (a shorter gap stays as it is).
+    const f32 floor = std::min(row.gap, settings_.reaction_time(segment.reaction));
+    return static_cast<Seconds>(std::max(row.gap * tempo, floor));
+}
+
+Seconds World::junction(Block& block, const Segment* segment, const Progress& pace) noexcept {
     const Seconds   t0        = block.time;
     const Portal    entry     = segment != nullptr ? segment->entry : Portal{};
     const Intensity intensity = block.intensity;
@@ -442,6 +450,7 @@ Seconds World::junction(Block& block, const Segment* segment) noexcept {
         breath = settings_.breath_after_intense;
     }
     breath += static_cast<Seconds>(settings_.breath_jitter * random.unit());
+    breath *= static_cast<Seconds>(pace.breath_scale * pace.tempo);
     Seconds start = std::max(t0 + breath, ready + shift);
 
     // Ramps up to the roofs the next one starts on: time to reach the ramp's
@@ -458,7 +467,7 @@ Seconds World::junction(Block& block, const Segment* segment) noexcept {
             t0 + settings_.roof_end,
             ready + shift + static_cast<Seconds>(settings_.reaction_time(Reaction::Normal)));
         add_row(block, foot, cells);
-        const auto first = static_cast<Seconds>(segment->rows.front().gap);
+        const Seconds first = paced_gap(*segment, segment->rows.front(), pace.tempo);
         start = std::max(start, foot + (heights_.ramp_length / flight_.start_speed) - first);
     }
     if (segment == nullptr) {
@@ -471,12 +480,15 @@ Seconds World::junction(Block& block, const Segment* segment) noexcept {
 void World::place_next() noexcept {
     const u64     rank  = first_rank_ + count_;
     Block&        block = blocks_.at(rank % kRingSize);
-    const Seconds t0    = last_row_time_ + settings_.junction_start;
+    const Seconds t0    = next_time_;
+    // The pace (C09, decision 3): the tempo of the block's rows and breath.
+    const Progress pace = progress_at(settings_.tiers, start_time_ + t0);
 
     block.rank     = rank;
     block.tier     = 0;
     block.hardest  = 5;
     block.presents = std::nullopt;
+    block.tempo    = pace.tempo;
     i32 index      = kNoSegment;
     if (scripted_) {
         index = rank - 1 < script_size_ ? static_cast<i32>(script_.at(static_cast<usize>(rank - 1)))
@@ -500,18 +512,23 @@ void World::place_next() noexcept {
     block.piece_count    = 0;
 
     // The junction (B2), then the segment's rows.
-    Seconds time         = junction(block, segment);
+    Seconds time         = junction(block, segment, pace);
     block.first_row_time = time;
     if (segment != nullptr) {
         for (const Row& row : segment->rows) {
-            time += static_cast<Seconds>(row.gap);
+            time += paced_gap(*segment, row, pace.tempo);
             add_row(block, time, row.cells);
         }
-        block.first_row_time += static_cast<Seconds>(segment->rows.front().gap);
+        block.first_row_time += paced_gap(*segment, segment->rows.front(), pace.tempo);
     }
     block.last_row_time = time;
     last_row_time_      = time;
-    block.end           = planned_distance(last_row_time_ + settings_.junction_start);
+    // The next junction's start, at the pace there.
+    next_time_ =
+        last_row_time_ +
+        static_cast<Seconds>(settings_.junction_start *
+                             progress_at(settings_.tiers, start_time_ + last_row_time_).tempo);
+    block.end = planned_distance(next_time_);
 
     // What the next one follows.
     exit_        = segment != nullptr ? segment->exit : Portal{};
