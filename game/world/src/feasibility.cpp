@@ -544,10 +544,14 @@ namespace {
 // The world's settings with one pace all along (the checks').
 [[nodiscard]] WorldSettings at_pace(const CheckSettings& check) {
     WorldSettings settings;
-    settings.tiers         = {{.at           = 0.0,
-                               .tempo        = check.tempo,
-                               .breath_scale = check.breath_scale,
-                               .spacing      = check.spacing}};
+    settings.tiers = {
+        {
+            .at           = 0.0,
+            .tempo        = check.tempo,
+            .breath_scale = check.breath_scale,
+            .spacing      = check.spacing,
+        },
+    };
     settings.breath_jitter = check.jitter ? settings.breath_jitter : 0.0f;
     return settings;
 }

@@ -115,7 +115,7 @@ Validées par l'utilisateur le 2026-12-11.
    vérification des paires ; un test compte le nombre de cas avant/après.
 4. **Les règles sont écrites là où les agents les lisent** (AGENT.md et le brief) :
    c'est la vraie cause des tâches d'une heure (tout relancé à chaque commit).
-5. **native-debug compile en `-O1`** (C23 T2, *à confirmer par l'utilisateur*) : le
+5. **native-debug compile en `-O1`** (C23 T2, validé par l'utilisateur le 2026-12-11) : le
    parallélisme seul laisse `ctest` à ≈ 13 s (le cas le plus lent fait 9,6 s, et plus
    quand tous les cœurs sont pris) : l'objectif de 15 s pour tout `just test` n'était
    pas tenable. `-O1` est le niveau conseillé par AddressSanitizer : mêmes
@@ -123,6 +123,10 @@ Validées par l'utilisateur le 2026-12-11.
    débogueur, quelques variables apparaissent « optimized out » ; `just dev` tourne
    plus vite. Pour revenir en arrière : retirer `add_compile_options(-O1)` du
    `CMakeLists.txt` racine.
+6. **Niveau de base de `just check`** (C23 T3, validé par l'utilisateur le
+   2026-12-11) : `just world-check --seeds 100` paires comprises (l'ancien contenu de
+   `just test`, rien n'est retiré) ; l'option `world` le remplace par le
+   `world-check` complet.
 
 ## Interfaces
 
@@ -164,7 +168,7 @@ Validées par l'utilisateur le 2026-12-11.
 - `run-clang-tidy` est fourni avec LLVM (Homebrew : `/opt/homebrew/opt/llvm/bin`).
 - Le lint ne fait **pas** échouer sur un avertissement (`WarningsAsErrors` vide,
   inchangé) : il faut lire sa dernière ligne. Les 19 avertissements existants sont
-  notés dans les mesures (T1).
+  notés dans les mesures (T1), corrigés en T5 : 0 aujourd'hui.
 
 ## Tâches
 
@@ -182,6 +186,11 @@ Validées par l'utilisateur le 2026-12-11.
   demander)*
 - ⏸ Pause : validation par l'utilisateur (il lance `just test` et `just check` et
   regarde les temps).
+- [x] T5 — **Corriger les 19 avertissements clang-tidy existants** (demandé par
+  l'utilisateur le 2026-12-11, retouches autorisées dans `game/world`, `tests/world`,
+  `tools/world-check`, sans changer le comportement ; `WarningsAsErrors` reste vide :
+  le lint reste non bloquant). *(critère : `just lint` affiche 0 warnings,
+  comportement inchangé)*
 
 ## Critères de fin
 
@@ -215,6 +224,21 @@ Validées par l'utilisateur le 2026-12-11.
   (`doctest_discover_tests` filtre par nom) ; certains cas font deux assertions de
   plus lancés seuls (chargement partagé refait), ce n'est pas un cas perdu ; le lint
   a 19 avertissements existants (dans `game/world`, `tests/world`,
-  `tools/world-check`, hors périmètre : code du jeu et des tests) et ne fait jamais
-  échouer ; le premier `just compile native-debug` après ce chantier recompile tout
+  `tools/world-check`, hors périmètre : code du jeu et des tests ; corrigés en T5) et
+  ne fait jamais échouer ; le premier `just compile native-debug` après ce chantier recompile tout
   (≈ 30 s, `-O1`).
+- 2026-12-11 — **Pause validée par l'utilisateur** (T1 à T4, temps, décisions 5 et 6).
+  **T5 faite** : les 19 avertissements clang-tidy existants sont corrigés, `just lint`
+  affiche `116 files, 0 warnings` ; `WarningsAsErrors` reste vide (lint non bloquant,
+  voulu par l'utilisateur). Aucun NOLINT. Corrections : virgules finales (clang-format
+  passe alors les listes à un élément par ligne ; les `std::array` en `{{ … }}`
+  deviennent `std::to_array<Tier>({ … })`, même type) ; opérations de bits gardées en
+  `ObstacleTypes` (non signé) par `static_cast` comme ailleurs dans `world.cpp`, et
+  une petite lambda `bits({…})` dans `difficulty_tests.cpp` ; boucles à pas flottant
+  remplacées par un compteur entier (`at = 400 × step`, et `start + 400 × step` dans
+  `progression.cpp`) ; le décalage de `recent_families_` passe par un `std::span`
+  au lieu de `end() - 1` (`modernize-use-ranges` refuse `std::shift_right`, et
+  `std::ranges::shift_right` manque à certaines bibliothèques). Comportement
+  inchangé : 346 cas passent ; `just world-check` complet donne le même rapport
+  (seul `wallSeconds` change) et la même empreinte des mondes (0x5bf266c8e16de1e5).
+  `just check world` : 2 min 54, passe.

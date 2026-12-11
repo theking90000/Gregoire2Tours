@@ -206,7 +206,10 @@ struct Inputs {
     const auto    least   = [&](Seconds until) {
         const world::Progress end = world::progress_at(settings.tiers, until);
         world::Tier           tight{
-            .tempo = end.tempo, .breath_scale = end.breath_scale, .spacing = end.spacing};
+            .tempo        = end.tempo,
+            .breath_scale = end.breath_scale,
+            .spacing      = end.spacing,
+        };
         for (const world::Tier& tier : settings.tiers) {
             if (tier.at <= until) {
                 tight.tempo        = std::min(tight.tempo, tier.tempo);
@@ -538,8 +541,10 @@ struct PairRun {
     const auto  started = std::chrono::steady_clock::now();
     const usize count   = inputs.library.size();
     in_parallel(count * count, options.threads, [&](usize i) {
-        const std::array script{static_cast<world::SegmentIndex>(i / count),
-                                static_cast<world::SegmentIndex>(i % count)};
+        const std::array script{
+            static_cast<world::SegmentIndex>(i / count),
+            static_cast<world::SegmentIndex>(i % count),
+        };
         for (usize s = 0; s < kSpeeds.size(); ++s) {
             // Narrow first, as the seeds; wide only when that finds no way.
             world::CheckSettings settings = check_settings(inputs, s);

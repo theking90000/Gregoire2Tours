@@ -97,13 +97,13 @@ struct Presentations {
 // C07's curve, in seconds of flight on the default speed curve: up to
 // difficulty 2, 3 from 1 km on (6.44 s), 5 from 3 km on (18.2 s). The default
 // of WorldSettings (the tests'); the game's comes from difficulty.json.
-inline constexpr std::array<Tier, 5> kC07Tiers{{
+inline constexpr std::array<Tier, 5> kC07Tiers = std::to_array<Tier>({
     {.at = 0.0, .easiest = 1.0f, .hardest = 2.0f, .intense = 1.0f, .calm_every = 25.0f},
     {.at = 6.44001153, .easiest = 1.0f, .hardest = 2.0f, .intense = 1.0f, .calm_every = 25.0f},
     {.at = 6.44001153, .easiest = 1.0f, .hardest = 3.0f, .intense = 1.0f, .calm_every = 25.0f},
     {.at = 18.2002144, .easiest = 1.0f, .hardest = 3.0f, .intense = 1.0f, .calm_every = 25.0f},
     {.at = 18.2002144, .easiest = 1.0f, .hardest = 5.0f, .intense = 1.0f, .calm_every = 25.0f},
-}};
+});
 
 struct WorldSettings;
 

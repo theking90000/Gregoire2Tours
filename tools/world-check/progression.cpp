@@ -153,8 +153,9 @@ private:
                             minute);
         }
     };
-    for (f64 at = world.start_distance(); at < until + 400.0; at += 400.0) {
-        world.advance(at);
+    const f64 start = world.start_distance();
+    for (u64 step = 0; start + (400.0 * static_cast<f64>(step)) < until + 400.0; ++step) {
+        world.advance(start + (400.0 * static_cast<f64>(step)));
         world.for_each_block(visit);
     }
     counter.finish();

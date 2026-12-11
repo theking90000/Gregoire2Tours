@@ -73,8 +73,16 @@ read_types(Reader& reader, const yyjson_val* object, std::string_view where, std
 [[nodiscard]] std::optional<Tier> read_tier(Reader& reader, const yyjson_val* item,
                                             std::string_view where, const Tier* before) {
     if (!reader.only(item, where,
-                     {"at", "difficulty", "intense", "calmEvery", "tempo", "breathScale", "spacing",
-                      "unlock"})) {
+                     {
+                         "at",
+                         "difficulty",
+                         "intense",
+                         "calmEvery",
+                         "tempo",
+                         "breathScale",
+                         "spacing",
+                         "unlock",
+                     })) {
         return std::nullopt;
     }
     std::optional<ObstacleTypes> unlocks = ObstacleTypes{0};
@@ -280,8 +288,16 @@ std::expected<void, Error> read_difficulty(std::string_view json, std::string_vi
     }
     const yyjson_val* root = yyjson_doc_get_root(document.get());
     if (!reader.only(root, "the file",
-                     {"version", "speed", "leadIn", "junction", "breath", "recent", "presentations",
-                      "tiers"})) {
+                     {
+                         "version",
+                         "speed",
+                         "leadIn",
+                         "junction",
+                         "breath",
+                         "recent",
+                         "presentations",
+                         "tiers",
+                     })) {
         return Fail(reader.error());
     }
     const std::optional<f32> version = reader.number(root, "version", "version", 0, 1e9);

@@ -13,6 +13,7 @@
 #include <array>
 #include <cmath>
 #include <format>
+#include <initializer_list>
 #include <string>
 #include <string_view>
 
@@ -70,17 +71,20 @@ TEST_CASE("difficulty: a segment's obstacle types are read from its grid") {
     });
     using world::ObstacleType;
     const auto types = [&](usize index) { return library.segments()[index].types; };
-    CHECK(types(0) == (world::type_bit(ObstacleType::Tower) | world::type_bit(ObstacleType::Mast)));
-    CHECK(types(1) ==
-          (world::type_bit(ObstacleType::Roof) | world::type_bit(ObstacleType::WaterTank) |
-           world::type_bit(ObstacleType::Helicopter) |
-           world::type_bit(ObstacleType::LoadedHelicopter)));
-    CHECK(types(2) ==
-          (world::type_bit(ObstacleType::Roof) | world::type_bit(ObstacleType::Stairs)));
-    CHECK(types(3) ==
-          (world::type_bit(ObstacleType::Crane) | world::type_bit(ObstacleType::Skybridge) |
-           world::type_bit(ObstacleType::LowScaffold) |
-           world::type_bit(ObstacleType::HighScaffold)));
+    // The bits of `list`, kept in ObstacleTypes (an unsigned type) all along.
+    const auto bits = [](std::initializer_list<ObstacleType> list) {
+        world::ObstacleTypes result = 0;
+        for (const ObstacleType type : list) {
+            result |= world::type_bit(type);
+        }
+        return result;
+    };
+    CHECK(types(0) == bits({ObstacleType::Tower, ObstacleType::Mast}));
+    CHECK(types(1) == bits({ObstacleType::Roof, ObstacleType::WaterTank, ObstacleType::Helicopter,
+                            ObstacleType::LoadedHelicopter}));
+    CHECK(types(2) == bits({ObstacleType::Roof, ObstacleType::Stairs}));
+    CHECK(types(3) == bits({ObstacleType::Crane, ObstacleType::Skybridge, ObstacleType::LowScaffold,
+                            ObstacleType::HighScaffold}));
     CHECK(world::name(ObstacleType::LoadedHelicopter) == "loaded-helicopter");
 }
 
@@ -136,11 +140,11 @@ TEST_CASE("difficulty: difficulty.json sets the speed curve, the breathing and t
     CHECK(late.tier == 1);
     CHECK(late.hardest == 4.0f);
     // Two tiers at the same moment: a step.
-    const std::array<world::Tier, 3> step{{
+    const std::array<world::Tier, 3> step = std::to_array<world::Tier>({
         {.at = 0.0, .hardest = 2.0f},
         {.at = 10.0, .hardest = 2.0f},
         {.at = 10.0, .hardest = 4.0f},
-    }};
+    });
     CHECK(world::progress_at(step, 9.99).hardest == 2.0f);
     CHECK(world::progress_at(step, 10.0).hardest == 4.0f);
     CHECK(world::progress_at({}, 10.0).hardest == 5.0f);
@@ -260,7 +264,8 @@ void follow_blocks(world::World& world, u64 seed, Seconds seconds, const Visit& 
     world.reset(seed, 0.0);
     const f64 until = world.planned_distance(seconds);
     u64       next  = 0;
-    for (f64 at = 0.0; at < until; at += 400.0) {
+    for (u64 step = 0; 400.0 * static_cast<f64>(step) < until; ++step) {
+        const f64 at = 400.0 * static_cast<f64>(step);
         world.advance(at);
         world.for_each_block([&](const world::Block& block) {
             if (block.rank == next && block.start <= until) {
@@ -279,8 +284,10 @@ TEST_CASE("difficulty: a type comes once unlocked, presented alone first (decisi
         world::type_bit(world::ObstacleType::Tower) | world::type_bit(world::ObstacleType::Mast);
     const auto           skybridge = world::type_bit(world::ObstacleType::Skybridge);
     world::WorldSettings settings;
-    settings.tiers         = {{.at = 0.0, .hardest = 3.0f},
-                              {.at = 40.0, .hardest = 3.0f, .unlocks = skybridge}};
+    settings.tiers = {
+        {.at = 0.0, .hardest = 3.0f},
+        {.at = 40.0, .hardest = 3.0f, .unlocks = skybridge},
+    };
     settings.presentations = {.enabled = true, .known = known, .most_difficult = 2};
     world::World world(library, testing::game_shapes().table, kFlight, settings);
 
@@ -293,7 +300,8 @@ TEST_CASE("difficulty: a type comes once unlocked, presented alone first (decisi
             }
             const world::Segment& segment =
                 library[static_cast<world::SegmentIndex>(block.segment)];
-            const auto fresh = static_cast<world::ObstacleTypes>(segment.types & ~seen);
+            const auto fresh = static_cast<world::ObstacleTypes>(
+                segment.types & static_cast<world::ObstacleTypes>(~seen));
             if (block.time < 40.0) {
                 CHECK((segment.types & skybridge) == 0); // not unlocked yet
             }
@@ -338,7 +346,8 @@ TEST_CASE("difficulty: the tempo spaces rows and segments, never under the react
     const auto lay_out = [&](f32 tempo, f32 breath_scale, f32 spacing = 1.0f) {
         world::WorldSettings settings;
         settings.tiers = {
-            {.at = 0.0, .tempo = tempo, .breath_scale = breath_scale, .spacing = spacing}};
+            {.at = 0.0, .tempo = tempo, .breath_scale = breath_scale, .spacing = spacing},
+        };
         world::World world(library, shapes.table, kFlight, settings);
         world.reset_script(script, 0.0);
         world.advance(0.0);

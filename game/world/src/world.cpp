@@ -223,8 +223,9 @@ void World::clear(f64 start_distance, u64 seed, Seconds start_time) noexcept {
     last_calm_time_ = 0.0;
     recent_families_.fill(kNoSegment);
     // A game started late (--start-time) has met what was unlocked before.
-    seen_         = settings_.presentations.known |
-                    (start_time > 0.0 ? progress_at(settings_.tiers, start_time).unlocked : 0);
+    seen_ =
+        settings_.presentations.known |
+        (start_time > 0.0 ? progress_at(settings_.tiers, start_time).unlocked : ObstacleTypes{0});
     last_segment_ = kNoSegment;
     script_size_  = 0;
     scripted_     = false;
@@ -345,7 +346,7 @@ i32 World::choose(Block& block, Seconds time) noexcept {
         return (loosen >= 1 || !repeated) &&
                (loosen >= 2 || !need_calm(segment) || segment.intensity == Intensity::Calm) &&
                (loosen >= 2 || intense_ok || segment.intensity != Intensity::Intense) &&
-               (segment.types & ~unlocked) == 0 &&
+               (segment.types & static_cast<ObstacleTypes>(~unlocked)) == 0 &&
                (loosen >= 3 || (segment.difficulty <= hardest && segment.difficulty >= easiest &&
                                 std::cmp_not_equal(index, last_segment_)));
     };
@@ -380,7 +381,7 @@ i32 World::present(Block& block, ObstacleTypes pending, ObstacleTypes unlocked, 
         const bool          repeated =
             std::ranges::find(recent, static_cast<i32>(family_of_.at(index))) != recent.end();
         return std::popcount(fresh) == 1 && (fresh & pending) != 0 &&
-               (segment.types & ~unlocked) == 0 &&
+               (segment.types & static_cast<ObstacleTypes>(~unlocked)) == 0 &&
                segment.difficulty <= settings_.presentations.most_difficult &&
                segment.intensity != Intensity::Intense && (loosen >= 1 || !repeated) &&
                (loosen >= 2 || !need_calm(segment) || segment.intensity == Intensity::Calm);
@@ -581,8 +582,8 @@ void World::place_next() noexcept {
     if (index != kNoSegment) {
         // Shifted right by one (std::ranges::shift_right is not in every
         // standard library yet).
-        std::ranges::copy_backward(recent_families_.begin(), recent_families_.end() - 1,
-                                   recent_families_.end());
+        const auto kept = std::span(recent_families_).first(recent_families_.size() - 1);
+        std::ranges::copy_backward(kept, recent_families_.end());
         recent_families_.front() = family_of_.at(static_cast<usize>(index));
     }
     last_segment_ = index;
