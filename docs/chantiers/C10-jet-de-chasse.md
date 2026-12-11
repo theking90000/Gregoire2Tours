@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Planifié | J3 | C04 (animation), C05 (pilotage, caméra), C06 (heurts, règles), C22 (atelier des modèles) |
+| En cours | J3 | C04 (animation), C05 (pilotage, caméra), C06 (heurts, règles), C22 (atelier des modèles) |
 
 ## Objectif
 
@@ -132,3 +132,4 @@ Validées par l'utilisateur le 2026-12-11.
 - 2026-12-11 — Fiche écrite par le chef de projet (statut `Brouillon`).
 - 2026-12-11 — Deux jets de part et d'autre de l'avion (idée de l'utilisateur) ;
   fiche **validée par l'utilisateur** (statut `Planifié`).
+- 2026-12-11 — Chantier commencé (statut `En cours`) : T1, le modèle du jet.
