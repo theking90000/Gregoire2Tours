@@ -529,6 +529,17 @@ portuaire, campagne, canyon.
   réglage pour éteindre les présentations ; se souvenir des types déjà vus (et
   raccourcir le début pour un joueur confirmé) → **C14**.
 
+- **Numéros de version et journal des nouveautés** (demande de l'utilisateur pendant
+  C09, 2026-12-11) : un numéro de version affiché dans le jeu (menu, écran « à
+  propos ») et un changelog écrit pour le joueur final. Proposition : une version
+  `0.x` par chantier terminé (jalon J2 fini = `0.y`, première sortie publique =
+  `1.0`), un `CHANGELOG.md` en langage de joueur, généré **rétroactivement** à partir
+  de l'historique git et des journaux des fiches (dates de clôture, « ce que le joueur
+  voit »), puis tenu à jour à chaque clôture de chantier ; étiquettes git
+  (`v0.9.0`…) posées sur les commits de clôture. Le numéro est injecté à la
+  compilation (CMake). Affichage → **C12/C13** ; règle de numérotation et changelog
+  rétroactif : petite tâche de pilotage, faisable avant (à décider par l'utilisateur).
+
 - **Lecture d'un dossier sous Linux** (vu pendant C09, 2026-12-11) : le test
   `file loader: a directory cannot be read` échoue sous Linux : `fopen` ouvre un
   dossier et `ftell` rend une taille absurde. Sans effet sur le jeu (macOS et web) ;
