@@ -59,6 +59,20 @@ chantier est fini :
   vide, donc `just lint` ne fait jamais échouer.
 - `just test-assets` 0,5 s, `just fmt-check` 0,5 s.
 
+### Temps avant / après (T4, 2026-12-11, Mac 10 cœurs : 4 performants + 6 économes)
+
+| Étape | Avant | Après | Remarque |
+|---|---|---|---|
+| `ctest` (native-debug, sanitizers) | 30 s | 3 s | découpé en 43 tests `ctest -j 10`, et `-O1` (décision 5) ; parallélisme seul : ≈ 13 s |
+| `just test`, rien à recompiler | ≈ 80 s | ≈ 7 s | les paires et les 100 seeds sont passées dans `just check` |
+| `just test` après un petit changement (un `.cpp` de `game/world`) | ≈ 85 s | 7,9 s | recompilation debug + release comprise ; un en-tête très inclus coûte plus |
+| `just lint` (116 fichiers) | 52 s | 16,5 s | `run-clang-tidy -j 10`, mêmes 19 avertissements |
+| `just lint-changed` (un en-tête de `game/world` modifié) | — | 8 s | 3 fichiers |
+| `just world-check` complet (2 000 seeds) | — | 1 min 55 | inchangé, à part |
+| `just smoke` | 2 à 3 min | 1 min 40 | inchangé ; le jeu en `-O1` démarre plus vite |
+| `just build` (deux builds web + Vite, déjà configurés) | — | 20 s | — |
+| `just check` (sans option) | — | 1 min 36 | `just test`, `world-check --seeds 100` avec paires (≈ 50 s), lint complet, `web-webgpu` |
+
 ## Périmètre
 
 **Dans le périmètre :**
@@ -163,7 +177,7 @@ Validées par l'utilisateur le 2026-12-11.
   `just lint` complet et sur fichiers modifiés (en parallèle), `just check` de fin de
   tâche avec ses options. *(critère : `just test` < 15 s après un petit changement ;
   `just check` lance tout)*
-- [ ] T4 — **Règles écrites** : AGENT.md §9, §10, §11 et modèle de brief de MANAGER.md ;
+- [x] T4 — **Règles écrites** : AGENT.md §9, §10, §11 et modèle de brief de MANAGER.md ;
   tableau avant/après. *(critère : un agent sait quoi lancer et quand sans
   demander)*
 - ⏸ Pause : validation par l'utilisateur (il lance `just test` et `just check` et
@@ -188,3 +202,19 @@ Validées par l'utilisateur le 2026-12-11.
   de l'utilisateur, après C16 ; mesures de départ ci-dessus.
 - 2026-12-11 — Fiche **validée par l'utilisateur** (statut `Planifié`).
 - 2026-12-11 — Chantier démarré (statut `En cours`) par un sous-agent : T1 à T4, pause avant validation.
+- 2026-12-11 — **T1 à T4 faites**, pause ⏸ : l'utilisateur valide en lançant
+  `just test` et `just check`. Fait : mesures (T1) ; tests découpés en 43 tests
+  `ctest` par `cmake/DoctestCases.cmake` et native-debug en `-O1` (T2 : 30 s → 3 s,
+  346 cas avant et après) ; `just test` rapide, `just lint` parallèle,
+  `just lint-changed`, `just check [world|render|web|all]` (T3) ; règles « quoi lancer,
+  quand » dans AGENT.md §9, §10, §11 et le brief de MANAGER.md, tableau avant/après
+  (T4). Reste : validation, puis clôture. À confirmer : décision 5 (`-O1`). Pièges :
+  un processus de test sous LeakSanitizer coûte ≈ 0,4 s de CPU quand dix démarrent
+  ensemble (un processus par cas, 346, était plus lent qu'en série) ; les noms de cas
+  contiennent `,` `;` `[`, d'où le choix des cas par rang et non par nom
+  (`doctest_discover_tests` filtre par nom) ; certains cas font deux assertions de
+  plus lancés seuls (chargement partagé refait), ce n'est pas un cas perdu ; le lint
+  a 19 avertissements existants (dans `game/world`, `tests/world`,
+  `tools/world-check`, hors périmètre : code du jeu et des tests) et ne fait jamais
+  échouer ; le premier `just compile native-debug` après ce chantier recompile tout
+  (≈ 30 s, `-O1`).

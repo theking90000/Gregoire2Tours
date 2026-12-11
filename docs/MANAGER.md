@@ -108,9 +108,13 @@ Première action : passer le statut à « En cours » (fiche + tableau §4 de la
 <ce que tu sais déjà et qui lui évite de chercher : état des modules concernés,
 conventions spécifiques, pièges connus tirés des journaux des fiches>
 
-## Vérifications avant chaque commit
-just test, just fmt-check, just lint, native-debug sans warning ; à la fin
-just compile web-webgpu (et web-webgl2 si shaders). Un commit par tâche au moins,
+## Vérifications (AGENT.md §10, « Quoi lancer, quand »)
+Chaque commit : just test (< 15 s, formatage compris), native-debug sans warning,
+just lint-changed si du C++ a changé. <ciblé selon le chantier : just world-check si
+tronçons, difficulté ou génération ; just smoke avant chaque commit de rendu ;
+just build si coque web>. Avant de cocher une tâche : just check <kinds : world,
+render, web> ; jamais de tâche cochée sans. Ne pas relancer le lourd à chaque
+commit. Un commit par tâche au moins,
 message anglais à l'impératif terminé par la ligne d'attribution Co-Authored-By
 demandée par le harnais. Jamais de nouvelle branche. En local : jamais de push.
 <si session cloud : « Tu travailles sur la branche <branche>. Après chaque commit,

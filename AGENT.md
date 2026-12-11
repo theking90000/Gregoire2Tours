@@ -575,7 +575,7 @@ décisions 14 et 15).
 | `just build` | builds web release (WebGPU + WebGL2) puis `vite build` → `dist/` |
 | `just test` | **vérification rapide**, avant chaque commit (< 15 s après un petit changement, C23) : `fmt-check`, compilation native-debug et native-release, `just test-assets` (`bun test` dans `tools/assets/` et `tools/world/`), tests doctest en parallèle (`ctest -j`, un test ctest par cas des fichiers lents, des groupes de 24 pour les autres), puis `world-check --seeds 20 --pairs 0` (chaque tronçon seul, 20 seeds) |
 | `just check [kinds]` | **fin de tâche**, porte obligatoire pour cocher une tâche (C23) : `just test`, `just world-check --seeds 100` (paires comprises), `just lint` complet, `just compile web-webgpu` ; `kinds` selon ce que la tâche a touché : `world` (le `just world-check` complet au lieu des 100 seeds), `render` (`just smoke` + `web-webgl2`), `web` (`just build`), `all` ; ex. `just check world render` (≈ 1 min 40 sans option) |
-| `just smoke` | lance le jeu quelques secondes en `native-debug` (validation sokol active) pour chaque ambiance de `assets/world/ambiances/` et chaque `--shadows=` (4096 à `off`), par une capture ; échoue sur toute erreur `[sg]` ou une capture absente ; journaux et images dans `build/smoke/` (≈ 2 à 3 min, Metal) |
+| `just smoke` | lance le jeu quelques secondes en `native-debug` (validation sokol active) pour chaque ambiance de `assets/world/ambiances/` et chaque `--shadows=` (4096 à `off`), par une capture ; échoue sur toute erreur `[sg]` ou une capture absente ; journaux et images dans `build/smoke/` (≈ 1 min 40, Metal) |
 | `just fmt` / `just fmt-check` | clang-format / vérification du formatage (fichiers `*.cpp`, `*.hpp` et Objective-C++ `*.mm`) |
 | `just lint [fichiers]` / `just lint-changed [base]` | clang-tidy sur tous les cœurs (`run-clang-tidy`) : toutes nos sources (≈ 17 s) ou les fichiers donnés / les sources modifiées depuis `base` (défaut `HEAD`, fichiers non committés compris) et celles qui incluent un en-tête modifié ; chaque avertissement une fois, copie dans `build/lint.log`, dernière ligne `lint: N files, K warnings` (le lint ne fait pas échouer : la lire) |
 | `just assets` | régénère les modèles de `assets/models/`, les silhouettes et `assets/catalog.json` via `tools/assets/` |
@@ -604,11 +604,33 @@ mises en cache dans `build/_deps/`.
   Aides partagées dans `tests/support/` (`near()` pour les types mathématiques,
   `allocation_count()` pour prouver qu'un bloc n'alloue pas).
 - Un bug corrigé dans la logique ⇒ un test qui le reproduit.
-- **Chantiers de rendu** (shaders, passes, pipelines) : avant chaque commit, en plus
-  de `just test` et des deux builds web, `just smoke`. Les captures en
-  `native-release` ne suffisent pas : la validation de sokol n'y tourne pas, et une
-  erreur de pipeline n'apparaît qu'en `native-debug` (C16 T4 : passe d'ombre
-  « profondeur seule » refusée, `just dev` plantait au lancement).
+- Les tests doctest tournent en `native-debug` (ASan + UBSan + LeakSanitizer, `-O1`),
+  découpés en plusieurs tests `ctest` lancés en parallèle (`cmake/DoctestCases.cmake`,
+  C23) : un nouveau cas est pris tout seul ; un fichier dont les cas prennent des
+  secondes s'ajoute à `g2t_test_slow_files` (`tests/CMakeLists.txt`), sinon
+  `just test` attend le groupe qui le contient. Un test ne doit pas dépendre d'un
+  autre (chaque morceau tourne dans son propre processus) ; un fichier temporaire
+  porte un nom propre au test.
+
+### Quoi lancer, quand (C23)
+
+Trois niveaux : **même exigence, sans tout relancer à chaque commit**.
+
+| Quand | Quoi | Temps |
+|---|---|---|
+| **Chaque commit** | `just test` (formatage, tests C++ et JS, chaque tronçon seul + 20 seeds) ; native-debug compile sans warning | < 15 s après un petit changement |
+| Commit de code C++ | en plus, `just lint-changed` (lint des fichiers modifiés) : ne pas ajouter d'avertissement | quelques secondes |
+| Tâche qui touche aux tronçons, à la difficulté ou à la génération du monde | `just world-check` (complet) ; pour itérer, `just world-check --seeds 100` ou `--pairs 0` | ≈ 2 min (50 s avec `--seeds 100`, quelques s avec `--pairs 0`) |
+| Tâche qui touche au rendu, aux shaders ou aux ambiances | `just smoke` avant chaque commit de rendu, et `just compile web-webgpu` + `web-webgl2` si shaders | ≈ 1 min 40 |
+| Tâche qui touche à la coque web ou au pont JS | `just build` (ou `just web` pour regarder) | ≈ 20 s |
+| **Fin de tâche, avant de la cocher** | `just check` avec les `kinds` de ce que la tâche a touché (`world`, `render`, `web`, `all`) : tout, lint complet compris. **Une tâche n'est jamais cochée sans un `just check` qui passe** | ≈ 1 min 40 sans option |
+
+- **Rendu** : les captures en `native-release` ne suffisent pas, la validation de
+  sokol n'y tourne pas, et une erreur de pipeline n'apparaît qu'en `native-debug`
+  (C16 T4 : passe d'ombre « profondeur seule » refusée, `just dev` plantait au
+  lancement) : d'où `just smoke` avant chaque commit de rendu.
+- Le lint ne fait pas échouer : lire sa dernière ligne (`lint: N files, K warnings`)
+  et ne pas laisser d'avertissement nouveau dans les fichiers touchés.
 
 ---
 
@@ -621,8 +643,10 @@ mises en cache dans `build/_deps/`.
 - Ne **pas pousser** sur le remote sans demande explicite.
 - Avancer une étape à la fois et **faire valider** les grandes étapes (nouveau module,
   changement d'architecture ou de mécanique) avant d'enchaîner.
-- Avant chaque commit : le code compile sans warning sur au moins `native-debug`,
-  `just test` passe, le code est formaté.
+- Avant chaque commit : le code compile sans warning sur au moins `native-debug` et
+  `just test` passe (formatage compris) ; avant de cocher une tâche : `just check`
+  avec les options de ce qu'elle a touché (§10, « Quoi lancer, quand »). Ne pas
+  relancer les vérifications lourdes à chaque commit intermédiaire.
 - `CHANGELOG.md` (journal des nouveautés pour le joueur) et les étiquettes de version
   `v0.N.0` sont tenus par le chef de projet à la clôture d'un chantier (règle :
   `docs/ROADMAP.md` §1, « Versions et journal des nouveautés ») ; un agent de chantier

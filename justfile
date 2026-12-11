@@ -101,8 +101,8 @@ check *kinds:
 
 # Launch the game a few seconds in native-debug (sokol's validation on) for every
 # ambiance and shadow quality, through a capture: fails on any sokol error
-# (C16: a render error the release build lets through). 2-3 min, Metal only.
-[doc("Launch the game in native-debug for every ambiance and shadow quality: fails on any sokol error (2-3 min)")]
+# (C16: a render error the release build lets through). ~2 min, Metal only.
+[doc("Launch the game in native-debug for every ambiance and shadow quality: fails on any sokol error (~2 min)")]
 smoke: (compile "native-debug")
     #!/usr/bin/env bash
     set -euo pipefail
