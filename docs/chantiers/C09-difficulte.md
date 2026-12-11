@@ -404,6 +404,88 @@ suivant (0,8 à 1,3 s au tempo 0,9), plus les temps physiques du raccord (chute 
 toit, changement de couloir, rampe). 0 alerte, 0 paire et 0 seed bloquées (depuis 0 s
 et depuis 5 min).
 
+### Tronçons pour la courbe (T6)
+
+Deux lots ajoutés, aucun tronçon existant touché, courbe inchangée : 68 → 104 tronçons
+(variantes comprises).
+
+**Présentations** (`tools/world/segments/lot-05.mjs`, décision 5) : un seul type
+nouveau, sur un couloir ou deux, classe large, calme (ou soutenu pour les toits),
+difficulté 1 ou 2. Une fois le type rencontré, ce sont des tronçons calmes comme les
+autres : ils servent aussi de respirations au plateau.
+
+| Tronçon | Présente | Ce qu'il demande |
+|---|---|---|
+| `crane-alone` | grue | une flèche sur un couloir, puis sur deux : se baisser ou passer à côté |
+| `crane-past-tower` | grue | une tour, une flèche du même côté, un mât : rester au centre ou se baisser |
+| `ramp-trial` | toit | une rampe et son toit sur un couloir, pour le plaisir ; un mât en bas |
+| `twin-ramps-mast` | toit | deux rampes, un mât sur le toit du centre |
+| `low-scaffold-pair` | échafaudage bas | sur deux couloirs, puis sur un : sauter ou passer à côté |
+| `low-scaffold-masts` | échafaudage bas | une tour, l'échafaudage à droite, un mât |
+| `high-scaffold-pair` | échafaudage haut | sur un couloir, puis sur deux : se baisser ou passer à côté |
+| `water-tank-roofs` | château d'eau | deux rampes, un château d'eau sur le toit du centre |
+| `stairs-side` | escaliers | un escalier sur le côté (le toit est déjà connu), un mât en bas |
+| `twin-stairs` | escaliers | deux escaliers de part et d'autre d'un mât |
+
+Présentateurs par type (familles qui présentent au moins 5 % des fois, `presented by`
+du rapport, 2 000 seeds) : grue 4 (`crane-and-mast` 38 %, `crane-alone` 29 %,
+`crane-past-tower` 26 %, avant : `crane-and-mast` 79 %), toit 6, hélico 5, hélico chargé
+4, passerelle 4, échafaudage bas 5 (`low-scaffold-pair` 35 %, `low-scaffold-masts` 31 %),
+échafaudage haut 4, château d'eau 4, **escaliers 3** (`stairs-side` 62 %,
+`stairs-roofs` 20 %, `twin-stairs` 17 % ; avant : `stairs-roofs` seul). Chaque type
+est présenté dans 100 % des parties.
+
+**Lot du plafond** (`tools/world/segments/lot-06.mjs`, décision 9) : dense, pas serré.
+Une manœuvre forcée à chaque rangée, lue d'un coup d'œil (un trou dans un mur de tours,
+et ce qui s'y trouve), avec les écarts généreux du lot 4 (1,5 s ou plus entre un saut
+et un baissé, 1,3 s entre deux sauts ou deux baissés, 1,15 s entre deux changements de
+couloir forcés) ; classe mesurée normale partout (aucune `tight` ni `reflex`). Chacun
+finit sur une rangée qui ne demande qu'un couloir ; les d5 ont un premier écart long
+(1,15 à 1,3 s), pour ne pas enchaîner un saut et un baissé trop vite au raccord.
+
+| Tronçon | Diff. (estimée) | Intensité | Ce qu'il demande |
+|---|---|---|---|
+| `mast-maze` | 5 (4) | intense | un mur de tours, un mât dans chaque trou : couloir + saut, cinq fois à 1,3 s |
+| `under-holes` | 5 (4) | intense | même rythme, de quoi se baisser dans chaque trou : grue, hélico, échafaudage haut, hélico, passerelle |
+| `threaded-gates` | 5 (4) | intense | trous alternés : sauter le mât, se baisser sous l'hélico, sauter la charge, se baisser (1,5–1,6 s) |
+| `site-holes` | 4 (3) | intense | la porte, puis le chantier dans les trous : sauter l'échafaudage bas, le mât, se baisser sous l'échafaudage haut |
+| `scaffold-slalom` | 4 (3) | soutenu | slalom de tours coupé de deux murs : sauter l'échafaudage bas, puis se baisser sous le haut |
+| `bridge-slalom` | 4 (3) | soutenu | la porte, à droite, se baisser sous la passerelle, à gauche, sauter les mâts, au centre |
+| `helicopter-switchbacks` | 4 (3) | soutenu | à droite, se baisser sous les hélicos, au centre, à gauche, sauter les charges |
+
+Tous avec leur miroir. Essayés puis retirés : un tronçon de toits d4 (rampe et chute
+sans manœuvre : estimé 2), deux couloirs libres à chaque rangée (le chemin le plus
+simple reste au centre : estimé 2), et une vague après un zigzag (classe mesurée
+`tight`). La règle est notée au guide (§10, « une difficulté 4 ou 5 se mesure en
+densité »).
+
+| Au plateau (6–7 min, 2 000 seeds) | Avant T6 | Après T6 |
+|---|---|---|
+| d1/d2/d3/d4/d5 % | 5/62/30/2/0 | 11/53/21/9/7 |
+| Tronçons par minute | 14,3 | 13,0 (les d4/d5 durent 7 à 8 s) |
+| Rangées sur toute la largeur par minute | 11,7 | 13,4 |
+| Écart moyen entre deux tronçons (min.) | 1,36 s (0,93) | 1,32 s (0,93) |
+| Familles au plateau | 36 | 53 |
+| Famille la plus revue | `crane-and-mast` 0,78 / min | `crane-and-mast` 0,49 / min (`mast-maze`, le d5 le plus revu, 0,32) |
+| Plus long sans tronçon calme (moy., pire) | 31,3 s, 34,8 s | 30,8 s, 34,7 s |
+
+- Validateur : 104 tronçons, aucune nouvelle alerte ; 10 816 paires aux raccords les
+  plus serrés, 0 bloquée ; 2 000 seeds × 3 min, 0 bloquée depuis 0 s et depuis 5 min
+  (`--start-time 300`).
+- **Alerte déjà là avant T6** : `skybridge-trial.mirror: estimated difficulty 4 far from
+  declared 2` (le chemin du validateur ajoute un saut et un baissé de côté inutiles,
+  piège §10 du guide). Elle était dans le rapport de départ de T6 ; le tronçon n'est pas
+  touché (accord de l'utilisateur requis).
+- Empreinte des mondes : `0x101d42441f121c22` (avant T6, courbe de T7 première partie)
+  → **`0xf6f8078c3bac389a`**.
+- À jouer : `just dev --segment=mast-maze` (et `under-holes`, `threaded-gates`,
+  `site-holes`, `scaffold-slalom`, `bridge-slalom`, `helicopter-switchbacks`) pour chaque
+  tronçon en boucle ; `just dev --start-time=300 --debug` pour les voir mêlés (un d4/d5
+  toutes les 25 à 30 s en moyenne, nom sur la ligne de debug) ; les seeds 1, 2 et 3 font
+  passer les nouvelles présentations dans la première minute (seed 1 : `crane-alone`,
+  `high-scaffold-pair`, `low-scaffold-pair`, `stairs-side`, `water-tank-roofs` ; seed 3 :
+  `crane-past-tower`, `twin-ramps-mast`, `low-scaffold-masts`).
+
 ## Tâches
 
 - [x] T1 — **Mesurer avant de régler** : rapport de progression dans `world-check`
@@ -433,7 +515,7 @@ et depuis 5 min).
   vitesse (décision 2) : trop lente ou bien ? Il dit ce qui est trop facile, trop dur
   ou injuste, si le début facile est trop long à revivre, et décide de T6
   (décision 9).
-- [ ] T6 — *(seulement si l'utilisateur le décide à la pause 1)* **Tronçons pour la
+- [x] T6 — *(décidé par l'utilisateur après la pause 1)* **Tronçons pour la
   courbe** (décision 9) : présentations manquantes, et un
   lot de difficulté 4 et 5, joués en simulation et à la main. *(critère : au plafond,
   le rapport ne montre pas le même tronçon plus d'une fois par minute en moyenne ;
@@ -519,3 +601,18 @@ et depuis 5 min).
   (T7, première partie) et demande **T6** : nouveau sous-agent (changement de nature
   du travail : écriture de tronçons). La case T7 reste ouverte (reprise après T6) ; le
   raccourcissement du premier écart d'un tronçon reste à décider.
+- 2026-12-11 — **T6 fait** (sous-agent) : deux lots ajoutés, aucun tronçon existant
+  touché, courbe inchangée. `lot-05.mjs` : dix présentations (grue, toit, échafaudages,
+  château d'eau, escaliers), chaque type a au moins trois présentateurs. `lot-06.mjs` :
+  trois tronçons de difficulté 5 et quatre de difficulté 4, denses plutôt que serrés
+  (classe mesurée normale, écarts du lot 4). Au plateau : d4/d5 2/0 % → 9/7 %, famille
+  la plus revue 0,78 → 0,49 fois par minute, 36 → 53 familles ; 0 paire et 0 seed
+  bloquées (depuis 0 s et depuis 5 min) ; empreinte `0xf6f8078c3bac389a`. Reste : les
+  faire jouer (surtout `mast-maze` et `under-holes`, cinq gestes de suite à 1,3 s, soit
+  1,17 s au tempo du plateau), puis T7. Pièges : (1) l'alerte
+  `skybridge-trial.mirror` (difficulté estimée 4 pour 2) était déjà dans le rapport au
+  début de T6, alors que T7 (première partie) notait 0 alerte : non traitée (tronçon
+  existant) ; (2) la difficulté estimée est une densité de manœuvres : à écarts
+  généreux, un d5 n'existe que si chaque rangée demande un couloir **et** un saut ou un
+  baissé (règle ajoutée au §10 du guide) ; (3) les d4/d5 durent 7 à 8 s : moins de
+  tronçons par minute (14,3 → 13,0), mais plus de rangées pleine largeur (11,7 → 13,4).

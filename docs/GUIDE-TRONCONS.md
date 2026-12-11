@@ -16,8 +16,8 @@ des obstacles ajoutés ensuite (`P`, `s`, `S`, les flèches d'esquive) dans la f
 | Je veux… | Je fais… |
 |---|---|
 | voir tous les tronçons | `just gallery`, puis `/segments.html` |
-| retoucher un tronçon | modifier sa grille dans son lot, `tools/world/segments/lot-NN.mjs` (lots 01 à 04) |
-| ajouter un lot | un nouveau fichier `tools/world/segments/lot-05.mjs` (§5) |
+| retoucher un tronçon | modifier sa grille dans son lot, `tools/world/segments/lot-NN.mjs` (lots 01 à 06) |
+| ajouter un lot | un nouveau fichier `tools/world/segments/lot-07.mjs` (§5) |
 | ajouter un type d'obstacle (une lettre) | la recette du §11 |
 | ajouter un motif | une entrée dans `tools/world/motifs.mjs` (§3) |
 | vérifier et mesurer | `just segments` (aucune alerte, aucune seed bloquée) |
@@ -322,6 +322,16 @@ rejouer).
 - **Le chemin du validateur commence parfois par un saut inutile** (« sauter, puis se
   baisser ») : il compte autant de manœuvres que d'autres ; la difficulté estimée
   peut en être gonflée d'un point.
+- **Une difficulté 4 ou 5 se mesure en densité** (C09 T6) : à classe mesurée
+  normale, l'estimation vaut 3 à partir de 0,75 manœuvre par seconde du chemin le
+  plus simple, et 4 à partir de 1,25 (l'alerte tombe à deux points d'écart). Avec les
+  écarts généreux du §4, une difficulté 4 demande une manœuvre forcée à chaque rangée
+  (slalom de tours coupé de rangées pleine largeur) ; une difficulté 5, un couloir
+  **et** un saut ou un baissé à chaque rangée (un trou dans un mur de tours, avec un
+  obstacle dedans), le plus souvent le même geste à 1,3 s. Une rangée qui laisse un
+  couloir libre ne compte pas (le chemin le plus simple y reste), et les toits sont
+  trop lents pour une difficulté 4 (rampe et chute sans manœuvre) : modèles dans
+  `lot-06.mjs`.
 
 ## 11. Recette : ajouter un type d'obstacle
 
