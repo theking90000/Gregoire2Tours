@@ -522,6 +522,30 @@ unique des modèles qui produit modèles, silhouettes et catalogue, garde-fous
 main. Livre les premiers immeubles et obstacles inventés et remplace la tour
 temporaire. C16 et C15 s'en serviront.
 
+### C23 — Vérifications rapides (outillage)
+Demandé par l'utilisateur après C16 (2026-12-11) : les vérifications sont lentes
+(`just test` ≈ 80 s, `just lint` ≈ 54 s, `just smoke` 2 à 3 min) et les sous-agents
+les relancent à chaque commit, d'où des tâches d'une heure. But : **même exigence,
+sans lourdeur inutile**. Trois niveaux : rapide à chaque commit (`just test`, moins de
+15 s), ciblé selon ce que touche le travail (paires de tronçons, lancement du jeu,
+web, lint des fichiers modifiés), complet en fin de tâche (`just check`, porte
+obligatoire pour cocher une tâche). Tests et clang-tidy en parallèle ; aucun test,
+aucune règle ni vérification retirés. Règles écrites dans `AGENT.md` et le brief de
+`MANAGER.md`. Hors périmètre : performance du jeu (C20), CI en ligne.
+
+### C24 — Nouveaux décors (biomes après les cimes)
+Suite de C16 pour le jalon J5 : un ou plusieurs biomes de plus (candidats au §6 :
+ville portuaire, campagne, canyon…), chacun avec son ambiance (une ou plusieurs),
+ses modèles, sa palette et ses tronçons, en suivant `docs/GUIDE-BIOMES.md`.
+**Ce que C16 laisse à C24** : le **changement de biome en cours de partie** (tronçon
+`kind: "transition"` de C07, fondu d'une ambiance à l'autre, tirage d'une ambiance à
+l'entrée de chaque biome ; décision 10 de C16) ; le **chargement selon le biome**
+(étiquette `biomes` déjà posée dans le catalogue, tri à faire) ; ce qui est encore en
+dur pour les cimes (`GUIDE-BIOMES.md`) ; les obstacles propres à d'autres biomes
+(« Ce que C08 laisse à C16 » ci-dessus). Les nuages low-poly (mis de côté) et la
+courbure latérale (abandonnée : cisaillement) ne sont pas à reprendre sans
+l'utilisateur.
+
 ---
 
 ## 5. Jalons
