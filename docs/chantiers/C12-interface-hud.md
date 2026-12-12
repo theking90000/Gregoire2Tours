@@ -71,13 +71,92 @@ même police, mêmes formes de panneaux et de boutons.
 10. **La ligne de debug reste** réservée à `--debug`. Le HUD s'affiche dans une partie
     normale.
 
+**Choix faits en T1, à confirmer par l'utilisateur** (2026-12-12) :
+
+11. **SDF à un canal, pas de MSDF** : nos polices sont rondes, les angles vifs que le
+    SDF arrondit n'existent presque pas ; un canal coûte trois fois moins de mémoire et
+    le shader est plus simple. Le contour est obtenu par rastérisation suréchantillonnée
+    (×8) puis transformée de distance exacte : robuste aux contours qui se chevauchent.
+12. **Couleurs de l'interface en sRGB, mélangées telles quelles** (comme les lignes de
+    debug, AGENT.md §7), sans passer par le linéaire : c'est ce que montre la maquette ;
+    à trancher en T2.
+13. **Échelle** : petit côté de l'écran (en points) / 390, bornée entre 0,85 et 1,6
+    (un grand écran ne grossit pas le HUD à l'infini).
+14. **Chiffres à chasse fixe** pour le score et les pièces (chaque chiffre prend la
+    largeur du plus large) : le nombre ne tremble pas quand il défile.
+15. **Texte en deux passes dans le même lot** : contours et ombres de toute la ligne,
+    puis les remplissages, pour qu'un contour ne mange pas la lettre voisine.
+
 ## Interfaces
 
-*À remplir au fil des tâches.*
+### Polices et atlas (T1)
+
+- **Sources** : `assets-src/fonts/<id>/` (fichier de police + `OFL.txt`), listées dans
+  `tools/ui/fonts.mjs` (`FONTS` : id, nom, fichier, auteur, source, licence ; `CHARSET` :
+  ASCII imprimable, lettres accentuées françaises, `×`, guillemets, tirets, `…`, `€`,
+  `°`, `·` ; `ATLAS` : réglages).
+
+  | id | Police | Style | Auteur | Source | Licence |
+  |---|---|---|---|---|---|
+  | `titan-one` | Titan One | très épaisse, ronde et large, « cartoon » | Rodrigo Fuenzalida | [google/fonts ofl/titanone](https://github.com/google/fonts/tree/main/ofl/titanone) | OFL 1.1 (nom réservé « Titan ») |
+  | `lilita-one` | Lilita One | épaisse et étroite, angles adoucis, sportive | Juan Montoreano | [google/fonts ofl/lilitaone](https://github.com/google/fonts/tree/main/ofl/lilitaone) | OFL 1.1 (nom réservé « Lilita ») |
+  | `fredoka` | Fredoka Bold | terminaisons rondes, géométrique, douce | Milena Brandão, Hafontia | [google/fonts ofl/fredoka](https://github.com/google/fonts/tree/main/ofl/fredoka) | OFL 1.1 (pas de nom réservé) |
+
+  Fredoka n'existe qu'en police variable : `Fredoka-Bold.ttf` en est l'instance statique
+  `wght=700 wdth=100`, faite avec fontTools (`fonttools varLib.instancer`), ce que l'OFL
+  permet (pas de nom réservé). Les noms réservés interdisent seulement de *modifier* la
+  police en gardant son nom ; un atlas tiré de la police est un usage.
+- **Commande** : `just font-atlas` (`bun tools/ui/font-atlas.mjs`, ≈ 2 s) écrit pour
+  chaque police `assets/fonts/<id>.png` et `assets/fonts/<id>.json`. Deux générations
+  donnent les mêmes octets ; `just test` le vérifie (`tools/ui/tests/`), ainsi que les
+  atlas versionnés à jour.
+- **Image** : PNG gris 8 bits, 512 px de large (≈ 700 de haut, ≈ 90 Kio), lisible par
+  `stb_image.h` (même dépôt stb que `stb_image_write`, déjà téléchargé par CPM). Texel
+  v = 255 × (0,5 + d / distanceRange), d la distance signée au contour en texels
+  (positive dedans) : le contour est à v = 127,5. Réglages : 48 px par em,
+  `distanceRange` 16 (± 8 texels : contour + décalage de l'ombre ≤ 0,16 em),
+  9 texels de marge autour de chaque glyphe, 1 texel vide entre deux glyphes.
+- **JSON** (`format: "g2t-font-atlas"`, `version: 1`, nombres arrondis à 1e-5, une
+  ligne par glyphe) :
+  - `font` : id, nom, fichier, auteur, source, licence ;
+  - `atlas` : `image`, `type: "sdf"`, `width`, `height`, `size` (texels par em),
+    `distanceRange` (texels), `yOrigin: "top"` ;
+  - `metrics` (em, y vers le haut depuis la ligne de base) : `lineHeight`, `ascender`,
+    `descender` (négatif), `capHeight`, `xHeight` ;
+  - `glyphs` (par point de code) : `unicode`, `advance` (em) ; pour un glyphe avec de
+    l'encre, `planeBounds` (em : left, bottom, right, top, le quad autour de la plume,
+    marge comprise) et `atlasBounds` (texels depuis le haut à gauche : left, top, right,
+    bottom) : les deux rectangles se correspondent texel pour texel ;
+  - `kerning` : paires (`unicode1`, `unicode2`, `advance` en em, ajouté à l'avance du
+    premier) d'au moins 0,01 em ; crénage du script latin (Fredoka n'en a pas dans le
+    script par défaut). Fredoka : ≈ 2 200 paires (133 Kio, 12 Kio compressé).
+
+### Charte (T1)
+
+`tools/ui/style.mjs` (`UI_STYLE`, données pures, commentées) : police, échelle
+(`reference` 390, `min`, `max`), marge à la zone sûre, écart entre éléments, texte
+(couleur, contour et ombre en em), pilules (dégradé bleu nuit, opacité, bord, ombre),
+score (hauteur, marges, tailles, multiplicateur jaune, étoile), pièces (icône aux
+couleurs du modèle de C11, lues dans `tools/assets/modeling/palette.mjs`), bouton pause
+(dégradé, bord clair, reflet, liseré sombre, barres), place des jauges (C25), pause
+(voile, texte, pulsation). Longueurs en points de l'écran de référence × l'échelle ;
+couleurs `#RRGGBB` + opacité. C'est la source de la charte : T2 à T4 la transcrivent,
+T5 l'écrit dans `docs/GUIDE-INTERFACE.md`, C13 la reprend. Testée par
+`tools/ui/tests/style.test.mjs` (couleurs, opacités, police connue).
+
+### Maquette (T1)
+
+Page « Interface » de la galerie (`just gallery`, puis `/interface.html` ; lien depuis
+l'accueil). `tools/gallery/ui-batch.js` dessine comme le moteur le fera : un lot de
+quads par écran, un shader (types : glyphe SDF avec remplissage, contour et ombre ;
+boîte arrondie avec dégradé, bord, reflet, liseré, ombre ; étoile ; pièce), un appel de
+dessin ; `Font` lit l'atlas et met en page (crénage, chiffres à chasse fixe).
+`drawHud` dans `tools/gallery/interface.js` : l'ancrage sur la zone sûre et l'échelle
+que T3 écrira. Paramètres d'URL : `?font=fredoka&device=landscape&ambiance=pale&paused`.
 
 ## Tâches
 
-- [ ] T1 — **Charte et polices** :
+- [x] T1 — **Charte et polices** :
   - outil qui génère l'atlas SDF d'une police libre ;
   - trois polices candidates ;
   - dans la galerie, une page « Interface » qui montre le HUD maquetté sur une vue de
@@ -127,3 +206,16 @@ même police, mêmes formes de panneaux et de boutons.
   commençant par T1 (charte et polices dans la galerie, sans lancer le jeu).
 - 2026-12-12 — **En cours** : T1 commence (outil d'atlas SDF, trois polices
   candidates, page « Interface » de la galerie), sans toucher au code du jeu.
+- 2026-12-12 — **T1 faite.** Outil d'atlas SDF (`tools/ui/`, `just font-atlas`,
+  opentype.js 1.3.4 pour lire la police, distance maison), trois polices OFL (Titan One,
+  Lilita One, Fredoka Bold) et leurs atlas dans `assets/fonts/`, charte
+  `tools/ui/style.mjs`, page « Interface » de la galerie (HUD sur la vue des cimes,
+  chaque police, portrait / paysage / petit téléphone / ordinateur, zone sûre simulée
+  comme `G2T_SAFE_AREA`, ambiances des cimes et une très pâle, pause « Touchez pour
+  reprendre », +1 pièce, multiplicateur, score qui défile). Choix 11 à 15 à confirmer.
+  Reste : l'utilisateur choisit la police (⏸) ; ensuite retirer les deux autres de
+  `FONTS`, d'`assets-src/fonts/` et d'`assets/fonts/` (les trois atlas partent pour
+  l'instant dans `dist/` avec `assets/`), et mettre `UI_STYLE.font`. Pièges : le mot
+  `half` est réservé en GLSL ES 3 ; les quads en y vers le bas tournent dans le sens
+  horaire (three.js les écartait : `DoubleSide`, à retenir pour la pipeline de T2) ;
+  opentype.js ne trouve le crénage de Fredoka que dans le script `latn`.
