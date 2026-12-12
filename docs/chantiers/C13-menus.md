@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Planifié | J4 | C12 (interface et charte), C04 (animation), C05 (caméra), C06 (règles), C16 (biome des cimes), C22 (atelier de modèles) |
+| En cours | J4 | C12 (interface et charte), C04 (animation), C05 (caméra), C06 (règles), C16 (biome des cimes), C22 (atelier de modèles) |
 
 ## Objectif
 
@@ -164,3 +164,4 @@ de nature (règle de pilotage).
 - 2026-12-13 — **Planifié** : l'utilisateur valide les décisions 1 à 13 et demande que
   les maquettes montrent la transition « go » (départ après « Jouer », fin du compte à
   rebours).
+- 2026-12-13 — **En cours** : début de T1 (maquettes des écrans dans la galerie).
