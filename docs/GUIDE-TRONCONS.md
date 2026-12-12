@@ -193,10 +193,15 @@ Détail dans la fiche C07 (A5) ; en pratique :
     tour ou contre la face d'un toit (la ligne s'arrête avant) ; pas d'arc ni de
     ligne basse là où l'avion est encore en l'air (chute d'un toit, saut précédent).
     Mettre des pièces dans une case ne change rien au tronçon : `just segments`
-    vérifie qu'elles restent attrapables (§7). **Une seule file par tronçon**, sur
-    la route qui vaut le détour (une rampe et son toit, le couloir du saut, la ligne
-    basse sous une passerelle) ; environ deux familles sur trois en ont, pas les
-    tronçons `intense` de tours : une file toutes les 7 à 8 s en moyenne (C11 T5).
+    vérifie qu'elles restent attrapables (§7). **Une file par route, au plus 2 ou 3
+    par tronçon** (C11 T5, ajusté par l'utilisateur) : là où le tronçon offre deux
+    routes, une file sur chacune, pour que le choix soit récompensé (le sol et le
+    toit, un passage bas et un saut, deux couloirs). Chaque file dans son couloir
+    (jamais deux files l'une derrière l'autre vues de derrière), et chacune mène à un
+    passage libre. Un tronçon symétrique garde des pièces symétriques (sinon son
+    miroir devient un tronçon de plus). Environ trois familles sur quatre en ont ;
+    pas les tronçons `intense` de tours ni les vagues pleine largeur : les pièces
+    restent une récompense. Une file de moins de 3 pièces ne vaut rien : la retirer.
     Ne pas mettre d'`o` dans un couloir extérieur vide de bout en bout : il
     supprimerait la variante décalée (`shift`, qui ne prend que les cases `..`).
 

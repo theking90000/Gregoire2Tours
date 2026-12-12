@@ -31,9 +31,9 @@ export const LOT = [
     reaction: "normal",
     variants: ["mirror"],
     grid: `
-      +1.3  .H .. ..   ← un hélico à gauche : se baisser, ou à côté
-      +1.4  .s .s .s   ← échafaudage bas : sauter
-      +1.0  ## .. ##   ← la porte
+      +1.3  .H ..o ..   ← un hélico à gauche : se baisser, ou à côté
+      +1.4  .s .so .s   ← échafaudage bas : sauter
+      +1.0  ## ..o ##   ← la porte
     `,
   },
   {
@@ -46,8 +46,8 @@ export const LOT = [
     lead: 0.8, // C09 T7: the shortest first gap that keeps its class (world-check)
     variants: ["mirror"],
     grid: `
-      +1.4  .s .s .s   ← échafaudage bas : sauter
-      +1.3  .S .S .S   ← échafaudage haut : se baisser
+      +1.4  .s .so .s   ← échafaudage bas : sauter
+      +1.3  .S .So .S   ← échafaudage haut : se baisser
     `,
   },
   {
@@ -59,8 +59,8 @@ export const LOT = [
     reaction: "normal",
     variants: ["mirror"],
     grid: `
-      +1.3  .Ao .. .A   ← deux mâts : sauter, ou au centre
-      +1.3  .so .. .S   ← sauter à gauche, se baisser à droite, ou au centre
+      +1.3  .Ao .. .Ao   ← deux mâts : sauter, ou au centre
+      +1.3  .so .. .So   ← sauter à gauche, se baisser à droite, ou au centre
     `,
   },
   {
@@ -72,9 +72,9 @@ export const LOT = [
     reaction: "normal",
     variants: ["mirror"],
     grid: `
-      +1.2  =S =So ..   ← sur les toits : se baisser, ou descendre à droite
-      +1.3  == ==o ..   ← sur les toits
-      +0.9  // //o ..   ← deux rampes : monter, ou rester en bas à droite
+      +1.2  =S =So ..o   ← sur les toits : se baisser, ou descendre à droite
+      +1.3  == ==o ..o   ← sur les toits
+      +0.9  // //o ..o   ← deux rampes : monter, ou rester en bas à droite
     `,
   },
 ];

@@ -56,6 +56,10 @@ Validées par l'utilisateur le 2026-12-12.
    dessous. Ainsi un arc est toujours attrapable, et l'auteur d'un tronçon n'écrit
    qu'un caractère. `world-check` vérifie que chaque pièce est sur un chemin
    franchissable (jamais de pièce qui mène dans un mur).
+   **Ajusté par l'utilisateur le 2026-12-12 en T5** : une file **par route**, au plus
+   2 ou 3 par tronçon : là où le tronçon offre deux routes (le sol et le toit, un
+   passage bas et un saut, deux couloirs), une file sur chacune, pour un vrai choix
+   récompensé comme dans les runners mobiles.
 3. **Mémoire fixe, aucune allocation en vol** (AGENT.md §6) : les pièces vivent avec
    les blocs du monde et sont recyclées avec eux ; « prise ou non » est un petit
    champ de bits par bloc dans l'état de partie.
@@ -229,14 +233,19 @@ Validées par l'utilisateur le 2026-12-12.
   `breather-ramp`, `high-step` et `foothold-roofs` (le toit bonus de l'appui),
   `skybridge-trial` et `scaffold-trial` (sous et au-dessus), `ramp-trial`,
   `twin-stairs`. **T5 : 22 tronçons de plus** (31 familles sur 53, 65 tronçons sur 104
-  avec les variantes), une seule file par tronçon, sur la route intéressante :
+  avec les variantes), d'abord une seule file par tronçon, sur la route intéressante :
   rampes et toits (`climb-roofs`, `fork`, `crane-over-roofs`, `roofs-slalom`,
   `skybridge-roofs`, `scaffold-roofs`, `skybridge-or-roofs`, `stairs-over-the-site`,
   `under-high-or-low`, `roofs-site-dive`, `roofs-or-carriers`, `twin-ramps-mast`,
   `water-tank-roofs`, `stairs-side`), lignes basses (`skybridge-gate`,
   `skybridge-load`, `bridges-zigzag`, `under-three-times`), arcs et enchaînements
   (`high-or-low`, `crane-and-mast`, `scaffold-sides`, `low-scaffold-pair`). Rien dans
-  les tronçons `intense` de tours (lot 06). Règle d'écriture :
+  les tronçons `intense` de tours (lot 06). **Puis une file par route** (ajusté par
+  l'utilisateur le 2026-12-12) : 39 familles, 80 tronçons sur 104 ; 28 familles à
+  deux files, `twin-stairs` à trois (les deux escaliers et le centre), 10 à une.
+  Sans pièces : `helicopters-slalom`, `zigzag-barrier`, `gate-wave`,
+  `mast-corridor`, `double-wave`, `towers-under-bridges`, `site-wave` et tout le
+  lot 06. Règle d'écriture :
   `docs/GUIDE-TRONCONS.md` §2 et §4 (règle 11).
 - **Ramassage** (T3, `g2t/rules/game.hpp`) : `CoinRules` (`RulesSettings::coins` :
   `capture`, boîte autour du centre de l'avion, ±14 m en x, en y de −10 000 m
@@ -529,3 +538,20 @@ Validées par l'utilisateur le 2026-12-12.
   passant au-dessus en sautant » (avec le volume d'avant, des pièces sont manquées) ;
   « arc manqué en passant dessous » inchangé et toujours vert. Sans capture ni
   lancement du jeu (consigne de l'utilisateur) : à juger en jouant.
+- 2026-12-12 — **T5 : une file par route.** L'utilisateur a joué (« ça va ») et veut
+  des pièces sur plus de chemins, surtout les chemins alternatifs. Seuls des `o`
+  ajoutés ; toujours 104 tronçons, mêmes variantes (`stairs-roofs` et `twin-stairs`
+  gardent des pièces symétriques : sinon leur miroir devenait un tronçon de plus).
+  Les 8 familles retirées du premier jet reviennent.
+
+  | | familles | tronçons (variantes comprises) | files par tronçon | pièces / min | files / min |
+  |---|---|---|---|---|---|
+  | début de T5 | 9 / 53 | 17 / 104 | 1 | 41,5 | 2,3 |
+  | une file par tronçon | 31 / 53 | 65 / 104 | 1 | 158,6 | 7,9 |
+  | une file par route | 39 / 53 | 80 / 104 | 1 à 3 (28 familles à 2, 1 à 3) | 324,8 | 17,3 |
+
+  Pièces et files **posées** (2 000 seeds × 3 min, `just world-check` : 1 948 829
+  pièces en 104 042 files) : un joueur n'en suit qu'une par endroit, environ la
+  moitié. Essai écarté : les toits voisins de `stairs-roofs` ne donnaient qu'une
+  pièce par file (retirés). `world-check` complet vert : 0 alerte, 0 bloqué, toutes
+  attrapées.

@@ -29,8 +29,8 @@ export const LOT = [
     reaction: "normal",
     variants: ["mirror"],
     grid: `
-      +1.3  .. .Ao .A   ← deux mâts : sauter, ou à gauche
-      +1.4  .P .Po .P   ← toute la largeur : se baisser
+      +1.3  ..o .Ao .A   ← deux mâts : sauter, ou à gauche
+      +1.4  .Po .Po .P   ← toute la largeur : se baisser
       +1.0  ## ..o ##   ← la porte
     `,
   },
@@ -43,8 +43,8 @@ export const LOT = [
     reaction: "normal",
     variants: ["mirror"],
     grid: `
-      +1.3  ..o .h ..   ← la charge au centre : sauter, ou changer de couloir
-      +1.2  .Po ## ..   ← une passerelle à gauche : se baisser, ou à droite
+      +1.3  ..o .h ..o   ← la charge au centre : sauter, ou changer de couloir
+      +1.2  .Po ## ..o   ← une passerelle à gauche : se baisser, ou à droite
     `,
   },
   {
@@ -56,9 +56,9 @@ export const LOT = [
     reaction: "normal",
     variants: ["mirror"],
     grid: `
-      +1.2  =P =Po ..   ← sur les toits : se baisser, ou descendre à droite
-      +1.3  == ==o ..   ← sur les toits
-      +0.9  // //o ..   ← deux rampes : monter, ou rester en bas à droite
+      +1.2  =P =Po ..o   ← sur les toits : se baisser, ou descendre à droite
+      +1.3  == ==o ..o   ← sur les toits
+      +0.9  // //o ..o   ← deux rampes : monter, ou rester en bas à droite
     `,
   },
 ];

@@ -18,8 +18,8 @@ export const LOT = [
     intensity: "calm",
     reaction: "normal",
     grid: `
-      +1.2  .A  .Ao ..   ← deux mâts : sauter (les pièces), ou aller à droite
-      +1.2  ..  .ho ..   ← la charge : sauter, ou changer de couloir
+      +1.2  .A  .Ao ..o   ← deux mâts : sauter (les pièces), ou aller à droite
+      +1.2  ..  .ho ..o   ← la charge : sauter, ou changer de couloir
       +0.9  ##  ..o ##   ← la porte
     `,
   },
@@ -31,9 +31,9 @@ export const LOT = [
     intensity: "calm",
     reaction: "normal",
     grid: `
-      +1.3  .. .Ao .H   ← un mât au centre, un hélico à droite
-      +1.3  .A .Ho ##   ← sauter à gauche ou se baisser au centre
-      +0.9  .. .ho ..   ← la charge au centre
+      +1.3  ..o .Ao .H   ← un mât au centre, un hélico à droite
+      +1.3  .Ao .Ho ##   ← sauter à gauche ou se baisser au centre
+      +0.9  ..o .ho ..   ← la charge au centre
     `,
   },
   {
@@ -72,8 +72,8 @@ export const LOT = [
     intensity: "calm",
     reaction: "wide",
     grid: `
-      +1.4  ==o .. ..   ← sur le toit de gauche (les pièces), ou en bas
-      +1.0  //o .. .h   ← une rampe à gauche, une charge à droite
+      +1.4  ==o ..o ..   ← sur le toit de gauche (les pièces), ou en bas
+      +1.0  //o ..o .h   ← une rampe à gauche, une charge à droite
     `,
   },
   {
@@ -111,10 +111,10 @@ export const LOT = [
     intensity: "steady",
     reaction: "normal",
     grid: `
-      +1.0  == == ==
-      +1.1  =H ==o =W   ← se baisser à gauche, sauter à droite, ou revenir au centre
-      +1.0  == =Ao ==   ← un mât au centre : changer de couloir
-      +1.4  == ==o ==   ← en haut : trois toits côte à côte
+      +1.0  == == ==o
+      +1.1  =H ==o =Wo   ← se baisser à gauche, sauter à droite, ou revenir au centre
+      +1.0  == =Ao ==o   ← un mât au centre : changer de couloir
+      +1.4  == ==o ==o   ← en haut : trois toits côte à côte
       +1.0  .. //o ..   ← la rampe au centre
     `,
   },
@@ -128,9 +128,9 @@ export const LOT = [
     grid: `
       +1.3  .A ## ##   ← à gauche, sauter
       +0.5  .. .. ..   ← fin des toits : la chute
-      +1.0  == == ==
-      +1.4  == == ==
-      +1.0  .. // ..   ← la rampe au centre
+      +1.0  == ==o ==
+      +1.4  == ==o ==
+      +1.0  .. //o ..   ← la rampe au centre
     `,
   },
   {
@@ -141,9 +141,9 @@ export const LOT = [
     intensity: "steady",
     reaction: "wide",
     grid: `
-      +1.5  =Ao ## .H
-      +1.4  ==o .. .A
-      +1.0  //o ## ..   ← choisir : la rampe à gauche ou le bas à droite
+      +1.5  =Ao ## .Ho
+      +1.4  ==o .. .Ao
+      +1.0  //o ## ..o   ← choisir : la rampe à gauche ou le bas à droite
     `,
   },
   {
@@ -154,9 +154,9 @@ export const LOT = [
     intensity: "steady",
     reaction: "normal",
     grid: `
-      +1.0  == =Go =G   ← la flèche : se baisser, ou aller à gauche
-      +1.4  == ==o ==
-      +1.0  // //o //   ← trois rampes
+      +1.0  ==o =Go =G   ← la flèche : se baisser, ou aller à gauche
+      +1.4  ==o ==o ==
+      +1.0  //o //o //   ← trois rampes
     `,
   },
   {
@@ -180,10 +180,10 @@ export const LOT = [
     intensity: "steady",
     reaction: "normal",
     grid: `
-      +1.2  ==o .. ..
-      +1.0  ==o .A ##   ← sauter le mât, ou être déjà sur le toit (les pièces : la route bonus)
-      +0.6  ==o .. ..   ← le toit de gauche commence : depuis le mât, sauter dessus
-      +1.0  .A  .h ..   ← la charge au centre ; un mât à gauche : s'y poser (l'appui)
+      +1.2  ==o ..o ..
+      +1.0  ==o .Ao ##   ← sauter le mât, ou être déjà sur le toit (les pièces : la route bonus)
+      +0.6  ==o ..o ..   ← le toit de gauche commence : depuis le mât, sauter dessus
+      +1.0  .A  .ho ..   ← la charge au centre ; un mât à gauche : s'y poser (l'appui)
     `,
   },
   {
@@ -209,10 +209,10 @@ export const LOT = [
     reaction: "tight",
     grid: `
       +1.0  == == ==
-      +1.1  == ==o =A   ← un mât à droite : revenir à gauche ou au centre
-      +1.0  =A =Ho ==   ← un mât à gauche, un hélico au centre
-      +1.4  == ==o ==   ← le toit de droite commence : être sur une rampe
-      +1.0  // //o ..
+      +1.1  ==o ==o =A   ← un mât à droite : revenir à gauche ou au centre
+      +1.0  =Ao =Ho ==   ← un mât à gauche, un hélico au centre
+      +1.4  ==o ==o ==   ← le toit de droite commence : être sur une rampe
+      +1.0  //o //o ..
     `,
   },
   {
