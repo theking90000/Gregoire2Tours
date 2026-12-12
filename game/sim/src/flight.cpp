@@ -123,8 +123,10 @@ f32 FlightSettings::speed_at(Seconds flying_time) const noexcept {
 }
 
 Flight Flight::start(const FlightSettings& settings, f64 distance, const Ground& ground,
-                     Seconds flying_time) noexcept {
+                     Seconds flying_time, i32 lane) noexcept {
     Flight flight;
+    flight.lane        = std::clamp(lane, 0, kLaneCount - 1);
+    flight.from_lane   = flight.lane;
     flight.distance    = distance;
     flight.flying_time = flying_time;
     flight.speed       = settings.speed_at(flying_time);

@@ -8,6 +8,7 @@
 #include <g2t/sim/flight.hpp>
 #include <g2t/sim/ground.hpp>
 #include <g2t/sim/simulation.hpp>
+#include <g2t/world/coins.hpp>
 #include <g2t/world/difficulty.hpp>
 #include <g2t/world/segment.hpp>
 
@@ -76,6 +77,9 @@ struct WorldSettings {
     // Each new type shown alone first (C09, decision 5); off by default.
     Presentations presentations{};
 
+    // How the cells' coins are laid out (C11).
+    CoinSettings coins{};
+
     // A debug tool (C19, `--segment=`): every seeded world plays this
     // segment again and again, after the calm start, with its junctions;
     // the seed still picks the models' variants. Scripts (reset_script)
@@ -139,6 +143,13 @@ inline constexpr AssetId kHighScaffold = asset_id("obstacle.scaffold-high");
 inline constexpr usize kMaxBlockRows      = kMaxSegmentRows + 3; // and the junction's
 inline constexpr usize kMaxBlockObstacles = 64;
 inline constexpr usize kMaxBlockPieces    = 256;
+// A segment's 14 s at the top speed are 3.9 km: a line of coins all along
+// one lane (one every 20 m), with room to spare. The validator reports a
+// block that drops some (C11).
+inline constexpr usize kMaxBlockCoins = 192;
+// A cell's coins make one route, or two (an arc or a low line, then a line
+// after it).
+inline constexpr usize kMaxBlockCoinRoutes = 2 * kMaxBlockRows * sim::kLaneCount;
 // Placed blocks at once: enough to cover `behind` and `ahead` with the
 // shortest segments at the top speed.
 inline constexpr usize kRingSize = 12;
@@ -173,7 +184,8 @@ struct Block {
     Intensity                        intensity     = Intensity::Calm;
     u8                               junction_rows = 0; // the first rows are the junction's
     u8                               row_count     = 0;
-    std::array<f32, kMaxBlockRows>   row_z{}; // relative to start
+    std::array<f32, kMaxBlockRows>   row_z{};    // relative to start
+    std::array<f32, kMaxBlockRows>   row_time{}; // planned, relative to `time`
     std::array<Cells, kMaxBlockRows> rows{};
 
     u16                                           obstacle_count = 0;
@@ -184,11 +196,26 @@ struct Block {
     u16                                piece_count = 0;
     std::array<Piece, kMaxBlockPieces> pieces{};
 
+    // The coins of its cells (C11), and the routes they draw; the last
+    // row's come once the next block is placed. The coins that did not fit
+    // (none in the game's segments).
+    u16                                        coin_count = 0;
+    std::array<Coin, kMaxBlockCoins>           coins{};
+    u16                                        route_count = 0;
+    std::array<CoinRoute, kMaxBlockCoinRoutes> routes{};
+    u16                                        dropped_coins = 0;
+
     [[nodiscard]] f64 z(usize row) const noexcept {
         return start + static_cast<f64>(row_z.at(row));
     }
     [[nodiscard]] std::span<const Piece> placed() const noexcept {
         return {pieces.data(), piece_count};
+    }
+    [[nodiscard]] std::span<const Coin> placed_coins() const noexcept {
+        return {coins.data(), coin_count};
+    }
+    [[nodiscard]] std::span<const CoinRoute> coin_routes() const noexcept {
+        return {routes.data(), route_count};
     }
     // The row whose surfaces hold at `z` (the last one at or before it).
     [[nodiscard]] usize row_at(f64 z) const noexcept;
@@ -250,6 +277,21 @@ public:
             }
         });
     }
+    // Every coin of the blocks between `from` and `to` (z), with its
+    // reference: `visit(CoinRef, const Coin&)`. Never allocates.
+    template <typename Visit>
+    void for_each_coin(f64 from, f64 to, const Visit& visit) const {
+        for_each_block([&](const Block& block) {
+            if (block.end >= from && block.start <= to) {
+                const std::span<const Coin> coins = block.placed_coins();
+                for (usize i = 0; i < coins.size(); ++i) {
+                    visit(CoinRef{.block = block.rank, .index = static_cast<u16>(i)}, coins[i]);
+                }
+            }
+        });
+    }
+    // A coin, if its block is still placed.
+    [[nodiscard]] const Coin* coin(CoinRef coin) const noexcept;
     // The piece of an obstacle, if its block is placed.
     [[nodiscard]] const Piece* piece_of(sim::ObstacleId obstacle) const noexcept;
     // The block that holds `z`, if it is placed.
@@ -298,6 +340,12 @@ private:
     void add_obstacle(Block& block, PieceKind kind, AssetId model, u32 variant, Vec3d front,
                       sim::QuarterTurn turn) noexcept;
     void add_surface(Block& block, i32 lane, usize first, usize last) noexcept;
+    // The coins of the block's cells (C11), once its obstacles are placed:
+    // all but the last row's (`next` null), then the last row's once the
+    // next block is placed (what comes after them).
+    void lay_out_coins(Block& block, const Block* next) noexcept;
+    void lay_out_lane_coins(Block& block, i32 lane, const Block* next) noexcept;
+    void add_coin_route(Block& block, const CoinRoute& route, f32 speed) noexcept;
     // A skybridge over `lanes` (a bit each) of a row at `z`, its model's base at `y`.
     void add_skybridge(Block& block, u32 lanes, f64 y, f64 z, Random& random) noexcept;
     // A scaffold (low or high) over `lanes` of a row at `z`, its model's base at `y`.
@@ -361,6 +409,51 @@ private:
     // The plan (B3): the planned distance after plan_ticks_ steps.
     u64 plan_ticks_    = 0;
     f64 plan_distance_ = 0.0;
+};
+
+// The coins taken in a game (C11, decision 3): a bit per coin of each
+// placed block, in fixed memory (a ring slot per block, like the world's),
+// and the last ones taken with the time they were, for the view to fly them
+// to the plane (decision 7). The rules fill it, the view reads it.
+// Trivially copyable: part of the rules' state.
+class TakenCoins {
+public:
+    // The most recent takings kept: coins fly to the plane for a quarter of
+    // a second; even three lanes of coins at the top speed (C25's magnet)
+    // are fewer.
+    static constexpr usize kRecent = 32;
+
+    struct Taking {
+        CoinRef coin;
+        Seconds time = 0.0; // the simulation's play time
+    };
+
+    [[nodiscard]] bool contains(CoinRef coin) const noexcept;
+    // Takes `coin` at `time`; a block placed in the ring slot of an older
+    // one starts with none taken.
+    void take(CoinRef coin, Seconds time) noexcept;
+    void clear() noexcept { *this = {}; }
+
+    // The last kRecent takings, oldest first (`visit(const Taking&)`).
+    template <typename Visit>
+    void for_each_recent(const Visit& visit) const {
+        const u32 count = recent_count_ < kRecent ? recent_count_ : static_cast<u32>(kRecent);
+        for (u32 i = recent_count_ - count; i < recent_count_; ++i) {
+            visit(recent_.at(i % kRecent));
+        }
+    }
+
+private:
+    static constexpr usize kWords = (kMaxBlockCoins + 63) / 64;
+
+    struct Slot {
+        u64                     block = ~u64{0}; // none yet
+        std::array<u64, kWords> bits{};
+    };
+
+    std::array<Slot, kRingSize> slots_{};
+    std::array<Taking, kRecent> recent_{};
+    u32                         recent_count_ = 0; // ever, this game
 };
 
 } // namespace g2t::world

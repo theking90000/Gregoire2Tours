@@ -85,8 +85,22 @@ flèche dès sa première version (§11).
 
 Exemples : `..` vide ; `.A` mât sur le plancher ; `=H` hélico au-dessus d'un toit ;
 `==` toit nu. Un `==` qui suit un `..` dans le même couloir commence un immeuble
-**sans rampe** : sa face avant est un mur. Un troisième caractère est réservé aux
-pièces (C11) : `==o`.
+**sans rampe** : sa face avant est un mur.
+
+**Les pièces** (C11) : un troisième caractère `o` met des pièces dans la case
+(`..o`, `==o`, `.Ao`, `.Po`). L'auteur n'écrit qu'un caractère ; le jeu en tire la
+forme d'après ce que la case contient, pour que les pièces soient toujours sur un
+vol que l'avion fait vraiment :
+
+| Case | Forme des pièces |
+|---|---|
+| sol libre (`..o`, `==o`, `//o`, `1.o`…) | une **ligne** le long du couloir, à hauteur de vol, qui suit le sol (rampe, marches) jusqu'à la rangée suivante |
+| obstacle à sauter (`.Ao`, `=Wo`, `.ho`, `.so`) | un **arc** qui suit le vrai saut (montée 0,34 s, descente 0,5 s), le milieu du saut au-dessus de l'obstacle, puis la ligne une fois retombé |
+| obstacle sous lequel se baisser (`.Ho`, `.Go`, `.Po`, `.So`) | une **ligne basse**, à hauteur de l'avion baissé, de l'instant où il est baissé jusqu'à ce qu'il soit remonté derrière l'obstacle, puis la ligne |
+
+Une pièce tous les 20 m (une grille fixe le long du bloc : plusieurs cases qui se
+suivent font une seule file), une pièce de 8 m centrée à 4 m au-dessus de la
+position qu'elle marque. `##o` est refusé (une tour bloque le couloir).
 
 **Hauteurs à garder en tête** (centre de l'avion, boîte de C06) :
 
@@ -168,6 +182,17 @@ Détail dans la fiche C07 (A5) ; en pratique :
    termine, et place le tronçon suivant après la chute (rien dans la zone de chute).
    `just segments` refuse une dernière rangée vide.
 10. Limites lues par le jeu : écart d'au moins 0,35 s, au plus 16 rangées et 14 s.
+11. **Les pièces montrent une route, elles ne piègent jamais** (C11) : dans les
+    respirations (un tronçon `calm`, une rampe pour le plaisir) et sur les routes
+    bonus (un toit par un appui, le couloir du saut plutôt que celui de l'esquive).
+    Le jeu s'en charge, l'auteur le sait : **pas de pièces juste avant un obstacle à
+    éviter** (une ligne s'arrête 0,7 s avant la manœuvre suivante du couloir, sauf si
+    les cases suivantes ont aussi des pièces et qu'on peut sauter ou se baisser : la
+    file continue alors en arc ou en ligne basse) ; pas de pièces qui mènent dans une
+    tour ou contre la face d'un toit (la ligne s'arrête avant) ; pas d'arc ni de
+    ligne basse là où l'avion est encore en l'air (chute d'un toit, saut précédent).
+    Mettre des pièces dans une case ne change rien au tronçon : `just segments`
+    vérifie qu'elles restent attrapables (§7).
 
 La difficulté (1 à 5) d'un tronçon est celle de son motif le plus dur, +1 si deux
 motifs serrés se suivent. L'intensité (`calm`, `steady`, `intense`) règle les
@@ -244,6 +269,13 @@ famille de sa base : l'assembleur ne les enchaîne pas de près.
   (`--start-time 300` : depuis le plateau) ;
 - enfin le **rapport de progression** (C09), minute par minute sur 8 min.
 
+Les **pièces** (C11) sont vérifiées partout (chaque tronçon aux deux vitesses, chaque
+seed) : chaque file de pièces est volée par le vrai vol, seul dans son couloir,
+comme ses formes le disent (roulé, saut au pied de l'arc, baissé avant la ligne
+basse) ; il doit ne rien toucher et prendre toutes les pièces avec le volume de
+capture des règles. Le rapport donne leur nombre (`coins`, `coinRuns`) et, pour la
+planche, la position de chacune (`layout.coins` : x, y, z, forme).
+
 Pour essayer vite : `just world-check --pairs 0 --seconds 1` (≈ 2 s) donne les
 alertes des tronçons et la progression, sans paires ni seeds.
 
@@ -257,6 +289,8 @@ alertes des tronçons et la progression, sans paires ni seeds.
 | deux tronçons presque identiques | changer l'un des deux, ou le supprimer (avec l'accord de l'utilisateur) |
 | erreur de lecture (`row 2, lane C: …`) | la grille enfreint une règle de §4 (rampe trop courte, escalier incomplet, objet sur une rampe…) : le message dit laquelle |
 | paire bloquée (`BLOCKED pair a then b at 275 m/s: the junction before "b": …`) | le raccord le plus serré entre ces deux tronçons coince : souvent une première rangée sans couloir libre juste après une fin difficile ; allonger le premier écart de `b`, ou lui donner un `lead` |
+| `at 150 m/s, "id": row N, lane C: coins at Z m: its arc leads into a mast at Z' m` | une file de pièces mène dans quelque chose : signaler (le placement des pièces devrait l'éviter), ou retirer le `o` de la case |
+| `… a coin of its line is out of reach (12.0 m over the plane)` | une pièce n'est pas prise par le vol qu'elle montre : signaler (écart entre le placement et le vol) |
 | seed bloquée (`2000 seeds … (1 blocked, …)`, la seed est citée au-dessus) | un raccord entre deux tronçons coince : relancer avec la seed citée, regarder le rapport ; souvent une sortie trop fermée |
 
 ## 8. Regarder et jouer

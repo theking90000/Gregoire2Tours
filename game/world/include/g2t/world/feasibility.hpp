@@ -1,5 +1,6 @@
 #pragma once
 
+#include <g2t/core/math/box.hpp>
 #include <g2t/core/types.hpp>
 #include <g2t/sim/collision.hpp>
 #include <g2t/world/segment.hpp>
@@ -81,6 +82,9 @@ struct CheckSettings {
     f32  breath_scale = 1.0f;
     f32  spacing      = 1.0f;
     bool jitter       = true;
+    // The rules' capture volume of the coins (rules::CoinRules): when
+    // given, check_segments flies the coins too (check_coins).
+    std::optional<Box> coins;
 };
 
 // Why the search stopped, where it did.
@@ -120,14 +124,32 @@ struct Feasibility {
                                                 f64 until, const sim::CollisionSettings& collision,
                                                 std::vector<Vec3d>* trail = nullptr);
 
+// A coin the plane cannot take on its way (C11, decision 2).
+struct CoinProblem {
+    i32         segment = kNoSegment; // in the library
+    i32         row     = 0;          // the segment's row of the coins' cell, from 1
+    i32         lane    = 0;
+    f64         z       = 0.0;
+    std::string reason; // readable: the segment, the row, the lane, what went wrong
+};
+
+struct CoinCheck {
+    usize                    coins  = 0; // checked
+    usize                    routes = 0;
+    usize                    runs   = 0; // routes that follow on in a lane, flown at once
+    std::vector<CoinProblem> problems;
+};
+
 // One segment alone at a constant `speed`: the lead-in, the segment's
 // junction (from the floor), the segment, then a rest; searched, then the
-// path replayed.
+// path replayed; its coins flown when the settings give their capture
+// volume.
 struct SegmentCheck {
     Feasibility                result;
     std::optional<std::string> replay_problem; // when the replay failed
     std::vector<Vec3d>         trail;          // the replayed plane, step by step
     f64                        until = 0.0;    // where the check ends (z)
+    CoinCheck                  coins;
 };
 [[nodiscard]] SegmentCheck check_segments(const SegmentLibrary&         library,
                                           const sim::ShapeTable&        shapes,
@@ -151,6 +173,19 @@ struct LaneWindow {
     // a left-right-left between masts.
     bool follows = false;
 };
+
+// The coins of `world` (reset: from its start) up to `until` (z), each run
+// of them (the routes that follow on in a lane) flown by the real flight
+// alone in its lane, as their routes say: riding, jumping at an arc's
+// take-off, ducking for a low line. A coin is on a way through when the
+// plane, so flown, touches nothing (the search's margin and rules) up to
+// `clearance` after the run's last coin when the run ends with a line (past
+// its last coin after an arc or a low line: they end with their
+// manoeuvre), and takes every coin of it with
+// the rules' capture volume `capture` (around its centre: rules::CoinRules).
+// Blocks that dropped coins are problems too.
+[[nodiscard]] CoinCheck check_coins(World& world, f64 until, const Box& capture,
+                                    const CheckSettings& settings = {});
 
 // The forced lane changes of segment `index` alone at a constant `speed`
 // (its lead-in and junction first, as check_segments).

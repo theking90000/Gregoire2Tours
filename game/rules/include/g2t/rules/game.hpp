@@ -57,6 +57,27 @@ enum class Chase : u8 {
     Capture,  // the second bump: they close in, the game ends
 };
 
+// The coins (C11): taken by a capture volume around the plane, more
+// generous than its collision box (decision 4), counted apart from the
+// score (decision 5): the future currency (C14).
+struct CoinRules {
+    // Around the plane's centre (Flight::x, y, distance): wider than its
+    // collision box (18 m) yet well short of the next lane's coins (46 m
+    // away), taller than a coin and its bobbing, as long as the plane. A
+    // line ridden over is taken, jumped over it is not.
+    Box capture{.min = {-14.0f, -12.0f, -24.0f}, .max = {14.0f, 12.0f, 26.0f}};
+    // What a coin adds to the game's count.
+    u32 value = 1;
+};
+
+// How coins are taken at a moment of the game: the one place the
+// power-ups of C25 will change (the magnet widens the capture volume over
+// the three lanes, the x2 doubles the value); the rules' settings for now.
+struct CoinPickup {
+    Box capture;
+    u32 value = 1;
+};
+
 // Everything that shapes the rules, in data (to tune live: C19). Starting
 // values, to tune at the pause (C06, decisions 4, 5 and the design's §8).
 struct RulesSettings {
@@ -85,10 +106,14 @@ struct RulesSettings {
     // the window closes.
     Seconds chase_arrival = 1.2;
     Seconds chase_leave   = 1.5;
+
+    // The coins (C11).
+    CoinRules coins{};
 };
 
 // The score (decision 7): the distance flown, times a multiplier which
-// missions (C15) and power-ups (C11) will raise. 1 for now.
+// missions (C15) and power-ups (C25) will raise. 1 for now. The coins are
+// counted apart (GameState::coins, C11 decision 5).
 struct Score {
     f64 distance   = 0.0; // metres flown this game
     f32 multiplier = 1.0f;
@@ -134,6 +159,13 @@ struct GameState {
     u32 contacts = 0;
 
     Score score;
+
+    // The coins (C11): how many this game (by their value: CoinPickup),
+    // and which ones of the world's placed blocks, when (the view flies
+    // the last ones to the plane). Never during a crash or the jets'
+    // capture (decision 8); when invincible, as usual.
+    u32               coins = 0;
+    world::TakenCoins taken;
 };
 
 inline constexpr usize kMaxPendingGameCommands = 64;
@@ -202,6 +234,7 @@ private:
     void follow_chase(Seconds now) noexcept;
     void after_end_chase(Seconds dt) noexcept;
     void end(Ending ending, const sim::Contact* contact) noexcept;
+    void collect() noexcept;
 
     u64                    first_seed_;
     sim::FlightSettings    flight_;
@@ -228,6 +261,10 @@ struct ChaseAt {
 };
 [[nodiscard]] ChaseAt chase_at(u32 bumps, Seconds last_bump_time, Seconds now,
                                const RulesSettings& settings) noexcept;
+
+// How coins are taken in `state` (C11: C25's extension point).
+[[nodiscard]] CoinPickup coin_pickup(const GameState&     state,
+                                     const RulesSettings& settings) noexcept;
 
 // English names, for logs.
 [[nodiscard]] std::string_view name(Phase phase) noexcept;

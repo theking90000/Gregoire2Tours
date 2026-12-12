@@ -46,7 +46,8 @@ enum class Thing : u8 {
     Tower,            // `#`  the second half of `##`
 };
 
-// The optional third character, kept for C11.
+// The optional third character: coins (`o`, C11: laid out by the world,
+// world/coins.hpp), a power-up (`*`, read, kept for C25).
 enum class Extra : u8 { None, Coins, PowerUp };
 
 struct Cell {

@@ -87,6 +87,19 @@ struct FlightSettings {
     [[nodiscard]] constexpr f32 jump_time() const noexcept {
         return jump_rise_time + jump_fall_time;
     }
+    // How high a jump from a flat surface has taken the plane `time`
+    // seconds after its take-off: the arc Flight::advance flies (0 before
+    // and after it). What the world lays its arcs of coins along (C11).
+    [[nodiscard]] constexpr f32 jump_lift(f32 time) const noexcept {
+        if (time <= 0.0f || time >= jump_time()) {
+            return 0.0f;
+        }
+        if (time <= jump_rise_time) {
+            return (jump_speed() * time) - (0.5f * rise_gravity() * time * time);
+        }
+        const f32 falling = time - jump_rise_time;
+        return lanes.jump_height - (0.5f * fall_gravity() * falling * falling);
+    }
 
     // The speed after `flying_time` seconds of play, without any slowdown:
     // what the plane flies at, and what the world plans its rows with (C07).
@@ -209,12 +222,13 @@ struct Flight {
     // On the top of an obstacle (C06, decision 21).
     Perch perch;
 
-    // A plane on the street in the middle lane, `distance` metres along,
-    // `flying_time` seconds into the game's progression (C09's
-    // `--start-time=`: the speed curve starts there).
+    // A plane riding the surface of lane `lane` (the middle one at the
+    // start of a game), `distance` metres along, `flying_time` seconds into
+    // the game's progression (C09's `--start-time=`: the speed curve starts
+    // there).
     [[nodiscard]] static Flight start(const FlightSettings& settings, f64 distance = 0.0,
-                                      const Ground& ground      = kFlatGround,
-                                      Seconds       flying_time = 0.0) noexcept;
+                                      const Ground& ground = kFlatGround, Seconds flying_time = 0.0,
+                                      i32 lane = 1) noexcept;
 
     // Turns towards a new target at once, even in the middle of a move
     // (decision 3). Returns false for a command it refuses: a move into the

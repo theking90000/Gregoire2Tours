@@ -8,7 +8,9 @@
 #include <algorithm>
 #include <bit>
 #include <cmath>
+#include <limits>
 #include <numeric>
+#include <optional>
 #include <utility>
 
 namespace g2t::world {
@@ -93,6 +95,49 @@ constexpr f64 kMaxStretch = 1.25;
         pick -= weights[i];
     }
     return weights.size() - 1;
+}
+
+// The surface's height under lane `lane` at `z` in `block` (the floor, a
+// roof, a step, along a ramp).
+[[nodiscard]] f32 surface_in(const Block& block, i32 lane, f64 z, const Heights& heights) noexcept {
+    const usize row  = block.row_at(z);
+    const Cell& cell = block.rows.at(row).at(static_cast<usize>(lane));
+    if (cell.surface == Surface::Ramp) {
+        const auto along = static_cast<f32>(z - block.z(row));
+        return heights.roof * saturate(along / heights.ramp_length);
+    }
+    return heights.height(cell.surface);
+}
+
+// What a cell asks of a plane riding its lane (C11: the coins' shapes).
+enum class Need : u8 {
+    Free, // nothing: ride on
+    Jump, // A W h s
+    Duck, // H G P S
+    Wall, // a tower, or a long building's front met from below
+};
+
+[[nodiscard]] Need need_of(const Cell& cell, const Cell& before) noexcept {
+    switch (cell.thing) {
+    case Thing::Mast:
+    case Thing::WaterTank:
+    case Thing::LoadedHelicopter:
+    case Thing::LowScaffold: return Need::Jump;
+    case Thing::Helicopter:
+    case Thing::CraneJib:
+    case Thing::Skybridge:
+    case Thing::HighScaffold: return Need::Duck;
+    case Thing::Tower: return Need::Wall;
+    case Thing::None: break;
+    }
+    const bool climbed = before.surface == Surface::Roof || before.surface == Surface::Ramp ||
+                         before.surface == Surface::TopStep;
+    return cell.surface == Surface::Roof && !climbed ? Need::Wall : Need::Free;
+}
+
+// The top of a cell's surface (a ramp's: the roof it leads to).
+[[nodiscard]] f32 top_of(Surface surface, const Heights& heights) noexcept {
+    return surface == Surface::Ramp ? heights.roof : heights.height(surface);
 }
 
 } // namespace
@@ -280,9 +325,13 @@ void World::place_lead_in() noexcept {
     block.row_count      = 1;
     block.junction_rows  = 1;
     block.row_z.at(0)    = 0.0f;
+    block.row_time.at(0) = 0.0f;
     block.rows.at(0)     = {};
     block.obstacle_count = 0;
     block.piece_count    = 0;
+    block.coin_count     = 0;
+    block.route_count    = 0;
+    block.dropped_coins  = 0;
     // The next block's first row comes when the lead-in is over.
     last_row_time_       = static_cast<Seconds>(settings_.lead_in - settings_.junction_start);
     next_time_           = last_row_time_ + settings_.junction_start;
@@ -423,9 +472,10 @@ i32 World::pick(u64 rank) noexcept {
 }
 
 void World::add_row(Block& block, Seconds time, const Cells& cells) noexcept {
-    const usize row     = block.row_count++;
-    block.row_z.at(row) = static_cast<f32>(planned_distance(time) - block.start);
-    block.rows.at(row)  = cells;
+    const usize row        = block.row_count++;
+    block.row_z.at(row)    = static_cast<f32>(planned_distance(time) - block.start);
+    block.row_time.at(row) = static_cast<f32>(time - block.time);
+    block.rows.at(row)     = cells;
 }
 
 Seconds World::paced_gap(const Segment& segment, const Row& row, const Progress& pace,
@@ -547,6 +597,9 @@ void World::place_next() noexcept {
     block.row_count      = 0;
     block.obstacle_count = 0;
     block.piece_count    = 0;
+    block.coin_count     = 0;
+    block.route_count    = 0;
+    block.dropped_coins  = 0;
 
     // The junction (B2), then the segment's rows. The spacing brings the
     // first row closer (C09 T7), but not when the last segment ends on a
@@ -589,6 +642,9 @@ void World::place_next() noexcept {
     last_segment_ = index;
 
     lay_out(block);
+    // The last row's coins of the block before, now that what follows them
+    // is known.
+    lay_out_coins(blocks_.at((rank - 1) % kRingSize), &block);
     count_ += 1;
 }
 
@@ -714,6 +770,236 @@ void World::lay_out(Block& block) noexcept {
     Random random(mix64(seed_, (block.rank * kSaltsPerRank) + kModelSalt));
     for (usize row = 0; row < rows; ++row) {
         lay_out_row(block, row, random);
+    }
+
+    lay_out_coins(block, nullptr);
+}
+
+void World::lay_out_coins(Block& block, const Block* next) noexcept {
+    for (i32 lane = 0; lane < sim::kLaneCount; ++lane) {
+        lay_out_lane_coins(block, lane, next);
+    }
+}
+
+namespace {
+
+// What the cell of a row asks, along z: where the plane must act (its
+// take-off, where it starts ducking, where it must have left the lane),
+// where its own coins start (the take-off, the plane down) and where it
+// rides again.
+struct Manoeuvre {
+    Need need  = Need::Free;
+    f64  cue   = 0.0;
+    f64  coins = 0.0;
+    f64  done  = 0.0;
+};
+
+// The manoeuvres of a lane, from a block's rows on into the next block's
+// (`next`, when placed): what shapes its coins.
+class LaneMoves {
+public:
+    LaneMoves(const Block& block, const Block* next, i32 lane, const sim::FlightSettings& flight,
+              const CoinSettings& coins, Seconds start_time) noexcept
+        : block_(&block), next_(next), lane_(lane), flight_(&flight), coins_(&coins),
+          start_time_(start_time) {}
+
+    [[nodiscard]] f32 speed(const Block& in, usize row) const noexcept {
+        return flight_->speed_at(start_time_ + in.time + static_cast<Seconds>(in.row_time.at(row)));
+    }
+
+    [[nodiscard]] Manoeuvre at(const Block& in, usize row) const noexcept {
+        const auto  l    = static_cast<usize>(lane_);
+        const f64   z    = in.z(row);
+        const auto  v    = static_cast<f64>(speed(in, row));
+        const Cell& cell = in.rows.at(row).at(l);
+        const Need  need = need_of(cell, in.rows.at(row > 0 ? row - 1 : row).at(l));
+        // The z extent of what stands in the cell (its front is on the row).
+        const f64 front = z;
+        f64       back  = z;
+        for (usize i = 0; i < in.obstacle_count; ++i) {
+            if ((in.obstacles.at(i).lanes & (1u << static_cast<u32>(lane_))) != 0 &&
+                std::fabs(in.fronts.at(i) - z) < 0.5) {
+                back = std::max(back, in.backs.at(i));
+            }
+        }
+        const auto reach = static_cast<f64>(coins_->under_reach);
+        switch (need) {
+        case Need::Jump: {
+            // The middle of the jump over the obstacle's: its top comes a
+            // little before (the rise is quicker than the fall), the plane
+            // clears the obstacle by as long on the way up as on the way down.
+            const f64 take_off = ((front + back) / 2.0) - (v * 0.5 * flight_->jump_time());
+            return Manoeuvre{
+                need,
+                take_off,
+                take_off,
+                take_off + (v * flight_->jump_time()),
+            };
+        }
+        case Need::Duck:
+            return Manoeuvre{
+                need,
+                front - reach - (v * flight_->duck_down_time),
+                front - reach,
+                back + reach + (v * flight_->duck_up_time),
+            };
+        case Need::Wall: return Manoeuvre{need, z - reach, z - reach, z};
+        case Need::Free: break;
+        }
+        return Manoeuvre{need, z, z, z};
+    }
+
+    // Where the line of a cell's coins ends: its stretch, but `clearance`
+    // before the next manoeuvre in the lane, unless coins lead on into it
+    // (cells of coins all the way, and something to jump or duck under).
+    [[nodiscard]] f64 line_end(usize row) const noexcept {
+        const f64  end   = row + 1 < block_->row_count ? block_->z(row + 1) : block_->end;
+        bool       chain = true;
+        const auto then  = ahead(row, [&](const Block& in, usize r) {
+            chain = chain && &in == block_ &&
+                    in.rows.at(r).at(static_cast<usize>(lane_)).extra == Extra::Coins;
+        });
+        if (!then) {
+            return end;
+        }
+        const bool joined = chain && then->move.need != Need::Wall;
+        const auto clear  = static_cast<f64>(coins_->clearance * then->speed);
+        return std::min(end, joined ? then->move.coins : then->move.cue - clear);
+    }
+
+    // Where the plane must act next in the lane after a row's cell: an arc
+    // or a low line that ends past it would lead the plane into what it
+    // cannot avoid.
+    [[nodiscard]] f64 next_cue(usize row) const noexcept {
+        const auto then = ahead(row, [](const Block&, usize) {});
+        return then ? then->move.cue : std::numeric_limits<f64>::infinity();
+    }
+
+private:
+    struct Ahead {
+        Manoeuvre move;
+        f32       speed = 0.0f;
+    };
+
+    // The first manoeuvre after `row`, the next block's first rows counted;
+    // `visit` sees each cell on the way, that one included.
+    template <typename Visit>
+    [[nodiscard]] std::optional<Ahead> ahead(usize row, const Visit& visit) const noexcept {
+        const auto in_block = [&](const Block& in, usize from) -> std::optional<Ahead> {
+            for (usize r = from; r < in.row_count; ++r) {
+                visit(in, r);
+                if (const Manoeuvre then = at(in, r); then.need != Need::Free) {
+                    return Ahead{.move = then, .speed = speed(in, r)};
+                }
+            }
+            return std::nullopt;
+        };
+        if (auto found = in_block(*block_, row + 1)) {
+            return found;
+        }
+        return next_ != nullptr ? in_block(*next_, 0) : std::nullopt;
+    }
+
+    const Block*               block_;
+    const Block*               next_;
+    i32                        lane_;
+    const sim::FlightSettings* flight_;
+    const CoinSettings*        coins_;
+    Seconds                    start_time_;
+};
+
+} // namespace
+
+void World::lay_out_lane_coins(Block& block, i32 lane, const Block* next) noexcept {
+    const auto      l    = static_cast<usize>(lane);
+    const usize     last = block.row_count - 1u;
+    const LaneMoves moves(block, next, lane, flight_, settings_.coins, start_time_);
+
+    // Where the plane rides again after the cells so far: past what it
+    // jumped or ducked under, down from a roof it fell off. The last row's
+    // coins wait for the next block (`next`): what comes after them.
+    f64 busy = block.start;
+    for (usize row = 1; row <= last; ++row) {
+        const f64       z    = block.z(row);
+        const f32       v    = moves.speed(block, row);
+        const Cell&     cell = block.rows.at(row).at(l);
+        const Manoeuvre move = moves.at(block, row);
+        const f32       drop =
+            top_of(block.rows.at(row - 1).at(l).surface, heights_) - heights_.height(cell.surface);
+        if (drop > 1.0f) {
+            busy = std::max(
+                busy, z + static_cast<f64>(v * std::sqrt(2.0f * drop / flight_.fall_gravity())));
+        }
+        const bool now = next == nullptr ? row < last : row == last;
+        if (now && cell.extra == Extra::Coins && move.need != Need::Wall) {
+            const auto route = [&](CoinPath path, f64 from, f64 to) {
+                if (from >= to) {
+                    return;
+                }
+                const Seconds time = block.time + static_cast<Seconds>(block.row_time.at(row)) +
+                                     ((from - z) / static_cast<f64>(v));
+                add_coin_route(block,
+                               {
+                                   .path = path,
+                                   .lane = static_cast<u8>(lane),
+                                   .row  = static_cast<u16>(row),
+                                   .from = from,
+                                   .to   = to,
+                                   .time = time,
+                               },
+                               v);
+            };
+            // No arc nor low line for a plane still in the air there (off a
+            // roof in the junction, say): it cannot take off nor duck yet;
+            // nor for one still at it when it must act again. Once the plane
+            // is down, a low line runs until it is up again past the
+            // obstacle (its rise: the capture volume is taller).
+            if (move.need != Need::Free && move.coins >= busy && move.done <= moves.next_cue(row)) {
+                route(move.need == Need::Jump ? CoinPath::Arc : CoinPath::Under, move.coins,
+                      move.done);
+            }
+            route(CoinPath::Line, std::max({z, move.done, busy}), moves.line_end(row));
+        }
+        if (move.need == Need::Jump || move.need == Need::Duck) {
+            busy = std::max(busy, move.done);
+        }
+    }
+}
+
+void World::add_coin_route(Block& block, const CoinRoute& route, f32 speed) noexcept {
+    if (block.route_count >= kMaxBlockCoinRoutes) {
+        block.dropped_coins += 1;
+        return;
+    }
+    block.routes.at(block.route_count++) = route;
+
+    // On a grid along z from the block's start: a run of coins over several
+    // routes keeps one spacing.
+    const auto spacing = static_cast<f64>(settings_.coins.spacing);
+    const auto x       = static_cast<f64>(sim::lane_x(route.lane, flight_.lanes));
+    const f32  ride    = flight_.lanes.ground_height;
+    const f32  base    = surface_in(block, route.lane, route.from, heights_) + ride;
+    for (f64 k = std::ceil((route.from - block.start) / spacing);; k += 1.0) {
+        const f64 z = block.start + (k * spacing);
+        if (z >= route.to) {
+            break;
+        }
+        f32 y = surface_in(block, route.lane, z, heights_) + ride;
+        if (route.path == CoinPath::Arc) {
+            y = base +
+                flight_.jump_lift(static_cast<f32>((z - route.from) / static_cast<f64>(speed)));
+        } else if (route.path == CoinPath::Under) {
+            y -= flight_.lanes.duck_depth;
+        }
+        if (block.coin_count >= kMaxBlockCoins) {
+            block.dropped_coins += 1;
+            continue;
+        }
+        block.coins.at(block.coin_count++) = {
+            .centre = {x, static_cast<f64>(y), z},
+            .path   = route.path,
+            .lane   = route.lane,
+        };
     }
 }
 
@@ -856,6 +1142,31 @@ const Block* World::block_at(f64 z) const noexcept {
     return nullptr;
 }
 
+const Coin* World::coin(CoinRef coin) const noexcept {
+    if (coin.block < first_rank_ || coin.block >= first_rank_ + count_) {
+        return nullptr;
+    }
+    const Block& block = blocks_.at(coin.block % kRingSize);
+    return coin.index < block.coin_count ? &block.coins.at(coin.index) : nullptr;
+}
+
+bool TakenCoins::contains(CoinRef coin) const noexcept {
+    const Slot& slot = slots_.at(coin.block % kRingSize);
+    return slot.block == coin.block && coin.index < kMaxBlockCoins &&
+           (slot.bits.at(coin.index / 64u) & (u64{1} << (coin.index % 64u))) != 0;
+}
+
+void TakenCoins::take(CoinRef coin, Seconds time) noexcept {
+    G2T_ASSERT(coin.index < kMaxBlockCoins, "a coin of a block");
+    Slot& slot = slots_.at(coin.block % kRingSize);
+    if (slot.block != coin.block) {
+        slot = {.block = coin.block, .bits = {}};
+    }
+    slot.bits.at(coin.index / 64u) |= u64{1} << (coin.index % 64u);
+    recent_.at(recent_count_ % kRecent) = {.coin = coin, .time = time};
+    recent_count_ += 1;
+}
+
 const Piece* World::piece_of(sim::ObstacleId obstacle) const noexcept {
     const Piece* found = nullptr;
     for_each_block([&](const Block& block) {
@@ -873,13 +1184,7 @@ f32 World::surface(i32 lane, f64 z) const noexcept {
     if (block == nullptr || lane < 0 || lane >= sim::kLaneCount) {
         return 0.0f;
     }
-    const usize row  = block->row_at(z);
-    const Cell& cell = block->rows.at(row).at(static_cast<usize>(lane));
-    if (cell.surface == Surface::Ramp) {
-        const auto along = static_cast<f32>(z - block->z(row));
-        return heights_.roof * saturate(along / heights_.ramp_length);
-    }
-    return heights_.height(cell.surface);
+    return surface_in(*block, lane, z, heights_);
 }
 
 f32 World::flank(i32 lane, f64 z) const noexcept {

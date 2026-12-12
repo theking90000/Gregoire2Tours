@@ -135,6 +135,8 @@ TEST_CASE("segments: readable errors for badly written ones") {
           )"})
               .contains("a stair is 1, then 2, then 3, then a roof"));
     CHECK(error_of({"x", "+1.0  .W .. .."}).contains("on a roof only"));
+    CHECK(error_of({"x", "+1.0  ##o .. .."}).contains("lane G: no coins in a tower")); // C11
+    CHECK(error_of({"ok", "+1.2  =Wo .. ==o\n+1.2  ==o .Ao //o\n+1.0  .Po .. .."}).empty());
     CHECK(error_of({"x", "+1.0  .. .G .."}).contains("crane's jib"));
     CHECK(error_of({"x", "+1.0  .G .G .G"}).contains("crane's jib"));
     // A skybridge comes from beside the grid too, over one to three lanes (C08).

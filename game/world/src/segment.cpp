@@ -265,6 +265,9 @@ struct LaneView {
     if (view.cell.thing == Thing::WaterTank && surface != Surface::Roof) {
         return "a water tank stands on a roof only (=W)";
     }
+    if (view.cell.extra == Extra::Coins && surface == Surface::Tower) {
+        return "no coins in a tower (##o): they would lead into it";
+    }
     if (!sloped) {
         return std::nullopt;
     }

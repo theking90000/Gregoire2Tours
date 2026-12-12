@@ -22,6 +22,7 @@
 #include <g2t/assets/catalog.hpp>
 #include <g2t/core/asset_id.hpp>
 #include <g2t/core/fixed_step.hpp>
+#include <g2t/rules/game.hpp>
 #include <g2t/view/collision_shapes.hpp>
 #include <g2t/world/feasibility.hpp>
 #include <g2t/world/segment.hpp>
@@ -239,6 +240,7 @@ struct Inputs {
     settings.breath_scale        = pace.breath_scale;
     settings.spacing             = pace.spacing;
     settings.jitter              = false;
+    settings.coins               = rules::RulesSettings{}.coins.capture; // C11
     return settings;
 }
 
@@ -275,6 +277,7 @@ struct Inputs {
 
 struct Layout {
     std::vector<world::Piece> pieces;
+    std::vector<world::Coin>  coins; // C11
     struct Span {
         i32                      segment       = world::kNoSegment;
         f64                      start         = 0.0;
@@ -286,16 +289,19 @@ struct Layout {
     std::vector<Span> blocks;
 };
 
-// Every block placed by `world` from its start up to `until`, once each.
+// Every block placed by `world` from its start up to `until`, once each,
+// once the block after it is placed (its last row's coins wait for it).
 [[nodiscard]] Layout lay_out(world::World& world, f64 until) {
     Layout layout;
     u64    next_rank = 0;
     // Far enough ahead to place every block that starts before `until`.
-    const auto steps = static_cast<int>(std::ceil((until - world.start_distance()) / 400.0)) + 1;
+    const auto steps = static_cast<int>(std::ceil((until - world.start_distance()) / 400.0)) + 2;
     for (int k = 0; k <= steps; ++k) {
         world.advance(world.start_distance() + (400.0 * k));
+        u64 newest = 0;
+        world.for_each_block([&](const world::Block& block) { newest = block.rank; });
         world.for_each_block([&](const world::Block& block) {
-            if (block.rank != next_rank || block.start > until) {
+            if (block.rank != next_rank || block.rank == newest || block.start > until) {
                 return;
             }
             next_rank += 1;
@@ -318,6 +324,9 @@ struct Layout {
             for (const world::Piece& piece : block.placed()) {
                 layout.pieces.push_back(piece);
             }
+            for (const world::Coin& coin : block.placed_coins()) {
+                layout.coins.push_back(coin);
+            }
         });
     }
     return layout;
@@ -335,7 +344,7 @@ struct SegmentResult {
 };
 
 [[nodiscard]] bool passes(const world::SegmentCheck& check) {
-    return check.result.feasible && !check.replay_problem;
+    return check.result.feasible && !check.replay_problem && check.coins.problems.empty();
 }
 
 [[nodiscard]] u32 count_obstacles(const world::Segment& segment) {
@@ -459,6 +468,10 @@ void add_loose_alerts(const Inputs& inputs, world::SegmentIndex index, SegmentRe
         if (check.result.capped && !check.result.feasible) {
             result.alerts.push_back(std::format("search capped at {:.0f} m/s", kSpeeds.at(s)));
         }
+        for (const world::CoinProblem& problem : check.coins.problems) {
+            result.alerts.push_back(
+                std::format("at {:.0f} m/s, {}", kSpeeds.at(s), problem.reason));
+        }
     }
     if (result.measured && static_cast<u8>(*result.measured) > static_cast<u8>(segment.reaction)) {
         result.alerts.push_back(std::format("needs a reaction class tighter than declared ({})",
@@ -578,6 +591,8 @@ struct PairRun {
 
 struct SeedRun {
     std::vector<SeedFailure> failures;
+    u64                      coins       = 0; // checked (C11)
+    u64                      coin_runs   = 0;
     usize                    most_states = 0;
     u64                      capped      = 0;
     u64                      retried     = 0;   // the narrow search found no way
@@ -609,7 +624,14 @@ struct SeedRun {
         } else if (auto replayed = world::replay(world, result.path, until, settings.collision)) {
             problem = std::move(replayed);
         }
+        // Every coin on a way through (C11).
+        const world::CoinCheck coins = world::check_coins(world, until, *settings.coins, settings);
+        if (!problem && !coins.problems.empty()) {
+            problem = coins.problems.front().reason;
+        }
         const std::scoped_lock guard(lock);
+        run.coins += coins.coins;
+        run.coin_runs += coins.runs;
         run.most_states = std::max(run.most_states, result.most_states);
         run.capped += result.capped ? 1 : 0;
         run.retried += retried ? 1 : 0;
@@ -648,6 +670,29 @@ struct SeedSample {
 }
 
 // ------------------------------------------------------------ report
+
+[[nodiscard]] std::string_view path_name(world::CoinPath path) noexcept {
+    switch (path) {
+    case world::CoinPath::Line: return "line";
+    case world::CoinPath::Arc: return "arc";
+    case world::CoinPath::Under: return "under";
+    }
+    return "?";
+}
+
+// Each coin: x, y, z of its centre (where the plane takes it), its path.
+void write_coins(tools::JsonWriter& json, std::span<const world::Coin> coins) {
+    json.key("coins").open('[');
+    for (const world::Coin& coin : coins) {
+        json.open('[')
+            .number(coin.centre.x, 1)
+            .number(coin.centre.y, 1)
+            .number(coin.centre.z, 1)
+            .text(path_name(coin.path))
+            .close();
+    }
+    json.close();
+}
 
 void write_pieces(tools::JsonWriter& json, std::span<const world::Piece> pieces) {
     json.key("pieces").open('[');
@@ -691,6 +736,7 @@ void write_layout(tools::JsonWriter& json, const world::SegmentLibrary& library,
     }
     json.close();
     write_pieces(json, layout.pieces);
+    write_coins(json, layout.coins);
 }
 
 void write_path(tools::JsonWriter& json, const world::Feasibility& result,
@@ -730,6 +776,8 @@ void write_check(tools::JsonWriter& json, const world::SegmentCheck& check) {
     json.key("ducks").integer(r.ducks).key("roofTime").number(r.roof_time, 2);
     json.key("routes").integer(r.routes).key("states").integer(static_cast<i64>(r.most_states));
     json.key("until").number(check.until, 1);
+    json.key("coins").integer(static_cast<i64>(check.coins.coins));
+    json.key("coinRuns").integer(static_cast<i64>(check.coins.runs));
     write_path(json, r, check.trail);
     json.close();
 }
@@ -852,6 +900,8 @@ void write_seeds(tools::JsonWriter& json, const Inputs& inputs, const Options& o
     json.key("mostStates").integer(static_cast<i64>(run.most_states));
     json.key("capped").integer(static_cast<i64>(run.capped));
     json.key("retried").integer(static_cast<i64>(run.retried));
+    json.key("coins").integer(static_cast<i64>(run.coins));
+    json.key("coinRuns").integer(static_cast<i64>(run.coin_runs));
     json.key("failures").open('[');
     for (const SeedFailure& failure : run.failures) {
         json.open('{').key("seed").integer(static_cast<i64>(failure.seed));
@@ -956,10 +1006,12 @@ int main(int argc, char** argv) {
     std::println("world-check: {} segments at 150 and 275 m/s (tempo {:.2f} and {:.2f}, and "
                  "{:.2f}) in {:.1f} s ({} blocked, {} alerts); {} pairs at the tightest junctions "
                  "in {:.1f} s ({} blocked); {} seeds x {:.0f} s of play from {:.0f} s in {:.1f} s "
-                 "({} blocked, {} searched again wide, {} states at most); report: {}",
+                 "({} blocked, {} searched again wide, {} states at most; {} coins in {} runs "
+                 "flown); report: {}",
                  library.size(), inputs->tightest[0].tempo, inputs->tightest[1].tempo,
                  inputs->loosest, segment_seconds, blocked, alerts, pairs.checked, pairs.seconds,
                  pairs.failures.size(), options->seeds, options->seconds, options->start_time,
-                 run.seconds, run.failures.size(), run.retried, run.most_states, options->report);
+                 run.seconds, run.failures.size(), run.retried, run.most_states, run.coins,
+                 run.coin_runs, options->report);
     return blocked == 0 && pairs.failures.empty() && run.failures.empty() ? 0 : 1;
 }

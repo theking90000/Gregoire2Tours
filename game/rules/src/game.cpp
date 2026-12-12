@@ -1,6 +1,8 @@
 #include <g2t/core/assert.hpp>
 #include <g2t/core/log.hpp>
 #include <g2t/core/math/scalar.hpp>
+#include <g2t/core/math/sweep.hpp>
+#include <g2t/core/math/vec3d.hpp>
 #include <g2t/core/random.hpp>
 #include <g2t/rules/game.hpp>
 
@@ -212,6 +214,38 @@ void Game::fly(Seconds dt) noexcept {
             lerp(1.0f - settings_.bump_slowdown, 1.0f,
                  smoothstep(0.0f, static_cast<f32>(settings_.slowdown_recovery), since));
     }
+
+    collect();
+}
+
+void Game::collect() noexcept {
+    if (world_ == nullptr) {
+        return;
+    }
+    // The capture volume swept along the plane's step: no coin is passed
+    // between two steps, even at the top speed.
+    const CoinPickup   pickup = coin_pickup(current_, settings_);
+    const sim::Flight& was    = simulation_.previous().flight;
+    const sim::Flight& now    = simulation_.current().flight;
+    const Vec3d        from   = was.position();
+    const Vec3         motion = to_vec3(now.position() - from);
+    const f64          near   = from.z + static_cast<f64>(pickup.capture.min.z);
+    const f64          far    = now.distance + static_cast<f64>(pickup.capture.max.z);
+    const Seconds      time   = simulation_.current().play_time;
+    world_->for_each_coin(near, far, [&](world::CoinRef ref, const world::Coin& coin) {
+        if (coin.centre.z < near || coin.centre.z > far || current_.taken.contains(ref)) {
+            return;
+        }
+        const Vec3 at = to_vec3(coin.centre - from);
+        if (sweep(pickup.capture, motion, Box{.min = at, .max = at})) {
+            current_.taken.take(ref, time);
+            current_.coins += pickup.value;
+        }
+    });
+}
+
+CoinPickup coin_pickup(const GameState& /*state*/, const RulesSettings& settings) noexcept {
+    return {.capture = settings.coins.capture, .value = settings.coins.value};
 }
 
 void Game::judge(const sim::Contact& contact) noexcept {
@@ -313,8 +347,9 @@ void Game::end(Ending ending, const sim::Contact* contact) noexcept {
         log::info("rules: {} (debug)", ending == Ending::Bumps ? "second bump" : "crash");
     }
     const Score& score = current_.score;
-    log::info("rules: game {} over ({}): {:.0f} m, score {:.0f} (x{:.0f})", current_.game + 1,
-              name(ending), score.distance, score.points(), score.multiplier);
+    log::info("rules: game {} over ({}): {:.0f} m, score {:.0f} (x{:.0f}), {} coins",
+              current_.game + 1, name(ending), score.distance, score.points(), score.multiplier,
+              current_.coins);
 }
 
 std::string_view name(Phase phase) noexcept {

@@ -18,9 +18,9 @@ export const LOT = [
     intensity: "calm",
     reaction: "normal",
     grid: `
-      +1.2  .A .A ..   ← deux mâts : sauter, ou aller à droite
-      +1.2  .. .h ..   ← la charge : sauter, ou changer de couloir
-      +0.9  ## .. ##   ← la porte
+      +1.2  .A  .Ao ..   ← deux mâts : sauter (les pièces), ou aller à droite
+      +1.2  ..  .ho ..   ← la charge : sauter, ou changer de couloir
+      +0.9  ##  ..o ##   ← la porte
     `,
   },
   {
@@ -56,12 +56,12 @@ export const LOT = [
     intensity: "calm",
     reaction: "normal",
     grid: `
-      +1.2  == =A ==   ← un mât sur le toit du centre
-      +0.6  == == ==   ← les toits voisins commencent : rester au centre
-      +0.5  .. == ..
-      +0.5  .. 3. ..
-      +0.5  .. 2. ..
-      +1.0  .. 1. ..   ← l'escalier au centre
+      +1.2  == =Ao ==   ← un mât sur le toit du centre : le sauter (les pièces)
+      +0.6  == ==o ==   ← les toits voisins commencent : rester au centre
+      +0.5  .. ==o ..
+      +0.5  .. 3.o ..
+      +0.5  .. 2.o ..
+      +1.0  .. 1.o ..   ← l'escalier au centre, et ses pièces
     `,
   },
   {
@@ -72,8 +72,8 @@ export const LOT = [
     intensity: "calm",
     reaction: "wide",
     grid: `
-      +1.4  == .. ..   ← sur le toit de gauche, ou en bas
-      +1.0  // .. .h   ← une rampe à gauche, une charge à droite
+      +1.4  ==o .. ..   ← sur le toit de gauche (les pièces), ou en bas
+      +1.0  //o .. .h   ← une rampe à gauche, une charge à droite
     `,
   },
   {
@@ -180,10 +180,10 @@ export const LOT = [
     intensity: "steady",
     reaction: "normal",
     grid: `
-      +1.2  == .. ..
-      +1.0  == .A ##   ← sauter le mât, ou être déjà sur le toit
-      +0.6  == .. ..   ← le toit de gauche commence : depuis le mât, sauter dessus
-      +1.0  .A .h ..   ← la charge au centre ; un mât à gauche : s'y poser (l'appui)
+      +1.2  ==o .. ..
+      +1.0  ==o .A ##   ← sauter le mât, ou être déjà sur le toit (les pièces : la route bonus)
+      +0.6  ==o .. ..   ← le toit de gauche commence : depuis le mât, sauter dessus
+      +1.0  .A  .h ..   ← la charge au centre ; un mât à gauche : s'y poser (l'appui)
     `,
   },
   {
@@ -194,10 +194,10 @@ export const LOT = [
     intensity: "steady",
     reaction: "normal",
     grid: `
-      +1.0  == == ..
-      +1.2  =A == ..   ← sur les toits : un mât à gauche
-      +0.6  == == ..   ← les toits G et C commencent : depuis le mât, sauter dessus
-      +1.0  .. .A ..   ← un mât au centre : s'y poser (l'appui), ou passer à droite
+      +1.0  == ==o ..
+      +1.2  =A ==o ..   ← sur les toits : un mât à gauche (les pièces au centre : la route bonus)
+      +0.6  == ==o ..   ← les toits G et C commencent : depuis le mât, sauter dessus
+      +1.0  .. .A  ..   ← un mât au centre : s'y poser (l'appui), ou passer à droite
     `,
   },
   {

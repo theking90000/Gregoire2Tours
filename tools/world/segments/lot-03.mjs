@@ -16,10 +16,10 @@ export const LOT = [
     reaction: "normal",
     variants: ["mirror"],
     grid: `
-      +1.6  .S .S .S   ← échafaudage haut sur toute la largeur : se baisser
-      +1.6  .s .s .s   ← échafaudage bas sur toute la largeur : sauter
-      +1.5  .. .. .S   ← échafaudage haut à droite : se baisser, ou à côté
-      +1.4  .s .s ..   ← échafaudage bas sur deux couloirs : sauter, ou à droite
+      +1.6  .S .So .S   ← échafaudage haut sur toute la largeur : se baisser (les pièces dessous)
+      +1.6  .s .so .s   ← échafaudage bas sur toute la largeur : sauter (les pièces en arc)
+      +1.5  .. ..o .S   ← échafaudage haut à droite : se baisser, ou à côté
+      +1.4  .s .so ..   ← échafaudage bas sur deux couloirs : sauter, ou à droite
     `,
   },
   {

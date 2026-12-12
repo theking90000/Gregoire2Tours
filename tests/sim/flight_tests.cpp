@@ -245,6 +245,32 @@ TEST_CASE("flight: up jumps along an arc: up fast, over the top without stopping
     }
 }
 
+TEST_CASE("flight: jump_lift is the arc the flight flies (C11: the coins' arcs)") {
+    sim::Flight flight = sim::Flight::start(kSettings);
+    REQUIRE(flight.apply(Command::Up, kSettings));
+    f32 time = 0.0f;
+    while (time < kSettings.jump_time() - 0.02f) {
+        flight.advance(kStep, kSettings);
+        time += static_cast<f32>(kStep);
+        CAPTURE(time);
+        CHECK(flight.y - kGround == doctest::Approx(kSettings.jump_lift(time)).epsilon(0.01));
+    }
+    CHECK(kSettings.jump_lift(kSettings.jump_rise_time) == doctest::Approx(kJump));
+    CHECK(kSettings.jump_lift(-0.1f) == 0.0f);
+    CHECK(kSettings.jump_lift(kSettings.jump_time() + 0.1f) == 0.0f);
+}
+
+TEST_CASE("flight: a flight may start in any lane, riding its surface") {
+    const sim::Flight flight = sim::Flight::start(kSettings, 1100.0, kRamps, 0.0, 1);
+    const sim::Flight roof   = sim::Flight::start(kSettings, 400.0, kRamps, 0.0, 0);
+    CHECK(flight.lane == 1);
+    CHECK(roof.lane == 0);
+    CHECK(roof.from_lane == 0);
+    CHECK(roof.x == lane_x(0));
+    CHECK(roof.y == kRoof);
+    CHECK(sim::Flight::start(kSettings, 0.0, kRamps, 0.0, 7).lane == 2); // clamped
+}
+
 TEST_CASE("flight: no jumping in mid-air") {
     sim::Flight flight = sim::Flight::start(kSettings);
     REQUIRE(flight.apply(Command::Up, kSettings));

@@ -163,6 +163,62 @@ Validées par l'utilisateur le 2026-12-12.
   pièces ») : pour les captures. Bouton « Vue des pièces » (tout près, à droite : les
   premières pièces en gros plan, l'arc au loin), aussi par `#coins` dans l'adresse. Le panneau compte les pièces de
   la ligne et de l'arc.
+- **Pièces dans le monde** (T2, `game/world/include/g2t/world/coins.hpp`,
+  `world.hpp`, `src/world.cpp`) :
+  - `CoinPath` (`Line`, `Arc`, `Under`), `Coin` (`centre` : là où passe le centre de
+    l'avion pour la prendre ; le modèle se dessine 4 m plus bas, `path`, `lane`),
+    `CoinRoute` (une forme sur une case : `path`, `lane`, `row`, `from`, `to`, `time`
+    prévu depuis le début du bloc), `CoinSettings` (`WorldSettings::coins` :
+    `spacing` 20 m, `clearance` 0,7 s, `under_reach` 25 m), `CoinRef` (`block` = rang,
+    `index` dans le bloc).
+  - Placées avec leur bloc, en mémoire fixe : `kMaxBlockCoins` (192),
+    `kMaxBlockCoinRoutes` ; `Block::placed_coins()`, `coin_routes()`, `dropped_coins`
+    (pièces qui ne tiennent pas : un problème pour `world-check`). Les pièces de la
+    **dernière rangée** d'un bloc sont placées quand le bloc suivant l'est (elles
+    dépendent de ce qui vient après). Une grille fixe le long du bloc
+    (`block.start + k × spacing`) : plusieurs cases qui se suivent font une seule
+    file au même pas.
+  - Formes (`World::lay_out_lane_coins`, aide `LaneMoves`) : ligne à hauteur de vol
+    qui suit le sol ; arc = `y` du sol de départ + `FlightSettings::jump_lift(t)`
+    (nouveau : la vraie courbe du saut), décollage tel que le **milieu** du saut soit
+    au-dessus du milieu de l'obstacle ; ligne basse à `−duck_depth` de l'instant où
+    l'avion est baissé jusqu'à ce qu'il soit remonté (`duck_up_time`) à
+    `under_reach` derrière l'obstacle. Une ligne s'arrête `clearance` avant la
+    manœuvre suivante du couloir (dans le bloc suivant aussi), ou rejoint son arc /
+    sa ligne basse si cette case a aussi des pièces ; jamais vers une tour ni la face
+    d'un toit ; pas d'arc ni de ligne basse si l'avion est encore en l'air (chute
+    d'un toit, saut précédent) ou s'il le serait encore à la manœuvre suivante.
+    `##o` refusé par le lecteur des tronçons.
+  - `World::for_each_coin(from, to, visit)`, `World::coin(CoinRef)` (nul si le bloc
+    est recyclé). Même seed, mêmes pièces (test).
+  - `TakenCoins` (dans l'état de partie) : un bitset par bloc de l'anneau (rang
+    noté : un bloc recyclé repart vide), et les 32 dernières prises avec leur
+    instant (`for_each_recent`, pour l'animation de T4) ; `contains`, `take`,
+    `clear`. Trivialement copiable.
+- **Validateur** (T2, `g2t/world/feasibility.hpp`) : `check_coins(world, until,
+  capture, settings)` copie chaque file (les formes qui se suivent dans un couloir
+  d'un bloc), puis la vole par le vrai vol seul dans son couloir (`Flight::start(…,
+  lane)`, nouveau) : saut au pied d'un arc, baissé avant une ligne basse. Problème si
+  l'avion touche quelque chose (mêmes règles et marge que la recherche, classe
+  `Surroundings` partagée) jusqu'à `clearance` après une ligne (juste la dernière
+  pièce après un arc ou une ligne basse : ce qui suit est au tronçon), ou s'il manque
+  une pièce avec le volume de capture. `CheckSettings::coins` (le volume) fait
+  vérifier les pièces par `check_segments`. `world-check` : chaque tronçon aux deux
+  vitesses et chaque seed (problèmes = `BLOCKED`), nombres `coins` et `coinRuns` dans
+  le rapport, position de chaque pièce dans `layout.coins` (`[x, y, z, forme]`).
+- **Tronçons** (T2) : pièces dans `gate-carrier` (couloir du saut), `stairs-roofs`,
+  `breather-ramp`, `high-step` et `foothold-roofs` (le toit bonus de l'appui),
+  `skybridge-trial` et `scaffold-trial` (sous et au-dessus), `ramp-trial`,
+  `twin-stairs`. Règle d'écriture : `docs/GUIDE-TRONCONS.md` §2 et §4 (règle 11).
+- **Ramassage** (T3, `g2t/rules/game.hpp`) : `CoinRules` (`RulesSettings::coins` :
+  `capture`, boîte autour du centre de l'avion, ±14 m en x, ±12 m en y, −24 à +26 m
+  en z ; `value` 1) ; `coin_pickup(state, settings)` → `CoinPickup` (volume et
+  valeur du moment) : **le point d'extension de C25** (l'aimant agrandira le volume,
+  le ×2 doublera la valeur). `Game::collect` (fin de `fly`, en vol seulement : rien
+  pendant un crash ni la capture) balaie le volume du pas précédent au pas courant
+  (`sweep`) ; `GameState::coins` (compteur séparé du score), `GameState::taken`
+  (`TakenCoins`) ; remis à zéro avec la partie. Le journal de fin de partie ajoute
+  « N coins ».
 
 ## Tâches
 
@@ -171,7 +227,7 @@ Validées par l'utilisateur le 2026-12-12.
   avec le décor. *(critère : visible dans la galerie ; captures)*
 - ⏸ Pause : validation du modèle par l'utilisateur. **Validé le 2026-12-12** (pièce
   dorée cartoon, étoile, 8 m, une tous les 20 m).
-- [ ] T2 — **Pièces dans le monde** : lignes et arcs tirés des cases `o`
+- [x] T2 — **Pièces dans le monde** : lignes et arcs tirés des cases `o`
   (décision 2), recyclés avec les blocs ; `world-check` vérifie qu'elles sont
   attrapables et les montre dans son rapport ; pièces ajoutées aux tronçons existants
   (respirations, routes bonus) avec la règle d'écriture dans `GUIDE-TRONCONS.md`.
@@ -273,3 +329,19 @@ Validées par l'utilisateur le 2026-12-12.
   **Reste** : décision 9 (catégorie `pickup`) à confirmer, puis T2.
 - 2026-12-12 — **T2 commencée** : décision 9 appliquée (catégorie `pickup` dans le jeu,
   `LIMITS.pickup`, `pickup.coin` en `pickup`).
+- 2026-12-12 — **T2 faite** : pièces placées avec les blocs (lignes, arcs sur le vrai
+  saut, lignes basses), recyclées avec eux, mêmes pièces pour une même seed ;
+  validateur `check_coins` branché sur `world-check` (tronçons, seeds) ; pièces
+  ajoutées à neuf tronçons (respirations, routes bonus) ; règle dans
+  `GUIDE-TRONCONS.md`. `just world-check` : 0 bloqué, **489 459 pièces en 13 836
+  files** sur 2 000 seeds, toutes attrapables. Le code du ramassage (T3) est déjà là,
+  le validateur s'en sert pour son volume de capture. **Pièges rencontrés** : la
+  dernière rangée d'un bloc ne peut placer ses pièces qu'une fois le bloc suivant
+  connu (sinon la ligne se coupait au bout du bloc) ; un seul `World::advance` ne
+  place pas plus de 12 blocs (taille de l'anneau) : le validateur avance par pas ;
+  un arc dont le sommet est au-dessus de l'obstacle fait toucher sa queue (la descente
+  est plus longue que la montée) : c'est le **milieu** du saut qui est au-dessus ;
+  après un arc ou une ligne basse, ce qui suit appartient au tronçon (le validateur
+  ne vole plus que jusqu'à la dernière pièce). **À noter** : les pièces des toits
+  bonus de `high-step` et `foothold-roofs` sont vérifiées depuis le toit (l'appui
+  lui-même reste trop précis pour le validateur, §10 du guide).

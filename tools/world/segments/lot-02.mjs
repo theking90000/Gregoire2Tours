@@ -15,9 +15,9 @@ export const LOT = [
     reaction: "normal",
     variants: ["mirror"],
     grid: `
-      +1.6  .P .P .P   ← toute la largeur : se baisser
-      +1.5  .. .. .P   ← une passerelle à droite (ou une enseigne, une nacelle) : se baisser, ou à côté
-      +1.3  .P .P ..   ← deux couloirs depuis la gauche : se baisser, ou à droite
+      +1.6  .P .Po .P   ← toute la largeur : se baisser (les pièces dessous)
+      +1.5  .. ..o .P   ← une passerelle à droite (ou une enseigne, une nacelle) : se baisser, ou à côté
+      +1.3  .P .Po ..   ← deux couloirs depuis la gauche : se baisser, ou à droite
     `,
   },
   {

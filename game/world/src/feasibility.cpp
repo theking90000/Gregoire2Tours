@@ -1,5 +1,6 @@
 #include <g2t/core/fixed_step.hpp>
 #include <g2t/core/math/box.hpp>
+#include <g2t/core/math/sweep.hpp>
 #include <g2t/core/random.hpp>
 #include <g2t/sim/simulation.hpp>
 #include <g2t/world/feasibility.hpp>
@@ -118,10 +119,118 @@ struct Near {
     return "?";
 }
 
+// The world around the plane at one step, as the validator sees it: the
+// obstacles' boxes grown by the margin, each over the whole width of the
+// lanes it is in, and the raised surfaces' fronts and flanks (the
+// simulation's rules). Shared by the search and the coins' check.
+class Surroundings {
+public:
+    Surroundings(World& world, const CheckSettings& settings)
+        : world_(&world), settings_(&settings), flight_(&world.flight()) {}
+
+    // Looks around a plane flying from `before` to `after` (z) this step;
+    // returns whether its centre crossed a row of a block.
+    bool look(f64 before, f64 after) {
+        const Box& plane = settings_->collision.plane_box;
+        const f64  from  = before + static_cast<f64>(plane.min.z) - 1.0;
+        const f64  to    = after + static_cast<f64>(plane.max.z) + 1.0;
+        std::array<sim::Obstacle, sim::kMaxNearObstacles> obstacles{};
+        const usize count             = world_->gather(from, to, 0.0, obstacles);
+        near_.count                   = 0;
+        const sim::ShapeTable& shapes = world_->shapes();
+        for (const sim::Obstacle& obstacle : std::span(obstacles).first(count)) {
+            const Vec3 at{
+                static_cast<f32>(obstacle.position.x),
+                static_cast<f32>(obstacle.position.y),
+                static_cast<f32>(obstacle.position.z - after),
+            };
+            for (const Box& shape : shapes.boxes(obstacle.shape)) {
+                const Box box = quarter_turned(shape, static_cast<u32>(obstacle.turn));
+                near_.boxes.at(near_.count) = whole_cells(
+                    inflated(translated(box, at), Vec3{1.0f, 1.0f, 1.0f} * settings_->margin));
+                near_.ids.at(near_.count) = obstacle.id;
+                near_.count += 1;
+            }
+        }
+        for (i32 lane = 0; lane < sim::kLaneCount; ++lane) {
+            f32 highest = 0.0f;
+            f32 flank   = 0.0f;
+            for (const f64 z : {
+                     before + static_cast<f64>(plane.min.z),
+                     after,
+                     after + static_cast<f64>(plane.max.z),
+                 }) {
+                highest = std::max(highest, world_->surface(lane, z));
+                flank   = std::max(flank, world_->flank(lane, z));
+            }
+            near_.highest.at(static_cast<usize>(lane)) = highest;
+            near_.flank.at(static_cast<usize>(lane))   = flank;
+        }
+        const Block* block = world_->block_at(after);
+        return block != nullptr && block->z(block->row_at(after)) > before;
+    }
+
+    // What the plane, moving from `was` to `now` (at the `after` of the
+    // last look), touches: an obstacle, or a raised surface's front or
+    // flank (the simulation's rule).
+    [[nodiscard]] Hit touch(const sim::Flight& was, const sim::Flight& now) const noexcept {
+        const Box& plane = settings_->collision.plane_box;
+        const auto back  = static_cast<f32>(was.distance - now.distance);
+        const Box  swept = enclose(translated(plane, {was.x, was.y, back}),
+                                   translated(plane, {now.x, now.y, 0.0f}));
+        for (usize i = 0; i < near_.count; ++i) {
+            if (overlaps(swept, near_.boxes.at(i))) {
+                return {.any = true, .obstacle = near_.ids.at(i), .roof = false};
+            }
+        }
+        const f32 tolerance = settings_->collision.step_tolerance;
+        const f32 belly     = std::min(was.y, now.y) + plane.min.y + tolerance;
+        const u8  lanes     = sim::lane_mask(swept.min.x, swept.max.x, flight_->lanes);
+        // The simulation's rule: beside its lane, a ramp's or a stair's
+        // sides are walls for a plane off a lower surface.
+        const auto own = static_cast<usize>(was.lane_under(*flight_));
+        for (i32 l = 0; l < sim::kLaneCount; ++l) {
+            const auto at  = static_cast<usize>(l);
+            f32        top = near_.highest.at(at);
+            if (at != own && top > near_.highest.at(own) + tolerance) {
+                top = std::max(top, near_.flank.at(at));
+            }
+            if ((lanes & (1u << static_cast<u32>(l))) != 0 && top > belly) {
+                return {.any = true, .obstacle = {}, .roof = true};
+            }
+        }
+        return {};
+    }
+
+private:
+    // An obstacle blocks the whole width of each lane it would hit a plane
+    // flying in (its cell, A3): a way through never threads between two
+    // obstacles in the middle of a lane change.
+    [[nodiscard]] Box whole_cells(Box box) const noexcept {
+        const Box& plane = settings_->collision.plane_box;
+        const f32  half  = 0.5f * flight_->lanes.lane_spacing;
+        Box        wide  = box;
+        for (i32 lane = 0; lane < sim::kLaneCount; ++lane) {
+            const f32 centre = sim::lane_x(lane, flight_->lanes);
+            if (box.max.x > centre + plane.min.x && box.min.x < centre + plane.max.x) {
+                wide.min.x = std::min(wide.min.x, centre - half);
+                wide.max.x = std::max(wide.max.x, centre + half);
+            }
+        }
+        return wide;
+    }
+
+    World*                     world_; // not owned
+    const CheckSettings*       settings_;
+    const sim::FlightSettings* flight_;
+    Near                       near_;
+};
+
 class Search {
 public:
     Search(World& world, f64 until, const CheckSettings& settings)
-        : world_(&world), until_(until), settings_(settings), flight_(world.flight()) {
+        : world_(&world), until_(until), settings_(settings), flight_(world.flight()),
+          around_(world, settings_) {
         frontier_.reserve(settings.max_states * (kMoveCount + 1));
         next_.reserve(settings.max_states * (kMoveCount + 1));
         order_.reserve(settings.max_states * (kMoveCount + 1));
@@ -163,7 +272,7 @@ private:
             // The distance after this step is every state's.
             sim::Flight probe = frontier_.front().flight;
             probe.advance(kStep, flight_, *world_);
-            look_around(before, probe.distance);
+            crossed_row_ = around_.look(before, probe.distance);
         }
         if (settings_.notice && crossed_row_) {
             // A row passed: the next one is what the player now looks at,
@@ -203,7 +312,8 @@ private:
         const sim::Environment environment = world_->environment();
         const sim::Overhead    overhead(environment, settings_.collision, 0.0);
         state.flight.advance(kStep, flight_, *world_, 1.0f, overhead);
-        if (touches(was, state.flight)) {
+        if (const Hit hit = around_.touch(was, state.flight); hit.any) {
+            hits_.at(static_cast<usize>(state.flight.lane_under(flight_))) = hit;
             return;
         }
         if (state.flight.floor_y >= flight_.lanes.upper_height - 1.0f) {
@@ -227,105 +337,6 @@ private:
         }
         const f32 seconds = world_->settings().reaction_time(reaction);
         return static_cast<u32>(std::ceil((static_cast<f64>(seconds) / kStep) - 1e-6));
-    }
-
-    // The obstacles' boxes near the plane, grown by the margin, z relative
-    // to the plane after the step; the highest surface along it, by lane.
-    void look_around(f64 before, f64 after) {
-        const Box& plane = settings_.collision.plane_box;
-        const f64  from  = before + static_cast<f64>(plane.min.z) - 1.0;
-        const f64  to    = after + static_cast<f64>(plane.max.z) + 1.0;
-        std::array<sim::Obstacle, sim::kMaxNearObstacles> obstacles{};
-        const usize count             = world_->gather(from, to, 0.0, obstacles);
-        near_.count                   = 0;
-        const sim::ShapeTable& shapes = world_->shapes();
-        for (const sim::Obstacle& obstacle : std::span(obstacles).first(count)) {
-            const Vec3 at{
-                static_cast<f32>(obstacle.position.x),
-                static_cast<f32>(obstacle.position.y),
-                static_cast<f32>(obstacle.position.z - after),
-            };
-            for (const Box& shape : shapes.boxes(obstacle.shape)) {
-                const Box box = quarter_turned(shape, static_cast<u32>(obstacle.turn));
-                near_.boxes.at(near_.count) = whole_cells(
-                    inflated(translated(box, at), Vec3{1.0f, 1.0f, 1.0f} * settings_.margin));
-                near_.ids.at(near_.count) = obstacle.id;
-                near_.count += 1;
-            }
-        }
-        for (i32 lane = 0; lane < sim::kLaneCount; ++lane) {
-            f32 highest = 0.0f;
-            f32 flank   = 0.0f;
-            for (const f64 z : {
-                     before + static_cast<f64>(plane.min.z),
-                     after,
-                     after + static_cast<f64>(plane.max.z),
-                 }) {
-                highest = std::max(highest, world_->surface(lane, z));
-                flank   = std::max(flank, world_->flank(lane, z));
-            }
-            near_.highest.at(static_cast<usize>(lane)) = highest;
-            near_.flank.at(static_cast<usize>(lane))   = flank;
-        }
-        // A row crossed by the plane's centre this step: routes are told
-        // apart by the lane they took there.
-        crossed_row_       = false;
-        const Block* block = world_->block_at(after);
-        if (block != nullptr) {
-            const usize row = block->row_at(after);
-            crossed_row_    = block->z(row) > before;
-        }
-    }
-
-    // An obstacle blocks the whole width of each lane it would hit a plane
-    // flying in (its cell, A3): a way through never threads between two
-    // obstacles in the middle of a lane change.
-    [[nodiscard]] Box whole_cells(Box box) const noexcept {
-        const Box& plane = settings_.collision.plane_box;
-        const f32  half  = 0.5f * flight_.lanes.lane_spacing;
-        Box        wide  = box;
-        for (i32 lane = 0; lane < sim::kLaneCount; ++lane) {
-            const f32 centre = sim::lane_x(lane, flight_.lanes);
-            if (box.max.x > centre + plane.min.x && box.min.x < centre + plane.max.x) {
-                wide.min.x = std::min(wide.min.x, centre - half);
-                wide.max.x = std::max(wide.max.x, centre + half);
-            }
-        }
-        return wide;
-    }
-
-    // Whether the plane, moving from `was` to `now`, touches an obstacle
-    // or a raised surface's front or flank (the simulation's rule).
-    bool touches(const sim::Flight& was, const sim::Flight& now) {
-        const Box& plane = settings_.collision.plane_box;
-        const auto back  = static_cast<f32>(was.distance - now.distance);
-        const Box  swept = enclose(translated(plane, {was.x, was.y, back}),
-                                   translated(plane, {now.x, now.y, 0.0f}));
-        const auto lane  = static_cast<usize>(now.lane_under(flight_));
-        for (usize i = 0; i < near_.count; ++i) {
-            if (overlaps(swept, near_.boxes.at(i))) {
-                hits_.at(lane) = {.any = true, .obstacle = near_.ids.at(i), .roof = false};
-                return true;
-            }
-        }
-        const f32 tolerance = settings_.collision.step_tolerance;
-        const f32 belly     = std::min(was.y, now.y) + plane.min.y + tolerance;
-        const u8  lanes     = sim::lane_mask(swept.min.x, swept.max.x, flight_.lanes);
-        // The simulation's rule: beside its lane, a ramp's or a stair's
-        // sides are walls for a plane off a lower surface.
-        const auto own = static_cast<usize>(was.lane_under(flight_));
-        for (i32 l = 0; l < sim::kLaneCount; ++l) {
-            const auto at  = static_cast<usize>(l);
-            f32        top = near_.highest.at(at);
-            if (at != own && top > near_.highest.at(own) + tolerance) {
-                top = std::max(top, near_.flank.at(at));
-            }
-            if ((lanes & (1u << static_cast<u32>(l))) != 0 && top > belly) {
-                hits_.at(lane) = {.any = true, .obstacle = {}, .roof = true};
-                return true;
-            }
-        }
-        return false;
     }
 
     // Merges alike states (the one free to decide first stays), keeps the
@@ -485,7 +496,7 @@ private:
     std::vector<u32>                 order_;
     std::vector<u32>                 ranks_;
     std::vector<Node>                log_;
-    Near                             near_;
+    Surroundings                     around_;
     bool                             crossed_row_ = false;
     std::array<Hit, sim::kLaneCount> hits_{};
     usize                            most_   = 1;
@@ -581,12 +592,289 @@ SegmentCheck check_segments(const SegmentLibrary& library, const sim::ShapeTable
         .replay_problem = {},
         .trail          = {},
         .until          = until,
+        .coins          = {},
     };
     if (check.result.feasible) {
         check.replay_problem =
             replay(world, check.result.path, until, settings.collision, &check.trail);
     }
+    if (settings.coins) {
+        check.coins = check_coins(world, until, *settings.coins, settings);
+    }
     return check;
+}
+
+namespace {
+
+// A run of coins: the routes that follow on in a lane of a block, and their
+// coins, copied (the ring moves on while they are flown).
+struct CoinRun {
+    i32                    segment       = kNoSegment;
+    u8                     junction_rows = 0;
+    std::vector<CoinRoute> routes;
+    std::vector<Coin>      coins;
+};
+
+[[nodiscard]] std::string_view name(CoinPath path) noexcept {
+    switch (path) {
+    case CoinPath::Line: return "line";
+    case CoinPath::Arc: return "arc";
+    case CoinPath::Under: return "low line";
+    }
+    return "?";
+}
+
+// The runs of a block's coins.
+void add_runs(const Block& block, f64 spacing, std::vector<CoinRun>& runs) {
+    for (u8 lane = 0; std::cmp_less(lane, sim::kLaneCount); ++lane) {
+        std::vector<CoinRoute> routes;
+        for (const CoinRoute& route : block.coin_routes()) {
+            if (route.lane == lane) {
+                routes.push_back(route);
+            }
+        }
+        std::ranges::sort(routes, {}, &CoinRoute::from);
+        for (const CoinRoute& route : routes) {
+            if (runs.empty() || runs.back().routes.front().lane != lane ||
+                runs.back().segment != block.segment ||
+                route.from > runs.back().routes.back().to + (1.5 * spacing)) {
+                runs.push_back({
+                    .segment       = block.segment,
+                    .junction_rows = block.junction_rows,
+                    .routes        = {},
+                    .coins         = {},
+                });
+            }
+            runs.back().routes.push_back(route);
+        }
+    }
+    for (CoinRun& run : runs) {
+        if (!run.coins.empty()) {
+            continue;
+        }
+        const CoinRoute& first = run.routes.front();
+        const f64        to    = run.routes.back().to;
+        for (const Coin& coin : block.placed_coins()) {
+            if (coin.lane == first.lane && coin.centre.z >= first.from - 0.5 &&
+                coin.centre.z <= to + 0.5) {
+                run.coins.push_back(coin);
+            }
+        }
+    }
+}
+
+// Writes the problems of a coin check: where, in the author's terms.
+class CoinReport {
+public:
+    CoinReport(const World& world, CoinCheck& result) noexcept : world_(&world), result_(&result) {}
+
+    void add(const CoinRun& run, const CoinRoute& route, f64 z, std::string_view what) const {
+        const i32   row   = static_cast<i32>(route.row) - run.junction_rows + 1;
+        std::string where = "a junction";
+        if (run.segment != kNoSegment) {
+            where = std::format("\"{}\": row {}",
+                                world_->library()[static_cast<SegmentIndex>(run.segment)].id, row);
+        }
+        result_->problems.push_back({
+            .segment = run.segment,
+            .row     = row,
+            .lane    = route.lane,
+            .z       = z,
+            .reason  = std::format("{}, lane {}: coins at {:.0f} m: {}", where,
+                                   lane_letter(route.lane), z - world_->start_distance(), what),
+        });
+    }
+
+private:
+    const World* world_;
+    CoinCheck*   result_;
+};
+
+// Every block of `world` up to `until` once, its runs copied, sorted along z.
+[[nodiscard]] std::vector<CoinRun> coin_runs(World& world, f64 until, const CoinReport& report,
+                                             CoinCheck& result) {
+    const auto           spacing = static_cast<f64>(world.settings().coins.spacing);
+    std::vector<CoinRun> runs;
+    world.restart();
+    u64       next_rank = 0;
+    const int steps     = static_cast<int>(std::ceil((until - world.start_distance()) / 400.0)) + 2;
+    for (int k = 0; k <= steps; ++k) {
+        world.advance(world.start_distance() + (400.0 * k));
+        // A block once the next one is placed: its last row's coins wait for it.
+        u64 newest = 0;
+        world.for_each_block([&](const Block& block) { newest = block.rank; });
+        world.for_each_block([&](const Block& block) {
+            if (block.rank < next_rank || block.rank == newest || block.start > until) {
+                return;
+            }
+            next_rank = block.rank + 1;
+            result.coins += block.coin_count;
+            result.routes += block.route_count;
+            add_runs(block, spacing, runs);
+            if (block.dropped_coins > 0) {
+                const CoinRun run{
+                    .segment       = block.segment,
+                    .junction_rows = block.junction_rows,
+                    .routes        = {},
+                    .coins         = {},
+                };
+                const CoinRoute last =
+                    block.route_count > 0 ? block.routes.at(block.route_count - 1) : CoinRoute{};
+                report.add(
+                    run, last, block.start,
+                    std::format("{} coins or routes do not fit in a block", block.dropped_coins));
+            }
+        });
+    }
+    std::ranges::stable_sort(runs, {}, [](const CoinRun& run) { return run.routes.front().from; });
+    return runs;
+}
+
+// Flies the runs of coins one after the other along z (the world only
+// moves forwards), each by the real flight alone in its lane.
+class CoinPilot {
+public:
+    CoinPilot(World& world, const Box& capture, const CheckSettings& settings,
+              const CoinReport& report) noexcept
+        : world_(&world), flight_(&world.flight()), capture_(capture), report_(&report),
+          around_(world, settings), environment_(world.environment()),
+          overhead_(environment_, settings.collision, 0.0), reached_(world.start_distance()) {}
+
+    // `next`: where the next run starts (the world is not moved past it).
+    void fly(const CoinRun& run, f64 next) {
+        const CoinRoute& first = run.routes.front();
+        const f32        speed = flight_->speed_at(world_->start_time() + first.time);
+        // From its first coin, riding; a little before for a low line, to
+        // duck in time.
+        const Seconds lead  = first.path == CoinPath::Under
+                                  ? static_cast<Seconds>(flight_->duck_down_time) + kStep
+                                  : 0.0;
+        const f64     start = first.from - (static_cast<f64>(speed) * lead);
+        catch_up(start);
+        sim::Flight plane = sim::Flight::start(
+            *flight_, start, *world_, world_->start_time() + first.time - lead, first.lane);
+        // Past its last coin: by the clearance after a line (nothing to
+        // avoid just after it: the plane rides on), just enough to take it
+        // after an arc or a low line (they end with their manoeuvre, what
+        // comes next is the segment's, not the coins').
+        const CoinRoute& last = run.routes.back();
+        const f64 end = last.path == CoinPath::Line
+                            ? last.to + static_cast<f64>(world_->settings().coins.clearance * speed)
+                            : last.to + static_cast<f64>(-capture_.min.z + (speed * kStep));
+        taken_.assign(run.coins.size(), false);
+        missed_by_.assign(run.coins.size(), 0.0f);
+        usize cued = 0; // the routes acted on
+        while (plane.distance < end) {
+            cued     = act(run, cued, plane);
+            reached_ = std::min(plane.distance, next);
+            world_->advance(reached_);
+            const sim::Flight was = plane;
+            plane.advance(kStep, *flight_, *world_, 1.0f, overhead_);
+            around_.look(was.distance, plane.distance);
+            if (const Hit hit = around_.touch(was, plane); hit.any) {
+                const CoinRoute& route = run.routes[cued > 0 ? cued - 1 : 0];
+                report_->add(run, route, route.from,
+                             std::format("its {} leads into a {} at {:.0f} m", name(route.path),
+                                         thing(hit), plane.distance - world_->start_distance()));
+                return;
+            }
+            take(run, was, plane);
+        }
+        for (usize i = 0; i < run.coins.size(); ++i) {
+            if (!taken_[i]) {
+                const Coin& coin = run.coins[i];
+                report_->add(run, first, coin.centre.z,
+                             std::format("a coin of its {} is out of reach ({:.1f} m {} the plane)",
+                                         name(coin.path), std::fabs(missed_by_[i]),
+                                         missed_by_[i] > 0.0f ? "over" : "under"));
+                return;
+            }
+        }
+    }
+
+private:
+    // By steps: one advance places no more blocks than its ring holds.
+    void catch_up(f64 distance) {
+        constexpr f64 kStepAhead = 200.0; // less than any block
+        while (reached_ + kStepAhead < distance) {
+            reached_ += kStepAhead;
+            world_->advance(reached_);
+        }
+        reached_ = distance;
+        world_->advance(reached_);
+    }
+
+    // The commands of the routes the plane has come to: up at an arc's
+    // take-off, down before a low line. Returns the routes acted on.
+    usize act(const CoinRun& run, usize cued, sim::Flight& plane) const {
+        for (; cued < run.routes.size(); ++cued) {
+            const CoinRoute& route = run.routes[cued];
+            const f64        cue =
+                route.path == CoinPath::Under
+                    ? route.from - static_cast<f64>(plane.speed * flight_->duck_down_time)
+                    : route.from;
+            if (plane.distance + (0.5 * static_cast<f64>(plane.speed) * kStep) < cue) {
+                break;
+            }
+            if (route.path == CoinPath::Arc) {
+                plane.apply(sim::Command::Up, *flight_);
+            } else if (route.path == CoinPath::Under) {
+                plane.apply(sim::Command::Down, *flight_);
+            }
+        }
+        return cued;
+    }
+
+    // The coins the capture volume sweeps over from `was` to `now`.
+    void take(const CoinRun& run, const sim::Flight& was, const sim::Flight& now) {
+        const Vec3d from   = was.position();
+        const Vec3  motion = to_vec3(now.position() - from);
+        for (usize i = 0; i < run.coins.size(); ++i) {
+            const Vec3d coin = run.coins[i].centre;
+            const Vec3  at   = to_vec3(coin - from);
+            if (!taken_[i] && sweep(capture_, motion, Box{.min = at, .max = at})) {
+                taken_[i] = true;
+            }
+            if (coin.z >= was.distance && coin.z < now.distance) {
+                missed_by_[i] = static_cast<f32>(coin.y) - now.y;
+            }
+        }
+    }
+
+    [[nodiscard]] std::string thing(const Hit& hit) const {
+        if (hit.roof) {
+            return "roof's front or flank";
+        }
+        const Piece* piece = world_->piece_of(hit.obstacle);
+        return piece != nullptr ? std::string(what(piece->kind)) : "obstacle";
+    }
+
+    World*                     world_;
+    const sim::FlightSettings* flight_;
+    Box                        capture_;
+    const CoinReport*          report_;
+    Surroundings               around_;
+    sim::Environment           environment_;
+    sim::Overhead              overhead_;
+    f64                        reached_;
+    std::vector<bool>          taken_;
+    std::vector<f32>           missed_by_; // the plane's height off each coin
+};
+
+} // namespace
+
+CoinCheck check_coins(World& world, f64 until, const Box& capture, const CheckSettings& settings) {
+    CoinCheck                  result;
+    const CoinReport           report(world, result);
+    const std::vector<CoinRun> runs = coin_runs(world, until, report, result);
+    result.runs                     = runs.size();
+
+    world.restart();
+    CoinPilot pilot(world, capture, settings, report);
+    for (usize r = 0; r < runs.size() && runs[r].routes.front().from < until; ++r) {
+        pilot.fly(runs[r], r + 1 < runs.size() ? runs[r + 1].routes.front().from : until);
+    }
+    return result;
 }
 
 namespace {
@@ -599,13 +887,7 @@ namespace {
 // The plane in lane `from` at `distance`, its lane change settled.
 [[nodiscard]] sim::Flight in_lane(i32 from, f64 distance,
                                   const sim::FlightSettings& flight) noexcept {
-    sim::Flight plane = sim::Flight::start(flight, distance);
-    const f32   x     = sim::lane_x(from, flight.lanes);
-    plane.lane        = from;
-    plane.from_lane   = from;
-    plane.x           = x;
-    plane.sideways    = {.from = x, .to = x};
-    return plane;
+    return sim::Flight::start(flight, distance, sim::kFlatGround, 0.0, from);
 }
 
 // Two rows of a segment, as the world placed them at a constant speed: the
