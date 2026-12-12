@@ -2,8 +2,8 @@
  * Dev server of the model gallery (`just gallery`). A development tool only:
  * never built, never shipped with the game.
  *
- * - Serves the repository's assets/ under /assets/ (catalog.json, models),
- *   uncached, so the page always sees the last generation.
+ * - Serves the repository's assets/ under /assets/ (catalog.json, models,
+ *   ambiances, font atlases), uncached, so the page always sees the last generation.
  * - Watches the asset tools (tools/assets/**.mjs): on a change it runs the
  *   generation (`bun tools/assets/optimize-models.mjs`, what `just assets`
  *   runs) and tells the page; a failure (budget exceeded, bad setting…) is
@@ -27,7 +27,7 @@ const tools = join(repo, "tools/assets");
 const worldTools = join(repo, "tools/world");
 const worldReport = join(repo, "build/world");
 
-const TYPES = { ".json": "application/json", ".glb": "model/gltf-binary" };
+const TYPES = { ".json": "application/json", ".glb": "model/gltf-binary", ".png": "image/png" };
 
 /** Serves `dir` at `/prefix` without caching. */
 function serveDir(server, prefix, dir) {
