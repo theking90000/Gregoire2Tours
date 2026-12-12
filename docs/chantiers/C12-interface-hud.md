@@ -95,7 +95,7 @@ maquette) :
 15. **Texte en deux passes dans le même lot** : contours et ombres de toute la ligne,
     puis les remplissages, pour qu'un contour ne mange pas la lettre voisine.
 
-**Choix faits en T4, à confirmer par l'utilisateur** (en jouant, à la pause ⏸) :
+**Choix faits en T4, validés par l'utilisateur le 2026-12-12** (en jouant, à la pause ⏸) :
 
 16. **En pause, toute touche ou tout toucher reprend, sans rien faire d'autre** : une
     flèche ou un swipe reprend sans bouger l'avion, Espace ne lance rien. P et Échap
@@ -332,7 +332,8 @@ renderer.draw(batch, screen_size_in_points); // dans la passe, après la scène
 - [x] T4 — **HUD et pause** : score, multiplicateur, pièces, bouton pause, pause
   simple, animations, en natif et en web. *(critère : visible dans `just dev` et
   `just web`)*
-- ⏸ Pause : l'utilisateur joue et valide le HUD.
+- ⏸ Pause : l'utilisateur joue et valide le HUD. *(franchie le 2026-12-12 : HUD et
+  choix 16 à 21 validés ; score jugé trop rapide, à régler en T5)*
 - [ ] T5 — **Réglages et guide** : tailles, couleurs et animations ajustés avec
   l'utilisateur ; `docs/GUIDE-INTERFACE.md` (la charte pour C13) ; Interfaces.
 
@@ -398,3 +399,8 @@ renderer.draw(batch, screen_size_in_points); // dans la passe, après la scène
   (`string_view`) sur un tableau membre casse la copie : garder la longueur ;
   `-Wmissing-designated-field-initializers` veut un `{}` par défaut aux membres
   structurés ; jamais cocher une tâche avant que `just check web` passe.
+- 2026-12-12 — **Pause franchie.** L'utilisateur a joué : l'interface lui convient et
+  il valide les choix 16 à 21. Seul retour : le score monte beaucoup trop vite, même à
+  ×1 (aujourd'hui 1 point par mètre, soit 150 à 275 points par seconde). Il demande
+  qu'un « ×1 » affiché vaille en interne une fraction de la distance ; le facteur
+  exact est à fixer avec lui en T5.
