@@ -1,5 +1,6 @@
 #pragma once
 
+#include <g2t/anim/burst.hpp>
 #include <g2t/anim/interpolate.hpp>
 #include <g2t/assets/library.hpp>
 #include <g2t/core/asset_id.hpp>
@@ -58,14 +59,27 @@ inline constexpr AssetId kCoinModel = asset_id("pickup.coin");
 
 // How the coins move (C11, decision 7), computed from the time played and
 // the instant each was taken: no animation state per coin. All turn in
-// phase (a line reads as a way), bobbing a little; a coin taken shrinks and
-// flies to the plane.
+// phase (a line reads as a way), bobbing a little. A coin taken pops: it
+// swells, then shrinks to nothing, while golden sparks burst out of it;
+// the pop rides along with the plane (left where the coin was, it would be
+// behind the camera within a tenth of a second at the top speed).
 struct CoinLook {
-    f32     turns_per_second = 1.0f;
-    f32     bob              = 0.6f; // m, up and down
-    Seconds bob_period       = 1.6;
-    Seconds pickup_time      = 0.25; // to the plane
-    f32     pickup_scale     = 0.3f; // its size on arrival
+    f32                 turns_per_second = 1.0f;
+    f32                 bob              = 0.6f; // m, up and down
+    Seconds             bob_period       = 1.6;
+    f32                 pop_scale        = 1.4f; // at its biggest
+    Seconds             pop_swell        = 0.1;  // to its biggest
+    Seconds             pop_vanish       = 0.12; // then to nothing
+    f32                 ride_along       = 1.0f; // of the plane's speed the pop keeps
+    anim::BurstSettings sparks{
+        .count    = 8,
+        .speed    = 60.0f,
+        .drag     = 8.0f,
+        .lifetime = 0.35f,
+        .size     = 2.2f, // m across, at the start
+        .jitter   = 0.35f,
+        .normal   = {0.0f, 0.0f, 1.0f}, // set towards the camera
+    };
 };
 
 // The crash (C06, provisional until C18's effects): the plane dives nose
@@ -143,7 +157,8 @@ private:
     void add(ModelRef model, Vec3d position, Quat rotation, Vec3d eye, f32 stretch = 1.0f,
              bool emphasized = false, f32 scale = 1.0f) noexcept;
     void add_world(const world::World& world, f64 plane_z, Vec3d eye) noexcept;
-    void add_coins(const world::World& world, Vec3d plane, Seconds time, Vec3d eye) noexcept;
+    void add_coins(const world::World& world, Vec3d plane, f32 speed, Seconds time,
+                   Vec3d eye) noexcept;
     void add_jets(const sim::Simulation& simulation, Seconds time, Vec3d plane, Vec3d eye,
                   const FrameContext& context, f32 dt) noexcept;
 
@@ -173,6 +188,7 @@ private:
     std::optional<u32>     side_bumps_;     // the same against obstacles (C06)
     CrashSettings          crash_settings_;
     CoinLook               coin_look_;
+    ModelRef               spark_; // the sparks' mesh, made here (C11)
 };
 
 } // namespace g2t::view

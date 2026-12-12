@@ -73,10 +73,15 @@ Validées par l'utilisateur le 2026-12-12.
    à avion en relief de 6 m, revue en T1). Nouvelle catégorie `pickup` dans l'atelier
    (avec ses garde-fous, décision 9), rôles de palette dédiés.
 7. **Animation** : toutes les pièces tournent **en phase** (≈ 1 tour/s, une ligne se
-   lit comme un chemin) et flottent un peu ; au ramassage, la pièce rétrécit et file
-   vers l'avion (≈ 0,25 s). Tout est calculé à partir du temps et de l'instant du
-   ramassage (pas d'état d'animation par pièce), en un seul dessin groupé.
-   **Validé par l'utilisateur le 2026-12-12** (essayé dans la vue couloirs).
+   lit comme un chemin) et flottent un peu. Au ramassage, un **pop avec étincelles**
+   (choisi par l'utilisateur le 2026-12-12, après avoir joué : l'envol vers l'avion
+   ne le convainquait pas) : la pièce grossit d'un coup (×1,4 en 0,1 s) puis se
+   réduit à rien (0,12 s), et 8 étincelles dorées partent en étoile autour d'elle,
+   ralentissent et s'éteignent en 0,35 s ; le pop suit l'avion. Tout est calculé à
+   partir du temps et de l'instant du ramassage (pas d'état d'animation par pièce),
+   en un seul dessin groupé pour les pièces et un pour les étincelles.
+   **Validé par l'utilisateur le 2026-12-12** (rotation et flottement essayés dans la
+   vue couloirs).
 8. **Pas de ramassage pendant un crash ni pendant la capture** par les jets ; le mode
    `--invincible` ramasse normalement.
 9. **Catégorie `pickup` reportée à T2** (T1, 2026-12-12) : le lecteur du catalogue du
@@ -225,18 +230,39 @@ Validées par l'utilisateur le 2026-12-12.
   ramasse comme d'habitude, rien pendant le crash ou la capture puis tout à
   nouveau après la relance, même partie rejouée = mêmes pièces, sans allocation.
 - **Affichage** (T4, `g2t/view/scene_view.hpp`) : `kCoinModel` (`pickup.coin`),
-  `CoinLook` (`turns_per_second` 1, `bob` 0,6 m, `bob_period` 1,6 s, `pickup_time`
-  0,25 s, `pickup_scale` 0,3) ; `FrameContext::taken` (les `TakenCoins` de la partie,
-  passés par l'app : la vue ne dépend pas des règles). `SceneView::add_coins` : les
-  pièces non prises de `plane − 150 m` jusqu'au bout du brouillard, **même maillage
-  donc un seul lot instancié** (comme les obstacles), même rotation et même
-  flottement pour toutes (calculés du temps joué, figés par une pause) ; les
-  dernières prises (`TakenCoins::for_each_recent`) filent vers le centre de l'avion
-  en `pickup_time` (`anim::Ease::QuadIn`) en rétrécissant jusqu'à `pickup_scale` ;
-  aucun état par pièce. `SceneView::add` prend une échelle (`gfx::Transform::scale`).
-  Les pièces portent une ombre (comme le reste) et ne prennent pas la lumière de
-  contour pleine des obstacles. Ligne de debug (`--debug`, `?debug=1`) : « coins N »
+  `CoinLook` (`turns_per_second` 1, `bob` 0,6 m, `bob_period` 1,6 s ; pop :
+  `pop_scale` 1,4, `pop_swell` 0,1 s, `pop_vanish` 0,12 s, `ride_along` 1 (part de la
+  vitesse de l'avion que garde le pop), `sparks` : `anim::BurstSettings` 8 étincelles,
+  60 m/s, freinage 8/s, 0,35 s, 2,2 m) ; `FrameContext::taken` (les `TakenCoins` de
+  la partie, passés par l'app : la vue ne dépend pas des règles).
+  `SceneView::add_coins` : les pièces non prises de `plane − 150 m` jusqu'au bout du
+  brouillard, **même maillage donc un seul lot instancié**, même rotation et même
+  flottement pour toutes (calculés du temps joué, figés par une pause). Les dernières
+  prises (`TakenCoins::for_each_recent`) font leur pop là où elles étaient, avancées
+  de `vitesse × temps depuis la prise` (sinon, à 275 m/s, le pop serait derrière la
+  caméra en un dixième de seconde) ; les étincelles en étoile face à la caméra,
+  graine = la pièce (rang du bloc, indice), toutes sur un même maillage : **un seul
+  lot**. Aucun état par pièce. `SceneView::add` prend une échelle
+  (`gfx::Transform::scale`). Ligne de debug (`--debug`, `?debug=1`) : « coins N »
   sous la ligne de l'ambiance ; journal de fin de partie : « …, N coins ».
+- **Étincelles, générique** (`engine/anim/include/g2t/anim/burst.hpp`, pour C18 et
+  C25) : `BurstSettings` (`count`, `speed`, `drag`, `lifetime`, `size`, `jitter`,
+  `normal`), `burst_spark(settings, seed, index, since)` → `Spark {offset, size}` ou
+  rien (avant, après la vie, au-delà du nombre) : position = direction en étoile dans
+  le plan perpendiculaire à `normal` (angle régulier + bruit tiré de `mix64(seed,
+  index)`) × `burst_distance` (vitesse freinée exponentiellement), taille qui décroît
+  en `1 − (t/vie)²`. `BurstRing<Where, N>` : les dernières explosions en mémoire fixe
+  (l'anneau plein oublie la plus ancienne), `for_each_alive(now, lifetime)` ; pour
+  les effets qui n'ont pas d'instant à lire ailleurs (le crash) ; les pièces lisent
+  les `TakenCoins` des règles. Tests `tests/anim/burst_tests.cpp`.
+- **Maillage de l'étincelle** (`scene_view.cpp`, `upload_spark`) : un octaèdre d'1 m,
+  8 triangles, or (#FFE16E), fait dans le code plutôt que dans l'atelier ; toutes ses
+  faces ont la normale vers le haut (elle brille comme une facette au soleil, jamais
+  à l'ombre : le shader éclairé n'a pas de lueur). Lumière de contour pleine
+  (`emphasized`). Pas de mélange additif (pas de pipeline dédié : à voir en C18).
+- **Pièce plate** (046cd7e, autre sous-agent) : 8 × 8 × 1,07 m ; rien dans le code du
+  monde, des règles ni de la vue ne dépendait de l'épaisseur (le centre reste à
+  4 m, le dessin lit `bounds.center.y` du modèle).
 
 ## Tâches
 
@@ -396,3 +422,12 @@ Validées par l'utilisateur le 2026-12-12.
   l'étoile sous le rebord. Liste « Pièces : forme » retirée de la vue couloirs (le
   curseur de diamètre reste). Le volume de capture des règles ne dépend pas du modèle :
   `just test` (world-check compris) vert.
+- 2026-12-12 — **Pause T4 : retour de l'utilisateur** (« c'est good ») et deux
+  changements. Pièce plate (046cd7e, c6be3c1) : rien à adapter. Ramassage remplacé par
+  un **pop avec étincelles** (décision 7) : brique générique `anim::burst_spark` /
+  `BurstRing` (moteur, sans état, testée), maillage d'étincelle dans la vue, un lot
+  pour les pièces et un pour les étincelles ; le pop suit l'avion. Captures
+  `pop-1.png` (5,25 s, `gate-carrier`), `pop-2.png` (5,4 s : pièce gonflée et
+  étincelles), `flat-coins.png`. **À noter pour T5** : au couchant, les étincelles
+  restent mates (pas de lueur additive) ; la pièce plate vue de dos et de tranche (en
+  phase, deux fois par tour) devient un trait fin.

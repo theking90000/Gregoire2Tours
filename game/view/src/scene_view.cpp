@@ -3,8 +3,10 @@
 #include <g2t/core/math.hpp>
 #include <g2t/view/scene_view.hpp>
 
+#include <array>
 #include <cmath>
 #include <numbers>
+#include <utility>
 
 namespace g2t::view {
 
@@ -14,6 +16,45 @@ namespace {
 [[nodiscard]] gfx::Color light_color(world::AmbianceLight light) noexcept {
     const gfx::Color hue = gfx::srgb(light.color);
     return {hue.r * light.intensity, hue.g * light.intensity, hue.b * light.intensity, 1.0f};
+}
+
+// A spark (C11): a small golden diamond (an octahedron, flat faces),
+// 1 m across, drawn scaled, its faces lit as one bright facet. Made here rather than in the asset
+// workshop: eight triangles, no palette role of its own.
+[[nodiscard]] gfx::MeshId upload_spark(gfx::MeshStore& meshes) {
+    constexpr std::array<Vec3, 6> kTips{
+        Vec3{0.5f, 0.0f, 0.0f},  Vec3{-0.5f, 0.0f, 0.0f}, Vec3{0.0f, 0.5f, 0.0f},
+        Vec3{0.0f, -0.5f, 0.0f}, Vec3{0.0f, 0.0f, 0.5f},  Vec3{0.0f, 0.0f, -0.5f},
+    };
+    constexpr std::array<u8, 4> kGold{255, 190, 40, 255}; // #FFE16E, linear
+    std::array<gfx::Vertex, 24> vertices{};
+    std::array<u32, 24>         indices{};
+    usize                       n = 0;
+    for (const usize x : {0u, 1u}) {
+        for (const usize y : {2u, 3u}) {
+            for (const usize z : {4u, 5u}) {
+                std::array<Vec3, 3> face{kTips.at(x), kTips.at(y), kTips.at(z)};
+                Vec3                normal = normalize(cross(face[1] - face[0], face[2] - face[0]));
+                if (dot(normal, face[0] + face[1] + face[2]) < 0.0f) {
+                    std::swap(face[1], face[2]); // counter-clockwise from outside
+                    normal = normal * -1.0f;
+                }
+                // Every face lit as if it faced the sky: a spark glints, it
+                // is never in its own shade (the lit shader has no glow).
+                for (const Vec3& corner : face) {
+                    vertices.at(n) = {.position = corner, .normal = kUp, .color = kGold};
+                    indices.at(n)  = static_cast<u32>(n);
+                    ++n;
+                }
+            }
+        }
+    }
+    return meshes.add({
+        .vertices = vertices,
+        .indices  = indices,
+        .bounds   = {.min = {-0.5f, -0.5f, -0.5f}, .max = {0.5f, 0.5f, 0.5f}},
+        .label    = "spark",
+    });
 }
 
 // What is drawn behind the plane (the camera is behind it).
@@ -29,6 +70,9 @@ SceneView::SceneView(const gfx::Device& device, ShadowQuality shadows)
     : clip_depth_(device.clip_depth()), meshes_(kMaxMeshes), uploader_(meshes_), models_(uploader_),
       list_(kMaxInstances, kMaxMeshes), casters_(kMaxInstances, kMaxMeshes),
       shadow_quality_(shadows), renderer_(device, kMaxInstances, shadows.map_size) {
+    spark_.mesh          = upload_spark(meshes_);
+    spark_.bounds        = {.center = {}, .radius = 0.5f};
+    spark_.is_silhouette = false;
 }
 
 void SceneView::set_ambiance(const world::Ambiance& ambiance) noexcept {
@@ -102,7 +146,7 @@ void SceneView::add_world(const world::World& world, f64 plane_z, Vec3d eye) noe
     });
 }
 
-void SceneView::add_coins(const world::World& world, Vec3d plane, Seconds time,
+void SceneView::add_coins(const world::World& world, Vec3d plane, f32 speed, Seconds time,
                           Vec3d eye) noexcept {
     const ModelRef model = models_.find(kCoinModel);
     if (model.mesh == gfx::kNoMesh) {
@@ -131,17 +175,39 @@ void SceneView::add_coins(const world::World& world, Vec3d plane, Seconds time,
     if (taken == nullptr) {
         return;
     }
-    // The latest taken, on their way to the plane: shrinking, faster and
-    // faster.
+    // The latest taken pop, riding along with the plane.
+    const Seconds pop = look.pop_swell + look.pop_vanish;
     taken->for_each_recent([&](const world::TakenCoins::Taking& taking) {
         const Seconds      since = time - taking.time;
         const world::Coin* coin  = world.coin(taking.coin);
-        if (coin == nullptr || since < 0.0 || since >= look.pickup_time) {
+        if (coin == nullptr || since < 0.0 || since >= static_cast<Seconds>(look.sparks.lifetime)) {
             return;
         }
-        const f32   t = anim::ease(anim::Ease::QuadIn, static_cast<f32>(since / look.pickup_time));
-        const Vec3d from = coin->centre + Vec3d{0.0, static_cast<f64>(bob), 0.0};
-        place(from + ((plane - from) * static_cast<f64>(t)), lerp(1.0f, look.pickup_scale, t));
+        const Vec3d at = coin->centre + Vec3d{
+                                            0.0,
+                                            static_cast<f64>(bob),
+                                            static_cast<f64>(speed * look.ride_along) * since,
+                                        };
+        if (since < look.pop_swell) {
+            const f32 t = anim::ease(anim::Ease::QuadOut, static_cast<f32>(since / look.pop_swell));
+            place(at, lerp(1.0f, look.pop_scale, t));
+        } else if (since < pop) {
+            const f32 t = anim::ease(anim::Ease::QuadIn,
+                                     static_cast<f32>((since - look.pop_swell) / look.pop_vanish));
+            place(at, lerp(look.pop_scale, 0.0f, t));
+        }
+        if (spark_.mesh == gfx::kNoMesh) {
+            return;
+        }
+        // A flat star facing the camera, the same one for a coin each frame.
+        anim::BurstSettings sparks = look.sparks;
+        sparks.normal              = to_vec3(eye - at);
+        const u64 seed = (taking.coin.block << 16u) ^ static_cast<u64>(taking.coin.index);
+        for (u32 i = 0; i < sparks.count; ++i) {
+            if (const auto spark = anim::burst_spark(sparks, seed, i, static_cast<f32>(since))) {
+                add(spark_, at + to_vec3d(spark->offset), rotation, eye, 1.0f, true, spark->size);
+            }
+        }
     });
 }
 
@@ -310,7 +376,8 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
 
     add_jets(simulation, blend(previous.time, current.time), plane, rig.eye, context, dt);
     add_world(world, plane.z, rig.eye);
-    add_coins(world, plane, play_time, rig.eye);
+    // Once the game is over the plane no longer flies on: nor do the pops.
+    add_coins(world, plane, context.ended > 0.0 ? 0.0f : flight.speed, play_time, rig.eye);
 
     list_.finish();
     if (renderer_.shadow_size() > 0) {
