@@ -76,8 +76,10 @@ Validées par l'utilisateur le 2026-12-12.
    l'utilisateur le 2026-12-12 en T5). **Validé par l'utilisateur le 2026-12-12** (première version : disque
    à avion en relief de 6 m, revue en T1). Nouvelle catégorie `pickup` dans l'atelier
    (avec ses garde-fous, décision 9), rôles de palette dédiés.
-7. **Animation** : toutes les pièces tournent **en phase** (≈ 1 tour/s, une ligne se
-   lit comme un chemin) et flottent un peu. Au ramassage, un **pop avec étincelles**
+7. **Animation** : toutes les pièces tournent à ≈ 1 tour/s, **chacune décalée de
+   1/8 de tour sur la précédente** le long de la file (une vague dorée, jamais toute
+   la ligne vue par la tranche ; d'abord en phase, **ajusté par l'utilisateur le
+   2026-12-12 en T5**), et flottent un peu ensemble. Au ramassage, un **pop avec étincelles**
    (choisi par l'utilisateur le 2026-12-12, après avoir joué : l'envol vers l'avion
    ne le convainquait pas) : la pièce grossit d'un coup (×1,4 en 0,1 s) puis se
    réduit à rien (0,12 s), et 8 étincelles dorées partent en étoile autour d'elle,
@@ -236,7 +238,8 @@ Validées par l'utilisateur le 2026-12-12.
   ramasse comme d'habitude, rien pendant le crash ou la capture puis tout à
   nouveau après la relance, même partie rejouée = mêmes pièces, sans allocation.
 - **Affichage** (T4, `g2t/view/scene_view.hpp`) : `kCoinModel` (`pickup.coin`),
-  `CoinLook` (`turns_per_second` 1, `bob` 0,6 m, `bob_period` 1,6 s ; pop :
+  `CoinLook` (`turns_per_second` 1, `wave_per_coin` 1/8 de tour par écart le long de
+  z (phase = temps × vitesse + `wave_per_coin` × z / `spacing` : sans état), `bob` 0,6 m, `bob_period` 1,6 s ; pop :
   `pop_scale` 1,4, `pop_swell` 0,1 s, `pop_vanish` 0,12 s, `ride_along` 1 (part de la
   vitesse de l'avion que garde le pop), `sparks` : `anim::BurstSettings` 8 étincelles,
   60 m/s, freinage 8/s, 0,35 s, 2,2 m) ; `FrameContext::taken` (les `TakenCoins` de
@@ -465,3 +468,7 @@ Validées par l'utilisateur le 2026-12-12.
 
   Capture `low-line-3.png` (`skybridge-trial`, vue de derrière : les pièces sous la
   passerelle s'alignent).
+- 2026-12-12 — **T5, 1/4 : rotation décalée.** `CoinLook::wave_per_coin` (1/8 de tour
+  par écart de 40 m) : la phase d'une pièce vient de sa position z, pas d'un état.
+  Une ligne vue de derrière ondule et n'est plus jamais toute de tranche. Capture
+  `wave.png` (ligne et arc de `gate-carrier`, ligne basse de `skybridge-trial`).

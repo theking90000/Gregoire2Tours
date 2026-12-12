@@ -153,23 +153,28 @@ void SceneView::add_coins(const world::World& world, Vec3d plane, f32 speed, Sec
         return;
     }
     const CoinLook& look = coin_look_;
-    // All in phase: one turn and one bob for every coin.
-    const f32 turn =
-        static_cast<f32>(std::fmod(time * static_cast<f64>(look.turns_per_second), 1.0)) * kTau;
-    const Quat rotation = Quat::from_axis_angle(kUp, turn);
-    const f32  bob =
+    // One turn for every coin, each a little further on than the one before
+    // it along z (a golden wave down a line, never all edge-on); one bob.
+    const f64  turns       = time * static_cast<f64>(look.turns_per_second);
+    const f64  spacing     = static_cast<f64>(world.settings().coins.spacing);
+    const auto rotation_at = [&](f64 z) {
+        const f64 phase = turns + (static_cast<f64>(look.wave_per_coin) * z / spacing);
+        return Quat::from_axis_angle(kUp, static_cast<f32>(phase - std::floor(phase)) * kTau);
+    };
+    const f32 bob =
         look.bob * std::sin(static_cast<f32>(std::fmod(time / look.bob_period, 1.0)) * kTau);
     // The model stands on its base: its centre where the coin is.
-    const auto place = [&](Vec3d centre, f32 scale) {
+    const auto place = [&](Vec3d centre, f32 scale, f64 z) {
         add(model, centre - Vec3d{0.0, static_cast<f64>(model.bounds.center.y * scale), 0.0},
-            rotation, eye, 1.0f, false, scale);
+            rotation_at(z), eye, 1.0f, false, scale);
     };
 
     const world::TakenCoins* taken = context_.taken;
     world.for_each_coin(plane.z - kBehind, plane.z + static_cast<f64>(frame_.fog.end),
                         [&](world::CoinRef ref, const world::Coin& coin) {
                             if (taken == nullptr || !taken->contains(ref)) {
-                                place(coin.centre + Vec3d{0.0, static_cast<f64>(bob), 0.0}, 1.0f);
+                                place(coin.centre + Vec3d{0.0, static_cast<f64>(bob), 0.0}, 1.0f,
+                                      coin.centre.z);
                             }
                         });
     if (taken == nullptr) {
@@ -190,11 +195,11 @@ void SceneView::add_coins(const world::World& world, Vec3d plane, f32 speed, Sec
                                         };
         if (since < look.pop_swell) {
             const f32 t = anim::ease(anim::Ease::QuadOut, static_cast<f32>(since / look.pop_swell));
-            place(at, lerp(1.0f, look.pop_scale, t));
+            place(at, lerp(1.0f, look.pop_scale, t), coin->centre.z);
         } else if (since < pop) {
             const f32 t = anim::ease(anim::Ease::QuadIn,
                                      static_cast<f32>((since - look.pop_swell) / look.pop_vanish));
-            place(at, lerp(look.pop_scale, 0.0f, t));
+            place(at, lerp(look.pop_scale, 0.0f, t), coin->centre.z);
         }
         if (spark_.mesh == gfx::kNoMesh) {
             return;
@@ -205,7 +210,8 @@ void SceneView::add_coins(const world::World& world, Vec3d plane, f32 speed, Sec
         const u64 seed = (taking.coin.block << 16u) ^ static_cast<u64>(taking.coin.index);
         for (u32 i = 0; i < sparks.count; ++i) {
             if (const auto spark = anim::burst_spark(sparks, seed, i, static_cast<f32>(since))) {
-                add(spark_, at + to_vec3d(spark->offset), rotation, eye, 1.0f, true, spark->size);
+                add(spark_, at + to_vec3d(spark->offset), rotation_at(coin->centre.z), eye, 1.0f,
+                    true, spark->size);
             }
         }
     });
