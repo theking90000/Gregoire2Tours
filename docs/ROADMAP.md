@@ -171,7 +171,7 @@ besoin (pas forcément terminés).
 | C09 | Difficulté | C07, C08 | Terminé | [C09](chantiers/C09-difficulte.md) |
 | C10 | Le jet de chasse | C05, C06 | Terminé | [C10](chantiers/C10-jet-de-chasse.md) |
 | C11 | Pièces | C07 | Terminé | [C11](chantiers/C11-pieces.md) |
-| C12 | Framework d'interface et HUD | C01, C04 | En cours | [C12](chantiers/C12-interface-hud.md) |
+| C12 | Framework d'interface et HUD | C01, C04 | Terminé | [C12](chantiers/C12-interface-hud.md) |
 | C13 | Menus et navigation | C12 | À planifier | — |
 | C14 | Progression et sauvegarde | C06, C20 | À planifier | — |
 | C15 | Cosmétiques et boutique | C02, C13, C14 | À planifier | — |

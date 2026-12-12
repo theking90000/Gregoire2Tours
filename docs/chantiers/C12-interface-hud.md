@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| En cours | J4 | C01 (rendu), C03 (entrées tactiles), C04 (animation), C11 (pièces), C21 (zones sûres) |
+| Terminé | J4 | C01 (rendu), C03 (entrées tactiles), C04 (animation), C11 (pièces), C21 (zones sûres) |
 
 ## Objectif
 
@@ -364,7 +364,8 @@ renderer.draw(batch, screen_size_in_points); // dans la passe, après la scène
   - `docs/GUIDE-INTERFACE.md` (la charte pour C13) ; Interfaces.
 
   *(critère : tests verts ; à ×1, 15 à 28 points par seconde)*
-- ⏸ Pause : l'utilisateur valide le score et le guide, puis C12 est clos.
+- ⏸ Pause : l'utilisateur valide le score et le guide, puis C12 est clos. *(franchie
+  le 2026-12-12)*
 
 ## Critères de fin
 
@@ -445,3 +446,8 @@ renderer.draw(batch, screen_size_in_points); // dans la passe, après la scène
   Reste : la validation de l'utilisateur, puis la clôture de C12 par le chef de projet.
   Pièges : aucun nouveau ; pour C13, sortir de `hud.cpp` les traducteurs charte →
   styles (`pill`, `text_style`…) avant d'écrire un menu.
+- 2026-12-12 — **Terminé** (version 0.16.0). L'utilisateur valide le score à 0,1 point
+  par mètre, le guide `docs/GUIDE-INTERFACE.md` et ses deux conseils (bouton d'au moins
+  44 de côté, texte secondaire pas sous ~18). Pour C13 : sortir de `hud.cpp` les
+  fonctions qui traduisent la charte en styles (`pill`, `text_style`, `outline`,
+  `shadow`) ; créditer Titan One (le pied de page web ne crédite encore que Fixel).

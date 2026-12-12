@@ -88,7 +88,7 @@ l'enlever.
   C13 : panneaux, récapitulatifs).
 - **Bouton** : carré ou rectangle arrondi (rayon 14 pour 52 de côté), bleu vif, bord
   clair épais (3), **reflet** sur la moitié haute, liseré sombre autour, ombre portée.
-  Pour tout ce qui **se touche**. Conseil : un bouton d'au moins 44 de côté ; sa zone de
+  Pour tout ce qui **se touche**. Conseil (validé) : un bouton d'au moins 44 de côté ; sa zone de
   toucher déborde de 6 (`HudTuning::touch_slop`).
 - **Bouton tenu** : il s'enfonce d'une demi-ombre et perd son ombre (`Buttons::held`).
 - **Icônes** : dessinées par le shader, jamais en image : étoile (`Batch::star`),
@@ -101,7 +101,7 @@ l'enlever.
 - **Chiffres à chasse fixe** pour tout nombre qui change (score, pièces, compte à
   rebours) : `ui::Digits::Tabular`, sinon le nombre tremble.
 - Tailles de la charte : score 36, pièces 28, multiplicateur 24, texte de pause 30.
-  Conseil pour C13 : un titre peut aller plus gros, un texte secondaire pas sous ~18.
+  Conseil pour C13 (validé) : un titre peut aller plus gros, un texte secondaire pas sous ~18.
 - Un texte trop long pour l'écran **rétrécit** pour tenir (comme « Touchez pour
   reprendre ») ou se **coupe** en lignes (`ui::wrap`).
 - Écrire « ×N » comme le nombre le plus court (« ×1 », « ×1.5 ») ; une virgule
