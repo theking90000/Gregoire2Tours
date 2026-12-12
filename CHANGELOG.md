@@ -3,10 +3,19 @@
 ## À venir
 
 - Un premier décor complet, avec une ville plus colorée et détaillée.
-- Des pièces à collecter et des bonus à récupérer en plein vol.
+- Des bonus à récupérer en plein vol.
+- Un affichage à l'écran du score et des pièces collectées.
 - De nouveaux effets visuels et sonores.
 - Un système de progression et la sauvegarde de votre progression.
 - De nouveaux avions, des livrées, des missions, une boutique et d'autres décors.
+
+## 0.15.0 — Les pièces (12/12/2026)
+
+- Des pièces d'or à l'étoile jalonnent désormais le parcours, en lignes, en arcs au-dessus des obstacles et sous les passerelles.
+- Chaque route d'un passage a ses propres pièces, pour récompenser le chemin que vous choisissez.
+- Il suffit de passer dans le couloir d'une pièce pour la ramasser, même en la survolant.
+- Une pièce ramassée éclate en une gerbe d'étincelles dorées.
+- Les pièces tournent en vague et brillent, même au coucher du soleil.
 
 ## 0.14.0 — Les avions de chasse (12/12/2026)
 

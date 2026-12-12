@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| En cours | J3 | C07 (monde, tronçons), C08 (obstacles), C06 (règles), C22 (atelier des modèles), C01 (rendu, instancing) |
+| Terminé | J3 | C07 (monde, tronçons), C08 (obstacles), C06 (règles), C22 (atelier des modèles), C01 (rendu, instancing) |
 
 ## Objectif
 
@@ -336,7 +336,7 @@ Validées par l'utilisateur le 2026-12-12.
   respect d'AGENT.md (lisibilité, nommage, pas de duplication, réutilisation des
   outils), zéro allocation par image, coût sur mobile (dessins, nombre de pièces),
   solidité des points d'extension pour C25 ; corrections, puis rapport.
-- ⏸ Pause : validation finale par l'utilisateur.
+- ⏸ Pause : validation finale par l'utilisateur. **Validé le 2026-12-12.**
 
 ## Critères de fin
 
@@ -580,3 +580,7 @@ Validées par l'utilisateur le 2026-12-12.
   `TakenCoins::Taking` comment la pièce a été prise (aimant ou non) pour que la vue
   la fasse voler vers l'avion depuis son couloir ; le reste (volume, valeur) se
   branche sur `coin_pickup` sans rien refaire.
+- 2026-12-12 — **Chantier terminé (version 0.15.0)** : validation finale par
+  l'utilisateur après avoir joué. À sa demande, pas de smoke avant la clôture, et la
+  relecture par un sous-agent neuf (T6) **ne devient pas** une étape obligatoire de
+  tous les chantiers : le chef de projet la propose quand elle se justifie.
