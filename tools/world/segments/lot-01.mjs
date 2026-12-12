@@ -31,9 +31,9 @@ export const LOT = [
     intensity: "calm",
     reaction: "normal",
     grid: `
-      +1.3  .. .A .H   ← un mât au centre, un hélico à droite
-      +1.3  .A .H ##   ← sauter à gauche ou se baisser au centre
-      +0.9  .. .h ..   ← la charge au centre
+      +1.3  .. .Ao .H   ← un mât au centre, un hélico à droite
+      +1.3  .A .Ho ##   ← sauter à gauche ou se baisser au centre
+      +0.9  .. .ho ..   ← la charge au centre
     `,
   },
   {
@@ -44,8 +44,8 @@ export const LOT = [
     intensity: "calm",
     reaction: "normal",
     grid: `
-      +1.3  .. .A ..   ← un mât au centre
-      +1.2  .G .G ..   ← la flèche : se baisser, ou aller à droite
+      +1.3  .. .Ao ..   ← un mât au centre
+      +1.2  .G .Go ..   ← la flèche : se baisser, ou aller à droite
     `,
   },
   {
@@ -112,10 +112,10 @@ export const LOT = [
     reaction: "normal",
     grid: `
       +1.0  == == ==
-      +1.1  =H == =W   ← se baisser à gauche, sauter à droite, ou revenir au centre
-      +1.0  == =A ==   ← un mât au centre : changer de couloir
-      +1.4  == == ==   ← en haut : trois toits côte à côte
-      +1.0  .. // ..   ← la rampe au centre
+      +1.1  =H ==o =W   ← se baisser à gauche, sauter à droite, ou revenir au centre
+      +1.0  == =Ao ==   ← un mât au centre : changer de couloir
+      +1.4  == ==o ==   ← en haut : trois toits côte à côte
+      +1.0  .. //o ..   ← la rampe au centre
     `,
   },
   {
@@ -141,9 +141,9 @@ export const LOT = [
     intensity: "steady",
     reaction: "wide",
     grid: `
-      +1.5  =A ## .H
-      +1.4  == .. .A
-      +1.0  // ## ..   ← choisir : la rampe à gauche ou le bas à droite
+      +1.5  =Ao ## .H
+      +1.4  ==o .. .A
+      +1.0  //o ## ..   ← choisir : la rampe à gauche ou le bas à droite
     `,
   },
   {
@@ -154,9 +154,9 @@ export const LOT = [
     intensity: "steady",
     reaction: "normal",
     grid: `
-      +1.0  == =G =G   ← la flèche : se baisser, ou aller à gauche
-      +1.4  == == ==
-      +1.0  // // //   ← trois rampes
+      +1.0  == =Go =G   ← la flèche : se baisser, ou aller à gauche
+      +1.4  == ==o ==
+      +1.0  // //o //   ← trois rampes
     `,
   },
   {
@@ -209,10 +209,10 @@ export const LOT = [
     reaction: "tight",
     grid: `
       +1.0  == == ==
-      +1.1  == == =A   ← un mât à droite : revenir à gauche ou au centre
-      +1.0  =A =H ==   ← un mât à gauche, un hélico au centre
-      +1.4  == == ==   ← le toit de droite commence : être sur une rampe
-      +1.0  // // ..
+      +1.1  == ==o =A   ← un mât à droite : revenir à gauche ou au centre
+      +1.0  =A =Ho ==   ← un mât à gauche, un hélico au centre
+      +1.4  == ==o ==   ← le toit de droite commence : être sur une rampe
+      +1.0  // //o ..
     `,
   },
   {

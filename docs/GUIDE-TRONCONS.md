@@ -193,7 +193,12 @@ Détail dans la fiche C07 (A5) ; en pratique :
     tour ou contre la face d'un toit (la ligne s'arrête avant) ; pas d'arc ni de
     ligne basse là où l'avion est encore en l'air (chute d'un toit, saut précédent).
     Mettre des pièces dans une case ne change rien au tronçon : `just segments`
-    vérifie qu'elles restent attrapables (§7).
+    vérifie qu'elles restent attrapables (§7). **Une seule file par tronçon**, sur
+    la route qui vaut le détour (une rampe et son toit, le couloir du saut, la ligne
+    basse sous une passerelle) ; environ deux familles sur trois en ont, pas les
+    tronçons `intense` de tours : une file toutes les 7 à 8 s en moyenne (C11 T5).
+    Ne pas mettre d'`o` dans un couloir extérieur vide de bout en bout : il
+    supprimerait la variante décalée (`shift`, qui ne prend que les cases `..`).
 
 La difficulté (1 à 5) d'un tronçon est celle de son motif le plus dur, +1 si deux
 motifs serrés se suivent. L'intensité (`calm`, `steady`, `intense`) règle les

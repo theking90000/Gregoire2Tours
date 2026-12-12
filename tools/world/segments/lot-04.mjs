@@ -22,9 +22,9 @@ export const LOT = [
     variants: ["mirror"],
     grid: `
       +1.5  .. .A ..   ← fin du toit ; en bas, un mât au centre : sauter, ou à côté
-      +1.3  =W .P .P   ← en haut : sauter le château d'eau ; en bas : se baisser sous la passerelle
-      +1.4  == .. ..   ← le toit de gauche
-      +1.0  // .. ..   ← une rampe à gauche, ou rester en bas
+      +1.3  =Wo .P .P   ← en haut : sauter le château d'eau ; en bas : se baisser sous la passerelle
+      +1.4  ==o .. ..   ← le toit de gauche
+      +1.0  //o .. ..   ← une rampe à gauche, ou rester en bas
     `,
   },
   {
@@ -50,12 +50,12 @@ export const LOT = [
     reaction: "normal",
     variants: ["mirror"],
     grid: `
-      +1.6  .s .s =H   ← en bas : sauter l'échafaudage bas ; en haut : se baisser sous l'hélico
-      +1.4  .S .S ==   ← en bas : se baisser sous l'échafaudage haut ; en haut : rien
-      +0.6  .. .. ==
-      +0.5  .. .. 3.
-      +0.5  .. .. 2.
-      +1.0  .. .. 1.   ← l'escalier à droite, ou rester en bas
+      +1.6  .s .s =Ho   ← en bas : sauter l'échafaudage bas ; en haut : se baisser sous l'hélico
+      +1.4  .S .S ==o   ← en bas : se baisser sous l'échafaudage haut ; en haut : rien
+      +0.6  .. .. ==o
+      +0.5  .. .. 3.o
+      +0.5  .. .. 2.o
+      +1.0  .. .. 1.o   ← l'escalier à droite, ou rester en bas
     `,
   },
   {
@@ -67,10 +67,10 @@ export const LOT = [
     reaction: "normal",
     variants: ["mirror"],
     grid: `
-      +1.4  .H =P =P   ← en bas : se baisser sous l'hélico ; sur les toits : se baisser sous la passerelle
-      +1.0  .. == ==
-      +1.4  .A == ==   ← en bas : sauter le mât ; sur les toits : rien
-      +1.0  .. // //   ← deux rampes, ou rester en bas à gauche
+      +1.4  .H =Po =P   ← en bas : se baisser sous l'hélico ; sur les toits : se baisser sous la passerelle
+      +1.0  .. ==o ==
+      +1.4  .A ==o ==   ← en bas : sauter le mât ; sur les toits : rien
+      +1.0  .. //o //   ← deux rampes, ou rester en bas à gauche
     `,
   },
   {
@@ -82,9 +82,9 @@ export const LOT = [
     reaction: "normal",
     variants: ["mirror"],
     grid: `
-      +1.4  .A .. ..   ← un mât à gauche : rester au centre ou à droite
-      +1.4  .. .P .P   ← la passerelle : se baisser, ou à gauche
-      +1.2  .G .G ..   ← la grue : se baisser, ou à droite
+      +1.4  .A ..o ..   ← un mât à gauche : rester au centre ou à droite
+      +1.4  .. .Po .P   ← la passerelle : se baisser, ou à gauche
+      +1.2  .G .Go ..   ← la grue : se baisser, ou à droite
     `,
   },
   {
@@ -112,9 +112,9 @@ export const LOT = [
     lead: 0.8, // C09 T7: the shortest first gap that keeps its class (world-check)
     variants: ["mirror"],
     grid: `
-      +1.3  ## .G .G   ← la grue : se baisser
-      +1.3  .P .P .P   ← la passerelle : se baisser
-      +1.0  .H .H ##   ← les hélicos : se baisser
+      +1.3  ## .Go .G   ← la grue : se baisser
+      +1.3  .P .Po .P   ← la passerelle : se baisser
+      +1.0  .H .Ho ##   ← les hélicos : se baisser
     `,
   },
   {
@@ -143,9 +143,9 @@ export const LOT = [
     grid: `
       +1.6  .s .s ..   ← en bas : sauter l'échafaudage, ou à droite
       +1.4  .. .. ..   ← fin des toits : la chute
-      +1.3  =S =S =W   ← se baisser à gauche ou au centre, ou sauter le château d'eau à droite
-      +1.4  == == ==
-      +1.0  // // //   ← trois rampes
+      +1.3  =S =S =Wo   ← se baisser à gauche ou au centre, ou sauter le château d'eau à droite
+      +1.4  == == ==o
+      +1.0  // // //o   ← trois rampes
     `,
   },
   {
@@ -156,10 +156,10 @@ export const LOT = [
     intensity: "steady",
     reaction: "normal",
     grid: `
-      +1.7  == .H =W   ← au centre : se baisser ; à droite : sauter le château d'eau
-      +1.3  =W .h ==   ← au centre : sauter la charge ; à gauche : sauter le château d'eau
-      +1.4  == .. ==
-      +1.0  // .. //   ← deux rampes sur les côtés, ou rester au centre
+      +1.7  ==o .H =W   ← au centre : se baisser ; à droite : sauter le château d'eau
+      +1.3  =Wo .h ==   ← au centre : sauter la charge ; à gauche : sauter le château d'eau
+      +1.4  ==o .. ==
+      +1.0  //o .. //   ← deux rampes sur les côtés, ou rester au centre
     `,
   },
 ];

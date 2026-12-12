@@ -223,7 +223,16 @@ Validées par l'utilisateur le 2026-12-12.
 - **Tronçons** (T2) : pièces dans `gate-carrier` (couloir du saut), `stairs-roofs`,
   `breather-ramp`, `high-step` et `foothold-roofs` (le toit bonus de l'appui),
   `skybridge-trial` et `scaffold-trial` (sous et au-dessus), `ramp-trial`,
-  `twin-stairs`. Règle d'écriture : `docs/GUIDE-TRONCONS.md` §2 et §4 (règle 11).
+  `twin-stairs`. **T5 : 22 tronçons de plus** (31 familles sur 53, 65 tronçons sur 104
+  avec les variantes), une seule file par tronçon, sur la route intéressante :
+  rampes et toits (`climb-roofs`, `fork`, `crane-over-roofs`, `roofs-slalom`,
+  `skybridge-roofs`, `scaffold-roofs`, `skybridge-or-roofs`, `stairs-over-the-site`,
+  `under-high-or-low`, `roofs-site-dive`, `roofs-or-carriers`, `twin-ramps-mast`,
+  `water-tank-roofs`, `stairs-side`), lignes basses (`skybridge-gate`,
+  `skybridge-load`, `bridges-zigzag`, `under-three-times`), arcs et enchaînements
+  (`high-or-low`, `crane-and-mast`, `scaffold-sides`, `low-scaffold-pair`). Rien dans
+  les tronçons `intense` de tours (lot 06). Règle d'écriture :
+  `docs/GUIDE-TRONCONS.md` §2 et §4 (règle 11).
 - **Ramassage** (T3, `g2t/rules/game.hpp`) : `CoinRules` (`RulesSettings::coins` :
   `capture`, boîte autour du centre de l'avion, ±14 m en x, ±12 m en y, −24 à +26 m
   en z ; `value` 1) ; `coin_pickup(state, settings)` → `CoinPickup` (volume et
@@ -472,3 +481,18 @@ Validées par l'utilisateur le 2026-12-12.
   par écart de 40 m) : la phase d'une pièce vient de sa position z, pas d'un état.
   Une ligne vue de derrière ondule et n'est plus jamais toute de tranche. Capture
   `wave.png` (ligne et arc de `gate-carrier`, ligne basse de `skybridge-trial`).
+- 2026-12-12 — **T5, 2/4 : des pièces sur bien plus de tronçons.** Seuls des `o`
+  ajoutés (aucun tronçon retouché, toujours 104 tronçons et les mêmes variantes) :
+
+  | | familles avec pièces | tronçons (variantes comprises) | pièces / min | files / min |
+  |---|---|---|---|---|
+  | avant | 9 / 53 | 17 / 104 | 41,5 | 2,3 (une toutes les 26 s) |
+  | après | 31 / 53 | 65 / 104 | 158,6 | 7,9 (une toutes les 7,6 s) |
+
+  Mesure : `just world-check`, 2 000 seeds × 3 min depuis 0 s (951 518 pièces en
+  47 606 files, contre 248 961 en 13 836). Un premier jet à 39 familles donnait une
+  file toutes les 6 s sur 90 % des tronçons tirés : trop proche de « partout », huit
+  familles retirées (`crane-alone`, `crane-past-tower`, `high-scaffold-pair`,
+  `low-scaffold-masts`, `crossed-scaffolds`, `scaffold-high-low`, `scaffold-gate`,
+  `climb-dive`). `world-check` complet vert : 0 alerte, 0 bloqué, toutes les pièces
+  attrapées.

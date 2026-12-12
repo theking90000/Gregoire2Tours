@@ -59,8 +59,8 @@ export const LOT = [
     reaction: "normal",
     variants: ["mirror"],
     grid: `
-      +1.3  .A .. .A   ← deux mâts : sauter, ou au centre
-      +1.3  .s .. .S   ← sauter à gauche, se baisser à droite, ou au centre
+      +1.3  .Ao .. .A   ← deux mâts : sauter, ou au centre
+      +1.3  .so .. .S   ← sauter à gauche, se baisser à droite, ou au centre
     `,
   },
   {
@@ -72,9 +72,9 @@ export const LOT = [
     reaction: "normal",
     variants: ["mirror"],
     grid: `
-      +1.2  =S =S ..   ← sur les toits : se baisser, ou descendre à droite
-      +1.3  == == ..   ← sur les toits
-      +0.9  // // ..   ← deux rampes : monter, ou rester en bas à droite
+      +1.2  =S =So ..   ← sur les toits : se baisser, ou descendre à droite
+      +1.3  == ==o ..   ← sur les toits
+      +0.9  // //o ..   ← deux rampes : monter, ou rester en bas à droite
     `,
   },
 ];

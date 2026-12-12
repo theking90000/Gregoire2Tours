@@ -57,9 +57,9 @@ export const LOT = [
     intensity: "steady",
     reaction: "wide",
     grid: `
-      +1.4  == =A ..   ← un mât sur le toit du centre : à gauche, ou sauter
-      +1.4  == == ..
-      +1.0  // // ..   ← deux rampes, ou rester en bas à droite
+      +1.4  == =Ao ..   ← un mât sur le toit du centre : à gauche, ou sauter
+      +1.4  == ==o ..
+      +1.0  // //o ..   ← deux rampes, ou rester en bas à droite
     `,
   },
   {
@@ -71,8 +71,8 @@ export const LOT = [
     reaction: "wide",
     variants: ["mirror"],
     grid: `
-      +1.6  .. .. .s   ← à droite : sauter, ou à côté
-      +1.2  .s .s ..   ← sur deux couloirs depuis la gauche : sauter, ou à droite
+      +1.6  .. ..o .s   ← à droite : sauter, ou à côté
+      +1.2  .s .so ..   ← sur deux couloirs depuis la gauche : sauter, ou à droite
     `,
   },
   {
@@ -110,9 +110,9 @@ export const LOT = [
     intensity: "steady",
     reaction: "wide",
     grid: `
-      +1.4  .. =W ==   ← un château d'eau au centre : sauter, ou à droite
-      +1.4  .. == ==
-      +1.0  .. // //   ← deux rampes, ou rester en bas à gauche
+      +1.4  .. =Wo ==   ← un château d'eau au centre : sauter, ou à droite
+      +1.4  .. ==o ==
+      +1.0  .. //o //   ← deux rampes, ou rester en bas à gauche
     `,
   },
   {
@@ -123,11 +123,11 @@ export const LOT = [
     intensity: "calm",
     reaction: "wide",
     grid: `
-      +1.4  == .A ..   ← en bas, un mât au centre : sauter, ou à droite
-      +0.5  == .. ..
-      +0.5  3. .. ..
-      +0.5  2. .. ..
-      +1.0  1. .. ..   ← un escalier à gauche : le monter, ou rester en bas
+      +1.4  ==o .A ..   ← en bas, un mât au centre : sauter, ou à droite
+      +0.5  ==o .. ..
+      +0.5  3.o .. ..
+      +0.5  2.o .. ..
+      +1.0  1.o .. ..   ← un escalier à gauche : le monter, ou rester en bas
     `,
   },
   {
