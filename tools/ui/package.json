@@ -1,0 +1,9 @@
+{
+  "name": "g2t-ui-tools",
+  "private": true,
+  "type": "module",
+  "description": "The interface's tools: SDF font atlases (just font-atlas) and the interface charter. Never shipped with the game.",
+  "devDependencies": {
+    "opentype.js": "1.3.4"
+  }
+}

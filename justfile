@@ -133,10 +133,11 @@ smoke: (compile "native-debug")
 world-check *options: (compile "native-release")
     ./build/native-release/tools/world-check/world-check {{options}}
 
-# Run the asset tools' tests (modeling library, model list, guards, segments' grids)
-test-assets: asset-deps
+# Run the asset tools' tests (modeling library, model list, guards, segments' grids, font atlases)
+test-assets: asset-deps ui-deps
     cd tools/assets && bun test
     cd tools/world && bun test
+    cd tools/ui && bun test
 
 # Build assets/world/segments.json from the lots (tools/world/segments/), then check and measure them
 segments *options:
@@ -197,6 +198,10 @@ gallery: asset-deps gallery-deps
     [ -f build/world/segments-report.json ] || just segments --seeds 200
     cd tools/gallery && bun run dev
 
+# SDF font atlases of the interface (C12): assets/fonts/<font>.png and .json, from assets-src/fonts/
+font-atlas: ui-deps
+    bun tools/ui/font-atlas.mjs
+
 # Generate a plane with another livery, e.g. just plane --text "Nordwind" --color "#7B2CBF"
 plane *args: asset-deps
     bun tools/assets/generate-plane.mjs {{args}}
@@ -216,6 +221,10 @@ web-deps:
 [private]
 gallery-deps:
     [ -d tools/gallery/node_modules ] || (cd tools/gallery && bun install)
+
+[private]
+ui-deps:
+    [ -d tools/ui/node_modules ] || (cd tools/ui && bun install)
 
 [private]
 asset-deps:
