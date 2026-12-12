@@ -60,6 +60,23 @@
       ]
     },
     {
+      "id": "pickup.coin",
+      "category": "scenery",
+      "essential": true,
+      "biomes": ["*"],
+      "variants": [
+        {
+          "file": "models/pickup-coin.glb",
+          "silhouette": "pickup.coin",
+          "bounds": {
+            "min": [-3, 0, -0.621],
+            "max": [3, 6, 0.621]
+          },
+          "triangles": 228
+        }
+      ]
+    },
+    {
       "id": "tower.obstacle",
       "category": "building",
       "essential": true,

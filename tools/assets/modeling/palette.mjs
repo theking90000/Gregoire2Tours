@@ -61,6 +61,14 @@ export const PALETTE = {
   "chaser.canopy": { hex: "#9FC6E0", group: "planes", note: "fighter jet: light tinted canopy" },
   "chaser.amber": { hex: "#E8B54D", group: "planes", note: "fighter jet: soft amber fin and wing tips" },
 
+  // C11 T1: the coins along the run: a warm, light gold that stands out
+  // from the amber of the cranes and the jets' tips (deeper, more orange)
+  // and from the grey towers; a darker gold for the edge's notches, a pale
+  // gold for the airliner in relief.
+  coin: { hex: "#FFC830", group: "pickups", note: "coin: faces and bevels, warm gold" },
+  "coin.edge": { hex: "#D29A2E", group: "pickups", note: "coin: notches of the edge, deep gold" },
+  "coin.emblem": { hex: "#FFF3C4", group: "pickups", note: "coin: the airliner in relief, pale gold" },
+
   // Scenery.
   foliage: { hex: "#A3D18F", group: "scenery", note: "trees, hedges" },
   "foliage.dark": { hex: "#7DB98A", group: "scenery", note: "conifers, shaded foliage" },

@@ -80,6 +80,21 @@ export const MODELS = [
     biomes: ["*"],
     family: "fighter-jet",
   },
+  {
+    // The coin (C11, decision 6): a gold disc with an airliner in relief,
+    // upright, faces towards ±z; the game spins it about y. Essential: coins
+    // line the very first segments, a silhouette box in their place would
+    // read as a bug (the file is a few kilobytes). Not collided with: no
+    // collision set, the rules pick it up by their own capture volume
+    // (decision 4). Category scenery for now: the game's catalog reader
+    // (engine/assets catalog.cpp) knows no `pickup` category yet; it comes
+    // with the coins in the game (C11 T2), with its guards in LIMITS.
+    id: "pickup.coin",
+    category: "scenery",
+    essential: true,
+    biomes: ["*"],
+    family: "coin",
+  },
 
   /* ---------------------------------------------------------------------------
    * The world of peaks (C07, docs/chantiers/C07-monde.md, B8). Towers with no

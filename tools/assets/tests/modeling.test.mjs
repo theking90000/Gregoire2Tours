@@ -119,7 +119,7 @@ describe("flat faces and colours", () => {
     for (const [role, { hex, group, note }] of Object.entries(PALETTE)) {
       expect(role).toMatch(/^[a-z]+(\.[a-z]+)?$/);
       expect(hex).toMatch(/^#[0-9A-F]{6}$/);
-      expect(["buildings", "obstacles", "scenery", "planes"]).toContain(group);
+      expect(["buildings", "obstacles", "scenery", "planes", "pickups"]).toContain(group);
       expect(note.length).toBeGreaterThan(0);
     }
   });

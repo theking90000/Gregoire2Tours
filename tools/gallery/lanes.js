@@ -4,7 +4,11 @@
 // one blocks (a lane at one of the plane's heights), decor towers on both
 // sides, and the grid's dimensions on sliders. Defaults:
 // tools/assets/lanes.mjs. On demand, the two chasing jets (C10, decision 2)
-// flanking the plane, a little behind and above it, on their own sliders.
+// flanking the plane, a little behind and above it, on their own sliders;
+// and the coins (C11 T1): a line down the plane's lane, then an arc over the
+// telecom mast along a jump's path, spinning together and bobbing a little
+// (`?still` in the address stops them, facing the plane: for screenshots;
+// `#coins` opens on them, like the button « Vue des pièces »).
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { LANES, LANE_RANGES, laneX, poses } from "../assets/lanes.mjs";
@@ -33,19 +37,34 @@ const LABELS = {
   chaserSide: ["Jets : écart sur le côté", "de l'axe de l'avion au jet (vue seulement)"],
   chaserBack: ["Jets : retrait", "du centre de l'avion au centre du jet, vers l'arrière (vue seulement)"],
   chaserHeight: ["Jets : au-dessus de l'avion", "d'un centre à l'autre (vue seulement)"],
+  coinSpacing: ["Pièces : écart", "d'une pièce à la suivante, le long du parcours (vue seulement)"],
+  coinSpeed: ["Pièces : vitesse de l'avion", "donne la longueur de l'arc du saut (150 au départ, 275 au plus vite)"],
 };
+const UNITS = { coinSpeed: "m/s" }; // the others are metres
 
 // Settings of this view only (not of the game's grid).
 // The chasers (C10, decision 2): close escorts, as the user tried them on
 // the sliders (C10 T1 review): their wings over the airliner's wing tips,
 // a little behind and above (about 5 m clear of its wing). To settle in the
 // game in C10 T3.
-const VIEW = { obstacleSpacing: 150, chaserSide: 24, chaserBack: 15, chaserHeight: 6 };
+// The coins (C11, decision 2): one every coinSpacing metres; the arc
+// follows the plane's jump at coinSpeed (assets/world/difficulty.json: 150
+// to 275 m/s). To settle in the game in C11 T5.
+const VIEW = { obstacleSpacing: 150, chaserSide: 24, chaserBack: 15, chaserHeight: 6, coinSpacing: 15, coinSpeed: 200 };
 const RANGES = {
   ...LANE_RANGES, obstacleSpacing: [60, 400, 10],
   chaserSide: [20, 120, 2], chaserBack: [-40, 160, 5], chaserHeight: [-10, 60, 1],
+  coinSpacing: [5, 40, 1], coinSpeed: [150, 275, 5],
 };
 const CHASERS_KEY = "g2t-lanes-chasers";
+const COINS_KEY = "g2t-lanes-coins";
+// The jump's two halves (game/sim flight.hpp, FlightSettings: jump_rise_time,
+// jump_fall_time): an abrupt rise, a softer fall, each a half parabola.
+const JUMP_RISE = 0.34, JUMP_FALL = 0.5;
+// The coins' animation (decision 7), view only: one turn a second, all in
+// phase, bobbing by COIN_BOB metres.
+const COIN_TURNS = 1, COIN_BOB = 0.6, COIN_BOB_PERIOD = 1.6;
+const STILL = new URLSearchParams(window.location.search).has("still");
 const DEFAULTS = { ...LANES, ...VIEW };
 
 /**
@@ -167,9 +186,55 @@ function gridLines(z0, z1, frames) {
 /* ------------------------------------------------------------------ layout */
 
 let models = {}; // silhouette → loaded object
+const coins = []; // the coins laid out, animated by frame()
+
+/**
+ * Height of the plane's centre over its riding height, `dz` metres after
+ * take-off, at `speed`: up to jumpHeight in JUMP_RISE seconds, back down in
+ * JUMP_FALL; null once landed.
+ */
+function jumpLift(dz, speed) {
+  const rise = speed * JUMP_RISE, fall = speed * JUMP_FALL;
+  if (dz < 0 || dz > rise + fall) return null;
+  const u = dz < rise ? 1 - dz / rise : (dz - rise) / fall;
+  return grid.jumpHeight * (1 - u * u);
+}
+
+/**
+ * The coins in the middle lane: a line from just ahead of the plane, an arc
+ * over the telecom mast (its top over the mast) along the jump, then the
+ * line again after the landing. Returns what the panel says about them.
+ */
+function layoutCoins(mastZ) {
+  const coin = models["pickup.coin"];
+  if (!coin || !$("#coins").checked) return [];
+  const box = new THREE.Box3().setFromObject(coin);
+  const centre = (box.min.y + box.max.y) / 2;
+  const ride = poseY(grid, "ground");
+  const takeOff = mastZ - grid.coinSpeed * JUMP_RISE;
+  const landing = mastZ + grid.coinSpeed * JUMP_FALL;
+  const end = mastZ + grid.obstacleSpacing * 1.5;
+  let line = 0, arc = 0;
+  for (let z = 40; z <= end; z += grid.coinSpacing) {
+    const lift = jumpLift(z - takeOff, grid.coinSpeed);
+    if (lift === null) line++;
+    else arc++;
+    const object = coin.clone();
+    object.userData.y = ride + (lift ?? 0) - centre;
+    object.position.set(laneX(grid, 1), object.userData.y, z);
+    world.add(object);
+    coins.push(object);
+  }
+  return [
+    `Pièces : ${line} en ligne, ${arc} dans l'arc (une tous les ${grid.coinSpacing} m)`,
+    `Arc : saut à ${grid.coinSpeed} m/s, décollage ${Math.round(mastZ - takeOff)} m avant le pylône, ` +
+      `atterrissage ${Math.round(landing - mastZ)} m après, sommet ${grid.jumpHeight} m plus haut`,
+  ];
+}
 
 function layout() {
   world.clear();
+  coins.length = 0;
   const spacing = grid.obstacleSpacing;
   const end = (SECTION.length + 1) * spacing;
 
@@ -217,6 +282,10 @@ function layout() {
   });
   world.add(gridLines(-120, end, frames));
 
+  // The coins (C11): the arc over the telecom mast, in the middle lane.
+  const mastZ = (SECTION.findIndex((s) => s.silhouette === "obstacle.mast.a") + 1) * spacing;
+  const coinReport = layoutCoins(mastZ);
+
   // Decor towers: two rows on each side, outside the grid, from the cut.
   const scenery = new THREE.Group();
   scenery.visible = $("#scenery").checked;
@@ -249,6 +318,7 @@ function layout() {
     "",
     "Cases bloquées (couloir/hauteur de l'avion) :",
     ...report,
+    ...(coinReport.length ? ["", ...coinReport] : []),
   ].join("\n");
 }
 
@@ -278,15 +348,25 @@ function sideCamera() {
   controls.update();
 }
 
+/** Close, from the right, a little above: the first coins of the line, the plane beside them, the arc beyond. */
+function coinsCamera() {
+  const ride = poseY(grid, "ground");
+  setScenery(true);
+  camera.fov = window.innerWidth < window.innerHeight ? 64 : 50;
+  camera.position.set(laneX(grid, 1) - 30, ride + 8, 8);
+  controls.target.set(laneX(grid, 1), ride + 2, 75);
+  controls.update();
+}
+
 function sliders() {
   $("#sliders").innerHTML = Object.entries(RANGES).map(([key, [min, max, step]]) => `
     <div class="row">
       <label for="${key}">${LABELS[key][0]} <span id="${key}-value"></span></label>
       <input type="range" id="${key}" min="${min}" max="${max}" step="${step}" value="${grid[key]}" />
-      <div class="why">${LABELS[key][1]} · proposé : ${DEFAULTS[key]} m</div>
+      <div class="why">${LABELS[key][1]} · proposé : ${DEFAULTS[key]} ${UNITS[key] ?? "m"}</div>
     </div>`).join("");
   const show = () => {
-    for (const key of Object.keys(RANGES)) $(`#${key}-value`).textContent = `${grid[key]} m`;
+    for (const key of Object.keys(RANGES)) $(`#${key}-value`).textContent = `${grid[key]} ${UNITS[key] ?? "m"}`;
   };
   show();
   for (const key of Object.keys(RANGES))
@@ -313,12 +393,18 @@ $("#chasers").addEventListener("change", () => {
   sessionStorage.setItem(CHASERS_KEY, $("#chasers").checked ? "on" : "off");
   layout();
 });
+$("#coins").checked = sessionStorage.getItem(COINS_KEY) !== "off";
+$("#coins").addEventListener("change", () => {
+  sessionStorage.setItem(COINS_KEY, $("#coins").checked ? "on" : "off");
+  layout();
+});
 $("#boxes").addEventListener("change", layout);
 $("#camera").addEventListener("click", () => {
   setScenery(true);
   gameCamera();
 });
 $("#side").addEventListener("click", sideCamera);
+$("#coins-view").addEventListener("click", coinsCamera);
 $("#reset").addEventListener("click", () => {
   Object.assign(grid, DEFAULTS);
   sessionStorage.removeItem(STATE_KEY);
@@ -333,7 +419,18 @@ if (import.meta.hot) {
   });
 }
 
-function frame() {
+/** The coins spin together and bob (decision 7); still, they face the plane. */
+function animateCoins(seconds) {
+  const turn = STILL ? 0 : 2 * Math.PI * COIN_TURNS * seconds;
+  const bob = STILL ? 0 : COIN_BOB * Math.sin((2 * Math.PI * seconds) / COIN_BOB_PERIOD);
+  for (const coin of coins) {
+    coin.rotation.y = turn;
+    coin.position.y = coin.userData.y + bob;
+  }
+}
+
+function frame(milliseconds) {
+  animateCoins(milliseconds / 1000);
   const w = window.innerWidth, h = window.innerHeight;
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
@@ -347,7 +444,7 @@ async function main() {
   const catalog = await loadCatalog();
   const variants = new Map(catalog.assets.flatMap((entry) => entry.variants.map((v) => [v.silhouette, v])));
   const files = new Map([...variants].map(([name, v]) => [name, v.file]));
-  const wanted = new Set(["plane.airliner", "plane.chaser", ...SECTION.map((s) => s.silhouette), ...SCENERY]);
+  const wanted = new Set(["plane.airliner", "plane.chaser", "pickup.coin", ...SECTION.map((s) => s.silhouette), ...SCENERY]);
   const missing = [...wanted].filter((name) => !files.has(name));
   if (missing.length) $("#status").textContent = `Absents du catalogue : ${missing.join(", ")}`;
   const loaded = await Promise.all([...wanted].filter((n) => files.has(n)).map(async (name) => {
@@ -361,6 +458,7 @@ async function main() {
   sliders();
   layout();
   if (window.location.hash === "#side") sideCamera();
+  else if (window.location.hash === "#coins") coinsCamera();
   else gameCamera();
   requestAnimationFrame(frame);
 }

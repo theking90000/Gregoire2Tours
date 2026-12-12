@@ -11,6 +11,7 @@ import * as cimesSkybridge from "./cimes-skybridge.mjs";
 import * as cimesTank from "./cimes-tank.mjs";
 import * as cimesTower from "./cimes-tower.mjs";
 import * as cloud from "./cloud.mjs";
+import * as coin from "./coin.mjs";
 import * as fighterJet from "./fighter-jet.mjs";
 import * as helicopter from "./helicopter.mjs";
 
@@ -23,6 +24,7 @@ export const FAMILIES = {
   "cimes-tank": cimesTank,
   "cimes-tower": cimesTower,
   cloud,
+  coin,
   "fighter-jet": fighterJet,
   helicopter,
 };

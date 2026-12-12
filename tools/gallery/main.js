@@ -128,7 +128,7 @@ function cardInfo(item) {
 }
 
 function showPalette() {
-  const groups = { buildings: "Immeubles", obstacles: "Obstacles", scenery: "Décor", planes: "Avions" };
+  const groups = { buildings: "Immeubles", obstacles: "Obstacles", scenery: "Décor", planes: "Avions", pickups: "À ramasser" };
   $("#palette").innerHTML = Object.entries(PALETTE)
     .sort(([, a], [, b]) => Object.keys(groups).indexOf(a.group) - Object.keys(groups).indexOf(b.group))
     .map(([role, { hex, group, note }]) => `
