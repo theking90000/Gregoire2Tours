@@ -218,7 +218,11 @@ Validées par l'utilisateur le 2026-12-12.
   pendant un crash ni la capture) balaie le volume du pas précédent au pas courant
   (`sweep`) ; `GameState::coins` (compteur séparé du score), `GameState::taken`
   (`TakenCoins`) ; remis à zéro avec la partie. Le journal de fin de partie ajoute
-  « N coins ».
+  « N coins ». Tests (`tests/rules/coins_tests.cpp`, préfixe `pickup:`) : ligne
+  prise en entier, pièces d'un autre couloir manquées puis prises depuis leur
+  couloir, arc pris en sautant à son pied et manqué en passant dessous, invincible
+  ramasse comme d'habitude, rien pendant le crash ou la capture puis tout à
+  nouveau après la relance, même partie rejouée = mêmes pièces, sans allocation.
 
 ## Tâches
 
@@ -232,7 +236,7 @@ Validées par l'utilisateur le 2026-12-12.
   attrapables et les montre dans son rapport ; pièces ajoutées aux tronçons existants
   (respirations, routes bonus) avec la règle d'écriture dans `GUIDE-TRONCONS.md`.
   *(critère : `just world-check` vert, mêmes pièces pour une même seed)*
-- [ ] T3 — **Ramassage** dans les règles : volume de capture, compteur de la partie,
+- [x] T3 — **Ramassage** dans les règles : volume de capture, compteur de la partie,
   remise à zéro à la relance, rien pendant un crash ou une capture. Tests : ligne
   ramassée en entier, pièce manquée, arc pendant un saut, partie rejouée = même
   compte. *(critère : tests verts)*
@@ -345,3 +349,7 @@ Validées par l'utilisateur le 2026-12-12.
   ne vole plus que jusqu'à la dernière pièce). **À noter** : les pièces des toits
   bonus de `high-step` et `foothold-roofs` sont vérifiées depuis le toit (l'appui
   lui-même reste trop précis pour le validateur, §10 du guide).
+- 2026-12-12 — **T3 faite** : ramassage dans les règles (volume balayé, compteur à
+  part, bits par bloc), six tests `pickup:`. **Point d'extension C25** :
+  `coin_pickup(state, settings)` est le seul endroit qui dit le volume et la valeur
+  d'une prise ; l'aimant et le ×2 y liront leur état dans `GameState`.
