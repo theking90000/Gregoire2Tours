@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Brouillon | J4 | C01 (rendu), C03 (entrées tactiles), C04 (animation), C11 (pièces), C21 (zones sûres) |
+| Planifié | J4 | C01 (rendu), C03 (entrées tactiles), C04 (animation), C11 (pièces), C21 (zones sûres) |
 
 ## Objectif
 
@@ -34,7 +34,7 @@ même police, mêmes formes de panneaux et de boutons.
 
 ## Décisions de conception
 
-*À valider par l'utilisateur.*
+**Décisions 1 à 10 validées par l'utilisateur le 2026-12-12.**
 
 1. **Une seule charte pour le HUD et les menus.** Elle est définie ici et décrite dans
    `docs/GUIDE-INTERFACE.md`. C13 n'invente pas de nouveau style : il réutilise les
@@ -122,3 +122,6 @@ même police, mêmes formes de panneaux et de boutons.
   interfaces des runners mobiles (captures fournies : pilules sombres du score et des
   pièces, bouton pause bleu, gros chiffres blancs), et que menus et HUD partagent la
   même charte.
+- 2026-12-12 — **Planifié** : l'utilisateur valide les décisions 1 à 10. La mise en
+  œuvre sera menée par un nouveau chef de projet, dans une autre session, en
+  commençant par T1 (charte et polices dans la galerie, sans lancer le jeu).
