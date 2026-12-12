@@ -8,11 +8,10 @@
 - Une progression sauvegardée.
 - De nouveaux avions, des livrées, des missions, une boutique et d'autres décors.
 
-## 0.16.0 — Score à l'écran (12/12/2026)
+## 0.16.0 — Score et pause (12/12/2026)
 
-- Votre score, son multiplicateur et vos pièces s'affichent pendant la partie.
-- Un bouton pause fige la partie ; touchez l'écran pour reprendre.
-- Le score monte moins vite qu'avant.
+- Affichage du score et des pièces pendant la partie.
+- Ajout d'un bouton pause.
 
 ## 0.15.0 — Les pièces (12/12/2026)
 
