@@ -170,7 +170,7 @@ besoin (pas forcément terminés).
 | C08 | Catalogue d'obstacles | C02, C07 | Terminé | [C08](chantiers/C08-obstacles.md) |
 | C09 | Difficulté | C07, C08 | Terminé | [C09](chantiers/C09-difficulte.md) |
 | C10 | Le jet de chasse | C05, C06 | Terminé | [C10](chantiers/C10-jet-de-chasse.md) |
-| C11 | Pièces | C07 | Brouillon | [C11](chantiers/C11-pieces.md) |
+| C11 | Pièces | C07 | Planifié | [C11](chantiers/C11-pieces.md) |
 | C12 | Framework d'interface et HUD | C01, C04 | À planifier | — |
 | C13 | Menus et navigation | C12 | À planifier | — |
 | C14 | Progression et sauvegarde | C06, C20 | À planifier | — |

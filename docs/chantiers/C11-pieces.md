@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Brouillon | J3 | C07 (monde, tronçons), C08 (obstacles), C06 (règles), C22 (atelier des modèles), C01 (rendu, instancing) |
+| Planifié | J3 | C07 (monde, tronçons), C08 (obstacles), C06 (règles), C22 (atelier des modèles), C01 (rendu, instancing) |
 
 ## Objectif
 
@@ -43,7 +43,7 @@ boutique (C14, C15). D'où les décisions 1 à 4 et la relecture de T6.
 
 ## Décisions de conception
 
-*Propositions du chef de projet, à valider par l'utilisateur.*
+Validées par l'utilisateur le 2026-12-12.
 
 1. **Le monde dit où sont les pièces, les règles disent lesquelles sont prises, la vue
    les dessine.** Même découpage que le reste du jeu (C06, C10) : ce qui compte
@@ -131,3 +131,6 @@ boutique (C14, C15). D'où les décisions 1 à 4 et la relecture de T6.
 - 2026-12-12 — Fiche écrite par le chef de projet (statut `Brouillon`). Power-ups
   séparés en C25 (demande de l'utilisateur) ; compteur dans le code, affichage au HUD
   (C12).
+- 2026-12-12 — Fiche et décisions 1 à 8 **validées par l'utilisateur** (statut
+  `Planifié`). Faire de la relecture T6 une règle pour tous les chantiers : à décider
+  par l'utilisateur à la fin de C11.
