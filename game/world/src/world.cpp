@@ -973,17 +973,10 @@ void World::add_coin_route(Block& block, const CoinRoute& route, f32 speed) noex
     }
     block.routes.at(block.route_count++) = route;
 
-    // On a grid along z from the block's start: a run of coins over several
-    // routes keeps one spacing.
-    const auto spacing = static_cast<f64>(settings_.coins.spacing);
-    const auto x       = static_cast<f64>(sim::lane_x(route.lane, flight_.lanes));
-    const f32  ride    = flight_.lanes.ground_height;
-    const f32  base    = surface_in(block, route.lane, route.from, heights_) + ride;
-    for (f64 k = std::ceil((route.from - block.start) / spacing);; k += 1.0) {
-        const f64 z = block.start + (k * spacing);
-        if (z >= route.to) {
-            break;
-        }
+    const auto x    = static_cast<f64>(sim::lane_x(route.lane, flight_.lanes));
+    const f32  ride = flight_.lanes.ground_height;
+    const f32  base = surface_in(block, route.lane, route.from, heights_) + ride;
+    const auto put  = [&](f64 z) {
         f32 y = surface_in(block, route.lane, z, heights_) + ride;
         if (route.path == CoinPath::Arc) {
             y = base +
@@ -993,13 +986,32 @@ void World::add_coin_route(Block& block, const CoinRoute& route, f32 speed) noex
         }
         if (block.coin_count >= kMaxBlockCoins) {
             block.dropped_coins += 1;
-            continue;
+            return;
         }
         block.coins.at(block.coin_count++) = {
             .centre = {x, static_cast<f64>(y), z},
             .path   = route.path,
             .lane   = route.lane,
         };
+    };
+
+    // On a grid along z from the block's start: a run of coins over several
+    // routes keeps one spacing.
+    const auto spacing = static_cast<f64>(settings_.coins.spacing);
+    const auto first   = static_cast<i64>(std::ceil((route.from - block.start) / spacing));
+    const auto last = static_cast<i64>(std::ceil((route.to - block.start) / spacing)); // excluded
+    const u32  minimum = settings_.coins.min_shape_coins;
+    if (route.path != CoinPath::Line && last - first < static_cast<i64>(minimum)) {
+        // Too few for an arc or a low line to read: `minimum`, evenly
+        // spread over it, each at the middle of its share.
+        const f64 share = (route.to - route.from) / static_cast<f64>(minimum);
+        for (u32 i = 0; i < minimum; ++i) {
+            put(route.from + ((static_cast<f64>(i) + 0.5) * share));
+        }
+        return;
+    }
+    for (i64 k = first; k < last; ++k) {
+        put(block.start + (static_cast<f64>(k) * spacing));
     }
 }
 

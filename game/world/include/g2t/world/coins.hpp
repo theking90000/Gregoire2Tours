@@ -54,6 +54,10 @@ struct CoinSettings {
     // One coin every `spacing` metres along z: 8 m coins, every 40 m
     // (decision 6: 20 m first, halved in number by the user in T5).
     f32 spacing = 40.0f;
+    // At least this many coins on an arc or a low line, closer together
+    // when the spacing would leave fewer: two coins do not read as a jump
+    // or a duck (chosen by the user in T5). Lines keep the spacing.
+    u32 min_shape_coins = 3;
     // A line ends this long before what is to be dodged next in its lane,
     // unless coins go on over it (the normal reaction class): a coin never
     // leads into something (C11's risks).

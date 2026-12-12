@@ -156,6 +156,52 @@ TEST_CASE("coins: an arc follows the plane's real jump, over what is jumped") {
     CHECK(coins.back().path == CoinPath::Line);
 }
 
+TEST_CASE("coins: an arc and a low line keep at least 3 coins, closer than the spacing") {
+    const world::SegmentLibrary library = testing::test_library({
+        {"shapes", "+1.5  .. .Ao ..\n+1.5  .Po .. .."},
+    });
+    for (const f32 spacing : {40.0f, 120.0f}) { // 120 m: fewer than 3 on the grid
+        CAPTURE(spacing);
+        world::WorldSettings settings;
+        settings.coins.spacing = spacing;
+        world::World     world(library, testing::game_shapes().table, kSteady, settings);
+        const std::array script{index_of(library, "shapes")};
+        world.reset_script(script, 0.0);
+        world.advance(world.start_distance() + 500.0); // the next block: the last row's coins
+        const world::Block& block = first_block(world);
+        for (const auto& [lane, path] : {std::pair{0, CoinPath::Under}, {1, CoinPath::Arc}}) {
+            const world::CoinRoute* route = nullptr;
+            for (const world::CoinRoute& r : block.coin_routes()) {
+                route = std::cmp_equal(r.lane, lane) && r.path == path ? &r : route;
+            }
+            REQUIRE(route != nullptr);
+            usize count = 0;
+            for (const world::Coin& coin : lane_coins(block, lane)) {
+                if (coin.path != path) {
+                    continue;
+                }
+                count += 1;
+                CHECK(coin.centre.z >= route->from);
+                CHECK(coin.centre.z < route->to);
+                if (path == CoinPath::Arc) { // on the real jump, whatever the spacing
+                    const auto time = static_cast<f32>((coin.centre.z - route->from) / kSpeed);
+                    CHECK(coin.centre.y ==
+                          doctest::Approx(kRide + kSteady.jump_lift(time)).epsilon(0.001));
+                }
+            }
+            CHECK(count >= 3);
+        }
+        // And the validator takes them all, the plane flying the shapes.
+        world.reset_script(script, 0.0);
+        const world::CoinCheck check =
+            world::check_coins(world, 6000.0, kCapture, check_settings());
+        for (const world::CoinProblem& problem : check.problems) {
+            MESSAGE(problem.reason);
+        }
+        CHECK(check.problems.empty());
+    }
+}
+
 TEST_CASE("coins: a low line under what is ducked under, at the ducked height") {
     const world::SegmentLibrary library = testing::test_library({
         {"under", "+1.5  .. .. ..\n+1.2  .Po .. .."},
@@ -176,7 +222,7 @@ TEST_CASE("coins: a low line under what is ducked under, at the ducked height") 
             CHECK(coin.centre.z > bridge - 30.0);
         }
     }
-    CHECK(under >= 2);
+    CHECK(under >= world::CoinSettings{}.min_shape_coins); // 3, closer if need be
     CHECK(coins.front().path == CoinPath::Under);
 }
 

@@ -99,7 +99,8 @@ vol que l'avion fait vraiment :
 | obstacle sous lequel se baisser (`.Ho`, `.Go`, `.Po`, `.So`) | une **ligne basse**, à hauteur de l'avion baissé, de l'instant où il est baissé jusqu'à ce qu'il soit remonté derrière l'obstacle, puis la ligne |
 
 Une pièce tous les 40 m (une grille fixe le long du bloc : plusieurs cases qui se
-suivent font une seule file), une pièce de 8 m centrée à 4 m au-dessus de la
+suivent font une seule file), mais **au moins 3 pièces sur un arc ou une ligne
+basse** (plus rapprochées s'il le faut : deux pièces ne se lisent pas comme un saut), une pièce de 8 m centrée à 4 m au-dessus de la
 position qu'elle marque. `##o` est refusé (une tour bloque le couloir).
 
 **Hauteurs à garder en tête** (centre de l'avion, boîte de C06) :

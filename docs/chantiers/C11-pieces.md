@@ -71,7 +71,9 @@ Validées par l'utilisateur le 2026-12-12.
    d'épaisseur**, l'étoile sous le rebord (forme « A », validée le 2026-12-12 après
    essai dans le jeu), une pièce **tous les 40 m** dans les lignes (d'abord 20 m ;
    **ajusté par l'utilisateur à 40 m le 2026-12-12 en T5** : trop de pièces, trop
-   rapprochées). **Validé par l'utilisateur le 2026-12-12** (première version : disque
+   rapprochées), et **au moins 3 pièces par arc et par ligne basse**, plus
+   rapprochées sur cette forme seulement s'il le faut (règle acceptée par
+   l'utilisateur le 2026-12-12 en T5). **Validé par l'utilisateur le 2026-12-12** (première version : disque
    à avion en relief de 6 m, revue en T1). Nouvelle catégorie `pickup` dans l'atelier
    (avec ses garde-fous, décision 9), rôles de palette dédiés.
 7. **Animation** : toutes les pièces tournent **en phase** (≈ 1 tour/s, une ligne se
@@ -177,7 +179,9 @@ Validées par l'utilisateur le 2026-12-12.
     l'avion pour la prendre ; le modèle se dessine 4 m plus bas, `path`, `lane`),
     `CoinRoute` (une forme sur une case : `path`, `lane`, `row`, `from`, `to`, `time`
     prévu depuis le début du bloc), `CoinSettings` (`WorldSettings::coins` :
-    `spacing` 40 m (20 m jusqu'à T5), `clearance` 0,7 s, `under_reach` 25 m), `CoinRef` (`block` = rang,
+    `spacing` 40 m (20 m jusqu'à T5), `min_shape_coins` 3 (un arc ou une ligne basse
+    qui aurait moins de pièces sur la grille en reçoit 3, réparties au milieu de
+    parts égales de la forme ; l'arc reste sur `jump_lift`), `clearance` 0,7 s, `under_reach` 25 m), `CoinRef` (`block` = rang,
     `index` dans le bloc).
   - Placées avec leur bloc, en mémoire fixe : `kMaxBlockCoins` (192),
     `kMaxBlockCoinRoutes` ; `Block::placed_coins()`, `coin_routes()`, `dropped_coins`
@@ -446,3 +450,18 @@ Validées par l'utilisateur le 2026-12-12.
   (rampe de `breather-ramp`). **À décider** : les lignes basses à 2 pièces (règle
   proposée : un minimum de 3 pièces par arc ou ligne basse, l'écart resserré sur
   cette forme seulement).
+- 2026-12-12 — **T5 : au moins 3 pièces par arc et par ligne basse** (règle
+  acceptée par l'utilisateur). `CoinSettings::min_shape_coins` (3) : une forme qui
+  aurait moins de pièces sur la grille de 40 m en reçoit 3, réparties sur sa
+  longueur ; les lignes gardent 40 m, l'arc suit toujours le vrai saut, et
+  `check_coins` le valide. Test « an arc and a low line keep at least 3 coins »
+  (à 40 m et à 120 m). Avant / après, en pièces par forme :
+
+  | Forme | 20 m | 40 m | 40 m + minimum |
+  |---|---|---|---|
+  | Arc | 6 à 9+ | 3 à 6 | 3 à 6 (déjà ≥ 3) |
+  | Ligne basse | 4 à 5 | 2 à 3 | **3** |
+  | Ligne | 2 à 9+ | 1 à 9+ (jamais isolée) | inchangé |
+
+  Capture `low-line-3.png` (`skybridge-trial`, vue de derrière : les pièces sous la
+  passerelle s'alignent).
