@@ -3,6 +3,7 @@
 #include <g2t/core/math.hpp>
 #include <g2t/view/scene_view.hpp>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <numbers>
@@ -19,8 +20,9 @@ namespace {
 }
 
 // A spark (C11): a small golden diamond (an octahedron, flat faces),
-// 1 m across, drawn scaled, its faces lit as one bright facet. Made here rather than in the asset
-// workshop: eight triangles, no palette role of its own.
+// 1 m across, drawn scaled, its faces lit as one bright facet. Made here
+// rather than in the asset workshop: eight triangles, no palette role of
+// its own.
 [[nodiscard]] gfx::MeshId upload_spark(gfx::MeshStore& meshes) {
     constexpr std::array<Vec3, 6> kTips{
         Vec3{0.5f, 0.0f, 0.0f},  Vec3{-0.5f, 0.0f, 0.0f}, Vec3{0.0f, 0.5f, 0.0f},
@@ -34,13 +36,12 @@ namespace {
         for (const usize y : {2u, 3u}) {
             for (const usize z : {4u, 5u}) {
                 std::array<Vec3, 3> face{kTips.at(x), kTips.at(y), kTips.at(z)};
-                Vec3                normal = normalize(cross(face[1] - face[0], face[2] - face[0]));
-                if (dot(normal, face[0] + face[1] + face[2]) < 0.0f) {
+                if (dot(cross(face[1] - face[0], face[2] - face[0]), face[0] + face[1] + face[2]) <
+                    0.0f) {
                     std::swap(face[1], face[2]); // counter-clockwise from outside
-                    normal = normal * -1.0f;
                 }
                 // Every face lit as if it faced the sky: a spark glints, it
-                // is never in its own shade (the lit shader has no glow).
+                // is never in its own shade.
                 for (const Vec3& corner : face) {
                     vertices.at(n) = {.position = corner, .normal = kUp, .color = kGold};
                     indices.at(n)  = static_cast<u32>(n);
@@ -184,19 +185,26 @@ void SceneView::add_coins(const world::World& world, Vec3d plane, f32 speed, Sec
     if (taken == nullptr) {
         return;
     }
-    // The latest taken pop, riding along with the plane.
-    const Seconds pop = look.pop_swell + look.pop_vanish;
+    // The latest taken pop, riding along with the plane while it flies:
+    // once the game is over, the plane stops, and so do they, where it
+    // stopped.
+    const Seconds pop   = look.pop_swell + look.pop_vanish;
+    const Seconds flown = time - context_.ended;
     taken->for_each_recent([&](const world::TakenCoins::Taking& taking) {
-        const Seconds      since = time - taking.time;
+        // A coin is taken at the end of a step, a little ahead of the
+        // blended time drawn: its pop starts at once, never a frame without
+        // the coin.
+        const Seconds      since = std::max(time - taking.time, 0.0);
         const world::Coin* coin  = world.coin(taking.coin);
-        if (coin == nullptr || since < 0.0 || since >= static_cast<Seconds>(look.sparks.lifetime)) {
+        if (coin == nullptr || since >= static_cast<Seconds>(look.sparks.lifetime)) {
             return;
         }
-        const Vec3d at = coin->centre + Vec3d{
-                                            0.0,
-                                            static_cast<f64>(bob),
-                                            static_cast<f64>(speed * look.ride_along) * since,
-                                        };
+        const Seconds ridden = std::max(flown - taking.time, 0.0);
+        const Vec3d   at     = coin->centre + Vec3d{
+                                                  0.0,
+                                                  static_cast<f64>(bob),
+                                                  static_cast<f64>(speed * look.ride_along) * ridden,
+                                              };
         if (since < look.pop_swell) {
             const f32 t = anim::ease(anim::Ease::QuadOut, static_cast<f32>(since / look.pop_swell));
             place(at, lerp(1.0f, look.pop_scale, t), coin->centre.z);
@@ -386,8 +394,7 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
 
     add_jets(simulation, blend(previous.time, current.time), plane, rig.eye, context, dt);
     add_world(world, plane.z, rig.eye);
-    // Once the game is over the plane no longer flies on: nor do the pops.
-    add_coins(world, plane, context.ended > 0.0 ? 0.0f : flight.speed, play_time, rig.eye);
+    add_coins(world, plane, flight.speed, play_time, rig.eye);
 
     list_.finish();
     if (renderer_.shadow_size() > 0) {
