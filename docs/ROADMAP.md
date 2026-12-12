@@ -172,7 +172,7 @@ besoin (pas forcément terminés).
 | C10 | Le jet de chasse | C05, C06 | Terminé | [C10](chantiers/C10-jet-de-chasse.md) |
 | C11 | Pièces | C07 | Terminé | [C11](chantiers/C11-pieces.md) |
 | C12 | Framework d'interface et HUD | C01, C04 | Terminé | [C12](chantiers/C12-interface-hud.md) |
-| C13 | Menus et navigation | C12 | Brouillon | [C13](chantiers/C13-menus.md) |
+| C13 | Menus et navigation | C12 | Planifié | [C13](chantiers/C13-menus.md) |
 | C14 | Progression et sauvegarde | C06, C20 | À planifier | — |
 | C15 | Cosmétiques et boutique | C02, C13, C14 | À planifier | — |
 | C16 | Direction artistique et biomes | C01, C02 | Terminé (cimes ; autres biomes en J5) | [C16](chantiers/C16-direction-artistique.md) |

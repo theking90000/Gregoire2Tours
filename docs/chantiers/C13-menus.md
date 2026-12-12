@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Brouillon | J4 | C12 (interface et charte), C04 (animation), C05 (caméra), C06 (règles), C16 (biome des cimes), C22 (atelier de modèles) |
+| Planifié | J4 | C12 (interface et charte), C04 (animation), C05 (caméra), C06 (règles), C16 (biome des cimes), C22 (atelier de modèles) |
 
 ## Objectif
 
@@ -43,7 +43,7 @@ auteurs, les licences et le numéro de version. Tout suit la charte de C12
 
 ## Décisions de conception
 
-*Toutes à valider par l'utilisateur.*
+**Décisions 1 à 13 validées par l'utilisateur le 2026-12-13.**
 
 1. **Les menus sont une surcouche sur la scène vivante**, jamais un écran à part : la
    partie suivante est déjà tirée au sort (graine, biome, ambiance) quand le titre
@@ -104,7 +104,10 @@ auteurs, les licences et le numéro de version. Tout suit la charte de C12
 
 - [ ] T1 — **Maquettes** : dans la galerie (page « Interface »), l'écran titre, le menu
   pause avec le compte à rebours, la fin de partie et les crédits, sur la vue des
-  cimes, en portrait et en paysage, avec leurs transitions. *(critère : la page de la
+  cimes, en portrait et en paysage, avec leurs transitions. **Dont la transition
+  « go »** (demandée par l'utilisateur) : l'appui sur « Jouer » (le menu s'efface, la
+  caméra glisse derrière l'avion, le HUD apparaît, l'avion décolle) et la fin du
+  compte à rebours de la pause (3-2-1, puis « Go ! »). *(critère : la page de la
   galerie ; `just test`)*
 - ⏸ Pause : l'utilisateur valide le style et la disposition des écrans.
 - [ ] T2 — **Briques et enchaînement** : briques de charte partagées (HUD inchangé à
@@ -158,3 +161,6 @@ de nature (règle de pilotage).
 
 - 2026-12-12 — Fiche rédigée (Brouillon). Proposition : hangar reporté à C15 (un seul
   avion aujourd'hui), réglages reportés au premier réglage (C17 / C20).
+- 2026-12-13 — **Planifié** : l'utilisateur valide les décisions 1 à 13 et demande que
+  les maquettes montrent la transition « go » (départ après « Jouer », fin du compte à
+  rebours).
