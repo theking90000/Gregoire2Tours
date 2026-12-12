@@ -1,7 +1,6 @@
 #include <g2t/core/assert.hpp>
 #include <g2t/core/log.hpp>
 #include <g2t/core/math/scalar.hpp>
-#include <g2t/core/math/sweep.hpp>
 #include <g2t/core/math/vec3d.hpp>
 #include <g2t/core/random.hpp>
 #include <g2t/rules/game.hpp>
@@ -222,8 +221,7 @@ void Game::collect() noexcept {
     if (world_ == nullptr) {
         return;
     }
-    // The capture volume swept along the plane's step: no coin is passed
-    // between two steps, even at the top speed.
+    // The capture volume swept along the plane's step (world::captures).
     const CoinPickup   pickup = coin_pickup(current_, settings_);
     const sim::Flight& was    = simulation_.previous().flight;
     const sim::Flight& now    = simulation_.current().flight;
@@ -236,8 +234,7 @@ void Game::collect() noexcept {
         if (coin.centre.z < near || coin.centre.z > far || current_.taken.contains(ref)) {
             return;
         }
-        const Vec3 at = to_vec3(coin.centre - from);
-        if (sweep(pickup.capture, motion, Box{.min = at, .max = at})) {
+        if (world::captures(pickup.capture, from, motion, coin.centre)) {
             current_.taken.take(ref, time);
             current_.coins += pickup.value;
         }

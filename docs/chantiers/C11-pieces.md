@@ -218,6 +218,9 @@ Validées par l'utilisateur le 2026-12-12.
     noté : un bloc recyclé repart vide), et les 32 dernières prises avec leur
     instant (`for_each_recent`, pour l'animation de T4) ; `contains`, `take`,
     `clear`. Trivialement copiable.
+  - `captures(capture, from, motion, coin)` (T6) : le volume de capture balayé sur
+    un pas passe-t-il sur la pièce ? Le seul test, pour `Game::collect` et
+    `check_coins`.
 - **Validateur** (T2, `g2t/world/feasibility.hpp`) : `check_coins(world, until,
   capture, settings)` copie chaque file (les formes qui se suivent dans un couloir
   d'un bloc), puis la vole par le vrai vol seul dans son couloir (`Flight::start(…,

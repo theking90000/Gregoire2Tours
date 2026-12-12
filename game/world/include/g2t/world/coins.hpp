@@ -1,5 +1,7 @@
 #pragma once
 
+#include <g2t/core/math/box.hpp>
+#include <g2t/core/math/vec.hpp>
 #include <g2t/core/math/vec3d.hpp>
 #include <g2t/core/types.hpp>
 
@@ -76,5 +78,12 @@ struct CoinRef {
 
     friend constexpr bool operator==(const CoinRef&, const CoinRef&) noexcept = default;
 };
+
+// Whether a capture volume (`capture`, around the plane's centre: the
+// rules' rules::CoinPickup) passes over the coin at `coin` while the plane
+// moves from `from` by `motion` in a step: swept, so that no coin slips
+// between two steps, even at the top speed. The one test of the rules'
+// pickup and of the validator (check_coins).
+[[nodiscard]] bool captures(const Box& capture, Vec3d from, Vec3 motion, Vec3d coin) noexcept;
 
 } // namespace g2t::world

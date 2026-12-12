@@ -1,6 +1,5 @@
 #include <g2t/core/fixed_step.hpp>
 #include <g2t/core/math/box.hpp>
-#include <g2t/core/math/sweep.hpp>
 #include <g2t/core/random.hpp>
 #include <g2t/sim/simulation.hpp>
 #include <g2t/world/feasibility.hpp>
@@ -831,8 +830,7 @@ private:
         const Vec3  motion = to_vec3(now.position() - from);
         for (usize i = 0; i < run.coins.size(); ++i) {
             const Vec3d coin = run.coins[i].centre;
-            const Vec3  at   = to_vec3(coin - from);
-            if (!taken_[i] && sweep(capture_, motion, Box{.min = at, .max = at})) {
+            if (!taken_[i] && captures(capture_, from, motion, coin)) {
                 taken_[i] = true;
             }
             if (coin.z >= was.distance && coin.z < now.distance) {

@@ -285,6 +285,25 @@ TEST_CASE("coins: the same seed gives the same coins, recycled with the blocks w
     CHECK(seen > 0);
 }
 
+TEST_CASE("coins: the capture volume sweeps the plane's step, however fast, however high") {
+    const Vec3d plane{0.0, 100.0, 1000.0};
+    // A step at 275 m/s is 4.6 m: a coin passed within it is taken, before
+    // it and after it too (the volume reaches 24 m back, 26 m ahead).
+    const Vec3 step{0.0f, 0.0f, 275.0f * static_cast<f32>(kStep)};
+    CHECK(world::captures(kCapture, plane, step, plane + Vec3d{0.0, 0.0, 2.0}));
+    CHECK(world::captures(kCapture, plane, step, plane + Vec3d{0.0, 0.0, 28.0}));
+    CHECK_FALSE(world::captures(kCapture, plane, step, plane + Vec3d{0.0, 0.0, 40.0}));
+    // A whole second in one step: nothing passed is missed.
+    CHECK(world::captures(kCapture, plane, {0.0f, 0.0f, 275.0f}, plane + Vec3d{0.0, 0.0, 150.0}));
+    // Under the plane whatever the height (decision 4, T5), not far over it.
+    CHECK(world::captures(kCapture, plane, step, plane - Vec3d{0.0, 90.0, 0.0}));
+    CHECK(world::captures(kCapture, plane, step, plane + Vec3d{0.0, 11.0, 0.0}));
+    CHECK_FALSE(world::captures(kCapture, plane, step, plane + Vec3d{0.0, 13.0, 0.0}));
+    // Its lane, not the next one (46 m away), even while changing lanes.
+    CHECK_FALSE(world::captures(kCapture, plane, step, plane + Vec3d{46.0, 0.0, 0.0}));
+    CHECK(world::captures(kCapture, plane, {40.0f, 0.0f, 4.6f}, plane + Vec3d{46.0, 0.0, 0.0}));
+}
+
 TEST_CASE("coins: taken coins, a bit per coin of each placed block, in fixed memory") {
     world::TakenCoins    taken;
     const world::CoinRef a{.block = 3, .index = 7};
