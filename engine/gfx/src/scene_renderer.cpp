@@ -121,9 +121,10 @@ void instanced_layout(sg_pipeline_desc& desc, int position, int normal, int colo
 // With the lit shader, `shadow_map` and `sampler` are its shadow map; the
 // shadow pass binds none.
 // The rim light's share of each batch (C16 T5), for the lit shader: 1 for
-// the emphasized meshes, `scenery` for the others.
+// the emphasized meshes, `scenery` for the others; and its glow (C11 T5).
 struct Emphasis {
     std::span<const bool> emphasized;
+    std::span<const f32>  glow;
     f32                   scenery   = 0.0f;
     f32                   clearance = 0.0f;
 };
@@ -131,18 +132,24 @@ struct Emphasis {
 void draw_batches(const DrawList& list, const MeshStore& meshes, sg_buffer instances,
                   sg_view shadow_map, sg_sampler sampler, RenderCounters& counters,
                   const Emphasis* emphasis = nullptr) noexcept {
-    f32 applied = -1.0f;
+    bool applied = false;
+    Vec4 last{};
     for (const DrawBatch& batch : list.batches()) {
         if (emphasis != nullptr) {
             const bool full =
                 batch.mesh < emphasis->emphasized.size() && emphasis->emphasized[batch.mesh];
-            const f32 share = full ? 1.0f : emphasis->scenery;
-            if (share != applied) {
-                const batch_t block{
-                    .emphasis = {share, full ? emphasis->clearance : 0.0f, 0.0f, 0.0f},
-                };
+            const f32 glow = batch.mesh < emphasis->glow.size() ? emphasis->glow[batch.mesh] : 0.0f;
+            const Vec4 wanted{
+                full ? 1.0f : emphasis->scenery,
+                full ? emphasis->clearance : 0.0f,
+                glow,
+                0.0f,
+            };
+            if (!applied || wanted.x != last.x || wanted.y != last.y || wanted.z != last.z) {
+                const batch_t block{.emphasis = wanted};
                 sg_apply_uniforms(UB_batch, SG_RANGE(block));
-                applied = share;
+                applied = true;
+                last    = wanted;
             }
         }
         sg_bindings bindings{};
@@ -306,7 +313,7 @@ void SceneRenderer::draw_shadows(const FrameParams& frame, const DrawList& caste
 }
 
 void SceneRenderer::draw(const FrameParams& frame, const DrawList& list, const MeshStore& meshes,
-                         std::span<const bool> emphasized) noexcept {
+                         std::span<const bool> emphasized, std::span<const f32> glow) noexcept {
     counters_                           = {};
     const std::span<const Instance> all = list.instances();
     G2T_ASSERT(all.size() <= max_instances_, "draw list larger than the renderer's buffer");
@@ -333,6 +340,7 @@ void SceneRenderer::draw(const FrameParams& frame, const DrawList& list, const M
         sg_apply_uniforms(UB_lighting, SG_RANGE(lighting));
         const Emphasis emphasis{
             .emphasized = emphasized,
+            .glow       = glow,
             .scenery    = frame.lighting.rim_scenery,
             .clearance  = frame.lighting.emphasized_clearance,
         };

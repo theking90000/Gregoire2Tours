@@ -168,7 +168,8 @@ out vec4 frag_color;
 // Per batch (C16 T5): x, how much of the rim light this mesh takes (1: the
 // plane and the obstacles, which must stand out; the ambiance's share for
 // the scenery); y, how much the fogs spare it (C16 T6: the obstacles read
-// first, 0 for the scenery).
+// first, 0 for the scenery); z, the share of its colour it gives off, unlit
+// (C11 T5: the coins' gold stays bright under a low sun).
 layout(binding = 2) uniform batch {
     vec4 emphasis;
 };
@@ -211,6 +212,7 @@ void main() {
     vec3 towards_eye = normalize(-relative);
     float edge_on = 1.0 - max(dot(n, towards_eye), 0.0);
     color += rim.rgb * (pow(edge_on, rim.w) * emphasis.x);
+    color += albedo * emphasis.z;
     // Height fog (C07): the mist's colour, thicker downwards from its top,
     // hiding the foot of the towers in the sea of mist.
     float below = clamp((fog.y - relative.y) * fog.z, 0.0, 1.0);

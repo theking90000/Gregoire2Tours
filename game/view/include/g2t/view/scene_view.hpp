@@ -68,13 +68,16 @@ struct CoinLook {
     f32 turns_per_second = 1.0f;
     // Each coin a little further on in its turn than the one before it
     // along z (a wave down a line): of a turn, per spacing.
-    f32                 wave_per_coin = 0.125f;
-    f32                 bob           = 0.6f; // m, up and down
-    Seconds             bob_period    = 1.6;
-    f32                 pop_scale     = 1.4f; // at its biggest
-    Seconds             pop_swell     = 0.1;  // to its biggest
-    Seconds             pop_vanish    = 0.12; // then to nothing
-    f32                 ride_along    = 1.0f; // of the plane's speed the pop keeps
+    f32 wave_per_coin = 0.125f;
+    // Their gold (coins and sparks) gives off this share of its colour,
+    // unlit, and takes the full rim light: bright even under a low sun.
+    f32                 glow       = 0.45f;
+    f32                 bob        = 0.6f; // m, up and down
+    Seconds             bob_period = 1.6;
+    f32                 pop_scale  = 1.4f; // at its biggest
+    Seconds             pop_swell  = 0.1;  // to its biggest
+    Seconds             pop_vanish = 0.12; // then to nothing
+    f32                 ride_along = 1.0f; // of the plane's speed the pop keeps
     anim::BurstSettings sparks{
         .count    = 8,
         .speed    = 60.0f,
@@ -173,6 +176,7 @@ private:
     gfx::DrawList                list_;
     gfx::DrawList                casters_;      // what casts a shadow (C16 T4)
     std::array<bool, kMaxMeshes> emphasized_{}; // by mesh: the full rim light (C16 T5)
+    std::array<f32, kMaxMeshes>  glow_{};       // by mesh: the colour given off (C11 T5)
     ShadowQuality                shadow_quality_;
     ShadowSettings               shadow_settings_;
     bool                         prepared_ = false;

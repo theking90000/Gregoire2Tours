@@ -153,6 +153,10 @@ void SceneView::add_coins(const world::World& world, Vec3d plane, f32 speed, Sec
         return;
     }
     const CoinLook& look = coin_look_;
+    glow_.at(model.mesh) = look.glow;
+    if (spark_.mesh != gfx::kNoMesh) {
+        glow_.at(spark_.mesh) = look.glow;
+    }
     // One turn for every coin, each a little further on than the one before
     // it along z (a golden wave down a line, never all edge-on); one bob.
     const f64  turns       = time * static_cast<f64>(look.turns_per_second);
@@ -166,7 +170,7 @@ void SceneView::add_coins(const world::World& world, Vec3d plane, f32 speed, Sec
     // The model stands on its base: its centre where the coin is.
     const auto place = [&](Vec3d centre, f32 scale, f64 z) {
         add(model, centre - Vec3d{0.0, static_cast<f64>(model.bounds.center.y * scale), 0.0},
-            rotation_at(z), eye, 1.0f, false, scale);
+            rotation_at(z), eye, 1.0f, true, scale);
     };
 
     const world::TakenCoins* taken = context_.taken;
@@ -397,7 +401,7 @@ void SceneView::render() noexcept {
         return;
     }
     prepared_ = false;
-    renderer_.draw(frame_, list_, meshes_, emphasized_);
+    renderer_.draw(frame_, list_, meshes_, emphasized_, glow_);
     gfx::RenderCounters        counters = renderer_.counters();
     const gfx::RenderCounters& shadow   = renderer_.shadow_counters();
     counters.draw_calls += shadow.draw_calls;

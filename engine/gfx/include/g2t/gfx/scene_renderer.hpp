@@ -131,9 +131,11 @@ public:
 
     // Between Device::begin_frame and end_frame. Uploads every instance in
     // one write, then draws. `emphasized[mesh]` true: that mesh takes the
-    // full rim light (shorter than the meshes: false).
+    // full rim light (shorter than the meshes: false). `glow[mesh]`: the
+    // share of its colour it gives off, unlit (C11 T5: the coins' gold;
+    // shorter than the meshes: none).
     void draw(const FrameParams& frame, const DrawList& list, const MeshStore& meshes,
-              std::span<const bool> emphasized = {}) noexcept;
+              std::span<const bool> emphasized = {}, std::span<const f32> glow = {}) noexcept;
 
     [[nodiscard]] u32                   shadow_size() const noexcept { return shadow_size_; }
     [[nodiscard]] const RenderCounters& counters() const noexcept { return counters_; }

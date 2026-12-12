@@ -276,8 +276,14 @@ Validées par l'utilisateur le 2026-12-12.
 - **Maillage de l'étincelle** (`scene_view.cpp`, `upload_spark`) : un octaèdre d'1 m,
   8 triangles, or (#FFE16E), fait dans le code plutôt que dans l'atelier ; toutes ses
   faces ont la normale vers le haut (elle brille comme une facette au soleil, jamais
-  à l'ombre : le shader éclairé n'a pas de lueur). Lumière de contour pleine
-  (`emphasized`). Pas de mélange additif (pas de pipeline dédié : à voir en C18).
+  à l'ombre). Lumière de contour pleine (`emphasized`). Pas de mélange additif (pas
+  de pipeline dédié : à voir en C18).
+- **Lueur de l'or** (T5) : `CoinLook::glow` (0,45) : pièces et étincelles rendent
+  0,45 de leur couleur sans éclairage, en plus de la lumière de contour pleine
+  (`emphasized`, comme les obstacles). Dans le shader éclairé existant, sans
+  nouveau pipeline : `emphasis.z` du bloc `batch` (`color += albedo * emphasis.z`),
+  rempli par `gfx::SceneRenderer::draw(…, glow)`, un tableau par maillage
+  (`SceneView::glow_`). La palette du modèle n'a pas bougé.
 - **Pièce plate** (046cd7e, autre sous-agent) : 8 × 8 × 1,07 m ; rien dans le code du
   monde, des règles ni de la vue ne dépendait de l'épaisseur (le centre reste à
   4 m, le dessin lit `bounds.center.y` du modèle).
@@ -496,3 +502,11 @@ Validées par l'utilisateur le 2026-12-12.
   `low-scaffold-masts`, `crossed-scaffolds`, `scaffold-high-low`, `scaffold-gate`,
   `climb-dive`). `world-check` complet vert : 0 alerte, 0 bloqué, toutes les pièces
   attrapées.
+- 2026-12-12 — **T5, 3/4 : un or plus lumineux.** Au couchant (`cimes-golden`), pièces
+  et étincelles étaient ternes, presque brunes. Essai 1 : lumière de contour pleine
+  (`emphasized`, comme les obstacles) : les bords s'éclairent, les faces restent
+  brunes. Essai 2, retenu : en plus, une **lueur** propre aux pièces (`CoinLook::glow`
+  0,45 de leur couleur, sans éclairage) dans le shader existant (`emphasis.z`, aucun
+  pipeline ajouté, même code GLSL en natif et WebGL2). Palette inchangée. Captures
+  `gold-before.png` / `gold-after.png` (`gate-carrier`, couchant à 5,0 et 5,6 s, avec
+  pop et étincelles, puis couvert à 5,0 s).
