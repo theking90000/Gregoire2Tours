@@ -101,7 +101,7 @@ function drawHud(batch, font, { w, h, safe }, now) {
   const sc = S.score;
   const scoreText = String(Math.floor(state.score));
   const multText = `×${state.multiplier}`;
-  const pulse = 1 + 0.25 * bump(now, anim.bump, 0.3);
+  const pulse = 1 + sc.multiplier.bump.amount * bump(now, anim.bump, sc.multiplier.bump.duration);
   const scoreSize = sc.size * scale, multSize = sc.multiplier.size * scale, starSize = sc.star.size * scale;
   const content = starSize + sc.star.gap * scale + batch.measure(multText, multSize) + sc.multiplier.gap * scale +
     batch.measure(scoreText, scoreSize, sc.tabularDigits);
@@ -119,13 +119,13 @@ function drawHud(batch, font, { w, h, safe }, now) {
   // Coin pill under it, right-aligned: the coin's icon, the count.
   const co = S.coins;
   const coinText = String(state.coins);
-  const pop = 1 + 0.3 * bump(now, anim.coin, 0.25);
+  const pop = 1 + co.bump.amount * bump(now, anim.coin, co.bump.duration);
   const iconSize = co.icon.size * scale, coinSize = co.size * scale;
   const cpad = co.padding * scale, ch = co.height * scale;
   const cw = Math.max(co.minWidth * scale, iconSize + co.gap * scale + batch.measure(coinText, coinSize, true) + 2 * cpad);
   const cx = area.right - m - cw, cyTop = py + ph + S.gap * scale, ccy = cyTop + ch / 2;
   pill(cx, cyTop, cw, ch);
-  batch.coin(cx + cpad + iconSize / 2 - 2 * scale, ccy, iconSize * pop, {
+  batch.coin(cx + cpad + co.icon.offset * scale + iconSize / 2, ccy, iconSize * pop, {
     rim: c(co.icon.rim), disc: c(co.icon.disc), groove: c(co.icon.groove), star: c(co.icon.star),
     outline: [co.icon.outline.width * scale, c(co.icon.outline.color)],
   });
@@ -144,7 +144,8 @@ function drawHud(batch, font, { w, h, safe }, now) {
   const bw = pa.bars.width * scale, bh = pa.bars.height * scale, gap = pa.bars.gap * scale;
   for (const side of [-1, 1])
     batch.box(bx + bs / 2 + side * (gap / 2 + bw / 2) - bw / 2, by + bs / 2 - bh / 2, bw, bh, {
-      top: c(pa.bars.color), radius: pa.bars.radius * scale, outline: [1 * scale, c(pa.outline.color, 0.5)],
+      top: c(pa.bars.color), radius: pa.bars.radius * scale,
+      outline: [pa.bars.outline.width * scale, c(pa.bars.outline.color, pa.bars.outline.opacity)],
     });
 
   // The power-ups' place (C25), under the pause button: faint outlines only.

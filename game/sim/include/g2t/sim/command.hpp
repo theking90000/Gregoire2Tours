@@ -15,7 +15,11 @@ namespace g2t::sim {
 // rules give: start a game, play again. In flight it does nothing (C07,
 // decision 12: the world's ramps and roofs change floors). The plane itself
 // ignores it.
-enum class Command : u8 { Left, Right, Up, Down, Pause, Action };
+//
+// Resume ends a pause and does nothing else: while paused, any key or touch
+// gives it (C12, decision 9), so that the key or tap that brings the game
+// back never also moves the plane or starts a game.
+enum class Command : u8 { Left, Right, Up, Down, Pause, Action, Resume };
 
 // A command and the simulation time at which the player gave it. The
 // simulation applies it in the first fixed step that ends at or after `time`,

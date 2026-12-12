@@ -79,7 +79,7 @@ void Simulation::apply(Command command) noexcept {
     } else if (current_.paused) {
         current_.paused = false; // the resuming command does not move: the player
                                  // first needs to see the game again
-    } else {
+    } else if (command != Command::Resume) {
         const u32 edge_bumps = current_.flight.edge_bumps;
         current_.flight.apply(command, settings_);
         if (current_.flight.edge_bumps != edge_bumps) {

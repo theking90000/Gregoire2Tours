@@ -131,4 +131,35 @@ TEST_CASE("command names") {
     CHECK(name(Command::Left) == "Left");
     CHECK(name(Command::Pause) == "Pause");
     CHECK(name(Command::Action) == "Action");
+    CHECK(name(Command::Resume) == "Resume");
+}
+
+TEST_CASE("while paused, any key, tap or swipe resumes, and only that (C12)") {
+    Controls   controls;
+    const auto feed_paused = [&](const std::vector<input::Event>& events) {
+        std::vector<Command> commands;
+        for (const input::Event& event : events) {
+            if (const auto command = controls.feed(event, true)) {
+                commands.push_back(*command);
+            }
+        }
+        return commands;
+    };
+    CHECK(feed_paused({key_down(Key::P)}) == std::vector{Command::Resume}); // P toggles
+    CHECK(feed_paused({key_down(Key::Escape)}) == std::vector{Command::Resume});
+    CHECK(feed_paused({key_down(Key::Space)}) == std::vector{Command::Resume});
+    CHECK(feed_paused({key_down(Key::Left)}) == std::vector{Command::Resume}); // no move
+    CHECK(feed_paused({key_down(Key::Q)}) == std::vector{Command::Resume});    // any key
+    CHECK(feed_paused({key_down(Key::Q, true)}).empty());                      // not held ones
+    CHECK(feed_paused({
+              touch(EventType::PointerDown, {0.5f, 0.5f}),
+              touch(EventType::PointerUp, {0.5f, 0.5f}),
+          }) == std::vector{Command::Resume});
+    CHECK(feed_paused({
+              touch(EventType::PointerDown, {0.5f, 0.5f}),
+              touch(EventType::PointerMove, {0.3f, 0.5f}),
+              touch(EventType::PointerUp, {0.3f, 0.5f}),
+          }) == std::vector{Command::Resume});
+    // A focus loss still pauses: it must never resume.
+    CHECK(feed_paused({{.type = EventType::FocusLost}}) == std::vector{Command::Pause});
 }

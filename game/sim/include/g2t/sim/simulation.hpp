@@ -19,7 +19,8 @@ struct State {
 
     // Pause: the game stands still (play_time, flight) while commands
     // keep being timed and applied. Pause pauses, whatever the state (a focus
-    // loss must never resume); any direction command resumes, without moving.
+    // loss must never resume); Resume or any direction command resumes,
+    // without moving.
     bool    paused    = false;
     Seconds play_time = 0.0; // time spent playing: what the animations follow
 

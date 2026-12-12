@@ -126,7 +126,7 @@ void Game::apply(sim::Command command) noexcept {
     using sim::Command;
     switch (current_.phase) {
     case Phase::Ready:
-        if (command == Command::Pause) {
+        if (command == Command::Pause || command == Command::Resume) {
             return; // nothing to pause yet (a focus loss, say)
         }
         current_.phase      = Phase::Flying;

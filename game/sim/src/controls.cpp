@@ -24,18 +24,21 @@ std::optional<Command> command_for(const input::Gesture& gesture) noexcept {
     return std::nullopt;
 }
 
-std::optional<Command> Controls::feed(const input::Event& event) noexcept {
+std::optional<Command> Controls::feed(const input::Event& event, bool paused) noexcept {
     // Leaving the window or the tab pauses the game: the player cannot see it.
     if (event.type == input::EventType::FocusLost) {
         gestures_.reset();
         return Command::Pause;
     }
     if (event.type == input::EventType::KeyDown) {
-        return event.repeat ? std::nullopt : command_for(event.key);
+        if (event.repeat) {
+            return std::nullopt;
+        }
+        return paused ? Command::Resume : command_for(event.key);
     }
     if (const std::optional<input::Gesture> gesture = gestures_.feed(event)) {
         last_gesture_ = gesture;
-        return command_for(*gesture);
+        return paused ? Command::Resume : command_for(*gesture);
     }
     return std::nullopt;
 }

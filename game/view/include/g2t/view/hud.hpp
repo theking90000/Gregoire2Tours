@@ -1,0 +1,137 @@
+#pragma once
+
+#include <g2t/anim/tween.hpp>
+#include <g2t/core/math/rect.hpp>
+#include <g2t/core/types.hpp>
+#include <g2t/input/event.hpp>
+#include <g2t/sim/command.hpp>
+#include <g2t/ui/batch.hpp>
+#include <g2t/ui/buttons.hpp>
+#include <g2t/ui/font.hpp>
+#include <g2t/ui/layout.hpp>
+#include <g2t/view/ui_style.hpp>
+
+#include <array>
+#include <optional>
+#include <string_view>
+
+namespace g2t::view {
+
+// What the HUD shows of the game, given by the app each frame (the view
+// does not know the rules).
+struct HudFrame {
+    f64  score      = 0.0;
+    f32  multiplier = 1.0f;
+    u32  coins      = 0;
+    bool paused     = false;
+};
+
+// The HUD's behaviour that is not the charter's look (T5 tunes them).
+struct HudTuning {
+    // How fast the shown score catches up with the game's (s): it rolls
+    // instead of jumping (decision 8); a drop (a new game) is shown at once.
+    f32 score_half_life = 0.06f;
+    // Points around the pause button that still press it: a thumb aims
+    // roughly, and the corner beyond it is the game's.
+    f32 touch_slop = 6.0f;
+};
+
+// Where the HUD's elements are on a screen, in points.
+struct HudLayout {
+    static constexpr usize kPowerUpSlots = kUiStyle.power_ups.slots;
+
+    f32  scale = 1.0f;
+    Rect score{};       // the pill, top right
+    Rect coins{};       // the pill under it
+    Rect pause{};       // the button, top left
+    Rect pause_touch{}; // its touchable zone
+    // The power-ups' place under the pause button (C25 draws them): kept
+    // free, not drawn.
+    std::array<Rect, kPowerUpSlots> power_ups{};
+};
+
+// What an input event did to the HUD.
+struct HudInput {
+    // The event belongs to the HUD's buttons: not for sim::Controls.
+    bool claimed = false;
+    // The pause button was pressed.
+    std::optional<sim::Command> command;
+};
+
+// The game's HUD (C12): the score with its multiplier, the coins, the pause
+// button and the simple pause (decisions 2, 8, 9), laid out on the safe
+// area at the interface's scale, built into one ui::Batch a frame. It owns
+// the font it lays text out with (ui::Renderer holds its atlas). Never
+// allocates once built.
+//
+//     const view::HudInput touch = hud.feed(event);       // before the controls
+//     if (!touch.claimed) { command = controls.feed(event, game.paused()); }
+//     ...
+//     hud.update(frame, dt);
+//     hud.build(screen);
+//     renderer.draw(hud.batch(), screen.size);
+class Hud {
+public:
+    explicit Hud(ui::Font font, const HudTuning& tuning = {});
+
+    // An input event, through the buttons of the last frame built.
+    [[nodiscard]] HudInput feed(const input::Event& event) noexcept;
+
+    // The game's state this frame; `dt` (s) moves the animations.
+    void update(const HudFrame& frame, f32 dt) noexcept;
+
+    // Lays the HUD out on `screen` and fills the batch.
+    void build(const ui::Screen& screen) noexcept;
+
+    [[nodiscard]] const ui::Batch& batch() const noexcept { return batch_; }
+    [[nodiscard]] const HudLayout& layout() const noexcept { return layout_; }
+    // The score as shown, rolling towards the game's.
+    [[nodiscard]] std::string_view score_text() const noexcept { return score_.view(); }
+
+private:
+    // A brief swelling (UiStyle::Bump), restarted by kick().
+    struct Bump {
+        anim::Tween<f32> time;
+
+        void              kick() noexcept { time.elapsed = 0.0f; }
+        [[nodiscard]] f32 scale(f32 amount) const noexcept;
+    };
+    // A text formatted without allocating. Holds its length, not a view of
+    // itself, so that the HUD stays copyable.
+    template <usize N>
+    struct ShortText {
+        std::array<char, N> chars{};
+        usize               size = 0;
+
+        [[nodiscard]] std::string_view view() const noexcept { return {chars.data(), size}; }
+    };
+
+    [[nodiscard]] HudLayout layout_on(const ui::Screen& screen) const noexcept;
+    void                    draw_score(const ui::Screen& screen) noexcept;
+    void                    draw_coins(const ui::Screen& screen) noexcept;
+    void                    draw_pause_button(const ui::Screen& screen) noexcept;
+    void                    draw_resume(const ui::Screen& screen) noexcept;
+    // Text whose capitals are centred on `center_y`, from `x` (or ending at
+    // `x` when `end`).
+    void line(std::string_view text, f32 x, f32 center_y, const ui::TextStyle& style,
+              bool end) noexcept;
+
+    ui::Font  font_;
+    HudTuning tuning_;
+
+    std::optional<HudFrame> frame_; // none before the first update
+    f64                     shown_score_ = 0.0;
+    Bump                    multiplier_bump_;
+    Bump                    coin_bump_;
+    f32                     resume_time_ = 0.0f; // s paused, for the pulse
+
+    ShortText<24> score_;
+    ShortText<16> multiplier_;
+    ShortText<16> coins_;
+
+    HudLayout   layout_;
+    ui::Batch   batch_;
+    ui::Buttons buttons_;
+};
+
+} // namespace g2t::view

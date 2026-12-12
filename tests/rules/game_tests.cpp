@@ -378,6 +378,39 @@ TEST_CASE("rules: pause holds everything, the grace time and the crash too") {
     CHECK(game.state().phase == Phase::Over);
 }
 
+TEST_CASE("rules: Resume brings the game back from a pause, and never starts one (C12)") {
+    Course course;
+    course.place(kBlock, 1, 2000.0);
+    rules::Game game = make_game(course);
+    play(game, {{.command = Command::Resume, .time = 0.0}}, 0.5);
+    CHECK(game.state().phase == Phase::Ready); // nothing to resume: still waiting
+    CHECK_FALSE(game.paused());
+
+    play(game, {{.command = Command::Action, .time = game.state().time}}, 0.5);
+    play(game, {{.command = Command::Pause, .time = game.state().time}}, 1.0);
+    CHECK(game.state().phase == Phase::Flying);
+    CHECK(game.paused());
+    const f64 frozen = game.simulation().current().flight.distance;
+    play(game, {{.command = Command::Resume, .time = game.state().time}}, 0.5);
+    CHECK_FALSE(game.paused());
+    CHECK(game.simulation().current().flight.lane == 1); // resumed, not moved
+    CHECK(game.simulation().current().flight.distance > frozen);
+}
+
+TEST_CASE("rules: paused() during the crash, Resume lets it play out") {
+    Course course;
+    course.place(kBlock, 1, 300.0);
+    rules::Game game = make_game(course);
+    play(game, {{.command = Command::Action, .time = 0.0}}, contact_time(291.0) + 0.5);
+    REQUIRE(game.state().phase == Phase::Crashing);
+    play(game, {{.command = Command::Pause, .time = game.state().time}}, 3.0);
+    CHECK(game.paused());
+    CHECK(game.state().phase == Phase::Crashing);
+    play(game, {{.command = Command::Resume, .time = game.state().time}}, 2.0);
+    CHECK_FALSE(game.paused());
+    CHECK(game.state().phase == Phase::Over);
+}
+
 TEST_CASE("rules: in flight, the action does nothing (C07, decision 12)") {
     const Course course;
     rules::Game  game = make_game(course);

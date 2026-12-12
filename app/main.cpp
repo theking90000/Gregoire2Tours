@@ -19,9 +19,13 @@
 #include <g2t/rules/game.hpp>
 #include <g2t/sim/controls.hpp>
 #include <g2t/sim/simulation.hpp>
+#include <g2t/ui/font_loader.hpp>
+#include <g2t/ui/layout.hpp>
+#include <g2t/ui/renderer.hpp>
 #include <g2t/view/collision_shapes.hpp>
 #include <g2t/view/debug_overlay.hpp>
 #include <g2t/view/debug_scene.hpp>
+#include <g2t/view/hud.hpp>
 #include <g2t/view/scene_view.hpp>
 #include <g2t/world/ambiance.hpp>
 #include <g2t/world/biome.hpp>
@@ -431,6 +435,7 @@ public:
         const Seconds interval = frame_interval(frame_time, now);
         input_log_.write(events);
         load_assets(now);
+        load_font();
         load_segments();
         load_ambiances();
         start_game();
@@ -461,7 +466,7 @@ public:
                 // losing the focus (a pause), would change or stop it.
                 continue;
             }
-            const auto command = controls_.feed(event);
+            const std::optional<sim::Command> command = route(event);
             if (command && options_.perf) {
                 touch_timing_.gesture(event);
             }
@@ -512,6 +517,8 @@ private:
         std::optional<view::DebugOverlay> debug_overlay;
         std::optional<view::DebugScene>   debug_scene;
         std::optional<gfx::LineRenderer>  line_renderer;
+        // The interface (C12), once its font has arrived.
+        std::optional<ui::Renderer> ui;
     };
 
     void draw(Seconds interval, Seconds now) {
@@ -553,6 +560,7 @@ private:
             const anim::StateBlend blend{game.blend_alpha(clock_.alpha())};
             graphics.scene.render();
             labels = draw_debug(graphics, game, blend);
+            draw_hud(graphics, game, interval);
         }
         draw_overlay(graphics.scene, graphics.debug_overlay, labels);
         graphics.device.end_frame();
@@ -596,6 +604,73 @@ private:
                                     graphics.device.clip_depth());
         graphics.line_renderer->draw(rig.camera, graphics.debug_scene->lines());
         return graphics.debug_scene->labels();
+    }
+
+    // An event's command: the HUD's buttons first, so that a touch on one
+    // never becomes a gesture (C12); while paused, the controls resume.
+    [[nodiscard]] std::optional<sim::Command> route(const input::Event& event) noexcept {
+        if (hud_) {
+            const view::HudInput touch = hud_->feed(event);
+            if (touch.claimed) {
+                return touch.command;
+            }
+        }
+        return controls_.feed(event, game_ && game_->paused());
+    }
+
+    // The interface's font (C12), then the HUD. Without it (a broken
+    // file), the game plays on without its HUD.
+    void load_font() {
+        if (hud_ || !graphics_) {
+            return;
+        }
+        std::optional<ui::FontResult> result = font_loader_.poll(files_);
+        if (!result) {
+            return;
+        }
+        if (!*result) {
+            log::error("ui: {}", result->error().message);
+            return;
+        }
+        ui::LoadedFont& loaded = **result;
+        graphics_->ui.emplace(graphics_->device, loaded.font, loaded.image);
+        hud_.emplace(std::move(loaded.font));
+    }
+
+    [[nodiscard]] static ui::Screen screen() noexcept {
+        return ui::Screen::of(platform::framebuffer_size(), platform::pixel_scale(),
+                              platform::safe_rect(), view::kUiStyle.scale);
+    }
+
+    // The HUD (C12): over the scene and the debug drawings, under the
+    // debug text. Always shown, unlike the debug text (decision 10).
+    void draw_hud(Graphics& graphics, const rules::Game& game, Seconds interval) noexcept {
+        if (!hud_ || !graphics.ui) {
+            return;
+        }
+        const rules::GameState& state = game.state();
+        hud_->update(
+            {
+                .score      = state.score.points(),
+                .multiplier = state.score.multiplier,
+                .coins      = state.coins,
+                .paused     = game.paused(),
+            },
+            static_cast<f32>(interval));
+        const ui::Screen on = screen();
+        hud_->build(on);
+        graphics.ui->draw(hud_->batch(), on.size);
+    }
+
+    // Where the debug text goes: the safe area, under the HUD's top row.
+    [[nodiscard]] Rect overlay_area() const noexcept {
+        Rect area = platform::safe_rect();
+        if (hud_) {
+            const view::HudLayout& layout = hud_->layout();
+            const f32 below = std::max(layout.pause_touch.max.y, layout.coins.max.y); // points
+            area.min.y      = std::max(area.min.y, below / screen().size.y);
+        }
+        return area;
     }
 
     // The debug tools' input (C19): a three-finger tap shows or hides the
@@ -702,7 +777,7 @@ private:
             }
         }
         overlay->draw(perf_shown_ ? &scene.stats().live() : nullptr, std::span(lines).first(count),
-                      platform::safe_rect(), platform::framebuffer_size(), platform::pixel_scale(),
+                      overlay_area(), platform::framebuffer_size(), platform::pixel_scale(),
                       labels);
     }
 
@@ -1132,7 +1207,9 @@ private:
     FixedStepClock                       clock_;
     sim::CommandClock                    command_clock_;
     sim::Controls                        controls_;
-    InputLog                             input_log_;
+    ui::FontLoader           font_loader_{std::format("fonts/{}.json", view::kUiStyle.font)};
+    std::optional<view::Hud> hud_; // once the font is in
+    InputLog                 input_log_;
     // The debug tools (C19).
     input::MultiTap               multi_tap_;
     input::TouchTiming            touch_timing_;

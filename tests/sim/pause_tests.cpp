@@ -62,3 +62,18 @@ TEST_CASE("Pause while paused stays paused, so a focus loss never resumes") {
     CHECK_FALSE(simulation.current().paused);
     CHECK(simulation.current().flight.hop == sim::Hop::None);
 }
+
+TEST_CASE("Resume ends a pause and does nothing else (C12)") {
+    sim::Simulation simulation(3);
+    play(simulation, Command::Resume); // not paused: nothing happens
+    CHECK_FALSE(simulation.current().paused);
+    CHECK(simulation.current().flight.lane == 1);
+
+    play(simulation, Command::Pause);
+    const Seconds frozen = simulation.current().play_time;
+    play(simulation, Command::Resume);
+    CHECK_FALSE(simulation.current().paused);
+    CHECK(simulation.current().flight.lane == 1);
+    CHECK(simulation.current().flight.hop == sim::Hop::None);
+    CHECK(simulation.current().play_time == doctest::Approx(frozen + kStep));
+}

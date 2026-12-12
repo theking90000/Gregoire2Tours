@@ -219,7 +219,8 @@ bool Flight::apply(Command command, const FlightSettings& settings) noexcept {
     case Command::Up: return jump();
     case Command::Down: return dip();
     case Command::Pause:
-    case Command::Action: return false;
+    case Command::Action:
+    case Command::Resume: return false;
     }
     return false;
 }

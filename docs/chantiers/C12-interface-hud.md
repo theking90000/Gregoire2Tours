@@ -95,6 +95,24 @@ maquette) :
 15. **Texte en deux passes dans le même lot** : contours et ombres de toute la ligne,
     puis les remplissages, pour qu'un contour ne mange pas la lettre voisine.
 
+**Choix faits en T4, à confirmer par l'utilisateur** (en jouant, à la pause ⏸) :
+
+16. **En pause, toute touche ou tout toucher reprend, sans rien faire d'autre** : une
+    flèche ou un swipe reprend sans bouger l'avion, Espace ne lance rien. P et Échap
+    reprennent aussi (ils basculent).
+17. **En pause, le bouton reste dessiné sous le voile mais n'est plus touchable** : un
+    toucher dessus reprend, comme partout.
+18. **Le bouton pause est là dès l'attente du départ et après la fin**, où il ne fait
+    rien (les règles ignorent la pause avant le départ). Le cacher hors du vol est une
+    option.
+19. **Réglages hors charte** (`HudTuning`) : le score rattrape celui du jeu avec une
+    demi-vie de 0,06 s ; le bouton se touche jusqu'à 6 points autour de lui.
+20. **Tenu, le bouton s'enfonce** d'une demi-ombre (son ombre disparaît) : un retour
+    que la maquette n'avait pas.
+21. **« ×N » s'écrit comme le nombre le plus court** : « ×1 », « ×2 », « ×1.5 » (point
+    décimal ; une virgule française serait à ajouter si le multiplicateur devient
+    fractionnaire, C15 / C25).
+
 ## Interfaces
 
 ### Polices et atlas (T1)
@@ -254,6 +272,46 @@ batch.text(font, "Rejouer", pen, {.size = 28.0f, .color = ui::rgba(0xFFFFFF),
 renderer.draw(batch, screen_size_in_points); // dans la passe, après la scène
 ```
 
+### HUD et pause (T4)
+
+- **Charte côté jeu** (`g2t/view/ui_style.hpp`) : `view::kUiStyle`, copie membre à
+  membre de `UI_STYLE` (snake_case, couleurs `0xRRGGBB`, `f32`) ; l'échelle est un
+  `ui::ScaleRule`. `tools/ui/tests/style-cpp.test.mjs` (lancé par `just test`) lit
+  l'initialiseur C++ et le compare à `UI_STYLE` : modifier `style.mjs` d'abord, puis le
+  header. T4 a sorti dans la charte trois valeurs que la maquette codait en dur :
+  `score.multiplier.bump` et `coins.bump` (amplitude, durée), `pause.bars.outline`,
+  `coins.icon.offset` (le décalage de l'icône).
+- **HUD** (`g2t/view/hud.hpp`) : `view::Hud(font, HudTuning)` possède la police, un
+  `ui::Batch` et des `ui::Buttons`.
+  - `feed(event)` → `HudInput { claimed, command }` : le bouton pause donne
+    `Command::Pause` ; ses touchers sont pris (jamais un geste). En pause, le bouton
+    n'est pas touchable : un toucher n'importe où va aux `sim::Controls`, qui reprennent.
+  - `update(HudFrame { score, multiplier, coins, paused }, dt)` : l'app donne ce que la
+    vue montre des règles (la vue ne dépend pas de `rules`). Le score défile
+    (`anim::damp`, `HudTuning::score_half_life`, et il redescend d'un coup pour une
+    nouvelle partie) ; « ×N » et l'étoile pulsent quand le multiplicateur change ;
+    l'icône et le nombre de pièces sautent à chaque pièce (`anim::Tween`, demi-sinus
+    comme dans la maquette) ; « Touchez pour reprendre » pulse en pause.
+  - `build(ui::Screen)` met en page sur la zone sûre et remplit le lot : pilule du score
+    en haut à droite (étoile, « ×N », score en chiffres à chasse fixe, largeur qui suit
+    le nombre), pilule des pièces dessous, bouton pause en haut à gauche (il s'enfonce
+    quand on le tient), et en pause un voile sur tout l'écran et le texte centré, réduit
+    s'il ne tient pas en largeur.
+  - `layout()` → `HudLayout` : `score`, `coins`, `pause`, `pause_touch` (le bouton
+    agrandi de `HudTuning::touch_slop`), et `power_ups` : **la place des power-ups (C25)**,
+    une colonne de 3 sous le bouton, réservée et non dessinée.
+- **Pause** : `sim::Command::Resume` ne fait que reprendre (ni bouger, ni lancer une
+  partie). `sim::Controls::feed(event, paused)` : en pause, toute touche (P et Échap
+  compris), tout tap et tout swipe donnent `Resume` ; la perte du focus donne toujours
+  `Pause`. `rules::Game::paused()` : la partie est figée (la simulation en vol, les
+  règles pendant le crash). Avant T4, un tap ne reprenait pas (l'action n'est pas
+  transmise en vol).
+- **App** : la police (`fonts/<UI_STYLE.font>.json`) arrive par `ui::FontLoader` ; le HUD
+  et son `ui::Renderer` naissent à son arrivée (sans elle, le jeu tourne sans HUD). Les
+  événements passent par `Hud::feed` avant `controls_.feed(event, game.paused())`. Ordre
+  du dessin : scène, dessins de debug, HUD, texte de debug ; le texte de debug
+  (`--debug`, `--perf`) commence sous la rangée du haut du HUD.
+
 ## Tâches
 
 - [x] T1 — **Charte et polices** :
@@ -271,7 +329,7 @@ renderer.draw(batch, screen_size_in_points); // dans la passe, après la scène
 - [x] T3 — **Mise en page et boutons** : ancrages sur la zone sûre, échelle, zones
   touchables, toucher sur un bouton distinct d'un swipe. Tests de mise en page en
   portrait et en paysage. *(critère : tests verts)*
-- [ ] T4 — **HUD et pause** : score, multiplicateur, pièces, bouton pause, pause
+- [x] T4 — **HUD et pause** : score, multiplicateur, pièces, bouton pause, pause
   simple, animations, en natif et en web. *(critère : visible dans `just dev` et
   `just web`)*
 - ⏸ Pause : l'utilisateur joue et valide le HUD.
@@ -325,3 +383,18 @@ renderer.draw(batch, screen_size_in_points); // dans la passe, après la scène
   retirées (`FONTS`, `assets-src/fonts/`, `assets/fonts/`, sélecteur de la page
   « Interface ») ; `UI_STYLE.font` = `titan-one`. Prochaine étape : T2 (texte et formes
   dans le moteur).
+- 2026-12-12 — **T2, T3 et T4 faites ; pause ⏸ : l'utilisateur joue et valide le HUD.**
+  T2 : module `engine/ui` (police SDF lue par `FontLoader`, mise en page du texte, lot
+  de quads `Batch`, `Renderer` en un appel de dessin, shader `ui.glsl`), décision 12
+  tranchée (sRGB tel quel, sortie prémultipliée). T3 : `ui::Screen`, ancrages,
+  `ui::Buttons` (un toucher posé sur un bouton n'est jamais un geste ; un swipe parti à
+  côté reste au jeu). T4 : `view::Hud`, charte `kUiStyle` vérifiée contre `style.mjs`,
+  `Command::Resume`, `Game::paused()`, routage dans l'app ; une capture native
+  (`G2T_SAFE_AREA=iphone`, fenêtre paysage) montre le HUD comme la maquette. Choix 16
+  à 21 à confirmer. Reste : T5 (réglages avec l'utilisateur, guide). Pièges : en WGSL
+  les dérivées doivent être en contrôle de flux uniforme (`fwidth` avant le choix du
+  type de quad, atlas lu en `textureLod`) ; la libc++ d'Emscripten enveloppe les
+  itérateurs de `std::array` (pas de `auto*` sur un `find_if`) ; une vue
+  (`string_view`) sur un tableau membre casse la copie : garder la longueur ;
+  `-Wmissing-designated-field-initializers` veut un `{}` par défaut aux membres
+  structurés ; jamais cocher une tâche avant que `just check web` passe.

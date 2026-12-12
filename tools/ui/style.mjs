@@ -13,8 +13,12 @@
  * - text sizes are em sizes (the font's em, in points before the scale);
  *   the text's outline and shadow are in em, so they follow the size;
  * - colours are sRGB codes "#RRGGBB" (as in the ambiances, C16), with an
- *   opacity in [0, 1] where it is not 1; the mock-up blends them as they
- *   are, like the debug lines (AGENT.md §7): to be decided in T2.
+ *   opacity in [0, 1] where it is not 1, blended as they are, like the
+ *   debug lines (AGENT.md §7; decision 12, settled in T2).
+ *
+ * The game's copy is kUiStyle (game/view/include/g2t/view/ui_style.hpp),
+ * the same tree in snake_case: tools/ui/tests/style-cpp.test.mjs fails as
+ * soon as the two differ.
  */
 import { PALETTE } from "../assets/modeling/palette.mjs";
 
@@ -51,7 +55,12 @@ export const UI_STYLE = {
     minWidth: 156,
     size: 36, // the digits' em size
     tabularDigits: true, // every digit as wide as the widest: the score does not shake as it rolls
-    multiplier: { size: 24, color: "#FFD43B", gap: 10 }, // « ×N », then the gap to the score
+    multiplier: {
+      size: 24,
+      color: "#FFD43B",
+      gap: 10, // « ×N », then the gap to the score
+      bump: { amount: 0.25, duration: 0.3 }, // when it changes, the star and « ×N » grow and shrink back (s)
+    },
     star: {
       size: 24, // its outer diameter
       inner: 0.5, // the depth of its hollows (0.5: a classic star, lower: fatter)
@@ -69,6 +78,7 @@ export const UI_STYLE = {
     minWidth: 104,
     size: 28,
     gap: 8, // between the icon and the count
+    bump: { amount: 0.3, duration: 0.25 }, // at each coin taken, the icon and the count jump (s)
     // The coin's icon (decision 2): the colours of our coin's model (C11).
     icon: {
       size: 30,
@@ -77,6 +87,7 @@ export const UI_STYLE = {
       groove: PALETTE["coin.bowlshade"].hex,
       star: PALETTE["coin.emblem"].hex,
       outline: { color: "#6E3A05", width: 2 },
+      offset: -2, // along x from the padding: a hair left, the coin looks centred in the pill's round end
     },
   },
 
@@ -90,7 +101,14 @@ export const UI_STYLE = {
     sheen: { color: "#FFFFFF", opacity: 0.28 }, // the upper half, lighter
     outline: { color: "#0E1A36", width: 1.5 }, // a dark line around the light edge: readable on a pale sky
     shadow: { color: "#000000", opacity: 0.22, offset: 3, blur: 4 },
-    bars: { width: 7, height: 22, gap: 7, radius: 2.5, color: "#FFFFFF" },
+    bars: {
+      width: 7,
+      height: 22,
+      gap: 7,
+      radius: 2.5,
+      color: "#FFFFFF",
+      outline: { color: "#0E1A36", opacity: 0.5, width: 1 }, // the bars stand out from the light edge
+    },
   },
 
   // The power-ups' gauges (C25): their place only, under the pause button.

@@ -23,7 +23,8 @@ namespace g2t::rules {
 //     ^                                                                              |
 //     +------------------- Action (tap, Space, Enter): a new game -------------------+
 //
-// Pause stands over Flying and Crashing.
+// Pause stands over Flying and Crashing; Resume (or, as before, a move)
+// ends it.
 enum class Phase : u8 {
     Ready,    // the plane waits, still; the first command starts the game
     Flying,   // playing
@@ -213,7 +214,12 @@ public:
     // bump only starts the window again). Ignored unless the game flies.
     void bump_now() noexcept;
 
-    [[nodiscard]] const GameState&       state() const noexcept { return current_; }
+    [[nodiscard]] const GameState& state() const noexcept { return current_; }
+    // The game stands still, paused by the player or by a focus loss: the
+    // simulation while flying, the rules during the crash.
+    [[nodiscard]] bool paused() const noexcept {
+        return current_.phase == Phase::Flying ? simulation_.current().paused : current_.paused;
+    }
     [[nodiscard]] const GameState&       previous() const noexcept { return previous_; }
     [[nodiscard]] const sim::Simulation& simulation() const noexcept { return simulation_; }
     [[nodiscard]] const RulesSettings&   settings() const noexcept { return settings_; }
