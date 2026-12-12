@@ -7,7 +7,8 @@
 // flanking the plane, a little behind and above it, on their own sliders;
 // and the coins (C11 T1): a line down the plane's lane, then an arc over the
 // telecom mast along a jump's path, spinning together and bobbing a little
-// (`?still` in the address stops them, facing the plane: for screenshots;
+// (`?still` in the address stops them, facing the plane, `?still=70` turned
+// by 70° to show their edge: for screenshots;
 // `#coins` opens on them, like the button « Vue des pièces »).
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
@@ -64,7 +65,7 @@ const JUMP_RISE = 0.34, JUMP_FALL = 0.5;
 // The coins' animation (decision 7), view only: one turn a second, all in
 // phase, bobbing by COIN_BOB metres.
 const COIN_TURNS = 1, COIN_BOB = 0.6, COIN_BOB_PERIOD = 1.6;
-const STILL = new URLSearchParams(window.location.search).has("still");
+const STILL = new URLSearchParams(window.location.search).get("still"); // null: spinning; degrees otherwise
 const DEFAULTS = { ...LANES, ...VIEW };
 
 /**
@@ -348,13 +349,13 @@ function sideCamera() {
   controls.update();
 }
 
-/** Close, from the right, a little above: the first coins of the line, the plane beside them, the arc beyond. */
+/** Close, from the right, a little above: the first coins of the line up close, the arc beyond. */
 function coinsCamera() {
   const ride = poseY(grid, "ground");
   setScenery(true);
   camera.fov = window.innerWidth < window.innerHeight ? 64 : 50;
-  camera.position.set(laneX(grid, 1) - 30, ride + 8, 8);
-  controls.target.set(laneX(grid, 1), ride + 2, 75);
+  camera.position.set(laneX(grid, 1) - 13, ride + 3, 22);
+  controls.target.set(laneX(grid, 1), ride, 52);
   controls.update();
 }
 
@@ -421,8 +422,9 @@ if (import.meta.hot) {
 
 /** The coins spin together and bob (decision 7); still, they face the plane. */
 function animateCoins(seconds) {
-  const turn = STILL ? 0 : 2 * Math.PI * COIN_TURNS * seconds;
-  const bob = STILL ? 0 : COIN_BOB * Math.sin((2 * Math.PI * seconds) / COIN_BOB_PERIOD);
+  const still = STILL !== null;
+  const turn = still ? (Number(STILL) || 0) * (Math.PI / 180) : 2 * Math.PI * COIN_TURNS * seconds;
+  const bob = still ? 0 : COIN_BOB * Math.sin((2 * Math.PI * seconds) / COIN_BOB_PERIOD);
   for (const coin of coins) {
     coin.rotation.y = turn;
     coin.position.y = coin.userData.y + bob;

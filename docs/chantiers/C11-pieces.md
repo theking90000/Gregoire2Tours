@@ -91,33 +91,45 @@ Validées par l'utilisateur le 2026-12-12.
   modèles téléchargés en arrière-plan ; la pièce est indispensable, l'ordre n'y change
   rien), catégorie `scenery` pour l'instant (décision 9), `essential: true` (les
   pièces sont là dès les premiers tronçons : une boîte de silhouette à leur place se
-  lirait comme un bug ; le fichier fait 5,3 Ko), `biomes: ["*"]`, pas de `collision`
+  lirait comme un bug ; le fichier fait 9,8 Ko), `biomes: ["*"]`, pas de `collision`
   (décision 4 : le ramassage a son propre volume). Fichier
-  `assets/models/pickup-coin.glb`, silhouette `pickup.coin` ; **228 triangles**,
-  6,0 × 6,0 × 1,2 m (largeur × hauteur × épaisseur, emblèmes compris). Debout, faces
+  `assets/models/pickup-coin.glb`, silhouette `pickup.coin` ; **484 triangles**
+  (228 avant le contour détaillé demandé par l'utilisateur), 6,0 × 6,0 × 1,0 m
+  (largeur × hauteur × épaisseur, emblèmes compris). Debout, faces
   vers ±z, posé sur y = 0 comme tout modèle : **son centre est à y = 3 m** (la moitié
   du diamètre) ; il tourne autour de y (son axe passe par le centre).
-- **Famille** `coin` (`tools/assets/families/coin.mjs`) : corps en `loft` (quatre
-  sections : biseau arrière, tranche, biseau avant ; faces pleines), 16 facettes, une
-  facette de tranche sur deux plus sombre (crans **peints**, pas creusés : creusés,
-  ils doubleraient les triangles du corps pour un détail vu de profil un instant) ;
-  sur chaque face, un avion de ligne inventé vu de dessus, nez en haut, en relief
-  (`loft` à deux sections, base enfoncée de 1 cm), celui du dos tourné d'un demi-tour
-  autour de y (nez en haut aussi, vu de derrière). Triangles : corps 124, chaque
-  emblème 52. Réglages (`DEFAULTS`) : `diameter` (6 m, d'une facette à l'opposée),
-  `thickness` (1 m, sans les emblèmes), `bevel` (0,3 m), `sides` (16, pair, au moins
-  6), `relief` (0,12 m), `emblem` (0,62 : envergure de l'avion en part du diamètre),
-  et les rôles `face`, `edge`, `mark`. Refus lisibles : `sides` impair ou < 6, biseau
-  trop grand.
+- **Famille** `coin` (`tools/assets/families/coin.mjs`), faces planes, construite
+  facette par facette (aide locale `facet` : polygone convexe orienté vers une
+  direction donnée) :
+  - **tranche crantée, crans creusés** : 24 facettes, une sur deux porte une dent
+    (bloc qui dépasse de `notchDepth`, côtés en `coin.edge`), l'autre est un creux
+    (`coin.edge`) ; donc `sides / 2` crans (12) ;
+  - **rebord en relief** sur chaque face : pente du bord de la tranche vers
+    l'intérieur (`rim` de large, `bevel` de haut), puis mur intérieur qui descend de
+    `rimHeight` jusqu'à la face, enfoncée ; rebord en `coin.rim`, plus clair, qui
+    encadre l'emblème ;
+  - **emblème** : un avion de ligne inventé vu de dessus, nez en haut, en relief de
+    `relief` sur la face enfoncée (à fleur du rebord aux valeurs par défaut) ; le dos
+    est le miroir de la face avant.
+  - Triangles (défauts) : rebords et faces 236, tranche 144 (creux 24, dents 120),
+    emblèmes 2 × 52. Pour alléger : `notchDepth: 0` (tranche lisse, crans peints une
+    facette sur deux : 388), `rimHeight: 0` (face plate, sans mur : 388), `sides: 16`
+    (356).
+  - Réglages (`DEFAULTS`) : `diameter` (6 m, d'une facette à l'opposée, dents
+    comprises), `thickness` (1 m), `sides` (24, pair, au moins 6), `notchDepth`
+    (0,15 m), `bevel` (0,3 m le long de l'axe), `rim` (0,45 m), `rimHeight` (0,12 m),
+    `relief` (0,12 m), `emblem` (0,62 : envergure de l'avion en part du diamètre), et
+    les rôles `face`, `rimColor`, `edge`, `mark`. Refus lisibles : `sides` impair ou
+    < 6, biseau, rebord ou crans trop grands pour la pièce.
 - **Palette** (nouveau groupe `pickups`, « À ramasser » dans le nuancier) : `coin`
-  #FFC830 (faces et biseaux, or chaud et clair), `coin.edge` #D29A2E (crans de la
-  tranche, or profond), `coin.emblem` #FFF3C4 (l'avion en relief, or très pâle).
-  Plus jaune et plus clair que l'ambre des grues (`obstacle.amber` #F5B21E) et des
-  bouts d'ailes des jets (`chaser.amber` #E8B54D).
+  #FFC830 (faces et dents, or chaud et clair), `coin.rim` #FFDD70 (rebords, or clair),
+  `coin.edge` #D29A2E (creux et côtés des dents, or profond), `coin.emblem` #FFF3C4
+  (l'avion en relief, or très pâle). Plus jaune et plus clair que l'ambre des grues
+  (`obstacle.amber` #F5B21E) et des bouts d'ailes des jets (`chaser.amber` #E8B54D).
 - **Garde-fous** : catégorie `pickup` reportée (décision 9) ; d'ici là, plafond de
   `scenery` (1000) et test `tools/assets/tests/model-list.test.mjs` (« holds the coin ») :
   indispensable, sans collision, 6 m de diamètre, posée sur y = 0, mince en z,
-  300 triangles au plus, `sides` impair refusé.
+  500 triangles au plus, `sides` impair refusé.
 - **Vue couloirs** (`tools/gallery/lanes.js`) : case « Pièces (ligne, puis arc
   au-dessus du pylône) », cochée par défaut, gardée au rechargement ; dans le couloir
   du milieu, à la hauteur de roulage (centre de la pièce au centre de l'avion), une
@@ -130,8 +142,9 @@ Validées par l'utilisateur le 2026-12-12.
   décollage 68 m avant le pylône et atterrissage 100 m après à 200 m/s), gardés et
   remis par « Valeurs proposées ». Animation (vue seulement) : un tour par seconde,
   toutes en phase, flottement de 0,6 m sur 1,6 s ; `?still` dans l'adresse les arrête,
-  face à l'avion (captures). Bouton « Vue des pièces » (de près, à droite, la ligne et
-  l'arc au loin), aussi par `#coins` dans l'adresse. Le panneau compte les pièces de
+  face à l'avion, `?still=-50` tournées de −50° (la tranche vue de la « Vue des
+  pièces ») : pour les captures. Bouton « Vue des pièces » (tout près, à droite : les
+  premières pièces en gros plan, l'arc au loin), aussi par `#coins` dans l'adresse. Le panneau compte les pièces de
   la ligne et de l'arc.
 
 ## Tâches
@@ -204,3 +217,15 @@ Validées par l'utilisateur le 2026-12-12.
   recouvrent en une colonne dorée (comme dans les runners du genre) ; la rotation en
   jeu les détachera. **Reste** : ⏸ validation du modèle par l'utilisateur (taille,
   couleurs, emblème, écart), puis T2.
+- 2026-12-12 — **T1, contour détaillé** (retour de l'utilisateur : plus de détail sur
+  le contour). Crans réellement creusés (12 dents sur 24 facettes), rebord en relief
+  sur chaque face (nouveau rôle `coin.rim`, plus clair, sinon le rebord ne se lisait
+  pas de face), 24 facettes au lieu de 16. 228 → **484 triangles** (9,8 Ko). Réglages
+  ajoutés : `notchDepth`, `rim`, `rimHeight`, `rimColor` (`sides` passe à 24). Captures
+  avant/après (`rim-compare-*.png`). **À noter** : à la distance de la vue de jeu
+  (≥ 40 m devant la caméra), les crans et le rebord ne se voient presque pas ; ils
+  comptent de près (attraction vers l'avion en T4, boutique) et dans la silhouette
+  quand la pièce tourne. Si le coût compte sur téléphone (T4/T6), `notchDepth: 0`
+  ramène à 388 triangles, `sides: 16` à 356. Les dents, assez marquées, donnent un peu
+  un air de roue dentée : `notchDepth` plus petit (0,08) si l'utilisateur le préfère.
+  **Reste** : ⏸ validation du modèle par l'utilisateur, puis T2.

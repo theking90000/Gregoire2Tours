@@ -39,7 +39,7 @@ describe("the game's list", () => {
     expect(max[1] - min[1]).toBeCloseTo(6, 1);
     expect(min[1]).toBeCloseTo(0, 5);
     expect(max[2] - min[2]).toBeLessThan(1.5); // thin along z: faces towards ±z
-    expect(mesh.triangleCount).toBeLessThanOrEqual(300); // hundreds on screen at once on a phone
+    expect(mesh.triangleCount).toBeLessThanOrEqual(500); // hundreds on screen at once on a phone
     expect(() => FAMILIES.coin.build({ sides: 15 })).toThrow(/sides must be an even number/);
   });
 

@@ -69,10 +69,10 @@
           "file": "models/pickup-coin.glb",
           "silhouette": "pickup.coin",
           "bounds": {
-            "min": [-3, 0, -0.621],
-            "max": [3, 6, 0.621]
+            "min": [-3, 0, -0.5],
+            "max": [3, 6, 0.5]
           },
-          "triangles": 228
+          "triangles": 484
         }
       ]
     },

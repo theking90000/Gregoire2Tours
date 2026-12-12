@@ -63,9 +63,10 @@ export const PALETTE = {
 
   // C11 T1: the coins along the run: a warm, light gold that stands out
   // from the amber of the cranes and the jets' tips (deeper, more orange)
-  // and from the grey towers; a darker gold for the edge's notches, a pale
-  // gold for the airliner in relief.
+  // and from the grey towers; a lighter gold for the raised rims, a darker
+  // gold for the edge's notches, a pale gold for the airliner in relief.
   coin: { hex: "#FFC830", group: "pickups", note: "coin: faces and bevels, warm gold" },
+  "coin.rim": { hex: "#FFDD70", group: "pickups", note: "coin: raised rims around the faces, light gold" },
   "coin.edge": { hex: "#D29A2E", group: "pickups", note: "coin: notches of the edge, deep gold" },
   "coin.emblem": { hex: "#FFF3C4", group: "pickups", note: "coin: the airliner in relief, pale gold" },
 
