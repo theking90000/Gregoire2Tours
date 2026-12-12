@@ -65,12 +65,12 @@ export const PALETTE = {
   // 2026-12-12): a strong warm contrast, bright yellow rim and emblem over a
   // deep orange bowl, that reads in every ambiance and stands out from the
   // cranes' amber and the grey towers.
-  coin: { hex: "#FFC21A", group: "pickups", note: "coin: the raised central disc, golden yellow" },
+  coin: { hex: "#F2A51C", group: "pickups", note: "coin: the raised central disc, deep gold, under the star" },
   "coin.rim": { hex: "#FFDC2E", group: "pickups", note: "coin: the thick rim and its bevel, bright yellow" },
   "coin.bowl": { hex: "#E8801C", group: "pickups", note: "coin: the bowl's lower facets, orange" },
   "coin.bowlshade": { hex: "#C85A12", group: "pickups", note: "coin: the bowl's upper facets, under the rim, deep orange" },
-  "coin.emblem": { hex: "#FFF07A", group: "pickups", note: "coin: the emblem's light pans, pale yellow" },
-  "coin.emblemshade": { hex: "#F5B020", group: "pickups", note: "coin: the emblem's shaded pans, deep gold" },
+  "coin.emblem": { hex: "#FFF6A8", group: "pickups", note: "coin: the star's light pans, almost white yellow" },
+  "coin.emblemshade": { hex: "#FFC62E", group: "pickups", note: "coin: the star's shaded pans, deep gold" },
   "coin.edge": { hex: "#EE9A1E", group: "pickups", note: "coin: the edge, orange gold" },
   "coin.notch": { hex: "#CC7414", group: "pickups", note: "coin: the edge's notches, one facet in two" },
 

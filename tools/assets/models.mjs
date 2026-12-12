@@ -81,8 +81,8 @@ export const MODELS = [
     family: "fighter-jet",
   },
   {
-    // The coin (C11, decision 6): a cartoon gold coin, an emblem in relief,
-    // upright, faces towards ±z; the game spins it about y. Essential: coins
+    // The coin (C11, decision 6): a cartoon gold coin, 8 m, a star in
+    // relief (validated by the user on 2026-12-12), upright, faces towards ±z; the game spins it about y. Essential: coins
     // line the very first segments, a silhouette box in their place would
     // read as a bug (the file is a few kilobytes). Not collided with: no
     // collision set, the rules pick it up by their own capture volume
@@ -94,12 +94,6 @@ export const MODELS = [
     essential: true,
     biomes: ["*"],
     family: "coin",
-    // Two emblems for the user to choose from (C11 T1): a five-pointed star,
-    // an invented airliner.
-    variants: [
-      { name: "star", params: { emblem: "star" } },
-      { name: "plane", params: { emblem: "plane" } },
-    ],
   },
 
   /* ---------------------------------------------------------------------------

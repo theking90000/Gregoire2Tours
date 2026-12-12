@@ -52,9 +52,10 @@ ses hauteurs) et les obstacles du monde des cimes à l'endroit où il faudra les
 La case **Jets de chasse** y montre les deux jets de part et d'autre de l'avion, avec
 leurs curseurs (écart sur le côté, retrait, hauteur). La case **Pièces** y montre
 une ligne de pièces dans le couloir de l'avion et un arc au-dessus du pylône (le
-chemin d'un saut), qui tournent ensemble ; curseurs pour l'écart entre pièces et la
-vitesse de l'avion (longueur de l'arc), bouton **Vue des pièces** pour les voir de
-près.
+chemin d'un saut), qui tournent ensemble ; curseurs pour l'écart entre pièces (20 m),
+leur diamètre (8 m, la vue seulement) et la vitesse de l'avion (longueur de l'arc),
+bouton **Vue des pièces** pour les voir de près. La pièce elle-même (étoile dorée,
+`pickup.coin`) se règle dans `tools/assets/families/coin.mjs`.
 
 Le lien **Vue des cimes** montre les modèles du monde des cimes (C07) en situation :
 l'avion qui vole au-dessus des toits, un petit parcours d'obstacles, les tours de décor

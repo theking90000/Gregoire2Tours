@@ -30,23 +30,22 @@ describe("the game's list", () => {
     expect(b.family).toBe("cimes-tower");
   });
 
-  test("holds the coin (C11): a small upright gold disc, essential, light, two emblems", () => {
+  test("holds the coin (C11): an upright gold disc of 8 m, essential, light", () => {
     const coins = variants.filter((v) => v.id === "pickup.coin");
-    expect(coins.map((v) => v.variant)).toEqual(["star", "plane"]);
-    for (const coin of coins) {
-      expect(coin).toMatchObject({ essential: true, family: "coin", collision: undefined });
-      const mesh = FAMILIES.coin.build(coin.params);
-      const { min, max } = mesh.bounds();
-      expect(max[0] - min[0]).toBeCloseTo(6, 1); // its diameter, edge to edge
-      expect(max[1] - min[1]).toBeCloseTo(6, 1);
-      expect(min[1]).toBeCloseTo(0, 5);
-      expect(max[2] - min[2]).toBeLessThan(1.6); // thin along z: faces towards ±z
-      expect(mesh.triangleCount).toBeLessThanOrEqual(500); // hundreds on screen at once on a phone
-    }
-    const big = FAMILIES.coin.build({ diameter: 10 }).bounds();
-    expect(big.max[1] - big.min[1]).toBeCloseTo(10, 1); // scaled as a whole
+    expect(coins.map((v) => v.variant)).toEqual([""]);
+    const [coin] = coins;
+    expect(coin).toMatchObject({ essential: true, family: "coin", file: "models/pickup-coin.glb", collision: undefined });
+    const mesh = FAMILIES.coin.build(coin.params);
+    const { min, max } = mesh.bounds();
+    expect(max[0] - min[0]).toBeCloseTo(8, 1); // its diameter, edge to edge
+    expect(max[1] - min[1]).toBeCloseTo(8, 1);
+    expect(min[1]).toBeCloseTo(0, 5);
+    expect(max[2] - min[2]).toBeLessThan(3); // thin along z: faces towards ±z
+    expect(mesh.triangleCount).toBeLessThanOrEqual(500); // hundreds on screen at once on a phone
+    const small = FAMILIES.coin.build({ diameter: 6 }).bounds();
+    expect(small.max[1] - small.min[1]).toBeCloseTo(6, 1); // scaled as a whole
     expect(() => FAMILIES.coin.build({ sides: 18 })).toThrow(/sides must be a multiple of 4/);
-    expect(() => FAMILIES.coin.build({ emblem: "moon" })).toThrow(/emblem must be star or plane/);
+    expect(() => FAMILIES.coin.build({ starWaist: 2 })).toThrow(/starWaist must be between/);
   });
 
   test("every family model has a plausible size and fits its budget", () => {
