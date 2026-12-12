@@ -47,7 +47,9 @@ même police, mêmes formes de panneaux et de boutons.
    - le compteur de pièces sous le score, avec l'icône de notre pièce à l'étoile ;
    - un bouton pause carré bleu vif, bord clair et léger reflet, en haut à gauche.
 3. **Police libre, ronde et épaisse** (licence OFL, crédit discret). Trois candidates
-   sont comparées en image et l'utilisateur choisit (pause après T1).
+   sont comparées en image et l'utilisateur choisit (pause après T1). **Choix de
+   l'utilisateur le 2026-12-12 : Titan One** (Rodrigo Fuenzalida, OFL 1.1), parmi
+   Titan One, Lilita One et Fredoka Bold ; les deux autres sont retirées du dépôt.
 4. **Texte en « SDF »** : un atlas généré une fois par un outil du dépôt, avec un
    résultat identique à chaque génération. Le texte reste net à toutes les tailles, et
    le contour et l'ombre ne coûtent presque rien.
@@ -71,7 +73,8 @@ même police, mêmes formes de panneaux et de boutons.
 10. **La ligne de debug reste** réservée à `--debug`. Le HUD s'affiche dans une partie
     normale.
 
-**Choix faits en T1, à confirmer par l'utilisateur** (2026-12-12) :
+**Choix faits en T1, validés par l'utilisateur le 2026-12-12** (avec le style de la
+maquette) :
 
 11. **SDF à un canal, pas de MSDF** : nos polices sont rondes, les angles vifs que le
     SDF arrondit n'existent presque pas ; un canal coûte trois fois moins de mémoire et
@@ -99,14 +102,12 @@ même police, mêmes formes de panneaux et de boutons.
   | id | Police | Style | Auteur | Source | Licence |
   |---|---|---|---|---|---|
   | `titan-one` | Titan One | très épaisse, ronde et large, « cartoon » | Rodrigo Fuenzalida | [google/fonts ofl/titanone](https://github.com/google/fonts/tree/main/ofl/titanone) | OFL 1.1 (nom réservé « Titan ») |
-  | `lilita-one` | Lilita One | épaisse et étroite, angles adoucis, sportive | Juan Montoreano | [google/fonts ofl/lilitaone](https://github.com/google/fonts/tree/main/ofl/lilitaone) | OFL 1.1 (nom réservé « Lilita ») |
-  | `fredoka` | Fredoka Bold | terminaisons rondes, géométrique, douce | Milena Brandão, Hafontia | [google/fonts ofl/fredoka](https://github.com/google/fonts/tree/main/ofl/fredoka) | OFL 1.1 (pas de nom réservé) |
 
-  Fredoka n'existe qu'en police variable : `Fredoka-Bold.ttf` en est l'instance statique
-  `wght=700 wdth=100`, faite avec fontTools (`fonttools varLib.instancer`), ce que l'OFL
-  permet (pas de nom réservé). Les noms réservés interdisent seulement de *modifier* la
-  police en gardant son nom ; un atlas tiré de la police est un usage.
-- **Commande** : `just font-atlas` (`bun tools/ui/font-atlas.mjs`, ≈ 2 s) écrit pour
+  À créditer (crédit discret, C13) : « Titan One, Rodrigo Fuenzalida, SIL Open Font
+  License 1.1 ». Le nom réservé « Titan » interdit seulement de *modifier* la police en
+  gardant son nom ; un atlas tiré de la police est un usage. Les candidates écartées
+  (Lilita One, Fredoka Bold) ont été retirées le 2026-12-12.
+- **Commande** : `just font-atlas` (`bun tools/ui/font-atlas.mjs`, < 1 s) écrit pour
   chaque police `assets/fonts/<id>.png` et `assets/fonts/<id>.json`. Deux générations
   donnent les mêmes octets ; `just test` le vérifie (`tools/ui/tests/`), ainsi que les
   atlas versionnés à jour.
@@ -128,8 +129,8 @@ même police, mêmes formes de panneaux et de boutons.
     marge comprise) et `atlasBounds` (texels depuis le haut à gauche : left, top, right,
     bottom) : les deux rectangles se correspondent texel pour texel ;
   - `kerning` : paires (`unicode1`, `unicode2`, `advance` en em, ajouté à l'avance du
-    premier) d'au moins 0,01 em ; crénage du script latin (Fredoka n'en a pas dans le
-    script par défaut). Fredoka : ≈ 2 200 paires (133 Kio, 12 Kio compressé).
+    premier) d'au moins 0,01 em ; crénage du script latin (certaines polices n'en ont
+    pas dans le script par défaut). Titan One : 71 paires, JSON de 28 Kio.
 
 ### Charte (T1)
 
@@ -152,7 +153,8 @@ quads par écran, un shader (types : glyphe SDF avec remplissage, contour et omb
 boîte arrondie avec dégradé, bord, reflet, liseré, ombre ; étoile ; pièce), un appel de
 dessin ; `Font` lit l'atlas et met en page (crénage, chiffres à chasse fixe).
 `drawHud` dans `tools/gallery/interface.js` : l'ancrage sur la zone sûre et l'échelle
-que T3 écrira. Paramètres d'URL : `?font=fredoka&device=landscape&ambiance=pale&paused`.
+que T3 écrira. La page montre la police de la charte (`UI_STYLE.font`). Paramètres
+d'URL : `?device=landscape&ambiance=pale&paused`.
 
 ## Tâches
 
@@ -163,7 +165,8 @@ que T3 écrira. Paramètres d'URL : `?font=fredoka&device=landscape&ambiance=pal
     jeu, avec chaque police, en portrait et en paysage.
 
   *(critère : la page de la galerie ; deux générations donnent des atlas identiques)*
-- ⏸ Pause : l'utilisateur choisit la police et valide le style.
+- ⏸ Pause : l'utilisateur choisit la police et valide le style. *(franchie le
+  2026-12-12 : Titan One, style validé)*
 - [ ] T2 — **Texte et formes dans le moteur** : rendu groupé du texte SDF (contour,
   ombre) et des formes, en natif et en WebGL2. Tests : mesure du texte, coupure des
   lignes, atlas. *(critère : tests verts)*
@@ -219,3 +222,8 @@ que T3 écrira. Paramètres d'URL : `?font=fredoka&device=landscape&ambiance=pal
   `half` est réservé en GLSL ES 3 ; les quads en y vers le bas tournent dans le sens
   horaire (three.js les écartait : `DoubleSide`, à retenir pour la pipeline de T2) ;
   opentype.js ne trouve le crénage de Fredoka que dans le script `latn`.
+- 2026-12-12 — **Pause franchie.** L'utilisateur choisit **Titan One**, valide le style
+  de la maquette et les choix 11 à 15. Avec son accord, Lilita One et Fredoka Bold sont
+  retirées (`FONTS`, `assets-src/fonts/`, `assets/fonts/`, sélecteur de la page
+  « Interface ») ; `UI_STYLE.font` = `titan-one`. Prochaine étape : T2 (texte et formes
+  dans le moteur).

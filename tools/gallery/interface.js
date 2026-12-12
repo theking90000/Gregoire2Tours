@@ -3,8 +3,8 @@
 // drawn like the engine will draw it (ui-batch.js: SDF text from the atlases
 // of `just font-atlas`, shapes in the shader, one batch per screen), laid
 // out from the charter (tools/ui/style.mjs): anchored on the safe area, at a
-// scale taken from the screen's short side (decision 6). Each font of
-// tools/ui/fonts.mjs, alone or the three side by side; phone in portrait
+// scale taken from the screen's short side (decision 6). In the charter's
+// font (Titan One, chosen by the user); phone in portrait
 // and landscape with a simulated notch; ambiances of the peaks and a very
 // pale one, to judge the HUD's readability.
 import * as THREE from "three";
@@ -46,18 +46,18 @@ const PALE = {
 };
 
 const state = {
-  font: "all", device: "portrait", ambiance: "cimes-original",
+  device: "portrait", ambiance: "cimes-original",
   score: 48210, multiplier: 3, coins: 127, safe: true, slots: true,
   ...JSON.parse(localStorage.getItem(STATE_KEY) ?? "{}"),
   roll: false, paused: false,
 };
-// A link to a view: ?font=fredoka&device=landscape&ambiance=pale&paused
+// A link to a view: ?device=landscape&ambiance=pale&paused
 const query = new URLSearchParams(window.location.search);
-for (const key of ["font", "device", "ambiance"]) if (query.has(key)) state[key] = query.get(key);
+for (const key of ["device", "ambiance"]) if (query.has(key)) state[key] = query.get(key);
 if (query.has("paused")) state.paused = true;
 const save = () => {
-  const { font, device, ambiance, safe, slots } = state;
-  localStorage.setItem(STATE_KEY, JSON.stringify({ font, device, ambiance, safe, slots }));
+  const { device, ambiance, safe, slots } = state;
+  localStorage.setItem(STATE_KEY, JSON.stringify({ device, ambiance, safe, slots }));
 };
 const anim = { coin: -1, bump: -1 }; // when the last coin, the last multiplier change happened (s)
 
@@ -276,7 +276,7 @@ let frames = []; // { font, device, x, y, k, el, batch, hit }
 
 /** Lays the screens out in the window, as large as they fit. */
 function layoutFrames() {
-  const ids = state.font === "all" ? FONTS.map((f) => f.id) : [state.font];
+  const ids = [UI_STYLE.font];
   const device = DEVICES[state.device];
   const wide = window.innerWidth >= 900 && !$("#panel").classList.contains("closed");
   const left = wide ? 350 : 10, top = device.phone ? 50 : 40, gapX = 30, gapY = 60;
@@ -347,7 +347,6 @@ function choices(container, entries, key, onChange) {
 }
 
 function setupPanel() {
-  choices("#fonts", [["all", "Les trois"], ...FONTS.map((f) => [f.id, f.name])], "font", layoutFrames);
   choices("#devices", Object.entries(DEVICES).map(([id, d]) => [id, d.label]), "device", layoutFrames);
   choices("#ambiances", Object.entries(AMBIANCES), "ambiance", (name) => applyAmbiance(name));
   for (const key of ["score", "multiplier", "coins"]) {

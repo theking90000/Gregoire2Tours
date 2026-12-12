@@ -92,7 +92,7 @@ export function buildAtlas(entry, fontBytes, charset = CHARSET, settings = ATLAS
       pixels.set(sdf.subarray(row * g.width, (row + 1) * g.width), (g.atlasY + row) * width + g.atlasX);
   }
 
-  // Kerning of the Latin script (some fonts, Fredoka, keep none in the
+  // Kerning of the Latin script (some fonts, as Fredoka, keep none in the
   // default script), else opentype.js's default (GPOS DFLT, or kern table).
   const latin = font.tables.gpos ? font.position.getKerningTables("latn") : undefined;
   const kern = latin?.length

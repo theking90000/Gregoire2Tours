@@ -1,12 +1,12 @@
 /**
- * The interface's fonts (C12): the candidate fonts and the characters the
+ * The interface's fonts (C12): the fonts and the characters the
  * game draws. `just font-atlas` turns each font into an SDF atlas,
  * assets/fonts/<id>.png and assets/fonts/<id>.json (see font-atlas.mjs).
  *
  * Every font is under the SIL Open Font License 1.1: its sources are in
  * assets-src/fonts/<id>/, the licence (OFL.txt) beside the font file.
- * C12 T1 compares three candidates; the user picks one at the pause after T1,
- * the others then leave this list.
+ * Titan One was chosen by the user on 2026-12-12 (C12 T1, among three
+ * candidates); its source and licence are kept for the credits.
  */
 
 export const FONTS = [
@@ -17,27 +17,6 @@ export const FONTS = [
     file: "assets-src/fonts/titan-one/TitanOne-Regular.ttf",
     author: "Rodrigo Fuenzalida",
     source: "https://github.com/google/fonts/tree/main/ofl/titanone",
-    license: "OFL-1.1",
-  },
-  {
-    id: "lilita-one",
-    name: "Lilita One",
-    // Heavy and condensed, soft corners: sporty, many digits in little width.
-    file: "assets-src/fonts/lilita-one/LilitaOne-Regular.ttf",
-    author: "Juan Montoreano",
-    source: "https://github.com/google/fonts/tree/main/ofl/lilitaone",
-    license: "OFL-1.1",
-  },
-  {
-    id: "fredoka",
-    name: "Fredoka Bold",
-    // Rounded terminals, geometric: soft and friendly. The static Bold
-    // instance (wght 700, wdth 100) of the variable font Fredoka[wdth,wght],
-    // made with fontTools: `fonttools varLib.instancer Fredoka[wdth,wght].ttf
-    // wght=700 wdth=100 -o Fredoka-Bold.ttf` (no Reserved Font Name).
-    file: "assets-src/fonts/fredoka/Fredoka-Bold.ttf",
-    author: "Milena Brandão, Hafontia",
-    source: "https://github.com/google/fonts/tree/main/ofl/fredoka",
     license: "OFL-1.1",
   },
 ];

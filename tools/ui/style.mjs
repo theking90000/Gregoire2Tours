@@ -19,7 +19,7 @@
 import { PALETTE } from "../assets/modeling/palette.mjs";
 
 export const UI_STYLE = {
-  // The font, an id of tools/ui/fonts.mjs: chosen by the user after T1.
+  // The font, an id of tools/ui/fonts.mjs: Titan One, chosen by the user on 2026-12-12.
   font: "titan-one",
 
   scale: { reference: 390, min: 0.85, max: 1.6 },
