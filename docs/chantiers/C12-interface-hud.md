@@ -312,6 +312,27 @@ renderer.draw(batch, screen_size_in_points); // dans la passe, après la scène
   du dessin : scène, dessins de debug, HUD, texte de debug ; le texte de debug
   (`--debug`, `--perf`) commence sous la rangée du haut du HUD.
 
+### Score et guide (T5)
+
+- **Vitesse du score** : `rules::RulesSettings::points_per_metre` (`f64`, **0,1**, choix
+  de l'utilisateur), à côté des autres réglages des règles. Chaque partie le copie dans
+  `Score::points_per_metre` ; `Score::points()` = `distance × points_per_metre ×
+  multiplier`. À ×1 : 15 à 28 points par seconde (150 à 275 m/s ; test
+  `rules: at x1, the score climbs 15 to 28 points a second`). Le multiplicateur reste
+  1 et le HUD affiche « ×1 » ; le ×2 de C25 et les multiplicateurs de C15 / C14
+  s'appliquent par-dessus. L'app ne change pas (`HudFrame::score =
+  state.score.points()`) ; le HUD arrondit vers le bas et défile toujours
+  (`anim::damp`, demi-vie 0,06 s : environ 2 points de retard à 28 points/s). Le log
+  de fin de partie donne aussi les points par mètre. L'app construit
+  `RulesSettings{.invincible = …}` : la valeur par défaut s'applique.
+- **Guide** : [`docs/GUIDE-INTERFACE.md`](../GUIDE-INTERFACE.md), la charte pour C13
+  (police et crédit, échelle, zone sûre, couleurs, pilules, boutons, texte, icônes,
+  animations, pause, score) ; ajouter un écran ou un bouton avec `engine/ui` ; modifier
+  la charte (`style.mjs` d'abord, puis `ui_style.hpp`, vérifié par `just test`) ; la
+  galerie. Il conseille à C13 de sortir dans un en-tête de `game/view` les traducteurs
+  charte → styles du lot (`pill`, `text_style`, `outline`, `shadow`), privés à
+  `hud.cpp` aujourd'hui.
+
 ## Tâches
 
 - [x] T1 — **Charte et polices** :
@@ -334,11 +355,12 @@ renderer.draw(batch, screen_size_in_points); // dans la passe, après la scène
   `just web`)*
 - ⏸ Pause : l'utilisateur joue et valide le HUD. *(franchie le 2026-12-12 : HUD et
   choix 16 à 21 validés ; score jugé trop rapide, à régler en T5)*
-- [ ] T5 — **Réglages et guide** :
+- [x] T5 — **Réglages et guide** :
   - **vitesse du score** (demande de l'utilisateur) : un réglage des règles
     `points_per_metre` = **0,1** (choix de l'utilisateur le 2026-12-12) ; points =
     distance × 0,1 × multiplicateur, le HUD affiche toujours « ×1 » ;
-  - tailles, couleurs et animations ajustés avec l'utilisateur ;
+  - tailles, couleurs et animations ajustés avec l'utilisateur *(aucun : l'interface
+    a été jugée bien à la pause de T4)* ;
   - `docs/GUIDE-INTERFACE.md` (la charte pour C13) ; Interfaces.
 
   *(critère : tests verts ; à ×1, 15 à 28 points par seconde)*
@@ -413,3 +435,13 @@ renderer.draw(batch, screen_size_in_points); // dans la passe, après la scène
   exact est à fixer avec lui en T5.
 - 2026-12-12 — L'utilisateur fixe le facteur : **0,1 point par mètre** à ×1. T5
   commence.
+- 2026-12-12 — **T5 faite ; pause ⏸ : l'utilisateur valide le score et le guide.**
+  Fait : `RulesSettings::points_per_metre` (0,1), copié dans `Score` à chaque partie,
+  `Score::points()` = distance × points par mètre × multiplicateur ; tests adaptés et
+  test « 15 à 28 points par seconde » sur les vitesses de `FlightSettings` ; log de fin
+  de partie ; ROADMAP (C06, C12, C14) et AGENT.md mis à jour. HUD inchangé : il arrondit
+  vers le bas et défile toujours, lisible à ces vitesses. `docs/GUIDE-INTERFACE.md`
+  écrit et référencé (AGENT.md §3, §5, §7 ; ROADMAP C12). Aucun autre réglage visuel.
+  Reste : la validation de l'utilisateur, puis la clôture de C12 par le chef de projet.
+  Pièges : aucun nouveau ; pour C13, sortir de `hud.cpp` les traducteurs charte →
+  styles (`pill`, `text_style`…) avant d'écrire un menu.

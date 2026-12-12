@@ -391,7 +391,8 @@ Interface en C++ : texte SDF net à toutes les résolutions, sprites, mise en pa
 adaptée aux formats mobile et bureau (zones sûres), boutons tactiles, **transitions
 animées** via C04. HUD : score, pièces, multiplicateur, jauges de power-ups, pause.
 Score = distance × 0,1 point par mètre (réglage des règles `points_per_metre`) ×
-multiplicateur.
+multiplicateur. Charte de l'interface, à reprendre par C13 :
+[`docs/GUIDE-INTERFACE.md`](GUIDE-INTERFACE.md).
 
 ### C13 — Menus et navigation
 Écran titre **dans le monde de la partie** (demandé par l'utilisateur pendant C22,
