@@ -65,10 +65,11 @@ struct CoinRules {
     static constexpr f32 kCoinsBelowAny = 10'000.0f; // m
     // Around the plane's centre (Flight::x, y, distance): wider than its
     // collision box (18 m) yet well short of the next lane's coins (46 m
-    // away), as long as the plane. Upwards, no limit (decision 4, adjusted
-    // in T5): a coin passed under the plane is taken whatever the height, a
-    // line jumped over as well as ridden over (as in the mobile runners);
-    // downwards, a coin and its bobbing: an arc ridden under is missed.
+    // away), as long as the plane. Below the plane, no limit (decision 4,
+    // adjusted in T5): a coin passed under it is taken however high it
+    // flies, a line jumped over as well as ridden over (as in the mobile
+    // runners); above it, a coin and its bobbing: an arc ridden under is
+    // missed.
     Box capture{.min = {-14.0f, -kCoinsBelowAny, -24.0f}, .max = {14.0f, 12.0f, 26.0f}};
     // What a coin adds to the game's count.
     u32 value = 1;
@@ -165,8 +166,8 @@ struct GameState {
     Score score;
 
     // The coins (C11): how many this game (by their value: CoinPickup),
-    // and which ones of the world's placed blocks, when (the view flies
-    // the last ones to the plane). Never during a crash or the jets'
+    // and which ones of the world's placed blocks, when (the view pops
+    // the last ones). Never during a crash or the jets'
     // capture (decision 8); when invincible, as usual.
     u32               coins = 0;
     world::TakenCoins taken;

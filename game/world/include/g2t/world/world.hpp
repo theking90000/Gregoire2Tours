@@ -143,9 +143,10 @@ inline constexpr AssetId kHighScaffold = asset_id("obstacle.scaffold-high");
 inline constexpr usize kMaxBlockRows      = kMaxSegmentRows + 3; // and the junction's
 inline constexpr usize kMaxBlockObstacles = 64;
 inline constexpr usize kMaxBlockPieces    = 256;
-// A segment's 14 s at the top speed are 3.9 km: a line of coins all along
-// one lane (one every 20 m, the closest spacing tried), with room to spare. The validator reports a
-// block that drops some (C11).
+// A segment's 14 s at the top speed are 3.9 km: coins all along one lane
+// would be 96 (one every 40 m), along two 192. The game's segments hold
+// far fewer (one run per route, C11 T5); the validator reports a block
+// that drops some.
 inline constexpr usize kMaxBlockCoins = 192;
 // A cell's coins make one route, or two (an arc or a low line, then a line
 // after it).
@@ -413,14 +414,14 @@ private:
 
 // The coins taken in a game (C11, decision 3): a bit per coin of each
 // placed block, in fixed memory (a ring slot per block, like the world's),
-// and the last ones taken with the time they were, for the view to fly them
-// to the plane (decision 7). The rules fill it, the view reads it.
+// and the last ones taken with the time they were, for the view to pop
+// them (decision 7). The rules fill it, the view reads it.
 // Trivially copyable: part of the rules' state.
 class TakenCoins {
 public:
-    // The most recent takings kept: coins fly to the plane for a quarter of
-    // a second; even three lanes of coins at the top speed (C25's magnet)
-    // are fewer.
+    // The most recent takings kept: a pop and its sparks last 0.35 s; even
+    // three lanes of coins at the top speed (C25's magnet: 21 a second)
+    // take fewer in that time.
     static constexpr usize kRecent = 32;
 
     struct Taking {

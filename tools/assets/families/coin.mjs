@@ -29,7 +29,7 @@ const REFERENCE = 6; // metres: the diameter the settings below are given at
 export const DEFAULTS = {
   // Metres, facet to facet (flat top to flat bottom, side to side); the
   // whole coin is scaled to it.
-  diameter: 8, // chosen by the user on 2026-12-12, with a coin every 20 m
+  diameter: 8, // chosen by the user on 2026-12-12 (a coin every 40 m since C11 T5)
   sides: 20, // facets around; a multiple of 4 (flat facets up, down and on the sides)
   // The settings below are in metres at a 6 m diameter.
   // Rim to rim, the star inside: flat like a game coin (1.07 m at 8 m,

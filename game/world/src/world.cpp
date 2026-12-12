@@ -918,6 +918,7 @@ void World::lay_out_lane_coins(Block& block, i32 lane, const Block* next) noexce
     // Where the plane rides again after the cells so far: past what it
     // jumped or ducked under, down from a roof it fell off. The last row's
     // coins wait for the next block (`next`): what comes after them.
+    // Row 0 is the junction's: no coins, the one before the first row.
     f64 busy = block.start;
     for (usize row = 1; row <= last; ++row) {
         const f64       z    = block.z(row);

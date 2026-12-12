@@ -44,7 +44,7 @@ struct FrameContext {
     // The fighter jets' chase (C10), from the rules: nullopt while absent.
     std::optional<EscortFrame> escort;
     // The coins this game has taken (C11), from the rules: not drawn where
-    // they were, the latest flying to the plane. Null: none taken.
+    // they were, the latest popping. Null: none taken.
     const world::TakenCoins* taken = nullptr;
 };
 
