@@ -61,7 +61,7 @@
     },
     {
       "id": "pickup.coin",
-      "category": "scenery",
+      "category": "pickup",
       "essential": true,
       "biomes": ["*"],
       "variants": [

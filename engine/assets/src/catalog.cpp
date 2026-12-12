@@ -16,11 +16,8 @@ namespace {
 
 constexpr u64 kVersion = 2; // 2: collision is a list of boxes (C06)
 
-constexpr std::array<Category, 4> kCategories = {
-    Category::Plane,
-    Category::Building,
-    Category::Obstacle,
-    Category::Scenery,
+constexpr std::array<Category, 5> kCategories = {
+    Category::Plane, Category::Building, Category::Obstacle, Category::Scenery, Category::Pickup,
 };
 
 struct DocumentFree {
@@ -227,9 +224,10 @@ public:
                 return category;
             }
         }
-        return fail(where,
-                    "unknown category \"{}\" (expected plane, building, obstacle or scenery)",
-                    *text);
+        return fail(
+            where,
+            "unknown category \"{}\" (expected plane, building, obstacle, scenery or pickup)",
+            *text);
     }
 
 private:
@@ -451,6 +449,7 @@ std::string_view name(Category category) noexcept {
     case Category::Building: return "building";
     case Category::Obstacle: return "obstacle";
     case Category::Scenery: return "scenery";
+    case Category::Pickup: return "pickup";
     }
     return "?";
 }

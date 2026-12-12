@@ -120,7 +120,7 @@ TEST_CASE("catalog: lookups do not allocate") {
 TEST_CASE("catalog: an invalid catalog file is refused, naming the entry and the field") {
     CHECK(error_of(read_catalog("invalid.json")) ==
           R"(catalog.json: assets[1] "building.tall": category: unknown category "skyscraper" )"
-          "(expected plane, building, obstacle or scenery)");
+          "(expected plane, building, obstacle, scenery or pickup)");
 }
 
 TEST_CASE("catalog: syntax errors give a line and a column") {
@@ -130,6 +130,22 @@ TEST_CASE("catalog: syntax errors give a line and a column") {
 
 TEST_CASE("catalog: the minimal catalog is valid") {
     CHECK(Catalog::parse(catalog_with({}), "catalog.json").has_value());
+}
+
+TEST_CASE("catalog: every category is read by its name, pickups included (C11)") {
+    for (const Category category : {
+             Category::Plane,
+             Category::Building,
+             Category::Obstacle,
+             Category::Scenery,
+             Category::Pickup,
+         }) {
+        const std::string quoted  = std::format("\"{}\"", assets::name(category));
+        const auto        catalog = Catalog::parse(catalog_with({.category = quoted}), "c.json");
+        REQUIRE(catalog.has_value());
+        CHECK(catalog->entries()[0].category == category);
+    }
+    CHECK(assets::name(Category::Pickup) == "pickup");
 }
 
 TEST_CASE("catalog: structure errors") {

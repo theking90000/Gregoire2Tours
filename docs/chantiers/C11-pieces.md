@@ -78,21 +78,21 @@ Validées par l'utilisateur le 2026-12-12.
    **Validé par l'utilisateur le 2026-12-12** (essayé dans la vue couloirs).
 8. **Pas de ramassage pendant un crash ni pendant la capture** par les jets ; le mode
    `--invincible` ramasse normalement.
-9. **Catégorie `pickup` reportée à T2** (T1, 2026-12-12, *à confirmer par
-   l'utilisateur*) : le lecteur du catalogue du jeu (`engine/assets`, `catalog.cpp`)
-   refuse une catégorie inconnue, et T1 ne devait pas toucher au code du jeu. La pièce
-   est donc rangée en `scenery` (ce que le jeu en fait : ni collision ni contour, comme
-   il faut) ; T2 ajoute `Category::Pickup` au jeu (énumération, nom, message d'erreur
-   et son test dans `tests/assets/catalog_tests.cpp`), la catégorie `pickup` à
-   `LIMITS` (proposé : 300 triangles conseillés, 0,5 × 0,5 × 0,1 m à 15 × 15 × 15 m)
-   et passe l'entrée en `category: "pickup"` dans le même commit.
+9. **Catégorie `pickup` reportée à T2** (T1, 2026-12-12) : le lecteur du catalogue du
+   jeu (`engine/assets`, `catalog.cpp`) refusait une catégorie inconnue, et T1 ne devait
+   pas toucher au code du jeu. **Appliquée au début de T2** (2026-12-12) :
+   `assets::Category::Pickup` (nom `pickup`, message d'erreur, test « every category is
+   read by its name »), `LIMITS.pickup` dans `tools/assets/model-list.mjs` (500 triangles
+   conseillés, de 0,5 × 0,5 × 0,1 m à 15 × 15 × 15 m : la pièce fait 8 × 8 × 2,3 m pour
+   416 triangles, un power-up de C25 environ 10 m), `pickup.coin` en
+   `category: "pickup"`.
 
 ## Interfaces
 
 - **Modèle** (T1) : `pickup.coin` dans `tools/assets/models.mjs`, rangé après
   `plane.chaser` (`tests/assets/library_tests.cpp` attend `scenery.sign` en premier des
   modèles téléchargés en arrière-plan ; la pièce est indispensable, l'ordre n'y change
-  rien), catégorie `scenery` pour l'instant (décision 9), `essential: true` (les
+  rien), catégorie `pickup` (décision 9), `essential: true` (les
   pièces sont là dès les premiers tronçons : une boîte de silhouette à leur place se
   lirait comme un bug ; 9,2 Ko), `biomes: ["*"]`, pas de `collision` (décision 4 : le
   ramassage a son propre volume), sans variantes : fichier
@@ -141,8 +141,8 @@ Validées par l'utilisateur le 2026-12-12.
   D'où le contraste porté par les couleurs (rebord jaune, cuvette orange, haut de la
   cuvette plus sombre, pans de l'étoile clairs et foncés), que les facettes renforcent
   quand la pièce tourne. Rien à changer au moteur pour ce style.
-- **Garde-fous** : catégorie `pickup` reportée (décision 9) ; d'ici là, plafond de
-  `scenery` (1000) et test `tools/assets/tests/model-list.test.mjs` (« holds the
+- **Garde-fous** : catégorie `pickup` (décision 9 : 500 triangles conseillés, 0,5 ×
+  0,5 × 0,1 m à 15 × 15 × 15 m) et test `tools/assets/tests/model-list.test.mjs` (« holds the
   coin ») : un seul modèle, indispensable, sans collision, 8 m de diamètre, posé sur
   y = 0, mince en z, 500 triangles au plus ; mise à l'échelle par `diameter` ;
   `sides` pas multiple de 4 et `starWaist` hors bornes refusés.
@@ -271,3 +271,5 @@ Validées par l'utilisateur le 2026-12-12.
   20 m ; variante avion supprimée (réglage `emblem`, géométrie, fichiers,
   choix de la vue). Un seul modèle, `pickup.coin` (`pickup-coin.glb`), 416 triangles.
   **Reste** : décision 9 (catégorie `pickup`) à confirmer, puis T2.
+- 2026-12-12 — **T2 commencée** : décision 9 appliquée (catégorie `pickup` dans le jeu,
+  `LIMITS.pickup`, `pickup.coin` en `pickup`).

@@ -6,7 +6,7 @@
  *
  * Fields of an entry (checked by resolveModels() in model-list.mjs):
  * - id: the catalog id the game asks for (lowercase words joined by . - _).
- * - category: plane, building, obstacle or scenery (sets the guards, LIMITS).
+ * - category: plane, building, obstacle, scenery or pickup (sets the guards, LIMITS).
  * - essential: loaded before the first screen; the others stream in later.
  * - biomes: the biomes the model belongs to (C16, decision 5), e.g.
  *   ["cimes"], or ["*"] for every biome (the plane). Written to the catalog;
@@ -86,11 +86,9 @@ export const MODELS = [
     // line the very first segments, a silhouette box in their place would
     // read as a bug (the file is a few kilobytes). Not collided with: no
     // collision set, the rules pick it up by their own capture volume
-    // (decision 4). Category scenery for now: the game's catalog reader
-    // (engine/assets catalog.cpp) knows no `pickup` category yet; it comes
-    // with the coins in the game (C11 T2), with its guards in LIMITS.
+    // (decision 4). Category pickup: its guards in LIMITS (model-list.mjs).
     id: "pickup.coin",
-    category: "scenery",
+    category: "pickup",
     essential: true,
     biomes: ["*"],
     family: "coin",

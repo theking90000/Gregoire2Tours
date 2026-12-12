@@ -26,6 +26,9 @@ export const LIMITS = {
   // skybridge over the three lanes and its two cores (C08).
   obstacle: { triangles: 2000, min: [0.5, 0.5, 0.5], max: [200, 400, 80] },
   scenery: { triangles: 1000, min: [0.3, 0.3, 0.3], max: [60, 80, 60] },
+  // What the plane picks up (C11): the coin is 8 × 8 × 2.3 m, 416 triangles;
+  // hundreds of them on screen at once, on a phone. Power-ups (C25), ≈ 10 m.
+  pickup: { triangles: 500, min: [0.5, 0.5, 0.1], max: [15, 15, 15] },
 };
 
 const ID = /^[a-z0-9]+(?:[.\-_][a-z0-9]+)*$/;

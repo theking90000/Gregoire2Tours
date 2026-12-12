@@ -17,6 +17,7 @@ enum class Category : u8 {
     Building, // what the world is made of
     Obstacle, // what is there to be dodged
     Scenery,  // decoration nobody collides with
+    Pickup,   // what the plane picks up on its way: coins (C11), power-ups later (C25)
 };
 
 [[nodiscard]] std::string_view name(Category category) noexcept;

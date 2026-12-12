@@ -185,7 +185,7 @@ export const FAMILIES = {
 ```
 
 - `id` : le nom que le jeu utilisera, en minuscules (`catégorie.nom`).
-- `category` : `building`, `obstacle`, `scenery` ou `plane`.
+- `category` : `building`, `obstacle`, `scenery`, `plane` ou `pickup` (ce que l'avion ramasse : pièces, C11).
 - `essential` : `true` seulement si le jeu en a besoin avant le premier écran ;
   sinon il est téléchargé en arrière-plan.
 - Sans `variants`, le modèle a une seule version.
