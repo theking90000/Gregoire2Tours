@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Planifié | J4 | C01 (rendu), C03 (entrées tactiles), C04 (animation), C11 (pièces), C21 (zones sûres) |
+| En cours | J4 | C01 (rendu), C03 (entrées tactiles), C04 (animation), C11 (pièces), C21 (zones sûres) |
 
 ## Objectif
 
@@ -125,3 +125,5 @@ même police, mêmes formes de panneaux et de boutons.
 - 2026-12-12 — **Planifié** : l'utilisateur valide les décisions 1 à 10. La mise en
   œuvre sera menée par un nouveau chef de projet, dans une autre session, en
   commençant par T1 (charte et polices dans la galerie, sans lancer le jeu).
+- 2026-12-12 — **En cours** : T1 commence (outil d'atlas SDF, trois polices
+  candidates, page « Interface » de la galerie), sans toucher au code du jeu.
