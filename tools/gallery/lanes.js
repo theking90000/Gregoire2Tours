@@ -40,6 +40,7 @@ const LABELS = {
   chaserHeight: ["Jets : au-dessus de l'avion", "d'un centre à l'autre (vue seulement)"],
   coinSpacing: ["Pièces : écart", "d'une pièce à la suivante, le long du parcours (vue seulement)"],
   coinSpeed: ["Pièces : vitesse de l'avion", "donne la longueur de l'arc du saut (150 au départ, 275 au plus vite)"],
+  coinSize: ["Pièces : diamètre", "le modèle (6 m) agrandi ou réduit (vue seulement)"],
 };
 const UNITS = { coinSpeed: "m/s" }; // the others are metres
 
@@ -50,15 +51,19 @@ const UNITS = { coinSpeed: "m/s" }; // the others are metres
 // game in C10 T3.
 // The coins (C11, decision 2): one every coinSpacing metres; the arc
 // follows the plane's jump at coinSpeed (assets/world/difficulty.json: 150
-// to 275 m/s). To settle in the game in C11 T5.
-const VIEW = { obstacleSpacing: 150, chaserSide: 24, chaserBack: 15, chaserHeight: 6, coinSpacing: 15, coinSpeed: 200 };
+// to 275 m/s); coinSize scales the model. To settle in the game in C11 T5.
+const VIEW = {
+  obstacleSpacing: 150, chaserSide: 24, chaserBack: 15, chaserHeight: 6, coinSpacing: 15, coinSpeed: 200, coinSize: 6,
+};
 const RANGES = {
   ...LANE_RANGES, obstacleSpacing: [60, 400, 10],
   chaserSide: [20, 120, 2], chaserBack: [-40, 160, 5], chaserHeight: [-10, 60, 1],
-  coinSpacing: [5, 40, 1], coinSpeed: [150, 275, 5],
+  coinSpacing: [5, 40, 1], coinSpeed: [150, 275, 5], coinSize: [4, 12, 1],
 };
 const CHASERS_KEY = "g2t-lanes-chasers";
 const COINS_KEY = "g2t-lanes-coins";
+const EMBLEM_KEY = "g2t-lanes-coin-emblem";
+const COIN_VARIANTS = { star: ["pickup.coin.star"], plane: ["pickup.coin.plane"], both: ["pickup.coin.star", "pickup.coin.plane"] };
 // The jump's two halves (game/sim flight.hpp, FlightSettings: jump_rise_time,
 // jump_fall_time): an abrupt rise, a softer fall, each a half parabola.
 const JUMP_RISE = 0.34, JUMP_FALL = 0.5;
@@ -207,10 +212,12 @@ function jumpLift(dz, speed) {
  * line again after the landing. Returns what the panel says about them.
  */
 function layoutCoins(mastZ) {
-  const coin = models["pickup.coin"];
-  if (!coin || !$("#coins").checked) return [];
-  const box = new THREE.Box3().setFromObject(coin);
-  const centre = (box.min.y + box.max.y) / 2;
+  // One emblem, or both in turn (to compare them).
+  const kinds = (COIN_VARIANTS[$("#coin-emblem").value] ?? COIN_VARIANTS.star).map((name) => models[name]).filter(Boolean);
+  if (!kinds.length || !$("#coins").checked) return [];
+  const box = new THREE.Box3().setFromObject(kinds[0]);
+  const scale = grid.coinSize / (box.max.y - box.min.y);
+  const centre = ((box.min.y + box.max.y) / 2) * scale;
   const ride = poseY(grid, "ground");
   const takeOff = mastZ - grid.coinSpeed * JUMP_RISE;
   const landing = mastZ + grid.coinSpeed * JUMP_FALL;
@@ -220,7 +227,8 @@ function layoutCoins(mastZ) {
     const lift = jumpLift(z - takeOff, grid.coinSpeed);
     if (lift === null) line++;
     else arc++;
-    const object = coin.clone();
+    const object = kinds[(line + arc) % kinds.length].clone();
+    object.scale.setScalar(scale);
     object.userData.y = ride + (lift ?? 0) - centre;
     object.position.set(laneX(grid, 1), object.userData.y, z);
     world.add(object);
@@ -394,6 +402,11 @@ $("#chasers").addEventListener("change", () => {
   sessionStorage.setItem(CHASERS_KEY, $("#chasers").checked ? "on" : "off");
   layout();
 });
+$("#coin-emblem").value = sessionStorage.getItem(EMBLEM_KEY) ?? "star";
+$("#coin-emblem").addEventListener("change", () => {
+  sessionStorage.setItem(EMBLEM_KEY, $("#coin-emblem").value);
+  layout();
+});
 $("#coins").checked = sessionStorage.getItem(COINS_KEY) !== "off";
 $("#coins").addEventListener("change", () => {
   sessionStorage.setItem(COINS_KEY, $("#coins").checked ? "on" : "off");
@@ -446,7 +459,7 @@ async function main() {
   const catalog = await loadCatalog();
   const variants = new Map(catalog.assets.flatMap((entry) => entry.variants.map((v) => [v.silhouette, v])));
   const files = new Map([...variants].map(([name, v]) => [name, v.file]));
-  const wanted = new Set(["plane.airliner", "plane.chaser", "pickup.coin", ...SECTION.map((s) => s.silhouette), ...SCENERY]);
+  const wanted = new Set(["plane.airliner", "plane.chaser", ...COIN_VARIANTS.both, ...SECTION.map((s) => s.silhouette), ...SCENERY]);
   const missing = [...wanted].filter((name) => !files.has(name));
   if (missing.length) $("#status").textContent = `Absents du catalogue : ${missing.join(", ")}`;
   const loaded = await Promise.all([...wanted].filter((n) => files.has(n)).map(async (name) => {

@@ -61,14 +61,18 @@ export const PALETTE = {
   "chaser.canopy": { hex: "#9FC6E0", group: "planes", note: "fighter jet: light tinted canopy" },
   "chaser.amber": { hex: "#E8B54D", group: "planes", note: "fighter jet: soft amber fin and wing tips" },
 
-  // C11 T1: the coins along the run: a warm, light gold that stands out
-  // from the amber of the cranes and the jets' tips (deeper, more orange)
-  // and from the grey towers; a lighter gold for the raised rims, a darker
-  // gold for the edge's notches, a pale gold for the airliner in relief.
-  coin: { hex: "#FFC830", group: "pickups", note: "coin: faces and bevels, warm gold" },
-  "coin.rim": { hex: "#FFDD70", group: "pickups", note: "coin: raised rims around the faces, light gold" },
-  "coin.edge": { hex: "#D29A2E", group: "pickups", note: "coin: notches of the edge, deep gold" },
-  "coin.emblem": { hex: "#FFF3C4", group: "pickups", note: "coin: the airliner in relief, pale gold" },
+  // C11 T1: the coins along the run, cartoon gold (asked by the user on
+  // 2026-12-12): a strong warm contrast, bright yellow rim and emblem over a
+  // deep orange bowl, that reads in every ambiance and stands out from the
+  // cranes' amber and the grey towers.
+  coin: { hex: "#FFC21A", group: "pickups", note: "coin: the raised central disc, golden yellow" },
+  "coin.rim": { hex: "#FFDC2E", group: "pickups", note: "coin: the thick rim and its bevel, bright yellow" },
+  "coin.bowl": { hex: "#E8801C", group: "pickups", note: "coin: the bowl's lower facets, orange" },
+  "coin.bowlshade": { hex: "#C85A12", group: "pickups", note: "coin: the bowl's upper facets, under the rim, deep orange" },
+  "coin.emblem": { hex: "#FFF07A", group: "pickups", note: "coin: the emblem's light pans, pale yellow" },
+  "coin.emblemshade": { hex: "#F5B020", group: "pickups", note: "coin: the emblem's shaded pans, deep gold" },
+  "coin.edge": { hex: "#EE9A1E", group: "pickups", note: "coin: the edge, orange gold" },
+  "coin.notch": { hex: "#CC7414", group: "pickups", note: "coin: the edge's notches, one facet in two" },
 
   // Scenery.
   foliage: { hex: "#A3D18F", group: "scenery", note: "trees, hedges" },

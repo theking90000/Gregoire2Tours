@@ -91,45 +91,57 @@ Validées par l'utilisateur le 2026-12-12.
   modèles téléchargés en arrière-plan ; la pièce est indispensable, l'ordre n'y change
   rien), catégorie `scenery` pour l'instant (décision 9), `essential: true` (les
   pièces sont là dès les premiers tronçons : une boîte de silhouette à leur place se
-  lirait comme un bug ; le fichier fait 9,8 Ko), `biomes: ["*"]`, pas de `collision`
-  (décision 4 : le ramassage a son propre volume). Fichier
-  `assets/models/pickup-coin.glb`, silhouette `pickup.coin` ; **484 triangles**
-  (228 avant le contour détaillé demandé par l'utilisateur), 6,0 × 6,0 × 1,0 m
-  (largeur × hauteur × épaisseur, emblèmes compris). Debout, faces
-  vers ±z, posé sur y = 0 comme tout modèle : **son centre est à y = 3 m** (la moitié
-  du diamètre) ; il tourne autour de y (son axe passe par le centre).
-- **Famille** `coin` (`tools/assets/families/coin.mjs`), faces planes, construite
-  facette par facette (aide locale `facet` : polygone convexe orienté vers une
-  direction donnée) :
-  - **tranche crantée, crans creusés** : 24 facettes, une sur deux porte une dent
-    (bloc qui dépasse de `notchDepth`, côtés en `coin.edge`), l'autre est un creux
-    (`coin.edge`) ; donc `sides / 2` crans (12) ;
-  - **rebord en relief** sur chaque face : pente du bord de la tranche vers
-    l'intérieur (`rim` de large, `bevel` de haut), puis mur intérieur qui descend de
-    `rimHeight` jusqu'à la face, enfoncée ; rebord en `coin.rim`, plus clair, qui
-    encadre l'emblème ;
-  - **emblème** : un avion de ligne inventé vu de dessus, nez en haut, en relief de
-    `relief` sur la face enfoncée (à fleur du rebord aux valeurs par défaut) ; le dos
-    est le miroir de la face avant.
-  - Triangles (défauts) : rebords et faces 236, tranche 144 (creux 24, dents 120),
-    emblèmes 2 × 52. Pour alléger : `notchDepth: 0` (tranche lisse, crans peints une
-    facette sur deux : 388), `rimHeight: 0` (face plate, sans mur : 388), `sides: 16`
-    (356).
-  - Réglages (`DEFAULTS`) : `diameter` (6 m, d'une facette à l'opposée, dents
-    comprises), `thickness` (1 m), `sides` (24, pair, au moins 6), `notchDepth`
-    (0,15 m), `bevel` (0,3 m le long de l'axe), `rim` (0,45 m), `rimHeight` (0,12 m),
-    `relief` (0,12 m), `emblem` (0,62 : envergure de l'avion en part du diamètre), et
-    les rôles `face`, `rimColor`, `edge`, `mark`. Refus lisibles : `sides` impair ou
-    < 6, biseau, rebord ou crans trop grands pour la pièce.
-- **Palette** (nouveau groupe `pickups`, « À ramasser » dans le nuancier) : `coin`
-  #FFC830 (faces et dents, or chaud et clair), `coin.rim` #FFDD70 (rebords, or clair),
-  `coin.edge` #D29A2E (creux et côtés des dents, or profond), `coin.emblem` #FFF3C4
-  (l'avion en relief, or très pâle). Plus jaune et plus clair que l'ambre des grues
-  (`obstacle.amber` #F5B21E) et des bouts d'ailes des jets (`chaser.amber` #E8B54D).
+  lirait comme un bug ; 9,3 Ko par variante), `biomes: ["*"]`, pas de `collision`
+  (décision 4 : le ramassage a son propre volume). **Deux variantes**, à départager
+  par l'utilisateur : `star` (étoile à cinq branches, **416 triangles**) et `plane`
+  (avion de ligne inventé, **426 triangles**) : fichiers
+  `assets/models/pickup-coin-star.glb` et `pickup-coin-plane.glb`, silhouettes
+  `pickup.coin.star` et `pickup.coin.plane`. 6,0 × 6,0 × 1,3 m (largeur × hauteur ×
+  épaisseur, emblème compris). Debout, faces vers ±z, posé sur y = 0 comme tout
+  modèle : **son centre est à y = diamètre / 2** ; il tourne autour de y.
+- **Famille** `coin` (`tools/assets/families/coin.mjs`), style « pièce dorée
+  cartoon » (demande de l'utilisateur, 2026-12-12), faces planes, construite facette
+  par facette (aide locale `facet`), dessinée à 6 m puis mise à l'échelle de
+  `diameter` (tous les autres réglages en mètres sont donnés à 6 m). De la tranche
+  vers le centre, sur chaque face : biseau et **rebord épais** plat (`coin.rim`),
+  **cuvette en pente** vers le centre (facettes du haut, sous le rebord, en
+  `coin.bowlshade`, celles du bas en `coin.bowl` : l'ombre est peinte, elle tient
+  sous toutes les lumières, et la pièce tourne autour de y donc son haut reste en
+  haut), **mur et disque central** surélevé (`coin`), **emblème facetté** : étoile à
+  arêtes vives (chaque branche deux pans, `coin.emblem` et `coin.emblemshade`) ou
+  avion en relief (corps à arête, ailes et empennages en pente ; moitié gauche claire,
+  droite foncée). Tranche lisse aux crans **peints** (une facette sur deux en
+  `coin.notch`) ; `notchDepth` > 0 les creuse (dents de 0,06 m : 496 triangles avec
+  l'étoile). Le dos est le miroir de la face avant.
+  - Triangles : corps 396 (deux faces 356, tranche 40, à 20
+    facettes), étoile 2 × 10, avion 2 × 15. `sides: 16` : 336 avec l'étoile.
+  - Réglages (`DEFAULTS`) : `diameter` (6 m), `emblem` (`"star"` ou `"plane"`),
+    `sides` (20, multiple de 4 : facettes plates en haut, en bas, sur les côtés), et à
+    6 m : `thickness` (1,2), `bevel` (0,3), `rim` (0,7, biseau compris), `bowl`
+    (0,35 de profondeur), `disc` (0,55 du rayon), `discHeight` (0,15), `relief`
+    (0,25), `emblemSize` (0,85 du rayon du disque), `notchDepth` (0) ; rôles
+    `rimColor`, `bowlColor`, `bowlShade`, `discColor`, `mark`, `markShade`, `edge`,
+    `notch`. Refus lisibles : `sides` pas multiple de 4, emblème inconnu, mesures qui
+    ne tiennent pas ensemble.
+- **Palette** (groupe `pickups`, « À ramasser » dans le nuancier) : `coin.rim`
+  #FFDC2E (rebord, jaune vif), `coin` #FFC21A (disque, jaune doré), `coin.bowl`
+  #E8801C et `coin.bowlshade` #C85A12 (cuvette, orange et orange profond),
+  `coin.emblem` #FFF07A et `coin.emblemshade` #F5B020 (pans de l'emblème),
+  `coin.edge` #EE9A1E et `coin.notch` #CC7414 (tranche, orange doré). Un rôle n'a
+  qu'un point (test de la palette) : d'où `bowlshade`, `emblemshade`.
+- **Éclairage du jeu** (lu, non modifié : `shaders/lit.glsl`, ambiances
+  `assets/world/ambiances/`) : Lambert, soleil + demi-sphère ciel/sol selon la normale
+  (y), plus une lumière de contour sur les silhouettes. La face que voit la caméra
+  (−z) est souvent dos au soleil (ambiance dorée : soleil vers +z) : elle n'a que la
+  demi-sphère, qui distingue seulement les facettes tournées vers le haut ou le bas.
+  D'où le contraste porté par les couleurs (rebord jaune, cuvette orange, haut de la
+  cuvette plus sombre, pans de l'étoile clairs et foncés), que les facettes renforcent
+  quand la pièce tourne. Rien à changer au moteur pour ce style.
 - **Garde-fous** : catégorie `pickup` reportée (décision 9) ; d'ici là, plafond de
   `scenery` (1000) et test `tools/assets/tests/model-list.test.mjs` (« holds the coin ») :
-  indispensable, sans collision, 6 m de diamètre, posée sur y = 0, mince en z,
-  500 triangles au plus, `sides` impair refusé.
+  deux variantes (`star`, `plane`), indispensables, sans collision, 6 m de diamètre,
+  posées sur y = 0, minces en z, 500 triangles au plus ; mise à l'échelle par
+  `diameter` ; `sides` pas multiple de 4 et emblème inconnu refusés.
 - **Vue couloirs** (`tools/gallery/lanes.js`) : case « Pièces (ligne, puis arc
   au-dessus du pylône) », cochée par défaut, gardée au rechargement ; dans le couloir
   du milieu, à la hauteur de roulage (centre de la pièce au centre de l'avion), une
@@ -140,7 +152,9 @@ Validées par l'utilisateur le 2026-12-12.
   puis la ligne jusqu'à 1,5 obstacle après. Curseurs « Pièces : écart » (15 m, 5 à
   40) et « Pièces : vitesse de l'avion » (200 m/s, 150 à 275 : longueur de l'arc,
   décollage 68 m avant le pylône et atterrissage 100 m après à 200 m/s), gardés et
-  remis par « Valeurs proposées ». Animation (vue seulement) : un tour par seconde,
+  remis par « Valeurs proposées ». Curseur « Pièces : diamètre » (6 m, 4 à 12 : le
+  modèle agrandi dans la vue seulement) ; liste « Pièces : emblème » (étoile, avion,
+  les deux en alternance), gardée au rechargement. Animation (vue seulement) : un tour par seconde,
   toutes en phase, flottement de 0,6 m sur 1,6 s ; `?still` dans l'adresse les arrête,
   face à l'avion, `?still=-50` tournées de −50° (la tranche vue de la « Vue des
   pièces ») : pour les captures. Bouton « Vue des pièces » (tout près, à droite : les
@@ -229,3 +243,18 @@ Validées par l'utilisateur le 2026-12-12.
   ramène à 388 triangles, `sides: 16` à 356. Les dents, assez marquées, donnent un peu
   un air de roue dentée : `notchDepth` plus petit (0,08) si l'utilisateur le préfère.
   **Reste** : ⏸ validation du modèle par l'utilisateur, puis T2.
+- 2026-12-12 — **T1, style « pièce dorée cartoon »** (retour de l'utilisateur : trop
+  jaune, pas d'effet d'ombre, pièces plus grandes ; références de jeux mobiles, style
+  générique, aucun jeu copié). Famille refaite : rebord épais biseauté, cuvette en
+  pente à ombre peinte, disque central, emblème facetté ; deux variantes `star`
+  (416 triangles) et `plane` (426) ; crans peints (les dents en roue dentée sont
+  retirées, `notchDepth` les remet, adoucies). Palette `pickups` refaite (8 rôles,
+  jaune / orange). Vue couloirs : curseur de diamètre, choix de l'emblème. Éclairage
+  du jeu lu : la face vue est souvent dos au soleil, d'où l'ombre peinte (voir
+  Interfaces). **Taille** comparée à 6, 8 et 10 m (vue de jeu, écart 2,5 × le
+  diamètre) : **8 m, une tous les 20 m** proposé (à 6 m l'emblème ne se lit pas à
+  distance, à 10 m une ligne vue de derrière devient un mur de pièces) ; `diameter`
+  reste à 6 m tant que l'utilisateur n'a pas choisi. L'ancien fichier
+  `assets/models/pickup-coin.glb` est retiré (remplacé par les deux variantes).
+  **Reste** : ⏸ choix de l'emblème, de la taille et de l'écart par l'utilisateur,
+  puis T2.

@@ -66,13 +66,22 @@
       "biomes": ["*"],
       "variants": [
         {
-          "file": "models/pickup-coin.glb",
-          "silhouette": "pickup.coin",
+          "file": "models/pickup-coin-star.glb",
+          "silhouette": "pickup.coin.star",
           "bounds": {
-            "min": [-3, 0, -0.5],
-            "max": [3, 6, 0.5]
+            "min": [-3, 0, -0.651],
+            "max": [3, 6, 0.651]
           },
-          "triangles": 484
+          "triangles": 416
+        },
+        {
+          "file": "models/pickup-coin-plane.glb",
+          "silhouette": "pickup.coin.plane",
+          "bounds": {
+            "min": [-3, 0, -0.64],
+            "max": [3, 6, 0.64]
+          },
+          "triangles": 426
         }
       ]
     },

@@ -30,17 +30,23 @@ describe("the game's list", () => {
     expect(b.family).toBe("cimes-tower");
   });
 
-  test("holds the coin (C11): a small upright gold disc, essential, light", () => {
-    const coin = variants.find((v) => v.id === "pickup.coin");
-    expect(coin).toMatchObject({ essential: true, family: "coin", collision: undefined });
-    const mesh = FAMILIES.coin.build(coin.params);
-    const { min, max } = mesh.bounds();
-    expect(max[0] - min[0]).toBeCloseTo(6, 1); // its diameter, edge to edge
-    expect(max[1] - min[1]).toBeCloseTo(6, 1);
-    expect(min[1]).toBeCloseTo(0, 5);
-    expect(max[2] - min[2]).toBeLessThan(1.5); // thin along z: faces towards ±z
-    expect(mesh.triangleCount).toBeLessThanOrEqual(500); // hundreds on screen at once on a phone
-    expect(() => FAMILIES.coin.build({ sides: 15 })).toThrow(/sides must be an even number/);
+  test("holds the coin (C11): a small upright gold disc, essential, light, two emblems", () => {
+    const coins = variants.filter((v) => v.id === "pickup.coin");
+    expect(coins.map((v) => v.variant)).toEqual(["star", "plane"]);
+    for (const coin of coins) {
+      expect(coin).toMatchObject({ essential: true, family: "coin", collision: undefined });
+      const mesh = FAMILIES.coin.build(coin.params);
+      const { min, max } = mesh.bounds();
+      expect(max[0] - min[0]).toBeCloseTo(6, 1); // its diameter, edge to edge
+      expect(max[1] - min[1]).toBeCloseTo(6, 1);
+      expect(min[1]).toBeCloseTo(0, 5);
+      expect(max[2] - min[2]).toBeLessThan(1.6); // thin along z: faces towards ±z
+      expect(mesh.triangleCount).toBeLessThanOrEqual(500); // hundreds on screen at once on a phone
+    }
+    const big = FAMILIES.coin.build({ diameter: 10 }).bounds();
+    expect(big.max[1] - big.min[1]).toBeCloseTo(10, 1); // scaled as a whole
+    expect(() => FAMILIES.coin.build({ sides: 18 })).toThrow(/sides must be a multiple of 4/);
+    expect(() => FAMILIES.coin.build({ emblem: "moon" })).toThrow(/emblem must be star or plane/);
   });
 
   test("every family model has a plausible size and fits its budget", () => {
