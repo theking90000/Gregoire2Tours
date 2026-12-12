@@ -23,4 +23,10 @@ struct Rect {
 // The whole screen in normalized coordinates.
 inline constexpr Rect kUnitRect{.min = {0.0f, 0.0f}, .max = {1.0f, 1.0f}};
 
+// `rect` grown by `by` on every side (shrunk when negative), e.g. a button's
+// touch zone a little larger than the button.
+[[nodiscard]] constexpr Rect inflated(const Rect& rect, f32 by) noexcept {
+    return {.min = rect.min - Vec2{by, by}, .max = rect.max + Vec2{by, by}};
+}
+
 } // namespace g2t

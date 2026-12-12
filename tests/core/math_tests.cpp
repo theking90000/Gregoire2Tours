@@ -221,6 +221,10 @@ TEST_CASE("perspective maps the near and far planes to the clip depth range") {
 
 static_assert(kUnitRect.size() == Vec2{1.0f, 1.0f});
 static_assert(kUnitRect.center() == Vec2{0.5f, 0.5f});
+static_assert(inflated(Rect{.min = {10, 20}, .max = {30, 40}}, 5) ==
+              Rect{.min = {5, 15}, .max = {35, 45}});
+static_assert(inflated(Rect{.min = {10, 20}, .max = {30, 40}}, -5) ==
+              Rect{.min = {15, 25}, .max = {25, 35}});
 
 TEST_CASE("rect contains its edges and nothing outside") {
     const Rect rect{.min = {0.25f, 0.5f}, .max = {0.75f, 1.0f}};

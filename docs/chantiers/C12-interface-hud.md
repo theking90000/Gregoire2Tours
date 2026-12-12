@@ -163,7 +163,7 @@ d'URL : `?device=landscape&ambiance=pale&paused`.
 
 ### Texte et formes dans le moteur (T2)
 
-Module **`engine/ui`** (`g2t::ui`, dépend de `core`, `gfx`, `platform` ; yyjson et
+Module **`engine/ui`** (`g2t::ui`, dépend de `core`, `input` (T3), `gfx`, `platform` ; yyjson et
 stb_image en privé). Générique : il ne connaît ni score ni pièces. Tout est en points de
 l'écran, y vers le bas depuis le haut à gauche.
 
@@ -208,6 +208,41 @@ l'écran, y vers le bas depuis le haut à gauche.
   branche sur la sorte de quad, et l'atlas est lu par `textureLod` (WGSL exige un flot
   uniforme pour les dérivées). Natif (Metal), WebGPU et WebGL2.
 
+### Mise en page et boutons (T3)
+
+- **Échelle et écran** (`g2t/ui/layout.hpp`) : `ui::ScaleRule { reference, min, max }`
+  (la charte : 390, 0,85, 1,6 ; décision 13), `ui::layout_scale(taille, règle)` (petit
+  côté / référence, borné : la même en portrait et en paysage) ; `ui::Screen { size,
+  safe, scale }` en points, `Screen::of(framebuffer, pixel_scale, safe_rect, règle)`
+  depuis `platform::framebuffer_size()`, `pixel_scale()` et `safe_rect()` ;
+  `screen.normalized(rect)` ramène des points aux coordonnées des événements.
+- **Ancrages** : `ui::anchored(zone, Anchor, taille, marge)` (`TopLeft`, `Top`,
+  `TopRight`, `Left`, `Center`, `Right`, `BottomLeft`, `Bottom`, `BottomRight` ; la marge
+  depuis les bords d'ancrage, aucune sur un axe centré) ; `ui::below(au-dessus, taille,
+  écart, Align)` empile (`Start`, `Center`, `End`) ; `ui::aligned` sur un seul axe.
+  `inflated(Rect, d)` (`g2t/core/math/rect.hpp`) agrandit une zone (zone de toucher).
+- **Boutons** (`g2t/ui/buttons.hpp`) : `ui::Buttons` (16 zones, 4 contacts, sans
+  allocation). À chaque mise en page : `clear()`, puis `add(id, zone normalisée)` ; à
+  l'image suivante, chaque événement passe d'abord par `feed(event)` → `ButtonResult {
+  claimed, pressed }`. Un contact posé sur une zone lui appartient jusqu'à sa fin : ses
+  événements sont `claimed` et ne vont pas au `sim::Controls`, si bien qu'un toucher
+  sur un bouton ne devient jamais un swipe (décision 9) ; relâché sur la zone, le bouton
+  est `pressed` ; glissé hors de la zone et relâché, rien. Un contact posé ailleurs
+  n'est jamais pris, même s'il passe ensuite sur un bouton : les swipes près du bouton
+  restent au jeu. Chaque doigt suit sa zone (un doigt glisse pendant qu'un autre presse
+  le bouton). `held(id)` : un contact est posé sur le bouton et encore dessus (pour le
+  dessiner enfoncé). La perte du focus oublie les contacts sans être prise (le jeu se met
+  en pause). Le `GestureRecognizer` n'a pas changé : le tri se fait avant lui.
+
+```cpp
+for (const input::Event& event : events) {
+    const ui::ButtonResult touch = buttons.feed(event);
+    if (touch.pressed == kPause) { ... }
+    if (touch.claimed) continue;       // jamais un geste du jeu
+    if (auto command = controls.feed(event)) { ... }
+}
+```
+
 Usage (C13 fera de même pour ses menus) :
 
 ```cpp
@@ -233,7 +268,7 @@ renderer.draw(batch, screen_size_in_points); // dans la passe, après la scène
 - [x] T2 — **Texte et formes dans le moteur** : rendu groupé du texte SDF (contour,
   ombre) et des formes, en natif et en WebGL2. Tests : mesure du texte, coupure des
   lignes, atlas. *(critère : tests verts)*
-- [ ] T3 — **Mise en page et boutons** : ancrages sur la zone sûre, échelle, zones
+- [x] T3 — **Mise en page et boutons** : ancrages sur la zone sûre, échelle, zones
   touchables, toucher sur un bouton distinct d'un swipe. Tests de mise en page en
   portrait et en paysage. *(critère : tests verts)*
 - [ ] T4 — **HUD et pause** : score, multiplicateur, pièces, bouton pause, pause
