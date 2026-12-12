@@ -53,13 +53,14 @@ tronçons 2 à 4, 68 tronçons avec les variantes). La scène de démonstration 
 | `platform` | `platform::run(WindowConfig, Application&)` sur sokol_app, `aspect_ratio()`, `framebuffer_size()`, `pixel_scale()`, `quit()` ; traduit les événements sokol_app en `input::Event` horodatés, livrés à `Application::frame` ; zone sûre (`safe_area()`, `safe_rect()`, simulée en natif par `G2T_SAFE_AREA`) ; lecture de fichiers asynchrone (`FileLoader`, disque ou `fetch`) ; écran de chargement du navigateur (`LoadingScreen`) ; pont web `src/web/bridge.cpp` (visibilité de l'onglet, zone sûre, progression du chargement, mesures de la page pour C19 : `watch_page`, `read_page` ; couleur du fond de la page, C16 : `set_page_color`) ; voir la fiche [C21](docs/chantiers/C21-bord-a-bord.md) |
 | `assets` | lecture des `.glb` en maillage CPU (`load_glb` → `assets::Mesh` : sommets position/normale/couleur, indices, boîte englobante ; meshopt et quantification décodés, cgltf + meshoptimizer) ; catalogue JSON validé (`Catalog`, `AssetId`, yyjson) ; chargement au démarrage du catalogue, des silhouettes et des modèles indispensables, puis des autres en arrière-plan par priorité (`Library`, `StreamQueue`) ; voir la fiche [C02](docs/chantiers/C02-assets.md) |
 | `gfx` | `gfx::Device` (contexte sokol_gfx, MSAA 4×, profondeur, swapchain jamais sRGB), `gfx::Resource` (RAII sur les ids sokol), couleurs linéaires (`gfx::Color`, `srgb()`), maillages GPU (`MeshStore`), copies relatives à la caméra (`Transform`, `Instance`), `Camera`, liste de rendu (`DrawList` : culling, regroupement), `SceneRenderer` (shader `lit.glsl` : soleil, ambiance ciel/sol, brouillard, ciel en dégradé, sRGB en sortie) ; voir la fiche [C01](docs/chantiers/C01-rendu.md). Outils de debug (C19) : texte à l'écran `DebugText` (`sokol_debugtext`), lignes 3D `LineList` / `LineRenderer` (shader `lines.glsl`), `project` (point → écran), image hors écran relue `RenderTarget` (Metal, `read_metal.mm`) et PNG `write_png` (stb_image_write) ; voir la fiche [C19](docs/chantiers/C19-debug.md) |
+| `ui` | boîte à outils de l'interface (C12), générique : police SDF lue depuis son atlas (`Font`, `FontLoader`, `decode_font_image`), mise en page du texte (crénage, chiffres à chasse fixe, mesure, coupure des lignes, UTF-8), lot de quads de l'image (`Batch` : texte avec contour et ombre, boîtes arrondies, étoile, pièce) dessiné en un appel (`Renderer`, shader `ui.glsl`) ; voir la fiche [C12](docs/chantiers/C12-interface-hud.md) |
 | `sim` | `sim::Simulation` squelette : états précédent/courant pour l'interpolation, ordres horodatés (`push`) appliqués au pas fixe, pause ; ordres de jeu `sim::Command`, table touches/gestes `sim::Controls`, `CommandClock` ; grille de vol `sim/lanes.hpp` ; vol de l'avion `sim::Flight` réglé par `sim::FlightSettings` (C05 : couloirs, saut en parabole, baissé, choc contre la paroi, vitesse croissante, sol porteur `sim::Ground` (`ground.hpp`) fourni par le monde ; départ réglable `Simulation(seed, settings, start_distance, ground)`, option `--start-km`) ; collisions (C06 : `ShapeTable`, obstacles fournis par le monde `Obstacles`, test balayé et face touchée, contacts `State::contacts`, avion retenu contre une face, rebond de côté, posé sur le dessus d'un obstacle bas `Flight::perch`, renvoyé par un obstacle flottant, flancs de toit, de rampe et de marche (`Ground::flank`, C07) ; baissé prolongé sous un obstacle (`Overhead`, C07) ; `Environment` ; rythme réglé à l'essai de C06 : 150 → 275 m/s, saut de 27 m en 0,84 s) |
 | `view` | `view::SceneView` (l'avion à la position de la simulation, incliné par `PlaneAttitude`, secoué par ses heurts, plongeant au crash (C06), suivi par la caméra « runner » `RunnerCamera` adaptée au portrait et à la zone sûre ; le monde généré : ses pièces et ses tours de décor, ciel, brouillard en hauteur), `ModelCache` (silhouette puis modèle), `RenderStatsLog` (statistiques au journal et relevés en direct `live()`), pont catalogue → collisions `collision_shapes` ; outils de debug (C19) : compteur et lignes d'aide `DebugOverlay`, dessins de debug `DebugScene` (collisions, couloirs, tronçons) |
 | `world` | le monde généré (C07) : tronçons écrits à la main dans la notation de la fiche C07 (`SegmentLibrary::parse` lit `assets/world/segments.json`, `Segment`, `Row`, `Cell`, entrée et sortie `Portal`), assemblés de façon seedée avec des raccords (`World::reset`, `reset_script`, `advance` : anneau de blocs recyclés, sans allocation), sol porteur et obstacles pour la simulation (`World` est un `sim::Ground` et un `sim::Obstacles`, `environment()`), pièces à dessiner (`for_each_piece`), tours de décor (`for_each_decor_tower`), validateur de faisabilité et mesures (`check`, `replay`, `check_segments`, `lane_windows`) ; obstacles de C08 (passerelle, échafaudages : `Thing::Skybridge`, `LowScaffold`, `HighScaffold`, placés par `add_skybridge` / `add_scaffold`) ; voir les fiches [C07](docs/chantiers/C07-monde.md), [C08](docs/chantiers/C08-obstacles.md) et le guide [`docs/GUIDE-TRONCONS.md`](docs/GUIDE-TRONCONS.md) |
 | `rules` | règles de partie (C06) : `rules::Game` possède la simulation, phases prêt / en vol / crash / fin, heurts et ralentissement (deux heurts rapprochés terminent la partie, heurts à moins de 0,6 s fusionnés), délai de grâce d'un contact de face, posé sur un dessus sans pénalité, score (distance × multiplicateur), relance, option invincible, `blend_alpha` (dessiner la simulation figée après la partie) ; voir la fiche [C06](docs/chantiers/C06-collisions.md) |
 | `app` | `app/main.cpp` : assemble les modules et fait tourner la boucle (pas fixe, interpolation) ; options de lancement (§9 : `--seed`, `--start-km`, `--invincible`, et les outils de debug de C19 : `--perf`, `--debug`, `--segment=`, `--draw=`, `--screenshot=`, `--after=`) ; touches de debug (`TimeControl`, dessins) ; capture d'écran puis fermeture |
 
-Restent à créer, selon §3–4 : `audio`, `ui`. Un module se crée en ajoutant son dossier et son `add_subdirectory()` dans le
+Reste à créer, selon §3–4 : `audio`. Un module se crée en ajoutant son dossier et son `add_subdirectory()` dans le
 `CMakeLists.txt` racine (voir §4).
 
 ---
@@ -103,6 +104,7 @@ engine/                   moteur générique — ne connaît RIEN du jeu (ni avi
   platform/               boucle sokol_app, capture des entrées clavier/souris/tactile,
                           fichiers, pont web (src/web/bridge.cpp)
   gfx/                    device, pipelines, meshes, instancing, caméra, passes
+  ui/                     interface générique (C12) : texte SDF, formes, lot de l'image
   assets/                 chargement glTF, cache de ressources
   audio/
 
@@ -110,8 +112,7 @@ game/                     le jeu
   sim/                    logique pure : ordres du joueur, entités, mouvement, collisions — AUCUN rendu
   world/                  le monde : tronçons écrits à la main, assemblés de façon seedée (C07)
   rules/                  règles de partie : phases (prêt/en vol/crash/fin), heurts, score ; menus et difficulté plus tard
-  view/                   traduit l'état de la sim en commandes de rendu
-  ui/                     HUD et menus en jeu
+  view/                   traduit l'état de la sim en commandes de rendu ; le HUD (C12)
 
 app/main.cpp              main() : assemble les modules, rien d'autre
 shaders/                  *.glsl annotés sokol-shdc
@@ -158,11 +159,10 @@ abstractions.
 Graphe de dépendances autorisé (une flèche = « peut dépendre de ») :
 
 ```
-platform → core, input   gfx, audio → platform, core
+platform → core, input   gfx, audio → platform, core   ui → core, gfx, platform
 assets   → core, platform anim → core          input → core
 sim      → core, anim, input             world → core, sim   rules → core, world, sim
 view     → sim, world, gfx, assets, anim, input
-ui       → rules, gfx, anim
 app      → tout
 ```
 
@@ -254,6 +254,8 @@ appelant.
 | Tap à plusieurs doigts, et appuis à plusieurs doigts tenus loin des contrôles du jeu (`input::MultiTap`) | `g2t/input/multi_tap.hpp` |
 | Mesures des touchers (C19 T3) : du doigt posé au geste, attente jusqu'à l'image, paquets d'événements par image, pertes de focus (`input::TouchTiming`, `TouchReading`) ; ce que fait la page web autour (retard de livraison des touchers, défilements, visual viewport, app installée : `platform::watch_page`, `read_page`, `PageReadings`) ; fond de la page et `theme-color` (`platform::set_page_color`, C16 T6, à n'appeler que quand la couleur change) | `g2t/input/touch_timing.hpp`, `g2t/platform/page.hpp` |
 | Une ligne de texte formatée sans allocation (`view::TextLine`, `text_line`) | `g2t/view/debug_overlay.hpp` |
+| Interface (C12) : couleur sRGB avec opacité (`ui::Rgba`, `ui::rgba(0x243F78, 0.72f)`) ; police d'un atlas SDF (`ui::Font::parse`, `glyph`, `kerning`, `digit_advance`, `ui::decode_font_image`), lue sans bloquer (`ui::FontLoader`, `poll(files)`) ; texte : UTF-8 (`ui::decode_utf8`), mise en page (`ui::layout_line`, `measure`, `wrap`, chiffres à chasse fixe `ui::Digits::Tabular`) ; lot de quads de l'image, sans allocation (`ui::Batch` : `box`, `star`, `coin`, `text` en deux passes ; `BoxStyle`, `TextStyle`…) dessiné en un appel (`ui::Renderer`) | `g2t/ui/color.hpp`, `g2t/ui/font.hpp`, `g2t/ui/font_loader.hpp`, `g2t/ui/text.hpp`, `g2t/ui/batch.hpp`, `g2t/ui/renderer.hpp` |
+| *Tests* — la police du jeu lue une fois par `ui::FontLoader` (`game_font`) | `tests/support/ui_data.hpp` |
 | Atlas SDF d'une police (C12) : image et métriques générées par `just font-atlas` (format : fiche C12, « Interfaces ») ; polices et caractères (`FONTS`, `CHARSET`, `ATLAS`) | `tools/ui/font-atlas.mjs`, `tools/ui/fonts.mjs`, `assets/fonts/` |
 | Charte de l'interface (C12) : couleurs, tailles, rayons, marges du HUD et des menus (`UI_STYLE`) | `tools/ui/style.mjs` |
 | Maquette de l'interface dans la galerie (C12) : lot de quads en un appel (texte SDF, boîtes arrondies, étoile, pièce : `UiBatch`, `Font`), HUD ancré sur la zone sûre (`drawHud`) | `tools/gallery/ui-batch.js`, `tools/gallery/interface.js` (`/interface.html`) |
@@ -435,9 +437,15 @@ private:
   - **Positions relatives à la caméra**, caméra à l'origine (voir `Vec3d` en §5) ; le
     fragment shader peut tourner en demi-précision sur téléphone (`mediump`) : les
     distances y sont ramenées vers 1 (divisées par la fin du brouillard).
-- **Lignes de debug** (`shaders/lines.glsl`, C19) : seule exception à la règle sRGB,
+- **Lignes de debug** (`shaders/lines.glsl`, C19) : exception à la règle sRGB,
   leurs couleurs sont données en sRGB (comme le texte de debug) et écrites telles
   quelles, sans éclairage, brouillard ni `encode_output`.
+- **Interface** (`shaders/ui.glsl`, C12) : même exception, couleurs sRGB (`ui::Rgba`)
+  mélangées telles quelles, sortie prémultipliée (décision 12 de la fiche C12) ; un
+  quad instancié par élément, la forme calculée par le shader selon sa sorte (glyphe
+  SDF, boîte, étoile, pièce). Dérivées (`fwidth`) avant toute branche sur une valeur
+  variable et atlas lu par `textureLod` : WGSL exige un flot uniforme pour les
+  dérivées.
 - **Rendu de qualité moteur de jeu** (demandé par l'utilisateur) : couleurs et lumière
   en linéaire, conversion sRGB une seule fois en sortie ; frustum culling et
   regroupement par modèle/pipeline ; aucune allocation par frame, tampons GPU de

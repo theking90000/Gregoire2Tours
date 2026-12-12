@@ -129,6 +129,20 @@ file(CONFIGURE OUTPUT ${_stb_impl} CONTENT [[
 add_library(stb_image_write STATIC ${_stb_impl})
 target_include_directories(stb_image_write SYSTEM PUBLIC ${stb_SOURCE_DIR})
 
+# ---------------------------------------------------------------- stb_image
+
+# PNG reader for the interface's font atlases (engine/ui, C12), from the same
+# stb checkout. PNG only, from memory (the files come through FileLoader).
+set(_stb_image_impl ${CMAKE_BINARY_DIR}/stb/stb_image_impl.c)
+file(CONFIGURE OUTPUT ${_stb_image_impl} CONTENT [[
+#define STB_IMAGE_IMPLEMENTATION
+#include "stb_image.h"
+]])
+
+add_library(stb_image STATIC ${_stb_image_impl})
+target_include_directories(stb_image SYSTEM PUBLIC ${stb_SOURCE_DIR})
+target_compile_definitions(stb_image PUBLIC STBI_ONLY_PNG STBI_NO_STDIO)
+
 # ---------------------------------------------------------------- yyjson
 
 # JSON reader for the asset catalog (engine/assets). cgltf's embedded jsmn

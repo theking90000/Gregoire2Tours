@@ -1,0 +1,116 @@
+#include <g2t/ui/batch.hpp>
+
+#include <algorithm>
+
+namespace g2t::ui {
+
+namespace {
+
+// Room around a shape for its anti-aliased edge, in points.
+constexpr f32 kEdge = 2.0f;
+
+[[nodiscard]] constexpr f32 kind(QuadKind kind) noexcept {
+    return static_cast<f32>(kind);
+}
+
+// A quad around a shape centred on `center`, `reach` points from it each
+// way: its local coordinates are points from the centre.
+[[nodiscard]] constexpr Quad shape_quad(QuadKind shape, Vec2 center, Vec2 half,
+                                        Vec2 reach) noexcept {
+    return {
+        .rect  = {.min = center - reach, .max = center + reach},
+        .local = {.min = -reach, .max = reach},
+        .half  = half,
+        .kind  = kind(shape),
+    };
+}
+
+} // namespace
+
+void Batch::clear() noexcept {
+    count_   = 0;
+    dropped_ = 0;
+}
+
+void Batch::push(const Quad& quad) noexcept {
+    if (count_ == quads_.size()) {
+        ++dropped_;
+        return;
+    }
+    quads_[count_++] = quad;
+}
+
+void Batch::box(const Rect& rect, const BoxStyle& style) noexcept {
+    const f32  shadow = style.shadow.color.a > 0 ? style.shadow.offset + style.shadow.blur : 0.0f;
+    const f32  grow   = std::max(style.outline.width, shadow) + kEdge;
+    const Vec2 half   = rect.size() * 0.5f;
+    Quad       quad   = shape_quad(QuadKind::Box, rect.center(), half, half + Vec2{grow, grow});
+    quad.outline      = style.outline.width;
+    quad.params       = {style.radius, style.border.width, style.shadow.offset, style.shadow.blur};
+    quad.sheen        = style.sheen;
+    quad.colors       = {
+        style.top, style.bottom, style.border.color, style.shadow.color, style.outline.color,
+    };
+    push(quad);
+}
+
+void Batch::star(Vec2 center, f32 diameter, const StarStyle& style) noexcept {
+    const f32 radius = diameter * 0.5f;
+    Quad      quad =
+        shape_quad(QuadKind::Star, center, {radius, radius}, {radius + kEdge, radius + kEdge});
+    quad.outline = style.outline.width;
+    quad.params  = {style.inner, 0.0f, 0.0f, 0.0f};
+    quad.colors  = {style.top, style.bottom, style.outline.color, kClear, kClear};
+    push(quad);
+}
+
+void Batch::coin(Vec2 center, f32 diameter, const CoinStyle& style) noexcept {
+    const f32 radius = diameter * 0.5f;
+    Quad      quad =
+        shape_quad(QuadKind::Coin, center, {radius, radius}, {radius + kEdge, radius + kEdge});
+    quad.outline = style.outline.width;
+    quad.colors  = {style.rim, style.disc, style.groove, style.star, style.outline.color};
+    push(quad);
+}
+
+f32 Batch::text(const Font& font, std::string_view text, Vec2 pen,
+                const TextStyle& style) noexcept {
+    // The outline and the shadow in the atlas's texels, the shader's unit.
+    const f32         texels = font.atlas().texels_per_em;
+    const TextShadow& shadow = style.shadow;
+    const Quad        glyph_quad{
+        .kind    = kind(QuadKind::Glyph),
+        .outline = style.outline.width * texels,
+        .params  = Vec4{shadow.offset.x, shadow.offset.y, shadow.softness, 0.0f} * texels,
+    };
+    const auto pass = [&](const std::array<Rgba, 5>& colors) {
+        return layout_line(font, text, style.size, style.digits, [&](const Glyph& glyph, f32 x) {
+            if (!glyph.inked) {
+                return;
+            }
+            // Bounds in em, y up from the pen; the screen's y goes down.
+            const GlyphBounds& bounds = glyph.bounds;
+            const Vec2         origin = pen + Vec2{x, 0.0f};
+            Quad               quad   = glyph_quad;
+            quad.rect                 = {
+                .min = origin + (Vec2{bounds.left, -bounds.top} * style.size),
+                .max = origin + (Vec2{bounds.right, -bounds.bottom} * style.size),
+            };
+            quad.local  = glyph.uv;
+            quad.colors = colors;
+            push(quad);
+        });
+    };
+    const bool behind = style.outline.color.a > 0 || style.shadow.color.a > 0;
+    const bool fill   = style.color.a > 0;
+    f32        width  = 0.0f;
+    if (behind) {
+        width = pass({kClear, style.outline.color, style.shadow.color, kClear, kClear});
+    }
+    if (fill) {
+        width = pass({style.color, kClear, kClear, kClear, kClear});
+    }
+    return behind || fill ? width : measure(font, text, style.size, style.digits);
+}
+
+} // namespace g2t::ui

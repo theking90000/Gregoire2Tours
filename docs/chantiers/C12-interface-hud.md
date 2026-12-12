@@ -81,8 +81,13 @@ maquette) :
     le shader est plus simple. Le contour est obtenu par rastérisation suréchantillonnée
     (×8) puis transformée de distance exacte : robuste aux contours qui se chevauchent.
 12. **Couleurs de l'interface en sRGB, mélangées telles quelles** (comme les lignes de
-    debug, AGENT.md §7), sans passer par le linéaire : c'est ce que montre la maquette ;
-    à trancher en T2.
+    debug, AGENT.md §7), sans passer par le linéaire : c'est ce que montre la maquette.
+    **Tranché en T2** : la swapchain n'est jamais sRGB, la scène y écrit déjà des valeurs
+    encodées (`encode_output`) ; l'interface s'y mélange donc en sRGB, exactement comme
+    la maquette de three.js (elle aussi sur un canvas non sRGB) et comme `lines.glsl`.
+    Passer par le linéaire demanderait une cible sRGB ou un mélange à la main, pour un
+    rendu qui ne serait plus celui que l'utilisateur a validé. `ui::Rgba` porte un code
+    `#RRGGBB` et une opacité (8 bits) ; le shader sort en prémultiplié.
 13. **Échelle** : petit côté de l'écran (en points) / 390, bornée entre 0,85 et 1,6
     (un grand écran ne grossit pas le HUD à l'infini).
 14. **Chiffres à chasse fixe** pour le score et les pièces (chaque chiffre prend la
@@ -156,6 +161,64 @@ dessin ; `Font` lit l'atlas et met en page (crénage, chiffres à chasse fixe).
 que T3 écrira. La page montre la police de la charte (`UI_STYLE.font`). Paramètres
 d'URL : `?device=landscape&ambiance=pale&paused`.
 
+### Texte et formes dans le moteur (T2)
+
+Module **`engine/ui`** (`g2t::ui`, dépend de `core`, `gfx`, `platform` ; yyjson et
+stb_image en privé). Générique : il ne connaît ni score ni pièces. Tout est en points de
+l'écran, y vers le bas depuis le haut à gauche.
+
+- **Couleur** (`g2t/ui/color.hpp`) : `ui::Rgba` (sRGB, 8 bits, opacité non
+  prémultipliée), `ui::rgba(0x243F78, 0.72f)` (constexpr), `kClear`.
+- **Police** (`g2t/ui/font.hpp`) : `ui::Font::parse(json, source)` → `std::expected<Font,
+  FontError>` (vérifie `format`, `version`, un atlas SDF avec y depuis le haut, la
+  présence du point d'interrogation) ; `metrics()`, `atlas()` (`AtlasInfo` : taille,
+  texels par em, `distance_range`, nom de l'image), `glyph(code)` (le `?` pour un
+  caractère absent ; `Glyph` : `advance`, `inked`, `bounds` en em, `uv` normalisé),
+  `kerning(a, b)`, `digit_advance()` (le plus large des chiffres). Recherches par
+  dichotomie, sans allocation. `ui::decode_font_image(png, source)` → `FontImage` (un
+  octet par texel).
+- **Chargement** (`g2t/ui/font_loader.hpp`) : `ui::FontLoader("fonts/titan-one.json")`,
+  `poll(files)` une fois par image avec le `platform::FileLoader` (disque ou `fetch`) :
+  rien tant que les fichiers arrivent, puis une seule fois un `FontResult` =
+  `LoadedFont { font, image }` ou l'erreur lisible. L'image est cherchée à côté du JSON.
+- **Texte** (`g2t/ui/text.hpp`) : `ui::decode_utf8(text, at)` (U+FFFD pour une suite
+  invalide), `ui::layout_line(font, text, size, digits, visit)` (gabarit : appelle
+  `visit(glyph, pen)` pour chaque glyphe, crénage appliqué, renvoie la largeur),
+  `ui::measure(font, text, size, digits)`, `ui::wrap(font, text, size, width, lines)`
+  (coupe aux espaces et aux retours à la ligne, un mot trop long reste seul sur sa
+  ligne ; des vues dans le texte, sans allocation). `ui::Digits::Tabular` : chaque
+  chiffre prend la chasse du plus large, centré, sans crénage entre deux chiffres
+  (décision 14).
+- **Lot** (`g2t/ui/batch.hpp`) : `ui::Batch` (capacité fixe `kCapacity` = 512 quads,
+  dépassement compté par `dropped()`, jamais d'allocation) : `clear()`, `box(rect,
+  BoxStyle)` (dégradé haut/bas, rayon, `border` dedans, `outline` dehors, `shadow`
+  décalée et floue, `sheen` : moitié haute éclaircie vers le blanc), `star(centre,
+  diamètre, StarStyle)`, `coin(centre, diamètre, CoinStyle)` (bord, rainure, disque,
+  étoile, contour), `text(font, texte, pen, TextStyle)` (pen sur la ligne de base ;
+  taille, couleur, `outline` et `shadow` en em, `digits` ; deux passes : contours et
+  ombres de la ligne, puis remplissages, décision 15 ; renvoie la largeur). Les barres
+  de pause sont deux boîtes. `ui::Quad` est l'instance lue par le GPU (88 octets).
+- **Rendu** (`g2t/ui/renderer.hpp`) : `ui::Renderer(device, font, image)` envoie l'atlas
+  une fois (R8, filtre linéaire, sans mipmaps), crée un pipeline et un tampon de
+  `kCapacity` quads réécrit à chaque image ; `draw(batch, taille de l'écran en points)`
+  dans la passe, après la scène : **un seul appel de dessin**, instancié (une bande de
+  4 sommets par quad), sans test de profondeur, jamais éliminé (en y vers le bas, les
+  quads tournent dans le sens horaire). Shader `shaders/ui.glsl` (programme `ui`), la
+  transcription de celui de la maquette ; les dérivées (`fwidth`) sont prises avant la
+  branche sur la sorte de quad, et l'atlas est lu par `textureLod` (WGSL exige un flot
+  uniforme pour les dérivées). Natif (Metal), WebGPU et WebGL2.
+
+Usage (C13 fera de même pour ses menus) :
+
+```cpp
+ui::Batch batch;                        // une fois ; puis à chaque image :
+batch.clear();
+batch.box(panel, {.top = ui::rgba(0x243F78, 0.72f), .bottom = ..., .radius = 26.0f});
+batch.text(font, "Rejouer", pen, {.size = 28.0f, .color = ui::rgba(0xFFFFFF),
+                                  .outline = {0.1f, ui::rgba(0x0E1A36)}});
+renderer.draw(batch, screen_size_in_points); // dans la passe, après la scène
+```
+
 ## Tâches
 
 - [x] T1 — **Charte et polices** :
@@ -167,7 +230,7 @@ d'URL : `?device=landscape&ambiance=pale&paused`.
   *(critère : la page de la galerie ; deux générations donnent des atlas identiques)*
 - ⏸ Pause : l'utilisateur choisit la police et valide le style. *(franchie le
   2026-12-12 : Titan One, style validé)*
-- [ ] T2 — **Texte et formes dans le moteur** : rendu groupé du texte SDF (contour,
+- [x] T2 — **Texte et formes dans le moteur** : rendu groupé du texte SDF (contour,
   ombre) et des formes, en natif et en WebGL2. Tests : mesure du texte, coupure des
   lignes, atlas. *(critère : tests verts)*
 - [ ] T3 — **Mise en page et boutons** : ancrages sur la zone sûre, échelle, zones
