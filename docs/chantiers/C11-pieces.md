@@ -84,7 +84,7 @@ Validées par l'utilisateur le 2026-12-12.
    pas toucher au code du jeu. **Appliquée au début de T2** (2026-12-12) :
    `assets::Category::Pickup` (nom `pickup`, message d'erreur, test « every category is
    read by its name »), `LIMITS.pickup` dans `tools/assets/model-list.mjs` (500 triangles
-   conseillés, de 0,5 × 0,5 × 0,1 m à 15 × 15 × 15 m : la pièce fait 8 × 8 × 2,3 m pour
+   conseillés, de 0,5 × 0,5 × 0,1 m à 15 × 15 × 15 m : la pièce fait 8 × 8 × 1,07 m pour
    416 triangles, un power-up de C25 environ 10 m), `pickup.coin` en
    `category: "pickup"`.
 
