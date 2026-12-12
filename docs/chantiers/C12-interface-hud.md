@@ -334,8 +334,15 @@ renderer.draw(batch, screen_size_in_points); // dans la passe, après la scène
   `just web`)*
 - ⏸ Pause : l'utilisateur joue et valide le HUD. *(franchie le 2026-12-12 : HUD et
   choix 16 à 21 validés ; score jugé trop rapide, à régler en T5)*
-- [ ] T5 — **Réglages et guide** : tailles, couleurs et animations ajustés avec
-  l'utilisateur ; `docs/GUIDE-INTERFACE.md` (la charte pour C13) ; Interfaces.
+- [ ] T5 — **Réglages et guide** :
+  - **vitesse du score** (demande de l'utilisateur) : un réglage des règles
+    `points_per_metre` = **0,1** (choix de l'utilisateur le 2026-12-12) ; points =
+    distance × 0,1 × multiplicateur, le HUD affiche toujours « ×1 » ;
+  - tailles, couleurs et animations ajustés avec l'utilisateur ;
+  - `docs/GUIDE-INTERFACE.md` (la charte pour C13) ; Interfaces.
+
+  *(critère : tests verts ; à ×1, 15 à 28 points par seconde)*
+- ⏸ Pause : l'utilisateur valide le score et le guide, puis C12 est clos.
 
 ## Critères de fin
 
@@ -404,3 +411,5 @@ renderer.draw(batch, screen_size_in_points); // dans la passe, après la scène
   ×1 (aujourd'hui 1 point par mètre, soit 150 à 275 points par seconde). Il demande
   qu'un « ×1 » affiché vaille en interne une fraction de la distance ; le facteur
   exact est à fixer avec lui en T5.
+- 2026-12-12 — L'utilisateur fixe le facteur : **0,1 point par mètre** à ×1. T5
+  commence.
