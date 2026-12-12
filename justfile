@@ -102,6 +102,7 @@ check *kinds:
 # Launch the game a few seconds in native-debug (sokol's validation on) for every
 # ambiance and shadow quality, through a capture: fails on any sokol error
 # (C16: a render error the release build lets through). ~2 min, Metal only.
+# On gate-carrier in a loop: its coins (C11) are in view at 3 s, in every capture.
 [doc("Launch the game in native-debug for every ambiance and shadow quality: fails on any sokol error (~2 min)")]
 smoke: (compile "native-debug")
     #!/usr/bin/env bash
@@ -114,7 +115,7 @@ smoke: (compile "native-debug")
         for shadows in 4096 2048 1024 512 blob off; do
             log="$out/$ambiance-$shadows.log"
             if ./build/native-debug/app/g2t --ambiance="$ambiance" --shadows="$shadows" --seed=0x29 \
-                    --invincible --after=3 --screenshot="$out/$ambiance-$shadows.png" > "$log" 2>&1 \
+                    --segment=gate-carrier --invincible --after=3 --screenshot="$out/$ambiance-$shadows.png" > "$log" 2>&1 \
                     && ! grep -q '\[sg\]' "$log" && [ -f "$out/$ambiance-$shadows.png" ]; then
                 echo "ok    $ambiance --shadows=$shadows"
             else

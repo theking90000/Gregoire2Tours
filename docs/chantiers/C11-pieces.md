@@ -510,3 +510,8 @@ Validées par l'utilisateur le 2026-12-12.
   pipeline ajouté, même code GLSL en natif et WebGL2). Palette inchangée. Captures
   `gold-before.png` / `gold-after.png` (`gate-carrier`, couchant à 5,0 et 5,6 s, avec
   pop et étincelles, puis couvert à 5,0 s).
+- 2026-12-12 — **T5, 4/4 : le smoke sur des pièces.** `just smoke` lance chaque
+  capture sur `gate-carrier` en boucle (`--segment=gate-carrier`, même seed, même
+  nombre de lancements : 4 ambiances × 6 ombres) : la ligne et l'arc de pièces sont en
+  vue à 3 s, leur rendu est vérifié dans chaque ambiance et chaque réglage d'ombre.
+  `AGENT.md` mis à jour.
