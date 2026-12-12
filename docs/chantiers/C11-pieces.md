@@ -61,7 +61,12 @@ Validées par l'utilisateur le 2026-12-12.
    champ de bits par bloc dans l'état de partie.
 4. **Ramassage par un volume de capture réglable** autour de l'avion (plus généreux
    que la collision, comme dans Subway Surfers). C'est le point d'extension de C25 :
-   l'aimant ne fera qu'agrandir ce volume, le ×2 que multiplier le gain.
+   l'aimant ne fera qu'agrandir ce volume, le ×2 que multiplier le gain. **Ajusté par
+  l'utilisateur le 2026-12-12 en T5** : le volume n'a **plus de limite vers le haut**
+  (une pièce passée sous l'avion est prise quelle que soit la hauteur : une ligne
+  survolée en sautant aussi, comme dans les runners mobiles) ; seuls comptent le
+  couloir (x) et le passage (z). Vers le bas, la limite reste (12 m) : un arc passé
+  dessous reste manqué.
 5. **Les pièces ne font pas partie du score** : le score reste la distance ×
    multiplicateur (C06) ; les pièces sont un compteur à part, la future monnaie (C14).
    Comme dans Subway Surfers.
@@ -234,7 +239,8 @@ Validées par l'utilisateur le 2026-12-12.
   les tronçons `intense` de tours (lot 06). Règle d'écriture :
   `docs/GUIDE-TRONCONS.md` §2 et §4 (règle 11).
 - **Ramassage** (T3, `g2t/rules/game.hpp`) : `CoinRules` (`RulesSettings::coins` :
-  `capture`, boîte autour du centre de l'avion, ±14 m en x, ±12 m en y, −24 à +26 m
+  `capture`, boîte autour du centre de l'avion, ±14 m en x, en y de −10 000 m
+  (`kCoinsBelowAny` : sans limite sous l'avion, T5) à +12 m, −24 à +26 m
   en z ; `value` 1) ; `coin_pickup(state, settings)` → `CoinPickup` (volume et
   valeur du moment) : **le point d'extension de C25** (l'aimant agrandira le volume,
   le ×2 doublera la valeur). `Game::collect` (fin de `fly`, en vol seulement : rien
@@ -308,7 +314,7 @@ Validées par l'utilisateur le 2026-12-12.
   ramassage ; compteur dans la ligne de debug et au journal de fin de partie.
   *(critère : visible dans `just dev` et `just web` ; captures)*
 - ⏸ Pause : validation par l'utilisateur (il joue et ramasse des pièces).
-- [ ] T5 — **Réglages et documentation** : taille, écart entre pièces, arcs, densité
+- [x] T5 — **Réglages et documentation** : taille, écart entre pièces, arcs, densité
   ajustés avec l'utilisateur ; Interfaces ; AGENT.md si un outil réutilisable est
   ajouté.
 - [ ] T6 — **Relecture qualité** par un sous-agent neuf, qui n'a pas écrit le code :
@@ -515,3 +521,11 @@ Validées par l'utilisateur le 2026-12-12.
   nombre de lancements : 4 ambiances × 6 ombres) : la ligne et l'arc de pièces sont en
   vue à 3 s, leur rendu est vérifié dans chaque ambiance et chaque réglage d'ombre.
   `AGENT.md` mis à jour.
+- 2026-12-12 — **T5, point 5 : pièces prises en passant au-dessus.** Demande de
+  l'utilisateur (décision 4 ajustée) : `CoinRules::capture` descend à −10 000 m sous
+  le centre de l'avion (`kCoinsBelowAny`), garde +12 m au-dessus. `coin_pickup` reste
+  le seul endroit qui décide ; `check_coins` lit le même volume (aucun code à
+  changer : il ne peut que prendre plus de pièces). Test ajouté « ligne prise en
+  passant au-dessus en sautant » (avec le volume d'avant, des pièces sont manquées) ;
+  « arc manqué en passant dessous » inchangé et toujours vert. Sans capture ni
+  lancement du jeu (consigne de l'utilisateur) : à juger en jouant.

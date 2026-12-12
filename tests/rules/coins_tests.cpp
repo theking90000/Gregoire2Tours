@@ -40,14 +40,15 @@ public:
     [[nodiscard]] const world::World& world() const noexcept { return world_; }
 
     // Starts the game, then steps until the plane's centre is `distance`
-    // metres along; an Up at each arc's take-off when `jump`. Notes each
-    // coin the plane has passed, and whether the game took it.
-    void fly_to(f64 distance, bool jump = false) {
+    // metres along; an Up at each arc's take-off when `jump`, at every step
+    // (jumping again as soon as it lands) when `hop`. Notes each coin the
+    // plane has passed, and whether the game took it.
+    void fly_to(f64 distance, bool jump = false, bool hop = false) {
         if (game_.state().phase == rules::Phase::Ready) {
             REQUIRE(game_.push({.command = Command::Action, .time = game_.state().time}));
         }
         for (int i = 0; i < 20'000 && plane().distance < distance; ++i) {
-            if (jump && arc_ahead()) {
+            if ((jump && arc_ahead()) || hop) {
                 REQUIRE(game_.push({.command = Command::Up, .time = game_.state().time}));
             }
             game_.step(kStep);
@@ -174,6 +175,25 @@ TEST_CASE("pickup: an arc is taken by jumping at its take-off, missed riding und
     CHECK(ridden.count(arcs, high).placed > 5);
     CHECK(ridden.count(arcs, high).taken == 0);
     CHECK(ridden.game().state().contacts > 0);
+}
+
+TEST_CASE("pickup: a line jumped over is taken, whatever the height") {
+    // Jumping again and again down a line: most coins are passed far under
+    // the plane (up to 34 m), all taken (decision 4, adjusted in T5).
+    constexpr auto kGrid = "+1.0  .. ..o ..\n+1.5  .. ..o ..";
+    CoinCourse     hopped(kGrid);
+    hopped.fly_to(4000.0, false, true);
+    const CoinCourse::Count line = hopped.count();
+    CHECK(line.placed > 20);
+    CHECK(line.taken == line.placed);
+
+    // The same flight with the volume capped below as above (as before T5):
+    // the coins passed high over are missed.
+    rules::RulesSettings capped;
+    capped.coins.capture.min.y = -capped.coins.capture.max.y;
+    CoinCourse low(kGrid, capped);
+    low.fly_to(4000.0, false, true);
+    CHECK(low.count().taken < low.count().placed);
 }
 
 TEST_CASE("pickup: when invincible, coins are picked as usual") {

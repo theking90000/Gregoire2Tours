@@ -61,11 +61,15 @@ enum class Chase : u8 {
 // generous than its collision box (decision 4), counted apart from the
 // score (decision 5): the future currency (C14).
 struct CoinRules {
+    // Far deeper than anything the plane flies over: no limit in practice.
+    static constexpr f32 kCoinsBelowAny = 10'000.0f; // m
     // Around the plane's centre (Flight::x, y, distance): wider than its
     // collision box (18 m) yet well short of the next lane's coins (46 m
-    // away), taller than a coin and its bobbing, as long as the plane. A
-    // line ridden over is taken, jumped over it is not.
-    Box capture{.min = {-14.0f, -12.0f, -24.0f}, .max = {14.0f, 12.0f, 26.0f}};
+    // away), as long as the plane. Upwards, no limit (decision 4, adjusted
+    // in T5): a coin passed under the plane is taken whatever the height, a
+    // line jumped over as well as ridden over (as in the mobile runners);
+    // downwards, a coin and its bobbing: an arc ridden under is missed.
+    Box capture{.min = {-14.0f, -kCoinsBelowAny, -24.0f}, .max = {14.0f, 12.0f, 26.0f}};
     // What a coin adds to the game's count.
     u32 value = 1;
 };
