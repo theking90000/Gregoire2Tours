@@ -75,14 +75,68 @@ Validées par l'utilisateur le 2026-12-12.
    ramassage (pas d'état d'animation par pièce), en un seul dessin groupé.
 8. **Pas de ramassage pendant un crash ni pendant la capture** par les jets ; le mode
    `--invincible` ramasse normalement.
+9. **Catégorie `pickup` reportée à T2** (T1, 2026-12-12, *à confirmer par
+   l'utilisateur*) : le lecteur du catalogue du jeu (`engine/assets`, `catalog.cpp`)
+   refuse une catégorie inconnue, et T1 ne devait pas toucher au code du jeu. La pièce
+   est donc rangée en `scenery` (ce que le jeu en fait : ni collision ni contour, comme
+   il faut) ; T2 ajoute `Category::Pickup` au jeu (énumération, nom, message d'erreur
+   et son test dans `tests/assets/catalog_tests.cpp`), la catégorie `pickup` à
+   `LIMITS` (proposé : 300 triangles conseillés, 0,5 × 0,5 × 0,1 m à 15 × 15 × 15 m)
+   et passe l'entrée en `category: "pickup"` dans le même commit.
 
 ## Interfaces
 
-*(À remplir pendant le chantier.)*
+- **Modèle** (T1) : `pickup.coin` dans `tools/assets/models.mjs`, rangé après
+  `plane.chaser` (`tests/assets/library_tests.cpp` attend `scenery.sign` en premier des
+  modèles téléchargés en arrière-plan ; la pièce est indispensable, l'ordre n'y change
+  rien), catégorie `scenery` pour l'instant (décision 9), `essential: true` (les
+  pièces sont là dès les premiers tronçons : une boîte de silhouette à leur place se
+  lirait comme un bug ; le fichier fait 5,3 Ko), `biomes: ["*"]`, pas de `collision`
+  (décision 4 : le ramassage a son propre volume). Fichier
+  `assets/models/pickup-coin.glb`, silhouette `pickup.coin` ; **228 triangles**,
+  6,0 × 6,0 × 1,2 m (largeur × hauteur × épaisseur, emblèmes compris). Debout, faces
+  vers ±z, posé sur y = 0 comme tout modèle : **son centre est à y = 3 m** (la moitié
+  du diamètre) ; il tourne autour de y (son axe passe par le centre).
+- **Famille** `coin` (`tools/assets/families/coin.mjs`) : corps en `loft` (quatre
+  sections : biseau arrière, tranche, biseau avant ; faces pleines), 16 facettes, une
+  facette de tranche sur deux plus sombre (crans **peints**, pas creusés : creusés,
+  ils doubleraient les triangles du corps pour un détail vu de profil un instant) ;
+  sur chaque face, un avion de ligne inventé vu de dessus, nez en haut, en relief
+  (`loft` à deux sections, base enfoncée de 1 cm), celui du dos tourné d'un demi-tour
+  autour de y (nez en haut aussi, vu de derrière). Triangles : corps 124, chaque
+  emblème 52. Réglages (`DEFAULTS`) : `diameter` (6 m, d'une facette à l'opposée),
+  `thickness` (1 m, sans les emblèmes), `bevel` (0,3 m), `sides` (16, pair, au moins
+  6), `relief` (0,12 m), `emblem` (0,62 : envergure de l'avion en part du diamètre),
+  et les rôles `face`, `edge`, `mark`. Refus lisibles : `sides` impair ou < 6, biseau
+  trop grand.
+- **Palette** (nouveau groupe `pickups`, « À ramasser » dans le nuancier) : `coin`
+  #FFC830 (faces et biseaux, or chaud et clair), `coin.edge` #D29A2E (crans de la
+  tranche, or profond), `coin.emblem` #FFF3C4 (l'avion en relief, or très pâle).
+  Plus jaune et plus clair que l'ambre des grues (`obstacle.amber` #F5B21E) et des
+  bouts d'ailes des jets (`chaser.amber` #E8B54D).
+- **Garde-fous** : catégorie `pickup` reportée (décision 9) ; d'ici là, plafond de
+  `scenery` (1000) et test `tools/assets/tests/model-list.test.mjs` (« holds the coin ») :
+  indispensable, sans collision, 6 m de diamètre, posée sur y = 0, mince en z,
+  300 triangles au plus, `sides` impair refusé.
+- **Vue couloirs** (`tools/gallery/lanes.js`) : case « Pièces (ligne, puis arc
+  au-dessus du pylône) », cochée par défaut, gardée au rechargement ; dans le couloir
+  du milieu, à la hauteur de roulage (centre de la pièce au centre de l'avion), une
+  pièce tous les `coinSpacing` mètres depuis 40 m devant l'avion, un **arc** au-dessus
+  du pylône télécom (sommet au-dessus du pylône) qui suit le saut de l'avion à
+  `coinSpeed` (montée en 0,34 s, descente en 0,50 s, deux demi-paraboles, hauteur
+  `jumpHeight` ; constantes `JUMP_RISE`, `JUMP_FALL` recopiées de `FlightSettings`),
+  puis la ligne jusqu'à 1,5 obstacle après. Curseurs « Pièces : écart » (15 m, 5 à
+  40) et « Pièces : vitesse de l'avion » (200 m/s, 150 à 275 : longueur de l'arc,
+  décollage 68 m avant le pylône et atterrissage 100 m après à 200 m/s), gardés et
+  remis par « Valeurs proposées ». Animation (vue seulement) : un tour par seconde,
+  toutes en phase, flottement de 0,6 m sur 1,6 s ; `?still` dans l'adresse les arrête,
+  face à l'avion (captures). Bouton « Vue des pièces » (de près, à droite, la ligne et
+  l'arc au loin), aussi par `#coins` dans l'adresse. Le panneau compte les pièces de
+  la ligne et de l'arc.
 
 ## Tâches
 
-- [ ] T1 — **Modèle de la pièce** : famille dans l'atelier, catégorie `pickup`,
+- [x] T1 — **Modèle de la pièce** : famille dans l'atelier, catégorie `pickup`,
   catalogue ; dans la vue couloirs, une ligne et un arc de pièces autour de l'avion,
   avec le décor. *(critère : visible dans la galerie ; captures)*
 - ⏸ Pause : validation du modèle par l'utilisateur.
@@ -135,3 +189,18 @@ Validées par l'utilisateur le 2026-12-12.
   `Planifié`). Faire de la relecture T6 une règle pour tous les chantiers : à décider
   par l'utilisateur à la fin de C11.
 - 2026-12-12 — Chantier démarré (statut `En cours`) : T1, modèle de la pièce.
+- 2026-12-12 — **T1 faite** (modèle de la pièce, vue couloirs). `pickup.coin` (famille
+  `coin`) : disque doré à 16 facettes biseautées, crans peints sur la tranche, avion
+  de ligne inventé en relief sur chaque face ; 6 m, 228 triangles, 5,3 Ko,
+  indispensable ; rôles `coin`, `coin.edge`, `coin.emblem` (groupe `pickups`). Vue
+  couloirs : case « Pièces », ligne et arc de saut au-dessus du pylône, animation,
+  curseurs, bouton « Vue des pièces ». Captures (Chrome sans écran, protocole de
+  débogage, `?still`) : carte de la galerie, vue de jeu en paysage et en portrait, vue
+  des pièces, vue de côté (l'arc). **Pièges** : la catégorie `pickup` ferait refuser
+  le catalogue par le jeu (`catalog.cpp` : « unknown category ») : reportée à T2
+  (décision 9, à confirmer). Les faces tournées vers la caméra de jeu sont à l'ombre du
+  soleil de la galerie (soleil vers +z) : l'or y paraît moutarde ; à revoir en jeu
+  (T4) avec les ambiances. Vues de derrière, les pièces d'une ligne à 15 m se
+  recouvrent en une colonne dorée (comme dans les runners du genre) ; la rotation en
+  jeu les détachera. **Reste** : ⏸ validation du modèle par l'utilisateur (taille,
+  couleurs, emblème, écart), puis T2.
