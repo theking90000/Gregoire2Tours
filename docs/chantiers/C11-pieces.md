@@ -179,7 +179,8 @@ Validées par l'utilisateur le 2026-12-12.
   décollage 68 m avant le pylône et atterrissage 100 m après à 200 m/s), gardés et
   remis par « Valeurs proposées ». Curseur « Pièces : diamètre » (8 m, 4 à 12 : le
   modèle agrandi ou réduit dans la vue seulement, par pas de 0,5 m). Animation (vue seulement) : un tour par seconde,
-  toutes en phase, flottement de 0,6 m sur 1,6 s ; `?still` dans l'adresse les arrête,
+  chaque pièce 1/8 de tour plus loin par écart le long de z, comme dans le jeu
+  (`COIN_WAVE`, T6), flottement de 0,6 m sur 1,6 s ; `?still` dans l'adresse les arrête,
   face à l'avion, `?still=-50` tournées de −50° (la tranche vue de la « Vue des
   pièces ») : pour les captures. Bouton « Vue des pièces » (tout près, à droite : les
   premières pièces en gros plan, l'arc au loin), aussi par `#coins` dans l'adresse. Le panneau compte les pièces de

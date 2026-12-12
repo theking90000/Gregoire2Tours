@@ -66,9 +66,10 @@ const COINS_KEY = "g2t-lanes-coins";
 // The jump's two halves (game/sim flight.hpp, FlightSettings: jump_rise_time,
 // jump_fall_time): an abrupt rise, a softer fall, each a half parabola.
 const JUMP_RISE = 0.34, JUMP_FALL = 0.5;
-// The coins' animation (decision 7), view only: one turn a second, all in
-// phase, bobbing by COIN_BOB metres.
-const COIN_TURNS = 1, COIN_BOB = 0.6, COIN_BOB_PERIOD = 1.6;
+// The coins' animation (decision 7), view only, as the game's view::CoinLook:
+// one turn a second, each coin COIN_WAVE of a turn further on per spacing
+// along z (a wave down a line), bobbing by COIN_BOB metres.
+const COIN_TURNS = 1, COIN_WAVE = 0.125, COIN_BOB = 0.6, COIN_BOB_PERIOD = 1.6;
 const STILL = new URLSearchParams(window.location.search).get("still"); // null: spinning; degrees otherwise
 const DEFAULTS = { ...LANES, ...VIEW };
 
@@ -426,13 +427,14 @@ if (import.meta.hot) {
   });
 }
 
-/** The coins spin together and bob (decision 7); still, they face the plane. */
+/** The coins spin in a wave and bob together (decision 7); still, they face the plane. */
 function animateCoins(seconds) {
   const still = STILL !== null;
   const turn = still ? (Number(STILL) || 0) * (Math.PI / 180) : 2 * Math.PI * COIN_TURNS * seconds;
   const bob = still ? 0 : COIN_BOB * Math.sin((2 * Math.PI * seconds) / COIN_BOB_PERIOD);
+  const wave = still ? 0 : (2 * Math.PI * COIN_WAVE) / grid.coinSpacing;
   for (const coin of coins) {
-    coin.rotation.y = turn;
+    coin.rotation.y = turn + wave * coin.position.z;
     coin.position.y = coin.userData.y + bob;
   }
 }
