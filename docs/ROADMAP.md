@@ -584,6 +584,12 @@ relance (continuer après un crash), boîte surprise (pièces, jeton ou bonus). 
 **postcombustion** demande des tours plafonnées sous son altitude ou un passage sans
 obstacles (« Ce que C07 laisse à C11 », ci-dessus).
 
+Points d'accroche laissés par C11 (relecture T6, 2026-12-12) :
+- `rules::coin_pickup(state, settings)` est le seul endroit qui donne le volume et la valeur d'une prise : l'aimant élargit le volume, le ×2 double la valeur ;
+- `world::captures` est commun aux règles et au validateur ;
+- à faire pour l'aimant : noter dans `TakenCoins::Taking` qu'une pièce a été attirée, pour que la vue la fasse voler vers l'avion au lieu d'un pop sur place ;
+- `anim::burst_spark` et `BurstRing` (moteur) servent aux effets.
+
 ---
 
 ## 5. Jalons
