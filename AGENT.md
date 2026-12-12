@@ -628,18 +628,20 @@ Trois niveaux : **même exigence, sans tout relancer à chaque commit**.
 | **Chaque commit** | `just test` (formatage, tests C++ et JS, chaque tronçon seul + 20 seeds) ; native-debug compile sans warning | < 15 s après un petit changement |
 | Commit de code C++ | en plus, `just lint-changed` (lint des fichiers modifiés) : ne pas ajouter d'avertissement | quelques secondes |
 | Tâche qui touche aux tronçons, à la difficulté ou à la génération du monde | `just world-check` (complet) ; pour itérer, `just world-check --seeds 100` ou `--pairs 0` | ≈ 2 min (50 s avec `--seeds 100`, quelques s avec `--pairs 0`) |
-| Tâche qui touche au rendu, aux shaders ou aux ambiances | `just compile web-webgpu` + `web-webgl2` si shaders ; **pas de `just smoke`** (voir « Ne pas lancer le jeu » ci-dessous) | ≈ 30 s |
+| Tâche qui touche au rendu, aux shaders ou aux ambiances | `just compile web-webgpu` + `web-webgl2` si shaders ; **pas de `just smoke`** (voir « Lancer le jeu le moins possible » ci-dessous) | ≈ 30 s |
 | Tâche qui ne touche qu'aux modèles, à la palette ou à la galerie (`tools/assets`, `tools/gallery`) | `just assets` deux fois (mêmes octets) ; **pas** de `smoke` ni de kind `render`/`web` : le smoke ouvre une vingtaine de fenêtres du jeu chez l'utilisateur, à ne lancer que si le rendu du jeu change | quelques secondes |
 | Tâche qui touche à la coque web ou au pont JS | `just build` (ou `just web` pour regarder) | ≈ 20 s |
 | **Fin de tâche, avant de la cocher** | `just check` avec les `kinds` de ce que la tâche a touché (`world`, `web` ; aucun kind si seulement modèles ou outils ; **jamais `render` ni `all`** pour un sous-agent, qui lanceraient le smoke) : tout, lint complet compris. **Une tâche n'est jamais cochée sans un `just check` qui passe** | ≈ 1 min 40 sans option |
 
-- **Ne pas lancer le jeu** (règle de l'utilisateur, 2026-12-12) : un sous-agent ne
-  lance **jamais** le jeu, ni `just dev`, ni `just web`, ni `--screenshot`, ni
-  `just smoke`, ni `just check render`/`all`. C'est l'utilisateur qui joue et juge ;
-  chaque lancement ouvre une fenêtre chez lui et allonge fortement les tâches. Si une
-  vérification à l'écran semble indispensable, le demander au chef de projet. Le
-  smoke (`just check render`) est lancé par le chef de projet, avec l'accord de
-  l'utilisateur, une fois par chantier qui touche au rendu, avant la clôture.
+- **Lancer le jeu le moins possible** (règle de l'utilisateur, 2026-12-12) : c'est
+  l'utilisateur qui joue et juge ; chaque lancement ouvre une fenêtre chez lui et
+  allonge les tâches. Un sous-agent ne fait **pas de captures pour l'utilisateur** et
+  ne lance ni `just dev` ni `just web`. Une capture `--screenshot … --after=N`
+  (lancement unique qui se ferme seul) n'est permise que si elle est **nécessaire au
+  sous-agent** pour ajuster ou vérifier son propre travail, et en nombre minimal.
+  Jamais de `just smoke` ni de `just check render`/`all` : le smoke est lancé par le
+  chef de projet, avec l'accord de l'utilisateur, une fois par chantier qui touche au
+  rendu, avant la clôture.
 - **Rendu** : les captures en `native-release` ne suffisent pas, la validation de
   sokol n'y tourne pas, et une erreur de pipeline n'apparaît qu'en `native-debug`
   (C16 T4 : passe d'ombre « profondeur seule » refusée, `just dev` plantait au
