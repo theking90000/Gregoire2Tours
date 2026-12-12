@@ -144,7 +144,7 @@ inline constexpr usize kMaxBlockRows      = kMaxSegmentRows + 3; // and the junc
 inline constexpr usize kMaxBlockObstacles = 64;
 inline constexpr usize kMaxBlockPieces    = 256;
 // A segment's 14 s at the top speed are 3.9 km: a line of coins all along
-// one lane (one every 20 m), with room to spare. The validator reports a
+// one lane (one every 20 m, the closest spacing tried), with room to spare. The validator reports a
 // block that drops some (C11).
 inline constexpr usize kMaxBlockCoins = 192;
 // A cell's coins make one route, or two (an arc or a low line, then a line

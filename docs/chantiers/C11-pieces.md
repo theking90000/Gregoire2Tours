@@ -69,7 +69,9 @@ Validées par l'utilisateur le 2026-12-12.
    biseauté, cuvette orange en pente, disque central, **étoile** facettée bombée en
    relief, tranche aux crans peints), **8 m** de diamètre, **plate : environ 1,1 m
    d'épaisseur**, l'étoile sous le rebord (forme « A », validée le 2026-12-12 après
-   essai dans le jeu), une pièce **tous les 20 m** dans les lignes. **Validé par l'utilisateur le 2026-12-12** (première version : disque
+   essai dans le jeu), une pièce **tous les 40 m** dans les lignes (d'abord 20 m ;
+   **ajusté par l'utilisateur à 40 m le 2026-12-12 en T5** : trop de pièces, trop
+   rapprochées). **Validé par l'utilisateur le 2026-12-12** (première version : disque
    à avion en relief de 6 m, revue en T1). Nouvelle catégorie `pickup` dans l'atelier
    (avec ses garde-fous, décision 9), rôles de palette dédiés.
 7. **Animation** : toutes les pièces tournent **en phase** (≈ 1 tour/s, une ligne se
@@ -159,8 +161,8 @@ Validées par l'utilisateur le 2026-12-12.
   du pylône télécom (sommet au-dessus du pylône) qui suit le saut de l'avion à
   `coinSpeed` (montée en 0,34 s, descente en 0,50 s, deux demi-paraboles, hauteur
   `jumpHeight` ; constantes `JUMP_RISE`, `JUMP_FALL` recopiées de `FlightSettings`),
-  puis la ligne jusqu'à 1,5 obstacle après. Curseurs « Pièces : écart » (**20 m**, 5 à
-  40) et « Pièces : vitesse de l'avion » (200 m/s, 150 à 275 : longueur de l'arc,
+  puis la ligne jusqu'à 1,5 obstacle après. Curseurs « Pièces : écart » (**40 m** depuis T5, 5 à
+  80) et « Pièces : vitesse de l'avion » (200 m/s, 150 à 275 : longueur de l'arc,
   décollage 68 m avant le pylône et atterrissage 100 m après à 200 m/s), gardés et
   remis par « Valeurs proposées ». Curseur « Pièces : diamètre » (8 m, 4 à 12 : le
   modèle agrandi ou réduit dans la vue seulement, par pas de 0,5 m). Animation (vue seulement) : un tour par seconde,
@@ -175,7 +177,7 @@ Validées par l'utilisateur le 2026-12-12.
     l'avion pour la prendre ; le modèle se dessine 4 m plus bas, `path`, `lane`),
     `CoinRoute` (une forme sur une case : `path`, `lane`, `row`, `from`, `to`, `time`
     prévu depuis le début du bloc), `CoinSettings` (`WorldSettings::coins` :
-    `spacing` 20 m, `clearance` 0,7 s, `under_reach` 25 m), `CoinRef` (`block` = rang,
+    `spacing` 40 m (20 m jusqu'à T5), `clearance` 0,7 s, `under_reach` 25 m), `CoinRef` (`block` = rang,
     `index` dans le bloc).
   - Placées avec leur bloc, en mémoire fixe : `kMaxBlockCoins` (192),
     `kMaxBlockCoinRoutes` ; `Block::placed_coins()`, `coin_routes()`, `dropped_coins`
@@ -431,3 +433,16 @@ Validées par l'utilisateur le 2026-12-12.
   étincelles), `flat-coins.png`. **À noter pour T5** : au couchant, les étincelles
   restent mates (pas de lueur additive) ; la pièce plate vue de dos et de tranche (en
   phase, deux fois par tour) devient un trait fin.
+- 2026-12-12 — **T5 commencée : écart de 20 à 40 m** (l'utilisateur : trop de
+  pièces, trop rapprochées ; deux fois moins). Un seul réglage,
+  `CoinSettings::spacing` ; vue couloirs à 40 m par défaut (curseur 5 à 80 m) ; guide
+  et décision 6 à jour. Pièces par forme (40 seeds × 32 km de jeu, 150 à 275 m/s),
+  avant → après : **arcs** 6 à 9+ → **3 à 6** (au moins 3 partout) ; **lignes
+  basses** 4 à 5 → **2 à 3** (80 sur 107 n'en ont que 2) ; lignes 2 à 9+ → 1 à 9+,
+  mais une ligne d'1 ou 2 pièces prolonge toujours un arc ou une ligne basse dans la
+  même file : **aucune file isolée de moins de 8 pièces** (avant : toutes ≥ 12).
+  `just world-check` : 0 bloqué, toutes attrapables. Capture `spacing-40.png`
+  (`gate-carrier` : ligne par la porte, arc sur la charge) et `spacing-40-line.png`
+  (rampe de `breather-ramp`). **À décider** : les lignes basses à 2 pièces (règle
+  proposée : un minimum de 3 pièces par arc ou ligne basse, l'écart resserré sur
+  cette forme seulement).

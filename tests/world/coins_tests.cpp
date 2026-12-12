@@ -23,6 +23,8 @@ namespace {
 constexpr f32                 kSpeed = 200.0f;
 constexpr sim::FlightSettings kSteady{.start_speed = kSpeed, .top_speed = kSpeed};
 constexpr f32                 kRide = kSteady.lanes.ground_height;
+// The coins' spacing along z (decision 6).
+constexpr f64 kSpacing = world::CoinSettings{}.spacing;
 
 // The coins' capture volume of the rules (C11, decision 4).
 constexpr Box kCapture = rules::CoinRules{}.capture;
@@ -67,7 +69,7 @@ constexpr Box kCapture = rules::CoinRules{}.capture;
 
 } // namespace
 
-TEST_CASE("coins: a line over a free lane, one every 20 m at the riding height, centred") {
+TEST_CASE("coins: a line over a free lane, one every spacing at the riding height, centred") {
     const world::SegmentLibrary library =
         testing::test_library({{"line", "+1.0  .. .. ..\n+1.5  .. ..o .."}});
     world::World     world(library, testing::game_shapes().table, kSteady);
@@ -77,17 +79,17 @@ TEST_CASE("coins: a line over a free lane, one every 20 m at the riding height, 
     const usize         row   = block.junction_rows;
 
     const std::vector<world::Coin> coins = lane_coins(block, 1);
-    REQUIRE(coins.size() >= 10); // 1.5 s at 200 m/s, every 20 m
+    REQUIRE(coins.size() >= 5); // 1.5 s at 200 m/s, every 40 m
     CHECK(coins.size() == block.coin_count);
     CHECK(coins.front().centre.z >= block.z(row));
-    CHECK(coins.front().centre.z < block.z(row) + 20.0);
+    CHECK(coins.front().centre.z < block.z(row) + kSpacing);
     for (usize i = 0; i < coins.size(); ++i) {
         CAPTURE(i);
         CHECK(coins[i].path == CoinPath::Line);
         CHECK(coins[i].centre.x == doctest::Approx(sim::lane_x(1)));
         CHECK(coins[i].centre.y == doctest::Approx(kRide));
         if (i > 0) {
-            CHECK(coins[i].centre.z - coins[i - 1].centre.z == doctest::Approx(20.0));
+            CHECK(coins[i].centre.z - coins[i - 1].centre.z == doctest::Approx(kSpacing));
         }
     }
     // Its stretch only: up to the next row, nothing in the other lanes.
@@ -131,7 +133,7 @@ TEST_CASE("coins: an arc follows the plane's real jump, over what is jumped") {
     std::vector<world::Coin>       arc;
     std::ranges::copy_if(coins, std::back_inserter(arc),
                          [](const world::Coin& coin) { return coin.path == CoinPath::Arc; });
-    REQUIRE(arc.size() >= 7); // 0.84 s at 200 m/s
+    REQUIRE(arc.size() >= 4); // 0.84 s at 200 m/s: 168 m
     const world::CoinRoute* route = nullptr;
     for (const world::CoinRoute& r : block.coin_routes()) {
         route = r.path == CoinPath::Arc ? &r : route;
@@ -148,7 +150,7 @@ TEST_CASE("coins: an arc follows the plane's real jump, over what is jumped") {
     // One run: the line, the arc, the line again, one spacing all along.
     for (usize i = 1; i < coins.size(); ++i) {
         CAPTURE(i);
-        CHECK(coins[i].centre.z - coins[i - 1].centre.z == doctest::Approx(20.0));
+        CHECK(coins[i].centre.z - coins[i - 1].centre.z == doctest::Approx(kSpacing));
     }
     CHECK(coins.front().path == CoinPath::Line);
     CHECK(coins.back().path == CoinPath::Line);
@@ -174,7 +176,7 @@ TEST_CASE("coins: a low line under what is ducked under, at the ducked height") 
             CHECK(coin.centre.z > bridge - 30.0);
         }
     }
-    CHECK(under >= 3);
+    CHECK(under >= 2);
     CHECK(coins.front().path == CoinPath::Under);
 }
 
@@ -286,7 +288,7 @@ TEST_CASE("coins: the validator flies each run of coins and takes every coin") {
             world.reset_script(script, 0.0);
             const world::CoinCheck check =
                 world::check_coins(world, 6000.0, kCapture, check_settings());
-            CHECK(check.coins > 5);
+            CHECK(check.coins > 2);
             CHECK(check.runs >= 1);
             for (const world::CoinProblem& problem : check.problems) {
                 MESSAGE(problem.reason);

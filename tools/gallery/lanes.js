@@ -51,15 +51,15 @@ const UNITS = { coinSpeed: "m/s" }; // the others are metres
 // game in C10 T3.
 // The coins (C11, decision 2): one every coinSpacing metres; the arc
 // follows the plane's jump at coinSpeed (assets/world/difficulty.json: 150
-// to 275 m/s); coinSize scales the model. 8 m every 20 m: chosen by the user
-// on 2026-12-12.
+// to 275 m/s); coinSize scales the model. 8 m every 40 m: chosen by the user
+// on 2026-12-12 (20 m at first, halved in number after playing).
 const VIEW = {
-  obstacleSpacing: 150, chaserSide: 24, chaserBack: 15, chaserHeight: 6, coinSpacing: 20, coinSpeed: 200, coinSize: 8,
+  obstacleSpacing: 150, chaserSide: 24, chaserBack: 15, chaserHeight: 6, coinSpacing: 40, coinSpeed: 200, coinSize: 8,
 };
 const RANGES = {
   ...LANE_RANGES, obstacleSpacing: [60, 400, 10],
   chaserSide: [20, 120, 2], chaserBack: [-40, 160, 5], chaserHeight: [-10, 60, 1],
-  coinSpacing: [5, 40, 1], coinSpeed: [150, 275, 5], coinSize: [4, 12, 0.5],
+  coinSpacing: [5, 80, 1], coinSpeed: [150, 275, 5], coinSize: [4, 12, 0.5],
 };
 const CHASERS_KEY = "g2t-lanes-chasers";
 const COINS_KEY = "g2t-lanes-coins";

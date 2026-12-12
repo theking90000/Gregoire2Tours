@@ -51,9 +51,9 @@ struct CoinRoute {
 
 // How the world lays coins out.
 struct CoinSettings {
-    // One coin every `spacing` metres along z: 8 m coins, every 20 m
-    // (decision 6, validated by the user).
-    f32 spacing = 20.0f;
+    // One coin every `spacing` metres along z: 8 m coins, every 40 m
+    // (decision 6: 20 m first, halved in number by the user in T5).
+    f32 spacing = 40.0f;
     // A line ends this long before what is to be dodged next in its lane,
     // unless coins go on over it (the normal reaction class): a coin never
     // leads into something (C11's risks).

@@ -98,7 +98,7 @@ vol que l'avion fait vraiment :
 | obstacle à sauter (`.Ao`, `=Wo`, `.ho`, `.so`) | un **arc** qui suit le vrai saut (montée 0,34 s, descente 0,5 s), le milieu du saut au-dessus de l'obstacle, puis la ligne une fois retombé |
 | obstacle sous lequel se baisser (`.Ho`, `.Go`, `.Po`, `.So`) | une **ligne basse**, à hauteur de l'avion baissé, de l'instant où il est baissé jusqu'à ce qu'il soit remonté derrière l'obstacle, puis la ligne |
 
-Une pièce tous les 20 m (une grille fixe le long du bloc : plusieurs cases qui se
+Une pièce tous les 40 m (une grille fixe le long du bloc : plusieurs cases qui se
 suivent font une seule file), une pièce de 8 m centrée à 4 m au-dessus de la
 position qu'elle marque. `##o` est refusé (une tour bloque le couloir).
 
