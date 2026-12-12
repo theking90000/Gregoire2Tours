@@ -170,7 +170,7 @@ besoin (pas forcément terminés).
 | C08 | Catalogue d'obstacles | C02, C07 | Terminé | [C08](chantiers/C08-obstacles.md) |
 | C09 | Difficulté | C07, C08 | Terminé | [C09](chantiers/C09-difficulte.md) |
 | C10 | Le jet de chasse | C05, C06 | Terminé | [C10](chantiers/C10-jet-de-chasse.md) |
-| C11 | Pièces et power-ups | C07 | À planifier | — |
+| C11 | Pièces | C07 | À planifier | — |
 | C12 | Framework d'interface et HUD | C01, C04 | À planifier | — |
 | C13 | Menus et navigation | C12 | À planifier | — |
 | C14 | Progression et sauvegarde | C06, C20 | À planifier | — |
@@ -184,6 +184,7 @@ besoin (pas forcément terminés).
 | C22 | Atelier de modèles 3D | C02 | Terminé | [C22](chantiers/C22-atelier-modeles.md) |
 | C23 | Vérifications rapides (outillage) | C07, C09, C16 | Terminé | [C23](chantiers/C23-outillage.md) |
 | C24 | Nouveaux décors (biomes après les cimes) | C16 | À planifier | — |
+| C25 | Power-ups et objets rares | C11 | À planifier | — |
 
 ### C01 — Rendu 3D et scène
 Caméra perspective, éclairage simple (directionnel + ambiant teinté), brouillard de
@@ -368,10 +369,15 @@ C22, le départ reste un décollage seul) ; deux heurts rapprochés = rattrapé,
 de partie. Visible derrière l'avion, recule et disparaît après un vol propre.
 Manœuvres scénarisées (C04), pas d'IA physique.
 
-### C11 — Pièces et power-ups
-Pièces en ligne et en arc, qui guident vers le bon chemin. Power-ups : postcombustion
-(vol au-dessus de tout), aimant, x2, super-montée, bouclier. Objets rares : jetons de
-relance, boîtes surprise.
+### C11 — Pièces
+Pièces en ligne et en arc, qui guident vers le bon chemin ; ramassage et compteur.
+Les power-ups et objets rares sont passés à **C25** (scission demandée par
+l'utilisateur le 2026-12-12). Pistes proposées par le chef de projet (à valider à la
+planification) : disque doré low-poly à tranche crantée, silhouette d'avion en relief,
+≈ 6 m (lisible à 200-275 m/s), toutes les pièces tournent **en phase** (≈ 1 tour/s)
+et flottent un peu ; ramassage : la pièce rétrécit et file vers l'avion (étincelles
+C18, son C17) ; lignes (≈ une pièce tous les 15 m), arcs au-dessus des sauts et sous
+les passerelles, pièces sur les routes bonus.
 **Ce que C07 laisse à C11** : chaque case de la notation a une place pour un troisième
 caractère (`o` pièces, `*` power-up, ex. `==o`), lu et vérifié par le jeu mais pas
 encore utilisé ; par défaut, des pièces le long du **chemin trouvé par le validateur**
@@ -557,6 +563,27 @@ dur pour les cimes (`GUIDE-BIOMES.md`) ; les obstacles propres à d'autres biome
 courbure latérale (abandonnée : cisaillement) ne sont pas à reprendre sans
 l'utilisateur.
 
+### C25 — Power-ups et objets rares
+Séparé de C11 le 2026-12-12 (demande de l'utilisateur). **Propositions du chef de
+projet, à revérifier avec l'utilisateur à la planification** : un style commun (objet
+coloré dans une bulle ou un anneau lumineux, ≈ 10 m, qui tourne) ; durée qui repart à
+zéro si on reprend le même ; plusieurs bonus différents actifs à la fois ; environ un
+bonus toutes les 20 à 30 s de vol, jamais juste avant un passage difficile.
+
+| Bonus | Modèle | Effet | Durée (niveau 1 → 6) |
+|---|---|---|---|
+| Postcombustion | tuyère et flamme, orange | monte au-dessus de tout, vole seul, pièces en altitude, invulnérable ; les jets (C10) décrochent | 6 → 12 s |
+| Aimant | aimant en U, rouge et blanc | attire les pièces des trois couloirs | 10 → 20 s |
+| Score ×2 | un « 2 » en volume, violet | double les points | 10 → 20 s |
+| Super-saut | flèche vers le haut à ailettes, vert | sauts plus hauts, toits accessibles | 10 → 20 s |
+| Bouclier | écu ou bulle, bleu | absorbe un choc (heurt ou crash) ; un heurt absorbé n'appelle pas les jets | 1 choc, au plus 15 → 30 s |
+
+Durées par **niveau** (6 niveaux) lues dans une table : C25 n'utilise que le niveau 1 ;
+l'achat des niveaux viendra avec la boutique (C14, C15). Objets rares : jeton de
+relance (continuer après un crash), boîte surprise (pièces, jeton ou bonus). La
+**postcombustion** demande des tours plafonnées sous son altitude ou un passage sans
+obstacles (« Ce que C07 laisse à C11 », ci-dessus).
+
 ---
 
 ## 5. Jalons
@@ -565,13 +592,14 @@ l'utilisateur.
 |---|---|---|
 | **J1 — Prototype gris jouable** | On vole sur les 3 couloirs (saut, baissé), on esquive des cubes, on s'écrase, on voit la distance. Animations déjà fluides. | C01, C02 (base), C22, C03, C04, C21, C05, C06, C07 (base), C19 (base) |
 | **J2 — Le monde** | Génération par segments, plusieurs obstacles, difficulté, premier biome habillé | C07, C08, C09, C16 (1 biome) |
-| **J3 — La poursuite** | Chasseur, pièces, premiers power-ups, effets | C10, C11, C18, C17 (base) |
+| **J3 — La poursuite** | Chasseur, pièces, premiers power-ups, effets | C10, C11, C25, C18, C17 (base) |
 | **J4 — Le jeu complet** | Interface, menus, HUD, progression, sauvegarde | C12, C13, C14, C20 |
-| **J5 — Contenu** | Boutique, avions et livrées, missions, autres biomes | C15, C11 (reste), C24 (autres biomes) |
+| **J5 — Contenu** | Boutique, avions et livrées, missions, autres biomes | C15, C25 (reste), C24 (autres biomes) |
 
 J1 terminé le 2026-12-09 (C19 était le dernier chantier). J2 terminé le 2026-12-11
 (ordre suivi : C08 → C09 → C16, biome des cimes). Jalon courant : **J3** ; ordre
-validé par l'utilisateur le 2026-12-11 : C10 → C11 → C18 → C17.
+validé par l'utilisateur le 2026-12-11 : C10 → C11 → C18 → C17 ; C11 scindé le
+2026-12-12 (pièces en C11, power-ups en C25), place de C25 dans l'ordre à décider.
 
 Ordre suivi dans J1 : **C04** (il apporte aussi la bibliothèque
 mathématique dont tout le reste a besoin) → C03 → C21 → C02 → C22 → C01 → C05 → C06 → C07 (base)
