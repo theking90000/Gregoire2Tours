@@ -115,16 +115,26 @@ struct RulesSettings {
 
     // The coins (C11).
     CoinRules coins{};
+
+    // The score (C12, T5): points for each metre flown at x1. One per metre
+    // ran far too fast (150 to 275 a second); 0.1 gives 15 to 28 (the
+    // user's choice). The multiplier still applies on top.
+    f64 points_per_metre = 0.1;
 };
 
-// The score (decision 7): the distance flown, times a multiplier which
-// missions (C15) and power-ups (C25) will raise. 1 for now. The coins are
-// counted apart (GameState::coins, C11 decision 5).
+// The score (decision 7): the distance flown, times the points per metre
+// (RulesSettings::points_per_metre, copied at each game), times a
+// multiplier which missions (C15) and power-ups (C25) will raise. 1 for
+// now: the HUD shows "x1". The coins are counted apart (GameState::coins,
+// C11 decision 5).
 struct Score {
-    f64 distance   = 0.0; // metres flown this game
-    f32 multiplier = 1.0f;
+    f64 distance         = 0.0; // metres flown this game
+    f64 points_per_metre = 1.0; // the rules' (RulesSettings), set by each game
+    f32 multiplier       = 1.0f;
 
-    [[nodiscard]] f64 points() const noexcept { return distance * static_cast<f64>(multiplier); }
+    [[nodiscard]] f64 points() const noexcept {
+        return distance * points_per_metre * static_cast<f64>(multiplier);
+    }
 };
 
 // The rules' state. Trivially copyable: the game keeps the previous and the

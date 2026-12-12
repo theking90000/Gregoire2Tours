@@ -46,15 +46,16 @@ Game::Game(u64 seed, const sim::FlightSettings& flight, world::World& world,
 }
 
 void Game::start_game(u32 game) noexcept {
-    const u64     tick  = current_.tick;
-    const Seconds time  = current_.time;
-    current_            = {};
-    current_.tick       = tick;
-    current_.time       = time;
-    current_.game       = game;
-    current_.seed       = game == 0 ? first_seed_ : mix64(first_seed_ + game);
-    current_.start_time = time;
-    bump_pending_       = false;
+    const u64     tick              = current_.tick;
+    const Seconds time              = current_.time;
+    current_                        = {};
+    current_.tick                   = tick;
+    current_.time                   = time;
+    current_.game                   = game;
+    current_.seed                   = game == 0 ? first_seed_ : mix64(first_seed_ + game);
+    current_.start_time             = time;
+    current_.score.points_per_metre = settings_.points_per_metre;
+    bump_pending_                   = false;
     if (world_ != nullptr) {
         world_->reset(current_.seed, start_distance_, start_time_); // this game's world
     }
@@ -344,9 +345,9 @@ void Game::end(Ending ending, const sim::Contact* contact) noexcept {
         log::info("rules: {} (debug)", ending == Ending::Bumps ? "second bump" : "crash");
     }
     const Score& score = current_.score;
-    log::info("rules: game {} over ({}): {:.0f} m, score {:.0f} (x{:.0f}), {} coins",
-              current_.game + 1, name(ending), score.distance, score.points(), score.multiplier,
-              current_.coins);
+    log::info("rules: game {} over ({}): {:.0f} m, score {:.0f} ({:g} per metre, x{:g}), {} coins",
+              current_.game + 1, name(ending), score.distance, score.points(),
+              score.points_per_metre, score.multiplier, current_.coins);
 }
 
 std::string_view name(Phase phase) noexcept {

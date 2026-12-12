@@ -234,7 +234,7 @@ pardonné) ; **de côté**, contre la **paroi** ou sous/sur un obstacle flottant
 voir C10 ; heurts à moins de 0,6 s fusionnés) ; **dessus d'un obstacle bas** =
 l'avion s'y pose et continue (comme le toit d'un train). Module `game/rules` : phases
 prêt / en vol / crash / fin, pause, relance par l'action (tap, Espace, Entrée), score =
-distance × multiplicateur (à 1), option `--invincible` / `?invincible`. Animation de
+distance × multiplicateur (à 1 ; 0,1 point par mètre depuis C12), option `--invincible` / `?invincible`. Animation de
 crash simple (l'explosion est à C18). **Rythme réglé avec les obstacles de démo** à
 l'essai : vitesse 150 → 275 m/s, saut de 27 m en 0,84 s, un obstacle tous les 110 m
 (« tempo 1 », trois réglages comparés, décision 27 de la fiche).
@@ -390,6 +390,8 @@ sans obstacles pendant qu'elle dure (fiche C07, question 10).
 Interface en C++ : texte SDF net à toutes les résolutions, sprites, mise en page
 adaptée aux formats mobile et bureau (zones sûres), boutons tactiles, **transitions
 animées** via C04. HUD : score, pièces, multiplicateur, jauges de power-ups, pause.
+Score = distance × 0,1 point par mètre (réglage des règles `points_per_metre`) ×
+multiplicateur.
 
 ### C13 — Menus et navigation
 Écran titre **dans le monde de la partie** (demandé par l'utilisateur pendant C22,
@@ -415,7 +417,8 @@ devenu la touche « action » (lancer, relancer ; en vol elle ne fait rien depui
 en pause ; revoir l'attribution des touches avec les menus et la pause.
 
 ### C14 — Progression et sauvegarde
-Score = distance × multiplicateur. Multiplicateur permanent gagné par séries de
+Score = distance × points par mètre (0,1, réglage des règles depuis C12) ×
+multiplicateur. Multiplicateur permanent gagné par séries de
 3 missions. Défis quotidiens (seed du jour). Monnaie, meilleur score. Sauvegarde
 versionnée (migration de format prévue).
 

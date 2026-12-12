@@ -122,7 +122,7 @@ TEST_CASE("rules: a crash, its animation, the end, and a new game") {
     CHECK(game.state().phase == Phase::Crashing);
     CHECK(game.state().ending == Ending::Crash);
     CHECK(game.state().score.distance == doctest::Approx(300.0 - 9.0 - kFront).epsilon(1e-4));
-    CHECK(game.state().score.points() == game.state().score.distance);
+    CHECK(game.state().score.points() == doctest::Approx(game.state().score.distance * 0.1));
 
     while (game.state().phase == Phase::Crashing) {
         game.step(kStep);
@@ -324,14 +324,36 @@ TEST_CASE("rules: a bump slows down for a while, two close bumps end the game") 
     }
 }
 
-TEST_CASE("rules: the score is the distance of this game, times its multiplier") {
+TEST_CASE("rules: the score is the distance of this game, times its points per metre and its "
+          "multiplier") {
     Course course;
     course.place(kBlock, 1, 5300.0);
     rules::Game game = make_game(course, {}, 5000.0);
     play(game, {{.command = Command::Action, .time = 0.0}}, 2.0);
     REQUIRE(game.state().ending == Ending::Crash);
-    CHECK(game.state().score.distance == doctest::Approx(300.0 - 9.0 - kFront).epsilon(1e-4));
-    CHECK(game.state().score.multiplier == 1.0f);
+    const rules::Score& score = game.state().score;
+    CHECK(score.distance == doctest::Approx(300.0 - 9.0 - kFront).epsilon(1e-4));
+    CHECK(score.multiplier == 1.0f);
+    CHECK(score.points_per_metre == rules::RulesSettings{}.points_per_metre);
+    CHECK(score.points() == doctest::Approx(score.distance * 0.1));
+
+    // The rules' setting, and a multiplier on top (C15, C25).
+    rules::Game tuned = make_game(course, {.points_per_metre = 0.5}, 5000.0);
+    play(tuned, {{.command = Command::Action, .time = 0.0}}, 2.0);
+    REQUIRE(tuned.state().ending == Ending::Crash);
+    rules::Score doubled = tuned.state().score;
+    CHECK(doubled.points() == doctest::Approx(doubled.distance * 0.5));
+    doubled.multiplier = 2.0f;
+    CHECK(doubled.points() == doctest::Approx(doubled.distance));
+}
+
+TEST_CASE("rules: at x1, the score climbs 15 to 28 points a second") {
+    // The plane's speed (C05, C09): the HUD's digits must roll slowly
+    // enough to read (C12, T5).
+    const f64                 per_metre = rules::RulesSettings{}.points_per_metre;
+    const sim::FlightSettings flight;
+    CHECK(static_cast<f64>(flight.start_speed) * per_metre >= 15.0);
+    CHECK(static_cast<f64>(flight.top_speed) * per_metre <= 28.0);
 }
 
 TEST_CASE("rules: invincible counts the contacts and never ends") {
