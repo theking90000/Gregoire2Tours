@@ -18,7 +18,9 @@ import { mastX } from "../assets/families/cimes-crane.mjs";
 import { collision as skybridgeCollision } from "../assets/families/cimes-skybridge.mjs";
 import { collision as scaffoldCollision } from "../assets/families/cimes-scaffold.mjs";
 import { MODELS } from "../assets/models.mjs";
-import { collisionBoxes, loadCatalog, loadModel, makeScene } from "./render.js";
+import { FAMILIES } from "../assets/families/index.mjs";
+import { toArrays } from "../assets/modeling/index.mjs";
+import { collisionBoxes, gameMaterials, loadCatalog, loadModel, makeScene } from "./render.js";
 
 const $ = (selector) => document.querySelector(selector);
 const STATE_KEY = "g2t-lanes-c05";
@@ -59,10 +61,22 @@ const VIEW = {
 const RANGES = {
   ...LANE_RANGES, obstacleSpacing: [60, 400, 10],
   chaserSide: [20, 120, 2], chaserBack: [-40, 160, 5], chaserHeight: [-10, 60, 1],
-  coinSpacing: [5, 40, 1], coinSpeed: [150, 275, 5], coinSize: [4, 12, 1],
+  coinSpacing: [5, 40, 1], coinSpeed: [150, 275, 5], coinSize: [4, 12, 0.5],
 };
 const CHASERS_KEY = "g2t-lanes-chasers";
 const COINS_KEY = "g2t-lanes-coins";
+const SHAPE_KEY = "g2t-lanes-coin-shape";
+// Coin shapes to compare (C11, after T4: the user found the coins "a little
+// odd"): settings of the family `coin` (metres at its 6 m reference),
+// built here, the exported pickup.coin unchanged until one is chosen. Each
+// also sets the diameter slider. "current": the exported model.
+const FLAT = { thickness: 0.8, bevel: 0.2, bowl: 0.25, discHeight: 0.1, relief: 0.14 };
+const COIN_SHAPES = {
+  current: { label: "actuelle (modèle du jeu, 8 m)", size: 8 },
+  A: { label: "A : plus plate, 8 m", size: 8, params: FLAT },
+  B: { label: "B : plus petite, 6,5 m", size: 6.5 },
+  C: { label: "C : plus plate et plus petite, 6,5 m", size: 6.5, params: FLAT },
+};
 // The jump's two halves (game/sim flight.hpp, FlightSettings: jump_rise_time,
 // jump_fall_time): an abrupt rise, a softer fall, each a half parabola.
 const JUMP_RISE = 0.34, JUMP_FALL = 0.5;
@@ -210,8 +224,22 @@ function jumpLift(dz, speed) {
  * over the telecom mast (its top over the mast) along the jump, then the
  * line again after the landing. Returns what the panel says about them.
  */
+/** The coin of the chosen shape: the exported model, or one built from the family's settings. */
+function coinModel() {
+  const shape = COIN_SHAPES[$("#coin-shape").value] ?? COIN_SHAPES.current;
+  if (!shape.params) return models["pickup.coin"];
+  const { positions, normals, colors, indices } = toArrays(FAMILIES.coin.build(shape.params));
+  const geometry = new THREE.BufferGeometry()
+    .setAttribute("position", new THREE.BufferAttribute(positions, 3))
+    .setAttribute("normal", new THREE.BufferAttribute(normals, 3))
+    .setAttribute("color", new THREE.BufferAttribute(colors, 3))
+    .setIndex(new THREE.BufferAttribute(indices, 1));
+  const group = new THREE.Group().add(new THREE.Mesh(geometry, new THREE.MeshBasicMaterial()));
+  return gameMaterials(group);
+}
+
 function layoutCoins(mastZ) {
-  const coin = models["pickup.coin"];
+  const coin = coinModel();
   if (!coin || !$("#coins").checked) return [];
   const box = new THREE.Box3().setFromObject(coin);
   const scale = grid.coinSize / (box.max.y - box.min.y);
@@ -398,6 +426,15 @@ $("#scenery").addEventListener("change", layout);
 $("#chasers").checked = sessionStorage.getItem(CHASERS_KEY) !== "off";
 $("#chasers").addEventListener("change", () => {
   sessionStorage.setItem(CHASERS_KEY, $("#chasers").checked ? "on" : "off");
+  layout();
+});
+$("#coin-shape").innerHTML = Object.entries(COIN_SHAPES).map(([key, s]) => `<option value="${key}">${s.label}</option>`).join("");
+$("#coin-shape").value = sessionStorage.getItem(SHAPE_KEY) ?? "current";
+$("#coin-shape").addEventListener("change", () => {
+  sessionStorage.setItem(SHAPE_KEY, $("#coin-shape").value);
+  grid.coinSize = COIN_SHAPES[$("#coin-shape").value].size;
+  sessionStorage.setItem(STATE_KEY, JSON.stringify(grid));
+  sliders();
   layout();
 });
 $("#coins").checked = sessionStorage.getItem(COINS_KEY) !== "off";

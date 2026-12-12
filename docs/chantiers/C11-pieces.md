@@ -157,7 +157,13 @@ Validées par l'utilisateur le 2026-12-12.
   40) et « Pièces : vitesse de l'avion » (200 m/s, 150 à 275 : longueur de l'arc,
   décollage 68 m avant le pylône et atterrissage 100 m après à 200 m/s), gardés et
   remis par « Valeurs proposées ». Curseur « Pièces : diamètre » (8 m, 4 à 12 : le
-  modèle agrandi ou réduit dans la vue seulement). Animation (vue seulement) : un tour par seconde,
+  modèle agrandi ou réduit dans la vue seulement, par pas de 0,5 m). Liste « Pièces :
+  forme » (après T4, pour comparer) : `actuelle` (le modèle exporté), `A` plus plate
+  (8 m), `B` plus petite (6,5 m), `C` les deux (6,5 m) ; les formes plates sont
+  construites dans la page à partir des réglages de la famille (`COIN_SHAPES` dans
+  `lanes.js`, `FLAT` : `thickness` 0,8, `bevel` 0,2, `bowl` 0,25, `discHeight` 0,1,
+  `relief` 0,14, à 6 m), le modèle du jeu ne change pas ; choisir une forme règle aussi
+  le curseur de diamètre. Gardée au rechargement. Animation (vue seulement) : un tour par seconde,
   toutes en phase, flottement de 0,6 m sur 1,6 s ; `?still` dans l'adresse les arrête,
   face à l'avion, `?still=-50` tournées de −50° (la tranche vue de la « Vue des
   pièces ») : pour les captures. Bouton « Vue des pièces » (tout près, à droite : les
@@ -379,3 +385,13 @@ Validées par l'utilisateur le 2026-12-12.
   le genre) ; l'or reste un peu terne face au soleil couchant (`cimes-golden`) ;
   pièces sans lumière de contour pleine (à essayer). **Reste** : ⏸ validation par
   l'utilisateur (il joue et ramasse des pièces).
+- 2026-12-12 — **Formes à comparer** (l'utilisateur trouve les pièces du jeu « un peu
+  bizarres », taille et forme) : trois versions dans la vue couloirs, liste « Pièces :
+  forme », sans toucher au modèle exporté. Épaisseur totale (étoile comprise) et
+  triangles : actuelle 2,27 m à 8 m (416) ; **A** plus plate, 8 m : 1,07 m, l'étoile
+  sous le rebord (416) ; **B** 6,5 m : 1,84 m (416) ; **C** plate, 6,5 m : 0,87 m
+  (416). Captures `shape-compare.png` (vue de jeu, de face et à mi-tour) et
+  `shape-closeup.png`. Proposé : **A** (la forme plate corrige l'air « bizarre », le
+  disque épais et l'étoile qui dépasse ; 8 m garde la lecture de l'étoile à
+  distance), C si elles paraissent encore grandes. **Reste** : choix de
+  l'utilisateur, puis reporter la forme choisie dans `DEFAULTS` (le modèle exporté).
