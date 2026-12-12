@@ -223,6 +223,19 @@ Validées par l'utilisateur le 2026-12-12.
   couloir, arc pris en sautant à son pied et manqué en passant dessous, invincible
   ramasse comme d'habitude, rien pendant le crash ou la capture puis tout à
   nouveau après la relance, même partie rejouée = mêmes pièces, sans allocation.
+- **Affichage** (T4, `g2t/view/scene_view.hpp`) : `kCoinModel` (`pickup.coin`),
+  `CoinLook` (`turns_per_second` 1, `bob` 0,6 m, `bob_period` 1,6 s, `pickup_time`
+  0,25 s, `pickup_scale` 0,3) ; `FrameContext::taken` (les `TakenCoins` de la partie,
+  passés par l'app : la vue ne dépend pas des règles). `SceneView::add_coins` : les
+  pièces non prises de `plane − 150 m` jusqu'au bout du brouillard, **même maillage
+  donc un seul lot instancié** (comme les obstacles), même rotation et même
+  flottement pour toutes (calculés du temps joué, figés par une pause) ; les
+  dernières prises (`TakenCoins::for_each_recent`) filent vers le centre de l'avion
+  en `pickup_time` (`anim::Ease::QuadIn`) en rétrécissant jusqu'à `pickup_scale` ;
+  aucun état par pièce. `SceneView::add` prend une échelle (`gfx::Transform::scale`).
+  Les pièces portent une ombre (comme le reste) et ne prennent pas la lumière de
+  contour pleine des obstacles. Ligne de debug (`--debug`, `?debug=1`) : « coins N »
+  sous la ligne de l'ambiance ; journal de fin de partie : « …, N coins ».
 
 ## Tâches
 
@@ -240,7 +253,7 @@ Validées par l'utilisateur le 2026-12-12.
   remise à zéro à la relance, rien pendant un crash ou une capture. Tests : ligne
   ramassée en entier, pièce manquée, arc pendant un saut, partie rejouée = même
   compte. *(critère : tests verts)*
-- [ ] T4 — **Affichage** : dessin groupé, rotation en phase, flottement, animation de
+- [x] T4 — **Affichage** : dessin groupé, rotation en phase, flottement, animation de
   ramassage ; compteur dans la ligne de debug et au journal de fin de partie.
   *(critère : visible dans `just dev` et `just web` ; captures)*
 - ⏸ Pause : validation par l'utilisateur (il joue et ramasse des pièces).
@@ -353,3 +366,16 @@ Validées par l'utilisateur le 2026-12-12.
   part, bits par bloc), six tests `pickup:`. **Point d'extension C25** :
   `coin_pickup(state, settings)` est le seul endroit qui dit le volume et la valeur
   d'une prise ; l'aimant et le ×2 y liront leur état dans `GameState`.
+- 2026-12-12 — **T4 faite** : pièces dessinées en un lot instancié, rotation en
+  phase (1 tour/s) et flottement (0,6 m sur 1,6 s), envol vers l'avion en 0,25 s en
+  rétrécissant ; « coins N » dans la ligne de debug, « N coins » au journal de fin
+  de partie. Vu en natif et sur le web (build de production, Chrome sans écran,
+  WebGL2 : `breather-ramp`, 6 pièces prises sur la rampe). Captures (`--seed=0x29
+  --invincible --debug`) : une ligne sur la rampe de `breather-ramp` (3,6 s), l'arc
+  au-dessus de la charge de `gate-carrier` (4,8 s), des pièces qui filent vers
+  l'avion (5,3 s). `just check world render web` : tout vert (2 000 seeds, 0
+  bloqué, 489 459 pièces ; lint 0 ; smoke ; builds web). **À régler en T5** : vue de
+  derrière, une ligne dans le couloir de l'avion se lit comme une colonne (comme dans
+  le genre) ; l'or reste un peu terne face au soleil couchant (`cimes-golden`) ;
+  pièces sans lumière de contour pleine (à essayer). **Reste** : ⏸ validation par
+  l'utilisateur (il joue et ramasse des pièces).

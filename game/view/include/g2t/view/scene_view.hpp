@@ -42,6 +42,9 @@ struct FrameContext {
     Seconds ended = 0.0;
     // The fighter jets' chase (C10), from the rules: nullopt while absent.
     std::optional<EscortFrame> escort;
+    // The coins this game has taken (C11), from the rules: not drawn where
+    // they were, the latest flying to the plane. Null: none taken.
+    const world::TakenCoins* taken = nullptr;
 };
 
 // The plane's model.
@@ -49,6 +52,21 @@ inline constexpr AssetId kPlaneModel = asset_id("plane.airliner");
 // The fighter jets' (C10): not essential, it streams in after the first
 // screen; until it has arrived, the jets are not drawn.
 inline constexpr AssetId kChaserModel = asset_id("plane.chaser");
+
+// The coins' model (C11): essential, there from the first segments.
+inline constexpr AssetId kCoinModel = asset_id("pickup.coin");
+
+// How the coins move (C11, decision 7), computed from the time played and
+// the instant each was taken: no animation state per coin. All turn in
+// phase (a line reads as a way), bobbing a little; a coin taken shrinks and
+// flies to the plane.
+struct CoinLook {
+    f32     turns_per_second = 1.0f;
+    f32     bob              = 0.6f; // m, up and down
+    Seconds bob_period       = 1.6;
+    Seconds pickup_time      = 0.25; // to the plane
+    f32     pickup_scale     = 0.3f; // its size on arrival
+};
 
 // The crash (C06, provisional until C18's effects): the plane dives nose
 // down, rolls and sinks towards the floor, then stops. Not for the end of
@@ -123,8 +141,9 @@ private:
     // `emphasized`: the plane and the obstacles, which take the full rim
     // light (C16 T5).
     void add(ModelRef model, Vec3d position, Quat rotation, Vec3d eye, f32 stretch = 1.0f,
-             bool emphasized = false) noexcept;
+             bool emphasized = false, f32 scale = 1.0f) noexcept;
     void add_world(const world::World& world, f64 plane_z, Vec3d eye) noexcept;
+    void add_coins(const world::World& world, Vec3d plane, Seconds time, Vec3d eye) noexcept;
     void add_jets(const sim::Simulation& simulation, Seconds time, Vec3d plane, Vec3d eye,
                   const FrameContext& context, f32 dt) noexcept;
 
@@ -153,6 +172,7 @@ private:
     std::optional<u32>     edge_bumps_;     // seen so far: a new one shakes the camera
     std::optional<u32>     side_bumps_;     // the same against obstacles (C06)
     CrashSettings          crash_settings_;
+    CoinLook               coin_look_;
 };
 
 } // namespace g2t::view

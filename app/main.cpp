@@ -536,6 +536,7 @@ private:
                     .crash      = crash_progress(game, anim::StateBlend{clock_.alpha()}),
                     .ended      = ended_time(game, anim::StateBlend{clock_.alpha()}),
                     .escort     = escort_frame(game, anim::StateBlend{clock_.alpha()}),
+                    .taken      = &game.state().taken,
                 });
         }
         // The screenshot's frame is drawn off screen, to be read back.
@@ -679,7 +680,7 @@ private:
         if (!overlay) {
             return;
         }
-        std::array<std::string_view, 8> lines{};
+        std::array<std::string_view, 9> lines{};
         usize                           count = 0;
         if (perf_shown_) {
             for (const view::TextLine& line : touch_lines_) {
@@ -692,10 +693,12 @@ private:
                 lines.at(count++) = time_state();
             }
             if (game_ && world_) {
-                describe_progress(game_->simulation().current().flight, *world_);
+                describe_progress(game_->simulation().current().flight, *world_,
+                                  game_->state().coins);
                 lines.at(count++) = progress_lines_.at(0).view();
                 lines.at(count++) = progress_lines_.at(1).view();
                 lines.at(count++) = progress_lines_.at(2).view();
+                lines.at(count++) = progress_lines_.at(3).view();
             }
         }
         overlay->draw(perf_shown_ ? &scene.stats().live() : nullptr, std::span(lines).first(count),
@@ -734,8 +737,10 @@ private:
 
     // Where the game is in its progression (C09, with --debug): the time of
     // flight, the speed, the tier the segment under the plane was chosen in
-    // and its tempo, then that segment and its difficulty (and the type it presents, if any).
-    void describe_progress(const sim::Flight& flight, const world::World& world) noexcept {
+    // and its tempo, the coins taken (C11), then that segment and its difficulty (and the type
+    // it presents, if any).
+    void describe_progress(const sim::Flight& flight, const world::World& world,
+                           u32 coins) noexcept {
         // The biome and the game's ambiance (C16).
         progress_lines_.at(2)     = biome_ && ambiances_ready_
                                         ? view::text_line("biome {}  ambiance {}", biome_->name,
@@ -746,6 +751,7 @@ private:
             "t {:.1f} s  {:.0f} m/s  tier {}  d<={}  tempo {:.2f}", flight.flying_time,
             flight.speed, block != nullptr ? block->tier : 0, block != nullptr ? block->hardest : 0,
             block != nullptr ? block->tempo : 1.0f);
+        progress_lines_.at(3) = view::text_line("coins {}", coins);
         if (block == nullptr || block->segment == world::kNoSegment) {
             progress_lines_.at(1) =
                 view::text_line("{}", block != nullptr && block->rank == 0 ? "lead-in" : "rest");
@@ -1131,7 +1137,7 @@ private:
     input::MultiTap               multi_tap_;
     input::TouchTiming            touch_timing_;
     std::array<view::TextLine, 3> touch_lines_{};
-    std::array<view::TextLine, 3> progress_lines_{}; // C09 and C16, with --debug
+    std::array<view::TextLine, 4> progress_lines_{}; // C09, C16 and C11, with --debug
     std::array<f64, 2>            page_worst_{};     // this window's and the previous one's
     Seconds                       page_window_start_ = 0.0;
     u64                           frames_     = 0; // drawn so far: a frozen screen shows a jump

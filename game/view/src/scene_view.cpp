@@ -66,13 +66,14 @@ void SceneView::update(const assets::Library& library) {
 }
 
 void SceneView::add(ModelRef model, Vec3d position, Quat rotation, Vec3d eye, f32 stretch,
-                    bool emphasized) noexcept {
+                    bool emphasized, f32 scale) noexcept {
     if (model.mesh < emphasized_.size()) {
         emphasized_.at(model.mesh) = emphasized;
     }
     const gfx::Transform transform{
         .position = relative_to(position, eye),
         .rotation = rotation,
+        .scale    = scale,
         .stretch  = stretch,
     };
     list_.add(model.mesh, model.bounds, transform);
@@ -98,6 +99,49 @@ void SceneView::add_world(const world::World& world, f64 plane_z, Vec3d eye) noe
     world::for_each_decor_tower(world, from, to, decor_, [&](const world::DecorTower& tower) {
         add(models_.find(tower.model, tower.variant), tower.position, quarter_rotation(tower.turn),
             eye);
+    });
+}
+
+void SceneView::add_coins(const world::World& world, Vec3d plane, Seconds time,
+                          Vec3d eye) noexcept {
+    const ModelRef model = models_.find(kCoinModel);
+    if (model.mesh == gfx::kNoMesh) {
+        return;
+    }
+    const CoinLook& look = coin_look_;
+    // All in phase: one turn and one bob for every coin.
+    const f32 turn =
+        static_cast<f32>(std::fmod(time * static_cast<f64>(look.turns_per_second), 1.0)) * kTau;
+    const Quat rotation = Quat::from_axis_angle(kUp, turn);
+    const f32  bob =
+        look.bob * std::sin(static_cast<f32>(std::fmod(time / look.bob_period, 1.0)) * kTau);
+    // The model stands on its base: its centre where the coin is.
+    const auto place = [&](Vec3d centre, f32 scale) {
+        add(model, centre - Vec3d{0.0, static_cast<f64>(model.bounds.center.y * scale), 0.0},
+            rotation, eye, 1.0f, false, scale);
+    };
+
+    const world::TakenCoins* taken = context_.taken;
+    world.for_each_coin(plane.z - kBehind, plane.z + static_cast<f64>(frame_.fog.end),
+                        [&](world::CoinRef ref, const world::Coin& coin) {
+                            if (taken == nullptr || !taken->contains(ref)) {
+                                place(coin.centre + Vec3d{0.0, static_cast<f64>(bob), 0.0}, 1.0f);
+                            }
+                        });
+    if (taken == nullptr) {
+        return;
+    }
+    // The latest taken, on their way to the plane: shrinking, faster and
+    // faster.
+    taken->for_each_recent([&](const world::TakenCoins::Taking& taking) {
+        const Seconds      since = time - taking.time;
+        const world::Coin* coin  = world.coin(taking.coin);
+        if (coin == nullptr || since < 0.0 || since >= look.pickup_time) {
+            return;
+        }
+        const f32   t = anim::ease(anim::Ease::QuadIn, static_cast<f32>(since / look.pickup_time));
+        const Vec3d from = coin->centre + Vec3d{0.0, static_cast<f64>(bob), 0.0};
+        place(from + ((plane - from) * static_cast<f64>(t)), lerp(1.0f, look.pickup_scale, t));
     });
 }
 
@@ -266,6 +310,7 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
 
     add_jets(simulation, blend(previous.time, current.time), plane, rig.eye, context, dt);
     add_world(world, plane.z, rig.eye);
+    add_coins(world, plane, play_time, rig.eye);
 
     list_.finish();
     if (renderer_.shadow_size() > 0) {
