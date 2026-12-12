@@ -11,7 +11,8 @@ Mettre des **pièces** sur le parcours. Quand le chantier est fini :
 - des pièces dorées tournent sur elles-mêmes, toutes en même temps, en **lignes** dans
   les couloirs et en **arcs** au-dessus des sauts et sous les passerelles : elles
   montrent un chemin praticable et récompensent les routes difficiles (toits) ;
-- quand l'avion passe dessus, la pièce file vers lui et disparaît ;
+- quand l'avion passe dessus, la pièce fait un pop avec des étincelles et disparaît
+  (d'abord : elle filait vers lui ; décision 7, ajustée par l'utilisateur) ;
 - le jeu **compte** les pièces de la partie. L'**affichage** du compteur pour le joueur
   attend le HUD (C12, décision de l'utilisateur du 2026-12-12) ; d'ici là, il n'est
   visible que dans la ligne de debug, pour tester.
@@ -39,7 +40,8 @@ boutique (C14, C15). D'où les décisions 1 à 4 et la relecture de T6.
 - les pièces gardées d'une partie à l'autre, la monnaie, la boutique (C14, C15) ;
 - l'aimant, le score ×2, la postcombustion et ses pièces en altitude, tous les bonus
   (C25) ;
-- étincelles, son de ramassage (C18, C17).
+- les autres effets et le son de ramassage (C18, C17) ; les étincelles du pop sont
+  dans C11 (décision 7).
 
 ## Décisions de conception
 
@@ -258,8 +260,8 @@ Validées par l'utilisateur le 2026-12-12.
   valeur du moment) : **le point d'extension de C25** (l'aimant agrandira le volume,
   le ×2 doublera la valeur). `Game::collect` (fin de `fly`, en vol seulement : rien
   pendant un crash ni la capture) balaie le volume du pas précédent au pas courant
-  (`sweep`) ; `GameState::coins` (compteur séparé du score), `GameState::taken`
-  (`TakenCoins`) ; remis à zéro avec la partie. Le journal de fin de partie ajoute
+  (`world::captures`, le test balayé partagé avec `check_coins`, T6) ;
+  `GameState::coins` (compteur séparé du score), `GameState::taken` (`TakenCoins`) ; remis à zéro avec la partie. Le journal de fin de partie ajoute
   « N coins ». Tests (`tests/rules/coins_tests.cpp`, préfixe `pickup:`) : ligne
   prise en entier, pièces d'un autre couloir manquées puis prises depuis leur
   couloir, arc pris en sautant à son pied et manqué en passant dessous, invincible
@@ -330,7 +332,7 @@ Validées par l'utilisateur le 2026-12-12.
 - [x] T5 — **Réglages et documentation** : taille, écart entre pièces, arcs, densité
   ajustés avec l'utilisateur ; Interfaces ; AGENT.md si un outil réutilisable est
   ajouté.
-- [ ] T6 — **Relecture qualité** par un sous-agent neuf, qui n'a pas écrit le code :
+- [x] T6 — **Relecture qualité** par un sous-agent neuf, qui n'a pas écrit le code :
   respect d'AGENT.md (lisibilité, nommage, pas de duplication, réutilisation des
   outils), zéro allocation par image, coût sur mobile (dessins, nombre de pièces),
   solidité des points d'extension pour C25 ; corrections, puis rapport.
@@ -340,7 +342,7 @@ Validées par l'utilisateur le 2026-12-12.
 
 - Des pièces en lignes et en arcs apparaissent sur le parcours, toujours sur un chemin
   praticable.
-- Elles tournent ensemble et filent vers l'avion quand on les prend.
+- Elles tournent en vague et font un pop avec étincelles quand on les prend.
 - Le compte des pièces de la partie est juste (ligne de debug), remis à zéro à la
   relance.
 - Le jeu reste fluide sur téléphone.
@@ -559,3 +561,22 @@ Validées par l'utilisateur le 2026-12-12.
   moitié. Essai écarté : les toits voisins de `stairs-roofs` ne donnaient qu'une
   pièce par file (retirés). `world-check` complet vert : 0 alerte, 0 bloqué, toutes
   attrapées.
+- 2026-12-12 — **T6 faite** (relecture par un sous-agent neuf, sans lancer le jeu).
+  Rien de grave : séparation monde / règles / vue respectée (la vue ne lit que
+  `TakenCoins`, passé par l'app), aucune allocation en vol (blocs et `TakenCoins` en
+  mémoire fixe, testé), même seed = mêmes pièces et même compte (testé), relance,
+  crash, capture et invincible corrects, indices et bitsets bornés. Coût mesuré sur
+  le papier : 2 lots de plus par image (pièces, étincelles), au pire ≈ 140 pièces
+  vivantes jusqu'au bout du brouillard (≈ 40 en moyenne, 416 triangles chacune),
+  au plus 256 étincelles ; la lueur est une multiplication-addition par fragment ;
+  blocs +10,7 Ko chacun (128 Ko pour l'anneau), `TakenCoins` 1,2 Ko. **Corrigé** :
+  une pièce prise disparaissait une image avant son pop (prise à la fin du pas, en
+  avance sur le temps mélangé dessiné) et, à la fin d'une partie, les pops des
+  dernières pièces revenaient d'un coup là où étaient les pièces (4781777) ; test
+  de capture balayé partagé par les règles et le validateur, `world::captures`,
+  testé seul (76c88a2) ; commentaires restés à « file vers l'avion » et à 20 m
+  (5060ca9) ; vague de rotation dans la vue couloirs (9c45502) ; fiche et guide
+  (objectif, critères, centre de la pièce). **Recommandé pour C25** : noter dans
+  `TakenCoins::Taking` comment la pièce a été prise (aimant ou non) pour que la vue
+  la fasse voler vers l'avion depuis son couloir ; le reste (volume, valeur) se
+  branche sur `coin_pickup` sans rien refaire.
