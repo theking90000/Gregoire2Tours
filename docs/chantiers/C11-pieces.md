@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Planifié | J3 | C07 (monde, tronçons), C08 (obstacles), C06 (règles), C22 (atelier des modèles), C01 (rendu, instancing) |
+| En cours | J3 | C07 (monde, tronçons), C08 (obstacles), C06 (règles), C22 (atelier des modèles), C01 (rendu, instancing) |
 
 ## Objectif
 
@@ -134,3 +134,4 @@ Validées par l'utilisateur le 2026-12-12.
 - 2026-12-12 — Fiche et décisions 1 à 8 **validées par l'utilisateur** (statut
   `Planifié`). Faire de la relecture T6 une règle pour tous les chantiers : à décider
   par l'utilisateur à la fin de C11.
+- 2026-12-12 — Chantier démarré (statut `En cours`) : T1, modèle de la pièce.
