@@ -67,8 +67,9 @@ Validées par l'utilisateur le 2026-12-12.
    Comme dans Subway Surfers.
 6. **Modèle : pièce dorée cartoon low-poly à faces plates** (rebord épais jaune
    biseauté, cuvette orange en pente, disque central, **étoile** facettée bombée en
-   relief, tranche aux crans peints), **8 m** de diamètre, une pièce **tous les 20 m**
-   dans les lignes. **Validé par l'utilisateur le 2026-12-12** (première version : disque
+   relief, tranche aux crans peints), **8 m** de diamètre, **plate : environ 1,1 m
+   d'épaisseur**, l'étoile sous le rebord (forme « A », validée le 2026-12-12 après
+   essai dans le jeu), une pièce **tous les 20 m** dans les lignes. **Validé par l'utilisateur le 2026-12-12** (première version : disque
    à avion en relief de 6 m, revue en T1). Nouvelle catégorie `pickup` dans l'atelier
    (avec ses garde-fous, décision 9), rôles de palette dédiés.
 7. **Animation** : toutes les pièces tournent **en phase** (≈ 1 tour/s, une ligne se
@@ -97,7 +98,7 @@ Validées par l'utilisateur le 2026-12-12.
   lirait comme un bug ; 9,2 Ko), `biomes: ["*"]`, pas de `collision` (décision 4 : le
   ramassage a son propre volume), sans variantes : fichier
   `assets/models/pickup-coin.glb`, silhouette `pickup.coin` ; **416 triangles**,
-  8,0 × 8,0 × 2,3 m (largeur × hauteur × épaisseur, étoile comprise). Debout, faces
+  8,0 × 8,0 × 1,07 m (largeur × hauteur × épaisseur, étoile comprise ; forme plate « A », 2026-12-12). Debout, faces
   vers ±z, posé sur y = 0 comme tout modèle : **son centre est à y = 4 m** (diamètre /
   2) ; il tourne autour de y.
 - **Famille** `coin` (`tools/assets/families/coin.mjs`), style « pièce dorée
@@ -108,8 +109,8 @@ Validées par l'utilisateur le 2026-12-12.
   vers le centre (facettes du haut, sous le rebord, en `coin.bowlshade`, celles du bas
   en `coin.bowl` : l'ombre est peinte, elle tient sous toutes les lumières, et la
   pièce tourne autour de y donc son haut reste en haut), **mur et disque central**
-  surélevé (`coin`), **étoile** à cinq branches bombée, à arêtes vives (apex 0,45 m
-  au-dessus du disque à 6 m, au-dessus du rebord ; chaque branche deux pans,
+  surélevé (`coin`), **étoile** à cinq branches bombée, à arêtes vives (apex 0,14 m
+  au-dessus du disque à 6 m, sous le rebord ; chaque branche deux pans,
   `coin.emblem` presque blanc-jaune et `coin.emblemshade` doré), pointes à 90 % du
   rayon du disque. Tranche lisse aux crans **peints** (une facette sur deux en
   `coin.notch`) ; `notchDepth` > 0 les creuse (0,06 m : 496 triangles). Le dos est le
@@ -117,9 +118,9 @@ Validées par l'utilisateur le 2026-12-12.
   - Triangles : corps 396 (deux faces 356, tranche 40, à 20 facettes), étoiles 2 × 10.
     `sides: 16` : 336.
   - Réglages (`DEFAULTS`) : `diameter` (8 m), `sides` (20, multiple de 4 : facettes
-    plates en haut, en bas, sur les côtés), et à 6 m : `thickness` (1,2), `bevel`
-    (0,3), `rim` (0,7, biseau compris), `bowl` (0,35 de profondeur), `disc` (0,55 du
-    rayon), `discHeight` (0,15), `relief` (0,45), `emblemSize` (0,9 du rayon du
+    plates en haut, en bas, sur les côtés), et à 6 m : `thickness` (0,8), `bevel`
+    (0,2), `rim` (0,7, biseau compris), `bowl` (0,25 de profondeur), `disc` (0,55 du
+    rayon), `discHeight` (0,1), `relief` (0,14), `emblemSize` (0,9 du rayon du
     disque), `starWaist` (0,5 : creux de l'étoile en part du rayon de ses pointes),
     `notchDepth` (0) ; rôles `rimColor`, `bowlColor`, `bowlShade`, `discColor`,
     `mark`, `markShade`, `edge`, `notch`. Refus lisibles : `sides` pas multiple de 4,
@@ -157,13 +158,7 @@ Validées par l'utilisateur le 2026-12-12.
   40) et « Pièces : vitesse de l'avion » (200 m/s, 150 à 275 : longueur de l'arc,
   décollage 68 m avant le pylône et atterrissage 100 m après à 200 m/s), gardés et
   remis par « Valeurs proposées ». Curseur « Pièces : diamètre » (8 m, 4 à 12 : le
-  modèle agrandi ou réduit dans la vue seulement, par pas de 0,5 m). Liste « Pièces :
-  forme » (après T4, pour comparer) : `actuelle` (le modèle exporté), `A` plus plate
-  (8 m), `B` plus petite (6,5 m), `C` les deux (6,5 m) ; les formes plates sont
-  construites dans la page à partir des réglages de la famille (`COIN_SHAPES` dans
-  `lanes.js`, `FLAT` : `thickness` 0,8, `bevel` 0,2, `bowl` 0,25, `discHeight` 0,1,
-  `relief` 0,14, à 6 m), le modèle du jeu ne change pas ; choisir une forme règle aussi
-  le curseur de diamètre. Gardée au rechargement. Animation (vue seulement) : un tour par seconde,
+  modèle agrandi ou réduit dans la vue seulement, par pas de 0,5 m). Animation (vue seulement) : un tour par seconde,
   toutes en phase, flottement de 0,6 m sur 1,6 s ; `?still` dans l'adresse les arrête,
   face à l'avion, `?still=-50` tournées de −50° (la tranche vue de la « Vue des
   pièces ») : pour les captures. Bouton « Vue des pièces » (tout près, à droite : les
@@ -395,3 +390,9 @@ Validées par l'utilisateur le 2026-12-12.
   disque épais et l'étoile qui dépasse ; 8 m garde la lecture de l'étoile à
   distance), C si elles paraissent encore grandes. **Reste** : choix de
   l'utilisateur, puis reporter la forme choisie dans `DEFAULTS` (le modèle exporté).
+- 2026-12-12 — **Forme A retenue par l'utilisateur** (plate, 8 m) : reportée dans les
+  `DEFAULTS` de `coin` (`thickness` 0,8, `bevel` 0,2, `bowl` 0,25, `discHeight` 0,1,
+  `relief` 0,14, à 6 m) ; `pickup.coin` fait 8,0 × 8,0 × 1,07 m, 416 triangles,
+  l'étoile sous le rebord. Liste « Pièces : forme » retirée de la vue couloirs (le
+  curseur de diamètre reste). Le volume de capture des règles ne dépend pas du modèle :
+  `just test` (world-check compris) vert.

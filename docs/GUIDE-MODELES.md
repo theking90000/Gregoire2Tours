@@ -55,7 +55,7 @@ une ligne de pièces dans le couloir de l'avion et un arc au-dessus du pylône (
 chemin d'un saut), qui tournent ensemble ; curseurs pour l'écart entre pièces (20 m),
 leur diamètre (8 m, la vue seulement) et la vitesse de l'avion (longueur de l'arc),
 bouton **Vue des pièces** pour les voir de près. La pièce elle-même (étoile dorée,
-`pickup.coin`) se règle dans `tools/assets/families/coin.mjs`.
+`pickup.coin`, plate, 8 m) se règle dans `tools/assets/families/coin.mjs`.
 
 Le lien **Vue des cimes** montre les modèles du monde des cimes (C07) en situation :
 l'avion qui vole au-dessus des toits, un petit parcours d'obstacles, les tours de décor

@@ -40,7 +40,7 @@ describe("the game's list", () => {
     expect(max[0] - min[0]).toBeCloseTo(8, 1); // its diameter, edge to edge
     expect(max[1] - min[1]).toBeCloseTo(8, 1);
     expect(min[1]).toBeCloseTo(0, 5);
-    expect(max[2] - min[2]).toBeLessThan(3); // thin along z: faces towards ±z
+    expect(max[2] - min[2]).toBeCloseTo(1.07, 1); // flat (C11, chosen on 2026-12-12): the star under the rim
     expect(mesh.triangleCount).toBeLessThanOrEqual(500); // hundreds on screen at once on a phone
     const small = FAMILIES.coin.build({ diameter: 6 }).bounds();
     expect(small.max[1] - small.min[1]).toBeCloseTo(6, 1); // scaled as a whole

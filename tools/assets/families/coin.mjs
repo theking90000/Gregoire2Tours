@@ -32,13 +32,15 @@ export const DEFAULTS = {
   diameter: 8, // chosen by the user on 2026-12-12, with a coin every 20 m
   sides: 20, // facets around; a multiple of 4 (flat facets up, down and on the sides)
   // The settings below are in metres at a 6 m diameter.
-  thickness: 1.2, // rim to rim, without the emblem: chunky, cartoon
-  bevel: 0.3, // the rim's bevel, from the edge in and up
+  // Rim to rim, the star inside: flat like a game coin (1.07 m at 8 m,
+  // chosen by the user on 2026-12-12).
+  thickness: 0.8,
+  bevel: 0.2, // the rim's bevel, from the edge in and up
   rim: 0.7, // the rim's width, from the edge in to the bowl (bevel included)
-  bowl: 0.35, // how deep the bowl sinks under the rim, at the disc
+  bowl: 0.25, // how deep the bowl sinks under the rim, at the disc
   disc: 0.55, // the central disc's radius, as a share of the coin's radius
-  discHeight: 0.15, // how far the disc stands out of the bowl
-  relief: 0.45, // the star's apex over the disc: domed, over the rim
+  discHeight: 0.1, // how far the disc stands out of the bowl
+  relief: 0.14, // the star's apex over the disc: domed, under the rim
   emblemSize: 0.9, // the star's points, as a share of the disc's radius
   starWaist: 0.5, // the star's valleys, as a share of its points' radius (smaller: thinner points)
   notchDepth: 0, // the edge's notches, cut this deep (0: painted, one facet in two; cut ones cost ~80 triangles)
