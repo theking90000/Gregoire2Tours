@@ -11,11 +11,7 @@
 
 ## 0.15.0 — Les pièces (12/12/2026)
 
-- Des pièces d'or à l'étoile jalonnent désormais le parcours, en lignes, en arcs au-dessus des obstacles et sous les passerelles.
-- Chaque route d'un passage a ses propres pièces, pour récompenser le chemin que vous choisissez.
-- Il suffit de passer dans le couloir d'une pièce pour la ramasser, même en la survolant.
-- Une pièce ramassée éclate en une gerbe d'étincelles dorées.
-- Les pièces tournent en vague et brillent, même au coucher du soleil.
+- Des pièces à ramasser sur le parcours.
 
 ## 0.14.0 — Les avions de chasse (12/12/2026)
 
