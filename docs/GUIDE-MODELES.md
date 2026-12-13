@@ -272,6 +272,7 @@ Toutes s'importent depuis `tools/assets/modeling/index.mjs`. Tailles en mètres 
 | `beam` | `beam([0, 0, 0], [4, 10, 0], { width: 0.2 })` | une barre entre deux points (treillis, câbles) |
 | `lathe` | `lathe([[0, 0], [3, 2], [0, 4]], { sides: 12 })` | un profil tourné autour de l'axe vertical (ballon, cuve) |
 | `loft` | `loft([{ z: -5, points: carré }, { z: 5, points: [[0, 0], [0, 0], [0, 0], [0, 0]] }])` | des sections (vues de face) reliées le long de la longueur : fuselage, nez en pointe (le jet de chasse, `fighter-jet.mjs`) |
+| `tube` | `tube([[0, 0, 0], [0, 4, 0], [3, 7, 0]], { radius: 0.5, sides: 8 })` | une barre ronde le long d'un chemin de points : barre courbée, aimant en U, ressort (les bonus, `power-up.mjs`) |
 | `repeat` | `repeat(10, (i) => box({ … at: [0, i * 3, 0] }))` | répéter une forme (étages, fenêtres) |
 | `merge` | `merge(a, b, c)` | assembler les morceaux en un seul modèle |
 

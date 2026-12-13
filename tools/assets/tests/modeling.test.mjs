@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  Mesh, PALETTE, beam, box, cylinder, dodgeArrow, extrude, lathe, linearColor, loft, merge, prism, repeat, toArrays,
+  Mesh, PALETTE, beam, box, cylinder, dodgeArrow, extrude, lathe, linearColor, loft, merge, prism, repeat, toArrays, tube,
 } from "../modeling/index.mjs";
 import { createIO, writeMesh } from "../modeling/glb.mjs";
 import { build as cimesTower } from "../families/cimes-tower.mjs";
@@ -185,6 +185,32 @@ describe("beam and lathe", () => {
   test("a lathe paints stripes", () => {
     const l = lathe([[1, 0], [1, 2]], { sides: 6, color: (k) => (k % 2 ? "obstacle" : "obstacle.white") });
     expect(new Set(l.triangles.map((t) => t.color))).toEqual(new Set(["obstacle", "obstacle.white"]));
+  });
+});
+
+describe("tube", () => {
+  test("a straight tube with ends is a closed outward prism of the right volume", () => {
+    const t = tube([[0, 0, 0], [0, 5, 0]], { radius: 1, sides: 4 });
+    expect(closed(t)).toBe(true);
+    expect(volume(t)).toBeCloseTo(2 * 5, 6); // a square of diagonal 2: area 2
+    expect(t.triangleCount).toBe(4 * 2 + 2 * 4);
+  });
+
+  test("a bent path and a helix stay closed and outward, colours per side and segment", () => {
+    const u = [[-3, 5, 0], [-3, 2, 0], [0, -1, 0], [3, 2, 0], [3, 5, 0]];
+    const bent = tube(u, { radius: 0.8, sides: 8, color: (side, segment) => (segment === 2 ? "trim" : "metal") });
+    expect(closed(bent)).toBe(true);
+    expect(volume(bent)).toBeGreaterThan(0);
+    expect(bent.triangles.some((t) => t.color === "trim")).toBe(true);
+    const helix = Array.from({ length: 25 }, (_, i) => [3 * Math.cos(i / 4), i * 0.2, 3 * Math.sin(i / 4)]);
+    const spring = tube(helix, { radius: 0.5, sides: 6, up: [0, 1, 0] });
+    expect(closed(spring)).toBe(true);
+    expect(volume(spring)).toBeGreaterThan(0);
+  });
+
+  test("refuses a path of one point or two points in a row the same", () => {
+    expect(() => tube([[0, 0, 0]], { radius: 1 })).toThrow(/at least 2/);
+    expect(() => tube([[0, 0, 0], [0, 0, 0]], { radius: 1 })).toThrow(/the same/);
   });
 });
 

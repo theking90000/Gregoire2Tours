@@ -1,43 +1,83 @@
 /**
  * power-up — the five power-ups the plane picks up (C25, decisions 4 and 5),
- * one `kind` each, in the coins' cartoon style: bold flat-faced shapes, one
- * colour per power-up that says which it is before its shape does, at 200 to
- * 275 m/s:
+ * one `kind` each, in a chunky, glossy "toy" style (asked by the user on
+ * 2026-12-13, after mobile game icons: the style, never their objects):
+ * round, puffed-up, stocky volumes with generous bevels, saturated colours
+ * in two tones at least (light on top, deeper and warmer on the sides and
+ * underneath), painted white highlights on the shiny parts, simple details
+ * (metal bands, stripes), big heads and thick bases. One colour per
+ * power-up, which says which it is before its shape does, at 200 to 275 m/s:
  *
- * - afterburner: a nozzle and its flame down to a point, a yellow core;
- *   orange.
- * - magnet: a horseshoe magnet, opening up, white poles; red.
- * - double: a "2" with a small "×" beside it, reading right from behind
- *   (-z, where the game's camera is); violet.
- * - jump: an arrow up with fins, two blades crossed so that it reads from
- *   every side while it spins; green.
- * - shield: a heater shield, a faceted light dome inside a dark rim; blue.
+ * - afterburner: a stocky bell nozzle, chrome lip and collar, a round cap,
+ *   over a big drop of flame, yellow to red orange, leaning; orange.
+ * - magnet: a horseshoe of round section, silver poles; red.
+ * - double: a puffed-up round violet badge, a thick cream "×2" in relief on
+ *   each face, each reading right from its own side.
+ * - jump: a fat rounded arrow on a thick lime spring, on a metal base; green.
+ * - shield: a domed blue heater shield in a thick light border, a light
+ *   star in relief; blue.
  *
- * Like the coin, each spins about y in the game and bobs a little, inside a
- * common luminous ring (power-up-halo.mjs, its own model). Flat slabs have
- * their faces towards ±z, the back the mirror of the front (the "2" reads
- * mirrored from the front, +z: seen once a turn, like any spinning glyph).
+ * Each fills the common luminous ring (power-up-halo.mjs, 14 m across, its
+ * own model; place both by their centres). The game spins it about y and
+ * bobs it, like the coin.
  *
- * Each colour is a palette role of the group `pickups` named after the kind
- * (`afterburner…`, `magnet…`, `double…`, `superjump…`, `shield…`),
- * fixed by the kind (retune them in palette.mjs). Drawn in metres at a
- * height of 10 m, then scaled to `size`. 50 to 140 triangles.
+ * Colours: every part names a material (`afterburner`, `chrome`, `flame`,
+ * `blaze`, `magnet`, `double`, `glyph`, `superjump`, `spring`, `shield`,
+ * `rim`), and shade() gives each face the material's tone for where it
+ * points: `.light` up, the base tone towards ±z (the camera, the badge
+ * faces), `.dark` sideways and down; `gloss` on shiny materials where a
+ * light up, left and in front would glint. Retune them in palette.mjs.
  *
- * Metres, base centred at the origin (resting on y = 0 like every model).
+ * Drawn in metres at a height of about 10 m, then scaled by size / 10.
+ * 300 to 500 triangles (LIMITS.pickup). Metres, base centred at the origin
+ * (resting on y = 0 like every model).
  */
-import { merge, Mesh, prism } from "../modeling/index.mjs";
+import { lathe, loft, merge, Mesh, prism, tube } from "../modeling/index.mjs";
 
-const REFERENCE = 10; // metres: the height the shapes below are drawn at
+const REFERENCE = 10; // metres: the size the shapes below are drawn at
 
 export const DEFAULTS = {
   kind: "shield", // afterburner, magnet, double, jump or shield
-  size: 10, // metres, the height; the whole power-up is scaled to it (the coin: 8 m)
-  // The settings below are in metres at a 10 m height.
-  thickness: 2, // front to back (the magnet 1.3 times it, the arrow's blades 0.8, the afterburner's nozzle a little more)
-  times: true, // the "×" beside the "2"
+  size: 10, // metres: the whole power-up is scaled by size / 10 (about 10 m high; the coin: 8 m)
+  gloss: true, // painted white highlights on the shiny parts
+  lean: 30, // degrees, the afterburner leans over (its flame down and to the side)
 };
 
 const KINDS = ["afterburner", "magnet", "double", "jump", "shield"];
+// Materials that glint (gloss); the flame and the spring do not.
+const SHINY = new Set(["afterburner", "chrome", "magnet", "double", "glyph", "superjump", "shield", "rim"]);
+
+const normalOf = ([a, b, c]) => {
+  const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+  const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+  const l = Math.hypot(...n);
+  return n.map((x) => x / l);
+};
+// The glint: a light up, to the left seen from the camera (+x) and in
+// front, on either face (the power-up spins).
+const GLINT = (() => {
+  const g = [0.45, 0.75, 0.48], l = Math.hypot(...g);
+  return g.map((x) => x / l);
+})();
+
+/**
+ * Every triangle painted with a material (its role, without tone) gets the
+ * tone for where it faces: up → `.light`, towards ±z → the base tone,
+ * sideways or down → `.dark`; shiny materials glint near GLINT.
+ */
+function shade(mesh, gloss) {
+  return new Mesh(mesh.triangles.map(({ p, color }) => {
+    const n = normalOf(p);
+    const glint = GLINT[0] * n[0] + GLINT[1] * n[1] + GLINT[2] * Math.abs(n[2]);
+    let tone;
+    if (gloss && SHINY.has(color) && glint > 0.94) tone = "gloss";
+    else if (n[1] > 0.5) tone = `${color}.light`;
+    else if (n[1] < -0.35) tone = `${color}.dark`;
+    else if (Math.abs(n[2]) > 0.55) tone = color;
+    else tone = `${color}.dark`;
+    return { p, color: tone };
+  }));
+}
 
 /** Points of an arc about [cx, cy], from angle a0 to a1 (degrees), `steps` segments, both ends included. */
 function arc([cx, cy], radius, a0, a1, steps) {
@@ -47,93 +87,124 @@ function arc([cx, cy], radius, a0, a1, steps) {
   });
 }
 
-/** A flat slab: the profile (x, y) pushed over `thickness` along z, centred on z = 0. */
-const slab = (profile, thickness, face, side) => prism(profile, { length: thickness, color: side, ends: face });
+/**
+ * A puffed-up slab: a convex outline (x, y) pushed over `depth` along z,
+ * centred on z = 0, with round bevels front and back (the outline shrunk
+ * about `centre` towards the faces).
+ */
+function puffy(outline, { depth, centre, color, bevel = 0.8 }) {
+  const h = depth / 2;
+  const at = (z, k) => ({
+    z, points: outline.map(([x, y]) => [centre[0] + k * (x - centre[0]), centre[1] + k * (y - centre[1])]),
+  });
+  const k = (f) => 1 - (1 - bevel) * f; // f = 1 at the faces
+  return loft([at(-h, k(1)), at(-h * 0.8, k(0.45)), at(-h * 0.45, k(0.1)), at(h * 0.45, k(0.1)), at(h * 0.8, k(0.45)), at(h, k(1))],
+    { color, back: color, front: color });
+}
+
+/** A tilted copy: a turn about z by `degrees` (+x towards +y). */
+function rotateZ(mesh, degrees) {
+  const a = (degrees * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
+  return mesh.map(([x, y, z]) => [c * x - s * y, s * x + c * y, z]);
+}
 
 /**
- * A nozzle on top, its flame down to a point: flat like the others, in
- * layers standing out of each other on both faces (the flame, its yellow
- * core, the nozzle, its flange).
+ * A stocky nozzle with metal bands over a big round flame, about an axis,
+ * leaning by `lean` degrees.
  */
 function afterburner(p) {
-  const t = p.thickness;
-  // Three tongues down, the middle one longest: fire, not a drop (nor the shield's outline).
-  const flame = [[0, 0], [0.9, 2.3], [2.1, 1.2], [2.5, 3.0], [2.9, 4.8], [2.6, 6.5], [1.8, 7.5],
-    [-1.8, 7.5], [-2.6, 6.5], [-2.9, 4.8], [-2.5, 3.0], [-2.1, 1.2], [-0.9, 2.3]];
-  const centre = [0, 5.6], k = 0.55; // the core: the flame shrunk about this point
-  const core = flame.map(([x, y]) => [centre[0] + k * (x - centre[0]), centre[1] + k * (y - centre[1])]);
-  const nozzle = [[-1.9, 7.3], [1.9, 7.3], [2.6, 9.3], [-2.6, 9.3]];
-  const flange = [[-2.9, 9.2], [2.9, 9.2], [2.9, 10], [-2.9, 10]];
-  return merge(
-    slab(flame, t, "afterburner.flame", "afterburner"),
-    slab(core, t + 0.5, "afterburner.core", "afterburner.flame"),
-    slab(nozzle, t + 0.6, "afterburner", "afterburner.dark"),
-    slab(flange, t + 0.9, "afterburner.dark", "afterburner.dark"),
+  // Radius and height, from the exit's inner edge out: a chrome lip, a
+  // bell narrowing up to a chrome collar, a round cap on top.
+  const nozzle = [[2.0, 5.0], [3.15, 5.0], [3.3, 5.45], [2.95, 5.7], [2.3, 7.0], [1.95, 7.7],
+    [2.45, 7.8], [2.45, 8.45], [2.0, 8.65], [1.3, 9.25], [0, 9.45]];
+  const nozzleBands = ["chrome", "chrome", "chrome", "afterburner", "afterburner", "chrome", "chrome", "chrome", "afterburner", "afterburner"];
+  // The flame, from its tip up into the lip: a long drop, red orange at
+  // the tip, yellow by the nozzle.
+  const flame = [[0, 0], [0.7, 1.1], [1.55, 2.6], [2.25, 3.9], [2.45, 4.9], [2.05, 5.65]];
+  const flameBands = ["blaze", "blaze", "blaze", "flame", "flame"];
+  const body = merge(
+    lathe(nozzle.map(([r, y]) => [r, y + 0.6]), { sides: 12, color: (_, band) => nozzleBands[band] }),
+    lathe(flame, { sides: 12, color: (_, band) => flameBands[band] }),
   );
+  return rotateZ(body, p.lean);
 }
 
-/** A horseshoe magnet opening up: a red U, white poles on top. */
-function magnet(p) {
-  const outer = 4.4, inner = 2, centre = [0, outer], poles = 7.6, top = 10;
-  const t = p.thickness * 1.3; // thicker: a solid block of a magnet, still a red bar edge-on
-  const u = [
-    [-outer, poles],
-    ...arc(centre, outer, 180, 360, 8),
-    [outer, poles],
-    [inner, poles],
-    ...arc(centre, inner, 360, 180, 8),
-    [-inner, poles],
-  ];
-  const pole = (x) => slab([[x - (outer - inner) / 2, poles], [x + (outer - inner) / 2, poles],
-    [x + (outer - inner) / 2, top], [x - (outer - inner) / 2, top]], t, "magnet.pole", "magnet.poleside");
-  const mid = (outer + inner) / 2;
-  return merge(slab(u, t, "magnet", "magnet.side"), pole(-mid), pole(mid));
+/** A horseshoe magnet of round section, opening up, silver poles with a collar. */
+function magnet() {
+  const half = 3.05, r = 1.75, bottom = half + r, poles = 7.4, top = 9.9;
+  const u = [[-half, poles], [-half, bottom], ...arc([0, bottom], half, 180, 360, 10).slice(1, -1), [half, bottom], [half, poles]]
+    .map(([x, y]) => [x, y, 0]);
+  const pole = (x) => tube([[x, poles, 0], [x, poles + 0.35, 0], [x, top - 0.3, 0], [x, top, 0]], {
+    radius: r + 0.12, sides: 12, color: "chrome", up: [0, 0, 1],
+  });
+  return merge(tube(u, { radius: r, sides: 12, color: "magnet", ends: false }), pole(-half), pole(half));
 }
 
-/** A "2", the "×" in the hollow left of its diagonal; mirrored in x, it reads right from -z. */
-function double(p) {
-  const hook = [0, 6.8], outer = 3.2, inner = 1.5, start = -40, end = 165;
+/** The "×2" glyph seen from its reader, centred on x = 0: a × left, a 2 right. */
+function timesTwo() {
+  // The 2: a hook, a diagonal, a thick bar; drawn 6 high, at [1.5, 0].
+  const hook = [1.5, 3.9], outer = 2.1, inner = 0.75;
   const two = [
-    [-3.2, 0], [3.2, 0], [3.2, 1.8], [-0.6, 1.8],
-    ...arc(hook, outer, start, end, 8),
-    ...arc(hook, inner, end, start, 8),
-    [-3.2, 1.8],
-  ];
-  const parts = [slab(two, p.thickness, "double", "double.side")];
-  if (p.times) {
-    // A plus sign of arms 0.7 m wide, 2.4 m across, turned by 45°.
-    const a = 1.2, w = 0.35, c = [-2.2, 4.9];
-    const plus = [[w, w], [a, w], [a, -w], [w, -w], [w, -a], [-w, -a], [-w, -w], [-a, -w], [-a, w], [-w, w], [-w, a], [w, a]];
-    const k = Math.SQRT1_2;
-    const times = plus.map(([x, y]) => [c[0] + k * (x - y), c[1] + k * (x + y)]);
-    parts.push(slab(times, p.thickness * 0.8, "double.mark", "double.side"));
-  }
-  return merge(parts).scale([-1, 1, 1]);
+    [-0.6, 0], [3.6, 0], [3.6, 1.35], [1.15, 1.35],
+    ...arc(hook, outer, -38, 165, 8),
+    ...arc(hook, inner, 165, -38, 6),
+    [-0.6, 1.35],
+  ].map(([x, y]) => [x, y + 0.05]);
+  // The ×: two arms 1.15 wide, 3 across, about [-2.25, 2.5].
+  const a = 1.5, w = 0.58, c = [-2.25, 2.5], k = Math.SQRT1_2;
+  const plus = [[w, w], [a, w], [a, -w], [w, -w], [w, -a], [-w, -a], [-w, -w], [-a, -w], [-a, w], [-w, w], [-w, a], [w, a]];
+  const times = plus.map(([x, y]) => [c[0] + k * (x - y), c[1] + k * (x + y)]);
+  return [two, times];
 }
 
-/** An arrow up, its head light, fins at the foot: two blades crossed at right angles. */
-function jump(p) {
-  const t = p.thickness * 0.8;
-  // A wide head over a long thin shaft, small swept fins at its foot (not a fir tree).
-  const head = [[0, 10], [-3.8, 6.0], [3.8, 6.0]];
-  const body = [[-1.0, 6.0], [-1.0, 2.6], [-2.6, 0.8], [-2.6, 0], [-1.0, 0.9], [1.0, 0.9], [2.6, 0], [2.6, 0.8], [1.0, 2.6], [1.0, 6.0]];
-  const blade = merge(slab(head, t, "superjump.head", "superjump.side"), slab(body, t, "superjump", "superjump.side"));
-  return merge(blade, blade.rotateY(Math.PI / 2));
+/** A puffed-up round violet badge, a thick "×2" in relief on each face. */
+function double() {
+  const radius = 5.3, centre = [0, radius], depth = 2.6;
+  const badge = puffy(arc(centre, radius, 0, 360, 20).slice(0, -1), { depth, centre, color: "double", bevel: 0.8 });
+  // The glyph, 6 m high, centred on the badge; on the front face (-z, the
+  // camera's side) mirrored in x to read right from there; on the back as drawn.
+  const glyphs = timesTwo().map((shape) => shape.map(([x, y]) => [x * 0.95, y * 0.95 + centre[1] - 3.0]));
+  const raised = 0.75, face = depth / 2 - 0.05;
+  const front = glyphs.map((g) => prism(g.map(([x, y]) => [-x, y]), { length: raised, at: [0, 0, -face - raised / 2 + 0.25], color: "glyph" }));
+  const back = glyphs.map((g) => prism(g, { length: raised, at: [0, 0, face + raised / 2 - 0.25], color: "glyph" }));
+  return merge(badge, front, back);
 }
 
-/** A heater shield: a dark rim, a low faceted dome inside it on each face, light and shaded facets in turn. */
-function shield(p) {
-  const outline = [[0, 0], [2.3, 1.3], [3.8, 3.2], [4.5, 5.6], [4.7, 10], [-4.7, 10], [-4.5, 5.6], [-3.8, 3.2], [-2.3, 1.3]];
-  const centre = [0, 6], inset = 0.72, rise = 0.7, h = p.thickness / 2;
-  const dome = new Mesh();
-  const base = outline.map(([x, y]) => [centre[0] + inset * (x - centre[0]), centre[1] + inset * (y - centre[1]), h - 0.01]);
-  const apex = [centre[0], centre[1], h + rise];
-  // The outline runs counter-clockwise seen from +z: (a, b, apex) faces +z.
-  for (let i = 0; i < base.length; i++) {
-    const a = base[i], b = base[(i + 1) % base.length];
-    dome.triangle(a, b, apex, i % 2 ? "shield.shade" : "shield.light");
-  }
-  return merge(slab(outline, p.thickness, "shield", "shield.side"), dome, dome.scale([1, 1, -1]));
+/** A fat rounded arrow up on a thick spring, on a metal base. */
+function jump() {
+  // The base: a short round puck.
+  const base = lathe([[0, 0], [2.4, 0], [2.8, 0.35], [2.8, 0.75], [2.4, 1.0], [0, 1.0]], { sides: 12, color: "chrome" });
+  // The spring: 2.5 turns from the base up to the arrow.
+  const turns = 2.5, steps = 20, coil = 2.25, wire = 0.62, y0 = 1.2, y1 = 4.6;
+  const helix = Array.from({ length: steps + 1 }, (_, i) => {
+    const a = (2 * Math.PI * turns * i) / steps;
+    return [coil * Math.cos(a), y0 + ((y1 - y0) * i) / steps, coil * Math.sin(a)];
+  });
+  const spring = tube(helix, { radius: wire, sides: 6, color: "spring", up: [0, 1, 0] });
+  // The arrow: a short thick shaft and a big rounded head, puffed up.
+  const shaft = puffy([[-1.4, 4.4], [1.4, 4.4], [1.4, 6.6], [-1.4, 6.6]], { depth: 2.4, centre: [0, 5.5], color: "superjump", bevel: 0.75 });
+  const head = puffy([[-3.9, 6.1], [3.9, 6.1], [4.45, 6.55], [0.7, 10.05], [0, 10.35], [-0.7, 10.05], [-4.45, 6.55]],
+    { depth: 2.8, centre: [0, 7.6], color: "superjump", bevel: 0.72 });
+  return merge(base, spring, shaft, head);
+}
+
+/** A domed blue heater shield in a thick light border, a light star in relief. */
+function shield() {
+  const right = [[4.3, 10.2], [4.75, 9.8], [4.85, 7.4], [4.55, 5.2], [3.9, 3.3], [2.8, 1.7], [1.45, 0.6], [0, 0]];
+  // Counter-clockwise from the point: up the right side, along the top, down the left.
+  const ring = [[0, 0], ...[...right].reverse().slice(1), ...right.slice(0, -1).map(([x, y]) => [-x, y])];
+  const centre = [0, 6];
+  const border = puffy(ring, { depth: 3.0, centre, color: "rim", bevel: 0.85 });
+  const field = puffy(ring.map(([x, y]) => [centre[0] + 0.78 * (x - centre[0]), centre[1] + 0.78 * (y - centre[1])]),
+    { depth: 4.0, centre, color: "shield", bevel: 0.7 });
+  // A five-pointed star in relief on each face, in the border's light colour.
+  const star = Array.from({ length: 10 }, (_, k) => {
+    const a = Math.PI / 2 + (k * Math.PI) / 5, r = k % 2 ? 0.85 : 2.0;
+    return [r * Math.cos(a), 6.3 + r * Math.sin(a)];
+  });
+  const face = 2.0 - 0.1, raised = 0.5;
+  const stars = [-1, 1].map((side) => prism(star, { length: raised, at: [0, 0, side * (face + raised / 2 - 0.15)], color: "rim" }));
+  return merge(border, field, stars);
 }
 
 const BUILD = { afterburner, magnet, double, jump, shield };
@@ -142,6 +213,7 @@ const BUILD = { afterburner, magnet, double, jump, shield };
 export function build(params) {
   const p = { ...DEFAULTS, ...params };
   if (!KINDS.includes(p.kind)) throw new Error(`power-up: kind must be one of ${KINDS.join(", ")}, got "${p.kind}"`);
-  if (!(p.thickness > 0.2 && p.thickness < 5)) throw new Error(`power-up: thickness must be between 0.2 and 5, got ${p.thickness}`);
-  return BUILD[p.kind](p).scale(p.size / REFERENCE);
+  if (!(p.lean >= 0 && p.lean <= 60)) throw new Error(`power-up: lean must be between 0 and 60 degrees, got ${p.lean}`);
+  const mesh = shade(BUILD[p.kind](p), p.gloss);
+  return mesh.translate([0, -mesh.bounds().min[1], 0]).scale(p.size / REFERENCE); // resting on y = 0
 }

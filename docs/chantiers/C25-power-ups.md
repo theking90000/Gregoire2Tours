@@ -111,17 +111,24 @@ Validées par l'utilisateur le 2026-12-13.
     (`pickup.halo`), pas une partie de chaque bonus : le jeu fait tourner le bonus
     dedans pendant que l'anneau reste face à la caméra (toujours un cercle entier), et
     un seul modèle sert aux cinq. Les deux se placent par leur centre.
-13. **Formes plates et franches, comme la pièce** (T1, 2026-12-13, *à confirmer par
-    l'utilisateur*) : quatre bonus sont des plaques épaisses (2 à 2,9 m) en couches
-    qui ressortent sur chaque face, le super-saut deux lames croisées (il se lit de
-    tous les côtés en tournant). Postcombustion : tuyère à collerette et **flamme à
-    trois langues** (pas une goutte : elle ressemblait à l'écu), cœur jaune. Score ×2 :
-    un « 2 » avec un petit « × » blanc dans le creux à gauche, dessiné pour se lire
-    à l'endroit depuis l'arrière (la caméra) ; vu de devant, il est à l'envers (une
-    fois par tour). Super-saut : tête large et vert clair, tige fine, petites ailettes
-    (la première version, ailettes larges, faisait sapin). Couleurs : orange, rouge et
-    blanc, violet, vert, bleu, tenues loin de l'or des pièces, du corail et de l'ambre
-    des obstacles et du cyan des flèches d'esquive.
+13. **Style « jouet » brillant** (retouche de style demandée par l'utilisateur le
+    2026-12-13, d'après des icônes de power-ups d'un runner mobile connu : le style
+    seulement, nos objets restent inventés ; *formes à confirmer par l'utilisateur*).
+    Volumes ronds, gonflés et trapus (biseaux, sections rondes), couleurs saturées en
+    trois tons peints selon l'orientation de chaque face (clair dessus, ton de base vers
+    la caméra, plus foncé et chaud sur les côtés et dessous), reflets blancs peints sur
+    les matières brillantes, détails simples (cerclages, lèvre et collerette chromées,
+    étoile en relief). Chaque objet remplit son anneau (≈ 9 à 10,4 m dans un anneau de
+    14 m). Postcombustion : tuyère en cloche orange, lèvre et collerette chromées, capot
+    rond, sous une grosse goutte de flamme jaune vers orange rouge, inclinée de 30°.
+    Aimant : U à section ronde, rouge, pôles chromés un peu plus gros. Score ×2 : badge
+    rond violet gonflé, « ×2 » crème épais en relief sur chaque face, chacun lisible de
+    son côté (pas d'étoile jaune : c'est l'icône du jeu de référence). Super-saut :
+    grosse flèche verte arrondie sur un ressort vert anis à spires épaisses, sur un
+    socle chromé (pas de chaussure). Bouclier : écu bleu bombé dans un épais liseré
+    clair, étoile claire en relief. Couleurs tenues loin de l'or des pièces, du corail
+    et de l'ambre des obstacles et du cyan des flèches d'esquive. (Première version,
+    remplacée : plaques plates découpées, 50 à 132 triangles.)
 
 ## Interfaces
 
@@ -131,26 +138,29 @@ API publiques créées ou modifiées par ce chantier. Tenue à jour au fil des t
   indispensables, sans boîte de collision : le ramassage se fait par un volume, décision
   6) : `pickup.afterburner`, `pickup.magnet`, `pickup.double`, `pickup.super-jump`,
   `pickup.shield` (famille `power-up`, réglage `kind` : `afterburner`, `magnet`,
-  `double`, `jump`, `shield` ; `size` 10 m de haut, `thickness` 2 m, `times` pour le
-  « × »), et `pickup.halo` (famille `power-up-halo` : `size` 14 m, `tube`, `sides`,
+  `double`, `jump`, `shield` ; `size` 10 (échelle), `gloss` pour les reflets, `lean`
+  l'inclinaison de la postcombustion), et `pickup.halo` (famille `power-up-halo` : `size` 14 m, `tube`, `sides`,
   `sparkles`, `sparkleSize`). Tous posés sur y = 0 : **placer bonus et anneau par leur
-  centre** (5 m et 7 m au-dessus de leur base). Faces des plaques vers ±z ; le « 2 »
-  se lit depuis -z (la caméra, derrière l'avion).
+  centre** (≈ 5 m et 7 m au-dessus de leur base). Faces des badges vers ±z ; le « ×2 »
+  est en relief sur chaque face, lisible de son côté.
 
   | Modèle | Triangles | Taille (l × h × p, m) |
   |---|---|---|
-  | `pickup.afterburner` | 120 | 5,8 × 10 × 2,9 |
-  | `pickup.magnet` | 108 | 8,8 × 10 × 2,6 |
-  | `pickup.double` | 132 | 6,5 × 10 × 2,0 |
-  | `pickup.super-jump` | 88 | 7,6 × 10 × 7,6 |
-  | `pickup.shield` | 50 | 9,4 × 10 × 3,4 |
+  | `pickup.afterburner` | 336 | 6,6 × 9,2 × 6,4 |
+  | `pickup.magnet` | 480 | 9,8 × 9,9 × 3,7 |
+  | `pickup.double` | 482 | 10,4 × 10,4 × 3,5 |
+  | `pickup.super-jump` | 472 | 8,7 × 10,3 × 5,7 |
+  | `pickup.shield` | 424 | 9,6 × 10,0 × 4,5 |
   | `pickup.halo` | 256 | 14 × 14 × 0,9 |
 
-- **Palette** (groupe `pickups`, `tools/assets/modeling/palette.mjs`) : `afterburner`,
-  `afterburner.dark`, `afterburner.flame`, `afterburner.core` ; `magnet`,
-  `magnet.side`, `magnet.pole`, `magnet.poleside` ; `double`, `double.side`,
-  `double.mark` ; `superjump`, `superjump.head`, `superjump.side` ; `shield`,
-  `shield.side`, `shield.light`, `shield.shade` ; `halo`, `halo.shade`.
+- **Palette** (groupe `pickups`, `tools/assets/modeling/palette.mjs`) : des matières à
+  trois tons, `<matière>`, `<matière>.light`, `<matière>.dark`, pour `afterburner`,
+  `chrome`, `flame`, `blaze`, `magnet`, `double`, `glyph`, `superjump`, `spring`,
+  `shield`, `rim` ; `gloss` (reflets) ; `halo`, `halo.shade` (anneau). La famille peint
+  chaque face avec une matière, puis `shade()` choisit le ton selon son orientation.
+- **Bibliothèque** : nouvelle forme `tube(path, { radius, sides, color, ends, up })`
+  (`tools/assets/modeling/shapes.mjs`, avec ses tests) : une barre ronde le long d'un
+  chemin de points (aimant, ressort).
 - **Vue couloirs** (`tools/gallery/lanes.js`) : cases « Bonus » et « Anneau lumineux »,
   bouton « Vue des bonus » (`#powerups`), `?fold` replie le panneau (captures) ; les
   cinq à la hauteur de roulage, avant le premier obstacle, une pièce à côté de la
@@ -236,3 +246,17 @@ troisième, neuf, pour T7.
   l'envers depuis la caméra s'il n'est pas retourné en x. Le blanc de l'anneau paraît
   gris à l'ombre : la lueur de T4 devrait le relever. **Reste** : ⏸ validation des
   modèles par l'utilisateur (formes, couleurs, anneau, taille), puis T2.
+- 2026-12-13 — **T1, retouche de style demandée par l'utilisateur** (icônes de jeu
+  mobile, cartoon, épais et joyeux ; le style d'un runner connu, pas ses objets). Les
+  cinq bonus sont refaits avec les mêmes identifiants (décision 13 mise à jour) :
+  volumes ronds et gonflés, trois tons par matière selon l'orientation des faces,
+  reflets peints, cerclages chromés ; 336 à 482 triangles (≈ 50 à 130 avant), chacun
+  remplit son anneau (le « 2 » et la flèche étaient trop petits). Nouvelle forme
+  `tube` dans la bibliothèque (avec tests). Palette des bonus refaite (matières à trois
+  tons). Anneau inchangé. Captures refaites aux mêmes chemins, plus une vue rapprochée
+  tournée de 40° (`lanes-powerups-turned.png`). **Pièges** : un tube ou un tour qui
+  n'est pas incliné ne montre pas sa rotation ; une tuyère en tonneau ressemblait à un
+  gland, d'où la cloche et la flamme en goutte allongée ; la flamme peinte dans un seul
+  jaune paraissait orange sur ses flancs (ton foncé), d'où un `flame.dark` jaune chaud.
+  La postcombustion reste le bonus le moins évident de loin. **Reste** : ⏸ validation
+  des modèles par l'utilisateur, puis T2.

@@ -16,6 +16,7 @@
  *   beam([0, 0, 0], [4, 10, 0], { width: 0.2, color: "metal" })  // a bar between two points: lattices, cables, guy wires
  *   lathe([[0, 0], [3, 2], [4, 6], [0, 9]], { sides: 12 })  // a profile [radius, y] turned about y: balloons, tanks, tree crowns
  *   loft([{ z: 0, points: hexagon }, { z: 6, points: [[0, 0], [0, 0], …] }])  // sections along z: fuselages, a pointed nose
+ *   tube([[0, 0, 0], [0, 4, 0], [3, 7, 0]], { radius: 0.5, sides: 8 })  // a round bar along a path: magnets, springs, pipes
  */
 import { Mesh, merge } from "./mesh.mjs";
 
@@ -238,3 +239,56 @@ export function loft(sections, { color = "metal", back = false, front = false } 
   cap(rings[rings.length - 1], 1, front);
   return mesh;
 }
+
+/**
+ * A round bar of `radius` (`sides` flat faces around) along a path of
+ * points [x, y, z] (at least 2, no two in a row the same): bent bars,
+ * horseshoe magnets, springs, pipes. The section stays square to the path
+ * and turns as little as possible along it; `up` only sets where its first
+ * corner starts. `color` is a role, or a function (side, segment) → role
+ * (side 0 … sides - 1 around, segment 0 … points - 2 along); `ends` paints
+ * the two end caps (default: the first segment's colour), or leaves them
+ * open with `false`.
+ */
+export function tube(path, { radius, sides = 8, color = "metal", ends, up = [0, 0, 1] } = {}) {
+  if (path.length < 2) throw new Error(`tube: a path needs at least 2 points, got ${path.length}`);
+  if (!(radius > 0)) throw new Error(`tube: radius must be > 0, got ${radius}`);
+  if (!(sides >= 3)) throw new Error(`tube: needs at least 3 sides, got ${sides}`);
+  const d = (a, b) => [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+  for (let i = 1; i < path.length; i++)
+    if (Math.hypot(...d(path[i - 1], path[i])) < 1e-9) throw new Error(`tube: points ${i - 1} and ${i} are the same`);
+  const n = path.length;
+  const tangents = path.map((_, i) => norm(d(path[Math.max(i - 1, 0)], path[Math.min(i + 1, n - 1)])));
+  // A first side direction square to the path, then carried along it.
+  const t0 = tangents[0];
+  let side = crossV(t0, up);
+  if (Math.hypot(...side) < 1e-6) side = crossV(t0, Math.abs(t0[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0]);
+  side = norm(side);
+  const rings = path.map((p, i) => {
+    const t = tangents[i];
+    const k = dot3(side, t);
+    side = norm([side[0] - k * t[0], side[1] - k * t[1], side[2] - k * t[2]]);
+    const other = crossV(t, side);
+    return Array.from({ length: sides }, (_, j) => {
+      const a = (2 * Math.PI * j) / sides, c = radius * Math.cos(a), s = radius * Math.sin(a);
+      return [p[0] + c * side[0] + s * other[0], p[1] + c * side[1] + s * other[1], p[2] + c * side[2] + s * other[2]];
+    });
+  });
+  const paint = typeof color === "function" ? color : () => color;
+  if (ends === undefined) ends = paint(0, 0); // the caps: the first segment's colour
+  const mesh = new Mesh();
+  for (let i = 0; i + 1 < n; i++)
+    for (let j = 0; j < sides; j++) {
+      const l = (j + 1) % sides;
+      mesh.quad(rings[i][j], rings[i][l], rings[i + 1][l], rings[i + 1][j], paint(j, i));
+    }
+  if (ends)
+    for (let j = 0; j < sides; j++) {
+      const l = (j + 1) % sides;
+      mesh.triangle(path[0], rings[0][l], rings[0][j], ends);
+      mesh.triangle(path[n - 1], rings[n - 1][j], rings[n - 1][l], ends);
+    }
+  return mesh;
+}
+
+const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
