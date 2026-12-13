@@ -660,3 +660,6 @@ de nature (règle de pilotage).
   retard) : elle arrive en douceur, sans plonger. Pic de vitesse, durée (1,2 s) et
   cadrage inchangés. Maquette : `bezier()` dans `interface.js` (même courbe que
   `anim::CubicBezier`).
+- 2026-12-13 — L'utilisateur valide le décollage après quatre réglages (départ presque
+  lancé, pic à 330 m/s puis freinage, montée de 110 m en ≈ 1 s arrondie en haut, nez
+  qui suit la pente sans piquer). T4 commence.
