@@ -47,7 +47,7 @@ export const MENU_STYLE = {
     shift: 0.35, // em: the second line to the right
     lineGap: 0.86, // em between the two baselines
     accent: { text: "2", scale: 1.18, top: "#9BE8FF", bottom: "#2E8CFF" },
-    // A ribbon under it: the biome of the next game (« Les cimes »).
+    // A ribbon under it: « C++ Édition » (asked by the user).
     ribbon: { height: 30, padding: 26, size: 20, top: "#47AEFF", bottom: "#1F6FE5", outline: { color: "#24124F", width: 2 } },
   },
 

@@ -222,7 +222,7 @@ function drawLogo(kit, cx, top, size, alpha) {
   return base2 + (M.title.relief + M.title.outline.width) * size;
 }
 
-/** The ribbon under the logo: the biome of the next game. */
+/** The ribbon under the logo (« C++ Édition »). */
 function drawRibbon(kit, cx, top, text, alpha) {
   const R = M.logo.ribbon, s = kit.scale;
   const size = R.size * s, rh = R.height * s, rw = kit.measure(text, size) + 2 * R.padding * s;
@@ -283,7 +283,7 @@ const titleRow = (future) => [
  * shifted). `look`: { bar, logo, tap, row } presences; `values`: { best,
  * coins }; `tap`: an extra scale on « Touchez pour jouer » (its press).
  */
-export function drawTitle(kit, look, held, { values, future, now, biome, tap = 1 }) {
+export function drawTitle(kit, look, held, { values, future, now, ribbon, tap = 1 }) {
   const { area, m, scale } = kit;
   const cx = kit.wide ? area.left + (area.right - area.left) * 0.28 : kit.centreX;
   const columnW = kit.wide ? (area.right - area.left) * 0.5 : area.right - area.left - 2 * m;
@@ -307,7 +307,7 @@ export function drawTitle(kit, look, held, { values, future, now, biome, tap = 1
   const room = kit.wide ? tapCy - T.size * scale - top - ribbonH : (area.bottom - area.top) * 0.3;
   const logo = logoFit(kit, (kit.wide ? L.landscapeSize : L.size) * scale, columnW * 0.94, room); // 0.94: the tilt widens it
   const bottom = drawLogo(kit, cx, top, logo.size, ll.alpha);
-  drawRibbon(kit, cx, bottom + 10 * scale, biome, ll.alpha);
+  drawRibbon(kit, cx, bottom + 10 * scale, ribbon, ll.alpha);
   return out;
 }
 

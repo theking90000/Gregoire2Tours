@@ -205,15 +205,17 @@ function drawHud(batch, font, { w, h, safe }, now, values = state, look = SHOWN)
 const GO = {
   idle: 1.0, // the title shown before the mock-up's finger taps the screen (s)
   press: 0.12, // the finger down: everything starts when it lifts
-  takeoff: 1.15, // the take-off phase (decisions 2, 15): the player flies when it ends
-  liftOff: 0.5, // the wheels leave the runway
-  climb: { duration: 0.65, ease: "sine-in-out" }, // from the lift-off up to the riding height
-  pitch: { angle: 14, from: 0.3, ease: "sine-out" }, // the nose comes up from 0.3 s, back to level as the climb ends (degrees)
-  speed: 150, // m/s at the end of the take-off: FlightSettings::start_speed; from 0 on the runway
+  takeoff: 1.5, // the take-off phase (decisions 2, 15): the player flies when it ends
+  accel: 0.6, // from 0 to `speed` on the runway, at a steady rate (s): about 45 m rolled
+  liftOff: 0.55, // the wheels leave the runway, about 38 m from the start
+  climb: { duration: 0.95, ease: "sine-in-out" }, // from the lift-off up to the riding height: the take-off's end
+  pitch: { angle: 18, from: 0.3, ease: "sine-out" }, // the nose comes up from 0.3 s, back to level as the climb ends (degrees)
+  speed: 150, // m/s once rolled: FlightSettings::start_speed
   // Presentation → race camera from the lift of the finger, in place as the wheels leave.
-  // lag: the race camera follows the plane's height that late (s); follow: and only that share of the
-  // way down to the runway, the rest at the flight's height.
-  camera: { duration: 0.55, ease: "sine-in-out", lag: 0.15, follow: 0.5 },
+  // lag: the race camera follows the plane's height that late (s); hold: and stays up at the flight's
+  // height by this share of the plane's drop to the runway (portrait, landscape: the flatter picture
+  // must keep the plane in it), so that the plane climbs in the picture.
+  camera: { duration: 0.55, ease: "sine-in-out", lag: 0.2, hold: [0.3, 0.1] },
   hud: 0.5, // the HUD drops in this long after the release: at the lift-off, when the player gets the plane
   rest: 1.8, // flight shown after the take-off before the loop starts again
   pauseIdle: 0.8, // the pause menu shown before the finger presses « Reprendre »
@@ -221,14 +223,16 @@ const GO = {
 };
 /** The title screen's top bar: the saved best score and coins of C14 (mock-up values). */
 const SAMPLE = { best: 12480, coins: 2350 };
-const BIOME = "Les cimes"; // the ribbon under the logo: the biome of the next game
+const RIBBON = "C++ Édition"; // the ribbon under the logo, asked by the user (a fixed text)
 
 /**
  * A stand-in for the runway of the peaks (C13 T3 models it): a grey block
- * on a summit under the middle lane, its top well under the flight floor
- * (decision 14), so that the plane climbs clearly to its riding height.
+ * on a summit under the middle lane, its top far under the flight floor
+ * (decision 14), so that the plane climbs long and clearly to its riding
+ * height; short (180 m): the plane only rolls about 40 m on it before it
+ * lifts off.
  */
-const RUNWAY = { top: -30, from: -1080, to: -560, width: 60, start: -980 };
+const RUNWAY = { top: -100, from: -1020, to: -840, width: 60, start: -980, clearing: 160 };
 const WHEELS = 8; // the plane's centre over its wheels (riding at 18 m: wheels about 10 m up)
 
 const renderer = new THREE.WebGLRenderer({ canvas: $("#view"), antialias: true });
@@ -273,7 +277,10 @@ function layoutWorld() {
   const tower = place("tower.obstacle", [laneX(LANES, 2), -CIMES.cut, 0], { seed: 3 });
   if (tower) tower.position.z = 380 + new THREE.Box3().setFromObject(tower).getSize(new THREE.Vector3()).z / 2;
   place("obstacle.mast", [laneX(LANES, 1), -CIMES.cut, 680], { seed: 1 });
-  decor(occupied, RUNWAY.from - 300, 2400, (id, at, options) => place(id, at, options));
+  // No decor tower round the runway: it stands alone on its summit, in the open, so that the title's
+  // camera sees it and the climb shows (T3: the same clearing in the game's world).
+  const clearing = (x, z) => z > RUNWAY.from - RUNWAY.clearing && z < RUNWAY.to + RUNWAY.clearing && Math.abs(x) < 2.5 * RUNWAY.clearing;
+  decor(occupied, RUNWAY.from - 300, 2400, (id, at, options) => clearing(at[0], at[2]) || place(id, at, options));
 
   // The runway's stand-in: a block from the fog up, a pale line down its middle.
   const length = RUNWAY.to - RUNWAY.from, height = CIMES.cut + RUNWAY.top;
@@ -300,8 +307,9 @@ function layoutWorld() {
   if (plane) {
     const box = new THREE.Box3().setFromObject(plane);
     plane.userData.centre = (box.min.y + box.max.y) / 2;
+    plane.traverse((object) => (object.userData.clear = true)); // the plane stays clear of the height fog, even low on its runway
   }
-  world.traverse((object) => object.isMesh && addHeightFog(object.material));
+  world.traverse((object) => object.isMesh && !object.userData.clear && addHeightFog(object.material));
 }
 
 /** A vertical gradient for the sky: zenith at the top, horizon low, the sea of mist under it. */
@@ -341,8 +349,8 @@ async function applyAmbiance(name) {
  * off. { x, z, y (its centre), pitch (radians, nose up) }.
  */
 function takeoff(u) {
-  const T = GO.takeoff, v = GO.speed, k = Math.max(0, u), P = GO.pitch, C = GO.climb;
-  const z = RUNWAY.start + (k < T ? (v * k * k) / (2 * T) : (v * T) / 2 + v * (k - T));
+  const v = GO.speed, k = Math.max(0, u), P = GO.pitch, C = GO.climb;
+  const a = GO.accel, z = RUNWAY.start + (k < a ? (v * k * k) / (2 * a) : (v * a) / 2 + v * (k - a));
   const parked = RUNWAY.top + WHEELS;
   const climb = ease(C.ease, (k - GO.liftOff) / C.duration);
   const up = ease(P.ease, (k - P.from) / (GO.liftOff - P.from));
@@ -420,15 +428,16 @@ const NOTES = {
   hud: "Le HUD de C12. Son bouton pause ouvre le menu pause de C13 ; « Pause simple (C12) » montre l'ancienne pause.",
   title: "Toucher n'importe où hors des boutons lance la partie (Espace ou Entrée aussi). La barre du haut (réglages, " +
     "meilleur score, pièces et « + ») et les boutons « Missions », « Hangar » sont des maquettes : ils viendront avec " +
-    "C14, C15, C17. L'avion attend au début de la piste (bloc gris provisoire, 30 m sous le plancher de vol ; la vraie " +
+    "C14, C15, C17. L'avion attend au début de la piste (bloc gris provisoire, courte, 100 m sous le plancher de vol, sans décor autour ; la vraie " +
     "piste en T3). Caméra de présentation de trois quarts avant, qui oscille lentement ; en paysage, l'avion à droite " +
     "du menu.",
   go: "Le doigt touche (0,12 s, « Touchez pour jouer » grossit) puis se lève : tout part en 0,18 s (cubic-in, jeté hors " +
-    "de l'écran) ; l'avion accélère de 0 à 150 m/s, lève le nez dès 0,3 s, quitte la piste à 0,5 s, monte de 40 m en " +
-    "0,65 s (sine-in-out) et se remet à plat : 1,15 s en tout. La caméra passe de la présentation à la course en " +
-    "0,55 s (sine-in-out, en tournant autour de l'avion), en place au décollage, puis suit la montée avec 0,15 s de " +
-    "retard ; le HUD tombe du haut au décollage (0,25 s, back-out). Après « Rejouer » (pause, fin de partie), on " +
-    "repart de la piste sans le titre, le monde suivant apparaît sous le voile.",
+    "de l'écran) ; l'avion accélère de 0 à 150 m/s en 0,6 s, lève le nez dès 0,3 s (18°), quitte la piste à 0,55 s " +
+    "(après ~38 m de roulage), monte de 110 m en 0,95 s (sine-in-out) et se remet à plat : 1,5 s en tout. La caméra " +
+    "passe de la présentation à la course en 0,55 s (sine-in-out, en tournant autour de l'avion), puis suit la montée " +
+    "avec 0,2 s de retard, un peu au-dessus : l'avion monte dans l'image. Le HUD tombe du haut au décollage (0,25 s, " +
+    "back-out). Après « Rejouer » (pause, fin de partie), on repart de la piste sans le titre, le monde suivant " +
+    "apparaît sous le voile.",
   pause: "Voile, titre « Pause », rangée de boutons carrés (« Reprendre » en grand) au-dessus de l'avion, qui reste " +
     "visible ; arrivée en 0,3 s (back-out). Espace ou Entrée = « Reprendre » ; Échap ou P aussi.",
   countdown: "« Reprendre » tenu puis relâché : le menu part (0,18 s, le voile reste), puis 3, 2, 1, « Go ! » (0,375 s " +
@@ -492,7 +501,7 @@ function compose(now) {
     const H = MENU_STYLE.transition.hud, u = (t - at) / H.duration;
     return u < 0 ? { alpha: 0, dy: 0 } : { alpha: Math.min(1, u * 3), dy: -(1 - ease(H.ease, u)) * 70 * scale };
   };
-  const titleOptions = (tap = 1) => ({ values: SAMPLE, future: state.future, now, biome: BIOME, tap });
+  const titleOptions = (tap = 1) => ({ values: SAMPLE, future: state.future, now, ribbon: RIBBON, tap });
   const view = {
     pose: flying(0),
     rig: (aspect) => [raceRig(aspect)],
@@ -533,10 +542,10 @@ function compose(now) {
     // The race camera's height: half-way between the plane's (a little late) and the flight's, so
     // the plane rolls low on the screen and climbs into its place.
     const late = takeoff(u - GO.camera.lag).y;
-    const lag = view.pose.y - (late + GO.camera.follow * (LANES.groundHeight - late));
+    const lag = (aspect) => view.pose.y - (late + GO.camera.hold[aspect < 1 ? 0 : 1] * (LANES.groundHeight - late));
     view.rig = from === "title"
-      ? (aspect) => [presentationRig(aspect, now), raceRig(aspect, lag), ease(GO.camera.ease, u / GO.camera.duration)]
-      : (aspect) => [raceRig(aspect, lag)];
+      ? (aspect) => [presentationRig(aspect, now), raceRig(aspect, lag(aspect)), ease(GO.camera.ease, u / GO.camera.duration)]
+      : (aspect) => [raceRig(aspect, lag(aspect))];
     const score = Math.max(0, view.pose.z - RUNWAY.start) * 0.1;
     view.hud = { values: { score, multiplier: 1, coins: 0 }, look: hudFrom(release + GO.hud) };
     view.draw = (kit) => {

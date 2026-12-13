@@ -102,23 +102,29 @@ Revus le 2026-12-13 après le premier retour de l'utilisateur (« l'interface et
 ne vont pas ») : style inspiré de l'écran titre d'un runner mobile, « avec moins de
 slop », et départ rapide où l'avion décolle vraiment.
 
-14. **Piste provisoire** : en attendant le modèle de T3, un bloc gris sous le couloir du
-    milieu, son dessus **30 m** sous le plancher de vol (au lieu de 12) : l'avion y
-    attend roues posées (centre 8 m au-dessus des roues) et monte nettement de 40 m
-    jusqu'à sa hauteur de vol. Valeur à reprendre pour la vraie piste en T3 (à
+14. **Piste provisoire** (revue le 2026-12-13, deuxième retour) : en attendant le modèle
+    de T3, un bloc gris sous le couloir du milieu, **courte (180 m, 60 m de large)** et
+    **très basse : son dessus 100 m sous le plancher de vol** ; l'avion y attend roues
+    posées (centre 8 m au-dessus des roues), 40 m après le début, et quitte le sol
+    après ~38 m de roulage (~100 m de marge avant le bout). Elle se dresse seule : pas
+    de tour de décor à moins de 160 m d'elle (ni dans les couloirs ni sur les côtés),
+    pour que le titre la montre et que la montée se lise ; en T3 le monde devra garder
+    ce dégagement. L'avion n'est pas pris dans le brouillard en hauteur, même bas (à
     confirmer).
-15. **Décollage de 1,15 s** (au lieu de 1,5 s ; réglage `GO.takeoff`), toute la phase
-    `TakingOff` : roulage de 0 à 150 m/s (`FlightSettings::start_speed`), nez levé dès
-    0,3 s (jusqu'à 14°, `sine-out`), roues en l'air à 0,5 s, montée de 0,65 s
-    (`sine-in-out`), retour à plat à la fin ; le joueur a la main à la fin de la phase
-    (à confirmer : la décision 2 la donnait « dès que l'avion quitte le sol »).
+15. **Décollage de 1,5 s** (réglage `GO.takeoff`), toute la phase `TakingOff` :
+    accélération de 0 à 150 m/s (`FlightSettings::start_speed`) en 0,6 s, nez levé dès
+    0,3 s (jusqu'à 18°, `sine-out`), roues en l'air à 0,55 s, **montée de 110 m en
+    0,95 s** (`sine-in-out`), retour à plat à la fin ; le joueur a la main à la fin de
+    la phase (à confirmer : la décision 2 la donnait « dès que l'avion quitte le sol »).
 16. **Caméras** : au titre, trois quarts avant qui oscille lentement (±18° en 40 s) ; en
     paysage l'image est décalée pour mettre l'avion à droite du menu. Au départ, une
     seule courbe (0,55 s, `sine-in-out`) qui tourne autour de l'avion jusqu'à la caméra
     de course, en place au décollage ; la visée ne quitte l'avion qu'à la fin (blend⁴).
-    Pendant la montée, la caméra de course suit la hauteur de l'avion avec 0,15 s de
-    retard et à moitié seulement : l'avion roule bas dans l'image et monte à sa place
-    (à confirmer ; en T4, le ressort de la caméra de course).
+    Pendant la montée, la caméra de course suit la hauteur de l'avion avec 0,2 s de
+    retard et reste plus haut d'une part de sa descente vers la piste (30 % en
+    portrait, 10 % en paysage, où l'image plus plate doit garder l'avion) : l'avion
+    roule bas dans l'image et y monte à sa place (à confirmer ; en T4, le ressort de
+    la caméra de course).
 17. **« Rejouer »** (pause, fin de partie) : le menu part et le monde de la partie
     suivante apparaît sous le voile, qui se lève ; caméra de course d'emblée (à
     confirmer).
@@ -128,7 +134,7 @@ slop », et départ rapide où l'avion décolle vraiment.
 19. **Style** (demande de l'utilisateur, à confirmer sur la maquette) : titres et logo en
     dégradé jaune → orange, gros contour violet très foncé, copie sombre décalée
     dessous (relief), inclinés de 4° ; logo sur deux lignes (« Grégoire » / « 2Tours »
-    décalée, « 2 » plus gros en dégradé bleu), ruban « Les cimes » (le biome) dessous ;
+    décalée, « 2 » plus gros en dégradé bleu), ruban « C++ Édition » dessous (texte fixe, demande de l'utilisateur) ;
     gros boutons carrés colorés (vert, bleu, violet) au bord clair, reflet, icône
     sombre dessinée par le shader, libellé jaune à contour qui déborde du bas ; écrans
     pause et fin de partie sans grand panneau (titre, rangée de boutons ; en fin de
@@ -180,7 +186,8 @@ rejouer / menu ; touches de la décision 10.
 - `tools/gallery/interface.js` : `compose(now)` (pose de l'avion, caméras, HUD, menus de
   l'écran courant) ; `GO` (durées du départ et de la reprise : pas des valeurs de
   charte, elles iront dans les réglages des règles et des caméras), `SAMPLE` (valeurs
-  de C14 pour la barre du haut), `RUNWAY` (la piste provisoire), `takeoff(u)`,
+  de C14 pour la barre du haut), `RIBBON` (« C++ Édition »), `RUNWAY` (la piste
+  provisoire : `top` -100, `from` / `to` 180 m, `clearing` 160 m sans décor), `takeoff(u)`,
   `presentationRig`, `raceRig(aspect, lag)`, `setCamera` (avec décalage de l'image).
 - `tools/ui/menu-style.mjs` : **`MENU_STYLE`**, la charte des menus (données
   commentées), à part d'`UI_STYLE` : `style-cpp.test.mjs` exige qu'`UI_STYLE` soit
@@ -200,8 +207,9 @@ rejouer / menu ; touches de la décision 10.
   que `parse_ease`) ; `tests/ease.test.mjs` vérifie les noms dans `engine/anim`.
 - **Départ** (`GO`) : le doigt touche 0,12 s (« Touchez pour jouer » grossit), au lever
   tout est jeté hors de l'écran en 0,18 s (`cubic-in`, sans fondu : logo et barre vers
-  le haut, rangée et texte vers le bas) ; caméra en 0,55 s (`sine-in-out`) ; décollage
-  de 1,15 s (décision 15) ; le HUD tombe du haut au décollage (0,5 s après le lever,
+  le haut, rangée et texte vers le bas) ; caméra en 0,55 s (`sine-in-out`), puis
+  suivi de la montée avec 0,2 s de retard (`GO.camera.lag`, `hold`) ; décollage de
+  1,5 s (décision 15 : `accel` 0,6, `liftOff` 0,55, `climb` 0,95 s, `pitch` 18°) ; le HUD tombe du haut au décollage (0,5 s après le lever,
   0,25 s `back-out`). **Reprise** : « Reprendre » tenu 0,12 s, le menu part (0,18 s,
   le voile reste), 3-2-1-« Go ! » en 1,5 s, voile levé en `sine-in-out`.
 
@@ -291,3 +299,11 @@ de nature (règle de pilotage).
   exactement la hauteur de l'avion cache la montée (elle suit à moitié, en retard) ;
   le contour et l'ombre d'un glyphe sont limités par la marge de l'atlas (0,16 em) :
   le relief du logo est une seconde copie du texte, pas une ombre.
+- 2026-12-13 — **T1, deuxième retour** : ruban « C++ Édition » (« + » et « É » sont
+  dans l'atlas) ; piste provisoire courte (180 m) et bien plus basse (100 m sous le
+  plancher de vol), seule sur son sommet (pas de décor à moins de 160 m) ; décollage
+  de 1,5 s avec une montée de 110 m en 0,95 s, que la caméra suit en retard et en
+  partie pour qu'elle se voie. Pièges : à 100 m sous le plancher, la piste est au
+  milieu des tours de décor (d'où le dégagement) et dans le brouillard en hauteur
+  (l'avion en est exclu) ; en paysage la caméra de course doit suivre l'avion de plus
+  près, sinon il sort par le bas de l'image pendant le roulage.
