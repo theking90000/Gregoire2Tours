@@ -8,9 +8,11 @@ section « Interfaces » ; les décisions (et leurs raisons), dans la même fich
 
 ## 1. En bref
 
-- **Une seule source** : `tools/ui/style.mjs` (`UI_STYLE`). Toute couleur, taille,
-  marge ou durée de l'interface y est écrite, commentée. Le jeu en lit une copie,
-  `view::kUiStyle` (`game/view/include/g2t/view/ui_style.hpp`). On **n'écrit pas** une
+- **Une seule source** : `tools/ui/style.mjs` (`UI_STYLE`), et pour ce que les menus
+  ajoutent `tools/ui/menu-style.mjs` (`MENU_STYLE`, C13). Toute couleur, taille,
+  marge ou durée de l'interface y est écrite, commentée. Le jeu en lit des copies,
+  `view::kUiStyle` (`game/view/include/g2t/view/ui_style.hpp`) et `view::kMenuStyle`
+  (`menu_style.hpp`). On **n'écrit pas** une
   couleur ou une taille en dur dans le code d'un écran : on l'ajoute à la charte.
 - **On essaie dans la galerie** (`just gallery`, page « Interface ») avant le jeu.
 - **Rien n'est une image** : texte SDF et formes dessinées par le shader. Tout est net
@@ -93,8 +95,11 @@ l'enlever.
   toucher déborde de 6 (`HudTuning::touch_slop`).
 - **Bouton tenu** : il s'enfonce d'une demi-ombre et perd son ombre (`Buttons::held`).
 - **Icônes** : dessinées par le shader, jamais en image : étoile (`Batch::star`),
-  pièce (`Batch::coin`), barres de pause (deux boîtes). Une nouvelle icône simple
-  s'ajoute au shader `shaders/ui.glsl` (et à la maquette `ui-batch.js`).
+  pièce (`Batch::coin`), barres de pause (deux boîtes), et celles des menus
+  (`Batch::icon`, `ui::Icon` : roue dentée, coupe, « + », drapeau, avion, liste,
+  lecture, rejouer, maison, retour, ruban ; C13). Une nouvelle icône simple
+  s'ajoute au shader `shaders/ui.glsl` (`icon_distance`) et à la maquette
+  `ui-batch.js` (`ICONS`), au même numéro.
 
 ### Texte
 
@@ -137,7 +142,7 @@ Tout est dans `engine/ui` (`g2t::ui`), générique ; ce qui est propre au jeu va
 exactement ce qui suit.
 
 1. **Le lot et le rendu** existent déjà dans l'app : un `ui::Renderer` (créé à
-   l'arrivée de la police) et la police. Un écran possède son `ui::Batch` (512 quads,
+   l'arrivée de la police) et la police. Un écran possède son `ui::Batch` (1024 quads,
    `dropped()` compte le dépassement) et ses `ui::Buttons` (16 zones).
 2. **L'écran** : `ui::Screen::of(platform::framebuffer_size(), platform::pixel_scale(),
    platform::safe_rect(), view::kUiStyle.scale)` donne la taille en points, la zone
@@ -154,9 +159,12 @@ exactement ce qui suit.
                                                 ui::Digits::Proportional));
    renderer.draw(batch, screen.size);                 // dans la passe, après la scène
    ```
-   `pill`, `text_style`, `outline`, `shadow` traduisent la charte en styles du lot ; ils
-   sont aujourd'hui privés à `hud.cpp` : **les sortir dans un en-tête de `game/view`**
-   pour les partager, plutôt que de les recopier.
+   `pill`, `text_style`, `outline`, `shadow` traduisent la charte en styles du lot ;
+   avec ceux des menus (`title_style` et `relief_style`, `panel`, `veil`, `button` et
+   `button_sink`), ce sont les **briques** de `g2t/view/ui_bricks.hpp` (C13), partagées
+   par le HUD et les menus : s'en servir plutôt que de recopier une couleur. Un titre
+   incliné se dessine dans `batch.rotated(radians(kMenuStyle.title.tilt), centre, …)` ;
+   un élément qui apparaît s'estompe avec `ui::faded(style, alpha)`.
 5. **Rendre touchable** : à chaque mise en page, `buttons.clear()` puis
    `buttons.add(id, screen.normalized(inflated(zone, 6 × échelle)))`. À l'image
    suivante, **chaque événement passe d'abord par les boutons** :
@@ -178,8 +186,9 @@ exactement ce qui suit.
    doit dessiner la nouveauté, l'ajouter dans `tools/gallery/interface.js`.
 3. **Puis `game/view/include/g2t/view/ui_style.hpp`** : le même arbre, en snake_case,
    couleurs `0xRRGGBB`, nombres en `f32` (`minWidth` → `min_width`).
-4. **`just test`** : `tools/ui/tests/style-cpp.test.mjs` compare les deux et échoue à
-   la moindre différence, `style.test.mjs` vérifie couleurs, opacités et police.
+4. **`just test`** : `tools/ui/tests/style-cpp.test.mjs` compare les deux (et
+   `MENU_STYLE` avec `kMenuStyle`, dont les courbes sont des `anim::Ease` :
+   `"back-out"` s'écrit `anim::Ease::BackOut`) et échoue à la moindre différence, `style.test.mjs` vérifie couleurs, opacités et police.
 
 Un réglage qui n'est pas visuel (vitesse du défilement, marge de toucher) va dans un
 réglage du code (`HudTuning`), pas dans la charte.

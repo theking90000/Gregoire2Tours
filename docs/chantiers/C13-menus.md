@@ -156,6 +156,22 @@ slop », et départ rapide où l'avion décolle vraiment.
     défile seule si elle ne tient pas, à la molette ou au doigt, en s'effaçant sur ses
     bords (à confirmer).
 
+### Choix de T2, à confirmer par l'utilisateur
+
+22. **Touches et touchers par écran** (décision 10 précisée) : au titre, un swipe ou une
+    flèche lancent aussi la partie (« toucher n'importe où », décision 20), sans
+    déplacer l'avion ; en fin de partie, **Échap = « Menu »** (retour au titre) ; en
+    pause, **P reprend** comme Échap, Espace et Entrée (comme en C12) ; une perte du
+    focus ne reprend jamais. La pause est possible pendant le décollage (T3) et y
+    ramène.
+23. **En attendant les écrans** (T4, T5), le jeu se joue comme avant, à trois
+    différences près : « Rejouer » (toucher, Espace, Entrée en fin de partie) relance
+    **directement** une partie (décision 8 ; avant, un toucher ramenait l'avion à
+    l'arrêt, un second le lançait) ; Échap en fin de partie ramène l'avion à l'arrêt,
+    sous le futur titre ; au départ, une flèche lance la partie sans déplacer l'avion.
+    Le compte à rebours est coupé (`FlowSettings::countdown = 0`) et la pause reste
+    celle de C12 (« Touchez pour reprendre ») jusqu'à T5.
+
 ## Interfaces
 
 ### Maquettes des écrans (T1)
@@ -215,6 +231,84 @@ rejouer / menu ; touches de la décision 10.
   0,25 s `back-out`). **Reprise** : « Reprendre » tenu 0,12 s, le menu part (0,18 s,
   le voile reste), 3-2-1-« Go ! » en 1,5 s, voile levé en `sine-in-out`.
 
+### Briques et enchaînement (T2)
+
+- **Charte des menus en C++** (`g2t/view/menu_style.hpp`) : `view::kMenuStyle`, copie
+  membre à membre de `MENU_STYLE` (snake_case, couleurs `0xRRGGBB`, courbes en
+  `anim::Ease` : `"back-out"` s'écrit `anim::Ease::BackOut`). `style-cpp.test.mjs`
+  compare désormais les deux chartes à leurs copies (le lecteur d'initialiseur lit les
+  `anim::Ease::…`). `MenuStyle::Outline` est `UiStyle::Outline`. Les règles à garder
+  (compte à rebours ≈ 1,5 s, boutons ≥ 44, texte ≥ 18, contour du titre < 0,16 em, bouton
+  bleu = bouton pause) : `tests/view/menu_style_tests.cpp`.
+- **Briques de charte** (`g2t/view/ui_bricks.hpp`, décision 12), sorties de `hud.cpp`
+  et partagées par le HUD (inchangé à l'œil, vérifié par capture) et les menus :
+  `text_style(taille, couleur, chiffres, contour)` (contour et ombre de la charte ; le
+  contour épais des titres pour les libellés jaunes), `title_style(taille, chiffres,
+  haut, bas)` (dégradé jaune → orange, contour violet foncé, sans ombre) et
+  `relief_style` (la copie sombre, à dessiner `title.relief` em plus bas, d'abord),
+  `pill(rect, échelle)`, `panel(échelle)` (pilule plus opaque à rayon fixe), `veil()`,
+  `button(face, rayon, tenu, échelle)` (la lumière du bouton pause sur une face :
+  `pause_face()`, `menu_face(kMenuStyle.button.colors.green)`) et `button_sink(tenu,
+  part, échelle)` (½ pour le HUD, `button.held.sink` pour les menus), `outline`,
+  `shadow`, `digits_of`. Les longueurs sont × l'échelle, les tailles de texte déjà
+  multipliées.
+- **Ce que `ui::Batch` sait dessiner en plus** (transcription de `ui-batch.js`) :
+  - `TextStyle::bottom` : quand elle n'est pas transparente, le remplissage est un
+    dégradé vertical, `color` au sommet des capitales, `bottom` sur la ligne de base
+    (le quad du glyphe porte sa position dans le dégradé en haut et en bas, `half`, et
+    la couleur du bas en `colors[3]`) ;
+  - `rotated(angle, pivot, dessin)` : ce que `dessin()` ajoute tourne de `angle`
+    radians (sens horaire à l'écran) autour de `pivot` ; seuls les coins tournent
+    (`Quad::angle`, `pivot`, tournés par le vertex shader), un angle nul garde la
+    rotation en cours, les rotations ne s'additionnent pas ;
+  - `icon(ui::Icon, centre, taille, IconStyle{haut, bas, contour})` : `Gear`, `Trophy`,
+    `Plus`, `Flag`, `Plane`, `List`, `Play`, `Replay`, `Home`, `Back` (carrées) et
+    `Ribbon` (bande aux bouts en V, à ses propres proportions), mêmes numéros et mêmes
+    formes que `ICONS` de la maquette (`icon_distance` dans `shaders/ui.glsl`) ;
+  - `ui::faded(style, alpha)` (`BoxStyle`, `TextStyle`, `IconStyle`, `Rgba`) : un
+    style estompé pour les transitions (décision 11).
+  Toujours un seul appel de dessin, aucune allocation. `ui::Quad` passe à 100 octets
+  (attribut `extra` du shader : reflet, angle, pivot). **Capacité : 1024 quads** (au
+  lieu de 512) : l'écran titre en prend ≈ 190, mais les crédits ≈ 570 (contours et
+  remplissages de leurs ≈ 260 lettres). Compilé pour Metal, WebGPU et WebGL2.
+- **Machine à états des écrans** (`g2t/view/flow.hpp`, décision 12), sans rendu ni
+  règles : `view::Flow(FlowSettings{countdown})`.
+  - États (`GameScreen`) : `Title`, `Credits`, `Departure` (menus qui partent, caméra,
+    décollage), `Flying`, `Pause`, `Countdown`, `Over` ; `screen()`, `previous()`,
+    `time()` (secondes sur cet écran, pour les transitions de T4-T5), `moves()` (les
+    déplacements vont à la partie : départ et vol).
+  - Intentions du joueur (`FlowIntent`) : `Primary` (bouton principal : Espace,
+    Entrée, un toucher), `Back` (Échap), `Pause`, `Resume`, `Credits`, `Replay`,
+    `Menu` (les boutons de T4-T5). `feed(intent)` renvoie l'ordre (`FlowOrder`) à
+    donner à la partie : `Start`, `Replay` (nouvelle partie, droit au décollage),
+    `ToTitle` (nouvelle partie qui attend sous le titre), `Pause`, `Resume`.
+  - `update(dt, GameStatus{stage, restartable})` une fois par image : la fin du compte
+    à rebours (`Resume`), et l'écran suit la partie (`GameStage` : `Waiting`,
+    `TakingOff` (T3), `Flying`, `Ending`, `Over`) : décollage fini → vol, partie finie
+    (après l'animation du crash) → fin. Après un ordre qui change la partie, l'écran ne
+    suit pas tant qu'elle n'a pas quitté son étape (une image peut n'avoir aucun pas
+    de simulation). En fin de partie, les boutons attendent `restartable` (le
+    `restart_guard` des règles), pour que l'écran ne devance jamais la partie.
+  - Touches (décision 10) : `key(input::Key)` → Espace, Entrée = `Primary` (rien en
+    vol), Échap = `Back` (la pause en vol, le titre en fin de partie, la reprise en
+    pause), P = `Pause` (`Resume` en pause) ; les autres touches sont celles du jeu.
+    `intent(sim::Command)` : un toucher (`Action`) est `Primary`, `Pause` et `Resume`
+    eux-mêmes ; au titre, un swipe aussi (choix 22).
+  - Tests : `tests/view/flow_tests.cpp` (enchaînements, compte à rebours, pause pendant
+    le décompte ou le décollage, fin de partie, touches, sans allocation).
+- **Dans l'app** (`app/game_flow.hpp`, `app::GameFlow`) : le flux de partie quitte
+  `app/main.cpp` (1 244 → 1 228 lignes). `route(event, temps, hud, game)` : boutons du
+  HUD d'abord, puis touches des écrans, puis `sim::Controls` (en pause, toute touche ou
+  tout toucher reprend, comme en C12) dont les déplacements vont à la partie si
+  `moves()`, le reste aux écrans ; `update(dt, temps, game)` avant les pas de la
+  partie. Les ordres deviennent des commandes des règles : `Start` = `Action`,
+  `Replay` = deux `Action` (fin → prête → en vol), `ToTitle` = une `Action`, `Pause`,
+  `Resume`. « Rejouer » et « Menu » **pendant** une partie (menu pause) ne sont pas
+  encore possibles : les règles ne relancent une partie que depuis sa fin (à faire en
+  T5 ; un avertissement au journal). Les écrans changent au journal (`screens: …`).
+- **Contrôles** : Espace, Entrée, Échap et P quittent `sim::kKeyBindings` (ils sont aux
+  écrans) ; `Command::Action` reste le toucher.
+
 ## Tâches
 
 - [x] T1 — **Maquettes** : dans la galerie (page « Interface »), l'écran titre, le menu
@@ -226,7 +320,7 @@ rejouer / menu ; touches de la décision 10.
   galerie ; `just test`)*
 - ⏸ Pause : l'utilisateur valide le style et la disposition des écrans. *(franchie le
   2026-12-13, après deux reprises)*
-- [ ] T2 — **Briques et enchaînement** : briques de charte partagées (HUD inchangé à
+- [x] T2 — **Briques et enchaînement** : briques de charte partagées (HUD inchangé à
   l'œil), machine à états des écrans avec ses tests, touches (décision 10).
   *(critère : tests verts ; le jeu se joue comme avant)*
 - [ ] T3 — **Piste et décollage** : modèle de la piste des cimes (atelier), posée au
@@ -314,3 +408,24 @@ de nature (règle de pilotage).
   à 21 (style inspiré des runners mobiles, « Touchez pour jouer », ruban
   « C++ Édition », piste courte 100 m sous le plancher de vol, décollage de 1,5 s avec
   montée visible). Prochaine étape : T2 (code), par un nouveau sous-agent.
+- 2026-12-13 — **T2 faite** : charte des menus en C++ (`view::kMenuStyle`, comparée à
+  `MENU_STYLE` par `style-cpp.test.mjs`) ; briques de charte partagées
+  (`g2t/view/ui_bricks.hpp`, HUD inchangé, vérifié par une capture avant / après) ;
+  `ui::Batch` et `shaders/ui.glsl` dessinent le dégradé du texte, les blocs tournés,
+  les icônes de la maquette et estompent un style (`ui::faded`), capacité portée à
+  1024 quads (crédits ≈ 570) ; machine à états des écrans (`view::Flow`) et touches de
+  la décision 10, testées sans rendu ; `app::GameFlow` sort le flux de partie de
+  `app/main.cpp`. Choix à confirmer : 22 et 23. Reste : T3 (piste, `TakingOff`, qui
+  donnera l'étape `GameStage::TakingOff`), T4 (titre : dessiner l'écran sur
+  `Flow::screen()`, ses boutons donnent les `FlowIntent`), T5 (pause, compte à
+  rebours à remettre dans `FlowSettings`, fin, crédits ; « Rejouer » et « Menu » en
+  pleine partie demandent aux règles d'abandonner une partie). Pièges : le flux ne
+  doit pas suivre l'étape de la partie juste après un ordre (une image sans pas de
+  simulation le ramènerait en arrière : d'où le verrou `ordered_from_`) ; la garde de
+  relance des règles (0,5 s) ignorerait un « Rejouer » trop tôt, d'où `restartable` ;
+  le lint veut une virgule finale aux initialiseurs sur plusieurs lignes (la charte) ;
+  avant l'arrivée de la partie (chargement), les événements sont ignorés, sinon un
+  toucher passerait le flux en « départ » sans partie. Une seconde capture native,
+  pour la machine à états, n'a pas pu être prise : la fenêtre restait dans la boucle
+  d'événements de macOS sans première image (sans doute l'écran en veille) ; les
+  tests la couvrent, à vérifier en jouant.

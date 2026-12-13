@@ -115,6 +115,7 @@ game/                     le jeu
   view/                   traduit l'état de la sim en commandes de rendu ; le HUD (C12)
 
 app/main.cpp              main() : assemble les modules, rien d'autre
+app/game_flow.*           le flux de partie (C13) : événements → écrans (`view::Flow`) → règles
 shaders/                  *.glsl annotés sokol-shdc
 assets/                   assets prêts à charger (générés, versionnés) : models/,
                           catalog.json, world/segments.json (tronçons, `just segments`),
@@ -231,7 +232,7 @@ appelant.
 | Événements d'entrée bruts (`input::Event`, `Key`, `EventQueue`) | `g2t/input/event.hpp` |
 | Swipes et taps à partir du tactile ou de la souris (`GestureRecognizer`) | `g2t/input/gesture.hpp` |
 | Zone sûre de l'écran (encoche, barres) : marges `safe_area()`, rectangle normalisé `safe_rect()` (à relire chaque frame, gratuit), conversion `normalized_safe_rect()` ; simulée en natif par `G2T_SAFE_AREA=iphone` / `iphone-landscape` | `g2t/platform/display.hpp` |
-| Événements → ordres du jeu (`sim::Controls`, `kKeyBindings` ; `feed(event, paused)` : en pause, toute touche, tout tap ou swipe donne `Command::Resume`, C12), ordres horodatés (`TimedCommand`, `CommandClock`) ; la partie est-elle figée (`rules::Game::paused`) | `g2t/sim/controls.hpp`, `g2t/sim/command.hpp`, `g2t/rules/game.hpp` |
+| Événements → ordres du jeu (`sim::Controls`, `kKeyBindings` : les déplacements seulement, Espace, Entrée, Échap et P sont aux écrans depuis C13 ; `feed(event, paused)` : en pause, toute touche, tout tap ou swipe donne `Command::Resume`, C12), ordres horodatés (`TimedCommand`, `CommandClock`) ; la partie est-elle figée (`rules::Game::paused`) | `g2t/sim/controls.hpp`, `g2t/sim/command.hpp`, `g2t/rules/game.hpp` |
 | Lire un `.glb` en maillage CPU (`load_glb`, `Mesh`, `Vertex`, `Rgba8`) ; un maillage nommé par nœud racine (`load_glb_parts`, ex. fichier des silhouettes) | `g2t/assets/gltf.hpp`, `g2t/assets/mesh.hpp` |
 | Identifiant compact d'un asset (`AssetId`, `asset_id("plane.airliner")` constexpr, aussi pour `sim` et le monde), catalogue des modèles (`Catalog::parse`, `find`, `Entry`, `Model` et ses boîtes de collision, `Category`) | `g2t/core/asset_id.hpp`, `g2t/assets/catalog.hpp` |
 | Charger le catalogue, les silhouettes et les modèles indispensables au démarrage, avec progression, puis les autres en arrière-plan par priorité (`request(id, priorité)`) ; retrouver un modèle ou sa silhouette par `AssetId`, son état (`Library`, `LoadState`) | `g2t/assets/library.hpp` |
@@ -255,8 +256,10 @@ appelant.
 | Mesures des touchers (C19 T3) : du doigt posé au geste, attente jusqu'à l'image, paquets d'événements par image, pertes de focus (`input::TouchTiming`, `TouchReading`) ; ce que fait la page web autour (retard de livraison des touchers, défilements, visual viewport, app installée : `platform::watch_page`, `read_page`, `PageReadings`) ; fond de la page et `theme-color` (`platform::set_page_color`, C16 T6, à n'appeler que quand la couleur change) | `g2t/input/touch_timing.hpp`, `g2t/platform/page.hpp` |
 | Une ligne de texte formatée sans allocation (`view::TextLine`, `text_line`) | `g2t/view/debug_overlay.hpp` |
 | Le HUD (C12) : score qui défile, « ×N » qui pulse, compteur de pièces qui saute, bouton pause (ses touchers ne sont jamais des gestes), « Touchez pour reprendre » ; un lot par image, sans allocation (`view::Hud` : `feed` avant `sim::Controls`, `update(HudFrame, dt)`, `build(ui::Screen)`, `batch()`) ; positions (`HudLayout`, dont la place des power-ups `power_ups` pour C25) ; réglages hors charte (`HudTuning`) | `g2t/view/hud.hpp` |
-| La charte de l'interface côté jeu (`view::kUiStyle`, copie de `UI_STYLE` de `tools/ui/style.mjs`, vérifiée par `tools/ui/tests/style-cpp.test.mjs`) ; guide pour les menus : [`docs/GUIDE-INTERFACE.md`](docs/GUIDE-INTERFACE.md) | `g2t/view/ui_style.hpp` |
-| Interface (C12) : couleur sRGB avec opacité (`ui::Rgba`, `ui::rgba(0x243F78, 0.72f)`) ; police d'un atlas SDF (`ui::Font::parse`, `glyph`, `kerning`, `digit_advance`, `ui::decode_font_image`), lue sans bloquer (`ui::FontLoader`, `poll(files)`) ; texte : UTF-8 (`ui::decode_utf8`), mise en page (`ui::layout_line`, `measure`, `wrap`, chiffres à chasse fixe `ui::Digits::Tabular`) ; lot de quads de l'image, sans allocation (`ui::Batch` : `box`, `star`, `coin`, `text` en deux passes ; `BoxStyle`, `TextStyle`…) dessiné en un appel (`ui::Renderer`) | `g2t/ui/color.hpp`, `g2t/ui/font.hpp`, `g2t/ui/font_loader.hpp`, `g2t/ui/text.hpp`, `g2t/ui/batch.hpp`, `g2t/ui/renderer.hpp` |
+| La charte de l'interface côté jeu (`view::kUiStyle`, copie de `UI_STYLE` de `tools/ui/style.mjs`) et celle des menus (`view::kMenuStyle`, copie de `MENU_STYLE` de `tools/ui/menu-style.mjs`, C13 ; courbes en `anim::Ease`), vérifiées par `tools/ui/tests/style-cpp.test.mjs` ; guide pour les menus : [`docs/GUIDE-INTERFACE.md`](docs/GUIDE-INTERFACE.md) | `g2t/view/ui_style.hpp`, `g2t/view/menu_style.hpp` |
+| Briques de la charte (C13) : la charte traduite en styles du lot, partagée par le HUD et les menus (`view::text_style`, `title_style` et `relief_style` (titres en dégradé et leur relief), `pill`, `panel`, `veil`, `button` et `button_sink` (bouton éclairé comme le bouton pause, `ButtonFace`, `pause_face`, `menu_face`), `outline`, `shadow`, `digits_of`) | `g2t/view/ui_bricks.hpp` |
+| Enchaînement des écrans (C13) : machine à états sans rendu (`view::Flow` : `feed(FlowIntent)`, `update(dt, GameStatus)` → `FlowOrder` ; `GameScreen` titre, crédits, départ, vol, pause, compte à rebours, fin ; touches des écrans `key(input::Key)`, intention d'un ordre des contrôles `intent(sim::Command)`, `moves()`) ; dans l'app, événements → HUD, touches des écrans, contrôles, et ordres des écrans → règles (`app::GameFlow`, `game_status`) | `g2t/view/flow.hpp`, `app/game_flow.hpp` |
+| Interface (C12) : couleur sRGB avec opacité (`ui::Rgba`, `ui::rgba(0x243F78, 0.72f)`) ; police d'un atlas SDF (`ui::Font::parse`, `glyph`, `kerning`, `digit_advance`, `ui::decode_font_image`), lue sans bloquer (`ui::FontLoader`, `poll(files)`) ; texte : UTF-8 (`ui::decode_utf8`), mise en page (`ui::layout_line`, `measure`, `wrap`, chiffres à chasse fixe `ui::Digits::Tabular`) ; lot de quads de l'image, sans allocation (`ui::Batch`, 1024 quads : `box`, `star`, `coin`, `text` en deux passes, dégradé vertical du texte `TextStyle::bottom` ; icônes du shader `icon` et `ui::Icon` ; bloc tourné `rotated(angle, pivot, dessin)`, C13 ; `BoxStyle`, `TextStyle`, `IconStyle`…), estompé pour une transition (`ui::faded`) ; dessiné en un appel (`ui::Renderer`) | `g2t/ui/color.hpp`, `g2t/ui/font.hpp`, `g2t/ui/font_loader.hpp`, `g2t/ui/text.hpp`, `g2t/ui/batch.hpp`, `g2t/ui/renderer.hpp` |
 | Mise en page de l'interface (C12) : échelle sur le petit côté, bornée (`ui::ScaleRule`, `ui::layout_scale`), l'écran en points avec sa zone sûre (`ui::Screen::of`, `normalized`), ancrages sur la zone sûre (`ui::anchored`, `Anchor`), empilement (`ui::below`, `Align`, `aligned`) ; zones touchables qui gardent leurs contacts (un toucher sur un bouton n'est jamais un swipe ; `ui::Buttons`, `ButtonResult`, `held`) | `g2t/ui/layout.hpp`, `g2t/ui/buttons.hpp` |
 | *Tests* — la police du jeu lue une fois par `ui::FontLoader` (`game_font`) | `tests/support/ui_data.hpp` |
 | Atlas SDF d'une police (C12) : image et métriques générées par `just font-atlas` (format : fiche C12, « Interfaces ») ; polices et caractères (`FONTS`, `CHARSET`, `ATLAS`) | `tools/ui/font-atlas.mjs`, `tools/ui/fonts.mjs`, `assets/fonts/` |
@@ -448,7 +451,7 @@ private:
 - **Interface** (`shaders/ui.glsl`, C12) : même exception, couleurs sRGB (`ui::Rgba`)
   mélangées telles quelles, sortie prémultipliée (décision 12 de la fiche C12) ; un
   quad instancié par élément, la forme calculée par le shader selon sa sorte (glyphe
-  SDF, boîte, étoile, pièce). Dérivées (`fwidth`) avant toute branche sur une valeur
+  SDF, boîte, étoile, pièce, icône), au besoin tourné autour d'un point (C13). Dérivées (`fwidth`) avant toute branche sur une valeur
   variable et atlas lu par `textureLod` : WGSL exige un flot uniforme pour les
   dérivées.
 - **Rendu de qualité moteur de jeu** (demandé par l'utilisateur) : couleurs et lumière
@@ -500,8 +503,9 @@ private:
   [`docs/GUIDE-BIOMES.md`](docs/GUIDE-BIOMES.md).** Chaque modèle de `tools/assets/models.mjs` dit ses biomes (`biomes:
   ["cimes"]` ou `["*"]`), écrits dans le catalogue.
 - **Interface** (C12) : la charte (couleurs, tailles, police, animations) est
-  `tools/ui/style.mjs`, copiée dans `game/view/include/g2t/view/ui_style.hpp`
-  (modifier le `.mjs` d'abord ; `just test` compare les deux) ; atlas de la police par
+  `tools/ui/style.mjs`, copiée dans `game/view/include/g2t/view/ui_style.hpp`, et
+  celle des menus `tools/ui/menu-style.mjs`, copiée dans `menu_style.hpp` (C13)
+  (modifier le `.mjs` d'abord ; `just test` compare les copies) ; atlas de la police par
   `just font-atlas`. **Charte, et ajouter un écran ou un bouton :
   [`docs/GUIDE-INTERFACE.md`](docs/GUIDE-INTERFACE.md).**
 - Sur le web, les assets sont chargés par `fetch` (pas embarqués dans le `.wasm`) ; en
