@@ -12,9 +12,10 @@
 // their transitions played on a timeline: the title screen over the plane
 // waiting at its start, the « go » (« Jouer »: the menu leaves, the camera
 // glides behind the plane, the plane takes off, the HUD arrives), the pause
-// menu and its countdown, the end of the game, the credits. The buttons of
+// menu and its countdown, the end of the game, the news (C13 T5: CHANGELOG.md
+// as the game shows it; the credits, kept below, move to the settings, T6). The buttons of
 // the mock-ups work (held, then released on them), like the game's flow.
-// ?screen=hud|title|go|pause|countdown|over|credits
+// ?screen=hud|title|go|pause|countdown|over|news|credits
 import * as THREE from "three";
 import { LANES, laneX } from "../assets/lanes.mjs";
 import { CIMES } from "../assets/cimes.mjs";
@@ -25,7 +26,10 @@ import { addHeightFog, decor, hash, heightFog } from "./peaks.js";
 import { Font, UiBatch, rgba } from "./ui-batch.js";
 import { ease } from "../ui/ease.mjs";
 import { MENU_STYLE } from "../ui/menu-style.mjs";
-import { CREDITS, SHOWN, drawCountdown, drawCredits, drawOver, drawPause, drawTitle, layoutScale, makeKit, presence } from "./menus.js";
+import { CREDITS, SHOWN, drawCountdown, drawCredits, drawNews, drawOver, drawPause, drawTitle, layoutScale, makeKit, parseChangelog, presence } from "./menus.js";
+// The player's changelog, read as it is like the game reads it (C13 T5).
+import CHANGELOG_TEXT from "../../CHANGELOG.md?raw";
+const NEWS = parseChangelog(CHANGELOG_TEXT);
 
 const $ = (selector) => document.querySelector(selector);
 const STATE_KEY = "g2t-interface";
@@ -474,11 +478,11 @@ function setCamera(at, aspect, a, b = a, blend = 0) {
 
 const SCREENS = {
   hud: "HUD (C12)", title: "Titre", go: "Départ « go »", pause: "Pause",
-  countdown: "Reprise : 3-2-1", over: "Fin de partie", credits: "Crédits",
+  countdown: "Reprise : 3-2-1", over: "Fin de partie", news: "Nouveautés", credits: "Crédits",
 };
 /** The screen each one comes from when picked in the panel (the transition shown). */
 const DEFAULT_FROM = { go: "title", countdown: "pause" };
-const VERSION = "0.16.0"; // an example: CMake will give the game's (C13 T5)
+const VERSION = "0.16.0"; // an example: the game's comes from the last git tag (cmake/Version.cmake)
 const NOTES = {
   hud: "Le HUD de C12. Son bouton pause ouvre le menu pause de C13 ; « Pause simple (C12) » montre l'ancienne pause.",
   title: "Toucher n'importe où hors des boutons lance la partie (Espace ou Entrée aussi). La barre du haut (réglages, " +
@@ -502,7 +506,11 @@ const NOTES = {
   over: "Après l'animation du crash (C18) : le HUD s'efface, le titre et la carte arrivent, le score et les pièces défilent " +
     "depuis 0 (0,9 s, cubic-out) puis le score pulse. En paysage, la carte et les boutons côte à côte au-dessus de " +
     "l'avion. Espace ou Entrée = « Rejouer ».",
-  credits: "Le titre part, les crédits arrivent ; en paysage, à gauche, l'avion à droite. La liste défile si elle ne tient " +
+  news: "« Nouveautés » (rangée du bas du titre) : CHANGELOG.md tel quel, lu comme le jeu le lit — versions en titres, " +
+    "date dessous, « À venir » en bleu clair, puces jaunes, texte replié à la largeur du panneau, sans contour (lot de 1024 " +
+    "quads). La liste défile seule ici, puis à la molette ou au doigt, s'effaçant sur ses bords. Version d'exemple 0.16.0 " +
+    "(le jeu prend le dernier tag git). Échap, Espace ou Entrée = « Retour ».",
+  credits: "Maquette des crédits, qui partent dans les réglages (T6). Le titre part, les crédits arrivent ; en paysage, à gauche, l'avion à droite. La liste défile si elle ne tient " +
     "pas (seule, puis à la molette ou au doigt), s'effaçant sur ses bords. Version d'exemple 0.16.0 (CMake la donnera). " +
     "Échap, Espace ou Entrée = « Retour ».",
 };
@@ -527,8 +535,8 @@ function start(screen, from = DEFAULT_FROM[screen] ?? "", skip = 0) {
 function act(id) {
   const s = state.screen;
   if (s === "title" && id === "play") start("go", "title", GO.idle + GO.press);
-  else if (s === "title" && id === "credits") start("credits", "title");
-  else if (s === "credits" && id === "back") start("title", "credits");
+  else if (s === "title" && id === "news") start("news", "title");
+  else if ((s === "news" || s === "credits") && id === "back") start("title", s);
   else if (s === "pause" && id === "resume") start("countdown", "pause", GO.pauseIdle + GO.press);
   else if ((s === "pause" || s === "over") && id === "replay") start("go", s, GO.press);
   else if ((s === "pause" || s === "over") && id === "menu") start("title", s);
@@ -570,9 +578,10 @@ function compose(now) {
     if (from === "pause") drawPause(kit, leaving(kit, 0));
     else if (from === "over") drawOver(kit, 99, overValues(), leaving(kit, 0));
     else if (from === "credits") drawCredits(kit, CREDITS(VERSION), 0, leaving(kit, 0));
+    else if (from === "news") drawNews(kit, VERSION, NEWS, 0, leaving(kit, 0));
   };
 
-  if (s === "title" || s === "credits") {
+  if (s === "title" || s === "credits" || s === "news") {
     view.pose = takeoff(-1);
     view.rig = (aspect) => [presentationRig(aspect, now)];
     view.hud = null;
@@ -586,7 +595,9 @@ function compose(now) {
       view.draw = (kit) => {
         drawTitle(kit, { bar: leaving(kit, 0, -1), logo: leaving(kit, 0, -1), tap: leaving(kit, 0), row: leaving(kit, 0) }, null, titleOptions());
         if (!state.scrolled) state.scroll = Math.max(0, (t - 1.5) * 22); // slowly, until the end
-        const credits = drawCredits(kit, CREDITS(VERSION), state.scroll, entering(kit, 0.1), held);
+        const credits = s === "news"
+          ? drawNews(kit, VERSION, NEWS, state.scroll, entering(kit, 0.1), held)
+          : drawCredits(kit, CREDITS(VERSION), state.scroll, entering(kit, 0.1), held);
         state.scroll = Math.min(credits.range, Math.max(0, state.scroll));
         return credits.buttons;
       };
@@ -702,7 +713,7 @@ function layoutFrames() {
       const p = at(event), button = hit(p);
       el.setPointerCapture(event.pointerId);
       if (button) Object.assign(state, { held: button.id, heldOver: true });
-      else if (state.screen === "credits") drag = { y: p.y, scroll: state.scroll };
+      else if (state.screen === "credits" || state.screen === "news") drag = { y: p.y, scroll: state.scroll };
       else if (state.screen === "title") state.tapping = true; // anywhere but on a button: play (on the lift)
     });
     el.addEventListener("pointermove", (event) => {
@@ -720,7 +731,7 @@ function layoutFrames() {
     el.addEventListener("pointerup", (event) => up(event, false));
     el.addEventListener("pointercancel", (event) => up(event, true));
     el.addEventListener("wheel", (event) => {
-      if (state.screen !== "credits") return;
+      if (state.screen !== "credits" && state.screen !== "news") return;
       event.preventDefault();
       Object.assign(state, { scroll: state.scroll + event.deltaY / k, scrolled: true });
     }, { passive: false });
@@ -810,12 +821,12 @@ function setupPanel() {
     if (e.target.tagName === "INPUT") return;
     const s = state.screen;
     if (s === "hud" && state.paused) return setPaused(false);
-    const main = { title: "play", pause: "resume", over: "replay", credits: "back" }[s];
+    const main = { title: "play", pause: "resume", over: "replay", credits: "back", news: "back" }[s];
     const inFlight = ["hud", "go", "countdown"].includes(s) ? "pause" : undefined;
     if (e.key === " " || e.key === "Enter") {
       e.preventDefault();
       if (main) act(main);
-    } else if (e.key === "Escape") act({ credits: "back", pause: "resume" }[s] ?? inFlight);
+    } else if (e.key === "Escape") act({ credits: "back", news: "back", pause: "resume", over: "menu" }[s] ?? inFlight);
     else if (e.key === "p" || e.key === "P") act(s === "pause" ? "resume" : inFlight);
   });
   window.addEventListener("resize", layoutFrames);

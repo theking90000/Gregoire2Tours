@@ -270,10 +270,10 @@ function drawTopBar(kit, { best, coins }, look, held) {
   return out;
 }
 
-/** The bottom row of the title screen: « Crédits » today; « Missions » (C14) and « Hangar » (C15) with `future`. */
+/** The bottom row of the title screen: « Nouveautés » today (T5: the credits moved to the settings, T6); « Missions » (C14) and « Hangar » (C15) with `future`. */
 const titleRow = (future) => [
   ...(future ? [{ id: "missions", color: "green", icon: "flag", label: "Missions" }, { id: "hangar", color: "blue", icon: "plane", label: "Hangar" }] : []),
-  { id: "credits", color: "violet", icon: "list", label: "Crédits" },
+  { id: "news", color: "violet", icon: "list", label: "Nouveautés" },
 ];
 
 /**
@@ -489,6 +489,106 @@ export function drawCredits(kit, lines, scroll, look = SHOWN, held = null) {
     if (shown <= 0) return;
     const color = kind === "heading" ? M.heading.color : kind === "label" ? M.label.color : undefined;
     kit.line(text, cx, cy, kit.fit(text, s, panelW - 2 * pad), { align: "centre", alpha: a * shown, color });
+  });
+  const bx = kit.wide ? px + panelW + M.button.gap * scale : cx - size / 2;
+  const by = kit.wide ? py + listH + 2 * pad - size - hang : py + listH + 2 * pad + 16 * scale;
+  const button = kit.square("back", bx, by, back, { held: held === "back", alpha: a });
+  return { buttons: [button], range };
+}
+
+/* ------------------------------------------------------------------ the news (C13 T5) */
+
+/**
+ * CHANGELOG.md's lines as the game's parser reads them
+ * (game/view/src/changelog.cpp): [kind, text, date, upcoming], kind
+ * "section", "version", "item" or "text"; a line that is not a heading or
+ * an item continues the last item or paragraph.
+ */
+export function parseChangelog(markdown) {
+  const lines = [];
+  let upcoming = false, open = null;
+  for (const raw of markdown.split("\n")) {
+    const line = raw.replace(/\r$/, "").trim();
+    if (!line || line.startsWith("# ")) open = null;
+    else if (line.startsWith("## ")) {
+      const heading = line.slice(3).trim(), dated = heading.match(/^(.*?)\s*\(([0-9/]+)\)$/);
+      upcoming = !dated && heading === "À venir";
+      lines.push(dated ? ["version", dated[1], dated[2], false] : ["section", heading, "", upcoming]);
+      open = null;
+    } else if (line.startsWith("- ") || line.startsWith("* ")) lines.push((open = ["item", line.slice(2).trim(), "", upcoming]));
+    else if (open) open[1] += ` ${line}`;
+    else lines.push((open = ["text", line, "", upcoming]));
+  }
+  return lines;
+}
+
+/** `text` cut at its spaces into lines of at most `width` points at `size`. */
+function wrapText(kit, text, size, width) {
+  const out = [];
+  let current = "";
+  for (const word of text.split(" ")) {
+    const tried = current ? `${current} ${word}` : word;
+    if (current && kit.measure(tried, size) > width) {
+      out.push(current);
+      current = word;
+    } else current = tried;
+  }
+  if (current) out.push(current);
+  return out;
+}
+
+/**
+ * The news: the title, « Version x », a panel of the changelog wrapped
+ * (sections and versions as headings, the date under a version, items with
+ * a yellow bullet, « À venir » in light blue), scrolled by `scroll` points
+ * and fading at an edge with more beyond, « Retour ». The panel's text is
+ * flat (no outline nor shadow), as in the game, to fit the batch.
+ */
+export function drawNews(kit, version, lines, scroll, look = SHOWN, held = null) {
+  const { area, m, scale, batch } = kit, a = look.alpha, P = M.panel, N = M.news;
+  const cx = kit.wide ? area.left + (area.right - area.left) * 0.3 : kit.centreX;
+  const back = { id: "back", color: "blue", icon: "back", label: "Retour" };
+  const size = kit.squareSize(), hang = kit.labelHang();
+  const titleSize = M.title.size * scale, titleCy = area.top + m + titleSize * 0.55;
+  kit.titleCentred("Nouveautés", cx, titleCy + look.dy, titleSize, a);
+  const versionCy = titleCy + titleSize * 0.75;
+  if (version) kit.line(`Version ${version}`, cx, versionCy + look.dy, M.label.size * scale, { align: "centre", alpha: a, color: M.label.color });
+
+  const panelW = Math.min(N.width * scale, area.right - area.left - 2 * m);
+  const pad = P.padding * scale, inner = panelW - 2 * pad;
+  const bullet = N.bullet.size * scale, indent = bullet + N.bullet.gap * scale;
+  // The rows: [text, size, colour, x offset, bullet?, gap before].
+  const rows = [];
+  for (const [kind, text, date, upcoming] of lines) {
+    const heading = kind === "section" || kind === "version";
+    const s = (heading ? M.heading.size : M.body.size) * scale;
+    const color = kind === "section" && upcoming ? N.upcoming : heading ? M.heading.color : upcoming && kind === "item" ? M.label.color : S.text.color;
+    const x = kind === "item" ? indent : 0;
+    wrapText(kit, text, s, inner - x).forEach((part, i) =>
+      rows.push([part, s, color, x, kind === "item" && i === 0, i === 0 ? (heading && rows.length ? M.heading.gap * scale : kind === "item" ? N.itemGap * scale : 0) : 0]));
+    if (kind === "version" && date) rows.push([date, M.label.size * scale, M.label.color, 0, false, 0]);
+  }
+  const heights = rows.map(([, s, , , , gap]) => s * M.body.lineHeight + gap);
+  const total = heights.reduce((x, y) => x + y, 0);
+  const top = versionCy + M.label.size * scale * 1.2;
+  const bottomLimit = kit.wide ? area.bottom - m : area.bottom - m - hang - size - 16 * scale;
+  const listH = Math.max(0, Math.min(total, bottomLimit - top - 2 * pad));
+  const range = Math.max(0, total - listH);
+  scroll = Math.min(range, Math.max(0, scroll));
+  const px = cx - panelW / 2, py = top + look.dy;
+  kit.panel(px, py, panelW, listH + 2 * pad, a);
+  const fade = M.credits.fade * scale, listTop = py + pad, listBottom = listTop + listH;
+  let y = listTop - scroll;
+  rows.forEach(([text, s, color, x, dot, gap], i) => {
+    const cy = y + gap + (s * M.body.lineHeight) / 2;
+    y += heights[i];
+    if (cy < listTop - s || cy > listBottom + s) return; // only the rows in sight
+    const shown = clamp01((cy - listTop) / Math.max(Math.min(fade, scroll), 1e-3)) *
+      clamp01((listBottom - cy) / Math.max(Math.min(fade, range - scroll), 1e-3));
+    if (shown <= 0) return;
+    const alpha = a * shown;
+    if (dot) batch.box(px + pad, cy - bullet / 2, bullet, bullet, { top: rgba(N.bullet.color, alpha), radius: bullet / 2 });
+    batch.text(text, px + pad + x, cy + (kit.cap * s) / 2, s, { color: rgba(color, alpha) });
   });
   const bx = kit.wide ? px + panelW + M.button.gap * scale : cx - size / 2;
   const by = kit.wide ? py + listH + 2 * pad - size - hang : py + listH + 2 * pad + 16 * scale;
