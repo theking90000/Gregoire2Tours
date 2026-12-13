@@ -327,13 +327,14 @@ slop », et départ rapide où l'avion décolle vraiment.
 ### Maquettes des écrans (T1)
 
 Page « Interface » de la galerie (`just gallery`, puis `/interface.html`), sélecteur
-« Écran du jeu (C13) ». Paramètres d'URL : `?screen=hud|title|go|pause|countdown|over|credits`
+« Écran du jeu (C13) ». Paramètres d'URL : `?screen=hud|title|go|pause|countdown|over|news|credits`
 (avec `device=portrait|landscape|small|desktop`, `ambiance=…` comme en C12) ; `at=1.5`
 fige la ligne de temps de l'écran à 1,5 s (une image d'une transition) ; `future`
 montre les boutons à venir du titre. « Rejouer la transition » rejoue l'écran ; « En
 boucle » enchaîne. Les boutons de la maquette marchent comme `ui::Buttons` (enfoncés
 quand on les tient, action au relâché dessus) ; au titre, un toucher ailleurs lance la
-partie. Enchaînement de la décision 12 : titre → départ, titre ↔ crédits, pause →
+partie. Enchaînement de la décision 12 : titre → départ, titre ↔ nouveautés (T5 ; les
+crédits restent maquettés pour les réglages, décision 38), pause →
 reprise (compte à rebours) / rejouer (départ sans titre) / menu, fin de partie →
 rejouer / menu ; touches de la décision 10.
 
@@ -350,7 +351,8 @@ rejouer / menu ; touches de la décision 10.
   `veil`, `line`, `fit`, `coin`, `icon`), `presence` (arrivée en `back-out`, départ
   jeté en `cubic-in`, avec ou sans fondu), un écran par fonction : `drawTitle` (barre
   du haut, logo, ruban, « Touchez pour jouer », rangée), `drawPause`,
-  `drawCountdown`, `drawOver`, `drawCredits` (+ `CREDITS(version)`).
+  `drawCountdown`, `drawOver`, `drawNews` (+ `parseChangelog`, T5), `drawCredits` (+
+  `CREDITS(version)`, pour les réglages plus tard).
 - `tools/gallery/interface.js` : `compose(now)` (pose de l'avion, caméras, HUD, menus de
   l'écran courant) ; `GO` (durées du départ et de la reprise : pas des valeurs de
   charte, elles iront dans les réglages des règles et des caméras), `SAMPLE` (valeurs
@@ -419,16 +421,17 @@ rejouer / menu ; touches de la décision 10.
     style estompé pour les transitions (décision 11).
   Toujours un seul appel de dessin, aucune allocation. `ui::Quad` passe à 100 octets
   (attribut `extra` du shader : reflet, angle, pivot). **Capacité : 1024 quads** (au
-  lieu de 512) : l'écran titre en prend ≈ 190, mais les crédits ≈ 570 (contours et
-  remplissages de leurs ≈ 260 lettres). Compilé pour Metal, WebGPU et WebGL2.
+  lieu de 512) : l'écran titre en prend ≈ 190, des crédits maquettés en prendraient
+  ≈ 570 (contours et remplissages de leurs ≈ 260 lettres) ; les nouveautés de T5 sont en
+  texte plat (≈ 490 au plus). Compilé pour Metal, WebGPU et WebGL2.
 - **Machine à états des écrans** (`g2t/view/flow.hpp`, décision 12), sans rendu ni
   règles : `view::Flow(FlowSettings{countdown})`.
-  - États (`GameScreen`) : `Title`, `Credits`, `Departure` (menus qui partent, caméra,
+  - États (`GameScreen`) : `Title`, `News` (`Credits` jusqu'à T5), `Departure` (menus qui partent, caméra,
     décollage), `Flying`, `Pause`, `Countdown`, `Over` ; `screen()`, `previous()`,
     `time()` (secondes sur cet écran, pour les transitions de T4-T5), `moves()` (les
     déplacements vont à la partie : départ et vol).
   - Intentions du joueur (`FlowIntent`) : `Primary` (bouton principal : Espace,
-    Entrée, un toucher), `Back` (Échap), `Pause`, `Resume`, `Credits`, `Replay`,
+    Entrée, un toucher au titre), `Back` (Échap), `Pause`, `Resume`, `News`, `Replay`,
     `Menu` (les boutons de T4-T5). `feed(intent)` renvoie l'ordre (`FlowOrder`) à
     donner à la partie : `Start`, `Replay` (nouvelle partie, droit au décollage),
     `ToTitle` (nouvelle partie qui attend sous le titre), `Pause`, `Resume`.
@@ -442,20 +445,20 @@ rejouer / menu ; touches de la décision 10.
   - Touches (décision 10) : `key(input::Key)` → Espace, Entrée = `Primary` (rien en
     vol), Échap = `Back` (la pause en vol, le titre en fin de partie, la reprise en
     pause), P = `Pause` (`Resume` en pause) ; les autres touches sont celles du jeu.
-    `intent(sim::Command)` : un toucher (`Action`) est `Primary`, `Pause` et `Resume`
-    eux-mêmes ; au titre, un swipe aussi (choix 22).
+    `intent(sim::Command)` : `Pause` et `Resume` eux-mêmes ; au titre seulement, un
+    toucher (`Action`) ou un swipe est `Primary` (choix 22) ; ailleurs rien (T5 : en
+    pause et en fin de partie, seuls les boutons agissent) ; `Abandon` n'est jamais
+    une intention du joueur.
   - Tests : `tests/view/flow_tests.cpp` (enchaînements, compte à rebours, pause pendant
     le décompte ou le décollage, fin de partie, touches, sans allocation).
 - **Dans l'app** (`app/game_flow.hpp`, `app::GameFlow`) : le flux de partie quitte
-  `app/main.cpp` (1 244 → 1 228 lignes). `route(event, temps, hud, game)` : boutons du
-  HUD d'abord, puis touches des écrans, puis `sim::Controls` (en pause, toute touche ou
-  tout toucher reprend, comme en C12) dont les déplacements vont à la partie si
-  `moves()`, le reste aux écrans ; `update(dt, temps, game)` avant les pas de la
-  partie. Les ordres deviennent des commandes des règles : `Start` = `Action`,
-  `Replay` = deux `Action` (fin → prête → en vol), `ToTitle` = une `Action`, `Pause`,
-  `Resume`. « Rejouer » et « Menu » **pendant** une partie (menu pause) ne sont pas
-  encore possibles : les règles ne relancent une partie que depuis sa fin (à faire en
-  T5 ; un avertissement au journal). Les écrans changent au journal (`screens: …`).
+  `app/main.cpp`. `route(event, temps, interface, game)` (forme de T5) : boutons des
+  écrans et du HUD d'abord (`app::Interface::feed`), puis touches des écrans, puis
+  `sim::Controls` dont les déplacements vont à la partie si `moves()`, le reste aux
+  écrans ; `update(dt, temps, game)` avant les pas de la partie. Les ordres deviennent
+  des commandes des règles : `Start` = `Action`, `Replay` = `Abandon` puis `Action`,
+  `ToTitle` = `Abandon` (T5 : de toute phase, même en pause), `Pause`, `Resume`. Les
+  écrans changent au journal (`screens: …`).
 - **Contrôles** : Espace, Entrée, Échap et P quittent `sim::kKeyBindings` (ils sont aux
   écrans) ; `Command::Action` reste le toucher.
 
@@ -556,18 +559,19 @@ rejouer / menu ; touches de la décision 10.
 ### Écran titre et départ (T4)
 
 - **Écran titre** (`g2t/view/title_screen.hpp`, `view::TitleScreen`, comme `view::Hud`) :
-  `feed(event)` → `TitleInput{claimed, intent}` (« Crédits » → `FlowIntent::Credits` ;
+  `feed(event)` → `TitleInput{claimed, intent}` (= `ScreenInput` depuis T5 ; « Nouveautés »
+  → `FlowIntent::News`, « Crédits » jusqu'à T5 ;
   un toucher ailleurs n'est pas pris : il va aux contrôles, `Action` = `Primary`) ;
   `update(flow.screen(), flow.previous(), dt)` (sa propre horloge : l'arrivée se joue
   dès qu'il est montré, même après le chargement de la police) ; `build(ui::Screen)`
   remplit son lot (125 quads). Selon l'écran : `Title` arrive (logo d'en haut,
   « Touchez pour jouer » et la rangée d'en bas, `presence`), `Departure` après `Title`
   le jette hors de l'écran (0,18 s `cubic-in`, sans fondu : logo en haut, le reste en
-  bas), `Credits` le fait partir (fondu) ; rien ailleurs. Bouton touchable au titre
+  bas), `News` le fait partir (fondu) ; rien ailleurs. Bouton touchable au titre
   seulement. Logo (`kMenuStyle.logo` : deux lignes, « 2 » en bleu ×1,18, relief, contour,
   incliné de -4°, taille ajustée à la place), ruban `kRibbonText` (« C++ Édition »),
   « Touchez pour jouer » qui pulse (et grossit ×1,12 sous le doigt), bouton carré violet
-  « Crédits » (icône liste, libellé jaune). `TitleLayout` (place gardée de la barre du
+  « Nouveautés » (icône liste, libellé jaune ; « Crédits » jusqu'à T5). `TitleLayout` (place gardée de la barre du
   haut, logo, ruban, texte, bouton) et `TitleTuning` (nombres de la maquette, choix 35).
   Tests : `tests/view/title_screen_tests.cpp`.
 - **Briques** (`ui_bricks.hpp`) : `Presence{alpha, dy}`, `Slide{side, slide, fade}`,
@@ -577,10 +581,11 @@ rejouer / menu ; touches de la décision 10.
   sokol ne s'écrit qu'une fois par image avant d'être lié) ; `ui::faded` pour
   `StarStyle` et `CoinStyle`.
 - **HUD** : `HudFrame::presence` (opacité, décalage en points de la charte) ;
-  `view::hud_presence(écran, temps du décollage, envol)` : caché au titre et aux
-  crédits, au départ il tombe du haut à l'envol (`TakeoffLook::lift_off`, 0,25 s
-  `back-out`, de `HudTuning::drop` = 70 points), là ailleurs. Caché, il n'a pas de
-  bouton.
+  `view::hud_presence(écran, temps sur l'écran, temps du décollage, envol)` (forme de
+  T5) : caché au titre et aux nouveautés, au départ il tombe du haut à l'envol
+  (`TakeoffLook::lift_off`, 0,25 s `back-out`, de `HudTuning::drop` = 70 points), en
+  fin de partie il remonte en s'effaçant (T5), là ailleurs. Caché, il n'a pas de
+  bouton ; sous le menu pause (`HudFrame::paused`), son bouton n'est pas touchable.
 - **Caméra de présentation et glissement** (`g2t/view/title_camera.hpp`) :
   `TitleCameraSettings` (valeurs de `presentationRig` : 35° ± 18° en 40 s, 92 / 78 m,
   10 / 9 m plus haut, visée `{0, 2, -4}`, champ 64 / 50°, image décalée de 0 / 20 %
@@ -595,12 +600,11 @@ rejouer / menu ; touches de la décision 10.
   remplace par la présentation (`Title`) ou le glissement (`Departure`, sur
   `FrameContext::takeoff`) ; décor dessiné jusqu'au brouillard derrière l'avion tant
   que la présentation se voit (choix 36).
-- **Dans l'app** : `app::GameFlow::route(event, temps, title, hud, game)` (boutons du
-  titre d'abord) ; `GameFlow::shot(game)` : `Title` au titre et aux crédits,
+- **Dans l'app** : `app::GameFlow::route` (boutons du titre d'abord ; depuis T5 par
+  `app::Interface`) ; `GameFlow::shot(game)` : `Title` au titre et aux nouveautés,
   `Departure` pour une partie lancée du titre tant qu'elle est prête ou décolle,
-  `Race` sinon (« Rejouer » : caméra de course d'emblée) ; `app/main.cpp` crée le
-  titre avec le HUD à l'arrivée de la police, donne au HUD sa présence et dessine
-  HUD puis titre en un lot.
+  `Race` sinon (« Rejouer » : caméra de course d'emblée) ; à l'arrivée de la police,
+  `app::Interface` (T5) crée le HUD et les écrans et les dessine en un lot.
 
 ### Pause, fin de partie, nouveautés (T5)
 
@@ -682,9 +686,11 @@ rejouer / menu ; touches de la décision 10.
   « Crédits » sur le titre** (décision 38) ; crédit de Titan One ajouté au pied de
   page web. *(critère : visible dans `just dev` et `just web` ; tests de la machine à
   états)*
-- [ ] T6 — **Réglages et guide** : ajustements avec l'utilisateur ;
+- [x] T6 — **Réglages et guide** : ajustements avec l'utilisateur ;
   `docs/GUIDE-INTERFACE.md` complété (écrans, transitions, ajouter un écran) ;
   Interfaces. *(critère : tests verts)*
+  *(fait le 2026-12-13 : aucun réglage demandé par l'utilisateur, hors la taille du
+  texte des nouveautés ; le smoke n'est pas lancé, à la demande de l'utilisateur)*
 - ⏸ Pause : l'utilisateur valide l'ensemble, puis C13 est clos.
 
 T1 (maquettes) et T3 (modèle de la piste) sont un travail de conception et de modèles,
@@ -921,3 +927,14 @@ de nature (règle de pilotage).
   maquette `?screen=news` à jour. Plus de lignes visibles à la fois : liste bornée à
   560 points de haut, sinon un écran haut à l'échelle 1,6 en dessinait ≈ 940 quads
   (plus le titre qui part, au-delà de 1024). Au pire ≈ 490 quads, ≈ 620 avec le titre.
+- 2026-12-13 — **T5 jouée** par l'utilisateur : tout est bon, aucun réglage demandé.
+- 2026-12-13 — **T6 fait** (documentation seulement) : `docs/GUIDE-INTERFACE.md`
+  complété (§4 « Les menus » : écrans et touches, enchaînement `view::Flow` /
+  `app::GameFlow` / `app::Interface`, transitions et leurs durées, réglages et crédits
+  pour plus tard ; nouvel écran de menu pas à pas ; pièges du lot) ; Interfaces relues
+  de bout en bout (crédits → nouveautés, `route` et `hud_presence` à leur forme de T5,
+  « Rejouer » et « Menu » par `Abandon`). `just check web` vert ; smoke non lancé (à la
+  demande de l'utilisateur). **Encore marqués « à confirmer »** : 22 et 23 (T2 ; 23
+  dépassé depuis T5), 24 à 26 (modèle de la piste), 27 à 30 (décollage, joué et validé
+  dans les faits le 2026-12-13), 39 à 47 (T5, jouée sans remarque). C13 reste « En
+  cours » : la clôture se fait avec l'utilisateur.

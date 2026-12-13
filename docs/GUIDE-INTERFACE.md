@@ -1,10 +1,12 @@
 # Guide : l'interface du jeu
 
-La charte de l'interface, posée par le HUD (C12) et à reprendre telle quelle pour les
+La charte de l'interface, posée par le HUD (C12) et reprise telle quelle par les
 menus (C13) : une seule police, les mêmes couleurs, les mêmes pilules et les mêmes
-boutons. Puis comment dessiner un écran ou un bouton avec `engine/ui`. Le détail de
-l'API est dans la fiche [`docs/chantiers/C12-interface-hud.md`](chantiers/C12-interface-hud.md),
-section « Interfaces » ; les décisions (et leurs raisons), dans la même fiche.
+boutons. Puis les menus et leur enchaînement, et comment ajouter un écran ou un bouton
+avec `engine/ui`. Le détail de l'API est dans les fiches
+[`C12-interface-hud.md`](chantiers/C12-interface-hud.md) et
+[`C13-menus.md`](chantiers/C13-menus.md), sections « Interfaces » ; les décisions (et
+leurs raisons), dans les mêmes fiches.
 
 ## 1. En bref
 
@@ -35,8 +37,10 @@ La page dessine le HUD comme le moteur, sur une vue de jeu, avec la vraie police
 portrait, paysage, petit téléphone, ordinateur, zone sûre simulée. Paramètres d'URL :
 `?device=landscape&ambiance=pale&paused` ; les menus de C13 : `?screen=title|go|pause|countdown|over|news|credits`
 (et `?at=1.5` pour figer un instant d'une transition, `?future` pour les boutons à venir du titre). Le code de la maquette
-(`tools/gallery/ui-batch.js`, `drawHud` dans `tools/gallery/interface.js`) est le bon
-endroit pour maquetter un écran de C13 avant de l'écrire en C++.
+(`tools/gallery/ui-batch.js` pour le lot, `drawHud` dans `tools/gallery/interface.js`,
+les briques `makeKit` et un `draw…` par écran dans `tools/gallery/menus.js`, la ligne
+de temps des écrans dans `compose`) est le bon endroit pour maquetter un écran avant
+de l'écrire en C++.
 
 Dans le jeu, la zone sûre d'un téléphone se simule en natif : `G2T_SAFE_AREA=iphone`.
 
@@ -50,8 +54,9 @@ c'est le fichier qui a raison.
 - **Titan One** (Rodrigo Fuenzalida), ronde et très épaisse ; choisie par
   l'utilisateur. Atlas `assets/fonts/titan-one.{png,json}`, régénéré par
   `just font-atlas` (même résultat à chaque fois).
-- **Crédit à afficher** (écran des crédits, C13), discret : « Titan One, Rodrigo
-  Fuenzalida, SIL Open Font License 1.1 ».
+- **Crédit** (licence OFL) : « police Titan One (Rodrigo Fuenzalida, SIL OFL 1.1) »
+  dans le pied de page web (`web/index.html`), en petit et gris ; l'écran des crédits
+  viendra avec les réglages (voir §4).
 - Caractères : ASCII, lettres accentuées françaises, `×`, guillemets « », tirets,
   `…`, `€`, `°`, `·`. Un caractère absent s'affiche `?` : pour en ajouter un, le mettre
   dans `CHARSET` (`tools/ui/fonts.mjs`) puis `just font-atlas`.
@@ -110,6 +115,8 @@ l'enlever.
   rebours) : `ui::Digits::Tabular`, sinon le nombre tremble.
 - Tailles de la charte : score 36, pièces 28, multiplicateur 24, texte de pause 30.
   Conseil pour C13 (validé) : un titre peut aller plus gros, un texte secondaire pas sous ~18.
+  Seule exception, à la demande de l'utilisateur : le panneau des nouveautés
+  (`MENU_STYLE.news.text` : lignes 16, versions 20, dates 14).
 - Un texte trop long pour l'écran **rétrécit** pour tenir (comme « Touchez pour
   reprendre ») ou se **coupe** en lignes (`ui::wrap`).
 - Écrire « ×N » comme le nombre le plus court (« ×1 », « ×1.5 ») ; une virgule
@@ -139,7 +146,70 @@ seconde à « ×1 ». Le facteur est un réglage des règles (`points_per_metre`
 `rules::RulesSettings`, `game/rules/include/g2t/rules/game.hpp`), pas de la charte :
 le HUD affiche ce que les règles lui donnent.
 
-## 4. Ajouter un écran ou un bouton
+## 4. Les menus (C13)
+
+### Les écrans
+
+Tous dessinés par-dessus le jeu vivant (l'avion attend sur sa piste au titre) :
+
+| Écran (`view::GameScreen`) | Classe (`game/view`) | Ce qu'on voit | Touches |
+|---|---|---|---|
+| Titre (`Title`) | `TitleScreen` | logo, « Touchez pour jouer », rangée du bas (« Nouveautés ») ; caméra de présentation | Espace, Entrée, un toucher hors des boutons : jouer |
+| Départ (`Departure`) | (titre qui part, HUD qui tombe) | le menu est jeté hors de l'écran, la caméra glisse derrière l'avion, il décolle | — |
+| Vol (`Flying`) | `Hud` | score, pièces, bouton pause | Échap ou P : pause |
+| Pause (`Pause`) | `PauseScreen` | voile, « Pause », « Reprendre » (grand), « Rejouer », « Menu » ; le HUD sous le voile | Espace, Entrée, Échap, P : reprendre |
+| Compte à rebours (`Countdown`) | `PauseScreen` | le menu part, puis 3, 2, 1, « Go ! » (chaque chiffre frappe), le voile se lève ; jeu figé | Échap ou P : retour en pause |
+| Fin (`Over`) | `OverScreen` | « Partie terminée », carte (score, distance, pièces qui défilent), « Rejouer » (grand), « Menu » | Espace, Entrée : rejouer ; Échap : menu |
+| Nouveautés (`News`) | `NewsScreen` | `CHANGELOG.md` mis en forme, version du jeu, liste qui défile (molette, doigt) | Échap, Espace, Entrée : retour |
+
+En pause et en fin de partie, un toucher hors des boutons ne fait rien. Les boutons
+agissent **relâchés** sur eux, jamais à l'appui.
+
+### L'enchaînement
+
+- **`view::Flow`** (`g2t/view/flow.hpp`) est la machine à états, sans rendu : elle
+  reçoit des **intentions** (`FlowIntent` : `Primary`, `Back`, `Pause`, `Resume`,
+  `News`, `Replay`, `Menu`), l'état des règles à chaque image (`GameStatus`), et rend
+  des **ordres** pour le jeu (`FlowOrder` : `Start`, `Replay`, `ToTitle`, `Pause`,
+  `Resume`). `key(touche)` traduit Espace, Entrée, Échap et P ; `screen()`,
+  `previous()` et `time()` disent aux écrans quoi montrer et depuis quand ;
+  `moves()` si les déplacements vont à l'avion.
+- **`app::GameFlow`** (`app/game_flow.hpp`) route chaque événement (boutons des
+  écrans, puis touches des écrans, puis contrôles de l'avion) et obéit aux ordres en
+  envoyant des ordres horodatés aux règles. « Rejouer » et « Menu » abandonnent la
+  partie en cours (`sim::Command::Abandon`, déterministe), puis « Rejouer » relance
+  (`Action`).
+- **`app::Interface`** (`app/interface.hpp`) possède le HUD et tous les écrans, créés
+  à l'arrivée de la police ; `feed(event)` donne l'événement aux écrans puis au HUD ;
+  `build(…)` met chacun à jour et les assemble en **un seul lot**.
+- Chaque écran a la même forme : `feed(event)` → `ScreenInput{claimed, intent}` ;
+  `update(écran, précédent, dt)` (sa propre horloge, `ScreenClock`) ;
+  `build(ui::Screen)` ; `batch()` ; `layout()` pour les tests. Il ne décide de rien :
+  il dessine ce que `Flow` dit et renvoie l'intention de ses boutons.
+
+### Les transitions
+
+- **Présence** (`view::presence(temps, arrivée, départ, Slide)` dans `ui_bricks.hpp`,
+  `presence` dans `menus.js`) : opacité et décalage d'un élément qui arrive ou part.
+- Durées et courbes dans `kMenuStyle.transition` : arrivée **0,3 s `back-out`** (un
+  petit rebond), départ **0,18 s `cubic-in`** (jeté, en accélérant), glissement de
+  40 points ; le HUD tombe du haut en 0,25 s `back-out`. Le compte à rebours :
+  `kMenuStyle.countdown` (pas de 0,375 s, frappe ×2,2 en 0,16 s). Le score de fin :
+  `kMenuStyle.over.roll`.
+- Les délais propres à un écran (qui arrive après qui) sont dans son `…Tuning`, pas
+  dans la charte. Tout ce qui bouge passe par `engine/anim` (`anim::ease`,
+  `anim::damp`).
+- Un bouton tenu s'enfonce (`button_sink`) ; relâché ailleurs, il ne fait rien.
+
+### Plus tard
+
+Les **réglages** (son, sensibilité…) et l'écran des **crédits** (police, modèles,
+bibliothèques) viendront avec l'écran des réglages (C17 / C20) : plus de crédits sur
+le titre (décision 38 de C13). La maquette des crédits est gardée dans la galerie
+(`?screen=credits`, `drawCredits`, `CREDITS`) ; la place du bouton réglages est
+gardée en haut du titre (`TitleLayout::top_bar`).
+
+## 5. Ajouter un écran ou un bouton
 
 Tout est dans `engine/ui` (`g2t::ui`), générique ; ce qui est propre au jeu va dans
 `game/view` (comme `view::Hud`). Partir du HUD, `game/view/src/hud.cpp` : il fait
@@ -183,7 +253,36 @@ exactement ce qui suit.
    `tests/view/hud_tests.cpp`, `tests/ui/layout_tests.cpp`) : dans la zone sûre, rien
    ne se chevauche.
 
-## 5. Modifier la charte
+### Un nouvel écran de menu, pas à pas
+
+1. **Charte** : ses couleurs, tailles et durées nouvelles dans
+   `tools/ui/menu-style.mjs` (`MENU_STYLE`), commentées ; réutiliser `panel`,
+   `button`, `title`, `label`, `body`, `transition` plutôt que d'en créer.
+2. **C++ de la charte** : le même arbre dans `kMenuStyle` (`menu_style.hpp`) ;
+   `just test` les compare (§6).
+3. **Maquette** : un `drawMonEcran(kit, …, look, held)` dans `tools/gallery/menus.js`
+   (avec les briques de `makeKit`), son entrée dans `SCREENS`, `NOTES`, `act` et
+   `compose` de `interface.js`, et `?screen=` ; la regarder en portrait, paysage, petit
+   téléphone, ordinateur.
+4. **Le flux** : son `GameScreen` (et son nom dans `name`), l'intention qui y mène
+   (`FlowIntent`), ses transitions dans `Flow::feed` et ses touches ; tests dans
+   `tests/view/flow_tests.cpp`. S'il touche à la partie, un ordre (`FlowOrder`) que
+   `GameFlow::obey` traduit en ordres des règles, testés dans les règles.
+5. **La classe de la vue** : `game/view/include/g2t/view/mon_ecran.hpp` et
+   `src/mon_ecran.cpp`, sur le modèle de `PauseScreen` (le plus simple) : un `…Layout`
+   (rectangles, pour les tests), un `…Tuning`, `ScreenClock`, `ui::Buttons`, son lot ;
+   les briques `centred_title`, `centred_text`, `square_button`, `square_row`,
+   `presence`, `panel`, `veil`.
+6. **Branchement** : un membre de plus dans `app::Interface::Screens`, sa ligne dans
+   `feed` (avant le HUD) et dans `build` (`update`, `build`, `batch_.append`).
+7. **Tests** (`tests/view/mon_ecran_tests.cpp`, aides dans `tests/view/menu_screens.hpp`) :
+   tout dans la zone sûre sur les quatre écrans, boutons sans chevauchement et d'au
+   moins 44, chaque bouton donne son intention, arrivée et départ, `dropped() == 0`,
+   aucune allocation par image (`testing::allocation_count`).
+8. **Fiche et AGENT.md** : section « Interfaces » de la fiche, ligne du tableau
+   « Réutiliser avant d'écrire ».
+
+## 6. Modifier la charte
 
 1. **D'abord `tools/ui/style.mjs`** : la valeur, commentée (unité, rôle).
 2. **Regarder** dans la galerie (`just gallery`, page « Interface ») ; si la maquette
@@ -197,7 +296,7 @@ exactement ce qui suit.
 Un réglage qui n'est pas visuel (vitesse du défilement, marge de toucher) va dans un
 réglage du code (`HudTuning`), pas dans la charte.
 
-## 6. Pièges
+## 7. Pièges
 
 - **Ne rien allouer** dans une image : textes courts dans un tableau fixe
   (`ShortText` du HUD), pas de `std::string` construite à chaque image.
@@ -209,5 +308,18 @@ réglage du code (`HudTuning`), pas dans la charte.
 - Shader : en WGSL, `fwidth` doit être en flot uniforme (avant tout choix sur la sorte
   de quad) ; le mot `half` est réservé en GLSL ES 3. Tester natif **et** web
   (`just check web`).
+- **Un seul lot par image** : le tampon du lot (« write-transient » de sokol) ne
+  s'écrit qu'une fois par image ; deux `draw` dans la même image n'en montrent qu'un.
+  Chaque écran remplit son lot, `app::Interface` les met bout à bout
+  (`Batch::append`).
+- **1024 quads** par lot : un texte à contour et ombre coûte 2 quads par lettre, un
+  texte plat 1. Une longue liste ne dessine que ses lignes visibles, en texte plat
+  (nouveautés), et sa hauteur est bornée ; un test vérifie `dropped() == 0` au pire.
+- Ce qui est lu au chargement (le changelog) est analysé et replié **une fois** ; les
+  rangées sont réservées d'avance (aucune allocation en défilant).
+- Les vues (`string_view`) sur un `std::string` déplacé ne survivent pas : garder le
+  texte dans un `unique_ptr` (`view::Changelog`).
+- clang-tidy veut une virgule finale dans une liste d'initialisation sur plusieurs
+  lignes, et pas d'arithmétique de pointeurs (`std::next`).
 - Le texte de debug (`--debug`) commence sous la rangée du haut du HUD : un nouvel
   élément en haut doit être compté dans `overlay_area()` (`app/main.cpp`).

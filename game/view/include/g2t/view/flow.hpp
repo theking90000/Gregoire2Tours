@@ -45,7 +45,7 @@ enum class FlowIntent : u8 {
     Primary, // Space, Enter, a tap where the screen takes one: its main button
     Back,    // Escape: back, or the pause in flight
     Pause,   // P, the HUD's pause button, a focus loss
-    Resume,  // « Reprendre » (C12's simple pause: any key or touch)
+    Resume,  // « Reprendre » on the pause menu, P while paused
     News,    // the title's « Nouveautés »
     Replay,  // « Rejouer » (pause, end of the game)
     Menu,    // « Menu » (pause, end of the game): back to the title
