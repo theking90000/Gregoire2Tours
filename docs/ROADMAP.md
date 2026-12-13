@@ -177,7 +177,7 @@ besoin (pas forcément terminés).
 | C15 | Cosmétiques et boutique | C02, C13, C14 | À planifier | — |
 | C16 | Direction artistique et biomes | C01, C02 | Terminé (cimes ; autres biomes en J5) | [C16](chantiers/C16-direction-artistique.md) |
 | C17 | Audio | — | À planifier | — |
-| C18 | Effets et sensations (« juice ») | C01, C04 | En cours | [C18](chantiers/C18-effets.md) |
+| C18 | Effets et sensations (« juice ») | C01, C04 | Terminé | [C18](chantiers/C18-effets.md) |
 | C19 | Outils de debug | C01 | Terminé | [C19](chantiers/C19-debug.md) |
 | C20 | Plateforme et performance | — | À planifier | — |
 | C21 | Affichage bord à bord et zones sûres | C03 | Terminé | [C21](chantiers/C21-bord-a-bord.md) |
@@ -646,6 +646,11 @@ portuaire, campagne, canyon.
 ## 7. Idées et dettes
 
 À trier lors de la planification des chantiers concernés.
+
+- **Baisse vers 54 images/s en enchaînant haut/bas sur téléphone** (mesurée par
+  l'utilisateur à la fin de C18, 2026-12-13, WebGL2 en `http://` sur le réseau local) :
+  `scr0 vv0 foc0`, la page ne bouge pas ; cause inconnue (jeu ou navigateur). Légère,
+  pas bloquante. → **C20**.
 
 - **`just web` ne construit que WebGPU** (constaté le 2026-12-13, mesure sur téléphone
   de C18) : un téléphone sur le réseau local est en `http://`, donc sans WebGPU, et la

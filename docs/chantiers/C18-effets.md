@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| En cours | J3 | C01, C04 (et C06, C10, C11 pour ce qu'ils montrent) |
+| Terminé | J3 | C01, C04 (et C06, C10, C11 pour ce qu'ils montrent) |
 
 ## Objectif
 
@@ -404,3 +404,9 @@ Validées par l'utilisateur le 2026-12-13 (7 et 9 à l'essai, voir ces décision
    au pire (moins si le téléphone a des ombres plus petites ou aucune).
 6. **Rapporter** : modèle du téléphone et navigateur, puis pour chaque cas le plus
    bas `fps` vu, le plus haut `worst` et le plus haut `draws`.
+- 2026-12-13 — **Terminé** (version 0.18.0), validé par l'utilisateur. Mesure sur
+  téléphone faite par l'utilisateur (« tout a l'air ok », compteurs de page à zéro) ;
+  smoke lancé par l'utilisateur. Petite baisse vers 54 images/s en enchaînant
+  haut/bas : notée pour C20 (ROADMAP §7). Idée pour plus tard : faire exploser aussi
+  l'obstacle percuté (ROADMAP §7).
+

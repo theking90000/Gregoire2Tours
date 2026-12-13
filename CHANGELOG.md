@@ -4,9 +4,13 @@
 
 - Un premier décor complet, plus coloré et détaillé.
 - Des bonus à récupérer en plein vol.
-- De nouveaux effets visuels et sonores.
+- Des effets sonores et de la musique.
 - Une progression sauvegardée.
 - De nouveaux avions, des livrées, des missions, une boutique et d'autres décors.
+
+## 0.18.0 — Effets visuels (13/12/2026)
+
+- Une explosion au crash et de nouveaux effets pendant le vol.
 
 ## 0.17.0 — Menus et décollage (13/12/2026)
 
