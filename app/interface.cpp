@@ -1,6 +1,7 @@
 #include "interface.hpp"
 
 #include <g2t/core/log.hpp>
+#include <g2t/view/ui_bricks.hpp>
 
 #include <array>
 #include <cstring>
@@ -86,9 +87,12 @@ InterfaceInput Interface::feed(const input::Event& event) noexcept {
 }
 
 const ui::Batch& Interface::build(const view::Flow& flow, const rules::Game& game,
-                                  const Takeoff& takeoff, f32 dt,
-                                  const ui::Screen& screen) noexcept {
+                                  const Takeoff& takeoff, f32 dt, const ui::Screen& screen,
+                                  f32 flash) noexcept {
     batch_.clear();
+    if (flash > 0.0f) {
+        batch_.box({.min = {}, .max = screen.size}, view::flash_veil(flash));
+    }
     if (!screens_) {
         return batch_;
     }

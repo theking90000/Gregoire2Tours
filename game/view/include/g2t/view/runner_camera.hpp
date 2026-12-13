@@ -49,6 +49,10 @@ struct RunnerCameraSettings {
     f32 shake_speed     = 40.0f;
     f32 shake_frequency = 7.0f; // Hz
     f32 shake_damping   = 0.3f;
+    // The pull back at a crash (C18, decision 6): a spring to the distance
+    // asked of crash().
+    f32 recoil_frequency = 1.4f; // Hz
+    f32 recoil_damping   = 0.8f;
 
     // Must stay visible: the plane this far either side of its centre.
     f32 plane_half_width = 28.0f;
@@ -109,12 +113,18 @@ public:
     // Shakes the camera, sideways towards `side` (+1 left, -1 right) and up.
     void shake(f32 side) noexcept;
 
+    // A crash (C18, decision 6): a shake `strength` times a bump's, towards
+    // `side`, and the camera pulls back `recoil` metres further behind the
+    // plane (on a spring), framing the explosion; until the next game.
+    void crash(f32 side, f32 strength, f32 recoil) noexcept;
+
     [[nodiscard]] const RunnerCameraSettings& settings() const noexcept { return settings_; }
 
 private:
     RunnerCameraSettings settings_;
     anim::Spring<Vec2>   follow_;
     anim::Spring<Vec2>   shake_;
+    anim::Spring<f32>    recoil_; // metres further back (C18)
     bool                 started_ = false;
     std::optional<f32>   pinned_; // the last take-off height
 };

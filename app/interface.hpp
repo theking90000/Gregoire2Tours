@@ -38,7 +38,7 @@ struct InterfaceInput {
 //     interface.load(files);                 // each frame, until it is in
 //     if (!interface.ready()) { interface.create(font); }
 //     const app::InterfaceInput touch = interface.feed(event);
-//     renderer.draw(interface.build(flow, game, frame, dt, screen), screen.size);
+//     renderer.draw(interface.build(flow, game, frame, dt, screen, flash), screen.size);
 class Interface {
 public:
     // The take-off as the HUD's drop follows it (view::hud_presence).
@@ -60,10 +60,11 @@ public:
     [[nodiscard]] InterfaceInput feed(const input::Event& event) noexcept;
 
     // Once a frame: every part follows the screens and the game, and the
-    // frame's batch is filled.
+    // frame's batch is filled. `flash`: the opacity of a crash's white
+    // flash under it all (C18, view::SceneView::flash).
     [[nodiscard]] const ui::Batch& build(const view::Flow& flow, const rules::Game& game,
-                                         const Takeoff& takeoff, f32 dt,
-                                         const ui::Screen& screen) noexcept;
+                                         const Takeoff& takeoff, f32 dt, const ui::Screen& screen,
+                                         f32 flash = 0.0f) noexcept;
 
     // The HUD, for the debug text's place (none before the font).
     [[nodiscard]] const view::Hud* hud() const noexcept {

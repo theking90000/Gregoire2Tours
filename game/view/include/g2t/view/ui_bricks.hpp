@@ -54,6 +54,9 @@ text_style(f32 size, u32 color = kUiStyle.text.color, ui::Digits digits = ui::Di
 [[nodiscard]] ui::BoxStyle panel(f32 scale) noexcept;
 // The veil over the game under a pause or a menu (kUiStyle.resume.dim).
 [[nodiscard]] ui::BoxStyle veil() noexcept;
+// The white flash of a crash's explosion over the game (C18): a warm white
+// veil of this opacity.
+[[nodiscard]] ui::BoxStyle flash_veil(f32 opacity) noexcept;
 
 // A button's colours: its gradient and its light edge.
 struct ButtonFace {

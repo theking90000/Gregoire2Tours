@@ -3,8 +3,11 @@
 #include <g2t/core/math.hpp>
 #include <g2t/view/scene_view.hpp>
 
+#include "particle_meshes.hpp"
+
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cmath>
 #include <numbers>
 #include <utility>
@@ -17,45 +20,6 @@ namespace {
 [[nodiscard]] gfx::Color light_color(world::AmbianceLight light) noexcept {
     const gfx::Color hue = gfx::srgb(light.color);
     return {hue.r * light.intensity, hue.g * light.intensity, hue.b * light.intensity, 1.0f};
-}
-
-// A spark (C11): a small golden diamond (an octahedron, flat faces),
-// 1 m across, drawn scaled, its faces lit as one bright facet. Made here
-// rather than in the asset workshop: eight triangles, no palette role of
-// its own.
-[[nodiscard]] gfx::MeshId upload_spark(gfx::MeshStore& meshes) {
-    constexpr std::array<Vec3, 6> kTips{
-        Vec3{0.5f, 0.0f, 0.0f},  Vec3{-0.5f, 0.0f, 0.0f}, Vec3{0.0f, 0.5f, 0.0f},
-        Vec3{0.0f, -0.5f, 0.0f}, Vec3{0.0f, 0.0f, 0.5f},  Vec3{0.0f, 0.0f, -0.5f},
-    };
-    constexpr std::array<u8, 4> kGold{255, 190, 40, 255}; // #FFE16E, linear
-    std::array<gfx::Vertex, 24> vertices{};
-    std::array<u32, 24>         indices{};
-    usize                       n = 0;
-    for (const usize x : {0u, 1u}) {
-        for (const usize y : {2u, 3u}) {
-            for (const usize z : {4u, 5u}) {
-                std::array<Vec3, 3> face{kTips.at(x), kTips.at(y), kTips.at(z)};
-                if (dot(cross(face[1] - face[0], face[2] - face[0]), face[0] + face[1] + face[2]) <
-                    0.0f) {
-                    std::swap(face[1], face[2]); // counter-clockwise from outside
-                }
-                // Every face lit as if it faced the sky: a spark glints, it
-                // is never in its own shade.
-                for (const Vec3& corner : face) {
-                    vertices.at(n) = {.position = corner, .normal = kUp, .color = kGold};
-                    indices.at(n)  = static_cast<u32>(n);
-                    ++n;
-                }
-            }
-        }
-    }
-    return meshes.add({
-        .vertices = vertices,
-        .indices  = indices,
-        .bounds   = {.min = {-0.5f, -0.5f, -0.5f}, .max = {0.5f, 0.5f, 0.5f}},
-        .label    = "spark",
-    });
 }
 
 // What is drawn behind the plane (the camera is behind it).
@@ -115,9 +79,59 @@ SceneView::SceneView(const gfx::Device& device, ShadowQuality shadows)
     : clip_depth_(device.clip_depth()), meshes_(kMaxMeshes), uploader_(meshes_), models_(uploader_),
       list_(kMaxInstances, kMaxMeshes), casters_(kMaxInstances, kMaxMeshes),
       shadow_quality_(shadows), renderer_(device, kMaxInstances, shadows.map_size) {
-    spark_.mesh          = upload_spark(meshes_);
+    // The coins' gold, #FFE06E: (255, 190, 40) linear, as in C11.
+    spark_.mesh          = upload_spark(meshes_, 0xFFE06E, "spark");
     spark_.bounds        = {.center = {}, .radius = 0.5f};
     spark_.is_silhouette = false;
+    make_explosion();
+}
+
+// The explosion's effects (C18): their settings, and a mesh per look.
+void SceneView::make_explosion() {
+    const ExplosionLook& look = explosion_look_;
+    const auto           mesh = [](gfx::MeshId id, f32 radius) {
+        return ModelRef{
+            .mesh          = id,
+            .bounds        = {.center = {}, .radius = radius},
+            .is_silhouette = false,
+        };
+    };
+    // Balls are 1 m across, shards about 1.2 m.
+    constexpr f32 kBall  = 0.5f;
+    constexpr f32 kShard = 0.6f;
+
+    ParticleEffect& flare  = explosion_.at(0);
+    ParticleEffect& fire   = explosion_.at(1);
+    ParticleEffect& smoke  = explosion_.at(2);
+    ParticleEffect& shards = explosion_.at(3);
+    ParticleEffect& sparks = explosion_.at(4);
+    flare.burst            = look.flare;
+    fire.burst             = look.fireball;
+    smoke.burst            = look.smoke_column;
+    shards.burst           = look.debris_burst;
+    sparks.burst           = look.sparks;
+
+    for (usize i = 0; i < look.fire.size(); ++i) {
+        const ModelRef ball     = mesh(upload_ball(meshes_, look.fire.at(i), "fire"), kBall);
+        fire.meshes.looks.at(i) = ball;
+        fire.meshes.glow.at(i)  = look.fire_glow.at(i);
+        glow_.at(ball.mesh)     = look.fire_glow.at(i);
+    }
+    fire.meshes.count = static_cast<u32>(look.fire.size());
+    // The flare: the hottest of the fire.
+    flare.meshes.looks.at(0) = fire.meshes.looks.at(0);
+    flare.meshes.count       = 1;
+    for (usize i = 0; i < look.smoke.size(); ++i) {
+        smoke.meshes.looks.at(i) = mesh(upload_ball(meshes_, look.smoke.at(i), "smoke"), kBall);
+    }
+    smoke.meshes.count = static_cast<u32>(look.smoke.size());
+    for (usize i = 0; i < look.debris.size(); ++i) {
+        shards.meshes.looks.at(i) =
+            mesh(upload_shard(meshes_, look.debris.at(i), "debris"), kShard);
+    }
+    shards.meshes.count       = static_cast<u32>(look.debris.size());
+    sparks.meshes.looks.at(0) = spark_;
+    sparks.meshes.count       = 1;
 }
 
 void SceneView::set_ambiance(const world::Ambiance& ambiance) noexcept {
@@ -303,6 +317,38 @@ void SceneView::add_jets(const sim::Simulation& simulation, Seconds time, Vec3d 
     }
 }
 
+std::optional<u64> SceneView::follow_explosion(const FrameContext& context, bool captured,
+                                               f64 distance) noexcept {
+    const bool exploding = context.crash.has_value() && !captured;
+    const bool started   = exploding && !exploded_;
+    exploded_            = exploding;
+    flash_               = 0.0f;
+    if (!exploding) {
+        return std::nullopt;
+    }
+    // The same explosion for the same crash: seeded by where it happened.
+    const u64 seed = mix64(std::bit_cast<u64>(distance));
+    if (started) {
+        camera_.crash((seed & 1u) != 0 ? 1.0f : -1.0f, explosion_look_.shake,
+                      explosion_look_.recoil);
+    }
+    flash_ = flash_opacity(static_cast<f32>(context.ended), explosion_look_);
+    return seed;
+}
+
+void SceneView::add_explosion(Vec3d centre, Seconds since, u64 seed, Vec3d eye) noexcept {
+    const ExplosionLook& look = explosion_look_;
+    // Slowed down at first (decision 5): the explosion's time only.
+    const f32 time =
+        slowed_time(static_cast<f32>(since), look.slow_rate, static_cast<f32>(look.slow_ramp));
+    for (usize i = 0; i < explosion_.size(); ++i) {
+        particles_.burst(
+            explosion_.at(i), mix64(seed, i), time, [&](ModelRef mesh, const anim::Spark& spark) {
+                add(mesh, centre + to_vec3d(spark.offset), spark.spin, eye, 1.0f, true, spark.size);
+            });
+    }
+}
+
 // The animations' step: the time played since the last frame, and the
 // take-off's (C13 T3: the simulation waits meanwhile). A new game (its play
 // time goes back) starts them afresh.
@@ -314,6 +360,7 @@ f32 SceneView::animation_step(Seconds play_time, std::optional<Seconds> takeoff)
         escort_   = JetEscort{escort_.settings()};
         edge_bumps_.reset();
         side_bumps_.reset();
+        exploded_ = false;
         last_play_time_.reset();
         last_takeoff_.reset();
     }
@@ -400,6 +447,10 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
         plane.y -= static_cast<f64>(frame.pose.below);
     }
 
+    // A crash into something (not the jets' capture) blows the plane up
+    // (C18): the camera is kicked once, the flash fades out.
+    const std::optional<u64> explosion = follow_explosion(context, captured, flight.distance);
+
     // The camera does not follow the impact with the wall: the plane is
     // seen leaving its lane.
     const f32   impact = blend(previous.flight.impact.value(), flight.impact.value());
@@ -449,7 +500,8 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
         .color  = gfx::srgb(ambiance_.mist),
     };
 
-    if (const ModelRef model = plane_model; model.mesh != gfx::kNoMesh) {
+    // Blown up, the plane is gone (C18, decision 4).
+    if (const ModelRef model = plane_model; model.mesh != gfx::kNoMesh && !explosion) {
         Quat  rotation = attitude_.rotation();
         Vec3d centre   = plane;
         if (takeoff) {
@@ -462,14 +514,6 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
             const f32 keep = 1.0f - taken.level;
             rotation = flight_rotation(attitude_.bank() * keep, attitude_.pitch() + taken.pitch,
                                        attitude_.yaw() * keep);
-        } else if (context.crash) {
-            // The dive: nose down, a roll, down towards the floor.
-            const f32 t = anim::ease(anim::Ease::QuadOut, clamp(*context.crash, 0.0f, 1.0f));
-            const f32 sink =
-                clamp(static_cast<f32>(plane.y) - floor_y - 2.0f, 0.0f, crash_settings_.max_sink);
-            rotation = rotation *
-                       flight_rotation(crash_settings_.bank * t, crash_settings_.pitch * t, 0.0f);
-            centre.y -= static_cast<f64>(sink * t);
         }
         // The model's origin is at its base: place it so that the plane
         // turns around its centre, where the simulation puts it.
@@ -483,6 +527,9 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
         }
     }
 
+    if (explosion) {
+        add_explosion(plane, context.ended, *explosion, rig.eye);
+    }
     add_jets(simulation, blend(previous.time, current.time), plane, rig.eye, context, dt);
     add_world(world, plane.z, behind, rig.eye);
     add_coins(world, plane, flight.speed, play_time, rig.eye);

@@ -12,6 +12,7 @@
 #include <g2t/gfx/mesh.hpp>
 #include <g2t/gfx/scene_renderer.hpp>
 #include <g2t/sim/simulation.hpp>
+#include <g2t/view/explosion.hpp>
 #include <g2t/view/jet_escort.hpp>
 #include <g2t/view/model_cache.hpp>
 #include <g2t/view/particles.hpp>
@@ -38,7 +39,8 @@ struct FrameContext {
     Seconds frame_time = 0.0;
     Seconds now        = 0.0; // platform clock: smoothing, statistics
     // How far the crash has played out (C06), 0 to 1, blended; 1 once the
-    // game is over. Nullopt while the plane flies.
+    // game is over. Nullopt while the plane flies. Unless the jets capture
+    // the plane (`escort`), it blows up (C18), from `ended`.
     std::optional<f32> crash;
     // How long the game has been over (C10): crashing, then over, blended;
     // 0 while it flies. The animations go on on it once the simulation has
@@ -101,18 +103,9 @@ struct CoinLook {
     };
 };
 
-// The crash (C06, provisional until C18's effects): the plane dives nose
-// down, rolls and sinks towards the floor, then stops. Not for the end of
-// two bumps: the plane then surrenders to the jets (C10, `surrender`).
-struct CrashSettings {
-    f32 pitch    = radians(-40.0f); // nose down
-    f32 bank     = radians(30.0f);
-    f32 max_sink = 12.0f; // m, at most, never below the floor
-};
-
 // The 3D world as the player sees it (C01). The plane flies where the
 // simulation says, leaning into its moves (PlaneAttitude), jolted by its
-// bumps and diving in a crash (C06), followed by the runner's camera (C05),
+// bumps, blowing up in a crash (C18, ExplosionLook), followed by the runner's camera (C05),
 // escorted by the chase's fighter jets after a bump (C10), through the
 // generated world (C07): its pieces (towers, long buildings,
 // masts, helicopters, cranes) and the decor towers under the grid and
@@ -167,6 +160,15 @@ public:
     // What the frames drew and how long they took (C19's counter reads it).
     [[nodiscard]] const RenderStatsLog& stats() const noexcept { return stats_; }
 
+    // The white flash of a crash's explosion over the frame (C18): the
+    // opacity of the interface's veil, 0 for none.
+    [[nodiscard]] f32 flash() const noexcept { return flash_; }
+
+    // The particles of the last frame, within their budget (C18).
+    [[nodiscard]] const Particles::Stats& particle_stats() const noexcept {
+        return particles_.stats();
+    }
+
     // The camera of the last render() (C19's debug drawings use it).
     [[nodiscard]] const CameraRig& camera_rig() const noexcept { return rig_; }
 
@@ -175,6 +177,7 @@ private:
     // light (C16 T5).
     void add(ModelRef model, Vec3d position, Quat rotation, Vec3d eye, f32 stretch = 1.0f,
              bool emphasized = false, f32 scale = 1.0f) noexcept;
+    void make_explosion();
     [[nodiscard]] f32 animation_step(Seconds play_time, std::optional<Seconds> takeoff) noexcept;
     // `behind`: metres drawn behind the plane.
     void add_world(const world::World& world, f64 plane_z, f64 behind, Vec3d eye) noexcept;
@@ -182,6 +185,13 @@ private:
                    Vec3d eye) noexcept;
     void add_jets(const sim::Simulation& simulation, Seconds time, Vec3d plane, Vec3d eye,
                   const FrameContext& context, f32 dt) noexcept;
+    // A crash blowing the plane up (C18): the camera kicked once as it
+    // starts, its flash; the explosion's seed, none without one.
+    [[nodiscard]] std::optional<u64> follow_explosion(const FrameContext& context, bool captured,
+                                                      f64 distance) noexcept;
+    // The crash's explosion `since` seconds after it (real time), around
+    // `centre`, the plane's (C18).
+    void add_explosion(Vec3d centre, Seconds since, u64 seed, Vec3d eye) noexcept;
 
     ClipDepth                    clip_depth_;
     gfx::MeshStore               meshes_;
@@ -209,12 +219,16 @@ private:
     std::optional<Seconds> last_takeoff_;   // and the take-off's, while the simulation waits
     std::optional<u32>     edge_bumps_;     // seen so far: a new one shakes the camera
     std::optional<u32>     side_bumps_;     // the same against obstacles (C06)
-    CrashSettings          crash_settings_;
-    TakeoffLook            takeoff_look_;
-    TitleCameraSettings    title_camera_;
-    CoinLook               coin_look_;
-    ModelRef               spark_;     // the sparks' mesh, made here (C11)
-    Particles              particles_; // every burst of the frame, within a budget (C18)
+    ExplosionLook          explosion_look_;
+    // flare, fireball, smoke, debris, sparks: their meshes made here (C18)
+    std::array<ParticleEffect, 5> explosion_{};
+    bool                          exploded_ = false; // the camera has been kicked
+    f32                           flash_    = 0.0f;
+    TakeoffLook                   takeoff_look_;
+    TitleCameraSettings           title_camera_;
+    CoinLook                      coin_look_;
+    ModelRef                      spark_;     // the sparks' mesh, made here (C11)
+    Particles                     particles_; // every burst of the frame, within a budget (C18)
 };
 
 } // namespace g2t::view

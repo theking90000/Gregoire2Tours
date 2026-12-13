@@ -89,12 +89,23 @@ CameraRig RunnerCamera::update(Vec3d plane, f32 floor_y, f32 speed_factor, f32 d
     shake_.frequency     = settings_.shake_frequency;
     shake_.damping_ratio = settings_.shake_damping;
     shake_.update(dt);
-    return runner_camera(plane.z, follow_.value + shake_.value, speed_factor, aspect, safe, z_far,
-                         lanes, settings_, height.has_value());
+    recoil_.frequency     = settings_.recoil_frequency;
+    recoil_.damping_ratio = settings_.recoil_damping;
+    recoil_.update(dt);
+    CameraRig rig = runner_camera(plane.z, follow_.value + shake_.value, speed_factor, aspect, safe,
+                                  z_far, lanes, settings_, height.has_value());
+    // Pulled back along its view: the same picture, smaller.
+    rig.eye = rig.eye - to_vec3d(rig.camera.forward * recoil_.value);
+    return rig;
 }
 
 void RunnerCamera::shake(f32 side) noexcept {
     shake_.velocity += Vec2{side, 0.5f} * settings_.shake_speed;
+}
+
+void RunnerCamera::crash(f32 side, f32 strength, f32 recoil) noexcept {
+    shake_.velocity += Vec2{side, 0.5f} * (settings_.shake_speed * strength);
+    recoil_.target = recoil;
 }
 
 } // namespace g2t::view

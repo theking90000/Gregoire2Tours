@@ -101,6 +101,9 @@ struct Options {
     // quits. The game starts by itself.
     std::string screenshot;
     f64         after = 3.0;
+    // The window's size in points (C18, natively: a portrait screenshot):
+    // `--window=390x844`. The browser's canvas fills its page.
+    std::optional<std::pair<i32, i32>> window;
     // The ambiance file (C16): world/ambiances/<name>.json, e.g.
     // `cimes-golden`, for every game; empty: drawn from the biome's at the
     // start of each game, from its seed.
@@ -171,7 +174,10 @@ bool parse_capture_option(std::string_view argument, Options& options) noexcept 
     constexpr std::string_view kDraw     = "--draw=";
     constexpr std::string_view kShot     = "--screenshot=";
     constexpr std::string_view kAfter    = "--after=";
+    constexpr std::string_view kWindow   = "--window=";
     constexpr f64              kMaxAfter = 3600.0;
+    constexpr i32              kMinSide  = 200;
+    constexpr i32              kMaxSide  = 4000;
     if (argument.starts_with(kDraw)) {
         if (const auto layers = view::parse_debug_layers(argument.substr(kDraw.size()))) {
             options.draw = *layers;
@@ -185,6 +191,20 @@ bool parse_capture_option(std::string_view argument, Options& options) noexcept 
             options.after = *after;
         } else {
             log::warning("options: ignored {} (seconds, 0 to {:.0f})", argument, kMaxAfter);
+        }
+    } else if (argument.starts_with(kWindow)) {
+        const std::string_view size  = argument.substr(kWindow.size());
+        const usize            cross = size.find('x');
+        const auto             width = parse_number(size.substr(0, cross), "", kMinSide, kMaxSide);
+        const auto height = cross == std::string_view::npos
+                                ? std::nullopt
+                                : parse_number(size.substr(cross + 1), "", kMinSide, kMaxSide);
+        if (width && height) {
+            options.window = std::pair{*width, *height};
+        } else {
+            log::warning("options: ignored {} (<width>x<height> in points, {} to {}, e.g. "
+                         "--window=390x844)",
+                         argument, kMinSide, kMaxSide);
         }
     } else {
         return false;
@@ -325,7 +345,7 @@ bool parse_ambiance_option(std::string_view argument, Options& options) noexcept
                    parse_shadows_option(argument, options) ||
                    parse_curve_option(argument, options) || parse_bump_option(argument, options) ||
                    parse_crash_option(argument, options)) {
-            // --draw=, --screenshot=, --after=, --ambiance=, --shadows=, --curve=,
+            // --draw=, --screenshot=, --after=, --window=, --ambiance=, --shadows=, --curve=,
             // --bump-at=, --crash-at=
         } else if (argument.starts_with(kSegment)) {
             options.segment = argument.substr(kSegment.size());
@@ -669,7 +689,7 @@ private:
                                  .time     = takeoff_time(game, anim::StateBlend{clock_.alpha()}),
                                  .lift_off = view::TakeoffLook{}.lift_off * scaled,
                              },
-                             static_cast<f32>(interval), on),
+                             static_cast<f32>(interval), on, graphics.scene.flash()),
             on.size);
     }
 
@@ -1288,6 +1308,11 @@ private:
 int main(int argc, char* argv[]) {
     const Options options = parse_options({argv, static_cast<usize>(argc)});
     // Static: in the browser main() returns before the first frame.
-    static App app{options};
-    return platform::run({}, app);
+    static App             app{options};
+    platform::WindowConfig window;
+    if (options.window) {
+        window.width  = options.window->first;
+        window.height = options.window->second;
+    }
+    return platform::run(window, app);
 }

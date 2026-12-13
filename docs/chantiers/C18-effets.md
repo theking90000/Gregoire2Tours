@@ -121,6 +121,36 @@ Validées par l'utilisateur le 2026-12-13 (7 et 9 à l'essai, voir ces décision
   (secondes de vol de chaque partie), `?crash_at=<s>` sur le web (soulignés, comme
   `?bump_at=`, et non `?crash-at=` comme l'écrivait la tâche). Capture : le décollage
   dure 1,2 s, donc `--crash-at=2 --after=3.25` montre le crash + 0,05 s.
+- **Explosion** (`game/view/include/g2t/view/explosion.hpp`, T2) : `ExplosionLook` (tous
+  les réglages, valeurs de départ réglées à l'œil) : `flash` 0,1 s / `flash_opacity`
+  0,85 ; ralenti `slow_rate` 0,3 → 1 en `slow_ramp` 0,5 s ; caméra `shake` (× la
+  secousse d'un heurt, 3) et `recoil` (30 m) ; couleurs sRGB `fire` (5 étapes, chaud →
+  suie), `fire_glow`, `smoke` (2), `debris` (4 : couleurs de l'avion) ; cinq
+  `BurstSettings` : `flare` (cœur blanc-jaune bref), `fireball` (34 boules, cône
+  complet, montée), `smoke_column` (30 boules émises sur 1,6 s, cône étroit vers le
+  haut, montée), `debris_burst` (40 éclats, vers le haut et vers la caméra, gravité,
+  culbute), `sparks` (24 étincelles dorées). 134 particules en tout (budget 384).
+  Fonctions pures testées : `slowed_time(since, rate, ramp)` (temps de l'explosion,
+  continu, croissant ; la fin de partie de 1,5 s n'est pas ralentie),
+  `flash_opacity(since, look)`.
+- **Dans `SceneView`** : un crash qui n'est pas la capture par les jets
+  (`FrameContext::crash` sans `EscortStage::Capture`) fait disparaître l'avion (et son
+  ombre ronde), dessine l'explosion au centre de l'avion à partir de
+  `FrameContext::ended` (pause et `TimeControl` respectés : ce temps est celui des
+  règles), graine tirée de la distance du crash (même crash, même explosion) ;
+  `SceneView::flash()` donne l'opacité de l'éclair, que l'app passe à
+  `app::Interface::build(…, flash)` (voile blanc chaud `view::flash_veil` sous tout
+  le reste de l'interface) ; `SceneView::particle_stats()`. `CrashSettings` (plongée
+  de C06) est retiré. Maillages faits dans la vue (`game/view/src/particle_meshes.hpp`,
+  privé) : `upload_spark` (celle de C11, déplacée, mêmes octets), `upload_ball`
+  (icosaèdre de 1 m), `upload_shard` (plaque pliée d'1 m) ; une couleur = un maillage :
+  12 maillages de plus, un appel de dessin par aspect visible pendant l'explosion.
+- **Caméra** : `RunnerCamera::crash(side, strength, recoil)` : secousse `strength` fois
+  celle d'un heurt, recul de `recoil` m le long de la visée sur un ressort
+  (`recoil_frequency` 1,4 Hz, `recoil_damping` 0,8, dans `RunnerCameraSettings`),
+  jusqu'à la partie suivante.
+- **Option `--window=<l>x<h>`** (natif, points) : captures en portrait
+  (`G2T_SAFE_AREA=iphone --window=390x844`).
 
 ## Tâches
 
@@ -130,7 +160,7 @@ Validées par l'utilisateur le 2026-12-13 (7 et 9 à l'essai, voir ces décision
   `?crash-at=` sur le web). *(critère : tests de l'outil verts ; les étincelles des
   pièces passent par lui sans changement visible ; un crash a lieu à l'instant
   demandé)*
-- [ ] T2 — **Explosion au crash de face** (décisions 4 à 6) : retrait de la plongée,
+- [x] T2 — **Explosion au crash de face** (décisions 4 à 6) : retrait de la plongée,
   éclair, boule de feu, fumée, débris, secousse et recul de la caméra, ralenti.
   *(critère : captures à 0,05 / 0,2 / 0,5 / 1,0 / 1,5 s après le crash en paysage et
   en portrait ; la capture par les jets est inchangée)*
@@ -172,3 +202,24 @@ Validées par l'utilisateur le 2026-12-13 (7 et 9 à l'essai, voir ces décision
   l'utilisateur : C18 → C25 → C17.
 - 2026-12-13 — Fiche validée par l'utilisateur (Planifié). Avion vivant très léger et
   traînées : à l'essai, gardés ou non à la pause qui suit T5.
+- 2026-12-13 — T1 et T2 faits (agent de chantier). **T1** : `anim/burst` étendu (cône,
+  gravité freinée, naissances étalées, taille et aspect au fil de la vie, variantes,
+  culbute) ; les étincelles des pièces en sortent à l'identique (test qui compare à
+  l'ancienne formule ; la taille diffère au dernier bit près) ; `view::Particles`
+  (budget, dépassement compté, anneau d'émissions pour T5) ; `Game::crash_now`,
+  `--crash-at=` / `?crash_at=`. **T2** : explosion (éclair, cœur, boule de feu, fumée,
+  débris, étincelles), avion retiré, plongée retirée, secousse et recul de la caméra,
+  ralenti 0,3 → 1 en 0,5 s ; capture par les jets inchangée (vérifiée par une capture
+  `--bump-at=2,4`). Captures à 0,05 / 0,2 / 0,5 / 1,0 / 1,5 s (seed 1, vrai crash
+  contre une tour à 8,17 s de partie), paysage et portrait (`--window=390x844`,
+  ajoutée pour ça). **Reste** : pause de validation, puis T3 à T6 ; budget à mesurer
+  sur téléphone (`--perf`) en T6 ; smoke avant la clôture (rendu touché). **Pièges** :
+  pas de couleur par copie dans le pipeline éclairé, d'où un maillage par couleur et
+  des étapes de couleur décalées par particule (`stage_jitter`) pour éviter un
+  changement d'un bloc ; une lueur trop forte (> 1) sature le blanc en un hexagone plat
+  sans facettes (ramenée à 0,9) ; le recul se fait le long de la visée (augmenter
+  `back` ne faisait rien en portrait, où le recul minimal l'emporte) ; `--after` compte
+  le temps de partie, décollage (1,2 s) compris, `--crash-at` le temps de vol. **À
+  regarder par l'utilisateur** : taille de l'explosion à l'écran, fumée encore
+  sombre et assez basse (lumière de contre-jour ; repli prévu : pipeline transparent en
+  T6), éclats peut-être trop petits.

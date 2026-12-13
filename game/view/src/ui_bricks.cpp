@@ -93,6 +93,11 @@ ui::BoxStyle veil() noexcept {
     return {.top = ui::rgba(dim.color, dim.opacity), .bottom = ui::rgba(dim.color, dim.opacity)};
 }
 
+ui::BoxStyle flash_veil(f32 opacity) noexcept {
+    constexpr u32 kWarmWhite = 0xFFF8EA;
+    return {.top = ui::rgba(kWarmWhite, opacity), .bottom = ui::rgba(kWarmWhite, opacity)};
+}
+
 ButtonFace pause_face() noexcept {
     const UiStyle::PauseButton& pause = kUiStyle.pause;
     return {.top = pause.top, .bottom = pause.bottom, .border = pause.border};

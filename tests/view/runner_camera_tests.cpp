@@ -222,6 +222,41 @@ TEST_CASE("runner camera: follows with a lag, frozen during a pause") {
     CHECK(caught_up.eye.x == doctest::Approx(target.x).epsilon(1e-3));
 }
 
+TEST_CASE("runner camera: a crash shakes it hard and pulls it back, the plane still framed (C18)") {
+    for (const Screen& screen : {kLandscape, kPortrait}) {
+        view::RunnerCamera calm;
+        view::RunnerCamera crashed;
+        const auto         update = [&](view::RunnerCamera& camera, f32 dt) {
+            return camera.update(plane_at(1, kGroundFloor, 0.0), kFlight.lanes.ground_height, 0.0f,
+                                 dt, screen.aspect, screen.safe, kFogEnd, kFlight.lanes);
+        };
+        (void)update(calm, 0.0f);
+        (void)update(crashed, 0.0f);
+        crashed.crash(1.0f, 3.0f, 30.0f);
+        const view::CameraRig still  = update(calm, 0.05f);
+        const view::CameraRig shaken = update(crashed, 0.05f);
+        CHECK(std::fabs(shaken.eye.x - still.eye.x) > 0.5); // a hard kick
+        for (int i = 0; i < 180; ++i) {
+            (void)update(calm, 1.0f / 60.0f);
+            (void)update(crashed, 1.0f / 60.0f);
+        }
+        const view::CameraRig settled_calm = update(calm, 1.0f / 60.0f);
+        const view::CameraRig pulled       = update(crashed, 1.0f / 60.0f);
+        // Settled 30 m further back along its view, looking the same way.
+        CHECK(distance(to_vec3(pulled.eye - settled_calm.eye), Vec3{}) ==
+              doctest::Approx(30.0f).epsilon(0.02));
+        CHECK(pulled.eye.z < settled_calm.eye.z);
+        CHECK(pulled.camera.forward == settled_calm.camera.forward);
+        // Where the plane was, smaller, a little nearer the middle: still
+        // in view, low on the screen.
+        const Vec2 before = on_screen(settled_calm, plane_at(1, kGroundFloor, 0.0));
+        const Vec2 after  = on_screen(pulled, plane_at(1, kGroundFloor, 0.0));
+        CHECK(after.x == doctest::Approx(before.x).epsilon(0.05));
+        CHECK(after.y < before.y);
+        CHECK(after.y > 0.55f);
+    }
+}
+
 TEST_CASE("runner camera: pinned at a height during the take-off, then its spring (C13 T3)") {
     view::RunnerCamera camera;
     const Screen       screen = kPortrait;
