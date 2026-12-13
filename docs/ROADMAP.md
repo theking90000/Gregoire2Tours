@@ -647,6 +647,12 @@ portuaire, campagne, canyon.
 
 À trier lors de la planification des chantiers concernés.
 
+- **Faire exploser aussi l'obstacle percuté** (demande de l'utilisateur en validant
+  l'explosion de C18, 2026-12-13, « plus tard ») : au crash de face, l'objet touché
+  (immeuble, grue, ballon…) explose ou se brise lui aussi, pas seulement l'avion.
+  Réutilisera l'outil de particules et l'explosion de C18 (`view/particles.hpp`,
+  `view/explosion.hpp`). Chantier à choisir (fin de C18, C25 ou J5).
+
 - **Ne pas refaire les présentations à chaque partie** (remarque de l'utilisateur en
   planifiant C09, 2026-12-11) : un joueur qui joue beaucoup ne veut pas revoir
   l'arrivée de chaque obstacle cent fois. C09 garde un début court et laisse un

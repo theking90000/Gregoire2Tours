@@ -252,3 +252,7 @@ Validées par l'utilisateur le 2026-12-13 (7 et 9 à l'essai, voir ces décision
   crash `--crash-at=3` ≈ 120 px à 0,05 s, 100 px à 0,1 s, encore ≈ 40 px à 0,35 s.
   Bord/côté non mesuré en capture (pas d'ordre de déplacement en capture) : ≈ 2 fois
   le heurt par le calcul (pic 6,4° contre 3,1°).
+- 2026-12-13 — **Pause après T2 passée** : l'utilisateur valide l'explosion, les
+  secousses (heurt, bord, crash) et les choix à confirmer de T1–T2 (une couleur = un
+  maillage, `--window=`, `?crash_at=`). Idée notée pour plus tard (ROADMAP §7) : faire
+  exploser aussi l'obstacle percuté. Suite : T3 à T5, jusqu'à la pause suivante.
