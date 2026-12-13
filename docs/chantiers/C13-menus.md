@@ -63,7 +63,7 @@ auteurs, les licences et le numéro de version. Tout suit la charte de C12
 5. **Caméra** : au titre, une caméra de présentation vue de trois quarts avant, qui
    tourne très lentement autour de l'avion ; « Jouer » la fait glisser jusqu'à la
    caméra de course pendant le décollage (même ressort ou même courbe, aucune coupure).
-6. *(Remplacée à l'essai par le choix 20, à confirmer : « Touchez pour jouer ».)* **Écran titre** : le nom du jeu en Titan One, un gros bouton « Jouer », un petit
+6. *(Remplacée par la décision 20, validée le 2026-12-13 : « Touchez pour jouer ».)* **Écran titre** : le nom du jeu en Titan One, un gros bouton « Jouer », un petit
    bouton « Crédits » ; toucher n'importe où ailleurs ne lance pas la partie (évite un
    départ par erreur). Espace ou Entrée = « Jouer ».
 7. **Menu pause** : voile, panneau « Pause », boutons « Reprendre » (gros), « Rejouer »,
@@ -96,7 +96,9 @@ auteurs, les licences et le numéro de version. Tout suit la charte de C12
     galerie (portrait, paysage), comme pour le HUD de C12, et validés avant d'être
     écrits dans le moteur.
 
-### Choix de la maquette, à confirmer par l'utilisateur (T1)
+### Choix de la maquette, validés par l'utilisateur le 2026-12-13 (T1)
+
+Les mentions « à confirmer » ci-dessous sont levées par cette validation.
 
 Revus le 2026-12-13 après le premier retour de l'utilisateur (« l'interface et le départ
 ne vont pas ») : style inspiré de l'écran titre d'un runner mobile, « avec moins de
@@ -222,7 +224,8 @@ rejouer / menu ; touches de la décision 10.
   caméra glisse derrière l'avion, le HUD apparaît, l'avion décolle) et la fin du
   compte à rebours de la pause (3-2-1, puis « Go ! »). *(critère : la page de la
   galerie ; `just test`)*
-- ⏸ Pause : l'utilisateur valide le style et la disposition des écrans.
+- ⏸ Pause : l'utilisateur valide le style et la disposition des écrans. *(franchie le
+  2026-12-13, après deux reprises)*
 - [ ] T2 — **Briques et enchaînement** : briques de charte partagées (HUD inchangé à
   l'œil), machine à états des écrans avec ses tests, touches (décision 10).
   *(critère : tests verts ; le jeu se joue comme avant)*
@@ -307,3 +310,7 @@ de nature (règle de pilotage).
   milieu des tours de décor (d'où le dégagement) et dans le brouillard en hauteur
   (l'avion en est exclu) ; en paysage la caméra de course doit suivre l'avion de plus
   près, sinon il sort par le bas de l'image pendant le roulage.
+- 2026-12-13 — **Pause franchie.** L'utilisateur valide les maquettes et les choix 14
+  à 21 (style inspiré des runners mobiles, « Touchez pour jouer », ruban
+  « C++ Édition », piste courte 100 m sous le plancher de vol, décollage de 1,5 s avec
+  montée visible). Prochaine étape : T2 (code), par un nouveau sous-agent.
