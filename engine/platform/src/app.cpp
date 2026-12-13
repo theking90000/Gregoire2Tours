@@ -102,6 +102,13 @@ void on_event(const sapp_event* event, void* user_data) noexcept {
         }
         break;
     case SAPP_EVENTTYPE_MOUSE_MOVE: on_mouse(runtime, *event, EventType::PointerMove); break;
+    case SAPP_EVENTTYPE_MOUSE_SCROLL: {
+        input::Event scroll = pointer_event(EventType::Scroll, input::PointerKind::Mouse,
+                                            input::kMousePointer, event->mouse_x, event->mouse_y);
+        scroll.scroll       = {event->scroll_x, event->scroll_y};
+        runtime.feed.push(scroll);
+        break;
+    }
     case SAPP_EVENTTYPE_MOUSE_LEAVE:
         // The release may happen outside the window, where we would not see it.
         if (runtime.mouse_down) {

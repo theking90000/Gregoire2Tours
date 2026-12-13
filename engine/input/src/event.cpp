@@ -35,6 +35,7 @@ std::string_view name(EventType type) noexcept {
     case EventType::PointerCancel: return "PointerCancel";
     case EventType::FocusLost: return "FocusLost";
     case EventType::FocusGained: return "FocusGained";
+    case EventType::Scroll: return "Scroll";
     }
     return "?";
 }

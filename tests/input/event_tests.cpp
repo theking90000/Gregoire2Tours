@@ -24,8 +24,13 @@ TEST_CASE("pointer events are recognised as such") {
     for (const EventType type : kPointerTypes) {
         CHECK(Event{.type = type}.is_pointer());
     }
-    for (const EventType type :
-         {EventType::KeyDown, EventType::KeyUp, EventType::FocusLost, EventType::FocusGained}) {
+    for (const EventType type : {
+             EventType::KeyDown,
+             EventType::KeyUp,
+             EventType::FocusLost,
+             EventType::FocusGained,
+             EventType::Scroll,
+         }) {
         CHECK_FALSE(Event{.type = type}.is_pointer());
     }
 }
@@ -41,6 +46,7 @@ TEST_CASE("keys and event types have readable names") {
     CHECK(name(Key::RightBracket) == "]");
     CHECK(name(EventType::PointerCancel) == "PointerCancel");
     CHECK(name(EventType::FocusGained) == "FocusGained");
+    CHECK(name(EventType::Scroll) == "Scroll");
 }
 
 TEST_CASE("a frame of events fits in the queue without allocating") {

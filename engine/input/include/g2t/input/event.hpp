@@ -61,6 +61,7 @@ enum class EventType : u8 {
     PointerCancel, // the system took the contact over (call, gesture, pointer left the window)
     FocusLost,     // the window lost focus, was minimised, or the browser tab was hidden
     FocusGained,
+    Scroll, // the mouse wheel or a trackpad's two fingers turned (C13 T5: a list scrolls)
 };
 
 enum class PointerKind : u8 { Mouse, Touch };
@@ -85,8 +86,12 @@ struct Event {
     // Pointer*
     PointerKind kind    = PointerKind::Mouse;
     PointerId   pointer = kMousePointer;
-    Vec2        position{}; // [0, 1] on both axes, origin top-left, y down
+    Vec2        position{}; // [0, 1] on both axes, origin top-left, y down (also Scroll's)
     Vec2        screen{};   // screen size in pixels when the event was received
+
+    // Scroll: how far, about a wheel's notch a unit (a trackpad's ten
+    // pixels); y > 0 towards the top of a page (the wheel turned up).
+    Vec2 scroll{};
 
     [[nodiscard]] constexpr bool is_pointer() const noexcept {
         return type == EventType::PointerDown || type == EventType::PointerMove ||
