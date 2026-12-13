@@ -9,6 +9,8 @@
 #include <g2t/ui/buttons.hpp>
 #include <g2t/ui/font.hpp>
 #include <g2t/ui/layout.hpp>
+#include <g2t/view/flow.hpp>
+#include <g2t/view/ui_bricks.hpp>
 #include <g2t/view/ui_style.hpp>
 
 #include <array>
@@ -24,6 +26,9 @@ struct HudFrame {
     f32  multiplier = 1.0f;
     u32  coins      = 0;
     bool paused     = false;
+    // How present the HUD is (C13 T4, hud_presence): its opacity, and how
+    // far it is moved down, in charter points (× the layout scale).
+    Presence presence{};
 };
 
 // The HUD's behaviour that is not the charter's look (T5 tunes them).
@@ -34,6 +39,9 @@ struct HudTuning {
     // Points around the pause button that still press it: a thumb aims
     // roughly, and the corner beyond it is the game's.
     f32 touch_slop = 6.0f;
+    // How far above its place the HUD starts its drop at the lift-off (C13
+    // T4, the gallery's), in charter points.
+    f32 drop = 70.0f;
 };
 
 // Where the HUD's elements are on a screen, in points.
@@ -124,6 +132,7 @@ private:
     Bump                    multiplier_bump_;
     Bump                    coin_bump_;
     f32                     resume_time_ = 0.0f; // s paused, for the pulse
+    f32                     alpha_       = 1.0f; // its presence's opacity, this frame
 
     ShortText<24> score_;
     ShortText<16> multiplier_;
@@ -133,5 +142,13 @@ private:
     ui::Batch   batch_;
     ui::Buttons buttons_;
 };
+
+// The HUD's presence on `screen` (C13 T4, decision 11): hidden under the
+// title and the credits; on the departure, it drops in from above as the
+// wheels leave the runway (`lift_off` seconds into the take-off, `takeoff`
+// so far; kMenuStyle.transition.hud); there on the other screens (the end
+// of the game's own is C13 T5's).
+[[nodiscard]] Presence hud_presence(GameScreen screen, std::optional<Seconds> takeoff,
+                                    Seconds lift_off, const HudTuning& tuning = {}) noexcept;
 
 } // namespace g2t::view

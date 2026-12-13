@@ -71,4 +71,37 @@ TEST_CASE("ui bricks: a faded style keeps its colours at a share of their opacit
     CHECK(gone.bottom.a == 0);
     CHECK(gone.outline.color.a == 0);
     CHECK(ui::faded(ui::rgba(0xFFFFFF), 2.0f).a == 255); // clamped
+    // Stars and coins too (the HUD's, as it drops in).
+    const ui::StarStyle star = ui::faded(ui::StarStyle{.top = ui::rgba(0xFFE45C)}, 0.0f);
+    CHECK(star.top.a == 0);
+    const ui::CoinStyle coin =
+        ui::faded(ui::CoinStyle{.rim = ui::rgba(0xF5A40E), .star = ui::rgba(0xFFFFFF)}, 0.5f);
+    CHECK(coin.rim.a == doctest::Approx(127).epsilon(0.02));
+    CHECK(coin.star.r == 0xFF);
+}
+
+TEST_CASE("ui bricks: an element pops in from its slide and is thrown off, faded or not") {
+    const view::Slide below{.side = 1.0f, .slide = 40.0f};
+    const f32         enter = kMenuStyle.transition.enter.duration;
+    const f32         leave = kMenuStyle.transition.leave.duration;
+    const f32         never = 1e9f;
+
+    const view::Presence before = view::presence(0.0f, 0.1f, never, below);
+    CHECK(before.alpha == 0.0f);
+    CHECK(before.dy == 40.0f);
+    const view::Presence arrived = view::presence(0.1f + enter, 0.1f, never, below);
+    CHECK(arrived.alpha == 1.0f);
+    CHECK(arrived.dy == doctest::Approx(0.0f).epsilon(1e-4));
+
+    // Thrown up without fading: whole until it has gone, then nothing.
+    const view::Slide    thrown{.side = -1.0f, .slide = 500.0f, .fade = false};
+    const view::Presence going = view::presence(1.0f + (leave * 0.5f), -10.0f, 1.0f, thrown);
+    CHECK(going.alpha == 1.0f);
+    CHECK(going.dy < 0.0f);
+    CHECK(going.dy > -500.0f);
+    const view::Presence gone = view::presence(1.0f + leave, -10.0f, 1.0f, thrown);
+    CHECK(gone.alpha == 0.0f);
+    CHECK(gone.dy == doctest::Approx(-500.0f));
+    // Faded: it fades as it goes.
+    CHECK(view::presence(1.0f + (leave * 0.5f), -10.0f, 1.0f, below).alpha < 1.0f);
 }

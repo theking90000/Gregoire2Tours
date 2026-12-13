@@ -69,4 +69,26 @@ struct ButtonFace {
 // (the HUD's: a half; the menus': kMenuStyle.button.held.sink).
 [[nodiscard]] f32 button_sink(bool held, f32 share, f32 scale) noexcept;
 
+// How present an element of a screen is (C13, decision 11; the mock-up's
+// `presence`, tools/gallery/menus.js): its opacity, and how far it is
+// moved down (points; negative: up).
+struct Presence {
+    f32 alpha = 1.0f;
+    f32 dy    = 0.0f;
+};
+// Where it comes from and goes to: `slide` points away (already scaled)
+// towards `side` (1 below, -1 above); thrown off without fading unless
+// `fade`.
+struct Slide {
+    f32  side  = 1.0f;
+    f32  slide = kMenuStyle.transition.slide;
+    bool fade  = true;
+};
+
+// The presence `time` seconds into a screen of an element arriving at
+// `enter` and leaving at `leave` (or never): it pops in from `slide` away
+// (kMenuStyle.transition.enter), fading in over its first third; it is
+// thrown away (transition.leave), fading only if `fade`.
+[[nodiscard]] Presence presence(f32 time, f32 enter, f32 leave, const Slide& slide) noexcept;
+
 } // namespace g2t::view

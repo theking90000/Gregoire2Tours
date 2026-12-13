@@ -262,3 +262,30 @@ TEST_CASE("hud: a frame's update and build never allocate, in one batch") {
     CHECK(testing::allocation_count() == before);
     CHECK(hud.batch().dropped() == 0);
 }
+
+TEST_CASE("hud: hidden under the title, it drops in from above as the plane lifts off") {
+    using view::GameScreen;
+    constexpr Seconds    kLiftOff = 0.15;
+    const view::Presence title    = view::hud_presence(GameScreen::Title, 0.0, kLiftOff);
+    CHECK(title.alpha == 0.0f);
+    CHECK(view::hud_presence(GameScreen::Departure, 0.1, kLiftOff).alpha == 0.0f);
+    const view::Presence dropping = view::hud_presence(GameScreen::Departure, 0.2, kLiftOff);
+    CHECK(dropping.alpha > 0.0f);
+    CHECK(dropping.dy < 0.0f);
+    const view::Presence landed = view::hud_presence(
+        GameScreen::Departure, kLiftOff + view::kMenuStyle.transition.hud.duration, kLiftOff);
+    CHECK(landed.alpha == 1.0f);
+    CHECK(landed.dy == doctest::Approx(0.0f).epsilon(1e-4));
+    CHECK(view::hud_presence(GameScreen::Flying, std::nullopt, kLiftOff).alpha == 1.0f);
+
+    // Hidden: nothing drawn, its pause button not touchable.
+    const view::Hud shown  = built(portrait, {});
+    const view::Hud hidden = built(portrait, {.presence = title});
+    CHECK(hidden.batch().quads().empty());
+    view::Hud  touched = hidden;
+    const Vec2 button  = shown.layout().pause.center();
+    CHECK_FALSE(touched.feed(touch(portrait, EventType::PointerDown, button)).claimed);
+    // Dropping: higher than its place.
+    const view::Hud high = built(portrait, {.presence = dropping});
+    CHECK(high.layout().pause.min.y < shown.layout().pause.min.y);
+}

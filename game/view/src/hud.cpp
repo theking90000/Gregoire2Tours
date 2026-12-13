@@ -1,3 +1,4 @@
+#include <g2t/anim/ease.hpp>
 #include <g2t/anim/smooth.hpp>
 #include <g2t/core/math/scalar.hpp>
 #include <g2t/ui/color.hpp>
@@ -133,8 +134,16 @@ void Hud::build(const ui::Screen& screen) noexcept {
     if (!frame_) {
         return;
     }
+    // Hidden (under the title), or dropping in from above (C13 T4).
+    alpha_ = saturate(frame_->presence.alpha);
+    if (alpha_ <= 0.0f) {
+        return;
+    }
+    ui::Screen dropped = screen;
+    dropped.safe.min.y += frame_->presence.dy * screen.scale;
+    dropped.safe.max.y += frame_->presence.dy * screen.scale;
     const bool paused = frame_->paused;
-    layout_           = layout_on(screen);
+    layout_           = layout_on(dropped);
     draw_score(screen);
     draw_coins(screen);
     draw_pause_button(screen);
@@ -145,11 +154,34 @@ void Hud::build(const ui::Screen& screen) noexcept {
     }
 }
 
+Presence hud_presence(GameScreen screen, std::optional<Seconds> takeoff, Seconds lift_off,
+                      const HudTuning& tuning) noexcept {
+    switch (screen) {
+    case GameScreen::Title:
+    case GameScreen::Credits: return {.alpha = 0.0f, .dy = 0.0f};
+    case GameScreen::Departure: {
+        if (!takeoff) {
+            return {}; // the game flies: the screens follow next frame
+        }
+        const MenuStyle::Timing& drop = kMenuStyle.transition.hud;
+        const auto               u    = static_cast<f32>((*takeoff - lift_off) / drop.duration);
+        if (u < 0.0f) {
+            return {.alpha = 0.0f, .dy = 0.0f};
+        }
+        return {
+            .alpha = saturate(u * 3.0f),
+            .dy    = -(1.0f - anim::ease(drop.ease, u)) * tuning.drop,
+        };
+    }
+    default: return {};
+    }
+}
+
 void Hud::line(std::string_view text, f32 x, f32 center_y, const ui::TextStyle& style,
                bool end) noexcept {
     const f32 width    = end ? ui::measure(font_, text, style.size, style.digits) : 0.0f;
     const f32 baseline = center_y + (font_.metrics().cap_height * style.size * 0.5f);
-    static_cast<void>(batch_.text(font_, text, {x - width, baseline}, style));
+    static_cast<void>(batch_.text(font_, text, {x - width, baseline}, ui::faded(style, alpha_)));
 }
 
 void Hud::draw_score(const ui::Screen& screen) noexcept {
@@ -160,16 +192,18 @@ void Hud::draw_score(const ui::Screen& screen) noexcept {
     const f32   padding  = score.padding * scale;
     const f32   center_y = rect.center().y;
 
-    batch_.box(rect, pill(rect, scale));
+    batch_.box(rect, ui::faded(pill(rect, scale), alpha_));
     const f32 star_size = score.star.size * scale;
     const f32 star_x    = rect.min.x + padding + (star_size * 0.5f);
     batch_.star({star_x, center_y}, star_size * pulse,
-                {
-                    .top     = ui::rgba(score.star.top),
-                    .bottom  = ui::rgba(score.star.bottom),
-                    .inner   = score.star.inner,
-                    .outline = outline(score.star.outline, scale),
-                });
+                ui::faded(
+                    ui::StarStyle{
+                        .top     = ui::rgba(score.star.top),
+                        .bottom  = ui::rgba(score.star.bottom),
+                        .inner   = score.star.inner,
+                        .outline = outline(score.star.outline, scale),
+                    },
+                    alpha_));
     line(multiplier_.view(), star_x + (star_size * 0.5f) + (score.star.gap * scale), center_y,
          text_style(score.multiplier.size * scale * pulse, score.multiplier.color,
                     ui::Digits::Proportional),
@@ -186,18 +220,20 @@ void Hud::draw_coins(const ui::Screen& screen) noexcept {
     const f32   pop     = coin_bump_.scale(coins.bump.amount);
     const f32   padding = coins.padding * scale;
 
-    batch_.box(rect, pill(rect, scale));
+    batch_.box(rect, ui::faded(pill(rect, scale), alpha_));
     const f32 icon_size = icon.size * scale;
     batch_.coin(
         {rect.min.x + padding + (icon.offset * scale) + (icon_size * 0.5f), rect.center().y},
         icon_size * pop,
-        {
-            .rim     = ui::rgba(icon.rim),
-            .disc    = ui::rgba(icon.disc),
-            .groove  = ui::rgba(icon.groove),
-            .star    = ui::rgba(icon.star),
-            .outline = outline(icon.outline, scale),
-        });
+        ui::faded(
+            ui::CoinStyle{
+                .rim     = ui::rgba(icon.rim),
+                .disc    = ui::rgba(icon.disc),
+                .groove  = ui::rgba(icon.groove),
+                .star    = ui::rgba(icon.star),
+                .outline = outline(icon.outline, scale),
+            },
+            alpha_));
     line(coins_.view(), rect.max.x - padding, rect.center().y,
          text_style(coins.size * scale * pop, kStyle.text.color, ui::Digits::Tabular), true);
 }
@@ -210,7 +246,8 @@ void Hud::draw_pause_button(const ui::Screen& screen) noexcept {
     const bool held = buttons_.held(kPauseButton);
     const Vec2 sink{0.0f, button_sink(held, 0.5f, scale)};
     const Rect face{.min = rect.min + sink, .max = rect.max + sink};
-    batch_.box(face, view::button(pause_face(), button.radius * scale, held, scale));
+    batch_.box(face,
+               ui::faded(view::button(pause_face(), button.radius * scale, held, scale), alpha_));
 
     const auto& bars = button.bars;
     const Vec2  bar{bars.width * scale, bars.height * scale};
@@ -218,19 +255,21 @@ void Hud::draw_pause_button(const ui::Screen& screen) noexcept {
     for (const f32 side : {-1.0f, 1.0f}) {
         const Vec2 center = face.center() + Vec2{side * apart, 0.0f};
         batch_.box({.min = center - (bar * 0.5f), .max = center + (bar * 0.5f)},
-                   {
-                       .top     = ui::rgba(bars.color),
-                       .bottom  = ui::rgba(bars.color),
-                       .radius  = bars.radius * scale,
-                       .outline = outline(bars.outline, scale),
-                   });
+                   ui::faded(
+                       ui::BoxStyle{
+                           .top     = ui::rgba(bars.color),
+                           .bottom  = ui::rgba(bars.color),
+                           .radius  = bars.radius * scale,
+                           .outline = outline(bars.outline, scale),
+                       },
+                       alpha_));
     }
 }
 
 void Hud::draw_resume(const ui::Screen& screen) noexcept {
     const auto& resume = kStyle.resume;
     const Rect  whole{.min = {}, .max = screen.size};
-    batch_.box(whole, veil());
+    batch_.box(whole, ui::faded(veil(), alpha_));
 
     const f32 pulse = 1.0f + (resume.pulse.amount * std::sin(2.0f * std::numbers::pi_v<f32> *
                                                              resume_time_ / resume.pulse.period));

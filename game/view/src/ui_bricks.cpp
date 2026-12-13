@@ -1,3 +1,5 @@
+#include <g2t/anim/ease.hpp>
+#include <g2t/core/math/scalar.hpp>
 #include <g2t/ui/color.hpp>
 #include <g2t/view/ui_bricks.hpp>
 
@@ -117,6 +119,26 @@ ui::BoxStyle button(const ButtonFace& face, f32 radius, bool held, f32 scale) no
 
 f32 button_sink(bool held, f32 share, f32 scale) noexcept {
     return held ? kUiStyle.pause.shadow.offset * scale * share : 0.0f;
+}
+
+Presence presence(f32 time, f32 enter, f32 leave, const Slide& slide) noexcept {
+    const MenuStyle::Transition& transition = kMenuStyle.transition;
+    const f32                    away       = slide.slide * slide.side;
+    if (time < enter) {
+        return {.alpha = 0.0f, .dy = away};
+    }
+    if (time >= leave) {
+        const f32 gone = (time - leave) / transition.leave.duration;
+        const f32 l    = anim::ease(transition.leave.ease, gone);
+        // Not faded: whole until it is out of the screen.
+        const f32 whole = gone >= 1.0f ? 0.0f : 1.0f;
+        return {.alpha = slide.fade ? 1.0f - l : whole, .dy = l * away};
+    }
+    const f32 u = (time - enter) / transition.enter.duration;
+    return {
+        .alpha = saturate(u * 3.0f),
+        .dy    = (1.0f - anim::ease(transition.enter.ease, u)) * away,
+    };
 }
 
 } // namespace g2t::view
