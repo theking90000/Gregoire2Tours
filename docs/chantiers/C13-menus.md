@@ -96,13 +96,86 @@ auteurs, les licences et le numéro de version. Tout suit la charte de C12
     galerie (portrait, paysage), comme pour le HUD de C12, et validés avant d'être
     écrits dans le moteur.
 
+### Choix de la maquette, à confirmer par l'utilisateur (T1)
+
+14. **Piste provisoire** : en attendant le modèle de T3, un bloc gris sous le couloir du
+    milieu, son dessus 12 m sous le plancher de vol ; l'avion y attend roues posées
+    (centre à 8 m au-dessus des roues) et monte à sa hauteur de vol pendant le
+    décollage. La hauteur de la vraie piste reste à fixer en T3 (à confirmer).
+15. **Décollage de 1,5 s** compris comme toute la phase `TakingOff` : roulage de 0 à
+    150 m/s (`FlightSettings::start_speed`), roues en l'air à 0,85 s, hauteur de vol
+    atteinte à 1,5 s ; le joueur a la main à la fin de la phase (à confirmer).
+16. **Caméra de présentation** : trois quarts avant, qui **oscille** lentement de part
+    et d'autre (±18° en 40 s) au lieu d'un tour complet, pour rester devant l'avion
+    sous le titre ; au départ, elle tourne autour de l'avion vers l'arrière (angle,
+    distance, hauteur interpolés), la visée ne quitte l'avion qu'à la fin (à
+    confirmer).
+17. **« Rejouer »** (pause, fin de partie) : le panneau part et le monde de la partie
+    suivante apparaît sous le voile, qui se lève ; la caméra de course est déjà en
+    place, pas de caméra de présentation (à confirmer).
+18. **Compte à rebours** : la partie reste figée pendant 3-2-1, repart au « Go ! » ; le
+    voile se lève pendant le décompte (à confirmer).
+19. **Disposition** : au titre, « Crédits » sous « Jouer » en portrait, dans le coin bas
+    droit en paysage ; en fin de partie, « Rejouer » et « Menu » côte à côte en
+    paysage (la hauteur ne suffit pas à les empiler) ; le « 2 » du nom en jaune
+    d'accent ; un panneau = la pilule de C12 au rayon fixe (26), plus opaque (0,84)
+    (à confirmer).
+20. **Crédits** : les bibliothèques liées au jeu (sokol, cgltf, meshoptimizer, stb,
+    yyjson ; pas doctest, qui ne sert qu'aux tests), auteur et licence ; la liste
+    défile seule si elle ne tient pas (petit téléphone, paysage), à la molette ou au
+    doigt, en s'effaçant sur ses bords (à confirmer).
+
 ## Interfaces
 
-*(à remplir au fil des tâches)*
+### Maquettes des écrans (T1)
+
+Page « Interface » de la galerie (`just gallery`, puis `/interface.html`), sélecteur
+« Écran du jeu (C13) ». Paramètres d'URL : `?screen=hud|title|go|pause|countdown|over|credits`
+(avec `device=portrait|landscape|small|desktop`, `ambiance=…` comme en C12) ; `at=1.5`
+fige la ligne de temps de l'écran à 1,5 s (une image d'une transition). « Rejouer la
+transition » rejoue l'écran ; « En boucle » enchaîne. Les boutons de la maquette
+marchent comme `ui::Buttons` (enfoncés quand on les tient, action au relâché dessus)
+et suivent l'enchaînement de la décision 12 : titre → départ, titre ↔ crédits, pause →
+reprise (compte à rebours) / rejouer (départ sans titre) / menu, fin de partie →
+rejouer / menu ; touches de la décision 10.
+
+- `tools/gallery/menus.js` : `makeKit` (les briques que T2 sort de `hud.cpp` : `pill`,
+  `panel`, `button` avec son état tenu, `veil`, `line`, `fit`, `coin`), `presence`
+  (arrivée et départ : glissement + fondu), et un écran par fonction : `drawTitle`,
+  `drawPause`, `drawCountdown`, `drawOver`, `drawCredits` (+ `CREDITS(version)`, les
+  lignes).
+- `tools/gallery/interface.js` : `compose(now)` donne pour l'écran courant la pose de
+  l'avion, la caméra (une ou deux et un mélange), le HUD (valeurs, présence) et les
+  menus ; `GO` (durées du départ et de la reprise : pas des valeurs de charte, elles
+  iront dans les réglages des règles et des caméras), `RUNWAY` (la piste provisoire),
+  `takeoff(u)`, `presentationRig`, `raceRig`, `setCamera`.
+- `tools/ui/menu-style.mjs` : **`MENU_STYLE`**, la charte des menus (données
+  commentées), à part d'`UI_STYLE` : `style-cpp.test.mjs` exige qu'`UI_STYLE` soit
+  identique à `kUiStyle` du C++, qui n'a pas encore ces valeurs. T2 en fait une copie
+  C++ (par ex. `kMenuStyle`) et étend le test de comparaison. Valeurs : panneau
+  (largeur 320, rayon 26, marge 20, opacité 0,84, titre 36), boutons (principal
+  224 × 66, rayon 18, texte 34 ; secondaire 168 × 50, rayon 15, texte 24 ; écart 12 ;
+  tenu : s'enfonce de 0,6 × l'ombre), nom du jeu (64, « 2 » en accent), texte
+  secondaire (20, `#BFD4F5`), corps (20, interligne 1,3), intertitres (24, accent),
+  compte à rebours (132, pas de 0,375 s, arrivée de ×1,7 en `back-out` sur 0,25 s,
+  effacement `quad-in` sur 0,12 s, « Go ! » 104 en accent), fin de partie (score 56,
+  défilement 1 s `cubic-out` après 0,2 s, pastilles 44 de haut, texte 26), crédits
+  (effacement des bords sur 24), transitions (0,25 s, glissement 28, `cubic-out` à
+  l'arrivée, `cubic-in` au départ). Tout le reste vient d'`UI_STYLE` (couleurs des
+  pilules, bouton bleu du bouton pause, texte, voile, accent jaune).
+- `tools/ui/ease.mjs` : les courbes du moteur (`EASES`, `ease(name, t)`, mêmes noms
+  que `parse_ease`) ; `tests/ease.test.mjs` vérifie les noms dans `engine/anim`.
+- **Durées et courbes du départ** (`GO`) : « Jouer » tenu 0,15 s ; au relâché, le titre
+  part (0,25 s, `cubic-in`), la caméra glisse de la présentation à la course en 1,3 s
+  (`sine-in-out`), l'avion décolle en 1,5 s (vitesse linéaire de 0 à 150 m/s, montée
+  `sine-in-out` de 0,85 à 1,5 s, nez levé de 10° en demi-sinus), le HUD descend du
+  haut à +1,0 s (0,25 s, `cubic-out`). **Reprise** : « Reprendre » tenu 0,15 s, le
+  panneau part (0,25 s, le voile reste), 3-2-1-« Go ! » en 1,5 s, voile levé en
+  `sine-in-out` pendant le décompte.
 
 ## Tâches
 
-- [ ] T1 — **Maquettes** : dans la galerie (page « Interface »), l'écran titre, le menu
+- [x] T1 — **Maquettes** : dans la galerie (page « Interface »), l'écran titre, le menu
   pause avec le compte à rebours, la fin de partie et les crédits, sur la vue des
   cimes, en portrait et en paysage, avec leurs transitions. **Dont la transition
   « go »** (demandée par l'utilisateur) : l'appui sur « Jouer » (le menu s'efface, la
@@ -165,3 +238,14 @@ de nature (règle de pilotage).
   les maquettes montrent la transition « go » (départ après « Jouer », fin du compte à
   rebours).
 - 2026-12-13 — **En cours** : début de T1 (maquettes des écrans dans la galerie).
+- 2026-12-13 — **T1 faite** : maquettes des écrans dans la page « Interface »
+  (`?screen=title|go|pause|countdown|over|credits`, `?at=` pour figer un instant), sur
+  la vue des cimes, en portrait, paysage, petit téléphone et ordinateur ; transitions
+  jouables en boucle, boutons qui marchent ; nouvelle charte `MENU_STYLE`
+  (`tools/ui/menu-style.mjs`) et courbes du moteur en JS (`tools/ui/ease.mjs`). Choix à
+  confirmer : 14 à 20. Reste : la pause ⏸ (validation du style), puis T2. Pièges :
+  `UI_STYLE` doit rester identique au C++ (d'où `MENU_STYLE` à part) ; un glissement
+  de caméra en ligne droite traverse l'avion (interpoler angle, distance, hauteur
+  autour de lui, et ne lever la visée qu'à la fin) ; une piste trop basse sous le
+  plancher donne une montée trop raide pour 1,5 s ; en paysage, un panneau centré
+  cache l'avion (la hauteur manque).
