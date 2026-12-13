@@ -1,0 +1,92 @@
+#pragma once
+
+#include <g2t/anim/ease.hpp>
+#include <g2t/core/math/rect.hpp>
+#include <g2t/core/math/vec.hpp>
+#include <g2t/core/math/vec3d.hpp>
+#include <g2t/core/types.hpp>
+#include <g2t/view/runner_camera.hpp>
+
+namespace g2t::view {
+
+// The title screen's camera (C13 T4, decisions 5 and 16; the gallery's
+// `presentationRig` and `setCamera`, tools/gallery/interface.js), and its
+// glide to the race camera as the plane takes off. Upright and wide values
+// are mixed by portrait_amount(), like the race camera's.
+struct TitleCameraSettings {
+    // A three-quarter view from the front: `angle` degrees about the
+    // vertical (0 in front of the plane, 180 behind it, positive on its
+    // left), swinging `swing` degrees either side over `swing_period`.
+    f32     angle        = 35.0f;
+    f32     swing        = 18.0f;
+    Seconds swing_period = 40.0;
+    // How far from the plane's centre along the ground, how high over it
+    // (metres), and where it looks (metres from the plane's centre).
+    f32  landscape_distance = 78.0f;
+    f32  portrait_distance  = 92.0f;
+    f32  landscape_up       = 9.0f;
+    f32  portrait_up        = 10.0f;
+    Vec3 look{0.0f, 2.0f, -4.0f};
+    f32  landscape_fov_y = 50.0f; // degrees
+    f32  portrait_fov_y  = 64.0f;
+    // The picture shifted right by this share of its width: on a wide
+    // screen the plane stands right of the menu's column.
+    f32 landscape_shift = 0.2f;
+    f32 portrait_shift  = 0.0f;
+
+    // The glide to the race camera, from the take-off's start (the tap):
+    // one curve that turns around the plane (angle, distance, height, lens
+    // mixed), its aim leaving the plane only at the end (the blend to the
+    // power `aim_power`). It ends a little after the speed peak (0.35 s),
+    // about a third up the climb, on the race camera that follows the
+    // climb (decision 16, revised in T4 for the take-off of 1.2 s).
+    Seconds    glide      = 0.5;
+    anim::Ease glide_ease = anim::Ease::SineInOut;
+    f32        aim_power  = 4.0f;
+    // The race camera's aim, as a point this far ahead of the plane on its
+    // line of sight (metres): the aim glides towards it.
+    f32 race_aim_ahead = 160.0f;
+};
+
+// Which camera the scene is seen through (C13 T4), as the app tells the
+// view from the screens.
+enum class CameraShot : u8 {
+    Race,      // the race camera (C05), the take-off's included
+    Title,     // the presentation: the game waits under the title
+    Departure, // a game started from the title: the glide along the take-off
+};
+
+// A camera described around the plane: seen from `angle` radians about the
+// vertical (0 in front), `distance` metres away along the ground, `up`
+// metres over its centre, aiming at `look` (from its centre); its lens.
+struct Orbit {
+    f32  angle    = 0.0f;
+    f32  distance = 0.0f;
+    f32  up       = 0.0f;
+    Vec3 look{};
+    f32  fov_y = 0.0f; // radians
+    Vec2 lens_shift{};
+};
+
+// The presentation `time` seconds on (the swing's clock), on a screen
+// `aspect` wide whose visible part is `safe` (normalized, y down).
+[[nodiscard]] Orbit presentation_orbit(Seconds time, f32 aspect, const Rect& safe,
+                                       const TitleCameraSettings& settings = {}) noexcept;
+
+// The race camera `race` seen as an orbit around the plane's centre
+// `plane`; its angle in [0, 2π), about π behind the plane.
+[[nodiscard]] Orbit orbit_of(const CameraRig& race, Vec3d plane,
+                             const TitleCameraSettings& settings = {}) noexcept;
+
+// How far the glide has gone `takeoff` seconds into the take-off: 0 (the
+// presentation) to 1 (the race camera), eased.
+[[nodiscard]] f32 title_glide(Seconds takeoff, const TitleCameraSettings& settings = {}) noexcept;
+
+// The title's camera around the plane's centre `plane`: the presentation
+// `time` seconds on, `glide` (0 to 1) of the way to the race camera `race`
+// (whose aspect, near and far planes it keeps). At 1, `race` itself.
+[[nodiscard]] CameraRig title_camera(Vec3d plane, Seconds time, f32 glide, const CameraRig& race,
+                                     const Rect&                safe,
+                                     const TitleCameraSettings& settings = {}) noexcept;
+
+} // namespace g2t::view

@@ -1,0 +1,78 @@
+#include <g2t/core/math/scalar.hpp>
+#include <g2t/view/title_camera.hpp>
+
+#include <cmath>
+
+namespace g2t::view {
+
+Orbit presentation_orbit(Seconds time, f32 aspect, const Rect& safe,
+                         const TitleCameraSettings& settings) noexcept {
+    const f32  portrait = portrait_amount(aspect);
+    const auto phase    = static_cast<f32>(std::fmod(time / settings.swing_period, 1.0));
+    const f32  shift    = lerp(settings.landscape_shift, settings.portrait_shift, portrait);
+    return {
+        .angle    = radians(settings.angle + (settings.swing * std::sin(kTau * phase))),
+        .distance = lerp(settings.landscape_distance, settings.portrait_distance, portrait),
+        .up       = lerp(settings.landscape_up, settings.portrait_up, portrait),
+        .look     = settings.look,
+        .fov_y    = radians(lerp(settings.landscape_fov_y, settings.portrait_fov_y, portrait)),
+        // Centred on the safe area like the race camera, then shifted.
+        .lens_shift =
+            {
+                (2.0f * safe.center().x) - 1.0f + (2.0f * shift),
+                1.0f - (2.0f * safe.center().y),
+            },
+    };
+}
+
+Orbit orbit_of(const CameraRig& race, Vec3d plane, const TitleCameraSettings& settings) noexcept {
+    const Vec3 offset  = relative_to(race.eye, plane);
+    const Vec3 forward = race.camera.forward;
+    // The aim: where the line of sight passes `race_aim_ahead` past the
+    // plane (the race camera looks ahead along the lanes).
+    const f32 along = forward.z > 1e-3f ? (settings.race_aim_ahead - offset.z) / forward.z
+                                        : settings.race_aim_ahead;
+    f32       angle = std::atan2(offset.x, offset.z);
+    if (angle < 0.0f) {
+        angle += kTau;
+    }
+    return {
+        .angle      = angle,
+        .distance   = std::hypot(offset.x, offset.z),
+        .up         = offset.y,
+        .look       = offset + (forward * along),
+        .fov_y      = race.camera.fov_y,
+        .lens_shift = race.camera.lens_shift,
+    };
+}
+
+f32 title_glide(Seconds takeoff, const TitleCameraSettings& settings) noexcept {
+    const f32 progress = settings.glide > 0.0 ? static_cast<f32>(takeoff / settings.glide) : 1.0f;
+    return anim::ease(settings.glide_ease, progress);
+}
+
+CameraRig title_camera(Vec3d plane, Seconds time, f32 glide, const CameraRig& race,
+                       const Rect& safe, const TitleCameraSettings& settings) noexcept {
+    if (glide >= 1.0f) {
+        return race;
+    }
+    const Orbit from = presentation_orbit(time, race.camera.aspect, safe, settings);
+    const Orbit to   = orbit_of(race, plane, settings);
+    const f32   t    = saturate(glide);
+
+    // Around the plane, never through it (the T1 log: a straight glide
+    // crosses it).
+    const f32  angle    = lerp(from.angle, to.angle, t);
+    const f32  distance = lerp(from.distance, to.distance, t);
+    const Vec3 eye{distance * std::sin(angle), lerp(from.up, to.up, t), distance * std::cos(angle)};
+    const Vec3 aim = lerp(from.look, to.look, std::pow(t, settings.aim_power));
+
+    CameraRig rig         = race;
+    rig.eye               = plane + eye;
+    rig.camera.forward    = normalize(aim - eye);
+    rig.camera.fov_y      = lerp(from.fov_y, to.fov_y, t);
+    rig.camera.lens_shift = lerp(from.lens_shift, to.lens_shift, t);
+    return rig;
+}
+
+} // namespace g2t::view

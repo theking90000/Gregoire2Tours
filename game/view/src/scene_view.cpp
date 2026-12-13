@@ -92,6 +92,23 @@ struct TakeoffFrame {
     };
 }
 
+// How far the title's camera has glided to the race camera (C13 T4): 0
+// under the title, along the take-off of a game started from it; none for
+// the race camera.
+[[nodiscard]] std::optional<f32> title_glide_of(const FrameContext&        context,
+                                                const TitleCameraSettings& settings) noexcept {
+    switch (context.shot) {
+    case CameraShot::Title: return 0.0f;
+    case CameraShot::Departure:
+        if (context.takeoff) {
+            return title_glide(*context.takeoff, settings);
+        }
+        return std::nullopt;
+    case CameraShot::Race: return std::nullopt;
+    }
+    return std::nullopt;
+}
+
 } // namespace
 
 SceneView::SceneView(const gfx::Device& device, ShadowQuality shadows)
@@ -154,8 +171,8 @@ void SceneView::add(ModelRef model, Vec3d position, Quat rotation, Vec3d eye, f3
     }
 }
 
-void SceneView::add_world(const world::World& world, f64 plane_z, Vec3d eye) noexcept {
-    const f64 from = plane_z - kBehind;
+void SceneView::add_world(const world::World& world, f64 plane_z, f64 behind, Vec3d eye) noexcept {
+    const f64 from = plane_z - behind;
     const f64 to   = plane_z + static_cast<f64>(frame_.fog.end);
 
     // The world's pieces: what the simulation collides with and rides on.
@@ -390,8 +407,15 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
     const Vec3d followed{plane.x - impact, plane.y, plane.z};
     rig_ = camera_.update(followed, floor_y, camera_speed, dt, context.aspect, context.safe,
                           frame_.fog.end, lanes, camera_height);
-    const CameraRig& rig       = rig_;
-    frame_.camera              = rig.camera;
+    // The title's camera (C13 T4, decision 16): in front of the plane, it
+    // sees what lies behind it, up to the fog.
+    const std::optional<f32> glide = title_glide_of(context, title_camera_);
+    if (glide) {
+        rig_ = title_camera(plane, context.now, *glide, rig_, context.safe, title_camera_);
+    }
+    const f64        behind = glide && *glide < 1.0f ? static_cast<f64>(frame_.fog.end) : kBehind;
+    const CameraRig& rig    = rig_;
+    frame_.camera           = rig.camera;
     const Mat4 view_projection = rig.camera.view_projection(clip_depth_);
     // The curvature starts `curvature_start` metres ahead of the plane,
     // along the run (C16 T7): the same whatever the lane, the camera's lag.
@@ -460,7 +484,7 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
     }
 
     add_jets(simulation, blend(previous.time, current.time), plane, rig.eye, context, dt);
-    add_world(world, plane.z, rig.eye);
+    add_world(world, plane.z, behind, rig.eye);
     add_coins(world, plane, flight.speed, play_time, rig.eye);
 
     list_.finish();

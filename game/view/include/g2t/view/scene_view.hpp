@@ -19,6 +19,7 @@
 #include <g2t/view/runner_camera.hpp>
 #include <g2t/view/sun_shadow.hpp>
 #include <g2t/view/takeoff.hpp>
+#include <g2t/view/title_camera.hpp>
 #include <g2t/world/ambiance.hpp>
 #include <g2t/world/decor.hpp>
 #include <g2t/world/world.hpp>
@@ -52,6 +53,10 @@ struct FrameContext {
     // lasts. Nullopt once the plane flies (or for a game without one).
     std::optional<Seconds> takeoff;
     Seconds                takeoff_time = 1.2;
+    // The camera (C13 T4): the title's presentation while the game waits
+    // under the title screen, its glide to the race camera along the
+    // take-off of a game started from it, or the race camera.
+    CameraShot shot = CameraShot::Race;
 };
 
 // The plane's model.
@@ -170,9 +175,10 @@ private:
     void add(ModelRef model, Vec3d position, Quat rotation, Vec3d eye, f32 stretch = 1.0f,
              bool emphasized = false, f32 scale = 1.0f) noexcept;
     [[nodiscard]] f32 animation_step(Seconds play_time, std::optional<Seconds> takeoff) noexcept;
-    void              add_world(const world::World& world, f64 plane_z, Vec3d eye) noexcept;
-    void              add_coins(const world::World& world, Vec3d plane, f32 speed, Seconds time,
-                                Vec3d eye) noexcept;
+    // `behind`: metres drawn behind the plane.
+    void add_world(const world::World& world, f64 plane_z, f64 behind, Vec3d eye) noexcept;
+    void add_coins(const world::World& world, Vec3d plane, f32 speed, Seconds time,
+                   Vec3d eye) noexcept;
     void add_jets(const sim::Simulation& simulation, Seconds time, Vec3d plane, Vec3d eye,
                   const FrameContext& context, f32 dt) noexcept;
 
@@ -204,6 +210,7 @@ private:
     std::optional<u32>     side_bumps_;     // the same against obstacles (C06)
     CrashSettings          crash_settings_;
     TakeoffLook            takeoff_look_;
+    TitleCameraSettings    title_camera_;
     CoinLook               coin_look_;
     ModelRef               spark_; // the sparks' mesh, made here (C11)
 };
