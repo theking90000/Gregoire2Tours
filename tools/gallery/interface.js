@@ -222,12 +222,13 @@ const GO = {
   pitch: { from: 0, ease: "sine-out", smoothing: 0.15, level: 0.3, levelEase: "sine-in-out" },
   speed: 150, // m/s once rolled: FlightSettings::start_speed
   topSpeed: 275, // FlightSettings::top_speed: the camera's field of view widens towards it
-  // Presentation → race camera from the lift of the finger, in place as the wheels leave.
+  // Presentation → race camera from the lift of the finger (the take-off's start): in place at 0.5 s, after the
+  // speed peak, about a third up the climb, on the race camera that follows it (C13 T4: view::TitleCameraSettings).
   // lag: the race camera follows the plane's height that late (s); hold: and stays up at the flight's
   // height by this share of the plane's drop to the runway (portrait, landscape: the flatter picture
   // must keep the plane in it), so that the plane climbs in the picture.
   // fov: degrees added at the top speed (RunnerCameraSettings::speed_fov), with the speed peak.
-  camera: { duration: 0.55, ease: "sine-in-out", lag: 0.05, hold: [0.3, 0.1], fov: 8 },
+  camera: { duration: 0.5, ease: "sine-in-out", lag: 0.05, hold: [0.3, 0.1], fov: 8 },
   hud: 0.15, // the HUD drops in this long after the release: at the lift-off
   rest: 1.8, // flight shown after the take-off before the loop starts again
   pauseIdle: 0.8, // the pause menu shown before the finger presses « Reprendre »
@@ -481,7 +482,7 @@ const NOTES = {
     "de l'écran) ; l'avion part à 135 m/s, pousse jusqu'à 330 m/s en 0,35 s puis freine jusqu'à 150 m/s à la fin, " +
     "lève le nez sur la piste, quitte le sol à 0,15 s (après ~27 m), monte de 110 m en 1,05 s (Bézier : franc, puis " +
     "un haut arrondi), le nez suivant la pente de sa trajectoire et revenant à plat en douceur : 1,2 s en tout. La caméra " +
-    "passe de la présentation à la course en 0,55 s (sine-in-out, en tournant autour de l'avion), puis suit la montée " +
+    "passe de la présentation à la course en 0,5 s dès le lever du doigt (sine-in-out, en tournant autour de l'avion), puis suit la montée " +
     "avec 0,05 s de retard et s'élargit avec la vitesse, un peu au-dessus : l'avion monte dans l'image. Le HUD tombe du haut au décollage (0,25 s, " +
     "back-out). Après « Rejouer » (pause, fin de partie), on repart de la piste sans le titre, le monde suivant " +
     "apparaît sous le voile.",

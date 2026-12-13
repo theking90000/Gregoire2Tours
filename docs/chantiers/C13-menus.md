@@ -134,7 +134,7 @@ slop », et départ rapide où l'avion décolle vraiment.
     `cubic-out` (jusqu'à 11 m par image : l'effet de saccade), 0,8 s.
 16. **Caméras** : au titre, trois quarts avant qui oscille lentement (±18° en 40 s) ; en
     paysage l'image est décalée pour mettre l'avion à droite du menu. Au départ, une
-    seule courbe (0,55 s, `sine-in-out`) qui tourne autour de l'avion jusqu'à la caméra
+    seule courbe (0,55 s, `sine-in-out` ; 0,5 s depuis T4, choix 33) qui tourne autour de l'avion jusqu'à la caméra
     de course, en place au décollage ; la visée ne quitte l'avion qu'à la fin (blend⁴).
     Pendant la montée, la caméra de course suit la hauteur de l'avion avec 0,2 s de
     retard et reste plus haut d'une part de sa descente vers la piste (30 % en
@@ -234,6 +234,37 @@ slop », et départ rapide où l'avion décolle vraiment.
     piste le long de z, et jusqu'à 400 m de son axe en travers (2,5 × 160 m : quasi
     toute la largeur de la ville des côtés).
 
+### Choix de T4 (écran titre et départ), à confirmer par l'utilisateur
+
+31. **Barre du haut absente** : ses valeurs (meilleur score, pièces, réglages) n'existent
+    pas encore (C14, C17, C20) ; le jeu n'affiche pas de valeurs d'exemple. Sa place est
+    gardée : le logo commence sous elle, comme dans la maquette (`TitleLayout::top_bar`).
+32. **« Crédits » revient tout de suite au titre** en attendant l'écran de T5 : le bouton
+    s'enfonce, mène à l'état `Credits` de `view::Flow` puis aussitôt « Retour »
+    (`app::GameFlow::route`) ; le menu du titre repart et revient (0,3 s), seul signe
+    visible. Le plus simple qui garde le câblage de T5.
+33. **Glissement de caméra de 0,5 s** (au lieu de 0,55 s), `sine-in-out`, **depuis le
+    début du décollage** (le lever du doigt) : il finit à 0,5 s, après le pic de vitesse
+    (0,35 s), vers le tiers de la montée, sur la caméra de course qui suit déjà la
+    montée (avec son retard et sa part tenue) ; la visée ne quitte l'avion qu'à la fin
+    (blend⁴), angle, distance, hauteur, champ et décalage de l'image mélangés autour de
+    l'avion. Son horloge est le temps du décollage des règles : il s'arrête avec la
+    pause. Le test vérifie l'avion dans l'image (15 à 85 %) tout du long, sans saut,
+    jamais à moins de 40 m de la caméra. `GO.camera.duration` de la maquette suit.
+34. **Portrait et paysage mélangés** progressivement (`portrait_amount`) pour la caméra
+    de présentation, comme la caméra de course (choix 29), au lieu du seuil de la
+    maquette.
+35. **Mise en page du titre** : les nombres de `drawTitle` qui ne sont pas dans la
+    charte (colonne à 28 % en paysage, écarts, place du logo, délais d'arrivée,
+    distances du jet hors de l'écran, « Touchez pour jouer » ×1,12 sous le doigt) vont
+    dans `view::TitleTuning`, et la chute du HUD (70 points) dans `HudTuning::drop`,
+    plutôt que dans `MENU_STYLE` (on ne retouche pas la charte validée).
+36. **Le décor derrière l'avion** est dessiné jusqu'au brouillard pendant la
+    présentation et le glissement (la caméra regarde vers l'arrière ; en course,
+    150 m suffisent).
+37. **Avant la police**, la scène seule (caméra de présentation, ni titre ni HUD) ; un
+    toucher y lance déjà la partie (sans police, le jeu reste jouable, comme en C12).
+
 ## Interfaces
 
 ### Maquettes des écrans (T1)
@@ -287,7 +318,7 @@ rejouer / menu ; touches de la décision 10.
   que `parse_ease`) ; `tests/ease.test.mjs` vérifie les noms dans `engine/anim`.
 - **Départ** (`GO`) : le doigt touche 0,12 s (« Touchez pour jouer » grossit), au lever
   tout est jeté hors de l'écran en 0,18 s (`cubic-in`, sans fondu : logo et barre vers
-  le haut, rangée et texte vers le bas) ; caméra en 0,55 s (`sine-in-out`), puis
+  le haut, rangée et texte vers le bas) ; caméra en 0,5 s (`sine-in-out`, 0,55 avant T4), puis
   suivi de la montée avec 0,2 s de retard (`GO.camera.lag`, `hold`) ; décollage de
   1,2 s (décision 15, revue le 2026-12-13 : `start` 0,9, `peak` 2,2, `boost` 0,35, `liftOff` 0,15, `climb` 1,05 s en Bézier `[0,25, 0,45, 0,45, 1]`, le nez sur la pente de la trajectoire lissée puis remis à plat (`smoothing` 0,15, `level` 0,3), caméra `lag` 0,05 et `fov` +8° à la vitesse maximale) ; le HUD tombe du haut au décollage (0,15 s après le lever,
   0,25 s `back-out`). **Reprise** : « Reprendre » tenu 0,12 s, le menu part (0,18 s,
@@ -461,6 +492,55 @@ rejouer / menu ; touches de la décision 10.
   la vitesse qu'elle avait, quand l'avion vole. En attendant T4 la partie commence
   en caméra de course, l'avion sur la piste.
 
+### Écran titre et départ (T4)
+
+- **Écran titre** (`g2t/view/title_screen.hpp`, `view::TitleScreen`, comme `view::Hud`) :
+  `feed(event)` → `TitleInput{claimed, intent}` (« Crédits » → `FlowIntent::Credits` ;
+  un toucher ailleurs n'est pas pris : il va aux contrôles, `Action` = `Primary`) ;
+  `update(flow.screen(), flow.previous(), dt)` (sa propre horloge : l'arrivée se joue
+  dès qu'il est montré, même après le chargement de la police) ; `build(ui::Screen)`
+  remplit son lot (125 quads). Selon l'écran : `Title` arrive (logo d'en haut,
+  « Touchez pour jouer » et la rangée d'en bas, `presence`), `Departure` après `Title`
+  le jette hors de l'écran (0,18 s `cubic-in`, sans fondu : logo en haut, le reste en
+  bas), `Credits` le fait partir (fondu) ; rien ailleurs. Bouton touchable au titre
+  seulement. Logo (`kMenuStyle.logo` : deux lignes, « 2 » en bleu ×1,18, relief, contour,
+  incliné de -4°, taille ajustée à la place), ruban `kRibbonText` (« C++ Édition »),
+  « Touchez pour jouer » qui pulse (et grossit ×1,12 sous le doigt), bouton carré violet
+  « Crédits » (icône liste, libellé jaune). `TitleLayout` (place gardée de la barre du
+  haut, logo, ruban, texte, bouton) et `TitleTuning` (nombres de la maquette, choix 35).
+  Tests : `tests/view/title_screen_tests.cpp`.
+- **Briques** (`ui_bricks.hpp`) : `Presence{alpha, dy}`, `Slide{side, slide, fade}`,
+  `presence(temps, arrivée, départ, slide)` (la `presence` de la maquette, courbes de
+  `kMenuStyle.transition`) : pour les écrans de T5. **`ui::Batch::append`** : les lots de
+  l'image (HUD puis titre) sont dessinés en un seul (un tampon « write-transient » de
+  sokol ne s'écrit qu'une fois par image avant d'être lié) ; `ui::faded` pour
+  `StarStyle` et `CoinStyle`.
+- **HUD** : `HudFrame::presence` (opacité, décalage en points de la charte) ;
+  `view::hud_presence(écran, temps du décollage, envol)` : caché au titre et aux
+  crédits, au départ il tombe du haut à l'envol (`TakeoffLook::lift_off`, 0,25 s
+  `back-out`, de `HudTuning::drop` = 70 points), là ailleurs. Caché, il n'a pas de
+  bouton.
+- **Caméra de présentation et glissement** (`g2t/view/title_camera.hpp`) :
+  `TitleCameraSettings` (valeurs de `presentationRig` : 35° ± 18° en 40 s, 92 / 78 m,
+  10 / 9 m plus haut, visée `{0, 2, -4}`, champ 64 / 50°, image décalée de 0 / 20 %
+  de sa largeur ; glissement `glide` 0,5 s `SineInOut`, `aim_power` 4,
+  `race_aim_ahead` 160 m) ; `Orbit` (une caméra décrite autour de l'avion),
+  `presentation_orbit`, `orbit_of(caméra de course, avion)`, `title_glide(temps du
+  décollage)`, `title_camera(avion, horloge, glissement, caméra de course, zone sûre)`
+  (à 1 : la caméra de course elle-même). Tests : `tests/view/title_camera_tests.cpp`
+  (avion visible, glissement le long du vrai décollage).
+- **Dans la vue** : `FrameContext::shot` (`CameraShot::Race`, `Title`, `Departure`) ;
+  `SceneView` calcule toujours la caméra de course (son ressort reste à jour) puis la
+  remplace par la présentation (`Title`) ou le glissement (`Departure`, sur
+  `FrameContext::takeoff`) ; décor dessiné jusqu'au brouillard derrière l'avion tant
+  que la présentation se voit (choix 36).
+- **Dans l'app** : `app::GameFlow::route(event, temps, title, hud, game)` (boutons du
+  titre d'abord) ; `GameFlow::shot(game)` : `Title` au titre et aux crédits,
+  `Departure` pour une partie lancée du titre tant qu'elle est prête ou décolle,
+  `Race` sinon (« Rejouer » : caméra de course d'emblée) ; `app/main.cpp` crée le
+  titre avec le HUD à l'arrivée de la police, donne au HUD sa présence et dessine
+  HUD puis titre en un lot.
+
 ## Tâches
 
 - [x] T1 — **Maquettes** : dans la galerie (page « Interface »), l'écran titre, le menu
@@ -479,7 +559,7 @@ rejouer / menu ; touches de la décision 10.
   début du monde ; phase `TakingOff` dans les règles (tests) ; animation du roulage et
   de l'envol dans la vue. *(critère : tests et `just world-check` verts ; capture du
   décollage)*
-- [ ] T4 — **Écran titre** : scène vivante derrière, caméra de présentation,
+- [x] T4 — **Écran titre** : scène vivante derrière, caméra de présentation,
   « Jouer » → glissement de caméra et décollage. *(critère : visible dans `just dev`
   et `just web`)*
 - ⏸ Pause : l'utilisateur joue le départ (titre, décollage, durée, caméra).
@@ -663,3 +743,23 @@ de nature (règle de pilotage).
 - 2026-12-13 — L'utilisateur valide le décollage après quatre réglages (départ presque
   lancé, pic à 330 m/s puis freinage, montée de 110 m en ≈ 1 s arrondie en haut, nez
   qui suit la pente sans piquer). T4 commence.
+- 2026-12-13 — **T4 faite** : écran titre sur la scène vivante (`view::TitleScreen` :
+  logo en dégradé incliné avec relief, ruban « C++ Édition », « Touchez pour jouer »
+  qui pulse, bouton « Crédits » ; arrivée en `back-out`), caméra de présentation de
+  trois quarts avant qui oscille (±18° en 40 s ; en paysage l'avion à droite du menu),
+  départ « go » : au toucher le menu est jeté hors de l'écran (0,18 s), le décollage
+  part, la caméra tourne autour de l'avion jusqu'à la caméra de course en 0,5 s, le HUD
+  tombe du haut à l'envol. « Rejouer » reste direct (caméra de course) ; Échap en fin de
+  partie ramène au titre et à sa caméra. Choix à confirmer : 31 à 37 (dont la barre du
+  haut absente, « Crédits » qui revient aussitôt, glissement de 0,5 s). Reste pour T5 :
+  menu pause et compte à rebours (`FlowSettings::countdown`), écran de fin (le HUD y
+  reste affiché, sa sortie est à faire), crédits (retirer le retour immédiat de
+  `GameFlow::route`), « Rejouer » et « Menu » en pleine partie ; les écrans de T5
+  peuvent reprendre `presence` et l'ajout de lots (`Batch::append`). Pièges : le
+  tampon du lot d'interface ne s'écrit qu'une fois par image (un second `draw` serait
+  une erreur de validation de sokol), d'où un seul lot ; la caméra de présentation
+  regarde vers l'arrière, où le décor n'était dessiné que sur 150 m ; un glissement
+  calé sur le temps de l'écran continuerait pendant une pause, d'où le temps du
+  décollage des règles. Aucune capture prise (règle : l'utilisateur joue) : la mise
+  en page et la caméra sont couvertes par les tests (zone sûre, ordre, colonne de
+  gauche en paysage, avion dans l'image tout le long du glissement).

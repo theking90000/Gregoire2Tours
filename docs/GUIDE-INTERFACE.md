@@ -19,7 +19,9 @@ section « Interfaces » ; les décisions (et leurs raisons), dans la même fich
   à toutes les tailles, rien à exporter.
 - **Tout en points**, y vers le bas, puis × l'**échelle** de l'écran. Tout se place
   dans la **zone sûre** (jamais sous l'encoche).
-- **Un lot par image, un appel de dessin, aucune allocation en jeu.**
+- **Un lot par image, un appel de dessin, aucune allocation en jeu.** Chaque écran remplit son lot ;
+  l'app les met bout à bout (`ui::Batch::append`) et dessine une seule fois par image
+  (le tampon du lot ne s'écrit qu'une fois par image).
 - Inspiré des runners mobiles, **sans rien copier** : ni police, ni logo, ni icône d'un
   autre jeu.
 
