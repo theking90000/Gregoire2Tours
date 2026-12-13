@@ -1,0 +1,138 @@
+# C18 — Effets et sensations (« juice »)
+
+| Statut | Jalon(s) | Dépend de |
+|---|---|---|
+| Brouillon | J3 | C01, C04 (et C06, C10, C11 pour ce qu'ils montrent) |
+
+## Objectif
+
+Donner de la vie et de l'impact au vol. Quand le chantier est fini :
+
+- un crash de face **fait une vraie explosion** : éclair, boule de feu, fumée et
+  débris, l'avion disparaît, la caméra secoue, un court ralenti marque le coup. On ne
+  voit plus l'avion piquer du nez (jugé « vraiment nul » par l'utilisateur en C06,
+  rappelé en C10) ;
+- l'avion **gigote en vol** comme un coureur qui court : petits roulis, tangage, houle
+  et vibrations, sans jamais changer où il est vraiment ;
+- on **sent la vitesse** : lignes de vent qui filent autour de l'écran, plus
+  nombreuses quand on va vite, en plus de l'élargissement de la vue qui existe déjà ;
+- **chaque action a un retour visuel** : traînées aux bouts d'ailes en changeant de
+  couloir, bouffée d'air au saut et à la retombée, étincelles et secousse quand on
+  frotte un obstacle ou le bord.
+
+## Périmètre
+
+**Dans le périmètre :**
+- un outil générique de particules (mémoire fixe, sans allocation, un lot de rendu
+  par maillage), réutilisable par C25 ;
+- l'explosion du crash de face, la caméra du crash (secousse, recul), le ralenti ;
+- l'avion vivant ;
+- les lignes de vent et les traînées ;
+- les retours visuels des actions (couloir, saut, retombée, baissé, heurts) ;
+- une option de lancement pour provoquer un crash à un instant donné (captures des
+  agents, comme `--bump-at=` en C10).
+
+**Hors périmètre** (et chantier qui s'en charge) :
+- les sons (C17) ;
+- les effets propres aux power-ups (C25, qui réutilisera l'outil de particules) ;
+- les effets d'image entière : flou de mouvement, halo lumineux (bloom). Ils
+  demandent une image intermédiaire et coûtent cher sur téléphone (C20, si un jour) ;
+- le fondu silhouette → vrai modèle (C01, décision 5) : reste un « pop » accepté ;
+- un réglage « effets réduits » dans les menus (réglages, C14 ou C20) ;
+- la capture par les jets (fin « deux heurts », C10) : inchangée.
+
+## Décisions de conception
+
+À valider par l'utilisateur (recommandations du chef de projet).
+
+1. **Particules pleines, en low-poly**, dessinées par le pipeline éclairé existant
+   (pas de transparence) : cohérent avec la direction artistique à faces plates, pas
+   de nouveau pipeline, pas de tri, peu coûteux sur téléphone. Les flammes et
+   l'éclair ressortent par la lueur déjà utilisée pour l'or des pièces
+   (`emphasis.z`). Si la fumée paraît trop « solide », on ajoutera un pipeline
+   transparent en T6, pas avant.
+2. **Outil générique dans `anim`** (prolongement de `burst.hpp` de C11) : chaque
+   particule est **calculée à partir du temps** écoulé depuis l'émission et d'une
+   graine (position, taille, couleur), sans état par particule. Le rendu est
+   déterministe, une partie rejouée avec la même graine donne le même résultat, et la
+   pause comme le debug image par image marchent tout seuls.
+3. **Tout est dans la vue** : la simulation et les règles ne changent pas (sauf
+   l'option de lancement de crash). La position de l'avion pour la simulation ne
+   bouge jamais.
+4. **Explosion** : à l'instant du crash de face, l'avion **disparaît**, remplacé par
+   un éclair (voile blanc de l'interface, ≈ 0,1 s), une boule de feu (sphères
+   low-poly jaune → orange → rouge qui gonflent puis virent au gris fumée), des
+   débris aux couleurs de l'avion projetés puis retombant, une colonne de fumée. La
+   plongée et l'inclinaison actuelles du crash de face sont retirées.
+5. **Ralenti au crash dans la vue seulement** : l'animation de l'explosion démarre à
+   ≈ 30 % de vitesse puis revient à la normale en ≈ 0,5 s. La durée de la fin de
+   partie (1,5 s, règles de C06) ne change pas.
+6. **Caméra du crash** : forte secousse qui s'amortit, petit recul pour cadrer
+   l'explosion ; elle n'est plus figée.
+7. **Avion vivant** : somme de quelques ondulations lentes à fréquences non
+   multiples (pas de répétition visible) sur le roulis (≈ ±2°), le tangage (≈ ±1,5°)
+   et la hauteur (≈ ±0,6 m), plus une vibration fine qui grandit avec la vitesse.
+   Atténué pendant un changement de couloir ou un saut, pour que ces mouvements
+   restent lisibles. Valeurs de départ, réglées à l'œil.
+8. **Lignes de vent** : traits fins et clairs, étirés dans le sens du vol, autour de
+   la caméra (jamais devant l'avion ni au centre de l'écran) ; aucun en dessous d'une
+   certaine vitesse, de plus en plus nombreux au-delà.
+9. **Traînées aux bouts d'ailes pendant les manœuvres seulement** (changement de
+   couloir, saut), pas en permanence : l'écran reste dégagé et la traînée devient un
+   retour d'action.
+10. **Budget** : au plus quelques centaines de particules à la fois, mémoire fixe ;
+    les dépassements sont comptés (comme `DrawList`). Mesuré avec `--perf` sur
+    téléphone avant la clôture.
+
+## Interfaces
+
+À remplir au fil des tâches.
+
+## Tâches
+
+- [ ] T1 — **Outil de particules et option de crash** : étendre `anim/burst`
+  (gravité, couleur et taille au fil de la vie, choix du maillage), émetteurs en
+  mémoire fixe dans la vue, un lot par maillage ; option `--crash-at=<s>` (et
+  `?crash-at=` sur le web). *(critère : tests de l'outil verts ; les étincelles des
+  pièces passent par lui sans changement visible ; un crash a lieu à l'instant
+  demandé)*
+- [ ] T2 — **Explosion au crash de face** (décisions 4 à 6) : retrait de la plongée,
+  éclair, boule de feu, fumée, débris, secousse et recul de la caméra, ralenti.
+  *(critère : captures à 0,05 / 0,2 / 0,5 / 1,0 / 1,5 s après le crash en paysage et
+  en portrait ; la capture par les jets est inchangée)*
+- **⏸ Pause : validation par l'utilisateur** (il joue et crashe : `just dev`,
+  `just web`)
+- [ ] T3 — **Avion vivant** (décision 7). *(critère : l'avion bouge en vol droit ;
+  la position de simulation est identique, prouvée par un test ; mouvements atténués
+  pendant les manœuvres)*
+- [ ] T4 — **Sensation de vitesse** : lignes de vent (décision 8), réglage de
+  l'élargissement de la vue s'il le faut. *(critère : captures au départ et à haute
+  vitesse, `--start-km=`)*
+- [ ] T5 — **Retours d'action** : traînées aux bouts d'ailes (décision 9), bouffée au
+  saut et à la retombée, effet du baissé, étincelles et secousse aux heurts (bord et
+  côté d'obstacle). *(critère : captures de chaque action)*
+- **⏸ Pause : validation par l'utilisateur** (il joue)
+- [ ] T6 — **Réglages et finitions** demandés par l'utilisateur ; budget mesuré
+  (`--perf`), `docs/` et tableau « Réutiliser avant d'écrire » de `AGENT.md` à jour.
+  *(critère : `just check web` vert, aucune alerte de budget dans le journal)*
+
+## Critères de fin
+
+- Un crash de face donne une explosion qui « claque » ; l'avion ne pique plus du nez.
+- L'avion paraît vivant en vol, sans gêner la lecture de ses mouvements.
+- La vitesse se sent, surtout quand le jeu accélère.
+- Chaque action (couloir, saut, baissé, heurt) a un retour visuel.
+- Toujours fluide sur téléphone.
+
+## Risques et questions ouvertes
+
+- Fumée et feu sans transparence : rendu peut-être trop « solide » (décision 1 ;
+  repli : pipeline transparent en T6).
+- Trop d'effets peuvent nuire à la lisibilité des obstacles : chaque effet doit rester
+  hors du chemin de l'avion et s'éteindre vite.
+- Coût sur téléphone : budget et mesure (décision 10).
+
+## Journal
+
+- 2026-12-13 — Fiche écrite par le chef de projet (Brouillon). Ordre de J3 fixé par
+  l'utilisateur : C18 → C25 → C17.

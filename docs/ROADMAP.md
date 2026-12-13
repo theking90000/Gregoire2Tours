@@ -177,7 +177,7 @@ besoin (pas forcément terminés).
 | C15 | Cosmétiques et boutique | C02, C13, C14 | À planifier | — |
 | C16 | Direction artistique et biomes | C01, C02 | Terminé (cimes ; autres biomes en J5) | [C16](chantiers/C16-direction-artistique.md) |
 | C17 | Audio | — | À planifier | — |
-| C18 | Effets et sensations (« juice ») | C01, C04 | À planifier | — |
+| C18 | Effets et sensations (« juice ») | C01, C04 | Brouillon | [C18](chantiers/C18-effets.md) |
 | C19 | Outils de debug | C01 | Terminé | [C19](chantiers/C19-debug.md) |
 | C20 | Plateforme et performance | — | À planifier | — |
 | C21 | Affichage bord à bord et zones sûres | C03 | Terminé | [C21](chantiers/C21-bord-a-bord.md) |
@@ -612,7 +612,8 @@ Points d'accroche laissés par C11 (relecture T6, 2026-12-12) :
 J1 terminé le 2026-12-09 (C19 était le dernier chantier). J2 terminé le 2026-12-11
 (ordre suivi : C08 → C09 → C16, biome des cimes). Jalon courant : **J3** ; ordre
 validé par l'utilisateur le 2026-12-11 : C10 → C11 → C18 → C17 ; C11 scindé le
-2026-12-12 (pièces en C11, power-ups en C25), place de C25 dans l'ordre à décider.
+2026-12-12 (pièces en C11, power-ups en C25). Suite fixée par l'utilisateur le
+2026-12-13 : **C18 → C25 → C17** (C12 et C13, de J4, ont été faits entre-temps).
 
 Ordre suivi dans J1 : **C04** (il apporte aussi la bibliothèque
 mathématique dont tout le reste a besoin) → C03 → C21 → C02 → C22 → C01 → C05 → C06 → C07 (base)
