@@ -64,14 +64,14 @@ TEST_CASE("flow: the title, then a tap starts the game; its screen follows the g
     CHECK(flow.time() == doctest::Approx(0.5f));
 }
 
-TEST_CASE("flow: the credits come from the title and go back to it") {
+TEST_CASE("flow: the news come from the title and go back to it") {
     Flow flow;
-    CHECK(flow.feed(FlowIntent::Credits) == FlowOrder::None);
-    CHECK(flow.screen() == GameScreen::Credits);
+    CHECK(flow.feed(FlowIntent::News) == FlowOrder::None);
+    CHECK(flow.screen() == GameScreen::News);
     CHECK(flow.feed(FlowIntent::Pause) == FlowOrder::None); // a focus loss: nothing to pause
     CHECK(flow.feed(FlowIntent::Back) == FlowOrder::None);
     CHECK(flow.screen() == GameScreen::Title);
-    CHECK(flow.feed(FlowIntent::Credits) == FlowOrder::None);
+    CHECK(flow.feed(FlowIntent::News) == FlowOrder::None);
     CHECK(flow.feed(FlowIntent::Primary) == FlowOrder::None); // « Retour », its main button
     CHECK(flow.screen() == GameScreen::Title);
     // Escape on the title does nothing; neither does a pause.
@@ -97,6 +97,9 @@ TEST_CASE("flow: in flight, the main button does nothing; a pause stops the game
 }
 
 TEST_CASE("flow: resuming counts down 1.5 s, the game still, then moves again") {
+    // The menu leaves, then 3, 2, 1, « Go ! » (decision 18).
+    const f32 countdown = view::FlowSettings{}.countdown;
+    CHECK(countdown == doctest::Approx(view::kMenuStyle.transition.leave.duration + 1.5f));
     Flow flow = flying();
     REQUIRE(flow.feed(FlowIntent::Pause) == FlowOrder::Pause);
     CHECK(flow.feed(FlowIntent::Primary) == FlowOrder::None); // « Reprendre »
@@ -104,9 +107,9 @@ TEST_CASE("flow: resuming counts down 1.5 s, the game still, then moves again") 
     CHECK_FALSE(flow.moves());
     // Taps and Space do nothing during the countdown.
     CHECK(flow.feed(FlowIntent::Primary) == FlowOrder::None);
-    CHECK(flow.update(1.0f, kFlying) == FlowOrder::None);
+    CHECK(flow.update(countdown - 0.1f, kFlying) == FlowOrder::None);
     CHECK(flow.screen() == GameScreen::Countdown);
-    CHECK(flow.update(0.6f, kFlying) == FlowOrder::Resume);
+    CHECK(flow.update(0.2f, kFlying) == FlowOrder::Resume);
     CHECK(flow.screen() == GameScreen::Flying);
     CHECK(flow.moves());
 }
@@ -120,7 +123,7 @@ TEST_CASE("flow: a pause during the countdown pauses again") {
     CHECK(flow.screen() == GameScreen::Pause);
     // The countdown starts over.
     REQUIRE(flow.feed(FlowIntent::Back) == FlowOrder::None);
-    CHECK(flow.update(1.4f, kFlying) == FlowOrder::None);
+    CHECK(flow.update(view::FlowSettings{}.countdown - 0.1f, kFlying) == FlowOrder::None);
     CHECK(flow.update(0.2f, kFlying) == FlowOrder::Resume);
 }
 
@@ -233,15 +236,22 @@ TEST_CASE("flow: the keys of each screen (C13, decision 10)") {
 
 TEST_CASE("flow: the controls' commands carry the screens' intents, not the moves") {
     Flow flow = flying();
-    CHECK(flow.intent(sim::Command::Action) == FlowIntent::Primary); // a tap
-    CHECK(flow.intent(sim::Command::Pause) == FlowIntent::Pause);    // a focus loss
+    CHECK(flow.intent(sim::Command::Pause) == FlowIntent::Pause); // a focus loss
     CHECK(flow.intent(sim::Command::Resume) == FlowIntent::Resume);
     CHECK_FALSE(flow.intent(sim::Command::Left)); // the game's
     CHECK_FALSE(flow.intent(sim::Command::Up));
+    CHECK_FALSE(flow.intent(sim::Command::Action)); // a tap in flight: nothing
+    CHECK_FALSE(flow.intent(sim::Command::Abandon));
     // On the title, any touch starts the game, a swipe too (decision 20).
     const Flow title;
+    CHECK(title.intent(sim::Command::Action) == FlowIntent::Primary);
     CHECK(title.intent(sim::Command::Left) == FlowIntent::Primary);
     CHECK(title.intent(sim::Command::Down) == FlowIntent::Primary);
+    // The pause menu takes touches on its buttons only (decision 7): a tap
+    // elsewhere neither resumes nor plays again.
+    REQUIRE(flow.feed(FlowIntent::Pause) == FlowOrder::Pause);
+    CHECK_FALSE(flow.intent(sim::Command::Action));
+    CHECK_FALSE(flow.intent(sim::Command::Right));
 }
 
 TEST_CASE("flow: never allocates") {

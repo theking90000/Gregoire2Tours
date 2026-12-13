@@ -176,6 +176,17 @@ struct MenuStyle {
     struct Credits {
         f32 fade = 0.0f;
     };
+    struct Bullet {
+        f32 size  = 0.0f;
+        f32 gap   = 0.0f;
+        u32 color = 0;
+    };
+    struct News {
+        u32    upcoming = 0;
+        Bullet bullet{};
+        f32    item_gap = 0.0f;
+        f32    width    = 0.0f;
+    };
     struct Transition {
         Timing enter{};
         Timing leave{};
@@ -195,6 +206,7 @@ struct MenuStyle {
     Countdown  countdown{};
     Over       over{};
     Credits    credits{};
+    News       news{};
     Transition transition{};
 };
 
@@ -272,6 +284,12 @@ inline constexpr MenuStyle kMenuStyle{
         .stat = {.size = 24.0f, .height = 40.0f},
     },
     .credits = {.fade = 24.0f},
+    .news = {
+        .upcoming = 0x9BE8FF,
+        .bullet = {.size = 7.0f, .gap = 10.0f, .color = 0xFFE45C},
+        .item_gap = 6.0f,
+        .width = 340.0f,
+    },
     .transition = {
         .enter = {.duration = 0.3f, .ease = anim::Ease::BackOut},
         .leave = {.duration = 0.18f, .ease = anim::Ease::CubicIn},

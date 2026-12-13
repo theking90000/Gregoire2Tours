@@ -15,7 +15,7 @@ namespace g2t::view {
 // interface, never a separate scene.
 //
 //   Title --tap, Space, Enter--> Departure --the game flies--> Flying
-//     ^  \--Crédits--> Credits --Retour, Escape--^                |
+//     ^  \--Nouveautés--> News --Retour, Escape--^               |
 //     |                                          P, Escape, the HUD's button,
 //     |                                                    a focus loss
 //     |                                                           v
@@ -31,7 +31,7 @@ namespace g2t::view {
 // « Rejouer » in the pause leads to Departure too (decision 17).
 enum class GameScreen : u8 {
     Title,     // the next game waits under the title screen (decisions 1, 20)
-    Credits,   // over the waiting game (decision 9)
+    News,      // the changelog, over the waiting game (C13 T5, the user's request)
     Departure, // the menus leave, the camera glides, the plane takes off (decisions 2, 5)
     Flying,    // playing: the HUD alone
     Pause,     // the pause menu (decision 7)
@@ -46,7 +46,7 @@ enum class FlowIntent : u8 {
     Back,    // Escape: back, or the pause in flight
     Pause,   // P, the HUD's pause button, a focus loss
     Resume,  // « Reprendre » (C12's simple pause: any key or touch)
-    Credits, // the title's « Crédits »
+    News,    // the title's « Nouveautés »
     Replay,  // « Rejouer » (pause, end of the game)
     Menu,    // « Menu » (pause, end of the game): back to the title
 };
@@ -79,9 +79,11 @@ struct GameStatus {
 };
 
 struct FlowSettings {
-    // The countdown before the game moves again (decision 7: ≈ 1.5 s, four
-    // steps of the charter's countdown); 0 resumes at once.
-    f32 countdown = 4.0f * kMenuStyle.countdown.step;
+    // The countdown before the game moves again, 0 resumes at once: the
+    // pause menu leaves (kMenuStyle.transition.leave, the veil stays), then
+    // 3, 2, 1, « Go ! » (decisions 7 and 18: ≈ 1.5 s, four steps of the
+    // charter's countdown), as in the gallery's mock-up.
+    f32 countdown = kMenuStyle.transition.leave.duration + (4.0f * kMenuStyle.countdown.step);
 };
 
 // The screens' state machine (C13, decision 12): which screen is up, what
@@ -114,10 +116,11 @@ public:
     [[nodiscard]] std::optional<FlowIntent> key(input::Key key) const noexcept;
 
     // The intent a command of sim::Controls carries on the current screen:
-    // a tap (Action) is the main button, Pause and Resume themselves; on
-    // the title, a swipe or an arrow too (any touch starts the game,
-    // decision 20). Otherwise a move has none: it goes to the game while
-    // moves().
+    // Pause and Resume themselves; on the title, a tap, a swipe or an arrow
+    // is the main button (any touch starts the game, decision 20).
+    // Elsewhere a tap or a move has none: the menus take touches on their
+    // buttons only (decision 7 replaces C12's « touch anywhere resumes »),
+    // and a move goes to the game while moves().
     [[nodiscard]] std::optional<FlowIntent> intent(sim::Command command) const noexcept;
 
     [[nodiscard]] GameScreen screen() const noexcept { return screen_; }

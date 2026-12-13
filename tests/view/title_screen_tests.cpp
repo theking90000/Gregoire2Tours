@@ -72,18 +72,18 @@ TEST_CASE("title screen: the logo under the top bar's place, the text above the 
         CHECK(inside(layout.logo, screen.safe));
         CHECK(inside(layout.ribbon, screen.safe));
         CHECK(inside(layout.tap, screen.safe));
-        CHECK(inside(layout.credits_touch, screen.safe));
+        CHECK(inside(layout.news_touch, screen.safe));
         CHECK(layout.top_bar.max.y <= layout.logo.min.y);
         CHECK(layout.logo.max.y <= layout.ribbon.min.y);
         CHECK(layout.ribbon.max.y <= layout.tap.min.y);
-        CHECK(layout.tap.max.y <= layout.credits.min.y);
-        CHECK(layout.credits.size().x >= 44.0f); // the charter's smallest button
+        CHECK(layout.tap.max.y <= layout.news.min.y);
+        CHECK(layout.news.size().x >= 44.0f); // the charter's smallest button
         if (screen.size.x > screen.size.y) {
             // A column on the left: the plane stands on the right.
             const f32 middle = screen.size.x * 0.55f;
             CHECK(layout.logo.max.x <= middle);
             CHECK(layout.tap.max.x <= middle);
-            CHECK(layout.credits.max.x <= middle);
+            CHECK(layout.news.max.x <= middle);
         }
         CHECK_FALSE(title->batch().quads().empty());
         CHECK(title->batch().dropped() == 0);
@@ -91,13 +91,13 @@ TEST_CASE("title screen: the logo under the top bar's place, the text above the 
     }
 }
 
-TEST_CASE("title screen: « Crédits » pressed, a touch elsewhere left to the game") {
+TEST_CASE("title screen: « Nouveautés » pressed, a touch elsewhere left to the game") {
     auto       title  = shown(portrait, 2.0f);
-    const Vec2 button = title->layout().credits.center();
+    const Vec2 button = title->layout().news.center();
     CHECK(title->feed(touch(portrait, EventType::PointerDown, button)).claimed);
     const view::TitleInput released = title->feed(touch(portrait, EventType::PointerUp, button));
     CHECK(released.claimed);
-    CHECK(released.intent == view::FlowIntent::Credits);
+    CHECK(released.intent == view::FlowIntent::News);
 
     const Vec2 elsewhere = portrait.safe.center();
     CHECK_FALSE(title->feed(touch(portrait, EventType::PointerDown, elsewhere)).claimed);
@@ -117,8 +117,8 @@ TEST_CASE("title screen: thrown off the screen at the departure, then gone; noth
     // Its button no longer takes touches.
     auto gone = shown(portrait, leaving, GameScreen::Departure, GameScreen::Title);
     CHECK(gone->batch().quads().empty());
-    CHECK_FALSE(gone->feed(touch(portrait, EventType::PointerDown, rest->layout().credits.center()))
-                    .claimed);
+    CHECK_FALSE(
+        gone->feed(touch(portrait, EventType::PointerDown, rest->layout().news.center())).claimed);
     // « Rejouer » takes off without the title.
     CHECK(shown(portrait, 0.0f, GameScreen::Departure, GameScreen::Over)->batch().quads().empty());
     CHECK(

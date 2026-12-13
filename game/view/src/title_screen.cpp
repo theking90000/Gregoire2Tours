@@ -12,24 +12,18 @@
 namespace g2t::view {
 namespace {
 
-constexpr const MenuStyle& kStyle        = kMenuStyle;
-constexpr ui::ButtonId     kCredits      = 0;
-constexpr ui::Icon         kCreditsIcon  = ui::Icon::List;
-constexpr std::string_view kCreditsLabel = "Crédits";
+constexpr const MenuStyle& kStyle = kMenuStyle;
+constexpr ui::ButtonId     kNews  = 0;
+// The changelog: a list (C13 T5).
+constexpr SquareButton kNewsButton{
+    .face  = kStyle.button.colors.violet,
+    .icon  = ui::Icon::List,
+    .label = "Nouveautés",
+};
 
 // « 2Tours » without its « 2 », drawn bigger in its own gradient.
 [[nodiscard]] constexpr std::string_view logo_rest() noexcept {
     return kStyle.logo.lines[1].substr(kStyle.logo.accent.text.size());
-}
-
-[[nodiscard]] Rect centred(Vec2 center, Vec2 size) noexcept {
-    return {.min = center - (size * 0.5f), .max = center + (size * 0.5f)};
-}
-
-[[nodiscard]] Rect moved(Rect rect, f32 dy) noexcept {
-    rect.min.y += dy;
-    rect.max.y += dy;
-    return rect;
 }
 
 } // namespace
@@ -40,7 +34,7 @@ TitleScreen::TitleScreen(ui::Font font, const TitleTuning& tuning)
 
 TitleInput TitleScreen::feed(const input::Event& event) noexcept {
     const ui::ButtonResult result = buttons_.feed(event);
-    if (!result.claimed && screen_ == GameScreen::Title) {
+    if (!result.claimed && clock_.screen == GameScreen::Title) {
         if (event.type == input::EventType::PointerDown) {
             tapping_ = event.pointer;
         } else if ((event.type == input::EventType::PointerUp ||
@@ -51,30 +45,23 @@ TitleInput TitleScreen::feed(const input::Event& event) noexcept {
     }
     return {
         .claimed = result.claimed,
-        .intent  = result.pressed == kCredits ? std::optional(FlowIntent::Credits) : std::nullopt,
+        .intent  = result.pressed == kNews ? std::optional(FlowIntent::News) : std::nullopt,
     };
 }
 
 void TitleScreen::update(GameScreen screen, GameScreen previous, f32 dt) noexcept {
-    if (!updated_ || screen != screen_ || previous != previous_) {
-        time_ = 0.0f;
-    } else {
-        time_ += dt;
-    }
+    clock_.update(screen, previous, dt);
     if (screen != GameScreen::Title) {
         tapping_.reset();
     }
-    updated_  = true;
-    screen_   = screen;
-    previous_ = previous;
-    pulse_    = std::fmod(pulse_ + dt, kStyle.tap_to_play.pulse.period);
+    pulse_ = std::fmod(pulse_ + dt, kStyle.tap_to_play.pulse.period);
 }
 
 std::optional<TitleScreen::Looks> TitleScreen::looks(f32 scale) const noexcept {
     constexpr f32 kNever = 1e9f;
-    const f32     t      = time_;
+    const f32     t      = clock_.time;
     const f32     slide  = kStyle.transition.slide * scale;
-    switch (screen_) {
+    switch (clock_.screen) {
     case GameScreen::Title: {
         const f32 far = tuning_.enter_slide * scale;
         return Looks{
@@ -85,7 +72,7 @@ std::optional<TitleScreen::Looks> TitleScreen::looks(f32 scale) const noexcept {
     }
     case GameScreen::Departure:
         // Thrown off the screen at the tap, speeding up, without fading.
-        if (previous_ != GameScreen::Title || t >= kStyle.transition.leave.duration) {
+        if (clock_.previous != GameScreen::Title || t >= kStyle.transition.leave.duration) {
             return std::nullopt;
         }
         return Looks{
@@ -96,8 +83,8 @@ std::optional<TitleScreen::Looks> TitleScreen::looks(f32 scale) const noexcept {
             .row  = presence(t, -1.0f, 0.0f,
                              {.side = 1.0f, .slide = tuning_.row_throw * scale, .fade = false}),
         };
-    case GameScreen::Credits:
-        // Leaving for the credits (C13 T5 draws them).
+    case GameScreen::News:
+        // Leaving for the news (NewsScreen).
         if (t >= kStyle.transition.leave.duration) {
             return std::nullopt;
         }
@@ -149,8 +136,8 @@ TitleLayout TitleScreen::layout_on(const ui::Screen& screen) const noexcept {
     const f32                size   = button.size * scale;
     const f32                hang   = button.label.size * scale * cap * 0.6f;
     const f32                row_cy = area.max.y - margin - hang - (size * 0.5f);
-    layout.credits                  = centred({cx, row_cy}, {size, size});
-    layout.credits_touch            = inflated(layout.credits, tuning_.touch_slop * scale);
+    layout.news                     = centred({cx, row_cy}, {size, size});
+    layout.news_touch               = inflated(layout.news, tuning_.touch_slop * scale);
 
     const MenuStyle::TapToPlay& tap = kStyle.tap_to_play;
     const f32                   tap_size =
@@ -194,18 +181,10 @@ void TitleScreen::build(const ui::Screen& screen) noexcept {
     }
     draw_logo(look->logo.dy, look->logo.alpha);
     draw_tap(look->tap);
-    draw_credits(look->row);
-    if (screen_ == GameScreen::Title) {
-        buttons_.add(kCredits, screen.normalized(layout_.credits_touch));
+    draw_news(look->row);
+    if (clock_.screen == GameScreen::Title) {
+        buttons_.add(kNews, screen.normalized(layout_.news_touch));
     }
-}
-
-void TitleScreen::line(std::string_view text, Vec2 center, const ui::TextStyle& style,
-                       f32 alpha) noexcept {
-    const f32 width    = ui::measure(font_, text, style.size, style.digits);
-    const f32 baseline = center.y + (font_.metrics().cap_height * style.size * 0.5f);
-    static_cast<void>(
-        batch_.text(font_, text, {center.x - (width * 0.5f), baseline}, ui::faded(style, alpha)));
 }
 
 void TitleScreen::title(std::span<const Part> parts, f32 x, f32 baseline, f32 alpha) noexcept {
@@ -268,7 +247,8 @@ void TitleScreen::draw_logo(f32 dy, f32 alpha) noexcept {
                             .outline = outline(ribbon.outline, scale),
                         },
                         alpha));
-        line(kRibbonText, band.center(), text_style(ribbon.size * scale), alpha);
+        centred_text(batch_, font_, kRibbonText, band.center(),
+                     ui::faded(text_style(ribbon.size * scale), alpha));
     });
 }
 
@@ -279,43 +259,21 @@ void TitleScreen::draw_tap(const Presence& look) noexcept {
     const MenuStyle::TapToPlay& tap = kStyle.tap_to_play;
     const f32 pulse = 1.0f + (tap.pulse.amount *
                               std::sin(2.0f * std::numbers::pi_v<f32> * pulse_ / tap.pulse.period));
-    const f32 press = tapping_ && screen_ == GameScreen::Title ? tuning_.tap_press : 1.0f;
+    const f32 press = tapping_ && clock_.screen == GameScreen::Title ? tuning_.tap_press : 1.0f;
     const f32 size  = layout_.tap.size().y / font_.metrics().cap_height * pulse * press;
     const Vec2 center = layout_.tap.center() + Vec2{0.0f, look.dy};
     batch_.rotated(radians(tap.tilt), center, [&] {
-        line(tap.text, center,
-             text_style(size, kUiStyle.text.color, ui::Digits::Proportional, kStyle.title.outline),
-             look.alpha);
+        centred_text(batch_, font_, tap.text, center,
+                     ui::faded(text_style(size, kUiStyle.text.color, ui::Digits::Proportional,
+                                          kStyle.title.outline),
+                               look.alpha));
     });
 }
 
-void TitleScreen::draw_credits(const Presence& look) noexcept {
-    if (look.alpha <= 0.0f) {
-        return;
-    }
-    const MenuStyle::Button& button = kStyle.button;
-    const f32                scale  = layout_.scale;
-    const Rect               rect   = moved(layout_.credits, look.dy);
-    const f32                size   = rect.size().x;
-    const bool               held   = screen_ == GameScreen::Title && buttons_.held(kCredits);
-    const f32                sink   = button_sink(held, button.held.sink, scale);
-    const Rect               face   = moved(rect, sink);
-    batch_.box(face, ui::faded(view::button(menu_face(button.colors.violet), size * button.radius,
-                                            held, scale),
-                               look.alpha));
-
-    const ui::Rgba ink  = ui::rgba(button.icon.color, button.icon.opacity);
-    const f32      icon = size * button.icon.size;
-    batch_.icon(kCreditsIcon, {face.center().x, face.min.y + (size * 0.44f)}, {icon, icon},
-                ui::faded(ui::IconStyle{.top = ink, .bottom = ink}, look.alpha));
-
-    // The label across the bottom edge, shrunk to fit under the button.
-    const f32 wanted = button.label.size * scale;
-    const f32 room   = size + (button.gap * scale * tuning_.label_room);
-    const f32 label  = std::min(wanted, wanted * room / ui::measure(font_, kCreditsLabel, wanted));
-    line(kCreditsLabel, {face.center().x, face.max.y},
-         text_style(label, button.label.color, ui::Digits::Proportional, kStyle.title.outline),
-         look.alpha);
+void TitleScreen::draw_news(const Presence& look) noexcept {
+    const bool held = clock_.screen == GameScreen::Title && buttons_.held(kNews);
+    square_button(batch_, font_, moved(layout_.news, look.dy), kNewsButton, held, look.alpha,
+                  layout_.scale);
 }
 
 } // namespace g2t::view

@@ -118,6 +118,18 @@ export const MENU_STYLE = {
   // not fit, fading out over this height at an edge with more lines beyond.
   credits: { fade: 24 },
 
+  // « Nouveautés » (C13 T5, asked by the user): CHANGELOG.md in the credits'
+  // panel. Versions are headings (MENU_STYLE.heading), their dates labels,
+  // their lines body text after a dot; « À venir » and its lines in a pale
+  // blue, not yet in the game. Text in the panel is drawn without outline
+  // nor shadow (one quad a letter: the batch holds 1024).
+  news: {
+    upcoming: "#9BE8FF", // « À venir »'s heading (the logo's « 2 »)
+    bullet: { size: 7, gap: 10, color: "#FFE45C" }, // a dot before each line, then its text
+    itemGap: 6, // between two lines of a list
+    width: 340, // the panel, wider than the credits' (long lines)
+  },
+
   // Coming: popping in with a small bounce; leaving: thrown off quickly,
   // speeding up (C13 decision 11, sped up at the user's request).
   transition: {

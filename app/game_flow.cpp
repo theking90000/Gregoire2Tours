@@ -15,29 +15,17 @@ void push(rules::Game& game, sim::Command command, Seconds time) noexcept {
 
 } // namespace
 
-bool GameFlow::route(const input::Event& event, Seconds time, view::TitleScreen* title,
-                     view::Hud* hud, rules::Game& game) noexcept {
-    if (title != nullptr) {
-        const view::TitleInput touch = title->feed(event);
+bool GameFlow::route(const input::Event& event, Seconds time, Interface* interface,
+                     rules::Game& game) noexcept {
+    if (interface != nullptr) {
+        const InterfaceInput touch = interface->feed(event);
         if (touch.claimed) {
             if (touch.intent) {
                 obey(flow_.feed(*touch.intent), time, game);
-                if (flow_.screen() == view::GameScreen::Credits) {
-                    // The credits screen comes with C13 T5: until then, back
-                    // to the title at once (its menu pops in again).
-                    obey(flow_.feed(view::FlowIntent::Back), time, game);
-                }
-            }
-            return touch.intent.has_value();
-        }
-    }
-    if (hud != nullptr) {
-        const view::HudInput touch = hud->feed(event);
-        if (touch.claimed) {
-            if (touch.command) {
+            } else if (touch.command) {
                 steer(*touch.command, time, game);
             }
-            return touch.command.has_value();
+            return touch.intent.has_value() || touch.command.has_value();
         }
     }
     if (event.type == input::EventType::KeyDown) {
@@ -48,8 +36,9 @@ bool GameFlow::route(const input::Event& event, Seconds time, view::TitleScreen*
             return !event.repeat;
         }
     }
-    const std::optional<sim::Command> command =
-        controls_.feed(event, flow_.screen() == view::GameScreen::Pause);
+    // Paused, the pause menu's buttons and keys resume (decision 7): not
+    // any touch, as C12's simple pause did.
+    const std::optional<sim::Command> command = controls_.feed(event, false);
     if (command) {
         steer(*command, time, game);
     }
@@ -65,7 +54,7 @@ void GameFlow::update(f32 dt, Seconds time, rules::Game& game) noexcept {
 void GameFlow::steer(sim::Command command, Seconds time, rules::Game& game) noexcept {
     if (const std::optional<view::FlowIntent> intent = flow_.intent(command)) {
         obey(flow_.feed(*intent), time, game);
-    } else if (flow_.moves()) {
+    } else if (flow_.moves() && command != sim::Command::Action) {
         push(game, command, time);
     }
 }
@@ -86,15 +75,11 @@ void GameFlow::obey(view::FlowOrder order, Seconds time, rules::Game& game) noex
     case view::FlowOrder::Replay:
     case view::FlowOrder::ToTitle:
         from_title_ = false;
-        // The rules start a new game from their end only: the pause menu's
-        // « Rejouer » and « Menu » come with C13 T5.
-        if (game.state().phase != rules::Phase::Over) {
-            log::warning("screens: {} during a game is not there yet", view::name(order));
-            return;
-        }
-        push(game, sim::Command::Action, time); // a new game waits
+        // The game under way or ended is given up: a new one waits (the
+        // pause menu, the end, C13 T5)...
+        push(game, sim::Command::Abandon, time);
         if (order == view::FlowOrder::Replay) {
-            push(game, sim::Command::Action, time); // and starts at once (decision 8)
+            push(game, sim::Command::Action, time); // and takes off at once (decision 8)
         }
         return;
     }
@@ -102,7 +87,7 @@ void GameFlow::obey(view::FlowOrder order, Seconds time, rules::Game& game) noex
 
 view::CameraShot GameFlow::shot(const rules::Game& game) const noexcept {
     const view::GameScreen screen = flow_.screen();
-    if (screen == view::GameScreen::Title || screen == view::GameScreen::Credits) {
+    if (screen == view::GameScreen::Title || screen == view::GameScreen::News) {
         return view::CameraShot::Title;
     }
     const rules::Phase phase = game.state().phase;

@@ -1,0 +1,132 @@
+#include "interface.hpp"
+
+#include <g2t/core/log.hpp>
+
+#include <array>
+#include <cstring>
+#include <string>
+#include <string_view>
+#include <utility>
+
+namespace g2t::app {
+namespace {
+
+// The game's version, from the last git tag v0.N.P (cmake/Version.cmake):
+// empty without git.
+constexpr std::string_view kVersion = G2T_VERSION;
+
+// The player's changelog, at the repository's root next to assets/ (read
+// as it is, never copied by hand): the web shell serves it at
+// <base>CHANGELOG.md and copies it into dist/ (web/vite.config.ts).
+constexpr std::string_view kChangelogPath = "../CHANGELOG.md";
+
+} // namespace
+
+Interface::Screens::Screens(const ui::Font& font)
+    : hud{font}, title{font}, pause{font}, over{font}, news{font, kVersion} {
+}
+
+void Interface::create(const ui::Font& font) {
+    Screens& screens = screens_.emplace(font);
+    if (changelog_) {
+        screens.news.set_changelog(std::move(*changelog_));
+        changelog_.reset();
+    }
+}
+
+void Interface::load(platform::FileLoader& files) {
+    if (changelog_done_) {
+        return;
+    }
+    if (!changelog_request_) {
+        changelog_request_ = files.request(kChangelogPath);
+        if (!changelog_request_) {
+            return; // the loader is full: next frame
+        }
+    }
+    if (files.status(*changelog_request_) == platform::FileStatus::Pending) {
+        return;
+    }
+    changelog_done_ = true;
+    auto data       = files.take(*changelog_request_);
+    if (!data) {
+        log::warning("ui: no news: {}", data.error().message());
+        return;
+    }
+    std::string markdown(data->size(), '\0');
+    std::memcpy(markdown.data(), data->data(), data->size());
+    view::Changelog changelog = view::Changelog::parse(markdown);
+    log::info("ui: news: {} lines", changelog.lines().size());
+    if (screens_) {
+        screens_->news.set_changelog(std::move(changelog));
+    } else {
+        changelog_.emplace(std::move(changelog));
+    }
+}
+
+InterfaceInput Interface::feed(const input::Event& event) noexcept {
+    if (!screens_) {
+        return {};
+    }
+    Screens& screens = *screens_;
+    // Only the screen that is up has buttons: the first that claims wins.
+    const std::array touches{
+        screens.title.feed(event),
+        screens.pause.feed(event),
+        screens.over.feed(event),
+        screens.news.feed(event),
+    };
+    for (const view::ScreenInput& touch : touches) {
+        if (touch.claimed) {
+            return {.claimed = true, .intent = touch.intent, .command = std::nullopt};
+        }
+    }
+    const view::HudInput touch = screens.hud.feed(event);
+    return {.claimed = touch.claimed, .intent = std::nullopt, .command = touch.command};
+}
+
+const ui::Batch& Interface::build(const view::Flow& flow, const rules::Game& game,
+                                  const Takeoff& takeoff, f32 dt,
+                                  const ui::Screen& screen) noexcept {
+    batch_.clear();
+    if (!screens_) {
+        return batch_;
+    }
+    Screens&                screens  = *screens_;
+    const rules::GameState& state    = game.state();
+    const view::GameScreen  now      = flow.screen();
+    const view::GameScreen  previous = flow.previous();
+    screens.hud.update(
+        {
+            .score      = state.score.points(),
+            .multiplier = state.score.multiplier,
+            .coins      = state.coins,
+            .paused     = now == view::GameScreen::Pause,
+            .presence   = view::hud_presence(now, flow.time(), takeoff.time, takeoff.lift_off),
+        },
+        dt);
+    screens.title.update(now, previous, dt);
+    screens.pause.update(now, previous, dt);
+    screens.over.update(now, previous,
+                        {
+                            .score    = state.score.points(),
+                            .distance = state.score.distance,
+                            .coins    = state.coins,
+                        },
+                        dt);
+    screens.news.update(now, previous, dt);
+
+    screens.hud.build(screen);
+    screens.title.build(screen);
+    screens.pause.build(screen);
+    screens.over.build(screen);
+    screens.news.build(screen);
+    batch_.append(screens.hud.batch());
+    batch_.append(screens.title.batch());
+    batch_.append(screens.pause.batch());
+    batch_.append(screens.over.batch());
+    batch_.append(screens.news.batch());
+    return batch_;
+}
+
+} // namespace g2t::app

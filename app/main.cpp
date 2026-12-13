@@ -28,7 +28,6 @@
 #include <g2t/view/hud.hpp>
 #include <g2t/view/scene_view.hpp>
 #include <g2t/view/takeoff.hpp>
-#include <g2t/view/title_screen.hpp>
 #include <g2t/world/ambiance.hpp>
 #include <g2t/world/biome.hpp>
 #include <g2t/world/difficulty.hpp>
@@ -36,6 +35,7 @@
 #include <g2t/world/world.hpp>
 
 #include "game_flow.hpp"
+#include "interface.hpp"
 
 #include <algorithm>
 #include <array>
@@ -440,6 +440,7 @@ public:
         input_log_.write(events);
         load_assets(now);
         load_font();
+        interface_.load(files_);
         load_segments();
         load_ambiances();
         start_game();
@@ -471,8 +472,7 @@ public:
                 continue;
             }
             if (game_ &&
-                flow_.route(event, command_clock_.to_sim_time(event.time),
-                            title_ ? &*title_ : nullptr, hud_ ? &*hud_ : nullptr, *game_) &&
+                flow_.route(event, command_clock_.to_sim_time(event.time), &interface_, *game_) &&
                 options_.perf) {
                 touch_timing_.gesture(event);
             }
@@ -608,7 +608,7 @@ private:
     // The interface's font (C12), then the HUD. Without it (a broken
     // file), the game plays on without its HUD.
     void load_font() {
-        if (hud_ || !graphics_) {
+        if (interface_.ready() || !graphics_) {
             return;
         }
         std::optional<ui::FontResult> result = font_loader_.poll(files_);
@@ -619,10 +619,9 @@ private:
             log::error("ui: {}", result->error().message);
             return;
         }
-        ui::LoadedFont& loaded = **result;
+        const ui::LoadedFont& loaded = **result;
         graphics_->ui.emplace(graphics_->device, loaded.font, loaded.image);
-        title_.emplace(loaded.font);
-        hud_.emplace(std::move(loaded.font));
+        interface_.create(loaded.font);
     }
 
     [[nodiscard]] static ui::Screen screen() noexcept {
@@ -630,44 +629,30 @@ private:
                               platform::safe_rect(), view::kUiStyle.scale);
     }
 
-    // The interface (C12, C13): the HUD, then the title screen over it, in
-    // one batch (one draw call). Over the scene and the debug drawings,
-    // under the debug text. The HUD hides under the title and drops in at
-    // the lift-off.
+    // The interface (C12, C13): the HUD, then the screens over it, in one
+    // batch (one draw call). Over the scene and the debug drawings, under
+    // the debug text.
     void draw_hud(Graphics& graphics, const rules::Game& game, Seconds interval) noexcept {
-        if (!hud_ || !title_ || !graphics.ui) {
+        if (!interface_.ready() || !graphics.ui) {
             return;
         }
-        const rules::GameState& state  = game.state();
-        const view::Flow&       flow   = flow_.flow();
-        const auto              dt     = static_cast<f32>(interval);
-        const Seconds           scaled = game.settings().takeoff_time / view::TakeoffLook{}.length;
-        hud_->update(
-            {
-                .score      = state.score.points(),
-                .multiplier = state.score.multiplier,
-                .coins      = state.coins,
-                .paused     = game.paused(),
-                .presence = view::hud_presence(flow.screen(),
-                                               takeoff_time(game, anim::StateBlend{clock_.alpha()}),
-                                               view::TakeoffLook{}.lift_off * scaled),
-            },
-            dt);
-        title_->update(flow.screen(), flow.previous(), dt);
-        const ui::Screen on = screen();
-        hud_->build(on);
-        title_->build(on);
-        interface_.clear();
-        interface_.append(hud_->batch());
-        interface_.append(title_->batch());
-        graphics.ui->draw(interface_, on.size);
+        const Seconds    scaled = game.settings().takeoff_time / view::TakeoffLook{}.length;
+        const ui::Screen on     = screen();
+        graphics.ui->draw(
+            interface_.build(flow_.flow(), game,
+                             {
+                                 .time     = takeoff_time(game, anim::StateBlend{clock_.alpha()}),
+                                 .lift_off = view::TakeoffLook{}.lift_off * scaled,
+                             },
+                             static_cast<f32>(interval), on),
+            on.size);
     }
 
     // Where the debug text goes: the safe area, under the HUD's top row.
     [[nodiscard]] Rect overlay_area() const noexcept {
         Rect area = platform::safe_rect();
-        if (hud_) {
-            const view::HudLayout& layout = hud_->layout();
+        if (const view::Hud* hud = interface_.hud()) {
+            const view::HudLayout& layout = hud->layout();
             const f32 below = std::max(layout.pause_touch.max.y, layout.coins.max.y); // points
             area.min.y      = std::max(area.min.y, below / screen().size.y);
         }
@@ -1225,14 +1210,11 @@ private:
     std::optional<rules::Game>           game_; // once the catalog and the segments are in
     FixedStepClock                       clock_;
     sim::CommandClock                    command_clock_;
-    // The screens and the controls (C13); no countdown yet, its screen
-    // comes with T5.
-    app::GameFlow            flow_{{.countdown = 0.0f}};
-    ui::FontLoader           font_loader_{std::format("fonts/{}.json", view::kUiStyle.font)};
-    std::optional<view::Hud> hud_;               // once the font is in
-    std::optional<view::TitleScreen> title_;     // the same
-    ui::Batch                        interface_; // the frame's: the HUD's, then the title's
-    InputLog                         input_log_;
+    // The screens and the controls (C13), the interface that shows them.
+    app::GameFlow  flow_{{}};
+    ui::FontLoader font_loader_{std::format("fonts/{}.json", view::kUiStyle.font)};
+    app::Interface interface_; // its screens once the font is in
+    InputLog       input_log_;
     // The debug tools (C19).
     input::MultiTap               multi_tap_;
     input::TouchTiming            touch_timing_;

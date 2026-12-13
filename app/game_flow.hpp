@@ -6,9 +6,9 @@
 #include <g2t/sim/command.hpp>
 #include <g2t/sim/controls.hpp>
 #include <g2t/view/flow.hpp>
-#include <g2t/view/hud.hpp>
 #include <g2t/view/title_camera.hpp>
-#include <g2t/view/title_screen.hpp>
+
+#include "interface.hpp"
 
 namespace g2t::app {
 
@@ -21,14 +21,13 @@ class GameFlow {
 public:
     explicit GameFlow(const view::FlowSettings& settings) noexcept : flow_{settings} {}
 
-    // An event, `time` its moment on the game's clock: the title's and the
-    // HUD's buttons first, so that a touch on one never becomes a gesture
-    // (C12); then the
-    // screens' keys (decision 10); then the controls, whose moves go to the
-    // game while it is under way, the rest to the screens. While paused,
-    // the controls resume (C12's simple pause, until the pause menu of C13
-    // T5). True when the event gave a command.
-    bool route(const input::Event& event, Seconds time, view::TitleScreen* title, view::Hud* hud,
+    // An event, `time` its moment on the game's clock: the interface's
+    // buttons first (the screens', then the HUD's), so that a touch on one
+    // never becomes a gesture (C12); then the screens' keys (decision 10);
+    // then the controls, whose moves go to the game while it is under way,
+    // the rest to the screens (a tap elsewhere than on a menu's buttons
+    // does nothing there, decision 7). True when the event gave a command.
+    bool route(const input::Event& event, Seconds time, Interface* interface,
                rules::Game& game) noexcept;
 
     // Once a frame, before the game steps: the screens follow the game
@@ -38,7 +37,7 @@ public:
 
     [[nodiscard]] const view::Flow& flow() const noexcept { return flow_; }
     // The camera the scene is seen through (C13 T4): the presentation under
-    // the title (and the credits), its glide along the take-off of a game
+    // the title (and the news), its glide along the take-off of a game
     // started from the title, the race camera otherwise (« Rejouer » goes
     // straight to it, decision 17).
     [[nodiscard]] view::CameraShot shot(const rules::Game& game) const noexcept;

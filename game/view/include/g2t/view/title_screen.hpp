@@ -39,8 +39,6 @@ struct TitleTuning {
     f32 portrait_logo_room = 0.3f;
     f32 ribbon_room        = 12.0f;
     f32 tilt_room          = 0.94f;
-    // A square button's label may overhang it by this share of the gap.
-    f32 label_room = 0.85f;
     // « Touchez pour jouer » swells this much under the finger.
     f32 tap_press = 1.12f;
     // Points around a button that still press it (HudTuning::touch_slop).
@@ -61,31 +59,27 @@ struct TitleTuning {
 // Where the title screen's parts are on a screen, in points, at rest.
 struct TitleLayout {
     f32  scale = 1.0f;
-    Rect top_bar{};       // kept free: the settings, best score and coins of C14, C17
-    Rect logo{};          // its lines, before the tilt
-    Rect ribbon{};        // before the tilt
-    Rect tap{};           // « Touchez pour jouer », before the tilt and the pulse
-    Rect credits{};       // the « Crédits » button
-    Rect credits_touch{}; // its touchable zone
+    Rect top_bar{};    // kept free: the settings, best score and coins of C14, C17
+    Rect logo{};       // its lines, before the tilt
+    Rect ribbon{};     // before the tilt
+    Rect tap{};        // « Touchez pour jouer », before the tilt and the pulse
+    Rect news{};       // the « Nouveautés » button
+    Rect news_touch{}; // its touchable zone
 };
 
 // What an input event did to the title screen.
-struct TitleInput {
-    // The event belongs to a button: not for sim::Controls.
-    bool claimed = false;
-    // A button was pressed: what it asks of the screens.
-    std::optional<FlowIntent> intent;
-};
+using TitleInput = ScreenInput;
 
 // The title screen (C13 T4, decisions 19 and 20), over the living scene:
 // the logo « Grégoire / 2Tours » in its gradient, tilted, with its relief,
 // the ribbon « C++ Édition », « Touchez pour jouer » pulsing, and the row
-// of square buttons (« Crédits » today). A touch anywhere else starts the
+// of square buttons (« Nouveautés » today: decision 38 took « Crédits »
+// away, C13 T5). A touch anywhere else starts the
 // game: it is not the screen's, it goes on to the controls (a tap is the
 // screens' main intent). The top bar's place is kept (its values come with
 // C14, C17, C20: nothing is shown rather than samples). It follows
 // view::Flow: it arrives on the title, is thrown off on the departure,
-// leaves for the credits. Built into its own ui::Batch each frame; never
+// leaves for the news. Built into its own ui::Batch each frame; never
 // allocates once built.
 //
 //     const view::TitleInput touch = title.feed(event);   // before the HUD
@@ -125,7 +119,7 @@ private:
     [[nodiscard]] f32 logo_height(f32 size) const noexcept;
     void              draw_logo(f32 dy, f32 alpha) noexcept;
     void              draw_tap(const Presence& look) noexcept;
-    void              draw_credits(const Presence& look) noexcept;
+    void              draw_news(const Presence& look) noexcept;
     // A title's parts on one baseline from `x`: the relief, then the
     // letters in their gradient (MenuStyle::Title).
     struct Part {
@@ -134,18 +128,12 @@ private:
         u32              top    = 0;
         u32              bottom = 0;
     };
-    void title(std::span<const Part> parts, f32 x, f32 baseline, f32 alpha) noexcept;
-    // Text whose capitals are centred on `center`.
-    void line(std::string_view text, Vec2 center, const ui::TextStyle& style, f32 alpha) noexcept;
-
+    void        title(std::span<const Part> parts, f32 x, f32 baseline, f32 alpha) noexcept;
     ui::Font    font_;
     TitleTuning tuning_;
 
-    GameScreen screen_   = GameScreen::Title;
-    GameScreen previous_ = GameScreen::Title;
-    bool       updated_  = false;
-    f32        time_     = 0.0f; // s on this screen, as this one has seen it
-    f32        pulse_    = 0.0f; // « Touchez pour jouer »'s clock
+    ScreenClock clock_;
+    f32         pulse_ = 0.0f; // « Touchez pour jouer »'s clock
     // A finger (or the mouse) down on the title, off its buttons: it will
     // start the game as it lifts.
     std::optional<input::PointerId> tapping_;

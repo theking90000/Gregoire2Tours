@@ -9,11 +9,11 @@ FlowOrder Flow::feed(FlowIntent intent) noexcept {
         if (intent == Primary) {
             return restart(GameScreen::Departure, FlowOrder::Start);
         }
-        if (intent == Credits) {
-            go(GameScreen::Credits);
+        if (intent == News) {
+            go(GameScreen::News);
         }
         return FlowOrder::None;
-    case GameScreen::Credits:
+    case GameScreen::News:
         if (intent == Primary || intent == Back) { // « Retour » is its main button
             go(GameScreen::Title);
         }
@@ -75,7 +75,7 @@ FlowOrder Flow::update(f32 dt, const GameStatus& game) noexcept {
         }
         return FlowOrder::None;
     case GameScreen::Title:
-    case GameScreen::Credits:
+    case GameScreen::News:
     case GameScreen::Departure:
         // A game started without the screens (`--screenshot`), or the
         // take-off done.
@@ -142,9 +142,10 @@ FlowOrder Flow::restart(GameScreen screen, FlowOrder order) noexcept {
 
 std::optional<FlowIntent> Flow::intent(sim::Command command) const noexcept {
     switch (command) {
-    case sim::Command::Action: return FlowIntent::Primary;
     case sim::Command::Pause: return FlowIntent::Pause;
     case sim::Command::Resume: return FlowIntent::Resume;
+    case sim::Command::Abandon: return std::nullopt; // the screens' own order, never the player's
+    case sim::Command::Action:
     case sim::Command::Left:
     case sim::Command::Right:
     case sim::Command::Up:
@@ -160,7 +161,7 @@ std::optional<FlowIntent> Flow::intent(sim::Command command) const noexcept {
 std::string_view name(GameScreen screen) noexcept {
     switch (screen) {
     case GameScreen::Title: return "title";
-    case GameScreen::Credits: return "credits";
+    case GameScreen::News: return "news";
     case GameScreen::Departure: return "departure";
     case GameScreen::Flying: return "flying";
     case GameScreen::Pause: return "pause";

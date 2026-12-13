@@ -1,7 +1,4 @@
-#include <g2t/core/fixed_step.hpp>
 #include <g2t/platform/display.hpp>
-#include <g2t/sim/controls.hpp>
-#include <g2t/sim/simulation.hpp>
 #include <g2t/view/hud.hpp>
 
 #include <doctest/doctest.h>
@@ -136,40 +133,20 @@ TEST_CASE("hud: on a small phone, a long score still leaves the pause button fre
     CHECK(inside(layout.score, small_phone.safe));
 }
 
-TEST_CASE("hud: the pause button pauses; while paused, a touch anywhere resumes") {
-    view::Hud       hud(testing::game_font().font);
-    sim::Controls   controls;
-    sim::Simulation simulation(3);
-    hud.update({}, 0.0f);
-    hud.build(portrait);
-
-    // The app's routing: the HUD first, the controls with what it leaves.
-    const auto route = [&](const input::Event& event) {
-        const view::HudInput   input   = hud.feed(event);
-        std::optional<Command> command = input.command;
-        if (!input.claimed) {
-            command = controls.feed(event, simulation.current().paused);
-        }
-        if (command) {
-            REQUIRE(simulation.push({.command = *command, .time = simulation.current().time}));
-        }
-        simulation.step(kStep);
-        hud.update({.paused = simulation.current().paused}, static_cast<f32>(kStep));
-        hud.build(portrait);
-    };
+TEST_CASE("hud: the pause button pauses; under the pause menu it is not touchable") {
+    view::Hud hud = built(portrait, {});
 
     const Vec2 button = hud.layout().pause.center();
-    route(touch(portrait, EventType::PointerDown, button));
-    route(touch(portrait, EventType::PointerUp, button));
-    CHECK(simulation.current().paused);
-    CHECK(simulation.current().flight.lane == 1); // no tap, no swipe
+    CHECK(hud.feed(touch(portrait, EventType::PointerDown, button)).claimed);
+    const view::HudInput released = hud.feed(touch(portrait, EventType::PointerUp, button));
+    CHECK(released.claimed);
+    CHECK(released.command == Command::Pause);
 
-    // The same place, paused: the button is not touchable, the tap resumes.
-    route(touch(portrait, EventType::PointerDown, button));
-    CHECK_FALSE(hud.feed(touch(portrait, EventType::PointerMove, button)).claimed);
-    route(touch(portrait, EventType::PointerUp, button));
-    CHECK_FALSE(simulation.current().paused);
-    CHECK(simulation.current().flight.lane == 1);
+    // Paused (the pause menu, C13 T5): the same place is not the HUD's.
+    hud.update({.paused = true}, 0.0f);
+    hud.build(portrait);
+    CHECK_FALSE(hud.feed(touch(portrait, EventType::PointerDown, button)).claimed);
+    CHECK_FALSE(hud.feed(touch(portrait, EventType::PointerUp, button)).claimed);
 }
 
 TEST_CASE("hud: a slip of the thumb just off the button still presses it") {
@@ -183,22 +160,12 @@ TEST_CASE("hud: a slip of the thumb just off the button still presses it") {
     CHECK_FALSE(hud.feed(touch(portrait, EventType::PointerDown, off)).claimed);
 }
 
-TEST_CASE("hud: paused, the screen dims under « Touchez pour reprendre »") {
-    const view::Hud playing = built(portrait, {});
-    const view::Hud paused  = built(portrait, {.paused = true});
-    CHECK(paused.batch().quads().size() > playing.batch().quads().size() + 10);
-    const Rect screen{.min = {}, .max = portrait.size};
-    CHECK(std::ranges::any_of(paused.batch().quads(), [&](const ui::Quad& quad) {
-        return quad.rect.contains(screen.min) && quad.rect.contains(screen.max);
-    }));
-    // The text fits the safe area of a narrow screen.
-    const view::Hud small = built(small_phone, {.paused = true});
-    for (const ui::Quad& quad : small.batch().quads()) {
-        if (quad.kind == static_cast<f32>(ui::QuadKind::Glyph)) {
-            CHECK(quad.rect.min.x >= 0.0f);
-            CHECK(quad.rect.max.x <= small_phone.size.x);
-        }
-    }
+TEST_CASE("hud: paused, it stays as it is, under the pause menu's veil") {
+    const view::Hud playing = built(portrait, {.score = 120.0});
+    const view::Hud paused  = built(portrait, {.score = 120.0, .paused = true});
+    // C12's simple pause drew a veil and « Touchez pour reprendre »: the
+    // pause menu (view::PauseScreen) does now.
+    CHECK(paused.batch().quads().size() == playing.batch().quads().size());
 }
 
 TEST_CASE("hud: the score rolls up, and drops at once for a new game") {
@@ -263,20 +230,34 @@ TEST_CASE("hud: a frame's update and build never allocate, in one batch") {
     CHECK(hud.batch().dropped() == 0);
 }
 
+TEST_CASE("hud: at the end of the game, it leaves upwards, fading (C13 T5)") {
+    using view::GameScreen;
+    const view::Presence start = view::hud_presence(GameScreen::Over, 0.0f, std::nullopt, 0.15);
+    CHECK(start.alpha == doctest::Approx(1.0f));
+    const f32            half  = view::kMenuStyle.transition.leave.duration * 0.5f;
+    const view::Presence going = view::hud_presence(GameScreen::Over, half, std::nullopt, 0.15);
+    CHECK(going.alpha < 1.0f);
+    CHECK(going.alpha > 0.0f);
+    CHECK(going.dy < 0.0f);
+    CHECK(view::hud_presence(GameScreen::Over, 1.0f, std::nullopt, 0.15).alpha == 0.0f);
+}
+
 TEST_CASE("hud: hidden under the title, it drops in from above as the plane lifts off") {
     using view::GameScreen;
     constexpr Seconds    kLiftOff = 0.15;
-    const view::Presence title    = view::hud_presence(GameScreen::Title, 0.0, kLiftOff);
+    const view::Presence title    = view::hud_presence(GameScreen::Title, 0.0f, 0.0, kLiftOff);
     CHECK(title.alpha == 0.0f);
-    CHECK(view::hud_presence(GameScreen::Departure, 0.1, kLiftOff).alpha == 0.0f);
-    const view::Presence dropping = view::hud_presence(GameScreen::Departure, 0.2, kLiftOff);
+    CHECK(view::hud_presence(GameScreen::Departure, 0.1f, 0.1, kLiftOff).alpha == 0.0f);
+    const view::Presence dropping = view::hud_presence(GameScreen::Departure, 0.2f, 0.2, kLiftOff);
     CHECK(dropping.alpha > 0.0f);
     CHECK(dropping.dy < 0.0f);
     const view::Presence landed = view::hud_presence(
-        GameScreen::Departure, kLiftOff + view::kMenuStyle.transition.hud.duration, kLiftOff);
+        GameScreen::Departure, 1.0f, kLiftOff + view::kMenuStyle.transition.hud.duration, kLiftOff);
     CHECK(landed.alpha == 1.0f);
     CHECK(landed.dy == doctest::Approx(0.0f).epsilon(1e-4));
-    CHECK(view::hud_presence(GameScreen::Flying, std::nullopt, kLiftOff).alpha == 1.0f);
+    CHECK(view::hud_presence(GameScreen::Flying, 0.0f, std::nullopt, kLiftOff).alpha == 1.0f);
+    CHECK(view::hud_presence(GameScreen::Pause, 0.0f, std::nullopt, kLiftOff).alpha == 1.0f);
+    CHECK(view::hud_presence(GameScreen::News, 0.0f, std::nullopt, kLiftOff).alpha == 0.0f);
 
     // Hidden: nothing drawn, its pause button not touchable.
     const view::Hud shown  = built(portrait, {});

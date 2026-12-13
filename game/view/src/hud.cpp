@@ -76,7 +76,6 @@ void Hud::update(const HudFrame& frame, f32 dt) noexcept {
     if (frame.score - shown_score_ < 0.5) {
         shown_score_ = frame.score; // the last point, which damping never reaches
     }
-    resume_time_ = frame.paused ? std::fmod(resume_time_ + dt, kStyle.resume.pulse.period) : 0.0f;
     multiplier_bump_.time.update(dt);
     coin_bump_.time.update(dt);
     frame_ = frame;
@@ -134,31 +133,32 @@ void Hud::build(const ui::Screen& screen) noexcept {
     if (!frame_) {
         return;
     }
+    const HudFrame& frame = *frame_;
     // Hidden (under the title), or dropping in from above (C13 T4).
-    alpha_ = saturate(frame_->presence.alpha);
+    alpha_ = saturate(frame.presence.alpha);
     if (alpha_ <= 0.0f) {
         return;
     }
     ui::Screen dropped = screen;
-    dropped.safe.min.y += frame_->presence.dy * screen.scale;
-    dropped.safe.max.y += frame_->presence.dy * screen.scale;
-    const bool paused = frame_->paused;
-    layout_           = layout_on(dropped);
+    dropped.safe.min.y += frame.presence.dy * screen.scale;
+    dropped.safe.max.y += frame.presence.dy * screen.scale;
+    layout_ = layout_on(dropped);
     draw_score(screen);
     draw_coins(screen);
     draw_pause_button(screen);
-    if (paused) {
-        draw_resume(screen); // any touch resumes: the button is not touchable
-    } else {
+    if (!frame.paused) {
         buttons_.add(kPauseButton, screen.normalized(layout_.pause_touch));
     }
 }
 
-Presence hud_presence(GameScreen screen, std::optional<Seconds> takeoff, Seconds lift_off,
+Presence hud_presence(GameScreen screen, f32 time, std::optional<Seconds> takeoff, Seconds lift_off,
                       const HudTuning& tuning) noexcept {
     switch (screen) {
     case GameScreen::Title:
-    case GameScreen::Credits: return {.alpha = 0.0f, .dy = 0.0f};
+    case GameScreen::News: return {.alpha = 0.0f, .dy = 0.0f};
+    case GameScreen::Over:
+        // It leaves as the end's title and card arrive (the gallery's).
+        return presence(time, -1.0f, 0.0f, {.side = -1.0f, .slide = tuning.drop});
     case GameScreen::Departure: {
         if (!takeoff) {
             return {}; // the game flies: the screens follow next frame
@@ -264,23 +264,6 @@ void Hud::draw_pause_button(const ui::Screen& screen) noexcept {
                        },
                        alpha_));
     }
-}
-
-void Hud::draw_resume(const ui::Screen& screen) noexcept {
-    const auto& resume = kStyle.resume;
-    const Rect  whole{.min = {}, .max = screen.size};
-    batch_.box(whole, ui::faded(veil(), alpha_));
-
-    const f32 pulse = 1.0f + (resume.pulse.amount * std::sin(2.0f * std::numbers::pi_v<f32> *
-                                                             resume_time_ / resume.pulse.period));
-    const f32 size  = resume.size * screen.scale * pulse;
-    // Shrunk to fit a narrow screen, margins kept.
-    const f32  room   = screen.safe.size().x - (2.0f * kStyle.margin * screen.scale);
-    const f32  width  = ui::measure(font_, resume.text, size);
-    const f32  fit    = std::min(1.0f, room / width);
-    const Vec2 center = screen.safe.center();
-    line(resume.text, center.x - (width * fit * 0.5f), center.y,
-         text_style(size * fit, kStyle.text.color, ui::Digits::Proportional), false);
 }
 
 } // namespace g2t::view

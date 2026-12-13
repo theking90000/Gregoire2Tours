@@ -22,10 +22,12 @@ namespace g2t::view {
 // What the HUD shows of the game, given by the app each frame (the view
 // does not know the rules).
 struct HudFrame {
-    f64  score      = 0.0;
-    f32  multiplier = 1.0f;
-    u32  coins      = 0;
-    bool paused     = false;
+    f64 score      = 0.0;
+    f32 multiplier = 1.0f;
+    u32 coins      = 0;
+    // Under the pause menu (C13 T5): the HUD stays under its veil, its
+    // pause button not touchable.
+    bool paused = false;
     // How present the HUD is (C13 T4, hud_presence): its opacity, and how
     // far it is moved down, in charter points (× the layout scale).
     Presence presence{};
@@ -67,7 +69,8 @@ struct HudInput {
 };
 
 // The game's HUD (C12): the score with its multiplier, the coins, the pause
-// button and the simple pause (decisions 2, 8, 9), laid out on the safe
+// button (decisions 2, 8, 9; C12's simple pause gave way to the pause menu
+// of C13, view::PauseScreen), laid out on the safe
 // area at the interface's scale, built into one ui::Batch a frame. It owns
 // the font it lays text out with (ui::Renderer holds its atlas). Never
 // allocates once built.
@@ -118,7 +121,6 @@ private:
     void                    draw_score(const ui::Screen& screen) noexcept;
     void                    draw_coins(const ui::Screen& screen) noexcept;
     void                    draw_pause_button(const ui::Screen& screen) noexcept;
-    void                    draw_resume(const ui::Screen& screen) noexcept;
     // Text whose capitals are centred on `center_y`, from `x` (or ending at
     // `x` when `end`).
     void line(std::string_view text, f32 x, f32 center_y, const ui::TextStyle& style,
@@ -131,8 +133,7 @@ private:
     f64                     shown_score_ = 0.0;
     Bump                    multiplier_bump_;
     Bump                    coin_bump_;
-    f32                     resume_time_ = 0.0f; // s paused, for the pulse
-    f32                     alpha_       = 1.0f; // its presence's opacity, this frame
+    f32                     alpha_ = 1.0f; // its presence's opacity, this frame
 
     ShortText<24> score_;
     ShortText<16> multiplier_;
@@ -143,12 +144,13 @@ private:
     ui::Buttons buttons_;
 };
 
-// The HUD's presence on `screen` (C13 T4, decision 11): hidden under the
-// title and the credits; on the departure, it drops in from above as the
-// wheels leave the runway (`lift_off` seconds into the take-off, `takeoff`
-// so far; kMenuStyle.transition.hud); there on the other screens (the end
-// of the game's own is C13 T5's).
-[[nodiscard]] Presence hud_presence(GameScreen screen, std::optional<Seconds> takeoff,
+// The HUD's presence on `screen`, `time` seconds into it (C13 T4, T5,
+// decision 11): hidden under the title and the news; on the departure, it
+// drops in from above as the wheels leave the runway (`lift_off` seconds
+// into the take-off, `takeoff` so far; kMenuStyle.transition.hud); at the
+// end of the game it leaves upwards, fading (kMenuStyle.transition.leave);
+// there on the other screens (under the pause menu's veil).
+[[nodiscard]] Presence hud_presence(GameScreen screen, f32 time, std::optional<Seconds> takeoff,
                                     Seconds lift_off, const HudTuning& tuning = {}) noexcept;
 
 } // namespace g2t::view

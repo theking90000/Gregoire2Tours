@@ -3,9 +3,15 @@
 #include <g2t/core/math/rect.hpp>
 #include <g2t/core/types.hpp>
 #include <g2t/ui/batch.hpp>
+#include <g2t/ui/font.hpp>
 #include <g2t/ui/text.hpp>
+#include <g2t/view/flow.hpp>
 #include <g2t/view/menu_style.hpp>
 #include <g2t/view/ui_style.hpp>
+
+#include <optional>
+#include <span>
+#include <string_view>
 
 namespace g2t::view {
 
@@ -90,5 +96,72 @@ struct Slide {
 // (kMenuStyle.transition.enter), fading in over its first third; it is
 // thrown away (transition.leave), fading only if `fade`.
 [[nodiscard]] Presence presence(f32 time, f32 enter, f32 leave, const Slide& slide) noexcept;
+
+// A rectangle moved `dy` points down.
+[[nodiscard]] Rect moved(Rect rect, f32 dy) noexcept;
+// A rectangle of `size` centred on `center`.
+[[nodiscard]] Rect centred(Vec2 center, Vec2 size) noexcept;
+
+// The clock of a screen class (C13 T4, T5): the screens view::Flow shows,
+// and how long this one has been up, as the class saw it. Restarts as the
+// screen or the one before it changes, so that a transition plays from
+// its start even if the class was created late (the font arriving).
+struct ScreenClock {
+    GameScreen screen   = GameScreen::Title;
+    GameScreen previous = GameScreen::Title;
+    f32        time     = 0.0f; // s on this screen
+    bool       started  = false;
+
+    void update(GameScreen now, GameScreen before, f32 dt) noexcept;
+};
+
+// What an input event did to a screen of the menus (C13 T4, T5).
+struct ScreenInput {
+    // The event belongs to the screen (a button, a list it scrolls): not
+    // for sim::Controls.
+    bool claimed = false;
+    // A button was pressed: what it asks of the screens.
+    std::optional<FlowIntent> intent;
+};
+
+// Text whose capitals are centred on `center` (the mock-up's `line`, align
+// "centre").
+void centred_text(ui::Batch& batch, const ui::Font& font, std::string_view text, Vec2 center,
+                  const ui::TextStyle& style) noexcept;
+
+// A title of the menus (kMenuStyle.title): its relief, then its letters in
+// their gradient, the capitals centred on `center`, tilted by `tilt`
+// degrees (the mock-up's `titleCentred`; 0: its `title`, level).
+void centred_title(ui::Batch& batch, const ui::Font& font, std::string_view text, Vec2 center,
+                   f32 size, f32 alpha, ui::Digits digits = ui::Digits::Proportional,
+                   f32 tilt = kMenuStyle.title.tilt) noexcept;
+
+// A square button of the menus (kMenuStyle.button, decision 19): a colour,
+// a dark icon, a yellow label across its bottom edge; « big » for the
+// screen's main action.
+struct SquareButton {
+    MenuStyle::Face  face{};
+    ui::Icon         icon = ui::Icon::Play;
+    std::string_view label;
+    bool             big = false;
+};
+
+// A square button's label may overhang it by this share of a row's gap.
+inline constexpr f32 kLabelRoom = 0.85f;
+
+// A square button's side, and how far its label hangs under it, in points.
+[[nodiscard]] f32 square_size(bool big, f32 scale) noexcept;
+[[nodiscard]] f32 label_hang(const ui::Font& font, bool big, f32 scale) noexcept;
+
+// A square button at rest in `rect` (moved by its presence already): held,
+// it sinks and loses its shadow; faded by `alpha`.
+void square_button(ui::Batch& batch, const ui::Font& font, const Rect& rect,
+                   const SquareButton& button, bool held, f32 alpha, f32 scale) noexcept;
+
+// A row of square buttons centred on `center` (their middles on its y),
+// kMenuStyle.button.gap apart: their rectangles, in `out` (as many as
+// `buttons`). Returns the row's width.
+f32 square_row(std::span<const SquareButton> buttons, Vec2 center, f32 scale,
+               std::span<Rect> out) noexcept;
 
 } // namespace g2t::view

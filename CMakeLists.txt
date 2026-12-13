@@ -63,6 +63,7 @@ include(Modules)
 include(Dependencies)
 include(Shaders)
 include(Emscripten)
+include(Version)
 
 # ---------------------------------------------------------------- modules
 
