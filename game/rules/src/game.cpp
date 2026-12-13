@@ -86,6 +86,16 @@ void Game::step(Seconds dt) noexcept {
 
     switch (current_.phase) {
     case Phase::Ready: break; // the plane waits
+    case Phase::TakingOff:
+        if (!current_.paused) {
+            current_.phase_time += dt;
+            // Half a step's margin: the sums of steps never fall exactly on
+            // the time.
+            if (current_.phase_time + (0.5 * dt) >= settings_.takeoff_time) {
+                start_flight(sim::Command::Action);
+            }
+        }
+        break;
     case Phase::Flying: fly(dt); break;
     case Phase::Crashing:
         if (!current_.paused) {
@@ -130,11 +140,21 @@ void Game::apply(sim::Command command) noexcept {
         if (command == Command::Pause || command == Command::Resume) {
             return; // nothing to pause yet (a focus loss, say)
         }
-        current_.phase      = Phase::Flying;
-        current_.phase_time = 0.0;
-        log::info("rules: game {} starts", current_.game + 1);
-        if (command != Command::Action) {
-            forward(command); // a move starts the game and moves at once
+        if (settings_.takeoff_time > 0.0) {
+            current_.phase      = Phase::TakingOff;
+            current_.phase_time = 0.0;
+            log::info("rules: game {} takes off", current_.game + 1);
+            return; // the command only starts it, a move does not move
+        }
+        start_flight(command);
+        return;
+    case Phase::TakingOff:
+        // Orders are ignored until the plane is in the air (decision 2); a
+        // pause stops the take-off where it is.
+        if (command == Command::Pause) {
+            current_.paused = true;
+        } else if (command == Command::Resume) {
+            current_.paused = false;
         }
         return;
     case Phase::Flying:
@@ -155,6 +175,18 @@ void Game::apply(sim::Command command) noexcept {
             start_game(current_.game + 1);
         }
         return;
+    }
+}
+
+// The flight begins: at once from Ready (no take-off), or once the take-off
+// is over (`command`: Action, nothing to forward).
+void Game::start_flight(sim::Command command) noexcept {
+    current_.phase      = Phase::Flying;
+    current_.phase_time = 0.0;
+    current_.paused     = false;
+    log::info("rules: game {} starts", current_.game + 1);
+    if (command != sim::Command::Action) {
+        forward(command); // a move starts the game and moves at once
     }
 }
 
@@ -353,6 +385,7 @@ void Game::end(Ending ending, const sim::Contact* contact) noexcept {
 std::string_view name(Phase phase) noexcept {
     switch (phase) {
     case Phase::Ready: return "ready";
+    case Phase::TakingOff: return "taking off";
     case Phase::Flying: return "flying";
     case Phase::Crashing: return "crashing";
     case Phase::Over: return "over";

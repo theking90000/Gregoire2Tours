@@ -48,8 +48,11 @@ TEST_CASE("difficulty: a game started 180 s in flies at that speed, in that tier
     });
     CHECK(segments > 0);
 
+    // The take-off first (C13 T3): the flight, and its speed curve, start
+    // as it ends.
     REQUIRE(game.push({.command = sim::Command::Action, .time = 0.0}));
-    for (int i = 0; i < 120; ++i) {
+    const auto takeoff = static_cast<int>(std::lround(rules::RulesSettings{}.takeoff_time / kStep));
+    for (int i = 0; i < takeoff + 120; ++i) {
         game.step(kStep);
     }
     const sim::Flight& flown = game.simulation().current().flight;

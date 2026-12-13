@@ -19,14 +19,21 @@ namespace g2t::rules {
 
 // Where a game is.
 //
-//   Ready --first command--> Flying --crash / 2nd close bump--> Crashing --1.5 s--> Over
-//     ^                                                                              |
-//     +------------------- Action (tap, Space, Enter): a new game -------------------+
+//   Ready --first command--> TakingOff --takeoff_time--> Flying --crash / 2nd close bump-->
+//     ^                                                    Crashing --1.5 s--> Over
+//     |                                                                          |
+//     +----------------- Action (tap, Space, Enter): a new game -----------------+
 //
-// Pause stands over Flying and Crashing; Resume (or, as before, a move)
-// ends it.
+// Pause stands over TakingOff, Flying and Crashing; Resume (or, as before,
+// a move while Flying or Crashing) ends it.
 enum class Phase : u8 {
-    Ready,    // the plane waits, still; the first command starts the game
+    Ready, // the plane waits on its runway, still; the first command starts the game
+    // The take-off (C13, decisions 2, 3 and 15): a fixed time, orders
+    // ignored, no obstacle, no chase. The simulation does not step: the
+    // flight, its speed curve and the score start as it ends, the plane at
+    // the world's start (the view animates the roll and the climb up to
+    // there from the runway, world::Runway).
+    TakingOff,
     Flying,   // playing
     Crashing, // the crash plays out (the view animates it)
     Over,     // the plane lies still; Action plays again
@@ -107,6 +114,12 @@ struct RulesSettings {
     // `--invincible`: contacts are counted and logged, the game never ends.
     bool invincible = false;
 
+    // The take-off (C13, decision 15): this long from the first command to
+    // the flight, whatever the player does meanwhile (a pause stops it).
+    // 0: no take-off, the first command starts the flight at once (and a
+    // move moves): the flight's own tests.
+    Seconds takeoff_time = 1.5;
+
     // The chase (C10): the jets take this long to come into their places
     // after a bump (within bump_window), and this long to fall back once
     // the window closes.
@@ -145,12 +158,12 @@ struct GameState {
 
     Phase   phase      = Phase::Ready;
     Ending  ending     = Ending::None;
-    bool    paused     = false; // during Crashing (Flying pauses the simulation)
+    bool    paused     = false; // during TakingOff and Crashing (Flying pauses the simulation)
     Seconds phase_time = 0.0;   // played in this phase (not while paused)
 
     u32     game       = 0;   // 0 for the first game, then one more at each restart
     u64     seed       = 0;   // this game's
-    Seconds start_time = 0.0; // when this game's simulation began, on `time`
+    Seconds start_time = 0.0; // when this game began (Ready, before its take-off), on `time`
 
     // Bumps (decision 4): how many in this game, when the last one was (on
     // the simulation's play time), and the slowdown they leave.
@@ -247,6 +260,7 @@ public:
 
 private:
     void start_game(u32 game) noexcept;
+    void start_flight(sim::Command command) noexcept;
     void apply(sim::Command command) noexcept;
     void forward(sim::Command command) noexcept;
     void fly(Seconds dt) noexcept;

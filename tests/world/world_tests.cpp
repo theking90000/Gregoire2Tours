@@ -855,7 +855,9 @@ TEST_CASE("rules: a game in the world, and a new game in a new world") {
         {"nothing-2", "+1.5  .. .. ..", "calm", "normal", 1, "breather"},
     });
     world::World                quiet(rests, testing::game_shapes().table, kFlight);
-    rules::Game calm(5, kFlight, quiet, {.plane_box = testing::game_shapes().plane_box}, {});
+    // Without the take-off (C13 T3): the first move moves at once.
+    constexpr rules::RulesSettings kAtOnce{.takeoff_time = 0.0};
+    rules::Game calm(5, kFlight, quiet, {.plane_box = testing::game_shapes().plane_box}, kAtOnce);
     REQUIRE(calm.push({.command = Command::Action, .time = 0.0}));
     for (int i = 0; i < static_cast<int>(180.0 / kStep); ++i) {
         calm.step(kStep);
@@ -870,7 +872,7 @@ TEST_CASE("rules: a game in the world, and a new game in a new world") {
         {"gate-2", "+1.2  ## .. ##"},
     });
     world::World                world(gates, testing::game_shapes().table, kFlight);
-    rules::Game game(9, kFlight, world, {.plane_box = testing::game_shapes().plane_box}, {});
+    rules::Game game(9, kFlight, world, {.plane_box = testing::game_shapes().plane_box}, kAtOnce);
     CHECK(world.seed() == 9);
     REQUIRE(game.push({.command = Command::Left, .time = 0.0}));
     for (int i = 0; i < 600 && game.state().phase != rules::Phase::Over; ++i) {

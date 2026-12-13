@@ -27,7 +27,9 @@ Played play(const world::SegmentLibrary& library, TimeControl control, Seconds f
     const sim::FlightSettings flight;
     const auto&               shapes = testing::game_shapes();
     world::World              world(library, shapes.table, flight);
-    rules::Game game(0x2a, flight, world, {.plane_box = shapes.plane_box}, {.invincible = true});
+    // Without the take-off (C13 T3): its moves are the flight's.
+    rules::Game          game(0x2a, flight, world, {.plane_box = shapes.plane_box},
+                              {.invincible = true, .takeoff_time = 0.0});
     constexpr std::array kCommands = {
         sim::TimedCommand{.command = sim::Command::Action, .time = 0.5},
         sim::TimedCommand{.command = sim::Command::Left, .time = 2.0},

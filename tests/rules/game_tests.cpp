@@ -67,8 +67,11 @@ public:
     }
 };
 
+// The flight's rules start at once, without the take-off (C13 T3), unless
+// `takeoff` is given.
 [[nodiscard]] rules::Game make_game(const Course& course, rules::RulesSettings settings = {},
-                                    f64 start = 0.0) {
+                                    f64 start = 0.0, Seconds takeoff = 0.0) {
+    settings.takeoff_time = takeoff;
     return rules::Game(
         7, kSteady, {.ground = &sim::kFlatGround, .obstacles = &course, .shapes = &course.shapes},
         kCollision, settings, start);
@@ -83,6 +86,11 @@ void play(rules::Game& game, std::initializer_list<sim::TimedCommand> commands, 
     for (int i = 0; i < steps; ++i) {
         game.step(kStep);
     }
+}
+
+// The take-off (C13 T3): its steps, from the command's.
+[[nodiscard]] int takeoff_steps() {
+    return static_cast<int>(std::lround(rules::RulesSettings{}.takeoff_time / kStep));
 }
 
 // Steps until the plane's centre is `distance` metres along.
@@ -112,6 +120,111 @@ TEST_CASE("rules: ready until the first command, which starts the game") {
     CHECK(game.simulation().current().flight.lane == 0); // the first move also moves
     CHECK(game.simulation().current().flight.distance == doctest::Approx(200.0).epsilon(0.02));
     CHECK(game.state().score.distance == game.simulation().current().flight.distance);
+}
+
+TEST_CASE("rules: the take-off, a fixed time, then the flight (C13 T3)") {
+    const Course course;
+    rules::Game  game = make_game(course, {}, 1000.0, rules::RulesSettings{}.takeoff_time);
+    CHECK(rules::RulesSettings{}.takeoff_time == doctest::Approx(1.5));
+    play(game, {{.command = Command::Action, .time = 0.0}}, kStep);
+    CHECK(game.state().phase == Phase::TakingOff);
+    CHECK(game.state().phase_time == kStep); // the command's step is its first
+    CHECK_FALSE(game.paused());
+
+    // The simulation waits: the flight, its speed curve and the score start
+    // as the take-off ends, at the world's start.
+    const u64 tick = game.simulation().current().tick;
+    for (int i = 2; i < takeoff_steps(); ++i) {
+        game.step(kStep);
+        REQUIRE(game.state().phase == Phase::TakingOff);
+    }
+    CHECK(game.state().phase_time == doctest::Approx(1.5 - kStep));
+    CHECK(game.simulation().current().tick == tick);
+    CHECK(game.state().score.distance == 0.0);
+    CHECK(game.state().chase == rules::Chase::Absent);
+    game.step(kStep);
+    CHECK(game.state().phase == Phase::Flying);
+    CHECK(game.state().phase_time == 0.0);
+    CHECK(game.simulation().current().flight.distance == 1000.0);
+    CHECK(game.simulation().current().play_time == 0.0);
+    CHECK(game.blend_alpha(0.5f) == 0.5f);
+
+    // The player has the plane: a move moves.
+    play(game, {{.command = Command::Left, .time = game.state().time}}, 1.0);
+    CHECK(game.simulation().current().flight.lane == 0);
+    CHECK(game.simulation().current().flight.distance == doctest::Approx(1200.0).epsilon(0.02));
+    CHECK(game.state().score.distance == doctest::Approx(200.0).epsilon(0.02));
+}
+
+TEST_CASE("rules: orders during the take-off are ignored (C13 decision 2)") {
+    const Course course;
+    rules::Game  game = make_game(course, {}, 0.0, 1.5);
+    // A move starts the take-off too, without moving.
+    play(game,
+         {
+             {.command = Command::Left, .time = 0.0},
+             {.command = Command::Up, .time = 0.5},
+             {.command = Command::Action, .time = 1.0},
+             {.command = Command::Right, .time = 1.4},
+         },
+         1.5);
+    CHECK(game.state().phase == Phase::Flying);
+    const sim::State& state = game.simulation().current();
+    CHECK(state.command_count == 0);
+    CHECK(state.flight.lane == 1);
+    CHECK(state.flight.hop == sim::Hop::None);
+}
+
+TEST_CASE("rules: a pause during the take-off stops it there (C13 choice 22)") {
+    const Course course;
+    rules::Game  game = make_game(course, {}, 0.0, 1.5);
+    play(game,
+         {
+             {.command = Command::Action, .time = 0.0},
+             {.command = Command::Pause, .time = 0.5},
+         },
+         2.0);
+    CHECK(game.state().phase == Phase::TakingOff);
+    CHECK(game.paused());
+    CHECK(game.state().phase_time == doctest::Approx(0.5).epsilon(0.05));
+    // A move does not resume (it is ignored); Resume does.
+    play(game, {{.command = Command::Left, .time = game.state().time}}, 0.5);
+    CHECK(game.paused());
+    play(game, {{.command = Command::Resume, .time = game.state().time}}, 0.9);
+    CHECK(game.state().phase == Phase::TakingOff);
+    CHECK_FALSE(game.paused());
+    play(game, {}, 0.2);
+    CHECK(game.state().phase == Phase::Flying);
+    CHECK(game.simulation().current().flight.lane == 1);
+}
+
+TEST_CASE("rules: each new game takes off again, the same for the same commands") {
+    Course course;
+    course.place(kBlock, 1, 300.0);
+    const auto run = [&] {
+        rules::Game game = make_game(course, {}, 0.0, 1.5);
+        play(game, {{.command = Command::Action, .time = 0.0}}, 5.5);
+        REQUIRE(game.state().phase == Phase::Over);
+        // « Rejouer »: two Actions at once (app::GameFlow), a new game that
+        // takes off at once.
+        play(game,
+             {
+                 {.command = Command::Action, .time = game.state().time},
+                 {.command = Command::Action, .time = game.state().time},
+             },
+             kStep);
+        CHECK(game.state().game == 1);
+        CHECK(game.state().phase == Phase::TakingOff);
+        play(game, {}, 1.5);
+        CHECK(game.state().phase == Phase::Flying);
+        play(game, {{.command = Command::Right, .time = game.state().time}}, 0.5);
+        return game.simulation().current().flight;
+    };
+    const sim::Flight a = run();
+    const sim::Flight b = run();
+    CHECK(a.lane == 2);
+    CHECK(a.distance == b.distance);
+    CHECK(a.x == b.x);
 }
 
 TEST_CASE("rules: a crash, its animation, the end, and a new game") {

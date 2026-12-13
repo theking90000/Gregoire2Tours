@@ -28,13 +28,20 @@ constexpr sim::FlightSettings kSteady{.start_speed = 200.0f, .top_speed = 200.0f
     return settings;
 }
 
+// The flight starts at once, without the take-off (C13 T3).
+[[nodiscard]] rules::RulesSettings without_takeoff(rules::RulesSettings rules) noexcept {
+    rules.takeoff_time = 0.0;
+    return rules;
+}
+
 // One segment in a loop (with its junctions), a game in it.
 class CoinCourse {
 public:
     explicit CoinCourse(std::string grid, rules::RulesSettings rules = {})
         : library_(testing::test_library({{"coins", std::move(grid)}})),
           world_(library_, testing::game_shapes().table, kSteady, forced(library_)),
-          game_(7, kSteady, world_, {.plane_box = testing::game_shapes().plane_box}, rules) {}
+          game_(7, kSteady, world_, {.plane_box = testing::game_shapes().plane_box},
+                without_takeoff(rules)) {}
 
     [[nodiscard]] rules::Game&        game() noexcept { return game_; }
     [[nodiscard]] const world::World& world() const noexcept { return world_; }

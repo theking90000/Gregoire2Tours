@@ -87,6 +87,7 @@ view::GameStatus game_status(const rules::Game& game) noexcept {
     view::GameStage         stage = view::GameStage::Waiting;
     switch (state.phase) {
     case rules::Phase::Ready: stage = view::GameStage::Waiting; break;
+    case rules::Phase::TakingOff: stage = view::GameStage::TakingOff; break;
     case rules::Phase::Flying: stage = view::GameStage::Flying; break;
     case rules::Phase::Crashing: stage = view::GameStage::Ending; break;
     case rules::Phase::Over: stage = view::GameStage::Over; break;
