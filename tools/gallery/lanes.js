@@ -9,7 +9,12 @@
 // telecom mast along a jump's path, spinning together and bobbing a little
 // (`?still` in the address stops them, facing the plane, `?still=70` turned
 // by 70° to show their edge: for screenshots;
-// `#coins` opens on them, like the button « Vue des pièces »).
+// `#coins` opens on them, like the button « Vue des pièces »; `?fold` folds
+// the panel). And the five
+// power-ups (C25 T1) around the plane at its riding height, each in the
+// luminous ring they share, a coin beside the first for scale, spinning and
+// bobbing like the coins (the ring only bobs, facing the camera; `?still`
+// stops them too; `#powerups` opens on them, like « Vue des bonus »).
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { LANES, LANE_RANGES, laneX, poses } from "../assets/lanes.mjs";
@@ -63,6 +68,23 @@ const RANGES = {
 };
 const CHASERS_KEY = "g2t-lanes-chasers";
 const COINS_KEY = "g2t-lanes-coins";
+const POWERUPS_KEY = "g2t-lanes-powerups";
+const HALO_KEY = "g2t-lanes-halo";
+/**
+ * The five power-ups (C25, decision 4): where they sit, lane (0 left, 1
+ * middle, 2 right) and distance ahead of the plane, at its riding height,
+ * before the first obstacle (150 m), the middle one between the middle
+ * lane's coins (one every 40 m from 40 m), and their name on the panel.
+ */
+const POWERUPS = [
+  { id: "pickup.afterburner", lane: 0, z: 70, label: "postcombustion" },
+  { id: "pickup.magnet", lane: 2, z: 70, label: "aimant" },
+  { id: "pickup.shield", lane: 1, z: 100, label: "bouclier" },
+  { id: "pickup.double", lane: 0, z: 125, label: "score ×2" },
+  { id: "pickup.super-jump", lane: 2, z: 125, label: "super-saut" },
+];
+// The coin set beside the first power-up for scale, towards the middle.
+const POWERUP_COIN_GAP = 14;
 // The jump's two halves (game/sim flight.hpp, FlightSettings: jump_rise_time,
 // jump_fall_time): an abrupt rise, a softer fall, each a half parabola.
 const JUMP_RISE = 0.34, JUMP_FALL = 0.5;
@@ -193,6 +215,7 @@ function gridLines(z0, z1, frames) {
 
 let models = {}; // silhouette → loaded object
 const coins = []; // the coins laid out, animated by frame()
+const powerups = []; // the power-ups and their comparison coin (spinning), their rings (not), animated by frame()
 
 /**
  * Height of the plane's centre over its riding height, `dz` metres after
@@ -240,9 +263,46 @@ function layoutCoins(mastZ) {
   ];
 }
 
+/** An object placed with its centre at [x, y, z]; its bob is about userData.y. */
+function placeCentred(model, [x, y, z], spins) {
+  const box = new THREE.Box3().setFromObject(model);
+  const object = model.clone();
+  object.userData.y = y - (box.min.y + box.max.y) / 2;
+  object.userData.spins = spins;
+  object.position.set(x, object.userData.y, z);
+  world.add(object);
+  powerups.push(object);
+  return object;
+}
+
+/**
+ * The five power-ups (C25 T1) at the plane's riding height, each in its
+ * ring, and a coin beside the first. Returns what the panel says about them.
+ */
+function layoutPowerUps() {
+  if (!$("#powerups").checked) return [];
+  const ride = poseY(grid, "ground");
+  const ring = $("#halo").checked ? models["pickup.halo"] : null;
+  const lines = [];
+  for (const { id, lane, z, label } of POWERUPS) {
+    const model = models[id];
+    if (!model) continue;
+    const at = [laneX(grid, lane), ride, z];
+    placeCentred(model, at, true);
+    if (ring) placeCentred(ring, at, false);
+    const size = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());
+    lines.push(`${label} : ${["gauche", "milieu", "droite"][lane]}, à ${z} m, ${size.x.toFixed(1)} × ${size.y.toFixed(1)} m`);
+  }
+  const first = POWERUPS[0];
+  if (models["pickup.coin"])
+    placeCentred(models["pickup.coin"], [laneX(grid, first.lane) - POWERUP_COIN_GAP, ride, first.z], true);
+  return ["Bonus (à la hauteur de roulage, pièce de 8 m à côté du premier) :", ...lines];
+}
+
 function layout() {
   world.clear();
   coins.length = 0;
+  powerups.length = 0;
   const spacing = grid.obstacleSpacing;
   const end = (SECTION.length + 1) * spacing;
 
@@ -293,6 +353,7 @@ function layout() {
   // The coins (C11): the arc over the telecom mast, in the middle lane.
   const mastZ = (SECTION.findIndex((s) => s.silhouette === "obstacle.mast.a") + 1) * spacing;
   const coinReport = layoutCoins(mastZ);
+  const powerUpReport = layoutPowerUps();
 
   // Decor towers: two rows on each side, outside the grid, from the cut.
   const scenery = new THREE.Group();
@@ -327,6 +388,7 @@ function layout() {
     "Cases bloquées (couloir/hauteur de l'avion) :",
     ...report,
     ...(coinReport.length ? ["", ...coinReport] : []),
+    ...(powerUpReport.length ? ["", ...powerUpReport] : []),
   ].join("\n");
 }
 
@@ -363,6 +425,23 @@ function coinsCamera() {
   camera.fov = window.innerWidth < window.innerHeight ? 64 : 50;
   camera.position.set(laneX(grid, 1) - 13, ride + 3, 22);
   controls.target.set(laneX(grid, 1), ride, 52);
+  controls.update();
+}
+
+/**
+ * From over the middle lane, ahead of the plane: the five power-ups and
+ * their coin up close. The middle lane's line of coins is hidden (it would
+ * stand in front of the shield); the box turns it back on.
+ */
+function powerUpsCamera() {
+  const ride = poseY(grid, "ground");
+  const portrait = window.innerWidth < window.innerHeight;
+  $("#coins").checked = false;
+  setScenery(true);
+  camera.fov = portrait ? 75 : 58;
+  // In portrait, further back to keep the side lanes in.
+  camera.position.set(laneX(grid, 1), ride + (portrait ? 22 : 12), portrait ? -80 : 5);
+  controls.target.set(laneX(grid, 1), ride, 100);
   controls.update();
 }
 
@@ -406,6 +485,13 @@ $("#coins").addEventListener("change", () => {
   sessionStorage.setItem(COINS_KEY, $("#coins").checked ? "on" : "off");
   layout();
 });
+for (const [id, key] of [["powerups", POWERUPS_KEY], ["halo", HALO_KEY]]) {
+  $(`#${id}`).checked = sessionStorage.getItem(key) !== "off";
+  $(`#${id}`).addEventListener("change", () => {
+    sessionStorage.setItem(key, $(`#${id}`).checked ? "on" : "off");
+    layout();
+  });
+}
 $("#boxes").addEventListener("change", layout);
 $("#camera").addEventListener("click", () => {
   setScenery(true);
@@ -413,6 +499,7 @@ $("#camera").addEventListener("click", () => {
 });
 $("#side").addEventListener("click", sideCamera);
 $("#coins-view").addEventListener("click", coinsCamera);
+$("#powerups-view").addEventListener("click", powerUpsCamera);
 $("#reset").addEventListener("click", () => {
   Object.assign(grid, DEFAULTS);
   sessionStorage.removeItem(STATE_KEY);
@@ -437,6 +524,11 @@ function animateCoins(seconds) {
     coin.rotation.y = turn + wave * coin.position.z;
     coin.position.y = coin.userData.y + bob;
   }
+  // The power-ups spin together, without a wave; their rings face the camera.
+  for (const object of powerups) {
+    object.rotation.y = object.userData.spins ? turn : 0;
+    object.position.y = object.userData.y + bob;
+  }
 }
 
 function frame(milliseconds) {
@@ -454,7 +546,7 @@ async function main() {
   const catalog = await loadCatalog();
   const variants = new Map(catalog.assets.flatMap((entry) => entry.variants.map((v) => [v.silhouette, v])));
   const files = new Map([...variants].map(([name, v]) => [name, v.file]));
-  const wanted = new Set(["plane.airliner", "plane.chaser", "pickup.coin", ...SECTION.map((s) => s.silhouette), ...SCENERY]);
+  const wanted = new Set(["plane.airliner", "plane.chaser", "pickup.coin", ...POWERUPS.map((p) => p.id), "pickup.halo", ...SECTION.map((s) => s.silhouette), ...SCENERY]);
   const missing = [...wanted].filter((name) => !files.has(name));
   if (missing.length) $("#status").textContent = `Absents du catalogue : ${missing.join(", ")}`;
   const loaded = await Promise.all([...wanted].filter((n) => files.has(n)).map(async (name) => {
@@ -463,12 +555,14 @@ async function main() {
     return [name, object];
   }));
   models = Object.fromEntries(loaded);
-  // A small screen in portrait starts with the panel folded.
-  if (window.innerWidth < 600) $("#toggle").click();
+  // A small screen in portrait starts with the panel folded, and so does
+  // `?fold` in the address (for screenshots).
+  if (window.innerWidth < 600 || new URLSearchParams(window.location.search).has("fold")) $("#toggle").click();
   sliders();
   layout();
   if (window.location.hash === "#side") sideCamera();
   else if (window.location.hash === "#coins") coinsCamera();
+  else if (window.location.hash === "#powerups") powerUpsCamera();
   else gameCamera();
   requestAnimationFrame(frame);
 }

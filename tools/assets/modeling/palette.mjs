@@ -74,6 +74,31 @@ export const PALETTE = {
   "coin.edge": { hex: "#EE9A1E", group: "pickups", note: "coin: the edge, orange gold" },
   "coin.notch": { hex: "#CC7414", group: "pickups", note: "coin: the edge's notches, one facet in two" },
 
+  // C25 T1: the power-ups, one strong colour each (decision 5: the colour
+  // says the power-up before its shape), apart from the coins' gold, the
+  // obstacles' coral and amber and the dodge arrows' cyan. A face colour,
+  // a deeper side colour, and a light / shaded pair for facets.
+  "afterburner": { hex: "#FF7417", group: "pickups", note: "afterburner: the nozzle, orange" },
+  "afterburner.dark": { hex: "#C2450C", group: "pickups", note: "afterburner: the nozzle's stripes and lip, burnt orange" },
+  "afterburner.flame": { hex: "#FF9A1F", group: "pickups", note: "afterburner: the flame's lit bands, bright orange" },
+  "afterburner.core": { hex: "#FFE04A", group: "pickups", note: "afterburner: the flame's shock diamonds, yellow" },
+  "magnet": { hex: "#EE2A3C", group: "pickups", note: "magnet: the U's faces, red" },
+  "magnet.side": { hex: "#A8142A", group: "pickups", note: "magnet: the U's sides, deep red" },
+  "magnet.pole": { hex: "#F6F7F9", group: "pickups", note: "magnet: the poles' faces, white" },
+  "magnet.poleside": { hex: "#BCC4CE", group: "pickups", note: "magnet: the poles' sides, light grey" },
+  "double": { hex: "#9A4DFF", group: "pickups", note: "score ×2: the 2's faces, violet" },
+  "double.side": { hex: "#5F22C2", group: "pickups", note: "score ×2: the sides, deep violet" },
+  "double.mark": { hex: "#FFFFFF", group: "pickups", note: "score ×2: the ×, white" },
+  "superjump": { hex: "#2FCB45", group: "pickups", note: "super jump: the arrow's shaft and fins, green" },
+  "superjump.head": { hex: "#A6FF4D", group: "pickups", note: "super jump: the arrow's head, light green" },
+  "superjump.side": { hex: "#1A8A33", group: "pickups", note: "super jump: the blades' sides, deep green" },
+  "shield": { hex: "#2766E0", group: "pickups", note: "shield: the rim's faces, blue" },
+  "shield.side": { hex: "#17409E", group: "pickups", note: "shield: the sides, deep blue" },
+  "shield.light": { hex: "#8CCBFF", group: "pickups", note: "shield: the dome's lit facets, sky blue" },
+  "shield.shade": { hex: "#4C96F5", group: "pickups", note: "shield: the dome's shaded facets, mid blue" },
+  "halo": { hex: "#FFFFFF", group: "pickups", note: "power-ups: the ring's outer half and sparkles, white" },
+  "halo.shade": { hex: "#BEE9FF", group: "pickups", note: "power-ups: the ring's inner half, ice blue" },
+
   // Scenery.
   foliage: { hex: "#A3D18F", group: "scenery", note: "trees, hedges" },
   "foliage.dark": { hex: "#7DB98A", group: "scenery", note: "conifers, shaded foliage" },

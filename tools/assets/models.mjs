@@ -95,6 +95,18 @@ export const MODELS = [
     family: "coin",
   },
 
+  // The power-ups (C25, decisions 4 and 5): one model each, about 10 m (the
+  // coin: 8 m), and the luminous ring the five share (its own model: the
+  // game spins the power-up inside it). Like the coin, no collision set: the
+  // rules pick them up by their own capture volume (decision 6). Streamed:
+  // none is on the runway.
+  { id: "pickup.afterburner", category: "pickup", essential: false, biomes: ["*"], family: "power-up", params: { kind: "afterburner" } },
+  { id: "pickup.magnet", category: "pickup", essential: false, biomes: ["*"], family: "power-up", params: { kind: "magnet" } },
+  { id: "pickup.double", category: "pickup", essential: false, biomes: ["*"], family: "power-up", params: { kind: "double" } },
+  { id: "pickup.super-jump", category: "pickup", essential: false, biomes: ["*"], family: "power-up", params: { kind: "jump" } },
+  { id: "pickup.shield", category: "pickup", essential: false, biomes: ["*"], family: "power-up", params: { kind: "shield" } },
+  { id: "pickup.halo", category: "pickup", essential: false, biomes: ["*"], family: "power-up-halo" },
+
   /* ---------------------------------------------------------------------------
    * The world of peaks (C07, docs/chantiers/C07-monde.md, B8). Towers with no
    * base: their y = 0 is the cut in the fog, CIMES.cut (260 m) under the

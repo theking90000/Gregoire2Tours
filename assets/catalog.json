@@ -77,6 +77,108 @@
       ]
     },
     {
+      "id": "pickup.afterburner",
+      "category": "pickup",
+      "essential": false,
+      "biomes": ["*"],
+      "variants": [
+        {
+          "file": "models/pickup-afterburner.glb",
+          "silhouette": "pickup.afterburner",
+          "bounds": {
+            "min": [-2.901, 0, -1.45],
+            "max": [2.901, 10, 1.45]
+          },
+          "triangles": 120
+        }
+      ]
+    },
+    {
+      "id": "pickup.magnet",
+      "category": "pickup",
+      "essential": false,
+      "biomes": ["*"],
+      "variants": [
+        {
+          "file": "models/pickup-magnet.glb",
+          "silhouette": "pickup.magnet",
+          "bounds": {
+            "min": [-4.401, 0, -1.301],
+            "max": [4.401, 10, 1.301]
+          },
+          "triangles": 108
+        }
+      ]
+    },
+    {
+      "id": "pickup.double",
+      "category": "pickup",
+      "essential": false,
+      "biomes": ["*"],
+      "variants": [
+        {
+          "file": "models/pickup-double.glb",
+          "silhouette": "pickup.double",
+          "bounds": {
+            "min": [-3.249, 0, -1],
+            "max": [3.249, 9.999, 1]
+          },
+          "triangles": 132
+        }
+      ]
+    },
+    {
+      "id": "pickup.super-jump",
+      "category": "pickup",
+      "essential": false,
+      "biomes": ["*"],
+      "variants": [
+        {
+          "file": "models/pickup-super-jump.glb",
+          "silhouette": "pickup.super-jump",
+          "bounds": {
+            "min": [-3.801, 0, -3.801],
+            "max": [3.801, 10, 3.801]
+          },
+          "triangles": 88
+        }
+      ]
+    },
+    {
+      "id": "pickup.shield",
+      "category": "pickup",
+      "essential": false,
+      "biomes": ["*"],
+      "variants": [
+        {
+          "file": "models/pickup-shield.glb",
+          "silhouette": "pickup.shield",
+          "bounds": {
+            "min": [-4.701, 0, -1.701],
+            "max": [4.701, 10, 1.701]
+          },
+          "triangles": 50
+        }
+      ]
+    },
+    {
+      "id": "pickup.halo",
+      "category": "pickup",
+      "essential": false,
+      "biomes": ["*"],
+      "variants": [
+        {
+          "file": "models/pickup-halo.glb",
+          "silhouette": "pickup.halo",
+          "bounds": {
+            "min": [-7, 0, -0.451],
+            "max": [7, 14, 0.451]
+          },
+          "triangles": 256
+        }
+      ]
+    },
+    {
       "id": "tower.obstacle",
       "category": "building",
       "essential": true,

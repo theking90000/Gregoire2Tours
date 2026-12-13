@@ -15,6 +15,8 @@ import * as cloud from "./cloud.mjs";
 import * as coin from "./coin.mjs";
 import * as fighterJet from "./fighter-jet.mjs";
 import * as helicopter from "./helicopter.mjs";
+import * as powerUp from "./power-up.mjs";
+import * as powerUpHalo from "./power-up-halo.mjs";
 
 export const FAMILIES = {
   "cimes-crane": cimesCrane,
@@ -29,4 +31,6 @@ export const FAMILIES = {
   coin,
   "fighter-jet": fighterJet,
   helicopter,
+  "power-up": powerUp,
+  "power-up-halo": powerUpHalo,
 };
