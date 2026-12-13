@@ -1,86 +1,127 @@
 /**
  * The menus' charter (C13 T1): what the screens of C13 add to the HUD's
- * charter (UI_STYLE, style.mjs) — panels, wide buttons, the game's name,
- * the countdown, the end-of-game summary, the credits, the transitions.
- * The gallery's page « Interface » (?screen=title…) draws its mock-ups from
- * it; C13 T2 copies it into the game. Plain data, no functions.
+ * charter (UI_STYLE, style.mjs) — the top bar, the game's logo, the big
+ * square buttons, the titles, panels, the countdown, the end-of-game
+ * summary, the credits, the transitions. The gallery's page « Interface »
+ * (?screen=title…) draws its mock-ups from it; C13 T2 copies it into the
+ * game. Plain data, no functions.
+ *
+ * The look, asked by the user on 2026-12-13 (a mobile runner's title
+ * screen, « with less slop »): few elements, each big and clean, lit the
+ * same way (a sheen at the top, a shadow below); bright square buttons with
+ * a simple dark icon and a thick yellow label overflowing their bottom;
+ * yellow-to-orange titles with a thick dark outline, a little tilted.
  *
  * Same units as UI_STYLE: lengths in points of the reference screen × the
  * layout scale, text sizes in em, colours "#RRGGBB" with an opacity, times
- * in seconds. Easing curves are named as in the engine's data files
- * (g2t/anim/ease.hpp, parse_ease; the tools' copy is ease.mjs).
+ * in seconds, angles in degrees. Easing curves are named as in the engine's
+ * data files (g2t/anim/ease.hpp, parse_ease; the tools' copy is ease.mjs).
  *
- * Colours not written here are the HUD's: panels take the pill's gradient
- * and border (UI_STYLE.pill), buttons the pause button's look
- * (UI_STYLE.pause: blue gradient, light edge, sheen, dark outline, shadow),
- * text UI_STYLE.text, the veil UI_STYLE.resume.dim, the accent the
- * multiplier's yellow (UI_STYLE.score.multiplier.color).
+ * Not written here, the HUD's: pills (UI_STYLE.pill), the text's outline
+ * and shadow (UI_STYLE.text), the veil (UI_STYLE.resume.dim), the coin's
+ * icon (UI_STYLE.coins.icon), the blue button (UI_STYLE.pause).
  *
  * A separate object, not part of UI_STYLE: tools/ui/tests/style-cpp.test.mjs
  * compares UI_STYLE with the game's kUiStyle member for member, and the game
  * has no copy of these values yet (C13 T2 adds one, then its own check).
  */
 export const MENU_STYLE = {
-  // A panel (pause, end of game, credits): the pill's look with a fixed radius.
-  panel: {
-    width: 320, // at most; narrower if the safe area is
-    radius: 26,
-    padding: 20, // inside, all around
-    opacity: 0.84, // over the pill's 0.72: text on a panel must read over any sky
-    title: { size: 36 }, // « Pause », « Partie terminée », « Crédits »
+  // The game's titles (the logo, « Pause », « Partie terminée », « Crédits »):
+  // a vertical gradient, a thick dark outline, a block of the same dark
+  // under it (the relief), tilted.
+  title: {
+    top: "#FFE45C",
+    bottom: "#FF8A1F",
+    outline: { color: "#24124F", width: 0.13 }, // em, near the atlas's limit (0.16)
+    relief: 0.08, // em: the dark copy under the letters, down
+    tilt: -4, // degrees, the right side higher
+    size: 56, // screen titles
   },
 
-  // Buttons: the pause button's look (UI_STYLE.pause), with text.
-  button: {
-    // The screen's main action (« Jouer », « Reprendre », « Rejouer »).
-    primary: { width: 224, height: 66, radius: 18, size: 34 },
-    // The others (« Crédits », « Menu », « Retour »): still over 44 to touch.
-    secondary: { width: 168, height: 50, radius: 15, size: 24 },
-    gap: 12, // between two buttons, and between a panel's text and its buttons
-    // Held: sinks by this share of its shadow's offset, and loses its shadow (C12).
-    held: { sink: 0.6 },
-  },
-
-  // The game's name on the title screen, in the charter's font.
+  // The logo of the title screen: « Grégoire » then « 2Tours », the second
+  // line shifted right, its « 2 » bigger and in another gradient.
   logo: {
-    text: "Grégoire2Tours",
-    size: 64, // shrinks to fit the safe area's width
-    accent: "2", // drawn in the accent colour (UI_STYLE.score.multiplier.color)
-    top: 28, // from the safe area's top, under the margin
+    lines: ["Grégoire", "2Tours"],
+    size: 76, // shrinks to fit the safe area's width
+    landscapeSize: 58,
+    shift: 0.35, // em: the second line to the right
+    lineGap: 0.86, // em between the two baselines
+    accent: { text: "2", scale: 1.18, top: "#9BE8FF", bottom: "#2E8CFF" },
+    // A ribbon under it: the biome of the next game (« Les cimes »).
+    ribbon: { height: 30, padding: 26, size: 20, top: "#47AEFF", bottom: "#1F6FE5", outline: { color: "#24124F", width: 2 } },
   },
 
-  // Secondary text: labels (« Score », « Distance »), credits.
+  // The bar along the top of the title screen, like the HUD's pills: the
+  // settings (a round button), the best score, the coins with a « + ».
+  // Their values come with C14 (saved best score and coins): mock-up only.
+  topBar: {
+    height: 44, // the pills; the round button is as tall
+    padding: 12,
+    gap: 8,
+    size: 24, // the numbers
+    icon: 28, // the trophy, the coin, the gear
+    trophy: { top: "#FFE45C", bottom: "#F5A40E", outline: { color: "#7A3F00", width: 2 } },
+    plus: { size: 32, radius: 9 }, // the green square at the coins' end
+  },
+
+  // The square buttons: one colour each, light edge, sheen, dark outline,
+  // shadow (the pause button's light, UI_STYLE.pause); an icon in a dark
+  // silhouette; the label in thick yellow letters across the bottom edge.
+  button: {
+    size: 88, // a button of the bottom row, the pause menu
+    bigSize: 112, // the screen's main action (« Reprendre », « Rejouer »)
+    radius: 0.25, // × its size
+    border: 3,
+    gap: 30, // between two buttons of a row: room for their labels
+    icon: { size: 0.5, color: "#1B1A45", opacity: 0.85 }, // × the button's size
+    label: { size: 22, bigSize: 26, color: "#FFE45C" }, // centred on the bottom edge
+    held: { sink: 0.6 }, // held: sinks by this share of its shadow's offset, loses the shadow (C12)
+    colors: {
+      green: { top: "#7BE35A", bottom: "#2E9E2A", border: "#E9FFE0" },
+      violet: { top: "#B98AFF", bottom: "#6A3BD6", border: "#F1E8FF" },
+      blue: { top: "#47AEFF", bottom: "#1F6FE5", border: "#E3F3FF" }, // the pause button's
+    },
+  },
+
+  // « Touchez pour jouer »: anywhere but on a button starts the game.
+  tapToPlay: { text: "Touchez pour jouer", size: 30, tilt: -3, pulse: { amount: 0.06, period: 1.1 }, gap: 26 },
+
+  // Panels (the end's score, the credits): the pill's look, a fixed radius, more opaque.
+  panel: { width: 300, radius: 24, padding: 18, opacity: 0.86 },
+
+  // Secondary text: labels (« Score »), credits.
   label: { size: 20, color: "#BFD4F5" }, // a pale blue, never under ~18 (guide)
   body: { size: 20, lineHeight: 1.3 }, // lines of the credits (× size)
-  heading: { size: 24, gap: 14 }, // the credits' sections, in the accent colour; gap above
+  heading: { size: 24, gap: 14, color: "#FFE45C" }, // the credits' sections; gap above
 
-  // 3, 2, 1, « Go ! » after « Reprendre » (C13 decision 7): ≈ 1.5 s in all.
+  // 3, 2, 1, « Go ! » after « Reprendre » (C13 decision 7): ≈ 1.5 s in all;
+  // each one strikes (lands from big with a small bounce) then fades.
   countdown: {
-    size: 132,
+    size: 140,
     step: 0.375, // each of 3, 2, 1 and « Go ! » (s)
-    pop: { from: 1.7, ease: "back-out", duration: 0.25 }, // each number lands from that scale
-    fade: { duration: 0.12, ease: "quad-in" }, // and fades at the end of its step
-    go: { text: "Go !", size: 104 }, // in the accent colour
+    pop: { from: 2.2, ease: "back-out", duration: 0.16 },
+    fade: { duration: 0.1, ease: "quad-in" },
+    go: { text: "Go !", size: 116 }, // in the title's gradient
   },
 
   // The end of the game (C13 decision 8).
   over: {
     score: { size: 56 }, // the final score, tabular digits
     // The score and the coins roll from 0 once the panel has arrived (s).
-    roll: { delay: 0.2, duration: 1.0, ease: "cubic-out" },
-    stat: { size: 26, height: 44 }, // distance and coins, in a pill each
+    roll: { delay: 0.15, duration: 0.9, ease: "cubic-out" },
+    stat: { size: 24, height: 40 }, // distance and coins, in a pill each
   },
 
   // The credits (C13 decision 9): lines scroll inside the panel when they do
-  // not fit, fading out over this height at its top and bottom edges.
-  credits: { fade: 24, version: { size: 20 } },
+  // not fit, fading out over this height at an edge with more lines beyond.
+  credits: { fade: 24 },
 
-  // Panels, buttons, the title and the HUD come and go sliding and fading
-  // (C13 decision 11).
+  // Coming: popping in with a small bounce; leaving: thrown off quickly,
+  // speeding up (C13 decision 11, sped up at the user's request).
   transition: {
-    duration: 0.25,
-    slide: 28, // panels and buttons come up from this far below; the HUD comes down from above
-    enter: "cubic-out",
-    leave: "cubic-in",
+    enter: { duration: 0.3, ease: "back-out" },
+    leave: { duration: 0.18, ease: "cubic-in" },
+    slide: 40, // a panel or a row comes from this far
+    hud: { duration: 0.25, ease: "back-out" }, // the HUD drops from above at the take-off
   },
 };

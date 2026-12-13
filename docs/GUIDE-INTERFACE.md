@@ -30,7 +30,7 @@ just gallery          # puis la page « Interface » (/interface.html), lien dep
 La page dessine le HUD comme le moteur, sur une vue de jeu, avec la vraie police :
 portrait, paysage, petit téléphone, ordinateur, zone sûre simulée. Paramètres d'URL :
 `?device=landscape&ambiance=pale&paused` ; les menus de C13 : `?screen=title|go|pause|countdown|over|credits`
-(et `?at=1.5` pour figer un instant d'une transition). Le code de la maquette
+(et `?at=1.5` pour figer un instant d'une transition, `?future` pour les boutons à venir du titre). Le code de la maquette
 (`tools/gallery/ui-batch.js`, `drawHud` dans `tools/gallery/interface.js`) est le bon
 endroit pour maquetter un écran de C13 avant de l'écrire en C++.
 

@@ -24,9 +24,10 @@ test("colours are #RRGGBB, opacities in [0, 1], lengths positive numbers", () =>
   }
 });
 
-test("the menus' charter: colours, opacities, positive lengths, the engine's curves", () => {
+test("the menus' charter: colours, opacities, positive lengths, small tilts, the engine's curves", () => {
   for (const [path, value] of leaves(MENU_STYLE)) {
-    if (path.endsWith("ease") || ["enter", "leave"].includes(path.split(".").at(-1))) expect({ path, known: value in EASES }).toEqual({ path, known: true });
+    if (path.endsWith("ease")) expect({ path, known: value in EASES }).toEqual({ path, known: true });
+    else if (path.endsWith("tilt")) expect(Math.abs(value)).toBeLessThan(15); // degrees, a little
     else if (typeof value === "string" && value.startsWith("#")) expect({ path, value }).toEqual({ path, value: value.match(/^#[0-9A-F]{6}$/)?.[0] });
     else if (path.endsWith("opacity")) expect(value >= 0 && value <= 1).toBe(true);
     else if (typeof value === "number") expect({ path, positive: value > 0 }).toEqual({ path, positive: true });

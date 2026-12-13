@@ -2,35 +2,38 @@
 // its countdown, the end of the game, the credits. Drawn like the HUD
 // (interface.js, drawHud) in the same batch (ui-batch.js), from the two
 // charters: UI_STYLE (tools/ui/style.mjs) for what the HUD already has —
-// pills, the pause button's look, text — and MENU_STYLE
-// (tools/ui/menu-style.mjs) for what the menus add. `makeKit` holds the
-// bricks that C13 T2 takes out of hud.cpp (pill, panel, button, text
-// styles); each draw function is a screen class of T4 and T5 to be.
+// pills, the blue button's light, text — and MENU_STYLE
+// (tools/ui/menu-style.mjs) for what the menus add: the logo and titles,
+// the big square buttons, the top bar. `makeKit` holds the bricks that C13
+// T2 takes out of hud.cpp; each draw function is a screen class to be.
 import { ease } from "../ui/ease.mjs";
 import { MENU_STYLE } from "../ui/menu-style.mjs";
 import { UI_STYLE } from "../ui/style.mjs";
 import { rgba } from "./ui-batch.js";
 
 const S = UI_STYLE, M = MENU_STYLE;
-const ACCENT = S.score.multiplier.color;
+const DEG = Math.PI / 180;
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
 
 /** The layout scale of a screen (decision 6 of C12): short side / reference, clamped. */
 export const layoutScale = (w, h) => Math.min(S.scale.max, Math.max(S.scale.min, Math.min(w, h) / S.scale.reference));
 
 /**
  * How present an element is at `now` (s), entering at `enter`, leaving at
- * `leave` (or never): { alpha, dy }, dy the slide in points (× `side`: 1
- * from below, -1 from above). The transitions of MENU_STYLE.transition.
+ * `leave` (or never): { alpha, dy }. It pops in from `slide` points away
+ * (× `side`: 1 from below, -1 from above) with the enter curve, fading in
+ * quickly; it is thrown `slide` points away with the leave curve, and fades
+ * only if `fade`. The transitions of MENU_STYLE.transition.
  */
-export function presence(now, enter, leave = Infinity, side = 1, scale = 1) {
-  const T = M.transition, slide = T.slide * scale * side;
-  if (now < enter) return { alpha: 0, dy: slide };
+export function presence(now, enter, leave = Infinity, { side = 1, slide = M.transition.slide, fade = true } = {}) {
+  const T = M.transition, d = slide * side;
+  if (now < enter) return { alpha: 0, dy: d };
   if (now >= leave) {
-    const l = ease(T.leave, (now - leave) / T.duration);
-    return { alpha: 1 - l, dy: l * slide };
+    const l = ease(T.leave.ease, (now - leave) / T.leave.duration);
+    return { alpha: fade ? 1 - l : now - leave >= T.leave.duration ? 0 : 1, dy: l * d };
   }
-  const e = ease(T.enter, (now - enter) / T.duration);
-  return { alpha: e, dy: (1 - e) * slide };
+  const u = (now - enter) / T.enter.duration;
+  return { alpha: clamp01(u * 3), dy: (1 - ease(T.enter.ease, u)) * d };
 }
 export const SHOWN = { alpha: 1, dy: 0 };
 
@@ -39,20 +42,20 @@ export function makeKit(batch, font, { w, h, safe }) {
   const scale = layoutScale(w, h);
   const area = { left: safe.left, top: safe.top, right: w - safe.right, bottom: h - safe.bottom };
   const m = S.margin * scale;
-  const capHeight = font.data.metrics.capHeight;
+  const cap = font.data.metrics.capHeight;
   const c = (hex, opacity = 1) => rgba(hex, opacity);
 
   const kit = {
-    w, h, area, scale, m, wide: w > h,
+    w, h, area, scale, m, cap, wide: w > h, batch,
     centreX: (area.left + area.right) / 2,
     centreY: (area.top + area.bottom) / 2,
 
-    /** The charter's text style, faded by `alpha`. */
-    textStyle(color = S.text.color, alpha = 1) {
+    /** The charter's text style (UI_STYLE.text), faded by `alpha`; `outline`: [em, colour] instead of the charter's. */
+    textStyle(color = S.text.color, alpha = 1, outline = null) {
       const t = S.text;
       return {
         color: c(color, alpha),
-        outline: [t.outline.width, c(t.outline.color, alpha)],
+        outline: outline ? [outline[0], c(outline[1], alpha)] : [t.outline.width, c(t.outline.color, alpha)],
         shadow: [t.shadow.offset[0], t.shadow.offset[1], t.shadow.softness, c(t.shadow.color, t.shadow.opacity * alpha)],
       };
     },
@@ -60,15 +63,43 @@ export function makeKit(batch, font, { w, h, safe }) {
     /** `size` shrunk until `text` fits in `width` (C12: a text too long shrinks). */
     fit: (text, size, width, tabular = false) => size * Math.min(1, width / batch.measure(text, size, tabular)),
     /**
-     * Text whose capitals are centred on cy, aligned on x ("left", "centre",
-     * "right"): { color, alpha, tabular, align }. Returns its width.
+     * Text whose capitals are centred on cy, aligned on x ("left",
+     * "centre", "right"): { color, alpha, tabular, align, outline }.
+     * Returns its width.
      */
-    line(text, x, cy, size, { color, alpha = 1, tabular = false, align = "left" } = {}) {
-      if (alpha <= 0.001) return 0;
+    line(text, x, cy, size, { color, alpha = 1, tabular = false, align = "left", outline = null } = {}) {
       const width = batch.measure(text, size, tabular);
+      if (alpha <= 0.001) return width;
       const left = align === "centre" ? x - width / 2 : align === "right" ? x - width : x;
-      batch.text(text, left, cy + (capHeight * size) / 2, size, { ...kit.textStyle(color, alpha), tabular });
+      batch.text(text, left, cy + (cap * size) / 2, size, { ...kit.textStyle(color, alpha, outline), tabular });
       return width;
+    },
+
+    /**
+     * A title in the game's look (MENU_STYLE.title): parts [[text, size,
+     * gradient?]] on one baseline, starting at x, a dark copy under the
+     * letters (the relief), then the letters in their vertical gradient with
+     * a thick dark outline. Returns the width.
+     */
+    title(parts, x, baseline, alpha = 1, tabular = false) {
+      const T = M.title;
+      const outline = [T.outline.width, c(T.outline.color, alpha)];
+      const dark = c(T.outline.color, alpha);
+      if (alpha > 0.001)
+        for (const pass of ["relief", "letters"]) {
+          let pen = x;
+          for (const [text, size, gradient = T] of parts) {
+            if (pass === "relief") batch.text(text, pen, baseline + T.relief * size, size, { color: dark, outline, tabular });
+            else batch.text(text, pen, baseline, size, { color: c(gradient.top, alpha), bottom: c(gradient.bottom, alpha), outline, tabular });
+            pen += batch.measure(text, size, tabular);
+          }
+        }
+      return parts.reduce((sum, [text, size]) => sum + batch.measure(text, size, tabular), 0);
+    },
+    /** A one-part title centred on cx, its capitals centred on cy, tilted (MENU_STYLE.title.tilt). */
+    titleCentred(text, cx, cy, size, alpha = 1, { tilt = M.title.tilt, tabular = false } = {}) {
+      const width = batch.measure(text, size, tabular);
+      batch.rotated(tilt * DEG, cx, cy, () => kit.title([[text, size]], cx - width / 2, cy + (cap * size) / 2, alpha, tabular));
     },
 
     /** The HUD's pill: radius half its height, the night-blue gradient. */
@@ -88,30 +119,6 @@ export function makeKit(batch, font, { w, h, safe }) {
     veil(alpha = 1) {
       if (alpha > 0.001) batch.box(0, 0, w, h, { top: c(S.resume.dim.color, S.resume.dim.opacity * alpha) });
     },
-    /** A button's size, kind "primary" or "secondary". */
-    buttonSize: (kind) => ({ w: M.button[kind].width * scale, h: M.button[kind].height * scale }),
-    /**
-     * A button: the pause button's look (blue, light edge, sheen, dark
-     * outline, shadow), its label centred; held, it sinks and loses its
-     * shadow. Returns its rectangle (points) for the touches.
-     */
-    button(id, x, y, kind, label, { held = false, alpha = 1 } = {}) {
-      const b = M.button[kind], pa = S.pause;
-      const bw = b.width * scale, bh = b.height * scale;
-      const sink = held ? pa.shadow.offset * scale * M.button.held.sink : 0;
-      if (alpha > 0.001) {
-        batch.box(x, y + sink, bw, bh, {
-          top: c(pa.top, alpha), bottom: c(pa.bottom, alpha), radius: b.radius * scale,
-          border: [pa.border.width * scale, c(pa.border.color, alpha)],
-          outline: [pa.outline.width * scale, c(pa.outline.color, alpha)],
-          shadow: held ? undefined : [pa.shadow.offset * scale, pa.shadow.blur * scale, c(pa.shadow.color, pa.shadow.opacity * alpha)],
-          sheen: pa.sheen.opacity * alpha,
-        });
-        const size = kit.fit(label, b.size * scale, bw - 2 * b.radius * scale);
-        kit.line(label, x + bw / 2, y + sink + bh / 2, size, { align: "centre", alpha });
-      }
-      return { id, x, y, w: bw, h: bh, alpha };
-    },
     /** Our coin's icon (C12), faded. */
     coin(cx, cy, d, alpha = 1) {
       const i = S.coins.icon;
@@ -120,157 +127,301 @@ export function makeKit(batch, font, { w, h, safe }) {
         outline: [i.outline.width * scale, c(i.outline.color, alpha)],
       });
     },
+    /** An icon of the shader: { top, bottom, outline: [width, colour] }, faded. */
+    icon(name, cx, cy, size, { top, bottom = top, opacity = 1, outline = null }, alpha = 1, height = size) {
+      batch.icon(name, cx, cy, size, height, {
+        top: c(top, opacity * alpha), bottom: c(bottom, opacity * alpha),
+        outline: outline ? [outline[0], c(outline[1], alpha)] : undefined,
+      });
+    },
+    /**
+     * A box lit like the pause button (UI_STYLE.pause: gradient, light edge,
+     * sheen, dark outline, shadow) in `colors` ({ top, bottom, border });
+     * held, it sinks and loses its shadow. Returns how far it sank.
+     */
+    litBox(x, y, bw, bh, radius, colors, held, alpha) {
+      const pa = S.pause;
+      const sink = held ? pa.shadow.offset * scale * M.button.held.sink : 0;
+      if (alpha > 0.001)
+        batch.box(x, y + sink, bw, bh, {
+          top: c(colors.top, alpha), bottom: c(colors.bottom, alpha), radius,
+          border: [M.button.border * scale, c(colors.border, alpha)],
+          outline: [pa.outline.width * scale, c(pa.outline.color, alpha)],
+          shadow: held ? undefined : [pa.shadow.offset * scale, pa.shadow.blur * scale, c(pa.shadow.color, pa.shadow.opacity * alpha)],
+          sheen: pa.sheen.opacity * alpha,
+        });
+      return sink;
+    },
+    /** The size of a square button, `big` or not. */
+    squareSize: (big = false) => (big ? M.button.bigSize : M.button.size) * scale,
+    /** How far a square button's label hangs under it. */
+    labelHang: (big = false) => (big ? M.button.label.bigSize : M.button.label.size) * scale * cap * 0.6,
+    /**
+     * A big square button (MENU_STYLE.button), its top-left at (x, y): {
+     * color (a name of MENU_STYLE.button.colors), icon, label, big }. The
+     * icon is a dark silhouette, the label thick yellow letters across the
+     * bottom edge. Returns its rectangle (points) for the touches.
+     */
+    square(id, x, y, { color, icon, label, big = false }, { held = false, alpha = 1 } = {}) {
+      const B = M.button, size = kit.squareSize(big);
+      const sink = kit.litBox(x, y, size, size, size * B.radius, B.colors[color], held, alpha);
+      if (alpha > 0.001) {
+        kit.icon(icon, x + size / 2, y + sink + size * 0.44, size * B.icon.size, { top: B.icon.color, opacity: B.icon.opacity }, alpha);
+        const labelSize = kit.fit(label, (big ? B.label.bigSize : B.label.size) * scale, size + B.gap * scale * 0.85);
+        kit.line(label, x + size / 2, y + sink + size, labelSize, {
+          align: "centre", alpha, color: B.label.color, outline: [M.title.outline.width, M.title.outline.color],
+        });
+      }
+      return { id, x, y, w: size, h: size, alpha };
+    },
+    /**
+     * A row of square buttons centred on cx, their middles on cy: entries
+     * as `square` takes them, with an `id`. Returns their rectangles.
+     */
+    row(cx, cy, entries, look = SHOWN, held = null) {
+      const gap = M.button.gap * scale;
+      const sizes = entries.map((e) => kit.squareSize(e.big));
+      let x = cx - (sizes.reduce((a, b) => a + b, 0) + gap * (entries.length - 1)) / 2;
+      return entries.map((e, i) => {
+        const rect = kit.square(e.id, x, cy - sizes[i] / 2 + look.dy, e, { held: held === e.id, alpha: look.alpha });
+        x += sizes[i] + gap;
+        return rect;
+      });
+    },
+    /** The height a row takes, its labels included. */
+    rowHeight: (entries) => Math.max(...entries.map((e) => kit.squareSize(e.big) + kit.labelHang(e.big))),
   };
   return kit;
 }
 
-/** The game's name: « Grégoire2Tours », its « 2 » in the accent colour. */
-function logo(kit, cy, size, alpha) {
-  const text = M.logo.text, at = text.indexOf(M.logo.accent);
-  const parts = [[text.slice(0, at)], [M.logo.accent, ACCENT], [text.slice(at + M.logo.accent.length)]];
-  let x = kit.centreX - kit.measure(text, size) / 2;
-  for (const [part, color] of parts) x += kit.line(part, x, cy, size, { color, alpha });
+/* ------------------------------------------------------------------ the title screen */
+
+/** The logo's size for a width and a height (it shrinks to fit both), and its height at that size. */
+function logoFit(kit, size, width, height) {
+  const L = M.logo, A = L.accent;
+  const widthAt = (s) => Math.max(kit.measure(L.lines[0], s), kit.measure(A.text, s * A.scale) + kit.measure(L.lines[1].slice(A.text.length), s)) + L.shift * s;
+  const heightAt = (s) => s * (kit.cap * A.scale + L.lineGap + M.title.relief + 2 * M.title.outline.width);
+  const fitted = Math.min(size, size * (width / widthAt(size)), size * (height / heightAt(size)));
+  return { size: fitted, height: heightAt(fitted) };
 }
 
 /**
- * The title screen (C13 decision 6): the name at the top, « Jouer » big,
- * « Crédits » small (under « Jouer » in portrait, in the bottom right
- * corner in landscape). `look`: { logo, buttons } presences; `held`: the
- * held button's id.
+ * The logo: « Grégoire » then « 2Tours » shifted right, its « 2 » bigger in
+ * another gradient, tilted; its top at `top`, centred on cx.
  */
-export function drawTitle(kit, { logo: logoLook = SHOWN, buttons = SHOWN } = {}, held = null) {
-  const { area, m, scale } = kit;
-  const size = kit.fit(M.logo.text, M.logo.size * scale, area.right - area.left - 2 * m);
-  logo(kit, area.top + m + M.logo.top * scale + size * 0.4 + logoLook.dy, size, logoLook.alpha);
+function drawLogo(kit, cx, top, size, alpha) {
+  const L = M.logo, A = L.accent, rest = L.lines[1].slice(A.text.length);
+  const first = kit.measure(L.lines[0], size);
+  const second = kit.measure(A.text, size * A.scale) + kit.measure(rest, size);
+  const base1 = top + kit.cap * size * A.scale * 0.9, base2 = base1 + L.lineGap * size;
+  const midY = (base1 - kit.cap * size + base2) / 2;
+  kit.batch.rotated(M.title.tilt * DEG, cx, midY, () => {
+    kit.title([[L.lines[0], size]], cx - (first + L.shift * size) / 2, base1, alpha);
+    kit.title([[A.text, size * A.scale, A], [rest, size]], cx - (second - L.shift * size) / 2, base2, alpha);
+  });
+  return base2 + (M.title.relief + M.title.outline.width) * size;
+}
 
-  const play = kit.buttonSize("primary"), credits = kit.buttonSize("secondary"), gap = M.button.gap * scale;
+/** The ribbon under the logo: the biome of the next game. */
+function drawRibbon(kit, cx, top, text, alpha) {
+  const R = M.logo.ribbon, s = kit.scale;
+  const size = R.size * s, rh = R.height * s, rw = kit.measure(text, size) + 2 * R.padding * s;
+  kit.batch.rotated(M.title.tilt * DEG, cx, top + rh / 2, () => {
+    kit.icon("ribbon", cx, top + rh / 2, rw, { top: R.top, bottom: R.bottom, outline: [R.outline.width * s, R.outline.color] }, alpha, rh);
+    kit.line(text, cx, top + rh / 2, size, { align: "centre", alpha });
+  });
+  return top + rh;
+}
+
+/**
+ * The bar along the top (MENU_STYLE.topBar): a round settings button and
+ * the best score on the left, the coins with a green « + » on the right.
+ * Values of C14, mock-up only. Returns the touchable buttons.
+ */
+function drawTopBar(kit, { best, coins }, look, held) {
+  const B = M.topBar, s = kit.scale, a = look.alpha, area = kit.area;
+  const bh = B.height * s, y = area.top + kit.m + look.dy, cy = y + bh / 2, pad = B.padding * s, icon = B.icon * s;
   const out = [];
-  if (kit.wide) {
-    out.push(kit.button("play", kit.centreX - play.w / 2, area.bottom - m - play.h + buttons.dy, "primary", "Jouer",
-      { held: held === "play", alpha: buttons.alpha }));
-    out.push(kit.button("credits", area.right - m - credits.w, area.bottom - m - credits.h + buttons.dy, "secondary", "Crédits",
-      { held: held === "credits", alpha: buttons.alpha }));
-  } else {
-    const creditsY = area.bottom - m - credits.h - 2 * gap;
-    out.push(kit.button("play", kit.centreX - play.w / 2, creditsY - gap - play.h + buttons.dy, "primary", "Jouer",
-      { held: held === "play", alpha: buttons.alpha }));
-    out.push(kit.button("credits", kit.centreX - credits.w / 2, creditsY + buttons.dy, "secondary", "Crédits",
-      { held: held === "credits", alpha: buttons.alpha }));
-  }
+  // Settings: a round blue button, a white gear.
+  const x0 = area.left + kit.m, settingsHeld = held === "settings";
+  const sink = kit.litBox(x0, y, bh, bh, bh / 2, M.button.colors.blue, settingsHeld, a);
+  kit.icon("gear", x0 + bh / 2, cy + sink, icon, { top: "#FFFFFF", outline: [1.5 * s, S.pause.outline.color] }, a);
+  out.push({ id: "settings", x: x0, y, w: bh, h: bh, alpha: a });
+  // The best score: a trophy, the number; the numbers shrink if both pills do not fit (small phones).
+  const bestText = String(best), coinText = String(coins), plus = B.plus.size * s;
+  const fixed = bh + 2 * B.gap * s + 2 * (pad + icon + B.gap * s) + pad + B.gap * s + plus + (bh - plus) / 2;
+  const numbers = (k) => kit.measure(bestText, B.size * s * k, true) + kit.measure(coinText, B.size * s * k, true);
+  const size = B.size * s * Math.min(1, (area.right - area.left - 2 * kit.m - fixed) / numbers(1));
+  const bestW = pad + icon + B.gap * s + kit.measure(bestText, size, true) + pad;
+  const x1 = x0 + bh + B.gap * s;
+  kit.pill(x1, y, bestW, bh, a);
+  kit.icon("trophy", x1 + pad + icon / 2, cy, icon, { ...B.trophy, outline: [B.trophy.outline.width * s, B.trophy.outline.color] }, a);
+  kit.line(bestText, x1 + bestW - pad, cy, size, { align: "right", alpha: a, tabular: true });
+  // The coins: our coin, the number, a green « + » square at the end.
+  const coinsW = pad + icon + B.gap * s + kit.measure(coinText, size, true) + B.gap * s + plus + (bh - plus) / 2;
+  const x2 = area.right - kit.m - coinsW;
+  kit.pill(x2, y, coinsW, bh, a);
+  kit.coin(x2 + pad + icon / 2, cy, icon, a);
+  kit.line(coinText, x2 + pad + icon + B.gap * s, cy, size, { alpha: a, tabular: true });
+  const px = x2 + coinsW - (bh - plus) / 2 - plus, py = y + (bh - plus) / 2;
+  const plusSink = kit.litBox(px, py, plus, plus, B.plus.radius * s, M.button.colors.green, held === "plus", a);
+  kit.icon("plus", px + plus / 2, py + plus / 2 + plusSink, plus * 0.56, { top: "#FFFFFF", outline: [1.5 * s, S.pause.outline.color] }, a);
+  out.push({ id: "plus", x: px, y: py, w: plus, h: plus, alpha: a });
   return out;
 }
 
-/** A panel centred in the safe area, its title at the top: { x, y, w, h, inner (top of the content) }. */
-function panelFrame(kit, width, contentHeight, title, look) {
-  const { area, m, scale } = kit;
-  const pad = M.panel.padding * scale, titleSize = M.panel.title.size * scale;
-  const pw = Math.min(width, area.right - area.left - 2 * m);
-  const ph = pad + titleSize * 0.9 + M.button.gap * scale + contentHeight + pad;
-  const x = kit.centreX - pw / 2, y = kit.centreY - ph / 2 + look.dy;
-  kit.panel(x, y, pw, ph, look.alpha);
-  kit.line(title, kit.centreX, y + pad + titleSize * 0.4, kit.fit(title, titleSize, pw - 2 * pad), { align: "centre", alpha: look.alpha });
-  return { x, y, w: pw, h: ph, pad, inner: y + pad + titleSize * 0.9 + M.button.gap * scale };
-}
+/** The bottom row of the title screen: « Crédits » today; « Missions » (C14) and « Hangar » (C15) with `future`. */
+const titleRow = (future) => [
+  ...(future ? [{ id: "missions", color: "green", icon: "flag", label: "Missions" }, { id: "hangar", color: "blue", icon: "plane", label: "Hangar" }] : []),
+  { id: "credits", color: "violet", icon: "list", label: "Crédits" },
+];
 
-/** A column of buttons centred under `top`: [[id, kind, label]] → their rectangles. */
-function column(kit, top, entries, look, held) {
-  const gap = M.button.gap * kit.scale;
-  const out = [];
-  let y = top;
-  for (const [id, kind, label] of entries) {
-    const size = kit.buttonSize(kind);
-    out.push(kit.button(id, kit.centreX - size.w / 2, y, kind, label, { held: held === id, alpha: look.alpha }));
-    y += size.h + gap;
-  }
+/**
+ * The title screen: the top bar, the logo and its ribbon, « Touchez pour
+ * jouer » pulsing, the row of square buttons. In portrait a centred column;
+ * in landscape a column on the left, the plane on the right (the camera is
+ * shifted). `look`: { bar, logo, tap, row } presences; `values`: { best,
+ * coins }; `tap`: an extra scale on « Touchez pour jouer » (its press).
+ */
+export function drawTitle(kit, look, held, { values, future, now, biome, tap = 1 }) {
+  const { area, m, scale } = kit;
+  const cx = kit.wide ? area.left + (area.right - area.left) * 0.28 : kit.centreX;
+  const columnW = kit.wide ? (area.right - area.left) * 0.5 : area.right - area.left - 2 * m;
+  const out = drawTopBar(kit, values, look.bar ?? SHOWN, held);
+
+  // From the bottom: the row, then « Touchez pour jouer ».
+  const row = titleRow(future), rowH = kit.rowHeight(row), size = kit.squareSize();
+  const rowCy = area.bottom - m - (rowH - size) - size / 2;
+  out.push(...kit.row(cx, rowCy, row, look.row ?? SHOWN, held));
+  const T = M.tapToPlay, tl = look.tap ?? SHOWN;
+  const tapSize = kit.fit(T.text, T.size * scale, columnW) * (1 + T.pulse.amount * Math.sin((2 * Math.PI * now) / T.pulse.period)) * tap;
+  const tapCy = rowCy - size / 2 - T.gap * scale - (T.size * scale * kit.cap) / 2;
+  if (tl.alpha > 0.001)
+    kit.batch.rotated(T.tilt * DEG, cx, tapCy + tl.dy, () =>
+      kit.line(T.text, cx, tapCy + tl.dy, tapSize, { align: "centre", alpha: tl.alpha, outline: [M.title.outline.width, M.title.outline.color] }));
+
+  // From the top: the logo, as big as the room between the bar and the plane allows, then the ribbon.
+  const L = M.logo, ll = look.logo ?? SHOWN;
+  const top = area.top + m + M.topBar.height * scale + 18 * scale + ll.dy;
+  const ribbonH = (L.ribbon.height + 12) * scale;
+  const room = kit.wide ? tapCy - T.size * scale - top - ribbonH : (area.bottom - area.top) * 0.3;
+  const logo = logoFit(kit, (kit.wide ? L.landscapeSize : L.size) * scale, columnW * 0.94, room); // 0.94: the tilt widens it
+  const bottom = drawLogo(kit, cx, top, logo.size, ll.alpha);
+  drawRibbon(kit, cx, bottom + 10 * scale, biome, ll.alpha);
   return out;
 }
-const columnHeight = (kit, entries) =>
-  entries.reduce((sum, [, kind]) => sum + kit.buttonSize(kind).h, 0) + (entries.length - 1) * M.button.gap * kit.scale;
 
-/** The pause menu (C13 decision 7): the veil, a panel « Pause », « Reprendre » big, « Rejouer », « Menu ». */
+/* ------------------------------------------------------------------ pause, countdown */
+
+const PAUSE_ROW = [
+  { id: "resume", color: "green", icon: "play", label: "Reprendre", big: true },
+  { id: "replay", color: "blue", icon: "replay", label: "Rejouer" },
+  { id: "menu", color: "violet", icon: "home", label: "Menu" },
+];
+
+/**
+ * The pause menu (C13 decision 7): the veil, the title « Pause », a row of
+ * square buttons (« Reprendre » big), above the plane, which stays in sight
+ * under the veil.
+ */
 export function drawPause(kit, look = SHOWN, held = null, veil = look.alpha) {
+  const { area, scale } = kit, H = area.bottom - area.top;
   kit.veil(veil);
-  const entries = [["resume", "primary", "Reprendre"], ["replay", "secondary", "Rejouer"], ["menu", "secondary", "Menu"]];
-  const width = kit.buttonSize("primary").w + 2 * M.panel.padding * kit.scale;
-  const frame = panelFrame(kit, Math.max(width, M.panel.width * kit.scale * 0.8), columnHeight(kit, entries), "Pause", look);
-  return column(kit, frame.inner, entries, look, held);
+  const titleCy = area.top + (kit.wide ? kit.m + M.title.size * scale * 0.55 : H * 0.2);
+  kit.titleCentred("Pause", kit.centreX, titleCy + look.dy, M.title.size * scale, look.alpha);
+  const rowCy = area.top + H * (kit.wide ? 0.48 : 0.4);
+  return kit.row(kit.centreX, rowCy, PAUSE_ROW, look, held);
 }
 
 /**
  * The countdown after « Reprendre » (C13 decision 7): 3, 2, 1, « Go ! »,
- * each landing from a larger scale and fading at the end of its step. `t`:
- * seconds since it began. The veil lifts as it runs.
+ * each striking (landing from big with a small bounce) in the titles' look,
+ * then fading at the end of its step. `t`: seconds since it began. The veil
+ * lifts as it runs.
  */
 export function drawCountdown(kit, t) {
   const C = M.countdown, total = 4 * C.step;
   if (t < 0 || t >= total) return [];
   kit.veil(1 - ease("sine-in-out", t / total));
-  const k = Math.floor(t / C.step), u = t - k * C.step;
-  const go = k === 3;
+  const k = Math.floor(t / C.step), u = t - k * C.step, go = k === 3;
   const pop = C.pop.from + (1 - C.pop.from) * ease(C.pop.ease, u / C.pop.duration);
-  const fade = 1 - ease(C.fade.ease, (u - (C.step - C.fade.duration)) / C.fade.duration);
-  const alpha = Math.min(1, u / 0.06) * fade;
+  const alpha = clamp01(u / 0.04) * (1 - ease(C.fade.ease, (u - (C.step - C.fade.duration)) / C.fade.duration));
   const size = (go ? C.go.size : C.size) * kit.scale * pop;
-  kit.line(go ? C.go.text : String(3 - k), kit.centreX, kit.centreY, size, { align: "centre", alpha, tabular: !go, color: go ? ACCENT : undefined });
+  kit.titleCentred(go ? C.go.text : String(3 - k), kit.centreX, kit.centreY, size, alpha, { tabular: !go });
   return [];
 }
+
+/* ------------------------------------------------------------------ the end of the game */
 
 /** A distance for the end of the game: metres, kilometres from 10 km on. */
 const distanceText = (metres) =>
   metres < 10000 ? `${Math.round(metres)} m` : `${(metres / 1000).toFixed(1).replace(".", ",")} km`;
 
+const OVER_ROW = [
+  { id: "replay", color: "green", icon: "replay", label: "Rejouer", big: true },
+  { id: "menu", color: "violet", icon: "home", label: "Menu" },
+];
+
 /**
- * The end of the game (C13 decision 8): a panel with the score rolling up to
- * its value, the distance and the coins in a pill each, « Rejouer » big,
- * « Menu » small (side by side in landscape, where the height is short).
- * `t`: seconds since the panel began to arrive.
+ * The end of the game (C13 decision 8): the veil, the title, a narrow card
+ * with the score rolling up to its value, the distance and the coins, the
+ * row « Rejouer » (big) and « Menu ». Portrait: stacked; landscape: the
+ * card and the row side by side, above the plane. `t`: seconds since the
+ * screen began.
  */
 export function drawOver(kit, t, { score, distance, coins }, look = SHOWN, held = null) {
-  const { scale } = kit;
-  kit.veil(look.alpha);
-  const O = M.over, gap = M.button.gap * scale;
-  const roll = ease(O.roll.ease, (t - M.transition.duration - O.roll.delay) / O.roll.duration);
-  // When the roll ends, the score pulses once (the multiplier's bump of C12).
-  const bumpAt = M.transition.duration + O.roll.delay + O.roll.duration, bump = S.score.multiplier.bump;
-  const pulse = t > bumpAt && t < bumpAt + bump.duration ? 1 + bump.amount * Math.sin((Math.PI * (t - bumpAt)) / bump.duration) : 1;
-  const labelSize = M.label.size * scale, scoreSize = O.score.size * scale, statH = O.stat.height * scale;
-  const play = kit.buttonSize("primary"), menu = kit.buttonSize("secondary");
-  const buttonsH = kit.wide ? play.h : play.h + gap + menu.h;
-  const content = labelSize + gap * 0.5 + scoreSize * 0.75 + gap * 1.5 + statH + gap * 1.5 + buttonsH;
-  const width = kit.wide ? play.w + gap + menu.w + 2 * M.panel.padding * scale : M.panel.width * scale;
-  const frame = panelFrame(kit, width, content, "Partie terminée", look);
-  const a = look.alpha;
-  let y = frame.inner;
-  kit.line("Score", kit.centreX, y + labelSize * 0.4, labelSize, { align: "centre", alpha: a, color: M.label.color });
-  y += labelSize + gap * 0.5;
-  kit.line(String(Math.round(score * roll)), kit.centreX, y + scoreSize * 0.36, scoreSize * pulse, { align: "centre", alpha: a, tabular: true });
-  y += scoreSize * 0.75 + gap * 1.5;
+  const { area, scale } = kit, H = area.bottom - area.top, a = look.alpha;
+  const O = M.over, P = M.panel;
+  kit.veil(a);
+  const titleSize = kit.fit("Partie terminée", M.title.size * scale, area.right - area.left - 4 * kit.m);
+  const titleCy = area.top + (kit.wide ? kit.m + titleSize * 0.55 : H * 0.14);
+  kit.titleCentred("Partie terminée", kit.centreX, titleCy + look.dy, titleSize, a);
 
+  const roll = ease(O.roll.ease, (t - M.transition.enter.duration - O.roll.delay) / O.roll.duration);
+  const bumpAt = M.transition.enter.duration + O.roll.delay + O.roll.duration, bump = S.score.multiplier.bump;
+  const pulse = t > bumpAt && t < bumpAt + bump.duration ? 1 + bump.amount * Math.sin((Math.PI * (t - bumpAt)) / bump.duration) : 1;
+  const pad = P.padding * scale, gap = 8 * scale;
+  const labelSize = M.label.size * scale, scoreSize = O.score.size * scale, statH = O.stat.height * scale;
+  const cardW = P.width * scale, cardH = pad + labelSize + gap + scoreSize * 0.8 + gap * 2 + statH + pad;
+  const rowW = OVER_ROW.reduce((sum, e) => sum + kit.squareSize(e.big), 0) + M.button.gap * scale;
+  let cardX, cardY, rowCx, rowCy;
+  if (kit.wide) {
+    const between = 36 * scale, total = cardW + between + rowW;
+    cardX = kit.centreX - total / 2;
+    cardY = area.top + H * 0.47 - cardH / 2;
+    rowCx = cardX + cardW + between + rowW / 2;
+    rowCy = cardY + cardH / 2;
+  } else {
+    cardX = kit.centreX - cardW / 2;
+    cardY = titleCy + titleSize * 0.9;
+    rowCx = kit.centreX;
+    rowCy = cardY + cardH + 24 * scale + kit.squareSize(true) / 2;
+  }
+  cardY += look.dy;
+  kit.panel(cardX, cardY, cardW, cardH, a);
+  let y = cardY + pad;
+  kit.line("Score", cardX + cardW / 2, y + labelSize * 0.4, labelSize, { align: "centre", alpha: a, color: M.label.color });
+  y += labelSize + gap;
+  kit.title([[String(Math.round(score * roll)), scoreSize * pulse]], cardX + cardW / 2 - kit.measure(String(Math.round(score * roll)), scoreSize * pulse, true) / 2,
+    y + scoreSize * kit.cap * 0.9, a, true);
+  y += scoreSize * 0.8 + gap * 2;
   // Distance and coins: two pills side by side.
-  const statSize = O.stat.size * scale, icon = S.coins.icon.size * scale, pad = S.coins.padding * scale;
-  const pillW = (frame.w - 2 * frame.pad - gap) / 2;
-  const left = frame.x + frame.pad, right = left + pillW + gap;
+  const statSize = O.stat.size * scale, icon = S.coins.icon.size * scale * 0.9, spad = S.coins.padding * scale;
+  const pillW = (cardW - 2 * pad - gap) / 2, left = cardX + pad, right = left + pillW + gap;
   kit.pill(left, y, pillW, statH, a);
-  kit.line(distanceText(distance * roll), left + pillW / 2, y + statH / 2, kit.fit(distanceText(distance), statSize, pillW - 2 * pad), { align: "centre", alpha: a, tabular: true });
+  kit.line(distanceText(distance * roll), left + pillW / 2, y + statH / 2, kit.fit(distanceText(distance), statSize, pillW - 2 * spad, true),
+    { align: "centre", alpha: a, tabular: true });
   kit.pill(right, y, pillW, statH, a);
-  const coinText = `+${Math.round(coins * roll)}`;
   const coinW = icon + S.coins.gap * scale + kit.measure(`+${coins}`, statSize, true);
   kit.coin(right + pillW / 2 - coinW / 2 + icon / 2, y + statH / 2, icon, a);
-  kit.line(coinText, right + pillW / 2 + coinW / 2, y + statH / 2, statSize, { align: "right", alpha: a, tabular: true });
-  y += statH + gap * 1.5;
-
-  if (kit.wide) {
-    const x = kit.centreX - (play.w + gap + menu.w) / 2;
-    return [
-      kit.button("replay", x, y, "primary", "Rejouer", { held: held === "replay", alpha: a }),
-      kit.button("menu", x + play.w + gap, y + (play.h - menu.h) / 2, "secondary", "Menu", { held: held === "menu", alpha: a }),
-    ];
-  }
-  return column(kit, y, [["replay", "primary", "Rejouer"], ["menu", "secondary", "Menu"]], look, held);
+  kit.line(`+${Math.round(coins * roll)}`, right + pillW / 2 + coinW / 2, y + statH / 2, statSize, { align: "right", alpha: a, tabular: true });
+  return kit.row(rowCx, rowCy, OVER_ROW, look, held);
 }
 
+/* ------------------------------------------------------------------ the credits */
+
 /**
- * The credits' lines (C13 decision 9): [kind, text], kind "heading" (accent),
+ * The credits' lines (C13 decision 9): [kind, text], kind "heading",
  * "body" or "label". The font's credit as the guide writes it; the model's,
  * web/index.html's; the libraries the game links (cmake/Dependencies.cmake,
  * doctest left out: tests only). The version will come from CMake (T5).
@@ -299,42 +450,48 @@ export const CREDITS = (version) => [
 ];
 
 /**
- * The credits: a panel as tall as the safe area allows, the lines centred,
- * scrolling by `scroll` points when they do not fit (fading at the edges),
- * « Retour » at the bottom. Returns the buttons and the scroll's range.
+ * The credits: the title, a panel whose lines scroll by `scroll` points
+ * when they do not fit (fading at an edge with more beyond), « Retour » (a
+ * square button). Portrait: a centred column; landscape: a column on the
+ * left, the plane on the right. Returns the buttons and the scroll's range.
  */
 export function drawCredits(kit, lines, scroll, look = SHOWN, held = null) {
-  const { area, m, scale } = kit;
-  const back = kit.buttonSize("secondary"), gap = M.button.gap * scale;
-  const width = (kit.wide ? 1.3 : 1) * M.panel.width * scale;
-  const available = area.bottom - area.top - 2 * m;
-  const pad = M.panel.padding * scale, titleSize = M.panel.title.size * scale;
-  const listMax = available - (pad + titleSize * 0.9 + gap + gap + back.h + pad);
-  // The lines' heights, then the list's.
+  const { area, m, scale } = kit, a = look.alpha, P = M.panel;
+  const cx = kit.wide ? area.left + (area.right - area.left) * 0.3 : kit.centreX;
+  const back = { id: "back", color: "blue", icon: "back", label: "Retour" };
+  const size = kit.squareSize(), hang = kit.labelHang();
+  const titleSize = M.title.size * scale, titleCy = area.top + m + titleSize * 0.55;
+  kit.titleCentred("Crédits", cx, titleCy + look.dy, titleSize, a);
+
+  const panelW = Math.min(P.width * scale * (kit.wide ? 1.05 : 1.1), area.right - area.left - 2 * m);
+  const top = titleCy + titleSize * 0.75;
+  // Landscape: « Retour » beside the panel's bottom; portrait: under it.
+  const bottomLimit = kit.wide ? area.bottom - m : area.bottom - m - hang - size - 16 * scale;
+  const pad = P.padding * scale;
   const heights = lines.map(([kind], i) => {
-    const size = (kind === "heading" ? M.heading.size : kind === "label" ? M.label.size : M.body.size) * scale;
-    return size * M.body.lineHeight + (kind === "heading" && i > 0 ? M.heading.gap * scale : 0);
+    const s = (kind === "heading" ? M.heading.size : kind === "label" ? M.label.size : M.body.size) * scale;
+    return s * M.body.lineHeight + (kind === "heading" && i > 0 ? M.heading.gap * scale : 0);
   });
-  const total = heights.reduce((a, b) => a + b, 0);
-  const listH = Math.min(total, listMax);
+  const total = heights.reduce((x, y) => x + y, 0);
+  const listH = Math.min(total, bottomLimit - top - 2 * pad);
   const range = Math.max(0, total - listH);
   scroll = Math.min(range, Math.max(0, scroll));
-  const frame = panelFrame(kit, width, listH + gap + back.h, "Crédits", look);
-  const a = look.alpha, fade = M.credits.fade * scale;
-  const top = frame.inner, bottom = top + listH;
-  let y = top - scroll;
+  const px = cx - panelW / 2, py = top + look.dy;
+  kit.panel(px, py, panelW, listH + 2 * pad, a);
+  const fade = M.credits.fade * scale, listTop = py + pad, listBottom = listTop + listH;
+  let y = listTop - scroll;
   lines.forEach(([kind, text], i) => {
-    const size = (kind === "heading" ? M.heading.size : kind === "label" ? M.label.size : M.body.size) * scale;
-    const cy = y + heights[i] - (size * M.body.lineHeight) / 2;
+    const s = (kind === "heading" ? M.heading.size : kind === "label" ? M.label.size : M.body.size) * scale;
+    const cy = y + heights[i] - (s * M.body.lineHeight) / 2;
     y += heights[i];
-    // Fading out near an edge with more lines beyond it, gone outside the list.
-    const clamp01 = (v) => Math.max(0, Math.min(1, v));
-    const shown = clamp01((cy - top) / Math.max(Math.min(fade, scroll), 1e-3)) * clamp01((bottom - cy) / Math.max(Math.min(fade, range - scroll), 1e-3));
+    const shown = clamp01((cy - listTop) / Math.max(Math.min(fade, scroll), 1e-3)) *
+      clamp01((listBottom - cy) / Math.max(Math.min(fade, range - scroll), 1e-3));
     if (shown <= 0) return;
-    const color = kind === "heading" ? ACCENT : kind === "label" ? M.label.color : undefined;
-    const fitted = kit.fit(text, size, frame.w - 2 * frame.pad);
-    kit.line(text, kit.centreX, cy, fitted, { align: "centre", alpha: a * shown, color });
+    const color = kind === "heading" ? M.heading.color : kind === "label" ? M.label.color : undefined;
+    kit.line(text, cx, cy, kit.fit(text, s, panelW - 2 * pad), { align: "centre", alpha: a * shown, color });
   });
-  const button = kit.button("back", kit.centreX - back.w / 2, bottom + gap, "secondary", "Retour", { held: held === "back", alpha: a });
-  return { buttons: [button], range, list: { x: frame.x, y: top, w: frame.w, h: listH } };
+  const bx = kit.wide ? px + panelW + M.button.gap * scale : cx - size / 2;
+  const by = kit.wide ? py + listH + 2 * pad - size - hang : py + listH + 2 * pad + 16 * scale;
+  const button = kit.square("back", bx, by, back, { held: held === "back", alpha: a });
+  return { buttons: [button], range };
 }

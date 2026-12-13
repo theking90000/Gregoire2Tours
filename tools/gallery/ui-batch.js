@@ -1,14 +1,20 @@
 // The interface drawn as the engine will draw it (C12, decisions 4, 5, 7):
 // one batch of quads, one shader, one draw call per screen. Each quad says
-// what it is (kind): a glyph of the SDF atlas (fill, outline, shadow), a
-// rounded box (gradient, border, sheen, dark outline, shadow), a star or our
-// coin, all shapes computed by the fragment shader, without images. Text is
+// what it is (kind): a glyph of the SDF atlas (fill — flat or a vertical
+// gradient —, outline, shadow), a rounded box (gradient, border, sheen, dark
+// outline, shadow), a star, our coin, or an icon (C13: gear, trophy, plus,
+// flag, plane, list, play, replay, home, back, and the ribbon), all shapes
+// computed by the fragment shader, without images. Anything can be drawn
+// turned about a point (`rotated`, C13: the tilted logo): only the quads'
+// corners turn, their local coordinates do not. Text is
 // emitted twice, outlines and shadows then fills, so that a glyph's outline
 // never covers its neighbour's fill. Coordinates in points, y down, from the
 // screen's top left; colours sRGB, blended as they are (premultiplied).
 import * as THREE from "three";
 
-const KIND = { glyph: 0, box: 1, star: 2, coin: 3 };
+const KIND = { glyph: 0, box: 1, star: 2, coin: 3, icon: 4 };
+/** The icons of the shader (C13), by name: their number in the fragment shader. */
+export const ICONS = { gear: 0, trophy: 1, plus: 2, flag: 3, plane: 4, list: 5, play: 6, replay: 7, home: 8, back: 9, ribbon: 10 };
 const MAX_QUADS = 2048;
 
 /** [r, g, b, a] of "#RRGGBB" and an opacity. */
@@ -77,6 +83,64 @@ float roundBox(vec2 p, vec2 size, float r) {
   return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
 }
 // A five-pointed star pointing up (y up), outer radius r, k the depth of its hollows (Inigo Quilez's sdStar5: 0.5 a classic star).
+float triangle(vec2 p, float r) { // equilateral, pointing up (y up), Inigo Quilez's sdEquilateralTriangle
+  const float k = 1.7320508;
+  p.x = abs(p.x) - r;
+  p.y = p.y + r / k;
+  if (p.x + k * p.y > 0.0) p = vec2(p.x - k * p.y, -k * p.x - p.y) / 2.0;
+  p.x -= clamp(p.x, -2.0 * r, 0.0);
+  return -length(p) * sign(p.y);
+}
+float box(vec2 p, vec2 b) { return roundBox(p, b, 0.0); }
+// An icon (C13), q in [-1, 1] across its height, y up; the ribbon uses its own aspect (h: half size in points).
+float icon(int id, vec2 q, vec2 h) {
+  if (id == 0) { // gear: eight teeth, a hole
+    float a = atan(q.y, q.x);
+    float r = 0.74 + 0.2 * smoothstep(-0.25, 0.25, cos(8.0 * a));
+    return max((length(q) - r) * 0.8, -(length(q) - 0.3));
+  }
+  if (id == 1) { // trophy: a bowl, two handles, a stem, a base
+    float d = max(length(q - vec2(0.0, 0.42)) - 0.58, q.y - 0.8);
+    d = min(d, abs(length(vec2(abs(q.x) - 0.55, q.y - 0.42)) - 0.2) - 0.08);
+    d = min(d, box(q - vec2(0.0, -0.3), vec2(0.1, 0.3)));
+    return min(d, roundBox(q - vec2(0.0, -0.74), vec2(0.42, 0.14), 0.06));
+  }
+  if (id == 2) return min(roundBox(q, vec2(0.62, 0.19), 0.06), roundBox(q, vec2(0.19, 0.62), 0.06)); // plus
+  if (id == 3) // flag on its pole
+    return min(roundBox(q - vec2(-0.52, 0.0), vec2(0.08, 0.86), 0.04), roundBox(q - vec2(0.08, 0.4), vec2(0.56, 0.34), 0.06));
+  if (id == 4) { // plane seen from above, nose up: fuselage, swept wings, tail
+    float d = roundBox(q, vec2(0.13, 0.9), 0.13);
+    d = min(d, triangle(vec2(q.x, (q.y + 0.05) * 2.4), 0.9) / 2.4 - 0.02);
+    return min(d, triangle(vec2(q.x, (q.y + 0.66) * 2.6), 0.4) / 2.6 - 0.02);
+  }
+  if (id == 5) { // list: three lines and their dots
+    float d = 1e9;
+    for (int i = 0; i < 3; i++) {
+      float y = 0.55 - 0.55 * float(i);
+      d = min(d, roundBox(q - vec2(0.2, y), vec2(0.5, 0.11), 0.11));
+      d = min(d, length(q - vec2(-0.6, y)) - 0.14);
+    }
+    return d;
+  }
+  if (id == 6) return triangle(vec2(q.y, q.x - 0.12), 0.62) - 0.06; // play, pointing right
+  if (id == 7) { // replay: a ring open at the top right, its arrow
+    float ring = abs(length(q) - 0.56) - 0.15;
+    ring = max(ring, min(q.x, q.y + 0.1)); // open where x > 0 and y > -0.1
+    return min(ring, triangle(vec2(q.y - 0.56, q.x - 0.12), 0.32) - 0.02); // at the ring's top end, pointing right
+  }
+  if (id == 8) { // home: roof, walls, a door
+    float d = min(triangle(q - vec2(0.0, 0.32), 0.78) - 0.04, box(q - vec2(0.0, -0.32), vec2(0.5, 0.42)));
+    return max(d, -roundBox(q - vec2(0.0, -0.5), vec2(0.15, 0.26), 0.05));
+  }
+  if (id == 9) // back: an arrow to the left
+    return min(roundBox(q - vec2(0.2, 0.0), vec2(0.52, 0.15), 0.06), triangle(vec2(q.y, -(q.x + 0.3)), 0.5) - 0.04);
+  // ribbon: a band whose ends are cut in a V
+  vec2 p = q * h.y;
+  float n = h.y * 0.7;
+  float cut = n * (1.0 - abs(p.y) / h.y) - (h.x - abs(p.x));
+  return max(box(p, h), cut * 0.7) / h.y;
+}
+
 float star(vec2 p, float r, float k) {
   const vec2 k1 = vec2(0.809016994375, -0.587785252292);
   const vec2 k2 = vec2(-0.809016994375, -0.587785252292);
@@ -103,7 +167,9 @@ void main() {
       color = over(color, vC2.rgb, vC2.a * smoothstep(-vParams.w - aa * 0.5, vParams.w + aa * 0.5, s));
     }
     if (vC1.a > 0.0) color = over(color, vC1.rgb, vC1.a * clamp((d + outline) / aa + 0.5, 0.0, 1.0));
-    if (vC0.a > 0.0) color = over(color, vC0.rgb, vC0.a * clamp(d / aa + 0.5, 0.0, 1.0));
+    // The fill: flat, or a vertical gradient (C13) from vC0 to vC3 down the line's capitals (vExtra.z).
+    vec4 fill = vC3.a > 0.0 ? mix(vC0, vC3, clamp(vExtra.z, 0.0, 1.0)) : vC0;
+    if (fill.a > 0.0) color = over(color, fill.rgb, fill.a * clamp(d / aa + 0.5, 0.0, 1.0));
   } else if (vKind == 1) {
     // Box: radius, border width, shadow offset, shadow blur; extra: dark outline width, sheen.
     float aa = max(length(fwidth(vLocal)) * 0.7071, 1e-3);
@@ -133,6 +199,13 @@ void main() {
     vec4 face = mix(vC0, vC1, clamp(vLocal.y / (2.0 * vHalf.x) + 0.5, 0.0, 1.0));
     // One side of each branch a little darker: the star in relief, like the coin's.
     face.rgb *= 1.0 - 0.12 * step(0.0, vLocal.x * 0.3 + vLocal.y);
+    color = over(color, face.rgb, face.a * inside(d, aa));
+  } else if (vKind == 4) {
+    // Icon: id, outline width; colours top, bottom, outline. Distances in points.
+    float aa = max(length(fwidth(vLocal)) * 0.7071, 1e-3);
+    float d = icon(int(vParams.x + 0.5), vec2(vLocal.x, -vLocal.y) / vHalf.y, vHalf) * vHalf.y;
+    if (vC2.a > 0.0) color = over(color, vC2.rgb, vC2.a * inside(d - vParams.y, aa));
+    vec4 face = mix(vC0, vC1, clamp(vLocal.y / (2.0 * vHalf.y) + 0.5, 0.0, 1.0));
     color = over(color, face.rgb, face.a * inside(d, aa));
   } else {
     // Coin: outline width; colours rim, disc, groove, star, outline.
@@ -231,6 +304,18 @@ export class UiBatch {
     this.scene.add(this.mesh);
     this.camera = new THREE.OrthographicCamera(); // unused by the shader
     this.count = 0;
+    this.turn = null; // { cos, sin, cx, cy } while drawing turned
+  }
+
+  /** Draws what `draw()` adds turned by `angle` radians (clockwise on the screen, y down) about (cx, cy). */
+  rotated(angle, cx, cy, draw) {
+    const previous = this.turn;
+    this.turn = angle ? { cos: Math.cos(angle), sin: Math.sin(angle), cx, cy } : previous;
+    try {
+      return draw();
+    } finally {
+      this.turn = previous;
+    }
   }
 
   /** Starts a frame of `width` × `height` points, text in `font`. */
@@ -244,19 +329,25 @@ export class UiBatch {
     u.distanceRange.value = font.data.atlas.distanceRange;
   }
 
-  /** A quad from (x0, y0) to (x1, y1); local coordinates at its corners; the rest per quad. */
-  quad(kind, [x0, y0, x1, y1], [l0, m0, l1, m1], half, params, extra, colors) {
+  /**
+   * A quad from (x0, y0) to (x1, y1); local coordinates at its corners; the
+   * rest per quad, but extra[2], which runs from `ramp[0]` at the top to
+   * `ramp[1]` at the bottom (a glyph's gradient).
+   */
+  quad(kind, [x0, y0, x1, y1], [l0, m0, l1, m1], half, params, extra, colors, ramp = null) {
     if (this.count >= MAX_QUADS) return;
     const v = this.count * 4;
-    const a = this.arrays;
+    const a = this.arrays, t = this.turn;
     const corners = [[x0, y0, l0, m0], [x1, y0, l1, m0], [x0, y1, l0, m1], [x1, y1, l1, m1]];
     corners.forEach(([x, y, l, m], i) => {
-      a.aPos.set([x, y], (v + i) * 2);
+      const at = t ? [t.cx + (x - t.cx) * t.cos - (y - t.cy) * t.sin, t.cy + (x - t.cx) * t.sin + (y - t.cy) * t.cos] : [x, y];
+      a.aPos.set(at, (v + i) * 2);
       a.aLocal.set([l, m], (v + i) * 2);
       a.aKind[v + i] = kind;
       a.aHalf.set(half, (v + i) * 2);
       a.aParams.set(params, (v + i) * 4);
       a.aExtra.set(extra, (v + i) * 4);
+      if (ramp) a.aExtra[(v + i) * 4 + 2] = i < 2 ? ramp[0] : ramp[1];
       for (let c = 0; c < 5; c++) a[`aC${c}`].set(colors[c] ?? CLEAR, (v + i) * 4);
     });
     this.count++;
@@ -289,11 +380,22 @@ export class UiBatch {
   }
 
   /**
-   * A line of text, its pen starting at x on the baseline y, em size `size`:
-   * { color, outline: [em, colour], shadow: [dx em, dy em, softness em, colour],
-   * tabular }. Returns its width.
+   * An icon of ICONS centred on (cx, cy), `w` × `h` (square but for the
+   * ribbon): { top, bottom, outline: [width, colour] }.
    */
-  text(text, x, y, size, { color, outline = [0, CLEAR], shadow = [0, 0, 0, CLEAR], tabular = false }) {
+  icon(name, cx, cy, w, h, { top, bottom = top, outline }) {
+    const g = (outline?.[0] ?? 0) + 2, hw = w / 2 + g, hh = h / 2 + g;
+    this.quad(KIND.icon, [cx - hw, cy - hh, cx + hw, cy + hh], [-hw, -hh, hw, hh], [w / 2, h / 2], [ICONS[name], outline?.[0] ?? 0, 0, 0],
+      [0, 0, 0, 0], [top, bottom, outline?.[1]]);
+  }
+
+  /**
+   * A line of text, its pen starting at x on the baseline y, em size `size`:
+   * { color, bottom (the fill's colour at the bottom of the capitals: a
+   * vertical gradient), outline: [em, colour], shadow: [dx em, dy em,
+   * softness em, colour], tabular }. Returns its width.
+   */
+  text(text, x, y, size, { color, bottom = null, outline = [0, CLEAR], shadow = [0, 0, 0, CLEAR], tabular = false }) {
     const font = this.font, atlas = font.data.atlas;
     const { glyphs, width } = font.layout(text, size, tabular);
     const texels = atlas.size; // atlas texels per em
@@ -302,11 +404,14 @@ export class UiBatch {
       for (const { glyph, x: pen } of glyphs) {
         if (!glyph.planeBounds) continue;
         const p = glyph.planeBounds, a = glyph.atlasBounds;
+        // The gradient runs over the capitals: 0 at the cap height, 1 on the baseline.
+        const cap = font.data.metrics.capHeight;
+        const ramp = bottom ? [(cap - p.top) / cap, (cap - p.bottom) / cap] : null;
         this.quad(KIND.glyph,
           [x + pen + p.left * size, y - p.top * size, x + pen + p.right * size, y - p.bottom * size],
           [a.left / atlas.width, a.top / atlas.height, a.right / atlas.width, a.bottom / atlas.height],
           [0, 0], params, [0, 0, 0, 0],
-          pass === 0 ? [CLEAR, outline[1], shadow[3]] : [color, CLEAR, CLEAR]);
+          pass === 0 ? [CLEAR, outline[1], shadow[3]] : [color, CLEAR, CLEAR, bottom ?? CLEAR], ramp);
       }
     return width;
   }

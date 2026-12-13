@@ -60,18 +60,20 @@ const state = {
   device: "portrait", ambiance: "cimes-original",
   score: 48210, multiplier: 3, coins: 127, safe: true, slots: true,
   ...JSON.parse(localStorage.getItem(STATE_KEY) ?? "{}"),
-  roll: false, paused: false, loop: true,
+  roll: false, paused: false, loop: true, future: false, tapping: false,
   screen: "title", from: "", t0: 0, scroll: 0, scrolled: false,
 };
 // A link to a view: ?device=landscape&ambiance=pale&paused
 const query = new URLSearchParams(window.location.search);
 for (const key of ["device", "ambiance", "screen"]) if (query.has(key)) state[key] = query.get(key);
+// ?future: the title's buttons to come (Missions, Hangar) shown.
+if (query.has("future")) state.future = true;
 // ?at=1.2: the screen's timeline held at 1.2 s (a still of a transition).
 const frozenAt = query.has("at") ? Number(query.get("at")) : null;
 if (query.has("paused")) Object.assign(state, { paused: true, screen: query.get("screen") ?? "hud" });
 const save = () => {
-  const { device, ambiance, safe, slots, screen, loop } = state;
-  localStorage.setItem(STATE_KEY, JSON.stringify({ device, ambiance, safe, slots, screen, loop }));
+  const { device, ambiance, safe, slots, screen, loop, future } = state;
+  localStorage.setItem(STATE_KEY, JSON.stringify({ device, ambiance, safe, slots, screen, loop, future }));
 };
 const anim = { coin: -1, bump: -1 }; // when the last coin, the last multiplier change happened (s)
 
@@ -201,25 +203,32 @@ function drawHud(batch, font, { w, h, safe }, now, values = state, look = SHOWN)
  * (`TakingOff`) and of the cameras.
  */
 const GO = {
-  idle: 0.8, // the title shown before the mock-up's finger presses « Jouer » (s)
-  press: 0.15, // « Jouer » held, then released: everything starts at the release
-  takeoff: 1.5, // the take-off phase (decision 2): the player flies when it ends
-  liftOff: 0.85, // when the wheels leave the runway, within the take-off
-  pitch: 10, // the nose up while it lifts off (degrees), back to level at the end
+  idle: 1.0, // the title shown before the mock-up's finger taps the screen (s)
+  press: 0.12, // the finger down: everything starts when it lifts
+  takeoff: 1.15, // the take-off phase (decisions 2, 15): the player flies when it ends
+  liftOff: 0.5, // the wheels leave the runway
+  climb: { duration: 0.65, ease: "sine-in-out" }, // from the lift-off up to the riding height
+  pitch: { angle: 14, from: 0.3, ease: "sine-out" }, // the nose comes up from 0.3 s, back to level as the climb ends (degrees)
   speed: 150, // m/s at the end of the take-off: FlightSettings::start_speed; from 0 on the runway
-  camera: { duration: 1.3, ease: "sine-in-out" }, // presentation → race camera, from the release
-  hud: 1.0, // the HUD arrives this long after the release, as the plane climbs
-  rest: 2.5, // flight shown after the take-off before the loop starts again
+  // Presentation → race camera from the lift of the finger, in place as the wheels leave.
+  // lag: the race camera follows the plane's height that late (s); follow: and only that share of the
+  // way down to the runway, the rest at the flight's height.
+  camera: { duration: 0.55, ease: "sine-in-out", lag: 0.15, follow: 0.5 },
+  hud: 0.5, // the HUD drops in this long after the release: at the lift-off, when the player gets the plane
+  rest: 1.8, // flight shown after the take-off before the loop starts again
   pauseIdle: 0.8, // the pause menu shown before the finger presses « Reprendre »
-  flight: 2.0, // flight shown after « Go ! » before the loop
+  flight: 1.8, // flight shown after « Go ! » before the loop
 };
+/** The title screen's top bar: the saved best score and coins of C14 (mock-up values). */
+const SAMPLE = { best: 12480, coins: 2350 };
+const BIOME = "Les cimes"; // the ribbon under the logo: the biome of the next game
 
 /**
  * A stand-in for the runway of the peaks (C13 T3 models it): a grey block
- * on a summit under the middle lane, its top a little under the flight
- * floor, so that the take-off climbs to the riding height.
+ * on a summit under the middle lane, its top well under the flight floor
+ * (decision 14), so that the plane climbs clearly to its riding height.
  */
-const RUNWAY = { top: -12, from: -1080, to: -560, width: 60, start: -980 };
+const RUNWAY = { top: -30, from: -1080, to: -560, width: 60, start: -980 };
 const WHEELS = 8; // the plane's centre over its wheels (riding at 18 m: wheels about 10 m up)
 
 const renderer = new THREE.WebGLRenderer({ canvas: $("#view"), antialias: true });
@@ -327,18 +336,20 @@ async function applyAmbiance(name) {
 
 /**
  * The plane during the take-off, `u` seconds after the release (before:
- * waiting at the runway's start): it speeds up from 0 to GO.speed, lifts
- * off at GO.liftOff, climbs to its riding height by the end, nose up then
- * level. { z, y (its centre), pitch (radians, nose up) }.
+ * waiting at the runway's start): it speeds up hard from 0 to GO.speed,
+ * noses up, lifts off at GO.liftOff, climbs to its riding height, levels
+ * off. { x, z, y (its centre), pitch (radians, nose up) }.
  */
 function takeoff(u) {
-  const T = GO.takeoff, v = GO.speed, k = Math.max(0, u);
+  const T = GO.takeoff, v = GO.speed, k = Math.max(0, u), P = GO.pitch, C = GO.climb;
   const z = RUNWAY.start + (k < T ? (v * k * k) / (2 * T) : (v * T) / 2 + v * (k - T));
   const parked = RUNWAY.top + WHEELS;
-  const climb = ease("sine-in-out", (k - GO.liftOff) / (T - GO.liftOff));
-  const lift = Math.min(1, Math.max(0, (k - GO.liftOff + 0.15) / (T - GO.liftOff + 0.15)));
-  return { x: laneX(LANES, 1), z, y: parked + (LANES.groundHeight - parked) * climb, pitch: (GO.pitch * Math.PI / 180) * Math.sin(Math.PI * lift) };
+  const climb = ease(C.ease, (k - GO.liftOff) / C.duration);
+  const up = ease(P.ease, (k - P.from) / (GO.liftOff - P.from));
+  const level = ease("sine-in-out", (k - GO.liftOff - C.duration * 0.45) / (C.duration * 0.75));
+  return { x: laneX(LANES, 1), z, y: parked + (LANES.groundHeight - parked) * climb, pitch: P.angle * DEG * up * (1 - level) };
 }
+const DEG = Math.PI / 180;
 
 /** The plane in flight at z, on its riding height. */
 const flying = (z) => ({ x: laneX(LANES, 1), z, y: LANES.groundHeight, pitch: 0 });
@@ -346,29 +357,38 @@ const flying = (z) => ({ x: laneX(LANES, 1), z, y: LANES.groundHeight, pitch: 0 
 /*
  * Cameras as rigs around the plane: seen from `angle` (radians about the
  * vertical, 0 in front of it, π behind), `distance` away along the ground,
- * `up` over its centre, looking at `look` (an offset from its centre). A
- * glide between two rigs turns around the plane instead of crossing it.
+ * `up` over its centre, looking at `look` (an offset from its centre), the
+ * picture shifted right by `shift` (a share of its width). A glide between
+ * two rigs turns around the plane instead of crossing it.
  */
 
 /**
  * The camera of the title screen (C13 decision 5): in front of the plane, a
  * three-quarter view, swinging very slowly from side to side (now: the
- * page's clock, so it never jumps).
+ * page's clock, so it never jumps). In landscape the plane sits right of
+ * the menu's column.
  */
 function presentationRig(aspect, now) {
   const portrait = aspect < 1;
   return {
-    angle: ((35 + 18 * Math.sin((2 * Math.PI * now) / 40)) * Math.PI) / 180,
-    distance: portrait ? 92 : 72, up: portrait ? 10 : 9,
-    look: [0, 2, -4], fov: portrait ? 64 : 50,
+    angle: (35 + 18 * Math.sin((2 * Math.PI * now) / 40)) * DEG,
+    distance: portrait ? 92 : 78, up: portrait ? 10 : 9,
+    look: [0, 2, -4], fov: portrait ? 64 : 50, shift: portrait ? 0 : 0.2,
   };
 }
 
-/** Behind the plane and a little above, as the game's camera (cimes.js); wider in portrait. */
-function raceRig(aspect) {
+/**
+ * Behind the plane and a little above, as the game's camera (cimes.js);
+ * wider in portrait. `lag`: how far the camera's height is under the
+ * plane's (it follows a climb late, so the climb shows).
+ */
+function raceRig(aspect, lag = 0) {
   const portrait = aspect < 1;
   // Looking over the plane, which sits low on the screen as in the game.
-  return { angle: Math.PI, distance: portrait ? 170 : 120, up: portrait ? 40 : 30, look: [0, portrait ? 36 : 18, 160], fov: portrait ? 64 : 50 };
+  return {
+    angle: Math.PI, distance: portrait ? 170 : 120, up: (portrait ? 40 : 30) - lag,
+    look: [0, (portrait ? 36 : 18) - lag, 160], fov: portrait ? 64 : 50, shift: 0,
+  };
 }
 
 /** Puts the camera on a rig around the plane at `at`, or between two (`blend` from 0, a, to 1, b). */
@@ -381,13 +401,16 @@ function setCamera(at, aspect, a, b = a, blend = 0) {
   // The aim leaves the plane late (blend⁴): the plane stays in sight while the camera turns.
   const aim = (x, y) => x + (y - x) * blend ** 4;
   camera.lookAt(at.x + aim(a.look[0], b.look[0]), at.y + aim(a.look[1], b.look[1]), at.z + aim(a.look[2], b.look[2]));
+  const shift = mix(a.shift, b.shift);
+  if (shift) camera.setViewOffset(1000 * aspect, 1000, -shift * 1000 * aspect, 0, 1000 * aspect, 1000);
+  else camera.clearViewOffset();
   camera.updateProjectionMatrix();
 }
 
 /* ------------------------------------------------------------------ the screens' flow (C13) */
 
 const SCREENS = {
-  hud: "HUD (C12)", title: "Titre", go: "« Jouer » : départ", pause: "Pause",
+  hud: "HUD (C12)", title: "Titre", go: "Départ « go »", pause: "Pause",
   countdown: "Reprise : 3-2-1", over: "Fin de partie", credits: "Crédits",
 };
 /** The screen each one comes from when picked in the panel (the transition shown). */
@@ -395,31 +418,35 @@ const DEFAULT_FROM = { go: "title", countdown: "pause" };
 const VERSION = "0.16.0"; // an example: CMake will give the game's (C13 T5)
 const NOTES = {
   hud: "Le HUD de C12. Son bouton pause ouvre le menu pause de C13 ; « Pause simple (C12) » montre l'ancienne pause.",
-  title: "L'avion attend au début de la piste : un bloc gris tient lieu de piste en attendant le modèle des cimes (T3). " +
-    "Caméra de présentation de trois quarts avant, qui oscille lentement de part et d'autre (±18° en 40 s). " +
-    "Le nom arrive d'en haut, les boutons d'en bas (0,25 s, cubic-out). Espace ou Entrée = « Jouer ».",
-  go: "« Jouer » tenu 0,15 s puis relâché ; au relâché : le titre et les boutons partent (0,25 s, cubic-in), la caméra glisse " +
-    "de la présentation à la caméra de course (1,3 s, sine-in-out), l'avion décolle en 1,5 s (de 0 à 150 m/s, roues en l'air " +
-    "à 0,85 s, montée sine-in-out jusqu'à sa hauteur de vol, nez levé de 10° puis à plat), le HUD descend du haut à +1,0 s. " +
-    "Après « Rejouer » (pause ou fin de partie), on repart directement de la piste, sans le titre : le changement de monde " +
-    "se fait sous le voile, qui se lève.",
-  pause: "Voile, panneau « Pause » et ses boutons (arrivée 0,25 s, cubic-out, depuis le bas) ; le HUD reste sous le voile. " +
-    "Espace ou Entrée = « Reprendre » ; Échap ou P aussi.",
-  countdown: "« Reprendre » tenu puis relâché : le panneau part (0,25 s, le voile reste), puis 3, 2, 1, « Go ! » (0,375 s " +
-    "chacun, 1,5 s en tout ; chaque chiffre arrive de ×1,7 en back-out et s'efface en quad-in), le voile se lève pendant le " +
-    "décompte ; la partie repart au « Go ! ».",
-  over: "Après l'animation du crash (C18) : le HUD s'efface, le panneau arrive, le score et les pièces défilent depuis 0 " +
-    "(1 s, cubic-out) puis le score pulse. « Rejouer » et « Menu » côte à côte en paysage (hauteur courte). " +
-    "Espace ou Entrée = « Rejouer ».",
-  credits: "Le titre part, le panneau arrive. La liste défile si elle ne tient pas (seule ici, puis à la molette ou au doigt), " +
-    "s'effaçant sur ses bords. Version d'exemple 0.16.0 (CMake la donnera). Échap, Espace ou Entrée = « Retour ».",
+  title: "Toucher n'importe où hors des boutons lance la partie (Espace ou Entrée aussi). La barre du haut (réglages, " +
+    "meilleur score, pièces et « + ») et les boutons « Missions », « Hangar » sont des maquettes : ils viendront avec " +
+    "C14, C15, C17. L'avion attend au début de la piste (bloc gris provisoire, 30 m sous le plancher de vol ; la vraie " +
+    "piste en T3). Caméra de présentation de trois quarts avant, qui oscille lentement ; en paysage, l'avion à droite " +
+    "du menu.",
+  go: "Le doigt touche (0,12 s, « Touchez pour jouer » grossit) puis se lève : tout part en 0,18 s (cubic-in, jeté hors " +
+    "de l'écran) ; l'avion accélère de 0 à 150 m/s, lève le nez dès 0,3 s, quitte la piste à 0,5 s, monte de 40 m en " +
+    "0,65 s (sine-in-out) et se remet à plat : 1,15 s en tout. La caméra passe de la présentation à la course en " +
+    "0,55 s (sine-in-out, en tournant autour de l'avion), en place au décollage, puis suit la montée avec 0,15 s de " +
+    "retard ; le HUD tombe du haut au décollage (0,25 s, back-out). Après « Rejouer » (pause, fin de partie), on " +
+    "repart de la piste sans le titre, le monde suivant apparaît sous le voile.",
+  pause: "Voile, titre « Pause », rangée de boutons carrés (« Reprendre » en grand) au-dessus de l'avion, qui reste " +
+    "visible ; arrivée en 0,3 s (back-out). Espace ou Entrée = « Reprendre » ; Échap ou P aussi.",
+  countdown: "« Reprendre » tenu puis relâché : le menu part (0,18 s, le voile reste), puis 3, 2, 1, « Go ! » (0,375 s " +
+    "chacun, 1,5 s en tout ; chaque chiffre frappe : il arrive de ×2,2 en 0,16 s avec un petit rebond, back-out, et " +
+    "s'efface en 0,1 s) ; le voile se lève pendant le décompte ; la partie repart au « Go ! ».",
+  over: "Après l'animation du crash (C18) : le HUD s'efface, le titre et la carte arrivent, le score et les pièces défilent " +
+    "depuis 0 (0,9 s, cubic-out) puis le score pulse. En paysage, la carte et les boutons côte à côte au-dessus de " +
+    "l'avion. Espace ou Entrée = « Rejouer ».",
+  credits: "Le titre part, les crédits arrivent ; en paysage, à gauche, l'avion à droite. La liste défile si elle ne tient " +
+    "pas (seule, puis à la molette ou au doigt), s'effaçant sur ses bords. Version d'exemple 0.16.0 (CMake la donnera). " +
+    "Échap, Espace ou Entrée = « Retour ».",
 };
 const clock = () => performance.now() / 1000;
 let taken = 0; // coins taken since the screen began (the flight after « Go ! »)
 
 /** Starts a screen, coming from another (`from`), `skip` seconds into its timeline. */
 function start(screen, from = DEFAULT_FROM[screen] ?? "", skip = 0) {
-  Object.assign(state, { screen, from, t0: clock() - skip, scroll: 0, scrolled: false, held: null });
+  Object.assign(state, { screen, from, t0: clock() - skip, scroll: 0, scrolled: false, held: null, tapping: false });
   taken = 0;
   if (screen !== "hud") setPaused(false);
   save();
@@ -427,7 +454,11 @@ function start(screen, from = DEFAULT_FROM[screen] ?? "", skip = 0) {
   $("#notes").textContent = NOTES[screen] ?? "";
 }
 
-/** What a button of the mock-ups does, released on it: the flow that C13 T2 writes as a state machine. */
+/**
+ * What a touch of the mock-ups does — a button released on it, or « play »
+ * for a tap anywhere else on the title screen: the flow that C13 T2 writes
+ * as a state machine. The buttons of C14, C15, C17 do nothing yet.
+ */
 function act(id) {
   const s = state.screen;
   if (s === "title" && id === "play") start("go", "title", GO.idle + GO.press);
@@ -449,10 +480,19 @@ const overValues = () => ({ score: state.score, distance: state.score / (0.1 * M
  */
 function compose(now) {
   const t = now - state.t0, s = state.screen, from = state.from;
-  const T = MENU_STYLE.transition.duration;
+  const leave = MENU_STYLE.transition.leave.duration;
   const held = state.held && state.heldOver ? state.held : null;
-  const leaving = (at, side, kit) => presence(t, -10, at, side, kit.scale);
-  const entering = (at, side, kit) => presence(t, at, Infinity, side, kit.scale);
+  // Presences in points of this screen: `slide` in reference points; a leave without `fade` is thrown off.
+  const look = (kit, enter, leaveAt, side = 1, slide = MENU_STYLE.transition.slide, fade = true) =>
+    presence(t, enter, leaveAt, { side, slide: slide * kit.scale, fade });
+  const leaving = (kit, at, side = 1, slide, fade) => look(kit, -10, at, side, slide, fade);
+  const entering = (kit, at, side = 1, slide) => look(kit, at, Infinity, side, slide);
+  // The HUD drops in from above (MENU_STYLE.transition.hud).
+  const hudFrom = (at) => (scale) => {
+    const H = MENU_STYLE.transition.hud, u = (t - at) / H.duration;
+    return u < 0 ? { alpha: 0, dy: 0 } : { alpha: Math.min(1, u * 3), dy: -(1 - ease(H.ease, u)) * 70 * scale };
+  };
+  const titleOptions = (tap = 1) => ({ values: SAMPLE, future: state.future, now, biome: BIOME, tap });
   const view = {
     pose: flying(0),
     rig: (aspect) => [raceRig(aspect)],
@@ -462,9 +502,9 @@ function compose(now) {
   };
   // A menu leaving as the screen begins (the transition from `from`).
   const previous = (kit) => {
-    if (from === "pause") drawPause(kit, leaving(0, 1, kit));
-    else if (from === "over") drawOver(kit, 99, overValues(), leaving(0, 1, kit));
-    else if (from === "credits") drawCredits(kit, CREDITS(VERSION), 0, leaving(0, 1, kit));
+    if (from === "pause") drawPause(kit, leaving(kit, 0));
+    else if (from === "over") drawOver(kit, 99, overValues(), leaving(kit, 0));
+    else if (from === "credits") drawCredits(kit, CREDITS(VERSION), 0, leaving(kit, 0));
   };
 
   if (s === "title" || s === "credits") {
@@ -474,37 +514,46 @@ function compose(now) {
     if (s === "title")
       view.draw = (kit) => {
         previous(kit);
-        return drawTitle(kit, { logo: entering(0.05, -1, kit), buttons: entering(0.1, 1, kit) }, held);
+        const looks = { bar: entering(kit, 0, -1), logo: entering(kit, 0.05, -1, 80), tap: entering(kit, 0.15), row: entering(kit, 0.1, 1, 80) };
+        return drawTitle(kit, looks, held, titleOptions(state.tapping ? 1.12 : 1));
       };
     else
       view.draw = (kit) => {
-        drawTitle(kit, { logo: leaving(0, -1, kit), buttons: leaving(0, 1, kit) });
+        drawTitle(kit, { bar: leaving(kit, 0, -1), logo: leaving(kit, 0, -1), tap: leaving(kit, 0), row: leaving(kit, 0) }, null, titleOptions());
         if (!state.scrolled) state.scroll = Math.max(0, (t - 1.5) * 22); // slowly, until the end
-        const credits = drawCredits(kit, CREDITS(VERSION), state.scroll, entering(0.1, 1, kit), held);
+        const credits = drawCredits(kit, CREDITS(VERSION), state.scroll, entering(kit, 0.1), held);
         state.scroll = Math.min(credits.range, Math.max(0, state.scroll));
         return credits.buttons;
       };
   } else if (s === "go") {
-    // From the title: the finger on « Jouer », the release; after « Rejouer »: the menu leaves first.
-    const release = from === "title" ? GO.idle + GO.press : GO.press + T;
+    // From the title: the finger's tap, the release; after « Rejouer »: the menu leaves first.
+    const release = from === "title" ? GO.idle + GO.press : GO.press + leave;
     const u = t - release;
     view.pose = takeoff(u);
-    if (from === "title")
-      view.rig = (aspect) => [presentationRig(aspect, now), raceRig(aspect), ease(GO.camera.ease, u / GO.camera.duration)];
+    // The race camera's height: half-way between the plane's (a little late) and the flight's, so
+    // the plane rolls low on the screen and climbs into its place.
+    const late = takeoff(u - GO.camera.lag).y;
+    const lag = view.pose.y - (late + GO.camera.follow * (LANES.groundHeight - late));
+    view.rig = from === "title"
+      ? (aspect) => [presentationRig(aspect, now), raceRig(aspect, lag), ease(GO.camera.ease, u / GO.camera.duration)]
+      : (aspect) => [raceRig(aspect, lag)];
     const score = Math.max(0, view.pose.z - RUNWAY.start) * 0.1;
-    view.hud = { values: { score, multiplier: 1, coins: 0 }, look: (scale) => presence(t, release + GO.hud, Infinity, -1, scale) };
+    view.hud = { values: { score, multiplier: 1, coins: 0 }, look: hudFrom(release + GO.hud) };
     view.draw = (kit) => {
-      if (from === "title")
-        drawTitle(kit, { logo: leaving(release, -1, kit), buttons: leaving(release, 1, kit) }, t >= GO.idle && t < release ? "play" : null);
-      else if (from === "pause") drawPause(kit, leaving(GO.press, 1, kit), t < GO.press ? "replay" : null);
-      else drawOver(kit, 99, overValues(), leaving(GO.press, 1, kit), t < GO.press ? "replay" : null);
+      if (from === "title") {
+        // Thrown off the screen, speeding up: no soft fade.
+        const out = { bar: leaving(kit, release, -1, 140, false), logo: leaving(kit, release, -1, 520, false),
+          tap: leaving(kit, release, 1, 420, false), row: leaving(kit, release, 1, 260, false) };
+        drawTitle(kit, out, null, titleOptions(t >= GO.idle && t < release ? 1.12 : 1));
+      } else if (from === "pause") drawPause(kit, leaving(kit, GO.press), t < GO.press ? "replay" : null);
+      else drawOver(kit, 99, overValues(), leaving(kit, GO.press), t < GO.press ? "replay" : null);
       return [];
     };
     view.end = release + GO.takeoff + GO.rest;
   } else if (s === "pause") {
-    view.draw = (kit) => drawPause(kit, entering(0, 1, kit), held);
+    view.draw = (kit) => drawPause(kit, entering(kit, 0), held);
   } else if (s === "countdown") {
-    const release = GO.pauseIdle + GO.press, count = release + T, go = count + 4 * MENU_STYLE.countdown.step;
+    const release = GO.pauseIdle + GO.press, count = release + leave, go = count + 4 * MENU_STYLE.countdown.step;
     view.pose = flying(t > go ? GO.speed * (t - go) : 0);
     const takenNow = coins.filter((coin) => view.pose.z > 0 && coin.position.z <= view.pose.z).length;
     if (takenNow > taken) anim.coin = now;
@@ -514,15 +563,15 @@ function compose(now) {
       look: () => SHOWN,
     };
     view.draw = (kit) => {
-      // The panel leaves under a veil that stays, then the countdown lifts it.
-      if (t < count) drawPause(kit, leaving(release, 1, kit), t >= GO.pauseIdle && t < release ? "resume" : null, 1);
+      // The menu leaves under a veil that stays, then the countdown lifts it.
+      if (t < count) drawPause(kit, leaving(kit, release), t >= GO.pauseIdle && t < release ? "resume" : null, 1);
       drawCountdown(kit, t - count);
       return [];
     };
     view.end = go + GO.flight;
   } else if (s === "over") {
-    view.hud = { values: state, look: (scale) => presence(t, -10, 0, -1, scale) };
-    view.draw = (kit) => drawOver(kit, t, overValues(), entering(0, 1, kit), held);
+    view.hud = { values: state, look: (scale) => presence(t, -10, 0, { side: -1, slide: 70 * scale }) };
+    view.draw = (kit) => drawOver(kit, t, overValues(), entering(kit, 0), held);
   }
   return view;
 }
@@ -582,6 +631,7 @@ function layoutFrames() {
       el.setPointerCapture(event.pointerId);
       if (button) Object.assign(state, { held: button.id, heldOver: true });
       else if (state.screen === "credits") drag = { y: p.y, scroll: state.scroll };
+      else if (state.screen === "title") state.tapping = true; // anywhere but on a button: play (on the lift)
     });
     el.addEventListener("pointermove", (event) => {
       const p = at(event);
@@ -589,10 +639,11 @@ function layoutFrames() {
       if (drag) Object.assign(state, { scroll: drag.scroll - (p.y - drag.y), scrolled: true });
     });
     const up = (event, cancelled) => {
-      const id = state.held, over = !cancelled && hit(at(event))?.id === id;
-      state.held = null;
+      const id = state.held, over = !cancelled && hit(at(event))?.id === id, tapped = state.tapping && !cancelled;
+      Object.assign(state, { held: null, tapping: false });
       drag = null;
       if (id && over) act(id);
+      else if (tapped) act("play");
     };
     el.addEventListener("pointerup", (event) => up(event, false));
     el.addEventListener("pointercancel", (event) => up(event, true));
@@ -654,6 +705,11 @@ function setupPanel() {
   choices("#screens", Object.entries(SCREENS), "screen", (screen) => start(screen));
   for (const b of $("#screens").children) b.dataset.value = Object.keys(SCREENS).find((id) => SCREENS[id] === b.textContent);
   $("#replay").addEventListener("click", () => start(state.screen, state.from));
+  $("#future").checked = state.future;
+  $("#future").addEventListener("change", (e) => {
+    state.future = e.target.checked;
+    save();
+  });
   $("#loop").checked = state.loop;
   $("#loop").addEventListener("change", (e) => {
     state.loop = e.target.checked;

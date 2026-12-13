@@ -63,7 +63,7 @@ auteurs, les licences et le numéro de version. Tout suit la charte de C12
 5. **Caméra** : au titre, une caméra de présentation vue de trois quarts avant, qui
    tourne très lentement autour de l'avion ; « Jouer » la fait glisser jusqu'à la
    caméra de course pendant le décollage (même ressort ou même courbe, aucune coupure).
-6. **Écran titre** : le nom du jeu en Titan One, un gros bouton « Jouer », un petit
+6. *(Remplacée à l'essai par le choix 20, à confirmer : « Touchez pour jouer ».)* **Écran titre** : le nom du jeu en Titan One, un gros bouton « Jouer », un petit
    bouton « Crédits » ; toucher n'importe où ailleurs ne lance pas la partie (évite un
    départ par erreur). Espace ou Entrée = « Jouer ».
 7. **Menu pause** : voile, panneau « Pause », boutons « Reprendre » (gros), « Rejouer »,
@@ -98,32 +98,55 @@ auteurs, les licences et le numéro de version. Tout suit la charte de C12
 
 ### Choix de la maquette, à confirmer par l'utilisateur (T1)
 
+Revus le 2026-12-13 après le premier retour de l'utilisateur (« l'interface et le départ
+ne vont pas ») : style inspiré de l'écran titre d'un runner mobile, « avec moins de
+slop », et départ rapide où l'avion décolle vraiment.
+
 14. **Piste provisoire** : en attendant le modèle de T3, un bloc gris sous le couloir du
-    milieu, son dessus 12 m sous le plancher de vol ; l'avion y attend roues posées
-    (centre à 8 m au-dessus des roues) et monte à sa hauteur de vol pendant le
-    décollage. La hauteur de la vraie piste reste à fixer en T3 (à confirmer).
-15. **Décollage de 1,5 s** compris comme toute la phase `TakingOff` : roulage de 0 à
-    150 m/s (`FlightSettings::start_speed`), roues en l'air à 0,85 s, hauteur de vol
-    atteinte à 1,5 s ; le joueur a la main à la fin de la phase (à confirmer).
-16. **Caméra de présentation** : trois quarts avant, qui **oscille** lentement de part
-    et d'autre (±18° en 40 s) au lieu d'un tour complet, pour rester devant l'avion
-    sous le titre ; au départ, elle tourne autour de l'avion vers l'arrière (angle,
-    distance, hauteur interpolés), la visée ne quitte l'avion qu'à la fin (à
+    milieu, son dessus **30 m** sous le plancher de vol (au lieu de 12) : l'avion y
+    attend roues posées (centre 8 m au-dessus des roues) et monte nettement de 40 m
+    jusqu'à sa hauteur de vol. Valeur à reprendre pour la vraie piste en T3 (à
     confirmer).
-17. **« Rejouer »** (pause, fin de partie) : le panneau part et le monde de la partie
-    suivante apparaît sous le voile, qui se lève ; la caméra de course est déjà en
-    place, pas de caméra de présentation (à confirmer).
-18. **Compte à rebours** : la partie reste figée pendant 3-2-1, repart au « Go ! » ; le
-    voile se lève pendant le décompte (à confirmer).
-19. **Disposition** : au titre, « Crédits » sous « Jouer » en portrait, dans le coin bas
-    droit en paysage ; en fin de partie, « Rejouer » et « Menu » côte à côte en
-    paysage (la hauteur ne suffit pas à les empiler) ; le « 2 » du nom en jaune
-    d'accent ; un panneau = la pilule de C12 au rayon fixe (26), plus opaque (0,84)
-    (à confirmer).
-20. **Crédits** : les bibliothèques liées au jeu (sokol, cgltf, meshoptimizer, stb,
+15. **Décollage de 1,15 s** (au lieu de 1,5 s ; réglage `GO.takeoff`), toute la phase
+    `TakingOff` : roulage de 0 à 150 m/s (`FlightSettings::start_speed`), nez levé dès
+    0,3 s (jusqu'à 14°, `sine-out`), roues en l'air à 0,5 s, montée de 0,65 s
+    (`sine-in-out`), retour à plat à la fin ; le joueur a la main à la fin de la phase
+    (à confirmer : la décision 2 la donnait « dès que l'avion quitte le sol »).
+16. **Caméras** : au titre, trois quarts avant qui oscille lentement (±18° en 40 s) ; en
+    paysage l'image est décalée pour mettre l'avion à droite du menu. Au départ, une
+    seule courbe (0,55 s, `sine-in-out`) qui tourne autour de l'avion jusqu'à la caméra
+    de course, en place au décollage ; la visée ne quitte l'avion qu'à la fin (blend⁴).
+    Pendant la montée, la caméra de course suit la hauteur de l'avion avec 0,15 s de
+    retard et à moitié seulement : l'avion roule bas dans l'image et monte à sa place
+    (à confirmer ; en T4, le ressort de la caméra de course).
+17. **« Rejouer »** (pause, fin de partie) : le menu part et le monde de la partie
+    suivante apparaît sous le voile, qui se lève ; caméra de course d'emblée (à
+    confirmer).
+18. **Compte à rebours** : la partie reste figée pendant 3-2-1, repart au « Go ! » ;
+    chaque chiffre frappe (de ×2,2 à ×1 en 0,16 s, `back-out`), dans le style des
+    titres ; le voile se lève pendant le décompte (à confirmer).
+19. **Style** (demande de l'utilisateur, à confirmer sur la maquette) : titres et logo en
+    dégradé jaune → orange, gros contour violet très foncé, copie sombre décalée
+    dessous (relief), inclinés de 4° ; logo sur deux lignes (« Grégoire » / « 2Tours »
+    décalée, « 2 » plus gros en dégradé bleu), ruban « Les cimes » (le biome) dessous ;
+    gros boutons carrés colorés (vert, bleu, violet) au bord clair, reflet, icône
+    sombre dessinée par le shader, libellé jaune à contour qui déborde du bas ; écrans
+    pause et fin de partie sans grand panneau (titre, rangée de boutons ; en fin de
+    partie une carte étroite pour le score), au-dessus de l'avion qui reste visible ;
+    crédits en colonne (à gauche en paysage, l'avion à droite).
+20. **Écran titre** : **remplace la décision 6** (à confirmer par l'utilisateur) :
+    plus de bouton « Jouer » ; « Touchez pour jouer » pulse au-dessus de la rangée du
+    bas et **toucher n'importe où hors des boutons lance la partie** (Espace ou Entrée
+    aussi). Barre du haut : bouton rond « réglages » (roue dentée), meilleur score
+    (coupe), pièces avec un « + » vert : maquette seulement, le meilleur score et la
+    monnaie sauvegardée viennent de C14, les réglages de C17 / C20 (le bouton ne fait
+    rien). Rangée du bas : « Crédits » seul aujourd'hui ; la place est prévue pour
+    « Missions » (C14) et « Hangar » (C15), montrés par la case « Montrer les boutons à
+    venir » de la galerie.
+21. **Crédits** : les bibliothèques liées au jeu (sokol, cgltf, meshoptimizer, stb,
     yyjson ; pas doctest, qui ne sert qu'aux tests), auteur et licence ; la liste
-    défile seule si elle ne tient pas (petit téléphone, paysage), à la molette ou au
-    doigt, en s'effaçant sur ses bords (à confirmer).
+    défile seule si elle ne tient pas, à la molette ou au doigt, en s'effaçant sur ses
+    bords (à confirmer).
 
 ## Interfaces
 
@@ -132,46 +155,55 @@ auteurs, les licences et le numéro de version. Tout suit la charte de C12
 Page « Interface » de la galerie (`just gallery`, puis `/interface.html`), sélecteur
 « Écran du jeu (C13) ». Paramètres d'URL : `?screen=hud|title|go|pause|countdown|over|credits`
 (avec `device=portrait|landscape|small|desktop`, `ambiance=…` comme en C12) ; `at=1.5`
-fige la ligne de temps de l'écran à 1,5 s (une image d'une transition). « Rejouer la
-transition » rejoue l'écran ; « En boucle » enchaîne. Les boutons de la maquette
-marchent comme `ui::Buttons` (enfoncés quand on les tient, action au relâché dessus)
-et suivent l'enchaînement de la décision 12 : titre → départ, titre ↔ crédits, pause →
+fige la ligne de temps de l'écran à 1,5 s (une image d'une transition) ; `future`
+montre les boutons à venir du titre. « Rejouer la transition » rejoue l'écran ; « En
+boucle » enchaîne. Les boutons de la maquette marchent comme `ui::Buttons` (enfoncés
+quand on les tient, action au relâché dessus) ; au titre, un toucher ailleurs lance la
+partie. Enchaînement de la décision 12 : titre → départ, titre ↔ crédits, pause →
 reprise (compte à rebours) / rejouer (départ sans titre) / menu, fin de partie →
 rejouer / menu ; touches de la décision 10.
 
-- `tools/gallery/menus.js` : `makeKit` (les briques que T2 sort de `hud.cpp` : `pill`,
-  `panel`, `button` avec son état tenu, `veil`, `line`, `fit`, `coin`), `presence`
-  (arrivée et départ : glissement + fondu), et un écran par fonction : `drawTitle`,
-  `drawPause`, `drawCountdown`, `drawOver`, `drawCredits` (+ `CREDITS(version)`, les
-  lignes).
-- `tools/gallery/interface.js` : `compose(now)` donne pour l'écran courant la pose de
-  l'avion, la caméra (une ou deux et un mélange), le HUD (valeurs, présence) et les
-  menus ; `GO` (durées du départ et de la reprise : pas des valeurs de charte, elles
-  iront dans les réglages des règles et des caméras), `RUNWAY` (la piste provisoire),
-  `takeoff(u)`, `presentationRig`, `raceRig`, `setCamera`.
+- `tools/gallery/ui-batch.js` (le lot de la maquette, que T2 transcrit dans
+  `ui::Batch` et `shaders/ui.glsl`) gagne : le **dégradé vertical du texte** (`text(…,
+  { bottom })` : de la couleur au sommet des capitales à `bottom` sur la ligne de
+  base) ; la **rotation d'un bloc** (`rotated(angle, cx, cy, draw)` : seuls les coins
+  des quads tournent) ; les **icônes** dessinées par le shader (`icon(name, …)`,
+  `ICONS` : gear, trophy, plus, flag, plane, list, play, replay, home, back, et le
+  ruban aux bouts découpés).
+- `tools/gallery/menus.js` : `makeKit` (briques : `title` / `titleCentred` (titres en
+  dégradé, contour épais, relief), `square` et `row` (boutons carrés et leur
+  rangée), `litBox` (la lumière du bouton pause sur une couleur), `pill`, `panel`,
+  `veil`, `line`, `fit`, `coin`, `icon`), `presence` (arrivée en `back-out`, départ
+  jeté en `cubic-in`, avec ou sans fondu), un écran par fonction : `drawTitle` (barre
+  du haut, logo, ruban, « Touchez pour jouer », rangée), `drawPause`,
+  `drawCountdown`, `drawOver`, `drawCredits` (+ `CREDITS(version)`).
+- `tools/gallery/interface.js` : `compose(now)` (pose de l'avion, caméras, HUD, menus de
+  l'écran courant) ; `GO` (durées du départ et de la reprise : pas des valeurs de
+  charte, elles iront dans les réglages des règles et des caméras), `SAMPLE` (valeurs
+  de C14 pour la barre du haut), `RUNWAY` (la piste provisoire), `takeoff(u)`,
+  `presentationRig`, `raceRig(aspect, lag)`, `setCamera` (avec décalage de l'image).
 - `tools/ui/menu-style.mjs` : **`MENU_STYLE`**, la charte des menus (données
   commentées), à part d'`UI_STYLE` : `style-cpp.test.mjs` exige qu'`UI_STYLE` soit
   identique à `kUiStyle` du C++, qui n'a pas encore ces valeurs. T2 en fait une copie
-  C++ (par ex. `kMenuStyle`) et étend le test de comparaison. Valeurs : panneau
-  (largeur 320, rayon 26, marge 20, opacité 0,84, titre 36), boutons (principal
-  224 × 66, rayon 18, texte 34 ; secondaire 168 × 50, rayon 15, texte 24 ; écart 12 ;
-  tenu : s'enfonce de 0,6 × l'ombre), nom du jeu (64, « 2 » en accent), texte
-  secondaire (20, `#BFD4F5`), corps (20, interligne 1,3), intertitres (24, accent),
-  compte à rebours (132, pas de 0,375 s, arrivée de ×1,7 en `back-out` sur 0,25 s,
-  effacement `quad-in` sur 0,12 s, « Go ! » 104 en accent), fin de partie (score 56,
-  défilement 1 s `cubic-out` après 0,2 s, pastilles 44 de haut, texte 26), crédits
-  (effacement des bords sur 24), transitions (0,25 s, glissement 28, `cubic-out` à
-  l'arrivée, `cubic-in` au départ). Tout le reste vient d'`UI_STYLE` (couleurs des
-  pilules, bouton bleu du bouton pause, texte, voile, accent jaune).
+  C++ (par ex. `kMenuStyle`) et étend le test de comparaison. Contenu : `title`
+  (dégradé `#FFE45C` → `#FF8A1F`, contour `#24124F` de 0,13 em, relief 0,08 em,
+  inclinaison -4°, taille 56), `logo` (lignes, taille 76 / 58 en paysage, décalage,
+  « 2 » ×1,18 en `#9BE8FF` → `#2E8CFF`, ruban), `topBar` (pilules de 44, coupe, « + »
+  vert), `button` (carrés de 88 et 112, rayon 0,25 × la taille, écart 30, icône
+  `#1B1A45` à 0,85, libellé jaune `#FFE45C` de 22 / 26 ; couleurs vert, violet, bleu),
+  `tapToPlay` (30, -3°, pulsation ±6 % en 1,1 s), `panel`, `label`, `body`,
+  `heading`, `countdown` (140, pas 0,375 s, frappe de ×2,2 en 0,16 s `back-out`,
+  effacement 0,1 s), `over` (score 56, défilement 0,9 s `cubic-out`), `credits`,
+  `transition` (arrivée 0,3 s `back-out`, départ 0,18 s `cubic-in`, glissement 40,
+  HUD 0,25 s `back-out`).
 - `tools/ui/ease.mjs` : les courbes du moteur (`EASES`, `ease(name, t)`, mêmes noms
   que `parse_ease`) ; `tests/ease.test.mjs` vérifie les noms dans `engine/anim`.
-- **Durées et courbes du départ** (`GO`) : « Jouer » tenu 0,15 s ; au relâché, le titre
-  part (0,25 s, `cubic-in`), la caméra glisse de la présentation à la course en 1,3 s
-  (`sine-in-out`), l'avion décolle en 1,5 s (vitesse linéaire de 0 à 150 m/s, montée
-  `sine-in-out` de 0,85 à 1,5 s, nez levé de 10° en demi-sinus), le HUD descend du
-  haut à +1,0 s (0,25 s, `cubic-out`). **Reprise** : « Reprendre » tenu 0,15 s, le
-  panneau part (0,25 s, le voile reste), 3-2-1-« Go ! » en 1,5 s, voile levé en
-  `sine-in-out` pendant le décompte.
+- **Départ** (`GO`) : le doigt touche 0,12 s (« Touchez pour jouer » grossit), au lever
+  tout est jeté hors de l'écran en 0,18 s (`cubic-in`, sans fondu : logo et barre vers
+  le haut, rangée et texte vers le bas) ; caméra en 0,55 s (`sine-in-out`) ; décollage
+  de 1,15 s (décision 15) ; le HUD tombe du haut au décollage (0,5 s après le lever,
+  0,25 s `back-out`). **Reprise** : « Reprendre » tenu 0,12 s, le menu part (0,18 s,
+  le voile reste), 3-2-1-« Go ! » en 1,5 s, voile levé en `sine-in-out`.
 
 ## Tâches
 
@@ -249,3 +281,13 @@ de nature (règle de pilotage).
   autour de lui, et ne lever la visée qu'à la fin) ; une piste trop basse sous le
   plancher donne une montée trop raide pour 1,5 s ; en paysage, un panneau centré
   cache l'avion (la hauteur manque).
+- 2026-12-13 — **T1 reprise** après le retour de l'utilisateur (il n'aimait ni
+  l'interface ni le départ) : nouveau style inspiré de l'écran titre d'un runner mobile
+  (barre du haut, logo en dégradé incliné, « Touchez pour jouer », gros boutons carrés
+  colorés à libellé jaune) appliqué à tous les écrans ; départ rapide (menus jetés en
+  0,18 s, caméra en 0,55 s, décollage de 1,15 s avec une montée franche de 40 m).
+  Shader de la maquette : dégradé du texte, rotation, icônes. Choix à confirmer : 14 à
+  21 (dont 20, qui remplace la décision 6). Pièges : une caméra de course qui suit
+  exactement la hauteur de l'avion cache la montée (elle suit à moitié, en retard) ;
+  le contour et l'ombre d'un glyphe sont limités par la marge de l'atlas (0,16 em) :
+  le relief du logo est une seconde copie du texte, pas une ombre.
