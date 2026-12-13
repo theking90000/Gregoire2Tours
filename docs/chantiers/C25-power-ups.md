@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Planifié | J3 | C11 (pièces, ramassage), C10 (jets), C07 (tronçons, case `*`), C12 (HUD, place des jauges), C18 (effets), C22 (atelier des modèles) |
+| En cours | J3 | C11 (pièces, ramassage), C10 (jets), C07 (tronçons, case `*`), C12 (HUD, place des jauges), C18 (effets), C22 (atelier des modèles) |
 
 ## Objectif
 
@@ -173,3 +173,5 @@ troisième, neuf, pour T7.
   les cinq bonus ; la fréquence reste à décider en jouant.
 - 2026-12-13 — Fiche validée par l'utilisateur (décisions 1 à 11, objets rares hors
   de C25) : Planifié.
+- 2026-12-13 — Chantier démarré (statut `En cours`) : T1, modèles des cinq bonus et
+  de leur bulle.
