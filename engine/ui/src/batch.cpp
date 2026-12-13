@@ -68,6 +68,15 @@ CoinStyle faded(CoinStyle style, f32 alpha) noexcept {
     return style;
 }
 
+PieStyle faded(PieStyle style, f32 alpha) noexcept {
+    style.top           = faded(style.top, alpha);
+    style.bottom        = faded(style.bottom, alpha);
+    style.spent         = faded(style.spent, alpha);
+    style.border.color  = faded(style.border.color, alpha);
+    style.outline.color = faded(style.outline.color, alpha);
+    return style;
+}
+
 void Batch::clear() noexcept {
     count_   = 0;
     dropped_ = 0;
@@ -123,6 +132,16 @@ void Batch::coin(Vec2 center, f32 diameter, const CoinStyle& style) noexcept {
         shape_quad(QuadKind::Coin, center, {radius, radius}, {radius + kEdge, radius + kEdge});
     quad.outline = style.outline.width;
     quad.colors  = {style.rim, style.disc, style.groove, style.star, style.outline.color};
+    push(quad);
+}
+
+void Batch::pie(Vec2 center, f32 diameter, f32 share, const PieStyle& style) noexcept {
+    const f32 radius = diameter * 0.5f;
+    const f32 reach  = radius + style.outline.width + kEdge;
+    Quad      quad   = shape_quad(QuadKind::Pie, center, {radius, radius}, {reach, reach});
+    quad.outline     = style.outline.width;
+    quad.params      = {std::clamp(share, 0.0f, 1.0f), style.border.width, 0.0f, 0.0f};
+    quad.colors = {style.top, style.bottom, style.spent, style.border.color, style.outline.color};
     push(quad);
 }
 

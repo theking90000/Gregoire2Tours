@@ -138,8 +138,9 @@ struct PowerUpRules {
     // The shield (decision 8): a shock absorbed leaves the plane
     // untouchable this long (through what it ran into).
     Seconds shield_grace = 1.0;
-    // A debug tool (decision 11, `--bonus=`): every game starts with it.
-    std::optional<world::PowerUp> start;
+    // A debug tool (decision 11, `--bonus=`): every game starts with
+    // these (world::power_up_bit), 0 for none.
+    world::PowerUps start = 0;
 
     [[nodiscard]] Seconds duration(world::PowerUp power_up) const noexcept;
 };

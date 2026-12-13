@@ -201,8 +201,11 @@ void Game::start_flight(sim::Command command) noexcept {
     current_.phase_time = 0.0;
     current_.paused     = false;
     log::info("rules: game {} starts", current_.game + 1);
-    if (settings_.power_ups.start) { // --bonus= (C25, decision 11)
-        take_power_up(*settings_.power_ups.start, simulation_.current().play_time);
+    for (usize i = 0; i < world::kPowerUpCount; ++i) { // --bonus= (C25, decision 11)
+        const auto power_up = static_cast<world::PowerUp>(i);
+        if ((settings_.power_ups.start & world::power_up_bit(power_up)) != 0) {
+            take_power_up(power_up, simulation_.current().play_time);
+        }
     }
     if (command != sim::Command::Action) {
         forward(command); // a move starts the game and moves at once

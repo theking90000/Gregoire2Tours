@@ -162,13 +162,19 @@ Validées par l'utilisateur le 2026-12-13.
     ×1,6, temps en l'air ×1,25 (assez pour monter sur un toit depuis le sol). Il ne
     change qu'au sol : un saut garde la gravité de son décollage, même si le bonus
     finit en l'air.
-20. **Jauges du HUD** (T4, 2026-12-13, **à confirmer par l'utilisateur**) : une
-    pastille ronde aux couleurs du modèle, un symbole blanc simple (aimant : un U
-    renversé ; ×2 : le texte ; super-saut : une flèche vers le haut ; bouclier : une
-    étoile ; postcombustion : un avion), un anneau de 16 tirets qui s'éteignent dans
-    le sens inverse des aiguilles depuis midi ; les 2 dernières secondes, elle
+20. **Jauges du HUD : une horloge** (T4, revu le 2026-12-13 après le retour de
+    l'utilisateur, « pas de petits tirets » ; **à confirmer par l'utilisateur**) : la
+    pastille ronde (44 points) est un disque plein qui se vide comme une horloge ou un
+    camembert. La part restante, un secteur proportionnel au temps qui reste, garde
+    les couleurs du modèle ; la part écoulée, bleu nuit à 55 %, grandit dans le sens
+    des aiguilles d'une montre depuis midi (plein à 100 %). Liseré blanc, contour
+    sombre et ombre comme les autres pastilles ; par-dessus, un symbole blanc simple
+    (aimant : un U renversé ; ×2 : le texte ; super-saut : une flèche vers le haut ;
+    bouclier : une étoile ; postcombustion : un avion). Les 2 dernières secondes, elle
     clignote. Les bonus actifs prennent les premières cases, dans l'ordre de
-    `world::PowerUp`. Pas d'arc dans les formes de l'interface : d'où les tirets.
+    `world::PowerUp`. Nouvelle forme de l'interface pour cela : `ui::Batch::pie`
+    (`QuadKind::Pie` dans `ui.glsl`). Pour la capture, `--bonus=` prend aussi une
+    liste (`--bonus=magnet,double,shield`).
 21. **Effet du bouclier : une bulle d'énergie** (T4, revu le 2026-12-13 après le retour
     de l'utilisateur, « l'anneau autour de l'avion est ultra moche » ; **à confirmer par
     l'utilisateur**). Le moteur n'avait aucune transparence dans le monde (particules,
@@ -317,11 +323,12 @@ API publiques créées ou modifiées par ce chantier. Tenue à jour au fil des t
   - `FrameContext::taken_power_ups`, `shield_left`, `shield_broke` (donnés par l'app).
   - `HudFrame::power_ups` et `durations` (secondes restantes et durées pleines, dans
     l'ordre de `world::PowerUp`) ; `Hud::draw_power_ups`. Style : `powerUps` de
-    `tools/ui/style.mjs` (`slots` 5, `face`, `ring`, `symbol`, `blink`, `kinds`),
-    reflété dans `ui_style.hpp`.
-  - Option `--bonus=<nom>` (natif, `Options::bonus`) et `?bonus=<nom>` (web) :
-    `RulesSettings::power_ups.start`, pris au départ de chaque partie ; `afterburner`
-    refusé jusqu'à T5.
+    `tools/ui/style.mjs` (`slots` 5, `face` avec `spent`, `symbol`, `blink`, `kinds`),
+    reflété dans `ui_style.hpp`. L'horloge : `ui::Batch::pie(centre, diamètre, part,
+    ui::PieStyle)`.
+  - Option `--bonus=<nom>[,<nom>…]` (natif, `Options::bonus`) et `?bonus=` (web) :
+    `RulesSettings::power_ups.start` (`world::PowerUps`, un bit par bonus), pris au
+    départ de chaque partie ; `afterburner` refusé jusqu'à T5.
 
 ## Tâches
 

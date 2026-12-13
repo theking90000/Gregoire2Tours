@@ -127,10 +127,11 @@ struct Options {
     // feedback): `--moves=left@2,up@3.5`, at these seconds of flight of
     // each game.
     std::vector<std::pair<sim::Command, f64>> moves;
-    // A power-up every game starts with (C25, to try it without looking
-    // for it): `--bonus=magnet` (double, super-jump, shield; the
-    // afterburner comes with C25 T5).
-    std::optional<world::PowerUp> bonus;
+    // The power-ups every game starts with (C25, to try them without
+    // looking for them): `--bonus=magnet` or `--bonus=magnet,shield`
+    // (magnet, double, super-jump, shield; the afterburner comes with C25
+    // T5). World::power_up_bit's, 0 for none.
+    world::PowerUps bonus = 0;
 };
 
 // The debug keys (C19), shown with --debug. [ and ] are physical keys: ^
@@ -361,20 +362,31 @@ bool parse_crash_option(std::string_view argument, Options& options) noexcept {
     return true;
 }
 
-// --bonus= (C25). False when `argument` is not it.
+// --bonus=<name>[,<name>…] (C25). False when `argument` is not it.
 bool parse_bonus_option(std::string_view argument, Options& options) noexcept {
     constexpr std::string_view kBonus = "--bonus=";
     if (!argument.starts_with(kBonus)) {
         return false;
     }
-    const std::optional<world::PowerUp> bonus =
-        world::parse_power_up(argument.substr(kBonus.size()));
-    // The afterburner has no effect before C25 T5: it would mislead a try.
-    if (bonus && *bonus != world::PowerUp::Afterburner) {
-        options.bonus = bonus;
-    } else {
-        log::warning("options: ignored {} (magnet, double, super-jump or shield)", argument);
+    world::PowerUps  bonus = 0;
+    std::string_view names = argument.substr(kBonus.size());
+    while (true) {
+        const usize                         comma = names.find(',');
+        const std::optional<world::PowerUp> one   = world::parse_power_up(names.substr(0, comma));
+        // The afterburner has no effect before C25 T5: it would mislead a try.
+        if (!one || *one == world::PowerUp::Afterburner) {
+            log::warning("options: ignored {} (magnet, double, super-jump or shield, "
+                         "e.g. --bonus=magnet,shield)",
+                         argument);
+            return true;
+        }
+        bonus |= world::power_up_bit(*one);
+        if (comma == std::string_view::npos) {
+            break;
+        }
+        names.remove_prefix(comma + 1);
     }
+    options.bonus = bonus;
     return true;
 }
 
@@ -511,8 +523,11 @@ public:
             }
             log::info("debug: a bump at {} s of flight of each game", times);
         }
-        if (options.bonus) {
-            log::info("debug: every game starts with the power-up {}", world::name(*options.bonus));
+        for (usize i = 0; i < world::kPowerUpCount; ++i) {
+            const auto power_up = static_cast<world::PowerUp>(i);
+            if ((options.bonus & world::power_up_bit(power_up)) != 0) {
+                log::info("debug: every game starts with the power-up {}", world::name(power_up));
+            }
         }
         if (options.crash_at) {
             log::info("debug: a crash at {:.2f} s of flight of each game", *options.crash_at);

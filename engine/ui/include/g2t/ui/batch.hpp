@@ -92,6 +92,18 @@ enum class Icon : u8 {
     Ribbon,
 };
 
+// A disc that empties clockwise from noon like a clock (C25: the power-ups'
+// gauges): the part left, `share` of the turn, before noon, in a vertical
+// gradient; the part spent in its own colour; a border inside the edge and
+// an outline around it.
+struct PieStyle {
+    Rgba    top    = kClear;
+    Rgba    bottom = kClear;
+    Rgba    spent  = kClear;
+    Outline border{};
+    Outline outline{};
+};
+
 // An icon: a vertical gradient, an outline around it.
 struct IconStyle {
     Rgba    top    = kClear;
@@ -106,6 +118,7 @@ struct IconStyle {
 [[nodiscard]] IconStyle faded(IconStyle style, f32 alpha) noexcept;
 [[nodiscard]] StarStyle faded(StarStyle style, f32 alpha) noexcept;
 [[nodiscard]] CoinStyle faded(CoinStyle style, f32 alpha) noexcept;
+[[nodiscard]] PieStyle  faded(PieStyle style, f32 alpha) noexcept;
 
 // What a quad draws; every shape is computed by the fragment shader
 // (shaders/ui.glsl), without images.
@@ -117,6 +130,7 @@ enum class QuadKind : u8 {
     Star,  // params: inner ratio; colors: top, bottom, outline
     Coin,  // colors: rim, disc, groove, star, outline
     Icon,  // params: the Icon; colors: top, bottom, outline
+    Pie,   // params: the share left, border width; colors: top, bottom, spent, border, outline
 };
 
 // One quad of the batch, as the GPU reads it (one instance each). Points,
@@ -158,6 +172,8 @@ public:
     void box(const Rect& rect, const BoxStyle& style) noexcept;
     void star(Vec2 center, f32 diameter, const StarStyle& style) noexcept;
     void coin(Vec2 center, f32 diameter, const CoinStyle& style) noexcept;
+    // A disc `share` (0 to 1) of it left, emptied clockwise from noon.
+    void pie(Vec2 center, f32 diameter, f32 share, const PieStyle& style) noexcept;
     // An icon centred on `center`, `size` points (square but the ribbon).
     void icon(Icon icon, Vec2 center, Vec2 size, const IconStyle& style) noexcept;
 

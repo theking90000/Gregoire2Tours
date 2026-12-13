@@ -127,15 +127,7 @@ struct UiStyle {
         Outline    border{};
         Outline    outline{};
         DropShadow shadow{};
-    };
-    struct PowerUpRing {
-        u32     dashes = 0;
-        f32     width  = 0.0f;
-        f32     length = 0.0f;
-        f32     offset = 0.0f;
-        u32     color  = 0;
-        f32     spent  = 0.0f;
-        Outline outline{};
+        Tint       spent{};
     };
     struct Symbol {
         f32     size  = 0.0f;
@@ -161,7 +153,6 @@ struct UiStyle {
         f32          gap   = 0.0f;
         FadedOutline outline{};
         PowerUpFace  face{};
-        PowerUpRing  ring{};
         Symbol       symbol{};
         Blink        blink{};
         PowerUpKinds kinds{};
@@ -263,21 +254,13 @@ inline constexpr UiStyle kUiStyle{
     .power_ups = {
         .slots = 5,
         .size = 44.0f,
-        .gap = 18.0f,
+        .gap = 8.0f,
         .outline = {.color = 0xFFFFFF, .opacity = 0.25f, .width = 1.5f},
         .face = {
             .border = {.color = 0xFFFFFF, .width = 2.5f},
             .outline = {.color = 0x0E1A36, .width = 1.5f},
             .shadow = {.color = 0x000000, .opacity = 0.22f, .offset = 2.0f, .blur = 3.0f},
-        },
-        .ring = {
-            .dashes = 16,
-            .width = 3.5f,
-            .length = 6.0f,
-            .offset = 3.0f,
-            .color = 0xFFFFFF,
-            .spent = 0.22f,
-            .outline = {.color = 0x0E1A36, .width = 1.0f},
+            .spent = {.color = 0x0E1A36, .opacity = 0.55f},
         },
         .symbol = {.size = 22.0f, .color = 0xFFFFFF, .outline = {.color = 0x0E1A36, .width = 1.5f}},
         .blink = {.last = 2.0f, .period = 0.3f, .low = 0.3f},

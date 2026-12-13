@@ -2,7 +2,7 @@
 // draw, each quad saying what it is (QuadKind in engine/ui/batch.hpp): a
 // glyph of the SDF atlas (fill — flat or a vertical gradient, C13 —,
 // outline, shadow), a rounded box (gradient, border, sheen, dark outline,
-// shadow), a star, a coin or an icon (C13: ui::Icon), all shapes computed
+// shadow), a star, a coin, an icon (C13: ui::Icon) or a pie (C25), all shapes computed
 // here, without images. Any quad can be turned about a point (C13): only
 // its corners turn, its local coordinates do not. The gallery's mock-up
 // draws the same way (tools/gallery/ui-batch.js).
@@ -285,6 +285,30 @@ vec4 icon_shape(float aa) {
     return over(color, face, inside(d, aa));
 }
 
+// Pie: the share left (params.x), border width (params.y), outline width
+// (shape.w, around the disc); colours top, bottom (the part left), spent,
+// border, outline. The part spent grows clockwise from noon (y down).
+vec4 pie(float aa) {
+    float radius = shape_v.x;
+    float l = length(coord);
+    float share = params_v.x;
+    vec4 color = over(vec4(0.0), c4, inside(l - radius - shape_v.w, aa));
+    float disc = inside(l - radius, aa);
+    color = over(color, c2, disc);
+    // Clockwise from noon, 0 to 1 around; the part left is [1 - share, 1).
+    float turn = fract(atan(coord.x, -coord.y) / 6.28318531 + 1.0);
+    float from = (1.0 - share - turn) * 6.28318531 * l; // < 0 past the part spent
+    float noon = coord.y < 0.0 ? coord.x : -l;          // < 0 left of noon, above
+    float sector = share > 0.999 ? -l : max(from, noon);
+    vec4 face = mix(c0, c1, clamp(coord.y / (2.0 * radius) + 0.5, 0.0, 1.0));
+    color = over(color, face, inside(max(l - radius, sector), aa) * step(0.001, share));
+    float border = params_v.y;
+    if (border > 0.0) {
+        color = over(color, c3, disc * (1.0 - inside(l - radius + border, aa)));
+    }
+    return color;
+}
+
 void main() {
     // Before branching on the kind: derivatives need uniform control flow.
     vec2 pixel = fwidth(coord);
@@ -299,8 +323,10 @@ void main() {
             frag_color = star_shape(aa);
         } else if (kind < 3.5) {
             frag_color = coin(aa);
-        } else {
+        } else if (kind < 4.5) {
             frag_color = icon_shape(aa);
+        } else {
+            frag_color = pie(aa);
         }
     }
 }

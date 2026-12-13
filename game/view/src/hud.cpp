@@ -295,43 +295,26 @@ void Hud::draw_power_up(world::PowerUp power_up, const Rect& rect, f32 left, f32
     const Vec2               center = rect.center();
     const f32                size   = rect.size().x;
 
-    // The ring of dashes: those of the time spent faded, from the top,
-    // clockwise.
-    const auto& ring  = style.ring;
-    const f32   share = full > 0.0f ? saturate(left / full) : 0.0f;
-    const auto  lit   = static_cast<u32>(std::ceil(share * static_cast<f32>(ring.dashes)));
-    const f32   reach = (size * 0.5f) + (ring.offset * scale);
-    const Vec2  dash{ring.width * scale, ring.length * scale};
-    for (u32 i = 0; i < ring.dashes; ++i) {
-        const f32  angle = kTau * (static_cast<f32>(i) + 0.5f) / static_cast<f32>(ring.dashes);
-        const Vec2 at    = center + Vec2{std::sin(angle) * reach, -std::cos(angle) * reach};
-        // The dashes run out counter-clockwise from the top: the last lit
-        // is the one just after twelve o'clock.
-        const bool on = ring.dashes - 1 - i < lit;
-        batch_.rotated(angle, at, [&] {
-            batch_.box({.min = at - (dash * 0.5f), .max = at + (dash * 0.5f)},
-                       ui::faded(
-                           ui::BoxStyle{
-                               .top     = ui::rgba(ring.color),
-                               .bottom  = ui::rgba(ring.color),
-                               .radius  = dash.x * 0.5f,
-                               .outline = outline(ring.outline, scale),
-                           },
-                           alpha * (on ? 1.0f : ring.spent)));
-        });
-    }
-
-    // The badge, round, in its power-up's colours.
+    // A round badge, its shadow under it; the badge a clock that empties
+    // clockwise from noon as its time runs out (decision 20): the part
+    // left in its power-up's colours, the part spent dark.
+    const f32 share = full > 0.0f ? saturate(left / full) : 0.0f;
     batch_.box(rect, ui::faded(
                          ui::BoxStyle{
-                             .top     = ui::rgba(colors.top),
-                             .bottom  = ui::rgba(colors.bottom),
-                             .radius  = size * 0.5f,
-                             .border  = outline(style.face.border, scale),
-                             .outline = outline(style.face.outline, scale),
-                             .shadow  = shadow(style.face.shadow, scale),
+                             .radius = size * 0.5f,
+                             .shadow = shadow(style.face.shadow, scale),
                          },
                          alpha));
+    batch_.pie(center, size, share,
+               ui::faded(
+                   ui::PieStyle{
+                       .top     = ui::rgba(colors.top),
+                       .bottom  = ui::rgba(colors.bottom),
+                       .spent   = ui::rgba(style.face.spent.color, style.face.spent.opacity),
+                       .border  = outline(style.face.border, scale),
+                       .outline = outline(style.face.outline, scale),
+                   },
+                   alpha));
     draw_symbol(power_up, center, style.symbol.size * scale, alpha);
 }
 

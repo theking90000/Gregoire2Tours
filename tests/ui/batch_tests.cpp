@@ -59,6 +59,29 @@ TEST_CASE("batch: a box's quad reaches its outline and its shadow") {
     CHECK(quad.colors[4] == kInk);
 }
 
+TEST_CASE("batch: a pie is a square quad, its share kept between 0 and 1") {
+    ui::Batch batch;
+    batch.pie({40.0f, 30.0f}, 20.0f, 0.25f,
+              {
+                  .top     = kWhite,
+                  .bottom  = kWhite,
+                  .spent   = kInk,
+                  .border  = {2.0f, kWhite},
+                  .outline = {1.0f, kInk},
+              });
+    batch.pie({40.0f, 30.0f}, 20.0f, 3.0f, {});
+    REQUIRE(batch.quads().size() == 2);
+    const ui::Quad& pie = batch.quads()[0];
+    CHECK(kind_of(pie) == ui::QuadKind::Pie);
+    CHECK(near(pie.half, Vec2{10.0f, 10.0f}));
+    CHECK(near(pie.rect.center(), Vec2{40.0f, 30.0f}));
+    CHECK(pie.params.x == 0.25f);
+    CHECK(pie.params.y == 2.0f);
+    CHECK(pie.outline == 1.0f);
+    CHECK(pie.colors[2] == kInk);
+    CHECK(batch.quads()[1].params.x == 1.0f);
+}
+
 TEST_CASE("batch: stars and coins are square quads around their centre") {
     ui::Batch batch;
     batch.star({50.0f, 40.0f}, 24.0f,

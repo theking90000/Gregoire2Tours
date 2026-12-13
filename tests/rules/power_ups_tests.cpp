@@ -27,7 +27,7 @@ constexpr sim::FlightSettings kSteady{.start_speed = 200.0f, .top_speed = 200.0f
 [[nodiscard]] rules::RulesSettings rules_with(std::optional<PowerUp> start = std::nullopt,
                                               rules::RulesSettings   rules = {}) noexcept {
     rules.takeoff_time    = 0.0;
-    rules.power_ups.start = start;
+    rules.power_ups.start = start ? world::power_up_bit(*start) : world::PowerUps{0};
     return rules;
 }
 
