@@ -33,6 +33,8 @@
 #include <g2t/world/segment.hpp>
 #include <g2t/world/world.hpp>
 
+#include "game_flow.hpp"
+
 #include <algorithm>
 #include <array>
 #include <charconv>
@@ -61,8 +63,8 @@ constexpr std::string_view kBiomePath   = "world/biomes/cimes.json";
 constexpr std::string_view kAmbianceDir = "world/ambiances/";
 
 // Set to true to log every raw input event (hover moves aside, they would
-// flood the log) and every command, natively and in the browser console:
-// the way to check what a device really sends.
+// flood the log), natively and in the browser console: the way to check
+// what a device really sends. The screens log their changes (GameFlow).
 constexpr bool kLogInput = false;
 
 // Launch options. Natively: `g2t --start-km=100 --invincible --seed=0x2a`
@@ -466,25 +468,17 @@ public:
                 // losing the focus (a pause), would change or stop it.
                 continue;
             }
-            const std::optional<sim::Command> command = route(event);
-            if (command && options_.perf) {
+            if (game_ &&
+                flow_.route(event, command_clock_.to_sim_time(event.time), hud_ ? &*hud_ : nullptr,
+                            *game_) &&
+                options_.perf) {
                 touch_timing_.gesture(event);
-            }
-            if (command && game_) {
-                const Seconds time = command_clock_.to_sim_time(event.time);
-                if constexpr (kLogInput) {
-                    log::info("command {:.3f} {} (game {:.3f})", event.time, sim::name(*command),
-                              time);
-                }
-                if (!game_->push({.command = *command, .time = time})) {
-                    log::warning("input: too many pending commands, {} dropped",
-                                 sim::name(*command));
-                }
             }
         }
 
         if (game_) {
             rules::Game& game = *game_;
+            flow_.update(static_cast<f32>(interval), sim_end, game);
             for (u32 i = 0; i < steps; ++i) {
                 scheduled_bump(game);
                 game.step(clock_.step());
@@ -606,18 +600,6 @@ private:
         return graphics.debug_scene->labels();
     }
 
-    // An event's command: the HUD's buttons first, so that a touch on one
-    // never becomes a gesture (C12); while paused, the controls resume.
-    [[nodiscard]] std::optional<sim::Command> route(const input::Event& event) noexcept {
-        if (hud_) {
-            const view::HudInput touch = hud_->feed(event);
-            if (touch.claimed) {
-                return touch.command;
-            }
-        }
-        return controls_.feed(event, game_ && game_->paused());
-    }
-
     // The interface's font (C12), then the HUD. Without it (a broken
     // file), the game plays on without its HUD.
     void load_font() {
@@ -689,7 +671,7 @@ private:
             input::Event cancel = event;
             cancel.type         = input::EventType::PointerCancel;
             cancel.pointer      = *touch.cancel;
-            static_cast<void>(controls_.feed(cancel));
+            static_cast<void>(flow_.controls().feed(cancel));
         }
         if (touch.tap) {
             perf_shown_ = !perf_shown_;
@@ -1206,7 +1188,9 @@ private:
     std::optional<rules::Game>           game_; // once the catalog and the segments are in
     FixedStepClock                       clock_;
     sim::CommandClock                    command_clock_;
-    sim::Controls                        controls_;
+    // The screens and the controls (C13); no countdown yet, its screen
+    // comes with T5.
+    app::GameFlow            flow_{{.countdown = 0.0f}};
     ui::FontLoader           font_loader_{std::format("fonts/{}.json", view::kUiStyle.font)};
     std::optional<view::Hud> hud_; // once the font is in
     InputLog                 input_log_;

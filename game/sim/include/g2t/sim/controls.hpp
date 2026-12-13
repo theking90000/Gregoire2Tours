@@ -14,11 +14,10 @@ struct KeyBinding {
     Command    command = Command::Pause;
 };
 
-// Keyboard layout of the game. Keys are physical positions: WASD is ZQSD on
-// an AZERTY keyboard. Escape and P pause (browsers keep Escape for
-// themselves in fullscreen); while paused, any key resumes (Controls::feed).
-// Space and Enter are the action, like a tap (C06): provisional, the keys
-// are to be reviewed with the menus (C13).
+// Keyboard layout of the game's moves. Keys are physical positions: WASD is
+// ZQSD on an AZERTY keyboard. Space, Enter, Escape and P are the screens'
+// keys (C13, decision 10: view::Flow::key), not bound here; while paused,
+// any key resumes (Controls::feed).
 inline constexpr KeyBinding kKeyBindings[] = {
     {.key = input::Key::Left, .command = Command::Left},
     {.key = input::Key::Right, .command = Command::Right},
@@ -28,10 +27,6 @@ inline constexpr KeyBinding kKeyBindings[] = {
     {.key = input::Key::D, .command = Command::Right},
     {.key = input::Key::W, .command = Command::Up},
     {.key = input::Key::S, .command = Command::Down},
-    {.key = input::Key::Space, .command = Command::Action}, // provisional (C12, C13)
-    {.key = input::Key::Enter, .command = Command::Action},
-    {.key = input::Key::Escape, .command = Command::Pause},
-    {.key = input::Key::P, .command = Command::Pause},
 };
 
 // The command bound to `key`, if any.

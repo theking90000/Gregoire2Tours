@@ -48,11 +48,11 @@ TEST_CASE("arrows and WASD give the four directions") {
     CHECK(command_for(Key::S) == Command::Down);
 }
 
-TEST_CASE("Escape and P pause, Space and Enter are the action") {
-    CHECK(command_for(Key::Space) == Command::Action); // provisional (C06, then C12, C13)
-    CHECK(command_for(Key::Enter) == Command::Action);
-    CHECK(command_for(Key::Escape) == Command::Pause);
-    CHECK(command_for(Key::P) == Command::Pause);
+TEST_CASE("Space, Enter, Escape and P are the screens' keys, not the game's (C13)") {
+    CHECK_FALSE(command_for(Key::Space)); // view::Flow::key
+    CHECK_FALSE(command_for(Key::Enter));
+    CHECK_FALSE(command_for(Key::Escape));
+    CHECK_FALSE(command_for(Key::P));
 }
 
 TEST_CASE("F does nothing: no more floor switching (C07, decision 12)") {
