@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Brouillon | J3 | C01, C04 (et C06, C10, C11 pour ce qu'ils montrent) |
+| Planifié | J3 | C01, C04 (et C06, C10, C11 pour ce qu'ils montrent) |
 
 ## Objectif
 
@@ -43,7 +43,7 @@ Donner de la vie et de l'impact au vol. Quand le chantier est fini :
 
 ## Décisions de conception
 
-À valider par l'utilisateur (recommandations du chef de projet).
+Validées par l'utilisateur le 2026-12-13 (7 et 9 à l'essai, voir ces décisions).
 
 1. **Particules pleines, en low-poly**, dessinées par le pipeline éclairé existant
    (pas de transparence) : cohérent avec la direction artistique à faces plates, pas
@@ -74,12 +74,16 @@ Donner de la vie et de l'impact au vol. Quand le chantier est fini :
    et la hauteur (≈ ±0,6 m), plus une vibration fine qui grandit avec la vitesse.
    Atténué pendant un changement de couloir ou un saut, pour que ces mouvements
    restent lisibles. Valeurs de départ, réglées à l'œil.
+   **À l'essai** (utilisateur, 2026-12-13 : pas sûr, ou alors très léger) : commencer
+   **très discret** (moitié des valeurs ci-dessus environ), et pouvoir l'éteindre d'un
+   seul réglage (amplitude à zéro) ; l'utilisateur décide à la pause s'il le garde.
 8. **Lignes de vent** : traits fins et clairs, étirés dans le sens du vol, autour de
    la caméra (jamais devant l'avion ni au centre de l'écran) ; aucun en dessous d'une
    certaine vitesse, de plus en plus nombreux au-delà.
 9. **Traînées aux bouts d'ailes pendant les manœuvres seulement** (changement de
    couloir, saut), pas en permanence : l'écran reste dégagé et la traînée devient un
-   retour d'action.
+   retour d'action. **À l'essai** (utilisateur, 2026-12-13 : pas encore
+   convaincu) : séparables du reste, faciles à retirer s'il ne les garde pas.
 10. **Budget** : au plus quelques centaines de particules à la fois, mémoire fixe ;
     les dépassements sont comptés (comme `DrawList`). Mesuré avec `--perf` sur
     téléphone avant la clôture.
@@ -136,3 +140,5 @@ Donner de la vie et de l'impact au vol. Quand le chantier est fini :
 
 - 2026-12-13 — Fiche écrite par le chef de projet (Brouillon). Ordre de J3 fixé par
   l'utilisateur : C18 → C25 → C17.
+- 2026-12-13 — Fiche validée par l'utilisateur (Planifié). Avion vivant très léger et
+  traînées : à l'essai, gardés ou non à la pause qui suit T5.
