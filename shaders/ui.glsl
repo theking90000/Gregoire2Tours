@@ -1,9 +1,11 @@
 // The interface (C12): every quad of the frame's ui::Batch in one instanced
 // draw, each quad saying what it is (QuadKind in engine/ui/batch.hpp): a
-// glyph of the SDF atlas (fill, outline, shadow), a rounded box (gradient,
-// border, sheen, dark outline, shadow), a star or a coin, all shapes
-// computed here, without images. The gallery's mock-up draws the same way
-// (tools/gallery/ui-batch.js).
+// glyph of the SDF atlas (fill — flat or a vertical gradient, C13 —,
+// outline, shadow), a rounded box (gradient, border, sheen, dark outline,
+// shadow), a star, a coin or an icon (C13: ui::Icon), all shapes computed
+// here, without images. Any quad can be turned about a point (C13): only
+// its corners turn, its local coordinates do not. The gallery's mock-up
+// draws the same way (tools/gallery/ui-batch.js).
 //
 // Positions are in points, y down from the screen's top left. Colours are
 // sRGB, as the screen shows them, blended as they are (C12, decision 12;
@@ -23,7 +25,7 @@ layout(location = 0) in vec4 rect;   // x0 y0 x1 y1, points
 layout(location = 1) in vec4 local;  // the shape's coordinates at (x0, y0) and (x1, y1)
 layout(location = 2) in vec4 shape;  // half size (xy), kind (z), outline width (w)
 layout(location = 3) in vec4 params; // by kind
-layout(location = 4) in float sheen;
+layout(location = 4) in vec4 extra;  // sheen (x), turn: angle (y, radians) about (zw)
 layout(location = 5) in vec4 color0;
 layout(location = 6) in vec4 color1;
 layout(location = 7) in vec4 color2;
@@ -33,7 +35,7 @@ layout(location = 9) in vec4 color4;
 out vec2 coord;
 out vec4 shape_v;
 out vec4 params_v;
-out float sheen_v;
+out vec2 extra_v; // sheen (x), a glyph's gradient position (y)
 out vec4 c0;
 out vec4 c1;
 out vec4 c2;
@@ -43,10 +45,16 @@ out vec4 c4;
 void main() {
     vec2 corner = vec2(float(gl_VertexIndex & 1), float((gl_VertexIndex >> 1) & 1));
     vec2 position = mix(rect.xy, rect.zw, corner);
+    // Turned about the pivot, clockwise on the screen (y down); an angle
+    // of 0 leaves the corner where it is.
+    vec2 arm = position - extra.zw;
+    float c = cos(extra.y);
+    float s = sin(extra.y);
+    position = extra.zw + vec2(arm.x * c - arm.y * s, arm.x * s + arm.y * c);
     coord = mix(local.xy, local.zw, corner);
     shape_v = shape;
     params_v = params;
-    sheen_v = sheen;
+    extra_v = vec2(extra.x, mix(shape.x, shape.y, corner.y));
     c0 = color0;
     c1 = color1;
     c2 = color2;
@@ -66,7 +74,7 @@ layout(binding = 0) uniform sampler atlas_sampler;
 in vec2 coord;
 in vec4 shape_v;
 in vec4 params_v;
-in float sheen_v;
+in vec2 extra_v;
 in vec4 c0;
 in vec4 c1;
 in vec4 c2;
@@ -107,6 +115,79 @@ float star(vec2 p, float r, float k) {
     return length(p - ba * h) * sign(p.y * ba.x - p.x * ba.y);
 }
 
+// An equilateral triangle pointing up (y up), r its half side (Inigo
+// Quilez's sdEquilateralTriangle).
+float equilateral(vec2 p, float r) {
+    const float k = 1.7320508;
+    p.x = abs(p.x) - r;
+    p.y = p.y + r / k;
+    if (p.x + k * p.y > 0.0) {
+        p = vec2(p.x - k * p.y, -k * p.x - p.y) / 2.0;
+    }
+    p.x -= clamp(p.x, -2.0 * r, 0.0);
+    return -length(p) * sign(p.y);
+}
+
+// An icon (ui::Icon, the mock-up's ICONS), q in [-1, 1] across its height,
+// y up; the ribbon takes its own proportions (`size`: its half size in
+// points). Signed distance in units of the half height.
+float icon_distance(int id, vec2 q, vec2 size) {
+    if (id == 0) { // gear: eight teeth, a hole
+        float a = atan(q.y, q.x);
+        float r = 0.74 + 0.2 * smoothstep(-0.25, 0.25, cos(8.0 * a));
+        return max((length(q) - r) * 0.8, -(length(q) - 0.3));
+    }
+    if (id == 1) { // trophy: a bowl, two handles, a stem, a base
+        float d = max(length(q - vec2(0.0, 0.42)) - 0.58, q.y - 0.8);
+        d = min(d, abs(length(vec2(abs(q.x) - 0.55, q.y - 0.42)) - 0.2) - 0.08);
+        d = min(d, round_box(q - vec2(0.0, -0.3), vec2(0.1, 0.3), 0.0));
+        return min(d, round_box(q - vec2(0.0, -0.74), vec2(0.42, 0.14), 0.06));
+    }
+    if (id == 2) { // plus
+        return min(round_box(q, vec2(0.62, 0.19), 0.06), round_box(q, vec2(0.19, 0.62), 0.06));
+    }
+    if (id == 3) { // flag on its pole
+        return min(round_box(q - vec2(-0.52, 0.0), vec2(0.08, 0.86), 0.04),
+                   round_box(q - vec2(0.08, 0.4), vec2(0.56, 0.34), 0.06));
+    }
+    if (id == 4) { // plane seen from above, nose up: fuselage, swept wings, tail
+        float d = round_box(q, vec2(0.13, 0.9), 0.13);
+        d = min(d, equilateral(vec2(q.x, (q.y + 0.05) * 2.4), 0.9) / 2.4 - 0.02);
+        return min(d, equilateral(vec2(q.x, (q.y + 0.66) * 2.6), 0.4) / 2.6 - 0.02);
+    }
+    if (id == 5) { // list: three lines and their dots
+        float d = 1e9;
+        for (int i = 0; i < 3; i++) {
+            float y = 0.55 - 0.55 * float(i);
+            d = min(d, round_box(q - vec2(0.2, y), vec2(0.5, 0.11), 0.11));
+            d = min(d, length(q - vec2(-0.6, y)) - 0.14);
+        }
+        return d;
+    }
+    if (id == 6) { // play, pointing right
+        return equilateral(vec2(q.y, q.x - 0.12), 0.62) - 0.06;
+    }
+    if (id == 7) { // replay: a ring open at the top right, its arrow at the ring's top end
+        float ring = abs(length(q) - 0.56) - 0.15;
+        ring = max(ring, min(q.x, q.y + 0.1)); // open where x > 0 and y > -0.1
+        return min(ring, equilateral(vec2(q.y - 0.56, q.x - 0.12), 0.32) - 0.02);
+    }
+    if (id == 8) { // home: roof, walls, a door
+        float d = min(equilateral(q - vec2(0.0, 0.32), 0.78) - 0.04,
+                      round_box(q - vec2(0.0, -0.32), vec2(0.5, 0.42), 0.0));
+        return max(d, -round_box(q - vec2(0.0, -0.5), vec2(0.15, 0.26), 0.05));
+    }
+    if (id == 9) { // back: an arrow to the left
+        return min(round_box(q - vec2(0.2, 0.0), vec2(0.52, 0.15), 0.06),
+                   equilateral(vec2(q.y, -(q.x + 0.3)), 0.5) - 0.04);
+    }
+    // ribbon: a band whose ends are cut in a V
+    vec2 p = q * size.y;
+    float notch = size.y * 0.7;
+    float cut = notch * (1.0 - abs(p.y) / size.y) - (size.x - abs(p.x));
+    return max(round_box(p, size, 0.0), cut * 0.7) / size.y;
+}
+
 // The atlas's signed distance at uv, in texels, positive inside. A lookup
 // at a given level needs no derivatives: allowed in the branches below
 // (WGSL wants derivatives in uniform control flow).
@@ -115,7 +196,9 @@ float atlas_distance(vec2 uv) {
 }
 
 // Glyph: outline width, shadow offset (params.xy) and softness (params.z),
-// in texels; colours fill, outline, shadow. `aa`: texels per pixel.
+// in texels; colours fill, outline, shadow, and the fill at the bottom of
+// the capitals (c3, a vertical gradient when not clear: extra_v.y runs from
+// 0 at their top to 1 on the baseline). `aa`: texels per pixel.
 vec4 glyph(float aa) {
     vec4 color = vec4(0.0);
     float outline = shape_v.w;
@@ -128,8 +211,9 @@ vec4 glyph(float aa) {
     if (c1.a > 0.0) {
         color = over(color, c1, clamp((d + outline) / aa + 0.5, 0.0, 1.0));
     }
-    if (c0.a > 0.0) {
-        color = over(color, c0, clamp(d / aa + 0.5, 0.0, 1.0));
+    vec4 fill = c3.a > 0.0 ? mix(c0, c3, clamp(extra_v.y, 0.0, 1.0)) : c0;
+    if (fill.a > 0.0) {
+        color = over(color, fill, clamp(d / aa + 0.5, 0.0, 1.0));
     }
     return color;
 }
@@ -151,11 +235,11 @@ vec4 box(float aa) {
         color = over(color, c4, inside(d - shape_v.w, aa));
     }
     vec4 body = mix(c0, c1, clamp(coord.y / (2.0 * size.y) + 0.5, 0.0, 1.0));
-    if (sheen_v > 0.0) {
+    if (extra_v.x > 0.0) {
         // The upper half of the face, inside the border, lighter.
         vec2 upper = vec2(size.x - border - 1.0, size.y * 0.5 - border * 0.5);
         float lit = inside(round_box(coord + vec2(0.0, size.y * 0.5), upper, max(r - border - 1.0, 1.0)), aa);
-        body.rgb = mix(body.rgb, vec3(1.0), sheen_v * lit);
+        body.rgb = mix(body.rgb, vec3(1.0), extra_v.x * lit);
     }
     vec4 face = border > 0.0 ? mix(c2, body, inside(d + border, aa)) : body;
     return over(color, face, inside(d, aa));
@@ -188,6 +272,19 @@ vec4 coin(float aa) {
     return over(color, emblem, inside(s, aa));
 }
 
+// Icon: the ui::Icon (params.x), outline width (shape.w); colours top,
+// bottom, outline. Distances in points.
+vec4 icon_shape(float aa) {
+    vec2 size = shape_v.xy;
+    float d = icon_distance(int(params_v.x + 0.5), vec2(coord.x, -coord.y) / size.y, size) * size.y;
+    vec4 color = vec4(0.0);
+    if (c2.a > 0.0) {
+        color = over(color, c2, inside(d - shape_v.w, aa));
+    }
+    vec4 face = mix(c0, c1, clamp(coord.y / (2.0 * size.y) + 0.5, 0.0, 1.0));
+    return over(color, face, inside(d, aa));
+}
+
 void main() {
     // Before branching on the kind: derivatives need uniform control flow.
     vec2 pixel = fwidth(coord);
@@ -200,8 +297,10 @@ void main() {
             frag_color = box(aa);
         } else if (kind < 2.5) {
             frag_color = star_shape(aa);
-        } else {
+        } else if (kind < 3.5) {
             frag_color = coin(aa);
+        } else {
+            frag_color = icon_shape(aa);
         }
     }
 }

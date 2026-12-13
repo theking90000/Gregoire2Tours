@@ -14,10 +14,13 @@ namespace g2t::ui {
 namespace {
 
 // The quad's layout is the shader's: one instance attribute per field.
-static_assert(sizeof(Quad) == 88);
+static_assert(sizeof(Quad) == 100);
 static_assert(offsetof(Quad, kind) == offsetof(Quad, half) + 8 &&
                   offsetof(Quad, outline) == offsetof(Quad, half) + 12,
               "half, kind and outline make the shader's `shape` attribute");
+static_assert(offsetof(Quad, angle) == offsetof(Quad, sheen) + 4 &&
+                  offsetof(Quad, pivot) == offsetof(Quad, sheen) + 8,
+              "sheen, angle and pivot make the shader's `extra` attribute");
 static_assert(sizeof(Rgba) == 4);
 
 // The four corners of a quad, as a strip (the vertex shader places them).
@@ -42,7 +45,7 @@ constexpr int kCorners = 4;
     attribute(ATTR_ui_local, offsetof(Quad, local), SG_VERTEXFORMAT_FLOAT4);
     attribute(ATTR_ui_shape, offsetof(Quad, half), SG_VERTEXFORMAT_FLOAT4);
     attribute(ATTR_ui_params, offsetof(Quad, params), SG_VERTEXFORMAT_FLOAT4);
-    attribute(ATTR_ui_sheen, offsetof(Quad, sheen), SG_VERTEXFORMAT_FLOAT);
+    attribute(ATTR_ui_extra, offsetof(Quad, sheen), SG_VERTEXFORMAT_FLOAT4);
     const int colors[] = {
         ATTR_ui_color0, ATTR_ui_color1, ATTR_ui_color2, ATTR_ui_color3, ATTR_ui_color4,
     };

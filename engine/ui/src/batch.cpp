@@ -27,9 +27,35 @@ constexpr f32 kEdge = 2.0f;
 
 } // namespace
 
+BoxStyle faded(BoxStyle style, f32 alpha) noexcept {
+    style.top           = faded(style.top, alpha);
+    style.bottom        = faded(style.bottom, alpha);
+    style.border.color  = faded(style.border.color, alpha);
+    style.outline.color = faded(style.outline.color, alpha);
+    style.shadow.color  = faded(style.shadow.color, alpha);
+    style.sheen *= saturate(alpha);
+    return style;
+}
+
+TextStyle faded(TextStyle style, f32 alpha) noexcept {
+    style.color         = faded(style.color, alpha);
+    style.bottom        = faded(style.bottom, alpha);
+    style.outline.color = faded(style.outline.color, alpha);
+    style.shadow.color  = faded(style.shadow.color, alpha);
+    return style;
+}
+
+IconStyle faded(IconStyle style, f32 alpha) noexcept {
+    style.top           = faded(style.top, alpha);
+    style.bottom        = faded(style.bottom, alpha);
+    style.outline.color = faded(style.outline.color, alpha);
+    return style;
+}
+
 void Batch::clear() noexcept {
     count_   = 0;
     dropped_ = 0;
+    turn_    = {};
 }
 
 void Batch::push(const Quad& quad) noexcept {
@@ -37,7 +63,10 @@ void Batch::push(const Quad& quad) noexcept {
         ++dropped_;
         return;
     }
-    quads_[count_++] = quad;
+    Quad& added = quads_[count_++];
+    added       = quad;
+    added.angle = turn_.angle;
+    added.pivot = turn_.pivot;
 }
 
 void Batch::box(const Rect& rect, const BoxStyle& style) noexcept {
@@ -73,12 +102,25 @@ void Batch::coin(Vec2 center, f32 diameter, const CoinStyle& style) noexcept {
     push(quad);
 }
 
+void Batch::icon(Icon icon, Vec2 center, Vec2 size, const IconStyle& style) noexcept {
+    const Vec2 half  = size * 0.5f;
+    const f32  reach = style.outline.width + kEdge;
+    Quad       quad  = shape_quad(QuadKind::Icon, center, half, half + Vec2{reach, reach});
+    quad.outline     = style.outline.width;
+    quad.params      = {static_cast<f32>(icon), 0.0f, 0.0f, 0.0f};
+    quad.colors      = {style.top, style.bottom, style.outline.color, kClear, kClear};
+    push(quad);
+}
+
 f32 Batch::text(const Font& font, std::string_view text, Vec2 pen,
                 const TextStyle& style) noexcept {
     // The outline and the shadow in the atlas's texels, the shader's unit.
     const f32         texels = font.atlas().texels_per_em;
     const TextShadow& shadow = style.shadow;
-    const Quad        glyph_quad{
+    // A gradient runs down the capitals: 0 at their top, 1 on the baseline.
+    const bool gradient = style.bottom.a > 0;
+    const f32  cap      = font.metrics().cap_height;
+    const Quad glyph_quad{
         .kind    = kind(QuadKind::Glyph),
         .outline = style.outline.width * texels,
         .params  = Vec4{shadow.offset.x, shadow.offset.y, shadow.softness, 0.0f} * texels,
@@ -98,17 +140,20 @@ f32 Batch::text(const Font& font, std::string_view text, Vec2 pen,
             };
             quad.local  = glyph.uv;
             quad.colors = colors;
+            if (gradient && cap > 0.0f) {
+                quad.half = {(cap - bounds.top) / cap, (cap - bounds.bottom) / cap};
+            }
             push(quad);
         });
     };
     const bool behind = style.outline.color.a > 0 || style.shadow.color.a > 0;
-    const bool fill   = style.color.a > 0;
+    const bool fill   = style.color.a > 0 || gradient;
     f32        width  = 0.0f;
     if (behind) {
         width = pass({kClear, style.outline.color, style.shadow.color, kClear, kClear});
     }
     if (fill) {
-        width = pass({style.color, kClear, kClear, kClear, kClear});
+        width = pass({style.color, kClear, kClear, gradient ? style.bottom : kClear, kClear});
     }
     return behind || fill ? width : measure(font, text, style.size, style.digits);
 }

@@ -129,6 +129,80 @@ TEST_CASE("batch: text without outline nor shadow is a single pass") {
     CHECK(width == doctest::Approx(3.0f * font.digit_advance() * 20.0f));
 }
 
+TEST_CASE("batch: an icon is a quad around its centre, its outline and edge included") {
+    ui::Batch batch;
+    batch.icon(ui::Icon::Gear, {60.0f, 30.0f}, {28.0f, 28.0f},
+               {.top = kWhite, .bottom = kWhite, .outline = {.width = 1.5f, .color = kInk}});
+    batch.icon(ui::Icon::Ribbon, {100.0f, 80.0f}, {160.0f, 30.0f},
+               {.top = ui::rgba(0x47AEFF), .bottom = ui::rgba(0x1F6FE5)});
+    REQUIRE(batch.quads().size() == 2);
+    const ui::Quad& gear = batch.quads()[0];
+    CHECK(kind_of(gear) == ui::QuadKind::Icon);
+    CHECK(gear.params.x == static_cast<f32>(ui::Icon::Gear));
+    CHECK(near(gear.half, Vec2{14.0f, 14.0f}));
+    CHECK(near(gear.rect.size(), Vec2{28.0f + 7.0f, 28.0f + 7.0f})); // 1.5 + 2 each side
+    CHECK(near(gear.local.min, Vec2{-17.5f, -17.5f}));
+    CHECK(gear.outline == 1.5f);
+    CHECK(gear.colors[2] == kInk);
+    // The ribbon keeps its proportions.
+    const ui::Quad& ribbon = batch.quads()[1];
+    CHECK(ribbon.params.x == static_cast<f32>(ui::Icon::Ribbon));
+    CHECK(near(ribbon.half, Vec2{80.0f, 15.0f}));
+    CHECK(near(ribbon.rect.center(), Vec2{100.0f, 80.0f}));
+}
+
+TEST_CASE("batch: a gradient fill runs down the capitals, from `color` to `bottom`") {
+    const ui::Font& font = game_font().font;
+    ui::Batch       batch;
+    const ui::Rgba  yellow = ui::rgba(0xFFE45C);
+    const ui::Rgba  orange = ui::rgba(0xFF8A1F);
+    static_cast<void>(
+        batch.text(font, "H", {0.0f, 100.0f}, {.size = 50.0f, .color = yellow, .bottom = orange}));
+    REQUIRE(batch.quads().size() == 1); // a fill, nothing behind
+    const ui::Quad&  quad = batch.quads()[0];
+    const ui::Glyph& h    = font.glyph('H');
+    const f32        cap  = font.metrics().cap_height;
+    CHECK(quad.colors[0] == yellow);
+    CHECK(quad.colors[3] == orange);
+    // 0 at the capitals' top, 1 on the baseline: the quad, with its margin,
+    // reaches a little beyond both.
+    CHECK(quad.half.x == doctest::Approx((cap - h.bounds.top) / cap));
+    CHECK(quad.half.y == doctest::Approx((cap - h.bounds.bottom) / cap));
+    CHECK(quad.half.x < 0.0f);
+    CHECK(quad.half.y > 1.0f);
+
+    // Without a bottom colour, a flat fill: nothing in colors[3].
+    batch.clear();
+    static_cast<void>(batch.text(font, "H", {0.0f, 100.0f}, {.size = 50.0f, .color = yellow}));
+    CHECK(batch.quads()[0].colors[3] == ui::kClear);
+}
+
+TEST_CASE("batch: what is drawn in rotated() turns about its pivot, and only that") {
+    ui::Batch          batch;
+    const ui::BoxStyle style{.top = kWhite};
+    const Rect         rect{.min = {0.0f, 0.0f}, .max = {10.0f, 10.0f}};
+    batch.box(rect, style);
+    batch.rotated(0.1f, {50.0f, 60.0f}, [&] {
+        batch.box(rect, style);
+        batch.rotated(0.0f, {}, [&] { batch.box(rect, style); }); // 0: the turn stays
+        batch.rotated(-0.2f, {5.0f, 5.0f}, [&] { batch.box(rect, style); });
+        batch.box(rect, style); // back to the first turn
+    });
+    batch.box(rect, style);
+    REQUIRE(batch.quads().size() == 6);
+    const auto quads = batch.quads();
+    CHECK(quads[0].angle == 0.0f);
+    CHECK(quads[1].angle == 0.1f);
+    CHECK(near(quads[1].pivot, Vec2{50.0f, 60.0f}));
+    CHECK(quads[2].angle == 0.1f);
+    CHECK(quads[3].angle == -0.2f);
+    CHECK(near(quads[3].pivot, Vec2{5.0f, 5.0f}));
+    CHECK(quads[4].angle == 0.1f);
+    CHECK(quads[5].angle == 0.0f);
+    // The quad itself is laid out as if straight: the shader turns its corners.
+    CHECK(quads[1].rect == quads[0].rect);
+}
+
 TEST_CASE("batch: quads past its capacity are dropped and counted, until cleared") {
     const auto         batch = std::make_unique<ui::Batch>();
     const ui::BoxStyle style{.top = kWhite};
@@ -151,6 +225,11 @@ TEST_CASE("batch: a frame's interface never allocates") {
     batch->star({20.0f, 26.0f}, 24.0f, {.top = kWhite, .bottom = kWhite});
     static_cast<void>(batch->text(font, "×3  48210", {40.0f, 40.0f},
                                   {.size = 36.0f, .color = kWhite, .outline = {0.1f, kInk}}));
+    batch->icon(ui::Icon::Trophy, {20.0f, 80.0f}, {28.0f, 28.0f}, {.top = kWhite});
+    batch->rotated(0.07f, {100.0f, 100.0f}, [&] {
+        static_cast<void>(batch->text(font, "Pause", {60.0f, 120.0f},
+                                      {.size = 56.0f, .color = kWhite, .bottom = kInk}));
+    });
     CHECK(testing::allocation_count() == before);
     CHECK(batch->quads().size() > 2);
 }

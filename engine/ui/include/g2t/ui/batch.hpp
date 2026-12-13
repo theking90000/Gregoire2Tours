@@ -9,6 +9,7 @@
 #include <array>
 #include <span>
 #include <string_view>
+#include <utility>
 
 namespace g2t::ui {
 
@@ -64,34 +65,74 @@ struct TextShadow {
 };
 
 struct TextStyle {
-    f32        size  = 16.0f; // em size, points
-    Rgba       color = kClear;
+    f32  size  = 16.0f; // em size, points
+    Rgba color = kClear;
+    // When not clear, the fill is a vertical gradient (C13): `color` at the
+    // top of the capitals, `bottom` on the baseline (the menus' titles).
+    Rgba       bottom = kClear;
     Outline    outline{}; // width in em
     TextShadow shadow{};
     Digits     digits = Digits::Proportional;
 };
 
+// The icons the shader draws (C13): simple silhouettes, each in a square
+// but the ribbon, a band whose ends are cut in a V, which takes the
+// quad's own proportions.
+enum class Icon : u8 {
+    Gear,   // eight teeth, a hole
+    Trophy, // a bowl, two handles, a stem, a base
+    Plus,
+    Flag,   // on its pole
+    Plane,  // seen from above, nose up
+    List,   // three lines and their dots
+    Play,   // a triangle pointing right
+    Replay, // a ring open at the top right, its arrow
+    Home,   // roof, walls, a door
+    Back,   // an arrow to the left
+    Ribbon,
+};
+
+// An icon: a vertical gradient, an outline around it.
+struct IconStyle {
+    Rgba    top    = kClear;
+    Rgba    bottom = kClear;
+    Outline outline{};
+};
+
+// A style `alpha` (0 to 1) as opaque as it was, every colour of it: an
+// element fading in or out (C13, decision 11).
+[[nodiscard]] BoxStyle  faded(BoxStyle style, f32 alpha) noexcept;
+[[nodiscard]] TextStyle faded(TextStyle style, f32 alpha) noexcept;
+[[nodiscard]] IconStyle faded(IconStyle style, f32 alpha) noexcept;
+
 // What a quad draws; every shape is computed by the fragment shader
 // (shaders/ui.glsl), without images.
 enum class QuadKind : u8 {
-    Glyph, // params: shadow offset x, y, softness (texels); colors: fill, outline, shadow
+    Glyph, // params: shadow offset x, y, softness (texels); colors: fill, outline, shadow,
+           // fill at the bottom (a gradient: half = its position at the quad's top, bottom)
     Box,   // params: radius, border, shadow offset, shadow blur; colors: top, bottom,
            // border, shadow, outline; sheen
     Star,  // params: inner ratio; colors: top, bottom, outline
     Coin,  // colors: rim, disc, groove, star, outline
+    Icon,  // params: the Icon; colors: top, bottom, outline
 };
 
 // One quad of the batch, as the GPU reads it (one instance each). Points,
 // y down, from the screen's top left.
 struct Quad {
-    Rect                rect{};  // the part of the screen it covers
-    Rect                local{}; // the shape's coordinates at rect.min and rect.max: atlas uv
-                                 // for a glyph, points from the shape's centre otherwise
-    Vec2                half{};  // the shape's half size (shapes only)
-    f32                 kind    = 0.0f; // a QuadKind
-    f32                 outline = 0.0f; // its width: texels for a glyph, points for a shape
-    Vec4                params{};       // by kind (QuadKind)
-    f32                 sheen = 0.0f;   // boxes only
+    Rect rect{};         // the part of the screen it covers, before its turn
+    Rect local{};        // the shape's coordinates at rect.min and rect.max: atlas uv
+                         // for a glyph, points from the shape's centre otherwise
+    Vec2 half{};         // the shape's half size; for a glyph, its gradient's position
+                         // (0 at the capitals' top, 1 on the baseline) at its top and bottom
+    f32  kind    = 0.0f; // a QuadKind
+    f32  outline = 0.0f; // its width: texels for a glyph, points for a shape
+    Vec4 params{};       // by kind (QuadKind)
+    f32  sheen = 0.0f;   // boxes only
+    // The quad turned by `angle` (radians, clockwise on the screen) about
+    // `pivot` (points): only its corners turn (Batch::rotated, C13).
+    f32                 angle = 0.0f;
+    Vec2                pivot{};
     std::array<Rgba, 5> colors{};
 };
 
@@ -106,19 +147,39 @@ struct Quad {
 //     renderer.draw(batch, screen.size);
 class Batch {
 public:
-    static constexpr usize kCapacity = 512;
+    // The credits of C13 take about 570 quads (their lines' outlines and
+    // fills); the title screen about 190.
+    static constexpr usize kCapacity = 1024;
 
     void clear() noexcept;
 
     void box(const Rect& rect, const BoxStyle& style) noexcept;
     void star(Vec2 center, f32 diameter, const StarStyle& style) noexcept;
     void coin(Vec2 center, f32 diameter, const CoinStyle& style) noexcept;
+    // An icon centred on `center`, `size` points (square but the ribbon).
+    void icon(Icon icon, Vec2 center, Vec2 size, const IconStyle& style) noexcept;
 
     // A line of text, its pen starting at `pen` on the baseline. Outlines
     // and shadows of the whole line first, then the fills, so that an
     // outline never covers the next glyph (C12, decision 15). Returns the
     // line's width.
     f32 text(const Font& font, std::string_view text, Vec2 pen, const TextStyle& style) noexcept;
+
+    // Whatever `draw()` adds, turned by `angle` radians (clockwise on the
+    // screen, y down) about `pivot` (C13: the tilted titles). Only the
+    // quads' corners turn: shapes and text keep their look. An angle of 0
+    // keeps the turn already set; turns do not add up.
+    //
+    //     batch.rotated(-4.0f * kDegree, center, [&] { batch.text(font, "Pause", pen, title); });
+    template <typename Draw>
+    void rotated(f32 angle, Vec2 pivot, Draw&& draw) noexcept(noexcept(draw())) {
+        const Turn before = turn_;
+        if (angle != 0.0f) {
+            turn_ = {.angle = angle, .pivot = pivot};
+        }
+        std::forward<Draw>(draw)();
+        turn_ = before;
+    }
 
     [[nodiscard]] std::span<const Quad> quads() const noexcept {
         return std::span(quads_).first(count_);
@@ -127,9 +188,15 @@ public:
     [[nodiscard]] u32 dropped() const noexcept { return dropped_; }
 
 private:
+    struct Turn {
+        f32  angle = 0.0f;
+        Vec2 pivot{};
+    };
+
     void push(const Quad& quad) noexcept;
 
     std::array<Quad, kCapacity> quads_{};
+    Turn                        turn_{};
     usize                       count_   = 0;
     u32                         dropped_ = 0;
 };

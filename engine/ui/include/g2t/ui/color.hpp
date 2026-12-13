@@ -34,4 +34,11 @@ inline constexpr Rgba kClear{};
     };
 }
 
+// The colour `alpha` (0 to 1) as opaque as it was: a transition's fade.
+[[nodiscard]] constexpr Rgba faded(Rgba color, f32 alpha) noexcept {
+    // NOLINTNEXTLINE(bugprone-incorrect-roundings): never negative
+    color.a = static_cast<u8>((static_cast<f32>(color.a) * saturate(alpha)) + 0.5f);
+    return color;
+}
+
 } // namespace g2t::ui
