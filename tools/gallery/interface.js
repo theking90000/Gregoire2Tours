@@ -213,10 +213,13 @@ const GO = {
   peak: 2.2, // up to this share (330 m/s) at a steady rate in `boost` s, then braking back to `speed` at the end
   boost: 0.35, // (259.875 m from where the plane waits to the flight's start)
   liftOff: 0.15, // the wheels leave the runway, about 27 m from where it waited
-  climb: { duration: 1.0, ease: "sine-out" }, // from the lift-off up to the riding height: off at once, soft at the top
-  // The nose follows the path's slope (about 38° at the lift-off, level at the top); on the runway it comes up
-  // to it from `from` s.
-  pitch: { from: 0, ease: "sine-out" },
+  // From the lift-off up to the riding height, at the take-off's end: a cubic Bézier (anim::CubicBezier, as CSS's),
+  // off at about 1.8 times its mean pace, arriving along a long flat handle (the top rounded off, 2026-12-13).
+  climb: { duration: 1.05, bezier: [0.25, 0.45, 0.45, 1.0] },
+  // The nose follows the path's slope (about 37° at most); on the runway it comes up to it from `from` s. The
+  // mean slope over the last `smoothing` s (a little late), brought to level over the last `level` s
+  // (`levelEase`): it never dips under the horizon (it dived at the top: the user, 2026-12-13).
+  pitch: { from: 0, ease: "sine-out", smoothing: 0.15, level: 0.3, levelEase: "sine-in-out" },
   speed: 150, // m/s once rolled: FlightSettings::start_speed
   topSpeed: 275, // FlightSettings::top_speed: the camera's field of view widens towards it
   // Presentation → race camera from the lift of the finger, in place as the wheels leave.
@@ -356,20 +359,36 @@ function takeoff(u) {
   const v = GO.speed, k = Math.max(0, u), P = GO.pitch, C = GO.climb;
   const parked = RUNWAY.top + WHEELS;
   const drop = LANES.groundHeight - parked;
-  const climb = ease(C.ease, (k - GO.liftOff) / C.duration);
+  const curve = (w) => bezier(C.bezier, Math.min(1, Math.max(0, w)));
+  const climb = curve((k - GO.liftOff) / C.duration);
   // The path's slope at `at`: the climb's rise over the speed forwards.
   const slope = (at) => {
     const w = (at - GO.liftOff) / C.duration, h = 1e-3;
     if (w >= 1) return 0;
     const a = Math.min(Math.max(w, 0), 1 - h);
-    return Math.atan2((drop * (ease(C.ease, a + h) - ease(C.ease, a))) / (h * C.duration), v * rolled(at).share);
+    return Math.atan2((drop * (curve(a + h) - curve(a))) / (h * C.duration), v * rolled(at).share);
   };
-  const up = ease(P.ease, (k - P.from) / (GO.liftOff - P.from));
+  const nose = (at) => (at < GO.liftOff ? ease(P.ease, (at - P.from) / (GO.liftOff - P.from)) * slope(GO.liftOff) : slope(at));
+  let mean = 0;
+  for (let i = 0; i < 5; i++) mean += nose(k - (P.smoothing * i) / 4) / 5;
+  const flat = ease(P.levelEase, (k - (GO.takeoff - P.level)) / P.level);
   const { distance, share } = rolled(k);
   return {
     x: laneX(LANES, 1), z: RUNWAY.start + v * distance, y: parked + drop * climb,
-    pitch: k < GO.liftOff ? up * slope(GO.liftOff) : slope(k), speed: u > 0 ? share : 0,
+    pitch: mean * (1 - flat), speed: u > 0 ? share : 0,
   };
+}
+
+/** A CSS cubic Bézier [x1, y1, x2, y2] at progress `t` (anim::CubicBezier): x solved by bisection. */
+function bezier([x1, y1, x2, y2], t) {
+  const at = (a, b, s) => 3 * a * s * (1 - s) ** 2 + 3 * b * s * s * (1 - s) + s ** 3;
+  let lo = 0, hi = 1;
+  for (let i = 0; i < 30; i++) {
+    const mid = (lo + hi) / 2;
+    if (at(x1, x2, mid) < t) lo = mid;
+    else hi = mid;
+  }
+  return at(y1, y2, (lo + hi) / 2);
 }
 
 /**
@@ -460,8 +479,8 @@ const NOTES = {
     "du menu.",
   go: "Le doigt touche (0,12 s, « Touchez pour jouer » grossit) puis se lève : tout part en 0,18 s (cubic-in, jeté hors " +
     "de l'écran) ; l'avion part à 135 m/s, pousse jusqu'à 330 m/s en 0,35 s puis freine jusqu'à 150 m/s à la fin, " +
-    "lève le nez sur la piste, quitte le sol à 0,15 s (après ~27 m), monte de 110 m en 1 s (sine-out : franc, puis " +
-    "doux), le nez suivant la pente de sa trajectoire jusqu'à plat : 1,2 s en tout. La caméra " +
+    "lève le nez sur la piste, quitte le sol à 0,15 s (après ~27 m), monte de 110 m en 1,05 s (Bézier : franc, puis " +
+    "un haut arrondi), le nez suivant la pente de sa trajectoire et revenant à plat en douceur : 1,2 s en tout. La caméra " +
     "passe de la présentation à la course en 0,55 s (sine-in-out, en tournant autour de l'avion), puis suit la montée " +
     "avec 0,05 s de retard et s'élargit avec la vitesse, un peu au-dessus : l'avion monte dans l'image. Le HUD tombe du haut au décollage (0,25 s, " +
     "back-out). Après « Rejouer » (pause, fin de partie), on repart de la piste sans le titre, le monde suivant " +

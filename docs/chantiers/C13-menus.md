@@ -122,10 +122,13 @@ slop », et départ rapide où l'avion décolle vraiment.
     330 m/s** (2,2 × `FlightSettings::start_speed`) en 0,35 s, puis **freine jusqu'à
     150 m/s** à la fin (freinage quadratique, sans à-coup ; visuel : la simulation part
     à 150 m/s) ; roues en l'air à **0,15 s** (~27 m de roulage) ; **montée de 110 m en
-    1 s** (`sine-out` : elle part franchement, sans lenteur au départ, et se pose en
-    douceur ; jamais plus de ~3 m par image à 60 Hz) ; **le nez suit la pente de la
-    trajectoire** (≈ 38° à l'envol, à plat en haut), levé sur la piste jusqu'à cette
-    pente ; le joueur a la main à la fin de la phase (à confirmer : la décision 2 la
+    1,05 s**, jusqu'à la fin de la phase (une Bézier cubique `0,25 0,45 0,45 1` : elle
+    part franchement, sans lenteur au départ, et **arrondit le haut** ; jamais plus de
+    ~3,5 m par image à 60 Hz) ; **le nez suit la pente de la trajectoire** (≈ 37° au
+    plus), un peu en retard (moyenne sur 0,15 s), levé sur la piste jusqu'à cette pente,
+    et **revient à plat en douceur** sur les 0,3 dernières secondes (`sine-in-out`),
+    jamais sous l'horizon (quatrième retour, 2026-12-13 : « un peu moins piquer sur la
+    fin de la montée ») ; le joueur a la main à la fin de la phase (à confirmer : la décision 2 la
     donnait « dès que l'avion quitte le sol »). Avant : de 0 à 150 m/s, montée en
     0,95 s `sine-in-out`, 1,5 s ; puis 1 s ; puis pic à 240 m/s, montée de 0,5 s
     `cubic-out` (jusqu'à 11 m par image : l'effet de saccade), 0,8 s.
@@ -286,7 +289,7 @@ rejouer / menu ; touches de la décision 10.
   tout est jeté hors de l'écran en 0,18 s (`cubic-in`, sans fondu : logo et barre vers
   le haut, rangée et texte vers le bas) ; caméra en 0,55 s (`sine-in-out`), puis
   suivi de la montée avec 0,2 s de retard (`GO.camera.lag`, `hold`) ; décollage de
-  1,2 s (décision 15, revue le 2026-12-13 : `start` 0,9, `peak` 2,2, `boost` 0,35, `liftOff` 0,15, `climb` 1 s `sine-out`, le nez sur la pente de la trajectoire, caméra `lag` 0,05 et `fov` +8° à la vitesse maximale) ; le HUD tombe du haut au décollage (0,15 s après le lever,
+  1,2 s (décision 15, revue le 2026-12-13 : `start` 0,9, `peak` 2,2, `boost` 0,35, `liftOff` 0,15, `climb` 1,05 s en Bézier `[0,25, 0,45, 0,45, 1]`, le nez sur la pente de la trajectoire lissée puis remis à plat (`smoothing` 0,15, `level` 0,3), caméra `lag` 0,05 et `fov` +8° à la vitesse maximale) ; le HUD tombe du haut au décollage (0,15 s après le lever,
   0,25 s `back-out`). **Reprise** : « Reprendre » tenu 0,12 s, le menu part (0,18 s,
   le voile reste), 3-2-1-« Go ! » en 1,5 s, voile levé en `sine-in-out`.
 
@@ -440,8 +443,10 @@ rejouer / menu ; touches de la décision 10.
 - **Animation** (`g2t/view/takeoff.hpp`) : `view::TakeoffLook` (réglages de la vue, pas
   de la charte : `length` 1,2 s, vitesse en parts de la vitesse de départ
   `start_share` 0,9 → `peak_share` 2,2 en `boost` 0,35 s puis freinage jusqu'à 1,
-  `lift_off` 0,15, `climb` 1 s `SineOut`, nez sur la pente de la trajectoire (levé sur
-  la piste dès `pitch_from` 0, `SineOut`), `wheels` 8 m si le modèle manque ; `camera_lag` 0,05 s, `portrait_hold` 0,3, `landscape_hold` 0,1) ;
+  `lift_off` 0,15, `climb` 1,05 s sur `climb_curve` (`anim::CubicBezier{0,25, 0,45,
+  0,45, 1}`), nez sur la pente de la trajectoire (levé sur la piste dès `pitch_from` 0,
+  `SineOut` ; moyenne sur `pitch_smoothing` 0,15 s ; remis à plat sur les `level` 0,3
+  dernières secondes, `level_ease` `SineInOut`), `wheels` 8 m si le modèle manque ; `camera_lag` 0,05 s, `portrait_hold` 0,3, `landscape_hold` 0,1) ;
   `takeoff_pose(temps, durée, run, drop)` → `TakeoffPose{behind, below, pitch, speed}`
   (en arrière du départ, sous la hauteur de vol, nez levé, part de la vitesse ; nul et
   1 à la fin ; le champ de la caméra s'élargit avec `speed` comme en vol) ; une autre durée des règles étire tous les temps.
@@ -645,3 +650,13 @@ de nature (règle de pilotage).
   partait à 660 m/s à la verticale, soit 11 m par image à 60 Hz (et la caméra la
   suivait presque sans retard) ; maintenant ≤ 3 m par image (test). À vérifier en
   jouant avec `--perf` (pire image des 5 dernières secondes) si l'impression reste.
+- 2026-12-13 — **Haut de la montée adouci** (retour de l'utilisateur : « un peu moins
+  piquer sur la fin de la montée ») : la montée `sine-out` gardait une pente de ~20° à
+  10 m du haut puis s'aplatissait d'un coup, et le nez la suivait (de 17° à 0 en
+  0,15 s, puis 0,05 s à plat). Maintenant la hauteur suit une Bézier cubique jusqu'à la
+  fin de la phase (1,05 s), qui arrondit le haut ; le nez suit la pente lissée (0,15 s)
+  et revient à plat sur les 0,3 dernières secondes, sans passer sous l'horizon (au plus
+  ~1,6° par image, la pente elle-même). La caméra suit la même hauteur (0,05 s en
+  retard) : elle arrive en douceur, sans plonger. Pic de vitesse, durée (1,2 s) et
+  cadrage inchangés. Maquette : `bezier()` dans `interface.js` (même courbe que
+  `anim::CubicBezier`).

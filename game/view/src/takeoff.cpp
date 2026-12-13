@@ -50,9 +50,7 @@ TakeoffPose takeoff_pose(Seconds time, Seconds duration, f32 run, f32 drop,
     const auto   from     = static_cast<f32>(look.pitch_from);
     const Rolled now      = rolled(k, look);
     const Rolled all      = rolled(end, look);
-    const auto   lifted   = [&](f32 at) {
-        return anim::ease(look.climb_ease, saturate((at - lift_off) / climb));
-    };
+    const auto lifted = [&](f32 at) { return look.climb_curve(saturate((at - lift_off) / climb)); };
     // The nose follows the path (decision 15, 2026-12-13): the slope of the
     // climb over the run, per look-second; on the runway it comes up to the
     // climb's first slope by the lift-off.
@@ -63,17 +61,28 @@ TakeoffPose takeoff_pose(Seconds time, Seconds duration, f32 run, f32 drop,
             return 0.0f;
         }
         const f32 a     = std::clamp(u, 0.0f, 1.0f - kH);
-        const f32 rise  = drop *
-                          (anim::ease(look.climb_ease, a + kH) - anim::ease(look.climb_ease, a)) /
-                          (kH * climb);
+        const f32 rise  = drop * (look.climb_curve(a + kH) - look.climb_curve(a)) / (kH * climb);
         const f32 ahead = run * rolled(at, look).speed / all.distance;
         return std::atan2(rise, ahead);
     };
-    const f32 up = anim::ease(look.pitch_ease, saturate((k - from) / (lift_off - from)));
+    const auto nose = [&](f32 at) {
+        const f32 up = anim::ease(look.pitch_ease, saturate((at - from) / (lift_off - from)));
+        return at < lift_off ? up * slope(lift_off) : slope(at);
+    };
+    // Smoothed (the mean of a few samples back), then levelled at the end.
+    constexpr int kSamples  = 5;
+    const auto    smoothing = static_cast<f32>(look.pitch_smoothing);
+    f32           mean      = 0.0f;
+    for (int i = 0; i < kSamples; ++i) {
+        mean += nose(k - (smoothing * static_cast<f32>(i) / (kSamples - 1)));
+    }
+    mean /= static_cast<f32>(kSamples);
+    const auto level = static_cast<f32>(look.level);
+    const f32  flat  = anim::ease(look.level_ease, saturate((k - (end - level)) / level));
     return {
         .behind = run * (1.0f - (now.distance / all.distance)),
         .below  = drop * (1.0f - lifted(k)),
-        .pitch  = k < lift_off ? up * slope(lift_off) : slope(k),
+        .pitch  = mean * (1.0f - flat),
         .speed  = k > 0.0f ? now.speed : 0.0f,
     };
 }

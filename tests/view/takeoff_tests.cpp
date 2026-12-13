@@ -68,25 +68,37 @@ TEST_CASE("take-off: almost at cruising speed, a peak far above it, then braking
 TEST_CASE("take-off: a climb seen frame by frame, the nose along the path") {
     CHECK(pose(0.15).below == doctest::Approx(kDrop));
     CHECK(pose(0.16).below < kDrop);
-    CHECK(pose(1.15).below == doctest::Approx(0.0f));
-    // Never more than 3 m up between two frames at 60 Hz (the climb of
+    // Never more than 3.5 m up between two frames at 60 Hz (the climb of
     // 0.5 s jumped 11 m).
     f32 below = kDrop;
+    f32 pitch = 0.0f;
     for (int i = 0; i <= 72; ++i) {
-        const view::TakeoffPose at = pose(i / 60.0);
-        CHECK(below - at.below <= 3.0f);
-        CHECK(at.below <= below); // always climbing
-        below = at.below;
-    }
-    // The nose comes up on the runway to the climb's slope, then follows
-    // it down to level.
-    CHECK(pose(0.07).pitch > 0.0f);
-    for (const Seconds t : {0.16, 0.4, 0.8, 1.1}) {
+        const Seconds           t  = i / 60.0;
+        const view::TakeoffPose at = pose(t);
         CAPTURE(t);
-        CHECK(pose(t).pitch == doctest::Approx(std::atan2(rise(t), speed(t))).epsilon(0.02));
+        CHECK(below - at.below <= 3.5f);
+        CHECK(at.below <= below); // always climbing
+        // The nose never dips under the horizon, and comes back to level
+        // gently at the top (it dived there: the user, 2026-12-13).
+        CHECK(at.pitch >= 0.0f);
+        CHECK(at.pitch < radians(40.0f));
+        if (t > 0.8) {
+            CHECK(at.pitch <= pitch);
+            CHECK(pitch - at.pitch < radians(1.7f)); // the slope itself, rounded off
+        }
+        below = at.below;
+        pitch = at.pitch;
     }
-    CHECK(pose(0.15).pitch == doctest::Approx(radians(38.3f)).epsilon(0.02));
-    CHECK(pose(1.15).pitch == doctest::Approx(0.0f));
+    // The nose comes up on the runway, then follows the path's slope,
+    // a little late, down to level.
+    CHECK(pose(0.07).pitch > 0.0f);
+    for (const Seconds t : {0.4, 0.6, 0.8, 1.0}) {
+        CAPTURE(t);
+        CHECK(std::abs(pose(t).pitch - std::atan2(rise(t), speed(t))) < radians(4.0f));
+    }
+    // The top rounded off: the path's slope eases down to level.
+    CHECK(std::atan2(rise(1.1), speed(1.1)) < radians(6.0f));
+    CHECK(pose(1.15).below < 0.5f);
     // A longer take-off plays the same, slower.
     CHECK(pose(1.0, 2.4).below == doctest::Approx(pose(0.5).below));
     CHECK(pose(1.0, 2.4).behind == doctest::Approx(pose(0.5).behind));
@@ -108,5 +120,5 @@ TEST_CASE("take-off: the camera follows the climb hardly late, and not all of it
     const auto under = [&](Seconds t) { return pose(t).below - below(t, kUpright); };
     CHECK(under(0.0) > under(0.5));
     CHECK(under(0.5) > under(1.0));
-    CHECK(below(kTime, kUpright) == doctest::Approx(0.0f));
+    CHECK(below(kTime, kUpright) < 0.5f); // in place, 0.05 s late
 }

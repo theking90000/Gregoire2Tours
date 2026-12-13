@@ -31,14 +31,23 @@ struct TakeoffLook {
     Seconds boost       = 0.35;
     // The wheels leave the runway (about 27 m rolled).
     Seconds lift_off = 0.15;
-    // From the lift-off up to the riding height: off at once, settling
-    // softly (no slow start).
-    Seconds    climb      = 1.0;
-    anim::Ease climb_ease = anim::Ease::SineOut;
-    // The nose follows the path's slope (about 38 degrees as it lifts off,
-    // level at the top); on the runway it comes up to it from `pitch_from`.
-    Seconds    pitch_from = 0.0;
-    anim::Ease pitch_ease = anim::Ease::SineOut;
+    // From the lift-off up to the riding height, at the take-off's end: off
+    // at once, settling softly (no slow start).
+    // A cubic Bézier (as CSS's): it leaves at about 1.8 times its mean
+    // pace and arrives along a long flat handle, the top rounded off softly.
+    Seconds           climb       = 1.05;
+    anim::CubicBezier climb_curve = {.x1 = 0.25f, .y1 = 0.45f, .x2 = 0.45f, .y2 = 1.0f};
+    // The nose follows the path's slope (about 38 degrees as it lifts off);
+    // on the runway it comes up to it from `pitch_from`. Smoothed, a little
+    // late (the mean slope over the last `pitch_smoothing`), and brought
+    // back to level over the last `level` seconds (`level_ease`): it never
+    // dips, it rounds off the top of the climb (the user's request,
+    // 2026-12-13: it dived at the end).
+    Seconds    pitch_from      = 0.0;
+    anim::Ease pitch_ease      = anim::Ease::SineOut;
+    Seconds    pitch_smoothing = 0.15;
+    Seconds    level           = 0.3;
+    anim::Ease level_ease      = anim::Ease::SineInOut;
     // The plane's centre over its wheels, while its model has not arrived
     // (then its own: half its height, 7.75 m).
     f32 wheels = 8.0f;
