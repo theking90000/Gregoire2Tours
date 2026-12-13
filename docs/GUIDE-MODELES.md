@@ -61,7 +61,9 @@ Le lien **Vue des cimes** montre les modèles du monde des cimes (C07) en situat
 l'avion qui vole au-dessus des toits, un petit parcours d'obstacles, les tours de décor
 et le brouillard en hauteur. Ces tours n'ont pas de pied : elles montent d'un
 brouillard 260 m sous l'avion (hauteurs dans `tools/assets/cimes.mjs`) ; sur leur
-carte, la grille est donc à la hauteur de vol, avec l'avion.
+carte, la grille est donc à la hauteur de vol, avec l'avion. La piste de départ
+(`runway.cimes`, C13) se montre avec l'avion posé à son point d'attente ; la page
+**Interface** la montre dans le décor, sous l'écran titre et pendant le décollage.
 
 **La galerie se met à jour toute seule** : dès qu'on enregistre un fichier de
 `tools/assets/`, elle régénère les modèles et recharge la page (une seconde environ).

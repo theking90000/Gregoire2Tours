@@ -226,13 +226,14 @@ const SAMPLE = { best: 12480, coins: 2350 };
 const RIBBON = "C++ Édition"; // the ribbon under the logo, asked by the user (a fixed text)
 
 /**
- * A stand-in for the runway of the peaks (C13 T3 models it): a grey block
- * on a summit under the middle lane, its top far under the flight floor
- * (decision 14), so that the plane climbs long and clearly to its riding
- * height; short (180 m): the plane only rolls about 40 m on it before it
- * lifts off.
+ * The runway of the peaks (C13 T3, model runway.cimes, CIMES.runway): a deck
+ * on a tower of its own under the middle lane, its top far under the flight
+ * floor (decision 14), so that the plane climbs long and clearly to its
+ * riding height; short (180 m): the plane only rolls about 40 m on it before
+ * it lifts off. `from`, `to`, `start`: z in the mock-up's world.
  */
-const RUNWAY = { top: -100, from: -1020, to: -840, width: 60, start: -980, clearing: 160 };
+const RUNWAY = (({ top, length, width, start, clearing }, from) =>
+  ({ top, from, to: from + length, width, start: from + start, clearing }))(CIMES.runway, -1020);
 const WHEELS = 8; // the plane's centre over its wheels (riding at 18 m: wheels about 10 m up)
 
 const renderer = new THREE.WebGLRenderer({ canvas: $("#view"), antialias: true });
@@ -261,7 +262,7 @@ function place(id, at, { seed = 0, yaw = 0, variant } = {}) {
 }
 
 /**
- * A short stretch of the peaks: the runway's stand-in where the game
+ * A short stretch of the peaks: the runway where the game
  * starts, then roofs on the left, a tower on the right, coins ahead of the
  * plane, the decor.
  */
@@ -282,14 +283,8 @@ function layoutWorld() {
   const clearing = (x, z) => z > RUNWAY.from - RUNWAY.clearing && z < RUNWAY.to + RUNWAY.clearing && Math.abs(x) < 2.5 * RUNWAY.clearing;
   decor(occupied, RUNWAY.from - 300, 2400, (id, at, options) => clearing(at[0], at[2]) || place(id, at, options));
 
-  // The runway's stand-in: a block from the fog up, a pale line down its middle.
-  const length = RUNWAY.to - RUNWAY.from, height = CIMES.cut + RUNWAY.top;
-  const block = new THREE.Mesh(new THREE.BoxGeometry(RUNWAY.width, height, length),
-    new THREE.MeshStandardMaterial({ color: 0x8d969f, roughness: 0.9, flatShading: true }));
-  block.position.set(laneX(LANES, 1), RUNWAY.top - height / 2, (RUNWAY.from + RUNWAY.to) / 2);
-  const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.2, length - 40), new THREE.MeshStandardMaterial({ color: 0xf1f3f5 }));
-  stripe.position.set(laneX(LANES, 1), RUNWAY.top + 0.1, (RUNWAY.from + RUNWAY.to) / 2);
-  world.add(block, stripe);
+  // The runway: from the fog up, centred on its length, as the game will place it.
+  place("runway.cimes", [laneX(LANES, 1), -CIMES.cut, (RUNWAY.from + RUNWAY.to) / 2]);
 
   // Coins down the middle lane, at the plane's height, turning as a wave (C11).
   const coin = models[variantsOf["pickup.coin"]?.[0]];
@@ -428,8 +423,8 @@ const NOTES = {
   hud: "Le HUD de C12. Son bouton pause ouvre le menu pause de C13 ; « Pause simple (C12) » montre l'ancienne pause.",
   title: "Toucher n'importe où hors des boutons lance la partie (Espace ou Entrée aussi). La barre du haut (réglages, " +
     "meilleur score, pièces et « + ») et les boutons « Missions », « Hangar » sont des maquettes : ils viendront avec " +
-    "C14, C15, C17. L'avion attend au début de la piste (bloc gris provisoire, courte, 100 m sous le plancher de vol, sans décor autour ; la vraie " +
-    "piste en T3). Caméra de présentation de trois quarts avant, qui oscille lentement ; en paysage, l'avion à droite " +
+    "C14, C15, C17. L'avion attend au début de la piste (runway.cimes : 180 × 60 m sur sa tour, 100 m sous le plancher de vol, " +
+    "sans décor autour). Caméra de présentation de trois quarts avant, qui oscille lentement ; en paysage, l'avion à droite " +
     "du menu.",
   go: "Le doigt touche (0,12 s, « Touchez pour jouer » grossit) puis se lève : tout part en 0,18 s (cubic-in, jeté hors " +
     "de l'écran) ; l'avion accélère de 0 à 150 m/s en 0,6 s, lève le nez dès 0,3 s (18°), quitte la piste à 0,55 s " +
@@ -820,7 +815,7 @@ function frame() {
 /** The HUD's presence on a screen (its pause button is touchable once it is there). */
 const hudAlphaOf = (view, kit) => (view.hud ? view.hud.look(kit.scale).alpha : 0);
 
-const IDS = ["plane.airliner", "tower.obstacle", "tower.roof", "tower.decor", "tower.skyline", "obstacle.mast", "pickup.coin"];
+const IDS = ["plane.airliner", "tower.obstacle", "tower.roof", "tower.decor", "tower.skyline", "obstacle.mast", "pickup.coin", "runway.cimes"];
 
 async function main() {
   setupPanel();

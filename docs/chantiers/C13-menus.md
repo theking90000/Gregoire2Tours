@@ -172,6 +172,25 @@ slop », et départ rapide où l'avion décolle vraiment.
     Le compte à rebours est coupé (`FlowSettings::countdown = 0`) et la pause reste
     celle de C12 (« Touchez pour reprendre ») jusqu'à T5.
 
+### Choix de T3 (modèle de la piste), à confirmer par l'utilisateur
+
+24. **Le socle est une tour, pas un piton rocheux** : les cimes sont une ville de
+    gratte-ciel au-dessus d'une mer de brume, sans aucun rocher ; un rocher y serait le
+    seul de tout le biome. La piste est donc le toit d'une tour à elle, dans le
+    vocabulaire des tours des cimes (béton clair, bandes de verre, ailettes aux angles)
+    mais reconnaissable : un fût qui s'affine en montant, puis une **couronne évasée de
+    verre sombre tenue par des nervures claires** qui porte le tablier, en « T » ; un
+    liseré ambre sous le bord du tablier, comme les toits où l'avion roule.
+25. **Marquages sobres** : tarmac `cimes.graphite`, peinture blanche (`obstacle.white`,
+    rôle réutilisé plutôt qu'un nouveau) : lignes de bord, barre et bandes de seuil
+    aux deux bouts (6 de chaque côté de l'axe), axe en tirets, deux marques de visée au
+    milieu ; **pas de numéro** (des triangles et du bruit pour peu de lecture) ;
+    balises ambre (`cimes.marking`) tous les 20 m sur les deux bords, rouges
+    (`beacon`) en travers du bout d'envol.
+26. **Collision** : une boîte, le tablier seul (la surface où l'avion roule), au lieu
+    de la boîte englobante qui ferait de toute la tour un obstacle ; le jeu n'a pas à
+    la tester (la piste est un décor, l'avion y roule avant le début de la course).
+
 ## Interfaces
 
 ### Maquettes des écrans (T1)
@@ -309,6 +328,50 @@ rejouer / menu ; touches de la décision 10.
 - **Contrôles** : Espace, Entrée, Échap et P quittent `sim::kKeyBindings` (ils sont aux
   écrans) ; `Command::Action` reste le toucher.
 
+### Piste des cimes (T3, modèle)
+
+- **Modèle `runway.cimes`** (catégorie `building`, biome `cimes`, **indispensable** :
+  `essential: true` comme l'avion et les tours, donc chargé avant le premier écran),
+  famille `tools/assets/families/cimes-runway.mjs`, fichier `assets/models/runway-cimes.glb`,
+  **976 triangles** (plafond conseillé 2 500), 15 Ko, une seule version.
+- **Cotes** : `CIMES.runway` dans `tools/assets/cimes.mjs` (référence de l'atelier et de
+  la galerie, comme les autres hauteurs des cimes) : `top` -100 (dessus de la piste
+  sous le plancher de vol), `length` 180 (z), `width` 60 (x), `start` 40 (où l'avion
+  attend, depuis le début de la piste), `clearing` 160 (pas de tour de décor plus
+  près). Boîte du modèle : 60,2 × 160,5 × 180,2 m (le liseré ambre dépasse de 0,1 m,
+  les balises de 0,5 m).
+- **Repère** (comme toutes les tours des cimes) : origine au **centre de la base**, et
+  la base est **la coupe dans la brume** (`CIMES.cut`, 260 m sous le plancher) ; x et z
+  centrés. Donc :
+  - **la poser** à `x` = le couloir du milieu, `y = -CIMES.cut` (-260), `z` = le
+    **milieu** de la piste ; sans rotation : le **début** de la piste est à `-z`
+    (z local -90), le **bout d'envol** à `+z` (+90), l'avion roule vers `+z` comme en
+    course ;
+  - **dessus de la piste** à y local 160 = 100 m sous le plancher de vol (y monde
+    -100) ;
+  - **l'avion attend** au milieu de la largeur, **roues posées** sur y monde -100,
+    son centre 8 m plus haut (`WHEELS` de la maquette ; à mesurer sur le modèle de
+    l'avion : bas de sa boîte = roues), à **z local -50** (40 m après le début) ; il
+    quitte le sol vers z local -12 (~38 m de roulage) et il reste ~100 m de piste.
+  - Dans la maquette : `RUNWAY` (`tools/gallery/interface.js`) se déduit de
+    `CIMES.runway`, la piste commence à z = -1020 ; `place("runway.cimes", [couloir du
+    milieu, -CIMES.cut, (from + to) / 2])`.
+- **Collision** : une boîte, le tablier (`min [-30, 157, -90]`, `max [30, 160, 90]` en
+  coordonnées du modèle) : la piste n'est pas un obstacle, le jeu ne la teste pas
+  (choix 26).
+- **Ce que le C++ doit faire** (seconde moitié de T3) : la poser au début du monde
+  comme un décor (pas dans un tronçon d'obstacles, aucun test de collision), garder
+  le dégagement de 160 m sans tour de décor autour (couloirs et côtés), y poser l'avion
+  pendant `Ready` et `TakingOff`. Le jeu n'a pas encore de lien biome → piste : l'id
+  `runway.cimes` peut être une constante tant qu'il n'y a qu'un biome (avec un
+  deuxième biome, une clé `runway` dans `assets/world/biomes/<biome>.json`). La brume
+  en hauteur couvre déjà la piste (100 m sous le plancher, au-dessus de la coupe) :
+  c'est voulu, elle s'y fond par le bas ; l'avion, lui, en est exclu (décision 14).
+- **Galerie** : la carte `runway.cimes` (`just gallery`, `#runway.cimes`) montre la piste
+  sur sa tour avec l'avion posé à son point d'attente ; la page « Interface »
+  (`/interface.html?screen=title`, `?screen=go`) utilise le vrai modèle à la place du
+  bloc gris.
+
 ## Tâches
 
 - [x] T1 — **Maquettes** : dans la galerie (page « Interface »), l'écran titre, le menu
@@ -429,3 +492,16 @@ de nature (règle de pilotage).
   pour la machine à états, n'a pas pu être prise : la fenêtre restait dans la boucle
   d'événements de macOS sans première image (sans doute l'écran en veille) ; les
   tests la couvrent, à vérifier en jouant.
+- 2026-12-13 — **T3, première moitié (modèle de la piste)** : `runway.cimes` dans
+  l'atelier (famille `cimes-runway`, 976 triangles, indispensable), cotes dans
+  `CIMES.runway` ; une piste de 180 × 60 m sur une tour en « T » (fût à bandes de
+  verre, couronne évasée de verre sombre, tablier en tarmac, marquages blancs,
+  balises ambre et rouges) ; la galerie la montre avec l'avion posé dessus, et la page
+  « Interface » l'utilise à la place du bloc gris (titre et départ). Choix à
+  confirmer : 24 à 26 (tour plutôt que rocher, marquages, boîte de collision). Reste
+  (seconde moitié, C++) : poser la piste au début du monde avec son dégagement, la
+  phase `TakingOff` des règles et ses tests, l'animation du roulage et de l'envol ;
+  puis cocher T3 (`just world-check`). Pièges : le modèle est recentré par l'atelier
+  (boîte centrée en x et z) : tout ce qui dépasse d'un seul côté décalerait l'origine
+  du centre de la piste, d'où un modèle symétrique ; la page « Interface » ne charge
+  que les modèles de sa liste `IDS` (y ajouter un modèle qu'elle pose).

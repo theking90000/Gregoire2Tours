@@ -38,6 +38,16 @@ export const CIMES = {
   duckBottom: 14.5, // H, G: to duck under (the plane ducked tops at 11.4 m);
   // H's helicopter, over its hanging module, tops a jump: about +43 m (C07 T6)
   loadBottom: 2, // h: a helicopter's load, to jump over
+  // The runway every game takes off from (C13, decisions 4 and 14): a deck on
+  // a tower of its own, under the middle lane, alone on its summit. Metres;
+  // its run goes towards +z, like the plane.
+  runway: {
+    top: -100, // its surface, under the floor: the plane climbs long and clearly
+    length: 180, // z: short, the plane lifts off ~38 m after it starts rolling
+    width: 60, // x
+    start: 40, // where the plane waits, wheels down, from the runway's start (its -z end)
+    clearing: 160, // no decor tower within this distance of it (in the lanes or beside them)
+  },
 };
 
 /** A height above the floor, in a model's coordinates (its base is the cut). */

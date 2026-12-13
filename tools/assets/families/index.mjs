@@ -6,6 +6,7 @@
 import * as cimesCrane from "./cimes-crane.mjs";
 import * as cimesLong from "./cimes-long.mjs";
 import * as cimesMast from "./cimes-mast.mjs";
+import * as cimesRunway from "./cimes-runway.mjs";
 import * as cimesScaffold from "./cimes-scaffold.mjs";
 import * as cimesSkybridge from "./cimes-skybridge.mjs";
 import * as cimesTank from "./cimes-tank.mjs";
@@ -19,6 +20,7 @@ export const FAMILIES = {
   "cimes-crane": cimesCrane,
   "cimes-long": cimesLong,
   "cimes-mast": cimesMast,
+  "cimes-runway": cimesRunway,
   "cimes-scaffold": cimesScaffold,
   "cimes-skybridge": cimesSkybridge,
   "cimes-tank": cimesTank,

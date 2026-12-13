@@ -6,7 +6,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { MODELS } from "../assets/models.mjs";
 import { LIMITS, resolveModels } from "../assets/model-list.mjs";
 import { PALETTE } from "../assets/modeling/palette.mjs";
-import { CIMES } from "../assets/cimes.mjs";
+import { CIMES, fromFloor } from "../assets/cimes.mjs";
 import { LANES } from "../assets/lanes.mjs";
 import { GROUND, collisionBoxes, loadModel, makeScene } from "./render.js";
 
@@ -27,7 +27,7 @@ function setStatus(text, failed = false) {
  * the cut, CIMES.cut under the flight floor. Their card shows the grid on
  * the floor and the plane flying on it, where the game will put them.
  */
-const FROM_THE_CUT = ["cimes-tower", "cimes-long", "cimes-crane", "cimes-skybridge", "cimes-scaffold"];
+const FROM_THE_CUT = ["cimes-tower", "cimes-long", "cimes-crane", "cimes-skybridge", "cimes-scaffold", "cimes-runway"];
 const floorOf = (listed) =>
   listed && (FROM_THE_CUT.includes(listed.family) || (listed.family === "cimes-mast" && listed.params.host !== false))
     ? CIMES.cut : 0;
@@ -66,7 +66,7 @@ function frameCamera(camera, box, aspect = 1) {
  * (nose towards the viewer), ground and grid; at the flight floor `floor`
  * metres up for the models of the peaks, the plane riding on it.
  */
-function buildStage(model, reference, floor = 0) {
+function buildStage(model, reference, floor = 0, runway = false) {
   const scene = makeScene();
   const turntable = new THREE.Group();
   turntable.add(model);
@@ -74,7 +74,13 @@ function buildStage(model, reference, floor = 0) {
   const box = new THREE.Box3().setFromObject(model);
   const reach = Math.hypot(box.max.x - box.min.x, box.max.z - box.min.z) / 2;
   const all = box.clone();
-  if (reference) {
+  if (reference && runway) {
+    // The runway (C13): the plane waits on it, wheels down, where every game starts.
+    const plane = reference.clone();
+    const planeBox = new THREE.Box3().setFromObject(plane);
+    plane.position.set(0, fromFloor(CIMES.runway.top) - planeBox.min.y, -CIMES.runway.length / 2 + CIMES.runway.start);
+    turntable.add(plane);
+  } else if (reference) {
     const plane = reference.clone();
     const planeBox = new THREE.Box3().setFromObject(plane);
     plane.position.x = reach + 6 - planeBox.min.x;
@@ -271,7 +277,8 @@ async function main() {
     }
     item.bytes = loaded[i].bytes;
     const model = i === referenceIndex ? loaded[i].object.clone() : loaded[i].object;
-    item.stage = buildStage(model, item.entry.id === REFERENCE ? null : reference, floorOf(item.listed));
+    item.stage = buildStage(model, item.entry.id === REFERENCE ? null : reference, floorOf(item.listed),
+      item.listed?.family === "cimes-runway");
     element.innerHTML = `<div class="stage"></div><div class="info">${cardInfo(item)}</div>`;
     element.addEventListener("click", (e) => {
       if (!e.target.closest("details")) openFocus(item);

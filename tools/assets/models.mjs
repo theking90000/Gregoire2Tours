@@ -39,6 +39,7 @@ import { CIMES } from "./cimes.mjs";
 import { collision as craneCollision } from "./families/cimes-crane.mjs";
 import { collision as helicopterCollision } from "./families/helicopter.mjs";
 import { collision as mastCollision } from "./families/cimes-mast.mjs";
+import { collision as runwayCollision } from "./families/cimes-runway.mjs";
 import { collision as scaffoldCollision } from "./families/cimes-scaffold.mjs";
 import { collision as skybridgeCollision } from "./families/cimes-skybridge.mjs";
 
@@ -184,6 +185,21 @@ export const MODELS = [
       { name: "b", params: { top: 160, width: 34, depth: 34, crown: "slant", facade: "cimes.slate" } },
       { name: "c", params: { top: 250, width: 44, depth: 44, crown: "spire", setbacks: [0.35, 0.65, 0.85], inset: 3.5 } },
     ],
+  },
+  {
+    // The runway every game takes off from (C13, decisions 4 and 14): a deck
+    // CIMES.runway.width × length on a tower of its own, its surface
+    // CIMES.runway.top (100 m) under the floor; the world places it under the
+    // middle lane, alone. Essential: on screen from the title (decision 4).
+    // Not an obstacle: the plane rolls on it before the run starts, the game
+    // never tests it; its box is the deck, the surface rolled on, rather than
+    // the bounds that would make the whole tower one.
+    id: "runway.cimes",
+    category: "building",
+    essential: true,
+    biomes: ["cimes"],
+    family: "cimes-runway",
+    collision: runwayCollision(),
   },
   {
     // `A` on the floor: a mast on a lower tower's roof, to jump over.

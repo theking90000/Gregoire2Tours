@@ -314,6 +314,29 @@
       ]
     },
     {
+      "id": "runway.cimes",
+      "category": "building",
+      "essential": true,
+      "biomes": ["cimes"],
+      "variants": [
+        {
+          "file": "models/runway-cimes.glb",
+          "silhouette": "runway.cimes",
+          "bounds": {
+            "min": [-30.096, 0, -90.1],
+            "max": [30.096, 160.513, 90.1]
+          },
+          "collision": [
+            {
+              "min": [-30, 157, -90],
+              "max": [30, 160, 90]
+            }
+          ],
+          "triangles": 976
+        }
+      ]
+    },
+    {
       "id": "obstacle.mast",
       "category": "obstacle",
       "essential": false,
