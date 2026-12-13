@@ -115,7 +115,7 @@ Validées par l'utilisateur le 2026-12-13.
     2026-12-13, d'après des icônes de power-ups d'un runner mobile connu : le style
     seulement, nos objets restent inventés). **Style, aimant, score ×2, super-saut et
     bouclier validés par l'utilisateur le 2026-12-13** ; la postcombustion, retouchée
-    ensuite, reste *à confirmer par l'utilisateur*.
+    ensuite (réacteur de jouet à grosse flamme), **validée aussi le 2026-12-13**.
     Volumes ronds, gonflés et trapus (biseaux, sections rondes), couleurs saturées en
     trois tons peints selon l'orientation de chaque face (clair dessus, ton de base vers
     la caméra, plus foncé et chaud sur les côtés et dessous), reflets blancs peints sur
@@ -180,7 +180,8 @@ Chaque tâche tient dans une session et laisse le dépôt compilable, testé et 
   `pickup`, catalogue) ; dans la vue couloirs, les cinq posés autour de l'avion, avec
   le décor et une pièce pour comparer. *(critère : visibles dans la galerie ;
   captures)*
-- ⏸ Pause : validation des modèles par l'utilisateur.
+- ⏸ Pause : validation des modèles par l'utilisateur. **Validé le 2026-12-13** (style
+  « jouet », anneau commun, cinq modèles).
 - [ ] T2 — **Bonus dans le monde** : emplacements `*` ajoutés aux tronçons sûrs, règle
   d'écriture dans `GUIDE-TRONCONS.md` ; le générateur allume les emplacements selon la
   fréquence et tire le bonus (seed) ; `world-check` vérifie qu'ils sont attrapables et
@@ -277,3 +278,5 @@ troisième, neuf, pour T7.
   tous les côtés (`shade()`). Les quatre modèles validés sont identiques à l'octet près.
   Captures refaites, plus `afterburner-close.png`. **Reste** : ⏸ validation de la
   postcombustion par l'utilisateur, puis T2.
+- 2026-12-13 — Postcombustion validée par l'utilisateur : les cinq modèles et l'anneau
+  sont validés, fin de la pause après T1. Suite : T2 à T4 (code), nouveau sous-agent.
