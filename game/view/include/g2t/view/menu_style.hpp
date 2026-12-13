@@ -1,0 +1,290 @@
+#pragma once
+
+#include <g2t/anim/ease.hpp>
+#include <g2t/core/types.hpp>
+
+#include <array>
+#include <string_view>
+
+namespace g2t::view {
+
+// The menus' charter (C13, T1), as the game reads it: what the screens of
+// C13 add to the HUD's charter (kUiStyle) — the top bar, the logo, the big
+// square buttons, the titles, panels, the countdown, the end of the game,
+// the credits, the transitions. Its source is MENU_STYLE in
+// tools/ui/menu-style.mjs, where the gallery's mock-ups draw it: this is a
+// copy, member for member in snake_case, like kUiStyle (ui_style.hpp):
+// colours 0xRRGGBB (sRGB), lengths in points at the layout scale 1, text
+// outlines in em, times in seconds, angles in degrees, curves as
+// anim::Ease (the data files' names: "back-out" is Ease::BackOut).
+// tools/ui/tests/style-cpp.test.mjs fails as soon as the two differ:
+// change menu-style.mjs first, then this.
+struct MenuStyle {
+    struct Outline {
+        u32 color = 0;
+        f32 width = 0.0f;
+    };
+    struct Gradient {
+        u32 top    = 0;
+        u32 bottom = 0;
+    };
+    struct Timing {
+        f32        duration = 0.0f; // s
+        anim::Ease ease     = anim::Ease::Linear;
+    };
+
+    struct Title {
+        u32     top    = 0;
+        u32     bottom = 0;
+        Outline outline{};     // em
+        f32     relief = 0.0f; // em, the dark copy's drop
+        f32     tilt   = 0.0f; // degrees, negative: the right side higher
+        f32     size   = 0.0f;
+    };
+    struct Accent {
+        std::string_view text;
+        f32              scale  = 1.0f;
+        u32              top    = 0;
+        u32              bottom = 0;
+    };
+    struct Ribbon {
+        f32     height  = 0.0f;
+        f32     padding = 0.0f;
+        f32     size    = 0.0f;
+        u32     top     = 0;
+        u32     bottom  = 0;
+        Outline outline{}; // points
+    };
+    struct Logo {
+        std::array<std::string_view, 2> lines{};
+        f32                             size           = 0.0f;
+        f32                             landscape_size = 0.0f;
+        f32                             shift          = 0.0f; // em
+        f32                             line_gap       = 0.0f; // em
+        Accent                          accent{};
+        Ribbon                          ribbon{};
+    };
+    struct Trophy {
+        u32     top    = 0;
+        u32     bottom = 0;
+        Outline outline{};
+    };
+    struct Plus {
+        f32 size   = 0.0f;
+        f32 radius = 0.0f;
+    };
+    struct TopBar {
+        f32    height  = 0.0f;
+        f32    padding = 0.0f;
+        f32    gap     = 0.0f;
+        f32    size    = 0.0f;
+        f32    icon    = 0.0f;
+        Trophy trophy{};
+        Plus   plus{};
+    };
+    struct ButtonIcon {
+        f32 size    = 0.0f; // × the button's size
+        u32 color   = 0;
+        f32 opacity = 1.0f;
+    };
+    struct ButtonLabel {
+        f32 size     = 0.0f;
+        f32 big_size = 0.0f;
+        u32 color    = 0;
+    };
+    struct Held {
+        f32 sink = 0.0f; // share of the shadow's offset
+    };
+    struct Face {
+        u32 top    = 0;
+        u32 bottom = 0;
+        u32 border = 0;
+    };
+    struct Faces {
+        Face green{};
+        Face violet{};
+        Face blue{};
+    };
+    struct Button {
+        f32         size     = 0.0f;
+        f32         big_size = 0.0f;
+        f32         radius   = 0.0f; // × the size
+        f32         border   = 0.0f;
+        f32         gap      = 0.0f;
+        ButtonIcon  icon{};
+        ButtonLabel label{};
+        Held        held{};
+        Faces       colors{};
+    };
+    struct Pulse {
+        f32 amount = 0.0f;
+        f32 period = 1.0f; // s
+    };
+    struct TapToPlay {
+        std::string_view text;
+        f32              size = 0.0f;
+        f32              tilt = 0.0f;
+        Pulse            pulse{};
+        f32              gap = 0.0f;
+    };
+    struct Panel {
+        f32 width   = 0.0f;
+        f32 radius  = 0.0f;
+        f32 padding = 0.0f;
+        f32 opacity = 1.0f;
+    };
+    struct Label {
+        f32 size  = 0.0f;
+        u32 color = 0;
+    };
+    struct Body {
+        f32 size        = 0.0f;
+        f32 line_height = 1.0f; // × size
+    };
+    struct Heading {
+        f32 size  = 0.0f;
+        f32 gap   = 0.0f;
+        u32 color = 0;
+    };
+    struct Pop {
+        f32        from     = 1.0f;
+        anim::Ease ease     = anim::Ease::Linear;
+        f32        duration = 0.0f;
+    };
+    struct Go {
+        std::string_view text;
+        f32              size = 0.0f;
+    };
+    struct Countdown {
+        f32    size = 0.0f;
+        f32    step = 0.0f; // s, each of 3, 2, 1 and « Go ! »
+        Pop    pop{};
+        Timing fade{};
+        Go     go{};
+    };
+    struct Size {
+        f32 size = 0.0f;
+    };
+    struct Roll {
+        f32        delay    = 0.0f;
+        f32        duration = 0.0f;
+        anim::Ease ease     = anim::Ease::Linear;
+    };
+    struct Stat {
+        f32 size   = 0.0f;
+        f32 height = 0.0f;
+    };
+    struct Over {
+        Size score{};
+        Roll roll{};
+        Stat stat{};
+    };
+    struct Credits {
+        f32 fade = 0.0f;
+    };
+    struct Transition {
+        Timing enter{};
+        Timing leave{};
+        f32    slide = 0.0f;
+        Timing hud{};
+    };
+
+    Title      title{};
+    Logo       logo{};
+    TopBar     top_bar{};
+    Button     button{};
+    TapToPlay  tap_to_play{};
+    Panel      panel{};
+    Label      label{};
+    Body       body{};
+    Heading    heading{};
+    Countdown  countdown{};
+    Over       over{};
+    Credits    credits{};
+    Transition transition{};
+};
+
+// clang-format off
+inline constexpr MenuStyle kMenuStyle{
+    .title = {
+        .top = 0xFFE45C,
+        .bottom = 0xFF8A1F,
+        .outline = {.color = 0x24124F, .width = 0.13f},
+        .relief = 0.08f,
+        .tilt = -4.0f,
+        .size = 56.0f,
+    },
+    .logo = {
+        .lines = {"Grégoire", "2Tours"},
+        .size = 76.0f,
+        .landscape_size = 58.0f,
+        .shift = 0.35f,
+        .line_gap = 0.86f,
+        .accent = {.text = "2", .scale = 1.18f, .top = 0x9BE8FF, .bottom = 0x2E8CFF},
+        .ribbon = {
+            .height = 30.0f,
+            .padding = 26.0f,
+            .size = 20.0f,
+            .top = 0x47AEFF,
+            .bottom = 0x1F6FE5,
+            .outline = {.color = 0x24124F, .width = 2.0f},
+        },
+    },
+    .top_bar = {
+        .height = 44.0f,
+        .padding = 12.0f,
+        .gap = 8.0f,
+        .size = 24.0f,
+        .icon = 28.0f,
+        .trophy = {.top = 0xFFE45C, .bottom = 0xF5A40E, .outline = {.color = 0x7A3F00, .width = 2.0f}},
+        .plus = {.size = 32.0f, .radius = 9.0f},
+    },
+    .button = {
+        .size = 88.0f,
+        .big_size = 112.0f,
+        .radius = 0.25f,
+        .border = 3.0f,
+        .gap = 30.0f,
+        .icon = {.size = 0.5f, .color = 0x1B1A45, .opacity = 0.85f},
+        .label = {.size = 22.0f, .big_size = 26.0f, .color = 0xFFE45C},
+        .held = {.sink = 0.6f},
+        .colors = {
+            .green = {.top = 0x7BE35A, .bottom = 0x2E9E2A, .border = 0xE9FFE0},
+            .violet = {.top = 0xB98AFF, .bottom = 0x6A3BD6, .border = 0xF1E8FF},
+            .blue = {.top = 0x47AEFF, .bottom = 0x1F6FE5, .border = 0xE3F3FF},
+        },
+    },
+    .tap_to_play = {
+        .text = "Touchez pour jouer",
+        .size = 30.0f,
+        .tilt = -3.0f,
+        .pulse = {.amount = 0.06f, .period = 1.1f},
+        .gap = 26.0f,
+    },
+    .panel = {.width = 300.0f, .radius = 24.0f, .padding = 18.0f, .opacity = 0.86f},
+    .label = {.size = 20.0f, .color = 0xBFD4F5},
+    .body = {.size = 20.0f, .line_height = 1.3f},
+    .heading = {.size = 24.0f, .gap = 14.0f, .color = 0xFFE45C},
+    .countdown = {
+        .size = 140.0f,
+        .step = 0.375f,
+        .pop = {.from = 2.2f, .ease = anim::Ease::BackOut, .duration = 0.16f},
+        .fade = {.duration = 0.1f, .ease = anim::Ease::QuadIn},
+        .go = {.text = "Go !", .size = 116.0f},
+    },
+    .over = {
+        .score = {.size = 56.0f},
+        .roll = {.delay = 0.15f, .duration = 0.9f, .ease = anim::Ease::CubicOut},
+        .stat = {.size = 24.0f, .height = 40.0f},
+    },
+    .credits = {.fade = 24.0f},
+    .transition = {
+        .enter = {.duration = 0.3f, .ease = anim::Ease::BackOut},
+        .leave = {.duration = 0.18f, .ease = anim::Ease::CubicIn},
+        .slide = 40.0f,
+        .hud = {.duration = 0.25f, .ease = anim::Ease::BackOut},
+    },
+};
+// clang-format on
+
+} // namespace g2t::view

@@ -3,8 +3,9 @@
  * charter (UI_STYLE, style.mjs) — the top bar, the game's logo, the big
  * square buttons, the titles, panels, the countdown, the end-of-game
  * summary, the credits, the transitions. The gallery's page « Interface »
- * (?screen=title…) draws its mock-ups from it; C13 T2 copies it into the
- * game. Plain data, no functions.
+ * (?screen=title…) draws its mock-ups from it; the game reads a copy,
+ * kMenuStyle (game/view/include/g2t/view/menu_style.hpp, C13 T2): change
+ * this file first, then the header. Plain data, no functions.
  *
  * The look, asked by the user on 2026-12-13 (a mobile runner's title
  * screen, « with less slop »): few elements, each big and clean, lit the
@@ -21,9 +22,10 @@
  * and shadow (UI_STYLE.text), the veil (UI_STYLE.resume.dim), the coin's
  * icon (UI_STYLE.coins.icon), the blue button (UI_STYLE.pause).
  *
- * A separate object, not part of UI_STYLE: tools/ui/tests/style-cpp.test.mjs
- * compares UI_STYLE with the game's kUiStyle member for member, and the game
- * has no copy of these values yet (C13 T2 adds one, then its own check).
+ * A separate object, not part of UI_STYLE, with its own copy in the game:
+ * tools/ui/tests/style-cpp.test.mjs compares UI_STYLE with kUiStyle and
+ * MENU_STYLE with kMenuStyle, member for member (a curve's name is an
+ * anim::Ease there: "back-out" is Ease::BackOut).
  */
 export const MENU_STYLE = {
   // The game's titles (the logo, « Pause », « Partie terminée », « Crédits »):

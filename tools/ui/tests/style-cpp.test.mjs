@@ -1,22 +1,25 @@
-// The charter exists twice: here for the tools (style.mjs, its source) and
-// in the game (game/view/include/g2t/view/ui_style.hpp, kUiStyle). This
-// test reads the C++ initializer and fails as soon as the two differ.
+// The charters exist twice: here for the tools (style.mjs and
+// menu-style.mjs, their sources) and in the game
+// (game/view/include/g2t/view/ui_style.hpp, kUiStyle; menu_style.hpp,
+// kMenuStyle, C13). This test reads the C++ initializers and fails as soon
+// as a copy differs from its source.
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
+import { MENU_STYLE } from "../menu-style.mjs";
 import { UI_STYLE } from "../style.mjs";
 
-const header = readFileSync(
-  new URL("../../../game/view/include/g2t/view/ui_style.hpp", import.meta.url),
-  "utf8",
-);
+const read = (name) => readFileSync(new URL(`../../../game/view/include/g2t/view/${name}`, import.meta.url), "utf8");
+const header = read("ui_style.hpp");
+const menuHeader = read("menu_style.hpp");
 
 /**
  * The value of a C++ designated initializer, as the charter writes it:
  * `{.member = …}` an object (snake_case keys back to camelCase), `{a, b}` an
- * array, 0xRRGGBB a "#RRGGBB" colour, 1.5f a number.
+ * array, 0xRRGGBB a "#RRGGBB" colour, 1.5f a number, anim::Ease::BackOut
+ * a curve's name in the data files ("back-out").
  */
 function parseInitializer(source) {
-  const tokens = source.match(/"[^"]*"|\.[a-z_]+|0x[0-9A-Fa-f]+|-?[0-9][0-9.]*f?|true|false|[{},=]/g);
+  const tokens = source.match(/"[^"]*"|anim::Ease::[A-Za-z]+|\.[a-z_]+|0x[0-9A-Fa-f]+|-?[0-9][0-9.]*f?|true|false|[{},=]/g);
   let at = 0;
   const next = () => tokens[at++];
   const expectToken = (token) => {
@@ -27,6 +30,8 @@ function parseInitializer(source) {
     const token = next();
     if (token === "{") return tokens[at].startsWith(".") ? object() : array();
     if (token.startsWith('"')) return token.slice(1, -1);
+    if (token.startsWith("anim::Ease::"))
+      return token.slice("anim::Ease::".length).replace(/[A-Z]/g, (c, i) => (i ? "-" : "") + c.toLowerCase());
     if (token.startsWith("0x")) return `#${token.slice(2).toUpperCase().padStart(6, "0")}`;
     if (token === "true" || token === "false") return token === "true";
     return Number(token.replace(/f$/, ""));
@@ -64,7 +69,21 @@ test("kUiStyle is UI_STYLE, member for member", () => {
   expect(parseInitializer(initializer[1])).toEqual(UI_STYLE);
 });
 
-test("the parser reads what the header writes", () => {
+const menuInitializer = menuHeader.match(/inline constexpr MenuStyle kMenuStyle(\{[\s\S]*?\n\});/);
+
+test("menu_style.hpp holds the menus' charter", () => {
+  expect(menuInitializer).not.toBeNull();
+});
+
+test("kMenuStyle is MENU_STYLE, member for member", () => {
+  expect(parseInitializer(menuInitializer[1])).toEqual(MENU_STYLE);
+});
+
+test("the parser reads what the headers write", () => {
+  expect(parseInitializer('{.a = anim::Ease::BackOut, .b = {anim::Ease::Linear, anim::Ease::SineInOut}}')).toEqual({
+    a: "back-out",
+    b: ["linear", "sine-in-out"],
+  });
   expect(parseInitializer('{.a_b = 0x0E1A36, .c = {0.0f, 0.06f}, .d = "x y", .e = true, .f = -2.0f}')).toEqual({
     aB: "#0E1A36",
     c: [0, 0.06],
