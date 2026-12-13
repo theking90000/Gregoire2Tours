@@ -34,7 +34,8 @@ auteurs, les licences et le numéro de version. Tout suit la charte de C12
 - le **hangar** et le choix de l'avion : il n'y a qu'un avion aujourd'hui (C15, avec
   les avions et les livrées) ;
 - l'écran **réglages** : il n'y a encore rien à régler (son : C17, qualité : C20) ; le
-  bouton arrive avec le premier réglage ;
+  bouton arrive avec le premier réglage ; l'écran **crédits** ira dans les réglages
+  (décision 38) ;
 - missions, boutique, meilleur score, monnaie sauvegardée (C14, C15) ;
 - la relance par jeton sur l'écran de fin (C25 / C14) ;
 - l'explosion et les effets du crash (C18) ; la musique et les sons des menus (C17) ;
@@ -238,7 +239,8 @@ slop », et départ rapide où l'avion décolle vraiment.
 
 ### Choix de T4 (écran titre et départ), à confirmer par l'utilisateur
 
-31. **Barre du haut absente** : ses valeurs (meilleur score, pièces, réglages) n'existent
+31. *(Choix 31 à 37 validés par l'utilisateur le 2026-12-13.)*
+    **Barre du haut absente** : ses valeurs (meilleur score, pièces, réglages) n'existent
     pas encore (C14, C17, C20) ; le jeu n'affiche pas de valeurs d'exemple. Sa place est
     gardée : le logo commence sous elle, comme dans la maquette (`TitleLayout::top_bar`).
 32. **« Crédits » revient tout de suite au titre** en attendant l'écran de T5 : le bouton
@@ -268,6 +270,15 @@ slop », et départ rapide où l'avion décolle vraiment.
     150 m suffisent).
 37. **Avant la police**, la scène seule (caméra de présentation, ni titre ni HUD) ; un
     toucher y lance déjà la partie (sans police, le jeu reste jouable, comme en C12).
+
+### Décision prise à la pause après T4
+
+38. **Pas de crédits sur l'écran titre** (demande de l'utilisateur, 2026-12-13) : les
+    crédits iront dans l'écran des réglages, quand il existera (C17 / C20). Le bouton
+    « Crédits » du titre est retiré en T5 ; l'écran crédits n'est pas écrit dans C13
+    (la maquette de la galerie le garde pour plus tard). En attendant, le crédit de
+    Titan One (OFL) rejoint celui des modèles dans le pied de page web. Remplace les
+    décisions 9, 21 et 32 pour le jeu.
 
 ## Interfaces
 
@@ -570,14 +581,16 @@ rejouer / menu ; touches de la décision 10.
 - [x] T4 — **Écran titre** : scène vivante derrière, caméra de présentation,
   « Jouer » → glissement de caméra et décollage. *(critère : visible dans `just dev`
   et `just web`)*
-- ⏸ Pause : l'utilisateur joue le départ (titre, décollage, durée, caméra).
-- [ ] T5 — **Pause, fin de partie, crédits, nouveautés** : menu pause et compte à
-  rebours, écran de fin, crédits avec la version injectée par CMake, **écran
-  « Nouveautés »** (demande de l'utilisateur, 2026-12-13 : un bouton à côté de
-  « Crédits » sur le titre, qui affiche `CHANGELOG.md` mis en forme : versions en
-  titres, dates, listes à puces ; le fichier est lu tel quel, jamais recopié à la
-  main), transitions. *(critère : visible
-  dans `just dev` et `just web` ; tests de la machine à états)*
+- ⏸ Pause : l'utilisateur joue le départ (titre, décollage, durée, caméra). *(franchie
+  le 2026-12-13)*
+- [ ] T5 — **Pause, fin de partie, nouveautés** : menu pause et compte à rebours, écran
+  de fin, **écran « Nouveautés »** (demande de l'utilisateur, 2026-12-13 : un bouton
+  sur le titre, qui affiche `CHANGELOG.md` mis en forme : versions en titres, dates,
+  listes à puces ; le fichier est lu tel quel, jamais recopié à la main ; le numéro de
+  version, injecté par CMake, y est affiché), transitions. **Plus de bouton
+  « Crédits » sur le titre** (décision 38) ; crédit de Titan One ajouté au pied de
+  page web. *(critère : visible dans `just dev` et `just web` ; tests de la machine à
+  états)*
 - [ ] T6 — **Réglages et guide** : ajustements avec l'utilisateur ;
   `docs/GUIDE-INTERFACE.md` complété (écrans, transitions, ajouter un écran) ;
   Interfaces. *(critère : tests verts)*
@@ -596,7 +609,7 @@ de nature (règle de pilotage).
   rejouer ou revenir au titre.
 - Après un crash, on voit son score et ses pièces, et « Rejouer » relance tout de
   suite.
-- Les crédits montrent les auteurs, les licences et le numéro de version.
+- L'écran « Nouveautés » montre le journal des versions et le numéro de version.
 - Tout est lisible et touchable sur téléphone, en portrait comme en paysage.
 
 ## Risques et questions ouvertes
@@ -793,3 +806,6 @@ de nature (règle de pilotage).
   mélangée régulièrement. Durée (1,2 s), pic de vitesse, hauteur inchangés ; maquette
   (`GO.pitch`, `compose`, `setCamera`) à jour. Reste : en portrait, l'horizon monte
   encore un peu (≈ 3 % de l'image sur 0,7 s) quand le champ revient (le zoom lui-même).
+- 2026-12-13 — **Pause franchie.** L'utilisateur valide le départ (piqué corrigé) et les
+  choix 31 à 37. Il retire les crédits de l'écran titre : ils iront dans les réglages,
+  plus tard (décision 38). T5 commence.

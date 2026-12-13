@@ -485,6 +485,9 @@ Biomes candidats : voir §6.
   tourne ») : `?perf=1&shadows=…` si un téléphone peine.
 
 ### C17 — Audio
+**Réglages et crédits** (décision 38 de C13) : l'écran des réglages, ouvert par le
+bouton « réglages » de la barre du haut du titre (place gardée par C13), accueille
+aussi les **crédits** (maquette dans la galerie, page « Interface », `?screen=credits`).
 Musique en boucle (par biome ou unique), effets : couloir, pièce, heurt, crash,
 power-up, chasseur, interface.
 
