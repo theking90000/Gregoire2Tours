@@ -233,3 +233,24 @@ TEST_CASE("batch: a frame's interface never allocates") {
     CHECK(testing::allocation_count() == before);
     CHECK(batch->quads().size() > 2);
 }
+
+TEST_CASE("batch: another batch appended after its quads, turns kept, the overflow counted") {
+    const auto hud   = std::make_unique<ui::Batch>();
+    const auto title = std::make_unique<ui::Batch>();
+    hud->box({.min = {0.0f, 0.0f}, .max = {10.0f, 10.0f}}, {.top = kWhite, .bottom = kWhite});
+    title->rotated(0.5f, {5.0f, 5.0f}, [&] {
+        title->box({.min = {1.0f, 1.0f}, .max = {4.0f, 4.0f}}, {.top = kInk, .bottom = kInk});
+    });
+    hud->append(*title);
+    REQUIRE(hud->quads().size() == 2);
+    CHECK(hud->quads()[1].angle == doctest::Approx(0.5f));
+    CHECK(hud->quads()[0].angle == 0.0f);
+
+    const auto full = std::make_unique<ui::Batch>();
+    for (usize i = 0; i < ui::Batch::kCapacity; ++i) {
+        full->box({.min = {}, .max = {1.0f, 1.0f}}, {.top = kWhite});
+    }
+    full->append(*title);
+    CHECK(full->quads().size() == ui::Batch::kCapacity);
+    CHECK(full->dropped() == 1);
+}

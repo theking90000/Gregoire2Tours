@@ -52,6 +52,22 @@ IconStyle faded(IconStyle style, f32 alpha) noexcept {
     return style;
 }
 
+StarStyle faded(StarStyle style, f32 alpha) noexcept {
+    style.top           = faded(style.top, alpha);
+    style.bottom        = faded(style.bottom, alpha);
+    style.outline.color = faded(style.outline.color, alpha);
+    return style;
+}
+
+CoinStyle faded(CoinStyle style, f32 alpha) noexcept {
+    style.rim           = faded(style.rim, alpha);
+    style.disc          = faded(style.disc, alpha);
+    style.groove        = faded(style.groove, alpha);
+    style.star          = faded(style.star, alpha);
+    style.outline.color = faded(style.outline.color, alpha);
+    return style;
+}
+
 void Batch::clear() noexcept {
     count_   = 0;
     dropped_ = 0;
@@ -67,6 +83,14 @@ void Batch::push(const Quad& quad) noexcept {
     added       = quad;
     added.angle = turn_.angle;
     added.pivot = turn_.pivot;
+}
+
+void Batch::append(const Batch& other) noexcept {
+    const usize room = quads_.size() - count_;
+    const usize kept = std::min(room, other.count_);
+    std::ranges::copy(other.quads().first(kept), std::span(quads_).subspan(count_).begin());
+    count_ += kept;
+    dropped_ += other.dropped_ + static_cast<u32>(other.count_ - kept);
 }
 
 void Batch::box(const Rect& rect, const BoxStyle& style) noexcept {

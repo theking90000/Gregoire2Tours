@@ -104,6 +104,8 @@ struct IconStyle {
 [[nodiscard]] BoxStyle  faded(BoxStyle style, f32 alpha) noexcept;
 [[nodiscard]] TextStyle faded(TextStyle style, f32 alpha) noexcept;
 [[nodiscard]] IconStyle faded(IconStyle style, f32 alpha) noexcept;
+[[nodiscard]] StarStyle faded(StarStyle style, f32 alpha) noexcept;
+[[nodiscard]] CoinStyle faded(CoinStyle style, f32 alpha) noexcept;
 
 // What a quad draws; every shape is computed by the fragment shader
 // (shaders/ui.glsl), without images.
@@ -180,6 +182,11 @@ public:
         std::forward<Draw>(draw)();
         turn_ = before;
     }
+
+    // Another batch's quads after these, as they are (turns kept): the
+    // screens of a frame each fill their own batch, the renderer draws one
+    // (C13: the title over the HUD). Those that do not fit are dropped.
+    void append(const Batch& other) noexcept;
 
     [[nodiscard]] std::span<const Quad> quads() const noexcept {
         return std::span(quads_).first(count_);
