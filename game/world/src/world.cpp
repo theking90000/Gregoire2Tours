@@ -1263,14 +1263,14 @@ bool TakenCoins::contains(CoinRef coin) const noexcept {
            (slot.bits.at(coin.index / 64u) & (u64{1} << (coin.index % 64u))) != 0;
 }
 
-void TakenCoins::take(CoinRef coin, Seconds time) noexcept {
+void TakenCoins::take(CoinRef coin, Seconds time, bool attracted) noexcept {
     G2T_ASSERT(coin.index < kMaxBlockCoins, "a coin of a block");
     Slot& slot = slots_.at(coin.block % kRingSize);
     if (slot.block != coin.block) {
         slot = {.block = coin.block, .bits = {}};
     }
     slot.bits.at(coin.index / 64u) |= u64{1} << (coin.index % 64u);
-    recent_.at(recent_count_ % kRecent) = {.coin = coin, .time = time};
+    recent_.at(recent_count_ % kRecent) = {.coin = coin, .time = time, .attracted = attracted};
     recent_count_ += 1;
 }
 

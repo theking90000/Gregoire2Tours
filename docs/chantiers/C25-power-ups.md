@@ -230,6 +230,40 @@ API publiques créées ou modifiées par ce chantier. Tenue à jour au fil des t
   `crane-and-mast` (le couloir libre aurait supprimé sa variante décalée). Règle
   d'écriture : `docs/GUIDE-TRONCONS.md` §2 et §4 (règle 12), mesures §7.
 
+- **Règles** (T3, `g2t/rules/game.hpp`) :
+  - `PowerUpRules` (`RulesSettings::power_ups`) : `durations` (un tableau par bonus,
+    6 niveaux, `kPowerUpLevels`), `level` (1), `duration(PowerUp)` ; `capture` (±16 m
+    en x, sans limite dessous, +14 m dessus, −25 à +27 m en z : un bonus fait 10 m) ;
+    `magnet` (volume des pièces sous aimant : ±110 m en x, les trois couloirs depuis
+    n'importe lequel, jusqu'à +52 m (les pièces d'un toit vu du sol), +90 m devant) ;
+    `multiplier` (2) ; `super_jump` (`sim::JumpBoost` : hauteur ×1,6, temps ×1,25) ;
+    `shield_grace` (1 s) ; `start` (l'option `--bonus=`).
+  - `GameState::power_ups` (`PowerUpTimes` : secondes restantes par bonus, sur le temps
+    joué), `acts(PowerUp)`, `taken_power_ups` (`world::TakenPowerUps`),
+    `untouchable_until` et `shield_broke` (bouclier), `jump_boosted`.
+  - Ramassage dans `Game::collect` (après les pièces, même balayage
+    `world::captures`, en vol seulement) ; reprendre un bonus qui agit lui rend sa
+    durée pleine. `run_power_ups` décompte chaque pas, puis applique : multiplicateur
+    du score, sauts de la simulation (changés au sol seulement : un saut garde la
+    gravité de son décollage).
+  - `CoinPickup::attract` : le volume de l'aimant ; une pièce prise par lui seul est
+    `TakenCoins::Taking::attracted` (la vue la fait voler vers l'avion).
+  - `Score` cumule les points mètre par mètre (`earned`, `fly_to`) : le ×2 ne compte
+    que pour les mètres volés pendant qu'il agit (avant, `points()` multipliait toute
+    la distance).
+  - Bouclier (`Game::absorbed`) : un heurt (côté, mur, heurt de debug) ou un choc de
+    face casse le bouclier : pas de heurt compté (ni ralentissement ni jets), l'avion
+    traverse (comme `--invincible`) et reste intouchable `shield_grace` ; le crash de
+    debug (`--crash-at`) n'est pas absorbé.
+  - `sim::JumpBoost`, `Simulation::boost_jump`, `jump_boost()`, `flying()` (réglages
+    du vol en cours : les sauts multipliés).
+  - Tests `tests/rules/power_ups_tests.cpp` (préfixe `power-ups:`) : prise dans son
+    couloir, manquée d'un autre, durée qui s'écoule ; reprise = durée pleine ; deux
+    ensemble ; aimant (trois couloirs, pièces attirées) ; ×2 (score doublé pendant, les
+    pièces non) ; super-saut (×1,6 en haut, ×1,25 en l'air, un toit atteint du sol,
+    jamais sans) ; bouclier contre un heurt puis contre un crash ; partie rejouée =
+    mêmes bonus, sans allocation.
+
 ## Tâches
 
 Chaque tâche tient dans une session et laisse le dépôt compilable, testé et jouable.
@@ -245,7 +279,7 @@ Chaque tâche tient dans une session et laisse le dépôt compilable, testé et 
   fréquence et tire le bonus (seed) ; `world-check` vérifie qu'ils sont attrapables et
   montre l'écart moyen entre deux bonus dans son rapport. *(critère : `just world-check`
   vert, mêmes bonus pour une même seed)*
-- [ ] T3 — **Règles** de l'aimant, du ×2, du super-saut et du bouclier : ramassage,
+- [x] T3 — **Règles** de l'aimant, du ×2, du super-saut et du bouclier : ramassage,
   minuteries, table des durées, effets. Tests : chaque effet, reprise d'un même bonus,
   deux bonus ensemble, bouclier contre un heurt puis contre un crash, partie rejouée =
   même résultat. *(critère : tests verts)*
@@ -353,3 +387,12 @@ troisième, neuf, pour T7.
   tronçons au lieu de 104, retiré) ; avec peu d'emplacements au début de partie,
   `first` 20 donnait un premier bonus à 37 s : `first` vaut 8 ; `std::ranges::find`
   sur un `std::array` ne rend pas un pointeur avec la bibliothèque d'Emscripten.
+- 2026-12-13 — **T3 faite** (règles). `PowerUpRules` (durées par niveau, volumes,
+  ×2, super-saut, bouclier), temps restants dans `GameState`, ramassage après les
+  pièces, aimant (`CoinPickup::attract`, pièces `attracted`), score cumulé mètre par
+  mètre, `sim::JumpBoost`, bouclier (`Game::absorbed`) ; 9 tests ; `just check` passe.
+  **Pièges** : l'ancien `Score::points()` multipliait toute la distance (un ×2
+  aurait doublé le passé, puis l'aurait repris) ; sous l'aimant, les pièces de son
+  propre couloir sont prises plus loin devant (90 m) et volent aussi vers l'avion ; un
+  toit derrière un tronçon de test se termine vite (raccord) : on vérifie que l'avion
+  y a roulé, pas qu'il y est encore.

@@ -545,8 +545,12 @@ TEST_CASE("rules: the score is the distance of this game, times its points per m
     REQUIRE(tuned.state().ending == Ending::Crash);
     rules::Score doubled = tuned.state().score;
     CHECK(doubled.points() == doctest::Approx(doubled.distance * 0.5));
+    // A multiplier counts for the metres flown while it holds (C25: the
+    // x2), never for those before.
     doubled.multiplier = 2.0f;
-    CHECK(doubled.points() == doctest::Approx(doubled.distance));
+    const f64 before   = doubled.points();
+    doubled.fly_to(doubled.distance + 100.0);
+    CHECK(doubled.points() == doctest::Approx(before + 100.0));
 }
 
 TEST_CASE("rules: at x1, the score climbs 15 to 28 points a second") {

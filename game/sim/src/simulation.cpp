@@ -10,7 +10,8 @@ namespace g2t::sim {
 Simulation::Simulation(u64 seed, const FlightSettings& settings, f64 start_distance,
                        Environment environment, const CollisionSettings& collision,
                        Seconds start_time)
-    : seed_(seed), settings_(settings), environment_(environment), collision_(collision) {
+    : seed_(seed), settings_(settings), flying_(settings), environment_(environment),
+      collision_(collision) {
     G2T_ASSERT(environment_.ground != nullptr && environment_.obstacles != nullptr,
                "a simulation needs a ground and obstacles (kFlatGround, kNoObstacles)");
     current_.flight = Flight::start(settings_, start_distance, *environment_.ground, start_time);
@@ -42,8 +43,8 @@ void Simulation::step(Seconds dt, f32 speed_scale) noexcept {
     current_.play_time += dt;
     const Flight   before = current_.flight;
     const Overhead overhead(environment_, collision_, current_.time);
-    current_.flight.advance(dt, settings_, *environment_.ground, speed_scale, overhead);
-    collide(current_, before, current_.time - dt, dt, environment_, collision_, settings_);
+    current_.flight.advance(dt, flying_, *environment_.ground, speed_scale, overhead);
+    collide(current_, before, current_.time - dt, dt, environment_, collision_, flying_);
 }
 
 void Simulation::release(ObstacleId obstacle) noexcept {
@@ -64,6 +65,14 @@ void Simulation::release(ObstacleId obstacle) noexcept {
     }
 }
 
+void Simulation::boost_jump(JumpBoost boost) noexcept {
+    boost_                    = boost;
+    flying_                   = settings_;
+    flying_.lanes.jump_height = settings_.lanes.jump_height * boost.height;
+    flying_.jump_rise_time    = settings_.jump_rise_time * boost.time;
+    flying_.jump_fall_time    = settings_.jump_fall_time * boost.time;
+}
+
 void Simulation::let_go() noexcept {
     current_.flight.held = false;
     current_.blocker     = {};
@@ -81,7 +90,7 @@ void Simulation::apply(Command command) noexcept {
                                  // first needs to see the game again
     } else if (command != Command::Resume) {
         const u32 edge_bumps = current_.flight.edge_bumps;
-        current_.flight.apply(command, settings_);
+        current_.flight.apply(command, flying_);
         if (current_.flight.edge_bumps != edge_bumps) {
             const f32 side = current_.flight.last_bump == Command::Left ? -1.0f : 1.0f;
             current_.contacts.add({

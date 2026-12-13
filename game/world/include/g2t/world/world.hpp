@@ -481,12 +481,15 @@ public:
     struct Taking {
         CoinRef coin;
         Seconds time = 0.0; // the simulation's play time
+        // Taken by the magnet's wider volume only (C25): it flies to the
+        // plane instead of popping where it was.
+        bool attracted = false;
     };
 
     [[nodiscard]] bool contains(CoinRef coin) const noexcept;
     // Takes `coin` at `time`; a block placed in the ring slot of an older
     // one starts with none taken.
-    void take(CoinRef coin, Seconds time) noexcept;
+    void take(CoinRef coin, Seconds time, bool attracted = false) noexcept;
     void clear() noexcept { *this = {}; }
 
     // The last kRecent takings, oldest first (`visit(const Taking&)`).

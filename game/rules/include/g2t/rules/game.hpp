@@ -7,6 +7,8 @@
 #include <g2t/sim/simulation.hpp>
 #include <g2t/world/world.hpp>
 
+#include <array>
+#include <optional>
 #include <string_view>
 
 namespace g2t::rules {
@@ -87,11 +89,59 @@ struct CoinRules {
 };
 
 // How coins are taken at a moment of the game: the one place the
-// power-ups of C25 will change (the magnet widens the capture volume over
-// the three lanes, the x2 doubles the value); the rules' settings for now.
+// power-ups of C25 change. The magnet widens the capture volume over the
+// three lanes (`attract`: a coin taken by it alone flies to the plane);
+// the x2 doubles the score, not the coins (decision 4).
 struct CoinPickup {
-    Box capture;
-    u32 value = 1;
+    Box                capture;
+    u32                value = 1;
+    std::optional<Box> attract; // the magnet's, while it acts
+};
+
+// The power-ups' levels (decision 4): bought in the shop later (C14, C15);
+// C25 plays level 1.
+inline constexpr usize kPowerUpLevels = 6;
+
+// The power-ups (C25): taken like the coins, by a volume around the plane
+// (decision 6), each acting for its duration; taking one that acts again
+// gives it its full duration back (decision 4), different ones act
+// together. In data, like the coins'.
+struct PowerUpRules {
+    // Seconds each lasts, by level (1 to 6), in world::PowerUp's order:
+    // afterburner, magnet, x2, super-jump, shield (the shield: at most,
+    // unless it absorbs a shock first).
+    std::array<std::array<Seconds, kPowerUpLevels>, world::kPowerUpCount> durations = {
+        {
+            {6.0, 7.2, 8.4, 9.6, 10.8, 12.0},
+            {10.0, 12.0, 14.0, 16.0, 18.0, 20.0},
+            {10.0, 12.0, 14.0, 16.0, 18.0, 20.0},
+            {10.0, 12.0, 14.0, 16.0, 18.0, 20.0},
+            {15.0, 18.0, 21.0, 24.0, 27.0, 30.0},
+        },
+    };
+    // The level played, 1 to 6 (C25: 1).
+    u32 level = 1;
+    // Around the plane's centre, like the coins': a power-up is 10 m (the
+    // coin 8 m).
+    Box capture{.min = {-16.0f, -CoinRules::kCoinsBelowAny, -25.0f}, .max = {16.0f, 14.0f, 27.0f}};
+    // The magnet's volume for the coins: the three lanes from any of them
+    // (two lane spacings, 92 m, and the coins' reach), up to a roof's coins
+    // over the floor (44 m), and further ahead, so that they fly in.
+    Box magnet{.min = {-110.0f, -CoinRules::kCoinsBelowAny, -24.0f}, .max = {110.0f, 52.0f, 90.0f}};
+    // The x2's multiplier of the score.
+    f32 multiplier = 2.0f;
+    // The super-jump (decision 4): a jump this much higher and longer. The
+    // plain jump tops at 27 m over the surface, the plane's belly 6.5 m
+    // under its centre short of a roof (44 m); 1.6 times higher it clears it
+    // by about 10 m.
+    sim::JumpBoost super_jump{.height = 1.6f, .time = 1.25f};
+    // The shield (decision 8): a shock absorbed leaves the plane
+    // untouchable this long (through what it ran into).
+    Seconds shield_grace = 1.0;
+    // A debug tool (decision 11, `--bonus=`): every game starts with it.
+    std::optional<world::PowerUp> start;
+
+    [[nodiscard]] Seconds duration(world::PowerUp power_up) const noexcept;
 };
 
 // Everything that shapes the rules, in data (to tune live: C19). Starting
@@ -132,6 +182,8 @@ struct RulesSettings {
 
     // The coins (C11).
     CoinRules coins{};
+    // The power-ups (C25).
+    PowerUpRules power_ups{};
 
     // The score (C12, T5): points for each metre flown at x1. One per metre
     // ran far too fast (150 to 275 a second); 0.1 gives 15 to 28 (the
@@ -139,20 +191,28 @@ struct RulesSettings {
     f64 points_per_metre = 0.1;
 };
 
-// The score (decision 7): the distance flown, times the points per metre
-// (RulesSettings::points_per_metre, copied at each game), times a
-// multiplier which missions (C15) and power-ups (C25) will raise. 1 for
-// now: the HUD shows "x1". The coins are counted apart (GameState::coins,
-// C11 decision 5).
+// The score (decision 7): each metre flown, times the points per metre
+// (RulesSettings::points_per_metre, copied at each game), times the
+// multiplier it was flown at, which missions (C15) and power-ups (C25: the
+// x2) raise: the HUD shows "x1", "x2". The coins are counted apart
+// (GameState::coins, C11 decision 5).
 struct Score {
     f64 distance         = 0.0; // metres flown this game
     f64 points_per_metre = 1.0; // the rules' (RulesSettings), set by each game
     f32 multiplier       = 1.0f;
+    f64 earned           = 0.0; // the points of the metres flown so far
 
-    [[nodiscard]] f64 points() const noexcept {
-        return distance * points_per_metre * static_cast<f64>(multiplier);
+    [[nodiscard]] f64 points() const noexcept { return earned; }
+    // Flown on to `to` metres at the multiplier of now.
+    constexpr void fly_to(f64 to) noexcept {
+        earned += (to - distance) * points_per_metre * static_cast<f64>(multiplier);
+        distance = to;
     }
 };
+
+// What the power-ups do in a game (C25): the seconds each has left (0: it
+// does not act), in world::PowerUp's order.
+using PowerUpTimes = std::array<Seconds, world::kPowerUpCount>;
 
 // The rules' state. Trivially copyable: the game keeps the previous and the
 // current ones for the view, like the simulation.
@@ -199,6 +259,24 @@ struct GameState {
     // capture (decision 8); when invincible, as usual.
     u32               coins = 0;
     world::TakenCoins taken;
+
+    // The power-ups (C25): the seconds each has left (on the play time),
+    // those taken (the view pops them). Like the coins, none taken during a
+    // crash or the capture.
+    PowerUpTimes         power_ups{};
+    world::TakenPowerUps taken_power_ups;
+    // The shield's shock absorbed (decision 8): the plane goes through
+    // anything until `untouchable_until` (play time); when it broke (the
+    // view bursts its ring), -1 if it has not.
+    Seconds untouchable_until = -1.0;
+    Seconds shield_broke      = -1.0;
+    // The super-jump boosts the flight's jumps (on the ground only: a jump
+    // keeps the gravity it took off with).
+    bool jump_boosted = false;
+
+    [[nodiscard]] bool acts(world::PowerUp power_up) const noexcept {
+        return power_ups.at(static_cast<usize>(power_up)) > 0.0;
+    }
 };
 
 inline constexpr usize kMaxPendingGameCommands = 64;
@@ -279,6 +357,15 @@ private:
     void after_end_chase(Seconds dt) noexcept;
     void end(Ending ending, const sim::Contact* contact) noexcept;
     void collect() noexcept;
+    void collect_power_ups(Seconds time) noexcept;
+    void take_power_up(world::PowerUp power_up, Seconds time) noexcept;
+    // Counts the power-ups down by `dt` played, and sets what they do for
+    // the next step: the multiplier, the jumps.
+    void run_power_ups(Seconds dt) noexcept;
+    void apply_power_ups() noexcept;
+    // A shock the shield absorbs, or the grace after it: true when the
+    // plane goes through (`front`: it ran into it; else a bump).
+    [[nodiscard]] bool absorbed(const sim::Contact* contact, bool front) noexcept;
 
     u64                    first_seed_;
     sim::FlightSettings    flight_;

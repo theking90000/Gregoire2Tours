@@ -201,6 +201,9 @@ void Game::start_flight(sim::Command command) noexcept {
     current_.phase_time = 0.0;
     current_.paused     = false;
     log::info("rules: game {} starts", current_.game + 1);
+    if (settings_.power_ups.start) { // --bonus= (C25, decision 11)
+        take_power_up(*settings_.power_ups.start, simulation_.current().play_time);
+    }
     if (command != sim::Command::Action) {
         forward(command); // a move starts the game and moves at once
     }
@@ -222,7 +225,7 @@ void Game::fly(Seconds dt) noexcept {
     if (state.paused) {
         return;
     }
-    current_.score.distance = state.flight.distance - start_distance_;
+    current_.score.fly_to(state.flight.distance - start_distance_);
 
     for (const sim::Contact& contact : state.contacts.view()) {
         judge(contact);
@@ -268,6 +271,7 @@ void Game::fly(Seconds dt) noexcept {
                  smoothstep(0.0f, static_cast<f32>(settings_.slowdown_recovery), since));
     }
 
+    run_power_ups(dt);
     collect();
 }
 
@@ -275,28 +279,118 @@ void Game::collect() noexcept {
     if (world_ == nullptr) {
         return;
     }
-    // The capture volume swept along the plane's step (world::captures).
+    // The capture volume swept along the plane's step (world::captures);
+    // the magnet's, wider, while it acts: a coin only it takes is attracted.
     const CoinPickup   pickup = coin_pickup(current_, settings_);
+    const Box&         reach  = pickup.attract ? *pickup.attract : pickup.capture;
     const sim::Flight& was    = simulation_.previous().flight;
     const sim::Flight& now    = simulation_.current().flight;
     const Vec3d        from   = was.position();
     const Vec3         motion = to_vec3(now.position() - from);
-    const f64          near   = from.z + static_cast<f64>(pickup.capture.min.z);
-    const f64          far    = now.distance + static_cast<f64>(pickup.capture.max.z);
+    const f64          near   = from.z + static_cast<f64>(reach.min.z);
+    const f64          far    = now.distance + static_cast<f64>(reach.max.z);
     const Seconds      time   = simulation_.current().play_time;
     world_->for_each_coin(near, far, [&](world::CoinRef ref, const world::Coin& coin) {
         if (coin.centre.z < near || coin.centre.z > far || current_.taken.contains(ref)) {
             return;
         }
-        if (world::captures(pickup.capture, from, motion, coin.centre)) {
-            current_.taken.take(ref, time);
+        if (world::captures(reach, from, motion, coin.centre)) {
+            const bool attracted =
+                pickup.attract && !world::captures(pickup.capture, from, motion, coin.centre);
+            current_.taken.take(ref, time, attracted);
             current_.coins += pickup.value;
         }
     });
+    collect_power_ups(time);
 }
 
-CoinPickup coin_pickup(const GameState& /*state*/, const RulesSettings& settings) noexcept {
-    return {.capture = settings.coins.capture, .value = settings.coins.value};
+void Game::collect_power_ups(Seconds time) noexcept {
+    const Box&         capture = settings_.power_ups.capture;
+    const sim::Flight& was     = simulation_.previous().flight;
+    const sim::Flight& now     = simulation_.current().flight;
+    const Vec3d        from    = was.position();
+    const Vec3         motion  = to_vec3(now.position() - from);
+    const f64          near    = from.z + static_cast<f64>(capture.min.z);
+    const f64          far     = now.distance + static_cast<f64>(capture.max.z);
+    world_->for_each_power_up(near, far,
+                              [&](world::PowerUpRef ref, const world::PowerUpSpot& spot) {
+                                  if (spot.centre.z < near || spot.centre.z > far ||
+                                      current_.taken_power_ups.contains(ref) ||
+                                      !world::captures(capture, from, motion, spot.centre)) {
+                                      return;
+                                  }
+                                  current_.taken_power_ups.take(ref, spot.kind, time);
+                                  take_power_up(spot.kind, time);
+                              });
+}
+
+void Game::take_power_up(world::PowerUp power_up, Seconds /*time*/) noexcept {
+    // Its full duration again if it already acts (decision 4).
+    current_.power_ups.at(static_cast<usize>(power_up)) = settings_.power_ups.duration(power_up);
+    log::info("rules: power-up {} for {:.1f} s at {:.1f} m", world::name(power_up),
+              settings_.power_ups.duration(power_up), simulation_.current().flight.distance);
+    apply_power_ups();
+}
+
+void Game::run_power_ups(Seconds dt) noexcept {
+    for (Seconds& left : current_.power_ups) {
+        left = std::max(left - dt, 0.0);
+    }
+    apply_power_ups();
+}
+
+void Game::apply_power_ups() noexcept {
+    current_.score.multiplier =
+        current_.acts(world::PowerUp::Double) ? settings_.power_ups.multiplier : 1.0f;
+    // A jump keeps the gravity it took off with: the boost changes on the
+    // ground only.
+    const bool boosted = current_.acts(world::PowerUp::SuperJump);
+    if (boosted != current_.jump_boosted && simulation_.current().flight.hop != sim::Hop::Air) {
+        current_.jump_boosted = boosted;
+        simulation_.boost_jump(boosted ? settings_.power_ups.super_jump : sim::JumpBoost{});
+    }
+}
+
+bool Game::absorbed(const sim::Contact* contact, bool front) noexcept {
+    const Seconds now = simulation_.current().play_time;
+    if (now >= current_.untouchable_until) {
+        if (!current_.acts(world::PowerUp::Shield)) {
+            return false;
+        }
+        // The shield takes the shock and breaks (decision 8).
+        current_.power_ups.at(static_cast<usize>(world::PowerUp::Shield)) = 0.0;
+        current_.untouchable_until = now + settings_.power_ups.shield_grace;
+        current_.shield_broke      = now;
+        if (contact != nullptr) {
+            log_contact(*contact, "shield");
+        } else {
+            log::info("rules: shield (debug bump) at {:.1f} m",
+                      simulation_.current().flight.distance);
+        }
+    }
+    // Through what it ran into, as when invincible.
+    if (front && contact != nullptr) {
+        if (contact->obstacle.is_valid()) {
+            simulation_.release(contact->obstacle);
+        } else {
+            simulation_.let_go();
+        }
+    }
+    return true;
+}
+
+Seconds PowerUpRules::duration(world::PowerUp power_up) const noexcept {
+    const usize at = std::clamp<usize>(level, 1, kPowerUpLevels) - 1;
+    return durations.at(static_cast<usize>(power_up)).at(at);
+}
+
+CoinPickup coin_pickup(const GameState& state, const RulesSettings& settings) noexcept {
+    return {
+        .capture = settings.coins.capture,
+        .value   = settings.coins.value,
+        .attract = state.acts(world::PowerUp::Magnet) ? std::optional(settings.power_ups.magnet)
+                                                      : std::nullopt,
+    };
 }
 
 void Game::judge(const sim::Contact& contact) noexcept {
@@ -315,7 +409,9 @@ void Game::judge(const sim::Contact& contact) noexcept {
     // Only a front is a crash (C06, decisions 21 and 22): a top stood on is
     // landed on, any other contact is a bump.
     if (contact.face == sim::Face::Front) {
-        log_contact(contact, "front contact, held");
+        if (!absorbed(&contact, true)) {
+            log_contact(contact, "front contact, held");
+        }
     } else if (contact.landed) {
         log_contact(contact, "landed");
     } else {
@@ -325,6 +421,9 @@ void Game::judge(const sim::Contact& contact) noexcept {
 
 // `contact`: null for a bump_now().
 void Game::bump(const sim::Contact* contact) noexcept {
+    if (absorbed(contact, false)) {
+        return; // no slowdown, no jets (decision 8)
+    }
     const Seconds now = simulation_.current().play_time;
     if (current_.bumps > 0 && now < current_.merge_until) {
         current_.merge_until = now + settings_.bump_merge; // still knocking about

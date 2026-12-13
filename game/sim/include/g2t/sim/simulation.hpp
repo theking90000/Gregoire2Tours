@@ -72,6 +72,15 @@ private:
     Seconds                  time_ = 0.0;
 };
 
+// A boost of the plane's jumps (C25's super-jump): its height and its
+// times (rise and fall) scaled. 1 and 1: the plain jump.
+struct JumpBoost {
+    f32 height = 1.0f;
+    f32 time   = 1.0f;
+
+    friend constexpr bool operator==(const JumpBoost&, const JumpBoost&) noexcept = default;
+};
+
 // Pure game logic: deterministic, no rendering, no platform.
 //
 // The clock, the plane's flight (C05), which the player's commands steer
@@ -105,10 +114,18 @@ public:
     // obstacle to release).
     void let_go() noexcept;
 
-    [[nodiscard]] const State&             previous() const noexcept { return previous_; }
-    [[nodiscard]] const State&             current() const noexcept { return current_; }
-    [[nodiscard]] u64                      seed() const noexcept { return seed_; }
-    [[nodiscard]] const FlightSettings&    settings() const noexcept { return settings_; }
+    // The jumps from the next step on (C25: the rules' super-jump). A jump
+    // in the air goes on under the new gravity: the rules change it on the
+    // ground only.
+    void                    boost_jump(JumpBoost boost) noexcept;
+    [[nodiscard]] JumpBoost jump_boost() const noexcept { return boost_; }
+
+    [[nodiscard]] const State&          previous() const noexcept { return previous_; }
+    [[nodiscard]] const State&          current() const noexcept { return current_; }
+    [[nodiscard]] u64                   seed() const noexcept { return seed_; }
+    [[nodiscard]] const FlightSettings& settings() const noexcept { return settings_; }
+    // What the plane flies with now: the settings, its jumps boosted.
+    [[nodiscard]] const FlightSettings&    flying() const noexcept { return flying_; }
     [[nodiscard]] const Ground&            ground() const noexcept { return *environment_.ground; }
     [[nodiscard]] const Environment&       environment() const noexcept { return environment_; }
     [[nodiscard]] const CollisionSettings& collision() const noexcept { return collision_; }
@@ -119,6 +136,8 @@ private:
 
     u64                                           seed_;
     FlightSettings                                settings_;
+    FlightSettings                                flying_; // settings_, the jumps boosted
+    JumpBoost                                     boost_;
     Environment                                   environment_; // not owned
     CollisionSettings                             collision_;
     State                                         previous_;
