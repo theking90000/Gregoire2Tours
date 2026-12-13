@@ -15,8 +15,22 @@ void push(rules::Game& game, sim::Command command, Seconds time) noexcept {
 
 } // namespace
 
-bool GameFlow::route(const input::Event& event, Seconds time, view::Hud* hud,
-                     rules::Game& game) noexcept {
+bool GameFlow::route(const input::Event& event, Seconds time, view::TitleScreen* title,
+                     view::Hud* hud, rules::Game& game) noexcept {
+    if (title != nullptr) {
+        const view::TitleInput touch = title->feed(event);
+        if (touch.claimed) {
+            if (touch.intent) {
+                obey(flow_.feed(*touch.intent), time, game);
+                if (flow_.screen() == view::GameScreen::Credits) {
+                    // The credits screen comes with C13 T5: until then, back
+                    // to the title at once (its menu pops in again).
+                    obey(flow_.feed(view::FlowIntent::Back), time, game);
+                }
+            }
+            return touch.intent.has_value();
+        }
+    }
     if (hud != nullptr) {
         const view::HudInput touch = hud->feed(event);
         if (touch.claimed) {
@@ -63,11 +77,15 @@ void GameFlow::obey(view::FlowOrder order, Seconds time, rules::Game& game) noex
     }
     switch (order) {
     case view::FlowOrder::None: return;
-    case view::FlowOrder::Start: push(game, sim::Command::Action, time); return;
+    case view::FlowOrder::Start:
+        from_title_ = true; // only the title starts a waiting game
+        push(game, sim::Command::Action, time);
+        return;
     case view::FlowOrder::Pause: push(game, sim::Command::Pause, time); return;
     case view::FlowOrder::Resume: push(game, sim::Command::Resume, time); return;
     case view::FlowOrder::Replay:
     case view::FlowOrder::ToTitle:
+        from_title_ = false;
         // The rules start a new game from their end only: the pause menu's
         // « Rejouer » and « Menu » come with C13 T5.
         if (game.state().phase != rules::Phase::Over) {
@@ -80,6 +98,18 @@ void GameFlow::obey(view::FlowOrder order, Seconds time, rules::Game& game) noex
         }
         return;
     }
+}
+
+view::CameraShot GameFlow::shot(const rules::Game& game) const noexcept {
+    const view::GameScreen screen = flow_.screen();
+    if (screen == view::GameScreen::Title || screen == view::GameScreen::Credits) {
+        return view::CameraShot::Title;
+    }
+    const rules::Phase phase = game.state().phase;
+    if (from_title_ && (phase == rules::Phase::Ready || phase == rules::Phase::TakingOff)) {
+        return view::CameraShot::Departure;
+    }
+    return view::CameraShot::Race;
 }
 
 view::GameStatus game_status(const rules::Game& game) noexcept {

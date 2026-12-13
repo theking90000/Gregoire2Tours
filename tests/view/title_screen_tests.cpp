@@ -1,0 +1,136 @@
+#include <g2t/platform/display.hpp>
+#include <g2t/view/title_screen.hpp>
+
+#include <doctest/doctest.h>
+#include <support/allocations.hpp>
+#include <support/ui_data.hpp>
+
+#include <memory>
+
+using namespace g2t;
+using input::EventType;
+using view::GameScreen;
+
+namespace {
+
+// A phone of `points` at three pixels a point, its safe area the margins
+// in points (those G2T_SAFE_AREA simulates).
+[[nodiscard]] ui::Screen phone(Vec2 points, platform::SafeArea margins) {
+    constexpr f32            kPixels     = 3.0f;
+    const Vec2               framebuffer = points * kPixels;
+    const platform::SafeArea pixels{
+        .top    = margins.top * kPixels,
+        .right  = margins.right * kPixels,
+        .bottom = margins.bottom * kPixels,
+        .left   = margins.left * kPixels,
+    };
+    return ui::Screen::of(framebuffer, kPixels, platform::normalized_safe_rect(pixels, framebuffer),
+                          view::kUiStyle.scale);
+}
+
+const ui::Screen portrait = phone({393.0f, 852.0f}, {.top = 59.0f, .bottom = 34.0f});
+const ui::Screen landscape =
+    phone({852.0f, 393.0f}, {.right = 59.0f, .bottom = 21.0f, .left = 59.0f});
+const ui::Screen small_phone = phone({320.0f, 568.0f}, {.top = 20.0f});
+const ui::Screen desktop     = phone({1280.0f, 720.0f}, {});
+
+[[nodiscard]] bool inside(const Rect& inner, const Rect& outer) {
+    return inner.min.x >= outer.min.x - 1e-3f && inner.min.y >= outer.min.y - 1e-3f &&
+           inner.max.x <= outer.max.x + 1e-3f && inner.max.y <= outer.max.y + 1e-3f;
+}
+
+// The title screen on `screen`, `time` seconds into `screen_on` (after
+// `previous`).
+[[nodiscard]] std::unique_ptr<view::TitleScreen> shown(const ui::Screen& screen, f32 time,
+                                                       GameScreen on       = GameScreen::Title,
+                                                       GameScreen previous = GameScreen::Title) {
+    auto title = std::make_unique<view::TitleScreen>(testing::game_font().font);
+    title->update(on, previous, 0.0f);
+    title->update(on, previous, time);
+    title->build(screen);
+    return title;
+}
+
+[[nodiscard]] input::Event touch(const ui::Screen& screen, EventType type, Vec2 points) {
+    return {
+        .type     = type,
+        .kind     = input::PointerKind::Touch,
+        .pointer  = 1,
+        .position = points * Vec2{1.0f / screen.size.x, 1.0f / screen.size.y},
+        .screen   = screen.size,
+    };
+}
+
+} // namespace
+
+TEST_CASE("title screen: the logo under the top bar's place, the text above the row, in the safe "
+          "area") {
+    for (const ui::Screen& screen : {portrait, landscape, small_phone, desktop}) {
+        const auto               title  = shown(screen, 2.0f);
+        const view::TitleLayout& layout = title->layout();
+        CHECK(inside(layout.top_bar, screen.safe));
+        CHECK(inside(layout.logo, screen.safe));
+        CHECK(inside(layout.ribbon, screen.safe));
+        CHECK(inside(layout.tap, screen.safe));
+        CHECK(inside(layout.credits_touch, screen.safe));
+        CHECK(layout.top_bar.max.y <= layout.logo.min.y);
+        CHECK(layout.logo.max.y <= layout.ribbon.min.y);
+        CHECK(layout.ribbon.max.y <= layout.tap.min.y);
+        CHECK(layout.tap.max.y <= layout.credits.min.y);
+        CHECK(layout.credits.size().x >= 44.0f); // the charter's smallest button
+        if (screen.size.x > screen.size.y) {
+            // A column on the left: the plane stands on the right.
+            const f32 middle = screen.size.x * 0.55f;
+            CHECK(layout.logo.max.x <= middle);
+            CHECK(layout.tap.max.x <= middle);
+            CHECK(layout.credits.max.x <= middle);
+        }
+        CHECK_FALSE(title->batch().quads().empty());
+        CHECK(title->batch().dropped() == 0);
+        CHECK(title->batch().quads().size() < 300); // about 190 in the mock-up
+    }
+}
+
+TEST_CASE("title screen: « Crédits » pressed, a touch elsewhere left to the game") {
+    auto       title  = shown(portrait, 2.0f);
+    const Vec2 button = title->layout().credits.center();
+    CHECK(title->feed(touch(portrait, EventType::PointerDown, button)).claimed);
+    const view::TitleInput released = title->feed(touch(portrait, EventType::PointerUp, button));
+    CHECK(released.claimed);
+    CHECK(released.intent == view::FlowIntent::Credits);
+
+    const Vec2 elsewhere = portrait.safe.center();
+    CHECK_FALSE(title->feed(touch(portrait, EventType::PointerDown, elsewhere)).claimed);
+    const view::TitleInput tap = title->feed(touch(portrait, EventType::PointerUp, elsewhere));
+    CHECK_FALSE(tap.claimed);
+    CHECK_FALSE(tap.intent);
+}
+
+TEST_CASE("title screen: thrown off the screen at the departure, then gone; nothing in flight") {
+    const auto  rest    = shown(portrait, 2.0f);
+    const usize quads   = rest->batch().quads().size();
+    const f32   leaving = view::kMenuStyle.transition.leave.duration;
+    // Half-way: whole, out of place.
+    const auto going = shown(portrait, leaving * 0.5f, GameScreen::Departure, GameScreen::Title);
+    CHECK(going->batch().quads().size() == quads);
+    CHECK(going->batch().quads().front().rect.min.y < rest->batch().quads().front().rect.min.y);
+    // Its button no longer takes touches.
+    auto gone = shown(portrait, leaving, GameScreen::Departure, GameScreen::Title);
+    CHECK(gone->batch().quads().empty());
+    CHECK_FALSE(gone->feed(touch(portrait, EventType::PointerDown, rest->layout().credits.center()))
+                    .claimed);
+    // « Rejouer » takes off without the title.
+    CHECK(shown(portrait, 0.0f, GameScreen::Departure, GameScreen::Over)->batch().quads().empty());
+    CHECK(
+        shown(portrait, 1.0f, GameScreen::Flying, GameScreen::Departure)->batch().quads().empty());
+}
+
+TEST_CASE("title screen: a frame's update and build never allocate") {
+    auto        title  = shown(landscape, 0.0f);
+    const usize before = testing::allocation_count();
+    for (int i = 0; i < 20; ++i) {
+        title->update(i < 10 ? GameScreen::Title : GameScreen::Departure, GameScreen::Title, 0.03f);
+        title->build(landscape);
+    }
+    CHECK(testing::allocation_count() == before);
+}

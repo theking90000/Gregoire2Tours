@@ -27,6 +27,8 @@
 #include <g2t/view/debug_scene.hpp>
 #include <g2t/view/hud.hpp>
 #include <g2t/view/scene_view.hpp>
+#include <g2t/view/takeoff.hpp>
+#include <g2t/view/title_screen.hpp>
 #include <g2t/world/ambiance.hpp>
 #include <g2t/world/biome.hpp>
 #include <g2t/world/difficulty.hpp>
@@ -469,8 +471,8 @@ public:
                 continue;
             }
             if (game_ &&
-                flow_.route(event, command_clock_.to_sim_time(event.time), hud_ ? &*hud_ : nullptr,
-                            *game_) &&
+                flow_.route(event, command_clock_.to_sim_time(event.time),
+                            title_ ? &*title_ : nullptr, hud_ ? &*hud_ : nullptr, *game_) &&
                 options_.perf) {
                 touch_timing_.gesture(event);
             }
@@ -540,6 +542,7 @@ private:
                     .taken        = &game.state().taken,
                     .takeoff      = takeoff_time(game, anim::StateBlend{clock_.alpha()}),
                     .takeoff_time = game.settings().takeoff_time,
+                    .shot         = flow_.shot(game),
                 });
         }
         // The screenshot's frame is drawn off screen, to be read back.
@@ -618,6 +621,7 @@ private:
         }
         ui::LoadedFont& loaded = **result;
         graphics_->ui.emplace(graphics_->device, loaded.font, loaded.image);
+        title_.emplace(loaded.font);
         hud_.emplace(std::move(loaded.font));
     }
 
@@ -626,24 +630,37 @@ private:
                               platform::safe_rect(), view::kUiStyle.scale);
     }
 
-    // The HUD (C12): over the scene and the debug drawings, under the
-    // debug text. Always shown, unlike the debug text (decision 10).
+    // The interface (C12, C13): the HUD, then the title screen over it, in
+    // one batch (one draw call). Over the scene and the debug drawings,
+    // under the debug text. The HUD hides under the title and drops in at
+    // the lift-off.
     void draw_hud(Graphics& graphics, const rules::Game& game, Seconds interval) noexcept {
-        if (!hud_ || !graphics.ui) {
+        if (!hud_ || !title_ || !graphics.ui) {
             return;
         }
-        const rules::GameState& state = game.state();
+        const rules::GameState& state  = game.state();
+        const view::Flow&       flow   = flow_.flow();
+        const auto              dt     = static_cast<f32>(interval);
+        const Seconds           scaled = game.settings().takeoff_time / view::TakeoffLook{}.length;
         hud_->update(
             {
                 .score      = state.score.points(),
                 .multiplier = state.score.multiplier,
                 .coins      = state.coins,
                 .paused     = game.paused(),
+                .presence = view::hud_presence(flow.screen(),
+                                               takeoff_time(game, anim::StateBlend{clock_.alpha()}),
+                                               view::TakeoffLook{}.lift_off * scaled),
             },
-            static_cast<f32>(interval));
+            dt);
+        title_->update(flow.screen(), flow.previous(), dt);
         const ui::Screen on = screen();
         hud_->build(on);
-        graphics.ui->draw(hud_->batch(), on.size);
+        title_->build(on);
+        interface_.clear();
+        interface_.append(hud_->batch());
+        interface_.append(title_->batch());
+        graphics.ui->draw(interface_, on.size);
     }
 
     // Where the debug text goes: the safe area, under the HUD's top row.
@@ -1212,8 +1229,10 @@ private:
     // comes with T5.
     app::GameFlow            flow_{{.countdown = 0.0f}};
     ui::FontLoader           font_loader_{std::format("fonts/{}.json", view::kUiStyle.font)};
-    std::optional<view::Hud> hud_; // once the font is in
-    InputLog                 input_log_;
+    std::optional<view::Hud> hud_;               // once the font is in
+    std::optional<view::TitleScreen> title_;     // the same
+    ui::Batch                        interface_; // the frame's: the HUD's, then the title's
+    InputLog                         input_log_;
     // The debug tools (C19).
     input::MultiTap               multi_tap_;
     input::TouchTiming            touch_timing_;
