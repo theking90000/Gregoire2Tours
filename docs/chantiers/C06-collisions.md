@@ -239,6 +239,13 @@ partie et s'applique). Changements demandés pour T5 :
     changement de couloir visait une position fixe (½ impact) au lieu de s'éloigner
     de la position courante : après un choc contre la paroi, il ramenait l'avion dans
     le flanc, ce qui faisait un heurt à chaque pas.
+31. **Ajout du 2026-12-13 (demandé par l'utilisateur, pendant C25) : un contact
+    pardonné est un heurt léger.** Un contact de face tenu moins de `grace_time` puis
+    dégagé n'est plus « rien » : il compte comme un heurt latéral (ralentissement,
+    chasseurs, deux dans la fenêtre de heurts finissent la partie, secousse de C18) ;
+    le bouclier de C25 l'absorbe comme un heurt. `forgiven` compte toujours ces
+    contacts. Voir la décision 22 de la fiche
+    [C25](C25-power-ups.md). *À confirmer par l'utilisateur.*
 
 ## Conception
 
@@ -1162,3 +1169,8 @@ if (game.state().phase == rules::Phase::Crashing) { /* la vue joue le crash */ }
 - 2026-12-07 — Chantier **terminé**, validé par l'utilisateur après le deuxième essai
   (tempo 1, se poser sur un obstacle bas, crash sans saut de caméra). Explosion au
   crash : C18.
+- 2026-12-13 — **Règle modifiée** (pendant C25, demandée par l'utilisateur) : un
+  ordre tardif pardonné compte maintenant comme un heurt léger (décision 31 ;
+  `Game::bump(nullptr, true)` quand l'avion est dégagé avant `grace_time`). Tests :
+  le cas « pardonné » vérifie le heurt compté et les chasseurs ; deux pardons dans la
+  fenêtre finissent la partie.

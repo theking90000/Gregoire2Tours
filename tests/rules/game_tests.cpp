@@ -359,6 +359,23 @@ TEST_CASE("rules: with no order, a front contact is a crash after the grace time
     CHECK(game.state().tick - held_at == grace - 1); // the contact's step is the first held
 }
 
+TEST_CASE("rules: two late orders forgiven within the bump window end the game") {
+    // Each forgiven contact is a light bump (C25, decision 22).
+    Course course;
+    course.place(kLow, 1, 300.0);
+    course.place(kLow, 1, 1100.0);
+    rules::Game game = make_game(course);
+    play(game, {{.command = Command::Action, .time = 0.0}}, 0.0);
+    for (const f64 face : {300.0 + kLow.min.z, 1100.0 + kLow.min.z}) {
+        // 2 m before the nose touches (10 ms), the jump 40 ms after.
+        reach(game, face - kFront - 2.0);
+        play(game, {{.command = Command::Up, .time = game.state().time + 0.05}}, 1.5);
+    }
+    CHECK(game.state().forgiven == 2);
+    CHECK(game.state().phase != Phase::Flying);
+    CHECK(game.state().ending == Ending::Bumps);
+}
+
 TEST_CASE("rules: an order a hair late is forgiven, a little later it is not") {
     struct Case {
         const char* name;
@@ -395,6 +412,11 @@ TEST_CASE("rules: an order a hair late is forgiven, a little later it is not") {
                 CHECK(game.state().phase == Phase::Flying);
                 CHECK(game.state().forgiven == 1);
                 CHECK(game.simulation().current().flight.distance > 400.0);
+                // Forgiven as a light bump (C25, decision 22): counted,
+                // slowed down, the jets after the plane.
+                CHECK(game.state().bumps == 1);
+                CHECK(game.state().last_bump_time > touch);
+                CHECK(game.state().chase != rules::Chase::Absent);
             }
         }
     }

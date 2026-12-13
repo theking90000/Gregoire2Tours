@@ -193,6 +193,16 @@ Validées par l'utilisateur le 2026-12-13.
     essayées : rayon 33 m (déborde de l'écran), quad avancé sans correction de taille
     (bulle géante), bord blanc (peu lisible sur le ciel pâle), éclats en cône vers la
     caméra (énormes au premier plan). Retenue : bord bleu, rayon 28 m, éclats en étoile.
+22. **Un choc pardonné est un heurt léger** (ajout demandé par l'utilisateur le
+    2026-12-13, hors périmètre initial, touche une règle de C06 : sa décision 31 ;
+    **à confirmer par l'utilisateur**). Un contact de face tenu moins de `grace_time`
+    puis évité (« late input ») était entièrement pardonné ; il compte maintenant
+    comme un heurt latéral : ralentissement, il compte pour les chasseurs (deux dans
+    la fenêtre finissent la partie), secousse du heurt de C18 (celle des heurts sans
+    paroi). Le bouclier l'absorbe comme un heurt (en pratique il l'absorbe dès le
+    contact de face : l'avion n'est jamais retenu). World-check et les validateurs ne
+    dépendent pas de cette règle (ils vérifient la géométrie et les pièces, sans les
+    règles de la partie).
 
 ## Interfaces
 
@@ -473,3 +483,11 @@ troisième, neuf, pour T7.
   pastille : l'écart entre cases passe de 8 à 18 points ; la vue ne connaît pas les
   règles : l'app passe temps restants et durées (`HudFrame`, `FrameContext`).
   Décisions 16 à 21 à confirmer en jouant.
+- 2026-12-13 — **Retours de l'utilisateur sur T4**, trois corrections : bouclier
+  refait en bulle d'énergie (programme `bubble` de `lit.glsl`, décision 21), jauges
+  en horloge (`ui::Batch::pie`, décision 20, `--bonus=` en liste), choc pardonné =
+  heurt léger (décision 22, règle de C06). **Pièges** : un carré avancé vers la caméra
+  doit être rétréci au contour réel de la sphère, sinon la bulle grossit ; la bulle
+  doit suivre la courbure du monde (`gfx::bent`), sinon elle flotte au-dessus de
+  l'avion ; l'avion retenu reste un poil avant la face (269,999 m) : un test qui
+  « avance jusqu'au contact » doit viser un peu avant.

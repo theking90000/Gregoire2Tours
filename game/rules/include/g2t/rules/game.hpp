@@ -149,7 +149,9 @@ struct PowerUpRules {
 // values, to tune at the pause (C06, decisions 4, 5 and the design's §8).
 struct RulesSettings {
     // A front contact holds the plane this long before it is a crash: an
-    // order given in that time that gets it clear is forgiven (§8).
+    // order given in that time that gets it clear is forgiven (§8), as a
+    // light bump (C25, decision 22: slowed down, the jets, the shield takes
+    // it), never as nothing.
     Seconds grace_time = 0.15;
     // Two bumps closer than this end the game.
     Seconds bump_window = 8.0;
@@ -246,7 +248,8 @@ struct GameState {
     Seconds chase_time = 0.0;
 
     // The late input (§8): steps the plane has been held against a front
-    // (a crash at grace_time), front contacts forgiven this game.
+    // (a crash at grace_time), front contacts forgiven this game (each
+    // also a bump, C25 decision 22).
     u32 held_steps = 0;
     u32 forgiven   = 0;
     // Contacts this game (all kinds, also when invincible).
@@ -353,7 +356,9 @@ private:
     void forward(sim::Command command) noexcept;
     void fly(Seconds dt) noexcept;
     void judge(const sim::Contact& contact) noexcept;
-    void bump(const sim::Contact* contact) noexcept;
+    // `contact`: what was hit; null for a debug bump, or a forgiven front
+    // contact (`forgiven`, C25 decision 22).
+    void bump(const sim::Contact* contact, bool forgiven = false) noexcept;
     void follow_chase(Seconds now) noexcept;
     void after_end_chase(Seconds dt) noexcept;
     void end(Ending ending, const sim::Contact* contact) noexcept;

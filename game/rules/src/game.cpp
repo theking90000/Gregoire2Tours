@@ -261,9 +261,14 @@ void Game::fly(Seconds dt) noexcept {
             return;
         }
     } else if (current_.held_steps > 0) {
+        // Forgiven, as a light bump (C25, decision 22): slowed down, the
+        // jets, two in the window end the game; the shield takes it.
         current_.held_steps = 0;
         current_.forgiven += 1;
-        log::info("rules: late input forgiven at {:.1f} m", state.flight.distance);
+        bump(nullptr, true);
+        if (current_.phase != Phase::Flying) {
+            return;
+        }
     }
 
     // A bump's slowdown fades out.
@@ -367,7 +372,7 @@ bool Game::absorbed(const sim::Contact* contact, bool front) noexcept {
         if (contact != nullptr) {
             log_contact(*contact, "shield");
         } else {
-            log::info("rules: shield (debug bump) at {:.1f} m",
+            log::info("rules: shield (a bump without contact) at {:.1f} m",
                       simulation_.current().flight.distance);
         }
     }
@@ -422,8 +427,7 @@ void Game::judge(const sim::Contact& contact) noexcept {
     }
 }
 
-// `contact`: null for a bump_now().
-void Game::bump(const sim::Contact* contact) noexcept {
+void Game::bump(const sim::Contact* contact, bool forgiven) noexcept {
     if (absorbed(contact, false)) {
         return; // no slowdown, no jets (decision 8)
     }
@@ -447,7 +451,8 @@ void Game::bump(const sim::Contact* contact) noexcept {
     if (contact != nullptr) {
         log_contact(*contact, "bump");
     } else {
-        log::info("rules: bump (debug) at {:.1f} m", simulation_.current().flight.distance);
+        log::info("rules: bump ({}) at {:.1f} m", forgiven ? "late input forgiven" : "debug",
+                  simulation_.current().flight.distance);
     }
 }
 
@@ -497,7 +502,9 @@ void Game::end(Ending ending, const sim::Contact* contact) noexcept {
     if (contact != nullptr) {
         log_contact(*contact, ending == Ending::Bumps ? "second bump" : "crash");
     } else {
-        log::info("rules: {} (debug)", ending == Ending::Bumps ? "second bump" : "crash");
+        // Without a contact: a debug bump or crash, or a late input
+        // forgiven (C25, decision 22).
+        log::info("rules: {} (without contact)", ending == Ending::Bumps ? "second bump" : "crash");
     }
     const Score& score = current_.score;
     log::info("rules: game {} over ({}): {:.0f} m, score {:.0f} ({:g} per metre, x{:g}), {} coins",
