@@ -317,6 +317,32 @@ void SceneView::add_jets(const sim::Simulation& simulation, Seconds time, Vec3d 
     }
 }
 
+void SceneView::follow_bumps(const sim::Flight& flight, const FrameContext& context) noexcept {
+    const BumpCounts counts{
+        .edge    = flight.edge_bumps,
+        .side    = flight.side_bumps,
+        .counted = context.bumps + context.forgiven,
+    };
+    const std::optional<BumpCounts> before = bump_counts_;
+    bump_counts_                           = counts;
+    if (!before) {
+        return;
+    }
+    if (counts.edge != before->edge) {
+        camera_.shake(flight.last_bump == sim::Command::Left ? 1.0f : -1.0f);
+    }
+    if (counts.side != before->side) {
+        // Thrown away from what it hit: jolted towards it.
+        attitude_.jolt(-flight.last_side_bump);
+        camera_.shake(-flight.last_side_bump);
+    }
+    // A bump the rules counted without hitting the wall or a side (a
+    // debug bump, a forgiven front contact): a smaller shake (C18).
+    if (counted_only(before, counts)) {
+        camera_.shake((counts.counted & 1u) != 0 ? 1.0f : -1.0f, camera_.settings().bump_shake);
+    }
+}
+
 std::optional<u64> SceneView::follow_explosion(const FrameContext& context, bool captured,
                                                f64 distance) noexcept {
     const bool exploding = context.crash.has_value() && !captured;
@@ -358,8 +384,7 @@ f32 SceneView::animation_step(Seconds play_time, std::optional<Seconds> takeoff)
         attitude_ = PlaneAttitude{attitude_.settings()};
         camera_   = RunnerCamera{camera_.settings()};
         escort_   = JetEscort{escort_.settings()};
-        edge_bumps_.reset();
-        side_bumps_.reset();
+        bump_counts_.reset();
         exploded_ = false;
         last_play_time_.reset();
         last_takeoff_.reset();
@@ -397,16 +422,7 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
     const f32     dt        = animation_step(play_time, context.takeoff);
 
     attitude_.update(velocity, flight.edge_bumps, flight.last_bump, dt);
-    if (edge_bumps_ && *edge_bumps_ != flight.edge_bumps) {
-        camera_.shake(flight.last_bump == sim::Command::Left ? 1.0f : -1.0f);
-    }
-    edge_bumps_ = flight.edge_bumps;
-    if (side_bumps_ && *side_bumps_ != flight.side_bumps) {
-        // Thrown away from what it hit: jolted towards it.
-        attitude_.jolt(-flight.last_side_bump);
-        camera_.shake(-flight.last_side_bump);
-    }
-    side_bumps_ = flight.side_bumps;
+    follow_bumps(flight, context);
 
     // Caught by the jets (C10, decision 3): the plane glides on, slowing
     // down, and sinks; the camera and the jets follow it.

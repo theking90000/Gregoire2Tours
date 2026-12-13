@@ -99,8 +99,8 @@ CameraRig RunnerCamera::update(Vec3d plane, f32 floor_y, f32 speed_factor, f32 d
     return rig;
 }
 
-void RunnerCamera::shake(f32 side) noexcept {
-    shake_.velocity += Vec2{side, 0.5f} * settings_.shake_speed;
+void RunnerCamera::shake(f32 side, f32 strength) noexcept {
+    shake_.velocity += Vec2{side, 0.5f} * (settings_.shake_speed * strength);
 }
 
 void RunnerCamera::crash(f32 side, f32 strength, f32 recoil) noexcept {

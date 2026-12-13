@@ -583,6 +583,8 @@ private:
                     .now          = now,
                     .crash        = crash_progress(game, anim::StateBlend{clock_.alpha()}),
                     .ended        = ended_time(game, anim::StateBlend{clock_.alpha()}),
+                    .bumps        = game.state().bumps,
+                    .forgiven     = game.state().forgiven,
                     .escort       = escort_frame(game, anim::StateBlend{clock_.alpha()}),
                     .taken        = &game.state().taken,
                     .takeoff      = takeoff_time(game, anim::StateBlend{clock_.alpha()}),

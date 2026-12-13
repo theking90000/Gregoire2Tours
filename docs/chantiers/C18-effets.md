@@ -149,6 +149,12 @@ Validées par l'utilisateur le 2026-12-13 (7 et 9 à l'essai, voir ces décision
   celle d'un heurt, recul de `recoil` m le long de la visée sur un ressort
   (`recoil_frequency` 1,4 Hz, `recoil_damping` 0,8, dans `RunnerCameraSettings`),
   jusqu'à la partie suivante.
+- **Secousse de tout heurt compté** (retour de l'utilisateur) : `FrameContext::bumps` et
+  `forgiven` (depuis `rules::GameState`) ; `view::BumpCounts` et
+  `view::counted_only(before, now)` (`runner_camera.hpp`) ; un heurt compté par les
+  règles ou un contact de face pardonné, qui n'a touché ni le bord ni un côté, secoue la
+  caméra de `RunnerCameraSettings::bump_shake` (0,7 × la secousse du bord, contre 3 au
+  crash) ; `RunnerCamera::shake(side, strength = 1)`. Une seule secousse par heurt.
 - **Option `--window=<l>x<h>`** (natif, points) : captures en portrait
   (`G2T_SAFE_AREA=iphone --window=390x844`).
 
@@ -223,3 +229,10 @@ Validées par l'utilisateur le 2026-12-13 (7 et 9 à l'essai, voir ces décision
   regarder par l'utilisateur** : taille de l'explosion à l'écran, fumée encore
   sombre et assez basse (lumière de contre-jour ; repli prévu : pipeline transparent en
   T6), éclats peut-être trop petits.
+- 2026-12-13 — Retour de l'utilisateur sur T2 : « au premier coup la caméra tremble un
+  peu ». Avant, seuls les heurts du bord et de côté secouaient ; un heurt de debug
+  (`--bump-at=`) et un contact de face pardonné par la grâce ne secouaient pas (les
+  règles ne comptent pas ce dernier comme un heurt, mais dans `forgiven`). Désormais
+  tout heurt compté et tout contact pardonné secoue : 0,7 × la secousse du bord s'il
+  n'a touché ni le bord ni un côté (ceux-là gardent leur secousse, pas de double). À
+  juger en jouant.

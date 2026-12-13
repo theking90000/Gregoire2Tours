@@ -49,6 +49,11 @@ struct RunnerCameraSettings {
     f32 shake_speed     = 40.0f;
     f32 shake_frequency = 7.0f; // Hz
     f32 shake_damping   = 0.3f;
+    // A bump the rules count (or a front contact they forgive) that did not
+    // hit the wall or a side (a debug bump, a front contact got clear of):
+    // a shake this share of the wall's (C18, the user's request of
+    // 2026-12-13: the first bump shakes a little; far below a crash's 3).
+    f32 bump_shake = 0.7f;
     // The pull back at a crash (C18, decision 6): a spring to the distance
     // asked of crash().
     f32 recoil_frequency = 1.4f; // Hz
@@ -89,6 +94,24 @@ struct CameraRig {
                                       const RunnerCameraSettings& settings    = {},
                                       bool                        steady_tilt = false) noexcept;
 
+// What a frame's bumps have done so far (C18): against the wall and the
+// sides of obstacles (the flight's), and counted by the rules (bumps and
+// forgiven front contacts).
+struct BumpCounts {
+    u32 edge    = 0;
+    u32 side    = 0;
+    u32 counted = 0;
+};
+
+// Whether the rules counted a bump since `before` that hit neither the wall
+// nor a side (those shake already, the same frame): the camera then
+// shakes by `bump_shake`. None before the first frame.
+[[nodiscard]] constexpr bool counted_only(const std::optional<BumpCounts>& before,
+                                          const BumpCounts&                now) noexcept {
+    return before && now.counted != before->counted && now.edge == before->edge &&
+           now.side == before->side;
+}
+
 // The camera of a game: runner_camera() with the lag.
 //
 //     const CameraRig rig =
@@ -110,8 +133,9 @@ public:
                                    const Rect& safe, f32 z_far, const sim::Lanes& lanes,
                                    std::optional<f32> height = std::nullopt) noexcept;
 
-    // Shakes the camera, sideways towards `side` (+1 left, -1 right) and up.
-    void shake(f32 side) noexcept;
+    // Shakes the camera, sideways towards `side` (+1 left, -1 right) and up,
+    // `strength` times as hard as against the wall.
+    void shake(f32 side, f32 strength = 1.0f) noexcept;
 
     // A crash (C18, decision 6): a shake `strength` times a bump's, towards
     // `side`, and the camera pulls back `recoil` metres further behind the

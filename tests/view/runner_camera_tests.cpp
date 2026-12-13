@@ -222,6 +222,38 @@ TEST_CASE("runner camera: follows with a lag, frozen during a pause") {
     CHECK(caught_up.eye.x == doctest::Approx(target.x).epsilon(1e-3));
 }
 
+TEST_CASE("runner camera: a counted bump shakes a little, once (C18)") {
+    using view::BumpCounts;
+    // Nothing before the first frame, nor without a new bump.
+    CHECK_FALSE(view::counted_only(std::nullopt, {.counted = 1}));
+    CHECK_FALSE(view::counted_only(BumpCounts{.counted = 1}, {.counted = 1}));
+    // A debug bump, a forgiven front contact: counted only.
+    CHECK(view::counted_only(BumpCounts{}, {.counted = 1}));
+    // Against the wall or a side, it has shaken already.
+    CHECK_FALSE(view::counted_only(BumpCounts{}, {.edge = 1, .counted = 1}));
+    CHECK_FALSE(view::counted_only(BumpCounts{}, {.side = 1, .counted = 1}));
+
+    // A clear shake, softer than the wall's.
+    const Screen       screen = kLandscape;
+    view::RunnerCamera calm;
+    view::RunnerCamera bumped;
+    view::RunnerCamera walled;
+    const auto         update = [&](view::RunnerCamera& camera, f32 dt) {
+        return camera.update(plane_at(1, kGroundFloor, 0.0), kFlight.lanes.ground_height, 0.0f, dt,
+                             screen.aspect, screen.safe, kFogEnd, kFlight.lanes);
+    };
+    for (view::RunnerCamera* camera : {&calm, &bumped, &walled}) {
+        (void)update(*camera, 0.0f);
+    }
+    bumped.shake(1.0f, bumped.settings().bump_shake);
+    walled.shake(1.0f);
+    const view::CameraRig still = update(calm, 0.04f);
+    const f64             soft  = std::fabs(update(bumped, 0.04f).eye.x - still.eye.x);
+    const f64             hard  = std::fabs(update(walled, 0.04f).eye.x - still.eye.x);
+    CHECK(soft > 0.3);
+    CHECK(soft < hard);
+}
+
 TEST_CASE("runner camera: a crash shakes it hard and pulls it back, the plane still framed (C18)") {
     for (const Screen& screen : {kLandscape, kPortrait}) {
         view::RunnerCamera calm;

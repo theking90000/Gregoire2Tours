@@ -46,6 +46,11 @@ struct FrameContext {
     // 0 while it flies. The animations go on on it once the simulation has
     // stopped (the jets' capture, their falling back), frozen by a pause.
     Seconds ended = 0.0;
+    // Bumps counted by the rules, and front contacts they forgave (C18: a
+    // new one shakes the camera a little, if the flight's own bumps did
+    // not already).
+    u32 bumps    = 0;
+    u32 forgiven = 0;
     // The fighter jets' chase (C10), from the rules: nullopt while absent.
     std::optional<EscortFrame> escort;
     // The coins this game has taken (C11), from the rules: not drawn where
@@ -185,6 +190,8 @@ private:
                    Vec3d eye) noexcept;
     void add_jets(const sim::Simulation& simulation, Seconds time, Vec3d plane, Vec3d eye,
                   const FrameContext& context, f32 dt) noexcept;
+    // The camera shaken (and the plane jolted) by new bumps.
+    void follow_bumps(const sim::Flight& flight, const FrameContext& context) noexcept;
     // A crash blowing the plane up (C18): the camera kicked once as it
     // starts, its flash; the explosion's seed, none without one.
     [[nodiscard]] std::optional<u64> follow_explosion(const FrameContext& context, bool captured,
@@ -211,15 +218,16 @@ private:
     world::Ambiance              ambiance_;
     world::DecorSettings         decor_;
 
-    PlaneAttitude          attitude_;
-    RunnerCamera           camera_;
-    JetEscort              escort_; // the chase's fighter jets (C10)
-    CameraRig              rig_;
-    std::optional<Seconds> last_play_time_; // the animations' clock
-    std::optional<Seconds> last_takeoff_;   // and the take-off's, while the simulation waits
-    std::optional<u32>     edge_bumps_;     // seen so far: a new one shakes the camera
-    std::optional<u32>     side_bumps_;     // the same against obstacles (C06)
-    ExplosionLook          explosion_look_;
+    PlaneAttitude             attitude_;
+    RunnerCamera              camera_;
+    JetEscort                 escort_; // the chase's fighter jets (C10)
+    CameraRig                 rig_;
+    std::optional<Seconds>    last_play_time_; // the animations' clock
+    std::optional<Seconds>    last_takeoff_;   // and the take-off's, while the simulation waits
+    std::optional<u32>        edge_bumps_;     // seen so far: a new one shakes the camera
+    std::optional<u32>        side_bumps_;     // the same against obstacles (C06)
+    std::optional<BumpCounts> bump_counts_;    // last frame's, all of them (C18)
+    ExplosionLook             explosion_look_;
     // flare, fireball, smoke, debris, sparks: their meshes made here (C18)
     std::array<ParticleEffect, 5> explosion_{};
     bool                          exploded_ = false; // the camera has been kicked
