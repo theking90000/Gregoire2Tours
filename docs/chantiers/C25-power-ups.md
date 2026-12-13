@@ -168,7 +168,9 @@ Validées par l'utilisateur le 2026-12-13.
     les couleurs du modèle ; la part écoulée, bleu nuit à 55 %, grandit dans le sens
     des aiguilles d'une montre depuis midi (plein à 100 %). Liseré blanc, contour
     sombre et ombre comme les autres pastilles ; par-dessus, un symbole blanc simple
-    (aimant : un U renversé ; ×2 : le texte ; super-saut : une flèche vers le haut ;
+    (aimant : un U épais ouvert vers le haut, les deux pôles
+    séparés par une coupure, `ui::Icon::Magnet`, depuis le 2026-12-13 ; avant, un U
+    renversé qui se lisait « n » ; ×2 : le texte ; super-saut : une flèche vers le haut ;
     bouclier : une étoile ; postcombustion : un avion). Les 2 dernières secondes, elle
     clignote. Les bonus actifs prennent les premières cases, dans l'ordre de
     `world::PowerUp`. Nouvelle forme de l'interface pour cela : `ui::Batch::pie`

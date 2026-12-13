@@ -319,7 +319,7 @@ void Hud::draw_power_up(world::PowerUp power_up, const Rect& rect, f32 left, f32
 }
 
 // Its symbol, white: the afterburner a plane, the magnet a horseshoe (an
-// upside-down U), the x2 its text, the super-jump an arrow up, the shield
+// U open upwards, its poles cut off), the x2 its text, the super-jump an arrow up, the shield
 // a star (C25, decision 10).
 void Hud::draw_symbol(world::PowerUp power_up, Vec2 center, f32 size, f32 alpha) noexcept {
     const auto&         symbol = kStyle.power_ups.symbol;
@@ -349,7 +349,7 @@ void Hud::draw_symbol(world::PowerUp power_up, Vec2 center, f32 size, f32 alpha)
         batch_.icon(ui::Icon::Plane, center, {size, size}, ui::faded(icon, alpha));
         break;
     case world::PowerUp::Magnet:
-        batch_.rotated(kPi, center, [&] { text("U", size * 1.25f); });
+        batch_.icon(ui::Icon::Magnet, center, {size * 1.15f, size * 1.15f}, ui::faded(icon, alpha));
         break;
     case world::PowerUp::Double: text("×2", size * 0.95f); break;
     case world::PowerUp::SuperJump:

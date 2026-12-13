@@ -90,6 +90,7 @@ enum class Icon : u8 {
     Home,   // roof, walls, a door
     Back,   // an arrow to the left
     Ribbon,
+    Magnet, // a horseshoe magnet open upwards, its two poles cut off (C25)
 };
 
 // A disc that empties clockwise from noon like a clock (C25: the power-ups'

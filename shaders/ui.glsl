@@ -181,6 +181,12 @@ float icon_distance(int id, vec2 q, vec2 size) {
         return min(round_box(q - vec2(0.2, 0.0), vec2(0.52, 0.15), 0.06),
                    equilateral(vec2(q.y, -(q.x + 0.3)), 0.5) - 0.04);
     }
+    if (id == 11) { // magnet: a thick U open upwards, its poles cut off by a gap
+        float arc = max(abs(length(q - vec2(0.0, 0.05)) - 0.5) - 0.19, q.y - 0.05);
+        float legs = round_box(vec2(abs(q.x) - 0.5, q.y - 0.42), vec2(0.19, 0.37), 0.04);
+        float d = min(arc, legs);
+        return max(d, 0.07 - abs(q.y - 0.43)); // the gap above which the poles stand
+    }
     // ribbon: a band whose ends are cut in a V
     vec2 p = q * size.y;
     float notch = size.y * 0.7;
