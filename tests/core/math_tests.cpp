@@ -105,6 +105,16 @@ TEST_CASE("quaternion products compose rotations right to left") {
     CHECK(near(yaw * conjugate(yaw), Quat::identity()));
 }
 
+TEST_CASE("rotation_between turns one direction onto another, the shortest way") {
+    const Vec3 to = normalize(Vec3{0.3f, -0.6f, 0.7f});
+    CHECK(near(rotation_between(kForward, to) * kForward, to));
+    CHECK(near(rotation_between(kUp, kUp), Quat::identity()));
+    CHECK(near(rotation_between(kUp, -kUp) * kUp, -kUp)); // half a turn
+    CHECK(near(rotation_between(kRight, -kRight) * kRight, -kRight));
+    // The shortest way: what is at right angles to both stays put.
+    CHECK(near(rotation_between(kForward, kRight) * kUp, kUp));
+}
+
 TEST_CASE("from_euler gives the plane's attitude") {
     const Vec3 nose  = kForward;
     const Vec3 wing  = kRight;

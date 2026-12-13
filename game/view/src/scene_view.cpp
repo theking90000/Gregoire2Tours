@@ -83,6 +83,13 @@ SceneView::SceneView(const gfx::Device& device, ShadowQuality shadows)
     spark_.mesh          = upload_spark(meshes_, 0xFFE06E, "spark");
     spark_.bounds        = {.center = {}, .radius = 0.5f};
     spark_.is_silhouette = false;
+    // The wind's streaks (C18): a spark's diamond, stretched.
+    streak_ = {
+        .mesh          = upload_spark(meshes_, wind_.color, "wind"),
+        .bounds        = {.center = {}, .radius = 0.5f},
+        .is_silhouette = false,
+    };
+    glow_.at(streak_.mesh) = wind_.glow;
     make_explosion();
 }
 
@@ -362,6 +369,28 @@ std::optional<u64> SceneView::follow_explosion(const FrameContext& context, bool
     return seed;
 }
 
+void SceneView::add_wind(f64 distance, f32 speed, f32 speed_factor) noexcept {
+    const f32 density = wind_density(speed_factor, wind_);
+    if (density <= 0.0f) {
+        return;
+    }
+    for (u32 i = 0; i < wind_.count; ++i) {
+        const std::optional<WindLine> line =
+            wind_line(i, distance, speed, density, rig_.camera, wind_);
+        if (!line || line->length <= 0.0f) {
+            continue;
+        }
+        // Straight into the frame's list: the wind casts no shadow.
+        list_.add(streak_.mesh, streak_.bounds,
+                  {
+                      .position = line->centre,
+                      .rotation = line->rotation,
+                      .scale    = line->thickness,
+                      .stretch  = line->length / line->thickness,
+                  });
+    }
+}
+
 void SceneView::add_explosion(Vec3d centre, Seconds since, u64 seed, Vec3d eye) noexcept {
     const ExplosionLook& look = explosion_look_;
     // Slowed down at first (decision 5): the explosion's time only.
@@ -555,6 +584,11 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
     add_jets(simulation, blend(previous.time, current.time), plane, rig.eye, context, dt);
     add_world(world, plane.z, behind, rig.eye);
     add_coins(world, plane, flight.speed, play_time, rig.eye);
+    // The wind (C18, decision 8): in flight only, on the race camera.
+    if (!context.takeoff && !context.crash && context.ended <= 0.0 && !glide) {
+        add_wind(blend(previous.flight.distance, flight.distance),
+                 blend(previous.flight.speed, flight.speed), speed_factor);
+    }
 
     particles_.finish();
     list_.finish();

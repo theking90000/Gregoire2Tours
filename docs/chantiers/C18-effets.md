@@ -177,6 +177,26 @@ Validées par l'utilisateur le 2026-12-13 (7 et 9 à l'essai, voir ces décision
   décollage, ni capture, ni caméra, qui ne suit pas la houle). Temps : le temps joué
   (pause respectée). Test : un vol nourri à l'attitude vivante reste identique au bit
   près à un vol seul.
+- **Lignes de vent** (T4, décision 8 ; `game/view/include/g2t/view/wind_lines.hpp`) :
+  `WindLinesSettings` : `count` 28 traits au plus (un lot, mémoire fixe), aucun à
+  `threshold` 0,15 de la rampe de vitesse (`speed_factor`) ou moins, tous à son sommet
+  (`wind_density`) ; chaque trait naît entre `nearest` 60 et `furthest` 150 m devant,
+  sur l'ellipse de l'écran entre `near_screen` 0,55 et `far_screen` 1 du centre au
+  bord, à un angle de `lowest` −10° à 190° (jamais dans le secteur du bas, où sont
+  l'avion et ses couloirs), puis file **le long de la visée** vers la caméra à `rush`
+  1,3 × la vitesse de l'avion jusqu'à `behind` 10 m derrière elle : à l'écran il part
+  du centre vers le bord, jamais vers le centre ni sur l'avion ; longueur = vitesse ×
+  `trail` 0,07 s (≈ 10 à 19 m), qui grandit sur la première part `grow` 0,2 de son
+  chemin, épaisseur `thickness` 0,2 m (losange d'étincelle étiré), couleur `color`
+  `#EEF4FF`, lueur `glow` 0,7. Sans état : `wind_line(index, distance, speed, density,
+  camera, settings)` → `WindLine {centre (relatif à l'œil), rotation, length,
+  thickness}`, tiré de la distance volée (pause respectée) et d'une graine fixe (le
+  même vent à chaque partie). Dans `SceneView::add_wind` : en vol seulement (ni
+  décollage, ni titre, ni fin de partie), directement dans la liste de rendu, **jamais
+  dans les ombres** ; un maillage (`"wind"`), donc un appel de dessin. `speed_fov`
+  inchangé (8°) : les traits suffisent à l'œil.
+  Outil ajouté : `rotation_between(from, to)` (`g2t/core/math/quat.hpp`), la plus
+  courte rotation d'une direction vers une autre.
 - **Option `--window=<l>x<h>`** (natif, points) : captures en portrait
   (`G2T_SAFE_AREA=iphone --window=390x844`).
 
@@ -197,7 +217,7 @@ Validées par l'utilisateur le 2026-12-13 (7 et 9 à l'essai, voir ces décision
 - [x] T3 — **Avion vivant** (décision 7). *(critère : l'avion bouge en vol droit ;
   la position de simulation est identique, prouvée par un test ; mouvements atténués
   pendant les manœuvres)*
-- [ ] T4 — **Sensation de vitesse** : lignes de vent (décision 8), réglage de
+- [x] T4 — **Sensation de vitesse** : lignes de vent (décision 8), réglage de
   l'élargissement de la vue s'il le faut. *(critère : captures au départ et à haute
   vitesse, `--start-km=`)*
 - [ ] T5 — **Retours d'action** : traînées aux bouts d'ailes (décision 9), bouffée au

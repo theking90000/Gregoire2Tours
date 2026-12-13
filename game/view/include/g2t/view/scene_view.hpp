@@ -22,6 +22,7 @@
 #include <g2t/view/sun_shadow.hpp>
 #include <g2t/view/takeoff.hpp>
 #include <g2t/view/title_camera.hpp>
+#include <g2t/view/wind_lines.hpp>
 #include <g2t/world/ambiance.hpp>
 #include <g2t/world/decor.hpp>
 #include <g2t/world/world.hpp>
@@ -196,6 +197,9 @@ private:
     // starts, its flash; the explosion's seed, none without one.
     [[nodiscard]] std::optional<u64> follow_explosion(const FrameContext& context, bool captured,
                                                       f64 distance) noexcept;
+    // The wind rushing past at `speed` after `distance` metres (C18): never
+    // casts a shadow.
+    void add_wind(f64 distance, f32 speed, f32 speed_factor) noexcept;
     // The crash's explosion `since` seconds after it (real time), around
     // `centre`, the plane's (C18).
     void add_explosion(Vec3d centre, Seconds since, u64 seed, Vec3d eye) noexcept;
@@ -236,6 +240,8 @@ private:
     TitleCameraSettings           title_camera_;
     CoinLook                      coin_look_;
     ModelRef                      spark_;     // the sparks' mesh, made here (C11)
+    WindLinesSettings             wind_;      // C18
+    ModelRef                      streak_;    // the wind's mesh, made here (C18)
     Particles                     particles_; // every burst of the frame, within a budget (C18)
 };
 

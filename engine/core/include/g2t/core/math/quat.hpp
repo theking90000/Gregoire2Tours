@@ -1,6 +1,7 @@
 #pragma once
 
 #include <g2t/core/assert.hpp>
+#include <g2t/core/math/scalar.hpp>
 #include <g2t/core/math/vec.hpp>
 #include <g2t/core/types.hpp>
 
@@ -111,6 +112,19 @@ inline Quat Quat::from_euler(Euler angles) noexcept {
         weight_from * from.z + weight_to * to.z,
         weight_from * from.w + weight_to * to.w,
     });
+}
+
+// The shortest rotation turning the unit vector `from` onto the unit
+// vector `to` (C18: a streak along a view's axis). Opposite vectors: half a
+// turn around some axis at right angles.
+[[nodiscard]] inline Quat rotation_between(Vec3 from, Vec3 to) noexcept {
+    const f32 w = 1.0f + dot(from, to);
+    if (w < 1e-6f) {
+        const Vec3 helper = std::fabs(from.x) < 0.9f ? kRight : kUp;
+        return Quat::from_axis_angle(normalize(cross(from, helper)), kPi);
+    }
+    const Vec3 axis = cross(from, to);
+    return normalize(Quat{axis.x, axis.y, axis.z, w});
 }
 
 // Angle of the rotation that takes `a` to `b`, in [0, π].
