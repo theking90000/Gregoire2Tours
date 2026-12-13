@@ -647,6 +647,14 @@ portuaire, campagne, canyon.
 
 À trier lors de la planification des chantiers concernés.
 
+- **`just web` ne construit que WebGPU** (constaté le 2026-12-13, mesure sur téléphone
+  de C18) : un téléphone sur le réseau local est en `http://`, donc sans WebGPU, et la
+  page charge la version WebGL2, que `just web` ne construit ni ne surveille. Erreur
+  Vite « Failed to resolve import ./generated/g2t-webgl2.mjs » si elle manque, version
+  périmée sinon. Contournement : `just compile web-webgl2` avant (et après chaque
+  changement). Correction : faire construire et surveiller aussi WebGL2 par `just web`,
+  ou servir en HTTPS (C20).
+
 - **Faire exploser aussi l'obstacle percuté** (demande de l'utilisateur en validant
   l'explosion de C18, 2026-12-13, « plus tard ») : au crash de face, l'objet touché
   (immeuble, grue, ballon…) explose ou se brise lui aussi, pas seulement l'avion.
