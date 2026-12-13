@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Brouillon | J3 | C11 (pièces, ramassage), C10 (jets), C07 (tronçons, case `*`), C12 (HUD, place des jauges), C18 (effets), C22 (atelier des modèles) |
+| Planifié | J3 | C11 (pièces, ramassage), C10 (jets), C07 (tronçons, case `*`), C12 (HUD, place des jauges), C18 (effets), C22 (atelier des modèles) |
 
 ## Objectif
 
@@ -46,7 +46,7 @@ chantier : voir « Hors périmètre » et la question 1.
 
 ## Décisions de conception
 
-À valider par l'utilisateur. Il a déjà validé les cinq bonus le 2026-12-13.
+Validées par l'utilisateur le 2026-12-13.
 
 1. **Même découpage que les pièces** (C11, décision 1) : le monde dit **où** sont les
    bonus, les règles disent lesquels sont pris et ce qu'ils font, la vue les dessine.
@@ -155,8 +155,8 @@ troisième, neuf, pour T7.
 
 ## Risques et questions ouvertes
 
-1. **Objets rares** (jeton de relance, boîte surprise) : proposés hors de C25, avec
-   la sauvegarde (C14) et la boutique (C15). À confirmer par l'utilisateur.
+1. **Objets rares** (jeton de relance, boîte surprise) : hors de C25, avec
+   la sauvegarde (C14) et la boutique (C15) ; validé par l'utilisateur le 2026-12-13.
 2. **Fréquence** : un bonus toutes les 30 à 45 s, est-ce trop rare ? Réglé en T6 en
    jouant.
 3. **Postcombustion et monde** : vérifier qu'aucun décor ou obstacle ne dépasse
@@ -171,3 +171,5 @@ troisième, neuf, pour T7.
 
 - 2026-12-13 — Fiche écrite par le chef de projet (Brouillon). L'utilisateur a validé
   les cinq bonus ; la fréquence reste à décider en jouant.
+- 2026-12-13 — Fiche validée par l'utilisateur (décisions 1 à 11, objets rares hors
+  de C25) : Planifié.

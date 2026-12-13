@@ -184,7 +184,7 @@ besoin (pas forcément terminés).
 | C22 | Atelier de modèles 3D | C02 | Terminé | [C22](chantiers/C22-atelier-modeles.md) |
 | C23 | Vérifications rapides (outillage) | C07, C09, C16 | Terminé | [C23](chantiers/C23-outillage.md) |
 | C24 | Nouveaux décors (biomes après les cimes) | C16 | À planifier | — |
-| C25 | Power-ups et objets rares | C11 | Brouillon | [C25](chantiers/C25-power-ups.md) |
+| C25 | Power-ups et objets rares | C11 | Planifié | [C25](chantiers/C25-power-ups.md) |
 
 ### C01 — Rendu 3D et scène
 Caméra perspective, éclairage simple (directionnel + ambiant teinté), brouillard de
