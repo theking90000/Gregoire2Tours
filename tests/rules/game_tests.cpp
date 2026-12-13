@@ -125,7 +125,7 @@ TEST_CASE("rules: ready until the first command, which starts the game") {
 TEST_CASE("rules: the take-off, a fixed time, then the flight (C13 T3)") {
     const Course course;
     rules::Game  game = make_game(course, {}, 1000.0, rules::RulesSettings{}.takeoff_time);
-    CHECK(rules::RulesSettings{}.takeoff_time == doctest::Approx(1.5));
+    CHECK(rules::RulesSettings{}.takeoff_time == doctest::Approx(1.0));
     play(game, {{.command = Command::Action, .time = 0.0}}, kStep);
     CHECK(game.state().phase == Phase::TakingOff);
     CHECK(game.state().phase_time == kStep); // the command's step is its first
@@ -138,7 +138,7 @@ TEST_CASE("rules: the take-off, a fixed time, then the flight (C13 T3)") {
         game.step(kStep);
         REQUIRE(game.state().phase == Phase::TakingOff);
     }
-    CHECK(game.state().phase_time == doctest::Approx(1.5 - kStep));
+    CHECK(game.state().phase_time == doctest::Approx(1.0 - kStep));
     CHECK(game.simulation().current().tick == tick);
     CHECK(game.state().score.distance == 0.0);
     CHECK(game.state().chase == rules::Chase::Absent);

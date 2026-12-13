@@ -11,24 +11,29 @@ namespace g2t::view {
 // rules only count its time (rules::Phase::TakingOff): the plane rolls from
 // where it waits on the runway (world::Runway::wait), speeds up hard, noses
 // up, lifts off and climbs to its riding height, levelling off, as the
-// flight starts at the world's start. Times for the rules' 1.5 s: another
+// flight starts at the world's start. Times for the rules' 1 s: another
 // duration scales them all.
+//
+// Fast (the user's request, 2026-12-13): the plane is already almost at its
+// cruising speed when the player gives the first order.
 struct TakeoffLook {
-    // From 0 to the flight's start speed at a steady rate, then at that
-    // speed: the run from the runway to the start is covered exactly
-    // (sim::FlightSettings::start_speed, 150 m/s, gives world's 180 m).
-    Seconds accel = 0.6;
-    // The wheels leave the runway (about 38 m rolled).
-    Seconds lift_off = 0.55;
+    // It starts at `start_share` of the flight's start speed, reaches it at
+    // a steady rate in `accel`, then flies at it: the run from the runway to
+    // the start is covered exactly (sim::FlightSettings::start_speed,
+    // 150 m/s, gives the world's 147 m).
+    f32     start_share = 0.9f;
+    Seconds accel       = 0.4;
+    // The wheels leave the runway (about 28 m rolled).
+    Seconds lift_off = 0.2;
     // From the lift-off up to the riding height: the take-off's end.
-    Seconds    climb      = 0.95;
+    Seconds    climb      = 0.8;
     anim::Ease climb_ease = anim::Ease::SineInOut;
     // The nose comes up from `pitch_from` to the lift-off, then back to
     // level from `level_from` of the climb to its end (the gallery levels
     // off a little later, past the take-off's end: here the plane is level
     // as the player gets it).
     f32        pitch      = radians(18.0f);
-    Seconds    pitch_from = 0.3;
+    Seconds    pitch_from = 0.0;
     anim::Ease pitch_ease = anim::Ease::SineOut;
     f32        level_from = 0.45f;
     anim::Ease level_ease = anim::Ease::SineInOut;

@@ -7,11 +7,14 @@ namespace g2t::view {
 
 namespace {
 
-// How far along the run the plane is at `k` (the look's seconds): a steady
-// acceleration for `accel`, then a steady speed; 1 at `end`.
-[[nodiscard]] f32 rolled(f32 k, f32 accel, f32 end) noexcept {
-    const auto distance = [accel](f32 t) {
-        return t < accel ? (t * t) / (2.0f * accel) : (0.5f * accel) + (t - accel);
+// How far along the run the plane is at `k` (the look's seconds): from
+// `start` of the speed, a steady acceleration for `accel`, then a steady
+// speed; 1 at `end`.
+[[nodiscard]] f32 rolled(f32 k, f32 start, f32 accel, f32 end) noexcept {
+    const auto distance = [start, accel](f32 t) {
+        const f32 gained = 1.0f - start;
+        return t < accel ? (start * t) + (gained * t * t / (2.0f * accel))
+                         : (start * accel) + (0.5f * gained * accel) + (t - accel);
     };
     return distance(std::clamp(k, 0.0f, end)) / distance(end);
 }
@@ -32,7 +35,7 @@ TakeoffPose takeoff_pose(Seconds time, Seconds duration, f32 run, f32 drop,
         anim::ease(look.level_ease, saturate((k - lift_off - (climb * look.level_from)) /
                                              (climb * (1.0f - look.level_from))));
     return {
-        .behind = run * (1.0f - rolled(k, static_cast<f32>(look.accel), end)),
+        .behind = run * (1.0f - rolled(k, look.start_share, static_cast<f32>(look.accel), end)),
         .below  = drop * (1.0f - anim::ease(look.climb_ease, saturate((k - lift_off) / climb))),
         .pitch  = look.pitch * up * (1.0f - level),
     };

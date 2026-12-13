@@ -114,11 +114,12 @@ struct RulesSettings {
     // `--invincible`: contacts are counted and logged, the game never ends.
     bool invincible = false;
 
-    // The take-off (C13, decision 15): this long from the first command to
-    // the flight, whatever the player does meanwhile (a pause stops it).
+    // The take-off (C13, decision 15; short, the user's request of
+    // 2026-12-13): this long from the first command to the flight,
+    // whatever the player does meanwhile (a pause stops it).
     // 0: no take-off, the first command starts the flight at once (and a
     // move moves): the flight's own tests.
-    Seconds takeoff_time = 1.5;
+    Seconds takeoff_time = 1.0;
 
     // The chase (C10): the jets take this long to come into their places
     // after a bump (within bump_window), and this long to fall back once
