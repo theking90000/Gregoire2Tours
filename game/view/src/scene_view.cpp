@@ -71,19 +71,24 @@ constexpr f64 kBehind = 150.0;
 struct TakeoffFrame {
     TakeoffPose pose;
     f32         camera_height = 0.0f;
+    f32         speed_factor  = 0.0f; // as sim::Flight::speed_factor: the camera widens
 };
 
 [[nodiscard]] TakeoffFrame takeoff_frame(Seconds time, Seconds duration,
                                          const world::Runway& runway, Vec3d plane, f32 floor_y,
                                          ModelRef model, f32 aspect,
-                                         const TakeoffLook& look) noexcept {
+                                         const sim::FlightSettings& flight,
+                                         const TakeoffLook&         look) noexcept {
     // The model's origin is at its wheels, its centre half its height up.
-    const f32  wheels = model.mesh != gfx::kNoMesh ? model.bounds.center.y : look.wheels;
-    const auto run    = static_cast<f32>(plane.z - runway.wait);
-    const f32  drop   = static_cast<f32>(plane.y) - (runway.top + wheels);
+    const f32         wheels = model.mesh != gfx::kNoMesh ? model.bounds.center.y : look.wheels;
+    const auto        run    = static_cast<f32>(plane.z - runway.wait);
+    const f32         drop   = static_cast<f32>(plane.y) - (runway.top + wheels);
+    const TakeoffPose pose   = takeoff_pose(time, duration, run, drop, look);
     return {
-        .pose          = takeoff_pose(time, duration, run, drop, look),
+        .pose          = pose,
         .camera_height = floor_y - takeoff_camera_below(time, duration, run, drop, aspect, look),
+        .speed_factor  = saturate((pose.speed - 1.0f) * flight.start_speed /
+                                  (flight.top_speed - flight.start_speed)),
     };
 }
 
@@ -363,16 +368,18 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
 
     // The take-off (C13 T3, decisions 15 and 16): from the runway up to
     // where the simulation's flight starts; the camera follows the climb
-    // late, and not all of it.
+    // a little late, and not all of it; it widens with the speed peak.
     const ModelRef             plane_model = models_.find(kPlaneModel);
     std::optional<TakeoffPose> takeoff;
     std::optional<f32>         camera_height;
+    f32                        camera_speed = speed_factor;
     if (context.takeoff) {
         const TakeoffFrame frame =
             takeoff_frame(*context.takeoff, context.takeoff_time, world.runway(), plane, floor_y,
-                          plane_model, context.aspect, takeoff_look_);
+                          plane_model, context.aspect, simulation.settings(), takeoff_look_);
         takeoff       = frame.pose;
         camera_height = frame.camera_height;
+        camera_speed  = frame.speed_factor;
         plane.z -= static_cast<f64>(frame.pose.behind);
         plane.y -= static_cast<f64>(frame.pose.below);
     }
@@ -381,7 +388,7 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
     // seen leaving its lane.
     const f32   impact = blend(previous.flight.impact.value(), flight.impact.value());
     const Vec3d followed{plane.x - impact, plane.y, plane.z};
-    rig_ = camera_.update(followed, floor_y, speed_factor, dt, context.aspect, context.safe,
+    rig_ = camera_.update(followed, floor_y, camera_speed, dt, context.aspect, context.safe,
                           frame_.fog.end, lanes, camera_height);
     const CameraRig& rig       = rig_;
     frame_.camera              = rig.camera;

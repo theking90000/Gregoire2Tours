@@ -7,46 +7,52 @@
 namespace g2t::view {
 
 // The take-off as the view plays it (C13, decisions 15 and 16; the
-// gallery's `GO`, tools/gallery/interface.js, validated by the user). The
-// rules only count its time (rules::Phase::TakingOff): the plane rolls from
-// where it waits on the runway (world::Runway::wait), speeds up hard, noses
-// up, lifts off and climbs to its riding height, levelling off, as the
-// flight starts at the world's start. Times for the rules' 1 s: another
-// duration scales them all.
+// gallery's `GO`, tools/gallery/interface.js). The rules only count its
+// time (rules::Phase::TakingOff): the plane rolls from where it waits on the
+// runway (world::Runway::wait), tears off it and climbs to its riding height
+// in one go, faster than its cruising speed, then slows down to it as the
+// flight starts at the world's start. Times for the rules' 0.8 s (`length`):
+// another duration scales them all.
 //
-// Fast (the user's request, 2026-12-13): the plane is already almost at its
-// cruising speed when the player gives the first order.
+// Nervous and powerful (the user's requests, 2026-12-13): already almost at
+// the cruising speed at the first order, a speed peak, a climb that starts
+// hard and settles softly, the nose up then back with a little dip.
 struct TakeoffLook {
-    // It starts at `start_share` of the flight's start speed, reaches it at
-    // a steady rate in `accel`, then flies at it: the run from the runway to
-    // the start is covered exactly (sim::FlightSettings::start_speed,
-    // 150 m/s, gives the world's 147 m).
+    Seconds length = 0.8; // the whole take-off, in the look's seconds
+    // The speed, in shares of the flight's start speed
+    // (sim::FlightSettings::start_speed, 150 m/s): from `start_share` up to
+    // `peak_share` at a steady rate in `boost`, then braking (quadratic, no
+    // jolt) back to 1 at the end. The run from the runway to the start is
+    // covered exactly (world::RunwaySettings::run: 146.25 m, as far as
+    // 0.975 s at 150 m/s).
     f32     start_share = 0.9f;
-    Seconds accel       = 0.4;
-    // The wheels leave the runway (about 28 m rolled).
-    Seconds lift_off = 0.2;
-    // From the lift-off up to the riding height: the take-off's end.
-    Seconds    climb      = 0.8;
-    anim::Ease climb_ease = anim::Ease::SineInOut;
+    f32     peak_share  = 1.6f;
+    Seconds boost       = 0.3;
+    // The wheels leave the runway (about 19 m rolled).
+    Seconds lift_off = 0.12;
+    // From the lift-off up to the riding height, strong then soft.
+    Seconds    climb      = 0.5;
+    anim::Ease climb_ease = anim::Ease::CubicOut;
     // The nose comes up from `pitch_from` to the lift-off, then back to
-    // level from `level_from` of the climb to its end (the gallery levels
-    // off a little later, past the take-off's end: here the plane is level
-    // as the player gets it).
-    f32        pitch      = radians(18.0f);
+    // level from `level_from` to the end, a little past it and back (a dip:
+    // weight).
+    f32        pitch      = radians(22.0f);
     Seconds    pitch_from = 0.0;
     anim::Ease pitch_ease = anim::Ease::SineOut;
-    f32        level_from = 0.45f;
-    anim::Ease level_ease = anim::Ease::SineInOut;
+    Seconds    level_from = 0.27;
+    anim::Ease level_ease = anim::Ease::BackOut;
     // The plane's centre over its wheels, while its model has not arrived
     // (then its own: half its height, 7.75 m).
     f32 wheels = 8.0f;
 
     // The race camera during the climb (decision 16): it follows the
-    // plane's height this late, and stays up at the riding height by this
-    // share of the plane's drop to the runway (upright, wide: the flatter
-    // picture must keep the plane in it), so that the plane rolls low on
-    // the screen and climbs into its place.
-    Seconds camera_lag     = 0.2;
+    // plane's height this late (hardly: it must not eat the climb), and
+    // stays up at the riding height by this share of the plane's drop to
+    // the runway (upright, wide: the flatter picture must keep the plane in
+    // it), so that the plane rolls low on the screen and climbs into its
+    // place. Its field of view widens with the speed peak, as in flight
+    // (RunnerCameraSettings::speed_fov).
+    Seconds camera_lag     = 0.05;
     f32     portrait_hold  = 0.3f;
     f32     landscape_hold = 0.1f;
 };
@@ -57,6 +63,7 @@ struct TakeoffPose {
     f32 behind = 0.0f; // metres before the start, along z
     f32 below  = 0.0f; // metres under the riding height
     f32 pitch  = 0.0f; // radians, nose up
+    f32 speed  = 0.0f; // share of the flight's start speed (1 at the end)
 };
 
 // The pose `time` seconds into a take-off of `duration` (before it: waiting

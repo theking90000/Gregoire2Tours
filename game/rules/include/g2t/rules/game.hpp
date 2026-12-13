@@ -119,7 +119,7 @@ struct RulesSettings {
     // whatever the player does meanwhile (a pause stops it).
     // 0: no take-off, the first command starts the flight at once (and a
     // move moves): the flight's own tests.
-    Seconds takeoff_time = 1.0;
+    Seconds takeoff_time = 0.8;
 
     // The chase (C10): the jets take this long to come into their places
     // after a bump (within bump_window), and this long to fall back once

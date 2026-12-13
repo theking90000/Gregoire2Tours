@@ -36,9 +36,10 @@ struct RunwaySettings {
     // the runway's start (its -z end).
     f32 wait = 40.0f;
     // From where the plane waits to the world's start: what the take-off
-    // covers (C13 decision 15: from 135 to 150 m/s in 0.4 s, 57 m, then
-    // 0.6 s at 150 m/s, 90 m). The view stretches its animation to it.
-    f32 run = 147.0f;
+    // covers (C13 decision 15, view::TakeoffLook: in 0.8 s, from 135 m/s
+    // up to 240 then braking to 150, as far as 0.975 s at 150 m/s). The view stretches its
+    // animation to it.
+    f32 run = 146.25f;
     // No decor tower this near the runway along z (in the lanes or beside
     // them), nor this far across from its axis (the gallery's 2.5 times
     // the clearing: the title's camera sees it alone).

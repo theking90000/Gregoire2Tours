@@ -205,22 +205,27 @@ function drawHud(batch, font, { w, h, safe }, now, values = state, look = SHOWN)
 const GO = {
   idle: 1.0, // the title shown before the mock-up's finger taps the screen (s)
   press: 0.12, // the finger down: everything starts when it lifts
-  // Fast (the user's request, 2026-12-13): almost at the cruising speed from the first order. The game's
-  // view::TakeoffLook and rules::RulesSettings::takeoff_time.
-  takeoff: 1.0, // the take-off phase (decisions 2, 15): the player flies when it ends
+  // Nervous and powerful (the user's requests, 2026-12-13): almost at the cruising speed from the first
+  // order, a speed peak, a climb that starts hard. The game's view::TakeoffLook and
+  // rules::RulesSettings::takeoff_time.
+  takeoff: 0.8, // the take-off phase (decisions 2, 15): the player flies when it ends
   start: 0.9, // the share of `speed` the plane starts at
-  accel: 0.4, // from there to `speed`, at a steady rate (s): 57 m, then 90 m at `speed` (147 m in all)
-  liftOff: 0.2, // the wheels leave the runway, about 28 m from where it waited
-  climb: { duration: 0.8, ease: "sine-in-out" }, // from the lift-off up to the riding height: the take-off's end
-  // The nose comes up from `from` to the lift-off, back to level from `level` of the climb to its end (degrees).
-  pitch: { angle: 18, from: 0, ease: "sine-out", level: 0.45 },
+  peak: 1.6, // up to this share (240 m/s) at a steady rate in `boost` s, then braking back to `speed` at the end
+  boost: 0.3, // (146.25 m from where the plane waits to the flight's start)
+  liftOff: 0.12, // the wheels leave the runway, about 19 m from where it waited
+  climb: { duration: 0.5, ease: "cubic-out" }, // from the lift-off up to the riding height: strong, then soft
+  // The nose comes up from `from` to the lift-off, back to level from `level` s to the end, a little past it
+  // and back (back-out: a dip, weight) (degrees).
+  pitch: { angle: 22, from: 0, ease: "sine-out", level: 0.27, back: "back-out" },
   speed: 150, // m/s once rolled: FlightSettings::start_speed
+  topSpeed: 275, // FlightSettings::top_speed: the camera's field of view widens towards it
   // Presentation → race camera from the lift of the finger, in place as the wheels leave.
   // lag: the race camera follows the plane's height that late (s); hold: and stays up at the flight's
   // height by this share of the plane's drop to the runway (portrait, landscape: the flatter picture
   // must keep the plane in it), so that the plane climbs in the picture.
-  camera: { duration: 0.55, ease: "sine-in-out", lag: 0.2, hold: [0.3, 0.1] },
-  hud: 0.2, // the HUD drops in this long after the release: at the lift-off
+  // fov: degrees added at the top speed (RunnerCameraSettings::speed_fov), with the speed peak.
+  camera: { duration: 0.55, ease: "sine-in-out", lag: 0.05, hold: [0.3, 0.1], fov: 8 },
+  hud: 0.12, // the HUD drops in this long after the release: at the lift-off
   rest: 1.8, // flight shown after the take-off before the loop starts again
   pauseIdle: 0.8, // the pause menu shown before the finger presses « Reprendre »
   flight: 1.8, // flight shown after « Go ! » before the loop
@@ -348,14 +353,29 @@ async function applyAmbiance(name) {
  * off. { x, z, y (its centre), pitch (radians, nose up) }.
  */
 function takeoff(u) {
-  const v = GO.speed, k = Math.max(0, u), P = GO.pitch, C = GO.climb;
-  const a = GO.accel, s = GO.start;
-  const z = RUNWAY.start + v * (k < a ? s * k + ((1 - s) * k * k) / (2 * a) : s * a + ((1 - s) * a) / 2 + (k - a));
+  const v = GO.speed, k = Math.max(0, u), P = GO.pitch, C = GO.climb, L = GO.takeoff;
   const parked = RUNWAY.top + WHEELS;
   const climb = ease(C.ease, (k - GO.liftOff) / C.duration);
   const up = ease(P.ease, (k - P.from) / (GO.liftOff - P.from));
-  const level = ease("sine-in-out", (k - GO.liftOff - C.duration * P.level) / (C.duration * (1 - P.level)));
-  return { x: laneX(LANES, 1), z, y: parked + (LANES.groundHeight - parked) * climb, pitch: P.angle * DEG * up * (1 - level) };
+  const level = ease(P.back, (k - P.level) / (L - P.level));
+  const { distance, share } = rolled(k);
+  return {
+    x: laneX(LANES, 1), z: RUNWAY.start + v * distance, y: parked + (LANES.groundHeight - parked) * climb,
+    pitch: P.angle * DEG * up * (1 - level), speed: u > 0 ? share : 0,
+  };
+}
+
+/**
+ * How far the plane has gone at `k` s into the take-off (in seconds at GO.speed) and its speed (a share of
+ * GO.speed): up from GO.start to GO.peak at a steady rate, then braking quadratically back to 1 at the end;
+ * at GO.speed afterwards (view::TakeoffLook's).
+ */
+function rolled(k) {
+  const L = GO.takeoff, b = GO.boost, s = GO.start, p = GO.peak, t = Math.min(k, L);
+  if (t < b) return { distance: s * t + ((p - s) * t * t) / (2 * b), share: s + ((p - s) * t) / b };
+  const span = L - b, w = 1 - (t - b) / span;
+  const distance = ((s + p) / 2) * b + span * (1 - w + ((p - 1) * (1 - w ** 3)) / 3) + Math.max(0, k - L);
+  return { distance, share: k < L ? 1 + (p - 1) * w * w : 1 };
 }
 const DEG = Math.PI / 180;
 
@@ -432,10 +452,11 @@ const NOTES = {
     "sans décor autour). Caméra de présentation de trois quarts avant, qui oscille lentement ; en paysage, l'avion à droite " +
     "du menu.",
   go: "Le doigt touche (0,12 s, « Touchez pour jouer » grossit) puis se lève : tout part en 0,18 s (cubic-in, jeté hors " +
-    "de l'écran) ; l'avion part à 135 m/s, atteint 150 m/s en 0,4 s, lève le nez tout de suite (18°), quitte la piste à " +
-    "0,2 s (après ~28 m de roulage), monte de 110 m en 0,8 s (sine-in-out) et se remet à plat : 1 s en tout. La caméra " +
+    "de l'écran) ; l'avion part à 135 m/s, pousse jusqu'à 240 m/s en 0,3 s puis freine jusqu'à 150 m/s à la fin, " +
+    "lève le nez tout de suite (22°), s'arrache de la piste à 0,12 s (après ~19 m), monte de 110 m en 0,5 s (cubic-out : " +
+    "fort, puis doux) et revient à plat avec un petit creux (back-out) : 0,8 s en tout. La caméra " +
     "passe de la présentation à la course en 0,55 s (sine-in-out, en tournant autour de l'avion), puis suit la montée " +
-    "avec 0,2 s de retard, un peu au-dessus : l'avion monte dans l'image. Le HUD tombe du haut au décollage (0,25 s, " +
+    "avec 0,05 s de retard et s'élargit avec la vitesse, un peu au-dessus : l'avion monte dans l'image. Le HUD tombe du haut au décollage (0,25 s, " +
     "back-out). Après « Rejouer » (pause, fin de partie), on repart de la piste sans le titre, le monde suivant " +
     "apparaît sous le voile.",
   pause: "Voile, titre « Pause », rangée de boutons carrés (« Reprendre » en grand) au-dessus de l'avion, qui reste " +
@@ -543,9 +564,15 @@ function compose(now) {
     // the plane rolls low on the screen and climbs into its place.
     const late = takeoff(u - GO.camera.lag).y;
     const lag = (aspect) => view.pose.y - (late + GO.camera.hold[aspect < 1 ? 0 : 1] * (LANES.groundHeight - late));
+    // The field of view widens with the speed peak, as in flight (speed_fov).
+    const widen = Math.min(1, Math.max(0, ((view.pose.speed - 1) * GO.speed) / (GO.topSpeed - GO.speed)));
+    const race = (aspect) => {
+      const rig = raceRig(aspect, lag(aspect));
+      return { ...rig, fov: rig.fov + GO.camera.fov * widen };
+    };
     view.rig = from === "title"
-      ? (aspect) => [presentationRig(aspect, now), raceRig(aspect, lag(aspect)), ease(GO.camera.ease, u / GO.camera.duration)]
-      : (aspect) => [raceRig(aspect, lag(aspect))];
+      ? (aspect) => [presentationRig(aspect, now), race(aspect), ease(GO.camera.ease, u / GO.camera.duration)]
+      : (aspect) => [race(aspect)];
     const score = Math.max(0, view.pose.z - RUNWAY.start) * 0.1;
     view.hud = { values: { score, multiplier: 1, coins: 0 }, look: hudFrom(release + GO.hud) };
     view.draw = (kit) => {
