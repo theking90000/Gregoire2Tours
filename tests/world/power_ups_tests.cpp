@@ -104,7 +104,6 @@ TEST_CASE("power-ups: the world lights its places by seconds of flight, seeded, 
     std::set<world::PowerUp> kinds;
     for (usize i = 0; i < lit.size(); ++i) {
         kinds.insert(lit[i].spot.kind);
-        CHECK(lit[i].spot.kind != world::PowerUp::Afterburner); // T5
         if (i > 0) {
             const Seconds gap = lit[i].spot.time - lit[i - 1].spot.time;
             CHECK(gap >= every.gap_min);
@@ -112,7 +111,7 @@ TEST_CASE("power-ups: the world lights its places by seconds of flight, seeded, 
             CHECK(lit[i].spot.kind != lit[i - 1].spot.kind);
         }
     }
-    CHECK(kinds.size() == 4);
+    CHECK(kinds.size() == world::kPowerUpCount); // the afterburner too (T5)
 
     // The same seed, the same power-ups; another seed, others.
     const std::vector<Lit> again = lit_power_ups(library, 7, 400.0, settings);

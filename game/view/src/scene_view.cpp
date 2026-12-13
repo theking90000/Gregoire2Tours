@@ -25,6 +25,30 @@ namespace {
 // What is drawn behind the plane (the camera is behind it).
 constexpr f64 kBehind = 150.0;
 
+// The afterburner's coins (C25 T5) not taken between `from` and `to`
+// along z: `visit(Vec3d centre)`.
+template <typename Visit>
+void for_each_sky_coin(const world::SkyCoins& sky, f64 from, f64 to, const Visit& visit) {
+    for (u32 i = 0; i < sky.count(); ++i) {
+        const Vec3d centre = sky.centre(i);
+        if (centre.z >= from && centre.z <= to && !sky.taken(i)) {
+            visit(centre);
+        }
+    }
+}
+
+// Under the afterburner, or on its way up or down (C25 T5), either frame.
+[[nodiscard]] bool soars(const sim::Flight& previous, const sim::Flight& current) noexcept {
+    return previous.soar != sim::Soar::None || current.soar != sim::Soar::None;
+}
+
+// The floor the camera frames the plane on (C25 T5): under the afterburner
+// (`soaring`) and on the way, as if it rode where it flies.
+[[nodiscard]] f32 soaring_floor(bool soaring, f32 floor_y, f64 plane_y,
+                                const sim::Lanes& lanes) noexcept {
+    return soaring ? std::max(floor_y, static_cast<f32>(plane_y) - lanes.ground_height) : floor_y;
+}
+
 [[nodiscard]] Quat quarter_rotation(sim::QuarterTurn turn) noexcept {
     return Quat::from_axis_angle(kUp, static_cast<f32>(turn) * (0.5f * std::numbers::pi_v<f32>));
 }
@@ -105,6 +129,7 @@ SceneView::SceneView(const gfx::Device& device, ShadowQuality shadows)
     glow_.at(shield_shard_.mesh) = power_up_look_.halo_glow;
     make_explosion();
     make_actions();
+    make_afterburner();
 }
 
 // The explosion's effects (C18): their settings, and a mesh per look.
@@ -333,26 +358,69 @@ void SceneView::add_coins(const world::World& world, Vec3d plane, f32 speed, Sec
                                       coin.centre.z);
                             }
                         });
+
+    // A coin taken at `taken_at` pops, riding along with the plane while it
+    // flies: once the game is over, the plane stops, and so do they, where
+    // it stopped. A coin is taken at the end of a step, a little ahead of
+    // the blended time drawn: its pop starts at once, never a frame without
+    // the coin.
+    const Seconds pop   = look.pop_swell + look.pop_vanish;
+    const Seconds flown = time - context_.ended;
+    const auto    burst = [&](Vec3d centre, Seconds taken_at, u64 seed) {
+        const Seconds since  = std::max(time - taken_at, 0.0);
+        const Seconds ridden = std::max(flown - taken_at, 0.0);
+        if (since >= static_cast<Seconds>(look.sparks.lifetime)) {
+            return;
+        }
+        const Vec3d at = centre + Vec3d{
+                                      0.0,
+                                      static_cast<f64>(bob),
+                                      static_cast<f64>(speed * look.ride_along) * ridden,
+                                  };
+        if (since < look.pop_swell) {
+            const f32 t = anim::ease(anim::Ease::QuadOut, static_cast<f32>(since / look.pop_swell));
+            place(at, lerp(1.0f, look.pop_scale, t), centre.z);
+        } else if (since < pop) {
+            const f32 t = anim::ease(anim::Ease::QuadIn,
+                                     static_cast<f32>((since - look.pop_swell) / look.pop_vanish));
+            place(at, lerp(look.pop_scale, 0.0f, t), centre.z);
+        }
+        if (spark_.mesh == gfx::kNoMesh) {
+            return;
+        }
+        // A flat star facing the camera, the same one for a coin each frame.
+        ParticleEffect sparks{.burst = look.sparks, .meshes = {.looks = {spark_}, .count = 1}};
+        sparks.burst.normal = to_vec3(eye - at);
+        particles_.burst(sparks, seed, static_cast<f32>(since),
+                         [&](ModelRef mesh, const anim::Spark& spark) {
+                             add_particle(mesh, at + to_vec3d(spark.offset), rotation_at(centre.z),
+                                          eye, spark.size);
+                         });
+    };
+
+    // The afterburner's coins up there (C25 T5): lines along the lanes.
+    if (const world::SkyCoins* sky = context_.sky_coins; sky != nullptr) {
+        for_each_sky_coin(
+            *sky, plane.z - kBehind, plane.z + static_cast<f64>(frame_.fog.end), [&](Vec3d centre) {
+                place(centre + Vec3d{0.0, static_cast<f64>(bob), 0.0}, 1.0f, centre.z);
+            });
+        sky->for_each_recent([&](const world::SkyCoins::Taking& taking) {
+            burst(sky->centre(taking.index), taking.time, mix64(0x5C1Cu, taking.index));
+        });
+    }
+
     if (taken == nullptr) {
         return;
     }
-    // The latest taken pop, riding along with the plane while it flies:
-    // once the game is over, the plane stops, and so do they, where it
-    // stopped.
-    const Seconds pop   = look.pop_swell + look.pop_vanish;
-    const Seconds flown = time - context_.ended;
     taken->for_each_recent([&](const world::TakenCoins::Taking& taking) {
-        // A coin is taken at the end of a step, a little ahead of the
-        // blended time drawn: its pop starts at once, never a frame without
-        // the coin.
-        const Seconds      since = std::max(time - taking.time, 0.0);
-        const world::Coin* coin  = world.coin(taking.coin);
-        if (coin == nullptr || since >= static_cast<Seconds>(look.sparks.lifetime)) {
+        const world::Coin* coin = world.coin(taking.coin);
+        if (coin == nullptr) {
             return;
         }
         // Taken by the magnet (C25): it flies into the plane, shrinking.
         if (taking.attracted) {
             const PowerUpLook& magnet = power_up_look_;
+            const Seconds      since  = std::max(time - taking.time, 0.0);
             if (since < magnet.attract_time) {
                 const f32 t =
                     anim::ease(anim::Ease::QuadIn, static_cast<f32>(since / magnet.attract_time));
@@ -361,32 +429,8 @@ void SceneView::add_coins(const world::World& world, Vec3d plane, f32 speed, Sec
             }
             return;
         }
-        const Seconds ridden = std::max(flown - taking.time, 0.0);
-        const Vec3d   at     = coin->centre + Vec3d{
-                                                  0.0,
-                                                  static_cast<f64>(bob),
-                                                  static_cast<f64>(speed * look.ride_along) * ridden,
-                                              };
-        if (since < look.pop_swell) {
-            const f32 t = anim::ease(anim::Ease::QuadOut, static_cast<f32>(since / look.pop_swell));
-            place(at, lerp(1.0f, look.pop_scale, t), coin->centre.z);
-        } else if (since < pop) {
-            const f32 t = anim::ease(anim::Ease::QuadIn,
-                                     static_cast<f32>((since - look.pop_swell) / look.pop_vanish));
-            place(at, lerp(look.pop_scale, 0.0f, t), coin->centre.z);
-        }
-        if (spark_.mesh == gfx::kNoMesh) {
-            return;
-        }
-        // A flat star facing the camera, the same one for a coin each frame.
-        ParticleEffect sparks{.burst = look.sparks, .meshes = {.looks = {spark_}, .count = 1}};
-        sparks.burst.normal = to_vec3(eye - at);
-        const u64 seed      = (taking.coin.block << 16u) ^ static_cast<u64>(taking.coin.index);
-        particles_.burst(sparks, seed, static_cast<f32>(since),
-                         [&](ModelRef mesh, const anim::Spark& spark) {
-                             add_particle(mesh, at + to_vec3d(spark.offset),
-                                          rotation_at(coin->centre.z), eye, spark.size);
-                         });
+        burst(coin->centre, taking.time,
+              (taking.coin.block << 16u) ^ static_cast<u64>(taking.coin.index));
     });
 }
 
@@ -631,8 +675,13 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
     // seen leaving its lane.
     const f32   impact = blend(previous.flight.impact.value(), flight.impact.value());
     const Vec3d followed{plane.x - impact, plane.y, plane.z};
-    rig_ = camera_.update(followed, floor_y, camera_speed, dt, context.aspect, context.safe,
-                          frame_.fog.end, lanes, camera_height);
+    // The afterburner (C25 T5): up there and on the way, the camera frames
+    // the plane as if it rode there, its spring easing the climb and the
+    // descent (C04).
+    const bool soaring = soars(previous.flight, flight);
+    rig_ =
+        camera_.update(followed, soaring_floor(soaring, floor_y, plane.y, lanes), camera_speed, dt,
+                       context.aspect, context.safe, frame_.fog.end, lanes, camera_height, soaring);
     // The title's camera (C13 T4, decision 16): in front of the plane, it
     // sees what lies behind it, up to the fog.
     const std::optional<f32> glide = title_glide_of(context, title_camera_);
@@ -715,7 +764,9 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
     }
     // The actions' feedback (C18, T5): trails off the wingtips in a move,
     // puffs and sparks riding along with the plane.
-    add_trails(flying, flying_centre, velocity, flight.hop == sim::Hop::Air, play_time, rig.eye);
+    add_trails(flying, flying_centre, velocity,
+               flight.hop == sim::Hop::Air || flight.soar != sim::Soar::None, play_time, rig.eye);
+    add_afterburner(flying, flying_centre, play_time, rig.eye);
     particles_.draw_emitted(
         play_time, actions_, [&](ModelRef mesh, Vec3d origin, const anim::Spark& spark) {
             add_unshadowed(

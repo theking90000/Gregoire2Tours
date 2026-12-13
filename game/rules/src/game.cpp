@@ -6,6 +6,7 @@
 #include <g2t/rules/game.hpp>
 
 #include <algorithm>
+#include <bit>
 #include <cmath>
 
 namespace g2t::rules {
@@ -309,7 +310,19 @@ void Game::collect() noexcept {
             current_.coins += pickup.value;
         }
     });
+    collect_sky_coins(pickup, from, motion, time);
     collect_power_ups(time);
+}
+
+void Game::collect_sky_coins(const CoinPickup& pickup, Vec3d from, Vec3 motion,
+                             Seconds time) noexcept {
+    world::SkyCoins& sky = current_.sky_coins;
+    for (u32 i = 0; i < sky.count(); ++i) {
+        if (!sky.taken(i) && world::captures(pickup.capture, from, motion, sky.centre(i))) {
+            sky.take(i, time);
+            current_.coins += pickup.value;
+        }
+    }
 }
 
 void Game::collect_power_ups(Seconds time) noexcept {
@@ -332,17 +345,58 @@ void Game::collect_power_ups(Seconds time) noexcept {
                               });
 }
 
-void Game::take_power_up(world::PowerUp power_up, Seconds /*time*/) noexcept {
+void Game::take_power_up(world::PowerUp power_up, Seconds time) noexcept {
     // Its full duration again if it already acts (decision 4).
     current_.power_ups.at(static_cast<usize>(power_up)) = settings_.power_ups.duration(power_up);
     log::info("rules: power-up {} for {:.1f} s at {:.1f} m", world::name(power_up),
               settings_.power_ups.duration(power_up), simulation_.current().flight.distance);
+    if (power_up == world::PowerUp::Afterburner) {
+        soar(time);
+    }
     apply_power_ups();
 }
 
+void Game::soar(Seconds now) noexcept {
+    const PowerUpRules&        rules  = settings_.power_ups;
+    const sim::FlightSettings& flight = simulation_.flying();
+    const sim::Flight&         plane  = simulation_.current().flight;
+    const Seconds              left   = rules.duration(world::PowerUp::Afterburner);
+    // Untouchable up there, on the way down, and a moment after.
+    current_.untouchable_until =
+        std::max(current_.untouchable_until,
+                 now + left + static_cast<Seconds>(flight.soar_fall_time) + rules.landing_grace);
+    // The coins wait from where it is up to where it starts down.
+    const f64 speed = static_cast<f64>(plane.speed);
+    const f64 up    = plane.distance + (speed * static_cast<f64>(flight.soar_rise_time));
+    const f64 down  = plane.distance + (speed * left);
+    if (plane.soar == sim::Soar::Rise || plane.soar == sim::Soar::Cruise) {
+        current_.sky_coins.extend_to(down); // taken again while it acts
+    } else {
+        const f64  spacing = static_cast<f64>(rules.sky_coin_spacing);
+        const auto count = static_cast<u32>(std::max(std::floor((down - up) / spacing) + 1.0, 0.0));
+        current_.sky_coins = world::SkyCoins(
+            mix64(simulation_.seed(), std::bit_cast<u64>(plane.distance)), up, flight.soar_height,
+            rules.sky_coin_spacing, 0, plane.lane, flight.lanes.lane_spacing);
+        current_.sky_coins.extend_to(up + (spacing * count) - (spacing * 0.5));
+    }
+    simulation_.soar_up();
+    // The jets fall back: the bump window is wiped (decision 9).
+    if (current_.bumps > 0 &&
+        (current_.chase == Chase::Arriving || current_.chase == Chase::Present)) {
+        current_.last_bump_time = now - settings_.bump_window;
+        log::info("rules: the jets fall back (afterburner)");
+    }
+}
+
 void Game::run_power_ups(Seconds dt) noexcept {
+    const bool soaring = current_.acts(world::PowerUp::Afterburner);
     for (Seconds& left : current_.power_ups) {
         left = std::max(left - dt, 0.0);
+    }
+    if (soaring && !current_.acts(world::PowerUp::Afterburner)) {
+        simulation_.soar_down(); // back down to the surface (decision 9)
+        log::info("rules: afterburner over, down at {:.1f} m",
+                  simulation_.current().flight.distance);
     }
     apply_power_ups();
 }
@@ -376,8 +430,9 @@ bool Game::absorbed(const sim::Contact* contact, bool front) noexcept {
                       simulation_.current().flight.distance);
         }
     }
-    // Through what it ran into, as when invincible.
-    if (front && contact != nullptr) {
+    // Through what it ran into, as when invincible; untouchable, through
+    // whatever it touches (landing from the afterburner in an obstacle).
+    if (contact != nullptr && (front || contact->obstacle.is_valid())) {
         if (contact->obstacle.is_valid()) {
             simulation_.release(contact->obstacle);
         } else {

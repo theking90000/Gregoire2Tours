@@ -117,7 +117,13 @@ public:
     // The jumps from the next step on (C25: the rules' super-jump). A jump
     // in the air goes on under the new gravity: the rules change it on the
     // ground only.
-    void                    boost_jump(JumpBoost boost) noexcept;
+    void boost_jump(JumpBoost boost) noexcept;
+    // The afterburner (C25): up above everything, and back down. Nothing
+    // collides while the plane soars (it is above every obstacle, and
+    // passes through them on the way: the rules make it untouchable);
+    // what it lands in, the rules let it through.
+    void                    soar_up() noexcept;
+    void                    soar_down() noexcept;
     [[nodiscard]] JumpBoost jump_boost() const noexcept { return boost_; }
 
     [[nodiscard]] const State&          previous() const noexcept { return previous_; }

@@ -346,7 +346,7 @@ void Hud::draw_symbol(world::PowerUp power_up, Vec2 center, f32 size, f32 alpha)
     };
     switch (power_up) {
     case world::PowerUp::Afterburner:
-        batch_.icon(ui::Icon::Plane, center, {size, size}, ui::faded(icon, alpha));
+        batch_.icon(ui::Icon::Flame, center, {size, size}, ui::faded(icon, alpha));
         break;
     case world::PowerUp::Magnet:
         batch_.icon(ui::Icon::Magnet, center, {size * 1.15f, size * 1.15f}, ui::faded(icon, alpha));

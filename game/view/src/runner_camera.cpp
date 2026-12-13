@@ -71,8 +71,8 @@ CameraRig runner_camera(f64 distance, Vec2 anchor, f32 speed_factor, f32 aspect,
 
 CameraRig RunnerCamera::update(Vec3d plane, f32 floor_y, f32 speed_factor, f32 dt, f32 aspect,
                                const Rect& safe, f32 z_far, const sim::Lanes& lanes,
-                               std::optional<f32> height) noexcept {
-    follow_.frequency     = settings_.frequency;
+                               std::optional<f32> height, bool soaring) noexcept {
+    follow_.frequency     = soaring ? settings_.soar_frequency : settings_.frequency;
     follow_.damping_ratio = settings_.damping_ratio;
     follow_.target = runner_anchor({static_cast<f32>(plane.x), static_cast<f32>(plane.y)}, floor_y,
                                    aspect, settings_);

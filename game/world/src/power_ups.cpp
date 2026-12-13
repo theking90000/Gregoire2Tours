@@ -1,4 +1,7 @@
+#include <g2t/core/random.hpp>
 #include <g2t/world/power_ups.hpp>
+
+#include <algorithm>
 
 namespace g2t::world {
 
@@ -41,6 +44,59 @@ bool TakenPowerUps::contains(PowerUpRef power_up) const noexcept {
 void TakenPowerUps::take(PowerUpRef power_up, PowerUp kind, Seconds time) noexcept {
     takings_.at(count_ % kKept) = {.power_up = power_up, .kind = kind, .time = time};
     count_ += 1;
+}
+
+SkyCoins::SkyCoins(u64 seed, f64 from, f32 height, f32 spacing, u32 count, i32 lane,
+                   f32 lane_spacing) noexcept
+    : seed_(seed), from_(from), height_(height), spacing_(spacing), lane_spacing_(lane_spacing),
+      count_(std::min(count, kMax)), first_(std::clamp(lane, 0, 2)) {
+}
+
+void SkyCoins::extend_to(f64 to) noexcept {
+    u32 count = count_;
+    while (count < kMax && z(count) <= to) {
+        ++count;
+    }
+    count_ = count;
+}
+
+i32 SkyCoins::lane(u32 index) const noexcept {
+    // Each run beside the one before (drawn), the walls bouncing it back.
+    i32 lane = first_;
+    for (u32 run = 1; run <= index / kRun; ++run) {
+        const bool left = (mix64(seed_, run) & 1u) != 0;
+        lane += (lane == 0 || (lane == 1 && !left)) ? 1 : -1;
+        if (lane > 2) {
+            lane = 1;
+        }
+    }
+    return lane;
+}
+
+f64 SkyCoins::z(u32 index) const noexcept {
+    const u32 place = ((index / kRun) * (kRun + kGap)) + (index % kRun);
+    return from_ + (static_cast<f64>(spacing_) * place);
+}
+
+Vec3d SkyCoins::centre(u32 index) const noexcept {
+    return {
+        static_cast<f64>(static_cast<f32>(1 - lane(index)) * lane_spacing_),
+        static_cast<f64>(height_),
+        z(index),
+    };
+}
+
+bool SkyCoins::taken(u32 index) const noexcept {
+    return index < kMax && (taken_.at(index / 64u) & (u64{1} << (index % 64u))) != 0;
+}
+
+void SkyCoins::take(u32 index, Seconds time) noexcept {
+    if (index >= kMax) {
+        return;
+    }
+    taken_.at(index / 64u) |= u64{1} << (index % 64u);
+    recent_.at(taken_count_ % kKept) = {.index = index, .time = time};
+    taken_count_ += 1;
 }
 
 } // namespace g2t::world

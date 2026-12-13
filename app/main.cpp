@@ -129,8 +129,8 @@ struct Options {
     std::vector<std::pair<sim::Command, f64>> moves;
     // The power-ups every game starts with (C25, to try them without
     // looking for them): `--bonus=magnet` or `--bonus=magnet,shield`
-    // (magnet, double, super-jump, shield; the afterburner comes with C25
-    // T5). World::power_up_bit's, 0 for none.
+    // (afterburner, magnet, double, super-jump, shield).
+    // World::power_up_bit's, 0 for none.
     world::PowerUps bonus = 0;
 };
 
@@ -373,10 +373,9 @@ bool parse_bonus_option(std::string_view argument, Options& options) noexcept {
     while (true) {
         const usize                         comma = names.find(',');
         const std::optional<world::PowerUp> one   = world::parse_power_up(names.substr(0, comma));
-        // The afterburner has no effect before C25 T5: it would mislead a try.
-        if (!one || *one == world::PowerUp::Afterburner) {
-            log::warning("options: ignored {} (magnet, double, super-jump or shield, "
-                         "e.g. --bonus=magnet,shield)",
+        if (!one) {
+            log::warning("options: ignored {} (afterburner, magnet, double, super-jump or "
+                         "shield, e.g. --bonus=magnet,shield)",
                          argument);
             return true;
         }
@@ -685,6 +684,9 @@ private:
                     .shield_left =
                         game.state().power_ups.at(static_cast<usize>(world::PowerUp::Shield)),
                     .shield_broke = game.state().shield_broke,
+                    .afterburner_left =
+                        game.state().power_ups.at(static_cast<usize>(world::PowerUp::Afterburner)),
+                    .sky_coins    = &game.state().sky_coins,
                     .takeoff      = takeoff_time(game, anim::StateBlend{clock_.alpha()}),
                     .takeoff_time = game.settings().takeoff_time,
                     .shot         = flow_.shot(game),

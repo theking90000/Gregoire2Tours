@@ -36,6 +36,30 @@ constexpr f32 kLandingSnap = 3.0f;
     return {.from = value, .to = value};
 }
 
+// The afterburner (C25): up to its height, there, or down to the surface
+// (`ride`, followed as it changes), eased.
+void advance_soar(Flight& flight, f32 step, const FlightSettings& settings, f32 ride) noexcept {
+    flight.soar_progress.update(step);
+    const f32 t = anim::ease(settings.soar_ease, flight.soar_progress.value());
+    switch (flight.soar) {
+    case Soar::Rise:
+        flight.y = lerp(flight.soar_from, settings.soar_height, t);
+        if (flight.soar_progress.finished()) {
+            flight.soar = Soar::Cruise;
+        }
+        break;
+    case Soar::Cruise: flight.y = settings.soar_height; break;
+    case Soar::Fall:
+        flight.y = lerp(flight.soar_from, ride, t);
+        if (flight.soar_progress.finished()) {
+            flight.soar = Soar::None; // riding again
+            flight.y    = ride;
+        }
+        break;
+    case Soar::None: break;
+    }
+}
+
 // Where the plane's centre rides over lane `lane` at `z`.
 [[nodiscard]] f32 riding_height(const FlightSettings& settings, const Ground& ground, i32 lane,
                                 f64 z) noexcept {
@@ -213,6 +237,9 @@ bool Flight::apply(Command command, const FlightSettings& settings) noexcept {
         return true;
     };
 
+    if (soar != Soar::None && (command == Command::Up || command == Command::Down)) {
+        return false; // up there, the gestures only change lanes (C25)
+    }
     switch (command) {
     case Command::Left: return change_lane(-1);
     case Command::Right: return change_lane(1);
@@ -262,6 +289,12 @@ void Flight::advance(Seconds dt, const FlightSettings& settings, const Ground& g
     floor_y             = ride;
 
     const Vec2 before{x, y};
+    if (soar != Soar::None) {
+        advance_soar(*this, step, settings, ride);
+        x        = sideways.value() + impact.value();
+        velocity = (Vec2{x, y} - before) * (1.0f / step);
+        return;
+    }
     if (hop != Hop::Air && ride < last_ride - kRampStep) {
         // The surface fell away (the end of a roof): falling from there.
         hop             = Hop::Air;
@@ -345,6 +378,31 @@ void Flight::bump_side(f32 touch_x, f32 away, const FlightSettings& settings) no
         impact_returning = false;
     }
     x = sideways.value() + impact.value();
+}
+
+void Flight::soar_up(const FlightSettings& settings) noexcept {
+    if (soar == Soar::Rise || soar == Soar::Cruise) {
+        return;
+    }
+    soar            = Soar::Rise;
+    soar_from       = y;
+    soar_progress   = {.from = 0.0f, .to = 1.0f, .duration = settings.soar_rise_time};
+    hop             = Hop::None;
+    vertical_speed  = 0.0f;
+    duck_on_landing = false;
+    duck            = at(0.0f);
+    step_up         = at(0.0f);
+    perch           = {};
+    held            = false;
+}
+
+void Flight::soar_down(const FlightSettings& settings) noexcept {
+    if (soar != Soar::Rise && soar != Soar::Cruise) {
+        return;
+    }
+    soar          = Soar::Fall;
+    soar_from     = y;
+    soar_progress = {.from = 0.0f, .to = 1.0f, .duration = settings.soar_fall_time};
 }
 
 void Flight::land_on(const Perch& top) noexcept {

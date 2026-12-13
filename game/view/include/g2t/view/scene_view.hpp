@@ -65,6 +65,10 @@ struct FrameContext {
     const world::TakenPowerUps* taken_power_ups = nullptr;
     Seconds                     shield_left     = 0.0;
     Seconds                     shield_broke    = -1.0;
+    // The afterburner (C25 T5): its seconds left (0: none), its coins up
+    // there (null: none).
+    Seconds                afterburner_left = 0.0;
+    const world::SkyCoins* sky_coins        = nullptr;
     // The take-off (C13 T3), from the rules: seconds into it, blended (0
     // while the plane waits on its runway, before it), and how long it
     // lasts. Nullopt once the plane flies (or for a game without one).
@@ -180,6 +184,33 @@ struct PowerUpLook {
         .death     = 0.2f,
         .spin      = 2.0f,
     };
+    // The afterburner (decision 9): a big flame out of each engine's nozzle
+    // while it acts, a burst every `flame_period` riding along with the
+    // plane, hot white to red over its life; the wingtip trails (C18) as
+    // it climbs and comes down.
+    Vec3    nozzle{6.8f, -3.6f, 1.2f}; // the left engine's, from the plane's centre (model terms)
+    Seconds flame_period = 0.03;
+    anim::BurstSettings flame{
+        .count        = 6,
+        .speed        = 120.0f,
+        .drag         = 1.0f,
+        .lifetime     = 0.2f,
+        .size         = 3.4f,
+        .jitter       = 0.25f,
+        .normal       = {0.0f, 0.0f, -1.0f}, // set behind the plane
+        .shape        = anim::BurstShape::Cone,
+        .spread       = 0.07f,
+        .emit         = 0.03f,
+        .life_jitter  = 0.35f,
+        .swell        = 0.2f,
+        .birth        = 0.7f,
+        .death        = 0.05f,
+        .spin         = 1.0f,
+        .stages       = 3,
+        .stage_jitter = 0.15f,
+    };
+    std::array<u32, 3> flame_colors{0xFFFBEA, 0xFFD25A, 0xFF8C2E};
+    std::array<f32, 3> flame_glow{1.0f, 0.9f, 0.7f};
 };
 
 // The 3D world as the player sees it (C01). The plane flies where the
@@ -278,6 +309,11 @@ private:
                        Vec3d eye) noexcept;
     // The shield's bubble around the plane at `centre`, and its burst (C25).
     void add_shield(Vec3d centre, Seconds time, Vec3d eye) noexcept;
+    // The afterburner's flames out of the plane at `centre` turned by
+    // `rotation` (none: not flying), at `time` played (C25 T5).
+    void add_afterburner(std::optional<Quat> rotation, Vec3d centre, Seconds time,
+                         Vec3d eye) noexcept;
+    void make_afterburner();
     void add_jets(const sim::Simulation& simulation, Seconds time, Vec3d plane, Vec3d eye,
                   const FrameContext& context, f32 dt) noexcept;
     // The camera shaken (and the plane jolted) by new bumps; sparks off the
@@ -339,9 +375,11 @@ private:
     CoinLook                      coin_look_;
     ModelRef                      spark_; // the sparks' mesh, made here (C11)
     PowerUpLook                   power_up_look_;
-    ModelRef                      bright_spark_; // the power-ups' sparks (C25)
-    ModelRef                      shield_shard_; // the shield's
-    WindLinesSettings             wind_;         // C18
+    ModelRef                      bright_spark_;       // the power-ups' sparks (C25)
+    ModelRef                      shield_shard_;       // the shield's
+    ParticleEffect                flame_;              // the afterburner's (C25 T5)
+    Seconds                       flame_until_ = -1.0; // the last time it burnt, played
+    WindLinesSettings             wind_;               // C18
     ActionLook                    action_look_;
     // jump, landing, duck puffs, bump sparks (ActionBurst): C18
     std::array<ParticleEffect, 4> actions_{};

@@ -2,6 +2,8 @@
 #include <g2t/core/math.hpp>
 #include <g2t/view/scene_view.hpp>
 
+#include "particle_meshes.hpp"
+
 #include <algorithm>
 #include <bit>
 #include <cmath>
@@ -152,6 +154,59 @@ void SceneView::add_shield(Vec3d centre, Seconds time, Vec3d eye) noexcept {
                          add_particle(mesh, centre + to_vec3d(spark.offset), spark.spin, eye,
                                       spark.size);
                      });
+}
+
+void SceneView::make_afterburner() {
+    const PowerUpLook& look = power_up_look_;
+    flame_.burst            = look.flame;
+    for (usize i = 0; i < look.flame_colors.size(); ++i) {
+        const ModelRef ball{
+            .mesh          = upload_ball(meshes_, look.flame_colors.at(i), "afterburner flame"),
+            .bounds        = {.center = {}, .radius = 0.5f},
+            .is_silhouette = false,
+        };
+        flame_.meshes.looks.at(i) = ball;
+        flame_.meshes.glow.at(i)  = look.flame_glow.at(i);
+        glow_.at(ball.mesh)       = look.flame_glow.at(i);
+    }
+    flame_.meshes.count = static_cast<u32>(look.flame_colors.size());
+}
+
+void SceneView::add_afterburner(std::optional<Quat> rotation, Vec3d centre, Seconds time,
+                                Vec3d eye) noexcept {
+    const PowerUpLook& look = power_up_look_;
+    if (!rotation || time < flame_until_ - 1.0) {
+        flame_until_ = -1.0; // not flying, or a new game
+    }
+    if (context_.afterburner_left > 0.0) {
+        flame_until_ = time;
+    }
+    if (!rotation || flame_until_ < 0.0 || look.flame_period <= 0.0) {
+        return;
+    }
+    // A burst every period, out of each nozzle, riding along with the
+    // plane: those born while it burnt, still alive.
+    ParticleEffect flame = flame_;
+    flame.burst.normal   = *rotation * Vec3{0.0f, 0.0f, -1.0f};
+    const auto life      = static_cast<Seconds>(anim::burst_duration(flame.burst));
+    const auto last      = static_cast<i64>(std::floor(time / look.flame_period));
+    const auto bursts    = static_cast<i64>(std::ceil(life / look.flame_period));
+    for (i64 k = last; k >= last - bursts; --k) {
+        const Seconds born = static_cast<Seconds>(k) * look.flame_period;
+        if (born > flame_until_) {
+            continue;
+        }
+        for (const f32 side : {1.0f, -1.0f}) {
+            const Vec3d nozzle =
+                centre + (*rotation * Vec3{side * look.nozzle.x, look.nozzle.y, look.nozzle.z});
+            const u64 seed = mix64(static_cast<u64>(k) * 2u + (side > 0.0f ? 0u : 1u));
+            particles_.burst(flame, seed, static_cast<f32>(time - born),
+                             [&](ModelRef mesh, const anim::Spark& spark) {
+                                 add_particle(mesh, nozzle + to_vec3d(spark.offset), spark.spin,
+                                              eye, spark.size);
+                             });
+        }
+    }
 }
 
 } // namespace g2t::view

@@ -187,6 +187,13 @@ float icon_distance(int id, vec2 q, vec2 size) {
         float d = min(arc, legs);
         return max(d, 0.07 - abs(q.y - 0.43)); // the gap above which the poles stand
     }
+    if (id == 12) { // flame: a teardrop pointing up, a smaller one cut out of its foot
+        float outer = max(length(q - vec2(0.55, -0.2)) - 0.95, length(q - vec2(-0.55, -0.2)) - 0.95);
+        outer = min(outer, length(q - vec2(0.0, -0.4)) - 0.48);
+        float inner = max(length(q - vec2(0.42, -0.42)) - 0.62, length(q - vec2(-0.42, -0.42)) - 0.62);
+        inner = min(inner, length(q - vec2(0.0, -0.56)) - 0.2);
+        return max(outer, -inner);
+    }
     // ribbon: a band whose ends are cut in a V
     vec2 p = q * size.y;
     float notch = size.y * 0.7;

@@ -64,6 +64,14 @@ struct FlightSettings {
     // speed.
     f32 bounce_speed = 30.0f; // m/s
 
+    // The afterburner (C25, decision 9): the plane climbs to soar_height
+    // (its centre, above the floor: over every tower, capped at +220 m by
+    // C07), flies there, then comes back down to the surface under it.
+    // Neither jumps nor ducks up there; lane changes only.
+    f32        soar_height    = 260.0f; // m
+    f32        soar_rise_time = 1.3f;   // s, from wherever it was
+    f32        soar_fall_time = 1.1f;   // s, down to the surface (which may change)
+    anim::Ease soar_ease      = anim::Ease::SineInOut;
     // The speed rises with the time played, then levels off (decision 20).
     // Tuned with C06's playtest obstacles (tempo 1, +15 %
     // over C05); the final curve comes with the world's obstacles (C09).
@@ -156,6 +164,14 @@ enum class Hop : u8 {
     DuckUp,   // rising back
 };
 
+// The afterburner's flight (C25, decision 9): above everything.
+enum class Soar : u8 {
+    None,   // the plane's usual flight
+    Rise,   // climbing to FlightSettings::soar_height
+    Cruise, // flying there
+    Fall,   // coming back down to the surface
+};
+
 // The halves of a jump (decision 38), each under its own gravity.
 enum class AirPhase : u8 {
     Rise, // fast up
@@ -221,6 +237,11 @@ struct Flight {
 
     // On the top of an obstacle (C06, decision 21).
     Perch perch;
+    // The afterburner (C25): up there, its climb or its descent (`soar_from`
+    // the height it left, `soar_progress` 0 to 1 over the move).
+    Soar             soar      = Soar::None;
+    f32              soar_from = 0.0f;
+    anim::Tween<f32> soar_progress;
 
     // A plane riding the surface of lane `lane` (the middle one at the
     // start of a game), `distance` metres along, `flying_time` seconds into
@@ -248,6 +269,13 @@ struct Flight {
     // if it was not changing lanes, away (`away`: +1 towards +x, -1
     // towards -x) and back, like against the wall.
     void bump_side(f32 touch_x, f32 away, const FlightSettings& settings) noexcept;
+
+    // The afterburner (C25): climbs from where it is (a jump, a duck, a
+    // top or a descent are left at once) and stays up there; asked while
+    // already up, nothing changes.
+    void soar_up(const FlightSettings& settings) noexcept;
+    // Comes back down to the surface under it (riding again once there).
+    void soar_down(const FlightSettings& settings) noexcept;
 
     // Landed on the top of an obstacle (C06, decision 21): rides on `top`
     // from now on, at once (no bounce, no lift).

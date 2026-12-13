@@ -8,6 +8,8 @@
 
 #include <algorithm>
 #include <string>
+#include <tuple>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -34,10 +36,10 @@ constexpr sim::FlightSettings kSteady{.start_speed = 200.0f, .top_speed = 200.0f
 // Power-ups of `kinds` lit as often as the places come (each is lit once a
 // second has passed since the last).
 [[nodiscard]] world::WorldSettings lit_often(const world::SegmentLibrary& library,
-                                             world::PowerUps              kinds) {
+                                             world::PowerUps kinds, Seconds first = 0.0) {
     world::WorldSettings settings;
     settings.forced_segment    = library.find("course").value_or(0);
-    settings.power_ups.first   = 0.0;
+    settings.power_ups.first   = first;
     settings.power_ups.gap_min = 1.0;
     settings.power_ups.gap_max = 1.0;
     settings.power_ups.kinds   = kinds;
@@ -48,9 +50,10 @@ constexpr sim::FlightSettings kSteady{.start_speed = 200.0f, .top_speed = 200.0f
 class Course {
 public:
     explicit Course(std::string grid, rules::RulesSettings rules = rules_with(),
-                    world::PowerUps kinds = 0)
+                    world::PowerUps kinds = 0, Seconds first = 0.0)
         : library_(testing::test_library({{"course", std::move(grid)}})),
-          world_(library_, testing::game_shapes().table, kSteady, lit_often(library_, kinds)),
+          world_(library_, testing::game_shapes().table, kSteady,
+                 lit_often(library_, kinds, first)),
           game_(7, kSteady, world_, {.plane_box = testing::game_shapes().plane_box}, rules) {}
 
     [[nodiscard]] rules::Game&            game() noexcept { return game_; }
@@ -350,4 +353,171 @@ TEST_CASE("power-ups: the same game played again takes the same ones, without al
     CHECK(std::get<0>(again) == std::get<0>(first));
     CHECK(std::get<1>(again) == std::get<1>(first));
     CHECK(std::get<2>(again) == std::get<2>(first));
+}
+
+// ------------------------------------------------------------ afterburner (T5)
+
+namespace {
+
+constexpr sim::FlightSettings kFlight = kSteady;
+
+// Part of the rules' state, copied as a value (decision 9).
+static_assert(std::is_trivially_copyable_v<world::SkyCoins>);
+static_assert(std::is_trivially_copyable_v<rules::GameState>);
+
+[[nodiscard]] u32 sky_taken(const rules::GameState& state) {
+    u32 taken = 0;
+    for (u32 i = 0; i < state.sky_coins.count(); ++i) {
+        taken += state.sky_coins.taken(i) ? 1 : 0;
+    }
+    return taken;
+}
+
+} // namespace
+
+TEST_CASE("power-ups: the afterburner climbs over everything, flies by itself, comes back down") {
+    Course course("+1.5  .. .. ..\n+1.0  .. .. ..", rules_with(PowerUp::Afterburner));
+    course.start();
+    CHECK(course.plane().soar == sim::Soar::Rise);
+    course.fly_for(static_cast<Seconds>(kFlight.soar_rise_time) + 0.1);
+    CHECK(course.plane().soar == sim::Soar::Cruise);
+    CHECK(course.plane().y == doctest::Approx(kFlight.soar_height));
+    // Up there, a jump or a duck does nothing; a lane change, as usual.
+    course.push(Command::Up);
+    course.fly_for(0.2);
+    CHECK(course.plane().y == doctest::Approx(kFlight.soar_height));
+    course.push(Command::Down);
+    course.fly_for(0.2);
+    CHECK(course.plane().y == doctest::Approx(kFlight.soar_height));
+    course.push(Command::Left);
+    course.fly_for(0.5);
+    CHECK(course.plane().lane == 0);
+    // Its time over, back down to the riding height, riding again.
+    course.fly_for(kRules.duration(PowerUp::Afterburner));
+    CHECK_FALSE(course.state().acts(PowerUp::Afterburner));
+    course.fly_for(static_cast<Seconds>(kFlight.soar_fall_time) + 0.1);
+    CHECK(course.plane().soar == sim::Soar::None);
+    CHECK(course.plane().y == doctest::Approx(kFlight.lanes.ground_height));
+    CHECK(course.state().phase == rules::Phase::Flying);
+}
+
+TEST_CASE(
+    "power-ups: under the afterburner, the plane is untouchable, and lands through anything") {
+    // A mast in the middle lane every loop: without it, a crash.
+    constexpr auto kGrid = "+1.5  .. .A ..\n+1.0  .. .. ..";
+    Course         plain(kGrid);
+    plain.fly_for(10.0);
+    CHECK(plain.state().phase != rules::Phase::Flying);
+
+    Course        soaring(kGrid, rules_with(PowerUp::Afterburner));
+    const Seconds up   = kRules.duration(PowerUp::Afterburner);
+    const auto    down = static_cast<Seconds>(kFlight.soar_fall_time);
+    soaring.fly_for(up + down);
+    CHECK(soaring.state().phase == rules::Phase::Flying);
+    // Landed: untouchable for the landing grace, through what it landed in.
+    CHECK(soaring.state().untouchable_until >= soaring.played());
+    CHECK(soaring.state().untouchable_until ==
+          doctest::Approx(up + down + kRules.landing_grace).epsilon(0.02));
+    soaring.fly_for(kRules.landing_grace - 0.1);
+    CHECK(soaring.state().phase == rules::Phase::Flying);
+    CHECK(soaring.state().bumps == 0);
+    // Then the masts count again.
+    soaring.fly_for(10.0);
+    CHECK(soaring.state().phase != rules::Phase::Flying);
+}
+
+TEST_CASE("power-ups: coins wait up there, in lines along the lanes, and are taken") {
+    Course course("+1.5  .. .. ..\n+1.0  .. .. ..", rules_with(PowerUp::Afterburner));
+    course.start();
+    const world::SkyCoins& sky = course.state().sky_coins;
+    REQUIRE(sky.count() > 10);
+    for (u32 i = 0; i < sky.count(); ++i) {
+        const Vec3d at = sky.centre(i);
+        CHECK(at.y == doctest::Approx(kFlight.soar_height));
+        CHECK(sky.lane(i) >= 0);
+        CHECK(sky.lane(i) <= 2);
+        if (i % world::SkyCoins::kRun != 0) {
+            CHECK(sky.lane(i) == sky.lane(i - 1)); // a run in one lane
+        } else if (i > 0) {
+            CHECK(std::abs(sky.lane(i) - sky.lane(i - 1)) == 1); // the next beside it
+        }
+    }
+    // Following the lines takes them all.
+    i32 lane = course.plane().lane;
+    course.fly_to(sky.z(sky.count() - 1) + 50.0, [&] {
+        const f64 ahead = course.plane().distance + 60.0;
+        for (u32 i = 0; i < sky.count(); ++i) {
+            if (sky.z(i) > course.plane().distance && sky.z(i) < ahead && sky.lane(i) != lane) {
+                course.push(sky.lane(i) < lane ? Command::Left : Command::Right);
+                lane = sky.lane(i);
+                break;
+            }
+        }
+    });
+    CHECK(sky_taken(course.state()) == sky.count());
+    CHECK(course.state().coins == sky.count());
+}
+
+TEST_CASE("power-ups: the afterburner makes the jets fall back, and wipes the bump window") {
+    // An afterburner in the right lane, lit from 1.5 s; a bump into the
+    // right wall first.
+    Course course("+1.5  .. .. ..*\n+1.0  .. .. ..", rules_with(),
+                  world::power_up_bit(PowerUp::Afterburner), 1.5);
+    course.push(Command::Right);
+    course.fly_for(0.3);
+    course.push(Command::Right); // the wall
+    course.fly_for(0.3);
+    REQUIRE(course.state().bumps == 1);
+    while (!course.state().acts(PowerUp::Afterburner) && course.played() < 8.0) {
+        course.fly_for(0.05);
+    }
+    REQUIRE(course.state().acts(PowerUp::Afterburner));
+    course.fly_for(0.1);
+    CHECK(course.state().chase == rules::Chase::Leaving);
+    // Another bump (the wall, up there too): never the second one.
+    course.push(Command::Left);
+    course.fly_for(0.3);
+    course.push(Command::Left);
+    course.fly_for(0.3);
+    course.push(Command::Left);
+    course.fly_for(0.3);
+    CHECK(course.state().phase == rules::Phase::Flying);
+}
+
+TEST_CASE("power-ups: the afterburner taken again while it acts: its full time, more coins") {
+    // Taken at the start (--bonus), then again from the place in its lane
+    // as it climbs past it.
+    Course course("+0.6  .. ..* ..\n+0.6  .. .. ..", rules_with(PowerUp::Afterburner),
+                  world::power_up_bit(PowerUp::Afterburner));
+    course.start();
+    const u32 first = course.state().sky_coins.count();
+    Seconds   left  = 0.0;
+    course.fly_to(2000.0, [&] {
+        if (course.power_ups_taken() > 0 && left == 0.0) {
+            left = course.left(PowerUp::Afterburner);
+        }
+    });
+    REQUIRE(course.power_ups_taken() > 0);
+    CHECK(left == kRules.duration(PowerUp::Afterburner));
+    CHECK(course.state().sky_coins.count() > first);
+}
+
+TEST_CASE("power-ups: an afterburner game played again is the same game, without allocating") {
+    const auto play = [](usize* allocations) {
+        Course course("+1.5  .. .A ..\n+1.0  .. .. ..o", rules_with(PowerUp::Afterburner));
+        course.start();
+        const usize before = testing::allocation_count();
+        course.push(Command::Right);
+        course.fly_for(3.0);
+        course.push(Command::Left);
+        course.fly_for(6.0);
+        *allocations = testing::allocation_count() - before;
+        return std::tuple{course.state().coins, sky_taken(course.state()), course.plane().distance,
+                          course.state().phase};
+    };
+    usize      allocations = 0;
+    const auto first       = play(&allocations);
+    CHECK(allocations == 0);
+    CHECK(std::get<1>(first) > 0);
+    CHECK(play(&allocations) == first);
 }

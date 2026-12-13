@@ -44,7 +44,9 @@ void Simulation::step(Seconds dt, f32 speed_scale) noexcept {
     const Flight   before = current_.flight;
     const Overhead overhead(environment_, collision_, current_.time);
     current_.flight.advance(dt, flying_, *environment_.ground, speed_scale, overhead);
-    collide(current_, before, current_.time - dt, dt, environment_, collision_, flying_);
+    if (before.soar == Soar::None && current_.flight.soar == Soar::None) {
+        collide(current_, before, current_.time - dt, dt, environment_, collision_, flying_);
+    }
 }
 
 void Simulation::release(ObstacleId obstacle) noexcept {
@@ -71,6 +73,15 @@ void Simulation::boost_jump(JumpBoost boost) noexcept {
     flying_.lanes.jump_height = settings_.lanes.jump_height * boost.height;
     flying_.jump_rise_time    = settings_.jump_rise_time * boost.time;
     flying_.jump_fall_time    = settings_.jump_fall_time * boost.time;
+}
+
+void Simulation::soar_up() noexcept {
+    current_.flight.soar_up(flying_);
+    current_.blocker = {};
+}
+
+void Simulation::soar_down() noexcept {
+    current_.flight.soar_down(flying_);
 }
 
 void Simulation::let_go() noexcept {

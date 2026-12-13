@@ -39,6 +39,10 @@ struct RunnerCameraSettings {
     // The lag: a spring pulling the camera after the plane.
     f32 frequency     = 2.2f; // Hz
     f32 damping_ratio = 0.9f;
+    // Under the afterburner (C25 T5), climbing and coming down some 240 m
+    // in about a second: a stiffer spring, which keeps the plane in view
+    // (the climb is eased by the simulation already).
+    f32 soar_frequency = 7.0f; // Hz
 
     f32 landscape_fov_y = 50.0f; // degrees, on a wide screen
     f32 portrait_fov_y  = 72.0f; // degrees, on a phone held upright
@@ -147,10 +151,12 @@ public:
     // (C13 decision 16, view::takeoff_camera_below), the height the camera
     // centres itself on, exactly; its spring goes on from there, at the
     // speed it had, once the plane flies. Its tilt is then steady
-    // (runner_camera).
+    // (runner_camera). `soaring`: under the afterburner (C25 T5), the
+    // floor at the plane's soaring height, the spring stiffer.
     [[nodiscard]] CameraRig update(Vec3d plane, f32 floor_y, f32 speed_factor, f32 dt, f32 aspect,
                                    const Rect& safe, f32 z_far, const sim::Lanes& lanes,
-                                   std::optional<f32> height = std::nullopt) noexcept;
+                                   std::optional<f32> height  = std::nullopt,
+                                   bool               soaring = false) noexcept;
 
     // Shakes the camera, sideways towards `side` (+1 left, -1 right) and up,
     // `strength` times as hard as against the wall.

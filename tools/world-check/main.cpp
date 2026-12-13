@@ -43,6 +43,7 @@
 #include <fstream>
 #include <limits>
 #include <map>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <print>
@@ -168,6 +169,8 @@ struct Inputs {
     // and the spacing, tightest at each speed (the pairs' check).
     std::array<world::Tier, kSpeeds.size()> tightest{};
     f32                                     loosest = 1.0f;
+    // The models' bounds (C25 T5: what rises highest in the lanes).
+    std::shared_ptr<const assets::Catalog> catalog;
 };
 
 [[nodiscard]] std::optional<Inputs> load(const Options& options) {
@@ -228,7 +231,49 @@ struct Inputs {
         .world    = std::move(settings),
         .tightest = tightest,
         .loosest  = loosest,
+        .catalog  = std::make_shared<const assets::Catalog>(*catalog),
     };
+}
+
+// What rises highest over the lanes (C25 T5: the afterburner soars over
+// everything): the top of every piece placed up to `until` whose model
+// reaches over the lanes (the plane's wings included), its model.
+struct Highest {
+    f32     top = -1e9f;
+    AssetId model;
+};
+
+[[nodiscard]] Highest highest_in_lanes(const Inputs& inputs, world::World& world, f64 until) {
+    const f32 reach = inputs.flight.lanes.lane_spacing -
+                      inputs.shapes.plane_box.min.x; // the outer lanes and a wing
+    Highest   highest;
+    world.restart();
+    const f64 start = world.start_distance();
+    for (u32 k = 0; start + (400.0 * k) <= until + 800.0; ++k) {
+        const f64 at = start + (400.0 * k);
+        world.advance(at);
+        world.for_each_piece(at - 400.0, at, [&](const world::Piece& piece) {
+            const assets::Entry* entry = inputs.catalog->find(piece.model);
+            if (entry == nullptr || piece.variant >= entry->variants.size()) {
+                return;
+            }
+            const Box& box  = entry->variants[piece.variant].bounds;
+            const f32  half = std::max({
+                std::fabs(box.min.x),
+                std::fabs(box.max.x),
+                std::fabs(box.min.z),
+                std::fabs(box.max.z),
+            });
+            if (std::fabs(static_cast<f32>(piece.position.x)) - half > reach) {
+                return; // beside the lanes: the scenery
+            }
+            const f32 top = static_cast<f32>(piece.position.y) + box.max.y;
+            if (top > highest.top) {
+                highest = {.top = top, .model = piece.model};
+            }
+        });
+    }
+    return highest;
 }
 
 // `speed`: an index in kSpeeds, for a segment's check at its tightest tempo.
@@ -595,18 +640,21 @@ struct SeedRun {
     u64                      coin_runs = 0;
     // The power-ups (C25): places flown, and the lit ones' times of flight:
     // the first of each seed, the gaps between two.
-    u64     power_ups   = 0;
-    u64     lit         = 0;
-    Seconds first_sum   = 0.0;
-    u64     firsts      = 0;
-    Seconds gap_sum     = 0.0;
-    u64     gaps        = 0;
-    Seconds gap_least   = 1e9;
-    Seconds gap_most    = 0.0;
-    usize   most_states = 0;
-    u64     capped      = 0;
-    u64     retried     = 0;   // the narrow search found no way
-    f64     seconds     = 0.0; // wall time
+    u64     power_ups = 0;
+    u64     lit       = 0;
+    Seconds first_sum = 0.0;
+    u64     firsts    = 0;
+    Seconds gap_sum   = 0.0;
+    u64     gaps      = 0;
+    Seconds gap_least = 1e9;
+    Seconds gap_most  = 0.0;
+    // What rises highest over the lanes (C25 T5), and where.
+    Highest highest;
+    u64     highest_seed = 0;
+    usize   most_states  = 0;
+    u64     capped       = 0;
+    u64     retried      = 0;   // the narrow search found no way
+    f64     seconds      = 0.0; // wall time
 };
 
 [[nodiscard]] SeedRun check_seeds(const Inputs& inputs, const Options& options) {
@@ -639,7 +687,12 @@ struct SeedRun {
         if (!problem && !coins.problems.empty()) {
             problem = coins.problems.front().reason;
         }
+        const Highest          highest = highest_in_lanes(inputs, world, until);
         const std::scoped_lock guard(lock);
+        if (highest.top > run.highest.top) {
+            run.highest      = highest;
+            run.highest_seed = seed;
+        }
         run.coins += coins.coins;
         run.coin_runs += coins.runs;
         run.power_ups += coins.power_ups;
@@ -1036,6 +1089,15 @@ int main(int argc, char** argv) {
     for (const SeedFailure& failure : run.failures) {
         std::println("BLOCKED seed {}: {}", failure.seed, failure.reason);
     }
+    // The afterburner soars over everything (C25 T5): its belly over the
+    // highest top in the lanes.
+    const f32            belly    = inputs->flight.soar_height + inputs->shapes.plane_box.min.y;
+    const bool           too_high = run.highest.top >= belly;
+    const assets::Entry* highest  = inputs->catalog->find(run.highest.model);
+    std::println("{}afterburner: the highest in the lanes at {:.1f} m ({}, seed {}); its belly "
+                 "at {:.1f} m",
+                 too_high ? "BLOCKED " : "", run.highest.top,
+                 highest != nullptr ? highest->name : "?", run.highest_seed, belly);
     if (run.gaps > 0) {
         std::println("power-ups: {} lit of {} places flown; the first at {:.1f} s on average, then "
                      "one every {:.1f} s on average ({:.1f} to {:.1f} s) of planned flight",
@@ -1053,5 +1115,5 @@ int main(int argc, char** argv) {
                  pairs.failures.size(), options->seeds, options->seconds, options->start_time,
                  run.seconds, run.failures.size(), run.retried, run.most_states, run.coins,
                  run.coin_runs, options->report);
-    return blocked == 0 && pairs.failures.empty() && run.failures.empty() ? 0 : 1;
+    return blocked == 0 && pairs.failures.empty() && run.failures.empty() && !too_high ? 0 : 1;
 }

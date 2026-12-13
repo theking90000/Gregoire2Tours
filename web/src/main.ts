@@ -56,7 +56,7 @@ const forceWebGL2 = params.has("webgl2");
 // bumps at 3 and 6 s of flight of each game, without hitting anything, to
 // see the fighter jets (C10); `?crash_at=3` crashes at 3 s of flight of each
 // game, without hitting anything, to see the explosion (C18); `?bonus=magnet`
-// (double, super-jump, shield; several: `?bonus=magnet,shield`) starts each
+// (afterburner, double, super-jump, shield; several: `?bonus=magnet,shield`) starts each
 // game with that power-up (C25).
 const gameArguments: string[] = [];
 const startKm = params.get("start_km");

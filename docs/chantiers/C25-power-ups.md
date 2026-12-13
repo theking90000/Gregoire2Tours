@@ -140,7 +140,8 @@ Validées par l'utilisateur le 2026-12-13.
     (`PowerUp`, durées, couleurs, modèle), mais le monde ne la tire pas : la liste des
     bonus tirés est une donnée (`powerUps.kinds` de `difficulty.json`) ; T5 n'aura qu'à
     l'y ajouter. `--bonus=afterburner` est refusé d'ici là (sans effet, elle tromperait
-    l'essai).
+    l'essai). **Levée par T5** : elle est tirée comme les autres et `--bonus=afterburner`
+    est accepté.
 15. **Fréquence en deux valeurs** (T2, 2026-12-13, **validée par l'utilisateur le 2026-12-13**) : `first` est le moment à partir
     duquel le premier emplacement est allumé, `gap` l'écart tiré avant le suivant ; s'y
     ajoute l'attente du prochain emplacement écrit. Pour un premier bonus vers 20 s et
@@ -171,7 +172,8 @@ Validées par l'utilisateur le 2026-12-13.
     (aimant : un U épais ouvert vers le haut, les deux pôles
     séparés par une coupure, `ui::Icon::Magnet`, depuis le 2026-12-13 ; avant, un U
     renversé qui se lisait « n » ; ×2 : le texte ; super-saut : une flèche vers le haut ;
-    bouclier : une étoile ; postcombustion : un avion). Les 2 dernières secondes, elle
+    bouclier : une étoile ; postcombustion : une flamme en goutte, cœur évidé,
+    `ui::Icon::Flame`, depuis T5 ; avant, un avion). Les 2 dernières secondes, elle
     clignote. Les bonus actifs prennent les premières cases, dans l'ordre de
     `world::PowerUp`. Nouvelle forme de l'interface pour cela : `ui::Batch::pie`
     (`QuadKind::Pie` dans `ui.glsl`). Pour la capture, `--bonus=` prend aussi une
@@ -203,6 +205,40 @@ Validées par l'utilisateur le 2026-12-13.
     contact de face : l'avion n'est jamais retenu). World-check et les validateurs ne
     dépendent pas de cette règle (ils vérifient la géométrie et les pièces, sans les
     règles de la partie).
+23. **Postcombustion : le vol** (T5, 2026-12-13, **à confirmer par l'utilisateur**).
+    L'avion monte en 1,3 s (courbe douce, depuis où il est : un saut, un plongeon ou un
+    toit sont quittés) jusqu'à 260 m (son centre, au-dessus du sol de la grille), y vole
+    le temps du bonus (6 s au niveau 1), puis redescend en 1,1 s sur le sol porteur de
+    son couloir (suivi s'il change pendant la descente). Là-haut, sauter et plonger ne
+    font rien ; les changements de couloir restent. La simulation ne teste aucune
+    collision pendant tout ce vol (montée, croisière, descente) : il passe au-dessus de
+    tout, et à travers ce qu'il croise en montant ou en descendant. Invulnérable de la
+    prise jusqu'à 1 s après l'atterrissage (`landing_grace`) : ce qu'il touche en
+    arrivant (un obstacle sous lui), il le traverse, comme avec le bouclier.
+24. **Postcombustion : les pièces là-haut** (T5, 2026-12-13, **à confirmer par
+    l'utilisateur**). Des lignes de 6 pièces espacées de 40 m, chacune dans un couloir,
+    2 places vides, puis la suivante dans un couloir voisin (gauche ou droite tiré de
+    la graine, renvoyé par les bords) ; de la fin de la montée au début de la descente
+    (≈ 23 pièces au niveau 1). Il faut changer de couloir pour toutes les prendre.
+    Valeur d'une pièce. Une valeur dans l'état des règles (`world::SkyCoins`, au plus
+    128, calculées pièce par pièce, sans allocation) ; reprise pendant qu'elle agit :
+    durée pleine et lignes prolongées.
+25. **Postcombustion : les jets décrochent** (T5, 2026-12-13, **à confirmer par
+    l'utilisateur**) : à la prise, si les jets arrivent ou sont là, le dernier heurt
+    est reculé d'une fenêtre (`bump_window`) : ils repartent aussitôt, et un heurt
+    suivant ne finit pas la partie. Le nombre de heurts de la partie ne change pas.
+26. **Postcombustion : caméra et effets** (T5, 2026-12-13, **à confirmer par
+    l'utilisateur**). La caméra de course cadre l'avion comme s'il roulait à sa
+    hauteur, avec un ressort plus raide (7 Hz au lieu de 2,2) pendant la montée, la
+    croisière et la descente : à 2,2 Hz, l'avion sortait de l'image en descendant. Une
+    flamme à chaque réacteur : une bouffée de 6 boules toutes les 0,03 s, 0,2 s de
+    vie, blanc puis jaune puis orange, qui suit l'avion (particules de C18) ; les
+    traînées des ailes (C18) pendant la montée et la descente. Essayé : des boules de
+    4,2 m jusqu'au rouge (lu comme une explosion) ; retenu : 3,4 m, sans rouge.
+27. **Rien ne dépasse le vol de la postcombustion** (T5, 2026-12-13) : world-check
+    mesure le plus haut sommet des pièces posées dans les couloirs (ailes comprises),
+    sur toutes ses graines : 225,2 m (`tower.obstacle`), sous le ventre de l'avion
+    (253,5 m). La ligne `afterburner:` de son résumé le dit ; au-dessus, il échoue.
 
 ## Interfaces
 
@@ -338,7 +374,33 @@ API publiques créées ou modifiées par ce chantier. Tenue à jour au fil des t
     ui::PieStyle)`.
   - Option `--bonus=<nom>[,<nom>…]` (natif, `Options::bonus`) et `?bonus=` (web) :
     `RulesSettings::power_ups.start` (`world::PowerUps`, un bit par bonus), pris au
-    départ de chaque partie ; `afterburner` refusé jusqu'à T5.
+    départ de chaque partie ; `afterburner` accepté depuis T5.
+
+- **Postcombustion** (T5) :
+  - Simulation : `sim::Soar` (`None`, `Rise`, `Cruise`, `Fall`) et `Flight::soar`,
+    `soar_from`, `soar_progress` ; `Flight::soar_up` / `soar_down` ;
+    `FlightSettings::soar_height` (260 m), `soar_rise_time` (1,3 s), `soar_fall_time`
+    (1,1 s), `soar_ease`. `Simulation::soar_up` / `soar_down` ; pas de collision tant
+    que l'avion n'a pas reposé sur son sol. Monté, `Up` et `Down` sont refusés.
+  - Monde : `world::SkyCoins` (`g2t/world/power_ups.hpp`) : lignes de pièces en
+    altitude, calculées par indice (`count`, `lane`, `z`, `centre`, `taken`, `take`,
+    `extend_to`, `for_each_recent`), copiable telle quelle.
+  - Règles : `PowerUpRules::landing_grace` (1 s), `sky_coin_spacing` (40 m) ;
+    `GameState::sky_coins` ; `Game::soar` (à la prise : montée, intouchable jusqu'à
+    l'atterrissage plus `landing_grace`, pièces, jets qui décrochent) ; la fin du temps
+    fait redescendre (`run_power_ups`) ; `collect_sky_coins` après les pièces.
+  - Vue : `FrameContext::afterburner_left`, `sky_coins` ; `PowerUpLook::nozzle`,
+    `flame_period`, `flame`, `flame_colors`, `flame_glow` ;
+    `SceneView::add_afterburner` ; pièces là-haut dans `add_coins` ;
+    `RunnerCameraSettings::soar_frequency` et `RunnerCamera::update(…, soaring)`.
+    HUD : `ui::Icon::Flame`.
+  - Données : `afterburner` dans `powerUps.kinds` de `difficulty.json`.
+  - World-check : ligne `afterburner:` (le plus haut sommet dans les couloirs, sous le
+    ventre de l'avion à `soar_height`).
+  - Tests `power-ups:` : montée, croisière et descente ; gestes là-haut ;
+    invulnérable puis atterrissage dans un mât sans heurt ; pièces en lignes, toutes
+    prises en suivant les lignes ; jets qui décrochent ; reprise pendant qu'elle agit ;
+    partie rejouée = même résultat, sans allocation.
 
 ## Tâches
 
@@ -365,7 +427,7 @@ Chaque tâche tient dans une session et laisse le dépôt compilable, testé et 
 - ⏸ Pause : validation par l'utilisateur (il joue avec les quatre premiers bonus). **Validé le 2026-12-13**
   (les quatre bonus, la bulle du bouclier, les jauges en horloge, le heurt léger ;
   décisions 14 à 22).
-- [ ] T5 — **Postcombustion** : règles (montée, vol seul, invulnérable, jets qui
+- [x] T5 — **Postcombustion** : règles (montée, vol seul, invulnérable, jets qui
   décrochent, descente protégée), pièces en altitude, flamme et caméra ; tests.
   *(critère : tests verts ; visible dans `just dev`)*
 - ⏸ Pause : validation par l'utilisateur (il essaie la postcombustion).
@@ -493,3 +555,16 @@ troisième, neuf, pour T7.
   doit suivre la courbure du monde (`gfx::bent`), sinon elle flotte au-dessus de
   l'avion ; l'avion retenu reste un poil avant la face (269,999 m) : un test qui
   « avance jusqu'au contact » doit viser un peu avant.
+- 2026-12-13 — Décisions 14 à 22 et la pause après T4 **validées par l'utilisateur**.
+  Jauge de l'aimant refaite en vrai U (ouvert vers le haut, pôles coupés).
+- 2026-12-13 — **T5 faite** (postcombustion), arrêt à la pause. Montée à 260 m, vol
+  sans collision, gestes limités aux couloirs, descente sur le sol porteur et 1 s
+  d'invulnérabilité ; pièces en lignes là-haut (`world::SkyCoins`) ; jets qui
+  décrochent ; tirée par le monde, `--bonus=afterburner` ; flamme aux réacteurs,
+  traînées, caméra raidie, jauge à flamme ; world-check vérifie que rien ne dépasse
+  (225 m contre 253 m). 6 tests. `just check world` et `just check web` passent.
+  **Pièges** : `--after=` compte le temps de vol (la postcombustion de `--bonus`
+  finit vers 6 s) ; à 2,2 Hz le ressort de la caméra perd l'avion dans la descente
+  (240 m en 1,1 s) ; de grosses boules rouges se lisent comme une explosion ; un mur
+  de tours dans un tronçon de test arrête la boucle : les tests d'obstacle utilisent
+  un mât. Décisions 23 à 26 à confirmer en jouant.

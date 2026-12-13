@@ -61,9 +61,8 @@ struct PowerUpSettings {
     Seconds first   = 8.0;
     Seconds gap_min = 22.0;
     Seconds gap_max = 34.0;
-    // The power-ups drawn. The afterburner comes with its own task (C25
-    // T5): until then, the world never lights one.
-    PowerUps kinds = kAllPowerUps & static_cast<PowerUps>(~power_up_bit(PowerUp::Afterburner));
+    // The power-ups drawn (the game's: difficulty.json's `kinds`).
+    PowerUps kinds = kAllPowerUps;
 };
 
 // A place for a power-up in a placed block: where the plane's centre passes
@@ -116,6 +115,64 @@ public:
 private:
     std::array<Taking, kKept> takings_{};
     u32                       count_ = 0; // ever, this game
+};
+
+// The coins the afterburner lays up there (C25, decision 9): lines along
+// the lanes at the plane's soaring height, from `from` along z, one every
+// `spacing` metres; `run` coins in a lane, then `gap` empty places while
+// the plane moves to the next lane (drawn from the seed, the one beside).
+// A value, computed coin by coin (no list, no allocation), with the coins
+// taken: part of the rules' state; the view draws it.
+class SkyCoins {
+public:
+    static constexpr u32   kMax  = 128;
+    static constexpr usize kKept = 8;
+
+    struct Taking {
+        u32     index = 0;
+        Seconds time  = 0.0; // the simulation's play time
+    };
+
+    SkyCoins() = default;
+    // `count` coins from `from`, the first run in `lane` (lanes
+    // `lane_spacing` apart, as sim::Lanes').
+    SkyCoins(u64 seed, f64 from, f32 height, f32 spacing, u32 count, i32 lane,
+             f32 lane_spacing) noexcept;
+
+    // Coins up to `to` (z): the afterburner taken again while it acts.
+    void extend_to(f64 to) noexcept;
+
+    [[nodiscard]] u32   count() const noexcept { return count_; }
+    [[nodiscard]] i32   lane(u32 index) const noexcept;
+    [[nodiscard]] f64   z(u32 index) const noexcept;
+    [[nodiscard]] Vec3d centre(u32 index) const noexcept;
+    [[nodiscard]] bool  taken(u32 index) const noexcept;
+    void                take(u32 index, Seconds time) noexcept;
+
+    // The last ones taken, oldest first (`visit(const Taking&)`).
+    template <typename Visit>
+    void for_each_recent(const Visit& visit) const {
+        const u32 count = taken_count_ < kKept ? taken_count_ : static_cast<u32>(kKept);
+        for (u32 i = taken_count_ - count; i < taken_count_; ++i) {
+            visit(recent_.at(i % kKept));
+        }
+    }
+
+    // A run, then the places left empty before the next.
+    static constexpr u32 kRun = 6;
+    static constexpr u32 kGap = 2;
+
+private:
+    u64                        seed_         = 0;
+    f64                        from_         = 0.0;
+    f32                        height_       = 0.0f;
+    f32                        spacing_      = 40.0f;
+    f32                        lane_spacing_ = 46.0f;
+    u32                        count_        = 0;
+    i32                        first_        = 1;
+    std::array<u64, kMax / 64> taken_{};
+    std::array<Taking, kKept>  recent_{};
+    u32                        taken_count_ = 0;
 };
 
 } // namespace g2t::world

@@ -138,6 +138,14 @@ struct PowerUpRules {
     // The shield (decision 8): a shock absorbed leaves the plane
     // untouchable this long (through what it ran into).
     Seconds shield_grace = 1.0;
+    // The afterburner (decision 9): the plane soars over everything
+    // (sim::FlightSettings::soar_height), untouchable, the jets falling
+    // back; coins wait up there (world::SkyCoins), one every
+    // `sky_coin_spacing` metres from when it is up to when it starts down;
+    // back on the surface, it stays untouchable `landing_grace` seconds: it
+    // never lands in anything.
+    Seconds landing_grace    = 1.0;
+    f32     sky_coin_spacing = 40.0f;
     // A debug tool (decision 11, `--bonus=`): every game starts with
     // these (world::power_up_bit), 0 for none.
     world::PowerUps start = 0;
@@ -277,6 +285,9 @@ struct GameState {
     // The super-jump boosts the flight's jumps (on the ground only: a jump
     // keeps the gravity it took off with).
     bool jump_boosted = false;
+    // The afterburner's coins up there (the last afterburner's, until the
+    // next one).
+    world::SkyCoins sky_coins;
 
     [[nodiscard]] bool acts(world::PowerUp power_up) const noexcept {
         return power_ups.at(static_cast<usize>(power_up)) > 0.0;
@@ -369,6 +380,10 @@ private:
     // the next step: the multiplier, the jumps.
     void run_power_ups(Seconds dt) noexcept;
     void apply_power_ups() noexcept;
+    // The afterburner (decision 9): up, or more time up there.
+    void soar(Seconds now) noexcept;
+    void collect_sky_coins(const CoinPickup& pickup, Vec3d from, Vec3 motion,
+                           Seconds time) noexcept;
     // A shock the shield absorbs, or the grace after it: true when the
     // plane goes through (`front`: it ran into it; else a bump).
     [[nodiscard]] bool absorbed(const sim::Contact* contact, bool front) noexcept;
