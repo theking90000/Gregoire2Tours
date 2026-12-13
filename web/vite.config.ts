@@ -6,16 +6,20 @@ import { defineConfig, type Plugin } from "vite";
 // The game's assets (models, catalog) live in the repository's assets/, next
 // to the shell. The game reads them under <base>assets/ (C02, FileLoader).
 const GAME_ASSETS = fileURLToPath(new URL("../assets", import.meta.url));
+// The player's changelog, at the repository's root: the news screen reads
+// it as it is (C13 T5) at <base>CHANGELOG.md, next to assets/.
+const CHANGELOG = fileURLToPath(new URL("../CHANGELOG.md", import.meta.url));
 
 const CONTENT_TYPES: Record<string, string> = {
   ".glb": "model/gltf-binary",
   ".json": "application/json",
   ".webp": "image/webp",
+  ".md": "text/markdown; charset=utf-8",
 };
 
-// Serves assets/ under <base>assets/ in dev, and copies it into dist/ for a
-// release build. A missing file is a real 404: never the page's HTML, which
-// the game would take for a model.
+// Serves assets/ under <base>assets/ and CHANGELOG.md at <base>CHANGELOG.md
+// in dev, and copies them into dist/ for a release build. A missing file is
+// a real 404: never the page's HTML, which the game would take for a model.
 function gameAssets(): Plugin {
   let base = "/";
   let outDir = "dist";
@@ -29,9 +33,12 @@ function gameAssets(): Plugin {
       const prefix = `${base}assets/`;
       server.middlewares.use((request, response, next) => {
         const url = request.url?.split("?")[0] ?? "";
-        if (!url.startsWith(prefix)) return next();
-        const path = resolve(GAME_ASSETS, decodeURIComponent(url.slice(prefix.length)));
-        const stats = path.startsWith(GAME_ASSETS + sep) ? statSync(path, { throwIfNoEntry: false }) : undefined;
+        let path: string;
+        if (url === `${base}CHANGELOG.md`) path = CHANGELOG;
+        else if (url.startsWith(prefix)) path = resolve(GAME_ASSETS, decodeURIComponent(url.slice(prefix.length)));
+        else return next();
+        const stats =
+          path === CHANGELOG || path.startsWith(GAME_ASSETS + sep) ? statSync(path, { throwIfNoEntry: false }) : undefined;
         if (!stats?.isFile()) {
           response.statusCode = 404;
           response.end("Not found");
@@ -45,6 +52,7 @@ function gameAssets(): Plugin {
     },
     closeBundle() {
       cpSync(GAME_ASSETS, resolve(outDir, "assets"), { recursive: true });
+      cpSync(CHANGELOG, resolve(outDir, "CHANGELOG.md"));
     },
   };
 }
