@@ -59,6 +59,12 @@ struct FrameContext {
     // The coins this game has taken (C11), from the rules: not drawn where
     // they were, the latest popping. Null: none taken.
     const world::TakenCoins* taken = nullptr;
+    // The power-ups (C25), from the rules: those taken (null: none), the
+    // shield's seconds left (0: none) and when it broke, on the play time
+    // (-1: it has not).
+    const world::TakenPowerUps* taken_power_ups = nullptr;
+    Seconds                     shield_left     = 0.0;
+    Seconds                     shield_broke    = -1.0;
     // The take-off (C13 T3), from the rules: seconds into it, blended (0
     // while the plane waits on its runway, before it), and how long it
     // lasts. Nullopt once the plane flies (or for a game without one).
@@ -107,6 +113,58 @@ struct CoinLook {
         .lifetime = 0.35f,
         .size     = 2.2f, // m across, at the start
         .jitter   = 0.35f,
+        .normal   = {0.0f, 0.0f, 1.0f}, // set towards the camera
+    };
+};
+
+// How the power-ups look (C25, decisions 5, 8 and 12): each turns and bobs
+// in its ring (pickup.halo), the ring always facing the camera; taken, both
+// swell and vanish while sparks burst out (as a coin's, bigger). The coins
+// the magnet takes fly to the plane. The shield is the same ring around
+// the plane, turning slowly, blinking its last seconds, bursting when it
+// breaks. Computed from the time played and the instants of the rules: no
+// state per power-up.
+struct PowerUpLook {
+    f32     turns_per_second = 0.6f;
+    f32     bob              = 1.2f; // m, up and down
+    Seconds bob_period       = 1.8;
+    // Their colours given off, unlit (as the coins' gold): the ring's white
+    // stays white in the shade (T1).
+    f32                 glow       = 0.3f;
+    f32                 halo_glow  = 0.6f;
+    f32                 pop_scale  = 1.5f;
+    Seconds             pop_swell  = 0.12;
+    Seconds             pop_vanish = 0.16;
+    anim::BurstSettings sparks{
+        .count    = 14,
+        .speed    = 90.0f,
+        .drag     = 7.0f,
+        .lifetime = 0.5f,
+        .size     = 3.2f,
+        .jitter   = 0.35f,
+        .normal   = {0.0f, 0.0f, 1.0f}, // set towards the camera
+    };
+    // A coin the magnet takes flies to the plane, shrinking.
+    Seconds attract_time  = 0.25;
+    f32     attract_scale = 0.4f;
+    // The shield: a ring this wide around the plane's centre (its wingspan
+    // is 46 m), turning, pulsing a little; it blinks its last seconds, and
+    // breaking, it swells away while sparks burst from it.
+    f32                 shield_size         = 54.0f;
+    f32                 shield_turns        = 0.15f; // per second, in its plane
+    f32                 shield_pulse        = 0.04f;
+    Seconds             shield_pulse_period = 0.9;
+    Seconds             blink_last          = 2.0;
+    Seconds             blink_period        = 0.25;
+    Seconds             shield_burst        = 0.2;
+    f32                 shield_burst_scale  = 1.5f;
+    anim::BurstSettings shield_sparks{
+        .count    = 20,
+        .speed    = 140.0f,
+        .drag     = 6.0f,
+        .lifetime = 0.5f,
+        .size     = 3.5f,
+        .jitter   = 0.25f,
         .normal   = {0.0f, 0.0f, 1.0f}, // set towards the camera
     };
 };
@@ -202,6 +260,11 @@ private:
     void add_world(const world::World& world, f64 plane_z, f64 behind, Vec3d eye) noexcept;
     void add_coins(const world::World& world, Vec3d plane, f32 speed, Seconds time,
                    Vec3d eye) noexcept;
+    // The lit power-ups in their rings, the latest taken popping (C25).
+    void add_power_ups(const world::World& world, Vec3d plane, f32 speed, Seconds time,
+                       Vec3d eye) noexcept;
+    // The shield's ring around the plane at `centre`, and its burst (C25).
+    void add_shield(Vec3d centre, Seconds time, Vec3d eye) noexcept;
     void add_jets(const sim::Simulation& simulation, Seconds time, Vec3d plane, Vec3d eye,
                   const FrameContext& context, f32 dt) noexcept;
     // The camera shaken (and the plane jolted) by new bumps; sparks off the
@@ -262,7 +325,10 @@ private:
     TitleCameraSettings           title_camera_;
     CoinLook                      coin_look_;
     ModelRef                      spark_; // the sparks' mesh, made here (C11)
-    WindLinesSettings             wind_;  // C18
+    PowerUpLook                   power_up_look_;
+    ModelRef                      bright_spark_; // the power-ups' sparks (C25)
+    ModelRef                      shield_spark_; // the shield's
+    WindLinesSettings             wind_;         // C18
     ActionLook                    action_look_;
     // jump, landing, duck puffs, bump sparks (ActionBurst): C18
     std::array<ParticleEffect, 4> actions_{};

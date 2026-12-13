@@ -127,6 +127,10 @@ struct Options {
     // feedback): `--moves=left@2,up@3.5`, at these seconds of flight of
     // each game.
     std::vector<std::pair<sim::Command, f64>> moves;
+    // A power-up every game starts with (C25, to try it without looking
+    // for it): `--bonus=magnet` (double, super-jump, shield; the
+    // afterburner comes with C25 T5).
+    std::optional<world::PowerUp> bonus;
 };
 
 // The debug keys (C19), shown with --debug. [ and ] are physical keys: ^
@@ -357,6 +361,23 @@ bool parse_crash_option(std::string_view argument, Options& options) noexcept {
     return true;
 }
 
+// --bonus= (C25). False when `argument` is not it.
+bool parse_bonus_option(std::string_view argument, Options& options) noexcept {
+    constexpr std::string_view kBonus = "--bonus=";
+    if (!argument.starts_with(kBonus)) {
+        return false;
+    }
+    const std::optional<world::PowerUp> bonus =
+        world::parse_power_up(argument.substr(kBonus.size()));
+    // The afterburner has no effect before C25 T5: it would mislead a try.
+    if (bonus && *bonus != world::PowerUp::Afterburner) {
+        options.bonus = bonus;
+    } else {
+        log::warning("options: ignored {} (magnet, double, super-jump or shield)", argument);
+    }
+    return true;
+}
+
 // --ambiance= (C16). False when `argument` is not it.
 bool parse_ambiance_option(std::string_view argument, Options& options) noexcept {
     constexpr std::string_view kAmbianceOption = "--ambiance=";
@@ -394,9 +415,10 @@ bool parse_ambiance_option(std::string_view argument, Options& options) noexcept
                    parse_ambiance_option(argument, options) ||
                    parse_shadows_option(argument, options) ||
                    parse_curve_option(argument, options) || parse_bump_option(argument, options) ||
-                   parse_crash_option(argument, options) || parse_moves_option(argument, options)) {
+                   parse_crash_option(argument, options) || parse_moves_option(argument, options) ||
+                   parse_bonus_option(argument, options)) {
             // --draw=, --screenshot=, --after=, --window=, --ambiance=, --shadows=, --curve=,
-            // --bump-at=, --crash-at=, --moves=
+            // --bump-at=, --crash-at=, --moves=, --bonus=
         } else if (argument.starts_with(kSegment)) {
             options.segment = argument.substr(kSegment.size());
         } else if (argument.starts_with(kSeed)) {
@@ -488,6 +510,9 @@ public:
                 times += std::format("{}{:.1f}", times.empty() ? "" : ", ", time);
             }
             log::info("debug: a bump at {} s of flight of each game", times);
+        }
+        if (options.bonus) {
+            log::info("debug: every game starts with the power-up {}", world::name(*options.bonus));
         }
         if (options.crash_at) {
             log::info("debug: a crash at {:.2f} s of flight of each game", *options.crash_at);
@@ -631,16 +656,20 @@ private:
             graphics.scene.prepare(
                 game.simulation(), blend, *world_,
                 {
-                    .aspect       = platform::aspect_ratio(),
-                    .safe         = platform::safe_rect(),
-                    .frame_time   = interval,
-                    .now          = now,
-                    .crash        = crash_progress(game, anim::StateBlend{clock_.alpha()}),
-                    .ended        = ended_time(game, anim::StateBlend{clock_.alpha()}),
-                    .bumps        = game.state().bumps,
-                    .forgiven     = game.state().forgiven,
-                    .escort       = escort_frame(game, anim::StateBlend{clock_.alpha()}),
-                    .taken        = &game.state().taken,
+                    .aspect          = platform::aspect_ratio(),
+                    .safe            = platform::safe_rect(),
+                    .frame_time      = interval,
+                    .now             = now,
+                    .crash           = crash_progress(game, anim::StateBlend{clock_.alpha()}),
+                    .ended           = ended_time(game, anim::StateBlend{clock_.alpha()}),
+                    .bumps           = game.state().bumps,
+                    .forgiven        = game.state().forgiven,
+                    .escort          = escort_frame(game, anim::StateBlend{clock_.alpha()}),
+                    .taken           = &game.state().taken,
+                    .taken_power_ups = &game.state().taken_power_ups,
+                    .shield_left =
+                        game.state().power_ups.at(static_cast<usize>(world::PowerUp::Shield)),
+                    .shield_broke = game.state().shield_broke,
                     .takeoff      = takeoff_time(game, anim::StateBlend{clock_.alpha()}),
                     .takeoff_time = game.settings().takeoff_time,
                     .shot         = flow_.shot(game),
@@ -1153,13 +1182,19 @@ private:
         }
         world_.emplace(*segments_, shapes_->table, flight_settings_, world_settings_);
         game_.emplace(seed_, flight_settings_, *world_,
-                      sim::CollisionSettings{.plane_box = shapes_->plane_box},
-                      rules::RulesSettings{.invincible = options_.invincible},
+                      sim::CollisionSettings{.plane_box = shapes_->plane_box}, rules_settings(),
                       options_.start_km * 1000.0, options_.start_time);
         if (!options_.screenshot.empty()) {
             // Nobody will press a key: the game starts by itself.
             static_cast<void>(game_->push({.command = sim::Command::Action, .time = 0.0}));
         }
+    }
+
+    // The rules, with the options' (--invincible, --bonus=).
+    [[nodiscard]] rules::RulesSettings rules_settings() const noexcept {
+        rules::RulesSettings settings{.invincible = options_.invincible};
+        settings.power_ups.start = options_.bonus;
+        return settings;
     }
 
     // `--bump-at=` (C10): a bump at each of its times of flight, in every

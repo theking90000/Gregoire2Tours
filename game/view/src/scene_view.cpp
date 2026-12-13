@@ -90,6 +90,19 @@ SceneView::SceneView(const gfx::Device& device, ShadowQuality shadows)
         .is_silhouette = false,
     };
     glow_.at(streak_.mesh) = wind_.glow;
+    // The power-ups' sparks (C25): white, and the shield's ice blue.
+    bright_spark_ = {
+        .mesh          = upload_spark(meshes_, 0xFFFBEA, "power-up spark"),
+        .bounds        = {.center = {}, .radius = 0.5f},
+        .is_silhouette = false,
+    };
+    shield_spark_ = {
+        .mesh          = upload_spark(meshes_, 0xBFE8FF, "shield spark"),
+        .bounds        = {.center = {}, .radius = 0.5f},
+        .is_silhouette = false,
+    };
+    glow_.at(bright_spark_.mesh) = power_up_look_.halo_glow;
+    glow_.at(shield_spark_.mesh) = power_up_look_.halo_glow;
     make_explosion();
     make_actions();
 }
@@ -335,6 +348,17 @@ void SceneView::add_coins(const world::World& world, Vec3d plane, f32 speed, Sec
         const Seconds      since = std::max(time - taking.time, 0.0);
         const world::Coin* coin  = world.coin(taking.coin);
         if (coin == nullptr || since >= static_cast<Seconds>(look.sparks.lifetime)) {
+            return;
+        }
+        // Taken by the magnet (C25): it flies into the plane, shrinking.
+        if (taking.attracted) {
+            const PowerUpLook& magnet = power_up_look_;
+            if (since < magnet.attract_time) {
+                const f32 t =
+                    anim::ease(anim::Ease::QuadIn, static_cast<f32>(since / magnet.attract_time));
+                place(coin->centre + ((plane - coin->centre) * static_cast<f64>(t)),
+                      lerp(1.0f, magnet.attract_scale, t), coin->centre.z);
+            }
             return;
         }
         const Seconds ridden = std::max(flown - taking.time, 0.0);
@@ -703,6 +727,10 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
     add_jets(simulation, blend(previous.time, current.time), plane, rig.eye, context, dt);
     add_world(world, plane.z, behind, rig.eye);
     add_coins(world, plane, flight.speed, play_time, rig.eye);
+    add_power_ups(world, plane, flight.speed, play_time, rig.eye);
+    if (!explosion && !captured) {
+        add_shield(flying_centre, play_time, rig.eye);
+    }
     // The wind (C18, decision 8): in flight only, on the race camera.
     if (!context.takeoff && !context.crash && context.ended <= 0.0 && !glide) {
         add_wind(blend(previous.flight.distance, flight.distance),

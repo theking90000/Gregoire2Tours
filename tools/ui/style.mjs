@@ -111,12 +111,38 @@ export const UI_STYLE = {
     },
   },
 
-  // The power-ups' gauges (C25): their place only, under the pause button.
+  // The power-ups' gauges (C25), under the pause button: one round badge per
+  // power-up acting, in its colour, with a simple symbol, inside a ring of
+  // dashes that empties as its time runs out; it blinks its last seconds.
   powerUps: {
-    slots: 3,
+    slots: 5, // the five may act at once (C25, decision 10)
     size: 44,
-    gap: 8,
-    outline: { color: "#FFFFFF", opacity: 0.25, width: 1.5 },
+    gap: 18, // room for the rings
+    outline: { color: "#FFFFFF", opacity: 0.25, width: 1.5 }, // an empty slot (the mock-up's)
+    face: {
+      border: { color: "#FFFFFF", width: 2.5 },
+      outline: { color: "#0E1A36", width: 1.5 },
+      shadow: { color: "#000000", opacity: 0.22, offset: 2, blur: 3 },
+    },
+    ring: {
+      dashes: 16,
+      width: 3.5,
+      length: 6,
+      offset: 3, // its dashes' centres beyond the badge's edge
+      color: "#FFFFFF",
+      spent: 0.22, // the opacity of the dashes run out
+      outline: { color: "#0E1A36", width: 1 },
+    },
+    symbol: { size: 22, color: "#FFFFFF", outline: { color: "#0E1A36", width: 1.5 } },
+    blink: { last: 2, period: 0.3, low: 0.3 }, // the last seconds: down to `low` opacity
+    // The models' colours (tools/assets/modeling/palette.mjs: light, base).
+    kinds: {
+      afterburner: { top: "#FFB14D", bottom: "#FF7A1A" },
+      magnet: { top: "#FF6B6E", bottom: "#F0263A" },
+      timesTwo: { top: "#B87DFF", bottom: "#8C3BF0" },
+      superJump: { top: "#8EF56B", bottom: "#2FCC4A" },
+      shield: { top: "#71B2FF", bottom: "#2C74F0" },
+    },
   },
 
   // The simple pause (decision 9): the game dims, a pulsing line.

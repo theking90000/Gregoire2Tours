@@ -12,6 +12,7 @@
 #include <g2t/view/flow.hpp>
 #include <g2t/view/ui_bricks.hpp>
 #include <g2t/view/ui_style.hpp>
+#include <g2t/world/power_ups.hpp>
 
 #include <array>
 #include <optional>
@@ -31,6 +32,10 @@ struct HudFrame {
     // How present the HUD is (C13 T4, hud_presence): its opacity, and how
     // far it is moved down, in charter points (× the layout scale).
     Presence presence{};
+    // The power-ups (C25): the seconds each has left (0: it does not act),
+    // and its full duration, in world::PowerUp's order.
+    std::array<f32, world::kPowerUpCount> power_ups{};
+    std::array<f32, world::kPowerUpCount> durations{};
 };
 
 // The HUD's behaviour that is not the charter's look (T5 tunes them).
@@ -55,8 +60,8 @@ struct HudLayout {
     Rect coins{};       // the pill under it
     Rect pause{};       // the button, top left
     Rect pause_touch{}; // its touchable zone
-    // The power-ups' place under the pause button (C25 draws them): kept
-    // free, not drawn.
+    // The power-ups' gauges under the pause button (C25): those acting,
+    // from the first slot, in world::PowerUp's order.
     std::array<Rect, kPowerUpSlots> power_ups{};
 };
 
@@ -121,6 +126,10 @@ private:
     void                    draw_score(const ui::Screen& screen) noexcept;
     void                    draw_coins(const ui::Screen& screen) noexcept;
     void                    draw_pause_button(const ui::Screen& screen) noexcept;
+    void draw_power_ups(const HudFrame& frame, const ui::Screen& screen) noexcept;
+    void draw_power_up(world::PowerUp power_up, const Rect& rect, f32 left, f32 full,
+                       f32 scale) noexcept;
+    void draw_symbol(world::PowerUp power_up, Vec2 center, f32 size, f32 alpha) noexcept;
     // Text whose capitals are centred on `center_y`, from `x` (or ending at
     // `x` when `end`).
     void line(std::string_view text, f32 x, f32 center_y, const ui::TextStyle& style,

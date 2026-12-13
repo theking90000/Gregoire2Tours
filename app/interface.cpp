@@ -21,6 +21,25 @@ constexpr std::string_view kVersion = G2T_VERSION;
 // <base>CHANGELOG.md and copies it into dist/ (web/vite.config.ts).
 constexpr std::string_view kChangelogPath = "../CHANGELOG.md";
 
+// The power-ups' seconds left and full durations, for the HUD's gauges (C25).
+[[nodiscard]] std::array<f32, world::kPowerUpCount>
+power_up_times(const rules::PowerUpTimes& times) noexcept {
+    std::array<f32, world::kPowerUpCount> left{};
+    for (usize i = 0; i < left.size(); ++i) {
+        left.at(i) = static_cast<f32>(times.at(i));
+    }
+    return left;
+}
+
+[[nodiscard]] std::array<f32, world::kPowerUpCount>
+power_up_durations(const rules::PowerUpRules& rules) noexcept {
+    std::array<f32, world::kPowerUpCount> full{};
+    for (usize i = 0; i < full.size(); ++i) {
+        full.at(i) = static_cast<f32>(rules.duration(static_cast<world::PowerUp>(i)));
+    }
+    return full;
+}
+
 } // namespace
 
 Interface::Screens::Screens(const ui::Font& font)
@@ -107,6 +126,8 @@ const ui::Batch& Interface::build(const view::Flow& flow, const rules::Game& gam
             .coins      = state.coins,
             .paused     = now == view::GameScreen::Pause,
             .presence   = view::hud_presence(now, flow.time(), takeoff.time, takeoff.lift_off),
+            .power_ups  = power_up_times(state.power_ups),
+            .durations  = power_up_durations(game.settings().power_ups),
         },
         dt);
     screens.title.update(now, previous, dt);

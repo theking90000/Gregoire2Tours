@@ -146,6 +146,7 @@ void Hud::build(const ui::Screen& screen) noexcept {
     draw_score(screen);
     draw_coins(screen);
     draw_pause_button(screen);
+    draw_power_ups(frame, screen);
     if (!frame.paused) {
         buttons_.add(kPauseButton, screen.normalized(layout_.pause_touch));
     }
@@ -263,6 +264,126 @@ void Hud::draw_pause_button(const ui::Screen& screen) noexcept {
                            .outline = outline(bars.outline, scale),
                        },
                        alpha_));
+    }
+}
+
+void Hud::draw_power_ups(const HudFrame& frame, const ui::Screen& screen) noexcept {
+    usize slot = 0;
+    for (usize kind = 0; kind < world::kPowerUpCount && slot < layout_.power_ups.size(); ++kind) {
+        if (frame.power_ups.at(kind) > 0.0f) {
+            draw_power_up(static_cast<world::PowerUp>(kind), layout_.power_ups.at(slot),
+                          frame.power_ups.at(kind), frame.durations.at(kind), screen.scale);
+            ++slot;
+        }
+    }
+}
+
+void Hud::draw_power_up(world::PowerUp power_up, const Rect& rect, f32 left, f32 full,
+                        f32 scale) noexcept {
+    const auto& style = kStyle.power_ups;
+    // Its last seconds, it blinks (between full and `low` opacity).
+    f32 alpha = alpha_;
+    if (left < style.blink.last) {
+        const f32 wave = 0.5f + (0.5f * std::cos(kTau * left / style.blink.period));
+        alpha *= lerp(style.blink.low, 1.0f, wave);
+    }
+    const std::array<UiStyle::Gradient, world::kPowerUpCount> kinds{
+        style.kinds.afterburner, style.kinds.magnet, style.kinds.times_two,
+        style.kinds.super_jump,  style.kinds.shield,
+    };
+    const UiStyle::Gradient& colors = kinds.at(static_cast<usize>(power_up));
+    const Vec2               center = rect.center();
+    const f32                size   = rect.size().x;
+
+    // The ring of dashes: those of the time spent faded, from the top,
+    // clockwise.
+    const auto& ring  = style.ring;
+    const f32   share = full > 0.0f ? saturate(left / full) : 0.0f;
+    const auto  lit   = static_cast<u32>(std::ceil(share * static_cast<f32>(ring.dashes)));
+    const f32   reach = (size * 0.5f) + (ring.offset * scale);
+    const Vec2  dash{ring.width * scale, ring.length * scale};
+    for (u32 i = 0; i < ring.dashes; ++i) {
+        const f32  angle = kTau * (static_cast<f32>(i) + 0.5f) / static_cast<f32>(ring.dashes);
+        const Vec2 at    = center + Vec2{std::sin(angle) * reach, -std::cos(angle) * reach};
+        // The dashes run out counter-clockwise from the top: the last lit
+        // is the one just after twelve o'clock.
+        const bool on = ring.dashes - 1 - i < lit;
+        batch_.rotated(angle, at, [&] {
+            batch_.box({.min = at - (dash * 0.5f), .max = at + (dash * 0.5f)},
+                       ui::faded(
+                           ui::BoxStyle{
+                               .top     = ui::rgba(ring.color),
+                               .bottom  = ui::rgba(ring.color),
+                               .radius  = dash.x * 0.5f,
+                               .outline = outline(ring.outline, scale),
+                           },
+                           alpha * (on ? 1.0f : ring.spent)));
+        });
+    }
+
+    // The badge, round, in its power-up's colours.
+    batch_.box(rect, ui::faded(
+                         ui::BoxStyle{
+                             .top     = ui::rgba(colors.top),
+                             .bottom  = ui::rgba(colors.bottom),
+                             .radius  = size * 0.5f,
+                             .border  = outline(style.face.border, scale),
+                             .outline = outline(style.face.outline, scale),
+                             .shadow  = shadow(style.face.shadow, scale),
+                         },
+                         alpha));
+    draw_symbol(power_up, center, style.symbol.size * scale, alpha);
+}
+
+// Its symbol, white: the afterburner a plane, the magnet a horseshoe (an
+// upside-down U), the x2 its text, the super-jump an arrow up, the shield
+// a star (C25, decision 10).
+void Hud::draw_symbol(world::PowerUp power_up, Vec2 center, f32 size, f32 alpha) noexcept {
+    const auto&         symbol = kStyle.power_ups.symbol;
+    const f32           scale  = layout_.scale;
+    const ui::IconStyle icon{
+        .top     = ui::rgba(symbol.color),
+        .bottom  = ui::rgba(symbol.color),
+        .outline = outline(symbol.outline, scale),
+    };
+    const auto text = [&](std::string_view letters, f32 em) {
+        line(letters, center.x - (ui::measure(font_, letters, em) * 0.5f), center.y,
+             ui::faded(
+                 ui::TextStyle{
+                     .size  = em,
+                     .color = ui::rgba(symbol.color),
+                     .outline =
+                         {
+                             .width = symbol.outline.width * scale / em,
+                             .color = ui::rgba(symbol.outline.color),
+                         },
+                 },
+                 alpha / std::max(alpha_, 1e-3f)),
+             false);
+    };
+    switch (power_up) {
+    case world::PowerUp::Afterburner:
+        batch_.icon(ui::Icon::Plane, center, {size, size}, ui::faded(icon, alpha));
+        break;
+    case world::PowerUp::Magnet:
+        batch_.rotated(kPi, center, [&] { text("U", size * 1.25f); });
+        break;
+    case world::PowerUp::Double: text("×2", size * 0.95f); break;
+    case world::PowerUp::SuperJump:
+        batch_.rotated(kPi * 0.5f, center, [&] {
+            batch_.icon(ui::Icon::Back, center, {size, size}, ui::faded(icon, alpha));
+        });
+        break;
+    case world::PowerUp::Shield:
+        batch_.star(center, size * 1.1f,
+                    ui::faded(
+                        ui::StarStyle{
+                            .top     = ui::rgba(symbol.color),
+                            .bottom  = ui::rgba(symbol.color),
+                            .outline = outline(symbol.outline, scale),
+                        },
+                        alpha));
+        break;
     }
 }
 

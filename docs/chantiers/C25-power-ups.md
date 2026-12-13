@@ -146,6 +146,34 @@ Validées par l'utilisateur le 2026-12-13.
     ajoute l'attente du prochain emplacement écrit. Pour un premier bonus vers 20 s et
     un toutes les 30 à 45 s (décision 3), les données disent `first` 8 s et `gap` 22 à
     34 s (mesuré : 19 s, puis 39 s en moyenne). À régler en jouant (T6).
+16. **Le ×2 compte mètre par mètre** (T3, 2026-12-13, **à confirmer par
+    l'utilisateur**) : le score cumule les points de chaque mètre au multiplicateur du
+    moment ; les mètres volés avant le ×2 gardent leur valeur, ceux volés pendant
+    restent doublés après. Les pièces ne sont pas doublées.
+17. **Bouclier** (T3, 2026-12-13, **à confirmer par l'utilisateur**) : il absorbe le
+    premier heurt (côté, mur) ou choc de face (obstacle, mât) et casse ; l'avion
+    traverse ce qu'il a touché et reste intouchable 1 s (le temps de sortir de
+    l'obstacle). Le crash de debug (`--crash-at`) passe à travers.
+18. **Aimant** (T3, 2026-12-13, **à confirmer par l'utilisateur**) : un volume de
+    ±110 m en x (les trois couloirs depuis n'importe lequel), jusqu'à 52 m au-dessus
+    (les pièces d'un toit vues du sol) et 90 m devant. Toutes les pièces qu'il prend en
+    plus du ramassage normal volent vers l'avion en 0,25 s.
+19. **Super-saut** (T3, 2026-12-13, **à confirmer par l'utilisateur**) : hauteur
+    ×1,6, temps en l'air ×1,25 (assez pour monter sur un toit depuis le sol). Il ne
+    change qu'au sol : un saut garde la gravité de son décollage, même si le bonus
+    finit en l'air.
+20. **Jauges du HUD** (T4, 2026-12-13, **à confirmer par l'utilisateur**) : une
+    pastille ronde aux couleurs du modèle, un symbole blanc simple (aimant : un U
+    renversé ; ×2 : le texte ; super-saut : une flèche vers le haut ; bouclier : une
+    étoile ; postcombustion : un avion), un anneau de 16 tirets qui s'éteignent dans
+    le sens inverse des aiguilles depuis midi ; les 2 dernières secondes, elle
+    clignote. Les bonus actifs prennent les premières cases, dans l'ordre de
+    `world::PowerUp`. Pas d'arc dans les formes de l'interface : d'où les tirets.
+21. **Effet du bouclier** (T4, 2026-12-13, **à confirmer par l'utilisateur**) : pas
+    de bulle (pas de transparence) mais l'anneau des bonus (`pickup.halo`), 60 m,
+    autour de l'avion, face à la caméra, qui tourne lentement et pulse ; il clignote
+    ses 2 dernières secondes ; cassé, il gonfle et disparaît dans une gerbe
+    d'étincelles bleu glacier.
 
 ## Interfaces
 
@@ -264,6 +292,21 @@ API publiques créées ou modifiées par ce chantier. Tenue à jour au fil des t
     jamais sans) ; bouclier contre un heurt puis contre un crash ; partie rejouée =
     mêmes bonus, sans allocation.
 
+- **Affichage** (T4) :
+  - `view::PowerUpLook` (`g2t/view/scene_view.hpp`) : rotation et flottement, lueurs
+    (bonus 0,3 ; anneau 0,6), éclatement, étincelles, pièces attirées
+    (`attract_time`, `attract_scale`), anneau du bouclier (taille, rotation,
+    pulsation, clignotement, éclatement). Code dans `game/view/src/scene_power_ups.cpp`
+    (`SceneView::add_power_ups`, `add_shield`).
+  - `FrameContext::taken_power_ups`, `shield_left`, `shield_broke` (donnés par l'app).
+  - `HudFrame::power_ups` et `durations` (secondes restantes et durées pleines, dans
+    l'ordre de `world::PowerUp`) ; `Hud::draw_power_ups`. Style : `powerUps` de
+    `tools/ui/style.mjs` (`slots` 5, `face`, `ring`, `symbol`, `blink`, `kinds`),
+    reflété dans `ui_style.hpp`.
+  - Option `--bonus=<nom>` (natif, `Options::bonus`) et `?bonus=<nom>` (web) :
+    `RulesSettings::power_ups.start`, pris au départ de chaque partie ; `afterburner`
+    refusé jusqu'à T5.
+
 ## Tâches
 
 Chaque tâche tient dans une session et laisse le dépôt compilable, testé et jouable.
@@ -283,8 +326,8 @@ Chaque tâche tient dans une session et laisse le dépôt compilable, testé et 
   minuteries, table des durées, effets. Tests : chaque effet, reprise d'un même bonus,
   deux bonus ensemble, bouclier contre un heurt puis contre un crash, partie rejouée =
   même résultat. *(critère : tests verts)*
-- [ ] T4 — **Affichage** des quatre : bonus qui tournent, ramassage, pièces qui volent
-  vers l'avion, « ×2 », bulle du bouclier, jauges du HUD ; option `--bonus`.
+- [x] T4 — **Affichage** des quatre : bonus qui tournent, ramassage, pièces qui volent
+  vers l'avion, « ×2 », anneau du bouclier (décision 21), jauges du HUD ; option `--bonus`.
   *(critère : visible dans `just dev` ; captures)*
 - ⏸ Pause : validation par l'utilisateur (il joue avec les quatre premiers bonus).
 - [ ] T5 — **Postcombustion** : règles (montée, vol seul, invulnérable, jets qui
@@ -396,3 +439,14 @@ troisième, neuf, pour T7.
   propre couloir sont prises plus loin devant (90 m) et volent aussi vers l'avion ; un
   toit derrière un tronçon de test se termine vite (raccord) : on vérifie que l'avion
   y a roulé, pas qu'il y est encore.
+- 2026-12-13 — **T4 faite** (affichage), arrêt à la pause avant T5. Bonus qui tourne
+  et flotte dans son anneau face à la caméra, lueurs, éclatement et étincelles ;
+  pièces attirées qui volent vers l'avion ; anneau du bouclier autour de l'avion
+  (clignote, éclate) ; jauges du HUD (5 cases) ; `--bonus=` / `?bonus=`. Captures
+  vérifiées (bouclier, aimant). `just check` et `just check web` passent.
+  **Reste** : T5 (postcombustion : la jauge, la couleur et le symbole existent déjà ;
+  l'ajouter à `powerUps.kinds` de `difficulty.json` et lever le refus de
+  `--bonus=afterburner`), T6, T7. **Pièges** : les anneaux de tirets débordent de la
+  pastille : l'écart entre cases passe de 8 à 18 points ; la vue ne connaît pas les
+  règles : l'app passe temps restants et durées (`HudFrame`, `FrameContext`).
+  Décisions 16 à 21 à confirmer en jouant.

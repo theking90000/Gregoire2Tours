@@ -119,11 +119,52 @@ struct UiStyle {
         DropShadow shadow{};
         Bars       bars{};
     };
+    struct Gradient {
+        u32 top    = 0;
+        u32 bottom = 0;
+    };
+    struct PowerUpFace {
+        Outline    border{};
+        Outline    outline{};
+        DropShadow shadow{};
+    };
+    struct PowerUpRing {
+        u32     dashes = 0;
+        f32     width  = 0.0f;
+        f32     length = 0.0f;
+        f32     offset = 0.0f;
+        u32     color  = 0;
+        f32     spent  = 0.0f;
+        Outline outline{};
+    };
+    struct Symbol {
+        f32     size  = 0.0f;
+        u32     color = 0;
+        Outline outline{};
+    };
+    struct Blink {
+        f32 last   = 0.0f; // s
+        f32 period = 1.0f; // s
+        f32 low    = 0.0f;
+    };
+    // By power-up, in world::PowerUp's order.
+    struct PowerUpKinds {
+        Gradient afterburner{};
+        Gradient magnet{};
+        Gradient times_two{};
+        Gradient super_jump{};
+        Gradient shield{};
+    };
     struct PowerUps {
         u32          slots = 0;
         f32          size  = 0.0f;
         f32          gap   = 0.0f;
         FadedOutline outline{};
+        PowerUpFace  face{};
+        PowerUpRing  ring{};
+        Symbol       symbol{};
+        Blink        blink{};
+        PowerUpKinds kinds{};
     };
     struct Pulse {
         f32 amount = 0.0f;
@@ -220,10 +261,33 @@ inline constexpr UiStyle kUiStyle{
         },
     },
     .power_ups = {
-        .slots = 3,
+        .slots = 5,
         .size = 44.0f,
-        .gap = 8.0f,
+        .gap = 18.0f,
         .outline = {.color = 0xFFFFFF, .opacity = 0.25f, .width = 1.5f},
+        .face = {
+            .border = {.color = 0xFFFFFF, .width = 2.5f},
+            .outline = {.color = 0x0E1A36, .width = 1.5f},
+            .shadow = {.color = 0x000000, .opacity = 0.22f, .offset = 2.0f, .blur = 3.0f},
+        },
+        .ring = {
+            .dashes = 16,
+            .width = 3.5f,
+            .length = 6.0f,
+            .offset = 3.0f,
+            .color = 0xFFFFFF,
+            .spent = 0.22f,
+            .outline = {.color = 0x0E1A36, .width = 1.0f},
+        },
+        .symbol = {.size = 22.0f, .color = 0xFFFFFF, .outline = {.color = 0x0E1A36, .width = 1.5f}},
+        .blink = {.last = 2.0f, .period = 0.3f, .low = 0.3f},
+        .kinds = {
+            .afterburner = {.top = 0xFFB14D, .bottom = 0xFF7A1A},
+            .magnet = {.top = 0xFF6B6E, .bottom = 0xF0263A},
+            .times_two = {.top = 0xB87DFF, .bottom = 0x8C3BF0},
+            .super_jump = {.top = 0x8EF56B, .bottom = 0x2FCC4A},
+            .shield = {.top = 0x71B2FF, .bottom = 0x2C74F0},
+        },
     },
     .resume = {
         .dim = {.color = 0x081226, .opacity = 0.45f},
