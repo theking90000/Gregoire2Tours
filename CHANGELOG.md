@@ -8,6 +8,13 @@
 - Une progression sauvegardée.
 - De nouveaux avions, des livrées, des missions, une boutique et d'autres décors.
 
+## 0.17.0 — Menus et décollage (13/12/2026)
+
+- Ajout d'un écran titre devant votre avion, prêt à partir.
+- Chaque partie commence par un décollage depuis une piste.
+- Ajout d'un menu pause et d'un écran de fin de partie.
+- Ajout d'un écran pour consulter les nouveautés du jeu.
+
 ## 0.16.0 — Score et pause (12/12/2026)
 
 - Affichage du score et des pièces pendant la partie.

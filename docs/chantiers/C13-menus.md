@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| En cours | J4 | C12 (interface et charte), C04 (animation), C05 (caméra), C06 (règles), C16 (biome des cimes), C22 (atelier de modèles) |
+| Terminé | J4 | C12 (interface et charte), C04 (animation), C05 (caméra), C06 (règles), C16 (biome des cimes), C22 (atelier de modèles) |
 
 ## Objectif
 
@@ -43,6 +43,10 @@ auteurs, les licences et le numéro de version. Tout suit la charte de C12
 - la navigation au clavier de bouton en bouton et la manette (§7).
 
 ## Décisions de conception
+
+**Toutes les décisions (1 à 47) sont validées par l'utilisateur au plus tard le
+2026-12-13, à la clôture : les mentions « à confirmer » qui restent plus bas sont
+levées.**
 
 **Décisions 1 à 13 validées par l'utilisateur le 2026-12-13.**
 
@@ -691,7 +695,8 @@ rejouer / menu ; touches de la décision 10.
   Interfaces. *(critère : tests verts)*
   *(fait le 2026-12-13 : aucun réglage demandé par l'utilisateur, hors la taille du
   texte des nouveautés ; le smoke n'est pas lancé, à la demande de l'utilisateur)*
-- ⏸ Pause : l'utilisateur valide l'ensemble, puis C13 est clos.
+- ⏸ Pause : l'utilisateur valide l'ensemble, puis C13 est clos. *(franchie le
+  2026-12-13)*
 
 T1 (maquettes) et T3 (modèle de la piste) sont un travail de conception et de modèles,
 T2, T4 et T5 du code de moteur et de jeu : un nouveau sous-agent à chaque changement
@@ -938,3 +943,5 @@ de nature (règle de pilotage).
   dépassé depuis T5), 24 à 26 (modèle de la piste), 27 à 30 (décollage, joué et validé
   dans les faits le 2026-12-13), 39 à 47 (T5, jouée sans remarque). C13 reste « En
   cours » : la clôture se fait avec l'utilisateur.
+- 2026-12-13 — **Terminé** (version 0.17.0). L'utilisateur valide l'ensemble et toutes
+  les décisions encore à confirmer (22 à 30, 39 à 47). Smoke non lancé, à sa demande.
