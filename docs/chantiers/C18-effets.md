@@ -349,3 +349,9 @@ Validées par l'utilisateur le 2026-12-13 (7 et 9 à l'essai, voir ces décision
   (elle suit donc l'avion à 85 %). **À regarder par l'utilisateur** : l'avion vivant
   (le garder ?), les traînées (les garder ?), l'aspect « boules » des bouffées (pas de
   transparence), la densité des lignes de vent.
+- 2026-12-13 — **Pause après T5 passée** : l'utilisateur valide T3 à T5 tels quels :
+  avion vivant et traînées gardés (fin de l'essai des décisions 7 et 9), bouffées
+  gardées sans transparence, densité du vent, lignes de vent le long de la visée,
+  option `--moves=`. Accord aussi pour retirer les particules de la passe des ombres
+  (explosion, pièces, actions) : à faire en T6. Reste : T6.
+
