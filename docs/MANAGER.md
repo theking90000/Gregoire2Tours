@@ -111,9 +111,11 @@ conventions spécifiques, pièges connus tirés des journaux des fiches>
 ## Vérifications (AGENT.md §10, « Quoi lancer, quand »)
 Chaque commit : just test (< 15 s, formatage compris), native-debug sans warning,
 just lint-changed si du C++ a changé. <ciblé selon le chantier : just world-check si
-tronçons, difficulté ou génération ; just smoke avant chaque commit de rendu ;
-just build si coque web>. Avant de cocher une tâche : just check <kinds : world,
-render, web> ; jamais de tâche cochée sans. Ne pas relancer le lourd à chaque
+tronçons, difficulté ou génération ; just compile web-webgl2 si shaders ; just build si
+coque web>. Avant de cocher une tâche : just check <kinds : world, web> ; jamais de
+tâche cochée sans. Jamais de just smoke, just check render/all, just dev ni just web :
+l'utilisateur joue lui-même (AGENT.md §10) ; le smoke est lancé par le chef de projet,
+avec l'accord de l'utilisateur, avant la clôture d'un chantier de rendu. Ne pas relancer le lourd à chaque
 commit. Un commit par tâche au moins,
 message anglais à l'impératif terminé par la ligne d'attribution Co-Authored-By
 demandée par le harnais. Jamais de nouvelle branche. En local : jamais de push.
