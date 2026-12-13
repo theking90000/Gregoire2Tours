@@ -162,6 +162,21 @@ Validées par l'utilisateur le 2026-12-13 (7 et 9 à l'essai, voir ces décision
   d'environ `tremor_frequency` 8 Hz (`view::tremor_angles(trauma, time, settings)`,
   `RunnerCamera::trauma()`). Pics : heurt compté ≈ 3°, bord/côté ≈ 6°, crash 10° ;
   durée ≈ 0,4 / 0,6 / 0,7 s. La translation du rig (`shake_speed`) est gardée.
+- **Avion vivant** (T3, décision 7, à l'essai ; `plane_attitude.hpp`) :
+  `PlaneLifeSettings` (dans `PlaneAttitudeSettings::life`) : **`amount`** (1 ; **0
+  l'éteint**), houles `bank` ±1°, `pitch` ±0,75°, `lift` ±0,3 m (moitié de la décision
+  7), plus lente de `period` 3,1 s ; vibration à la vitesse maximale `shiver_bank`
+  0,25°, `shiver_lift` 4 cm, `shiver_frequency` 9 Hz (rien à la vitesse de départ) ;
+  `quiet_speed` 20 m/s (au-delà, en travers ou en hauteur, tout se calme d'un coup) et
+  `settle` (demi-vie du retour, 0,25 s) ; `fade_in` 1 s après le décollage. Fonction
+  pure `plane_life(time, speed_factor, calm, settings)` → `PlaneLife {bank, pitch,
+  lift}` (deux sinus non multiples par mouvement, comme `tremor_angles`) ;
+  `PlaneAttitude::live(time, speed_factor)` après `update` (le calme suit la vitesse en
+  travers et verticale vue par `update`), `life()` ; `rotation()` l'inclut, la hauteur
+  `life().lift` est ajoutée par `SceneView` au centre dessiné (vol seulement : ni
+  décollage, ni capture, ni caméra, qui ne suit pas la houle). Temps : le temps joué
+  (pause respectée). Test : un vol nourri à l'attitude vivante reste identique au bit
+  près à un vol seul.
 - **Option `--window=<l>x<h>`** (natif, points) : captures en portrait
   (`G2T_SAFE_AREA=iphone --window=390x844`).
 
@@ -179,7 +194,7 @@ Validées par l'utilisateur le 2026-12-13 (7 et 9 à l'essai, voir ces décision
   en portrait ; la capture par les jets est inchangée)*
 - **⏸ Pause : validation par l'utilisateur** (il joue et crashe : `just dev`,
   `just web`)
-- [ ] T3 — **Avion vivant** (décision 7). *(critère : l'avion bouge en vol droit ;
+- [x] T3 — **Avion vivant** (décision 7). *(critère : l'avion bouge en vol droit ;
   la position de simulation est identique, prouvée par un test ; mouvements atténués
   pendant les manœuvres)*
 - [ ] T4 — **Sensation de vitesse** : lignes de vent (décision 8), réglage de

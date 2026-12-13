@@ -422,6 +422,9 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
     const f32     dt        = animation_step(play_time, context.takeoff);
 
     attitude_.update(velocity, flight.edge_bumps, flight.last_bump, dt);
+    // Alive in flight (C18, decision 7): on the time played, frozen by a
+    // pause; none during the take-off (no time played yet).
+    attitude_.live(static_cast<f32>(play_time), speed_factor);
     follow_bumps(flight, context);
 
     // Caught by the jets (C10, decision 3): the plane glides on, slowing
@@ -530,6 +533,9 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
             const f32 keep = 1.0f - taken.level;
             rotation = flight_rotation(attitude_.bank() * keep, attitude_.pitch() + taken.pitch,
                                        attitude_.yaw() * keep);
+        } else {
+            // Alive (C18): its swell up and down, the view's only.
+            centre.y += static_cast<f64>(attitude_.life().lift);
         }
         // The model's origin is at its base: place it so that the plane
         // turns around its centre, where the simulation puts it.
