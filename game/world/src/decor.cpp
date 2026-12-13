@@ -59,11 +59,18 @@ usize decor_block(const World& world, i64 block, const DecorSettings& settings,
     const f64         start = static_cast<f64>(block) * settings.block_length;
     const f64         z     = start + (0.5 * settings.block_length);
     Random            random(mix64(world.seed() ^ kDecorSalt, static_cast<u64>(block)));
-    usize             count = 0;
-    const auto        put   = [&](AssetId model, u32 variants, f64 x, f64 at, u32 turn) {
+    const Runway      runway = world.runway();
+    usize             count  = 0;
+    // Draws first, then leaves out a tower in the runway's clearing (C13
+    // T3): the other towers stay where they were.
+    const auto put = [&](AssetId model, u32 variants, f64 x, f64 at, u32 turn) {
+        const u32 variant = random.below(std::max(1u, variants));
+        if (runway.in_clearing({x, base, at}, world.settings().runway)) {
+            return;
+        }
         out[count++] = {
             .model    = model,
-            .variant  = random.below(std::max(1u, variants)),
+            .variant  = variant,
             .position = {x, base, at},
             .turn     = static_cast<sim::QuarterTurn>(turn % 4),
         };

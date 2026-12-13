@@ -138,6 +138,12 @@ void SceneView::add_world(const world::World& world, f64 plane_z, Vec3d eye) noe
             eye, piece.stretch, obstacle);
     });
 
+    // The runway each game takes off from (C13 T3): decor, never an
+    // obstacle.
+    if (const world::Runway runway = world.runway(); runway.end >= from && runway.start <= to) {
+        add(models_.find(runway.model), runway.position, Quat{}, eye);
+    }
+
     // The decor (decision 9): never collides, the same for a seed.
     decor_.decor_variants   = static_cast<u32>(models_.variant_count(world::models::kDecor));
     decor_.skyline_variants = static_cast<u32>(models_.variant_count(world::models::kSkyline));

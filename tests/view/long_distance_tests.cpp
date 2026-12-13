@@ -189,7 +189,8 @@ TEST_CASE("long distances: the decor keeps its pattern far from the origin") {
         world.reset(7, start);
         usize count = 0;
         world::for_each_decor_tower(
-            world, start, start + 300.0, decor, [&](const world::DecorTower& tower) {
+            // Past the runway's clearing (C13 T3).
+            world, start + 300.0, start + 600.0, decor, [&](const world::DecorTower& tower) {
                 // Each tower near its block's middle, beside or under the grid.
                 const f64 block = std::floor(tower.position.z / decor.block_length);
                 const f64 along = tower.position.z - (block * decor.block_length);

@@ -10,6 +10,7 @@
 #include <g2t/sim/simulation.hpp>
 #include <g2t/world/coins.hpp>
 #include <g2t/world/difficulty.hpp>
+#include <g2t/world/runway.hpp>
 #include <g2t/world/segment.hpp>
 
 #include <array>
@@ -85,6 +86,8 @@ struct WorldSettings {
     // the seed still picks the models' variants. Scripts (reset_script)
     // are not affected.
     std::optional<SegmentIndex> forced_segment;
+    // The runway before the start, where each game takes off (C13 T3).
+    RunwaySettings runway{};
 
     [[nodiscard]] f32 reaction_time(Reaction reaction) const noexcept {
         return reaction_times.at(static_cast<usize>(reaction));
@@ -305,6 +308,11 @@ public:
     [[nodiscard]] const WorldSettings&       settings() const noexcept { return settings_; }
     [[nodiscard]] const Heights&             heights() const noexcept { return heights_; }
     [[nodiscard]] f64 start_distance() const noexcept { return start_distance_; }
+    // The runway the plane takes off from, just before start_distance()
+    // (C13 T3): a decor piece, never an obstacle.
+    [[nodiscard]] Runway runway() const noexcept {
+        return runway_at(start_distance_, -heights_.cut, settings_.runway);
+    }
     // How far into the game's progression the reset put the plane (C09).
     [[nodiscard]] Seconds start_time() const noexcept { return start_time_; }
     // Where the plane is planned to be after `time` seconds of play since

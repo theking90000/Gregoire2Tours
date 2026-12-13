@@ -943,6 +943,53 @@ TEST_CASE("decor: the same for a seed, never where the world stands, never alloc
     CHECK(count > 200);
 }
 
+TEST_CASE("runway: before the start, alone in its clearing (C13 T3)") {
+    const world::SegmentLibrary library = testing::game_library();
+    world::World                world(library, testing::game_shapes().table, kFlight);
+    world::DecorSettings        decor;
+    decor.decor_variants   = 6;
+    decor.skyline_variants = 3;
+    for (const f64 start : {0.0, 100'000.0}) {
+        CAPTURE(start);
+        world.reset(3, start);
+        const world::Runway          runway = world.runway();
+        const world::RunwaySettings& set    = world.settings().runway;
+        // As the model's measures say (CIMES.runway): under the middle lane,
+        // its base at the cut, the plane waiting 40 m after its start, the
+        // take-off ending at the world's start.
+        CHECK(runway.model == world::kCimesRunway);
+        CHECK(runway.position.x == 0.0);
+        CHECK(runway.position.y == doctest::Approx(-260.0));
+        CHECK(runway.top == doctest::Approx(-100.0));
+        CHECK(runway.end - runway.start == doctest::Approx(180.0));
+        CHECK(runway.position.z == doctest::Approx(0.5 * (runway.start + runway.end)));
+        CHECK(runway.wait - runway.start == doctest::Approx(40.0));
+        CHECK(start - runway.wait == doctest::Approx(static_cast<f64>(set.run)));
+        CHECK(runway.end < start); // the climb ends past the runway
+
+        // No decor tower in the clearing, under the lanes or beside them;
+        // some just outside it.
+        usize near = 0;
+        world::for_each_decor_tower(
+            world, runway.start - 600.0, runway.end + 600.0, decor,
+            [&](const world::DecorTower& tower) {
+                const bool along = tower.position.z > runway.start - set.clearing &&
+                                   tower.position.z < runway.end + set.clearing;
+                CHECK_FALSE((along && std::abs(tower.position.x) < set.clearing_across));
+                near += along ? 0 : 1;
+            });
+        CHECK(near > 0);
+
+        // Nothing of the world in the way: the first obstacle comes after
+        // the calm start, far past the climb's end.
+        world.for_each_block([&](const world::Block& block) {
+            for (const world::Piece& piece : block.placed()) {
+                CHECK(piece.position.z > start + 300.0);
+            }
+        });
+    }
+}
+
 TEST_CASE("world: a forced segment, again and again (C19, --segment=)") {
     const world::SegmentLibrary library = motifs();
     const auto&                 shapes  = testing::game_shapes().table;
