@@ -181,11 +181,19 @@ struct MenuStyle {
         f32 gap   = 0.0f;
         u32 color = 0;
     };
+    struct NewsText {
+        f32 body        = 0.0f;
+        f32 heading     = 0.0f;
+        f32 date        = 0.0f;
+        f32 line_height = 0.0f;
+        f32 heading_gap = 0.0f;
+    };
     struct News {
-        u32    upcoming = 0;
-        Bullet bullet{};
-        f32    item_gap = 0.0f;
-        f32    width    = 0.0f;
+        u32      upcoming = 0;
+        NewsText text{};
+        Bullet   bullet{};
+        f32      item_gap = 0.0f;
+        f32      width    = 0.0f;
     };
     struct Transition {
         Timing enter{};
@@ -286,7 +294,8 @@ inline constexpr MenuStyle kMenuStyle{
     .credits = {.fade = 24.0f},
     .news = {
         .upcoming = 0x9BE8FF,
-        .bullet = {.size = 7.0f, .gap = 10.0f, .color = 0xFFE45C},
+        .text = {.body = 16.0f, .heading = 20.0f, .date = 14.0f, .line_height = 1.4f, .heading_gap = 12.0f},
+        .bullet = {.size = 6.0f, .gap = 8.0f, .color = 0xFFE45C},
         .item_gap = 6.0f,
         .width = 340.0f,
     },

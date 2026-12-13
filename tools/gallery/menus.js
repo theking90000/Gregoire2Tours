@@ -561,18 +561,19 @@ export function drawNews(kit, version, lines, scroll, look = SHOWN, held = null)
   const rows = [];
   for (const [kind, text, date, upcoming] of lines) {
     const heading = kind === "section" || kind === "version";
-    const s = (heading ? M.heading.size : M.body.size) * scale;
+    const s = (heading ? N.text.heading : N.text.body) * scale;
     const color = kind === "section" && upcoming ? N.upcoming : heading ? M.heading.color : upcoming && kind === "item" ? M.label.color : S.text.color;
     const x = kind === "item" ? indent : 0;
     wrapText(kit, text, s, inner - x).forEach((part, i) =>
-      rows.push([part, s, color, x, kind === "item" && i === 0, i === 0 ? (heading && rows.length ? M.heading.gap * scale : kind === "item" ? N.itemGap * scale : 0) : 0]));
-    if (kind === "version" && date) rows.push([date, M.label.size * scale, M.label.color, 0, false, 0]);
+      rows.push([part, s, color, x, kind === "item" && i === 0, i === 0 ? (heading && rows.length ? N.text.headingGap * scale : kind === "item" ? N.itemGap * scale : 0) : 0]));
+    if (kind === "version" && date) rows.push([date, N.text.date * scale, M.label.color, 0, false, 0]);
   }
-  const heights = rows.map(([, s, , , , gap]) => s * M.body.lineHeight + gap);
+  const heights = rows.map(([, s, , , , gap]) => s * N.text.lineHeight + gap);
   const total = heights.reduce((x, y) => x + y, 0);
   const top = versionCy + M.label.size * scale * 1.2;
   const bottomLimit = kit.wide ? area.bottom - m : area.bottom - m - hang - size - 16 * scale;
-  const listH = Math.max(0, Math.min(total, bottomLimit - top - 2 * pad));
+  // At most 560 points high (NewsTuning::max_list): the lines in sight fit the batch.
+  const listH = Math.max(0, Math.min(total, bottomLimit - top - 2 * pad, 560 * scale));
   const range = Math.max(0, total - listH);
   scroll = Math.min(range, Math.max(0, scroll));
   const px = cx - panelW / 2, py = top + look.dy;
@@ -580,7 +581,7 @@ export function drawNews(kit, version, lines, scroll, look = SHOWN, held = null)
   const fade = M.credits.fade * scale, listTop = py + pad, listBottom = listTop + listH;
   let y = listTop - scroll;
   rows.forEach(([text, s, color, x, dot, gap], i) => {
-    const cy = y + gap + (s * M.body.lineHeight) / 2;
+    const cy = y + gap + (s * N.text.lineHeight) / 2;
     y += heights[i];
     if (cy < listTop - s || cy > listBottom + s) return; // only the rows in sight
     const shown = clamp01((cy - listTop) / Math.max(Math.min(fade, scroll), 1e-3)) *

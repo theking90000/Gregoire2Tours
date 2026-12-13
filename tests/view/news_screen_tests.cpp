@@ -64,12 +64,17 @@ TEST_CASE("news screen: the title, the version, the panel and « Retour », in t
 
 TEST_CASE("news screen: only the lines in sight are drawn, wherever it is scrolled") {
     const ui::Screen tablet = testing::phone({1024.0f, 1366.0f}, {.top = 24.0f, .bottom = 20.0f});
+    // The biggest scale (1.6), portrait and landscape.
+    const ui::Screen big           = testing::phone({1400.0f, 2400.0f}, {});
+    const ui::Screen big_landscape = testing::phone({2400.0f, 1400.0f}, {});
     for (const ui::Screen& screen : {
              testing::portrait,
              testing::landscape,
              testing::small_phone,
              testing::desktop,
              tablet,
+             big,
+             big_landscape,
          }) {
         auto  news = shown(screen, 1.0f);
         usize most = 0;
@@ -83,8 +88,9 @@ TEST_CASE("news screen: only the lines in sight are drawn, wherever it is scroll
             CHECK(news->batch().dropped() == 0);
             most = std::max(most, news->batch().quads().size());
         }
-        // Room left in the frame's batch for the title leaving (≈ 125).
-        CHECK(most < 700);
+        // Room left in the frame's batch for the title leaving (≈ 125): at
+        // most ≈ 490 quads, on a tall screen at scale 1.6 (the list's cap).
+        CHECK(most < 560);
         wait(*news, screen, 1.0f);
         CHECK(news->scroll() == doctest::Approx(news->range()));
         CHECK(news->batch().dropped() == 0);

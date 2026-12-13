@@ -304,8 +304,14 @@ slop », et départ rapide où l'avion décolle vraiment.
     titre qui part (au plus ≈ 410 quads sur une tablette). Couleurs : sections et
     versions en jaune titre, « À venir » en bleu clair (`news.upcoming`), date en
     libellé, puces jaunes rondes, éléments « À venir » en couleur de libellé.
-    Nouveaux nombres de charte dans `MENU_STYLE.news` (largeur 340, puces 7 + 10,
-    écart 6).
+    Nouveaux nombres de charte dans `MENU_STYLE.news` (largeur 340, écart 6).
+    **Texte plus petit, à ses propres tailles** (demande de l'utilisateur, 2026-12-13,
+    qui passe outre le conseil du guide « pas sous ~18 » pour cet écran seulement) :
+    lignes 16, versions et sections 20, dates 14, interligne 1,4, 12 au-dessus d'un
+    titre, puces 6 + 8 (`MENU_STYLE.news.text`, `bullet`) ; les crédits et les autres
+    écrans gardent `body`, `heading`, `label`. La liste s'arrête à 560 points de
+    haut (`NewsTuning::max_list`) : au plus ≈ 490 quads visibles (grand écran haut à
+    l'échelle 1,6), ≈ 620 avec le titre qui part.
 45. **Version cachée sans tag** : sans git (ou sans tag `v0.N.P`), la ligne
     « Version … » n'est pas affichée. Le fichier est demandé comme
     `../CHANGELOG.md` relatif aux assets (natif : la racine du dépôt ; web :
@@ -627,7 +633,8 @@ rejouer / menu ; touches de la décision 10.
   tampon à part, les vues survivent au déplacement) ; `view::NewsScreen(font,
   version)` : `set_changelog` (réserve les rangées une fois), `feed` (molette
   `EventType::Scroll`, glissé et lancer sur le panneau, « Retour » → `Back`),
-  `update`, `build` (repli `ui::wrap` quand la largeur change, seules les rangées
+  `update`, `build` (repli `ui::wrap` quand la largeur change, aux tailles de
+  `kMenuStyle.news.text`, liste bornée à `NewsTuning::max_list`, seules les rangées
   visibles dessinées, bords effacés), `rows()`, `range()`, `scroll()`, `layout()`.
   Tests : `tests/view/changelog_tests.cpp` (dont le vrai `CHANGELOG.md` et toutes
   ses lettres dans l'atlas de Titan One), `tests/view/news_screen_tests.cpp`.
@@ -909,3 +916,8 @@ de nature (règle de pilotage).
   `just dev` et `just web`. Reste pour T6 : réglages avec l'utilisateur (durées,
   molette, couleurs des nouveautés), `docs/GUIDE-INTERFACE.md` (écrans, transitions,
   ajouter un écran).
+- 2026-12-13 — **Texte des nouveautés plus petit** (demande de l'utilisateur) : tailles
+  propres à l'écran (`MENU_STYLE.news.text` : 16, 20, 14 ; interligne 1,4 ; puces 6 + 8),
+  maquette `?screen=news` à jour. Plus de lignes visibles à la fois : liste bornée à
+  560 points de haut, sinon un écran haut à l'échelle 1,6 en dessinait ≈ 940 quads
+  (plus le titre qui part, au-delà de 1024). Au pire ≈ 490 quads, ≈ 620 avec le titre.

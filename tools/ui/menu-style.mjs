@@ -125,7 +125,11 @@ export const MENU_STYLE = {
   // nor shadow (one quad a letter: the batch holds 1024).
   news: {
     upcoming: "#9BE8FF", // « À venir »'s heading (the logo's « 2 »)
-    bullet: { size: 7, gap: 10, color: "#FFE45C" }, // a dot before each line, then its text
+    // Its own sizes, smaller than the credits' (asked by the user, 2026-12-13:
+    // under the guide's ~18 for this screen only): lines, versions, dates;
+    // the line height a little looser to stay airy; gap above a heading.
+    text: { body: 16, heading: 20, date: 14, lineHeight: 1.4, headingGap: 12 },
+    bullet: { size: 6, gap: 8, color: "#FFE45C" }, // a dot before each line, then its text
     itemGap: 6, // between two lines of a list
     width: 340, // the panel, wider than the credits' (long lines)
   },

@@ -127,7 +127,7 @@ void NewsScreen::add_rows(std::string_view text, f32 size, u32 color, f32 indent
             .size   = size,
             .color  = color,
             .indent = indent,
-            .height = (size * kStyle.body.line_height) + (i == 0 ? gap : 0.0f),
+            .height = (size * kStyle.news.text.line_height) + (i == 0 ? gap : 0.0f),
             .bullet = bullet && i == 0,
         };
         rows_.push_back(row);
@@ -147,10 +147,10 @@ void NewsScreen::wrap(f32 width, f32 scale) noexcept {
         return;
     }
     const MenuStyle::News& news    = kStyle.news;
-    const f32              heading = kStyle.heading.size * scale;
-    const f32              label   = kStyle.label.size * scale;
-    const f32              body    = kStyle.body.size * scale;
-    const f32              above   = kStyle.heading.gap * scale;
+    const f32              heading = news.text.heading * scale;
+    const f32              label   = news.text.date * scale;
+    const f32              body    = news.text.body * scale;
+    const f32              above   = news.text.heading_gap * scale;
     const f32              item    = news.item_gap * scale;
     const f32              indent  = (news.bullet.size + news.bullet.gap) * scale;
     bool                   first   = true;
@@ -200,7 +200,8 @@ NewsLayout NewsScreen::layout_on(const ui::Screen& screen) const noexcept {
     const f32 bottom = wide ? area.max.y - margin
                             : area.max.y - margin - hang - size - (tuning_.button_below * scale);
     const f32 pad    = kStyle.panel.padding * scale;
-    const f32 list   = std::max(0.0f, std::min(total_, bottom - top - (2.0f * pad)));
+    const f32 room   = std::min(bottom - top - (2.0f * pad), tuning_.max_list * scale);
+    const f32 list   = std::max(0.0f, std::min(total_, room));
     layout.panel     = {
         .min = {cx - (width * 0.5f), top},
         .max = {cx + (width * 0.5f), top + list + (2.0f * pad)},
@@ -283,7 +284,7 @@ void NewsScreen::draw_list(f32 dy, f32 alpha) noexcept {
 
     f32 y = list.min.y - shown_;
     for (const Row& row : rows_) {
-        const f32 line = row.size * kStyle.body.line_height;
+        const f32 line = row.size * kStyle.news.text.line_height;
         const f32 cy   = y + row.height - (line * 0.5f);
         y += row.height;
         if (cy < list.min.y) {

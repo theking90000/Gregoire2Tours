@@ -30,6 +30,9 @@ struct NewsTuning {
     f32 title_line   = 0.55f;
     f32 panel_below  = 0.75f;
     f32 button_below = 16.0f; // upright, « Retour » under the panel
+    // The list's height at most (points of the charter): on a tall screen
+    // the panel stops there, so that the lines in sight fit the batch.
+    f32 max_list = 560.0f;
     // Scrolling: points a wheel's notch moves the list; how long a flung
     // list keeps the finger's speed going (s); how fast the shown list
     // catches up (half-life, s).
