@@ -225,6 +225,14 @@ void SceneView::add_unshadowed(ModelRef model, Vec3 position, Quat rotation, f32
               {.position = position, .rotation = rotation, .scale = scale, .stretch = stretch});
 }
 
+void SceneView::add_particle(ModelRef model, Vec3d position, Quat rotation, Vec3d eye,
+                             f32 size) noexcept {
+    if (model.mesh < emphasized_.size()) {
+        emphasized_.at(model.mesh) = true;
+    }
+    add_unshadowed(model, relative_to(position, eye), rotation, size);
+}
+
 void SceneView::add_streak(Vec3d from, Vec3d to, f32 thickness, Vec3d eye) noexcept {
     const Vec3 start = relative_to(from, eye);
     const Vec3 way   = relative_to(to, eye) - start;
@@ -352,8 +360,8 @@ void SceneView::add_coins(const world::World& world, Vec3d plane, f32 speed, Sec
         const u64 seed      = (taking.coin.block << 16u) ^ static_cast<u64>(taking.coin.index);
         particles_.burst(sparks, seed, static_cast<f32>(since),
                          [&](ModelRef mesh, const anim::Spark& spark) {
-                             add(mesh, at + to_vec3d(spark.offset), rotation_at(coin->centre.z),
-                                 eye, 1.0f, true, spark.size);
+                             add_particle(mesh, at + to_vec3d(spark.offset),
+                                          rotation_at(coin->centre.z), eye, spark.size);
                          });
     });
 }
@@ -491,7 +499,7 @@ void SceneView::add_explosion(Vec3d centre, Seconds since, u64 seed, Vec3d eye) 
     for (usize i = 0; i < explosion_.size(); ++i) {
         particles_.burst(
             explosion_.at(i), mix64(seed, i), time, [&](ModelRef mesh, const anim::Spark& spark) {
-                add(mesh, centre + to_vec3d(spark.offset), spark.spin, eye, 1.0f, true, spark.size);
+                add_particle(mesh, centre + to_vec3d(spark.offset), spark.spin, eye, spark.size);
             });
     }
 }

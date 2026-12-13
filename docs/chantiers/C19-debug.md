@@ -145,6 +145,7 @@ Choix faits pendant le chantier :
 | `--bump-at=3,6` | `?bump_at=3,6` | un heurt à 3 et 6 s de vol de chaque partie, sans rien toucher (C10 : les jets de chasse) |
 | `--window=390x844` | — | taille de la fenêtre en points (C18 : captures en portrait, avec `G2T_SAFE_AREA=iphone`) |
 | `--crash-at=3` | `?crash_at=3` | un crash à 3 s de vol de chaque partie, sans rien toucher, même avec `--invincible` (C18 : l'explosion) |
+| `--moves=left@2,up@3.5` | — | gestes `left`, `right`, `up`, `down` aux secondes de vol données (depuis le décollage, même avec `--start-time=`), dans l'ordre, 16 au plus (C18 : captures et mesures des effets d'action) |
 
 Touches (avec `--debug`, ordinateur) : `F` pause / reprise, `N` image suivante en pause,
 `[` / `]` plus lent / plus rapide (`^` / `$` sur AZERTY), `C` boîtes de collision, `L`

@@ -115,7 +115,8 @@ Validées par l'utilisateur le 2026-12-13 (7 et 9 à l'essai, voir ces décision
   effects, draw(ModelRef, origin, Spark))` pour les événements sans instant à relire
   (T5 : heurts, bouffées) ; `begin()` / `finish()` encadrent l'image. Les copies vont
   dans le `gfx::DrawList` de la scène : un lot (un appel) par aspect visible.
-  `SceneView` en a un (`particles_`) ; les étincelles des pièces y passent.
+  `SceneView` en a un (`particles_`) ; les étincelles des pièces y passent. `stats()`
+  n'est pas au journal ni au compteur (lu par une mesure ponctuelle, voir T6).
 - **Crash de debug** (T1) : `rules::Game::crash_now()` (comme `bump_now`, C10 : au pas
   suivant s'il vole, même invincible ; `Ending::Crash`) ; option `--crash-at=<s>`
   (secondes de vol de chaque partie), `?crash_at=<s>` sur le web (soulignés, comme
@@ -140,7 +141,8 @@ Validées par l'utilisateur le 2026-12-13 (7 et 9 à l'essai, voir ces décision
   règles), graine tirée de la distance du crash (même crash, même explosion) ;
   `SceneView::flash()` donne l'opacité de l'éclair, que l'app passe à
   `app::Interface::build(…, flash)` (voile blanc chaud `view::flash_veil` sous tout
-  le reste de l'interface) ; `SceneView::particle_stats()`. `CrashSettings` (plongée
+  le reste de l'interface) ; `SceneView::particle_stats()` ; chaque particule passe par
+  `SceneView::add_particle` (T6 : liseré complet, sans ombre). `CrashSettings` (plongée
   de C06) est retiré. Maillages faits dans la vue (`game/view/src/particle_meshes.hpp`,
   privé) : `upload_spark` (celle de C11, déplacée, mêmes octets), `upload_ball`
   (icosaèdre de 1 m), `upload_shard` (plaque pliée d'1 m) ; une couleur = un maillage :
@@ -226,6 +228,21 @@ Validées par l'utilisateur le 2026-12-13 (7 et 9 à l'essai, voir ces décision
   de la secousse, inchangée) émettent dans l'anneau de `Particles` (`emit`, temps
   joué), `draw_emitted` les dessine sans ombre (`add_unshadowed`). Une nouvelle partie
   vide l'anneau et les traînées.
+- **Ombres** (T6, accord de l'utilisateur le 2026-12-13) : **aucun effet ne projette
+  d'ombre**. `SceneView::add` met une copie dans la liste de rendu **et** dans
+  `casters_` (la passe des ombres) : l'avion, les jets, le monde, les pièces
+  elles-mêmes. Les effets passent par la liste seule : `add_particle` (étincelles des
+  pièces, explosion : liseré complet comme avant), `add_unshadowed` (bouffées et
+  étincelles des actions, lignes de vent), `add_streak` (traînées). Un nouvel effet
+  (C25) fait de même.
+- **Budget mesuré** (T6, natif, 2560 × 1440, ombres 2048, seed 1 ; relevé au pire sur
+  des fenêtres de 5 s) : vol chargé (`--start-time=150 --invincible`, 16 gestes en
+  11 s) 40 appels de dessin dont 18 d'ombres avant, 39 dont 18 après (les étincelles
+  des pièces ne coûtaient qu'un appel) ; explosion (`--crash-at=6`) **50 → 41** appels
+  (ombres 24 → 16 ; copies dans la passe des ombres ≈ 300 → ≈ 200) ; particules au
+  pire 48 en vol (pièces et actions), 114 pendant l'explosion (budget 384, rien de
+  refusé) ; 60 images/s, aucune alerte de budget (64 appels). Mesure sur téléphone :
+  voir le journal (T6).
 - **Option `--moves=<geste>@<s>,…`** (natif seulement, T5 : captures des actions) :
   `left`, `right`, `up`, `down` aux secondes de vol données, dans l'ordre, 16 au plus
   (`--moves=left@2,up@4,down@7` ; décollage 1,2 s : `--after=3.3` montre le changement
@@ -257,7 +274,7 @@ Validées par l'utilisateur le 2026-12-13 (7 et 9 à l'essai, voir ces décision
   saut et à la retombée, effet du baissé, étincelles et secousse aux heurts (bord et
   côté d'obstacle). *(critère : captures de chaque action)*
 - **⏸ Pause : validation par l'utilisateur** (il joue)
-- [ ] T6 — **Réglages et finitions** demandés par l'utilisateur ; budget mesuré
+- [x] T6 — **Réglages et finitions** demandés par l'utilisateur ; budget mesuré
   (`--perf`), `docs/` et tableau « Réutiliser avant d'écrire » de `AGENT.md` à jour.
   *(critère : `just check web` vert, aucune alerte de budget dans le journal)*
 
@@ -354,4 +371,36 @@ Validées par l'utilisateur le 2026-12-13 (7 et 9 à l'essai, voir ces décision
   gardées sans transparence, densité du vent, lignes de vent le long de la visée,
   option `--moves=`. Accord aussi pour retirer les particules de la passe des ombres
   (explosion, pièces, actions) : à faire en T6. Reste : T6.
+- 2026-12-13 — T6 fait (agent de chantier). **Particules hors de la passe des ombres**
+  (accord de l'utilisateur) : étincelles des pièces et explosion passent par
+  `SceneView::add_particle` (liste de rendu seule, même liseré) ; bouffées, étincelles
+  des actions, lignes de vent et traînées n'y étaient déjà pas (vérifié) ; avion, jets,
+  monde et pièces gardent leurs ombres. Pas de test (la `SceneView` demande un GPU) :
+  mesuré, avec un relevé provisoire non commité (appels principaux et d'ombres,
+  copies dans la passe des ombres, particules, au pire sur 5 s). **Mesures natives**
+  (2560 × 1440, ombres 2048, seed 1) : vol chargé à pleine vitesse 40 appels (18
+  d'ombres) avant, 39 (18) après ; explosion 50 (24) avant, **41 (16) après** ;
+  particules au pire 48 en vol, 114 à l'explosion (budget 384, aucune refusée) ;
+  60 images/s, aucune alerte de budget. Interfaces, `AGENT.md`, C19 et
+  `GUIDE-BIOMES.md` à jour. **Reste** : mesure sur téléphone par l'utilisateur
+  (ci-dessous), smoke par le chef de projet (rendu touché), clôture. **Piège** :
+  `--moves=` compte le temps de vol depuis le décollage, même avec `--start-time=`.
 
+### Mesure sur téléphone (à faire par l'utilisateur)
+
+1. Sur le Mac : `just web`, puis noter l'adresse « Network » que Vite affiche (par
+   exemple `http://192.168.1.20:5173/greg/`). Téléphone sur le même Wi-Fi.
+2. **Vol chargé** : ouvrir `<adresse>?perf=1&start_time=150&invincible`, jouer une
+   bonne minute à pleine vitesse en enchaînant les gestes (couloirs, sauts, baissés,
+   frotter les bords pour les étincelles, prendre des pièces).
+3. **Explosion** : ouvrir `<adresse>?perf=1&crash_at=3` ; chaque partie explose 3 s
+   après le décollage ; relancer trois ou quatre parties, lire juste après chaque
+   explosion (la pire image couvre les 5 dernières secondes).
+4. **Lire** le compteur en haut à gauche : `60 fps  worst 18.3 ms` puis
+   `39 draws  …k tris`. Un tap à trois doigts le cache ou le réaffiche.
+5. **Seuils acceptables** : `fps` à 60 (58 au moins, en continu) ; `worst` sous
+   34 ms (il passe en jaune au-delà : une image sautée), idéalement sous 25 ms, sans
+   jaune répété pendant l'explosion ; `draws` sous 64 (budget), attendu autour de 40
+   au pire (moins si le téléphone a des ombres plus petites ou aucune).
+6. **Rapporter** : modèle du téléphone et navigateur, puis pour chaque cas le plus
+   bas `fps` vu, le plus haut `worst` et le plus haut `draws`.

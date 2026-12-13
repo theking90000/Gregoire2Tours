@@ -180,6 +180,7 @@ valeur.
 | Le décor scintille / brille trop sur les bords | `rim.scenery` | ↓ | 0 à 1 | façades vues de biais |
 | Le monde ne « plonge » pas assez / trop au loin | `curvature.down`, `curvature.start` | ↑ `down` plonge plus ; ↑ `start` garde le près droit plus loin | 0 à 1000 ; 0 à 2000 m | **temps pour voir venir un obstacle** (ci-dessous) |
 | Couleur d'un obstacle perdue dans une ambiance | un rôle de la palette (§5), pas l'ambiance | nouveau rôle plus profond | — | l'obstacle dans chaque ambiance |
+| Effets (explosion, bouffées, vent, étincelles) ternes ou criards dans une ambiance | rien dans l'ambiance : leurs couleurs et lueurs sont dans la vue (`ExplosionLook`, `ActionLook`, `WindLinesSettings`, fiche C18) ; ils prennent la lumière et le liseré, sans ombre | — | — | `--crash-at=3`, `--moves=left@2,up@3` |
 | Le fond de la page web jure avec le jeu | rien : il suit le ciel de l'ambiance (`platform::set_page_color`) | — | — | `just web` |
 
 **La courbure et les obstacles** : plonger fait descendre les obstacles lointains du

@@ -189,6 +189,10 @@ private:
     // the actions' bursts); `position` relative to the eye.
     void add_unshadowed(ModelRef model, Vec3 position, Quat rotation, f32 scale,
                         f32 stretch = 1.0f) noexcept;
+    // A particle of a coin's sparks or the explosion (C18): full rim light,
+    // casting no shadow (T6: tiny, short-lived, they spared the shadow pass
+    // a draw call per look in view).
+    void add_particle(ModelRef model, Vec3d position, Quat rotation, Vec3d eye, f32 size) noexcept;
     // A streak from `from` to `to`, `thickness` across (C18: trails).
     void              add_streak(Vec3d from, Vec3d to, f32 thickness, Vec3d eye) noexcept;
     void              make_explosion();
