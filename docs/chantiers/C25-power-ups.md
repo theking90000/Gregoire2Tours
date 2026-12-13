@@ -136,34 +136,33 @@ Validées par l'utilisateur le 2026-12-13.
     clair, étoile claire en relief. Couleurs tenues loin de l'or des pièces, du corail
     et de l'ambre des obstacles et du cyan des flèches d'esquive. (Première version,
     remplacée : plaques plates découpées, 50 à 132 triangles.)
-14. **La postcombustion attend T5** (T2, 2026-12-13) : elle est dans toutes les tables
+14. **La postcombustion attend T5** (T2, 2026-12-13, **validée par l'utilisateur le 2026-12-13**) : elle est dans toutes les tables
     (`PowerUp`, durées, couleurs, modèle), mais le monde ne la tire pas : la liste des
     bonus tirés est une donnée (`powerUps.kinds` de `difficulty.json`) ; T5 n'aura qu'à
     l'y ajouter. `--bonus=afterburner` est refusé d'ici là (sans effet, elle tromperait
     l'essai).
-15. **Fréquence en deux valeurs** (T2, 2026-12-13) : `first` est le moment à partir
+15. **Fréquence en deux valeurs** (T2, 2026-12-13, **validée par l'utilisateur le 2026-12-13**) : `first` est le moment à partir
     duquel le premier emplacement est allumé, `gap` l'écart tiré avant le suivant ; s'y
     ajoute l'attente du prochain emplacement écrit. Pour un premier bonus vers 20 s et
     un toutes les 30 à 45 s (décision 3), les données disent `first` 8 s et `gap` 22 à
     34 s (mesuré : 19 s, puis 39 s en moyenne). À régler en jouant (T6).
-16. **Le ×2 compte mètre par mètre** (T3, 2026-12-13, **à confirmer par
-    l'utilisateur**) : le score cumule les points de chaque mètre au multiplicateur du
+16. **Le ×2 compte mètre par mètre** (T3, 2026-12-13, **validée par l'utilisateur le 2026-12-13**) : le score cumule les points de chaque mètre au multiplicateur du
     moment ; les mètres volés avant le ×2 gardent leur valeur, ceux volés pendant
     restent doublés après. Les pièces ne sont pas doublées.
-17. **Bouclier** (T3, 2026-12-13, **à confirmer par l'utilisateur**) : il absorbe le
+17. **Bouclier** (T3, 2026-12-13, **validée par l'utilisateur le 2026-12-13**) : il absorbe le
     premier heurt (côté, mur) ou choc de face (obstacle, mât) et casse ; l'avion
     traverse ce qu'il a touché et reste intouchable 1 s (le temps de sortir de
     l'obstacle). Le crash de debug (`--crash-at`) passe à travers.
-18. **Aimant** (T3, 2026-12-13, **à confirmer par l'utilisateur**) : un volume de
+18. **Aimant** (T3, 2026-12-13, **validée par l'utilisateur le 2026-12-13**) : un volume de
     ±110 m en x (les trois couloirs depuis n'importe lequel), jusqu'à 52 m au-dessus
     (les pièces d'un toit vues du sol) et 90 m devant. Toutes les pièces qu'il prend en
     plus du ramassage normal volent vers l'avion en 0,25 s.
-19. **Super-saut** (T3, 2026-12-13, **à confirmer par l'utilisateur**) : hauteur
+19. **Super-saut** (T3, 2026-12-13, **validée par l'utilisateur le 2026-12-13**) : hauteur
     ×1,6, temps en l'air ×1,25 (assez pour monter sur un toit depuis le sol). Il ne
     change qu'au sol : un saut garde la gravité de son décollage, même si le bonus
     finit en l'air.
 20. **Jauges du HUD : une horloge** (T4, revu le 2026-12-13 après le retour de
-    l'utilisateur, « pas de petits tirets » ; **à confirmer par l'utilisateur**) : la
+    l'utilisateur, « pas de petits tirets » ; **validée par l'utilisateur le 2026-12-13**) : la
     pastille ronde (44 points) est un disque plein qui se vide comme une horloge ou un
     camembert. La part restante, un secteur proportionnel au temps qui reste, garde
     les couleurs du modèle ; la part écoulée, bleu nuit à 55 %, grandit dans le sens
@@ -176,8 +175,7 @@ Validées par l'utilisateur le 2026-12-13.
     (`QuadKind::Pie` dans `ui.glsl`). Pour la capture, `--bonus=` prend aussi une
     liste (`--bonus=magnet,double,shield`).
 21. **Effet du bouclier : une bulle d'énergie** (T4, revu le 2026-12-13 après le retour
-    de l'utilisateur, « l'anneau autour de l'avion est ultra moche » ; **à confirmer par
-    l'utilisateur**). Le moteur n'avait aucune transparence dans le monde (particules,
+    de l'utilisateur, « l'anneau autour de l'avion est ultra moche » ; **validée par l'utilisateur le 2026-12-13**). Le moteur n'avait aucune transparence dans le monde (particules,
     vent et traînées sont opaques ; seules les lignes de debug mélangent) : d'où un petit
     programme `bubble` dans `shaders/lit.glsl`, un seul dessin par image, sans ombre ni
     brouillard, après le ciel. Un carré face à la caméra, avancé vers elle de son rayon
@@ -195,7 +193,7 @@ Validées par l'utilisateur le 2026-12-13.
     caméra (énormes au premier plan). Retenue : bord bleu, rayon 28 m, éclats en étoile.
 22. **Un choc pardonné est un heurt léger** (ajout demandé par l'utilisateur le
     2026-12-13, hors périmètre initial, touche une règle de C06 : sa décision 31 ;
-    **à confirmer par l'utilisateur**). Un contact de face tenu moins de `grace_time`
+    **validée par l'utilisateur le 2026-12-13**). Un contact de face tenu moins de `grace_time`
     puis évité (« late input ») était entièrement pardonné ; il compte maintenant
     comme un heurt latéral : ralentissement, il compte pour les chasseurs (deux dans
     la fenêtre finissent la partie), secousse du heurt de C18 (celle des heurts sans
@@ -362,7 +360,9 @@ Chaque tâche tient dans une session et laisse le dépôt compilable, testé et 
 - [x] T4 — **Affichage** des quatre : bonus qui tournent, ramassage, pièces qui volent
   vers l'avion, « ×2 », anneau du bouclier (décision 21), jauges du HUD ; option `--bonus`.
   *(critère : visible dans `just dev` ; captures)*
-- ⏸ Pause : validation par l'utilisateur (il joue avec les quatre premiers bonus).
+- ⏸ Pause : validation par l'utilisateur (il joue avec les quatre premiers bonus). **Validé le 2026-12-13**
+  (les quatre bonus, la bulle du bouclier, les jauges en horloge, le heurt léger ;
+  décisions 14 à 22).
 - [ ] T5 — **Postcombustion** : règles (montée, vol seul, invulnérable, jets qui
   décrochent, descente protégée), pièces en altitude, flamme et caméra ; tests.
   *(critère : tests verts ; visible dans `just dev`)*

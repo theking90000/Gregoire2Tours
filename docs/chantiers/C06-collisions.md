@@ -245,7 +245,7 @@ partie et s'applique). Changements demandés pour T5 :
     chasseurs, deux dans la fenêtre de heurts finissent la partie, secousse de C18) ;
     le bouclier de C25 l'absorbe comme un heurt. `forgiven` compte toujours ces
     contacts. Voir la décision 22 de la fiche
-    [C25](C25-power-ups.md). *À confirmer par l'utilisateur.*
+    [C25](C25-power-ups.md). *Validé par l'utilisateur le 2026-12-13.*
 
 ## Conception
 
