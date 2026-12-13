@@ -91,6 +91,7 @@ SceneView::SceneView(const gfx::Device& device, ShadowQuality shadows)
     };
     glow_.at(streak_.mesh) = wind_.glow;
     make_explosion();
+    make_actions();
 }
 
 // The explosion's effects (C18): their settings, and a mesh per look.
@@ -139,6 +140,32 @@ void SceneView::make_explosion() {
     shards.meshes.count       = static_cast<u32>(look.debris.size());
     sparks.meshes.looks.at(0) = spark_;
     sparks.meshes.count       = 1;
+}
+
+// The actions' bursts (C18, T5): the puffs share a mesh of air, the
+// sparks are the coins'.
+void SceneView::make_actions() {
+    const ActionLook& look = action_look_;
+    const ModelRef    puff{
+        .mesh          = upload_ball(meshes_, look.puff_color, "puff"),
+        .bounds        = {.center = {}, .radius = 0.5f},
+        .is_silhouette = false,
+    };
+    glow_.at(puff.mesh) = look.puff_glow;
+    const auto at       = [&](ActionBurst burst) -> ParticleEffect& {
+        return actions_.at(static_cast<usize>(burst));
+    };
+    at(ActionBurst::JumpPuff).burst = look.jump_puff;
+    at(ActionBurst::LandPuff).burst = look.land_puff;
+    at(ActionBurst::DuckPuff).burst = look.duck_puff;
+    at(ActionBurst::Sparks).burst   = look.sparks;
+    for (const ActionBurst burst :
+         {ActionBurst::JumpPuff, ActionBurst::LandPuff, ActionBurst::DuckPuff}) {
+        at(burst).meshes.looks.at(0) = puff;
+        at(burst).meshes.count       = 1;
+    }
+    at(ActionBurst::Sparks).meshes.looks.at(0) = spark_;
+    at(ActionBurst::Sparks).meshes.count       = 1;
 }
 
 void SceneView::set_ambiance(const world::Ambiance& ambiance) noexcept {
@@ -190,6 +217,38 @@ void SceneView::add(ModelRef model, Vec3d position, Quat rotation, Vec3d eye, f3
     if (renderer_.shadow_size() > 0) {
         casters_.add(model.mesh, model.bounds, transform);
     }
+}
+
+void SceneView::add_unshadowed(ModelRef model, Vec3 position, Quat rotation, f32 scale,
+                               f32 stretch) noexcept {
+    list_.add(model.mesh, model.bounds,
+              {.position = position, .rotation = rotation, .scale = scale, .stretch = stretch});
+}
+
+void SceneView::add_streak(Vec3d from, Vec3d to, f32 thickness, Vec3d eye) noexcept {
+    const Vec3 start = relative_to(from, eye);
+    const Vec3 way   = relative_to(to, eye) - start;
+    const f32  along = length(way);
+    if (along < 1e-3f || thickness <= 0.0f) {
+        return;
+    }
+    add_unshadowed(streak_, start + (way * 0.5f), rotation_between({0.0f, 0.0f, 1.0f}, way / along),
+                   thickness, along / thickness);
+}
+
+void SceneView::add_trails(std::optional<Quat> rotation, Vec3d centre, Vec2 velocity, bool in_air,
+                           Seconds time, Vec3d eye) noexcept {
+    if (!rotation) {
+        trails_.clear();
+        return;
+    }
+    const Vec3  tip   = trails_.settings().tip;
+    const Vec3d left  = centre + (*rotation * tip);
+    const Vec3d right = centre + (*rotation * Vec3{-tip.x, tip.y, tip.z});
+    trails_.update(time, left, right, trail_strength(velocity, in_air, trails_.settings()));
+    trails_.draw(time, left, right, [&](Vec3d from, Vec3d to, f32 thickness) {
+        add_streak(from, to, thickness, eye);
+    });
 }
 
 void SceneView::add_world(const world::World& world, f64 plane_z, f64 behind, Vec3d eye) noexcept {
@@ -324,7 +383,8 @@ void SceneView::add_jets(const sim::Simulation& simulation, Seconds time, Vec3d 
     }
 }
 
-void SceneView::follow_bumps(const sim::Flight& flight, const FrameContext& context) noexcept {
+void SceneView::follow_bumps(const sim::Flight& flight, const FrameContext& context, Vec3d plane,
+                             Seconds time) noexcept {
     const BumpCounts counts{
         .edge    = flight.edge_bumps,
         .side    = flight.side_bumps,
@@ -335,19 +395,57 @@ void SceneView::follow_bumps(const sim::Flight& flight, const FrameContext& cont
     if (!before) {
         return;
     }
+    // Sparks off the wingtip that hit (C18), outwards, a little up and back.
+    const auto sparks = [&](f32 side) {
+        const Vec3 tip   = trails_.settings().tip;
+        const Vec3 local = {side * tip.x, tip.y, tip.z};
+        Vec3       way   = action_look_.sparks.normal;
+        way.x *= side;
+        particles_.emit(
+            {
+                .effect = static_cast<u32>(ActionBurst::Sparks),
+                .origin = plane + (attitude_.rotation() * local),
+                .normal = way,
+            },
+            time, mix64(std::bit_cast<u64>(flight.distance), counts.edge + counts.side));
+    };
     if (counts.edge != before->edge) {
-        camera_.shake(flight.last_bump == sim::Command::Left ? 1.0f : -1.0f);
+        const f32 side = flight.last_bump == sim::Command::Left ? 1.0f : -1.0f;
+        camera_.shake(side);
+        sparks(side);
     }
     if (counts.side != before->side) {
         // Thrown away from what it hit: jolted towards it.
         attitude_.jolt(-flight.last_side_bump);
         camera_.shake(-flight.last_side_bump);
+        sparks(-flight.last_side_bump);
     }
     // A bump the rules counted without hitting the wall or a side (a
     // debug bump, a forgiven front contact): a smaller shake (C18).
     if (counted_only(before, counts)) {
         camera_.shake((counts.counted & 1u) != 0 ? 1.0f : -1.0f, camera_.settings().bump_shake);
     }
+}
+
+void SceneView::follow_hops(const sim::Flight& flight, Vec3d plane, Seconds time) noexcept {
+    const std::optional<sim::Hop> before = last_hop_;
+    last_hop_                            = flight.hop;
+    if (!before) {
+        return;
+    }
+    const std::optional<ActionBurst> burst = hop_burst(*before, flight.hop, flight.air_phase);
+    if (!burst) {
+        return;
+    }
+    const ParticleEffect& effect = actions_.at(static_cast<usize>(*burst));
+    const f32 offset = *burst == ActionBurst::DuckPuff ? action_look_.over : -action_look_.under;
+    particles_.emit(
+        {
+            .effect = static_cast<u32>(*burst),
+            .origin = plane + Vec3d{0.0, static_cast<f64>(offset), 0.0},
+            .normal = effect.burst.normal,
+        },
+        time, mix64(std::bit_cast<u64>(flight.distance), static_cast<u64>(*burst)));
 }
 
 std::optional<u64> SceneView::follow_explosion(const FrameContext& context, bool captured,
@@ -380,14 +478,8 @@ void SceneView::add_wind(f64 distance, f32 speed, f32 speed_factor) noexcept {
         if (!line || line->length <= 0.0f) {
             continue;
         }
-        // Straight into the frame's list: the wind casts no shadow.
-        list_.add(streak_.mesh, streak_.bounds,
-                  {
-                      .position = line->centre,
-                      .rotation = line->rotation,
-                      .scale    = line->thickness,
-                      .stretch  = line->length / line->thickness,
-                  });
+        add_unshadowed(streak_, line->centre, line->rotation, line->thickness,
+                       line->length / line->thickness);
     }
 }
 
@@ -414,6 +506,9 @@ f32 SceneView::animation_step(Seconds play_time, std::optional<Seconds> takeoff)
         camera_   = RunnerCamera{camera_.settings()};
         escort_   = JetEscort{escort_.settings()};
         bump_counts_.reset();
+        last_hop_.reset();
+        particles_.clear();
+        trails_.clear();
         exploded_ = false;
         last_play_time_.reset();
         last_takeoff_.reset();
@@ -454,7 +549,8 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
     // Alive in flight (C18, decision 7): on the time played, frozen by a
     // pause; none during the take-off (no time played yet).
     attitude_.live(static_cast<f32>(play_time), speed_factor);
-    follow_bumps(flight, context);
+    follow_bumps(flight, context, plane, play_time);
+    follow_hops(flight, plane, play_time);
 
     // Caught by the jets (C10, decision 3): the plane glides on, slowing
     // down, and sinks; the camera and the jets follow it.
@@ -549,6 +645,8 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
     };
 
     // Blown up, the plane is gone (C18, decision 4).
+    std::optional<Quat> flying; // its turn, while it flies on (C18: its trails)
+    Vec3d               flying_centre = plane;
     if (const ModelRef model = plane_model; model.mesh != gfx::kNoMesh && !explosion) {
         Quat  rotation = attitude_.rotation();
         Vec3d centre   = plane;
@@ -565,6 +663,8 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
         } else {
             // Alive (C18): its swell up and down, the view's only.
             centre.y += static_cast<f64>(attitude_.life().lift);
+            flying        = rotation;
+            flying_centre = centre;
         }
         // The model's origin is at its base: place it so that the plane
         // turns around its centre, where the simulation puts it.
@@ -581,6 +681,17 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
     if (explosion) {
         add_explosion(plane, context.ended, *explosion, rig.eye);
     }
+    // The actions' feedback (C18, T5): trails off the wingtips in a move,
+    // puffs and sparks riding along with the plane.
+    add_trails(flying, flying_centre, velocity, flight.hop == sim::Hop::Air, play_time, rig.eye);
+    particles_.draw_emitted(
+        play_time, actions_, [&](ModelRef mesh, Vec3d origin, const anim::Spark& spark) {
+            add_unshadowed(
+                mesh,
+                relative_to(riding(origin, plane.z, action_look_.ride) + to_vec3d(spark.offset),
+                            rig.eye),
+                spark.spin, spark.size);
+        });
     add_jets(simulation, blend(previous.time, current.time), plane, rig.eye, context, dt);
     add_world(world, plane.z, behind, rig.eye);
     add_coins(world, plane, flight.speed, play_time, rig.eye);

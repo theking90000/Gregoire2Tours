@@ -197,6 +197,39 @@ Validées par l'utilisateur le 2026-12-13 (7 et 9 à l'essai, voir ces décision
   inchangé (8°) : les traits suffisent à l'œil.
   Outil ajouté : `rotation_between(from, to)` (`g2t/core/math/quat.hpp`), la plus
   courte rotation d'une direction vers une autre.
+- **Traînées aux bouts d'ailes** (T5, décision 9, à l'essai ; code à part :
+  `game/view/include/g2t/view/wing_trails.hpp`) : `WingTrailSettings` : **`on`** (true ;
+  **false les retire**), `tip` (bout de l'aile gauche depuis le centre de l'avion, repère
+  du modèle : 22,5 ; −1,6 ; −6 m, la droite en miroir), `quiet_speed` 25 et `full_speed`
+  150 m/s (vitesse en travers, ou verticale en l'air seulement, pour aucune traînée et
+  la plus épaisse : `trail_strength(velocity, in_air)`), `lifetime` 0,3 s, `thickness`
+  0,45 m, `sample` 1/60 s. `WingTrails` garde au plus `kPoints` = 24 points en mémoire
+  fixe (`update(time, left, right, strength)`, temps joué : pause respectée, un temps qui
+  recule oublie tout ; `draw(time, left, right, draw(from, to, thickness))`, des
+  segments plus fins avec l'âge, le dernier jusqu'au bout d'aile actuel). Dessinés avec
+  le maillage des lignes de vent (même lot), sans ombre, en vol seulement (ni
+  décollage, ni capture, ni explosion). `SceneView::add_trails`, `add_streak` (un trait
+  d'un point à un autre).
+- **Retours d'action** (T5 ; `game/view/include/g2t/view/action_effects.hpp`) :
+  `ActionLook` : bouffées d'air `jump_puff` (cône vers le bas, `under` 5 m sous
+  l'avion), `land_puff` (anneau horizontal qui s'écarte, sous l'avion), `duck_puff`
+  (petit cône vers le haut, `over` 6 m au-dessus), un seul maillage blanc
+  `puff_color` `#F4F6FA` (lueur `puff_glow` 0,35) ; `sparks` aux heurts du bord et du
+  côté d'un obstacle, du bout de l'aile qui touche, vers l'extérieur, un peu vers le
+  haut et l'arrière, retombant (maillage des étincelles des pièces) ; tous suivent
+  l'avion à `ride` 0,85 de sa vitesse (`riding(origin, plane_z, ride)`) : laissés
+  derrière lentement, jamais lancés vers la caméra ni sur le chemin. Durées ≤ 0,4 s,
+  ≤ 14 particules chacun. `hop_burst(before, now, phase)` → `ActionBurst` (saut :
+  entrée en l'air en montée ; retombée : sortie de l'air, y compris un baissé forcé ;
+  baissé ; rien en tombant d'un toit ni en remontant). Dans `SceneView` :
+  `follow_hops` (le `Hop` de la dernière image) et `follow_bumps` (étincelles en plus
+  de la secousse, inchangée) émettent dans l'anneau de `Particles` (`emit`, temps
+  joué), `draw_emitted` les dessine sans ombre (`add_unshadowed`). Une nouvelle partie
+  vide l'anneau et les traînées.
+- **Option `--moves=<geste>@<s>,…`** (natif seulement, T5 : captures des actions) :
+  `left`, `right`, `up`, `down` aux secondes de vol données, dans l'ordre, 16 au plus
+  (`--moves=left@2,up@4,down@7` ; décollage 1,2 s : `--after=3.3` montre le changement
+  de couloir à 0,1 s). Pas d'équivalent web (inutile pour l'instant).
 - **Option `--window=<l>x<h>`** (natif, points) : captures en portrait
   (`G2T_SAFE_AREA=iphone --window=390x844`).
 
@@ -220,7 +253,7 @@ Validées par l'utilisateur le 2026-12-13 (7 et 9 à l'essai, voir ces décision
 - [x] T4 — **Sensation de vitesse** : lignes de vent (décision 8), réglage de
   l'élargissement de la vue s'il le faut. *(critère : captures au départ et à haute
   vitesse, `--start-km=`)*
-- [ ] T5 — **Retours d'action** : traînées aux bouts d'ailes (décision 9), bouffée au
+- [x] T5 — **Retours d'action** : traînées aux bouts d'ailes (décision 9), bouffée au
   saut et à la retombée, effet du baissé, étincelles et secousse aux heurts (bord et
   côté d'obstacle). *(critère : captures de chaque action)*
 - **⏸ Pause : validation par l'utilisateur** (il joue)
@@ -291,3 +324,28 @@ Validées par l'utilisateur le 2026-12-13 (7 et 9 à l'essai, voir ces décision
   secousses (heurt, bord, crash) et les choix à confirmer de T1–T2 (une couleur = un
   maillage, `--window=`, `?crash_at=`). Idée notée pour plus tard (ROADMAP §7) : faire
   exploser aussi l'obstacle percuté. Suite : T3 à T5, jusqu'à la pause suivante.
+- 2026-12-13 — T3, T4 et T5 faits (agent de chantier). **T3** : avion vivant très
+  discret (±1° de roulis, ±0,75° de tangage, ±0,3 m, vibration de 0,25° et 4 cm à la
+  vitesse maximale), calmé d'un coup en manœuvre, revenu en 0,25 s de demi-vie ;
+  `PlaneLifeSettings::amount = 0` l'éteint ; test : le vol de la simulation identique
+  au bit près. **T4** : lignes de vent (28 au plus, aucune sous 15 % de la rampe de
+  vitesse), qui partent du centre vers les bords le long de la visée, jamais dans le
+  secteur du bas ; `speed_fov` inchangé. **T5** : traînées aux bouts d'ailes
+  (`WingTrailSettings::on = false` les retire), bouffées au saut, à la retombée et au
+  baissé, étincelles aux heurts du bord et du côté. Option `--moves=` ajoutée pour
+  capturer les actions. Mesures (`--start-time=150`, 12 gestes en 10 s, 2560 × 1440) :
+  40 appels de dessin au pire (ombres comprises ; budget 64), aucune particule
+  refusée (au pire ≈ 40 particules d'actions à la fois, plus les pièces ; budget 384) ;
+  les lignes de vent (≤ 28) et les traînées (≤ 48 segments) ne passent pas par le budget
+  de particules (copies dans la liste de rendu, deux maillages de plus en tout :
+  `wind`, `puff`). **Reste** : pause de validation (l'utilisateur joue), puis T6 ; budget
+  sur téléphone (`--perf`) ; smoke avant la clôture. **Pièges** : `--start-km=` ne change
+  pas la vitesse (elle suit le temps de vol) : `--start-time=150` pour la vitesse
+  maximale ; des traits qui filent le long du vol (z du monde) convergent vers le point
+  de fuite, qui en portrait est en haut de l'écran : ils descendaient alors vers
+  l'avion, d'où des traits qui filent le long de la **visée** (toujours vers
+  l'extérieur à l'écran ; en portrait légèrement inclinés par rapport aux couloirs, à
+  confirmer à l'œil) ; une bouffée laissée sur place passe devant la caméra en 0,3 s
+  (elle suit donc l'avion à 85 %). **À regarder par l'utilisateur** : l'avion vivant
+  (le garder ?), les traînées (les garder ?), l'aspect « boules » des bouffées (pas de
+  transparence), la densité des lignes de vent.

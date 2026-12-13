@@ -123,6 +123,10 @@ struct Options {
     // `--crash-at=3`, at these seconds of flight of each game, also with
     // --invincible.
     std::optional<f64> crash_at;
+    // Moves without a player (C18, natively: screenshots of the actions'
+    // feedback): `--moves=left@2,up@3.5`, at these seconds of flight of
+    // each game.
+    std::vector<std::pair<sim::Command, f64>> moves;
 };
 
 // The debug keys (C19), shown with --debug. [ and ] are physical keys: ^
@@ -291,6 +295,52 @@ bool parse_bump_option(std::string_view argument, Options& options) {
     return true;
 }
 
+// --moves=<move>@<seconds>[,…] (C18): left, right, up or down. False when
+// `argument` is not it.
+bool parse_moves_option(std::string_view argument, Options& options) {
+    constexpr std::string_view kMoves    = "--moves=";
+    constexpr usize            kMaxMoves = 16;
+    constexpr f64              kMaxTime  = 3600.0;
+    if (!argument.starts_with(kMoves)) {
+        return false;
+    }
+    std::vector<std::pair<sim::Command, f64>> moves;
+    std::string_view                          rest = argument.substr(kMoves.size());
+    bool                                      good = true;
+    while (good && !rest.empty() && moves.size() < kMaxMoves) {
+        const usize            comma = rest.find(',');
+        const std::string_view move  = rest.substr(0, comma);
+        const usize            at    = move.find('@');
+        const std::string_view name  = move.substr(0, at);
+        const auto             time  = at == std::string_view::npos
+                                           ? std::nullopt
+                                           : parse_number(move.substr(at + 1), "", 0.0, kMaxTime);
+        std::optional<sim::Command> command;
+        if (name == "left") {
+            command = sim::Command::Left;
+        } else if (name == "right") {
+            command = sim::Command::Right;
+        } else if (name == "up") {
+            command = sim::Command::Up;
+        } else if (name == "down") {
+            command = sim::Command::Down;
+        }
+        good = command && time && (moves.empty() || *time >= moves.back().second);
+        if (good) {
+            moves.emplace_back(*command, *time);
+        }
+        rest = comma == std::string_view::npos ? std::string_view{} : rest.substr(comma + 1);
+    }
+    if (!good || moves.empty() || !rest.empty()) {
+        log::warning("options: ignored {} (left, right, up or down @ seconds of flight, in "
+                     "order, at most {}, e.g. --moves=left@2,up@3.5)",
+                     argument, kMaxMoves);
+    } else {
+        options.moves = std::move(moves);
+    }
+    return true;
+}
+
 // --crash-at=<seconds> (C18). False when `argument` is not it.
 bool parse_crash_option(std::string_view argument, Options& options) noexcept {
     constexpr std::string_view kCrashAt = "--crash-at=";
@@ -344,9 +394,9 @@ bool parse_ambiance_option(std::string_view argument, Options& options) noexcept
                    parse_ambiance_option(argument, options) ||
                    parse_shadows_option(argument, options) ||
                    parse_curve_option(argument, options) || parse_bump_option(argument, options) ||
-                   parse_crash_option(argument, options)) {
+                   parse_crash_option(argument, options) || parse_moves_option(argument, options)) {
             // --draw=, --screenshot=, --after=, --window=, --ambiance=, --shadows=, --curve=,
-            // --bump-at=, --crash-at=
+            // --bump-at=, --crash-at=, --moves=
         } else if (argument.starts_with(kSegment)) {
             options.segment = argument.substr(kSegment.size());
         } else if (argument.starts_with(kSeed)) {
@@ -442,6 +492,9 @@ public:
         if (options.crash_at) {
             log::info("debug: a crash at {:.2f} s of flight of each game", *options.crash_at);
         }
+        if (!options.moves.empty()) {
+            log::info("debug: {} moves of each game", options.moves.size());
+        }
         if (options.draw.any()) {
             log::info("debug: drawings{}{}{}", options.draw.collision ? " collision" : "",
                       options.draw.lanes ? " lanes" : "", options.draw.segments ? " segments" : "");
@@ -528,6 +581,7 @@ public:
             for (u32 i = 0; i < steps; ++i) {
                 scheduled_bump(game);
                 scheduled_crash(game);
+                scheduled_moves(game);
                 game.step(clock_.step());
             }
         }
@@ -1143,6 +1197,26 @@ private:
         }
     }
 
+    // `--moves=` (C18): each move at its time of flight, in every game.
+    void scheduled_moves(rules::Game& game) noexcept {
+        if (options_.moves.empty()) {
+            return;
+        }
+        const rules::GameState& state = game.state();
+        if (state.game != moves_game_) {
+            moves_game_ = state.game;
+            next_move_  = 0;
+        }
+        if (next_move_ < options_.moves.size() && state.phase == rules::Phase::Flying &&
+            game.simulation().current().play_time >= options_.moves.at(next_move_).second) {
+            static_cast<void>(game.push({
+                .command = options_.moves.at(next_move_).first,
+                .time    = game.simulation().current().time,
+            }));
+            ++next_move_;
+        }
+    }
+
     // The fighter jets' chase (C10) for the view: its stage, and how far
     // their arrival or their leaving has played out.
     [[nodiscard]] static std::optional<view::EscortFrame>
@@ -1295,6 +1369,8 @@ private:
     usize                         next_bump_        = 0;
     u32                           crash_game_       = 0;     // --crash-at= (C18): the game, and
     bool                          crash_ordered_    = false; // whether its crash was ordered
+    u32                           moves_game_       = 0;     // --moves= (C18): the game, its
+    usize                         next_move_        = 0;     // next move
     std::optional<Seconds>        last_frame_start_;
 
     platform::FileLoader    files_;

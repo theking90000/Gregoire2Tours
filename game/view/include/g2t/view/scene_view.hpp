@@ -12,6 +12,7 @@
 #include <g2t/gfx/mesh.hpp>
 #include <g2t/gfx/scene_renderer.hpp>
 #include <g2t/sim/simulation.hpp>
+#include <g2t/view/action_effects.hpp>
 #include <g2t/view/explosion.hpp>
 #include <g2t/view/jet_escort.hpp>
 #include <g2t/view/model_cache.hpp>
@@ -23,6 +24,7 @@
 #include <g2t/view/takeoff.hpp>
 #include <g2t/view/title_camera.hpp>
 #include <g2t/view/wind_lines.hpp>
+#include <g2t/view/wing_trails.hpp>
 #include <g2t/world/ambiance.hpp>
 #include <g2t/world/decor.hpp>
 #include <g2t/world/world.hpp>
@@ -183,7 +185,14 @@ private:
     // light (C16 T5).
     void add(ModelRef model, Vec3d position, Quat rotation, Vec3d eye, f32 stretch = 1.0f,
              bool emphasized = false, f32 scale = 1.0f) noexcept;
-    void make_explosion();
+    // Into the frame's list only, casting no shadow (C18: wind, trails,
+    // the actions' bursts); `position` relative to the eye.
+    void add_unshadowed(ModelRef model, Vec3 position, Quat rotation, f32 scale,
+                        f32 stretch = 1.0f) noexcept;
+    // A streak from `from` to `to`, `thickness` across (C18: trails).
+    void              add_streak(Vec3d from, Vec3d to, f32 thickness, Vec3d eye) noexcept;
+    void              make_explosion();
+    void              make_actions();
     [[nodiscard]] f32 animation_step(Seconds play_time, std::optional<Seconds> takeoff) noexcept;
     // `behind`: metres drawn behind the plane.
     void add_world(const world::World& world, f64 plane_z, f64 behind, Vec3d eye) noexcept;
@@ -191,8 +200,16 @@ private:
                    Vec3d eye) noexcept;
     void add_jets(const sim::Simulation& simulation, Seconds time, Vec3d plane, Vec3d eye,
                   const FrameContext& context, f32 dt) noexcept;
-    // The camera shaken (and the plane jolted) by new bumps.
-    void follow_bumps(const sim::Flight& flight, const FrameContext& context) noexcept;
+    // The camera shaken (and the plane jolted) by new bumps; sparks off the
+    // wingtip that hit (C18), the plane at `plane`, at `time` played.
+    void follow_bumps(const sim::Flight& flight, const FrameContext& context, Vec3d plane,
+                      Seconds time) noexcept;
+    // A puff of air at a jump, a landing, a duck (C18).
+    void follow_hops(const sim::Flight& flight, Vec3d plane, Seconds time) noexcept;
+    // The plane's wingtip trails while it moves (C18, decision 9), the
+    // plane at `centre` turned by `rotation`; none if it is not flying.
+    void add_trails(std::optional<Quat> rotation, Vec3d centre, Vec2 velocity, bool in_air,
+                    Seconds time, Vec3d eye) noexcept;
     // A crash blowing the plane up (C18): the camera kicked once as it
     // starts, its flash; the explosion's seed, none without one.
     [[nodiscard]] std::optional<u64> follow_explosion(const FrameContext& context, bool captured,
@@ -231,6 +248,7 @@ private:
     std::optional<u32>        edge_bumps_;     // seen so far: a new one shakes the camera
     std::optional<u32>        side_bumps_;     // the same against obstacles (C06)
     std::optional<BumpCounts> bump_counts_;    // last frame's, all of them (C18)
+    std::optional<sim::Hop>   last_hop_;       // last frame's (C18)
     ExplosionLook             explosion_look_;
     // flare, fireball, smoke, debris, sparks: their meshes made here (C18)
     std::array<ParticleEffect, 5> explosion_{};
@@ -239,8 +257,12 @@ private:
     TakeoffLook                   takeoff_look_;
     TitleCameraSettings           title_camera_;
     CoinLook                      coin_look_;
-    ModelRef                      spark_;     // the sparks' mesh, made here (C11)
-    WindLinesSettings             wind_;      // C18
+    ModelRef                      spark_; // the sparks' mesh, made here (C11)
+    WindLinesSettings             wind_;  // C18
+    ActionLook                    action_look_;
+    // jump, landing, duck puffs, bump sparks (ActionBurst): C18
+    std::array<ParticleEffect, 4> actions_{};
+    WingTrails                    trails_;    // C18, decision 9 (on trial)
     ModelRef                      streak_;    // the wind's mesh, made here (C18)
     Particles                     particles_; // every burst of the frame, within a budget (C18)
 };
