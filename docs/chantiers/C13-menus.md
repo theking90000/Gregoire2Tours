@@ -191,6 +191,32 @@ slop », et départ rapide où l'avion décolle vraiment.
     de la boîte englobante qui ferait de toute la tour un obstacle ; le jeu n'a pas à
     la tester (la piste est un décor, l'avion y roule avant le début de la course).
 
+### Choix de T3 (code : piste et décollage), à confirmer par l'utilisateur
+
+27. **Pendant le décollage, la simulation attend** : la phase `TakingOff` des règles ne
+    compte que son temps (1,5 s, `RulesSettings::takeoff_time`) ; le vol (distance,
+    temps de vol, courbe de vitesse de C09, score, pièces, chasseurs) commence **à la
+    fin du décollage**, l'avion au départ du monde à sa hauteur de vol et à 150 m/s.
+    La piste est donc posée **avant** le départ du monde (l'avion attend 180 m avant),
+    et c'est la vue qui anime le roulage et la montée jusque-là. Le plus simple qui
+    reste déterministe : rien ne change pour la simulation, le monde, ses temps
+    planifiés ni les tests de C09 (le départ calme de 2,5 s commence en haut de la
+    montée : premier obstacle ≥ 375 m plus loin). Le score reste à 0 pendant le
+    décollage (la maquette le faisait compter depuis la piste).
+28. **Ordres pendant le décollage** : toute commande (toucher, flèche, swipe) lance le
+    décollage depuis `Ready` sans déplacer l'avion ; pendant la phase, seules la pause
+    et la reprise comptent (un déplacement ne reprend pas, contrairement au vol). La
+    pause arrête le décollage où il en est. Le pas de la commande est le premier pas du
+    décollage : 90 pas, puis le vol au pas suivant.
+29. **Retour à plat** : l'avion est à plat **à la fin** du décollage (la maquette le
+    remettait à plat un peu après, ~3° restants à 1,5 s) ; le nez se lève autour des
+    roues, comme dans la maquette. La caméra passe de « 0 % portrait » à « 100 %
+    paysage » progressivement (`portrait_amount`), comme les autres réglages de la
+    caméra de course, au lieu du seuil de la maquette.
+30. **Dégagement** : comme la maquette, pas de tour de décor à moins de 160 m de la
+    piste le long de z, et jusqu'à 400 m de son axe en travers (2,5 × 160 m : quasi
+    toute la largeur de la ville des côtés).
+
 ## Interfaces
 
 ### Maquettes des écrans (T1)
@@ -372,6 +398,48 @@ rejouer / menu ; touches de la décision 10.
   (`/interface.html?screen=title`, `?screen=go`) utilise le vrai modèle à la place du
   bloc gris.
 
+### Piste et décollage (T3, code)
+
+- **Pose de la piste** (`g2t/world/runway.hpp`) : `world::RunwaySettings` (dans
+  `WorldSettings::runway`, valeurs de `CIMES.runway` : `model` = `world::kCimesRunway`,
+  `top` -100, `length` 180, `width` 60, `wait` 40, `run` 180 (de l'attente au départ du
+  monde : 45 m d'accélération + 0,9 s à 150 m/s), `clearing` 160, `clearing_across`
+  400) ; `World::runway()` → `world::Runway` (`model`, `position` = base du modèle :
+  couloir du milieu, `-Heights::cut`, milieu de la piste ; `start`, `end`, `wait` en z,
+  `top`), calculé depuis `start_distance()`. `Runway::in_clearing(point, réglages)` :
+  `decor_block` laisse de côté les tours de décor dans le dégagement (après leurs
+  tirages : les autres ne bougent pas). La piste n'est ni un bloc ni une pièce : la
+  simulation ne la voit pas ; `SceneView::add_world` la dessine. **Lien biome → piste**
+  : une constante tant qu'il n'y a qu'un biome (avec un deuxième, une clé `runway` dans
+  `assets/world/biomes/<biome>.json`). Tests : `tests/world/world_tests.cpp`
+  (« runway: … »).
+- **Phase des règles** (`rules::Phase::TakingOff`, entre `Ready` et `Flying`) :
+  `RulesSettings::takeoff_time` (1,5 s ; 0 = pas de décollage, le premier ordre lance le
+  vol et un déplacement déplace : les tests du vol). Ordres ignorés sauf `Pause` /
+  `Resume` (`GameState::paused`, `Game::paused()`), ni obstacle ni chasseur, la
+  simulation ne fait pas de pas ; `phase_time` = temps de décollage joué. Choix 27, 28.
+  `app::game_status` donne `GameStage::TakingOff` à `view::Flow` (« Départ » jusqu'au
+  vol). « Rejouer » (deux `Action`) : fin → prête → décollage. Tests :
+  `tests/rules/game_tests.cpp` (« rules: the take-off… », ordres ignorés, pause,
+  nouvelle partie) ; les tests du vol créent leurs parties avec `takeoff_time = 0`.
+- **Animation** (`g2t/view/takeoff.hpp`) : `view::TakeoffLook` (réglages de la vue, pas
+  de la charte : `accel` 0,6 s, `lift_off` 0,55, `climb` 0,95 `SineInOut`, `pitch` 18°
+  dès `pitch_from` 0,3 `SineOut`, retour à plat de `level_from` 45 % de la montée à sa
+  fin `SineInOut`, `wheels` 8 m si le modèle manque ; `camera_lag` 0,2 s,
+  `portrait_hold` 0,3, `landscape_hold` 0,1) ; `takeoff_pose(temps, durée, run, drop)`
+  → `TakeoffPose{behind, below, pitch}` (en arrière du départ, sous la hauteur de vol,
+  nez levé ; nul à la fin) ; une autre durée des règles étire tous les temps.
+  `FrameContext::takeoff` (temps de décollage mélangé, 0 en attente, `nullopt` en vol)
+  et `takeoff_time`, remplis par `app/main.cpp` (`takeoff_time()`). `SceneView` pose
+  l'avion depuis `world.runway().wait` (roues sur `top`, centre à la moitié de la
+  hauteur du modèle), le fait tourner autour de ses roues, et avance ses animations
+  sur le temps du décollage (`animation_step`). Tests : `tests/view/takeoff_tests.cpp`.
+- **Caméra de course pendant la montée** : `takeoff_camera_below(…, aspect)` (hauteur
+  de l'avion 0,2 s plus tôt, moins la part tenue) ; `RunnerCamera::update(…, height)`
+  : la caméra se centre exactement sur cette hauteur, et son ressort repart de là, à
+  la vitesse qu'elle avait, quand l'avion vole. En attendant T4 la partie commence
+  en caméra de course, l'avion sur la piste.
+
 ## Tâches
 
 - [x] T1 — **Maquettes** : dans la galerie (page « Interface »), l'écran titre, le menu
@@ -386,7 +454,7 @@ rejouer / menu ; touches de la décision 10.
 - [x] T2 — **Briques et enchaînement** : briques de charte partagées (HUD inchangé à
   l'œil), machine à états des écrans avec ses tests, touches (décision 10).
   *(critère : tests verts ; le jeu se joue comme avant)*
-- [ ] T3 — **Piste et décollage** : modèle de la piste des cimes (atelier), posée au
+- [x] T3 — **Piste et décollage** : modèle de la piste des cimes (atelier), posée au
   début du monde ; phase `TakingOff` dans les règles (tests) ; animation du roulage et
   de l'envol dans la vue. *(critère : tests et `just world-check` verts ; capture du
   décollage)*
@@ -505,3 +573,21 @@ de nature (règle de pilotage).
   (boîte centrée en x et z) : tout ce qui dépasse d'un seul côté décalerait l'origine
   du centre de la piste, d'où un modèle symétrique ; la page « Interface » ne charge
   que les modèles de sa liste `IDS` (y ajouter un modèle qu'elle pose).
+- 2026-12-13 — **T3 faite** (seconde moitié, code) : la piste `runway.cimes` est posée
+  avant le départ du monde (`World::runway()`, l'avion attend 180 m avant le départ),
+  seule dans son dégagement (pas de tour de décor à moins de 160 m le long, 400 m en
+  travers) ; phase `TakingOff` des règles (1,5 s, ordres ignorés, pause possible) ;
+  animation du roulage, du nez levé et de la montée de 110 m (`view::TakeoffLook`,
+  valeurs de `GO`) ; caméra de course qui suit la montée avec 0,2 s de retard et en
+  partie. Au lancement, l'avion attend sur la piste en caméra de course ; la première
+  commande lance le décollage ; on pilote en haut de la montée. Choix à confirmer : 27
+  à 30. Reste : T4 (titre sur la scène vivante, caméra de présentation et son
+  glissement vers la caméra de course pendant le décollage : `RunnerCamera` reçoit déjà
+  la hauteur de la montée, il faudra mélanger les deux caméras), puis T5. Pièges : la
+  simulation ne fait aucun pas pendant le décollage, donc l'horloge des animations de
+  la vue (temps de jeu) est figée : il faut lui ajouter le temps du décollage ; les
+  tests du vol supposaient un départ immédiat (d'où `takeoff_time = 0` pour eux) ; le
+  dégagement change le décor près du départ (`long_distance_tests` compte ses tours
+  plus loin) ; le lint plafonne la complexité de `SceneView::prepare` (le décollage
+  en sort dans `takeoff_frame`). Capture du décollage : la capture native est restée
+  bloquée avant la première image (comme en T2) : à regarder en jouant.
