@@ -8,8 +8,9 @@
  * (metal bands, stripes), big heads and thick bases. One colour per
  * power-up, which says which it is before its shape does, at 200 to 275 m/s:
  *
- * - afterburner: a stocky bell nozzle, chrome lip and collar, a round cap,
- *   over a big drop of flame, yellow to red orange, leaning; orange.
+ * - afterburner: a little upright toy jet engine, chrome bands, a dark
+ *   round intake on top, a big layered flame out of its nozzle (light
+ *   yellow core, orange, red orange); orange.
  * - magnet: a horseshoe of round section, silver poles; red.
  * - double: a puffed-up round violet badge, a thick cream "×2" in relief on
  *   each face, each reading right from its own side.
@@ -40,11 +41,13 @@ export const DEFAULTS = {
   kind: "shield", // afterburner, magnet, double, jump or shield
   size: 10, // metres: the whole power-up is scaled by size / 10 (about 10 m high; the coin: 8 m)
   gloss: true, // painted white highlights on the shiny parts
-  lean: 30, // degrees, the afterburner leans over (its flame down and to the side)
 };
 
 const KINDS = ["afterburner", "magnet", "double", "jump", "shield"];
 // Materials that glint (gloss); the flame and the spring do not.
+// Materials that glow rather than shade: the same tone facing any side
+// (the afterburner's flame blades, crossed: one of them faces ±x).
+const GLOWING = new Set(["flame", "blaze", "ember"]);
 const SHINY = new Set(["afterburner", "chrome", "magnet", "double", "glyph", "superjump", "shield", "rim"]);
 
 const normalOf = ([a, b, c]) => {
@@ -73,7 +76,7 @@ function shade(mesh, gloss) {
     if (gloss && SHINY.has(color) && glint > 0.94) tone = "gloss";
     else if (n[1] > 0.5) tone = `${color}.light`;
     else if (n[1] < -0.35) tone = `${color}.dark`;
-    else if (Math.abs(n[2]) > 0.55) tone = color;
+    else if (Math.abs(n[2]) > 0.55 || GLOWING.has(color)) tone = color;
     else tone = `${color}.dark`;
     return { p, color: tone };
   }));
@@ -102,31 +105,28 @@ function puffy(outline, { depth, centre, color, bevel = 0.8 }) {
     { color, back: color, front: color });
 }
 
-/** A tilted copy: a turn about z by `degrees` (+x towards +y). */
-function rotateZ(mesh, degrees) {
-  const a = (degrees * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
-  return mesh.map(([x, y, z]) => [c * x - s * y, s * x + c * y, z]);
-}
-
 /**
- * A stocky nozzle with metal bands over a big round flame, about an axis,
- * leaning by `lean` degrees.
+ * A little toy jet engine, upright, its nozzle down: a stocky round orange
+ * body between chrome bands, a round intake on top (a dark disc), and a big
+ * layered flame out of the nozzle, as big as the body: red orange outside,
+ * orange, a light yellow core, each layer standing out of the one around
+ * it. The flame is two flat blades crossed at right angles, so that it
+ * reads from every side while the power-up spins.
  */
-function afterburner(p) {
-  // Radius and height, from the exit's inner edge out: a chrome lip, a
-  // bell narrowing up to a chrome collar, a round cap on top.
-  const nozzle = [[2.0, 5.0], [3.15, 5.0], [3.3, 5.45], [2.95, 5.7], [2.3, 7.0], [1.95, 7.7],
-    [2.45, 7.8], [2.45, 8.45], [2.0, 8.65], [1.3, 9.25], [0, 9.45]];
-  const nozzleBands = ["chrome", "chrome", "chrome", "afterburner", "afterburner", "chrome", "chrome", "chrome", "afterburner", "afterburner"];
-  // The flame, from its tip up into the lip: a long drop, red orange at
-  // the tip, yellow by the nozzle.
-  const flame = [[0, 0], [0.7, 1.1], [1.55, 2.6], [2.25, 3.9], [2.45, 4.9], [2.05, 5.65]];
-  const flameBands = ["blaze", "blaze", "blaze", "flame", "flame"];
-  const body = merge(
-    lathe(nozzle.map(([r, y]) => [r, y + 0.6]), { sides: 12, color: (_, band) => nozzleBands[band] }),
-    lathe(flame, { sides: 12, color: (_, band) => flameBands[band] }),
-  );
-  return rotateZ(body, p.lean);
+function afterburner() {
+  // Radius and height, from the nozzle's inner lip up to the intake's dark disc.
+  const body = [[1.7, 5.3], [2.35, 5.3], [2.55, 5.7], [3.0, 6.35], [3.05, 6.95],
+    [2.9, 7.05], [2.95, 8.65], [3.25, 8.75], [3.25, 9.45], [2.75, 9.75], [2.2, 9.55], [0, 9.55]];
+  const bands = ["chrome", "chrome", "afterburner", "chrome", "chrome", "afterburner", "chrome", "chrome", "chrome", "intake", "intake"];
+  const engine = lathe(body, { sides: 10, rotation: 0, color: (_, band) => bands[band] });
+  // The flame, pointing down from the nozzle: three tongues, a round belly.
+  const outline = [[0, 0], [0.9, 1.7], [2.0, 1.0], [2.5, 2.3], [3.1, 3.4], [3.0, 4.7], [2.2, 5.7],
+    [-2.2, 5.7], [-3.0, 4.7], [-3.1, 3.4], [-2.5, 2.3], [-2.0, 1.0], [-0.9, 1.7]];
+  // Bigger than the body (1.15 times the outline), each layer from the nozzle down.
+  const layer = (k, depth, color) => prism(
+    outline.map(([x, y]) => [1.15 * k * x, 5.7 + 1.15 * k * (y - 5.7)]), { length: depth, color });
+  const blade = merge(layer(1, 0.9, "ember"), layer(0.8, 1.4, "blaze"), layer(0.58, 1.9, "flame"));
+  return merge(engine, blade, blade.rotateY(Math.PI / 2));
 }
 
 /** A horseshoe magnet of round section, opening up, silver poles with a collar. */
@@ -213,7 +213,6 @@ const BUILD = { afterburner, magnet, double, jump, shield };
 export function build(params) {
   const p = { ...DEFAULTS, ...params };
   if (!KINDS.includes(p.kind)) throw new Error(`power-up: kind must be one of ${KINDS.join(", ")}, got "${p.kind}"`);
-  if (!(p.lean >= 0 && p.lean <= 60)) throw new Error(`power-up: lean must be between 0 and 60 degrees, got ${p.lean}`);
   const mesh = shade(BUILD[p.kind](p), p.gloss);
   return mesh.translate([0, -mesh.bounds().min[1], 0]).scale(p.size / REFERENCE); // resting on y = 0
 }

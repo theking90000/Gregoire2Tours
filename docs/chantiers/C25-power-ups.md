@@ -102,8 +102,8 @@ Validées par l'utilisateur le 2026-12-13.
     3 cases : elle passe à 5 (les cinq bonus peuvent agir ensemble).
 11. **Option de debug** (C19) : `--bonus=<nom>` (et `?bonus=` sur le web) démarre
     chaque partie avec ce bonus, pour l'essayer sans le chercher.
-12. **Un anneau, pas une bulle ; un modèle à part** (T1, 2026-12-13, *à confirmer par
-    l'utilisateur*). Le rendu du monde n'a pas de transparence (`lit.glsl` : maillages
+12. **Un anneau, pas une bulle ; un modèle à part** (T1, 2026-12-13 ; **validé par
+    l'utilisateur le 2026-12-13**). Le rendu du monde n'a pas de transparence (`lit.glsl` : maillages
     opaques ; seuls l'interface et les lignes de debug mélangent) : une bulle pleine
     cacherait l'objet. D'où un **anneau** blanc et bleu glacier de 14 m, face à la
     caméra, avec quatre petites étincelles, qui encadre le bonus (10 m) ; la lueur
@@ -113,14 +113,21 @@ Validées par l'utilisateur le 2026-12-13.
     un seul modèle sert aux cinq. Les deux se placent par leur centre.
 13. **Style « jouet » brillant** (retouche de style demandée par l'utilisateur le
     2026-12-13, d'après des icônes de power-ups d'un runner mobile connu : le style
-    seulement, nos objets restent inventés ; *formes à confirmer par l'utilisateur*).
+    seulement, nos objets restent inventés). **Style, aimant, score ×2, super-saut et
+    bouclier validés par l'utilisateur le 2026-12-13** ; la postcombustion, retouchée
+    ensuite, reste *à confirmer par l'utilisateur*.
     Volumes ronds, gonflés et trapus (biseaux, sections rondes), couleurs saturées en
     trois tons peints selon l'orientation de chaque face (clair dessus, ton de base vers
     la caméra, plus foncé et chaud sur les côtés et dessous), reflets blancs peints sur
     les matières brillantes, détails simples (cerclages, lèvre et collerette chromées,
     étoile en relief). Chaque objet remplit son anneau (≈ 9 à 10,4 m dans un anneau de
-    14 m). Postcombustion : tuyère en cloche orange, lèvre et collerette chromées, capot
-    rond, sous une grosse goutte de flamme jaune vers orange rouge, inclinée de 30°.
+    14 m). Postcombustion : petit réacteur de jouet droit, tuyère vers le bas (corps
+    rond orange en deux tons, cerclages chromés, prise d'air ronde sombre sur le dessus),
+    d'où sort une grosse flamme plus large que lui, en trois couches qui ressortent
+    l'une de l'autre (rouge orangé, orange, cœur jaune clair), en deux lames croisées
+    pour se lire de tous les côtés ; la flamme garde le même ton de tous les côtés (elle
+    luit). Deux versions écartées : une tuyère en tonneau inclinée (« toupie »,
+    « carotte »), une goutte de flamme sous une cloche.
     Aimant : U à section ronde, rouge, pôles chromés un peu plus gros. Score ×2 : badge
     rond violet gonflé, « ×2 » crème épais en relief sur chaque face, chacun lisible de
     son côté (pas d'étoile jaune : c'est l'icône du jeu de référence). Super-saut :
@@ -138,15 +145,14 @@ API publiques créées ou modifiées par ce chantier. Tenue à jour au fil des t
   indispensables, sans boîte de collision : le ramassage se fait par un volume, décision
   6) : `pickup.afterburner`, `pickup.magnet`, `pickup.double`, `pickup.super-jump`,
   `pickup.shield` (famille `power-up`, réglage `kind` : `afterburner`, `magnet`,
-  `double`, `jump`, `shield` ; `size` 10 (échelle), `gloss` pour les reflets, `lean`
-  l'inclinaison de la postcombustion), et `pickup.halo` (famille `power-up-halo` : `size` 14 m, `tube`, `sides`,
+  `double`, `jump`, `shield` ; `size` 10 (échelle), `gloss` pour les reflets), et `pickup.halo` (famille `power-up-halo` : `size` 14 m, `tube`, `sides`,
   `sparkles`, `sparkleSize`). Tous posés sur y = 0 : **placer bonus et anneau par leur
   centre** (≈ 5 m et 7 m au-dessus de leur base). Faces des badges vers ±z ; le « ×2 »
   est en relief sur chaque face, lisible de son côté.
 
   | Modèle | Triangles | Taille (l × h × p, m) |
   |---|---|---|
-  | `pickup.afterburner` | 336 | 6,6 × 9,2 × 6,4 |
+  | `pickup.afterburner` | 498 | 7,1 × 10,6 × 7,1 |
   | `pickup.magnet` | 480 | 9,8 × 9,9 × 3,7 |
   | `pickup.double` | 482 | 10,4 × 10,4 × 3,5 |
   | `pickup.super-jump` | 472 | 8,7 × 10,3 × 5,7 |
@@ -155,7 +161,7 @@ API publiques créées ou modifiées par ce chantier. Tenue à jour au fil des t
 
 - **Palette** (groupe `pickups`, `tools/assets/modeling/palette.mjs`) : des matières à
   trois tons, `<matière>`, `<matière>.light`, `<matière>.dark`, pour `afterburner`,
-  `chrome`, `flame`, `blaze`, `magnet`, `double`, `glyph`, `superjump`, `spring`,
+  `chrome`, `flame`, `blaze`, `ember`, `intake`, `magnet`, `double`, `glyph`, `superjump`, `spring`,
   `shield`, `rim` ; `gloss` (reflets) ; `halo`, `halo.shade` (anneau). La famille peint
   chaque face avec une matière, puis `shade()` choisit le ton selon son orientation.
 - **Bibliothèque** : nouvelle forme `tube(path, { radius, sides, color, ends, up })`
@@ -260,3 +266,14 @@ troisième, neuf, pour T7.
   jaune paraissait orange sur ses flancs (ton foncé), d'où un `flame.dark` jaune chaud.
   La postcombustion reste le bonus le moins évident de loin. **Reste** : ⏸ validation
   des modèles par l'utilisateur, puis T2.
+- 2026-12-13 — **Validation de l'utilisateur** : score ×2, bouclier, aimant et
+  super-saut validés tels quels, ainsi que l'anneau commun et le style « jouet »
+  (décisions 12 et 13) ; ces quatre modèles ne bougent plus. **Retouche de la
+  postcombustion** (elle se lisait comme une toupie ou une carotte) : petit réacteur de
+  jouet droit, tuyère vers le bas, prise d'air sombre dessus, grosse flamme en trois
+  couches (rouge orangé, orange, cœur jaune clair) en deux lames croisées, plus large
+  que le corps ; 498 triangles, 7,1 × 10,6 m. Nouvelles matières `ember` et `intake`,
+  `flame` et `blaze` éclaircis ; les matières de flamme gardent leur ton de face sur
+  tous les côtés (`shade()`). Les quatre modèles validés sont identiques à l'octet près.
+  Captures refaites, plus `afterburner-close.png`. **Reste** : ⏸ validation de la
+  postcombustion par l'utilisateur, puis T2.

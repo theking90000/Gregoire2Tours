@@ -86,10 +86,10 @@
           "file": "models/pickup-afterburner.glb",
           "silhouette": "pickup.afterburner",
           "bounds": {
-            "min": [-3.306, 0, -3.188],
-            "max": [3.306, 9.159, 3.188]
+            "min": [-3.565, 0, -3.565],
+            "max": [3.565, 10.605, 3.565]
           },
-          "triangles": 336
+          "triangles": 498
         }
       ]
     },
