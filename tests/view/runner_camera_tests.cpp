@@ -262,3 +262,23 @@ TEST_CASE("runner camera: the sky takes about a quarter of an upright phone's sc
     CHECK(wide > 0.4f);
     CHECK(wide < 0.5f);
 }
+
+TEST_CASE("runner camera: a steady tilt keeps the horizon and the plane where they are as the "
+          "field of view widens (C13 T4)") {
+    for (const Screen& screen : kScreens) {
+        const Vec3d plane  = plane_at(1, kGroundFloor, 1000.0);
+        const Vec2  anchor = {static_cast<f32>(plane.x), static_cast<f32>(plane.y)};
+        const auto  rest   = view::runner_camera(plane.z, anchor, 0.0f, screen.aspect, screen.safe,
+                                                 kFogEnd, kFlight.lanes, {}, true);
+        const auto  wide   = view::runner_camera(plane.z, anchor, 1.0f, screen.aspect, screen.safe,
+                                                 kFogEnd, kFlight.lanes, {}, true);
+        CHECK(wide.camera.fov_y > rest.camera.fov_y);
+        CHECK(wide.camera.forward.y == doctest::Approx(rest.camera.forward.y));
+        CHECK(wide.eye.y > rest.eye.y);
+        CHECK(on_screen(wide, plane).y == doctest::Approx(on_screen(rest, plane).y).epsilon(1e-3));
+        // Without it, the camera tilts down as the field of view widens.
+        const auto tilted = view::runner_camera(plane.z, anchor, 1.0f, screen.aspect, screen.safe,
+                                                kFogEnd, kFlight.lanes);
+        CHECK(tilted.camera.forward.y > wide.camera.forward.y);
+    }
+}

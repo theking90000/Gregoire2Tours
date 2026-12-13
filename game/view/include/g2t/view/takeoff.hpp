@@ -41,13 +41,15 @@ struct TakeoffLook {
     // on the runway it comes up to it from `pitch_from`. Smoothed, a little
     // late (the mean slope over the last `pitch_smoothing`), and brought
     // back to level over the last `level` seconds (`level_ease`): it never
-    // dips, it rounds off the top of the climb (the user's request,
-    // 2026-12-13: it dived at the end).
+    // dips, it rounds off the top of the climb. Brought back from just
+    // after the peak, slowly at first: the nose comes down at an even pace
+    // that only slows down to the end (C13 T4, the user: it still dived at
+    // the end, its nose falling at 100 degrees a second 0.2 s before it).
     Seconds    pitch_from      = 0.0;
     anim::Ease pitch_ease      = anim::Ease::SineOut;
     Seconds    pitch_smoothing = 0.15;
-    Seconds    level           = 0.3;
-    anim::Ease level_ease      = anim::Ease::SineInOut;
+    Seconds    level           = 0.9;
+    anim::Ease level_ease      = anim::Ease::SineIn;
     // The plane's centre over its wheels, while its model has not arrived
     // (then its own: half its height, 7.75 m).
     f32 wheels = 8.0f;
@@ -58,7 +60,9 @@ struct TakeoffLook {
     // the runway (upright, wide: the flatter picture must keep the plane in
     // it), so that the plane rolls low on the screen and climbs into its
     // place. Its field of view widens with the speed peak, as in flight
-    // (RunnerCameraSettings::speed_fov).
+    // (RunnerCameraSettings::speed_fov). Never under the plane (C13 T4: on a
+    // wide screen the lag put it there, and the plane then sank into its
+    // place at the top, a dive).
     Seconds camera_lag     = 0.05;
     f32     portrait_hold  = 0.3f;
     f32     landscape_hold = 0.1f;

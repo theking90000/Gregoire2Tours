@@ -67,9 +67,27 @@ CameraRig title_camera(Vec3d plane, Seconds time, f32 glide, const CameraRig& ra
     const Vec3 eye{distance * std::sin(angle), lerp(from.up, to.up, t), distance * std::cos(angle)};
     const Vec3 aim = lerp(from.look, to.look, std::pow(t, settings.aim_power));
 
-    CameraRig rig         = race;
-    rig.eye               = plane + eye;
-    rig.camera.forward    = normalize(aim - eye);
+    // Turned towards the aim, but tilted from the presentation's tilt to
+    // the race camera's at an even pace: aiming at the plane from the
+    // rising eye looked down far steeper than either (C13 T4: a plunging
+    // view in the middle of the glide).
+    const Vec3 toward = normalize(aim - eye);
+    const Vec3 start{
+        from.distance * std::sin(from.angle),
+        from.up,
+        from.distance * std::cos(from.angle),
+    };
+    const f32 tilt =
+        lerp(std::asin(normalize(from.look - start).y), std::asin(race.camera.forward.y), t);
+    const f32 turn = std::atan2(toward.x, toward.z);
+
+    CameraRig rig      = race;
+    rig.eye            = plane + eye;
+    rig.camera.forward = {
+        std::cos(tilt) * std::sin(turn),
+        std::sin(tilt),
+        std::cos(tilt) * std::cos(turn),
+    };
     rig.camera.fov_y      = lerp(from.fov_y, to.fov_y, t);
     rig.camera.lens_shift = lerp(from.lens_shift, to.lens_shift, t);
     return rig;

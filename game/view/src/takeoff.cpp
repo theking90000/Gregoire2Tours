@@ -91,8 +91,9 @@ f32 takeoff_camera_below(Seconds time, Seconds duration, f32 run, f32 drop, f32 
                          const TakeoffLook& look) noexcept {
     const auto lag  = duration > 0.0 ? look.camera_lag * duration / look.length : 0.0;
     const f32  late = takeoff_pose(time - lag, duration, run, drop, look).below;
+    const f32  now  = takeoff_pose(time, duration, run, drop, look).below;
     const f32  hold = lerp(look.landscape_hold, look.portrait_hold, portrait_amount(aspect));
-    return late * (1.0f - hold);
+    return std::min(late * (1.0f - hold), now);
 }
 
 } // namespace g2t::view

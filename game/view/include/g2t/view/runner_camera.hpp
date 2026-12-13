@@ -75,10 +75,15 @@ struct CameraRig {
 // widens its field of view and steps back until the plane fits in the safe
 // area; the lanes next to the plane's are visible further ahead.
 // `speed_factor` (0 to 1, sim::Flight::speed_factor) widens the field of
-// view; `z_far` is the fog's end.
+// view; `z_far` is the fog's end. The plane stays where it is on the
+// screen: the camera tilts with the field of view, or with `steady_tilt`
+// (C13 T4: the take-off's speed peak, which comes and goes in a second)
+// keeps its tilt, the horizon where it was, and rises to see the plane
+// there.
 [[nodiscard]] CameraRig runner_camera(f64 distance, Vec2 anchor, f32 speed_factor, f32 aspect,
                                       const Rect& safe, f32 z_far, const sim::Lanes& lanes,
-                                      const RunnerCameraSettings& settings = {}) noexcept;
+                                      const RunnerCameraSettings& settings    = {},
+                                      bool                        steady_tilt = false) noexcept;
 
 // The camera of a game: runner_camera() with the lag.
 //
@@ -95,7 +100,8 @@ public:
     // step (zero during a pause: it freezes). `height`: during the take-off
     // (C13 decision 16, view::takeoff_camera_below), the height the camera
     // centres itself on, exactly; its spring goes on from there, at the
-    // speed it had, once the plane flies.
+    // speed it had, once the plane flies. Its tilt is then steady
+    // (runner_camera).
     [[nodiscard]] CameraRig update(Vec3d plane, f32 floor_y, f32 speed_factor, f32 dt, f32 aspect,
                                    const Rect& safe, f32 z_far, const sim::Lanes& lanes,
                                    std::optional<f32> height = std::nullopt) noexcept;

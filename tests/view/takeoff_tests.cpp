@@ -90,11 +90,15 @@ TEST_CASE("take-off: a climb seen frame by frame, the nose along the path") {
         pitch = at.pitch;
     }
     // The nose comes up on the runway, then follows the path's slope,
-    // a little late, down to level.
+    // a little late, and comes down to level under it.
     CHECK(pose(0.07).pitch > 0.0f);
-    for (const Seconds t : {0.4, 0.6, 0.8, 1.0}) {
+    for (const Seconds t : {0.4, 0.6}) {
         CAPTURE(t);
         CHECK(std::abs(pose(t).pitch - std::atan2(rise(t), speed(t))) < radians(4.0f));
+    }
+    for (const Seconds t : {0.8, 1.0, 1.1}) {
+        CAPTURE(t);
+        CHECK(pose(t).pitch <= std::atan2(rise(t), speed(t)) + radians(0.5f));
     }
     // The top rounded off: the path's slope eases down to level.
     CHECK(std::atan2(rise(1.1), speed(1.1)) < radians(6.0f));
@@ -121,4 +125,35 @@ TEST_CASE("take-off: the camera follows the climb hardly late, and not all of it
     CHECK(under(0.0) > under(0.5));
     CHECK(under(0.5) > under(1.0));
     CHECK(below(kTime, kUpright) < 0.5f); // in place, 0.05 s late
+}
+
+TEST_CASE("take-off: the nose comes down at an even pace that slows to the end, never diving") {
+    // C13 T4, the user: « il faut qu'il pique moins vers la fin ». The nose
+    // fell at 100 degrees a second 0.2 s before the end; now its fall is
+    // no faster than 65 degrees a second (just after the peak), and slows
+    // down over the last 0.4 s (no last-moment dip).
+    const Seconds step = 1.0 / 120.0;
+    f32           last = 1e9f; // the fall's rate a step before, after 0.8 s
+    for (int i = 36; i <= 144; ++i) {
+        const Seconds t = i * step;
+        CAPTURE(t);
+        const f32 fall = (pose(t).pitch - pose(t + step).pitch) / static_cast<f32>(step);
+        CHECK(fall < radians(65.0f));
+        if (t > kTime - 0.4) {
+            CHECK(fall <= last + radians(0.5f));
+            last = fall;
+        }
+    }
+    CHECK(pose(kTime - 0.1).pitch < radians(2.5f)); // almost level as the flight starts
+}
+
+TEST_CASE("take-off: the race camera never under the plane, so that it never sinks into place") {
+    for (const f32 aspect : {0.46f, 16.0f / 9.0f, 2.17f}) {
+        for (int i = 0; i <= 120; ++i) {
+            const Seconds t = i * 0.01;
+            CAPTURE(aspect);
+            CAPTURE(t);
+            CHECK(view::takeoff_camera_below(t, kTime, kRun, kDrop, aspect) <= pose(t).below);
+        }
+    }
 }

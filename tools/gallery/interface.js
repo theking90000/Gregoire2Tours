@@ -218,8 +218,10 @@ const GO = {
   climb: { duration: 1.05, bezier: [0.25, 0.45, 0.45, 1.0] },
   // The nose follows the path's slope (about 37° at most); on the runway it comes up to it from `from` s. The
   // mean slope over the last `smoothing` s (a little late), brought to level over the last `level` s
-  // (`levelEase`): it never dips under the horizon (it dived at the top: the user, 2026-12-13).
-  pitch: { from: 0, ease: "sine-out", smoothing: 0.15, level: 0.3, levelEase: "sine-in-out" },
+  // (`levelEase`): it never dips under the horizon (it dived at the top: the user, 2026-12-13). From just
+  // after the peak, slowly at first: the nose comes down at an even pace that slows to the end (C13 T4: it
+  // still dived, falling at 100°/s 0.2 s before the end).
+  pitch: { from: 0, ease: "sine-out", smoothing: 0.15, level: 0.9, levelEase: "sine-in" },
   speed: 150, // m/s once rolled: FlightSettings::start_speed
   topSpeed: 275, // FlightSettings::top_speed: the camera's field of view widens towards it
   // Presentation → race camera from the lift of the finger (the take-off's start): in place at 0.5 s, after the
@@ -453,9 +455,15 @@ function setCamera(at, aspect, a, b = a, blend = 0) {
   camera.fov = mix(a.fov, b.fov);
   camera.aspect = aspect;
   camera.position.set(at.x + distance * Math.sin(angle), at.y + mix(a.up, b.up), at.z + distance * Math.cos(angle));
-  // The aim leaves the plane late (blend⁴): the plane stays in sight while the camera turns.
+  // The aim leaves the plane late (blend⁴): the plane stays in sight while the camera turns. Its tilt goes
+  // from one rig's to the other's at an even pace (C13 T4: aiming at the plane from the rising eye looked
+  // down far steeper than either, a plunging view).
   const aim = (x, y) => x + (y - x) * blend ** 4;
-  camera.lookAt(at.x + aim(a.look[0], b.look[0]), at.y + aim(a.look[1], b.look[1]), at.z + aim(a.look[2], b.look[2]));
+  const eye = (r) => [r.distance * Math.sin(r.angle), r.up, r.distance * Math.cos(r.angle)];
+  const tiltOf = (r) => { const e = eye(r), d = r.look.map((v, i) => v - e[i]); return Math.atan2(d[1], Math.hypot(d[0], d[2])); };
+  const toward = [0, 1, 2].map((i) => aim(a.look[i], b.look[i]) - (camera.position.getComponent(i) - [at.x, at.y, at.z][i]));
+  const turn = Math.atan2(toward[0], toward[2]), tilt = mix(tiltOf(a), tiltOf(b));
+  camera.lookAt(camera.position.x + Math.cos(tilt) * Math.sin(turn), camera.position.y + Math.sin(tilt), camera.position.z + Math.cos(tilt) * Math.cos(turn));
   const shift = mix(a.shift, b.shift);
   if (shift) camera.setViewOffset(1000 * aspect, 1000, -shift * 1000 * aspect, 0, 1000 * aspect, 1000);
   else camera.clearViewOffset();
@@ -589,8 +597,9 @@ function compose(now) {
     view.pose = takeoff(u);
     // The race camera's height: half-way between the plane's (a little late) and the flight's, so
     // the plane rolls low on the screen and climbs into its place.
+    // Never under the plane (C13 T4: on a wide screen the lag put it there, and the plane sank into place).
     const late = takeoff(u - GO.camera.lag).y;
-    const lag = (aspect) => view.pose.y - (late + GO.camera.hold[aspect < 1 ? 0 : 1] * (LANES.groundHeight - late));
+    const lag = (aspect) => Math.min(0, view.pose.y - (late + GO.camera.hold[aspect < 1 ? 0 : 1] * (LANES.groundHeight - late)));
     // The field of view widens with the speed peak, as in flight (speed_fov).
     const widen = Math.min(1, Math.max(0, ((view.pose.speed - 1) * GO.speed) / (GO.topSpeed - GO.speed)));
     const race = (aspect) => {

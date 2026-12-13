@@ -78,6 +78,7 @@ TEST_CASE("title camera: the glide turns around the plane to the race camera alo
     const Vec3d                     start{sim::lane_x(1, kFlight.lanes), riding, 0.0};
     for (const Screen& screen : {kLandscape, kPortrait}) {
         std::optional<Vec3> last;
+        f32                 tilt = 1.0f; // forward.y: up
         for (int i = 0; i <= 120; ++i) {
             const Seconds           time  = settings.glide * 1.2 * static_cast<f64>(i) / 120.0;
             const view::TakeoffPose pose  = view::takeoff_pose(time, look.length, kRun, drop, look);
@@ -86,7 +87,7 @@ TEST_CASE("title camera: the glide turns around the plane to the race camera alo
                 view::takeoff_camera_below(time, look.length, kRun, drop, screen.aspect, look);
             const view::CameraRig race =
                 view::runner_camera(plane.z, {static_cast<f32>(plane.x), riding - below}, 0.0f,
-                                    screen.aspect, screen.safe, kFogEnd, kFlight.lanes);
+                                    screen.aspect, screen.safe, kFogEnd, kFlight.lanes, {}, true);
             const f32             glide = view::title_glide(time, settings);
             const view::CameraRig rig   = view::title_camera(plane, 3.0, glide, race, screen.safe);
             if (glide >= 1.0f) {
@@ -99,6 +100,14 @@ TEST_CASE("title camera: the glide turns around the plane to the race camera alo
                 CHECK(length(eye - *last) < 4.0f);
             }
             CHECK(length(eye) > 40.0f);
+            // It tilts down from the presentation's tilt to the race
+            // camera's steadily, never further (no plunging view).
+            CAPTURE(time);
+            if (screen.aspect < 1.0f) {
+                CHECK(rig.camera.forward.y <= tilt + 1e-4f);
+            }
+            CHECK(rig.camera.forward.y >= std::fmin(race.camera.forward.y, -0.09f) - 1e-4f);
+            tilt            = rig.camera.forward.y;
             last            = eye;
             const Vec2 seen = on_screen(rig, plane);
             CHECK(seen.x > 0.15f);

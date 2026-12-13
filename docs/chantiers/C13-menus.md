@@ -126,9 +126,11 @@ slop », et départ rapide où l'avion décolle vraiment.
     part franchement, sans lenteur au départ, et **arrondit le haut** ; jamais plus de
     ~3,5 m par image à 60 Hz) ; **le nez suit la pente de la trajectoire** (≈ 37° au
     plus), un peu en retard (moyenne sur 0,15 s), levé sur la piste jusqu'à cette pente,
-    et **revient à plat en douceur** sur les 0,3 dernières secondes (`sine-in-out`),
-    jamais sous l'horizon (quatrième retour, 2026-12-13 : « un peu moins piquer sur la
-    fin de la montée ») ; le joueur a la main à la fin de la phase (à confirmer : la décision 2 la
+    et **revient à plat en douceur** dès la fin du pic, sur les 0,9 dernières secondes
+    (`sine-in` : il descend à un rythme régulier, au plus ≈ 60°/s, qui ralentit jusqu'à
+    la fin), jamais sous l'horizon (quatrième retour, 2026-12-13 : « un peu moins piquer
+    sur la fin de la montée » ; cinquième, après T4 : « il faut qu'il pique moins vers la
+    fin » : avant, 0,3 s en `sine-in-out`, le nez tombait à 100°/s 0,2 s avant la fin) ; le joueur a la main à la fin de la phase (à confirmer : la décision 2 la
     donnait « dès que l'avion quitte le sol »). Avant : de 0 à 150 m/s, montée en
     0,95 s `sine-in-out`, 1,5 s ; puis 1 s ; puis pic à 240 m/s, montée de 0,5 s
     `cubic-out` (jusqu'à 11 m par image : l'effet de saccade), 0,8 s.
@@ -248,8 +250,10 @@ slop », et départ rapide où l'avion décolle vraiment.
     (0,35 s), vers le tiers de la montée, sur la caméra de course qui suit déjà la
     montée (avec son retard et sa part tenue) ; la visée ne quitte l'avion qu'à la fin
     (blend⁴), angle, distance, hauteur, champ et décalage de l'image mélangés autour de
-    l'avion. Son horloge est le temps du décollage des règles : il s'arrête avec la
-    pause. Le test vérifie l'avion dans l'image (15 à 85 %) tout du long, sans saut,
+    l'avion ; son inclinaison passe de celle de la présentation à celle de la course à
+    un rythme régulier (viser l'avion depuis l'œil qui monte faisait plonger la vue à
+    mi-chemin, jusqu'à 24° en portrait). Son horloge est le temps du décollage des
+    règles : il s'arrête avec la pause. Le test vérifie l'avion dans l'image (15 à 85 %) tout du long, sans saut,
     jamais à moins de 40 m de la caméra. `GO.camera.duration` de la maquette suit.
 34. **Portrait et paysage mélangés** progressivement (`portrait_amount`) pour la caméra
     de présentation, comme la caméra de course (choix 29), au lieu du seuil de la
@@ -476,8 +480,8 @@ rejouer / menu ; touches de la décision 10.
   `start_share` 0,9 → `peak_share` 2,2 en `boost` 0,35 s puis freinage jusqu'à 1,
   `lift_off` 0,15, `climb` 1,05 s sur `climb_curve` (`anim::CubicBezier{0,25, 0,45,
   0,45, 1}`), nez sur la pente de la trajectoire (levé sur la piste dès `pitch_from` 0,
-  `SineOut` ; moyenne sur `pitch_smoothing` 0,15 s ; remis à plat sur les `level` 0,3
-  dernières secondes, `level_ease` `SineInOut`), `wheels` 8 m si le modèle manque ; `camera_lag` 0,05 s, `portrait_hold` 0,3, `landscape_hold` 0,1) ;
+  `SineOut` ; moyenne sur `pitch_smoothing` 0,15 s ; remis à plat sur les `level` 0,9
+  dernières secondes, `level_ease` `SineIn` depuis T4 (0,3 s `SineInOut` avant)), `wheels` 8 m si le modèle manque ; `camera_lag` 0,05 s, `portrait_hold` 0,3, `landscape_hold` 0,1) ;
   `takeoff_pose(temps, durée, run, drop)` → `TakeoffPose{behind, below, pitch, speed}`
   (en arrière du départ, sous la hauteur de vol, nez levé, part de la vitesse ; nul et
   1 à la fin ; le champ de la caméra s'élargit avec `speed` comme en vol) ; une autre durée des règles étire tous les temps.
@@ -487,9 +491,13 @@ rejouer / menu ; touches de la décision 10.
   hauteur du modèle), le fait tourner autour de ses roues, et avance ses animations
   sur le temps du décollage (`animation_step`). Tests : `tests/view/takeoff_tests.cpp`.
 - **Caméra de course pendant la montée** : `takeoff_camera_below(…, aspect)` (hauteur
-  de l'avion 0,2 s plus tôt, moins la part tenue) ; `RunnerCamera::update(…, height)`
+  de l'avion 0,05 s plus tôt, moins la part tenue ; depuis T4, jamais sous l'avion : en
+  paysage le retard l'y mettait, et l'avion redescendait à sa place en haut) ; `RunnerCamera::update(…, height)`
   : la caméra se centre exactement sur cette hauteur, et son ressort repart de là, à
-  la vitesse qu'elle avait, quand l'avion vole. En attendant T4 la partie commence
+  la vitesse qu'elle avait, quand l'avion vole. Pendant ce temps son inclinaison reste
+  fixe (`runner_camera(…, steady_tilt)`, T4) : le champ qui s'élargit avec le pic puis
+  revient ne la fait plus basculer vers le bas ; elle monte un peu pour garder l'avion à
+  sa place. En attendant T4 la partie commence
   en caméra de course, l'avion sur la piste.
 
 ### Écran titre et départ (T4)
@@ -771,3 +779,17 @@ de nature (règle de pilotage).
   à l'envol. Il demande un bouton **« Nouveautés »** sur le titre, à côté de
   « Crédits », qui affiche `CHANGELOG.md` mis en forme (ajouté à T5), et que l'avion
   **pique encore moins** en fin de montée (à reprendre avant de franchir la pause).
+- 2026-12-13 — **Piqué de fin de montée** (retour de l'utilisateur sur T4 : il valide le
+  HUD qui tombe ; « il faut qu'il pique moins vers la fin »). Causes mesurées (assiette,
+  hauteur et inclinaison de la caméra, position de l'avion et de l'horizon à l'écran,
+  image par image) : le nez, remis à plat sur 0,3 s, tombait encore à 100°/s 0,2 s avant
+  la fin ; en paysage la caméra, en retard, passait sous l'avion, qui redescendait à sa
+  place à l'écran ; le champ qui revient après le pic faisait basculer la caméra de
+  course vers le bas (≈ 2,3°, l'horizon qui monte) ; au milieu du glissement, la visée
+  sur l'avion depuis l'œil qui monte plongeait (24° en portrait, puis remontait).
+  Changé : nez remis à plat sur 0,9 s en `sine-in` (au plus ≈ 60°/s, de plus en plus
+  lent jusqu'à la fin ; décision 15) ; caméra du décollage jamais sous l'avion ;
+  inclinaison fixe pendant le décollage (`steady_tilt`) ; inclinaison du glissement
+  mélangée régulièrement. Durée (1,2 s), pic de vitesse, hauteur inchangés ; maquette
+  (`GO.pitch`, `compose`, `setCamera`) à jour. Reste : en portrait, l'horizon monte
+  encore un peu (≈ 3 % de l'image sur 0,7 s) quand le champ revient (le zoom lui-même).

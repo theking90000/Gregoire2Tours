@@ -18,8 +18,8 @@ Vec2 runner_anchor(Vec2 plane, f32 floor_y, f32 aspect,
 }
 
 CameraRig runner_camera(f64 distance, Vec2 anchor, f32 speed_factor, f32 aspect, const Rect& safe,
-                        f32 z_far, const sim::Lanes& lanes,
-                        const RunnerCameraSettings& settings) noexcept {
+                        f32 z_far, const sim::Lanes& lanes, const RunnerCameraSettings& settings,
+                        bool steady_tilt) noexcept {
     // Wider field of view in portrait, as in the gallery.
     const f32 portrait = portrait_amount(aspect);
     const f32 base_fov = radians(lerp(settings.landscape_fov_y, settings.portrait_fov_y, portrait));
@@ -46,10 +46,11 @@ CameraRig runner_camera(f64 distance, Vec2 anchor, f32 speed_factor, f32 aspect,
     const f32 plane_offset = (lanes.lane_spacing * (1.0f - follow_x)) + settings.plane_half_width;
     const f32 depth_ratio  = std::cos(off_axis(base_fov)) / std::cos(elevation);
     const f32 back         = std::max(settings.back, plane_offset / (tan_x * depth_ratio));
-    const f32 height       = back * std::tan(elevation);
-
-    const f32 fov_y = base_fov + radians(settings.speed_fov * saturate(speed_factor));
-    const f32 tilt  = elevation - off_axis(fov_y);
+    const f32 fov_y        = base_fov + radians(settings.speed_fov * saturate(speed_factor));
+    // Steady: tilted as without the speed's widening, and higher by the
+    // plane's angle under the axis that the widening adds.
+    const f32 tilt   = elevation - off_axis(steady_tilt ? base_fov : fov_y);
+    const f32 height = back * std::tan(steady_tilt ? tilt + off_axis(fov_y) : elevation);
 
     CameraRig rig;
     rig.eye    = Vec3d{anchor.x, anchor.y, distance} + Vec3{0.0f, height, -back};
@@ -89,7 +90,7 @@ CameraRig RunnerCamera::update(Vec3d plane, f32 floor_y, f32 speed_factor, f32 d
     shake_.damping_ratio = settings_.shake_damping;
     shake_.update(dt);
     return runner_camera(plane.z, follow_.value + shake_.value, speed_factor, aspect, safe, z_far,
-                         lanes, settings_);
+                         lanes, settings_, height.has_value());
 }
 
 void RunnerCamera::shake(f32 side) noexcept {

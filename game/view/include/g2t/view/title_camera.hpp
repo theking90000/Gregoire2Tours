@@ -37,9 +37,10 @@ struct TitleCameraSettings {
     // The glide to the race camera, from the take-off's start (the tap):
     // one curve that turns around the plane (angle, distance, height, lens
     // mixed), its aim leaving the plane only at the end (the blend to the
-    // power `aim_power`). It ends a little after the speed peak (0.35 s),
-    // about a third up the climb, on the race camera that follows the
-    // climb (decision 16, revised in T4 for the take-off of 1.2 s).
+    // power `aim_power`) while its tilt goes from the presentation's to the
+    // race camera's at an even pace (no plunging view on the way). It ends a little after the speed
+    // peak (0.35 s), about a third up the climb, on the race camera that follows the climb
+    // (decision 16, revised in T4 for the take-off of 1.2 s).
     Seconds    glide      = 0.5;
     anim::Ease glide_ease = anim::Ease::SineInOut;
     f32        aim_power  = 4.0f;
