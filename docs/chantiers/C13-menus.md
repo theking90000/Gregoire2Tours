@@ -563,8 +563,12 @@ rejouer / menu ; touches de la décision 10.
   « Jouer » → glissement de caméra et décollage. *(critère : visible dans `just dev`
   et `just web`)*
 - ⏸ Pause : l'utilisateur joue le départ (titre, décollage, durée, caméra).
-- [ ] T5 — **Pause, fin de partie, crédits** : menu pause et compte à rebours, écran de
-  fin, crédits avec la version injectée par CMake, transitions. *(critère : visible
+- [ ] T5 — **Pause, fin de partie, crédits, nouveautés** : menu pause et compte à
+  rebours, écran de fin, crédits avec la version injectée par CMake, **écran
+  « Nouveautés »** (demande de l'utilisateur, 2026-12-13 : un bouton à côté de
+  « Crédits » sur le titre, qui affiche `CHANGELOG.md` mis en forme : versions en
+  titres, dates, listes à puces ; le fichier est lu tel quel, jamais recopié à la
+  main), transitions. *(critère : visible
   dans `just dev` et `just web` ; tests de la machine à états)*
 - [ ] T6 — **Réglages et guide** : ajustements avec l'utilisateur ;
   `docs/GUIDE-INTERFACE.md` complété (écrans, transitions, ajouter un écran) ;
@@ -763,3 +767,7 @@ de nature (règle de pilotage).
   décollage des règles. Aucune capture prise (règle : l'utilisateur joue) : la mise
   en page et la caméra sont couvertes par les tests (zone sûre, ordre, colonne de
   gauche en paysage, avion dans l'image tout le long du glissement).
+- 2026-12-13 — **Pause après T4, premier retour.** L'utilisateur valide le HUD qui tombe
+  à l'envol. Il demande un bouton **« Nouveautés »** sur le titre, à côté de
+  « Crédits », qui affiche `CHANGELOG.md` mis en forme (ajouté à T5), et que l'avion
+  **pique encore moins** en fin de montée (à reprendre avant de franchir la pause).
