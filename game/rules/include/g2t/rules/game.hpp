@@ -241,6 +241,11 @@ public:
     // bump only starts the window again). Ignored unless the game flies.
     void bump_now() noexcept;
 
+    // A debug tool (C18's `--crash-at=`): a crash as if the plane had run
+    // into something, at the next step it flies (unpaused), also when
+    // invincible. Ignored unless the game flies.
+    void crash_now() noexcept;
+
     [[nodiscard]] const GameState& state() const noexcept { return current_; }
     // The game stands still, paused by the player or by a focus loss: the
     // simulation while flying, the rules during the crash.
@@ -287,7 +292,8 @@ private:
     GameState              previous_;
     GameState              current_;
     FixedQueue<sim::TimedCommand, kMaxPendingGameCommands> commands_;
-    bool                                                   bump_pending_ = false; // bump_now()
+    bool                                                   bump_pending_  = false; // bump_now()
+    bool                                                   crash_pending_ = false; // crash_now()
 };
 
 // Where the chase is while flying, `now` on the simulation's play time:

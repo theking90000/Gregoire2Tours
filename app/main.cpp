@@ -116,6 +116,10 @@ struct Options {
     // Bumps without hitting anything (C10, to see the fighter jets):
     // `--bump-at=3,6`, at these seconds of flight of each game.
     std::vector<f64> bump_at;
+    // A crash without hitting anything (C18, to see the explosion):
+    // `--crash-at=3`, at these seconds of flight of each game, also with
+    // --invincible.
+    std::optional<f64> crash_at;
 };
 
 // The debug keys (C19), shown with --debug. [ and ] are physical keys: ^
@@ -267,6 +271,22 @@ bool parse_bump_option(std::string_view argument, Options& options) {
     return true;
 }
 
+// --crash-at=<seconds> (C18). False when `argument` is not it.
+bool parse_crash_option(std::string_view argument, Options& options) noexcept {
+    constexpr std::string_view kCrashAt = "--crash-at=";
+    constexpr f64              kMaxTime = 3600.0;
+    if (!argument.starts_with(kCrashAt)) {
+        return false;
+    }
+    if (const auto time = parse_number(argument, kCrashAt, 0.0, kMaxTime)) {
+        options.crash_at = *time;
+    } else {
+        log::warning("options: ignored {} (seconds of flight, 0 to {:.0f}, e.g. --crash-at=3)",
+                     argument, kMaxTime);
+    }
+    return true;
+}
+
 // --ambiance= (C16). False when `argument` is not it.
 bool parse_ambiance_option(std::string_view argument, Options& options) noexcept {
     constexpr std::string_view kAmbianceOption = "--ambiance=";
@@ -303,9 +323,10 @@ bool parse_ambiance_option(std::string_view argument, Options& options) noexcept
         } else if (parse_capture_option(argument, options) ||
                    parse_ambiance_option(argument, options) ||
                    parse_shadows_option(argument, options) ||
-                   parse_curve_option(argument, options) || parse_bump_option(argument, options)) {
+                   parse_curve_option(argument, options) || parse_bump_option(argument, options) ||
+                   parse_crash_option(argument, options)) {
             // --draw=, --screenshot=, --after=, --ambiance=, --shadows=, --curve=,
-            // --bump-at=
+            // --bump-at=, --crash-at=
         } else if (argument.starts_with(kSegment)) {
             options.segment = argument.substr(kSegment.size());
         } else if (argument.starts_with(kSeed)) {
@@ -398,6 +419,9 @@ public:
             }
             log::info("debug: a bump at {} s of flight of each game", times);
         }
+        if (options.crash_at) {
+            log::info("debug: a crash at {:.2f} s of flight of each game", *options.crash_at);
+        }
         if (options.draw.any()) {
             log::info("debug: drawings{}{}{}", options.draw.collision ? " collision" : "",
                       options.draw.lanes ? " lanes" : "", options.draw.segments ? " segments" : "");
@@ -483,6 +507,7 @@ public:
             flow_.update(static_cast<f32>(interval), sim_end, game);
             for (u32 i = 0; i < steps; ++i) {
                 scheduled_bump(game);
+                scheduled_crash(game);
                 game.step(clock_.step());
             }
         }
@@ -1079,6 +1104,23 @@ private:
         }
     }
 
+    // `--crash-at=` (C18): a crash at its time of flight, in every game.
+    void scheduled_crash(rules::Game& game) noexcept {
+        if (!options_.crash_at) {
+            return;
+        }
+        const rules::GameState& state = game.state();
+        if (state.game != crash_game_) {
+            crash_game_    = state.game;
+            crash_ordered_ = false;
+        }
+        if (!crash_ordered_ && state.phase == rules::Phase::Flying &&
+            game.simulation().current().play_time >= *options_.crash_at) {
+            crash_ordered_ = true;
+            game.crash_now();
+        }
+    }
+
     // The fighter jets' chase (C10) for the view: its stage, and how far
     // their arrival or their leaving has played out.
     [[nodiscard]] static std::optional<view::EscortFrame>
@@ -1229,6 +1271,8 @@ private:
     bool                          screenshot_taken_ = false;
     u32                           bump_game_        = 0; // --bump-at= (C10): the game, its next
     usize                         next_bump_        = 0;
+    u32                           crash_game_       = 0;     // --crash-at= (C18): the game, and
+    bool                          crash_ordered_    = false; // whether its crash was ordered
     std::optional<Seconds>        last_frame_start_;
 
     platform::FileLoader    files_;

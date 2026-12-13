@@ -948,6 +948,28 @@ TEST_CASE("rules: bump_now, the debug bump") {
     }
 }
 
+TEST_CASE("rules: crash_now, the debug crash") {
+    const Course course;
+    SUBCASE("ignored before the take-off") {
+        rules::Game game = make_game(course);
+        game.crash_now();
+        play(game, {{.command = Command::Action, .time = game.state().time}}, 1.0);
+        CHECK(game.state().phase == Phase::Flying);
+    }
+    SUBCASE("a crash, even invincible: the game ends, crashing then over") {
+        rules::Game game = make_game(course, {.invincible = true});
+        play(game, {{.command = Command::Action, .time = 0.0}}, 1.0);
+        REQUIRE(game.state().phase == Phase::Flying);
+        game.crash_now();
+        play(game, {}, 0.1);
+        CHECK(game.state().phase == Phase::Crashing);
+        CHECK(game.state().ending == rules::Ending::Crash);
+        CHECK(game.state().chase == rules::Chase::Absent);
+        play(game, {}, game.settings().crash_time);
+        CHECK(game.state().phase == Phase::Over);
+    }
+}
+
 TEST_CASE("rules: chase_at, the chase from the last bump") {
     using rules::Chase;
     constexpr rules::RulesSettings kSettings{

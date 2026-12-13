@@ -143,6 +143,7 @@ Choix faits pendant le chantier :
 | `--draw=collision,lanes,segments` | — | dessins de debug allumés dès le départ |
 | `--screenshot=build/shot.png --after=3` | — (ignorée) | capture PNG après 3 s de partie, puis le jeu se ferme (Metal) |
 | `--bump-at=3,6` | `?bump_at=3,6` | un heurt à 3 et 6 s de vol de chaque partie, sans rien toucher (C10 : les jets de chasse) |
+| `--crash-at=3` | `?crash_at=3` | un crash à 3 s de vol de chaque partie, sans rien toucher, même avec `--invincible` (C18 : l'explosion) |
 
 Touches (avec `--debug`, ordinateur) : `F` pause / reprise, `N` image suivante en pause,
 `[` / `]` plus lent / plus rapide (`^` / `$` sur AZERTY), `C` boîtes de collision, `L`

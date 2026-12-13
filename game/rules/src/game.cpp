@@ -56,6 +56,7 @@ void Game::start_game(u32 game) noexcept {
     current_.start_time             = time;
     current_.score.points_per_metre = settings_.points_per_metre;
     bump_pending_                   = false;
+    crash_pending_                  = false;
     if (world_ != nullptr) {
         world_->reset(current_.seed, start_distance_, start_time_); // this game's world
     }
@@ -130,6 +131,12 @@ void Game::after_end_chase(Seconds dt) noexcept {
 void Game::bump_now() noexcept {
     if (current_.phase == Phase::Flying) {
         bump_pending_ = true;
+    }
+}
+
+void Game::crash_now() noexcept {
+    if (current_.phase == Phase::Flying) {
+        crash_pending_ = true;
     }
 }
 
@@ -229,6 +236,11 @@ void Game::fly(Seconds dt) noexcept {
         if (current_.phase != Phase::Flying) {
             return;
         }
+    }
+    if (crash_pending_) {
+        crash_pending_ = false;
+        end(Ending::Crash, nullptr);
+        return;
     }
     follow_chase(state.play_time);
 

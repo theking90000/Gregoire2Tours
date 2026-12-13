@@ -90,11 +90,41 @@ Validées par l'utilisateur le 2026-12-13 (7 et 9 à l'essai, voir ces décision
 
 ## Interfaces
 
-À remplir au fil des tâches.
+- **Particules, générique** (`engine/anim/include/g2t/anim/burst.hpp`, T1 ; prolonge
+  C11) : `BurstSettings` garde ses champs de C11 et gagne `shape` (`BurstShape::Ring`,
+  l'étoile plate de C11, ou `Cone` : toutes directions à moins de `spread` radians de
+  `normal`, π = tout autour), `gravity` (m/s², freinée par `drag` comme la vitesse :
+  vers le bas ça tombe, vers le haut ça monte comme une fumée), `emit` (naissances
+  étalées sur ce temps), `life_jitter`, `start_out` (départ jusqu'à tant de mètres sur
+  son chemin), taille au fil de la vie (`birth` → 1 sur la part `swell` de la vie →
+  `death`), `spin` (tours/s au plus, axe propre), et le **choix du maillage** :
+  `stages` (aspects successifs au fil de la vie, décalés par `stage_jitter`) ×
+  `variants` (un aspect tiré par particule). `burst_spark(settings, seed, index,
+  since)` → `Spark {offset, size, life, look, spin}` (`look = variante × stages +
+  étape`), toujours sans état ; `burst_looks`, `burst_duration` (= `emit + lifetime`),
+  `burst_fall` (chute freinée). Les valeurs par défaut redonnent exactement les
+  étincelles de C11 (test « the coins' sparks are exactly C11's »).
+- **Particules dans la vue** (`game/view/include/g2t/view/particles.hpp`, T1) :
+  `ParticleMeshes` (un `ModelRef` et une lueur par aspect, 8 au plus : pas de couleur
+  par copie, une couleur = un maillage), `ParticleEffect {burst, meshes}`,
+  `view::Particles` : budget par image (`kBudget` = 384 ; le reste est compté dans
+  `stats().dropped` et un nombre croissant est journalisé par `finish()`), `burst(effect,
+  seed, since, draw(ModelRef, Spark))` pour une explosion qui a son instant (pièce
+  prise, crash) ; `emit(Emission{effect, origin, normal}, start, seed)` dans un anneau
+  en mémoire fixe (`kMaxEmitted` = 16, `anim::BurstRing`) puis `draw_emitted(now,
+  effects, draw(ModelRef, origin, Spark))` pour les événements sans instant à relire
+  (T5 : heurts, bouffées) ; `begin()` / `finish()` encadrent l'image. Les copies vont
+  dans le `gfx::DrawList` de la scène : un lot (un appel) par aspect visible.
+  `SceneView` en a un (`particles_`) ; les étincelles des pièces y passent.
+- **Crash de debug** (T1) : `rules::Game::crash_now()` (comme `bump_now`, C10 : au pas
+  suivant s'il vole, même invincible ; `Ending::Crash`) ; option `--crash-at=<s>`
+  (secondes de vol de chaque partie), `?crash_at=<s>` sur le web (soulignés, comme
+  `?bump_at=`, et non `?crash-at=` comme l'écrivait la tâche). Capture : le décollage
+  dure 1,2 s, donc `--crash-at=2 --after=3.25` montre le crash + 0,05 s.
 
 ## Tâches
 
-- [ ] T1 — **Outil de particules et option de crash** : étendre `anim/burst`
+- [x] T1 — **Outil de particules et option de crash** : étendre `anim/burst`
   (gravité, couleur et taille au fil de la vie, choix du maillage), émetteurs en
   mémoire fixe dans la vue, un lot par maillage ; option `--crash-at=<s>` (et
   `?crash-at=` sur le web). *(critère : tests de l'outil verts ; les étincelles des

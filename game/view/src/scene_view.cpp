@@ -267,15 +267,14 @@ void SceneView::add_coins(const world::World& world, Vec3d plane, f32 speed, Sec
             return;
         }
         // A flat star facing the camera, the same one for a coin each frame.
-        anim::BurstSettings sparks = look.sparks;
-        sparks.normal              = to_vec3(eye - at);
-        const u64 seed = (taking.coin.block << 16u) ^ static_cast<u64>(taking.coin.index);
-        for (u32 i = 0; i < sparks.count; ++i) {
-            if (const auto spark = anim::burst_spark(sparks, seed, i, static_cast<f32>(since))) {
-                add(spark_, at + to_vec3d(spark->offset), rotation_at(coin->centre.z), eye, 1.0f,
-                    true, spark->size);
-            }
-        }
+        ParticleEffect sparks{.burst = look.sparks, .meshes = {.looks = {spark_}, .count = 1}};
+        sparks.burst.normal = to_vec3(eye - at);
+        const u64 seed      = (taking.coin.block << 16u) ^ static_cast<u64>(taking.coin.index);
+        particles_.burst(sparks, seed, static_cast<f32>(since),
+                         [&](ModelRef mesh, const anim::Spark& spark) {
+                             add(mesh, at + to_vec3d(spark.offset), rotation_at(coin->centre.z),
+                                 eye, 1.0f, true, spark.size);
+                         });
     });
 }
 
@@ -421,6 +420,7 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
     // along the run (C16 T7): the same whatever the lane, the camera's lag.
     frame_.bend.start = ambiance_.curvature_start + static_cast<f32>(followed.z - rig.eye.z);
     list_.begin(Frustum::from(view_projection, clip_depth_), frame_.bend);
+    particles_.begin();
 
     // The sun's shadows (C16 T4): the box around the plane seen from the
     // sun, and everything in that view casts.
@@ -487,6 +487,7 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
     add_world(world, plane.z, behind, rig.eye);
     add_coins(world, plane, flight.speed, play_time, rig.eye);
 
+    particles_.finish();
     list_.finish();
     if (renderer_.shadow_size() > 0) {
         casters_.finish();

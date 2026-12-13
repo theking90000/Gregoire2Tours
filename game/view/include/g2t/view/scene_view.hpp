@@ -14,6 +14,7 @@
 #include <g2t/sim/simulation.hpp>
 #include <g2t/view/jet_escort.hpp>
 #include <g2t/view/model_cache.hpp>
+#include <g2t/view/particles.hpp>
 #include <g2t/view/plane_attitude.hpp>
 #include <g2t/view/render_stats.hpp>
 #include <g2t/view/runner_camera.hpp>
@@ -212,7 +213,8 @@ private:
     TakeoffLook            takeoff_look_;
     TitleCameraSettings    title_camera_;
     CoinLook               coin_look_;
-    ModelRef               spark_; // the sparks' mesh, made here (C11)
+    ModelRef               spark_;     // the sparks' mesh, made here (C11)
+    Particles              particles_; // every burst of the frame, within a budget (C18)
 };
 
 } // namespace g2t::view
