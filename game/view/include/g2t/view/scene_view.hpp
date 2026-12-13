@@ -120,8 +120,8 @@ struct CoinLook {
 // How the power-ups look (C25, decisions 5, 8 and 12): each turns and bobs
 // in its ring (pickup.halo), the ring always facing the camera; taken, both
 // swell and vanish while sparks burst out (as a coin's, bigger). The coins
-// the magnet takes fly to the plane. The shield is the same ring around
-// the plane, turning slowly, blinking its last seconds, bursting when it
+// the magnet takes fly to the plane. The shield is an energy bubble around
+// the plane, blinking its last seconds, bursting into shards when it
 // breaks. Computed from the time played and the instants of the rules: no
 // state per power-up.
 struct PowerUpLook {
@@ -147,25 +147,38 @@ struct PowerUpLook {
     // A coin the magnet takes flies to the plane, shrinking.
     Seconds attract_time  = 0.25;
     f32     attract_scale = 0.4f;
-    // The shield: a ring this wide around the plane's centre (its wingspan
-    // is 46 m), turning, pulsing a little; it blinks its last seconds, and
-    // breaking, it swells away while sparks burst from it.
-    f32                 shield_size         = 54.0f;
-    f32                 shield_turns        = 0.15f; // per second, in its plane
-    f32                 shield_pulse        = 0.04f;
-    Seconds             shield_pulse_period = 0.9;
-    Seconds             blink_last          = 2.0;
-    Seconds             blink_period        = 0.25;
-    Seconds             shield_burst        = 0.2;
-    f32                 shield_burst_scale  = 1.5f;
-    anim::BurstSettings shield_sparks{
-        .count    = 20,
-        .speed    = 140.0f,
-        .drag     = 6.0f,
-        .lifetime = 0.5f,
-        .size     = 3.5f,
-        .jitter   = 0.25f,
-        .normal   = {0.0f, 0.0f, 1.0f}, // set towards the camera
+    // The shield (decision 21): an energy bubble around the plane's centre
+    // (gfx::Bubble: its edge glows, its centre stays clear, it ripples),
+    // swelling in when taken; it blinks its last seconds, and breaking, it
+    // swells away while blue shards burst from it.
+    f32 shield_radius = 28.0f; // m: the plane's wingspan is 46 m
+    // Its centre below the plane's (whose bounds hold the high tail fin):
+    // around the fuselage and the wings.
+    f32                 shield_lift = -3.0f;
+    gfx::Color          shield_color{0.12f, 0.5f, 1.0f}; // linear: a light blue
+    f32                 shield_sharpness      = 2.6f;
+    f32                 shield_ripple         = 0.55f;
+    f32                 shield_core           = 0.10f;
+    f32                 shield_breathe        = 0.025f; // of its radius, in and out
+    Seconds             shield_breathe_period = 1.1;
+    Seconds             blink_last            = 2.0;
+    Seconds             blink_period          = 0.25;
+    f32                 blink_low             = 0.25f; // its opacity when blinked off
+    Seconds             shield_burst          = 0.25;
+    f32                 shield_burst_scale    = 1.6f;
+    anim::BurstSettings shield_shards{
+        // Flung out across the view from its outline, tumbling.
+        .count     = 28,
+        .speed     = 70.0f,
+        .drag      = 3.5f,
+        .lifetime  = 0.6f,
+        .size      = 2.6f,
+        .jitter    = 0.5f,
+        .normal    = {0.0f, 0.0f, -1.0f}, // set towards the camera
+        .shape     = anim::BurstShape::Ring,
+        .start_out = 26.0f,
+        .death     = 0.2f,
+        .spin      = 2.0f,
     };
 };
 
@@ -263,7 +276,7 @@ private:
     // The lit power-ups in their rings, the latest taken popping (C25).
     void add_power_ups(const world::World& world, Vec3d plane, f32 speed, Seconds time,
                        Vec3d eye) noexcept;
-    // The shield's ring around the plane at `centre`, and its burst (C25).
+    // The shield's bubble around the plane at `centre`, and its burst (C25).
     void add_shield(Vec3d centre, Seconds time, Vec3d eye) noexcept;
     void add_jets(const sim::Simulation& simulation, Seconds time, Vec3d plane, Vec3d eye,
                   const FrameContext& context, f32 dt) noexcept;
@@ -327,7 +340,7 @@ private:
     ModelRef                      spark_; // the sparks' mesh, made here (C11)
     PowerUpLook                   power_up_look_;
     ModelRef                      bright_spark_; // the power-ups' sparks (C25)
-    ModelRef                      shield_spark_; // the shield's
+    ModelRef                      shield_shard_; // the shield's
     WindLinesSettings             wind_;         // C18
     ActionLook                    action_look_;
     // jump, landing, duck puffs, bump sparks (ActionBurst): C18

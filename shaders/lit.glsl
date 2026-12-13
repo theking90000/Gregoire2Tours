@@ -302,3 +302,85 @@ void main() {
 @end
 
 @program sky sky_vs sky_fs
+
+// ---------------------------------------------------------------- bubble
+
+@vs bubble_vs
+// An energy bubble (C25: the shield): a sphere drawn as one quad facing the
+// camera, its look computed per fragment from the sphere it stands for. Two
+// triangles from gl_VertexIndex, no buffer.
+layout(binding = 0) uniform bubble_frame {
+    mat4 bubble_view_projection; // camera at the origin
+    vec4 centre;                 // xyz: camera-relative; w: radius (m)
+    vec4 right;                  // xyz: the camera's right, unit
+    vec4 up;                     // xyz: the camera's up, unit
+    vec4 rim_color;              // rgb: the edge's glow (linear); w: its opacity
+    vec4 look;                   // x: time (s), y: edge sharpness, z: ripple, w: the centre's
+                                 // glow (a share of the edge's)
+};
+
+out vec2 local; // -1..1 across the quad; the sphere's outline at length 1
+out vec4 tint;  // rim_color, for the fragments
+out vec4 shape; // look, for the fragments
+
+void main() {
+    tint = rim_color;
+    shape = look;
+    // (0,0) (1,0) (0,1), (0,1) (1,0) (1,1)
+    int i = gl_VertexIndex;
+    vec2 corner = vec2(float(i == 1 || i == 4 || i == 5), float(i == 2 || i == 3 || i == 5));
+    // A little larger than the sphere: its antialiased edge fits.
+    local = (corner * 2.0 - 1.0) * 1.04;
+    float r = centre.w;
+    // Pulled towards the camera by its radius: the whole bubble shows over
+    // what it surrounds (the plane), never cut by it; sized there to the
+    // sphere's outline as the camera sees it.
+    float away = length(centre.xyz);
+    vec3 towards = -centre.xyz / away;
+    float near = away - r;
+    float half_size = near * r / sqrt(max(away * away - r * r, 1e-4));
+    vec3 at = centre.xyz + towards * r + (right.xyz * local.x + up.xyz * local.y) * half_size;
+    gl_Position = bubble_view_projection * vec4(at, 1.0);
+}
+@end
+
+@fs bubble_fs
+@include_block lighting
+
+in vec2 local;
+in vec4 tint;
+in vec4 shape;
+out vec4 frag_color;
+
+void main() {
+    float d = length(local);
+    // Derivatives first, while the flow is uniform (WGSL).
+    float pixel = max(fwidth(d), 1e-4);
+    float inside = 1.0 - smoothstep(1.0 - pixel, 1.0 + pixel, d);
+    // The sphere's normal towards the camera at this point: 1 at the
+    // centre, 0 on the outline. Fresnel: the edge glows, the centre stays
+    // clear (the plane shows through).
+    float facing = sqrt(max(1.0 - d * d, 0.0));
+    float edge = pow(1.0 - facing, shape.y);
+    // It lives: ripples run out from the centre, a shimmer runs around.
+    float t = shape.x;
+    float angle = atan(local.y, local.x);
+    float ripple = 0.5 + 0.5 * sin(d * 18.0 - t * 5.0);
+    float shimmer = 0.5 + 0.5 * sin(angle * 5.0 + t * 2.3) * sin(angle * 3.0 - t * 1.7);
+    float glow = edge * (1.0 + shape.z * (ripple - 0.5) + 0.6 * shape.z * (shimmer - 0.5))
+               + shape.w * (0.4 + 0.6 * ripple) * (1.0 - edge);
+    // A soft highlight up and to the left, as on glass.
+    vec2 spot = local - vec2(-0.45, 0.52);
+    glow += 0.5 * exp(-dot(spot, spot) * 45.0);
+    // The thin bright line of its outline.
+    glow += 0.9 * smoothstep(0.9, 0.985, d);
+    float alpha = clamp(glow, 0.0, 1.0) * inside * tint.w;
+    // Over-bright towards white where it glows most (the tone curve bends it).
+    vec3 color = tint.rgb * (0.5 + 1.0 * glow) + vec3(0.18) * glow * glow;
+    // Premultiplied, partly additive: it lights what is behind it more
+    // than it covers it.
+    frag_color = vec4(encode_output(color, gl_FragCoord.xy) * alpha, alpha * 0.55);
+}
+@end
+
+@program bubble bubble_vs bubble_fs

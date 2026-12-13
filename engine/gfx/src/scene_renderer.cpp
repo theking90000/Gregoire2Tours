@@ -19,6 +19,7 @@ static_assert(sizeof(frame_t) == (2 * sizeof(Mat4)) + sizeof(Vec4));
 static_assert(sizeof(shadow_frame_t) == sizeof(Mat4));
 static_assert(sizeof(batch_t) == sizeof(Vec4));
 static_assert(sizeof(sky_frame_t) == 4 * sizeof(Vec4));
+static_assert(sizeof(bubble_frame_t) == sizeof(Mat4) + (5 * sizeof(Vec4)));
 
 [[nodiscard]] constexpr Vec4 rgb(Color c, f32 w = 0.0f) noexcept {
     return {c.r, c.g, c.b, w};
@@ -229,6 +230,22 @@ SceneRenderer::SceneRenderer(const Device& device, u32 max_instances, u32 shadow
     sky.label               = "sky";
     sky_pipeline_           = Pipeline(sg_make_pipeline(&sky));
 
+    // The bubble (C25): over what is drawn, never hiding what is in front
+    // of it, premultiplied.
+    bubble_shader_ = Shader(sg_make_shader(bubble_shader_desc(backend)));
+    sg_pipeline_desc bubble{};
+    bubble.shader              = bubble_shader_.get();
+    bubble.depth.compare       = SG_COMPAREFUNC_LESS_EQUAL;
+    bubble.depth.write_enabled = false;
+    auto& blend                = bubble.colors[0].blend;
+    blend.enabled              = true;
+    blend.src_factor_rgb       = SG_BLENDFACTOR_ONE;
+    blend.dst_factor_rgb       = SG_BLENDFACTOR_ONE_MINUS_SRC_ALPHA;
+    blend.src_factor_alpha     = SG_BLENDFACTOR_ZERO;
+    blend.dst_factor_alpha     = SG_BLENDFACTOR_ONE;
+    bubble.label               = "bubble";
+    bubble_pipeline_           = Pipeline(sg_make_pipeline(&bubble));
+
     // The shadow map (C16 T4): depth only, read back through a comparison
     // sampler. Without shadows, a tiny one: the lit shader always has a
     // texture bound, it just never reads it.
@@ -355,6 +372,31 @@ void SceneRenderer::draw(const FrameParams& frame, const DrawList& list, const M
     sg_draw(0, 3, 1);
     ++counters_.draw_calls;
     shadow_drawn_ = false;
+
+    // The bubble (C25), over the scene and the sky: none, or the camera
+    // inside it.
+    const Bubble& bubble = frame.bubble;
+    // Bent with the world it surrounds (C16 T5).
+    const Vec3 centre = bent(bubble.centre, frame.bend);
+    if (bubble.radius <= 0.0f || bubble.opacity <= 0.0f || length(centre) <= bubble.radius * 1.5f) {
+        return;
+    }
+    const Vec3           forward = normalize(frame.camera.forward);
+    const Vec3           right   = normalize(cross(forward, frame.camera.up));
+    const Vec3           up      = cross(right, forward);
+    const bubble_frame_t block{
+        .bubble_view_projection = frame.camera.view_projection(clip_depth_),
+        .centre                 = xyz(centre, bubble.radius),
+        .right                  = xyz(right),
+        .up                     = xyz(up),
+        .rim_color              = rgb(bubble.color, bubble.opacity),
+        .look                   = {bubble.time, bubble.sharpness, bubble.ripple, bubble.core},
+    };
+    sg_apply_pipeline(bubble_pipeline_.get());
+    sg_apply_uniforms(UB_bubble_frame, SG_RANGE(block));
+    sg_apply_uniforms(UB_lighting, SG_RANGE(lighting));
+    sg_draw(0, 6, 1);
+    ++counters_.draw_calls;
 }
 
 } // namespace g2t::gfx

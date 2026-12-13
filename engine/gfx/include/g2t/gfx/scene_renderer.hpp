@@ -95,6 +95,21 @@ struct Shadow {
     f32  blob_radius = 0.0f;
 };
 
+// An energy bubble (C25: the shield): a sphere whose edge glows and whose
+// centre stays clear, rippling, drawn over the scene after the sky in one
+// call, blended (premultiplied, partly additive), casting no shadow, in no
+// fog. A radius of 0: none.
+struct Bubble {
+    Vec3  centre{}; // camera-relative
+    f32   radius = 0.0f;
+    Color color{0.4f, 0.75f, 1.0f}; // the edge's glow, linear
+    f32   opacity   = 1.0f;
+    f32   time      = 0.0f;  // s, moves its ripples
+    f32   sharpness = 2.5f;  // how thin the edge's glow is (an exponent)
+    f32   ripple    = 0.5f;  // how much the ripples and the shimmer move it
+    f32   core      = 0.08f; // the centre's faint glow, a share of the edge's
+};
+
 struct FrameParams {
     Camera   camera;
     Lighting lighting;
@@ -103,7 +118,8 @@ struct FrameParams {
     Shadow   shadow;
     // The world bends down ahead (C16 T5, T7, decision 4), for the view
     // only (0: flat); the draw list must cull with the same bend.
-    Bend bend;
+    Bend   bend;
+    Bubble bubble;
 };
 
 // What the GPU was asked to do in the last draw().
@@ -114,7 +130,8 @@ struct RenderCounters {
 };
 
 // Draws a frame of the 3D world: the draw list's batches with the lit
-// shader (one instanced call per mesh), then the sky behind them; before
+// shader (one instanced call per mesh), then the sky behind them, then a
+// bubble if any (FrameParams::bubble); before
 // that, in a pass of its own, the shadow casters from the sun (C16 T4).
 // Owns its shaders, pipelines, the shadow map and the per-frame instance
 // buffers (fixed capacity: the draw lists').
@@ -154,6 +171,8 @@ private:
     Pipeline       lit_pipeline_;
     Shader         sky_shader_;
     Pipeline       sky_pipeline_;
+    Shader         bubble_shader_;
+    Pipeline       bubble_pipeline_;
     Shader         shadow_shader_;
     Pipeline       shadow_pipeline_;
     Texture        shadow_map_;

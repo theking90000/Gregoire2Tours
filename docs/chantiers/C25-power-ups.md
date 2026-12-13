@@ -169,11 +169,24 @@ Validées par l'utilisateur le 2026-12-13.
     le sens inverse des aiguilles depuis midi ; les 2 dernières secondes, elle
     clignote. Les bonus actifs prennent les premières cases, dans l'ordre de
     `world::PowerUp`. Pas d'arc dans les formes de l'interface : d'où les tirets.
-21. **Effet du bouclier** (T4, 2026-12-13, **à confirmer par l'utilisateur**) : pas
-    de bulle (pas de transparence) mais l'anneau des bonus (`pickup.halo`), 60 m,
-    autour de l'avion, face à la caméra, qui tourne lentement et pulse ; il clignote
-    ses 2 dernières secondes ; cassé, il gonfle et disparaît dans une gerbe
-    d'étincelles bleu glacier.
+21. **Effet du bouclier : une bulle d'énergie** (T4, revu le 2026-12-13 après le retour
+    de l'utilisateur, « l'anneau autour de l'avion est ultra moche » ; **à confirmer par
+    l'utilisateur**). Le moteur n'avait aucune transparence dans le monde (particules,
+    vent et traînées sont opaques ; seules les lignes de debug mélangent) : d'où un petit
+    programme `bubble` dans `shaders/lit.glsl`, un seul dessin par image, sans ombre ni
+    brouillard, après le ciel. Un carré face à la caméra, avancé vers elle de son rayon
+    (la bulle passe toujours devant l'avion) et dimensionné au contour réel de la
+    sphère ; le fragment calcule la sphère : bord lumineux bleu clair (effet de bord,
+    `pow(1 - n·v, 2,6)`), centre presque invisible, fine ligne claire au contour, petit
+    reflet en haut à gauche, ondes qui partent du centre et miroitement qui tourne sur
+    le bord ; mélange prémultiplié, en partie additif. Rayon 28 m (envergure 46 m),
+    centre 3 m sous celui de l'avion (la dérive est haute), courbée avec le monde. Elle
+    respire (±2,5 % du rayon), clignote ses 2 dernières secondes (opacité 0,25) ;
+    cassée, elle gonfle ×1,6 et s'efface en 0,25 s pendant que 28 éclats bleus
+    (`upload_shard`) partent en étoile autour d'elle en tournoyant. Variantes
+    essayées : rayon 33 m (déborde de l'écran), quad avancé sans correction de taille
+    (bulle géante), bord blanc (peu lisible sur le ciel pâle), éclats en cône vers la
+    caméra (énormes au premier plan). Retenue : bord bleu, rayon 28 m, éclats en étoile.
 
 ## Interfaces
 
@@ -295,8 +308,11 @@ API publiques créées ou modifiées par ce chantier. Tenue à jour au fil des t
 - **Affichage** (T4) :
   - `view::PowerUpLook` (`g2t/view/scene_view.hpp`) : rotation et flottement, lueurs
     (bonus 0,3 ; anneau 0,6), éclatement, étincelles, pièces attirées
-    (`attract_time`, `attract_scale`), anneau du bouclier (taille, rotation,
-    pulsation, clignotement, éclatement). Code dans `game/view/src/scene_power_ups.cpp`
+    (`attract_time`, `attract_scale`), bulle du bouclier (rayon, couleur, bord,
+    ondes, respiration, clignotement, éclatement, éclats).
+  - `gfx::Bubble` (`FrameParams::bubble`, rayon 0 : aucune) : une bulle d'énergie,
+    programme `bubble` de `shaders/lit.glsl`, dessinée par `SceneRenderer::draw`
+    après le ciel, en un appel. Code dans `game/view/src/scene_power_ups.cpp`
     (`SceneView::add_power_ups`, `add_shield`).
   - `FrameContext::taken_power_ups`, `shield_left`, `shield_broke` (donnés par l'app).
   - `HudFrame::power_ups` et `durations` (secondes restantes et durées pleines, dans

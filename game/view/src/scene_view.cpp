@@ -96,13 +96,13 @@ SceneView::SceneView(const gfx::Device& device, ShadowQuality shadows)
         .bounds        = {.center = {}, .radius = 0.5f},
         .is_silhouette = false,
     };
-    shield_spark_ = {
-        .mesh          = upload_spark(meshes_, 0xBFE8FF, "shield spark"),
-        .bounds        = {.center = {}, .radius = 0.5f},
+    shield_shard_ = {
+        .mesh          = upload_shard(meshes_, 0x8FD3FF, "shield shard"),
+        .bounds        = {.center = {}, .radius = 0.6f},
         .is_silhouette = false,
     };
     glow_.at(bright_spark_.mesh) = power_up_look_.halo_glow;
-    glow_.at(shield_spark_.mesh) = power_up_look_.halo_glow;
+    glow_.at(shield_shard_.mesh) = power_up_look_.halo_glow;
     make_explosion();
     make_actions();
 }
@@ -728,6 +728,7 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
     add_world(world, plane.z, behind, rig.eye);
     add_coins(world, plane, flight.speed, play_time, rig.eye);
     add_power_ups(world, plane, flight.speed, play_time, rig.eye);
+    frame_.bubble = {};
     if (!explosion && !captured) {
         add_shield(flying_centre, play_time, rig.eye);
     }

@@ -16,9 +16,6 @@ namespace {
 // What is drawn behind the plane (as the world's pieces).
 constexpr f64 kBehind = 150.0;
 
-// The ring's model across (T1: pickup.halo, 14 m).
-constexpr f32 kHaloSize = 14.0f;
-
 // Turned about y so that its face (±z) looks at `eye` from `at`.
 [[nodiscard]] Quat facing(Vec3d at, Vec3d eye) noexcept {
     const Vec3d to = eye - at;
@@ -108,55 +105,52 @@ void SceneView::add_power_ups(const world::World& world, Vec3d plane, f32 speed,
 
 void SceneView::add_shield(Vec3d centre, Seconds time, Vec3d eye) noexcept {
     const PowerUpLook& look = power_up_look_;
-    const ModelRef     halo = models_.find(world::kPowerUpHalo);
-    if (halo.mesh == gfx::kNoMesh || halo.is_silhouette) {
-        return;
-    }
-    const Vec3 to     = to_vec3(eye - centre);
-    const f32  away   = length(to);
-    const Vec3 normal = away > 1e-3f ? to / away : Vec3{0.0f, 0.0f, -1.0f};
-    const Quat turn =
-        rotation_between({0.0f, 0.0f, 1.0f}, normal) *
-        Quat::from_axis_angle({0.0f, 0.0f, 1.0f},
-                              phase(time * static_cast<f64>(look.shield_turns), 1.0) * kTau);
-    const f32  size = look.shield_size / kHaloSize;
-    const auto ring = [&](f32 scale) {
-        add(halo, centre + (turn * Vec3{0.0f, -halo.bounds.center.y * scale, 0.0f}), turn, eye,
-            1.0f, true, scale);
+    gfx::Bubble        bubble{
+        .centre    = relative_to(centre, eye) + Vec3{0.0f, look.shield_lift, 0.0f},
+        .radius    = look.shield_radius,
+        .color     = look.shield_color,
+        .opacity   = 1.0f,
+        .time      = static_cast<f32>(std::fmod(time, 1000.0)),
+        .sharpness = look.shield_sharpness,
+        .ripple    = look.shield_ripple,
+        .core      = look.shield_core,
     };
 
     const Seconds left = context_.shield_left;
     if (left > 0.0) {
-        // Blinking its last seconds: off half of each blink.
-        const bool shown = left > look.blink_last || phase(left, look.blink_period) >= 0.5f;
-        if (shown) {
-            ring(size * (1.0f + (look.shield_pulse *
-                                 std::sin(phase(time, look.shield_pulse_period) * kTau))));
+        bubble.radius *=
+            1.0f + (look.shield_breathe * std::sin(phase(time, look.shield_breathe_period) * kTau));
+        // Blinking its last seconds: dimmed half of each blink.
+        if (left < look.blink_last && phase(left, look.blink_period) < 0.5f) {
+            bubble.opacity = look.blink_low;
         }
+        frame_.bubble = bubble;
         return;
     }
-    // Broken (decision 8): it swells away, its sparks burst out.
+    // Broken (decision 21): it swells away, its shards burst out.
     const Seconds broke = context_.shield_broke;
     if (broke < 0.0) {
         return;
     }
     const Seconds since = time - broke;
-    if (since < 0.0 || since >= static_cast<Seconds>(look.shield_sparks.lifetime)) {
+    if (since < 0.0 || since >= static_cast<Seconds>(look.shield_shards.lifetime)) {
         return;
     }
     if (since < look.shield_burst) {
-        ring(size *
-             lerp(1.0f, look.shield_burst_scale,
-                  anim::ease(anim::Ease::QuadOut, static_cast<f32>(since / look.shield_burst))));
+        const f32 t = anim::ease(anim::Ease::QuadOut, static_cast<f32>(since / look.shield_burst));
+        bubble.radius *= lerp(1.0f, look.shield_burst_scale, t);
+        bubble.opacity = 1.0f - t;
+        frame_.bubble  = bubble;
     }
-    ParticleEffect sparks{
-        .burst  = look.shield_sparks,
-        .meshes = {.looks = {shield_spark_}, .count = 1},
+    ParticleEffect shards{
+        .burst  = look.shield_shards,
+        .meshes = {.looks = {shield_shard_}, .count = 1},
     };
-    sparks.burst.normal = normal;
-    particles_.burst(sparks, mix64(std::bit_cast<u64>(broke)), static_cast<f32>(since),
+    shards.burst.normal = normalize(to_vec3(eye - centre));
+    particles_.burst(shards, mix64(std::bit_cast<u64>(broke)), static_cast<f32>(since),
                      [&](ModelRef mesh, const anim::Spark& spark) {
-                         add_particle(mesh, centre + to_vec3d(spark.offset), turn, eye, spark.size);
+                         add_particle(mesh, centre + to_vec3d(spark.offset), spark.spin, eye,
+                                      spark.size);
                      });
 }
 
