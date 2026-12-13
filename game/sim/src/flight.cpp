@@ -220,7 +220,8 @@ bool Flight::apply(Command command, const FlightSettings& settings) noexcept {
     case Command::Down: return dip();
     case Command::Pause:
     case Command::Action:
-    case Command::Resume: return false;
+    case Command::Resume:
+    case Command::Abandon: return false;
     }
     return false;
 }

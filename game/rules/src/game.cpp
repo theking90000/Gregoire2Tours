@@ -135,6 +135,15 @@ void Game::bump_now() noexcept {
 
 void Game::apply(sim::Command command) noexcept {
     using sim::Command;
+    if (command == Command::Abandon) {
+        // Given up from any phase, paused or not (C13: the pause menu); a
+        // game still waiting has nothing to give up.
+        if (current_.phase != Phase::Ready) {
+            log::info("rules: game {} abandoned in {}", current_.game + 1, name(current_.phase));
+            start_game(current_.game + 1);
+        }
+        return;
+    }
     switch (current_.phase) {
     case Phase::Ready:
         if (command == Command::Pause || command == Command::Resume) {

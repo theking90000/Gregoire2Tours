@@ -16,10 +16,14 @@ namespace g2t::sim {
 // decision 12: the world's ramps and roofs change floors). The plane itself
 // ignores it.
 //
-// Resume ends a pause and does nothing else: while paused, any key or touch
-// gives it (C12, decision 9), so that the key or tap that brings the game
-// back never also moves the plane or starts a game.
-enum class Command : u8 { Left, Right, Up, Down, Pause, Action, Resume };
+// Resume ends a pause and does nothing else: the pause menu's « Reprendre »
+// (C13; C12's simple pause gave it for any key or touch), so that what
+// brings the game back never also moves the plane or starts a game.
+//
+// Abandon gives the game under way up, whatever its phase, paused or not: a
+// new one waits on its runway (C13, the pause menu's « Rejouer » and
+// « Menu »). The rules' own, like Action; the plane ignores it.
+enum class Command : u8 { Left, Right, Up, Down, Pause, Action, Resume, Abandon };
 
 // A command and the simulation time at which the player gave it. The
 // simulation applies it in the first fixed step that ends at or after `time`,

@@ -25,7 +25,10 @@ namespace g2t::rules {
 //     +----------------- Action (tap, Space, Enter): a new game -----------------+
 //
 // Pause stands over TakingOff, Flying and Crashing; Resume (or, as before,
-// a move while Flying or Crashing) ends it.
+// a move while Flying or Crashing) ends it. Abandon, from any phase but
+// Ready, paused or not, gives the game up: a new one is Ready at once
+// (C13: the pause menu's « Rejouer » and « Menu »), deterministic like any
+// timed command.
 enum class Phase : u8 {
     Ready, // the plane waits on its runway, still; the first command starts the game
     // The take-off (C13, decisions 2, 3 and 15): a fixed time, orders

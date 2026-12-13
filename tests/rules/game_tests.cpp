@@ -227,6 +227,95 @@ TEST_CASE("rules: each new game takes off again, the same for the same commands"
     CHECK(a.x == b.x);
 }
 
+TEST_CASE("rules: Abandon gives the game up from any phase, paused or not (C13 T5)") {
+    Course course;
+    course.place(kBlock, 1, 300.0);
+
+    SUBCASE("a game still waiting has nothing to give up") {
+        rules::Game game = make_game(course, {}, 0.0, 1.5);
+        play(game, {{.command = Command::Abandon, .time = 0.0}}, 0.5);
+        CHECK(game.state().phase == Phase::Ready);
+        CHECK(game.state().game == 0);
+    }
+    SUBCASE("paused in the take-off: « Menu », a new game waits") {
+        rules::Game game = make_game(course, {}, 0.0, 1.5);
+        play(game,
+             {
+                 {.command = Command::Action, .time = 0.0},
+                 {.command = Command::Pause, .time = 0.5},
+             },
+             1.0);
+        REQUIRE(game.paused());
+        play(game, {{.command = Command::Abandon, .time = game.state().time}}, kStep);
+        CHECK(game.state().phase == Phase::Ready);
+        CHECK(game.state().game == 1);
+        CHECK_FALSE(game.paused());
+        CHECK(game.state().phase_time == 0.0);
+    }
+    SUBCASE("paused in flight: « Rejouer », a new game takes off at once") {
+        rules::Game game = make_game(course, {}, 0.0, 1.5);
+        play(game,
+             {
+                 {.command = Command::Action, .time = 0.0},
+                 {.command = Command::Pause, .time = 1.7},
+             },
+             2.0);
+        REQUIRE(game.state().phase == Phase::Flying);
+        REQUIRE(game.paused());
+        const u64 first_seed = game.state().seed;
+        play(game,
+             {
+                 {.command = Command::Abandon, .time = game.state().time},
+                 {.command = Command::Action, .time = game.state().time},
+             },
+             kStep);
+        CHECK(game.state().phase == Phase::TakingOff);
+        CHECK(game.state().game == 1);
+        CHECK(game.state().seed != first_seed);
+        CHECK_FALSE(game.paused());
+        CHECK(game.state().score.distance == 0.0);
+        CHECK(game.simulation().current().flight.distance == 0.0);
+    }
+    SUBCASE("during the crash and at the end, guard or not") {
+        rules::Game game = make_game(course);
+        play(game, {{.command = Command::Action, .time = 0.0}}, 2.0);
+        REQUIRE(game.state().phase == Phase::Crashing);
+        play(game, {{.command = Command::Abandon, .time = game.state().time}}, kStep);
+        CHECK(game.state().phase == Phase::Ready);
+        CHECK(game.state().ending == Ending::None);
+        CHECK(game.state().chase == rules::Chase::Absent);
+
+        play(game, {{.command = Command::Action, .time = game.state().time}}, 3.4);
+        REQUIRE(game.state().phase == Phase::Over);
+        play(game, {{.command = Command::Abandon, .time = game.state().time}}, kStep);
+        CHECK(game.state().phase == Phase::Ready);
+        CHECK(game.state().game == 2);
+    }
+}
+
+TEST_CASE("rules: a game abandoned then replayed is the same for the same commands") {
+    Course course;
+    course.place(kBlock, 1, 300.0);
+    const auto run = [&] {
+        rules::Game game = make_game(course, {}, 0.0, 1.5);
+        play(game,
+             {
+                 {.command = Command::Action, .time = 0.0},
+                 {.command = Command::Left, .time = 1.6},
+                 {.command = Command::Abandon, .time = 1.8},
+                 {.command = Command::Action, .time = 1.8},
+                 {.command = Command::Right, .time = 3.5},
+             },
+             4.0);
+        return game.simulation().current().flight;
+    };
+    const sim::Flight a = run();
+    const sim::Flight b = run();
+    CHECK(a.lane == 2);
+    CHECK(a.distance == b.distance);
+    CHECK(a.x == b.x);
+}
+
 TEST_CASE("rules: a crash, its animation, the end, and a new game") {
     Course course;
     course.place(kBlock, 1, 300.0);
