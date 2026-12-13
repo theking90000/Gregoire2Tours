@@ -7,6 +7,14 @@
 // font (Titan One, chosen by the user); phone in portrait
 // and landscape with a simulated notch; ambiances of the peaks and a very
 // pale one, to judge the HUD's readability.
+//
+// C13 T1: the menus' screens on the same view (menus.js, MENU_STYLE), with
+// their transitions played on a timeline: the title screen over the plane
+// waiting at its start, the « go » (« Jouer »: the menu leaves, the camera
+// glides behind the plane, the plane takes off, the HUD arrives), the pause
+// menu and its countdown, the end of the game, the credits. The buttons of
+// the mock-ups work (held, then released on them), like the game's flow.
+// ?screen=hud|title|go|pause|countdown|over|credits
 import * as THREE from "three";
 import { LANES, laneX } from "../assets/lanes.mjs";
 import { CIMES } from "../assets/cimes.mjs";
@@ -15,6 +23,9 @@ import { UI_STYLE } from "../ui/style.mjs";
 import { loadCatalog, loadModel, makeScene } from "./render.js";
 import { addHeightFog, decor, hash, heightFog } from "./peaks.js";
 import { Font, UiBatch, rgba } from "./ui-batch.js";
+import { ease } from "../ui/ease.mjs";
+import { MENU_STYLE } from "../ui/menu-style.mjs";
+import { CREDITS, SHOWN, drawCountdown, drawCredits, drawOver, drawPause, drawTitle, layoutScale, makeKit, presence } from "./menus.js";
 
 const $ = (selector) => document.querySelector(selector);
 const STATE_KEY = "g2t-interface";
@@ -49,34 +60,41 @@ const state = {
   device: "portrait", ambiance: "cimes-original",
   score: 48210, multiplier: 3, coins: 127, safe: true, slots: true,
   ...JSON.parse(localStorage.getItem(STATE_KEY) ?? "{}"),
-  roll: false, paused: false,
+  roll: false, paused: false, loop: true,
+  screen: "title", from: "", t0: 0, scroll: 0, scrolled: false,
 };
 // A link to a view: ?device=landscape&ambiance=pale&paused
 const query = new URLSearchParams(window.location.search);
-for (const key of ["device", "ambiance"]) if (query.has(key)) state[key] = query.get(key);
-if (query.has("paused")) state.paused = true;
+for (const key of ["device", "ambiance", "screen"]) if (query.has(key)) state[key] = query.get(key);
+// ?at=1.2: the screen's timeline held at 1.2 s (a still of a transition).
+const frozenAt = query.has("at") ? Number(query.get("at")) : null;
+if (query.has("paused")) Object.assign(state, { paused: true, screen: query.get("screen") ?? "hud" });
 const save = () => {
-  const { device, ambiance, safe, slots } = state;
-  localStorage.setItem(STATE_KEY, JSON.stringify({ device, ambiance, safe, slots }));
+  const { device, ambiance, safe, slots, screen, loop } = state;
+  localStorage.setItem(STATE_KEY, JSON.stringify({ device, ambiance, safe, slots, screen, loop }));
 };
 const anim = { coin: -1, bump: -1 }; // when the last coin, the last multiplier change happened (s)
 
 /* ------------------------------------------------------------------ HUD */
 
-/** A colour of the charter: rgba of { color, opacity } or of a code and an opacity. */
-const c = (hex, opacity = 1) => rgba(hex, opacity);
+/** A colour of the charter, faded by the HUD's presence (C13: it comes and goes with the menus). */
+let hudAlpha = 1;
+const c = (hex, opacity = 1) => rgba(hex, opacity * hudAlpha);
 /** A short bump from 0 to 1 and back over `duration` seconds after `start`. */
 const bump = (now, start, duration) => (start < 0 || now - start > duration ? 0 : Math.sin((Math.PI * (now - start)) / duration));
 
 /**
  * The HUD of a screen of w × h points with its safe area, into `batch`.
- * The anchoring and the scale that T3 will write in the engine. Returns the
+ * The anchoring and the scale that T3 will write in the engine. `values`:
+ * { score, multiplier, coins }; `look`: its presence (C13: it slides down
+ * and fades in at the take-off, out under the end of the game). Returns the
  * pause button's rectangle (points), for the page's touches.
  */
-function drawHud(batch, font, { w, h, safe }, now) {
+function drawHud(batch, font, { w, h, safe }, now, values = state, look = SHOWN) {
   const S = UI_STYLE;
-  const scale = Math.min(S.scale.max, Math.max(S.scale.min, Math.min(w, h) / S.scale.reference));
-  const area = { left: safe.left, top: safe.top, right: w - safe.right, bottom: h - safe.bottom };
+  hudAlpha = look.alpha;
+  const scale = layoutScale(w, h);
+  const area = { left: safe.left, top: safe.top + look.dy, right: w - safe.right, bottom: h - safe.bottom };
   const m = S.margin * scale;
   const capHeight = font.data.metrics.capHeight;
   const textStyle = (size, color = S.text.color) => ({
@@ -84,6 +102,8 @@ function drawHud(batch, font, { w, h, safe }, now) {
     outline: [S.text.outline.width, c(S.text.outline.color)],
     shadow: [S.text.shadow.offset[0], S.text.shadow.offset[1], S.text.shadow.softness, c(S.text.shadow.color, S.text.shadow.opacity)],
   });
+  const result = { scale, pause: null };
+  if (look.alpha <= 0.001) return result;
   /** Text whose capitals are centred on cy, from x (or ending at x if `right`); returns its width. */
   const line = (text, x, cy, size, options = {}) => {
     const width = batch.measure(text, size, options.tabular);
@@ -99,8 +119,8 @@ function drawHud(batch, font, { w, h, safe }, now) {
 
   // Score pill, top right: star, « ×N », the score.
   const sc = S.score;
-  const scoreText = String(Math.floor(state.score));
-  const multText = `×${state.multiplier}`;
+  const scoreText = String(Math.floor(values.score));
+  const multText = `×${values.multiplier}`;
   const pulse = 1 + sc.multiplier.bump.amount * bump(now, anim.bump, sc.multiplier.bump.duration);
   const scoreSize = sc.size * scale, multSize = sc.multiplier.size * scale, starSize = sc.star.size * scale;
   const content = starSize + sc.star.gap * scale + batch.measure(multText, multSize) + sc.multiplier.gap * scale +
@@ -118,7 +138,7 @@ function drawHud(batch, font, { w, h, safe }, now) {
 
   // Coin pill under it, right-aligned: the coin's icon, the count.
   const co = S.coins;
-  const coinText = String(state.coins);
+  const coinText = String(values.coins);
   const pop = 1 + co.bump.amount * bump(now, anim.coin, co.bump.duration);
   const iconSize = co.icon.size * scale, coinSize = co.size * scale;
   const cpad = co.padding * scale, ch = co.height * scale;
@@ -158,8 +178,9 @@ function drawHud(batch, font, { w, h, safe }, now) {
       });
   }
 
-  // The simple pause: the game dims, « Touchez pour reprendre » pulses.
-  if (state.paused) {
+  // The simple pause of C12 (replaced by the pause menu of C13): the game
+  // dims, « Touchez pour reprendre » pulses.
+  if (state.paused && state.screen === "hud") {
     const re = S.resume;
     batch.box(0, 0, w, h, { top: c(re.dim.color, re.dim.opacity) });
     const size = re.size * scale * (1 + re.pulse.amount * Math.sin((2 * Math.PI * now) / re.pulse.period));
@@ -167,10 +188,39 @@ function drawHud(batch, font, { w, h, safe }, now) {
     const fit = Math.min(1, (area.right - area.left - 2 * m) / width);
     line(re.text, (area.left + area.right) / 2 - (width * fit) / 2, (area.top + area.bottom) / 2, size * fit);
   }
-  return { scale, pause: { x: bx, y: by, w: bs, h: bs } };
+  hudAlpha = 1;
+  result.pause = { x: bx, y: by, w: bs, h: bs };
+  return result;
 }
 
 /* ------------------------------------------------------------------ the game's view */
+
+/**
+ * The start of a game (C13 decisions 2, 3, 5), as the mock-up plays it. Not
+ * charter values: T3 and T4 write them as settings of the rules
+ * (`TakingOff`) and of the cameras.
+ */
+const GO = {
+  idle: 0.8, // the title shown before the mock-up's finger presses « Jouer » (s)
+  press: 0.15, // « Jouer » held, then released: everything starts at the release
+  takeoff: 1.5, // the take-off phase (decision 2): the player flies when it ends
+  liftOff: 0.85, // when the wheels leave the runway, within the take-off
+  pitch: 10, // the nose up while it lifts off (degrees), back to level at the end
+  speed: 150, // m/s at the end of the take-off: FlightSettings::start_speed; from 0 on the runway
+  camera: { duration: 1.3, ease: "sine-in-out" }, // presentation → race camera, from the release
+  hud: 1.0, // the HUD arrives this long after the release, as the plane climbs
+  rest: 2.5, // flight shown after the take-off before the loop starts again
+  pauseIdle: 0.8, // the pause menu shown before the finger presses « Reprendre »
+  flight: 2.0, // flight shown after « Go ! » before the loop
+};
+
+/**
+ * A stand-in for the runway of the peaks (C13 T3 models it): a grey block
+ * on a summit under the middle lane, its top a little under the flight
+ * floor, so that the take-off climbs to the riding height.
+ */
+const RUNWAY = { top: -12, from: -1080, to: -560, width: 60, start: -980 };
+const WHEELS = 8; // the plane's centre over its wheels (riding at 18 m: wheels about 10 m up)
 
 const renderer = new THREE.WebGLRenderer({ canvas: $("#view"), antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -183,6 +233,8 @@ scene.add(world);
 const [ambient, sun] = scene.children.filter((o) => o.isLight);
 let models = {}; // silhouette → object
 let variantsOf = {}; // id → silhouettes
+let plane = null; // the plane, its centre's height over its origin in userData.centre
+let coins = []; // the coins down the middle lane
 
 function place(id, at, { seed = 0, yaw = 0, variant } = {}) {
   const names = variantsOf[id] ?? [];
@@ -195,10 +247,14 @@ function place(id, at, { seed = 0, yaw = 0, variant } = {}) {
   return object;
 }
 
-/** A short stretch of the peaks: roofs on the left, a tower on the right, coins ahead of the plane, the decor. */
+/**
+ * A short stretch of the peaks: the runway's stand-in where the game
+ * starts, then roofs on the left, a tower on the right, coins ahead of the
+ * plane, the decor.
+ */
 function layoutWorld() {
   world.clear();
-  const occupied = [[[100, 760]], [[640, 720]], [[380, 460]]];
+  const occupied = [[[100, 760]], [[RUNWAY.from - 40, RUNWAY.to + 40], [640, 720]], [[380, 460]]];
   // Roofs on the left lane, sections end to end.
   const roof = variantsOf["tower.roof"]?.[0];
   if (roof) {
@@ -208,22 +264,33 @@ function layoutWorld() {
   const tower = place("tower.obstacle", [laneX(LANES, 2), -CIMES.cut, 0], { seed: 3 });
   if (tower) tower.position.z = 380 + new THREE.Box3().setFromObject(tower).getSize(new THREE.Vector3()).z / 2;
   place("obstacle.mast", [laneX(LANES, 1), -CIMES.cut, 680], { seed: 1 });
-  decor(occupied, -360, 2400, (id, at, options) => place(id, at, options));
+  decor(occupied, RUNWAY.from - 300, 2400, (id, at, options) => place(id, at, options));
+
+  // The runway's stand-in: a block from the fog up, a pale line down its middle.
+  const length = RUNWAY.to - RUNWAY.from, height = CIMES.cut + RUNWAY.top;
+  const block = new THREE.Mesh(new THREE.BoxGeometry(RUNWAY.width, height, length),
+    new THREE.MeshStandardMaterial({ color: 0x8d969f, roughness: 0.9, flatShading: true }));
+  block.position.set(laneX(LANES, 1), RUNWAY.top - height / 2, (RUNWAY.from + RUNWAY.to) / 2);
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.2, length - 40), new THREE.MeshStandardMaterial({ color: 0xf1f3f5 }));
+  stripe.position.set(laneX(LANES, 1), RUNWAY.top + 0.1, (RUNWAY.from + RUNWAY.to) / 2);
+  world.add(block, stripe);
 
   // Coins down the middle lane, at the plane's height, turning as a wave (C11).
   const coin = models[variantsOf["pickup.coin"]?.[0]];
+  coins = [];
   if (coin) {
     const box = new THREE.Box3().setFromObject(coin);
     for (let z = 80; z <= 560; z += 40) {
       const object = place(null, [laneX(LANES, 1), LANES.groundHeight - (box.min.y + box.max.y) / 2, z], { variant: variantsOf["pickup.coin"][0] });
       object.rotation.y = z * 0.02;
+      coins.push(object);
     }
   }
-  // The plane, in the middle lane, riding over the floor.
-  const plane = place("plane.airliner", [laneX(LANES, 1), 0, 0]);
+  // The plane, in the middle lane; posed at each frame (pose).
+  plane = place("plane.airliner", [laneX(LANES, 1), 0, 0]);
   if (plane) {
     const box = new THREE.Box3().setFromObject(plane);
-    plane.position.y = LANES.groundHeight - (box.min.y + box.max.y) / 2;
+    plane.userData.centre = (box.min.y + box.max.y) / 2;
   }
   world.traverse((object) => object.isMesh && addHeightFog(object.material));
 }
@@ -258,22 +325,212 @@ async function applyAmbiance(name) {
   heightFog.amount.value = 1;
 }
 
-/** Behind the plane and a little above, as the game's camera (cimes.js); wider in portrait. */
-function gameCamera(aspect) {
+/**
+ * The plane during the take-off, `u` seconds after the release (before:
+ * waiting at the runway's start): it speeds up from 0 to GO.speed, lifts
+ * off at GO.liftOff, climbs to its riding height by the end, nose up then
+ * level. { z, y (its centre), pitch (radians, nose up) }.
+ */
+function takeoff(u) {
+  const T = GO.takeoff, v = GO.speed, k = Math.max(0, u);
+  const z = RUNWAY.start + (k < T ? (v * k * k) / (2 * T) : (v * T) / 2 + v * (k - T));
+  const parked = RUNWAY.top + WHEELS;
+  const climb = ease("sine-in-out", (k - GO.liftOff) / (T - GO.liftOff));
+  const lift = Math.min(1, Math.max(0, (k - GO.liftOff + 0.15) / (T - GO.liftOff + 0.15)));
+  return { x: laneX(LANES, 1), z, y: parked + (LANES.groundHeight - parked) * climb, pitch: (GO.pitch * Math.PI / 180) * Math.sin(Math.PI * lift) };
+}
+
+/** The plane in flight at z, on its riding height. */
+const flying = (z) => ({ x: laneX(LANES, 1), z, y: LANES.groundHeight, pitch: 0 });
+
+/*
+ * Cameras as rigs around the plane: seen from `angle` (radians about the
+ * vertical, 0 in front of it, π behind), `distance` away along the ground,
+ * `up` over its centre, looking at `look` (an offset from its centre). A
+ * glide between two rigs turns around the plane instead of crossing it.
+ */
+
+/**
+ * The camera of the title screen (C13 decision 5): in front of the plane, a
+ * three-quarter view, swinging very slowly from side to side (now: the
+ * page's clock, so it never jumps).
+ */
+function presentationRig(aspect, now) {
   const portrait = aspect < 1;
-  const y = LANES.groundHeight;
-  camera.fov = portrait ? 64 : 50;
-  camera.aspect = aspect;
-  camera.position.set(0, y + (portrait ? 40 : 30), portrait ? -170 : -120);
+  return {
+    angle: ((35 + 18 * Math.sin((2 * Math.PI * now) / 40)) * Math.PI) / 180,
+    distance: portrait ? 92 : 72, up: portrait ? 10 : 9,
+    look: [0, 2, -4], fov: portrait ? 64 : 50,
+  };
+}
+
+/** Behind the plane and a little above, as the game's camera (cimes.js); wider in portrait. */
+function raceRig(aspect) {
+  const portrait = aspect < 1;
   // Looking over the plane, which sits low on the screen as in the game.
-  camera.lookAt(0, y + (portrait ? 36 : 18), 160);
+  return { angle: Math.PI, distance: portrait ? 170 : 120, up: portrait ? 40 : 30, look: [0, portrait ? 36 : 18, 160], fov: portrait ? 64 : 50 };
+}
+
+/** Puts the camera on a rig around the plane at `at`, or between two (`blend` from 0, a, to 1, b). */
+function setCamera(at, aspect, a, b = a, blend = 0) {
+  const mix = (x, y) => x + (y - x) * blend;
+  const angle = mix(a.angle, b.angle), distance = mix(a.distance, b.distance);
+  camera.fov = mix(a.fov, b.fov);
+  camera.aspect = aspect;
+  camera.position.set(at.x + distance * Math.sin(angle), at.y + mix(a.up, b.up), at.z + distance * Math.cos(angle));
+  // The aim leaves the plane late (blend⁴): the plane stays in sight while the camera turns.
+  const aim = (x, y) => x + (y - x) * blend ** 4;
+  camera.lookAt(at.x + aim(a.look[0], b.look[0]), at.y + aim(a.look[1], b.look[1]), at.z + aim(a.look[2], b.look[2]));
   camera.updateProjectionMatrix();
+}
+
+/* ------------------------------------------------------------------ the screens' flow (C13) */
+
+const SCREENS = {
+  hud: "HUD (C12)", title: "Titre", go: "« Jouer » : départ", pause: "Pause",
+  countdown: "Reprise : 3-2-1", over: "Fin de partie", credits: "Crédits",
+};
+/** The screen each one comes from when picked in the panel (the transition shown). */
+const DEFAULT_FROM = { go: "title", countdown: "pause" };
+const VERSION = "0.16.0"; // an example: CMake will give the game's (C13 T5)
+const NOTES = {
+  hud: "Le HUD de C12. Son bouton pause ouvre le menu pause de C13 ; « Pause simple (C12) » montre l'ancienne pause.",
+  title: "L'avion attend au début de la piste : un bloc gris tient lieu de piste en attendant le modèle des cimes (T3). " +
+    "Caméra de présentation de trois quarts avant, qui oscille lentement de part et d'autre (±18° en 40 s). " +
+    "Le nom arrive d'en haut, les boutons d'en bas (0,25 s, cubic-out). Espace ou Entrée = « Jouer ».",
+  go: "« Jouer » tenu 0,15 s puis relâché ; au relâché : le titre et les boutons partent (0,25 s, cubic-in), la caméra glisse " +
+    "de la présentation à la caméra de course (1,3 s, sine-in-out), l'avion décolle en 1,5 s (de 0 à 150 m/s, roues en l'air " +
+    "à 0,85 s, montée sine-in-out jusqu'à sa hauteur de vol, nez levé de 10° puis à plat), le HUD descend du haut à +1,0 s. " +
+    "Après « Rejouer » (pause ou fin de partie), on repart directement de la piste, sans le titre : le changement de monde " +
+    "se fait sous le voile, qui se lève.",
+  pause: "Voile, panneau « Pause » et ses boutons (arrivée 0,25 s, cubic-out, depuis le bas) ; le HUD reste sous le voile. " +
+    "Espace ou Entrée = « Reprendre » ; Échap ou P aussi.",
+  countdown: "« Reprendre » tenu puis relâché : le panneau part (0,25 s, le voile reste), puis 3, 2, 1, « Go ! » (0,375 s " +
+    "chacun, 1,5 s en tout ; chaque chiffre arrive de ×1,7 en back-out et s'efface en quad-in), le voile se lève pendant le " +
+    "décompte ; la partie repart au « Go ! ».",
+  over: "Après l'animation du crash (C18) : le HUD s'efface, le panneau arrive, le score et les pièces défilent depuis 0 " +
+    "(1 s, cubic-out) puis le score pulse. « Rejouer » et « Menu » côte à côte en paysage (hauteur courte). " +
+    "Espace ou Entrée = « Rejouer ».",
+  credits: "Le titre part, le panneau arrive. La liste défile si elle ne tient pas (seule ici, puis à la molette ou au doigt), " +
+    "s'effaçant sur ses bords. Version d'exemple 0.16.0 (CMake la donnera). Échap, Espace ou Entrée = « Retour ».",
+};
+const clock = () => performance.now() / 1000;
+let taken = 0; // coins taken since the screen began (the flight after « Go ! »)
+
+/** Starts a screen, coming from another (`from`), `skip` seconds into its timeline. */
+function start(screen, from = DEFAULT_FROM[screen] ?? "", skip = 0) {
+  Object.assign(state, { screen, from, t0: clock() - skip, scroll: 0, scrolled: false, held: null });
+  taken = 0;
+  if (screen !== "hud") setPaused(false);
+  save();
+  for (const b of $("#screens").children) b.classList.toggle("on", b.dataset.value === screen);
+  $("#notes").textContent = NOTES[screen] ?? "";
+}
+
+/** What a button of the mock-ups does, released on it: the flow that C13 T2 writes as a state machine. */
+function act(id) {
+  const s = state.screen;
+  if (s === "title" && id === "play") start("go", "title", GO.idle + GO.press);
+  else if (s === "title" && id === "credits") start("credits", "title");
+  else if (s === "credits" && id === "back") start("title", "credits");
+  else if (s === "pause" && id === "resume") start("countdown", "pause", GO.pauseIdle + GO.press);
+  else if ((s === "pause" || s === "over") && id === "replay") start("go", s, GO.press);
+  else if ((s === "pause" || s === "over") && id === "menu") start("title", s);
+  else if (["hud", "go", "countdown"].includes(s) && id === "pause") start("pause", "hud");
+}
+
+/** The end of the game's numbers, from the panel's values: the distance from the score at its multiplier. */
+const overValues = () => ({ score: state.score, distance: state.score / (0.1 * Math.max(1, state.multiplier)), coins: state.coins });
+
+/**
+ * The current screen at `now`: the plane's pose, the camera's rigs (one,
+ * or two and a blend), the HUD (values, presence at a scale) or none, the
+ * menus' drawing (kit → touchable buttons), and when its timeline ends.
+ */
+function compose(now) {
+  const t = now - state.t0, s = state.screen, from = state.from;
+  const T = MENU_STYLE.transition.duration;
+  const held = state.held && state.heldOver ? state.held : null;
+  const leaving = (at, side, kit) => presence(t, -10, at, side, kit.scale);
+  const entering = (at, side, kit) => presence(t, at, Infinity, side, kit.scale);
+  const view = {
+    pose: flying(0),
+    rig: (aspect) => [raceRig(aspect)],
+    hud: { values: state, look: () => SHOWN },
+    draw: () => [],
+    end: Infinity,
+  };
+  // A menu leaving as the screen begins (the transition from `from`).
+  const previous = (kit) => {
+    if (from === "pause") drawPause(kit, leaving(0, 1, kit));
+    else if (from === "over") drawOver(kit, 99, overValues(), leaving(0, 1, kit));
+    else if (from === "credits") drawCredits(kit, CREDITS(VERSION), 0, leaving(0, 1, kit));
+  };
+
+  if (s === "title" || s === "credits") {
+    view.pose = takeoff(-1);
+    view.rig = (aspect) => [presentationRig(aspect, now)];
+    view.hud = null;
+    if (s === "title")
+      view.draw = (kit) => {
+        previous(kit);
+        return drawTitle(kit, { logo: entering(0.05, -1, kit), buttons: entering(0.1, 1, kit) }, held);
+      };
+    else
+      view.draw = (kit) => {
+        drawTitle(kit, { logo: leaving(0, -1, kit), buttons: leaving(0, 1, kit) });
+        if (!state.scrolled) state.scroll = Math.max(0, (t - 1.5) * 22); // slowly, until the end
+        const credits = drawCredits(kit, CREDITS(VERSION), state.scroll, entering(0.1, 1, kit), held);
+        state.scroll = Math.min(credits.range, Math.max(0, state.scroll));
+        return credits.buttons;
+      };
+  } else if (s === "go") {
+    // From the title: the finger on « Jouer », the release; after « Rejouer »: the menu leaves first.
+    const release = from === "title" ? GO.idle + GO.press : GO.press + T;
+    const u = t - release;
+    view.pose = takeoff(u);
+    if (from === "title")
+      view.rig = (aspect) => [presentationRig(aspect, now), raceRig(aspect), ease(GO.camera.ease, u / GO.camera.duration)];
+    const score = Math.max(0, view.pose.z - RUNWAY.start) * 0.1;
+    view.hud = { values: { score, multiplier: 1, coins: 0 }, look: (scale) => presence(t, release + GO.hud, Infinity, -1, scale) };
+    view.draw = (kit) => {
+      if (from === "title")
+        drawTitle(kit, { logo: leaving(release, -1, kit), buttons: leaving(release, 1, kit) }, t >= GO.idle && t < release ? "play" : null);
+      else if (from === "pause") drawPause(kit, leaving(GO.press, 1, kit), t < GO.press ? "replay" : null);
+      else drawOver(kit, 99, overValues(), leaving(GO.press, 1, kit), t < GO.press ? "replay" : null);
+      return [];
+    };
+    view.end = release + GO.takeoff + GO.rest;
+  } else if (s === "pause") {
+    view.draw = (kit) => drawPause(kit, entering(0, 1, kit), held);
+  } else if (s === "countdown") {
+    const release = GO.pauseIdle + GO.press, count = release + T, go = count + 4 * MENU_STYLE.countdown.step;
+    view.pose = flying(t > go ? GO.speed * (t - go) : 0);
+    const takenNow = coins.filter((coin) => view.pose.z > 0 && coin.position.z <= view.pose.z).length;
+    if (takenNow > taken) anim.coin = now;
+    taken = takenNow;
+    view.hud = {
+      values: { score: state.score + 0.1 * state.multiplier * view.pose.z, multiplier: state.multiplier, coins: state.coins + taken },
+      look: () => SHOWN,
+    };
+    view.draw = (kit) => {
+      // The panel leaves under a veil that stays, then the countdown lifts it.
+      if (t < count) drawPause(kit, leaving(release, 1, kit), t >= GO.pauseIdle && t < release ? "resume" : null, 1);
+      drawCountdown(kit, t - count);
+      return [];
+    };
+    view.end = go + GO.flight;
+  } else if (s === "over") {
+    view.hud = { values: state, look: (scale) => presence(t, -10, 0, -1, scale) };
+    view.draw = (kit) => drawOver(kit, t, overValues(), entering(0, 1, kit), held);
+  }
+  return view;
 }
 
 /* ------------------------------------------------------------------ screens */
 
 let fonts = {}; // id → Font
-let frames = []; // { font, device, x, y, k, el, batch, hit }
+let frames = []; // { font, device, x, y, k, el, batch, hit, buttons }
 
 /** Lays the screens out in the window, as large as they fit. */
 function layoutFrames() {
@@ -310,14 +567,40 @@ function layoutFrames() {
       Object.assign(notch.style, { left: `${nx * k}px`, top: `${ny * k}px`, width: `${nw * k}px`, height: `${nh * k}px` });
       el.append(notch);
     }
-    const frame = { font: id, device, x, y, k, el, batch: new UiBatch(), hit: null };
-    el.addEventListener("pointerdown", (event) => {
+    const frame = { font: id, device, x, y, k, el, batch: new UiBatch(), hit: null, buttons: [] };
+    // Touches as the engine's ui::Buttons take them: a press on a button
+    // holds it; released on it, it acts; dragged off and released, nothing.
+    const at = (event) => {
       const r = el.getBoundingClientRect(), border = device.phone ? 9 : 0;
-      const px = (event.clientX - r.left - border) / k, py = (event.clientY - r.top - border) / k;
-      const b = frame.hit?.pause;
-      if (state.paused) setPaused(false);
-      else if (b && px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h) setPaused(true);
+      return { x: (event.clientX - r.left - border) / k, y: (event.clientY - r.top - border) / k };
+    };
+    const hit = (p) => frame.buttons.find((b) => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h);
+    let drag = null; // scrolling the credits
+    el.addEventListener("pointerdown", (event) => {
+      if (state.paused && state.screen === "hud") return setPaused(false);
+      const p = at(event), button = hit(p);
+      el.setPointerCapture(event.pointerId);
+      if (button) Object.assign(state, { held: button.id, heldOver: true });
+      else if (state.screen === "credits") drag = { y: p.y, scroll: state.scroll };
     });
+    el.addEventListener("pointermove", (event) => {
+      const p = at(event);
+      if (state.held) state.heldOver = hit(p)?.id === state.held;
+      if (drag) Object.assign(state, { scroll: drag.scroll - (p.y - drag.y), scrolled: true });
+    });
+    const up = (event, cancelled) => {
+      const id = state.held, over = !cancelled && hit(at(event))?.id === id;
+      state.held = null;
+      drag = null;
+      if (id && over) act(id);
+    };
+    el.addEventListener("pointerup", (event) => up(event, false));
+    el.addEventListener("pointercancel", (event) => up(event, true));
+    el.addEventListener("wheel", (event) => {
+      if (state.screen !== "credits") return;
+      event.preventDefault();
+      Object.assign(state, { scroll: state.scroll + event.deltaY / k, scrolled: true });
+    }, { passive: false });
     $("#frames").append(el);
     return frame;
   });
@@ -364,7 +647,18 @@ function setupPanel() {
     anim.bump = performance.now() / 1000;
   });
   $("#roll").addEventListener("click", () => $("#roll").classList.toggle("on", (state.roll = !state.roll)));
-  $("#pause").addEventListener("click", () => setPaused(!state.paused));
+  $("#pause").addEventListener("click", () => {
+    if (state.screen !== "hud") start("hud", "");
+    setPaused(!state.paused);
+  });
+  choices("#screens", Object.entries(SCREENS), "screen", (screen) => start(screen));
+  for (const b of $("#screens").children) b.dataset.value = Object.keys(SCREENS).find((id) => SCREENS[id] === b.textContent);
+  $("#replay").addEventListener("click", () => start(state.screen, state.from));
+  $("#loop").checked = state.loop;
+  $("#loop").addEventListener("change", (e) => {
+    state.loop = e.target.checked;
+    save();
+  });
   $("#safe").checked = state.safe;
   $("#safe").addEventListener("change", (e) => {
     state.safe = e.target.checked;
@@ -382,10 +676,19 @@ function setupPanel() {
     $("#toggle").textContent = panel.classList.contains("closed") ? "Réglages" : "Réduire";
     layoutFrames();
   });
+  // The keys of C13 (decision 10): Space or Enter the screen's main
+  // button, Escape back (or pause in flight), P pause in flight.
   window.addEventListener("keydown", (e) => {
     if (e.target.tagName === "INPUT") return;
-    if (e.key === "p" || e.key === "P" || e.key === "Escape") setPaused(!state.paused);
-    else if (state.paused) setPaused(false);
+    const s = state.screen;
+    if (s === "hud" && state.paused) return setPaused(false);
+    const main = { title: "play", pause: "resume", over: "replay", credits: "back" }[s];
+    const inFlight = ["hud", "go", "countdown"].includes(s) ? "pause" : undefined;
+    if (e.key === " " || e.key === "Enter") {
+      e.preventDefault();
+      if (main) act(main);
+    } else if (e.key === "Escape") act({ credits: "back", pause: "resume" }[s] ?? inFlight);
+    else if (e.key === "p" || e.key === "P") act(s === "pause" ? "resume" : inFlight);
   });
   window.addEventListener("resize", layoutFrames);
 }
@@ -408,15 +711,33 @@ function frame() {
   renderer.clear();
   renderer.setScissorTest(true);
   const info = [];
+  // The screen's timeline: at its end, again (« En boucle ») or on with the flight.
+  if (frozenAt !== null) state.t0 = now - frozenAt;
+  else if (now - state.t0 > compose(now).end) {
+    if (state.loop) start(state.screen, state.from);
+    else start("hud", "");
+  }
+  const view = compose(now);
+  if (plane) {
+    plane.position.set(view.pose.x, view.pose.y - plane.userData.centre, view.pose.z);
+    plane.rotation.x = -view.pose.pitch; // the model looks towards +z: nose up is a negative turn about x
+  }
+  for (const coin of coins) coin.visible = !(view.pose.z > 0 && coin.position.z <= view.pose.z);
   for (const f of frames) {
     const w = f.device.w * f.k, h = f.device.h * f.k, y = H - f.y - h;
     renderer.setViewport(f.x, y, w, h);
     renderer.setScissor(f.x, y, w, h);
-    gameCamera(f.device.w / f.device.h);
+    const aspect = f.device.w / f.device.h;
+    const [a, b = a, blend = 0] = view.rig(aspect);
+    setCamera(view.pose, aspect, a, b, blend);
     renderer.render(scene, camera);
     const font = fonts[f.font];
     f.batch.begin(f.device.w, f.device.h, font);
-    f.hit = drawHud(f.batch, font, f.device, now);
+    const kit = makeKit(f.batch, font, f.device);
+    f.hit = view.hud ? drawHud(f.batch, font, f.device, now, view.hud.values, view.hud.look(kit.scale)) : { scale: kit.scale, pause: null };
+    const buttons = view.draw(kit) ?? [];
+    if (f.hit.pause && ["hud", "go", "countdown"].includes(state.screen)) buttons.push({ id: "pause", ...f.hit.pause, alpha: hudAlphaOf(view, kit) });
+    f.buttons = buttons.filter((button) => button.alpha > 0.5);
     f.batch.end();
     renderer.render(f.batch.scene, f.batch.camera);
     if (!info.length) {
@@ -430,6 +751,9 @@ function frame() {
   $("#info").textContent = info.join("\n");
   requestAnimationFrame(frame);
 }
+
+/** The HUD's presence on a screen (its pause button is touchable once it is there). */
+const hudAlphaOf = (view, kit) => (view.hud ? view.hud.look(kit.scale).alpha : 0);
 
 const IDS = ["plane.airliner", "tower.obstacle", "tower.roof", "tower.decor", "tower.skyline", "obstacle.mast", "pickup.coin"];
 
@@ -448,6 +772,7 @@ async function main() {
   layoutWorld();
   await applyAmbiance(state.ambiance);
   layoutFrames();
+  start(state.screen in SCREENS ? state.screen : "title");
   requestAnimationFrame(frame);
 }
 

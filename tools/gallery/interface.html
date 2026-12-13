@@ -44,14 +44,21 @@
     <canvas id="view"></canvas>
     <div id="frames"></div>
     <div class="panel" id="panel">
-      <h1><span>Interface (C12)</span><button type="button" id="toggle">Réduire</button></h1>
+      <h1><span>Interface (C12, C13)</span><button type="button" id="toggle">Réduire</button></h1>
       <div class="body">
         <div class="muted"><a href="./">← Galerie des modèles</a> · <a href="./cimes.html">Vue des cimes</a></div>
         <div class="legend">
           Le HUD maquetté sur une vue de jeu, dessiné comme le moteur le fera : le texte vient des atlas SDF
           (<code>just font-atlas</code>), les formes sont calculées par le shader, le tout en un seul lot.
-          Toucher le bouton pause d'un écran pour la pause, puis n'importe où pour reprendre (ou P, Échap).
+          Les écrans de C13 (menus) se jouent comme dans le jeu : leurs boutons s'enfoncent quand on les tient et agissent
+          au relâché ; Espace ou Entrée = le bouton principal, Échap = retour (ou pause en vol), P = pause.
         </div>
+        <div class="row"><b>Écran du jeu (C13)</b><div class="choices" id="screens"></div></div>
+        <div class="row choices">
+          <button type="button" id="replay">Rejouer la transition</button>
+          <label><input type="checkbox" id="loop" /> En boucle</label>
+        </div>
+        <div class="legend" id="notes"></div>
         <div class="row"><b>Écran</b><div class="choices" id="devices"></div></div>
         <div class="row"><b>Ambiance</b><div class="choices" id="ambiances"></div></div>
         <div class="row"><b>Valeurs</b>
@@ -63,7 +70,7 @@
           <button type="button" id="coin">+1 pièce</button>
           <button type="button" id="bump">Multiplicateur +1</button>
           <button type="button" id="roll">Score qui défile</button>
-          <button type="button" id="pause">Pause</button>
+          <button type="button" id="pause">Pause simple (C12)</button>
         </div>
         <div class="row"><label><input type="checkbox" id="safe" checked /> Zone sûre (pointillés roses)</label></div>
         <div class="row"><label><input type="checkbox" id="slots" checked /> Place des jauges de power-ups (C25)</label></div>
