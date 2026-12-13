@@ -1,3 +1,4 @@
+#include <g2t/core/math/quat.hpp>
 #include <g2t/core/math/scalar.hpp>
 #include <g2t/view/runner_camera.hpp>
 
@@ -96,15 +97,46 @@ CameraRig RunnerCamera::update(Vec3d plane, f32 floor_y, f32 speed_factor, f32 d
                                   z_far, lanes, settings_, height.has_value());
     // Pulled back along its view: the same picture, smaller.
     rig.eye = rig.eye - to_vec3d(rig.camera.forward * recoil_.value);
+
+    // The tremor: the view turns a little about the eye, wearing off.
+    tremor_time_ += dt;
+    trauma_ = std::fmax(trauma_ - (settings_.trauma_decay * dt), 0.0f);
+    if (trauma_ > 0.0f) {
+        const Vec3 angles  = tremor_angles(trauma_, tremor_time_, settings_);
+        const Vec3 forward = rig.camera.forward;
+        const Vec3 right   = normalize(cross(forward, rig.camera.up));
+        const Quat turn    = Quat::from_axis_angle(rig.camera.up, angles.x) *
+                             Quat::from_axis_angle(right, angles.y) *
+                             Quat::from_axis_angle(forward, angles.z);
+        rig.camera.forward = normalize(turn * forward);
+        rig.camera.up      = normalize(turn * rig.camera.up);
+    }
     return rig;
+}
+
+Vec3 tremor_angles(f32 trauma, f32 time, const RunnerCameraSettings& settings) noexcept {
+    const f32 shake = saturate(trauma) * saturate(trauma);
+    const f32 phase = kTau * settings.tremor_frequency * time;
+    // Two sines a non-multiple apart per axis, each axis its own: a wobble
+    // in [-1, 1] that does not repeat soon.
+    const auto wobble = [&](f32 a, f32 b, f32 offset) {
+        return 0.6f * std::sin((phase * a) + offset) + 0.4f * std::sin((phase * b) + 2.0f * offset);
+    };
+    return {
+        radians(settings.tremor_angle) * shake * wobble(1.0f, 1.73f, 0.4f),
+        radians(settings.tremor_angle) * shake * wobble(0.87f, 2.11f, 1.9f),
+        radians(settings.tremor_roll) * shake * wobble(0.61f, 1.37f, 3.1f),
+    };
 }
 
 void RunnerCamera::shake(f32 side, f32 strength) noexcept {
     shake_.velocity += Vec2{side, 0.5f} * (settings_.shake_speed * strength);
+    trauma_ = std::fmin(trauma_ + (settings_.trauma_per_shake * strength), 1.0f);
 }
 
 void RunnerCamera::crash(f32 side, f32 strength, f32 recoil) noexcept {
     shake_.velocity += Vec2{side, 0.5f} * (settings_.shake_speed * strength);
+    trauma_        = 1.0f;
     recoil_.target = recoil;
 }
 

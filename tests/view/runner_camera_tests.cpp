@@ -254,6 +254,47 @@ TEST_CASE("runner camera: a counted bump shakes a little, once (C18)") {
     CHECK(soft < hard);
 }
 
+TEST_CASE("runner camera: the view trembles, a bump < the wall < a crash, and calms down (C18)") {
+    const view::RunnerCameraSettings settings;
+    CHECK(view::tremor_angles(0.0f, 0.3f, settings) == Vec3{});
+    // Bounded by the angles, at full trauma.
+    f32 widest = 0.0f;
+    for (int i = 0; i < 400; ++i) {
+        const Vec3 a = view::tremor_angles(1.0f, 0.005f * static_cast<f32>(i), settings);
+        CHECK(std::fabs(a.x) <= radians(settings.tremor_angle) + 1e-5f);
+        CHECK(std::fabs(a.z) <= radians(settings.tremor_roll) + 1e-5f);
+        widest = std::fmax(widest, std::fabs(a.x));
+    }
+    CHECK(widest > radians(0.8f * settings.tremor_angle));
+
+    // The camera's peak turn after a shake of each kind.
+    const auto peak_turn = [&](const auto& kick) {
+        view::RunnerCamera camera;
+        const auto         update = [&](f32 dt) {
+            return camera.update(plane_at(1, kGroundFloor, 0.0), kFlight.lanes.ground_height, 0.0f,
+                                 dt, kLandscape.aspect, kLandscape.safe, kFogEnd, kFlight.lanes);
+        };
+        const Vec3 rest = update(0.0f).camera.forward;
+        kick(camera);
+        f32 turn = 0.0f;
+        for (int i = 0; i < 30; ++i) { // half a second
+            turn = std::fmax(turn, std::acos(clamp(dot(update(1.0f / 60.0f).camera.forward, rest),
+                                                   -1.0f, 1.0f)));
+        }
+        for (int i = 0; i < 60; ++i) {
+            (void)update(1.0f / 60.0f);
+        }
+        CHECK(camera.trauma() == 0.0f); // calm again within 1.5 s
+        return turn;
+    };
+    const f32 bump  = peak_turn([&](view::RunnerCamera& c) { c.shake(1.0f, settings.bump_shake); });
+    const f32 wall  = peak_turn([](view::RunnerCamera& c) { c.shake(1.0f); });
+    const f32 crash = peak_turn([](view::RunnerCamera& c) { c.crash(1.0f, 3.0f, 30.0f); });
+    CHECK(bump > radians(1.0f)); // visible
+    CHECK(bump < wall);
+    CHECK(wall < crash);
+}
+
 TEST_CASE("runner camera: a crash shakes it hard and pulls it back, the plane still framed (C18)") {
     for (const Screen& screen : {kLandscape, kPortrait}) {
         view::RunnerCamera calm;

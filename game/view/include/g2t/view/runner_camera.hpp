@@ -44,15 +44,28 @@ struct RunnerCameraSettings {
     f32 portrait_fov_y  = 72.0f; // degrees, on a phone held upright
     f32 speed_fov       = 8.0f;  // degrees added at the top speed
 
-    // A short shake when the plane hits the grid's wall (decision 30; the
-    // full effects are C18's): a kick of shake_speed m/s on a stiff spring.
+    // A short shake when the plane hits the grid's wall (decision 30): a
+    // kick of shake_speed m/s on a stiff spring, moving the whole rig.
     f32 shake_speed     = 40.0f;
     f32 shake_frequency = 7.0f; // Hz
     f32 shake_damping   = 0.3f;
+    // And a tremor of the view (C18, the user's feedback of 2026-12-13: the
+    // rig's shake alone does not show, the plane moving with it): each
+    // shake adds `trauma_per_shake` × its strength to a trauma (at most
+    // 1, a crash's), which wears off at `trauma_decay` per second; the
+    // view turns by up to `tremor_angle` (yaw, pitch) and `tremor_roll`
+    // degrees × trauma², along a deterministic wobble of about
+    // `tremor_frequency` Hz.
+    f32 trauma_per_shake = 0.8f;
+    f32 trauma_decay     = 1.4f;
+    f32 tremor_angle     = 10.0f;
+    f32 tremor_roll      = 6.0f;
+    f32 tremor_frequency = 8.0f;
     // A bump the rules count (or a front contact they forgive) that did not
     // hit the wall or a side (a debug bump, a front contact got clear of):
     // a shake this share of the wall's (C18, the user's request of
-    // 2026-12-13: the first bump shakes a little; far below a crash's 3).
+    // 2026-12-13: the first bump shakes a little; below the wall's, far
+    // below a crash's, whose trauma is full).
     f32 bump_shake = 0.7f;
     // The pull back at a crash (C18, decision 6): a spring to the distance
     // asked of crash().
@@ -93,6 +106,12 @@ struct CameraRig {
                                       const Rect& safe, f32 z_far, const sim::Lanes& lanes,
                                       const RunnerCameraSettings& settings    = {},
                                       bool                        steady_tilt = false) noexcept;
+
+// The view's tremor (C18): yaw, pitch and roll in radians for a trauma (0
+// to 1) at `time` seconds of shaking. Deterministic, smooth, never
+// repeating soon (sums of sines at frequencies that are not multiples).
+[[nodiscard]] Vec3 tremor_angles(f32 trauma, f32 time,
+                                 const RunnerCameraSettings& settings = {}) noexcept;
 
 // What a frame's bumps have done so far (C18): against the wall and the
 // sides of obstacles (the flight's), and counted by the rules (bumps and
@@ -138,18 +157,22 @@ public:
     void shake(f32 side, f32 strength = 1.0f) noexcept;
 
     // A crash (C18, decision 6): a shake `strength` times a bump's, towards
-    // `side`, and the camera pulls back `recoil` metres further behind the
-    // plane (on a spring), framing the explosion; until the next game.
+    // `side`, a full trauma, and the camera pulls back `recoil` metres
+    // further behind the plane (on a spring), framing the explosion; until
+    // the next game.
     void crash(f32 side, f32 strength, f32 recoil) noexcept;
 
     [[nodiscard]] const RunnerCameraSettings& settings() const noexcept { return settings_; }
+    [[nodiscard]] f32                         trauma() const noexcept { return trauma_; }
 
 private:
     RunnerCameraSettings settings_;
     anim::Spring<Vec2>   follow_;
     anim::Spring<Vec2>   shake_;
-    anim::Spring<f32>    recoil_; // metres further back (C18)
-    bool                 started_ = false;
+    anim::Spring<f32>    recoil_;             // metres further back (C18)
+    f32                  trauma_      = 0.0f; // the tremor (C18)
+    f32                  tremor_time_ = 0.0f;
+    bool                 started_     = false;
     std::optional<f32>   pinned_; // the last take-off height
 };
 

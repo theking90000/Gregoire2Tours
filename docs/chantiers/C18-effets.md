@@ -155,6 +155,13 @@ Validées par l'utilisateur le 2026-12-13 (7 et 9 à l'essai, voir ces décision
   règles ou un contact de face pardonné, qui n'a touché ni le bord ni un côté, secoue la
   caméra de `RunnerCameraSettings::bump_shake` (0,7 × la secousse du bord, contre 3 au
   crash) ; `RunnerCamera::shake(side, strength = 1)`. Une seule secousse par heurt.
+- **Tremblement de la visée** (retour de l'utilisateur) : chaque secousse ajoute aussi
+  un « trauma » (`trauma_per_shake` 0,8 × force, 1 au plus ; un crash le met à 1) qui
+  décroît de `trauma_decay` 1,4 par seconde ; la visée tourne de `tremor_angle` 10°
+  (lacet, tangage) et `tremor_roll` 6° × trauma², sur une ondulation déterministe
+  d'environ `tremor_frequency` 8 Hz (`view::tremor_angles(trauma, time, settings)`,
+  `RunnerCamera::trauma()`). Pics : heurt compté ≈ 3°, bord/côté ≈ 6°, crash 10° ;
+  durée ≈ 0,4 / 0,6 / 0,7 s. La translation du rig (`shake_speed`) est gardée.
 - **Option `--window=<l>x<h>`** (natif, points) : captures en portrait
   (`G2T_SAFE_AREA=iphone --window=390x844`).
 
@@ -236,3 +243,12 @@ Validées par l'utilisateur le 2026-12-13 (7 et 9 à l'essai, voir ces décision
   tout heurt compté et tout contact pardonné secoue : 0,7 × la secousse du bord s'il
   n'a touché ni le bord ni un côté (ceux-là gardent leur secousse, pas de double). À
   juger en jouant.
+- 2026-12-13 — Retour de l'utilisateur : la secousse au heurt ne se voyait pas
+  (« ça n'a rien changé ») : elle ne faisait que translater tout le rig (pic ≈ 0,6 m à
+  75 m, l'avion bougeant avec). Ajout d'un tremblement de la visée en rotation
+  (trauma au carré sur une ondulation déterministe). Décalage du décor mesuré par
+  corrélation de phase entre captures avec et sans heurt (même seed, base 1280 px de
+  large) : heurt `--bump-at=3` ≈ 33 px 0,05 s après, 24 px à 0,1 s, < 10 px à 0,2 s ;
+  crash `--crash-at=3` ≈ 120 px à 0,05 s, 100 px à 0,1 s, encore ≈ 40 px à 0,35 s.
+  Bord/côté non mesuré en capture (pas d'ordre de déplacement en capture) : ≈ 2 fois
+  le heurt par le calcul (pic 6,4° contre 3,1°).
