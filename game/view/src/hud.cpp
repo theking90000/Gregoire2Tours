@@ -3,6 +3,7 @@
 #include <g2t/ui/color.hpp>
 #include <g2t/ui/text.hpp>
 #include <g2t/view/hud.hpp>
+#include <g2t/view/ui_bricks.hpp>
 
 #include <algorithm>
 #include <charconv>
@@ -24,53 +25,6 @@ template <usize N, typename T>
     char* const start = std::ranges::copy(prefix, chars.data()).out;
     const auto  end   = std::to_chars(start, std::to_address(chars.end()), value).ptr;
     return static_cast<usize>(end - chars.data());
-}
-
-[[nodiscard]] ui::TextStyle text_style(f32 size, u32 color, ui::Digits digits) noexcept {
-    const UiStyle::Text& text = kStyle.text;
-    return {
-        .size    = size,
-        .color   = ui::rgba(color),
-        .outline = {.width = text.outline.width, .color = ui::rgba(text.outline.color)},
-        .shadow =
-            {
-                .offset   = text.shadow.offset,
-                .softness = text.shadow.softness,
-                .color    = ui::rgba(text.shadow.color, text.shadow.opacity),
-            },
-        .digits = digits,
-    };
-}
-
-[[nodiscard]] ui::Outline outline(const UiStyle::Outline& style, f32 scale) noexcept {
-    return {.width = style.width * scale, .color = ui::rgba(style.color)};
-}
-
-[[nodiscard]] ui::Outline outline(const UiStyle::FadedOutline& style, f32 scale) noexcept {
-    return {.width = style.width * scale, .color = ui::rgba(style.color, style.opacity)};
-}
-
-[[nodiscard]] ui::DropShadow shadow(const UiStyle::DropShadow& style, f32 scale) noexcept {
-    return {
-        .offset = style.offset * scale,
-        .blur   = style.blur * scale,
-        .color  = ui::rgba(style.color, style.opacity),
-    };
-}
-
-[[nodiscard]] ui::BoxStyle pill(const Rect& rect, f32 scale) noexcept {
-    const UiStyle::Pill& style = kStyle.pill;
-    return {
-        .top    = ui::rgba(style.top, style.opacity),
-        .bottom = ui::rgba(style.bottom, style.opacity),
-        .radius = rect.size().y * 0.5f,
-        .border = outline(style.border, scale),
-        .shadow = shadow(style.shadow, scale),
-    };
-}
-
-[[nodiscard]] ui::Digits digits_of(bool tabular) noexcept {
-    return tabular ? ui::Digits::Tabular : ui::Digits::Proportional;
 }
 
 } // namespace
@@ -252,19 +206,11 @@ void Hud::draw_pause_button(const ui::Screen& screen) noexcept {
     const f32   scale  = screen.scale;
     const auto& button = kStyle.pause;
     const Rect& rect   = layout_.pause;
-    // Held, the button sinks onto its shadow.
+    // Held, the button sinks onto its shadow, by half its offset.
     const bool held = buttons_.held(kPauseButton);
-    const Vec2 sink{0.0f, held ? button.shadow.offset * scale * 0.5f : 0.0f};
+    const Vec2 sink{0.0f, button_sink(held, 0.5f, scale)};
     const Rect face{.min = rect.min + sink, .max = rect.max + sink};
-    batch_.box(face, {
-                         .top     = ui::rgba(button.top),
-                         .bottom  = ui::rgba(button.bottom),
-                         .radius  = button.radius * scale,
-                         .border  = outline(button.border, scale),
-                         .outline = outline(button.outline, scale),
-                         .shadow  = held ? ui::DropShadow{} : shadow(button.shadow, scale),
-                         .sheen   = button.sheen.opacity,
-                     });
+    batch_.box(face, view::button(pause_face(), button.radius * scale, held, scale));
 
     const auto& bars = button.bars;
     const Vec2  bar{bars.width * scale, bars.height * scale};
@@ -284,10 +230,7 @@ void Hud::draw_pause_button(const ui::Screen& screen) noexcept {
 void Hud::draw_resume(const ui::Screen& screen) noexcept {
     const auto& resume = kStyle.resume;
     const Rect  whole{.min = {}, .max = screen.size};
-    batch_.box(whole, {
-                          .top    = ui::rgba(resume.dim.color, resume.dim.opacity),
-                          .bottom = ui::rgba(resume.dim.color, resume.dim.opacity),
-                      });
+    batch_.box(whole, veil());
 
     const f32 pulse = 1.0f + (resume.pulse.amount * std::sin(2.0f * std::numbers::pi_v<f32> *
                                                              resume_time_ / resume.pulse.period));

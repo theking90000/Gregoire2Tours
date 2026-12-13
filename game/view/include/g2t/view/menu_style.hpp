@@ -2,6 +2,7 @@
 
 #include <g2t/anim/ease.hpp>
 #include <g2t/core/types.hpp>
+#include <g2t/view/ui_style.hpp>
 
 #include <array>
 #include <string_view>
@@ -20,14 +21,7 @@ namespace g2t::view {
 // tools/ui/tests/style-cpp.test.mjs fails as soon as the two differ:
 // change menu-style.mjs first, then this.
 struct MenuStyle {
-    struct Outline {
-        u32 color = 0;
-        f32 width = 0.0f;
-    };
-    struct Gradient {
-        u32 top    = 0;
-        u32 bottom = 0;
-    };
+    using Outline = UiStyle::Outline; // the same, so that the bricks take both
     struct Timing {
         f32        duration = 0.0f; // s
         anim::Ease ease     = anim::Ease::Linear;
