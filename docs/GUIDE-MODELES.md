@@ -56,6 +56,11 @@ chemin d'un saut), qui tournent ensemble ; curseurs pour l'écart entre pièces 
 leur diamètre (8 m, la vue seulement) et la vitesse de l'avion (longueur de l'arc),
 bouton **Vue des pièces** pour les voir de près. La pièce elle-même (étoile dorée,
 `pickup.coin`, plate, 8 m) se règle dans `tools/assets/families/coin.mjs`.
+La case **Bonus** y pose les cinq bonus de C25 (postcombustion, aimant, score ×2,
+super-saut, bouclier) autour de l'avion, chacun dans son anneau lumineux, avec une
+pièce à côté pour comparer ; bouton **Vue des bonus** pour les voir de près. Ils se
+règlent dans `tools/assets/families/power-up.mjs` (réglage `kind`), l'anneau dans
+`power-up-halo.mjs`.
 
 Le lien **Vue des cimes** montre les modèles du monde des cimes (C07) en situation :
 l'avion qui vole au-dessus des toits, un petit parcours d'obstacles, les tours de décor

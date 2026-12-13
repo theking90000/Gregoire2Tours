@@ -102,18 +102,65 @@ Validées par l'utilisateur le 2026-12-13.
     3 cases : elle passe à 5 (les cinq bonus peuvent agir ensemble).
 11. **Option de debug** (C19) : `--bonus=<nom>` (et `?bonus=` sur le web) démarre
     chaque partie avec ce bonus, pour l'essayer sans le chercher.
+12. **Un anneau, pas une bulle ; un modèle à part** (T1, 2026-12-13, *à confirmer par
+    l'utilisateur*). Le rendu du monde n'a pas de transparence (`lit.glsl` : maillages
+    opaques ; seuls l'interface et les lignes de debug mélangent) : une bulle pleine
+    cacherait l'objet. D'où un **anneau** blanc et bleu glacier de 14 m, face à la
+    caméra, avec quatre petites étincelles, qui encadre le bonus (10 m) ; la lueur
+    viendra en T4 comme pour les pièces (`emphasis.z`). C'est **un modèle commun**
+    (`pickup.halo`), pas une partie de chaque bonus : le jeu fait tourner le bonus
+    dedans pendant que l'anneau reste face à la caméra (toujours un cercle entier), et
+    un seul modèle sert aux cinq. Les deux se placent par leur centre.
+13. **Formes plates et franches, comme la pièce** (T1, 2026-12-13, *à confirmer par
+    l'utilisateur*) : quatre bonus sont des plaques épaisses (2 à 2,9 m) en couches
+    qui ressortent sur chaque face, le super-saut deux lames croisées (il se lit de
+    tous les côtés en tournant). Postcombustion : tuyère à collerette et **flamme à
+    trois langues** (pas une goutte : elle ressemblait à l'écu), cœur jaune. Score ×2 :
+    un « 2 » avec un petit « × » blanc dans le creux à gauche, dessiné pour se lire
+    à l'endroit depuis l'arrière (la caméra) ; vu de devant, il est à l'envers (une
+    fois par tour). Super-saut : tête large et vert clair, tige fine, petites ailettes
+    (la première version, ailettes larges, faisait sapin). Couleurs : orange, rouge et
+    blanc, violet, vert, bleu, tenues loin de l'or des pièces, du corail et de l'ambre
+    des obstacles et du cyan des flèches d'esquive.
 
 ## Interfaces
 
 API publiques créées ou modifiées par ce chantier. Tenue à jour au fil des tâches.
 
-- (à compléter)
+- **Modèles** (T1, `tools/assets/models.mjs`, catégorie `pickup`, tous biomes, non
+  indispensables, sans boîte de collision : le ramassage se fait par un volume, décision
+  6) : `pickup.afterburner`, `pickup.magnet`, `pickup.double`, `pickup.super-jump`,
+  `pickup.shield` (famille `power-up`, réglage `kind` : `afterburner`, `magnet`,
+  `double`, `jump`, `shield` ; `size` 10 m de haut, `thickness` 2 m, `times` pour le
+  « × »), et `pickup.halo` (famille `power-up-halo` : `size` 14 m, `tube`, `sides`,
+  `sparkles`, `sparkleSize`). Tous posés sur y = 0 : **placer bonus et anneau par leur
+  centre** (5 m et 7 m au-dessus de leur base). Faces des plaques vers ±z ; le « 2 »
+  se lit depuis -z (la caméra, derrière l'avion).
+
+  | Modèle | Triangles | Taille (l × h × p, m) |
+  |---|---|---|
+  | `pickup.afterburner` | 120 | 5,8 × 10 × 2,9 |
+  | `pickup.magnet` | 108 | 8,8 × 10 × 2,6 |
+  | `pickup.double` | 132 | 6,5 × 10 × 2,0 |
+  | `pickup.super-jump` | 88 | 7,6 × 10 × 7,6 |
+  | `pickup.shield` | 50 | 9,4 × 10 × 3,4 |
+  | `pickup.halo` | 256 | 14 × 14 × 0,9 |
+
+- **Palette** (groupe `pickups`, `tools/assets/modeling/palette.mjs`) : `afterburner`,
+  `afterburner.dark`, `afterburner.flame`, `afterburner.core` ; `magnet`,
+  `magnet.side`, `magnet.pole`, `magnet.poleside` ; `double`, `double.side`,
+  `double.mark` ; `superjump`, `superjump.head`, `superjump.side` ; `shield`,
+  `shield.side`, `shield.light`, `shield.shade` ; `halo`, `halo.shade`.
+- **Vue couloirs** (`tools/gallery/lanes.js`) : cases « Bonus » et « Anneau lumineux »,
+  bouton « Vue des bonus » (`#powerups`), `?fold` replie le panneau (captures) ; les
+  cinq à la hauteur de roulage, avant le premier obstacle, une pièce à côté de la
+  postcombustion ; rotation 1 tour/s et flottement des pièces, l'anneau ne tourne pas.
 
 ## Tâches
 
 Chaque tâche tient dans une session et laisse le dépôt compilable, testé et jouable.
 
-- [ ] T1 — **Modèles** des cinq bonus et de la bulle dans l'atelier (catégorie
+- [x] T1 — **Modèles** des cinq bonus et de la bulle dans l'atelier (catégorie
   `pickup`, catalogue) ; dans la vue couloirs, les cinq posés autour de l'avion, avec
   le décor et une pièce pour comparer. *(critère : visibles dans la galerie ;
   captures)*
@@ -175,3 +222,17 @@ troisième, neuf, pour T7.
   de C25) : Planifié.
 - 2026-12-13 — Chantier démarré (statut `En cours`) : T1, modèles des cinq bonus et
   de leur bulle.
+- 2026-12-13 — **T1 faite** (modèles, vue couloirs). Famille `power-up` (cinq
+  `kind`) et `power-up-halo`, six modèles `pickup.*` (tableau dans « Interfaces »),
+  50 à 256 triangles, 20 rôles de palette. Vue couloirs : les cinq dans leur anneau
+  autour de l'avion, avec décor, pièce à côté, bouton « Vue des bonus ». Captures
+  (Chrome sans écran, `?still&fold`) : vue de jeu en paysage et en portrait, vue des
+  bonus en paysage et en portrait, cartes de la galerie (dans `build/captures/c25-t1/`) ;
+  `just check` passe. Décisions 12 (anneau à part,
+  pas de bulle) et 13 (formes, couleurs) **à confirmer par l'utilisateur**. **Pièges** :
+  les rôles de palette n'ont qu'un point (`magnet.side`, pas `powerup.magnet.side` :
+  test « palette is well-formed ») ; une postcombustion en goutte avait la silhouette
+  de l'écu, une flèche aux larges ailettes celle d'un sapin ; un « 2 » extrudé se lit à
+  l'envers depuis la caméra s'il n'est pas retourné en x. Le blanc de l'anneau paraît
+  gris à l'ombre : la lueur de T4 devrait le relever. **Reste** : ⏸ validation des
+  modèles par l'utilisateur (formes, couleurs, anneau, taille), puis T2.
