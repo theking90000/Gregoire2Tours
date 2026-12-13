@@ -50,7 +50,7 @@ auteurs, les licences et le numéro de version. Tout suit la charte de C12
    s'affiche. Rien à charger ni à couper au moment de jouer (demande de l'utilisateur,
    C22).
 2. **Le décollage fait partie de chaque partie**, même après « Rejouer » : une piste
-   posée au début du monde, l'avion y accélère et décolle en **1,5 s** (0,8 s depuis le 2026-12-13, décision 15 ; réglable, à
+   posée au début du monde, l'avion y accélère et décolle en **1,5 s** (1,2 s depuis le 2026-12-13, décision 15 ; réglable, à
    juger au ressenti), sans obstacle ni chasseur ; le joueur a la main dès que l'avion
    quitte le sol. Les ordres donnés pendant le roulage sont ignorés.
 3. **Le décollage est une phase des règles** (`TakingOff`, entre `Ready` et `Flying`),
@@ -113,20 +113,22 @@ slop », et départ rapide où l'avion décolle vraiment.
     pour que le titre la montre et que la montée se lise ; en T3 le monde devra garder
     ce dégagement. L'avion n'est pas pris dans le brouillard en hauteur, même bas (à
     confirmer).
-15. **Décollage de 0,8 s** (réglage `GO.takeoff`, `RulesSettings::takeoff_time`), toute
-    la phase `TakingOff`. **Revu deux fois à la demande de l'utilisateur, 2026-12-13**
-    (« que sa vitesse initiale soit quasi déjà la vitesse de croisière », puis « il faut
-    que ça soit très rapide, quitte à freiner après quand le jeu commence ») : nerveux
-    et puissant. L'avion part **déjà à 90 % de sa vitesse** (135 m/s), **pousse jusqu'à
-    240 m/s** (1,6 × `FlightSettings::start_speed`) en 0,3 s, puis **freine jusqu'à
-    150 m/s** à la fin (freinage quadratique, sans à-coup : purement visuel, la
-    simulation part à 150 m/s) ; nez levé tout de suite (22° à l'envol, `sine-out`),
-    roues en l'air à **0,12 s** (~19 m de roulage), **montée de 110 m en 0,5 s**
-    (`cubic-out` : elle part fort et se pose en douceur), à plat à la fin avec un petit
-    creux du nez (`back-out` depuis 0,27 s, environ -2°) ; le joueur a la main à la fin
-    de la phase (à confirmer : la décision 2 la donnait « dès que l'avion quitte le
-    sol »). Avant : de 0 à 150 m/s en 0,6 s, montée en 0,95 s `sine-in-out`, 1,5 s ;
-    puis de 135 à 150 m/s, montée en 0,8 s, 1 s.
+15. **Décollage de 1,2 s** (réglage `GO.takeoff`, `RulesSettings::takeoff_time`), toute
+    la phase `TakingOff`. **Revu trois fois à la demande de l'utilisateur, 2026-12-13**
+    (« vitesse initiale quasi déjà la vitesse de croisière », « très rapide, quitte à
+    freiner après », puis « ça manque de frames : qu'il monte moins vite mais qu'il
+    avance plus vite, avec un pic de vitesse ») : la puissance est dans la vitesse vers
+    l'avant. L'avion part **déjà à 90 % de sa vitesse** (135 m/s), **pousse jusqu'à
+    330 m/s** (2,2 × `FlightSettings::start_speed`) en 0,35 s, puis **freine jusqu'à
+    150 m/s** à la fin (freinage quadratique, sans à-coup ; visuel : la simulation part
+    à 150 m/s) ; roues en l'air à **0,15 s** (~27 m de roulage) ; **montée de 110 m en
+    1 s** (`sine-out` : elle part franchement, sans lenteur au départ, et se pose en
+    douceur ; jamais plus de ~3 m par image à 60 Hz) ; **le nez suit la pente de la
+    trajectoire** (≈ 38° à l'envol, à plat en haut), levé sur la piste jusqu'à cette
+    pente ; le joueur a la main à la fin de la phase (à confirmer : la décision 2 la
+    donnait « dès que l'avion quitte le sol »). Avant : de 0 à 150 m/s, montée en
+    0,95 s `sine-in-out`, 1,5 s ; puis 1 s ; puis pic à 240 m/s, montée de 0,5 s
+    `cubic-out` (jusqu'à 11 m par image : l'effet de saccade), 0,8 s.
 16. **Caméras** : au titre, trois quarts avant qui oscille lentement (±18° en 40 s) ; en
     paysage l'image est décalée pour mettre l'avion à droite du menu. Au départ, une
     seule courbe (0,55 s, `sine-in-out`) qui tourne autour de l'avion jusqu'à la caméra
@@ -203,10 +205,10 @@ slop », et départ rapide où l'avion décolle vraiment.
 ### Choix de T3 (code : piste et décollage), à confirmer par l'utilisateur
 
 27. **Pendant le décollage, la simulation attend** : la phase `TakingOff` des règles ne
-    compte que son temps (0,8 s, `RulesSettings::takeoff_time`, décision 15) ; le vol (distance,
+    compte que son temps (1,2 s, `RulesSettings::takeoff_time`, décision 15) ; le vol (distance,
     temps de vol, courbe de vitesse de C09, score, pièces, chasseurs) commence **à la
     fin du décollage**, l'avion au départ du monde à sa hauteur de vol et à 150 m/s.
-    La piste est donc posée **avant** le départ du monde (l'avion attend 146,25 m avant),
+    La piste est donc posée **avant** le départ du monde (l'avion attend 259,875 m avant),
     et c'est la vue qui anime le roulage et la montée jusque-là. Le plus simple qui
     reste déterministe : rien ne change pour la simulation, le monde, ses temps
     planifiés ni les tests de C09 (le départ calme de 2,5 s commence en haut de la
@@ -216,12 +218,13 @@ slop », et départ rapide où l'avion décolle vraiment.
     décollage depuis `Ready` sans déplacer l'avion ; pendant la phase, seules la pause
     et la reprise comptent (un déplacement ne reprend pas, contrairement au vol). La
     pause arrête le décollage où il en est. Le pas de la commande est le premier pas du
-    décollage : 48 pas, puis le vol au pas suivant.
-29. **Retour à plat** : l'avion est à plat **à la fin** du décollage, après le petit
-    creux du nez ; le nez se lève autour des roues, comme dans la maquette. La caméra
+    décollage : 72 pas, puis le vol au pas suivant.
+29. **Retour à plat** : l'avion est à plat **à la fin** du décollage (le nez suit la
+    pente, nulle en haut de la montée) ; il se lève autour des roues, comme dans la
+    maquette. La caméra
     ne suit plus la montée que 0,05 s en retard (au lieu de 0,2 : elle « mangeait » la
     montée, demande de l'utilisateur, 2026-12-13) et son champ s'élargit avec le pic de
-    vitesse (comme en vol, `speed_fov`, ≈ +5,8° à 240 m/s), puis revient. La caméra passe de « 0 % portrait » à « 100 %
+    vitesse (comme en vol, `speed_fov` : +8° dès 275 m/s, donc tout le pic), puis revient. La caméra passe de « 0 % portrait » à « 100 %
     paysage » progressivement (`portrait_amount`), comme les autres réglages de la
     caméra de course, au lieu du seuil de la maquette.
 30. **Dégagement** : comme la maquette, pas de tour de décor à moins de 160 m de la
@@ -283,7 +286,7 @@ rejouer / menu ; touches de la décision 10.
   tout est jeté hors de l'écran en 0,18 s (`cubic-in`, sans fondu : logo et barre vers
   le haut, rangée et texte vers le bas) ; caméra en 0,55 s (`sine-in-out`), puis
   suivi de la montée avec 0,2 s de retard (`GO.camera.lag`, `hold`) ; décollage de
-  0,8 s (décision 15, revue le 2026-12-13 : `start` 0,9, `peak` 1,6, `boost` 0,3, `liftOff` 0,12, `climb` 0,5 s `cubic-out`, `pitch` 22° puis `back-out`, caméra `lag` 0,05 et `fov` +8° à la vitesse maximale) ; le HUD tombe du haut au décollage (0,12 s après le lever,
+  1,2 s (décision 15, revue le 2026-12-13 : `start` 0,9, `peak` 2,2, `boost` 0,35, `liftOff` 0,15, `climb` 1 s `sine-out`, le nez sur la pente de la trajectoire, caméra `lag` 0,05 et `fov` +8° à la vitesse maximale) ; le HUD tombe du haut au décollage (0,15 s après le lever,
   0,25 s `back-out`). **Reprise** : « Reprendre » tenu 0,12 s, le menu part (0,18 s,
   le voile reste), 3-2-1-« Go ! » en 1,5 s, voile levé en `sine-in-out`.
 
@@ -413,9 +416,9 @@ rejouer / menu ; touches de la décision 10.
 
 - **Pose de la piste** (`g2t/world/runway.hpp`) : `world::RunwaySettings` (dans
   `WorldSettings::runway`, valeurs de `CIMES.runway` : `model` = `world::kCimesRunway`,
-  `top` -100, `length` 180, `width` 60, `wait` 40, `run` 146,25 (de l'attente au départ
-  du monde : autant que 0,975 s à 150 m/s ; la montée finit 6 m après le bout de la
-  piste), `clearing` 160, `clearing_across`
+  `top` -100, `length` 180, `width` 60, `wait` 40, `run` 259,875 (de l'attente au départ
+  du monde : autant que 1,7325 s à 150 m/s ; l'avion quitte le sol ~27 m après
+  l'attente, la montée finit ~120 m après le bout de la piste, dans le dégagement), `clearing` 160, `clearing_across`
   400) ; `World::runway()` → `world::Runway` (`model`, `position` = base du modèle :
   couloir du milieu, `-Heights::cut`, milieu de la piste ; `start`, `end`, `wait` en z,
   `top`), calculé depuis `start_distance()`. `Runway::in_clearing(point, réglages)` :
@@ -426,7 +429,7 @@ rejouer / menu ; touches de la décision 10.
   `assets/world/biomes/<biome>.json`). Tests : `tests/world/world_tests.cpp`
   (« runway: … »).
 - **Phase des règles** (`rules::Phase::TakingOff`, entre `Ready` et `Flying`) :
-  `RulesSettings::takeoff_time` (0,8 s ; 0 = pas de décollage, le premier ordre lance le
+  `RulesSettings::takeoff_time` (1,2 s ; 0 = pas de décollage, le premier ordre lance le
   vol et un déplacement déplace : les tests du vol). Ordres ignorés sauf `Pause` /
   `Resume` (`GameState::paused`, `Game::paused()`), ni obstacle ni chasseur, la
   simulation ne fait pas de pas ; `phase_time` = temps de décollage joué. Choix 27, 28.
@@ -435,11 +438,10 @@ rejouer / menu ; touches de la décision 10.
   `tests/rules/game_tests.cpp` (« rules: the take-off… », ordres ignorés, pause,
   nouvelle partie) ; les tests du vol créent leurs parties avec `takeoff_time = 0`.
 - **Animation** (`g2t/view/takeoff.hpp`) : `view::TakeoffLook` (réglages de la vue, pas
-  de la charte : `length` 0,8 s, vitesse en parts de la vitesse de départ
-  `start_share` 0,9 → `peak_share` 1,6 en `boost` 0,3 s puis freinage jusqu'à 1,
-  `lift_off` 0,12, `climb` 0,5 `CubicOut`, `pitch` 22° dès `pitch_from` 0 `SineOut`,
-  retour à plat de `level_from` 0,27 s à la fin `BackOut`, `wheels` 8 m si le modèle
-  manque ; `camera_lag` 0,05 s, `portrait_hold` 0,3, `landscape_hold` 0,1) ;
+  de la charte : `length` 1,2 s, vitesse en parts de la vitesse de départ
+  `start_share` 0,9 → `peak_share` 2,2 en `boost` 0,35 s puis freinage jusqu'à 1,
+  `lift_off` 0,15, `climb` 1 s `SineOut`, nez sur la pente de la trajectoire (levé sur
+  la piste dès `pitch_from` 0, `SineOut`), `wheels` 8 m si le modèle manque ; `camera_lag` 0,05 s, `portrait_hold` 0,3, `landscape_hold` 0,1) ;
   `takeoff_pose(temps, durée, run, drop)` → `TakeoffPose{behind, below, pitch, speed}`
   (en arrière du départ, sous la hauteur de vol, nez levé, part de la vitesse ; nul et
   1 à la fin ; le champ de la caméra s'élargit avec `speed` comme en vol) ; une autre durée des règles étire tous les temps.
@@ -626,3 +628,20 @@ de nature (règle de pilotage).
   jour : à juger dans la galerie, `/interface.html?screen=go`. Piège : la montée en
   0,5 s est raide (≈ 160 m/s de vitesse verticale moyenne pour 150 à 240 m/s vers
   l'avant) ; si elle paraît « ascenseur », lever `pitch` ou allonger `climb`.
+- 2026-12-13 — **Montée plus lente, avance plus rapide** (retour de l'utilisateur : « ça
+  manque de frames ; qu'il monte moins vite mais qu'il avance plus vite, avec un pic de
+  vitesse ») : pic à 330 m/s (2,2 × 150) en 0,35 s puis freinage jusqu'à 150 m/s ;
+  envol à 0,15 s ; montée de 110 m en 1 s `sine-out` ; nez sur la pente de la
+  trajectoire (plus d'« ascenseur ») ; phase de 1,2 s ; `RunwaySettings::run`
+  259,875 m (l'avion attend plus loin du départ, la piste et son point d'attente ne
+  bougent pas). **Manque d'images** : rien trouvé dans le code au premier ordre — la
+  simulation ne fait aucun pas pendant le décollage, le monde est assemblé au
+  `World::reset` (avant le titre), aucune allocation ni chargement n'est déclenché par
+  l'ordre ; l'avion, la piste et les tours basses du décor sont indispensables (sur le
+  GPU avant la première image), les autres modèles (tours hautes, la plupart des
+  obstacles) arrivent en arrière-plan, silhouette d'abord, sans lien avec l'ordre ;
+  le passage décollage → vol est continu (temps mélangé, puis la simulation qui part
+  du même point). La saccade venait de la courbe : la montée `cubic-out` de 0,5 s
+  partait à 660 m/s à la verticale, soit 11 m par image à 60 Hz (et la caméra la
+  suivait presque sans retard) ; maintenant ≤ 3 m par image (test). À vérifier en
+  jouant avec `--perf` (pire image des 5 dernières secondes) si l'impression reste.

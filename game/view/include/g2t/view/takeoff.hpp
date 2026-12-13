@@ -9,38 +9,36 @@ namespace g2t::view {
 // The take-off as the view plays it (C13, decisions 15 and 16; the
 // gallery's `GO`, tools/gallery/interface.js). The rules only count its
 // time (rules::Phase::TakingOff): the plane rolls from where it waits on the
-// runway (world::Runway::wait), tears off it and climbs to its riding height
-// in one go, faster than its cruising speed, then slows down to it as the
-// flight starts at the world's start. Times for the rules' 0.8 s (`length`):
+// runway (world::Runway::wait), lifts off and climbs to its riding height,
+// far faster than its cruising speed, then slows down to it as the flight
+// starts at the world's start. Times for the rules' 1.2 s (`length`):
 // another duration scales them all.
 //
-// Nervous and powerful (the user's requests, 2026-12-13): already almost at
-// the cruising speed at the first order, a speed peak, a climb that starts
-// hard and settles softly, the nose up then back with a little dip.
+// The user's requests (2026-12-13): already almost at the cruising speed at
+// the first order; the power is in the speed forwards (a peak at more than
+// twice the cruising speed), the climb is long enough to be seen without
+// jumps from frame to frame, the nose follows the path.
 struct TakeoffLook {
-    Seconds length = 0.8; // the whole take-off, in the look's seconds
+    Seconds length = 1.2; // the whole take-off, in the look's seconds
     // The speed, in shares of the flight's start speed
     // (sim::FlightSettings::start_speed, 150 m/s): from `start_share` up to
     // `peak_share` at a steady rate in `boost`, then braking (quadratic, no
     // jolt) back to 1 at the end. The run from the runway to the start is
-    // covered exactly (world::RunwaySettings::run: 146.25 m, as far as
-    // 0.975 s at 150 m/s).
+    // covered exactly (world::RunwaySettings::run: 259.875 m, as far as
+    // 1.7325 s at 150 m/s).
     f32     start_share = 0.9f;
-    f32     peak_share  = 1.6f;
-    Seconds boost       = 0.3;
-    // The wheels leave the runway (about 19 m rolled).
-    Seconds lift_off = 0.12;
-    // From the lift-off up to the riding height, strong then soft.
-    Seconds    climb      = 0.5;
-    anim::Ease climb_ease = anim::Ease::CubicOut;
-    // The nose comes up from `pitch_from` to the lift-off, then back to
-    // level from `level_from` to the end, a little past it and back (a dip:
-    // weight).
-    f32        pitch      = radians(22.0f);
+    f32     peak_share  = 2.2f;
+    Seconds boost       = 0.35;
+    // The wheels leave the runway (about 27 m rolled).
+    Seconds lift_off = 0.15;
+    // From the lift-off up to the riding height: off at once, settling
+    // softly (no slow start).
+    Seconds    climb      = 1.0;
+    anim::Ease climb_ease = anim::Ease::SineOut;
+    // The nose follows the path's slope (about 38 degrees as it lifts off,
+    // level at the top); on the runway it comes up to it from `pitch_from`.
     Seconds    pitch_from = 0.0;
     anim::Ease pitch_ease = anim::Ease::SineOut;
-    Seconds    level_from = 0.27;
-    anim::Ease level_ease = anim::Ease::BackOut;
     // The plane's centre over its wheels, while its model has not arrived
     // (then its own: half its height, 7.75 m).
     f32 wheels = 8.0f;

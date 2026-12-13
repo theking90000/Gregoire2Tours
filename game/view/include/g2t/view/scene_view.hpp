@@ -51,7 +51,7 @@ struct FrameContext {
     // while the plane waits on its runway, before it), and how long it
     // lasts. Nullopt once the plane flies (or for a game without one).
     std::optional<Seconds> takeoff;
-    Seconds                takeoff_time = 0.8;
+    Seconds                takeoff_time = 1.2;
 };
 
 // The plane's model.

@@ -48,15 +48,32 @@ TakeoffPose takeoff_pose(Seconds time, Seconds duration, f32 run, f32 drop,
     const auto   lift_off = static_cast<f32>(look.lift_off);
     const auto   climb    = static_cast<f32>(look.climb);
     const auto   from     = static_cast<f32>(look.pitch_from);
-    const auto   level_at = static_cast<f32>(look.level_from);
-    const f32    up       = anim::ease(look.pitch_ease, saturate((k - from) / (lift_off - from)));
-    const f32    level = anim::ease(look.level_ease, saturate((k - level_at) / (end - level_at)));
-    const Rolled now   = rolled(k, look);
-    const Rolled all   = rolled(end, look);
+    const Rolled now      = rolled(k, look);
+    const Rolled all      = rolled(end, look);
+    const auto   lifted   = [&](f32 at) {
+        return anim::ease(look.climb_ease, saturate((at - lift_off) / climb));
+    };
+    // The nose follows the path (decision 15, 2026-12-13): the slope of the
+    // climb over the run, per look-second; on the runway it comes up to the
+    // climb's first slope by the lift-off.
+    const auto slope = [&](f32 at) {
+        constexpr f32 kH = 1e-3f;
+        const f32     u  = (at - lift_off) / climb;
+        if (u >= 1.0f) {
+            return 0.0f;
+        }
+        const f32 a     = std::clamp(u, 0.0f, 1.0f - kH);
+        const f32 rise  = drop *
+                          (anim::ease(look.climb_ease, a + kH) - anim::ease(look.climb_ease, a)) /
+                          (kH * climb);
+        const f32 ahead = run * rolled(at, look).speed / all.distance;
+        return std::atan2(rise, ahead);
+    };
+    const f32 up = anim::ease(look.pitch_ease, saturate((k - from) / (lift_off - from)));
     return {
         .behind = run * (1.0f - (now.distance / all.distance)),
-        .below  = drop * (1.0f - anim::ease(look.climb_ease, saturate((k - lift_off) / climb))),
-        .pitch  = look.pitch * up * (1.0f - level),
+        .below  = drop * (1.0f - lifted(k)),
+        .pitch  = k < lift_off ? up * slope(lift_off) : slope(k),
         .speed  = k > 0.0f ? now.speed : 0.0f,
     };
 }
