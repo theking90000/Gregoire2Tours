@@ -65,6 +65,28 @@ constexpr f64 kBehind = 150.0;
     return Quat::from_axis_angle(kUp, static_cast<f32>(turn) * (0.5f * std::numbers::pi_v<f32>));
 }
 
+// The take-off (C13 T3) from where the simulation's flight starts
+// (`plane`, at the riding height `floor_y`): the plane's pose, the race
+// camera's height.
+struct TakeoffFrame {
+    TakeoffPose pose;
+    f32         camera_height = 0.0f;
+};
+
+[[nodiscard]] TakeoffFrame takeoff_frame(Seconds time, Seconds duration,
+                                         const world::Runway& runway, Vec3d plane, f32 floor_y,
+                                         ModelRef model, f32 aspect,
+                                         const TakeoffLook& look) noexcept {
+    // The model's origin is at its wheels, its centre half its height up.
+    const f32  wheels = model.mesh != gfx::kNoMesh ? model.bounds.center.y : look.wheels;
+    const auto run    = static_cast<f32>(plane.z - runway.wait);
+    const f32  drop   = static_cast<f32>(plane.y) - (runway.top + wheels);
+    return {
+        .pose          = takeoff_pose(time, duration, run, drop, look),
+        .camera_height = floor_y - takeoff_camera_below(time, duration, run, drop, aspect, look),
+    };
+}
+
 } // namespace
 
 SceneView::SceneView(const gfx::Device& device, ShadowQuality shadows)
@@ -260,6 +282,28 @@ void SceneView::add_jets(const sim::Simulation& simulation, Seconds time, Vec3d 
     }
 }
 
+// The animations' step: the time played since the last frame, and the
+// take-off's (C13 T3: the simulation waits meanwhile). A new game (its play
+// time goes back) starts them afresh.
+f32 SceneView::animation_step(Seconds play_time, std::optional<Seconds> takeoff) noexcept {
+    if (last_play_time_ && play_time < *last_play_time_) {
+        // A new game: its plane starts afresh.
+        attitude_ = PlaneAttitude{attitude_.settings()};
+        camera_   = RunnerCamera{camera_.settings()};
+        escort_   = JetEscort{escort_.settings()};
+        edge_bumps_.reset();
+        side_bumps_.reset();
+        last_play_time_.reset();
+        last_takeoff_.reset();
+    }
+    const Seconds played = last_play_time_ ? std::fmax(play_time - *last_play_time_, 0.0) : 0.0;
+    const Seconds rolled =
+        takeoff && last_takeoff_ ? std::fmax(*takeoff - *last_takeoff_, 0.0) : 0.0;
+    last_play_time_ = play_time;
+    last_takeoff_   = takeoff;
+    return static_cast<f32>(played + rolled);
+}
+
 void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blend,
                         const world::World& world, const FrameContext& context) noexcept {
     context_                   = context;
@@ -282,18 +326,7 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
     // The animations follow the time played, then the time since the game
     // ended (the simulation stops): they freeze during a pause.
     const Seconds play_time = blend(previous.play_time, current.play_time) + context.ended;
-    if (last_play_time_ && play_time < *last_play_time_) {
-        // A new game: its plane starts afresh.
-        attitude_ = PlaneAttitude{attitude_.settings()};
-        camera_   = RunnerCamera{camera_.settings()};
-        escort_   = JetEscort{escort_.settings()};
-        edge_bumps_.reset();
-        side_bumps_.reset();
-        last_play_time_.reset();
-    }
-    const f32 dt =
-        last_play_time_ ? static_cast<f32>(std::fmax(play_time - *last_play_time_, 0.0)) : 0.0f;
-    last_play_time_ = play_time;
+    const f32     dt        = animation_step(play_time, context.takeoff);
 
     attitude_.update(velocity, flight.edge_bumps, flight.last_bump, dt);
     if (edge_bumps_ && *edge_bumps_ != flight.edge_bumps) {
@@ -328,12 +361,28 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
         plane.y -= static_cast<f64>(taken.sink);
     }
 
+    // The take-off (C13 T3, decisions 15 and 16): from the runway up to
+    // where the simulation's flight starts; the camera follows the climb
+    // late, and not all of it.
+    const ModelRef             plane_model = models_.find(kPlaneModel);
+    std::optional<TakeoffPose> takeoff;
+    std::optional<f32>         camera_height;
+    if (context.takeoff) {
+        const TakeoffFrame frame =
+            takeoff_frame(*context.takeoff, context.takeoff_time, world.runway(), plane, floor_y,
+                          plane_model, context.aspect, takeoff_look_);
+        takeoff       = frame.pose;
+        camera_height = frame.camera_height;
+        plane.z -= static_cast<f64>(frame.pose.behind);
+        plane.y -= static_cast<f64>(frame.pose.below);
+    }
+
     // The camera does not follow the impact with the wall: the plane is
     // seen leaving its lane.
     const f32   impact = blend(previous.flight.impact.value(), flight.impact.value());
     const Vec3d followed{plane.x - impact, plane.y, plane.z};
     rig_ = camera_.update(followed, floor_y, speed_factor, dt, context.aspect, context.safe,
-                          frame_.fog.end, lanes);
+                          frame_.fog.end, lanes, camera_height);
     const CameraRig& rig       = rig_;
     frame_.camera              = rig.camera;
     const Mat4 view_projection = rig.camera.view_projection(clip_depth_);
@@ -369,10 +418,15 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
         .color  = gfx::srgb(ambiance_.mist),
     };
 
-    if (const ModelRef model = models_.find(kPlaneModel); model.mesh != gfx::kNoMesh) {
+    if (const ModelRef model = plane_model; model.mesh != gfx::kNoMesh) {
         Quat  rotation = attitude_.rotation();
         Vec3d centre   = plane;
-        if (captured) {
+        if (takeoff) {
+            // Nose up about its wheels, as in the gallery: level at the end.
+            rotation = flight_rotation(0.0f, takeoff->pitch, 0.0f);
+            const Vec3 base{0.0f, model.bounds.center.y, 0.0f};
+            centre = centre + (base - (rotation * base));
+        } else if (captured) {
             // It surrenders: wings levelled, the nose a little down.
             const f32 keep = 1.0f - taken.level;
             rotation = flight_rotation(attitude_.bank() * keep, attitude_.pitch() + taken.pitch,

@@ -7,6 +7,8 @@
 #include <g2t/gfx/camera.hpp>
 #include <g2t/sim/lanes.hpp>
 
+#include <optional>
+
 namespace g2t::view {
 
 // The runner's camera (C05, decisions 7 and 21): low and close behind the
@@ -90,9 +92,13 @@ public:
     // `plane`: what to follow (without the impact with the wall, which the
     // camera lets the plane do on the screen). `floor_y`: the riding height
     // over the surface under it (sim::Flight). `dt`: the animation's time
-    // step (zero during a pause: it freezes).
+    // step (zero during a pause: it freezes). `height`: during the take-off
+    // (C13 decision 16, view::takeoff_camera_below), the height the camera
+    // centres itself on, exactly; its spring goes on from there, at the
+    // speed it had, once the plane flies.
     [[nodiscard]] CameraRig update(Vec3d plane, f32 floor_y, f32 speed_factor, f32 dt, f32 aspect,
-                                   const Rect& safe, f32 z_far, const sim::Lanes& lanes) noexcept;
+                                   const Rect& safe, f32 z_far, const sim::Lanes& lanes,
+                                   std::optional<f32> height = std::nullopt) noexcept;
 
     // Shakes the camera, sideways towards `side` (+1 left, -1 right) and up.
     void shake(f32 side) noexcept;
@@ -104,6 +110,7 @@ private:
     anim::Spring<Vec2>   follow_;
     anim::Spring<Vec2>   shake_;
     bool                 started_ = false;
+    std::optional<f32>   pinned_; // the last take-off height
 };
 
 } // namespace g2t::view

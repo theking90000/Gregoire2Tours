@@ -5,6 +5,7 @@
 #include <doctest/doctest.h>
 
 #include <cmath>
+#include <optional>
 
 using namespace g2t;
 
@@ -219,6 +220,32 @@ TEST_CASE("runner camera: follows with a lag, frozen during a pause") {
     }
     const auto caught_up = update(moved, 1.0f / 60.0f);
     CHECK(caught_up.eye.x == doctest::Approx(target.x).epsilon(1e-3));
+}
+
+TEST_CASE("runner camera: pinned at a height during the take-off, then its spring (C13 T3)") {
+    view::RunnerCamera camera;
+    const Screen       screen = kPortrait;
+    const f32          ride   = kFlight.lanes.ground_height;
+    const auto         update = [&](f64 z, f32 dt, std::optional<f32> height) {
+        return camera.update({0.0, ride, z}, ride, 0.0f, dt, screen.aspect, screen.safe, kFogEnd,
+                             kFlight.lanes, height);
+    };
+    const auto at = [&](f64 z, f32 y) {
+        return view::runner_camera(z, {0.0f, y}, 0.0f, screen.aspect, screen.safe, kFogEnd,
+                                   kFlight.lanes);
+    };
+    // Exactly where it is pinned, the plane's height aside.
+    CHECK(update(0.0, 0.0f, -60.0f).eye == at(0.0, -60.0f).eye);
+    constexpr f32 kDt = 1.0f / 60.0f;
+    CHECK(update(2.5, kDt, -50.0f).eye == at(2.5, -50.0f).eye);
+    // Free again: the spring goes on upwards at about the pinned speed
+    // (600 m/s here), then settles on the plane.
+    const view::CameraRig free = update(5.0, kDt, std::nullopt);
+    CHECK(free.eye.y > at(5.0, -50.0f).eye.y + 5.0);
+    for (int i = 0; i < 600; ++i) {
+        (void)update(5.0, kDt, std::nullopt);
+    }
+    CHECK(update(5.0, kDt, std::nullopt).eye.y == doctest::Approx(at(5.0, ride).eye.y));
 }
 
 TEST_CASE("runner camera: the sky takes about a quarter of an upright phone's screen") {

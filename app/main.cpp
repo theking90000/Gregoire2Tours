@@ -530,14 +530,16 @@ private:
             graphics.scene.prepare(
                 game.simulation(), blend, *world_,
                 {
-                    .aspect     = platform::aspect_ratio(),
-                    .safe       = platform::safe_rect(),
-                    .frame_time = interval,
-                    .now        = now,
-                    .crash      = crash_progress(game, anim::StateBlend{clock_.alpha()}),
-                    .ended      = ended_time(game, anim::StateBlend{clock_.alpha()}),
-                    .escort     = escort_frame(game, anim::StateBlend{clock_.alpha()}),
-                    .taken      = &game.state().taken,
+                    .aspect       = platform::aspect_ratio(),
+                    .safe         = platform::safe_rect(),
+                    .frame_time   = interval,
+                    .now          = now,
+                    .crash        = crash_progress(game, anim::StateBlend{clock_.alpha()}),
+                    .ended        = ended_time(game, anim::StateBlend{clock_.alpha()}),
+                    .escort       = escort_frame(game, anim::StateBlend{clock_.alpha()}),
+                    .taken        = &game.state().taken,
+                    .takeoff      = takeoff_time(game, anim::StateBlend{clock_.alpha()}),
+                    .takeoff_time = game.settings().takeoff_time,
                 });
         }
         // The screenshot's frame is drawn off screen, to be read back.
@@ -1123,6 +1125,24 @@ private:
         const bool ended_before =
             previous.phase == rules::Phase::Crashing || previous.phase == rules::Phase::Over;
         return ended_before ? blend(since(previous), since(state)) : since(state);
+    }
+
+    // How far the take-off has played out (C13 T3), blended: 0 while the
+    // plane waits on its runway; none once it flies, or without a take-off.
+    [[nodiscard]] static std::optional<Seconds> takeoff_time(const rules::Game& game,
+                                                             anim::StateBlend   blend) noexcept {
+        const rules::GameState& state    = game.state();
+        const rules::GameState& previous = game.previous();
+        if (game.settings().takeoff_time <= 0.0) {
+            return std::nullopt;
+        }
+        switch (state.phase) {
+        case rules::Phase::Ready: return 0.0;
+        case rules::Phase::TakingOff:
+            return blend(previous.phase == rules::Phase::TakingOff ? previous.phase_time : 0.0,
+                         state.phase_time);
+        default: return std::nullopt;
+        }
     }
 
     // The crash animation's progress for the view.

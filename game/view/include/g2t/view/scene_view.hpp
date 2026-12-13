@@ -18,6 +18,7 @@
 #include <g2t/view/render_stats.hpp>
 #include <g2t/view/runner_camera.hpp>
 #include <g2t/view/sun_shadow.hpp>
+#include <g2t/view/takeoff.hpp>
 #include <g2t/world/ambiance.hpp>
 #include <g2t/world/decor.hpp>
 #include <g2t/world/world.hpp>
@@ -46,6 +47,11 @@ struct FrameContext {
     // The coins this game has taken (C11), from the rules: not drawn where
     // they were, the latest popping. Null: none taken.
     const world::TakenCoins* taken = nullptr;
+    // The take-off (C13 T3), from the rules: seconds into it, blended (0
+    // while the plane waits on its runway, before it), and how long it
+    // lasts. Nullopt once the plane flies (or for a game without one).
+    std::optional<Seconds> takeoff;
+    Seconds                takeoff_time = 1.5;
 };
 
 // The plane's model.
@@ -163,9 +169,10 @@ private:
     // light (C16 T5).
     void add(ModelRef model, Vec3d position, Quat rotation, Vec3d eye, f32 stretch = 1.0f,
              bool emphasized = false, f32 scale = 1.0f) noexcept;
-    void add_world(const world::World& world, f64 plane_z, Vec3d eye) noexcept;
-    void add_coins(const world::World& world, Vec3d plane, f32 speed, Seconds time,
-                   Vec3d eye) noexcept;
+    [[nodiscard]] f32 animation_step(Seconds play_time, std::optional<Seconds> takeoff) noexcept;
+    void              add_world(const world::World& world, f64 plane_z, Vec3d eye) noexcept;
+    void              add_coins(const world::World& world, Vec3d plane, f32 speed, Seconds time,
+                                Vec3d eye) noexcept;
     void add_jets(const sim::Simulation& simulation, Seconds time, Vec3d plane, Vec3d eye,
                   const FrameContext& context, f32 dt) noexcept;
 
@@ -192,9 +199,11 @@ private:
     JetEscort              escort_; // the chase's fighter jets (C10)
     CameraRig              rig_;
     std::optional<Seconds> last_play_time_; // the animations' clock
+    std::optional<Seconds> last_takeoff_;   // and the take-off's, while the simulation waits
     std::optional<u32>     edge_bumps_;     // seen so far: a new one shakes the camera
     std::optional<u32>     side_bumps_;     // the same against obstacles (C06)
     CrashSettings          crash_settings_;
+    TakeoffLook            takeoff_look_;
     CoinLook               coin_look_;
     ModelRef               spark_; // the sparks' mesh, made here (C11)
 };
