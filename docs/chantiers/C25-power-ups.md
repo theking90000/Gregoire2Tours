@@ -1,0 +1,173 @@
+# C25 — Power-ups
+
+| Statut | Jalon(s) | Dépend de |
+|---|---|---|
+| Brouillon | J3 | C11 (pièces, ramassage), C10 (jets), C07 (tronçons, case `*`), C12 (HUD, place des jauges), C18 (effets), C22 (atelier des modèles) |
+
+## Objectif
+
+Mettre des **bonus** sur le parcours. Quand le chantier est fini :
+
+- de temps en temps, un objet coloré qui tourne dans une bulle lumineuse attend dans
+  un couloir ; en passant dessus, l'avion le prend (pop, étincelles) ;
+- cinq bonus existent, chacun avec son modèle et son effet visible :
+  **postcombustion**, **aimant**, **score ×2**, **super-saut**, **bouclier** ;
+- pendant qu'un bonus agit, son icône est affichée sous le bouton pause avec une
+  jauge qui se vide ; plusieurs bonus différents peuvent agir en même temps ;
+- on le **sent** : les pièces volent vers l'avion (aimant), le score affiche « ×2 »,
+  les sauts montent jusqu'aux toits, une bulle protège l'avion, la postcombustion
+  l'envoie au-dessus de tout.
+
+Les **objets rares** (jeton de relance, boîte surprise) ne sont pas dans ce
+chantier : voir « Hors périmètre » et la question 1.
+
+## Périmètre
+
+**Dans le périmètre :**
+- les **modèles 3D** des cinq bonus et de leur bulle, inventés, dans l'atelier (C22),
+  catégorie `pickup` (créée par C11), vus dans la vue couloirs autour de l'avion ;
+- la **place des bonus dans le monde** : cases `*` des tronçons (réservées par C07),
+  choix de celles qui portent vraiment un bonus et de quel bonus, à partir de la seed ;
+  vérifiées par `world-check` ;
+- les **règles** : ramassage, minuterie de chaque bonus, effets sur les pièces, le
+  score, le saut, les chocs, les jets ; table des durées par niveau (6 niveaux, seul
+  le niveau 1 sert) ;
+- l'**affichage** : bonus qui tournent, ramassage, effet visible de chaque bonus sur
+  l'avion ou les pièces, jauges dans le HUD ;
+- une **option de debug** pour démarrer une partie avec un bonus donné (essais) ;
+- le réglage avec l'utilisateur (fréquence, durées, tailles).
+
+**Hors périmètre** (et chantier qui s'en charge) :
+- jeton de relance, boîte surprise (C14 et C15 : ils supposent une réserve gardée
+  d'une partie à l'autre et l'écran de fin) ;
+- l'achat des niveaux 2 à 6 (C14, C15) ;
+- les sons (C17) ;
+- les missions qui multiplient le score (C15).
+
+## Décisions de conception
+
+À valider par l'utilisateur. Il a déjà validé les cinq bonus le 2026-12-13.
+
+1. **Même découpage que les pièces** (C11, décision 1) : le monde dit **où** sont les
+   bonus, les règles disent lesquels sont pris et ce qu'ils font, la vue les dessine.
+   Ainsi tout se teste sans rendu et une partie rejouée donne le même résultat.
+2. **Les bonus s'écrivent dans les tronçons** (`*` sur une case, déjà lu par le jeu)
+   comme **emplacements possibles**, mis par l'auteur là où la route est sûre
+   (respirations, routes bonus, jamais juste avant un passage difficile). Le générateur
+   n'en **allume** qu'une partie, pour tenir la fréquence (décision 3), et tire le bonus
+   à partir de la seed (jamais deux fois de suite le même). Un emplacement écrit ne
+   garantit donc pas un bonus, mais un bonus n'apparaît jamais ailleurs.
+3. **Fréquence réglable, mesurée en temps de vol**. L'utilisateur trouve peut-être
+   « toutes les 20 à 30 s » trop fréquent. **Proposition : un premier bonus vers 20 s,
+   puis un toutes les 30 à 45 s en moyenne**, à régler en jouant (T6). Le réglage est
+   une valeur des données, pas du code.
+4. **Durées par niveau dans une table** (6 niveaux, données) ; C25 n'utilise que le
+   niveau 1. Reprendre le même bonus **remet sa durée au maximum** (pas de cumul).
+   Plusieurs bonus **différents** agissent en même temps.
+
+   | Bonus | Modèle | Effet | Durée niveau 1 (→ 6) |
+   |---|---|---|---|
+   | Postcombustion | tuyère et flamme, orange | décision 9 | 6 s (→ 12) |
+   | Aimant | aimant en U, rouge et blanc | prend les pièces des trois couloirs ; elles volent vers l'avion | 10 s (→ 20) |
+   | Score ×2 | un « 2 » en volume, violet | double le multiplicateur du score (le HUD affiche « ×2 ») ; les pièces ne doublent pas | 10 s (→ 20) |
+   | Super-saut | flèche vers le haut à ailettes, verte | sauts plus hauts et plus longs : les toits deviennent accessibles d'un saut | 10 s (→ 20) |
+   | Bouclier | écu, bleu | décision 8 | 1 choc, au plus 15 s (→ 30) |
+
+5. **Style commun** : chaque bonus est un objet coloré d'environ **10 m** (la pièce
+   fait 8 m), dans une **bulle ou un anneau lumineux**, qui tourne et flotte. La couleur
+   dit le bonus avant même la forme, à 200-275 m/s. Ramassage : pop et étincelles,
+   comme une pièce mais plus gros (outils de C18 : `anim::burst_spark`, particules).
+6. **Ramassage par un volume autour de l'avion**, comme les pièces (C11, décision 4),
+   même règles : pas pendant un crash ni pendant la capture par les jets.
+7. **Points d'accroche déjà prêts** (C11) : `rules::coin_pickup` est le seul endroit
+   qui donne le volume et la valeur d'une prise (l'aimant élargit le volume aux trois
+   couloirs) ; `Score::multiplier` porte le ×2 ; l'aimant marque une pièce
+   « attirée » pour que la vue la fasse voler vers l'avion au lieu d'un pop sur place.
+8. **Bouclier** : une bulle bleue autour de l'avion. Il absorbe **un** choc :
+   - un **heurt** (frottement, choc latéral) : pas de ralentissement, et il ne compte
+     pas pour les jets (ils ne viennent pas) ;
+   - un **crash** de face : l'avion traverse l'obstacle, invulnérable une seconde.
+
+   La bulle éclate (effet), le bouclier s'arrête. S'il n'a rien absorbé, il s'arrête au
+   bout de sa durée.
+9. **Postcombustion** : flamme à la tuyère, l'avion **monte au-dessus de tout**
+   (≈ +260 m, au-dessus des tours plafonnées à +220 m par C07), **vole seul** (les
+   gestes changent seulement de couloir), il est **invulnérable**, et des **pièces en
+   ligne** l'attendent là-haut. Les jets, s'ils sont là, décrochent (la fenêtre des
+   heurts est effacée). À la fin, il **redescend** sur le sol porteur avec une seconde
+   d'invulnérabilité, pour ne jamais atterrir dans un obstacle. C'est le bonus le plus
+   délicat : il a sa propre tâche et sa propre pause (T5).
+10. **HUD** : une icône par bonus actif sous le bouton pause, avec un **anneau qui se
+    vide** ; elle clignote dans les 2 dernières secondes. La place réservée par C12 a
+    3 cases : elle passe à 5 (les cinq bonus peuvent agir ensemble).
+11. **Option de debug** (C19) : `--bonus=<nom>` (et `?bonus=` sur le web) démarre
+    chaque partie avec ce bonus, pour l'essayer sans le chercher.
+
+## Interfaces
+
+API publiques créées ou modifiées par ce chantier. Tenue à jour au fil des tâches.
+
+- (à compléter)
+
+## Tâches
+
+Chaque tâche tient dans une session et laisse le dépôt compilable, testé et jouable.
+
+- [ ] T1 — **Modèles** des cinq bonus et de la bulle dans l'atelier (catégorie
+  `pickup`, catalogue) ; dans la vue couloirs, les cinq posés autour de l'avion, avec
+  le décor et une pièce pour comparer. *(critère : visibles dans la galerie ;
+  captures)*
+- ⏸ Pause : validation des modèles par l'utilisateur.
+- [ ] T2 — **Bonus dans le monde** : emplacements `*` ajoutés aux tronçons sûrs, règle
+  d'écriture dans `GUIDE-TRONCONS.md` ; le générateur allume les emplacements selon la
+  fréquence et tire le bonus (seed) ; `world-check` vérifie qu'ils sont attrapables et
+  montre l'écart moyen entre deux bonus dans son rapport. *(critère : `just world-check`
+  vert, mêmes bonus pour une même seed)*
+- [ ] T3 — **Règles** de l'aimant, du ×2, du super-saut et du bouclier : ramassage,
+  minuteries, table des durées, effets. Tests : chaque effet, reprise d'un même bonus,
+  deux bonus ensemble, bouclier contre un heurt puis contre un crash, partie rejouée =
+  même résultat. *(critère : tests verts)*
+- [ ] T4 — **Affichage** des quatre : bonus qui tournent, ramassage, pièces qui volent
+  vers l'avion, « ×2 », bulle du bouclier, jauges du HUD ; option `--bonus`.
+  *(critère : visible dans `just dev` ; captures)*
+- ⏸ Pause : validation par l'utilisateur (il joue avec les quatre premiers bonus).
+- [ ] T5 — **Postcombustion** : règles (montée, vol seul, invulnérable, jets qui
+  décrochent, descente protégée), pièces en altitude, flamme et caméra ; tests.
+  *(critère : tests verts ; visible dans `just dev`)*
+- ⏸ Pause : validation par l'utilisateur (il essaie la postcombustion).
+- [ ] T6 — **Réglages et documentation** : fréquence, durées, tailles ajustées avec
+  l'utilisateur ; Interfaces ; AGENT.md si un outil réutilisable est ajouté.
+- [ ] T7 — **Relecture qualité** par un sous-agent neuf, qui n'a pas écrit le code :
+  respect d'AGENT.md, zéro allocation par image, coût sur téléphone (dessins), solidité
+  pour la boutique (niveaux 2 à 6) ; corrections, puis rapport.
+- ⏸ Pause : validation finale par l'utilisateur.
+
+Découpage des sous-agents : un pour T1 (modèles), un autre pour T2 à T6 (code), un
+troisième, neuf, pour T7.
+
+## Critères de fin
+
+- Des bonus apparaissent régulièrement, toujours sur une route praticable, jamais
+  juste avant un passage difficile.
+- Chacun des cinq se reconnaît de loin et fait ce qu'il annonce, de façon visible.
+- Les jauges du HUD montrent ce qui agit et ce qu'il reste.
+- Le jeu reste fluide sur téléphone.
+
+## Risques et questions ouvertes
+
+1. **Objets rares** (jeton de relance, boîte surprise) : proposés hors de C25, avec
+   la sauvegarde (C14) et la boutique (C15). À confirmer par l'utilisateur.
+2. **Fréquence** : un bonus toutes les 30 à 45 s, est-ce trop rare ? Réglé en T6 en
+   jouant.
+3. **Postcombustion et monde** : vérifier qu'aucun décor ou obstacle ne dépasse
+   l'altitude de vol, dans tous les tronçons (C07 plafonne les tours à +220 m).
+4. **Super-saut** : un saut plus long peut atterrir sur un obstacle que le saut normal
+   évitait. Le validateur ne le vérifie pas (le bonus n'ajoute que des choix) ; à
+   surveiller en jouant.
+5. **Lisibilité** : un bonus de 10 m devant un obstacle peut le masquer ; les
+   emplacements sont choisis loin des obstacles (décision 2).
+
+## Journal
+
+- 2026-12-13 — Fiche écrite par le chef de projet (Brouillon). L'utilisateur a validé
+  les cinq bonus ; la fréquence reste à décider en jouant.
