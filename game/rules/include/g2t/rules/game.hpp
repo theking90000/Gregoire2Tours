@@ -144,8 +144,15 @@ struct PowerUpRules {
     // `sky_coin_spacing` metres from when it is up to when it starts down;
     // back on the surface, it stays untouchable `landing_grace` seconds: it
     // never lands in anything.
-    Seconds landing_grace    = 1.0;
-    f32     sky_coin_spacing = 40.0f;
+    Seconds landing_grace = 1.0;
+    // Up there, the plane flies this many times faster (the user's wish
+    // of 2026-12-13: "2×, 3× plus vite, ou encore plus"), eased in along
+    // the climb and back out along the descent (sim::Flight::soar_share):
+    // it lands at its usual speed.
+    f32 soar_speed = 3.0f;
+    // At that speed, a coin every 120 m: 0.15 to 0.2 s apart, the time to
+    // change lanes between two lines (the plane's centre takes 0.2 s).
+    f32 sky_coin_spacing = 120.0f;
     // A debug tool (decision 11, `--bonus=`): every game starts with
     // these (world::power_up_bit), 0 for none.
     world::PowerUps start = 0;

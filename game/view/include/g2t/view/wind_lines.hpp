@@ -20,6 +20,8 @@ namespace g2t::view {
 // number. Starting values, tuned by eye.
 struct WindLinesSettings {
     u32 count = 28; // at most, in fixed memory: one batch
+    // Under the afterburner's boost (C25), up to this many: denser.
+    u32 boosted_count = 48;
 
     // None at or below this share of the speed ramp (sim::Flight::
     // speed_factor), all of them at its top.

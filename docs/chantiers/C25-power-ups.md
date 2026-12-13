@@ -215,11 +215,42 @@ Validées par l'utilisateur le 2026-12-13.
     tout, et à travers ce qu'il croise en montant ou en descendant. Invulnérable de la
     prise jusqu'à 1 s après l'atterrissage (`landing_grace`) : ce qu'il touche en
     arrivant (un obstacle sous lui), il le traverse, comme avec le bouclier.
+    **Vitesse ×3** (retour de l'utilisateur du 2026-12-13 : « 2×, 3× plus vite, ou
+    encore plus » ; **valeur exacte à confirmer par l'utilisateur**) : là-haut, l'avion
+    vole `PowerUpRules::soar_speed` fois plus vite (3 par défaut). Le gain monte avec la
+    montée et retombe avec la descente, sur la même courbe douce
+    (`sim::Flight::soar_share`) : il atterrit à sa vitesse d'avant, jamais d'à-coup. Pour
+    régler : `soar_speed` dans `PowerUpRules` (`g2t/rules/game.hpp`). Effets de bord :
+    - **Score** : il compte la distance, donc ×3 pendant le bonus (environ +12 s de
+      points au niveau 1). C'est voulu : il va plus loin.
+    - **Progression du monde** (**choix à confirmer par l'utilisateur**) : le monde
+      planifie ses blocs selon la distance (temps prévu à la vitesse normale). Une
+      postcombustion le fait donc avancer d'environ 10 s de plus que le temps joué
+      (mesuré : ≈ 19,5 s prévues pour 10 s jouées à l'atterrissage). Après coup, les
+      paliers de difficulté arrivent environ 10 s plus tôt, et la vitesse prévue par
+      les blocs dépasse un peu celle de l'avion (≈ 10 % au début de partie, moins
+      ensuite). C'est sans danger : un avion plus lent que prévu a plus de temps, et
+      les tronçons sont validés de 150 à 275 m/s. Choix retenu : garder la distance (le
+      plus simple, rien à recaler, aucun trou). Plus juste mais plus lourd (pour T6 si
+      l'utilisateur le veut) : que le monde planifie les blocs à venir à la vitesse
+      boostée, pour que la progression suive le temps joué. Rejeté : décaler le plan
+      d'un coup (un trou de 2 km de rue vide sous l'avion).
+    - **Fréquence des bonus** : elle est en temps prévu, donc avec ×3, environ 18 s
+      prévues défilent en 6 s. Au plus un emplacement allumé passe dessous (écart
+      minimal de 22 s). S'il est dans son couloir, l'avion le prend d'en haut, car le
+      volume de capture n'a pas de limite vers le bas (vu en test : un bouclier pris
+      d'en haut). Pas de pluie de bonus. Les pièces de son couloir au sol sont aussi
+      prises d'en haut, comme avant le ×3.
+    - **Monde** : à ×3 (600 à 825 m/s, 10 à 14 m par pas), les blocs sont toujours
+      posés au-delà de ce qui est dessiné (1 700 m devant, brouillard à 1 200 m),
+      sans allocation (test).
 24. **Postcombustion : les pièces là-haut** (T5, 2026-12-13, **à confirmer par
-    l'utilisateur**). Des lignes de 6 pièces espacées de 40 m, chacune dans un couloir,
+    l'utilisateur**). Des lignes de 6 pièces espacées de 120 m (40 m avant le ×3 :
+    à 600 m/s, 2 places vides faisaient 0,13 s pour changer de couloir, qui en demande
+    0,2 ; à 120 m, 0,3 à 0,4 s ; décision 23), chacune dans un couloir,
     2 places vides, puis la suivante dans un couloir voisin (gauche ou droite tiré de
     la graine, renvoyé par les bords) ; de la fin de la montée au début de la descente
-    (≈ 23 pièces au niveau 1). Il faut changer de couloir pour toutes les prendre.
+    (environ 25 pièces au niveau 1). Il faut changer de couloir pour toutes les prendre.
     Valeur d'une pièce. Une valeur dans l'état des règles (`world::SkyCoins`, au plus
     128, calculées pièce par pièce, sans allocation) ; reprise pendant qu'elle agit :
     durée pleine et lignes prolongées.
@@ -234,7 +265,12 @@ Validées par l'utilisateur le 2026-12-13.
     flamme à chaque réacteur : une bouffée de 6 boules toutes les 0,03 s, 0,2 s de
     vie, blanc puis jaune puis orange, qui suit l'avion (particules de C18) ; les
     traînées des ailes (C18) pendant la montée et la descente. Essayé : des boules de
-    4,2 m jusqu'au rouge (lu comme une explosion) ; retenu : 3,4 m, sans rouge.
+    4,2 m jusqu'au rouge (lu comme une explosion) ; retenu : 3,4 m, sans rouge. Avec
+    le ×3 (décision 23), la sensation de vitesse suit le gain : le champ de vision
+    s'ouvre de 7° de plus (`RunnerCameraSettings::boost_fov`, en plus des 8° de la
+    vitesse), les lignes de vent passent de 28 à 48 au plus
+    (`WindLinesSettings::boosted_count`), allongées par la vitesse elle-même, et la
+    flamme sort 1,5 fois plus vite (`PowerUpLook::flame_stretch`), donc plus longue.
 27. **Rien ne dépasse le vol de la postcombustion** (T5, 2026-12-13) : world-check
     mesure le plus haut sommet des pièces posées dans les couloirs (ailes comprises),
     sur toutes ses graines : 225,2 m (`tower.obstacle`), sous le ventre de l'avion
@@ -385,14 +421,18 @@ API publiques créées ou modifiées par ce chantier. Tenue à jour au fil des t
   - Monde : `world::SkyCoins` (`g2t/world/power_ups.hpp`) : lignes de pièces en
     altitude, calculées par indice (`count`, `lane`, `z`, `centre`, `taken`, `take`,
     `extend_to`, `for_each_recent`), copiable telle quelle.
-  - Règles : `PowerUpRules::landing_grace` (1 s), `sky_coin_spacing` (40 m) ;
+  - Règles : `PowerUpRules::landing_grace` (1 s), `soar_speed` (×3, appliqué au pas
+    de la simulation selon `Flight::soar_share`), `sky_coin_spacing` (120 m) ;
     `GameState::sky_coins` ; `Game::soar` (à la prise : montée, intouchable jusqu'à
     l'atterrissage plus `landing_grace`, pièces, jets qui décrochent) ; la fin du temps
     fait redescendre (`run_power_ups`) ; `collect_sky_coins` après les pièces.
   - Vue : `FrameContext::afterburner_left`, `sky_coins` ; `PowerUpLook::nozzle`,
     `flame_period`, `flame`, `flame_colors`, `flame_glow` ;
     `SceneView::add_afterburner` ; pièces là-haut dans `add_coins` ;
-    `RunnerCameraSettings::soar_frequency` et `RunnerCamera::update(…, soaring)`.
+    `RunnerCameraSettings::soar_frequency` et `RunnerCamera::update(…, soaring)` ;
+    gain : `RunnerCameraSettings::boost_fov` (le facteur de vitesse de la caméra va
+    au-delà de 1 jusqu'à 2), `WindLinesSettings::boosted_count`, `add_wind(…, boost)`,
+    `PowerUpLook::flame_stretch`.
     HUD : `ui::Icon::Flame`.
   - Données : `afterburner` dans `powerUps.kinds` de `difficulty.json`.
   - World-check : ligne `afterburner:` (le plus haut sommet dans les couloirs, sous le
@@ -400,7 +440,9 @@ API publiques créées ou modifiées par ce chantier. Tenue à jour au fil des t
   - Tests `power-ups:` : montée, croisière et descente ; gestes là-haut ;
     invulnérable puis atterrissage dans un mât sans heurt ; pièces en lignes, toutes
     prises en suivant les lignes ; jets qui décrochent ; reprise pendant qu'elle agit ;
-    partie rejouée = même résultat, sans allocation.
+    partie rejouée = même résultat, sans allocation ; vitesse ×3 là-haut, montée et
+    descente sans à-coup, retour à la vitesse normale ; monde posé hors de vue à ×3,
+    sans allocation, avance du plan mesurée.
 
 ## Tâches
 
@@ -568,3 +610,12 @@ troisième, neuf, pour T7.
   (240 m en 1,1 s) ; de grosses boules rouges se lisent comme une explosion ; un mur
   de tours dans un tronçon de test arrête la boucle : les tests d'obstacle utilisent
   un mât. Décisions 23 à 26 à confirmer en jouant.
+- 2026-12-13 — **Retour de l'utilisateur sur T5** : la postcombustion lui plaît, mais
+  « beaucoup plus vite ». ×3 là-haut (`soar_speed`), amené et retiré en douceur
+  avec la montée et la descente ; pièces espacées de 120 m ; champ de vision, vent et
+  flamme suivent. Monde vérifié à ×3 (posé hors de vue, sans allocation). Choix à
+  confirmer : la progression suit la distance (≈ +10 s par postcombustion, décision
+  23). **Pièges** : les tests qui volent « pendant N secondes » par la distance ne
+  marchent plus à ×3 : ceux de la postcombustion volent au temps joué (`fly_time`) ;
+  le volume de capture sans limite vers le bas fait prendre d'en haut les bonus et
+  les pièces de son couloir.

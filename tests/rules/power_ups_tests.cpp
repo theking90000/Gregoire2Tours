@@ -90,6 +90,14 @@ public:
         fly_to(distance, [] {});
     }
     void fly_for(Seconds seconds) { fly_to(plane().distance + (seconds * kSteady.start_speed)); }
+    // By the play time (the afterburner changes the speed).
+    void fly_time(Seconds seconds) {
+        start();
+        const Seconds until = played() + seconds;
+        while (played() < until - 1e-9 && game_.state().phase == rules::Phase::Flying) {
+            game_.step(kStep);
+        }
+    }
 
     [[nodiscard]] u32 power_ups_taken() const {
         u32 count = 0;
@@ -379,26 +387,60 @@ TEST_CASE("power-ups: the afterburner climbs over everything, flies by itself, c
     Course course("+1.5  .. .. ..\n+1.0  .. .. ..", rules_with(PowerUp::Afterburner));
     course.start();
     CHECK(course.plane().soar == sim::Soar::Rise);
-    course.fly_for(static_cast<Seconds>(kFlight.soar_rise_time) + 0.1);
+    course.fly_time(static_cast<Seconds>(kFlight.soar_rise_time) + 0.1);
     CHECK(course.plane().soar == sim::Soar::Cruise);
     CHECK(course.plane().y == doctest::Approx(kFlight.soar_height));
     // Up there, a jump or a duck does nothing; a lane change, as usual.
     course.push(Command::Up);
-    course.fly_for(0.2);
+    course.fly_time(0.2);
     CHECK(course.plane().y == doctest::Approx(kFlight.soar_height));
     course.push(Command::Down);
-    course.fly_for(0.2);
+    course.fly_time(0.2);
     CHECK(course.plane().y == doctest::Approx(kFlight.soar_height));
     course.push(Command::Left);
-    course.fly_for(0.5);
+    course.fly_time(0.5);
     CHECK(course.plane().lane == 0);
     // Its time over, back down to the riding height, riding again.
-    course.fly_for(kRules.duration(PowerUp::Afterburner));
+    course.fly_time(kRules.duration(PowerUp::Afterburner));
     CHECK_FALSE(course.state().acts(PowerUp::Afterburner));
-    course.fly_for(static_cast<Seconds>(kFlight.soar_fall_time) + 0.1);
+    course.fly_time(static_cast<Seconds>(kFlight.soar_fall_time) + 0.1);
     CHECK(course.plane().soar == sim::Soar::None);
     CHECK(course.plane().y == doctest::Approx(kFlight.lanes.ground_height));
     CHECK(course.state().phase == rules::Phase::Flying);
+}
+
+TEST_CASE("power-ups: the afterburner flies faster up there, eased in and out") {
+    Course course("+1.5  .. .. ..\n+1.0  .. .. ..", rules_with(PowerUp::Afterburner));
+    course.start();
+    const f32 usual = kFlight.start_speed;
+    // Climbing: faster and faster, never a jump.
+    f32 last = course.plane().speed;
+    while (course.plane().soar == sim::Soar::Rise) {
+        course.fly_time(kStep);
+        CHECK(course.plane().speed >= last - 1e-3f);
+        CHECK(course.plane().speed - last < usual * 0.1f);
+        last = course.plane().speed;
+    }
+    // Up there, the boost.
+    course.fly_time(0.5);
+    CHECK(course.plane().speed == doctest::Approx(usual * kRules.soar_speed));
+    // Coming down: slower and slower, back to its speed once riding. The
+    // coins up there end about where it starts down.
+    while (course.plane().soar != sim::Soar::Fall) {
+        course.fly_time(kStep);
+    }
+    const world::SkyCoins& sky    = course.state().sky_coins;
+    const f64              last_z = sky.z(sky.count() - 1);
+    CHECK(last_z <= course.plane().distance);
+    CHECK(last_z > course.plane().distance - (3.0 * kRules.sky_coin_spacing));
+    last = course.plane().speed;
+    while (course.plane().soar == sim::Soar::Fall) {
+        course.fly_time(kStep);
+        CHECK(course.plane().speed <= last + 1e-3f);
+        last = course.plane().speed;
+    }
+    course.fly_time(0.1);
+    CHECK(course.plane().speed == doctest::Approx(usual));
 }
 
 TEST_CASE(
@@ -406,23 +448,23 @@ TEST_CASE(
     // A mast in the middle lane every loop: without it, a crash.
     constexpr auto kGrid = "+1.5  .. .A ..\n+1.0  .. .. ..";
     Course         plain(kGrid);
-    plain.fly_for(10.0);
+    plain.fly_time(10.0);
     CHECK(plain.state().phase != rules::Phase::Flying);
 
     Course        soaring(kGrid, rules_with(PowerUp::Afterburner));
     const Seconds up   = kRules.duration(PowerUp::Afterburner);
     const auto    down = static_cast<Seconds>(kFlight.soar_fall_time);
-    soaring.fly_for(up + down);
+    soaring.fly_time(up + down);
     CHECK(soaring.state().phase == rules::Phase::Flying);
     // Landed: untouchable for the landing grace, through what it landed in.
     CHECK(soaring.state().untouchable_until >= soaring.played());
     CHECK(soaring.state().untouchable_until ==
           doctest::Approx(up + down + kRules.landing_grace).epsilon(0.02));
-    soaring.fly_for(kRules.landing_grace - 0.1);
+    soaring.fly_time(kRules.landing_grace - 0.1);
     CHECK(soaring.state().phase == rules::Phase::Flying);
     CHECK(soaring.state().bumps == 0);
     // Then the masts count again.
-    soaring.fly_for(10.0);
+    soaring.fly_time(10.0);
     CHECK(soaring.state().phase != rules::Phase::Flying);
 }
 
@@ -445,7 +487,8 @@ TEST_CASE("power-ups: coins wait up there, in lines along the lanes, and are tak
     // Following the lines takes them all.
     i32 lane = course.plane().lane;
     course.fly_to(sky.z(sky.count() - 1) + 50.0, [&] {
-        const f64 ahead = course.plane().distance + 60.0;
+        // A player's glance: 0.15 s ahead, at its speed.
+        const f64 ahead = course.plane().distance + (course.plane().speed * 0.15);
         for (u32 i = 0; i < sky.count(); ++i) {
             if (sky.z(i) > course.plane().distance && sky.z(i) < ahead && sky.lane(i) != lane) {
                 course.push(sky.lane(i) < lane ? Command::Left : Command::Right);
@@ -464,23 +507,23 @@ TEST_CASE("power-ups: the afterburner makes the jets fall back, and wipes the bu
     Course course("+1.5  .. .. ..*\n+1.0  .. .. ..", rules_with(),
                   world::power_up_bit(PowerUp::Afterburner), 1.5);
     course.push(Command::Right);
-    course.fly_for(0.3);
+    course.fly_time(0.3);
     course.push(Command::Right); // the wall
-    course.fly_for(0.3);
+    course.fly_time(0.3);
     REQUIRE(course.state().bumps == 1);
     while (!course.state().acts(PowerUp::Afterburner) && course.played() < 8.0) {
-        course.fly_for(0.05);
+        course.fly_time(0.05);
     }
     REQUIRE(course.state().acts(PowerUp::Afterburner));
-    course.fly_for(0.1);
+    course.fly_time(0.1);
     CHECK(course.state().chase == rules::Chase::Leaving);
     // Another bump (the wall, up there too): never the second one.
     course.push(Command::Left);
-    course.fly_for(0.3);
+    course.fly_time(0.3);
     course.push(Command::Left);
-    course.fly_for(0.3);
+    course.fly_time(0.3);
     course.push(Command::Left);
-    course.fly_for(0.3);
+    course.fly_time(0.3);
     CHECK(course.state().phase == rules::Phase::Flying);
 }
 
@@ -508,9 +551,9 @@ TEST_CASE("power-ups: an afterburner game played again is the same game, without
         course.start();
         const usize before = testing::allocation_count();
         course.push(Command::Right);
-        course.fly_for(3.0);
+        course.fly_time(3.0);
         course.push(Command::Left);
-        course.fly_for(6.0);
+        course.fly_time(6.0);
         *allocations = testing::allocation_count() - before;
         return std::tuple{course.state().coins, sky_taken(course.state()), course.plane().distance,
                           course.state().phase};
@@ -520,4 +563,40 @@ TEST_CASE("power-ups: an afterburner game played again is the same game, without
     CHECK(allocations == 0);
     CHECK(std::get<1>(first) > 0);
     CHECK(play(&allocations) == first);
+}
+
+TEST_CASE(
+    "power-ups: three times as fast, the world is laid out ahead in time, without allocating") {
+    const world::SegmentLibrary library = testing::game_library();
+    world::World                world(library, testing::game_shapes().table, kSteady);
+    rules::Game game(0x2a, kSteady, world, {.plane_box = testing::game_shapes().plane_box},
+                     rules_with(PowerUp::Afterburner));
+    REQUIRE(game.push({.command = Command::Action, .time = 0.0}));
+    game.step(kStep);
+    const auto& plane = game.simulation().current().flight;
+    REQUIRE(plane.soar == sim::Soar::Rise);
+    constexpr f64 kSeen  = 1200.0; // world::Ambiance::fog_end: how far it is drawn
+    const usize   before = testing::allocation_count();
+    f64           top    = 0.0;
+    for (int i = 0; i < 60 * 10; ++i) {
+        game.step(kStep);
+        const f64 at  = plane.distance;
+        f64       end = 0.0;
+        world.for_each_block([&](const world::Block& block) { end = std::max(end, block.end); });
+        CHECK(world.block_at(at) != nullptr);
+        CHECK(end >= at + kSeen); // never laid out in view
+        top = std::max(top, static_cast<f64>(plane.speed));
+    }
+    CHECK(testing::allocation_count() == before);
+    CHECK(top == doctest::Approx(kSteady.start_speed * kRules.soar_speed));
+    CHECK(plane.soar == sim::Soar::None);
+    // The world's plan runs ahead of the play time by what the boost added
+    // (decision 23: the progression follows the distance).
+    const world::Block* here = world.block_at(plane.distance);
+    REQUIRE(here != nullptr);
+    // About 10 s here: two thirds of the 6 s up there, and what the climb
+    // and the descent add.
+    const Seconds ahead = here->time - game.simulation().current().play_time;
+    CHECK(ahead > 5.0);
+    CHECK(ahead < 15.0);
 }

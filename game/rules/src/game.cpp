@@ -224,7 +224,11 @@ void Game::fly(Seconds dt) noexcept {
     if (world_ != nullptr) {
         world_->advance(simulation_.current().flight.distance);
     }
-    simulation_.step(dt, current_.speed_scale);
+    // The afterburner's boost (C25), eased in and out with its climb and
+    // its descent.
+    const f32 boost = lerp(1.0f, settings_.power_ups.soar_speed,
+                           simulation_.current().flight.soar_share(simulation_.flying()));
+    simulation_.step(dt, current_.speed_scale * boost);
     const sim::State& state = simulation_.current();
     if (state.paused) {
         return;
@@ -365,12 +369,17 @@ void Game::soar(Seconds now) noexcept {
     current_.untouchable_until =
         std::max(current_.untouchable_until,
                  now + left + static_cast<Seconds>(flight.soar_fall_time) + rules.landing_grace);
-    // The coins wait from where it is up to where it starts down.
-    const f64 speed = static_cast<f64>(plane.speed);
-    const f64 up    = plane.distance + (speed * static_cast<f64>(flight.soar_rise_time));
-    const f64 down  = plane.distance + (speed * left);
+    // The coins wait from where it is up to where it starts down: at its
+    // speed without the boost, faster on average by half the boost in the
+    // climb (eased), by all of it up there.
+    const f64  boost = static_cast<f64>(rules.soar_speed);
+    const f64  base  = static_cast<f64>(plane.speed) / lerp(1.0, boost, plane.soar_share(flight));
+    const auto rise  = static_cast<f64>(flight.soar_rise_time);
+    const f64  up    = plane.distance + (base * rise * lerp(1.0, boost, 0.5f));
+    const f64  down  = up + (base * boost * std::max(left - rise, 0.0));
     if (plane.soar == sim::Soar::Rise || plane.soar == sim::Soar::Cruise) {
-        current_.sky_coins.extend_to(down); // taken again while it acts
+        // Taken again while it acts: its full time from here.
+        current_.sky_coins.extend_to(plane.distance + (base * boost * left));
     } else {
         const f64  spacing = static_cast<f64>(rules.sky_coin_spacing);
         const auto count = static_cast<u32>(std::max(std::floor((down - up) / spacing) + 1.0, 0.0));

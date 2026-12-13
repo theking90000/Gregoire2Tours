@@ -172,7 +172,7 @@ void SceneView::make_afterburner() {
     flame_.meshes.count = static_cast<u32>(look.flame_colors.size());
 }
 
-void SceneView::add_afterburner(std::optional<Quat> rotation, Vec3d centre, Seconds time,
+void SceneView::add_afterburner(std::optional<Quat> rotation, Vec3d centre, Seconds time, f32 boost,
                                 Vec3d eye) noexcept {
     const PowerUpLook& look = power_up_look_;
     if (!rotation || time < flame_until_ - 1.0) {
@@ -188,9 +188,10 @@ void SceneView::add_afterburner(std::optional<Quat> rotation, Vec3d centre, Seco
     // plane: those born while it burnt, still alive.
     ParticleEffect flame = flame_;
     flame.burst.normal   = *rotation * Vec3{0.0f, 0.0f, -1.0f};
-    const auto life      = static_cast<Seconds>(anim::burst_duration(flame.burst));
-    const auto last      = static_cast<i64>(std::floor(time / look.flame_period));
-    const auto bursts    = static_cast<i64>(std::ceil(life / look.flame_period));
+    flame.burst.speed *= lerp(1.0f, look.flame_stretch, boost); // longer, faster
+    const auto life   = static_cast<Seconds>(anim::burst_duration(flame.burst));
+    const auto last   = static_cast<i64>(std::floor(time / look.flame_period));
+    const auto bursts = static_cast<i64>(std::ceil(life / look.flame_period));
     for (i64 k = last; k >= last - bursts; --k) {
         const Seconds born = static_cast<Seconds>(k) * look.flame_period;
         if (born > flame_until_) {

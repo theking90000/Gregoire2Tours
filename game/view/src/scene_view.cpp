@@ -543,14 +543,19 @@ std::optional<u64> SceneView::follow_explosion(const FrameContext& context, bool
     return seed;
 }
 
-void SceneView::add_wind(f64 distance, f32 speed, f32 speed_factor) noexcept {
-    const f32 density = wind_density(speed_factor, wind_);
+void SceneView::add_wind(f64 distance, f32 speed, f32 speed_factor, f32 boost) noexcept {
+    const f32 density = std::max(wind_density(speed_factor, wind_), boost);
     if (density <= 0.0f) {
         return;
     }
-    for (u32 i = 0; i < wind_.count; ++i) {
+    // Under the boost, more streaks: those past `count` join in.
+    WindLinesSettings wind = wind_;
+    wind.count =
+        wind_.count +
+        static_cast<u32>(std::lround(static_cast<f32>(wind_.boosted_count - wind_.count) * boost));
+    for (u32 i = 0; i < wind.count; ++i) {
         const std::optional<WindLine> line =
-            wind_line(i, distance, speed, density, rig_.camera, wind_);
+            wind_line(i, distance, speed, density, rig_.camera, wind);
         if (!line || line->length <= 0.0f) {
             continue;
         }
@@ -655,7 +660,11 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
     const ModelRef             plane_model = models_.find(kPlaneModel);
     std::optional<TakeoffPose> takeoff;
     std::optional<f32>         camera_height;
-    f32                        camera_speed = speed_factor;
+    // The afterburner's boost (C25), 0 to 1: the camera widens a little
+    // more, the wind thickens, the flames stretch.
+    const f32 boost        = blend(previous.flight.soar_share(simulation.settings()),
+                                   flight.soar_share(simulation.settings()));
+    f32       camera_speed = speed_factor + boost;
     if (context.takeoff) {
         const TakeoffFrame frame =
             takeoff_frame(*context.takeoff, context.takeoff_time, world.runway(), plane, floor_y,
@@ -766,7 +775,7 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
     // puffs and sparks riding along with the plane.
     add_trails(flying, flying_centre, velocity,
                flight.hop == sim::Hop::Air || flight.soar != sim::Soar::None, play_time, rig.eye);
-    add_afterburner(flying, flying_centre, play_time, rig.eye);
+    add_afterburner(flying, flying_centre, play_time, boost, rig.eye);
     particles_.draw_emitted(
         play_time, actions_, [&](ModelRef mesh, Vec3d origin, const anim::Spark& spark) {
             add_unshadowed(
@@ -786,7 +795,7 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
     // The wind (C18, decision 8): in flight only, on the race camera.
     if (!context.takeoff && !context.crash && context.ended <= 0.0 && !glide) {
         add_wind(blend(previous.flight.distance, flight.distance),
-                 blend(previous.flight.speed, flight.speed), speed_factor);
+                 blend(previous.flight.speed, flight.speed), speed_factor, boost);
     }
 
     particles_.finish();

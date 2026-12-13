@@ -396,6 +396,17 @@ void Flight::soar_up(const FlightSettings& settings) noexcept {
     held            = false;
 }
 
+f32 Flight::soar_share(const FlightSettings& settings) const noexcept {
+    const f32 t = anim::ease(settings.soar_ease, soar_progress.value());
+    switch (soar) {
+    case Soar::Rise: return t;
+    case Soar::Cruise: return 1.0f;
+    case Soar::Fall: return 1.0f - t;
+    case Soar::None: break;
+    }
+    return 0.0f;
+}
+
 void Flight::soar_down(const FlightSettings& settings) noexcept {
     if (soar != Soar::Rise && soar != Soar::Cruise) {
         return;

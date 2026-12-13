@@ -47,6 +47,9 @@ struct RunnerCameraSettings {
     f32 landscape_fov_y = 50.0f; // degrees, on a wide screen
     f32 portrait_fov_y  = 72.0f; // degrees, on a phone held upright
     f32 speed_fov       = 8.0f;  // degrees added at the top speed
+    // Under the afterburner's boost (C25: three times as fast), degrees
+    // more: the speed felt, kept short of a fish-eye.
+    f32 boost_fov = 7.0f;
 
     // A short shake when the plane hits the grid's wall (decision 30): a
     // kick of shake_speed m/s on a stiff spring, moving the whole rig.
@@ -101,11 +104,10 @@ struct CameraRig {
 // widens its field of view and steps back until the plane fits in the safe
 // area; the lanes next to the plane's are visible further ahead.
 // `speed_factor` (0 to 1, sim::Flight::speed_factor) widens the field of
-// view; `z_far` is the fog's end. The plane stays where it is on the
-// screen: the camera tilts with the field of view, or with `steady_tilt`
-// (C13 T4: the take-off's speed peak, which comes and goes in a second)
-// keeps its tilt, the horizon where it was, and rises to see the plane
-// there.
+// view, and beyond 1 (to 2: the afterburner's boost, C25) a little more; `z_far` is the fog's end.
+// The plane stays where it is on the screen: the camera tilts with the field of view, or with
+// `steady_tilt` (C13 T4: the take-off's speed peak, which comes and goes in a second) keeps its
+// tilt, the horizon where it was, and rises to see the plane there.
 [[nodiscard]] CameraRig runner_camera(f64 distance, Vec2 anchor, f32 speed_factor, f32 aspect,
                                       const Rect& safe, f32 z_far, const sim::Lanes& lanes,
                                       const RunnerCameraSettings& settings    = {},

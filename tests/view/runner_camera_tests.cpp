@@ -172,8 +172,12 @@ TEST_CASE("runner camera: the field of view widens with the speed, the camera st
     const auto                       fast = settled(1, 0, 0.0, kLandscape, kFlight.lanes, 1.0f);
     CHECK(degrees(fast.camera.fov_y - slow.camera.fov_y) == doctest::Approx(settings.speed_fov));
     CHECK(fast.eye == slow.eye);
+    // Beyond 1, the afterburner's boost (C25), up to 2: a little more.
+    const auto boosted = settled(1, 0, 0.0, kLandscape, kFlight.lanes, 2.0f);
+    CHECK(degrees(boosted.camera.fov_y - fast.camera.fov_y) == doctest::Approx(settings.boost_fov));
+    CHECK(boosted.eye == fast.eye);
     const auto faster = settled(1, 0, 0.0, kLandscape, kFlight.lanes, 3.0f); // clamped
-    CHECK(faster.camera.fov_y == doctest::Approx(fast.camera.fov_y));
+    CHECK(faster.camera.fov_y == doctest::Approx(boosted.camera.fov_y));
 }
 
 TEST_CASE("runner camera: follows the floor, part of a jump, part of a sideways move") {

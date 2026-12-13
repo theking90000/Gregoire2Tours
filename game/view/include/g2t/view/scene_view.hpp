@@ -189,7 +189,8 @@ struct PowerUpLook {
     // plane, hot white to red over its life; the wingtip trails (C18) as
     // it climbs and comes down.
     Vec3    nozzle{6.8f, -3.6f, 1.2f}; // the left engine's, from the plane's centre (model terms)
-    Seconds flame_period = 0.03;
+    Seconds flame_period  = 0.03;
+    f32     flame_stretch = 1.5f; // its speed out of the nozzle, at the full boost
     anim::BurstSettings flame{
         .count        = 6,
         .speed        = 120.0f,
@@ -311,7 +312,7 @@ private:
     void add_shield(Vec3d centre, Seconds time, Vec3d eye) noexcept;
     // The afterburner's flames out of the plane at `centre` turned by
     // `rotation` (none: not flying), at `time` played (C25 T5).
-    void add_afterburner(std::optional<Quat> rotation, Vec3d centre, Seconds time,
+    void add_afterburner(std::optional<Quat> rotation, Vec3d centre, Seconds time, f32 boost,
                          Vec3d eye) noexcept;
     void make_afterburner();
     void add_jets(const sim::Simulation& simulation, Seconds time, Vec3d plane, Vec3d eye,
@@ -332,7 +333,8 @@ private:
                                                       f64 distance) noexcept;
     // The wind rushing past at `speed` after `distance` metres (C18): never
     // casts a shadow.
-    void add_wind(f64 distance, f32 speed, f32 speed_factor) noexcept;
+    // `boost`: the afterburner's (C25, 0 to 1), more of them.
+    void add_wind(f64 distance, f32 speed, f32 speed_factor, f32 boost) noexcept;
     // The crash's explosion `since` seconds after it (real time), around
     // `centre`, the plane's (C18).
     void add_explosion(Vec3d centre, Seconds since, u64 seed, Vec3d eye) noexcept;

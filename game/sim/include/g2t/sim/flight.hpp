@@ -276,6 +276,10 @@ struct Flight {
     void soar_up(const FlightSettings& settings) noexcept;
     // Comes back down to the surface under it (riding again once there).
     void soar_down(const FlightSettings& settings) noexcept;
+    // How far into the afterburner's flight it is, eased (C25): 0 riding,
+    // rising to 1 as it climbs, 1 up there, back to 0 as it comes down.
+    // The rules' speed boost follows it, the view's sense of speed too.
+    [[nodiscard]] f32 soar_share(const FlightSettings& settings) const noexcept;
 
     // Landed on the top of an obstacle (C06, decision 21): rides on `top`
     // from now on, at once (no bounce, no lift).
