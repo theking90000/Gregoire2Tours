@@ -126,9 +126,11 @@ Courtes et douces, avec `engine/anim` :
 
 ### Pause
 
-La pause simple de C12 : voile sombre sur tout l'écran, « Touchez pour reprendre » au
-centre, qui respire ; toute touche ou tout toucher reprend. Le menu pause complet de
-C13 la remplacera en gardant le voile et le bouton.
+Le bouton pause du HUD ouvre le menu pause de C13 (T5, `view::PauseScreen`) : voile
+sombre, titre « Pause », « Reprendre » (grand), « Rejouer », « Menu » ; seuls ses
+boutons et les touches agissent. « Reprendre » lance le compte à rebours 3-2-1-« Go ! »
+sous le voile qui se lève. (La pause simple de C12, « Touchez pour reprendre », n'existe
+plus.)
 
 ### Le score
 

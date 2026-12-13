@@ -280,6 +280,42 @@ slop », et départ rapide où l'avion décolle vraiment.
     Titan One (OFL) rejoint celui des modèles dans le pied de page web. Remplace les
     décisions 9, 21 et 32 pour le jeu.
 
+### Choix de T5 (pause, fin de partie, nouveautés), à confirmer par l'utilisateur
+
+39. **Compte à rebours de 1,68 s** (`FlowSettings::countdown`) : le menu part d'abord
+    (0,18 s, le voile reste entier), puis 3, 2, 1, « Go ! » (4 × 0,375 s), comme la
+    maquette ; la partie repart à la fin du « Go ! ». Pendant le décompte, Échap ou P
+    rouvrent la pause.
+40. **Le HUD reste sous le voile de la pause**, tel quel (comme la maquette), sans son
+    bouton pause touchable. En fin de partie, il part vers le haut en s'effaçant
+    (0,25 s), pendant que l'écran de fin arrive.
+41. **Hors des boutons, un toucher ne fait rien** en pause et en fin de partie (la pause
+    de C12 reprenait au moindre toucher) : seuls les boutons et les touches (Espace,
+    Entrée, Échap, P) agissent (décision 7).
+42. **Abandon dans les règles** : « Rejouer » et « Menu » envoient
+    `sim::Command::Abandon` (accepté dans toute phase, même en pause : la partie
+    suivante est prête, déterministe), puis « Rejouer » envoie `Action` (décollage).
+43. **Écran de fin** : titre « Partie terminée », carte avec « Score » au-dessus du
+    score qui défile (0,9 s `cubic-out`, puis il pulse), deux pastilles (distance en
+    mètres jusqu'à 10 km puis « 12,4 km », pièces « +37 ») ; les valeurs sont gardées
+    pendant que l'écran part (sinon les zéros de la partie suivante s'y verraient).
+44. **Nouveautés, texte du panneau sans contour ni ombre** (1 quad par lettre au lieu
+    de 2) et aligné à gauche : la liste repliée tient dans le lot de 1024 quads avec le
+    titre qui part (au plus ≈ 410 quads sur une tablette). Couleurs : sections et
+    versions en jaune titre, « À venir » en bleu clair (`news.upcoming`), date en
+    libellé, puces jaunes rondes, éléments « À venir » en couleur de libellé.
+    Nouveaux nombres de charte dans `MENU_STYLE.news` (largeur 340, puces 7 + 10,
+    écart 6).
+45. **Version cachée sans tag** : sans git (ou sans tag `v0.N.P`), la ligne
+    « Version … » n'est pas affichée. Le fichier est demandé comme
+    `../CHANGELOG.md` relatif aux assets (natif : la racine du dépôt ; web :
+    `<base>CHANGELOG.md`, servi par Vite en dev et copié dans `dist/`). Sans le
+    fichier, le panneau est vide (un avertissement au journal).
+46. **Molette** : 24 points de la charte par cran de `scroll_y` de sokol ; un lancer au
+    doigt garde la vitesse du glissé et s'amortit (`NewsTuning`). À régler en jouant.
+47. **Le crédit de la police Fixel** reste dans le pied de page web (celle du shell
+    web), à côté de celui de Titan One.
+
 ## Interfaces
 
 ### Maquettes des écrans (T1)
@@ -560,6 +596,54 @@ rejouer / menu ; touches de la décision 10.
   titre avec le HUD à l'arrivée de la police, donne au HUD sa présence et dessine
   HUD puis titre en un lot.
 
+### Pause, fin de partie, nouveautés (T5)
+
+- **Règles** : `sim::Command::Abandon` → `rules::Game::apply` abandonne la partie
+  en cours depuis toute phase sauf `Ready` (même en pause) et prépare la suivante
+  (`start_game(game + 1)`, graine suivante : même partie pour les mêmes ordres).
+  Tests : `tests/rules/game_tests.cpp`.
+- **Enchaînement** : `GameScreen::News` et `FlowIntent::News` remplacent `Credits` ;
+  `FlowSettings::countdown` = départ du menu + 4 pas (1,68 s) ; `Flow::intent(command)` :
+  `Pause`, `Resume`, et `Action` ou un déplacement → `Primary` au titre seulement.
+- **Briques** (`ui_bricks.hpp`) : `ScreenClock` (temps sur l'écran, rattrapé au
+  premier `update`), `ScreenInput{claimed, intent}`, `centred_text`, `centred_title`
+  (relief puis lettres en dégradé, incliné), `SquareButton{face, icon, label, big}`,
+  `square_button`, `square_row` (rangée centrée, rectangles rendus), `square_size`,
+  `label_hang`, `moved`, `centred`.
+- **Menu pause** (`g2t/view/pause_screen.hpp`, `view::PauseScreen`) : `feed`,
+  `update(écran, précédent, dt)`, `build(ui::Screen)`, `batch()`, `layout()`
+  (`PauseLayout` : titre, trois boutons, zones touchables ; `PauseTuning`). Boutons :
+  « Reprendre » (grand, vert) → `Resume`, « Rejouer » (bleu) → `Replay`, « Menu »
+  (violet) → `Menu`. Le compte à rebours est dessiné par lui (`Countdown` après
+  `Pause`) : chiffres tabulaires, frappe ×2,2 → ×1 en 0,16 s `back-out`, voile qui se
+  lève (`sine-in-out`). Tests : `tests/view/pause_screen_tests.cpp`.
+- **Écran de fin** (`g2t/view/over_screen.hpp`, `view::OverScreen`) :
+  `update(écran, précédent, OverFrame{score, distance, coins}, dt)` (valeurs gardées
+  sur `Over`), `score_text()`, `distance_text()`, `coins_text()`,
+  `format_distance(mètres, km dès, tampon)` ; `OverLayout` (titre, carte, pastilles,
+  deux boutons), `OverTuning`. Tests : `tests/view/over_screen_tests.cpp`.
+- **Nouveautés** : `view::Changelog::parse(texte)` (`title()`, `lines()` :
+  `ChangelogLine{kind, text, date, upcoming}`, `words()` ; textes gardés dans un
+  tampon à part, les vues survivent au déplacement) ; `view::NewsScreen(font,
+  version)` : `set_changelog` (réserve les rangées une fois), `feed` (molette
+  `EventType::Scroll`, glissé et lancer sur le panneau, « Retour » → `Back`),
+  `update`, `build` (repli `ui::wrap` quand la largeur change, seules les rangées
+  visibles dessinées, bords effacés), `rows()`, `range()`, `scroll()`, `layout()`.
+  Tests : `tests/view/changelog_tests.cpp` (dont le vrai `CHANGELOG.md` et toutes
+  ses lettres dans l'atlas de Titan One), `tests/view/news_screen_tests.cpp`.
+- **Entrées** : `input::EventType::Scroll` et `Event::scroll` (molette, trackpad ;
+  `SAPP_EVENTTYPE_MOUSE_SCROLL`).
+- **Version** : `cmake/Version.cmake` lit le dernier tag `v0.N.P` (`git describe`),
+  reconfiguré quand les tags changent ; `G2T_VERSION` (vide sans git) passé à `app`.
+- **Dans l'app** : `app::Interface` (`app/interface.hpp`) possède le HUD et les
+  quatre écrans, créés à l'arrivée de la police ; `load(files)` lit
+  `CHANGELOG.md` une fois ; `feed(event)` → `InterfaceInput{claimed, intent,
+  command}` (écrans d'abord, puis HUD) ; `build(flow, game, Takeoff, dt, screen)` →
+  un seul lot. `GameFlow::route(event, temps, interface, game)` ; « Rejouer » =
+  `Abandon` + `Action`, « Menu » = `Abandon`. Web : `web/vite.config.ts` sert et
+  copie `CHANGELOG.md`.
+- **Galerie** : `?screen=news` (`drawNews`, `parseChangelog` dans `menus.js`).
+
 ## Tâches
 
 - [x] T1 — **Maquettes** : dans la galerie (page « Interface »), l'écran titre, le menu
@@ -583,7 +667,7 @@ rejouer / menu ; touches de la décision 10.
   et `just web`)*
 - ⏸ Pause : l'utilisateur joue le départ (titre, décollage, durée, caméra). *(franchie
   le 2026-12-13)*
-- [ ] T5 — **Pause, fin de partie, nouveautés** : menu pause et compte à rebours, écran
+- [x] T5 — **Pause, fin de partie, nouveautés** : menu pause et compte à rebours, écran
   de fin, **écran « Nouveautés »** (demande de l'utilisateur, 2026-12-13 : un bouton
   sur le titre, qui affiche `CHANGELOG.md` mis en forme : versions en titres, dates,
   listes à puces ; le fichier est lu tel quel, jamais recopié à la main ; le numéro de
@@ -809,3 +893,19 @@ de nature (règle de pilotage).
 - 2026-12-13 — **Pause franchie.** L'utilisateur valide le départ (piqué corrigé) et les
   choix 31 à 37. Il retire les crédits de l'écran titre : ils iront dans les réglages,
   plus tard (décision 38). T5 commence.
+- 2026-12-13 — **T5 fait.** Menu pause (« Reprendre », « Rejouer », « Menu ») à la
+  place de la pause simple de C12 ; compte à rebours 3-2-1-« Go ! » sous le voile qui
+  se lève ; abandon de la partie dans les règles (`Command::Abandon`, testé) ; écran
+  de fin (score, distance, pièces qui défilent ; « Rejouer », « Menu ») ; HUD qui part
+  à la fin ; « Nouveautés » à la place de « Crédits » sur le titre : `CHANGELOG.md` lu
+  tel quel (natif sur disque, web par `fetch`, servi et copié par Vite), analysé une
+  fois, replié, défilant à la molette et au doigt, version du dernier tag git ;
+  crédit de Titan One dans le pied de page web ; maquette `?screen=news`. Choix 39 à
+  47 à confirmer. Pièges : un lot de 1024 quads ne tient pas tout le journal en texte
+  à contour (d'où le texte plat et seules les lignes visibles) ; les vues d'un
+  `std::string` déplacé ne survivent pas (tampon dans un `unique_ptr`) ; clang-tidy
+  veut des virgules finales dans les listes d'initialisation sur plusieurs lignes.
+  Pas encore vu à l'écran dans le jeu (aucune capture native) : à regarder avec
+  `just dev` et `just web`. Reste pour T6 : réglages avec l'utilisateur (durées,
+  molette, couleurs des nouveautés), `docs/GUIDE-INTERFACE.md` (écrans, transitions,
+  ajouter un écran).
