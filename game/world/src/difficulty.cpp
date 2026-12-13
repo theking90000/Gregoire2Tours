@@ -247,6 +247,48 @@ read_types(Reader& reader, const yyjson_val* object, std::string_view where, std
     return true;
 }
 
+// The power-ups' frequency (C25, decision 3), if the file has it:
+// `"powerUps": {"first": 20, "gap": [22, 34], "kinds": ["magnet", ...]}`.
+[[nodiscard]] bool read_power_ups(Reader& reader, const yyjson_val* root,
+                                  PowerUpSettings& power_ups) {
+    const yyjson_val* object = yyjson_obj_get(root, "powerUps");
+    if (object == nullptr) {
+        return true;
+    }
+    if (!reader.only(object, "powerUps", {"first", "gap", "kinds"})) {
+        return false;
+    }
+    const auto        first = reader.number(object, "powerUps", "first", 0, kLongest);
+    const yyjson_val* gap   = reader.field(object, "powerUps", "gap");
+    const auto        names = reader.strings(object, "powerUps", "kinds");
+    if (!first || gap == nullptr || !names) {
+        return false;
+    }
+    if (!yyjson_is_arr(gap) || yyjson_arr_size(gap) != 2 ||
+        !yyjson_is_num(yyjson_arr_get(gap, 0)) || !yyjson_is_num(yyjson_arr_get(gap, 1))) {
+        return reader.fail("powerUps", "gap: expected [least, most], two numbers of seconds");
+    }
+    const f64 least = yyjson_get_num(yyjson_arr_get(gap, 0));
+    const f64 most  = yyjson_get_num(yyjson_arr_get(gap, 1));
+    if (least < 1.0 || least > most || most > kLongest) {
+        return reader.fail("powerUps", "gap: [{}, {}]: expected 1 <= least <= most <= {}", least,
+                           most, kLongest);
+    }
+    PowerUps kinds = 0;
+    for (const std::string& name : *names) {
+        const std::optional<PowerUp> kind = parse_power_up(name);
+        if (!kind) {
+            return reader.fail("powerUps",
+                               "kinds: unknown power-up \"{}\" (afterburner, magnet, double, "
+                               "super-jump, shield)",
+                               name);
+        }
+        kinds |= power_up_bit(*kind);
+    }
+    power_ups = {.first = *first, .gap_min = least, .gap_max = most, .kinds = kinds};
+    return true;
+}
+
 } // namespace
 
 Progress progress_at(std::span<const Tier> tiers, Seconds time) noexcept {
@@ -297,6 +339,7 @@ std::expected<void, Error> read_difficulty(std::string_view json, std::string_vi
                          "recent",
                          "presentations",
                          "tiers",
+                         "powerUps",
                      })) {
         return Fail(reader.error());
     }
@@ -314,7 +357,8 @@ std::expected<void, Error> read_difficulty(std::string_view json, std::string_vi
     read_world.tiers.clear();
     if (!read_speed(reader, root, read_flight) || !read_breathing(reader, root, read_world) ||
         !read_presentations(reader, root, read_world.presentations) ||
-        !read_tiers(reader, root, read_world.tiers)) {
+        !read_tiers(reader, root, read_world.tiers) ||
+        !read_power_ups(reader, root, read_world.power_ups)) {
         return Fail(reader.error());
     }
     flight = read_flight;

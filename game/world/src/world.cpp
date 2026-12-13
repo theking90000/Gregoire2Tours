@@ -27,6 +27,9 @@ constexpr u64 kModelSalt    = 2;
 constexpr u64 kBreathSalt   = 3;
 constexpr u64 kSaltsPerRank = 4;
 constexpr u64 kTierSalt     = 0; // the chances of a tier (C09)
+// The power-ups' draws (C25), apart from the blocks': mixed with the seed,
+// then with the count lit so far.
+constexpr u64 kPowerUpSalt = 0xC25;
 
 // A crane's mast stands this far beside the grid's outer edge.
 constexpr f64 kCraneMargin = 10.0;
@@ -138,6 +141,19 @@ enum class Need : u8 {
 // The top of a cell's surface (a ramp's: the roof it leads to).
 [[nodiscard]] f32 top_of(Surface surface, const Heights& heights) noexcept {
     return surface == Surface::Ramp ? heights.roof : heights.height(surface);
+}
+
+// Where a plane falling off a higher surface at row `row` of `lane`, at
+// `speed`, is down again; -infinity when the surface does not fall away.
+[[nodiscard]] f64 landing(const Block& block, usize row, i32 lane, const Heights& heights,
+                          f32 gravity, f32 speed) noexcept {
+    const auto l    = static_cast<usize>(lane);
+    const f32  from = top_of(block.rows.at(row - 1).at(l).surface, heights);
+    const f32  drop = from - heights.height(block.rows.at(row).at(l).surface);
+    if (drop <= 1.0f) {
+        return -std::numeric_limits<f64>::infinity();
+    }
+    return block.z(row) + static_cast<f64>(speed * std::sqrt(2.0f * drop / gravity));
 }
 
 } // namespace
@@ -271,9 +287,12 @@ void World::clear(f64 start_distance, u64 seed, Seconds start_time) noexcept {
     seen_ =
         settings_.presentations.known |
         (start_time > 0.0 ? progress_at(settings_.tiers, start_time).unlocked : ObstacleTypes{0});
-    last_segment_ = kNoSegment;
-    script_size_  = 0;
-    scripted_     = false;
+    last_segment_  = kNoSegment;
+    next_power_up_ = settings_.power_ups.first;
+    last_power_up_ = kPowerUpCount;
+    power_ups_lit_ = 0;
+    script_size_   = 0;
+    scripted_      = false;
 }
 
 void World::reset(u64 seed, f64 start_distance, Seconds start_time) noexcept {
@@ -315,23 +334,25 @@ void World::advance(f64 plane_distance) noexcept {
 }
 
 void World::place_lead_in() noexcept {
-    Block& block         = blocks_.at(0);
-    block.rank           = 0;
-    block.segment        = kNoSegment;
-    block.start          = start_distance_ - settings_.behind;
-    block.time           = 0.0;
-    block.reaction       = Reaction::Normal;
-    block.intensity      = Intensity::Calm;
-    block.row_count      = 1;
-    block.junction_rows  = 1;
-    block.row_z.at(0)    = 0.0f;
-    block.row_time.at(0) = 0.0f;
-    block.rows.at(0)     = {};
-    block.obstacle_count = 0;
-    block.piece_count    = 0;
-    block.coin_count     = 0;
-    block.route_count    = 0;
-    block.dropped_coins  = 0;
+    Block& block            = blocks_.at(0);
+    block.rank              = 0;
+    block.segment           = kNoSegment;
+    block.start             = start_distance_ - settings_.behind;
+    block.time              = 0.0;
+    block.reaction          = Reaction::Normal;
+    block.intensity         = Intensity::Calm;
+    block.row_count         = 1;
+    block.junction_rows     = 1;
+    block.row_z.at(0)       = 0.0f;
+    block.row_time.at(0)    = 0.0f;
+    block.rows.at(0)        = {};
+    block.obstacle_count    = 0;
+    block.piece_count       = 0;
+    block.coin_count        = 0;
+    block.route_count       = 0;
+    block.dropped_coins     = 0;
+    block.power_up_count    = 0;
+    block.dropped_power_ups = 0;
     // The next block's first row comes when the lead-in is over.
     last_row_time_       = static_cast<Seconds>(settings_.lead_in - settings_.junction_start);
     next_time_           = last_row_time_ + settings_.junction_start;
@@ -588,18 +609,20 @@ void World::place_next() noexcept {
     const Segment* segment =
         index != kNoSegment ? &(*library_)[static_cast<SegmentIndex>(index)] : nullptr;
 
-    block.rank           = rank;
-    block.segment        = index;
-    block.time           = t0;
-    block.start          = planned_distance(t0);
-    block.reaction       = segment != nullptr ? segment->reaction : Reaction::Normal;
-    block.intensity      = segment != nullptr ? segment->intensity : Intensity::Calm;
-    block.row_count      = 0;
-    block.obstacle_count = 0;
-    block.piece_count    = 0;
-    block.coin_count     = 0;
-    block.route_count    = 0;
-    block.dropped_coins  = 0;
+    block.rank              = rank;
+    block.segment           = index;
+    block.time              = t0;
+    block.start             = planned_distance(t0);
+    block.reaction          = segment != nullptr ? segment->reaction : Reaction::Normal;
+    block.intensity         = segment != nullptr ? segment->intensity : Intensity::Calm;
+    block.row_count         = 0;
+    block.obstacle_count    = 0;
+    block.piece_count       = 0;
+    block.coin_count        = 0;
+    block.route_count       = 0;
+    block.dropped_coins     = 0;
+    block.power_up_count    = 0;
+    block.dropped_power_ups = 0;
 
     // The junction (B2), then the segment's rows. The spacing brings the
     // first row closer (C09 T7), but not when the last segment ends on a
@@ -643,8 +666,14 @@ void World::place_next() noexcept {
 
     lay_out(block);
     // The last row's coins of the block before, now that what follows them
-    // is known.
-    lay_out_coins(blocks_.at((rank - 1) % kRingSize), &block);
+    // is known; then this block's others. In this order, the power-up
+    // places are lit in the order the plane reaches them.
+    Block&      before = blocks_.at((rank - 1) % kRingSize);
+    const usize lit    = before.power_up_count;
+    lay_out_coins(before, &block);
+    light_power_ups(before, lit);
+    lay_out_coins(block, nullptr);
+    light_power_ups(block, 0);
     count_ += 1;
 }
 
@@ -771,8 +800,6 @@ void World::lay_out(Block& block) noexcept {
     for (usize row = 0; row < rows; ++row) {
         lay_out_row(block, row, random);
     }
-
-    lay_out_coins(block, nullptr);
 }
 
 void World::lay_out_coins(Block& block, const Block* next) noexcept {
@@ -851,8 +878,9 @@ public:
 
     // Where the line of a cell's coins ends: its stretch, but `clearance`
     // before the next manoeuvre in the lane, unless coins lead on into it
-    // (cells of coins all the way, and something to jump or duck under).
-    [[nodiscard]] f64 line_end(usize row) const noexcept {
+    // (cells of coins all the way, and something to jump or duck under)
+    // and they may `join` it (a power-up's stretch never does).
+    [[nodiscard]] f64 line_end(usize row, bool join = true) const noexcept {
         const f64  end   = row + 1 < block_->row_count ? block_->z(row + 1) : block_->end;
         bool       chain = true;
         const auto then  = ahead(row, [&](const Block& in, usize r) {
@@ -862,9 +890,16 @@ public:
         if (!then) {
             return end;
         }
-        const bool joined = chain && then->move.need != Need::Wall;
+        const bool joined = join && chain && then->move.need != Need::Wall;
         const auto clear  = static_cast<f64>(coins_->clearance * then->speed);
         return std::min(end, joined ? then->move.coins : then->move.cue - clear);
+    }
+
+    // Where a power-up place of a row's cell ends (C25): a line's end that
+    // never joins what comes next; none (`z`, dropped) in a cell that is
+    // not free.
+    [[nodiscard]] f64 power_up_end(usize row, const Manoeuvre& move, f64 z) const noexcept {
+        return move.need == Need::Free ? line_end(row, false) : z;
     }
 
     // Where the plane must act next in the lane after a row's cell: an arc
@@ -925,12 +960,7 @@ void World::lay_out_lane_coins(Block& block, i32 lane, const Block* next) noexce
         const f32       v    = moves.speed(block, row);
         const Cell&     cell = block.rows.at(row).at(l);
         const Manoeuvre move = moves.at(block, row);
-        const f32       drop =
-            top_of(block.rows.at(row - 1).at(l).surface, heights_) - heights_.height(cell.surface);
-        if (drop > 1.0f) {
-            busy = std::max(
-                busy, z + static_cast<f64>(v * std::sqrt(2.0f * drop / flight_.fall_gravity())));
-        }
+        busy = std::max(busy, landing(block, row, lane, heights_, flight_.fall_gravity(), v));
         const bool now = next == nullptr ? row < last : row == last;
         if (now && cell.extra == Extra::Coins && move.need != Need::Wall) {
             const auto route = [&](CoinPath path, f64 from, f64 to) {
@@ -960,6 +990,12 @@ void World::lay_out_lane_coins(Block& block, i32 lane, const Block* next) noexce
                       move.done);
             }
             route(CoinPath::Line, std::max({z, move.done, busy}), moves.line_end(row));
+        }
+        // A power-up place (C25): on a free stretch of the cell, once the
+        // plane rides again, short of what comes next by the coins'
+        // clearance (none in a cell that is not free: dropped).
+        if (now && cell.extra == Extra::PowerUp) {
+            add_power_up(block, lane, row, std::max(z, busy), moves.power_up_end(row, move, z));
         }
         if (move.need == Need::Jump || move.need == Need::Duck) {
             busy = std::max(busy, move.done);
@@ -1014,6 +1050,64 @@ void World::add_coin_route(Block& block, const CoinRoute& route, f32 speed) noex
     for (i64 k = first; k < last; ++k) {
         put(block.start + (static_cast<f64>(k) * spacing));
     }
+}
+
+void World::add_power_up(Block& block, i32 lane, usize row, f64 from, f64 to) noexcept {
+    if (to <= from || block.power_up_count >= kMaxBlockPowerUps) {
+        block.dropped_power_ups += 1;
+        return;
+    }
+    // Halfway along its stretch: as far as it can be from what comes before
+    // and after it in its lane.
+    const f64     z  = 0.5 * (from + to);
+    const Seconds at = block.time + static_cast<Seconds>(block.row_time.at(row));
+    const f32     v  = flight_.speed_at(start_time_ + at);
+    const f32     y  = surface_in(block, lane, z, heights_) + flight_.lanes.ground_height;
+    block.power_ups.at(block.power_up_count++) = {
+        .centre = {static_cast<f64>(sim::lane_x(lane, flight_.lanes)), static_cast<f64>(y), z},
+        .kind   = PowerUp::Magnet,
+        .lit    = false,
+        .lane   = static_cast<u8>(lane),
+        .row    = static_cast<u16>(row),
+        .time   = at + ((z - block.z(row)) / static_cast<f64>(v)),
+    };
+}
+
+void World::light_power_ups(Block& block, usize first) noexcept {
+    const auto spots = std::span(block.power_ups).subspan(first, block.power_up_count - first);
+    std::ranges::sort(spots, {}, &PowerUpSpot::time);
+    const PowerUps kinds = settings_.power_ups.kinds;
+    for (PowerUpSpot& spot : spots) {
+        if (spot.time < next_power_up_ || kinds == 0) {
+            continue;
+        }
+        // Any of the kinds but the last one (unless it is the only one).
+        Random random(mix64(mix64(seed_, kPowerUpSalt), power_ups_lit_));
+        std::array<PowerUp, kPowerUpCount> choices{};
+        u32                                count = 0;
+        for (usize k = 0; k < kPowerUpCount; ++k) {
+            const auto kind = static_cast<PowerUp>(k);
+            if ((kinds & power_up_bit(kind)) != 0 &&
+                (k != last_power_up_ || std::popcount(kinds) == 1)) {
+                choices.at(count++) = kind;
+            }
+        }
+        spot.kind      = choices.at(random.below(count));
+        spot.lit       = true;
+        last_power_up_ = static_cast<u8>(spot.kind);
+        power_ups_lit_ += 1;
+        const PowerUpSettings& every = settings_.power_ups;
+        next_power_up_ = spot.time + every.gap_min +
+                         (static_cast<Seconds>(random.unit()) * (every.gap_max - every.gap_min));
+    }
+}
+
+const PowerUpSpot* World::power_up(PowerUpRef power_up) const noexcept {
+    if (power_up.block < first_rank_ || power_up.block >= first_rank_ + count_) {
+        return nullptr;
+    }
+    const Block& block = blocks_.at(power_up.block % kRingSize);
+    return power_up.index < block.power_up_count ? &block.power_ups.at(power_up.index) : nullptr;
 }
 
 void World::lay_out_row(Block& block, usize row, Random& random) noexcept {

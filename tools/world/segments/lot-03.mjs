@@ -19,7 +19,7 @@ export const LOT = [
       +1.6  .S .So .S   ← échafaudage haut sur toute la largeur : se baisser (les pièces dessous)
       +1.6  .s .so .s   ← échafaudage bas sur toute la largeur : sauter (les pièces en arc)
       +1.5  .. ..o .S   ← échafaudage haut à droite : se baisser, ou à côté
-      +1.4  .s .so ..   ← échafaudage bas sur deux couloirs : sauter, ou à droite
+      +1.4  .s .so ..*  ← échafaudage bas sur deux couloirs : sauter, ou à droite (un bonus)
     `,
   },
   {
@@ -31,7 +31,7 @@ export const LOT = [
     reaction: "normal",
     variants: ["mirror"],
     grid: `
-      +1.3  .H ..o ..   ← un hélico à gauche : se baisser, ou à côté
+      +1.3  .H ..o ..*  ← un hélico à gauche : se baisser, ou à côté (un bonus à droite)
       +1.4  .s .so .s   ← échafaudage bas : sauter
       +1.0  ## ..o ##   ← la porte
     `,
@@ -60,7 +60,7 @@ export const LOT = [
     variants: ["mirror"],
     grid: `
       +1.3  .Ao .. .Ao   ← deux mâts : sauter, ou au centre
-      +1.3  .so .. .So   ← sauter à gauche, se baisser à droite, ou au centre
+      +1.3  .so ..* .So  ← sauter à gauche, se baisser à droite, ou au centre (un bonus)
     `,
   },
   {

@@ -268,6 +268,9 @@ struct LaneView {
     if (view.cell.extra == Extra::Coins && surface == Surface::Tower) {
         return "no coins in a tower (##o): they would lead into it";
     }
+    if (view.cell.extra == Extra::PowerUp && view.cell.thing != Thing::None) {
+        return "a power-up waits in a free cell only (..*, ==*, //*): nothing stands there (C25)";
+    }
     if (!sloped) {
         return std::nullopt;
     }

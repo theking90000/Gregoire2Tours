@@ -134,9 +134,13 @@ struct CoinProblem {
 };
 
 struct CoinCheck {
-    usize                    coins  = 0; // checked
-    usize                    routes = 0;
-    usize                    runs   = 0; // routes that follow on in a lane, flown at once
+    usize coins  = 0; // checked
+    usize routes = 0;
+    usize runs   = 0; // routes that follow on in a lane, flown at once
+    // The power-up places (C25), lit or not, each flown like a line's coin,
+    // and the planned times of the lit ones (since the world's reset).
+    usize                    power_ups = 0;
+    std::vector<Seconds>     lit;
     std::vector<CoinProblem> problems;
 };
 
@@ -183,7 +187,9 @@ struct LaneWindow {
 // its last coin after an arc or a low line: they end with their
 // manoeuvre), and takes every coin of it with
 // the rules' capture volume `capture` (around its centre: rules::CoinRules).
-// Blocks that dropped coins are problems too.
+// Each power-up place (C25), lit or not, is flown the same way (ridden over
+// in its lane, from a little before it). Blocks that dropped coins or
+// power-up places are problems too.
 [[nodiscard]] CoinCheck check_coins(World& world, f64 until, const Box& capture,
                                     const CheckSettings& settings = {});
 

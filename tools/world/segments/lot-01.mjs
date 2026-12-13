@@ -72,7 +72,7 @@ export const LOT = [
     intensity: "calm",
     reaction: "wide",
     grid: `
-      +1.4  ==o ..o ..   ← sur le toit de gauche (les pièces), ou en bas
+      +1.4  ==o ..o ..*  ← sur le toit de gauche (les pièces), ou en bas (un bonus à droite)
       +1.0  //o ..o .h   ← une rampe à gauche, une charge à droite
     `,
   },
@@ -156,7 +156,7 @@ export const LOT = [
     grid: `
       +1.0  ==o =Go =G   ← la flèche : se baisser, ou aller à gauche
       +1.4  ==o ==o ==
-      +1.0  //o //o //   ← trois rampes
+      +1.0  //o //o //*  ← trois rampes (un bonus sur celle de droite)
     `,
   },
   {
@@ -180,7 +180,7 @@ export const LOT = [
     intensity: "steady",
     reaction: "normal",
     grid: `
-      +1.2  ==o ..o ..
+      +1.2  ==o ..o ..*  ← un bonus à droite, après la tour
       +1.0  ==o .Ao ##   ← sauter le mât, ou être déjà sur le toit (les pièces : la route bonus)
       +0.6  ==o ..o ..   ← le toit de gauche commence : depuis le mât, sauter dessus
       +1.0  .A  .ho ..   ← la charge au centre ; un mât à gauche : s'y poser (l'appui)

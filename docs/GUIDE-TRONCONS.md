@@ -103,6 +103,16 @@ suivent font une seule file), mais **au moins 3 pièces sur un arc ou une ligne
 basse** (plus rapprochées s'il le faut : deux pièces ne se lisent pas comme un saut), une pièce de 8 m centrée là où passe le centre de
 l'avion qui la prend. `##o` est refusé (une tour bloque le couloir).
 
+**Les bonus** (C25) : un troisième caractère `*` marque l'**emplacement possible**
+d'un bonus (`..*`, `==*`, `//*`), seulement dans une case libre (rien dessus : `.A*`
+est refusé) ; une case porte des pièces ou un bonus, pas les deux. Le jeu n'en
+**allume** qu'une partie, au fil de la partie (un premier vers 20 s de vol, puis un
+toutes les 30 à 45 s environ : `powerUps` dans `assets/world/difficulty.json`), et tire
+le bonus de la seed : un emplacement écrit ne garantit pas un bonus, mais un bonus
+n'apparaît jamais ailleurs. Il se place au milieu du tronçon libre de la case : une
+fois l'avion revenu au sol (après une chute, un saut), et 0,7 s avant la manœuvre
+suivante du couloir (comme une ligne de pièces), à hauteur de vol.
+
 **Hauteurs à garder en tête** (centre de l'avion, boîte de C06) :
 
 - Au sommet d'un saut depuis le plancher, le ventre est à 38,5 m : **sous** le toit
@@ -205,6 +215,16 @@ Détail dans la fiche C07 (A5) ; en pratique :
     Ne pas mettre d'`o` dans un couloir extérieur vide de bout en bout : il
     supprimerait la variante décalée (`shift`, qui ne prend que les cases `..`).
 
+12. **Les bonus attendent sur une route sûre** (C25) : un `*` dans une respiration,
+    un couloir libre ou une route bonus, **jamais juste avant un passage difficile**
+    (il cacherait l'obstacle : un bonus fait 10 m), de préférence après l'obstacle
+    d'une rangée, sur le couloir qui l'évite. Un seul par tronçon, dans les tronçons
+    `calm` et `steady` (pas les `intense`), pour qu'il en passe souvent assez (le
+    rapport de `world-check` donne le premier et l'écart moyen). Comme pour les pièces :
+    pas de `*` dans un couloir extérieur vide de bout en bout (il supprimerait la
+    variante décalée ; `just segments` affiche le nombre de tronçons, à comparer).
+    `just segments` vérifie que chaque emplacement est attrapable (§7).
+
 La difficulté (1 à 5) d'un tronçon est celle de son motif le plus dur, +1 si deux
 motifs serrés se suivent. L'intensité (`calm`, `steady`, `intense`) règle les
 respirations autour de lui.
@@ -286,6 +306,13 @@ comme ses formes le disent (roulé, saut au pied de l'arc, baissé avant la lign
 basse) ; il doit ne rien toucher et prendre toutes les pièces avec le volume de
 capture des règles. Le rapport donne leur nombre (`coins`, `coinRuns`) et, pour la
 planche, la position de chacune (`layout.coins` : x, y, z, forme).
+
+Les **bonus** (C25) aussi : chaque emplacement `*`, allumé ou non, est volé comme
+une pièce d'une ligne (roulé dans son couloir, rien touché jusqu'à 0,7 s après) ; un
+emplacement sans place dans sa case (manœuvre trop proche) est un problème. Le
+rapport donne leur nombre (`powerUps`) et, sur les seeds, ceux allumés, le premier en
+moyenne et l'écart moyen entre deux (`seeds.powerUps`, et une ligne `power-ups:` à
+la fin de la sortie).
 
 Pour essayer vite : `just world-check --pairs 0 --seconds 1` (≈ 2 s) donne les
 alertes des tronçons et la progression, sans paires ni seeds.

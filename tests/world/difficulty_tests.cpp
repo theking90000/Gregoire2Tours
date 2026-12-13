@@ -467,3 +467,36 @@ TEST_CASE("difficulty: difficulty.json reads each tier's tempo and breaths") {
     CHECK(read.error().message ==
           "difficulty.json: tiers[0]: tempo: 0.5 is out of range [0.7, 1.5]");
 }
+
+TEST_CASE("difficulty: difficulty.json sets the power-ups' frequency (C25), or keeps it") {
+    sim::FlightSettings  flight;
+    world::WorldSettings settings;
+    REQUIRE(
+        world::read_difficulty(difficulty_json(kTwoTiers), "difficulty.json", flight, settings));
+    CHECK(settings.power_ups.first == world::PowerUpSettings{}.first);
+    REQUIRE(world::read_difficulty(
+        difficulty_json(
+            kTwoTiers,
+            R"(, "powerUps": { "first": 15, "gap": [20, 40], "kinds": ["shield", "magnet"] })"),
+        "difficulty.json", flight, settings));
+    CHECK(settings.power_ups.first == 15.0);
+    CHECK(settings.power_ups.gap_min == 20.0);
+    CHECK(settings.power_ups.gap_max == 40.0);
+    CHECK(settings.power_ups.kinds == (world::power_up_bit(world::PowerUp::Shield) |
+                                       world::power_up_bit(world::PowerUp::Magnet)));
+
+    const auto error = [&](std::string_view power_ups) {
+        world::WorldSettings untouched;
+        const auto           read = world::read_difficulty(
+            difficulty_json(kTwoTiers, std::format(R"(, "powerUps": {})", power_ups)),
+            "difficulty.json", flight, untouched);
+        CHECK_FALSE(read);
+        CHECK(untouched.power_ups.first == world::PowerUpSettings{}.first);
+        return read ? std::string() : read.error().message;
+    };
+    CHECK(error(R"({ "first": 15, "gap": [40, 20], "kinds": [] })") ==
+          "difficulty.json: powerUps: gap: [40, 20]: expected 1 <= least <= most <= 3600");
+    CHECK(error(R"({ "first": 15, "gap": [20, 40], "kinds": ["rocket"] })") ==
+          "difficulty.json: powerUps: kinds: unknown power-up \"rocket\" (afterburner, magnet, "
+          "double, super-jump, shield)");
+}

@@ -136,6 +136,16 @@ Validées par l'utilisateur le 2026-12-13.
     clair, étoile claire en relief. Couleurs tenues loin de l'or des pièces, du corail
     et de l'ambre des obstacles et du cyan des flèches d'esquive. (Première version,
     remplacée : plaques plates découpées, 50 à 132 triangles.)
+14. **La postcombustion attend T5** (T2, 2026-12-13) : elle est dans toutes les tables
+    (`PowerUp`, durées, couleurs, modèle), mais le monde ne la tire pas : la liste des
+    bonus tirés est une donnée (`powerUps.kinds` de `difficulty.json`) ; T5 n'aura qu'à
+    l'y ajouter. `--bonus=afterburner` est refusé d'ici là (sans effet, elle tromperait
+    l'essai).
+15. **Fréquence en deux valeurs** (T2, 2026-12-13) : `first` est le moment à partir
+    duquel le premier emplacement est allumé, `gap` l'écart tiré avant le suivant ; s'y
+    ajoute l'attente du prochain emplacement écrit. Pour un premier bonus vers 20 s et
+    un toutes les 30 à 45 s (décision 3), les données disent `first` 8 s et `gap` 22 à
+    34 s (mesuré : 19 s, puis 39 s en moyenne). À régler en jouant (T6).
 
 ## Interfaces
 
@@ -172,6 +182,54 @@ API publiques créées ou modifiées par ce chantier. Tenue à jour au fil des t
   cinq à la hauteur de roulage, avant le premier obstacle, une pièce à côté de la
   postcombustion ; rotation 1 tour/s et flottement des pièces, l'anneau ne tourne pas.
 
+- **Bonus dans le monde** (T2, `game/world/include/g2t/world/power_ups.hpp`,
+  `world.hpp`, `src/world.cpp`) :
+  - `PowerUp` (`Afterburner`, `Magnet`, `Double`, `SuperJump`, `Shield` : l'ordre des
+    tables et du HUD), `kPowerUpCount`, ensemble `PowerUps` (`power_up_bit`,
+    `kAllPowerUps`), noms `name(PowerUp)` / `parse_power_up` (`afterburner`, `magnet`,
+    `double`, `super-jump`, `shield`), modèles `power_up_model(PowerUp)` et
+    `kPowerUpHalo`.
+  - `PowerUpSettings` (`WorldSettings::power_ups`, lu dans `difficulty.json`, clé
+    facultative `powerUps` : `{"first": 8, "gap": [22, 34], "kinds": [...]}`) : le premier
+    emplacement atteint après `first` secondes de vol prévu est allumé, puis le premier
+    après un écart tiré dans `[gap_min, gap_max]` ; `kinds` : les bonus tirés (sans la
+    postcombustion jusqu'à T5, décision 14). Avec l'attente du prochain emplacement
+    écrit, cela donne (`world-check`, 2 000 seeds) un premier bonus vers **19 s** et un
+    **toutes les 39 s** en moyenne (de 23 à 80 s).
+  - `PowerUpSpot` (`centre` : où passe le centre de l'avion, à hauteur de vol ; `kind`,
+    `lit`, `lane`, `row`, `time` prévu depuis la remise à zéro), `PowerUpRef` (`block` =
+    rang, `index`). Placés avec les pièces de leur bloc, en mémoire fixe
+    (`kMaxBlockPowerUps` 6, `Block::power_up_spots()`, `dropped_power_ups`) : au milieu
+    du tronçon libre de la case, de l'instant où l'avion roule à nouveau jusqu'à
+    `CoinSettings::clearance` avant la manœuvre suivante du couloir
+    (`LaneMoves::line_end(row, false)`). Allumés (`World::light_power_ups`) dans l'ordre
+    où l'avion les atteint : `place_next` place désormais les pièces de la dernière
+    rangée du bloc précédent **avant** celles du nouveau bloc (même résultat pour les
+    pièces). Tirage : `mix64(mix64(seed, 0xC25), allumés)`, indépendant des tirages du
+    monde (le monde d'une seed ne change pas).
+  - `World::for_each_power_up(from, to, visit(PowerUpRef, const PowerUpSpot&))` (les
+    allumés seulement), `World::power_up(PowerUpRef)` (nul si le bloc est recyclé).
+  - `TakenPowerUps` (pour l'état des règles, lu par la vue) : les 8 dernières prises
+    (`Taking` : `power_up`, `kind`, `time`), `contains`, `take`, `for_each_recent`,
+    `clear`. Trivialement copiable.
+  - Lecture des tronçons : `*` refusé sur une case occupée (« a power-up waits in a free
+    cell only »).
+- **Validateur** (T2, `feasibility.hpp`) : `check_coins` vole aussi chaque emplacement,
+  allumé ou non, comme une pièce d'une ligne (`CoinRun::power_up`, départ 0,2 s avant,
+  rien touché jusqu'à `clearance` après) ; un emplacement sans place est un problème
+  (« a power-up at … m: … ») ; `CoinCheck::power_ups` (emplacements), `CoinCheck::lit`
+  (instants des allumés). `world-check` : `powerUps` par tronçon, `seeds.powerUps`
+  (`places`, `lit`, `meanFirst`, `meanGap`, `leastGap`, `mostGap`) et une ligne
+  `power-ups:` en fin de sortie.
+- **Tronçons** (T2) : 17 familles ont un emplacement (un chacune, tronçons `calm` et
+  `steady`, sur le couloir qui évite l'obstacle ou après lui) : `breather-ramp`,
+  `crane-over-roofs`, `high-step`, `skybridge-trial`, `scaffold-trial`, `scaffold-sides`,
+  `scaffold-gate`, `skybridge-or-roofs`, `stairs-over-the-site`, `towers-under-bridges`,
+  `roofs-site-dive`, `crane-alone`, `crane-past-tower`, `ramp-trial`,
+  `low-scaffold-pair`, `low-scaffold-masts`, `high-scaffold-pair`. Pas dans
+  `crane-and-mast` (le couloir libre aurait supprimé sa variante décalée). Règle
+  d'écriture : `docs/GUIDE-TRONCONS.md` §2 et §4 (règle 12), mesures §7.
+
 ## Tâches
 
 Chaque tâche tient dans une session et laisse le dépôt compilable, testé et jouable.
@@ -182,7 +240,7 @@ Chaque tâche tient dans une session et laisse le dépôt compilable, testé et 
   captures)*
 - ⏸ Pause : validation des modèles par l'utilisateur. **Validé le 2026-12-13** (style
   « jouet », anneau commun, cinq modèles).
-- [ ] T2 — **Bonus dans le monde** : emplacements `*` ajoutés aux tronçons sûrs, règle
+- [x] T2 — **Bonus dans le monde** : emplacements `*` ajoutés aux tronçons sûrs, règle
   d'écriture dans `GUIDE-TRONCONS.md` ; le générateur allume les emplacements selon la
   fréquence et tire le bonus (seed) ; `world-check` vérifie qu'ils sont attrapables et
   montre l'écart moyen entre deux bonus dans son rapport. *(critère : `just world-check`
@@ -280,3 +338,18 @@ troisième, neuf, pour T7.
   postcombustion par l'utilisateur, puis T2.
 - 2026-12-13 — Postcombustion validée par l'utilisateur : les cinq modèles et l'anneau
   sont validés, fin de la pause après T1. Suite : T2 à T4 (code), nouveau sous-agent.
+- 2026-12-13 — T2 à T4 démarrées (nouveau sous-agent, code) : bonus dans le monde, règles
+  et affichage de l'aimant, du score ×2, du super-saut et du bouclier ; arrêt à la pause
+  qui suit T4.
+- 2026-12-13 — **T2 faite** (bonus dans le monde). `world/power_ups.hpp` (`PowerUp`,
+  `PowerUpSettings`, `PowerUpSpot`, `PowerUpRef`, `TakenPowerUps`), emplacements `*`
+  placés avec les pièces et allumés selon la fréquence (en secondes de vol prévu),
+  tirés de la seed sans deux fois le même ; clé `powerUps` de `difficulty.json` ;
+  emplacements dans 17 familles ; `world-check` les vole et donne la fréquence (2 000
+  seeds : premier à 20 s en moyenne, puis un toutes les 39 s, de 22 à 107 s) ;
+  `just check world` passe. Décisions 14 (postcombustion pas tirée avant T5) et 15
+  (fréquence en deux valeurs) **à confirmer par l'utilisateur**. **Pièges** : un `*`
+  dans un couloir extérieur vide supprime la variante décalée (`crane-and-mast` : 103
+  tronçons au lieu de 104, retiré) ; avec peu d'emplacements au début de partie,
+  `first` 20 donnait un premier bonus à 37 s : `first` vaut 8 ; `std::ranges::find`
+  sur un `std::array` ne rend pas un pointeur avec la bibliothèque d'Emscripten.

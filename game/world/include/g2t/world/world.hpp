@@ -10,6 +10,7 @@
 #include <g2t/sim/simulation.hpp>
 #include <g2t/world/coins.hpp>
 #include <g2t/world/difficulty.hpp>
+#include <g2t/world/power_ups.hpp>
 #include <g2t/world/runway.hpp>
 #include <g2t/world/segment.hpp>
 
@@ -80,6 +81,8 @@ struct WorldSettings {
 
     // How the cells' coins are laid out (C11).
     CoinSettings coins{};
+    // How often the power-up places are lit (C25).
+    PowerUpSettings power_ups{};
 
     // A debug tool (C19, `--segment=`): every seeded world plays this
     // segment again and again, after the calm start, with its junctions;
@@ -154,6 +157,9 @@ inline constexpr usize kMaxBlockCoins = 192;
 // A cell's coins make one route, or two (an arc or a low line, then a line
 // after it).
 inline constexpr usize kMaxBlockCoinRoutes = 2 * kMaxBlockRows * sim::kLaneCount;
+// A segment's power-up places (C25): one or two are written; more are
+// dropped (a problem for world-check).
+inline constexpr usize kMaxBlockPowerUps = 6;
 // Placed blocks at once: enough to cover `behind` and `ahead` with the
 // shortest segments at the top speed.
 inline constexpr usize kRingSize = 12;
@@ -209,6 +215,13 @@ struct Block {
     std::array<CoinRoute, kMaxBlockCoinRoutes> routes{};
     u16                                        dropped_coins = 0;
 
+    // Its power-up places (C25), lit or not; the last row's come with the
+    // coins', once the next block is placed. Those that did not fit (or
+    // found no room in their cell: none in the game's segments).
+    u16                                        power_up_count = 0;
+    std::array<PowerUpSpot, kMaxBlockPowerUps> power_ups{};
+    u16                                        dropped_power_ups = 0;
+
     [[nodiscard]] f64 z(usize row) const noexcept {
         return start + static_cast<f64>(row_z.at(row));
     }
@@ -220,6 +233,9 @@ struct Block {
     }
     [[nodiscard]] std::span<const CoinRoute> coin_routes() const noexcept {
         return {routes.data(), route_count};
+    }
+    [[nodiscard]] std::span<const PowerUpSpot> power_up_spots() const noexcept {
+        return {power_ups.data(), power_up_count};
     }
     // The row whose surfaces hold at `z` (the last one at or before it).
     [[nodiscard]] usize row_at(f64 z) const noexcept;
@@ -296,6 +312,25 @@ public:
     }
     // A coin, if its block is still placed.
     [[nodiscard]] const Coin* coin(CoinRef coin) const noexcept;
+    // Every lit power-up of the blocks between `from` and `to` (z), with
+    // its reference: `visit(PowerUpRef, const PowerUpSpot&)` (C25). Never
+    // allocates.
+    template <typename Visit>
+    void for_each_power_up(f64 from, f64 to, const Visit& visit) const {
+        for_each_block([&](const Block& block) {
+            if (block.end >= from && block.start <= to) {
+                const std::span<const PowerUpSpot> spots = block.power_up_spots();
+                for (usize i = 0; i < spots.size(); ++i) {
+                    if (spots[i].lit) {
+                        visit(PowerUpRef{.block = block.rank, .index = static_cast<u16>(i)},
+                              spots[i]);
+                    }
+                }
+            }
+        });
+    }
+    // A power-up's place, if its block is still placed.
+    [[nodiscard]] const PowerUpSpot* power_up(PowerUpRef power_up) const noexcept;
     // The piece of an obstacle, if its block is placed.
     [[nodiscard]] const Piece* piece_of(sim::ObstacleId obstacle) const noexcept;
     // The block that holds `z`, if it is placed.
@@ -355,6 +390,12 @@ private:
     void lay_out_coins(Block& block, const Block* next) noexcept;
     void lay_out_lane_coins(Block& block, i32 lane, const Block* next) noexcept;
     void add_coin_route(Block& block, const CoinRoute& route, f32 speed) noexcept;
+    // A power-up place in lane `lane` of row `row`, between `from` and `to`
+    // (z, a free stretch of its cell).
+    void add_power_up(Block& block, i32 lane, usize row, f64 from, f64 to) noexcept;
+    // Lights the block's places from `first` on, in the order they are
+    // reached (C25, decision 3).
+    void light_power_ups(Block& block, usize first) noexcept;
     // A skybridge over `lanes` (a bit each) of a row at `z`, its model's base at `y`.
     void add_skybridge(Block& block, u32 lanes, f64 y, f64 z, Random& random) noexcept;
     // A scaffold (low or high) over `lanes` of a row at `z`, its model's base at `y`.
@@ -411,6 +452,11 @@ private:
     u32                intense_run_    = 0;
     Seconds            last_calm_time_ = 0.0;
     std::array<i32, 8> recent_families_{};
+    // The power-ups lit so far (C25): when the next one may be, the last
+    // one's kind (none yet: kPowerUpCount), how many.
+    Seconds next_power_up_ = 0.0;
+    u8      last_power_up_ = kPowerUpCount;
+    u32     power_ups_lit_ = 0;
     // The types met so far in this game (C09: the presentations).
     ObstacleTypes seen_         = 0;
     i32           last_segment_ = kNoSegment;

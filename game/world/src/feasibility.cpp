@@ -612,7 +612,14 @@ struct CoinRun {
     u8                     junction_rows = 0;
     std::vector<CoinRoute> routes;
     std::vector<Coin>      coins;
+    // A power-up's place (C25), flown like a line's coin: ridden over in its
+    // lane, nothing touched up to the clearance after it.
+    bool power_up = false;
 };
+
+// How long before a power-up's place its flight starts (C25): the capture
+// volume reaches ahead of the plane, and its stretch is at least that free.
+constexpr Seconds kPowerUpLead = 0.2;
 
 [[nodiscard]] std::string_view name(CoinPath path) noexcept {
     switch (path) {
@@ -660,6 +667,31 @@ void add_runs(const Block& block, f64 spacing, std::vector<CoinRun>& runs) {
             }
         }
     }
+    // Each power-up place, lit or not: any may be lit in some game.
+    for (const PowerUpSpot& spot : block.power_up_spots()) {
+        const f64 speed =
+            (spot.centre.z - block.z(spot.row)) /
+            std::max(spot.time - block.time - static_cast<Seconds>(block.row_time.at(spot.row)),
+                     1e-3);
+        const f64 back = std::min(speed * kPowerUpLead, spot.centre.z - block.z(spot.row));
+        runs.push_back({
+            .segment       = block.segment,
+            .junction_rows = block.junction_rows,
+            .routes =
+                {
+                    {
+                        .path = CoinPath::Line,
+                        .lane = spot.lane,
+                        .row  = spot.row,
+                        .from = spot.centre.z - back,
+                        .to   = spot.centre.z,
+                        .time = spot.time - (back / speed),
+                    },
+                },
+            .coins    = {{.centre = spot.centre, .path = CoinPath::Line, .lane = spot.lane}},
+            .power_up = true,
+        });
+    }
 }
 
 // Writes the problems of a coin check: where, in the author's terms.
@@ -679,8 +711,9 @@ public:
             .row     = row,
             .lane    = route.lane,
             .z       = z,
-            .reason  = std::format("{}, lane {}: coins at {:.0f} m: {}", where,
-                                   lane_letter(route.lane), z - world_->start_distance(), what),
+            .reason = std::format("{}, lane {}: {} at {:.0f} m: {}", where, lane_letter(route.lane),
+                                  run.power_up ? "a power-up" : "coins",
+                                  z - world_->start_distance(), what),
         });
     }
 
@@ -709,13 +742,33 @@ private:
             next_rank = block.rank + 1;
             result.coins += block.coin_count;
             result.routes += block.route_count;
+            result.power_ups += block.power_up_count;
+            for (const PowerUpSpot& spot : block.power_up_spots()) {
+                if (spot.lit && spot.centre.z <= until) {
+                    result.lit.push_back(spot.time);
+                }
+            }
             add_runs(block, spacing, runs);
+            if (block.dropped_power_ups > 0) {
+                const CoinRun run{
+                    .segment       = block.segment,
+                    .junction_rows = block.junction_rows,
+                    .routes        = {},
+                    .coins         = {},
+                    .power_up      = true,
+                };
+                report.add(run, CoinRoute{}, block.start,
+                           std::format("{} power-up places find no room in their cell, or do "
+                                       "not fit in a block",
+                                       block.dropped_power_ups));
+            }
             if (block.dropped_coins > 0) {
                 const CoinRun run{
                     .segment       = block.segment,
                     .junction_rows = block.junction_rows,
                     .routes        = {},
                     .coins         = {},
+                    .power_up      = false,
                 };
                 const CoinRoute last =
                     block.route_count > 0 ? block.routes.at(block.route_count - 1) : CoinRoute{};
@@ -782,10 +835,12 @@ public:
         for (usize i = 0; i < run.coins.size(); ++i) {
             if (!taken_[i]) {
                 const Coin& coin = run.coins[i];
-                report_->add(run, first, coin.centre.z,
-                             std::format("a coin of its {} is out of reach ({:.1f} m {} the plane)",
-                                         name(coin.path), std::fabs(missed_by_[i]),
-                                         missed_by_[i] > 0.0f ? "over" : "under"));
+                report_->add(
+                    run, first, coin.centre.z,
+                    std::format("{} is out of reach ({:.1f} m {} the plane)",
+                                run.power_up ? std::string("it")
+                                             : std::format("a coin of its {}", name(coin.path)),
+                                std::fabs(missed_by_[i]), missed_by_[i] > 0.0f ? "over" : "under"));
                 return;
             }
         }

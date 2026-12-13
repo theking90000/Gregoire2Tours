@@ -1,0 +1,158 @@
+#include <g2t/rules/game.hpp>
+#include <g2t/world/feasibility.hpp>
+#include <g2t/world/power_ups.hpp>
+#include <g2t/world/world.hpp>
+
+#include <doctest/doctest.h>
+#include <support/world_data.hpp>
+
+#include <algorithm>
+#include <map>
+#include <set>
+#include <string>
+#include <utility>
+#include <vector>
+
+// The power-ups in the world (C25 T2): places written `*` in the segments,
+// lit by the world at a frequency in seconds of flight, seeded.
+
+using namespace g2t;
+
+namespace {
+
+constexpr f32                 kSpeed = 200.0f;
+constexpr sim::FlightSettings kSteady{.start_speed = kSpeed, .top_speed = kSpeed};
+
+// A place in the middle lane, a mast in it 1.5 s later.
+constexpr std::string_view kGrid = "+1.5  .. .A ..\n+1.0  .. ..* ..";
+
+[[nodiscard]] world::WorldSettings forced(const world::SegmentLibrary& library) {
+    world::WorldSettings settings;
+    settings.forced_segment = library.find("bonus").value_or(0);
+    return settings;
+}
+
+struct Lit {
+    world::PowerUpRef  ref;
+    world::PowerUpSpot spot;
+};
+
+// The lit power-ups of `seed`'s world over `seconds` of flight, in order.
+[[nodiscard]] std::vector<Lit> lit_power_ups(const world::SegmentLibrary& library, u64 seed,
+                                             f64 seconds, const world::WorldSettings& settings) {
+    world::World world(library, testing::game_shapes().table, kSteady, settings);
+    world.reset(seed, 0.0);
+    std::vector<Lit> lit;
+    const auto       steps = static_cast<i32>(seconds * kSpeed / 150.0);
+    for (i32 k = 0; k < steps; ++k) {
+        const f64 d = 150.0 * k;
+        world.advance(d);
+        world.for_each_power_up(
+            d - 400.0, d + 400.0, [&](world::PowerUpRef ref, const world::PowerUpSpot& spot) {
+                if (std::ranges::none_of(lit, [&](const Lit& l) { return l.ref == ref; })) {
+                    lit.push_back({ref, spot});
+                }
+            });
+    }
+    std::ranges::sort(lit, {}, [](const Lit& l) { return l.spot.time; });
+    return lit;
+}
+
+} // namespace
+
+TEST_CASE("power-ups: a place is written * in a free cell only") {
+    const auto cell = world::parse_cell("==*");
+    REQUIRE(cell.has_value());
+    CHECK(cell->extra == world::Extra::PowerUp);
+    CHECK(world::notation(*cell) == "==*");
+    const auto refused = world::SegmentLibrary::parse(
+        testing::segments_json({{"bonus", "+1.0  .. .A* .."}}), "segments.json");
+    REQUIRE_FALSE(refused.has_value());
+    CHECK(refused.error().message.find("a power-up waits in a free cell only") !=
+          std::string::npos);
+}
+
+TEST_CASE("power-ups: their names and models") {
+    for (usize k = 0; k < world::kPowerUpCount; ++k) {
+        const auto kind = static_cast<world::PowerUp>(k);
+        CHECK(world::parse_power_up(world::name(kind)) == kind);
+    }
+    CHECK(world::parse_power_up("super-jump") == world::PowerUp::SuperJump);
+    CHECK_FALSE(world::parse_power_up("rocket").has_value());
+    CHECK(world::power_up_model(world::PowerUp::Shield) == asset_id("pickup.shield"));
+}
+
+TEST_CASE("power-ups: the world lights its places by seconds of flight, seeded, never the same "
+          "twice in a row") {
+    const world::SegmentLibrary   library  = testing::test_library({{"bonus", std::string(kGrid)}});
+    const world::WorldSettings    settings = forced(library);
+    const world::PowerUpSettings& every    = settings.power_ups;
+    const std::vector<Lit>        lit      = lit_power_ups(library, 7, 400.0, settings);
+    REQUIRE(lit.size() >= 8);
+
+    // Where the author wrote it: the middle lane, at the riding height,
+    // between its row and the mast.
+    for (const Lit& l : lit) {
+        CHECK(l.spot.lane == 1);
+        CHECK(l.spot.centre.x == doctest::Approx(0.0));
+        CHECK(l.spot.centre.y == doctest::Approx(kSteady.lanes.ground_height));
+    }
+    // The first after `first`; then never closer than the least gap, and
+    // not much further than the most (a place comes every 2.5 s here).
+    CHECK(lit.front().spot.time >= every.first);
+    CHECK(lit.front().spot.time < every.first + 4.0);
+    std::set<world::PowerUp> kinds;
+    for (usize i = 0; i < lit.size(); ++i) {
+        kinds.insert(lit[i].spot.kind);
+        CHECK(lit[i].spot.kind != world::PowerUp::Afterburner); // T5
+        if (i > 0) {
+            const Seconds gap = lit[i].spot.time - lit[i - 1].spot.time;
+            CHECK(gap >= every.gap_min);
+            CHECK(gap < every.gap_max + 4.0);
+            CHECK(lit[i].spot.kind != lit[i - 1].spot.kind);
+        }
+    }
+    CHECK(kinds.size() == 4);
+
+    // The same seed, the same power-ups; another seed, others.
+    const std::vector<Lit> again = lit_power_ups(library, 7, 400.0, settings);
+    REQUIRE(again.size() == lit.size());
+    for (usize i = 0; i < lit.size(); ++i) {
+        CHECK(again[i].ref == lit[i].ref);
+        CHECK(again[i].spot.kind == lit[i].spot.kind);
+    }
+    const std::vector<Lit> other   = lit_power_ups(library, 8, 400.0, settings);
+    bool                   differs = other.size() != lit.size();
+    for (usize i = 0; !differs && i < lit.size(); ++i) {
+        differs = other[i].ref != lit[i].ref || other[i].spot.kind != lit[i].spot.kind;
+    }
+    CHECK(differs);
+
+    // Only the kinds the settings allow.
+    world::WorldSettings shields = settings;
+    shields.power_ups.kinds      = world::power_up_bit(world::PowerUp::Shield);
+    for (const Lit& l : lit_power_ups(library, 7, 200.0, shields)) {
+        CHECK(l.spot.kind == world::PowerUp::Shield);
+    }
+}
+
+TEST_CASE("power-ups: the validator flies each place, and reports one without room") {
+    const world::SegmentLibrary library = testing::test_library({
+        {"bonus", std::string(kGrid)},
+        {"cramped", "+0.5  .. .A ..\n+1.0  .. ..* .."},
+    });
+    world::CheckSettings        settings;
+    settings.coins = rules::CoinRules{}.capture;
+    for (const f32 speed : {150.0f, 275.0f}) {
+        const world::SegmentCheck good = world::check_segments(
+            library, testing::game_shapes().table,
+            std::vector<world::SegmentIndex>{library.find("bonus").value_or(0)}, speed, settings);
+        CHECK(good.coins.power_ups == 1);
+        CHECK(good.coins.problems.empty());
+        const world::SegmentCheck bad = world::check_segments(
+            library, testing::game_shapes().table,
+            std::vector<world::SegmentIndex>{library.find("cramped").value_or(0)}, speed, settings);
+        REQUIRE_FALSE(bad.coins.problems.empty());
+        CHECK(bad.coins.problems.front().reason.find("a power-up") != std::string::npos);
+    }
+}

@@ -47,7 +47,8 @@ enum class Thing : u8 {
 };
 
 // The optional third character: coins (`o`, C11: laid out by the world,
-// world/coins.hpp), a power-up (`*`, read, kept for C25).
+// world/coins.hpp), a power-up's place (`*`, C25: lit or not by the world,
+// world/power_ups.hpp).
 enum class Extra : u8 { None, Coins, PowerUp };
 
 struct Cell {

@@ -20,7 +20,7 @@ export const LOT = [
     variants: ["mirror"],
     grid: `
       +1.6  ..o .Go .G   ← la flèche de droite sur deux couloirs : se baisser, ou à gauche
-      +1.2  .Go ..o ..   ← la flèche de gauche : se baisser, ou à côté
+      +1.2  .Go ..o ..*  ← la flèche de gauche : se baisser, ou à côté (un bonus à droite)
     `,
   },
   {
@@ -32,7 +32,7 @@ export const LOT = [
     reaction: "wide",
     variants: ["mirror"],
     grid: `
-      +1.5  .. .Ao ..o   ← un mât au centre : sauter, ou à côté
+      +1.5  ..* .Ao ..o  ← un mât au centre : sauter, ou à côté (un bonus à gauche)
       +1.6  .G ..o ..o   ← la flèche à gauche : se baisser, ou à côté
       +1.2  ## ..o ..o   ← une tour à gauche
     `,
@@ -46,7 +46,7 @@ export const LOT = [
     reaction: "wide",
     grid: `
       +1.4  ==o ..o .A   ← un mât à droite : sauter, ou à côté
-      +1.0  //o ..o ..   ← une rampe à gauche : la monter (les pièces), ou rester en bas
+      +1.0  //o ..o ..*  ← une rampe à gauche : la monter (les pièces), ou rester en bas (un bonus à droite)
     `,
   },
   {
@@ -71,7 +71,7 @@ export const LOT = [
     reaction: "wide",
     variants: ["mirror"],
     grid: `
-      +1.6  .. ..o .so   ← à droite : sauter, ou à côté
+      +1.6  ..* ..o .so  ← à droite : sauter, ou à côté (un bonus à gauche)
       +1.2  .s .so ..o   ← sur deux couloirs depuis la gauche : sauter, ou à droite
     `,
   },
@@ -86,7 +86,7 @@ export const LOT = [
     grid: `
       +1.5  .A .. ..o   ← un mât à gauche : sauter, ou à côté
       +1.5  .. .. .so   ← l'échafaudage bas à droite : sauter, ou au centre
-      +1.2  ## .. ..o   ← une tour à gauche
+      +1.2  ## ..* ..o  ← une tour à gauche (un bonus au centre)
     `,
   },
   {
@@ -99,7 +99,7 @@ export const LOT = [
     variants: ["mirror"],
     grid: `
       +1.6  ..o .So .S   ← sur deux couloirs depuis la droite : se baisser, ou à gauche
-      +1.2  .So ..o ..   ← à gauche : se baisser, ou à côté
+      +1.2  .So ..o ..*  ← à gauche : se baisser, ou à côté (un bonus à droite)
     `,
   },
   {

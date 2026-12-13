@@ -591,12 +591,22 @@ struct PairRun {
 
 struct SeedRun {
     std::vector<SeedFailure> failures;
-    u64                      coins       = 0; // checked (C11)
-    u64                      coin_runs   = 0;
-    usize                    most_states = 0;
-    u64                      capped      = 0;
-    u64                      retried     = 0;   // the narrow search found no way
-    f64                      seconds     = 0.0; // wall time
+    u64                      coins     = 0; // checked (C11)
+    u64                      coin_runs = 0;
+    // The power-ups (C25): places flown, and the lit ones' times of flight:
+    // the first of each seed, the gaps between two.
+    u64     power_ups   = 0;
+    u64     lit         = 0;
+    Seconds first_sum   = 0.0;
+    u64     firsts      = 0;
+    Seconds gap_sum     = 0.0;
+    u64     gaps        = 0;
+    Seconds gap_least   = 1e9;
+    Seconds gap_most    = 0.0;
+    usize   most_states = 0;
+    u64     capped      = 0;
+    u64     retried     = 0;   // the narrow search found no way
+    f64     seconds     = 0.0; // wall time
 };
 
 [[nodiscard]] SeedRun check_seeds(const Inputs& inputs, const Options& options) {
@@ -632,6 +642,19 @@ struct SeedRun {
         const std::scoped_lock guard(lock);
         run.coins += coins.coins;
         run.coin_runs += coins.runs;
+        run.power_ups += coins.power_ups;
+        run.lit += coins.lit.size();
+        if (!coins.lit.empty()) {
+            run.first_sum += coins.lit.front();
+            run.firsts += 1;
+        }
+        for (usize k = 1; k < coins.lit.size(); ++k) {
+            const Seconds gap = coins.lit[k] - coins.lit[k - 1];
+            run.gap_sum += gap;
+            run.gaps += 1;
+            run.gap_least = std::min(run.gap_least, gap);
+            run.gap_most  = std::max(run.gap_most, gap);
+        }
         run.most_states = std::max(run.most_states, result.most_states);
         run.capped += result.capped ? 1 : 0;
         run.retried += retried ? 1 : 0;
@@ -778,6 +801,7 @@ void write_check(tools::JsonWriter& json, const world::SegmentCheck& check) {
     json.key("until").number(check.until, 1);
     json.key("coins").integer(static_cast<i64>(check.coins.coins));
     json.key("coinRuns").integer(static_cast<i64>(check.coins.runs));
+    json.key("powerUps").integer(static_cast<i64>(check.coins.power_ups));
     write_path(json, r, check.trail);
     json.close();
 }
@@ -902,6 +926,15 @@ void write_seeds(tools::JsonWriter& json, const Inputs& inputs, const Options& o
     json.key("retried").integer(static_cast<i64>(run.retried));
     json.key("coins").integer(static_cast<i64>(run.coins));
     json.key("coinRuns").integer(static_cast<i64>(run.coin_runs));
+    json.key("powerUps").open('{');
+    json.key("places").integer(static_cast<i64>(run.power_ups));
+    json.key("lit").integer(static_cast<i64>(run.lit));
+    json.key("meanFirst")
+        .number(run.firsts > 0 ? run.first_sum / static_cast<f64>(run.firsts) : 0.0, 1);
+    json.key("meanGap").number(run.gaps > 0 ? run.gap_sum / static_cast<f64>(run.gaps) : 0.0, 1);
+    json.key("leastGap").number(run.gaps > 0 ? run.gap_least : 0.0, 1);
+    json.key("mostGap").number(run.gap_most, 1);
+    json.close();
     json.key("failures").open('[');
     for (const SeedFailure& failure : run.failures) {
         json.open('{').key("seed").integer(static_cast<i64>(failure.seed));
@@ -1002,6 +1035,13 @@ int main(int argc, char** argv) {
     }
     for (const SeedFailure& failure : run.failures) {
         std::println("BLOCKED seed {}: {}", failure.seed, failure.reason);
+    }
+    if (run.gaps > 0) {
+        std::println("power-ups: {} lit of {} places flown; the first at {:.1f} s on average, then "
+                     "one every {:.1f} s on average ({:.1f} to {:.1f} s) of planned flight",
+                     run.lit, run.power_ups,
+                     run.first_sum / static_cast<f64>(std::max<u64>(run.firsts, 1)),
+                     run.gap_sum / static_cast<f64>(run.gaps), run.gap_least, run.gap_most);
     }
     std::println("world-check: {} segments at 150 and 275 m/s (tempo {:.2f} and {:.2f}, and "
                  "{:.2f}) in {:.1f} s ({} blocked, {} alerts); {} pairs at the tightest junctions "

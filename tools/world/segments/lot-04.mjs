@@ -21,7 +21,7 @@ export const LOT = [
     reaction: "normal",
     variants: ["mirror"],
     grid: `
-      +1.5  .. .Ao ..   ← fin du toit ; en bas, un mât au centre : sauter, ou à côté
+      +1.5  .. .Ao ..*  ← fin du toit ; en bas, un mât au centre : sauter, ou à côté (un bonus à droite)
       +1.3  =Wo .Po .P   ← en haut : sauter le château d'eau ; en bas : se baisser sous la passerelle
       +1.4  ==o ..o ..   ← le toit de gauche
       +1.0  //o ..o ..   ← une rampe à gauche, ou rester en bas
@@ -55,7 +55,7 @@ export const LOT = [
       +0.6  .. ..o ==o
       +0.5  .. ..o 3.o
       +0.5  .. ..o 2.o
-      +1.0  .. ..o 1.o   ← l'escalier à droite, ou rester en bas
+      +1.0  ..* ..o 1.o  ← l'escalier à droite, ou rester en bas (un bonus à gauche)
     `,
   },
   {
@@ -97,7 +97,7 @@ export const LOT = [
     lead: 0.8, // C09 T7: the shortest first gap that keeps its class (world-check)
     variants: ["mirror"],
     grid: `
-      +1.4  .G .. ..   ← la grue à gauche : se baisser, ou au centre
+      +1.4  .G ..* ..   ← la grue à gauche : se baisser, ou au centre (un bonus)
       +1.4  .. ## ##   ← tout à gauche
       +1.0  ## .P .P   ← sous la passerelle : se baisser au centre ou à droite
     `,
@@ -142,7 +142,7 @@ export const LOT = [
     variants: ["mirror"],
     grid: `
       +1.6  .s .s ..   ← en bas : sauter l'échafaudage, ou à droite
-      +1.4  .. .. ..   ← fin des toits : la chute
+      +1.4  .. .. ..*  ← fin des toits : la chute (un bonus à droite)
       +1.3  =S =So =Wo   ← se baisser à gauche ou au centre, ou sauter le château d'eau à droite
       +1.4  == ==o ==o
       +1.0  // //o //o   ← trois rampes
