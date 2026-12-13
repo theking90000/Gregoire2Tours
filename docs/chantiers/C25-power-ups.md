@@ -205,7 +205,7 @@ Validées par l'utilisateur le 2026-12-13.
     contact de face : l'avion n'est jamais retenu). World-check et les validateurs ne
     dépendent pas de cette règle (ils vérifient la géométrie et les pièces, sans les
     règles de la partie).
-23. **Postcombustion : le vol** (T5, 2026-12-13, **à confirmer par l'utilisateur**).
+23. **Postcombustion : le vol** (T5, 2026-12-13, **validée par l'utilisateur le 2026-12-13** : vitesse ×3 et difficulté qui suit la distance gardées).
     L'avion monte en 1,3 s (courbe douce, depuis où il est : un saut, un plongeon ou un
     toit sont quittés) jusqu'à 260 m (son centre, au-dessus du sol de la grille), y vole
     le temps du bonus (6 s au niveau 1), puis redescend en 1,1 s sur le sol porteur de
@@ -244,8 +244,8 @@ Validées par l'utilisateur le 2026-12-13.
     - **Monde** : à ×3 (600 à 825 m/s, 10 à 14 m par pas), les blocs sont toujours
       posés au-delà de ce qui est dessiné (1 700 m devant, brouillard à 1 200 m),
       sans allocation (test).
-24. **Postcombustion : les pièces là-haut** (T5, 2026-12-13, **à confirmer par
-    l'utilisateur**). Des lignes de 6 pièces espacées de 120 m (40 m avant le ×3 :
+24. **Postcombustion : les pièces là-haut** (T5, 2026-12-13, **validée par
+    l'utilisateur le 2026-12-13**). Des lignes de 6 pièces espacées de 120 m (40 m avant le ×3 :
     à 600 m/s, 2 places vides faisaient 0,13 s pour changer de couloir, qui en demande
     0,2 ; à 120 m, 0,3 à 0,4 s ; décision 23), chacune dans un couloir,
     2 places vides, puis la suivante dans un couloir voisin (gauche ou droite tiré de
@@ -258,8 +258,8 @@ Validées par l'utilisateur le 2026-12-13.
     l'utilisateur**) : à la prise, si les jets arrivent ou sont là, le dernier heurt
     est reculé d'une fenêtre (`bump_window`) : ils repartent aussitôt, et un heurt
     suivant ne finit pas la partie. Le nombre de heurts de la partie ne change pas.
-26. **Postcombustion : caméra et effets** (T5, 2026-12-13, **à confirmer par
-    l'utilisateur**). La caméra de course cadre l'avion comme s'il roulait à sa
+26. **Postcombustion : caméra et effets** (T5, 2026-12-13, **validée par
+    l'utilisateur le 2026-12-13**). La caméra de course cadre l'avion comme s'il roulait à sa
     hauteur, avec un ressort plus raide (7 Hz au lieu de 2,2) pendant la montée, la
     croisière et la descente : à 2,2 Hz, l'avion sortait de l'image en descendant. Une
     flamme à chaque réacteur : une bouffée de 6 boules toutes les 0,03 s, 0,2 s de
@@ -472,9 +472,20 @@ Chaque tâche tient dans une session et laisse le dépôt compilable, testé et 
 - [x] T5 — **Postcombustion** : règles (montée, vol seul, invulnérable, jets qui
   décrochent, descente protégée), pièces en altitude, flamme et caméra ; tests.
   *(critère : tests verts ; visible dans `just dev`)*
-- ⏸ Pause : validation par l'utilisateur (il essaie la postcombustion).
+- ⏸ Pause : validation par l'utilisateur (il essaie la postcombustion). **Validé le
+  2026-12-13** (vitesse ×3 comprise).
 - [ ] T6 — **Réglages et documentation** : fréquence, durées, tailles ajustées avec
   l'utilisateur ; Interfaces ; AGENT.md si un outil réutilisable est ajouté.
+  **À faire en T6, demandé par l'utilisateur le 2026-12-13** (pas avant) :
+  - **plus de bonus visibles** : objectif ≈ un bonus toutes les 20 à 25 s de vol, sans
+    longue attente (mesuré : premier vers 20 s, puis ≈ 40 s en moyenne, jusqu'à 107 s) ;
+    deux moyens, les deux à faire : (a) **ajouter des emplacements `*`** dans beaucoup
+    plus de tronçons sûrs (règle de `GUIDE-TRONCONS.md`), (b) **raccourcir les réglages**
+    de `powerUps` (`difficulty.json`) : premier bonus vers 10 s, écart ≈ 15 à 25 s ;
+    vérifier avec `world-check` (écart moyen et pire écart) ;
+  - **pendant la postcombustion, ne ramasser que les pièces du ciel** : ni les pièces ni
+    les bonus du sol de son couloir, 250 m plus bas (aujourd'hui le volume de capture
+    n'a pas de limite vers le bas).
 - [ ] T7 — **Relecture qualité** par un sous-agent neuf, qui n'a pas écrit le code :
   respect d'AGENT.md, zéro allocation par image, coût sur téléphone (dessins), solidité
   pour la boutique (niveaux 2 à 6) ; corrections, puis rapport.
@@ -619,3 +630,7 @@ troisième, neuf, pour T7.
   marchent plus à ×3 : ceux de la postcombustion volent au temps joué (`fly_time`) ;
   le volume de capture sans limite vers le bas fait prendre d'en haut les bonus et
   les pièces de son couloir.
+- 2026-12-13 — Postcombustion validée par l'utilisateur (×3, difficulté qui suit la
+  distance gardée ; décisions 23, 24, 26). Notés pour T6, à faire plus tard : plus de
+  bonus (emplacements `*` et réglages, ≈ un toutes les 20 à 25 s) et ramassage limité
+  aux pièces du ciel pendant la postcombustion.
