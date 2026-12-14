@@ -174,7 +174,7 @@ besoin (pas forcément terminés).
 | C11 | Pièces | C07 | Terminé | [C11](chantiers/C11-pieces.md) |
 | C12 | Framework d'interface et HUD | C01, C04 | Terminé | [C12](chantiers/C12-interface-hud.md) |
 | C13 | Menus et navigation | C12 | Terminé | [C13](chantiers/C13-menus.md) |
-| C14 | Progression et sauvegarde | C06, C30 | Brouillon | [C14](chantiers/C14-progression.md) |
+| C14 | Progression et sauvegarde | C06, C30 | Planifié | [C14](chantiers/C14-progression.md) |
 | C15 | Cosmétiques et boutique | C02, C13, C14 | À planifier | — |
 | C16 | Direction artistique et biomes | C01, C02 | Terminé (cimes ; autres biomes en J5) | [C16](chantiers/C16-direction-artistique.md) |
 | C17 | Audio | C06, C13, C25 | Terminé | [C17](chantiers/C17-audio.md) |
@@ -191,6 +191,7 @@ besoin (pas forcément terminés).
 | C28 | Synchronisation de la sauvegarde | C14, C26, C27 | À planifier | — |
 | C29 | Classement en ligne | C26, C27 | À planifier | — |
 | C30 | Stockage et sauvegarde | C13, C17 | Terminé | [C30](chantiers/C30-stockage.md) |
+| C31 | Missions et défi du jour | C14 | À planifier | — |
 
 ### C01 — Rendu 3D et scène
 Caméra perspective, éclairage simple (directionnel + ambiant teinté), brouillard de
@@ -425,9 +426,10 @@ en pause ; revoir l'attribution des touches avec les menus et la pause.
 
 ### C14 — Progression et sauvegarde
 Score = distance × points par mètre (0,1, réglage des règles depuis C12) ×
-multiplicateur. Multiplicateur permanent gagné par séries de
-3 missions. Défis quotidiens (seed du jour). Monnaie, meilleur score. Sauvegarde
-versionnée (migration de format prévue).
+multiplicateur. Monnaie (pièces cumulées), meilleur score, statistiques, mémoire des
+présentations d'obstacles vues, barre du haut de l'écran titre. Missions,
+multiplicateur permanent et défi du jour sortis dans **C31** (validé par l'utilisateur
+le 2026-12-14).
 Inclut la **mémorisation des réglages** (interrupteurs Musique et Effets de C17) : reportée
 de C17 par l'utilisateur le 2026-12-14, pour concevoir le stockage une seule fois, proprement
 (natif et web). C17 laisse les réglages revenir à « activé » à chaque lancement.
@@ -646,6 +648,12 @@ versionnés `settings` et `profile`, intégrité, secours, migrations, fusion si
 pour la synchronisation de J6), cycle de vie de l'app (pause, son et sauvegarde au
 passage en arrière-plan). Le jeu reste 100 % local. Premier client : C14.
 
+### C31 — Missions et défi du jour
+Sorti de C14 à la demande de l'utilisateur (2026-12-14). Missions (par séries de 3),
+multiplicateur permanent gagné en accomplissant des séries, défi du jour (seed du jour,
+voir « Monde du jour » en §7), écran « Missions » (bouton prévu sur l'écran titre par
+C13). S'appuie sur les statistiques et le profil de C14.
+
 ## 5. Jalons
 
 | Jalon | Résultat attendu | Chantiers (ou parties) |
@@ -654,7 +662,7 @@ passage en arrière-plan). Le jeu reste 100 % local. Premier client : C14.
 | **J2 — Le monde** | Génération par segments, plusieurs obstacles, difficulté, premier biome habillé | C07, C08, C09, C16 (1 biome) |
 | **J3 — La poursuite** | Chasseur, pièces, premiers power-ups, effets | C10, C11, C25, C18, C17 (base) |
 | **J4 — Le jeu complet** | Interface, menus, HUD, progression, sauvegarde | C12, C13, C30, C14, C20 |
-| **J5 — Contenu** | Boutique, avions et livrées, missions, autres biomes | C15, C25 (reste), C24 (autres biomes) |
+| **J5 — Contenu** | Boutique, avions et livrées, missions, autres biomes | C15, C31, C25 (reste), C24 (autres biomes) |
 | **J6 — En ligne** (plus tard) | Compte sans e-mail (clés par appareil), sauvegarde synchronisée, classement | C27, C26, C28, C29 |
 
 J1 terminé le 2026-12-09 (C19 était le dernier chantier). J2 terminé le 2026-12-11
@@ -903,3 +911,9 @@ portuaire, campagne, canyon.
   test `gregoire2tours/.probe` écrite en dur au lieu de suivre `browser_prefix` ;
   message « no X yet » trompeur après la mise de côté de deux documents abîmés ;
   `fopen(path.c_str())` ne compilerait pas sous Windows (pas une cible aujourd'hui).
+
+- **Annonce du record en plein vol** (C14, décision 8, 2026-12-14) : signaler au moment
+  où l'on dépasse son meilleur score ; à juger après avoir joué avec le badge de fin.
+- **Début raccourci pour un joueur confirmé** (C14, décision 6, 2026-12-14) : la
+  difficulté ne change pas dans C14 ; à reconsidérer en jouant.
+- **Écran de statistiques** (C14, décision 9) : les compteurs existent, sans écran.

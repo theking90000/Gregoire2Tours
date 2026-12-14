@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Brouillon | J4 | C06 (règles, score), C11 (pièces), C13 (écrans), C17 (réglages), C30 (sauvegarde) |
+| Planifié | J4 | C06 (règles, score), C11 (pièces), C13 (écrans), C17 (réglages), C30 (sauvegarde) |
 
 ## Objectif
 
@@ -32,8 +32,7 @@ premier chantier qui se sert de la sauvegarde de C30. Quand il est fini :
   le « nouveau record » de l'écran de fin, maquettés d'abord dans la galerie.
 
 **Hors périmètre** (et chantier qui s'en charge) :
-- **missions, multiplicateur permanent, défi du jour** : voir décision 1 (proposé :
-  nouveau chantier en J5) ;
+- **missions, multiplicateur permanent, défi du jour** : voir décision 1 (chantier C31, J5) ;
 - dépenser les pièces, boutique, « + » de la barre du haut, jeton de relance : C15 ;
 - un écran de statistiques : plus tard (§7) ;
 - synchronisation en ligne : C28 ;
@@ -41,7 +40,7 @@ premier chantier qui se sert de la sauvegarde de C30. Quand il est fini :
 
 ## Décisions de conception
 
-À valider par l'utilisateur.
+Validées par l'utilisateur le 2026-12-14, telles que recommandées.
 
 1. **Missions, multiplicateur permanent et défi du jour sortent de C14** (recommandé)
    vers un **nouveau chantier C31 « Missions et défi du jour »**, rangé en J5 avec la
@@ -130,3 +129,6 @@ Un sous-agent pour T1 à T4, un neuf pour T5.
 - 2026-12-14 — Fiche écrite par le chef de projet (Brouillon). Décisions 1 à 11 à
   valider ; décision 1 propose de sortir missions, multiplicateur permanent et défi du
   jour dans un nouveau chantier C31 (J5).
+- 2026-12-14 — Décisions 1 à 11 validées par l'utilisateur telles quelles ; statut
+  Planifié. C31 « Missions et défi du jour » créé dans la roadmap (J5) ; idées des
+  décisions 6, 8 et 9 notées en §7.
