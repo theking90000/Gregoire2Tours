@@ -25,6 +25,9 @@ constexpr const char*      kRevisionKey = "revision";
 constexpr const char*      kSavedAtKey  = "saved_at";
 constexpr const char*      kChecksumKey = "checksum";
 constexpr std::string_view kCrc32       = "crc32:";
+// A number that is not one (NaN, infinity) is written null, never refused:
+// writing a save never fails. The checksum is computed the same way.
+constexpr yyjson_write_flag kWriteFlags = YYJSON_WRITE_INF_AND_NAN_AS_NULL;
 
 struct DocFree {
     void operator()(yyjson_doc* document) const noexcept { yyjson_doc_free(document); }
@@ -60,7 +63,7 @@ using WrittenText = std::unique_ptr<char, TextFree>;
 // which `root` must not have.
 [[nodiscard]] u32 checksum_of(const yyjson_mut_val* root) {
     usize             length = 0;
-    const WrittenText text{yyjson_mut_val_write(root, YYJSON_WRITE_NOFLAG, &length)};
+    const WrittenText text{yyjson_mut_val_write(root, kWriteFlags, &length)};
     G2T_ASSERT(text != nullptr);
     return crc32(std::string_view(text.get(), length));
 }
@@ -228,7 +231,8 @@ std::string write_document(const JsonDocument& document) {
     yyjson_mut_obj_add_strncpy(copy.get(), root, kChecksumKey, checksum.data(), checksum.size());
 
     usize             length = 0;
-    const WrittenText text{yyjson_mut_write(copy.get(), YYJSON_WRITE_PRETTY_TWO_SPACES, &length)};
+    const WrittenText text{
+        yyjson_mut_write(copy.get(), kWriteFlags | YYJSON_WRITE_PRETTY_TWO_SPACES, &length)};
     G2T_ASSERT(text != nullptr);
     std::string written(text.get(), length);
     written += '\n';

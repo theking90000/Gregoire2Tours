@@ -6,6 +6,7 @@
 #include <yyjson.h>
 
 #include <array>
+#include <limits>
 #include <string>
 #include <string_view>
 
@@ -102,6 +103,19 @@ TEST_CASE("documents: numbers of every kind survive the checksum") {
     const auto read = save::read_settings(save::write_settings(settings, testing::sample_info()));
     REQUIRE(read);
     CHECK(read->content == settings);
+}
+
+TEST_CASE("documents: a number that is not one is written null, never refused") {
+    save::Settings settings;
+    settings.set("broken", std::numeric_limits<f64>::quiet_NaN());
+    settings.set("far", std::numeric_limits<f64>::infinity());
+    settings.set("kept", true);
+    const std::string text = save::write_settings(settings, testing::sample_info());
+    CHECK(text.find("\"broken\": null") != std::string::npos);
+    const auto read = save::read_settings(text);
+    REQUIRE(read);
+    CHECK(read->content.values.size() == 1); // null is no setting
+    CHECK(read->content.flag("kept", false));
 }
 
 TEST_CASE("documents: spaces added by hand do not matter, a changed value does") {
