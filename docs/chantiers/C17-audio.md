@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Brouillon | J3 | C05 (pilotage), C06 (règles), C10 (jets), C11 (pièces), C13 (menus, place du bouton réglages), C25 (bonus) |
+| Planifié | J3 | C05 (pilotage), C06 (règles), C10 (jets), C11 (pièces), C13 (menus, place du bouton réglages), C25 (bonus) |
 
 ## Objectif
 
@@ -41,7 +41,7 @@ Donner du **son** au jeu. Quand le chantier est fini :
 
 ## Décisions de conception
 
-À valider par l'utilisateur (recommandation du chef de projet entre parenthèses).
+Validées par l'utilisateur le 2026-12-14, telles que recommandées.
 
 1. **Sons fabriqués par un outil maison** (recommandé) : un script (`tools/audio`)
    synthétise chaque effet à partir de quelques réglages (forme d'onde, hauteur qui
@@ -141,3 +141,4 @@ et événements), un pour T4 à T7 (branchement, musique, réglages), un neuf po
 ## Journal
 
 - 2026-12-14 — Fiche écrite par le chef de projet (Brouillon), décisions 1 à 9 à valider.
+- 2026-12-14 — Décisions 1 à 9 validées par l'utilisateur telles quelles ; statut Planifié.

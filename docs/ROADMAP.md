@@ -176,7 +176,7 @@ besoin (pas forcément terminés).
 | C14 | Progression et sauvegarde | C06, C20 | À planifier | — |
 | C15 | Cosmétiques et boutique | C02, C13, C14 | À planifier | — |
 | C16 | Direction artistique et biomes | C01, C02 | Terminé (cimes ; autres biomes en J5) | [C16](chantiers/C16-direction-artistique.md) |
-| C17 | Audio | C06, C13, C25 | Brouillon | [C17](chantiers/C17-audio.md) |
+| C17 | Audio | C06, C13, C25 | Planifié | [C17](chantiers/C17-audio.md) |
 | C18 | Effets et sensations (« juice ») | C01, C04 | Terminé | [C18](chantiers/C18-effets.md) |
 | C19 | Outils de debug | C01 | Terminé | [C19](chantiers/C19-debug.md) |
 | C20 | Plateforme et performance | — | À planifier | — |
