@@ -16,8 +16,8 @@ Donner du **son** au jeu. Quand le chantier est fini :
   jets arriver ou décrocher, toucher un bouton, le compte à rebours ;
 - l'avion a un bruit de moteur continu qui suit sa vitesse ;
 - un **écran des réglages**, ouvert par le bouton rond du titre, permet de couper la
-  musique et les effets, et montre les **crédits** ; ces choix sont gardés d'une
-  partie à l'autre ;
+  musique et les effets, et montre les **crédits** (ces choix ne sont pas encore gardés
+  d'un lancement à l'autre : C14) ;
 - tout marche pareil sur ordinateur et dans le navigateur (téléphone compris) : le son
   démarre au premier toucher et se coupe quand on quitte l'onglet.
 
@@ -29,13 +29,13 @@ Donner du **son** au jeu. Quand le chantier est fini :
 - le module `audio` du moteur : sortie du son, mélange, lecture des fichiers ;
 - les **événements de jeu** (ce qui vient de se passer à chaque pas) que le son écoute ;
 - les effets et la musique branchés dans le jeu et les menus ;
-- l'écran des réglages (musique, effets) et des crédits, avec sa maquette ;
-- la mémorisation de ces deux réglages sur l'appareil.
+- l'écran des réglages (musique, effets) et des crédits, avec sa maquette.
 
 **Hors périmètre** (et chantier qui s'en charge) :
 - une musique et une ambiance par décor (C24, quand d'autres biomes existeront) ;
-- la sauvegarde de la progression : record, pièces (C14 ; il reprendra le petit
-  stockage des réglages) ;
+- la sauvegarde de la progression : record, pièces (C14) ;
+- la **mémorisation des réglages** sur l'appareil (C14 : reportée par l'utilisateur le
+  2026-12-14, « pour revoir le stockage de manière propre et réfléchie ») ;
 - les vibrations du téléphone (idée à noter en §7 de la roadmap) ;
 - une musique qui change avec la difficulté ou le danger (idée, §7).
 
@@ -54,9 +54,10 @@ Validées par l'utilisateur le 2026-12-14, telles que recommandées.
    calme ; même musique pour tous les décors pour l'instant. Une musique n'est qu'un
    fichier : on pourra la remplacer plus tard par un vrai morceau, sans toucher au code.
 3. **Réglages : deux interrupteurs, Musique et Effets** (marche / arrêt), plutôt que des
-   curseurs de volume : plus simples au doigt et sur petit écran. Gardés sur l'appareil
-   (fichier en natif, stockage local du navigateur sur le web), par un petit stockage
-   clé-valeur que C14 réutilisera.
+   curseurs de volume : plus simples au doigt et sur petit écran. **Mémorisation des
+   réglages reportée à C14 par l'utilisateur le 2026-12-14** : en attendant, les deux
+   interrupteurs reviennent à « activé » à chaque lancement ; l'écran et le son prennent
+   des valeurs de départ que C14 n'aura qu'à fournir.
 4. **Moteur** : `sokol_audio` (déjà dans la famille sokol) en mode « poussé » depuis la
    boucle principale, pour ne pas ouvrir de fil d'exécution à part ; un **mélangeur
    maison** (plusieurs sons à la fois, volume, gauche/droite) ; fichiers **OGG Vorbis**
@@ -606,10 +607,9 @@ et événements), un pour T4 à T7 (branchement, musique, réglages), un neuf po
   avec les deux interrupteurs et les crédits (repris de la maquette de C13).
 - ⏸ Pause : l'utilisateur joue avec le son (`just dev`, `just web` sur téléphone) et
   regarde la maquette des réglages.
-- [ ] T7 — **Écran des réglages dans le jeu** : bouton rond du titre, deux interrupteurs,
-  crédits défilants, retour ; réglages gardés sur l'appareil ; le crédit de la police et
-  des modèles y figure (le pied de page web reste). *(critère : tests ; réglages
-  retrouvés après relance)*
+- [ ] T7 — **Écran des réglages dans le jeu** : bouton rond du titre, deux interrupteurs
+  qui agissent tout de suite, crédits défilants, retour ; le crédit de la police et des
+  modèles y figure (le pied de page web reste). *(critère : tests)*
 - [ ] T8 — **Relecture qualité** par un sous-agent neuf : AGENT.md, zéro allocation par
   image, coût sur téléphone (mélange, décodage, mémoire), solidité pour d'autres décors.
 - ⏸ Pause : validation finale par l'utilisateur.
@@ -618,8 +618,7 @@ et événements), un pour T4 à T7 (branchement, musique, réglages), un neuf po
 
 - On entend la musique et chaque action listée dans l'objectif, sur ordinateur et sur
   téléphone.
-- Couper la musique ou les effets dans les réglages marche tout de suite et tient après
-  avoir relancé le jeu.
+- Couper la musique ou les effets dans les réglages marche tout de suite.
 - Les crédits sont lisibles dans l'écran des réglages.
 - Pas de craquement, pas de son qui se coupe en pleine partie, pas de saccade ajoutée.
 
@@ -775,3 +774,7 @@ et événements), un pour T4 à T7 (branchement, musique, réglages), un neuf po
   joué avec le son et regardé la maquette des réglages. Décisions 27 à 39 validées.
   **Restent à confirmer** à la validation finale : la latence sur téléphone et les
   craquements possibles sur le web avec le tampon de 1 024 trames (décision 18).
+- 2026-12-14 — **Mémorisation des réglages reportée à C14** par l'utilisateur (« pour
+  revoir le stockage de manière propre et réfléchie ») : décision 3 revue, T7 et les
+  critères de fin sans elle. Un stockage clé-valeur commencé pour T7 a été abandonné
+  sans être committé.
