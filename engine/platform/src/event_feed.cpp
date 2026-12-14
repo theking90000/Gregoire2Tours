@@ -35,12 +35,4 @@ void EventFeed::push(input::Event event) noexcept {
     }
 }
 
-void EventFeed::focus_changed(bool focused) noexcept {
-    if (focused == focused_) {
-        return;
-    }
-    focused_ = focused;
-    push({.type = focused ? input::EventType::FocusGained : input::EventType::FocusLost});
-}
-
 } // namespace g2t::platform

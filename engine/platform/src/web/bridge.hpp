@@ -9,10 +9,6 @@
 #include <string_view>
 #include <vector>
 
-namespace g2t::platform {
-class EventFeed;
-}
-
 // Every exchange between C++ and the browser goes through bridge.cpp
 // (AGENT.md §8). Outside the browser these functions do nothing.
 namespace g2t::platform::web {
@@ -24,9 +20,21 @@ namespace g2t::platform::web {
 // web/pixel_ratio.js). Call before the window is created.
 void set_max_pixel_ratio(f32 ratio) noexcept;
 
-// Reports the tab being hidden or shown again as focus changes: sokol_app
-// only sees window blur/focus, which some browsers skip on a tab switch.
-void watch_visibility(EventFeed& feed) noexcept;
+// What the page tells about its own life (C30, decision 13): the tab hidden
+// or shown again (visibilitychange: sokol_app only sees window blur and
+// focus, which some browsers skip on a tab switch), the page being left
+// (pagehide, the last moment to save) or coming back from the browser's
+// back-forward cache (pageshow).
+// The values are bridge.cpp's JS's.
+enum class PageSignal : u8 {
+    Shown   = 0,
+    Hidden  = 1,
+    Leaving = 2,
+    Back    = 3,
+};
+using PageListener = void (*)(void* user, PageSignal signal) noexcept;
+// Calls `listener` at once (between frames) for each of them.
+void watch_page_lifecycle(PageListener listener, void* user) noexcept;
 
 // The margins of the canvas the player cannot see, in CSS pixels: the page's
 // env(safe-area-inset-*) plus whatever the canvas reaches past the visible
@@ -52,8 +60,9 @@ void         watch_page() noexcept;
 PageReadings read_page() noexcept;
 // platform::set_page_color() (C16 T6).
 void set_page_color(u32 srgb) noexcept;
-// platform::suspend_audio_when_hidden() (C17).
-void suspend_audio_when_hidden() noexcept;
+// platform::watch_browser_audio() (C17) and hold_browser_audio() (C30).
+void watch_browser_audio() noexcept;
+void hold_browser_audio(bool held) noexcept;
 
 // localStorage (platform::open_storage, C30). Keys are UTF-8; each byte of
 // a value is one character of the stored string.

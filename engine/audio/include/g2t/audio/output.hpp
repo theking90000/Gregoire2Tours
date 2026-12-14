@@ -103,10 +103,17 @@ public:
     // The device's rate (give it to MixerConfig::output_rate); kSampleRate
     // when closed.
     [[nodiscard]] u32 sample_rate() const noexcept { return rate_; }
-    // In the browser, before the first touch (or while the tab is hidden):
-    // the device plays nothing and pump() mixes nothing, so the music's
-    // clock waits too.
+    // In the browser, before the first touch, or while held: the device
+    // plays nothing and pump() mixes nothing, so the music's clock waits
+    // too.
     [[nodiscard]] bool is_suspended() const noexcept;
+
+    // The game in the background (C30, decision 13): nothing plays until
+    // released. In the browser the page's audio context is suspended;
+    // natively pump() stops feeding the device, which plays silence. May
+    // be called before open().
+    void               hold(bool held) noexcept;
+    [[nodiscard]] bool is_held() const noexcept { return held_; }
 
     // Mixes what the queue lacks and hands it over. Once per frame, with
     // the time since the previous frame (measured, not averaged: a slow
@@ -123,6 +130,7 @@ public:
 
 private:
     bool                     open_          = false;
+    bool                     held_          = false;
     u32                      rate_          = kSampleRate;
     u32                      buffer_frames_ = 0;
     u32                      capacity_      = 0; // frames of the queue

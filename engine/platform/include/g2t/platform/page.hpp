@@ -36,11 +36,15 @@ void set_page_color(u32 srgb) noexcept;
 // (the audio output's buffer, C17); never for game logic.
 [[nodiscard]] bool in_browser() noexcept;
 
-// Sound in the browser (C17 decision 8), once sokol_audio is set up:
-// suspends the page's audio context while the tab is hidden, so that
-// nothing plays in the background (sokol_audio resumes it when the tab
-// shows again, and on the first touch, click or key, which browsers
-// require before any sound). Does nothing natively.
-void suspend_audio_when_hidden() noexcept;
+// Sound in the browser (C17 decision 8, C30), once sokol_audio is set up:
+// keeps sokol_audio from resuming the page's audio context while the game
+// holds it (below), and resumes it on any later touch, click or key, which
+// browsers require before any sound. Does nothing natively.
+void watch_browser_audio() noexcept;
+
+// Holds the page's audio context suspended while the game is in the
+// background (C30, decision 13: driven by the lifecycle), or lets it play
+// again. Nothing plays in a hidden tab. Does nothing natively.
+void hold_browser_audio(bool held) noexcept;
 
 } // namespace g2t::platform

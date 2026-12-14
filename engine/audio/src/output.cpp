@@ -67,7 +67,8 @@ bool Output::open(const OutputConfig& config) {
     capacity_      = config.packet_frames * config.packets;
     fill_.emplace(config, rate_, buffer_frames_);
     scratch_.assign(static_cast<usize>(capacity_) * kChannels, 0.0f);
-    platform::suspend_audio_when_hidden();
+    platform::watch_browser_audio();
+    platform::hold_browser_audio(held_);
     log::info("sound: {} Hz, device buffer {} frames, queue filled to {} frames at 60 fps "
               "({:.1f} ms)",
               rate_, buffer_frames_, fill_->target_at(1.0 / 60.0),
@@ -89,11 +90,21 @@ void Output::close() noexcept {
 }
 
 bool Output::is_suspended() const noexcept {
-    return open_ && saudio_suspended();
+    return open_ && (held_ || saudio_suspended());
+}
+
+void Output::hold(bool held) noexcept {
+    if (held == held_) {
+        return;
+    }
+    held_ = held;
+    if (open_) {
+        platform::hold_browser_audio(held);
+    }
 }
 
 void Output::pump(Mixer& mixer, Seconds frame_time) noexcept {
-    if (!open_ || !fill_ || saudio_suspended()) {
+    if (!open_ || !fill_ || held_ || saudio_suspended()) {
         return;
     }
     G2T_ASSERT(mixer.output_rate() == rate_, "a mixer at the output's rate");

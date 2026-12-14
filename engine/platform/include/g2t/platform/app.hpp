@@ -2,6 +2,7 @@
 
 #include <g2t/core/types.hpp>
 #include <g2t/input/event.hpp>
+#include <g2t/platform/lifecycle.hpp>
 
 namespace g2t::platform {
 
@@ -44,6 +45,15 @@ public:
     virtual void frame(Seconds frame_time, Seconds now, const input::EventQueue& events) = 0;
 
     virtual void shutdown() = 0;
+
+    // The game went to the background, came back, or is about to close
+    // (C30, decision 13). Called at once, on the main thread, between
+    // frames, and possibly while no frame runs (a hidden tab draws
+    // nothing): the place for what cannot wait, putting the save out of
+    // harm's way and stopping the sound. Leaving or regaining
+    // Lifecycle::Active is also queued as a FocusLost / FocusGained input
+    // event for the next frame (the pause). Possibly before init().
+    virtual void lifecycle(LifecycleChange /*change*/) {}
 };
 
 // Opens the window and drives `app` until it closes.

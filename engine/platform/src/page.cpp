@@ -20,8 +20,12 @@ bool in_browser() noexcept {
     return web::is_browser();
 }
 
-void suspend_audio_when_hidden() noexcept {
-    web::suspend_audio_when_hidden();
+void watch_browser_audio() noexcept {
+    web::watch_browser_audio();
+}
+
+void hold_browser_audio(bool held) noexcept {
+    web::hold_browser_audio(held);
 }
 
 } // namespace g2t::platform

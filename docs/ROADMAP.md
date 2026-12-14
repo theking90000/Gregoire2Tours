@@ -150,6 +150,7 @@ Décollage (court, depuis la piste du biome de la partie, voir C13) → vol qui 
 | 2026-12-06 | ~~Dear ImGui sert **uniquement au debug** (réglages en direct, inspection), absent des builds de release~~ (remplacé le 2026-12-08) |
 | 2026-12-08 | **Pas d'ImGui ni de réglages en direct** : outils de debug par texte à l'écran (`sokol_debugtext`), options de lancement et touches, éteints par défaut ; ImGui reconsidéré seulement si un vrai besoin apparaît, voir [C19](chantiers/C19-debug.md) |
 | 2026-12-06 | **Bibliothèque mathématique maison** dans `core` (`g2t/core/math/…`, pas de glm) ; nouveau module **`anim`** (easing, lissage, ressorts, tweens), voir [C04](chantiers/C04-animation.md) |
+| 2026-12-14 | **100 % local** jusqu'au jalon J6 : aucun appel réseau autre que le téléchargement du jeu et de ses assets ; la sauvegarde reste sur l'appareil (voir [C30](chantiers/C30-stockage.md), décision 10) |
 
 ---
 

@@ -731,6 +731,17 @@ public:
         saves_.update(now); // writes only what changed, now and then (C30)
     }
 
+    // The game's lifecycle (C30, decision 13), at once, maybe between frames
+    // that no longer run: the pause follows it through the FocusLost event
+    // of the next frame (GameFlow), the sound and the save here.
+    void lifecycle(platform::LifecycleChange change) override {
+        log::info("app: {} -> {}", platform::name(change.from), platform::name(change.to));
+        audio_output_.hold(platform::in_background(change.to));
+        if (!platform::has_focus(change.to)) {
+            saves_.flush(); // changes not written yet, out of harm's way
+        }
+    }
+
     void shutdown() override {
         saves_.flush();
         audio_output_.close();

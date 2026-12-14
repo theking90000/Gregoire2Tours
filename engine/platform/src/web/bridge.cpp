@@ -1,10 +1,7 @@
 #include "web/bridge.hpp"
 
-#include "event_feed.hpp"
-
 #ifdef __EMSCRIPTEN__
 #include <emscripten/em_js.h>
-#include <emscripten/html5.h>
 #endif
 
 #ifdef __EMSCRIPTEN__
@@ -133,12 +130,14 @@ EM_JS(void, g2t_set_page_color, (int rgb), {
     if (meta) meta.setAttribute("content", css);
 });
 
-// Sound (C17): sokol_audio keeps its WebAudio context in
-// Module._saudio_context and resumes it when the tab shows again; this
-// suspends it while the tab is hidden (nothing playing in the background,
-// no battery spent on a silent stream). sokol_audio also resumes the
-// context on any state change: that is kept, except while hidden.
-EM_JS(void, g2t_suspend_audio_when_hidden, (), {
+// Sound (C17, C30): sokol_audio keeps its WebAudio context in
+// Module._saudio_context and resumes it when the tab shows again, on any
+// state change, and on the first touch, click or key (which browsers require
+// before any sound). The game holds it suspended while it is in the
+// background (hold_browser_audio, driven by the lifecycle: nothing plays,
+// no battery spent on a silent stream); sokol_audio's resumes are kept,
+// except while held.
+EM_JS(void, g2t_watch_browser_audio, (), {
     if (Module["g2tAudioWatched"]) {
         return;
     }
@@ -147,24 +146,21 @@ EM_JS(void, g2t_suspend_audio_when_hidden, (), {
     if (watched && watched.onstatechange) {
         const resume = watched.onstatechange;
         watched.onstatechange = (event) => {
-            if (document.visibilityState !== "hidden") {
+            if (!Module["g2tAudioHeld"]) {
                 resume(event);
             }
         };
     }
-    document.addEventListener("visibilitychange", () => {
-        const context = Module._saudio_context;
-        if (context && document.visibilityState === "hidden" && context.state === "running") {
-            context.suspend().catch(() => {});
-        }
-    });
+    if (watched && Module["g2tAudioHeld"] && watched.state === "running") {
+        watched.suspend().catch(() => {});
+    }
     // sokol_audio listens for the first touch, click or key only once: if
     // that resume fails, or a later one without a gesture does (Safari after
     // an interruption: a call, the screen locked), the game would stay
-    // silent. Any later gesture of a visible page resumes it again.
+    // silent. Any later gesture while not held resumes it again.
     const resume_on_gesture = () => {
         const context = Module._saudio_context;
-        if (context && document.visibilityState !== "hidden" &&
+        if (context && !Module["g2tAudioHeld"] &&
             (context.state === "suspended" || context.state === "interrupted")) {
             context.resume().catch(() => {});
         }
@@ -172,6 +168,35 @@ EM_JS(void, g2t_suspend_audio_when_hidden, (), {
     for (const type of ["touchend", "click", "keydown"]) {
         document.addEventListener(type, resume_on_gesture, {passive: true});
     }
+});
+EM_JS(void, g2t_hold_browser_audio, (int held), {
+    Module["g2tAudioHeld"] = held !== 0;
+    const context = Module._saudio_context;
+    if (!context) {
+        return;
+    }
+    if (held && context.state === "running") {
+        context.suspend().catch(() => {});
+    } else if (!held && (context.state === "suspended" || context.state === "interrupted")) {
+        context.resume().catch(() => {});
+    }
+});
+// The page's life (C30): the tab shown or hidden (visibilitychange), the
+// page being left (pagehide: the last event a page surely gets, on iOS
+// too) or restored from the back-forward cache (pageshow). Calls
+// listener(user, signal) at once, signal being a PageSignal: 0 shown,
+// 1 hidden, 2 leaving, 3 back.
+EM_JS_DEPS(g2t_page_lifecycle, "$getWasmTableEntry");
+EM_JS(void, g2t_watch_page_lifecycle, (void* listener, void* user), {
+    const signal = (value) => getWasmTableEntry(listener)(user, value);
+    document.addEventListener("visibilitychange",
+                              () => signal(document.visibilityState === "hidden" ? 1 : 0));
+    window.addEventListener("pagehide", () => signal(2));
+    window.addEventListener("pageshow", (event) => {
+        if (event.persisted) {
+            signal(3);
+        }
+    });
 });
 
 // The save (C30): localStorage, one character per byte. Every access may
@@ -284,12 +309,9 @@ void set_max_pixel_ratio(f32 ratio) noexcept {
     g2t_set_max_pixel_ratio(ratio);
 }
 
-void watch_visibility(EventFeed& feed) noexcept {
-    emscripten_set_visibilitychange_callback(
-        &feed, true, [](int, const EmscriptenVisibilityChangeEvent* event, void* user) -> bool {
-            static_cast<EventFeed*>(user)->focus_changed(event->hidden == 0);
-            return false;
-        });
+void watch_page_lifecycle(PageListener listener, void* user) noexcept {
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): a wasm table index for JS
+    g2t_watch_page_lifecycle(reinterpret_cast<void*>(listener), user);
 }
 
 SafeArea safe_area_css() noexcept {
@@ -331,8 +353,12 @@ void set_page_color(u32 srgb) noexcept {
     g2t_set_page_color(static_cast<int>(srgb & 0xFFFFFFu));
 }
 
-void suspend_audio_when_hidden() noexcept {
-    g2t_suspend_audio_when_hidden();
+void watch_browser_audio() noexcept {
+    g2t_watch_browser_audio();
+}
+
+void hold_browser_audio(bool held) noexcept {
+    g2t_hold_browser_audio(held ? 1 : 0);
 }
 
 void log_viewport() noexcept {
@@ -387,7 +413,7 @@ bool is_browser() noexcept {
 void set_max_pixel_ratio(f32 /*ratio*/) noexcept {
 }
 
-void watch_visibility(EventFeed& /*feed*/) noexcept {
+void watch_page_lifecycle(PageListener /*listener*/, void* /*user*/) noexcept {
 }
 
 SafeArea safe_area_css() noexcept {
@@ -407,7 +433,10 @@ PageReadings read_page() noexcept {
 void set_page_color(u32 /*srgb*/) noexcept {
 }
 
-void suspend_audio_when_hidden() noexcept {
+void watch_browser_audio() noexcept {
+}
+
+void hold_browser_audio(bool /*held*/) noexcept {
 }
 
 void loading_progress(f32 /*fraction*/) noexcept {

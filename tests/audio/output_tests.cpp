@@ -147,3 +147,13 @@ TEST_CASE("queue fill: only what the queue lacks, in whole packets") {
     // Little room: what fits, in whole packets.
     CHECK(fill.frames_to_add(0, 200, 1.0 / 60.0) == 128);
 }
+
+TEST_CASE("output: held in the background, even before it opens (C30)") {
+    Output output; // never opened: no device in the tests
+    CHECK_FALSE(output.is_held());
+    output.hold(true);
+    CHECK(output.is_held());
+    CHECK_FALSE(output.is_suspended()); // closed: nothing to suspend
+    output.hold(false);
+    CHECK_FALSE(output.is_held());
+}

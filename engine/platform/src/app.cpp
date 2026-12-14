@@ -6,6 +6,8 @@
 #include <sokol_app.h>
 #include <sokol_log.h>
 
+#include <optional>
+
 namespace g2t::platform {
 
 namespace {
@@ -13,9 +15,10 @@ namespace {
 // Everything the sokol_app callbacks need. It lives as long as the program:
 // in the browser, run() returns before the first frame.
 struct Runtime {
-    Application* app = nullptr;
-    EventFeed    feed;
-    bool         mouse_down = false; // left button held over the window
+    Application*     app = nullptr;
+    EventFeed        feed;
+    LifecycleTracker lifecycle;
+    bool             mouse_down = false; // left button held over the window
 };
 
 [[nodiscard]] Runtime& runtime_from(void* user_data) noexcept {
@@ -57,6 +60,37 @@ struct Runtime {
         .position = {x / screen.x, y / screen.y},
         .screen   = screen,
     };
+}
+
+// One lifecycle for everyone (C30, decision 13): the frame's input events
+// (the pause) and the application, at once (the save, the sound).
+void lifecycle_changed(Runtime& runtime, std::optional<LifecycleChange> change) {
+    if (!change) {
+        return;
+    }
+    if (change->focus_lost()) {
+        runtime.mouse_down = false;
+        runtime.feed.push({.type = input::EventType::FocusLost});
+    } else if (change->focus_gained()) {
+        runtime.feed.push({.type = input::EventType::FocusGained});
+    }
+    runtime.app->lifecycle(*change);
+}
+
+void on_page(void* user, web::PageSignal signal) noexcept {
+    Runtime& runtime = runtime_from(user);
+    switch (signal) {
+    case web::PageSignal::Shown:
+        lifecycle_changed(runtime, runtime.lifecycle.visibility(true));
+        break;
+    case web::PageSignal::Hidden:
+        lifecycle_changed(runtime, runtime.lifecycle.visibility(false));
+        break;
+    case web::PageSignal::Leaving:
+        lifecycle_changed(runtime, runtime.lifecycle.closing(true));
+        break;
+    case web::PageSignal::Back: lifecycle_changed(runtime, runtime.lifecycle.closing(false)); break;
+    }
 }
 
 void on_touches(Runtime& runtime, const sapp_event& event, input::EventType type) noexcept {
@@ -125,14 +159,21 @@ void on_event(const sapp_event* event, void* user_data) noexcept {
         break;
 
     case SAPP_EVENTTYPE_UNFOCUSED:
+        lifecycle_changed(runtime, runtime.lifecycle.focus(false));
+        break;
+    case SAPP_EVENTTYPE_FOCUSED: lifecycle_changed(runtime, runtime.lifecycle.focus(true)); break;
     case SAPP_EVENTTYPE_ICONIFIED:
     case SAPP_EVENTTYPE_SUSPENDED:
-        runtime.mouse_down = false;
-        runtime.feed.focus_changed(false);
+        lifecycle_changed(runtime, runtime.lifecycle.visibility(false));
         break;
-    case SAPP_EVENTTYPE_FOCUSED:
     case SAPP_EVENTTYPE_RESTORED:
-    case SAPP_EVENTTYPE_RESUMED: runtime.feed.focus_changed(true); break;
+    case SAPP_EVENTTYPE_RESUMED:
+        lifecycle_changed(runtime, runtime.lifecycle.visibility(true));
+        break;
+    // The window is closing (natively): the last moment to save.
+    case SAPP_EVENTTYPE_QUIT_REQUESTED:
+        lifecycle_changed(runtime, runtime.lifecycle.closing(true));
+        break;
 
     // Also sent on rotation, when the safe area changes too.
     case SAPP_EVENTTYPE_RESIZED: refresh_safe_area(); break;
@@ -157,7 +198,7 @@ void on_frame(void* user_data) noexcept {
 int run(const WindowConfig& config, Application& app) {
     static Runtime runtime;
     runtime.app = &app;
-    web::watch_visibility(runtime.feed);
+    web::watch_page_lifecycle(on_page, &runtime);
 
     sapp_desc desc{};
     desc.user_data           = &runtime;

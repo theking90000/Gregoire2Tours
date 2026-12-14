@@ -177,7 +177,8 @@ app      → tout
 ```
 
 `audio` (C17) dépend en privé de sokol (sokol_audio), stb_vorbis et yyjson ; son seul
-lien au navigateur passe par `platform` (`in_browser`, `suspend_audio_when_hidden`).
+lien au navigateur passe par `platform` (`in_browser`, `watch_browser_audio`,
+`hold_browser_audio`).
 Le jeu ne l'inclut jamais : c'est l'app qui relie les événements de jeu aux sons.
 
 `save` (C30) range ses documents dans un `platform::Storage` (stockage de l'appareil) ;
@@ -256,6 +257,7 @@ appelant.
 | Charger le catalogue, les silhouettes et les modèles indispensables au démarrage, avec progression, puis les autres en arrière-plan par priorité (`request(id, priorité)`) ; retrouver un modèle ou sa silhouette par `AssetId`, son état (`Library`, `LoadState`) | `g2t/assets/library.hpp` |
 | File de téléchargement par priorité avec limite de téléchargements simultanés, sans allocation (`StreamQueue`) | `g2t/assets/stream_queue.hpp` |
 | Écran de chargement du navigateur : progression, fermeture, erreur (`LoadingScreen`, sans effet en natif) | `g2t/platform/loading_screen.hpp` |
+| Le cycle de vie du jeu (C30) : actif, sans le focus, en arrière-plan, fermeture prochaine, d'un seul signal (`platform::Lifecycle`, `LifecycleChange` : `focus_lost`, `focus_gained` ; `has_focus`, `in_background`) ; les signaux bruts (fenêtre, onglet, page quittée) ramenés à un état (`LifecycleTracker`) ; l'app l'écoute par `Application::lifecycle` ; couper le son en arrière-plan (`audio::Output::hold`, `platform::hold_browser_audio`) | `g2t/platform/lifecycle.hpp`, `g2t/platform/app.hpp` |
 | Garder des blocs d'octets nommés sur l'appareil (C30) : fichiers du dossier de données en natif (écriture sûre : fichier temporaire forcé sur le disque puis renommé), `localStorage` sur le web (persistance demandée), mémoire (tests, secours) ; ouvrir celui de l'appareil avec repli en mémoire (`platform::Storage` : `read`, `write`, `remove`, `location` ; `open_storage(StorageOptions)`, `make_memory_storage`, `make_disk_storage`, `is_valid_storage_name`) ; dossier de données de chaque système (`data_folder`, `default_data_folder`) | `g2t/platform/storage.hpp` |
 | Lire un fichier sans bloquer (disque en natif, `fetch` sur le web), progression, erreurs lisibles (`FileLoader`, `default_asset_root()`) ; réseau lent simulé en natif (`SimulatedNetwork`, `G2T_NETWORK_LATENCY_MS`, `G2T_NETWORK_KBPS`) | `g2t/platform/file.hpp` |
 | Contexte de rendu `gfx::Device` (MSAA, profondeur, `clip_depth()`, `begin_frame` / `end_frame`) ; ressource GPU possédée, détruite à la fin de vie (`gfx::Resource`, RAII sur les ids sokol) | `g2t/gfx/device.hpp`, `g2t/gfx/resource.hpp` |
@@ -602,6 +604,10 @@ décisions 14 et 15).
 - Tous les échanges C++ ↔ JS passent par **`engine/platform/src/web/bridge.cpp`**
   (`EM_JS` / `EMSCRIPTEN_KEEPALIVE`) : zone sûre, sauvegarde, vibration, visibilité de l'onglet,
   partage… **Pas d'Embind.**
+- **100 % local** (C30, décision 10) : jusqu'au jalon J6, **aucun appel réseau**
+  autre que le téléchargement du jeu et de ses assets (pas de compte, de serveur, de
+  statistiques ni de publicité) ; la sauvegarde reste sur l'appareil (`localStorage`,
+  dossier de données).
 - Pas de multithreading Wasm pour l'instant (évite d'exiger les en-têtes COOP/COEP chez
   l'hébergeur).
 - Le site est servi sous la base **`/greg/`** par défaut. Elle se change par
@@ -621,8 +627,15 @@ décisions 14 et 15).
 - La page ne doit **jamais voler un geste au jeu** : `touch-action: none`,
   `overscroll-behavior: none`, pas de sélection de texte (`style.css`), pas de menu
   contextuel sur le canvas ni de pincement iOS (`main.ts`). Les touches de jeu sont
-  captées par sokol_app ; l'onglet masqué arrive au jeu comme une perte de focus
-  (`bridge.cpp`).
+  captées par sokol_app ; l'onglet masqué, la page quittée (`visibilitychange`,
+  `pagehide`, `pageshow`, `bridge.cpp`) entrent dans le **cycle de vie** du jeu
+  (`platform::Lifecycle`, C30), comme les événements de fenêtre en natif.
+- **Cycle de vie** (C30, décision 13) : un seul signal, `Application::lifecycle`
+  (actif, sans le focus, en arrière-plan, fermeture prochaine), appelé tout de suite,
+  même quand plus aucune image ne tourne ; la pause le suit par l'événement
+  `FocusLost` / `FocusGained` de l'image suivante, le son (`audio::Output::hold`) et
+  la sauvegarde (`save::Saves::flush`) dans `lifecycle()` de l'app. Ne pas ajouter
+  d'autre écouteur de visibilité : brancher sur ce signal.
 - **Bord à bord** (fiche [C21](docs/chantiers/C21-bord-a-bord.md)) : le canvas couvre
   tout l'écran, sous les barres du navigateur (`viewport-fit=cover`) ; le fond de la
   page et `theme-color` sont la couleur du ciel, pour qu'une bande qui resterait se

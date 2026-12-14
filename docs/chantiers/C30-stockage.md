@@ -119,15 +119,20 @@ Validées par l'utilisateur le 2026-12-14, telles que recommandées.
 - **Un seul document mis de côté par sorte** : un nouveau document abîmé remplace
   l'ancien `*.damaged.json`.
 - **Le writer de yyjson est maintenant compilé** (il était exclu) : il écrit les
-  documents et calcule la somme de contrôle. Coût mesuré sur le Wasm (WebGL2, release) :
-  1 490 Ko → 1 579 Ko (+88 Ko, ≈ +26 Ko gzip), sauvegarde comprise ; l'essentiel vient
-  du writer (≈ 66 Ko d'objet en plus). Un petit writer maison pourrait en reprendre une
+  documents et calcule la somme de contrôle. Coût mesuré sur le Wasm WebGL2 (`just
+  build`, avant/après C30) : 1 490,7 → 1 582,8 Ko (+92 Ko), gzip 557,6 → 595,7 Ko
+  (+38 Ko), sauvegarde et cycle de vie compris ; l'essentiel vient du writer (≈ 66 Ko
+  d'objet en plus). Un petit writer maison pourrait en reprendre une
   partie : à voir avec C20 si la taille compte.
 - **Contenu générique** : le profil est rangé en quatre familles de champs nommés
   (`best`, `sets`, `counters`, `latest`), selon la règle de fusion ; C14 choisit les
   clés (« best_score », « planes »…) sans toucher au format.
 - **Identifiant d'appareil** gardé dans l'en-tête des deux documents ; celui des
   réglages (jamais synchronisés) fait foi, puis celui du profil, sinon un nouveau.
+- **Le son est aussi coupé en natif** quand la fenêtre est réduite (avant : seulement
+  l'onglet caché sur le web) ; une fenêtre qui perd seulement le focus met en pause
+  mais garde le son, comme avant. La sauvegarde est écrite dès la perte du focus
+  (pas seulement en arrière-plan) : sans coût s'il n'y a rien à écrire.
 - **Coût mesuré** d'une écriture du profil (≈ 3 Ko, 40 champs) en `native-debug`
   (ASan) : 0,34 ms en moyenne, 0,46 ms au pire, fichier temporaire, `fsync` et
   `rename` compris : sur le fil principal (décision 8). Sur macOS, `fsync` ne force
@@ -184,6 +189,30 @@ Module `g2t::save` (dépend de `core` et `platform` ; yyjson public pour les mig
   migration `N → N+1`, copier un document de la version N dans
   `tests/data/save/<doc>.vN.json` et un test qui le lit.
 
+### Cycle de vie (`g2t/platform/lifecycle.hpp`, T3)
+
+- `platform::Lifecycle` : `Active` (vu et joué), `Unfocused` (vu, une autre fenêtre a
+  le focus : ordinateur), `Hidden` (arrière-plan : onglet caché, fenêtre réduite, app
+  suspendue), `Closing` (page quittée, fenêtre fermée : peut-être le dernier appel).
+  `has_focus(état)` (seul `Active`), `in_background(état)` (`Hidden`, `Closing`).
+- Sources : natif, événements de fenêtre de sokol (`UNFOCUSED`/`FOCUSED`,
+  `ICONIFIED`/`RESTORED`, `SUSPENDED`/`RESUMED`, `QUIT_REQUESTED`) ; web,
+  `visibilitychange`, `pagehide` et `pageshow` (retour du cache de navigation), plus
+  le focus de la fenêtre vu par sokol. `LifecycleTracker` en fait un état (signaux
+  doublés ou dans le désordre sans effet ; « montré à nouveau » vaut « focus », comme
+  avant).
+- Écouteurs : `Application::lifecycle(LifecycleChange)` (virtuelle, `from`/`to`),
+  appelée tout de suite, entre deux images, même quand plus aucune image ne tourne
+  (onglet caché) ; quitter ou retrouver `Active` met aussi `FocusLost` /
+  `FocusGained` dans les événements de l'image suivante, ce qui garde la pause
+  exactement comme avant. L'app : `audio::Output::hold(in_background)` (web :
+  contexte audio suspendu par `platform::hold_browser_audio` ; natif : plus rien
+  n'est envoyé au périphérique), `save::Saves::flush()` dès que le jeu perd le focus ;
+  `shutdown()` écrit aussi.
+- Le pont web n'a plus son propre écouteur `visibilitychange` pour le son : tout
+  passe par ce signal (`watch_browser_audio` garde seulement la reprise au geste et
+  empêche sokol_audio de relancer le son tant qu'il est retenu).
+
 ## Tâches
 
 Un sous-agent pour T1 à T3, un neuf pour T4.
@@ -198,7 +227,7 @@ Un sous-agent pour T1 à T3, un neuf pour T4.
   fusion de deux profils. *(critère : tests : document abîmé, secours abîmé, version
   plus récente non réécrite, migration en chaîne, fusion de deux profils divergents
   sans perte, zéro allocation par image)*
-- [ ] T3 — **Cycle de vie** : signal unique arrière-plan / retour / fermeture ; pause,
+- [x] T3 — **Cycle de vie** : signal unique arrière-plan / retour / fermeture ; pause,
   son et sauvegarde branchés dessus ; règle « 100 % local » écrite. *(critère : tests ;
   `just check web`)*
 - ⏸ Pause : le chef de projet présente à l'utilisateur le format de sauvegarde (un
@@ -233,3 +262,21 @@ Un sous-agent pour T1 à T3, un neuf pour T4.
   bibliothèque de CRDT (9), pas de chiffrement local (12) ; jeu en ligne en C26 à C29.
 - 2026-12-14 — Décisions 1 à 13 validées par l'utilisateur telles quelles ; statut Planifié.
   Mise en œuvre à lancer depuis une nouvelle conversation (demande de l'utilisateur).
+- 2026-12-14 — T1 à T3 faits (sous-agent). **Fait** : `platform::Storage` (fichiers du
+  dossier de données avec écriture sûre, `localStorage` avec demande de persistance,
+  mémoire ; repli en mémoire au journal ; `--save-dir=`, `--save=memory`) ; module
+  `engine/save` (documents `settings` et `profile` en JSON, en-tête, CRC-32, secours,
+  mise de côté des documents abîmés, migrations avec échantillons dans
+  `tests/data/save/`, version plus récente jamais réécrite, quatre règles de fusion et
+  fusion de deux profils, écritures regroupées sans allocation par image,
+  `--save-dump`) ; `CRC-32` dans `core` ; cycle de vie unique (`platform::Lifecycle`)
+  que suivent la pause, le son et la sauvegarde ; règle « 100 % local » écrite dans la
+  roadmap (§3) et AGENT.md (§8). L'app lit la sauvegarde au démarrage et l'écrit si
+  elle change, mais rien ne la change encore (C14). **Reste** : ⏸ présentation du
+  format à l'utilisateur, puis T4 (relecture par un sous-agent neuf). **Pièges** :
+  yyjson garde le pointeur des clés (`yyjson_mut_obj_add_*`) : une clé qui n'est pas
+  un littéral doit être copiée (`yyjson_mut_strncpy` + `yyjson_mut_obj_add`) ; le
+  formateur de dates de `<chrono>` grossit le Wasm (dates écrites à la main) ; une
+  fonction C++ appelée depuis le JS passe par `getWasmTableEntry` (pas d'export) ;
+  `-Wmissing-designated-field-initializers` refuse un agrégat partiellement désigné
+  (`StorageOptions{.memory = true}`).
