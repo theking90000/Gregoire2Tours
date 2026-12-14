@@ -190,7 +190,7 @@ besoin (pas forcément terminés).
 | C27 | Serveur du jeu | C30 | À planifier | — |
 | C28 | Synchronisation de la sauvegarde | C14, C26, C27 | À planifier | — |
 | C29 | Classement en ligne | C26, C27 | À planifier | — |
-| C30 | Stockage et sauvegarde | C13, C17 | En cours | [C30](chantiers/C30-stockage.md) |
+| C30 | Stockage et sauvegarde | C13, C17 | Terminé | [C30](chantiers/C30-stockage.md) |
 
 ### C01 — Rendu 3D et scène
 Caméra perspective, éclairage simple (directionnel + ambiant teinté), brouillard de
@@ -662,7 +662,7 @@ J1 terminé le 2026-12-09 (C19 était le dernier chantier). J2 terminé le 2026-
 validé par l'utilisateur le 2026-12-11 : C10 → C11 → C18 → C17 ; C11 scindé le
 2026-12-12 (pièces en C11, power-ups en C25). Suite fixée par l'utilisateur le
 2026-12-13 : **C18 → C25 → C17** (C12 et C13, de J4, ont été faits entre-temps). J3 terminé le 2026-12-14 (C17
-était le dernier chantier ; version 0.20.0). Jalon suivant : **J4** (reste C30, C14, C20 ; C30 séparé de C20 le 2026-12-14).
+était le dernier chantier ; version 0.20.0). Jalon suivant : **J4** (reste C30, C14, C20 ; C30 séparé de C20 le 2026-12-14). C30 terminé le 2026-12-14 (sans nouvelle version) ; reste C14 puis C20.
 
 Ordre suivi dans J1 : **C04** (il apporte aussi la bibliothèque
 mathématique dont tout le reste a besoin) → C03 → C21 → C02 → C22 → C01 → C05 → C06 → C07 (base)
@@ -895,3 +895,11 @@ portuaire, campagne, canyon.
   de ce monde font partie du chargement de démarrage (la barre de progression les
   couvre) ; le reste du biome arrive en arrière-plan pendant le menu. Une nouvelle
   partie après un game over retire une seed et précharge pendant l'écran de fin.
+
+- **Petites dettes de C30** (relecture T4, 2026-12-14 ; notées à la demande de
+  l'utilisateur, sans urgence) : `tools::JsonWriter` (world-check) fait doublon avec
+  le writer de yyjson, désormais compilé ; `bytes_of`/`text_of` répétés dans
+  `saves.cpp` et deux fichiers de test ; `StorageData` identique à `FileData` ; clé de
+  test `gregoire2tours/.probe` écrite en dur au lieu de suivre `browser_prefix` ;
+  message « no X yet » trompeur après la mise de côté de deux documents abîmés ;
+  `fopen(path.c_str())` ne compilerait pas sous Windows (pas une cible aujourd'hui).

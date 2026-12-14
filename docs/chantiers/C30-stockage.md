@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| En cours | J4 | C13 (pause), C17 (son) |
+| Terminé | J4 | C13 (pause), C17 (son) |
 
 Chantier séparé de C20 à la demande de l'utilisateur (2026-12-14) : un chantier pour le
 stockage, un autre (C20) pour la plateforme et l'optimisation.
@@ -311,3 +311,7 @@ Un sous-agent pour T1 à T3, un neuf pour T4.
   compilé ; petits doublons (`bytes_of` / `text_of`, `StorageData` = `FileData`). **Pièges** : un `std::filesystem::exists(chemin, erreur)` en
   échec rend `false`, comme un fichier absent ; sous macOS, `fopen` ouvre un dossier en
   lecture, seule la lecture échoue.
+- 2026-12-14 — Validation finale par l'utilisateur : chantier **Terminé**, sans
+  nouvelle version (chantier de coulisses, §1 de la roadmap). Choix validé : un
+  document illisible n'est jamais réécrit, ses changements de la partie restent en
+  mémoire. Petites dettes notées en §7 de la roadmap.
