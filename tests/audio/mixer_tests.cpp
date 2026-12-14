@@ -10,6 +10,7 @@
 #include <cmath>
 #include <functional>
 #include <numbers>
+#include <span>
 #include <vector>
 
 using namespace g2t;
@@ -409,28 +410,45 @@ TEST_CASE("mixer: at 48 kHz the music is resampled smoothly, on the same clock")
 }
 
 TEST_CASE("mixer: nothing allocates while mixing and playing") {
-    Mixer mixer({.voices = 4});
-    mixer.set_clip({0}, index_clip(1000));
-    mixer.set_clip({1}, dc_clip(0.1f, 3000));
-    play_track(mixer, 0, {0});
-    std::vector<f32> out(2 * usize{1024});
-    mixer.mix(out);
+    // Both paths: the clips' rate, and resampled (a browser at 48 kHz); a
+    // law of its own, stereo music on two tracks, voices stolen to the tails.
+    for (const u32 rate : {44'100u, 48'000u}) {
+        CAPTURE(rate);
+        Mixer mixer({.output_rate = rate, .voices = 4});
+        mixer.set_clip({0}, index_clip(1000));
+        mixer.set_clip({1}, dc_clip(0.1f, 3000));
+        mixer.set_clip({2},
+                       make_clip(700, 2, [](u32 i, u32 c) { return static_cast<i16>(i + c); }));
+        mixer.set_music_law([](std::span<const f32, kMusicControls> controls,
+                               std::span<f32, kMusicTracks>         gains) noexcept {
+            gains[0] = controls[0];
+            gains[1] = std::sqrt(controls[1]);
+            gains[2] = 0.0f;
+            gains[3] = 0.0f;
+        });
+        play_track(mixer, 0, {0});
+        mixer.set_music_track(1, {2});
+        std::vector<f32> out(2 * usize{1024});
+        mixer.mix(out);
 
-    const usize before = testing::allocation_count();
-    for (int frame = 0; frame < 200; ++frame) {
-        const VoiceId voice = mixer.play({1}, {.pan = 0.3f, .pitch = 1.1f}); // steals once full
-        mixer.set_volume(voice, 0.5f);
-        mixer.set_pan(voice, -0.2f);
-        mixer.set_pitch(voice, 0.9f);
-        if (frame % 3 == 0) {
-            mixer.stop(voice);
+        const usize before = testing::allocation_count();
+        for (int frame = 0; frame < 200; ++frame) {
+            const VoiceId voice =
+                mixer.play({1}, {.pan = 0.3f, .pitch = 1.1f, .loop = frame % 4 == 0}); // steals
+            mixer.set_volume(voice, 0.5f);
+            mixer.set_pan(voice, -0.2f);
+            mixer.set_pitch(voice, 0.9f);
+            if (frame % 3 == 0) {
+                mixer.stop(voice);
+            }
+            mixer.set_music_control(1, frame % 2 == 0 ? 1.0f : 0.0f, 0.1);
+            mixer.set_bus_gain(Bus::Effects, 0.8f, 0.05);
+            mixer.set_paused(frame % 50 == 25);
+            mixer.mix(std::span(out).first(2 * static_cast<usize>(1 + frame * 5 % 1024)));
         }
-        mixer.set_music_control(1, frame % 2 == 0 ? 1.0f : 0.0f, 0.1);
-        mixer.set_bus_gain(Bus::Effects, 0.8f, 0.05);
-        mixer.set_paused(frame % 50 == 25);
-        mixer.mix(std::span(out).first(2 * static_cast<usize>(1 + frame * 5 % 1024)));
+        CHECK(testing::allocation_count() == before);
+        CHECK(mixer.stats().stolen > 0);
     }
-    CHECK(testing::allocation_count() == before);
 }
 
 TEST_CASE("mixer: cost of a block, the game's worst case") {

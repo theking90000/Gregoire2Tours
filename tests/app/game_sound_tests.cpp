@@ -20,6 +20,7 @@
 #include <array>
 #include <cmath>
 #include <optional>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -642,7 +643,8 @@ TEST_CASE("game sound: no allocation in a frame") {
     course.push(sim::Command::Action);
     rig.sound.update(title());
     mix(rig.mixer, 1'000);
-    const usize before = testing::allocation_count();
+    std::vector<f32> out(2 * usize{735}); // a frame at 60 fps
+    const usize      before = testing::allocation_count();
     for (int i = 0; i < 600; ++i) {
         if (i % 40 == 0) {
             course.push(i % 80 == 0 ? sim::Command::Left : sim::Command::Right);
@@ -657,6 +659,8 @@ TEST_CASE("game sound: no allocation in a frame") {
         } else {
             rig.sound.update(paused());
         }
+        // The frame's sound, as Output::pump mixes it.
+        rig.mixer.mix(std::span(out).first(2 * usize{735}));
     }
     CHECK(testing::allocation_count() == before);
 }
