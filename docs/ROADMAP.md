@@ -664,6 +664,11 @@ portuaire, campagne, canyon.
   fasse (réglage de calibration possible). À décider après l'écoute de C17 ; natif ≈
   une tâche, web → **C20**.
 
+- **Interrupteur silencieux de l'iPhone et son du jeu** (relecture de C17, 2026-12-14) :
+  WebAudio se tait quand l'iPhone est en mode silencieux, comme la plupart des jeux ;
+  si l'utilisateur veut l'inverse, `navigator.audioSession.type = "playback"` (Safari
+  16.4+) dans la coque web. À trancher à l'écoute sur iPhone → **C20**.
+
 - **Baisse vers 54 images/s en enchaînant haut/bas sur téléphone** (mesurée par
   l'utilisateur à la fin de C18, 2026-12-13, WebGL2 en `http://` sur le réseau local) :
   `scr0 vv0 foc0`, la page ne bouge pas ; cause inconnue (jeu ou navigateur). Légère,

@@ -617,6 +617,118 @@ parties : **chargement** (catalogue, décodage), **mélange** (temps réel), **s
   effets éteints : aucune voix, parcours titre → réglages → interrupteur → Échap par
   `GameFlow` et `Interface`).
 
+## Relecture qualité (T8)
+
+Faite le 2026-12-14 par un sous-agent neuf, sur `git diff 36e23b1..HEAD` (moteur
+`audio`, `app::GameSound`, événements des règles, pont web, réglages, outil, tests).
+
+**Vérifié, sans défaut trouvé :**
+- **Temps réel** : `Mixer::mix` sans allocation, verrou, fichier, exception ni attente
+  (aucun appel hors arithmétique, `std::sin`/`cos` du pan une fois par bloc de 64
+  trames) ; `GameSound::update`, `step`, `SoundBank::update` une fois tout chargé et
+  `Output::pump` n'allouent pas non plus. Tout le code du jeu tourne sur le fil
+  principal : aucune donnée partagée entre fils dans notre code, donc aucune course
+  possible (TSan sans objet : les tests n'ouvrent pas de périphérique). Le seul
+  partage est la file de sokol_audio, protégée par **un mutex** que le fil CoreAudio
+  prend aussi, le temps d'une copie de 512 trames (voir « Risques »). Sur le web, un
+  seul fil (mutex vide).
+- **Signal** : départ (pan calculé dès `play`, micro-fondus des fichiers), arrêt, vol
+  (8 voix de queue, 5 ms), volume, bus, pause (5 ms puis tenue), interrupteurs (30 ms),
+  arrivée de la musique (20 ms) : aucun saut de gain. Pan à puissance constante
+  (`√2·cos`, `√2·sin` : unité au centre, +3 dB d'un côté au bout). Limiteur à attaque
+  instantanée (jamais d'écrêtage ; distorsion brève possible sur une crête, jamais sur
+  la musique seule). Horloge : `n mod longueur` recalculé à chaque bloc, retour à 0
+  au milieu d'un tampon, position commune en 32.32 pour toutes les pistes au
+  rééchantillonnage (aucune dérive) ; loi de la spécification et durées (73 500 et
+  36 750 trames) conformes, rampes depuis la valeur de l'instant, sans relance.
+- **Robustesse** : sans carte son, `--mute`, catalogue absent ou invalide, fichier
+  manquant ou cassé, longueur différente du catalogue : jeu muet ou son muet,
+  journalisé, rien ne s'arrête. Voix pleines : priorités, refus compté. Image lente :
+  file tenue plus profonde (testé par simulation). Onglet caché : contexte suspendu,
+  `pump` ne mélange plus, l'horloge attend.
+- **Architecture** (AGENT.md §4) : `rules`, `sim`, `world` n'incluent ni `audio` ni
+  `platform` ; `engine` n'inclut rien de `game` ; le seul code web nouveau est dans
+  `engine/platform/src/web/bridge.cpp` ; `app::GameSound` est le seul lien jeu → son.
+- **Outil** : `just sounds` deux fois : mêmes octets (aucun fichier modifié) ; tests
+  JS dans `just test`.
+
+**Chiffres mesurés** (Mac M4, `-O3` comme `native-release`, vrais fichiers ; un
+téléphone en Wasm est à compter ≈ 5 à 10 fois plus lent) :
+
+| Mesure | 44,1 kHz | 48 kHz |
+|---|---|---|
+| Mélange, musique des menus seule | 0,26 ms par seconde de son | 0,38 ms |
+| Course + poursuite, 4 effets, boucle de postcombustion (cas courant) | 1,26 ms | 1,65 ms |
+| Fondu croisé (3 pistes) + 24 effets transposés | 5,2 ms | 6,0 ms |
+| Fondu croisé + 32 effets (réserve pleine, pire cas) | 6,9 ms | 7,7 ms |
+
+Soit ≈ 0,1 % d'un cœur dans le cas courant, < 0,8 % au pire ; estimé sur téléphone
+≈ 1 % courant, 4 à 8 % au pire. **Décodage** stb_vorbis : 75 ms pour les 21 sons
+(menus 32 ms, course 21 ms, poursuite 6 ms, effets 0,5 à 2,4 ms), étalé sous
+budget (6 ms par image pour les menus, 2 ms ensuite) : sur téléphone ≈ 0,4 à 0,8 s
+d'arrière-plan. **Mémoire des sons décodés** : **12,8 Mio** (musiques 5,05 + 5,05 +
+1,68 Mio en 16 bits stéréo ; 20 effets et boucles 0,6 Mio ; `loop.engine`, 0,17 Mio,
+n'est pas chargé par défaut), plus les OGG le temps du décodage (≤ 4 fichiers).
+**Poids** : 913,7 Ko d'OGG (< 1 Mio). **Wasm** (WebGPU, release) : 1 494 030 octets
+(545 Ko gzip) ; code identifiable du son ≈ 43 Ko non compressés (stb_vorbis ≈ 33 Ko,
+module `audio` ≈ 9,4 Ko, sokol_audio < 1 Ko ; une partie est en ligne dans
+`main` et n'est pas comptée), soit ≈ 3 % du fichier.
+
+**Corrigé** (un commit chacun) :
+- `cd034ab` — **mémoire d'un son prise au premier décodage**, après le contrôle de
+  longueur du catalogue : un OGG valide d'une autre longueur (ou une dernière page
+  trompeuse) faisait allouer jusqu'à 1 Gio dans `VorbisDecoder::open` avant le refus
+  (sur le web : arrêt du jeu faute de mémoire). Tests : fichier plus long que le
+  catalogue refusé sans décodage ; `SoundBank::update` sans allocation une fois tout
+  chargé.
+- `c25c916` — **tests « zéro allocation » étendus aux chemins chauds manquants** : le
+  mélangeur à 48 kHz (rééchantillonnage), une loi de musique propre, pistes stéréo,
+  voix volées ; `GameSound` mélange chaque image comme `Output::pump`, avec la vraie
+  loi de la musique (avant, le test du son du jeu ne mélangeait pas).
+- `165db3a` — **le son du navigateur repart à tout geste** s'il est resté suspendu :
+  sokol_audio n'écoute le premier toucher qu'une fois ; si cette reprise échouait, ou
+  une reprise sans geste plus tard (Safari après une interruption : appel, écran
+  verrouillé), le jeu restait muet jusqu'au rechargement.
+- `005582f` — **test « file loader » à réseau simulé rendu robuste** (l'échec
+  intermittent noté en T3) : il lit l'heure réelle ; une mise à jour en retard de
+  130 ms sous `ctest -j` suffisait à le faire échouer. Fenêtres élargies (100 ms de
+  latence, 500 ms de transfert : 100 et 400 ms de marge) ; 24 lancements parallèles
+  sans échec. Non lié au code de C17 (seulement à la charge des tests ajoutés).
+- `f347ca0` — niveau par défaut de la musique (0,65) corrigé dans AGENT.md, la coque
+  web et « Interfaces » (0,8 ou 0,5) ; commentaires de `kDeclick` (valeur par défaut,
+  pas un plancher : 0 saute) et du pan (loi décrite à l'envers).
+
+**Proposé, non fait** (par importance ; coût estimé) :
+1. **Musique par décor (C24) : chargement et déchargement des pistes.** Un 30 s
+   stéréo pèse 5 Mio décodé ; un décor de plus = +5 à 7 Mio si tout est chargé au
+   démarrage, et `Mixer::set_clip` n'écrit un emplacement qu'une fois (aucun
+   déchargement). À prévoir : `Mixer::clear_clip` (seulement quand aucune piste ni
+   voix ne le lit), `SoundBank::request(id)` à la demande, et `GameSound` qui choisit
+   la piste de course du décor quand x = 0 (au menu ou au crash : la spécification
+   permet de changer de piste muette sans relance d'horloge) ; identifiants
+   `music.race.<décor>`. `kMusicTracks = 4` suffit (menus, course, poursuite, une
+   libre). ≈ une tâche de C24. **Recommandé** à la planification de C24.
+2. **Le fil CoreAudio prend un mutex** (file de sokol_audio) : copie courte, risque
+   d'inversion de priorité très faible, jamais entendu. Le remède est celui de l'idée
+   « Son sous 30 ms » (§7 de la roadmap, file sans verrou), à ne pas refaire ici.
+3. **Limiteur avec anticipation** (≈ 1 ms de retard, gain lissé) au lieu de l'attaque
+   instantanée : supprimerait la brève distorsion des rares crêtes musique + effets.
+   Change le son ; ≈ 2 h avec tests. Seulement si l'écoute en révèle.
+4. **`u64 %` par échantillon** dans le chemin rééchantillonné de la musique
+   (`whole % clip.frames`) : une division 64 bits par trame et par piste ; un
+   compteur qui se replie suffirait (gain ≈ 20 % sur ce chemin, déjà < 0,2 % d'un
+   cœur). ≈ 1 h. Faible priorité.
+5. **Plus de 8 voix volées en 5 ms** coupent net la plus faible des voix de queue :
+   seulement avec une réserve de 32 voix pleine et une rafale de 9 sons dans une même
+   image ; jamais vu dans une partie. Sans suite sauf symptôme.
+
+**Risques restants** : latence et **craquements sur téléphone** toujours à confirmer
+par l'utilisateur (décision 18 : ScriptProcessorNode sur le fil de la page, tampon de
+1 024 ; `?audio_buffer=2048` en secours) ; **interrupteur silencieux de l'iPhone** :
+WebAudio s'y tait (comportement standard des jeux, à confirmer) ; reprise après une
+interruption iOS améliorée (`165db3a`) mais non essayée sur un vrai iPhone ;
+Linux (PulseAudio) jamais essayé.
+
 ## Tâches
 
 Découpage des sous-agents : un pour T1 (fabrication des sons), un pour T2 et T3 (moteur
@@ -649,7 +761,7 @@ et événements), un pour T4 à T7 (branchement, musique, réglages), un neuf po
 - [x] T7 — **Écran des réglages dans le jeu** : bouton rond du titre, deux interrupteurs
   qui agissent tout de suite, crédits défilants, retour ; le crédit de la police et des
   modèles y figure (le pied de page web reste). *(critère : tests)*
-- [ ] T8 — **Relecture qualité** par un sous-agent neuf : AGENT.md, zéro allocation par
+- [x] T8 — **Relecture qualité** par un sous-agent neuf : AGENT.md, zéro allocation par
   image, coût sur téléphone (mélange, décodage, mémoire), solidité pour d'autres décors.
 - ⏸ Pause : validation finale par l'utilisateur.
 
@@ -828,3 +940,14 @@ et événements), un pour T4 à T7 (branchement, musique, réglages), un neuf po
   `effects_on`). Vérifié : `just test`, native-debug sans warning, `just lint-changed`,
   `just check web`. **Non vérifié** : l'écran en jeu (règle : ni `just dev` ni
   `just web`) ; à regarder par l'utilisateur.
+- 2026-12-14 — **T8 faite** (sous-agent neuf, relecture qualité) : voir « Relecture
+  qualité (T8) ». Cinq commits (mémoire d'un son prise après le contrôle du catalogue,
+  tests « zéro allocation » étendus au rééchantillonnage et au mélange de chaque
+  image, reprise du son du navigateur à tout geste, test « file loader » robuste,
+  niveau 0,65 et commentaires corrigés). Mesures : mélange 1,3 ms par seconde de son
+  dans le cas courant, 7 ms au pire (Mac M4, `-O3`) ; décodage 75 ms ; 12,8 Mio de
+  sons décodés ; ≈ 43 Ko de code son dans le Wasm. Propositions classées (la
+  principale : charger et décharger les musiques par décor pour C24). Vérifié :
+  `just test`, `just lint-changed`, `just build`, `just check web` (lint complet :
+  0 avertissement), `just sounds` deux fois (mêmes octets). **Reste** : ⏸ validation
+  finale par l'utilisateur (latence et craquements sur téléphone).
