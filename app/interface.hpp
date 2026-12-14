@@ -69,8 +69,9 @@ public:
                                          const Takeoff& takeoff, f32 dt, const ui::Screen& screen,
                                          f32 flash = 0.0f) noexcept;
 
-    // The settings' switches (C17 T7): on at each launch until C14 keeps
-    // them (set_switches, at start); the app hands them to the sound.
+    // The settings' switches (C17 T7): as the save kept them (C14:
+    // set_switches at start, app::GameProgress); the app hands them to the
+    // sound, and to the save when one is flipped.
     void                              set_switches(const view::SoundSwitches& switches) noexcept;
     [[nodiscard]] view::SoundSwitches switches() const noexcept { return switches_; }
 

@@ -79,6 +79,30 @@ Validées par l'utilisateur le 2026-12-14, telles que recommandées.
     `--save=memory` ou `--save-dir=` de C30 suffisent pour essayer « comme un
     nouveau joueur ».
 
+### Précisions de mise en œuvre (T1, T2, à confirmer par l'utilisateur)
+
+- **Quand une partie est comptée** : au pas où elle se termine (début du crash ou de
+  la capture par les jets), pas à l'écran de fin : quitter pendant l'animation du
+  crash ne la perd pas. Une partie **abandonnée avant d'avoir volé** (sur la piste,
+  pendant le décollage de 1,2 s) n'est **pas** comptée : rien n'a été volé. Une
+  partie abandonnée en vol ou pendant son crash (avant la fin) compte, ses pièces
+  gardées (décision 4).
+- **« Crashs »** compte les parties perdues : crash **et** capture par les jets
+  (pas les abandons).
+- **Types « rencontrés »** : ceux des tronçons dont l'avion a atteint la première
+  rangée (pas seulement ceux présentés) : un type rencontré sans présentation (aucun
+  tronçon ne peut le présenter) n'est pas présenté ensuite non plus. Les types de
+  base (`presentations.known`, la tour) sont aussi rangés dans le profil, sans effet.
+- **Dans une même session**, les types d'une partie sont connus de la suivante tout
+  de suite (`rules::Game` les passe au monde), même après un abandon où la partie
+  suivante est créée dans le même pas.
+- **Interrupteurs** : écrits quand ceux de l'interface diffèrent de ceux gardés,
+  plutôt qu'en relayant `InterfaceInput::flipped` (consommé par `GameFlow`) : même
+  effet, un seul endroit, sans toucher au flux des écrans.
+- **Record « nouveau »** : strictement plus que l'ancien et plus de 0 point ; la
+  première partie est donc un nouveau record (T4 peut s'en servir ou non avec
+  `Outcome::first_game`).
+
 ## Interfaces
 
 ### Module `game/progress` (T1)
@@ -125,6 +149,29 @@ Validées par l'utilisateur le 2026-12-14, telles que recommandées.
   rencontré n'est plus présenté dans les parties suivantes de la même session, sans
   attendre la sauvegarde.
 
+### Branchement dans l'app (T2)
+
+`app::GameProgress` (`app/game_progress.hpp`, dans `g2t_app`, testé par
+`tests/app/game_progress_tests.cpp`) ; `app/main.cpp` ne fait que l'appeler :
+
+- au démarrage, juste après `save::Saves::load()` : `interface_.set_switches(
+  progress_.switches())`, avant `start_audio()` (qui lit `interface_.switches()` pour
+  `GameSoundSettings::music_on` / `effects_on`) : rien n'est entendu d'un son coupé ;
+- chaque image : `progress_.keep_switches(interface_.switches())` écrit les réglages
+  seulement si les interrupteurs diffèrent de ceux gardés (un basculement), sans
+  allocation sinon ;
+- à la création du monde, avant la première partie : `progress_.prepare(*world_)`
+  (types rencontrés de la sauvegarde → `World::set_known_types`) ;
+- après chaque pas : `progress_.step(game)` enregistre la partie qui vient de finir
+  (crash, capture, ou abandon depuis la pause) et en garde l'`Outcome`
+  (`progress_.last()`), avec une ligne au journal (« progress: game 2 abandoned:
+  score 49 (record 399), 497 m, 4 coins (balance 40), 2 games ») ;
+- pour T3/T4 : `progress_.standing()` (record, solde) et `progress_.last()`
+  (nouveau record, ancien record), à lire à chaque image (sans allocation).
+
+Une sauvegarde plus récente ou illisible reste en lecture seule (C30) : les parties
+comptent en mémoire pour la session, le fichier n'est jamais réécrit (testé).
+
 ## Tâches
 
 Un sous-agent pour T1 à T4, un neuf pour T5.
@@ -133,7 +180,7 @@ Un sous-agent pour T1 à T4, un neuf pour T5.
   finie → changements du profil » (record, pièces, statistiques, présentations vues),
   valeurs à montrer (record, solde). *(critère : tests sans fenêtre, dont une
   sauvegarde exemple chargée et une fusion de deux profils)*
-- [ ] T2 — **Branchement dans l'app** : réglages lus au démarrage et écrits au
+- [x] T2 — **Branchement dans l'app** : réglages lus au démarrage et écrits au
   basculement ; fin de partie (et abandon) écrite ; présentations vues données au
   monde. *(critère : tests ; `just world-check` inchangé quand aucun type n'est vu ;
   `--save-dump` montre les valeurs après une partie simulée en test)*
@@ -174,3 +221,14 @@ Un sous-agent pour T1 à T4, un neuf pour T5.
 - 2026-12-14 — Décisions 1 à 11 validées par l'utilisateur telles quelles ; statut
   Planifié. C31 « Missions et défi du jour » créé dans la roadmap (J5) ; idées des
   décisions 6, 8 et 9 notées en §7.
+- 2026-12-14 — T1 et T2 faites (sous-agent ; statut En cours). Module `game/progress`
+  (clés, partie finie → profil, valeurs à montrer), types connus et rencontrés dans
+  le monde et les règles, `app::GameProgress` branché dans `main.cpp` (interrupteurs
+  lus et gardés, parties enregistrées, types rencontrés donnés au monde). `just check
+  world web` passe ; rapport de `just world-check` identique octet pour octet à celui
+  d'avant C14 (hors temps mesurés). Choix à confirmer : « Précisions de mise en
+  œuvre ». Reste : pause ⏸ (maquette de la galerie : barre du haut, nouveau record),
+  puis T3, T4, T5. Pièges : l'abandon lance la partie suivante dans le même pas (le
+  monde est déjà refait : d'où `GameState::met` et le passage des types par
+  `rules::Game`) ; `just lint-changed` refuse `reinterpret_cast` et l'accès à un
+  `optional` sans vérification, même après `REQUIRE`, dans les tests.

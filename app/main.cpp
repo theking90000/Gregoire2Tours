@@ -41,6 +41,7 @@
 #include <g2t/world/world.hpp>
 
 #include "game_flow.hpp"
+#include "game_progress.hpp"
 #include "game_sound.hpp"
 #include "interface.hpp"
 
@@ -720,12 +721,14 @@ public:
                 scheduled_crash(game);
                 scheduled_moves(game);
                 game.step(clock_.step());
+                progress_.step(game); // a game over is recorded (C14)
                 if (sound_) {
                     sound_->step(game); // every step's events, not only the last's
                 }
             }
         }
 
+        progress_.keep_switches(interface_.switches()); // written when flipped (C14)
         play_sound(interval);
         draw(interval, now);
         saves_.update(now); // writes only what changed, now and then (C30)
@@ -755,6 +758,8 @@ private:
             save::log_dump(*storage_);
         }
         saves_.load();
+        // The switches as they were left (C14): before the sound starts.
+        interface_.set_switches(progress_.switches());
     }
 
     // Graphics objects need the window, which exists only from init() on.
@@ -1324,6 +1329,7 @@ private:
             return; // logged; the game cannot be played without them
         }
         world_.emplace(*segments_, shapes_->table, flight_settings_, world_settings_);
+        progress_.prepare(*world_); // the types met before: never presented again (C14)
         game_.emplace(seed_, flight_settings_, *world_,
                       sim::CollisionSettings{.plane_box = shapes_->plane_box}, rules_settings(),
                       options_.start_km * 1000.0, options_.start_time);
@@ -1502,8 +1508,8 @@ private:
                 log::info("sound: the plane's engine at {:.2f} (--engine=)", options_.engine);
             }
             sounds_.emplace(files_, mixer, std::move(bank));
-            // The settings' switches as the interface starts with them (all on
-            // until C14 keeps them): off, not even the first frame is heard.
+            // The settings' switches as the interface starts with them (as
+            // the save kept them, C14): off, not even the first frame is heard.
             const view::SoundSwitches switches = interface_.switches();
             sound_.emplace(mixer, app::GameSoundSettings{
                                       .engine     = options_.engine,
@@ -1614,6 +1620,8 @@ private:
     // The device's storage (C30): the save's documents live there.
     std::unique_ptr<platform::Storage> storage_ = platform::open_storage(options_.storage);
     save::Saves                        saves_{*storage_, random_seed()};
+    // The player's progression (C14): games recorded, switches kept.
+    app::GameProgress progress_{saves_};
 
     platform::FileLoader    files_;
     assets::Library         library_{files_};
