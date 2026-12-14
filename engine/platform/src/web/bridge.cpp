@@ -158,6 +158,20 @@ EM_JS(void, g2t_suspend_audio_when_hidden, (), {
             context.suspend().catch(() => {});
         }
     });
+    // sokol_audio listens for the first touch, click or key only once: if
+    // that resume fails, or a later one without a gesture does (Safari after
+    // an interruption: a call, the screen locked), the game would stay
+    // silent. Any later gesture of a visible page resumes it again.
+    const resume_on_gesture = () => {
+        const context = Module._saudio_context;
+        if (context && document.visibilityState !== "hidden" &&
+            (context.state === "suspended" || context.state === "interrupted")) {
+            context.resume().catch(() => {});
+        }
+    };
+    for (const type of ["touchend", "click", "keydown"]) {
+        document.addEventListener(type, resume_on_gesture, {passive: true});
+    }
 });
 
 EM_JS(double, g2t_page_value, (int which), {
