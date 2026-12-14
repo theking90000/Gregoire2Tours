@@ -469,7 +469,10 @@ API publiques créées ou modifiées par ce chantier. Tenue à jour au fil des t
     que l'avion n'a pas reposé sur son sol. Monté, `Up` et `Down` sont refusés.
   - Monde : `world::SkyCoins` (`g2t/world/power_ups.hpp`) : lignes de pièces en
     altitude, calculées par indice (`count`, `lane`, `z`, `centre`, `taken`, `take`,
-    `extend_to`, `for_each_recent`), copiable telle quelle.
+    `extend_to`, `for_each_recent`), copiable telle quelle ; depuis T7,
+    `for_each_between(from, to, visit(index, centre))` : celles non prises d'une
+    tranche de z, couloirs suivis ligne par ligne (règles à chaque pas, vue à chaque
+    image).
   - Règles : `PowerUpRules::landing_grace` (1 s), `soar_speed` (×3, appliqué au pas
     de la simulation selon `Flight::soar_share`), `sky_coin_spacing` (120 m) ;
     `soar_reach` (T6, 30 m : pendant tout le vol de la postcombustion, `sim::Soar`
@@ -546,9 +549,10 @@ Chaque tâche tient dans une session et laisse le dépôt compilable, testé et 
 
   Fait le 2026-12-14 (décisions 28 et 29) ; durées et tailles inchangées.
 - ⏸ Pause : l'utilisateur joue pour juger la fréquence. **Validé le 2026-12-14.**
-- [ ] T7 — **Relecture qualité** par un sous-agent neuf, qui n'a pas écrit le code :
+- [x] T7 — **Relecture qualité** par un sous-agent neuf, qui n'a pas écrit le code :
   respect d'AGENT.md, zéro allocation par image, coût sur téléphone (dessins), solidité
-  pour la boutique (niveaux 2 à 6) ; corrections, puis rapport.
+  pour la boutique (niveaux 2 à 6) ; corrections, puis rapport. *Faite le 2026-12-14
+  (journal).*
 - ⏸ Pause : validation finale par l'utilisateur.
 
 Découpage des sous-agents : un pour T1 (modèles), un autre pour T2 à T6 (code), un
@@ -719,3 +723,40 @@ troisième, neuf, pour T7.
   `first` 5 s, `gap` 12 à 18 s, 9 familles avec un `*`, capture limitée à 30 m sous
   l'avion en postcombustion). Pas de pièces remplacées par des `*` pour l'instant.
   **Reste** : T7, relecture qualité par un sous-agent neuf.
+- 2026-12-14 — **T7 faite** (relecture qualité par un sous-agent neuf), arrêt à la
+  pause finale. **Corrigé** (trois commits, sans rien changer au ressenti) :
+  - bulle du bouclier : les phases des ondes et du miroitement sont calculées dans le
+    vertex shader (précision pleine) ; le fragment, en demi-précision sur téléphone,
+    ne tenait plus le temps de jeu qu'au quart de seconde après quelques minutes
+    (ondes saccadées) ;
+  - pièces du ciel : `SkyCoins::for_each_between` (couloirs suivis ligne par ligne).
+    Les règles à chaque pas et la vue à chaque image parcouraient toutes les pièces,
+    chacune refaisant le tirage de toutes les lignes d'avant (jusqu'à ≈ 1 300
+    hachages par pas), et cela jusqu'à la fin de la partie ; mêmes pièces prises
+    (test) ;
+  - lignes de vent : un `boosted_count` plus petit que `count` bouclait (u32) ;
+  - tests : les cinq jauges du HUD sans allocation ; postcombustion aux six niveaux à
+    275 m/s : pièces du ciel sous `SkyCoins::kMax` (≈ 56 au niveau 6) et lignes
+    jusqu'au début de la descente ;
+  - commentaire du symbole de la postcombustion (une flamme, plus un avion).
+
+  **Constats** : aucune allocation par image dans les règles, le monde, la vue et le
+  HUD de C25 (tests d'allocation des règles, du HUD, du lot de l'interface) ; coût de
+  dessin modeste : un appel instancié par modèle de bonus visible et un pour l'anneau
+  (plus leurs ombres), étincelles, éclats, trois pour la flamme (≈ 120 boules de 20
+  triangles, dans le budget des particules), un pour la bulle (un seul carré mélangé,
+  ≈ 30 opérations par pixel). **Proposé, pas fait** (ressenti ou boutique, à décider) :
+  - boutique (C15) : `PowerUpRules::level` est un seul niveau pour les cinq bonus (il
+    en faudra un par bonus) ; seules les durées ont une table par niveau : portée de
+    l'aimant, hauteur du super-saut, espacement des pièces du ciel n'en ont pas ;
+    `SkyCoins::kRun`, `kGap` sont des constantes ; un niveau hors de 1 à 6 est ramené
+    sans alerte ;
+  - à durée plus longue, une postcombustion fait avancer le monde d'autant plus
+    (≈ +10 s de progression au niveau 1, ≈ +22 s au niveau 6 : décision 23) et passe
+    au-dessus d'un ou deux bonus de plus (décision 29) ;
+  - sous l'aimant, les pièces du ciel ne sont pas attirées (volume normal là-haut) ;
+  - les bonus et leur anneau projettent une ombre (deux appels de plus dans la passe
+    d'ombre quand un bonus est en vue) : à garder ou non selon le rendu.
+  **Pièges** : un `varying` en demi-précision ne tient pas un temps de jeu en
+  secondes (passer des phases) ; une borne en z avant `world::captures` doit compter
+  le déplacement du pas, d'où une marge d'un mètre.
