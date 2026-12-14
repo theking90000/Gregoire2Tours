@@ -759,7 +759,7 @@ et événements), un pour T4 à T7 (branchement, musique, réglages), un neuf po
   regarde la maquette des réglages.
 - [x] T7 — **Écran des réglages dans le jeu** : bouton rond du titre, deux interrupteurs
   qui agissent tout de suite, crédits défilants, retour ; le crédit de la police et des
-  modèles y figure (le pied de page web reste). *(critère : tests)*
+  modèles y figure (le pied de page web a ensuite été retiré à la demande de l'utilisateur, 2026-12-14 : les crédits sont dans le jeu). *(critère : tests)*
 - [x] T8 — **Relecture qualité** par un sous-agent neuf : AGENT.md, zéro allocation par
   image, coût sur téléphone (mélange, décodage, mémoire), solidité pour d'autres décors.
 - ⏸ Pause : validation finale par l'utilisateur.

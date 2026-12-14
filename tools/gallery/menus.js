@@ -435,6 +435,8 @@ export const CREDITS = (version) => [
   ["body", "Titan One"],
   ["label", "Rodrigo Fuenzalida"],
   ["label", "SIL Open Font License 1.1"],
+  ["body", "Fixel (écran de chargement web)"],
+  ["label", "MacPaw · SIL Open Font License 1.1"],
   ["heading", "Modèles 3D"],
   ["body", "« boeing 767 » par 1883"],
   ["label", "CC-BY 4.0 (modifié)"],

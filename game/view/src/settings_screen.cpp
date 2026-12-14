@@ -37,6 +37,8 @@ constexpr std::array kCredits{
     Credit{Line::Body, "Titan One"},
     Credit{Line::Label, "Rodrigo Fuenzalida"},
     Credit{Line::Label, "SIL Open Font License 1.1"},
+    Credit{Line::Body, "Fixel (écran de chargement web)"},
+    Credit{Line::Label, "MacPaw · SIL Open Font License 1.1"},
     Credit{Line::Heading, "Modèles 3D"},
     Credit{Line::Body, "« boeing 767 » par 1883"},
     Credit{Line::Label, "CC-BY 4.0 (modifié)"},

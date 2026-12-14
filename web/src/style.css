@@ -106,29 +106,12 @@ body {
   overflow-wrap: anywhere;
 }
 
-/* CC-BY attribution: required, but kept out of the way. */
-.credits {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: max(0.25rem, env(safe-area-inset-bottom));
-  text-align: center;
-  font: 9px/1.2 system-ui, sans-serif;
-  color: rgb(0 0 0 / 0.4);
-  pointer-events: none;
-}
-
-.credits a {
-  color: inherit;
-  pointer-events: auto;
-}
-
 /* iOS Safari only (it alone knows -webkit-touch-callout). Since iOS 26, when
    a fixed (or sticky) element touches a screen edge under a browser bar,
    Safari covers that bar with a solid colour sampled from the page, instead of
    drawing the page behind it (WebKit bug 301756): hence the sky band behind
-   the floating toolbar. So on iOS nothing stays fixed: the canvas, the loader
-   and the credits are absolute, and the page takes the large viewport height
+   the floating toolbar. So on iOS nothing stays fixed: the canvas and the loader
+   are absolute, and the page takes the large viewport height
    (toolbar ignored) so the canvas can reach behind the toolbar. Chrome Android
    keeps the rules above (this block comes last so it
    overrides them): its toolbar does not float, and a canvas taller than
@@ -163,14 +146,6 @@ body {
   .loader {
     position: absolute;
     height: 100svh;
-  }
-
-  /* Bottom of the visible area (above the toolbar), not of the canvas. */
-  .credits {
-    position: absolute;
-    bottom: auto;
-    top: calc(100svh - max(0.25rem, env(safe-area-inset-bottom)));
-    transform: translateY(-100%);
   }
 
   /* The installed app (html.standalone, set by main.ts) has no toolbar
