@@ -74,8 +74,9 @@ void default_law(std::span<const f32, kMusicControls> controls,
                    t);
 }
 
-// Constant-power pan for a mono source (unity in the middle, -3 dB less per
-// side at the ends); a stereo source keeps its own image and only loses the
+// Constant-power pan for a mono source: unity on both sides in the middle,
+// +3 dB on the near side and silence on the far one at an end (the power
+// stays the same); a stereo source keeps its own image and only loses the
 // far side.
 void pan_gains(f32 pan, u32 channels, f32& left, f32& right) noexcept {
     if (channels == 1) {

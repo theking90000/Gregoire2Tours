@@ -16,8 +16,10 @@ enum class Bus : u8 { Music, Effects };
 inline constexpr usize kBusCount = 2;
 
 // A short fade that hides the click of a sound starting, stopping or
-// changing level at once: every change of gain lasts at least this long,
-// unless asked to last longer.
+// changing level at once: the default length of every change of gain
+// (stop, set_volume, buses, pause; a voice taken from its sound always
+// fades over it). A length of 0 jumps: only for what nothing plays through
+// yet (a bus set before the first sound).
 inline constexpr Seconds kDeclick = 0.005;
 
 // The music: tracks read on one clock, and the continuous controls their

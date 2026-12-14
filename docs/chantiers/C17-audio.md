@@ -422,7 +422,7 @@ parties : **chargement** (catalogue, décodage), **mélange** (temps réel), **s
     par défaut piste i = contrôle i). **Pour T5** : x = contrôle 0, j = contrôle 1, loi de
     la spécification (menu = cos(πx/2), course = sin(πx/2)(1 - 0,28 j), poursuite =
     sin(πx/2) j ; voir le test « the music law »), durées 1,667 s (73 500 trames) et
-    0,833 s ; gain musical commun = bus Musique × volume prévu (0,5).
+    0,833 s ; gain musical commun = bus Musique × volume prévu (0,65, décision 36).
   - Pause : `set_paused(true)` fond tout en 5 ms puis fige pistes, voix et horloge
     (`is_held()`) ; `set_paused(false)` repart de là.
   - `audio::Ramp` : la rampe elle-même (`set(cible, trames)`, `jump`, `next`, `advance`).
@@ -538,10 +538,10 @@ parties : **chargement** (catalogue, décodage), **mélange** (temps réel), **s
   est chargée (les menus démarrent l'horloge, les autres s'y joignent ; décision 37), avec la loi **`app::music_law`** (celle de la spécification ; contrôles
   `kRaceControl` = x, `kChaseControl` = j), puis, à chaque `update`, ne fait que
   demander les cibles de x (`kRaceRamp` = 73 500 trames) et de j (`kChaseRamp` =
-  36 750 trames) et le niveau du bus Musique (volume prévu des musiques, 0,8 ×
+  36 750 trames) et le niveau du bus Musique (volume prévu des musiques, 0,65 ×
   baisse de la pause ou du crash × interrupteur). `set_music_on(bool)` (T7),
   `music_started()`.
-- **`GameSoundSettings`** : `music` (< 0 : volume prévu du catalogue, 0,8 ; `--music=`), `pause_music` (0,3), `crash_music` (0,35), `music_down`
+- **`GameSoundSettings`** : `music` (< 0 : volume prévu du catalogue, 0,65 ; `--music=`), `pause_music` (0,3), `crash_music` (0,35), `music_down`
   (0,3 s), `music_up` (1 s).
 - **Tests** (`tests/app/game_sound_tests.cpp`) : loi de la spécification (menu seul,
   course seule, poursuite à 72 % / 100 %, fondu à puissance constante) ; une mesure et

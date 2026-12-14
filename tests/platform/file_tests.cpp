@@ -114,7 +114,7 @@ TEST_CASE("file loader: a simulated network delays files, then delivers them in 
     // Real time, in a test run beside many others (ctest -j): every window
     // is wide enough for a late update. The latency (0.1 s) must not be over
     // before the first update; the 20 bytes take 0.5 s after it, so the
-    // update after 0.2 s finds them in pieces even 0.35 s late (with 0.05 s
+    // update after 0.2 s finds them in pieces even 0.4 s late (with 0.05 s
     // and 0.2 s, a load of 130 ms failed the test once, C17).
     FileLoader loader{G2T_TEST_DATA_DIR};
     loader.simulate_network({.latency = 0.1, .bytes_per_second = 40.0});
