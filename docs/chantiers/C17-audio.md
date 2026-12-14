@@ -482,6 +482,31 @@ parties : **chargement** (catalogue, décodage), **mélange** (temps réel), **s
   rebours qui la remonte, « Rejouer » sans redémarrage ; musique coupée puis remise
   (l'horloge avance, x suit, le bus revient).
 
+### Maquette des réglages (T6)
+
+- Page « Interface » de la galerie (`just gallery`, `/interface.html`), écran
+  « Réglages (C17) » (`?screen=settings`, avec `device=portrait|landscape|small|desktop`
+  et `music=0` / `effects=0` pour un interrupteur éteint). Ouvert depuis le titre par
+  le bouton rond (roue dentée) de la barre du haut ; « Retour », Échap, Espace ou
+  Entrée ramènent au titre.
+- **Écran** : titre « Réglages » (charte des titres), un panneau avec deux lignes
+  « Musique » et « Effets », chacune avec un interrupteur à droite (piste éclairée
+  comme les boutons carrés : verte allumée, bleu nuit éteinte, couleur fondue pendant
+  le glissement ; bouton blanc qui glisse en 0,16 s `cubic-out`) ; toute la ligne se
+  touche (≥ 48 points de haut). Dessous, les **crédits** dans leur panneau, qui
+  défilent s'ils ne tiennent pas (comme l'écran crédits de C13) : version, police,
+  modèles, **musiques** (« Menu · Backbeat · Jet-Chase », mashups d'extraits de
+  musiques de Bad Piggies (Rovio) et de Subway Surfers (SYBO), comme
+  `assets-src/audio/README.md`), **effets sonores** (fabriqués pour le jeu),
+  bibliothèques. Puis « Retour » (bouton carré bleu). Portrait : colonne centrée ;
+  paysage : colonne à gauche, l'avion à droite, lignes plus serrées et titre à 0,8.
+- **Code** : `tools/gallery/menus.js` : `drawSettings(kit, knobs, lignes, défilement,
+  présence, tenu)` → `{ buttons, range }` ; `SETTINGS_LOOK` (dimensions et couleurs de
+  l'interrupteur, à porter dans `MENU_STYLE` et `kMenuStyle` en T7 une fois validé) ;
+  `drawLines` (la liste qui défile, partagée avec `drawCredits`) ; `CREDITS(version)`
+  gagne les musiques et les effets. `tools/gallery/interface.js` : écran `settings`,
+  état `music` / `effects`, glissement des boutons (`knob`).
+
 ## Tâches
 
 Découpage des sous-agents : un pour T1 (fabrication des sons), un pour T2 et T3 (moteur
@@ -507,7 +532,7 @@ et événements), un pour T4 à T7 (branchement, musique, réglages), un neuf po
   *(critère : tests ; native-debug sans warning ; `just check web`)*
 - [x] T5 — **Musique** : menu, course et couche de poursuite selon la spécification
   (décision 16) : fondus menu ↔ course et poursuite, pause, crash, réglages. *(critère : tests des transitions)*
-- [ ] T6 — **Maquette de l'écran des réglages** dans la galerie (page « Interface »),
+- [x] T6 — **Maquette de l'écran des réglages** dans la galerie (page « Interface »),
   avec les deux interrupteurs et les crédits (repris de la maquette de C13).
 - ⏸ Pause : l'utilisateur joue avec le son (`just dev`, `just web` sur téléphone) et
   regarde la maquette des réglages.
@@ -621,3 +646,27 @@ et événements), un pour T4 à T7 (branchement, musique, réglages), un neuf po
   sons). Décisions 10 à 14 et 18 à 26 validées par l'utilisateur ; la latence (60 ms
   natif, 110 ms web) est jugée haute pour les effets : à réduire en T4 (cibles
   ci-dessus). Suite : un sous-agent neuf pour T4 à T6, arrêt à la pause.
+- 2026-12-14 — **T4, T5 et T6 faites** (sous-agent). **T4** : `app::GameSound`, la
+  couche « app → audio » (événements de chaque pas, clics des menus, compte à rebours,
+  moteur) ; tout `app/` sauf `main.cpp` devient la bibliothèque `g2t_app` pour la
+  tester sans carte son (`tests/app/`) ; latence revue (décision 18 : 37,7 ms de file
+  en natif, 49 ms sur le web à 60 i/s, contre 65 et 88 ms ; `audio::QueueFill`, testé
+  par simulation du périphérique) ; options `--engine=` / `?engine=` et
+  `--audio-buffer=` / `?audio_buffer=` ; `--mute` vérifié. **T5** : la musique
+  interactive (loi de la spécification, x sur une mesure, j sur deux temps, pistes
+  posées une fois, pause et crash qui baissent le bus sans arrêter l'horloge, retour
+  aux menus au crash). **T6** : maquette des réglages (deux interrupteurs, crédits avec
+  les musiques et leur provenance, « Retour »), regardée en portrait, paysage et petit
+  téléphone par des captures de l'agent. Décisions 27 à 35 à confirmer. Vérifié :
+  `just test`, `just lint-changed` (0 avertissement), `just check web` (T4, T5),
+  `just check` (T6). **Non vérifié** : l'écoute (règle du projet : ni `just dev` ni
+  `just web`) ; à faire à la pause. **Reste** : ⏸ l'utilisateur joue avec le son et
+  regarde la maquette ; puis T7 (écran des réglages dans le jeu, mémorisation ; porter
+  `SETTINGS_LOOK` dans la charte), T8. **Pièges** : `sapp_frame_duration()` est une
+  moyenne lissée, elle efface les images lentes : la file audio suit l'intervalle
+  mesuré par l'app ; une rampe de `audio::Ramp` dure toujours sa durée entière, même
+  partie du milieu (un retour au menu à mi-fondu reprend une mesure entière) ; le
+  ScriptProcessorNode du web tourne sur le fil de la page, le tampon de 1 024 est à
+  écouter sur téléphone (`?audio_buffer=2048` sinon) ; pendant le premier geste
+  attendu par le navigateur, le mélangeur ne tourne pas : les ordres (rampes) restent
+  en attente et partent avec le son.

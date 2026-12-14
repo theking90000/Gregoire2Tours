@@ -1,5 +1,5 @@
 // The menus of C13 mocked up (C13 T1): the title screen, the pause menu and
-// its countdown, the end of the game, the credits. Drawn like the HUD
+// its countdown, the end of the game, the credits; the settings (C17 T6). Drawn like the HUD
 // (interface.js, drawHud) in the same batch (ui-batch.js), from the two
 // charters: UI_STYLE (tools/ui/style.mjs) for what the HUD already has —
 // pills, the blue button's light, text — and MENU_STYLE
@@ -423,8 +423,10 @@ export function drawOver(kit, t, { score, distance, coins }, look = SHOWN, held 
 /**
  * The credits' lines (C13 decision 9): [kind, text], kind "heading",
  * "body" or "label". The font's credit as the guide writes it; the model's,
- * web/index.html's; the libraries the game links (cmake/Dependencies.cmake,
- * doctest left out: tests only). The version will come from CMake (T5).
+ * web/index.html's; the music's provenance as assets-src/audio/README.md
+ * gives it, the effects made by tools/audio (C17 T6); the libraries the game
+ * links (cmake/Dependencies.cmake, doctest left out: tests only). The
+ * version comes from the last git tag (C13 T5).
  */
 export const CREDITS = (version) => [
   ["body", "Grégoire2Tours"],
@@ -436,6 +438,13 @@ export const CREDITS = (version) => [
   ["heading", "Modèles 3D"],
   ["body", "« boeing 767 » par 1883"],
   ["label", "CC-BY 4.0 (modifié)"],
+  ["heading", "Musiques"],
+  ["body", "Menu · Backbeat · Jet-Chase"],
+  ["label", "Mashups d'extraits de musiques"],
+  ["label", "de Bad Piggies (Rovio)"],
+  ["label", "et de Subway Surfers (SYBO)"],
+  ["heading", "Effets sonores"],
+  ["body", "Fabriqués pour le jeu"],
   ["heading", "Bibliothèques"],
   ["body", "sokol"],
   ["label", "Andre Weissflog · zlib"],
@@ -448,6 +457,39 @@ export const CREDITS = (version) => [
   ["body", "yyjson"],
   ["label", "YaoYuan · MIT"],
 ];
+
+/**
+ * The credits' lines in a panel centred on cx, its top at `top`, at most
+ * `room` points high: they scroll by `scroll` points when they do not fit,
+ * fading at an edge with more beyond. Returns the panel's place and the
+ * scroll's range.
+ */
+function drawLines(kit, lines, cx, top, panelW, room, scroll, a) {
+  const { scale } = kit, P = M.panel, pad = P.padding * scale;
+  const heights = lines.map(([kind], i) => {
+    const s = (kind === "heading" ? M.heading.size : kind === "label" ? M.label.size : M.body.size) * scale;
+    return s * M.body.lineHeight + (kind === "heading" && i > 0 ? M.heading.gap * scale : 0);
+  });
+  const total = heights.reduce((x, y) => x + y, 0);
+  const listH = Math.max(0, Math.min(total, room - 2 * pad));
+  const range = Math.max(0, total - listH);
+  scroll = Math.min(range, Math.max(0, scroll));
+  const px = cx - panelW / 2, py = top;
+  kit.panel(px, py, panelW, listH + 2 * pad, a);
+  const fade = M.credits.fade * scale, listTop = py + pad, listBottom = listTop + listH;
+  let y = listTop - scroll;
+  lines.forEach(([kind, text], i) => {
+    const s = (kind === "heading" ? M.heading.size : kind === "label" ? M.label.size : M.body.size) * scale;
+    const cy = y + heights[i] - (s * M.body.lineHeight) / 2;
+    y += heights[i];
+    const shown = clamp01((cy - listTop) / Math.max(Math.min(fade, scroll), 1e-3)) *
+      clamp01((listBottom - cy) / Math.max(Math.min(fade, range - scroll), 1e-3));
+    if (shown <= 0) return;
+    const color = kind === "heading" ? M.heading.color : kind === "label" ? M.label.color : undefined;
+    kit.line(text, cx, cy, kit.fit(text, s, panelW - 2 * pad), { align: "centre", alpha: a * shown, color });
+  });
+  return { px, py, listH, pad, range };
+}
 
 /**
  * The credits: the title, a panel whose lines scroll by `scroll` points
@@ -467,33 +509,106 @@ export function drawCredits(kit, lines, scroll, look = SHOWN, held = null) {
   const top = titleCy + titleSize * 0.75;
   // Landscape: « Retour » beside the panel's bottom; portrait: under it.
   const bottomLimit = kit.wide ? area.bottom - m : area.bottom - m - hang - size - 16 * scale;
-  const pad = P.padding * scale;
-  const heights = lines.map(([kind], i) => {
-    const s = (kind === "heading" ? M.heading.size : kind === "label" ? M.label.size : M.body.size) * scale;
-    return s * M.body.lineHeight + (kind === "heading" && i > 0 ? M.heading.gap * scale : 0);
-  });
-  const total = heights.reduce((x, y) => x + y, 0);
-  const listH = Math.min(total, bottomLimit - top - 2 * pad);
-  const range = Math.max(0, total - listH);
-  scroll = Math.min(range, Math.max(0, scroll));
-  const px = cx - panelW / 2, py = top + look.dy;
-  kit.panel(px, py, panelW, listH + 2 * pad, a);
-  const fade = M.credits.fade * scale, listTop = py + pad, listBottom = listTop + listH;
-  let y = listTop - scroll;
-  lines.forEach(([kind, text], i) => {
-    const s = (kind === "heading" ? M.heading.size : kind === "label" ? M.label.size : M.body.size) * scale;
-    const cy = y + heights[i] - (s * M.body.lineHeight) / 2;
-    y += heights[i];
-    const shown = clamp01((cy - listTop) / Math.max(Math.min(fade, scroll), 1e-3)) *
-      clamp01((listBottom - cy) / Math.max(Math.min(fade, range - scroll), 1e-3));
-    if (shown <= 0) return;
-    const color = kind === "heading" ? M.heading.color : kind === "label" ? M.label.color : undefined;
-    kit.line(text, cx, cy, kit.fit(text, s, panelW - 2 * pad), { align: "centre", alpha: a * shown, color });
-  });
+  const { px, py, listH, pad, range } = drawLines(kit, lines, cx, top + look.dy, panelW, bottomLimit - top, scroll, a);
   const bx = kit.wide ? px + panelW + M.button.gap * scale : cx - size / 2;
   const by = kit.wide ? py + listH + 2 * pad - size - hang : py + listH + 2 * pad + 16 * scale;
   const button = kit.square("back", bx, by, back, { held: held === "back", alpha: a });
   return { buttons: [button], range };
+}
+
+/* ------------------------------------------------------------------ the settings (C17 T6) */
+
+/**
+ * The settings screen's own look (C17 T6, a mock-up for the user to judge):
+ * to move into MENU_STYLE, and its copy kMenuStyle, with C17 T7 once
+ * approved. A switch: a track lit like the buttons, green when on, night
+ * blue when off; a white knob sliding from one end to the other.
+ */
+export const SETTINGS_LOOK = {
+  // A switch's row in the panel (landscape: tighter), its label's size.
+  row: { height: 56, wideHeight: 48, size: 26 },
+  wideTitle: 0.8, // the title's size in landscape (× MENU_STYLE.title.size)
+  switch: {
+    width: 76,
+    height: 40,
+    inset: 4, // the knob's gap to the track's edge
+    off: { top: "#5B6894", bottom: "#323D6B", border: "#C9D3F0" },
+    knob: { color: "#FFFFFF", outline: "#24124F" },
+    slide: { duration: 0.16, ease: "cubic-out" }, // the knob, when touched
+  },
+  gap: 16, // between the switches' panel and the credits'
+};
+
+const SWITCHES = [
+  { id: "music", label: "Musique" },
+  { id: "effects", label: "Effets" },
+];
+
+/** A colour between two "#RRGGBB" (t from a to b). */
+function mixColor(a, b, t) {
+  const ca = parseInt(a.slice(1), 16), cb = parseInt(b.slice(1), 16);
+  const channel = (shift) => Math.round(((ca >> shift) & 255) * (1 - t) + ((cb >> shift) & 255) * t);
+  return `#${((channel(16) << 16) | (channel(8) << 8) | channel(0)).toString(16).padStart(6, "0")}`;
+}
+
+/**
+ * A switch's track and knob, its top-left at (x, y); `t` from off (0) to
+ * on (1), between the two as the knob slides.
+ */
+function drawSwitch(kit, x, y, t, held, a) {
+  const W = SETTINGS_LOOK.switch, s = kit.scale, on = M.button.colors.green;
+  const sw = W.width * s, sh = W.height * s;
+  const colors = { top: mixColor(W.off.top, on.top, t), bottom: mixColor(W.off.bottom, on.bottom, t), border: mixColor(W.off.border, on.border, t) };
+  const sink = kit.litBox(x, y, sw, sh, sh / 2, colors, held, a);
+  const d = sh - 2 * W.inset * s, kx = x + W.inset * s + t * (sw - sh);
+  if (a > 0.001)
+    kit.batch.box(kx, y + sink + W.inset * s, d, d, {
+      top: rgba(W.knob.color, a), bottom: rgba("#E6ECF8", a), radius: d / 2,
+      outline: [S.pause.outline.width * s, rgba(W.knob.outline, a)],
+      shadow: [1.5 * s, 3 * s, rgba("#000000", 0.25 * a)],
+    });
+}
+
+/**
+ * The settings (C17 T6), opened by the title's round button: the title, a
+ * panel with two switches, « Musique » and « Effets » (a touch anywhere on
+ * a row flips it), the credits under them in their own panel, scrolled by
+ * `scroll` points when they do not fit, and « Retour ». `knobs`: { music,
+ * effects } from 0 (off) to 1 (on), sliding. Portrait: a centred column;
+ * landscape: a column on the left, the plane on the right, tighter, to
+ * leave the credits some height. Returns the
+ * buttons (the two rows, « Retour ») and the credits' scroll range.
+ */
+export function drawSettings(kit, knobs, lines, scroll, look = SHOWN, held = null) {
+  const { area, m, scale } = kit, a = look.alpha, P = M.panel, L = SETTINGS_LOOK;
+  const cx = kit.wide ? area.left + (area.right - area.left) * 0.3 : kit.centreX;
+  const size = kit.squareSize(), hang = kit.labelHang();
+  const titleSize = M.title.size * scale * (kit.wide ? L.wideTitle : 1), titleCy = area.top + m + titleSize * 0.55;
+  kit.titleCentred("Réglages", cx, titleCy + look.dy, titleSize, a);
+
+  const panelW = Math.min(P.width * scale * (kit.wide ? 1.05 : 1.1), area.right - area.left - 2 * m);
+  // Landscape (little height): tighter rows, a smaller title.
+  const pad = P.padding * scale, rowH = (kit.wide ? L.row.wideHeight : L.row.height) * scale;
+  const px = cx - panelW / 2, py = titleCy + titleSize * 0.75 + look.dy;
+  const sw = L.switch.width * scale, sh = L.switch.height * scale;
+  kit.panel(px, py, panelW, 2 * pad + SWITCHES.length * rowH, a);
+  const out = SWITCHES.map((entry, i) => {
+    const y = py + pad + i * rowH, pressed = held === entry.id;
+    const labelSize = kit.fit(entry.label, L.row.size * scale, panelW - 3 * pad - sw);
+    kit.line(entry.label, px + pad, y + rowH / 2, labelSize, { alpha: a });
+    drawSwitch(kit, px + panelW - pad - sw, y + (rowH - sh) / 2, knobs[entry.id], pressed, a);
+    return { id: entry.id, x: px, y, w: panelW, h: rowH, alpha: a };
+  });
+
+  // The credits, in what room is left.
+  const top = py + 2 * pad + SWITCHES.length * rowH + L.gap * scale;
+  const bottomLimit = kit.wide ? area.bottom - m : area.bottom - m - hang - size - 16 * scale;
+  const list = drawLines(kit, lines, cx, top, panelW, bottomLimit - top, scroll, a);
+  const back = { id: "back", color: "blue", icon: "back", label: "Retour" };
+  const bx = kit.wide ? px + panelW + M.button.gap * scale : cx - size / 2;
+  const by = kit.wide ? list.py + list.listH + 2 * list.pad - size - hang : list.py + list.listH + 2 * list.pad + 16 * scale;
+  out.push(kit.square("back", bx, by, back, { held: held === "back", alpha: a }));
+  return { buttons: out, range: list.range };
 }
 
 /* ------------------------------------------------------------------ the news (C13 T5) */
