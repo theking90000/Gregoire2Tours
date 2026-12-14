@@ -323,14 +323,16 @@ Validées par l'utilisateur le 2026-12-13.
     là-haut (décision 29, inchangée). Réponses de l'utilisateur aux autres questions de
     T7 : la progression du monde qui suit la distance sous postcombustion (décision 23)
     est **gardée**, ainsi que les ombres des bonus et de leur anneau.
-31. **Sous le ×2, le score bat** (T7, **demandé par l'utilisateur le 2026-12-14**) :
-    tant que le ×2 agit, le score du HUD (en haut à droite) grossit et rapetisse en
-    boucle, avec la pulsation de « Touchez pour jouer » de l'écran titre (même courbe,
-    un sinus, même amplitude ±6 % et même rythme 1,1 s : `kMenuStyle.tap_to_play.pulse`,
-    par `view::beat`). Il bat autour de son bord droit et de sa ligne médiane : il
-    grandit vers la gauche dans sa pilule, sans sortir de la zone sûre. La pulsation
-    arrive et repart en douceur (`HudTuning::double_half_life`, 0,1 s) : à la fin du
-    ×2, il revient à sa taille sans à-coup.
+31. **Sous le ×2, le multiplicateur bat** (T7, demandé par l'utilisateur le
+    2026-12-14 ; **corrigé par l'utilisateur le 2026-12-14** : le multiplicateur, pas
+    le score) : tant que le ×2 agit, le « ×N » à côté de l'étoile, dans la pilule du
+    score, grossit et rapetisse en boucle, avec la pulsation de « Touchez pour jouer »
+    de l'écran titre (même courbe, un sinus, même amplitude ±6 % et même rythme 1,1 s :
+    `kMenuStyle.tap_to_play.pulse`, par `view::beat`). Il bat autour de son propre
+    centre : il ne pousse ni l'étoile ni le score, et reste dans sa pilule. Son petit
+    saut quand la valeur change (C12) s'y multiplie. La pulsation arrive et repart en
+    douceur (`HudTuning::double_half_life`, 0,1 s) : à la fin du ×2, il revient à sa
+    taille sans à-coup. Le score garde sa taille.
 
 ## Interfaces
 
@@ -513,7 +515,7 @@ API publiques créées ou modifiées par ce chantier. Tenue à jour au fil des t
     HUD : `ui::Icon::Flame`.
   - Battement (T7, décision 31) : `view::beat(clock, MenuStyle::Pulse)` et
     `beat_clock` (`g2t/view/ui_bricks.hpp`), partagés par « Touchez pour jouer » et le
-    score sous le ×2 ; `HudTuning::double_half_life`.
+    « ×N » sous le ×2 ; `HudTuning::double_half_life`.
   - Données : `afterburner` dans `powerUps.kinds` de `difficulty.json`.
   - World-check : ligne `afterburner:` (le plus haut sommet dans les couloirs, sous le
     ventre de l'avion à `soar_height`).
@@ -794,3 +796,8 @@ troisième, neuf, pour T7.
   Pour le voir : `just dev --bonus=double`.
 - 2026-12-14 — **Chantier terminé**, validé par l'utilisateur (relecture T7, aimant
   qui attire les pièces du ciel, score qui bat sous le ×2). Version 0.19.0.
+- 2026-12-14 — **Correction de l'utilisateur** : sous le ×2, c'est le multiplicateur
+  (« ×N ») qui bat, autour de son centre, son saut au changement de valeur compris ;
+  le score reprend sa taille fixe (décision 31 corrigée, test du HUD adapté : « ×N »
+  bat de ±6 % sans bouger son centre ni toucher le score, le score immobile, sans
+  allocation). Pour le voir : `just dev --bonus=double`.

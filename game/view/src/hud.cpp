@@ -19,8 +19,8 @@ namespace {
 constexpr const UiStyle&   kStyle       = kUiStyle;
 constexpr ui::ButtonId     kPauseButton = 0;
 constexpr std::string_view kTimes       = "×"; // in the font's atlas (U+00D7)
-// The score's beat under the x2 (C25 T7): « Touchez pour jouer »'s.
-constexpr const MenuStyle::Pulse& kScoreBeat = kMenuStyle.tap_to_play.pulse;
+// The multiplier's beat under the x2 (C25 T7): « Touchez pour jouer »'s.
+constexpr const MenuStyle::Pulse& kTimesBeat = kMenuStyle.tap_to_play.pulse;
 
 // `value` written into `chars` after `prefix`; the length written.
 template <usize N, typename T>
@@ -80,10 +80,10 @@ void Hud::update(const HudFrame& frame, f32 dt) noexcept {
     }
     multiplier_bump_.time.update(dt);
     coin_bump_.time.update(dt);
-    // The score beats while the x2 acts, the beat fading in and out.
+    // The multiplier beats while the x2 acts, the beat fading in and out.
     const bool doubled = frame.power_ups.at(static_cast<usize>(world::PowerUp::Double)) > 0.0f;
     double_beat_  = anim::damp(double_beat_, doubled ? 1.0f : 0.0f, tuning_.double_half_life, dt);
-    double_clock_ = double_beat_ > 1e-3f ? beat_clock(double_clock_, dt, kScoreBeat) : 0.0f;
+    double_clock_ = double_beat_ > 1e-3f ? beat_clock(double_clock_, dt, kTimesBeat) : 0.0f;
     frame_        = frame;
 
     score_.size      = format(score_.chars, {}, static_cast<u64>(std::floor(shown_score_)));
@@ -211,17 +211,16 @@ void Hud::draw_score(const ui::Screen& screen) noexcept {
                         .outline = outline(score.star.outline, scale),
                     },
                     alpha_));
-    line(multiplier_.view(), star_x + (star_size * 0.5f) + (score.star.gap * scale), center_y,
-         text_style(score.multiplier.size * scale * pulse, score.multiplier.color,
-                    ui::Digits::Proportional),
-         false);
-    // Beating under the x2 about its right end and its middle line: it
-    // grows leftwards in its pill, never past the safe area.
-    const f32 beat_scale = lerp(1.0f, beat(double_clock_, kScoreBeat), double_beat_);
+    // « ×N »: its jump when it changes, times its beat under the x2 (C25
+    // T7), about its own centre: it pushes neither the star nor the score.
+    const f32 rest_size = score.multiplier.size * scale;
+    const f32 size = rest_size * pulse * lerp(1.0f, beat(double_clock_, kTimesBeat), double_beat_);
+    const f32 centre_x = star_x + (star_size * 0.5f) + (score.star.gap * scale) +
+                         (ui::measure(font_, multiplier_.view(), rest_size) * 0.5f);
+    line(multiplier_.view(), centre_x - (ui::measure(font_, multiplier_.view(), size) * 0.5f),
+         center_y, text_style(size, score.multiplier.color, ui::Digits::Proportional), false);
     line(score_.view(), rect.max.x - padding, center_y,
-         text_style(score.size * scale * beat_scale, kStyle.text.color,
-                    digits_of(score.tabular_digits)),
-         true);
+         text_style(score.size * scale, kStyle.text.color, digits_of(score.tabular_digits)), true);
 }
 
 void Hud::draw_coins(const ui::Screen& screen) noexcept {

@@ -105,7 +105,7 @@ struct Slide {
 // A rectangle of `size` centred on `center`.
 [[nodiscard]] Rect centred(Vec2 center, Vec2 size) noexcept;
 
-// A beat (C13's « Touchez pour jouer », C25's score under the x2): the
+// A beat (C13's « Touchez pour jouer », C25's « ×N » under the x2): the
 // scale of something that grows and shrinks around 1 by `pulse.amount`,
 // once every `pulse.period`, `clock` seconds in (kept within a period by
 // its owner: beat_clock).

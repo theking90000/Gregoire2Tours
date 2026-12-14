@@ -73,20 +73,24 @@ const ui::Screen small_phone = phone({320.0f, 568.0f}, {.top = 20.0f});
     return size;
 }
 
-// The tallest glyph of the score (the right half of its pill), and how far
-// right the glyphs reach.
-struct ScoreGlyphs {
+// The tallest glyph of one side of the score's pill (the multiplier's
+// « ×N » on the left, the score on the right), and where its glyphs span.
+struct PillGlyphs {
     f32 height = 0.0f;
+    f32 left   = 1e9f;
     f32 right  = 0.0f;
+
+    [[nodiscard]] f32 centre() const { return (left + right) * 0.5f; }
 };
-[[nodiscard]] ScoreGlyphs score_glyphs(const view::Hud& hud) {
+[[nodiscard]] PillGlyphs pill_glyphs(const view::Hud& hud, bool right_side) {
     const Rect& pill = hud.layout().score;
-    ScoreGlyphs glyphs;
+    PillGlyphs  glyphs;
     for (const ui::Quad& quad : hud.batch().quads()) {
+        const Vec2 at = quad.rect.center();
         if (quad.kind == static_cast<f32>(ui::QuadKind::Glyph) &&
-            quad.rect.center().x > pill.center().x && quad.rect.center().y > pill.min.y &&
-            quad.rect.center().y < pill.max.y) {
+            (at.x > pill.center().x) == right_side && at.y > pill.min.y && at.y < pill.max.y) {
             glyphs.height = std::max(glyphs.height, quad.rect.size().y);
+            glyphs.left   = std::min(glyphs.left, quad.rect.min.x);
             glyphs.right  = std::max(glyphs.right, quad.rect.max.x);
         }
     }
@@ -303,49 +307,61 @@ TEST_CASE("hud: hidden under the title, it drops in from above as the plane lift
     CHECK(high.layout().pause.min.y < shown.layout().pause.min.y);
 }
 
-TEST_CASE("hud: under the x2, the score beats as « Touchez pour jouer », then settles (C25 T7)") {
+TEST_CASE("hud: under the x2, « ×N » beats as « Touchez pour jouer », then settles; the score "
+          "stays still (C25 T7)") {
     using view::kMenuStyle;
     const auto frame = [](f32 doubled) {
-        view::HudFrame hud_frame{.score = 8888.0, .multiplier = 2.0f};
+        // A short score: the pill's halves part « ×2 » and it.
+        view::HudFrame hud_frame{.score = 88.0, .multiplier = 2.0f};
         hud_frame.power_ups.at(static_cast<usize>(world::PowerUp::Double)) = doubled;
         hud_frame.durations.at(static_cast<usize>(world::PowerUp::Double)) = 10.0f;
         return hud_frame;
     };
     view::Hud hud = built(portrait, frame(0.0f));
-    for (int i = 0; i < 30; ++i) {
+    for (int i = 0; i < 60; ++i) { // the multiplier's jump over
         hud.update(frame(0.0f), 1.0f / 60.0f);
     }
     hud.build(portrait);
-    const ScoreGlyphs rest = score_glyphs(hud);
+    const PillGlyphs rest  = pill_glyphs(hud, false);
+    const PillGlyphs score = pill_glyphs(hud, true);
     REQUIRE(rest.height > 0.0f);
-    // Beating: bigger and smaller in turn, by the title's amount, its right
-    // end where it was (inside its pill, the safe area).
-    const f32 amount = kMenuStyle.tap_to_play.pulse.amount;
-    f32       least  = 1e9f;
-    f32       most   = 0.0f;
-    f32       last   = rest.height;
-    f32       jump   = 0.0f;
+    REQUIRE(score.height > 0.0f);
+    const Rect& pill = hud.layout().score;
+    // Beating: bigger and smaller in turn, by the title's amount, about its
+    // centre, inside its pill; the score as it was.
+    const f32   amount = kMenuStyle.tap_to_play.pulse.amount;
+    const usize before = testing::allocation_count();
+    f32         least  = 1e9f;
+    f32         most   = 0.0f;
+    f32         last   = rest.height;
+    f32         jump   = 0.0f;
     for (int i = 0; i < 60 * 3; ++i) {
         hud.update(frame(9.0f), 1.0f / 60.0f);
         hud.build(portrait);
-        const ScoreGlyphs now = score_glyphs(hud);
+        const PillGlyphs now = pill_glyphs(hud, false);
         if (i > 60) {
             least = std::min(least, now.height);
             most  = std::max(most, now.height);
         }
         jump = std::max(jump, std::fabs(now.height - last));
         last = now.height;
-        CHECK(now.right <= hud.layout().score.max.x);
+        CHECK(now.centre() == doctest::Approx(rest.centre()).epsilon(0.002));
+        CHECK(now.left >= pill.min.x);
+        CHECK(now.right <= score.left);
+        const PillGlyphs still = pill_glyphs(hud, true);
+        CHECK(still.height == doctest::Approx(score.height));
+        CHECK(still.right == doctest::Approx(score.right));
     }
+    CHECK(testing::allocation_count() == before);
     CHECK(most > rest.height * (1.0f + (amount * 0.8f)));
     CHECK(least < rest.height * (1.0f - (amount * 0.8f)));
     // The x2 over: back to its size, smoothly.
     for (int i = 0; i < 60; ++i) {
         hud.update(frame(0.0f), 1.0f / 60.0f);
         hud.build(portrait);
-        const ScoreGlyphs now = score_glyphs(hud);
-        jump                  = std::max(jump, std::fabs(now.height - last));
-        last                  = now.height;
+        const PillGlyphs now = pill_glyphs(hud, false);
+        jump                 = std::max(jump, std::fabs(now.height - last));
+        last                 = now.height;
     }
     CHECK(jump < rest.height * 0.03f);
     CHECK(last == doctest::Approx(rest.height).epsilon(0.002));
