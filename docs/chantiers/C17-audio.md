@@ -126,7 +126,18 @@ Choix faits pendant T1 (2026-12-14), **à confirmer par l'utilisateur** à la pa
   Vorbis 44,1 kHz, effets et moteur en mono, musiques en stéréo ; crête à -1 dBFS ;
   effets avec micro-fondus (2 ms au début, 8 ms à la fin) ; boucles sans couture
   (le dernier échantillon mène au premier ; vérifié aussi après décodage de l'OGG).
-  Poids total : **712 Ko** (cible < 1 Mo).
+  Poids total : **888 Ko** (cible < 1 Mio ; musiques en qualité Vorbis 2 : 299 + 344 +
+  104 Ko).
+- **Musiques** (décision 15) : sources `assets-src/audio/*.wav` (provenance et droits :
+  `assets-src/audio/README.md`), encodées telles quelles (aucun gain : niveaux relatifs
+  gardés, écart de niveau vérifié < 0,25 dB après décodage). Longueur **exacte** en
+  trames vérifiée après décodage Vorbis par `just sounds` (sox / libvorbisfile) :
+  1 323 000, 1 323 000 et 441 000 trames. Les trois musiques ont le même volume prévu
+  (celui du bus musique, appliqué une fois).
+- **Catalogue du jeu** : `assets/sounds.json`, écrit par `just sounds` (jamais à la
+  main) : `version`, `sampleRate`, `coinSteps`, et par son `id`, `file` (relatif à
+  `assets/`), `kind` (`effect`, `loop`, `music`), `volume`, `channels`, `frames` (ceux
+  de l'OGG), `essential` (effets et moteur ; les musiques après).
 - **Liste** (`tools/audio/sounds.mjs`, `SOUNDS` : `id`, `usage`, `kind`, `volume`) :
 
   | Identifiant | Usage | Durée | Volume prévu |
@@ -147,24 +158,30 @@ Choix faits pendant T1 (2026-12-14), **à confirmer par l'utilisateur** à la pa
   | `sfx.count` | compte à rebours : 3, 2, 1 | 0,19 s | 0,5 |
   | `sfx.go` | compte à rebours : « Go ! » | 0,48 s | 0,55 |
   | `loop.engine` | moteur, boucle de 2 s ; hauteur 1 = croisière, le jeu la change avec la vitesse | 2,00 s | 0,35 |
-  | `music.race` | musique de la partie (128 bpm, 16 mesures) | 30,00 s | 0,5 |
-  | `music.menu` | musique des menus (90 bpm, 12 mesures) | 32,00 s | 0,5 |
+  | `music.menu` | musique des menus (`Menu.wav`, 18 mesures à 144 bpm) | 30,00 s | 0,5 |
+  | `music.race` | musique de la partie (`Backbeat.wav`, 18 mesures) | 30,00 s | 0,5 |
+  | `music.jet-chase` | couche de poursuite (`Jet-Chase.wav`, 6 mesures) | 10,00 s | 0,5 |
 
 - **Régénérer** : `just sounds` (tout) ou `just sounds sfx.coin music.menu` ; écrit les
-  WAV 16 bits dans `build/audio/` puis les OGG (sox), vérifie chaque OGG (même longueur
-  que le WAV, coutures des boucles) et affiche durées, poids et total. Mêmes octets à
+  WAV 16 bits dans `build/audio/` (les musiques sont lues dans `assets-src/audio/`) puis
+  les OGG (sox), vérifie chaque OGG (même longueur que la source, coutures des boucles,
+  niveau des musiques), écrit `assets/sounds.json` et affiche durées, poids et total. Mêmes octets à
   chaque lancement (WAV et OGG ; sur une autre machine, les fonctions mathématiques de
   JS peuvent différer au dernier bit). Requiert `sox` (Homebrew, avec libvorbis).
 - **Retoucher un son** : sa description dans `tools/audio/sounds.mjs` (voix de
   `synth.mjs` : forme d'onde, hauteur et glissement, sauts de hauteur, vibrato,
-  enveloppe, filtres ; documentées en tête de `synth.mjs`) ; une musique dans
-  `tools/audio/songs.mjs` (instruments, une ligne de 16 doubles-croches par mesure,
-  notation en tête de `sequencer.mjs`). `just gallery` refait les sons à chaque
+  enveloppe, filtres ; documentées en tête de `synth.mjs`) ; une musique : remplacer
+  son WAV dans `assets-src/audio/` (même longueur en trames, ou changer `frames` dans
+  `sounds.mjs` et la spécification). Les deux compositions de T1 (`songs.mjs`) ne sont
+  plus générées : retirées au commit de l'import (historique git) ; le séquenceur
+  (`sequencer.mjs`) reste, avec son test. `just gallery` refait les sons à chaque
   modification et recharge la page `/sons.html`.
 - **Tests** (`tools/audio/tests/`, dans `just test`) : tous les sons de l'objectif
-  présents, mêmes octets d'un rendu à l'autre, durées, mono / stéréo, crête à -1 dBFS,
-  effets qui commencent et finissent en silence, boucles sans saut, fichiers de
-  `assets/sounds` conformes à la liste, total < 1 Mo.
+  présents, mêmes octets d'un rendu à l'autre, durées, mono / stéréo, crête à -1 dBFS
+  (sons synthétisés ; musiques sous 0 dBFS), horloge musicale (73 500 trames par
+  mesure, longueurs, poursuite = un tiers de la course, un seul volume musique), effets
+  qui commencent et finissent en silence, boucles sans saut, fichiers de
+  `assets/sounds` et `assets/sounds.json` conformes à la liste, total < 1 Mo.
 
 ## Tâches
 
@@ -256,3 +273,10 @@ et événements), un pour T4 à T7 (branchement, musique, réglages), un neuf po
 - 2026-12-14 — L'utilisateur fournit ses musiques (3 WAV, mashups Bad Piggies / Subway
   Surfers) et une spécification de musique interactive : décisions 15 à 17. Le chef de
   projet a signalé les droits ; l'utilisateur les garde comme définitives, dans git.
+- 2026-12-14 — **Import des musiques** (début de T2, sous-agent). WAV copiés dans
+  `assets-src/audio/` (provenance : `README.md`) ; `just sounds` les encode sans gain
+  (qualité 2) et vérifie après décodage longueur exacte, couture et niveau (écarts
+  mesurés : -0,02 à -0,06 dB) ; `songs.mjs` retiré (historique git), séquenceur gardé ;
+  catalogue du jeu `assets/sounds.json` écrit par l'outil ; page « Sons » : trois
+  musiques et « course + poursuite, en phase » (bascule de la couche sur deux temps).
+  Poids : **888 Ko** (< 1 Mio, aucun dépassement, qualité inchangée).

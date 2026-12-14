@@ -199,7 +199,7 @@ gallery: asset-deps gallery-deps
     [ -f build/world/segments-report.json ] || just segments --seeds 200
     cd tools/gallery && bun run dev
 
-# Sounds and music (C17): synthesised by tools/audio/, written to assets/sounds/*.ogg (same bytes each run; needs sox)
+# Sounds and music (C17): effects synthesised by tools/audio/, the user's music from assets-src/audio/, written to assets/sounds/*.ogg and assets/sounds.json (same bytes each run; needs sox)
 sounds *ids:
     bun tools/audio/build-sounds.mjs {{ids}}
 

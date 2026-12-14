@@ -4,9 +4,10 @@
  * with its usage, length, weight and a play button; loops (engine, music)
  * play looped, and "Couture" starts 3 s before their end to hear the seam.
  * Browsers that cannot decode Vorbis get the same file decoded by the dev
- * server (/sounds-wav/).
+ * server (/sounds-wav/). The race and the chase layer also play together,
+ * in phase, as the game will (C17 decision 16).
  */
-import { COIN_STEPS, SOUNDS, coinPitch, fileOf } from "../audio/sounds.mjs";
+import { BEAT_FRAMES, COIN_STEPS, SOUNDS, coinPitch, fileOf } from "../audio/sounds.mjs";
 
 const BUDGET = 1024 * 1024; // C17: under 1 MB in all
 const SEAM_LEAD = 3; // seconds before the end, to hear the seam
@@ -136,6 +137,48 @@ function card(sound, { bytes, buffer, fallback }) {
   return root;
 }
 
+/**
+ * The race and its chase layer started together, looped (three chase turns
+ * per race turn), and the chase faded in and out over two beats with the
+ * gains of the spec (C17 decision 16): race × (1 − 0.28 j), chase × j.
+ */
+function chaseCard(race, chase) {
+  const ramp = (2 * BEAT_FRAMES) / 44100;
+  let pair = null, j = 0;
+  const level = (sound) => (gameVolume.checked ? sound.volume : 1);
+  const toggle = button("▶ Course + poursuite, en phase", () => start(), "primary");
+  const layer = button("Poursuite : non", () => {
+    j = 1 - j;
+    layer.textContent = `Poursuite : ${j ? "oui" : "non"}`;
+    layer.className = j ? "on" : "";
+    if (!pair) return;
+    const now = context.currentTime;
+    for (const [voice, gain] of [[pair[0], level(race.sound) * (1 - 0.28 * j)], [pair[1], level(chase.sound) * j]]) {
+      voice.gain.gain.cancelScheduledValues(now);
+      voice.gain.gain.setValueAtTime(voice.gain.gain.value, now); // from where it is, never from an end
+      voice.gain.gain.linearRampToValueAtTime(gain, now + ramp);
+    }
+  });
+  const start = () => {
+    audio();
+    const when = 0.05; // the same instant for both
+    pair = [play(race.sound, race.buffer, { loop: true, when }), play(chase.sound, chase.buffer, { loop: true, when })];
+    pair[0].gain.gain.value = level(race.sound) * (1 - 0.28 * j);
+    pair[1].gain.gain.value = level(chase.sound) * j;
+    toggle.textContent = "■ Arrêter";
+    toggle.onclick = () => {
+      pair.forEach(stop);
+      pair = null;
+      toggle.textContent = "▶ Course + poursuite, en phase";
+      toggle.onclick = start;
+    };
+  };
+  return element("article", { className: "card" },
+    element("div", { className: "name", textContent: "music.race + music.jet-chase" }),
+    element("div", { className: "usage", textContent: "La partie et sa couche de poursuite, lancées au même instant comme dans le jeu ; « Poursuite » fait entrer ou sortir la couche sur deux temps (0,83 s)." }),
+    element("div", { className: "buttons" }, toggle, layer));
+}
+
 // The position of each looping sound (approximate for the engine when its pitch changes).
 function drawPositions() {
   for (const c of loopCards) {
@@ -166,6 +209,12 @@ async function main() {
     total += r.value.bytes;
     list.append(card(sound, r.value));
   });
+  const loaded = (id) => {
+    const i = SOUNDS.findIndex((s) => s.id === id);
+    return results[i]?.status === "fulfilled" ? { sound: SOUNDS[i], buffer: results[i].value.buffer } : null;
+  };
+  const race = loaded("music.race"), chase = loaded("music.jet-chase");
+  if (race && chase) document.querySelector("#loops").append(chaseCard(race, chase));
   const totalLine = document.querySelector("#total");
   totalLine.className = `hint total${total > BUDGET ? " over" : ""}`;
   totalLine.textContent = `Poids total : ${kb(total)} pour ${SOUNDS.length} sons (cible < ${kb(BUDGET)}, soit 1 Mo).`;

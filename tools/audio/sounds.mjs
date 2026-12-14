@@ -5,12 +5,17 @@
  *
  * - "effect": one shot, mono, from voices of synth.mjs;
  * - "loop": a seamless mono loop (the engine), from steady voices;
- * - "music": a seamless stereo loop from a song of songs.mjs.
+ * - "music": a stereo loop supplied by the user (C17 decision 15): a 16-bit
+ *   44.1 kHz WAV of assets-src/audio/ (`source`), encoded as it is, its
+ *   level kept (never normalised: Jet-Chase is quieter on purpose), its
+ *   length exactly `frames` (C17 decision 16: 144 bpm, a bar is 73 500
+ *   frames; the game reads every track on one clock, modulo its length).
  *
- * `volume` is the suggested playback level in the game (every file peaks at
- * -1 dBFS: the mixer balances them).
+ * `volume` is the suggested playback level in the game (every synthesised
+ * file peaks at -1 dBFS: the mixer balances them). The three music tracks
+ * share one volume: the music bus's, applied once (their mix is in their
+ * files and in the music law of C17 T5).
  */
-import { MENU, RACE } from "./songs.mjs";
 
 const noteSemitone = 2 ** (1 / 12);
 const DOWN_STEPS = [[0.09, noteSemitone ** -3], [0.18, noteSemitone ** -4]]; // G, E, C
@@ -20,6 +25,14 @@ const whoosh = ({ from, to, attack = 0.07, decay = 0.2, gain = 1, delay = 0, q =
   wave: "noise", freq: 9000, attack, decay, gain, delay,
   filters: [{ type: "band", from, to, q }],
 });
+
+/** The music's clock (C17 decision 16): 144 bpm in 4/4 at 44.1 kHz, a beat is 18 375 frames. */
+export const BEAT_FRAMES = 18_375;
+export const BAR_FRAMES = 4 * BEAT_FRAMES;
+/** The music bus's level, the same for every track. */
+export const MUSIC_VOLUME = 0.5;
+/** Where the user's music sources live (C17 decision 15), in the repository. */
+export const MUSIC_SOURCES = "assets-src/audio";
 
 export const SOUNDS = [
   {
@@ -144,8 +157,18 @@ export const SOUNDS = [
       { wave: "noise", freq: 400, gain: 0.5, filters: [{ type: "low", from: 280 }] },
     ],
   },
-  { id: "music.race", usage: "Musique de la partie (rythmée, en boucle)", kind: "music", volume: 0.5, song: RACE },
-  { id: "music.menu", usage: "Musique des menus (calme, en boucle)", kind: "music", volume: 0.5, song: MENU },
+  {
+    id: "music.menu", usage: "Musique des menus (en boucle ; 18 mesures à 144 bpm)", kind: "music", volume: MUSIC_VOLUME,
+    source: "Menu.wav", frames: 18 * BAR_FRAMES,
+  },
+  {
+    id: "music.race", usage: "Musique de la partie, « Backbeat » (en boucle ; 18 mesures à 144 bpm)", kind: "music", volume: MUSIC_VOLUME,
+    source: "Backbeat.wav", frames: 18 * BAR_FRAMES,
+  },
+  {
+    id: "music.jet-chase", usage: "Couche de poursuite, jouée par-dessus la partie quand les jets sont là (6 mesures, trois tours par tour de la partie)",
+    kind: "music", volume: MUSIC_VOLUME, source: "Jet-Chase.wav", frames: 6 * BAR_FRAMES,
+  },
 ];
 
 /** The file of a sound in assets/sounds/: "sfx.jets-arrive" → "sfx-jets-arrive.ogg". */
