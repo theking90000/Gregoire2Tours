@@ -3,10 +3,13 @@
 ## À venir
 
 - Un premier décor complet, plus coloré et détaillé.
-- Des bonus à récupérer en plein vol.
 - Des effets sonores et de la musique.
 - Une progression sauvegardée.
 - De nouveaux avions, des livrées, des missions, une boutique et d'autres décors.
+
+## 0.19.0 — Les bonus (14/12/2026)
+
+- Des bonus à récupérer en plein vol : aimant, score ×2, super-saut, bouclier et postcombustion.
 
 ## 0.18.0 — Effets visuels (13/12/2026)
 

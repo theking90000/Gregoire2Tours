@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| En cours | J3 | C11 (pièces, ramassage), C10 (jets), C07 (tronçons, case `*`), C12 (HUD, place des jauges), C18 (effets), C22 (atelier des modèles) |
+| Terminé | J3 | C11 (pièces, ramassage), C10 (jets), C07 (tronçons, case `*`), C12 (HUD, place des jauges), C18 (effets), C22 (atelier des modèles) |
 
 ## Objectif
 
@@ -575,7 +575,7 @@ Chaque tâche tient dans une session et laisse le dépôt compilable, testé et 
   respect d'AGENT.md, zéro allocation par image, coût sur téléphone (dessins), solidité
   pour la boutique (niveaux 2 à 6) ; corrections, puis rapport. *Faite le 2026-12-14
   (journal).*
-- ⏸ Pause : validation finale par l'utilisateur.
+- ⏸ Pause : validation finale par l'utilisateur. **Validé le 2026-12-14.**
 
 Découpage des sous-agents : un pour T1 (modèles), un autre pour T2 à T6 (code), un
 troisième, neuf, pour T7.
@@ -792,4 +792,5 @@ troisième, neuf, pour T7.
   ×2 agit, amenée et retirée en douceur ; test (bat de ±6 %, bord droit dans sa pilule,
   revient à sa taille sans à-coup) ; le test « sans allocation » du HUD a le ×2 actif.
   Pour le voir : `just dev --bonus=double`.
-
+- 2026-12-14 — **Chantier terminé**, validé par l'utilisateur (relecture T7, aimant
+  qui attire les pièces du ciel, score qui bat sous le ×2). Version 0.19.0.
