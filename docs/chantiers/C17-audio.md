@@ -99,6 +99,24 @@ Choix faits pendant T1 (2026-12-14), **à confirmer par l'utilisateur** à la pa
 14. **Chaque fichier culmine à -1 dBFS** ; l'équilibre entre les sons est donné par un
     **volume prévu** par son (`volume` dans `tools/audio/sounds.mjs`, de 0,35 pour le
     moteur à 0,9 pour le crash), que T2 reprendra dans le catalogue.
+15. **Musiques de l'utilisateur** (2026-12-14, remplace la partie « musique » des
+    décisions 1 et 2) : trois WAV fournis par l'utilisateur, mashups d'extraits de
+    Bad Piggies et Subway Surfers, retenus comme musiques définitives (susceptibles de
+    changer) et **versionnés dans git** par décision de l'utilisateur. Sources dans
+    `assets-src/audio/` ; `just sounds` en tire les OGG sans les écraser par les
+    anciennes compositions. Provenance notée ; **droits de diffusion à vérifier avant
+    toute publication** (le chef de projet l'a signalé, l'utilisateur a choisi).
+    `Menu.wav` → `music.menu` (30 s), `Backbeat.wav` → `music.race` (30 s),
+    `Jet-Chase.wav` → `music.jet-chase` (10 s, couche de poursuite).
+16. **Musique interactive** : spécification de l'utilisateur dans
+    [C17-musique-interactive.md](C17-musique-interactive.md), qui fait foi (horloge
+    musicale unique à 144 BPM comptée en trames, pistes qui ne redémarrent jamais,
+    fondu menu ↔ course sur une mesure, couche de poursuite sur deux temps selon l'état
+    réel des jets, formules de gain). À prendre comme consignes utiles, adaptées au
+    découpage et aux conventions du projet. T2 (mélangeur, horloge), T3 (état des jets),
+    T5 (rampes).
+17. **Moteur de l'avion** : jugé bien trop présent à l'écoute ; abandonné ou gardé très
+    léger, décision en T4 (à l'écoute en jeu).
 
 ## Interfaces
 
@@ -161,7 +179,9 @@ et événements), un pour T4 à T7 (branchement, musique, réglages), un neuf po
 - ⏸ Pause : l'utilisateur écoute les sons et les musiques dans la galerie.
 - [ ] T2 — **Module `audio`** : sortie `sokol_audio` poussée depuis la boucle, mélangeur
   (voies, volume, gauche/droite, boucle, fondu), lecture OGG au chargement, sons dans le
-  catalogue, déverrouillage web au premier toucher, coupure onglet caché. *(critère :
+  catalogue, déverrouillage web au premier toucher, coupure onglet caché. Commence par
+  l'import des trois musiques de l'utilisateur (décision 15) ; le mélangeur porte
+  l'horloge musicale commune (décision 16). *(critère :
   tests du mélangeur sans carte son, dont zéro allocation ; `just check web`)*
 - [ ] T3 — **Événements de jeu** : liste fixe remplie par la simulation à chaque pas ;
   tests sur des parties scriptées (chaque événement apparaît une fois, au bon pas).
@@ -169,8 +189,8 @@ et événements), un pour T4 à T7 (branchement, musique, réglages), un neuf po
 - [ ] T4 — **Effets dans le jeu** : branchement des événements aux sons, moteur continu
   qui suit la vitesse, boutons et compte à rebours ; option de lancement `--mute`.
   *(critère : tests ; native-debug sans warning ; `just check web`)*
-- [ ] T5 — **Musique** : boucle des menus et de la partie, fondus aux passages, baisse
-  en pause, arrêt au crash. *(critère : tests des transitions)*
+- [ ] T5 — **Musique** : menu, course et couche de poursuite selon la spécification
+  (décision 16) : fondus menu ↔ course et poursuite, pause, crash, réglages. *(critère : tests des transitions)*
 - [ ] T6 — **Maquette de l'écran des réglages** dans la galerie (page « Interface »),
   avec les deux interrupteurs et les crédits (repris de la maquette de C13).
 - ⏸ Pause : l'utilisateur joue avec le son (`just dev`, `just web` sur téléphone) et
@@ -233,3 +253,6 @@ et événements), un pour T4 à T7 (branchement, musique, réglages), un neuf po
   décision 2). **Moteur** : trop présent ; soit abandonné, soit gardé très léger
   (décision à prendre en T4). Fichiers générés laissés en place en attendant (pas de
   suppression sans accord). T2 attend la réception des musiques.
+- 2026-12-14 — L'utilisateur fournit ses musiques (3 WAV, mashups Bad Piggies / Subway
+  Surfers) et une spécification de musique interactive : décisions 15 à 17. Le chef de
+  projet a signalé les droits ; l'utilisateur les garde comme définitives, dans git.
