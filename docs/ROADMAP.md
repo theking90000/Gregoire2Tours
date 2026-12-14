@@ -647,6 +647,20 @@ portuaire, campagne, canyon.
 
 À trier lors de la planification des chantiers concernés.
 
+- **Son sous 30 ms : un fil dédié au son** (demande de l'utilisateur pendant C17,
+  2026-12-14). C17 mélange en mode « poussé » depuis la boucle du jeu : la file doit
+  couvrir 2 à 3 images, d'où ≈ 30-40 ms en natif et ≈ 50-70 ms visés sur le web.
+  **Natif** : passer sokol_audio en mode rappel (callback) ; le mélangeur (déjà sans
+  allocation ni attente) tourne sur le fil du périphérique par blocs de ≈ 256 trames,
+  le jeu lui poste ses ordres par une file sans verrou (un producteur, un
+  consommateur) ; ≈ 10-20 ms, indépendant des images lentes. **Web** : remplacer le
+  ScriptProcessorNode par un **AudioWorklet** (blocs de 128 trames), soit avec des
+  threads Wasm (en-têtes COOP/COEP à servir), soit avec une seconde instance du
+  mélangeur dans le worklet pilotée par messages ; ≈ 30-50 ms réalistes (le navigateur
+  et l'OS ajoutent leur part). Les écouteurs Bluetooth ajoutent 100-200 ms quoi qu'on
+  fasse (réglage de calibration possible). À décider après l'écoute de C17 ; natif ≈
+  une tâche, web → **C20**.
+
 - **Baisse vers 54 images/s en enchaînant haut/bas sur téléphone** (mesurée par
   l'utilisateur à la fin de C18, 2026-12-13, WebGL2 en `http://` sur le réseau local) :
   `scr0 vv0 foc0`, la page ne bouge pas ; cause inconnue (jeu ou navigateur). Légère,
