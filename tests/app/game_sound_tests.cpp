@@ -19,6 +19,7 @@
 #include <cmath>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 // The sound's link to the game (C17 T4, T5): which sound plays for what,
@@ -53,13 +54,13 @@ audio::Clip silent_clip(u32 channels, u32 frames) {
 }
 
 // Gives the mixer a short clip for every sound of the catalog (`music`:
-// the three music tracks too).
-void load(audio::Mixer& mixer, bool music = true) {
+// the three music tracks too), but `without`.
+void load(audio::Mixer& mixer, bool music = true, std::string_view without = {}) {
     for (usize i = 0; i < catalog().entries().size(); ++i) {
         const audio::SoundEntry& entry = catalog().entries()[i];
         const audio::SoundId     id{static_cast<u16>(i)};
         const bool               is_music = entry.kind == audio::SoundKind::Music;
-        if (mixer.has_clip(id) || (is_music && !music)) {
+        if (mixer.has_clip(id) || (is_music && !music) || entry.id == asset_id(without)) {
             continue;
         }
         mixer.set_clip(id, silent_clip(entry.channels, is_music ? kMusicFrames : kEffectFrames));
@@ -90,6 +91,13 @@ SoundScene racing(bool jets = false) {
         .speed    = 150.0f,
     };
 }
+// Flying with the afterburner: `soar`, at `share` of its height.
+SoundScene soaring(sim::Soar soar, f32 share) {
+    SoundScene scene = racing();
+    scene.soar       = soar;
+    scene.soar_share = share;
+    return scene;
+}
 SoundScene paused() {
     SoundScene scene = racing();
     scene.screen     = GameScreen::Pause;
@@ -114,10 +122,12 @@ struct Rig {
 // A game in one empty segment, looped (as tests/rules/events_tests.cpp).
 class Course {
 public:
-    Course()
+    // `bonus`: every game starts with it (rules::PowerUpRules::start).
+    explicit Course(world::PowerUps bonus = 0)
         : library_(testing::test_library({{"course", "+1.5  .. .. ..\n+1.0  .. .. .."}})),
           world_(library_, testing::game_shapes().table, kFlight, settings(library_)),
-          game_(7, kFlight, world_, {.plane_box = testing::game_shapes().plane_box}, rules()) {}
+          game_(7, kFlight, world_, {.plane_box = testing::game_shapes().plane_box}, rules(bonus)) {
+    }
 
     rules::Game& game() { return game_; }
     void         push(sim::Command command) {
@@ -126,9 +136,10 @@ public:
 
 private:
     static constexpr sim::FlightSettings kFlight{.start_speed = 200.0f, .top_speed = 200.0f};
-    static rules::RulesSettings          rules() {
+    static rules::RulesSettings          rules(world::PowerUps bonus) {
         rules::RulesSettings settings;
-        settings.takeoff_time = 0.0;
+        settings.takeoff_time    = 0.0;
+        settings.power_ups.start = bonus;
         return settings;
     }
     static world::WorldSettings settings(const world::SegmentLibrary& library) {
@@ -141,6 +152,20 @@ private:
     world::World          world_;
     rules::Game           game_;
 };
+
+// The scene of a game in flight, as sound_scene() reads it (the screens
+// following the game: Flying while it flies).
+SoundScene scene_of(const rules::Game& game) {
+    const sim::Flight& flight = game.simulation().current().flight;
+    SoundScene         scene  = racing();
+    scene.phase               = game.state().phase;
+    if (scene.phase != rules::Phase::Flying) {
+        scene.screen = GameScreen::Over;
+    }
+    scene.soar       = flight.soar;
+    scene.soar_share = flight.soar_share(game.simulation().settings());
+    return scene;
+}
 
 } // namespace
 
@@ -553,7 +578,14 @@ TEST_CASE("game sound: no allocation in a frame") {
         }
         course.game().step(kStep);
         rig.sound.step(course.game());
-        rig.sound.update(i % 100 < 50 ? racing(i % 7 == 0) : paused());
+        // Racing, then soaring (the afterburner's loop on), then paused.
+        if (i % 100 < 25) {
+            rig.sound.update(racing(i % 7 == 0));
+        } else if (i % 100 < 50) {
+            rig.sound.update(soaring(sim::Soar::Cruise, 1.0f));
+        } else {
+            rig.sound.update(paused());
+        }
     }
     CHECK(testing::allocation_count() == before);
 }
@@ -611,4 +643,105 @@ TEST_CASE("game sound: the real music at its planned level never needs the limit
     }
     CHECK(mixer.bus_gain(audio::Bus::Music) == doctest::Approx(level));
     CHECK(mixer.take_limiter_low() == 1.0f);
+}
+
+TEST_CASE("game sound: the afterburner's loop, from the ignition to the landing") {
+    Rig rig;
+    rig.sound.update(racing());
+    CHECK_FALSE(rig.mixer.is_playing(rig.sound.afterburner()));
+
+    // Lit: one voice, looping, never restarted while it climbs, cruises and
+    // comes down.
+    rig.sound.update(soaring(sim::Soar::Rise, 0.0f));
+    const audio::VoiceId voice = rig.sound.afterburner();
+    REQUIRE(rig.mixer.is_playing(voice));
+    const usize      playing = rig.mixer.playing_count();
+    const std::array moves{
+        std::pair{sim::Soar::Rise, 0.5f},
+        std::pair{sim::Soar::Cruise, 1.0f},
+        std::pair{sim::Soar::Fall, 0.4f},
+    };
+    for (const auto& [soar, share] : moves) {
+        for (int i = 0; i < 30; ++i) {
+            rig.sound.update(soaring(soar, share));
+            mix(rig.mixer, 735);
+        }
+        CHECK(rig.sound.afterburner() == voice);
+        CHECK(rig.mixer.is_playing(voice));
+    }
+    CHECK(rig.mixer.playing_count() <= playing);
+
+    // Landed: it fades out, then frees its voice.
+    rig.sound.update(racing());
+    mix(rig.mixer, audio::kSampleRate);
+    CHECK_FALSE(rig.mixer.is_playing(voice));
+}
+
+TEST_CASE("game sound: the afterburner's loop stops at a pause, a crash, the menus; resumes after "
+          "the pause") {
+    Rig rig;
+    rig.sound.update(soaring(sim::Soar::Cruise, 1.0f));
+    REQUIRE(rig.mixer.is_playing(rig.sound.afterburner()));
+
+    // Paused: out; the game back (after the countdown): in again.
+    SoundScene pause = paused();
+    pause.soar       = sim::Soar::Cruise;
+    pause.soar_share = 1.0f;
+    rig.sound.update(pause);
+    mix(rig.mixer, audio::kSampleRate);
+    CHECK(rig.mixer.playing_count() == 0);
+    SoundScene countdown = pause;
+    countdown.screen     = GameScreen::Countdown;
+    countdown.previous   = GameScreen::Pause;
+    rig.sound.update(countdown);
+    mix(rig.mixer, 1'000);
+    CHECK_FALSE(rig.mixer.is_playing(rig.sound.afterburner()));
+    rig.sound.update(soaring(sim::Soar::Cruise, 1.0f));
+    REQUIRE(rig.mixer.is_playing(rig.sound.afterburner()));
+
+    // A crash up there (a debug one): out at once.
+    SoundScene crash = soaring(sim::Soar::Cruise, 1.0f);
+    crash.phase      = rules::Phase::Crashing;
+    rig.sound.update(crash);
+    mix(rig.mixer, audio::kSampleRate / 2);
+    CHECK_FALSE(rig.mixer.is_playing(rig.sound.afterburner()));
+
+    // Back to the menus in mid-flight (abandoned from the pause).
+    rig.sound.update(soaring(sim::Soar::Rise, 0.3f));
+    REQUIRE(rig.mixer.is_playing(rig.sound.afterburner()));
+    SoundScene menus = title();
+    menus.soar       = sim::Soar::Rise;
+    rig.sound.update(menus);
+    mix(rig.mixer, audio::kSampleRate);
+    CHECK_FALSE(rig.mixer.is_playing(rig.sound.afterburner()));
+
+    // The effects switched off: out too.
+    rig.sound.update(soaring(sim::Soar::Cruise, 1.0f));
+    REQUIRE(rig.mixer.is_playing(rig.sound.afterburner()));
+    rig.sound.set_effects_on(false);
+    rig.sound.update(soaring(sim::Soar::Cruise, 1.0f));
+    mix(rig.mixer, audio::kSampleRate);
+    CHECK_FALSE(rig.mixer.is_playing(rig.sound.afterburner()));
+}
+
+TEST_CASE("game sound: a real afterburner plays its loop for as long as it flies the plane") {
+    Rig    rig;
+    Course course{world::power_up_bit(world::PowerUp::Afterburner)};
+    course.push(sim::Command::Action);
+    bool heard  = false;
+    bool landed = false;
+    for (int i = 0; i < 60 * 40 && !landed; ++i) {
+        course.game().step(kStep);
+        rig.sound.step(course.game());
+        const SoundScene scene = scene_of(course.game());
+        rig.sound.update(scene);
+        mix(rig.mixer, 735);
+        const bool up = scene.soar != sim::Soar::None;
+        heard         = heard || up;
+        // Every frame it soars, the loop plays (from the first).
+        CHECK(rig.mixer.is_playing(rig.sound.afterburner()) == up);
+        landed = heard && !up;
+    }
+    CHECK(heard);
+    CHECK(landed);
 }

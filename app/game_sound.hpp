@@ -56,12 +56,21 @@ struct GameSoundSettings {
     f32 engine = 0.0f;
     // Its pitch follows the speed: 1 at the start speed, this at the top
     // speed (sim::FlightSettings); a take-off rises from `engine_idle`.
-    f32 engine_top   = 1.3f;
-    f32 engine_idle  = 0.75f;
-    f32 start_speed  = sim::FlightSettings{}.start_speed;
-    f32 top_speed    = sim::FlightSettings{}.top_speed;
-    f32 pitch_spread = 0.03f; // each effect's pitch, ± at random (decision 7)
-    f32 pan_width    = 0.6f;  // a sound one lane away leans this far (decision 5)
+    f32 engine_top  = 1.3f;
+    f32 engine_idle = 0.75f;
+    f32 start_speed = sim::FlightSettings{}.start_speed;
+    f32 top_speed   = sim::FlightSettings{}.top_speed;
+    // The afterburner's loop (loop.afterburner, decision 39), while the
+    // plane soars: its level (× its planned volume) and pitch from the
+    // ground (`soar_low`) to up there (1, `soar_high`): rising as the plane
+    // climbs, falling as it comes down.
+    f32     soar_low_level  = 0.6f;
+    f32     soar_low_pitch  = 0.88f;
+    f32     soar_high_pitch = 1.06f;
+    Seconds soar_in         = 0.15;  // fade in at the ignition, and after a pause
+    Seconds soar_out        = 0.35;  // fade out on landing, at a pause, back to the menus
+    f32     pitch_spread    = 0.03f; // each effect's pitch, ± at random (decision 7)
+    f32     pan_width       = 0.6f;  // a sound one lane away leans this far (decision 5)
     // The music bus's level: < 0 for the music's planned volume in the
     // catalog (MUSIC_VOLUME of tools/audio/sounds.mjs, 0.65: decision 36);
     // `--music=` / `?music=` try another.
@@ -86,7 +95,11 @@ struct SoundScene {
     bool             jets        = false; // rules::jets_present
     f32              speed       = 0.0f;  // the plane's, m/s
     f32              takeoff     = 0.0f;  // into the take-off, 0 to 1
-    u32              presses     = 0;     // menu actions this frame (GameFlow::take_presses)
+    // The afterburner (sim::Flight::soar, soar_share): climbing, up there,
+    // coming down; how high, 0 (the surface) to 1 (up there).
+    sim::Soar soar       = sim::Soar::None;
+    f32       soar_share = 0.0f;
+    u32       presses    = 0; // menu actions this frame (GameFlow::take_presses)
 };
 
 [[nodiscard]] SoundScene sound_scene(const view::Flow& flow, const rules::Game& game,
@@ -106,6 +119,8 @@ struct SoundScene {
 //   frame: all of them), at its planned volume (sounds.json), with a slight
 //   random pitch (coins use the catalog's offsets instead), leaning to the
 //   side of a lane it came from.
+// - The afterburner: a loop from its ignition to its landing, rising
+//   with the plane, out at a pause, a crash or back to the menus.
 // - The engine (off by default): a quiet loop whose pitch follows the
 //   speed, heard in flight only (`GameSoundSettings::engine`).
 // - Menus: a click for each action, the countdown's 3, 2, 1 and « Go ! ».
@@ -139,6 +154,7 @@ public:
     // For tests and logs.
     [[nodiscard]] bool           music_started() const noexcept { return music_started_; }
     [[nodiscard]] audio::VoiceId engine() const noexcept { return engine_voice_; }
+    [[nodiscard]] audio::VoiceId afterburner() const noexcept { return soar_voice_; }
 
 private:
     // Every sound the game plays.
@@ -159,6 +175,7 @@ private:
         Count,
         Go,
         Engine,
+        SoarLoop,
         MusicMenu,
         MusicRace,
         MusicChase,
@@ -180,6 +197,7 @@ private:
     void               start_music() noexcept;
     void               update_music(const SoundScene& scene) noexcept;
     void               update_engine(const SoundScene& scene) noexcept;
+    void               update_afterburner(const SoundScene& scene) noexcept;
     void               update_countdown(const SoundScene& scene) noexcept;
 
     audio::Mixer*                  mixer_; // never null
@@ -196,6 +214,7 @@ private:
     bool                           effects_on_      = true;
     f32                            music_level_     = 1.0f; // the music's planned volume
     audio::VoiceId                 engine_voice_;
+    audio::VoiceId                 soar_voice_;  // the afterburner's loop, while it plays
     u32                            counted_ = 0; // countdown steps heard
 };
 

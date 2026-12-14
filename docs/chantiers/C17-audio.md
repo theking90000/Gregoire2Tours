@@ -285,6 +285,29 @@ Corrections après l'écoute de l'utilisateur (pause après T6, 2026-12-14) :
     à 0 (la musique des menus continue, pas de silence, pas de reprise au début) ; dès
     que la course arrive, le fondu croisé habituel d'une mesure part ; de même j reste à
     0 tant que la poursuite manque. Testé.
+38. **Super saut : son à part** (l'utilisateur, 2026-12-14). `sfx.super-jump` (0,50 s,
+    volume 0,62) : un ressort grave qui vibre (vibrato rapide), puis un rebond qui monte
+    sur deux octaves en vibrant, l'envolée d'un souffle et deux notes scintillantes en
+    haut. Joué **à la place** de `sfx.jump` quand le saut est boosté :
+    `rules::Event::boosted` (le boost avec lequel le saut a décollé,
+    `GameState::jump_boosted`) ; `sfx.jump` si le fichier du super saut manque.
+39. **Postcombustion : une boucle pendant tout le vol** (l'utilisateur : « un vrai son
+    comme un jetpack, pendant TOUT le vol » ; avant, seuls le tintement du bonus et le
+    grondement d'allumage d'≈ 1 s s'entendaient). `loop.afterburner` : boucle de 3 s
+    sans couture (grondement grave et sous-grave qui respirent, souffle du réacteur en
+    bande autour de 850 Hz, sifflement aigu, crépitement de flamme : une bande vers
+    4,2 kHz qui papillote à 17 Hz ; modulations à 2,3, 3, 5, 11 et 17 Hz, entières
+    sur la boucle), volume 0,45 : ≈ -19 dBFS en puissance, ≈ 4 dB sous la musique
+    (0,65), présente sans la couvrir. En jeu, elle suit l'**état réel** de la
+    postcombustion, `sim::Flight::soar` (montée, croisière, descente) et
+    `soar_share` (0 au sol, 1 en haut), lus par `sound_scene` : elle part sous le
+    grondement d'allumage (`sfx.afterburner`, gardé comme attaque) avec un fondu de
+    0,15 s ; hauteur de 0,88 au sol à 1,06 en haut et niveau de 60 % à 100 %, donc elle
+    monte et s'éclaircit à la montée, s'adoucit et descend à la redescente ; elle
+    s'éteint en 0,35 s à l'atterrissage, en pause (et revient avec le jeu, après le
+    compte à rebours), au retour aux menus, interrupteur des effets coupé ; en 0,08 s
+    au crash. Une voix de priorité 4 (celle du moteur : jamais prise par un autre son),
+    lancée une fois par vol. Réglages : `GameSoundSettings::soar_*`.
 
 ## Interfaces
 
@@ -470,9 +493,12 @@ parties : **chargement** (catalogue, décodage), **mélange** (temps réel), **s
   (`--mute`, pas de carte son, fichier absent) tout est sans effet. Aucune allocation
   après `attach` (test).
 - **`app::SoundScene`** : écran, écran précédent, temps sur l'écran (`view::Flow`),
-  phase, jets présents, vitesse, avancement du décollage, actions du joueur de
-  l'image ; `app::sound_scene(flow, game, presses)` la lit.
-- **`GameSoundSettings`** : `engine` (0 : retiré, décision 27), `engine_top` (1,3),
+  phase, jets présents, vitesse, avancement du décollage, postcombustion (`soar`,
+  `soar_share`), actions du joueur de l'image ; `app::sound_scene(flow, game, presses)` la lit.
+- **`GameSoundSettings`** : `soar_low_level` (0,6), `soar_low_pitch` (0,88),
+  `soar_high_pitch` (1,06), `soar_in` (0,15 s), `soar_out` (0,35 s) : la boucle de
+  postcombustion (décision 39, `GameSound::afterburner()` sa voix) ;
+  `engine` (0 : retiré, décision 27), `engine_top` (1,3),
   `engine_idle` (0,75), vitesses de départ et maximale (celles de
   `sim::FlightSettings`), `pitch_spread` (0,03), `pan_width` (0,6), `effects_fade`,
   `seed`.
@@ -492,7 +518,9 @@ parties : **chargement** (catalogue, décodage), **mélange** (temps réel), **s
   rebours 3-2-1-Go une fois chacun et seulement après la pause, moteur (une voix,
   jamais relancée ; aucune avec `engine = 0`), effets des pas d'une vraie partie
   (couloir, saut, heurt contre le mur + arrivée des jets), interrupteur des effets,
-  zéro allocation ; actions comptées par `GameFlow` (pas la perte de focus) ;
+  boucle de postcombustion (une voix tout le vol, coupée en pause puis reprise, au
+  crash, aux menus, interrupteur coupé ; une vraie postcombustion de l'allumage à
+  l'atterrissage), zéro allocation ; actions comptées par `GameFlow` (pas la perte de focus) ;
   remplissage de la file (cibles à 60 et 120 i/s, aucun trou avec gigue, image lente,
   tenue puis retour).
 

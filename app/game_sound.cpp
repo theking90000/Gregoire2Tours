@@ -70,16 +70,19 @@ f32 event_pan(f32 x, f32 plane_x, f32 width) noexcept {
 SoundScene sound_scene(const view::Flow& flow, const rules::Game& game, u32 presses) noexcept {
     const rules::GameState& state        = game.state();
     const Seconds           takeoff_time = game.settings().takeoff_time;
+    const sim::Flight&      flight       = game.simulation().current().flight;
     return {
         .screen      = flow.screen(),
         .previous    = flow.previous(),
         .screen_time = flow.time(),
         .phase       = state.phase,
         .jets        = rules::jets_present(state),
-        .speed       = game.simulation().current().flight.speed,
+        .speed       = flight.speed,
         .takeoff     = state.phase == rules::Phase::TakingOff && takeoff_time > 0.0
                            ? saturate(static_cast<f32>(state.phase_time / takeoff_time))
                            : 0.0f,
+        .soar        = flight.soar,
+        .soar_share  = flight.soar_share(game.simulation().settings()),
         .presses     = presses,
     };
 }
@@ -95,13 +98,13 @@ void GameSound::attach(const audio::SoundCatalog& catalog) noexcept {
         return;
     }
     constexpr std::array<AssetId, kCueCount> kIds{
-        asset_id("sfx.lane"),        asset_id("sfx.jump"),        asset_id("sfx.duck"),
-        asset_id("sfx.coin"),        asset_id("sfx.bump"),        asset_id("sfx.crash"),
-        asset_id("sfx.powerup"),     asset_id("sfx.powerup-end"), asset_id("sfx.shield-break"),
-        asset_id("sfx.afterburner"), asset_id("sfx.jets-arrive"), asset_id("sfx.jets-leave"),
-        asset_id("sfx.button"),      asset_id("sfx.count"),       asset_id("sfx.go"),
-        asset_id("loop.engine"),     asset_id("music.menu"),      asset_id("music.race"),
-        asset_id("music.jet-chase"),
+        asset_id("sfx.lane"),        asset_id("sfx.jump"),         asset_id("sfx.duck"),
+        asset_id("sfx.coin"),        asset_id("sfx.bump"),         asset_id("sfx.crash"),
+        asset_id("sfx.powerup"),     asset_id("sfx.powerup-end"),  asset_id("sfx.shield-break"),
+        asset_id("sfx.afterburner"), asset_id("sfx.jets-arrive"),  asset_id("sfx.jets-leave"),
+        asset_id("sfx.button"),      asset_id("sfx.count"),        asset_id("sfx.go"),
+        asset_id("loop.engine"),     asset_id("loop.afterburner"), asset_id("music.menu"),
+        asset_id("music.race"),      asset_id("music.jet-chase"),
     };
     usize missing = 0;
     for (usize i = 0; i < kCueCount; ++i) {
@@ -214,6 +217,7 @@ void GameSound::update(const SoundScene& scene) noexcept {
     }
     update_countdown(scene);
     update_engine(scene);
+    update_afterburner(scene);
     update_music(scene);
 }
 
@@ -268,6 +272,39 @@ void GameSound::update_engine(const SoundScene& scene) noexcept {
         mixer_->set_volume(engine_voice_, 0.0f,
                            scene.phase == rules::Phase::Crashing ? kEngineCrash : kEngineOut);
     }
+}
+
+void GameSound::update_afterburner(const SoundScene& scene) noexcept {
+    const Sound& loop = sound(Cue::SoarLoop);
+    // In flight only: paused, crashing or back in the menus, it fades out
+    // (a pause brings it back with the game).
+    const bool soaring = scene.soar != sim::Soar::None && scene.phase == rules::Phase::Flying &&
+                         scene.screen == view::GameScreen::Flying;
+    if (!soaring || !effects_on_ || !loaded(Cue::SoarLoop)) {
+        if (mixer_->is_playing(soar_voice_)) {
+            mixer_->stop(soar_voice_,
+                         scene.phase == rules::Phase::Crashing ? kEngineCrash : settings_.soar_out);
+        }
+        soar_voice_ = {};
+        return;
+    }
+    const f32 share = saturate(scene.soar_share);
+    const f32 level = loop.volume * lerp(settings_.soar_low_level, 1.0f, share);
+    const f32 pitch = lerp(settings_.soar_low_pitch, settings_.soar_high_pitch, share);
+    if (!mixer_->is_playing(soar_voice_)) {
+        // Under the ignition's roar (sfx.afterburner), which plays at the
+        // same step; never taken by another sound.
+        soar_voice_ = mixer_->play(loop.id, {
+                                                .volume   = level,
+                                                .pitch    = pitch,
+                                                .loop     = true,
+                                                .fade_in  = settings_.soar_in,
+                                                .priority = kEnginePriority,
+                                            });
+        return;
+    }
+    mixer_->set_volume(soar_voice_, level, kEngineFollow);
+    mixer_->set_pitch(soar_voice_, pitch);
 }
 
 bool GameSound::loaded(Cue cue) const noexcept {
