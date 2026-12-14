@@ -106,7 +106,7 @@ Validées par l'utilisateur le 2026-12-14, telles que recommandées.
     de fenêtre de sokol). La pause (C13), la coupure du son (C17) et la mise à l'abri de
     la sauvegarde l'écoutent tous, au lieu d'avoir chacun leur branchement.
 
-### Précisions de mise en œuvre (T1 à T3, à confirmer par l'utilisateur)
+### Précisions de mise en œuvre (T1 à T3, validées par l'utilisateur le 2026-12-14)
 
 - **Le secours est tenu par `engine/save`**, pareil en natif et sur le web : avant
   chaque écriture d'un document, sa version précédente (la dernière écrite ou lue
@@ -280,3 +280,7 @@ Un sous-agent pour T1 à T3, un neuf pour T4.
   fonction C++ appelée depuis le JS passe par `getWasmTableEntry` (pas d'export) ;
   `-Wmissing-designated-field-initializers` refuse un agrégat partiellement désigné
   (`StorageOptions{.memory = true}`).
+- 2026-12-14 — Pause après T3 : format et emplacements présentés à l'utilisateur, qui
+  les valide, ainsi que les huit précisions de mise en œuvre (dont +38 Ko gzip pour le
+  writer de yyjson, son coupé quand la fenêtre est réduite, document sans somme de
+  contrôle accepté). T4 lancée avec un sous-agent neuf.
