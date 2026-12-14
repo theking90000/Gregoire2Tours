@@ -319,13 +319,18 @@ layout(binding = 0) uniform bubble_frame {
                                  // glow (a share of the edge's)
 };
 
-out vec2 local; // -1..1 across the quad; the sphere's outline at length 1
-out vec4 tint;  // rim_color, for the fragments
-out vec4 shape; // look, for the fragments
+out vec2 local;  // -1..1 across the quad; the sphere's outline at length 1
+out vec4 tint;   // rim_color, for the fragments
+out vec4 shape;  // look, for the fragments
+out vec3 phases; // the ripples' and the shimmer's, in [0, 2 pi)
 
 void main() {
     tint = rim_color;
     shape = look;
+    // The time's phases here, in full precision: a fragment shader in half
+    // precision (mediump on phones) holds a time of minutes to a quarter of
+    // a second or worse, and its ripples would stutter.
+    phases = mod(look.x * vec3(5.0, 2.3, 1.7), 6.28318531);
     // (0,0) (1,0) (0,1), (0,1) (1,0) (1,1)
     int i = gl_VertexIndex;
     vec2 corner = vec2(float(i == 1 || i == 4 || i == 5), float(i == 2 || i == 3 || i == 5));
@@ -350,6 +355,7 @@ void main() {
 in vec2 local;
 in vec4 tint;
 in vec4 shape;
+in vec3 phases;
 out vec4 frag_color;
 
 void main() {
@@ -363,10 +369,9 @@ void main() {
     float facing = sqrt(max(1.0 - d * d, 0.0));
     float edge = pow(1.0 - facing, shape.y);
     // It lives: ripples run out from the centre, a shimmer runs around.
-    float t = shape.x;
     float angle = atan(local.y, local.x);
-    float ripple = 0.5 + 0.5 * sin(d * 18.0 - t * 5.0);
-    float shimmer = 0.5 + 0.5 * sin(angle * 5.0 + t * 2.3) * sin(angle * 3.0 - t * 1.7);
+    float ripple = 0.5 + 0.5 * sin(d * 18.0 - phases.x);
+    float shimmer = 0.5 + 0.5 * sin(angle * 5.0 + phases.y) * sin(angle * 3.0 - phases.z);
     float glow = edge * (1.0 + shape.z * (ripple - 0.5) + 0.6 * shape.z * (shimmer - 0.5))
                + shape.w * (0.4 + 0.6 * ripple) * (1.0 - edge);
     // A soft highlight up and to the left, as on glass.
