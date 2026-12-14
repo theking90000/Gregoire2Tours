@@ -1,0 +1,6 @@
+{
+  "name": "g2t-audio-tools",
+  "private": true,
+  "type": "module",
+  "description": "The game's sound effects and music, synthesised from data (just sounds). Never shipped with the game."
+}

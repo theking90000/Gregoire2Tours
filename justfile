@@ -133,11 +133,12 @@ smoke: (compile "native-debug")
 world-check *options: (compile "native-release")
     ./build/native-release/tools/world-check/world-check {{options}}
 
-# Run the asset tools' tests (modeling library, model list, guards, segments' grids, font atlases)
+# Run the asset tools' tests (modeling library, model list, guards, segments' grids, font atlases, sounds)
 test-assets: asset-deps ui-deps
     cd tools/assets && bun test
     cd tools/world && bun test
     cd tools/ui && bun test
+    cd tools/audio && bun test
 
 # Build assets/world/segments.json from the lots (tools/world/segments/), then check and measure them
 segments *options:
@@ -197,6 +198,10 @@ assets: asset-deps
 gallery: asset-deps gallery-deps
     [ -f build/world/segments-report.json ] || just segments --seeds 200
     cd tools/gallery && bun run dev
+
+# Sounds and music (C17): synthesised by tools/audio/, written to assets/sounds/*.ogg (same bytes each run; needs sox)
+sounds *ids:
+    bun tools/audio/build-sounds.mjs {{ids}}
 
 # SDF font atlases of the interface (C12): assets/fonts/<font>.png and .json, from assets-src/fonts/
 font-atlas: ui-deps
