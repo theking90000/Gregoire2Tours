@@ -174,7 +174,7 @@ besoin (pas forcément terminés).
 | C11 | Pièces | C07 | Terminé | [C11](chantiers/C11-pieces.md) |
 | C12 | Framework d'interface et HUD | C01, C04 | Terminé | [C12](chantiers/C12-interface-hud.md) |
 | C13 | Menus et navigation | C12 | Terminé | [C13](chantiers/C13-menus.md) |
-| C14 | Progression et sauvegarde | C06, C30 | À planifier | — |
+| C14 | Progression et sauvegarde | C06, C30 | Brouillon | [C14](chantiers/C14-progression.md) |
 | C15 | Cosmétiques et boutique | C02, C13, C14 | À planifier | — |
 | C16 | Direction artistique et biomes | C01, C02 | Terminé (cimes ; autres biomes en J5) | [C16](chantiers/C16-direction-artistique.md) |
 | C17 | Audio | C06, C13, C25 | Terminé | [C17](chantiers/C17-audio.md) |
