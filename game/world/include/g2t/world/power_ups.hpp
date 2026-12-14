@@ -151,6 +151,27 @@ public:
     [[nodiscard]] bool  taken(u32 index) const noexcept;
     void                take(u32 index, Seconds time) noexcept;
 
+    // The coins not taken between `from` and `to` along z, in order:
+    // `visit(u32 index, Vec3d centre)`. Their lanes followed run by run
+    // (centre() draws every run before its coin's): what the rules and the
+    // view look at each step and each frame.
+    template <typename Visit>
+    void for_each_between(f64 from, f64 to, const Visit& visit) const {
+        i32 at = first_;
+        for (u32 i = 0; i < count_; ++i) {
+            if (i > 0 && i % kRun == 0) {
+                at = next_lane(at, i / kRun);
+            }
+            const f64 along = z(i);
+            if (along > to) {
+                return;
+            }
+            if (along >= from && !taken(i)) {
+                visit(i, Vec3d{x_of(at), static_cast<f64>(height_), along});
+            }
+        }
+    }
+
     // The last ones taken, oldest first (`visit(const Taking&)`).
     template <typename Visit>
     void for_each_recent(const Visit& visit) const {
@@ -165,6 +186,12 @@ public:
     static constexpr u32 kGap = 2;
 
 private:
+    // The lane of run `run` after `lane`, the one before it.
+    [[nodiscard]] i32 next_lane(i32 lane, u32 run) const noexcept;
+    [[nodiscard]] f64 x_of(i32 lane) const noexcept {
+        return static_cast<f64>(static_cast<f32>(1 - lane) * lane_spacing_);
+    }
+
     u64                        seed_         = 0;
     f64                        from_         = 0.0;
     f32                        height_       = 0.0f;

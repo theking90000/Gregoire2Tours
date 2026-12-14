@@ -60,15 +60,17 @@ void SkyCoins::extend_to(f64 to) noexcept {
     count_ = count;
 }
 
+i32 SkyCoins::next_lane(i32 lane, u32 run) const noexcept {
+    // Beside the one before (drawn), the walls bouncing it back.
+    const bool left = (mix64(seed_, run) & 1u) != 0;
+    lane += (lane == 0 || (lane == 1 && !left)) ? 1 : -1;
+    return lane > 2 ? 1 : lane;
+}
+
 i32 SkyCoins::lane(u32 index) const noexcept {
-    // Each run beside the one before (drawn), the walls bouncing it back.
     i32 lane = first_;
     for (u32 run = 1; run <= index / kRun; ++run) {
-        const bool left = (mix64(seed_, run) & 1u) != 0;
-        lane += (lane == 0 || (lane == 1 && !left)) ? 1 : -1;
-        if (lane > 2) {
-            lane = 1;
-        }
+        lane = next_lane(lane, run);
     }
     return lane;
 }
@@ -79,11 +81,7 @@ f64 SkyCoins::z(u32 index) const noexcept {
 }
 
 Vec3d SkyCoins::centre(u32 index) const noexcept {
-    return {
-        static_cast<f64>(static_cast<f32>(1 - lane(index)) * lane_spacing_),
-        static_cast<f64>(height_),
-        z(index),
-    };
+    return {x_of(lane(index)), static_cast<f64>(height_), z(index)};
 }
 
 bool SkyCoins::taken(u32 index) const noexcept {

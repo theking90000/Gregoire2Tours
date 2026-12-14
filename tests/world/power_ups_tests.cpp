@@ -155,3 +155,27 @@ TEST_CASE("power-ups: the validator flies each place, and reports one without ro
         CHECK(bad.coins.problems.front().reason.find("a power-up") != std::string::npos);
     }
 }
+
+TEST_CASE("power-ups: the coins up there seen along a stretch are those computed one by one") {
+    world::SkyCoins sky(0x5eed, 1000.0, 260.0f, 120.0f, 0, 2, 46.0f);
+    sky.extend_to(1000.0 + (120.0 * 90.0));
+    REQUIRE(sky.count() > 3 * world::SkyCoins::kRun);
+    sky.take(4, 1.0);
+    sky.take(13, 2.0);
+    const f64        from = sky.z(3) - 1.0;
+    const f64        to   = sky.z(sky.count() - 5) + 1.0;
+    std::vector<u32> seen;
+    sky.for_each_between(from, to, [&](u32 index, Vec3d centre) {
+        seen.push_back(index);
+        CHECK(centre.x == doctest::Approx(sky.centre(index).x));
+        CHECK(centre.y == doctest::Approx(sky.centre(index).y));
+        CHECK(centre.z == doctest::Approx(sky.centre(index).z));
+    });
+    std::vector<u32> expected;
+    for (u32 i = 3; i <= sky.count() - 5; ++i) {
+        if (!sky.taken(i)) {
+            expected.push_back(i);
+        }
+    }
+    CHECK(seen == expected);
+}

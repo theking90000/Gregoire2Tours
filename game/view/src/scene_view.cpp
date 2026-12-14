@@ -25,18 +25,6 @@ namespace {
 // What is drawn behind the plane (the camera is behind it).
 constexpr f64 kBehind = 150.0;
 
-// The afterburner's coins (C25 T5) not taken between `from` and `to`
-// along z: `visit(Vec3d centre)`.
-template <typename Visit>
-void for_each_sky_coin(const world::SkyCoins& sky, f64 from, f64 to, const Visit& visit) {
-    for (u32 i = 0; i < sky.count(); ++i) {
-        const Vec3d centre = sky.centre(i);
-        if (centre.z >= from && centre.z <= to && !sky.taken(i)) {
-            visit(centre);
-        }
-    }
-}
-
 // Under the afterburner, or on its way up or down (C25 T5), either frame.
 [[nodiscard]] bool soars(const sim::Flight& previous, const sim::Flight& current) noexcept {
     return previous.soar != sim::Soar::None || current.soar != sim::Soar::None;
@@ -400,10 +388,11 @@ void SceneView::add_coins(const world::World& world, Vec3d plane, f32 speed, Sec
 
     // The afterburner's coins up there (C25 T5): lines along the lanes.
     if (const world::SkyCoins* sky = context_.sky_coins; sky != nullptr) {
-        for_each_sky_coin(
-            *sky, plane.z - kBehind, plane.z + static_cast<f64>(frame_.fog.end), [&](Vec3d centre) {
-                place(centre + Vec3d{0.0, static_cast<f64>(bob), 0.0}, 1.0f, centre.z);
-            });
+        sky->for_each_between(plane.z - kBehind, plane.z + static_cast<f64>(frame_.fog.end),
+                              [&](u32 /*index*/, Vec3d centre) {
+                                  place(centre + Vec3d{0.0, static_cast<f64>(bob), 0.0}, 1.0f,
+                                        centre.z);
+                              });
         sky->for_each_recent([&](const world::SkyCoins::Taking& taking) {
             burst(sky->centre(taking.index), taking.time, mix64(0x5C1Cu, taking.index));
         });

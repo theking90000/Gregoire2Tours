@@ -329,13 +329,20 @@ void Game::collect() noexcept {
 
 void Game::collect_sky_coins(const CoinPickup& pickup, Vec3d from, Vec3 motion,
                              Seconds time) noexcept {
+    // Only those the swept volume may reach along z (a metre to spare,
+    // world::captures decides): a step looks at a handful, never the
+    // whole lines.
     world::SkyCoins& sky = current_.sky_coins;
-    for (u32 i = 0; i < sky.count(); ++i) {
-        if (!sky.taken(i) && world::captures(pickup.capture, from, motion, sky.centre(i))) {
-            sky.take(i, time);
+    const f64        near =
+        from.z + static_cast<f64>(pickup.capture.min.z + std::min(motion.z, 0.0f)) - 1.0;
+    const f64 far =
+        from.z + static_cast<f64>(pickup.capture.max.z + std::max(motion.z, 0.0f)) + 1.0;
+    sky.for_each_between(near, far, [&](u32 index, Vec3d centre) {
+        if (world::captures(pickup.capture, from, motion, centre)) {
+            sky.take(index, time);
             current_.coins += pickup.value;
         }
-    }
+    });
 }
 
 void Game::collect_power_ups(Seconds time) noexcept {
