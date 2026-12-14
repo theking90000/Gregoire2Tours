@@ -14,9 +14,10 @@ namespace g2t::audio {
 
 // Decodes an OGG Vorbis file into a Clip, a slice at a time, so that a
 // 30-second music never stalls a frame (C17 decision 4: decoded at load,
-// never while mixing). The clip's memory is taken once, when the decoder
-// opens (the file's length is read from its last page), and the decoded
-// length is checked against it: exactly the frames the encoder was given,
+// never while mixing). The clip's memory is taken once, at the first
+// decode() (the file's length is read from its last page when it opens:
+// check frames() and channels() first), and the decoded length is checked
+// against it: exactly the frames the encoder was given,
 // which the music's loops count on.
 class VorbisDecoder {
 public:

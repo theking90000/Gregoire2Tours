@@ -8,9 +8,12 @@
 #include <g2t/platform/file.hpp>
 
 #include <doctest/doctest.h>
+#include <support/allocations.hpp>
 
 #include <array>
 #include <cstddef>
+#include <filesystem>
+#include <fstream>
 #include <string>
 
 using namespace g2t;
@@ -102,6 +105,49 @@ TEST_CASE("sound files: a missing catalog leaves the game silent, without failin
     CHECK(bank.essentials_settled());
     CHECK(bank.catalog() == nullptr);
     CHECK_FALSE(bank.find(asset_id("sfx.coin")).is_valid());
+}
+
+TEST_CASE("sound files: once settled, the bank's update each frame never allocates") {
+    platform::FileLoader files{assets_root()};
+    Mixer                mixer;
+    SoundBank            bank(files, mixer, {.decode_budget = 0.05});
+    for (int frame = 0; frame < 10'000 && !bank.settled(); ++frame) {
+        files.update();
+        bank.update();
+    }
+    REQUIRE(bank.settled());
+    const usize before = testing::allocation_count();
+    for (int frame = 0; frame < 100; ++frame) {
+        files.update();
+        bank.update();
+    }
+    CHECK(testing::allocation_count() == before);
+}
+
+TEST_CASE("sound files: a file of another length than the catalog's is refused undecoded") {
+    // A real OGG of 1 323 000 frames that the catalog says has 441 000: the
+    // bank refuses it from its headers, before taking its samples' memory
+    // (a bogus length could ask for a gigabyte).
+    const auto root = std::filesystem::temp_directory_path() / "g2t-sound-length-test";
+    std::filesystem::create_directories(root / "sounds");
+    std::filesystem::copy_file(assets_root() + "sounds/music-race.ogg", root / "sounds/long.ogg",
+                               std::filesystem::copy_options::overwrite_existing);
+    std::ofstream(root / "sounds.json")
+        << R"({"version": 1, "sampleRate": 44100, "coinSteps": [], "sounds": [
+            {"id": "music.long", "file": "sounds/long.ogg", "kind": "music", "volume": 1,
+             "channels": 2, "frames": 441000, "essential": false}]})";
+    platform::FileLoader files{root.string()};
+    Mixer                mixer;
+    SoundBank            bank(files, mixer);
+    for (int frame = 0; frame < 1'000 && !bank.settled(); ++frame) {
+        files.update();
+        bank.update();
+    }
+    REQUIRE(bank.settled());
+    const SoundId sound = bank.find(asset_id("music.long"));
+    CHECK(bank.state(sound) == SoundState::Failed);
+    CHECK_FALSE(mixer.has_clip(sound));
+    std::filesystem::remove_all(root);
 }
 
 TEST_CASE("sound files: a broken file is refused with its name") {

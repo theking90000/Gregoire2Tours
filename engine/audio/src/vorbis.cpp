@@ -69,7 +69,9 @@ std::expected<VorbisDecoder, std::string> VorbisDecoder::open(std::vector<std::b
     stb_vorbis_seek_start(state->vorbis);
     state->clip.channels = static_cast<u32>(info.channels);
     state->clip.frames   = frames;
-    state->clip.samples.resize(static_cast<usize>(frames) * state->clip.channels);
+    // The samples' memory waits for the first decode(): a caller that
+    // expected another length (SoundBank checks the catalog's) refuses the
+    // file before a bogus length can take up to a gigabyte.
     return VorbisDecoder(std::move(state));
 }
 
@@ -96,7 +98,10 @@ std::expected<bool, std::string> VorbisDecoder::decode(u32 max_frames) {
         return true;
     }
     const u32 channels = s.clip.channels;
-    const u32 wanted   = std::min(max_frames, s.clip.frames - s.decoded);
+    if (s.clip.samples.empty()) {
+        s.clip.samples.resize(static_cast<usize>(s.clip.frames) * channels); // once
+    }
+    const u32 wanted = std::min(max_frames, s.clip.frames - s.decoded);
     if (wanted > 0) {
         const int got = stb_vorbis_get_samples_short_interleaved(
             s.vorbis, static_cast<int>(channels),
