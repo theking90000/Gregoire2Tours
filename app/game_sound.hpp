@@ -64,7 +64,7 @@ struct GameSoundSettings {
     f32 pitch_spread = 0.03f; // each effect's pitch, ± at random (decision 7)
     f32 pan_width    = 0.6f;  // a sound one lane away leans this far (decision 5)
     // The music bus's level: < 0 for the music's planned volume in the
-    // catalog (MUSIC_VOLUME of tools/audio/sounds.mjs, 0.8: decision 36);
+    // catalog (MUSIC_VOLUME of tools/audio/sounds.mjs, 0.65: decision 36);
     // `--music=` / `?music=` try another.
     f32 music = -1.0f;
     // The music's level (× the bus), paused and while the crash plays out

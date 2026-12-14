@@ -29,13 +29,14 @@ const whoosh = ({ from, to, attack = 0.07, decay = 0.2, gain = 1, delay = 0, q =
 export const BEAT_FRAMES = 18_375;
 export const BAR_FRAMES = 4 * BEAT_FRAMES;
 /**
- * The music bus's level, the same for every track: 0.8 (-1.9 dB; 0.5 until
- * the user found the music too quiet, 2026-12-14). Measured at that gain
+ * The music bus's level, the same for every track: 0.65 (-3.7 dB). 0.5 until
+ * the user found the music too quiet, then 0.8, a little too loud for the user
+ * (2026-12-14). Measured at 0.8
  * (C17 decision 36): the race about -13 dBFS of stereo power (the menus'
  * -15.7), its peaks at -2.8 dBFS, under the limiter's -1 dBFS.
  * `--music=` / `?music=` try another without a rebuild.
  */
-export const MUSIC_VOLUME = 0.8;
+export const MUSIC_VOLUME = 0.65;
 /** Where the user's music sources live (C17 decision 15), in the repository. */
 export const MUSIC_SOURCES = "assets-src/audio";
 

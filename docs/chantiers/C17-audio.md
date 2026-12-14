@@ -255,7 +255,7 @@ Choix faits pendant T5 (2026-12-14), **à confirmer par l'utilisateur** à l'éc
 
 Corrections après l'écoute de l'utilisateur (pause après T6, 2026-12-14) :
 
-36. **Musique plus forte : bus Musique à 0,8 au lieu de 0,5** (+4,1 dB ; volume prévu
+36. **Musique plus forte : bus Musique à 0,8 au lieu de 0,5**, puis **0,65** (-3,7 dB) : à 0,8 l'utilisateur la trouve un peu trop forte (2026-12-14) (+4,1 dB ; volume prévu
     des musiques, `MUSIC_VOLUME` de `tools/audio/sounds.mjs`, repris dans
     `assets/sounds.json`). Mesures (puissance stéréo moyenne, fenêtre de 400 ms pour
     les crêtes de niveau perçu, fichiers décodés) : à 0,5, la course était à -17,0 dBFS
@@ -723,3 +723,5 @@ et événements), un pour T4 à T7 (branchement, musique, réglages), un neuf po
   pour mieux distinguer les prises successives. La gamme de huit notes, les volumes,
   les musiques et la boucle du moteur restent inchangés. Deux générations ciblées
   donnent les mêmes OGG et le même catalogue. L'écoute en jeu reste à faire.
+- 2026-12-14 — Réécoute de l'utilisateur : musique « un peu moins forte ». Bus Musique
+  0,8 → 0,65 (-1,8 dB), par le chef de projet (décision 36).
