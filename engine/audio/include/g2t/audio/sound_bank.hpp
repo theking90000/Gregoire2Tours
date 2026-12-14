@@ -29,14 +29,23 @@ struct SoundBankSettings {
     // Decoding time per update(): a music takes several frames, never a
     // stall (stb_vorbis decodes about 1 s of stereo per few ms on a phone).
     Seconds decode_budget = 0.002;
+    // Sounds loaded before all others, in this order (C17: the menus' music,
+    // heard on the title screen), and the decoding time per update() until
+    // they are all in: a few frames of a quiet screen rather than a
+    // silent title.
+    // NOLINTNEXTLINE(readability-redundant-member-init): lets designated initializers leave it out
+    std::vector<AssetId> first{};
+    Seconds              first_budget = 0.006;
     // Sounds the game does not use (C17: the plane's engine, unless asked
     // for): never downloaded nor decoded.
     // NOLINTNEXTLINE(readability-redundant-member-init): lets designated initializers leave it out
     std::vector<AssetId> skip{};
 };
 
-// Loads the game's sounds (C17 decision 9): the catalog, then the essential
-// sounds (effects), then the others (music) in the catalog's order. Each
+// Loads the game's sounds (C17 decision 9): the catalog, then the sounds
+// asked for first, the essential sounds (effects), then the others (music)
+// in the catalog's order; downloads arriving out of order are decoded in
+// that order. Each
 // file is decoded a slice at a time within a time budget per frame and
 // handed to the mixer once whole. A missing or broken sound is logged and
 // stays silent: sound never stops the game.
@@ -83,8 +92,10 @@ private:
     std::optional<SoundCatalog>          catalog_;
     bool                                 catalog_failed_ = false;
     std::vector<SoundState>              states_;
-    std::vector<u16>                     order_; // essentials first
-    usize                                next_ = 0;
+    std::vector<u16>                     order_;      // first, essentials, others
+    std::vector<u16>                     rank_;       // each sound's place in order_
+    usize                                firsts_ = 0; // how many of order_ were asked first
+    usize                                next_   = 0;
     std::vector<Download>                downloads_;
     std::vector<Arrived>                 arrived_; // in arrival order
     std::optional<VorbisDecoder>         decoder_;

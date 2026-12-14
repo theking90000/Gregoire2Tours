@@ -240,11 +240,13 @@ Choix faits pendant T5 (2026-12-14), **à confirmer par l'utilisateur** à l'éc
     les menus sur une mesure, j vers 0, et le bus baisse à 35 % le temps du crash pour
     laisser passer l'explosion, puis remonte en 1 s sur l'écran de fin. « Rejouer »
     refait le fondu vers la course, depuis la position de l'horloge.
-34. **Arrivée de la musique** : les trois pistes sont posées une seule fois, quand les
-    trois sont chargées (après les effets), l'horloge remise à 0 juste avant (départ
-    musical commun, la musique commence à son début) et le bus monté en 20 ms ;
-    avant, rien ne joue (le bus Musique est à 0 dès la création de `GameSound`). Une
-    musique en échec : pas de musique du tout, les effets restent.
+34. **Arrivée de la musique** (revue par la décision 37) : la piste des menus est posée
+    dès qu'elle est décodée, l'horloge remise à 0 juste avant (la musique commence à
+    son début) et le bus monté en 20 ms (contre un clic, sans retard) ; la course et la
+    poursuite se posent ensuite, dès qu'elles sont là, sur la même horloge (lues à
+    n mod leur longueur : en phase). Avant, rien ne joue (le bus Musique est à 0 dès la
+    création de `GameSound`). Menus en échec : pas de musique du tout, les effets
+    restent ; course ou poursuite en échec : la musique des menus continue, sans couche.
 35. **Onglet caché, perte de focus** : sur le web, la sortie suspend tout ensemble
     (pistes, effets, horloge ; `Output::pump` ne mélange plus) ; en natif, la perte de
     focus met le jeu en pause, donc la musique baisse (décision 32). L'interrupteur
@@ -267,6 +269,24 @@ Corrections après l'écoute de l'utilisateur (pause après T6, 2026-12-14) :
     inchangés. Pause : 30 % au lieu de 20 % (-10,5 dB : la course à -23,5, encore
     entendue) ; crash : 35 %. Pour comparer : `just dev --music=0.5` (l'ancien
     niveau), `--music=1` ; `?music=` sur le web.
+
+37. **La musique des menus tout de suite** (l'utilisateur : « elle ne démarre pas tout
+    de suite sur le titre »). Cause mesurée : `start_music` attendait les **trois**
+    pistes, chargées **après** les 16 effets, à 2 ms de décodage par image (décodage
+    stb_vorbis mesuré : menus 31 ms, course 21 ms, poursuite 6 ms en `native-release` ;
+    106, 106 et 35 ms en `native-debug` avec ASan) : en `native-debug`, la musique
+    partait à la **122ᵉ image** (≈ 2 s à 60 i/s) ; en release, ≈ 35 images (≈ 0,6 s).
+    Maintenant : `SoundBankSettings::first = {music.menu}` la télécharge et la décode
+    **avant tout le reste**, à 6 ms par image (`first_budget`) tant qu'elle n'est pas là
+    (l'écran titre, calme) ; elle part seule, la course et la poursuite se joignent
+    ensuite en phase. Mesuré en `native-debug` : **18ᵉ image** (≈ 0,3 s ; tout est là
+    à la 92ᵉ au lieu de la 122ᵉ) ; en release, ≈ 6 images (≈ 0,1 s). Sur le web, le
+    mélangeur attend le premier geste (le navigateur l'impose) : la piste des menus est
+    décodée pendant ce temps, la musique part donc avec le premier son, sans attente en
+    plus (fondu de 20 ms). **Course pas encore là au lancement d'une partie** : x reste
+    à 0 (la musique des menus continue, pas de silence, pas de reprise au début) ; dès
+    que la course arrive, le fondu croisé habituel d'une mesure part ; de même j reste à
+    0 tant que la poursuite manque. Testé.
 
 ## Interfaces
 
@@ -386,7 +406,9 @@ parties : **chargement** (catalogue, décodage), **mélange** (temps réel), **s
   tranches de 4 096 trames dans le budget (`VorbisDecoder`), vérifie canaux et longueur
   exacte contre le catalogue, puis `mixer.set_clip`. `state(SoundId)` (`Absent`,
   `Loading`, `Ready`, `Failed`, `Skipped` : jamais chargé, `SoundBankSettings::skip`),
-  `essentials_settled()`, `settled()`. Un son en échec est
+  `essentials_settled()`, `settled()` ; `SoundBankSettings::first` (sons chargés avant
+  tous les autres, décodés à `first_budget` = 6 ms par image jusqu'à leur arrivée).
+  Un son en échec est
   journalisé et reste muet.
 - **App** (`app/main.cpp`) : `start_audio()` à l'init (sortie, mélangeur, banque ; option
   `--mute`, `?mute` sur le web, `--engine=`, `--audio-buffer=` ; sans `--engine=`, la banque saute `loop.engine`), `play_sound(interval)`
@@ -477,8 +499,8 @@ parties : **chargement** (catalogue, décodage), **mélange** (temps réel), **s
 ### Musique (T5)
 
 - **`app::GameSound`** pose les pistes (`kMenuTrack` = `music.menu`, `kRaceTrack` =
-  `music.race`, `kChaseTrack` = `music.jet-chase`) une seule fois quand elles sont
-  chargées, avec la loi **`app::music_law`** (celle de la spécification ; contrôles
+  `music.race`, `kChaseTrack` = `music.jet-chase`) une seule fois chacune, dès qu'elle
+  est chargée (les menus démarrent l'horloge, les autres s'y joignent ; décision 37), avec la loi **`app::music_law`** (celle de la spécification ; contrôles
   `kRaceControl` = x, `kChaseControl` = j), puis, à chaque `update`, ne fait que
   demander les cibles de x (`kRaceRamp` = 73 500 trames) et de j (`kChaseRamp` =
   36 750 trames) et le niveau du bus Musique (volume prévu des musiques, 0,8 ×
@@ -685,3 +707,15 @@ et événements), un pour T4 à T7 (branchement, musique, réglages), un neuf po
   écouter sur téléphone (`?audio_buffer=2048` sinon) ; pendant le premier geste
   attendu par le navigateur, le mélangeur ne tourne pas : les ordres (rampes) restent
   en attente et partent avec le son.
+- 2026-12-14 — **Retours d'écoute de l'utilisateur** (sous-agent, avant T7). **Moteur
+  retiré** (décision 27 : 0 par défaut, `loop.engine` plus chargé, fichier gardé,
+  `--engine=0.1` pour un essai). **Musique plus forte** (décision 36) : bus Musique de
+  0,5 à 0,8, soit de -6,0 à -1,9 dB (+4,1 dB) ; course à -13 dBFS, au niveau des
+  effets les plus forts, crêtes à -2,8 dBFS sans travail du limiteur sur la musique
+  seule (testé sur les vrais fichiers) ; pause à 30 % ; `--music=` / `?music=` pour
+  comparer. **Musique des menus tout de suite** (décision 37) : chargée et décodée
+  avant tout le reste, elle part seule ; 18ᵉ image au lieu de la 122ᵉ en
+  `native-debug`. Vérifié : `just test`, `just lint-changed`, `just check web`.
+  **Non vérifié** : l'écoute. **Piège** : un `SoundBank` télécharge en parallèle ;
+  les fichiers sont décodés dans l'ordre de chargement voulu, pas dans leur ordre
+  d'arrivée.

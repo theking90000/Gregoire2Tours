@@ -66,6 +66,13 @@ void load(audio::Mixer& mixer, bool music = true) {
     }
 }
 
+// Gives the mixer one music track (the bank decodes them one at a time).
+void load_music(audio::Mixer& mixer, std::string_view name) {
+    const audio::SoundId id = catalog().find(asset_id(name));
+    REQUIRE(id.is_valid());
+    mixer.set_clip(id, silent_clip(2, kMusicFrames));
+}
+
 void mix(audio::Mixer& mixer, u32 frames) {
     std::vector<f32> out(2 * static_cast<usize>(frames));
     mixer.mix(out);
@@ -196,7 +203,7 @@ TEST_CASE("game sound: without a catalog, nothing happens") {
     CHECK_FALSE(sound.music_started());
 }
 
-TEST_CASE("game sound: the music is put on once, when all three tracks are in") {
+TEST_CASE("game sound: the menus' music starts alone, as soon as it is in") {
     Rig rig{false};
     rig.sound.update(title());
     mix(rig.mixer, 1'000);
@@ -204,27 +211,76 @@ TEST_CASE("game sound: the music is put on once, when all three tracks are in") 
     CHECK(rig.mixer.bus_gain(audio::Bus::Music) == 0.0f);
     CHECK(rig.mixer.music_frame() == 1'000); // the clock runs, silent
 
-    load(rig.mixer);
+    // The menus' track alone (decoded first, decision 37): no waiting for
+    // the race's and the chase's.
+    load_music(rig.mixer, "music.menu");
     rig.sound.update(title());
     REQUIRE(rig.sound.music_started());
-    // From their common start, at the menus' music.
+    // From its start, at the menus' music.
     CHECK(rig.mixer.music_frame() == 0);
     mix(rig.mixer, audio::kLawBlock);
     CHECK(rig.mixer.music_track_gain(app::kMenuTrack) == doctest::Approx(1.0f));
     CHECK(rig.mixer.music_track_gain(app::kRaceTrack) == doctest::Approx(0.0f));
-    // It fades in, to the music's planned volume.
-    mix(rig.mixer, 2'000);
-    rig.sound.update(title());
+    // A fade in of 20 ms, against a click, no longer: at the music's planned
+    // volume after 882 frames.
     const f32 level = catalog().entry(catalog().find(asset_id("music.race"))).volume;
+    CHECK(rig.mixer.bus_gain(audio::Bus::Music) > 0.0f);
+    CHECK(rig.mixer.bus_gain(audio::Bus::Music) < level);
+    mix(rig.mixer, 882);
+    rig.sound.update(title());
     CHECK(rig.mixer.bus_gain(audio::Bus::Music) == doctest::Approx(level));
 
-    // Never put on again: the clock is never reset.
+    // The others join on the same clock, never put it back to its start.
+    load_music(rig.mixer, "music.race");
+    load_music(rig.mixer, "music.jet-chase");
     for (int i = 0; i < 10; ++i) {
         const u64 before = rig.mixer.music_frame();
         rig.sound.update(i % 2 == 0 ? racing() : title());
         mix(rig.mixer, 500);
         CHECK(rig.mixer.music_frame() == before + 500);
     }
+}
+
+TEST_CASE(
+    "game sound: a game started before the race's music keeps the menus' one, then crossfades") {
+    Rig rig{false};
+    load_music(rig.mixer, "music.menu");
+    rig.sound.update(title());
+    REQUIRE(rig.sound.music_started());
+    mix(rig.mixer, 10'000);
+
+    // The game starts, its music not decoded yet: the menus' music goes on
+    // (no silence), with the jets too (no chase layer without its track).
+    for (int i = 0; i < 20; ++i) {
+        rig.sound.update(racing(true));
+        mix(rig.mixer, 1'000);
+        CHECK(rig.x() == 0.0f);
+        CHECK(rig.j() == 0.0f);
+        CHECK(rig.mixer.music_track_gain(app::kMenuTrack) == doctest::Approx(1.0f));
+    }
+    CHECK(rig.mixer.bus_gain(audio::Bus::Music) > 0.0f);
+
+    // It arrives: it joins in phase (the clock is not reset) and the usual
+    // crossfade of one bar begins; the chase's, still missing, waits.
+    const u64 clock = rig.mixer.music_frame();
+    load_music(rig.mixer, "music.race");
+    rig.sound.update(racing(true));
+    mix(rig.mixer, app::kBarFrames / 2);
+    CHECK(rig.mixer.music_frame() == clock + app::kBarFrames / 2);
+    CHECK(rig.x() > 0.4f);
+    CHECK(rig.x() < 0.6f);
+    CHECK(rig.j() == 0.0f);
+    rig.sound.update(racing(true));
+    mix(rig.mixer, app::kBarFrames / 2);
+    rig.sound.update(racing(true));
+    CHECK(rig.x() == doctest::Approx(1.0f));
+
+    // Then the chase's: the layer comes in over two beats.
+    load_music(rig.mixer, "music.jet-chase");
+    rig.sound.update(racing(true));
+    mix(rig.mixer, 2 * app::kBeatFrames);
+    rig.sound.update(racing(true));
+    CHECK(rig.j() == doctest::Approx(1.0f));
 }
 
 TEST_CASE("game sound: menu to race over one bar, from the value of the instant") {

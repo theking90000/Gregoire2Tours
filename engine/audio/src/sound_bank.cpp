@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <chrono>
 #include <format>
+#include <span>
 #include <string>
 
 namespace g2t::audio {
@@ -66,12 +67,26 @@ void SoundBank::receive_catalog(platform::FileRequest request) {
             states_[i] = SoundState::Skipped;
         }
     }
+    for (const AssetId id : settings_.first) {
+        const SoundId sound = catalog_->find(id);
+        if (sound.is_valid() && states_[sound.index] != SoundState::Skipped &&
+            !std::ranges::contains(order_, sound.index)) {
+            order_.push_back(sound.index);
+        }
+    }
+    firsts_ = order_.size();
     for (const bool essential : {true, false}) {
         for (usize i = 0; i < entries.size(); ++i) {
-            if (entries[i].essential == essential && states_[i] != SoundState::Skipped) {
-                order_.push_back(static_cast<u16>(i));
+            const auto sound = static_cast<u16>(i);
+            if (entries[i].essential == essential && states_[i] != SoundState::Skipped &&
+                !std::ranges::contains(std::span(order_).first(firsts_), sound)) {
+                order_.push_back(sound);
             }
         }
+    }
+    rank_.assign(entries.size(), 0);
+    for (usize i = 0; i < order_.size(); ++i) {
+        rank_[order_[i]] = static_cast<u16>(i);
     }
     downloads_.reserve(settings_.max_downloads);
     arrived_.reserve(entries.size());
@@ -107,8 +122,11 @@ void SoundBank::collect(const SoundCatalog& catalog) {
 
 bool SoundBank::open_next(const SoundCatalog& catalog) {
     while (!arrived_.empty()) {
-        Arrived file = std::move(arrived_.front());
-        arrived_.erase(arrived_.begin());
+        // The earliest in the loading order first, whatever came in first.
+        const auto earliest = std::ranges::min_element(
+            arrived_, {}, [this](const Arrived& file) { return rank_[file.sound]; });
+        Arrived file = std::move(*earliest);
+        arrived_.erase(earliest);
         const SoundEntry& entry  = catalog.entries()[file.sound];
         auto              opened = VorbisDecoder::open(std::move(file.bytes), entry.file);
         if (!opened) {
@@ -127,8 +145,13 @@ bool SoundBank::open_next(const SoundCatalog& catalog) {
 }
 
 void SoundBank::decode(const SoundCatalog& catalog) {
-    using Clock         = std::chrono::steady_clock;
-    const auto deadline = Clock::now() + std::chrono::duration<f64>(settings_.decode_budget);
+    using Clock = std::chrono::steady_clock;
+    const bool firsts_pending =
+        std::ranges::any_of(std::span(order_).first(firsts_), [this](u16 sound) {
+            return states_[sound] != SoundState::Ready && states_[sound] != SoundState::Failed;
+        });
+    const Seconds budget   = firsts_pending ? settings_.first_budget : settings_.decode_budget;
+    const auto    deadline = Clock::now() + std::chrono::duration<f64>(budget);
     for (;;) {
         if (!decoder_ && !open_next(catalog)) {
             return;

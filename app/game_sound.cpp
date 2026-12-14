@@ -270,39 +270,51 @@ void GameSound::update_engine(const SoundScene& scene) noexcept {
     }
 }
 
-void GameSound::start_music(const SoundScene& scene) noexcept {
-    const std::array<Cue, kGameMusicTracks> cues{Cue::MusicMenu, Cue::MusicRace, Cue::MusicChase};
-    for (const Cue cue : cues) {
-        if (!sound(cue).id.is_valid() || !mixer_->has_clip(sound(cue).id)) {
-            return; // not all there yet (a failed one: no music)
-        }
+bool GameSound::loaded(Cue cue) const noexcept {
+    return sound(cue).id.is_valid() && mixer_->has_clip(sound(cue).id);
+}
+
+void GameSound::start_music() noexcept {
+    // The menus' music first, as soon as it is decoded (it loads before the
+    // others): from its start, the clock with it (the spec's common start).
+    if (!loaded(Cue::MusicMenu)) {
+        return; // not yet (failed: no music)
     }
-    // All three from their common start (the spec: one musical start), on
-    // the controls of this instant, then never put on again.
     mixer_->reset_music_clock();
     mixer_->set_music_law(&music_law);
     mixer_->set_music_track(kMenuTrack, sound(Cue::MusicMenu).id);
-    mixer_->set_music_track(kRaceTrack, sound(Cue::MusicRace).id);
-    mixer_->set_music_track(kChaseTrack, sound(Cue::MusicChase).id);
-    const bool race = racing(scene);
-    mixer_->set_music_control(kRaceControl, race ? 1.0f : 0.0f, 0.0);
-    mixer_->set_music_control(kChaseControl, race && scene.jets ? 1.0f : 0.0f, 0.0);
+    mixer_->set_music_control(kRaceControl, 0.0f, 0.0);
+    mixer_->set_music_control(kChaseControl, 0.0f, 0.0);
     music_started_ = true;
 }
 
 void GameSound::update_music(const SoundScene& scene) noexcept {
     if (!music_started_) {
-        start_music(scene);
+        start_music();
         if (!music_started_) {
             return;
         }
     }
+    // The race and the chase join when decoded, on the common clock (read at
+    // n mod their length: in phase, never from their start). They join
+    // silent: x (j) never leaves 0 before the race's (the chase's) track is
+    // on, so a game started before the race's music is in keeps the menus'
+    // music, then crossfades over a bar once it arrives.
+    if (!race_on_ && loaded(Cue::MusicRace)) {
+        mixer_->set_music_track(kRaceTrack, sound(Cue::MusicRace).id);
+        race_on_ = true;
+    }
+    if (!chase_on_ && loaded(Cue::MusicChase)) {
+        mixer_->set_music_track(kChaseTrack, sound(Cue::MusicChase).id);
+        chase_on_ = true;
+    }
     // x: menus or race, over a bar; j: the jets, over two beats, back to 0
     // out of the race. Asked every frame: the same target never restarts a
     // ramp (audio::Ramp).
-    const bool race = racing(scene);
+    const bool race = racing(scene) && race_on_;
     mixer_->set_music_control(kRaceControl, race ? 1.0f : 0.0f, kRaceRamp);
-    mixer_->set_music_control(kChaseControl, race && scene.jets ? 1.0f : 0.0f, kChaseRamp);
+    mixer_->set_music_control(kChaseControl, race && chase_on_ && scene.jets ? 1.0f : 0.0f,
+                              kChaseRamp);
 
     // The bus: down in the pause and during the crash, back up through the
     // countdown; off with the switch.

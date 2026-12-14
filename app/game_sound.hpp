@@ -110,8 +110,9 @@ struct SoundScene {
 // - The engine (off by default): a quiet loop whose pitch follows the
 //   speed, heard in flight only (`GameSoundSettings::engine`).
 // - Menus: a click for each action, the countdown's 3, 2, 1 and « Go ! ».
-// - Music: the three tracks are put on once, when all are loaded; from then
-//   on only x and j move (ramps in the audio domain, from the value of the
+// - Music: the menus' track starts the clock as soon as it is decoded, the
+//   race's and the chase's join on that clock when they are; from then on
+//   only x and j move (ramps in the audio domain, from the value of the
 //   instant, never restarted for the same target), and the music bus's
 //   level (paused, crashing, switched off). Nothing ever restarts a track.
 //
@@ -173,13 +174,14 @@ private:
     [[nodiscard]] const Sound& sound(Cue cue) const noexcept {
         return sounds_[static_cast<usize>(cue)];
     }
-    void              play(Cue cue, f32 pitch, f32 pan = 0.0f) noexcept;
-    void              play_event(const rules::Event& event, f32 plane_x) noexcept;
-    [[nodiscard]] f32 varied() noexcept; // a pitch around 1
-    void              start_music(const SoundScene& scene) noexcept;
-    void              update_music(const SoundScene& scene) noexcept;
-    void              update_engine(const SoundScene& scene) noexcept;
-    void              update_countdown(const SoundScene& scene) noexcept;
+    void               play(Cue cue, f32 pitch, f32 pan = 0.0f) noexcept;
+    void               play_event(const rules::Event& event, f32 plane_x) noexcept;
+    [[nodiscard]] f32  varied() noexcept;              // a pitch around 1
+    [[nodiscard]] bool loaded(Cue cue) const noexcept; // its clip is in the mixer
+    void               start_music() noexcept;
+    void               update_music(const SoundScene& scene) noexcept;
+    void               update_engine(const SoundScene& scene) noexcept;
+    void               update_countdown(const SoundScene& scene) noexcept;
 
     audio::Mixer*                  mixer_; // never null
     GameSoundSettings              settings_;
@@ -189,6 +191,8 @@ private:
     usize                          coin_step_count_ = 0;
     bool                           attached_        = false;
     bool                           music_started_   = false;
+    bool                           race_on_         = false; // the race's track is put on
+    bool                           chase_on_        = false; // the chase's
     bool                           music_on_        = true;
     bool                           effects_on_      = true;
     f32                            music_level_     = 1.0f; // the music's planned volume

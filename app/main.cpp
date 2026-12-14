@@ -1430,7 +1430,9 @@ private:
         } else if (audio_output_.open({.buffer_frames = options_.audio_buffer})) {
             audio::Mixer& mixer =
                 mixer_.emplace(audio::MixerConfig{.output_rate = audio_output_.sample_rate()});
-            audio::SoundBankSettings bank;
+            // The menus' music first: heard on the title, as soon as can be
+            // (C17 decision 37).
+            audio::SoundBankSettings bank{.first = {asset_id("music.menu")}};
             if (options_.engine <= 0.0f) {
                 bank.skip.push_back(asset_id("loop.engine")); // removed (C17 decision 27)
             } else {

@@ -68,6 +68,27 @@ TEST_CASE("sound files: a skipped sound is never loaded, and counts as settled")
     CHECK(bank.state(bank.find(asset_id("sfx.coin"))) == SoundState::Ready);
 }
 
+TEST_CASE("sound files: a sound asked first is decoded before all others") {
+    platform::FileLoader files{assets_root()};
+    Mixer                mixer;
+    SoundBank            bank(files, mixer, {.first = {asset_id("music.menu")}});
+    for (int frame = 0; frame < 10'000 && !bank.settled(); ++frame) {
+        files.update();
+        bank.update();
+        const SoundCatalog* catalog = bank.catalog();
+        if (catalog == nullptr ||
+            bank.state(bank.find(asset_id("music.menu"))) == SoundState::Ready) {
+            continue;
+        }
+        // Until the menus' music is in, nothing else is.
+        for (usize i = 0; i < catalog->entries().size(); ++i) {
+            CAPTURE(catalog->entries()[i].name);
+            CHECK(bank.state({static_cast<u16>(i)}) != SoundState::Ready);
+        }
+    }
+    CHECK(bank.settled());
+}
+
 TEST_CASE("sound files: a missing catalog leaves the game silent, without failing") {
     platform::FileLoader files{std::string(G2T_TEST_DATA_DIR)};
     Mixer                mixer;
