@@ -26,18 +26,32 @@ void GameProgress::prepare(world::World& world) const noexcept {
 void GameProgress::step(const rules::Game& game) {
     const std::optional<progress::FinishedGame> finished =
         progress::finished(game.previous(), game.state());
-    if (!finished) {
-        return;
+    if (finished && left_game_ != game.previous().game) {
+        count(*finished, game.previous().game);
     }
+}
+
+void GameProgress::close(const rules::Game& game) {
+    const u32 index = game.state().game;
+    if (left_game_ == index) {
+        return; // left already
+    }
+    if (const std::optional<progress::FinishedGame> left = progress::left(game.state())) {
+        count(*left, index);
+        left_game_ = index;
+    }
+}
+
+void GameProgress::count(const progress::FinishedGame& finished, u32 game) {
     const progress::Outcome outcome =
-        progress::record(saves_->change_profile(), saves_->device(), *finished);
+        progress::record(saves_->change_profile(), saves_->device(), finished);
     last_                             = outcome;
     const progress::Standing standing = progress::standing(saves_->profile());
     log::info("progress: game {} {}: score {}{} (record {}), {} m, {} coins (balance {}), "
               "{} games",
-              game.previous().game + 1, finished->abandoned ? "abandoned" : "over", outcome.score,
-              outcome.new_best ? ", a new record" : "", standing.best_score, finished->distance,
-              finished->coins, standing.coins, standing.games);
+              game + 1, finished.abandoned ? "abandoned" : "over", outcome.score,
+              outcome.new_best ? ", a new record" : "", standing.best_score, finished.distance,
+              finished.coins, standing.coins, standing.games);
 }
 
 progress::Standing GameProgress::standing() const noexcept {

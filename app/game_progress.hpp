@@ -40,6 +40,13 @@ public:
     // recorded in the profile (allocates then, never otherwise).
     void step(const rules::Game& game);
 
+    // The player leaves the game (platform::Lifecycle::Closing: the tab or
+    // the app closed): the game under way, if it has taken off, counts as
+    // abandoned (C14, option B), once; flush the save right after. Should
+    // the game go on after all (a page back from the browser's cache), its
+    // later end is not counted again.
+    void close(const rules::Game& game);
+
     // The last finished game's outcome, if any since the start: its score
     // against the record (T4).
     [[nodiscard]] const std::optional<progress::Outcome>& last() const noexcept { return last_; }
@@ -47,8 +54,11 @@ public:
     [[nodiscard]] progress::Standing standing() const noexcept;
 
 private:
+    void count(const progress::FinishedGame& finished, u32 game);
+
     save::Saves*                     saves_;
     std::optional<progress::Outcome> last_;
+    std::optional<u32>               left_game_; // counted when the player left (close())
 };
 
 } // namespace g2t::app

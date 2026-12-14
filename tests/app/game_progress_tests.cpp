@@ -186,3 +186,69 @@ TEST_CASE("a profile from a newer game is never written over, the games still co
     saves.flush();
     CHECK(stored(*storage, save::Saves::kProfile) == newer);
 }
+
+TEST_CASE("leaving the game in flight counts it once; on the runway or in the background, not") {
+    const std::unique_ptr<platform::Storage> storage = platform::make_memory_storage();
+    save::Saves                              saves(*storage, 42, fixed_clock);
+    saves.load();
+    GameProgress progress(saves);
+    rules::Game  game(3, kSteady, sim::Environment{}, sim::CollisionSettings{}, without_takeoff());
+
+    // On the runway: nothing flown, nothing counted.
+    progress.close(game);
+    CHECK_FALSE(progress.last());
+    CHECK_FALSE(saves.pending());
+
+    // In flight: abandoned, written at once; again (the signal twice), not.
+    command(game, sim::Command::Action);
+    play(game, progress, 300);
+    progress.close(game);
+    REQUIRE(progress.last());
+    CHECK(progress.standing().games == 1);
+    CHECK(saves.profile().total(keys::kCrashes) == 0);
+    CHECK(saves.profile().total(keys::kDistance) > 900);
+    saves.flush();
+    CHECK(stored(*storage, save::Saves::kProfile).find("\"games\"") != std::string::npos);
+    progress.close(game);
+    CHECK(progress.standing().games == 1);
+
+    // Back after all (the browser's cache): the same game flies on, its crash
+    // is not counted again, nor allocates a frame that has nothing to count.
+    play(game, progress, 60);
+    const usize allocations = testing::allocation_count();
+    play(game, progress, 60);
+    progress.keep_switches(progress.switches());
+    CHECK(testing::allocation_count() == allocations);
+    game.crash_now();
+    play(game, progress, 200);
+    CHECK(progress.standing().games == 1);
+
+    // The next game counts as usual.
+    command(game, sim::Command::Action);
+    play(game, progress, 1);
+    command(game, sim::Command::Action);
+    play(game, progress, 120);
+    game.crash_now();
+    play(game, progress, 1);
+    CHECK(progress.standing().games == 2);
+}
+
+TEST_CASE("going to the background and back counts nothing: the game flies on") {
+    const std::unique_ptr<platform::Storage> storage = platform::make_memory_storage();
+    save::Saves                              saves(*storage, 42, fixed_clock);
+    saves.load();
+    GameProgress progress(saves);
+    rules::Game  game(3, kSteady, sim::Environment{}, sim::CollisionSettings{}, without_takeoff());
+    command(game, sim::Command::Action);
+    play(game, progress, 120);
+    // Hidden: the app pauses (a focus loss) and flushes; nothing to count.
+    command(game, sim::Command::Pause);
+    play(game, progress, 30);
+    saves.flush();
+    CHECK_FALSE(progress.last());
+    command(game, sim::Command::Resume);
+    play(game, progress, 120);
+    game.crash_now();
+    play(game, progress, 1);
+    CHECK(progress.standing().games == 1); // the crash, once
+}

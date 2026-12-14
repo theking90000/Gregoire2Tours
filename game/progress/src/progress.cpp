@@ -64,6 +64,14 @@ std::optional<FinishedGame> finished(const rules::GameState& before,
     return std::nullopt;
 }
 
+std::optional<FinishedGame> left(const rules::GameState& state) noexcept {
+    const bool flies = state.phase == rules::Phase::Flying || state.phase == rules::Phase::Crashing;
+    if (flies && state.ending == rules::Ending::None) {
+        return game_of(state, true);
+    }
+    return std::nullopt;
+}
+
 Outcome record(save::Profile& profile, std::string_view device, const FinishedGame& game) {
     const Outcome outcome{
         .score         = game.score,

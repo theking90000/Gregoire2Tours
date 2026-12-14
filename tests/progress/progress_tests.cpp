@@ -320,3 +320,21 @@ TEST_CASE("the types a game met are known to the next games (decision 5)") {
     CHECK(game.state().met == 0);
     CHECK(world.known_types() == (crane | met));
 }
+
+TEST_CASE("leaving the game counts the game under way, once it has taken off") {
+    const FinishedGame game = found(progress::left(with(flying(), 640.0, 64.0, 5)));
+    CHECK(game.abandoned);
+    CHECK(game.distance == 640);
+    CHECK(game.coins == 5);
+
+    rules::GameState taking_off = flying();
+    taking_off.phase            = Phase::TakingOff;
+    CHECK_FALSE(progress::left(taking_off));
+    CHECK_FALSE(progress::left(rules::GameState{})); // on the runway
+    rules::GameState ended = flying();
+    ended.phase            = Phase::Crashing;
+    ended.ending           = Ending::Crash; // counted at the crash
+    CHECK_FALSE(progress::left(ended));
+    ended.phase = Phase::Over;
+    CHECK_FALSE(progress::left(ended));
+}

@@ -79,7 +79,7 @@ Validées par l'utilisateur le 2026-12-14, telles que recommandées.
     `--save=memory` ou `--save-dir=` de C30 suffisent pour essayer « comme un
     nouveau joueur ».
 
-### Précisions de mise en œuvre (T1, T2, à confirmer par l'utilisateur)
+### Précisions de mise en œuvre (T1, T2, validées par l'utilisateur le 2026-12-14)
 
 - **Quand une partie est comptée** : au pas où elle se termine (début du crash ou de
   la capture par les jets), pas à l'écran de fin : quitter pendant l'animation du
@@ -102,6 +102,18 @@ Validées par l'utilisateur le 2026-12-14, telles que recommandées.
 - **Record « nouveau »** : strictement plus que l'ancien et plus de 0 point ; la
   première partie est donc un nouveau record (T4 peut s'en servir ou non avec
   `Outcome::first_game`).
+- **Quitter le jeu en plein vol** (option B de l'utilisateur) : à la fermeture
+  (signal `Closing` de C30 : onglet fermé ou quitté, `pagehide` ; app fermée,
+  `QUIT_REQUESTED`), la partie en cours compte comme **abandonnée** (pièces, score et
+  record, statistiques, types rencontrés), puis la sauvegarde est écrite tout de
+  suite. Seulement si l'avion a décollé et que la partie n'est pas déjà finie ;
+  jamais deux fois la même (si la page revient du cache du navigateur, `pageshow`, la
+  partie continue mais sa fin n'est plus comptée ; ce qu'elle gagne ensuite est
+  perdu). Le simple **arrière-plan** (`Hidden` : onglet caché, app en arrière-plan)
+  ne compte rien : le joueur peut revenir et continuer. Un vrai plantage n'est pas
+  couvert (aucune écriture pendant le vol). Sur le web, l'écriture est synchrone
+  depuis `pagehide` : l'écouteur appelle `Application::lifecycle` tout de suite,
+  qui appelle `Saves::flush()`, qui écrit par `localStorage.setItem` (synchrone).
 
 ## Interfaces
 
@@ -166,6 +178,9 @@ Validées par l'utilisateur le 2026-12-14, telles que recommandées.
   (crash, capture, ou abandon depuis la pause) et en garde l'`Outcome`
   (`progress_.last()`), avec une ligne au journal (« progress: game 2 abandoned:
   score 49 (record 399), 497 m, 4 coins (balance 40), 2 games ») ;
+- au signal `Closing` (`App::lifecycle`) : `progress_.close(*game_)` compte la
+  partie en cours comme abandonnée (`progress::left(state)`), juste avant le
+  `flush()` déjà fait là ; une partie comptée ainsi ne l'est plus à sa fin ;
 - pour T3/T4 : `progress_.standing()` (record, solde) et `progress_.last()`
   (nouveau record, ancien record), à lire à chaque image (sans allocation).
 
@@ -232,3 +247,11 @@ Un sous-agent pour T1 à T4, un neuf pour T5.
   monde est déjà refait : d'où `GameState::met` et le passage des types par
   `rules::Game`) ; `just lint-changed` refuse `reinterpret_cast` et l'accès à un
   `optional` sans vérification, même après `REQUIRE`, dans les tests.
+- 2026-12-14 — Précisions de mise en œuvre 1 à 5 validées par l'utilisateur, plus son
+  option B : quitter le jeu en plein vol (`Closing`) compte la partie comme
+  abandonnée, une fois, écrite tout de suite ; l'arrière-plan ne compte rien.
+  `progress::left`, `GameProgress::close`, appelé par `App::lifecycle` avant le
+  `flush()`. Chemin web vérifié synchrone (`pagehide` → `lifecycle` → `flush` →
+  `localStorage.setItem`). Tests : fermeture en vol comptée une fois, sur la piste
+  non, arrière-plan puis retour sans double compte, retour du cache sans double
+  compte, aucune allocation par image. Toujours à la pause ⏸ avant T3.

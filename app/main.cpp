@@ -740,6 +740,12 @@ public:
     void lifecycle(platform::LifecycleChange change) override {
         log::info("app: {} -> {}", platform::name(change.from), platform::name(change.to));
         audio_output_.hold(platform::in_background(change.to));
+        if (change.to == platform::Lifecycle::Closing && game_) {
+            // Leaving in flight: the game counts as abandoned (C14, option
+            // B), written at once just below (synchronously, even from the
+            // browser's pagehide).
+            progress_.close(*game_);
+        }
         if (!platform::has_focus(change.to)) {
             saves_.flush(); // changes not written yet, out of harm's way
         }

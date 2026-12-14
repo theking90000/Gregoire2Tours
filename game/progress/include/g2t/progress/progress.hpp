@@ -64,6 +64,14 @@ struct FinishedGame {
 [[nodiscard]] std::optional<FinishedGame> finished(const rules::GameState& before,
                                                    const rules::GameState& after) noexcept;
 
+// The game under way when the player leaves the game (C14, the user's
+// option B: the tab or the app closed, platform::Lifecycle::Closing), if
+// it counts: like an abandon from the pause, only once the plane has taken
+// off and before the game has ended (an ended game was counted then).
+// `state`: the game's state(). Never allocates. Going to the background
+// counts nothing: the player may come back and fly on.
+[[nodiscard]] std::optional<FinishedGame> left(const rules::GameState& state) noexcept;
+
 // What a finished game did to the profile: for the end screen (T4).
 struct Outcome {
     u64  score         = 0;
