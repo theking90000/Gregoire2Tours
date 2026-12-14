@@ -329,17 +329,20 @@ void Game::collect() noexcept {
 
 void Game::collect_sky_coins(const CoinPickup& pickup, Vec3d from, Vec3 motion,
                              Seconds time) noexcept {
+    // The magnet's volume while it acts, as on the ground (C25 T7: the
+    // user's wish of 2026-12-14): a coin only it takes flies to the plane.
     // Only those the swept volume may reach along z (a metre to spare,
     // world::captures decides): a step looks at a handful, never the
     // whole lines.
-    world::SkyCoins& sky = current_.sky_coins;
-    const f64        near =
-        from.z + static_cast<f64>(pickup.capture.min.z + std::min(motion.z, 0.0f)) - 1.0;
-    const f64 far =
-        from.z + static_cast<f64>(pickup.capture.max.z + std::max(motion.z, 0.0f)) + 1.0;
+    world::SkyCoins& sky   = current_.sky_coins;
+    const Box&       reach = pickup.attract ? *pickup.attract : pickup.capture;
+    const f64        near = from.z + static_cast<f64>(reach.min.z + std::min(motion.z, 0.0f)) - 1.0;
+    const f64        far  = from.z + static_cast<f64>(reach.max.z + std::max(motion.z, 0.0f)) + 1.0;
     sky.for_each_between(near, far, [&](u32 index, Vec3d centre) {
-        if (world::captures(pickup.capture, from, motion, centre)) {
-            sky.take(index, time);
+        if (world::captures(reach, from, motion, centre)) {
+            const bool attracted =
+                pickup.attract && !world::captures(pickup.capture, from, motion, centre);
+            sky.take(index, time, attracted);
             current_.coins += pickup.value;
         }
     });

@@ -133,6 +133,9 @@ public:
     struct Taking {
         u32     index = 0;
         Seconds time  = 0.0; // the simulation's play time
+        // Taken by the magnet's wider volume only (C25 T7): it flies to the
+        // plane, as a coin of the ground would.
+        bool attracted = false;
     };
 
     SkyCoins() = default;
@@ -149,7 +152,7 @@ public:
     [[nodiscard]] f64   z(u32 index) const noexcept;
     [[nodiscard]] Vec3d centre(u32 index) const noexcept;
     [[nodiscard]] bool  taken(u32 index) const noexcept;
-    void                take(u32 index, Seconds time) noexcept;
+    void                take(u32 index, Seconds time, bool attracted = false) noexcept;
 
     // The coins not taken between `from` and `to` along z, in order:
     // `visit(u32 index, Vec3d centre)`. Their lanes followed run by run

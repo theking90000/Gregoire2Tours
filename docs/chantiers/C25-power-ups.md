@@ -314,6 +314,15 @@ Validées par l'utilisateur le 2026-12-13.
     frôle près du sol. Conséquence : reprendre une postcombustion pendant qu'elle
     agit (décision 24) n'arrive plus qu'au tout début de la montée (rare) ; le
     mécanisme reste et son test garde une portée jusqu'au sol.
+30. **Aimant et postcombustion ensemble : l'aimant attire les pièces du ciel** (T7,
+    **validé par l'utilisateur le 2026-12-14**). Pendant le vol de la postcombustion,
+    si l'aimant agit, son volume (±110 m en x, jusqu'à +52 m, 90 m devant, borné sous
+    l'avion par `soar_reach` comme avant) prend aussi les pièces du ciel des trois
+    couloirs ; celles qu'il prend seul volent vers l'avion comme au sol
+    (`SkyCoins::Taking::attracted`). Les pièces et bonus du sol restent hors de portée
+    là-haut (décision 29, inchangée). Réponses de l'utilisateur aux autres questions de
+    T7 : la progression du monde qui suit la distance sous postcombustion (décision 23)
+    est **gardée**, ainsi que les ombres des bonus et de leur anneau.
 
 ## Interfaces
 
@@ -473,6 +482,8 @@ API publiques créées ou modifiées par ce chantier. Tenue à jour au fil des t
     `for_each_between(from, to, visit(index, centre))` : celles non prises d'une
     tranche de z, couloirs suivis ligne par ligne (règles à chaque pas, vue à chaque
     image).
+    `take(index, time, attracted)` et `Taking::attracted` (T7, décision 30) : prise
+    par l'aimant seul, la vue la fait voler vers l'avion.
   - Règles : `PowerUpRules::landing_grace` (1 s), `soar_speed` (×3, appliqué au pas
     de la simulation selon `Flight::soar_share`), `sky_coin_spacing` (120 m) ;
     `soar_reach` (T6, 30 m : pendant tout le vol de la postcombustion, `sim::Soar`
@@ -760,3 +771,7 @@ troisième, neuf, pour T7.
   **Pièges** : un `varying` en demi-précision ne tient pas un temps de jeu en
   secondes (passer des phases) ; une borne en z avant `world::captures` doit compter
   le déplacement du pas, d'où une marge d'un mètre.
+- 2026-12-14 — **Réponses de l'utilisateur à la relecture** : aimant + postcombustion
+  attire les pièces du ciel (décision 30, fait : règles, vue, un test : pièces des
+  couloirs voisins prises en restant dans le sien, rien du sol, sans allocation) ;
+  progression du monde sous postcombustion et ombres des bonus gardées.

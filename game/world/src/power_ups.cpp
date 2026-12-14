@@ -88,12 +88,12 @@ bool SkyCoins::taken(u32 index) const noexcept {
     return index < kMax && (taken_.at(index / 64u) & (u64{1} << (index % 64u))) != 0;
 }
 
-void SkyCoins::take(u32 index, Seconds time) noexcept {
+void SkyCoins::take(u32 index, Seconds time, bool attracted) noexcept {
     if (index >= kMax) {
         return;
     }
     taken_.at(index / 64u) |= u64{1} << (index % 64u);
-    recent_.at(taken_count_ % kKept) = {.index = index, .time = time};
+    recent_.at(taken_count_ % kKept) = {.index = index, .time = time, .attracted = attracted};
     taken_count_ += 1;
 }
 

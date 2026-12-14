@@ -386,6 +386,19 @@ void SceneView::add_coins(const world::World& world, Vec3d plane, f32 speed, Sec
                          });
     };
 
+    // A coin taken by the magnet at `taken_at` (C25): it flies into the
+    // plane, shrinking.
+    const auto fly_in = [&](Vec3d centre, Seconds taken_at) {
+        const PowerUpLook& magnet = power_up_look_;
+        const Seconds      since  = std::max(time - taken_at, 0.0);
+        if (since < magnet.attract_time) {
+            const f32 t =
+                anim::ease(anim::Ease::QuadIn, static_cast<f32>(since / magnet.attract_time));
+            place(centre + ((plane - centre) * static_cast<f64>(t)),
+                  lerp(1.0f, magnet.attract_scale, t), centre.z);
+        }
+    };
+
     // The afterburner's coins up there (C25 T5): lines along the lanes.
     if (const world::SkyCoins* sky = context_.sky_coins; sky != nullptr) {
         sky->for_each_between(plane.z - kBehind, plane.z + static_cast<f64>(frame_.fog.end),
@@ -394,7 +407,11 @@ void SceneView::add_coins(const world::World& world, Vec3d plane, f32 speed, Sec
                                         centre.z);
                               });
         sky->for_each_recent([&](const world::SkyCoins::Taking& taking) {
-            burst(sky->centre(taking.index), taking.time, mix64(0x5C1Cu, taking.index));
+            if (taking.attracted) {
+                fly_in(sky->centre(taking.index), taking.time);
+            } else {
+                burst(sky->centre(taking.index), taking.time, mix64(0x5C1Cu, taking.index));
+            }
         });
     }
 
@@ -406,16 +423,8 @@ void SceneView::add_coins(const world::World& world, Vec3d plane, f32 speed, Sec
         if (coin == nullptr) {
             return;
         }
-        // Taken by the magnet (C25): it flies into the plane, shrinking.
         if (taking.attracted) {
-            const PowerUpLook& magnet = power_up_look_;
-            const Seconds      since  = std::max(time - taking.time, 0.0);
-            if (since < magnet.attract_time) {
-                const f32 t =
-                    anim::ease(anim::Ease::QuadIn, static_cast<f32>(since / magnet.attract_time));
-                place(coin->centre + ((plane - coin->centre) * static_cast<f64>(t)),
-                      lerp(1.0f, magnet.attract_scale, t), coin->centre.z);
-            }
+            fly_in(coin->centre, taking.time);
             return;
         }
         burst(coin->centre, taking.time,

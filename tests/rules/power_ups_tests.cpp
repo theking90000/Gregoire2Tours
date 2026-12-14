@@ -679,3 +679,48 @@ TEST_CASE("power-ups: at every level, the afterburner's coins fit up there, at t
         CHECK(last < plane.distance + gap);
     }
 }
+
+TEST_CASE("power-ups: with the magnet, the afterburner takes the coins up there in every lane, "
+          "never those of the ground, without allocating (T7)") {
+    // Coins in every lane, a x2 lit every loop in the middle one, where the
+    // plane flies and stays: the magnet brings it the lines of the lanes
+    // beside it (the user's wish of 2026-12-14), the ground stays out of
+    // reach.
+    rules::RulesSettings rules = rules_with();
+    rules.power_ups.start      = bit(PowerUp::Afterburner) | bit(PowerUp::Magnet);
+    Course course("+1.0  ..o ..o ..o\n+1.5  ..o ..o ..o\n+1.0  ..o ..* ..o", rules,
+                  bit(PowerUp::Double));
+    course.start();
+    for (int i = 0; i < 600 && course.plane().soar != sim::Soar::Cruise; ++i) {
+        course.fly_time(kStep);
+    }
+    REQUIRE(course.plane().soar == sim::Soar::Cruise);
+    const i32   lane   = course.plane().lane;
+    const u32   coins  = course.state().coins;
+    const u32   sky    = sky_taken(course.state());
+    const u32   taken  = course.power_ups_taken();
+    const usize before = testing::allocation_count();
+    for (int i = 0; i < 1200 && course.plane().soar == sim::Soar::Cruise; ++i) {
+        course.fly_time(kStep);
+    }
+    CHECK(testing::allocation_count() == before);
+    REQUIRE(course.plane().soar == sim::Soar::Fall);
+    // Every coin up there passed is taken, those of the other lanes too,
+    // flying in.
+    const world::SkyCoins& up     = course.state().sky_coins;
+    u32                    beside = 0;
+    for (u32 i = 0; i < up.count(); ++i) {
+        if (up.z(i) < course.plane().distance - 100.0) {
+            CHECK(up.taken(i));
+            beside += up.lane(i) != lane ? 1 : 0;
+        }
+    }
+    CHECK(beside > 5);
+    bool attracted = false;
+    up.for_each_recent(
+        [&](const world::SkyCoins::Taking& taking) { attracted = attracted || taking.attracted; });
+    CHECK(attracted);
+    // Only those: none of the ground, no power-up.
+    CHECK(course.state().coins - coins == sky_taken(course.state()) - sky);
+    CHECK(course.power_ups_taken() == taken);
+}
