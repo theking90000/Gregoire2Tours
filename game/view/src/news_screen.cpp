@@ -1,4 +1,3 @@
-#include <g2t/anim/smooth.hpp>
 #include <g2t/core/math/scalar.hpp>
 #include <g2t/ui/color.hpp>
 #include <g2t/ui/text.hpp>
@@ -20,9 +19,6 @@ constexpr SquareButton kBackButton{
 };
 constexpr std::string_view kTitle = "Nouveautés";
 
-// Released this long after its last move, a drag does not fling.
-constexpr Seconds kStill = 0.1;
-
 [[nodiscard]] std::string version_line(std::string_view version) {
     if (version.empty()) {
         return {};
@@ -35,7 +31,8 @@ constexpr Seconds kStill = 0.1;
 } // namespace
 
 NewsScreen::NewsScreen(ui::Font font, std::string_view version, const NewsTuning& tuning)
-    : font_{std::move(font)}, version_{version_line(version)}, tuning_{tuning} {
+    : font_{std::move(font)}, version_{version_line(version)}, tuning_{tuning},
+      scroll_{tuning.scroll} {
 }
 
 void NewsScreen::set_changelog(Changelog changelog) {
@@ -48,10 +45,6 @@ void NewsScreen::set_changelog(Changelog changelog) {
     wrapped_width_ = -1.0f; // wrapped again at the next build
 }
 
-f32 NewsScreen::points_y(const input::Event& event) const noexcept {
-    return event.position.y * size_.y;
-}
-
 ScreenInput NewsScreen::feed(const input::Event& event) noexcept {
     const ui::ButtonResult result = buttons_.feed(event);
     if (result.claimed || clock_.screen != GameScreen::News) {
@@ -60,62 +53,21 @@ ScreenInput NewsScreen::feed(const input::Event& event) noexcept {
             .intent  = result.pressed == kBack ? std::optional(FlowIntent::Back) : std::nullopt,
         };
     }
-    const f32 scale = layout_.scale;
-    switch (event.type) {
-    case input::EventType::Scroll:
-        target_ -= event.scroll.y * tuning_.wheel * scale;
-        return {.claimed = true, .intent = std::nullopt};
-    case input::EventType::PointerDown: {
-        const Vec2 at = event.position * size_;
-        if (drag_ || !layout_.panel.contains(at)) {
-            return {};
-        }
-        drag_ = Drag{.kind = event.kind, .pointer = event.pointer, .y = at.y, .time = event.time};
-        return {.claimed = true, .intent = std::nullopt};
-    }
-    case input::EventType::PointerMove:
-    case input::EventType::PointerUp:
-    case input::EventType::PointerCancel: {
-        if (!drag_ || drag_->kind != event.kind || drag_->pointer != event.pointer) {
-            return {};
-        }
-        Drag&     drag = *drag_;
-        const f32 y    = points_y(event);
-        const f32 dt   = static_cast<f32>(event.time - drag.time);
-        if (event.type == input::EventType::PointerMove) {
-            target_ -= y - drag.y;
-            if (dt > 0.0f) {
-                drag.speed = anim::damp(drag.speed, (drag.y - y) / dt, tuning_.speed_half_life, dt);
-            }
-            drag.y    = y;
-            drag.time = event.time;
-        } else {
-            // Let go while moving: the list glides on, slowing down.
-            const bool moving =
-                event.type == input::EventType::PointerUp && event.time - drag.time < kStill;
-            if (moving) {
-                target_ += drag.speed * tuning_.fling;
-            }
-            drag_.reset();
-        }
-        return {.claimed = true, .intent = std::nullopt};
-    }
-    default: return {};
-    }
+    return {
+        .claimed = scroll_.feed(event, layout_.panel, size_, layout_.scale),
+        .intent  = std::nullopt,
+    };
 }
 
 void NewsScreen::update(GameScreen screen, GameScreen previous, f32 dt) noexcept {
     clock_.update(screen, previous, dt);
     if (screen == GameScreen::News && clock_.time == 0.0f) {
-        target_ = 0.0f; // each visit starts from the newest
-        shown_  = 0.0f;
-        drag_.reset();
+        scroll_.reset(); // each visit starts from the newest
     }
     if (screen != GameScreen::News) {
-        drag_.reset();
+        scroll_.release();
     }
-    target_ = clamp(target_, 0.0f, range_);
-    shown_  = drag_ ? target_ : anim::damp(shown_, target_, tuning_.scroll_half_life, dt);
+    scroll_.update(dt);
 }
 
 void NewsScreen::add_rows(std::string_view text, f32 size, u32 color, f32 indent, f32 gap,
@@ -233,9 +185,7 @@ void NewsScreen::build(const ui::Screen& screen) noexcept {
         std::min(kStyle.news.width * screen.scale, screen.safe.size().x - (2.0f * margin));
     wrap(width - (2.0f * kStyle.panel.padding * screen.scale), screen.scale);
     layout_ = layout_on(screen);
-    range_  = std::max(0.0f, total_ - layout_.list.size().y);
-    target_ = clamp(target_, 0.0f, range_);
-    shown_  = clamp(shown_, 0.0f, range_);
+    scroll_.set_range(std::max(0.0f, total_ - layout_.list.size().y));
 
     const f32 t     = clock_.time;
     const f32 slide = kStyle.transition.slide * screen.scale;
@@ -279,10 +229,11 @@ void NewsScreen::draw_list(f32 dy, f32 alpha) noexcept {
     const f32                cap    = font_.metrics().cap_height;
     const f32                dot    = bullet.size * scale;
     // Faded at an edge with more lines beyond it (none at the very top or end).
-    const f32 fade_top    = std::max(std::min(fade, shown_), 1e-3f);
-    const f32 fade_bottom = std::max(std::min(fade, range_ - shown_), 1e-3f);
+    const f32 shown_y     = scroll_.shown();
+    const f32 fade_top    = std::max(std::min(fade, shown_y), 1e-3f);
+    const f32 fade_bottom = std::max(std::min(fade, scroll_.range() - shown_y), 1e-3f);
 
-    f32 y = list.min.y - shown_;
+    f32 y = list.min.y - shown_y;
     for (const Row& row : rows_) {
         const f32 line = row.size * kStyle.news.text.line_height;
         const f32 cy   = y + row.height - (line * 0.5f);

@@ -9,6 +9,7 @@
 #include <g2t/ui/layout.hpp>
 #include <g2t/view/changelog.hpp>
 #include <g2t/view/flow.hpp>
+#include <g2t/view/list_scroll.hpp>
 #include <g2t/view/ui_bricks.hpp>
 
 #include <optional>
@@ -33,14 +34,8 @@ struct NewsTuning {
     // The list's height at most (points of the charter): on a tall screen
     // the panel stops there, so that the lines in sight fit the batch.
     f32 max_list = 560.0f;
-    // Scrolling: points a wheel's notch moves the list; how long a flung
-    // list keeps the finger's speed going (s); how fast the shown list
-    // catches up (half-life, s).
-    f32 wheel            = 24.0f;
-    f32 fling            = 0.25f;
-    f32 scroll_half_life = 0.05f;
-    // The finger's speed is smoothed over its moves (half-life, s).
-    f32 speed_half_life = 0.03f;
+    // Scrolling: the wheel, a drag, a fling.
+    ScrollTuning scroll{};
     // The arrival comes a little after the title has left (the mock-up's).
     f32 enter = 0.1f;
     // Points around a button that still press it (HudTuning::touch_slop).
@@ -97,8 +92,8 @@ public:
     [[nodiscard]] const ui::Batch&  batch() const noexcept { return batch_; }
     [[nodiscard]] const NewsLayout& layout() const noexcept { return layout_; }
     // How far the list is scrolled (points), and how far it can be.
-    [[nodiscard]] f32 scroll() const noexcept { return shown_; }
-    [[nodiscard]] f32 range() const noexcept { return range_; }
+    [[nodiscard]] f32 scroll() const noexcept { return scroll_.shown(); }
+    [[nodiscard]] f32 range() const noexcept { return scroll_.range(); }
     // The changelog's lines once wrapped, for the tests.
     [[nodiscard]] usize rows() const noexcept { return rows_.size(); }
 
@@ -112,22 +107,12 @@ private:
         f32              height = 0.0f; // the room it takes, with a gap above
         bool             bullet = false;
     };
-    // A finger (or the mouse) dragging the list.
-    struct Drag {
-        input::PointerKind kind    = input::PointerKind::Touch;
-        input::PointerId   pointer = 0;
-        f32                y       = 0.0f; // points, where it last was
-        Seconds            time    = 0.0;  // when
-        f32                speed   = 0.0f; // points a second, down the list
-    };
-
     [[nodiscard]] NewsLayout layout_on(const ui::Screen& screen) const noexcept;
     void                     wrap(f32 width, f32 scale) noexcept;
     void add_rows(std::string_view text, f32 size, u32 color, f32 indent, f32 gap, bool bullet,
                   f32 width) noexcept;
     void draw(const Presence& look, bool touchable) noexcept;
     void draw_list(f32 dy, f32 alpha) noexcept;
-    [[nodiscard]] f32 points_y(const input::Event& event) const noexcept;
 
     ui::Font    font_;
     std::string version_; // « Version 0.16.0 », empty without one
@@ -141,11 +126,8 @@ private:
     f32                           wrapped_scale_ = -1.0f;
     f32                           total_         = 0.0f; // the rows' height
 
-    std::optional<Drag> drag_;
-    f32                 target_ = 0.0f; // where the list is going (points)
-    f32                 shown_  = 0.0f;
-    f32                 range_  = 0.0f;
-    Vec2                size_{}; // the screen's, in points, for the touches
+    ListScroll scroll_;
+    Vec2       size_{}; // the screen's, in points, for the touches
 
     NewsLayout  layout_;
     ui::Batch   batch_;
