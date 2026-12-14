@@ -56,11 +56,13 @@ inline constexpr AssetId kPowerUpHalo = asset_id("pickup.halo");
 // (seeded), each: the gap between two is that, plus the wait for the next
 // place written in the segments. The game's values are in
 // assets/world/difficulty.json (`powerUps`); world-check reports what they
-// give (C25 T2: the first at about 20 s, then one every 39 s on average).
+// give (C25 T6: the first at about 8 s, then one every 22 to 23 s on
+// average, 9 in 10 within 32 s: the wait for the next place adds about 7 s
+// to the gap drawn).
 struct PowerUpSettings {
-    Seconds first   = 8.0;
-    Seconds gap_min = 22.0;
-    Seconds gap_max = 34.0;
+    Seconds first   = 5.0;
+    Seconds gap_min = 12.0;
+    Seconds gap_max = 18.0;
     // The power-ups drawn (the game's: difficulty.json's `kinds`).
     PowerUps kinds = kAllPowerUps;
 };
@@ -86,7 +88,7 @@ struct PowerUpRef {
 
 // The power-ups taken in a game: the last ones, with the time they were
 // taken (the view pops them) and what they were. A lit place comes every
-// 20 s or more, and the world's ring covers a few seconds: a handful is
+// 12 s or more, and the world's ring covers a few seconds: a handful is
 // plenty to tell a taken one from one to draw. Trivially copyable: part of
 // the rules' state.
 class TakenPowerUps {

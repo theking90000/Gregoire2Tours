@@ -44,7 +44,7 @@ export const LOT = [
     intensity: "calm",
     reaction: "normal",
     grid: `
-      +1.3  .. .Ao ..   ← un mât au centre
+      +1.3  ..* .Ao ..  ← un mât au centre (un bonus à gauche, après la flèche)
       +1.2  .G .Go ..   ← la flèche : se baisser, ou aller à droite
     `,
   },
@@ -56,7 +56,7 @@ export const LOT = [
     intensity: "calm",
     reaction: "normal",
     grid: `
-      +1.2  == =Ao ==   ← un mât sur le toit du centre : le sauter (les pièces)
+      +1.2  ==* =Ao ==*  ← un mât sur le toit du centre : le sauter (les pièces), ou à côté (un bonus de chaque côté : le tronçon reste symétrique)
       +0.6  == ==o ==   ← les toits voisins commencent : rester au centre
       +0.5  .. ==o ..
       +0.5  .. 3.o ..
@@ -84,7 +84,7 @@ export const LOT = [
     intensity: "steady",
     reaction: "tight",
     grid: `
-      +1.4  .. ## ##   ← tout à gauche
+      +1.4  ..* ## ##  ← tout à gauche (un bonus, le slalom passé)
       +1.4  ## ## ..   ← à droite
       +1.0  .H .H ##   ← se baisser
     `,
@@ -111,7 +111,7 @@ export const LOT = [
     intensity: "steady",
     reaction: "normal",
     grid: `
-      +1.0  == == ==o
+      +1.0  == ==* ==o  ← un bonus au centre, les esquives passées
       +1.1  =H ==o =Wo   ← se baisser à gauche, sauter à droite, ou revenir au centre
       +1.0  == =Ao ==o   ← un mât au centre : changer de couloir
       +1.4  == ==o ==o   ← en haut : trois toits côte à côte
@@ -194,7 +194,7 @@ export const LOT = [
     intensity: "steady",
     reaction: "normal",
     grid: `
-      +1.0  == ==o ..
+      +1.0  ==* ==o ..  ← un bonus à gauche, après le mât
       +1.2  =A ==o ..   ← sur les toits : un mât à gauche (les pièces au centre : la route bonus)
       +0.6  == ==o ..   ← les toits G et C commencent : depuis le mât, sauter dessus
       +1.0  .. .A  ..   ← un mât au centre : s'y poser (l'appui), ou passer à droite
@@ -208,7 +208,7 @@ export const LOT = [
     intensity: "steady",
     reaction: "tight",
     grid: `
-      +1.0  == == ==
+      +1.0  ==* == ==  ← un bonus à gauche, après le mât
       +1.1  ==o ==o =A   ← un mât à droite : revenir à gauche ou au centre
       +1.0  =Ao =Ho ==   ← un mât à gauche, un hélico au centre
       +1.4  ==o ==o ==   ← le toit de droite commence : être sur une rampe

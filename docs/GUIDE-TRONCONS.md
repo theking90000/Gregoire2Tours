@@ -106,8 +106,9 @@ l'avion qui la prend. `##o` est refusé (une tour bloque le couloir).
 **Les bonus** (C25) : un troisième caractère `*` marque l'**emplacement possible**
 d'un bonus (`..*`, `==*`, `//*`), seulement dans une case libre (rien dessus : `.A*`
 est refusé) ; une case porte des pièces ou un bonus, pas les deux. Le jeu n'en
-**allume** qu'une partie, au fil de la partie (un premier vers 20 s de vol, puis un
-toutes les 30 à 45 s environ : `powerUps` dans `assets/world/difficulty.json`), et tire
+**allume** qu'une partie, au fil de la partie (un premier vers 8 s de vol, puis un
+toutes les 22 s environ, 9 fois sur 10 en moins de 32 s : `powerUps` dans
+`assets/world/difficulty.json`, C25 T6), et tire
 le bonus de la seed : un emplacement écrit ne garantit pas un bonus, mais un bonus
 n'apparaît jamais ailleurs. Il se place au milieu du tronçon libre de la case : une
 fois l'avion revenu au sol (après une chute, un saut), et 0,7 s avant la manœuvre
@@ -219,8 +220,13 @@ Détail dans la fiche C07 (A5) ; en pratique :
     un couloir libre ou une route bonus, **jamais juste avant un passage difficile**
     (il cacherait l'obstacle : un bonus fait 10 m), de préférence après l'obstacle
     d'une rangée, sur le couloir qui l'évite. Un seul par tronçon, dans les tronçons
-    `calm` et `steady` (pas les `intense`), pour qu'il en passe souvent assez (le
-    rapport de `world-check` donne le premier et l'écart moyen). Comme pour les pièces :
+    `calm` et `steady` (pas les `intense`), et **dans tous ceux qui ont une case libre
+    sûre** (C25 T6 : le plus souvent la dernière rangée, sur le couloir de sortie) :
+    plus il y en a, moins l'attente est longue entre deux bonus (le rapport de
+    `world-check` donne le premier, l'écart moyen, 9 sur 10, 99 sur 100 et le pire).
+    Exception : un tronçon symétrique en reçoit un de chaque côté, à la même rangée
+    (`stairs-roofs`), pour rester symétrique (sinon son miroir devient un tronçon de
+    plus) ; un seul des deux est allumé. Comme pour les pièces :
     pas de `*` dans un couloir extérieur vide de bout en bout (il supprimerait la
     variante décalée ; `just segments` affiche le nombre de tronçons, à comparer).
     `just segments` vérifie que chaque emplacement est attrapable (§7).
@@ -311,8 +317,10 @@ Les **bonus** (C25) aussi : chaque emplacement `*`, allumé ou non, est volé co
 une pièce d'une ligne (roulé dans son couloir, rien touché jusqu'à 0,7 s après) ; un
 emplacement sans place dans sa case (manœuvre trop proche) est un problème. Le
 rapport donne leur nombre (`powerUps`) et, sur les seeds, ceux allumés, le premier en
-moyenne et l'écart moyen entre deux (`seeds.powerUps`, et une ligne `power-ups:` à
-la fin de la sortie).
+moyenne, l'écart moyen entre deux, le plus court et le plus long, l'écart que 9 et
+99 écarts sur 100 ne dépassent pas, et la seed et l'instant du plus long
+(`seeds.powerUps` : `meanFirst`, `meanGap`, `leastGap`, `mostGap`, `gap90`, `gap99`,
+`mostGapSeed`, `mostGapAt` ; et une ligne `power-ups:` à la fin de la sortie).
 
 Pour essayer vite : `just world-check --pairs 0 --seconds 1` (≈ 2 s) donne les
 alertes des tronçons et la progression, sans paires ni seeds.

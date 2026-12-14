@@ -6,7 +6,7 @@
   "breath": { "calm": 0.6, "steady": 1.0, "intense": 1.5, "afterIntense": 2.5, "jitter": 0.4 },
   "recent": 6,
   "presentations": { "enabled": true, "known": ["tower", "mast"], "mostDifficult": 2 },
-  "powerUps": { "first": 8, "gap": [22, 34], "kinds": ["afterburner", "magnet", "double", "super-jump", "shield"] },
+  "powerUps": { "first": 5, "gap": [12, 18], "kinds": ["afterburner", "magnet", "double", "super-jump", "shield"] },
   "tiers": [
     { "at": 0, "difficulty": [1, 2], "intense": 0, "calmEvery": 20, "tempo": 1.15, "breathScale": 1.5 },
     {

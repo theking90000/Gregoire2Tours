@@ -93,7 +93,7 @@ export const LOT = [
     reaction: "normal",
     variants: ["mirror"],
     grid: `
-      +1.3  .. ## ..   ← sortie : à gauche ou à droite
+      +1.3  ..* ## ..  ← sortie : à gauche (un bonus) ou à droite
       +1.5  .S .S .S   ← se baisser
       +1.2  ## .. ##   ← au centre
       +1.5  .s .s .s   ← sauter
@@ -110,7 +110,7 @@ export const LOT = [
     reaction: "normal",
     variants: ["mirror"],
     grid: `
-      +1.3  ## .. ..   ← sortie : au centre ou à droite
+      +1.3  ## .. ..*  ← sortie : au centre ou à droite (un bonus)
       +1.3  .A .A .A   ← sauter
       +1.2  .. ## ##   ← à gauche
       +1.5  .P .P .P   ← se baisser
@@ -127,7 +127,7 @@ export const LOT = [
     reaction: "normal",
     variants: ["mirror"],
     grid: `
-      +1.3  ## .. ..   ← sortie : au centre ou à droite
+      +1.3  ## .. ..*  ← sortie : au centre ou à droite (un bonus)
       +1.5  .h .h .h   ← sauter les charges
       +1.15 .. ## ##   ← à gauche
       +1.2  ## .. ##   ← au centre

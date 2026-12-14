@@ -648,6 +648,11 @@ struct SeedRun {
     u64     gaps      = 0;
     Seconds gap_least = 1e9;
     Seconds gap_most  = 0.0;
+    // Every gap (C25 T6: the long waits, beyond the mean), and where the
+    // longest was: its seed and the time it ended.
+    std::vector<Seconds> gap_list;
+    u64                  gap_most_seed = 0;
+    Seconds              gap_most_at   = 0.0;
     // What rises highest over the lanes (C25 T5), and where.
     Highest highest;
     u64     highest_seed = 0;
@@ -706,7 +711,12 @@ struct SeedRun {
             run.gap_sum += gap;
             run.gaps += 1;
             run.gap_least = std::min(run.gap_least, gap);
-            run.gap_most  = std::max(run.gap_most, gap);
+            run.gap_list.push_back(gap);
+            if (gap > run.gap_most) {
+                run.gap_most      = gap;
+                run.gap_most_seed = seed;
+                run.gap_most_at   = coins.lit[k];
+            }
         }
         run.most_states = std::max(run.most_states, result.most_states);
         run.capped += result.capped ? 1 : 0;
@@ -716,8 +726,18 @@ struct SeedRun {
         }
     });
     std::ranges::sort(run.failures, {}, &SeedFailure::seed);
+    std::ranges::sort(run.gap_list);
     run.seconds = seconds_since(started);
     return run;
+}
+
+// The gap that `share` of the gaps do not exceed (the gaps sorted).
+[[nodiscard]] Seconds gap_share(const SeedRun& run, f64 share) noexcept {
+    if (run.gap_list.empty()) {
+        return 0.0;
+    }
+    const auto at = static_cast<usize>(share * static_cast<f64>(run.gap_list.size() - 1));
+    return run.gap_list[at];
 }
 
 struct SeedSample {
@@ -987,6 +1007,10 @@ void write_seeds(tools::JsonWriter& json, const Inputs& inputs, const Options& o
     json.key("meanGap").number(run.gaps > 0 ? run.gap_sum / static_cast<f64>(run.gaps) : 0.0, 1);
     json.key("leastGap").number(run.gaps > 0 ? run.gap_least : 0.0, 1);
     json.key("mostGap").number(run.gap_most, 1);
+    json.key("gap90").number(gap_share(run, 0.9), 1);
+    json.key("gap99").number(gap_share(run, 0.99), 1);
+    json.key("mostGapSeed").integer(static_cast<i64>(run.gap_most_seed));
+    json.key("mostGapAt").number(run.gap_most_at, 1);
     json.close();
     json.key("failures").open('[');
     for (const SeedFailure& failure : run.failures) {
@@ -1100,10 +1124,13 @@ int main(int argc, char** argv) {
                  highest != nullptr ? highest->name : "?", run.highest_seed, belly);
     if (run.gaps > 0) {
         std::println("power-ups: {} lit of {} places flown; the first at {:.1f} s on average, then "
-                     "one every {:.1f} s on average ({:.1f} to {:.1f} s) of planned flight",
+                     "one every {:.1f} s on average ({:.1f} to {:.1f} s; 9 in 10 within {:.1f} s, "
+                     "99 in 100 within {:.1f} s; the longest in seed {}, to {:.1f} s) of planned "
+                     "flight",
                      run.lit, run.power_ups,
                      run.first_sum / static_cast<f64>(std::max<u64>(run.firsts, 1)),
-                     run.gap_sum / static_cast<f64>(run.gaps), run.gap_least, run.gap_most);
+                     run.gap_sum / static_cast<f64>(run.gaps), run.gap_least, run.gap_most,
+                     gap_share(run, 0.9), gap_share(run, 0.99), run.gap_most_seed, run.gap_most_at);
     }
     std::println("world-check: {} segments at 150 and 275 m/s (tempo {:.2f} and {:.2f}, and "
                  "{:.2f}) in {:.1f} s ({} blocked, {} alerts); {} pairs at the tightest junctions "
