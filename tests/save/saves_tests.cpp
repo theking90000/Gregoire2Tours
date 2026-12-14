@@ -41,7 +41,7 @@ public:
     }
     [[nodiscard]] std::expected<void, platform::StorageError>
     write(std::string_view name, std::span<const std::byte> bytes) override {
-        if (refuse_writes) {
+        if (refuse_writes || name == refused) {
             return std::unexpected(platform::StorageError{
                 .kind   = platform::StorageErrorKind::WriteFailed,
                 .detail = "refused",
@@ -76,6 +76,7 @@ public:
     [[nodiscard]] bool has(std::string_view name) const { return memory_->read(name).has_value(); }
 
     bool             refuse_writes = false;
+    std::string_view refused;    // writes of this name only are refused
     std::string_view unreadable; // this name is there, but cannot be read
     int              writes = 0;
 
@@ -193,6 +194,22 @@ TEST_CASE("saves: a damaged document and backup give the defaults, both set asid
     CHECK(save::read_settings(storage.text(Saves::kSettings)));
 }
 
+TEST_CASE("saves: a missing document comes back from its backup") {
+    TestStorage       storage;
+    const std::string sample = testing::test_data("save/profile.v1.json");
+    storage.put(Saves::kProfileBackup, sample);
+
+    Saves saves(storage, 42, fixed_clock);
+    saves.load();
+    CHECK(saves.source_of_profile() == Source::Backup);
+    CHECK(saves.profile() == testing::sample_profile());
+    CHECK_FALSE(storage.has("profile.damaged.json")); // nothing damaged to set aside
+    saves.flush();
+    const auto read = save::read_profile(storage.text(Saves::kProfile));
+    REQUIRE(read);
+    CHECK(read->content == testing::sample_profile());
+}
+
 TEST_CASE("saves: a document that cannot be read is never written over") {
     // Something is there (a disk error, no permission), unlike a missing
     // one: writing the defaults or the backup over it could lose it all.
@@ -235,6 +252,59 @@ TEST_CASE("saves: an unreadable backup is never written over either") {
     saves.change_settings().set("music", false);
     saves.flush();
     CHECK(storage.writes == 0);
+}
+
+TEST_CASE("saves: a write cut between the backup and the document loses nothing") {
+    TestStorage storage;
+    {
+        Saves saves(storage, 42, fixed_clock);
+        saves.load();
+        saves.change_profile().best["best_score"].offer(100);
+        saves.flush();
+        // The next write keeps the backup, then is cut before the document.
+        storage.refused = Saves::kProfile;
+        saves.change_profile().best["best_score"].offer(200);
+        saves.flush();
+        CHECK(saves.pending());
+    }
+    storage.refused         = {};
+    const std::string first = storage.text(Saves::kProfile);
+    CHECK(storage.text(Saves::kProfileBackup) == first); // both whole, the last write lost
+
+    Saves saves(storage, 42, fixed_clock);
+    saves.load();
+    CHECK(saves.source_of_profile() == Source::Primary);
+    CHECK(saves.profile().best_of("best_score") == 100);
+}
+
+TEST_CASE("saves: a newer backup is never written back") {
+    TestStorage storage;
+    std::string newer = testing::test_data("save/settings.v1.json");
+    newer.replace(newer.find("\"version\": 1"), 12, "\"version\": 4");
+    newer.erase(newer.find(",\n  \"checksum\""), std::string::npos);
+    newer += "\n}\n";
+    constexpr std::string_view kCut = R"({"document": "sett)";
+    storage.put(Saves::kSettings, kCut);
+    storage.put(Saves::kSettingsBackup, newer);
+
+    Saves saves(storage, 42, fixed_clock);
+    saves.load();
+    CHECK(saves.source_of_settings() == Source::Backup);
+    CHECK(saves.settings_read_only());
+    CHECK_FALSE(saves.pending()); // the document is not put back from it
+    saves.change_settings().set("music", false);
+    saves.flush();
+    CHECK(storage.text(Saves::kSettingsBackup) == newer);
+    CHECK(storage.text(Saves::kSettings) == kCut);
+}
+
+TEST_CASE("saves: one damaged document is kept aside per kind, the latest") {
+    TestStorage storage;
+    storage.put(Saves::kSettings, "first damage");
+    Saves(storage, 42, fixed_clock).load();
+    storage.put(Saves::kSettings, "second damage");
+    Saves(storage, 42, fixed_clock).load();
+    CHECK(storage.text("settings.damaged.json") == "second damage");
 }
 
 TEST_CASE("saves: an altered value is caught by the checksum") {

@@ -65,6 +65,16 @@ TEST_CASE("lifecycle: closing wins over everything, and the page may come back")
     CHECK(tracker.closing(false) == change(Lifecycle::Closing, Lifecycle::Active));
 }
 
+TEST_CASE("lifecycle: closing a window in view pauses, stops the sound and saves at once") {
+    // Natively, QUIT_REQUESTED; in the browser, pagehide without a
+    // visibilitychange first (some browsers).
+    LifecycleTracker      tracker;
+    const LifecycleChange closing = tracker.closing(true).value_or(LifecycleChange{});
+    CHECK(closing == LifecycleChange{.from = Lifecycle::Active, .to = Lifecycle::Closing});
+    CHECK(closing.focus_lost());
+    CHECK(platform::in_background(closing.to));
+}
+
 TEST_CASE("lifecycle: names for the log") {
     CHECK(platform::name(Lifecycle::Active) == "active");
     CHECK(platform::name(Lifecycle::Unfocused) == "unfocused");
