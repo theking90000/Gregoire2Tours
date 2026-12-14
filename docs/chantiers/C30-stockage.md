@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Brouillon | J4 | C13 (pause), C17 (son) |
+| Planifié | J4 | C13 (pause), C17 (son) |
 
 Chantier séparé de C20 à la demande de l'utilisateur (2026-12-14) : un chantier pour le
 stockage, un autre (C20) pour la plateforme et l'optimisation.
@@ -43,7 +43,7 @@ en sera le premier client. Quand le chantier est fini :
 
 ## Décisions de conception
 
-À valider par l'utilisateur (recommandation du chef de projet entre parenthèses).
+Validées par l'utilisateur le 2026-12-14, telles que recommandées.
 
 1. **Deux étages** (recommandé) : `platform::Storage` range des **blocs d'octets
    nommés**, sans rien savoir de leur contenu ; le module **`engine/save`** en fait des
@@ -157,3 +157,5 @@ Un sous-agent pour T1 à T3, un neuf pour T4.
   « stockage » de la fiche C20, séparée à la demande de l'utilisateur. Décisions 1 à 13
   à valider. Discussions reprises : plan de la sauvegarde (11), fusion simple sans
   bibliothèque de CRDT (9), pas de chiffrement local (12) ; jeu en ligne en C26 à C29.
+- 2026-12-14 — Décisions 1 à 13 validées par l'utilisateur telles quelles ; statut Planifié.
+  Mise en œuvre à lancer depuis une nouvelle conversation (demande de l'utilisateur).
