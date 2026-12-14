@@ -106,7 +106,8 @@ engine/                   moteur générique — ne connaît RIEN du jeu (ni avi
   gfx/                    device, pipelines, meshes, instancing, caméra, passes
   ui/                     interface générique (C12) : texte SDF, formes, lot de l'image
   assets/                 chargement glTF, cache de ressources
-  audio/
+  audio/                  son (C17) : sortie sokol_audio poussée, mélangeur (voies, bus,
+                          horloge musicale, rampes), décodage OGG, catalogue des sons
 
 game/                     le jeu
   sim/                    logique pure : ordres du joueur, entités, mouvement, collisions — AUCUN rendu
@@ -119,9 +120,10 @@ app/game_flow.*           le flux de partie (C13) : événements → écrans (`v
 shaders/                  *.glsl annotés sokol-shdc
 assets/                   assets prêts à charger (générés, versionnés) : models/,
                           sounds/ (effets et musiques en OGG, `just sounds`, C17),
-                          catalog.json, world/segments.json (tronçons, `just segments`),
+                          catalog.json, sounds.json (catalogue des sons, `just sounds`), world/segments.json (tronçons, `just segments`),
                           world/difficulty.json (courbe de difficulté, écrite à la main, C09)
-assets-src/               sources brutes des assets (models/, fonts/<police>/ : police + OFL.txt, C12)
+assets-src/               sources brutes des assets (models/, fonts/<police>/ : police + OFL.txt, C12 ;
+                          audio/ : les musiques de l'utilisateur en WAV, provenance dans son README, C17)
 tools/assets/             scripts bun de génération/optimisation des modèles
 tools/ui/                 outils de l'interface (C12) : atlas SDF des polices (`just font-atlas`
                           → assets/fonts/), charte de l'interface (style.mjs)
@@ -168,6 +170,10 @@ sim      → core, anim, input             world → core, sim   rules → core,
 view     → sim, world, gfx, assets, anim, input, ui
 app      → tout
 ```
+
+`audio` (C17) dépend en privé de sokol (sokol_audio), stb_vorbis et yyjson ; son seul
+lien au navigateur passe par `platform` (`in_browser`, `suspend_audio_when_hidden`).
+Le jeu ne l'inclut jamais : c'est l'app qui relie les événements de jeu aux sons.
 
 `world` (C07) lit ses données JSON avec yyjson, en dépendance privée (comme `assets`) ;
 `view → world` (C07, question 7) sert à dessiner les pièces du monde et son décor. La vue ne dépend pas de `rules` : l'app lui passe ce
@@ -273,6 +279,9 @@ appelant.
 | Maquette de l'interface dans la galerie (C12) : lot de quads en un appel (texte SDF, boîtes arrondies, étoile, pièce : `UiBatch`, `Font`), HUD ancré sur la zone sûre (`drawHud`) | `tools/gallery/ui-batch.js`, `tools/gallery/interface.js` (`/interface.html`) |
 | Maquettes des menus (C13) : briques (`makeKit` : titres en dégradé, boutons carrés et rangées, pilule, panneau, voile, icônes, texte ajusté), lot de la maquette avec dégradé du texte, rotation et icônes (`UiBatch.text(…, { bottom })`, `rotated`, `icon`), arrivée et départ (`presence`), un écran par fonction (`drawTitle`, `drawPause`, `drawCountdown`, `drawOver`, `drawNews` avec `parseChangelog`, `drawCredits`) ; écrans et transitions sur une ligne de temps, avec l'avion et les caméras (`compose`, `?screen=`, `?at=`) ; charte des menus (`MENU_STYLE`, à part d'`UI_STYLE`) | `tools/gallery/menus.js`, `tools/gallery/interface.js`, `tools/ui/menu-style.mjs` |
 | *Outils (JS)* — les courbes d'accélération du moteur, mêmes noms (`EASES`, `ease("cubic-out", t)`) | `tools/ui/ease.mjs` |
+| Son (C17) : mélangeur temps réel sans allocation ni verrou (`audio::Mixer` : voies d'effets `play`/`stop`/`set_volume`/`set_pan`/`set_pitch` par `VoiceId` générationnel, vol de voix par priorité ; bus `Bus::Music`/`Bus::Effects` (`set_bus_gain`) ; pistes musicales sur une horloge commune en trames de 44,1 kHz (`set_music_track`, `music_frame`), gains tirés de contrôles continus (`set_music_control`, `MusicLaw`) ; pause qui fige tout (`set_paused`) ; limiteur ; rééchantillonnage Hermite si la sortie n'est pas à 44,1 kHz) | `g2t/audio/mixer.hpp` |
+| Valeur qui glisse vers une cible sur un nombre de trames audio, depuis sa valeur de l'instant, sans relance pour la même cible (`audio::Ramp` ; c'est l'équivalent « domaine audio » d'`anim::Tween`) | `g2t/audio/ramp.hpp` |
+| Sons décodés (`audio::Clip`, 16 bits entrelacés, `kSampleRate`, `SoundId`) ; décodage OGG Vorbis par tranches avec longueur exacte vérifiée (`VorbisDecoder`, `decode_vorbis`) ; catalogue `assets/sounds.json` (`SoundCatalog`, `SoundEntry`, `coin_steps`) ; chargement en arrière-plan, effets d'abord, décodage sous budget par image (`SoundBank`) ; sortie sokol_audio poussée depuis la boucle, file remplie selon la durée de l'image (`audio::Output`, `pump`) | `g2t/audio/clip.hpp`, `vorbis.hpp`, `sound_catalog.hpp`, `sound_bank.hpp`, `output.hpp` |
 | *Outils (JS, C17)* — synthèse d'un son décrit en données (voix : forme d'onde, glissement, sauts de hauteur, vibrato, enveloppe, filtres ; `renderVoice`, `renderEffect`), boucle sans couture de voix continues (`renderSteadyLoop`), queue repliée et écho en cercle pour une boucle (`wrapTail`, `loopEcho`), filtre (`svf`), note → Hz (`noteHz`), aléa à graine (`random`), crête et fondus (`normalize`, `fadeEnds`, `PEAK` = -1 dBFS) | `tools/audio/synth.mjs` |
 | *Outils (JS, C17)* — boucle composée : séquenceur à 16 pas par mesure, accords, arpèges (`renderSong`, `parseBar`, `arpeggio`, `repeat` ; les deux morceaux de T1 ne sont plus générés, retirés au commit de la décision 15, dans l'historique git : `songs.mjs`) ; WAV 16 bits (`encodeWav`, `decodeWav`) ; saut à la couture d'une boucle (`seamJump`) | `tools/audio/sequencer.mjs`, `tools/audio/wav.mjs`, `tools/audio/seam.mjs` |
 | *Outils (JS, C17)* — la liste des sons du jeu : identifiant, usage, sorte, volume prévu (`SOUNDS`, `fileOf`), musiques de l'utilisateur (`source`, `frames`, `MUSIC_SOURCES` = `assets-src/audio`), horloge musicale (`BEAT_FRAMES`, `BAR_FRAMES`), montée des pièces d'une file (`COIN_STEPS`, `coinPitch`) ; un son rendu ou lu (`renderSound`, `sourceOf`) ; le catalogue du jeu `assets/sounds.json` (écrit par `just sounds`) ; leur page de la galerie (`/sons.html`, avec course + poursuite en phase) | `tools/audio/sounds.mjs`, `tools/audio/render.mjs`, `tools/gallery/sons.js` |
@@ -562,7 +571,7 @@ comme `--seed=0x2a` (C07 : rejouer un monde ; décimal ou hexadécimal), `?start
 debug (C19) : `?perf=1` comme `--perf` (compteur de performance), `?debug=1` comme
 `--debug` (touches de debug), `?segment=gate-carrier` comme `--segment=gate-carrier`
 (ce tronçon en boucle) ; `?ambiance=cimes-golden` comme `--ambiance=cimes-golden` (C16 :
-une autre ambiance) ; `?shadows=1024` comme `--shadows=1024` (C16 : qualité des ombres) ; `?curve=260,500` comme `--curve=260,500`
+une autre ambiance) ; `?shadows=1024` comme `--shadows=1024` (C16 : qualité des ombres) ; `?mute` comme `--mute` (C17 : aucun son, la sortie audio n'est pas ouverte) ; `?curve=260,500` comme `--curve=260,500`
 (C16 T7 : courbure du monde). `--draw=` et `--screenshot=` n'ont pas d'équivalent web (C19,
 décisions 14 et 15).
 - Le JS reste **minimal** (chargement, détection, progression). Aucune logique de jeu

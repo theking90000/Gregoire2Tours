@@ -14,6 +14,7 @@ const CONTENT_TYPES: Record<string, string> = {
   ".glb": "model/gltf-binary",
   ".json": "application/json",
   ".webp": "image/webp",
+  ".ogg": "audio/ogg",
   ".md": "text/markdown; charset=utf-8",
 };
 

@@ -1,0 +1,89 @@
+#pragma once
+
+#include <g2t/audio/clip.hpp>
+#include <g2t/audio/sound_catalog.hpp>
+#include <g2t/audio/vorbis.hpp>
+#include <g2t/core/asset_id.hpp>
+#include <g2t/core/types.hpp>
+#include <g2t/platform/file.hpp>
+
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace g2t::audio {
+
+class Mixer;
+
+enum class SoundState : u8 {
+    Absent,  // not asked for yet
+    Loading, // downloading, waiting to be decoded, or being decoded
+    Ready,   // in the mixer
+    Failed,  // logged; the sound stays silent, the game goes on
+};
+
+struct SoundBankSettings {
+    std::string catalog_path  = "sounds.json"; // relative to the loader's root
+    usize       max_downloads = 4;
+    // Decoding time per update(): a music takes several frames, never a
+    // stall (stb_vorbis decodes about 1 s of stereo per few ms on a phone).
+    Seconds decode_budget = 0.002;
+};
+
+// Loads the game's sounds (C17 decision 9): the catalog, then the essential
+// sounds (effects), then the others (music) in the catalog's order. Each
+// file is decoded a slice at a time within a time budget per frame and
+// handed to the mixer once whole. A missing or broken sound is logged and
+// stays silent: sound never stops the game.
+class SoundBank {
+public:
+    SoundBank(platform::FileLoader& files, Mixer& mixer, SoundBankSettings settings = {});
+
+    // Collects the files that arrived, decodes within the budget, asks for
+    // the next files. Once per frame, after the loader's update().
+    void update();
+
+    // Null until the catalog is read (and if it cannot be).
+    [[nodiscard]] const SoundCatalog* catalog() const noexcept;
+    // Invalid until the catalog is read, or for a sound it does not have.
+    [[nodiscard]] SoundId    find(AssetId id) const noexcept;
+    [[nodiscard]] SoundState state(SoundId sound) const noexcept;
+    // Every essential sound Ready or Failed (or no catalog to be had).
+    [[nodiscard]] bool essentials_settled() const noexcept;
+    // Every sound Ready or Failed.
+    [[nodiscard]] bool settled() const noexcept;
+
+private:
+    struct Download {
+        u16                   sound = 0;
+        platform::FileRequest request;
+    };
+    struct Arrived {
+        u16                    sound = 0;
+        std::vector<std::byte> bytes;
+    };
+
+    void receive_catalog(platform::FileRequest request);
+    void request_next(const SoundCatalog& catalog);
+    void collect(const SoundCatalog& catalog);
+    // Opens the next file that arrived; false when none is left.
+    bool open_next(const SoundCatalog& catalog);
+    void decode(const SoundCatalog& catalog);
+    void fail(const SoundCatalog& catalog, u16 sound, std::string_view why);
+
+    platform::FileLoader*                files_; // never null
+    Mixer*                               mixer_; // never null
+    SoundBankSettings                    settings_;
+    std::optional<platform::FileRequest> catalog_request_;
+    std::optional<SoundCatalog>          catalog_;
+    bool                                 catalog_failed_ = false;
+    std::vector<SoundState>              states_;
+    std::vector<u16>                     order_; // essentials first
+    usize                                next_ = 0;
+    std::vector<Download>                downloads_;
+    std::vector<Arrived>                 arrived_; // in arrival order
+    std::optional<VorbisDecoder>         decoder_;
+    u16                                  decoding_ = 0;
+};
+
+} // namespace g2t::audio

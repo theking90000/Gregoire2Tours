@@ -28,11 +28,19 @@ file(CONFIGURE OUTPUT ${_sokol_impl} CONTENT [[
 #include "sokol_glue.h"
 #include "sokol_time.h"
 #include "sokol_debugtext.h"
+#include "sokol_audio.h"
 ]])
 
 add_library(sokol STATIC ${_sokol_impl})
 # util/: sokol_debugtext.h, the on-screen debug text (C19).
 target_include_directories(sokol SYSTEM PUBLIC ${sokol_SOURCE_DIR} ${sokol_SOURCE_DIR}/util)
+# sokol_audio.h (engine/audio, C17): CoreAudio on Apple platforms, PulseAudio
+# on Linux; WebAudio and WASAPI need nothing more.
+if(APPLE)
+    target_link_libraries(sokol PUBLIC "-framework AudioToolbox")
+elseif(UNIX AND NOT EMSCRIPTEN)
+    target_link_libraries(sokol PUBLIC pulse-simple pulse)
+endif()
 
 if(G2T_GFX_BACKEND STREQUAL "Metal")
     target_compile_definitions(sokol PUBLIC SOKOL_METAL)
@@ -142,6 +150,22 @@ file(CONFIGURE OUTPUT ${_stb_image_impl} CONTENT [[
 add_library(stb_image STATIC ${_stb_image_impl})
 target_include_directories(stb_image SYSTEM PUBLIC ${stb_SOURCE_DIR})
 target_compile_definitions(stb_image PUBLIC STBI_ONLY_PNG STBI_NO_STDIO)
+
+# ---------------------------------------------------------------- stb_vorbis
+
+# OGG Vorbis decoder for the sounds (engine/audio, C17), from the same stb
+# checkout. From memory only (the files come through FileLoader).
+set(_stb_vorbis_impl ${CMAKE_BINARY_DIR}/stb/stb_vorbis_impl.c)
+file(CONFIGURE OUTPUT ${_stb_vorbis_impl} CONTENT [[
+#define STB_VORBIS_NO_STDIO
+#define STB_VORBIS_NO_PUSHDATA_API
+#include "stb_vorbis.c"
+]])
+
+add_library(stb_vorbis STATIC ${_stb_vorbis_impl})
+target_include_directories(stb_vorbis SYSTEM PUBLIC ${stb_SOURCE_DIR})
+target_compile_definitions(stb_vorbis INTERFACE STB_VORBIS_HEADER_ONLY STB_VORBIS_NO_STDIO
+    STB_VORBIS_NO_PUSHDATA_API)
 
 # ---------------------------------------------------------------- yyjson
 

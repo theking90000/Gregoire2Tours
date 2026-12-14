@@ -57,7 +57,8 @@ const forceWebGL2 = params.has("webgl2");
 // see the fighter jets (C10); `?crash_at=3` crashes at 3 s of flight of each
 // game, without hitting anything, to see the explosion (C18); `?bonus=magnet`
 // (afterburner, double, super-jump, shield; several: `?bonus=magnet,shield`) starts each
-// game with that power-up (C25).
+// game with that power-up (C25); `?mute` runs the game without any sound
+// (C17).
 const gameArguments: string[] = [];
 const startKm = params.get("start_km");
 if (startKm !== null) {
@@ -73,6 +74,9 @@ if (seed !== null) {
 }
 if (params.has("invincible")) {
   gameArguments.push("--invincible");
+}
+if (flag("mute")) {
+  gameArguments.push("--mute");
 }
 // A debug tool is on with `?name` or `?name=1`, off with `?name=0`.
 function flag(name: string): boolean {

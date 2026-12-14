@@ -48,5 +48,7 @@ void         watch_page() noexcept;
 PageReadings read_page() noexcept;
 // platform::set_page_color() (C16 T6).
 void set_page_color(u32 srgb) noexcept;
+// platform::suspend_audio_when_hidden() (C17).
+void suspend_audio_when_hidden() noexcept;
 
 } // namespace g2t::platform::web

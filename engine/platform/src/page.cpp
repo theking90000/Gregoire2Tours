@@ -16,4 +16,12 @@ void set_page_color(u32 srgb) noexcept {
     web::set_page_color(srgb);
 }
 
+bool in_browser() noexcept {
+    return web::is_browser();
+}
+
+void suspend_audio_when_hidden() noexcept {
+    web::suspend_audio_when_hidden();
+}
+
 } // namespace g2t::platform

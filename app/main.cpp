@@ -1,6 +1,9 @@
 // Entry point: assembles the modules and runs the frame loop. Nothing else.
 
 #include <g2t/assets/library.hpp>
+#include <g2t/audio/mixer.hpp>
+#include <g2t/audio/output.hpp>
+#include <g2t/audio/sound_bank.hpp>
 #include <g2t/core/fixed_step.hpp>
 #include <g2t/core/log.hpp>
 #include <g2t/core/time_control.hpp>
@@ -80,6 +83,8 @@ struct Options {
     f64 start_km = 0.0;
     // The plane goes through everything; contacts are logged (C06).
     bool invincible = false;
+    // No sound at all (C17): the audio output is not even opened.
+    bool mute = false;
     // The first game's world (C07, decision 11): the same seed, the same
     // world. Without it, a random one, logged to play it again.
     std::optional<u64> seed;
@@ -418,6 +423,8 @@ bool parse_ambiance_option(std::string_view argument, Options& options) noexcept
          arguments.subspan(std::min<usize>(1, arguments.size()))) {
         if (argument == "--invincible") {
             options.invincible = true;
+        } else if (argument == "--mute") {
+            options.mute = true;
         } else if (argument == "--perf") {
             options.perf = true;
         } else if (argument == "--debug") {
@@ -564,6 +571,7 @@ public:
             log::info("graphics: shadows {}",
                       options_.shadows.blob ? "blob (round, under the plane)" : "off");
         }
+        start_audio();
         graphics_.emplace(options_.shadows, options_.perf || options_.debug || options_.draw.any(),
                           options_.debug || options_.draw.any());
         if (options_.perf) {
@@ -625,10 +633,14 @@ public:
             }
         }
 
+        pump_audio(frame_time);
         draw(interval, now);
     }
 
-    void shutdown() override { graphics_.reset(); }
+    void shutdown() override {
+        audio_output_.close();
+        graphics_.reset();
+    }
 
 private:
     // Graphics objects need the window, which exists only from init() on.
@@ -1357,6 +1369,31 @@ private:
     // Startup loading: progress on the browser's loading screen (logged
     // natively by the library), which closes once the essentials are in.
     // The other models then stream in the background (logged as they come).
+    // Sound (C17 T2): the output, the mixer and the sounds. Without a sound
+    // card (or with --mute) the mixer still exists, silent, and nothing is
+    // loaded; the game never waits for its sounds. Nothing plays yet: the
+    // effects come with C17 T4, the music with T5.
+    void start_audio() {
+        if (options_.mute) {
+            log::info("sound: off (--mute)");
+        } else if (audio_output_.open()) {
+            audio::Mixer& mixer =
+                mixer_.emplace(audio::MixerConfig{.output_rate = audio_output_.sample_rate()});
+            sounds_.emplace(files_, mixer);
+            return;
+        }
+        mixer_.emplace();
+    }
+
+    void pump_audio(Seconds frame_time) {
+        if (sounds_) {
+            sounds_->update();
+        }
+        if (mixer_) {
+            audio_output_.pump(*mixer_, frame_time);
+        }
+    }
+
     void load_assets(Seconds now) {
         files_.update();
         library_.update(now);
@@ -1428,7 +1465,12 @@ private:
     platform::FileLoader    files_;
     assets::Library         library_{files_};
     platform::LoadingScreen loading_screen_;
-    bool                    catalog_logged_ = false;
+    // Sound (C17): the bank hands its clips to the mixer, the output pulls
+    // the mixer's frames.
+    audio::Output                   audio_output_;
+    std::optional<audio::Mixer>     mixer_;
+    std::optional<audio::SoundBank> sounds_;
+    bool                            catalog_logged_ = false;
 
     std::optional<Graphics> graphics_;
 };

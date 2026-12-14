@@ -118,6 +118,42 @@ Choix faits pendant T1 (2026-12-14), **à confirmer par l'utilisateur** à la pa
 17. **Moteur de l'avion** : jugé bien trop présent à l'écoute ; abandonné ou gardé très
     léger, décision en T4 (à l'écoute en jeu).
 
+Choix faits pendant T2 (2026-12-14), **à confirmer par l'utilisateur** :
+
+18. **Mode poussé gardé** (décision 4) : tout le mélange se fait sur le fil principal
+    (`Output::pump`, une fois par image) ; le fil du périphérique (natif) ou le rappel
+    du navigateur ne fait que copier depuis la file de sokol_audio, sans attente côté
+    jeu, et joue du silence si elle est vide. La spécification (« aucune attente dans
+    le callback ») est tenue ; l'horloge musicale compte les trames mélangées, elle est
+    donc exacte (une image très en retard retarde la musique, ne la décale jamais).
+    **Latence** : la file est remplie d'une lecture du périphérique plus 2,5 images
+    (au moins 25 ms) ; tampon du périphérique 1 024 trames en natif, 2 048 sur le web
+    (ScriptProcessorNode de sokol, sur le fil de la page : plus petit, il craque sur
+    téléphone). Soit ≈ 60 ms en natif et ≈ 110 ms sur le web à 60 i/s ; réglable dans
+    `OutputConfig` si l'écoute (pause après T6) le demande.
+19. **44,1 kHz demandés partout** ; sokol les demande au navigateur
+    (`AudioContext({sampleRate: 44100})`, accepté par les navigateurs actuels, qui
+    rééchantillonnent eux-mêmes). Si la sortie impose une autre fréquence, le mélangeur
+    rééchantillonne (Hermite 4 points, mieux que linéaire, coût mesuré ci-dessous) avec
+    **une seule position en virgule fixe** (trame entière 64 bits + fraction 32 bits)
+    pour toutes les pistes : aucune dérive entre elles, l'horloge reste comptée en
+    trames de 44,1 kHz.
+20. **Sons en mémoire en 16 bits** (moitié moins qu'en flottants : 12 Mo pour les trois
+    musiques), convertis au mélange.
+21. **Catalogue des sons à part** : `assets/sounds.json`, écrit par `just sounds`
+    (`catalog.json` des modèles appartient à `tools/assets`) ; lu par `audio`, pas par
+    `assets` (le graphe `audio → platform, core` est tenu).
+22. **Signal** : tout changement de gain dure au moins 5 ms (`kDeclick` : départ par
+    fondu si demandé, arrêt, volume, pause, voix volée) ; pan à puissance constante,
+    unité au centre (un côté à fond : +3 dB) ; bus maître avec limiteur à -1 dBFS
+    (attaque immédiate, relâche 80 ms) plutôt qu'un écrêtage ; voix volée quand la
+    réserve est pleine : la plus basse priorité (jamais une plus haute que la
+    nouvelle), puis la plus faible, puis la plus ancienne, avec 5 ms de fondu sur des
+    voix de queue.
+23. **Le jeu ne charge les sons que si la sortie s'ouvre** (sans carte son ou avec
+    `--mute` / `?mute`, rien n'est lu ni décodé, le mélangeur existe, muet). Linux :
+    sortie PulseAudio liée (non essayée).
+
 ## Interfaces
 
 ### Sons (T1)
@@ -131,7 +167,8 @@ Choix faits pendant T1 (2026-12-14), **à confirmer par l'utilisateur** à la pa
 - **Musiques** (décision 15) : sources `assets-src/audio/*.wav` (provenance et droits :
   `assets-src/audio/README.md`), encodées telles quelles (aucun gain : niveaux relatifs
   gardés, écart de niveau vérifié < 0,25 dB après décodage). Longueur **exacte** en
-  trames vérifiée après décodage Vorbis par `just sounds` (sox / libvorbisfile) :
+  trames vérifiée après décodage Vorbis par `just sounds` (sox / libvorbisfile) et par
+  le test C++ `tests/audio/sound_files_tests.cpp` (stb_vorbis, ce que lit le jeu) :
   1 323 000, 1 323 000 et 441 000 trames. Les trois musiques ont le même volume prévu
   (celui du bus musique, appliqué une fois).
 - **Catalogue du jeu** : `assets/sounds.json`, écrit par `just sounds` (jamais à la
@@ -183,6 +220,77 @@ Choix faits pendant T1 (2026-12-14), **à confirmer par l'utilisateur** à la pa
   qui commencent et finissent en silence, boucles sans saut, fichiers de
   `assets/sounds` et `assets/sounds.json` conformes à la liste, total < 1 Mo.
 
+### Module `audio` (T2)
+
+Moteur générique (`engine/audio`, `g2t::audio`, `audio → platform, core`), trois
+parties : **chargement** (catalogue, décodage), **mélange** (temps réel), **sortie**
+(plateforme). Tout sur le fil principal.
+
+- **Sortie** — `audio::Output` : `open(OutputConfig)` → `false` sans carte son (journal,
+  jeu muet), `sample_rate()`, `is_suspended()` (navigateur avant le premier geste, onglet
+  caché), `pump(mixer, frame_time)` une fois par image (mélange ce qui manque à la file,
+  ne bloque jamais, n'alloue pas), `starved()` (images qui ont trouvé la file vide :
+  trous probables), `close()`. Web : sokol relance le contexte au premier clic, toucher ou
+  touche, et quand l'onglet revient ; `platform::suspend_audio_when_hidden()` le suspend
+  quand l'onglet se cache (appelé par `open`).
+- **Mélangeur** — `audio::Mixer(MixerConfig{output_rate, sound_slots = 64, voices =
+  32})`. Invariants du mélange (`mix(span<f32>)`, stéréo entrelacée) : ni allocation,
+  ni verrou, ni fichier, ni attente (test). Mémoire prise au constructeur et à
+  `set_clip(SoundId, Clip)` (une fois par emplacement).
+  - Effets : `play(SoundId, PlayParams{volume, pan, pitch, loop, fade_in, priority, bus})`
+    → `VoiceId` (générationnel : un identifiant périmé ne fait rien) ; `stop(id, fondu)`,
+    `set_volume(id, v, rampe)`, `set_pan`, `set_pitch` (moteur : hauteur qui suit la
+    vitesse), `is_playing`, `stop_all`. `play` rend un identifiant invalide si le son
+    n'est pas (encore) chargé ou si aucune voix ne peut être prise (vol : décision 22,
+    compteurs `stats().stolen`, `refused`).
+  - Bus : `set_bus_gain(Bus::Music | Bus::Effects, gain, rampe)` (les interrupteurs de
+    T7), `set_master_gain`.
+  - **Horloge musicale** (décision 16) : `music_frame()` = n, en trames de 44,1 kHz,
+    avance d'une trame par trame de sortie (fraction gardée si la sortie est à une autre
+    fréquence : `music_position()`), même pistes muettes ; jamais remise à zéro sauf
+    `reset_music_clock()` (avant toute musique). `kMusicTracks = 4` pistes :
+    `set_music_track(t, SoundId)` ; la piste t lit son clip à n mod sa longueur, bornes
+    respectées au milieu d'un tampon. Une piste mise en route se cale sur n (pas de
+    départ au début du fichier).
+  - **Rampes x / j** : `kMusicControls = 4` contrôles continus,
+    `set_music_control(c, cible, durée)` (rampe en trames audio, depuis la valeur de
+    l'instant, sans relance pour la même cible ; `music_control`, `music_control_target`) ;
+    gains des pistes tirés des contrôles par une `MusicLaw` (pointeur de fonction
+    `noexcept`, évaluée toutes les `kLawBlock = 64` trames, gains interpolés entre deux ;
+    par défaut piste i = contrôle i). **Pour T5** : x = contrôle 0, j = contrôle 1, loi de
+    la spécification (menu = cos(πx/2), course = sin(πx/2)(1 - 0,28 j), poursuite =
+    sin(πx/2) j ; voir le test « the music law »), durées 1,667 s (73 500 trames) et
+    0,833 s ; gain musical commun = bus Musique × volume prévu (0,5).
+  - Pause : `set_paused(true)` fond tout en 5 ms puis fige pistes, voix et horloge
+    (`is_held()`) ; `set_paused(false)` repart de là.
+  - `audio::Ramp` : la rampe elle-même (`set(cible, trames)`, `jump`, `next`, `advance`).
+- **Chargement** — `audio::SoundBank(files, mixer, SoundBankSettings{catalog_path,
+  max_downloads = 4, decode_budget = 2 ms})`, `update()` une fois par image après
+  `FileLoader::update()` : lit `sounds.json` (`SoundCatalog` : `entries()`, `find(AssetId)`
+  → `SoundId` = rang dans le fichier, `coin_steps()`), télécharge les effets d'abord puis
+  les musiques (ordre du catalogue : menu, course, poursuite), décode chaque OGG par
+  tranches de 4 096 trames dans le budget (`VorbisDecoder`), vérifie canaux et longueur
+  exacte contre le catalogue, puis `mixer.set_clip`. `state(SoundId)` (`Absent`,
+  `Loading`, `Ready`, `Failed`), `essentials_settled()`, `settled()`. Un son en échec est
+  journalisé et reste muet.
+- **App** (`app/main.cpp`) : `start_audio()` à l'init (sortie, mélangeur, banque ; option
+  `--mute`, `?mute` sur le web), `pump_audio(frame_time)` à chaque image après la
+  simulation. Aucun son n'est encore joué (T4, T5).
+- **Coût mesuré** (pire cas du jeu : 3 musiques stéréo audibles + 24 effets transposés,
+  chemin interpolé) : **≈ 9 ms par seconde de son à 44,1 kHz et 6 ms à 48 kHz** en
+  `-O2` sur Mac M (≈ 1 % d'un cœur ; estimé 3 à 5 % sur téléphone) ; 12 à 14 ms dans le
+  build de test (sanitizers), affiché par le test « mixer: cost of a block ». Les
+  musiques seules : < 1,3 ms par seconde. Décodage : budget de 2 ms par image.
+- **Tests** (`tests/audio/`) : rampes ; lecture à n mod longueur avec des tampons de
+  tailles quelconques ; deux pistes de longueurs différentes en phase sur dix tours ;
+  coutures à 10, 20, 30, 40, 50 s et deuxième tour de la course (longueurs réelles) ;
+  horloge qui avance pistes muettes ; contrôles depuis la valeur de l'instant, sans
+  relance, changements rapides ; loi de la spécification ; voix (fin, identifiants
+  périmés, pan, boucle, hauteur) ; arrêt, volume, pause et vol sans marche ; bus ;
+  priorités ; limiteur ; 48 kHz (sinus fidèle à -74 dB, horloge exacte après 10 s) ;
+  zéro allocation ; coût ; vrais fichiers décodés par stb_vorbis à la longueur exacte
+  (1 323 000, 1 323 000, 441 000) ; catalogue absent (jeu muet) ; erreurs du catalogue.
+
 ## Tâches
 
 Découpage des sous-agents : un pour T1 (fabrication des sons), un pour T2 et T3 (moteur
@@ -194,7 +302,7 @@ et événements), un pour T4 à T7 (branchement, musique, réglages), un neuf po
   usage. *(critère : la galerie joue tous les sons de la liste de l'objectif ; tests de
   l'outil ; poids total affiché, cible < 1 Mo)*
 - ⏸ Pause : l'utilisateur écoute les sons et les musiques dans la galerie.
-- [ ] T2 — **Module `audio`** : sortie `sokol_audio` poussée depuis la boucle, mélangeur
+- [x] T2 — **Module `audio`** : sortie `sokol_audio` poussée depuis la boucle, mélangeur
   (voies, volume, gauche/droite, boucle, fondu), lecture OGG au chargement, sons dans le
   catalogue, déverrouillage web au premier toucher, coupure onglet caché. Commence par
   l'import des trois musiques de l'utilisateur (décision 15) ; le mélangeur porte
@@ -280,3 +388,28 @@ et événements), un pour T4 à T7 (branchement, musique, réglages), un neuf po
   catalogue du jeu `assets/sounds.json` écrit par l'outil ; page « Sons » : trois
   musiques et « course + poursuite, en phase » (bascule de la couche sur deux temps).
   Poids : **888 Ko** (< 1 Mio, aucun dépassement, qualité inchangée).
+- 2026-12-14 — **T2 faite** (sous-agent). Module `engine/audio` : `Output` (sokol_audio
+  poussé, file remplie selon la durée de l'image), `Mixer` (voies à vol par priorité,
+  bus Musique / Effets, horloge musicale en trames de 44,1 kHz, contrôles et loi des
+  gains, pause qui fige tout, limiteur, rééchantillonnage Hermite à virgule fixe),
+  `Ramp`, `VorbisDecoder` (par tranches, longueur exacte vérifiée), `SoundCatalog`
+  (`assets/sounds.json`), `SoundBank` (effets d'abord, décodage sous 2 ms par image) ;
+  stb_vorbis et sokol_audio ajoutés aux dépendances ; l'app ouvre la sortie, crée
+  mélangeur et banque, pompe à chaque image ; `--mute` / `?mute` ; `.ogg` servi en
+  `audio/ogg` par la coque. Décisions 18 à 23 à confirmer. Vérifié : `just test`,
+  `just lint-changed` (0 avertissement), `just build`, `just check web`. **Non vérifié** :
+  l'écoute réelle (aucun son n'est encore joué ; ni lancement du jeu ni navigateur, règle
+  du projet) ; à écouter à la pause après T6. **Pièges** : sokol_audio lit la file par
+  blocs du tampon du périphérique et joue du silence s'il manque une seule trame : la
+  file doit toujours garder un tampon entier plus la marge (`Output::pump`) ;
+  sokol_audio relance le contexte web sur tout changement d'état, y compris la
+  suspension voulue quand l'onglet se cache (contourné dans `bridge.cpp`) ;
+  `stb_vorbis_stream_length_in_samples` donne la longueur exacte (granulepos de la
+  dernière page) et stb_vorbis rend exactement 1 323 000 / 441 000 trames. **Pour T4 /
+  T5** : jouer par `SoundBank::find(asset_id("sfx.coin"))` puis `Mixer::play` (le volume
+  prévu est dans `SoundCatalog::entry(id).volume`, la montée des pièces dans
+  `coin_steps()`) ; donner au moteur une priorité haute ; les musiques arrivent après les
+  effets (`state(id) == Ready` avant `set_music_track`) ; poser les trois pistes une fois
+  pour toutes, la loi de la spécification et ne plus jouer que sur x et j ; mettre en
+  pause le mélangeur (`set_paused`) pendant le chargement et la pause du jeu si on veut
+  figer la musique, ou baisser le bus (décision « elle baisse en pause »).

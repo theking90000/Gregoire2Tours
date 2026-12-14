@@ -133,6 +133,33 @@ EM_JS(void, g2t_set_page_color, (int rgb), {
     if (meta) meta.setAttribute("content", css);
 });
 
+// Sound (C17): sokol_audio keeps its WebAudio context in
+// Module._saudio_context and resumes it when the tab shows again; this
+// suspends it while the tab is hidden (nothing playing in the background,
+// no battery spent on a silent stream). sokol_audio also resumes the
+// context on any state change: that is kept, except while hidden.
+EM_JS(void, g2t_suspend_audio_when_hidden, (), {
+    if (Module["g2tAudioWatched"]) {
+        return;
+    }
+    Module["g2tAudioWatched"] = true;
+    const watched = Module._saudio_context;
+    if (watched && watched.onstatechange) {
+        const resume = watched.onstatechange;
+        watched.onstatechange = (event) => {
+            if (document.visibilityState !== "hidden") {
+                resume(event);
+            }
+        };
+    }
+    document.addEventListener("visibilitychange", () => {
+        const context = Module._saudio_context;
+        if (context && document.visibilityState === "hidden" && context.state === "running") {
+            context.suspend().catch(() => {});
+        }
+    });
+});
+
 EM_JS(double, g2t_page_value, (int which), {
     const page = Module["g2tPage"];
     if (!page) {
@@ -213,6 +240,10 @@ void set_page_color(u32 srgb) noexcept {
     g2t_set_page_color(static_cast<int>(srgb & 0xFFFFFFu));
 }
 
+void suspend_audio_when_hidden() noexcept {
+    g2t_suspend_audio_when_hidden();
+}
+
 void log_viewport() noexcept {
     g2t_log_viewport(g2t_canvas_hidden(0), g2t_canvas_hidden(1), g2t_canvas_hidden(2),
                      g2t_canvas_hidden(3));
@@ -245,6 +276,9 @@ PageReadings read_page() noexcept {
 }
 
 void set_page_color(u32 /*srgb*/) noexcept {
+}
+
+void suspend_audio_when_hidden() noexcept {
 }
 
 void loading_progress(f32 /*fraction*/) noexcept {
