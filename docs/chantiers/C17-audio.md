@@ -143,8 +143,9 @@ Choix faits pendant T2 (2026-12-14), **validés par l'utilisateur** le 2026-12-1
     longue, un trou d'un tampon (11,6 ms en natif) est possible, comme avant au-delà
     de 3,5 images. Réglages dans `OutputConfig` (`buffer_frames`, `min_lead`,
     `frame_leads`, `lead_release`) ; pour comparer sans recompiler :
-    `--audio-buffer=1024` / `?audio_buffer=2048`. **À confirmer à l'écoute** sur
-    téléphone : le ScriptProcessorNode de sokol tourne sur le fil de la page, un
+    `--audio-buffer=1024` / `?audio_buffer=2048`. **Toujours à confirmer** (la pause
+    après T6 ne l'a pas tranché ; à vérifier à la validation finale) : latence et
+    craquements sur téléphone : le ScriptProcessorNode de sokol tourne sur le fil de la page, un
     tampon de 1 024 peut craquer sur un téléphone lent (alors `?audio_buffer=2048`,
     et le garder par défaut sur le web).
 19. **44,1 kHz demandés partout** ; sokol les demande au navigateur
@@ -189,8 +190,8 @@ Choix faits pendant T3 (2026-12-14), **validés par l'utilisateur** le 2026-12-1
     produit un second `Duck` (plongeon prolongé, ou piqué en l'air) ; un bonus donné au
     départ (`--bonus=`) produit aussi `PowerUp`.
 
-Choix faits pendant T4 (2026-12-14), **à confirmer par l'utilisateur** à l'écoute (pause
-après T6) :
+Choix faits pendant T4 (2026-12-14), **validés par l'utilisateur** à la pause après T6
+(2026-12-14) :
 
 27. **Moteur de l'avion retiré par l'utilisateur le 2026-12-14** (remplace le choix de
     T4 : gardé très bas, 0,3 × son volume prévu). Par défaut aucune voix n'est prise et
@@ -220,7 +221,8 @@ après T6) :
     sauf `main.cpp` devient une bibliothèque (`g2t_app`) que les tests lient
     (`tests/app/`).
 
-Choix faits pendant T5 (2026-12-14), **à confirmer par l'utilisateur** à l'écoute :
+Choix faits pendant T5 (2026-12-14), **validés par l'utilisateur** à la pause après T6
+(2026-12-14) :
 
 31. **x = course** de l'écran « départ » (dès le toucher qui lance la partie, ou
     « Rejouer ») jusqu'au crash, pause et compte à rebours compris ; **x = menus** au
@@ -251,7 +253,8 @@ Choix faits pendant T5 (2026-12-14), **à confirmer par l'utilisateur** à l'éc
     Musique (T7) coupe le bus (poursuite comprise) en 0,3 s et le rallume en 1 s, sans
     toucher à l'horloge.
 
-Corrections après l'écoute de l'utilisateur (pause après T6, 2026-12-14) :
+Corrections après l'écoute de l'utilisateur (pause après T6, 2026-12-14), **validées
+par l'utilisateur** (« go pour T7 », 2026-12-14) :
 
 36. **Musique plus forte : bus Musique à 0,8 au lieu de 0,5**, puis **0,65** (-3,7 dB) : à 0,8 l'utilisateur la trouve un peu trop forte (2026-12-14) (+4,1 dB ; volume prévu
     des musiques, `MUSIC_VOLUME` de `tools/audio/sounds.mjs`, repris dans
@@ -768,3 +771,7 @@ et événements), un pour T4 à T7 (branchement, musique, réglages), un neuf po
   `just lint-changed`, `just sounds` deux fois (mêmes octets), `just check web`.
   **Non vérifié** : l'écoute. Pour l'essayer vite : `just dev --bonus=afterburner` ou
   `--bonus=super-jump` (`?bonus=` sur le web), chaque partie part avec le bonus.
+- 2026-12-14 — **Pause après T6 validée par l'utilisateur** (« go pour T7 ») : il a
+  joué avec le son et regardé la maquette des réglages. Décisions 27 à 39 validées.
+  **Restent à confirmer** à la validation finale : la latence sur téléphone et les
+  craquements possibles sur le web avec le tampon de 1 024 trames (décision 18).
