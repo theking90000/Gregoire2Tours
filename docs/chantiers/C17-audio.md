@@ -78,7 +78,7 @@ Validées par l'utilisateur le 2026-12-14, telles que recommandées.
 9. **Les sons sont des assets** comme les modèles : listés dans le catalogue, les
    indispensables (interface) chargés au démarrage, la musique ensuite en arrière-plan.
 
-Choix faits pendant T1 (2026-12-14), **à confirmer par l'utilisateur** à la pause :
+Choix faits pendant T1 (2026-12-14), **validés par l'utilisateur** le 2026-12-14 :
 
 10. **Encodage par sox (libvorbis) plutôt que ffmpeg.** Le ffmpeg installé n'a pas
     libvorbis, seulement son encodeur Vorbis interne (« expérimental ») : 394 Ko pour la
@@ -118,7 +118,7 @@ Choix faits pendant T1 (2026-12-14), **à confirmer par l'utilisateur** à la pa
 17. **Moteur de l'avion** : jugé bien trop présent à l'écoute ; abandonné ou gardé très
     léger, décision en T4 (à l'écoute en jeu).
 
-Choix faits pendant T2 (2026-12-14), **à confirmer par l'utilisateur** :
+Choix faits pendant T2 (2026-12-14), **validés par l'utilisateur** le 2026-12-14, sauf la latence de 18 (à réduire en T4 : viser ≈ 30-40 ms en natif et ≈ 50-70 ms sur le web, sans craquement) :
 
 18. **Mode poussé gardé** (décision 4) : tout le mélange se fait sur le fil principal
     (`Output::pump`, une fois par image) ; le fil du périphérique (natif) ou le rappel
@@ -154,7 +154,7 @@ Choix faits pendant T2 (2026-12-14), **à confirmer par l'utilisateur** :
     `--mute` / `?mute`, rien n'est lu ni décodé, le mélangeur existe, muet). Linux :
     sortie PulseAudio liée (non essayée).
 
-Choix faits pendant T3 (2026-12-14), **à confirmer par l'utilisateur** :
+Choix faits pendant T3 (2026-12-14), **validés par l'utilisateur** le 2026-12-14 :
 
 24. **Les événements sont dans les règles** (`rules::Game::events()`), pas dans la
     simulation : seules les règles savent ce qu'est un heurt, un crash, un bonus. La
@@ -476,3 +476,7 @@ et événements), un pour T4 à T7 (branchement, musique, réglages), un neuf po
   cible = `jets_present(game.state())` (1 ou 0), rampe de deux temps dans le mélangeur.
   **Piège** : un test de `file loader` (réseau simulé) a échoué une fois dans
   `just test` puis passé à chaque relance (non lié à T3, à surveiller).
+- 2026-12-14 — T2 et T3 vérifiées par le chef de projet (commits, `just test`, 888 Ko de
+  sons). Décisions 10 à 14 et 18 à 26 validées par l'utilisateur ; la latence (60 ms
+  natif, 110 ms web) est jugée haute pour les effets : à réduire en T4 (cibles
+  ci-dessus). Suite : un sous-agent neuf pour T4 à T6, arrêt à la pause.
