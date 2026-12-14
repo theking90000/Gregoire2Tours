@@ -179,12 +179,13 @@ besoin (pas forcément terminés).
 | C17 | Audio | C06, C13, C25 | Terminé | [C17](chantiers/C17-audio.md) |
 | C18 | Effets et sensations (« juice ») | C01, C04 | Terminé | [C18](chantiers/C18-effets.md) |
 | C19 | Outils de debug | C01 | Terminé | [C19](chantiers/C19-debug.md) |
-| C20 | Plateforme et performance | — | À planifier | — |
+| C20 | Plateforme et performance | — | Brouillon | [C20](chantiers/C20-plateforme.md) |
 | C21 | Affichage bord à bord et zones sûres | C03 | Terminé | [C21](chantiers/C21-bord-a-bord.md) |
 | C22 | Atelier de modèles 3D | C02 | Terminé | [C22](chantiers/C22-atelier-modeles.md) |
 | C23 | Vérifications rapides (outillage) | C07, C09, C16 | Terminé | [C23](chantiers/C23-outillage.md) |
 | C24 | Nouveaux décors (biomes après les cimes) | C16 | À planifier | — |
 | C25 | Power-ups et objets rares | C11 | Terminé | [C25](chantiers/C25-power-ups.md) |
+| C26 | En ligne : compte, synchronisation, classement | C14, C20 | À planifier | — |
 
 ### C01 — Rendu 3D et scène
 Caméra perspective, éclairage simple (directionnel + ambiant teinté), brouillard de
@@ -606,6 +607,15 @@ Points d'accroche laissés par C11 (relecture T6, 2026-12-12) :
 
 ---
 
+### C26 — En ligne : compte, synchronisation, classement
+Plus tard (jalon J6), à la demande de l'utilisateur (2026-12-14) : un compte facultatif,
+la **synchronisation de la sauvegarde** entre appareils (et donc sa protection contre
+l'effacement par Safari), un **classement** en ligne. S'appuie sur le format prêt pour
+la synchronisation de C20 (identifiant de profil, révisions, règles de fusion) et sur
+le contenu de C14. Questions à trancher en planifiant : serveur et hébergement, coût,
+données personnelles (RGPD), triche au classement (validation côté serveur). D'ici là,
+le jeu reste **100 % local**.
+
 ## 5. Jalons
 
 | Jalon | Résultat attendu | Chantiers (ou parties) |
@@ -615,6 +625,7 @@ Points d'accroche laissés par C11 (relecture T6, 2026-12-12) :
 | **J3 — La poursuite** | Chasseur, pièces, premiers power-ups, effets | C10, C11, C25, C18, C17 (base) |
 | **J4 — Le jeu complet** | Interface, menus, HUD, progression, sauvegarde | C12, C13, C14, C20 |
 | **J5 — Contenu** | Boutique, avions et livrées, missions, autres biomes | C15, C25 (reste), C24 (autres biomes) |
+| **J6 — En ligne** (plus tard) | Compte facultatif, sauvegarde synchronisée, classement | C26 |
 
 J1 terminé le 2026-12-09 (C19 était le dernier chantier). J2 terminé le 2026-12-11
 (ordre suivi : C08 → C09 → C16, biome des cimes). Jalon courant : **J3** ; ordre
@@ -789,7 +800,7 @@ portuaire, campagne, canyon.
   d'écran) ; il vérifie le rendu par les statistiques du journal seulement. Piste : une
   option `--screenshot=chemin --after=3` qui lit l'image rendue (sokol) et l'écrit en
   PNG, ou une capture dans la coque web. Candidat : C19 (outils de réglage).
-- Classement en ligne (bien plus tard).
+- Classement en ligne (bien plus tard) → devenu le chantier **C26**.
 - Éditeur de segments (si l'écriture des segments en données devient pénible).
 - **Monde du jour** (idée née de la conception de C07, 2026-12-07) : puisqu'une seed
   redonne le même monde (`--seed`), une seed commune à tous les joueurs chaque jour,
