@@ -240,7 +240,9 @@ Validées par l'utilisateur le 2026-12-13.
       minimal de 22 s). S'il est dans son couloir, l'avion le prend d'en haut, car le
       volume de capture n'a pas de limite vers le bas (vu en test : un bouclier pris
       d'en haut). Pas de pluie de bonus. Les pièces de son couloir au sol sont aussi
-      prises d'en haut, comme avant le ×3.
+      prises d'en haut, comme avant le ×3. **Changé en T6** (décisions 28 et 29) :
+      écart minimal de 12 s, donc un ou deux allumés passent dessous, et ils ne sont
+      plus pris d'en haut, ni les pièces du sol.
     - **Monde** : à ×3 (600 à 825 m/s, 10 à 14 m par pas), les blocs sont toujours
       posés au-delà de ce qui est dessiné (1 700 m devant, brouillard à 1 200 m),
       sans allocation (test).
@@ -275,6 +277,43 @@ Validées par l'utilisateur le 2026-12-13.
     mesure le plus haut sommet des pièces posées dans les couloirs (ailes comprises),
     sur toutes ses graines : 225,2 m (`tower.obstacle`), sous le ventre de l'avion
     (253,5 m). La ligne `afterburner:` de son résumé le dit ; au-dessus, il échoue.
+
+28. **Fréquence : un bonus toutes les 22 s environ** (T6, 2026-12-14, demandé par
+    l'utilisateur le 2026-12-13 : « ≈ un toutes les 20 à 25 s, sans longue attente » ;
+    **réglages à confirmer par l'utilisateur en jouant**). Deux moyens :
+    - **Emplacements** : un `*` dans 9 familles de plus (26 sur 53 ; 26 sur les 44
+      qui ne sont pas `intense`) : `crane-and-mast` (à gauche, après la flèche : le
+      couloir de droite, vide, garde sa variante décalée), `helicopters-slalom`,
+      `climb-roofs`, `foothold-roofs`, `roofs-slalom`, `scaffold-slalom`,
+      `bridge-slalom`, `helicopter-switchbacks` (sur le couloir de sortie de la
+      dernière rangée, après l'obstacle) et `stairs-roofs` (un de chaque côté du mât
+      du toit central, pour rester symétrique : sinon son miroir serait un tronçon de
+      plus ; un seul des deux est allumé). Les 18 autres familles calmes ou soutenues
+      n'ont **aucune case libre sûre** : toutes leurs cases libres sont juste avant
+      un obstacle de leur couloir, ou dans un couloir extérieur vide (variante
+      décalée), ou portent des pièces. **Pas fait** (contenu validé en C11) :
+      remplacer des pièces par un `*` (par exemple la dernière case d'une file sur
+      un toit, `twin-ramps-mast`, `water-tank-roofs`, `stairs-side`,
+      `roofs-or-carriers`, `skybridge-roofs`, `scaffold-roofs`) ; possible si
+      l'utilisateur trouve encore les attentes trop longues.
+    - **Réglages** : `first` 5 s, `gap` 12 à 18 s (au lieu de 8 et 22 à 34).
+      Plus courts que les 10 s et 15 à 25 s proposés : s'y ajoute l'attente du
+      prochain emplacement écrit (≈ 7 s en moyenne), et le résultat mesuré est
+      dans la cible : premier bonus vers 8 s, puis un toutes les 22 à 23 s
+      (`world-check`, voir le journal). Avec 15 à 25 s, l'écart mesuré était de
+      27 s. Avec `first` 6, le premier passait à 14 s : peu d'emplacements au tout
+      début (présentations des grues, passerelles).
+29. **Postcombustion : là-haut, seulement les pièces du ciel** (T6, 2026-12-14,
+    demandé par l'utilisateur le 2026-12-13 ; **à confirmer par l'utilisateur en
+    jouant**). Pendant tout le vol de la postcombustion (montée, croisière,
+    descente : `sim::Soar`), les volumes de capture des pièces, de l'aimant et des
+    bonus ne descendent qu'à 30 m sous le centre de l'avion
+    (`PowerUpRules::soar_reach`, la hauteur d'un saut au-dessus d'une ligne de
+    pièces), au lieu de « sans limite » : là-haut il ne prend que les pièces du
+    ciel. Au début de la montée et à la fin de la descente, il prend encore ce qu'il
+    frôle près du sol. Conséquence : reprendre une postcombustion pendant qu'elle
+    agit (décision 24) n'arrive plus qu'au tout début de la montée (rare) ; le
+    mécanisme reste et son test garde une portée jusqu'au sol.
 
 ## Interfaces
 
@@ -319,12 +358,14 @@ API publiques créées ou modifiées par ce chantier. Tenue à jour au fil des t
     `double`, `super-jump`, `shield`), modèles `power_up_model(PowerUp)` et
     `kPowerUpHalo`.
   - `PowerUpSettings` (`WorldSettings::power_ups`, lu dans `difficulty.json`, clé
-    facultative `powerUps` : `{"first": 8, "gap": [22, 34], "kinds": [...]}`) : le premier
+    facultative `powerUps` : `{"first": 5, "gap": [12, 18], "kinds": [...]}` depuis T6,
+    `{"first": 8, "gap": [22, 34]}` avant) : le premier
     emplacement atteint après `first` secondes de vol prévu est allumé, puis le premier
     après un écart tiré dans `[gap_min, gap_max]` ; `kinds` : les bonus tirés (sans la
     postcombustion jusqu'à T5, décision 14). Avec l'attente du prochain emplacement
     écrit, cela donne (`world-check`, 2 000 seeds) un premier bonus vers **19 s** et un
-    **toutes les 39 s** en moyenne (de 23 à 80 s).
+    **toutes les 39 s** en moyenne (de 23 à 80 s) en T2 ; en T6 (décision 28), un
+    premier vers **8 s** et un **toutes les 22 à 23 s** (mesures dans le journal).
   - `PowerUpSpot` (`centre` : où passe le centre de l'avion, à hauteur de vol ; `kind`,
     `lit`, `lane`, `row`, `time` prévu depuis la remise à zéro), `PowerUpRef` (`block` =
     rang, `index`). Placés avec les pièces de leur bloc, en mémoire fixe
@@ -348,8 +389,10 @@ API publiques créées ou modifiées par ce chantier. Tenue à jour au fil des t
   rien touché jusqu'à `clearance` après) ; un emplacement sans place est un problème
   (« a power-up at … m: … ») ; `CoinCheck::power_ups` (emplacements), `CoinCheck::lit`
   (instants des allumés). `world-check` : `powerUps` par tronçon, `seeds.powerUps`
-  (`places`, `lit`, `meanFirst`, `meanGap`, `leastGap`, `mostGap`) et une ligne
-  `power-ups:` en fin de sortie.
+  (`places`, `lit`, `meanFirst`, `meanGap`, `leastGap`, `mostGap` ; depuis T6,
+  `gap90` et `gap99` : l'écart que 9 et 99 écarts sur 100 ne dépassent pas, et
+  `mostGapSeed`, `mostGapAt` : la seed et l'instant de fin du plus long, pour aller
+  le voir) et une ligne `power-ups:` en fin de sortie.
 - **Tronçons** (T2) : 17 familles ont un emplacement (un chacune, tronçons `calm` et
   `steady`, sur le couloir qui évite l'obstacle ou après lui) : `breather-ramp`,
   `crane-over-roofs`, `high-step`, `skybridge-trial`, `scaffold-trial`, `scaffold-sides`,
@@ -358,11 +401,17 @@ API publiques créées ou modifiées par ce chantier. Tenue à jour au fil des t
   `low-scaffold-pair`, `low-scaffold-masts`, `high-scaffold-pair`. Pas dans
   `crane-and-mast` (le couloir libre aurait supprimé sa variante décalée). Règle
   d'écriture : `docs/GUIDE-TRONCONS.md` §2 et §4 (règle 12), mesures §7.
+  **T6** : 9 familles de plus (26 en tout, décision 28) : `crane-and-mast` (à
+  gauche), `helicopters-slalom`, `climb-roofs`, `foothold-roofs`, `roofs-slalom`,
+  `scaffold-slalom`, `bridge-slalom`, `helicopter-switchbacks`, `stairs-roofs` (deux,
+  symétriques) ; toujours 104 tronçons.
 
 - **Règles** (T3, `g2t/rules/game.hpp`) :
   - `PowerUpRules` (`RulesSettings::power_ups`) : `durations` (un tableau par bonus,
     6 niveaux, `kPowerUpLevels`), `level` (1), `duration(PowerUp)` ; `capture` (±16 m
-    en x, sans limite dessous, +14 m dessus, −25 à +27 m en z : un bonus fait 10 m) ;
+    en x, sans limite dessous, +14 m dessus, −25 à +27 m en z : un bonus fait 10 m ;
+    depuis T6, `power_up_capture(settings, soar)` le donne, borné pendant la
+    postcombustion) ;
     `magnet` (volume des pièces sous aimant : ±110 m en x, les trois couloirs depuis
     n'importe lequel, jusqu'à +52 m (les pièces d'un toit vu du sol), +90 m devant) ;
     `multiplier` (2) ; `super_jump` (`sim::JumpBoost` : hauteur ×1,6, temps ×1,25) ;
@@ -423,6 +472,12 @@ API publiques créées ou modifiées par ce chantier. Tenue à jour au fil des t
     `extend_to`, `for_each_recent`), copiable telle quelle.
   - Règles : `PowerUpRules::landing_grace` (1 s), `soar_speed` (×3, appliqué au pas
     de la simulation selon `Flight::soar_share`), `sky_coin_spacing` (120 m) ;
+    `soar_reach` (T6, 30 m : pendant tout le vol de la postcombustion, `sim::Soar`
+    autre que `None`, les volumes des pièces, de l'aimant et des bonus ne descendent
+    pas plus bas sous l'avion ; décision 29) : `coin_pickup(state, settings, soar)`
+    (troisième argument facultatif, `sim::Soar::None` par défaut) et
+    `power_up_capture(settings, soar)`, appelés par `Game::collect` avec le vol en
+    cours ;
     `GameState::sky_coins` ; `Game::soar` (à la prise : montée, intouchable jusqu'à
     l'atterrissage plus `landing_grace`, pièces, jets qui décrochent) ; la fin du temps
     fait redescendre (`run_power_ups`) ; `collect_sky_coins` après les pièces.
@@ -442,7 +497,9 @@ API publiques créées ou modifiées par ce chantier. Tenue à jour au fil des t
     prises en suivant les lignes ; jets qui décrochent ; reprise pendant qu'elle agit ;
     partie rejouée = même résultat, sans allocation ; vitesse ×3 là-haut, montée et
     descente sans à-coup, retour à la vitesse normale ; monde posé hors de vue à ×3,
-    sans allocation, avance du plan mesurée.
+    sans allocation, avance du plan mesurée ; là-haut, seulement les pièces du ciel,
+    ni pièces ni bonus du sol, avec et sans l'aimant, puis ceux du sol à nouveau une
+    fois redescendu (T6).
 
 ## Tâches
 
@@ -474,7 +531,7 @@ Chaque tâche tient dans une session et laisse le dépôt compilable, testé et 
   *(critère : tests verts ; visible dans `just dev`)*
 - ⏸ Pause : validation par l'utilisateur (il essaie la postcombustion). **Validé le
   2026-12-13** (vitesse ×3 comprise).
-- [ ] T6 — **Réglages et documentation** : fréquence, durées, tailles ajustées avec
+- [x] T6 — **Réglages et documentation** : fréquence, durées, tailles ajustées avec
   l'utilisateur ; Interfaces ; AGENT.md si un outil réutilisable est ajouté.
   **À faire en T6, demandé par l'utilisateur le 2026-12-13** (pas avant) :
   - **plus de bonus visibles** : objectif ≈ un bonus toutes les 20 à 25 s de vol, sans
@@ -486,6 +543,9 @@ Chaque tâche tient dans une session et laisse le dépôt compilable, testé et 
   - **pendant la postcombustion, ne ramasser que les pièces du ciel** : ni les pièces ni
     les bonus du sol de son couloir, 250 m plus bas (aujourd'hui le volume de capture
     n'a pas de limite vers le bas).
+
+  Fait le 2026-12-14 (décisions 28 et 29) ; durées et tailles inchangées.
+- ⏸ Pause : l'utilisateur joue pour juger la fréquence.
 - [ ] T7 — **Relecture qualité** par un sous-agent neuf, qui n'a pas écrit le code :
   respect d'AGENT.md, zéro allocation par image, coût sur téléphone (dessins), solidité
   pour la boutique (niveaux 2 à 6) ; corrections, puis rapport.
@@ -506,8 +566,8 @@ troisième, neuf, pour T7.
 
 1. **Objets rares** (jeton de relance, boîte surprise) : hors de C25, avec
    la sauvegarde (C14) et la boutique (C15) ; validé par l'utilisateur le 2026-12-13.
-2. **Fréquence** : un bonus toutes les 30 à 45 s, est-ce trop rare ? Réglé en T6 en
-   jouant.
+2. **Fréquence** : un bonus toutes les 30 à 45 s, est-ce trop rare ? Réglé en T6
+   (décision 28) : un toutes les 22 s environ ; reste à juger en jouant.
 3. **Postcombustion et monde** : vérifier qu'aucun décor ou obstacle ne dépasse
    l'altitude de vol, dans tous les tronçons (C07 plafonne les tours à +220 m).
 4. **Super-saut** : un saut plus long peut atterrir sur un obstacle que le saut normal
@@ -634,3 +694,24 @@ troisième, neuf, pour T7.
   distance gardée ; décisions 23, 24, 26). Notés pour T6, à faire plus tard : plus de
   bonus (emplacements `*` et réglages, ≈ un toutes les 20 à 25 s) et ramassage limité
   aux pièces du ciel pendant la postcombustion.
+- 2026-12-14 — **T6 faite** (fréquence et ramassage pendant la postcombustion), arrêt
+  à la pause : l'utilisateur joue pour juger la fréquence. **Plus de bonus**
+  (décision 28) : un `*` dans 9 familles de plus (26 sur 53), réglages `first` 5,
+  `gap` 12 à 18 ; `world-check` (2 000 seeds × 180 s) : avant, premier à 20,1 s,
+  puis un toutes les 38,7 s (22,2 à 106,6 s) ; après, premier à **8,3 s**, puis un
+  toutes les **22,6 s** (12,1 à 72,4 s ; 9 sur 10 en moins de 31,6 s, 99 sur 100 en
+  moins de 44 s ; 36 188 emplacements volés au lieu de ≈ 24 800). `world-check`
+  donne désormais aussi `gap90`, `gap99` et la seed et l'instant du plus long écart.
+  **Là-haut, seulement les pièces du ciel** (décision 29) : `PowerUpRules::soar_reach`
+  (30 m) borne les volumes de capture pendant le vol de la postcombustion ; un test.
+  Durées et tailles inchangées. `just check world` passe (0 alerte, 0 seed bloquée,
+  lint sans avertissement). **Reste** : ⏸ l'utilisateur juge la fréquence (et, s'il
+  veut moins d'attentes longues, remplacer des pièces par des `*` dans les 18
+  familles sans case libre sûre), puis T7. **Pièges** : `first` est très sensible
+  au début de partie (5 → premier à 8 s, 6 → 14 s : peu d'emplacements dans les
+  premiers tronçons) ; le pire écart vient de suites de tronçons sans emplacement
+  (`intense` surtout), pas des réglages ; un tronçon symétrique qui reçoit un seul
+  `*` gagne un miroir (d'où deux `*` dans `stairs-roofs`) ; une ligne de pièces
+  dans la dernière rangée d'un tronçon de test est courte (sa case finit avec le
+  tronçon) ; pendant la descente, à moins de 30 m du sol, l'avion prend encore pièces
+  et bonus : un test du « seulement le ciel » s'arrête au début de la descente.
