@@ -280,7 +280,7 @@ Validées par l'utilisateur le 2026-12-13.
 
 28. **Fréquence : un bonus toutes les 22 s environ** (T6, 2026-12-14, demandé par
     l'utilisateur le 2026-12-13 : « ≈ un toutes les 20 à 25 s, sans longue attente » ;
-    **réglages à confirmer par l'utilisateur en jouant**). Deux moyens :
+    **validé par l'utilisateur le 2026-12-14**). Deux moyens :
     - **Emplacements** : un `*` dans 9 familles de plus (26 sur 53 ; 26 sur les 44
       qui ne sont pas `intense`) : `crane-and-mast` (à gauche, après la flèche : le
       couloir de droite, vide, garde sa variante décalée), `helicopters-slalom`,
@@ -304,8 +304,8 @@ Validées par l'utilisateur le 2026-12-13.
       27 s. Avec `first` 6, le premier passait à 14 s : peu d'emplacements au tout
       début (présentations des grues, passerelles).
 29. **Postcombustion : là-haut, seulement les pièces du ciel** (T6, 2026-12-14,
-    demandé par l'utilisateur le 2026-12-13 ; **à confirmer par l'utilisateur en
-    jouant**). Pendant tout le vol de la postcombustion (montée, croisière,
+    demandé par l'utilisateur le 2026-12-13 ; **validé par l'utilisateur le
+    2026-12-14**). Pendant tout le vol de la postcombustion (montée, croisière,
     descente : `sim::Soar`), les volumes de capture des pièces, de l'aimant et des
     bonus ne descendent qu'à 30 m sous le centre de l'avion
     (`PowerUpRules::soar_reach`, la hauteur d'un saut au-dessus d'une ligne de
@@ -545,7 +545,7 @@ Chaque tâche tient dans une session et laisse le dépôt compilable, testé et 
     n'a pas de limite vers le bas).
 
   Fait le 2026-12-14 (décisions 28 et 29) ; durées et tailles inchangées.
-- ⏸ Pause : l'utilisateur joue pour juger la fréquence.
+- ⏸ Pause : l'utilisateur joue pour juger la fréquence. **Validé le 2026-12-14.**
 - [ ] T7 — **Relecture qualité** par un sous-agent neuf, qui n'a pas écrit le code :
   respect d'AGENT.md, zéro allocation par image, coût sur téléphone (dessins), solidité
   pour la boutique (niveaux 2 à 6) ; corrections, puis rapport.
@@ -715,3 +715,7 @@ troisième, neuf, pour T7.
   dans la dernière rangée d'un tronçon de test est courte (sa case finit avec le
   tronçon) ; pendant la descente, à moins de 30 m du sol, l'avion prend encore pièces
   et bonus : un test du « seulement le ciel » s'arrête au début de la descente.
+- 2026-12-14 — T6 **validée par l'utilisateur** (décisions 28 et 29 : réglages
+  `first` 5 s, `gap` 12 à 18 s, 9 familles avec un `*`, capture limitée à 30 m sous
+  l'avion en postcombustion). Pas de pièces remplacées par des `*` pour l'instant.
+  **Reste** : T7, relecture qualité par un sous-agent neuf.
