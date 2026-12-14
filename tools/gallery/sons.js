@@ -1,8 +1,9 @@
 /**
  * The sounds page of the gallery (C17, /sons.html): every sound of
  * tools/audio/sounds.mjs, read from the game's OGG files (assets/sounds/),
- * with its usage, length, weight and a play button; loops (engine, music)
- * play looped, and "Couture" starts 3 s before their end to hear the seam.
+ * with its usage, length, weight and a play button; loops (engine,
+ * afterburner, music) play looped (the synthesised ones with a pitch slider:
+ * the game moves it), and "Couture" starts 3 s before their end to hear the seam.
  * Browsers that cannot decode Vorbis get the same file decoded by the dev
  * server (/sounds-wav/). The race and the chase layer also play together,
  * in phase, as the game will (C17 decision 16).
@@ -107,7 +108,8 @@ function card(sound, { bytes, buffer, fallback }) {
     return root;
   }
 
-  // Loops: start / stop, the seam, the position, and the engine's pitch.
+  // Loops: start / stop, the seam, the position, and the pitch the game
+  // moves (the engine's with the speed, the afterburner's with the climb).
   let voice = null, rate = 1;
   const toggle = button("▶ En boucle", () => start(0), "primary");
   const start = (offset) => {
@@ -122,7 +124,7 @@ function card(sound, { bytes, buffer, fallback }) {
     };
   };
   buttons.append(toggle, button(`Couture (${SEAM_LEAD} s avant la fin)`, () => start(Math.max(0, seconds - SEAM_LEAD))));
-  if (sound.id === "loop.engine") {
+  if (sound.kind === "loop") {
     const value = element("span", { textContent: "× 1,00" });
     const slider = element("input", { type: "range", min: "0.6", max: "1.8", step: "0.01", value: "1" });
     slider.oninput = () => {

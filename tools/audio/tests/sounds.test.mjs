@@ -14,7 +14,9 @@ import { encodeWav } from "../wav.mjs";
 const REQUIRED = [
   "sfx.lane", "sfx.jump", "sfx.duck", "sfx.coin", "sfx.bump", "sfx.crash", "sfx.powerup", "sfx.powerup-end",
   "sfx.shield-break", "sfx.afterburner", "sfx.jets-arrive", "sfx.jets-leave", "sfx.button", "sfx.count", "sfx.go",
-  "loop.engine", "music.race", "music.menu", "music.jet-chase",
+  "loop.engine", "music.race",
+  // The user's wishes after listening (C17 decisions 38, 39).
+  "sfx.super-jump", "loop.afterburner", "music.menu", "music.jet-chase",
 ];
 const assets = join(import.meta.dir, "../../../assets");
 const sounds = new Map();

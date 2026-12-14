@@ -313,6 +313,7 @@ Corrections après l'écoute de l'utilisateur (pause après T6, 2026-12-14) :
   |---|---|---|---|
   | `sfx.lane` | changement de couloir (souffle) | 0,13 s | 0,55 |
   | `sfx.jump` | saut | 0,19 s | 0,6 |
+  | `sfx.super-jump` | saut pendant le Super saut : ressort qui rebondit, envolée (décision 38) | 0,50 s | 0,62 |
   | `sfx.duck` | baissé | 0,17 s | 0,55 |
   | `sfx.coin` | pièce (sol puis do, hauteur fixe) | 0,145 s | 0,42 |
   | `sfx.bump` | heurt sans crash | 0,22 s | 0,75 |
@@ -326,10 +327,11 @@ Corrections après l'écoute de l'utilisateur (pause après T6, 2026-12-14) :
   | `sfx.button` | bouton de l'interface | 0,08 s | 0,45 |
   | `sfx.count` | compte à rebours : 3, 2, 1 | 0,18 s | 0,5 |
   | `sfx.go` | compte à rebours : « Go ! » | 0,42 s | 0,55 |
-  | `loop.engine` | moteur, boucle de 2 s ; hauteur 1 = croisière, le jeu la change avec la vitesse | 2,00 s | 0,35 |
-  | `music.menu` | musique des menus (`Menu.wav`, 18 mesures à 144 bpm) | 30,00 s | 0,8 |
-  | `music.race` | musique de la partie (`Backbeat.wav`, 18 mesures) | 30,00 s | 0,8 |
-  | `music.jet-chase` | couche de poursuite (`Jet-Chase.wav`, 6 mesures) | 10,00 s | 0,8 |
+  | `loop.engine` | moteur, boucle de 2 s ; hauteur 1 = croisière, le jeu la change avec la vitesse (retiré, décision 27) | 2,00 s | 0,35 |
+  | `loop.afterburner` | postcombustion, boucle de 3 s pendant tout le vol (décision 39) | 3,00 s | 0,45 |
+  | `music.menu` | musique des menus (`Menu.wav`, 18 mesures à 144 bpm) | 30,00 s | 0,65 |
+  | `music.race` | musique de la partie (`Backbeat.wav`, 18 mesures) | 30,00 s | 0,65 |
+  | `music.jet-chase` | couche de poursuite (`Jet-Chase.wav`, 6 mesures) | 10,00 s | 0,65 |
 
 - **Régénérer** : `just sounds` (tout) ou `just sounds sfx.coin music.menu` ; écrit les
   WAV 16 bits dans `build/audio/` (les musiques sont lues dans `assets-src/audio/`) puis

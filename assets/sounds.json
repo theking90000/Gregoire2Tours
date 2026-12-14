@@ -5,6 +5,7 @@
   "sounds": [
     {"id":"sfx.lane","file":"sounds/sfx-lane.ogg","kind":"effect","volume":0.55,"channels":1,"frames":5689,"essential":true},
     {"id":"sfx.jump","file":"sounds/sfx-jump.ogg","kind":"effect","volume":0.6,"channels":1,"frames":8468,"essential":true},
+    {"id":"sfx.super-jump","file":"sounds/sfx-super-jump.ogg","kind":"effect","volume":0.62,"channels":1,"frames":22183,"essential":true},
     {"id":"sfx.duck","file":"sounds/sfx-duck.ogg","kind":"effect","volume":0.55,"channels":1,"frames":7365,"essential":true},
     {"id":"sfx.coin","file":"sounds/sfx-coin.ogg","kind":"effect","volume":0.42,"channels":1,"frames":6395,"essential":true},
     {"id":"sfx.bump","file":"sounds/sfx-bump.ogg","kind":"effect","volume":0.75,"channels":1,"frames":9791,"essential":true},
@@ -19,6 +20,7 @@
     {"id":"sfx.count","file":"sounds/sfx-count.ogg","kind":"effect","volume":0.5,"channels":1,"frames":7850,"essential":true},
     {"id":"sfx.go","file":"sounds/sfx-go.ogg","kind":"effect","volume":0.55,"channels":1,"frames":18478,"essential":true},
     {"id":"loop.engine","file":"sounds/loop-engine.ogg","kind":"loop","volume":0.35,"channels":1,"frames":88200,"essential":true},
+    {"id":"loop.afterburner","file":"sounds/loop-afterburner.ogg","kind":"loop","volume":0.45,"channels":1,"frames":132300,"essential":true},
     {"id":"music.menu","file":"sounds/music-menu.ogg","kind":"music","volume":0.65,"channels":2,"frames":1323000,"essential":false},
     {"id":"music.race","file":"sounds/music-race.ogg","kind":"music","volume":0.65,"channels":2,"frames":1323000,"essential":false},
     {"id":"music.jet-chase","file":"sounds/music-jet-chase.ogg","kind":"music","volume":0.65,"channels":2,"frames":441000,"essential":false}

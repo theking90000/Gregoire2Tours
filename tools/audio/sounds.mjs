@@ -57,6 +57,20 @@ export const SOUNDS = [
     ],
   },
   {
+    // Played instead of sfx.jump while the super-jump acts (C17 decision 38).
+    id: "sfx.super-jump", usage: "Super saut : un ressort qui rebondit, puis l'envolée", kind: "effect", volume: 0.62, seed: 19,
+    voices: [
+      // The spring: a low twang that wobbles fast, then the bounce up.
+      { wave: "sine", freq: 118, to: 92, attack: 0.003, hold: 0.02, decay: 0.2, gain: 0.55, vibrato: { depth: 3, rate: 26 } },
+      { wave: "sine", freq: 175, to: 760, glide: 0.3, attack: 0.004, hold: 0.07, decay: 0.36, vibrato: { depth: 1.4, rate: 21 } },
+      { wave: "triangle", freq: 350, to: 1520, glide: 0.3, attack: 0.006, hold: 0.04, decay: 0.3, gain: 0.3, vibrato: { depth: 1.4, rate: 21 } },
+      whoosh({ from: 420, to: 4800, attack: 0.09, decay: 0.38, gain: 1.3 }),
+      // A sparkle at the top.
+      { wave: "sine", freq: 2093, delay: 0.2, attack: 0.003, decay: 0.2, gain: 0.18 },
+      { wave: "sine", freq: 2637, delay: 0.26, attack: 0.003, decay: 0.24, gain: 0.15 },
+    ],
+  },
+  {
     id: "sfx.duck", usage: "Baissé : une glissade qui descend", kind: "effect", volume: 0.55,
     voices: [
       whoosh({ from: 2800, to: 360, attack: 0.017, decay: 0.15 }),
@@ -168,6 +182,23 @@ export const SOUNDS = [
       { wave: "sine", freq: 55, gain: 0.35 },
       { wave: "noise", freq: 4000, gain: 0.45, filters: [{ type: "band", from: 1100, q: 0.6 }], tremolo: { depth: 0.25, rate: 8 } },
       { wave: "noise", freq: 400, gain: 0.5, filters: [{ type: "low", from: 280 }] },
+    ],
+  },
+  {
+    // While the afterburner flies the plane (C17 decision 39): the game
+    // starts it with the ignition roar (sfx.afterburner), raises its pitch
+    // and level as the plane climbs, lowers them as it comes down.
+    id: "loop.afterburner", usage: "Postcombustion, en boucle pendant tout le vol : la poussée d'un réacteur dorsal", kind: "loop", volume: 0.45,
+    seconds: 3, seed: 17,
+    voices: [
+      // The rumble and its sub, breathing slowly.
+      { wave: "noise", freq: 300, gain: 0.9, filters: [{ type: "low", from: 170, q: 0.9 }], tremolo: { depth: 0.22, rate: 3 } },
+      { wave: "saw", freq: 41, gain: 0.3, filters: [{ type: "low", from: 230 }], tremolo: { depth: 0.15, rate: 5 } },
+      // The roar of the thrust, and its hiss.
+      { wave: "noise", freq: 2756, gain: 0.75, filters: [{ type: "band", from: 850, q: 0.55 }], tremolo: { depth: 0.3, rate: 7 / 3 } },
+      { wave: "noise", freq: 2756, gain: 0.3, filters: [{ type: "high", from: 2600 }], tremolo: { depth: 0.35, rate: 11 } },
+      // The flame's crackle: a bright band that flutters.
+      { wave: "noise", freq: 700, gain: 0.55, filters: [{ type: "band", from: 4200, q: 2 }], tremolo: { depth: 0.85, rate: 17 } },
     ],
   },
   {
