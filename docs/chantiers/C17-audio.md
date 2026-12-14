@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| En cours | J3 | C05 (pilotage), C06 (règles), C10 (jets), C11 (pièces), C13 (menus, place du bouton réglages), C25 (bonus) |
+| Terminé | J3 | C05 (pilotage), C06 (règles), C10 (jets), C11 (pièces), C13 (menus, place du bouton réglages), C25 (bonus) |
 
 ## Objectif
 
@@ -144,9 +144,8 @@ Choix faits pendant T2 (2026-12-14), **validés par l'utilisateur** le 2026-12-1
     longue, un trou d'un tampon (11,6 ms en natif) est possible, comme avant au-delà
     de 3,5 images. Réglages dans `OutputConfig` (`buffer_frames`, `min_lead`,
     `frame_leads`, `lead_release`) ; pour comparer sans recompiler :
-    `--audio-buffer=1024` / `?audio_buffer=2048`. **Toujours à confirmer** (la pause
-    après T6 ne l'a pas tranché ; à vérifier à la validation finale) : latence et
-    craquements sur téléphone : le ScriptProcessorNode de sokol tourne sur le fil de la page, un
+    `--audio-buffer=1024` / `?audio_buffer=2048`. **Confirmé par l'utilisateur** à la validation finale (2026-12-14) : latence et
+    craquements sur téléphone jugés bons. Note d'origine : le ScriptProcessorNode de sokol tourne sur le fil de la page, un
     tampon de 1 024 peut craquer sur un téléphone lent (alors `?audio_buffer=2048`,
     et le garder par défaut sur le web).
 19. **44,1 kHz demandés partout** ; sokol les demande au navigateur
@@ -951,3 +950,8 @@ et événements), un pour T4 à T7 (branchement, musique, réglages), un neuf po
   `just test`, `just lint-changed`, `just build`, `just check web` (lint complet :
   0 avertissement), `just sounds` deux fois (mêmes octets). **Reste** : ⏸ validation
   finale par l'utilisateur (latence et craquements sur téléphone).
+- 2026-12-14 — **Validation finale par l'utilisateur : C17 terminé (version 0.20.0).**
+  Latence et téléphone jugés bons (décision 18 confirmée). Smoke non lancé, à la demande
+  de l'utilisateur. Proposition 1 de T8 (charger/décharger les musiques par décor)
+  reportée dans la description de C24 ; propositions 2 à 5 non retenues tant qu'on
+  n'entend pas de problème. Mémorisation des réglages : C14.

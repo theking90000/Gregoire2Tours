@@ -3,9 +3,13 @@
 ## À venir
 
 - Un premier décor complet, plus coloré et détaillé.
-- Des effets sonores et de la musique.
 - Une progression sauvegardée.
 - De nouveaux avions, des livrées, des missions, une boutique et d'autres décors.
+
+## 0.20.0 — Le son (14/12/2026)
+
+- De la musique et des effets sonores, plus intenses pendant la poursuite.
+- Un écran de réglages pour couper la musique ou les effets, avec les crédits.
 
 ## 0.19.0 — Les bonus (14/12/2026)
 

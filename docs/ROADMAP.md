@@ -176,7 +176,7 @@ besoin (pas forcément terminés).
 | C14 | Progression et sauvegarde | C06, C20 | À planifier | — |
 | C15 | Cosmétiques et boutique | C02, C13, C14 | À planifier | — |
 | C16 | Direction artistique et biomes | C01, C02 | Terminé (cimes ; autres biomes en J5) | [C16](chantiers/C16-direction-artistique.md) |
-| C17 | Audio | C06, C13, C25 | En cours | [C17](chantiers/C17-audio.md) |
+| C17 | Audio | C06, C13, C25 | Terminé | [C17](chantiers/C17-audio.md) |
 | C18 | Effets et sensations (« juice ») | C01, C04 | Terminé | [C18](chantiers/C18-effets.md) |
 | C19 | Outils de debug | C01 | Terminé | [C19](chantiers/C19-debug.md) |
 | C20 | Plateforme et performance | — | À planifier | — |
@@ -572,6 +572,10 @@ dur pour les cimes (`GUIDE-BIOMES.md`) ; les obstacles propres à d'autres biome
 (« Ce que C08 laisse à C16 » ci-dessus). Les nuages low-poly (mis de côté) et la
 courbure latérale (abandonnée : cisaillement) ne sont pas à reprendre sans
 l'utilisateur.
+**Ce que C17 laisse à C24** : une **musique par biome**, chargée à l'entrée du biome
+et libérée ensuite (relecture T8 de C17 : chaque musique décodée pèse 5 à 7 Mio) :
+`Mixer::clear_clip`, `SoundBank::request(id)` à la demande, et `GameSound` qui change
+la piste de course quand elle est muette (menu, crash) sans relancer l'horloge musicale.
 
 ### C25 — Power-ups et objets rares
 Séparé de C11 le 2026-12-12 (demande de l'utilisateur). **Propositions du chef de
@@ -616,7 +620,8 @@ J1 terminé le 2026-12-09 (C19 était le dernier chantier). J2 terminé le 2026-
 (ordre suivi : C08 → C09 → C16, biome des cimes). Jalon courant : **J3** ; ordre
 validé par l'utilisateur le 2026-12-11 : C10 → C11 → C18 → C17 ; C11 scindé le
 2026-12-12 (pièces en C11, power-ups en C25). Suite fixée par l'utilisateur le
-2026-12-13 : **C18 → C25 → C17** (C12 et C13, de J4, ont été faits entre-temps).
+2026-12-13 : **C18 → C25 → C17** (C12 et C13, de J4, ont été faits entre-temps). J3 terminé le 2026-12-14 (C17
+était le dernier chantier ; version 0.20.0). Jalon suivant : **J4** (reste C14, C20).
 
 Ordre suivi dans J1 : **C04** (il apporte aussi la bibliothèque
 mathématique dont tout le reste a besoin) → C03 → C21 → C02 → C22 → C01 → C05 → C06 → C07 (base)
