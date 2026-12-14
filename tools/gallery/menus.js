@@ -7,7 +7,7 @@
 // the big square buttons, the top bar. `makeKit` holds the bricks that C13
 // T2 takes out of hud.cpp; each draw function is a screen class to be.
 import { ease } from "../ui/ease.mjs";
-import { MENU_STYLE } from "../ui/menu-style.mjs";
+import { MENU_STYLE, RECORD_STYLE } from "../ui/menu-style.mjs";
 import { UI_STYLE } from "../ui/style.mjs";
 import { rgba } from "./ui-batch.js";
 
@@ -235,10 +235,12 @@ function drawRibbon(kit, cx, top, text, alpha) {
 
 /**
  * The bar along the top (MENU_STYLE.topBar): a round settings button and
- * the best score on the left, the coins with a green « + » on the right.
- * Values of C14, mock-up only. Returns the touchable buttons.
+ * the best score on the left, the coins on the right (C14 decision 7: the
+ * saved record and balance, 0 before any game). The green « + » at the
+ * coins' end only with `shop` (the shop of C15). Returns the touchable
+ * buttons.
  */
-function drawTopBar(kit, { best, coins }, look, held) {
+function drawTopBar(kit, { best, coins }, look, held, shop = false) {
   const B = M.topBar, s = kit.scale, a = look.alpha, area = kit.area;
   const bh = B.height * s, y = area.top + kit.m + look.dy, cy = y + bh / 2, pad = B.padding * s, icon = B.icon * s;
   const out = [];
@@ -249,7 +251,8 @@ function drawTopBar(kit, { best, coins }, look, held) {
   out.push({ id: "settings", x: x0, y, w: bh, h: bh, alpha: a });
   // The best score: a trophy, the number; the numbers shrink if both pills do not fit (small phones).
   const bestText = String(best), coinText = String(coins), plus = B.plus.size * s;
-  const fixed = bh + 2 * B.gap * s + 2 * (pad + icon + B.gap * s) + pad + B.gap * s + plus + (bh - plus) / 2;
+  const coinsEnd = shop ? B.gap * s + plus + (bh - plus) / 2 : pad; // after the coins' number
+  const fixed = bh + 2 * B.gap * s + 2 * (pad + icon + B.gap * s) + pad + coinsEnd;
   const numbers = (k) => kit.measure(bestText, B.size * s * k, true) + kit.measure(coinText, B.size * s * k, true);
   const size = B.size * s * Math.min(1, (area.right - area.left - 2 * kit.m - fixed) / numbers(1));
   const bestW = pad + icon + B.gap * s + kit.measure(bestText, size, true) + pad;
@@ -257,16 +260,18 @@ function drawTopBar(kit, { best, coins }, look, held) {
   kit.pill(x1, y, bestW, bh, a);
   kit.icon("trophy", x1 + pad + icon / 2, cy, icon, { ...B.trophy, outline: [B.trophy.outline.width * s, B.trophy.outline.color] }, a);
   kit.line(bestText, x1 + bestW - pad, cy, size, { align: "right", alpha: a, tabular: true });
-  // The coins: our coin, the number, a green « + » square at the end.
-  const coinsW = pad + icon + B.gap * s + kit.measure(coinText, size, true) + B.gap * s + plus + (bh - plus) / 2;
+  // The coins: our coin, the number (and with the shop, a green « + » square at the end).
+  const coinsW = pad + icon + B.gap * s + kit.measure(coinText, size, true) + coinsEnd;
   const x2 = area.right - kit.m - coinsW;
   kit.pill(x2, y, coinsW, bh, a);
   kit.coin(x2 + pad + icon / 2, cy, icon, a);
   kit.line(coinText, x2 + pad + icon + B.gap * s, cy, size, { alpha: a, tabular: true });
-  const px = x2 + coinsW - (bh - plus) / 2 - plus, py = y + (bh - plus) / 2;
-  const plusSink = kit.litBox(px, py, plus, plus, B.plus.radius * s, M.button.colors.green, held === "plus", a);
-  kit.icon("plus", px + plus / 2, py + plus / 2 + plusSink, plus * 0.56, { top: "#FFFFFF", outline: [1.5 * s, S.pause.outline.color] }, a);
-  out.push({ id: "plus", x: px, y: py, w: plus, h: plus, alpha: a });
+  if (shop) {
+    const px = x2 + coinsW - (bh - plus) / 2 - plus, py = y + (bh - plus) / 2;
+    const plusSink = kit.litBox(px, py, plus, plus, B.plus.radius * s, M.button.colors.green, held === "plus", a);
+    kit.icon("plus", px + plus / 2, py + plus / 2 + plusSink, plus * 0.56, { top: "#FFFFFF", outline: [1.5 * s, S.pause.outline.color] }, a);
+    out.push({ id: "plus", x: px, y: py, w: plus, h: plus, alpha: a });
+  }
   return out;
 }
 
@@ -281,13 +286,14 @@ const titleRow = (future) => [
  * jouer » pulsing, the row of square buttons. In portrait a centred column;
  * in landscape a column on the left, the plane on the right (the camera is
  * shifted). `look`: { bar, logo, tap, row } presences; `values`: { best,
- * coins }; `tap`: an extra scale on « Touchez pour jouer » (its press).
+ * coins }; `future`: the buttons to come, the shop's « + » among them;
+ * `tap`: an extra scale on « Touchez pour jouer » (its press).
  */
 export function drawTitle(kit, look, held, { values, future, now, ribbon, tap = 1 }) {
   const { area, m, scale } = kit;
   const cx = kit.wide ? area.left + (area.right - area.left) * 0.28 : kit.centreX;
   const columnW = kit.wide ? (area.right - area.left) * 0.5 : area.right - area.left - 2 * m;
-  const out = drawTopBar(kit, values, look.bar ?? SHOWN, held);
+  const out = drawTopBar(kit, values, look.bar ?? SHOWN, held, future);
 
   // From the bottom: the row, then « Touchez pour jouer ».
   const row = titleRow(future), rowH = kit.rowHeight(row), size = kit.squareSize();
@@ -363,13 +369,58 @@ const OVER_ROW = [
 ];
 
 /**
- * The end of the game (C13 decision 8): the veil, the title, a narrow card
- * with the score rolling up to its value, the distance and the coins, the
- * row « Rejouer » (big) and « Menu ». Portrait: stacked; landscape: the
- * card and the row side by side, above the plane. `t`: seconds since the
- * screen began.
+ * What the card says of the record (C14 decision 8), from the game's
+ * progress::Outcome ({ previousBest, newBest, firstGame }): a badge, the
+ * previous record, or nothing. `firstAs` (a mock-up's choice) says what the
+ * very first game shows: « premier » (« Premier record ! »), « nouveau »
+ * (as any record), « rien ».
  */
-export function drawOver(kit, t, { score, distance, coins }, look = SHOWN, held = null) {
+function recordNote({ previousBest = 0, newBest = false, firstGame = false, firstAs = "premier" }) {
+  const R = RECORD_STYLE;
+  if (newBest) {
+    if (!firstGame) return { badge: R.badge.text };
+    return { premier: { badge: R.badge.first }, nouveau: { badge: R.badge.text } }[firstAs] ?? null;
+  }
+  return previousBest > 0 ? { previous: `${R.previous.text}${previousBest}` } : null;
+}
+
+/**
+ * The record's line of the card, centred on (cx, cy): the badge striking
+ * at `at` (s), or the previous record, small, after a trophy.
+ */
+function drawRecord(kit, note, cx, cy, width, t, at, a) {
+  const R = RECORD_STYLE, s = kit.scale;
+  if (note.badge) {
+    const B = R.badge, u = (t - at) / B.pop.duration;
+    if (u < 0) return;
+    const pop = B.pop.from + (1 - B.pop.from) * ease(B.pop.ease, u);
+    const size = kit.fit(note.badge, B.size * s, width - 2 * B.padding * s) * pop;
+    const bh = B.height * s * pop, bw = kit.measure(note.badge, size) + 2 * B.padding * s * pop;
+    const alpha = a * clamp01(u * 4);
+    kit.batch.rotated(B.tilt * DEG, cx, cy, () => {
+      kit.icon("ribbon", cx, cy, bw, { top: B.top, bottom: B.bottom, outline: [B.outline.width * s, B.outline.color] }, alpha, bh);
+      kit.line(note.badge, cx, cy, size, { align: "centre", alpha });
+    });
+  } else {
+    const P = R.previous, T = M.topBar.trophy, icon = P.icon * s, gap = 6 * s;
+    const size = kit.fit(note.previous, P.size * s, width - icon - gap, true);
+    const left = cx - (icon + gap + kit.measure(note.previous, size, true)) / 2;
+    kit.icon("trophy", left + icon / 2, cy, icon, { ...T, outline: [T.outline.width * s, T.outline.color] }, a);
+    kit.line(note.previous, left + icon + gap, cy, size, { alpha: a, color: M.label.color, tabular: true });
+  }
+}
+
+/**
+ * The end of the game (C13 decision 8): the veil, the title, a narrow card
+ * with the score rolling up to its value, the record under it (C14: a
+ * badge striking as the score lands, or the previous record), the distance
+ * and the coins, the row « Rejouer » (big) and « Menu ». Portrait:
+ * stacked; landscape: the card and the row side by side, above the plane.
+ * `t`: seconds since the screen began; `values`: { score, distance, coins }
+ * and the record's (recordNote).
+ */
+export function drawOver(kit, t, values, look = SHOWN, held = null) {
+  const { score, distance, coins } = values, note = recordNote(values);
   const { area, scale } = kit, H = area.bottom - area.top, a = look.alpha;
   const O = M.over, P = M.panel;
   kit.veil(a);
@@ -382,13 +433,14 @@ export function drawOver(kit, t, { score, distance, coins }, look = SHOWN, held 
   const pulse = t > bumpAt && t < bumpAt + bump.duration ? 1 + bump.amount * Math.sin((Math.PI * (t - bumpAt)) / bump.duration) : 1;
   const pad = P.padding * scale, gap = 8 * scale;
   const labelSize = M.label.size * scale, scoreSize = O.score.size * scale, statH = O.stat.height * scale;
-  const cardW = P.width * scale, cardH = pad + labelSize + gap + scoreSize * 0.8 + gap * 2 + statH + pad;
+  const slotH = note ? RECORD_STYLE.slot * scale : 0;
+  const cardW = P.width * scale, cardH = pad + labelSize + gap + scoreSize * 0.8 + gap * 2 + slotH + statH + pad;
   const rowW = OVER_ROW.reduce((sum, e) => sum + kit.squareSize(e.big), 0) + M.button.gap * scale;
   let cardX, cardY, rowCx, rowCy;
   if (kit.wide) {
     const between = 36 * scale, total = cardW + between + rowW;
     cardX = kit.centreX - total / 2;
-    cardY = area.top + H * 0.47 - cardH / 2;
+    cardY = Math.max(area.top + H * 0.47 - cardH / 2, titleCy + titleSize * 0.75); // under the title (C14: the record's line makes it taller)
     rowCx = cardX + cardW + between + rowW / 2;
     rowCy = cardY + cardH / 2;
   } else {
@@ -405,6 +457,10 @@ export function drawOver(kit, t, { score, distance, coins }, look = SHOWN, held 
   kit.title([[String(Math.round(score * roll)), scoreSize * pulse]], cardX + cardW / 2 - kit.measure(String(Math.round(score * roll)), scoreSize * pulse, true) / 2,
     y + scoreSize * kit.cap * 0.9, a, true);
   y += scoreSize * 0.8 + gap * 2;
+  if (note) {
+    drawRecord(kit, note, cardX + cardW / 2, y + slotH / 2 - gap / 2, cardW - 2 * pad, t, bumpAt, a);
+    y += slotH;
+  }
   // Distance and coins: two pills side by side.
   const statSize = O.stat.size * scale, icon = S.coins.icon.size * scale * 0.9, spad = S.coins.padding * scale;
   const pillW = (cardW - 2 * pad - gap) / 2, left = cardX + pad, right = left + pillW + gap;

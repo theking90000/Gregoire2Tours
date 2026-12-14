@@ -359,8 +359,7 @@ rejouer / menu ; touches de la décision 10.
   `CREDITS(version)`, pour les réglages plus tard).
 - `tools/gallery/interface.js` : `compose(now)` (pose de l'avion, caméras, HUD, menus de
   l'écran courant) ; `GO` (durées du départ et de la reprise : pas des valeurs de
-  charte, elles iront dans les réglages des règles et des caméras), `SAMPLE` (valeurs
-  de C14 pour la barre du haut), `RIBBON` (« C++ Édition »), `RUNWAY` (la piste
+  charte, elles iront dans les réglages des règles et des caméras), `SAMPLE` (valeurs d'exemple de la barre du haut ; en C14, les cas `RECORDS`), `RIBBON` (« C++ Édition »), `RUNWAY` (la piste
   provisoire : `top` -100, `from` / `to` 180 m, `clearing` 160 m sans décor), `takeoff(u)`,
   `presentationRig`, `raceRig(aspect, lag)`, `setCamera` (avec décalage de l'image).
 - `tools/ui/menu-style.mjs` : **`MENU_STYLE`**, la charte des menus (données

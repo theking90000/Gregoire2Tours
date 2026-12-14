@@ -65,6 +65,24 @@ const PALE = {
   heightFog: { color: "#F8FAFC" },
 };
 
+/**
+ * The progression's cases (C14 T3, T4 mock-ups): the saved record and coin
+ * balance before the game (the title's top bar), the game's score and
+ * coins (the end of the game's card). The card says « Nouveau record ! »
+ * when the score beats the record (strictly, and more than 0 points, as
+ * progress::record), else the previous record; the very first game
+ * (Outcome::first_game) shows `firstAs`: « Premier record ! » (proposed),
+ * « Nouveau record ! » or nothing. « Menu » from the end of the game counts
+ * the game: the title then shows the new record and balance.
+ */
+const RECORDS = {
+  beaten: { name: "Record battu", score: 48210, coins: 127, best: 18250, balance: 2350 },
+  kept: { name: "Record gardé", score: 12480, coins: 41, best: 18250, balance: 2350 },
+  first: { name: "Première partie : « Premier record ! »", score: 3120, coins: 14, best: 0, balance: 0, firstGame: true, firstAs: "premier" },
+  "first-new": { name: "Première : « Nouveau record ! »", score: 3120, coins: 14, best: 0, balance: 0, firstGame: true, firstAs: "nouveau" },
+  "first-none": { name: "Première : rien", score: 3120, coins: 14, best: 0, balance: 0, firstGame: true, firstAs: "rien" },
+};
+
 const state = {
   device: "portrait", ambiance: "cimes-original",
   score: 48210, multiplier: 3, coins: 127, safe: true, slots: true,
@@ -72,13 +90,16 @@ const state = {
   roll: false, paused: false, loop: true, future: false, tapping: false,
   screen: "title", from: "", t0: 0, scroll: 0, scrolled: false,
   music: true, effects: true, // the settings' switches (C17 T6)
+  record: "beaten", best: 0, balance: 0, firstGame: false, firstAs: "premier", // the progression's case (C14)
 };
 // A link to a view: ?device=landscape&ambiance=pale&paused
 const query = new URLSearchParams(window.location.search);
 for (const key of ["device", "ambiance", "screen"]) if (query.has(key)) state[key] = query.get(key);
 // ?music=0, ?effects=0: a switch of the settings off (C17 T6).
 for (const key of ["music", "effects"]) if (query.get(key) === "0") state[key] = false;
-// ?future: the title's buttons to come (Missions, Hangar) shown.
+// ?record=beaten|kept|first|first-new|first-none: the progression's case (C14), below.
+if (query.get("record") in RECORDS) state.record = query.get("record");
+// ?future: the title's buttons to come (Missions, Hangar) and the shop's « + » shown.
 if (query.has("future")) state.future = true;
 // ?at=1.2: the screen's timeline held at 1.2 s (a still of a transition).
 const frozenAt = query.has("at") ? Number(query.get("at")) : null;
@@ -248,8 +269,6 @@ const GO = {
   pauseIdle: 0.8, // the pause menu shown before the finger presses « Reprendre »
   flight: 1.8, // flight shown after « Go ! » before the loop
 };
-/** The title screen's top bar: the saved best score and coins of C14 (mock-up values). */
-const SAMPLE = { best: 12480, coins: 2350 };
 const RIBBON = "C++ Édition"; // the ribbon under the logo, asked by the user (a fixed text)
 
 /**
@@ -495,8 +514,9 @@ const VERSION = "0.16.0"; // an example: the game's comes from the last git tag 
 const NOTES = {
   hud: "Le HUD de C12. Son bouton pause ouvre le menu pause de C13 ; « Pause simple (C12) » montre l'ancienne pause.",
   title: "Toucher n'importe où hors des boutons lance la partie (Espace ou Entrée aussi). Le bouton rond de la barre du " +
-    "haut (roue dentée) ouvre les réglages (C17 T6) ; le meilleur score, les pièces et « + », et les boutons « Missions », " +
-    "« Hangar » sont des maquettes : ils viendront avec C14, C15. L'avion attend au début de la piste (runway.cimes : 180 × 60 m sur sa tour, 100 m sous le plancher de vol, " +
+    "haut (roue dentée) ouvre les réglages (C17 T6). Barre du haut (C14) : le record (coupe) et les pièces gardés sur " +
+    "l'appareil, 0 avant toute partie (cas « Progression » ci-dessous) ; sans « + » avant la boutique (C15). « + », " +
+    "« Missions » et « Hangar » : avec « Montrer les boutons à venir ». L'avion attend au début de la piste (runway.cimes : 180 × 60 m sur sa tour, 100 m sous le plancher de vol, " +
     "sans décor autour). Caméra de présentation de trois quarts avant, qui oscille lentement ; en paysage, l'avion à droite " +
     "du menu.",
   go: "Le doigt touche (0,12 s, « Touchez pour jouer » grossit) puis se lève : tout part en 0,18 s (cubic-in, jeté hors " +
@@ -513,7 +533,10 @@ const NOTES = {
     "chacun, 1,5 s en tout ; chaque chiffre frappe : il arrive de ×2,2 en 0,16 s avec un petit rebond, back-out, et " +
     "s'efface en 0,1 s) ; le voile se lève pendant le décompte ; la partie repart au « Go ! ».",
   over: "Après l'animation du crash (C18) : le HUD s'efface, le titre et la carte arrivent, le score et les pièces défilent " +
-    "depuis 0 (0,9 s, cubic-out) puis le score pulse. En paysage, la carte et les boutons côte à côte au-dessus de " +
+    "depuis 0 (0,9 s, cubic-out) puis le score pulse. Sous le score (C14) : record battu, le ruban « Nouveau record ! » " +
+    "frappe quand le score s'arrête (de ×2 en 0,2 s, back-out, avec la pulsation) ; sinon « Record : … » en petit, dès " +
+    "l'arrivée de la carte ; première partie : voir les cas « Progression ». « Menu » compte la partie : le titre montre " +
+    "alors le nouveau record et les pièces. En paysage, la carte et les boutons côte à côte au-dessus de " +
     "l'avion. Espace ou Entrée = « Rejouer ».",
   news: "« Nouveautés » (rangée du bas du titre) : CHANGELOG.md tel quel, lu comme le jeu le lit — versions en titres, " +
     "date dessous, « À venir » en bleu clair, puces jaunes, texte replié à la largeur du panneau, sans contour (lot de 1024 " +
@@ -565,12 +588,35 @@ function act(id) {
   }
   else if (s === "pause" && id === "resume") start("countdown", "pause", GO.pauseIdle + GO.press);
   else if ((s === "pause" || s === "over") && id === "replay") start("go", s, GO.press);
-  else if ((s === "pause" || s === "over") && id === "menu") start("title", s);
+  else if ((s === "pause" || s === "over") && id === "menu") {
+    if (s === "over") countGame();
+    start("title", s);
+  }
   else if (["hud", "go", "countdown"].includes(s) && id === "pause") start("pause", "hud");
 }
 
-/** The end of the game's numbers, from the panel's values: the distance from the score at its multiplier. */
-const overValues = () => ({ score: state.score, distance: state.score / (0.1 * Math.max(1, state.multiplier)), coins: state.coins });
+/** The end of the game's numbers, from the panel's values: the distance from the score at its multiplier; the record's outcome (progress::Outcome). */
+const overValues = () => {
+  const score = Math.round(state.score);
+  return {
+    score, distance: state.score / (0.1 * Math.max(1, state.multiplier)), coins: state.coins,
+    previousBest: state.best, newBest: score > state.best && score > 0, firstGame: state.firstGame, firstAs: state.firstAs,
+  };
+};
+
+/** A progression's case (RECORDS) into the state and the panel's values. */
+function applyRecord(key) {
+  const { score, coins, best, balance, firstGame = false, firstAs = "premier" } = RECORDS[key];
+  Object.assign(state, { record: key, score, coins, best, balance, firstGame, firstAs });
+  for (const id of ["score", "coins"]) if ($(`#${id}`)) $(`#${id}`).value = state[id];
+}
+
+/** The game at the end counted, as progress::record does: the record kept if beaten, the coins added. */
+function countGame() {
+  const o = overValues();
+  if (o.newBest) state.best = o.score;
+  Object.assign(state, { balance: state.balance + state.coins, firstGame: false });
+}
 
 /**
  * The current screen at `now`: the plane's pose, the camera's rigs (one,
@@ -591,7 +637,7 @@ function compose(now) {
     const H = MENU_STYLE.transition.hud, u = (t - at) / H.duration;
     return u < 0 ? { alpha: 0, dy: 0 } : { alpha: Math.min(1, u * 3), dy: -(1 - ease(H.ease, u)) * 70 * scale };
   };
-  const titleOptions = (tap = 1) => ({ values: SAMPLE, future: state.future, now, ribbon: RIBBON, tap });
+  const titleOptions = (tap = 1) => ({ values: { best: state.best, coins: state.balance }, future: state.future, now, ribbon: RIBBON, tap });
   const view = {
     pose: flying(0),
     rig: (aspect) => [raceRig(aspect)],
@@ -818,6 +864,10 @@ function setupPanel() {
   choices("#screens", Object.entries(SCREENS), "screen", (screen) => start(screen));
   for (const b of $("#screens").children) b.dataset.value = Object.keys(SCREENS).find((id) => SCREENS[id] === b.textContent);
   $("#replay").addEventListener("click", () => start(state.screen, state.from));
+  choices("#records", Object.entries(RECORDS).map(([key, r]) => [key, r.name]), "record", (key) => {
+    applyRecord(key);
+    start(state.screen, state.from);
+  });
   $("#future").checked = state.future;
   $("#future").addEventListener("change", (e) => {
     state.future = e.target.checked;
@@ -927,6 +977,7 @@ const hudAlphaOf = (view, kit) => (view.hud ? view.hud.look(kit.scale).alpha : 0
 const IDS = ["plane.airliner", "tower.obstacle", "tower.roof", "tower.decor", "tower.skyline", "obstacle.mast", "pickup.coin", "runway.cimes"];
 
 async function main() {
+  applyRecord(state.record);
   setupPanel();
   const catalog = await loadCatalog();
   const entries = catalog.assets.filter((e) => IDS.includes(e.id));

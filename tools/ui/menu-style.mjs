@@ -162,3 +162,30 @@ export const MENU_STYLE = {
     hud: { duration: 0.25, ease: "back-out" }, // the HUD drops from above at the take-off
   },
 };
+
+/**
+ * The record on the end of the game's card (C14 decision 8), a mock-up
+ * awaiting the user's approval: kept apart from MENU_STYLE until then (the
+ * game has no copy yet). C14 T4 moves it into MENU_STYLE.over.record and
+ * kMenuStyle. A record beaten: a ribbon « Nouveau record ! » under the score,
+ * striking when the score lands (the end of its roll, with its pulse), like
+ * the countdown's digits. Not beaten: « Record : 18250 » small, a trophy
+ * before it, there as the card arrives. The very first game: « Premier
+ * record ! » on the same ribbon (proposed). A score of 0 says nothing.
+ */
+export const RECORD_STYLE = {
+  slot: 44, // the card's room under the score, for the badge or the previous record
+  badge: {
+    text: "Nouveau record !",
+    first: "Premier record !", // the very first game (Outcome::first_game)
+    height: 34,
+    padding: 22, // each side of the text, inside the cut ends
+    size: 22, // white letters, the charter's outline
+    top: "#FF7A9C", // a hot pink-red: none of the buttons' colours, a celebration
+    bottom: "#E0245E",
+    outline: { color: "#24124F", width: 2 },
+    tilt: -4, // degrees, as the titles
+    pop: { from: 2, ease: "back-out", duration: 0.2 }, // it lands from twice its size
+  },
+  previous: { text: "Record : ", size: 20, icon: 22 }, // in the labels' pale blue; the top bar's trophy
+};

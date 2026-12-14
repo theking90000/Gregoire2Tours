@@ -115,6 +115,38 @@ Validées par l'utilisateur le 2026-12-14, telles que recommandées.
   depuis `pagehide` : l'écouteur appelle `Application::lifecycle` tout de suite,
   qui appelle `Saves::flush()`, qui écrit par `localStorage.setItem` (synchrone).
 
+### Choix de la maquette (pause avant T3), à confirmer par l'utilisateur
+
+12. **Barre du haut** : comme celle de C13 (`drawTopBar`), le « + » vert retiré : la
+    pilule des pièces finit sur son nombre. Le « + » reste dans la galerie avec « Montrer
+    les boutons à venir » (`?future`, aperçu de C15). Valeurs : le record et le solde
+    gardés (`Standing`), 0 et 0 avant toute partie. Nombres sans séparateur de milliers
+    (« 18250 »), comme le score du HUD et de la carte de fin.
+13. **Le record sur la carte de fin, sous le score** (une ligne de plus dans la carte,
+    `slot` de 44 points) :
+    - **record battu** : un **ruban « Nouveau record ! »** (la forme du ruban
+      « C++ Édition », rose-rouge chaud `#FF7A9C` → `#E0245E`, aucune couleur des
+      boutons ; lettres blanches au contour de la charte ; incliné de 4° comme les
+      titres) qui **frappe quand le score s'arrête de défiler** : il arrive de ×2 en
+      0,2 s (`back-out`), en même temps que la pulsation du score, comme les chiffres du
+      compte à rebours ;
+    - **record gardé** : « Record : 18250 » en petit (bleu pâle des libellés, 20), une
+      coupe devant (celle de la barre du haut), là dès l'arrivée de la carte ;
+    - **score de 0** (aucun record ni ancien record) : rien, la carte garde sa taille
+      d'avant C14.
+14. **Toute première partie** (`Outcome::first_game`, record « nouveau » selon la
+    précision « Record nouveau » de T1) : **« Premier record ! »** sur le même ruban (recommandé) : la
+    partie est fêtée sans prétendre battre quoi que ce soit, et le joueur apprend que son
+    record est gardé (il le retrouve ensuite dans la barre du haut). Autres choix
+    montrés dans la galerie : « Nouveau record ! » comme tout record (le plus simple, ce
+    que font beaucoup de runners), ou rien.
+15. **Paysage** : la carte, plus haute d'une ligne, ne remonte jamais sous le titre
+    « Partie terminée » (elle se cale dessous).
+16. **Charte** : ces valeurs vivent à part, dans `RECORD_STYLE`
+    (`tools/ui/menu-style.mjs`), tant que la maquette n'est pas validée : `MENU_STYLE`
+    doit rester identique à `kMenuStyle` (`style-cpp.test.mjs`). T4 les range dans
+    `MENU_STYLE.over.record` et `kMenuStyle`.
+
 ## Interfaces
 
 ### Module `game/progress` (T1)
@@ -183,6 +215,20 @@ Validées par l'utilisateur le 2026-12-14, telles que recommandées.
   `flush()` déjà fait là ; une partie comptée ainsi ne l'est plus à sa fin ;
 - pour T3/T4 : `progress_.standing()` (record, solde) et `progress_.last()`
   (nouveau record, ancien record), à lire à chaque image (sans allocation).
+
+### Maquette de la galerie (pause avant T3)
+
+Page « Interface » (`just gallery`, puis `/interface.html`), rangée « Progression
+(C14) » ou `?record=beaten|kept|first|first-new|first-none` (record battu, gardé,
+première partie avec « Premier record ! », avec « Nouveau record ! », sans rien), avec
+`?screen=title` (barre du haut) ou `?screen=over` (carte de fin ; `&at=3` la fige
+après l'arrivée du ruban, `&at=1.45` en pleine frappe), `?device=portrait|landscape`.
+Chaque cas donne le record et le solde d'avant la partie (barre du haut), le score et
+les pièces de la partie (carte) : `RECORDS` et `overValues` d'`interface.js` calculent
+`newBest` comme `progress::record`. « Menu » depuis la fin compte la partie : le
+titre montre alors le nouveau record et le solde. `drawTopBar(…, shop)` : le « + »
+seulement avec la boutique ; `drawOver` lit `previousBest`, `newBest`, `firstGame`
+(`recordNote`, `drawRecord` dans `menus.js`).
 
 Une sauvegarde plus récente ou illisible reste en lecture seule (C30) : les parties
 comptent en mémoire pour la session, le fichier n'est jamais réécrit (testé).
@@ -255,3 +301,8 @@ Un sous-agent pour T1 à T4, un neuf pour T5.
   `localStorage.setItem`). Tests : fermeture en vol comptée une fois, sur la piste
   non, arrière-plan puis retour sans double compte, retour du cache sans double
   compte, aucune allocation par image. Toujours à la pause ⏸ avant T3.
+- 2026-12-14 — Maquette de la galerie pour la pause ⏸ avant T3 (sous-agent) : barre du
+  haut sans « + » (record et solde, 0 avant toute partie), record sur la carte de fin
+  (ruban « Nouveau record ! » qui frappe avec le score, « Record : … » sinon, « Premier
+  record ! » proposé pour la première partie), cas `?record=` en portrait et paysage.
+  Choix 12 à 16 à confirmer. Aucun code du jeu touché ; `just test` passe.
