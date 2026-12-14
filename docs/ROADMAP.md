@@ -173,22 +173,23 @@ besoin (pas forcément terminés).
 | C11 | Pièces | C07 | Terminé | [C11](chantiers/C11-pieces.md) |
 | C12 | Framework d'interface et HUD | C01, C04 | Terminé | [C12](chantiers/C12-interface-hud.md) |
 | C13 | Menus et navigation | C12 | Terminé | [C13](chantiers/C13-menus.md) |
-| C14 | Progression et sauvegarde | C06, C20 | À planifier | — |
+| C14 | Progression et sauvegarde | C06, C30 | À planifier | — |
 | C15 | Cosmétiques et boutique | C02, C13, C14 | À planifier | — |
 | C16 | Direction artistique et biomes | C01, C02 | Terminé (cimes ; autres biomes en J5) | [C16](chantiers/C16-direction-artistique.md) |
 | C17 | Audio | C06, C13, C25 | Terminé | [C17](chantiers/C17-audio.md) |
 | C18 | Effets et sensations (« juice ») | C01, C04 | Terminé | [C18](chantiers/C18-effets.md) |
 | C19 | Outils de debug | C01 | Terminé | [C19](chantiers/C19-debug.md) |
-| C20 | Plateforme et performance | — | Brouillon | [C20](chantiers/C20-plateforme.md) |
+| C20 | Plateforme et performance | C30 | Brouillon | [C20](chantiers/C20-plateforme.md) |
 | C21 | Affichage bord à bord et zones sûres | C03 | Terminé | [C21](chantiers/C21-bord-a-bord.md) |
 | C22 | Atelier de modèles 3D | C02 | Terminé | [C22](chantiers/C22-atelier-modeles.md) |
 | C23 | Vérifications rapides (outillage) | C07, C09, C16 | Terminé | [C23](chantiers/C23-outillage.md) |
 | C24 | Nouveaux décors (biomes après les cimes) | C16 | À planifier | — |
 | C25 | Power-ups et objets rares | C11 | Terminé | [C25](chantiers/C25-power-ups.md) |
-| C26 | Identité et appareils (en ligne) | C20, C27 | À planifier | — |
-| C27 | Serveur du jeu | C20 | À planifier | — |
+| C26 | Identité et appareils (en ligne) | C30, C27 | À planifier | — |
+| C27 | Serveur du jeu | C30 | À planifier | — |
 | C28 | Synchronisation de la sauvegarde | C14, C26, C27 | À planifier | — |
 | C29 | Classement en ligne | C26, C27 | À planifier | — |
+| C30 | Stockage et sauvegarde | C13, C17 | Brouillon | [C30](chantiers/C30-stockage.md) |
 
 ### C01 — Rendu 3D et scène
 Caméra perspective, éclairage simple (directionnel + ambiant teinté), brouillard de
@@ -525,9 +526,9 @@ reçu en moins de deux images, gel de l'app installée renvoyé à C20. En atten
 validation finale de l'utilisateur.
 
 ### C20 — Plateforme et performance
-Pont web (sauvegarde `localStorage`, visibilité de l'onglet, vibration), sauvegarde
-fichier en natif, pause automatique quand l'onglet ou l'app passe en arrière-plan,
-profils de qualité, budget de performance mobile mesuré.
+Profils de qualité, budget de performance mobile mesuré, outils web (WebGL2, HTTPS
+local), poids du `.wasm`, son plus réactif (fil dédié). Le stockage, la sauvegarde et
+la pause automatique en arrière-plan sont passés dans **C30** (2026-12-14).
 **Mode installé sur iPhone** (demandé par l'utilisateur à la clôture de C21) : vrai
 plein écran une fois le jeu ajouté à l'écran d'accueil, sans le dégradé constaté sous
 la barre d'état (fond de page vers canvas). Commencer par un fond de page de la couleur
@@ -637,6 +638,13 @@ Plus tard (J6). Scores signés par l'appareil ; la signature prouve qui, pas que
 score est honnête : anti-triche côté serveur (plausibilité, rejeu de la partie par sa
 seed, possible grâce au monde déterministe). Affichage dans le jeu.
 
+### C30 — Stockage et sauvegarde
+Séparé de C20 à la demande de l'utilisateur (2026-12-14). Stockage sur l'appareil
+(fichier en natif, `localStorage` sur le web), module de sauvegarde (documents JSON
+versionnés `settings` et `profile`, intégrité, secours, migrations, fusion simple prête
+pour la synchronisation de J6), cycle de vie de l'app (pause, son et sauvegarde au
+passage en arrière-plan). Le jeu reste 100 % local. Premier client : C14.
+
 ## 5. Jalons
 
 | Jalon | Résultat attendu | Chantiers (ou parties) |
@@ -644,7 +652,7 @@ seed, possible grâce au monde déterministe). Affichage dans le jeu.
 | **J1 — Prototype gris jouable** | On vole sur les 3 couloirs (saut, baissé), on esquive des cubes, on s'écrase, on voit la distance. Animations déjà fluides. | C01, C02 (base), C22, C03, C04, C21, C05, C06, C07 (base), C19 (base) |
 | **J2 — Le monde** | Génération par segments, plusieurs obstacles, difficulté, premier biome habillé | C07, C08, C09, C16 (1 biome) |
 | **J3 — La poursuite** | Chasseur, pièces, premiers power-ups, effets | C10, C11, C25, C18, C17 (base) |
-| **J4 — Le jeu complet** | Interface, menus, HUD, progression, sauvegarde | C12, C13, C14, C20 |
+| **J4 — Le jeu complet** | Interface, menus, HUD, progression, sauvegarde | C12, C13, C30, C14, C20 |
 | **J5 — Contenu** | Boutique, avions et livrées, missions, autres biomes | C15, C25 (reste), C24 (autres biomes) |
 | **J6 — En ligne** (plus tard) | Compte sans e-mail (clés par appareil), sauvegarde synchronisée, classement | C27, C26, C28, C29 |
 
@@ -653,7 +661,7 @@ J1 terminé le 2026-12-09 (C19 était le dernier chantier). J2 terminé le 2026-
 validé par l'utilisateur le 2026-12-11 : C10 → C11 → C18 → C17 ; C11 scindé le
 2026-12-12 (pièces en C11, power-ups en C25). Suite fixée par l'utilisateur le
 2026-12-13 : **C18 → C25 → C17** (C12 et C13, de J4, ont été faits entre-temps). J3 terminé le 2026-12-14 (C17
-était le dernier chantier ; version 0.20.0). Jalon suivant : **J4** (reste C14, C20).
+était le dernier chantier ; version 0.20.0). Jalon suivant : **J4** (reste C30, C14, C20 ; C30 séparé de C20 le 2026-12-14).
 
 Ordre suivi dans J1 : **C04** (il apporte aussi la bibliothèque
 mathématique dont tout le reste a besoin) → C03 → C21 → C02 → C22 → C01 → C05 → C06 → C07 (base)
