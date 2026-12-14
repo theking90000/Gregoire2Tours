@@ -87,6 +87,7 @@ bool Game::push(sim::TimedCommand command) noexcept {
 void Game::step(Seconds dt) noexcept {
     G2T_ASSERT(dt > 0.0, "the game only moves forward");
     previous_ = current_;
+    events_.clear();
     current_.tick += 1;
     current_.time += dt;
 
@@ -239,6 +240,7 @@ void Game::fly(Seconds dt) noexcept {
                            simulation_.current().flight.soar_share(simulation_.flying()));
     simulation_.step(dt, current_.speed_scale * boost);
     const sim::State& state = simulation_.current();
+    emit_moves(state);
     if (state.paused) {
         return;
     }
@@ -321,6 +323,7 @@ void Game::collect() noexcept {
                 pickup.attract && !world::captures(pickup.capture, from, motion, coin.centre);
             current_.taken.take(ref, time, attracted);
             current_.coins += pickup.value;
+            take_coin(static_cast<f32>(coin.centre.x), time, attracted);
         }
     });
     collect_sky_coins(pickup, from, motion, time);
@@ -344,6 +347,7 @@ void Game::collect_sky_coins(const CoinPickup& pickup, Vec3d from, Vec3 motion,
                 pickup.attract && !world::captures(pickup.capture, from, motion, centre);
             sky.take(index, time, attracted);
             current_.coins += pickup.value;
+            take_coin(static_cast<f32>(centre.x), time, attracted);
         }
     });
 }
@@ -373,6 +377,7 @@ void Game::take_power_up(world::PowerUp power_up, Seconds time) noexcept {
     current_.power_ups.at(static_cast<usize>(power_up)) = settings_.power_ups.duration(power_up);
     log::info("rules: power-up {} for {:.1f} s at {:.1f} m", world::name(power_up),
               settings_.power_ups.duration(power_up), simulation_.current().flight.distance);
+    emit({.kind = EventKind::PowerUp, .power_up = power_up});
     if (power_up == world::PowerUp::Afterburner) {
         soar(time);
     }
@@ -408,6 +413,7 @@ void Game::soar(Seconds now) noexcept {
         current_.sky_coins.extend_to(up + (spacing * count) - (spacing * 0.5));
     }
     simulation_.soar_up();
+    emit({.kind = EventKind::Afterburner});
     // The jets fall back: the bump window is wiped (decision 9).
     if (current_.bumps > 0 &&
         (current_.chase == Chase::Arriving || current_.chase == Chase::Present)) {
@@ -418,8 +424,13 @@ void Game::soar(Seconds now) noexcept {
 
 void Game::run_power_ups(Seconds dt) noexcept {
     const bool soaring = current_.acts(world::PowerUp::Afterburner);
-    for (Seconds& left : current_.power_ups) {
-        left = std::max(left - dt, 0.0);
+    for (usize i = 0; i < world::kPowerUpCount; ++i) {
+        Seconds&      left   = current_.power_ups.at(i);
+        const Seconds before = left;
+        left                 = std::max(left - dt, 0.0);
+        if (before > 0.0 && left == 0.0) {
+            emit({.kind = EventKind::PowerUpEnd, .power_up = static_cast<world::PowerUp>(i)});
+        }
     }
     if (soaring && !current_.acts(world::PowerUp::Afterburner)) {
         simulation_.soar_down(); // back down to the surface (decision 9)
@@ -451,6 +462,7 @@ bool Game::absorbed(const sim::Contact* contact, bool front) noexcept {
         current_.power_ups.at(static_cast<usize>(world::PowerUp::Shield)) = 0.0;
         current_.untouchable_until = now + settings_.power_ups.shield_grace;
         current_.shield_broke      = now;
+        emit({.kind = EventKind::ShieldBroken});
         if (contact != nullptr) {
             log_contact(*contact, "shield");
         } else {
@@ -537,6 +549,7 @@ void Game::bump(const sim::Contact* contact, bool forgiven) noexcept {
     }
     current_.bumps += 1;
     current_.last_bump_time = now;
+    emit({.kind = EventKind::Bump});
     if (contact != nullptr) {
         log_contact(*contact, "bump");
     } else {
@@ -549,6 +562,11 @@ void Game::follow_chase(Seconds now) noexcept {
     const ChaseAt chase = chase_at(current_.bumps, current_.last_bump_time, now, settings_);
     if (chase.chase != current_.chase) {
         log::info("rules: chase {}", name(chase.chase));
+        if (chase.chase == Chase::Arriving) {
+            emit({.kind = EventKind::JetsArrive});
+        } else if (chase.chase == Chase::Leaving) {
+            emit({.kind = EventKind::JetsLeave});
+        }
     }
     current_.chase      = chase.chase;
     current_.chase_time = chase.time;
@@ -578,6 +596,7 @@ void Game::end(Ending ending, const sim::Contact* contact) noexcept {
     current_.ending     = ending;
     current_.phase_time = 0.0;
     current_.paused     = false;
+    emit({.kind = EventKind::Crash, .ending = ending});
     if (ending == Ending::Bumps) {
         // The jets catch the plane (C10, decision 3).
         current_.chase      = Chase::Capture;
@@ -586,6 +605,7 @@ void Game::end(Ending ending, const sim::Contact* contact) noexcept {
         // A crash while they are there: they fall back (from where they are).
         current_.chase      = Chase::Leaving;
         current_.chase_time = 0.0;
+        emit({.kind = EventKind::JetsLeave});
         log::info("rules: chase {}", name(current_.chase));
     }
     if (contact != nullptr) {
@@ -599,6 +619,56 @@ void Game::end(Ending ending, const sim::Contact* contact) noexcept {
     log::info("rules: game {} over ({}): {:.0f} m, score {:.0f} ({:g} per metre, x{:g}), {} coins",
               current_.game + 1, name(ending), score.distance, score.points(),
               score.points_per_metre, score.multiplier, current_.coins);
+}
+
+void Game::emit(Event event) noexcept {
+    if (event.kind != EventKind::Coin) {
+        event.x = simulation_.current().flight.x;
+    }
+    events_.add(event);
+}
+
+void Game::emit_moves(const sim::State& state) noexcept {
+    for (const sim::Command move : state.moves.view()) {
+        switch (move) {
+        case sim::Command::Left:
+        case sim::Command::Right:
+            emit({.kind = EventKind::Lane, .lane = static_cast<i8>(state.flight.lane)});
+            break;
+        case sim::Command::Up: emit({.kind = EventKind::Jump}); break;
+        case sim::Command::Down: emit({.kind = EventKind::Duck}); break;
+        case sim::Command::Pause:
+        case sim::Command::Action:
+        case sim::Command::Resume:
+        case sim::Command::Abandon: break; // never a move
+        }
+    }
+}
+
+void Game::take_coin(f32 x, Seconds time, bool attracted) noexcept {
+    const bool same_row =
+        current_.last_coin_time >= 0.0 && time - current_.last_coin_time <= settings_.coins.row_gap;
+    current_.coin_rank      = same_row ? static_cast<u16>(current_.coin_rank + 1) : u16{0};
+    current_.last_coin_time = time;
+    emit({.kind = EventKind::Coin, .x = x, .rank = current_.coin_rank, .attracted = attracted});
+}
+
+std::string_view name(EventKind kind) noexcept {
+    switch (kind) {
+    case EventKind::Lane: return "lane";
+    case EventKind::Jump: return "jump";
+    case EventKind::Duck: return "duck";
+    case EventKind::Coin: return "coin";
+    case EventKind::Bump: return "bump";
+    case EventKind::Crash: return "crash";
+    case EventKind::PowerUp: return "power-up";
+    case EventKind::PowerUpEnd: return "power-up end";
+    case EventKind::ShieldBroken: return "shield broken";
+    case EventKind::Afterburner: return "afterburner";
+    case EventKind::JetsArrive: return "jets arrive";
+    case EventKind::JetsLeave: return "jets leave";
+    }
+    return "?";
 }
 
 std::string_view name(Phase phase) noexcept {

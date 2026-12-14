@@ -154,6 +154,26 @@ Choix faits pendant T2 (2026-12-14), **à confirmer par l'utilisateur** :
     `--mute` / `?mute`, rien n'est lu ni décodé, le mélangeur existe, muet). Linux :
     sortie PulseAudio liée (non essayée).
 
+Choix faits pendant T3 (2026-12-14), **à confirmer par l'utilisateur** :
+
+24. **Les événements sont dans les règles** (`rules::Game::events()`), pas dans la
+    simulation : seules les règles savent ce qu'est un heurt, un crash, un bonus. La
+    simulation ne fournit que les gestes réellement exécutés du pas (`sim::State::moves`),
+    jamais un geste refusé (mur, saut en l'air, pause). Un mouvement contre le mur
+    n'est pas un changement de couloir mais un heurt (ou le bouclier qui casse).
+25. **Une « file » de pièces** : pièces prises à moins de 0,45 s l'une de l'autre
+    (`CoinRules::row_gap` ; 0,15 à 0,27 s entre deux pièces d'une file aux vitesses du
+    jeu) ; le rang repart de 0 au-delà, ou à la partie suivante. Avec l'aimant, les
+    pièces des trois couloirs forment une seule file qui monte : à écouter en T4
+    (l'app peut plafonner le rang à `coin_steps()`).
+26. **« Jets présents »** (`rules::jets_present`) : arrivée, escorte **et capture**
+    (`Arriving`, `Present`, `Capture`) ; ils ne le sont plus dès qu'ils repartent
+    (`Leaving`). Les effets d'arrivée et de départ suivent les événements
+    `JetsArrive` / `JetsLeave` (départ aussi après un crash pendant qu'ils sont là, et
+    quand la postcombustion les fait reculer). Un saut ou un plongeon demandé deux fois
+    produit un second `Duck` (plongeon prolongé, ou piqué en l'air) ; un bonus donné au
+    départ (`--bonus=`) produit aussi `PowerUp`.
+
 ## Interfaces
 
 ### Sons (T1)
@@ -291,6 +311,36 @@ parties : **chargement** (catalogue, décodage), **mélange** (temps réel), **s
   zéro allocation ; coût ; vrais fichiers décodés par stb_vorbis à la longueur exacte
   (1 323 000, 1 323 000, 441 000) ; catalogue absent (jeu muet) ; erreurs du catalogue.
 
+### Événements de jeu (T3)
+
+- **Liste** (`g2t/rules/events.hpp`) : `rules::Events`, 32 `rules::Event` au plus
+  (`view()` → `span`, `empty()`, `dropped()` : compteur, toujours 0 en pratique),
+  remplie par `rules::Game` pendant `step()` dans l'ordre où les choses arrivent,
+  **vidée au début du pas suivant** ; à lire après chaque `step()` (`Game::events()`).
+  Aucune allocation. Les règles n'incluent jamais `audio`.
+- **`rules::Event`** : `kind`, `x` (mètres sur la grille, +x à gauche vu de derrière,
+  comme `sim::Flight::x` : la pièce pour une pièce, l'avion sinon ; pour le pan,
+  décision 5), `lane` (couloir d'arrivée d'un `Lane`, 0 gauche à 2 droite), `rank`
+  (rang d'une pièce dans sa file, 0 pour la première), `attracted` (pièce prise par
+  l'aimant seulement), `power_up` (`PowerUp` / `PowerUpEnd`), `ending`
+  (`rules::Ending::Crash` ou `Bumps` pour un `Crash`).
+- **`rules::EventKind`** : `Lane`, `Jump` (super-saut compris), `Duck`, `Coin` (sol et
+  ciel de la postcombustion), `Bump` (jamais un heurt fusionné ni un choc pris par le
+  bouclier), `Crash` (front ou second heurt : une seule fois par partie),
+  `PowerUp` (pris, ou donné au départ), `PowerUpEnd` (temps écoulé ; pas le bouclier
+  cassé), `ShieldBroken`, `Afterburner` (avec son `PowerUp`, même pas), `JetsArrive`
+  (premier heurt, même pas que le `Bump`), `JetsLeave` (fin de la fenêtre, crash
+  pendant qu'ils sont là, postcombustion). `rules::name(EventKind)` pour les journaux.
+- **État continu** : `rules::jets_present(state)` (couche de poursuite, T5).
+- **Simulation** : `sim::State::moves` (`sim::Moves`, 4 au plus, vidés à chaque pas) :
+  les ordres de direction réellement exécutés pendant le pas.
+- **Tests** (`tests/rules/events_tests.cpp`) : chaque événement une fois, au pas de
+  l'ordre ou du contact ; gestes refusés et pause muets ; liste vidée au pas suivant ;
+  arrivée puis départ des jets à la fin de la fenêtre ; capture sans départ ; crash
+  dans un mât avec départ des jets au même pas ; rangs des pièces (0, 1, 2… puis 0
+  à la file suivante) ; bonus pris, donné et fini ; bouclier cassé sans heurt ;
+  postcombustion ; partie longue sans allocation ni événement perdu.
+
 ## Tâches
 
 Découpage des sous-agents : un pour T1 (fabrication des sons), un pour T2 et T3 (moteur
@@ -308,7 +358,7 @@ et événements), un pour T4 à T7 (branchement, musique, réglages), un neuf po
   l'import des trois musiques de l'utilisateur (décision 15) ; le mélangeur porte
   l'horloge musicale commune (décision 16). *(critère :
   tests du mélangeur sans carte son, dont zéro allocation ; `just check web`)*
-- [ ] T3 — **Événements de jeu** : liste fixe remplie par la simulation à chaque pas ;
+- [x] T3 — **Événements de jeu** : liste fixe remplie par la simulation à chaque pas ;
   tests sur des parties scriptées (chaque événement apparaît une fois, au bon pas).
   *(critère : tests ; `just check world`)*
 - [ ] T4 — **Effets dans le jeu** : branchement des événements aux sons, moteur continu
@@ -413,3 +463,16 @@ et événements), un pour T4 à T7 (branchement, musique, réglages), un neuf po
   pour toutes, la loi de la spécification et ne plus jouer que sur x et j ; mettre en
   pause le mélangeur (`set_paused`) pendant le chargement et la pause du jeu si on veut
   figer la musique, ou baisser le bus (décision « elle baisse en pause »).
+- 2026-12-14 — **T3 faite** (sous-agent). `rules::Events` remplie par `rules::Game` à
+  chaque pas (gestes exécutés lus dans `sim::State::moves`), `rules::jets_present`,
+  rang des pièces dans leur file (`CoinRules::row_gap`, `GameState::coin_rank`).
+  Décisions 24 à 26 à confirmer. Vérifié : `just test`, native-debug sans warning,
+  `just lint-changed`, `just world-check --pairs 0`, `just check world`. **Pour T4** :
+  après chaque `game.step()` de la boucle fixe, parcourir `game.events().view()`
+  (plusieurs pas par image possibles : jouer chaque pas, pas seulement le dernier) ;
+  pan = `(event.x - plane.x)` ramené à [-1, 1] par l'écart des couloirs (attention : +x
+  est à gauche) ; hauteur des pièces = `coin_steps()[min(rank, size - 1)]`. Ne rien
+  jouer pendant `TimeControl` en arrêt (aucun pas, aucun événement). **Pour T5** : `j`
+  cible = `jets_present(game.state())` (1 ou 0), rampe de deux temps dans le mélangeur.
+  **Piège** : un test de `file loader` (réseau simulé) a échoué une fois dans
+  `just test` puis passé à chaque relance (non lié à T3, à surveiller).

@@ -7,8 +7,27 @@
 #include <g2t/sim/flight.hpp>
 
 #include <array>
+#include <span>
 
 namespace g2t::sim {
+
+// The moves the plane made during one step (C17, decision 6: what the sound
+// and later the vibrations hear): the direction commands it took, in
+// order; never one it refused (a move into the wall, a jump in mid-air,
+// anything while paused). A step brings a few at most; more are dropped.
+struct Moves {
+    static constexpr usize kMax = 4;
+
+    std::array<Command, kMax> items{};
+    u8                        count = 0;
+
+    constexpr void add(Command command) noexcept {
+        if (count < items.size()) {
+            items.at(count++) = command;
+        }
+    }
+    [[nodiscard]] std::span<const Command> view() const noexcept { return {items.data(), count}; }
+};
 
 // Everything the view needs to draw one moment of the game. Kept small and
 // trivially copyable: the simulation holds the previous and the current one
@@ -31,7 +50,9 @@ struct State {
     // when that began. The rules read these.
     Contacts contacts;
     Contact  blocker;
-    u64      held_since = 0; // tick
+    // The moves taken during the last step (C17).
+    Moves moves;
+    u64   held_since = 0; // tick
 
     // Obstacles the plane passes through (Simulation::release), and the ones
     // it overlaps (reported once, not at every step), until they are left.

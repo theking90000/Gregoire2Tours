@@ -31,6 +31,7 @@ void Simulation::step(Seconds dt, f32 speed_scale) noexcept {
     current_.tick += 1;
     current_.time += dt;
     current_.contacts = {};
+    current_.moves    = {};
 
     while (!commands_.empty() && commands_.front().time <= current_.time) {
         apply(commands_.front().command);
@@ -101,7 +102,9 @@ void Simulation::apply(Command command) noexcept {
                                  // first needs to see the game again
     } else if (command != Command::Resume) {
         const u32 edge_bumps = current_.flight.edge_bumps;
-        current_.flight.apply(command, flying_);
+        if (current_.flight.apply(command, flying_)) {
+            current_.moves.add(command);
+        }
         if (current_.flight.edge_bumps != edge_bumps) {
             const f32 side = current_.flight.last_bump == Command::Left ? -1.0f : 1.0f;
             current_.contacts.add({

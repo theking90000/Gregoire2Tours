@@ -2,6 +2,7 @@
 
 #include <g2t/core/fixed_queue.hpp>
 #include <g2t/core/types.hpp>
+#include <g2t/rules/events.hpp>
 #include <g2t/sim/collision.hpp>
 #include <g2t/sim/command.hpp>
 #include <g2t/sim/simulation.hpp>
@@ -86,6 +87,10 @@ struct CoinRules {
     Box capture{.min = {-14.0f, -kCoinsBelowAny, -24.0f}, .max = {14.0f, 12.0f, 26.0f}};
     // What a coin adds to the game's count.
     u32 value = 1;
+    // Coins taken less than this apart are one row (C17: the sound climbs a
+    // note at each, Event::rank). Coins of a row are 40 m apart, 0.15 to
+    // 0.27 s at the plane's speeds (the afterburner's too); rows are further.
+    Seconds row_gap = 0.45;
 };
 
 // How coins are taken at a moment of the game: the one place the
@@ -285,6 +290,10 @@ struct GameState {
     // capture (decision 8); when invincible, as usual.
     u32               coins = 0;
     world::TakenCoins taken;
+    // The row of coins being taken (C17): the last one's rank and play
+    // time (-1: none yet this game).
+    u16     coin_rank      = 0;
+    Seconds last_coin_time = -1.0;
 
     // The power-ups (C25): the seconds each has left (on the play time),
     // those taken (the view pops them). Like the coins, none taken during a
@@ -359,7 +368,10 @@ public:
     [[nodiscard]] bool paused() const noexcept {
         return current_.phase == Phase::Flying ? simulation_.current().paused : current_.paused;
     }
-    [[nodiscard]] const GameState&       previous() const noexcept { return previous_; }
+    [[nodiscard]] const GameState& previous() const noexcept { return previous_; }
+    // What happened during the last step (C17), in order; emptied by the
+    // next step.
+    [[nodiscard]] const Events&          events() const noexcept { return events_; }
     [[nodiscard]] const sim::Simulation& simulation() const noexcept { return simulation_; }
     [[nodiscard]] const RulesSettings&   settings() const noexcept { return settings_; }
     // The generated world the game is played in, if any.
@@ -401,6 +413,10 @@ private:
     // A shock the shield absorbs, or the grace after it: true when the
     // plane goes through (`front`: it ran into it; else a bump).
     [[nodiscard]] bool absorbed(const sim::Contact* contact, bool front) noexcept;
+    // An event where the plane is (`x` its own unless given).
+    void emit(Event event) noexcept;
+    void emit_moves(const sim::State& state) noexcept;
+    void take_coin(f32 x, Seconds time, bool attracted) noexcept;
 
     u64                    first_seed_;
     sim::FlightSettings    flight_;
@@ -416,7 +432,15 @@ private:
     FixedQueue<sim::TimedCommand, kMaxPendingGameCommands> commands_;
     bool                                                   bump_pending_  = false; // bump_now()
     bool                                                   crash_pending_ = false; // crash_now()
+    Events                                                 events_;
 };
+
+// The fighter jets are with the plane (C17: the music's chase layer follows
+// it): coming, escorting, or closing in for the capture.
+[[nodiscard]] constexpr bool jets_present(const GameState& state) noexcept {
+    return state.chase == Chase::Arriving || state.chase == Chase::Present ||
+           state.chase == Chase::Capture;
+}
 
 // Where the chase is while flying, `now` on the simulation's play time:
 // Absent before any bump, then from the last one (`last_bump_time`)
