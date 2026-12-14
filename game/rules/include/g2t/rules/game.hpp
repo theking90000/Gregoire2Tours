@@ -153,6 +153,13 @@ struct PowerUpRules {
     // At that speed, a coin every 120 m: 0.15 to 0.2 s apart, the time to
     // change lanes between two lines (the plane's centre takes 0.2 s).
     f32 sky_coin_spacing = 120.0f;
+    // While the afterburner flies the plane (up, there, down: sim::Soar),
+    // the capture volumes reach this far under its centre, no further: up
+    // there, it takes the coins up there only, never the coins or the
+    // power-ups of its lane on the ground, 250 m under it (the user's wish
+    // of 2026-12-13, C25 T6); climbing and coming down, what it passes near
+    // the surface. As deep as a jump over a line of coins is high.
+    f32 soar_reach = 30.0f;
     // A debug tool (decision 11, `--bonus=`): every game starts with
     // these (world::power_up_bit), 0 for none.
     world::PowerUps start = 0;
@@ -422,9 +429,15 @@ struct ChaseAt {
 [[nodiscard]] ChaseAt chase_at(u32 bumps, Seconds last_bump_time, Seconds now,
                                const RulesSettings& settings) noexcept;
 
-// How coins are taken in `state` (C11: C25's extension point).
-[[nodiscard]] CoinPickup coin_pickup(const GameState&     state,
-                                     const RulesSettings& settings) noexcept;
+// How coins are taken in `state` (C11: C25's extension point), the plane
+// flying `soar` (the afterburner's: a volume reaching PowerUpRules::
+// soar_reach under the plane only).
+[[nodiscard]] CoinPickup coin_pickup(const GameState& state, const RulesSettings& settings,
+                                     sim::Soar soar = sim::Soar::None) noexcept;
+// The volume power-ups are taken by, the plane flying `soar` (as the
+// coins').
+[[nodiscard]] Box power_up_capture(const RulesSettings& settings,
+                                   sim::Soar            soar = sim::Soar::None) noexcept;
 
 // English names, for logs.
 [[nodiscard]] std::string_view name(Phase phase) noexcept;

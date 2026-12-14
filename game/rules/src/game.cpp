@@ -23,6 +23,15 @@ void log_contact(const sim::Contact& contact, std::string_view what) noexcept {
     }
 }
 
+// `volume`, reaching no further than the afterburner lets it under the
+// plane while it soars.
+[[nodiscard]] Box soaring(Box volume, const RulesSettings& settings, sim::Soar soar) noexcept {
+    if (soar != sim::Soar::None) {
+        volume.min.y = std::max(volume.min.y, -settings.power_ups.soar_reach);
+    }
+    return volume;
+}
+
 } // namespace
 
 Game::Game(u64 seed, const sim::FlightSettings& flight, sim::Environment environment,
@@ -294,10 +303,10 @@ void Game::collect() noexcept {
     }
     // The capture volume swept along the plane's step (world::captures);
     // the magnet's, wider, while it acts: a coin only it takes is attracted.
-    const CoinPickup   pickup = coin_pickup(current_, settings_);
-    const Box&         reach  = pickup.attract ? *pickup.attract : pickup.capture;
     const sim::Flight& was    = simulation_.previous().flight;
     const sim::Flight& now    = simulation_.current().flight;
+    const CoinPickup   pickup = coin_pickup(current_, settings_, now.soar);
+    const Box&         reach  = pickup.attract ? *pickup.attract : pickup.capture;
     const Vec3d        from   = was.position();
     const Vec3         motion = to_vec3(now.position() - from);
     const f64          near   = from.z + static_cast<f64>(reach.min.z);
@@ -330,9 +339,9 @@ void Game::collect_sky_coins(const CoinPickup& pickup, Vec3d from, Vec3 motion,
 }
 
 void Game::collect_power_ups(Seconds time) noexcept {
-    const Box&         capture = settings_.power_ups.capture;
     const sim::Flight& was     = simulation_.previous().flight;
     const sim::Flight& now     = simulation_.current().flight;
+    const Box          capture = power_up_capture(settings_, now.soar);
     const Vec3d        from    = was.position();
     const Vec3         motion  = to_vec3(now.position() - from);
     const f64          near    = from.z + static_cast<f64>(capture.min.z);
@@ -456,13 +465,19 @@ Seconds PowerUpRules::duration(world::PowerUp power_up) const noexcept {
     return durations.at(static_cast<usize>(power_up)).at(at);
 }
 
-CoinPickup coin_pickup(const GameState& state, const RulesSettings& settings) noexcept {
+CoinPickup coin_pickup(const GameState& state, const RulesSettings& settings,
+                       sim::Soar soar) noexcept {
     return {
-        .capture = settings.coins.capture,
+        .capture = soaring(settings.coins.capture, settings, soar),
         .value   = settings.coins.value,
-        .attract = state.acts(world::PowerUp::Magnet) ? std::optional(settings.power_ups.magnet)
-                                                      : std::nullopt,
+        .attract = state.acts(world::PowerUp::Magnet)
+                       ? std::optional(soaring(settings.power_ups.magnet, settings, soar))
+                       : std::nullopt,
     };
+}
+
+Box power_up_capture(const RulesSettings& settings, sim::Soar soar) noexcept {
+    return soaring(settings.power_ups.capture, settings, soar);
 }
 
 void Game::judge(const sim::Contact& contact) noexcept {

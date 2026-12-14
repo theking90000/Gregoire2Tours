@@ -501,6 +501,48 @@ TEST_CASE("power-ups: coins wait up there, in lines along the lanes, and are tak
     CHECK(course.state().coins == sky.count());
 }
 
+TEST_CASE("power-ups: up there, the afterburner takes the coins up there only, never the coins "
+          "or the power-ups of its lane on the ground (T6)") {
+    // Coins in every lane, a x2 lit every loop in the middle one, where the
+    // plane flies: 250 m under it while it soars.
+    constexpr auto kGrid = "+1.0  ..o ..o ..o\n+1.5  ..o ..o ..o\n+1.0  ..o ..* ..o";
+    const auto     soar  = [&](world::PowerUps start) {
+        rules::RulesSettings rules = rules_with();
+        rules.power_ups.start      = start;
+        Course course(kGrid, rules, bit(PowerUp::Double));
+        course.start();
+        for (int i = 0; i < 600 && course.plane().soar != sim::Soar::Cruise; ++i) {
+            course.fly_time(kStep);
+        }
+        REQUIRE(course.plane().soar == sim::Soar::Cruise);
+        const u32 coins = course.state().coins;
+        const u32 sky   = sky_taken(course.state());
+        const u32 taken = course.power_ups_taken();
+        const f64 from  = course.plane().distance;
+        for (int i = 0; i < 1200 && course.plane().soar == sim::Soar::Cruise; ++i) {
+            course.fly_time(kStep);
+        }
+        REQUIRE(course.plane().soar == sim::Soar::Fall);
+        // Several loops passed under it: only the coins up there were taken.
+        CHECK(course.plane().distance - from > 2000.0);
+        CHECK(sky_taken(course.state()) > sky);
+        CHECK(course.state().coins - coins == sky_taken(course.state()) - sky);
+        CHECK(course.power_ups_taken() == taken);
+        CHECK_FALSE(course.state().acts(PowerUp::Double));
+        // Down, then back on the ground: the ground's coins and power-ups
+        // again.
+        const u32 up = course.state().coins;
+        course.fly_time(static_cast<Seconds>(kFlight.soar_fall_time) + 4.0);
+        CHECK(course.plane().soar == sim::Soar::None);
+        CHECK(course.state().coins > up + 5);
+        CHECK(course.power_ups_taken() > taken);
+        CHECK(course.state().acts(PowerUp::Double));
+    };
+    soar(bit(PowerUp::Afterburner));
+    // The magnet's volume as well.
+    soar(bit(PowerUp::Afterburner) | bit(PowerUp::Magnet));
+}
+
 TEST_CASE("power-ups: the afterburner makes the jets fall back, and wipes the bump window") {
     // An afterburner in the right lane, lit from 1.5 s; a bump into the
     // right wall first.
@@ -529,8 +571,12 @@ TEST_CASE("power-ups: the afterburner makes the jets fall back, and wipes the bu
 
 TEST_CASE("power-ups: the afterburner taken again while it acts: its full time, more coins") {
     // Taken at the start (--bonus), then again from the place in its lane
-    // as it climbs past it.
-    Course course("+0.6  .. ..* ..\n+0.6  .. .. ..", rules_with(PowerUp::Afterburner),
+    // as it climbs past it. Up there, it reaches no power-up on the ground
+    // (T6): only near the surface, in the first instants of its climb; here
+    // its reach goes down to the ground, to take one again for sure.
+    rules::RulesSettings rules = rules_with(PowerUp::Afterburner);
+    rules.power_ups.soar_reach = rules::CoinRules::kCoinsBelowAny;
+    Course course("+0.6  .. ..* ..\n+0.6  .. .. ..", rules,
                   world::power_up_bit(PowerUp::Afterburner));
     course.start();
     const u32 first = course.state().sky_coins.count();
