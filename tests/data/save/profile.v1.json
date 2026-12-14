@@ -1,0 +1,37 @@
+{
+  "document": "profile",
+  "version": 1,
+  "device": "3f9a0c7e12b45d68",
+  "revision": 12,
+  "saved_at": "2026-12-14T18:03:27Z",
+  "best": {
+    "best_distance": 5320,
+    "best_score": 18250
+  },
+  "sets": {
+    "missions": [
+      "mission.first-flight"
+    ],
+    "planes": [
+      "plane.airliner",
+      "plane.jet"
+    ]
+  },
+  "counters": {
+    "coins_earned": {
+      "3f9a0c7e12b45d68": 1200,
+      "a07c55e1d2b3f490": 300
+    },
+    "coins_spent": {
+      "3f9a0c7e12b45d68": 800
+    }
+  },
+  "latest": {
+    "plane": {
+      "value": "plane.jet",
+      "at": 1797267807,
+      "device": "3f9a0c7e12b45d68"
+    }
+  },
+  "checksum": "crc32:ed59e869"
+}

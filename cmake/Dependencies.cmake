@@ -169,8 +169,10 @@ target_compile_definitions(stb_vorbis INTERFACE STB_VORBIS_HEADER_ONLY STB_VORBI
 
 # ---------------------------------------------------------------- yyjson
 
-# JSON reader for the asset catalog (engine/assets). cgltf's embedded jsmn
-# is private to its implementation and only tokenizes (see C02, Décisions).
+# JSON reader for the asset catalog (engine/assets) and the other data
+# files; also the writer of the save's documents (engine/save, C30). cgltf's
+# embedded jsmn is private to its implementation and only tokenizes (see
+# C02, Décisions).
 CPMAddPackage(
     NAME yyjson
     GITHUB_REPOSITORY ibireme/yyjson
@@ -179,5 +181,5 @@ CPMAddPackage(
 
 add_library(yyjson STATIC ${yyjson_SOURCE_DIR}/src/yyjson.c)
 target_include_directories(yyjson SYSTEM PUBLIC ${yyjson_SOURCE_DIR}/src)
-# Reading only: leave the writer and the extras out.
-target_compile_definitions(yyjson PUBLIC YYJSON_DISABLE_WRITER=1 YYJSON_DISABLE_UTILS=1)
+# Reading and writing (the save, C30); the extras (JSON Pointer, Patch) stay out.
+target_compile_definitions(yyjson PUBLIC YYJSON_DISABLE_UTILS=1)

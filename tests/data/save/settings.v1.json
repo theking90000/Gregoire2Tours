@@ -1,0 +1,13 @@
+{
+  "document": "settings",
+  "version": 1,
+  "device": "3f9a0c7e12b45d68",
+  "revision": 12,
+  "saved_at": "2026-12-14T18:03:27Z",
+  "values": {
+    "effects": false,
+    "music": true,
+    "quality": "high"
+  },
+  "checksum": "crc32:fd65a274"
+}

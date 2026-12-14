@@ -1,0 +1,10 @@
+{
+  "document": "chain",
+  "version": 1,
+  "device": "3f9a0c7e12b45d68",
+  "revision": 3,
+  "saved_at": "2026-12-14T18:03:27Z",
+  "coins": 120,
+  "best": 900,
+  "checksum": "crc32:cace8a5b"
+}

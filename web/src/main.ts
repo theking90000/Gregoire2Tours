@@ -62,7 +62,8 @@ const forceWebGL2 = params.has("webgl2");
 // by the user: none by default), `?music=0.6` the music at that level (0.65
 // by default), `?audio_buffer=2048` with another audio buffer (frames: the
 // latency, C17 decision 18); `?save=memory` keeps the save in memory only,
-// nothing written in the browser's storage (C30).
+// nothing written in the browser's storage, `?save_dump` logs the save as
+// it is at start-up (C30).
 const gameArguments: string[] = [];
 const startKm = params.get("start_km");
 if (startKm !== null) {
@@ -133,6 +134,9 @@ if (bonus !== null && bonus !== "") {
 const save = params.get("save");
 if (save !== null && save !== "") {
   gameArguments.push(`--save=${save}`);
+}
+if (flag("save_dump")) {
+  gameArguments.push("--save-dump");
 }
 const ambiance = params.get("ambiance");
 if (ambiance !== null && ambiance !== "") {

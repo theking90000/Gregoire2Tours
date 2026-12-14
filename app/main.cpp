@@ -22,6 +22,7 @@
 #include <g2t/platform/page.hpp>
 #include <g2t/platform/storage.hpp>
 #include <g2t/rules/game.hpp>
+#include <g2t/save/saves.hpp>
 #include <g2t/sim/controls.hpp>
 #include <g2t/sim/simulation.hpp>
 #include <g2t/ui/font_loader.hpp>
@@ -155,6 +156,9 @@ struct Options {
     // nothing on the device (`?save=memory` in the browser). To try things
     // without touching the real save.
     platform::StorageOptions storage;
+    // Logs the save as it is on the device at start-up (C30): `--save-dump`,
+    // `?save_dump` in the browser.
+    bool save_dump = false;
 };
 
 // The debug keys (C19), shown with --debug. [ and ] are physical keys: ^
@@ -510,6 +514,8 @@ bool parse_save_option(std::string_view argument, Options& options) {
             options.perf = true;
         } else if (argument == "--debug") {
             options.debug = true;
+        } else if (argument == "--save-dump") {
+            options.save_dump = true;
         } else if (parse_capture_option(argument, options) ||
                    parse_ambiance_option(argument, options) ||
                    parse_shadows_option(argument, options) ||
@@ -636,6 +642,7 @@ public:
                       network.latency * 1000.0, network.bytes_per_second / 1024.0);
             files_.simulate_network(network);
         }
+        load_save();
     }
 
     void init() override {
@@ -721,14 +728,24 @@ public:
 
         play_sound(interval);
         draw(interval, now);
+        saves_.update(now); // writes only what changed, now and then (C30)
     }
 
     void shutdown() override {
+        saves_.flush();
         audio_output_.close();
         graphics_.reset();
     }
 
 private:
+    // The save (C30): read once, before anything uses it.
+    void load_save() {
+        if (options_.save_dump) {
+            save::log_dump(*storage_);
+        }
+        saves_.load();
+    }
+
     // Graphics objects need the window, which exists only from init() on.
     // Member order matters: the device outlives every GPU resource.
     struct Graphics {
@@ -1585,6 +1602,7 @@ private:
 
     // The device's storage (C30): the save's documents live there.
     std::unique_ptr<platform::Storage> storage_ = platform::open_storage(options_.storage);
+    save::Saves                        saves_{*storage_, random_seed()};
 
     platform::FileLoader    files_;
     assets::Library         library_{files_};

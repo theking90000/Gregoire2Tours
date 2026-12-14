@@ -106,6 +106,33 @@ Validées par l'utilisateur le 2026-12-14, telles que recommandées.
     de fenêtre de sokol). La pause (C13), la coupure du son (C17) et la mise à l'abri de
     la sauvegarde l'écoutent tous, au lieu d'avoir chacun leur branchement.
 
+### Précisions de mise en œuvre (T1 à T3, à confirmer par l'utilisateur)
+
+- **Le secours est tenu par `engine/save`**, pareil en natif et sur le web : avant
+  chaque écriture d'un document, sa version précédente (la dernière écrite ou lue
+  saine) est écrite dans `<doc>.backup.json`. Le stockage, lui, garantit seulement
+  qu'une écriture est tout ou rien (natif : fichier temporaire + `fsync` + `rename` ;
+  web : `localStorage.setItem` l'est déjà).
+- **Un document sans somme de contrôle est accepté** (modifié à la main, décision 12),
+  signalé au journal ; une somme fausse le fait traiter comme abîmé. La somme porte
+  sur les valeurs (l'objet réécrit compact), pas sur les espaces.
+- **Un seul document mis de côté par sorte** : un nouveau document abîmé remplace
+  l'ancien `*.damaged.json`.
+- **Le writer de yyjson est maintenant compilé** (il était exclu) : il écrit les
+  documents et calcule la somme de contrôle. Coût mesuré sur le Wasm (WebGL2, release) :
+  1 490 Ko → 1 579 Ko (+88 Ko, ≈ +26 Ko gzip), sauvegarde comprise ; l'essentiel vient
+  du writer (≈ 66 Ko d'objet en plus). Un petit writer maison pourrait en reprendre une
+  partie : à voir avec C20 si la taille compte.
+- **Contenu générique** : le profil est rangé en quatre familles de champs nommés
+  (`best`, `sets`, `counters`, `latest`), selon la règle de fusion ; C14 choisit les
+  clés (« best_score », « planes »…) sans toucher au format.
+- **Identifiant d'appareil** gardé dans l'en-tête des deux documents ; celui des
+  réglages (jamais synchronisés) fait foi, puis celui du profil, sinon un nouveau.
+- **Coût mesuré** d'une écriture du profil (≈ 3 Ko, 40 champs) en `native-debug`
+  (ASan) : 0,34 ms en moyenne, 0,46 ms au pire, fichier temporaire, `fsync` et
+  `rename` compris : sur le fil principal (décision 8). Sur macOS, `fsync` ne force
+  pas le cache du disque lui-même (`F_FULLFSYNC`, bien plus lent) : jugé suffisant.
+
 ## Interfaces
 
 ### Stockage (`g2t/platform/storage.hpp`, T1)
@@ -127,6 +154,36 @@ Validées par l'utilisateur le 2026-12-14, telles que recommandées.
   mémoire.
 - Mémoire : `make_memory_storage()` (tests, secours).
 
+### Sauvegarde (`engine/save`, T2)
+
+Module `g2t::save` (dépend de `core` et `platform` ; yyjson public pour les migrations).
+
+- `save::Saves` (`saves.hpp`) : la sauvegarde du jeu dans un `platform::Storage`.
+  `load()` une fois au démarrage ; `settings()` / `profile()` pour lire ;
+  `change_settings()` / `change_profile()` pour modifier (le document sera écrit) ;
+  `update(now)` à chaque image (écrit ce qui a changé, au plus une fois toutes les
+  `SavesSettings::min_interval` = 3 s ; aucune allocation s'il n'y a rien à écrire) ;
+  `flush()` écrit tout de suite (arrière-plan, fermeture) ; `device()` (16 chiffres
+  hexadécimaux) ; `source_of_settings()` / `source_of_profile()` (`New`, `Primary`,
+  `Backup`) ; `*_read_only()` (version plus récente). `save::log_dump(storage)` :
+  `--save-dump`.
+- Emplacements : `settings.json`, `profile.json`, leurs secours `*.backup.json`
+  (la version précédente, réécrite avant chaque écriture du document), les documents
+  abîmés mis de côté `*.damaged.json` et `*.backup.damaged.json`.
+- Contenu (`documents.hpp`) : `Settings` (clé → `bool`, entier, réel ou texte ;
+  `flag(clé, défaut)`, `set`) ; `Profile` en quatre familles de champs fusionnables
+  par nom : `best` (`Highest`), `sets` (`IdSet`), `counters` (`DeviceCounter`),
+  `latest` (`Latest`) ; `merge(Profile, Profile)`. Les clés sont à choisir par C14.
+- Format (`json_document.hpp`) : en-tête `document`, `version`, `device`, `revision`,
+  `saved_at` (UTC), puis le contenu, puis `checksum` (`crc32:` + 8 chiffres
+  hexadécimaux : CRC-32 de l'objet sans `checksum`, écrit compact par yyjson).
+  Migrations : `Format{nom, version, migrations}`, une `Migration{from, migrate}` par
+  version ancienne, appliquées l'une après l'autre sur l'arbre de yyjson ; échantillon
+  de chaque version dans `tests/data/save/`.
+- Pour changer de format (C14) : monter `version` dans `documents.cpp`, ajouter la
+  migration `N → N+1`, copier un document de la version N dans
+  `tests/data/save/<doc>.vN.json` et un test qui le lit.
+
 ## Tâches
 
 Un sous-agent pour T1 à T3, un neuf pour T4.
@@ -135,7 +192,7 @@ Un sous-agent pour T1 à T3, un neuf pour T4.
   sûre), web (`localStorage`, demande de persistance, repli en mémoire), mémoire ;
   options `--save-dir=`, `--save=memory`. *(critère : tests en natif sur un dossier
   temporaire, dont coupure simulée au milieu d'une écriture ; `just check web`)*
-- [ ] T2 — **Sauvegarde** (`engine/save`) : documents JSON versionnés (`settings`,
+- [x] T2 — **Sauvegarde** (`engine/save`) : documents JSON versionnés (`settings`,
   `profile`), somme de contrôle, secours, migrations avec sauvegardes exemples,
   identifiant d'appareil et révision, `--save-dump` ; petits types fusionnables et
   fusion de deux profils. *(critère : tests : document abîmé, secours abîmé, version
