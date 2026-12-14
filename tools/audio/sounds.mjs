@@ -18,7 +18,6 @@
  */
 
 const noteSemitone = 2 ** (1 / 12);
-const DOWN_STEPS = [[0.09, noteSemitone ** -3], [0.18, noteSemitone ** -4]]; // G, E, C
 
 /** A breath of filtered noise (lane change, duck…). */
 const whoosh = ({ from, to, attack = 0.07, decay = 0.2, gain = 1, delay = 0, q = 1.1 }) => ({
@@ -33,8 +32,7 @@ export const BAR_FRAMES = 4 * BEAT_FRAMES;
  * The music bus's level, the same for every track: 0.8 (-1.9 dB; 0.5 until
  * the user found the music too quiet, 2026-12-14). Measured at that gain
  * (C17 decision 36): the race about -13 dBFS of stereo power (the menus'
- * -15.7), its peaks at -2.8 dBFS, under the limiter's -1 dBFS; the
- * effects' loudest 400 ms around -13.5 (coin, jump), the lane's -20.5.
+ * -15.7), its peaks at -2.8 dBFS, under the limiter's -1 dBFS.
  * `--music=` / `?music=` try another without a rebuild.
  */
 export const MUSIC_VOLUME = 0.8;
@@ -44,68 +42,76 @@ export const MUSIC_SOURCES = "assets-src/audio";
 export const SOUNDS = [
   {
     id: "sfx.lane", usage: "Changement de couloir : un souffle", kind: "effect", volume: 0.55,
-    voices: [whoosh({ from: 500, to: 2400, attack: 0.08, decay: 0.2 }), whoosh({ from: 1200, to: 3800, attack: 0.05, decay: 0.12, gain: 0.35, delay: 0.04, q: 2 })],
+    voices: [
+      whoosh({ from: 650, to: 2700, attack: 0.024, decay: 0.105, q: 1.5 }),
+      { wave: "sine", freq: 380, to: 135, glide: 0.065, attack: 0.008, decay: 0.085, gain: 0.22 },
+    ],
   },
   {
-    id: "sfx.jump", usage: "Saut : un « boing » qui monte", kind: "effect", volume: 0.6,
+    id: "sfx.jump", usage: "Saut : une impulsion puis un souffle ascendant", kind: "effect", volume: 0.6,
     voices: [
-      { wave: "square", duty: 0.3, freq: 260, to: 700, glide: 0.16, attack: 0.004, hold: 0.04, decay: 0.16, filters: [{ type: "low", from: 3200 }] },
-      { wave: "triangle", freq: 130, to: 350, glide: 0.16, attack: 0.004, hold: 0.04, decay: 0.16, gain: 0.6 },
-      whoosh({ from: 800, to: 3000, attack: 0.03, decay: 0.16, gain: 0.35 }),
+      { wave: "sine", freq: 145, to: 470, glide: 0.105, attack: 0.005, hold: 0.025, decay: 0.13 },
+      { wave: "triangle", freq: 290, to: 940, glide: 0.105, attack: 0.008, decay: 0.1, gain: 0.32 },
+      whoosh({ from: 480, to: 3200, attack: 0.042, decay: 0.15, gain: 1.4 }),
     ],
   },
   {
     id: "sfx.duck", usage: "Baissé : une glissade qui descend", kind: "effect", volume: 0.55,
     voices: [
-      { wave: "square", duty: 0.3, freq: 560, to: 200, glide: 0.18, attack: 0.004, hold: 0.03, decay: 0.16, filters: [{ type: "low", from: 2400, to: 900 }] },
-      whoosh({ from: 2600, to: 500, attack: 0.03, decay: 0.2, gain: 0.5 }),
+      whoosh({ from: 2800, to: 360, attack: 0.017, decay: 0.15 }),
+      { wave: "triangle", freq: 420, to: 105, glide: 0.085, attack: 0.004, decay: 0.13, gain: 0.48 },
+      { wave: "sine", freq: 155, to: 78, delay: 0.054, attack: 0.006, decay: 0.09, gain: 0.45 },
     ],
   },
   {
     // One file, transposed by the game: each coin of a row one step higher (C17 decision 7).
-    id: "sfx.coin", usage: "Pièce prise : un tintement (le jeu le monte d'une note à chaque pièce d'une file)", kind: "effect", volume: 0.5,
+    id: "sfx.coin", usage: "Pièce prise : un « plip » cristallin (le jeu le monte d'une note à chaque pièce d'une file)", kind: "effect", volume: 0.5,
     voices: [
-      { wave: "square", duty: 0.5, freq: 988, jumps: [[0.055, 4 / 3]], attack: 0.002, hold: 0.05, decay: 0.26, filters: [{ type: "low", from: 5000 }] },
-      { wave: "sine", freq: 1976, jumps: [[0.055, 4 / 3]], attack: 0.002, hold: 0.04, decay: 0.3, gain: 0.35 },
+      // Land on C6 quickly. The short upper partial fades before the next pickup, even in a fast row.
+      { wave: "sine", freq: 760, to: 1046.5, glide: 0.018, attack: 0.002, hold: 0.028, decay: 0.09 },
+      { wave: "sine", freq: 1520, to: 2093, glide: 0.018, attack: 0.002, decay: 0.055, gain: 0.32 },
+      { wave: "sine", freq: 3140, attack: 0.001, decay: 0.022, gain: 0.14 },
     ],
   },
   {
     id: "sfx.bump", usage: "Heurt d'un obstacle (sans crash) : un « bonk » sourd", kind: "effect", volume: 0.75,
     voices: [
       { wave: "sine", freq: 180, to: 55, glide: 0.14, attack: 0.002, hold: 0.02, decay: 0.2 },
-      { wave: "square", duty: 0.4, freq: 240, to: 90, glide: 0.1, attack: 0.002, decay: 0.12, gain: 0.45, filters: [{ type: "low", from: 1500 }] },
-      { wave: "noise", freq: 3000, attack: 0.001, decay: 0.08, gain: 0.5, filters: [{ type: "low", from: 2500, to: 400 }] },
+      { wave: "triangle", freq: 510, to: 185, glide: 0.045, attack: 0.001, decay: 0.085, gain: 0.6 },
+      { wave: "noise", freq: 6400, attack: 0.001, decay: 0.055, gain: 0.85, filters: [{ type: "low", from: 2500, to: 400 }] },
     ],
   },
   {
     id: "sfx.crash", usage: "Crash : l'explosion de l'avion", kind: "effect", volume: 0.9, seed: 3,
     voices: [
-      { wave: "noise", freq: 1600, to: 260, glide: 1.0, attack: 0.003, hold: 0.12, punch: 0.6, decay: 1.25, filters: [{ type: "low", from: 5000, to: 500, sweep: 1.0 }] },
-      { wave: "sine", freq: 95, to: 32, glide: 0.5, attack: 0.002, hold: 0.06, decay: 0.7, gain: 0.9 },
+      { wave: "noise", freq: 1600, to: 260, glide: 1.0, attack: 0.003, hold: 0.065, punch: 0.8, decay: 0.88, filters: [{ type: "low", from: 5000, to: 500, sweep: 1.0 }] },
+      { wave: "sine", freq: 155, to: 38, glide: 0.24, attack: 0.002, hold: 0.06, decay: 0.7, gain: 0.9 },
       { wave: "noise", freq: 5000, delay: 0.14, attack: 0.01, decay: 0.5, gain: 0.35, filters: [{ type: "band", from: 2500, to: 1200, q: 0.8 }] },
-      { wave: "noise", freq: 700, delay: 0.32, attack: 0.02, decay: 0.9, gain: 0.4, filters: [{ type: "low", from: 900, to: 250 }] },
+      { wave: "noise", freq: 700, delay: 0.24, attack: 0.02, decay: 0.62, gain: 0.4, filters: [{ type: "low", from: 900, to: 250 }] },
     ],
   },
   {
     id: "sfx.powerup", usage: "Bonus pris : un arpège qui monte", kind: "effect", volume: 0.6,
     voices: [
-      { wave: "square", duty: 0.25, freq: 523, jumps: [[0.05, 5 / 4], [0.1, 6 / 5], [0.15, 4 / 3]], attack: 0.003, hold: 0.2, decay: 0.25, vibrato: { depth: 0.2, rate: 9, delay: 0.2 }, filters: [{ type: "low", from: 4000 }] },
-      { wave: "triangle", freq: 261.6, jumps: [[0.05, 5 / 4], [0.1, 6 / 5], [0.15, 4 / 3]], attack: 0.003, hold: 0.2, decay: 0.25, gain: 0.6 },
-      { wave: "sine", freq: 2093, delay: 0.15, attack: 0.002, decay: 0.3, gain: 0.25 },
+      { wave: "sine", freq: 190, to: 760, glide: 0.13, attack: 0.006, hold: 0.055, decay: 0.15, gain: 0.8 },
+      ...[523, 659, 784, 1047].map((freq, i) => ({
+        wave: "sine", freq: freq * 0.89, to: freq, glide: 0.022, delay: 0.045 * i,
+        attack: 0.003, hold: 0.025, decay: i === 3 ? 0.28 : 0.105,
+      })),
+      { wave: "sine", freq: 2093, delay: 0.14, attack: 0.003, decay: 0.18, gain: 0.24 },
     ],
   },
   {
     id: "sfx.powerup-end", usage: "Fin d'un bonus : trois notes qui redescendent", kind: "effect", volume: 0.5,
-    voices: [
-      { wave: "triangle", freq: 784, jumps: DOWN_STEPS, attack: 0.004, hold: 0.2, decay: 0.2, filters: [{ type: "low", from: 3000 }] },
-      { wave: "square", duty: 0.2, freq: 392, jumps: DOWN_STEPS, attack: 0.004, hold: 0.2, decay: 0.2, gain: 0.25, filters: [{ type: "low", from: 1800 }] },
-    ],
+    voices: [784, 659, 523].map((freq, i) => ({
+      wave: "triangle", freq, slide: -1, delay: 0.075 * i, attack: 0.005, hold: 0.018, decay: 0.15, gain: 1 - 0.15 * i,
+    })),
   },
   {
     id: "sfx.shield-break", usage: "Bouclier cassé : un éclat de verre", kind: "effect", volume: 0.7, seed: 5,
     voices: [
-      { wave: "noise", freq: 9000, attack: 0.001, hold: 0.02, decay: 0.35, gain: 0.7, filters: [{ type: "high", from: 2600 }] },
-      { wave: "square", duty: 0.5, freq: 1100, to: 220, glide: 0.3, attack: 0.002, decay: 0.3, gain: 0.35, filters: [{ type: "low", from: 3000 }] },
+      { wave: "noise", freq: 9000, attack: 0.001, hold: 0.01, decay: 0.19, gain: 0.6, filters: [{ type: "high", from: 2600 }] },
+      { wave: "sine", freq: 880, to: 115, glide: 0.105, attack: 0.002, decay: 0.18, gain: 0.8 },
       ...[2637, 3520, 3136, 4186, 2794].map((f, i) => ({ wave: "sine", freq: f, delay: 0.015 * i + 0.01 * (i % 2), attack: 0.001, decay: 0.12 + 0.03 * i, gain: 0.25 })),
     ],
   },
@@ -114,43 +120,42 @@ export const SOUNDS = [
     voices: [
       { wave: "noise", freq: 9000, attack: 0.18, hold: 0.25, decay: 0.55, filters: [{ type: "low", from: 300, to: 4000, sweep: 0.45, q: 1.4 }] },
       { wave: "saw", freq: 70, to: 170, glide: 0.45, attack: 0.1, hold: 0.25, decay: 0.5, gain: 0.5, filters: [{ type: "low", from: 400, to: 1500, sweep: 0.45 }] },
-      { wave: "square", duty: 0.5, freq: 392, jumps: [[0.07, 4 / 3]], attack: 0.003, hold: 0.08, decay: 0.12, gain: 0.25, filters: [{ type: "low", from: 3000 }] },
+      { wave: "triangle", freq: 220, to: 880, glide: 0.19, attack: 0.005, hold: 0.09, decay: 0.19, gain: 0.4 },
     ],
   },
   {
     id: "sfx.jets-arrive", usage: "Les jets arrivent : deux passages qui montent en sifflant", kind: "effect", volume: 0.65, seed: 7,
     voices: [0, 0.22].flatMap((delay, i) => [
       { wave: "noise", freq: 9000, delay, attack: 0.45, decay: 0.45, gain: 0.7, filters: [{ type: "band", from: 700, to: 2600, sweep: 0.6, q: 1.3 }] },
-      { wave: "saw", freq: i ? 620 : 560, to: i ? 470 : 420, glide: 0.9, delay, attack: 0.45, decay: 0.45, gain: 0.18, filters: [{ type: "low", from: 2500 }] },
+      { wave: "triangle", freq: i ? 470 : 420, to: i ? 740 : 660, glide: 0.38, delay, attack: 0.28, decay: 0.42, gain: 0.22 },
     ]),
   },
   {
     id: "sfx.jets-leave", usage: "Les jets décrochent : deux passages qui s'éloignent", kind: "effect", volume: 0.6, seed: 11,
     voices: [0, 0.18].flatMap((delay, i) => [
       { wave: "noise", freq: 9000, delay, attack: 0.05, decay: 0.9, gain: 0.7, filters: [{ type: "band", from: 2400, to: 500, sweep: 0.9, q: 1.3 }] },
-      { wave: "saw", freq: i ? 470 : 420, to: i ? 300 : 260, glide: 0.9, delay, attack: 0.05, decay: 0.9, gain: 0.18, filters: [{ type: "low", from: 2000, to: 700 }] },
+      { wave: "triangle", freq: i ? 740 : 660, to: i ? 300 : 260, glide: 0.52, delay, attack: 0.035, decay: 0.72, gain: 0.22 },
     ]),
   },
   {
     id: "sfx.button", usage: "Bouton de l'interface touché : un petit « pop »", kind: "effect", volume: 0.45,
     voices: [
-      { wave: "sine", freq: 620, to: 1100, glide: 0.04, attack: 0.002, decay: 0.07 },
-      { wave: "triangle", freq: 1240, to: 2200, glide: 0.04, attack: 0.001, decay: 0.03, gain: 0.3 },
+      { wave: "sine", freq: 690, to: 310, glide: 0.035, attack: 0.002, decay: 0.075 },
+      { wave: "sine", freq: 1380, to: 620, glide: 0.035, attack: 0.001, decay: 0.024, gain: 0.28 },
     ],
   },
   {
     id: "sfx.count", usage: "Compte à rebours : le bip de 3, 2 et 1", kind: "effect", volume: 0.5,
     voices: [
-      { wave: "square", duty: 0.5, freq: 880, attack: 0.003, hold: 0.07, decay: 0.12, filters: [{ type: "low", from: 3500 }] },
+      { wave: "triangle", freq: 880, attack: 0.003, hold: 0.055, decay: 0.12 },
       { wave: "sine", freq: 1760, attack: 0.003, hold: 0.05, decay: 0.12, gain: 0.3 },
     ],
   },
   {
     id: "sfx.go", usage: "Compte à rebours : « Go ! », un accord plus haut", kind: "effect", volume: 0.55,
-    voices: [1047, 1319, 1568].map((freq, i) => ({
-      wave: "square", duty: 0.5, freq, attack: 0.003, hold: 0.16, decay: 0.32, gain: i ? 0.6 : 1,
-      vibrato: { depth: 0.12, rate: 7, delay: 0.12 }, filters: [{ type: "low", from: 4000 }],
-    })).concat([{ wave: "sine", freq: 2093, attack: 0.003, hold: 0.1, decay: 0.35, gain: 0.3 }]),
+    voices: [1047, 1319, 1568, 2093].map((freq, i) => ({
+      wave: "sine", freq, delay: i * 0.012, attack: 0.003, hold: 0.09, decay: 0.29, gain: 1 / (1 + i * 0.7),
+    })),
   },
   {
     // The game plays it faster or slower with the plane's speed (pitch 1 = cruise).

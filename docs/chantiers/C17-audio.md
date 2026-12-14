@@ -296,7 +296,7 @@ Corrections après l'écoute de l'utilisateur (pause après T6, 2026-12-14) :
   Vorbis 44,1 kHz, effets et moteur en mono, musiques en stéréo ; crête à -1 dBFS ;
   effets avec micro-fondus (2 ms au début, 8 ms à la fin) ; boucles sans couture
   (le dernier échantillon mène au premier ; vérifié aussi après décodage de l'OGG).
-  Poids total : **888 Ko** (cible < 1 Mio ; musiques en qualité Vorbis 2 : 299 + 344 +
+  Poids total : **874,4 Ko** (cible < 1 Mio ; musiques en qualité Vorbis 2 : 299 + 344 +
   104 Ko).
 - **Musiques** (décision 15) : sources `assets-src/audio/*.wav` (provenance et droits :
   `assets-src/audio/README.md`), encodées telles quelles (aucun gain : niveaux relatifs
@@ -313,21 +313,21 @@ Corrections après l'écoute de l'utilisateur (pause après T6, 2026-12-14) :
 
   | Identifiant | Usage | Durée | Volume prévu |
   |---|---|---|---|
-  | `sfx.lane` | changement de couloir (souffle) | 0,28 s | 0,55 |
-  | `sfx.jump` | saut | 0,20 s | 0,6 |
-  | `sfx.duck` | baissé | 0,23 s | 0,55 |
-  | `sfx.coin` | pièce (transposée par le jeu, `COIN_STEPS`, `coinPitch(i)`) | 0,34 s | 0,5 |
+  | `sfx.lane` | changement de couloir (souffle) | 0,13 s | 0,55 |
+  | `sfx.jump` | saut | 0,19 s | 0,6 |
+  | `sfx.duck` | baissé | 0,17 s | 0,55 |
+  | `sfx.coin` | pièce (transposée par le jeu, `COIN_STEPS`, `coinPitch(i)`) | 0,12 s | 0,5 |
   | `sfx.bump` | heurt sans crash | 0,22 s | 0,75 |
-  | `sfx.crash` | crash, explosion | 1,37 s | 0,9 |
-  | `sfx.powerup` | bonus pris | 0,45 s | 0,6 |
-  | `sfx.powerup-end` | fin d'un bonus | 0,40 s | 0,5 |
-  | `sfx.shield-break` | bouclier cassé | 0,37 s | 0,7 |
+  | `sfx.crash` | crash, explosion | 0,95 s | 0,9 |
+  | `sfx.powerup` | bonus pris | 0,44 s | 0,6 |
+  | `sfx.powerup-end` | fin d'un bonus | 0,32 s | 0,5 |
+  | `sfx.shield-break` | bouclier cassé | 0,30 s | 0,7 |
   | `sfx.afterburner` | postcombustion lancée | 0,98 s | 0,75 |
   | `sfx.jets-arrive` | les jets arrivent | 1,12 s | 0,65 |
   | `sfx.jets-leave` | les jets décrochent | 1,13 s | 0,6 |
-  | `sfx.button` | bouton de l'interface | 0,07 s | 0,45 |
-  | `sfx.count` | compte à rebours : 3, 2, 1 | 0,19 s | 0,5 |
-  | `sfx.go` | compte à rebours : « Go ! » | 0,48 s | 0,55 |
+  | `sfx.button` | bouton de l'interface | 0,08 s | 0,45 |
+  | `sfx.count` | compte à rebours : 3, 2, 1 | 0,18 s | 0,5 |
+  | `sfx.go` | compte à rebours : « Go ! » | 0,42 s | 0,55 |
   | `loop.engine` | moteur, boucle de 2 s ; hauteur 1 = croisière, le jeu la change avec la vitesse | 2,00 s | 0,35 |
   | `music.menu` | musique des menus (`Menu.wav`, 18 mesures à 144 bpm) | 30,00 s | 0,8 |
   | `music.race` | musique de la partie (`Backbeat.wav`, 18 mesures) | 30,00 s | 0,8 |
@@ -719,3 +719,7 @@ et événements), un pour T4 à T7 (branchement, musique, réglages), un neuf po
   **Non vérifié** : l'écoute. **Piège** : un `SoundBank` télécharge en parallèle ;
   les fichiers sont décodés dans l'ordre de chargement voulu, pas dans leur ordre
   d'arrivée.
+- 2026-12-14 — **Refonte des 15 bruitages**. La pièce passe de 342 à 120 ms
+  pour mieux distinguer les prises successives. La gamme de huit notes, les volumes,
+  les musiques et la boucle du moteur restent inchangés. Deux générations ciblées
+  donnent les mêmes OGG et le même catalogue. L'écoute en jeu reste à faire.
