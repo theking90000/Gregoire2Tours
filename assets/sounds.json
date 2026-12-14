@@ -19,8 +19,8 @@
     {"id":"sfx.count","file":"sounds/sfx-count.ogg","kind":"effect","volume":0.5,"channels":1,"frames":8512,"essential":true},
     {"id":"sfx.go","file":"sounds/sfx-go.ogg","kind":"effect","volume":0.55,"channels":1,"frames":21301,"essential":true},
     {"id":"loop.engine","file":"sounds/loop-engine.ogg","kind":"loop","volume":0.35,"channels":1,"frames":88200,"essential":true},
-    {"id":"music.menu","file":"sounds/music-menu.ogg","kind":"music","volume":0.5,"channels":2,"frames":1323000,"essential":false},
-    {"id":"music.race","file":"sounds/music-race.ogg","kind":"music","volume":0.5,"channels":2,"frames":1323000,"essential":false},
-    {"id":"music.jet-chase","file":"sounds/music-jet-chase.ogg","kind":"music","volume":0.5,"channels":2,"frames":441000,"essential":false}
+    {"id":"music.menu","file":"sounds/music-menu.ogg","kind":"music","volume":0.8,"channels":2,"frames":1323000,"essential":false},
+    {"id":"music.race","file":"sounds/music-race.ogg","kind":"music","volume":0.8,"channels":2,"frames":1323000,"essential":false},
+    {"id":"music.jet-chase","file":"sounds/music-jet-chase.ogg","kind":"music","volume":0.8,"channels":2,"frames":441000,"essential":false}
   ]
 }

@@ -59,7 +59,8 @@ const forceWebGL2 = params.has("webgl2");
 // (afterburner, double, super-jump, shield; several: `?bonus=magnet,shield`) starts each
 // game with that power-up (C25); `?mute` runs the game without any sound
 // (C17); `?engine=0.1` the plane's engine at that level for a try (removed
-// by the user: none by default), `?audio_buffer=2048` with another audio buffer (frames: the
+// by the user: none by default), `?music=0.6` the music at that level (0.8
+// by default), `?audio_buffer=2048` with another audio buffer (frames: the
 // latency, C17 decision 18).
 const gameArguments: string[] = [];
 const startKm = params.get("start_km");
@@ -83,6 +84,10 @@ if (flag("mute")) {
 const engine = params.get("engine");
 if (engine !== null && engine !== "") {
   gameArguments.push(`--engine=${engine}`);
+}
+const music = params.get("music");
+if (music !== null && music !== "") {
+  gameArguments.push(`--music=${music}`);
 }
 const audioBuffer = params.get("audio_buffer");
 if (audioBuffer !== null && audioBuffer !== "") {

@@ -120,9 +120,13 @@ void GameSound::attach(const audio::SoundCatalog& catalog) noexcept {
     coin_step_count_                 = std::min(steps.size(), kMaxCoinSteps);
     std::ranges::copy(steps.first(coin_step_count_), coin_steps_.begin());
     // One level for the whole music, applied once (the bus): the three
-    // tracks have the same planned volume (C17 T1).
+    // tracks have the same planned volume (C17 T1), unless the settings
+    // give another.
     music_level_ = sound(Cue::MusicRace).id.is_valid() ? sound(Cue::MusicRace).volume : 1.0f;
-    attached_    = true;
+    if (settings_.music >= 0.0f) {
+        music_level_ = settings_.music;
+    }
+    attached_ = true;
 }
 
 void GameSound::set_effects_on(bool on) noexcept {

@@ -1,7 +1,9 @@
 #include <g2t/audio/mixer.hpp>
+#include <g2t/audio/sound_bank.hpp>
 #include <g2t/audio/sound_catalog.hpp>
 #include <g2t/core/asset_id.hpp>
 #include <g2t/core/fixed_step.hpp>
+#include <g2t/platform/file.hpp>
 #include <g2t/rules/game.hpp>
 #include <g2t/view/menu_style.hpp>
 #include <g2t/world/world.hpp>
@@ -525,4 +527,32 @@ TEST_CASE("game flow: the player's menu actions are counted, a focus loss is not
     static_cast<void>(flow.route(key(input::Key::P), game.state().time, nullptr, game));
     CHECK(flow.flow().screen() == GameScreen::Countdown);
     CHECK(flow.take_presses() == 1);
+}
+
+TEST_CASE("game sound: the real music at its planned level never needs the limiter") {
+    // C17 decision 36: the music bus's margin is its own; the limiter is for
+    // the rare peaks of music and effects together.
+    platform::FileLoader files{std::string(G2T_SOURCE_DIR) + "assets/"};
+    audio::Mixer         mixer;
+    audio::SoundBank     bank(files, mixer, {.decode_budget = 0.05});
+    for (int frame = 0; frame < 10'000 && !bank.settled(); ++frame) {
+        files.update();
+        bank.update();
+    }
+    REQUIRE(bank.settled());
+    GameSound sound{mixer};
+    sound.attach(*bank.catalog());
+    const f32 level = bank.catalog()->entry(bank.find(asset_id("music.race"))).volume;
+    CHECK(level == doctest::Approx(0.8f));
+    // The menus, the crossfade to the race, the race, the chase: 30 s.
+    const std::array<SoundScene, 3> scenes{title(), racing(), racing(true)};
+    for (const SoundScene& scene : scenes) {
+        sound.update(scene);
+        for (int second = 0; second < 10; ++second) {
+            mix(mixer, audio::kSampleRate);
+            sound.update(scene);
+        }
+    }
+    CHECK(mixer.bus_gain(audio::Bus::Music) == doctest::Approx(level));
+    CHECK(mixer.take_limiter_low() == 1.0f);
 }

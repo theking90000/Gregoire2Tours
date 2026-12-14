@@ -29,8 +29,15 @@ const whoosh = ({ from, to, attack = 0.07, decay = 0.2, gain = 1, delay = 0, q =
 /** The music's clock (C17 decision 16): 144 bpm in 4/4 at 44.1 kHz, a beat is 18 375 frames. */
 export const BEAT_FRAMES = 18_375;
 export const BAR_FRAMES = 4 * BEAT_FRAMES;
-/** The music bus's level, the same for every track. */
-export const MUSIC_VOLUME = 0.5;
+/**
+ * The music bus's level, the same for every track: 0.8 (-1.9 dB; 0.5 until
+ * the user found the music too quiet, 2026-12-14). Measured at that gain
+ * (C17 decision 36): the race about -13 dBFS of stereo power (the menus'
+ * -15.7), its peaks at -2.8 dBFS, under the limiter's -1 dBFS; the
+ * effects' loudest 400 ms around -13.5 (coin, jump), the lane's -20.5.
+ * `--music=` / `?music=` try another without a rebuild.
+ */
+export const MUSIC_VOLUME = 0.8;
 /** Where the user's music sources live (C17 decision 15), in the repository. */
 export const MUSIC_SOURCES = "assets-src/audio";
 

@@ -91,6 +91,9 @@ struct Options {
     // by default since the user removed it (C17 decision 27), `--engine=0.2`
     // to try it again (app::GameSoundSettings::engine).
     f32 engine = app::GameSoundSettings{}.engine;
+    // The music's level (C17 decision 36): `--music=0.6`; none given, the
+    // catalog's planned volume.
+    std::optional<f32> music;
     // The audio device's buffer in frames (C17 decision 18), to try another
     // latency: `--audio-buffer=2048`; 0 for the default.
     u32 audio_buffer = 0;
@@ -419,11 +422,21 @@ bool parse_ambiance_option(std::string_view argument, Options& options) noexcept
     return true;
 }
 
-// --engine= and --audio-buffer= (C17). False when `argument` is neither.
+// --engine=, --music= and --audio-buffer= (C17). False when `argument` is
+// none of them.
 bool parse_sound_option(std::string_view argument, Options& options) noexcept {
     constexpr std::string_view kEngine = "--engine=";
     constexpr std::string_view kBuffer = "--audio-buffer=";
+    constexpr std::string_view kMusic  = "--music=";
     constexpr u32              kPacket = audio::OutputConfig{}.packet_frames;
+    if (argument.starts_with(kMusic)) {
+        if (const auto level = parse_number(argument, kMusic, 0.0f, 1.5f)) {
+            options.music = *level;
+        } else {
+            log::warning("options: ignored {} (the music's level, 0 to 1.5)", argument);
+        }
+        return true;
+    }
     if (argument.starts_with(kEngine)) {
         if (const auto level = parse_number(argument, kEngine, 0.0f, 2.0f)) {
             options.engine = *level;
@@ -471,7 +484,7 @@ bool parse_sound_option(std::string_view argument, Options& options) noexcept {
                    parse_crash_option(argument, options) || parse_moves_option(argument, options) ||
                    parse_bonus_option(argument, options) || parse_sound_option(argument, options)) {
             // --draw=, --screenshot=, --after=, --window=, --ambiance=, --shadows=, --curve=,
-            // --bump-at=, --crash-at=, --moves=, --bonus=, --engine=, --audio-buffer=
+            // --bump-at=, --crash-at=, --moves=, --bonus=, --engine=, --music=, --audio-buffer=
         } else if (argument.starts_with(kSegment)) {
             options.segment = argument.substr(kSegment.size());
         } else if (argument.starts_with(kSeed)) {
@@ -1424,7 +1437,13 @@ private:
                 log::info("sound: the plane's engine at {:.2f} (--engine=)", options_.engine);
             }
             sounds_.emplace(files_, mixer, std::move(bank));
-            sound_.emplace(mixer, app::GameSoundSettings{.engine = options_.engine});
+            sound_.emplace(mixer, app::GameSoundSettings{
+                                      .engine = options_.engine,
+                                      .music  = options_.music.value_or(-1.0f),
+                                  });
+            if (options_.music) {
+                log::info("sound: the music at {:.2f} (--music=)", *options_.music);
+            }
             return;
         }
         mixer_.emplace();

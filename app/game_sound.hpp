@@ -63,9 +63,13 @@ struct GameSoundSettings {
     f32 top_speed    = sim::FlightSettings{}.top_speed;
     f32 pitch_spread = 0.03f; // each effect's pitch, ± at random (decision 7)
     f32 pan_width    = 0.6f;  // a sound one lane away leans this far (decision 5)
+    // The music bus's level: < 0 for the music's planned volume in the
+    // catalog (MUSIC_VOLUME of tools/audio/sounds.mjs, 0.8: decision 36);
+    // `--music=` / `?music=` try another.
+    f32 music = -1.0f;
     // The music's level (× the bus), paused and while the crash plays out
     // (« elle baisse en pause »): its clock never stops (decision 16).
-    f32     pause_music  = 0.2f;
+    f32     pause_music  = 0.3f;
     f32     crash_music  = 0.35f;
     Seconds music_down   = 0.3; // fades of the music's bus, down and back up
     Seconds music_up     = 1.0;

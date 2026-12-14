@@ -232,8 +232,8 @@ Choix faits pendant T5 (2026-12-14), **à confirmer par l'utilisateur** à l'éc
     spécification, depuis la valeur de l'instant ; une nouvelle rampe dure toujours
     une mesure (ou deux temps), même partie du milieu. Rien ne relance une piste.
 32. **Pause : la musique baisse, l'horloge continue** (plutôt que `set_paused`, qui
-    figerait aussi le compte à rebours et ses sons) : le bus Musique descend à 20 %
-    (-14 dB) en 0,3 s, toujours la musique de course ; il remonte en 1 s dès le compte
+    figerait aussi le compte à rebours et ses sons) : le bus Musique descend à 30 %
+    (-10,5 dB ; 20 % avant la décision 36) en 0,3 s, toujours la musique de course ; il remonte en 1 s dès le compte
     à rebours, qui la ramène à plein au « Go ! ».
 33. **Crash : retour à la musique des menus, sans arrêt** (la fiche disait « arrêt au
     crash », la spécification interdit tout redémarrage au « Rejouer ») : x repart vers
@@ -250,6 +250,23 @@ Choix faits pendant T5 (2026-12-14), **à confirmer par l'utilisateur** à l'éc
     focus met le jeu en pause, donc la musique baisse (décision 32). L'interrupteur
     Musique (T7) coupe le bus (poursuite comprise) en 0,3 s et le rallume en 1 s, sans
     toucher à l'horloge.
+
+Corrections après l'écoute de l'utilisateur (pause après T6, 2026-12-14) :
+
+36. **Musique plus forte : bus Musique à 0,8 au lieu de 0,5** (+4,1 dB ; volume prévu
+    des musiques, `MUSIC_VOLUME` de `tools/audio/sounds.mjs`, repris dans
+    `assets/sounds.json`). Mesures (puissance stéréo moyenne, fenêtre de 400 ms pour
+    les crêtes de niveau perçu, fichiers décodés) : à 0,5, la course était à -17,0 dBFS
+    et les menus à -19,8, sous les effets principaux (pièce et saut : crêtes de -13,4 à
+    -13,7 au gain final, couloir -20,5) ; à 0,8, course -13,0, menus -15,7, poursuite
+    -14,8, fondu croisé -13,5 : la musique au niveau des effets les plus forts, les
+    effets courts et aigus passent par-dessus. Crêtes de la musique seule à -2,8 dBFS :
+    le limiteur (-1 dBFS) ne travaille jamais sur la musique seule (test sur les vrais
+    fichiers, menus, course et poursuite : gain du limiteur toujours 1 ; à 1,5 il
+    descend à 0,73), seulement sur de rares crêtes musique + effets. Effets et maître
+    inchangés. Pause : 30 % au lieu de 20 % (-10,5 dB : la course à -23,5, encore
+    entendue) ; crash : 35 %. Pour comparer : `just dev --music=0.5` (l'ancien
+    niveau), `--music=1` ; `?music=` sur le web.
 
 ## Interfaces
 
@@ -292,9 +309,9 @@ Choix faits pendant T5 (2026-12-14), **à confirmer par l'utilisateur** à l'éc
   | `sfx.count` | compte à rebours : 3, 2, 1 | 0,19 s | 0,5 |
   | `sfx.go` | compte à rebours : « Go ! » | 0,48 s | 0,55 |
   | `loop.engine` | moteur, boucle de 2 s ; hauteur 1 = croisière, le jeu la change avec la vitesse | 2,00 s | 0,35 |
-  | `music.menu` | musique des menus (`Menu.wav`, 18 mesures à 144 bpm) | 30,00 s | 0,5 |
-  | `music.race` | musique de la partie (`Backbeat.wav`, 18 mesures) | 30,00 s | 0,5 |
-  | `music.jet-chase` | couche de poursuite (`Jet-Chase.wav`, 6 mesures) | 10,00 s | 0,5 |
+  | `music.menu` | musique des menus (`Menu.wav`, 18 mesures à 144 bpm) | 30,00 s | 0,8 |
+  | `music.race` | musique de la partie (`Backbeat.wav`, 18 mesures) | 30,00 s | 0,8 |
+  | `music.jet-chase` | couche de poursuite (`Jet-Chase.wav`, 6 mesures) | 10,00 s | 0,8 |
 
 - **Régénérer** : `just sounds` (tout) ou `just sounds sfx.coin music.menu` ; écrit les
   WAV 16 bits dans `build/audio/` (les musiques sont lues dans `assets-src/audio/`) puis
@@ -464,10 +481,10 @@ parties : **chargement** (catalogue, décodage), **mélange** (temps réel), **s
   chargées, avec la loi **`app::music_law`** (celle de la spécification ; contrôles
   `kRaceControl` = x, `kChaseControl` = j), puis, à chaque `update`, ne fait que
   demander les cibles de x (`kRaceRamp` = 73 500 trames) et de j (`kChaseRamp` =
-  36 750 trames) et le niveau du bus Musique (volume prévu des musiques, 0,5 ×
+  36 750 trames) et le niveau du bus Musique (volume prévu des musiques, 0,8 ×
   baisse de la pause ou du crash × interrupteur). `set_music_on(bool)` (T7),
   `music_started()`.
-- **`GameSoundSettings`** : `pause_music` (0,2), `crash_music` (0,35), `music_down`
+- **`GameSoundSettings`** : `music` (< 0 : volume prévu du catalogue, 0,8 ; `--music=`), `pause_music` (0,3), `crash_music` (0,35), `music_down`
   (0,3 s), `music_up` (1 s).
 - **Tests** (`tests/app/game_sound_tests.cpp`) : loi de la spécification (menu seul,
   course seule, poursuite à 72 % / 100 %, fondu à puissance constante) ; une mesure et
