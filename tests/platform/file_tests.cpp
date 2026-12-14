@@ -111,8 +111,13 @@ TEST_CASE("file loader: requests are limited, and freed slots are reused") {
 }
 
 TEST_CASE("file loader: a simulated network delays files, then delivers them in pieces") {
+    // Real time, in a test run beside many others (ctest -j): every window
+    // is wide enough for a late update. The latency (0.1 s) must not be over
+    // before the first update; the 20 bytes take 0.5 s after it, so the
+    // update after 0.2 s finds them in pieces even 0.35 s late (with 0.05 s
+    // and 0.2 s, a load of 130 ms failed the test once, C17).
     FileLoader loader{G2T_TEST_DATA_DIR};
-    loader.simulate_network({.latency = 0.05, .bytes_per_second = 100.0}); // 20 bytes: 0.2 s
+    loader.simulate_network({.latency = 0.1, .bytes_per_second = 40.0});
     const FileRequest file    = must_request(loader, "hello.txt");
     const FileRequest missing = must_request(loader, "nothing.bin");
 
@@ -121,7 +126,7 @@ TEST_CASE("file loader: a simulated network delays files, then delivers them in 
     CHECK(loader.status(missing) == FileStatus::Pending); // errors wait for the latency too
     CHECK(loader.progress(file).total == 0);              // size unknown before the "headers"
 
-    std::this_thread::sleep_for(std::chrono::milliseconds(120));
+    std::this_thread::sleep_for(std::chrono::milliseconds(200));
     loader.update();
     CHECK(loader.status(missing) == FileStatus::Failed);
     REQUIRE(loader.status(file) == FileStatus::Pending);
@@ -129,7 +134,7 @@ TEST_CASE("file loader: a simulated network delays files, then delivers them in 
     CHECK(loader.progress(file).loaded > 0);
     CHECK(loader.progress(file).loaded < 20);
 
-    for (int i = 0; i < 100 && loader.status(file) == FileStatus::Pending; ++i) {
+    for (int i = 0; i < 300 && loader.status(file) == FileStatus::Pending; ++i) {
         std::this_thread::sleep_for(std::chrono::milliseconds(10));
         loader.update();
     }
