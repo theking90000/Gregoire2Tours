@@ -152,7 +152,10 @@ Validées par l'utilisateur le 2026-12-14, telles que recommandées.
   `browser_prefix` (`gregoire2tours/`).
 - Natif (`make_disk_storage(dossier)`) : un fichier par nom ; écriture dans
   `.<nom>.tmp`, `fsync`, puis `rename` sur `<nom>` et `fsync` du dossier. Dossier par
-  défaut : `data_folder(système, environnement)` / `default_data_folder()`.
+  défaut : `data_folder(système, environnement)` / `default_data_folder()`. Lecture
+  par `read_disk_file` (en-tête privé `src/disk_file.hpp`, partagé avec le chargement
+  des assets, T4) : un fichier présent mais illisible donne `ReadFailed`, jamais
+  `NotFound`.
 - Web : `localStorage`, clé `gregoire2tours/<nom>`, un caractère par octet (le JSON
   se lit tel quel dans les outils du navigateur) ; `navigator.storage.persist()`
   demandé à l'ouverture, réponse au journal de la console ; stockage bloqué →
@@ -233,7 +236,7 @@ Un sous-agent pour T1 à T3, un neuf pour T4.
   `just check web`)*
 - ⏸ Pause : le chef de projet présente à l'utilisateur le format de sauvegarde (un
   exemple lisible) et où elle se trouve sur chaque appareil.
-- [ ] T4 — **Relecture qualité** par un sous-agent neuf : AGENT.md, sûreté de la
+- [x] T4 — **Relecture qualité** par un sous-agent neuf : AGENT.md, sûreté de la
   sauvegarde (coupures, corruption, versions), aucun appel réseau.
 - ⏸ Pause : validation finale par l'utilisateur.
 
@@ -285,3 +288,26 @@ Un sous-agent pour T1 à T3, un neuf pour T4.
   les valide, ainsi que les huit précisions de mise en œuvre (dont +38 Ko gzip pour le
   writer de yyjson, son coupé quand la fenêtre est réduite, document sans somme de
   contrôle accepté). T4 lancée avec un sous-agent neuf.
+- 2026-12-14 — T4 faite (sous-agent neuf, relecture de 70fa220..26d4686). **Vérifié** :
+  AGENT.md (nommage, en-têtes, graphe `save → core, platform`, zéro allocation par
+  image de `Saves::update`, arborescence, §4, §8, tableau des outils) ; sûreté
+  (coupure natif : `.tmp` + `fsync` + `rename` + `fsync` du dossier ; web : deux clés,
+  `setItem` tout ou rien ; document, secours, les deux abîmés ; version plus récente ;
+  migrations en chaîne ; repli mémoire ; fusion) ; cycle de vie (un seul signal, pause
+  inchangée, son coupé en arrière-plan, `flush` à la perte du focus, à `pagehide` et à
+  `QUIT_REQUESTED`, puis dans `shutdown`) ; aucun appel réseau ajouté (`rg fetch`,
+  `XMLHttpRequest`, `WebSocket`, `sendBeacon`… : seul `emscripten_fetch` des assets).
+  **Corrigé** : un document présent mais illisible (erreur du disque, droits, navigateur
+  qui refuse) était pris pour absent, et la première modification écrivait les valeurs
+  par défaut ou le secours par-dessus : il est maintenant laissé tel quel pendant la
+  partie, comme une version plus récente (`*_read_only()`), et signalé au journal ; en
+  natif, une erreur de `std::filesystem::exists` donnait `NotFound` ; la lecture d'un
+  fichier natif était écrite deux fois (assets et stockage) : une seule,
+  `read_disk_file`. **Tests ajoutés** : document absent relu depuis son secours,
+  document et secours illisibles jamais réécrits, écriture coupée entre le secours et
+  le document, secours d'une version plus récente, un seul document mis de côté par
+  sorte, fenêtre fermée en vue. **Proposé** (choix de l'utilisateur, voir le rapport) :
+  `tools::JsonWriter` (world-check) remplaçable par le writer de yyjson, maintenant
+  compilé ; petits doublons (`bytes_of` / `text_of`, `StorageData` = `FileData`). **Pièges** : un `std::filesystem::exists(chemin, erreur)` en
+  échec rend `false`, comme un fichier absent ; sous macOS, `fopen` ouvre un dossier en
+  lecture, seule la lecture échoue.
