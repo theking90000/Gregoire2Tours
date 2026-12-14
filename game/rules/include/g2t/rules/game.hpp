@@ -312,6 +312,10 @@ struct GameState {
     // next one).
     world::SkyCoins sky_coins;
 
+    // The obstacle types met this game (C14): those of the world's segments
+    // the plane has reached (world::World::met_types); none without a world.
+    world::ObstacleTypes met = 0;
+
     [[nodiscard]] bool acts(world::PowerUp power_up) const noexcept {
         return power_ups.at(static_cast<usize>(power_up)) > 0.0;
     }
@@ -338,7 +342,9 @@ public:
     // A game in the generated world (C07): each new game resets `world` with
     // its own seed, and the world advances with the plane before each step
     // (it provides the ground, the obstacles and their shapes). `world` must
-    // outlive the game.
+    // outlive the game. The types a game met are known to the next ones
+    // (C14, decision 5: world::World::set_known_types, never presented
+    // again); those known before come from the world as it is given.
     Game(u64 seed, const sim::FlightSettings& flight, world::World& world,
          const sim::CollisionSettings& collision, const RulesSettings& settings,
          f64 start_distance = 0.0, Seconds start_time = 0.0);

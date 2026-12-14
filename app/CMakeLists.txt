@@ -2,7 +2,7 @@
 # sound's link to the game (C17). A library so that the tests can reach it.
 add_library(g2t_app STATIC game_flow.cpp interface.cpp game_sound.cpp)
 target_include_directories(g2t_app PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(g2t_app PUBLIC g2t::core g2t::input g2t::anim g2t::platform g2t::save g2t::assets g2t::audio g2t::gfx g2t::ui g2t::sim g2t::world g2t::rules g2t::view)
+target_link_libraries(g2t_app PUBLIC g2t::core g2t::input g2t::anim g2t::platform g2t::save g2t::assets g2t::audio g2t::gfx g2t::ui g2t::sim g2t::world g2t::rules g2t::progress g2t::view)
 g2t_set_warnings(g2t_app)
 
 add_executable(g2t main.cpp)

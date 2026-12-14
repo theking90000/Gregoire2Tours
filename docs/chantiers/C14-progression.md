@@ -81,13 +81,55 @@ Validées par l'utilisateur le 2026-12-14, telles que recommandées.
 
 ## Interfaces
 
-À remplir au fil des tâches.
+### Module `game/progress` (T1)
+
+`g2t::progress` (`g2t/progress/progress.hpp`), dépend de `core`, `save`, `world`,
+`rules` ; sans rendu ni stockage : l'app lui passe les documents de `save::Saves`.
+
+- **Clés** (`progress::keys`) — profil : `best_score` (record, en points, `Highest`),
+  `best_distance` (mètres, `Highest`, pas montré), `coins_earned` / `coins_spent`
+  (`DeviceCounter`), statistiques `games`, `distance` (mètres), `coins_taken`,
+  `crashes` (`DeviceCounter`), types rencontrés `met_obstacles` (`IdSet`, noms de
+  `world::name(ObstacleType)` : `"crane"`, `"skybridge"`…). Réglages : `music`,
+  `effects` (booléens, allumés s'ils manquent). Aucun changement de format (les
+  familles de C30 sont génériques) : version 1 inchangée.
+- **Partie finie** : `finished(previous, state)` → `std::optional<FinishedGame>`
+  (`score` et `distance` arrondis comme à l'écran, `coins`, `abandoned`, `met`), à
+  appeler après chaque pas avec `game.previous()` et `game.state()`. Fin = le pas où
+  `ending` passe de `None` à `Crash` ou `Bumps` (valeurs de `state`) ; abandon = une
+  nouvelle partie alors que la précédente volait ou s'écrasait sans être finie
+  (valeurs de `previous`). Comptée une seule fois, sans allocation.
+- **Changements** : `record(profil, appareil, partie)` → `Outcome` (`score`,
+  `previous_best`, `new_best` : strictement au-dessus de l'ancien record et plus de
+  0 point, `first_game`). Ajoute les pièces à `coins_earned` et `coins_taken`, une
+  partie, la distance, un crash si elle n'est pas abandonnée, les types rencontrés.
+- **À montrer** (T3, T4) : `standing(profil)` → `Standing` (`best_score`,
+  `best_distance`, `coins` = gagnées − dépensées, jamais négatif, `games`) ;
+  l'`Outcome` de la dernière partie dit « nouveau record » et l'ancien record.
+- **Monde** : `met_types(profil)` → `world::ObstacleTypes` (les noms inconnus, d'une
+  version plus récente, sont ignorés mais gardés dans le profil).
+- **Son** : `sound(réglages)` → `SoundSettings{music, effects}` ; `set_sound(réglages,
+  valeurs)` n'écrit que ce qui diffère (vrai si changé).
+
+### Monde et règles (T1, pour la décision 5)
+
+- `world::World::set_known_types(types)` / `known_types()` : types déjà rencontrés,
+  ajoutés aux `presentations.known` au prochain `reset` (ou `restart`), jamais
+  présentés. 0 par défaut : le monde de C09 à l'identique (`just world-check`
+  inchangé). Même seed + mêmes types = même monde.
+- `world::World::met_types()` : types des tronçons dont l'avion a atteint la
+  première rangée depuis le `reset` (calculé dans `advance`, sans allocation).
+- `rules::GameState::met` : la copie de `met_types()` à chaque pas (survit dans
+  `previous()` au pas d'un abandon) ; `rules::Game` ajoute les types d'une partie
+  qui se termine aux `known_types()` du monde avant de lancer la suivante : un type
+  rencontré n'est plus présenté dans les parties suivantes de la même session, sans
+  attendre la sauvegarde.
 
 ## Tâches
 
 Un sous-agent pour T1 à T4, un neuf pour T5.
 
-- [ ] T1 — **Module `game/progress`** : clés du profil et des réglages, « une partie
+- [x] T1 — **Module `game/progress`** : clés du profil et des réglages, « une partie
   finie → changements du profil » (record, pièces, statistiques, présentations vues),
   valeurs à montrer (record, solde). *(critère : tests sans fenêtre, dont une
   sauvegarde exemple chargée et une fusion de deux profils)*

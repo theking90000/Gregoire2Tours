@@ -80,6 +80,7 @@ add_subdirectory(engine/ui)
 add_subdirectory(game/sim)
 add_subdirectory(game/world)
 add_subdirectory(game/rules)
+add_subdirectory(game/progress)
 add_subdirectory(game/view)
 
 add_subdirectory(app)

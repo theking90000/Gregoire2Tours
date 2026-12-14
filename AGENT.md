@@ -115,6 +115,8 @@ game/                     le jeu
   sim/                    logique pure : ordres du joueur, entités, mouvement, collisions — AUCUN rendu
   world/                  le monde : tronçons écrits à la main, assemblés de façon seedée (C07)
   rules/                  règles de partie : phases (prêt/en vol/crash/fin), heurts, score ; menus et difficulté plus tard
+  progress/               progression du joueur (C14) : clés du profil et des réglages, partie finie →
+                          changements du profil (records, pièces, statistiques, types rencontrés)
   view/                   traduit l'état de la sim en commandes de rendu ; le HUD (C12)
 
 app/main.cpp              main() : assemble les modules, rien d'autre
@@ -172,6 +174,7 @@ Graphe de dépendances autorisé (une flèche = « peut dépendre de ») :
 platform → core, input   gfx, audio → platform, core   ui → core, input, gfx, platform
 assets   → core, platform anim → core          input → core   save → core, platform
 sim      → core, anim, input             world → core, sim   rules → core, world, sim
+progress → core, save, world, rules
 view     → sim, world, gfx, assets, anim, input, ui
 app      → tout
 ```
@@ -183,8 +186,11 @@ Le jeu ne l'inclut jamais : c'est l'app qui relie les événements de jeu aux so
 
 `save` (C30) range ses documents dans un `platform::Storage` (stockage de l'appareil) ;
 yyjson y est une dépendance **publique** : une migration modifie l'arbre de yyjson
-(`g2t/save/json_document.hpp`). Le jeu n'inclut jamais `save` : c'est l'app qui lui
-passe ce qu'il faut garder (C14).
+(`g2t/save/json_document.hpp`). Seul `progress` (C14) inclut `save` côté jeu : il
+décrit le contenu des documents (clés) et ce qu'une partie finie y change, sans jamais
+toucher au stockage ; `sim`, `world`, `rules` et `view` ne l'incluent jamais. C'est
+l'app qui lit et écrit la sauvegarde (`save::Saves`) et passe les documents à
+`progress`.
 
 `world` (C07) lit ses données JSON avec yyjson, en dépendance privée (comme `assets`) ;
 `view → world` (C07, question 7) sert à dessiner les pièces du monde et son décor. La vue ne dépend pas de `rules` : l'app lui passe ce
@@ -197,7 +203,7 @@ l'interface aussi. C'est `sim` qui traduit les entrées en ordres de jeu
 
 Règles **non négociables** :
 
-1. **`sim/`, `world/`, `rules/` n'incluent jamais `gfx/`, `platform/` ni `audio/`.**
+1. **`sim/`, `world/`, `rules/`, `progress/` n'incluent jamais `gfx/`, `platform/` ni `audio/`.**
    La logique du jeu doit compiler et se tester sans GPU ni fenêtre.
 2. **`engine/` ne dépend jamais de `game/`.**
 3. Les dépendances passent **uniquement** par `target_link_libraries` : un module ne
@@ -344,6 +350,8 @@ appelant.
 | Somme de contrôle CRC-32 d'octets ou d'un texte (`crc32`, constexpr), pour détecter un bloc abîmé (C30) | `g2t/core/checksum.hpp` |
 | La sauvegarde (C30) : réglages et profil gardés sur l'appareil, lus au démarrage, écrits seulement quand ils changent (au plus une fois toutes les 3 s, tout de suite avec `flush`), secours, document abîmé mis de côté, version plus récente ou document illisible jamais réécrits (`save::Saves` : `load`, `settings`, `profile`, `change_settings`, `change_profile`, `update(now)` chaque image sans allocation, `flush`, `device`) ; afficher la sauvegarde au journal (`save::log_dump`, `--save-dump`) | `g2t/save/saves.hpp` |
 | Contenu des documents (C30) : réglages clé → valeur (`save::Settings`, `SettingValue`, `flag`, `set`), profil en champs fusionnables (`save::Profile` : `best`, `sets`, `counters`, `latest` ; `best_of`, `has`, `total`, `latest_of`), fusion de deux profils (`save::merge`) ; lecture et écriture (`write_settings`, `read_settings`, `write_profile`, `read_profile`, `Loaded`, `DocumentInfo`) | `g2t/save/documents.hpp` |
+| La progression du joueur (C14) : clés du profil et des réglages (`progress::keys` : `best_score`, `best_distance`, `coins_earned`, `coins_spent`, statistiques `games`, `distance`, `coins_taken`, `crashes`, types rencontrés `met_obstacles` ; `music`, `effects`) ; la partie qui vient de finir entre deux états des règles, crash ou abandon, comptée une fois, sans allocation (`progress::finished(previous, state)` → `FinishedGame`) ; ses changements du profil et le record battu ou non (`record` → `Outcome` : `previous_best`, `new_best`, `first_game`) ; ce que le profil montre (`standing` → `Standing` : record, solde de pièces, parties) ; types rencontrés pour le monde (`met_types`) ; interrupteurs du son (`sound`, `set_sound`, `SoundSettings`) | `g2t/progress/progress.hpp` |
+| Types d'obstacles déjà rencontrés, jamais présentés de nouveau (C14 : `World::set_known_types`, `known_types`, lus au prochain `reset`) ; types des tronçons atteints par l'avion depuis le `reset` (`World::met_types`, `rules::GameState::met`) ; une partie transmet les siens aux suivantes (`rules::Game`) | `g2t/world/world.hpp`, `g2t/rules/game.hpp` |
 | Les quatre règles de fusion (C30, décision 9) : le plus grand (`save::Highest`), la réunion (`IdSet`), un compteur par appareil (`DeviceCounter`), le plus récent (`Latest`) ; `merge` de chacun | `g2t/save/mergeable.hpp` |
 | Document JSON versionné (C30) : en-tête, somme de contrôle, migrations « version N → N+1 » sur l'arbre de yyjson (`save::Format`, `Migration`, `read_document`, `new_document`, `write_document`, `ReadError`, `ReadProblem`) ; date UTC lisible (`format_utc`, `parse_utc`) | `g2t/save/json_document.hpp` |
 | *Tests* — les documents exemples de `tests/data/save/` (`sample_settings`, `sample_profile`, `sample_info`, `kSampleDevice`, `kSampleTime`) ; un fichier de `tests/data/` en texte (`test_data`) | `tests/support/save_data.hpp` |
@@ -698,7 +706,7 @@ mises en cache dans `build/_deps/`.
 
 ## 10. Tests
 
-- Tout ce qui est dans `sim/`, `world/`, `rules/` et `core/` est **testable sans GPU**
+- Tout ce qui est dans `sim/`, `world/`, `rules/`, `progress/` et `core/` est **testable sans GPU**
   et doit l'être : collisions, génération (même seed ⇒ même monde), règles de score.
 - Les tests vivent dans `tests/<module>/`, avec doctest, et tournent via `just test`.
   Aides partagées dans `tests/support/` (`near()` pour les types mathématiques,

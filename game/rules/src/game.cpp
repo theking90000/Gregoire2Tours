@@ -56,8 +56,12 @@ Game::Game(u64 seed, const sim::FlightSettings& flight, world::World& world,
 }
 
 void Game::start_game(u32 game) noexcept {
-    const u64     tick              = current_.tick;
-    const Seconds time              = current_.time;
+    const u64     tick = current_.tick;
+    const Seconds time = current_.time;
+    // What the game that ends met is known to the next (C14, decision 5).
+    if (world_ != nullptr) {
+        world_->set_known_types(world_->known_types() | current_.met);
+    }
     current_                        = {};
     current_.tick                   = tick;
     current_.time                   = time;
@@ -233,6 +237,7 @@ void Game::forward(sim::Command command) noexcept {
 void Game::fly(Seconds dt) noexcept {
     if (world_ != nullptr) {
         world_->advance(simulation_.current().flight.distance);
+        current_.met = world_->met_types();
     }
     // The afterburner's boost (C25), eased in and out with its climb and
     // its descent.

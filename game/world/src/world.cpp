@@ -287,6 +287,9 @@ void World::clear(f64 start_distance, u64 seed, Seconds start_time) noexcept {
     seen_ =
         settings_.presentations.known |
         (start_time > 0.0 ? progress_at(settings_.tiers, start_time).unlocked : ObstacleTypes{0});
+    seen_ |= known_;
+    met_           = 0;
+    next_met_rank_ = 1; // after the lead-in
     last_segment_  = kNoSegment;
     next_power_up_ = settings_.power_ups.first;
     last_power_up_ = kPowerUpCount;
@@ -322,6 +325,19 @@ void World::restart() noexcept {
 }
 
 void World::advance(f64 plane_distance) noexcept {
+    // The segments the plane has reached (C14): their types are met. Before
+    // the recycling, which never drops a block the plane has not passed.
+    next_met_rank_ = std::max(next_met_rank_, first_rank_);
+    while (next_met_rank_ < first_rank_ + count_) {
+        const Block& block = blocks_.at(next_met_rank_ % kRingSize);
+        if (block.segment != kNoSegment) {
+            if (block.z(block.junction_rows) > plane_distance) {
+                break;
+            }
+            met_ |= library_->segments()[static_cast<usize>(block.segment)].types;
+        }
+        ++next_met_rank_;
+    }
     while (count_ > 1 &&
            blocks_.at(first_rank_ % kRingSize).end < plane_distance - settings_.behind) {
         ++first_rank_;

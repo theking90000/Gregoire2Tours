@@ -266,6 +266,16 @@ public:
     // Recycles the blocks left behind, assembles ahead (call before each step).
     void advance(f64 plane_distance) noexcept;
 
+    // The types the player has met before (C14, decision 5: from the save,
+    // then each game's): never presented again. Read by the next reset (or
+    // restart); none by default. The same seed and the same types give the
+    // same world.
+    void                        set_known_types(ObstacleTypes types) noexcept { known_ = types; }
+    [[nodiscard]] ObstacleTypes known_types() const noexcept { return known_; }
+    // The types of the segments the plane has reached since the reset (the
+    // first row of each, as advance() saw it): what the player has met.
+    [[nodiscard]] ObstacleTypes met_types() const noexcept { return met_; }
+
     // sim::Ground: the floor (0), a roof, a ramp, a step.
     [[nodiscard]] f32 surface(i32 lane, f64 z) const noexcept override;
     // A ramp's and a stair's sides are walls up to the roof (C07 T7b): they
@@ -458,8 +468,13 @@ private:
     u8      last_power_up_ = kPowerUpCount;
     u32     power_ups_lit_ = 0;
     // The types met so far in this game (C09: the presentations).
-    ObstacleTypes seen_         = 0;
-    i32           last_segment_ = kNoSegment;
+    ObstacleTypes seen_ = 0;
+    // The types known before the game (C14), and those of the segments the
+    // plane has reached; the next block to look at for them.
+    ObstacleTypes known_         = 0;
+    ObstacleTypes met_           = 0;
+    u64           next_met_rank_ = 1;
+    i32           last_segment_  = kNoSegment;
 
     // The plan (B3): the planned distance after plan_ticks_ steps.
     u64 plan_ticks_    = 0;

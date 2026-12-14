@@ -16,6 +16,7 @@
 #include <initializer_list>
 #include <string>
 #include <string_view>
+#include <vector>
 
 using namespace g2t;
 
@@ -335,6 +336,69 @@ TEST_CASE("difficulty: a type comes once unlocked, presented alone first (decisi
     settings.presentations.enabled = false;
     world::World plain(library, testing::game_shapes().table, kFlight, settings);
     follow_blocks(plain, 1, 90.0, [&](const world::Block& block) { CHECK_FALSE(block.presents); });
+}
+
+TEST_CASE("difficulty: types known before the game are never presented (C14)") {
+    const world::SegmentLibrary library = testing::game_library();
+    const auto                  known =
+        world::type_bit(world::ObstacleType::Tower) | world::type_bit(world::ObstacleType::Mast);
+    const auto           crane = world::type_bit(world::ObstacleType::Crane);
+    world::WorldSettings settings;
+    settings.presentations = {.enabled = true, .known = known, .most_difficult = 2};
+    world::World world(library, testing::game_shapes().table, kFlight, settings);
+    world::World twin(library, testing::game_shapes().table, kFlight, settings);
+    CHECK(world.known_types() == 0);
+
+    const auto blocks = [&](world::World& of, u64 seed) {
+        std::vector<i32> segments;
+        follow_blocks(of, seed, 90.0, [&](const world::Block& block) {
+            segments.push_back(block.segment);
+            if (block.presents) {
+                segments.push_back(1000 + static_cast<i32>(*block.presents));
+            }
+        });
+        return segments;
+    };
+    for (u64 seed = 1; seed <= 10; ++seed) {
+        // None known: the world of C09, the same again.
+        world.set_known_types(0);
+        const std::vector<i32> plain = blocks(world, seed);
+        CHECK(plain == blocks(twin, seed));
+
+        // The crane known: never presented, the rest as before; the same
+        // seed and types, the same world.
+        world.set_known_types(crane);
+        twin.set_known_types(crane);
+        const std::vector<i32> knowing = blocks(world, seed);
+        CHECK(knowing == blocks(twin, seed));
+        bool presented = false;
+        follow_blocks(world, seed, 90.0, [&](const world::Block& block) {
+            presented = presented || block.presents == world::ObstacleType::Crane;
+        });
+        CHECK_FALSE(presented);
+        twin.set_known_types(0);
+    }
+}
+
+TEST_CASE("difficulty: the types met are those of the segments the plane reached (C14)") {
+    const world::SegmentLibrary library = testing::game_library();
+    world::World world(library, testing::game_shapes().table, kFlight, world::WorldSettings{});
+    world.reset(4, 0.0);
+    CHECK(world.met_types() == 0);
+    world::ObstacleTypes expected = 0;
+    for (int step = 0; step < 60; ++step) {
+        const f64 at = step * 300.0;
+        world.advance(at);
+        world.for_each_block([&](const world::Block& block) {
+            if (block.segment != world::kNoSegment && block.z(block.junction_rows) <= at) {
+                expected |= library[static_cast<world::SegmentIndex>(block.segment)].types;
+            }
+        });
+        CHECK(world.met_types() == expected);
+    }
+    CHECK(expected != 0);
+    world.reset(4, 0.0);
+    CHECK(world.met_types() == 0); // a new game
 }
 
 TEST_CASE("difficulty: the tempo spaces rows and segments, never under the reaction time") {
