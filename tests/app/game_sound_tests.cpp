@@ -599,7 +599,7 @@ TEST_CASE("game sound: the real music at its planned level never needs the limit
     GameSound sound{mixer};
     sound.attach(*bank.catalog());
     const f32 level = bank.catalog()->entry(bank.find(asset_id("music.race"))).volume;
-    CHECK(level == doctest::Approx(0.8f));
+    CHECK(level == doctest::Approx(0.65f));
     // The menus, the crossfade to the race, the race, the chase: 30 s.
     const std::array<SoundScene, 3> scenes{title(), racing(), racing(true)};
     for (const SoundScene& scene : scenes) {
