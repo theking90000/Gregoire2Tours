@@ -48,8 +48,8 @@ Quand le chantier est fini :
 **Hors périmètre** (et chantier qui s'en charge) :
 - **ce qu'on sauvegarde** (record, pièces, missions, réglages Musique et Effets) : C14,
   qui sera le premier client de la sauvegarde ;
-- **compte, synchronisation en ligne, classement** : nouveau chantier **C26**, plus tard
-  (jalon J6). C20 prépare seulement le format ;
+- **compte, serveur, synchronisation en ligne, classement** : chantiers **C26 à C29**,
+  plus tard (jalon J6). C20 prépare seulement le format ;
 - **choix du profil de qualité dans l'écran des réglages** : à décider après la mesure
   (question 12) ; par défaut, réglage automatique seul ;
 - les vibrations du téléphone : idée en §7 (l'iPhone ne les permet pas depuis le web) ;
@@ -59,6 +59,7 @@ Quand le chantier est fini :
 ## Décisions de conception
 
 À valider par l'utilisateur (recommandation du chef de projet entre parenthèses).
+Les décisions 18 et 19 ont été ajoutées après discussion avec l'utilisateur.
 
 ### Stockage et sauvegarde
 
@@ -98,16 +99,35 @@ Quand le chantier est fini :
    secondes), et **immédiatement quand l'app passe en arrière-plan**. Jamais à chaque
    image. Écriture sur le fil principal, car le document est petit ; coût mesuré, et
    on passe à un fil à part seulement s'il dépasse 2 ms.
-9. **Prêt pour la synchronisation, sans réseau** : chaque sauvegarde porte un
-   **identifiant de profil** (tiré au hasard, sur l'appareil), un identifiant
-   d'appareil, un **compteur de révisions** et une date de modification. La fiche écrit
-   les **règles de fusion** qu'il faudra pour C26 (le meilleur des records, l'union des
-   objets débloqués, des compteurs par appareil pour les pièces…), pour que C14 range
-   ses données de façon fusionnable. Aucun code réseau, aucun compte, aucune donnée
-   envoyée.
+9. **Prêt pour la synchronisation, sans réseau, et sans en faire trop** : le jeu reste
+   un jeu, pas un système distribué. Sur l'appareil, on écrit toujours **le document
+   entier d'un coup**. Chaque champ du profil est simplement rangé de façon
+   **fusionnable**, avec l'une de quatre règles : le **plus grand** (records), la
+   **réunion** (objets débloqués, missions accomplies), un **compteur par appareil**
+   dont on fait la somme (statistiques, pièces gagnées et dépensées), le **plus
+   récent** (avion choisi). Une petite fonction « fusionner deux profils » et quelques
+   tests suffisent ; pas de bibliothèque de CRDT. Chaque sauvegarde porte un
+   **identifiant d'appareil** tiré au hasard (que C26 remplacera par la clé de
+   l'appareil), un compteur de révisions et une date. Les cas difficiles (pièces
+   dépensées deux fois sur deux appareils hors ligne) sont laissés à C28. Aucun code
+   réseau, aucun compte, aucune donnée envoyée.
 10. **Règle « 100 % local »** : écrite dans les décisions validées de la roadmap (§3)
     et dans AGENT.md : aucun appel réseau autre que le téléchargement du jeu et de ses
     assets, jusqu'à C26.
+
+18. **Ce qu'on sauvegarde : deux documents.** Le contenu exact est décidé par C14 et
+    C15 ; ce plan sert à concevoir le contenant.
+    - **`settings`** : les réglages de cet appareil (Musique, Effets, plus tard la
+      qualité). Propre à l'appareil, **jamais synchronisé**.
+    - **`profile`** : la progression, **le seul synchronisé plus tard** : records,
+      pièces, avions et livrées débloqués et choisis, améliorations, missions et
+      multiplicateur, défi du jour, statistiques, présentations d'obstacles déjà vues,
+      plus les infos techniques (version du format, identifiant d'appareil,
+      révision, date).
+    Un réglage changé ne réécrit pas la progression, et inversement.
+19. **Pas de chiffrement ni d'anti-triche local** : le joueur peut modifier son fichier
+    de sauvegarde. C'est le serveur qui fera foi plus tard (C27 à C29) ; le contrôle
+    d'intégrité (décision 5) ne sert qu'à détecter un fichier abîmé.
 
 ### Cycle de vie, performance, qualité
 
@@ -155,11 +175,12 @@ neuf pour T10.
   sûre), web (`localStorage`, demande de persistance, repli en mémoire), mémoire ;
   options `--save-dir=`, `--save=memory`. *(critère : tests en natif sur un dossier
   temporaire, dont coupure simulée au milieu d'une écriture ; `just check web`)*
-- [ ] T2 — **Sauvegarde** (`engine/save`) : document JSON versionné, somme de contrôle,
-  secours, migrations avec sauvegardes exemples, métadonnées de synchronisation,
-  `--save-dump` ; règles de fusion écrites pour C26. *(critère : tests : document
-  abîmé, secours abîmé, version plus récente non réécrite, migration en chaîne, zéro
-  allocation par image)*
+- [ ] T2 — **Sauvegarde** (`engine/save`) : documents JSON versionnés (`settings`,
+  `profile`), somme de contrôle, secours, migrations avec sauvegardes exemples,
+  identifiant d'appareil et révision, `--save-dump` ; petits types fusionnables
+  (plus grand, réunion, compteur par appareil, plus récent) et fusion de deux profils. *(critère : tests : document
+  abîmé, secours abîmé, version plus récente non réécrite, migration en chaîne, fusion
+  de deux profils divergents sans perte, zéro allocation par image)*
 - [ ] T3 — **Cycle de vie** : signal unique arrière-plan / retour / fermeture ; pause,
   son et sauvegarde branchés dessus ; règle « 100 % local » écrite. *(critère : tests ;
   `just check web`)*
@@ -201,7 +222,7 @@ neuf pour T10.
 
 - **Safari efface les données d'un site non visité depuis 7 jours** (règle anti-pistage
   d'Apple), sauf pour le jeu **installé sur l'écran d'accueil**. Une vraie protection
-  demande la synchronisation en ligne (C26) ; d'ici là, conseiller l'installation et
+  demande la synchronisation en ligne (C28) ; d'ici là, conseiller l'installation et
   le dire dans le journal du jeu si la persistance est refusée.
 - **Navigation privée** : stockage refusé ou effacé à la fermeture ; le jeu doit
   rester jouable.
@@ -216,3 +237,7 @@ neuf pour T10.
   valider. L'utilisateur demande un stockage plateforme bien conçu, prêt pour une
   synchronisation « cloud » future (compte, sauvegarde, classement : chantier C26,
   plus tard), le jeu restant 100 % local.
+- 2026-12-14 — Après discussion : plan de la sauvegarde (décision 18, deux documents),
+  fusion simple sans bibliothèque de CRDT (« un jeu, pas un système distribué »,
+  décision 9), pas de chiffrement local (décision 19). Le jeu en ligne est découpé en
+  C26 à C29 (jalon J6).

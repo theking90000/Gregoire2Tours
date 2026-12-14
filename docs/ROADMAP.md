@@ -185,7 +185,10 @@ besoin (pas forcément terminés).
 | C23 | Vérifications rapides (outillage) | C07, C09, C16 | Terminé | [C23](chantiers/C23-outillage.md) |
 | C24 | Nouveaux décors (biomes après les cimes) | C16 | À planifier | — |
 | C25 | Power-ups et objets rares | C11 | Terminé | [C25](chantiers/C25-power-ups.md) |
-| C26 | En ligne : compte, synchronisation, classement | C14, C20 | À planifier | — |
+| C26 | Identité et appareils (en ligne) | C20, C27 | À planifier | — |
+| C27 | Serveur du jeu | C20 | À planifier | — |
+| C28 | Synchronisation de la sauvegarde | C14, C26, C27 | À planifier | — |
+| C29 | Classement en ligne | C26, C27 | À planifier | — |
 
 ### C01 — Rendu 3D et scène
 Caméra perspective, éclairage simple (directionnel + ambiant teinté), brouillard de
@@ -607,14 +610,32 @@ Points d'accroche laissés par C11 (relecture T6, 2026-12-12) :
 
 ---
 
-### C26 — En ligne : compte, synchronisation, classement
-Plus tard (jalon J6), à la demande de l'utilisateur (2026-12-14) : un compte facultatif,
-la **synchronisation de la sauvegarde** entre appareils (et donc sa protection contre
-l'effacement par Safari), un **classement** en ligne. S'appuie sur le format prêt pour
-la synchronisation de C20 (identifiant de profil, révisions, règles de fusion) et sur
-le contenu de C14. Questions à trancher en planifiant : serveur et hébergement, coût,
-données personnelles (RGPD), triche au classement (validation côté serveur). D'ici là,
-le jeu reste **100 % local**.
+### C26 — Identité et appareils (en ligne)
+Plus tard (jalon J6). Idée de l'utilisateur (2026-12-14) : **pas d'e-mail ni de mot de
+passe**, un compte fondé sur des clés. Chaque appareil génère **sa propre paire de
+clés** (la clé privée ne quitte jamais l'appareil, jamais partagée, même par QR code) ;
+le **compte est la liste des clés publiques autorisées**. Lier un appareil : il montre
+un QR code ou un code court contenant sa clé publique, un appareil déjà lié le signe.
+Un appareil perdu se retire depuis un autre. **Récupération** indispensable (Safari
+efface les données d'un site non visité depuis 7 jours) : code de secours à noter
+(par exemple 12 mots), et étude des **passkeys** (même principe, synchronisées par le
+trousseau iCloud ou Google ; simples sur le web, plus dures en natif). Le serveur
+authentifie par défi signé. Remplace l'identifiant d'appareil aléatoire de C20.
+
+### C27 — Serveur du jeu
+Plus tard (J6), avec C26. Hébergement, API, base de données, sécurité (défis signés,
+limites de débit), coûts, RGPD (presque aucune donnée personnelle grâce aux clés),
+sauvegardes du serveur.
+
+### C28 — Synchronisation de la sauvegarde
+Plus tard (J6). Envoi du profil entier et fusion champ par champ selon les règles de
+C20 (décision 9), hors ligne d'abord. À trancher : les pièces dépensées deux fois sur
+deux appareils hors ligne (solde négatif toléré, ou achats validés par le serveur).
+
+### C29 — Classement en ligne
+Plus tard (J6). Scores signés par l'appareil ; la signature prouve qui, pas que le
+score est honnête : anti-triche côté serveur (plausibilité, rejeu de la partie par sa
+seed, possible grâce au monde déterministe). Affichage dans le jeu.
 
 ## 5. Jalons
 
@@ -625,7 +646,7 @@ le jeu reste **100 % local**.
 | **J3 — La poursuite** | Chasseur, pièces, premiers power-ups, effets | C10, C11, C25, C18, C17 (base) |
 | **J4 — Le jeu complet** | Interface, menus, HUD, progression, sauvegarde | C12, C13, C14, C20 |
 | **J5 — Contenu** | Boutique, avions et livrées, missions, autres biomes | C15, C25 (reste), C24 (autres biomes) |
-| **J6 — En ligne** (plus tard) | Compte facultatif, sauvegarde synchronisée, classement | C26 |
+| **J6 — En ligne** (plus tard) | Compte sans e-mail (clés par appareil), sauvegarde synchronisée, classement | C27, C26, C28, C29 |
 
 J1 terminé le 2026-12-09 (C19 était le dernier chantier). J2 terminé le 2026-12-11
 (ordre suivi : C08 → C09 → C16, biome des cimes). Jalon courant : **J3** ; ordre
@@ -800,7 +821,7 @@ portuaire, campagne, canyon.
   d'écran) ; il vérifie le rendu par les statistiques du journal seulement. Piste : une
   option `--screenshot=chemin --after=3` qui lit l'image rendue (sokol) et l'écrit en
   PNG, ou une capture dans la coque web. Candidat : C19 (outils de réglage).
-- Classement en ligne (bien plus tard) → devenu le chantier **C26**.
+- Classement en ligne (bien plus tard) → devenu le chantier **C29**.
 - Éditeur de segments (si l'écriture des segments en données devient pénible).
 - **Monde du jour** (idée née de la conception de C07, 2026-12-07) : puisqu'une seed
   redonne le même monde (`--seed`), une seed commune à tous les joueurs chaque jour,
