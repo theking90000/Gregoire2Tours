@@ -1,46 +1,25 @@
 // Native file reading: from disk, during FileLoader::update().
 #ifndef __EMSCRIPTEN__
 
+#include "disk_file.hpp"
 #include "file_state.hpp"
 
-#include <cerrno>
 #include <chrono>
-#include <cstdio>
 #include <cstdlib>
 #include <expected>
+#include <utility>
 
 namespace g2t::platform::file_backend {
 
 namespace {
 
-struct FileCloser {
-    void operator()(std::FILE* file) const noexcept {
-        std::fclose(file); // NOLINT(cppcoreguidelines-owning-memory): owned by FileHandle
-    }
-};
-using FileHandle = std::unique_ptr<std::FILE, FileCloser>;
-
 [[nodiscard]] std::expected<FileData, FileErrorKind> read(const std::string& path) noexcept {
-    errno = 0;
-    const FileHandle file{std::fopen(path.c_str(), "rb")};
-    if (!file) {
-        return std::unexpected(errno == ENOENT ? FileErrorKind::NotFound
-                                               : FileErrorKind::ReadFailed);
+    auto bytes = read_disk_file(path);
+    if (!bytes) {
+        return std::unexpected(bytes.error().not_found ? FileErrorKind::NotFound
+                                                       : FileErrorKind::ReadFailed);
     }
-    // A directory opens fine on some systems: only reading it fails.
-    if (std::fseek(file.get(), 0, SEEK_END) != 0) {
-        return std::unexpected(FileErrorKind::ReadFailed);
-    }
-    const long size = std::ftell(file.get());
-    if (size < 0 || std::fseek(file.get(), 0, SEEK_SET) != 0) {
-        return std::unexpected(FileErrorKind::ReadFailed);
-    }
-    FileData data(static_cast<usize>(size));
-    if (std::fread(data.data(), 1, data.size(), file.get()) != data.size() ||
-        std::ferror(file.get()) != 0) {
-        return std::unexpected(FileErrorKind::ReadFailed);
-    }
-    return data;
+    return std::move(*bytes);
 }
 
 [[nodiscard]] f64 seconds_now() noexcept {

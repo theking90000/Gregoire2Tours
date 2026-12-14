@@ -83,8 +83,9 @@ public:
 [[nodiscard]] std::unique_ptr<Storage> make_memory_storage();
 
 // Files in `directory` (created when missing), natively. Each write goes to
-// `<name>.tmp`, is forced to the disk, then renamed over `<name>` (C30,
-// decision 4). Not available in the browser (null there).
+// `.<name>.tmp`, is forced to the disk, then renamed over `<name>`, and the
+// folder is forced to the disk too (C30, decision 4). Not available in the
+// browser (null there).
 [[nodiscard]] std::unique_ptr<Storage> make_disk_storage(std::filesystem::path directory);
 
 // The operating systems whose data folder is known (decision 2).

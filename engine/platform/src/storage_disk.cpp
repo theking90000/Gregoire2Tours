@@ -1,8 +1,8 @@
 #include <g2t/platform/storage.hpp>
 
+#include "disk_file.hpp"
 #include "storage_error.hpp"
 
-#include <array>
 #include <cerrno>
 #include <cstdio>
 #include <cstring>
@@ -36,12 +36,6 @@ using Fail = std::unexpected<StorageError>;
 [[nodiscard]] std::string reason(int error) {
     return std::system_category().message(error);
 }
-
-struct FileCloser {
-    // NOLINTNEXTLINE(cppcoreguidelines-owning-memory): this is the owner
-    void operator()(std::FILE* file) const noexcept { std::fclose(file); }
-};
-using File = std::unique_ptr<std::FILE, FileCloser>;
 
 // Forces what was written to `file` onto the disk: without it, a power cut
 // after the rename could leave an empty file under the final name.
@@ -80,38 +74,25 @@ public:
         if (!is_valid_storage_name(name)) {
             return invalid_storage_name(name);
         }
-        const std::filesystem::path path = folder_ / name;
-        std::error_code             error;
-        if (!std::filesystem::exists(path, error)) {
-            return Fail({
-                .kind   = StorageErrorKind::NotFound,
-                .detail = path.string() + ": none",
-            });
-        }
-        const File file{std::fopen(path.c_str(), "rb")};
-        if (!file) {
-            return Fail({
-                .kind   = StorageErrorKind::ReadFailed,
-                .detail = std::format("{}: {}", path.string(), reason(errno)),
-            });
-        }
-        StorageData                 bytes;
-        std::array<std::byte, 4096> chunk{};
-        for (;;) {
-            const usize count = std::fread(chunk.data(), 1, chunk.size(), file.get());
-            const auto  read  = std::span(chunk).first(count);
-            bytes.insert(bytes.end(), read.begin(), read.end());
-            if (count < chunk.size()) {
-                break;
+        const std::filesystem::path path  = folder_ / name;
+        auto                        bytes = read_disk_file(path);
+        if (!bytes) {
+            if (bytes.error().not_found) {
+                return Fail({
+                    .kind   = StorageErrorKind::NotFound,
+                    .detail = path.string() + ": none",
+                });
             }
-        }
-        if (std::ferror(file.get()) != 0) {
+            // There is something: never taken for nothing (the save would
+            // write over it).
             return Fail({
                 .kind   = StorageErrorKind::ReadFailed,
-                .detail = path.string() + ": read error (a folder?)",
+                .detail = std::format("{}: {}", path.string(),
+                                      bytes.error().error != 0 ? reason(bytes.error().error)
+                                                               : "read error (a folder?)"),
             });
         }
-        return bytes;
+        return std::move(*bytes);
     }
 
     [[nodiscard]] std::expected<void, StorageError>
@@ -132,7 +113,7 @@ public:
         };
 
         {
-            const File file{std::fopen(temporary.c_str(), "wb")};
+            const FileHandle file{std::fopen(temporary.c_str(), "wb")};
             if (!file) {
                 return failed("cannot create the temporary file", errno);
             }
