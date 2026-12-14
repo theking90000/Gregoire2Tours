@@ -22,7 +22,7 @@ const repo = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const wavDir = join(repo, "build/audio");
 const oggDir = join(repo, "assets/sounds");
 /** Vorbis quality (-1 … 10): effects are short, music is most of the weight. */
-export const QUALITY = { effect: 4, loop: 4, music: 2 };
+const QUALITY = { effect: 4, loop: 4, music: 2 };
 const BUDGET = 1024 * 1024; // C17: under 1 MB in all
 
 function sox(args, program = "sox") {

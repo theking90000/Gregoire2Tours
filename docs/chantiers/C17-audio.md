@@ -78,16 +78,82 @@ Validées par l'utilisateur le 2026-12-14, telles que recommandées.
 9. **Les sons sont des assets** comme les modèles : listés dans le catalogue, les
    indispensables (interface) chargés au démarrage, la musique ensuite en arrière-plan.
 
+Choix faits pendant T1 (2026-12-14), **à confirmer par l'utilisateur** à la pause :
+
+10. **Encodage par sox (libvorbis) plutôt que ffmpeg.** Le ffmpeg installé n'a pas
+    libvorbis, seulement son encodeur Vorbis interne (« expérimental ») : 394 Ko pour la
+    musique de partie contre 300 Ko avec libvorbis à qualité égale ou meilleure. sox
+    (installé, `brew install sox`) passe par libvorbis et donne les mêmes octets à chaque
+    lancement avec `-R`. ffmpeg n'est plus nécessaire à l'outil.
+11. **44,1 kHz partout** : la fréquence par défaut de `sokol_audio` ; le mélangeur n'aura
+    qu'une fréquence (il transposera de toute façon, pour la variation de hauteur). Le
+    navigateur rééchantillonne s'il tourne à 48 kHz. Effets et moteur en mono, musiques
+    en stéréo. Qualité Vorbis : 4 pour les effets et le moteur (courts : quelques Ko,
+    surtout l'en-tête), 2 pour les musiques (l'essentiel du poids).
+12. **Une seule pièce, transposée par le jeu** (plutôt qu'une gamme de fichiers) : le
+    mélangeur saura changer la hauteur (décision 7) ; les pièces d'une file montent sur
+    une gamme majeure (`COIN_STEPS` : 0, 2, 4, 5, 7, 9, 11, 12 demi-tons, puis restent en
+    haut). La page « Sons » joue cette file.
+13. **Un son de fin de bonus** (`sfx.powerup-end`), le même pour tous les bonus ; et le
+    compte à rebours en deux sons (`sfx.count` pour 3, 2, 1 ; `sfx.go`).
+14. **Chaque fichier culmine à -1 dBFS** ; l'équilibre entre les sons est donné par un
+    **volume prévu** par son (`volume` dans `tools/audio/sounds.mjs`, de 0,35 pour le
+    moteur à 0,9 pour le crash), que T2 reprendra dans le catalogue.
+
 ## Interfaces
 
-À remplir au fil des tâches.
+### Sons (T1)
+
+- **Fichiers** : `assets/sounds/<id avec « - »>.ogg` (`sfx.coin` → `sfx-coin.ogg`), OGG
+  Vorbis 44,1 kHz, effets et moteur en mono, musiques en stéréo ; crête à -1 dBFS ;
+  effets avec micro-fondus (2 ms au début, 8 ms à la fin) ; boucles sans couture
+  (le dernier échantillon mène au premier ; vérifié aussi après décodage de l'OGG).
+  Poids total : **712 Ko** (cible < 1 Mo).
+- **Liste** (`tools/audio/sounds.mjs`, `SOUNDS` : `id`, `usage`, `kind`, `volume`) :
+
+  | Identifiant | Usage | Durée | Volume prévu |
+  |---|---|---|---|
+  | `sfx.lane` | changement de couloir (souffle) | 0,28 s | 0,55 |
+  | `sfx.jump` | saut | 0,20 s | 0,6 |
+  | `sfx.duck` | baissé | 0,23 s | 0,55 |
+  | `sfx.coin` | pièce (transposée par le jeu, `COIN_STEPS`, `coinPitch(i)`) | 0,34 s | 0,5 |
+  | `sfx.bump` | heurt sans crash | 0,22 s | 0,75 |
+  | `sfx.crash` | crash, explosion | 1,37 s | 0,9 |
+  | `sfx.powerup` | bonus pris | 0,45 s | 0,6 |
+  | `sfx.powerup-end` | fin d'un bonus | 0,40 s | 0,5 |
+  | `sfx.shield-break` | bouclier cassé | 0,37 s | 0,7 |
+  | `sfx.afterburner` | postcombustion lancée | 0,98 s | 0,75 |
+  | `sfx.jets-arrive` | les jets arrivent | 1,12 s | 0,65 |
+  | `sfx.jets-leave` | les jets décrochent | 1,13 s | 0,6 |
+  | `sfx.button` | bouton de l'interface | 0,07 s | 0,45 |
+  | `sfx.count` | compte à rebours : 3, 2, 1 | 0,19 s | 0,5 |
+  | `sfx.go` | compte à rebours : « Go ! » | 0,48 s | 0,55 |
+  | `loop.engine` | moteur, boucle de 2 s ; hauteur 1 = croisière, le jeu la change avec la vitesse | 2,00 s | 0,35 |
+  | `music.race` | musique de la partie (128 bpm, 16 mesures) | 30,00 s | 0,5 |
+  | `music.menu` | musique des menus (90 bpm, 12 mesures) | 32,00 s | 0,5 |
+
+- **Régénérer** : `just sounds` (tout) ou `just sounds sfx.coin music.menu` ; écrit les
+  WAV 16 bits dans `build/audio/` puis les OGG (sox), vérifie chaque OGG (même longueur
+  que le WAV, coutures des boucles) et affiche durées, poids et total. Mêmes octets à
+  chaque lancement (WAV et OGG ; sur une autre machine, les fonctions mathématiques de
+  JS peuvent différer au dernier bit). Requiert `sox` (Homebrew, avec libvorbis).
+- **Retoucher un son** : sa description dans `tools/audio/sounds.mjs` (voix de
+  `synth.mjs` : forme d'onde, hauteur et glissement, sauts de hauteur, vibrato,
+  enveloppe, filtres ; documentées en tête de `synth.mjs`) ; une musique dans
+  `tools/audio/songs.mjs` (instruments, une ligne de 16 doubles-croches par mesure,
+  notation en tête de `sequencer.mjs`). `just gallery` refait les sons à chaque
+  modification et recharge la page `/sons.html`.
+- **Tests** (`tools/audio/tests/`, dans `just test`) : tous les sons de l'objectif
+  présents, mêmes octets d'un rendu à l'autre, durées, mono / stéréo, crête à -1 dBFS,
+  effets qui commencent et finissent en silence, boucles sans saut, fichiers de
+  `assets/sounds` conformes à la liste, total < 1 Mo.
 
 ## Tâches
 
 Découpage des sous-agents : un pour T1 (fabrication des sons), un pour T2 et T3 (moteur
 et événements), un pour T4 à T7 (branchement, musique, réglages), un neuf pour T8.
 
-- [ ] T1 — **Outil de sons** (`tools/audio`) : synthèse des effets et des deux musiques,
+- [x] T1 — **Outil de sons** (`tools/audio`) : synthèse des effets et des deux musiques,
   rendu en WAV puis OGG (ffmpeg, installé), rangés dans `assets/sounds` ; une page
   « Sons » de la galerie (`just gallery`) pour écouter chacun, avec son nom et son
   usage. *(critère : la galerie joue tous les sons de la liste de l'objectif ; tests de
@@ -143,3 +209,21 @@ et événements), un pour T4 à T7 (branchement, musique, réglages), un neuf po
 - 2026-12-14 — Fiche écrite par le chef de projet (Brouillon), décisions 1 à 9 à valider.
 - 2026-12-14 — Décisions 1 à 9 validées par l'utilisateur telles quelles ; statut Planifié.
 - 2026-12-14 — Statut En cours : T1 (outil de sons) commencée par un sous-agent.
+- 2026-12-14 — **T1 faite** (sous-agent). `tools/audio` : synthèse façon sfxr
+  (`synth.mjs` : voix en données, filtres à variables d'état, aléa à graine), petit
+  séquenceur (`sequencer.mjs`, `songs.mjs` : deux musiques inventées, la partie en la
+  mineur à 128 bpm, les menus en do majeur à 90 bpm), liste `sounds.mjs`, `just sounds`
+  (`build-sounds.mjs`) ; 18 fichiers dans `assets/sounds`, 712 Ko ; page « Sons » de la
+  galerie (`/sons.html`, liens depuis les autres pages) : usage, durée, poids, lecture,
+  boucle et « Couture », file de pièces, curseur de vitesse du moteur, volume prévu.
+  `just sounds` deux fois : mêmes octets ; `just check` passe. Décisions 10 à 14
+  ajoutées, à confirmer. **Pièges** : le ffmpeg installé n'a pas libvorbis (décision 10) ;
+  sox met un numéro de flux au hasard et un commentaire « Processed by SoX » sans `-R` et
+  `--comment ""` ; une boucle n'est sans couture que si chaque hauteur fait un nombre
+  entier de cycles et que le bruit se répète avec elle (`renderSteadyLoop`) ; pour la
+  musique, la queue (déclins, échos) est repliée sur le début, l'écho calculé en cercle.
+  Les niveaux des pistes ont été réglés à la mesure (RMS), pas à l'oreille : à juger.
+  **Reste** : ⏸ l'utilisateur écoute (`just gallery`, page « Sons ») ; puis T2. Pour T2 :
+  ajouter `".ogg"` aux types de `web/vite.config.ts` (servi pour l'instant en
+  `application/octet-stream`, sans gêne pour `fetch`) ; reprendre `volume` et
+  `COIN_STEPS` de `sounds.mjs`.
