@@ -13,6 +13,10 @@
  * - Serves build/world/ under /world/ (the validator's report, for the
  *   board of segments) and, when a lot of segments changes (tools/world/),
  *   runs `just segments --seeds 100` and tells the page (g2t:segments).
+ * - Sounds (C17, /sons.html): when the sound tool changes (tools/audio/),
+ *   runs `just sounds` and tells the page (g2t:sounds); serves each OGG
+ *   decoded to WAV under /sounds-wav/ (sox), for browsers that cannot
+ *   decode Vorbis (older Safari).
  */
 import { spawn } from "node:child_process";
 import { readFile, stat } from "node:fs/promises";
@@ -26,8 +30,9 @@ const assets = join(repo, "assets");
 const tools = join(repo, "tools/assets");
 const worldTools = join(repo, "tools/world");
 const worldReport = join(repo, "build/world");
+const audioTools = join(repo, "tools/audio");
 
-const TYPES = { ".json": "application/json", ".glb": "model/gltf-binary", ".png": "image/png" };
+const TYPES = { ".json": "application/json", ".glb": "model/gltf-binary", ".png": "image/png", ".ogg": "audio/ogg" };
 
 /** Serves `dir` at `/prefix` without caching. */
 function serveDir(server, prefix, dir) {
@@ -144,6 +149,65 @@ function checkSegmentsOnChange(server) {
   });
 }
 
+/** /sounds-wav/<name>.wav: assets/sounds/<name>.ogg decoded by sox (what the game will hear). */
+function serveDecodedSounds(server) {
+  server.middlewares.use("/sounds-wav", (req, res, next) => {
+    const name = /^\/([a-z0-9-]+)\.wav$/.exec(req.url.split("?")[0])?.[1];
+    if (!name) return next();
+    const child = spawn("sox", ["-R", join(assets, "sounds", `${name}.ogg`), "-t", "wav", "-b", "16", "-"]);
+    const chunks = [];
+    child.stdout.on("data", (d) => chunks.push(d));
+    child.on("error", () => next());
+    child.on("close", (code) => {
+      if (code !== 0) return next();
+      res.setHeader("Content-Type", "audio/wav");
+      res.setHeader("Cache-Control", "no-store");
+      res.end(Buffer.concat(chunks));
+    });
+  });
+}
+
+/** Runs `just sounds` when the sound tool changes, one run at a time; tells the page. */
+function rebuildSoundsOnChange(server) {
+  let running = false, again = false, timer = null;
+  const send = (data) => server.ws.send({ type: "custom", event: "g2t:sounds", data });
+  const run = () => {
+    if (running) {
+      again = true;
+      return;
+    }
+    running = true;
+    send({ state: "running" });
+    const child = spawn("just", ["sounds"], { cwd: repo });
+    let output = "";
+    child.stdout.on("data", (d) => (output += d));
+    child.stderr.on("data", (d) => (output += d));
+    child.on("close", (code) => {
+      running = false;
+      const lines = output.split("\n").map((l) => l.trim()).filter(Boolean);
+      if (code === 0) {
+        server.config.logger.info(`gallery: sounds rebuilt, ${lines.at(-1) ?? ""}`, { timestamp: true });
+        send({ state: "done" });
+      } else {
+        const message = lines.find((l) => /^(error|Error)\b/.test(l)) ?? lines.at(-1) ?? `exit code ${code}`;
+        server.config.logger.error(`gallery: just sounds failed: ${message}`, { timestamp: true });
+        send({ state: "failed", message });
+      }
+      if (again) {
+        again = false;
+        run();
+      }
+    });
+  };
+  server.watcher.add(audioTools);
+  server.watcher.on("change", (file) => {
+    const rel = relative(audioTools, file);
+    if (rel.startsWith("..") || !rel.endsWith(".mjs") || rel.includes("node_modules") || rel.startsWith("tests")) return;
+    clearTimeout(timer);
+    timer = setTimeout(run, 150);
+  });
+}
+
 export default defineConfig({
   root: here,
   clearScreen: false,
@@ -160,6 +224,8 @@ export default defineConfig({
         serveDir(server, "/world", worldReport);
         regenerateOnChange(server);
         checkSegmentsOnChange(server);
+        serveDecodedSounds(server);
+        rebuildSoundsOnChange(server);
       },
       // The addresses to open from a phone on the same network.
       transformIndexHtml(html, { server }) {
@@ -172,7 +238,7 @@ export default defineConfig({
       // Editing a model's source must not reload the page: the generation
       // runs first, then the page reloads its models (g2t:build).
       handleHotUpdate({ file }) {
-        if (file.startsWith(tools + sep) || file.startsWith(worldTools + sep)) return [];
+        if (file.startsWith(tools + sep) || file.startsWith(worldTools + sep) || file.startsWith(audioTools + sep)) return [];
       },
     },
   ],

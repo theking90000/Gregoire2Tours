@@ -1,0 +1,187 @@
+/**
+ * The sounds page of the gallery (C17, /sons.html): every sound of
+ * tools/audio/sounds.mjs, read from the game's OGG files (assets/sounds/),
+ * with its usage, length, weight and a play button; loops (engine, music)
+ * play looped, and "Couture" starts 3 s before their end to hear the seam.
+ * Browsers that cannot decode Vorbis get the same file decoded by the dev
+ * server (/sounds-wav/).
+ */
+import { COIN_STEPS, SOUNDS, coinPitch, fileOf } from "../audio/sounds.mjs";
+
+const BUDGET = 1024 * 1024; // C17: under 1 MB in all
+const SEAM_LEAD = 3; // seconds before the end, to hear the seam
+
+const number = (x, digits = 1) => x.toLocaleString("fr-FR", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+const kb = (bytes) => `${number(bytes / 1024)} Ko`;
+const status = document.querySelector("#status");
+const gameVolume = document.querySelector("#game-volume");
+
+// Decoding needs no user gesture with an offline context; playing waits for the first touch.
+const decoder = new OfflineAudioContext(2, 1, 44100);
+let context = null;
+function audio() {
+  context ??= new AudioContext();
+  if (context.state === "suspended") context.resume();
+  return context;
+}
+
+/** The file's bytes and its decoded buffer (via the server's WAV if Vorbis is not supported). */
+async function load(sound) {
+  const name = fileOf(sound.id);
+  const response = await fetch(`/assets/sounds/${name}`, { cache: "no-store" });
+  if (!response.ok) throw new Error(`${name} : ${response.status} (lancer just sounds)`);
+  const bytes = await response.arrayBuffer();
+  try {
+    return { bytes: bytes.byteLength, buffer: await decoder.decodeAudioData(bytes.slice(0)), fallback: false };
+  } catch {
+    const wav = await fetch(`/sounds-wav/${name.replace(/\.ogg$/, ".wav")}`, { cache: "no-store" });
+    if (!wav.ok) throw new Error(`${name} : ce navigateur ne lit pas l'OGG et le serveur n'a pas pu le décoder`);
+    return { bytes: bytes.byteLength, buffer: await decoder.decodeAudioData(await wav.arrayBuffer()), fallback: true };
+  }
+}
+
+const voices = new Set(); // every playing source, to stop them all
+
+/** Plays a buffer now (or `when` s later), at the game's volume if asked. */
+function play(sound, buffer, { rate = 1, loop = false, offset = 0, when = 0 } = {}) {
+  const ctx = audio();
+  const source = ctx.createBufferSource();
+  source.buffer = buffer;
+  source.loop = loop;
+  source.playbackRate.value = rate;
+  const gain = ctx.createGain();
+  gain.gain.value = gameVolume.checked ? sound.volume : 1;
+  source.connect(gain).connect(ctx.destination);
+  source.start(ctx.currentTime + when, offset);
+  const voice = { source, gain, sound, startedAt: ctx.currentTime + when, offset };
+  voices.add(voice);
+  source.onended = () => voices.delete(voice);
+  return voice;
+}
+
+function stop(voice) {
+  if (!voice) return;
+  try {
+    voice.source.stop();
+  } catch {
+    // already stopped
+  }
+  voices.delete(voice);
+}
+
+gameVolume.addEventListener("change", () => {
+  for (const v of voices) v.gain.gain.value = gameVolume.checked ? v.sound.volume : 1;
+});
+
+const element = (tag, props = {}, ...children) => {
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...children);
+  return e;
+};
+const button = (text, onClick, className = "") => element("button", { type: "button", textContent: text, className, onclick: onClick });
+
+const loopCards = []; // { voice(), bar, buffer, rate() } to draw the position of each loop
+
+function card(sound, { bytes, buffer, fallback }) {
+  const seconds = buffer.length / buffer.sampleRate;
+  const channels = sound.kind === "music" ? "stéréo" : "mono";
+  const facts = [
+    `${number(seconds, 2)} s`, channels, kb(bytes), `volume prévu ${number(sound.volume, 2)}`, fileOf(sound.id),
+    ...(fallback ? ["(décodé par le serveur : ce navigateur ne lit pas l'OGG)"] : []),
+  ].join(" · ");
+  const buttons = element("div", { className: "buttons" });
+  const root = element("article", { className: "card" },
+    element("div", { className: "name", textContent: sound.id }),
+    element("div", { className: "usage", textContent: sound.usage }),
+    element("div", { className: "facts", textContent: facts }),
+    buttons);
+
+  if (sound.kind === "effect") {
+    buttons.append(button("▶ Écouter", () => play(sound, buffer), "primary"));
+    if (sound.id === "sfx.coin") {
+      // A row of coins: one step higher each (C17 decision 7), as the game will play it.
+      buttons.append(button(`File de ${COIN_STEPS.length} pièces`, () => COIN_STEPS.forEach((_, i) => play(sound, buffer, { rate: coinPitch(i), when: i * 0.11 }))));
+    }
+    return root;
+  }
+
+  // Loops: start / stop, the seam, the position, and the engine's pitch.
+  let voice = null, rate = 1;
+  const toggle = button("▶ En boucle", () => start(0), "primary");
+  const start = (offset) => {
+    stop(voice);
+    voice = play(sound, buffer, { loop: true, offset, rate });
+    toggle.textContent = "■ Arrêter";
+    toggle.onclick = () => {
+      stop(voice);
+      voice = null;
+      toggle.textContent = "▶ En boucle";
+      toggle.onclick = () => start(0);
+    };
+  };
+  buttons.append(toggle, button(`Couture (${SEAM_LEAD} s avant la fin)`, () => start(Math.max(0, seconds - SEAM_LEAD))));
+  if (sound.id === "loop.engine") {
+    const value = element("span", { textContent: "× 1,00" });
+    const slider = element("input", { type: "range", min: "0.6", max: "1.8", step: "0.01", value: "1" });
+    slider.oninput = () => {
+      rate = Number(slider.value);
+      value.textContent = `× ${number(rate, 2)}`;
+      if (voice) voice.source.playbackRate.value = rate;
+    };
+    buttons.append(element("label", {}, "Vitesse (hauteur)", slider, value));
+  }
+  const bar = element("div");
+  root.append(element("div", { className: "bar" }, bar));
+  loopCards.push({ voice: () => voice, bar, seconds, rate: () => rate });
+  return root;
+}
+
+// The position of each looping sound (approximate for the engine when its pitch changes).
+function drawPositions() {
+  for (const c of loopCards) {
+    const v = c.voice();
+    const at = v && context ? (((context.currentTime - v.startedAt) * c.rate() + v.offset) % c.seconds + c.seconds) % c.seconds : 0;
+    c.bar.style.width = `${(100 * at) / c.seconds}%`;
+  }
+  requestAnimationFrame(drawPositions);
+}
+
+document.querySelector("#stop-all").onclick = () => {
+  for (const v of [...voices]) stop(v);
+  for (const b of document.querySelectorAll("button")) if (b.textContent === "■ Arrêter") b.click();
+};
+
+async function main() {
+  const results = await Promise.allSettled(SOUNDS.map(load));
+  let total = 0;
+  const failures = [];
+  SOUNDS.forEach((sound, i) => {
+    const r = results[i];
+    const list = document.querySelector(sound.kind === "effect" ? "#effects" : "#loops");
+    if (r.status === "rejected") {
+      failures.push(`${sound.id} : ${r.reason.message}`);
+      list.append(element("article", { className: "card" }, element("div", { className: "name", textContent: sound.id }), element("div", { className: "error", textContent: r.reason.message })));
+      return;
+    }
+    total += r.value.bytes;
+    list.append(card(sound, r.value));
+  });
+  const totalLine = document.querySelector("#total");
+  totalLine.className = `hint total${total > BUDGET ? " over" : ""}`;
+  totalLine.textContent = `Poids total : ${kb(total)} pour ${SOUNDS.length} sons (cible < ${kb(BUDGET)}, soit 1 Mo).`;
+  if (failures.length) {
+    status.className = "failed";
+    status.textContent = failures.join("\n");
+  }
+  requestAnimationFrame(drawPositions);
+}
+
+// `just gallery` rebuilds the sounds when tools/audio/ changes, then the page reloads them.
+import.meta.hot?.on("g2t:sounds", ({ state, message }) => {
+  status.className = state === "failed" ? "failed" : "";
+  if (state === "running") status.textContent = "Fabrication des sons (just sounds)…";
+  else if (state === "failed") status.textContent = `just sounds a échoué : ${message}`;
+  else location.reload();
+});
+
+main();

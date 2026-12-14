@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Grégoire2Tours — sons</title>
+    <style>
+      :root {
+        --bg: #eef2f5;
+        --card: #ffffff;
+        --ink: #23303b;
+        --muted: #6b7782;
+        --line: #d9e0e6;
+        --accent: #2f6fd6;
+        --bad: #c8412b;
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+        color: var(--ink);
+        background: var(--bg);
+      }
+      body { margin: 0; padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+      header { padding: 16px 16px 4px; }
+      h1 { font-size: 20px; margin: 0 0 4px; }
+      h2 { font-size: 15px; margin: 22px 16px 10px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+      a { color: inherit; }
+      .hint { color: var(--muted); font-size: 13px; margin: 4px 0 0; line-height: 1.45; }
+      .total { font-weight: 650; color: var(--ink); }
+      .total.over { color: var(--bad); }
+      #status { margin: 10px 16px 0; padding: 8px 12px; border-radius: 8px; font-size: 13px; background: #e4edf3; white-space: pre-wrap; overflow-wrap: anywhere; }
+      #status.failed { background: #fbe3de; color: var(--bad); font-family: ui-monospace, monospace; }
+      #status:empty { display: none; }
+      .options { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 10px; font-size: 14px; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: 12px; padding: 0 16px; }
+      .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+      .card .name { font-weight: 650; font-size: 15px; font-family: ui-monospace, monospace; }
+      .card .usage { font-size: 14px; line-height: 1.4; }
+      .card .facts { font-size: 12px; color: var(--muted); }
+      .card .buttons { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+      button { font: inherit; font-size: 15px; border: 0; border-radius: 10px; padding: 10px 14px; min-height: 44px; background: #e6edf2; cursor: pointer; touch-action: manipulation; }
+      button.primary { background: var(--accent); color: #fff; }
+      button.on { background: #1d4f9e; color: #fff; }
+      .card label { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+      .card input[type="range"] { width: 140px; }
+      .bar { height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+      .bar > div { height: 100%; width: 0; background: var(--accent); }
+      .error { color: var(--bad); font-size: 13px; }
+      footer { height: 40px; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Sons (C17)</h1>
+      <div class="hint"><a href="./">← Galerie des modèles</a> · <a href="./interface.html">Interface</a> · <a href="./cimes.html">Vue des cimes</a></div>
+      <p class="hint">
+        Les effets et les musiques du jeu, fabriqués par <code>tools/audio</code> (<code>just sounds</code>) et lus ici depuis
+        les fichiers OGG du jeu (<code>assets/sounds</code>). Toucher « Écouter » ; la musique et le moteur se jouent en boucle
+        (« Couture » part 3 s avant la fin pour entendre le raccord). La page se met à jour quand on modifie un son.
+      </p>
+      <p class="hint" id="total"></p>
+      <div class="options">
+        <label><input type="checkbox" id="game-volume" checked /> Au volume prévu pour le jeu</label>
+        <button type="button" id="stop-all">Tout arrêter</button>
+      </div>
+    </header>
+    <div id="status"></div>
+    <h2>Effets</h2>
+    <main class="grid" id="effects"></main>
+    <h2>Boucles et musiques</h2>
+    <section class="grid" id="loops"></section>
+    <footer></footer>
+    <script type="module" src="./sons.js"></script>
+  </body>
+</html>
