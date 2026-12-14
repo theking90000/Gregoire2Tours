@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Planifié | J4 | C13 (pause), C17 (son) |
+| En cours | J4 | C13 (pause), C17 (son) |
 
 Chantier séparé de C20 à la demande de l'utilisateur (2026-12-14) : un chantier pour le
 stockage, un autre (C20) pour la plateforme et l'optimisation.

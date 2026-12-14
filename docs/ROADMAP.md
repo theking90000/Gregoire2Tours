@@ -189,7 +189,7 @@ besoin (pas forcément terminés).
 | C27 | Serveur du jeu | C30 | À planifier | — |
 | C28 | Synchronisation de la sauvegarde | C14, C26, C27 | À planifier | — |
 | C29 | Classement en ligne | C26, C27 | À planifier | — |
-| C30 | Stockage et sauvegarde | C13, C17 | Planifié | [C30](chantiers/C30-stockage.md) |
+| C30 | Stockage et sauvegarde | C13, C17 | En cours | [C30](chantiers/C30-stockage.md) |
 
 ### C01 — Rendu 3D et scène
 Caméra perspective, éclairage simple (directionnel + ambiant teinté), brouillard de
