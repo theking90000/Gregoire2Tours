@@ -227,3 +227,9 @@ et événements), un pour T4 à T7 (branchement, musique, réglages), un neuf po
   ajouter `".ogg"` aux types de `web/vite.config.ts` (servi pour l'instant en
   `application/octet-stream`, sans gêne pour `fetch`) ; reprendre `volume` et
   `COIN_STEPS` de `sounds.mjs`.
+- 2026-12-14 — Écoute de l'utilisateur (pause après T1). **Effets validés.** **Musiques
+  non retenues** (« pas adaptées au jeu ») : l'utilisateur prépare les siennes et les
+  enverra ; elles remplaceront `music.race` et `music.menu` (simple fichier, cf.
+  décision 2). **Moteur** : trop présent ; soit abandonné, soit gardé très léger
+  (décision à prendre en T4). Fichiers générés laissés en place en attendant (pas de
+  suppression sans accord). T2 attend la réception des musiques.
