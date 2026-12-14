@@ -3,7 +3,11 @@
 #include <g2t/platform/display.hpp>
 #include <g2t/platform/page.hpp>
 
+#include <cstddef>
+#include <optional>
+#include <span>
 #include <string_view>
+#include <vector>
 
 namespace g2t::platform {
 class EventFeed;
@@ -50,5 +54,22 @@ PageReadings read_page() noexcept;
 void set_page_color(u32 srgb) noexcept;
 // platform::suspend_audio_when_hidden() (C17).
 void suspend_audio_when_hidden() noexcept;
+
+// localStorage (platform::open_storage, C30). Keys are UTF-8; each byte of
+// a value is one character of the stored string.
+struct StoredBytes {
+    bool                   present = false; // false: nothing under that key
+    std::vector<std::byte> bytes;
+};
+// True when localStorage can be written (false: private browsing, storage
+// blocked, outside the browser).
+[[nodiscard]] bool storage_available() noexcept;
+// Nothing when the browser refused to read.
+[[nodiscard]] std::optional<StoredBytes> storage_read(std::string_view key);
+[[nodiscard]] bool storage_write(std::string_view key, std::span<const std::byte> bytes) noexcept;
+[[nodiscard]] bool storage_remove(std::string_view key) noexcept;
+// Asks the browser to keep the site's data (navigator.storage.persist());
+// the answer arrives later and is logged.
+void request_persistent_storage() noexcept;
 
 } // namespace g2t::platform::web

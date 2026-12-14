@@ -20,6 +20,7 @@
 #include <g2t/platform/file.hpp>
 #include <g2t/platform/loading_screen.hpp>
 #include <g2t/platform/page.hpp>
+#include <g2t/platform/storage.hpp>
 #include <g2t/rules/game.hpp>
 #include <g2t/sim/controls.hpp>
 #include <g2t/sim/simulation.hpp>
@@ -149,6 +150,11 @@ struct Options {
     // (afterburner, magnet, double, super-jump, shield).
     // World::power_up_bit's, 0 for none.
     world::PowerUps bonus = 0;
+    // Where the save lives (C30, decision 2): `--save-dir=<folder>`
+    // natively, instead of the system's data folder; `--save=memory` keeps
+    // nothing on the device (`?save=memory` in the browser). To try things
+    // without touching the real save.
+    platform::StorageOptions storage;
 };
 
 // The debug keys (C19), shown with --debug. [ and ] are physical keys: ^
@@ -458,6 +464,33 @@ bool parse_sound_option(std::string_view argument, Options& options) noexcept {
     return false;
 }
 
+// --save-dir= and --save= (C30). False when `argument` is neither.
+bool parse_save_option(std::string_view argument, Options& options) {
+    constexpr std::string_view kSaveDir = "--save-dir=";
+    constexpr std::string_view kSave    = "--save=";
+    if (argument.starts_with(kSaveDir)) {
+        const std::string_view folder = argument.substr(kSaveDir.size());
+        if (platform::in_browser()) {
+            log::warning("options: ignored {} (the browser keeps the save in localStorage)",
+                         argument);
+        } else if (folder.empty()) {
+            log::warning("options: ignored {} (a folder: --save-dir=build/save)", argument);
+        } else {
+            options.storage.folder = folder;
+        }
+        return true;
+    }
+    if (argument.starts_with(kSave)) {
+        if (argument.substr(kSave.size()) == "memory") {
+            options.storage.memory = true;
+        } else {
+            log::warning("options: ignored {} (only --save=memory: nothing written)", argument);
+        }
+        return true;
+    }
+    return false;
+}
+
 [[nodiscard]] Options parse_options(std::span<char* const> arguments) {
     constexpr std::string_view kStartKm   = "--start-km=";
     constexpr std::string_view kSeed      = "--seed=";
@@ -482,9 +515,11 @@ bool parse_sound_option(std::string_view argument, Options& options) noexcept {
                    parse_shadows_option(argument, options) ||
                    parse_curve_option(argument, options) || parse_bump_option(argument, options) ||
                    parse_crash_option(argument, options) || parse_moves_option(argument, options) ||
-                   parse_bonus_option(argument, options) || parse_sound_option(argument, options)) {
+                   parse_bonus_option(argument, options) || parse_sound_option(argument, options) ||
+                   parse_save_option(argument, options)) {
             // --draw=, --screenshot=, --after=, --window=, --ambiance=, --shadows=, --curve=,
-            // --bump-at=, --crash-at=, --moves=, --bonus=, --engine=, --music=, --audio-buffer=
+            // --bump-at=, --crash-at=, --moves=, --bonus=, --engine=, --music=, --audio-buffer=,
+            // --save-dir=, --save=
         } else if (argument.starts_with(kSegment)) {
             options.segment = argument.substr(kSegment.size());
         } else if (argument.starts_with(kSeed)) {
@@ -1547,6 +1582,9 @@ private:
     u32                           moves_game_       = 0;     // --moves= (C18): the game, its
     usize                         next_move_        = 0;     // next move
     std::optional<Seconds>        last_frame_start_;
+
+    // The device's storage (C30): the save's documents live there.
+    std::unique_ptr<platform::Storage> storage_ = platform::open_storage(options_.storage);
 
     platform::FileLoader    files_;
     assets::Library         library_{files_};

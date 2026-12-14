@@ -174,6 +174,83 @@ EM_JS(void, g2t_suspend_audio_when_hidden, (), {
     }
 });
 
+// The save (C30): localStorage, one character per byte. Every access may
+// throw (storage blocked, quota): the C++ side gets an error code instead.
+EM_JS(int, g2t_storage_available, (), {
+    try {
+        const probe = "gregoire2tours/.probe";
+        localStorage.setItem(probe, "1");
+        localStorage.removeItem(probe);
+        return 1;
+    } catch (error) {
+        return 0;
+    }
+});
+// The stored string's length; -1 when there is none, -2 when refused.
+EM_JS(int, g2t_storage_length, (const char* key, int key_length), {
+    try {
+        const value = localStorage.getItem(UTF8ToString(key, key_length));
+        return value === null ? -1 : value.length;
+    } catch (error) {
+        return -2;
+    }
+});
+EM_JS(int, g2t_storage_copy, (const char* key, int key_length, unsigned char* bytes, int length), {
+    try {
+        const value = localStorage.getItem(UTF8ToString(key, key_length));
+        if (value === null || value.length !== length) {
+            return 0;
+        }
+        for (let i = 0; i < length; ++i) {
+            HEAPU8[bytes + i] = value.charCodeAt(i) & 255;
+        }
+        return 1;
+    } catch (error) {
+        return 0;
+    }
+});
+EM_JS(int, g2t_storage_set, (const char* key, int key_length, const unsigned char* bytes, int length), {
+    try {
+        let value = "";
+        const chunk = 8192; // String.fromCharCode's arguments are limited
+        for (let i = 0; i < length; i += chunk) {
+            value += String.fromCharCode.apply(null, HEAPU8.subarray(bytes + i, bytes + Math.min(length, i + chunk)));
+        }
+        localStorage.setItem(UTF8ToString(key, key_length), value);
+        return 1;
+    } catch (error) {
+        return 0;
+    }
+});
+EM_JS(int, g2t_storage_remove, (const char* key, int key_length), {
+    try {
+        localStorage.removeItem(UTF8ToString(key, key_length));
+        return 1;
+    } catch (error) {
+        return 0;
+    }
+});
+// Safari clears a site's storage after 7 days without a visit unless the
+// browser agreed to keep it (or the game is installed on the home screen).
+EM_JS(void, g2t_request_persistent_storage, (), {
+    const storage = navigator.storage;
+    if (!storage || !storage.persist || !storage.persisted) {
+        console.warn("[warn] save: the browser cannot be asked to keep the data; it may clear it");
+        return;
+    }
+    storage.persisted()
+        .then((kept) => kept || storage.persist())
+        .then((kept) => {
+            if (kept) {
+                console.log("[info] save: the browser keeps the data (persistent storage)");
+            } else {
+                console.warn("[warn] save: the browser may clear the data (persistent storage refused;" +
+                             " installing the game on the home screen keeps it)");
+            }
+        })
+        .catch(() => {});
+});
+
 EM_JS(double, g2t_page_value, (int which), {
     const page = Module["g2tPage"];
     if (!page) {
@@ -263,6 +340,44 @@ void log_viewport() noexcept {
                      g2t_canvas_hidden(3));
 }
 
+bool storage_available() noexcept {
+    return g2t_storage_available() != 0;
+}
+
+std::optional<StoredBytes> storage_read(std::string_view key) {
+    const int key_length = static_cast<int>(key.size());
+    const int length     = g2t_storage_length(key.data(), key_length);
+    if (length == -1) {
+        return StoredBytes{};
+    }
+    if (length < 0) {
+        return std::nullopt;
+    }
+    StoredBytes stored{.present = true,
+                       .bytes   = std::vector<std::byte>(static_cast<usize>(length))};
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): bytes for JS
+    auto* bytes = reinterpret_cast<unsigned char*>(stored.bytes.data());
+    if (g2t_storage_copy(key.data(), key_length, bytes, length) == 0) {
+        return std::nullopt;
+    }
+    return stored;
+}
+
+bool storage_write(std::string_view key, std::span<const std::byte> bytes) noexcept {
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): bytes for JS
+    const auto* data = reinterpret_cast<const unsigned char*>(bytes.data());
+    return g2t_storage_set(key.data(), static_cast<int>(key.size()), data,
+                           static_cast<int>(bytes.size())) != 0;
+}
+
+bool storage_remove(std::string_view key) noexcept {
+    return g2t_storage_remove(key.data(), static_cast<int>(key.size())) != 0;
+}
+
+void request_persistent_storage() noexcept {
+    g2t_request_persistent_storage();
+}
+
 #else
 
 bool is_browser() noexcept {
@@ -302,6 +417,25 @@ void loading_done() noexcept {
 }
 
 void loading_failed(std::string_view /*message*/) noexcept {
+}
+
+bool storage_available() noexcept {
+    return false;
+}
+
+std::optional<StoredBytes> storage_read(std::string_view /*key*/) {
+    return std::nullopt;
+}
+
+bool storage_write(std::string_view /*key*/, std::span<const std::byte> /*bytes*/) noexcept {
+    return false;
+}
+
+bool storage_remove(std::string_view /*key*/) noexcept {
+    return false;
+}
+
+void request_persistent_storage() noexcept {
 }
 
 #endif

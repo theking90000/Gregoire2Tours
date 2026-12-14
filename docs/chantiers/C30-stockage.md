@@ -108,13 +108,30 @@ Validées par l'utilisateur le 2026-12-14, telles que recommandées.
 
 ## Interfaces
 
-À remplir au fil des tâches.
+### Stockage (`g2t/platform/storage.hpp`, T1)
+
+- `platform::Storage` : blocs d'octets nommés (`read(nom)` → octets ou `StorageError`,
+  `NotFound` s'il n'y a rien ; `write(nom, octets)`, tout ou rien ; `remove(nom)` ;
+  `kind()` ; `location(nom)` pour le journal). Noms : lettres, chiffres, `.`, `-`, `_`,
+  64 caractères au plus, jamais de `.` au début (`is_valid_storage_name`).
+- `open_storage(StorageOptions)` : le stockage de l'appareil, avec repli en mémoire (et
+  un avertissement au journal) si l'appareil refuse. `StorageOptions::memory`
+  (`--save=memory`, `?save=memory`), `folder` (`--save-dir=`, natif seulement),
+  `browser_prefix` (`gregoire2tours/`).
+- Natif (`make_disk_storage(dossier)`) : un fichier par nom ; écriture dans
+  `.<nom>.tmp`, `fsync`, puis `rename` sur `<nom>` et `fsync` du dossier. Dossier par
+  défaut : `data_folder(système, environnement)` / `default_data_folder()`.
+- Web : `localStorage`, clé `gregoire2tours/<nom>`, un caractère par octet (le JSON
+  se lit tel quel dans les outils du navigateur) ; `navigator.storage.persist()`
+  demandé à l'ouverture, réponse au journal de la console ; stockage bloqué →
+  mémoire.
+- Mémoire : `make_memory_storage()` (tests, secours).
 
 ## Tâches
 
 Un sous-agent pour T1 à T3, un neuf pour T4.
 
-- [ ] T1 — **Stockage** (`platform::Storage`) : natif (dossier de données, écriture
+- [x] T1 — **Stockage** (`platform::Storage`) : natif (dossier de données, écriture
   sûre), web (`localStorage`, demande de persistance, repli en mémoire), mémoire ;
   options `--save-dir=`, `--save=memory`. *(critère : tests en natif sur un dossier
   temporaire, dont coupure simulée au milieu d'une écriture ; `just check web`)*
