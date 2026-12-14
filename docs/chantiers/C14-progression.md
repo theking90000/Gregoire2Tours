@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Planifié | J4 | C06 (règles, score), C11 (pièces), C13 (écrans), C17 (réglages), C30 (sauvegarde) |
+| En cours | J4 | C06 (règles, score), C11 (pièces), C13 (écrans), C17 (réglages), C30 (sauvegarde) |
 
 ## Objectif
 
