@@ -251,8 +251,9 @@ Choix faits pendant T5 (2026-12-14), **validés par l'utilisateur** à la pause 
 35. **Onglet caché, perte de focus** : sur le web, la sortie suspend tout ensemble
     (pistes, effets, horloge ; `Output::pump` ne mélange plus) ; en natif, la perte de
     focus met le jeu en pause, donc la musique baisse (décision 32). L'interrupteur
-    Musique (T7) coupe le bus (poursuite comprise) en 0,3 s et le rallume en 1 s, sans
-    toucher à l'horloge.
+    Musique (T7) coupe le bus (poursuite comprise) et le rallume en 30 ms (micro-rampe
+    contre le clic, demande de T7 : « effet immédiat »), sans toucher à l'horloge ;
+    l'interrupteur Effets coupe aussi la boucle de postcombustion.
 
 Corrections après l'écoute de l'utilisateur (pause après T6, 2026-12-14), **validées
 par l'utilisateur** (« go pour T7 », 2026-12-14) :
@@ -494,7 +495,7 @@ parties : **chargement** (catalogue, décodage), **mélange** (temps réel), **s
   catalogue lu (sons trouvés par identifiant ; un son absent ou en échec reste muet),
   `step(game)` **après chaque** `game.step()` (événements du pas), `update(SoundScene)`
   une fois par image avant `Output::pump` (clics, compte à rebours, moteur s'il est demandé),
-  `set_effects_on(bool)` (interrupteur de T7 : le bus Effets en 0,3 s). Sans catalogue
+  `set_effects_on(bool)` (interrupteur de T7 : le bus Effets en 30 ms, `switch_fade`). Sans catalogue
   (`--mute`, pas de carte son, fichier absent) tout est sans effet. Aucune allocation
   après `attach` (test).
 - **`app::SoundScene`** : écran, écran précédent, temps sur l'écran (`view::Flow`),
@@ -505,7 +506,7 @@ parties : **chargement** (catalogue, décodage), **mélange** (temps réel), **s
   postcombustion (décision 39, `GameSound::afterburner()` sa voix) ;
   `engine` (0 : retiré, décision 27), `engine_top` (1,3),
   `engine_idle` (0,75), vitesses de départ et maximale (celles de
-  `sim::FlightSettings`), `pitch_spread` (0,03), `pan_width` (0,6), `effects_fade`,
+  `sim::FlightSettings`), `pitch_spread` (0,03), `pan_width` (0,6), `music_on`, `effects_on`, `switch_fade` (T7),
   `seed`.
 - Aides pures : `coin_pitch(steps, rank)` (2^(demi-tons/12), rang limité au dernier
   indice), `event_pan(x, plane_x, width)` (+x à gauche, comme le pan -1).
@@ -572,11 +573,49 @@ parties : **chargement** (catalogue, décodage), **mélange** (temps réel), **s
   bibliothèques. Puis « Retour » (bouton carré bleu). Portrait : colonne centrée ;
   paysage : colonne à gauche, l'avion à droite, lignes plus serrées et titre à 0,8.
 - **Code** : `tools/gallery/menus.js` : `drawSettings(kit, knobs, lignes, défilement,
-  présence, tenu)` → `{ buttons, range }` ; `SETTINGS_LOOK` (dimensions et couleurs de
-  l'interrupteur, à porter dans `MENU_STYLE` et `kMenuStyle` en T7 une fois validé) ;
+  présence, tenu)` → `{ buttons, range }` ; dimensions et couleurs de l'interrupteur
+  dans la charte depuis T7 (`MENU_STYLE.settings`) ;
   `drawLines` (la liste qui défile, partagée avec `drawCredits`) ; `CREDITS(version)`
   gagne les musiques et les effets. `tools/gallery/interface.js` : écran `settings`,
   état `music` / `effects`, glissement des boutons (`knob`).
+
+### Écran des réglages (T7)
+
+- **Charte** : `MENU_STYLE.settings` (`tools/ui/menu-style.mjs`) et sa copie
+  `kMenuStyle.settings` : `row` (hauteur 56, 48 en paysage ; libellé 26), `wide_title`
+  (0,8), `gap` (16), `toggle` (76 × 40, retrait 4, couleurs éteintes `off`, bouton
+  `knob` blanc avec contour et ombre, glissement 0,16 s `cubic-out`). La maquette lit
+  les mêmes valeurs.
+- **Écrans** : `view::GameScreen::Settings`, `FlowIntent::Settings` (le bouton rond du
+  titre) ; Retour, Échap, Espace, Entrée ramènent au titre. `view::TitleScreen` dessine
+  le bouton rond (roue dentée blanche sur bleu) à gauche de la barre du haut
+  (`TitleLayout::settings`), venu et parti avec le logo.
+- **`view::SettingsScreen(font, version)`** : `feed(event)` → `SettingsInput`
+  (`claimed`, `intent` = Retour, `flipped` = l'interrupteur touché, toute la ligne
+  compte) ; `update(écran, précédent, dt)`, `build(screen)`, `layout()` (titre, panneau
+  des interrupteurs, `rows`, `tracks`, crédits, Retour) ; `switches()` /
+  `set_switches(SoundSwitches)` (valeurs de départ, boutons posés sans glisser) ;
+  `knob(SoundSwitch)` (0 éteint à 1 allumé, glisse depuis où il est). Crédits : nom,
+  version, police, modèles, musiques et leur provenance, effets sonores, bibliothèques
+  (les `CREDITS` de la maquette), seules les lignes visibles dessinées, sans contour.
+- **`view::ListScroll`** (`list_scroll.hpp`, `ScrollTuning`) : le défilement des
+  « Nouveautés », sorti pour être partagé avec les crédits des réglages.
+- **App** : `Interface::switches()` / `set_switches()` ; `InterfaceInput::flipped` (un
+  clic compté par `GameFlow`) ; chaque image, `main.cpp` passe les interrupteurs à
+  `GameSound::set_music_on` / `set_effects_on`. `GameSoundSettings::music_on` /
+  `effects_on` : valeurs de départ (éteint : rien ne s'entend, même à la première
+  image ; le bus Effets part à 0 sans rampe) ; `switch_fade` (30 ms) : la micro-rampe
+  d'un interrupteur. **Pour C14** : lire les deux valeurs gardées avant de créer
+  `GameSound`, les donner à `Interface::set_switches()`, et écrire quand
+  `InterfaceInput::flipped` arrive.
+- **Tests** : `tests/view/settings_screen_tests.cpp` (zone sûre sur quatre écrans,
+  ligne entière qui bascule, glissement repris en cours de route, valeurs de départ,
+  Retour, départ vers le titre, défilement des crédits, zéro allocation) ;
+  `tests/view/flow_tests.cpp` (aller-retour depuis le titre) ;
+  `tests/view/title_screen_tests.cpp` (bouton rond) ; `tests/app/game_sound_tests.cpp`
+  (interrupteur qui agit en 30 ms, musique éteinte au lancement : aucun échantillon,
+  effets éteints : aucune voix, parcours titre → réglages → interrupteur → Échap par
+  `GameFlow` et `Interface`).
 
 ## Tâches
 
@@ -607,7 +646,7 @@ et événements), un pour T4 à T7 (branchement, musique, réglages), un neuf po
   avec les deux interrupteurs et les crédits (repris de la maquette de C13).
 - ⏸ Pause : l'utilisateur joue avec le son (`just dev`, `just web` sur téléphone) et
   regarde la maquette des réglages.
-- [ ] T7 — **Écran des réglages dans le jeu** : bouton rond du titre, deux interrupteurs
+- [x] T7 — **Écran des réglages dans le jeu** : bouton rond du titre, deux interrupteurs
   qui agissent tout de suite, crédits défilants, retour ; le crédit de la police et des
   modèles y figure (le pied de page web reste). *(critère : tests)*
 - [ ] T8 — **Relecture qualité** par un sous-agent neuf : AGENT.md, zéro allocation par
@@ -778,3 +817,14 @@ et événements), un pour T4 à T7 (branchement, musique, réglages), un neuf po
   revoir le stockage de manière propre et réfléchie ») : décision 3 revue, T7 et les
   critères de fin sans elle. Un stockage clé-valeur commencé pour T7 a été abandonné
   sans être committé.
+- 2026-12-14 — **T7 faite** (sous-agent), sans la mémorisation (C14). Écran
+  « Réglages » ouvert par le bouton rond du titre : deux interrupteurs qui agissent tout
+  de suite (micro-rampe de 30 ms sur le bus ; la poursuite suit la musique, la boucle
+  de postcombustion les effets), crédits qui défilent (dont les musiques et leur
+  provenance), Retour (bouton, Échap, Espace, Entrée), clic des boutons comme ailleurs.
+  Charte : `MENU_STYLE.settings` / `kMenuStyle.settings`, lue aussi par la maquette.
+  Le défilement des « Nouveautés » devient `view::ListScroll`, partagé. Valeurs de
+  départ prêtes pour C14 (`Interface::set_switches`, `GameSoundSettings::music_on` /
+  `effects_on`). Vérifié : `just test`, native-debug sans warning, `just lint-changed`,
+  `just check web`. **Non vérifié** : l'écran en jeu (règle : ni `just dev` ni
+  `just web`) ; à regarder par l'utilisateur.

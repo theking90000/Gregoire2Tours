@@ -132,7 +132,7 @@ export const MENU_STYLE = {
       height: 40,
       inset: 4, // the knob's gap to the track's edge
       off: { top: "#5B6894", bottom: "#323D6B", border: "#C9D3F0" },
-      knob: { top: "#FFFFFF", bottom: "#E6ECF8", outline: "#24124F", shadow: { x: 1.5, y: 3, opacity: 0.25 } },
+      knob: { top: "#FFFFFF", bottom: "#E6ECF8", outline: "#24124F", shadow: { offset: 1.5, blur: 3, opacity: 0.25 } },
       slide: { duration: 0.16, ease: "cubic-out" }, // the knob, when touched
     },
   },

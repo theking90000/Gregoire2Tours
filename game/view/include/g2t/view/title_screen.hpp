@@ -59,7 +59,9 @@ struct TitleTuning {
 // Where the title screen's parts are on a screen, in points, at rest.
 struct TitleLayout {
     f32  scale = 1.0f;
-    Rect top_bar{};    // kept free: the settings, best score and coins of C14, C17
+    Rect top_bar{};  // the settings' round button (C17); best score and coins: C14
+    Rect settings{}; // the round button, at the top bar's left
+    Rect settings_touch{};
     Rect logo{};       // its lines, before the tilt
     Rect ribbon{};     // before the tilt
     Rect tap{};        // « Touchez pour jouer », before the tilt and the pulse
@@ -74,12 +76,13 @@ using TitleInput = ScreenInput;
 // the logo « Grégoire / 2Tours » in its gradient, tilted, with its relief,
 // the ribbon « C++ Édition », « Touchez pour jouer » pulsing, and the row
 // of square buttons (« Nouveautés » today: decision 38 took « Crédits »
-// away, C13 T5). A touch anywhere else starts the
+// away, C13 T5), and at the top left the round button of the settings
+// (a gear, C17 T7). A touch anywhere else starts the
 // game: it is not the screen's, it goes on to the controls (a tap is the
-// screens' main intent). The top bar's place is kept (its values come with
-// C14, C17, C20: nothing is shown rather than samples). It follows
+// screens' main intent). The rest of the top bar's place is kept (its
+// values come with C14, C20: nothing is shown rather than samples). It follows
 // view::Flow: it arrives on the title, is thrown off on the departure,
-// leaves for the news. Built into its own ui::Batch each frame; never
+// leaves for the news and the settings. Built into its own ui::Batch each frame; never
 // allocates once built.
 //
 //     const view::TitleInput touch = title.feed(event);   // before the HUD
@@ -120,6 +123,7 @@ private:
     void              draw_logo(f32 dy, f32 alpha) noexcept;
     void              draw_tap(const Presence& look) noexcept;
     void              draw_news(const Presence& look) noexcept;
+    void              draw_settings(const Presence& look) noexcept;
     // A title's parts on one baseline from `x`: the relief, then the
     // letters in their gradient (MenuStyle::Title).
     struct Part {

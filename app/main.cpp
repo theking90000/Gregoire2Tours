@@ -1439,9 +1439,14 @@ private:
                 log::info("sound: the plane's engine at {:.2f} (--engine=)", options_.engine);
             }
             sounds_.emplace(files_, mixer, std::move(bank));
+            // The settings' switches as the interface starts with them (all on
+            // until C14 keeps them): off, not even the first frame is heard.
+            const view::SoundSwitches switches = interface_.switches();
             sound_.emplace(mixer, app::GameSoundSettings{
-                                      .engine = options_.engine,
-                                      .music  = options_.music.value_or(-1.0f),
+                                      .engine     = options_.engine,
+                                      .music      = options_.music.value_or(-1.0f),
+                                      .music_on   = switches.music,
+                                      .effects_on = switches.effects,
                                   });
             if (options_.music) {
                 log::info("sound: the music at {:.2f} (--music=)", *options_.music);
@@ -1465,6 +1470,10 @@ private:
                 sound_->attach(*catalog);
             }
         }
+        // The settings' switches, flipped this frame or not (C17 T7).
+        const view::SoundSwitches switches = interface_.switches();
+        sound_->set_music_on(switches.music);
+        sound_->set_effects_on(switches.effects);
         if (game_) {
             sound_->update(app::sound_scene(flow_.flow(), *game_, presses));
         }

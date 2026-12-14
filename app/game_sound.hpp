@@ -77,12 +77,18 @@ struct GameSoundSettings {
     f32 music = -1.0f;
     // The music's level (× the bus), paused and while the crash plays out
     // (« elle baisse en pause »): its clock never stops (decision 16).
-    f32     pause_music  = 0.3f;
-    f32     crash_music  = 0.35f;
-    Seconds music_down   = 0.3; // fades of the music's bus, down and back up
-    Seconds music_up     = 1.0;
-    Seconds effects_fade = 0.3;                      // the effects' switch
-    u64     seed         = 0x6732'7453'6f75'6e64ull; // the pitches' randomness
+    f32     pause_music = 0.3f;
+    f32     crash_music = 0.35f;
+    Seconds music_down  = 0.3; // fades of the music's bus, down and back up
+    Seconds music_up    = 1.0;
+    // The settings' switches (C17 T7) at start: on at each launch until C14
+    // keeps them. Off, nothing of it is heard, not even at the first frame.
+    bool music_on   = true;
+    bool effects_on = true;
+    // A switch flipped: its bus goes there over this, just long enough not
+    // to click (« effet immédiat »).
+    Seconds switch_fade = 0.03;
+    u64     seed        = 0x6732'7453'6f75'6e64ull; // the pitches' randomness
 };
 
 // What the sound follows of the screens and the game, read once a frame
@@ -146,10 +152,14 @@ public:
     // Once a frame, after the steps, before the output pumps.
     void update(const SoundScene& scene) noexcept;
 
-    // The settings' switches (C17 T7): the bus fades, the music's clock
-    // goes on. On by default.
-    void set_music_on(bool on) noexcept { music_on_ = on; }
-    void set_effects_on(bool on) noexcept;
+    // The settings' switches (C17 T7), at once (a micro-ramp on the bus,
+    // `switch_fade`): the music's clock goes on, the chase layer goes with
+    // the music, the afterburner's loop with the effects. The same value
+    // again does nothing: call them every frame if need be.
+    void               set_music_on(bool on) noexcept;
+    void               set_effects_on(bool on) noexcept;
+    [[nodiscard]] bool music_on() const noexcept { return music_on_; }
+    [[nodiscard]] bool effects_on() const noexcept { return effects_on_; }
 
     // For tests and logs.
     [[nodiscard]] bool           music_started() const noexcept { return music_started_; }
@@ -212,6 +222,7 @@ private:
     bool                           race_on_         = false; // the race's track is put on
     bool                           chase_on_        = false; // the chase's
     bool                           music_on_        = true;
+    bool                           music_flipped_   = false; // since the last update
     bool                           effects_on_      = true;
     f32                            music_level_     = 1.0f; // the music's planned volume
     audio::VoiceId                 engine_voice_;

@@ -13,6 +13,7 @@
 #include <g2t/view/news_screen.hpp>
 #include <g2t/view/over_screen.hpp>
 #include <g2t/view/pause_screen.hpp>
+#include <g2t/view/settings_screen.hpp>
 #include <g2t/view/title_screen.hpp>
 
 #include <optional>
@@ -27,10 +28,12 @@ struct InterfaceInput {
     std::optional<view::FlowIntent> intent;
     // The HUD's pause button was pressed.
     std::optional<sim::Command> command;
+    // A switch of the settings was flipped (C17 T7): Interface::switches().
+    std::optional<view::SoundSwitch> flipped;
 };
 
 // The game's interface (C12, C13): the HUD and the screens of the menus —
-// title, pause and its countdown, end of the game, news — each filling its
+// title, pause and its countdown, end of the game, news, settings — each filling its
 // own batch, drawn in one (ui::Batch::append: one draw a frame). Created
 // once the font has arrived; until then the game plays without it. Reads
 // the changelog for the news screen (CHANGELOG.md as it is, C13 T5).
@@ -66,6 +69,11 @@ public:
                                          const Takeoff& takeoff, f32 dt, const ui::Screen& screen,
                                          f32 flash = 0.0f) noexcept;
 
+    // The settings' switches (C17 T7): on at each launch until C14 keeps
+    // them (set_switches, at start); the app hands them to the sound.
+    void                              set_switches(const view::SoundSwitches& switches) noexcept;
+    [[nodiscard]] view::SoundSwitches switches() const noexcept { return switches_; }
+
     // The HUD, for the debug text's place (none before the font).
     [[nodiscard]] const view::Hud* hud() const noexcept {
         return screens_ ? &screens_->hud : nullptr;
@@ -75,15 +83,17 @@ private:
     struct Screens {
         explicit Screens(const ui::Font& font);
 
-        view::Hud         hud;
-        view::TitleScreen title;
-        view::PauseScreen pause;
-        view::OverScreen  over;
-        view::NewsScreen  news;
+        view::Hud            hud;
+        view::TitleScreen    title;
+        view::PauseScreen    pause;
+        view::OverScreen     over;
+        view::NewsScreen     news;
+        view::SettingsScreen settings;
     };
 
-    std::optional<Screens> screens_; // once the font is in
-    ui::Batch              batch_;   // the frame's: the HUD, then the screens over it
+    std::optional<Screens> screens_;  // once the font is in
+    view::SoundSwitches    switches_; // the settings' (theirs once the screens are in)
+    ui::Batch              batch_;    // the frame's: the HUD, then the screens over it
 
     std::optional<platform::FileRequest> changelog_request_;
     std::optional<view::Changelog>       changelog_; // read, waiting for the screen

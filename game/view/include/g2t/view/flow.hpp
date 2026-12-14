@@ -16,6 +16,7 @@ namespace g2t::view {
 //
 //   Title --tap, Space, Enter--> Departure --the game flies--> Flying
 //     ^  \--Nouveautés--> News --Retour, Escape--^               |
+//     ^  \--the round button--> Settings --Retour, Escape--^     |
 //     |                                          P, Escape, the HUD's button,
 //     |                                                    a focus loss
 //     |                                                           v
@@ -32,6 +33,7 @@ namespace g2t::view {
 enum class GameScreen : u8 {
     Title,     // the next game waits under the title screen (decisions 1, 20)
     News,      // the changelog, over the waiting game (C13 T5, the user's request)
+    Settings,  // music, effects and the credits, over the waiting game (C17 T7)
     Departure, // the menus leave, the camera glides, the plane takes off (decisions 2, 5)
     Flying,    // playing: the HUD alone
     Pause,     // the pause menu (decision 7)
@@ -42,13 +44,14 @@ enum class GameScreen : u8 {
 // What the player asks of the screens: a key (decision 10), a touch, a
 // button of a screen (C13 T4, T5).
 enum class FlowIntent : u8 {
-    Primary, // Space, Enter, a tap where the screen takes one: its main button
-    Back,    // Escape: back, or the pause in flight
-    Pause,   // P, the HUD's pause button, a focus loss
-    Resume,  // « Reprendre » on the pause menu, P while paused
-    News,    // the title's « Nouveautés »
-    Replay,  // « Rejouer » (pause, end of the game)
-    Menu,    // « Menu » (pause, end of the game): back to the title
+    Primary,  // Space, Enter, a tap where the screen takes one: its main button
+    Back,     // Escape: back, or the pause in flight
+    Pause,    // P, the HUD's pause button, a focus loss
+    Resume,   // « Reprendre » on the pause menu, P while paused
+    News,     // the title's « Nouveautés »
+    Settings, // the title's round button (C17 T7)
+    Replay,   // « Rejouer » (pause, end of the game)
+    Menu,     // « Menu » (pause, end of the game): back to the title
 };
 
 // What the game must do after a transition; the app gives it to the rules.

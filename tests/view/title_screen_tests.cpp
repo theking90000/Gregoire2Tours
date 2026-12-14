@@ -106,6 +106,19 @@ TEST_CASE("title screen: « Nouveautés » pressed, a touch elsewhere left to th
     CHECK_FALSE(tap.intent);
 }
 
+TEST_CASE("title screen: the round button at the top left opens the settings") {
+    for (const ui::Screen& screen : {portrait, landscape}) {
+        auto                    title  = shown(screen, 2.0f);
+        const view::TitleLayout layout = title->layout();
+        CHECK(inside(layout.settings, layout.top_bar));
+        CHECK(layout.settings.max.y < layout.logo.min.y);
+        const Vec2 button = layout.settings.center();
+        CHECK(title->feed(touch(screen, EventType::PointerDown, button)).claimed);
+        const view::TitleInput released = title->feed(touch(screen, EventType::PointerUp, button));
+        CHECK(released.intent == view::FlowIntent::Settings);
+    }
+}
+
 TEST_CASE("title screen: thrown off the screen at the departure, then gone; nothing in flight") {
     const auto  rest    = shown(portrait, 2.0f);
     const usize quads   = rest->batch().quads().size();

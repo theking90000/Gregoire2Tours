@@ -80,6 +80,26 @@ TEST_CASE("flow: the news come from the title and go back to it") {
     CHECK(flow.screen() == GameScreen::Title);
 }
 
+TEST_CASE("flow: the settings come from the title's round button and go back to it") {
+    Flow flow;
+    CHECK(flow.feed(FlowIntent::Settings) == FlowOrder::None);
+    CHECK(flow.screen() == GameScreen::Settings);
+    CHECK_FALSE(flow.intent(sim::Command::Action).has_value()); // a tap does not start a game
+    CHECK(flow.feed(FlowIntent::Pause) == FlowOrder::None);     // a focus loss: nothing to pause
+    CHECK(flow.feed(FlowIntent::News) == FlowOrder::None);
+    CHECK(flow.screen() == GameScreen::Settings);
+    CHECK(flow.feed(FlowIntent::Back) == FlowOrder::None); // Escape, « Retour »
+    CHECK(flow.screen() == GameScreen::Title);
+    CHECK(flow.feed(FlowIntent::Settings) == FlowOrder::None);
+    CHECK(flow.feed(FlowIntent::Primary) == FlowOrder::None); // Space, Enter: « Retour »
+    CHECK(flow.screen() == GameScreen::Title);
+    CHECK(flow.previous() == GameScreen::Settings);
+    // Only from the title.
+    Flow flight = flying();
+    CHECK(flight.feed(FlowIntent::Settings) == FlowOrder::None);
+    CHECK(flight.screen() == GameScreen::Flying);
+}
+
 TEST_CASE("flow: in flight, the main button does nothing; a pause stops the game") {
     Flow flow = flying();
     CHECK(flow.feed(FlowIntent::Primary) == FlowOrder::None); // Space, a tap

@@ -11,9 +11,12 @@ FlowOrder Flow::feed(FlowIntent intent) noexcept {
         }
         if (intent == News) {
             go(GameScreen::News);
+        } else if (intent == Settings) {
+            go(GameScreen::Settings);
         }
         return FlowOrder::None;
     case GameScreen::News:
+    case GameScreen::Settings:
         if (intent == Primary || intent == Back) { // « Retour » is its main button
             go(GameScreen::Title);
         }
@@ -76,6 +79,7 @@ FlowOrder Flow::update(f32 dt, const GameStatus& game) noexcept {
         return FlowOrder::None;
     case GameScreen::Title:
     case GameScreen::News:
+    case GameScreen::Settings:
     case GameScreen::Departure:
         // A game started without the screens (`--screenshot`), or the
         // take-off done.
@@ -162,6 +166,7 @@ std::string_view name(GameScreen screen) noexcept {
     switch (screen) {
     case GameScreen::Title: return "title";
     case GameScreen::News: return "news";
+    case GameScreen::Settings: return "settings";
     case GameScreen::Departure: return "departure";
     case GameScreen::Flying: return "flying";
     case GameScreen::Pause: return "pause";

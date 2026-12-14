@@ -544,7 +544,7 @@ function drawSwitch(kit, x, y, t, held, a) {
     kit.batch.box(kx, y + sink + W.inset * s, d, d, {
       top: rgba(W.knob.top, a), bottom: rgba(W.knob.bottom, a), radius: d / 2,
       outline: [S.pause.outline.width * s, rgba(W.knob.outline, a)],
-      shadow: [W.knob.shadow.x * s, W.knob.shadow.y * s, rgba("#000000", W.knob.shadow.opacity * a)],
+      shadow: [W.knob.shadow.offset * s, W.knob.shadow.blur * s, rgba("#000000", W.knob.shadow.opacity * a)],
     });
 }
 

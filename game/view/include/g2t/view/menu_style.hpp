@@ -201,9 +201,9 @@ struct MenuStyle {
         f32 size        = 0.0f;
     };
     struct KnobShadow {
-        f32 x       = 0.0f;
-        f32 y       = 0.0f;
-        f32 opacity = 0.0f;
+        f32 offset  = 0.0f;
+        f32 blur    = 0.0f;
+        f32 opacity = 0.0f; // black
     };
     struct Knob {
         u32        top     = 0;
@@ -339,7 +339,7 @@ inline constexpr MenuStyle kMenuStyle{
             .height = 40.0f,
             .inset = 4.0f,
             .off = {.top = 0x5B6894, .bottom = 0x323D6B, .border = 0xC9D3F0},
-            .knob = {.top = 0xFFFFFF, .bottom = 0xE6ECF8, .outline = 0x24124F, .shadow = {.x = 1.5f, .y = 3.0f, .opacity = 0.25f}},
+            .knob = {.top = 0xFFFFFF, .bottom = 0xE6ECF8, .outline = 0x24124F, .shadow = {.offset = 1.5f, .blur = 3.0f, .opacity = 0.25f}},
             .slide = {.duration = 0.16f, .ease = anim::Ease::CubicOut},
         },
     },

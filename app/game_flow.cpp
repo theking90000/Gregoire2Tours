@@ -22,7 +22,7 @@ bool GameFlow::route(const input::Event& event, Seconds time, Interface* interfa
         if (touch.claimed) {
             // A button of the interface: always heard, even when the
             // screens do nothing with it.
-            if (touch.intent || touch.command) {
+            if (touch.intent || touch.command || touch.flipped) {
                 ++presses_;
             }
             if (touch.intent) {
@@ -105,7 +105,8 @@ void GameFlow::obey(view::FlowOrder order, Seconds time, rules::Game& game) noex
 
 view::CameraShot GameFlow::shot(const rules::Game& game) const noexcept {
     const view::GameScreen screen = flow_.screen();
-    if (screen == view::GameScreen::Title || screen == view::GameScreen::News) {
+    if (screen == view::GameScreen::Title || screen == view::GameScreen::News ||
+        screen == view::GameScreen::Settings) {
         return view::CameraShot::Title;
     }
     const rules::Phase phase = game.state().phase;

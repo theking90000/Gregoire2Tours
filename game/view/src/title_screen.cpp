@@ -11,8 +11,9 @@
 namespace g2t::view {
 namespace {
 
-constexpr const MenuStyle& kStyle = kMenuStyle;
-constexpr ui::ButtonId     kNews  = 0;
+constexpr const MenuStyle& kStyle    = kMenuStyle;
+constexpr ui::ButtonId     kNews     = 0;
+constexpr ui::ButtonId     kSettings = 1;
 // The changelog: a list (C13 T5).
 constexpr SquareButton kNewsButton{
     .face  = kStyle.button.colors.violet,
@@ -42,10 +43,13 @@ TitleInput TitleScreen::feed(const input::Event& event) noexcept {
             tapping_.reset();
         }
     }
-    return {
-        .claimed = result.claimed,
-        .intent  = result.pressed == kNews ? std::optional(FlowIntent::News) : std::nullopt,
-    };
+    std::optional<FlowIntent> intent;
+    if (result.pressed == kNews) {
+        intent = FlowIntent::News;
+    } else if (result.pressed == kSettings) {
+        intent = FlowIntent::Settings;
+    }
+    return {.claimed = result.claimed, .intent = intent};
 }
 
 void TitleScreen::update(GameScreen screen, GameScreen previous, f32 dt) noexcept {
@@ -83,7 +87,8 @@ std::optional<TitleScreen::Looks> TitleScreen::looks(f32 scale) const noexcept {
                              {.side = 1.0f, .slide = tuning_.row_throw * scale, .fade = false}),
         };
     case GameScreen::News:
-        // Leaving for the news (NewsScreen).
+    case GameScreen::Settings:
+        // Leaving for the news (NewsScreen) or the settings (SettingsScreen).
         if (t >= kStyle.transition.leave.duration) {
             return std::nullopt;
         }
@@ -128,6 +133,9 @@ TitleLayout TitleScreen::layout_on(const ui::Screen& screen) const noexcept {
         .min = {area.min.x + margin, area.min.y + margin},
         .max = {area.max.x - margin, area.min.y + margin + (kStyle.top_bar.height * scale)},
     };
+    const f32 round = kStyle.top_bar.height * scale;
+    layout.settings = {.min = layout.top_bar.min, .max = layout.top_bar.min + Vec2{round, round}};
+    layout.settings_touch = inflated(layout.settings, tuning_.touch_slop * scale);
 
     // From the bottom: the row, its labels hanging under it, then « Touchez
     // pour jouer ».
@@ -181,8 +189,10 @@ void TitleScreen::build(const ui::Screen& screen) noexcept {
     draw_logo(look->logo.dy, look->logo.alpha);
     draw_tap(look->tap);
     draw_news(look->row);
+    draw_settings(look->logo); // it comes and goes with the logo, from above
     if (clock_.screen == GameScreen::Title) {
         buttons_.add(kNews, screen.normalized(layout_.news_touch));
+        buttons_.add(kSettings, screen.normalized(layout_.settings_touch));
     }
 }
 
@@ -272,6 +282,29 @@ void TitleScreen::draw_news(const Presence& look) noexcept {
     const bool held = clock_.screen == GameScreen::Title && buttons_.held(kNews);
     square_button(batch_, font_, moved(layout_.news, look.dy), kNewsButton, held, look.alpha,
                   layout_.scale);
+}
+
+void TitleScreen::draw_settings(const Presence& look) noexcept {
+    if (look.alpha <= 0.0f) {
+        return;
+    }
+    // A round blue button, a white gear (the mock-up's top bar).
+    const f32  scale = layout_.scale;
+    const bool held  = clock_.screen == GameScreen::Title && buttons_.held(kSettings);
+    const Rect face =
+        moved(layout_.settings, look.dy + button_sink(held, kStyle.button.held.sink, scale));
+    const f32 round = face.size().x * 0.5f;
+    batch_.box(face, ui::faded(button(menu_face(kStyle.button.colors.blue), round, held, scale),
+                               look.alpha));
+    const f32 icon = kStyle.top_bar.icon * scale;
+    batch_.icon(ui::Icon::Gear, face.center(), {icon, icon},
+                ui::faded(
+                    ui::IconStyle{
+                        .top     = ui::rgba(0xFFFFFF),
+                        .bottom  = ui::rgba(0xFFFFFF),
+                        .outline = outline(kUiStyle.pause.outline, scale),
+                    },
+                    look.alpha));
 }
 
 } // namespace g2t::view

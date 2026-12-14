@@ -88,9 +88,11 @@ SoundScene sound_scene(const view::Flow& flow, const rules::Game& game, u32 pres
 }
 
 GameSound::GameSound(audio::Mixer& mixer, const GameSoundSettings& settings) noexcept
-    : mixer_{&mixer}, settings_{settings}, random_{settings.seed} {
-    // Silent until the music arrives: it then fades in (start_music).
+    : mixer_{&mixer}, settings_{settings}, random_{settings.seed}, music_on_{settings.music_on},
+      effects_on_{settings.effects_on} {
+    // Silent until the music arrives: it then fades in (start_music), if on.
     mixer_->set_bus_gain(audio::Bus::Music, 0.0f, 0.0);
+    mixer_->set_bus_gain(audio::Bus::Effects, effects_on_ ? 1.0f : 0.0f, 0.0);
 }
 
 void GameSound::attach(const audio::SoundCatalog& catalog) noexcept {
@@ -132,12 +134,19 @@ void GameSound::attach(const audio::SoundCatalog& catalog) noexcept {
     attached_ = true;
 }
 
+void GameSound::set_music_on(bool on) noexcept {
+    if (on != music_on_) {
+        music_on_      = on;
+        music_flipped_ = true; // the bus moves at the next update, over switch_fade
+    }
+}
+
 void GameSound::set_effects_on(bool on) noexcept {
     if (on == effects_on_) {
         return;
     }
     effects_on_ = on;
-    mixer_->set_bus_gain(audio::Bus::Effects, on ? 1.0f : 0.0f, settings_.effects_fade);
+    mixer_->set_bus_gain(audio::Bus::Effects, on ? 1.0f : 0.0f, settings_.switch_fade);
 }
 
 // --- Effects -------------------------------------------------------------------------
@@ -371,6 +380,10 @@ void GameSound::update_music(const SoundScene& scene) noexcept {
     Seconds ramp = target < now ? settings_.music_down : settings_.music_up;
     if (now == 0.0f && mixer_->music_frame() == 0) {
         ramp = kMusicArrival;
+    }
+    if (music_flipped_) {
+        ramp           = settings_.switch_fade; // the switch: at once
+        music_flipped_ = false;
     }
     mixer_->set_bus_gain(audio::Bus::Music, target, ramp);
 }
