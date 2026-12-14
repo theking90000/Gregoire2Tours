@@ -41,17 +41,32 @@ public:
     // started from the title, the race camera otherwise (« Rejouer » goes
     // straight to it, decision 17).
     [[nodiscard]] view::CameraShot shot(const rules::Game& game) const noexcept;
+    // The menu actions the player made since the last call (a screen's
+    // button, the HUD's pause button, a screen's key, a tap that starts
+    // the game), then 0: each is heard as a click (C17). A focus loss's
+    // pause is none.
+    [[nodiscard]] u32 take_presses() noexcept {
+        const u32 presses = presses_;
+        presses_          = 0;
+        return presses;
+    }
     // For the debug tools, which cancel a gesture (C19).
     [[nodiscard]] sim::Controls& controls() noexcept { return controls_; }
 
 private:
-    void steer(sim::Command command, Seconds time, rules::Game& game) noexcept;
+    // `pressed`: the player's own action, heard as a click when the
+    // screens take it.
+    void steer(sim::Command command, Seconds time, rules::Game& game, bool pressed) noexcept;
     void obey(view::FlowOrder order, Seconds time, rules::Game& game) noexcept;
+    // An intent of the player's: obeyed, and counted as a press when the
+    // screens took it (an order, or another screen).
+    void press(view::FlowIntent intent, Seconds time, rules::Game& game) noexcept;
 
     view::Flow       flow_;
     sim::Controls    controls_;
     view::GameScreen logged_     = view::GameScreen::Title;
     bool             from_title_ = false; // this game was started from the title
+    u32              presses_    = 0;
 };
 
 // What the screens see of the game.

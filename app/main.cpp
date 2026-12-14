@@ -38,6 +38,7 @@
 #include <g2t/world/world.hpp>
 
 #include "game_flow.hpp"
+#include "game_sound.hpp"
 #include "interface.hpp"
 
 #include <algorithm>
@@ -85,6 +86,12 @@ struct Options {
     bool invincible = false;
     // No sound at all (C17): the audio output is not even opened.
     bool mute = false;
+    // The plane's engine (C17 T4): its level, × its planned volume,
+    // `--engine=0` for none (app::GameSoundSettings::engine).
+    f32 engine = app::GameSoundSettings{}.engine;
+    // The audio device's buffer in frames (C17 decision 18), to try another
+    // latency: `--audio-buffer=2048`; 0 for the default.
+    u32 audio_buffer = 0;
     // The first game's world (C07, decision 11): the same seed, the same
     // world. Without it, a random one, logged to play it again.
     std::optional<u64> seed;
@@ -410,6 +417,32 @@ bool parse_ambiance_option(std::string_view argument, Options& options) noexcept
     return true;
 }
 
+// --engine= and --audio-buffer= (C17). False when `argument` is neither.
+bool parse_sound_option(std::string_view argument, Options& options) noexcept {
+    constexpr std::string_view kEngine = "--engine=";
+    constexpr std::string_view kBuffer = "--audio-buffer=";
+    constexpr u32              kPacket = audio::OutputConfig{}.packet_frames;
+    if (argument.starts_with(kEngine)) {
+        if (const auto level = parse_number(argument, kEngine, 0.0f, 2.0f)) {
+            options.engine = *level;
+        } else {
+            log::warning("options: ignored {} (the engine's level, 0 to 2; 0: none)", argument);
+        }
+        return true;
+    }
+    if (argument.starts_with(kBuffer)) {
+        const auto frames = parse_number(argument, kBuffer, kPacket, 16u * 1024u);
+        if (frames && *frames % kPacket == 0) {
+            options.audio_buffer = *frames;
+        } else {
+            log::warning("options: ignored {} (frames, a multiple of {}: 512, 1024, 2048…)",
+                         argument, kPacket);
+        }
+        return true;
+    }
+    return false;
+}
+
 [[nodiscard]] Options parse_options(std::span<char* const> arguments) {
     constexpr std::string_view kStartKm   = "--start-km=";
     constexpr std::string_view kSeed      = "--seed=";
@@ -434,9 +467,9 @@ bool parse_ambiance_option(std::string_view argument, Options& options) noexcept
                    parse_shadows_option(argument, options) ||
                    parse_curve_option(argument, options) || parse_bump_option(argument, options) ||
                    parse_crash_option(argument, options) || parse_moves_option(argument, options) ||
-                   parse_bonus_option(argument, options)) {
+                   parse_bonus_option(argument, options) || parse_sound_option(argument, options)) {
             // --draw=, --screenshot=, --after=, --window=, --ambiance=, --shadows=, --curve=,
-            // --bump-at=, --crash-at=, --moves=, --bonus=
+            // --bump-at=, --crash-at=, --moves=, --bonus=, --engine=, --audio-buffer=
         } else if (argument.starts_with(kSegment)) {
             options.segment = argument.substr(kSegment.size());
         } else if (argument.starts_with(kSeed)) {
@@ -630,10 +663,13 @@ public:
                 scheduled_crash(game);
                 scheduled_moves(game);
                 game.step(clock_.step());
+                if (sound_) {
+                    sound_->step(game); // every step's events, not only the last's
+                }
             }
         }
 
-        pump_audio(frame_time);
+        play_sound(interval);
         draw(interval, now);
     }
 
@@ -1369,29 +1405,44 @@ private:
     // Startup loading: progress on the browser's loading screen (logged
     // natively by the library), which closes once the essentials are in.
     // The other models then stream in the background (logged as they come).
-    // Sound (C17 T2): the output, the mixer and the sounds. Without a sound
-    // card (or with --mute) the mixer still exists, silent, and nothing is
-    // loaded; the game never waits for its sounds. Nothing plays yet: the
-    // effects come with C17 T4, the music with T5.
+    // Sound (C17): the output, the mixer, the sounds and their link to the
+    // game. Without a sound card (or with --mute) the mixer still exists,
+    // silent, and nothing is loaded: app::GameSound then does nothing. The
+    // game never waits for its sounds.
     void start_audio() {
         if (options_.mute) {
             log::info("sound: off (--mute)");
-        } else if (audio_output_.open()) {
+        } else if (audio_output_.open({.buffer_frames = options_.audio_buffer})) {
             audio::Mixer& mixer =
                 mixer_.emplace(audio::MixerConfig{.output_rate = audio_output_.sample_rate()});
             sounds_.emplace(files_, mixer);
+            sound_.emplace(mixer, app::GameSoundSettings{.engine = options_.engine});
+            if (options_.engine <= 0.0f) {
+                log::info("sound: no engine (--engine=0)");
+            }
             return;
         }
         mixer_.emplace();
     }
 
-    void pump_audio(Seconds frame_time) {
-        if (sounds_) {
-            sounds_->update();
+    // Once a frame, after the steps: the sounds that arrived, what the
+    // screens and the game sound like now, then the frames the device needs
+    // (`interval`: the time since the previous frame, measured).
+    void play_sound(Seconds interval) {
+        const u32 presses = flow_.take_presses();
+        if (!sounds_ || !sound_ || !mixer_) {
+            return;
         }
-        if (mixer_) {
-            audio_output_.pump(*mixer_, frame_time);
+        sounds_->update();
+        if (!sound_->attached()) {
+            if (const audio::SoundCatalog* catalog = sounds_->catalog()) {
+                sound_->attach(*catalog);
+            }
         }
+        if (game_) {
+            sound_->update(app::sound_scene(flow_.flow(), *game_, presses));
+        }
+        audio_output_.pump(*mixer_, interval);
     }
 
     void load_assets(Seconds now) {
@@ -1466,10 +1517,11 @@ private:
     assets::Library         library_{files_};
     platform::LoadingScreen loading_screen_;
     // Sound (C17): the bank hands its clips to the mixer, the output pulls
-    // the mixer's frames.
+    // the mixer's frames, the game's sound gives the mixer its orders.
     audio::Output                   audio_output_;
     std::optional<audio::Mixer>     mixer_;
     std::optional<audio::SoundBank> sounds_;
+    std::optional<app::GameSound>   sound_;
     bool                            catalog_logged_ = false;
 
     std::optional<Graphics> graphics_;

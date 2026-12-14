@@ -126,11 +126,28 @@ Choix faits pendant T2 (2026-12-14), **validés par l'utilisateur** le 2026-12-1
     jeu, et joue du silence si elle est vide. La spécification (« aucune attente dans
     le callback ») est tenue ; l'horloge musicale compte les trames mélangées, elle est
     donc exacte (une image très en retard retarde la musique, ne la décale jamais).
-    **Latence** : la file est remplie d'une lecture du périphérique plus 2,5 images
-    (au moins 25 ms) ; tampon du périphérique 1 024 trames en natif, 2 048 sur le web
-    (ScriptProcessorNode de sokol, sur le fil de la page : plus petit, il craque sur
-    téléphone). Soit ≈ 60 ms en natif et ≈ 110 ms sur le web à 60 i/s ; réglable dans
-    `OutputConfig` si l'écoute (pause après T6) le demande.
+    **Latence** (revue en T4, 2026-12-14, demande de l'utilisateur ; ancienne règle :
+    un tampon de 1 024 trames en natif, 2 048 sur le web, plus 2,5 images, soit 65 ms
+    et 88 ms de file à 60 i/s) : la file est remplie d'**une lecture du périphérique
+    plus max(15 ms, 1,5 image)**, en paquets entiers de 128 trames
+    (`audio::QueueFill`) ; tampon du périphérique **512 trames en natif** (11,6 ms),
+    **1 024 sur le web** (23 ms). File à 60 i/s : **37,7 ms en natif**, **49 ms sur le
+    web** ; à 120 i/s : 29 ms et 41 ms. S'y ajoute le tampon du périphérique en
+    cours de lecture (un à deux tampons : 12 à 23 ms en natif, 23 à 46 ms sur le web,
+    contre 23-46 et 46-93 ms avant). **Image lente** : la durée d'image suivie est la
+    plus longue des derniers instants (elle monte d'un coup, redescend en 1 s) ; l'app
+    donne l'intervalle **mesuré** depuis l'image précédente, pas la durée lissée de
+    sokol_app, qui efface les à-coups. Vérifié par simulation (périphérique qui lit
+    un tampon entier à intervalles réguliers, jeu qui pompe à chaque image :
+    `tests/audio/output_tests.cpp`) : aucun trou à 30, 60 et 120 i/s avec ±20 % de
+    gigue, ni pour une image deux fois plus longue que les autres ; trois fois plus
+    longue, un trou d'un tampon (11,6 ms en natif) est possible, comme avant au-delà
+    de 3,5 images. Réglages dans `OutputConfig` (`buffer_frames`, `min_lead`,
+    `frame_leads`, `lead_release`) ; pour comparer sans recompiler :
+    `--audio-buffer=1024` / `?audio_buffer=2048`. **À confirmer à l'écoute** sur
+    téléphone : le ScriptProcessorNode de sokol tourne sur le fil de la page, un
+    tampon de 1 024 peut craquer sur un téléphone lent (alors `?audio_buffer=2048`,
+    et le garder par défaut sur le web).
 19. **44,1 kHz demandés partout** ; sokol les demande au navigateur
     (`AudioContext({sampleRate: 44100})`, accepté par les navigateurs actuels, qui
     rééchantillonnent eux-mêmes). Si la sortie impose une autre fréquence, le mélangeur
@@ -173,6 +190,40 @@ Choix faits pendant T3 (2026-12-14), **validés par l'utilisateur** le 2026-12-1
     quand la postcombustion les fait reculer). Un saut ou un plongeon demandé deux fois
     produit un second `Duck` (plongeon prolongé, ou piqué en l'air) ; un bonus donné au
     départ (`--bonus=`) produit aussi `PowerUp`.
+
+Choix faits pendant T4 (2026-12-14), **à confirmer par l'utilisateur** à l'écoute (pause
+après T6) :
+
+27. **Moteur de l'avion gardé, très bas** (décision 17) : 0,3 × son volume prévu (0,35),
+    soit ≈ 0,1 (-20 dB), bien sous les effets (0,45 à 0,9) et la musique (0,5) ; on ne
+    l'entend qu'en vol (et pendant le décollage, où il monte de 0 à son niveau et de la
+    hauteur 0,75 à 1) ; sa hauteur suit la vitesse : 1 à la vitesse de départ
+    (150 m/s), 1,3 à la vitesse maximale (275 m/s), plus bas après un heurt qui
+    ralentit. Coupé en 0,25 s en pause et dans les menus, en 0,08 s au crash.
+    **Pour le couper** : `just dev --engine=0` / `?engine=0` (aucune voix n'est
+    prise) ; `--engine=0.15` pour l'essayer plus bas, `0.6` plus fort ; pour de bon :
+    `GameSoundSettings::engine` dans `app/game_sound.hpp` (0 = abandonné ; le fichier
+    `loop-engine.ogg` reste).
+28. **Effets** : chaque événement de chaque pas joue son son (plusieurs pas par image :
+    tous), au volume prévu du catalogue ; hauteur au hasard à ±3 % (aléa à graine, sans
+    allocation), sauf les pièces (leur note dans la file : `coinSteps`, rang plafonné
+    au haut de la gamme, décision 25) et les sons des menus (clic, compte à rebours :
+    toujours pareils). La postcombustion joue le son du bonus pris **et** son
+    grondement (même pas). Le crash joue l'explosion pour les deux fins (choc ou
+    capture par les jets). Panoramique : 0,6 par couloir d'écart entre l'événement et
+    l'avion, borné (en pratique les pièces prises par l'aimant). Priorités pour le
+    vol de voix : moteur, puis crash et menus, puis heurts, bonus et jets, puis gestes,
+    puis pièces.
+29. **Clic des menus** : un bouton de l'interface (des écrans ou le bouton pause du HUD)
+    clique toujours ; une touche des écrans (Espace, Entrée, Échap, P) ou un toucher
+    qui démarre la partie clique quand l'écran le prend ; une perte de focus (pause
+    automatique) ne clique pas. Deux clics au plus par image. Compte à rebours :
+    `sfx.count` pour 3, 2, 1 et `sfx.go`, calés sur ce que dessine le menu pause
+    (après le départ du menu, un pas de `kMenuStyle.countdown.step`).
+30. **Le lien jeu → son est dans l'app** (`app::GameSound`, règle d'AGENT.md : ni les
+    règles ni la vue n'incluent `audio`) ; pour le tester sans carte son, tout `app/`
+    sauf `main.cpp` devient une bibliothèque (`g2t_app`) que les tests lient
+    (`tests/app/`).
 
 ## Interfaces
 
@@ -294,8 +345,9 @@ parties : **chargement** (catalogue, décodage), **mélange** (temps réel), **s
   `Loading`, `Ready`, `Failed`), `essentials_settled()`, `settled()`. Un son en échec est
   journalisé et reste muet.
 - **App** (`app/main.cpp`) : `start_audio()` à l'init (sortie, mélangeur, banque ; option
-  `--mute`, `?mute` sur le web), `pump_audio(frame_time)` à chaque image après la
-  simulation. Aucun son n'est encore joué (T4, T5).
+  `--mute`, `?mute` sur le web, `--engine=`, `--audio-buffer=`), `play_sound(interval)`
+  à chaque image après la simulation (banque, `GameSound::update`, pompe) ;
+  `GameSound::step` après chaque pas (T4).
 - **Coût mesuré** (pire cas du jeu : 3 musiques stéréo audibles + 24 effets transposés,
   chemin interpolé) : **≈ 9 ms par seconde de son à 44,1 kHz et 6 ms à 48 kHz** en
   `-O2` sur Mac M (≈ 1 % d'un cœur ; estimé 3 à 5 % sur téléphone) ; 12 à 14 ms dans le
@@ -341,6 +393,43 @@ parties : **chargement** (catalogue, décodage), **mélange** (temps réel), **s
   à la file suivante) ; bonus pris, donné et fini ; bouclier cassé sans heurt ;
   postcombustion ; partie longue sans allocation ni événement perdu.
 
+### Son du jeu (T4)
+
+- **`app::GameSound`** (`app/game_sound.hpp`) : le seul endroit qui sait quel son va
+  avec quoi. `GameSound(mixer, GameSoundSettings)`, `attach(catalog)` une fois le
+  catalogue lu (sons trouvés par identifiant ; un son absent ou en échec reste muet),
+  `step(game)` **après chaque** `game.step()` (événements du pas), `update(SoundScene)`
+  une fois par image avant `Output::pump` (clics, compte à rebours, moteur),
+  `set_effects_on(bool)` (interrupteur de T7 : le bus Effets en 0,3 s). Sans catalogue
+  (`--mute`, pas de carte son, fichier absent) tout est sans effet. Aucune allocation
+  après `attach` (test).
+- **`app::SoundScene`** : écran, écran précédent, temps sur l'écran (`view::Flow`),
+  phase, jets présents, vitesse, avancement du décollage, actions du joueur de
+  l'image ; `app::sound_scene(flow, game, presses)` la lit.
+- **`GameSoundSettings`** : `engine` (0,3 ; 0 = pas de moteur), `engine_top` (1,3),
+  `engine_idle` (0,75), vitesses de départ et maximale (celles de
+  `sim::FlightSettings`), `pitch_spread` (0,03), `pan_width` (0,6), `effects_fade`,
+  `seed`.
+- Aides pures : `coin_pitch(steps, rank)` (2^(demi-tons/12), plafonné au haut de la
+  gamme), `event_pan(x, plane_x, width)` (+x à gauche, comme le pan -1).
+- **`app::GameFlow::take_presses()`** : actions du joueur dans les menus depuis le
+  dernier appel (décision 29).
+- **Sortie** : `audio::QueueFill` (`output.hpp`) calcule le remplissage de la file
+  (décision 18) : `frames_to_add(queued, free, frame_time)`, `target()`,
+  `target_at(frame_time)`, `held_frame_time()`. `Output::pump` reçoit l'intervalle
+  mesuré entre deux images. `Output::buffer_frames()`.
+- **Options** : `--engine=<0 à 2>` / `?engine=`, `--audio-buffer=<trames, multiple de
+  128>` / `?audio_buffer=` ; `--mute` / `?mute` vérifié (ni sortie, ni banque, ni
+  `GameSound` : le jeu tourne muet, comme sans carte son).
+- **Tests** (`tests/app/game_sound_tests.cpp`, `tests/audio/output_tests.cpp`) :
+  hauteur des pièces, panoramique, sans catalogue, clics (deux au plus), compte à
+  rebours 3-2-1-Go une fois chacun et seulement après la pause, moteur (une voix,
+  jamais relancée ; aucune avec `engine = 0`), effets des pas d'une vraie partie
+  (couloir, saut, heurt contre le mur + arrivée des jets), interrupteur des effets,
+  zéro allocation ; actions comptées par `GameFlow` (pas la perte de focus) ;
+  remplissage de la file (cibles à 60 et 120 i/s, aucun trou avec gigue, image lente,
+  tenue puis retour).
+
 ## Tâches
 
 Découpage des sous-agents : un pour T1 (fabrication des sons), un pour T2 et T3 (moteur
@@ -361,7 +450,7 @@ et événements), un pour T4 à T7 (branchement, musique, réglages), un neuf po
 - [x] T3 — **Événements de jeu** : liste fixe remplie par la simulation à chaque pas ;
   tests sur des parties scriptées (chaque événement apparaît une fois, au bon pas).
   *(critère : tests ; `just check world`)*
-- [ ] T4 — **Effets dans le jeu** : branchement des événements aux sons, moteur continu
+- [x] T4 — **Effets dans le jeu** : branchement des événements aux sons, moteur continu
   qui suit la vitesse, boutons et compte à rebours ; option de lancement `--mute`.
   *(critère : tests ; native-debug sans warning ; `just check web`)*
 - [ ] T5 — **Musique** : menu, course et couche de poursuite selon la spécification

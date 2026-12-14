@@ -58,7 +58,9 @@ const forceWebGL2 = params.has("webgl2");
 // game, without hitting anything, to see the explosion (C18); `?bonus=magnet`
 // (afterburner, double, super-jump, shield; several: `?bonus=magnet,shield`) starts each
 // game with that power-up (C25); `?mute` runs the game without any sound
-// (C17).
+// (C17); `?engine=0` without the plane's engine (or `?engine=0.5`, its
+// level), `?audio_buffer=2048` with another audio buffer (frames: the
+// latency, C17 decision 18).
 const gameArguments: string[] = [];
 const startKm = params.get("start_km");
 if (startKm !== null) {
@@ -77,6 +79,14 @@ if (params.has("invincible")) {
 }
 if (flag("mute")) {
   gameArguments.push("--mute");
+}
+const engine = params.get("engine");
+if (engine !== null && engine !== "") {
+  gameArguments.push(`--engine=${engine}`);
+}
+const audioBuffer = params.get("audio_buffer");
+if (audioBuffer !== null && audioBuffer !== "") {
+  gameArguments.push(`--audio-buffer=${audioBuffer}`);
 }
 // A debug tool is on with `?name` or `?name=1`, off with `?name=0`.
 function flag(name: string): boolean {

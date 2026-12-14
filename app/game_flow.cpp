@@ -20,10 +20,15 @@ bool GameFlow::route(const input::Event& event, Seconds time, Interface* interfa
     if (interface != nullptr) {
         const InterfaceInput touch = interface->feed(event);
         if (touch.claimed) {
+            // A button of the interface: always heard, even when the
+            // screens do nothing with it.
+            if (touch.intent || touch.command) {
+                ++presses_;
+            }
             if (touch.intent) {
                 obey(flow_.feed(*touch.intent), time, game);
             } else if (touch.command) {
-                steer(*touch.command, time, game);
+                steer(*touch.command, time, game, false);
             }
             return touch.intent.has_value() || touch.command.has_value();
         }
@@ -31,7 +36,7 @@ bool GameFlow::route(const input::Event& event, Seconds time, Interface* interfa
     if (event.type == input::EventType::KeyDown) {
         if (const std::optional<view::FlowIntent> intent = flow_.key(event.key)) {
             if (!event.repeat) {
-                obey(flow_.feed(*intent), time, game);
+                press(*intent, time, game);
             }
             return !event.repeat;
         }
@@ -40,7 +45,7 @@ bool GameFlow::route(const input::Event& event, Seconds time, Interface* interfa
     // any touch, as C12's simple pause did.
     const std::optional<sim::Command> command = controls_.feed(event, false);
     if (command) {
-        steer(*command, time, game);
+        steer(*command, time, game, event.type != input::EventType::FocusLost);
     }
     return command.has_value();
 }
@@ -51,12 +56,25 @@ void GameFlow::update(f32 dt, Seconds time, rules::Game& game) noexcept {
 
 // A command of the controls or the HUD: a move goes to the game while it
 // is under way, the others are the screens' (a tap, a pause).
-void GameFlow::steer(sim::Command command, Seconds time, rules::Game& game) noexcept {
+void GameFlow::steer(sim::Command command, Seconds time, rules::Game& game, bool pressed) noexcept {
     if (const std::optional<view::FlowIntent> intent = flow_.intent(command)) {
-        obey(flow_.feed(*intent), time, game);
+        if (pressed) {
+            press(*intent, time, game);
+        } else {
+            obey(flow_.feed(*intent), time, game);
+        }
     } else if (flow_.moves() && command != sim::Command::Action) {
         push(game, command, time);
     }
+}
+
+void GameFlow::press(view::FlowIntent intent, Seconds time, rules::Game& game) noexcept {
+    const view::GameScreen before = flow_.screen();
+    const view::FlowOrder  order  = flow_.feed(intent);
+    if (order != view::FlowOrder::None || flow_.screen() != before) {
+        ++presses_;
+    }
+    obey(order, time, game);
 }
 
 void GameFlow::obey(view::FlowOrder order, Seconds time, rules::Game& game) noexcept {
