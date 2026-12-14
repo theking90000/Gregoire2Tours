@@ -98,13 +98,13 @@ void GameSound::attach(const audio::SoundCatalog& catalog) noexcept {
         return;
     }
     constexpr std::array<AssetId, kCueCount> kIds{
-        asset_id("sfx.lane"),        asset_id("sfx.jump"),         asset_id("sfx.duck"),
-        asset_id("sfx.coin"),        asset_id("sfx.bump"),         asset_id("sfx.crash"),
-        asset_id("sfx.powerup"),     asset_id("sfx.powerup-end"),  asset_id("sfx.shield-break"),
-        asset_id("sfx.afterburner"), asset_id("sfx.jets-arrive"),  asset_id("sfx.jets-leave"),
-        asset_id("sfx.button"),      asset_id("sfx.count"),        asset_id("sfx.go"),
-        asset_id("loop.engine"),     asset_id("loop.afterburner"), asset_id("music.menu"),
-        asset_id("music.race"),      asset_id("music.jet-chase"),
+        asset_id("sfx.lane"),         asset_id("sfx.jump"),        asset_id("sfx.super-jump"),
+        asset_id("sfx.duck"),         asset_id("sfx.coin"),        asset_id("sfx.bump"),
+        asset_id("sfx.crash"),        asset_id("sfx.powerup"),     asset_id("sfx.powerup-end"),
+        asset_id("sfx.shield-break"), asset_id("sfx.afterburner"), asset_id("sfx.jets-arrive"),
+        asset_id("sfx.jets-leave"),   asset_id("sfx.button"),      asset_id("sfx.count"),
+        asset_id("sfx.go"),           asset_id("loop.engine"),     asset_id("loop.afterburner"),
+        asset_id("music.menu"),       asset_id("music.race"),      asset_id("music.jet-chase"),
     };
     usize missing = 0;
     for (usize i = 0; i < kCueCount; ++i) {
@@ -189,7 +189,10 @@ void GameSound::play_event(const rules::Event& event, f32 plane_x) noexcept {
     const f32 pan = event_pan(event.x, plane_x, settings_.pan_width);
     switch (event.kind) {
     case rules::EventKind::Lane: play(Cue::Lane, varied(), pan); return;
-    case rules::EventKind::Jump: play(Cue::Jump, varied(), pan); return;
+    case rules::EventKind::Jump:
+        // The super-jump's own sound, the plain one if it failed to load.
+        play(event.boosted && loaded(Cue::SuperJump) ? Cue::SuperJump : Cue::Jump, varied(), pan);
+        return;
     case rules::EventKind::Duck: play(Cue::Duck, varied(), pan); return;
     case rules::EventKind::Coin:
         play(Cue::Coin, coin_pitch({coin_steps_.data(), coin_step_count_}, event.rank), pan);

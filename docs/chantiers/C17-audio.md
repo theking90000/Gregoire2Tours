@@ -463,9 +463,10 @@ parties : **chargement** (catalogue, décodage), **mélange** (temps réel), **s
   comme `sim::Flight::x` : la pièce pour une pièce, l'avion sinon ; pour le pan,
   décision 5), `lane` (couloir d'arrivée d'un `Lane`, 0 gauche à 2 droite), `rank`
   (rang d'une pièce dans sa file, 0 pour la première), `attracted` (pièce prise par
-  l'aimant seulement), `power_up` (`PowerUp` / `PowerUpEnd`), `ending`
+  l'aimant seulement), `boosted` (`Jump` d'un super saut, décision 38), `power_up`
+  (`PowerUp` / `PowerUpEnd`), `ending`
   (`rules::Ending::Crash` ou `Bumps` pour un `Crash`).
-- **`rules::EventKind`** : `Lane`, `Jump` (super-saut compris), `Duck`, `Coin` (sol et
+- **`rules::EventKind`** : `Lane`, `Jump` (super-saut compris, `boosted`), `Duck`, `Coin` (sol et
   ciel de la postcombustion), `Bump` (jamais un heurt fusionné ni un choc pris par le
   bouclier), `Crash` (front ou second heurt : une seule fois par partie),
   `PowerUp` (pris, ou donné au départ), `PowerUpEnd` (temps écoulé ; pas le bouclier
@@ -518,6 +519,7 @@ parties : **chargement** (catalogue, décodage), **mélange** (temps réel), **s
   rebours 3-2-1-Go une fois chacun et seulement après la pause, moteur (une voix,
   jamais relancée ; aucune avec `engine = 0`), effets des pas d'une vraie partie
   (couloir, saut, heurt contre le mur + arrivée des jets), interrupteur des effets,
+  super saut (son à part, le saut normal sinon, ou si son fichier manque),
   boucle de postcombustion (une voix tout le vol, coupée en pause puis reprise, au
   crash, aux menus, interrupteur coupé ; une vraie postcombustion de l'allumage à
   l'atterrissage), zéro allocation ; actions comptées par `GameFlow` (pas la perte de focus) ;
@@ -756,3 +758,13 @@ et événements), un pour T4 à T7 (branchement, musique, réglages), un neuf po
 - 2026-12-14 — **Pièces**. Après écoute de la référence, la montée se fait dans
   chaque prise. Volume ramené de 0,5 à 0,42 pour adoucir les aigus. Deux générations
   ciblées identiques. Reste à juger le niveau à l'écoute en jeu.
+- 2026-12-14 — **Postcombustion et super saut** (sous-agent, avant T7 ; demande de
+  l'utilisateur). Deux sons faits dans `tools/audio` : `loop.afterburner` (boucle de
+  3 s, réacteur dorsal, décision 39) et `sfx.super-jump` (ressort qui rebondit,
+  décision 38), dans le catalogue et la page « Sons » de la galerie (curseur de hauteur
+  pour les boucles synthétisées) ; 21 sons, 913,7 Ko. En jeu : la boucle suit
+  `sim::Flight::soar` de l'allumage à l'atterrissage (coupée en pause, au crash, aux
+  menus) ; `rules::Event::boosted` choisit le son du saut. Vérifié : `just test`,
+  `just lint-changed`, `just sounds` deux fois (mêmes octets), `just check web`.
+  **Non vérifié** : l'écoute. Pour l'essayer vite : `just dev --bonus=afterburner` ou
+  `--bonus=super-jump` (`?bonus=` sur le web), chaque partie part avec le bonus.

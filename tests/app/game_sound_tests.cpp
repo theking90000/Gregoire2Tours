@@ -745,3 +745,29 @@ TEST_CASE("game sound: a real afterburner plays its loop for as long as it flies
     CHECK(heard);
     CHECK(landed);
 }
+
+TEST_CASE("game sound: a super-jump plays its own sound, a plain jump the usual one") {
+    // A mixer with every sound but one of the two jumps: a voice tells
+    // which one the jump asked for.
+    const auto jumps = [](world::PowerUps bonus, std::string_view without) {
+        audio::Mixer mixer;
+        GameSound    sound{mixer};
+        load(mixer, true, without);
+        sound.attach(catalog());
+        Course course{bonus};
+        course.push(sim::Command::Action);
+        for (int i = 0; i < 30; ++i) {
+            course.game().step(kStep);
+        }
+        course.push(sim::Command::Up);
+        course.game().step(kStep);
+        REQUIRE(course.game().events().view().size() >= 1);
+        sound.step(course.game());
+        return mixer.playing_count();
+    };
+    const world::PowerUps super = world::power_up_bit(world::PowerUp::SuperJump);
+    CHECK(jumps(0, "sfx.super-jump") == 1);
+    CHECK(jumps(0, "sfx.jump") == 0);
+    CHECK(jumps(super, "sfx.jump") == 1);
+    CHECK(jumps(super, "sfx.super-jump") == 1); // the plain one, if its own failed
+}

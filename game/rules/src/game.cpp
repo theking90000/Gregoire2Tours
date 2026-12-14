@@ -635,7 +635,10 @@ void Game::emit_moves(const sim::State& state) noexcept {
         case sim::Command::Right:
             emit({.kind = EventKind::Lane, .lane = static_cast<i8>(state.flight.lane)});
             break;
-        case sim::Command::Up: emit({.kind = EventKind::Jump}); break;
+        case sim::Command::Up:
+            // The boost the jump took off with (it changes on the ground only).
+            emit({.kind = EventKind::Jump, .boosted = current_.jump_boosted});
+            break;
         case sim::Command::Down: emit({.kind = EventKind::Duck}); break;
         case sim::Command::Pause:
         case sim::Command::Action:

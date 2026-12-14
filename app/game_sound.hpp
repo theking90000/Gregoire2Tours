@@ -118,7 +118,7 @@ struct SoundScene {
 // - Effects: each event of each step plays its sound (several steps a
 //   frame: all of them), at its planned volume (sounds.json), with a slight
 //   random pitch (coins use the catalog's offsets instead), leaning to the
-//   side of a lane it came from.
+//   side of a lane it came from; a super-jump has its own sound.
 // - The afterburner: a loop from its ignition to its landing, rising
 //   with the plane, out at a pause, a crash or back to the menus.
 // - The engine (off by default): a quiet loop whose pitch follows the
@@ -161,6 +161,7 @@ private:
     enum class Cue : u8 {
         Lane,
         Jump,
+        SuperJump,
         Duck,
         Coin,
         Bump,

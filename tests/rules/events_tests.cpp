@@ -149,6 +149,30 @@ TEST_CASE("events: moves taken, once each at their step; refused ones never") {
     CHECK(course.log().size() == 4);
 }
 
+TEST_CASE("events: a jump says whether the super-jump boosts it") {
+    Course plain(kEmpty);
+    plain.fly(0.5);
+    plain.push(Command::Up);
+    REQUIRE(plain.count(EventKind::Jump) == 1);
+    CHECK_FALSE(plain.of(EventKind::Jump).front().event.boosted);
+
+    Course super(kEmpty, rules_with(PowerUp::SuperJump));
+    super.fly(0.5);
+    REQUIRE(super.state().acts(PowerUp::SuperJump));
+    super.push(Command::Up);
+    REQUIRE(super.count(EventKind::Jump) == 1);
+    CHECK(super.of(EventKind::Jump).front().event.boosted);
+    // Its time over, the next jump is a plain one again.
+    super.fly_until([&] { return !super.state().acts(PowerUp::SuperJump); }, 60.0);
+    REQUIRE_FALSE(super.state().acts(PowerUp::SuperJump));
+    super.fly_until([&] { return super.game().simulation().current().flight.hop != sim::Hop::Air; },
+                    5.0);
+    super.fly(0.1);
+    super.push(Command::Up);
+    REQUIRE(super.count(EventKind::Jump) == 2);
+    CHECK_FALSE(super.of(EventKind::Jump).back().event.boosted);
+}
+
 TEST_CASE("events: a step's list is emptied by the next") {
     Course course(kEmpty);
     course.push(Command::Left);

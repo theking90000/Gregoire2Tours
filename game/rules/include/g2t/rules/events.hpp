@@ -16,7 +16,7 @@ namespace g2t::rules {
 // allocation; the rules never know who listens.
 enum class EventKind : u8 {
     Lane,         // the plane changes lanes (`lane`: the lane it goes to)
-    Jump,         // it jumps (the super-jump too)
+    Jump,         // it jumps (`boosted`: a super-jump)
     Duck,         // it ducks, is thrown down in mid-air to duck, or stays under longer
     Coin,         // a coin taken (`rank` in its row, `attracted` by the magnet)
     Bump,         // a bump: slowed down, the jets come (never a merged one, nor a shock absorbed)
@@ -46,6 +46,9 @@ struct Event {
     u16 rank = 0;
     // A Coin taken by the magnet's wider volume only (it flies to the plane).
     bool attracted = false;
+    // A Jump boosted by the super-jump (higher, longer: its own sound, C17
+    // decision 38).
+    bool boosted = false;
     // A PowerUp's or PowerUpEnd's.
     world::PowerUp power_up = world::PowerUp::Afterburner;
     // A Crash's: Ending::Crash, or Ending::Bumps (the jets' capture).
