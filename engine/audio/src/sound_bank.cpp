@@ -61,9 +61,14 @@ void SoundBank::receive_catalog(platform::FileRequest request) {
     catalog_           = std::move(*catalog);
     const auto entries = catalog_->entries();
     states_.assign(entries.size(), SoundState::Absent);
+    for (usize i = 0; i < entries.size(); ++i) {
+        if (std::ranges::contains(settings_.skip, entries[i].id)) {
+            states_[i] = SoundState::Skipped;
+        }
+    }
     for (const bool essential : {true, false}) {
         for (usize i = 0; i < entries.size(); ++i) {
-            if (entries[i].essential == essential) {
+            if (entries[i].essential == essential && states_[i] != SoundState::Skipped) {
                 order_.push_back(static_cast<u16>(i));
             }
         }
@@ -182,7 +187,8 @@ bool SoundBank::settled() const noexcept {
         return true;
     }
     return catalog_ && std::ranges::all_of(states_, [](SoundState state) {
-               return state == SoundState::Ready || state == SoundState::Failed;
+               return state == SoundState::Ready || state == SoundState::Failed ||
+                      state == SoundState::Skipped;
            });
 }
 

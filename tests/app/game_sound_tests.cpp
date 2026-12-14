@@ -429,8 +429,9 @@ TEST_CASE("game sound: the menus click, the countdown counts 3, 2, 1, Go once ea
     CHECK(other.mixer.playing_count() == 0);
 }
 
-TEST_CASE("game sound: the engine, one voice, started once") {
-    Rig rig{true, app::GameSoundSettings{}.engine};
+TEST_CASE("game sound: the engine, off by default; asked for, one voice started once") {
+    CHECK(app::GameSoundSettings{}.engine == 0.0f); // removed by the user (decision 27)
+    Rig rig{true, 0.2f};
     rig.sound.update(title());
     const audio::VoiceId engine = rig.sound.engine();
     REQUIRE(rig.mixer.is_playing(engine));

@@ -194,16 +194,13 @@ Choix faits pendant T3 (2026-12-14), **validés par l'utilisateur** le 2026-12-1
 Choix faits pendant T4 (2026-12-14), **à confirmer par l'utilisateur** à l'écoute (pause
 après T6) :
 
-27. **Moteur de l'avion gardé, très bas** (décision 17) : 0,3 × son volume prévu (0,35),
-    soit ≈ 0,1 (-20 dB), bien sous les effets (0,45 à 0,9) et la musique (0,5) ; on ne
-    l'entend qu'en vol (et pendant le décollage, où il monte de 0 à son niveau et de la
-    hauteur 0,75 à 1) ; sa hauteur suit la vitesse : 1 à la vitesse de départ
-    (150 m/s), 1,3 à la vitesse maximale (275 m/s), plus bas après un heurt qui
-    ralentit. Coupé en 0,25 s en pause et dans les menus, en 0,08 s au crash.
-    **Pour le couper** : `just dev --engine=0` / `?engine=0` (aucune voix n'est
-    prise) ; `--engine=0.15` pour l'essayer plus bas, `0.6` plus fort ; pour de bon :
-    `GameSoundSettings::engine` dans `app/game_sound.hpp` (0 = abandonné ; le fichier
-    `loop-engine.ogg` reste).
+27. **Moteur de l'avion retiré par l'utilisateur le 2026-12-14** (remplace le choix de
+    T4 : gardé très bas, 0,3 × son volume prévu). Par défaut aucune voix n'est prise et
+    `loop.engine` n'est même pas chargé (`SoundBankSettings::skip`) ; le fichier
+    `loop-engine.ogg` reste. Pour un essai « vraiment très faible » :
+    `just dev --engine=0.1` / `?engine=0.1` (de 0 à 2 × son volume prévu, 0,35) ; sa
+    hauteur suit alors la vitesse (1 à 150 m/s, 1,3 à 275 m/s), on ne l'entend qu'en
+    vol et au décollage. Réglage : `GameSoundSettings::engine` (`app/game_sound.hpp`).
 28. **Effets** : chaque événement de chaque pas joue son son (plusieurs pas par image :
     tous), au volume prévu du catalogue ; hauteur au hasard à ±3 % (aléa à graine, sans
     allocation), sauf les pièces (leur note dans la file : `coinSteps`, rang plafonné
@@ -371,10 +368,11 @@ parties : **chargement** (catalogue, décodage), **mélange** (temps réel), **s
   les musiques (ordre du catalogue : menu, course, poursuite), décode chaque OGG par
   tranches de 4 096 trames dans le budget (`VorbisDecoder`), vérifie canaux et longueur
   exacte contre le catalogue, puis `mixer.set_clip`. `state(SoundId)` (`Absent`,
-  `Loading`, `Ready`, `Failed`), `essentials_settled()`, `settled()`. Un son en échec est
+  `Loading`, `Ready`, `Failed`, `Skipped` : jamais chargé, `SoundBankSettings::skip`),
+  `essentials_settled()`, `settled()`. Un son en échec est
   journalisé et reste muet.
 - **App** (`app/main.cpp`) : `start_audio()` à l'init (sortie, mélangeur, banque ; option
-  `--mute`, `?mute` sur le web, `--engine=`, `--audio-buffer=`), `play_sound(interval)`
+  `--mute`, `?mute` sur le web, `--engine=`, `--audio-buffer=` ; sans `--engine=`, la banque saute `loop.engine`), `play_sound(interval)`
   à chaque image après la simulation (banque, `GameSound::update`, pompe) ;
   `GameSound::step` après chaque pas (T4).
 - **Coût mesuré** (pire cas du jeu : 3 musiques stéréo audibles + 24 effets transposés,
@@ -428,14 +426,14 @@ parties : **chargement** (catalogue, décodage), **mélange** (temps réel), **s
   avec quoi. `GameSound(mixer, GameSoundSettings)`, `attach(catalog)` une fois le
   catalogue lu (sons trouvés par identifiant ; un son absent ou en échec reste muet),
   `step(game)` **après chaque** `game.step()` (événements du pas), `update(SoundScene)`
-  une fois par image avant `Output::pump` (clics, compte à rebours, moteur),
+  une fois par image avant `Output::pump` (clics, compte à rebours, moteur s'il est demandé),
   `set_effects_on(bool)` (interrupteur de T7 : le bus Effets en 0,3 s). Sans catalogue
   (`--mute`, pas de carte son, fichier absent) tout est sans effet. Aucune allocation
   après `attach` (test).
 - **`app::SoundScene`** : écran, écran précédent, temps sur l'écran (`view::Flow`),
   phase, jets présents, vitesse, avancement du décollage, actions du joueur de
   l'image ; `app::sound_scene(flow, game, presses)` la lit.
-- **`GameSoundSettings`** : `engine` (0,3 ; 0 = pas de moteur), `engine_top` (1,3),
+- **`GameSoundSettings`** : `engine` (0 : retiré, décision 27), `engine_top` (1,3),
   `engine_idle` (0,75), vitesses de départ et maximale (celles de
   `sim::FlightSettings`), `pitch_spread` (0,03), `pan_width` (0,6), `effects_fade`,
   `seed`.
@@ -447,7 +445,7 @@ parties : **chargement** (catalogue, décodage), **mélange** (temps réel), **s
   (décision 18) : `frames_to_add(queued, free, frame_time)`, `target()`,
   `target_at(frame_time)`, `held_frame_time()`. `Output::pump` reçoit l'intervalle
   mesuré entre deux images. `Output::buffer_frames()`.
-- **Options** : `--engine=<0 à 2>` / `?engine=`, `--audio-buffer=<trames, multiple de
+- **Options** : `--engine=<0 à 2>` / `?engine=` (0 par défaut), `--audio-buffer=<trames, multiple de
   128>` / `?audio_buffer=` ; `--mute` / `?mute` vérifié (ni sortie, ni banque, ni
   `GameSound` : le jeu tourne muet, comme sans carte son).
 - **Tests** (`tests/app/game_sound_tests.cpp`, `tests/audio/output_tests.cpp`) :

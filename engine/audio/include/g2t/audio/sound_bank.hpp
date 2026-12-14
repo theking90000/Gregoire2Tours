@@ -20,6 +20,7 @@ enum class SoundState : u8 {
     Loading, // downloading, waiting to be decoded, or being decoded
     Ready,   // in the mixer
     Failed,  // logged; the sound stays silent, the game goes on
+    Skipped, // not wanted by the game (SoundBankSettings::skip): never loaded
 };
 
 struct SoundBankSettings {
@@ -28,6 +29,10 @@ struct SoundBankSettings {
     // Decoding time per update(): a music takes several frames, never a
     // stall (stb_vorbis decodes about 1 s of stereo per few ms on a phone).
     Seconds decode_budget = 0.002;
+    // Sounds the game does not use (C17: the plane's engine, unless asked
+    // for): never downloaded nor decoded.
+    // NOLINTNEXTLINE(readability-redundant-member-init): lets designated initializers leave it out
+    std::vector<AssetId> skip{};
 };
 
 // Loads the game's sounds (C17 decision 9): the catalog, then the essential
@@ -48,9 +53,9 @@ public:
     // Invalid until the catalog is read, or for a sound it does not have.
     [[nodiscard]] SoundId    find(AssetId id) const noexcept;
     [[nodiscard]] SoundState state(SoundId sound) const noexcept;
-    // Every essential sound Ready or Failed (or no catalog to be had).
+    // Every essential sound Ready, Failed or Skipped (or no catalog to be had).
     [[nodiscard]] bool essentials_settled() const noexcept;
-    // Every sound Ready or Failed.
+    // Every sound Ready, Failed or Skipped.
     [[nodiscard]] bool settled() const noexcept;
 
 private:

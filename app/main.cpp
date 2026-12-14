@@ -4,6 +4,7 @@
 #include <g2t/audio/mixer.hpp>
 #include <g2t/audio/output.hpp>
 #include <g2t/audio/sound_bank.hpp>
+#include <g2t/core/asset_id.hpp>
 #include <g2t/core/fixed_step.hpp>
 #include <g2t/core/log.hpp>
 #include <g2t/core/time_control.hpp>
@@ -86,8 +87,9 @@ struct Options {
     bool invincible = false;
     // No sound at all (C17): the audio output is not even opened.
     bool mute = false;
-    // The plane's engine (C17 T4): its level, × its planned volume,
-    // `--engine=0` for none (app::GameSoundSettings::engine).
+    // The plane's engine (C17 T4): its level, × its planned volume; none
+    // by default since the user removed it (C17 decision 27), `--engine=0.2`
+    // to try it again (app::GameSoundSettings::engine).
     f32 engine = app::GameSoundSettings{}.engine;
     // The audio device's buffer in frames (C17 decision 18), to try another
     // latency: `--audio-buffer=2048`; 0 for the default.
@@ -1415,11 +1417,14 @@ private:
         } else if (audio_output_.open({.buffer_frames = options_.audio_buffer})) {
             audio::Mixer& mixer =
                 mixer_.emplace(audio::MixerConfig{.output_rate = audio_output_.sample_rate()});
-            sounds_.emplace(files_, mixer);
-            sound_.emplace(mixer, app::GameSoundSettings{.engine = options_.engine});
+            audio::SoundBankSettings bank;
             if (options_.engine <= 0.0f) {
-                log::info("sound: no engine (--engine=0)");
+                bank.skip.push_back(asset_id("loop.engine")); // removed (C17 decision 27)
+            } else {
+                log::info("sound: the plane's engine at {:.2f} (--engine=)", options_.engine);
             }
+            sounds_.emplace(files_, mixer, std::move(bank));
+            sound_.emplace(mixer, app::GameSoundSettings{.engine = options_.engine});
             return;
         }
         mixer_.emplace();

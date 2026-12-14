@@ -52,6 +52,22 @@ TEST_CASE("sound files: the bank loads every sound of the catalog, at its exact 
     CHECK(bank.essentials_settled());
 }
 
+TEST_CASE("sound files: a skipped sound is never loaded, and counts as settled") {
+    platform::FileLoader files{assets_root()};
+    Mixer                mixer;
+    SoundBank bank(files, mixer, {.decode_budget = 0.05, .skip = {asset_id("loop.engine")}});
+    for (int frame = 0; frame < 10'000 && !bank.settled(); ++frame) {
+        files.update();
+        bank.update();
+    }
+    REQUIRE(bank.settled());
+    CHECK(bank.essentials_settled());
+    const SoundId engine = bank.find(asset_id("loop.engine"));
+    CHECK(bank.state(engine) == SoundState::Skipped);
+    CHECK_FALSE(mixer.has_clip(engine));
+    CHECK(bank.state(bank.find(asset_id("sfx.coin"))) == SoundState::Ready);
+}
+
 TEST_CASE("sound files: a missing catalog leaves the game silent, without failing") {
     platform::FileLoader files{std::string(G2T_TEST_DATA_DIR)};
     Mixer                mixer;

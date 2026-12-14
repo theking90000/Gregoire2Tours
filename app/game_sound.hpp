@@ -50,11 +50,11 @@ void music_law(std::span<const f32, audio::kMusicControls> controls,
 [[nodiscard]] f32 event_pan(f32 x, f32 plane_x, f32 width) noexcept;
 
 struct GameSoundSettings {
-    // The engine's loop (loop.engine), × its planned volume: the user found
-    // it far too present (C17 decision 17), so it stays well under the
-    // effects and the music. 0: no engine at all (no voice is even taken).
-    // `--engine=` / `?engine=` change it without a rebuild.
-    f32 engine = 0.3f;
+    // The engine's loop (loop.engine), × its planned volume: removed by
+    // the user on 2026-12-14 (C17 decision 27), so 0: no engine, no voice
+    // taken, the file not even loaded. `--engine=` / `?engine=` bring it back
+    // for a try (keep it very low: 0.1 to 0.3).
+    f32 engine = 0.0f;
     // Its pitch follows the speed: 1 at the start speed, this at the top
     // speed (sim::FlightSettings); a take-off rises from `engine_idle`.
     f32 engine_top   = 1.3f;
@@ -103,8 +103,8 @@ struct SoundScene {
 //   frame: all of them), at its planned volume (sounds.json), with a slight
 //   random pitch (coins climb their row's scale instead), leaning to the
 //   side of a lane it came from.
-// - The engine: a quiet loop whose pitch follows the speed, heard in
-//   flight only (`GameSoundSettings::engine`).
+// - The engine (off by default): a quiet loop whose pitch follows the
+//   speed, heard in flight only (`GameSoundSettings::engine`).
 // - Menus: a click for each action, the countdown's 3, 2, 1 and « Go ! ».
 // - Music: the three tracks are put on once, when all are loaded; from then
 //   on only x and j move (ramps in the audio domain, from the value of the
