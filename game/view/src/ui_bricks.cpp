@@ -4,6 +4,7 @@
 #include <g2t/view/ui_bricks.hpp>
 
 #include <algorithm>
+#include <cmath>
 
 namespace g2t::view {
 namespace {
@@ -156,6 +157,14 @@ Rect moved(Rect rect, f32 dy) noexcept {
 
 Rect centred(Vec2 center, Vec2 size) noexcept {
     return {.min = center - (size * 0.5f), .max = center + (size * 0.5f)};
+}
+
+f32 beat(f32 clock, const MenuStyle::Pulse& pulse) noexcept {
+    return 1.0f + (pulse.amount * std::sin(kTau * clock / pulse.period));
+}
+
+f32 beat_clock(f32 clock, f32 dt, const MenuStyle::Pulse& pulse) noexcept {
+    return std::fmod(clock + dt, pulse.period);
 }
 
 void ScreenClock::update(GameScreen now, GameScreen before, f32 dt) noexcept {

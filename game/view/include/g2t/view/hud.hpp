@@ -49,6 +49,10 @@ struct HudTuning {
     // How far above its place the HUD starts its drop at the lift-off (C13
     // T4, the gallery's), in charter points.
     f32 drop = 70.0f;
+    // The score beats while the x2 acts (C25 T7, the user's wish of
+    // 2026-12-14: as « Touchez pour jouer »), the beat brought in and out
+    // with this half-life (s): it settles back to its size, never a jump.
+    f32 double_half_life = 0.1f;
 };
 
 // Where the HUD's elements are on a screen, in points.
@@ -142,7 +146,11 @@ private:
     f64                     shown_score_ = 0.0;
     Bump                    multiplier_bump_;
     Bump                    coin_bump_;
-    f32                     alpha_ = 1.0f; // its presence's opacity, this frame
+    // The score's beat under the x2 (C25 T7): its clock, how much of it
+    // shows (0 to 1).
+    f32 double_clock_ = 0.0f;
+    f32 double_beat_  = 0.0f;
+    f32 alpha_        = 1.0f; // its presence's opacity, this frame
 
     ShortText<24> score_;
     ShortText<16> multiplier_;

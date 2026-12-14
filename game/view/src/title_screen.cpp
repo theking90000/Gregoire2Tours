@@ -6,7 +6,6 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <numbers>
 #include <utility>
 
 namespace g2t::view {
@@ -54,7 +53,7 @@ void TitleScreen::update(GameScreen screen, GameScreen previous, f32 dt) noexcep
     if (screen != GameScreen::Title) {
         tapping_.reset();
     }
-    pulse_ = std::fmod(pulse_ + dt, kStyle.tap_to_play.pulse.period);
+    pulse_ = beat_clock(pulse_, dt, kStyle.tap_to_play.pulse);
 }
 
 std::optional<TitleScreen::Looks> TitleScreen::looks(f32 scale) const noexcept {
@@ -256,11 +255,10 @@ void TitleScreen::draw_tap(const Presence& look) noexcept {
     if (look.alpha <= 0.0f) {
         return;
     }
-    const MenuStyle::TapToPlay& tap = kStyle.tap_to_play;
-    const f32 pulse = 1.0f + (tap.pulse.amount *
-                              std::sin(2.0f * std::numbers::pi_v<f32> * pulse_ / tap.pulse.period));
-    const f32 press = tapping_ && clock_.screen == GameScreen::Title ? tuning_.tap_press : 1.0f;
-    const f32 size  = layout_.tap.size().y / font_.metrics().cap_height * pulse * press;
+    const MenuStyle::TapToPlay& tap   = kStyle.tap_to_play;
+    const f32                   pulse = beat(pulse_, tap.pulse);
+    const f32  press  = tapping_ && clock_.screen == GameScreen::Title ? tuning_.tap_press : 1.0f;
+    const f32  size   = layout_.tap.size().y / font_.metrics().cap_height * pulse * press;
     const Vec2 center = layout_.tap.center() + Vec2{0.0f, look.dy};
     batch_.rotated(radians(tap.tilt), center, [&] {
         centred_text(batch_, font_, tap.text, center,

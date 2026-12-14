@@ -323,6 +323,14 @@ Validées par l'utilisateur le 2026-12-13.
     là-haut (décision 29, inchangée). Réponses de l'utilisateur aux autres questions de
     T7 : la progression du monde qui suit la distance sous postcombustion (décision 23)
     est **gardée**, ainsi que les ombres des bonus et de leur anneau.
+31. **Sous le ×2, le score bat** (T7, **demandé par l'utilisateur le 2026-12-14**) :
+    tant que le ×2 agit, le score du HUD (en haut à droite) grossit et rapetisse en
+    boucle, avec la pulsation de « Touchez pour jouer » de l'écran titre (même courbe,
+    un sinus, même amplitude ±6 % et même rythme 1,1 s : `kMenuStyle.tap_to_play.pulse`,
+    par `view::beat`). Il bat autour de son bord droit et de sa ligne médiane : il
+    grandit vers la gauche dans sa pilule, sans sortir de la zone sûre. La pulsation
+    arrive et repart en douceur (`HudTuning::double_half_life`, 0,1 s) : à la fin du
+    ×2, il revient à sa taille sans à-coup.
 
 ## Interfaces
 
@@ -503,6 +511,9 @@ API publiques créées ou modifiées par ce chantier. Tenue à jour au fil des t
     au-delà de 1 jusqu'à 2), `WindLinesSettings::boosted_count`, `add_wind(…, boost)`,
     `PowerUpLook::flame_stretch`.
     HUD : `ui::Icon::Flame`.
+  - Battement (T7, décision 31) : `view::beat(clock, MenuStyle::Pulse)` et
+    `beat_clock` (`g2t/view/ui_bricks.hpp`), partagés par « Touchez pour jouer » et le
+    score sous le ×2 ; `HudTuning::double_half_life`.
   - Données : `afterburner` dans `powerUps.kinds` de `difficulty.json`.
   - World-check : ligne `afterburner:` (le plus haut sommet dans les couloirs, sous le
     ventre de l'avion à `soar_height`).
@@ -775,3 +786,10 @@ troisième, neuf, pour T7.
   attire les pièces du ciel (décision 30, fait : règles, vue, un test : pièces des
   couloirs voisins prises en restant dans le sien, rien du sol, sans allocation) ;
   progression du monde sous postcombustion et ombres des bonus gardées.
+- 2026-12-14 — **Le score bat sous le ×2** (décision 31, demandé par l'utilisateur) :
+  la pulsation de « Touchez pour jouer » est sortie dans `view::beat` / `beat_clock`
+  (l'écran titre s'en sert, même résultat) et le HUD l'applique au score tant que le
+  ×2 agit, amenée et retirée en douceur ; test (bat de ±6 %, bord droit dans sa pilule,
+  revient à sa taille sans à-coup) ; le test « sans allocation » du HUD a le ×2 actif.
+  Pour le voir : `just dev --bonus=double`.
+

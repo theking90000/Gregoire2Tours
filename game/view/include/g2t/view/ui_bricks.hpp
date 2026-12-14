@@ -105,6 +105,13 @@ struct Slide {
 // A rectangle of `size` centred on `center`.
 [[nodiscard]] Rect centred(Vec2 center, Vec2 size) noexcept;
 
+// A beat (C13's « Touchez pour jouer », C25's score under the x2): the
+// scale of something that grows and shrinks around 1 by `pulse.amount`,
+// once every `pulse.period`, `clock` seconds in (kept within a period by
+// its owner: beat_clock).
+[[nodiscard]] f32 beat(f32 clock, const MenuStyle::Pulse& pulse) noexcept;
+[[nodiscard]] f32 beat_clock(f32 clock, f32 dt, const MenuStyle::Pulse& pulse) noexcept;
+
 // The clock of a screen class (C13 T4, T5): the screens view::Flow shows,
 // and how long this one has been up, as the class saw it. Restarts as the
 // screen or the one before it changes, so that a transition plays from
