@@ -65,13 +65,13 @@ export const SOUNDS = [
     ],
   },
   {
-    // One file, transposed by the game: each coin of a row one step higher (C17 decision 7).
-    id: "sfx.coin", usage: "Pièce prise : un « plip » cristallin (le jeu le monte d'une note à chaque pièce d'une file)", kind: "effect", volume: 0.5,
+    id: "sfx.coin", usage: "Pièce prise : deux notes brèves, sol puis do", kind: "effect", volume: 0.42,
+    // Keep the rise inside each pickup so a long row repeats the same two notes.
     voices: [
-      // Land on C6 quickly. The short upper partial fades before the next pickup, even in a fast row.
-      { wave: "sine", freq: 760, to: 1046.5, glide: 0.018, attack: 0.002, hold: 0.028, decay: 0.09 },
-      { wave: "sine", freq: 1520, to: 2093, glide: 0.018, attack: 0.002, decay: 0.055, gain: 0.32 },
-      { wave: "sine", freq: 3140, attack: 0.001, decay: 0.022, gain: 0.14 },
+      { wave: "sine", freq: 1568, attack: 0.002, hold: 0.021, decay: 0.017 },
+      { wave: "sine", freq: 6272, attack: 0.002, hold: 0.01, decay: 0.024, gain: 0.1 },
+      { wave: "sine", freq: 2093, delay: 0.031, attack: 0.003, hold: 0.008, decay: 0.103, gain: 0.58 },
+      { wave: "sine", freq: 8372, delay: 0.031, attack: 0.002, decay: 0.055, gain: 0.055 },
     ],
   },
   {
@@ -187,6 +187,6 @@ export const SOUNDS = [
 /** The file of a sound in assets/sounds/: "sfx.jets-arrive" → "sfx-jets-arrive.ogg". */
 export const fileOf = (id) => `${id.replace(".", "-")}.ogg`;
 
-/** Semitones between two coins of a row (C17 decision 7): a major scale, then it stays at the top. */
-export const COIN_STEPS = [0, 2, 4, 5, 7, 9, 11, 12];
+/** Semitone offsets by rank. The last offset applies to the rest of the row. */
+export const COIN_STEPS = [0];
 export const coinPitch = (index) => noteSemitone ** COIN_STEPS[Math.min(index, COIN_STEPS.length - 1)];

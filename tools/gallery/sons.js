@@ -7,7 +7,7 @@
  * server (/sounds-wav/). The race and the chase layer also play together,
  * in phase, as the game will (C17 decision 16).
  */
-import { BEAT_FRAMES, COIN_STEPS, SOUNDS, coinPitch, fileOf } from "../audio/sounds.mjs";
+import { BEAT_FRAMES, SOUNDS, coinPitch, fileOf } from "../audio/sounds.mjs";
 
 const BUDGET = 1024 * 1024; // C17: under 1 MB in all
 const SEAM_LEAD = 3; // seconds before the end, to hear the seam
@@ -100,8 +100,9 @@ function card(sound, { bytes, buffer, fallback }) {
   if (sound.kind === "effect") {
     buttons.append(button("▶ Écouter", () => play(sound, buffer), "primary"));
     if (sound.id === "sfx.coin") {
-      // A row of coins: one step higher each (C17 decision 7), as the game will play it.
-      buttons.append(button(`File de ${COIN_STEPS.length} pièces`, () => COIN_STEPS.forEach((_, i) => play(sound, buffer, { rate: coinPitch(i), when: i * 0.11 }))));
+      buttons.append(button("File de 8 pièces", () => {
+        for (let i = 0; i < 8; i++) play(sound, buffer, { rate: coinPitch(i), when: i * 0.15 });
+      }));
     }
     return root;
   }

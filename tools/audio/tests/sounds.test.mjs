@@ -6,7 +6,7 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { renderSound } from "../render.mjs";
 import { seamJump } from "../seam.mjs";
-import { BAR_FRAMES, BEAT_FRAMES, COIN_STEPS, MUSIC_VOLUME, SOUNDS, fileOf } from "../sounds.mjs";
+import { BAR_FRAMES, BEAT_FRAMES, COIN_STEPS, MUSIC_VOLUME, SOUNDS, coinPitch, fileOf } from "../sounds.mjs";
 import { PEAK, SAMPLE_RATE, peakOf } from "../synth.mjs";
 import { encodeWav } from "../wav.mjs";
 
@@ -83,10 +83,9 @@ test("loops run on without a jump: the last sample leads into the first", () => 
   }
 });
 
-test("coins of a row climb a major scale, then stay at the top", () => {
-  expect(COIN_STEPS[0]).toBe(0);
-  expect(COIN_STEPS.at(-1)).toBe(12);
-  expect(COIN_STEPS.every((x, i) => i === 0 || x > COIN_STEPS[i - 1])).toBe(true);
+test("every pickup repeats the same two notes, even in a long row", () => {
+  for (const rank of [0, 1, 7, 40]) expect(coinPitch(rank)).toBe(1);
+  expect(sounds.get("sfx.coin")[0].length).toBeLessThan(0.15 * SAMPLE_RATE);
 });
 
 test("assets/sounds.json lists every sound, its file, volume and length", () => {

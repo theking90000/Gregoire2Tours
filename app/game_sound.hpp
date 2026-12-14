@@ -39,9 +39,8 @@ inline constexpr usize   kMaxCoinSteps    = 16;
 void music_law(std::span<const f32, audio::kMusicControls> controls,
                std::span<f32, audio::kMusicTracks>         gains) noexcept;
 
-// A coin's pitch, `rank` in its row: a row climbs `steps` (semitones, the
-// catalog's coinSteps: a major scale), then stays at its top (C17
-// decisions 12 and 25). 1 without steps.
+// Use the last semitone offset for all later pickups in a row.
+// The current catalog keeps every pickup at its original pitch.
 [[nodiscard]] f32 coin_pitch(std::span<const i32> steps, u16 rank) noexcept;
 
 // The pan of a sound at `x` across the grid, the plane at `plane_x` (+x on
@@ -105,7 +104,7 @@ struct SoundScene {
 //
 // - Effects: each event of each step plays its sound (several steps a
 //   frame: all of them), at its planned volume (sounds.json), with a slight
-//   random pitch (coins climb their row's scale instead), leaning to the
+//   random pitch (coins use the catalog's offsets instead), leaning to the
 //   side of a lane it came from.
 // - The engine (off by default): a quiet loop whose pitch follows the
 //   speed, heard in flight only (`GameSoundSettings::engine`).

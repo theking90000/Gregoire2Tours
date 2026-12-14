@@ -1,12 +1,12 @@
 {
   "version": 1,
   "sampleRate": 44100,
-  "coinSteps": [0,2,4,5,7,9,11,12],
+  "coinSteps": [0],
   "sounds": [
     {"id":"sfx.lane","file":"sounds/sfx-lane.ogg","kind":"effect","volume":0.55,"channels":1,"frames":5689,"essential":true},
     {"id":"sfx.jump","file":"sounds/sfx-jump.ogg","kind":"effect","volume":0.6,"channels":1,"frames":8468,"essential":true},
     {"id":"sfx.duck","file":"sounds/sfx-duck.ogg","kind":"effect","volume":0.55,"channels":1,"frames":7365,"essential":true},
-    {"id":"sfx.coin","file":"sounds/sfx-coin.ogg","kind":"effect","volume":0.5,"channels":1,"frames":5292,"essential":true},
+    {"id":"sfx.coin","file":"sounds/sfx-coin.ogg","kind":"effect","volume":0.42,"channels":1,"frames":6395,"essential":true},
     {"id":"sfx.bump","file":"sounds/sfx-bump.ogg","kind":"effect","volume":0.75,"channels":1,"frames":9791,"essential":true},
     {"id":"sfx.crash","file":"sounds/sfx-crash.ogg","kind":"effect","volume":0.9,"channels":1,"frames":41807,"essential":true},
     {"id":"sfx.powerup","file":"sounds/sfx-powerup.ogg","kind":"effect","volume":0.6,"channels":1,"frames":19537,"essential":true},

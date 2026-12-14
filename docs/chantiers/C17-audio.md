@@ -71,7 +71,7 @@ Validées par l'utilisateur le 2026-12-14, telles que recommandées.
    les vibrations ou les missions pourront l'écouter aussi. Les règles n'incluent jamais
    `audio` (règle d'AGENT.md) : c'est l'app qui fait le lien.
 7. **Variété** : une légère variation de hauteur à chaque déclenchement, pour qu'un son
-   répété ne lasse pas ; les pièces d'une même file montent d'une note à chaque prise.
+   répété ne lasse pas ; les pièces gardent le même motif à chaque prise.
 8. **Navigateur** : le son ne peut démarrer qu'après un premier toucher ou clic (règle
    des navigateurs) : c'est le toucher qui lance la partie ou ouvre un menu. Son coupé
    quand l'onglet est caché ou l'app en arrière-plan, et pendant le chargement.
@@ -90,10 +90,9 @@ Choix faits pendant T1 (2026-12-14), **validés par l'utilisateur** le 2026-12-1
     navigateur rééchantillonne s'il tourne à 48 kHz. Effets et moteur en mono, musiques
     en stéréo. Qualité Vorbis : 4 pour les effets et le moteur (courts : quelques Ko,
     surtout l'en-tête), 2 pour les musiques (l'essentiel du poids).
-12. **Une seule pièce, transposée par le jeu** (plutôt qu'une gamme de fichiers) : le
-    mélangeur saura changer la hauteur (décision 7) ; les pièces d'une file montent sur
-    une gamme majeure (`COIN_STEPS` : 0, 2, 4, 5, 7, 9, 11, 12 demi-tons, puis restent en
-    haut). La page « Sons » joue cette file.
+12. **Deux notes par pièce** : chaque prise joue un sol puis un do dans le même
+    fichier. Le catalogue garde la hauteur fixe (`COIN_STEPS = [0]`). La page
+    « Sons » permet d'écouter huit prises espacées de 150 ms.
 13. **Un son de fin de bonus** (`sfx.powerup-end`), le même pour tous les bonus ; et le
     compte à rebours en deux sons (`sfx.count` pour 3, 2, 1 ; `sfx.go`).
 14. **Chaque fichier culmine à -1 dBFS** ; l'équilibre entre les sons est donné par un
@@ -181,8 +180,7 @@ Choix faits pendant T3 (2026-12-14), **validés par l'utilisateur** le 2026-12-1
 25. **Une « file » de pièces** : pièces prises à moins de 0,45 s l'une de l'autre
     (`CoinRules::row_gap` ; 0,15 à 0,27 s entre deux pièces d'une file aux vitesses du
     jeu) ; le rang repart de 0 au-delà, ou à la partie suivante. Avec l'aimant, les
-    pièces des trois couloirs forment une seule file qui monte : à écouter en T4
-    (l'app peut plafonner le rang à `coin_steps()`).
+    pièces des trois couloirs forment une seule file.
 26. **« Jets présents »** (`rules::jets_present`) : arrivée, escorte **et capture**
     (`Arriving`, `Present`, `Capture`) ; ils ne le sont plus dès qu'ils repartent
     (`Leaving`). Les effets d'arrivée et de départ suivent les événements
@@ -204,7 +202,7 @@ après T6) :
 28. **Effets** : chaque événement de chaque pas joue son son (plusieurs pas par image :
     tous), au volume prévu du catalogue ; hauteur au hasard à ±3 % (aléa à graine, sans
     allocation), sauf les pièces (leur note dans la file : `coinSteps`, rang plafonné
-    au haut de la gamme, décision 25) et les sons des menus (clic, compte à rebours :
+    au dernier indice, décision 25) et les sons des menus (clic, compte à rebours :
     toujours pareils). La postcombustion joue le son du bonus pris **et** son
     grondement (même pas). Le crash joue l'explosion pour les deux fins (choc ou
     capture par les jets). Panoramique : 0,6 par couloir d'écart entre l'événement et
@@ -296,7 +294,7 @@ Corrections après l'écoute de l'utilisateur (pause après T6, 2026-12-14) :
   Vorbis 44,1 kHz, effets et moteur en mono, musiques en stéréo ; crête à -1 dBFS ;
   effets avec micro-fondus (2 ms au début, 8 ms à la fin) ; boucles sans couture
   (le dernier échantillon mène au premier ; vérifié aussi après décodage de l'OGG).
-  Poids total : **874,4 Ko** (cible < 1 Mio ; musiques en qualité Vorbis 2 : 299 + 344 +
+  Poids total : **874,6 Ko** (cible < 1 Mio ; musiques en qualité Vorbis 2 : 299 + 344 +
   104 Ko).
 - **Musiques** (décision 15) : sources `assets-src/audio/*.wav` (provenance et droits :
   `assets-src/audio/README.md`), encodées telles quelles (aucun gain : niveaux relatifs
@@ -316,7 +314,7 @@ Corrections après l'écoute de l'utilisateur (pause après T6, 2026-12-14) :
   | `sfx.lane` | changement de couloir (souffle) | 0,13 s | 0,55 |
   | `sfx.jump` | saut | 0,19 s | 0,6 |
   | `sfx.duck` | baissé | 0,17 s | 0,55 |
-  | `sfx.coin` | pièce (transposée par le jeu, `COIN_STEPS`, `coinPitch(i)`) | 0,12 s | 0,5 |
+  | `sfx.coin` | pièce (sol puis do, hauteur fixe) | 0,145 s | 0,42 |
   | `sfx.bump` | heurt sans crash | 0,22 s | 0,75 |
   | `sfx.crash` | crash, explosion | 0,95 s | 0,9 |
   | `sfx.powerup` | bonus pris | 0,44 s | 0,6 |
@@ -476,8 +474,8 @@ parties : **chargement** (catalogue, décodage), **mélange** (temps réel), **s
   `engine_idle` (0,75), vitesses de départ et maximale (celles de
   `sim::FlightSettings`), `pitch_spread` (0,03), `pan_width` (0,6), `effects_fade`,
   `seed`.
-- Aides pures : `coin_pitch(steps, rank)` (2^(demi-tons/12), plafonné au haut de la
-  gamme), `event_pan(x, plane_x, width)` (+x à gauche, comme le pan -1).
+- Aides pures : `coin_pitch(steps, rank)` (2^(demi-tons/12), rang limité au dernier
+  indice), `event_pan(x, plane_x, width)` (+x à gauche, comme le pan -1).
 - **`app::GameFlow::take_presses()`** : actions du joueur dans les menus depuis le
   dernier appel (décision 29).
 - **Sortie** : `audio::QueueFill` (`output.hpp`) calcule le remplissage de la file
@@ -725,3 +723,6 @@ et événements), un pour T4 à T7 (branchement, musique, réglages), un neuf po
   donnent les mêmes OGG et le même catalogue. L'écoute en jeu reste à faire.
 - 2026-12-14 — Réécoute de l'utilisateur : musique « un peu moins forte ». Bus Musique
   0,8 → 0,65 (-1,8 dB), par le chef de projet (décision 36).
+- 2026-12-14 — **Pièces**. Après écoute de la référence, la montée se fait dans
+  chaque prise. Volume ramené de 0,5 à 0,42 pour adoucir les aigus. Deux générations
+  ciblées identiques. Reste à juger le niveau à l'écoute en jeu.

@@ -36,7 +36,8 @@ TEST_CASE("sound files: the bank loads every sound of the catalog, at its exact 
     const SoundCatalog* catalog = bank.catalog();
     REQUIRE(catalog != nullptr);
     CHECK(catalog->entries().size() == 19);
-    CHECK(catalog->coin_steps().size() == 8);
+    REQUIRE(catalog->coin_steps().size() == 1);
+    CHECK(catalog->coin_steps().front() == 0);
     for (usize i = 0; i < catalog->entries().size(); ++i) {
         const SoundEntry& entry = catalog->entries()[i];
         CAPTURE(entry.name);
