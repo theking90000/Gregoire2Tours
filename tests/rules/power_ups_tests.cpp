@@ -646,3 +646,36 @@ TEST_CASE(
     CHECK(ahead > 5.0);
     CHECK(ahead < 15.0);
 }
+
+TEST_CASE("power-ups: at every level, the afterburner's coins fit up there, at the top speed "
+          "(the shop, C15)") {
+    // The levels the shop will sell (2 to 6) last longer: the lines up
+    // there must still cover the flight, within world::SkyCoins::kMax.
+    constexpr sim::FlightSettings kTop{.start_speed = 275.0f, .top_speed = 275.0f};
+    const world::SegmentLibrary   library =
+        testing::test_library({{"course", "+1.0  .. .. ..\n+1.0  .. .. .."}});
+    world::WorldSettings settings;
+    settings.forced_segment = library.find("course").value_or(0);
+    for (u32 level = 1; level <= rules::kPowerUpLevels; ++level) {
+        CAPTURE(level);
+        world::World         world(library, testing::game_shapes().table, kTop, settings);
+        rules::RulesSettings rules = rules_with(PowerUp::Afterburner);
+        rules.power_ups.level      = level;
+        rules::Game game(3, kTop, world, {.plane_box = testing::game_shapes().plane_box}, rules);
+        REQUIRE(game.push({.command = Command::Action, .time = 0.0}));
+        game.step(kStep);
+        const world::SkyCoins& sky   = game.state().sky_coins;
+        const sim::Flight&     plane = game.simulation().current().flight;
+        CHECK(sky.count() < world::SkyCoins::kMax);
+        for (int i = 0; i < 60 * 30 && plane.soar != sim::Soar::Fall; ++i) {
+            game.step(kStep);
+        }
+        REQUIRE(plane.soar == sim::Soar::Fall);
+        // The last line ends where the plane starts down, give or take a
+        // run's gap.
+        const f64 last = sky.z(sky.count() - 1);
+        const f64 gap  = static_cast<f64>(kRules.sky_coin_spacing) * (world::SkyCoins::kGap + 1);
+        CHECK(last > plane.distance - gap);
+        CHECK(last < plane.distance + gap);
+    }
+}

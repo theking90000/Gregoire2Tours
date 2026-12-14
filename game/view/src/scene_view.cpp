@@ -537,11 +537,11 @@ void SceneView::add_wind(f64 distance, f32 speed, f32 speed_factor, f32 boost) n
     if (density <= 0.0f) {
         return;
     }
-    // Under the boost, more streaks: those past `count` join in.
+    // Under the boost, more streaks: those past `count` join in (never
+    // fewer, whatever the settings say).
     WindLinesSettings wind = wind_;
-    wind.count =
-        wind_.count +
-        static_cast<u32>(std::lround(static_cast<f32>(wind_.boosted_count - wind_.count) * boost));
+    const u32         more = std::max(wind_.boosted_count, wind_.count) - wind_.count;
+    wind.count = wind_.count + static_cast<u32>(std::lround(static_cast<f32>(more) * boost));
     for (u32 i = 0; i < wind.count; ++i) {
         const std::optional<WindLine> line =
             wind_line(i, distance, speed, density, rig_.camera, wind);

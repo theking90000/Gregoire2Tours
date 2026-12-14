@@ -318,9 +318,9 @@ void Hud::draw_power_up(world::PowerUp power_up, const Rect& rect, f32 left, f32
     draw_symbol(power_up, center, style.symbol.size * scale, alpha);
 }
 
-// Its symbol, white: the afterburner a plane, the magnet a horseshoe (an
-// U open upwards, its poles cut off), the x2 its text, the super-jump an arrow up, the shield
-// a star (C25, decision 10).
+// Its symbol, white: the afterburner a flame, the magnet a horseshoe (an
+// U open upwards, its poles cut off), the x2 its text, the super-jump an
+// arrow up, the shield a star (C25, decisions 10 and 20).
 void Hud::draw_symbol(world::PowerUp power_up, Vec2 center, f32 size, f32 alpha) noexcept {
     const auto&         symbol = kStyle.power_ups.symbol;
     const f32           scale  = layout_.scale;

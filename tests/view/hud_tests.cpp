@@ -222,6 +222,16 @@ TEST_CASE("hud: a frame's update and build never allocate, in one batch") {
                 .multiplier = 1.0f + static_cast<f32>(i),
                 .coins      = static_cast<u32>(i),
                 .paused     = i % 2 == 0,
+                // The five gauges (C25), blinking their last seconds.
+                .power_ups =
+                    {
+                        6.0f - static_cast<f32>(i),
+                        10.0f - static_cast<f32>(i),
+                        1.5f,
+                        0.2f * static_cast<f32>(i),
+                        15.0f,
+                    },
+                .durations = {6.0f, 10.0f, 10.0f, 10.0f, 15.0f},
             },
             1.0f / 60.0f);
         hud.build(portrait);
