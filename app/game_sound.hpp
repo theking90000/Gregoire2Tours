@@ -14,7 +14,30 @@
 
 namespace g2t::app {
 
-inline constexpr usize kMaxCoinSteps = 16;
+// The interactive music (C17 decision 16, docs/chantiers/C17-musique-
+// interactive.md): three tracks on the mixer's clock, two controls.
+inline constexpr usize kMenuTrack  = 0; // music.menu
+inline constexpr usize kRaceTrack  = 1; // music.race
+inline constexpr usize kChaseTrack = 2; // music.jet-chase
+// x: from the menus' music (0) to the race's (1); j: from the race (0) to
+// the chase (1).
+inline constexpr usize kRaceControl  = 0;
+inline constexpr usize kChaseControl = 1;
+// 144 bpm in 4/4 at 44.1 kHz: x moves over one bar, j over two beats.
+inline constexpr u32     kBeatFrames = 18'375;
+inline constexpr u32     kBarFrames  = 4 * kBeatFrames;
+inline constexpr Seconds kRaceRamp   = static_cast<Seconds>(kBarFrames) / audio::kSampleRate;
+inline constexpr Seconds kChaseRamp  = static_cast<Seconds>(2 * kBeatFrames) / audio::kSampleRate;
+inline constexpr usize   kGameMusicTracks = 3;
+inline constexpr usize   kMaxCoinSteps    = 16;
+
+// The spec's gains, linear:
+//     race    = sin(πx/2)
+//     menu    = cos(πx/2)
+//     backbeat = race (1 - 0.28 j)
+//     chase   = race j
+void music_law(std::span<const f32, audio::kMusicControls> controls,
+               std::span<f32, audio::kMusicTracks>         gains) noexcept;
 
 // A coin's pitch, `rank` in its row: a row climbs `steps` (semitones, the
 // catalog's coinSteps: a major scale), then stays at its top (C17
@@ -34,13 +57,19 @@ struct GameSoundSettings {
     f32 engine = 0.3f;
     // Its pitch follows the speed: 1 at the start speed, this at the top
     // speed (sim::FlightSettings); a take-off rises from `engine_idle`.
-    f32     engine_top   = 1.3f;
-    f32     engine_idle  = 0.75f;
-    f32     start_speed  = sim::FlightSettings{}.start_speed;
-    f32     top_speed    = sim::FlightSettings{}.top_speed;
-    f32     pitch_spread = 0.03f; // each effect's pitch, ± at random (decision 7)
-    f32     pan_width    = 0.6f;  // a sound one lane away leans this far (decision 5)
-    Seconds effects_fade = 0.3;   // the effects' switch
+    f32 engine_top   = 1.3f;
+    f32 engine_idle  = 0.75f;
+    f32 start_speed  = sim::FlightSettings{}.start_speed;
+    f32 top_speed    = sim::FlightSettings{}.top_speed;
+    f32 pitch_spread = 0.03f; // each effect's pitch, ± at random (decision 7)
+    f32 pan_width    = 0.6f;  // a sound one lane away leans this far (decision 5)
+    // The music's level (× the bus), paused and while the crash plays out
+    // (« elle baisse en pause »): its clock never stops (decision 16).
+    f32     pause_music  = 0.2f;
+    f32     crash_music  = 0.35f;
+    Seconds music_down   = 0.3; // fades of the music's bus, down and back up
+    Seconds music_up     = 1.0;
+    Seconds effects_fade = 0.3;                      // the effects' switch
     u64     seed         = 0x6732'7453'6f75'6e64ull; // the pitches' randomness
 };
 
@@ -77,6 +106,10 @@ struct SoundScene {
 // - The engine: a quiet loop whose pitch follows the speed, heard in
 //   flight only (`GameSoundSettings::engine`).
 // - Menus: a click for each action, the countdown's 3, 2, 1 and « Go ! ».
+// - Music: the three tracks are put on once, when all are loaded; from then
+//   on only x and j move (ramps in the audio domain, from the value of the
+//   instant, never restarted for the same target), and the music bus's
+//   level (paused, crashing, switched off). Nothing ever restarts a track.
 //
 // Never allocates after attach(); without a catalog (no sound card,
 // --mute, a missing file) every call does nothing, and a sound that failed
@@ -94,10 +127,13 @@ public:
     // Once a frame, after the steps, before the output pumps.
     void update(const SoundScene& scene) noexcept;
 
-    // The settings' effects switch (C17 T7): the bus fades. On by default.
+    // The settings' switches (C17 T7): the bus fades, the music's clock
+    // goes on. On by default.
+    void set_music_on(bool on) noexcept { music_on_ = on; }
     void set_effects_on(bool on) noexcept;
 
     // For tests and logs.
+    [[nodiscard]] bool           music_started() const noexcept { return music_started_; }
     [[nodiscard]] audio::VoiceId engine() const noexcept { return engine_voice_; }
 
 private:
@@ -119,8 +155,11 @@ private:
         Count,
         Go,
         Engine,
+        MusicMenu,
+        MusicRace,
+        MusicChase,
     };
-    static constexpr usize kCueCount = static_cast<usize>(Cue::Engine) + 1;
+    static constexpr usize kCueCount = static_cast<usize>(Cue::MusicChase) + 1;
 
     struct Sound {
         audio::SoundId id;
@@ -133,6 +172,8 @@ private:
     void              play(Cue cue, f32 pitch, f32 pan = 0.0f) noexcept;
     void              play_event(const rules::Event& event, f32 plane_x) noexcept;
     [[nodiscard]] f32 varied() noexcept; // a pitch around 1
+    void              start_music(const SoundScene& scene) noexcept;
+    void              update_music(const SoundScene& scene) noexcept;
     void              update_engine(const SoundScene& scene) noexcept;
     void              update_countdown(const SoundScene& scene) noexcept;
 
@@ -143,7 +184,10 @@ private:
     std::array<i32, kMaxCoinSteps> coin_steps_{}; // the catalog's, copied
     usize                          coin_step_count_ = 0;
     bool                           attached_        = false;
+    bool                           music_started_   = false;
+    bool                           music_on_        = true;
     bool                           effects_on_      = true;
+    f32                            music_level_     = 1.0f; // the music's planned volume
     audio::VoiceId                 engine_voice_;
     u32                            counted_ = 0; // countdown steps heard
 };

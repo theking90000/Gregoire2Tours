@@ -98,6 +98,8 @@ struct Rig {
         load(mixer, music);
         sound.attach(catalog());
     }
+    [[nodiscard]] f32 x() const { return mixer.music_control(app::kRaceControl); }
+    [[nodiscard]] f32 j() const { return mixer.music_control(app::kChaseControl); }
 };
 
 // A game in one empty segment, looped (as tests/rules/events_tests.cpp).
@@ -133,6 +135,34 @@ private:
 
 } // namespace
 
+TEST_CASE("game sound: the spec's music law") {
+    std::array<f32, audio::kMusicTracks> gains{};
+    const auto                           at = [&](f32 x, f32 j) {
+        const std::array<f32, audio::kMusicControls> controls{x, j, 0.0f, 0.0f};
+        app::music_law(controls, gains);
+    };
+    at(0.0f, 0.0f);
+    CHECK(gains[app::kMenuTrack] == doctest::Approx(1.0f));
+    CHECK(gains[app::kRaceTrack] == doctest::Approx(0.0f));
+    CHECK(gains[app::kChaseTrack] == doctest::Approx(0.0f));
+    at(1.0f, 0.0f);
+    CHECK(gains[app::kMenuTrack] == doctest::Approx(0.0f).epsilon(1e-6));
+    CHECK(gains[app::kRaceTrack] == doctest::Approx(1.0f));
+    at(1.0f, 1.0f); // full chase: the backbeat at 72 %, the chase layer at 100 %
+    CHECK(gains[app::kRaceTrack] == doctest::Approx(0.72f));
+    CHECK(gains[app::kChaseTrack] == doctest::Approx(1.0f));
+    at(0.5f, 0.0f); // the crossfade at constant power
+    CHECK(gains[app::kMenuTrack] * gains[app::kMenuTrack] +
+              gains[app::kRaceTrack] * gains[app::kRaceTrack] ==
+          doctest::Approx(1.0f));
+    CHECK(gains[3] == 0.0f);
+}
+
+TEST_CASE("game sound: one bar is 73 500 frames, two beats 36 750") {
+    CHECK(std::lround(app::kRaceRamp * audio::kSampleRate) == 73'500);
+    CHECK(std::lround(app::kChaseRamp * audio::kSampleRate) == 36'750);
+}
+
 TEST_CASE("game sound: coins climb their row's scale, then stay at its top") {
     const std::array<i32, 8> steps{0, 2, 4, 5, 7, 9, 11, 12};
     CHECK(app::coin_pitch(steps, 0) == doctest::Approx(1.0f));
@@ -161,10 +191,193 @@ TEST_CASE("game sound: without a catalog, nothing happens") {
     sound.update({.screen = GameScreen::Title, .presses = 3});
     CHECK_FALSE(sound.attached());
     CHECK(mixer.playing_count() == 0);
+    CHECK_FALSE(sound.music_started());
 }
 
-TEST_CASE("game sound: effects switched off and on again") {
+TEST_CASE("game sound: the music is put on once, when all three tracks are in") {
+    Rig rig{false};
+    rig.sound.update(title());
+    mix(rig.mixer, 1'000);
+    CHECK_FALSE(rig.sound.music_started());
+    CHECK(rig.mixer.bus_gain(audio::Bus::Music) == 0.0f);
+    CHECK(rig.mixer.music_frame() == 1'000); // the clock runs, silent
+
+    load(rig.mixer);
+    rig.sound.update(title());
+    REQUIRE(rig.sound.music_started());
+    // From their common start, at the menus' music.
+    CHECK(rig.mixer.music_frame() == 0);
+    mix(rig.mixer, audio::kLawBlock);
+    CHECK(rig.mixer.music_track_gain(app::kMenuTrack) == doctest::Approx(1.0f));
+    CHECK(rig.mixer.music_track_gain(app::kRaceTrack) == doctest::Approx(0.0f));
+    // It fades in, to the music's planned volume.
+    mix(rig.mixer, 2'000);
+    rig.sound.update(title());
+    const f32 level = catalog().entry(catalog().find(asset_id("music.race"))).volume;
+    CHECK(rig.mixer.bus_gain(audio::Bus::Music) == doctest::Approx(level));
+
+    // Never put on again: the clock is never reset.
+    for (int i = 0; i < 10; ++i) {
+        const u64 before = rig.mixer.music_frame();
+        rig.sound.update(i % 2 == 0 ? racing() : title());
+        mix(rig.mixer, 500);
+        CHECK(rig.mixer.music_frame() == before + 500);
+    }
+}
+
+TEST_CASE("game sound: menu to race over one bar, from the value of the instant") {
     Rig rig;
+    rig.sound.update(title());
+    mix(rig.mixer, 1'000);
+    // A game starts: one bar, however often it is asked again.
+    SoundScene departure = racing();
+    departure.screen     = GameScreen::Departure;
+    departure.phase      = rules::Phase::TakingOff;
+    rig.sound.update(departure);
+    mix(rig.mixer, 30'000);
+    rig.sound.update(departure);
+    rig.sound.update(racing());
+    mix(rig.mixer, 43'499);
+    CHECK(rig.x() < 1.0f);
+    CHECK(rig.x() == doctest::Approx(73'499.0f / 73'500.0f).epsilon(1e-4));
+    mix(rig.mixer, 1);
+    CHECK(rig.x() == 1.0f);
+    CHECK(rig.mixer.music_track_gain(app::kMenuTrack) < 0.01f);
+
+    // Back to the menus halfway through a ramp: from there, never a jump.
+    rig.sound.update(title());
+    mix(rig.mixer, 36'750);
+    const f32 halfway = rig.x();
+    CHECK(halfway == doctest::Approx(0.5f).epsilon(1e-3));
+    rig.sound.update(racing());
+    mix(rig.mixer, 1);
+    CHECK(std::abs(rig.x() - halfway) < 1e-4f);
+    // A whole bar, from wherever it was (one frame mixed above).
+    mix(rig.mixer, 73'498);
+    CHECK(rig.x() == doctest::Approx(1.0f).epsilon(1e-4));
+    CHECK(rig.x() < 1.0f);
+    mix(rig.mixer, 1);
+    CHECK(rig.x() == 1.0f);
+}
+
+TEST_CASE("game sound: rapid back and forth never jumps") {
+    Rig rig;
+    rig.sound.update(title());
+    f32 last = rig.x();
+    for (int i = 0; i < 200; ++i) {
+        rig.sound.update(i % 3 == 0 ? title() : racing(i % 2 == 0));
+        for (int k = 0; k < 4; ++k) {
+            mix(rig.mixer, 256);
+            // At most 256 frames of a one-bar ramp between two looks.
+            CHECK(std::abs(rig.x() - last) <= 256.0f / 73'500.0f + 1e-5f);
+            CHECK(rig.j() >= 0.0f);
+            CHECK(rig.j() <= 1.0f);
+            last = rig.x();
+        }
+    }
+}
+
+TEST_CASE("game sound: the chase layer follows the jets over two beats") {
+    Rig rig;
+    rig.sound.update(racing());
+    mix(rig.mixer, 80'000);
+    REQUIRE(rig.x() == 1.0f);
+    rig.sound.update(racing(true));
+    mix(rig.mixer, 36'749);
+    CHECK(rig.j() < 1.0f);
+    rig.sound.update(racing(true)); // the same state again: not restarted
+    mix(rig.mixer, 1);
+    CHECK(rig.j() == 1.0f);
+    mix(rig.mixer, audio::kLawBlock);
+    CHECK(rig.mixer.music_track_gain(app::kRaceTrack) == doctest::Approx(0.72f));
+    CHECK(rig.mixer.music_track_gain(app::kChaseTrack) == doctest::Approx(1.0f));
+
+    // Paused in the chase: the layer stays (the jets wait too).
+    rig.sound.update(paused());
+    SoundScene chase_paused = paused();
+    chase_paused.jets       = true;
+    rig.sound.update(chase_paused);
+    mix(rig.mixer, 10'000);
+    CHECK(rig.j() == 1.0f);
+
+    // Back to the menu in the middle of the chase: j goes back to 0 with x.
+    rig.sound.update({.screen = GameScreen::Title, .previous = GameScreen::Pause});
+    mix(rig.mixer, 36'750);
+    CHECK(rig.j() == 0.0f);
+    CHECK(rig.x() == doctest::Approx(0.5f).epsilon(1e-3));
+    mix(rig.mixer, 36'750);
+    CHECK(rig.x() == 0.0f);
+}
+
+TEST_CASE("game sound: pause lowers the music, the crash too, the clock never stops") {
+    Rig       rig;
+    const f32 level = catalog().entry(catalog().find(asset_id("music.race"))).volume;
+    rig.sound.update(racing());
+    mix(rig.mixer, 10'000);
+    rig.sound.update(racing());
+    mix(rig.mixer, 60'000);
+    REQUIRE(rig.mixer.bus_gain(audio::Bus::Music) == doctest::Approx(level));
+
+    u64 clock = rig.mixer.music_frame();
+    rig.sound.update(paused());
+    mix(rig.mixer, 20'000);
+    CHECK(rig.mixer.bus_gain(audio::Bus::Music) ==
+          doctest::Approx(level * app::GameSoundSettings{}.pause_music));
+    CHECK(rig.mixer.music_frame() == clock + 20'000);
+    CHECK(rig.x() == 1.0f); // still the race's music
+
+    // The countdown brings it back up.
+    SoundScene countdown = paused();
+    countdown.screen     = GameScreen::Countdown;
+    countdown.previous   = GameScreen::Pause;
+    rig.sound.update(countdown);
+    mix(rig.mixer, 50'000);
+    CHECK(rig.mixer.bus_gain(audio::Bus::Music) == doctest::Approx(level));
+
+    // The crash: down, and back to the menus' music, without a restart.
+    SoundScene crash = racing();
+    crash.phase      = rules::Phase::Crashing;
+    clock            = rig.mixer.music_frame();
+    rig.sound.update(crash);
+    mix(rig.mixer, 20'000);
+    CHECK(rig.mixer.bus_gain(audio::Bus::Music) ==
+          doctest::Approx(level * app::GameSoundSettings{}.crash_music));
+    CHECK(rig.mixer.music_control_target(app::kRaceControl) == 0.0f);
+    SoundScene over = crash;
+    over.screen     = GameScreen::Over;
+    over.phase      = rules::Phase::Over;
+    rig.sound.update(over);
+    mix(rig.mixer, 60'000);
+    CHECK(rig.mixer.bus_gain(audio::Bus::Music) == doctest::Approx(level));
+    // « Rejouer »: the race's music again, from where the clock is.
+    SoundScene replay = racing();
+    replay.screen     = GameScreen::Departure;
+    replay.phase      = rules::Phase::TakingOff;
+    rig.sound.update(replay);
+    mix(rig.mixer, 1'000);
+    CHECK(rig.mixer.music_frame() == clock + 81'000);
+    CHECK(rig.mixer.music_control_target(app::kRaceControl) == 1.0f);
+}
+
+TEST_CASE("game sound: music and effects switched off and on again") {
+    Rig       rig;
+    const f32 level = catalog().entry(catalog().find(asset_id("music.race"))).volume;
+    rig.sound.update(title());
+    mix(rig.mixer, 50'000);
+    rig.sound.set_music_on(false);
+    rig.sound.update(title());
+    mix(rig.mixer, 50'000);
+    CHECK(rig.mixer.bus_gain(audio::Bus::Music) == 0.0f);
+    const u64 clock = rig.mixer.music_frame();
+    rig.sound.update(racing(true)); // moves on, unheard
+    mix(rig.mixer, 80'000);
+    CHECK(rig.mixer.music_frame() == clock + 80'000);
+    CHECK(rig.x() == 1.0f);
+    rig.sound.set_music_on(true);
+    rig.sound.update(racing(true));
+    mix(rig.mixer, 50'000);
+    CHECK(rig.mixer.bus_gain(audio::Bus::Music) == doctest::Approx(level));
+
     rig.sound.set_effects_on(false);
     const usize playing = rig.mixer.playing_count();
     rig.sound.update({.screen = GameScreen::Title, .presses = 1});

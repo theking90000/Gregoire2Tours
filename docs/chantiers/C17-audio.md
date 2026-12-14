@@ -225,6 +225,35 @@ après T6) :
     sauf `main.cpp` devient une bibliothèque (`g2t_app`) que les tests lient
     (`tests/app/`).
 
+Choix faits pendant T5 (2026-12-14), **à confirmer par l'utilisateur** à l'écoute :
+
+31. **x = course** de l'écran « départ » (dès le toucher qui lance la partie, ou
+    « Rejouer ») jusqu'au crash, pause et compte à rebours compris ; **x = menus** au
+    titre, dans les nouveautés, pendant le crash et sur l'écran de fin. **j** suit
+    `jets_present` pendant la course seulement (gardé en pause : les jets attendent
+    aussi), ramené à 0 dès qu'on quitte la course (crash, « Menu »). Rampes de la
+    spécification, depuis la valeur de l'instant ; une nouvelle rampe dure toujours
+    une mesure (ou deux temps), même partie du milieu. Rien ne relance une piste.
+32. **Pause : la musique baisse, l'horloge continue** (plutôt que `set_paused`, qui
+    figerait aussi le compte à rebours et ses sons) : le bus Musique descend à 20 %
+    (-14 dB) en 0,3 s, toujours la musique de course ; il remonte en 1 s dès le compte
+    à rebours, qui la ramène à plein au « Go ! ».
+33. **Crash : retour à la musique des menus, sans arrêt** (la fiche disait « arrêt au
+    crash », la spécification interdit tout redémarrage au « Rejouer ») : x repart vers
+    les menus sur une mesure, j vers 0, et le bus baisse à 35 % le temps du crash pour
+    laisser passer l'explosion, puis remonte en 1 s sur l'écran de fin. « Rejouer »
+    refait le fondu vers la course, depuis la position de l'horloge.
+34. **Arrivée de la musique** : les trois pistes sont posées une seule fois, quand les
+    trois sont chargées (après les effets), l'horloge remise à 0 juste avant (départ
+    musical commun, la musique commence à son début) et le bus monté en 20 ms ;
+    avant, rien ne joue (le bus Musique est à 0 dès la création de `GameSound`). Une
+    musique en échec : pas de musique du tout, les effets restent.
+35. **Onglet caché, perte de focus** : sur le web, la sortie suspend tout ensemble
+    (pistes, effets, horloge ; `Output::pump` ne mélange plus) ; en natif, la perte de
+    focus met le jeu en pause, donc la musique baisse (décision 32). L'interrupteur
+    Musique (T7) coupe le bus (poursuite comprise) en 0,3 s et le rallume en 1 s, sans
+    toucher à l'horloge.
+
 ## Interfaces
 
 ### Sons (T1)
@@ -430,6 +459,29 @@ parties : **chargement** (catalogue, décodage), **mélange** (temps réel), **s
   remplissage de la file (cibles à 60 et 120 i/s, aucun trou avec gigue, image lente,
   tenue puis retour).
 
+### Musique (T5)
+
+- **`app::GameSound`** pose les pistes (`kMenuTrack` = `music.menu`, `kRaceTrack` =
+  `music.race`, `kChaseTrack` = `music.jet-chase`) une seule fois quand elles sont
+  chargées, avec la loi **`app::music_law`** (celle de la spécification ; contrôles
+  `kRaceControl` = x, `kChaseControl` = j), puis, à chaque `update`, ne fait que
+  demander les cibles de x (`kRaceRamp` = 73 500 trames) et de j (`kChaseRamp` =
+  36 750 trames) et le niveau du bus Musique (volume prévu des musiques, 0,5 ×
+  baisse de la pause ou du crash × interrupteur). `set_music_on(bool)` (T7),
+  `music_started()`.
+- **`GameSoundSettings`** : `pause_music` (0,2), `crash_music` (0,35), `music_down`
+  (0,3 s), `music_up` (1 s).
+- **Tests** (`tests/app/game_sound_tests.cpp`) : loi de la spécification (menu seul,
+  course seule, poursuite à 72 % / 100 %, fondu à puissance constante) ; une mesure et
+  deux temps en trames ; pistes posées une fois, quand les trois sont là, depuis leur
+  début, horloge jamais remise à zéro ensuite ; menu → course en 73 500 trames
+  exactement, même redemandé à chaque image ; retour au menu à mi-rampe sans saut ;
+  allers-retours rapides (jamais plus qu'une rampe ne le permet entre deux images) ;
+  poursuite en 36 750 trames, gardée en pause, ramenée à 0 au retour au menu en pleine
+  poursuite ; pause et crash qui baissent la musique, horloge qui avance, compte à
+  rebours qui la remonte, « Rejouer » sans redémarrage ; musique coupée puis remise
+  (l'horloge avance, x suit, le bus revient).
+
 ## Tâches
 
 Découpage des sous-agents : un pour T1 (fabrication des sons), un pour T2 et T3 (moteur
@@ -453,7 +505,7 @@ et événements), un pour T4 à T7 (branchement, musique, réglages), un neuf po
 - [x] T4 — **Effets dans le jeu** : branchement des événements aux sons, moteur continu
   qui suit la vitesse, boutons et compte à rebours ; option de lancement `--mute`.
   *(critère : tests ; native-debug sans warning ; `just check web`)*
-- [ ] T5 — **Musique** : menu, course et couche de poursuite selon la spécification
+- [x] T5 — **Musique** : menu, course et couche de poursuite selon la spécification
   (décision 16) : fondus menu ↔ course et poursuite, pause, crash, réglages. *(critère : tests des transitions)*
 - [ ] T6 — **Maquette de l'écran des réglages** dans la galerie (page « Interface »),
   avec les deux interrupteurs et les crédits (repris de la maquette de C13).

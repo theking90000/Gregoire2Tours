@@ -28,11 +28,33 @@ constexpr Seconds kEngineFollow = 0.05;
 constexpr Seconds kEngineOut    = 0.25;
 constexpr Seconds kEngineCrash  = 0.08;
 
+// The music's fade in when it first arrives (it starts at its beginning).
+constexpr Seconds kMusicArrival = 0.02;
+
 // The countdown's steps (view::PauseScreen): the menu leaves, then 3, 2, 1
 // and « Go ! », each kMenuStyle.countdown.step long.
 constexpr u32 kCountSteps = 4;
 
+// The race's music, x = 1: from the take-off to the crash, paused or not.
+bool racing(const SoundScene& scene) noexcept {
+    const bool screen =
+        scene.screen == view::GameScreen::Departure || scene.screen == view::GameScreen::Flying ||
+        scene.screen == view::GameScreen::Pause || scene.screen == view::GameScreen::Countdown;
+    return screen && scene.phase != rules::Phase::Crashing && scene.phase != rules::Phase::Over;
+}
+
 } // namespace
+
+void music_law(std::span<const f32, audio::kMusicControls> controls,
+               std::span<f32, audio::kMusicTracks>         gains) noexcept {
+    const f32 x    = saturate(controls[kRaceControl]);
+    const f32 j    = saturate(controls[kChaseControl]);
+    const f32 race = std::sin(kPi * x * 0.5f);
+    std::ranges::fill(gains, 0.0f);
+    gains[kMenuTrack]  = std::cos(kPi * x * 0.5f);
+    gains[kRaceTrack]  = race * (1.0f - (0.28f * j));
+    gains[kChaseTrack] = race * j;
+}
 
 f32 coin_pitch(std::span<const i32> steps, u16 rank) noexcept {
     if (steps.empty()) {
@@ -64,6 +86,8 @@ SoundScene sound_scene(const view::Flow& flow, const rules::Game& game, u32 pres
 
 GameSound::GameSound(audio::Mixer& mixer, const GameSoundSettings& settings) noexcept
     : mixer_{&mixer}, settings_{settings}, random_{settings.seed} {
+    // Silent until the music arrives: it then fades in (start_music).
+    mixer_->set_bus_gain(audio::Bus::Music, 0.0f, 0.0);
 }
 
 void GameSound::attach(const audio::SoundCatalog& catalog) noexcept {
@@ -76,7 +100,8 @@ void GameSound::attach(const audio::SoundCatalog& catalog) noexcept {
         asset_id("sfx.powerup"),     asset_id("sfx.powerup-end"), asset_id("sfx.shield-break"),
         asset_id("sfx.afterburner"), asset_id("sfx.jets-arrive"), asset_id("sfx.jets-leave"),
         asset_id("sfx.button"),      asset_id("sfx.count"),       asset_id("sfx.go"),
-        asset_id("loop.engine"),
+        asset_id("loop.engine"),     asset_id("music.menu"),      asset_id("music.race"),
+        asset_id("music.jet-chase"),
     };
     usize missing = 0;
     for (usize i = 0; i < kCueCount; ++i) {
@@ -94,7 +119,10 @@ void GameSound::attach(const audio::SoundCatalog& catalog) noexcept {
     const std::span<const i32> steps = catalog.coin_steps();
     coin_step_count_                 = std::min(steps.size(), kMaxCoinSteps);
     std::ranges::copy(steps.first(coin_step_count_), coin_steps_.begin());
-    attached_ = true;
+    // One level for the whole music, applied once (the bus): the three
+    // tracks have the same planned volume (C17 T1).
+    music_level_ = sound(Cue::MusicRace).id.is_valid() ? sound(Cue::MusicRace).volume : 1.0f;
+    attached_    = true;
 }
 
 void GameSound::set_effects_on(bool on) noexcept {
@@ -182,6 +210,7 @@ void GameSound::update(const SoundScene& scene) noexcept {
     }
     update_countdown(scene);
     update_engine(scene);
+    update_music(scene);
 }
 
 void GameSound::update_countdown(const SoundScene& scene) noexcept {
@@ -235,6 +264,59 @@ void GameSound::update_engine(const SoundScene& scene) noexcept {
         mixer_->set_volume(engine_voice_, 0.0f,
                            scene.phase == rules::Phase::Crashing ? kEngineCrash : kEngineOut);
     }
+}
+
+void GameSound::start_music(const SoundScene& scene) noexcept {
+    const std::array<Cue, kGameMusicTracks> cues{Cue::MusicMenu, Cue::MusicRace, Cue::MusicChase};
+    for (const Cue cue : cues) {
+        if (!sound(cue).id.is_valid() || !mixer_->has_clip(sound(cue).id)) {
+            return; // not all there yet (a failed one: no music)
+        }
+    }
+    // All three from their common start (the spec: one musical start), on
+    // the controls of this instant, then never put on again.
+    mixer_->reset_music_clock();
+    mixer_->set_music_law(&music_law);
+    mixer_->set_music_track(kMenuTrack, sound(Cue::MusicMenu).id);
+    mixer_->set_music_track(kRaceTrack, sound(Cue::MusicRace).id);
+    mixer_->set_music_track(kChaseTrack, sound(Cue::MusicChase).id);
+    const bool race = racing(scene);
+    mixer_->set_music_control(kRaceControl, race ? 1.0f : 0.0f, 0.0);
+    mixer_->set_music_control(kChaseControl, race && scene.jets ? 1.0f : 0.0f, 0.0);
+    music_started_ = true;
+}
+
+void GameSound::update_music(const SoundScene& scene) noexcept {
+    if (!music_started_) {
+        start_music(scene);
+        if (!music_started_) {
+            return;
+        }
+    }
+    // x: menus or race, over a bar; j: the jets, over two beats, back to 0
+    // out of the race. Asked every frame: the same target never restarts a
+    // ramp (audio::Ramp).
+    const bool race = racing(scene);
+    mixer_->set_music_control(kRaceControl, race ? 1.0f : 0.0f, kRaceRamp);
+    mixer_->set_music_control(kChaseControl, race && scene.jets ? 1.0f : 0.0f, kChaseRamp);
+
+    // The bus: down in the pause and during the crash, back up through the
+    // countdown; off with the switch.
+    f32 duck = 1.0f;
+    if (scene.screen == view::GameScreen::Pause) {
+        duck = settings_.pause_music;
+    } else if (scene.phase == rules::Phase::Crashing) {
+        duck = settings_.crash_music;
+    }
+    const f32 target = music_on_ ? music_level_ * duck : 0.0f;
+    const f32 now    = mixer_->bus_gain(audio::Bus::Music);
+    // Down quickly, back up slowly; the music's first arrival (the clock
+    // at its start) at once, but for a click.
+    Seconds ramp = target < now ? settings_.music_down : settings_.music_up;
+    if (now == 0.0f && mixer_->music_frame() == 0) {
+        ramp = kMusicArrival;
+    }
+    mixer_->set_bus_gain(audio::Bus::Music, target, ramp);
 }
 
 } // namespace g2t::app
