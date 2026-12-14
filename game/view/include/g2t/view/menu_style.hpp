@@ -12,7 +12,7 @@ namespace g2t::view {
 // The menus' charter (C13, T1), as the game reads it: what the screens of
 // C13 add to the HUD's charter (kUiStyle) — the top bar, the logo, the big
 // square buttons, the titles, panels, the countdown, the end of the game,
-// the credits, the transitions. Its source is MENU_STYLE in
+// the credits, the settings, the transitions. Its source is MENU_STYLE in
 // tools/ui/menu-style.mjs, where the gallery's mock-ups draw it: this is a
 // copy, member for member in snake_case, like kUiStyle (ui_style.hpp):
 // colours 0xRRGGBB (sRGB), lengths in points at the layout scale 1, text
@@ -195,6 +195,36 @@ struct MenuStyle {
         f32      item_gap = 0.0f;
         f32      width    = 0.0f;
     };
+    struct Row {
+        f32 height      = 0.0f;
+        f32 wide_height = 0.0f;
+        f32 size        = 0.0f;
+    };
+    struct KnobShadow {
+        f32 x       = 0.0f;
+        f32 y       = 0.0f;
+        f32 opacity = 0.0f;
+    };
+    struct Knob {
+        u32        top     = 0;
+        u32        bottom  = 0;
+        u32        outline = 0;
+        KnobShadow shadow{};
+    };
+    struct Toggle {
+        f32    width  = 0.0f;
+        f32    height = 0.0f;
+        f32    inset  = 0.0f;
+        Face   off{};
+        Knob   knob{};
+        Timing slide{};
+    };
+    struct Settings {
+        Row    row{};
+        f32    wide_title = 1.0f;
+        f32    gap        = 0.0f;
+        Toggle toggle{};
+    };
     struct Transition {
         Timing enter{};
         Timing leave{};
@@ -215,6 +245,7 @@ struct MenuStyle {
     Over       over{};
     Credits    credits{};
     News       news{};
+    Settings   settings{};
     Transition transition{};
 };
 
@@ -298,6 +329,19 @@ inline constexpr MenuStyle kMenuStyle{
         .bullet = {.size = 6.0f, .gap = 8.0f, .color = 0xFFE45C},
         .item_gap = 6.0f,
         .width = 340.0f,
+    },
+    .settings = {
+        .row = {.height = 56.0f, .wide_height = 48.0f, .size = 26.0f},
+        .wide_title = 0.8f,
+        .gap = 16.0f,
+        .toggle = {
+            .width = 76.0f,
+            .height = 40.0f,
+            .inset = 4.0f,
+            .off = {.top = 0x5B6894, .bottom = 0x323D6B, .border = 0xC9D3F0},
+            .knob = {.top = 0xFFFFFF, .bottom = 0xE6ECF8, .outline = 0x24124F, .shadow = {.x = 1.5f, .y = 3.0f, .opacity = 0.25f}},
+            .slide = {.duration = 0.16f, .ease = anim::Ease::CubicOut},
+        },
     },
     .transition = {
         .enter = {.duration = 0.3f, .ease = anim::Ease::BackOut},

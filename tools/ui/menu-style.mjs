@@ -118,6 +118,25 @@ export const MENU_STYLE = {
   // not fit, fading out over this height at an edge with more lines beyond.
   credits: { fade: 24 },
 
+  // The settings (C17 T6, T7), opened by the title's round button: two rows,
+  // « Musique » and « Effets », each with a switch on its right (touched
+  // anywhere on the row), the credits' panel under them.
+  settings: {
+    row: { height: 56, wideHeight: 48, size: 26 }, // landscape: tighter rows
+    wideTitle: 0.8, // the title's size in landscape (× title.size)
+    gap: 16, // between the switches' panel and the credits'
+    // A switch: a lit track (the square buttons' green when on, a night
+    // blue when off, blended while the knob slides) and a white knob.
+    toggle: {
+      width: 76,
+      height: 40,
+      inset: 4, // the knob's gap to the track's edge
+      off: { top: "#5B6894", bottom: "#323D6B", border: "#C9D3F0" },
+      knob: { top: "#FFFFFF", bottom: "#E6ECF8", outline: "#24124F", shadow: { x: 1.5, y: 3, opacity: 0.25 } },
+      slide: { duration: 0.16, ease: "cubic-out" }, // the knob, when touched
+    },
+  },
+
   // « Nouveautés » (C13 T5, asked by the user): CHANGELOG.md in the credits'
   // panel. Versions are headings (MENU_STYLE.heading), their dates labels,
   // their lines body text after a dot; « À venir » and its lines in a pale

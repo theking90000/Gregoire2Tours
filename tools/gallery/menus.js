@@ -518,27 +518,6 @@ export function drawCredits(kit, lines, scroll, look = SHOWN, held = null) {
 
 /* ------------------------------------------------------------------ the settings (C17 T6) */
 
-/**
- * The settings screen's own look (C17 T6, a mock-up for the user to judge):
- * to move into MENU_STYLE, and its copy kMenuStyle, with C17 T7 once
- * approved. A switch: a track lit like the buttons, green when on, night
- * blue when off; a white knob sliding from one end to the other.
- */
-export const SETTINGS_LOOK = {
-  // A switch's row in the panel (landscape: tighter), its label's size.
-  row: { height: 56, wideHeight: 48, size: 26 },
-  wideTitle: 0.8, // the title's size in landscape (× MENU_STYLE.title.size)
-  switch: {
-    width: 76,
-    height: 40,
-    inset: 4, // the knob's gap to the track's edge
-    off: { top: "#5B6894", bottom: "#323D6B", border: "#C9D3F0" },
-    knob: { color: "#FFFFFF", outline: "#24124F" },
-    slide: { duration: 0.16, ease: "cubic-out" }, // the knob, when touched
-  },
-  gap: 16, // between the switches' panel and the credits'
-};
-
 const SWITCHES = [
   { id: "music", label: "Musique" },
   { id: "effects", label: "Effets" },
@@ -556,16 +535,16 @@ function mixColor(a, b, t) {
  * on (1), between the two as the knob slides.
  */
 function drawSwitch(kit, x, y, t, held, a) {
-  const W = SETTINGS_LOOK.switch, s = kit.scale, on = M.button.colors.green;
+  const W = M.settings.toggle, s = kit.scale, on = M.button.colors.green;
   const sw = W.width * s, sh = W.height * s;
   const colors = { top: mixColor(W.off.top, on.top, t), bottom: mixColor(W.off.bottom, on.bottom, t), border: mixColor(W.off.border, on.border, t) };
   const sink = kit.litBox(x, y, sw, sh, sh / 2, colors, held, a);
   const d = sh - 2 * W.inset * s, kx = x + W.inset * s + t * (sw - sh);
   if (a > 0.001)
     kit.batch.box(kx, y + sink + W.inset * s, d, d, {
-      top: rgba(W.knob.color, a), bottom: rgba("#E6ECF8", a), radius: d / 2,
+      top: rgba(W.knob.top, a), bottom: rgba(W.knob.bottom, a), radius: d / 2,
       outline: [S.pause.outline.width * s, rgba(W.knob.outline, a)],
-      shadow: [1.5 * s, 3 * s, rgba("#000000", 0.25 * a)],
+      shadow: [W.knob.shadow.x * s, W.knob.shadow.y * s, rgba("#000000", W.knob.shadow.opacity * a)],
     });
 }
 
@@ -580,7 +559,7 @@ function drawSwitch(kit, x, y, t, held, a) {
  * buttons (the two rows, « Retour ») and the credits' scroll range.
  */
 export function drawSettings(kit, knobs, lines, scroll, look = SHOWN, held = null) {
-  const { area, m, scale } = kit, a = look.alpha, P = M.panel, L = SETTINGS_LOOK;
+  const { area, m, scale } = kit, a = look.alpha, P = M.panel, L = M.settings;
   const cx = kit.wide ? area.left + (area.right - area.left) * 0.3 : kit.centreX;
   const size = kit.squareSize(), hang = kit.labelHang();
   const titleSize = M.title.size * scale * (kit.wide ? L.wideTitle : 1), titleCy = area.top + m + titleSize * 0.55;
@@ -590,7 +569,7 @@ export function drawSettings(kit, knobs, lines, scroll, look = SHOWN, held = nul
   // Landscape (little height): tighter rows, a smaller title.
   const pad = P.padding * scale, rowH = (kit.wide ? L.row.wideHeight : L.row.height) * scale;
   const px = cx - panelW / 2, py = titleCy + titleSize * 0.75 + look.dy;
-  const sw = L.switch.width * scale, sh = L.switch.height * scale;
+  const sw = L.toggle.width * scale, sh = L.toggle.height * scale;
   kit.panel(px, py, panelW, 2 * pad + SWITCHES.length * rowH, a);
   const out = SWITCHES.map((entry, i) => {
     const y = py + pad + i * rowH, pressed = held === entry.id;

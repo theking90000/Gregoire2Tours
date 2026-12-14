@@ -29,7 +29,7 @@ import { Font, UiBatch, rgba } from "./ui-batch.js";
 import { ease } from "../ui/ease.mjs";
 import { MENU_STYLE } from "../ui/menu-style.mjs";
 import {
-  CREDITS, SETTINGS_LOOK, SHOWN, drawCountdown, drawCredits, drawNews, drawOver, drawPause, drawSettings, drawTitle, layoutScale, makeKit, parseChangelog,
+  CREDITS, SHOWN, drawCountdown, drawCredits, drawNews, drawOver, drawPause, drawSettings, drawTitle, layoutScale, makeKit, parseChangelog,
   presence,
 } from "./menus.js";
 // The player's changelog, read as it is like the game reads it (C13 T5).
@@ -533,7 +533,7 @@ const clock = () => performance.now() / 1000;
 const switched = { music: -Infinity, effects: -Infinity };
 /** A switch's knob at `now`: 0 off, 1 on, sliding after a flip. */
 function knob(id, now) {
-  const W = SETTINGS_LOOK.switch.slide, u = ease(W.ease, Math.min(1, (now - switched[id]) / W.duration));
+  const W = MENU_STYLE.settings.toggle.slide, u = ease(W.ease, Math.min(1, (now - switched[id]) / W.duration));
   return state[id] ? u : 1 - u;
 }
 let taken = 0; // coins taken since the screen began (the flight after « Go ! »)
