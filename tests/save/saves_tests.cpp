@@ -31,6 +31,12 @@ class TestStorage final : public Storage {
 public:
     [[nodiscard]] std::expected<platform::StorageData, platform::StorageError>
     read(std::string_view name) const override {
+        if (name == unreadable) {
+            return std::unexpected(platform::StorageError{
+                .kind   = platform::StorageErrorKind::ReadFailed,
+                .detail = "unreadable",
+            });
+        }
         return memory_->read(name);
     }
     [[nodiscard]] std::expected<void, platform::StorageError>
@@ -69,8 +75,9 @@ public:
     }
     [[nodiscard]] bool has(std::string_view name) const { return memory_->read(name).has_value(); }
 
-    bool refuse_writes = false;
-    int  writes        = 0;
+    bool             refuse_writes = false;
+    std::string_view unreadable; // this name is there, but cannot be read
+    int              writes = 0;
 
 private:
     std::unique_ptr<Storage> memory_ = platform::make_memory_storage();
@@ -184,6 +191,50 @@ TEST_CASE("saves: a damaged document and backup give the defaults, both set asid
     saves.change_settings().set("music", true);
     saves.flush();
     CHECK(save::read_settings(storage.text(Saves::kSettings)));
+}
+
+TEST_CASE("saves: a document that cannot be read is never written over") {
+    // Something is there (a disk error, no permission), unlike a missing
+    // one: writing the defaults or the backup over it could lose it all.
+    TestStorage       storage;
+    const std::string sample = testing::test_data("save/profile.v1.json");
+    storage.put(Saves::kProfile, sample);
+    storage.unreadable = Saves::kProfile;
+
+    Saves saves(storage, 42, fixed_clock);
+    saves.load();
+    CHECK(saves.source_of_profile() == Source::New);
+    CHECK(saves.profile_read_only());
+    saves.change_profile().best["best_score"].offer(10);
+    saves.flush();
+    CHECK(storage.text(Saves::kProfile) == sample);
+    CHECK_FALSE(storage.has(Saves::kProfileBackup));
+    CHECK_FALSE(saves.pending());
+
+    // Its backup is read, but the document is not replaced by it either.
+    storage.put(Saves::kProfileBackup, sample);
+    Saves from_backup(storage, 42, fixed_clock);
+    from_backup.load();
+    CHECK(from_backup.source_of_profile() == Source::Backup);
+    CHECK(from_backup.profile_read_only());
+    CHECK_FALSE(from_backup.pending());
+    from_backup.flush();
+    CHECK(storage.writes == 0);
+}
+
+TEST_CASE("saves: an unreadable backup is never written over either") {
+    TestStorage       storage;
+    const std::string sample = testing::test_data("save/settings.v1.json");
+    storage.put(Saves::kSettingsBackup, sample);
+    storage.unreadable = Saves::kSettingsBackup;
+
+    Saves saves(storage, 42, fixed_clock);
+    saves.load();
+    CHECK(saves.source_of_settings() == Source::New);
+    CHECK(saves.settings_read_only());
+    saves.change_settings().set("music", false);
+    saves.flush();
+    CHECK(storage.writes == 0);
 }
 
 TEST_CASE("saves: an altered value is caught by the checksum") {

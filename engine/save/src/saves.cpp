@@ -65,7 +65,11 @@ void Saves::load_slot(Slot<Content>& slot, std::string_view primary, std::string
         const auto bytes = storage_->read(name);
         if (!bytes) {
             if (bytes.error().kind != platform::StorageErrorKind::NotFound) {
-                log::warning("save: {}", bytes.error().detail);
+                // There is something there: never written over in this run.
+                slot.read_only = true;
+                log::warning("save: {}; {} is not written in this run, its changes are lost "
+                             "when the game closes",
+                             bytes.error().detail, primary);
             }
             return false;
         }
@@ -80,14 +84,14 @@ void Saves::load_slot(Slot<Content>& slot, std::string_view primary, std::string
                               : std::format("could not set it aside: {}", kept.error().detail));
             return false;
         }
-        slot.content = std::move(document->content);
-        slot.info    = document->info;
-        slot.newer   = document->newer;
+        slot.content   = std::move(document->content);
+        slot.info      = document->info;
+        slot.read_only = slot.read_only || document->newer;
         if (!document->checked) {
             log::info("save: {} has no checksum (edited by hand): taken as it is",
                       storage_->location(name));
         }
-        if (slot.newer) {
+        if (document->newer) {
             log::warning("save: {} is version {}, newer than this game's: read as far as "
                          "possible, never written back",
                          storage_->location(name), slot.info.version);
@@ -100,7 +104,7 @@ void Saves::load_slot(Slot<Content>& slot, std::string_view primary, std::string
         slot.source = Source::Primary;
     } else if (attempt(backup, backup_damaged)) {
         slot.source = Source::Backup;
-        slot.dirty  = !slot.newer; // puts the document itself back soon
+        slot.dirty  = !slot.read_only; // puts the document itself back soon
     } else {
         slot.source = Source::New;
     }
@@ -152,9 +156,11 @@ void Saves::write_slot(Slot<Content>& slot, std::string_view primary, std::strin
         return;
     }
     slot.written_at = now_;
-    if (slot.newer) {
+    if (slot.read_only) {
         slot.dirty = false;
-        log::warning("save: {} not written: the device has a newer version of it", primary);
+        log::warning("save: {} not written: the device has a newer version of it, or one "
+                     "that could not be read",
+                     primary);
         return;
     }
     DocumentInfo info = slot.info;

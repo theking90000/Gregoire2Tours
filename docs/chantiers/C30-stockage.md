@@ -170,7 +170,8 @@ Module `g2t::save` (dépend de `core` et `platform` ; yyjson public pour les mig
   `SavesSettings::min_interval` = 3 s ; aucune allocation s'il n'y a rien à écrire) ;
   `flush()` écrit tout de suite (arrière-plan, fermeture) ; `device()` (16 chiffres
   hexadécimaux) ; `source_of_settings()` / `source_of_profile()` (`New`, `Primary`,
-  `Backup`) ; `*_read_only()` (version plus récente). `save::log_dump(storage)` :
+  `Backup`) ; `*_read_only()` (version plus récente, ou document présent mais
+  illisible : jamais réécrit pendant cette partie, T4). `save::log_dump(storage)` :
   `--save-dump`.
 - Emplacements : `settings.json`, `profile.json`, leurs secours `*.backup.json`
   (la version précédente, réécrite avant chaque écriture du document), les documents

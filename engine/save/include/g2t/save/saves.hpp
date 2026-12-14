@@ -39,7 +39,9 @@ enum class Source : u8 {
 //   (`<doc>.backup.damaged.json` for its backup), never overwritten
 //   silently; the backup is then used, else the defaults (decision 5).
 // - A document written by a newer game is read as far as possible and
-//   never written back (decision 7).
+//   never written back (decision 7). Nor is one the storage could not read
+//   (there is something, but reading failed): writing over it would lose
+//   it, so this run keeps its changes in memory only.
 // - Writes happen only when something changed, at most once per
 //   `min_interval` (update(), every frame: nothing allocated when there is
 //   nothing to write), and at once on flush() (the game going to the
@@ -69,8 +71,9 @@ public:
     [[nodiscard]] std::string_view device() const noexcept { return device_; }
     [[nodiscard]] Source           source_of_settings() const noexcept { return settings_.source; }
     [[nodiscard]] Source           source_of_profile() const noexcept { return profile_.source; }
-    [[nodiscard]] bool             settings_read_only() const noexcept { return settings_.newer; }
-    [[nodiscard]] bool             profile_read_only() const noexcept { return profile_.newer; }
+    // Never written back: a newer version, or a block that could not be read.
+    [[nodiscard]] bool settings_read_only() const noexcept { return settings_.read_only; }
+    [[nodiscard]] bool profile_read_only() const noexcept { return profile_.read_only; }
 
     // Changes not written yet.
     [[nodiscard]] bool pending() const noexcept;
@@ -93,11 +96,11 @@ private:
     struct Slot {
         Content      content;
         DocumentInfo info;
-        Source       source = Source::New;
-        bool         newer  = false; // never written back
-        bool         dirty  = false;
-        bool         failed = false; // the last write failed (logged once)
-        std::string  last_written;   // the text on the device: the next backup
+        Source       source    = Source::New;
+        bool         read_only = false; // a newer version, or unreadable: never written
+        bool         dirty     = false;
+        bool         failed    = false; // the last write failed (logged once)
+        std::string  last_written;      // the text on the device: the next backup
         Seconds      written_at = -1.0e9;
     };
 
