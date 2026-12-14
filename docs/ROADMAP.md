@@ -422,6 +422,9 @@ Score = distance × points par mètre (0,1, réglage des règles depuis C12) ×
 multiplicateur. Multiplicateur permanent gagné par séries de
 3 missions. Défis quotidiens (seed du jour). Monnaie, meilleur score. Sauvegarde
 versionnée (migration de format prévue).
+Inclut la **mémorisation des réglages** (interrupteurs Musique et Effets de C17) : reportée
+de C17 par l'utilisateur le 2026-12-14, pour concevoir le stockage une seule fois, proprement
+(natif et web). C17 laisse les réglages revenir à « activé » à chaque lancement.
 
 ### C15 — Cosmétiques et boutique
 Plusieurs **modèles d'avions** générés par script (long-courrier, biplan, hydravion,
