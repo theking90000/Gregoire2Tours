@@ -1317,11 +1317,12 @@ private:
             log::info("perf: sound on the {}: orders wait {:.1f} ms (worst {:.1f} of the last "
                       "seconds), + a block of {:.1f} ms, + the browser's output {:.1f} ms; "
                       "device callbacks {:.1f} ms apart at worst, mixing {:.2f} ms at worst, "
-                      "{} late (more than 1.5 blocks apart) since it opened",
+                      "{} late (more than 1.5 blocks apart) since it opened; {} orders dropped "
+                      "since the start",
                       audio_output_.mode(), mixer_->take_wait().last, worst.wait,
                       1000.0 * audio_output_.block_time(),
                       1000.0 * platform::browser_audio_latency().value_or(0.0), worst.gap,
-                      worst.render, sound_late_);
+                      worst.render, sound_late_, mixer_->dropped());
         }
     }
 
@@ -1365,8 +1366,9 @@ private:
     // The sound's delay under the counter (C20 T6): an order's wait before
     // the audio side mixes it (last / worst of the last seconds), the
     // device block it is mixed into (heard a block later at most), and
-    // what the browser says its output adds. Read in the C20 sheet,
-    // « Son (T6) ».
+    // what the browser says its output adds; then the device's callbacks
+    // and the orders lost since the start (D, LiveMixer::dropped()). Read in
+    // the C20 sheet, « Son (T6) ».
     void measure_sound(Seconds now) {
         if (!options_.perf || !mixer_) {
             return;
@@ -1385,10 +1387,10 @@ private:
         sound_late_            = timing.late;
         const SoundWorst worst = this->sound_worst();
         const Seconds    out   = platform::browser_audio_latency().value_or(0.0);
-        sound_line_ = view::text_line("snd {} {:.0f}/{:.0f} +{:.0f} +{:.0f} cb{:.0f}/{:.1f} L{}",
-                                      audio_output_.mode(), wait.last, worst.wait,
-                                      1000.0 * audio_output_.block_time(), 1000.0 * out, worst.gap,
-                                      worst.render, timing.late);
+        sound_line_            = view::text_line(
+            "snd {} {:.0f}/{:.0f} +{:.0f} +{:.0f} cb{:.0f}/{:.1f} L{} D{}", audio_output_.mode(),
+            wait.last, worst.wait, 1000.0 * audio_output_.block_time(), 1000.0 * out, worst.gap,
+            worst.render, timing.late, mixer_->dropped());
     }
 
     // The worst of the last two windows.
