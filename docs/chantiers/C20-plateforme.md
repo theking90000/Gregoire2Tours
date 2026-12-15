@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Brouillon | J4 | C17 (son), C19 (compteur `?perf`), C21 (bord à bord), C30 (cycle de vie) |
+| Planifié | J4 | C17 (son), C19 (compteur `?perf`), C21 (bord à bord), C30 (cycle de vie) |
 
 Le stockage et la sauvegarde ont été séparés dans **C30** à la demande de l'utilisateur
 (2026-12-14) : C20 garde la plateforme et l'optimisation.
@@ -43,7 +43,7 @@ Rendre le jeu **rapide et propre sur chaque appareil**. Quand le chantier est fi
 
 ## Décisions de conception
 
-À valider par l'utilisateur (recommandation du chef de projet entre parenthèses).
+Validées par l'utilisateur le 2026-12-15, telles que recommandées.
 
 ### Performance et qualité
 
@@ -129,3 +129,6 @@ iPhone), un pour T6 (son), un neuf pour T7.
   à valider.
 - 2026-12-15 — C30 et C14 terminés : la dépendance au cycle de vie (C30) est livrée.
   Ajouté à T4 : le coût du writer de yyjson (C30). Décisions 1 à 6 toujours à valider.
+- 2026-12-15 — Décisions 1 à 6 validées par l'utilisateur telles quelles ; statut
+  Planifié. Mise en œuvre plus tard, à la demande de l'utilisateur (ne pas lancer de
+  sous-agent sans qu'il le demande).

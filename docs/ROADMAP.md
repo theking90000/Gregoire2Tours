@@ -180,7 +180,7 @@ besoin (pas forcément terminés).
 | C17 | Audio | C06, C13, C25 | Terminé | [C17](chantiers/C17-audio.md) |
 | C18 | Effets et sensations (« juice ») | C01, C04 | Terminé | [C18](chantiers/C18-effets.md) |
 | C19 | Outils de debug | C01 | Terminé | [C19](chantiers/C19-debug.md) |
-| C20 | Plateforme et performance | C30 | Brouillon | [C20](chantiers/C20-plateforme.md) |
+| C20 | Plateforme et performance | C30 | Planifié | [C20](chantiers/C20-plateforme.md) |
 | C21 | Affichage bord à bord et zones sûres | C03 | Terminé | [C21](chantiers/C21-bord-a-bord.md) |
 | C22 | Atelier de modèles 3D | C02 | Terminé | [C22](chantiers/C22-atelier-modeles.md) |
 | C23 | Vérifications rapides (outillage) | C07, C09, C16 | Terminé | [C23](chantiers/C23-outillage.md) |
