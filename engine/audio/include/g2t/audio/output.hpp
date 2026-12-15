@@ -4,6 +4,7 @@
 #include <g2t/core/types.hpp>
 
 #include <atomic>
+#include <span>
 
 namespace g2t::audio {
 
@@ -14,10 +15,13 @@ class LiveMixer;
 struct OutputConfig {
     u32 sample_rate = kSampleRate; // asked for; the device may choose another
     // The device's buffer, in frames: what each callback mixes at once (a
-    // multiple of 128). 0 for 256 natively (5.8 ms at 44.1 kHz: CoreAudio
-    // keeps two in flight, so an order is heard one to two of them later)
-    // and 1024 in the browser (23 ms: a ScriptProcessorNode, called on the
-    // page's thread between frames, keeps two too).
+    // multiple of 128). 0 for 1024 natively (23 ms at 44.1 kHz) and 1024 in
+    // the browser (a ScriptProcessorNode, called on the page's thread
+    // between frames). sokol's CoreAudio queue holds only two buffers, and a
+    // Mac's own cycle is commonly 512 frames at 48 kHz (10.7 ms): with 256
+    // the device took both buffers at each cycle, nothing ahead, and the
+    // sound crackled (C20 T6, 2026-12-15). Each buffer must outlast one
+    // device cycle with room to spare.
     u32 buffer_frames = 0;
     // In the browser, the mixer in an AudioWorklet (C20 T6, decision 5: a
     // trial, `?audio=worklet`): a copy of it on the browser's audio thread,
@@ -85,11 +89,26 @@ public:
     // Blocks the device has asked for since it opened.
     [[nodiscard]] u64 blocks() const noexcept { return blocks_.load(std::memory_order_relaxed); }
 
+    // How the device's callbacks keep time (C20 T6, the crackle hunt): a
+    // callback more than 1.5 blocks after the previous one is late (the
+    // device took more than one buffer at once: its own cycle is longer
+    // than a block, or the callback came late; with two buffers in flight
+    // there is then nothing ahead); the longest gap and mixing time (ms)
+    // since the last read.
+    struct Timing {
+        u64 blocks    = 0;
+        u64 late      = 0; // since the device opened
+        f32 gap_ms    = 0.0f;
+        f32 render_ms = 0.0f;
+    };
+    [[nodiscard]] Timing take_timing() noexcept;
+
     // The worklet's quantum (the Web Audio API's render quantum).
     static constexpr u32 kWorkletFrames = 128;
 
 private:
     static void stream(float* buffer, int frames, int channels, void* self) noexcept;
+    void        fill(std::span<f32> out, int channels) noexcept;
 
     bool                    open_          = false;
     bool                    worklet_       = false;
@@ -98,6 +117,10 @@ private:
     std::atomic<bool>       held_{false};
     std::atomic<LiveMixer*> mixer_{nullptr};
     std::atomic<u64>        blocks_{0};
+    std::atomic<u64>        late_{0};
+    std::atomic<f32>        worst_gap_ms_{0.0f};
+    std::atomic<f32>        worst_render_ms_{0.0f};
+    f64                     last_start_ = 0.0; // the device's thread's own
 };
 
 } // namespace g2t::audio

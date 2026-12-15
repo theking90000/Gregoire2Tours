@@ -104,10 +104,14 @@ Validées par l'utilisateur le 2026-12-15, telles que recommandées.
     plus de file de 49 ms devant : environ 25 à 50 ms de moins, sans risque de plus
     (un rappel en retard faisait déjà craquer avant). C'est le réglage par défaut ;
     l'AudioWorklet reste à l'essai (décision 15).
-14. **Blocs du périphérique** : 256 trames en natif (5,8 ms ; CoreAudio en garde deux
-    en vol), 1 024 gardées sur le web (23 ms : le ScriptProcessorNode tourne sur le
-    fil de la page, que le toucher iOS ralentit). `--audio-buffer=` / `?audio_buffer=`
-    pour essayer autre chose (512 sur le web, par exemple).
+14. **Blocs du périphérique** : 1 024 trames partout (23 ms). En natif, d'abord 256
+    (5,8 ms) : **le son grésillait** sur le Mac de l'utilisateur (voir le journal,
+    2026-12-15) ; la file CoreAudio de sokol ne tient que deux tampons, et chacun doit
+    durer plus d'un cycle du périphérique (512 trames à 48 kHz, 10,7 ms, sur les
+    AirPods comme sur la plupart des sorties d'un Mac). Sur le web, le
+    ScriptProcessorNode tourne sur le fil de la page, que le toucher iOS ralentit.
+    `--audio-buffer=` / `?audio_buffer=` pour essayer autre chose (512, par exemple ;
+    jamais 256 en natif).
 15. **AudioWorklet : prototype fonctionnel, à l'essai derrière `?audio=worklet`**,
     sans en-têtes COOP/COEP (une seconde instance du mélangeur dans le worklet, pilotée
     par messages). Adopté par défaut seulement si l'écoute et la mesure de
@@ -383,12 +387,18 @@ verrou ; une image lente ne retarde plus que ses propres ordres, jamais le son.
   `audio_output_`). `hold` (cycle de vie, C30) : en natif, le rappel applique les
   ordres sans mélanger et joue du silence (l'horloge de la musique attend) ; sur le
   web, le contexte audio est suspendu, comme avant. `block_time()`, `mode()`
-  (`thread`, `page`, `worklet`), `blocks()`. `QueueFill` et `pump` n'existent plus.
+  (`thread`, `page`, `worklet`), `blocks()`, `take_timing()` (rappels en retard,
+  pire écart entre deux rappels, pire durée du mélange). `QueueFill` et `pump`
+  n'existent plus.
 - **Ligne `snd` de `?perf`** (sous les mesures des touchers) :
-  `snd thread 4/10 +6 +0 ms` = où tourne le mélangeur, attente des ordres (dernière /
-  pire des dernières secondes), durée d'un bloc (un ordre mélangé est entendu au plus
-  un bloc plus tard), ce que le navigateur dit ajouter (`baseLatency` +
-  `outputLatency` de l'AudioContext ; 0 en natif, où le système ne le dit pas). Le
+  `snd thread 11/32 +23 +0 cb32/0.1 L0` = où tourne le mélangeur, attente des ordres
+  (dernière / pire des dernières secondes, ms), durée d'un bloc (un ordre mélangé est
+  entendu au plus un bloc plus tard), ce que le navigateur dit ajouter (`baseLatency`
+  + `outputLatency` de l'AudioContext ; 0 en natif, où le système ne le dit pas),
+  puis le rappel du périphérique : `cb` pire écart entre deux rappels / pire durée
+  du mélange d'un bloc (ms, dernières secondes), `L` rappels en retard depuis
+  l'ouverture (plus de 1,5 bloc après le précédent : le périphérique a pris plus d'un
+  tampon d'un coup, il n'en reste aucun d'avance ; **doit rester à 0**). Le
   délai estimé d'un ordre jusqu'au haut-parleur est la somme des trois (plus le
   système). La même chose s'écrit au journal à la fin de chaque partie
   (`perf: sound on the …`).
@@ -396,11 +406,16 @@ verrou ; une image lente ne retarde plus que ses propres ordres, jamais le son.
   (ThreadSanitizer sur les tests de la file et de `LiveMixer` nourri depuis un autre
   fil) : propre.
 
-**Mesuré en natif** (Mac, CoreAudio, 44,1 kHz, 600 images de 16,7 ms, un ordre par
-image) : attente des ordres **médiane 4,6 ms, 95 % sous 10,1 ms, pire 10,7 ms** (les
-deux tampons de 256 trames de CoreAudio sont souvent demandés d'affilée). Avec le
-bloc (5,8 ms) et la file de CoreAudio, **≈ 10-20 ms** jusqu'au haut-parleur, contre
-≈ 50-60 ms avant : la cible de la décision 4 est tenue.
+**Mesuré en natif** (Mac, CoreAudio, 44,1 kHz, sortie AirPods à 48 kHz et cycles de
+512 trames, 570 images de 16,7 ms, un ordre par image) : avec les **blocs de 1 024**
+(défaut depuis le grésillement), attente des ordres **médiane 11,3 ms, 95 % sous
+21,0 ms, pire 31,8 ms** ; rappels jamais en retard (`L0`), écarts de 21 ou 32 ms
+(deux ou trois cycles du périphérique), mélange ≤ 0,3 ms par bloc même en build
+debug (ASan). Avec les deux tampons en vol, **≈ 35-80 ms** jusqu'au haut-parleur
+(plus ce qu'ajoute la sortie elle-même : beaucoup en Bluetooth), comme avant T6
+(≈ 50-60 ms) : la cible de 10-20 ms de la décision 4 n'est **pas** tenue en natif,
+la justesse d'abord. Avec 256 (premier réglage) : médiane 4,6 ms, pire 10,7 ms, mais
+grésillement.
 
 **Web, estimé** (à mesurer par l'utilisateur, ligne `snd`) :
 - **par défaut, rappel de la page** (ScriptProcessorNode, 1 024 trames) : attente
@@ -657,3 +672,21 @@ iPhone), un pour T6 (son), un neuf pour T7.
   `data:` (refusé par certains `addModule`) : `?url&no-inline` ; le module du worklet
   ne lie pas la bibliothèque `audio` (elle amènerait les options de lien de sokol),
   seulement les sources du mélangeur.
+- 2026-12-15 — **Bug T6 : la musique grésille en natif** (l'utilisateur, `just dev`,
+  Mac). Cause : les **blocs de 256 trames**. La file CoreAudio de sokol ne tient que
+  deux tampons (512 trames, 11,6 ms en tout) ; la sortie du Mac (ici des AirPods,
+  48 kHz) tourne par cycles de 512 trames (10,7 ms, soit 470 trames à 44,1 kHz) :
+  mesuré, le périphérique demandait **les deux tampons d'affilée à chaque cycle**
+  (93 rappels « en retard » sur 172 par seconde, écarts de 10,8 ms), sans rien
+  d'avance : le moindre retard du fil de la file audio (build debug, rendu, ASan)
+  laisse un trou, d'où le grésillement. Écartés par la mesure : le mélange lui-même
+  (≤ 0,15 ms par bloc en ASan, même avec toutes les pistes et des effets), le fil du
+  jeu (la file d'ordres ne perd rien) et la continuité (nouveau test : la musique
+  mélangée bloc par bloc, en 128, 256, 512 et 1 024, avec des ordres entre les blocs,
+  est **identique** à celle du mélangeur d'un seul coup, aucun saut ; la sortie du
+  vrai rappel enregistrée ne montre aucun saut aux bords des blocs). Correction :
+  **blocs de 1 024 en natif** (décision 14) : aucun rappel en retard. Le délai revient
+  à celui d'avant T6 (attente médiane 11,3 ms, pire 31,8). La ligne `snd` et le
+  journal (`perf: sound on the …`) montrent désormais les rappels du périphérique
+  (`cb` pire écart / pire mélange, `L` en retard). **Reste** : l'utilisateur réécoute
+  en natif (`just dev --perf`).

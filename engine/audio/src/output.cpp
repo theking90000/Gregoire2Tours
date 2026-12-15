@@ -20,7 +20,7 @@ namespace {
 
 constexpr u32 kChannels = 2;
 // The device buffers' defaults (OutputConfig::buffer_frames, C20 T6).
-constexpr u32 kNativeBufferFrames  = 256;
+constexpr u32 kNativeBufferFrames  = 1024;
 constexpr u32 kBrowserBufferFrames = 1024;
 // sokol_audio's packets: unused in callback mode, but the buffer must be a
 // multiple of them.
@@ -174,19 +174,56 @@ void Output::hold(bool held) noexcept {
     }
 }
 
+Output::Timing Output::take_timing() noexcept {
+    return {
+        .blocks    = blocks_.load(std::memory_order_relaxed),
+        .late      = late_.load(std::memory_order_relaxed),
+        .gap_ms    = worst_gap_ms_.exchange(0.0f, std::memory_order_relaxed),
+        .render_ms = worst_render_ms_.exchange(0.0f, std::memory_order_relaxed),
+    };
+}
+
+namespace {
+
+[[nodiscard]] f64 seconds_now() noexcept {
+    return std::chrono::duration<f64>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+
+void keep_worst(std::atomic<f32>& worst, f32 value) noexcept {
+    if (value > worst.load(std::memory_order_relaxed)) {
+        worst.store(value, std::memory_order_relaxed);
+    }
+}
+
+} // namespace
+
 // On the device's thread (natively) or in the page's audio callback.
 void Output::stream(float* buffer, int frames, int channels, void* self) noexcept {
-    auto&                output = *static_cast<Output*>(self);
-    const std::span<f32> out(buffer, static_cast<usize>(frames) * static_cast<usize>(channels));
+    auto&     output = *static_cast<Output*>(self);
+    const f64 start  = seconds_now();
+    if (output.last_start_ > 0.0) {
+        const f64 gap   = start - output.last_start_;
+        const f64 block = static_cast<f64>(frames) / output.rate_;
+        if (gap > 1.5 * block) {
+            output.late_.fetch_add(1, std::memory_order_relaxed);
+        }
+        keep_worst(output.worst_gap_ms_, static_cast<f32>(1000.0 * gap));
+    }
+    output.last_start_ = start;
     output.blocks_.fetch_add(1, std::memory_order_relaxed);
-    LiveMixer* mixer = output.mixer_.load(std::memory_order_acquire);
+    output.fill({buffer, static_cast<usize>(frames) * static_cast<usize>(channels)}, channels);
+    keep_worst(output.worst_render_ms_, static_cast<f32>(1000.0 * (seconds_now() - start)));
+}
+
+void Output::fill(std::span<f32> out, int channels) noexcept {
+    LiveMixer* mixer = mixer_.load(std::memory_order_acquire);
     // Mixed in the worklet: this callback, if the browser still calls it,
     // only plays silence.
     if (mixer == nullptr || mixer->is_remote() || std::cmp_not_equal(channels, kChannels)) {
         std::ranges::fill(out, 0.0f);
         return;
     }
-    if (output.held_.load(std::memory_order_relaxed)) {
+    if (held_.load(std::memory_order_relaxed)) {
         mixer->receive(); // the orders go on, time does not
         std::ranges::fill(out, 0.0f);
         return;

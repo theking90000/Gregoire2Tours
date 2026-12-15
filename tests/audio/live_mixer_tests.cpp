@@ -3,9 +3,12 @@
 #include <doctest/doctest.h>
 #include <support/allocations.hpp>
 
+#include <algorithm>
 #include <array>
 #include <atomic>
+#include <cmath>
 #include <memory>
+#include <numbers>
 #include <span>
 #include <thread>
 #include <vector>
@@ -323,4 +326,78 @@ TEST_CASE("live mixer: with a remote mixer, the orders and clips go over there")
     mixer.send();
     CHECK(mixer.waiting() == 0);
     CHECK(remote.kinds.back() == Order::Kind::Stamp);
+}
+
+namespace {
+
+// A stereo tone at 440 Hz: any gap, repeat or reset shows as a jump.
+Clip tone(u32 frames, u32 rate) {
+    Clip clip{.channels = 2, .frames = frames, .samples = std::vector<i16>(usize{2} * frames)};
+    for (u32 i = 0; i < frames; ++i) {
+        const auto value = static_cast<i16>(
+            12'000.0 * std::sin(2.0 * std::numbers::pi * 440.0 * i / static_cast<f64>(rate)));
+        clip.samples.at(usize{2} * i)     = value;
+        clip.samples.at(usize{2} * i + 1) = value;
+    }
+    return clip;
+}
+
+// The largest step between two neighbouring frames of the left channel.
+f32 largest_step(std::span<const f32> out) {
+    f32 step = 0.0f;
+    for (usize i = 2; i < out.size(); i += 2) {
+        step = std::max(step, std::abs(out[i] - out[i - 2]));
+    }
+    return step;
+}
+
+} // namespace
+
+// The crackle hunt (C20 T6, 2026-12-15): the music mixed block by block on
+// the device's side is the music the plain mixer makes at once, at every
+// device block size, with the game's orders arriving between blocks.
+TEST_CASE("live mixer: music mixed block by block is the plain mixer's, seamless") {
+    constexpr u32     kRate   = 44'100;
+    constexpr u32     kFrames = 1024 * 84; // two seconds: the music loops once
+    constexpr SoundId kMusic{2};
+
+    Mixer plain;
+    plain.set_clip(kMusic, tone(kRate, kRate));
+    plain.set_music_track(0, kMusic);
+    plain.set_music_control(0, 1.0f, 0.0);
+    plain.set_bus_gain(Bus::Music, 0.65f, 0.0);
+    std::vector<f32> reference(usize{2} * kFrames);
+    plain.mix(reference);
+    const f32 smooth = largest_step(reference); // a 440 Hz tone's own step
+    REQUIRE(smooth > 0.0f);
+
+    for (const u32 block : {128U, 256U, 512U, 1024U}) {
+        CAPTURE(block);
+        LiveMixer live;
+        live.set_clip(kMusic, tone(kRate, kRate));
+        live.set_music_track(0, kMusic);
+        live.set_music_control(0, 1.0f, 0.0);
+        live.set_bus_gain(Bus::Music, 0.65f, 0.0);
+        live.send();
+        std::vector<f32> out(usize{2} * kFrames);
+        // A game frame's orders every 735 frames (60 fps), whatever the
+        // block: the same values again, as the game asks every frame.
+        usize next_frame = 0;
+        for (usize at = 0; at < kFrames; at += block) {
+            if (at >= next_frame) {
+                live.set_bus_gain(Bus::Music, 0.65f, 1.0);
+                live.set_music_control(0, 1.0f, 0.5);
+                live.send();
+                next_frame += kRate / 60;
+            }
+            live.render(std::span(out).subspan(usize{2} * at, usize{2} * block));
+        }
+        CHECK(live.dropped() == 0);
+        f32 largest_difference = 0.0f;
+        for (usize i = 0; i < out.size(); ++i) {
+            largest_difference = std::max(largest_difference, std::abs(out[i] - reference[i]));
+        }
+        CHECK(largest_difference < 1e-6f);
+        CHECK(largest_step(out) <= smooth * 1.001f);
+    }
 }

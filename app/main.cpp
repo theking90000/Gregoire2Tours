@@ -1313,12 +1313,15 @@ private:
         view::log_report(report, context, budget);
         if (mixer_ && audio_output_.is_open()) {
             // The sound's delay (C20 T6), as the ?perf line shows it.
+            const SoundWorst worst = sound_worst();
             log::info("perf: sound on the {}: orders wait {:.1f} ms (worst {:.1f} of the last "
-                      "seconds), + a block of {:.1f} ms, + the browser's output {:.1f} ms",
-                      audio_output_.mode(), mixer_->take_wait().last,
-                      std::max(sound_worst_.at(0), sound_worst_.at(1)),
+                      "seconds), + a block of {:.1f} ms, + the browser's output {:.1f} ms; "
+                      "device callbacks {:.1f} ms apart at worst, mixing {:.2f} ms at worst, "
+                      "{} late (more than 1.5 blocks apart) since it opened",
+                      audio_output_.mode(), mixer_->take_wait().last, worst.wait,
                       1000.0 * audio_output_.block_time(),
-                      1000.0 * platform::browser_audio_latency().value_or(0.0));
+                      1000.0 * platform::browser_audio_latency().value_or(0.0), worst.gap,
+                      worst.render, sound_late_);
         }
     }
 
@@ -1351,6 +1354,14 @@ private:
             touch.focus_losses, page.standalone ? " PWA" : "", frames_);
     }
 
+    // The sound's worst: an order's wait, the gap between the device's
+    // callbacks and their mixing time (ms).
+    struct SoundWorst {
+        f32 wait   = 0.0f;
+        f32 gap    = 0.0f;
+        f32 render = 0.0f;
+    };
+
     // The sound's delay under the counter (C20 T6): an order's wait before
     // the audio side mixes it (last / worst of the last seconds), the
     // device block it is mixed into (heard a block later at most), and
@@ -1360,18 +1371,33 @@ private:
         if (!options_.perf || !mixer_) {
             return;
         }
-        const audio::OrderWait wait = mixer_->take_wait();
+        const audio::OrderWait      wait   = mixer_->take_wait();
+        const audio::Output::Timing timing = audio_output_.take_timing();
         if (now - sound_window_start_ >= input::TouchTiming::kWindow) {
             sound_worst_.at(1)  = sound_worst_.at(0);
-            sound_worst_.at(0)  = 0.0f;
+            sound_worst_.at(0)  = {};
             sound_window_start_ = now;
         }
-        sound_worst_.at(0)  = std::max(sound_worst_.at(0), wait.worst);
-        const f32     worst = std::max(sound_worst_.at(0), sound_worst_.at(1));
-        const Seconds out   = platform::browser_audio_latency().value_or(0.0);
-        sound_line_ =
-            view::text_line("snd {} {:.0f}/{:.0f} +{:.0f} +{:.0f} ms", audio_output_.mode(),
-                            wait.last, worst, 1000.0 * audio_output_.block_time(), 1000.0 * out);
+        SoundWorst& window     = sound_worst_.at(0);
+        window.wait            = std::max(window.wait, wait.worst);
+        window.gap             = std::max(window.gap, timing.gap_ms);
+        window.render          = std::max(window.render, timing.render_ms);
+        sound_late_            = timing.late;
+        const SoundWorst worst = this->sound_worst();
+        const Seconds    out   = platform::browser_audio_latency().value_or(0.0);
+        sound_line_ = view::text_line("snd {} {:.0f}/{:.0f} +{:.0f} +{:.0f} cb{:.0f}/{:.1f} L{}",
+                                      audio_output_.mode(), wait.last, worst.wait,
+                                      1000.0 * audio_output_.block_time(), 1000.0 * out, worst.gap,
+                                      worst.render, timing.late);
+    }
+
+    // The worst of the last two windows.
+    [[nodiscard]] SoundWorst sound_worst() const noexcept {
+        return {
+            .wait   = std::max(sound_worst_.at(0).wait, sound_worst_.at(1).wait),
+            .gap    = std::max(sound_worst_.at(0).gap, sound_worst_.at(1).gap),
+            .render = std::max(sound_worst_.at(0).render, sound_worst_.at(1).render),
+        };
     }
 
     // Where the game is in its progression (C09, with --debug): the time of
@@ -1922,7 +1948,8 @@ private:
     std::array<f64, 2>            page_worst_{};     // this window's and the previous one's
     Seconds                       page_window_start_ = 0.0;
     view::TextLine                sound_line_;
-    std::array<f32, 2>            sound_worst_{}; // as page_worst_
+    std::array<SoundWorst, 2>     sound_worst_{}; // as page_worst_
+    u64                           sound_late_         = 0;
     Seconds                       sound_window_start_ = 0.0;
     u64                           frames_     = 0; // drawn so far: a frozen screen shows a jump
     bool                          perf_shown_ = options_.perf;
