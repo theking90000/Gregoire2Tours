@@ -120,7 +120,9 @@ Choix faits pendant T1 (2026-12-14), **validés par l'utilisateur** le 2026-12-1
 
 Choix faits pendant T2 (2026-12-14), **validés par l'utilisateur** le 2026-12-14, sauf la latence de 18 (à réduire en T4 : viser ≈ 30-40 ms en natif et ≈ 50-70 ms sur le web, sans craquement) :
 
-18. **Mode poussé gardé** (décision 4) : tout le mélange se fait sur le fil principal
+18. *Remplacé par C20 T6 (2026-12-15) : mode rappel, le mélangeur sur le fil du
+    périphérique, ordres par une file sans verrou (fiche C20, « Son (T6) »).*
+    **Mode poussé gardé** (décision 4) : tout le mélange se fait sur le fil principal
     (`Output::pump`, une fois par image) ; le fil du périphérique (natif) ou le rappel
     du navigateur ne fait que copier depuis la file de sokol_audio, sans attente côté
     jeu, et joue du silence si elle est vide. La spécification (« aucune attente dans

@@ -248,6 +248,7 @@ EM_JS(int, g2t_start_audio_worklet, (), {
             console.log("g2t: sound mixed in an AudioWorklet (base latency " +
                         Math.round((context.baseLatency || 0) * 1000) + " ms)");
         } catch (error) {
+            link.queue = null; // nothing will read them
             console.error("g2t: the sound's AudioWorklet failed, the game is silent:", error);
         }
     })();

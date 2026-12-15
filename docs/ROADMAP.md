@@ -716,12 +716,19 @@ portuaire, campagne, canyon.
   mélangeur dans le worklet pilotée par messages ; ≈ 30-50 ms réalistes (le navigateur
   et l'OS ajoutent leur part). Les écouteurs Bluetooth ajoutent 100-200 ms quoi qu'on
   fasse (réglage de calibration possible). À décider après l'écoute de C17 ; natif ≈
-  une tâche, web → **C20**.
+  une tâche, web → **C20**. **Traité par C20 T6 (2026-12-15)** : mode rappel partout,
+  le mélangeur sur le fil du périphérique en natif (≈ 10-20 ms mesurés), file sans
+  verrou (`SpscQueue`, `audio::LiveMixer`) ; sur le web, le rappel de la page mélange
+  lui-même (≈ 35-70 ms estimés) et un AudioWorklet sans COOP/COEP (seconde instance du
+  mélangeur, `?audio=worklet`) est à l'essai, à adopter ou retirer après l'écoute
+  (fiche C20, « Son (T6) »).
 
 - **Interrupteur silencieux de l'iPhone et son du jeu** (relecture de C17, 2026-12-14) :
   WebAudio se tait quand l'iPhone est en mode silencieux, comme la plupart des jeux ;
   si l'utilisateur veut l'inverse, `navigator.audioSession.type = "playback"` (Safari
-  16.4+) dans la coque web. À trancher à l'écoute sur iPhone → **C20**.
+  16.4+) dans la coque web. À trancher à l'écoute sur iPhone → **C20**. **Tranché
+  (C20, décision 6, validée le 2026-12-15)** : on garde le comportement actuel, le
+  jeu se tait en mode silencieux ; rien à coder (C20 T6).
 
 - **Baisse vers 54 images/s en enchaînant haut/bas sur téléphone** (mesurée par
   l'utilisateur à la fin de C18, 2026-12-13, WebGL2 en `http://` sur le réseau local) :

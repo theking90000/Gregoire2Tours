@@ -70,7 +70,10 @@ Validées par l'utilisateur le 2026-12-15, telles que recommandées.
    sans demander d'en-têtes spéciaux au serveur. Sinon, on garde l'actuel.
 6. **Interrupteur silencieux de l'iPhone** : on garde le comportement actuel (le jeu
    se tait en mode silencieux, comme la plupart des jeux), sauf si tu préfères
-   l'inverse.
+   l'inverse. *Fait en T6 : rien à coder* (WebAudio se tait de lui-même en mode
+   silencieux) ; l'inverse resterait une ligne de la coque web
+   (`navigator.audioSession.type = "playback"`, Safari 16.4+), si l'utilisateur change
+   d'avis.
 
 ### Choix faits pendant T1 et T2 (validés par l'utilisateur le 2026-12-15)
 
@@ -92,6 +95,29 @@ Validées par l'utilisateur le 2026-12-15, telles que recommandées.
     pour l'appareil.
 12. **`-Os` plutôt que `-Oz`** pour le build web (T4) : `-Oz` gagnerait 23 Ko gzip
     de plus au prix de la vitesse ; `-Os -flto` reste le compromis.
+
+### Choix faits pendant T6 (à confirmer par l'utilisateur)
+
+13. **Le mode rappel aussi sur le web** : la décision 4 visait le natif ; sur le web,
+    le rappel du ScriptProcessorNode mélange désormais lui-même chaque bloc au lieu de
+    copier une file remplie par les images (C17). Même fil (la page), même coût, mais
+    plus de file de 49 ms devant : environ 25 à 50 ms de moins, sans risque de plus
+    (un rappel en retard faisait déjà craquer avant). C'est le réglage par défaut ;
+    l'AudioWorklet reste à l'essai (décision 15).
+14. **Blocs du périphérique** : 256 trames en natif (5,8 ms ; CoreAudio en garde deux
+    en vol), 1 024 gardées sur le web (23 ms : le ScriptProcessorNode tourne sur le
+    fil de la page, que le toucher iOS ralentit). `--audio-buffer=` / `?audio_buffer=`
+    pour essayer autre chose (512 sur le web, par exemple).
+15. **AudioWorklet : prototype fonctionnel, à l'essai derrière `?audio=worklet`**,
+    sans en-têtes COOP/COEP (une seconde instance du mélangeur dans le worklet, pilotée
+    par messages). Adopté par défaut seulement si l'écoute et la mesure de
+    l'utilisateur sur l'iPhone le disent nettement meilleur (décision 5) ; sinon,
+    retiré. Voir « Son (T6) ».
+16. **La rampe du bus Musique part de la dernière cible demandée** (vers le bas
+    rapide, vers le haut lent), et non plus de la valeur lue dans le mélangeur : le
+    jeu ne lit plus l'état du mélangeur, qui vit sur un autre fil. Seule différence :
+    un changement de sens au milieu d'une rampe (inaudible). L'arrivée de la musique
+    est la première cible donnée après son départ, comme avant.
 
 ## Budget de performance
 
@@ -304,6 +330,125 @@ pendant un toucher.
 `-webkit-tap-highlight-color: transparent`. Rien ne montre que cela aide les images :
 cela retire seulement la loupe, la sélection et le menu d'appui long d'iOS.
 
+### Son (T6)
+
+**Avant** (C17, décision 18) : mode « poussé ». Le jeu mélangeait à chaque image et
+remplissait une file devant le périphérique, assez pour couvrir une image lente :
+file de 37,7 ms en natif, 49 ms sur le web à 60 images/s, plus le tampon du
+périphérique en cours de lecture (12 à 23 ms en natif, 23 à 46 ms sur le web).
+Soit **≈ 50-60 ms en natif et ≈ 70-95 ms sur le web**, plus ce qu'ajoutent le
+navigateur et le système.
+
+**Maintenant** : sokol_audio en **mode rappel**. Le fil du périphérique (natif) ou le
+rappel audio de la page (web) demande un bloc ; le mélangeur applique les ordres
+arrivés et mélange ce bloc, sur place. Le jeu poste ses ordres par une file sans
+verrou ; une image lente ne retarde plus que ses propres ordres, jamais le son.
+
+- **`audio::LiveMixer`** (`g2t/audio/live_mixer.hpp`) : le mélangeur sur son fil.
+  - Côté jeu (le fil principal) : les appels de `Mixer` qui changent ce qui joue
+    (`set_clip`, `play`, `stop`, `set_volume`, `set_pan`, `set_pitch`, bus, maître,
+    pistes et contrôles de la musique, loi, horloge, pause), puis **`send()` une fois
+    par image** (dans `play_sound` de l'app, à la place de `Output::pump`) : les ordres
+    de l'image partent ensemble. `play` rend tout de suite un **identifiant du jeu**
+    (128 poignées, `kVoiceHandles`) ; `is_playing` est vrai jusqu'à ce que le côté
+    audio dise la voix finie (jouée jusqu'au bout, volée ou refusée). `has_clip`,
+    `clip_frames` répondent côté jeu.
+  - Côté audio : `render(span)` applique les ordres arrivés puis mélange ;
+    `receive()` les applique sans mélanger (sortie tenue en arrière-plan).
+  - **Rien de partagé hors de la file et des atomiques** : le jeu ne lit jamais le
+    mélangeur. Retour par atomiques : la génération finie de chaque poignée, l'attente
+    des ordres. Les sons décodés sont écrits par le jeu avant leur ordre `SetClip`,
+    déplacés (sans allocation) par le côté audio après ; plus jamais touchés ensuite.
+  - **Ordres répétés non renvoyés** (même gain de bus, même cible de contrôle, même
+    volume d'une voix…) : les rampes du mélangeur les ignorent de toute façon, et une
+    file que personne ne lit (le navigateur avant le premier toucher) ne se remplit
+    pas.
+  - **Débordement** (le côté audio ne lit plus : périphérique suspendu) : la file entre
+    les fils tient 512 ordres ; au-delà, les ordres de l'image attendent côté jeu,
+    **entiers et dans l'ordre**, et partent dès qu'il y a de la place ; au-delà de 256
+    en attente, les nouveaux sont perdus et comptés (`dropped()`) ; les sons décodés
+    ne le sont jamais. Testé.
+  - `take_wait()` → `OrderWait` (`last`, `worst`, `count`) : l'attente d'un ordre, de
+    la première de son image au bloc qui l'applique.
+  - Ni allocation, ni verrou, ni attente, des deux côtés (testé).
+- **`audio::Order`, `audio::MixerBack`** (`g2t/audio/orders.hpp`) : les ordres
+  (données simples, copiées dans la file) et le côté audio (le `Mixer`, les poignées
+  du jeu reliées à ses voix, la liste des voix finies). Partagés avec l'AudioWorklet.
+- **`SpscQueue<T, N>`** (`g2t/core/spsc_queue.hpp`) : la file sans verrou, un
+  producteur, un consommateur, capacité fixe (puissance de deux), `push` refusé si
+  pleine, `push_all` tout ou rien, `pop`, `room`.
+- **`audio::Output`** : `open(OutputConfig{buffer_frames, worklet})`, puis
+  **`connect(LiveMixer&)`** (une fois) ; le mélangeur doit survivre au périphérique
+  ouvert (`close()` d'abord : dans l'app, `mixer_` est déclaré avant
+  `audio_output_`). `hold` (cycle de vie, C30) : en natif, le rappel applique les
+  ordres sans mélanger et joue du silence (l'horloge de la musique attend) ; sur le
+  web, le contexte audio est suspendu, comme avant. `block_time()`, `mode()`
+  (`thread`, `page`, `worklet`), `blocks()`. `QueueFill` et `pump` n'existent plus.
+- **Ligne `snd` de `?perf`** (sous les mesures des touchers) :
+  `snd thread 4/10 +6 +0 ms` = où tourne le mélangeur, attente des ordres (dernière /
+  pire des dernières secondes), durée d'un bloc (un ordre mélangé est entendu au plus
+  un bloc plus tard), ce que le navigateur dit ajouter (`baseLatency` +
+  `outputLatency` de l'AudioContext ; 0 en natif, où le système ne le dit pas). Le
+  délai estimé d'un ordre jusqu'au haut-parleur est la somme des trois (plus le
+  système). La même chose s'écrit au journal à la fin de chaque partie
+  (`perf: sound on the …`).
+- **Sanitizer des fils** : preset `native-tsan` et **`just test-threads`**
+  (ThreadSanitizer sur les tests de la file et de `LiveMixer` nourri depuis un autre
+  fil) : propre.
+
+**Mesuré en natif** (Mac, CoreAudio, 44,1 kHz, 600 images de 16,7 ms, un ordre par
+image) : attente des ordres **médiane 4,6 ms, 95 % sous 10,1 ms, pire 10,7 ms** (les
+deux tampons de 256 trames de CoreAudio sont souvent demandés d'affilée). Avec le
+bloc (5,8 ms) et la file de CoreAudio, **≈ 10-20 ms** jusqu'au haut-parleur, contre
+≈ 50-60 ms avant : la cible de la décision 4 est tenue.
+
+**Web, estimé** (à mesurer par l'utilisateur, ligne `snd`) :
+- **par défaut, rappel de la page** (ScriptProcessorNode, 1 024 trames) : attente
+  jusqu'au prochain rappel (0 à 23 ms), plus le tampon du nœud (23 à 46 ms), plus le
+  navigateur : **≈ 35-70 ms**, contre ≈ 70-95 ms avant ;
+- **`?audio=worklet`** : attente jusqu'au message suivant (l'image qui l'envoie, puis
+  quelques ms), quantum de 128 trames (2,9 ms), plus le navigateur (`baseLatency` :
+  5 ms dans Chrome) : **≈ 10-25 ms**. Et le son ne dépend plus du fil de la page :
+  le ralenti au toucher d'iOS (T2b) ne peut plus le faire craquer.
+
+**L'AudioWorklet (décision 5) : un prototype complet, à l'essai.**
+- `g2t-audio.wasm` (25 Ko, 15 Ko gzip) : un second module Wasm, sans JavaScript
+  d'Emscripten ni threads (`-sSTANDALONE_WASM`), construit par les deux builds web
+  (cible `g2t_audio_worklet` de `app/CMakeLists.txt`) : `mixer.cpp`, `orders.cpp`,
+  `app/audio_worklet.cpp` (fonctions `g2t_worklet_*`) et la loi de la musique
+  (`app/music_law.cpp`, sortie de `game_sound.cpp` pour cela : un pointeur de
+  fonction ne passe pas d'un module à l'autre, le worklet garde sa propre copie de la
+  loi du jeu).
+- `web/src/audio-worklet.js` : le processeur `g2t-mixer` ; il instancie le module à
+  partir des octets reçus (`processorOptions.wasm`), applique les messages entre deux
+  quanta, mélange chaque quantum, renvoie les voix finies et l'attente mesurée
+  (`Date.now()`, des deux côtés).
+- Côté jeu : `Output` avec `worklet = true` appelle `platform::start_audio_worklet()`
+  (`g2t/platform/audio_worklet.hpp`, code JS dans `bridge.cpp`) puis passe le
+  `LiveMixer` en mode distant (`use_remote(RemoteMixer)`) : `send()` poste les ordres
+  (les mêmes structures `Order`, octet pour octet) et les sons décodés (copiés puis
+  libérés côté page : pas de double mémoire). Le contexte audio reste celui de
+  sokol_audio : suspension, reprise au toucher et cycle de vie inchangés. Une fois le
+  worklet prêt, le ScriptProcessorNode est débranché ; les messages postés avant
+  attendent dans la page. Si le worklet échoue, le jeu est muet (console : « g2t: the
+  sound's AudioWorklet failed »).
+- La coque web (`main.ts`) donne au jeu les adresses du processeur et du module
+  (`g2tAudioWorklet`), seulement avec `?audio=worklet`.
+- **Vérifié** : dans Chrome sans écran, le processeur et le module tournent (un son de
+  4 410 trames joué exactement, sa fin renvoyée) ; le jeu complet avec
+  `?audio=worklet&webgl2` charge le worklet sans erreur (« g2t: sound mixed in an
+  AudioWorklet (base latency 5 ms) »). **Pas vérifié** : Safari sur iPhone, l'écoute.
+- **Limites du prototype** : le module reçoit les sons et alloue leur mémoire sur le
+  fil audio (au chargement seulement, un bref à-coup possible) ; `Date.now()` mesure
+  à la milliseconde ; le pointeur de la loi musicale n'est pas transmis, le worklet
+  utilise la loi du jeu.
+
+**À comparer à la pause** : `just web`, puis sur l'iPhone
+`http://<adresse Network>:5173/greg/?perf=1` (par défaut) et
+`…/greg/?perf=1&audio=worklet` (essai) : réactivité d'un saut, d'une pièce, d'un
+crash ; craquements, surtout en gardant un doigt sur l'écran ; ligne `snd`. En natif,
+`just dev --perf`.
+
 ### Enquête sur les 54 images/s (T2)
 
 Constat (§7 de la roadmap, fin de C18) : en enchaînant haut/bas sur iPhone, WebGL2 en
@@ -403,9 +548,11 @@ iPhone), un pour T6 (son), un neuf pour T7.
 - ⏸ Pause : l'utilisateur essaie le jeu installé sur l'iPhone et les profils de qualité.
 - *Vérification sur l'appareil en attente* (pause 2) : T4 (la barre de chargement
   avance dès le début) et T5 (l'app installée : barre d'état, gel au glissement).
-- [ ] T6 — **Son** : fil dédié en natif ; prototype AudioWorklet mesuré ; choix de
+- [x] T6 — **Son** : fil dédié en natif ; prototype AudioWorklet mesuré ; choix de
   l'interrupteur silencieux. *(critère : tests du passage d'ordres entre fils, sans
-  allocation ; délai mesuré)*
+  allocation ; délai mesuré)* *(fait le 2026-12-15 : mode rappel partout,
+  `LiveMixer`, AudioWorklet à l'essai derrière `?audio=worklet` ; mesure du web à la
+  pause)*
 - ⏸ Pause : l'utilisateur écoute la réactivité, sur ordinateur et sur téléphone.
 - [ ] T7 — **Relecture qualité** par un sous-agent neuf : AGENT.md, coût sur
   téléphone, fil du son (courses de données), solidité des profils de qualité.
@@ -489,3 +636,24 @@ iPhone), un pour T6 (son), un neuf pour T7.
   dans les profils ; baisse immédiate, non retenue) et `-Os` plutôt que `-Oz` pour le
   build web (T4), noté comme décision 12. Un sous-agent réalise T6 (son), jusqu'à la
   pause qui suit.
+- 2026-12-15 — **T6 faite** (sous-agent), arrêt à la pause qui suit. Son en **mode
+  rappel** partout : le fil du périphérique (natif, blocs de 256 trames) ou le rappel
+  de la page (web, 1 024) mélange chaque bloc ; le jeu poste ses ordres par une file
+  sans verrou (`SpscQueue`, `audio::LiveMixer`, `send()` une fois par image ; ordres
+  répétés non renvoyés, débordement gardé entier côté jeu puis compté). Délai natif
+  mesuré : attente des ordres 4,6 ms en médiane, 10,7 au pire, ≈ 10-20 ms en tout
+  (≈ 50-60 avant). Ligne `snd` dans `?perf`. **AudioWorklet** : prototype complet
+  (second module `g2t-audio.wasm`, `web/src/audio-worklet.js`, messages, sans
+  COOP/COEP) derrière `?audio=worklet`, vérifié dans Chrome sans écran. Interrupteur
+  silencieux : comportement gardé (décision 6), rien à coder. ThreadSanitizer :
+  preset `native-tsan`, `just test-threads`, propre. Choix 13 à 16 à confirmer.
+  **Reste** : la pause (l'utilisateur écoute en natif et sur l'iPhone, compare
+  `?audio=worklet`, lit la ligne `snd`) ; selon lui, adopter l'AudioWorklet par
+  défaut ou le retirer ; puis T7.
+  **Pièges** : le mélangeur doit survivre au périphérique ouvert (`mixer_` déclaré
+  avant `audio_output_` dans l'app) ; le jeu ne lit plus l'état du mélangeur (il est
+  sur un autre fil) : les tests du son du jeu passent par un `TestMixer` qui envoie les
+  ordres avant chaque lecture ; Vite inline un petit `.js` importé en `?url` en
+  `data:` (refusé par certains `addModule`) : `?url&no-inline` ; le module du worklet
+  ne lie pas la bibliothèque `audio` (elle amènerait les options de lien de sokol),
+  seulement les sources du mélangeur.
