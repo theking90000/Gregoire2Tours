@@ -52,6 +52,17 @@ if(G2T_SANITIZERS AND NOT EMSCRIPTEN)
     add_compile_options(-O1)
 endif()
 
+# The web release build is optimized for size, with link-time optimization
+# (C20 T4, measured on web-webgl2: .wasm 600 -> 501 KB gzip, and a rebuild
+# after a one-file change 13 -> 9 s, wasm-opt -Os being faster than -O3).
+# The game's own work per frame is ~2 ms on an iPhone: speed is not the
+# limit. After CMAKE_<LANG>_FLAGS_RELEASE's -O3 on the command lines: these
+# win.
+if(EMSCRIPTEN)
+    add_compile_options($<$<CONFIG:Release>:-Os> $<$<CONFIG:Release>:-flto>)
+    add_link_options($<$<CONFIG:Release>:-Os> $<$<CONFIG:Release>:-flto>)
+endif()
+
 # Exceptions and RTTI are off everywhere (see AGENT.md §5).
 add_compile_options($<$<COMPILE_LANGUAGE:CXX>:-fno-exceptions> $<$<COMPILE_LANGUAGE:CXX>:-fno-rtti>)
 

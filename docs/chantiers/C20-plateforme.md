@@ -196,6 +196,38 @@ a duré moins de 3 minutes (le chiffre ne vaut alors pas mesure du budget).
   `--shadows=` / `?shadows=` l'emporte sur les ombres du profil.
 - Le rapport de `?perf` dit le profil en fin de partie (`game 182s  WebGPU high`).
 
+### Poids et chargement web (T4)
+
+Mesuré sur `web-webgl2` (`.wasm`, octets ; gzip -9 ; brotli -q 11), même code :
+
+| Build | `.wasm` | gzip | brotli | recompilation après un fichier changé |
+|---|---|---|---|---|
+| avant : `-O3` (Release par défaut) | 1 619 406 | 599 800 | 459 091 | 13,5 s |
+| `-Os` | 1 350 323 | 537 866 | 422 171 | 5,7 s |
+| `-Oz` | 1 292 470 | 509 210 | 406 160 | — |
+| **`-Os -flto` (retenu)** | **1 296 224** | **500 528** | **401 881** | **8,6 s** |
+| `-Oz -flto` | 1 220 270 | 477 890 | 386 341 | — |
+
+- **Retenu : `-Os -flto`** pour les builds web Release (`CMakeLists.txt`, après le
+  `-O3` de CMake, donc prioritaire) : −99 Ko gzip (−17 %) sur le `.wasm`, le `.mjs`
+  de 34 à 22 Ko gzip ; WebGPU : 606 → 507 Ko gzip. `-Oz` gagnerait 23 Ko de plus au
+  prix de la vitesse ; le travail du jeu (2 ms par image sur l'iPhone) laisse de la
+  marge, mais `-Os` reste le compromis prudent. Bonus : la recompilation pendant
+  `just web` est plus rapide (wasm-opt `-Os` plus court que `-O3`).
+- **Writer de yyjson** (précision 4 de C30, ≈ 38 Ko gzip à l'époque) : **gardé**.
+  L'en retirer demanderait de réécrire l'écriture de la sauvegarde (arbres mutables
+  de yyjson, migrations) pour quelques pourcents du `.wasm` ; le gain de `-Os -flto`
+  est plus grand et sans risque. À reprendre si le poids redevient un sujet.
+- **Barre de chargement** : `web/src/main.ts` télécharge le `.wasm` lui-même
+  (`instantiateWasm` d'Emscripten, URL par `import "…wasm?url"` de Vite), compte ses
+  octets (`Content-Length` ; plafonné à 1 si le serveur compresse) et le compile
+  pendant le téléchargement (`WebAssembly.instantiateStreaming`). La barre :
+  0 → 60 % pour le `.wasm` (`WASM_SHARE` ; ≈ 500 Ko compressés contre ≈ 300 Ko
+  d'assets indispensables), puis 60 → 100 % pour les assets (`g2t:loading`).
+  Essayé dans Chrome sans écran (`vite preview`) : le jeu se charge et démarre.
+- Temps jusqu'au titre mesuré par l'utilisateur sur iPhone (pause 1) : 1,4 à 2,1 s,
+  dans le budget (< 3 s).
+
 ### Toucher sur iPhone (T2b)
 
 **Constat** : sur l'iPhone, un doigt posé, même immobile, fait passer chaque image à
@@ -323,7 +355,7 @@ iPhone), un pour T6 (son), un neuf pour T7.
   option pour forcer. Périmètre réduit le 2026-12-15 : l'iPhone de l'utilisateur a de
   la marge ; des profils simples, pour les appareils plus faibles, et une baisse que
   quelques secondes de toucher ne déclenchent pas. *(critère : tests du choix et de la baisse ; `just check web`)*
-- [ ] T4 — **Poids et chargement web** : poids du `.wasm` mesuré et allégé si utile
+- [x] T4 — **Poids et chargement web** : poids du `.wasm` mesuré et allégé si utile
   (dont les ~38 Ko gzip du writer de yyjson ajouté par C30, précision 4 de sa fiche),
   téléchargement compté dans la barre. *(critère : chiffres avant / après)*
 - [ ] T5 — **Mode installé sur iPhone** : barre d'état, fond de page, enquête sur le gel

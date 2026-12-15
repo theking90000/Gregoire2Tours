@@ -645,7 +645,11 @@ n'ont pas d'équivalent web (C19, décisions 14 et 15).
   par `bridge.cpp` (`platform::LoadingScreen`) et écoutés par `main.ts` :
   `g2t:loading` (`detail.progress` dans [0, 1]), `g2t:ready` (fondu puis retrait),
   `g2t:error` (`detail.message`, affiché en petit sous « Impossible de charger le
-  jeu. »). La barre ne couvre que les assets indispensables, pas le `.wasm`.
+  jeu. »). La barre compte aussi le `.wasm` (C20 T4) : `main.ts` le télécharge lui-même
+  (`instantiateWasm` d'Emscripten, compilé pendant le téléchargement), ses octets
+  font les premiers 60 % de la barre (`WASM_SHARE`), les assets indispensables le reste.
+- **Build web optimisé pour la taille** (C20 T4) : `-Os -flto` en Release
+  (`CMakeLists.txt`), `.wasm` de 600 à 501 Ko gzip, recompilation plus rapide.
 - La page ne doit **jamais voler un geste au jeu** : `touch-action: none`,
   `overscroll-behavior: none`, pas de sélection de texte (`style.css`), pas de menu
   contextuel sur le canvas ni de pincement iOS (`main.ts`). Les touches de jeu sont

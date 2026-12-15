@@ -165,12 +165,56 @@ if (ambiance !== null && ambiance !== "") {
   gameArguments.push(`--ambiance=${ambiance}`);
 }
 
-async function loadGame(): Promise<CreateGame> {
+interface LoadedGame {
+  createGame: CreateGame;
+  wasmUrl: string;
+}
+
+async function loadGame(): Promise<LoadedGame> {
   const webgpu = !forceWebGL2 && (await supportsWebGPU());
-  // Which build runs, in the console: a phone on plain http:// has no WebGPU.
-  console.info(`g2t: ${webgpu ? "WebGPU" : "WebGL2"} build${window.isSecureContext ? "" : " (not a secure context: no WebGPU)"}`);
-  const module = webgpu ? await import("./generated/g2t-webgpu.mjs") : await import("./generated/g2t-webgl2.mjs");
-  return module.default;
+  // Which build runs, in the console: a phone on plain http:// often has no WebGPU.
+  console.info(`g2t: ${webgpu ? "WebGPU" : "WebGL2"} build${window.isSecureContext ? "" : " (not a secure context)"}`);
+  const [module, wasm] = webgpu
+    ? await Promise.all([import("./generated/g2t-webgpu.mjs"), import("./generated/g2t-webgpu.wasm?url")])
+    : await Promise.all([import("./generated/g2t-webgl2.mjs"), import("./generated/g2t-webgl2.wasm?url")]);
+  return { createGame: module.default, wasmUrl: wasm.default };
+}
+
+// The loading bar counts the .wasm's download too (C20 T4): its first
+// WASM_SHARE, then the game's essential assets (g2t:loading). About their
+// share of the bytes: the .wasm is ~500 KB compressed, the essential
+// assets ~300 KB.
+const WASM_SHARE = 0.6;
+
+// Downloads and compiles the .wasm for Emscripten (`instantiateWasm`),
+// counting the bytes as they arrive, still compiled while downloading.
+async function instantiateWasm(url: string, imports: WebAssembly.Imports): Promise<WebAssembly.WebAssemblyInstantiatedSource> {
+  const response = await fetch(url, { credentials: "same-origin" });
+  if (!response.ok || response.body === null) {
+    throw new Error(`${response.status} : ${url}`);
+  }
+  // The compressed size when the server compresses: the bytes read are more,
+  // hence the cap at 1.
+  const total = Number(response.headers.get("Content-Length")) || 0;
+  let received = 0;
+  const counted = response.body.pipeThrough(
+    new TransformStream<Uint8Array, Uint8Array>({
+      transform(chunk, controller) {
+        received += chunk.byteLength;
+        if (total > 0) {
+          showProgress(WASM_SHARE * Math.min(received / total, 1));
+        }
+        controller.enqueue(chunk);
+      },
+    }),
+  );
+  const wasm = new Response(counted, { headers: { "Content-Type": "application/wasm" } });
+  const source =
+    typeof WebAssembly.instantiateStreaming === "function"
+      ? await WebAssembly.instantiateStreaming(wasm, imports)
+      : await WebAssembly.instantiate(await wasm.arrayBuffer(), imports);
+  showProgress(WASM_SHARE);
+  return source;
 }
 
 // The game reports the loading of its essential assets
@@ -204,7 +248,7 @@ function showError(text: string, message = ""): void {
 }
 
 window.addEventListener("g2t:loading", (event) => {
-  showProgress((event as CustomEvent<LoadingDetail>).detail.progress);
+  showProgress(WASM_SHARE + (1 - WASM_SHARE) * (event as CustomEvent<LoadingDetail>).detail.progress);
 });
 window.addEventListener("g2t:ready", hideLoader, { once: true });
 window.addEventListener("g2t:error", (event) => {
@@ -212,9 +256,18 @@ window.addEventListener("g2t:error", (event) => {
 });
 
 async function start(): Promise<void> {
-  const createGame = await loadGame();
+  const { createGame, wasmUrl } = await loadGame();
   await createGame({
     canvas,
+    instantiateWasm: (imports, ready) => {
+      instantiateWasm(wasmUrl, imports)
+        .then((source) => ready(source.instance, source.module))
+        .catch((error: unknown) => {
+          console.error(error);
+          showError("Impossible de lancer le jeu sur ce navigateur.");
+        });
+      return {}; // the exports arrive through ready()
+    },
     arguments: gameArguments,
     print: (text) => console.log(text),
     printErr: (text) => console.error(text),
