@@ -39,14 +39,26 @@ compile preset base=web_base: (check-base base)
     fi
     cmake --build --preset {{preset}}
 
-# Web dev loop: rebuild web-webgpu on change + Vite dev server (reachable from the LAN)
-web base=web_base: web-deps (compile "web-webgpu" base)
+# Web dev loop: rebuild both web builds on change + Vite dev server (reachable from the LAN).
+# A phone on the LAN gets http://, so no WebGPU: it loads the WebGL2 build (C20 T1).
+# WebGPU is rebuilt first (the computer's page reloads sooner), then WebGL2.
+[doc("Web dev loop: rebuild web-webgpu and web-webgl2 on change + Vite dev server, reachable from a phone on the LAN")]
+web base=web_base: (web-serve base "0")
+
+# The same over HTTPS, with a self-signed certificate (accept the warning once on the
+# phone): a secure context, so a phone gets WebGPU when it has it (C20 T1)
+[doc("just web over HTTPS (self-signed certificate): WebGPU on a phone of the LAN")]
+web-https base=web_base: (web-serve base "1")
+
+[private]
+web-serve base https: web-deps (compile "web-webgpu" base) (compile "web-webgl2" base)
     #!/usr/bin/env bash
     set -euo pipefail
     trap 'kill 0' EXIT
     watchexec --postpone --watch engine --watch game --watch app --watch shaders --watch cmake \
-        --exts cpp,hpp,glsl,cmake,txt -- cmake --build --preset web-webgpu &
-    (cd web && G2T_WEB_BASE={{base}} bun run dev)
+        --exts cpp,hpp,glsl,cmake,txt,js -- \
+        'cmake --build --preset web-webgpu && cmake --build --preset web-webgl2' &
+    (cd web && G2T_WEB_BASE={{base}} G2T_WEB_HTTPS={{https}} bun run dev)
 
 # Release web build (WebGPU + WebGL2) → dist/, served under the base (default /greg/)
 build base=web_base: web-deps (compile "web-webgpu" base) (compile "web-webgl2" base)

@@ -74,14 +74,27 @@ Validées par l'utilisateur le 2026-12-15, telles que recommandées.
 
 ## Interfaces
 
-À remplir au fil des tâches.
+### Outils web (T1)
+
+- `just web [base]` : compile `web-webgpu` et `web-webgl2`, puis les recompile l'un
+  après l'autre (WebGPU d'abord) à chaque changement de `engine/`, `game/`, `app/`,
+  `shaders/`, `cmake/` (watchexec), et lance `vite dev --host`. Plus de « Failed to
+  resolve import ./generated/g2t-webgl2.mjs » sur téléphone. Coût : un changement de
+  C++ compile deux fois (environ le double d'avant avant que le téléphone recharge).
+- `just web-https [base]` : la même chose servie en HTTPS (`G2T_WEB_HTTPS=1` →
+  `@vitejs/plugin-basic-ssl` dans `web/vite.config.ts`, certificat auto-signé gardé
+  dans `web/node_modules/.vite/basic-ssl/`). Contexte sécurisé : WebGPU sur un
+  téléphone qui l'a. Avertissement de certificat à accepter une fois sur le téléphone.
+- La console de la page dit quelle version tourne (`g2t: WebGPU build` /
+  `g2t: WebGL2 build (not a secure context: no WebGPU)`).
+- Mode d'emploi sur téléphone : AGENT.md §8, « Ouvrir le jeu sur téléphone ».
 
 ## Tâches
 
 Découpage des sous-agents : un pour T1 à T5 (outils web, performance, qualité, poids,
 iPhone), un pour T6 (son), un neuf pour T7.
 
-- [ ] T1 — **Outils web** : `just web` avec WebGL2, HTTPS local. *(critère : `just
+- [x] T1 — **Outils web** : `just web` avec WebGL2, HTTPS local. *(critère : `just
   build` ; l'utilisateur ouvre le jeu sur téléphone sans manipulation)*
 - [ ] T2 — **Mesure de performance** : enregistrement d'une partie par `?perf`, rapport
   (images/s, pires images, mémoire, chargement), budget écrit ; enquête sur les

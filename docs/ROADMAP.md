@@ -734,7 +734,8 @@ portuaire, campagne, canyon.
   Vite « Failed to resolve import ./generated/g2t-webgl2.mjs » si elle manque, version
   périmée sinon. Contournement : `just compile web-webgl2` avant (et après chaque
   changement). Correction : faire construire et surveiller aussi WebGL2 par `just web`,
-  ou servir en HTTPS (C20).
+  ou servir en HTTPS (C20). **Résolu par C20 T1 (2026-12-15)** : `just web` construit
+  et surveille les deux versions ; `just web-https` sert en HTTPS (WebGPU sur téléphone).
 
 - **Faire exploser aussi l'obstacle percuté** (demande de l'utilisateur en validant
   l'explosion de C18, 2026-12-13, « plus tard ») : au crash de face, l'objet touché

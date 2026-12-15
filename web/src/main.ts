@@ -146,9 +146,10 @@ if (ambiance !== null && ambiance !== "") {
 }
 
 async function loadGame(): Promise<CreateGame> {
-  const module = !forceWebGL2 && (await supportsWebGPU())
-    ? await import("./generated/g2t-webgpu.mjs")
-    : await import("./generated/g2t-webgl2.mjs");
+  const webgpu = !forceWebGL2 && (await supportsWebGPU());
+  // Which build runs, in the console: a phone on plain http:// has no WebGPU.
+  console.info(`g2t: ${webgpu ? "WebGPU" : "WebGL2"} build${window.isSecureContext ? "" : " (not a secure context: no WebGPU)"}`);
+  const module = webgpu ? await import("./generated/g2t-webgpu.mjs") : await import("./generated/g2t-webgl2.mjs");
   return module.default;
 }
 

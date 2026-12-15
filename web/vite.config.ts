@@ -1,6 +1,7 @@
 import { createReadStream, cpSync, statSync } from "node:fs";
 import { extname, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import basicSsl from "@vitejs/plugin-basic-ssl";
 import { defineConfig, type Plugin } from "vite";
 
 // The game's assets (models, catalog) live in the repository's assets/, next
@@ -62,7 +63,10 @@ export default defineConfig({
   // Set by `just web` / `just build` (G2T_WEB_BASE); must match the base the
   // Wasm build was configured with (engine/platform/CMakeLists.txt).
   base: process.env.G2T_WEB_BASE ?? "/greg/",
-  plugins: [gameAssets()],
+  // `just web-https` (G2T_WEB_HTTPS=1): HTTPS with a self-signed certificate,
+  // so that a phone on the LAN gets a secure context, hence WebGPU (C20 T1).
+  // The phone shows a certificate warning to accept once.
+  plugins: [gameAssets(), ...(process.env.G2T_WEB_HTTPS === "1" ? [basicSsl({ name: "g2t-dev" })] : [])],
   build: {
     outDir: "../dist",
     emptyOutDir: true,
