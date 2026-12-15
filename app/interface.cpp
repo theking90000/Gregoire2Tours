@@ -136,7 +136,7 @@ InterfaceInput Interface::feed(const input::Event& event) noexcept {
 
 const ui::Batch& Interface::build(const view::Flow& flow, const rules::Game& game,
                                   const Takeoff& takeoff, f32 dt, const ui::Screen& screen,
-                                  f32 flash) noexcept {
+                                  const Records& records, f32 flash) noexcept {
     batch_.clear();
     if (flash > 0.0f) {
         batch_.box({.min = {}, .max = screen.size}, view::flash_veil(flash));
@@ -159,7 +159,8 @@ const ui::Batch& Interface::build(const view::Flow& flow, const rules::Game& gam
             .durations  = power_up_durations(game.settings().power_ups),
         },
         dt);
-    screens.title.update(now, previous, dt);
+    screens.title.update(
+        now, previous, {.best = records.standing.best_score, .coins = records.standing.coins}, dt);
     screens.pause.update(now, previous, dt);
     screens.over.update(now, previous,
                         {

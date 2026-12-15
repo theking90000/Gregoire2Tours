@@ -39,14 +39,22 @@ const ui::Screen desktop     = phone({1280.0f, 720.0f}, {});
            inner.max.x <= outer.max.x + 1e-3f && inner.max.y <= outer.max.y + 1e-3f;
 }
 
+[[nodiscard]] bool apart(const Rect& a, const Rect& b) {
+    return a.max.x <= b.min.x || b.max.x <= a.min.x || a.max.y <= b.min.y || b.max.y <= a.min.y;
+}
+
+// A record and a balance as a player has them (C14).
+constexpr view::TitleFrame kPlayer{.best = 18'250, .coins = 2'350};
+
 // The title screen on `screen`, `time` seconds into `screen_on` (after
-// `previous`).
+// `previous`), its top bar showing `frame`.
 [[nodiscard]] std::unique_ptr<view::TitleScreen> shown(const ui::Screen& screen, f32 time,
                                                        GameScreen on       = GameScreen::Title,
-                                                       GameScreen previous = GameScreen::Title) {
+                                                       GameScreen previous = GameScreen::Title,
+                                                       const view::TitleFrame& frame = kPlayer) {
     auto title = std::make_unique<view::TitleScreen>(testing::game_font().font);
-    title->update(on, previous, 0.0f);
-    title->update(on, previous, time);
+    title->update(on, previous, frame, 0.0f);
+    title->update(on, previous, frame, time);
     title->build(screen);
     return title;
 }
@@ -119,6 +127,47 @@ TEST_CASE("title screen: the round button at the top left opens the settings") {
     }
 }
 
+TEST_CASE("title screen: the top bar, the best score and the coins in their pills (C14)") {
+    // A player's, a new player's (0 and 0), and numbers far too long that
+    // shrink to fit beside the button.
+    for (const view::TitleFrame& frame : {
+             kPlayer,
+             view::TitleFrame{},
+             view::TitleFrame{
+                 .best  = 987'654'321,
+                 .coins = 123'456'789,
+             },
+         }) {
+        for (const ui::Screen& screen : {portrait, landscape, small_phone, desktop}) {
+            const auto title = shown(screen, 2.0f, GameScreen::Title, GameScreen::Title, frame);
+            const view::TitleLayout& layout = title->layout();
+            CHECK(inside(layout.best, layout.top_bar));
+            CHECK(inside(layout.coins, layout.top_bar));
+            CHECK(layout.best.min.x > layout.settings.max.x);
+            CHECK(apart(layout.best, layout.settings_touch));
+            CHECK(layout.best.max.x < layout.coins.min.x);
+            CHECK(layout.number_size > 0.0f);
+            CHECK(layout.number_size <= view::kMenuStyle.top_bar.size * layout.scale);
+            CHECK(title->batch().dropped() == 0);
+        }
+    }
+    // No thousands separator (choice 12); 0 before any game.
+    const auto player = shown(portrait, 2.0f);
+    CHECK(player->best_text() == "18250");
+    CHECK(player->coins_text() == "2350");
+    CHECK(player->layout().number_size == view::kMenuStyle.top_bar.size * player->layout().scale);
+    const auto newcomer = shown(portrait, 2.0f, GameScreen::Title, GameScreen::Title, {});
+    CHECK(newcomer->best_text() == "0");
+    CHECK(newcomer->coins_text() == "0");
+    // A longer number widens its pill, at the coins' cost on the left.
+    CHECK(player->layout().best.size().x > newcomer->layout().best.size().x);
+    CHECK(player->layout().coins.min.x < newcomer->layout().coins.min.x);
+    CHECK(player->layout().coins.max.x == newcomer->layout().coins.max.x);
+    const auto crowded = shown(small_phone, 2.0f, GameScreen::Title, GameScreen::Title,
+                               {.best = 987'654'321'987, .coins = 123'456'789'123});
+    CHECK(crowded->layout().number_size < view::kMenuStyle.top_bar.size * crowded->layout().scale);
+}
+
 TEST_CASE("title screen: thrown off the screen at the departure, then gone; nothing in flight") {
     const auto  rest    = shown(portrait, 2.0f);
     const usize quads   = rest->batch().quads().size();
@@ -142,7 +191,8 @@ TEST_CASE("title screen: a frame's update and build never allocate") {
     auto        title  = shown(landscape, 0.0f);
     const usize before = testing::allocation_count();
     for (int i = 0; i < 20; ++i) {
-        title->update(i < 10 ? GameScreen::Title : GameScreen::Departure, GameScreen::Title, 0.03f);
+        title->update(i < 10 ? GameScreen::Title : GameScreen::Departure, GameScreen::Title,
+                      {.best = static_cast<u64>(i) * 1'000, .coins = 2'350}, 0.03f);
         title->build(landscape);
     }
     CHECK(testing::allocation_count() == before);

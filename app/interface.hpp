@@ -3,6 +3,7 @@
 #include <g2t/core/types.hpp>
 #include <g2t/input/event.hpp>
 #include <g2t/platform/file.hpp>
+#include <g2t/progress/progress.hpp>
 #include <g2t/rules/game.hpp>
 #include <g2t/sim/command.hpp>
 #include <g2t/ui/batch.hpp>
@@ -32,6 +33,13 @@ struct InterfaceInput {
     std::optional<view::SoundSwitch> flipped;
 };
 
+// What the interface shows of the progression (C14), read from
+// app::GameProgress each frame (standing(), last()).
+struct Records {
+    progress::Standing               standing; // the title's top bar: the record, the balance
+    std::optional<progress::Outcome> last;     // the end's: the last game against the record
+};
+
 // The game's interface (C12, C13): the HUD and the screens of the menus —
 // title, pause and its countdown, end of the game, news, settings — each filling its
 // own batch, drawn in one (ui::Batch::append: one draw a frame). Created
@@ -41,7 +49,8 @@ struct InterfaceInput {
 //     interface.load(files);                 // each frame, until it is in
 //     if (!interface.ready()) { interface.create(font); }
 //     const app::InterfaceInput touch = interface.feed(event);
-//     renderer.draw(interface.build(flow, game, frame, dt, screen, flash), screen.size);
+//     renderer.draw(interface.build(flow, game, frame, dt, screen, records, flash),
+//                   screen.size);
 class Interface {
 public:
     // The take-off as the HUD's drop follows it (view::hud_presence).
@@ -63,11 +72,12 @@ public:
     [[nodiscard]] InterfaceInput feed(const input::Event& event) noexcept;
 
     // Once a frame: every part follows the screens and the game, and the
-    // frame's batch is filled. `flash`: the opacity of a crash's white
-    // flash under it all (C18, view::SceneView::flash).
+    // frame's batch is filled. `records`: the progression's values (C14);
+    // `flash`: the opacity of a crash's white flash under it all (C18,
+    // view::SceneView::flash).
     [[nodiscard]] const ui::Batch& build(const view::Flow& flow, const rules::Game& game,
                                          const Takeoff& takeoff, f32 dt, const ui::Screen& screen,
-                                         f32 flash = 0.0f) noexcept;
+                                         const Records& records, f32 flash = 0.0f) noexcept;
 
     // The settings' switches (C17 T7): as the save kept them (C14:
     // set_switches at start, app::GameProgress); the app hands them to the

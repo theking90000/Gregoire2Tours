@@ -928,7 +928,9 @@ private:
                                  .time     = takeoff_time(game, anim::StateBlend{clock_.alpha()}),
                                  .lift_off = view::TakeoffLook{}.lift_off * scaled,
                              },
-                             static_cast<f32>(interval), on, graphics.scene.flash()),
+                             static_cast<f32>(interval), on,
+                             {.standing = progress_.standing(), .last = progress_.last()},
+                             graphics.scene.flash()),
             on.size);
     }
 

@@ -52,8 +52,11 @@ TitleInput TitleScreen::feed(const input::Event& event) noexcept {
     return {.claimed = result.claimed, .intent = intent};
 }
 
-void TitleScreen::update(GameScreen screen, GameScreen previous, f32 dt) noexcept {
+void TitleScreen::update(GameScreen screen, GameScreen previous, const TitleFrame& frame,
+                         f32 dt) noexcept {
     clock_.update(screen, previous, dt);
+    best_  = text_line("{}", frame.best); // no thousands separator (choice 12)
+    coins_ = text_line("{}", frame.coins);
     if (screen != GameScreen::Title) {
         tapping_.reset();
     }
@@ -68,6 +71,7 @@ std::optional<TitleScreen::Looks> TitleScreen::looks(f32 scale) const noexcept {
     case GameScreen::Title: {
         const f32 far = tuning_.enter_slide * scale;
         return Looks{
+            .bar  = presence(t, tuning_.bar_enter, kNever, {.side = -1.0f, .slide = slide}),
             .logo = presence(t, tuning_.logo_enter, kNever, {.side = -1.0f, .slide = far}),
             .tap  = presence(t, tuning_.tap_enter, kNever, {.side = 1.0f, .slide = slide}),
             .row  = presence(t, tuning_.row_enter, kNever, {.side = 1.0f, .slide = far}),
@@ -79,6 +83,8 @@ std::optional<TitleScreen::Looks> TitleScreen::looks(f32 scale) const noexcept {
             return std::nullopt;
         }
         return Looks{
+            .bar  = presence(t, -1.0f, 0.0f,
+                             {.side = -1.0f, .slide = tuning_.bar_throw * scale, .fade = false}),
             .logo = presence(t, -1.0f, 0.0f,
                              {.side = -1.0f, .slide = tuning_.logo_throw * scale, .fade = false}),
             .tap  = presence(t, -1.0f, 0.0f,
@@ -93,6 +99,7 @@ std::optional<TitleScreen::Looks> TitleScreen::looks(f32 scale) const noexcept {
             return std::nullopt;
         }
         return Looks{
+            .bar  = presence(t, -1.0f, 0.0f, {.side = -1.0f, .slide = slide}),
             .logo = presence(t, -1.0f, 0.0f, {.side = -1.0f, .slide = slide}),
             .tap  = presence(t, -1.0f, 0.0f, {.side = 1.0f, .slide = slide}),
             .row  = presence(t, -1.0f, 0.0f, {.side = 1.0f, .slide = slide}),
@@ -136,6 +143,35 @@ TitleLayout TitleScreen::layout_on(const ui::Screen& screen) const noexcept {
     const f32 round = kStyle.top_bar.height * scale;
     layout.settings = {.min = layout.top_bar.min, .max = layout.top_bar.min + Vec2{round, round}};
     layout.settings_touch = inflated(layout.settings, tuning_.touch_slop * scale);
+
+    // The best score and the coins (the mock-up's drawTopBar, without the
+    // shop's « + »): an icon and a number in a pill each; the numbers shrink
+    // when both pills do not fit beside the button (small phones).
+    const MenuStyle::TopBar& bar  = kStyle.top_bar;
+    const f32                pad  = bar.padding * scale;
+    const f32                icon = bar.icon * scale;
+    const f32                gap  = bar.gap * scale;
+    const f32  fixed  = round + (2.0f * gap) + (2.0f * (pad + icon + gap)) + (2.0f * pad);
+    const f32  wanted = bar.size * scale;
+    const auto number = [&](f32 at) {
+        return ui::measure(font_, best_.view(), at, ui::Digits::Tabular) +
+               ui::measure(font_, coins_.view(), at, ui::Digits::Tabular);
+    };
+    layout.number_size =
+        std::min(wanted, wanted * (layout.top_bar.size().x - fixed) / number(wanted));
+    const auto pill_width = [&](std::string_view text) {
+        return pad + icon + gap +
+               ui::measure(font_, text, layout.number_size, ui::Digits::Tabular) + pad;
+    };
+    const f32 best_x = layout.settings.max.x + gap;
+    layout.best      = {
+        .min = {best_x, layout.top_bar.min.y},
+        .max = {best_x + pill_width(best_.view()), layout.top_bar.max.y},
+    };
+    layout.coins = {
+        .min = {layout.top_bar.max.x - pill_width(coins_.view()), layout.top_bar.min.y},
+        .max = layout.top_bar.max,
+    };
 
     // From the bottom: the row, its labels hanging under it, then « Touchez
     // pour jouer ».
@@ -189,7 +225,8 @@ void TitleScreen::build(const ui::Screen& screen) noexcept {
     draw_logo(look->logo.dy, look->logo.alpha);
     draw_tap(look->tap);
     draw_news(look->row);
-    draw_settings(look->logo); // it comes and goes with the logo, from above
+    draw_settings(look->bar);
+    draw_numbers(look->bar);
     if (clock_.screen == GameScreen::Title) {
         buttons_.add(kNews, screen.normalized(layout_.news_touch));
         buttons_.add(kSettings, screen.normalized(layout_.settings_touch));
@@ -305,6 +342,37 @@ void TitleScreen::draw_settings(const Presence& look) noexcept {
                         .outline = outline(kUiStyle.pause.outline, scale),
                     },
                     look.alpha));
+}
+
+void TitleScreen::draw_numbers(const Presence& look) noexcept {
+    if (look.alpha <= 0.0f) {
+        return;
+    }
+    const MenuStyle::TopBar& bar    = kStyle.top_bar;
+    const f32                scale  = layout_.scale;
+    const f32                pad    = bar.padding * scale;
+    const f32                icon   = bar.icon * scale;
+    const f32                gap    = bar.gap * scale;
+    const ui::TextStyle      digits = ui::faded(
+        text_style(layout_.number_size, kUiStyle.text.color, ui::Digits::Tabular), look.alpha);
+
+    // The best score: a trophy, the number against the pill's right end.
+    const Rect best = moved(layout_.best, look.dy);
+    batch_.box(best, ui::faded(pill(best, scale), look.alpha));
+    batch_.icon(ui::Icon::Trophy, {best.min.x + pad + (icon * 0.5f), best.center().y}, {icon, icon},
+                ui::faded(trophy_style(scale), look.alpha));
+    const f32 best_w = ui::measure(font_, best_.view(), layout_.number_size, ui::Digits::Tabular);
+    centred_text(batch_, font_, best_.view(), {best.max.x - pad - (best_w * 0.5f), best.center().y},
+                 digits);
+
+    // The coins: our coin, the number after it.
+    const Rect coins = moved(layout_.coins, look.dy);
+    batch_.box(coins, ui::faded(pill(coins, scale), look.alpha));
+    batch_.coin({coins.min.x + pad + (icon * 0.5f), coins.center().y}, icon,
+                ui::faded(coin_style(scale), look.alpha));
+    const f32 coins_w = ui::measure(font_, coins_.view(), layout_.number_size, ui::Digits::Tabular);
+    centred_text(batch_, font_, coins_.view(),
+                 {coins.min.x + pad + icon + gap + (coins_w * 0.5f), coins.center().y}, digits);
 }
 
 } // namespace g2t::view

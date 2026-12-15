@@ -230,6 +230,25 @@ titre montre alors le nouveau record et le solde. `drawTopBar(…, shop)` : le �
 seulement avec la boutique ; `drawOver` lit `previousBest`, `newBest`, `firstGame`
 (`recordNote`, `drawRecord` dans `menus.js`).
 
+### Barre du haut de l'écran titre (T3)
+
+- `view::TitleFrame{best, coins}` : ce que la barre montre, donné par l'app à
+  `TitleScreen::update(écran, précédent, frame, dt)` à chaque image
+  (`app::Records::standing` : `best_score` et `coins` de `GameProgress::standing()`).
+  Nombres écrits sans allocation (`text_line("{}", …)`), sans séparateur de milliers.
+- Comme `drawTopBar` sans le « + » : bouton rond des réglages, pilule du record (coupe
+  `trophy_style`, nombre calé à droite), pilule des pièces au bord droit (pièce
+  `coin_style`, nombre après). Les nombres rétrécissent ensemble si les deux pilules
+  ne tiennent pas (`TitleLayout::number_size`) ; places dans `TitleLayout::best`,
+  `coins`.
+- La barre a sa propre présence, comme dans la galerie (`looks.bar`) : elle arrive
+  d'en haut à 0 s (glissement de la charte), est jetée de 140 points vers le haut au
+  départ (`TitleTuning::bar_enter`, `bar_throw`) ; le bouton des réglages la suit
+  (il suivait le logo depuis C17).
+- `app::Records{standing, last}` (`app/interface.hpp`) : dernier argument avant
+  `flash` d'`Interface::build`, rempli dans `main.cpp` depuis `progress_.standing()`
+  et `progress_.last()` (copies, sans allocation).
+
 Une sauvegarde plus récente ou illisible reste en lecture seule (C30) : les parties
 comptent en mémoire pour la session, le fichier n'est jamais réécrit (testé).
 
@@ -247,7 +266,7 @@ Un sous-agent pour T1 à T4, un neuf pour T5.
   `--save-dump` montre les valeurs après une partie simulée en test)*
 - ⏸ Pause : le chef de projet montre à l'utilisateur la maquette de la galerie (barre
   du haut, nouveau record) ; validation avant le visuel.
-- [ ] T3 — **Barre du haut de l'écran titre** (meilleur score, pièces), comme la
+- [x] T3 — **Barre du haut de l'écran titre** (meilleur score, pièces), comme la
   maquette validée. *(critère : tests de mise en page sur quatre écrans, zéro
   allocation)*
 - [ ] T4 — **Nouveau record sur l'écran de fin**. *(critère : tests ; `just check

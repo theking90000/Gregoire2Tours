@@ -857,7 +857,7 @@ TEST_CASE(
     const ui::Screen& screen = testing::portrait;
     const auto        frame  = [&] {
         flow.update(1.0f / 60.0f, game.state().time, game);
-        static_cast<void>(interface.build(flow.flow(), game, {}, 1.0f, screen));
+        static_cast<void>(interface.build(flow.flow(), game, {}, 1.0f, screen, {}));
     };
     const auto tap = [&](Vec2 at) {
         static_cast<void>(flow.route(testing::touch(screen, input::EventType::PointerDown, at),
@@ -869,7 +869,7 @@ TEST_CASE(
     // The title's round button: the settings, a click.
     // (The layouts, from screens like the interface's: it does not show them.)
     view::TitleScreen title{testing::game_font().font};
-    title.update(GameScreen::Title, GameScreen::Title, 1.0f);
+    title.update(GameScreen::Title, GameScreen::Title, {}, 1.0f);
     title.build(screen);
     tap(title.layout().settings.center());
     CHECK(flow.flow().screen() == GameScreen::Settings);

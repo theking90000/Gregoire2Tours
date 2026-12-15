@@ -52,6 +52,10 @@ text_style(f32 size, u32 color = kUiStyle.text.color, ui::Digits digits = ui::Di
 // A panel of the menus: the pill's look, a fixed radius, more opaque
 // (kMenuStyle.panel).
 [[nodiscard]] ui::BoxStyle panel(f32 scale) noexcept;
+// Our coin (kUiStyle.coins.icon: the HUD's, the end's, the title's top bar).
+[[nodiscard]] ui::CoinStyle coin_style(f32 scale) noexcept;
+// The top bar's trophy (kMenuStyle.top_bar.trophy: the best score, C14).
+[[nodiscard]] ui::IconStyle trophy_style(f32 scale) noexcept;
 // The veil over the game under a pause or a menu (kUiStyle.resume.dim).
 [[nodiscard]] ui::BoxStyle veil() noexcept;
 // The white flash of a crash's explosion over the game (C18): a warm white

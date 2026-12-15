@@ -7,6 +7,7 @@
 #include <g2t/ui/buttons.hpp>
 #include <g2t/ui/font.hpp>
 #include <g2t/ui/layout.hpp>
+#include <g2t/view/debug_overlay.hpp>
 #include <g2t/view/flow.hpp>
 #include <g2t/view/ui_bricks.hpp>
 
@@ -18,6 +19,14 @@ namespace g2t::view {
 
 // The ribbon under the logo: a fixed text, asked by the user (decision 19).
 inline constexpr std::string_view kRibbonText = "C++ Édition";
+
+// What the title's top bar shows (C14 decision 7), given by the app from
+// the save (progress::Standing: the view does not know it): 0 and 0 before
+// any game.
+struct TitleFrame {
+    u64 best  = 0; // the record, in points
+    u64 coins = 0; // the balance
+};
 
 // The title screen's layout and motion as the gallery's mock-up draws them
 // (drawTitle and compose in tools/gallery/menus.js, interface.js): the
@@ -45,12 +54,14 @@ struct TitleTuning {
     f32 touch_slop = 6.0f;
 
     // The arrival (decision 11): when each part pops in, and from how far.
+    f32 bar_enter   = 0.0f; // the top bar: from above, the charter's slide
     f32 logo_enter  = 0.05f;
     f32 row_enter   = 0.1f;
     f32 tap_enter   = 0.15f;
     f32 enter_slide = 80.0f; // the logo's and the row's (the text: the charter's slide)
     // The « go » (decision 20): everything thrown off the screen at once,
-    // the logo up, the rest down, without fading.
+    // the top bar and the logo up, the rest down, without fading.
+    f32 bar_throw  = 140.0f;
     f32 logo_throw = 520.0f;
     f32 tap_throw  = 420.0f;
     f32 row_throw  = 260.0f;
@@ -59,14 +70,17 @@ struct TitleTuning {
 // Where the title screen's parts are on a screen, in points, at rest.
 struct TitleLayout {
     f32  scale = 1.0f;
-    Rect top_bar{};  // the settings' round button (C17); best score and coins: C14
+    Rect top_bar{};  // the settings' round button (C17), the best score and the coins (C14)
     Rect settings{}; // the round button, at the top bar's left
     Rect settings_touch{};
-    Rect logo{};       // its lines, before the tilt
-    Rect ribbon{};     // before the tilt
-    Rect tap{};        // « Touchez pour jouer », before the tilt and the pulse
-    Rect news{};       // the « Nouveautés » button
-    Rect news_touch{}; // its touchable zone
+    Rect best{};          // the best score's pill, right of the settings
+    Rect coins{};         // the coins' pill, at the top bar's right
+    f32  number_size = 0; // their numbers' (smaller when both do not fit)
+    Rect logo{};          // its lines, before the tilt
+    Rect ribbon{};        // before the tilt
+    Rect tap{};           // « Touchez pour jouer », before the tilt and the pulse
+    Rect news{};          // the « Nouveautés » button
+    Rect news_touch{};    // its touchable zone
 };
 
 // What an input event did to the title screen.
@@ -76,11 +90,11 @@ using TitleInput = ScreenInput;
 // the logo « Grégoire / 2Tours » in its gradient, tilted, with its relief,
 // the ribbon « C++ Édition », « Touchez pour jouer » pulsing, and the row
 // of square buttons (« Nouveautés » today: decision 38 took « Crédits »
-// away, C13 T5), and at the top left the round button of the settings
-// (a gear, C17 T7). A touch anywhere else starts the
-// game: it is not the screen's, it goes on to the controls (a tap is the
-// screens' main intent). The rest of the top bar's place is kept (its
-// values come with C14, C20: nothing is shown rather than samples). It follows
+// away, C13 T5), and the top bar: the round button of the settings (a
+// gear, C17 T7), the best score after a trophy, the coins at the right
+// (C14 T3: the save's, TitleFrame; no « + » before the shop, C15). A touch
+// anywhere else starts the game: it is not the screen's, it goes on to the
+// controls (a tap is the screens' main intent). It follows
 // view::Flow: it arrives on the title, is thrown off on the departure,
 // leaves for the news and the settings. Built into its own ui::Batch each frame; never
 // allocates once built.
@@ -88,7 +102,7 @@ using TitleInput = ScreenInput;
 //     const view::TitleInput touch = title.feed(event);   // before the HUD
 //     if (touch.intent) { obey(flow.feed(*touch.intent)); }
 //     ...
-//     title.update(flow.screen(), flow.previous(), dt);
+//     title.update(flow.screen(), flow.previous(), {.best = …, .coins = …}, dt);
 //     title.build(screen);
 class TitleScreen {
 public:
@@ -97,8 +111,9 @@ public:
     // An input event, through the buttons of the last frame built.
     [[nodiscard]] TitleInput feed(const input::Event& event) noexcept;
 
-    // The screens this frame; `dt` (s, real time) moves the transitions.
-    void update(GameScreen screen, GameScreen previous, f32 dt) noexcept;
+    // The screens and the top bar's values this frame; `dt` (s, real time)
+    // moves the transitions.
+    void update(GameScreen screen, GameScreen previous, const TitleFrame& frame, f32 dt) noexcept;
 
     // Lays the screen out and fills the batch (empty when the title is
     // neither up nor leaving).
@@ -106,10 +121,14 @@ public:
 
     [[nodiscard]] const ui::Batch&   batch() const noexcept { return batch_; }
     [[nodiscard]] const TitleLayout& layout() const noexcept { return layout_; }
+    // The top bar's numbers as shown.
+    [[nodiscard]] std::string_view best_text() const noexcept { return best_.view(); }
+    [[nodiscard]] std::string_view coins_text() const noexcept { return coins_.view(); }
 
 private:
     // How present each part is this frame.
     struct Looks {
+        Presence bar;
         Presence logo;
         Presence tap;
         Presence row;
@@ -124,6 +143,7 @@ private:
     void              draw_tap(const Presence& look) noexcept;
     void              draw_news(const Presence& look) noexcept;
     void              draw_settings(const Presence& look) noexcept;
+    void              draw_numbers(const Presence& look) noexcept;
     // A title's parts on one baseline from `x`: the relief, then the
     // letters in their gradient (MenuStyle::Title).
     struct Part {
@@ -138,6 +158,8 @@ private:
 
     ScreenClock clock_;
     f32         pulse_ = 0.0f; // « Touchez pour jouer »'s clock
+    TextLine    best_;         // the top bar's numbers
+    TextLine    coins_;
     // A finger (or the mouse) down on the title, off its buttons: it will
     // start the game as it lifts.
     std::optional<input::PointerId> tapping_;

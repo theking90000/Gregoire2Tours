@@ -89,6 +89,26 @@ ui::BoxStyle panel(f32 scale) noexcept {
     return pill_look(kMenuStyle.panel.radius * scale, kMenuStyle.panel.opacity, scale);
 }
 
+ui::CoinStyle coin_style(f32 scale) noexcept {
+    const UiStyle::CoinIcon& icon = kUiStyle.coins.icon;
+    return {
+        .rim     = ui::rgba(icon.rim),
+        .disc    = ui::rgba(icon.disc),
+        .groove  = ui::rgba(icon.groove),
+        .star    = ui::rgba(icon.star),
+        .outline = outline(icon.outline, scale),
+    };
+}
+
+ui::IconStyle trophy_style(f32 scale) noexcept {
+    const MenuStyle::Trophy& trophy = kMenuStyle.top_bar.trophy;
+    return {
+        .top     = ui::rgba(trophy.top),
+        .bottom  = ui::rgba(trophy.bottom),
+        .outline = outline(trophy.outline, scale),
+    };
+}
+
 ui::BoxStyle veil() noexcept {
     const UiStyle::Tint& dim = kUiStyle.resume.dim;
     return {.top = ui::rgba(dim.color, dim.opacity), .bottom = ui::rgba(dim.color, dim.opacity)};

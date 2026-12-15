@@ -236,16 +236,7 @@ void Hud::draw_coins(const ui::Screen& screen) noexcept {
     const f32 icon_size = icon.size * scale;
     batch_.coin(
         {rect.min.x + padding + (icon.offset * scale) + (icon_size * 0.5f), rect.center().y},
-        icon_size * pop,
-        ui::faded(
-            ui::CoinStyle{
-                .rim     = ui::rgba(icon.rim),
-                .disc    = ui::rgba(icon.disc),
-                .groove  = ui::rgba(icon.groove),
-                .star    = ui::rgba(icon.star),
-                .outline = outline(icon.outline, scale),
-            },
-            alpha_));
+        icon_size * pop, ui::faded(coin_style(scale), alpha_));
     line(coins_.view(), rect.max.x - padding, rect.center().y,
          text_style(coins.size * scale * pop, kStyle.text.color, ui::Digits::Tabular), true);
 }
