@@ -46,6 +46,27 @@ void frame(LiveMixer& mixer, u32 frames = 256) {
     mixer.render(out);
 }
 
+// The audio side stops reading (a browser's suspended audio context): the
+// queue between the threads fills, then the game's batch.
+void fill_queue(LiveMixer& mixer) {
+    // An order and its batch's stamp each time.
+    for (usize i = 0; i < LiveMixer::kQueue / 2; ++i) {
+        mixer.set_music_control(0, static_cast<f32>(i % 2), 0.0);
+        mixer.send();
+    }
+    REQUIRE(mixer.waiting() == 0);
+}
+
+// Plays and their volumes until the batch has no room for them.
+void fill_batch(LiveMixer& mixer) {
+    for (int i = 0; i < 1'000; ++i) {
+        const VoiceId voice = mixer.play(kShort, {.volume = 0.5f});
+        mixer.set_volume(voice, 0.25f);
+        mixer.send();
+    }
+    REQUIRE(mixer.waiting() == LiveMixer::kBatch - LiveMixer::kReserve);
+}
+
 } // namespace
 
 TEST_CASE("live mixer: nothing reaches the audio side before send()") {
@@ -146,26 +167,76 @@ TEST_CASE("live mixer: the same value again sends nothing, so an unread queue do
 
 TEST_CASE("live mixer: unread, orders wait whole on the game's side; past the batch, dropped") {
     auto mixer = loaded();
-    // Fills the queue between the threads (an order and its batch's stamp
-    // each time), then the game's batch.
-    for (int i = 0; i < 2'000; ++i) {
-        mixer->set_music_control(0, static_cast<f32>(i % 2), 0.0);
-        mixer->send();
-    }
-    CHECK(mixer->waiting() == LiveMixer::kBatch);
-    CHECK(mixer->dropped() > 0);
+    fill_queue(*mixer);
+    fill_batch(*mixer);
+    CHECK(mixer->dropped() > 0); // plays without a handle or a place
     // A clip given meanwhile is never lost.
     mixer->set_clip(SoundId{2}, dc_clip(500));
     // The audio side reads again: everything waiting goes, in order.
-    for (int i = 0; i < 4; ++i) {
+    for (int i = 0; i < 8; ++i) {
         frame(*mixer, 64);
     }
     CHECK(mixer->waiting() == 0);
     CHECK(mixer->mixer().has_clip(SoundId{2}));
-    // The last order that got through wins; the next change goes again.
+    // The next change goes again.
     mixer->set_music_control(0, 0.5f, 0.0);
     frame(*mixer, 64);
     CHECK(mixer->mixer().music_control_target(0) == 0.5f);
+}
+
+TEST_CASE("live mixer: past the batch, the last value of a thing replaces the one waiting") {
+    auto mixer = loaded();
+    fill_queue(*mixer);
+    mixer->set_music_control(1, 0.5f, 0.0); // waiting, among the plays
+    mixer->set_bus_gain(Bus::Effects, 0.5f, 0.0);
+    fill_batch(*mixer);
+    const u64 dropped = mixer->dropped();
+    for (int i = 0; i < 100; ++i) {
+        mixer->set_music_control(1, static_cast<f32>(i) / 100.0f, 0.0);
+        mixer->set_bus_gain(Bus::Effects, static_cast<f32>(i) / 200.0f, 0.0);
+        mixer->send();
+    }
+    CHECK(mixer->dropped() == dropped); // replaced, not dropped
+    for (int i = 0; i < 8; ++i) {
+        frame(*mixer, 1'024); // the plays end too: their handles come back
+    }
+    CHECK(mixer->mixer().music_control_target(1) == doctest::Approx(0.99f));
+    CHECK(mixer->mixer().bus_gain(Bus::Effects) == doctest::Approx(0.495f));
+    // A value with none waiting to replace is dropped; the game asks again
+    // (the same target is resent until it got through) and it goes once
+    // there is room.
+    fill_queue(*mixer);
+    fill_batch(*mixer);
+    mixer->set_music_control(1, 0.25f, 0.0);
+    CHECK(mixer->dropped() > dropped);
+    for (int i = 0; i < 8; ++i) {
+        mixer->set_music_control(1, 0.25f, 0.0);
+        frame(*mixer, 64);
+    }
+    CHECK(mixer->mixer().music_control_target(1) == 0.25f);
+}
+
+// The afterburner's loop, stopped while the audio side was not reading (a
+// suspended audio context on the web): its stop was dropped, the game
+// forgot the voice, and the loop played for ever once the sound came back.
+TEST_CASE("live mixer: a stop is never lost, a loop stopped while unread ends") {
+    auto          mixer = loaded();
+    const VoiceId loop  = mixer->play(kLong, {.loop = true}); // the afterburner's
+    frame(*mixer, 64);
+    REQUIRE(mixer->is_playing(loop));
+    fill_queue(*mixer);
+    fill_batch(*mixer);
+    mixer->set_volume(loop, 0.1f); // no place left: replaced or dropped, never kept
+    mixer->stop(loop, 0.0);        // the game then forgets the voice
+    mixer->stop_all(0.5);
+    mixer->stop_all(0.5); // asked again: one waits
+    mixer->send();
+    for (int i = 0; i < 16; ++i) {
+        frame(*mixer, 1'024);
+    }
+    CHECK(mixer->waiting() == 0);
+    CHECK_FALSE(mixer->is_playing(loop));
+    CHECK(mixer->mixer().playing_count() == 0);
 }
 
 TEST_CASE("live mixer: a clip and a play of it in the same frame") {

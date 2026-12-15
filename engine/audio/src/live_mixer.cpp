@@ -9,6 +9,48 @@
 
 namespace g2t::audio {
 
+static_assert(LiveMixer::kBatch + 1 <= LiveMixer::kQueue, "a batch and its stamp fit the queue");
+static_assert(LiveMixer::kReserve < LiveMixer::kBatch);
+
+namespace {
+
+// Orders whose loss would leave a sound playing for ever, or the music
+// wrong for good: the game gives them once. They always find a place.
+[[nodiscard]] bool must_arrive(Order::Kind kind) noexcept {
+    using Kind = Order::Kind;
+    return kind == Kind::Stop || kind == Kind::StopAll || kind == Kind::ResetClock ||
+           kind == Kind::MusicLaw;
+}
+
+// Whether `later` makes `earlier` useless: the same change of the same
+// thing, of which only the last counts. Never a play (each is a sound).
+[[nodiscard]] bool supersedes(const Order& later, const Order& earlier) noexcept {
+    using Kind = Order::Kind;
+    if (later.kind != earlier.kind) {
+        return false;
+    }
+    switch (later.kind) {
+    case Kind::Stop:
+    case Kind::Volume:
+    case Kind::Pan:
+    case Kind::Pitch: return later.voice == earlier.voice;
+    case Kind::BusGain:
+    case Kind::MusicTrack:
+    case Kind::MusicControl: return later.index == earlier.index;
+    case Kind::StopAll:
+    case Kind::MasterGain:
+    case Kind::MusicLaw:
+    case Kind::ResetClock:
+    case Kind::Pause: return true;
+    case Kind::Stamp:
+    case Kind::SetClip:
+    case Kind::Play: return false;
+    }
+    return false;
+}
+
+} // namespace
+
 LiveMixer::LiveMixer(const MixerConfig& config)
     : output_rate_(config.output_rate), clip_frames_(config.sound_slots, 0),
       clip_sent_(config.sound_slots, 0), clips_(config.sound_slots), back_(config) {
@@ -62,8 +104,8 @@ VoiceId LiveMixer::play(SoundId sound, const PlayParams& params) noexcept {
         if (busy_[index] && ended_[index].load(std::memory_order_acquire) != generation_[index]) {
             continue;
         }
-        if (batch_count_ == kBatch) {
-            break; // no room for the order: dropped below
+        if (batch_count_ >= kBatch - kReserve) {
+            break; // no room for the order (the stops' is kept): dropped below
         }
         busy_[index] = true;
         ++generation_[index];
@@ -194,14 +236,33 @@ void LiveMixer::set_paused(bool paused) noexcept {
 // --- Game side: sending ----------------------------------------------------------------
 
 bool LiveMixer::post(const Order& order) noexcept {
-    if (batch_count_ == kBatch) {
-        ++dropped_; // the audio side has not read for a long while
+    // The audio side has not read for a long while: what the order makes
+    // useless goes first, and the stops keep their own places.
+    const usize room = must_arrive(order.kind) ? kBatch : kBatch - kReserve;
+    if (batch_count_ >= room) {
+        if (replace(order)) {
+            return true;
+        }
+        ++dropped_;
         return false;
     }
     if (batch_count_ == 0) {
         batch_time_ = steady_seconds();
     }
     batch_[batch_count_++] = order;
+    return true;
+}
+
+bool LiveMixer::replace(const Order& order) noexcept {
+    const std::span<Order> waiting = std::span(batch_).first(batch_count_);
+    const auto             old     = std::ranges::find_if(
+        waiting, [&](const Order& earlier) { return supersedes(order, earlier); });
+    if (old == waiting.end()) {
+        return false;
+    }
+    // Last, where it was given: what came between still applies before it.
+    std::shift_left(old, waiting.end(), 1);
+    waiting.back() = order;
     return true;
 }
 

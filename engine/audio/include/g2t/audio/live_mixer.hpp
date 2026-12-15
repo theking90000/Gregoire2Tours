@@ -66,12 +66,19 @@ struct RemoteMixer {
 //
 // Full queue (the audio side stopped reading: device suspended, held): the
 // orders wait on the game's side, whole batches in order, sent once there
-// is room; past kBatch waiting, new ones are dropped and counted
-// (dropped()). Clips never are.
+// is room. Once kBatch - kReserve are waiting, a new order replaces the one
+// waiting for the same target, where only the last counts (a voice's
+// volume, a bus gain, a stop…): the old one goes, the new one is put last.
+// One with nothing to replace is dropped and counted (dropped()), unless
+// its loss would leave a sound playing for ever (a stop: the game sends it
+// once and forgets the voice): those have the last kReserve places, room
+// for a stop of every handle. Clips are never dropped.
 class LiveMixer {
 public:
-    static constexpr usize kQueue = 512; // orders between the threads
-    static constexpr usize kBatch = 256; // orders waiting on the game's side
+    static constexpr usize kQueue   = 512;               // orders between the threads
+    static constexpr usize kBatch   = 384;               // orders waiting on the game's side
+    static constexpr usize kReserve = kVoiceHandles + 3; // Stop of each handle, StopAll,
+                                                         // ResetClock, MusicLaw
 
     explicit LiveMixer(const MixerConfig& config = {});
 
@@ -113,7 +120,8 @@ public:
     // together. Once a frame, after the game's sound.
     void send() noexcept;
 
-    // Orders lost: no handle left for a play, or too many waiting.
+    // Orders lost: no handle left for a play, or too many waiting (never a
+    // stop).
     [[nodiscard]] u64 dropped() const noexcept { return dropped_; }
     // Orders given and not yet handed over (the audio side is not reading).
     [[nodiscard]] usize waiting() const noexcept { return batch_count_; }
@@ -148,6 +156,7 @@ private:
     };
 
     bool               post(const Order& order) noexcept; // false: dropped
+    bool               replace(const Order& order) noexcept;
     bool               send_clips() noexcept;
     void               report_ended(std::span<const VoiceId> ended) noexcept;
     void               poll_remote() noexcept;
