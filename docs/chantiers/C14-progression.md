@@ -115,7 +115,7 @@ Validées par l'utilisateur le 2026-12-14, telles que recommandées.
   depuis `pagehide` : l'écouteur appelle `Application::lifecycle` tout de suite,
   qui appelle `Saves::flush()`, qui écrit par `localStorage.setItem` (synchrone).
 
-### Choix de la maquette (pause avant T3), à confirmer par l'utilisateur
+### Choix de la maquette (pause avant T3), validés par l'utilisateur le 2026-12-15
 
 12. **Barre du haut** : comme celle de C13 (`drawTopBar`), le « + » vert retiré : la
     pilule des pièces finit sur son nombre. Le « + » reste dans la galerie avec « Montrer
@@ -306,3 +306,6 @@ Un sous-agent pour T1 à T4, un neuf pour T5.
   (ruban « Nouveau record ! » qui frappe avec le score, « Record : … » sinon, « Premier
   record ! » proposé pour la première partie), cas `?record=` en portrait et paysage.
   Choix 12 à 16 à confirmer. Aucun code du jeu touché ; `just test` passe.
+- 2026-12-15 — Maquette validée par l'utilisateur telle quelle : choix 12 à 16, dont
+  « Premier record ! » pour la toute première partie. T3 et T4 confiées à un
+  sous-agent neuf (passage de la maquette au code du jeu).
