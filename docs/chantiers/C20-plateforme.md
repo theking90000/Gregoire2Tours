@@ -81,7 +81,7 @@ Validées par l'utilisateur le 2026-12-15, telles que recommandées.
 9. **`just web` compile les deux versions** (WebGPU puis WebGL2) à chaque changement,
    sans option pour n'en garder qu'une.
 
-### Choix faits pendant T3 (à confirmer par l'utilisateur)
+### Choix faits pendant T3 et T4 (validés par l'utilisateur le 2026-12-15)
 
 10. **Pas de distance de vue dans les profils** (décision 2 l'y mettait) : elle est la
     fin du brouillard de l'ambiance, donc une partie du décor ; la raccourcir
@@ -90,6 +90,8 @@ Validées par l'utilisateur le 2026-12-15, telles que recommandées.
 11. **La baisse s'applique tout de suite**, en pleine partie (le joueur peine déjà),
     et n'est pas retenue d'un lancement à l'autre : chaque lancement repart du choix
     pour l'appareil.
+12. **`-Os` plutôt que `-Oz`** pour le build web (T4) : `-Oz` gagnerait 23 Ko gzip
+    de plus au prix de la vitesse ; `-Os -flto` reste le compromis.
 
 ## Budget de performance
 
@@ -212,7 +214,8 @@ Mesuré sur `web-webgl2` (`.wasm`, octets ; gzip -9 ; brotli -q 11), même code 
   `-O3` de CMake, donc prioritaire) : −99 Ko gzip (−17 %) sur le `.wasm`, le `.mjs`
   de 34 à 22 Ko gzip ; WebGPU : 606 → 507 Ko gzip. `-Oz` gagnerait 23 Ko de plus au
   prix de la vitesse ; le travail du jeu (2 ms par image sur l'iPhone) laisse de la
-  marge, mais `-Os` reste le compromis prudent. Bonus : la recompilation pendant
+  marge, mais `-Os` reste le compromis prudent (choix validé par l'utilisateur le
+  2026-12-15, décision 12). Bonus : la recompilation pendant
   `just web` est plus rapide (wasm-opt `-Os` plus court que `-O3`).
 - **Writer de yyjson** (précision 4 de C30, ≈ 38 Ko gzip à l'époque) : **gardé**.
   L'en retirer demanderait de réécrire l'écriture de la sauvegarde (arbres mutables
@@ -464,7 +467,7 @@ iPhone), un pour T6 (son), un neuf pour T7.
   essai `?touchfix=passive` / `pointer` (écouteurs passifs du jeu), à mesurer ;
   T2b reste non cochée jusqu'à la mesure. T3 : profils `high`/`medium`/`low`, choix
   au démarrage, baisse d'un cran après 10 s d'images lentes, images touchées
-  exclues, `?quality=` pour forcer (choix 10 et 11 à confirmer). T4 : `-Os -flto`,
+  exclues, `?quality=` pour forcer (choix 10 et 11, validés depuis). T4 : `-Os -flto`,
   `.wasm` 600 → 501 Ko gzip, barre de chargement qui compte le `.wasm`. T5 : meta
   `black-translucent` (canvas sous la barre d'état en app installée) ; le gel au
   glissement est à tester avec `touchfix` dans l'app installée.
@@ -482,3 +485,7 @@ iPhone), un pour T6 (son), un neuf pour T7.
   (sans effet prouvé sur les images). L'utilisateur trouve `quality=medium` et
   `quality=low` corrects. Les choix 10, 11 et `-Os` plutôt que `-Oz` attendent
   toujours sa réponse ; T4 et T5 attendent leur vérification sur l'appareil.
+- 2026-12-15 — L'utilisateur valide les choix 10 et 11 (T3 : pas de distance de vue
+  dans les profils ; baisse immédiate, non retenue) et `-Os` plutôt que `-Oz` pour le
+  build web (T4), noté comme décision 12. Un sous-agent réalise T6 (son), jusqu'à la
+  pause qui suit.
