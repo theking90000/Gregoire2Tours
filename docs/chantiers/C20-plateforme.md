@@ -369,9 +369,15 @@ verrou ; une image lente ne retarde plus que ses propres ordres, jamais le son.
     pas.
   - **Débordement** (le côté audio ne lit plus : périphérique suspendu) : la file entre
     les fils tient 512 ordres ; au-delà, les ordres de l'image attendent côté jeu,
-    **entiers et dans l'ordre**, et partent dès qu'il y a de la place ; au-delà de 256
-    en attente, les nouveaux sont perdus et comptés (`dropped()`) ; les sons décodés
-    ne le sont jamais. Testé.
+    **entiers et dans l'ordre**, et partent dès qu'il y a de la place. Lot de 384
+    ordres (`kBatch`), dont les 131 derniers (`kReserve`) gardés aux ordres dont la
+    perte laisserait un son jouer sans fin (`Stop` de chaque poignée, `StopAll`,
+    `ResetClock`, `MusicLaw`) : **un arrêt n'est jamais perdu** (T7). Au-delà, un
+    nouvel ordre remplace celui qui attend pour la même chose dont seul le dernier
+    compte (volume, pan, hauteur d'une voix, gain d'un bus, contrôle, piste, pause,
+    arrêt) : l'ancien est retiré, le nouveau mis au bout ; sans rien à remplacer, il
+    est perdu et compté (`dropped()`, une lecture ou une valeur : le jeu redemande
+    la même valeur à l'image suivante) ; les sons décodés ne le sont jamais. Testé.
   - `take_wait()` → `OrderWait` (`last`, `worst`, `count`) : l'attente d'un ordre, de
     la première de son image au bloc qui l'applique.
   - Ni allocation, ni verrou, ni attente, des deux côtés (testé).
@@ -391,14 +397,16 @@ verrou ; une image lente ne retarde plus que ses propres ordres, jamais le son.
   pire écart entre deux rappels, pire durée du mélange). `QueueFill` et `pump`
   n'existent plus.
 - **Ligne `snd` de `?perf`** (sous les mesures des touchers) :
-  `snd thread 11/32 +23 +0 cb32/0.1 L0` = où tourne le mélangeur, attente des ordres
+  `snd thread 11/32 +23 +0 cb32/0.1 L0 D0` = où tourne le mélangeur, attente des ordres
   (dernière / pire des dernières secondes, ms), durée d'un bloc (un ordre mélangé est
   entendu au plus un bloc plus tard), ce que le navigateur dit ajouter (`baseLatency`
   + `outputLatency` de l'AudioContext ; 0 en natif, où le système ne le dit pas),
   puis le rappel du périphérique : `cb` pire écart entre deux rappels / pire durée
   du mélange d'un bloc (ms, dernières secondes), `L` rappels en retard depuis
   le branchement du mélangeur, juste après l'ouverture (plus de 1,5 bloc après le précédent : le périphérique a pris plus d'un
-  tampon d'un coup, il n'en reste aucun d'avance ; **doit rester à 0**). Le
+  tampon d'un coup, il n'en reste aucun d'avance ; **doit rester à 0**), `D` ordres
+  perdus depuis le lancement (`LiveMixer::dropped()`, T7 : file pleine sans rien à
+  remplacer, ou plus de poignée pour une lecture ; 0 d'habitude). Le
   délai estimé d'un ordre jusqu'au haut-parleur est la somme des trois (plus le
   système). La même chose s'écrit au journal à la fin de chaque partie
   (`perf: sound on the …`).
@@ -607,9 +615,11 @@ fil du son, profils de qualité, mesure `?perf`, pont web et AudioWorklet, coque
 - Docs : roadmap §7 (« ≈ 10-20 ms mesurés » en natif, faux depuis les blocs de 1 024)
   et la description de `L` dans la ligne `snd`.
 
-**Propositions à valider par l'utilisateur** (non faites : elles changent un
-comportement) :
-1. **Un ordre `Stop` ne devrait jamais être perdu.** Au-delà de 256 ordres en attente
+**Propositions** (réponses de l'utilisateur le 2026-12-15 : 1 et 2 validées et
+faites, 3 notée pour plus tard, 4 rien tant que le worklet est à l'essai) :
+1. *Validée et faite* (voir « Débordement » dans « Son (T6) », test « a stop is never
+   lost ») : lot de 384 ordres, 131 places gardées aux arrêts, ordres de valeur
+   remplacés. **Un ordre `Stop` ne devrait jamais être perdu.** Au-delà de 256 ordres en attente
    (le côté audio ne lit plus : sur le web, contexte suspendu pendant que la page
    tourne, par exemple une interruption iOS), les nouveaux ordres sont perdus ; si
    c'est l'arrêt d'une boucle (postcombustion), `GameSound` oublie la voix et la boucle
@@ -617,16 +627,19 @@ comportement) :
    place les ordres de valeur déjà en attente pour la même cible (volume, pan, hauteur,
    contrôles : seul le dernier compte) et garder toujours la place des `Stop` /
    `StopAll`, avec un test. Risque faible, rare en pratique.
-2. **Montrer `dropped()` dans la ligne `snd` et au journal** (`D3`) : aujourd'hui une
+2. *Validée et faite* (`D` de la ligne `snd`, journal `perf: sound on the …`).
+   **Montrer `dropped()` dans la ligne `snd` et au journal** (`D3`) : aujourd'hui une
    perte d'ordres ne se voit nulle part. *Recommandé* (une ligne, outil de debug).
-3. **Mode économie d'énergie de l'iPhone** : iOS y bride `requestAnimationFrame` à
+3. *Notée* : à corriger seulement si on l'observe ; idée en §7 de la roadmap.
+   **Mode économie d'énergie de l'iPhone** : iOS y bride `requestAnimationFrame` à
    30 images/s ; toutes les images font alors 33 ms et la surveillance baisserait la
    qualité à `medium` après 10 s, puis `low` après 20 s, sans rien gagner (le GPU n'est
    pas en cause). *Recommandé* : l'essayer à la pause (`?perf=1`, économie d'énergie
    activée, regarder le journal `graphics: … quality lowered`) ; si cela se produit, ne
    compter comme lentes que les images nettement au-delà de la cadence stable de
    l'écran (ou ignorer une cadence fixe à 30 Hz).
-4. **AudioWorklet, s'il est adopté** : le processeur crée une vue `Float32Array` par
+4. *Notée* : rien tant que le worklet est à l'essai. **AudioWorklet, s'il est
+   adopté** : le processeur crée une vue `Float32Array` par
    quantum (128 trames) et la page copie chaque lot d'ordres dans un nouveau tampon JS
    à chaque image : un peu de travail pour le ramasse-miettes, sur le fil audio et sur
    la page. À reprendre seulement s'il est gardé (vue gardée tant que la mémoire du
@@ -815,3 +828,10 @@ iPhone), un pour T6 (son), un neuf pour T7.
   en attente.
   **Pièges** : ThreadSanitizer ne couvre pas `audio::Output` (les tests n'ouvrent pas
   de périphérique) : tout état que lit le rappel doit être publié par `connect()`.
+- 2026-12-15 — L'utilisateur valide les propositions 1 et 2 de T7 ; 3 notée (§7 de la
+  roadmap, à corriger seulement si on l'observe), 4 rien tant que le worklet est à
+  l'essai. **Faites** : un arrêt n'est jamais perdu quand les ordres s'accumulent
+  (`LiveMixer` : lot de 384, 131 places gardées aux `Stop`, `StopAll`, `ResetClock`,
+  `MusicLaw`, ordres de valeur remplacés en place ; test qui reproduit la boucle de
+  postcombustion restée sans fin, il échoue sans la correction) ; `D` (ordres perdus)
+  dans la ligne `snd` et au journal. `just check web` passe.

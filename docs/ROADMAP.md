@@ -934,3 +934,10 @@ portuaire, campagne, canyon.
 - **Début raccourci pour un joueur confirmé** (C14, décision 6, 2026-12-14) : la
   difficulté ne change pas dans C14 ; à reconsidérer en jouant.
 - **Écran de statistiques** (C14, décision 9) : les compteurs existent, sans écran.
+- **Qualité baissée à tort en mode économie d'énergie de l'iPhone** (C20 T7,
+  proposition 3, notée par l'utilisateur le 2026-12-15 : à corriger seulement si on
+  l'observe). iOS y bride `requestAnimationFrame` à 30 images/s : toutes les images
+  font 33 ms, et `view::QualityWatch` baisserait la qualité à `medium` puis `low` sans
+  rien gagner. Si le journal le montre (`graphics: … quality lowered`, `?perf=1` en
+  mode économie d'énergie) : ne compter comme lentes que les images nettement au-delà
+  de la cadence stable de l'écran.
