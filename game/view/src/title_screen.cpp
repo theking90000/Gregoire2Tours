@@ -157,8 +157,7 @@ TitleLayout TitleScreen::layout_on(const ui::Screen& screen) const noexcept {
         return ui::measure(font_, best_.view(), at, ui::Digits::Tabular) +
                ui::measure(font_, coins_.view(), at, ui::Digits::Tabular);
     };
-    layout.number_size =
-        std::min(wanted, wanted * (layout.top_bar.size().x - fixed) / number(wanted));
+    layout.number_size    = fitted_size(wanted, number(wanted), layout.top_bar.size().x - fixed);
     const auto pill_width = [&](std::string_view text) {
         return pad + icon + gap +
                ui::measure(font_, text, layout.number_size, ui::Digits::Tabular) + pad;
@@ -182,10 +181,8 @@ TitleLayout TitleScreen::layout_on(const ui::Screen& screen) const noexcept {
     layout.news                     = centred({cx, row_cy}, {size, size});
     layout.news_touch               = inflated(layout.news, tuning_.touch_slop * scale);
 
-    const MenuStyle::TapToPlay& tap = kStyle.tap_to_play;
-    const f32                   tap_size =
-        std::min(tap.size * scale,
-                 tap.size * scale * column / ui::measure(font_, tap.text, tap.size * scale));
+    const MenuStyle::TapToPlay& tap      = kStyle.tap_to_play;
+    const f32                   tap_size = fitted_size(font_, tap.text, tap.size * scale, column);
     const f32 tap_cy = row_cy - (size * 0.5f) - (tap.gap * scale) - (tap.size * scale * cap * 0.5f);
     layout.tap = centred({cx, tap_cy}, {ui::measure(font_, tap.text, tap_size), tap_size * cap});
 

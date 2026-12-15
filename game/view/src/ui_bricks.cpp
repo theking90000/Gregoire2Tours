@@ -198,6 +198,15 @@ void ScreenClock::update(GameScreen now, GameScreen before, f32 dt) noexcept {
     previous = before;
 }
 
+f32 fitted_size(f32 wanted, f32 width, f32 room) noexcept {
+    return width > 0.0f ? std::min(wanted, wanted * room / width) : wanted;
+}
+
+f32 fitted_size(const ui::Font& font, std::string_view text, f32 wanted, f32 room,
+                ui::Digits digits) noexcept {
+    return fitted_size(wanted, ui::measure(font, text, wanted, digits), room);
+}
+
 void centred_text(ui::Batch& batch, const ui::Font& font, std::string_view text, Vec2 center,
                   const ui::TextStyle& style) noexcept {
     const f32 width    = ui::measure(font, text, style.size, style.digits);
@@ -250,7 +259,7 @@ void square_button(ui::Batch& batch, const ui::Font& font, const Rect& rect,
     // The label across the bottom edge, shrunk to fit under the button.
     const f32 wanted = (button.big ? style.label.big_size : style.label.size) * scale;
     const f32 room   = size + (style.gap * scale * kLabelRoom);
-    const f32 label  = std::min(wanted, wanted * room / ui::measure(font, button.label, wanted));
+    const f32 label  = fitted_size(font, button.label, wanted, room);
     centred_text(batch, font, button.label, {face.center().x, face.max.y},
                  ui::faded(text_style(label, style.label.color, ui::Digits::Proportional,
                                       kMenuStyle.title.outline),

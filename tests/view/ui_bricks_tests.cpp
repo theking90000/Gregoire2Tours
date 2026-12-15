@@ -105,3 +105,9 @@ TEST_CASE("ui bricks: an element pops in from its slide and is thrown off, faded
     // Faded: it fades as it goes.
     CHECK(view::presence(1.0f + (leave * 0.5f), -10.0f, 1.0f, below).alpha < 1.0f);
 }
+
+TEST_CASE("ui bricks: a text too wide is shrunk to fit, never grown") {
+    CHECK(view::fitted_size(20.0f, 100.0f, 200.0f) == 20.0f); // it fits
+    CHECK(view::fitted_size(20.0f, 100.0f, 50.0f) == doctest::Approx(10.0f));
+    CHECK(view::fitted_size(20.0f, 0.0f, 50.0f) == 20.0f); // empty: nothing to fit
+}

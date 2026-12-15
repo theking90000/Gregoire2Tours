@@ -138,6 +138,14 @@ struct ScreenInput {
     std::optional<FlowIntent> intent;
 };
 
+// A text size, at most `wanted`, at which a text `width` points wide at
+// `wanted` fits in `room` points: shrunk, never grown (the mock-up's
+// `fit`). `wanted` for an empty text.
+[[nodiscard]] f32 fitted_size(f32 wanted, f32 width, f32 room) noexcept;
+// The same for `text` in `font`.
+[[nodiscard]] f32 fitted_size(const ui::Font& font, std::string_view text, f32 wanted, f32 room,
+                              ui::Digits digits = ui::Digits::Proportional) noexcept;
+
 // Text whose capitals are centred on `center` (the mock-up's `line`, align
 // "centre").
 void centred_text(ui::Batch& batch, const ui::Font& font, std::string_view text, Vec2 center,

@@ -131,7 +131,7 @@ OverLayout OverScreen::layout_on(const ui::Screen& screen) const noexcept {
     OverLayout layout{.scale = scale};
     const f32  wanted = kStyle.title.size * scale;
     const f32  room   = area.size().x - (4.0f * margin);
-    layout.title_size = std::min(wanted, wanted * room / ui::measure(font_, kTitle, wanted));
+    layout.title_size = fitted_size(font_, kTitle, wanted, room);
     layout.title      = {
         cx,
         area.min.y +
@@ -314,9 +314,7 @@ void OverScreen::draw_record(f32 dy, f32 alpha, f32 since) noexcept {
         const f32                        icon     = previous.icon * scale;
         const f32                        gap      = tuning_.record_gap * scale;
         const f32                        wanted   = previous.size * scale;
-        const f32                        size =
-            std::min(wanted, wanted * (width - icon - gap) /
-                                 ui::measure(font_, text, wanted, ui::Digits::Tabular));
+        const f32 size = fitted_size(font_, text, wanted, width - icon - gap, ui::Digits::Tabular);
         const f32 text_w = ui::measure(font_, text, size, ui::Digits::Tabular);
         const f32 left   = center.x - ((icon + gap + text_w) * 0.5f);
         batch_.icon(ui::Icon::Trophy, {left + (icon * 0.5f), center.y}, {icon, icon},
@@ -334,12 +332,10 @@ void OverScreen::draw_record(f32 dy, f32 alpha, f32 since) noexcept {
     if (u < 0.0f) {
         return;
     }
-    const f32 pop     = badge.pop.from + ((1.0f - badge.pop.from) * anim::ease(badge.pop.ease, u));
-    const f32 padding = badge.padding * scale;
-    const f32 wanted  = badge.size * scale;
-    const f32 size =
-        std::min(wanted, wanted * (width - (2.0f * padding)) / ui::measure(font_, text, wanted)) *
-        pop;
+    const f32  pop     = badge.pop.from + ((1.0f - badge.pop.from) * anim::ease(badge.pop.ease, u));
+    const f32  padding = badge.padding * scale;
+    const f32  wanted  = badge.size * scale;
+    const f32  size    = fitted_size(font_, text, wanted, width - (2.0f * padding)) * pop;
     const Vec2 band{
         ui::measure(font_, text, size) + (2.0f * padding * pop),
         badge.height * scale * pop,
