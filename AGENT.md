@@ -606,7 +606,9 @@ debug (C19) : `?perf=1` comme `--perf` (compteur de performance), `?debug=1` com
 (ce tronçon en boucle) ; `?ambiance=cimes-golden` comme `--ambiance=cimes-golden` (C16 :
 une autre ambiance) ; `?shadows=1024` comme `--shadows=1024` (C16 : qualité des ombres) ; `?mute` comme `--mute` (C17 : aucun son, la sortie audio n'est pas ouverte) ; `?engine=0.1` comme `--engine=0.1` (C17 : le moteur de l'avion, retiré par l'utilisateur, 0 par défaut ; pour un essai, 0 à 2 × son volume prévu) ; `?music=0.5` comme `--music=0.5` (C17 : niveau du bus Musique, 0 à 1,5, 0,65 par défaut) ; `?audio_buffer=2048` comme `--audio-buffer=2048` (C17 : tampon du périphérique audio en trames, multiple de 128 : la latence, décision 18) ; `?save=memory` comme `--save=memory` (C30 : sauvegarde en mémoire seulement, rien d'écrit dans le navigateur) ; `?save_dump` comme `--save-dump` (C30 : la sauvegarde telle qu'elle est, dans la console) ; `?curve=260,500` comme `--curve=260,500`
 (C16 T7 : courbure du monde) ; `?moves=updown` comme `--moves=updown` (C20 T2 : haut et bas
-sans fin, sans doigt sur l'écran ; aussi `?moves=left@2,up@3.5`). `--draw=` et `--screenshot=`
+sans fin, sans doigt sur l'écran ; aussi `?moves=left@2,up@3.5`) ; `?touchfix=passive` (ou
+`pointer`) comme `--touchfix=passive` (C20 T2b, essai temporaire : écouteurs tactiles passifs
+à la place de ceux de sokol_app ; sans effet en natif). `--draw=` et `--screenshot=`
 n'ont pas d'équivalent web (C19, décisions 14 et 15).
 - Le JS reste **minimal** (chargement, détection, progression). Aucune logique de jeu
   en TypeScript.

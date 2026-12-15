@@ -6,7 +6,9 @@
 #include <sokol_app.h>
 #include <sokol_log.h>
 
+#include <array>
 #include <optional>
+#include <utility>
 
 namespace g2t::platform {
 
@@ -18,8 +20,20 @@ struct Runtime {
     Application*     app = nullptr;
     EventFeed        feed;
     LifecycleTracker lifecycle;
-    bool             mouse_down = false; // left button held over the window
+    bool             mouse_down  = false; // left button held over the window
+    TouchInput       touch_input = TouchInput::Blocking;
+    // The last touch: the mouse events a browser makes up after a tap
+    // (with passive touch listeners nothing cancels them) are dropped.
+    std::optional<Seconds> last_touch;
 };
+
+// A browser's compatibility mouse events follow a tap within a few hundred
+// milliseconds.
+constexpr Seconds kTouchMouseWindow = 1.0;
+
+[[nodiscard]] bool mouse_from_touch(const Runtime& runtime) noexcept {
+    return runtime.last_touch && runtime.feed.now() - *runtime.last_touch < kTouchMouseWindow;
+}
 
 [[nodiscard]] Runtime& runtime_from(void* user_data) noexcept {
     return *static_cast<Runtime*>(user_data);
@@ -94,6 +108,7 @@ void on_page(void* user, web::PageSignal signal) noexcept {
 }
 
 void on_touches(Runtime& runtime, const sapp_event& event, input::EventType type) noexcept {
+    runtime.last_touch = runtime.feed.now();
     for (int i = 0; i < event.num_touches; ++i) {
         const sapp_touchpoint& touch = event.touches[i];
         if (touch.changed) {
@@ -103,7 +118,30 @@ void on_touches(Runtime& runtime, const sapp_event& event, input::EventType type
     }
 }
 
+// A touch from the game's own listeners (TouchInput::Passive, Pointer).
+void on_web_touch(void* user, int type, int id, double x, double y) noexcept {
+    using input::EventType;
+    constexpr std::array kTypes{
+        EventType::PointerDown,
+        EventType::PointerMove,
+        EventType::PointerUp,
+        EventType::PointerCancel,
+    };
+    if (type < 0 || std::cmp_greater_equal(type, kTypes.size())) {
+        return;
+    }
+    Runtime& runtime   = runtime_from(user);
+    runtime.last_touch = runtime.feed.now();
+    const f32 scale    = sapp_dpi_scale(); // CSS pixels to framebuffer pixels, as sokol_app
+    runtime.feed.push(pointer_event(kTypes.at(static_cast<usize>(type)), input::PointerKind::Touch,
+                                    static_cast<input::PointerId>(static_cast<u32>(id)),
+                                    static_cast<f32>(x) * scale, static_cast<f32>(y) * scale));
+}
+
 void on_mouse(Runtime& runtime, const sapp_event& event, input::EventType type) noexcept {
+    if (mouse_from_touch(runtime)) {
+        return;
+    }
     runtime.feed.push(pointer_event(type, input::PointerKind::Mouse, input::kMousePointer,
                                     event.mouse_x, event.mouse_y));
 }
@@ -184,6 +222,10 @@ void on_event(const sapp_event* event, void* user_data) noexcept {
 
 void on_init(void* user_data) noexcept {
     refresh_safe_area();
+    Runtime& runtime = runtime_from(user_data);
+    if (runtime.touch_input != TouchInput::Blocking) {
+        web::watch_touches(runtime.touch_input == TouchInput::Pointer, on_web_touch, &runtime);
+    }
     runtime_from(user_data).app->init();
 }
 
@@ -197,7 +239,8 @@ void on_frame(void* user_data) noexcept {
 
 int run(const WindowConfig& config, Application& app) {
     static Runtime runtime;
-    runtime.app = &app;
+    runtime.app         = &app;
+    runtime.touch_input = config.touch_input;
     web::watch_page_lifecycle(on_page, &runtime);
 
     sapp_desc desc{};

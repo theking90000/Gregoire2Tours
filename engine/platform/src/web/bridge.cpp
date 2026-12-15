@@ -3,6 +3,7 @@
 #ifdef __EMSCRIPTEN__
 #include <emscripten/em_js.h>
 #include <emscripten/heap.h>
+#include <emscripten/html5.h>
 #include <malloc.h>
 #endif
 
@@ -295,6 +296,40 @@ EM_JS(double, g2t_page_value, (int which), {
     }
 });
 
+// The game's own passive touch listeners (C20 T2b; platform::TouchInput).
+// Passive: Safari never waits for the page before going on with a touch.
+EM_JS_DEPS(g2t_touches, "$getWasmTableEntry");
+EM_JS(void, g2t_watch_touches, (int pointer, void* listener, void* user), {
+    const canvas = Module.canvas || document.getElementById("canvas");
+    if (!canvas) {
+        return;
+    }
+    const send = (type, id, x, y) => getWasmTableEntry(listener)(user, type, id, x, y);
+    const options = { passive: true };
+    if (pointer) {
+        const types = { pointerdown: 0, pointermove: 1, pointerup: 2, pointercancel: 3 };
+        for (const [name, type] of Object.entries(types)) {
+            canvas.addEventListener(name, (event) => {
+                if (event.pointerType !== "touch") {
+                    return;
+                }
+                const box = canvas.getBoundingClientRect();
+                send(type, event.pointerId, event.clientX - box.left, event.clientY - box.top);
+            }, options);
+        }
+        return;
+    }
+    const types = { touchstart: 0, touchmove: 1, touchend: 2, touchcancel: 3 };
+    for (const [name, type] of Object.entries(types)) {
+        canvas.addEventListener(name, (event) => {
+            const box = canvas.getBoundingClientRect();
+            for (const touch of event.changedTouches) {
+                send(type, touch.identifier, touch.clientX - box.left, touch.clientY - box.top);
+            }
+        }, options);
+    }
+});
+
 // Since the browser started loading the page (navigation start): the HTML,
 // the scripts and the .wasm included (C20 T2).
 EM_JS(double, g2t_page_age, (), {
@@ -366,6 +401,18 @@ PageReadings read_page() noexcept {
 
 std::optional<Seconds> page_age() noexcept {
     return g2t_page_age();
+}
+
+void watch_touches(bool pointer, TouchListener listener, void* user) noexcept {
+    // sokol_app's listeners go first: they are not passive (sokol_app's
+    // default canvas selector).
+    constexpr const char* kCanvas = "#canvas";
+    emscripten_set_touchstart_callback(kCanvas, nullptr, EM_TRUE, nullptr);
+    emscripten_set_touchmove_callback(kCanvas, nullptr, EM_TRUE, nullptr);
+    emscripten_set_touchend_callback(kCanvas, nullptr, EM_TRUE, nullptr);
+    emscripten_set_touchcancel_callback(kCanvas, nullptr, EM_TRUE, nullptr);
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): a wasm table index for JS
+    g2t_watch_touches(pointer ? 1 : 0, reinterpret_cast<void*>(listener), user);
 }
 
 std::optional<MemoryReading> read_memory() noexcept {
@@ -461,6 +508,9 @@ PageReadings read_page() noexcept {
 
 std::optional<Seconds> page_age() noexcept {
     return std::nullopt;
+}
+
+void watch_touches(bool /*pointer*/, TouchListener /*listener*/, void* /*user*/) noexcept {
 }
 
 std::optional<MemoryReading> read_memory() noexcept {

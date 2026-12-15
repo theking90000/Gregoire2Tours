@@ -162,6 +162,42 @@ a duré moins de 3 minutes (le chiffre ne vaut alors pas mesure du budget).
   `report_perf` à la fin de la partie, `note_title` au premier titre dessiné,
   `count_fingers` pour `touching`.
 
+### Toucher sur iPhone (T2b)
+
+**Constat** : sur l'iPhone, un doigt posé, même immobile, fait passer chaque image à
+45–47 ms (T2, pause 1).
+
+**Lecture** : sokol_app reçoit les touchers par les fonctions d'Emscripten
+(`emscripten_set_touch*_callback` sur `#canvas`), qui posent des écouteurs **non
+passifs** (`addEventListener(type, f, useCapture)`, sans `passive`) et appellent
+`preventDefault()` quand sokol consomme l'événement (toujours, chez nous). Tant
+qu'une page a un écouteur tactile non passif sous le doigt, WebKit sur iOS envoie les
+touchers au contenu **de façon synchrone** : le processus de l'interface attend la
+réponse de la page pour chaque mise à jour du toucher (y compris un doigt immobile,
+que UIKit suit à chaque rafraîchissement). La page, qui dessine ses images sur le même
+fil, se retrouve calée sur ces allers-retours : c'est l'hypothèse retenue, et la
+seule piste de C19 T3 qui n'avait pas été essayée (C19 avait essayé `preventDefault`
+sur toute la page, `position: fixed`, la hauteur du canvas ; le CSS
+`touch-action: none`, `user-select: none`, `-webkit-touch-callout: none`,
+`-webkit-tap-highlight-color: transparent` est déjà en place). Ce n'est pas la mesure
+de `?perf` : ses écouteurs (`watch_page`) sont passifs et ne font qu'une soustraction ;
+ceux du son (`touchend`) aussi.
+
+**Essai** (`platform::TouchInput`, `WindowConfig::touch_input`, option
+`--touchfix=` / `?touchfix=`, **temporaire** jusqu'à la mesure) :
+
+| `?touchfix=` | Écouteurs |
+|---|---|
+| *(aucun)* ou `blocking` | ceux de sokol_app, non passifs, `preventDefault` (comme avant) |
+| `passive` | ceux de sokol_app retirés ; les nôtres, **passifs**, `touchstart`/`move`/`end`/`cancel` sur le canvas (`web::watch_touches`, `bridge.cpp`) |
+| `pointer` | les nôtres, passifs, sur les événements `pointer*` (`pointerType` « touch ») |
+
+Avec `passive` et `pointer`, plus rien n'annule le toucher : le CSS
+(`touch-action: none` sur la page et le canvas) empêche défilement et zoom, et les
+événements souris que Safari fabrique après un tap sont ignorés pendant 1 s après un
+toucher (`platform/src/app.cpp`, `mouse_from_touch`), pour qu'un tap ne compte pas deux
+fois. Après la mesure : garder la meilleure piste par défaut et retirer l'option.
+
 ### Enquête sur les 54 images/s (T2)
 
 Constat (§7 de la roadmap, fin de C18) : en enchaînant haut/bas sur iPhone, WebGL2 en

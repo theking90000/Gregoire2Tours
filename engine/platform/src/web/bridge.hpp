@@ -37,6 +37,14 @@ using PageListener = void (*)(void* user, PageSignal signal) noexcept;
 // Calls `listener` at once (between frames) for each of them.
 void watch_page_lifecycle(PageListener listener, void* user) noexcept;
 
+// The screen's touches through the game's own passive listeners on the
+// canvas (C20 T2b), in place of sokol_app's: `pointer` false for touch
+// events, true for pointer events. Calls `listener` at once for each touch
+// that changed: `type` 0 down, 1 move, 2 up, 3 cancel; `x`, `y` in CSS
+// pixels from the canvas' top-left corner.
+using TouchListener = void (*)(void* user, int type, int id, double x, double y) noexcept;
+void watch_touches(bool pointer, TouchListener listener, void* user) noexcept;
+
 // The margins of the canvas the player cannot see, in CSS pixels: the page's
 // env(safe-area-inset-*) plus whatever the canvas reaches past the visible
 // area (on iOS Safari, behind the floating toolbar). Forces a style
