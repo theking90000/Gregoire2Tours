@@ -228,6 +228,30 @@ Mesuré sur `web-webgl2` (`.wasm`, octets ; gzip -9 ; brotli -q 11), même code 
 - Temps jusqu'au titre mesuré par l'utilisateur sur iPhone (pause 1) : 1,4 à 2,1 s,
   dans le budget (< 3 s).
 
+### Mode installé sur iPhone (T5)
+
+État avant T5 : en web app installée (`display: standalone`), la zone de la barre
+d'état montrait un dégradé du fond de page vers le canvas sombre du labo (C21,
+2026-12-06). Depuis, le fond de page et `theme-color` suivent le ciel de l'ambiance
+(C16 T6, `platform::set_page_color`) : la première piste de la roadmap (§7, « Couleur
+de fond de la page pilotée par le jeu ») est donc déjà en place.
+
+- **Barre d'état** : ajout de
+  `<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">`
+  (`web/index.html`) : le contenu passe sous la barre d'état, iOS n'y peint plus de
+  fond ; `env(safe-area-inset-top)` compte alors la barre d'état, et l'interface du
+  jeu reste dessous (zone sûre, C21). Meta dépréciée par WebKit (bug 317153), avec
+  des régressions selon les versions (bug 301994 : 26.1 cassée, 26.2 corrigée) : si
+  l'iPhone de l'utilisateur la casse, la retirer (le fond de page couleur ciel reste).
+- **Fond de page** : déjà le ciel (C16 T6) ; `background_color` et `theme_color` du
+  manifeste restent le ciel par défaut (écran de lancement).
+- **Gel au glissement** (C19 T3 : non expliqué par le jeu, « cause probable côté
+  iOS ») : la cause trouvée en T2b (écouteurs tactiles non passifs, toucher envoyé de
+  façon synchrone) en est un bon candidat : un swipe dans l'app installée passe par le
+  même chemin. À vérifier à la pause : installer l'app depuis l'adresse avec
+  `?perf=1&touchfix=passive` (iOS garde les paramètres de l'adresse d'installation)
+  et comparer avec une installation sans `touchfix`.
+
 ### Toucher sur iPhone (T2b)
 
 **Constat** : sur l'iPhone, un doigt posé, même immobile, fait passer chaque image à
@@ -358,7 +382,7 @@ iPhone), un pour T6 (son), un neuf pour T7.
 - [x] T4 — **Poids et chargement web** : poids du `.wasm` mesuré et allégé si utile
   (dont les ~38 Ko gzip du writer de yyjson ajouté par C30, précision 4 de sa fiche),
   téléchargement compté dans la barre. *(critère : chiffres avant / après)*
-- [ ] T5 — **Mode installé sur iPhone** : barre d'état, fond de page, enquête sur le gel
+- [x] T5 — **Mode installé sur iPhone** : barre d'état, fond de page, enquête sur le gel
   au glissement. *(critère : à la pause)*
 - ⏸ Pause : l'utilisateur essaie le jeu installé sur l'iPhone et les profils de qualité.
 - [ ] T6 — **Son** : fil dédié en natif ; prototype AudioWorklet mesuré ; choix de
@@ -419,3 +443,20 @@ iPhone), un pour T6 (son), un neuf pour T7.
   doigt sur l'écran, même immobile, 45–47 ms par image ; ni GPU, ni son, ni CPU
   (tableau dans l'enquête). Nouvelle tâche T2b (le toucher sur iPhone) ; T3 réduite à
   des profils simples. Le chef de projet relance le sous-agent pour T2b à T5.
+- 2026-12-15 — **T2b (essai), T3, T4, T5 faites** (sous-agent), arrêt à la deuxième
+  pause. T2b : cause probable du ralenti au toucher, les écouteurs tactiles non
+  passifs de sokol_app/Emscripten (toucher envoyé de façon synchrone par Safari) ;
+  essai `?touchfix=passive` / `pointer` (écouteurs passifs du jeu), à mesurer ;
+  T2b reste non cochée jusqu'à la mesure. T3 : profils `high`/`medium`/`low`, choix
+  au démarrage, baisse d'un cran après 10 s d'images lentes, images touchées
+  exclues, `?quality=` pour forcer (choix 10 et 11 à confirmer). T4 : `-Os -flto`,
+  `.wasm` 600 → 501 Ko gzip, barre de chargement qui compte le `.wasm`. T5 : meta
+  `black-translucent` (canvas sous la barre d'état en app installée) ; le gel au
+  glissement est à tester avec `touchfix` dans l'app installée.
+  **Reste** : la mesure de l'utilisateur (pause 2), garder la meilleure piste de
+  `touchfix` par défaut et retirer l'option, puis T6 et T7. Le smoke (chef de
+  projet) : la carte d'ombre refaite en cours de route (`resize_shadows`) n'a été
+  vérifiée qu'une fois en `native-debug` (baisse forcée, aucune erreur sokol).
+  **Pièges** : les drapeaux `-Os -flto` passent par `add_compile_options` /
+  `add_link_options` (après le `-O3` de CMake, donc prioritaires) ; un preset ne
+  suffit pas, les dossiers de build existants ne relisent pas ses variables.

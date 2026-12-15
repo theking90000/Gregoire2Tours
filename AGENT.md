@@ -680,7 +680,12 @@ n'ont pas d'équivalent web (C19, décisions 14 et 15).
   `engine/platform/src/display.cpp` (lignes `viewport:` dans la console).
 - **App installée** (écran d'accueil, `display: standalone`) : `main.ts` met la classe
   `standalone` sur `<html>` ; sans barre Safari, le canvas y fait la hauteur de
-  l'écran, sans les 4 rem du portrait (C19 T3).
+  l'écran, sans les 4 rem du portrait (C19 T3). Sur iPhone, la meta
+  `apple-mobile-web-app-status-bar-style` = `black-translucent` (`index.html`, C20 T5)
+  fait passer le canvas sous la barre d'état (texte blanc sur le ciel du jeu) ; la
+  zone sûre du haut la couvre. Sans effet dans un onglet. iOS ouvre l'app installée
+  à l'adresse utilisée à l'installation, paramètres compris (`?perf=1`…) : pour
+  essayer une option dans l'app installée, l'installer depuis cette adresse.
 - **Ouvrir le jeu sur téléphone** (C20 T1) : `just web` (ou `just web-https`) sur
   l'ordinateur, puis ouvrir sur le téléphone, branché au même réseau Wi-Fi, l'adresse
   que Vite affiche en `Network:` (ex. `http://192.168.0.243:5173/greg/`), options en
