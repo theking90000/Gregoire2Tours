@@ -2,21 +2,12 @@
 #include <g2t/core/assert.hpp>
 #include <g2t/core/log.hpp>
 
+#include "steady_seconds.hpp"
+
 #include <algorithm>
-#include <chrono>
 #include <utility>
 
 namespace g2t::audio {
-
-namespace {
-
-// Seconds on a steady clock (performance.now() in the browser), on either
-// side: the wait of an order is a difference of two of them.
-[[nodiscard]] f64 now() noexcept {
-    return std::chrono::duration<f64>(std::chrono::steady_clock::now().time_since_epoch()).count();
-}
-
-} // namespace
 
 LiveMixer::LiveMixer(const MixerConfig& config)
     : output_rate_(config.output_rate), clip_frames_(config.sound_slots, 0),
@@ -208,7 +199,7 @@ bool LiveMixer::post(const Order& order) noexcept {
         return false;
     }
     if (batch_count_ == 0) {
-        batch_time_ = now();
+        batch_time_ = steady_seconds();
     }
     batch_[batch_count_++] = order;
     return true;
@@ -298,7 +289,7 @@ void LiveMixer::receive() noexcept {
     while (queue_.pop(order)) {
         switch (order.kind) {
         case Order::Kind::Stamp: {
-            const auto wait = static_cast<f32>(1000.0 * (now() - order.time));
+            const auto wait = static_cast<f32>(1000.0 * (steady_seconds() - order.time));
             wait_last_.store(wait, std::memory_order_relaxed);
             if (wait > wait_worst_.load(std::memory_order_relaxed)) {
                 wait_worst_.store(wait, std::memory_order_relaxed);

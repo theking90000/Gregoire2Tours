@@ -5,12 +5,12 @@
 #include <g2t/platform/audio_worklet.hpp>
 #include <g2t/platform/page.hpp>
 
+#include "steady_seconds.hpp"
 #include <sokol_audio.h>
 #include <sokol_log.h>
 
 #include <algorithm>
 #include <array>
-#include <chrono>
 #include <span>
 #include <utility>
 
@@ -39,10 +39,7 @@ constexpr RemoteMixer kWorklet{
             // same steady clock as LiveMixer's.
             f64 age_ms = 0.0;
             if (!orders.empty() && orders.back().kind == Order::Kind::Stamp) {
-                const f64 now =
-                    std::chrono::duration<f64>(std::chrono::steady_clock::now().time_since_epoch())
-                        .count();
-                age_ms = std::max(0.0, 1000.0 * (now - orders.back().time));
+                age_ms = std::max(0.0, 1000.0 * (steady_seconds() - orders.back().time));
             }
             platform::post_audio_worklet_orders(std::as_bytes(orders),
                                                 static_cast<u32>(orders.size()), age_ms);
@@ -185,10 +182,6 @@ Output::Timing Output::take_timing() noexcept {
 
 namespace {
 
-[[nodiscard]] f64 seconds_now() noexcept {
-    return std::chrono::duration<f64>(std::chrono::steady_clock::now().time_since_epoch()).count();
-}
-
 void keep_worst(std::atomic<f32>& worst, f32 value) noexcept {
     if (value > worst.load(std::memory_order_relaxed)) {
         worst.store(value, std::memory_order_relaxed);
@@ -199,8 +192,17 @@ void keep_worst(std::atomic<f32>& worst, f32 value) noexcept {
 
 // On the device's thread (natively) or in the page's audio callback.
 void Output::stream(float* buffer, int frames, int channels, void* self) noexcept {
-    auto&     output = *static_cast<Output*>(self);
-    const f64 start  = seconds_now();
+    auto&           output = *static_cast<Output*>(self);
+    const std::span out{buffer, static_cast<usize>(frames) * static_cast<usize>(channels)};
+    // Acquire: what open() wrote on the game's thread (rate_) before
+    // connect() published the mixer is seen here. The device starts calling
+    // before open() returns: until a mixer is connected, silence, unmeasured.
+    LiveMixer* mixer = output.mixer_.load(std::memory_order_acquire);
+    if (mixer == nullptr) {
+        std::ranges::fill(out, 0.0f);
+        return;
+    }
+    const f64 start = steady_seconds();
     if (output.last_start_ > 0.0) {
         const f64 gap   = start - output.last_start_;
         const f64 block = static_cast<f64>(frames) / output.rate_;
@@ -211,24 +213,23 @@ void Output::stream(float* buffer, int frames, int channels, void* self) noexcep
     }
     output.last_start_ = start;
     output.blocks_.fetch_add(1, std::memory_order_relaxed);
-    output.fill({buffer, static_cast<usize>(frames) * static_cast<usize>(channels)}, channels);
-    keep_worst(output.worst_render_ms_, static_cast<f32>(1000.0 * (seconds_now() - start)));
+    output.fill(*mixer, out, channels);
+    keep_worst(output.worst_render_ms_, static_cast<f32>(1000.0 * (steady_seconds() - start)));
 }
 
-void Output::fill(std::span<f32> out, int channels) noexcept {
-    LiveMixer* mixer = mixer_.load(std::memory_order_acquire);
+void Output::fill(LiveMixer& mixer, std::span<f32> out, int channels) noexcept {
     // Mixed in the worklet: this callback, if the browser still calls it,
     // only plays silence.
-    if (mixer == nullptr || mixer->is_remote() || std::cmp_not_equal(channels, kChannels)) {
+    if (mixer.is_remote() || std::cmp_not_equal(channels, kChannels)) {
         std::ranges::fill(out, 0.0f);
         return;
     }
     if (held_.load(std::memory_order_relaxed)) {
-        mixer->receive(); // the orders go on, time does not
+        mixer.receive(); // the orders go on, time does not
         std::ranges::fill(out, 0.0f);
         return;
     }
-    mixer->render(out);
+    mixer.render(out);
 }
 
 } // namespace g2t::audio

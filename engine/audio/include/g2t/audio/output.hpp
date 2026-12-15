@@ -86,7 +86,7 @@ public:
     // natively), "page" (the browser's ScriptProcessorNode, on the page's
     // thread), "worklet" (the browser's audio thread).
     [[nodiscard]] const char* mode() const noexcept;
-    // Blocks the device has asked for since it opened.
+    // Blocks the device has asked for since the mixer was connected.
     [[nodiscard]] u64 blocks() const noexcept { return blocks_.load(std::memory_order_relaxed); }
 
     // How the device's callbacks keep time (C20 T6, the crackle hunt): a
@@ -97,7 +97,7 @@ public:
     // since the last read.
     struct Timing {
         u64 blocks    = 0;
-        u64 late      = 0; // since the device opened
+        u64 late      = 0; // since the mixer was connected
         f32 gap_ms    = 0.0f;
         f32 render_ms = 0.0f;
     };
@@ -108,10 +108,12 @@ public:
 
 private:
     static void stream(float* buffer, int frames, int channels, void* self) noexcept;
-    void        fill(std::span<f32> out, int channels) noexcept;
+    void        fill(LiveMixer& mixer, std::span<f32> out, int channels) noexcept;
 
-    bool                    open_          = false;
-    bool                    worklet_       = false;
+    bool open_    = false;
+    bool worklet_ = false;
+    // Written by open(), after the device has started: its thread reads it
+    // only once it sees the mixer (connect(): release / acquire on mixer_).
     u32                     rate_          = kSampleRate;
     u32                     buffer_frames_ = 0;
     std::atomic<bool>       held_{false};
