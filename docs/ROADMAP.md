@@ -726,8 +726,9 @@ portuaire, campagne, canyon.
 - **Baisse vers 54 images/s en enchaînant haut/bas sur téléphone** (mesurée par
   l'utilisateur à la fin de C18, 2026-12-13, WebGL2 en `http://` sur le réseau local) :
   `scr0 vv0 foc0`, la page ne bouge pas ; cause inconnue (jeu ou navigateur). Légère,
-  pas bloquante. → **C20**. Hypothèses et mesures à faire : fiche C20, « Enquête sur
-  les 54 images/s » (T2, 2026-12-15 : rapport de partie `?perf=1`, `?moves=updown`).
+  pas bloquante. → **C20**. **Cause trouvée (C20 T2, 2026-12-15)** : le toucher sur
+  iOS ; un doigt posé, même immobile, fait passer les images à 45 ms (WebGPU comme
+  WebGL2) ; ni le GPU, ni le son, ni le jeu. Correction ou contournement : **C20 T2b**.
 
 - **`just web` ne construit que WebGPU** (constaté le 2026-12-13, mesure sur téléphone
   de C18) : un téléphone sur le réseau local est en `http://`, donc sans WebGPU, et la

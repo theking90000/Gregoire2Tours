@@ -672,9 +672,10 @@ n'ont pas d'équivalent web (C19, décisions 14 et 15).
 - **Ouvrir le jeu sur téléphone** (C20 T1) : `just web` (ou `just web-https`) sur
   l'ordinateur, puis ouvrir sur le téléphone, branché au même réseau Wi-Fi, l'adresse
   que Vite affiche en `Network:` (ex. `http://192.168.0.243:5173/greg/`), options en
-  paramètres d'URL (`?perf=1`). En `http://`, le téléphone n'a pas WebGPU (il exige
-  un contexte sécurisé) : la page charge la version WebGL2, que `just web` construit
-  et surveille aussi. Pour essayer WebGPU : `just web-https` et l'adresse en
+  paramètres d'URL (`?perf=1`). En `http://`, beaucoup de navigateurs n'ont pas
+  WebGPU (il exige un contexte sécurisé) : la page charge alors la version WebGL2, que
+  `just web` construit et surveille aussi. L'iPhone de l'utilisateur, lui, lance
+  WebGPU même en `http://` sur le réseau local (constaté en C20, 2026-12-15). Pour essayer WebGPU : `just web-https` et l'adresse en
   `https://` ; le certificat est auto-signé (greffon `@vitejs/plugin-basic-ssl`,
   gardé dans `web/node_modules/.vite/basic-ssl/`) : sur iPhone, Safari dit « Cette
   connexion n'est pas privée » → « Afficher les détails » → « visiter ce site web »,

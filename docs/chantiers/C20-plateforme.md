@@ -72,6 +72,15 @@ Validées par l'utilisateur le 2026-12-15, telles que recommandées.
    se tait en mode silencieux, comme la plupart des jeux), sauf si tu préfères
    l'inverse.
 
+### Choix faits pendant T1 et T2 (validés par l'utilisateur le 2026-12-15)
+
+7. **Seuil des 60 images/s** : une moyenne d'au moins 59 images/s sur la partie (la
+   gigue de l'horloge d'un écran à 60 Hz).
+8. **Le rapport de partie s'affiche en bas à gauche** de la zone sûre, à l'écart du
+   panneau de l'écran de fin.
+9. **`just web` compile les deux versions** (WebGPU puis WebGL2) à chaque changement,
+   sans option pour n'en garder qu'une.
+
 ## Budget de performance
 
 Décision 1, chiffrée (T2) ; `view::PerfBudget` le porte, le rapport le vérifie :
@@ -203,6 +212,27 @@ maillage au décollage : particules, traînées, flamme). À confirmer sur tél�
 Rien n'a été corrigé côté jeu : aucun défaut clair trouvé à la lecture (pas
 d'allocation par image repérée dans les effets, travail mesuré faible).
 
+#### Mesures de l'utilisateur sur iPhone (pause 1, 2026-12-15)
+
+Toutes en **WebGPU** : Safari a lancé WebGPU sur la page en `http://` du réseau
+local (« Non sécurisé — 192.168.0.243 ») ; sur cet iPhone, le HTTPS n'est donc pas
+nécessaire pour WebGPU (`just web-https` reste pour les autres appareils).
+
+| Partie | fps | >20 ms | p50 / p95 / p99 | pire | cpu p50 / p95 / max | moves | still | **touch** | mem | titre |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1. Normale, aux swipes, 96 s | 59,8 | 0,9 % | 17 / 17 / 20 | 61 ms à 31,2 s | 1 / 2 / 5 | 60,1 (0,9 %) | 59,7 (0,9 %) | **55,4 (18,7 %)** | 23/27 Mo | 2,1 s |
+| 2. `moves=updown`, son, 183 s (quelques touchers contre la mise en veille) | 60,0 | 0,1 % | — / — / 17 | 64 ms à 76 s | — / 2 / 4 | 60,0 (0,1 %) | 60,0 (0,2 %) | **52,9 (25 %)** | 23/28 Mo | 1,5 s |
+| 3. `moves=updown&shadows=off`, 33 s, sans toucher | 60,1 | 0,0 % | — | 18 ms | — | — | — | — | — | 1,4 s |
+
+Au compteur en direct (partie 2) : pire image 18 ms sans toucher ; **dès que le doigt
+touche l'écran, même immobile, les images passent à 45–47 ms**. Avec `shadows=off`,
+16 appels de dessin au lieu de ~31, sans autre différence.
+
+**Conclusion** : la baisse vers 54 images/s vient du **toucher sur iOS**
+(hypothèse 2) ; ni le GPU (les ombres n'y changent rien), ni le son, ni le travail du
+jeu (`cpu p95` 2 ms). Le budget est tenu hors toucher. Reste un pic isolé d'environ
+60 ms par partie (mineur, noté seulement). Suite : **T2b**.
+
 ## Tâches
 
 Découpage des sous-agents : un pour T1 à T5 (outils web, performance, qualité, poids,
@@ -213,9 +243,16 @@ iPhone), un pour T6 (son), un neuf pour T7.
 - [x] T2 — **Mesure de performance** : enregistrement d'une partie par `?perf`, rapport
   (images/s, pires images, mémoire, chargement), budget écrit ; enquête sur les
   54 images/s. *(critère : rapport sur ordinateur ; le reste à la pause)*
-- ⏸ Pause : l'utilisateur mesure sur son téléphone, avec la commande donnée.
+- ⏸ Pause : l'utilisateur mesure sur son téléphone, avec la commande donnée. *(faite
+  le 2026-12-15 : la baisse vient du toucher sur iOS, voir l'enquête)*
+- [ ] T2b — **Toucher sur iPhone** (ajoutée le 2026-12-15 après la mesure) : trouver
+  pourquoi un doigt posé, même immobile, fait passer les images à 45 ms sur Safari iOS
+  (WebGPU), et le corriger ou le contourner. *(critère : mesure de l'utilisateur à la
+  pause, `touch` proche de 60 images/s)*
 - [ ] T3 — **Profils de qualité** automatiques, baisse d'un cran si l'appareil peine,
-  option pour forcer. *(critère : tests du choix et de la baisse ; `just check web`)*
+  option pour forcer. Périmètre réduit le 2026-12-15 : l'iPhone de l'utilisateur a de
+  la marge ; des profils simples, pour les appareils plus faibles, et une baisse que
+  quelques secondes de toucher ne déclenchent pas. *(critère : tests du choix et de la baisse ; `just check web`)*
 - [ ] T4 — **Poids et chargement web** : poids du `.wasm` mesuré et allégé si utile
   (dont les ~38 Ko gzip du writer de yyjson ajouté par C30, précision 4 de sa fiche),
   téléchargement compté dans la barre. *(critère : chiffres avant / après)*
@@ -275,3 +312,8 @@ iPhone), un pour T6 (son), un neuf pour T7.
   voir. Le certificat auto-signé n'est valable que 30 jours (le greffon le refait :
   l'accepter de nouveau sur le téléphone). WebGPU en HTTPS auto-signé sur iPhone :
   à vérifier par l'utilisateur (la console dit `g2t: WebGPU build` ou non).
+- 2026-12-15 — Pause 1 : l'utilisateur a mesuré sur son iPhone (WebGPU, servi en
+  `http://`) et validé les choix 7 à 9. Résultat : 60 images/s hors toucher ; avec un
+  doigt sur l'écran, même immobile, 45–47 ms par image ; ni GPU, ni son, ni CPU
+  (tableau dans l'enquête). Nouvelle tâche T2b (le toucher sur iPhone) ; T3 réduite à
+  des profils simples. Le chef de projet relance le sous-agent pour T2b à T5.
