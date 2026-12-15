@@ -161,10 +161,6 @@ struct Options {
     // flight (C20 T2: the 54 fps of a phone, without a finger on the
     // screen): `--moves=updown` (every 0.8 s) or `--moves=updown@0.5`.
     f64 move_cycle = 0.0;
-    // How the browser hands the touches to the game (C20 T2b, a trial on
-    // the iPhone): `--touchfix=passive` or `--touchfix=pointer`
-    // (`?touchfix=passive`); sokol_app's blocking listeners by default.
-    platform::TouchInput touch_input = platform::TouchInput::Blocking;
     // The power-ups every game starts with (C25, to try them without
     // looking for them): `--bonus=magnet` or `--bonus=magnet,shield`
     // (afterburner, magnet, double, super-jump, shield).
@@ -357,26 +353,6 @@ bool parse_quality_option(std::string_view argument, Options& options) {
         options.quality_forced = true;
     } else {
         log::warning("options: ignored {} (low, medium or high)", argument);
-    }
-    return true;
-}
-
-// --touchfix=blocking|passive|pointer (C20 T2b). False when `argument` is
-// not it.
-bool parse_touch_option(std::string_view argument, Options& options) {
-    constexpr std::string_view kTouch = "--touchfix=";
-    if (!argument.starts_with(kTouch)) {
-        return false;
-    }
-    const std::string_view value = argument.substr(kTouch.size());
-    if (value == "blocking") {
-        options.touch_input = platform::TouchInput::Blocking;
-    } else if (value == "passive") {
-        options.touch_input = platform::TouchInput::Passive;
-    } else if (value == "pointer") {
-        options.touch_input = platform::TouchInput::Pointer;
-    } else {
-        log::warning("options: ignored {} (blocking, passive or pointer)", argument);
     }
     return true;
 }
@@ -661,11 +637,11 @@ void keep_unfair_games_off_the_save(Options& options) {
                    parse_curve_option(argument, options) || parse_bump_option(argument, options) ||
                    parse_crash_option(argument, options) || parse_moves_option(argument, options) ||
                    parse_bonus_option(argument, options) || parse_sound_option(argument, options) ||
-                   parse_save_option(argument, options) || parse_touch_option(argument, options) ||
+                   parse_save_option(argument, options) ||
                    parse_quality_option(argument, options)) {
             // --draw=, --screenshot=, --after=, --window=, --ambiance=, --shadows=, --curve=,
             // --bump-at=, --crash-at=, --moves=, --bonus=, --engine=, --music=, --audio-buffer=,
-            // --save-dir=, --save=, --touchfix=, --quality=
+            // --save-dir=, --save=, --quality=
         } else if (argument.starts_with(kSegment)) {
             options.segment = argument.substr(kSegment.size());
         } else if (argument.starts_with(kSeed)) {
@@ -1954,11 +1930,6 @@ int main(int argc, char* argv[]) {
     static App             app{options};
     platform::WindowConfig window;
     window.max_pixel_ratio = view::quality_profile(options.quality).max_pixel_ratio;
-    window.touch_input     = options.touch_input;
-    if (options.touch_input != platform::TouchInput::Blocking) {
-        log::info("input: the game's own passive {} listeners (C20 T2b trial)",
-                  options.touch_input == platform::TouchInput::Pointer ? "pointer" : "touch");
-    }
     if (options.window) {
         window.width  = options.window->first;
         window.height = options.window->second;

@@ -43,6 +43,13 @@ body {
   display: block;
   outline: none;
   touch-action: none;
+  /* Also on the canvas itself, not only inherited (C20 T2b): no loupe, text
+     selection, long-press callout or tap highlight from iOS. Nothing shows it
+     helps the frame rate while a finger is down (a WebKit bug, see AGENT.md §8). */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .loader {

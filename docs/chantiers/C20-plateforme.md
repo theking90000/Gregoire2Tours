@@ -248,45 +248,58 @@ de fond de la page pilotée par le jeu ») est donc déjà en place.
 - **Gel au glissement** (C19 T3 : non expliqué par le jeu, « cause probable côté
   iOS ») : la cause trouvée en T2b (écouteurs tactiles non passifs, toucher envoyé de
   façon synchrone) en est un bon candidat : un swipe dans l'app installée passe par le
-  même chemin. À vérifier à la pause : installer l'app depuis l'adresse avec
-  `?perf=1&touchfix=passive` (iOS garde les paramètres de l'adresse d'installation)
-  et comparer avec une installation sans `touchfix`.
+  même chemin. *Mise à jour après T2b* : les écouteurs passifs n'y changent rien ; le
+  ralenti au toucher est un bug de WebKit (voir « Toucher sur iPhone »), et le gel au
+  glissement en est sans doute une autre forme. À regarder à la pause dans l'app
+  installée (`?perf=1`), sans autre piste côté page.
 
 ### Toucher sur iPhone (T2b)
 
 **Constat** : sur l'iPhone, un doigt posé, même immobile, fait passer chaque image à
 45–47 ms (T2, pause 1).
 
-**Lecture** : sokol_app reçoit les touchers par les fonctions d'Emscripten
-(`emscripten_set_touch*_callback` sur `#canvas`), qui posent des écouteurs **non
-passifs** (`addEventListener(type, f, useCapture)`, sans `passive`) et appellent
-`preventDefault()` quand sokol consomme l'événement (toujours, chez nous). Tant
-qu'une page a un écouteur tactile non passif sous le doigt, WebKit sur iOS envoie les
-touchers au contenu **de façon synchrone** : le processus de l'interface attend la
-réponse de la page pour chaque mise à jour du toucher (y compris un doigt immobile,
-que UIKit suit à chaque rafraîchissement). La page, qui dessine ses images sur le même
-fil, se retrouve calée sur ces allers-retours : c'est l'hypothèse retenue, et la
-seule piste de C19 T3 qui n'avait pas été essayée (C19 avait essayé `preventDefault`
-sur toute la page, `position: fixed`, la hauteur du canvas ; le CSS
-`touch-action: none`, `user-select: none`, `-webkit-touch-callout: none`,
-`-webkit-tap-highlight-color: transparent` est déjà en place). Ce n'est pas la mesure
-de `?perf` : ses écouteurs (`watch_page`) sont passifs et ne font qu'une soustraction ;
-ceux du son (`touchend`) aussi.
+**Hypothèse essayée** : les écouteurs tactiles de sokol_app (posés par Emscripten sur
+`#canvas`) sont **non passifs** et annulent chaque toucher ; Safari aurait alors envoyé
+les touchers à la page de façon synchrone. Deux variantes temporaires
+(`?touchfix=passive` : nos écouteurs tactiles passifs à la place de ceux de sokol ;
+`?touchfix=pointer` : la même chose en événements `pointer*`) ont été mesurées par
+l'utilisateur (iPhone, WebGPU, parties de 10 à 13 s, qualité `high`) :
 
-**Essai** (`platform::TouchInput`, `WindowConfig::touch_input`, option
-`--touchfix=` / `?touchfix=`, **temporaire** jusqu'à la mesure) :
+| Variante | `touch` fps | `touch` >20 ms | `cpu p95` | titre |
+|---|---|---|---|---|
+| référence `?perf=1` | 59,2 | 15,4 % | 2 ms | 2,6–2,7 s |
+| `touchfix=passive` | 58,0 | 16,4 % | 2 ms | 2,6–2,7 s |
+| `touchfix=pointer` | 58,7 | 17,1 % | 2 ms | 2,6–2,7 s |
 
-| `?touchfix=` | Écouteurs |
-|---|---|
-| *(aucun)* ou `blocking` | ceux de sokol_app, non passifs, `preventDefault` (comme avant) |
-| `passive` | ceux de sokol_app retirés ; les nôtres, **passifs**, `touchstart`/`move`/`end`/`cancel` sur le canvas (`web::watch_touches`, `bridge.cpp`) |
-| `pointer` | les nôtres, passifs, sur les événements `pointer*` (`pointerType` « touch ») |
+Aucune différence (bruit). Le titre à 2,6–2,7 s vient d'un autre réseau Wi-Fi que la
+première mesure (1,4–2,1 s), toujours sous les 3 s. Les variantes et leur code ont été
+retirés ; le chemin normal de sokol_app reste.
 
-Avec `passive` et `pointer`, plus rien n'annule le toucher : le CSS
-(`touch-action: none` sur la page et le canvas) empêche défilement et zoom, et les
-événements souris que Safari fabrique après un tap sont ignorés pendant 1 s après un
-toucher (`platform/src/app.cpp`, `mouse_from_touch`), pour qu'un tap ne compte pas deux
-fois. Après la mesure : garder la meilleure piste par défaut et retirer l'option.
+**Cause : un bug connu de WebKit, non corrigé** (recherche faite le 2026-12-15) :
+- [WebKit 149578](https://bugs.webkit.org/show_bug.cgi?id=149578) (2015, NEW) :
+  `touchstart` retarde les rappels de `requestAnimationFrame`, même sans écouteur
+  tactile ;
+- [WebKit 273336](https://bugs.webkit.org/show_bug.cgi?id=273336) (NEW, doublon du
+  précédent) : à-coups de `requestAnimationFrame` au début et à la fin d'un toucher,
+  confirmés sur iOS 26.x ; écouteurs passifs, `preventDefault`,
+  `touch-action: none`, rapport de pixels, `OffscreenCanvas` dans un worker essayés
+  sans effet ; Canvas2D et WebGL touchés de même ;
+- [forum des développeurs Apple 695097](https://developer.apple.com/forums/thread/695097)
+  et [Unity](https://issuetracker.unity3d.com/issues/ios-framerate-drops-when-screen-is-touched-on-promotion-devices) :
+  les jeux natifs iOS perdent aussi la moitié de leurs images pendant un toucher
+  (écrans ProMotion) ; Unity conclut que cela vient du système.
+
+Aucun correctif connu côté page. La simulation à pas fixe avec interpolation garde le
+jeu juste (même partie, mêmes collisions) ; seule la fluidité souffre pendant un
+toucher. **Conclusion** : le budget est tenu hors toucher ; l'écart au toucher vient
+d'iOS, il est expliqué et **accepté par l'utilisateur le 2026-12-15** (la décision 1
+le permet : « ou l'écart est expliqué et accepté »). Pas de rendu bloqué à 30 images/s
+pendant un toucher.
+
+**Gardé** : sur le canvas lui-même (en plus de `html` et `body`, qui l'avaient déjà),
+`user-select: none`, `-webkit-user-select: none`, `-webkit-touch-callout: none`,
+`-webkit-tap-highlight-color: transparent`. Rien ne montre que cela aide les images :
+cela retire seulement la loupe, la sélection et le menu d'appui long d'iOS.
 
 ### Enquête sur les 54 images/s (T2)
 
@@ -371,7 +384,7 @@ iPhone), un pour T6 (son), un neuf pour T7.
   54 images/s. *(critère : rapport sur ordinateur ; le reste à la pause)*
 - ⏸ Pause : l'utilisateur mesure sur son téléphone, avec la commande donnée. *(faite
   le 2026-12-15 : la baisse vient du toucher sur iOS, voir l'enquête)*
-- [ ] T2b — **Toucher sur iPhone** (ajoutée le 2026-12-15 après la mesure) : trouver
+- [x] T2b — **Toucher sur iPhone** (ajoutée le 2026-12-15 après la mesure) : trouver
   pourquoi un doigt posé, même immobile, fait passer les images à 45 ms sur Safari iOS
   (WebGPU), et le corriger ou le contourner. *(critère : mesure de l'utilisateur à la
   pause, `touch` proche de 60 images/s)*
@@ -385,6 +398,8 @@ iPhone), un pour T6 (son), un neuf pour T7.
 - [x] T5 — **Mode installé sur iPhone** : barre d'état, fond de page, enquête sur le gel
   au glissement. *(critère : à la pause)*
 - ⏸ Pause : l'utilisateur essaie le jeu installé sur l'iPhone et les profils de qualité.
+- *Vérification sur l'appareil en attente* (pause 2) : T4 (la barre de chargement
+  avance dès le début) et T5 (l'app installée : barre d'état, gel au glissement).
 - [ ] T6 — **Son** : fil dédié en natif ; prototype AudioWorklet mesuré ; choix de
   l'interrupteur silencieux. *(critère : tests du passage d'ordres entre fils, sans
   allocation ; délai mesuré)*
@@ -460,3 +475,10 @@ iPhone), un pour T6 (son), un neuf pour T7.
   **Pièges** : les drapeaux `-Os -flto` passent par `add_compile_options` /
   `add_link_options` (après le `-O3` de CMake, donc prioritaires) ; un preset ne
   suffit pas, les dossiers de build existants ne relisent pas ses variables.
+- 2026-12-15 — **T2b close** : les variantes `?touchfix=passive` et `pointer`, mesurées
+  par l'utilisateur, n'y changent rien (bruit) ; cause : bug connu de WebKit (149578,
+  273336), que les jeux natifs iOS subissent aussi. Limite d'iOS **acceptée par
+  l'utilisateur** ; variantes et leur code retirés ; CSS anti-loupe ajouté au canvas
+  (sans effet prouvé sur les images). L'utilisateur trouve `quality=medium` et
+  `quality=low` corrects. Les choix 10, 11 et `-Os` plutôt que `-Oz` attendent
+  toujours sa réponse ; T4 et T5 attendent leur vérification sur l'appareil.

@@ -142,13 +142,6 @@ const quality = params.get("quality");
 if (quality !== null && quality !== "") {
   gameArguments.push(`--quality=${quality}`);
 }
-// `?touchfix=passive` (or `pointer`): the game's own passive touch
-// listeners instead of sokol_app's blocking ones (C20 T2b, a trial: a
-// finger held on an iPhone slowed every frame).
-const touchfix = params.get("touchfix");
-if (touchfix !== null && touchfix !== "") {
-  gameArguments.push(`--touchfix=${touchfix}`);
-}
 const bonus = params.get("bonus");
 if (bonus !== null && bonus !== "") {
   gameArguments.push(`--bonus=${bonus}`);
