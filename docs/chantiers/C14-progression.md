@@ -363,3 +363,7 @@ Un sous-agent pour T1 à T4, un neuf pour T5.
   laissé tel quel) ; une capture `--screenshot` lance la partie tout de suite (l'écran
   titre ne s'y voit pas, la police n'est pas encore là). Reste : pause ⏸
   (l'utilisateur joue et valide), puis T5.
+- 2026-12-15 — L'utilisateur a joué et valide T3 et T4, ainsi que les deux écarts à
+  la maquette : « Record : N » même pour une partie à 0 point quand un record existe ;
+  barre du haut avec sa propre arrivée, la roue des réglages la suit. T5 (relecture)
+  confiée à un sous-agent neuf.
