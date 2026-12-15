@@ -268,7 +268,20 @@ seulement avec la boutique ; `drawOver` lit `previousBest`, `newBest`, `firstGam
   `previous`, `slot`), `RECORD_STYLE` retiré de `menu-style.mjs`.
 
 Une sauvegarde plus récente ou illisible reste en lecture seule (C30) : les parties
-comptent en mémoire pour la session, le fichier n'est jamais réécrit (testé).
+comptent en mémoire pour la session, le fichier n'est jamais réécrit (testé ; des
+réglages plus récents aussi : un interrupteur basculé vaut pour la session, rien n'est
+écrit, ni à chaque image).
+
+### Relecture (T5)
+
+- `view::fitted_size(font, texte, voulu, place)` (ou `(voulu, largeur, place)`) :
+  taille d'un texte rétrécie pour tenir dans une largeur, jamais agrandie ; remplace la
+  même formule écrite six fois (barre du haut, ruban, « Record : N », titre « Partie
+  terminée », « Touchez pour jouer », libellés des boutons carrés).
+- `save::DeviceCounter` s'arrête au plus grand `u64` au lieu de repartir de 0 (lignes et
+  total) ; les records s'arrêtaient déjà au plus grand `i64` (`progress::record`).
+- Une capture `--screenshot` garde la sauvegarde en mémoire (sauf `--save-dir=`) : sa
+  partie, quittée en vol, ne compte jamais dans la vraie progression.
 
 ## Tâches
 
@@ -290,7 +303,7 @@ Un sous-agent pour T1 à T4, un neuf pour T5.
 - [x] T4 — **Nouveau record sur l'écran de fin**. *(critère : tests ; `just check
   web`)*
 - ⏸ Pause : l'utilisateur joue (`just dev`, `just web`) et valide.
-- [ ] T5 — **Relecture qualité** par un sous-agent neuf : AGENT.md, cas limites
+- [x] T5 — **Relecture qualité** par un sous-agent neuf : AGENT.md, cas limites
   (sauvegarde illisible, version plus récente, première partie), aucune écriture à
   chaque image.
 - ⏸ Pause : validation finale par l'utilisateur.
@@ -367,3 +380,30 @@ Un sous-agent pour T1 à T4, un neuf pour T5.
   la maquette : « Record : N » même pour une partie à 0 point quand un record existe ;
   barre du haut avec sa propre arrivée, la roue des réglages la suit. T5 (relecture)
   confiée à un sous-agent neuf.
+- 2026-12-15 — T5 faite (sous-agent neuf). **Vérifié** : AGENT.md (nommage, en-têtes,
+  graphe `progress → core, save, world, rules`, aucun include de `platform` ni de `gfx`,
+  documentation et tableau des outils à jour) ; zéro allocation par image (HUD, titre,
+  fin, `step`, `keep_switches`, testés) ; cas limites : première partie, sauvegarde
+  plus récente ou illisible (en mémoire, jamais réécrite), profil abîmé (mis de côté,
+  la partie suivante est une première partie), abandon sur la piste (non compté), en
+  vol ou pendant le crash (compté une fois), fermeture en vol (comptée une fois, écrite
+  tout de suite), arrière-plan puis retour (rien), pièces jamais négatives ; écritures
+  seulement en fin de partie, au basculement et à la fermeture, regroupées par C30 ;
+  monde déterministe (seed + types connus), types d'une partie connus de la suivante
+  dans la session ; `MENU_STYLE` = `kMenuStyle`, la galerie dessine comme le jeu (mêmes
+  formules : barre, ruban, « Record : N », carte sous le titre). **Corrigé** : une
+  capture `--screenshot` (agents, `just smoke`) comptait sa partie, quittée en vol, dans
+  la vraie sauvegarde du joueur (parties, pièces, record, types rencontrés jamais
+  présentés ensuite) : elle reste désormais en mémoire ; compteurs du profil qui
+  repartaient de 0 au-delà du plus grand `u64` ; formule « rétrécir pour tenir » en six
+  exemplaires (`fitted_size`) ; commentaires restés « jusqu'à C14 » (son, réglages),
+  guide de la difficulté (présentations retenues ; `--save=memory` pour les revoir),
+  ligne vide en fin de `menu-style.mjs`. Tests ajoutés : réglages plus récents,
+  profil abîmé, record de 19 chiffres sur la carte, nombres géants dans le profil.
+  `just check world web` passe. **Proposé** (choix de l'utilisateur) : les options de
+  debug qui changent la partie (`--start-km`, `--start-time`, `--segment`, `--bonus`,
+  `--invincible`, `--crash-at`) comptent encore dans la vraie sauvegarde. **Pièges** :
+  `sapp_request_quit` (fin d'une capture) passe par `QUIT_REQUESTED`, donc par
+  `Closing` comme une vraie fermeture ; la formule de taille divisait par zéro pour un
+  texte vide (sans effet aujourd'hui : la barre est toujours mise à jour avant d'être
+  construite). Reste : pause ⏸ (validation finale par l'utilisateur).
