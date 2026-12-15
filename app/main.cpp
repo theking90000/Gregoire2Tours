@@ -496,6 +496,16 @@ bool parse_save_option(std::string_view argument, Options& options) {
     return false;
 }
 
+// A capture's game (--screenshot: an agent's, the smoke's) is no player's:
+// left in flight when the capture quits, it would count in the real save
+// (C14), its types met never presented again. Kept in memory, unless a
+// folder is given (--save-dir=).
+void keep_captures_off_the_save(Options& options) {
+    if (!options.screenshot.empty() && options.storage.folder.empty()) {
+        options.storage.memory = true;
+    }
+}
+
 [[nodiscard]] Options parse_options(std::span<char* const> arguments) {
     constexpr std::string_view kStartKm   = "--start-km=";
     constexpr std::string_view kSeed      = "--seed=";
@@ -551,6 +561,7 @@ bool parse_save_option(std::string_view argument, Options& options) {
             log::warning("options: unknown {}", argument);
         }
     }
+    keep_captures_off_the_save(options);
     return options;
 }
 
