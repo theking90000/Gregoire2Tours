@@ -280,8 +280,13 @@ réglages plus récents aussi : un interrupteur basculé vaut pour la session, r
   terminée », « Touchez pour jouer », libellés des boutons carrés).
 - `save::DeviceCounter` s'arrête au plus grand `u64` au lieu de repartir de 0 (lignes et
   total) ; les records s'arrêtaient déjà au plus grand `i64` (`progress::record`).
-- Une capture `--screenshot` garde la sauvegarde en mémoire (sauf `--save-dir=`) : sa
-  partie, quittée en vol, ne compte jamais dans la vraie progression.
+- **Options qui faussent une partie** (validé par l'utilisateur le 2026-12-15) :
+  `--screenshot`, `--start-km`, `--start-time`, `--segment`, `--bonus`,
+  `--invincible`, `--bump-at`, `--crash-at`, `--moves`, `--debug` (et `?start_km`…
+  sur le web) gardent la sauvegarde en mémoire, sauf avec `--save-dir=` (natif) : leurs
+  parties ne comptent jamais dans la vraie progression ; une ligne du journal le dit au
+  lancement (`save: kept in memory, nothing written (… changes the game …)`).
+  `--seed`, l'ambiance, les ombres, la courbure, le son ne faussent rien et comptent.
 
 ## Tâches
 
@@ -407,3 +412,8 @@ Un sous-agent pour T1 à T4, un neuf pour T5.
   `Closing` comme une vraie fermeture ; la formule de taille divisait par zéro pour un
   texte vide (sans effet aujourd'hui : la barre est toujours mise à jour avant d'être
   construite). Reste : pause ⏸ (validation finale par l'utilisateur).
+- 2026-12-15 — Proposition 1 de la relecture validée par l'utilisateur : les options
+  de debug qui faussent une partie (voir « Relecture (T5) ») mettent la sauvegarde en
+  mémoire, sauf avec `--save-dir=`, et le journal le dit au lancement (comme les
+  captures). Proposition 2 (résultat compté à la fermeture puis partie reprise depuis
+  le cache du navigateur) laissée telle quelle, validé. Toujours à la pause ⏸.

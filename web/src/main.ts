@@ -63,7 +63,9 @@ const forceWebGL2 = params.has("webgl2");
 // by default), `?audio_buffer=2048` with another audio buffer (frames: the
 // latency, C17 decision 18); `?save=memory` keeps the save in memory only,
 // nothing written in the browser's storage, `?save_dump` logs the save as
-// it is at start-up (C30).
+// it is at start-up (C30). The options that change the game (start_km,
+// start_time, segment, bonus, invincible, bump_at, crash_at, debug) keep
+// the save in memory: their games never count (C14 T5).
 const gameArguments: string[] = [];
 const startKm = params.get("start_km");
 if (startKm !== null) {

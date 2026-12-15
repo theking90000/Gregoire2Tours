@@ -496,14 +496,48 @@ bool parse_save_option(std::string_view argument, Options& options) {
     return false;
 }
 
-// A capture's game (--screenshot: an agent's, the smoke's) is no player's:
-// left in flight when the capture quits, it would count in the real save
-// (C14), its types met never presented again. Kept in memory, unless a
-// folder is given (--save-dir=).
-void keep_captures_off_the_save(Options& options) {
-    if (!options.screenshot.empty() && options.storage.folder.empty()) {
-        options.storage.memory = true;
+// The option that makes the games no player's, if any (C14 T5, validated
+// by the user): a capture (--screenshot, left in flight when it quits), a
+// game started further on, a world forced, bonuses given, the plane
+// invincible, bumps, crashes or moves without a player, the debug keys
+// (pause, slow motion, bumps). Their games would count in the real save:
+// records, coins, types met never presented again.
+[[nodiscard]] std::string_view unfair_option(const Options& options) noexcept {
+    if (!options.screenshot.empty()) {
+        return "--screenshot=";
     }
+    if (options.start_km > 0.0) {
+        return "--start-km=";
+    }
+    if (options.start_time > 0.0) {
+        return "--start-time=";
+    }
+    if (!options.segment.empty()) {
+        return "--segment=";
+    }
+    if (options.bonus != 0) {
+        return "--bonus=";
+    }
+    if (options.invincible) {
+        return "--invincible";
+    }
+    if (options.crash_at || !options.bump_at.empty() || !options.moves.empty()) {
+        return "--crash-at=, --bump-at= or --moves=";
+    }
+    return options.debug ? "--debug" : "";
+}
+
+// Such games keep the save in memory, unless a folder is given
+// (--save-dir=): said in the log.
+void keep_unfair_games_off_the_save(Options& options) {
+    const std::string_view unfair = unfair_option(options);
+    if (unfair.empty() || !options.storage.folder.empty() || options.storage.memory) {
+        return;
+    }
+    options.storage.memory = true;
+    log::info("save: kept in memory, nothing written ({} changes the game; --save-dir= to "
+              "keep it in a folder)",
+              unfair);
 }
 
 [[nodiscard]] Options parse_options(std::span<char* const> arguments) {
@@ -561,7 +595,7 @@ void keep_captures_off_the_save(Options& options) {
             log::warning("options: unknown {}", argument);
         }
     }
-    keep_captures_off_the_save(options);
+    keep_unfair_games_off_the_save(options);
     return options;
 }
 
