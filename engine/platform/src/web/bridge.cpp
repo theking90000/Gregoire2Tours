@@ -413,10 +413,9 @@ EM_JS(double, g2t_device_value, (int which), {
     return (which === 0 ? navigator.hardwareConcurrency : navigator.deviceMemory) || 0;
 });
 
-// A new cap of the device pixel ratio while running (C20 T3): sokol_app
-// reads the ratio again on its window resize listener.
-EM_JS(void, g2t_change_max_pixel_ratio, (double ratio), {
-    Module["g2tMaxPixelRatio"] = ratio;
+// After a new cap of the device pixel ratio while running (C20 T3):
+// sokol_app reads the ratio again on its window resize listener.
+EM_JS(void, g2t_resize_window, (), {
     window.dispatchEvent(new Event("resize"));
 });
 
@@ -495,7 +494,8 @@ std::optional<DeviceReading> read_device() noexcept {
 }
 
 void change_max_pixel_ratio(f32 ratio) noexcept {
-    g2t_change_max_pixel_ratio(ratio);
+    g2t_set_max_pixel_ratio(ratio);
+    g2t_resize_window();
 }
 
 std::optional<MemoryReading> read_memory() noexcept {
