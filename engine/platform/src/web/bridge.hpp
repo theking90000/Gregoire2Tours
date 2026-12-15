@@ -73,6 +73,8 @@ void set_page_color(u32 srgb) noexcept;
 // platform::watch_browser_audio() (C17) and hold_browser_audio() (C30).
 void watch_browser_audio() noexcept;
 void hold_browser_audio(bool held) noexcept;
+// platform::browser_audio_latency() (C20 T6).
+[[nodiscard]] std::optional<Seconds> browser_audio_latency() noexcept;
 
 // localStorage (platform::open_storage, C30). Keys are UTF-8; each byte of
 // a value is one character of the stored string.

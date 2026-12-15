@@ -183,6 +183,16 @@ EM_JS(void, g2t_hold_browser_audio, (int held), {
         context.resume().catch(() => {});
     }
 });
+// The browser's own audio delay (C20 T6), in seconds; -1 without a context.
+EM_JS(double, g2t_browser_audio_latency, (), {
+    const context = Module._saudio_context;
+    if (!context) {
+        return -1;
+    }
+    const base = typeof context.baseLatency === "number" ? context.baseLatency : 0;
+    const output = typeof context.outputLatency === "number" ? context.outputLatency : 0;
+    return base + output;
+});
 // The page's life (C30): the tab shown or hidden (visibilitychange), the
 // page being left (pagehide: the last event a page surely gets, on iOS
 // too) or restored from the back-forward cache (pageshow). Calls
@@ -413,6 +423,11 @@ void hold_browser_audio(bool held) noexcept {
     g2t_hold_browser_audio(held ? 1 : 0);
 }
 
+std::optional<Seconds> browser_audio_latency() noexcept {
+    const f64 latency = g2t_browser_audio_latency();
+    return latency >= 0.0 ? std::optional<Seconds>{latency} : std::nullopt;
+}
+
 void log_viewport() noexcept {
     g2t_log_viewport(g2t_canvas_hidden(0), g2t_canvas_hidden(1), g2t_canvas_hidden(2),
                      g2t_canvas_hidden(3));
@@ -504,6 +519,10 @@ void watch_browser_audio() noexcept {
 }
 
 void hold_browser_audio(bool /*held*/) noexcept {
+}
+
+std::optional<Seconds> browser_audio_latency() noexcept {
+    return std::nullopt;
 }
 
 void loading_progress(f32 /*fraction*/) noexcept {

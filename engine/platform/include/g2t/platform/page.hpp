@@ -54,4 +54,10 @@ void watch_browser_audio() noexcept;
 // again. Nothing plays in a hidden tab. Does nothing natively.
 void hold_browser_audio(bool held) noexcept;
 
+// What the browser says its audio output adds after the page's audio
+// (C20 T6, `AudioContext.baseLatency` + `outputLatency`, whichever it
+// gives), in seconds: for the delay shown with ?perf. None natively, nor
+// before sokol_audio is set up.
+[[nodiscard]] std::optional<Seconds> browser_audio_latency() noexcept;
+
 } // namespace g2t::platform

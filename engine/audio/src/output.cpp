@@ -95,6 +95,10 @@ void Output::connect(LiveMixer& mixer) noexcept {
     mixer_.store(&mixer, std::memory_order_release);
 }
 
+const char* Output::mode() const noexcept {
+    return platform::in_browser() ? "page" : "thread";
+}
+
 bool Output::is_suspended() const noexcept {
     return open_ && (is_held() || saudio_suspended());
 }

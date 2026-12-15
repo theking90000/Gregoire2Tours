@@ -32,4 +32,8 @@ void hold_browser_audio(bool held) noexcept {
     web::hold_browser_audio(held);
 }
 
+std::optional<Seconds> browser_audio_latency() noexcept {
+    return web::browser_audio_latency();
+}
+
 } // namespace g2t::platform

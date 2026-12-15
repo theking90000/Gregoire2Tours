@@ -817,6 +817,7 @@ public:
             game_time + static_cast<Seconds>(steps) * clock_.step() + clock_.accumulated();
         command_clock_.begin_frame(now, sim_begin, sim_end);
         measure_touches(now);
+        measure_sound(now);
 
         for (const input::Event& event : events) {
             count_fingers(event); // the perf report and the quality's watch
@@ -1157,7 +1158,7 @@ private:
         if (!overlay) {
             return;
         }
-        std::array<std::string_view, 10> lines{};
+        std::array<std::string_view, 11> lines{};
         usize                            count = 0;
         if (perf_shown_) {
             if (perf_recording_ && perf_recording_->recording()) {
@@ -1165,6 +1166,9 @@ private:
             }
             for (const view::TextLine& line : touch_lines_) {
                 lines.at(count++) = line.view();
+            }
+            if (mixer_ && audio_output_.is_open()) {
+                lines.at(count++) = sound_line_.view();
             }
         }
         // The last game's report (C20 T2), at the bottom, clear of the menus,
@@ -1296,6 +1300,15 @@ private:
         };
         perf_report_ = view::format_report(report, context, budget);
         view::log_report(report, context, budget);
+        if (mixer_ && audio_output_.is_open()) {
+            // The sound's delay (C20 T6), as the ?perf line shows it.
+            log::info("perf: sound on the {}: orders wait {:.1f} ms (worst {:.1f} of the last "
+                      "seconds), + a block of {:.1f} ms, + the browser's output {:.1f} ms",
+                      audio_output_.mode(), mixer_->take_wait().last,
+                      std::max(sound_worst_.at(0), sound_worst_.at(1)),
+                      1000.0 * audio_output_.block_time(),
+                      1000.0 * platform::browser_audio_latency().value_or(0.0));
+        }
     }
 
     // The touch measures under the counter (C19 T3: the swipe lag on
@@ -1325,6 +1338,29 @@ private:
         touch_lines_.at(2) = view::text_line(
             "scr{} vv{} y{:.0f} foc{}{} #{}", page.scrolls, page.viewport_changes, page.scroll_y,
             touch.focus_losses, page.standalone ? " PWA" : "", frames_);
+    }
+
+    // The sound's delay under the counter (C20 T6): an order's wait before
+    // the audio side mixes it (last / worst of the last seconds), the
+    // device block it is mixed into (heard a block later at most), and
+    // what the browser says its output adds. Read in the C20 sheet,
+    // « Son (T6) ».
+    void measure_sound(Seconds now) {
+        if (!options_.perf || !mixer_) {
+            return;
+        }
+        const audio::OrderWait wait = mixer_->take_wait();
+        if (now - sound_window_start_ >= input::TouchTiming::kWindow) {
+            sound_worst_.at(1)  = sound_worst_.at(0);
+            sound_worst_.at(0)  = 0.0f;
+            sound_window_start_ = now;
+        }
+        sound_worst_.at(0)  = std::max(sound_worst_.at(0), wait.worst);
+        const f32     worst = std::max(sound_worst_.at(0), sound_worst_.at(1));
+        const Seconds out   = platform::browser_audio_latency().value_or(0.0);
+        sound_line_ =
+            view::text_line("snd {} {:.0f}/{:.0f} +{:.0f} +{:.0f} ms", audio_output_.mode(),
+                            wait.last, worst, 1000.0 * audio_output_.block_time(), 1000.0 * out);
     }
 
     // Where the game is in its progression (C09, with --debug): the time of
@@ -1871,6 +1907,9 @@ private:
     std::array<view::TextLine, 4> progress_lines_{}; // C09, C16 and C11, with --debug
     std::array<f64, 2>            page_worst_{};     // this window's and the previous one's
     Seconds                       page_window_start_ = 0.0;
+    view::TextLine                sound_line_;
+    std::array<f32, 2>            sound_worst_{}; // as page_worst_
+    Seconds                       sound_window_start_ = 0.0;
     u64                           frames_     = 0; // drawn so far: a frozen screen shows a jump
     bool                          perf_shown_ = options_.perf;
     TimeControl                   time_;

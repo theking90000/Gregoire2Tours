@@ -68,6 +68,15 @@ public:
 
     // The device's buffer, in frames (what each of its callbacks mixes).
     [[nodiscard]] u32 buffer_frames() const noexcept { return buffer_frames_; }
+    // A block's duration: an order mixed into it is heard at most one more
+    // block later (the device plays the previous one meanwhile).
+    [[nodiscard]] Seconds block_time() const noexcept {
+        return static_cast<Seconds>(buffer_frames_) / rate_;
+    }
+    // Where the mixer runs, for the ?perf line: "thread" (the device's own,
+    // natively), "page" (the browser's ScriptProcessorNode, on the page's
+    // thread).
+    [[nodiscard]] const char* mode() const noexcept;
     // Blocks the device has asked for since it opened.
     [[nodiscard]] u64 blocks() const noexcept { return blocks_.load(std::memory_order_relaxed); }
 
