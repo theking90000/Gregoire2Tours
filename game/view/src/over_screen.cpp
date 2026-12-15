@@ -55,6 +55,13 @@ template <typename T>
 
 } // namespace
 
+RecordNote record_note(const OverFrame& frame) noexcept {
+    if (frame.new_best) {
+        return frame.first_game ? RecordNote::First : RecordNote::Beaten;
+    }
+    return frame.previous_best > 0 ? RecordNote::Previous : RecordNote::None;
+}
+
 usize format_distance(f64 metres, f64 kilometres_from, std::array<char, 24>& out) noexcept {
     if (metres < kilometres_from) {
         return append(out, write(out, 0, rounded(metres)), " m");
@@ -100,6 +107,17 @@ void OverScreen::format(f32 roll) noexcept {
         format_distance(frame_.distance, tuning_.kilometres_from, final_distance_.chars);
     coins_.size = write(coins_.chars, append(coins_.chars, 0, "+"),
                         rounded(static_cast<f64>(frame_.coins) * share));
+
+    const MenuStyle::Record& record = kStyle.over.record;
+    note_                           = record_note(frame_);
+    switch (note_) {
+    case RecordNote::Beaten: record_ = text_line("{}", record.badge.text); break;
+    case RecordNote::First: record_ = text_line("{}", record.badge.first); break;
+    case RecordNote::Previous:
+        record_ = text_line("{}{}", record.previous.text, frame_.previous_best);
+        break;
+    case RecordNote::None: record_ = {}; break;
+    }
 }
 
 OverLayout OverScreen::layout_on(const ui::Screen& screen) const noexcept {
@@ -127,17 +145,24 @@ OverLayout OverScreen::layout_on(const ui::Screen& screen) const noexcept {
     const f32 score  = kStyle.over.score.size * scale;
     const f32 stat   = kStyle.over.stat.height * scale;
     const f32 card_w = kStyle.panel.width * scale;
-    const f32 card_h = pad + label + gap + (score * tuning_.score_line) + (gap * 2.0f) + stat + pad;
-    const f32 big    = square_size(true, scale);
+    // The record's line (C14), when the card has something to say of it.
+    const f32 slot =
+        record_note(frame_) == RecordNote::None ? 0.0f : kStyle.over.record.slot * scale;
+    const f32 card_h =
+        pad + label + gap + (score * tuning_.score_line) + (gap * 2.0f) + slot + stat + pad;
+    const f32 big = square_size(true, scale);
     const f32 row_w =
         square_size(true, scale) + square_size(false, scale) + (kStyle.button.gap * scale);
     Vec2 card_min{};
     Vec2 row{};
     if (wide) {
         const f32 between = tuning_.between * scale;
-        card_min          = {
+        // Never under the title (C14 choice 15: the record's line makes the
+        // card taller).
+        card_min = {
             cx - ((card_w + between + row_w) * 0.5f),
-            area.min.y + (height * tuning_.landscape_card) - (card_h * 0.5f),
+            std::max(area.min.y + (height * tuning_.landscape_card) - (card_h * 0.5f),
+                     layout.title.y + (layout.title_size * 0.75f)),
         };
         row = {card_min.x + card_w + between + (row_w * 0.5f), card_min.y + (card_h * 0.5f)};
     } else {
@@ -149,10 +174,18 @@ OverLayout OverScreen::layout_on(const ui::Screen& screen) const noexcept {
     }
     layout.card = {.min = card_min, .max = card_min + Vec2{card_w, card_h}};
 
-    const f32 pills_y =
+    const f32 below_score =
         card_min.y + pad + label + gap + (score * tuning_.score_line) + (gap * 2.0f);
-    const f32 pill_w = (card_w - (2.0f * pad) - gap) * 0.5f;
-    layout.distance  = {
+    if (slot > 0.0f) {
+        // Centred half a gap higher than the slot's middle (the mock-up's).
+        layout.record = {
+            .min = {card_min.x + pad, below_score - (gap * 0.5f)},
+            .max = {card_min.x + card_w - pad, below_score - (gap * 0.5f) + slot},
+        };
+    }
+    const f32 pills_y = below_score + slot;
+    const f32 pill_w  = (card_w - (2.0f * pad) - gap) * 0.5f;
+    layout.distance   = {
         .min = {card_min.x + pad, pills_y},
         .max = {card_min.x + pad + pill_w, pills_y + stat},
     };
@@ -236,6 +269,7 @@ void OverScreen::draw_card(f32 dy, f32 alpha) noexcept {
     centred_title(batch_, font_, score_.view(),
                   {card.center().x, baseline - (score * pulse * cap * 0.5f)}, score * pulse, alpha,
                   ui::Digits::Tabular, 0.0f);
+    draw_record(dy, alpha, since);
 
     // The distance and the coins, a pill each.
     const f32  stat  = kStyle.over.stat.size * scale;
@@ -256,18 +290,72 @@ void OverScreen::draw_card(f32 dy, f32 alpha) noexcept {
     const f32             width  = icon + (coins.gap * scale) + text_w;
     const f32             left_x = right.center().x - (width * 0.5f);
     batch_.coin({left_x + (icon * 0.5f), right.center().y}, icon,
-                ui::faded(
-                    ui::CoinStyle{
-                        .rim     = ui::rgba(coins.icon.rim),
-                        .disc    = ui::rgba(coins.icon.disc),
-                        .groove  = ui::rgba(coins.icon.groove),
-                        .star    = ui::rgba(coins.icon.star),
-                        .outline = outline(coins.icon.outline, scale),
-                    },
-                    alpha));
+                ui::faded(coin_style(scale), alpha));
     centred_text(batch_, font_, coins_.view(),
                  {right.center().x + (width * 0.5f) - (text_w * 0.5f), right.center().y},
                  ui::faded(text_style(stat, kUiStyle.text.color, ui::Digits::Tabular), alpha));
+}
+
+void OverScreen::draw_record(f32 dy, f32 alpha, f32 since) noexcept {
+    if (note_ == RecordNote::None) {
+        return;
+    }
+    const MenuStyle::Record& record = kStyle.over.record;
+    const f32                scale  = layout_.scale;
+    const Rect               line   = moved(layout_.record, dy);
+    const Vec2               center = line.center();
+    const f32                width  = line.size().x;
+    const std::string_view   text   = record_.view();
+
+    if (note_ == RecordNote::Previous) {
+        // Small, in the labels' pale blue, after the top bar's trophy; there
+        // as the card arrives.
+        const MenuStyle::RecordPrevious& previous = record.previous;
+        const f32                        icon     = previous.icon * scale;
+        const f32                        gap      = tuning_.record_gap * scale;
+        const f32                        wanted   = previous.size * scale;
+        const f32                        size =
+            std::min(wanted, wanted * (width - icon - gap) /
+                                 ui::measure(font_, text, wanted, ui::Digits::Tabular));
+        const f32 text_w = ui::measure(font_, text, size, ui::Digits::Tabular);
+        const f32 left   = center.x - ((icon + gap + text_w) * 0.5f);
+        batch_.icon(ui::Icon::Trophy, {left + (icon * 0.5f), center.y}, {icon, icon},
+                    ui::faded(trophy_style(scale), alpha));
+        centred_text(batch_, font_, text, {left + icon + gap + (text_w * 0.5f), center.y},
+                     ui::faded(text_style(size, kStyle.label.color, ui::Digits::Tabular), alpha));
+        return;
+    }
+
+    // The ribbon strikes as the score lands (with its pulse): from twice its
+    // size, with a small bounce, like the countdown's digits. Leaving, it
+    // has landed.
+    const MenuStyle::RecordBadge& badge = record.badge;
+    const f32 u = clock_.screen == GameScreen::Over ? since / badge.pop.duration : 1.0f;
+    if (u < 0.0f) {
+        return;
+    }
+    const f32 pop     = badge.pop.from + ((1.0f - badge.pop.from) * anim::ease(badge.pop.ease, u));
+    const f32 padding = badge.padding * scale;
+    const f32 wanted  = badge.size * scale;
+    const f32 size =
+        std::min(wanted, wanted * (width - (2.0f * padding)) / ui::measure(font_, text, wanted)) *
+        pop;
+    const Vec2 band{
+        ui::measure(font_, text, size) + (2.0f * padding * pop),
+        badge.height * scale * pop,
+    };
+    const f32 shown = alpha * saturate(u * 4.0f);
+    batch_.rotated(radians(badge.tilt), center, [&] {
+        batch_.icon(ui::Icon::Ribbon, center, band,
+                    ui::faded(
+                        ui::IconStyle{
+                            .top     = ui::rgba(badge.top),
+                            .bottom  = ui::rgba(badge.bottom),
+                            .outline = outline(badge.outline, scale),
+                        },
+                        shown));
+        centred_text(batch_, font_, text, center, ui::faded(text_style(size), shown));
+    });
 }
 
 } // namespace g2t::view

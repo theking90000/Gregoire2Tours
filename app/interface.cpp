@@ -161,12 +161,18 @@ const ui::Batch& Interface::build(const view::Flow& flow, const rules::Game& gam
         dt);
     screens.title.update(
         now, previous, {.best = records.standing.best_score, .coins = records.standing.coins}, dt);
+    // The game was counted as it ended (the crash's start, C14): its outcome
+    // is there before the end shows.
+    const progress::Outcome outcome = records.last.value_or(progress::Outcome{});
     screens.pause.update(now, previous, dt);
     screens.over.update(now, previous,
                         {
-                            .score    = state.score.points(),
-                            .distance = state.score.distance,
-                            .coins    = state.coins,
+                            .score         = state.score.points(),
+                            .distance      = state.score.distance,
+                            .coins         = state.coins,
+                            .previous_best = outcome.previous_best,
+                            .new_best      = outcome.new_best,
+                            .first_game    = outcome.first_game,
                         },
                         dt);
     screens.news.update(now, previous, dt);

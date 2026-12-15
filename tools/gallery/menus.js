@@ -7,7 +7,7 @@
 // the big square buttons, the top bar. `makeKit` holds the bricks that C13
 // T2 takes out of hud.cpp; each draw function is a screen class to be.
 import { ease } from "../ui/ease.mjs";
-import { MENU_STYLE, RECORD_STYLE } from "../ui/menu-style.mjs";
+import { MENU_STYLE } from "../ui/menu-style.mjs";
 import { UI_STYLE } from "../ui/style.mjs";
 import { rgba } from "./ui-batch.js";
 
@@ -376,7 +376,7 @@ const OVER_ROW = [
  * (as any record), « rien ».
  */
 function recordNote({ previousBest = 0, newBest = false, firstGame = false, firstAs = "premier" }) {
-  const R = RECORD_STYLE;
+  const R = M.over.record;
   if (newBest) {
     if (!firstGame) return { badge: R.badge.text };
     return { premier: { badge: R.badge.first }, nouveau: { badge: R.badge.text } }[firstAs] ?? null;
@@ -389,7 +389,7 @@ function recordNote({ previousBest = 0, newBest = false, firstGame = false, firs
  * at `at` (s), or the previous record, small, after a trophy.
  */
 function drawRecord(kit, note, cx, cy, width, t, at, a) {
-  const R = RECORD_STYLE, s = kit.scale;
+  const R = M.over.record, s = kit.scale;
   if (note.badge) {
     const B = R.badge, u = (t - at) / B.pop.duration;
     if (u < 0) return;
@@ -433,7 +433,7 @@ export function drawOver(kit, t, values, look = SHOWN, held = null) {
   const pulse = t > bumpAt && t < bumpAt + bump.duration ? 1 + bump.amount * Math.sin((Math.PI * (t - bumpAt)) / bump.duration) : 1;
   const pad = P.padding * scale, gap = 8 * scale;
   const labelSize = M.label.size * scale, scoreSize = O.score.size * scale, statH = O.stat.height * scale;
-  const slotH = note ? RECORD_STYLE.slot * scale : 0;
+  const slotH = note ? M.over.record.slot * scale : 0;
   const cardW = P.width * scale, cardH = pad + labelSize + gap + scoreSize * 0.8 + gap * 2 + slotH + statH + pad;
   const rowW = OVER_ROW.reduce((sum, e) => sum + kit.squareSize(e.big), 0) + M.button.gap * scale;
   let cardX, cardY, rowCx, rowCy;

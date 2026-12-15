@@ -54,8 +54,8 @@ export const MENU_STYLE = {
   },
 
   // The bar along the top of the title screen, like the HUD's pills: the
-  // settings (a round button), the best score, the coins with a « + ».
-  // Their values come with C14 (saved best score and coins): mock-up only.
+  // settings (a round button), the best score (C14: the saved record), the
+  // coins (the saved balance); the « + » at their end comes with the shop (C15).
   topBar: {
     height: 44, // the pills; the round button is as tall
     padding: 12,
@@ -112,6 +112,29 @@ export const MENU_STYLE = {
     // The score and the coins roll from 0 once the panel has arrived (s).
     roll: { delay: 0.15, duration: 0.9, ease: "cubic-out" },
     stat: { size: 24, height: 40 }, // distance and coins, in a pill each
+    // The record under the score (C14 decision 8, choices 13, 14). Beaten:
+    // a ribbon « Nouveau record ! » striking when the score lands (the end
+    // of its roll, with its pulse), like the countdown's digits. Not beaten:
+    // « Record : 18250 » small, a trophy before it, there as the card
+    // arrives. The very first game: « Premier record ! » on the same ribbon.
+    // No record yet and none beaten (a first game of 0 points): nothing, the
+    // card keeps its size.
+    record: {
+      slot: 44, // the card's room under the score, for the badge or the previous record
+      badge: {
+        text: "Nouveau record !",
+        first: "Premier record !", // the very first game (Outcome::first_game)
+        height: 34,
+        padding: 22, // each side of the text, inside the cut ends
+        size: 22, // white letters, the charter's outline
+        top: "#FF7A9C", // a hot pink-red: none of the buttons' colours, a celebration
+        bottom: "#E0245E",
+        outline: { color: "#24124F", width: 2 },
+        tilt: -4, // degrees, as the titles
+        pop: { from: 2, ease: "back-out", duration: 0.2 }, // it lands from twice its size
+      },
+      previous: { text: "Record : ", size: 20, icon: 22 }, // in the labels' pale blue; the top bar's trophy
+    },
   },
 
   // The credits (C13 decision 9): lines scroll inside the panel when they do
@@ -163,29 +186,3 @@ export const MENU_STYLE = {
   },
 };
 
-/**
- * The record on the end of the game's card (C14 decision 8), a mock-up
- * awaiting the user's approval: kept apart from MENU_STYLE until then (the
- * game has no copy yet). C14 T4 moves it into MENU_STYLE.over.record and
- * kMenuStyle. A record beaten: a ribbon « Nouveau record ! » under the score,
- * striking when the score lands (the end of its roll, with its pulse), like
- * the countdown's digits. Not beaten: « Record : 18250 » small, a trophy
- * before it, there as the card arrives. The very first game: « Premier
- * record ! » on the same ribbon (proposed). A score of 0 says nothing.
- */
-export const RECORD_STYLE = {
-  slot: 44, // the card's room under the score, for the badge or the previous record
-  badge: {
-    text: "Nouveau record !",
-    first: "Premier record !", // the very first game (Outcome::first_game)
-    height: 34,
-    padding: 22, // each side of the text, inside the cut ends
-    size: 22, // white letters, the charter's outline
-    top: "#FF7A9C", // a hot pink-red: none of the buttons' colours, a celebration
-    bottom: "#E0245E",
-    outline: { color: "#24124F", width: 2 },
-    tilt: -4, // degrees, as the titles
-    pop: { from: 2, ease: "back-out", duration: 0.2 }, // it lands from twice its size
-  },
-  previous: { text: "Record : ", size: 20, icon: 22 }, // in the labels' pale blue; the top bar's trophy
-};

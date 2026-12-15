@@ -145,7 +145,7 @@ Validées par l'utilisateur le 2026-12-14, telles que recommandées.
 16. **Charte** : ces valeurs vivent à part, dans `RECORD_STYLE`
     (`tools/ui/menu-style.mjs`), tant que la maquette n'est pas validée : `MENU_STYLE`
     doit rester identique à `kMenuStyle` (`style-cpp.test.mjs`). T4 les range dans
-    `MENU_STYLE.over.record` et `kMenuStyle`.
+    `MENU_STYLE.over.record` et `kMenuStyle` (fait : `RECORD_STYLE` n'existe plus).
 
 ## Interfaces
 
@@ -249,6 +249,24 @@ seulement avec la boutique ; `drawOver` lit `previousBest`, `newBest`, `firstGam
   `flash` d'`Interface::build`, rempli dans `main.cpp` depuis `progress_.standing()`
   et `progress_.last()` (copies, sans allocation).
 
+### Record sur l'écran de fin (T4)
+
+- `view::OverFrame` porte aussi `previous_best`, `new_best`, `first_game` (copiés de
+  `app::Records::last`, l'`Outcome` de la partie, connu dès le début du crash) ;
+  `view::record_note(frame)` → `RecordNote` : `Beaten` (« Nouveau record ! »),
+  `First` (« Premier record ! », `new_best` et `first_game`), `Previous`
+  (« Record : N », dès qu'un record existe et n'est pas battu), `None` (aucun record :
+  une première partie de 0 point). `OverScreen::record()`, `record_text()`.
+- La ligne du record prend `MenuStyle::Over::Record::slot` (44 points) sous le score,
+  la carte grandit d'autant (`OverLayout::record`, vide pour `None`) ; en paysage la
+  carte ne remonte jamais sous le titre (choix 15).
+- Le ruban frappe au moment où le score s'arrête (même instant que sa pulsation) : de
+  ×2 à ×1 en 0,2 s (`anim::ease(BackOut)`), opacité sur le premier quart ; en
+  partant (« Rejouer », « Menu ») il est posé. « Record : N » : coupe
+  (`trophy_style`), bleu pâle des libellés, là dès l'arrivée de la carte.
+- Charte : `MENU_STYLE.over.record` / `kMenuStyle.over.record` (`badge`,
+  `previous`, `slot`), `RECORD_STYLE` retiré de `menu-style.mjs`.
+
 Une sauvegarde plus récente ou illisible reste en lecture seule (C30) : les parties
 comptent en mémoire pour la session, le fichier n'est jamais réécrit (testé).
 
@@ -269,7 +287,7 @@ Un sous-agent pour T1 à T4, un neuf pour T5.
 - [x] T3 — **Barre du haut de l'écran titre** (meilleur score, pièces), comme la
   maquette validée. *(critère : tests de mise en page sur quatre écrans, zéro
   allocation)*
-- [ ] T4 — **Nouveau record sur l'écran de fin**. *(critère : tests ; `just check
+- [x] T4 — **Nouveau record sur l'écran de fin**. *(critère : tests ; `just check
   web`)*
 - ⏸ Pause : l'utilisateur joue (`just dev`, `just web`) et valide.
 - [ ] T5 — **Relecture qualité** par un sous-agent neuf : AGENT.md, cas limites
@@ -328,3 +346,20 @@ Un sous-agent pour T1 à T4, un neuf pour T5.
 - 2026-12-15 — Maquette validée par l'utilisateur telle quelle : choix 12 à 16, dont
   « Premier record ! » pour la toute première partie. T3 et T4 confiées à un
   sous-agent neuf (passage de la maquette au code du jeu).
+- 2026-12-15 — T3 et T4 faites (sous-agent), fidèles à la maquette validée. Barre du
+  haut : bouton des réglages, record (coupe) et solde (pièce), 0 et 0 avant toute
+  partie, nombres qui rétrécissent ensemble sur un petit écran ; elle arrive et part
+  avec sa propre présence comme dans la galerie (le bouton des réglages la suit ; il
+  suivait le logo depuis C17). Écran de fin : ruban « Nouveau record ! » / « Premier
+  record ! » qui frappe quand le score s'arrête, « Record : N » sinon, rien sans
+  record ; carte plus haute d'une ligne, sous le titre en paysage. Valeurs passées par
+  `app::Records` (`standing()`, `last()`) à `Interface::build`. Briques `coin_style`,
+  `trophy_style` (aussi pour le HUD). Tests sur quatre écrans, cas battu / gardé /
+  première partie / 0 point, zéro allocation ; `just check web` passe. **À confirmer
+  par l'utilisateur** : un score de 0 alors qu'un record existe montre « Record : N »
+  (comme `recordNote` de la maquette ; « rien » seulement sans aucun record).
+  Pièges : une partie comptée à la fermeture (`close`) puis continuée (retour du
+  cache du navigateur) montre à sa fin l'`Outcome` compté à la fermeture (cas rare,
+  laissé tel quel) ; une capture `--screenshot` lance la partie tout de suite (l'écran
+  titre ne s'y voit pas, la police n'est pas encore là). Reste : pause ⏸
+  (l'utilisateur joue et valide), puis T5.

@@ -7,6 +7,7 @@
 
 #include <memory>
 #include <string>
+#include <vector>
 
 using namespace g2t;
 using input::EventType;
@@ -29,6 +30,46 @@ constexpr view::OverFrame kGame{.score = 4821.6, .distance = 31'540.0, .coins = 
     over->build(screen);
     return over;
 }
+
+// The record's cases (C14): beaten, kept, the very first game, a first
+// game of 0 points.
+constexpr view::OverFrame kBeaten{
+    .score         = 48'210.0,
+    .distance      = 9'000.0,
+    .coins         = 127,
+    .previous_best = 18'250,
+    .new_best      = true,
+};
+constexpr view::OverFrame kKept{
+    .score         = 12'480.0,
+    .distance      = 3'000.0,
+    .coins         = 41,
+    .previous_best = 18'250,
+};
+constexpr view::OverFrame kFirst{
+    .score      = 3'120.0,
+    .distance   = 800.0,
+    .coins      = 14,
+    .new_best   = true,
+    .first_game = true,
+};
+constexpr view::OverFrame kNothing{.first_game = true};
+
+// The batch's icons of a kind.
+[[nodiscard]] std::vector<ui::Quad> icons(const ui::Batch& batch, ui::Icon icon) {
+    std::vector<ui::Quad> found;
+    for (const ui::Quad& quad : batch.quads()) {
+        if (quad.kind == static_cast<f32>(ui::QuadKind::Icon) &&
+            quad.params.x == static_cast<f32>(icon)) {
+            found.push_back(quad);
+        }
+    }
+    return found;
+}
+
+// When the score has rolled up (and the ribbon strikes), s into the screen.
+constexpr f32 kLands = view::kMenuStyle.transition.enter.duration +
+                       view::kMenuStyle.over.roll.delay + view::kMenuStyle.over.roll.duration;
 
 [[nodiscard]] std::string distance(f64 metres) {
     std::array<char, 24> chars{};
@@ -111,6 +152,111 @@ TEST_CASE("end screen: « Rejouer » and « Menu »; then it leaves") {
         shown(portrait, 1.0f, GameScreen::Flying, GameScreen::Departure)->batch().quads().empty());
 }
 
+TEST_CASE("end screen: what the card says of the record (C14)") {
+    CHECK(view::record_note(kBeaten) == view::RecordNote::Beaten);
+    CHECK(view::record_note(kKept) == view::RecordNote::Previous);
+    CHECK(view::record_note(kFirst) == view::RecordNote::First);
+    CHECK(view::record_note(kNothing) == view::RecordNote::None);
+    CHECK(view::record_note({}) == view::RecordNote::None);
+    // 0 points with a record kept: the record is recalled (the mock-up's).
+    CHECK(view::record_note({.previous_best = 18'250}) == view::RecordNote::Previous);
+
+    CHECK(shown(portrait, 3.0f, GameScreen::Over, GameScreen::Flying, kBeaten)->record_text() ==
+          "Nouveau record !");
+    CHECK(shown(portrait, 3.0f, GameScreen::Over, GameScreen::Flying, kFirst)->record_text() ==
+          "Premier record !");
+    // No thousands separator (choice 12).
+    CHECK(shown(portrait, 3.0f, GameScreen::Over, GameScreen::Flying, kKept)->record_text() ==
+          "Record : 18250");
+    CHECK(shown(portrait, 3.0f, GameScreen::Over, GameScreen::Flying, kNothing)
+              ->record_text()
+              .empty());
+}
+
+TEST_CASE("end screen: the record's line under the score, the card taller, under the title") {
+    for (const ui::Screen& screen : testing::screens) {
+        const f32 plain = shown(screen, 3.0f, GameScreen::Over, GameScreen::Flying, kNothing)
+                              ->layout()
+                              .card.size()
+                              .y;
+        // Nothing to say: the card as before C14.
+        CHECK(plain == doctest::Approx(shown(screen, 3.0f)->layout().card.size().y));
+        for (const view::OverFrame& frame : {kBeaten, kKept, kFirst}) {
+            const auto over = shown(screen, 3.0f, GameScreen::Over, GameScreen::Flying, frame);
+            const view::OverLayout& layout = over->layout();
+            const f32               slot   = view::kMenuStyle.over.record.slot * layout.scale;
+            CHECK(layout.card.size().y == doctest::Approx(plain + slot));
+            CHECK(testing::inside(layout.card, screen.safe));
+            CHECK(testing::inside(layout.record, layout.card));
+            CHECK(layout.record.max.y <= layout.distance.min.y);
+            CHECK(testing::inside(layout.distance, layout.card));
+            CHECK(testing::inside(layout.coins, layout.card));
+            // Never under the title (choice 15).
+            CHECK(layout.card.min.y >= layout.title.y + (layout.title_size * 0.5f));
+            for (const Rect& button : layout.buttons) {
+                CHECK(testing::apart(button, layout.card));
+            }
+            for (const Rect& touch : layout.touches) {
+                CHECK(testing::inside(touch, screen.safe));
+            }
+            CHECK(over->batch().dropped() == 0);
+        }
+        CHECK(shown(screen, 3.0f, GameScreen::Over, GameScreen::Flying, kNothing)
+                  ->layout()
+                  .record.size()
+                  .y == 0.0f);
+    }
+}
+
+TEST_CASE("end screen: the ribbon strikes as the score lands; the previous record is there at "
+          "once") {
+    const f32 pop = view::kMenuStyle.over.record.badge.pop.duration;
+    // Before the score lands: no ribbon.
+    CHECK(
+        icons(
+            shown(portrait, kLands - 0.05f, GameScreen::Over, GameScreen::Flying, kBeaten)->batch(),
+            ui::Icon::Ribbon)
+            .empty());
+    // Striking: twice its size at first, then landing at its own.
+    const auto striking =
+        shown(portrait, kLands + 0.01f, GameScreen::Over, GameScreen::Flying, kBeaten);
+    const auto landed =
+        shown(portrait, kLands + (pop * 2.0f), GameScreen::Over, GameScreen::Flying, kBeaten);
+    const std::vector<ui::Quad> big  = icons(striking->batch(), ui::Icon::Ribbon);
+    const std::vector<ui::Quad> rest = icons(landed->batch(), ui::Icon::Ribbon);
+    REQUIRE(big.size() == 1);
+    REQUIRE(rest.size() == 1);
+    CHECK(big.front().rect.size().y > rest.front().rect.size().y * 1.5f);
+    // At rest, its own height (the quad holds its outline too).
+    const f32 height = view::kMenuStyle.over.record.badge.height * landed->layout().scale;
+    CHECK(rest.front().rect.size().y >= height);
+    CHECK(rest.front().rect.size().y < height * 1.3f);
+    CHECK(rest.front().angle != 0.0f); // tilted as the titles
+    CHECK(rest.front().rect.center().y == doctest::Approx(landed->layout().record.center().y));
+    // The first game's, on the same ribbon.
+    CHECK(icons(shown(portrait, 3.0f, GameScreen::Over, GameScreen::Flying, kFirst)->batch(),
+                ui::Icon::Ribbon)
+              .size() == 1);
+
+    // Kept: a trophy and the record, from the card's arrival; no ribbon.
+    const auto kept = shown(portrait, 0.1f, GameScreen::Over, GameScreen::Flying, kKept);
+    CHECK(icons(kept->batch(), ui::Icon::Trophy).size() == 1);
+    CHECK(icons(kept->batch(), ui::Icon::Ribbon).empty());
+    // Nothing to say: neither.
+    const auto nothing = shown(portrait, 3.0f, GameScreen::Over, GameScreen::Flying, kNothing);
+    CHECK(icons(nothing->batch(), ui::Icon::Trophy).empty());
+    CHECK(icons(nothing->batch(), ui::Icon::Ribbon).empty());
+
+    // Leaving, the ribbon has landed.
+    view::OverScreen over(testing::game_font().font);
+    over.update(GameScreen::Over, GameScreen::Flying, kBeaten, 3.0f);
+    over.update(GameScreen::Title, GameScreen::Over, {}, 0.05f);
+    over.build(portrait);
+    const std::vector<ui::Quad> leaving = icons(over.batch(), ui::Icon::Ribbon);
+    REQUIRE(leaving.size() == 1);
+    CHECK(leaving.front().rect.size().y == doctest::Approx(rest.front().rect.size().y));
+}
+
 TEST_CASE("end screen: a frame's update and build never allocate") {
     auto        over   = shown(portrait, 0.0f);
     const usize before = testing::allocation_count();
@@ -119,4 +265,14 @@ TEST_CASE("end screen: a frame's update and build never allocate") {
         over->build(i % 2 == 0 ? portrait : landscape);
     }
     CHECK(testing::allocation_count() == before);
+    // With the record's line too (C14), each case.
+    for (const view::OverFrame& frame : {kBeaten, kKept, kFirst, kNothing}) {
+        auto        record = shown(portrait, 0.0f, GameScreen::Over, GameScreen::Flying, frame);
+        const usize start  = testing::allocation_count();
+        for (int i = 0; i < 40; ++i) {
+            record->update(GameScreen::Over, GameScreen::Flying, frame, 0.05f);
+            record->build(i % 2 == 0 ? portrait : landscape);
+        }
+        CHECK(testing::allocation_count() == start);
+    }
 }

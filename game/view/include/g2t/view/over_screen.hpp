@@ -7,6 +7,7 @@
 #include <g2t/ui/buttons.hpp>
 #include <g2t/ui/font.hpp>
 #include <g2t/ui/layout.hpp>
+#include <g2t/view/debug_overlay.hpp>
 #include <g2t/view/flow.hpp>
 #include <g2t/view/ui_bricks.hpp>
 
@@ -15,13 +16,23 @@
 
 namespace g2t::view {
 
-// What the end of the game shows, given by the app from the rules (the view
-// does not know them).
+// What the end of the game shows, given by the app from the rules and the
+// progression (progress::Outcome, C14: the view does not know them).
 struct OverFrame {
-    f64 score    = 0.0; // points
-    f64 distance = 0.0; // metres flown
-    u32 coins    = 0;   // taken this game
+    f64  score         = 0.0;   // points
+    f64  distance      = 0.0;   // metres flown
+    u32  coins         = 0;     // taken this game
+    u64  previous_best = 0;     // the record before this game (0: none yet)
+    bool new_best      = false; // this game beat it
+    bool first_game    = false; // the very first game counted
 };
+
+// What the card says of the record (C14 decision 8, choices 13 and 14): a
+// record beaten (« Nouveau record ! »), the very first game's (« Premier
+// record ! »), on a ribbon; else the previous record (« Record : 18250 »);
+// nothing when there is none (a first game of 0 points).
+enum class RecordNote : u8 { None, Beaten, First, Previous };
+[[nodiscard]] RecordNote record_note(const OverFrame& frame) noexcept;
 
 // The end's layout as the gallery's mock-up draws it (drawOver in
 // tools/gallery/menus.js): the numbers that are not charter values.
@@ -41,6 +52,8 @@ struct OverTuning {
     f32 score_line = 0.8f;
     // The coin in its pill (× the HUD's coin).
     f32 coin = 0.9f;
+    // Between the trophy and the previous record (C14).
+    f32 record_gap = 6.0f;
     // From this many metres, the distance is in kilometres.
     f64 kilometres_from = 10'000.0;
     // Points around a button that still press it (HudTuning::touch_slop).
@@ -55,6 +68,7 @@ struct OverLayout {
     Vec2                       title{}; // the centre of the title's capitals
     f32                        title_size = 0.0f;
     Rect                       card{};     // the panel
+    Rect                       record{};   // the record's line under the score (C14; empty: none)
     Rect                       distance{}; // its two pills
     Rect                       coins{};
     std::array<Rect, kButtons> buttons{};
@@ -64,11 +78,12 @@ struct OverLayout {
 // The end of the game (C13 T5, decisions 8, 19): once the crash has played
 // out, the HUD leaves (view::hud_presence) and a veil, the title « Partie
 // terminée » and a narrow card arrive: the score rolling up to its value,
-// the distance and the coins taken; then « Rejouer » (big, green) and
-// « Menu ». Upright, stacked; on a wide screen, the card and the row side by
-// side, above the plane. It follows view::Flow: it arrives on Over and
-// leaves for a new game or the title, keeping the ended game's numbers.
-// Built into its own ui::Batch each frame; never allocates.
+// the record under it (C14: a ribbon striking as the score lands when it is
+// beaten, else the previous record), the distance and the coins taken; then
+// « Rejouer » (big, green) and « Menu ». Upright, stacked; on a wide screen, the card and the row
+// side by side, above the plane. It follows view::Flow: it arrives on Over and leaves for a new
+// game or the title, keeping the ended game's numbers. Built into its own ui::Batch each frame;
+// never allocates.
 //
 //     over.update(flow.screen(), flow.previous(), {.score = …}, dt);
 //     over.build(screen);
@@ -94,6 +109,9 @@ public:
     [[nodiscard]] std::string_view score_text() const noexcept { return score_.view(); }
     [[nodiscard]] std::string_view distance_text() const noexcept { return distance_.view(); }
     [[nodiscard]] std::string_view coins_text() const noexcept { return coins_.view(); }
+    // What the card says of the record (empty: nothing).
+    [[nodiscard]] RecordNote       record() const noexcept { return note_; }
+    [[nodiscard]] std::string_view record_text() const noexcept { return record_.view(); }
 
 private:
     // A text formatted without allocating; its length, not a view of
@@ -109,6 +127,7 @@ private:
     void                     format(f32 roll) noexcept;
     void                     draw(const Presence& look, bool touchable) noexcept;
     void                     draw_card(f32 dy, f32 alpha) noexcept;
+    void                     draw_record(f32 dy, f32 alpha, f32 since) noexcept;
 
     ui::Font    font_;
     OverTuning  tuning_;
@@ -116,10 +135,12 @@ private:
     OverFrame   frame_;
     Vec2        size_{};
 
-    ShortText score_;
-    ShortText distance_;
-    ShortText final_distance_; // the widest it gets: its size is fitted once
-    ShortText coins_;
+    ShortText  score_;
+    ShortText  distance_;
+    ShortText  final_distance_; // the widest it gets: its size is fitted once
+    ShortText  coins_;
+    RecordNote note_ = RecordNote::None;
+    TextLine   record_;
 
     OverLayout  layout_;
     ui::Batch   batch_;

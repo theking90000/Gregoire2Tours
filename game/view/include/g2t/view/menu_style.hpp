@@ -12,7 +12,8 @@ namespace g2t::view {
 // The menus' charter (C13, T1), as the game reads it: what the screens of
 // C13 add to the HUD's charter (kUiStyle) — the top bar, the logo, the big
 // square buttons, the titles, panels, the countdown, the end of the game,
-// the credits, the settings, the transitions. Its source is MENU_STYLE in
+// the credits, the settings, the transitions; the record on the end of
+// the game's card (C14). Its source is MENU_STYLE in
 // tools/ui/menu-style.mjs, where the gallery's mock-ups draw it: this is a
 // copy, member for member in snake_case, like kUiStyle (ui_style.hpp):
 // colours 0xRRGGBB (sRGB), lengths in points at the layout scale 1, text
@@ -168,10 +169,33 @@ struct MenuStyle {
         f32 size   = 0.0f;
         f32 height = 0.0f;
     };
+    struct RecordBadge {
+        std::string_view text;
+        std::string_view first; // the very first game's
+        f32              height  = 0.0f;
+        f32              padding = 0.0f;
+        f32              size    = 0.0f;
+        u32              top     = 0;
+        u32              bottom  = 0;
+        Outline          outline{}; // points
+        f32              tilt = 0.0f;
+        Pop              pop{};
+    };
+    struct RecordPrevious {
+        std::string_view text;
+        f32              size = 0.0f;
+        f32              icon = 0.0f;
+    };
+    struct Record {
+        f32            slot = 0.0f; // the card's room under the score
+        RecordBadge    badge{};
+        RecordPrevious previous{};
+    };
     struct Over {
-        Size score{};
-        Roll roll{};
-        Stat stat{};
+        Size   score{};
+        Roll   roll{};
+        Stat   stat{};
+        Record record{};
     };
     struct Credits {
         f32 fade = 0.0f;
@@ -321,6 +345,22 @@ inline constexpr MenuStyle kMenuStyle{
         .score = {.size = 56.0f},
         .roll = {.delay = 0.15f, .duration = 0.9f, .ease = anim::Ease::CubicOut},
         .stat = {.size = 24.0f, .height = 40.0f},
+        .record = {
+            .slot = 44.0f,
+            .badge = {
+                .text = "Nouveau record !",
+                .first = "Premier record !",
+                .height = 34.0f,
+                .padding = 22.0f,
+                .size = 22.0f,
+                .top = 0xFF7A9C,
+                .bottom = 0xE0245E,
+                .outline = {.color = 0x24124F, .width = 2.0f},
+                .tilt = -4.0f,
+                .pop = {.from = 2.0f, .ease = anim::Ease::BackOut, .duration = 0.2f},
+            },
+            .previous = {.text = "Record : ", .size = 20.0f, .icon = 22.0f},
+        },
     },
     .credits = {.fade = 24.0f},
     .news = {
