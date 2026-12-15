@@ -5,6 +5,13 @@
 - Un premier décor complet, plus coloré et détaillé.
 - De nouveaux avions, des livrées, des missions, une boutique et d'autres décors.
 
+## 0.22.0 — Plus fluide sur chaque appareil (15/12/2026)
+
+- Le jeu adapte sa qualité d'image à votre appareil pour rester fluide.
+- La version web est plus légère, et sa barre de chargement avance dès le début.
+- Le son ne dépend plus de la fluidité de l'image.
+- Installé sur l'écran d'accueil de l'iPhone, le jeu s'affiche jusque sous la barre d'état.
+
 ## 0.21.0 — Sauvegarde des scores et des pièces (15/12/2026)
 
 - Votre record et vos pièces sont gardés et s'affichent sur l'écran titre.

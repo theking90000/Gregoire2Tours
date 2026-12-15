@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| En cours | J4 | C17 (son), C19 (compteur `?perf`), C21 (bord à bord), C30 (cycle de vie) |
+| Terminé | J4 | C17 (son), C19 (compteur `?perf`), C21 (bord à bord), C30 (cycle de vie) |
 
 Le stockage et la sauvegarde ont été séparés dans **C30** à la demande de l'utilisateur
 (2026-12-14) : C20 garde la plateforme et l'optimisation.
@@ -96,7 +96,7 @@ Validées par l'utilisateur le 2026-12-15, telles que recommandées.
 12. **`-Os` plutôt que `-Oz`** pour le build web (T4) : `-Oz` gagnerait 23 Ko gzip
     de plus au prix de la vitesse ; `-Os -flto` reste le compromis.
 
-### Choix faits pendant T6 (à confirmer par l'utilisateur)
+### Choix faits pendant T6 (validés par l'utilisateur le 2026-12-15, à la clôture)
 
 13. **Le mode rappel aussi sur le web** : la décision 4 visait le natif ; sur le web,
     le rappel du ScriptProcessorNode mélange désormais lui-même chaque bloc au lieu de
@@ -835,3 +835,10 @@ iPhone), un pour T6 (son), un neuf pour T7.
   `MusicLaw`, ordres de valeur remplacés en place ; test qui reproduit la boucle de
   postcombustion restée sans fin, il échoue sans la correction) ; `D` (ordres perdus)
   dans la ligne `snd` et au journal. `just check web` passe.
+- 2026-12-15 — **Chantier terminé**, validé par l'utilisateur (version 0.22.0). Choix 13
+  à 16 validés à la clôture, et l'écart accepté : en natif, le son ne réagit pas plus
+  vite qu'à la fin de C17 (blocs de 1 024 trames choisis pour la justesse ; un délai
+  plus court demanderait plus de tampons dans sokol_audio, idée en §7 de la roadmap).
+  Restent non essayés sur l'iPhone, sans bloquer : `?audio=worklet` (reste derrière son
+  option), la barre de chargement (T4) et le mode installé (T5). Le grésillement natif
+  signalé pendant T6 a finalement été attribué à une erreur d'écoute par l'utilisateur.

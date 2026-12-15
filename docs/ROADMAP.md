@@ -180,7 +180,7 @@ besoin (pas forcément terminés).
 | C17 | Audio | C06, C13, C25 | Terminé | [C17](chantiers/C17-audio.md) |
 | C18 | Effets et sensations (« juice ») | C01, C04 | Terminé | [C18](chantiers/C18-effets.md) |
 | C19 | Outils de debug | C01 | Terminé | [C19](chantiers/C19-debug.md) |
-| C20 | Plateforme et performance | C30 | En cours | [C20](chantiers/C20-plateforme.md) |
+| C20 | Plateforme et performance | C30 | Terminé | [C20](chantiers/C20-plateforme.md) |
 | C21 | Affichage bord à bord et zones sûres | C03 | Terminé | [C21](chantiers/C21-bord-a-bord.md) |
 | C22 | Atelier de modèles 3D | C02 | Terminé | [C22](chantiers/C22-atelier-modeles.md) |
 | C23 | Vérifications rapides (outillage) | C07, C09, C16 | Terminé | [C23](chantiers/C23-outillage.md) |
@@ -670,7 +670,7 @@ J1 terminé le 2026-12-09 (C19 était le dernier chantier). J2 terminé le 2026-
 validé par l'utilisateur le 2026-12-11 : C10 → C11 → C18 → C17 ; C11 scindé le
 2026-12-12 (pièces en C11, power-ups en C25). Suite fixée par l'utilisateur le
 2026-12-13 : **C18 → C25 → C17** (C12 et C13, de J4, ont été faits entre-temps). J3 terminé le 2026-12-14 (C17
-était le dernier chantier ; version 0.20.0). Jalon suivant : **J4** (reste C30, C14, C20 ; C30 séparé de C20 le 2026-12-14). C30 terminé le 2026-12-14 (sans nouvelle version) ; C14 terminé le 2026-12-15 (version 0.21.0) ; reste C20.
+était le dernier chantier ; version 0.20.0). Jalon suivant : **J4** (reste C30, C14, C20 ; C30 séparé de C20 le 2026-12-14). C30 terminé le 2026-12-14 (sans nouvelle version) ; C14 terminé le 2026-12-15 (version 0.21.0) ; C20 terminé le 2026-12-15 (version 0.22.0) : **J4 terminé**. Jalon suivant : **J5** (ordre à fixer avec l'utilisateur).
 
 Ordre suivi dans J1 : **C04** (il apporte aussi la bibliothèque
 mathématique dont tout le reste a besoin) → C03 → C21 → C02 → C22 → C01 → C05 → C06 → C07 (base)
@@ -724,6 +724,9 @@ portuaire, campagne, canyon.
   (fiche C20, « Son (T6) »). En natif, les blocs de 256 trames (≈ 10-20 ms) faisaient
   grésiller CoreAudio : blocs de 1 024 (décision 14 de C20), ≈ 35-80 ms jusqu'au
   haut-parleur, comme avant ; la cible de 10-20 ms n'est pas tenue en natif.
+  **Plus tard** (clôture de C20, 2026-12-15) : retrouver un délai court en natif
+  demanderait plus de tampons, plus petits, dans le backend CoreAudio de sokol_audio
+  (il n'en garde que deux) ; et décider du worklet après une écoute sur iPhone.
 
 - **Interrupteur silencieux de l'iPhone et son du jeu** (relecture de C17, 2026-12-14) :
   WebAudio se tait quand l'iPhone est en mode silencieux, comme la plupart des jeux ;
