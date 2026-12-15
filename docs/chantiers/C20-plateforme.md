@@ -397,7 +397,7 @@ verrou ; une image lente ne retarde plus que ses propres ordres, jamais le son.
   + `outputLatency` de l'AudioContext ; 0 en natif, où le système ne le dit pas),
   puis le rappel du périphérique : `cb` pire écart entre deux rappels / pire durée
   du mélange d'un bloc (ms, dernières secondes), `L` rappels en retard depuis
-  l'ouverture (plus de 1,5 bloc après le précédent : le périphérique a pris plus d'un
+  le branchement du mélangeur, juste après l'ouverture (plus de 1,5 bloc après le précédent : le périphérique a pris plus d'un
   tampon d'un coup, il n'en reste aucun d'avance ; **doit rester à 0**). Le
   délai estimé d'un ordre jusqu'au haut-parleur est la somme des trois (plus le
   système). La même chose s'écrit au journal à la fin de chaque partie
@@ -535,6 +535,119 @@ touche l'écran, même immobile, les images passent à 45–47 ms**. Avec `shado
 jeu (`cpu p95` 2 ms). Le budget est tenu hors toucher. Reste un pic isolé d'environ
 60 ms par partie (mineur, noté seulement). Suite : **T2b**.
 
+## Relecture qualité (T7)
+
+Faite le 2026-12-15 par un sous-agent neuf, sur `git diff cd24872..HEAD` (lu par zone :
+fil du son, profils de qualité, mesure `?perf`, pont web et AudioWorklet, coque web et
+`justfile`, docs).
+
+**Vérifié, sans défaut trouvé :**
+- **File entre les fils** (`SpscQueue`) : un producteur, un consommateur, ordres
+  mémoire justes (`push_all` lit la tête en *acquire* avant d'écraser des cases, publie
+  la queue en *release* ; `pop` l'inverse) ; groupe tout ou rien ; compteurs qui font
+  le tour (32 bits en Wasm) sans erreur ; têtes sur des lignes de cache séparées.
+- **`LiveMixer` et `MixerBack`** : rien de partagé hors de la file et des atomiques ;
+  les sons décodés sont écrits par le jeu avant leur ordre `SetClip` (publié en
+  *release*) et déplacés par le côté audio après (*acquire*), chaque case une fois,
+  jamais relue par le jeu ; fin des voix par génération (*release* / *acquire*), une
+  poignée n'est reprise qu'après sa fin vue, le retour de la génération à 0 après
+  65 536 lectures d'une poignée reste juste (la fin notée est toujours l'ancienne).
+  Côté audio : ni allocation (déplacement d'un `std::vector` dans une case vide), ni
+  verrou, ni journal, ni attente ; `steady_clock` seulement. Débordement : lots gardés
+  entiers et dans l'ordre, sons jamais perdus (testé).
+- **Fin de vie** : `mixer_` est déclaré avant `audio_output_` dans l'app (le
+  périphérique s'arrête avant que le mélangeur parte) ; `close()` arrête CoreAudio de
+  façon synchrone avant d'oublier le mélangeur. Arrière-plan (C30) : en natif, le
+  rappel applique les ordres sans mélanger (la file ne se remplit pas) ; sur le web, le
+  contexte est suspendu et les images s'arrêtent aussi. La coupure au passage en
+  arrière-plan est la même qu'avant T6 (le son de C17 cessait aussi d'un coup).
+- **Format** : stéréo seule (sinon silence), blocs de la taille demandée par le
+  périphérique, `render` sur `frames × 2` ; rien vu qui ferait un saut aux bords des
+  blocs (et le test de continuité bloc par bloc de T6 le prouve). Le grésillement
+  natif n'est pas rouvert.
+- **Coût par image** : sans `?perf`, quelques comparaisons et deux lectures de
+  l'horloge (`record_perf`, `watch_quality`, `count_fingers`, `note_title`) ; avec
+  `?perf`, une ligne formatée sans allocation et deux lectures d'atomiques. Le rapport
+  (tri de 32 768 valeurs ×5) se calcule une fois, à la fin de la partie, hors de
+  l'enregistrement. Tampons de `?perf` (≈ 512 Ko) réservés seulement avec l'option.
+  Rien n'alloue pendant une partie (tests de `LiveMixer`, `GameSound`, `PerfRecording`).
+- **Poids web** : `g2t-audio.wasm` (25 Ko) et `audio-worklet.js` ne sont que dans
+  `dist/` ; la page ne les importe (import dynamique) qu'avec `?audio=worklet`. Le
+  module du worklet n'importe que `env.emscripten_notify_memory_growth` (vérifié). Les
+  `.wasm` du jeu : 513 Ko gzip (WebGL2), 519 Ko (WebGPU).
+- **Profils de qualité** : choix au démarrage (cœurs, mémoire), `--quality=` /
+  `?quality=` forcé sans surveillance, mot inconnu ignoré avec un avertissement ;
+  baisse d'un cran sur une fenêtre de 10 s d'images en vol, hors pause, hors trou de
+  plus d'une seconde, hors image avec un doigt (ou un événement tactile) ; jamais
+  remontée ; `--shadows=` garde ses ombres. La carte d'ombre refaite à la fin de
+  l'image (après `end_frame`), vues détruites avant l'image qu'elles regardent, rien
+  qui garde les anciens identifiants (le rendu relit les vues à chaque image) : ni
+  fuite ni erreur sokol à la lecture ; la tache sous l'avion de `low` prend le relais
+  (`shadow_size() == 0`).
+- **Coque web et `justfile`** : simples et commentés ; plus aucune trace de
+  `?touchfix` dans le code ; `just web` / `web-https` partagent une recette privée.
+- **AGENT.md** (§4, §5, §8, §9, §10) et la fiche : à jour avec le code (profils,
+  options, `test-threads`, AudioWorklet, mode rappel).
+
+**Corrigé** (un commit chacun) :
+- `e8f2901` — **course de données au démarrage du son** : `saudio_setup()` lance le
+  périphérique, dont le fil appelait déjà le rappel, qui lisait `rate_` pendant
+  qu'`open()` l'écrivait sur le fil du jeu. Le rappel lit maintenant d'abord le
+  mélangeur (*acquire*, apparié au *release* de `connect()`, qui suit `open()`) et joue
+  un silence non mesuré tant qu'il n'y en a pas. Pas de test possible sans carte son
+  (les tests n'ouvrent pas de périphérique ; ThreadSanitizer ne voit donc pas ce
+  chemin). Au passage, les trois copies de la lecture de l'horloge du module `audio`
+  (horodatage des ordres, âge envoyé au worklet, mesure du rappel) n'en font plus
+  qu'une (`engine/audio/src/steady_seconds.hpp`) : les deux bouts de l'attente d'un
+  ordre lisent sûrement la même horloge.
+- `09e157b` — doublon du pont web : `change_max_pixel_ratio` réécrivait
+  `Module.g2tMaxPixelRatio` dans un second `EM_JS`, il appelle maintenant celui de
+  `set_max_pixel_ratio` ; include inutile (`live_mixer.hpp`) retiré du module du
+  worklet.
+- Docs : roadmap §7 (« ≈ 10-20 ms mesurés » en natif, faux depuis les blocs de 1 024)
+  et la description de `L` dans la ligne `snd`.
+
+**Propositions à valider par l'utilisateur** (non faites : elles changent un
+comportement) :
+1. **Un ordre `Stop` ne devrait jamais être perdu.** Au-delà de 256 ordres en attente
+   (le côté audio ne lit plus : sur le web, contexte suspendu pendant que la page
+   tourne, par exemple une interruption iOS), les nouveaux ordres sont perdus ; si
+   c'est l'arrêt d'une boucle (postcombustion), `GameSound` oublie la voix et la boucle
+   rejoue sans fin à la reprise. *Recommandé* : quand le lot est plein, remplacer en
+   place les ordres de valeur déjà en attente pour la même cible (volume, pan, hauteur,
+   contrôles : seul le dernier compte) et garder toujours la place des `Stop` /
+   `StopAll`, avec un test. Risque faible, rare en pratique.
+2. **Montrer `dropped()` dans la ligne `snd` et au journal** (`D3`) : aujourd'hui une
+   perte d'ordres ne se voit nulle part. *Recommandé* (une ligne, outil de debug).
+3. **Mode économie d'énergie de l'iPhone** : iOS y bride `requestAnimationFrame` à
+   30 images/s ; toutes les images font alors 33 ms et la surveillance baisserait la
+   qualité à `medium` après 10 s, puis `low` après 20 s, sans rien gagner (le GPU n'est
+   pas en cause). *Recommandé* : l'essayer à la pause (`?perf=1`, économie d'énergie
+   activée, regarder le journal `graphics: … quality lowered`) ; si cela se produit, ne
+   compter comme lentes que les images nettement au-delà de la cadence stable de
+   l'écran (ou ignorer une cadence fixe à 30 Hz).
+4. **AudioWorklet, s'il est adopté** : le processeur crée une vue `Float32Array` par
+   quantum (128 trames) et la page copie chaque lot d'ordres dans un nouveau tampon JS
+   à chaque image : un peu de travail pour le ramasse-miettes, sur le fil audio et sur
+   la page. À reprendre seulement s'il est gardé (vue gardée tant que la mémoire du
+   module ne grandit pas). *Recommandé* : rien tant qu'il est à l'essai.
+
+**Risques restants :**
+- Le critère de fin « le son réagit plus vite qu'à la fin de C17 » n'est **pas** tenu
+  en natif (≈ 35-80 ms contre ≈ 50-60 avant, la justesse d'abord, décision 14) ; il
+  peut l'être sur le web (≈ 35-70 contre 70-95 estimés, à mesurer à la pause), et
+  nettement avec l'AudioWorklet.
+- Le rappel de la page (web par défaut) et le worklet n'ont été vérifiés que dans
+  Chrome sans écran ; ni Safari ni l'iPhone.
+- La carte d'ombre refaite en cours de partie n'a été vérifiée qu'une fois en
+  `native-debug` (T3) ; le smoke de fin de chantier (chef de projet) la couvre mieux
+  avec une baisse forcée.
+- `app/audio_worklet.cpp` est du code propre au navigateur hors de
+  `engine/platform/src/web/` (règle 4 de AGENT.md §4), documenté comme exception tant
+  que le worklet est à l'essai (il a besoin de la loi de la musique de l'app).
+- Hors C20, noté seulement : AGENT.md §1 dit encore « Reste à créer : `audio` » (il
+  existe depuis C17).
+
 ## Tâches
 
 Découpage des sous-agents : un pour T1 à T5 (outils web, performance, qualité, poids,
@@ -569,8 +682,9 @@ iPhone), un pour T6 (son), un neuf pour T7.
   `LiveMixer`, AudioWorklet à l'essai derrière `?audio=worklet` ; mesure du web à la
   pause)*
 - ⏸ Pause : l'utilisateur écoute la réactivité, sur ordinateur et sur téléphone.
-- [ ] T7 — **Relecture qualité** par un sous-agent neuf : AGENT.md, coût sur
+- [x] T7 — **Relecture qualité** par un sous-agent neuf : AGENT.md, coût sur
   téléphone, fil du son (courses de données), solidité des profils de qualité.
+  *(faite le 2026-12-15 : voir « Relecture qualité (T7) »)*
 - ⏸ Pause : validation finale par l'utilisateur.
 
 ## Critères de fin
@@ -690,3 +804,14 @@ iPhone), un pour T6 (son), un neuf pour T7.
   journal (`perf: sound on the …`) montrent désormais les rappels du périphérique
   (`cb` pire écart / pire mélange, `L` en retard). **Reste** : l'utilisateur réécoute
   en natif (`just dev --perf`).
+- 2026-12-15 — **T7 faite** (sous-agent neuf), arrêt à la pause finale. Relecture de
+  tout C20 (« Relecture qualité (T7) ») : une course de données corrigée au démarrage du
+  son (`rate_` lu par le fil du périphérique pendant qu'`open()` l'écrivait), lecture
+  de l'horloge du son mise en commun, doublon du pont web retiré, roadmap §7 corrigée.
+  Quatre propositions à valider (aucun `Stop` perdu au débordement, `dropped()` dans la
+  ligne `snd`, mode économie d'énergie de l'iPhone et baisse de qualité, allocations du
+  worklet s'il est adopté). `just check web` passe.
+  **Reste** : la pause finale (validation de l'utilisateur), dont l'écoute de T6 encore
+  en attente.
+  **Pièges** : ThreadSanitizer ne couvre pas `audio::Output` (les tests n'ouvrent pas
+  de périphérique) : tout état que lit le rappel doit être publié par `connect()`.

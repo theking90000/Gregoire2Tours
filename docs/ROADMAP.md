@@ -717,11 +717,13 @@ portuaire, campagne, canyon.
   et l'OS ajoutent leur part). Les écouteurs Bluetooth ajoutent 100-200 ms quoi qu'on
   fasse (réglage de calibration possible). À décider après l'écoute de C17 ; natif ≈
   une tâche, web → **C20**. **Traité par C20 T6 (2026-12-15)** : mode rappel partout,
-  le mélangeur sur le fil du périphérique en natif (≈ 10-20 ms mesurés), file sans
+  le mélangeur sur le fil du périphérique en natif, file sans
   verrou (`SpscQueue`, `audio::LiveMixer`) ; sur le web, le rappel de la page mélange
   lui-même (≈ 35-70 ms estimés) et un AudioWorklet sans COOP/COEP (seconde instance du
   mélangeur, `?audio=worklet`) est à l'essai, à adopter ou retirer après l'écoute
-  (fiche C20, « Son (T6) »).
+  (fiche C20, « Son (T6) »). En natif, les blocs de 256 trames (≈ 10-20 ms) faisaient
+  grésiller CoreAudio : blocs de 1 024 (décision 14 de C20), ≈ 35-80 ms jusqu'au
+  haut-parleur, comme avant ; la cible de 10-20 ms n'est pas tenue en natif.
 
 - **Interrupteur silencieux de l'iPhone et son du jeu** (relecture de C17, 2026-12-14) :
   WebAudio se tait quand l'iPhone est en mode silencieux, comme la plupart des jeux ;
