@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Planifié | J4 | C17 (son), C19 (compteur `?perf`), C21 (bord à bord), C30 (cycle de vie) |
+| En cours | J4 | C17 (son), C19 (compteur `?perf`), C21 (bord à bord), C30 (cycle de vie) |
 
 Le stockage et la sauvegarde ont été séparés dans **C30** à la demande de l'utilisateur
 (2026-12-14) : C20 garde la plateforme et l'optimisation.
@@ -132,3 +132,5 @@ iPhone), un pour T6 (son), un neuf pour T7.
 - 2026-12-15 — Décisions 1 à 6 validées par l'utilisateur telles quelles ; statut
   Planifié. Mise en œuvre plus tard, à la demande de l'utilisateur (ne pas lancer de
   sous-agent sans qu'il le demande).
+- 2026-12-15 — Statut En cours : un sous-agent réalise T1 (outils web) et T2 (mesure de
+  performance), jusqu'à la première pause.
