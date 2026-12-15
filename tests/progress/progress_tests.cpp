@@ -10,6 +10,7 @@
 #include <support/world_data.hpp>
 
 #include <cmath>
+#include <limits>
 #include <optional>
 #include <string>
 
@@ -337,4 +338,24 @@ TEST_CASE("leaving the game counts the game under way, once it has taken off") {
     CHECK_FALSE(progress::left(ended));
     ended.phase = Phase::Over;
     CHECK_FALSE(progress::left(ended));
+}
+
+TEST_CASE("numbers far too large are kept at the largest record, never wrapped") {
+    save::Profile           profile;
+    constexpr u64           kHuge = std::numeric_limits<u64>::max();
+    constexpr u64           kTop  = static_cast<u64>(std::numeric_limits<i64>::max());
+    const FinishedGame      game{.score = kHuge, .distance = kHuge, .coins = 3};
+    const progress::Outcome outcome = progress::record(profile, kDevice, game);
+    CHECK(outcome.new_best);
+    CHECK(profile.best_of(keys::kBestScore) == std::numeric_limits<i64>::max());
+    const progress::Standing standing = progress::standing(profile);
+    CHECK(standing.best_score == kTop);
+    CHECK(standing.best_distance == kTop);
+    // As high again: not a new record (the record is not above itself).
+    const progress::Outcome again = progress::record(profile, kDevice, game);
+    CHECK_FALSE(again.new_best);
+    CHECK(again.previous_best == kTop);
+    CHECK(progress::standing(profile).coins == 6);
+    CHECK(progress::standing(profile).games == 2);
+    CHECK(profile.total(keys::kDistance) == kHuge); // the statistics stop there too
 }

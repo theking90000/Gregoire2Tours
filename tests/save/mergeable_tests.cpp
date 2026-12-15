@@ -3,6 +3,8 @@
 
 #include <doctest/doctest.h>
 
+#include <limits>
+
 using namespace g2t;
 using save::DeviceCounter;
 using save::Highest;
@@ -50,6 +52,16 @@ TEST_CASE("mergeable: a counter adds per device and never counts twice") {
     CHECK(save::merge(there, here) == both);
     CHECK(save::merge(both, both) == both);
     CHECK(save::merge(both, here).total() == 175); // merged again: the same
+}
+
+TEST_CASE("mergeable: a counter stops at the largest number, never wraps round") {
+    constexpr u64 kMost = std::numeric_limits<u64>::max();
+    DeviceCounter counter;
+    counter.add("aaaa", kMost - 1);
+    counter.add("aaaa", 5);
+    CHECK(counter.total() == kMost);
+    counter.add("bbbb", 7);
+    CHECK(counter.total() == kMost); // the sum of the devices too
 }
 
 TEST_CASE("mergeable: the latest choice wins, the device breaking ties") {

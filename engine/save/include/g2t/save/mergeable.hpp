@@ -43,6 +43,7 @@ struct IdSet {
 // line, the total is their sum, and a merge keeps each device's highest
 // line (so nothing is counted twice). Statistics, coins earned, coins spent
 // (the balance is earned minus spent; spending twice offline is C28's).
+// Lines and total stop at the largest u64, never wrap.
 struct DeviceCounter {
     std::map<std::string, u64, std::less<>> per_device;
 

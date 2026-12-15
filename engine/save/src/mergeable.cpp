@@ -1,12 +1,24 @@
 #include <g2t/save/mergeable.hpp>
 
 #include <algorithm>
+#include <limits>
 
 namespace g2t::save {
 
 Highest merge(const Highest& a, const Highest& b) noexcept {
     return {.value = std::max(a.value, b.value)};
 }
+
+namespace {
+
+// A count never wraps round to a small number (a profile edited by hand, a
+// sum of devices): it stops at the largest.
+[[nodiscard]] u64 added(u64 a, u64 b) noexcept {
+    constexpr u64 kMost = std::numeric_limits<u64>::max();
+    return a > kMost - b ? kMost : a + b;
+}
+
+} // namespace
 
 void IdSet::add(std::string_view id) {
     ids.emplace(id);
@@ -27,14 +39,14 @@ void DeviceCounter::add(std::string_view device, u64 amount) {
     if (found == per_device.end()) {
         per_device.emplace(device, amount);
     } else {
-        found->second += amount;
+        found->second = added(found->second, amount);
     }
 }
 
 u64 DeviceCounter::total() const noexcept {
     u64 sum = 0;
     for (const auto& [device, count] : per_device) {
-        sum += count;
+        sum = added(sum, count);
     }
     return sum;
 }
