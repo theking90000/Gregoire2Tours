@@ -3,8 +3,14 @@
 ## À venir
 
 - Un premier décor complet, plus coloré et détaillé.
-- Une progression sauvegardée.
 - De nouveaux avions, des livrées, des missions, une boutique et d'autres décors.
+
+## 0.21.0 — Sauvegarde des scores et des pièces (15/12/2026)
+
+- Votre record et vos pièces sont gardés et s'affichent sur l'écran titre.
+- « Nouveau record ! » sur l'écran de fin quand vous le battez.
+- Musique et Effets restent comme vous les avez laissés.
+- Un obstacle déjà rencontré n'est plus présenté à chaque partie.
 
 ## 0.20.0 — Le son (14/12/2026)
 

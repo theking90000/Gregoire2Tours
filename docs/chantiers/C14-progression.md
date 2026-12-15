@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| En cours | J4 | C06 (règles, score), C11 (pièces), C13 (écrans), C17 (réglages), C30 (sauvegarde) |
+| Terminé | J4 | C06 (règles, score), C11 (pièces), C13 (écrans), C17 (réglages), C30 (sauvegarde) |
 
 ## Objectif
 
@@ -417,3 +417,5 @@ Un sous-agent pour T1 à T4, un neuf pour T5.
   mémoire, sauf avec `--save-dir=`, et le journal le dit au lancement (comme les
   captures). Proposition 2 (résultat compté à la fermeture puis partie reprise depuis
   le cache du navigateur) laissée telle quelle, validé. Toujours à la pause ⏸.
+- 2026-12-15 — Validation finale par l'utilisateur : chantier **Terminé**, version
+  **0.21.0** « Sauvegarde des scores et des pièces » (titre choisi par l'utilisateur).
