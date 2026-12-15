@@ -81,8 +81,8 @@ struct GameSoundSettings {
     f32     crash_music = 0.35f;
     Seconds music_down  = 0.3; // fades of the music's bus, down and back up
     Seconds music_up    = 1.0;
-    // The settings' switches (C17 T7) at start: on at each launch until C14
-    // keeps them. Off, nothing of it is heard, not even at the first frame.
+    // The settings' switches (C17 T7) at start, as the save kept them (C14).
+    // Off, nothing of it is heard, not even at the first frame.
     bool music_on   = true;
     bool effects_on = true;
     // A switch flipped: its bus goes there over this, just long enough not

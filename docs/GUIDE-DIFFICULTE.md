@@ -78,7 +78,7 @@ Les valeurs entre parenthèses sont les bornes acceptées par le fichier.
 | **Le début est trop dur** | `difficulty` et `intense` des premiers paliers ; `tempo` (1,15 au départ) | baisser `difficulty`/`intense`, monter `tempo` | `d1`…`d3` minute 0 |
 | **Un type arrive trop tôt** | `unlock` | le déplacer vers un palier plus tard (un type n'est débloqué qu'une fois) | `first appearance` : jamais avant le palier |
 | **Un type arrive trop tard / pas présenté** | `unlock`, `presentations.mostDifficult` (1–5) | débloquer plus tôt ; `met without a presentation` liste ceux sans présentation possible (il faut alors un tronçon de présentation) | `first appearance`, `presented by` |
-| **Les présentations lassent** | `presentations.enabled` | `false` les éteint (C14 : se souvenir de celles déjà vues) | `shown` |
+| **Les présentations lassent** | `presentations.enabled` | `false` les éteint ; depuis C14, un type déjà rencontré n'est plus jamais présenté (sauvegarde) | `shown` |
 | **Le même tronçon revient trop** | `recent` (0–8) | monter (jamais une des N dernières familles) ; au-delà, écrire des tronçons | `repeat`, familles du plateau |
 | **On ne souffle jamais** | `calmEvery` | raccourcir ; borne vraie : un tronçon non calme ne sort que s'il finit à temps | `longest without a calm segment` |
 | **Trop lent / trop rapide** | `speed.top`, `speed.rampTime` | **à éviter** : tous les tronçons sont réglés à 150–275 m/s ; une vitesse plus haute repasse par le validateur (le saut couvre plus de mètres) | toutes les alertes |
@@ -101,5 +101,9 @@ souvent plus simple que de changer deux paliers : chaque morceau se règle à pa
   lui donner un `lead` dans son lot (GUIDE-TRONCONS §7), ne pas baisser sa classe.
 - Les paires et les seeds prouvent qu'un passage **existe**, pas qu'il paraît
   faisable : juger les raccords serrés en jouant.
-- Changer la courbe change les mondes (même seed, autre monde) : acceptable tant que
-  rien n'est sauvegardé (C14), à noter dans la fiche du chantier.
+- Changer la courbe change les mondes (même seed, autre monde) : acceptable, la
+  sauvegarde (C14) ne garde que les types rencontrés, pas les mondes ; à noter dans
+  la fiche du chantier (à revoir avec le défi du jour, C31).
+- **Revoir les présentations** : la sauvegarde retient les types déjà rencontrés
+  (C14), qui ne sont plus présentés ; pour juger les présentations en jouant,
+  `just dev --save=memory` (ou `?save=memory`) joue comme un nouveau joueur.

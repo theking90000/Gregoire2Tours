@@ -185,4 +185,3 @@ export const MENU_STYLE = {
     hud: { duration: 0.25, ease: "back-out" }, // the HUD drops from above at the take-off
   },
 };
-

@@ -88,8 +88,8 @@ struct SettingsInput {
 // from, the sound effects, the libraries; scrolled like the news), and
 // « Retour » (or Escape, Space, Enter). Upright, a centred column; on a
 // wide screen a column on the left, the plane on the right, tighter. The
-// switches start as set_switches() gives them (all on until C14 keeps
-// them); the app reads switches() and hands them to the sound. Never
+// switches start as set_switches() gives them (as the save kept them,
+// C14); the app reads switches() and hands them to the sound. Never
 // allocates once built.
 //
 //     settings.set_switches(saved);                 // at start (C14)
