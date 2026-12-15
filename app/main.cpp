@@ -34,6 +34,7 @@
 #include <g2t/view/debug_scene.hpp>
 #include <g2t/view/hud.hpp>
 #include <g2t/view/perf_recording.hpp>
+#include <g2t/view/quality.hpp>
 #include <g2t/view/scene_view.hpp>
 #include <g2t/view/takeoff.hpp>
 #include <g2t/world/ambiance.hpp>
@@ -133,8 +134,14 @@ struct Options {
     std::string ambiance;
     // The sun's shadows (C16 T4): `--shadows=2048` (a map of 2048 texels,
     // the default), `1024`, `512`, `blob` (the fallback: a round shadow
-    // under the plane, no map) or `off`.
-    view::ShadowQuality shadows;
+    // under the plane, no map) or `off`. None: the quality profile's.
+    std::optional<view::ShadowQuality> shadows;
+    // The quality profile (C20 T3): `--quality=low`, `medium` or `high`
+    // forces it (`?quality=`), and it never drops; otherwise chosen for the
+    // device at start-up (main()), and lowered one step when frames stay
+    // slow.
+    view::Quality quality        = view::Quality::High;
+    bool          quality_forced = false;
     // The world's curvature (C16 T7): `--curve=80,300` (metres down 1 km
     // past its start, metres ahead of the plane where it starts), instead
     // of the ambiance file's.
@@ -335,6 +342,21 @@ bool parse_bump_option(std::string_view argument, Options& options) {
                      argument, kMaxBumps);
     } else {
         options.bump_at = std::move(times);
+    }
+    return true;
+}
+
+// --quality=low|medium|high (C20 T3). False when `argument` is not it.
+bool parse_quality_option(std::string_view argument, Options& options) {
+    constexpr std::string_view kQuality = "--quality=";
+    if (!argument.starts_with(kQuality)) {
+        return false;
+    }
+    if (const auto quality = view::parse_quality(argument.substr(kQuality.size()))) {
+        options.quality        = *quality;
+        options.quality_forced = true;
+    } else {
+        log::warning("options: ignored {} (low, medium or high)", argument);
     }
     return true;
 }
@@ -639,10 +661,11 @@ void keep_unfair_games_off_the_save(Options& options) {
                    parse_curve_option(argument, options) || parse_bump_option(argument, options) ||
                    parse_crash_option(argument, options) || parse_moves_option(argument, options) ||
                    parse_bonus_option(argument, options) || parse_sound_option(argument, options) ||
-                   parse_save_option(argument, options) || parse_touch_option(argument, options)) {
+                   parse_save_option(argument, options) || parse_touch_option(argument, options) ||
+                   parse_quality_option(argument, options)) {
             // --draw=, --screenshot=, --after=, --window=, --ambiance=, --shadows=, --curve=,
             // --bump-at=, --crash-at=, --moves=, --bonus=, --engine=, --music=, --audio-buffer=,
-            // --save-dir=, --save=, --touchfix=
+            // --save-dir=, --save=, --touchfix=, --quality=
         } else if (argument.starts_with(kSegment)) {
             options.segment = argument.substr(kSegment.size());
         } else if (argument.starts_with(kSeed)) {
@@ -773,15 +796,22 @@ public:
                 options_.screenshot.clear();
             }
         }
-        if (options_.shadows.map_size > 0) {
-            log::info("graphics: shadows, a map of {} texels", options_.shadows.map_size);
+        const view::QualityProfile profile = view::quality_profile(options_.quality);
+        const view::ShadowQuality  shadows = options_.shadows.value_or(profile.shadows);
+        log::info("graphics: quality {} ({}), pixel ratio up to {:.2f}, {} particles",
+                  view::name(options_.quality),
+                  options_.quality_forced ? "forced" : "chosen for the device",
+                  profile.max_pixel_ratio, profile.particles);
+        if (shadows.map_size > 0) {
+            log::info("graphics: shadows, a map of {} texels", shadows.map_size);
         } else {
             log::info("graphics: shadows {}",
-                      options_.shadows.blob ? "blob (round, under the plane)" : "off");
+                      shadows.blob ? "blob (round, under the plane)" : "off");
         }
         start_audio();
-        graphics_.emplace(options_.shadows, options_.perf || options_.debug || options_.draw.any(),
+        graphics_.emplace(shadows, options_.perf || options_.debug || options_.draw.any(),
                           options_.debug || options_.draw.any());
+        graphics_->scene.set_quality(shadows, profile.particles);
         if (options_.perf) {
             platform::watch_page(); // the swipe lag on iPhone (C19 T3)
         }
@@ -813,9 +843,9 @@ public:
         measure_touches(now);
 
         for (const input::Event& event : events) {
+            count_fingers(event); // the perf report and the quality's watch
             if (options_.perf) {
                 touch_timing_.feed(event);
-                count_fingers(event);
             }
             if (debug_input(event)) {
                 continue; // the debug tools' own: never a game command
@@ -852,7 +882,10 @@ public:
         draw(interval, now);
         saves_.update(now); // writes only what changed, now and then (C30)
         note_title(now);
-        record_perf(interval, std::chrono::steady_clock::now() - work_start);
+        const bool touching = touched_ || fingers_ > 0;
+        touched_            = false;
+        record_perf(interval, std::chrono::steady_clock::now() - work_start, touching);
+        watch_quality(interval, touching);
     }
 
     // The game's lifecycle (C30, decision 13), at once, maybe between frames
@@ -1219,9 +1252,7 @@ private:
     // The game's frames, recorded with --perf (C20 T2): from the take-off to
     // the end of the crash (or an abandon); the report at the end, on
     // screen and in the log.
-    void record_perf(Seconds interval, std::chrono::steady_clock::duration work) {
-        const bool touching = touched_ || fingers_ > 0;
-        touched_            = false;
+    void record_perf(Seconds interval, std::chrono::steady_clock::duration work, bool touching) {
         if (!perf_recording_ || !game_) {
             return;
         }
@@ -1256,10 +1287,31 @@ private:
         perf_status_ = view::text_line("rec {:.0f} s", game.state().time - game.state().start_time);
     }
 
+    // The quality's watch (C20 T3): frames of play without a finger on the
+    // screen; one step down at once when they stay slow.
+    void watch_quality(Seconds interval, bool touching) {
+        if (!quality_watch_ || !game_ || !graphics_) {
+            return;
+        }
+        const rules::Game& game   = *game_;
+        const bool         flying = game.state().phase == rules::Phase::Flying;
+        const auto         lower =
+            quality_watch_->add(interval * 1000.0, flying && !game.paused() && !touching);
+        if (!lower) {
+            return;
+        }
+        const view::QualityProfile profile = view::quality_profile(*lower);
+        log::warning("graphics: frames slow for {:.0f} s, quality lowered to {}",
+                     view::QualityWatchSettings{}.window, view::name(*lower));
+        platform::change_max_pixel_ratio(profile.max_pixel_ratio);
+        graphics_->scene.set_quality(options_.shadows.value_or(profile.shadows), profile.particles);
+    }
+
     void report_perf(const view::PerfReport& report, const view::PerfBudget& budget) {
         const platform::MemoryReading memory = platform::read_memory();
         const view::PerfContext       context{
-            .backend         = graphics_ ? graphics_->device.backend() : std::string_view{},
+            .backend = graphics_ ? graphics_->device.backend() : std::string_view{},
+            .quality = view::name(quality_watch_ ? quality_watch_->quality() : options_.quality),
             .memory_used     = memory.used,
             .memory_reserved = memory.reserved,
             .memory_script   = memory.script,
@@ -1859,9 +1911,13 @@ private:
     std::optional<view::PerfRecording> perf_recording_;
     std::optional<view::PerfLines>     perf_report_;
     view::TextLine                     perf_status_;
-    u32                                fingers_ = 0;     // on the screen
-    bool                               touched_ = false; // touch events this frame
-    std::optional<Seconds>             title_time_;
+    u32                                fingers_ = 0; // on the screen
+    // The quality profile's drops (C20 T3), unless it is forced.
+    std::optional<view::QualityWatch> quality_watch_ =
+        options_.quality_forced ? std::nullopt
+                                : std::optional<view::QualityWatch>{options_.quality};
+    bool                   touched_ = false; // touch events this frame
+    std::optional<Seconds> title_time_;
 
     // The device's storage (C30): the save's documents live there.
     std::unique_ptr<platform::Storage> storage_ = platform::open_storage(options_.storage);
@@ -1886,11 +1942,19 @@ private:
 } // namespace
 
 int main(int argc, char* argv[]) {
-    const Options options = parse_options({argv, static_cast<usize>(argc)});
+    Options options = parse_options({argv, static_cast<usize>(argc)});
+    if (!options.quality_forced) {
+        const platform::DeviceReading device = platform::read_device();
+        options.quality =
+            view::choose_quality({.cores = device.cores, .memory_gb = device.memory_gb});
+        log::info("graphics: {} cores, {:.0f} GB of memory (0: unknown)", device.cores,
+                  device.memory_gb);
+    }
     // Static: in the browser main() returns before the first frame.
     static App             app{options};
     platform::WindowConfig window;
-    window.touch_input = options.touch_input;
+    window.max_pixel_ratio = view::quality_profile(options.quality).max_pixel_ratio;
+    window.touch_input     = options.touch_input;
     if (options.touch_input != platform::TouchInput::Blocking) {
         log::info("input: the game's own passive {} listeners (C20 T2b trial)",
                   options.touch_input == platform::TouchInput::Pointer ? "pointer" : "touch");

@@ -128,6 +128,8 @@ public:
 
     [[nodiscard]] const Stats& stats() const noexcept { return stats_; }
     [[nodiscard]] u32          budget() const noexcept { return budget_; }
+    // A new budget (C20 T3: the quality profile), from the next frame.
+    void set_budget(u32 budget) noexcept { budget_ = budget; }
 
 private:
     using Emitted = anim::BurstRing<Emission, kMaxEmitted>;

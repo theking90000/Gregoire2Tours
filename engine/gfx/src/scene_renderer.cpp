@@ -202,6 +202,37 @@ Color sky_gradient(const Sky& sky, f32 up) noexcept {
     };
 }
 
+// The shadow map (C16 T4): depth only, read back through a comparison
+// sampler. Without shadows, a tiny one: the lit shader always has a
+// texture bound, it just never reads it.
+void SceneRenderer::make_shadow_map(u32 shadow_size) {
+    // The views go before the image they look at.
+    shadow_texture_    = View{};
+    shadow_target_     = View{};
+    shadow_size_       = shadow_size;
+    const int     size = static_cast<int>(std::max(shadow_size, 16u));
+    sg_image_desc map{};
+    map.usage.depth_stencil_attachment = true;
+    map.width                          = size;
+    map.height                         = size;
+    map.pixel_format                   = SG_PIXELFORMAT_DEPTH;
+    map.sample_count                   = 1;
+    map.label                          = "shadow-map";
+    shadow_map_                        = Texture(sg_make_image(&map));
+    sg_view_desc target{};
+    target.depth_stencil_attachment.image = shadow_map_.get();
+    shadow_target_                        = View(sg_make_view(&target));
+    sg_view_desc texture{};
+    texture.texture.image = shadow_map_.get();
+    shadow_texture_       = View(sg_make_view(&texture));
+}
+
+void SceneRenderer::resize_shadows(u32 size) {
+    if (size != shadow_size_) {
+        make_shadow_map(size);
+    }
+}
+
 SceneRenderer::SceneRenderer(const Device& device, u32 max_instances, u32 shadow_size)
     : clip_depth_(device.clip_depth()), origin_top_left_(sg_query_features().origin_top_left),
       max_instances_(max_instances), shadow_size_(shadow_size) {
@@ -246,24 +277,7 @@ SceneRenderer::SceneRenderer(const Device& device, u32 max_instances, u32 shadow
     bubble.label               = "bubble";
     bubble_pipeline_           = Pipeline(sg_make_pipeline(&bubble));
 
-    // The shadow map (C16 T4): depth only, read back through a comparison
-    // sampler. Without shadows, a tiny one: the lit shader always has a
-    // texture bound, it just never reads it.
-    const int     size = static_cast<int>(std::max(shadow_size, 16u));
-    sg_image_desc map{};
-    map.usage.depth_stencil_attachment = true;
-    map.width                          = size;
-    map.height                         = size;
-    map.pixel_format                   = SG_PIXELFORMAT_DEPTH;
-    map.sample_count                   = 1;
-    map.label                          = "shadow-map";
-    shadow_map_                        = Texture(sg_make_image(&map));
-    sg_view_desc target{};
-    target.depth_stencil_attachment.image = shadow_map_.get();
-    shadow_target_                        = View(sg_make_view(&target));
-    sg_view_desc texture{};
-    texture.texture.image = shadow_map_.get();
-    shadow_texture_       = View(sg_make_view(&texture));
+    make_shadow_map(shadow_size);
     sg_sampler_desc sampler{};
     sampler.min_filter = SG_FILTER_LINEAR;
     sampler.mag_filter = SG_FILTER_LINEAR;

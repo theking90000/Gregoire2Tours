@@ -56,4 +56,10 @@ struct SafeArea {
 // of every density.
 [[nodiscard]] f32 pixel_scale() noexcept;
 
+// In the browser, a new cap of the framebuffer pixels per CSS pixel
+// (WindowConfig::max_pixel_ratio) while running: the quality dropped (C20
+// T3). The framebuffer is resized at once (a resize event follows). Does
+// nothing natively.
+void change_max_pixel_ratio(f32 ratio) noexcept;
+
 } // namespace g2t::platform

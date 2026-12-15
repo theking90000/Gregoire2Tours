@@ -336,6 +336,18 @@ EM_JS(double, g2t_page_age, (), {
     return performance.now() / 1000;
 });
 
+// 0: logical processors, 1: memory in GB (Chrome only); 0 when unknown.
+EM_JS(double, g2t_device_value, (int which), {
+    return (which === 0 ? navigator.hardwareConcurrency : navigator.deviceMemory) || 0;
+});
+
+// A new cap of the device pixel ratio while running (C20 T3): sokol_app
+// reads the ratio again on its window resize listener.
+EM_JS(void, g2t_change_max_pixel_ratio, (double ratio), {
+    Module["g2tMaxPixelRatio"] = ratio;
+    window.dispatchEvent(new Event("resize"));
+});
+
 // The page's JavaScript heap, in bytes; -1 where the browser does not tell
 // (performance.memory is Chrome's only).
 EM_JS(double, g2t_script_heap, (), {
@@ -401,6 +413,17 @@ PageReadings read_page() noexcept {
 
 std::optional<Seconds> page_age() noexcept {
     return g2t_page_age();
+}
+
+std::optional<DeviceReading> read_device() noexcept {
+    return DeviceReading{
+        .cores     = static_cast<u32>(g2t_device_value(0)),
+        .memory_gb = static_cast<f32>(g2t_device_value(1)),
+    };
+}
+
+void change_max_pixel_ratio(f32 ratio) noexcept {
+    g2t_change_max_pixel_ratio(ratio);
 }
 
 void watch_touches(bool pointer, TouchListener listener, void* user) noexcept {
@@ -511,6 +534,13 @@ std::optional<Seconds> page_age() noexcept {
 }
 
 void watch_touches(bool /*pointer*/, TouchListener /*listener*/, void* /*user*/) noexcept {
+}
+
+std::optional<DeviceReading> read_device() noexcept {
+    return std::nullopt;
+}
+
+void change_max_pixel_ratio(f32 /*ratio*/) noexcept {
 }
 
 std::optional<MemoryReading> read_memory() noexcept {

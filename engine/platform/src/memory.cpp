@@ -6,6 +6,8 @@
 #include <sys/resource.h>
 #endif
 
+#include <thread>
+
 namespace g2t::platform {
 
 MemoryReading read_memory() noexcept {
@@ -24,6 +26,13 @@ MemoryReading read_memory() noexcept {
     }
 #endif
     return {};
+}
+
+DeviceReading read_device() noexcept {
+    if (const std::optional<DeviceReading> browser = web::read_device()) {
+        return *browser;
+    }
+    return {.cores = std::thread::hardware_concurrency()};
 }
 
 } // namespace g2t::platform

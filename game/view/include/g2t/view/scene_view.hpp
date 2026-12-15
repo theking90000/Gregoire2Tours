@@ -249,6 +249,10 @@ public:
     // until then, the renderer's defaults.
     void set_ambiance(const world::Ambiance& ambiance) noexcept;
 
+    // A quality profile's part (C20 T3), between frames: the sun's shadows
+    // (a new map) and the particles' budget.
+    void set_quality(ShadowQuality shadows, u32 particles);
+
     // The sky at the top of the screen, for the web page around the canvas
     // (C16 T6): linear.
     [[nodiscard]] gfx::Color page_color() const noexcept {

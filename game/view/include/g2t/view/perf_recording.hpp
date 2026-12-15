@@ -73,6 +73,7 @@ struct PerfReport {
 // What the report says along with the frames: measured elsewhere.
 struct PerfContext {
     std::string_view       backend;             // gfx::Device::backend()
+    std::string_view       quality;             // the quality profile at the end (C20 T3)
     u64                    memory_used     = 0; // platform::MemoryReading, bytes
     u64                    memory_reserved = 0;
     u64                    memory_script   = 0;
@@ -125,7 +126,7 @@ private:
 // The report on screen (C20 T2): short lines (about 30 characters, a
 // phone's width in the debug font), formatted without allocating.
 //
-//     game 182s  WebGL2 / GLES3
+//     game 182s  WebGL2 / GLES3 high
 //     fps 59.8  >20ms 0.4% (43)
 //     p50 16.7 p95 17.2 p99 33.3
 //     worst 52.1 ms at 95.2 s

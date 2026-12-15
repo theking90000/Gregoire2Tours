@@ -97,6 +97,10 @@ Rect safe_rect() noexcept {
     return normalized_safe_rect(current.margins, current.framebuffer);
 }
 
+void change_max_pixel_ratio(f32 ratio) noexcept {
+    web::change_max_pixel_ratio(ratio);
+}
+
 Vec2 framebuffer_size() noexcept {
     return {sapp_widthf(), sapp_heightf()};
 }

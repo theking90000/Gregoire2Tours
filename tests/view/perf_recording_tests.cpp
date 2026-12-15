@@ -88,6 +88,7 @@ TEST_CASE("the report fits a phone's width and says what breaks the budget") {
     const view::PerfReport report = recording.finish();
     view::PerfContext      context{
         .backend         = "WebGL2 / GLES3",
+        .quality         = "medium",
         .memory_used     = 52u << 20u,
         .memory_reserved = 96u << 20u,
         .title           = 2.4,
@@ -98,7 +99,7 @@ TEST_CASE("the report fits a phone's width and says what breaks the budget") {
     for (const view::TextLine& line : lines.view()) {
         CHECK(line.view().size() <= 32);
     }
-    CHECK(lines.view()[0].view() == "game 2s  WebGL2 / GLES3");
+    CHECK(lines.view()[0].view() == "game 2s  WebGL2 / GLES3 medium");
     CHECK(lines.view()[1].view() == "fps 54.3  >20ms 10.0% (10)");
     CHECK(lines.view()[7].view() == "touch 54.3 fps >20ms 10.0%");
     CHECK(lines.view()[8].view() == "mem 52/96 MB");

@@ -81,6 +81,16 @@ Validées par l'utilisateur le 2026-12-15, telles que recommandées.
 9. **`just web` compile les deux versions** (WebGPU puis WebGL2) à chaque changement,
    sans option pour n'en garder qu'une.
 
+### Choix faits pendant T3 (à confirmer par l'utilisateur)
+
+10. **Pas de distance de vue dans les profils** (décision 2 l'y mettait) : elle est la
+    fin du brouillard de l'ambiance, donc une partie du décor ; la raccourcir
+    changerait le look. Les profils jouent sur le rapport de pixels, les ombres et les
+    particules. À reprendre si une mesure le demande.
+11. **La baisse s'applique tout de suite**, en pleine partie (le joueur peine déjà),
+    et n'est pas retenue d'un lancement à l'autre : chaque lancement repart du choix
+    pour l'appareil.
+
 ## Budget de performance
 
 Décision 1, chiffrée (T2) ; `view::PerfBudget` le porte, le rapport le vérifie :
@@ -161,6 +171,30 @@ a duré moins de 3 minutes (le chiffre ne vaut alors pas mesure du budget).
 - Dans l'app (`app/main.cpp`) : `record_perf` à la fin de chaque `frame()`,
   `report_perf` à la fin de la partie, `note_title` au premier titre dessiné,
   `count_fingers` pour `touching`.
+
+### Profils de qualité (T3)
+
+| Profil | Rapport de pixels (web) | Ombres | Particules par image |
+|---|---|---|---|
+| `high` (le jeu d'avant C20) | 2 | carte 2048 | 384 |
+| `medium` | 1,5 | carte 1024 | 192 |
+| `low` | 1,25 | tache sous l'avion (`blob`) | 96 |
+
+- **Choix au démarrage** (`view::choose_quality`, `platform::read_device`) : `high`,
+  sauf si l'appareil se dit petit (2 cœurs au plus, ou 2 Go au plus quand le navigateur
+  le dit : Chrome seul) → `medium`. `low` ne vient que d'une baisse ou de l'option.
+  Le journal dit `graphics: quality high (chosen for the device)` et les cœurs lus.
+- **Baisse** (`view::QualityWatch`) : sur des fenêtres de 10 s d'images de jeu
+  (phase de vol, hors pause, hors trou de plus d'1 s, **sans aucune image où un doigt
+  touche l'écran**), si plus de la moitié dépassent 20 ms (moins de 50 images/s en
+  médiane), un cran de moins, tout de suite : rapport de pixels
+  (`platform::change_max_pixel_ratio`, le canvas se redimensionne), carte d'ombre
+  refaite (`SceneView::set_quality` → `gfx::SceneRenderer::resize_shadows`), budget
+  de particules (`Particles::set_budget`). Jamais remontée pendant la session.
+  Journal : `graphics: frames slow for 10 s, quality lowered to medium`.
+- **Forcer** : `--quality=low|medium|high`, `?quality=` : le profil reste celui-là.
+  `--shadows=` / `?shadows=` l'emporte sur les ombres du profil.
+- Le rapport de `?perf` dit le profil en fin de partie (`game 182s  WebGPU high`).
 
 ### Toucher sur iPhone (T2b)
 
@@ -285,7 +319,7 @@ iPhone), un pour T6 (son), un neuf pour T7.
   pourquoi un doigt posé, même immobile, fait passer les images à 45 ms sur Safari iOS
   (WebGPU), et le corriger ou le contourner. *(critère : mesure de l'utilisateur à la
   pause, `touch` proche de 60 images/s)*
-- [ ] T3 — **Profils de qualité** automatiques, baisse d'un cran si l'appareil peine,
+- [x] T3 — **Profils de qualité** automatiques, baisse d'un cran si l'appareil peine,
   option pour forcer. Périmètre réduit le 2026-12-15 : l'iPhone de l'utilisateur a de
   la marge ; des profils simples, pour les appareils plus faibles, et une baisse que
   quelques secondes de toucher ne déclenchent pas. *(critère : tests du choix et de la baisse ; `just check web`)*

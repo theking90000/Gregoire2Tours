@@ -71,6 +71,11 @@ PageReadings read_page() noexcept;
 [[nodiscard]] std::optional<Seconds> page_age() noexcept;
 // platform::read_memory() in the browser (C20 T2): none natively.
 [[nodiscard]] std::optional<MemoryReading> read_memory() noexcept;
+// platform::read_device() in the browser (C20 T3): none natively.
+[[nodiscard]] std::optional<DeviceReading> read_device() noexcept;
+// platform::change_max_pixel_ratio() (C20 T3): the new cap, then a resize
+// of the canvas' framebuffer.
+void change_max_pixel_ratio(f32 ratio) noexcept;
 // platform::set_page_color() (C16 T6).
 void set_page_color(u32 srgb) noexcept;
 // platform::watch_browser_audio() (C17) and hold_browser_audio() (C30).

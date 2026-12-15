@@ -87,6 +87,12 @@ struct TakeoffFrame {
 
 } // namespace
 
+void SceneView::set_quality(ShadowQuality shadows, u32 particles) {
+    shadow_quality_ = shadows;
+    renderer_.resize_shadows(shadows.map_size);
+    particles_.set_budget(particles);
+}
+
 SceneView::SceneView(const gfx::Device& device, ShadowQuality shadows)
     : clip_depth_(device.clip_depth()), meshes_(kMaxMeshes), uploader_(meshes_), models_(uploader_),
       list_(kMaxInstances, kMaxMeshes), casters_(kMaxInstances, kMaxMeshes),

@@ -147,7 +147,7 @@ PerfLines format_report(const PerfReport& report, const PerfContext& context,
     const auto add     = [&out](const TextLine& line) { out.lines.at(out.count++) = line; };
     const f64  slow_ms = budget.slow_ms;
 
-    add(text_line("game {:.0f}s  {}", report.duration, context.backend));
+    add(text_line("game {:.0f}s  {} {}", report.duration, context.backend, context.quality));
     add(text_line("fps {:.1f}  >{:.0f}ms {:.1f}% ({})", report.all.fps, slow_ms,
                   report.all.slow_share * 100.0, report.all.slow));
     add(text_line("p50 {:.1f} p95 {:.1f} p99 {:.1f}", report.all.p50_ms, report.all.p95_ms,

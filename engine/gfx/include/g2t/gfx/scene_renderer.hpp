@@ -154,6 +154,10 @@ public:
     void draw(const FrameParams& frame, const DrawList& list, const MeshStore& meshes,
               std::span<const bool> emphasized = {}, std::span<const f32> glow = {}) noexcept;
 
+    // A new shadow map of `size` texels (0: none), between frames: the
+    // quality profile dropped (C20 T3). The old map is released.
+    void resize_shadows(u32 size);
+
     [[nodiscard]] u32                   shadow_size() const noexcept { return shadow_size_; }
     [[nodiscard]] const RenderCounters& counters() const noexcept { return counters_; }
     // The shadow pass's (zero without it).
@@ -162,6 +166,8 @@ public:
     }
 
 private:
+    void make_shadow_map(u32 size);
+
     ClipDepth      clip_depth_;
     bool           origin_top_left_;
     u32            max_instances_;

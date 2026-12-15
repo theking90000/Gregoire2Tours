@@ -136,6 +136,12 @@ const moves = params.get("moves");
 if (moves !== null && moves !== "") {
   gameArguments.push(`--moves=${moves}`);
 }
+// `?quality=low` (medium, high) forces the quality profile, which then
+// never drops (C20 T3); without it, chosen for the device.
+const quality = params.get("quality");
+if (quality !== null && quality !== "") {
+  gameArguments.push(`--quality=${quality}`);
+}
 // `?touchfix=passive` (or `pointer`): the game's own passive touch
 // listeners instead of sokol_app's blocking ones (C20 T2b, a trial: a
 // finger held on an iPhone slowed every frame).

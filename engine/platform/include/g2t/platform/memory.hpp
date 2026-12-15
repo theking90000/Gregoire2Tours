@@ -23,4 +23,13 @@ struct MemoryReading {
 // Reads it now; cheap enough for once a game, not for every frame.
 [[nodiscard]] MemoryReading read_memory() noexcept;
 
+// What the device says of itself, for the start-up quality (C20 T3); 0
+// when unknown.
+struct DeviceReading {
+    u32 cores     = 0;    // logical processors (navigator.hardwareConcurrency)
+    f32 memory_gb = 0.0f; // navigator.deviceMemory (Chrome only); 0 natively
+};
+
+[[nodiscard]] DeviceReading read_device() noexcept;
+
 } // namespace g2t::platform
