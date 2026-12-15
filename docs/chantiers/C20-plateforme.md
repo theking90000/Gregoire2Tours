@@ -89,7 +89,8 @@ iPhone), un pour T6 (son), un neuf pour T7.
 - ⏸ Pause : l'utilisateur mesure sur son téléphone, avec la commande donnée.
 - [ ] T3 — **Profils de qualité** automatiques, baisse d'un cran si l'appareil peine,
   option pour forcer. *(critère : tests du choix et de la baisse ; `just check web`)*
-- [ ] T4 — **Poids et chargement web** : poids du `.wasm` mesuré et allégé si utile,
+- [ ] T4 — **Poids et chargement web** : poids du `.wasm` mesuré et allégé si utile
+  (dont les ~38 Ko gzip du writer de yyjson ajouté par C30, précision 4 de sa fiche),
   téléchargement compté dans la barre. *(critère : chiffres avant / après)*
 - [ ] T5 — **Mode installé sur iPhone** : barre d'état, fond de page, enquête sur le gel
   au glissement. *(critère : à la pause)*
@@ -126,3 +127,5 @@ iPhone), un pour T6 (son), un neuf pour T7.
   partie stockage et sauvegarde est séparée dans **C30**, à la demande de
   l'utilisateur ; C20 garde la plateforme, l'optimisation et le son. Décisions 1 à 6
   à valider.
+- 2026-12-15 — C30 et C14 terminés : la dépendance au cycle de vie (C30) est livrée.
+  Ajouté à T4 : le coût du writer de yyjson (C30). Décisions 1 à 6 toujours à valider.
