@@ -208,6 +208,33 @@ TEST_CASE("end screen: the record's line under the score, the card taller, under
     }
 }
 
+TEST_CASE("end screen: a record far too long shrinks to stay on its line (C14)") {
+    // The largest record the profile keeps (progress::record: an i64).
+    const view::OverFrame huge{.score = 120.0, .previous_best = 9'223'372'036'854'775'807};
+    for (const ui::Screen& screen : testing::screens) {
+        const auto over = shown(screen, 3.0f, GameScreen::Over, GameScreen::Flying, huge);
+        CHECK(over->record_text() == "Record : 9223372036854775807");
+        const view::OverLayout& layout = over->layout();
+        // The record's text and trophy stay on its line (the glyphs' quads
+        // hold their outline and the font's spread: a few points' slack).
+        const f32 slack = 6.0f * layout.scale;
+        usize     drawn = 0;
+        for (const ui::Quad& quad : over->batch().quads()) {
+            const f32  y            = quad.rect.center().y;
+            const f32  x            = quad.rect.center().x;
+            const bool text_or_icon = quad.kind == static_cast<f32>(ui::QuadKind::Glyph) ||
+                                      quad.kind == static_cast<f32>(ui::QuadKind::Icon);
+            if (text_or_icon && y > layout.record.min.y && y < layout.record.max.y &&
+                x > layout.card.min.x && x < layout.card.max.x) {
+                CHECK(quad.rect.min.x >= layout.record.min.x - slack);
+                CHECK(quad.rect.max.x <= layout.record.max.x + slack);
+                ++drawn;
+            }
+        }
+        CHECK(drawn > 20);
+    }
+}
+
 TEST_CASE("end screen: the ribbon strikes as the score lands; the previous record is there at "
           "once") {
     const f32 pop = view::kMenuStyle.over.record.badge.pop.duration;

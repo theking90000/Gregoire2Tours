@@ -252,3 +252,53 @@ TEST_CASE("going to the background and back counts nothing: the game flies on") 
     play(game, progress, 1);
     CHECK(progress.standing().games == 1); // the crash, once
 }
+
+TEST_CASE("settings from a newer game: a switch flipped holds for the run, never written") {
+    const std::unique_ptr<platform::Storage> storage = platform::make_memory_storage();
+    const std::string                        newer =
+        R"({"document": "settings", "version": 99, "device": "0123456789abcdef",
+        "revision": 3, "saved_at": "2026-12-14T18:03:27Z", "values": {"music": false}})";
+    REQUIRE(storage->write(save::Saves::kSettings, std::as_bytes(std::span(newer))));
+    save::Saves saves(*storage, 42, fixed_clock);
+    saves.load();
+    REQUIRE(saves.settings_read_only());
+    GameProgress progress(saves);
+    CHECK(progress.switches() == view::SoundSwitches{.music = false, .effects = true});
+
+    // Flipped: kept in memory; the frames after it write nothing more.
+    progress.keep_switches({.music = true, .effects = true});
+    saves.update(10.0);
+    CHECK_FALSE(saves.pending());
+    const usize allocations = testing::allocation_count();
+    for (int frame = 0; frame < 60; ++frame) {
+        progress.keep_switches({.music = true, .effects = true});
+    }
+    CHECK(testing::allocation_count() == allocations);
+    CHECK_FALSE(saves.pending());
+    CHECK(progress.switches() == view::SoundSwitches{.music = true, .effects = true});
+    saves.flush();
+    CHECK(stored(*storage, save::Saves::kSettings) == newer);
+}
+
+TEST_CASE("a damaged profile: set aside, the next game is a first game, written anew") {
+    const std::unique_ptr<platform::Storage> storage = platform::make_memory_storage();
+    const std::string                        damaged = R"({"document": "profile", "vers)";
+    REQUIRE(storage->write(save::Saves::kProfile, std::as_bytes(std::span(damaged))));
+    save::Saves saves(*storage, 42, fixed_clock);
+    saves.load();
+    CHECK_FALSE(saves.profile_read_only());
+    GameProgress progress(saves);
+    CHECK(progress.standing().games == 0);
+
+    rules::Game game(3, kSteady, sim::Environment{}, sim::CollisionSettings{}, without_takeoff());
+    command(game, sim::Command::Action);
+    play(game, progress, 300);
+    game.crash_now();
+    play(game, progress, 1);
+    const progress::Outcome outcome = progress.last().value_or(progress::Outcome{});
+    CHECK(outcome.first_game);
+    CHECK(outcome.new_best);
+    saves.flush();
+    CHECK(stored(*storage, "profile.damaged.json") == damaged);
+    CHECK(stored(*storage, save::Saves::kProfile).find("\"games\"") != std::string::npos);
+}
