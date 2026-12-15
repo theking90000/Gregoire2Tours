@@ -1,5 +1,6 @@
 #pragma once
 
+#include <g2t/platform/audio_worklet.hpp>
 #include <g2t/platform/display.hpp>
 #include <g2t/platform/memory.hpp>
 #include <g2t/platform/page.hpp>
@@ -75,6 +76,13 @@ void watch_browser_audio() noexcept;
 void hold_browser_audio(bool held) noexcept;
 // platform::browser_audio_latency() (C20 T6).
 [[nodiscard]] std::optional<Seconds> browser_audio_latency() noexcept;
+// platform::start_audio_worklet() and its posts (C20 T6, a trial).
+[[nodiscard]] bool start_audio_worklet() noexcept;
+void post_audio_worklet_orders(std::span<const std::byte> orders, u32 count, f64 age_ms) noexcept;
+void post_audio_worklet_clip(u16 sound, u32 channels, u32 frames,
+                             std::span<const i16> samples) noexcept;
+[[nodiscard]] usize            take_audio_worklet_ended(std::span<u32> words) noexcept;
+[[nodiscard]] AudioWorkletWait take_audio_worklet_wait() noexcept;
 
 // localStorage (platform::open_storage, C30). Keys are UTF-8; each byte of
 // a value is one character of the stored string.

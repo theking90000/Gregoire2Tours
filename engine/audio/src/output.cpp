@@ -2,12 +2,15 @@
 #include <g2t/audio/output.hpp>
 #include <g2t/core/assert.hpp>
 #include <g2t/core/log.hpp>
+#include <g2t/platform/audio_worklet.hpp>
 #include <g2t/platform/page.hpp>
 
 #include <sokol_audio.h>
 #include <sokol_log.h>
 
 #include <algorithm>
+#include <array>
+#include <chrono>
 #include <span>
 #include <utility>
 
@@ -26,6 +29,46 @@ constexpr u32 kPacketFrames = 128;
 // sokol_audio is one device for the whole program, global itself: this only
 // guards against opening it twice.
 bool g_device_open = false; // NOLINT(cppcoreguidelines-avoid-non-const-global-variables)
+
+// The LiveMixer's remote, the browser's AudioWorklet (C20 T6): its orders
+// and clips posted as bytes, its voices' ends and wait read back.
+constexpr RemoteMixer kWorklet{
+    .send =
+        [](void* /*user*/, std::span<const Order> orders) noexcept {
+            // The batch's stamp (last): the time of its first order, on the
+            // same steady clock as LiveMixer's.
+            f64 age_ms = 0.0;
+            if (!orders.empty() && orders.back().kind == Order::Kind::Stamp) {
+                const f64 now =
+                    std::chrono::duration<f64>(std::chrono::steady_clock::now().time_since_epoch())
+                        .count();
+                age_ms = std::max(0.0, 1000.0 * (now - orders.back().time));
+            }
+            platform::post_audio_worklet_orders(std::as_bytes(orders),
+                                                static_cast<u32>(orders.size()), age_ms);
+            return true; // the page keeps it until the worklet is up
+        },
+    .clip =
+        [](void* /*user*/, SoundId sound, const Clip& clip) noexcept {
+            platform::post_audio_worklet_clip(sound.index, clip.channels, clip.frames,
+                                              clip.samples);
+        },
+    .ended =
+        [](void* /*user*/, std::span<VoiceId> out) noexcept {
+            std::array<u32, kVoiceHandles> words{};
+            const usize                    count = platform::take_audio_worklet_ended(
+                std::span(words).first(std::min(out.size(), words.size())));
+            for (usize i = 0; i < count; ++i) {
+                out[i] = {static_cast<u16>(words[i] & 0xFFFFu), static_cast<u16>(words[i] >> 16u)};
+            }
+            return count;
+        },
+    .wait =
+        [](void* /*user*/) noexcept {
+            const platform::AudioWorkletWait wait = platform::take_audio_worklet_wait();
+            return OrderWait{.last = wait.last_ms, .worst = wait.worst_ms, .count = wait.count};
+        },
+};
 
 } // namespace
 
@@ -65,9 +108,20 @@ bool Output::open(const OutputConfig& config) {
     buffer_frames_ = static_cast<u32>(std::max(saudio_buffer_frames(), 1));
     platform::watch_browser_audio();
     platform::hold_browser_audio(is_held());
-    log::info("sound: {} Hz, the mixer on the device's {}, blocks of {} frames ({:.1f} ms)", rate_,
-              platform::in_browser() ? "audio callback" : "thread", buffer_frames_,
-              1000.0 * buffer_frames_ / rate_);
+    if (config.worklet && platform::in_browser()) {
+        worklet_ = platform::start_audio_worklet();
+        if (!worklet_) {
+            log::warning("sound: no AudioWorklet here, the mixer stays in the page's callback");
+        }
+    }
+    const char* where = "device's thread";
+    if (worklet_) {
+        where = "browser's audio thread (AudioWorklet, a trial)";
+    } else if (platform::in_browser()) {
+        where = "page's audio callback";
+    }
+    log::info("sound: {} Hz, the mixer on the {}, blocks of {} frames ({:.1f} ms)", rate_, where,
+              worklet_ ? kWorkletFrames : buffer_frames_, 1000.0 * block_time());
     if (rate_ != kSampleRate) {
         log::info("sound: resampled from {} Hz", kSampleRate);
     }
@@ -83,6 +137,7 @@ void Output::close() noexcept {
     saudio_shutdown();
     mixer_.store(nullptr, std::memory_order_relaxed);
     open_         = false;
+    worklet_      = false;
     g_device_open = false;
     rate_         = kSampleRate;
 }
@@ -90,12 +145,18 @@ void Output::close() noexcept {
 void Output::connect(LiveMixer& mixer) noexcept {
     G2T_ASSERT(mixer_.load(std::memory_order_relaxed) == nullptr, "one mixer per output");
     G2T_ASSERT(!open_ || mixer.output_rate() == rate_, "a mixer at the output's rate");
+    if (worklet_) {
+        mixer.use_remote(kWorklet); // mixed over there from now on
+    }
     // Release: the mixer, built on this thread, is whole when the device's
     // thread sees it.
     mixer_.store(&mixer, std::memory_order_release);
 }
 
 const char* Output::mode() const noexcept {
+    if (worklet_) {
+        return "worklet";
+    }
     return platform::in_browser() ? "page" : "thread";
 }
 
@@ -119,7 +180,9 @@ void Output::stream(float* buffer, int frames, int channels, void* self) noexcep
     const std::span<f32> out(buffer, static_cast<usize>(frames) * static_cast<usize>(channels));
     output.blocks_.fetch_add(1, std::memory_order_relaxed);
     LiveMixer* mixer = output.mixer_.load(std::memory_order_acquire);
-    if (mixer == nullptr || std::cmp_not_equal(channels, kChannels)) {
+    // Mixed in the worklet: this callback, if the browser still calls it,
+    // only plays silence.
+    if (mixer == nullptr || mixer->is_remote() || std::cmp_not_equal(channels, kChannels)) {
         std::ranges::fill(out, 0.0f);
         return;
     }

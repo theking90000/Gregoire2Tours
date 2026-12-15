@@ -1,5 +1,7 @@
 #include "web/bridge.hpp"
 
+#include <array>
+
 #ifdef __EMSCRIPTEN__
 #include <emscripten/em_js.h>
 #include <emscripten/heap.h>
@@ -192,6 +194,100 @@ EM_JS(double, g2t_browser_audio_latency, (), {
     const base = typeof context.baseLatency === "number" ? context.baseLatency : 0;
     const output = typeof context.outputLatency === "number" ? context.outputLatency : 0;
     return base + output;
+});
+// The mixer in an AudioWorklet (C20 T6, decision 5: a trial behind
+// ?audio=worklet). The shell gives the processor's and the module's URLs
+// (Module.g2tAudioWorklet, web/src/main.ts); the worklet runs on sokol_audio's
+// context, so the lifecycle's suspend and the gesture's resume (above) hold
+// for it too. Messages wait in the page until the worklet is up; then
+// sokol_audio's ScriptProcessorNode is disconnected (no more callbacks on
+// the page's thread).
+EM_JS(int, g2t_start_audio_worklet, (), {
+    const urls = Module["g2tAudioWorklet"];
+    const context = Module._saudio_context;
+    if (!urls || !context || !context.audioWorklet || typeof AudioWorkletNode === "undefined") {
+        return 0;
+    }
+    const link = {node: null, queue: [], ended: [], last: 0, worst: 0, count: 0};
+    Module["g2tWorklet"] = link;
+    (async () => {
+        try {
+            const [bytes] = await Promise.all([
+                fetch(urls.wasm).then((response) => {
+                    if (!response.ok) throw new Error(urls.wasm + ": " + response.status);
+                    return response.arrayBuffer();
+                }),
+                context.audioWorklet.addModule(urls.processor),
+            ]);
+            const node = new AudioWorkletNode(context, "g2t-mixer", {
+                numberOfInputs: 0,
+                numberOfOutputs: 1,
+                outputChannelCount: [2],
+                processorOptions: {wasm: bytes},
+            });
+            node.port.onmessage = (event) => {
+                const message = event.data;
+                if (message.type === "ended") {
+                    for (const word of message.words) link.ended.push(word);
+                } else if (message.type === "wait") {
+                    link.last = message.last;
+                    link.worst = Math.max(link.worst, message.worst);
+                    link.count = message.count;
+                } else if (message.type === "error") {
+                    console.error("g2t: sound worklet: " + message.message);
+                }
+            };
+            if (Module._saudio_node) {
+                Module._saudio_node.onaudioprocess = null;
+                Module._saudio_node.disconnect();
+            }
+            node.connect(context.destination);
+            for (const [message, transfer] of link.queue) node.port.postMessage(message, transfer);
+            link.queue = null;
+            link.node = node;
+            console.log("g2t: sound mixed in an AudioWorklet (base latency " +
+                        Math.round((context.baseLatency || 0) * 1000) + " ms)");
+        } catch (error) {
+            console.error("g2t: the sound's AudioWorklet failed, the game is silent:", error);
+        }
+    })();
+    return 1;
+});
+EM_JS(void, g2t_post_audio_worklet, (int kind, const void* data, int bytes, int a, int b, int c, double age_ms), {
+    const link = Module["g2tWorklet"];
+    if (!link) return;
+    let message;
+    let buffer;
+    if (kind === 0) {
+        const copy = HEAPU8.slice(data, data + bytes);
+        buffer = copy.buffer;
+        message = {type: "orders", count: a, bytes: copy, stamp: Date.now() - age_ms};
+    } else {
+        const copy = HEAP16.slice(data >> 1, (data >> 1) + (bytes >> 1));
+        buffer = copy.buffer;
+        message = {type: "clip", sound: a, channels: b, frames: c, samples: copy};
+    }
+    if (link.node) {
+        link.node.port.postMessage(message, [buffer]);
+    } else if (link.queue) {
+        link.queue.push([message, [buffer]]);
+    }
+});
+EM_JS(int, g2t_take_audio_worklet_ended, (unsigned* words, int most), {
+    const link = Module["g2tWorklet"];
+    if (!link) return 0;
+    const count = Math.min(most, link.ended.length);
+    for (let i = 0; i < count; ++i) HEAPU32[(words >> 2) + i] = link.ended[i];
+    link.ended.splice(0, count);
+    return count;
+});
+EM_JS(void, g2t_take_audio_worklet_wait, (double* out), {
+    const link = Module["g2tWorklet"];
+    if (!link) return;
+    HEAPF64[out >> 3] = link.last;
+    HEAPF64[(out >> 3) + 1] = link.worst;
+    HEAPF64[(out >> 3) + 2] = link.count;
+    link.worst = 0;
 });
 // The page's life (C30): the tab shown or hidden (visibilitychange), the
 // page being left (pagehide: the last event a page surely gets, on iOS
@@ -428,6 +524,36 @@ std::optional<Seconds> browser_audio_latency() noexcept {
     return latency >= 0.0 ? std::optional<Seconds>{latency} : std::nullopt;
 }
 
+bool start_audio_worklet() noexcept {
+    return g2t_start_audio_worklet() != 0;
+}
+
+void post_audio_worklet_orders(std::span<const std::byte> orders, u32 count, f64 age_ms) noexcept {
+    g2t_post_audio_worklet(0, orders.data(), static_cast<int>(orders.size()),
+                           static_cast<int>(count), 0, 0, age_ms);
+}
+
+void post_audio_worklet_clip(u16 sound, u32 channels, u32 frames,
+                             std::span<const i16> samples) noexcept {
+    g2t_post_audio_worklet(1, samples.data(), static_cast<int>(samples.size_bytes()), sound,
+                           static_cast<int>(channels), static_cast<int>(frames), 0.0);
+}
+
+usize take_audio_worklet_ended(std::span<u32> words) noexcept {
+    return static_cast<usize>(
+        g2t_take_audio_worklet_ended(words.data(), static_cast<int>(words.size())));
+}
+
+AudioWorkletWait take_audio_worklet_wait() noexcept {
+    std::array<f64, 3> values{};
+    g2t_take_audio_worklet_wait(values.data());
+    return {
+        .last_ms  = static_cast<f32>(values[0]),
+        .worst_ms = static_cast<f32>(values[1]),
+        .count    = static_cast<u64>(values[2]),
+    };
+}
+
 void log_viewport() noexcept {
     g2t_log_viewport(g2t_canvas_hidden(0), g2t_canvas_hidden(1), g2t_canvas_hidden(2),
                      g2t_canvas_hidden(3));
@@ -523,6 +649,26 @@ void hold_browser_audio(bool /*held*/) noexcept {
 
 std::optional<Seconds> browser_audio_latency() noexcept {
     return std::nullopt;
+}
+
+bool start_audio_worklet() noexcept {
+    return false;
+}
+
+void post_audio_worklet_orders(std::span<const std::byte> /*orders*/, u32 /*count*/,
+                               f64 /*age_ms*/) noexcept {
+}
+
+void post_audio_worklet_clip(u16 /*sound*/, u32 /*channels*/, u32 /*frames*/,
+                             std::span<const i16> /*samples*/) noexcept {
+}
+
+usize take_audio_worklet_ended(std::span<u32> /*words*/) noexcept {
+    return 0;
+}
+
+AudioWorkletWait take_audio_worklet_wait() noexcept {
+    return {};
 }
 
 void loading_progress(f32 /*fraction*/) noexcept {

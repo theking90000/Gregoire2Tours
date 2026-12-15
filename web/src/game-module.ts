@@ -12,6 +12,9 @@ export interface GameOptions {
     imports: WebAssembly.Imports,
     ready: (instance: WebAssembly.Instance, module: WebAssembly.Module) => void,
   ) => object;
+  // `?audio=worklet` (C20 T6): where the game finds the AudioWorklet's
+  // processor and its mixer module (engine/platform/src/web/bridge.cpp).
+  g2tAudioWorklet?: { processor: string; wasm: string };
 }
 
 export type CreateGame = (options: GameOptions) => Promise<unknown>;

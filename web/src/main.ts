@@ -1,7 +1,7 @@
 // Web shell entry: picks the WebGPU or WebGL2 build of the game and starts it.
 // No game logic lives here: everything past loading happens in the Wasm module.
 
-import type { CreateGame } from "./game-module";
+import type { CreateGame, GameOptions } from "./game-module";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#canvas")!;
 const loader = document.querySelector<HTMLElement>("#loader")!;
@@ -96,6 +96,22 @@ if (music !== null && music !== "") {
 const audioBuffer = params.get("audio_buffer");
 if (audioBuffer !== null && audioBuffer !== "") {
   gameArguments.push(`--audio-buffer=${audioBuffer}`);
+}
+// `?audio=worklet` (C20 T6, a trial): the mixer on the browser's audio
+// thread, in an AudioWorklet, instead of the page's ScriptProcessorNode.
+// The game loads the processor and its module from these URLs.
+const audioWorklet = params.get("audio") === "worklet";
+if (audioWorklet) {
+  gameArguments.push("--audio=worklet");
+}
+async function audioWorkletUrls(): Promise<GameOptions["g2tAudioWorklet"]> {
+  if (!audioWorklet) return undefined;
+  const [processor, wasm] = await Promise.all([
+    // A file of its own (not inlined as a data: URL, which addModule may refuse).
+    import("./audio-worklet.js?url&no-inline"),
+    import("./generated/g2t-audio.wasm?url"),
+  ]);
+  return { processor: processor.default, wasm: wasm.default };
 }
 // A debug tool is on with `?name` or `?name=1`, off with `?name=0`.
 function flag(name: string): boolean {
@@ -249,9 +265,10 @@ window.addEventListener("g2t:error", (event) => {
 });
 
 async function start(): Promise<void> {
-  const { createGame, wasmUrl } = await loadGame();
+  const [{ createGame, wasmUrl }, worklet] = await Promise.all([loadGame(), audioWorkletUrls()]);
   await createGame({
     canvas,
+    g2tAudioWorklet: worklet,
     instantiateWasm: (imports, ready) => {
       instantiateWasm(wasmUrl, imports)
         .then((source) => ready(source.instance, source.module))

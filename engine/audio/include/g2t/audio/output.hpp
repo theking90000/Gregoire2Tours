@@ -19,6 +19,11 @@ struct OutputConfig {
     // and 1024 in the browser (23 ms: a ScriptProcessorNode, called on the
     // page's thread between frames, keeps two too).
     u32 buffer_frames = 0;
+    // In the browser, the mixer in an AudioWorklet (C20 T6, decision 5: a
+    // trial, `?audio=worklet`): a copy of it on the browser's audio thread,
+    // in blocks of 128 frames, fed by messages. Falls back to the page's
+    // callback where there is no AudioWorklet. Ignored natively.
+    bool worklet = false;
 };
 
 // The sound card, through sokol_audio in callback mode (C20 T6, decision
@@ -71,19 +76,23 @@ public:
     // A block's duration: an order mixed into it is heard at most one more
     // block later (the device plays the previous one meanwhile).
     [[nodiscard]] Seconds block_time() const noexcept {
-        return static_cast<Seconds>(buffer_frames_) / rate_;
+        return static_cast<Seconds>(worklet_ ? kWorkletFrames : buffer_frames_) / rate_;
     }
     // Where the mixer runs, for the ?perf line: "thread" (the device's own,
     // natively), "page" (the browser's ScriptProcessorNode, on the page's
-    // thread).
+    // thread), "worklet" (the browser's audio thread).
     [[nodiscard]] const char* mode() const noexcept;
     // Blocks the device has asked for since it opened.
     [[nodiscard]] u64 blocks() const noexcept { return blocks_.load(std::memory_order_relaxed); }
+
+    // The worklet's quantum (the Web Audio API's render quantum).
+    static constexpr u32 kWorkletFrames = 128;
 
 private:
     static void stream(float* buffer, int frames, int channels, void* self) noexcept;
 
     bool                    open_          = false;
+    bool                    worklet_       = false;
     u32                     rate_          = kSampleRate;
     u32                     buffer_frames_ = 0;
     std::atomic<bool>       held_{false};

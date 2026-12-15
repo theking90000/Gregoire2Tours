@@ -45,17 +45,6 @@ bool racing(const SoundScene& scene) noexcept {
 
 } // namespace
 
-void music_law(std::span<const f32, audio::kMusicControls> controls,
-               std::span<f32, audio::kMusicTracks>         gains) noexcept {
-    const f32 x    = saturate(controls[kRaceControl]);
-    const f32 j    = saturate(controls[kChaseControl]);
-    const f32 race = std::sin(kPi * x * 0.5f);
-    std::ranges::fill(gains, 0.0f);
-    gains[kMenuTrack]  = std::cos(kPi * x * 0.5f);
-    gains[kRaceTrack]  = race * (1.0f - (0.28f * j));
-    gains[kChaseTrack] = race * j;
-}
-
 f32 coin_pitch(std::span<const i32> steps, u16 rank) noexcept {
     if (steps.empty()) {
         return 1.0f;

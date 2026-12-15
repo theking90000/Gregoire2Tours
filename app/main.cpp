@@ -104,6 +104,9 @@ struct Options {
     // The audio device's buffer in frames (C17 decision 18), to try another
     // latency: `--audio-buffer=2048`; 0 for the default.
     u32 audio_buffer = 0;
+    // --audio=worklet (C20 T6, a trial): in the browser, the mixer in an
+    // AudioWorklet rather than in the page's callback.
+    bool audio_worklet = false;
     // The first game's world (C07, decision 11): the same seed, the same
     // world. Without it, a random one, logged to play it again.
     std::optional<u64> seed;
@@ -491,8 +494,8 @@ bool parse_ambiance_option(std::string_view argument, Options& options) noexcept
     return true;
 }
 
-// --engine=, --music= and --audio-buffer= (C17). False when `argument` is
-// none of them.
+// --engine=, --music=, --audio-buffer= (C17) and --audio= (C20 T6). False
+// when `argument` is none of them.
 bool parse_sound_option(std::string_view argument, Options& options) noexcept {
     constexpr std::string_view kEngine = "--engine=";
     constexpr std::string_view kBuffer = "--audio-buffer=";
@@ -511,6 +514,14 @@ bool parse_sound_option(std::string_view argument, Options& options) noexcept {
             options.engine = *level;
         } else {
             log::warning("options: ignored {} (the engine's level, 0 to 2; 0: none)", argument);
+        }
+        return true;
+    }
+    if (argument == "--audio=worklet" || argument == "--audio=page") {
+        options.audio_worklet = argument == "--audio=worklet";
+        if (options.audio_worklet && !platform::in_browser()) {
+            log::info("options: --audio=worklet is for the browser; natively the mixer has its "
+                      "own thread already");
         }
         return true;
     }
@@ -1798,7 +1809,10 @@ private:
     void start_audio() {
         if (options_.mute) {
             log::info("sound: off (--mute)");
-        } else if (audio_output_.open({.buffer_frames = options_.audio_buffer})) {
+        } else if (audio_output_.open({
+                       .buffer_frames = options_.audio_buffer,
+                       .worklet       = options_.audio_worklet,
+                   })) {
             audio::LiveMixer& mixer =
                 mixer_.emplace(audio::MixerConfig{.output_rate = audio_output_.sample_rate()});
             audio_output_.connect(mixer);
