@@ -64,7 +64,7 @@ const forceWebGL2 = params.has("webgl2");
 // latency, C17 decision 18); `?save=memory` keeps the save in memory only,
 // nothing written in the browser's storage, `?save_dump` logs the save as
 // it is at start-up (C30). The options that change the game (start_km,
-// start_time, segment, bonus, invincible, bump_at, crash_at, debug) keep
+// start_time, segment, bonus, invincible, bump_at, crash_at, moves, debug) keep
 // the save in memory: their games never count (C14 T5).
 const gameArguments: string[] = [];
 const startKm = params.get("start_km");
@@ -128,6 +128,13 @@ if (bumpAt !== null && bumpAt !== "") {
 const crashAt = params.get("crash_at");
 if (crashAt !== null && crashAt !== "") {
   gameArguments.push(`--crash-at=${crashAt}`);
+}
+// `?moves=updown` (or `?moves=updown@0.5`): up and down without end, with
+// no finger on the screen, to measure the moves apart from the swipes (C20
+// T2); `?moves=left@2,up@3.5` those moves at those seconds of flight (C18).
+const moves = params.get("moves");
+if (moves !== null && moves !== "") {
+  gameArguments.push(`--moves=${moves}`);
 }
 const bonus = params.get("bonus");
 if (bonus !== null && bonus !== "") {

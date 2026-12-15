@@ -12,6 +12,10 @@ PageReadings read_page() noexcept {
     return web::read_page();
 }
 
+std::optional<Seconds> page_age() noexcept {
+    return web::page_age();
+}
+
 void set_page_color(u32 srgb) noexcept {
     web::set_page_color(srgb);
 }

@@ -726,7 +726,8 @@ portuaire, campagne, canyon.
 - **Baisse vers 54 images/s en enchaînant haut/bas sur téléphone** (mesurée par
   l'utilisateur à la fin de C18, 2026-12-13, WebGL2 en `http://` sur le réseau local) :
   `scr0 vv0 foc0`, la page ne bouge pas ; cause inconnue (jeu ou navigateur). Légère,
-  pas bloquante. → **C20**.
+  pas bloquante. → **C20**. Hypothèses et mesures à faire : fiche C20, « Enquête sur
+  les 54 images/s » (T2, 2026-12-15 : rapport de partie `?perf=1`, `?moves=updown`).
 
 - **`just web` ne construit que WebGPU** (constaté le 2026-12-13, mesure sur téléphone
   de C18) : un téléphone sur le réseau local est en `http://`, donc sans WebGPU, et la
@@ -826,7 +827,9 @@ portuaire, campagne, canyon.
   puis en swipant, idéalement sans inspecteur (affichage à l'écran, C19). Le jeu
   tournait en WebGL2 parce que la page était servie en `http://` sur le réseau local :
   WebGPU exige un contexte sécurisé (HTTPS ou `localhost`). Pour mesurer WebGPU sur
-  téléphone, servir en HTTPS (C20).
+  téléphone, servir en HTTPS (C20). Depuis C20 T1-T2 (2026-12-15) : `just web-https`
+  pour WebGPU, rapport de partie `?perf=1` sans inspecteur (pires images datées,
+  images avec doigt sur l'écran à part).
 
 - **Courbure du monde** (idée de l'utilisateur pendant la planification de C07,
   2026-12-07, « pas de suite ») : le monde lointain s'incurve vers le bas, façon

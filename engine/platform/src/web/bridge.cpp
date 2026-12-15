@@ -2,6 +2,8 @@
 
 #ifdef __EMSCRIPTEN__
 #include <emscripten/em_js.h>
+#include <emscripten/heap.h>
+#include <malloc.h>
 #endif
 
 #ifdef __EMSCRIPTEN__
@@ -292,6 +294,19 @@ EM_JS(double, g2t_page_value, (int which), {
     default: return 0;
     }
 });
+
+// Since the browser started loading the page (navigation start): the HTML,
+// the scripts and the .wasm included (C20 T2).
+EM_JS(double, g2t_page_age, (), {
+    return performance.now() / 1000;
+});
+
+// The page's JavaScript heap, in bytes; -1 where the browser does not tell
+// (performance.memory is Chrome's only).
+EM_JS(double, g2t_script_heap, (), {
+    const memory = performance.memory;
+    return memory ? memory.usedJSHeapSize : -1;
+});
 // clang-format on
 // NOLINTEND
 
@@ -346,6 +361,20 @@ PageReadings read_page() noexcept {
         .viewport_changes     = static_cast<u32>(g2t_page_value(3)),
         .scroll_y             = static_cast<f32>(g2t_page_value(4)),
         .standalone           = g2t_page_value(5) != 0.0,
+    };
+}
+
+std::optional<Seconds> page_age() noexcept {
+    return g2t_page_age();
+}
+
+std::optional<MemoryReading> read_memory() noexcept {
+    const struct mallinfo info   = mallinfo();
+    const double          script = g2t_script_heap();
+    return MemoryReading{
+        .used     = static_cast<u64>(info.uordblks),
+        .reserved = static_cast<u64>(emscripten_get_heap_size()),
+        .script   = script > 0.0 ? static_cast<u64>(script) : 0,
     };
 }
 
@@ -428,6 +457,14 @@ void watch_page() noexcept {
 
 PageReadings read_page() noexcept {
     return {};
+}
+
+std::optional<Seconds> page_age() noexcept {
+    return std::nullopt;
+}
+
+std::optional<MemoryReading> read_memory() noexcept {
+    return std::nullopt;
 }
 
 void set_page_color(u32 /*srgb*/) noexcept {

@@ -2,6 +2,8 @@
 
 #include <g2t/core/types.hpp>
 
+#include <optional>
+
 namespace g2t::platform {
 
 // What the browser page does around the game (C19 T3, the swipe lag on
@@ -24,6 +26,11 @@ void watch_page() noexcept;
 
 // The readings so far; resets touch_delay_worst_ms.
 [[nodiscard]] PageReadings read_page() noexcept;
+
+// Seconds since the browser started loading the page (`performance.now()`:
+// the HTML, the scripts and the .wasm included), for the loading time of
+// the performance report (C20 T2). None natively.
+[[nodiscard]] std::optional<Seconds> page_age() noexcept;
 
 // The page's background and the browser's bar colour (`theme-color`), as
 // an sRGB code 0xRRGGBB (C16 T6: the sky of the game's ambiance, so that

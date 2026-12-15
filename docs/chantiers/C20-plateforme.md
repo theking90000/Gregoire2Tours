@@ -72,6 +72,20 @@ Validées par l'utilisateur le 2026-12-15, telles que recommandées.
    se tait en mode silencieux, comme la plupart des jeux), sauf si tu préfères
    l'inverse.
 
+## Budget de performance
+
+Décision 1, chiffrée (T2) ; `view::PerfBudget` le porte, le rapport le vérifie :
+
+| Mesure | Budget | Ligne du rapport |
+|---|---|---|
+| Images par seconde, moyenne d'une partie | **60** (au moins 59 : la gigue de l'horloge d'un écran à 60 Hz) | `fps` |
+| Images de plus de 20 ms | **au plus 1 %** sur une partie de **3 minutes** | `fps … >20ms x% (n)` |
+| Chargement jusqu'à l'écran titre | **moins de 3 s** sur une connexion correcte (depuis le début du chargement de la page, `.wasm` compris) | `title` |
+
+Sur ton iPhone, et sur un Android moyen si tu en as un. La dernière ligne du rapport
+dit `budget ok` ou ce qui dépasse (`over: fps slow title`), et `(short)` si la partie
+a duré moins de 3 minutes (le chiffre ne vaut alors pas mesure du budget).
+
 ## Interfaces
 
 ### Outils web (T1)
@@ -89,6 +103,106 @@ Validées par l'utilisateur le 2026-12-15, telles que recommandées.
   `g2t: WebGL2 build (not a secure context: no WebGPU)`).
 - Mode d'emploi sur téléphone : AGENT.md §8, « Ouvrir le jeu sur téléphone ».
 
+### Mesure de performance (T2)
+
+- **Option** : `--perf` / `?perf=1` (C19) enregistre désormais chaque partie, du
+  décollage à la fin du crash (ou à l'abandon), et affiche son **rapport en bas à
+  gauche** de la zone sûre (écran de fin, titre) jusqu'à la partie suivante ; pendant
+  la partie, une ligne `rec 42 s` sous le compteur. Le tap à trois doigts cache le tout.
+  Le rapport s'écrit aussi au journal (natif : terminal ; web : console), lignes
+  `perf:`, avec les 5 pires images (instant, durée, travail du jeu, en manœuvre ou non).
+  Le temps jusqu'au titre s'écrit toujours au journal (`app: title screen after 2.41 s`).
+- **Lecture du rapport** (11 lignes, ~30 caractères, lisibles sur un téléphone) :
+
+  ```
+  game 182s  WebGL2 / GLES3     durée enregistrée, API graphique
+  fps 59.8  >20ms 0.4% (43)     moyenne ; part et nombre d'images > 20 ms
+  p50 16.7 p95 17.2 p99 33.3    centiles de la durée des images (ms)
+  worst 52.1 ms at 95.2 s       pire image, et quand (depuis le décollage)
+  cpu p50 3.1 p95 5.0 max 14.2  travail du jeu par image (CPU, sans le GPU)
+  moves 58.1 fps >20ms 1.2%     images avec l'avion en manœuvre
+  still 60.0 fps >20ms 0.1%     images sans manœuvre
+  touch 57.2 fps >20ms 2.0%     images avec un doigt sur l'écran
+  mem 52/96 MB  js 31 MB        tas du wasm utilisé / réservé ; tas JS (Chrome seul)
+  title 2.4 s                   du début du chargement de la page au titre
+  budget ok                     ou « over: fps slow title », « (short) »
+  ```
+
+  En natif, `mem peak 117 MB` est le pic de mémoire résidente du processus. Une image
+  de plus d'une seconde (onglet caché) et les images en pause ne comptent pas
+  (`left out` au journal). Le tampon tient 32 768 images (9 min à 60 Hz) ; au-delà,
+  le rapport couvre le début (`recording full`).
+- **`cpu` contre `fps`** : si les images lentes ont un `cpu` bas, le temps passe
+  ailleurs que dans le code du jeu (GPU, navigateur, compositeur, son sur le fil
+  principal) ; si `cpu` monte avec elles, c'est le jeu.
+- `--moves=updown` / `?moves=updown` (ou `updown@0.5`) : haut, bas, haut… toutes les
+  0,8 s (0,5 s) de vol, sans fin et sans doigt sur l'écran ; avec `--invincible`
+  / `?invincible`. Sépare le coût des manœuvres de celui des touchers.
+- `view::PerfRecording` (`g2t/view/perf_recording.hpp`) : tampons réservés à la
+  construction (`kCapacity` = 32 768), `start()`, `add(FrameSample, skip)` à chaque
+  image sans allocation, `finish()` → `PerfReport` (`all`, `moving`, `steady`,
+  `touching` : `FrameTimes` ; `work_*_ms` ; `worst`). `format_report(report,
+  PerfContext, PerfBudget)` → `PerfLines` ; `check_budget` → `BudgetCheck` ;
+  `log_report`. `FrameSample` : `interval_ms` (d'un début d'image au suivant, ce que
+  voit le joueur), `work_ms` (durée de `frame()` de l'app), `moving`, `touching`.
+- `platform::read_memory()` → `MemoryReading` (`used`, `reserved`, `script`, `peak`) :
+  `mallinfo` et `emscripten_get_heap_size` sur le web, `performance.memory` si Chrome,
+  `getrusage` en natif. `platform::page_age()` : `performance.now()` en secondes, rien
+  en natif. `gfx::Device::backend()` : `"Metal"`, `"WebGPU"`, `"WebGL2 / GLES3"`…
+- Dans l'app (`app/main.cpp`) : `record_perf` à la fin de chaque `frame()`,
+  `report_perf` à la fin de la partie, `note_title` au premier titre dessiné,
+  `count_fingers` pour `touching`.
+
+### Enquête sur les 54 images/s (T2)
+
+Constat (§7 de la roadmap, fin de C18) : en enchaînant haut/bas sur iPhone, WebGL2 en
+`http://`, le compteur descend vers 54 images/s ; la page ne bouge pas (`scr0 vv0
+foc0`). 54 images/s de moyenne sur un écran à 60 Hz, c'est environ une image sur dix
+qui manque un rafraîchissement (33 ms au lieu de 16,7).
+
+Mesuré sur ordinateur (Metal, `native-release`, portrait 390×844, `--moves=updown@0.6
+--invincible`, 33 s) : 60,0 images/s, `cpu p50 0.6 p95 0.8 max 3.7` ms, manœuvres et
+immobile identiques. Pendant les manœuvres, 35 à 43 appels de dessin au lieu de 30
+(un par aspect de particule, traînées) et quelques objets de plus ; triangles
+inchangés (~200 k). Le travail du jeu est minuscule sur ordinateur : même dix fois plus
+lent sur le téléphone, il resterait loin des 16 ms.
+
+Hypothèses, de la plus probable à la moins probable, et ce qui les tranche :
+
+1. **Le GPU du téléphone est près de sa limite en WebGL2** (MSAA 4×, rapport de
+   pixels 2, carte d'ombre 2048, ~200 k triangles, passe d'ombre qui redessine tout) ;
+   les manœuvres ajoutent quelques appels de dessin et la caméra qui suit le saut
+   montre plus de ville : certaines images dépassent 16,7 ms et tombent à 33 ms.
+   *Signe* : `cpu` bas alors que `moves` est plus bas que `still`. *À mesurer* : une
+   partie `?moves=updown&invincible&perf=1` avec `&shadows=off` puis sans ;
+   WebGPU (`just web-https`) contre WebGL2.
+2. **Le toucher sur iOS retarde les images** (Safari traite les événements tactiles sur
+   le fil principal, sokol les annule ; C19 T3 mesurait déjà leur retard). *Signe* :
+   `touch` nettement plus bas que `moves` d'une partie `?moves=updown` sans doigt.
+   *À mesurer* : une partie jouée aux swipes, puis une partie `?moves=updown` sans
+   toucher l'écran.
+3. **Le son sur le fil principal** : sur le web, sokol_audio passe par un
+   `ScriptProcessorNode`, dont le rappel tourne sur le fil principal, comme les
+   images ; chaque manœuvre lance un effet (plus de voix à mixer dans `pump`). *Signe* :
+   l'écart disparaît avec `?mute`. *À mesurer* : la même partie avec et sans `?mute`.
+   Lien avec T6 (AudioWorklet).
+4. **Le travail du jeu sur le téléphone** (wasm plus lent, effets de C18) : *signe* :
+   `cpu p95` au-delà de ~10 ms dans le rapport du téléphone. Peu probable vu la mesure
+   sur ordinateur.
+
+Avec `?invincible`, chaque contact s'écrit au journal (la console) : comparer des
+parties toutes deux `?invincible` (ou toutes deux sans).
+
+Observé aussi : la **pire image d'une partie est souvent au décollage** (0,1 à 0,3 s
+après le départ : 22 à 267 ms sur ordinateur, `worst #1` du journal). Le travail du
+jeu y reste de 2 à 3 ms (contre 0,6 d'habitude) : l'essentiel du temps passe hors du
+code du jeu, sans doute dans le pilote graphique (premier usage d'un pipeline ou d'un
+maillage au décollage : particules, traînées, flamme). À confirmer sur téléphone
+(`worst … at 0.x s`) avant de corriger (T3 ou une tâche à part).
+
+Rien n'a été corrigé côté jeu : aucun défaut clair trouvé à la lecture (pas
+d'allocation par image repérée dans les effets, travail mesuré faible).
+
 ## Tâches
 
 Découpage des sous-agents : un pour T1 à T5 (outils web, performance, qualité, poids,
@@ -96,7 +210,7 @@ iPhone), un pour T6 (son), un neuf pour T7.
 
 - [x] T1 — **Outils web** : `just web` avec WebGL2, HTTPS local. *(critère : `just
   build` ; l'utilisateur ouvre le jeu sur téléphone sans manipulation)*
-- [ ] T2 — **Mesure de performance** : enregistrement d'une partie par `?perf`, rapport
+- [x] T2 — **Mesure de performance** : enregistrement d'une partie par `?perf`, rapport
   (images/s, pires images, mémoire, chargement), budget écrit ; enquête sur les
   54 images/s. *(critère : rapport sur ordinateur ; le reste à la pause)*
 - ⏸ Pause : l'utilisateur mesure sur son téléphone, avec la commande donnée.
@@ -147,3 +261,17 @@ iPhone), un pour T6 (son), un neuf pour T7.
   sous-agent sans qu'il le demande).
 - 2026-12-15 — Statut En cours : un sous-agent réalise T1 (outils web) et T2 (mesure de
   performance), jusqu'à la première pause.
+- 2026-12-15 — **T1 et T2 faites** (sous-agent), arrêt à la première pause.
+  T1 : `just web` construit et surveille WebGPU puis WebGL2 ; `just web-https` sert en
+  HTTPS auto-signé (`@vitejs/plugin-basic-ssl`) pour WebGPU sur téléphone ; la console
+  dit quelle version tourne. T2 : `?perf=1` enregistre chaque partie et affiche son
+  rapport en bas à gauche (écran de fin) et au journal ; budget écrit (section
+  « Budget de performance ») ; `?moves=updown` pour des manœuvres sans doigt ;
+  enquête sur les 54 images/s : quatre hypothèses et les mesures qui les tranchent
+  (« Enquête sur les 54 images/s »). Rien corrigé côté jeu.
+  **Reste** : la mesure de l'utilisateur sur téléphone (pause), puis T3 à T7.
+  **Pièges** : un nouveau fichier de test n'apparaît pas sous son nom dans `ctest -N`
+  (groupes de 24 cas) : lancer `build/native-debug/tests/g2t_tests -tc='…'` pour le
+  voir. Le certificat auto-signé n'est valable que 30 jours (le greffon le refait :
+  l'accepter de nouveau sur le téléphone). WebGPU en HTTPS auto-signé sur iPhone :
+  à vérifier par l'utilisateur (la console dit `g2t: WebGPU build` ou non).

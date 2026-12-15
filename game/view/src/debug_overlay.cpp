@@ -40,9 +40,9 @@ f32 debug_text_scale(f32 pixel_scale) noexcept {
 }
 
 void DebugOverlay::draw(const RenderLive* perf, std::span<const std::string_view> lines, Rect safe,
-                        Vec2 framebuffer, f32 pixel_scale,
-                        std::span<const ScreenText> labels) noexcept {
-    if (perf == nullptr && lines.empty() && labels.empty()) {
+                        Vec2 framebuffer, f32 pixel_scale, std::span<const ScreenText> labels,
+                        std::span<const std::string_view> bottom) noexcept {
+    if (perf == nullptr && lines.empty() && labels.empty() && bottom.empty()) {
         return;
     }
     text_.begin(framebuffer, debug_text_scale(pixel_scale));
@@ -65,6 +65,12 @@ void DebugOverlay::draw(const RenderLive* perf, std::span<const std::string_view
     for (const std::string_view text : lines) {
         text_.text(at, text, gfx::DebugText::kWhite);
         at.y += line;
+    }
+    Vec2 low = Vec2{safe.min.x * framebuffer.x, safe.max.y * framebuffer.y} +
+               Vec2{glyph * 0.5f, -glyph * 0.5f - line * static_cast<f32>(bottom.size())};
+    for (const std::string_view text : bottom) {
+        text_.text(low, text, gfx::DebugText::kWhite);
+        low.y += line;
     }
     text_.draw();
 }

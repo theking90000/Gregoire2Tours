@@ -87,9 +87,11 @@ public:
 
     // Inside the frame's pass, after the scene. `perf`: the counter's
     // readings, or null to hide it. `labels` are drawn first, under the
-    // lines.
+    // lines. `bottom`: lines in the bottom-left corner of the safe area, the
+    // last one lowest (C20: the performance report, clear of the menus).
     void draw(const RenderLive* perf, std::span<const std::string_view> lines, Rect safe,
-              Vec2 framebuffer, f32 pixel_scale, std::span<const ScreenText> labels = {}) noexcept;
+              Vec2 framebuffer, f32 pixel_scale, std::span<const ScreenText> labels = {},
+              std::span<const std::string_view> bottom = {}) noexcept;
 
 private:
     gfx::DebugText text_;

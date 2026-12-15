@@ -3,6 +3,8 @@
 #include <g2t/core/math/mat4.hpp>
 #include <g2t/gfx/color.hpp>
 
+#include <string_view>
+
 namespace g2t::gfx {
 
 // Owns the sokol_gfx context. Exactly one exists, created once the platform
@@ -25,6 +27,9 @@ public:
 
     // The depth range of the backend's clip space, for projection matrices.
     [[nodiscard]] ClipDepth clip_depth() const noexcept { return clip_depth_; }
+    // The graphics API in use, for people: "Metal", "WebGPU", "WebGL2 / GLES3"…
+    // (C20: the performance report says which one it measured).
+    [[nodiscard]] std::string_view backend() const noexcept { return backend_; }
 
     // Starts the frame's pass on the window's swapchain, or on `target`
     // (a frame to read back, C19): colour cleared to `clear` (linear,
@@ -34,7 +39,8 @@ public:
     void end_frame() noexcept;
 
 private:
-    ClipDepth clip_depth_ = ClipDepth::ZeroToOne;
+    ClipDepth        clip_depth_ = ClipDepth::ZeroToOne;
+    std::string_view backend_;
 };
 
 } // namespace g2t::gfx

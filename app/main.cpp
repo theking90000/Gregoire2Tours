@@ -19,6 +19,7 @@
 #include <g2t/platform/display.hpp>
 #include <g2t/platform/file.hpp>
 #include <g2t/platform/loading_screen.hpp>
+#include <g2t/platform/memory.hpp>
 #include <g2t/platform/page.hpp>
 #include <g2t/platform/storage.hpp>
 #include <g2t/rules/game.hpp>
@@ -32,6 +33,7 @@
 #include <g2t/view/debug_overlay.hpp>
 #include <g2t/view/debug_scene.hpp>
 #include <g2t/view/hud.hpp>
+#include <g2t/view/perf_recording.hpp>
 #include <g2t/view/scene_view.hpp>
 #include <g2t/view/takeoff.hpp>
 #include <g2t/world/ambiance.hpp>
@@ -48,6 +50,7 @@
 #include <algorithm>
 #include <array>
 #include <charconv>
+#include <chrono>
 #include <cstring>
 #include <format>
 #include <memory>
@@ -147,6 +150,10 @@ struct Options {
     // feedback): `--moves=left@2,up@3.5`, at these seconds of flight of
     // each game.
     std::vector<std::pair<sim::Command, f64>> moves;
+    // Up and down without end, one move every `move_cycle` seconds of
+    // flight (C20 T2: the 54 fps of a phone, without a finger on the
+    // screen): `--moves=updown` (every 0.8 s) or `--moves=updown@0.5`.
+    f64 move_cycle = 0.0;
     // The power-ups every game starts with (C25, to try them without
     // looking for them): `--bonus=magnet` or `--bonus=magnet,shield`
     // (afterburner, magnet, double, super-jump, shield).
@@ -328,6 +335,32 @@ bool parse_bump_option(std::string_view argument, Options& options) {
     return true;
 }
 
+// --moves=updown or --moves=updown@<seconds> (C20 T2), past "--moves=".
+// False when `value` is not it.
+bool parse_move_cycle(std::string_view value, Options& options) {
+    constexpr std::string_view kUpDown       = "updown";
+    constexpr f64              kDefaultCycle = 0.8;
+    constexpr f64              kMinCycle     = 0.1;
+    constexpr f64              kMaxCycle     = 60.0;
+    if (!value.starts_with(kUpDown)) {
+        return false;
+    }
+    const std::string_view period = value.substr(kUpDown.size());
+    std::optional<f64>     cycle;
+    if (period.empty()) {
+        cycle = kDefaultCycle;
+    } else if (period.starts_with('@')) {
+        cycle = parse_number(period.substr(1), "", kMinCycle, kMaxCycle);
+    }
+    if (cycle) {
+        options.move_cycle = *cycle;
+    } else {
+        log::warning("options: ignored --moves={} (e.g. --moves=updown or --moves=updown@0.5)",
+                     value);
+    }
+    return true;
+}
+
 // --moves=<move>@<seconds>[,…] (C18): left, right, up or down. False when
 // `argument` is not it.
 bool parse_moves_option(std::string_view argument, Options& options) {
@@ -336,6 +369,9 @@ bool parse_moves_option(std::string_view argument, Options& options) {
     constexpr f64              kMaxTime  = 3600.0;
     if (!argument.starts_with(kMoves)) {
         return false;
+    }
+    if (parse_move_cycle(argument.substr(kMoves.size()), options)) {
+        return true;
     }
     std::vector<std::pair<sim::Command, f64>> moves;
     std::string_view                          rest = argument.substr(kMoves.size());
@@ -496,6 +532,17 @@ bool parse_save_option(std::string_view argument, Options& options) {
     return false;
 }
 
+// The moves without a player (C18, C20), said in the log.
+void log_moves(const Options& options) {
+    if (!options.moves.empty()) {
+        log::info("debug: {} moves of each game", options.moves.size());
+    }
+    if (options.move_cycle > 0.0) {
+        log::info("debug: up and down without end, a move every {:.2f} s of flight",
+                  options.move_cycle);
+    }
+}
+
 // The option that makes the games no player's, if any (C14 T5, validated
 // by the user): a capture (--screenshot, left in flight when it quits), a
 // game started further on, a world forced, bonuses given, the plane
@@ -521,7 +568,8 @@ bool parse_save_option(std::string_view argument, Options& options) {
     if (options.invincible) {
         return "--invincible";
     }
-    if (options.crash_at || !options.bump_at.empty() || !options.moves.empty()) {
+    if (options.crash_at || !options.bump_at.empty() || !options.moves.empty() ||
+        options.move_cycle > 0.0) {
         return "--crash-at=, --bump-at= or --moves=";
     }
     return options.debug ? "--debug" : "";
@@ -652,7 +700,9 @@ public:
             log::info("rules: invincible, contacts are only logged");
         }
         if (options.perf) {
-            log::info("debug: performance counter (a three-finger tap hides or shows it)");
+            log::info("debug: performance counter (a three-finger tap hides or shows it), "
+                      "each game recorded, its report at the end (C20)");
+            perf_recording_.emplace(); // its buffers, once
         }
         if (options.debug) {
             log::info("debug: keys {}", kDebugHelp);
@@ -673,9 +723,7 @@ public:
         if (options.crash_at) {
             log::info("debug: a crash at {:.2f} s of flight of each game", *options.crash_at);
         }
-        if (!options.moves.empty()) {
-            log::info("debug: {} moves of each game", options.moves.size());
-        }
+        log_moves(options);
         if (options.draw.any()) {
             log::info("debug: drawings{}{}{}", options.draw.collision ? " collision" : "",
                       options.draw.lanes ? " lanes" : "", options.draw.segments ? " segments" : "");
@@ -716,7 +764,8 @@ public:
     }
 
     void frame(Seconds frame_time, Seconds now, const input::EventQueue& events) override {
-        const Seconds interval = frame_interval(frame_time, now);
+        const auto    work_start = std::chrono::steady_clock::now();
+        const Seconds interval   = frame_interval(frame_time, now);
         input_log_.write(events);
         load_assets(now);
         load_font();
@@ -742,6 +791,7 @@ public:
         for (const input::Event& event : events) {
             if (options_.perf) {
                 touch_timing_.feed(event);
+                count_fingers(event);
             }
             if (debug_input(event)) {
                 continue; // the debug tools' own: never a game command
@@ -777,6 +827,8 @@ public:
         play_sound(interval);
         draw(interval, now);
         saves_.update(now); // writes only what changed, now and then (C30)
+        note_title(now);
+        record_perf(interval, std::chrono::steady_clock::now() - work_start);
     }
 
     // The game's lifecycle (C30, decision 13), at once, maybe between frames
@@ -1072,11 +1124,23 @@ private:
         if (!overlay) {
             return;
         }
-        std::array<std::string_view, 9> lines{};
-        usize                           count = 0;
+        std::array<std::string_view, 10> lines{};
+        usize                            count = 0;
         if (perf_shown_) {
+            if (perf_recording_ && perf_recording_->recording()) {
+                lines.at(count++) = perf_status_.view();
+            }
             for (const view::TextLine& line : touch_lines_) {
                 lines.at(count++) = line.view();
+            }
+        }
+        // The last game's report (C20 T2), at the bottom, clear of the menus,
+        // until the next game starts.
+        std::array<std::string_view, std::tuple_size_v<decltype(view::PerfLines::lines)>> report{};
+        usize report_count = 0;
+        if (perf_shown_ && perf_report_ && perf_recording_ && !perf_recording_->recording()) {
+            for (const view::TextLine& line : perf_report_->view()) {
+                report.at(report_count++) = line.view();
             }
         }
         if (options_.debug) {
@@ -1094,8 +1158,92 @@ private:
             }
         }
         overlay->draw(perf_shown_ ? &scene.stats().live() : nullptr, std::span(lines).first(count),
-                      overlay_area(), platform::framebuffer_size(), platform::pixel_scale(),
-                      labels);
+                      overlay_area(), platform::framebuffer_size(), platform::pixel_scale(), labels,
+                      std::span(report).first(report_count));
+    }
+
+    // The loading time (C20 T2): from the launch (in the browser, the page's
+    // start, its .wasm included) to the first frame of the title screen.
+    void note_title(Seconds now) {
+        if (title_time_ || !game_ || !interface_.ready()) {
+            return;
+        }
+        const std::optional<Seconds> page = platform::page_age();
+        title_time_                       = page.value_or(now);
+        log::info("app: title screen after {:.2f} s (since {})", *title_time_,
+                  page ? "the page started loading" : "the start");
+    }
+
+    // Whether a finger is on the screen this frame (C20 T2: the swipes'
+    // cost on a phone, apart from the moves').
+    void count_fingers(const input::Event& event) noexcept {
+        if (event.type == input::EventType::FocusLost) {
+            fingers_ = 0;
+        }
+        if (event.kind != input::PointerKind::Touch) {
+            return;
+        }
+        switch (event.type) {
+        case input::EventType::PointerDown: ++fingers_; break;
+        case input::EventType::PointerUp:
+        case input::EventType::PointerCancel: fingers_ = fingers_ > 0 ? fingers_ - 1 : 0; break;
+        default: break;
+        }
+        touched_ = true;
+    }
+
+    // The game's frames, recorded with --perf (C20 T2): from the take-off to
+    // the end of the crash (or an abandon); the report at the end, on
+    // screen and in the log.
+    void record_perf(Seconds interval, std::chrono::steady_clock::duration work) {
+        const bool touching = touched_ || fingers_ > 0;
+        touched_            = false;
+        if (!perf_recording_ || !game_) {
+            return;
+        }
+        view::PerfRecording& recording = *perf_recording_;
+        const rules::Game&   game      = *game_;
+        const rules::Phase   phase     = game.state().phase;
+        const bool playing = phase == rules::Phase::TakingOff || phase == rules::Phase::Flying ||
+                             phase == rules::Phase::Crashing;
+        if (playing && !recording.recording()) {
+            // This frame's interval still belongs to the title screen.
+            recording.start();
+            return;
+        }
+        if (!playing && recording.recording()) {
+            report_perf(recording.finish(), recording.budget());
+            return;
+        }
+        if (!recording.recording()) {
+            return;
+        }
+        const sim::Flight& flight = game.simulation().current().flight;
+        const bool         moving = flight.hop != sim::Hop::None || !flight.sideways.finished() ||
+                                    !flight.impact.finished();
+        recording.add(
+            {
+                .interval_ms = static_cast<f32>(interval * 1000.0),
+                .work_ms     = std::chrono::duration<f32, std::milli>(work).count(),
+                .moving      = moving,
+                .touching    = touching,
+            },
+            game.paused());
+        perf_status_ = view::text_line("rec {:.0f} s", game.state().time - game.state().start_time);
+    }
+
+    void report_perf(const view::PerfReport& report, const view::PerfBudget& budget) {
+        const platform::MemoryReading memory = platform::read_memory();
+        const view::PerfContext       context{
+            .backend         = graphics_ ? graphics_->device.backend() : std::string_view{},
+            .memory_used     = memory.used,
+            .memory_reserved = memory.reserved,
+            .memory_script   = memory.script,
+            .memory_peak     = memory.peak,
+            .title           = title_time_,
+        };
+        perf_report_ = view::format_report(report, context, budget);
+        view::log_report(report, context, budget);
     }
 
     // The touch measures under the counter (C19 T3: the swipe lag on
@@ -1435,14 +1583,27 @@ private:
     }
 
     // `--moves=` (C18): each move at its time of flight, in every game.
+    // `--moves=updown` (C20 T2): up, down, up… every move_cycle seconds.
     void scheduled_moves(rules::Game& game) noexcept {
-        if (options_.moves.empty()) {
+        if (options_.moves.empty() && options_.move_cycle <= 0.0) {
             return;
         }
         const rules::GameState& state = game.state();
         if (state.game != moves_game_) {
             moves_game_ = state.game;
             next_move_  = 0;
+        }
+        if (options_.move_cycle > 0.0) {
+            const Seconds played = game.simulation().current().play_time;
+            if (state.phase == rules::Phase::Flying &&
+                played >= static_cast<f64>(next_move_ + 1) * options_.move_cycle) {
+                static_cast<void>(game.push({
+                    .command = next_move_ % 2 == 0 ? sim::Command::Up : sim::Command::Down,
+                    .time    = game.simulation().current().time,
+                }));
+                ++next_move_;
+            }
+            return;
         }
         if (next_move_ < options_.moves.size() && state.phase == rules::Phase::Flying &&
             game.simulation().current().play_time >= options_.moves.at(next_move_).second) {
@@ -1669,6 +1830,14 @@ private:
     u32                           moves_game_       = 0;     // --moves= (C18): the game, its
     usize                         next_move_        = 0;     // next move
     std::optional<Seconds>        last_frame_start_;
+    // The performance report (C20 T2): the recording, with --perf only; the
+    // last game's report, on screen until the next game; the loading time.
+    std::optional<view::PerfRecording> perf_recording_;
+    std::optional<view::PerfLines>     perf_report_;
+    view::TextLine                     perf_status_;
+    u32                                fingers_ = 0;     // on the screen
+    bool                               touched_ = false; // touch events this frame
+    std::optional<Seconds>             title_time_;
 
     // The device's storage (C30): the save's documents live there.
     std::unique_ptr<platform::Storage> storage_ = platform::open_storage(options_.storage);

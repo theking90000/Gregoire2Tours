@@ -1,6 +1,7 @@
 #pragma once
 
 #include <g2t/platform/display.hpp>
+#include <g2t/platform/memory.hpp>
 #include <g2t/platform/page.hpp>
 
 #include <cstddef>
@@ -58,6 +59,10 @@ void loading_failed(std::string_view message) noexcept;
 // platform::watch_page() and read_page() (C19 T3).
 void         watch_page() noexcept;
 PageReadings read_page() noexcept;
+// platform::page_age() (C20 T2): none natively.
+[[nodiscard]] std::optional<Seconds> page_age() noexcept;
+// platform::read_memory() in the browser (C20 T2): none natively.
+[[nodiscard]] std::optional<MemoryReading> read_memory() noexcept;
 // platform::set_page_color() (C16 T6).
 void set_page_color(u32 srgb) noexcept;
 // platform::watch_browser_audio() (C17) and hold_browser_audio() (C30).

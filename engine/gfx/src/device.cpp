@@ -49,12 +49,13 @@ Device::Device() {
     sg_setup(&desc);
     G2T_ASSERT(sg_isvalid(), "sokol_gfx failed to initialize");
     clip_depth_ = clip_depth_of(sg_query_backend());
+    backend_    = backend_name(sg_query_backend());
 
     const sg_swapchain swapchain = sglue_swapchain();
     // An sRGB swapchain would encode a second time what the shaders encode.
     G2T_ASSERT(!is_srgb(swapchain.color_format), "the swapchain must not be sRGB");
-    log::info("graphics backend: {}, {}x{} framebuffer, {}x MSAA", backend_name(sg_query_backend()),
-              swapchain.width, swapchain.height, swapchain.sample_count);
+    log::info("graphics backend: {}, {}x{} framebuffer, {}x MSAA", backend_, swapchain.width,
+              swapchain.height, swapchain.sample_count);
 }
 
 Device::~Device() {
