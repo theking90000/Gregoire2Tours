@@ -1,7 +1,7 @@
 // The game's sound files as the game reads them: assets/sounds.json and
 // every OGG, decoded by stb_vorbis (not by sox, which `just sounds` checks
 // with): exactly the frames the catalog says, the music's loops included.
-#include <g2t/audio/mixer.hpp>
+#include <g2t/audio/live_mixer.hpp>
 #include <g2t/audio/sound_bank.hpp>
 #include <g2t/audio/sound_catalog.hpp>
 #include <g2t/audio/vorbis.hpp>
@@ -29,7 +29,7 @@ std::string assets_root() {
 
 TEST_CASE("sound files: the bank loads every sound of the catalog, at its exact length") {
     platform::FileLoader files{assets_root()};
-    Mixer                mixer;
+    LiveMixer            mixer;
     SoundBank            bank(files, mixer, {.decode_budget = 0.05});
     for (int frame = 0; frame < 10'000 && !bank.settled(); ++frame) {
         files.update();
@@ -58,7 +58,7 @@ TEST_CASE("sound files: the bank loads every sound of the catalog, at its exact 
 
 TEST_CASE("sound files: a skipped sound is never loaded, and counts as settled") {
     platform::FileLoader files{assets_root()};
-    Mixer                mixer;
+    LiveMixer            mixer;
     SoundBank bank(files, mixer, {.decode_budget = 0.05, .skip = {asset_id("loop.engine")}});
     for (int frame = 0; frame < 10'000 && !bank.settled(); ++frame) {
         files.update();
@@ -74,7 +74,7 @@ TEST_CASE("sound files: a skipped sound is never loaded, and counts as settled")
 
 TEST_CASE("sound files: a sound asked first is decoded before all others") {
     platform::FileLoader files{assets_root()};
-    Mixer                mixer;
+    LiveMixer            mixer;
     SoundBank            bank(files, mixer, {.first = {asset_id("music.menu")}});
     for (int frame = 0; frame < 10'000 && !bank.settled(); ++frame) {
         files.update();
@@ -95,7 +95,7 @@ TEST_CASE("sound files: a sound asked first is decoded before all others") {
 
 TEST_CASE("sound files: a missing catalog leaves the game silent, without failing") {
     platform::FileLoader files{std::string(G2T_TEST_DATA_DIR)};
-    Mixer                mixer;
+    LiveMixer            mixer;
     SoundBank            bank(files, mixer, {.catalog_path = "no-such-sounds.json"});
     for (int frame = 0; frame < 10 && !bank.settled(); ++frame) {
         files.update();
@@ -109,7 +109,7 @@ TEST_CASE("sound files: a missing catalog leaves the game silent, without failin
 
 TEST_CASE("sound files: once settled, the bank's update each frame never allocates") {
     platform::FileLoader files{assets_root()};
-    Mixer                mixer;
+    LiveMixer            mixer;
     SoundBank            bank(files, mixer, {.decode_budget = 0.05});
     for (int frame = 0; frame < 10'000 && !bank.settled(); ++frame) {
         files.update();
@@ -137,7 +137,7 @@ TEST_CASE("sound files: a file of another length than the catalog's is refused u
             {"id": "music.long", "file": "sounds/long.ogg", "kind": "music", "volume": 1,
              "channels": 2, "frames": 441000, "essential": false}]})";
     platform::FileLoader files{root.string()};
-    Mixer                mixer;
+    LiveMixer            mixer;
     SoundBank            bank(files, mixer);
     for (int frame = 0; frame < 1'000 && !bank.settled(); ++frame) {
         files.update();

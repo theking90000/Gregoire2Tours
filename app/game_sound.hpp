@@ -1,7 +1,7 @@
 #pragma once
 
 #include <g2t/audio/clip.hpp>
-#include <g2t/audio/mixer.hpp>
+#include <g2t/audio/live_mixer.hpp>
 #include <g2t/audio/sound_catalog.hpp>
 #include <g2t/core/random.hpp>
 #include <g2t/core/types.hpp>
@@ -119,7 +119,7 @@ struct SoundScene {
 //     sound.attach(catalog);                  // once the catalog is read
 //     for each step: game.step(dt); sound.step(game);
 //     sound.update(sound_scene(flow, game, flow.take_presses()));
-//     output.pump(mixer, frame_time);
+//     mixer.send();                          // the frame's orders, to the audio thread
 //
 // - Effects: each event of each step plays its sound (several steps a
 //   frame: all of them), at its planned volume (sounds.json), with a slight
@@ -141,7 +141,7 @@ struct SoundScene {
 // to load is silent.
 class GameSound {
 public:
-    explicit GameSound(audio::Mixer& mixer, const GameSoundSettings& settings = {}) noexcept;
+    explicit GameSound(audio::LiveMixer& mixer, const GameSoundSettings& settings = {}) noexcept;
 
     // Finds the game's sounds in the catalog (once).
     void               attach(const audio::SoundCatalog& catalog) noexcept;
@@ -211,7 +211,7 @@ private:
     void               update_afterburner(const SoundScene& scene) noexcept;
     void               update_countdown(const SoundScene& scene) noexcept;
 
-    audio::Mixer*                  mixer_; // never null
+    audio::LiveMixer*              mixer_; // never null
     GameSoundSettings              settings_;
     Random                         random_;
     std::array<Sound, kCueCount>   sounds_{};
@@ -224,7 +224,9 @@ private:
     bool                           music_on_        = true;
     bool                           music_flipped_   = false; // since the last update
     bool                           effects_on_      = true;
-    f32                            music_level_     = 1.0f; // the music's planned volume
+    f32                            music_level_     = 1.0f;  // the music's planned volume
+    f32                            music_target_    = 0.0f;  // the music bus's, last asked
+    bool                           music_arrived_   = false; // its first level asked
     audio::VoiceId                 engine_voice_;
     audio::VoiceId                 soar_voice_;  // the afterburner's loop, while it plays
     u32                            counted_ = 0; // countdown steps heard

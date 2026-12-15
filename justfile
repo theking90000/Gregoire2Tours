@@ -72,6 +72,12 @@ test: fmt-check (compile "native-debug") (compile "native-release") test-assets
     ctest --preset native-debug -j {{jobs}}
     ./build/native-release/tools/world-check/world-check --seeds 20 --pairs 0 --report build/world/test-report.json
 
+# The sound's threads (C20 T6) under ThreadSanitizer: the lock-free queue and the mixer
+# fed from another thread. Its own build (build/native-tsan); a minute the first time.
+[doc("The sound's thread tests under ThreadSanitizer (C20 T6)")]
+test-threads: (compile "native-tsan")
+    TSAN_OPTIONS="halt_on_error=1" ./build/native-tsan/tests/g2t_tests -tc='spsc queue*,live mixer*'
+
 # End of task: everything, the full lint included; a task is never ticked without it (C23).
 # Always: just test, world-check (every pair, 100 seeds), full lint, web-webgpu build.
 # Kinds add what the work touched: world (full world-check: every pair, 2000 seeds),

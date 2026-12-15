@@ -1,7 +1,7 @@
 // Entry point: assembles the modules and runs the frame loop. Nothing else.
 
 #include <g2t/assets/library.hpp>
-#include <g2t/audio/mixer.hpp>
+#include <g2t/audio/live_mixer.hpp>
 #include <g2t/audio/output.hpp>
 #include <g2t/audio/sound_bank.hpp>
 #include <g2t/core/asset_id.hpp>
@@ -497,7 +497,7 @@ bool parse_sound_option(std::string_view argument, Options& options) noexcept {
     constexpr std::string_view kEngine = "--engine=";
     constexpr std::string_view kBuffer = "--audio-buffer=";
     constexpr std::string_view kMusic  = "--music=";
-    constexpr u32              kPacket = audio::OutputConfig{}.packet_frames;
+    constexpr u32              kPacket = 128; // sokol_audio's packets (audio::Output)
     if (argument.starts_with(kMusic)) {
         if (const auto level = parse_number(argument, kMusic, 0.0f, 1.5f)) {
             options.music = *level;
@@ -854,7 +854,7 @@ public:
         }
 
         progress_.keep_switches(interface_.switches()); // written when flipped (C14)
-        play_sound(interval);
+        play_sound();
         draw(interval, now);
         saves_.update(now); // writes only what changed, now and then (C30)
         note_title(now);
@@ -1763,8 +1763,9 @@ private:
         if (options_.mute) {
             log::info("sound: off (--mute)");
         } else if (audio_output_.open({.buffer_frames = options_.audio_buffer})) {
-            audio::Mixer& mixer =
+            audio::LiveMixer& mixer =
                 mixer_.emplace(audio::MixerConfig{.output_rate = audio_output_.sample_rate()});
+            audio_output_.connect(mixer);
             // The menus' music first: heard on the title, as soon as can be
             // (C17 decision 37).
             audio::SoundBankSettings bank{.first = {asset_id("music.menu")}};
@@ -1792,9 +1793,9 @@ private:
     }
 
     // Once a frame, after the steps: the sounds that arrived, what the
-    // screens and the game sound like now, then the frames the device needs
-    // (`interval`: the time since the previous frame, measured).
-    void play_sound(Seconds interval) {
+    // screens and the game sound like now, then the frame's orders to the
+    // audio thread (C20 T6).
+    void play_sound() {
         const u32 presses = flow_.take_presses();
         if (!sounds_ || !sound_ || !mixer_) {
             return;
@@ -1812,7 +1813,7 @@ private:
         if (game_) {
             sound_->update(app::sound_scene(flow_.flow(), *game_, presses));
         }
-        audio_output_.pump(*mixer_, interval);
+        mixer_->send();
     }
 
     void load_assets(Seconds now) {
@@ -1904,10 +1905,12 @@ private:
     platform::FileLoader    files_;
     assets::Library         library_{files_};
     platform::LoadingScreen loading_screen_;
-    // Sound (C17): the bank hands its clips to the mixer, the output pulls
-    // the mixer's frames, the game's sound gives the mixer its orders.
+    // Sound (C17, C20 T6): the bank hands its clips to the mixer, the game's
+    // sound gives it its orders, the output's thread mixes. The mixer is
+    // declared first: the output, destroyed before it, stops its thread
+    // before the mixer goes.
+    std::optional<audio::LiveMixer> mixer_;
     audio::Output                   audio_output_;
-    std::optional<audio::Mixer>     mixer_;
     std::optional<audio::SoundBank> sounds_;
     std::optional<app::GameSound>   sound_;
     bool                            catalog_logged_ = false;

@@ -13,7 +13,7 @@
 
 namespace g2t::audio {
 
-class Mixer;
+class LiveMixer;
 
 enum class SoundState : u8 {
     Absent,  // not asked for yet
@@ -51,7 +51,7 @@ struct SoundBankSettings {
 // stays silent: sound never stops the game.
 class SoundBank {
 public:
-    SoundBank(platform::FileLoader& files, Mixer& mixer, SoundBankSettings settings = {});
+    SoundBank(platform::FileLoader& files, LiveMixer& mixer, SoundBankSettings settings = {});
 
     // Collects the files that arrived, decodes within the budget, asks for
     // the next files. Once per frame, after the loader's update().
@@ -86,7 +86,7 @@ private:
     void fail(const SoundCatalog& catalog, u16 sound, std::string_view why);
 
     platform::FileLoader*                files_; // never null
-    Mixer*                               mixer_; // never null
+    LiveMixer*                           mixer_; // never null
     SoundBankSettings                    settings_;
     std::optional<platform::FileRequest> catalog_request_;
     std::optional<SoundCatalog>          catalog_;

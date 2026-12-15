@@ -41,6 +41,7 @@ set_property(CACHE G2T_GFX_BACKEND PROPERTY STRINGS Metal D3D11 GL WebGPU WebGL2
 
 option(G2T_BUILD_TESTS "Build the doctest suites" ${PROJECT_IS_TOP_LEVEL})
 option(G2T_SANITIZERS  "Build with AddressSanitizer + UBSan (native only)" OFF)
+option(G2T_THREAD_SANITIZER "Build with ThreadSanitizer (native only; the sound's threads, C20 T6)" OFF)
 
 # ---------------------------------------------------------------- flags
 
@@ -50,6 +51,14 @@ if(G2T_SANITIZERS AND NOT EMSCRIPTEN)
     # -O1, as AddressSanitizer advises (C23): the same checks, tests about five
     # times faster than -O0; the debugger may show some variables optimized out.
     add_compile_options(-O1)
+endif()
+
+if(G2T_THREAD_SANITIZER AND NOT EMSCRIPTEN)
+    if(G2T_SANITIZERS)
+        message(FATAL_ERROR "ThreadSanitizer and AddressSanitizer do not mix: pick one")
+    endif()
+    add_compile_options(-fsanitize=thread -fno-omit-frame-pointer -O1)
+    add_link_options(-fsanitize=thread)
 endif()
 
 # The web release build is optimized for size, with link-time optimization

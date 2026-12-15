@@ -56,9 +56,35 @@ audio::Clip silent_clip(u32 channels, u32 frames) {
     };
 }
 
+// The game's side and the audio side of the mixer on one thread (C20 T6):
+// each query of the audio side's state first hands over the orders given
+// so far, as the end of a frame would.
+class TestMixer : public audio::LiveMixer {
+public:
+    using LiveMixer::LiveMixer;
+
+    void mix(std::span<f32> out) {
+        send();
+        render(out);
+    }
+    [[nodiscard]] audio::Mixer& synced() {
+        mix({});
+        return mixer();
+    }
+    [[nodiscard]] f32   bus_gain(audio::Bus bus) { return synced().bus_gain(bus); }
+    [[nodiscard]] usize playing_count() { return synced().playing_count(); }
+    [[nodiscard]] u64   music_frame() { return synced().music_frame(); }
+    [[nodiscard]] f32   music_control(usize control) { return synced().music_control(control); }
+    [[nodiscard]] f32   music_control_target(usize control) {
+        return synced().music_control_target(control);
+    }
+    [[nodiscard]] f32 music_track_gain(usize track) { return synced().music_track_gain(track); }
+    [[nodiscard]] f32 take_limiter_low() { return synced().take_limiter_low(); }
+};
+
 // Gives the mixer a short clip for every sound of the catalog (`music`:
 // the three music tracks too), but `without`.
-void load(audio::Mixer& mixer, bool music = true, std::string_view without = {}) {
+void load(TestMixer& mixer, bool music = true, std::string_view without = {}) {
     for (usize i = 0; i < catalog().entries().size(); ++i) {
         const audio::SoundEntry& entry = catalog().entries()[i];
         const audio::SoundId     id{static_cast<u16>(i)};
@@ -71,13 +97,13 @@ void load(audio::Mixer& mixer, bool music = true, std::string_view without = {})
 }
 
 // Gives the mixer one music track (the bank decodes them one at a time).
-void load_music(audio::Mixer& mixer, std::string_view name) {
+void load_music(TestMixer& mixer, std::string_view name) {
     const audio::SoundId id = catalog().find(asset_id(name));
     REQUIRE(id.is_valid());
     mixer.set_clip(id, silent_clip(2, kMusicFrames));
 }
 
-void mix(audio::Mixer& mixer, u32 frames) {
+void mix(TestMixer& mixer, u32 frames) {
     std::vector<f32> out(2 * static_cast<usize>(frames));
     mixer.mix(out);
 }
@@ -111,15 +137,15 @@ SoundScene paused() {
 // A mixer with every sound, and the game's sound; without the engine unless
 // asked (its voice would count among the effects).
 struct Rig {
-    audio::Mixer mixer;
-    GameSound    sound;
+    TestMixer mixer;
+    GameSound sound;
 
     explicit Rig(bool music = true, f32 engine = 0.0f) : sound{mixer, {.engine = engine}} {
         load(mixer, music);
         sound.attach(catalog());
     }
-    [[nodiscard]] f32 x() const { return mixer.music_control(app::kRaceControl); }
-    [[nodiscard]] f32 j() const { return mixer.music_control(app::kChaseControl); }
+    [[nodiscard]] f32 x() { return mixer.music_control(app::kRaceControl); }
+    [[nodiscard]] f32 j() { return mixer.music_control(app::kChaseControl); }
 };
 
 // A game in one empty segment, looped (as tests/rules/events_tests.cpp).
@@ -218,9 +244,9 @@ TEST_CASE("game sound: a sound leans to the lane it came from, +x on the left") 
 }
 
 TEST_CASE("game sound: without a catalog, nothing happens") {
-    audio::Mixer mixer;
-    GameSound    sound{mixer};
-    Course       course;
+    TestMixer mixer;
+    GameSound sound{mixer};
+    Course    course;
     course.push(sim::Command::Action);
     course.game().step(kStep);
     sound.step(course.game());
@@ -507,8 +533,8 @@ TEST_CASE("game sound: a switch flipped acts at once, a micro-ramp against the c
 }
 
 TEST_CASE("game sound: music switched off at launch, not a sample of it is heard") {
-    audio::Mixer mixer;
-    GameSound    sound{mixer, {.music_on = false}};
+    TestMixer mixer;
+    GameSound sound{mixer, {.music_on = false}};
     load(mixer);
     sound.attach(catalog());
     std::vector<f32> out(usize{2} * 512);
@@ -531,8 +557,8 @@ TEST_CASE("game sound: music switched off at launch, not a sample of it is heard
 }
 
 TEST_CASE("game sound: effects switched off at launch: none plays, not even a click") {
-    audio::Mixer mixer;
-    GameSound    sound{mixer, {.effects_on = false}};
+    TestMixer mixer;
+    GameSound sound{mixer, {.effects_on = false}};
     load(mixer);
     sound.attach(catalog());
     CHECK(mixer.bus_gain(audio::Bus::Effects) == 0.0f); // from the start, no ramp
@@ -599,8 +625,8 @@ TEST_CASE("game sound: the engine, off by default; asked for, one voice started 
     CHECK(rig.mixer.playing_count() == 1);
 
     // --engine=0: no voice at all.
-    audio::Mixer mixer;
-    GameSound    silent{mixer, {.engine = 0.0f}};
+    TestMixer mixer;
+    GameSound silent{mixer, {.engine = 0.0f}};
     load(mixer);
     silent.attach(catalog());
     silent.update(racing());
@@ -696,7 +722,7 @@ TEST_CASE("game sound: the real music at its planned level never needs the limit
     // C17 decision 36: the music bus's margin is its own; the limiter is for
     // the rare peaks of music and effects together.
     platform::FileLoader files{std::string(G2T_SOURCE_DIR) + "assets/"};
-    audio::Mixer         mixer;
+    TestMixer            mixer;
     audio::SoundBank     bank(files, mixer, {.decode_budget = 0.05});
     for (int frame = 0; frame < 10'000 && !bank.settled(); ++frame) {
         files.update();
@@ -825,8 +851,8 @@ TEST_CASE("game sound: a super-jump plays its own sound, a plain jump the usual 
     // A mixer with every sound but one of the two jumps: a voice tells
     // which one the jump asked for.
     const auto jumps = [](world::PowerUps bonus, std::string_view without) {
-        audio::Mixer mixer;
-        GameSound    sound{mixer};
+        TestMixer mixer;
+        GameSound sound{mixer};
         load(mixer, true, without);
         sound.attach(catalog());
         Course course{bonus};

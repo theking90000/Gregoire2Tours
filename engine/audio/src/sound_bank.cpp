@@ -1,4 +1,4 @@
-#include <g2t/audio/mixer.hpp>
+#include <g2t/audio/live_mixer.hpp>
 #include <g2t/audio/sound_bank.hpp>
 #include <g2t/core/assert.hpp>
 #include <g2t/core/log.hpp>
@@ -18,7 +18,7 @@ constexpr u32 kDecodeSlice = 4096;
 
 } // namespace
 
-SoundBank::SoundBank(platform::FileLoader& files, Mixer& mixer, SoundBankSettings settings)
+SoundBank::SoundBank(platform::FileLoader& files, LiveMixer& mixer, SoundBankSettings settings)
     : files_(&files), mixer_(&mixer), settings_(std::move(settings)) {
     catalog_request_ = files_->request(settings_.catalog_path);
     if (!catalog_request_) {

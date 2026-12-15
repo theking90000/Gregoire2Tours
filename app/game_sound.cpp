@@ -87,7 +87,7 @@ SoundScene sound_scene(const view::Flow& flow, const rules::Game& game, u32 pres
     };
 }
 
-GameSound::GameSound(audio::Mixer& mixer, const GameSoundSettings& settings) noexcept
+GameSound::GameSound(audio::LiveMixer& mixer, const GameSoundSettings& settings) noexcept
     : mixer_{&mixer}, settings_{settings}, random_{settings.seed}, music_on_{settings.music_on},
       effects_on_{settings.effects_on} {
     // Silent until the music arrives: it then fades in (start_music), if on.
@@ -374,17 +374,19 @@ void GameSound::update_music(const SoundScene& scene) noexcept {
         duck = settings_.crash_music;
     }
     const f32 target = music_on_ ? music_level_ * duck : 0.0f;
-    const f32 now    = mixer_->bus_gain(audio::Bus::Music);
-    // Down quickly, back up slowly; the music's first arrival (the clock
-    // at its start) at once, but for a click.
-    Seconds ramp = target < now ? settings_.music_down : settings_.music_up;
-    if (now == 0.0f && mixer_->music_frame() == 0) {
-        ramp = kMusicArrival;
+    // Down quickly, back up slowly (from where the bus was going: the game
+    // never reads the mixer, which runs on the audio thread); the music's
+    // first arrival (the clock at its start) at once, but for a click.
+    Seconds ramp = target < music_target_ ? settings_.music_down : settings_.music_up;
+    if (!music_arrived_) {
+        ramp           = kMusicArrival;
+        music_arrived_ = true;
     }
     if (music_flipped_) {
         ramp           = settings_.switch_fade; // the switch: at once
         music_flipped_ = false;
     }
+    music_target_ = target;
     mixer_->set_bus_gain(audio::Bus::Music, target, ramp);
 }
 
