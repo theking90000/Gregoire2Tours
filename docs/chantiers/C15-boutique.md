@@ -89,13 +89,110 @@ Validées par l'utilisateur le 2026-12-16 (décisions 1 et 6 revues avec lui).
     (`Latest`), la dépense en `coins_spent` (solde = gagné − dépensé). *Rien de
     nouveau à inventer, et prêt pour la synchronisation de J6.*
 
+## Proposition de T1 (à choisir par l'utilisateur)
+
+### Les 8 livrées
+
+Planche : `just gallery`, puis la page **Livrées** (`/livrees.html`). Toutes inventées.
+Couleurs : principale (nom sur le fuselage, liseré du haut), accent (liseré du bas,
+monogramme d'une lettre), fuselage (fuselage, dérive, nacelles ; les ailes restent
+grises). Source : `tools/assets/liveries.mjs`.
+
+| Identifiant | Nom | Monogramme | Principale | Accent | Fuselage | Palier | Prix |
+|---|---|---|---|---|---|---|---|
+| `aerolis` | Aerolis | A | `#0E7C86` bleu-vert | `#C22314` rouge (calculé) | `#C8CCD2` métal | Offerte | 0 |
+| `pivoine` | Pivoine | P | `#C2185B` framboise | `#3A0CA3` indigo | métal | Commune | 400 |
+| `altivo` | Altivo | AV | `#E8590C` orange | `#1D3557` bleu nuit | métal | Commune | 400 |
+| `sapinia` | Sapinia | S | `#2D6A4F` vert sapin | `#B5562B` rouille | métal | Commune | 400 |
+| `lavandine` | Lavandine | L | `#5B3FA8` violet | `#2E1A47` aubergine | `#E4DDF2` lilas pâle | Belle | 1200 |
+| `cerisaie` | Cerisaie | C | `#C1121F` cerise | `#1F2A44` marine | `#F6ECEE` blanc rosé | Belle | 1200 |
+| `obsidia` | Obsidia | O | `#D9A62E` or | `#F4F1E8` ivoire | `#2A2B30` noir mat | Rare | 3500 |
+| `dorane` | Dorane | D | `#6D1A36` bordeaux | `#1E2A44` bleu nuit | `#C9A23F` doré | Rare | 3500 |
+
+Logique des paliers : **commune** = deux couleurs sur le métal d'aujourd'hui ;
+**belle** = fuselage teinté ; **rare** = fuselage noir mat ou doré. Tout acheter :
+3 × 400 + 2 × 1200 + 2 × 3500 = 10 600 pièces (≈ 75 parties typiques).
+
+Questions pour l'utilisateur :
+- Sur le métal, les communes ne diffèrent que par les liserés, le nom et la lettre de
+  la dérive : discret en vue de jeu (de dos). Si c'est trop discret, le script peut
+  peindre la **dérive** d'une autre couleur que le fuselage (paramètre `tail`, petit
+  changement de `plane-model.mjs` en T3), ou les communes peuvent recevoir un fuselage
+  teinté elles aussi.
+- Un monogramme d'une lettre est peint dans l'accent : l'accent doit trancher sur le
+  fuselage (c'est pourquoi l'or de Pivoine et le jaune de Lavandine ont été écartés).
+
+### Mesure du gain (pièces par partie)
+
+**Pièces posées** : `world-check` (C11 : chaque pièce sur un chemin praticable),
+100 seeds, depuis le départ, pour plusieurs durées de partie (`--seconds`) ; aucune
+option ajoutée :
+
+```sh
+for s in 15 30 45 60 90 120 180 240 300; do
+  ./build/native-release/tools/world-check/world-check --seeds 100 --pairs 0 --seconds $s --report /tmp/wc.json
+done   # « N coins in R runs flown » ÷ 100
+```
+
+| Durée de vol | 15 s | 30 s | 45 s | 60 s | 90 s | 120 s | 180 s | 240 s | 300 s |
+|---|---|---|---|---|---|---|---|---|---|
+| Distance (vitesse de C09) | 2,4 km | 5,2 km | 8,4 km | 11,8 km | 19,4 km | 27,5 km | 44 km | 61 km | 77 km |
+| Pièces posées (moyenne des seeds) | 60 | 123 | 203 | 284 | 441 | 612 | 968 | 1319 | 1670 |
+
+Environ 5,5 pièces par seconde une fois lancé (≈ 25 par km). D'une seed à l'autre
+l'écart est faible (60 s, 30 seeds : 245 à 331, médiane 283) : c'est le joueur qui
+fait la différence, par la durée de sa partie et la part des pièces qu'il prend.
+
+**Part prise** : le profil de l'utilisateur (seules données réelles, 2026-12-15) :
+3 parties dont une abandonnée, 229 pièces, 20,2 km, record 19,1 km (≈ 89 s). Pour
+≈ 440 pièces posées sur ces parties, il en a pris **≈ 50 %**. Les aimants et la
+postcombustion (C25) ajoutent des pièces non comptées ici : la mesure est plutôt basse.
+
+**Pièces par partie** (posées × part prise) :
+
+| Partie | 35 % (débutant) | 50 % (habitué) | 65 % (adroit) |
+|---|---|---|---|
+| 30 s (5 km) | 43 | 62 | 80 |
+| 60 s (12 km) | 99 | **142** | 185 |
+| 90 s (19 km) | 154 | 221 | 287 |
+| 120 s (28 km) | 214 | 306 | 398 |
+| 180 s (44 km) | 339 | 484 | 629 |
+
+**Partie typique** (hypothèse, faute de statistiques de joueurs) : une minute de vol,
+la moitié des pièces : **≈ 140 pièces** (médiane supposée d'un joueur régulier).
+Débutant : ≈ 45 (30 s, 35 %) ; adroit : ≈ 400 (2 min, 65 %).
+
+**Paliers proposés** (cible de la décision 4 : la première après ≈ 3 parties, la plus
+chère après ≈ 25) :
+
+| Palier | Calcul | Prix | Parties typiques | Débutant | Adroit |
+|---|---|---|---|---|---|
+| Commune | 3 × 140 = 420 | **400** | 2,9 | 9 | 1 |
+| Belle | entre les deux (≈ √(400 × 3500) ≈ 1180) | **1200** | 8,5 | 27 | 3 |
+| Rare | 25 × 140 = 3500 | **3500** | 25 | 78 | 9 |
+
+À revoir avec les statistiques du profil quand plus de parties seront jouées (clés
+`games`, `coins_taken`, `distance` : pièces par partie = `coins_taken` ÷ `games`).
+
 ## Interfaces
 
-À remplir au fil des tâches.
+### Livrées (T1, proposition)
+
+- `tools/assets/liveries.mjs` : `LIVERIES` (dans l'ordre de la boutique, Aerolis
+  d'abord : `{ id, tier, idea, livery }`, `livery` = l'argument de
+  `buildPlaneMesh` / `generatePlane` : `text`, `color`, `accent`, `body`,
+  `monogram`), `TIERS` (`free`, `common`, `fine`, `rare` → `{ name, price }`),
+  `priceOf(entrée)`. Testé par `tools/assets/tests/liveries.test.mjs` (8 livrées,
+  Aerolis = `LIVERY` offerte, prix croissants, noms dessinables, même forme d'avion).
+  T3 en tirera les `.glb` et le catalogue.
+- Planche `tools/gallery/livrees.html` / `livrees.js` : `planeObject(livery)` construit
+  l'avion dans la page à l'échelle commune (comme `fitModel`) ; `?livery=<id>`,
+  `?mode=all` (les 8 côte à côte), `#quarter` / `#side` / `#top` (caméra ; de jeu
+  par défaut), flèches du clavier pour passer d'une livrée à l'autre.
 
 ## Tâches
 
-- [ ] T1 — **Livrées et prix** : 8 livrées proposées sur une planche de la galerie
+- [x] T1 — **Livrées et prix** : 8 livrées proposées sur une planche de la galerie
   (l'avion sur la grille, avec le décor des cimes, comme en jeu) ; mesure du gain par
   partie et paliers de prix proposés. *(critère : la planche s'ouvre dans la galerie ;
   chiffres du gain dans la fiche)*
@@ -148,3 +245,16 @@ Validées par l'utilisateur le 2026-12-16 (décisions 1 et 6 revues avec lui).
   sans sa demande.
 - 2026-12-16 — Chantier passé En cours ; T1 commencée (livrées et prix) par un
   sous-agent.
+- 2026-12-16 — T1 faite : 8 livrées proposées (`tools/assets/liveries.mjs`, testées)
+  sur la planche `/livrees.html` de la galerie (l'avion construit dans la page par
+  `buildPlaneMesh`, sur la grille au-dessus du décor des cimes ; une à une ou les 8
+  côte à côte, vue de jeu, trois quarts, côté, dessus). Mesure : pièces posées par
+  `world-check --seconds` (aucune option ajoutée) × part prise lue dans le profil de
+  l'utilisateur (≈ 50 %) : ≈ 140 pièces par partie typique ; paliers proposés 400,
+  1200, 3500. Reste : l'utilisateur choisit les livrées et valide les prix (pause),
+  puis T2. Pièges : la galerie lancée régénère les modèles quand `tools/assets/`
+  change (mêmes octets ici, `assets/` inchangé) ; un monogramme d'une lettre est
+  peint dans l'accent, un accent pâle sur le métal ne se lit pas. Vu en passant :
+  `world-check --seeds 100 --seconds 300` (ou 420) depuis 0 s donne des seeds
+  bloquées (31 et 98), hors des 180 s vérifiées d'habitude ; non creusé (C15 ne
+  touche pas au monde).
