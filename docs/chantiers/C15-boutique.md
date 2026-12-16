@@ -87,6 +87,15 @@ Validées par l'utilisateur le 2026-12-16 (décisions 1 et 6 revues avec lui).
    pièces : le prix est grisé et dit combien il manque. *Pas d'achat par erreur.*
 9. **Équiper** : toucher une livrée possédée la porte tout de suite. En quittant la
    boutique sans équiper, l'avion reprend la livrée portée.
+11. **La boutique est un vrai hangar** (demandé par l'utilisateur le 2026-12-16, après
+    la maquette de T2) : un hangar en 3D attend **sur la piste, loin derrière**
+    l'avion du titre, hors du champ de l'écran principal (on ne le voit pas depuis le
+    titre). Toucher « Hangar » fait une **coupure de caméra franche et rapide** vers
+    ce hangar ; l'avion y est **légèrement entré** (le nez ou la moitié sous le toit,
+    porte ouverte), le hangar sur le côté de l'image. « Retour » coupe de la même façon
+    vers le titre. *On entre dans un lieu, pas dans un menu ; la coupure évite un long
+    trajet de caméra.* L'interface de T2 se pose par-dessus cette scène. Modèle fait
+    avec l'atelier de C22 ; forme, cadrage et lumière proposés en T2b.
 
 ### Sauvegarde
 
@@ -236,14 +245,20 @@ regardée), `&confirm` (« Acheter ? »), `&loading` (l'attente d'une livrée), 
   carte possédée, équipée, trop chère, confirmation d'achat). *(critère : la page
   « Interface » s'affiche sans erreur)*
 - ⏸ Pause : l'utilisateur valide la forme de la boutique.
+- [ ] T2b — **Scène du hangar** : modèle du hangar (atelier C22) et planche de la
+  galerie montrant le titre (hangar invisible), puis la coupure vers le hangar avec
+  l'avion légèrement dedans et l'interface de la boutique par-dessus (portrait,
+  paysage) ; 2 ou 3 variantes de hangar ou de cadrage. *(critère : `just assets` deux
+  fois, mêmes octets ; la planche s'ouvre dans la galerie)*
+- ⏸ Pause : l'utilisateur choisit le hangar et le cadrage.
 - [ ] T3 — **Livrées en modèles** : une `.glb` par livrée, catalogue (identifiant,
   nom, prix, palier), chargement à la demande. *(critère : `just assets` deux fois,
   mêmes octets ; tests du catalogue)*
 - [ ] T4 — **Achat et équipement** dans `progress` : acheter (solde suffisant, une
   seule fois), équiper (seulement ce qu'on possède), lecture d'une sauvegarde abîmée.
   *(critère : `just test`)*
-- [ ] T5 — **Écran boutique** dans le jeu, aperçu sur l'avion du titre, livrée portée
-  en partie. *(critère : tests de l'écran ; `just check web`)*
+- [ ] T5 — **Écran boutique** dans le jeu, coupure vers le hangar, aperçu de la
+  livrée sur l'avion, livrée portée en partie. *(critère : tests de l'écran ; `just check web`)*
 - ⏸ Pause : l'utilisateur essaie (`just dev`, `just web`) : acheter, équiper,
   relancer, jouer avec sa livrée.
 - [ ] T6 — **Relecture qualité** par un sous-agent neuf. *(critère : rapport,
@@ -312,3 +327,10 @@ regardée), `&confirm` (« Acheter ? »), `&loading` (l'attente d'une livrée), 
   sans choisir, palier sous le nom, rotation continue, appareils en pilules).
   Piège : `SHOP_STYLE` n'est pas encore dans la charte (le test `style-cpp` comparerait
   avec le C++) : T5 l'y met.
+- 2026-12-16 — Pause après T2 : la forme de la maquette convient, mais l'utilisateur
+  veut un **vrai hangar** (décision 11) : sur la piste, loin derrière l'avion du titre
+  et invisible depuis le titre, avec une coupure de caméra franche et rapide, l'avion
+  légèrement dedans. Tâche **T2b** ajoutée avant T3, avec sa pause. Les choix 1 à 5
+  du rapport de T2 (fenêtre « Acheter ? », livrée portée après achat, toucher pour
+  regarder, caméra, pilules C33) suivent les recommandations, à confirmer avec la
+  scène du hangar.
