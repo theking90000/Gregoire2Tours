@@ -373,8 +373,8 @@ void SceneView::add_world(const world::World& world, f64 plane_z, f64 behind, Ve
         add(models_.find(runway.model), runway.position, Quat{}, eye);
         // The shop's hangar beside it (C15): out of the title camera's sight.
         const world::Hangar& hangar = runway.hangar;
-        add(models_.find(hangar.model), hangar.position, Quat::from_axis_angle(kUp, hangar.yaw),
-            eye);
+        add(models_.find(hangar.model, hangar.variant), hangar.position,
+            Quat::from_axis_angle(kUp, hangar.yaw), eye);
     }
 
     // The decor (decision 9): never collides, the same for a seed.

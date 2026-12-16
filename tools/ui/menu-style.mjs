@@ -220,7 +220,7 @@ export const MENU_STYLE = {
     action: { width: 220, height: 64, size: 28, missing: "Il manque " },
     // Buying asks first (decision 8): « yes » is the price itself.
     confirm: { title: "Acheter ?", after: "Solde après : ", no: "Annuler", button: 52, width: 320 },
-    loading: { text: "Chargement…", size: 20, height: 36, padding: 16 },
+    loading: { text: "Chargement…", unavailable: "Indisponible", size: 20, height: 36, padding: 16 },
     // C33: the craft above the liveries, one pill each (the one chosen lit blue).
     devices: { height: 38, size: 18, gap: 8, padding: 14 },
   },

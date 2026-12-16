@@ -331,6 +331,7 @@ struct MenuStyle {
     };
     struct Loading {
         std::string_view text;
+        std::string_view unavailable; // its model could not be read (C15 T6)
         f32              size    = 0.0f;
         f32              height  = 0.0f;
         f32              padding = 0.0f;
@@ -519,7 +520,7 @@ inline constexpr MenuStyle kMenuStyle{
         .tiers = {.free = 0xBFD4F5, .common = 0xBFD4F5, .fine = 0xD9C2FF, .rare = 0xFFE45C},
         .action = {.width = 220.0f, .height = 64.0f, .size = 28.0f, .missing = "Il manque "},
         .confirm = {.title = "Acheter ?", .after = "Solde après : ", .no = "Annuler", .button = 52.0f, .width = 320.0f},
-        .loading = {.text = "Chargement…", .size = 20.0f, .height = 36.0f, .padding = 16.0f},
+        .loading = {.text = "Chargement…", .unavailable = "Indisponible", .size = 20.0f, .height = 36.0f, .padding = 16.0f},
         .devices = {.height = 38.0f, .size = 18.0f, .gap = 8.0f, .padding = 14.0f},
     },
     .transition = {

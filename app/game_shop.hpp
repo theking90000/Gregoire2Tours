@@ -54,7 +54,7 @@ public:
                                      assets::Library& library);
 
     // What the shop screen shows: the balance, the cards, the one worn, and
-    // whether the livery looked at is still on its way.
+    // whether the livery looked at is still on its way, or could not be read.
     [[nodiscard]] view::ShopFrame frame() const noexcept;
 
     // The player wears the card's livery (one owned: decision 9).
@@ -74,8 +74,9 @@ private:
     std::optional<progress::LiveryCatalog> catalog_;
     std::vector<view::ShopCard>            cards_; // the catalog's order
     usize                                  worn_ = 0;
-    PlaneModels                            shown_;           // the planes' models drawn
-    bool                                   loading_ = false; // the one looked at is coming
+    PlaneModels                            shown_;               // the planes' models drawn
+    bool                                   loading_     = false; // the one looked at is coming
+    bool                                   unavailable_ = false; // or could not be read
 };
 
 } // namespace g2t::app

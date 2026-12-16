@@ -568,6 +568,7 @@
       "id": "hangar.cimes",
       "category": "building",
       "essential": false,
+      "on_demand": true,
       "biomes": ["cimes"],
       "variants": [
         {

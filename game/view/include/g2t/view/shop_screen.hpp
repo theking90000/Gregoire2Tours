@@ -41,6 +41,10 @@ struct ShopFrame {
     // The livery looked at is not on the GPU yet: the plane keeps the one
     // before, « Chargement… » shows.
     bool loading = false;
+    // Its model could not be read (a file missing, a download that failed):
+    // the plane keeps the one before, « Indisponible » shows. It can still
+    // be bought (C15 T6).
+    bool unavailable = false;
 };
 
 // What an input event did to the shop.
@@ -106,7 +110,7 @@ struct ShopLayout {
     Vec2 detail{};         // the livery's name, centred
     f32  detail_size = 0.0f;
     Vec2 tier{};    // its tier under it
-    Rect loading{}; // « Chargement… »
+    Rect loading{}; // « Chargement… », or « Indisponible »
     // Where the plane's centre goes, a share of the screen's height (an
     // upright screen, view::FrameContext::plane_at); none on a wide screen
     // (the camera's shift puts it right of the column).

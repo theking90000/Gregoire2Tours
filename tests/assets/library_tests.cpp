@@ -158,6 +158,23 @@ TEST_CASE("library: an on-demand model loads only once asked for") {
     CHECK(library.model(kLazy) != nullptr);
 }
 
+TEST_CASE("library: one variant of an on-demand model, asked for alone (C15: the hangar)") {
+    platform::FileLoader files;
+    Library              library(files);
+    run_startup(files, library);
+    REQUIRE_MESSAGE(library.startup_state() == LoadState::Ready, library.error().message);
+    constexpr AssetId kHangar = asset_id("hangar.cimes");
+    CHECK_FALSE(library.request(kHangar, 100, 2)); // it has two
+    CHECK(library.request(kHangar, 100, 0));
+    CHECK(library.state(kHangar, 0) == LoadState::Loading);
+    CHECK(library.state(kHangar, 1) == LoadState::Absent);
+    for (int i = 0; i < 20 && library.state(kHangar, 0) == LoadState::Loading; ++i) {
+        frame(files, library);
+    }
+    CHECK(library.state(kHangar, 0) == LoadState::Ready);
+    CHECK(library.state(kHangar, 1) == LoadState::Absent); // never downloaded
+}
+
 TEST_CASE("library: background downloads follow the priorities, one at a time") {
     platform::FileLoader files{std::string(G2T_TEST_DATA_DIR) + "streaming"};
     Library              library(files, "catalog.json", 1);

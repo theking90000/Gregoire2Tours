@@ -24,6 +24,7 @@ Runway runway_at(f64 start_distance, f32 base_y, const RunwaySettings& settings)
         .hangar =
             {
                 .model    = shop.model,
+                .variant  = shop.variant,
                 .position = {hangar, base_y, wait - static_cast<f64>(shop.back)},
                 .yaw      = -0.5f * kPi,
                 .door     = hangar + static_cast<f64>(shop.door),

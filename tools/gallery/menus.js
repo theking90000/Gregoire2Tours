@@ -921,7 +921,7 @@ function drawDevices(kit, devices, chosen, cx, top, a, held) {
  *
  * `shop`: { entries: [{ id, name, tier, price, colors }], owned (Set),
  * equipped, selected (index), balance, scroll (the card in the middle, a
- * float index), devices (null or names), device, loading (bool), confirm
+ * float index), devices (null or names), device, loading (bool), unavailable (bool), confirm
  * (null or a presence) }. Returns { buttons, strip, plane: the plane's
  * centre as a share of the screen's height (portrait) or null }.
  */
@@ -1008,12 +1008,14 @@ export function drawShop(kit, shop, look = SHOWN, held = null) {
   // The plane sits between the title and the name (portrait); a short wait while its livery arrives.
   const planeTop = top, planeBottom = nameCy - detailSize * kit.cap;
   const plane = kit.wide ? null : (planeTop + planeBottom) / 2 / kit.h;
-  if (shop.loading) {
-    const L = St.loading, lh = L.height * s, ls = L.size * s, lw = kit.measure(L.text, ls) + 2 * L.padding * s;
+  // Its model could not be read (C15 T6): « Indisponible », still; the plane keeps the livery before.
+  if (shop.loading || shop.unavailable) {
+    const L = St.loading, text = shop.unavailable ? L.unavailable : L.text;
+    const lh = L.height * s, ls = L.size * s, lw = kit.measure(text, ls) + 2 * L.padding * s;
     const ly = kit.wide ? nameCy - detailSize * kit.cap - lh - 16 * s : planeBottom - lh - 6 * s;
-    const pulse = 0.65 + 0.35 * Math.sin((2 * Math.PI * shop.now) / 0.9);
+    const pulse = shop.unavailable ? 1 : 0.65 + 0.35 * Math.sin((2 * Math.PI * shop.now) / 0.9);
     kit.pill(dcx - lw / 2, ly, lw, lh, a);
-    kit.line(L.text, dcx, ly + lh / 2, ls, { align: "centre", alpha: a * pulse, color: M.label.color });
+    kit.line(text, dcx, ly + lh / 2, ls, { align: "centre", alpha: a * pulse, color: M.label.color });
   }
 
   // Buying asks first (decision 8): the rest is under the veil, only its two buttons answer.

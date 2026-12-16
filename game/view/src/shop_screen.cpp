@@ -337,8 +337,9 @@ ShopLayout ShopScreen::layout_on(const ui::Screen& screen) const noexcept {
     }
     const MenuStyle::Loading& loading   = kShop.loading;
     const f32                 loading_h = loading.height * s;
+    const std::string_view    waiting   = frame_.unavailable ? loading.unavailable : loading.text;
     const f32                 loading_w =
-        ui::measure(font_, loading.text, loading.size * s) + (2.0f * loading.padding * s);
+        ui::measure(font_, waiting, loading.size * s) + (2.0f * loading.padding * s);
     const f32 loading_y =
         wide ? plane_bottom - loading_h - (16.0f * s) : plane_bottom - loading_h - (6.0f * s);
     layout.loading = {
@@ -436,12 +437,14 @@ void ShopScreen::build(const ui::Screen& screen) noexcept {
         draw_cards();
         draw_detail();
     }
-    if (frame_.loading) {
+    if (frame_.loading || frame_.unavailable) {
+        // « Chargement… » pulses; « Indisponible » stays (C15 T6).
         const MenuStyle::Loading& loading = kShop.loading;
         const f32                 wave    = std::sin(kTau * pulse_ / tuning_.loading_period);
-        const f32                 alpha   = 1.0f - (tuning_.loading_pulse * (1.0f - wave) * 0.5f);
+        const f32                 alpha =
+            frame_.unavailable ? 1.0f : 1.0f - (tuning_.loading_pulse * (1.0f - wave) * 0.5f);
         put_box(layout_.loading, pill(layout_.loading, s));
-        put_text(loading.text, layout_.loading.center(),
+        put_text(frame_.unavailable ? loading.unavailable : loading.text, layout_.loading.center(),
                  ui::faded(text_style(loading.size * s, kStyle.label.color), alpha));
     }
     // Its buttons once it is there.

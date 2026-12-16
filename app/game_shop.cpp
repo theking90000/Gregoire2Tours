@@ -94,9 +94,12 @@ void GameShop::refresh() {
 
 PlaneModels GameShop::update(view::GameScreen screen, std::optional<usize> looked,
                              assets::Library& library) {
-    loading_ = false;
-    // The hangar the shop glides to, before the background's models.
-    static_cast<void>(library.request(world::kCimesHangar, kWornPriority));
+    loading_     = false;
+    unavailable_ = false;
+    // The hangar the shop glides to, before the background's models: its
+    // variant alone (on demand, C15 T6).
+    const world::HangarSettings hangar{};
+    static_cast<void>(library.request(hangar.model, kWornPriority, hangar.variant));
     if (!catalog_) {
         return shown_;
     }
@@ -122,20 +125,23 @@ PlaneModels GameShop::update(view::GameScreen screen, std::optional<usize> looke
     }
     if (arrived(library, wanted)) {
         shown_.parked = wanted;
+    } else if (library.state(wanted) == assets::LoadState::Failed) {
+        // Logged by the library, never retried: the plane keeps the livery
+        // it has; it can still be bought.
+        unavailable_ = true;
     } else {
-        // A model that failed is logged by the library: the plane keeps the
-        // livery it has, nothing is coming.
-        loading_ = library.state(wanted) != assets::LoadState::Failed;
+        loading_ = true;
     }
     return shown_;
 }
 
 view::ShopFrame GameShop::frame() const noexcept {
     return {
-        .balance = progress::standing(saves_->profile()).coins,
-        .cards   = cards_,
-        .worn    = worn_,
-        .loading = loading_,
+        .balance     = progress::standing(saves_->profile()).coins,
+        .cards       = cards_,
+        .worn        = worn_,
+        .loading     = loading_,
+        .unavailable = unavailable_,
     };
 }
 

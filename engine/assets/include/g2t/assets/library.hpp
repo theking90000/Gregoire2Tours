@@ -46,12 +46,14 @@ public:
     // times the loading in the log.
     void update(Seconds now);
 
-    // Asks for every variant of `id` in the background at `priority` (higher
-    // first, see StreamQueue), or changes its priority while it still waits
-    // in the queue. Models being downloaded, ready or failed are left alone.
-    // Possible as soon as the catalog is read; downloads start once the
-    // startup is Ready. False for an id the catalog does not have (yet).
-    bool request(AssetId id, Priority priority = kBackgroundPriority);
+    // Asks for every variant of `id` (or only `variant`) in the background at
+    // `priority` (higher first, see StreamQueue), or changes its priority
+    // while it still waits in the queue. Models being downloaded, ready or
+    // failed are left alone. Possible as soon as the catalog is read;
+    // downloads start once the startup is Ready. False for an id the catalog
+    // does not have (yet), or a variant it does not have.
+    bool request(AssetId id, Priority priority = kBackgroundPriority,
+                 std::optional<usize> variant = std::nullopt);
 
     // Background downloads running now.
     [[nodiscard]] usize downloads_in_flight() const noexcept { return downloads_.size(); }

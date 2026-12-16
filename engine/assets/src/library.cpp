@@ -126,16 +126,18 @@ void Library::update(Seconds now) {
     }
 }
 
-bool Library::request(AssetId id, Priority priority) {
+bool Library::request(AssetId id, Priority priority, std::optional<usize> variant) {
     if (!catalog_ || !queue_) {
         return false;
     }
     const Entry* entry = catalog_->find(id);
-    if (entry == nullptr) {
+    if (entry == nullptr || (variant && *variant >= entry->variants.size())) {
         return false;
     }
-    const auto index = static_cast<usize>(entry - catalog_->entries().data());
-    for (usize v = 0; v < entry->variants.size(); ++v) {
+    const auto  index = static_cast<usize>(entry - catalog_->entries().data());
+    const usize first = variant.value_or(0);
+    const usize last  = variant ? *variant + 1 : entry->variants.size();
+    for (usize v = first; v < last; ++v) {
         Slot& slot = slots_[index][v];
         if (slot.state != LoadState::Absent && !queue_->is_queued(model_index_[index][v])) {
             continue; // downloading, ready or failed

@@ -35,6 +35,9 @@ inline constexpr AssetId kCimesHangar = asset_id("hangar.cimes");
 
 struct HangarSettings {
     AssetId model = kCimesHangar;
+    // Its variant: a, the vault (T2b; b, the saw-tooth roof, stays in the
+    // catalog for the gallery: never asked for, never downloaded).
+    usize variant = 0;
     // Its centre: `side` metres left of the runway's axis (+x, seen from
     // behind the plane), `back` metres behind where the plane waits (-z).
     f32 side = 220.0f;
@@ -79,6 +82,7 @@ struct RunwaySettings {
 // plane parks in it.
 struct Hangar {
     AssetId model{};
+    usize   variant = 0;  // HangarSettings::variant
     Vec3d   position{};   // the model's base, at its centre (base_y as the runway's)
     f32     yaw   = 0.0f; // radians about +y: -π/2, its door towards -x
     f64     door  = 0.0;  // x of its door's plane; inside: +x

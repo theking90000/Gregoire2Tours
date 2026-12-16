@@ -5,11 +5,13 @@
 #include <g2t/progress/shop.hpp>
 #include <g2t/save/saves.hpp>
 #include <g2t/view/scene_view.hpp>
+#include <g2t/world/runway.hpp>
 
 #include "game_shop.hpp"
 #include <doctest/doctest.h>
 #include <support/shop_data.hpp>
 
+#include <filesystem>
 #include <memory>
 #include <string>
 
@@ -48,7 +50,8 @@ struct Shop {
     GameShop                           shop{saves};
     f64                                now = 0.0;
 
-    explicit Shop(u64 coins) {
+    explicit Shop(u64 coins, std::string root = std::string(platform::default_asset_root()))
+        : files{std::move(root)} {
         saves.load();
         saves.change_profile().counters[std::string(keys::kCoinsEarned)].add(saves.device(), coins);
         for (int frame = 0;
@@ -78,6 +81,25 @@ struct Shop {
         return models;
     }
 };
+
+// The game's assets but one file, missing: a mirror of links in a
+// directory of the test's own.
+[[nodiscard]] std::filesystem::path assets_without(std::string_view missing,
+                                                   std::string_view name) {
+    namespace fs        = std::filesystem;
+    const fs::path from = fs::path(std::string(platform::default_asset_root()));
+    const fs::path root = fs::temp_directory_path() / std::string(name);
+    fs::remove_all(root);
+    for (const fs::directory_entry& entry : fs::recursive_directory_iterator(from)) {
+        const fs::path relative = fs::relative(entry.path(), from);
+        if (entry.is_directory()) {
+            fs::create_directories(root / relative);
+        } else if (relative.generic_string() != missing) {
+            fs::create_symlink(fs::absolute(entry.path()), root / relative);
+        }
+    }
+    return root;
+}
 
 } // namespace
 
@@ -149,4 +171,39 @@ TEST_CASE("game shop: back from the shop, the parked plane keeps the livery look
     // The next visit starts on the livery worn.
     models = shop.shop.update(GameScreen::Shop, 0, shop.library);
     CHECK(models.parked == view::kPlaneModel);
+}
+
+TEST_CASE("game shop: a livery whose model cannot be read is « Indisponible », still for sale") {
+    const std::filesystem::path root =
+        assets_without("models/plane-altivo.glb", "g2t-game-shop-missing-livery");
+    {
+        Shop        shop(1000, root.string() + "/");
+        const usize altivo = card_of("altivo");
+        // Asked for, missing: the plane keeps Aerolis, and no endless wait.
+        const PlaneModels models = shop.until(GameScreen::Shop, altivo, [&](const PlaneModels&) {
+            return shop.shop.frame().unavailable;
+        });
+        CHECK(shop.shop.frame().unavailable);
+        CHECK_FALSE(shop.shop.frame().loading);
+        CHECK(models.parked == view::kPlaneModel);
+        CHECK(shop.library.state(model_of("altivo")) == assets::LoadState::Failed);
+        // The livery exists: it is bought and worn, the plane still in Aerolis.
+        shop.shop.buy(altivo);
+        CHECK(shop.shop.frame().worn == altivo);
+        CHECK(shop.shop.frame().balance == 600);
+        CHECK(shop.shop.update(GameScreen::Title, altivo, shop.library).plane == view::kPlaneModel);
+        // Elsewhere than in the shop, nothing to say.
+        CHECK_FALSE(shop.shop.frame().unavailable);
+    }
+    std::filesystem::remove_all(root);
+}
+
+TEST_CASE("game shop: the hangar's variant a alone is asked for (C15 T6)") {
+    Shop              shop(0);
+    constexpr AssetId kHangar = world::kCimesHangar;
+    static_cast<void>(shop.until(GameScreen::Title, 0, [&](const PlaneModels&) {
+        return shop.library.state(kHangar, 0) == assets::LoadState::Ready;
+    }));
+    CHECK(shop.library.state(kHangar, 0) == assets::LoadState::Ready);
+    CHECK(shop.library.state(kHangar, 1) == assets::LoadState::Absent);
 }

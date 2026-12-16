@@ -127,7 +127,7 @@ const shop = {
   case: "some", owned: new Set(), equipped: "aerolis", selected: 0, scroll: 0, target: 0,
   confirm: null, devices: false, device: 0,
   // The liveries' models (C15 decision 3: loaded on demand): with `simulate`, one not loaded yet takes `wait` s.
-  simulate: false, wait: 0.8, loaded: new Set(), loading: null, until: 0, shown: "aerolis", forceLoading: false,
+  simulate: false, wait: 0.8, loaded: new Set(), loading: null, until: 0, shown: "aerolis", forceLoading: false, unavailable: false,
   turn: { start: 0, base: 0 }, // the camera's slow turn round the plane
 };
 const indexOf = (id) => Math.max(0, SHOP_ENTRIES.findIndex((e) => e.id === id));
@@ -163,7 +163,7 @@ const save = () => {
   const { device, ambiance, safe, slots, screen, loop, future } = state;
   localStorage.setItem(STATE_KEY, JSON.stringify({ device, ambiance, safe, slots, screen, loop, future }));
 };
-// The shop (C15 T2): ?shop=start|some|rich, &livery=<id>, &confirm, &loading, &devices.
+// The shop (C15 T2): ?shop=start|some|rich, &livery=<id>, &confirm, &loading, &unavailable (T6), &devices.
 if (query.get("shop") in SHOP_CASES) shop.case = query.get("shop");
 const anim = { coin: -1, bump: -1 }; // when the last coin, the last multiplier change happened (s)
 
@@ -820,9 +820,10 @@ const NOTES = {
     "portée aussitôt (décision 9). En bas : « Retour » et le prix (vert) ; trop cher, il est grisé et « Il manque N » " +
     "le surmonte. Toucher le prix : « Acheter ? » sous un voile, « Annuler » ou le prix pour confirmer (décision 8) ; " +
     "achetée, la livrée est portée. « Chargement simulé » : une livrée pas encore chargée montre « Chargement… » et " +
-    "l'avion garde la précédente. « Appareils (C33) » : la rangée des appareils (fictifs) au-dessus des cartes. " +
+    "l'avion garde la précédente ; une livrée qui n'a pas pu être lue montre « Indisponible » (&unavailable), " +
+    "l'avion garde la précédente et elle reste en vente. « Appareils (C33) » : la rangée des appareils (fictifs) au-dessus des cartes. " +
     "Flèches = cartes, Entrée = acheter ou confirmer, Échap = annuler ou « Retour ». " +
-    "Adresse : ?screen=shop&shop=start|some|rich&livery=obsidia&confirm&loading&devices&hangar=a|b" +
+    "Adresse : ?screen=shop&shop=start|some|rich&livery=obsidia&confirm&loading&unavailable&devices&hangar=a|b" +
     "&shot=right|left|high|orbit&sway=fixed|sway|turn&view=top.",
   credits: "Les crédits, ouverts par « Crédits » des réglages (C32, choix 15 b) ; « Retour » revient aux réglages. Les " +
     "réglages partent, les crédits arrivent ; en paysage, à gauche, l'avion à droite. La liste défile si elle ne tient " +
@@ -959,7 +960,8 @@ function shownLivery(now) {
 const shopFrame = (now, kit) => ({
   entries: SHOP_ENTRIES, owned: shop.owned, equipped: shop.equipped, selected: shop.selected, balance: state.balance,
   scroll: shop.scroll, devices: shop.devices ? CRAFT : null, device: shop.device, now,
-  loading: shop.forceLoading || shop.loading !== null,
+  loading: !shop.unavailable && (shop.forceLoading || shop.loading !== null),
+  unavailable: shop.unavailable,
   confirm: shop.confirm ? presence(now, shop.confirm.at, Infinity, { slide: MENU_STYLE.transition.slide * kit.scale }) : null,
 });
 let lastShop = null; // the shop's last layout: the strip (for a drag), where the plane sits
@@ -1565,6 +1567,8 @@ async function main() {
   shop.confirmAsked = false;
   // A still of the wait: the plane keeps the livery worn before.
   if (query.has("loading")) Object.assign(shop, { forceLoading: true, shown: SHOP_CASES[shop.case].equipped });
+  // A livery whose model could not be read (C15 T6): « Indisponible », the plane in the livery worn.
+  if (query.has("unavailable")) Object.assign(shop, { unavailable: true, shown: SHOP_CASES[shop.case].equipped });
   requestAnimationFrame(frame);
 }
 

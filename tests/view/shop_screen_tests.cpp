@@ -3,10 +3,13 @@
 
 #include <doctest/doctest.h>
 #include <support/allocations.hpp>
+#include <support/shop_data.hpp>
 #include <support/ui_data.hpp>
 
 #include <array>
 #include <memory>
+#include <string_view>
+#include <vector>
 
 using namespace g2t;
 using input::EventType;
@@ -41,52 +44,46 @@ const ui::Screen desktop     = phone({1280.0f, 720.0f}, {});
            inner.max.x <= outer.max.x + 1e-3f && inner.max.y <= outer.max.y + 1e-3f;
 }
 
-// The game's liveries, as the app shows them: Aerolis free, the others for sale.
-const std::array cards{
-    view::ShopCard{
-        .name      = "Aerolis",
-        .tier_name = "Standard",
-        .tier      = view::ShopTier::Free,
-        .price     = 0,
-        .colors    = {0x2E6FD8, 0xF2B632, 0xF4F6FA},
-        .owned     = true,
-    },
-    view::ShopCard{
-        .name      = "Pivoine",
-        .tier_name = "Commune",
-        .tier      = view::ShopTier::Common,
-        .price     = 1500,
-        .colors    = {0xE04A7A, 0xFFFFFF, 0xF4F6FA},
-        .owned     = true,
-    },
-    view::ShopCard{
-        .name      = "Lagon",
-        .tier_name = "Commune",
-        .tier      = view::ShopTier::Common,
-        .price     = 1500,
-        .colors    = {0x1FB5B0, 0xFFD23F, 0xF4F6FA},
-        .owned     = false,
-    },
-    view::ShopCard{
-        .name      = "Crépuscule",
-        .tier_name = "Fine",
-        .tier      = view::ShopTier::Fine,
-        .price     = 6000,
-        .colors    = {0x6A3BD6, 0xFF8A1F, 0x1B1A45},
-        .owned     = false,
-    },
-    view::ShopCard{
-        .name      = "Comète",
-        .tier_name = "Rare",
-        .tier      = view::ShopTier::Rare,
-        .price     = 20000,
-        .colors    = {0x101828, 0xFFE45C, 0x101828},
-        .owned     = false,
-    },
-};
+// The game's liveries (assets/liveries.json), as the app shows them:
+// Aerolis free, Pivoine bought, the others for sale (Altivo 400, …,
+// Obsidia and Dorane 3 500).
+[[nodiscard]] view::ShopTier tier_of(std::string_view tier) {
+    if (tier == "common") {
+        return view::ShopTier::Common;
+    }
+    if (tier == "fine") {
+        return view::ShopTier::Fine;
+    }
+    return tier == "rare" ? view::ShopTier::Rare : view::ShopTier::Free;
+}
+
+// Built on first use, inside a test (the catalog is read with checks).
+[[nodiscard]] const std::vector<view::ShopCard>& game_cards() {
+    static const std::vector<view::ShopCard> made = [] {
+        std::vector<view::ShopCard> cards;
+        for (const progress::Livery& livery : testing::game_liveries().liveries()) {
+            cards.push_back({
+                .name      = livery.name,
+                .tier_name = livery.tier_name,
+                .tier      = tier_of(livery.tier),
+                .price     = livery.price,
+                .colors    = livery.colors,
+                .owned     = livery.price == 0 || livery.id == "pivoine",
+            });
+        }
+        return cards;
+    }();
+    return made;
+}
 
 [[nodiscard]] view::ShopFrame frame(u64 balance, usize worn = 0, bool loading = false) {
-    return {.balance = balance, .cards = cards, .worn = worn, .loading = loading};
+    return {
+        .balance     = balance,
+        .cards       = game_cards(),
+        .worn        = worn,
+        .loading     = loading,
+        .unavailable = false,
+    };
 }
 
 // The shop on `screen`, opened `time` seconds ago.
@@ -258,7 +255,7 @@ TEST_CASE("shop: a touch on a card looks at it, and wears it if owned (decision 
     CHECK_FALSE(owned.buy);
     settle(*shop, portrait, shown);
     CHECK(shop->scroll() == doctest::Approx(1.0f).epsilon(0.01));
-    // Lagon, not owned: looked at, not worn.
+    // Altivo, not owned: looked at, not worn.
     const view::ShopInput other = tap(*shop, portrait, next);
     CHECK(shop->looked() == 2);
     CHECK_FALSE(other.wear);
@@ -298,7 +295,8 @@ TEST_CASE("shop: a drag slides the strip without looking; the wheel too") {
     };
     CHECK(shop->feed(wheel).claimed);
     settle(*shop, portrait, shown);
-    CHECK(shop->scroll() == doctest::Approx(4.0f).epsilon(0.01));
+    CHECK(shop->scroll() ==
+          doctest::Approx(static_cast<f32>(game_cards().size() - 1)).epsilon(0.01));
     CHECK(shop->looked() == 0);
 }
 
@@ -306,7 +304,7 @@ TEST_CASE("shop: buying asks first, then the purchase goes to the app; Escape ca
     const view::ShopFrame shown = frame(2350);
     auto                  shop  = opened(portrait, shown);
     static_cast<void>(shop->feed(press(Key::Right)));
-    static_cast<void>(shop->feed(press(Key::Right))); // Lagon, 1500: affordable
+    static_cast<void>(shop->feed(press(Key::Right))); // Altivo, 400: affordable
     REQUIRE(shop->looked() == 2);
     shop->build(portrait);
     // The green price asks.
@@ -344,10 +342,10 @@ TEST_CASE("shop: buying asks first, then the purchase goes to the app; Escape ca
 }
 
 TEST_CASE("shop: short of coins, nothing to buy; owned, nothing to buy either") {
-    const view::ShopFrame poor = frame(1000);
+    const view::ShopFrame poor = frame(300);
     auto                  shop = opened(portrait, poor);
     static_cast<void>(shop->feed(press(Key::Right)));
-    static_cast<void>(shop->feed(press(Key::Right))); // Lagon, 1500: 500 missing
+    static_cast<void>(shop->feed(press(Key::Right))); // Altivo, 400: 100 missing
     shop->build(portrait);
     const usize quads = shop->batch().quads().size();
     CHECK_FALSE(tap(*shop, portrait, shop->layout().action.center()).buy);
@@ -359,6 +357,29 @@ TEST_CASE("shop: short of coins, nothing to buy; owned, nothing to buy either") 
     shop->build(portrait);
     CHECK_FALSE(tap(*shop, portrait, shop->layout().action.center()).buy);
     CHECK_FALSE(shop->confirming());
+}
+
+TEST_CASE("shop: « Indisponible » when the livery could not be read; it can still be bought") {
+    view::ShopFrame shown = frame(2350);
+    auto            shop  = opened(portrait, shown);
+    static_cast<void>(shop->feed(press(Key::Right)));
+    static_cast<void>(shop->feed(press(Key::Right))); // Altivo, 400: not owned
+    shop->build(portrait);
+    const usize without = shop->batch().quads().size();
+    const Rect  waiting = [&] {
+        shop->update(GameScreen::Shop, GameScreen::Title, frame(2350, 0, true), 0.1f);
+        shop->build(portrait);
+        return shop->layout().loading;
+    }();
+    shown.unavailable = true;
+    shop->update(GameScreen::Shop, GameScreen::Title, shown, 0.1f);
+    shop->build(portrait);
+    CHECK(shop->batch().quads().size() > without);
+    // Its own words, in a pill of their own width.
+    CHECK(shop->layout().loading.size().x != doctest::Approx(waiting.size().x));
+    CHECK(shop->layout().loading.center().x == doctest::Approx(waiting.center().x));
+    static_cast<void>(shop->feed(press(Key::Enter)));
+    CHECK(shop->feed(press(Key::Enter)).buy == 2u);
 }
 
 TEST_CASE("shop: « Chargement… » while the livery arrives; a frame never allocates") {
