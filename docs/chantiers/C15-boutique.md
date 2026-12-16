@@ -96,6 +96,13 @@ Validées par l'utilisateur le 2026-12-16 (décisions 1 et 6 revues avec lui).
     vers le titre. *On entre dans un lieu, pas dans un menu ; la coupure évite un long
     trajet de caméra.* L'interface de T2 se pose par-dessus cette scène. Modèle fait
     avec l'atelier de C22 ; forme, cadrage et lumière proposés en T2b.
+    **Proposé en T2b, à confirmer par l'utilisateur** : la piste ne fait que 180 m et
+    l'avion du titre attend à 40 m de son bout, que la caméra du titre voit (elle
+    regarde vers l'arrière) : le hangar ne peut pas être sur la piste même. Il est
+    sur **son propre sommet, à la hauteur de la piste**, 220 m à gauche de son axe et
+    180 m derrière l'avion, porte tournée vers la piste ; caché par le côté du champ,
+    pas par la distance (voir « Interfaces », T2b). Les menus coupent avec la caméra
+    (le titre ne glisse pas dehors sur la scène du hangar).
 
 ### Sauvegarde
 
@@ -234,6 +241,79 @@ regardée), `&confirm` (« Acheter ? »), `&loading` (l'attente d'une livrée), 
   « Nouveautés » ; plus de « + » à côté des pièces (décision 6) ; « Missions » reste
   derrière « Montrer les boutons à venir ».
 
+### Scène du hangar (T2b, proposition)
+
+**Modèle** `hangar.cimes` (`tools/assets/families/cimes-hangar.mjs`, catégorie
+`building`, **non indispensable** : il arrive en arrière-plan après le démarrage,
+comme les obstacles ; T5 peut le demander en priorité au titre). Inventé, sans marque.
+Deux variantes à choisir :
+
+| Variante | Toit | Triangles | Taille (l × h × L) |
+|---|---|---|---|
+| `a` | voûte, deux bandes vitrées | 904 | 78 × 187 × 130 m |
+| `b` | sheds (4 dents, vitrage vers la porte), murs de 24 m | 828 | 78 × 189 × 130 m |
+
+- Un pont de 78 × 130 m à la hauteur de la piste (`CIMES.runway.top`, 100 m sous le
+  plancher de vol), sur la même tour que la piste (`shaft`, `crown` de
+  `cimes-runway.mjs`, désormais exportés), jusque dans le brouillard ; base à la
+  coupe (`CIMES.cut`), comme toutes les tours des cimes.
+- Le hangar au fond du pont (66 × 52 m), porte vers +z (54 × 18 m ; l'avion fait
+  46,4 × 15,5 m), linteau rayé ambre et graphite, vantaux rangés dans deux
+  caissons sur les côtés (feux rouges dessus) ; dedans, murs et plafond d'un gris
+  chaud plus sombre, sol de béton chaud, rampes de lampes visibles par la porte,
+  panneaux lumineux au fond. Devant, une aire de 76 m : ligne de guidage ambre
+  jusqu'à la barre d'arrêt dedans, lignes blanches de bout d'aile et de bord, feux
+  ambre. Rôles de palette ajoutés : `hangar.inside`, `hangar.floor`, `hangar.lamp`.
+- `doorway(params)` → `{ z, y, width, height, depth }` : le plan de la porte et le sol,
+  dans les coordonnées finales du modèle ; un avion entré de `inside` m a le nez en
+  `z - inside`. `collision(params)` : le pont seul (rien n'y touche en jeu).
+  Testé (`modeling.test.mjs` : pont à la hauteur de la piste, porte assez grande,
+  aire devant, budget ; porte trop haute refusée).
+
+**Placement** (dans la maquette, `HANGAR` de `interface.js` ; T5 le reprend) : centre
+du pont **220 m à gauche** de l'axe de la piste (+x, vu de derrière l'avion) et
+**180 m derrière** l'avion qui attend au titre (140 m derrière le bout de la piste),
+tourné d'un quart de tour (`yaw` −90° : porte vers la piste, −x). Aucune tour de
+décor à moins de 60 m de son pont (`HANGAR_CLEARING`) : T5 ajoute cette clairière
+à celle de la piste.
+
+- **Invisible depuis le titre**, vérifié dans la page (`hangarSeen`, texte sous
+  « Hangar (C15 T2b) ») : la boîte entière du modèle (tour comprise, brouillard non
+  compté) n'entre jamais dans le champ de la caméra du titre, sur les 5 écrans
+  (portrait, paysage, petits, ordinateur), sur toute l'oscillation (35° ± 18°) et
+  pendant le glissement du départ ; vérifié aussi à part pour des rapports
+  intermédiaires (carré, tablette, 21:9). La caméra du titre regarde vers l'arrière
+  (avion de trois quarts avant) : droit derrière l'avion, le hangar serait vu
+  jusqu'au brouillard (1,4 km) ; il se cache donc **par le côté**, du côté de la
+  caméra, là où le champ est le plus étroit (l'image est décalée à droite en
+  paysage). Marge : il resterait caché 40 m plus près de l'axe, ou 170 m plus loin.
+  « Vue de dessus » montre la piste, le hangar et ce champ.
+- En vol, la caméra de course regarde devant : le hangar, derrière, ne se voit jamais.
+
+**Coupure** : « Hangar » met tout de suite la caméra au hangar, l'avion dans la porte
+(nez vers l'intérieur, cap +x), la livrée regardée sur lui ; le menu du titre
+disparaît avec la coupure et la boutique arrive aussitôt. « Retour » : caméra du titre,
+avion au début de la piste avec la livrée portée, le titre arrive. Rien n'est animé
+entre les deux.
+
+**Cadrages proposés** (`SHOTS`, réglages `[portrait, paysage]`) :
+
+| Cadrage | Avion entré | Caméra | Effet |
+|---|---|---|---|
+| `right` « Hangar à droite, nez dedans » | 12 m | −142° (de l'arrière gauche), 80 / 64 m, 5 / 4 m au-dessus du centre | dérive, flanc et nez sous la porte ; en paysage le hangar à droite, loin des cartes |
+| `left` « Hangar à gauche, à moitié dedans » | 22 m | +136°, 80 / 64 m, 3 / 2 m | flanc droit, contre-jour selon l'ambiance ; en paysage le hangar passe sous les cartes |
+| `high` « Plus haut, de trois quarts » | 16 m | −152°, 92 / 74 m, 26 / 20 m | dessus de l'avion et marquages de l'aire, plus « maquette » |
+| `orbit` « T2 » | — | l'ancienne boutique (tour complet sur la piste) | pour comparer |
+
+**Mouvement de la caméra** (`SWAYS`) : fixe ; **légère oscillation** ±4° en 14 s
+(recommandée) ; rotation limitée ±20° en 30 s. *Un tour complet comme en T2 n'est
+plus possible : la caméra passerait dans les murs et le hangar sortirait de l'image.*
+
+**Planche** : page « Interface », écran « Hangar (C15) » ; adresse
+`?screen=shop&hangar=a|b&shot=right|left|high|orbit&sway=fixed|sway|turn`, `&view=top`
+(vue de dessus) ; panneau : variantes, cadrages, mouvements, « Titre ↔ Hangar »,
+« Alterner (2,5 s) », « Vue de dessus » ; choix gardés dans le navigateur.
+
 ## Tâches
 
 - [x] T1 — **Livrées et prix** : 8 livrées proposées sur une planche de la galerie
@@ -245,7 +325,7 @@ regardée), `&confirm` (« Acheter ? »), `&loading` (l'attente d'une livrée), 
   carte possédée, équipée, trop chère, confirmation d'achat). *(critère : la page
   « Interface » s'affiche sans erreur)*
 - ⏸ Pause : l'utilisateur valide la forme de la boutique.
-- [ ] T2b — **Scène du hangar** : modèle du hangar (atelier C22) et planche de la
+- [x] T2b — **Scène du hangar** : modèle du hangar (atelier C22) et planche de la
   galerie montrant le titre (hangar invisible), puis la coupure vers le hangar avec
   l'avion légèrement dedans et l'interface de la boutique par-dessus (portrait,
   paysage) ; 2 ou 3 variantes de hangar ou de cadrage. *(critère : `just assets` deux
@@ -334,3 +414,18 @@ regardée), `&confirm` (« Acheter ? »), `&loading` (l'attente d'une livrée), 
   du rapport de T2 (fenêtre « Acheter ? », livrée portée après achat, toucher pour
   regarder, caméra, pilules C33) suivent les recommandations, à confirmer avec la
   scène du hangar.
+- 2026-12-16 — T2b faite : modèle `hangar.cimes` (famille `cimes-hangar`, deux
+  variantes : voûte 904 triangles, sheds 828 ; non indispensable ; trois rôles de
+  palette `hangar.*`), sur la tour de la piste (pièces de `cimes-runway.mjs`
+  exportées). Scène dans la page « Interface » : hangar sur son sommet, 220 m à gauche
+  et 180 m derrière l'avion du titre, invisible depuis le titre (contrôle dans la page
+  sur tous les écrans, l'oscillation et le départ) ; coupure franche dans les deux
+  sens ; trois cadrages et trois mouvements de caméra ; vue de dessus. `just assets`
+  deux fois : mêmes octets. Recommandation : hangar `a` (voûte), cadrage `right`,
+  légère oscillation. À confirmer par l'utilisateur : hangar hors de la piste (sur son
+  propre sommet, décision 11), menus coupés avec la caméra, choix du hangar, du
+  cadrage et du mouvement. Pièges : la caméra du titre voit derrière l'avion jusqu'au
+  brouillard (le hangar se cache par le côté, pas par la distance) ; les faces
+  intérieures du hangar sont faites à part, tournées vers l'intérieur ; la galerie de
+  l'utilisateur régénère les modèles quand `tools/assets/` change. Suite : pause, puis
+  T3.
