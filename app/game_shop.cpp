@@ -92,13 +92,10 @@ void GameShop::refresh() {
     worn_ = catalog_->index_of(progress::worn(profile, *catalog_).id).value_or(0);
 }
 
-AssetId GameShop::update(view::GameScreen screen, std::optional<usize> looked,
-                         assets::Library& library) {
-    if (!shown_.is_valid()) {
-        shown_ = view::kPlaneModel;
-    }
+PlaneModels GameShop::update(view::GameScreen screen, std::optional<usize> looked,
+                             assets::Library& library) {
     loading_ = false;
-    // The hangar the shop cuts to, before the background's models.
+    // The hangar the shop glides to, before the background's models.
     static_cast<void>(library.request(world::kCimesHangar, kWornPriority));
     if (!catalog_) {
         return shown_;
@@ -108,20 +105,27 @@ AssetId GameShop::update(view::GameScreen screen, std::optional<usize> looked,
     if (worn != view::kPlaneModel) {
         static_cast<void>(library.request(worn, kWornPriority));
     }
+    if (arrived(library, worn)) {
+        shown_.plane = worn;
+    }
+    // The plane parked in the hangar: the card looked at, in the shop only;
+    // out of it, the last one, still in sight as the camera glides back.
+    if (screen != view::GameScreen::Shop) {
+        return shown_;
+    }
     AssetId wanted = worn;
-    if (screen == view::GameScreen::Shop && looked && *looked < liveries.size()) {
+    if (looked && *looked < liveries.size()) {
         wanted = liveries[*looked].model_id;
         if (wanted != view::kPlaneModel) {
             static_cast<void>(library.request(wanted, kLookedPriority));
         }
     }
     if (arrived(library, wanted)) {
-        shown_ = wanted;
-    } else if (library.state(wanted) == assets::LoadState::Failed) {
-        // Logged by the library: the plane keeps the livery it has.
-        loading_ = false;
+        shown_.parked = wanted;
     } else {
-        loading_ = screen == view::GameScreen::Shop;
+        // A model that failed is logged by the library: the plane keeps the
+        // livery it has, nothing is coming.
+        loading_ = library.state(wanted) != assets::LoadState::Failed;
     }
     return shown_;
 }

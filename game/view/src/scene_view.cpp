@@ -99,13 +99,13 @@ struct TakeoffFrame {
 
 } // namespace
 
-ModelRef SceneView::livery(AssetId model) noexcept {
+ModelRef SceneView::livery(AssetId model, AssetId& shown) const noexcept {
     // Until it is on the GPU, the one it had.
     const ModelRef wanted = models_.find(model);
     if (wanted.mesh == gfx::kNoMesh || wanted.is_silhouette) {
-        return models_.find(plane_shown_);
+        return models_.find(shown);
     }
-    plane_shown_ = model;
+    shown = model;
     return wanted;
 }
 
@@ -730,7 +730,7 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
     // The take-off (C13 T3, decisions 15 and 16): from the runway up to
     // where the simulation's flight starts; the camera follows the climb
     // a little late, and not all of it; it widens with the speed peak.
-    const ModelRef             plane_model = livery(context.plane_model);
+    const ModelRef             plane_model = livery(context.plane_model, plane_shown_);
     std::optional<TakeoffPose> takeoff;
     std::optional<f32>         camera_height;
     // The afterburner's boost (C25), 0 to 1: the camera widens a little
@@ -767,13 +767,16 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
     // The shop (C15): the plane parked in the hangar, tail first, its nose
     // out towards the runway (heading -x), its wheels on the deck; drawn
     // there as the camera glides to it, and on the runway until it is there.
-    const world::Hangar&     hangar = world.runway().hangar;
-    const Vec3d              parked = parked_centre(hangar, plane_model, hangar_camera_);
-    const std::optional<f32> glide  = title_glide_of(context, title_camera_);
-    const f64                behind = present(context, glide, plane, parked);
-    const CameraRig&         rig    = rig_;
-    frame_.camera                   = rig.camera;
-    const Mat4 view_projection      = rig.camera.view_projection(clip_depth_);
+    // It wears the livery looked at, the runway's the one worn: back from
+    // the shop, each keeps its own all along the glide.
+    const ModelRef           parked_model = livery(context.parked_model, parked_shown_);
+    const world::Hangar&     hangar       = world.runway().hangar;
+    const Vec3d              parked       = parked_centre(hangar, parked_model, hangar_camera_);
+    const std::optional<f32> glide        = title_glide_of(context, title_camera_);
+    const f64                behind       = present(context, glide, plane, parked);
+    const CameraRig&         rig          = rig_;
+    frame_.camera                         = rig.camera;
+    const Mat4 view_projection            = rig.camera.view_projection(clip_depth_);
     // The curvature starts `curvature_start` metres ahead of the plane,
     // along the run (C16 T7): the same whatever the lane, the camera's lag.
     frame_.bend.start = ambiance_.curvature_start + static_cast<f32>(followed.z - rig.eye.z);
@@ -844,7 +847,7 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
     }
 
     if (shop_share_ > 0.0f) {
-        add_parked(plane_model, parked, hangar.yaw, rig.eye);
+        add_parked(parked_model, parked, hangar.yaw, rig.eye);
     }
     if (explosion) {
         add_explosion(plane, context.ended, *explosion, rig.eye);

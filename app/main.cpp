@@ -1029,6 +1029,8 @@ private:
         if (game_ && world_) {
             const rules::Game&     game = *game_;
             const anim::StateBlend blend{game.blend_alpha(clock_.alpha())};
+            const app::PlaneModels liveries =
+                shop_.update(flow_.flow().screen(), interface_.looked_livery(), library_);
             graphics.scene.prepare(
                 game.simulation(), blend, *world_,
                 {
@@ -1052,10 +1054,10 @@ private:
                     .takeoff      = takeoff_time(game, anim::StateBlend{clock_.alpha()}),
                     .takeoff_time = game.settings().takeoff_time,
                     .shot         = flow_.shot(game),
-                    // The livery worn, or looked at in the shop (C15).
-                    .plane_model =
-                        shop_.update(flow_.flow().screen(), interface_.looked_livery(), library_),
-                    .plane_at = interface_.shop_plane_at(),
+                    // The livery worn, and the one looked at in the shop (C15).
+                    .plane_model  = liveries.plane,
+                    .parked_model = liveries.parked,
+                    .plane_at     = interface_.shop_plane_at(),
                 });
         }
         // The screenshot's frame is drawn off screen, to be read back.
