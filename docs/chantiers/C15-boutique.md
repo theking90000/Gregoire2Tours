@@ -258,3 +258,8 @@ chère après ≈ 25) :
   `world-check --seeds 100 --seconds 300` (ou 420) depuis 0 s donne des seeds
   bloquées (31 et 98), hors des 180 s vérifiées d'habitude ; non creusé (C15 ne
   touche pas au monde).
+- 2026-12-16 — Pause après T1 : l'utilisateur garde les 8 livrées proposées et les
+  prix 400 / 1 200 / 3 500 (« go sur la suite ») ; la piste recommandée pour les
+  communes, **dérive peinte** dans leur couleur (paramètre `tail` de
+  `plane-model.mjs`, en T3), est retenue par défaut. Blocages de world-check au-delà
+  de 180 s : pas un problème pour l'utilisateur. Suite : T2.
