@@ -5,18 +5,14 @@
 - Un premier décor complet, plus coloré et détaillé.
 - De nouveaux avions, des livrées, des missions, une boutique et d'autres décors.
 
-## 0.23.0 — Vos réglages (16/12/2026)
+## 0.23.0 — Réglages (16/12/2026)
 
-- Réglez le volume de la musique et des effets sur 6 niveaux.
-- Choisissez la qualité d'image, ou laissez le jeu l'adapter à votre appareil.
-- Les crédits ont maintenant leur propre écran.
+- Volume de la musique et des effets réglable, et choix de la qualité d'image.
 
-## 0.22.0 — Plus fluide sur chaque appareil (15/12/2026)
+## 0.22.0 — Plus fluide (15/12/2026)
 
-- Le jeu adapte sa qualité d'image à votre appareil pour rester fluide.
-- La version web est plus légère, et sa barre de chargement avance dès le début.
-- Le son ne dépend plus de la fluidité de l'image.
-- Installé sur l'écran d'accueil de l'iPhone, le jeu s'affiche jusque sous la barre d'état.
+- Le jeu adapte sa qualité d'image à votre appareil.
+- Chargement plus rapide sur le web.
 
 ## 0.21.0 — Sauvegarde des scores et des pièces (15/12/2026)
 
