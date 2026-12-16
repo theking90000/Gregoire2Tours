@@ -5,6 +5,7 @@
 #include <g2t/save/documents.hpp>
 #include <g2t/world/segment.hpp>
 
+#include <array>
 #include <optional>
 #include <string_view>
 
@@ -34,7 +35,13 @@ inline constexpr std::string_view kCrashes    = "crashes";     // games ended by
 // never presented again (decision 5).
 inline constexpr std::string_view kMetObstacles = "met_obstacles";
 
-// The settings' keys: this device's switches (C17), on when absent.
+// The settings' keys (C32): the music's and the effects' levels (whole
+// numbers, 0 to kTopVolume), the graphics' quality (a word: name()).
+inline constexpr std::string_view kMusicLevel   = "music_level";
+inline constexpr std::string_view kEffectsLevel = "effects_level";
+inline constexpr std::string_view kQuality      = "quality";
+// Before C32, this device's switches (C17): read when the levels are not
+// there (on: kTopVolume, off: 0), erased when they are written.
 inline constexpr std::string_view kMusic   = "music";
 inline constexpr std::string_view kEffects = "effects";
 } // namespace keys
@@ -100,17 +107,46 @@ struct Standing {
 // names it does not know (a newer game's) are left out.
 [[nodiscard]] world::ObstacleTypes met_types(const save::Profile& profile) noexcept;
 
-// The sound switches of the settings (C17's music and effects; on when
-// absent), and their change: only what differs is set (nothing to write
-// otherwise). True when something changed.
-struct SoundSettings {
-    bool music   = true;
-    bool effects = true;
+// The settings of this device (C32): the volumes of the music and of the
+// effects, 0 (off) to kTopVolume (the game's own level), and the graphics'
+// quality: Auto (chosen for the device, lowered when it struggles: C20) or
+// the player's choice.
+inline constexpr u8 kTopVolume = 5;
 
-    friend constexpr bool operator==(const SoundSettings&, const SoundSettings&) noexcept = default;
+enum class QualityChoice : u8 { Auto, High, Medium, Low };
+inline constexpr std::array kQualityChoices{
+    QualityChoice::Auto,
+    QualityChoice::High,
+    QualityChoice::Medium,
+    QualityChoice::Low,
 };
 
-[[nodiscard]] SoundSettings sound(const save::Settings& settings) noexcept;
-bool                        set_sound(save::Settings& settings, const SoundSettings& sound);
+// "auto", "high", "medium", "low": the setting's word.
+[[nodiscard]] std::string_view             name(QualityChoice quality) noexcept;
+[[nodiscard]] std::optional<QualityChoice> parse_quality_choice(std::string_view text) noexcept;
+
+struct PlayerSettings {
+    u8            music   = kTopVolume;
+    u8            effects = kTopVolume;
+    QualityChoice quality = QualityChoice::Auto;
+
+    friend constexpr bool operator==(const PlayerSettings&,
+                                     const PlayerSettings&) noexcept = default;
+};
+
+// The settings as the document holds them (decision 10): a level absent,
+// not a whole number or out of 0 to kTopVolume is the old switch's (on:
+// kTopVolume, off: 0), or kTopVolume without one; a quality that is not a
+// known word is Auto. Never allocates.
+[[nodiscard]] PlayerSettings player_settings(const save::Settings& settings) noexcept;
+
+// Whether set_player_settings() would change the document: a value that
+// differs from what it holds (an absent key holds the default), or an old
+// switch still there. Never allocates.
+[[nodiscard]] bool settings_differ(const save::Settings& settings,
+                                   const PlayerSettings& wanted) noexcept;
+// Writes what differs, and erases the old switches (the levels replace
+// them). True when something changed.
+bool set_player_settings(save::Settings& settings, const PlayerSettings& wanted);
 
 } // namespace g2t::progress

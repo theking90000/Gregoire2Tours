@@ -120,6 +120,37 @@ bool Settings::flag(std::string_view key, bool fallback) const noexcept {
     return value != nullptr ? *value : fallback;
 }
 
+std::optional<i64> Settings::number(std::string_view key) const noexcept {
+    const auto found = values.find(key);
+    if (found == values.end()) {
+        return std::nullopt;
+    }
+    const i64* value = std::get_if<i64>(&found->second);
+    return value != nullptr ? std::optional<i64>{*value} : std::nullopt;
+}
+
+std::string_view Settings::word(std::string_view key) const noexcept {
+    const auto found = values.find(key);
+    if (found == values.end()) {
+        return {};
+    }
+    const std::string* value = std::get_if<std::string>(&found->second);
+    return value != nullptr ? std::string_view{*value} : std::string_view{};
+}
+
+bool Settings::has(std::string_view key) const noexcept {
+    return values.contains(key);
+}
+
+bool Settings::erase(std::string_view key) noexcept {
+    const auto found = values.find(key);
+    if (found == values.end()) {
+        return false;
+    }
+    values.erase(found);
+    return true;
+}
+
 void Settings::set(std::string_view key, SettingValue value) {
     values.insert_or_assign(std::string(key), std::move(value));
 }

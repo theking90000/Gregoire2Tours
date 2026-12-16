@@ -4,19 +4,17 @@
 
 namespace g2t::app {
 
-view::SoundSwitches GameProgress::switches() const noexcept {
-    const progress::SoundSettings sound = progress::sound(saves_->settings());
-    return {.music = sound.music, .effects = sound.effects};
+progress::PlayerSettings GameProgress::settings() const noexcept {
+    return progress::player_settings(saves_->settings());
 }
 
-void GameProgress::keep_switches(const view::SoundSwitches& switches) {
-    if (switches == this->switches()) {
-        return; // nothing flipped: nothing to write
+void GameProgress::keep_settings(const progress::PlayerSettings& settings) {
+    if (!progress::settings_differ(saves_->settings(), settings)) {
+        return; // nothing changed: nothing to write
     }
-    const progress::SoundSettings sound{.music = switches.music, .effects = switches.effects};
-    static_cast<void>(progress::set_sound(saves_->change_settings(), sound));
-    log::info("progress: music {}, effects {}", switches.music ? "on" : "off",
-              switches.effects ? "on" : "off");
+    static_cast<void>(progress::set_player_settings(saves_->change_settings(), settings));
+    log::info("progress: music {}, effects {}, quality {}", settings.music, settings.effects,
+              progress::name(settings.quality));
 }
 
 void GameProgress::prepare(world::World& world) const noexcept {

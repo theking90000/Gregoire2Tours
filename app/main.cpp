@@ -865,7 +865,7 @@ public:
             }
         }
 
-        progress_.keep_switches(interface_.switches()); // written when flipped (C14)
+        keep_settings(); // written when changed (C14)
         play_sound();
         draw(interval, now);
         saves_.update(now); // writes only what changed, now and then (C30)
@@ -907,7 +907,22 @@ private:
         }
         saves_.load();
         // The switches as they were left (C14): before the sound starts.
-        interface_.set_switches(progress_.switches());
+        const progress::PlayerSettings settings = progress_.settings();
+        interface_.set_switches({.music = settings.music > 0, .effects = settings.effects > 0});
+    }
+
+    // The interface's switches into the settings (C32 T2: the levels come
+    // with T3): a switch turned on goes back to the top volume.
+    void keep_settings() {
+        progress::PlayerSettings  settings = progress_.settings();
+        const view::SoundSwitches switches = interface_.switches();
+        if (switches.music != (settings.music > 0)) {
+            settings.music = switches.music ? progress::kTopVolume : u8{0};
+        }
+        if (switches.effects != (settings.effects > 0)) {
+            settings.effects = switches.effects ? progress::kTopVolume : u8{0};
+        }
+        progress_.keep_settings(settings);
     }
 
     // Graphics objects need the window, which exists only from init() on.

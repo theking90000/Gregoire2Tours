@@ -61,23 +61,23 @@ void command(rules::Game& game, sim::Command command) {
 
 } // namespace
 
-TEST_CASE("the switches are read at start-up and written when flipped") {
+TEST_CASE("the settings are read at start-up and written when changed") {
     const std::unique_ptr<platform::Storage> storage = platform::make_memory_storage();
     {
         save::Saves saves(*storage, 42, fixed_clock);
         saves.load();
         GameProgress progress(saves);
-        CHECK(progress.switches() == view::SoundSwitches{.music = true, .effects = true});
+        CHECK(progress.settings() == progress::PlayerSettings{});
 
-        // Nothing flipped: nothing to write, nothing allocated.
+        // Nothing changed: nothing to write, nothing allocated.
         const usize allocations = testing::allocation_count();
         for (int frame = 0; frame < 60; ++frame) {
-            progress.keep_switches({.music = true, .effects = true});
+            progress.keep_settings({});
         }
         CHECK(testing::allocation_count() == allocations);
         CHECK_FALSE(saves.pending());
 
-        progress.keep_switches({.music = false, .effects = true});
+        progress.keep_settings({.music = 0, .effects = 3});
         CHECK(saves.pending());
         saves.flush();
         CHECK_FALSE(saves.pending());
@@ -86,7 +86,33 @@ TEST_CASE("the switches are read at start-up and written when flipped") {
     save::Saves saves(*storage, 7, fixed_clock); // a relaunch
     saves.load();
     const GameProgress progress(saves);
-    CHECK(progress.switches() == view::SoundSwitches{.music = false, .effects = true});
+    CHECK(progress.settings() == progress::PlayerSettings{.music = 0, .effects = 3});
+}
+
+TEST_CASE("C17's switches are taken over, then written as levels once") {
+    const std::unique_ptr<platform::Storage> storage = platform::make_memory_storage();
+    const std::string                        old =
+        R"({"document": "settings", "version": 1, "device": "0123456789abcdef",
+        "revision": 3, "saved_at": "2026-12-14T18:03:27Z", "values": {"music": false}})";
+    REQUIRE(storage->write(save::Saves::kSettings, std::as_bytes(std::span(old))));
+    {
+        save::Saves saves(*storage, 42, fixed_clock);
+        saves.load();
+        GameProgress                   progress(saves);
+        const progress::PlayerSettings settings = progress.settings();
+        CHECK(settings == progress::PlayerSettings{.music = 0});
+        progress.keep_settings(settings); // the first frame: the levels replace the switch
+        CHECK(saves.pending());
+        saves.flush();
+        progress.keep_settings(settings);
+        CHECK_FALSE(saves.pending());
+    }
+    const std::string text = stored(*storage, save::Saves::kSettings);
+    CHECK(text.find("\"music_level\": 0") != std::string::npos);
+    CHECK(text.find("\"music\"") == std::string::npos);
+    save::Saves saves(*storage, 7, fixed_clock); // a relaunch
+    saves.load();
+    CHECK(GameProgress(saves).settings() == progress::PlayerSettings{.music = 0});
 }
 
 TEST_CASE("two simulated games end up in the profile, shown by --save-dump") {
@@ -217,7 +243,7 @@ TEST_CASE("leaving the game in flight counts it once; on the runway or in the ba
     play(game, progress, 60);
     const usize allocations = testing::allocation_count();
     play(game, progress, 60);
-    progress.keep_switches(progress.switches());
+    progress.keep_settings(progress.settings());
     CHECK(testing::allocation_count() == allocations);
     game.crash_now();
     play(game, progress, 200);
@@ -253,7 +279,7 @@ TEST_CASE("going to the background and back counts nothing: the game flies on") 
     CHECK(progress.standing().games == 1); // the crash, once
 }
 
-TEST_CASE("settings from a newer game: a switch flipped holds for the run, never written") {
+TEST_CASE("settings from a newer game: a setting changed holds for the run, never written") {
     const std::unique_ptr<platform::Storage> storage = platform::make_memory_storage();
     const std::string                        newer =
         R"({"document": "settings", "version": 99, "device": "0123456789abcdef",
@@ -263,19 +289,19 @@ TEST_CASE("settings from a newer game: a switch flipped holds for the run, never
     saves.load();
     REQUIRE(saves.settings_read_only());
     GameProgress progress(saves);
-    CHECK(progress.switches() == view::SoundSwitches{.music = false, .effects = true});
+    CHECK(progress.settings() == progress::PlayerSettings{.music = 0});
 
-    // Flipped: kept in memory; the frames after it write nothing more.
-    progress.keep_switches({.music = true, .effects = true});
+    // Changed: kept in memory; the frames after it write nothing more.
+    progress.keep_settings({});
     saves.update(10.0);
     CHECK_FALSE(saves.pending());
     const usize allocations = testing::allocation_count();
     for (int frame = 0; frame < 60; ++frame) {
-        progress.keep_switches({.music = true, .effects = true});
+        progress.keep_settings({});
     }
     CHECK(testing::allocation_count() == allocations);
     CHECK_FALSE(saves.pending());
-    CHECK(progress.switches() == view::SoundSwitches{.music = true, .effects = true});
+    CHECK(progress.settings() == progress::PlayerSettings{});
     saves.flush();
     CHECK(stored(*storage, save::Saves::kSettings) == newer);
 }

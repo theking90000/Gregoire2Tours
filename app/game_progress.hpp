@@ -3,7 +3,6 @@
 #include <g2t/progress/progress.hpp>
 #include <g2t/rules/game.hpp>
 #include <g2t/save/saves.hpp>
-#include <g2t/view/settings_screen.hpp>
 #include <g2t/world/world.hpp>
 
 #include <optional>
@@ -11,25 +10,27 @@
 namespace g2t::app {
 
 // The progression's link to the app (C14 T2): the save's documents in,
-// the games out. Writes only at the end of a game and when a switch is
-// flipped (decision 4), never in a frame where nothing happens: the save
-// (save::Saves) then writes at most every 3 s, at once in the background.
+// the games out. Writes only at the end of a game and when a setting is
+// changed (decision 4; and once to replace C17's switches, C32), never in
+// a frame where nothing happens: the save (save::Saves) then writes at most
+// every 3 s, at once in the background.
 //
-//     interface.set_switches(progress.switches());   // at start-up
+//     interface.set_settings(progress.settings());   // at start-up
 //     progress.prepare(world);                        // before the first game
 //     game.step(kStep); progress.step(game);          // after each step
-//     progress.keep_switches(interface.switches());   // each frame
+//     progress.keep_settings(interface.settings());   // each frame
 class GameProgress {
 public:
     // `saves` (loaded) must outlive it.
     explicit GameProgress(save::Saves& saves) noexcept : saves_(&saves) {}
 
-    // The switches as they were left (C17's « Pour C14 »): on when the
-    // settings have none.
-    [[nodiscard]] view::SoundSwitches switches() const noexcept;
-    // The interface's switches, each frame: written when they differ from
-    // the settings' (a switch was flipped). Allocates only then.
-    void keep_switches(const view::SoundSwitches& switches);
+    // The settings as they were left (C32: the volumes, the quality; the
+    // top volumes and Auto when the save has none).
+    [[nodiscard]] progress::PlayerSettings settings() const noexcept;
+    // The interface's settings, each frame: written when they differ from
+    // the save's (one was changed, or the old switches are still there).
+    // Allocates only then.
+    void keep_settings(const progress::PlayerSettings& settings);
 
     // Gives the world the obstacle types the player has met (decision 5):
     // never presented again. Before the first game; the games then pass

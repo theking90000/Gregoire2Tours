@@ -81,6 +81,27 @@ TEST_CASE("documents: settings are written as the sample, and read back") {
     CHECK_FALSE(read->content.flag("effects", true));
     CHECK(read->content.flag("absent", true));
     CHECK(read->content.flag("quality", true)); // not a switch: the fallback
+    CHECK(read->content.word("quality") == "high");
+    CHECK(read->content.word("music").empty()); // not a word
+    CHECK_FALSE(read->content.number("music").has_value());
+}
+
+TEST_CASE("documents: a setting read as a number or a word, erased") {
+    save::Settings settings;
+    settings.set("level", i64{3});
+    settings.set("ratio", 0.5);
+    CHECK(settings.number("level") == 3);
+    CHECK_FALSE(settings.number("ratio").has_value()); // not a whole number
+    CHECK_FALSE(settings.number("absent").has_value());
+    CHECK(settings.word("level").empty());
+    CHECK(settings.has("level"));
+    CHECK(settings.erase("level"));
+    CHECK_FALSE(settings.has("level"));
+    CHECK_FALSE(settings.erase("level"));
+    // Whole numbers come back as such from the text.
+    const auto read = save::read_settings(save::write_settings(settings, testing::sample_info()));
+    REQUIRE(read);
+    CHECK(read->content == settings);
 }
 
 TEST_CASE("documents: the profile is written as the sample, and read back") {

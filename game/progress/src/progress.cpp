@@ -120,24 +120,96 @@ world::ObstacleTypes met_types(const save::Profile& profile) noexcept {
     return types;
 }
 
-SoundSettings sound(const save::Settings& settings) noexcept {
+std::string_view name(QualityChoice quality) noexcept {
+    switch (quality) {
+    case QualityChoice::Auto: return "auto";
+    case QualityChoice::High: return "high";
+    case QualityChoice::Medium: return "medium";
+    case QualityChoice::Low: return "low";
+    }
+    return "auto";
+}
+
+std::optional<QualityChoice> parse_quality_choice(std::string_view text) noexcept {
+    for (const QualityChoice quality :
+         {QualityChoice::Auto, QualityChoice::High, QualityChoice::Medium, QualityChoice::Low}) {
+        if (text == name(quality)) {
+            return quality;
+        }
+    }
+    return std::nullopt;
+}
+
+namespace {
+
+// The level `key` holds, if it is one.
+[[nodiscard]] std::optional<u8> level_of(const save::Settings& settings,
+                                         std::string_view      key) noexcept {
+    const std::optional<i64> level = settings.number(key);
+    if (!level || *level < 0 || *level > i64{kTopVolume}) {
+        return std::nullopt;
+    }
+    return static_cast<u8>(*level);
+}
+
+// A volume: its level, else the old switch's, else the top.
+[[nodiscard]] u8 volume_of(const save::Settings& settings, std::string_view key,
+                           std::string_view switch_key) noexcept {
+    if (const std::optional<u8> level = level_of(settings, key)) {
+        return *level;
+    }
+    return settings.flag(switch_key, true) ? kTopVolume : u8{0};
+}
+
+// What the document holds of the new keys alone (an absent one: the default).
+[[nodiscard]] PlayerSettings written(const save::Settings& settings) noexcept {
+    const PlayerSettings fallback;
     return {
-        .music   = settings.flag(keys::kMusic, true),
-        .effects = settings.flag(keys::kEffects, true),
+        .music   = level_of(settings, keys::kMusicLevel).value_or(fallback.music),
+        .effects = level_of(settings, keys::kEffectsLevel).value_or(fallback.effects),
+        .quality = parse_quality_choice(settings.word(keys::kQuality)).value_or(fallback.quality),
     };
 }
 
-bool set_sound(save::Settings& settings, const SoundSettings& sound) {
-    const SoundSettings now     = progress::sound(settings);
-    bool                changed = false;
-    if (sound.music != now.music) {
-        settings.set(keys::kMusic, sound.music);
+[[nodiscard]] bool has_switches(const save::Settings& settings) noexcept {
+    return settings.has(keys::kMusic) || settings.has(keys::kEffects);
+}
+
+} // namespace
+
+PlayerSettings player_settings(const save::Settings& settings) noexcept {
+    return {
+        .music   = volume_of(settings, keys::kMusicLevel, keys::kMusic),
+        .effects = volume_of(settings, keys::kEffectsLevel, keys::kEffects),
+        .quality =
+            parse_quality_choice(settings.word(keys::kQuality)).value_or(PlayerSettings{}.quality),
+    };
+}
+
+bool settings_differ(const save::Settings& settings, const PlayerSettings& wanted) noexcept {
+    return has_switches(settings) || written(settings) != wanted;
+}
+
+bool set_player_settings(save::Settings& settings, const PlayerSettings& wanted) {
+    const PlayerSettings now = written(settings);
+    // An old switch goes: the levels are written in its place, even at the
+    // default (the switch's « off » must not come back).
+    const bool migrating = has_switches(settings);
+    bool       changed   = false;
+    if (migrating || wanted.music != now.music) {
+        settings.set(keys::kMusicLevel, i64{wanted.music});
         changed = true;
     }
-    if (sound.effects != now.effects) {
-        settings.set(keys::kEffects, sound.effects);
+    if (migrating || wanted.effects != now.effects) {
+        settings.set(keys::kEffectsLevel, i64{wanted.effects});
         changed = true;
     }
+    if (wanted.quality != now.quality) {
+        settings.set(keys::kQuality, std::string(name(wanted.quality)));
+        changed = true;
+    }
+    changed = settings.erase(keys::kMusic) || changed;
+    changed = settings.erase(keys::kEffects) || changed;
     return changed;
 }
 

@@ -141,6 +141,27 @@ Validées par l'utilisateur le 2026-12-16, telles que recommandées.
   `arrow` taille 0,5 du bouton, couleur des icônes ; `shift` 16). La piste, le bouton
   blanc, le bleu nuit et la glissade restent ceux de `MENU_STYLE.settings.toggle`.
 
+### Réglages sauvegardés (T2)
+
+- `progress` (`progress.hpp`) : `PlayerSettings { u8 music, effects; QualityChoice
+  quality }` (niveaux 0 à `kTopVolume` = 5 ; `QualityChoice` : `Auto`, `High`,
+  `Medium`, `Low`, liste `kQualityChoices`, mots `name()` / `parse_quality_choice()` :
+  `auto`, `high`, `medium`, `low`) ; `player_settings(settings)` lit le document
+  (migration : niveau absent, pas entier ou hors 0 à 5 → l'ancien interrupteur, activé
+  5, coupé 0, sinon 5 ; qualité inconnue → Auto) ; `settings_differ(settings, voulus)`
+  (sans allocation : une valeur diffère, ou un ancien interrupteur est encore là) ;
+  `set_player_settings(settings, voulus)` écrit ce qui diffère et efface les anciens
+  interrupteurs. Clés : `keys::kMusicLevel` (`music_level`), `kEffectsLevel`
+  (`effects_level`), `kQuality` (`quality`) ; `kMusic`, `kEffects` : les anciennes,
+  lues seulement pour la migration.
+- `save::Settings` : `number(clé)` (entier, ou rien), `word(clé)` (mot, vide sinon),
+  `has(clé)`, `erase(clé)`.
+- `app::GameProgress` : `settings()` et `keep_settings(réglages)` (chaque image ;
+  écrit quand ils diffèrent : un changement, ou une fois au premier lancement après
+  C32 pour remplacer les interrupteurs) remplacent `switches()` / `keep_switches()`.
+  Pas de nouvelle version du format `settings` : les nouvelles clés s'ajoutent, les
+  anciennes sont lues puis effacées.
+
 ## Tâches
 
 - [x] T1 — **Maquette** dans la galerie : nouvelle version de `drawSettings`
@@ -148,7 +169,7 @@ Validées par l'utilisateur le 2026-12-16, telles que recommandées.
   *(critère : la galerie affiche la page « Interface » sans erreur ; captures pour
   la pause)*
 - ⏸ Pause : validation par l'utilisateur (forme des curseurs et du sélecteur).
-- [ ] T2 — **Réglages sauvegardés** : niveaux de volume (0 à 5) et qualité (Auto,
+- [x] T2 — **Réglages sauvegardés** : niveaux de volume (0 à 5) et qualité (Auto,
   Haut, Moyen, Bas) dans `progress`, migration des anciens interrupteurs, tests (anciennes
   clés, valeurs hors bornes, absentes). *(critère : `just test`)*
 - [ ] T3 — **Volumes** (d'abord : bouton « Crédits » et écran des crédits dans la

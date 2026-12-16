@@ -283,18 +283,73 @@ TEST_CASE("two devices' profiles merge without losing a game") {
     CHECK(save::merge(merged, there) == merged);
 }
 
-TEST_CASE("the sound switches: on when absent, the sample's, changed only when they differ") {
+TEST_CASE("the settings: the top volumes and Auto when absent, changed only when they differ") {
+    using progress::PlayerSettings;
+    using progress::QualityChoice;
     save::Settings settings;
-    CHECK(progress::sound(settings) == progress::SoundSettings{.music = true, .effects = true});
-    CHECK_FALSE(progress::set_sound(settings, {.music = true, .effects = true}));
-    CHECK(settings.values.empty());
+    CHECK(progress::player_settings(settings) == PlayerSettings{});
+    CHECK(PlayerSettings{}.music == progress::kTopVolume);
+    CHECK(PlayerSettings{}.quality == QualityChoice::Auto);
+    CHECK_FALSE(progress::settings_differ(settings, {}));
+    CHECK_FALSE(progress::set_player_settings(settings, {}));
+    CHECK(settings.values.empty()); // nothing to write
 
-    CHECK(progress::set_sound(settings, {.music = false, .effects = true}));
-    CHECK(progress::sound(settings) == progress::SoundSettings{.music = false, .effects = true});
+    const PlayerSettings mine{.music = 2, .effects = 0, .quality = QualityChoice::Medium};
+    CHECK(progress::settings_differ(settings, mine));
+    CHECK(progress::set_player_settings(settings, mine));
+    CHECK(progress::player_settings(settings) == mine);
+    CHECK_FALSE(progress::settings_differ(settings, mine));
+    CHECK_FALSE(progress::set_player_settings(settings, mine));
+    CHECK(settings.number(keys::kMusicLevel) == 2);
+    CHECK(settings.number(keys::kEffectsLevel) == 0);
+    CHECK(settings.word(keys::kQuality) == "medium");
 
-    const progress::SoundSettings sample = progress::sound(testing::sample_settings());
-    CHECK(sample.music);
-    CHECK_FALSE(sample.effects);
+    // Through the document's text and back (a relaunch).
+    const auto read = save::read_settings(save::write_settings(settings, testing::sample_info()));
+    REQUIRE(read);
+    CHECK(progress::player_settings(read->content) == mine);
+}
+
+TEST_CASE("the settings: the old switches become levels, and go once the levels are written") {
+    using progress::PlayerSettings;
+    // The sample of C14: music on, effects off, quality "high".
+    save::Settings       settings = testing::sample_settings();
+    const PlayerSettings old      = progress::player_settings(settings);
+    CHECK(old == PlayerSettings{.music   = progress::kTopVolume,
+                                .effects = 0,
+                                .quality = progress::QualityChoice::High});
+    // Nothing changed by the player, yet the old keys must go.
+    CHECK(progress::settings_differ(settings, old));
+    CHECK(progress::set_player_settings(settings, old));
+    CHECK_FALSE(settings.has(keys::kMusic));
+    CHECK_FALSE(settings.has(keys::kEffects));
+    CHECK(settings.number(keys::kMusicLevel) == progress::kTopVolume);
+    CHECK(settings.number(keys::kEffectsLevel) == 0);
+    CHECK(progress::player_settings(settings) == old);
+    CHECK_FALSE(progress::settings_differ(settings, old));
+
+    // The levels win over a switch left beside them.
+    settings.set(keys::kMusic, false);
+    CHECK(progress::player_settings(settings).music == progress::kTopVolume);
+}
+
+TEST_CASE("the settings: a broken value is the old switch's, or the default") {
+    save::Settings settings;
+    settings.set(keys::kMusicLevel, i64{9});                // out of bounds
+    settings.set(keys::kEffectsLevel, std::string("loud")); // not a number
+    settings.set(keys::kQuality, std::string("ultra"));     // not a known word
+    CHECK(progress::player_settings(settings) == progress::PlayerSettings{});
+    settings.set(keys::kMusicLevel, i64{-1});
+    settings.set(keys::kMusic, false);
+    settings.set(keys::kEffectsLevel, 2.5);           // not whole
+    settings.set(keys::kEffects, std::string("off")); // not a switch: the top
+    const progress::PlayerSettings read = progress::player_settings(settings);
+    CHECK(read.music == 0);
+    CHECK(read.effects == progress::kTopVolume);
+    CHECK(read.quality == progress::QualityChoice::Auto);
+    for (const auto quality : progress::kQualityChoices) {
+        CHECK(progress::parse_quality_choice(progress::name(quality)) == quality);
+    }
 }
 
 TEST_CASE("the types a game met are known to the next games (decision 5)") {

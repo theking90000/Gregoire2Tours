@@ -7,6 +7,7 @@
 #include <expected>
 #include <functional>
 #include <map>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <variant>
@@ -35,7 +36,14 @@ struct Settings {
     std::map<std::string, SettingValue, std::less<>> values;
 
     [[nodiscard]] bool flag(std::string_view key, bool fallback) const noexcept;
-    void               set(std::string_view key, SettingValue value);
+    // A whole number; none when absent or not one.
+    [[nodiscard]] std::optional<i64> number(std::string_view key) const noexcept;
+    // A word; empty when absent or not one.
+    [[nodiscard]] std::string_view word(std::string_view key) const noexcept;
+    [[nodiscard]] bool             has(std::string_view key) const noexcept;
+    void                           set(std::string_view key, SettingValue value);
+    // True when it was there.
+    bool erase(std::string_view key) noexcept;
 
     friend bool operator==(const Settings&, const Settings&) = default;
 };
