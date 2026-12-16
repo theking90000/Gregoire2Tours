@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| En cours | J5 (avant C15) | C17 (son, écran Réglages), C14 (réglages sauvegardés), C20 (profils de qualité) |
+| Terminé | J5 (avant C15) | C17 (son, écran Réglages), C14 (réglages sauvegardés), C20 (profils de qualité) |
 
 Demandé par l'utilisateur le 2026-12-16, après le résumé de C20.
 
@@ -256,7 +256,7 @@ Validées par l'utilisateur le 2026-12-16, telles que recommandées.
   sauvegarde.
 - [x] T5 — **Relecture qualité** courte par un sous-agent neuf. *(critère : rapport,
   corrections faites ou proposées)*
-- ⏸ Pause : validation finale par l'utilisateur.
+- ⏸ Pause : validation finale par l'utilisateur. *(faite le 2026-12-16)*
 
 ## Critères de fin
 
@@ -396,3 +396,6 @@ instrumentée de T4.
   Graphismes, test), la 2 et la 3 sont gardées. Smoke refusé par l'utilisateur ; le
   changement de qualité depuis le titre est vérifié par son essai. Reste : validation
   finale.
+- 2026-12-16 — **Chantier terminé**, validé par l'utilisateur (version 0.23.0). Pas de
+  smoke, à sa demande : le changement de qualité depuis le titre a été vu à son propre
+  essai. Restent ajustables à l'écoute : la table des gains des 6 niveaux.

@@ -5,6 +5,12 @@
 - Un premier décor complet, plus coloré et détaillé.
 - De nouveaux avions, des livrées, des missions, une boutique et d'autres décors.
 
+## 0.23.0 — Vos réglages (16/12/2026)
+
+- Réglez le volume de la musique et des effets sur 6 niveaux.
+- Choisissez la qualité d'image, ou laissez le jeu l'adapter à votre appareil.
+- Les crédits ont maintenant leur propre écran.
+
 ## 0.22.0 — Plus fluide sur chaque appareil (15/12/2026)
 
 - Le jeu adapte sa qualité d'image à votre appareil pour rester fluide.
