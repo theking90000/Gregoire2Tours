@@ -13,14 +13,16 @@
 // waiting at its start, the « go » (« Jouer »: the menu leaves, the camera
 // glides behind the plane, the plane takes off, the HUD arrives), the pause
 // menu and its countdown, the end of the game, the news (C13 T5: CHANGELOG.md
-// as the game shows it; the credits, kept below, move to the settings, T6), the
-// settings (C17 T6, redone by C32 T1: sliders of six notches for Musique and
-// Effets, the selector « ‹ Auto › » of Graphismes, and the credits; opened
-// by the title's round button). The buttons of the mock-ups work (held, then
+// as the game shows it), the settings (C17 T6, redone by C32 T1: sliders of
+// six notches for Musique and Effets, the selector « ‹ Auto › » of
+// Graphismes; opened by the title's round button), and the credits (opened
+// by the settings' « Crédits », C32 choice 15 b; « Retour » goes back to the
+// settings). The buttons of the mock-ups work (held, then
 // released on them), like the game's flow.
 // ?screen=hud|title|go|pause|countdown|over|news|credits|settings
 // The settings' values: ?music=3&effects=0&quality=medium, and a finger held
-// on a control: &held=music (C32 T1).
+// on a control: &held=music (C32 T1; or effects, quality-prev, quality-next,
+// credits, back).
 import * as THREE from "three";
 import { LANES, laneX } from "../assets/lanes.mjs";
 import { CIMES } from "../assets/cimes.mjs";
@@ -519,7 +521,7 @@ const SCREENS = {
   settings: "Réglages (C32)",
 };
 /** The screen each one comes from when picked in the panel (the transition shown). */
-const DEFAULT_FROM = { go: "title", countdown: "pause" };
+const DEFAULT_FROM = { go: "title", countdown: "pause", credits: "settings" };
 const VERSION = "0.16.0"; // an example: the game's comes from the last git tag (cmake/Version.cmake)
 const NOTES = {
   hud: "Le HUD de C12. Son bouton pause ouvre le menu pause de C13 ; « Pause simple (C12) » montre l'ancienne pause.",
@@ -558,11 +560,12 @@ const NOTES = {
     "jusqu'au bouton (5 = l'interrupteur allumé, 0 = l'interrupteur éteint, sans aucun vert) ; toucher la piste ou y " +
     "glisser le doigt choisit le cran le plus proche (le bouton grossit sous le doigt, puis glisse au cran en 0,16 s). " +
     "« Graphismes » : le sélecteur « ‹ Auto › » (Auto, Haut, Moyen, Bas) dans la même piste, une flèche blanche à chaque " +
-    "bout ; toucher la ligne ou la flèche de droite avance, celle de gauche recule. Puis les crédits dans leur panneau, " +
-    "qui défilent (seuls, puis à la molette ou au doigt), et « Retour ». En paysage, la colonne à gauche, l'avion à " +
+    "bout ; toucher la ligne ou la flèche de droite avance, celle de gauche recule. Sous le panneau, « Crédits » (leur " +
+    "propre écran, choix 15 b de C32, sur tous les écrans) et « Retour ». En paysage, la colonne à gauche, l'avion à " +
     "droite, lignes plus serrées. Adresse : ?screen=settings&music=3&effects=0&quality=medium&held=music. " +
     "Échap, Espace ou Entrée = « Retour ».",
-  credits: "Maquette des crédits, qui partent dans les réglages (T6). Le titre part, les crédits arrivent ; en paysage, à gauche, l'avion à droite. La liste défile si elle ne tient " +
+  credits: "Les crédits, ouverts par « Crédits » des réglages (C32, choix 15 b) ; « Retour » revient aux réglages. Les " +
+    "réglages partent, les crédits arrivent ; en paysage, à gauche, l'avion à droite. La liste défile si elle ne tient " +
     "pas (seule, puis à la molette ou au doigt), s'effaçant sur ses bords. Version d'exemple 0.16.0 (CMake la donnera). " +
     "Échap, Espace ou Entrée = « Retour ».",
 };
@@ -618,7 +621,9 @@ function act(id) {
   if (s === "title" && id === "play") start("go", "title", GO.idle + GO.press);
   else if (s === "title" && id === "news") start("news", "title");
   else if (s === "title" && id === "settings") start("settings", "title");
-  else if ((s === "news" || s === "credits" || s === "settings") && id === "back") start("title", s);
+  else if (s === "settings" && id === "credits") start("credits", "settings");
+  else if (s === "credits" && id === "back") start("settings", "credits");
+  else if ((s === "news" || s === "settings") && id === "back") start("title", s);
   else if (s === "settings" && (id === "quality" || id === "quality-next")) stepQuality(1);
   else if (s === "settings" && id === "quality-prev") stepQuality(-1);
   else if (s === "pause" && id === "resume") start("countdown", "pause", GO.pauseIdle + GO.press);
@@ -686,7 +691,7 @@ function compose(now) {
     else if (from === "over") drawOver(kit, 99, overValues(), leaving(kit, 0));
     else if (from === "credits") drawCredits(kit, CREDITS(VERSION), 0, leaving(kit, 0));
     else if (from === "news") drawNews(kit, VERSION, NEWS, 0, leaving(kit, 0));
-    else if (from === "settings") drawSettings(kit, settingsValues(now), CREDITS(VERSION), 0, leaving(kit, 0));
+    else if (from === "settings") drawSettings(kit, settingsValues(now), leaving(kit, 0));
   };
 
   if (s === "title" || s === "credits" || s === "news" || s === "settings") {
@@ -701,12 +706,14 @@ function compose(now) {
       };
     else
       view.draw = (kit) => {
-        drawTitle(kit, { bar: leaving(kit, 0, -1), logo: leaving(kit, 0, -1), tap: leaving(kit, 0), row: leaving(kit, 0) }, null, titleOptions());
+        // From the title, it leaves; between the settings and the credits, the other screen does.
+        if (from === "settings" || from === "credits") previous(kit);
+        else drawTitle(kit, { bar: leaving(kit, 0, -1), logo: leaving(kit, 0, -1), tap: leaving(kit, 0), row: leaving(kit, 0) }, null, titleOptions());
         if (!state.scrolled) state.scroll = Math.max(0, (t - 1.5) * 22); // slowly, until the end
         const credits = s === "news"
           ? drawNews(kit, VERSION, NEWS, state.scroll, entering(kit, 0.1), held)
           : s === "settings"
-            ? drawSettings(kit, settingsValues(now), CREDITS(VERSION), state.scroll, entering(kit, 0.1), held)
+            ? drawSettings(kit, settingsValues(now), entering(kit, 0.1), held)
             : drawCredits(kit, CREDITS(VERSION), state.scroll, entering(kit, 0.1), held);
         state.scroll = Math.min(credits.range, Math.max(0, state.scroll));
         return credits.buttons;
@@ -833,7 +840,7 @@ function layoutFrames() {
         Object.assign(dragged, { id: button.id, button, moved: false, level: along(button, p) });
         setLevel(button.id, Math.round(dragged.level));
       }
-      else if (["credits", "news", "settings"].includes(state.screen)) drag = { y: p.y, scroll: state.scroll };
+      else if (["credits", "news"].includes(state.screen)) drag = { y: p.y, scroll: state.scroll };
       else if (state.screen === "title") state.tapping = true; // anywhere but on a button: play (on the lift)
     });
     el.addEventListener("pointermove", (event) => {
@@ -862,7 +869,7 @@ function layoutFrames() {
     el.addEventListener("pointerup", (event) => up(event, false));
     el.addEventListener("pointercancel", (event) => up(event, true));
     el.addEventListener("wheel", (event) => {
-      if (!["credits", "news", "settings"].includes(state.screen)) return;
+      if (!["credits", "news"].includes(state.screen)) return;
       event.preventDefault();
       Object.assign(state, { scroll: state.scroll + event.deltaY / k, scrolled: true });
     }, { passive: false });

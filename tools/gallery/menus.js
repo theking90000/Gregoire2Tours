@@ -550,10 +550,12 @@ function drawLines(kit, lines, cx, top, panelW, room, scroll, a) {
 }
 
 /**
- * The credits: the title, a panel whose lines scroll by `scroll` points
- * when they do not fit (fading at an edge with more beyond), « Retour » (a
- * square button). Portrait: a centred column; landscape: a column on the
- * left, the plane on the right. Returns the buttons and the scroll's range.
+ * The credits (C32 choice 15 b: opened by the settings' « Crédits », on
+ * every screen; « Retour » goes back to the settings): the title, a panel
+ * whose lines scroll by `scroll` points when they do not fit (fading at an
+ * edge with more beyond), « Retour » (a square button). Portrait: a
+ * centred column; landscape: a column on the left, the plane on the right.
+ * Returns the buttons and the scroll's range.
  */
 export function drawCredits(kit, lines, scroll, look = SHOWN, held = null) {
   const { area, m, scale } = kit, a = look.alpha, P = M.panel;
@@ -586,6 +588,7 @@ const SETTINGS_LAYOUT = {
   width: 1.2, // the panels: × the charter's panel width, upright
   wideWidth: 1.15, // and wide
   labelShare: 0.45, // the labels' column: at most this share of the panel's inside (they shrink)
+  buttonBelow: 16, // « Crédits » and « Retour » under the panel (C32 choice 15 b)
 };
 
 /** The settings' rows, top to bottom (C32 decision 11): two sliders, then the quality's selector. */
@@ -672,6 +675,12 @@ function drawSelector(kit, x, y, tw, quality, held, a) {
   return arrows;
 }
 
+/** The settings' buttons under the panel (C32 choice 15 b): the credits open their own screen. */
+const SETTINGS_BUTTONS = [
+  { id: "credits", color: "violet", icon: "list", label: "Crédits" },
+  { id: "back", color: "blue", icon: "back", label: "Retour" },
+];
+
 /**
  * The settings (C17 T6, C32 T1), opened by the title's round button: the
  * title, a panel of three rows, « Musique » and « Effets » with a slider
@@ -679,27 +688,27 @@ function drawSelector(kit, x, y, tw, quality, held, a) {
  * the nearest notch), « Graphismes » with the selector « ‹ Auto › » (a
  * touch on the row or the right arrow goes forward, the left arrow back);
  * the labels in a column on the left, the controls lined up on the right;
- * the credits under them in their own panel, scrolled by `scroll` points
- * when they do not fit, and « Retour ». `values`: { music, effects } the
- * sliders' knobs (0 to 5, between while sliding), { quality } as
- * drawSelector takes it. `held`: a row's id (a finger on a slider),
- * "quality-prev", "quality-next" or "back". Portrait: a centred column;
- * landscape: a column on the left, the plane on the right, tighter rows
- * and a smaller title to leave the credits some height. Returns the
+ * under the panel a row of two square buttons, « Crédits » (their own
+ * screen, drawCredits: C32 choice 15 b, on every screen) and « Retour ».
+ * `values`: { music, effects } the sliders' knobs (0 to 5, between while
+ * sliding), { quality } as drawSelector takes it. `held`: a row's id (a
+ * finger on a slider), "quality-prev", "quality-next", "credits" or
+ * "back". Portrait: a centred column; landscape: a column on the left, the
+ * plane on the right, tighter rows and a smaller title. Returns the
  * buttons (sliders with their notches' span, the arrows, the selector's
- * row, « Retour ») and the credits' scroll range.
+ * row, « Crédits », « Retour »).
  */
-export function drawSettings(kit, values, lines, scroll, look = SHOWN, held = null) {
+export function drawSettings(kit, values, look = SHOWN, held = null) {
   const { area, m, scale } = kit, a = look.alpha, P = M.panel, L = M.settings, C32 = SETTINGS_C32;
   const cx = kit.wide ? area.left + (area.right - area.left) * 0.3 : kit.centreX;
-  const size = kit.squareSize(), hang = kit.labelHang();
   const titleSize = M.title.size * scale * (kit.wide ? L.wideTitle : 1), titleCy = area.top + m + titleSize * 0.55;
   kit.titleCentred("Réglages", cx, titleCy + look.dy, titleSize, a);
 
   const panelW = Math.min(P.width * scale * (kit.wide ? SETTINGS_LAYOUT.wideWidth : SETTINGS_LAYOUT.width), area.right - area.left - 2 * m);
   const pad = P.padding * scale, rowH = (kit.wide ? C32.wideRow : L.row.height) * scale;
   const px = cx - panelW / 2, py = titleCy + titleSize * 0.75 + look.dy;
-  kit.panel(px, py, panelW, 2 * pad + SETTINGS_ROWS.length * rowH, a);
+  const panelH = 2 * pad + SETTINGS_ROWS.length * rowH;
+  kit.panel(px, py, panelW, panelH, a);
   // The labels' column: as wide as the longest label, at most a share of the panel's inside (it shrinks).
   const inner = panelW - 2 * pad, gap = C32.labelGap * scale;
   const labelW = Math.min(inner * SETTINGS_LAYOUT.labelShare, Math.max(...SETTINGS_ROWS.map((r) => kit.measure(r.label, L.row.size * scale))));
@@ -721,15 +730,11 @@ export function drawSettings(kit, values, lines, scroll, look = SHOWN, held = nu
     }
   });
 
-  // The credits, in what room is left.
-  const top = py + 2 * pad + SETTINGS_ROWS.length * rowH + L.gap * scale;
-  const bottomLimit = kit.wide ? area.bottom - m : area.bottom - m - hang - size - 16 * scale;
-  const list = drawLines(kit, lines, cx, top, panelW, bottomLimit - top, scroll, a);
-  const back = { id: "back", color: "blue", icon: "back", label: "Retour" };
-  const bx = kit.wide ? px + panelW + M.button.gap * scale : cx - size / 2;
-  const by = kit.wide ? list.py + list.listH + 2 * list.pad - size - hang : list.py + list.listH + 2 * list.pad + 16 * scale;
-  out.push(kit.square("back", bx, by, back, { held: held === "back", alpha: a }));
-  return { buttons: out, range: list.range, list };
+  // « Crédits » and « Retour » in a row under the panel, on every screen.
+  const size = kit.squareSize();
+  const rowCy = py + panelH + SETTINGS_LAYOUT.buttonBelow * scale + size / 2 - look.dy;
+  out.push(...kit.row(cx, rowCy, SETTINGS_BUTTONS, look, held));
+  return { buttons: out, range: 0 };
 }
 
 /* ------------------------------------------------------------------ the news (C13 T5) */
