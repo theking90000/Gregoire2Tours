@@ -4,6 +4,8 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { PALETTE } from "../assets/modeling/palette.mjs";
+import { buildPlaneMesh } from "../assets/plane-model.mjs";
+import { MODELS } from "../assets/models.mjs";
 
 export const SKY = 0xdde8f0;
 export const GROUND = PALETTE.ground.hex;
@@ -52,6 +54,27 @@ export function collisionBoxes(boxes) {
     group.add(edges);
   }
   return group;
+}
+
+/**
+ * The plane in a livery of liveries.mjs (C15), built in the page by the
+ * plane's script, as the game will see its .glb: metres, base centred at
+ * the origin, nose towards +z (the common scale, scale.mjs: fitModel).
+ */
+export function liveryPlane(livery) {
+  const mesh = buildPlaneMesh(livery);
+  const geometry = new THREE.BufferGeometry()
+    .setAttribute("position", new THREE.BufferAttribute(mesh.positions, 3))
+    .setAttribute("normal", new THREE.BufferAttribute(mesh.normals, 3))
+    .setAttribute("color", new THREE.BufferAttribute(mesh.colors, 3)) // linear, like the .glb's COLOR_0
+    .setIndex(new THREE.BufferAttribute(mesh.indices, 1));
+  geometry.computeBoundingBox();
+  const { min, max } = geometry.boundingBox;
+  const { size } = MODELS.find((model) => model.id === "plane.airliner");
+  const k = size.length / (max.z - min.z);
+  geometry.translate(-(min.x + max.x) / 2, -min.y, -(min.z + max.z) / 2).scale(k, k, k);
+  geometry.computeBoundingBox();
+  return gameMaterials(new THREE.Mesh(geometry, new THREE.MeshBasicMaterial()));
 }
 
 /** The catalog of assets/catalog.json. */

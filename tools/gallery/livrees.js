@@ -8,33 +8,12 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { LANES, laneX, poses } from "../assets/lanes.mjs";
-import { buildPlaneMesh, resolveLivery } from "../assets/plane-model.mjs";
+import { resolveLivery } from "../assets/plane-model.mjs";
 import { LIVERIES, TIERS, priceOf } from "../assets/liveries.mjs";
-import { MODELS } from "../assets/models.mjs";
-import { SKY, gameMaterials, loadCatalog, loadModel, makeScene } from "./render.js";
+import { SKY, liveryPlane, loadCatalog, loadModel, makeScene } from "./render.js";
 import { addHeightFog, decor, hash, heightFog } from "./peaks.js";
 
 const $ = (selector) => document.querySelector(selector);
-
-/* ------------------------------------------------------------------ the planes */
-
-/** The plane of `livery` as the game sees it: metres, base centred at the origin, nose towards +z. */
-function planeObject(livery) {
-  const mesh = buildPlaneMesh(livery);
-  const geometry = new THREE.BufferGeometry()
-    .setAttribute("position", new THREE.BufferAttribute(mesh.positions, 3))
-    .setAttribute("normal", new THREE.BufferAttribute(mesh.normals, 3))
-    .setAttribute("color", new THREE.BufferAttribute(mesh.colors, 3)) // linear, like the .glb's COLOR_0
-    .setIndex(new THREE.BufferAttribute(mesh.indices, 1));
-  // The common scale (scale.mjs, fitModel): the catalog's length, base centred.
-  geometry.computeBoundingBox();
-  const { min, max } = geometry.boundingBox;
-  const { size } = MODELS.find((model) => model.id === "plane.airliner");
-  const k = size.length / (max.z - min.z);
-  geometry.translate(-(min.x + max.x) / 2, -min.y, -(min.z + max.z) / 2).scale(k, k, k);
-  geometry.computeBoundingBox();
-  return gameMaterials(new THREE.Mesh(geometry, new THREE.MeshBasicMaterial()));
-}
 
 /* ------------------------------------------------------------------ state */
 
@@ -48,7 +27,7 @@ const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 const holder = new THREE.Group(); // the plane, turned by "Tourner"
 scene.add(holder);
-const planes = LIVERIES.map(({ livery }) => planeObject(livery));
+const planes = LIVERIES.map(({ livery }) => liveryPlane(livery));
 let planeY = 0; // the plane's base: its centre at the riding height, as in cimes.js
 
 /* ------------------------------------------------------------------ the world */
