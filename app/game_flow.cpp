@@ -107,8 +107,9 @@ void GameFlow::obey(view::FlowOrder order, Seconds time, rules::Game& game) noex
 
 view::CameraShot GameFlow::shot(const rules::Game& game) const noexcept {
     const view::GameScreen screen = flow_.screen();
+    // The menus over the waiting game, the credits too (C32): the title's shot.
     if (screen == view::GameScreen::Title || screen == view::GameScreen::News ||
-        screen == view::GameScreen::Settings) {
+        screen == view::GameScreen::Settings || screen == view::GameScreen::Credits) {
         return view::CameraShot::Title;
     }
     const rules::Phase phase = game.state().phase;

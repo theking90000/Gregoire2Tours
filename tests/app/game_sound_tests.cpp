@@ -951,6 +951,7 @@ TEST_CASE("game flow: the settings open from the title; a slider set stays as le
     tap(title.layout().settings.center());
     CHECK(flow.flow().screen() == GameScreen::Settings);
     CHECK(flow.take_presses() == 1);
+    CHECK(flow.shot(game) == view::CameraShot::Title);
     frame();
     frame();
     // The music's slider at its left end: level 0, no click (the level is
@@ -971,6 +972,7 @@ TEST_CASE("game flow: the settings open from the title; a slider set stays as le
     tap(settings.layout().credits.center());
     CHECK(flow.flow().screen() == GameScreen::Credits);
     CHECK(flow.take_presses() == 1);
+    CHECK(flow.shot(game) == view::CameraShot::Title); // the camera stays on the title's shot
     frame();
     escape();
     CHECK(flow.flow().screen() == GameScreen::Settings);
