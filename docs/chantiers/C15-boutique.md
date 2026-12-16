@@ -96,13 +96,16 @@ Validées par l'utilisateur le 2026-12-16 (décisions 1 et 6 revues avec lui).
     vers le titre. *On entre dans un lieu, pas dans un menu ; la coupure évite un long
     trajet de caméra.* L'interface de T2 se pose par-dessus cette scène. Modèle fait
     avec l'atelier de C22 ; forme, cadrage et lumière proposés en T2b.
-    **Proposé en T2b, à confirmer par l'utilisateur** : la piste ne fait que 180 m et
+    **Validé par l'utilisateur le 2026-12-16** (après T2b) : la piste ne fait que 180 m et
     l'avion du titre attend à 40 m de son bout, que la caméra du titre voit (elle
     regarde vers l'arrière) : le hangar ne peut pas être sur la piste même. Il est
     sur **son propre sommet, à la hauteur de la piste**, 220 m à gauche de son axe et
     180 m derrière l'avion, porte tournée vers la piste ; caché par le côté du champ,
     pas par la distance (voir « Interfaces », T2b). Les menus coupent avec la caméra
-    (le titre ne glisse pas dehors sur la scène du hangar).
+    (le titre ne glisse pas dehors sur la scène du hangar). **L'avion est garé la queue
+    dans le hangar, le nez dehors** (comme un vrai avion, sorti en marche arrière ;
+    correction de l'utilisateur, 2026-12-16). Retenus : hangar `a` (voûte), cadrage
+    `right`, légère oscillation (les autres restent dans la planche pour comparer).
 
 ### Sauvegarde
 
@@ -291,22 +294,23 @@ décor à moins de 60 m de son pont (`HANGAR_CLEARING`) : T5 ajoute cette clairi
 - En vol, la caméra de course regarde devant : le hangar, derrière, ne se voit jamais.
 
 **Coupure** : « Hangar » met tout de suite la caméra au hangar, l'avion dans la porte
-(nez vers l'intérieur, cap +x), la livrée regardée sur lui ; le menu du titre
+(la queue dedans, le nez dehors vers la piste, cap −x), la livrée regardée sur lui ; le menu du titre
 disparaît avec la coupure et la boutique arrive aussitôt. « Retour » : caméra du titre,
 avion au début de la piste avec la livrée portée, le titre arrive. Rien n'est animé
 entre les deux.
 
-**Cadrages proposés** (`SHOTS`, réglages `[portrait, paysage]`) :
+**Cadrages** (`SHOTS`, réglages `[portrait, paysage]` ; angle compté depuis le nez,
+avion la queue dedans ; **`right` retenu**, par défaut) :
 
 | Cadrage | Avion entré | Caméra | Effet |
 |---|---|---|---|
-| `right` « Hangar à droite, nez dedans » | 12 m | −142° (de l'arrière gauche), 80 / 64 m, 5 / 4 m au-dessus du centre | dérive, flanc et nez sous la porte ; en paysage le hangar à droite, loin des cartes |
-| `left` « Hangar à gauche, à moitié dedans » | 22 m | +136°, 80 / 64 m, 3 / 2 m | flanc droit, contre-jour selon l'ambiance ; en paysage le hangar passe sous les cartes |
-| `high` « Plus haut, de trois quarts » | 16 m | −152°, 92 / 74 m, 26 / 20 m | dessus de l'avion et marquages de l'aire, plus « maquette » |
+| `right` « Hangar à droite, queue dedans » | 12 m | +38° (de l'avant gauche), 80 / 64 m, 5 / 4 m au-dessus du centre | nez, flanc, dérive vers la porte ; en paysage le hangar à droite, loin des cartes |
+| `left` « Hangar à gauche, à moitié dedans » | 22 m | −44°, 80 / 64 m, 3 / 2 m | flanc droit, contre-jour selon l'ambiance ; en paysage le hangar passe sous les cartes |
+| `high` « Plus haut, de trois quarts » | 16 m | +28°, 92 / 74 m, 26 / 20 m | dessus de l'avion et marquages de l'aire, plus « maquette » |
 | `orbit` « T2 » | — | l'ancienne boutique (tour complet sur la piste) | pour comparer |
 
 **Mouvement de la caméra** (`SWAYS`) : fixe ; **légère oscillation** ±4° en 14 s
-(recommandée) ; rotation limitée ±20° en 30 s. *Un tour complet comme en T2 n'est
+(retenue, par défaut ; la caméra reste à plus de 60 m du hangar) ; rotation limitée ±20° en 30 s. *Un tour complet comme en T2 n'est
 plus possible : la caméra passerait dans les murs et le hangar sortirait de l'image.*
 
 **Planche** : page « Interface », écran « Hangar (C15) » ; adresse
@@ -330,7 +334,8 @@ plus possible : la caméra passerait dans les murs et le hangar sortirait de l'i
   l'avion légèrement dedans et l'interface de la boutique par-dessus (portrait,
   paysage) ; 2 ou 3 variantes de hangar ou de cadrage. *(critère : `just assets` deux
   fois, mêmes octets ; la planche s'ouvre dans la galerie)*
-- ⏸ Pause : l'utilisateur choisit le hangar et le cadrage.
+- ⏸ Pause : l'utilisateur choisit le hangar et le cadrage. *(franchie le 2026-12-16 :
+  voûte, cadrage `right`, légère oscillation, avion la queue dedans)*
 - [ ] T3 — **Livrées en modèles** : une `.glb` par livrée, catalogue (identifiant,
   nom, prix, palier), chargement à la demande. *(critère : `just assets` deux fois,
   mêmes octets ; tests du catalogue)*
@@ -429,3 +434,12 @@ plus possible : la caméra passerait dans les murs et le hangar sortirait de l'i
   intérieures du hangar sont faites à part, tournées vers l'intérieur ; la galerie de
   l'utilisateur régénère les modèles quand `tools/assets/` change. Suite : pause, puis
   T3.
+- 2026-12-16 — Pause après T2b : l'utilisateur valide le hangar `a` (voûte), le cadrage
+  `right`, la légère oscillation, le hangar sur le sommet voisin (220 m à gauche, 180 m
+  derrière) et les menus coupés avec la caméra (décision 11, points « à confirmer »
+  validés) ; correction : l'avion garé **la queue dans le hangar, le nez dehors**. Fait
+  dans la maquette (cap −x, mêmes positions de caméra, angles comptés depuis le nez) ;
+  modèle inchangé (`just assets` deux fois, mêmes octets : la ligne de guidage et la
+  barre d'arrêt valent dans les deux sens). Les 5 choix de forme de T2 (fenêtre
+  « Acheter ? », livrée portée après achat, toucher pour regarder, caméra, pilules
+  C33) suivent les recommandations. Suite : T3.
