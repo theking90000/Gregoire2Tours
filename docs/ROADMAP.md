@@ -719,6 +719,10 @@ portuaire, campagne, canyon.
 
 À trier lors de la planification des chantiers concernés.
 
+- **Parties longues bloquées dans world-check** (vu pendant C15 T1, 2026-12-16) :
+  `world-check --seeds 100 --seconds 300` trouve 31 seeds bloquées, 98 à 420 s ;
+  d'habitude seules les 180 premières secondes sont vérifiées. À examiner (chemin
+  vraiment impossible, ou limite de la recherche du validateur ?).
 - **Son sous 30 ms : un fil dédié au son** (demande de l'utilisateur pendant C17,
   2026-12-14). C17 mélange en mode « poussé » depuis la boucle du jeu : la file doit
   couvrir 2 à 3 images, d'où ≈ 30-40 ms en natif et ≈ 50-70 ms visés sur le web.
