@@ -4,6 +4,7 @@
 
 #include <doctest/doctest.h>
 #include <support/allocations.hpp>
+#include <support/shop_data.hpp>
 
 #include <cstring>
 #include <format>
@@ -17,26 +18,6 @@ using namespace g2t;
 using progress::LiveryCatalog;
 
 namespace {
-
-[[nodiscard]] std::string read_asset(std::string_view path) {
-    platform::FileLoader loader; // the game's asset root
-    const auto           request = loader.request(path);
-    REQUIRE(request.has_value());
-    loader.update();
-    auto bytes = loader.take(request.value_or(platform::FileRequest{}));
-    REQUIRE_MESSAGE(bytes.has_value(), (bytes ? std::string{} : bytes.error().message()));
-    std::string text(bytes ? bytes->size() : 0, '\0');
-    if (bytes) {
-        std::memcpy(text.data(), bytes->data(), bytes->size());
-    }
-    return text;
-}
-
-[[nodiscard]] LiveryCatalog game_liveries() {
-    auto catalog = LiveryCatalog::parse(read_asset("liveries.json"), "liveries.json");
-    REQUIRE_MESSAGE(catalog.has_value(), (catalog ? std::string{} : catalog.error()));
-    return std::move(*catalog); // NOLINT(bugprone-unchecked-optional-access): REQUIRE stops before
-}
 
 // A catalog with one livery after Aerolis, whose fields are `fields`.
 [[nodiscard]] std::string with_second(std::string_view fields) {
@@ -63,7 +44,7 @@ constexpr std::string_view kSecond =
 } // namespace
 
 TEST_CASE("liveries: the game's eight, Aerolis first and free, prices by tier") {
-    const LiveryCatalog catalog = game_liveries();
+    const LiveryCatalog& catalog = g2t::testing::game_liveries();
     REQUIRE(catalog.size() == 8);
     const progress::Livery& aerolis = catalog.standard();
     CHECK(aerolis.id == "aerolis");
@@ -100,8 +81,9 @@ TEST_CASE("liveries: the game's eight, Aerolis first and free, prices by tier") 
 }
 
 TEST_CASE("liveries: each model is in the game's catalog, the others loaded on demand") {
-    const LiveryCatalog catalog = game_liveries();
-    const auto          models = assets::Catalog::parse(read_asset("catalog.json"), "catalog.json");
+    const LiveryCatalog& catalog = g2t::testing::game_liveries();
+    const auto           models =
+        assets::Catalog::parse(g2t::testing::game_asset("catalog.json"), "catalog.json");
     REQUIRE(models.has_value());
     for (const progress::Livery& livery : catalog.liveries()) {
         CAPTURE(livery.id);
@@ -115,9 +97,9 @@ TEST_CASE("liveries: each model is in the game's catalog, the others loaded on d
 }
 
 TEST_CASE("liveries: lookups do not allocate") {
-    const LiveryCatalog catalog = game_liveries();
-    const usize         before  = g2t::testing::allocation_count();
-    const bool          found   = catalog.find("dorane") != nullptr && catalog.index_of("altivo");
+    const LiveryCatalog& catalog = g2t::testing::game_liveries();
+    const usize          before  = g2t::testing::allocation_count();
+    const bool           found   = catalog.find("dorane") != nullptr && catalog.index_of("altivo");
     CHECK(g2t::testing::allocation_count() == before);
     CHECK(found);
 }

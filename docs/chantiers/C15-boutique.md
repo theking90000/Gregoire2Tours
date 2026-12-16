@@ -359,6 +359,34 @@ plus possible : la caméra passerait dans les murs et le hangar sortirait de l'i
   modèles présents au catalogue et à la demande, refus), `liveries.test.mjs`
   (dérives, modèles, fichier écrit = liste).
 
+### Achat et équipement (T4)
+
+`g2t/progress/shop.hpp` (module `progress`, sans rendu ni stockage : l'app lui passe
+le profil de `save::Saves`) :
+
+- **Clés du profil** : `keys::kLiveries` = `"liveries"` (`IdSet` : les livrées
+  achetées ; les gratuites sont possédées sans y être), `keys::kLivery` = `"livery"`
+  (`Latest` : la livrée portée). La dépense va dans `coins_spent` (C14, compteur par
+  appareil) ; solde = `standing(profil).coins`. Aucun changement de format (familles
+  génériques de C30).
+- `owns(profil, livrée)` : gratuite ou achetée. `worn(profil, catalogue)` → la livrée
+  portée si le catalogue la connaît et qu'elle est possédée, sinon `standard()`
+  (Aerolis) ; l'identifiant inconnu (jeu plus récent) ou non possédé (sauvegarde
+  abîmée, retouchée) reste tel quel dans le profil. Sans allocation.
+- `wear(profil, appareil, livrée, maintenant)` : seulement une livrée possédée (sinon
+  `false`, rien d'écrit) ; `maintenant` = horloge murale (Unix) ; jamais plus ancien
+  que le choix qu'il remplace (horloge reculée, choix d'un autre appareil fusionné) :
+  le dernier toucher du joueur gagne.
+- `buy(profil, appareil, livrée)` → `Purchase::Bought` (prix ajouté à `coins_spent`
+  de l'appareil, livrée ajoutée à `liveries`), `AlreadyOwned` ou `TooPoor` (rien ne
+  change). Ne la porte pas : la boutique appelle `wear` aussitôt. Ni vente ni
+  remboursement (décision 5).
+- Tests : `tests/progress/shop_tests.cpp` (achat unique, solde juste suffisant,
+  dépenses de deux appareils, porter seulement le possédé, choix plus récent,
+  inconnu et non possédé → Aerolis sans rien perdre, écriture-lecture et fusion, sans
+  allocation) ; aides de test `tests/support/shop_data.hpp` (`game_liveries()`,
+  `game_asset(chemin)`).
+
 ## Tâches
 
 - [x] T1 — **Livrées et prix** : 8 livrées proposées sur une planche de la galerie
@@ -380,7 +408,7 @@ plus possible : la caméra passerait dans les murs et le hangar sortirait de l'i
 - [x] T3 — **Livrées en modèles** : une `.glb` par livrée, catalogue (identifiant,
   nom, prix, palier), chargement à la demande. *(critère : `just assets` deux fois,
   mêmes octets ; tests du catalogue)*
-- [ ] T4 — **Achat et équipement** dans `progress` : acheter (solde suffisant, une
+- [x] T4 — **Achat et équipement** dans `progress` : acheter (solde suffisant, une
   seule fois), équiper (seulement ce qu'on possède), lecture d'une sauvegarde abîmée.
   *(critère : `just test`)*
 - [ ] T5 — **Écran boutique** dans le jeu, coupure vers le hangar, aperçu de la
