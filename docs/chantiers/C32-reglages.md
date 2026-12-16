@@ -112,7 +112,7 @@ Validées par l'utilisateur le 2026-12-16, telles que recommandées.
     écran (`drawCredits` dans la maquette) ; l'écran Réglages ne garde que les trois
     lignes et « Retour ». La maquette est mise à jour au début de T3.
 
-### Choix faits pendant T3 et T4 (à confirmer par l'utilisateur)
+### Choix faits pendant T3 et T4 (validés par l'utilisateur le 2026-12-16)
 
 16. **Bouton « Crédits »** : violet, icône « liste » (celle de « Nouveautés », pas de
     nouvelle icône), à gauche de « Retour », en rangée sous le panneau sur tous les
@@ -251,7 +251,7 @@ Validées par l'utilisateur le 2026-12-16, telles que recommandées.
 - [x] T4 — **Qualité** : sélecteur, application immédiate, Auto avec baisse et choix
   manuel sans baisse, priorité de `?quality=`. *(critère : tests du choix et de la
   baisse selon le réglage ; `just check web`)*
-- ⏸ Pause : l'utilisateur essaie sur ordinateur et sur téléphone (`just dev`,
+- ⏸ Pause *(faite le 2026-12-16)* : l'utilisateur essaie sur ordinateur et sur téléphone (`just dev`,
   `just web`) : écoute des 6 niveaux, changement de qualité, relance pour vérifier la
   sauvegarde.
 - [ ] T5 — **Relecture qualité** courte par un sous-agent neuf. *(critère : rapport,
@@ -308,3 +308,6 @@ Validées par l'utilisateur le 2026-12-16, telles que recommandées.
   marche (vérifié par une capture instrumentée), mais l'essai de l'utilisateur sur
   téléphone reste à faire ; le premier lancement après C32 réécrit une fois les
   réglages (les niveaux remplacent les interrupteurs).
+- 2026-12-16 — Pause d'essai : l'utilisateur valide le résultat de T2 à T4 et les
+  choix 16 à 20. Reste : T5 (relecture par un sous-agent neuf), puis la validation
+  finale.
