@@ -1,0 +1,109 @@
+{
+  "version": 1,
+  "liveries": [
+    {
+      "id": "aerolis",
+      "name": "Aerolis",
+      "tier": "free",
+      "tier_name": "Offerte",
+      "price": 0,
+      "model": "plane.airliner",
+      "colors": {
+        "main": "#0E7C86",
+        "accent": "#C22314",
+        "body": "#C8CCD2"
+      }
+    },
+    {
+      "id": "pivoine",
+      "name": "Pivoine",
+      "tier": "common",
+      "tier_name": "Commune",
+      "price": 400,
+      "model": "plane.airliner.pivoine",
+      "colors": {
+        "main": "#C2185B",
+        "accent": "#3A0CA3",
+        "body": "#C8CCD2"
+      }
+    },
+    {
+      "id": "altivo",
+      "name": "Altivo",
+      "tier": "common",
+      "tier_name": "Commune",
+      "price": 400,
+      "model": "plane.airliner.altivo",
+      "colors": {
+        "main": "#E8590C",
+        "accent": "#1D3557",
+        "body": "#C8CCD2"
+      }
+    },
+    {
+      "id": "sapinia",
+      "name": "Sapinia",
+      "tier": "common",
+      "tier_name": "Commune",
+      "price": 400,
+      "model": "plane.airliner.sapinia",
+      "colors": {
+        "main": "#2D6A4F",
+        "accent": "#B5562B",
+        "body": "#C8CCD2"
+      }
+    },
+    {
+      "id": "lavandine",
+      "name": "Lavandine",
+      "tier": "fine",
+      "tier_name": "Belle",
+      "price": 1200,
+      "model": "plane.airliner.lavandine",
+      "colors": {
+        "main": "#5B3FA8",
+        "accent": "#2E1A47",
+        "body": "#E4DDF2"
+      }
+    },
+    {
+      "id": "cerisaie",
+      "name": "Cerisaie",
+      "tier": "fine",
+      "tier_name": "Belle",
+      "price": 1200,
+      "model": "plane.airliner.cerisaie",
+      "colors": {
+        "main": "#C1121F",
+        "accent": "#1F2A44",
+        "body": "#F6ECEE"
+      }
+    },
+    {
+      "id": "obsidia",
+      "name": "Obsidia",
+      "tier": "rare",
+      "tier_name": "Rare",
+      "price": 3500,
+      "model": "plane.airliner.obsidia",
+      "colors": {
+        "main": "#D9A62E",
+        "accent": "#F4F1E8",
+        "body": "#2A2B30"
+      }
+    },
+    {
+      "id": "dorane",
+      "name": "Dorane",
+      "tier": "rare",
+      "tier_name": "Rare",
+      "price": 3500,
+      "model": "plane.airliner.dorane",
+      "colors": {
+        "main": "#6D1A36",
+        "accent": "#1E2A44",
+        "body": "#C9A23F"
+      }
+    }
+  ]
+}

@@ -7,7 +7,8 @@
  * or from the command line:
  *
  *   just plane --text "Nordwind" --color "#7B2CBF" [--accent "#F2A900"]
- *                             [--monogram "NW"] [--body "#C8CCD2"] [--out path.glb]
+ *                             [--monogram "NW"] [--body "#C8CCD2"] [--tail "#7B2CBF"]
+ *                             [--out path.glb]
  *
  * Without options it writes the default livery (LIVERY in plane-model.mjs) to
  * assets/models/plane.glb, like `just assets`, at the common scale (scale.mjs).
@@ -83,6 +84,7 @@ if (import.meta.main) {
       accent: { type: "string" },
       monogram: { type: "string" },
       body: { type: "string" },
+      tail: { type: "string" },
       out: { type: "string", default: DEFAULT_OUT },
     },
   });

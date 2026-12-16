@@ -1,7 +1,9 @@
 // The liveries proposed for the shop (C15 T1): eight, Aerolis first and
 // free, each one drawable by the plane's script, prices rising with tiers.
 import { describe, expect, test } from "bun:test";
-import { LIVERIES, TIERS, priceOf } from "../liveries.mjs";
+import { readFileSync } from "node:fs";
+import { LIVERIES, TIERS, liveryCatalog, liveryModel, priceOf } from "../liveries.mjs";
+import { MODELS } from "../models.mjs";
 import { LIVERY, buildPlaneMesh, cleanText, resolveLivery } from "../plane-model.mjs";
 
 describe("liveries", () => {
@@ -44,5 +46,36 @@ describe("liveries", () => {
       const shape = (m) => m.parts.filter(([name]) => name !== "title" && name !== "monogram");
       expect(shape(mesh)).toEqual(shape(reference));
     }
+  });
+
+  test("the commons paint their fin in their main colour, the monogram in metal and accent (T3)", () => {
+    for (const { tier, livery } of LIVERIES) {
+      const { colors } = resolveLivery(livery);
+      if (tier === "common") {
+        expect(colors.tail).toBe(livery.color);
+        expect(colors.mono1).toBe(colors.body); // never the fin's own colour
+        expect(colors.mono2).toBe(colors.accent);
+      } else expect(colors.tail).toBe(colors.body);
+    }
+  });
+
+  test("one model each: Aerolis is today's plane, the others on demand (T3)", () => {
+    expect(liveryModel(LIVERIES[0])).toBe("plane.airliner");
+    for (const entry of LIVERIES.slice(1)) {
+      const model = MODELS.find((m) => m.id === liveryModel(entry));
+      expect(model).toMatchObject({ category: "plane", builder: "plane", livery: entry.id, onDemand: true });
+    }
+  });
+
+  test("the game's livery catalog is written from this list (assets/liveries.json)", () => {
+    const catalog = liveryCatalog();
+    expect(catalog.liveries.map((l) => l.id)).toEqual(LIVERIES.map((l) => l.id));
+    expect(catalog.liveries[1]).toEqual({
+      id: "pivoine", name: "Pivoine", tier: "common", tier_name: "Commune", price: 400,
+      model: "plane.airliner.pivoine", colors: { main: "#C2185B", accent: "#3A0CA3", body: "#C8CCD2" },
+    });
+    // `just assets` wrote it: the game reads what this list says.
+    const written = JSON.parse(readFileSync(new URL("../../../assets/liveries.json", import.meta.url), "utf8"));
+    expect(written).toEqual(catalog);
   });
 });

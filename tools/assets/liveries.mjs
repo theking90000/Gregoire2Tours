@@ -1,19 +1,21 @@
 /**
- * The plane's liveries for the shop (C15). T1: a PROPOSAL, shown on the
- * gallery's board (/livrees.html) for the user to choose names, colours and
- * prices; nothing here reaches the game yet (T3 makes one .glb per livery).
+ * The plane's liveries for the shop (C15), chosen by the user (T1). The one
+ * source: `just assets` makes one model per livery from it (models.mjs:
+ * plane.airliner for Aerolis, plane.airliner.<id> for the others) and the
+ * game's livery catalog, assets/liveries.json (catalog.mjs, writeLiveries).
  *
  * Every livery is invented (no real airline, logo or event). Each one is the
  * `livery` argument of buildPlaneMesh (plane-model.mjs): `text` (the name on
- * the fuselage), `color` (main), `accent`, `body` (fuselage, fin, nacelles),
- * `monogram` (fin: a single letter is painted in the accent, which must
- * then stand out on the body). The first, "Aerolis", is today's plane: free and worn by
- * default.
+ * the fuselage), `color` (main), `accent`, `body` (fuselage, nacelles),
+ * `tail` (the fin: the commons paint it in their main colour, decision 2),
+ * `monogram` (fin: a single letter is painted in the accent on a metal
+ * fin, which must then stand out on the body). The first, "Aerolis", is
+ * today's plane: free and worn by default.
  *
  * Prices by tier (decision 4), calibrated on the coins of a typical game
  * (docs/chantiers/C15-boutique.md, « Mesure du gain »): ~140 coins.
  */
-import { LIVERY } from "./plane-model.mjs";
+import { LIVERY, resolveLivery } from "./plane-model.mjs";
 
 /** Price of each tier, in coins. */
 export const TIERS = {
@@ -37,19 +39,19 @@ export const LIVERIES = [
     id: "pivoine",
     tier: "common",
     idea: "Framboise et indigo sur métal : vive, se détache du ciel pâle.",
-    livery: { text: "Pivoine", color: "#C2185B", accent: "#3A0CA3", body: METAL, monogram: "P" },
+    livery: { text: "Pivoine", color: "#C2185B", accent: "#3A0CA3", body: METAL, tail: "#C2185B", monogram: "P" },
   },
   {
     id: "altivo",
     tier: "common",
     idea: "Orange franc et bleu nuit : la plus lisible sur le gris des cimes.",
-    livery: { text: "Altivo", color: "#E8590C", accent: "#1D3557", body: METAL, monogram: "AV" },
+    livery: { text: "Altivo", color: "#E8590C", accent: "#1D3557", body: METAL, tail: "#E8590C", monogram: "AV" },
   },
   {
     id: "sapinia",
     tier: "common",
     idea: "Vert sapin et rouille : calme, montagnarde.",
-    livery: { text: "Sapinia", color: "#2D6A4F", accent: "#B5562B", body: METAL, monogram: "S" },
+    livery: { text: "Sapinia", color: "#2D6A4F", accent: "#B5562B", body: METAL, tail: "#2D6A4F", monogram: "S" },
   },
   {
     id: "lavandine",
@@ -79,3 +81,33 @@ export const LIVERIES = [
 
 /** The price of a livery of LIVERIES, in coins. */
 export const priceOf = (entry) => TIERS[entry.tier].price;
+
+/** The catalog id of a livery's model: Aerolis is today's plane.airliner, the others plane.airliner.<id> (models.mjs). */
+export const liveryModel = (entry) => (entry.id === LIVERIES[0].id ? "plane.airliner" : `plane.airliner.${entry.id}`);
+
+/** The livery catalog's format (assets/liveries.json; game/progress, liveries.hpp). */
+export const LIVERY_CATALOG_VERSION = 1;
+
+/**
+ * The game's livery catalog (assets/liveries.json), in the shop's order:
+ * per livery its id, the name shown, its tier (id and name), its price, its
+ * model's catalog id and the three colours of its card's dots (main,
+ * accent, body: sRGB #RRGGBB, the accent resolved as the plane paints it).
+ */
+export function liveryCatalog() {
+  return {
+    version: LIVERY_CATALOG_VERSION,
+    liveries: LIVERIES.map((entry) => {
+      const { colors } = resolveLivery(entry.livery);
+      return {
+        id: entry.id,
+        name: entry.livery.text,
+        tier: entry.tier,
+        tier_name: TIERS[entry.tier].name,
+        price: priceOf(entry),
+        model: liveryModel(entry),
+        colors: { main: colors.stripe, accent: colors.accent, body: colors.body },
+      };
+    }),
+  };
+}

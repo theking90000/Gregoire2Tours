@@ -22,7 +22,8 @@ import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import { MeshoptDecoder, MeshoptEncoder } from "meshoptimizer";
 import draco3d from "draco3d";
 import { generatePlane } from "./generate-plane.mjs";
-import { LIVERY } from "./plane-model.mjs";
+import { LIVERIES, liveryCatalog } from "./liveries.mjs";
+import { writeFileSync } from "node:fs";
 import { MODELS } from "./models.mjs";
 import { writeCatalog } from "./catalog.mjs";
 import { fitModel } from "./scale.mjs";
@@ -46,9 +47,12 @@ const OUT = "assets/models";
 
 /* ------------------------------------------------------------------ builders */
 
-/** Default livery; other planes: `just plane --text … --color …`. */
-async function plane() {
-  await generatePlane(LIVERY, `${OUT}/plane.glb`);
+/** The plane in a livery of liveries.mjs (Aerolis by default); other planes: `just plane --text … --color …`. */
+async function plane(variant, path) {
+  const id = variant.livery ?? LIVERIES[0].id;
+  const entry = LIVERIES.find((l) => l.id === id);
+  if (!entry) throw new Error(`unknown livery "${id}" (liveries.mjs: ${LIVERIES.map((l) => l.id).join(", ")})`);
+  await generatePlane(entry.livery, path);
 }
 
 const BUILDERS = { plane };
@@ -63,7 +67,7 @@ for (const variant of variants) {
     if (variant.builder) {
       const build = BUILDERS[variant.builder];
       if (!build) throw new Error(`unknown builder "${variant.builder}" (known: ${Object.keys(BUILDERS).join(", ")})`);
-      await build();
+      await build(variant, path);
     } else if (variant.source) {
       const { triangles, bytes, warnings, roles } = await importModel(io, variant.source, path, { turn: variant.turn, name: variant.silhouette });
       for (const warning of warnings) console.warn(`warning: ${label}: ${warning}`);
@@ -82,3 +86,8 @@ for (const variant of variants) {
     `${size.map((v) => v.toFixed(1)).join(" x ")} m, base centred at the origin`);
 }
 await writeCatalog(io, variants, "assets");
+
+// The shop's liveries (C15): names, tiers, prices, models, card colours.
+const liveries = liveryCatalog();
+writeFileSync("assets/liveries.json", JSON.stringify(liveries, null, 2) + "\n");
+console.log(`assets/liveries.json: ${liveries.liveries.length} liveries`);

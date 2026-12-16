@@ -8,6 +8,8 @@
  * - id: the catalog id the game asks for (lowercase words joined by . - _).
  * - category: plane, building, obstacle, scenery or pickup (sets the guards, LIMITS).
  * - essential: loaded before the first screen; the others stream in later.
+ * - onDemand: never streamed by itself, loaded only when the game asks for
+ *   it (assets::Library::request): the shop's liveries (C15, decision 3).
  * - biomes: the biomes the model belongs to (C16, decision 5), e.g.
  *   ["cimes"], or ["*"] for every biome (the plane). Written to the catalog;
  *   the game still loads every model (the sorting comes with a second biome).
@@ -18,7 +20,8 @@
  *   faces; `turn` (0, 90, 180, 270 degrees about y) brings its front to +z;
  *   or
  * - builder: a function of optimize-models.mjs that writes `file` itself
- *   (the plane's script).
+ *   (the plane's script); `livery`: the plane's livery, an id of
+ *   liveries.mjs (Aerolis, the default, without).
  * - file: builder models only; the others are named after the id and the
  *   variant: tower.decor b → models/tower-decor-b.glb.
  * - size: one target dimension in metres ({ width | height | length }); the
@@ -36,6 +39,7 @@
  *   gallery draws them.
  */
 import { CIMES } from "./cimes.mjs";
+import { LIVERIES, liveryModel } from "./liveries.mjs";
 import { collision as craneCollision } from "./families/cimes-crane.mjs";
 import { collision as hangarCollision } from "./families/cimes-hangar.mjs";
 import { collision as helicopterCollision } from "./families/helicopter.mjs";
@@ -58,6 +62,20 @@ export const MODELS = [
     // the tail cone trimmed. The simulation centres it on the plane.
     collision: { min: [-9, 1.2, -20], max: [9, 7.1, 23] },
   },
+  // The airliner in the shop's other liveries (C15, decisions 2 and 3): the
+  // same plane, painted otherwise, one file each (liveries.mjs). Loaded on
+  // demand: the one worn and the ones looked at in the shop, never at
+  // startup. Collisions are plane.airliner's: the shape is the same.
+  ...LIVERIES.filter((entry) => liveryModel(entry) !== "plane.airliner").map((entry) => ({
+    id: liveryModel(entry),
+    category: "plane",
+    onDemand: true,
+    biomes: ["*"],
+    builder: "plane",
+    livery: entry.id,
+    file: `models/plane-${entry.id}.glb`,
+    size: { length: 48 },
+  })),
   {
     // Made by hand (C22 T6): a small glTF file exported in centimetres, its
     // panel facing -z. Tests and shows the import path.

@@ -9,7 +9,7 @@
  *   average colour. Each box is a root node named after the model's
  *   `silhouette` in the catalog (its id, or `<id>.<variant>`): the game
  *   finds it by that name (assets::load_glb_parts).
- * - catalog.json: ids, categories, essential flags, biomes (C16), and per variant its
+ * - catalog.json: ids, categories, essential and on-demand (C15) flags, biomes (C16), and per variant its
  *   file, silhouette, bounds, collision boxes (when the list sets them) and
  *   triangle count.
  *
@@ -172,7 +172,8 @@ export async function writeCatalog(io, variants, root) {
     let entry = assets.at(-1);
     if (entry?.id !== variant.id) {
       entry = {
-        id: variant.id, category: variant.category, essential: variant.essential, biomes: variant.biomes, variants: [],
+        id: variant.id, category: variant.category, essential: variant.essential,
+        ...(variant.onDemand ? { on_demand: true } : {}), biomes: variant.biomes, variants: [],
       };
       assets.push(entry);
     }

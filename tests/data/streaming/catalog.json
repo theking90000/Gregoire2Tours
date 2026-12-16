@@ -145,6 +145,31 @@
           "triangles": 58
         }
       ]
+    },
+    {
+      "id": "lazy",
+      "category": "building",
+      "essential": false,
+      "on_demand": true,
+      "variants": [
+        {
+          "file": "models/tree.glb",
+          "silhouette": "building.tall",
+          "bounds": {
+            "min": [
+              -1,
+              0,
+              -1
+            ],
+            "max": [
+              1,
+              1,
+              1
+            ]
+          },
+          "triangles": 58
+        }
+      ]
     }
   ]
 }

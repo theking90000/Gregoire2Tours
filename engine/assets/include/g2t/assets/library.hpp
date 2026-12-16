@@ -26,7 +26,8 @@ enum class LoadState : u8 {
 // - startup: the catalog, then the silhouettes file and the essential
 //   models. The first screen waits for them (startup_state() == Ready);
 // - streaming: then every other model, in the background, by priority, a few
-//   downloads at a time. request() asks for a model sooner (or later). A
+//   downloads at a time. request() asks for a model sooner (or later); an
+//   `on_demand` model (catalog) is downloaded only once requested. A
 //   model that fails keeps its silhouette: logged, never retried, no crash.
 //
 // Files go through the given FileLoader, which the game updates every frame

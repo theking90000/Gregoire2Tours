@@ -215,6 +215,25 @@ TEST_CASE("catalog: an entry needs variants") {
           R"(catalog.json: assets[0] "a": essential: expected true or false, got a string)");
 }
 
+TEST_CASE("catalog: a model may be loaded on demand, never if essential") {
+    constexpr std::string_view kVariants = R"([{"file": "m.glb", "silhouette": "s", "triangles": 1,
+                                               "bounds": {"min": [0, 0, 0], "max": [1, 1, 1]}}])";
+    const auto                 one       = [&](std::string_view flags) {
+        return std::format(R"({{"version": 2, "silhouettes": "s.glb", "assets": [
+            {{"id": "a", "category": "plane", {} "variants": {}}}]}})",
+                           flags, kVariants);
+    };
+    const auto lazy = Catalog::parse(one(R"("on_demand": true,)"), "catalog.json");
+    REQUIRE(lazy.has_value());
+    CHECK(lazy->entries()[0].on_demand);
+    const auto plain = Catalog::parse(one(""), "catalog.json");
+    REQUIRE(plain.has_value());
+    CHECK_FALSE(plain->entries()[0].on_demand); // the default
+    CHECK(
+        error_of(one(R"("essential": true, "on_demand": true,)")) ==
+        R"(catalog.json: assets[0] "a": on_demand: an essential model is loaded at startup, not on demand)");
+}
+
 TEST_CASE("catalog: ids must be unique, as names and as AssetIds") {
     const auto two = [](std::string_view first, std::string_view second) {
         constexpr std::string_view kVariants =

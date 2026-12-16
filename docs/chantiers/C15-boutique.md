@@ -56,7 +56,10 @@ Validées par l'utilisateur le 2026-12-16 (décisions 1 et 6 revues avec lui).
    **Dérive peinte pour les communes** (validé par l'utilisateur le 2026-12-16) : la
    dérive des livrées communes prend leur couleur principale au lieu du métal
    (paramètre `tail` de `plane-model.mjs`, ajouté en T3) ; *sur le métal, liserés et
-   lettres seuls restaient trop discrets en vue de jeu.*
+   lettres seuls restaient trop discrets en vue de jeu.* Sur la dérive peinte, le
+   monogramme est écrit couleur du fuselage puis accent (T3, **à confirmer par
+   l'utilisateur** : la couleur principale n'y aurait plus été lisible, et l'accent
+   rouille de Sapinia tranche peu sur son vert sapin).
 3. **Une `.glb` par livrée**, générée par le script existant (`buildPlaneMesh(livery)`),
    environ 50 Ko chacune avant compression. *Le moteur n'a rien à apprendre ; changer
    les couleurs à la volée demanderait du code de rendu nouveau pour un gain de poids
@@ -318,6 +321,44 @@ plus possible : la caméra passerait dans les murs et le hangar sortirait de l'i
 (vue de dessus) ; panneau : variantes, cadrages, mouvements, « Titre ↔ Hangar »,
 « Alterner (2,5 s) », « Vue de dessus » ; choix gardés dans le navigateur.
 
+### Livrées en modèles (T3)
+
+- **Dérive peinte** : paramètre `tail` de la livrée (`plane-model.mjs`, `just plane
+  --tail "#hex"`) : la couleur de la dérive, `body` par défaut. Les trois communes
+  (`liveries.mjs`) la peignent dans leur couleur principale. Sur une dérive peinte, le
+  monogramme prend la couleur du fuselage (1re lettre) puis l'accent (2e) : la couleur
+  principale y disparaîtrait (choix de T3, **à confirmer par l'utilisateur**, voir
+  « Décisions », 2).
+- **Un modèle par livrée** (`models.mjs`, tiré de `LIVERIES`) : Aerolis reste
+  `plane.airliner` (`models/plane.glb`, mêmes octets qu'avant) ; les sept autres sont
+  `plane.airliner.<id>` (`models/plane-<id>.glb`, ≈ 50 Ko, 5 626 triangles comme
+  l'avion), constructeur `plane` avec le champ `livery` (id de `liveries.mjs`),
+  catégorie `plane`, **`onDemand: true`**. `liveryModel(entrée)` donne l'id du modèle.
+  Collisions : celles de `plane.airliner` (même forme).
+- **Chargement à la demande** (C02) : champ `on_demand` du catalogue (`onDemand` de la
+  liste ; refusé avec `essential`) → `assets::Entry::on_demand` ; la `Library` ne
+  télécharge pas ces modèles d'elle-même après le démarrage, seulement à
+  `request(id, priorité)`. Testé (`library_tests.cpp`, `catalog_tests.cpp`).
+- **Catalogue des livrées** : `just assets` écrit `assets/liveries.json` depuis
+  `liveries.mjs` (`liveryCatalog()`, version `LIVERY_CATALOG_VERSION` = 1) :
+
+  ```json
+  { "version": 1, "liveries": [
+    { "id": "pivoine", "name": "Pivoine", "tier": "common", "tier_name": "Commune",
+      "price": 400, "model": "plane.airliner.pivoine",
+      "colors": { "main": "#C2185B", "accent": "#3A0CA3", "body": "#C8CCD2" } } ] }
+  ```
+
+  Dans l'ordre de la boutique ; la première (Aerolis) doit être gratuite ; champ
+  inconnu refusé. Côté jeu : `progress::LiveryCatalog::parse(texte, source)`
+  (`g2t/progress/liveries.hpp`) → `liveries()`, `find(id)`, `index_of(id)`,
+  `standard()` (la première) ; `progress::Livery{id, name, tier, tier_name, price,
+  model, model_id, colors}` (couleurs `0xRRGGBB` : principale, accent, fuselage).
+  Erreurs d'une ligne : `liveries.json: liveries[1] "pivoine": price: expected a whole
+  number of coins`. Tests : `tests/progress/liveries_tests.cpp` (le vrai fichier, les
+  modèles présents au catalogue et à la demande, refus), `liveries.test.mjs`
+  (dérives, modèles, fichier écrit = liste).
+
 ## Tâches
 
 - [x] T1 — **Livrées et prix** : 8 livrées proposées sur une planche de la galerie
@@ -336,7 +377,7 @@ plus possible : la caméra passerait dans les murs et le hangar sortirait de l'i
   fois, mêmes octets ; la planche s'ouvre dans la galerie)*
 - ⏸ Pause : l'utilisateur choisit le hangar et le cadrage. *(franchie le 2026-12-16 :
   voûte, cadrage `right`, légère oscillation, avion la queue dedans)*
-- [ ] T3 — **Livrées en modèles** : une `.glb` par livrée, catalogue (identifiant,
+- [x] T3 — **Livrées en modèles** : une `.glb` par livrée, catalogue (identifiant,
   nom, prix, palier), chargement à la demande. *(critère : `just assets` deux fois,
   mêmes octets ; tests du catalogue)*
 - [ ] T4 — **Achat et équipement** dans `progress` : acheter (solde suffisant, une

@@ -328,10 +328,23 @@ private:
     return model;
 }
 
+// An optional true or false, false when absent.
+[[nodiscard]] std::expected<bool, Error> read_flag(const Reader& reader, yyjson_val* value,
+                                                   std::string_view key, const Where& where) {
+    auto field = reader.field(value, key, where, false);
+    if (!field) {
+        return Fail(std::move(field.error()));
+    }
+    if (*field == nullptr) {
+        return false;
+    }
+    return reader.boolean(*field, where / key);
+}
+
 [[nodiscard]] std::expected<Entry, Error> read_entry(const Reader& reader, yyjson_val* value,
                                                      Where where) {
-    constexpr std::array<std::string_view, 5> kFields = {
-        "id", "category", "essential", "biomes", "variants",
+    constexpr std::array<std::string_view, 6> kFields = {
+        "id", "category", "essential", "on_demand", "biomes", "variants",
     };
     if (auto checked = reader.object(value, where); !checked) {
         return Fail(std::move(checked.error()));
@@ -369,16 +382,21 @@ private:
         entry.category = *category;
     }
     {
-        auto essential = reader.field(value, "essential", where, false);
+        // Loaded at startup, or only when the game asks for it (C15): both
+        // optional, false by default, never both.
+        auto essential = read_flag(reader, value, "essential", where);
         if (!essential) {
             return Fail(std::move(essential.error()));
         }
-        if (*essential != nullptr) {
-            auto flag = reader.boolean(*essential, where / "essential");
-            if (!flag) {
-                return Fail(std::move(flag.error()));
-            }
-            entry.essential = *flag;
+        auto on_demand = read_flag(reader, value, "on_demand", where);
+        if (!on_demand) {
+            return Fail(std::move(on_demand.error()));
+        }
+        entry.essential = *essential;
+        entry.on_demand = *on_demand;
+        if (entry.essential && entry.on_demand) {
+            return reader.fail(where / "on_demand",
+                               "an essential model is loaded at startup, not on demand");
         }
     }
     {

@@ -154,7 +154,7 @@ void Library::start_streaming() {
     const StreamQueue& queue   = *queue_;
     streaming_                 = true;
     for (const Entry& entry : catalog.entries()) {
-        if (!entry.essential) {
+        if (!entry.essential && !entry.on_demand) {
             request(entry.id, kBackgroundPriority);
         }
     }

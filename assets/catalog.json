@@ -26,6 +26,132 @@
       ]
     },
     {
+      "id": "plane.airliner.pivoine",
+      "category": "plane",
+      "essential": false,
+      "on_demand": true,
+      "biomes": ["*"],
+      "variants": [
+        {
+          "file": "models/plane-pivoine.glb",
+          "silhouette": "plane.airliner.pivoine",
+          "bounds": {
+            "min": [-23.209, -0.001, -24],
+            "max": [23.209, 15.495, 24]
+          },
+          "triangles": 5606
+        }
+      ]
+    },
+    {
+      "id": "plane.airliner.altivo",
+      "category": "plane",
+      "essential": false,
+      "on_demand": true,
+      "biomes": ["*"],
+      "variants": [
+        {
+          "file": "models/plane-altivo.glb",
+          "silhouette": "plane.airliner.altivo",
+          "bounds": {
+            "min": [-23.209, -0.001, -24],
+            "max": [23.209, 15.495, 24]
+          },
+          "triangles": 5482
+        }
+      ]
+    },
+    {
+      "id": "plane.airliner.sapinia",
+      "category": "plane",
+      "essential": false,
+      "on_demand": true,
+      "biomes": ["*"],
+      "variants": [
+        {
+          "file": "models/plane-sapinia.glb",
+          "silhouette": "plane.airliner.sapinia",
+          "bounds": {
+            "min": [-23.209, -0.001, -24],
+            "max": [23.209, 15.495, 24]
+          },
+          "triangles": 5618
+        }
+      ]
+    },
+    {
+      "id": "plane.airliner.lavandine",
+      "category": "plane",
+      "essential": false,
+      "on_demand": true,
+      "biomes": ["*"],
+      "variants": [
+        {
+          "file": "models/plane-lavandine.glb",
+          "silhouette": "plane.airliner.lavandine",
+          "bounds": {
+            "min": [-23.209, -0.001, -24],
+            "max": [23.209, 15.495, 24]
+          },
+          "triangles": 5694
+        }
+      ]
+    },
+    {
+      "id": "plane.airliner.cerisaie",
+      "category": "plane",
+      "essential": false,
+      "on_demand": true,
+      "biomes": ["*"],
+      "variants": [
+        {
+          "file": "models/plane-cerisaie.glb",
+          "silhouette": "plane.airliner.cerisaie",
+          "bounds": {
+            "min": [-23.209, -0.001, -24],
+            "max": [23.209, 15.495, 24]
+          },
+          "triangles": 5678
+        }
+      ]
+    },
+    {
+      "id": "plane.airliner.obsidia",
+      "category": "plane",
+      "essential": false,
+      "on_demand": true,
+      "biomes": ["*"],
+      "variants": [
+        {
+          "file": "models/plane-obsidia.glb",
+          "silhouette": "plane.airliner.obsidia",
+          "bounds": {
+            "min": [-23.209, -0.001, -24],
+            "max": [23.209, 15.495, 24]
+          },
+          "triangles": 5686
+        }
+      ]
+    },
+    {
+      "id": "plane.airliner.dorane",
+      "category": "plane",
+      "essential": false,
+      "on_demand": true,
+      "biomes": ["*"],
+      "variants": [
+        {
+          "file": "models/plane-dorane.glb",
+          "silhouette": "plane.airliner.dorane",
+          "bounds": {
+            "min": [-23.209, -0.001, -24],
+            "max": [23.209, 15.495, 24]
+          },
+          "triangles": 5618
+        }
+      ]
+    },
+    {
       "id": "scenery.sign",
       "category": "scenery",
       "essential": false,

@@ -27,6 +27,10 @@
  * - accent: lower cheatline and 1st tail letter; default: opposite hue of `color`, kept vivid.
  * - monogram: letters on the fin; default: initials of `text` (or its first letter).
  * - body: fuselage, fin and nacelles (polished metal by default).
+ * - tail: the fin's paint (C15, decision 2: the common liveries paint it in
+ *   their main colour, which reads from behind in play); default: `body`.
+ *   On a painted fin the monogram is lettered in the body's colour, then the
+ *   accent: the main colour would vanish into it.
  */
 export const LIVERY = { text: "Aerolis", color: "#0E7C86" };
 
@@ -78,7 +82,9 @@ export function resolveLivery(livery = LIVERY) {
   if (!isHex(color)) throw new Error(`livery color must be #RRGGBB, got ${color}`);
   const accent = livery.accent ?? rotateHue(color, 180, 0.42, 0.6);
   const body = livery.body ?? "#C8CCD2";
-  for (const [k, v] of Object.entries({ accent, body })) if (!isHex(v)) throw new Error(`livery ${k} must be #RRGGBB, got ${v}`);
+  const tail = livery.tail ?? body;
+  for (const [k, v] of Object.entries({ accent, body, tail })) if (!isHex(v)) throw new Error(`livery ${k} must be #RRGGBB, got ${v}`);
+  const painted = tail.toUpperCase() !== body.toUpperCase();
   const title = cleanText(text);
   const words = title.split(" ").filter(Boolean);
   const monogram = cleanText(livery.monogram ?? (words.length > 1 ? words.slice(0, 2).map((w) => w[0]).join("") : (words[0] ?? "").slice(0, 1)));
@@ -89,12 +95,12 @@ export function resolveLivery(livery = LIVERY) {
       ...FIXED_COLORS,
       body,
       nacelle: body,
-      tail: body,
+      tail,
       stripe: color,
       title: color,
-      mono2: color,
+      mono2: painted ? accent : color,
       accent,
-      mono1: accent,
+      mono1: painted ? body : accent,
       windows: mix(color, body, 0.45), // windows on the main cheatline
     },
   };

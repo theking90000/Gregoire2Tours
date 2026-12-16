@@ -45,6 +45,9 @@ struct Entry {
     std::string name;
     Category    category  = Category::Scenery;
     bool        essential = false; // loaded before the first screen
+    // Never streamed by itself: loaded only when the game asks for it
+    // (Library::request; C15: the shop's liveries). Never essential too.
+    bool on_demand = false;
     // The biomes it belongs to (C16, decision 5): "cimes", or "*" for every
     // biome. Not used for loading yet: every model is loaded.
     std::vector<std::string> biomes{"*"};

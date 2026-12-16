@@ -130,9 +130,32 @@ TEST_CASE("library: non-essential models stream in after the startup") {
     for (const assets::Entry& entry : library.catalog()->entries()) {
         CAPTURE(entry.name);
         for (usize variant = 0; variant < entry.variants.size(); ++variant) {
-            CHECK(library.state(entry.id, variant) == LoadState::Ready);
+            // On-demand models (C15: the shop's liveries) wait to be asked for.
+            CHECK(library.state(entry.id, variant) ==
+                  (entry.on_demand ? LoadState::Absent : LoadState::Ready));
         }
     }
+}
+
+TEST_CASE("library: an on-demand model loads only once asked for") {
+    platform::FileLoader files{std::string(G2T_TEST_DATA_DIR) + "streaming"};
+    Library              library(files, "catalog.json", 2);
+    constexpr AssetId    kLazy = asset_id("lazy");
+    run_startup(files, library);
+    REQUIRE_MESSAGE(library.startup_state() == LoadState::Ready, library.error().message);
+    for (int i = 0; i < 64 && (library.downloads_in_flight() > 0 || library.queued_count() > 0);
+         ++i) {
+        frame(files, library);
+    }
+    CHECK(library.state(kC) == LoadState::Ready);
+    CHECK(library.state(kLazy) == LoadState::Absent); // never streamed by itself
+
+    CHECK(library.request(kLazy, 10));
+    CHECK(library.state(kLazy) == LoadState::Loading);
+    frame(files, library);
+    frame(files, library);
+    CHECK(library.state(kLazy) == LoadState::Ready);
+    CHECK(library.model(kLazy) != nullptr);
 }
 
 TEST_CASE("library: background downloads follow the priorities, one at a time") {
