@@ -8,7 +8,8 @@
 
 Les pièces servent enfin à quelque chose. Quand le chantier est fini :
 
-- le « + » à côté des pièces, sur l'écran titre, ouvre la **boutique** ;
+- un bouton **« Hangar »** en bas de l'écran titre, à gauche de « Nouveautés », ouvre
+  la boutique ;
 - on y fait défiler des **livrées** inventées pour l'avion, et l'avion du titre la
   porte aussitôt : on la voit en vrai, en 3D, avant de l'acheter ;
 - on **achète** avec ses pièces, puis on **équipe** la livrée de son choix ; on vole
@@ -25,8 +26,9 @@ Les pièces servent enfin à quelque chose. Quand le chantier est fini :
 - la sauvegarde de ce qui est acheté et porté (déjà prévue par C30 et C14).
 
 **Hors périmètre** (et chantier qui s'en charge) :
-- **les nouveaux modèles d'avions** (biplan, hydravion, jet privé…) : nouveau chantier
-  **C33** (décision 1) ;
+- **les nouveaux appareils** (autres avions, et pas seulement des avions) : nouveau
+  chantier **C33**, juste après (décision 1) ; la boutique de C15 est faite pour les
+  accueillir ;
 - traînées et effets de crash aux couleurs choisies : idée en §7 de la roadmap ;
 - les livrées débloquées par les missions : **C31** ;
 - tout achat en argent réel : jamais (pas prévu au projet) ;
@@ -38,10 +40,13 @@ Proposées par le chef de projet le 2026-12-16, à valider.
 
 ### Contenu
 
-1. **C15 se limite aux livrées ; les nouveaux avions vont dans un chantier à part
-   (C33).** *Chaque avion est un vrai travail de modélisation (atelier C22) et
-   d'équilibre (même boîte de collision pour rester juste) ; la boutique, elle, est
-   prête à les accueillir.*
+1. **La boutique est faite pour plusieurs appareils, pas seulement des avions** (demandé
+   par l'utilisateur le 2026-12-16) : on choisit un appareil, puis une de ses livrées.
+   C15 livre la boutique et les livrées de l'avion actuel ; **C33 — Nouveaux
+   appareils** (avions et autres engins volants, tous inventés) vient juste après et
+   les ajoute à la même boutique. *Chaque appareil est un vrai travail de
+   modélisation (atelier C22) et d'équilibre (même boîte de collision pour rester
+   juste) : séparer garde C15 d'une taille raisonnable.*
 2. **8 livrées**, toutes inventées (décision du projet, 2026-12-06) : nom de compagnie,
    couleur principale, couleur d'accent, couleur du fuselage, monogramme sur la
    dérive. Celle d'aujourd'hui (« Aerolis ») reste offerte et portée par défaut. Une
@@ -62,12 +67,16 @@ Proposées par le chef de projet le 2026-12-16, à valider.
 
 ### Écran
 
-6. **Ouverture par le « + » des pièces** de la barre du titre (place prévue par C13 et
-   C14) ; « Retour » revient au titre.
+6. **Ouverture par un bouton « Hangar »** dans la rangée du bas de l'écran titre, à
+   gauche de « Nouveautés » (demandé par l'utilisateur le 2026-12-16 ; la maquette de
+   C13 le prévoyait déjà : bleu, icône avion) ; « Retour » revient au titre. Le « + »
+   à côté des pièces, prévu par C13 et C14, n'est pas utilisé.
 7. **Aperçu en vrai** : l'avion du titre porte la livrée regardée et tourne doucement ;
    l'interface montre une rangée de cartes (nom, pastilles de couleur, prix, ou
    « Équipée » / « Possédée ») qu'on fait défiler (doigt, flèches). *On juge une
-   livrée sur l'avion, pas sur une vignette.*
+   livrée sur l'avion, pas sur une vignette.* Avec un seul appareil, le choix de
+   l'appareil n'apparaît pas encore ; C33 l'ajoute (onglets ou rangée d'appareils,
+   prévus dans la maquette de T2).
 8. **Achat en deux temps** : toucher le prix → « Acheter ? » → confirmer. Trop peu de
    pièces : le prix est grisé et dit combien il manque. *Pas d'achat par erreur.*
 9. **Équiper** : toucher une livrée possédée la porte tout de suite. En quittant la
@@ -111,7 +120,7 @@ Proposées par le chef de projet le 2026-12-16, à valider.
 
 ## Critères de fin
 
-- Le « + » des pièces ouvre la boutique ; j'y vois chaque livrée sur l'avion.
+- Le bouton « Hangar » ouvre la boutique ; j'y vois chaque livrée sur l'avion.
 - J'achète une livrée avec mes pièces, mon solde baisse, je l'équipe et je vole avec.
 - Après une relance, mes livrées et celle que je porte sont toujours là.
 - Les prix me semblent justes : la première vite, la plus chère est un objectif.
@@ -130,3 +139,7 @@ Proposées par le chef de projet le 2026-12-16, à valider.
 
 - 2026-12-16 — Fiche écrite par le chef de projet (Brouillon), à la demande de
   l'utilisateur. Décisions 1 à 10 à valider ; nouveaux avions proposés en C33.
+- 2026-12-16 — Retours de l'utilisateur : bouton « Hangar » à gauche de « Nouveautés »
+  plutôt que le « + » des pièces (décision 6) ; livrées inventées validées ; prévoir
+  des appareils différents, pas seulement des avions (décision 1 : boutique prête
+  pour plusieurs appareils, C33 juste après).
