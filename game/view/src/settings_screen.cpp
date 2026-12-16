@@ -221,6 +221,9 @@ SettingsInput SettingsScreen::feed_key(const input::Event& event) noexcept {
         keyed_         = true;
         const i32 step = event.key == input::Key::Left ? -1 : 1;
         if (chosen_ == SettingRow::Quality) {
+            if (event.repeat) {
+                return taken(); // held: one step, not a round of shadow maps (C32 T5)
+            }
             step_quality(step);
             return taken(chosen_);
         }

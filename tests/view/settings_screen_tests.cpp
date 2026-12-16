@@ -186,6 +186,17 @@ TEST_CASE("settings screen: up and down pick a row, left and right step it") {
     CHECK(settings->values().quality == view::QualityChoice::Low);
     CHECK(key(*settings, input::Key::Right).changed == SettingRow::Quality);
     CHECK(settings->values().quality == view::QualityChoice::Auto);
+    // A key held on the quality: one step only, its repeats taken, nothing changed.
+    const view::SettingsInput held =
+        settings->feed({.type = EventType::KeyDown, .key = input::Key::Right, .repeat = true});
+    CHECK(held.claimed);
+    CHECK_FALSE(held.changed.has_value());
+    CHECK(settings->values().quality == view::QualityChoice::Auto);
+    // On a slider, a held key goes on stepping.
+    CHECK(key(*settings, input::Key::Up).claimed);
+    CHECK(settings->feed({.type = EventType::KeyDown, .key = input::Key::Left, .repeat = true})
+              .changed == SettingRow::Effects);
+    CHECK(settings->values().effects == 3);
     // Space, Enter, Escape are the flow's (« Retour »).
     CHECK_FALSE(key(*settings, input::Key::Escape).claimed);
 }
