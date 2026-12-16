@@ -19,7 +19,13 @@
 // by the settings' « Crédits », C32 choice 15 b; « Retour » goes back to the
 // settings). The buttons of the mock-ups work (held, then
 // released on them), like the game's flow.
-// ?screen=hud|title|go|pause|countdown|over|news|credits|settings
+// C15 T2: the shop (« Hangar », drawShop): the plane of the title wears the
+// livery looked at (built in the page, render.js: liveryPlane), the camera
+// turns slowly around it; cards scrolled sideways, buying asked first.
+// ?screen=hud|title|go|pause|countdown|over|news|credits|settings|shop
+// The shop: ?shop=start|some|rich (what is owned, the balance), &livery=<id>
+// (the card looked at), &confirm (« Acheter ? »), &loading (the wait for a
+// livery), &devices (C33: the craft above the liveries).
 // The settings' values: ?music=3&effects=0&quality=medium, and a finger held
 // on a control: &held=music (C32 T1; or effects, quality-prev, quality-next,
 // credits, back).
@@ -28,14 +34,16 @@ import { LANES, laneX } from "../assets/lanes.mjs";
 import { CIMES } from "../assets/cimes.mjs";
 import { FONTS } from "../ui/fonts.mjs";
 import { UI_STYLE } from "../ui/style.mjs";
-import { loadCatalog, loadModel, makeScene } from "./render.js";
+import { liveryPlane, loadCatalog, loadModel, makeScene } from "./render.js";
+import { LIVERIES, TIERS } from "../assets/liveries.mjs";
+import { resolveLivery } from "../assets/plane-model.mjs";
 import { addHeightFog, decor, hash, heightFog } from "./peaks.js";
 import { Font, UiBatch, rgba } from "./ui-batch.js";
 import { ease } from "../ui/ease.mjs";
 import { MENU_STYLE } from "../ui/menu-style.mjs";
 import {
-  CREDITS, SHOWN, drawCountdown, drawCredits, drawNews, drawOver, drawPause, drawSettings, drawTitle, layoutScale, makeKit, parseChangelog,
-  presence,
+  CREDITS, SHOWN, drawCountdown, drawCredits, drawNews, drawOver, drawPause, drawSettings, drawShop, drawTitle, layoutScale, makeKit,
+  parseChangelog, presence,
 } from "./menus.js";
 // The player's changelog, read as it is like the game reads it (C13 T5).
 import CHANGELOG_TEXT from "../../CHANGELOG.md?raw";
@@ -89,6 +97,32 @@ const RECORDS = {
   "first-none": { name: "Première : rien", score: 3120, coins: 14, best: 0, balance: 0, firstGame: true, firstAs: "rien" },
 };
 
+/**
+ * The shop's cases (C15 T2): what the player owns and wears, and the
+ * balance (the title's coins too). The liveries and their prices are
+ * liveries.mjs's, as validated by the user (T1).
+ */
+const SHOP_CASES = {
+  start: { name: "Débutant : 520 pièces", balance: 520, owned: ["aerolis"], equipped: "aerolis" },
+  some: { name: "Quelques livrées : 2350", balance: 2350, owned: ["aerolis", "pivoine", "sapinia"], equipped: "sapinia" },
+  rich: { name: "Riche : 9800", balance: 9800, owned: ["aerolis", "pivoine", "altivo", "sapinia", "lavandine"], equipped: "lavandine" },
+};
+/** The shop's cards: each livery's name, tier, price and three colours. */
+const SHOP_ENTRIES = LIVERIES.map(({ id, tier, livery }) => {
+  const { colors } = resolveLivery(livery);
+  return { id, name: livery.text, tier, tierName: TIERS[tier].name, price: TIERS[tier].price, colors: { stripe: colors.stripe, accent: colors.accent, body: colors.body } };
+});
+/** C33's craft, invented for the mock-up: the row only shows where they will go. */
+const CRAFT = ["Avion de ligne", "Hydravion", "Dirigeable"];
+const shop = {
+  case: "some", owned: new Set(), equipped: "aerolis", selected: 0, scroll: 0, target: 0,
+  confirm: null, devices: false, device: 0,
+  // The liveries' models (C15 decision 3: loaded on demand): with `simulate`, one not loaded yet takes `wait` s.
+  simulate: false, wait: 0.8, loaded: new Set(), loading: null, until: 0, shown: "aerolis", forceLoading: false,
+  turn: { start: 0, base: 0 }, // the camera's slow turn round the plane
+};
+const indexOf = (id) => Math.max(0, SHOP_ENTRIES.findIndex((e) => e.id === id));
+
 const state = {
   device: "portrait", ambiance: "cimes-original",
   score: 48210, multiplier: 3, coins: 127, safe: true, slots: true,
@@ -111,7 +145,7 @@ if (QUALITIES.includes(query.get("quality"))) state.quality = QUALITIES.indexOf(
 const heldAt = query.get("held");
 // ?record=beaten|kept|first|first-new|first-none: the progression's case (C14), below.
 if (query.get("record") in RECORDS) state.record = query.get("record");
-// ?future: the title's buttons to come (Missions, Hangar) and the shop's « + » shown.
+// ?future: the title's buttons to come (Missions).
 if (query.has("future")) state.future = true;
 // ?at=1.2: the screen's timeline held at 1.2 s (a still of a transition).
 const frozenAt = query.has("at") ? Number(query.get("at")) : null;
@@ -120,6 +154,8 @@ const save = () => {
   const { device, ambiance, safe, slots, screen, loop, future } = state;
   localStorage.setItem(STATE_KEY, JSON.stringify({ device, ambiance, safe, slots, screen, loop, future }));
 };
+// The shop (C15 T2): ?shop=start|some|rich, &livery=<id>, &confirm, &loading, &devices.
+if (query.get("shop") in SHOP_CASES) shop.case = query.get("shop");
 const anim = { coin: -1, bump: -1 }; // when the last coin, the last multiplier change happened (s)
 
 /* ------------------------------------------------------------------ HUD */
@@ -355,14 +391,28 @@ function layoutWorld() {
       coins.push(object);
     }
   }
-  // The plane, in the middle lane; posed at each frame (pose).
-  plane = place("plane.airliner", [laneX(LANES, 1), 0, 0]);
-  if (plane) {
-    const box = new THREE.Box3().setFromObject(plane);
-    plane.userData.centre = (box.min.y + box.max.y) / 2;
-    plane.traverse((object) => (object.userData.clear = true)); // the plane stays clear of the height fog, even low on its runway
-  }
+  // The plane, in the middle lane; posed at each frame (pose), in the livery it wears (wear).
+  plane = new THREE.Group();
+  world.add(plane);
+  wear(shop.equipped);
+  const box = new THREE.Box3().setFromObject(plane);
+  plane.userData.centre = (box.min.y + box.max.y) / 2;
   world.traverse((object) => object.isMesh && !object.userData.clear && addHeightFog(object.material));
+}
+
+/** Each livery's plane (C15), built once in the page, as the shop asks for it. */
+const liveryPlanes = new Map();
+/** The plane wears livery `id` (liveries.mjs). */
+function wear(id) {
+  if (plane.userData.livery === id) return;
+  if (!liveryPlanes.has(id)) {
+    const mesh = liveryPlane(LIVERIES[indexOf(id)].livery);
+    mesh.userData.clear = true; // the plane stays clear of the height fog, even low on its runway
+    liveryPlanes.set(id, mesh);
+  }
+  plane.clear();
+  plane.add(liveryPlanes.get(id));
+  plane.userData.livery = id;
 }
 
 /** A vertical gradient for the sky: zenith at the top, horizon low, the sea of mist under it. */
@@ -491,6 +541,20 @@ function raceRig(aspect, lag = 0) {
   };
 }
 
+/**
+ * The shop's camera (C15 decision 7): the title's presentation, turning
+ * slowly all round the plane (from where the title's swing was); in
+ * portrait the plane raised between the title and the cards (`at`: where
+ * its centre goes, a share of the screen's height, drawShop's).
+ */
+const SHOP_TURN = 10 * DEG; // per second
+const shopAngle = (now) => shop.turn.base + SHOP_TURN * (now - shop.turn.start);
+function shopRig(aspect, now, at, grow = 1) {
+  const rig = presentationRig(aspect, now);
+  // Closer than the title's: the livery is what the screen shows.
+  return { ...rig, distance: rig.distance * 0.8, angle: shopAngle(now), rise: at ? (0.5 - at) * grow : 0 };
+}
+
 /** Puts the camera on a rig around the plane at `at`, or between two (`blend` from 0, a, to 1, b). */
 function setCamera(at, aspect, a, b = a, blend = 0) {
   const mix = (x, y) => x + (y - x) * blend;
@@ -507,8 +571,9 @@ function setCamera(at, aspect, a, b = a, blend = 0) {
   const toward = [0, 1, 2].map((i) => aim(a.look[i], b.look[i]) - (camera.position.getComponent(i) - [at.x, at.y, at.z][i]));
   const turn = Math.atan2(toward[0], toward[2]), tilt = mix(tiltOf(a), tiltOf(b));
   camera.lookAt(camera.position.x + Math.cos(tilt) * Math.sin(turn), camera.position.y + Math.sin(tilt), camera.position.z + Math.cos(tilt) * Math.cos(turn));
-  const shift = mix(a.shift, b.shift);
-  if (shift) camera.setViewOffset(1000 * aspect, 1000, -shift * 1000 * aspect, 0, 1000 * aspect, 1000);
+  // `rise`: the picture moved down by this share of its height, the plane up (the shop, C15).
+  const shift = mix(a.shift, b.shift), rise = mix(a.rise ?? 0, b.rise ?? 0);
+  if (shift || rise) camera.setViewOffset(1000 * aspect, 1000, -shift * 1000 * aspect, rise * 1000, 1000 * aspect, 1000);
   else camera.clearViewOffset();
   camera.updateProjectionMatrix();
 }
@@ -518,17 +583,18 @@ function setCamera(at, aspect, a, b = a, blend = 0) {
 const SCREENS = {
   hud: "HUD (C12)", title: "Titre", go: "Départ « go »", pause: "Pause",
   countdown: "Reprise : 3-2-1", over: "Fin de partie", news: "Nouveautés", credits: "Crédits",
-  settings: "Réglages (C32)",
+  settings: "Réglages (C32)", shop: "Hangar (C15)",
 };
 /** The screen each one comes from when picked in the panel (the transition shown). */
-const DEFAULT_FROM = { go: "title", countdown: "pause", credits: "settings" };
+const DEFAULT_FROM = { go: "title", countdown: "pause", credits: "settings", shop: "title" };
 const VERSION = "0.16.0"; // an example: the game's comes from the last git tag (cmake/Version.cmake)
 const NOTES = {
   hud: "Le HUD de C12. Son bouton pause ouvre le menu pause de C13 ; « Pause simple (C12) » montre l'ancienne pause.",
   title: "Toucher n'importe où hors des boutons lance la partie (Espace ou Entrée aussi). Le bouton rond de la barre du " +
     "haut (roue dentée) ouvre les réglages (C17 T6). Barre du haut (C14) : le record (coupe) et les pièces gardés sur " +
-    "l'appareil, 0 avant toute partie (cas « Progression » ci-dessous) ; sans « + » avant la boutique (C15). « + », " +
-    "« Missions » et « Hangar » : avec « Montrer les boutons à venir ». L'avion attend au début de la piste (runway.cimes : 180 × 60 m sur sa tour, 100 m sous le plancher de vol, " +
+    "l'appareil, 0 avant toute partie (cas « Progression » ci-dessous) ; pas de « + » (C15, décision 6). « Hangar » " +
+    "(bleu, icône avion, à gauche de « Nouveautés ») ouvre la boutique (C15) ; l'avion porte la livrée équipée. " +
+    "« Missions » : avec « Montrer les boutons à venir ». L'avion attend au début de la piste (runway.cimes : 180 × 60 m sur sa tour, 100 m sous le plancher de vol, " +
     "sans décor autour). Caméra de présentation de trois quarts avant, qui oscille lentement ; en paysage, l'avion à droite " +
     "du menu.",
   go: "Le doigt touche (0,12 s, « Touchez pour jouer » grossit) puis se lève : tout part en 0,18 s (cubic-in, jeté hors " +
@@ -564,6 +630,16 @@ const NOTES = {
     "propre écran, choix 15 b de C32, sur tous les écrans) et « Retour ». En paysage, la colonne à gauche, l'avion à " +
     "droite, lignes plus serrées. Adresse : ?screen=settings&music=3&effects=0&quality=medium&held=music. " +
     "Échap, Espace ou Entrée = « Retour ».",
+  shop: "La boutique (C15 T2, maquette à valider), ouverte par « Hangar » du titre : le titre part, la boutique arrive ; " +
+    "la caméra tourne lentement autour de l'avion, qui porte la livrée regardée (décision 7). En haut à droite le solde ; " +
+    "en portrait l'avion entre le titre et le nom de la livrée, en paysage à droite avec son nom dessous. Les cartes " +
+    "défilent au doigt (glisser), à la molette ou aux flèches ; toucher une carte la regarde, et une livrée possédée est " +
+    "portée aussitôt (décision 9). En bas : « Retour » et le prix (vert) ; trop cher, il est grisé et « Il manque N » " +
+    "le surmonte. Toucher le prix : « Acheter ? » sous un voile, « Annuler » ou le prix pour confirmer (décision 8) ; " +
+    "achetée, la livrée est portée. « Chargement simulé » : une livrée pas encore chargée montre « Chargement… » et " +
+    "l'avion garde la précédente. « Appareils (C33) » : la rangée des appareils (fictifs) au-dessus des cartes. " +
+    "Flèches = cartes, Entrée = acheter ou confirmer, Échap = annuler ou « Retour ». " +
+    "Adresse : ?screen=shop&shop=start|some|rich&livery=obsidia&confirm&loading&devices.",
   credits: "Les crédits, ouverts par « Crédits » des réglages (C32, choix 15 b) ; « Retour » revient aux réglages. Les " +
     "réglages partent, les crédits arrivent ; en paysage, à gauche, l'avion à droite. La liste défile si elle ne tient " +
     "pas (seule, puis à la molette ou au doigt), s'effaçant sur ses bords. Version d'exemple 0.16.0 (CMake la donnera). " +
@@ -605,6 +681,13 @@ let taken = 0; // coins taken since the screen began (the flight after « Go ! �
 function start(screen, from = DEFAULT_FROM[screen] ?? "", skip = 0) {
   Object.assign(state, { screen, from, t0: clock() - skip, scroll: 0, scrolled: false, held: null, tapping: false });
   taken = 0;
+  if (screen === "shop") {
+    // The camera turns on from where the title's swing is; the card looked at: the livery worn.
+    shop.turn = { start: clock(), base: presentationRig(1, clock()).angle };
+    Object.assign(shop, { confirm: shop.confirmAsked ? { at: -10 } : null });
+    lookAt(shop.asked ?? indexOf(shop.equipped), true);
+    shop.asked = undefined;
+  }
   if (screen !== "hud") setPaused(false);
   save();
   for (const b of $("#screens").children) b.classList.toggle("on", b.dataset.value === screen);
@@ -621,6 +704,8 @@ function act(id) {
   if (s === "title" && id === "play") start("go", "title", GO.idle + GO.press);
   else if (s === "title" && id === "news") start("news", "title");
   else if (s === "title" && id === "settings") start("settings", "title");
+  else if (s === "title" && id === "hangar") start("shop", "title");
+  else if (s === "shop") shopAct(id);
   else if (s === "settings" && id === "credits") start("credits", "settings");
   else if (s === "credits" && id === "back") start("settings", "credits");
   else if ((s === "news" || s === "settings") && id === "back") start("title", s);
@@ -634,6 +719,66 @@ function act(id) {
   }
   else if (["hud", "go", "countdown"].includes(s) && id === "pause") start("pause", "hud");
 }
+
+/* ------------------------------------------------------------------ the shop (C15 T2) */
+
+/** A shop's case (SHOP_CASES): owned, worn, the balance; the card looked at: the worn one. */
+function applyShopCase(key) {
+  const c = SHOP_CASES[key];
+  Object.assign(shop, { case: key, owned: new Set(c.owned), equipped: c.equipped, confirm: null, loading: null });
+  shop.loaded = new Set([c.equipped]);
+  state.balance = c.balance;
+  lookAt(indexOf(c.equipped), true);
+}
+
+/** The card `i` looked at (decision 7); an owned livery is worn at once (decision 9). `jump`: no slide. */
+function lookAt(i, jump = false) {
+  shop.selected = Math.max(0, Math.min(SHOP_ENTRIES.length - 1, i));
+  shop.target = shop.selected;
+  if (jump) shop.scroll = shop.target;
+  const { id } = SHOP_ENTRIES[shop.selected];
+  if (shop.owned.has(id)) shop.equipped = id;
+  if (!shop.simulate || shop.loaded.has(id)) Object.assign(shop, { shown: id, loading: null });
+  else Object.assign(shop, { loading: id, until: clock() + shop.wait });
+}
+
+/** What the shop's touches do (decisions 8, 9). */
+function shopAct(id) {
+  const entry = SHOP_ENTRIES[shop.selected];
+  if (shop.confirm) {
+    if (id === "confirm-yes") {
+      state.balance -= entry.price;
+      shop.owned.add(entry.id);
+      shop.equipped = entry.id; // bought, worn (a choice to validate)
+    }
+    if (id === "confirm-yes" || id === "confirm-no") shop.confirm = null;
+    return;
+  }
+  if (id === "back") {
+    shop.exit = { angle: shopAngle(clock()), at: lastShop?.plane ?? null };
+    start("title", "shop");
+  } else if (id.startsWith("card:")) lookAt(Number(id.slice(5)));
+  else if (id.startsWith("device:")) shop.device = Number(id.slice(7));
+  else if (id === "buy" && !shop.owned.has(entry.id) && state.balance >= entry.price) shop.confirm = { at: clock() };
+}
+
+/** The livery the plane wears now: in the shop the one looked at, once loaded (else the one before); elsewhere the one worn. */
+function shownLivery(now) {
+  if (shop.loading && now >= shop.until && !shop.forceLoading) {
+    shop.loaded.add(shop.loading);
+    Object.assign(shop, { shown: shop.loading, loading: null });
+  }
+  return state.screen === "shop" ? shop.shown : shop.equipped;
+}
+
+/** What drawShop shows at `now`. */
+const shopFrame = (now, kit) => ({
+  entries: SHOP_ENTRIES, owned: shop.owned, equipped: shop.equipped, selected: shop.selected, balance: state.balance,
+  scroll: shop.scroll, devices: shop.devices ? CRAFT : null, device: shop.device, now,
+  loading: shop.forceLoading || shop.loading !== null,
+  confirm: shop.confirm ? presence(now, shop.confirm.at, Infinity, { slide: MENU_STYLE.transition.slide * kit.scale }) : null,
+});
+let lastShop = null; // the shop's last layout: the strip (for a drag), where the plane sits
 
 /** The end of the game's numbers, from the panel's values: the distance from the score at its multiplier; the record's outcome (progress::Outcome). */
 const overValues = () => {
@@ -692,11 +837,17 @@ function compose(now) {
     else if (from === "credits") drawCredits(kit, CREDITS(VERSION), 0, leaving(kit, 0));
     else if (from === "news") drawNews(kit, VERSION, NEWS, 0, leaving(kit, 0));
     else if (from === "settings") drawSettings(kit, settingsValues(now), leaving(kit, 0));
+    else if (from === "shop") drawShop(kit, shopFrame(now, kit), leaving(kit, 0));
   };
 
+  view.livery = shownLivery(now);
   if (s === "title" || s === "credits" || s === "news" || s === "settings") {
     view.pose = takeoff(-1);
     view.rig = (aspect) => [presentationRig(aspect, now)];
+    // Back from the shop: the camera glides from its turn to the title's swing.
+    if (s === "title" && from === "shop" && shop.exit)
+      view.rig = (aspect) => [{ ...presentationRig(aspect, now), angle: shop.exit.angle, rise: shop.exit.at ? 0.5 - shop.exit.at : 0 },
+        presentationRig(aspect, now), ease("sine-in-out", t / 0.6)];
     view.hud = null;
     if (s === "title")
       view.draw = (kit) => {
@@ -718,6 +869,16 @@ function compose(now) {
         state.scroll = Math.min(credits.range, Math.max(0, state.scroll));
         return credits.buttons;
       };
+  } else if (s === "shop") {
+    view.pose = takeoff(-1);
+    view.hud = null;
+    // The plane rises to its place as the shop arrives.
+    view.rig = (aspect) => [shopRig(aspect, now, lastShop?.plane, ease("sine-in-out", Math.min(1, t / 0.5)))];
+    view.draw = (kit) => {
+      drawTitle(kit, { bar: leaving(kit, 0, -1), logo: leaving(kit, 0, -1), tap: leaving(kit, 0), row: leaving(kit, 0) }, null, titleOptions());
+      lastShop = drawShop(kit, shopFrame(now, kit), entering(kit, 0.1), held);
+      return lastShop.buttons;
+    };
   } else if (s === "go") {
     // From the title: the finger's tap, the release; after « Rejouer »: the menu leaves first.
     const release = from === "title" ? GO.idle + GO.press : GO.press + leave;
@@ -830,6 +991,7 @@ function layoutFrames() {
       return Math.max(0, Math.min(1, (p.x - x0) / (x1 - x0))) * (steps - 1);
     };
     let drag = null; // scrolling the credits
+    let slide = null; // sliding the shop's cards sideways (C15)
     el.addEventListener("pointerdown", (event) => {
       if (state.paused && state.screen === "hud") return setPaused(false);
       const p = at(event), button = hit(p);
@@ -842,6 +1004,10 @@ function layoutFrames() {
       }
       else if (["credits", "news"].includes(state.screen)) drag = { y: p.y, scroll: state.scroll };
       else if (state.screen === "title") state.tapping = true; // anywhere but on a button: play (on the lift)
+      // On the shop's strip, a finger may slide the cards (C15 decision 7).
+      const r = lastShop?.strip;
+      if (state.screen === "shop" && !shop.confirm && r && p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h)
+        slide = { x: p.x, from: shop.scroll, moved: false };
     });
     el.addEventListener("pointermove", (event) => {
       const p = at(event);
@@ -851,11 +1017,23 @@ function layoutFrames() {
         state[dragged.id] = Math.round(dragged.level);
       }
       if (drag) Object.assign(state, { scroll: drag.scroll - (p.y - drag.y), scrolled: true });
+      if (slide && (slide.moved || Math.abs(p.x - slide.x) > 8)) {
+        // A slide, not a touch: the card under the finger is not looked at.
+        Object.assign(slide, { moved: true });
+        state.held = null;
+        shop.scroll = shop.target = Math.max(0, Math.min(SHOP_ENTRIES.length - 1, slide.from - (p.x - slide.x) / lastShop.strip.step));
+      }
     });
     const up = (event, cancelled) => {
       const id = state.held, over = !cancelled && hit(at(event))?.id === id, tapped = state.tapping && !cancelled;
       Object.assign(state, { held: null, tapping: false });
       drag = null;
+      if (slide?.moved) {
+        slide = null;
+        shop.target = Math.round(shop.scroll); // a card in the middle
+        return;
+      }
+      slide = null;
       if (dragged.id) {
         // Let go: the knob slides from the finger to the nearest notch.
         const id = dragged.id, from = level(id, clock());
@@ -869,6 +1047,12 @@ function layoutFrames() {
     el.addEventListener("pointerup", (event) => up(event, false));
     el.addEventListener("pointercancel", (event) => up(event, true));
     el.addEventListener("wheel", (event) => {
+      if (state.screen === "shop" && lastShop) {
+        event.preventDefault();
+        const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+        shop.target = Math.max(0, Math.min(SHOP_ENTRIES.length - 1, shop.target + delta / k / lastShop.strip.step));
+        return;
+      }
       if (!["credits", "news"].includes(state.screen)) return;
       event.preventDefault();
       Object.assign(state, { scroll: state.scroll + event.deltaY / k, scrolled: true });
@@ -930,6 +1114,29 @@ function setupPanel() {
     applyRecord(key);
     start(state.screen, state.from);
   });
+  choices("#shops", Object.entries(SHOP_CASES).map(([key, c]) => [key, c.name]), "shopCase", (key) => {
+    applyShopCase(key);
+    if (state.screen !== "shop") start("shop", "title");
+  });
+  for (const b of $("#shops").children) b.classList.toggle("on", b.textContent === SHOP_CASES[shop.case].name);
+  $("#craft").checked = shop.devices;
+  $("#craft").addEventListener("change", (e) => (shop.devices = e.target.checked));
+  $("#simulate").checked = shop.simulate;
+  $("#simulate").addEventListener("change", (e) => {
+    shop.simulate = e.target.checked;
+    shop.loaded = new Set([shop.equipped]);
+  });
+  $("#ask").addEventListener("click", () => {
+    if (state.screen !== "shop") start("shop", "title");
+    const entry = SHOP_ENTRIES[shop.selected];
+    if (shop.owned.has(entry.id) || state.balance < entry.price) {
+      // A card that can be bought, to show the question.
+      const i = SHOP_ENTRIES.findIndex((e) => !shop.owned.has(e.id) && state.balance >= e.price);
+      if (i < 0) return;
+      lookAt(i);
+    }
+    shop.confirm = { at: clock() };
+  });
   $("#future").checked = state.future;
   $("#future").addEventListener("change", (e) => {
     state.future = e.target.checked;
@@ -963,6 +1170,17 @@ function setupPanel() {
     if (e.target.tagName === "INPUT") return;
     const s = state.screen;
     if (s === "hud" && state.paused) return setPaused(false);
+    if (s === "shop") {
+      // Arrows: the next card; Enter: buy, or confirm; Escape: cancel, or back.
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        if (!shop.confirm) lookAt(shop.selected + (e.key === "ArrowRight" ? 1 : -1));
+      } else if (e.key === " " || e.key === "Enter") shopAct(shop.confirm ? "confirm-yes" : "buy");
+      else if (e.key === "Escape") shopAct(shop.confirm ? "confirm-no" : "back");
+      else return;
+      e.preventDefault();
+      return;
+    }
+
     const main = { title: "play", pause: "resume", over: "replay", credits: "back", news: "back", settings: "back" }[s];
     const inFlight = ["hud", "go", "countdown"].includes(s) ? "pause" : undefined;
     if (e.key === " " || e.key === "Enter") {
@@ -985,6 +1203,8 @@ function frame() {
     state.score += 200 * state.multiplier * dt;
     $("#score").value = Math.floor(state.score);
   }
+  // The shop's strip glides to its card (cubic-out-like damping), unless a finger slides it.
+  shop.scroll += (shop.target - shop.scroll) * (1 - Math.exp(-dt * 12));
   const W = window.innerWidth, H = window.innerHeight;
   renderer.setSize(W, H, false);
   renderer.setScissorTest(false);
@@ -1000,6 +1220,7 @@ function frame() {
   }
   const view = compose(now);
   if (plane) {
+    wear(view.livery);
     plane.position.set(view.pose.x, view.pose.y - plane.userData.centre, view.pose.z);
     plane.rotation.x = -view.pose.pitch; // the model looks towards +z: nose up is a negative turn about x
   }
@@ -1036,10 +1257,16 @@ function frame() {
 /** The HUD's presence on a screen (its pause button is touchable once it is there). */
 const hudAlphaOf = (view, kit) => (view.hud ? view.hud.look(kit.scale).alpha : 0);
 
-const IDS = ["plane.airliner", "tower.obstacle", "tower.roof", "tower.decor", "tower.skyline", "obstacle.mast", "pickup.coin", "runway.cimes"];
+const IDS = ["tower.obstacle", "tower.roof", "tower.decor", "tower.skyline", "obstacle.mast", "pickup.coin", "runway.cimes"];
 
 async function main() {
   applyRecord(state.record);
+  applyShopCase(shop.case);
+  if (query.has("shop")) state.balance = SHOP_CASES[shop.case].balance;
+  else state.balance = RECORDS[state.record].balance; // the title's case keeps its balance
+  if (query.has("livery")) shop.asked = indexOf(query.get("livery"));
+  shop.confirmAsked = query.has("confirm");
+  shop.devices = query.has("devices");
   setupPanel();
   const catalog = await loadCatalog();
   const entries = catalog.assets.filter((e) => IDS.includes(e.id));
@@ -1055,6 +1282,9 @@ async function main() {
   await applyAmbiance(state.ambiance);
   layoutFrames();
   start(state.screen in SCREENS ? state.screen : "title");
+  shop.confirmAsked = false;
+  // A still of the wait: the plane keeps the livery worn before.
+  if (query.has("loading")) Object.assign(shop, { forceLoading: true, shown: SHOP_CASES[shop.case].equipped });
   requestAnimationFrame(frame);
 }
 

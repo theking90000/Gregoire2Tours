@@ -275,9 +275,10 @@ function drawTopBar(kit, { best, coins }, look, held, shop = false) {
   return out;
 }
 
-/** The bottom row of the title screen: « Nouveautés » today (T5: the credits moved to the settings, T6); « Missions » (C14) and « Hangar » (C15) with `future`. */
+/** The bottom row of the title screen: « Hangar » (C15, the shop) and « Nouveautés » (T5: the credits moved to the settings, T6); « Missions » with `future`. */
 const titleRow = (future) => [
-  ...(future ? [{ id: "missions", color: "green", icon: "flag", label: "Missions" }, { id: "hangar", color: "blue", icon: "plane", label: "Hangar" }] : []),
+  ...(future ? [{ id: "missions", color: "green", icon: "flag", label: "Missions" }] : []),
+  { id: "hangar", color: "blue", icon: "plane", label: "Hangar" }, // the shop (C15 decision 6)
   { id: "news", color: "violet", icon: "list", label: "Nouveautés" },
 ];
 
@@ -286,14 +287,14 @@ const titleRow = (future) => [
  * jouer » pulsing, the row of square buttons. In portrait a centred column;
  * in landscape a column on the left, the plane on the right (the camera is
  * shifted). `look`: { bar, logo, tap, row } presences; `values`: { best,
- * coins }; `future`: the buttons to come, the shop's « + » among them;
+ * coins }; `future`: the buttons to come (« Missions »);
  * `tap`: an extra scale on « Touchez pour jouer » (its press).
  */
 export function drawTitle(kit, look, held, { values, future, now, ribbon, tap = 1 }) {
   const { area, m, scale } = kit;
   const cx = kit.wide ? area.left + (area.right - area.left) * 0.28 : kit.centreX;
   const columnW = kit.wide ? (area.right - area.left) * 0.5 : area.right - area.left - 2 * m;
-  const out = drawTopBar(kit, values, look.bar ?? SHOWN, held, future);
+  const out = drawTopBar(kit, values, look.bar ?? SHOWN, held, false); // no « + »: the shop opens from « Hangar » (C15 decision 6)
 
   // From the bottom: the row, then « Touchez pour jouer ».
   const row = titleRow(future), rowH = kit.rowHeight(row), size = kit.squareSize();
@@ -836,4 +837,235 @@ export function drawNews(kit, version, lines, scroll, look = SHOWN, held = null)
   const by = kit.wide ? py + listH + 2 * pad - size - hang : py + listH + 2 * pad + 16 * scale;
   const button = kit.square("back", bx, by, back, { held: held === "back", alpha: a });
   return { buttons: [button], range };
+}
+
+/* ------------------------------------------------------------------ the shop (C15 T2) */
+
+/**
+ * The shop's look and layout, a proposal of C15 T2 (the mock-up to
+ * validate): T5 moves it into the charter (MENU_STYLE.shop, then kMenuStyle)
+ * as it is once validated, like SETTINGS_LAYOUT. Colours are the charter's
+ * wherever it has them; lengths in points of the reference screen.
+ */
+export const SHOP_STYLE = {
+  title: "Hangar",
+  wideTitle: 0.8, // the title's size in landscape (× title.size), as the settings'
+  // A livery's card: the panel's look; the one looked at grows, a yellow edge.
+  card: {
+    width: 112, height: 128, wideHeight: 112, gap: 12, radius: 18, padding: 12,
+    selected: { grow: 1.08, border: 4, color: "#FFE45C" },
+  },
+  swatch: { size: 18, gap: 6, outline: 2 }, // main colour, accent, body: three dots
+  name: { size: 22 },
+  status: { size: 22, owned: "Possédée", equipped: "Équipée", equippedColor: "#7BE35A", poor: 0.45 },
+  // The livery looked at, under the plane: its name in the titles' look, its tier under it.
+  detail: { size: 40, tier: 20, gap: 10 },
+  tiers: { free: "#BFD4F5", common: "#BFD4F5", fine: "#D9C2FF", rare: "#FFE45C" },
+  // The action beside « Retour »: the price to buy (green), greyed when short of coins.
+  action: { width: 220, height: 64, size: 28, missing: "Il manque " },
+  confirm: { title: "Acheter ?", after: "Solde après : ", no: "Annuler", button: 52, width: 320 }, // « yes »: the price itself
+  loading: { text: "Chargement…", size: 20, height: 36, padding: 16 },
+  // C33: the craft above the liveries, one pill each (the one chosen lit blue).
+  devices: { height: 38, size: 18, gap: 8, padding: 14, tag: "C33" },
+};
+
+/** The coins' pill at the top right, as on the title's bar (drawTopBar): the balance. Returns its rectangle. */
+function balancePill(kit, coins, a, dy) {
+  const B = M.topBar, s = kit.scale, area = kit.area;
+  const bh = B.height * s, pad = B.padding * s, icon = B.icon * s, size = B.size * s, text = String(coins);
+  const w = pad + icon + B.gap * s + kit.measure(text, size, true) + pad;
+  const x = area.right - kit.m - w, y = area.top + kit.m + dy, cy = y + bh / 2;
+  kit.pill(x, y, w, bh, a);
+  kit.coin(x + pad + icon / 2, cy, icon, a);
+  kit.line(text, x + pad + icon + B.gap * s, cy, size, { alpha: a, tabular: true });
+  return { x, y, w, h: bh };
+}
+
+/**
+ * A wide button lit like the square ones, centred content: our coin (if
+ * `coin`) then `text`, in white with the charter's outline. Returns its
+ * rectangle for the touches.
+ */
+function wideButton(kit, id, x, y, bw, bh, colors, { text, coin = false, size, alpha = 1 }, held, a) {
+  const sink = kit.litBox(x, y, bw, bh, bh * 0.3, colors, held === id, a);
+  const icon = size * 1.1, gap = 8 * kit.scale;
+  const width = (coin ? icon + gap : 0) + kit.measure(text, size, true);
+  const left = x + bw / 2 - width / 2, cy = y + sink + bh / 2;
+  if (coin) kit.coin(left + icon / 2, cy, icon, a * alpha);
+  kit.line(text, left + (coin ? icon + gap : 0), cy, size, { alpha: a * alpha, tabular: true });
+  return { id, x, y, w: bw, h: bh, alpha: a };
+}
+
+/** Three dots: a livery's main colour, accent and body, centred on (cx, cy). */
+function swatches(kit, colors, cx, cy, a) {
+  const W = SHOP_STYLE.swatch, s = kit.scale, d = W.size * s, gap = W.gap * s;
+  [colors.stripe, colors.accent, colors.body].forEach((color, i) => {
+    const x = cx + (i - 1) * (d + gap);
+    kit.batch.box(x - d / 2, cy - d / 2, d, d, { top: rgba(color, a), radius: d / 2, outline: [W.outline * s, rgba(S.pause.outline.color, a)] });
+  });
+}
+
+/** C33's craft, a row of pills centred on cx under `top`, a « C33 » tag after it (the mock-up's mark). Returns its bottom and buttons. */
+function drawDevices(kit, devices, chosen, cx, top, a, held) {
+  const D = SHOP_STYLE.devices, s = kit.scale, h = D.height * s, size = D.size * s, gap = D.gap * s;
+  const widths = devices.map((d) => kit.measure(d, size) + 2 * D.padding * s);
+  const total = widths.reduce((x, y) => x + y, 0) + gap * (devices.length - 1);
+  const room = kit.wide ? (kit.area.right - kit.area.left) * 0.5 : kit.area.right - kit.area.left - 2 * kit.m;
+  const k = Math.min(1, room / total); // shrinks on small screens
+  let x = cx - (total * k) / 2;
+  const out = [];
+  devices.forEach((name, i) => {
+    const w = widths[i] * k, colors = i === chosen ? M.button.colors.blue : M.settings.track.off;
+    const sink = kit.litBox(x, top, w, h, h / 2, colors, held === `device:${i}`, a);
+    kit.line(name, x + w / 2, top + sink + h / 2, size * k, { align: "centre", alpha: a * (i === chosen ? 1 : 0.8) });
+    out.push({ id: `device:${i}`, x, y: top, w, h, alpha: a });
+    x += w + gap * k;
+  });
+  // The mock-up's mark: this row comes with C33.
+  const B = M.over.record.badge, tag = 14 * s, tw = kit.measure(D.tag, tag) + 12 * s;
+  kit.batch.box(cx + (total * k) / 2 - tw, top - tag * 0.9, tw, tag * 1.4, { top: rgba(B.top, a), bottom: rgba(B.bottom, a), radius: 6 * s });
+  kit.line(D.tag, cx + (total * k) / 2 - tw / 2, top - tag * 0.2, tag, { align: "centre", alpha: a });
+  return { bottom: top + h, buttons: out };
+}
+
+/**
+ * The shop (C15 decisions 6 to 9), opened by the title's « Hangar »: the
+ * balance at the top right, the title, (C33: the craft), the plane of the
+ * title wearing the livery looked at (the page's 3D; this returns where it
+ * should sit), its name and tier, a strip of cards scrolled sideways (the
+ * looked-at one grows), « Retour » and the action: the price to buy, greyed
+ * with how many coins are missing, or « Équipée ». A touch on an owned card
+ * wears it at once (decision 9). Buying asks first (decision 8): a veil, a
+ * card « Acheter ? » with the balance after, « Annuler » and « Acheter ».
+ * Portrait: a column, the plane between the title and the cards; landscape:
+ * the column on the left, the plane on the right with its name under it.
+ *
+ * `shop`: { entries: [{ id, name, tier, price, colors }], owned (Set),
+ * equipped, selected (index), balance, scroll (the card in the middle, a
+ * float index), devices (null or names), device, loading (bool), confirm
+ * (null or a presence) }. Returns { buttons, strip, plane: the plane's
+ * centre as a share of the screen's height (portrait) or null }.
+ */
+export function drawShop(kit, shop, look = SHOWN, held = null) {
+  const { area, m, scale: s, batch } = kit, a = look.alpha, St = SHOP_STYLE, C = St.card;
+  const W = area.right - area.left;
+  const entry = shop.entries[shop.selected];
+  const owned = shop.owned.has(entry.id), poor = !owned && shop.balance < entry.price;
+  const out = [];
+  balancePill(kit, shop.balance, a, look.dy);
+  const cx = kit.wide ? area.left + W * 0.3 : kit.centreX;
+  const columnW = kit.wide ? W * 0.56 : W - 2 * m;
+
+  // The title, under the balance in portrait, beside it in landscape.
+  const titleSize = M.title.size * s * (kit.wide ? St.wideTitle : 1);
+  const titleCy = (kit.wide ? area.top + m : area.top + m + M.topBar.height * s + 10 * s) + titleSize * 0.55;
+  kit.titleCentred(St.title, cx, titleCy + look.dy, titleSize, a);
+  let top = titleCy + titleSize * 0.7 + look.dy;
+  if (shop.devices) {
+    const devices = drawDevices(kit, shop.devices, shop.device, cx, top + 8 * s, a, held);
+    out.push(...devices.buttons);
+    top = devices.bottom;
+  }
+
+  // From the bottom: « Retour » and the action, side by side.
+  const size = kit.squareSize(), hang = kit.labelHang(), A = St.action;
+  const rowCy = area.bottom - m - hang - size / 2 + look.dy;
+  const aw = Math.min(A.width * s, columnW - size - M.button.gap * s), ah = A.height * s;
+  const rowLeft = cx - (size + M.button.gap * s + aw) / 2;
+  out.push(kit.square("back", rowLeft, rowCy - size / 2, { color: "blue", icon: "back", label: "Retour" }, { held: held === "back", alpha: a }));
+  const ax = rowLeft + size + M.button.gap * s, ay = rowCy - ah / 2, actionSize = A.size * s;
+  if (owned) {
+    kit.pill(ax, ay, aw, ah, a, ah * 0.3);
+    kit.line(St.status.equipped, ax + aw / 2, ay + ah / 2, actionSize, { align: "centre", alpha: a, color: St.status.equippedColor });
+  } else if (poor) {
+    wideButton(kit, "buy", ax, ay, aw, ah, M.settings.track.off, { text: String(entry.price), coin: true, size: actionSize, alpha: St.status.poor }, null, a);
+  } else out.push(wideButton(kit, "buy", ax, ay, aw, ah, M.button.colors.green, { text: String(entry.price), coin: true, size: actionSize }, held, a));
+  // What is missing, over the greyed price (a slot kept, so nothing moves).
+  const missingSize = M.label.size * s, missingCy = ay - missingSize * 0.9;
+  if (poor) {
+    const text = `${A.missing}${entry.price - shop.balance}`, icon = missingSize * 1.05;
+    const w = kit.measure(text, missingSize, true) + 6 * s + icon;
+    kit.line(text, ax + aw / 2 - w / 2, missingCy, missingSize, { alpha: a, color: M.label.color, tabular: true });
+    kit.coin(ax + aw / 2 + w / 2 - icon / 2, missingCy, icon, a);
+  }
+
+  // The strip of cards over it: the card looked at in the middle, the others fading at the edges.
+  const ch = (kit.wide ? C.wideHeight : C.height) * s, cw = C.width * s, step = cw + C.gap * s;
+  const stripCy = missingCy - missingSize * 0.9 - 6 * s - (ch * C.selected.grow) / 2;
+  const P = S.pill, pad = C.padding * s, nameSize = St.name.size * s, statusSize = St.status.size * s;
+  shop.entries.forEach((e, i) => {
+    const centre = cx + (i - shop.scroll) * step, d = Math.abs(centre - cx);
+    const f = clamp01((columnW / 2 - d) / (cw / 2)); // gone when half out of the strip
+    if (f <= 0.01) return;
+    const k = i === shop.selected ? C.selected.grow : 1, w = cw * k, h = ch * k, x = centre - w / 2, y = stripCy - h / 2, al = a * f;
+    batch.box(x, y, w, h, {
+      top: rgba(P.top, M.panel.opacity * al), bottom: rgba(P.bottom, M.panel.opacity * al), radius: C.radius * s,
+      border: i === shop.selected ? [C.selected.border * s, rgba(C.selected.color, al)] : [P.border.width * s, rgba(P.border.color, P.border.opacity * al)],
+      shadow: [P.shadow.offset * s, P.shadow.blur * s, rgba(P.shadow.color, P.shadow.opacity * al)],
+    });
+    swatches(kit, e.colors, centre, y + pad * k + (St.swatch.size * s) / 2, al);
+    kit.line(e.name, centre, y + h / 2 + 2 * s, kit.fit(e.name, nameSize, w - 2 * pad), { align: "centre", alpha: al });
+    const sy = y + h - pad - (statusSize * kit.cap) / 2;
+    if (e.id === shop.equipped) kit.line(St.status.equipped, centre, sy, kit.fit(St.status.equipped, statusSize * 0.85, w - pad), { align: "centre", alpha: al, color: St.status.equippedColor });
+    else if (shop.owned.has(e.id)) kit.line(St.status.owned, centre, sy, kit.fit(St.status.owned, statusSize * 0.85, w - pad), { align: "centre", alpha: al, color: M.label.color });
+    else {
+      const icon = statusSize, text = String(e.price), tw = icon + 5 * s + kit.measure(text, statusSize, true);
+      const dim = shop.balance < e.price ? St.status.poor : 1;
+      kit.coin(centre - tw / 2 + icon / 2, sy, icon, al * dim);
+      kit.line(text, centre + tw / 2, sy, statusSize, { align: "right", alpha: al * dim, tabular: true });
+    }
+    out.push({ id: `card:${i}`, x, y, w, h, alpha: f > 0.5 ? a : 0 });
+  });
+  const strip = { x: cx - columnW / 2, y: stripCy - ch / 2, w: columnW, h: ch, step };
+
+  // The livery looked at: its name and tier, over the strip (portrait) or under the plane (landscape).
+  const D = St.detail, detailSize = kit.fit(entry.name, D.size * s, kit.wide ? W * 0.36 : columnW), tierSize = D.tier * s;
+  const dcx = kit.wide ? area.left + W * 0.78 : cx;
+  const tierCy = kit.wide ? area.bottom - m - tierSize * 0.6 + look.dy : strip.y - (ch * (C.selected.grow - 1)) / 2 - D.gap * s - tierSize * 0.6;
+  const nameCy = tierCy - tierSize * 0.7 - D.gap * s - detailSize * kit.cap * 0.5;
+  kit.titleCentred(entry.name, dcx, nameCy, detailSize, a, { tilt: 0 });
+  kit.line(entry.tierName, dcx, tierCy, tierSize, { align: "centre", alpha: a, color: St.tiers[entry.tier] });
+
+  // The plane sits between the title and the name (portrait); a short wait while its livery arrives.
+  const planeTop = top, planeBottom = nameCy - detailSize * kit.cap;
+  const plane = kit.wide ? null : (planeTop + planeBottom) / 2 / kit.h;
+  if (shop.loading) {
+    const L = St.loading, lh = L.height * s, ls = L.size * s, lw = kit.measure(L.text, ls) + 2 * L.padding * s;
+    const ly = kit.wide ? nameCy - detailSize * kit.cap - lh - 16 * s : planeBottom - lh - 6 * s;
+    const pulse = 0.65 + 0.35 * Math.sin((2 * Math.PI * shop.now) / 0.9);
+    kit.pill(dcx - lw / 2, ly, lw, lh, a);
+    kit.line(L.text, dcx, ly + lh / 2, ls, { align: "centre", alpha: a * pulse, color: M.label.color });
+  }
+
+  // Buying asks first (decision 8): the rest is under the veil, only its two buttons answer.
+  if (shop.confirm) return { buttons: drawConfirm(kit, shop, entry, shop.confirm, held), strip, plane };
+  return { buttons: out, strip, plane };
+}
+
+/** The purchase's question over a veil: « Acheter ? », the livery, the balance after; « Annuler » and the price (green) to confirm. */
+function drawConfirm(kit, shop, entry, look, held) {
+  const { scale: s } = kit, a = look.alpha, St = SHOP_STYLE, F = St.confirm, P = M.panel;
+  kit.veil(a);
+  const pad = P.padding * s, bh = F.button * s, gap = 12 * s, nameSize = 30 * s, labelSize = M.label.size * s;
+  const pw = Math.min(F.width * s, kit.area.right - kit.area.left - 2 * kit.m);
+  const ph = pad + nameSize + gap + St.swatch.size * s + gap + labelSize + gap * 1.5 + bh + pad;
+  const px = kit.centreX - pw / 2, py = kit.centreY - ph / 2 + look.dy;
+  const titleSize = M.title.size * s * 0.85;
+  kit.titleCentred(F.title, kit.centreX, py - titleSize * 0.6, titleSize, a);
+  kit.panel(px, py, pw, ph, a);
+  let y = py + pad + nameSize * 0.45;
+  kit.line(entry.name, kit.centreX, y, kit.fit(entry.name, nameSize, pw - 2 * pad), { align: "centre", alpha: a });
+  y += nameSize * 0.55 + gap + (St.swatch.size * s) / 2;
+  swatches(kit, entry.colors, kit.centreX, y, a);
+  y += (St.swatch.size * s) / 2 + gap + labelSize / 2;
+  const after = `${F.after}${shop.balance - entry.price}`, icon = labelSize * 1.05;
+  const aw = kit.measure(after, labelSize, true) + 6 * s + icon;
+  kit.line(after, kit.centreX - aw / 2, y, labelSize, { alpha: a, color: M.label.color, tabular: true });
+  kit.coin(kit.centreX + aw / 2 - icon / 2, y, icon, a);
+  y += labelSize / 2 + gap * 1.5;
+  const half = (pw - 2 * pad - gap) / 2, size = St.action.size * s * 0.85;
+  return [
+    wideButton(kit, "confirm-no", px + pad, y, half, bh, M.button.colors.violet, { text: F.no, size: kit.fit(F.no, size, half - 16 * s) }, held, a),
+    wideButton(kit, "confirm-yes", px + pad + half + gap, y, half, bh, M.button.colors.green, { text: String(entry.price), coin: true, size }, held, a),
+  ];
 }

@@ -194,6 +194,37 @@ chère après ≈ 25) :
   `?mode=all` (les 8 côte à côte), `#quarter` / `#side` / `#top` (caméra ; de jeu
   par défaut), flèches du clavier pour passer d'une livrée à l'autre.
 
+### Maquette de la boutique (T2)
+
+Page « Interface » de la galerie (`just gallery`, `/interface.html`), écran
+« Hangar (C15) » ; adresse : `?screen=shop&device=portrait|landscape|small|small-landscape|desktop`,
+`&shop=start|some|rich` (ce qui est possédé et porté, le solde), `&livery=<id>` (la carte
+regardée), `&confirm` (« Acheter ? »), `&loading` (l'attente d'une livrée), `&devices`
+(la rangée d'appareils de C33), `&at=2` (fige l'écran arrivé).
+
+- `drawShop(kit, shop, look, held)` (`menus.js`) → `{ buttons, strip, plane }` : le solde
+  en haut à droite (comme la barre du titre), le titre « Hangar », (C33 : les appareils),
+  le nom et le palier de la livrée regardée, la bande de cartes (`shop.scroll` : la carte
+  au milieu, en index), « Retour » et l'action (le prix en vert, grisé avec « Il manque
+  N » au-dessus, ou « Équipée ») ; sous un voile, « Acheter ? » (`drawConfirm`).
+  `plane` : la hauteur où mettre l'avion en portrait (part de l'écran) ; la page lève
+  l'image d'autant (`rise` des caméras de `interface.js`).
+- `SHOP_STYLE` (`menus.js`) : tailles et couleurs de l'écran, proposées ; **T5 les met
+  dans la charte** (`MENU_STYLE.shop`, puis `kMenuStyle`), comme `SETTINGS_LAYOUT`.
+  Couleurs reprises de la charte (panneau, boutons vert, violet, bleu, piste des
+  réglages pour le prix grisé, ruban rose du record pour la marque « C33 »).
+- Ce que la page fait comme le jeu le fera (`interface.js`) : toucher une carte la
+  regarde, une livrée possédée est portée aussitôt (`lookAt`) ; glisser sur la bande la
+  fait défiler sans rien regarder, la carte la plus proche revient au milieu ; molette,
+  flèches ; acheter = toucher le prix puis confirmer (`shopAct`), le solde baisse, la
+  livrée est portée ; « Retour » : le titre revient, l'avion reprend la livrée portée
+  (`shownLivery`) ; « Chargement simulé » : une livrée pas encore là fait attendre
+  0,8 s, l'avion garde la précédente. La caméra tourne autour de l'avion à 10°/s
+  (`shopRig`), plus près que celle du titre.
+- Titre : « Hangar » (bleu, icône avion) toujours dans la rangée du bas, à gauche de
+  « Nouveautés » ; plus de « + » à côté des pièces (décision 6) ; « Missions » reste
+  derrière « Montrer les boutons à venir ».
+
 ## Tâches
 
 - [x] T1 — **Livrées et prix** : 8 livrées proposées sur une planche de la galerie
@@ -201,7 +232,7 @@ chère après ≈ 25) :
   partie et paliers de prix proposés. *(critère : la planche s'ouvre dans la galerie ;
   chiffres du gain dans la fiche)*
 - ⏸ Pause : l'utilisateur choisit les livrées (noms, couleurs) et valide les prix.
-- [ ] T2 — **Maquette de la boutique** dans la galerie (portrait, paysage, petit écran ;
+- [x] T2 — **Maquette de la boutique** dans la galerie (portrait, paysage, petit écran ;
   carte possédée, équipée, trop chère, confirmation d'achat). *(critère : la page
   « Interface » s'affiche sans erreur)*
 - ⏸ Pause : l'utilisateur valide la forme de la boutique.
@@ -267,3 +298,17 @@ chère après ≈ 25) :
   communes, **dérive peinte** dans leur couleur (paramètre `tail` de
   `plane-model.mjs`, en T3), est retenue par défaut. Blocages de world-check au-delà
   de 180 s : pas un problème pour l'utilisateur. Suite : T2.
+- 2026-12-16 — T2 faite : maquette de la boutique dans la page « Interface »
+  (`drawShop` et `SHOP_STYLE` dans `menus.js`, écran « Hangar (C15) » dans
+  `interface.js`) : bouton « Hangar » au titre, solde, bande de cartes qui défile
+  (possédée, équipée, prix, prix grisé et « Il manque N »), « Acheter ? » sous un voile,
+  chargement simulé, rangée d'appareils marquée « C33 » ; portrait, paysage, petits
+  écrans ; l'avion du titre porte la livrée regardée, construite dans la page
+  (`liveryPlane`, sorti de la planche dans `render.js`). Livrées et prix lus dans
+  `liveries.mjs`. Vérifié par un build Vite et des captures sans fenêtre (servies par la
+  galerie déjà ouverte de l'utilisateur, sans la relancer). Reste : l'utilisateur valide
+  la forme (pause), puis T3. Choix de forme à valider : voir le rapport de T2 (achat
+  par fenêtre « Acheter ? », livrée portée après l'achat, « Équipée » en bas, glisser
+  sans choisir, palier sous le nom, rotation continue, appareils en pilules).
+  Piège : `SHOP_STYLE` n'est pas encore dans la charte (le test `style-cpp` comparerait
+  avec le C++) : T5 l'y met.

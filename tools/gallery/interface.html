@@ -44,7 +44,7 @@
     <canvas id="view"></canvas>
     <div id="frames"></div>
     <div class="panel" id="panel">
-      <h1><span>Interface (C12, C13)</span><button type="button" id="toggle">Réduire</button></h1>
+      <h1><span>Interface (C12 à C15)</span><button type="button" id="toggle">Réduire</button></h1>
       <div class="body">
         <div class="muted"><a href="./">← Galerie des modèles</a> · <a href="./cimes.html">Vue des cimes</a> · <a href="./sons.html">Sons</a></div>
         <div class="legend">
@@ -59,7 +59,13 @@
           <label><input type="checkbox" id="loop" /> En boucle</label>
         </div>
         <div class="row"><b>Progression (C14)</b><div class="choices" id="records"></div></div>
-        <div class="row"><label><input type="checkbox" id="future" /> Montrer les boutons à venir (Missions, Hangar, « + » des pièces)</label></div>
+        <div class="row"><b>Boutique (C15)</b><div class="choices" id="shops"></div></div>
+        <div class="row choices">
+          <button type="button" id="ask">« Acheter ? »</button>
+          <label><input type="checkbox" id="simulate" /> Chargement simulé</label>
+          <label><input type="checkbox" id="craft" /> Appareils (C33)</label>
+        </div>
+        <div class="row"><label><input type="checkbox" id="future" /> Montrer les boutons à venir (Missions)</label></div>
         <div class="legend" id="notes"></div>
         <div class="row"><b>Écran</b><div class="choices" id="devices"></div></div>
         <div class="row"><b>Ambiance</b><div class="choices" id="ambiances"></div></div>

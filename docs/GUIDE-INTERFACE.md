@@ -35,7 +35,7 @@ just gallery          # puis la page « Interface » (/interface.html), lien dep
 
 La page dessine le HUD comme le moteur, sur une vue de jeu, avec la vraie police :
 portrait, paysage, petit téléphone, ordinateur, zone sûre simulée. Paramètres d'URL :
-`?device=landscape&ambiance=pale&paused` ; les menus de C13 : `?screen=title|go|pause|countdown|over|news|credits`
+`?device=landscape&ambiance=pale&paused` ; les menus de C13 : `?screen=title|go|pause|countdown|over|news|credits` (et `settings` de C32, `shop` : la boutique de C15, avec `&shop=start|some|rich&livery=<id>&confirm&loading&devices`)
 (et `?at=1.5` pour figer un instant d'une transition, `?future` pour les boutons à venir du titre). Le code de la maquette
 (`tools/gallery/ui-batch.js` pour le lot, `drawHud` dans `tools/gallery/interface.js`,
 les briques `makeKit` et un `draw…` par écran dans `tools/gallery/menus.js`, la ligne
