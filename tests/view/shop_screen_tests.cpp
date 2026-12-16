@@ -189,6 +189,48 @@ TEST_CASE("shop: it arrives as the camera ends its glide, and leaves as it glide
     CHECK(leaving->batch().quads().empty());
 }
 
+TEST_CASE("shop: nothing acts before it is there but Escape, which turns back (C15)") {
+    const view::ShopTuning tuning{};
+    auto                   shop = opened(portrait, frame(2350), tuning.enter * 0.5f);
+    shop->build(portrait);
+    const view::ShopLayout& layout = shop->layout();
+    // A touch on a card (unseen yet), the arrows, Enter: taken, nothing done.
+    const view::ShopInput card =
+        tap(*shop, portrait, {layout.strip.center().x + layout.step, layout.strip.center().y});
+    CHECK(card.claimed);
+    CHECK_FALSE(card.wear);
+    CHECK(shop->looked() == 0);
+    for (const Key key : {Key::Right, Key::Down, Key::Enter, Key::Space}) {
+        const view::ShopInput pressed = shop->feed(press(key));
+        CHECK(pressed.claimed); // not left to the screens (Enter would leave)
+        CHECK_FALSE(pressed.intent);
+        CHECK_FALSE(pressed.wear);
+    }
+    CHECK(shop->looked() == 0);
+    CHECK_FALSE(shop->confirming());
+    const input::Event wheel{.type = EventType::Scroll, .scroll = {0.0f, -2.0f}};
+    CHECK(shop->feed(wheel).claimed);
+    settle(*shop, portrait, frame(2350));
+    CHECK(shop->scroll() == doctest::Approx(0.0f));
+    // Escape turns the camera back.
+    auto early = opened(portrait, frame(2350), tuning.enter * 0.5f);
+    CHECK(early->feed(press(Key::Escape)).intent == view::FlowIntent::Back);
+}
+
+TEST_CASE("shop: a trackpad's small steps leave the strip on a card") {
+    const view::ShopFrame shown = frame(2350);
+    auto                  shop  = opened(portrait, shown);
+    // A tenth of a notch at a time (event.hpp): 1.3 notches in all.
+    const input::Event swipe{.type = EventType::Scroll, .scroll = {0.0f, -0.1f}};
+    for (int i = 0; i < 13; ++i) {
+        CHECK(shop->feed(swipe).claimed);
+        shop->update(GameScreen::Shop, GameScreen::Title, shown, 1.0f / 60.0f);
+    }
+    settle(*shop, portrait, shown);
+    CHECK(shop->scroll() == doctest::Approx(1.0f).epsilon(0.01));
+    CHECK(shop->looked() == 0); // without looking
+}
+
 TEST_CASE("shop: each visit starts on the livery worn; nothing drawn off the shop") {
     const auto shop = opened(portrait, frame(2350, 1));
     CHECK(shop->looked() == 1);

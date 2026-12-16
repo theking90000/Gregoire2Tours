@@ -172,6 +172,15 @@ ShopInput ShopScreen::feed(const input::Event& event) noexcept {
     if (!up()) {
         return taken(result.claimed);
     }
+    if (clock_.time < tuning_.enter) {
+        // Not there yet (the camera glides to the hangar): only Escape,
+        // which turns the camera back; the rest is kept from the game and
+        // the screens (Enter would leave).
+        if (event.type == input::EventType::KeyDown) {
+            return event.key == input::Key::Escape ? leaving() : taken();
+        }
+        return taken(event.is_pointer() || event.type == input::EventType::Scroll);
+    }
     if (event.type == input::EventType::KeyDown) {
         return key(event.key);
     }
@@ -223,7 +232,10 @@ void ShopScreen::update(GameScreen screen, GameScreen previous, const ShopFrame&
     looked_ = std::min(looked_, frame.cards.empty() ? 0 : frame.cards.size() - 1);
     target_ = clamp(target_, 0.0f, last_card());
     if (!drag_ || !drag_->sliding) {
-        scroll_ += (target_ - scroll_) * (1.0f - std::exp(-tuning_.glide_rate * dt));
+        // At rest on a card, whatever the wheel's steps (a trackpad's are
+        // a tenth of a notch).
+        const f32 rest = std::round(target_);
+        scroll_ += (rest - scroll_) * (1.0f - std::exp(-tuning_.glide_rate * dt));
     }
     if (confirm_) {
         *confirm_ += dt;
