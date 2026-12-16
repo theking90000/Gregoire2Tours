@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Brouillon | J5 (avant C15) | C17 (son, écran Réglages), C14 (réglages sauvegardés), C20 (profils de qualité) |
+| Planifié | J5 (avant C15) | C17 (son, écran Réglages), C14 (réglages sauvegardés), C20 (profils de qualité) |
 
 Demandé par l'utilisateur le 2026-12-16, après le résumé de C20.
 
@@ -37,7 +37,7 @@ retrouve coupée.
 
 ## Décisions de conception
 
-Proposées par le chef de projet le 2026-12-16, à valider.
+Validées par l'utilisateur le 2026-12-16, telles que recommandées.
 
 ### Qualité
 
@@ -130,3 +130,5 @@ Proposées par le chef de projet le 2026-12-16, à valider.
 
 - 2026-12-16 — Fiche écrite par le chef de projet (Brouillon), à la demande de
   l'utilisateur. Décisions 1 à 11 à valider.
+- 2026-12-16 — Décisions 1 à 11 validées par l'utilisateur telles quelles ; statut
+  Planifié. Ne pas lancer de sous-agent sans sa demande.

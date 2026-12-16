@@ -192,7 +192,7 @@ besoin (pas forcément terminés).
 | C29 | Classement en ligne | C26, C27 | À planifier | — |
 | C30 | Stockage et sauvegarde | C13, C17 | Terminé | [C30](chantiers/C30-stockage.md) |
 | C31 | Missions et défi du jour | C14 | À planifier | — |
-| C32 | Réglages : qualité et volumes | C14, C17, C20 | Brouillon | [C32](chantiers/C32-reglages.md) |
+| C32 | Réglages : qualité et volumes | C14, C17, C20 | Planifié | [C32](chantiers/C32-reglages.md) |
 
 ### C01 — Rendu 3D et scène
 Caméra perspective, éclairage simple (directionnel + ambiant teinté), brouillard de
