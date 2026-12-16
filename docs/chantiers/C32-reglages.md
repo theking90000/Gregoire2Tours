@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Planifié | J5 (avant C15) | C17 (son, écran Réglages), C14 (réglages sauvegardés), C20 (profils de qualité) |
+| En cours | J5 (avant C15) | C17 (son, écran Réglages), C14 (réglages sauvegardés), C20 (profils de qualité) |
 
 Demandé par l'utilisateur le 2026-12-16, après le résumé de C20.
 
@@ -132,3 +132,5 @@ Validées par l'utilisateur le 2026-12-16, telles que recommandées.
   l'utilisateur. Décisions 1 à 11 à valider.
 - 2026-12-16 — Décisions 1 à 11 validées par l'utilisateur telles quelles ; statut
   Planifié. Ne pas lancer de sous-agent sans sa demande.
+- 2026-12-16 — Statut En cours : T1 (maquette de l'écran Réglages dans la galerie)
+  confiée à un sous-agent, à la demande de l'utilisateur.
