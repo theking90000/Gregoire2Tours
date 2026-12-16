@@ -36,6 +36,10 @@ export const PALETTE = {
   "cimes.trim": { hex: "#D3D6D9", group: "buildings", note: "peaks: crowns, frames, ledges" },
   "cimes.ride": { hex: "#E9DCC3", group: "buildings", note: "peaks: a roof the plane rides on, warm and light" },
   "cimes.marking": { hex: "#F0A847", group: "buildings", note: "peaks: amber edges and chevrons of a ridden roof" },
+  // C15 T2b: the shop's hangar, a warm shade inside the open door.
+  "hangar.inside": { hex: "#6F655C", group: "buildings", note: "hangar: inner walls and ceiling, a warm shade" },
+  "hangar.floor": { hex: "#A39A8E", group: "buildings", note: "hangar: the floor inside, warm concrete" },
+  "hangar.lamp": { hex: "#FFE3A6", group: "buildings", note: "hangar: ceiling lamps, warm light" },
 
   // Obstacles: vivid, they must pop out of the pastel scenery.
   obstacle: { hex: "#F0694B", group: "obstacles", note: "main obstacle colour, coral red" },

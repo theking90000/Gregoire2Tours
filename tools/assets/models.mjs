@@ -37,6 +37,7 @@
  */
 import { CIMES } from "./cimes.mjs";
 import { collision as craneCollision } from "./families/cimes-crane.mjs";
+import { collision as hangarCollision } from "./families/cimes-hangar.mjs";
 import { collision as helicopterCollision } from "./families/helicopter.mjs";
 import { collision as mastCollision } from "./families/cimes-mast.mjs";
 import { collision as runwayCollision } from "./families/cimes-runway.mjs";
@@ -212,6 +213,23 @@ export const MODELS = [
     biomes: ["cimes"],
     family: "cimes-runway",
     collision: runwayCollision(),
+  },
+  {
+    // The shop's hangar (C15, decision 11): its own deck at the runway's
+    // height, on a tower of the peaks, behind the runway and to its side,
+    // out of the title camera's sight (docs/chantiers/C15-boutique.md, T2b).
+    // The shop cuts to it, the plane in its door. Streamed: no game needs it
+    // before the shop is opened. Not an obstacle: its box is the deck.
+    // Variants: a barrel vault (a) or a saw-tooth roof (b), to choose (T2b).
+    id: "hangar.cimes",
+    category: "building",
+    essential: false,
+    biomes: ["cimes"],
+    family: "cimes-hangar",
+    variants: [
+      { name: "a", params: {}, collision: hangarCollision({}) },
+      { name: "b", params: { roof: "sheds", wall: 24 }, collision: hangarCollision({ roof: "sheds", wall: 24 }) },
+    ],
   },
   {
     // `A` on the floor: a mast on a lower tower's roof, to jump over.

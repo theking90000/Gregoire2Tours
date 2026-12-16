@@ -15,6 +15,9 @@
  * the fog (CIMES.cut under the floor). Metres, base centred at the origin;
  * the run goes towards +z: the plane waits CIMES.runway.start metres after
  * the -z end and takes off towards +z.
+ *
+ * Its tower (shaft, crown) and their pieces are exported: the shop's
+ * hangar (cimes-hangar.mjs, C15) stands on the same kind of tower.
  */
 import { Mesh, box, merge, repeat } from "../modeling/index.mjs";
 import { CIMES, fromFloor } from "../cimes.mjs";
@@ -40,7 +43,7 @@ const LIFT = 0.08; // paint over the tarmac
 const OUT = 0.08; // window bands over the wall
 
 /** A rectangle w × l with its corners cut by c, seen from above ([x, z], counter-clockwise from +x). */
-const chamfered = (w, l, c) => {
+export const chamfered = (w, l, c) => {
   const x = w / 2, z = l / 2;
   return [[x, -z + c], [x, z - c], [x - c, z], [-x + c, z], [-x, z - c], [-x, -z + c], [-x + c, -z], [x - c, -z]];
 };
@@ -49,7 +52,7 @@ const chamfered = (w, l, c) => {
  * The sides between two contours of as many points (lower at y0, upper at
  * y1), and the upper cap if `top` is a colour: a frustum of any section.
  */
-function frustum(lower, upper, y0, y1, color, top = false) {
+export function frustum(lower, upper, y0, y1, color, top = false) {
   // Turn so that the faces point outward (positive area in extrude's order, see shapes.mjs).
   const area = lower.reduce((s, a, i) => s + a[1] * lower[(i + 1) % lower.length][0] - a[0] * lower[(i + 1) % lower.length][1], 0);
   const [lo, up] = area > 0 ? [lower, upper] : [[...lower].reverse(), [...upper].reverse()];
@@ -64,7 +67,7 @@ function frustum(lower, upper, y0, y1, color, top = false) {
 }
 
 /** The shaft from the cut to `y1`, wider downwards, with bands and fins where they are seen. */
-function shaft(p, y1) {
+export function shaft(p, y1) {
   const [w, l] = p.shaft;
   const k = (y) => 1 + p.taper * (1 - y / y1); // scale of the section at y
   const section = (y, grow = 0) => chamfered(w * k(y) + 2 * grow, l * k(y) + 2 * grow, p.chamfer * k(y));
@@ -88,7 +91,7 @@ function shaft(p, y1) {
 }
 
 /** A square post `s` wide from a to b, nearly upright (fins, ribs): its four sides. */
-function beamY(a, b, s, color) {
+export function beamY(a, b, s, color) {
   const h = s / 2;
   const ring = [[h, -h], [h, h], [-h, h], [-h, -h]];
   const mesh = new Mesh();
@@ -102,7 +105,7 @@ function beamY(a, b, s, color) {
 }
 
 /** The flared crown from the shaft's top section (y0) to the deck's underside (y1): dark glass, light ribs. */
-function crown(p, y0, y1, W, L) {
+export function crown(p, y0, y1, W, L) {
   const [w, l] = p.shaft;
   const lower = chamfered(w, l, p.chamfer), upper = chamfered(W - 6, L - 10, p.chamfer * 2.2);
   const parts = [frustum(lower, upper, y0, y1, p.crownGlass)];

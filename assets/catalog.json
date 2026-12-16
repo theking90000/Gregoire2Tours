@@ -439,6 +439,44 @@
       ]
     },
     {
+      "id": "hangar.cimes",
+      "category": "building",
+      "essential": false,
+      "biomes": ["cimes"],
+      "variants": [
+        {
+          "file": "models/hangar-cimes-a.glb",
+          "silhouette": "hangar.cimes.a",
+          "bounds": {
+            "min": [-39.096, 0, -65.1],
+            "max": [39.096, 187, 65.1]
+          },
+          "collision": [
+            {
+              "min": [-39, 157, -65],
+              "max": [39, 160, 65]
+            }
+          ],
+          "triangles": 904
+        },
+        {
+          "file": "models/hangar-cimes-b.glb",
+          "silhouette": "hangar.cimes.b",
+          "bounds": {
+            "min": [-39.099, 0, -65.104],
+            "max": [39.099, 189, 65.104]
+          },
+          "collision": [
+            {
+              "min": [-39, 157, -65],
+              "max": [39, 160, 65]
+            }
+          ],
+          "triangles": 828
+        }
+      ]
+    },
+    {
       "id": "obstacle.mast",
       "category": "obstacle",
       "essential": false,

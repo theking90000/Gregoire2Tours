@@ -4,6 +4,7 @@
  * models.mjs names its family here.
  */
 import * as cimesCrane from "./cimes-crane.mjs";
+import * as cimesHangar from "./cimes-hangar.mjs";
 import * as cimesLong from "./cimes-long.mjs";
 import * as cimesMast from "./cimes-mast.mjs";
 import * as cimesRunway from "./cimes-runway.mjs";
@@ -20,6 +21,7 @@ import * as powerUpHalo from "./power-up-halo.mjs";
 
 export const FAMILIES = {
   "cimes-crane": cimesCrane,
+  "cimes-hangar": cimesHangar,
   "cimes-long": cimesLong,
   "cimes-mast": cimesMast,
   "cimes-runway": cimesRunway,

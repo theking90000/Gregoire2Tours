@@ -8,6 +8,8 @@ import {
 } from "../modeling/index.mjs";
 import { createIO, writeMesh } from "../modeling/glb.mjs";
 import { build as cimesTower } from "../families/cimes-tower.mjs";
+import { build as cimesHangar, doorway } from "../families/cimes-hangar.mjs";
+import { CIMES, fromFloor } from "../cimes.mjs";
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -142,6 +144,28 @@ describe("a tower of the peaks", () => {
 
   test("refuses a top under the cut", () => {
     expect(() => cimesTower({ top: -250 })).toThrow(/too low/);
+  });
+});
+
+describe("the shop's hangar (C15 T2b)", () => {
+  for (const params of [{}, { roof: "sheds", wall: 24 }]) {
+    test(`${params.roof ?? "vault"}: a deck at the runway's height, a door the airliner goes through, within budget`, () => {
+      const m = cimesHangar(params);
+      const { min, max } = m.bounds();
+      expect(min[1]).toBe(0);
+      expect(Math.abs(min[0] + max[0])).toBeLessThan(1e-6);
+      expect(Math.abs(min[2] + max[2])).toBeLessThan(1e-6);
+      expect(m.triangleCount).toBeLessThan(1500);
+      const door = doorway(params);
+      expect(door.y).toBe(fromFloor(CIMES.runway.top));
+      expect(door.width).toBeGreaterThan(46.4 + 4); // plane.airliner's span, with room
+      expect(door.height).toBeGreaterThan(15.5 + 2); // and its height
+      expect(door.z).toBeLessThan(max[2] - 40); // an apron in front of it
+    });
+  }
+
+  test("refuses a door that does not fit under the vault", () => {
+    expect(() => cimesHangar({ door: [54, 24] })).toThrow(/does not fit under the roof/);
   });
 });
 
