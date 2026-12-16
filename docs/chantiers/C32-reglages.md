@@ -254,7 +254,7 @@ Validées par l'utilisateur le 2026-12-16, telles que recommandées.
 - ⏸ Pause *(faite le 2026-12-16)* : l'utilisateur essaie sur ordinateur et sur téléphone (`just dev`,
   `just web`) : écoute des 6 niveaux, changement de qualité, relance pour vérifier la
   sauvegarde.
-- [ ] T5 — **Relecture qualité** courte par un sous-agent neuf. *(critère : rapport,
+- [x] T5 — **Relecture qualité** courte par un sous-agent neuf. *(critère : rapport,
   corrections faites ou proposées)*
 - ⏸ Pause : validation finale par l'utilisateur.
 
@@ -275,6 +275,74 @@ Validées par l'utilisateur le 2026-12-16, telles que recommandées.
   partie (C20 T3) ; à vérifier depuis l'écran Réglages, plusieurs fois de suite.
 - **Les niveaux sur le haut-parleur du téléphone** : les crans bas peuvent être
   inaudibles ; ajuster la table (décision 7) à l'écoute.
+
+## Relecture qualité (T5)
+
+Faite le 2026-12-16 par un sous-agent neuf, sur `git diff 83550ec..HEAD`, zone par zone.
+
+**Vérifié sans défaut :**
+- *Sauvegarde et migration* : ancien interrupteur activé → 5, coupé → 0 ; absent → 5 / 5
+  et Auto ; niveau hors bornes, pas entier (`2.5`) ou mot → l'interrupteur, sinon 5 ;
+  qualité inconnue → Auto ; aller-retour par le texte du document ; anciennes clés
+  effacées à la première écriture, qui a lieu une seule fois (puis plus rien sans
+  changement, sans allocation) ; aucune écriture au premier lancement d'un nouveau
+  joueur ; document d'un jeu plus récent jamais réécrit. `settings` n'est jamais
+  synchronisé : la fusion de J6 (`merge` des profils) n'est pas concernée.
+- *Priorité de la qualité* : option > choix > Auto ; l'option n'est jamais écrite (la
+  sauvegarde reçoit le choix de l'écran, pas `QualityPolicy::quality()`) ; un choix à la
+  main n'a pas de surveillance, donc pas de baisse ; retour à Auto = choix de l'appareil
+  et nouvelle surveillance (choix 20) ; la qualité est réglée avant l'ouverture de la
+  fenêtre (`load_save()` dans le constructeur de `App`).
+- *Application* : `choose()` ne rend une qualité que si elle change, donc rien n'est
+  refait sans changement ; `resize_shadows` ne refait la carte que si sa taille change,
+  l'ancienne image et ses vues sont libérées (RAII) ; `--shadows=` reste respecté ; même
+  chemin pour une baisse et pour un choix.
+- *Son* : niveau 0 = l'ancien interrupteur coupé (effets non joués, horloge de la musique
+  qui tourne sans être entendue) ; remonter repasse par `level_fade` ; le jeu garde sa
+  propre cible (`music_target_`) et ne lit pas le mélangeur ; le son d'essai ne part
+  qu'en lâchant le curseur des Effets ou à un cran du clavier (pas pendant le glissé).
+- *Écrans* : Réglages ↔ Crédits ↔ titre par Retour, Échap, Espace, Entrée ; un glissé qui
+  sort de la piste reste au même doigt et va au premier ou au dernier cran ; un toucher
+  sur le libellé ne fait rien ; aucune allocation par image (tests) ; charte JS ↔
+  `kMenuStyle` comparée par `style-cpp.test.mjs` ; `SettingsTuning` et `CreditsTuning`
+  égaux à `SETTINGS_LAYOUT` et à `drawCredits`.
+- *Docs* : plus de `switches()`, `SoundSwitches`, `set_music_on`, `SETTINGS_C32` dans le
+  code ; AGENT.md décrit les nouvelles API (§3, tableau de §5, §6, §8).
+
+**Corrigé :**
+- **La caméra quittait le plan du titre sur l'écran des Crédits** : `GameFlow::shot()` ne
+  connaissait pas `GameScreen::Credits` et passait au plan de la course, derrière l'avion,
+  à chaque ouverture des crédits. Corrigé, avec un test (commit « Keep the title's camera
+  shot on the credits screen »).
+- Les trois constantes des niveaux (`progress::kTopVolume`, `view::kTopLevel`,
+  `app::kVolumeLevels`) et les deux listes de choix de qualité, dans des modules qui ne se
+  voient pas, sont liées par des `static_assert` dans `main.cpp` ;
+  `parse_quality_choice` parcourt `kQualityChoices` au lieu d'une copie.
+- AGENT.md §8 plaçait encore les crédits CC-BY en pied de page web (retiré le
+  2026-12-14) : ils sont sur l'écran Crédits ; un commentaire de `main.cpp` parlait
+  encore des interrupteurs.
+
+**Propositions (à valider, rien n'est fait) :**
+1. **Touche tenue sur Graphismes** : `SettingsScreen::feed_key` prend aussi les répétitions
+   d'une touche tenue ; gauche ou droite tenue sur Graphismes fait défiler les quatre
+   choix en boucle tant qu'on tient, chaque cran refaisant la carte d'ombre et le rapport
+   de pixels (et un clic). Sur les curseurs, la répétition est bornée (5 crans, donc au
+   plus 5 sons d'essai) et utile. *Recommandation : ignorer la répétition sur la ligne
+   Graphismes seulement* (une ligne dans `feed_key`, un test).
+2. **Deux `QualityChoice`** (`progress` et `view`, traduits dans `main.cpp`) : le graphe des
+   modules empêche d'en partager un seul ; les `static_assert` gardent l'ordre et le
+   nombre. *Recommandation : garder ainsi.*
+3. **Un niveau abîmé reste dans la sauvegarde** (`music_level: 9`, lu comme 5) tant que le
+   joueur ne change pas ce réglage : sans effet pour lui. *Recommandation : garder ainsi.*
+
+**Risques restants :**
+- Échap pendant un glissé (clavier et doigt ensemble) : le bouton est dessiné sous le
+  doigt pendant le départ de l'écran au lieu de glisser à son cran, et le son d'essai ne
+  part pas ; sans conséquence sur la valeur.
+- Le son d'essai part en même temps que la rampe de 30 ms du bus : son tout début est
+  au niveau précédent (inaudible en pratique).
+- Les crans bas sur le haut-parleur d'un téléphone (décision 7) : déjà essayés par
+  l'utilisateur, la table reste réglable.
 
 ## Journal
 
@@ -311,3 +379,8 @@ Validées par l'utilisateur le 2026-12-16, telles que recommandées.
 - 2026-12-16 — Pause d'essai : l'utilisateur valide le résultat de T2 à T4 et les
   choix 16 à 20. Reste : T5 (relecture par un sous-agent neuf), puis la validation
   finale.
+- 2026-12-16 — T5 faite (sous-agent neuf) : relecture qualité de tout le chantier, voir
+  « Relecture qualité (T5) ». Corrigé : la caméra des Crédits (plan du titre), les
+  constantes des niveaux liées à la compilation, AGENT.md §8 (crédits). Propositions 1 à
+  3 à valider (surtout la 1 : touche tenue sur Graphismes). Reste : validation finale
+  par l'utilisateur.
