@@ -72,8 +72,9 @@ coulisses seules) se clôt **sans nouvelle version**, sans entrée au changelog 
    Style validé par l'utilisateur le 2026-12-11 : titre court et descriptif
    (« Nouveaux obstacles »), date JJ/MM/AAAA, une phrase complète et sobre par ligne,
    vouvoiement (« vous », « votre avion »), pas de formule imagée ; les changements
-   invisibles pour le joueur (outils, coulisses) ne figurent pas. Modèle : les
-   entrées existantes ;
+   invisibles pour le joueur (outils, coulisses) ne figurent pas. **Court** (rappelé
+   par l'utilisateur le 2026-12-16) : une ou deux lignes, seulement l'essentiel pour le
+   joueur. Modèle : les entrées existantes ;
 3. pose l'étiquette annotée `v0.N.0` sur le commit de clôture (message
    « Grégoire2Tours 0.N.0 — <titre court> »), sans la pousser.
 
