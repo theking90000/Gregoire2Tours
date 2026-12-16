@@ -139,12 +139,13 @@ struct Options {
     // the default), `1024`, `512`, `blob` (the fallback: a round shadow
     // under the plane, no map) or `off`. None: the quality profile's.
     std::optional<view::ShadowQuality> shadows;
-    // The quality profile (C20 T3): `--quality=low`, `medium` or `high`
-    // forces it (`?quality=`), and it never drops; otherwise chosen for the
-    // device at start-up (main()), and lowered one step when frames stay
-    // slow.
-    view::Quality quality        = view::Quality::High;
-    bool          quality_forced = false;
+    // The quality profile (C20 T3, C32): `--quality=low`, `medium` or
+    // `high` forces it (`?quality=`) over the settings' choice (kept as
+    // it is), and it never drops; otherwise the settings' choice decides
+    // (view::QualityPolicy): Auto is `device_quality`, chosen for the
+    // device at start-up (main()), lowered one step when frames stay slow.
+    std::optional<view::Quality> quality;
+    view::Quality                device_quality = view::Quality::High;
     // The world's curvature (C16 T7): `--curve=80,300` (metres down 1 km
     // past its start, metres ahead of the plane where it starts), instead
     // of the ambiance file's.
@@ -345,6 +346,28 @@ bool parse_bump_option(std::string_view argument, Options& options) {
     return true;
 }
 
+// The settings' quality choice, saved (progress) and shown (view): the
+// same four, in the same order (C32).
+[[nodiscard]] view::QualityChoice shown_choice(progress::QualityChoice choice) noexcept {
+    switch (choice) {
+    case progress::QualityChoice::Auto: return view::QualityChoice::Auto;
+    case progress::QualityChoice::High: return view::QualityChoice::High;
+    case progress::QualityChoice::Medium: return view::QualityChoice::Medium;
+    case progress::QualityChoice::Low: return view::QualityChoice::Low;
+    }
+    return view::QualityChoice::Auto;
+}
+
+[[nodiscard]] progress::QualityChoice saved_choice(view::QualityChoice choice) noexcept {
+    switch (choice) {
+    case view::QualityChoice::Auto: return progress::QualityChoice::Auto;
+    case view::QualityChoice::High: return progress::QualityChoice::High;
+    case view::QualityChoice::Medium: return progress::QualityChoice::Medium;
+    case view::QualityChoice::Low: return progress::QualityChoice::Low;
+    }
+    return progress::QualityChoice::Auto;
+}
+
 // --quality=low|medium|high (C20 T3). False when `argument` is not it.
 bool parse_quality_option(std::string_view argument, Options& options) {
     constexpr std::string_view kQuality = "--quality=";
@@ -352,8 +375,7 @@ bool parse_quality_option(std::string_view argument, Options& options) {
         return false;
     }
     if (const auto quality = view::parse_quality(argument.substr(kQuality.size()))) {
-        options.quality        = *quality;
-        options.quality_forced = true;
+        options.quality = *quality;
     } else {
         log::warning("options: ignored {} (low, medium or high)", argument);
     }
@@ -783,12 +805,17 @@ public:
                 options_.screenshot.clear();
             }
         }
-        const view::QualityProfile profile = view::quality_profile(options_.quality);
+        const view::QualityProfile profile = view::quality_profile(quality_.quality());
         const view::ShadowQuality  shadows = options_.shadows.value_or(profile.shadows);
+        std::string_view           source  = "the player's choice";
+        if (quality_.forced()) {
+            source = "forced";
+        } else if (quality_.watched()) {
+            source = "chosen for the device";
+        }
         log::info("graphics: quality {} ({}), pixel ratio up to {:.2f}, {} particles",
-                  view::name(options_.quality),
-                  options_.quality_forced ? "forced" : "chosen for the device",
-                  profile.max_pixel_ratio, profile.particles);
+                  view::name(quality_.quality()), source, profile.max_pixel_ratio,
+                  profile.particles);
         if (shadows.map_size > 0) {
             log::info("graphics: shadows, a map of {} texels", shadows.map_size);
         } else {
@@ -893,6 +920,9 @@ public:
         }
     }
 
+    // The quality profile now (the window's pixel ratio at start-up).
+    [[nodiscard]] view::Quality quality() const noexcept { return quality_.quality(); }
+
     void shutdown() override {
         saves_.flush();
         audio_output_.close();
@@ -906,9 +936,16 @@ private:
             save::log_dump(*storage_);
         }
         saves_.load();
-        // The settings as they were left (C14, C32): before the sound starts.
+        // The settings as they were left (C14, C32): before the sound
+        // starts, and the quality before the window opens.
         const progress::PlayerSettings settings = progress_.settings();
-        interface_.set_settings({.music = settings.music, .effects = settings.effects});
+        const view::QualityChoice      quality  = shown_choice(settings.quality);
+        interface_.set_settings({
+            .music   = settings.music,
+            .effects = settings.effects,
+            .quality = quality,
+        });
+        static_cast<void>(quality_.choose(quality));
     }
 
     // The interface's settings into the save (C32), each frame: written
@@ -918,7 +955,25 @@ private:
         const view::SettingsValues values   = interface_.settings();
         settings.music                      = values.music;
         settings.effects                    = values.effects;
+        settings.quality                    = saved_choice(values.quality);
         progress_.keep_settings(settings);
+        // A quality chosen: at once, even on the title (C32 decision 3).
+        if (const std::optional<view::Quality> changed = quality_.choose(values.quality)) {
+            log::info("graphics: quality {} (the settings: {})", view::name(*changed),
+                      progress::name(settings.quality));
+            apply_quality(*changed);
+        }
+    }
+
+    // A quality profile, now: the pixel ratio (the browser's canvas), the
+    // shadow map (made again), the particles' budget (C20 T3's levers).
+    void apply_quality(view::Quality quality) {
+        const view::QualityProfile profile = view::quality_profile(quality);
+        platform::change_max_pixel_ratio(profile.max_pixel_ratio);
+        if (graphics_) {
+            graphics_->scene.set_quality(options_.shadows.value_or(profile.shadows),
+                                         profile.particles);
+        }
     }
 
     // Graphics objects need the window, which exists only from init() on.
@@ -1292,28 +1347,25 @@ private:
     // The quality's watch (C20 T3): frames of play without a finger on the
     // screen; one step down at once when they stay slow.
     void watch_quality(Seconds interval, bool touching) {
-        if (!quality_watch_ || !game_ || !graphics_) {
+        if (!game_ || !graphics_) {
             return;
         }
         const rules::Game& game   = *game_;
         const bool         flying = game.state().phase == rules::Phase::Flying;
-        const auto         lower =
-            quality_watch_->add(interval * 1000.0, flying && !game.paused() && !touching);
+        const auto lower = quality_.add(interval * 1000.0, flying && !game.paused() && !touching);
         if (!lower) {
             return;
         }
-        const view::QualityProfile profile = view::quality_profile(*lower);
         log::warning("graphics: frames slow for {:.0f} s, quality lowered to {}",
                      view::QualityWatchSettings{}.window, view::name(*lower));
-        platform::change_max_pixel_ratio(profile.max_pixel_ratio);
-        graphics_->scene.set_quality(options_.shadows.value_or(profile.shadows), profile.particles);
+        apply_quality(*lower);
     }
 
     void report_perf(const view::PerfReport& report, const view::PerfBudget& budget) {
         const platform::MemoryReading memory = platform::read_memory();
         const view::PerfContext       context{
-            .backend = graphics_ ? graphics_->device.backend() : std::string_view{},
-            .quality = view::name(quality_watch_ ? quality_watch_->quality() : options_.quality),
+            .backend         = graphics_ ? graphics_->device.backend() : std::string_view{},
+            .quality         = view::name(quality_.quality()),
             .memory_used     = memory.used,
             .memory_reserved = memory.reserved,
             .memory_script   = memory.script,
@@ -1987,10 +2039,9 @@ private:
     std::optional<view::PerfLines>     perf_report_;
     view::TextLine                     perf_status_;
     u32                                fingers_ = 0; // on the screen
-    // The quality profile's drops (C20 T3), unless it is forced.
-    std::optional<view::QualityWatch> quality_watch_ =
-        options_.quality_forced ? std::nullopt
-                                : std::optional<view::QualityWatch>{options_.quality};
+    // The quality profile (C20 T3, C32): the launch option, the settings'
+    // choice, or the device's with its drops.
+    view::QualityPolicy    quality_{options_.device_quality, options_.quality};
     bool                   touched_ = false; // touch events this frame
     std::optional<Seconds> title_time_;
 
@@ -2019,18 +2070,17 @@ private:
 } // namespace
 
 int main(int argc, char* argv[]) {
-    Options options = parse_options({argv, static_cast<usize>(argc)});
-    if (!options.quality_forced) {
-        const platform::DeviceReading device = platform::read_device();
-        options.quality =
-            view::choose_quality({.cores = device.cores, .memory_gb = device.memory_gb});
-        log::info("graphics: {} cores, {:.0f} GB of memory (0: unknown)", device.cores,
-                  device.memory_gb);
-    }
+    Options                       options = parse_options({argv, static_cast<usize>(argc)});
+    const platform::DeviceReading device  = platform::read_device();
+    options.device_quality =
+        view::choose_quality({.cores = device.cores, .memory_gb = device.memory_gb});
+    log::info("graphics: {} cores, {:.0f} GB of memory (0: unknown)", device.cores,
+              device.memory_gb);
     // Static: in the browser main() returns before the first frame.
     static App             app{options};
     platform::WindowConfig window;
-    window.max_pixel_ratio = view::quality_profile(options.quality).max_pixel_ratio;
+    // The quality as the save and the options decide it (App::quality()).
+    window.max_pixel_ratio = view::quality_profile(app.quality()).max_pixel_ratio;
     if (options.window) {
         window.width  = options.window->first;
         window.height = options.window->second;

@@ -166,8 +166,6 @@ TEST_CASE("settings screen: up and down pick a row, left and right step it") {
     CHECK(settings->values().music == view::kTopLevel - 1);
     CHECK(key(*settings, input::Key::Down).claimed);
     CHECK(settings->chosen() == SettingRow::Effects);
-    CHECK(key(*settings, input::Key::Down).claimed); // the last row stays
-    CHECK(settings->chosen() == SettingRow::Effects);
     // At the top: claimed, nothing changes, no trial.
     const view::SettingsInput top = key(*settings, input::Key::Right);
     CHECK(top.claimed);
@@ -177,13 +175,53 @@ TEST_CASE("settings screen: up and down pick a row, left and right step it") {
     CHECK(step.changed == SettingRow::Effects);
     CHECK(step.trial); // each step heard
     CHECK(settings->values() == view::SettingsValues{.music = 4, .effects = 4});
+    // The quality: left and right go round its four values.
+    CHECK(key(*settings, input::Key::Down).claimed);
+    CHECK(settings->chosen() == SettingRow::Quality);
+    CHECK(key(*settings, input::Key::Down).claimed); // the last row stays
+    CHECK(settings->chosen() == SettingRow::Quality);
+    const view::SettingsInput back = key(*settings, input::Key::Left);
+    CHECK(back.changed == SettingRow::Quality);
+    CHECK_FALSE(back.trial);
+    CHECK(settings->values().quality == view::QualityChoice::Low);
+    CHECK(key(*settings, input::Key::Right).changed == SettingRow::Quality);
+    CHECK(settings->values().quality == view::QualityChoice::Auto);
     // Space, Enter, Escape are the flow's (« Retour »).
     CHECK_FALSE(key(*settings, input::Key::Escape).claimed);
 }
 
+TEST_CASE("settings screen: the quality's selector: the arrows and the row step it, round") {
+    auto                        settings = shown(portrait, 1.0f);
+    const view::SettingsLayout& layout   = settings->layout();
+    const Rect                  row      = layout.rows[static_cast<usize>(SettingRow::Quality)];
+    CHECK(testing::inside(layout.previous, row));
+    CHECK(testing::inside(layout.next, row));
+    CHECK(testing::apart(layout.previous, layout.next));
+    const view::SettingsInput next = tap(*settings, portrait, layout.next.center());
+    CHECK(next.claimed);
+    CHECK(next.changed == SettingRow::Quality);
+    CHECK(settings->values().quality == view::QualityChoice::High);
+    // Anywhere else on the row, its label too: forward.
+    CHECK(tap(*settings, portrait, {row.min.x + 20.0f, row.center().y}).changed ==
+          SettingRow::Quality);
+    CHECK(settings->values().quality == view::QualityChoice::Medium);
+    CHECK(tap(*settings, portrait, layout.tracks[2].center()).changed == SettingRow::Quality);
+    CHECK(settings->values().quality == view::QualityChoice::Low);
+    CHECK(tap(*settings, portrait, layout.next.center()).changed == SettingRow::Quality);
+    CHECK(settings->values().quality == view::QualityChoice::Auto); // round
+    CHECK(tap(*settings, portrait, layout.previous.center()).changed == SettingRow::Quality);
+    CHECK(settings->values().quality == view::QualityChoice::Low);
+    // The volumes did not move; the value slides in without dropping quads.
+    CHECK(settings->values().music == view::kTopLevel);
+    settings->update(GameScreen::Settings, GameScreen::Title, 0.05f);
+    settings->build(portrait);
+    CHECK(settings->batch().dropped() == 0);
+}
+
 TEST_CASE("settings screen: the values given at start show at once (the save's)") {
     auto settings = shown(portrait, 1.0f);
-    settings->set_values({.music = 0, .effects = 3});
+    settings->set_values({.music = 0, .effects = 3, .quality = view::QualityChoice::Medium});
+    CHECK(settings->values().quality == view::QualityChoice::Medium);
     CHECK(settings->knob(SettingRow::Music) == 0.0f);
     CHECK(settings->knob(SettingRow::Effects) == 3.0f);
 }

@@ -85,3 +85,63 @@ TEST_CASE("touches, pauses and gaps never lower the quality") {
     }
     CHECK(watch.quality() == view::Quality::High);
 }
+
+namespace {
+
+// `seconds` of slow frames (40 ms) in play; the drops the policy gave.
+int struggle(view::QualityPolicy& policy, f64 seconds) {
+    int        drops  = 0;
+    const auto frames = static_cast<int>(seconds * 1000.0 / 40.0);
+    for (int i = 0; i < frames; ++i) {
+        if (policy.add(40.0, true)) {
+            ++drops;
+        }
+    }
+    return drops;
+}
+
+} // namespace
+
+TEST_CASE("quality choice (C32): Auto is the device's choice and drops when frames stay slow") {
+    view::QualityPolicy policy{view::Quality::High, std::nullopt};
+    CHECK(policy.choice() == view::QualityChoice::Auto);
+    CHECK(policy.quality() == view::Quality::High);
+    CHECK(policy.watched());
+    CHECK_FALSE(policy.forced());
+    CHECK(struggle(policy, 11.0) == 1);
+    CHECK(policy.quality() == view::Quality::Medium);
+    CHECK_FALSE(policy.choose(view::QualityChoice::Auto)); // the same: nothing changes
+    CHECK(policy.quality() == view::Quality::Medium);
+}
+
+TEST_CASE("quality choice (C32): a profile chosen is kept, never lowered; Auto again starts over") {
+    view::QualityPolicy policy{view::Quality::Medium, std::nullopt, view::QualityChoice::High};
+    CHECK(policy.quality() == view::Quality::High);
+    CHECK_FALSE(policy.watched());
+    CHECK(struggle(policy, 60.0) == 0);
+    CHECK(policy.quality() == view::Quality::High);
+
+    CHECK(policy.choose(view::QualityChoice::Low) == view::Quality::Low);
+    CHECK(policy.choose(view::QualityChoice::Medium) == view::Quality::Medium);
+    // Auto: the device's choice (Medium here, as now: no change to apply), watched again.
+    CHECK_FALSE(policy.choose(view::QualityChoice::Auto).has_value());
+    CHECK(policy.quality() == view::Quality::Medium);
+    CHECK(policy.watched());
+    CHECK(struggle(policy, 11.0) == 1);
+    CHECK(policy.quality() == view::Quality::Low);
+    // A choice after a drop applies at once.
+    CHECK(policy.choose(view::QualityChoice::High) == view::Quality::High);
+    CHECK_FALSE(view::chosen_quality(view::QualityChoice::Auto).has_value());
+    CHECK(view::chosen_quality(view::QualityChoice::Medium) == view::Quality::Medium);
+}
+
+TEST_CASE("quality choice (C32): the launch option wins over the choice, never drops") {
+    view::QualityPolicy policy{view::Quality::High, view::Quality::Low, view::QualityChoice::High};
+    CHECK(policy.forced());
+    CHECK(policy.quality() == view::Quality::Low);
+    CHECK_FALSE(policy.watched());
+    CHECK_FALSE(policy.choose(view::QualityChoice::Auto).has_value());
+    CHECK(policy.choice() == view::QualityChoice::Auto); // kept, for the save
+    CHECK(policy.quality() == view::Quality::Low);
+    CHECK(struggle(policy, 30.0) == 0);
+}

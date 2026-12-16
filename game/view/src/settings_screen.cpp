@@ -1,4 +1,5 @@
 #include <g2t/anim/ease.hpp>
+#include <g2t/core/assert.hpp>
 #include <g2t/core/math/scalar.hpp>
 #include <g2t/ui/color.hpp>
 #include <g2t/ui/text.hpp>
@@ -14,8 +15,11 @@ namespace {
 
 constexpr const MenuStyle& kStyle = kMenuStyle;
 
-constexpr ui::ButtonId kCredits = 0;
-constexpr ui::ButtonId kBack    = 1;
+constexpr ui::ButtonId kCredits     = 0;
+constexpr ui::ButtonId kBack        = 1;
+constexpr ui::ButtonId kQualityBack = 2; // the selector's left arrow
+constexpr ui::ButtonId kQualityNext = 3; // its right arrow
+constexpr ui::ButtonId kQuality     = 4; // the rest of its row: forward
 // « Crédits » and « Retour », a row under the panel (C32 choice 15 b).
 constexpr std::array kButtons{
     SquareButton{
@@ -30,7 +34,12 @@ constexpr std::array kButtons{
     },
 };
 constexpr std::string_view                           kTitle = "Réglages";
-constexpr std::array<std::string_view, kSettingRows> kLabels{"Musique", "Effets"};
+constexpr std::array<std::string_view, kSettingRows> kLabels{"Musique", "Effets", "Graphismes"};
+static_assert(kMenuStyle.settings.selector.values.size() == kQualityChoices);
+
+[[nodiscard]] constexpr bool is_slider(SettingRow row) noexcept {
+    return row != SettingRow::Quality;
+}
 
 // An event the screen took: maybe a value changed, maybe a trial.
 [[nodiscard]] SettingsInput taken(std::optional<SettingRow> changed = std::nullopt,
@@ -56,13 +65,25 @@ SettingsScreen::SettingsScreen(ui::Font font, const SettingsTuning& tuning)
 void SettingsScreen::set_values(const SettingsValues& values) noexcept {
     // At rest: the knobs at their levels.
     values_ = values;
-    for (usize i = 0; i < kSettingRows; ++i) {
-        from_.at(i) = static_cast<f32>(level(static_cast<SettingRow>(i)));
+    for (const SettingRow row : {SettingRow::Music, SettingRow::Effects}) {
+        from_.at(index(row)) = static_cast<f32>(std::as_const(*this).level(row));
     }
     slid_.fill(kStyle.settings.track.slide.duration);
+    quality_from_ = values.quality;
+    quality_time_ = 1e9f;
+}
+
+void SettingsScreen::step_quality(i32 step) noexcept {
+    const auto count = static_cast<i32>(kQualityChoices);
+    const i32  at    = static_cast<i32>(values_.quality);
+    quality_from_    = values_.quality;
+    quality_dir_     = step;
+    quality_time_    = 0.0f;
+    values_.quality  = static_cast<QualityChoice>((((at + step) % count) + count) % count);
 }
 
 u8& SettingsScreen::level(SettingRow row) noexcept {
+    G2T_ASSERT(is_slider(row));
     return row == SettingRow::Music ? values_.music : values_.effects;
 }
 
@@ -71,6 +92,9 @@ u8 SettingsScreen::level(SettingRow row) const noexcept {
 }
 
 f32 SettingsScreen::knob(SettingRow row) const noexcept {
+    if (!is_slider(row)) {
+        return 0.0f;
+    }
     if (drag_ && drag_->row == row && drag_->moved) {
         return drag_->level; // under the finger
     }
@@ -125,6 +149,11 @@ SettingsInput SettingsScreen::feed(const input::Event& event) noexcept {
         input.intent = FlowIntent::Back;
     } else if (result.pressed == kCredits) {
         input.intent = FlowIntent::Credits;
+    } else if (result.pressed == kQualityBack || result.pressed == kQualityNext ||
+               result.pressed == kQuality) {
+        step_quality(result.pressed == kQualityBack ? -1 : 1);
+        chosen_       = SettingRow::Quality;
+        input.changed = SettingRow::Quality;
     }
     return input;
 }
@@ -136,12 +165,12 @@ SettingsInput SettingsScreen::feed_slider(const input::Event& event) noexcept {
             return {};
         }
         for (usize i = 0; i < kSettingRows; ++i) {
-            if (!layout_.touches.at(i).contains(points)) {
+            const auto row = static_cast<SettingRow>(i);
+            if (!is_slider(row) || !layout_.touches.at(i).contains(points)) {
                 continue;
             }
-            const auto row = static_cast<SettingRow>(i);
-            const f32  at  = along(row, points);
-            drag_          = Drag{
+            const f32 at = along(row, points);
+            drag_        = Drag{
                 .row     = row,
                 .kind    = event.kind,
                 .pointer = event.pointer,
@@ -189,8 +218,12 @@ SettingsInput SettingsScreen::feed_key(const input::Event& event) noexcept {
     }
     case input::Key::Left:
     case input::Key::Right: {
-        keyed_          = true;
-        const i32 step  = event.key == input::Key::Left ? -1 : 1;
+        keyed_         = true;
+        const i32 step = event.key == input::Key::Left ? -1 : 1;
+        if (chosen_ == SettingRow::Quality) {
+            step_quality(step);
+            return taken(chosen_);
+        }
         const i32 value = std::clamp(i32{level(chosen_)} + step, 0, i32{kTopLevel});
         if (!set_level(chosen_, static_cast<u8>(value), knob(chosen_))) {
             return taken(); // at an end
@@ -210,6 +243,7 @@ void SettingsScreen::update(GameScreen screen, GameScreen previous, f32 dt) noex
     for (f32& slid : slid_) {
         slid = std::min(slid + dt, kStyle.settings.track.slide.duration);
     }
+    quality_time_ = std::min(quality_time_ + dt, 1e9f);
 }
 
 SettingsLayout SettingsScreen::layout_on(const ui::Screen& screen) const noexcept {
@@ -271,6 +305,10 @@ SettingsLayout SettingsScreen::layout_on(const ui::Screen& screen) const noexcep
             track.max.x - inset - (knob * 0.5f),
         };
     }
+    // The selector's arrows: a square of the track's height at each end.
+    const Rect& selector = layout.tracks.at(index(SettingRow::Quality));
+    layout.previous      = {.min = selector.min, .max = {selector.min.x + th, selector.max.y}};
+    layout.next          = {.min = {selector.max.x - th, selector.min.y}, .max = selector.max};
 
     // « Crédits » and « Retour » in a row under the panel.
     const f32           size = square_size(false, scale);
@@ -298,6 +336,10 @@ void SettingsScreen::build(const ui::Screen& screen) noexcept {
         draw(presence(t, tuning_.enter, 1e9f, {.slide = slide}), true);
         buttons_.add(kBack, screen.normalized(layout_.back_touch));
         buttons_.add(kCredits, screen.normalized(layout_.credits_touch));
+        // The arrows first: a touch elsewhere on the row goes forward.
+        buttons_.add(kQualityBack, screen.normalized(layout_.previous));
+        buttons_.add(kQualityNext, screen.normalized(layout_.next));
+        buttons_.add(kQuality, screen.normalized(layout_.rows.at(index(SettingRow::Quality))));
         return;
     case GameScreen::Title:
     case GameScreen::Credits:
@@ -331,8 +373,19 @@ void SettingsScreen::draw(const Presence& look, bool touchable) noexcept {
         static_cast<void>(batch_.text(font_, kLabels.at(i),
                                       {area.min.x + pad, area.center().y + (cap * size * 0.5f)},
                                       style));
+        const Rect track = moved(layout_.tracks.at(i), look.dy);
+        if (!is_slider(row)) {
+            i32 held = 0;
+            if (touchable && buttons_.held(kQualityBack)) {
+                held = -1;
+            } else if (touchable && (buttons_.held(kQualityNext) || buttons_.held(kQuality))) {
+                held = 1;
+            }
+            draw_selector(track, held, look.alpha);
+            continue;
+        }
         const bool held = touchable && drag_ && drag_->row == row;
-        draw_slider(moved(layout_.tracks.at(i), look.dy), knob(row), held, look.alpha);
+        draw_slider(track, knob(row), held, look.alpha);
     }
 
     for (usize i = 0; i < kButtons.size(); ++i) {
@@ -382,6 +435,53 @@ void SettingsScreen::draw_slider(const Rect& track, f32 knob, bool held, f32 alp
             });
     }
     draw_knob({kx, cy}, d * (held ? slider.held.grow : 1.0f), alpha);
+}
+
+void SettingsScreen::draw_selector(const Rect& track, i32 held, f32 alpha) noexcept {
+    const MenuStyle::Track&    look     = kStyle.settings.track;
+    const MenuStyle::Selector& selector = kStyle.settings.selector;
+    const f32                  scale    = layout_.scale;
+    const f32                  th       = track.size().y;
+    const f32                  inset    = look.inset * scale;
+    const f32                  d        = th - (2.0f * inset);
+    const f32                  cy       = track.center().y;
+    batch_.box(track, ui::faded(button(menu_face(look.off), th * 0.5f, false, scale), alpha));
+
+    // A white knob at each end, a dark arrow on it (the « play » icon,
+    // turned half a turn for « back »); held, it sinks.
+    const ui::Rgba ink = ui::rgba(selector.arrow.color, selector.arrow.opacity);
+    for (const i32 side : {-1, 1}) {
+        const f32 kx =
+            side < 0 ? track.min.x + inset + (d * 0.5f) : track.max.x - inset - (d * 0.5f);
+        const f32  sink = button_sink(held == side, kStyle.button.held.sink, scale);
+        const Vec2 at{kx, cy + sink};
+        draw_knob(at, d, alpha);
+        const f32 icon = d * selector.arrow.size;
+        batch_.rotated(side < 0 ? kPi : 0.0f, at, [&] {
+            batch_.icon(ui::Icon::Play, at, {icon, icon},
+                        ui::faded(ui::IconStyle{.top = ink, .bottom = ink}, alpha));
+        });
+    }
+
+    // The value between the knobs; on a change the old one slides out, the new one in.
+    const f32  room  = track.size().x - (2.0f * (inset + d)) - (2.0f * inset);
+    const f32  shift = selector.shift * scale;
+    const f32  u     = saturate(quality_time_ / look.slide.duration);
+    const f32  k     = anim::ease(look.slide.ease, u);
+    const auto dir   = static_cast<f32>(quality_dir_);
+    const auto value = [&](QualityChoice choice, f32 dx, f32 seen) {
+        if (seen <= 0.0f) {
+            return;
+        }
+        const std::string_view text = selector.values.at(static_cast<usize>(choice));
+        const f32              size = fitted_size(font_, text, selector.size * scale, room);
+        centred_text(batch_, font_, text, {track.center().x + dx, cy},
+                     ui::faded(text_style(size), alpha * seen));
+    };
+    value(values_.quality, (1.0f - k) * shift * dir, k);
+    if (u < 1.0f) {
+        value(quality_from_, -k * shift * dir, 1.0f - k);
+    }
 }
 
 void SettingsScreen::draw_knob(Vec2 center, f32 size, f32 alpha) noexcept {

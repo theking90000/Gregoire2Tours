@@ -23,8 +23,8 @@ bool GameFlow::route(const input::Event& event, Seconds time, Interface* interfa
             // A button of the interface: always heard, even when the
             // screens do nothing with it.
             // (A slider's level is heard by itself: the music, the effects'
-            // trial; no click over it.)
-            if (touch.intent || touch.command) {
+            // trial; no click over it. The quality's selector clicks.)
+            if (touch.intent || touch.command || touch.changed == view::SettingRow::Quality) {
                 ++presses_;
             }
             if (touch.intent) {

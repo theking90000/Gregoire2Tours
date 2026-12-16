@@ -74,4 +74,53 @@ std::optional<Quality> QualityWatch::add(f64 interval_ms, bool counted) noexcept
     return quality_;
 }
 
+std::optional<Quality> chosen_quality(QualityChoice choice) noexcept {
+    switch (choice) {
+    case QualityChoice::Auto: return std::nullopt;
+    case QualityChoice::High: return Quality::High;
+    case QualityChoice::Medium: return Quality::Medium;
+    case QualityChoice::Low: return Quality::Low;
+    }
+    return std::nullopt;
+}
+
+QualityPolicy::QualityPolicy(Quality device, std::optional<Quality> option, QualityChoice choice,
+                             QualityWatchSettings watch) noexcept
+    // From another choice than `choice`, so that choose() sets everything.
+    : device_{device}, option_{option},
+      choice_{choice == QualityChoice::Auto ? QualityChoice::High : QualityChoice::Auto},
+      settings_{watch} {
+    static_cast<void>(choose(choice));
+}
+
+std::optional<Quality> QualityPolicy::choose(QualityChoice choice) noexcept {
+    if (choice == choice_) {
+        return std::nullopt;
+    }
+    choice_                = choice;
+    const Quality previous = quality_;
+    if (option_) {
+        quality_ = *option_; // the launch option decides, the choice is only kept
+        watch_.reset();
+    } else if (const std::optional<Quality> chosen = chosen_quality(choice)) {
+        quality_ = *chosen;
+        watch_.reset();
+    } else {
+        quality_ = device_;
+        watch_.emplace(device_, settings_);
+    }
+    return quality_ != previous ? std::optional{quality_} : std::nullopt;
+}
+
+std::optional<Quality> QualityPolicy::add(f64 interval_ms, bool counted) noexcept {
+    if (!watch_) {
+        return std::nullopt;
+    }
+    const std::optional<Quality> lower = watch_->add(interval_ms, counted);
+    if (lower) {
+        quality_ = *lower;
+    }
+    return lower;
+}
+
 } // namespace g2t::view

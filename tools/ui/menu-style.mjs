@@ -143,7 +143,8 @@ export const MENU_STYLE = {
 
   // The settings (C17 T6, T7; C32), opened by the title's round button: a
   // panel of rows, a label in a column on the left, its control on the
-  // right; « Musique » and « Effets » are sliders of six notches (C32 T3).
+  // right; « Musique » and « Effets » are sliders of six notches (C32 T3),
+  // « Graphismes » a selector (C32 T4).
   settings: {
     row: { height: 56, wideHeight: 44, size: 26 }, // landscape: tighter rows (three of them)
     wideTitle: 0.8, // the title's size in landscape (× title.size)
@@ -165,6 +166,15 @@ export const MENU_STYLE = {
       // A dot at each notch, along the track's middle: light on the green, pale on the night blue.
       notch: { size: 6, on: { color: "#FFFFFF", opacity: 0.6 }, off: { color: "#C9D3F0", opacity: 0.45 } },
       held: { grow: 1.15 }, // the knob under a finger grows (it does not sink: it follows the finger)
+    },
+    // The quality's selector « ‹ Auto › » (C32 decision 5, choice 13): the
+    // track holding the value, a white knob at each end with a dark arrow
+    // (the « play » icon, turned for « back »).
+    selector: {
+      values: ["Auto", "Haut", "Moyen", "Bas"],
+      size: 22, // the value's letters (shrinks to fit between the arrows)
+      arrow: { size: 0.5, color: "#1B1A45", opacity: 0.85 }, // × the knob's size; the square buttons' icon colour
+      shift: 16, // on a change, the value leaves and the next one comes from this far (the track's slide)
     },
   },
 
@@ -191,23 +201,5 @@ export const MENU_STYLE = {
     leave: { duration: 0.18, ease: "cubic-in" },
     slide: 40, // a panel or a row comes from this far
     hud: { duration: 0.25, ease: "back-out" }, // the HUD drops from above at the take-off
-  },
-};
-
-/**
- * The quality's selector of the settings (C32 T1 mock-up, drawSelector in
- * tools/gallery/menus.js): « Graphismes » « ‹ Auto › » (Auto, Haut, Moyen,
- * Bas), the sliders' track (MENU_STYLE.settings.track) holding the value,
- * a white knob at each end with a dark arrow. Apart from MENU_STYLE until
- * the game draws it: kMenuStyle has no copy, and style-cpp.test.mjs
- * compares MENU_STYLE with it member for member. C32 T4 moves it into
- * MENU_STYLE.settings and menu_style.hpp in the same commit.
- */
-export const SETTINGS_C32 = {
-  selector: {
-    values: ["Auto", "Haut", "Moyen", "Bas"],
-    size: 22, // the value's letters (shrinks to fit between the arrows)
-    arrow: { size: 0.5, color: "#1B1A45", opacity: 0.85 }, // × the knob's size; the square buttons' icon colour
-    shift: 16, // on a change, the value leaves and the next one comes from this far (the track's slide)
   },
 };

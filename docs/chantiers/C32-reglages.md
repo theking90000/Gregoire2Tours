@@ -112,6 +112,22 @@ Validées par l'utilisateur le 2026-12-16, telles que recommandées.
     écran (`drawCredits` dans la maquette) ; l'écran Réglages ne garde que les trois
     lignes et « Retour ». La maquette est mise à jour au début de T3.
 
+### Choix faits pendant T3 et T4 (à confirmer par l'utilisateur)
+
+16. **Bouton « Crédits »** : violet, icône « liste » (celle de « Nouveautés », pas de
+    nouvelle icône), à gauche de « Retour », en rangée sous le panneau sur tous les
+    écrans.
+17. **Pas de clic sur les curseurs** : le niveau s'entend de lui-même (la musique, le
+    son d'essai des effets) ; le sélecteur de qualité, « Crédits » et « Retour »
+    cliquent comme les autres boutons.
+18. **Son d'essai** : la pièce (`sfx.coin`), à sa hauteur de base.
+19. **Clavier** : haut/bas choisit la ligne (la première touche montre seulement la ligne
+    choisie, Musique), son libellé passe au jaune des intertitres ; gauche/droite change
+    d'un cran (curseurs : bornés à 0 et 5 ; qualité : en boucle). Espace, Entrée et
+    Échap restent « Retour ». Le repère disparaît à chaque visite depuis le titre.
+20. **Revenir à Auto** après un choix manuel repart du choix de l'appareil au démarrage
+    (une baisse passée est oubliée).
+
 ## Interfaces
 
 ### Maquette (T1, galerie)
@@ -170,7 +186,7 @@ Validées par l'utilisateur le 2026-12-16, telles que recommandées.
 - Charte : `MENU_STYLE.settings` = `row` (`wideHeight` 44), `wideTitle`, `labelGap`,
   `track` (l'ancien `toggle` sans sa largeur : hauteur, marge, bleu nuit, bouton,
   glissade), `slider` (`steps`, `notch`, `held.grow`) ; `kMenuStyle` pareil.
-  `SETTINGS_C32` ne garde que `selector` (T4).
+  `SETTINGS_C32` ne garde que `selector` (retiré en T4 : tout est dans `MENU_STYLE`).
 - `view::Flow` : écran `GameScreen::Credits`, intention `FlowIntent::Credits` (depuis
   Settings ; Retour, Échap, Espace, Entrée → Settings).
 - `view::CreditsScreen` (`credits_screen.hpp`) : la liste des crédits de C17, son
@@ -195,6 +211,29 @@ Validées par l'utilisateur le 2026-12-16, telles que recommandées.
   `take_trial()` ; `InterfaceInput::changed`. Un curseur ne fait pas de clic de menu
   (le niveau s'entend de lui-même) ; « Crédits » et « Retour » cliquent.
 
+### Qualité (T4)
+
+- Charte : `MENU_STYLE.settings.selector` (`values` Auto, Haut, Moyen, Bas ; `size`,
+  `arrow`, `shift`) et `kMenuStyle` ; `SETTINGS_C32` n'existe plus.
+- `view::QualityChoice` (`Auto`, `High`, `Medium`, `Low`, `kQualityChoices`,
+  `chosen_quality`) ; `view::QualityPolicy(appareil, option, choix)` : `choose(choix)`
+  (la qualité nouvelle quand elle change), `add(intervalle_ms, compté)` (la baisse,
+  seulement en Auto), `quality()`, `choice()`, `forced()` (l'option `--quality=` /
+  `?quality=` décide, le choix est seulement gardé), `watched()` (Auto non forcé).
+  Revenir à Auto repart du choix de l'appareil, avec une nouvelle surveillance.
+- `view::SettingsScreen` : ligne `SettingRow::Quality`, `SettingsValues::quality`,
+  `SettingsLayout::previous` / `next` (flèches) ; flèche de droite ou reste de la ligne :
+  en avant, flèche de gauche : en arrière, en boucle ; clavier gauche/droite sur la
+  ligne. Un changement de qualité fait le clic des menus.
+- App (`main.cpp`) : `Options::quality` (l'option, facultative) et `device_quality`
+  (lu dans `main()`) ; `App::quality_` (`QualityPolicy`), réglé par la sauvegarde avant
+  l'ouverture de la fenêtre (`App::quality()` donne son rapport de pixels) ; chaque
+  image, `keep_settings()` sauve le choix et, s'il change la qualité, `apply_quality()`
+  (rapport de pixels, carte d'ombre refaite, particules), aussi pour une baisse.
+- Vérifié : 12 changements de qualité d'affilée (carte 2048 → 1024 → tache, et retour)
+  en `native-debug` par une capture qui se ferme seule (instrumentation temporaire,
+  retirée) : aucune erreur sokol.
+
 ## Tâches
 
 - [x] T1 — **Maquette** dans la galerie : nouvelle version de `drawSettings`
@@ -209,7 +248,7 @@ Validées par l'utilisateur le 2026-12-16, telles que recommandées.
   maquette, choix 15 b, toutes tailles d'écran) : curseurs dans `SettingsScreen` (toucher, glisser, flèches),
   gain des bus selon la table des niveaux, son d'essai. *(critère : tests de l'écran
   et du passage niveau → gain ; `just check web`)*
-- [ ] T4 — **Qualité** : sélecteur, application immédiate, Auto avec baisse et choix
+- [x] T4 — **Qualité** : sélecteur, application immédiate, Auto avec baisse et choix
   manuel sans baisse, priorité de `?quality=`. *(critère : tests du choix et de la
   baisse selon le réglage ; `just check web`)*
 - ⏸ Pause : l'utilisateur essaie sur ordinateur et sur téléphone (`just dev`,
@@ -256,3 +295,16 @@ Validées par l'utilisateur le 2026-12-16, telles que recommandées.
   avec l'option (b) étendue à toutes les tailles d'écran (les crédits
   dans leur propre écran, ouvert par un bouton « Crédits »). Suite : T2 à T4 (code du
   jeu), par un nouveau sous-agent, à la demande de l'utilisateur.
+- 2026-12-16 — T2, T3, T4 faites (sous-agent). T2 : réglages sauvegardés (`music_level`,
+  `effects_level`, `quality`), migration des interrupteurs de C17. T3 : maquette mise à
+  jour d'abord (bouton « Crédits », écran des crédits depuis les réglages), puis
+  curseurs à 6 crans, gain des bus (table 0 · 0,10 · 0,20 · 0,35 · 0,60 · 1), son
+  d'essai, écran des crédits à part (`GameScreen::Credits`, `view::CreditsScreen`).
+  T4 : sélecteur, `view::QualityPolicy`, application immédiate, priorité de
+  `--quality=`. Choix 16 à 20 à confirmer. Reste : pause d'essai par l'utilisateur
+  (ordinateur et téléphone), puis T5. Pièges : la charte JS est comparée membre à
+  membre à `kMenuStyle` (verser JS et C++ ensemble) ; un toucher sur le libellé d'un
+  curseur ne doit rien faire (zone de la piste seulement) ; `resize_shadows` au titre
+  marche (vérifié par une capture instrumentée), mais l'essai de l'utilisateur sur
+  téléphone reste à faire ; le premier lancement après C32 réécrit une fois les
+  réglages (les niveaux remplacent les interrupteurs).

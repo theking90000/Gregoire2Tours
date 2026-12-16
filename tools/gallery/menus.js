@@ -7,7 +7,7 @@
 // the big square buttons, the top bar. `makeKit` holds the bricks that C13
 // T2 takes out of hud.cpp; each draw function is a screen class to be.
 import { ease } from "../ui/ease.mjs";
-import { MENU_STYLE, SETTINGS_C32 } from "../ui/menu-style.mjs";
+import { MENU_STYLE } from "../ui/menu-style.mjs";
 import { UI_STYLE } from "../ui/style.mjs";
 import { rgba } from "./ui-batch.js";
 
@@ -640,7 +640,7 @@ function drawKnob(kit, cx, cy, d, a) {
 }
 
 /**
- * The quality's selector (SETTINGS_C32.selector) in the switch's track,
+ * The quality's selector (M.settings.selector) in the switch's track,
  * its top-left at (x, y), `tw` wide: a white knob at each end with a dark
  * arrow, the value between them. `quality`: { value (an index of
  * selector.values), previous, change (0 → 1 since the last change), dir
@@ -649,7 +649,7 @@ function drawKnob(kit, cx, cy, d, a) {
  * the arrows' rectangles.
  */
 function drawSelector(kit, x, y, tw, quality, held, a) {
-  const W = M.settings.track, C = SETTINGS_C32.selector, s = kit.scale;
+  const W = M.settings.track, C = M.settings.selector, s = kit.scale;
   const th = W.height * s, inset = W.inset * s, d = th - 2 * inset, cy = y + th / 2;
   kit.litBox(x, y, tw, th, th / 2, W.off, false, a);
   const arrows = {};

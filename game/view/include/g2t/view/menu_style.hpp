@@ -259,12 +259,24 @@ struct MenuStyle {
         Notch notch{};
         Grow  held{};
     };
+    struct Arrow {
+        f32 size    = 0.0f; // × the knob's
+        u32 color   = 0;
+        f32 opacity = 1.0f;
+    };
+    struct Selector {
+        std::array<std::string_view, 4> values{}; // view::QualityChoice's order
+        f32                             size = 0.0f;
+        Arrow                           arrow{};
+        f32                             shift = 0.0f;
+    };
     struct Settings {
-        Row    row{};
-        f32    wide_title = 1.0f;
-        f32    label_gap  = 0.0f;
-        Track  track{};
-        Slider slider{};
+        Row      row{};
+        f32      wide_title = 1.0f;
+        f32      label_gap  = 0.0f;
+        Track    track{};
+        Slider   slider{};
+        Selector selector{};
     };
     struct Transition {
         Timing enter{};
@@ -402,6 +414,12 @@ inline constexpr MenuStyle kMenuStyle{
             .steps = 6,
             .notch = {.size = 6.0f, .on = {.color = 0xFFFFFF, .opacity = 0.6f}, .off = {.color = 0xC9D3F0, .opacity = 0.45f}},
             .held = {.grow = 1.15f},
+        },
+        .selector = {
+            .values = {"Auto", "Haut", "Moyen", "Bas"},
+            .size = 22.0f,
+            .arrow = {.size = 0.5f, .color = 0x1B1A45, .opacity = 0.85f},
+            .shift = 16.0f,
         },
     },
     .transition = {

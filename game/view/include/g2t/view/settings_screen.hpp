@@ -9,6 +9,7 @@
 #include <g2t/ui/layout.hpp>
 #include <g2t/view/flow.hpp>
 #include <g2t/view/menu_style.hpp>
+#include <g2t/view/quality.hpp>
 #include <g2t/view/ui_bricks.hpp>
 
 #include <array>
@@ -20,17 +21,19 @@ namespace g2t::view {
 enum class SettingRow : u8 {
     Music,   // a slider
     Effects, // a slider
+    Quality, // the selector « ‹ Auto › »
 };
-inline constexpr usize kSettingRows = 2;
+inline constexpr usize kSettingRows = 3;
 
 // A volume's levels: 0 (off) to kTopLevel (the game's own volume).
 inline constexpr u8 kTopLevel = static_cast<u8>(kMenuStyle.settings.slider.steps - 1);
 
 // What the settings hold (C32): the volumes of the music and of the
-// effects, 0 to kTopLevel.
+// effects, 0 to kTopLevel; the graphics' quality.
 struct SettingsValues {
-    u8 music   = kTopLevel;
-    u8 effects = kTopLevel;
+    u8            music   = kTopLevel;
+    u8            effects = kTopLevel;
+    QualityChoice quality = QualityChoice::Auto;
 
     friend constexpr bool operator==(const SettingsValues&,
                                      const SettingsValues&) noexcept = default;
@@ -75,6 +78,8 @@ struct SettingsLayout {
     std::array<Rect, kSettingRows> touches{}; // a slider: its track and around it, never the label
     // A slider's knob centre at its first and last notches (x).
     std::array<Vec2, kSettingRows> notches{};
+    Rect                           previous{}; // the selector's arrows
+    Rect                           next{};
     Rect                           credits{}; // « Crédits »
     Rect                           credits_touch{};
     Rect                           back{}; // « Retour »
@@ -97,7 +102,11 @@ struct SettingsInput {
 // « Effets » are sliders of six notches (0 off to 5; a touch on the track
 // picks the nearest notch, a drag holds the knob under the finger and
 // changes the level as it passes the notches, let go it slides to its
-// notch). Under the panel, « Crédits » (their own screen, CreditsScreen)
+// notch); « Graphismes » is the selector « ‹ Auto › » (Auto, Haut, Moyen,
+// Bas: a touch on the right arrow or anywhere else on the row goes
+// forward, on the left arrow back, round; the value slides to its place,
+// view::QualityPolicy applies it). Under the panel, « Crédits » (their own
+// screen, CreditsScreen)
 // and « Retour » (or Escape, Space, Enter). The keyboard: up and down pick
 // a row (shown in yellow once a key is used), left and right change it.
 // Upright, a centred column; on a wide screen a column on the left, the
@@ -158,7 +167,10 @@ private:
     SettingsInput feed_key(const input::Event& event) noexcept;
     void          draw(const Presence& look, bool touchable) noexcept;
     void          draw_slider(const Rect& track, f32 knob, bool held, f32 alpha) noexcept;
+    void          draw_selector(const Rect& track, i32 held, f32 alpha) noexcept;
     void          draw_knob(Vec2 center, f32 size, f32 alpha) noexcept;
+    // The quality one step forward (1) or back (-1), round; its value slides.
+    void step_quality(i32 step) noexcept;
 
     ui::Font       font_;
     SettingsTuning tuning_;
@@ -168,9 +180,12 @@ private:
     std::array<f32, kSettingRows> from_{}; // each knob's place when its level changed
     std::array<f32, kSettingRows> slid_{}; // s since then
     std::optional<Drag>           drag_;
-    SettingRow                    chosen_ = SettingRow::Music;
-    bool                          keyed_  = false; // a key was used on this visit
-    Vec2                          size_{};         // the screen's, in points, for the touches
+    SettingRow                    chosen_       = SettingRow::Music;
+    bool                          keyed_        = false; // a key was used on this visit
+    QualityChoice                 quality_from_ = QualityChoice::Auto; // the value leaving
+    i32                           quality_dir_  = 1;
+    f32                           quality_time_ = 1e9f; // s since it changed
+    Vec2                          size_{};              // the screen's, in points, for the touches
 
     SettingsLayout layout_;
     ui::Batch      batch_;

@@ -71,4 +71,49 @@ private:
     u32                  slow_      = 0;
 };
 
+// The player's choice in the settings (C32): Auto (the start-up choice for
+// the device and its drops, as above) or one profile, kept (no drop).
+enum class QualityChoice : u8 { Auto, High, Medium, Low };
+inline constexpr usize kQualityChoices = 4;
+
+// The profile a choice asks for; none for Auto.
+[[nodiscard]] std::optional<Quality> chosen_quality(QualityChoice choice) noexcept;
+
+// Who decides the quality (C32 decisions 1, 2, 4): the launch option
+// (`--quality=`, `?quality=`) over everything, without changing the saved
+// choice; else the player's choice, kept as is; else Auto: the device's
+// start-up choice, lowered by a QualityWatch when frames stay slow.
+// Choosing Auto again starts from the device's choice, with a new watch.
+// No allocation.
+//
+//     view::QualityPolicy quality{device, option, saved};
+//     if (const auto changed = quality.choose(settings.quality)) { apply(*changed); }
+//     if (const auto lower = quality.add(interval_ms, counted)) { apply(*lower); }
+class QualityPolicy {
+public:
+    QualityPolicy(Quality device, std::optional<Quality> option,
+                  QualityChoice        choice = QualityChoice::Auto,
+                  QualityWatchSettings watch  = {}) noexcept;
+
+    // The player's choice: the new quality when it changes.
+    [[nodiscard]] std::optional<Quality> choose(QualityChoice choice) noexcept;
+    // A frame of play (QualityWatch::add): the lower quality when Auto drops.
+    [[nodiscard]] std::optional<Quality> add(f64 interval_ms, bool counted) noexcept;
+
+    [[nodiscard]] Quality       quality() const noexcept { return quality_; }
+    [[nodiscard]] QualityChoice choice() const noexcept { return choice_; }
+    // The launch option decides.
+    [[nodiscard]] bool forced() const noexcept { return option_.has_value(); }
+    // Auto and not forced: drops may come.
+    [[nodiscard]] bool watched() const noexcept { return watch_.has_value(); }
+
+private:
+    Quality                     device_;
+    std::optional<Quality>      option_;
+    QualityChoice               choice_ = QualityChoice::Auto;
+    QualityWatchSettings        settings_;
+    std::optional<QualityWatch> watch_;
+    Quality                     quality_ = Quality::High;
+};
+
 } // namespace g2t::view
