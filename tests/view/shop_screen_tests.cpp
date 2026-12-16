@@ -1,0 +1,311 @@
+#include <g2t/platform/display.hpp>
+#include <g2t/view/shop_screen.hpp>
+
+#include <doctest/doctest.h>
+#include <support/allocations.hpp>
+#include <support/ui_data.hpp>
+
+#include <array>
+#include <memory>
+
+using namespace g2t;
+using input::EventType;
+using input::Key;
+using view::GameScreen;
+
+namespace {
+
+// A phone of `points` at three pixels a point, its safe area the margins
+// in points (as title_screen_tests.cpp).
+[[nodiscard]] ui::Screen phone(Vec2 points, platform::SafeArea margins) {
+    constexpr f32            kPixels     = 3.0f;
+    const Vec2               framebuffer = points * kPixels;
+    const platform::SafeArea pixels{
+        .top    = margins.top * kPixels,
+        .right  = margins.right * kPixels,
+        .bottom = margins.bottom * kPixels,
+        .left   = margins.left * kPixels,
+    };
+    return ui::Screen::of(framebuffer, kPixels, platform::normalized_safe_rect(pixels, framebuffer),
+                          view::kUiStyle.scale);
+}
+
+const ui::Screen portrait = phone({393.0f, 852.0f}, {.top = 59.0f, .bottom = 34.0f});
+const ui::Screen landscape =
+    phone({852.0f, 393.0f}, {.right = 59.0f, .bottom = 21.0f, .left = 59.0f});
+const ui::Screen small_phone = phone({320.0f, 568.0f}, {.top = 20.0f});
+const ui::Screen desktop     = phone({1280.0f, 720.0f}, {});
+
+[[nodiscard]] bool inside(const Rect& inner, const Rect& outer) {
+    return inner.min.x >= outer.min.x - 1e-3f && inner.min.y >= outer.min.y - 1e-3f &&
+           inner.max.x <= outer.max.x + 1e-3f && inner.max.y <= outer.max.y + 1e-3f;
+}
+
+// The game's liveries, as the app shows them: Aerolis free, the others for sale.
+const std::array cards{
+    view::ShopCard{
+        .name      = "Aerolis",
+        .tier_name = "Standard",
+        .tier      = view::ShopTier::Free,
+        .price     = 0,
+        .colors    = {0x2E6FD8, 0xF2B632, 0xF4F6FA},
+        .owned     = true,
+    },
+    view::ShopCard{
+        .name      = "Pivoine",
+        .tier_name = "Commune",
+        .tier      = view::ShopTier::Common,
+        .price     = 1500,
+        .colors    = {0xE04A7A, 0xFFFFFF, 0xF4F6FA},
+        .owned     = true,
+    },
+    view::ShopCard{
+        .name      = "Lagon",
+        .tier_name = "Commune",
+        .tier      = view::ShopTier::Common,
+        .price     = 1500,
+        .colors    = {0x1FB5B0, 0xFFD23F, 0xF4F6FA},
+        .owned     = false,
+    },
+    view::ShopCard{
+        .name      = "Crépuscule",
+        .tier_name = "Fine",
+        .tier      = view::ShopTier::Fine,
+        .price     = 6000,
+        .colors    = {0x6A3BD6, 0xFF8A1F, 0x1B1A45},
+        .owned     = false,
+    },
+    view::ShopCard{
+        .name      = "Comète",
+        .tier_name = "Rare",
+        .tier      = view::ShopTier::Rare,
+        .price     = 20000,
+        .colors    = {0x101828, 0xFFE45C, 0x101828},
+        .owned     = false,
+    },
+};
+
+[[nodiscard]] view::ShopFrame frame(u64 balance, usize worn = 0, bool loading = false) {
+    return {.balance = balance, .cards = cards, .worn = worn, .loading = loading};
+}
+
+// The shop on `screen`, opened `time` seconds ago.
+[[nodiscard]] std::unique_ptr<view::ShopScreen>
+opened(const ui::Screen& screen, const view::ShopFrame& shown, f32 time = 0.5f) {
+    auto shop = std::make_unique<view::ShopScreen>(testing::game_font().font);
+    shop->update(GameScreen::Shop, GameScreen::Title, shown, 0.0f);
+    shop->update(GameScreen::Shop, GameScreen::Title, shown, time);
+    shop->build(screen);
+    return shop;
+}
+
+[[nodiscard]] input::Event touch(const ui::Screen& screen, EventType type, Vec2 points) {
+    return {
+        .type     = type,
+        .kind     = input::PointerKind::Touch,
+        .pointer  = 1,
+        .position = points * Vec2{1.0f / screen.size.x, 1.0f / screen.size.y},
+        .screen   = screen.size,
+    };
+}
+
+[[nodiscard]] input::Event press(Key key) {
+    return {.type = EventType::KeyDown, .key = key};
+}
+
+// A touch down and up at `points`: what the up did.
+view::ShopInput tap(view::ShopScreen& shop, const ui::Screen& screen, Vec2 points) {
+    static_cast<void>(shop.feed(touch(screen, EventType::PointerDown, points)));
+    return shop.feed(touch(screen, EventType::PointerUp, points));
+}
+
+// A few frames for the strip to glide, then laid out again.
+void settle(view::ShopScreen& shop, const ui::Screen& screen, const view::ShopFrame& shown) {
+    for (int i = 0; i < 60; ++i) {
+        shop.update(GameScreen::Shop, GameScreen::Title, shown, 1.0f / 60.0f);
+    }
+    shop.build(screen);
+}
+
+} // namespace
+
+TEST_CASE("shop: its parts in the safe area, the cards over the action, the plane's room upright") {
+    for (const ui::Screen& screen : {portrait, landscape, small_phone, desktop}) {
+        const auto              shop   = opened(screen, frame(2350));
+        const view::ShopLayout& layout = shop->layout();
+        CAPTURE(screen.size.x);
+        CHECK(inside(layout.balance, screen.safe));
+        CHECK(inside(layout.back_touch, screen.safe));
+        CHECK(inside(layout.action, screen.safe));
+        CHECK(inside(layout.strip, screen.safe));
+        CHECK(layout.back.max.x < layout.action.min.x); // « Retour », then the action
+        CHECK(layout.strip.max.y < layout.missing_y);
+        CHECK(layout.missing_y < layout.action.min.y);
+        CHECK(layout.back.size().x >= 44.0f); // the charter's smallest button
+        CHECK(layout.action.size().y >= 44.0f);
+        if (screen.size.x > screen.size.y) {
+            // A column on the left; the plane, its name and tier on the right.
+            CHECK_FALSE(layout.plane_at.has_value());
+            CHECK(layout.strip.max.x <= screen.size.x * 0.65f);
+            CHECK(layout.detail.x > screen.size.x * 0.6f);
+            CHECK(layout.title.y < layout.balance.max.y + layout.title_size);
+        } else {
+            // The title under the balance, the name over the strip, the
+            // plane between them.
+            CHECK(layout.title.y > layout.balance.max.y);
+            CHECK(layout.detail.y < layout.strip.min.y);
+            REQUIRE(layout.plane_at.has_value());
+            const f32 plane = *layout.plane_at * screen.size.y;
+            CHECK(plane > layout.below_title);
+            CHECK(plane < layout.detail.y);
+        }
+        CHECK_FALSE(shop->batch().quads().empty());
+        CHECK(shop->batch().dropped() == 0);
+    }
+}
+
+TEST_CASE("shop: each visit starts on the livery worn; nothing drawn off the shop") {
+    const auto shop = opened(portrait, frame(2350, 1));
+    CHECK(shop->looked() == 1);
+    CHECK(shop->scroll() == doctest::Approx(1.0f));
+    auto title = std::make_unique<view::ShopScreen>(testing::game_font().font);
+    title->update(GameScreen::Title, GameScreen::Shop, frame(2350), 0.1f);
+    title->build(portrait);
+    CHECK(title->batch().quads().empty());
+    CHECK_FALSE(
+        title->feed(touch(portrait, EventType::PointerDown, portrait.safe.center())).claimed);
+    CHECK_FALSE(title->feed(press(Key::Escape)).claimed);
+}
+
+TEST_CASE("shop: a touch on a card looks at it, and wears it if owned (decision 9)") {
+    const view::ShopFrame   shown  = frame(2350);
+    auto                    shop   = opened(portrait, shown);
+    const view::ShopLayout& layout = shop->layout();
+    const Vec2              next{layout.strip.center().x + layout.step, layout.strip.center().y};
+    // Pivoine, owned: looked at and worn.
+    const view::ShopInput owned = tap(*shop, portrait, next);
+    CHECK(owned.claimed);
+    CHECK(shop->looked() == 1);
+    CHECK(owned.wear == 1u);
+    CHECK_FALSE(owned.buy);
+    settle(*shop, portrait, shown);
+    CHECK(shop->scroll() == doctest::Approx(1.0f).epsilon(0.01));
+    // Lagon, not owned: looked at, not worn.
+    const view::ShopInput other = tap(*shop, portrait, next);
+    CHECK(shop->looked() == 2);
+    CHECK_FALSE(other.wear);
+    // The arrows look at the next and the one before.
+    CHECK(shop->feed(press(Key::Right)).claimed);
+    CHECK(shop->looked() == 3);
+    const view::ShopInput back = shop->feed(press(Key::Left));
+    CHECK(shop->looked() == 2);
+    CHECK_FALSE(back.wear);
+    CHECK(shop->feed(press(Key::Left)).wear == 1u);
+}
+
+TEST_CASE("shop: a drag slides the strip without looking; the wheel too") {
+    const view::ShopFrame shown = frame(2350);
+    auto                  shop  = opened(portrait, shown);
+    const Rect            strip = shop->layout().strip;
+    const f32             step  = shop->layout().step;
+    const Vec2            from  = strip.center();
+    CHECK(shop->feed(touch(portrait, EventType::PointerDown, from)).claimed);
+    CHECK(shop->feed(touch(portrait, EventType::PointerMove, from - Vec2{step * 0.6f, 0.0f}))
+              .claimed);
+    CHECK(shop->feed(touch(portrait, EventType::PointerMove, from - Vec2{step * 2.2f, 0.0f}))
+              .claimed);
+    CHECK(shop->scroll() == doctest::Approx(2.2f));
+    const view::ShopInput up =
+        shop->feed(touch(portrait, EventType::PointerUp, from - Vec2{step * 2.2f, 0.0f}));
+    CHECK(up.claimed);
+    CHECK_FALSE(up.wear);
+    CHECK(shop->looked() == 0); // still the one looked at
+    settle(*shop, portrait, shown);
+    CHECK(shop->scroll() == doctest::Approx(2.0f).epsilon(0.01)); // on a card
+    // Never past the ends.
+    const input::Event wheel{
+        .type     = EventType::Scroll,
+        .position = {0.5f, 0.5f},
+        .scroll   = {0.0f, -9.0f},
+    };
+    CHECK(shop->feed(wheel).claimed);
+    settle(*shop, portrait, shown);
+    CHECK(shop->scroll() == doctest::Approx(4.0f).epsilon(0.01));
+    CHECK(shop->looked() == 0);
+}
+
+TEST_CASE("shop: buying asks first, then the purchase goes to the app; Escape cancels or leaves") {
+    const view::ShopFrame shown = frame(2350);
+    auto                  shop  = opened(portrait, shown);
+    static_cast<void>(shop->feed(press(Key::Right)));
+    static_cast<void>(shop->feed(press(Key::Right))); // Lagon, 1500: affordable
+    REQUIRE(shop->looked() == 2);
+    shop->build(portrait);
+    // The green price asks.
+    const view::ShopInput asked = tap(*shop, portrait, shop->layout().action.center());
+    CHECK(asked.claimed);
+    CHECK_FALSE(asked.buy);
+    CHECK(shop->confirming());
+    shop->update(GameScreen::Shop, GameScreen::Title, shown, 0.5f);
+    shop->build(portrait);
+    // Under the veil, « Retour » no longer answers; « Annuler » closes.
+    const view::ShopInput veiled = tap(*shop, portrait, shop->layout().back.center());
+    CHECK(veiled.claimed);
+    CHECK_FALSE(veiled.intent);
+    CHECK(shop->confirming());
+    CHECK_FALSE(tap(*shop, portrait, shop->layout().confirm_no.center()).buy);
+    CHECK_FALSE(shop->confirming());
+    // Enter asks, Escape cancels, Enter again then the price buys.
+    shop->build(portrait);
+    CHECK(shop->feed(press(Key::Enter)).claimed);
+    CHECK(shop->confirming());
+    CHECK_FALSE(shop->feed(press(Key::Escape)).intent);
+    CHECK_FALSE(shop->confirming());
+    CHECK_FALSE(shop->feed(press(Key::Enter)).buy);
+    shop->build(portrait);
+    const view::ShopInput bought = tap(*shop, portrait, shop->layout().confirm_yes.center());
+    CHECK(bought.buy == 2u);
+    CHECK_FALSE(shop->confirming());
+    // By the keys.
+    static_cast<void>(shop->feed(press(Key::Enter)));
+    CHECK(shop->feed(press(Key::Enter)).buy == 2u);
+    // Escape, without the question, leaves.
+    CHECK(shop->feed(press(Key::Escape)).intent == view::FlowIntent::Back);
+    shop->build(portrait);
+    CHECK(tap(*shop, portrait, shop->layout().back.center()).intent == view::FlowIntent::Back);
+}
+
+TEST_CASE("shop: short of coins, nothing to buy; owned, nothing to buy either") {
+    const view::ShopFrame poor = frame(1000);
+    auto                  shop = opened(portrait, poor);
+    static_cast<void>(shop->feed(press(Key::Right)));
+    static_cast<void>(shop->feed(press(Key::Right))); // Lagon, 1500: 500 missing
+    shop->build(portrait);
+    const usize quads = shop->batch().quads().size();
+    CHECK_FALSE(tap(*shop, portrait, shop->layout().action.center()).buy);
+    CHECK(shop->feed(press(Key::Enter)).claimed);
+    CHECK_FALSE(shop->confirming());
+    CHECK(quads > 0);
+    // Owned: « Équipée » in its place.
+    static_cast<void>(shop->feed(press(Key::Left)));
+    shop->build(portrait);
+    CHECK_FALSE(tap(*shop, portrait, shop->layout().action.center()).buy);
+    CHECK_FALSE(shop->confirming());
+}
+
+TEST_CASE("shop: « Chargement… » while the livery arrives; a frame never allocates") {
+    auto        shop    = opened(landscape, frame(2350));
+    const usize without = shop->batch().quads().size();
+    shop->update(GameScreen::Shop, GameScreen::Title, frame(2350, 0, true), 0.1f);
+    shop->build(landscape);
+    CHECK(shop->batch().quads().size() > without);
+
+    const usize before = testing::allocation_count();
+    for (int i = 0; i < 20; ++i) {
+        shop->update(GameScreen::Shop, GameScreen::Title,
+                     frame(2350 + static_cast<u64>(i), 0, i % 2 == 0), 0.03f);
+        static_cast<void>(shop->feed(press(i % 3 == 0 ? Key::Right : Key::Left)));
+        shop->build(i % 2 == 0 ? landscape : portrait);
+    }
+    CHECK(testing::allocation_count() == before);
+}

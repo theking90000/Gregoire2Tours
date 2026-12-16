@@ -81,6 +81,9 @@ TEST_CASE("title screen: the logo under the top bar's place, the text above the 
         CHECK(inside(layout.ribbon, screen.safe));
         CHECK(inside(layout.tap, screen.safe));
         CHECK(inside(layout.news_touch, screen.safe));
+        CHECK(inside(layout.hangar_touch, screen.safe));
+        CHECK(layout.hangar.max.x < layout.news.min.x); // « Hangar » left of « Nouveautés »
+        CHECK(layout.hangar.center().y == doctest::Approx(layout.news.center().y));
         CHECK(layout.top_bar.max.y <= layout.logo.min.y);
         CHECK(layout.logo.max.y <= layout.ribbon.min.y);
         CHECK(layout.ribbon.max.y <= layout.tap.min.y);
@@ -92,6 +95,7 @@ TEST_CASE("title screen: the logo under the top bar's place, the text above the 
             CHECK(layout.logo.max.x <= middle);
             CHECK(layout.tap.max.x <= middle);
             CHECK(layout.news.max.x <= middle);
+            CHECK(layout.hangar.min.x >= screen.safe.min.x);
         }
         CHECK_FALSE(title->batch().quads().empty());
         CHECK(title->batch().dropped() == 0);
@@ -112,6 +116,21 @@ TEST_CASE("title screen: « Nouveautés » pressed, a touch elsewhere left to th
     const view::TitleInput tap = title->feed(touch(portrait, EventType::PointerUp, elsewhere));
     CHECK_FALSE(tap.claimed);
     CHECK_FALSE(tap.intent);
+}
+
+TEST_CASE("title screen: « Hangar » opens the shop; the title is cut away with the camera (C15)") {
+    for (const ui::Screen& screen : {portrait, landscape, small_phone}) {
+        auto       title  = shown(screen, 2.0f);
+        const Vec2 button = title->layout().hangar.center();
+        CHECK(title->feed(touch(screen, EventType::PointerDown, button)).claimed);
+        const view::TitleInput released = title->feed(touch(screen, EventType::PointerUp, button));
+        CHECK(released.intent == view::FlowIntent::Shop);
+    }
+    // In the shop, at once: nothing of the title (no leaving animation).
+    CHECK(shown(portrait, 0.0f, GameScreen::Shop, GameScreen::Title)->batch().quads().empty());
+    // Back on the title, it arrives as usual.
+    CHECK_FALSE(
+        shown(portrait, 2.0f, GameScreen::Title, GameScreen::Shop)->batch().quads().empty());
 }
 
 TEST_CASE("title screen: the round button at the top left opens the settings") {

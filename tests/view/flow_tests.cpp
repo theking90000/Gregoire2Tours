@@ -100,6 +100,24 @@ TEST_CASE("flow: the settings come from the title's round button and go back to 
     CHECK(flight.screen() == GameScreen::Flying);
 }
 
+TEST_CASE("flow: the shop comes from the title's « Hangar » and goes back to it (C15)") {
+    Flow flow;
+    CHECK(flow.feed(FlowIntent::Shop) == FlowOrder::None);
+    CHECK(flow.screen() == GameScreen::Shop);
+    CHECK(view::name(GameScreen::Shop) == "shop");
+    CHECK_FALSE(flow.intent(sim::Command::Action).has_value()); // a tap does not start a game
+    CHECK(flow.feed(FlowIntent::Pause) == FlowOrder::None);
+    CHECK(flow.feed(FlowIntent::News) == FlowOrder::None);
+    CHECK(flow.screen() == GameScreen::Shop);
+    CHECK(flow.feed(FlowIntent::Back) == FlowOrder::None); // Escape, « Retour »
+    CHECK(flow.screen() == GameScreen::Title);
+    CHECK(flow.previous() == GameScreen::Shop);
+    // Only from the title.
+    Flow flight = flying();
+    CHECK(flight.feed(FlowIntent::Shop) == FlowOrder::None);
+    CHECK(flight.screen() == GameScreen::Flying);
+}
+
 TEST_CASE("flow: the credits open from the settings and go back to them (C32)") {
     Flow flow;
     CHECK(flow.feed(FlowIntent::Credits) == FlowOrder::None); // not from the title

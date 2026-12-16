@@ -80,12 +80,54 @@ struct TakeoffFrame {
             return title_glide(*context.takeoff, settings);
         }
         return std::nullopt;
-    case CameraShot::Race: return std::nullopt;
+    case CameraShot::Race:
+    case CameraShot::Hangar: return std::nullopt;
     }
     return std::nullopt;
 }
 
+// The plane's centre parked in the shop's hangar (C15): tail first,
+// `inside` metres under the roof, heading -x, its wheels on the deck.
+[[nodiscard]] Vec3d parked_centre(const world::Hangar& hangar, ModelRef plane,
+                                  const HangarCameraSettings& settings) noexcept {
+    return {
+        hangar.door + static_cast<f64>(settings.inside - (0.5f * settings.plane_length)),
+        static_cast<f64>(hangar.floor + plane.bounds.center.y),
+        hangar.position.z,
+    };
+}
+
 } // namespace
+
+ModelRef SceneView::livery(AssetId model) noexcept {
+    // Until it is on the GPU, the one it had.
+    const ModelRef wanted = models_.find(model);
+    if (wanted.mesh == gfx::kNoMesh || wanted.is_silhouette) {
+        return models_.find(plane_shown_);
+    }
+    plane_shown_ = model;
+    return wanted;
+}
+
+f64 SceneView::present(const FrameContext& context, std::optional<f32> glide,
+                       Vec3d plane) noexcept {
+    // The title's camera (C13 T4, decision 16): in front of the plane, it
+    // sees what lies behind it, up to the fog.
+    if (glide) {
+        rig_ = title_camera(plane, context.now, *glide, rig_, context.safe, title_camera_);
+        return *glide < 1.0f ? static_cast<f64>(frame_.fog.end) : kBehind;
+    }
+    if (context.shot == CameraShot::Hangar) {
+        // The shop's (C15): a cut there, swaying a little; it looks back
+        // past the plane too.
+        rig_ = orbit_camera(plane,
+                            hangar_orbit(context.now, context.aspect, context.safe,
+                                         context.plane_at, hangar_camera_),
+                            rig_);
+        return static_cast<f64>(frame_.fog.end);
+    }
+    return kBehind;
+}
 
 void SceneView::set_quality(ShadowQuality shadows, u32 particles) {
     shadow_quality_ = shadows;
@@ -306,6 +348,10 @@ void SceneView::add_world(const world::World& world, f64 plane_z, f64 behind, Ve
     // obstacle.
     if (const world::Runway runway = world.runway(); runway.end >= from && runway.start <= to) {
         add(models_.find(runway.model), runway.position, Quat{}, eye);
+        // The shop's hangar beside it (C15): out of the title camera's sight.
+        const world::Hangar& hangar = runway.hangar;
+        add(models_.find(hangar.model), hangar.position, Quat::from_axis_angle(kUp, hangar.yaw),
+            eye);
     }
 
     // The decor (decision 9): never collides, the same for a seed.
@@ -661,7 +707,7 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
     // The take-off (C13 T3, decisions 15 and 16): from the runway up to
     // where the simulation's flight starts; the camera follows the climb
     // a little late, and not all of it; it widens with the speed peak.
-    const ModelRef             plane_model = models_.find(kPlaneModel);
+    const ModelRef             plane_model = livery(context.plane_model);
     std::optional<TakeoffPose> takeoff;
     std::optional<f32>         camera_height;
     // The afterburner's boost (C25), 0 to 1: the camera widens a little
@@ -669,7 +715,13 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
     const f32 boost        = blend(previous.flight.soar_share(simulation.settings()),
                                    flight.soar_share(simulation.settings()));
     f32       camera_speed = speed_factor + boost;
-    if (context.takeoff) {
+    // The shop (C15): the plane parked in the hangar, tail first, its nose
+    // out towards the runway (heading -x), its wheels on the deck.
+    const bool           parked = context.shot == CameraShot::Hangar;
+    const world::Hangar& hangar = world.runway().hangar;
+    if (parked) {
+        plane = parked_centre(hangar, plane_model, hangar_camera_);
+    } else if (context.takeoff) {
         const TakeoffFrame frame =
             takeoff_frame(*context.takeoff, context.takeoff_time, world.runway(), plane, floor_y,
                           plane_model, context.aspect, simulation.settings(), takeoff_look_);
@@ -695,16 +747,11 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
     rig_ =
         camera_.update(followed, soaring_floor(soaring, floor_y, plane.y, lanes), camera_speed, dt,
                        context.aspect, context.safe, frame_.fog.end, lanes, camera_height, soaring);
-    // The title's camera (C13 T4, decision 16): in front of the plane, it
-    // sees what lies behind it, up to the fog.
-    const std::optional<f32> glide = title_glide_of(context, title_camera_);
-    if (glide) {
-        rig_ = title_camera(plane, context.now, *glide, rig_, context.safe, title_camera_);
-    }
-    const f64        behind = glide && *glide < 1.0f ? static_cast<f64>(frame_.fog.end) : kBehind;
-    const CameraRig& rig    = rig_;
-    frame_.camera           = rig.camera;
-    const Mat4 view_projection = rig.camera.view_projection(clip_depth_);
+    const std::optional<f32> glide  = title_glide_of(context, title_camera_);
+    const f64                behind = present(context, glide, plane);
+    const CameraRig&         rig    = rig_;
+    frame_.camera                   = rig.camera;
+    const Mat4 view_projection      = rig.camera.view_projection(clip_depth_);
     // The curvature starts `curvature_start` metres ahead of the plane,
     // along the run (C16 T7): the same whatever the lane, the camera's lag.
     frame_.bend.start = ambiance_.curvature_start + static_cast<f32>(followed.z - rig.eye.z);
@@ -744,7 +791,9 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
     if (const ModelRef model = plane_model; model.mesh != gfx::kNoMesh && !explosion) {
         Quat  rotation = attitude_.rotation();
         Vec3d centre   = plane;
-        if (takeoff) {
+        if (parked) {
+            rotation = Quat::from_axis_angle(kUp, hangar.yaw);
+        } else if (takeoff) {
             // Nose up about its wheels, as in the gallery: level at the end.
             rotation = flight_rotation(0.0f, takeoff->pitch, 0.0f);
             const Vec3 base{0.0f, model.bounds.center.y, 0.0f};
@@ -797,7 +846,8 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
         add_shield(flying_centre, play_time, rig.eye);
     }
     // The wind (C18, decision 8): in flight only, on the race camera.
-    if (!context.takeoff && !context.crash && context.ended <= 0.0 && !glide) {
+    if (!context.takeoff && !context.crash && context.ended <= 0.0 && !glide &&
+        context.shot != CameraShot::Hangar) {
         add_wind(blend(previous.flight.distance, flight.distance),
                  blend(previous.flight.speed, flight.speed), speed_factor, boost);
     }

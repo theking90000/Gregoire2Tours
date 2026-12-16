@@ -842,32 +842,11 @@ export function drawNews(kit, version, lines, scroll, look = SHOWN, held = null)
 /* ------------------------------------------------------------------ the shop (C15 T2) */
 
 /**
- * The shop's look and layout, a proposal of C15 T2 (the mock-up to
- * validate): T5 moves it into the charter (MENU_STYLE.shop, then kMenuStyle)
- * as it is once validated, like SETTINGS_LAYOUT. Colours are the charter's
- * wherever it has them; lengths in points of the reference screen.
+ * The shop's look and layout (C15 T2, validated): in the charter since T5
+ * (MENU_STYLE.shop, copied in the game's kMenuStyle.shop); the « C33 » tag
+ * of the craft's row is the mock-up's own mark.
  */
-export const SHOP_STYLE = {
-  title: "Hangar",
-  wideTitle: 0.8, // the title's size in landscape (× title.size), as the settings'
-  // A livery's card: the panel's look; the one looked at grows, a yellow edge.
-  card: {
-    width: 112, height: 128, wideHeight: 112, gap: 12, radius: 18, padding: 12,
-    selected: { grow: 1.08, border: 4, color: "#FFE45C" },
-  },
-  swatch: { size: 18, gap: 6, outline: 2 }, // main colour, accent, body: three dots
-  name: { size: 22 },
-  status: { size: 22, owned: "Possédée", equipped: "Équipée", equippedColor: "#7BE35A", poor: 0.45 },
-  // The livery looked at, under the plane: its name in the titles' look, its tier under it.
-  detail: { size: 40, tier: 20, gap: 10 },
-  tiers: { free: "#BFD4F5", common: "#BFD4F5", fine: "#D9C2FF", rare: "#FFE45C" },
-  // The action beside « Retour »: the price to buy (green), greyed when short of coins.
-  action: { width: 220, height: 64, size: 28, missing: "Il manque " },
-  confirm: { title: "Acheter ?", after: "Solde après : ", no: "Annuler", button: 52, width: 320 }, // « yes »: the price itself
-  loading: { text: "Chargement…", size: 20, height: 36, padding: 16 },
-  // C33: the craft above the liveries, one pill each (the one chosen lit blue).
-  devices: { height: 38, size: 18, gap: 8, padding: 14, tag: "C33" },
-};
+export const SHOP_STYLE = { ...M.shop, devices: { ...M.shop.devices, tag: "C33" } };
 
 /** The coins' pill at the top right, as on the title's bar (drawTopBar): the balance. Returns its rectangle. */
 function balancePill(kit, coins, a, dy) {

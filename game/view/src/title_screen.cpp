@@ -14,6 +14,13 @@ namespace {
 constexpr const MenuStyle& kStyle    = kMenuStyle;
 constexpr ui::ButtonId     kNews     = 0;
 constexpr ui::ButtonId     kSettings = 1;
+constexpr ui::ButtonId     kHangar   = 2;
+// The shop (C15 decision 6): a plane, blue.
+constexpr SquareButton kHangarButton{
+    .face  = kStyle.button.colors.blue,
+    .icon  = ui::Icon::Plane,
+    .label = "Hangar",
+};
 // The changelog: a list (C13 T5).
 constexpr SquareButton kNewsButton{
     .face  = kStyle.button.colors.violet,
@@ -48,6 +55,8 @@ TitleInput TitleScreen::feed(const input::Event& event) noexcept {
         intent = FlowIntent::News;
     } else if (result.pressed == kSettings) {
         intent = FlowIntent::Settings;
+    } else if (result.pressed == kHangar) {
+        intent = FlowIntent::Shop;
     }
     return {.claimed = result.claimed, .intent = intent};
 }
@@ -179,8 +188,12 @@ TitleLayout TitleScreen::layout_on(const ui::Screen& screen) const noexcept {
     const f32                size   = button.size * scale;
     const f32                hang   = button.label.size * scale * cap * 0.6f;
     const f32                row_cy = area.max.y - margin - hang - (size * 0.5f);
-    layout.news                     = centred({cx, row_cy}, {size, size});
-    layout.news_touch               = inflated(layout.news, tuning_.touch_slop * scale);
+    std::array<Rect, 2>      row{};
+    square_row(std::array{kHangarButton, kNewsButton}, {cx, row_cy}, scale, row);
+    layout.hangar       = row[0];
+    layout.hangar_touch = inflated(layout.hangar, tuning_.touch_slop * scale);
+    layout.news         = row[1];
+    layout.news_touch   = inflated(layout.news, tuning_.touch_slop * scale);
 
     const MenuStyle::TapToPlay& tap      = kStyle.tap_to_play;
     const f32                   tap_size = fitted_size(font_, tap.text, tap.size * scale, column);
@@ -222,10 +235,11 @@ void TitleScreen::build(const ui::Screen& screen) noexcept {
     }
     draw_logo(look->logo.dy, look->logo.alpha);
     draw_tap(look->tap);
-    draw_news(look->row);
+    draw_row(look->row);
     draw_settings(look->bar);
     draw_numbers(look->bar);
     if (clock_.screen == GameScreen::Title) {
+        buttons_.add(kHangar, screen.normalized(layout_.hangar_touch));
         buttons_.add(kNews, screen.normalized(layout_.news_touch));
         buttons_.add(kSettings, screen.normalized(layout_.settings_touch));
     }
@@ -313,10 +327,12 @@ void TitleScreen::draw_tap(const Presence& look) noexcept {
     });
 }
 
-void TitleScreen::draw_news(const Presence& look) noexcept {
-    const bool held = clock_.screen == GameScreen::Title && buttons_.held(kNews);
-    square_button(batch_, font_, moved(layout_.news, look.dy), kNewsButton, held, look.alpha,
-                  layout_.scale);
+void TitleScreen::draw_row(const Presence& look) noexcept {
+    const bool up = clock_.screen == GameScreen::Title;
+    square_button(batch_, font_, moved(layout_.hangar, look.dy), kHangarButton,
+                  up && buttons_.held(kHangar), look.alpha, layout_.scale);
+    square_button(batch_, font_, moved(layout_.news, look.dy), kNewsButton,
+                  up && buttons_.held(kNews), look.alpha, layout_.scale);
 }
 
 void TitleScreen::draw_settings(const Presence& look) noexcept {

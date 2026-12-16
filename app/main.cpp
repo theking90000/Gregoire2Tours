@@ -45,6 +45,7 @@
 
 #include "game_flow.hpp"
 #include "game_progress.hpp"
+#include "game_shop.hpp"
 #include "game_sound.hpp"
 #include "interface.hpp"
 
@@ -844,6 +845,7 @@ public:
         load_assets(now);
         load_font();
         interface_.load(files_);
+        shop_.load(files_);
         load_segments();
         load_ambiances();
         start_game();
@@ -881,6 +883,15 @@ public:
                 options_.perf) {
                 touch_timing_.gesture(event);
             }
+        }
+
+        // The shop's purchases and choices (C15), into the save.
+        const app::ShopOrders orders = flow_.take_shop();
+        if (orders.buy) {
+            shop_.buy(*orders.buy);
+        }
+        if (orders.wear) {
+            shop_.wear(*orders.wear);
         }
 
         if (game_) {
@@ -1041,6 +1052,10 @@ private:
                     .takeoff      = takeoff_time(game, anim::StateBlend{clock_.alpha()}),
                     .takeoff_time = game.settings().takeoff_time,
                     .shot         = flow_.shot(game),
+                    // The livery worn, or looked at in the shop (C15).
+                    .plane_model =
+                        shop_.update(flow_.flow().screen(), interface_.looked_livery(), library_),
+                    .plane_at = interface_.shop_plane_at(),
                 });
         }
         // The screenshot's frame is drawn off screen, to be read back.
@@ -1143,7 +1158,11 @@ private:
                                  .lift_off = view::TakeoffLook{}.lift_off * scaled,
                              },
                              static_cast<f32>(interval), on,
-                             {.standing = progress_.standing(), .last = progress_.last()},
+                             {
+                                 .standing = progress_.standing(),
+                                 .last     = progress_.last(),
+                                 .shop     = shop_.frame(),
+                             },
                              graphics.scene.flash()),
             on.size);
     }
@@ -2056,6 +2075,7 @@ private:
     save::Saves                        saves_{*storage_, random_seed()};
     // The player's progression (C14): games recorded, settings kept.
     app::GameProgress progress_{saves_};
+    app::GameShop     shop_{saves_}; // the liveries (C15)
 
     platform::FileLoader    files_;
     assets::Library         library_{files_};

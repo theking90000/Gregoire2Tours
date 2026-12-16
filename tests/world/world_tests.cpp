@@ -992,6 +992,43 @@ TEST_CASE("runway: before the start, alone in its clearing (C13 T3)") {
     }
 }
 
+TEST_CASE("runway: the shop's hangar beside it, no decor tower near its deck (C15)") {
+    const world::SegmentLibrary library = testing::game_library();
+    world::World                world(library, testing::game_shapes().table, kFlight);
+    world::DecorSettings        decor;
+    decor.decor_variants   = 6;
+    decor.skyline_variants = 3;
+    for (const u64 seed : {3u, 4u, 5u}) {
+        CAPTURE(seed);
+        world.reset(seed, 0.0);
+        const world::Runway          runway = world.runway();
+        const world::Hangar&         hangar = runway.hangar;
+        const world::HangarSettings& set    = world.settings().runway.hangar;
+        // The gallery's place: 220 m left of the axis, 180 m behind the
+        // waiting plane, its door towards the runway, its deck at the runway's.
+        CHECK(hangar.model == world::kCimesHangar);
+        CHECK(hangar.position.x == doctest::Approx(runway.position.x + 220.0));
+        CHECK(hangar.position.z == doctest::Approx(runway.wait - 180.0));
+        CHECK(hangar.position.y == doctest::Approx(runway.position.y));
+        CHECK(hangar.floor == doctest::Approx(runway.top));
+        CHECK(hangar.door == doctest::Approx(hangar.position.x + 11.0));
+        CHECK(hangar.yaw == doctest::Approx(-0.5 * 3.14159265));
+
+        usize near = 0;
+        world::for_each_decor_tower(world, hangar.position.z - 600.0, hangar.position.z + 200.0,
+                                    decor, [&](const world::DecorTower& tower) {
+                                        const f64 across =
+                                            std::abs(tower.position.x - hangar.position.x);
+                                        const f64 along =
+                                            std::abs(tower.position.z - hangar.position.z);
+                                        CHECK_FALSE((across < set.half_across + set.clearing &&
+                                                     along < set.half_along + set.clearing));
+                                        near += across < 400.0 ? 1 : 0;
+                                    });
+        CHECK(near > 0); // the summits around it stand
+    }
+}
+
 TEST_CASE("world: a forced segment, again and again (C19, --segment=)") {
     const world::SegmentLibrary library = motifs();
     const auto&                 shapes  = testing::game_shapes().table;

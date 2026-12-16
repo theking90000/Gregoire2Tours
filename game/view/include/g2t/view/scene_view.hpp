@@ -34,6 +34,9 @@
 
 namespace g2t::view {
 
+// The plane's model: the standard livery (C15: Aerolis), essential.
+inline constexpr AssetId kPlaneModel = asset_id("plane.airliner");
+
 struct FrameContext {
     f32  aspect = 1.0f;      // width / height of the screen
     Rect safe   = kUnitRect; // platform::safe_rect()
@@ -78,10 +81,14 @@ struct FrameContext {
     // under the title screen, its glide to the race camera along the
     // take-off of a game started from it, or the race camera.
     CameraShot shot = CameraShot::Race;
+    // The plane's livery (C15): its model, loaded on demand; kPlaneModel
+    // until it is on the GPU.
+    AssetId plane_model = kPlaneModel;
+    // The shop (CameraShot::Hangar): where the plane's centre goes on an
+    // upright screen, a share of its height (view::ShopLayout::plane_at).
+    std::optional<f32> plane_at;
 };
 
-// The plane's model.
-inline constexpr AssetId kPlaneModel = asset_id("plane.airliner");
 // The fighter jets' (C10): not essential, it streams in after the first
 // screen; until it has arrived, the jets are not drawn.
 inline constexpr AssetId kChaserModel = asset_id("plane.chaser");
@@ -305,6 +312,13 @@ private:
     void              make_explosion();
     void              make_actions();
     [[nodiscard]] f32 animation_step(Seconds play_time, std::optional<Seconds> takeoff) noexcept;
+    // The plane's livery (C15): `model` once on the GPU, else the one drawn
+    // before.
+    [[nodiscard]] ModelRef livery(AssetId model) noexcept;
+    // The title's camera along its glide, or the shop's, over the race
+    // camera's rig (the plane at `plane`): the metres to draw behind it.
+    [[nodiscard]] f64 present(const FrameContext& context, std::optional<f32> glide,
+                              Vec3d plane) noexcept;
     // `behind`: metres drawn behind the plane.
     void add_world(const world::World& world, f64 plane_z, f64 behind, Vec3d eye) noexcept;
     void add_coins(const world::World& world, Vec3d plane, f32 speed, Seconds time,
@@ -378,6 +392,8 @@ private:
     f32                           flash_    = 0.0f;
     TakeoffLook                   takeoff_look_;
     TitleCameraSettings           title_camera_;
+    HangarCameraSettings          hangar_camera_;             // the shop's (C15)
+    AssetId                       plane_shown_ = kPlaneModel; // the livery last drawn (C15)
     CoinLook                      coin_look_;
     ModelRef                      spark_; // the sparks' mesh, made here (C11)
     PowerUpLook                   power_up_look_;

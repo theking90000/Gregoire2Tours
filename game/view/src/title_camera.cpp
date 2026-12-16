@@ -25,6 +25,41 @@ Orbit presentation_orbit(Seconds time, f32 aspect, const Rect& safe,
     };
 }
 
+Orbit hangar_orbit(Seconds time, f32 aspect, const Rect& safe, std::optional<f32> plane_at,
+                   const HangarCameraSettings& settings) noexcept {
+    const f32  portrait = portrait_amount(aspect);
+    const auto phase    = static_cast<f32>(std::fmod(time / settings.sway_period, 1.0));
+    const f32  shift    = lerp(settings.landscape_shift, settings.portrait_shift, portrait);
+    const f32  sway     = settings.sway * std::sin(kTau * phase);
+    return {
+        // Heading -x: in front of its nose is -π/2 about the vertical.
+        .angle    = (-0.5f * kPi) + radians(settings.angle + sway),
+        .distance = lerp(settings.landscape_distance, settings.portrait_distance, portrait),
+        .up       = lerp(settings.landscape_up, settings.portrait_up, portrait),
+        .look     = {settings.ahead, settings.lift, 0.0f},
+        .fov_y    = radians(lerp(settings.landscape_fov_y, settings.portrait_fov_y, portrait)),
+        .lens_shift =
+            {
+                (2.0f * safe.center().x) - 1.0f + (2.0f * shift),
+                1.0f - (2.0f * plane_at.value_or(safe.center().y)),
+            },
+    };
+}
+
+CameraRig orbit_camera(Vec3d plane, const Orbit& orbit, const CameraRig& base) noexcept {
+    const Vec3 eye{
+        orbit.distance * std::sin(orbit.angle),
+        orbit.up,
+        orbit.distance * std::cos(orbit.angle),
+    };
+    CameraRig rig         = base;
+    rig.eye               = plane + eye;
+    rig.camera.forward    = normalize(orbit.look - eye);
+    rig.camera.fov_y      = orbit.fov_y;
+    rig.camera.lens_shift = orbit.lens_shift;
+    return rig;
+}
+
 Orbit orbit_of(const CameraRig& race, Vec3d plane, const TitleCameraSettings& settings) noexcept {
     const Vec3 offset  = relative_to(race.eye, plane);
     const Vec3 forward = race.camera.forward;

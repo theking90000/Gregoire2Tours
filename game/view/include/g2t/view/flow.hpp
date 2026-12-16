@@ -17,6 +17,7 @@ namespace g2t::view {
 //   Title --tap, Space, Enter--> Departure --the game flies--> Flying
 //     ^  \--Nouveautés--> News --Retour, Escape--^               |
 //     ^  \--the round button--> Settings --Retour, Escape--^     |
+//     ^  \--Hangar--> Shop --Retour, Escape--^ (a cut both ways, C15)  |
 //     |                          | ^--Retour, Escape--+             |
 //     |                          +--Crédits--> Credits              |
 //     |                                          P, Escape, the HUD's button,
@@ -37,6 +38,7 @@ enum class GameScreen : u8 {
     News,      // the changelog, over the waiting game (C13 T5, the user's request)
     Settings,  // music, effects, graphics, over the waiting game (C17 T7, C32)
     Credits,   // the credits, opened from the settings (C32 choice 15 b)
+    Shop,      // the shop in its hangar (C15), the camera cut there; the game waits
     Departure, // the menus leave, the camera glides, the plane takes off (decisions 2, 5)
     Flying,    // playing: the HUD alone
     Pause,     // the pause menu (decision 7)
@@ -54,6 +56,7 @@ enum class FlowIntent : u8 {
     News,     // the title's « Nouveautés »
     Settings, // the title's round button (C17 T7)
     Credits,  // the settings' « Crédits » (C32)
+    Shop,     // the title's « Hangar » (C15)
     Replay,   // « Rejouer » (pause, end of the game)
     Menu,     // « Menu » (pause, end of the game): back to the title
 };

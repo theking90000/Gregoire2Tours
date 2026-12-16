@@ -79,7 +79,9 @@ struct TitleLayout {
     Rect logo{};          // its lines, before the tilt
     Rect ribbon{};        // before the tilt
     Rect tap{};           // « Touchez pour jouer », before the tilt and the pulse
-    Rect news{};          // the « Nouveautés » button
+    Rect hangar{};        // the « Hangar » button: the shop (C15)
+    Rect hangar_touch{};  // its touchable zone
+    Rect news{};          // the « Nouveautés » button, right of it
     Rect news_touch{};    // its touchable zone
 };
 
@@ -89,14 +91,16 @@ using TitleInput = ScreenInput;
 // The title screen (C13 T4, decisions 19 and 20), over the living scene:
 // the logo « Grégoire / 2Tours » in its gradient, tilted, with its relief,
 // the ribbon « C++ Édition », « Touchez pour jouer » pulsing, and the row
-// of square buttons (« Nouveautés » today: decision 38 took « Crédits »
-// away, C13 T5), and the top bar: the round button of the settings (a
+// of square buttons (« Hangar », the shop, C15 T5; « Nouveautés »: decision
+// 38 took « Crédits » away, C13 T5), and the top bar: the round button of the settings (a
 // gear, C17 T7), the best score after a trophy, the coins at the right
-// (C14 T3: the save's, TitleFrame; no « + » before the shop, C15). A touch
+// (C14 T3: the save's, TitleFrame; no « + »: the shop opens from
+// « Hangar », C15 decision 6). A touch
 // anywhere else starts the game: it is not the screen's, it goes on to the
 // controls (a tap is the screens' main intent). It follows
 // view::Flow: it arrives on the title, is thrown off on the departure,
-// leaves for the news and the settings. Built into its own ui::Batch each frame; never
+// leaves for the news and the settings, is cut away with the camera for
+// the shop. Built into its own ui::Batch each frame; never
 // allocates once built.
 //
 //     const view::TitleInput touch = title.feed(event);   // before the HUD
@@ -141,7 +145,7 @@ private:
     [[nodiscard]] f32 logo_height(f32 size) const noexcept;
     void              draw_logo(f32 dy, f32 alpha) noexcept;
     void              draw_tap(const Presence& look) noexcept;
-    void              draw_news(const Presence& look) noexcept;
+    void              draw_row(const Presence& look) noexcept;
     void              draw_settings(const Presence& look) noexcept;
     void              draw_numbers(const Presence& look) noexcept;
     // A title's parts on one baseline from `x`: the relief, then the

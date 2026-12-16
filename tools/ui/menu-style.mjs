@@ -194,6 +194,37 @@ export const MENU_STYLE = {
     width: 340, // the panel, wider than the credits' (long lines)
   },
 
+  // The shop (C15, the « Hangar »; validated with the gallery's mock-up,
+  // T2): over the hangar's scene, the balance at the top right, the title,
+  // the livery looked at (its name in the titles' look, its tier under it),
+  // a strip of cards scrolled sideways, « Retour » and the action. Colours
+  // are the charter's wherever it has them.
+  shop: {
+    title: "Hangar",
+    wideTitle: 0.8, // the title's size in landscape (× title.size), as the settings'
+    // A livery's card: the panel's look; the one looked at grows, a yellow edge.
+    card: {
+      width: 112, height: 128, wideHeight: 112, gap: 12, radius: 18, padding: 12,
+      selected: { grow: 1.08, border: 4, color: "#FFE45C" },
+    },
+    swatch: { size: 18, gap: 6, outline: 2 }, // main colour, accent, body: three dots
+    name: { size: 22 },
+    // Under a card's name: « Équipée » (the buttons' green), « Possédée » (the
+    // labels' blue) or its price, dimmed to `poor` when short of coins.
+    status: { size: 22, owned: "Possédée", equipped: "Équipée", equippedColor: "#7BE35A", poor: 0.45 },
+    // The livery looked at, under the plane: its name in the titles' look, its tier under it.
+    detail: { size: 40, tier: 20, gap: 10 },
+    tiers: { free: "#BFD4F5", common: "#BFD4F5", fine: "#D9C2FF", rare: "#FFE45C" },
+    // The action beside « Retour »: the price to buy (green), greyed (the
+    // settings' track) with what is missing over it when short of coins.
+    action: { width: 220, height: 64, size: 28, missing: "Il manque " },
+    // Buying asks first (decision 8): « yes » is the price itself.
+    confirm: { title: "Acheter ?", after: "Solde après : ", no: "Annuler", button: 52, width: 320 },
+    loading: { text: "Chargement…", size: 20, height: 36, padding: 16 },
+    // C33: the craft above the liveries, one pill each (the one chosen lit blue).
+    devices: { height: 38, size: 18, gap: 8, padding: 14 },
+  },
+
   // Coming: popping in with a small bounce; leaving: thrown off quickly,
   // speeding up (C13 decision 11, sped up at the user's request).
   transition: {

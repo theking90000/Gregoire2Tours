@@ -44,7 +44,7 @@ power_up_durations(const rules::PowerUpRules& rules) noexcept {
 
 Interface::Screens::Screens(const ui::Font& font)
     : hud{font}, title{font}, pause{font}, over{font}, news{font, kVersion}, settings{font},
-      credits{font, kVersion} {
+      credits{font, kVersion}, shop{font} {
 }
 
 void Interface::create(const ui::Font& font) {
@@ -107,6 +107,20 @@ InterfaceInput Interface::feed(const input::Event& event) noexcept {
             .intent  = settings.intent,
             .command = std::nullopt,
             .changed = settings.changed,
+            .wear    = std::nullopt,
+            .buy     = std::nullopt,
+        };
+    }
+    // The shop takes its keys first (Enter buys there, Escape cancels).
+    const view::ShopInput shop = screens.shop.feed(event);
+    if (shop.claimed) {
+        return {
+            .claimed = true,
+            .intent  = shop.intent,
+            .command = std::nullopt,
+            .changed = std::nullopt,
+            .wear    = shop.wear,
+            .buy     = shop.buy,
         };
     }
     // Only the screen that is up has buttons: the first that claims wins.
@@ -121,6 +135,8 @@ InterfaceInput Interface::feed(const input::Event& event) noexcept {
                 .intent  = touch.intent,
                 .command = std::nullopt,
                 .changed = std::nullopt,
+                .wear    = std::nullopt,
+                .buy     = std::nullopt,
             };
         }
     }
@@ -130,6 +146,8 @@ InterfaceInput Interface::feed(const input::Event& event) noexcept {
         .intent  = std::nullopt,
         .command = touch.command,
         .changed = std::nullopt,
+        .wear    = std::nullopt,
+        .buy     = std::nullopt,
     };
 }
 
@@ -177,6 +195,7 @@ const ui::Batch& Interface::build(const view::Flow& flow, const rules::Game& gam
     screens.news.update(now, previous, dt);
     screens.settings.update(now, previous, dt);
     screens.credits.update(now, previous, dt);
+    screens.shop.update(now, previous, records.shop, dt);
 
     screens.hud.build(screen);
     screens.title.build(screen);
@@ -185,6 +204,7 @@ const ui::Batch& Interface::build(const view::Flow& flow, const rules::Game& gam
     screens.news.build(screen);
     screens.settings.build(screen);
     screens.credits.build(screen);
+    screens.shop.build(screen);
     batch_.append(screens.hud.batch());
     batch_.append(screens.title.batch());
     batch_.append(screens.pause.batch());
@@ -192,6 +212,7 @@ const ui::Batch& Interface::build(const view::Flow& flow, const rules::Game& gam
     batch_.append(screens.news.batch());
     batch_.append(screens.settings.batch());
     batch_.append(screens.credits.batch());
+    batch_.append(screens.shop.batch());
     return batch_;
 }
 

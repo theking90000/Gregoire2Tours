@@ -27,6 +27,7 @@ bool GameFlow::route(const input::Event& event, Seconds time, Interface* interfa
             if (touch.intent || touch.command || touch.changed == view::SettingRow::Quality) {
                 ++presses_;
             }
+            keep_shop(touch);
             if (touch.intent) {
                 obey(flow_.feed(*touch.intent), time, game);
             } else if (touch.command) {
@@ -50,6 +51,19 @@ bool GameFlow::route(const input::Event& event, Seconds time, Interface* interfa
         steer(*command, time, game, event.type != input::EventType::FocusLost);
     }
     return command.has_value();
+}
+
+void GameFlow::keep_shop(const InterfaceInput& touch) noexcept {
+    if (!touch.wear && !touch.buy) {
+        return;
+    }
+    ++presses_;
+    if (touch.wear) {
+        shop_.wear = touch.wear;
+    }
+    if (touch.buy) {
+        shop_.buy = touch.buy;
+    }
 }
 
 void GameFlow::update(f32 dt, Seconds time, rules::Game& game) noexcept {
@@ -111,6 +125,10 @@ view::CameraShot GameFlow::shot(const rules::Game& game) const noexcept {
     if (screen == view::GameScreen::Title || screen == view::GameScreen::News ||
         screen == view::GameScreen::Settings || screen == view::GameScreen::Credits) {
         return view::CameraShot::Title;
+    }
+    // The shop (C15): a cut to the hangar.
+    if (screen == view::GameScreen::Shop) {
+        return view::CameraShot::Hangar;
     }
     const rules::Phase phase = game.state().phase;
     if (from_title_ && (phase == rules::Phase::Ready || phase == rules::Phase::TakingOff)) {

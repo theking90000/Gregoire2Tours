@@ -13,7 +13,7 @@ namespace g2t::view {
 // C13 add to the HUD's charter (kUiStyle) — the top bar, the logo, the big
 // square buttons, the titles, panels, the countdown, the end of the game,
 // the credits, the settings, the transitions; the record on the end of
-// the game's card (C14). Its source is MENU_STYLE in
+// the game's card (C14); the shop (C15). Its source is MENU_STYLE in
 // tools/ui/menu-style.mjs, where the gallery's mock-ups draw it: this is a
 // copy, member for member in snake_case, like kUiStyle (ui_style.hpp):
 // colours 0xRRGGBB (sRGB), lengths in points at the layout scale 1, text
@@ -278,6 +278,83 @@ struct MenuStyle {
         Slider   slider{};
         Selector selector{};
     };
+    // The shop (C15).
+    struct Selected {
+        f32 grow   = 1.0f;
+        f32 border = 0.0f;
+        u32 color  = 0;
+    };
+    struct Card {
+        f32      width       = 0.0f;
+        f32      height      = 0.0f;
+        f32      wide_height = 0.0f;
+        f32      gap         = 0.0f;
+        f32      radius      = 0.0f;
+        f32      padding     = 0.0f;
+        Selected selected{};
+    };
+    struct Swatch {
+        f32 size    = 0.0f;
+        f32 gap     = 0.0f;
+        f32 outline = 0.0f;
+    };
+    struct Status {
+        f32              size = 0.0f;
+        std::string_view owned;
+        std::string_view equipped;
+        u32              equipped_color = 0;
+        f32              poor           = 1.0f; // opacity of a price out of reach
+    };
+    struct Detail {
+        f32 size = 0.0f;
+        f32 tier = 0.0f;
+        f32 gap  = 0.0f;
+    };
+    struct Tiers {
+        u32 free   = 0;
+        u32 common = 0;
+        u32 fine   = 0;
+        u32 rare   = 0;
+    };
+    struct Action {
+        f32              width  = 0.0f;
+        f32              height = 0.0f;
+        f32              size   = 0.0f;
+        std::string_view missing;
+    };
+    struct Confirm {
+        std::string_view title;
+        std::string_view after;
+        std::string_view no;
+        f32              button = 0.0f;
+        f32              width  = 0.0f;
+    };
+    struct Loading {
+        std::string_view text;
+        f32              size    = 0.0f;
+        f32              height  = 0.0f;
+        f32              padding = 0.0f;
+    };
+    struct Devices {
+        f32 height  = 0.0f;
+        f32 size    = 0.0f;
+        f32 gap     = 0.0f;
+        f32 padding = 0.0f;
+    };
+    struct Shop {
+        std::string_view title;
+        f32              wide_title = 1.0f;
+        Card             card{};
+        Swatch           swatch{};
+        Size             name{};
+        Status           status{};
+        Detail           detail{};
+        Tiers            tiers{};
+        Action           action{};
+        Confirm          confirm{};
+        Loading          loading{};
+        Devices          devices{};
+    };
     struct Transition {
         Timing enter{};
         Timing leave{};
@@ -299,6 +376,7 @@ struct MenuStyle {
     Credits    credits{};
     News       news{};
     Settings   settings{};
+    Shop       shop{};
     Transition transition{};
 };
 
@@ -421,6 +499,28 @@ inline constexpr MenuStyle kMenuStyle{
             .arrow = {.size = 0.5f, .color = 0x1B1A45, .opacity = 0.85f},
             .shift = 16.0f,
         },
+    },
+    .shop = {
+        .title = "Hangar",
+        .wide_title = 0.8f,
+        .card = {
+            .width = 112.0f,
+            .height = 128.0f,
+            .wide_height = 112.0f,
+            .gap = 12.0f,
+            .radius = 18.0f,
+            .padding = 12.0f,
+            .selected = {.grow = 1.08f, .border = 4.0f, .color = 0xFFE45C},
+        },
+        .swatch = {.size = 18.0f, .gap = 6.0f, .outline = 2.0f},
+        .name = {.size = 22.0f},
+        .status = {.size = 22.0f, .owned = "Possédée", .equipped = "Équipée", .equipped_color = 0x7BE35A, .poor = 0.45f},
+        .detail = {.size = 40.0f, .tier = 20.0f, .gap = 10.0f},
+        .tiers = {.free = 0xBFD4F5, .common = 0xBFD4F5, .fine = 0xD9C2FF, .rare = 0xFFE45C},
+        .action = {.width = 220.0f, .height = 64.0f, .size = 28.0f, .missing = "Il manque "},
+        .confirm = {.title = "Acheter ?", .after = "Solde après : ", .no = "Annuler", .button = 52.0f, .width = 320.0f},
+        .loading = {.text = "Chargement…", .size = 20.0f, .height = 36.0f, .padding = 16.0f},
+        .devices = {.height = 38.0f, .size = 18.0f, .gap = 8.0f, .padding = 14.0f},
     },
     .transition = {
         .enter = {.duration = 0.3f, .ease = anim::Ease::BackOut},

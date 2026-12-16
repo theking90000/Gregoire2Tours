@@ -110,6 +110,17 @@ Validées par l'utilisateur le 2026-12-16 (décisions 1 et 6 revues avec lui).
     correction de l'utilisateur, 2026-12-16). Retenus : hangar `a` (voûte), cadrage
     `right`, légère oscillation (les autres restent dans la planche pour comparer).
 
+12. **Petits choix de T5** (dans l'esprit de la maquette, **à confirmer par
+    l'utilisateur**) : la molette fait défiler d'une carte par cran sans regarder (la
+    maquette suivait les pixels du navigateur) ; les flèches haut et bas font comme
+    gauche et droite ; Entrée ou Espace ouvre « Acheter ? » puis confirme, Échap
+    annule puis quitte ; la boutique et le titre coupent sans animation, la question
+    « Acheter ? » arrive avec l'animation des panneaux ; l'avion garé a ses roues sur
+    le pont (la maquette posait son centre 8 m au-dessus) ; au lancement, l'avion porte
+    Aerolis le court temps que sa livrée arrive (chargée à la demande) ; sur un écran
+    très large (21:9), le hangar reste caché mais avec moins de marge que sur les
+    écrans de la maquette.
+
 ### Sauvegarde
 
 10. **Ce qui est déjà prévu par C30 et C14** : les livrées achetées dans un ensemble
@@ -387,6 +398,51 @@ le profil de `save::Saves`) :
   allocation) ; aides de test `tests/support/shop_data.hpp` (`game_liveries()`,
   `game_asset(chemin)`).
 
+### Écran boutique (T5)
+
+- **Charte** : `SHOP_STYLE` est entré dans la charte des menus : `MENU_STYLE.shop`
+  (`tools/ui/menu-style.mjs`), copié dans `view::kMenuStyle.shop` (`menu_style.hpp`),
+  vérifié par `style-cpp.test.mjs` ; la maquette lit `M.shop` (`SHOP_STYLE` n'y ajoute
+  que l'étiquette « C33 » de la rangée d'appareils).
+- **Flux** : `GameScreen::Shop`, `FlowIntent::Shop` (bouton « Hangar » du titre, bleu,
+  icône avion, à gauche de « Nouveautés ») ; « Retour » ou Échap → titre. La caméra :
+  `CameraShot::Hangar` (`app::GameFlow::shot`). Le titre disparaît d'un coup avec la
+  coupure (pas d'animation de départ) et revient comme d'habitude.
+- **Hangar** (`g2t/world/runway.hpp`) : `world::Hangar` dans `Runway::hangar`
+  (`HangarSettings` dans `RunwaySettings` : 220 m à gauche de l'axe, 180 m derrière
+  l'avion qui attend, porte à 11 m du centre vers la piste, cap −90°, pont 130 × 78 m) ;
+  `Runway::in_clearing` écarte aussi les tours de décor à moins de 60 m de son pont.
+  La vue le dessine avec la piste (`hangar.cimes`, variante a). Test : jamais dans le
+  champ de la caméra du titre (8 écrans, oscillation sur 40 s, glissement du départ depuis
+  10 points), et encore caché 40 m plus près de l'axe ou 170 m plus loin sur les 5
+  écrans de la maquette (`tests/view/hangar_camera_tests.cpp`).
+- **Caméra du hangar** (`g2t/view/title_camera.hpp`) : `hangar_orbit(temps, aspect,
+  zone sûre, plane_at, HangarCameraSettings)` → `Orbit`, `orbit_camera(avion, orbite,
+  base)` → `CameraRig` ; chiffres de `interface.js` (`right` : 38°, 80/64 m, 5/4 m,
+  visée 2 m vers la porte et 2 m plus haut, champ 64/50°, décalage 0/0,2 ; oscillation
+  ±4° en 14 s). L'avion : la queue 12 m dans le hangar, cap −x, roues sur le pont.
+  `FrameContext::plane_at` (portrait) le place entre le titre et le nom.
+- **Livrée de l'avion** : `FrameContext::plane_model` ; tant que ce modèle n'est pas sur
+  le GPU, l'avion garde celui d'avant.
+- **Écran** (`g2t/view/shop_screen.hpp`) : `view::ShopScreen` (`feed` → `ShopInput
+  {claimed, intent, wear, buy}`, `update(écran, précédent, ShopFrame, dt)`, `build`,
+  `looked()`, `layout()`) ; `ShopCard{name, tier_name, tier, price, colors, owned}`,
+  `ShopFrame{balance, cards, worn, loading}`. Chaque visite part de la livrée portée.
+  Toucher une carte : la regarder, et la porter si possédée ; glisser fait défiler sans
+  regarder (au lâcher, sur une carte) ; molette : une carte par cran, sans regarder ;
+  flèches : précédente, suivante ; Entrée ou Espace : « Acheter ? » (puis confirme) ;
+  Échap : annule, sinon retour. Sous le voile, seuls « Annuler » et le prix répondent.
+  Portrait, paysage (cartes à gauche, avion, nom et palier à droite), petit écran, zone
+  sûre. La rangée d'appareils de C33 viendra sous le titre (`ShopLayout::below_title`
+  marque où ; la place de l'avion part de là). Tests : `tests/view/shop_screen_tests.cpp`.
+- **App** (`app/game_shop.hpp`) : `app::GameShop` lit `assets/liveries.json`, tire les
+  cartes du profil, applique les ordres de l'écran (`GameFlow::take_shop` →
+  `ShopOrders{wear, buy}` : `buy` achète puis porte), donne le modèle à dessiner :
+  livrée regardée dans la boutique, sinon portée (titre et partie, natif et web),
+  demandée à la `Library` en priorité (regardée 200, portée et hangar 100) ;
+  « Chargement… » tant que la livrée regardée n'est pas arrivée. En quittant sans
+  porter, l'avion reprend la livrée portée. `save::Saves::wall_time()` date le choix.
+
 ## Tâches
 
 - [x] T1 — **Livrées et prix** : 8 livrées proposées sur une planche de la galerie
@@ -411,7 +467,7 @@ le profil de `save::Saves`) :
 - [x] T4 — **Achat et équipement** dans `progress` : acheter (solde suffisant, une
   seule fois), équiper (seulement ce qu'on possède), lecture d'une sauvegarde abîmée.
   *(critère : `just test`)*
-- [ ] T5 — **Écran boutique** dans le jeu, coupure vers le hangar, aperçu de la
+- [x] T5 — **Écran boutique** dans le jeu, coupure vers le hangar, aperçu de la
   livrée sur l'avion, livrée portée en partie. *(critère : tests de l'écran ; `just check web`)*
 - ⏸ Pause : l'utilisateur essaie (`just dev`, `just web`) : acheter, équiper,
   relancer, jouer avec sa livrée.
@@ -512,3 +568,21 @@ le profil de `save::Saves`) :
   barre d'arrêt valent dans les deux sens). Les 5 choix de forme de T2 (fenêtre
   « Acheter ? », livrée portée après achat, toucher pour regarder, caméra, pilules
   C33) suivent les recommandations. Suite : T3.
+- 2026-12-16 — T3, T4 et T5 faites par un sous-agent. T3 : une `.glb` par livrée
+  (dérive peinte des communes), chargées à la demande (`on_demand` du catalogue C02),
+  `assets/liveries.json` et `progress::LiveryCatalog` ; `just assets` deux fois, mêmes
+  octets. T4 : achat et port dans `progress` (`shop.hpp`), sauvegarde abîmée ou
+  identifiant inconnu → Aerolis sans rien perdre. T5 : `SHOP_STYLE` dans la charte
+  (`kMenuStyle.shop`), bouton « Hangar » au titre, `view::ShopScreen`, hangar placé
+  dans le monde avec son dégagement, coupure de caméra vers l'avion garé (cadrage
+  `right`, oscillation), livrée regardée sur l'avion avec « Chargement… », livrée
+  portée au titre et en partie, `app::GameShop` (voir « Interfaces », T3 à T5).
+  `just check web` passé. Vu en captures (`--screenshot`, bricolage local non gardé
+  pour forcer la scène du hangar) : portrait, paysage, petit écran, livrée Pivoine.
+  Choix à confirmer : décision 2 (monogramme sur dérive peinte) et décision 12.
+  Reste : l'utilisateur essaie (pause), puis T6. Pièges : `ScreenClock` repart à zéro
+  quand l'écran *précédent* change (dans les tests, garder `previous` = titre) ; les
+  champs `std::optional` sans initialiseur d'un agrégat initialisé par désignation
+  font échouer la compilation (`-Wmissing-designated-field-initializers`) et un `{}`
+  ajouté déplaît à clang-tidy : tout désigner, ou passer par une fonction ; aucune
+  option de debug ne donne des pièces (il faut jouer pour en gagner).

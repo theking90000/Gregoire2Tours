@@ -16,6 +16,7 @@
 #include <g2t/view/over_screen.hpp>
 #include <g2t/view/pause_screen.hpp>
 #include <g2t/view/settings_screen.hpp>
+#include <g2t/view/shop_screen.hpp>
 #include <g2t/view/title_screen.hpp>
 
 #include <optional>
@@ -33,6 +34,10 @@ struct InterfaceInput {
     std::optional<sim::Command> command;
     // A value of the settings changed (C32): Interface::settings().
     std::optional<view::SettingRow> changed;
+    // The shop (C15): a livery owned looked at, to wear; a purchase
+    // confirmed (app::GameShop's, by the card's index).
+    std::optional<usize> wear;
+    std::optional<usize> buy;
 };
 
 // What the interface shows of the progression (C14), read from
@@ -40,10 +45,12 @@ struct InterfaceInput {
 struct Records {
     progress::Standing               standing; // the title's top bar: the record, the balance
     std::optional<progress::Outcome> last;     // the end's: the last game against the record
+    view::ShopFrame                  shop;     // the shop's (C15, app::GameShop::frame())
 };
 
 // The game's interface (C12, C13): the HUD and the screens of the menus —
-// title, pause and its countdown, end of the game, news, settings, credits — each filling its
+// title, pause and its countdown, end of the game, news, settings, credits,
+// the shop (C15) — each filling its
 // own batch, drawn in one (ui::Batch::append: one draw a frame). Created
 // once the font has arrived; until then the game plays without it. Reads
 // the changelog for the news screen (CHANGELOG.md as it is, C13 T5).
@@ -90,6 +97,17 @@ public:
     // app plays the trial sound (C32 decision 9), once.
     [[nodiscard]] bool take_trial() noexcept { return std::exchange(trial_, false); }
 
+    // The shop's card looked at (none before the font): the livery the
+    // plane shows in the shop (app::GameShop::update).
+    [[nodiscard]] std::optional<usize> looked_livery() const noexcept {
+        return screens_ ? std::optional<usize>{screens_->shop.looked()} : std::nullopt;
+    }
+    // Where the shop puts the plane on an upright screen (the camera's
+    // view::FrameContext::plane_at), as last built.
+    [[nodiscard]] std::optional<f32> shop_plane_at() const noexcept {
+        return screens_ ? screens_->shop.layout().plane_at : std::nullopt;
+    }
+
     // The HUD, for the debug text's place (none before the font).
     [[nodiscard]] const view::Hud* hud() const noexcept {
         return screens_ ? &screens_->hud : nullptr;
@@ -106,6 +124,7 @@ private:
         view::NewsScreen     news;
         view::SettingsScreen settings;
         view::CreditsScreen  credits;
+        view::ShopScreen     shop;
     };
 
     std::optional<Screens> screens_;       // once the font is in

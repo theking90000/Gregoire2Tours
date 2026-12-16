@@ -69,8 +69,11 @@ public:
 
     // This device's id: 16 hexadecimal digits.
     [[nodiscard]] std::string_view device() const noexcept { return device_; }
-    [[nodiscard]] Source           source_of_settings() const noexcept { return settings_.source; }
-    [[nodiscard]] Source           source_of_profile() const noexcept { return profile_.source; }
+    // The wall clock it was given (Unix seconds): a Latest's `at` (C15, the
+    // livery worn).
+    [[nodiscard]] i64    wall_time() const noexcept { return clock_(); }
+    [[nodiscard]] Source source_of_settings() const noexcept { return settings_.source; }
+    [[nodiscard]] Source source_of_profile() const noexcept { return profile_.source; }
     // Never written back: a newer version, or a block that could not be read.
     [[nodiscard]] bool settings_read_only() const noexcept { return settings_.read_only; }
     [[nodiscard]] bool profile_read_only() const noexcept { return profile_.read_only; }

@@ -7,6 +7,8 @@
 #include <g2t/core/types.hpp>
 #include <g2t/view/runner_camera.hpp>
 
+#include <optional>
+
 namespace g2t::view {
 
 // The title screen's camera (C13 T4, decisions 5 and 16; the gallery's
@@ -55,6 +57,37 @@ enum class CameraShot : u8 {
     Race,      // the race camera (C05), the take-off's included
     Title,     // the presentation: the game waits under the title
     Departure, // a game started from the title: the glide along the take-off
+    Hangar,    // the shop (C15): a cut to the plane parked in the hangar
+};
+
+// The shop's camera (C15, decision 7; the gallery's framing `right` and
+// sway `sway`, validated on 2026-12-16: SHOTS, SWAYS and hangarRig in
+// tools/gallery/interface.js). The plane is parked in the hangar's door
+// (world::Hangar), tail first, `inside` metres under the roof, its nose
+// out towards the runway (heading -x). The camera stands `angle` degrees
+// round it from its nose (as the title's angle; the hangar on the
+// picture's right: nose, flank and fin in sight), swaying `sway` degrees
+// either side over `sway_period`. Upright and wide values mixed by
+// portrait_amount().
+struct HangarCameraSettings {
+    f32     inside             = 12.0f; // m under the roof (the tail's)
+    f32     plane_length       = 48.0f; // plane.airliner's (models.mjs)
+    f32     angle              = 38.0f;
+    f32     sway               = 4.0f;
+    Seconds sway_period        = 14.0;
+    f32     portrait_distance  = 80.0f;
+    f32     landscape_distance = 64.0f;
+    f32     portrait_up        = 5.0f;
+    f32     landscape_up       = 4.0f;
+    // Where it aims, from the plane's centre (world metres): `ahead`
+    // towards the door (+x), `lift` up.
+    f32 ahead           = 2.0f;
+    f32 lift            = 2.0f;
+    f32 landscape_fov_y = 50.0f; // degrees
+    f32 portrait_fov_y  = 64.0f;
+    // On a wide screen, the plane right of the shop's column.
+    f32 landscape_shift = 0.2f;
+    f32 portrait_shift  = 0.0f;
 };
 
 // A camera described around the plane: seen from `angle` radians about the
@@ -73,6 +106,20 @@ struct Orbit {
 // `aspect` wide whose visible part is `safe` (normalized, y down).
 [[nodiscard]] Orbit presentation_orbit(Seconds time, f32 aspect, const Rect& safe,
                                        const TitleCameraSettings& settings = {}) noexcept;
+
+// The shop's camera `time` seconds on (its sway's clock) around the plane
+// parked heading -x. `plane_at`: where the plane's centre goes on the
+// screen, a share of its height from the top (an upright screen: between
+// the shop's title and its cards, view::ShopLayout::plane_at); none: the
+// safe area's middle, as the title's.
+[[nodiscard]] Orbit hangar_orbit(Seconds time, f32 aspect, const Rect& safe,
+                                 std::optional<f32>          plane_at,
+                                 const HangarCameraSettings& settings = {}) noexcept;
+
+// The camera of `orbit` around the plane's centre `plane`, aiming straight
+// at its look; `base`'s aspect, near and far planes.
+[[nodiscard]] CameraRig orbit_camera(Vec3d plane, const Orbit& orbit,
+                                     const CameraRig& base) noexcept;
 
 // The race camera `race` seen as an orbit around the plane's centre
 // `plane`; its angle in [0, 2π), about π behind the plane.
