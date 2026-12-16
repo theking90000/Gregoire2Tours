@@ -599,7 +599,7 @@ private:
 ## 8. Coque web (`web/`) et pont JS
 
 - `web/` est un projet **Vite + TypeScript indépendant du jeu** : page d'accueil,
-  `<canvas>`, écran de chargement, styles, manifest, crédits. Le jeu reste jouable en
+  `<canvas>`, écran de chargement, styles, manifest. Le jeu reste jouable en
   natif sans lui.
 - Emscripten produit `g2t-webgpu.{mjs,wasm}` et `g2t-webgl2.{mjs,wasm}`
   (`MODULARIZE`, `EXPORT_ES6`, fabrique `createGame({ canvas })`) dans
@@ -719,8 +719,9 @@ n'ont pas d'équivalent web (C19, décisions 14 et 15).
   rapport de `?perf=1` la nomme (C20 T2). `?webgl2` force WebGL2 même en HTTPS.
   Chaque changement de C++ recompile les deux versions l'une après l'autre (WebGPU
   d'abord, environ deux fois le temps d'une seule).
-- **Crédits CC-BY** : en tout petit, gris, en bas de page (dans la coque web), au-dessus
-  de la zone sûre du bas.
+- **Crédits CC-BY** : dans le jeu, sur l'écran Crédits ouvert par le bouton « Crédits »
+  des Réglages (C32, `view::CreditsScreen`) ; la coque web n'a plus de pied de page
+  (retiré le 2026-12-14).
 
 ---
 

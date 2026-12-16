@@ -2054,7 +2054,7 @@ private:
     // The device's storage (C30): the save's documents live there.
     std::unique_ptr<platform::Storage> storage_ = platform::open_storage(options_.storage);
     save::Saves                        saves_{*storage_, random_seed()};
-    // The player's progression (C14): games recorded, switches kept.
+    // The player's progression (C14): games recorded, settings kept.
     app::GameProgress progress_{saves_};
 
     platform::FileLoader    files_;
