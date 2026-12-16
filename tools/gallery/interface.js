@@ -22,6 +22,13 @@
 // C15 T2: the shop (« Hangar », drawShop): the plane of the title wears the
 // livery looked at (built in the page, render.js: liveryPlane), the camera
 // turns slowly around it; cards scrolled sideways, buying asked first.
+// C15 T2b: the shop is a hangar (decision 11): hangar.cimes waits on its
+// own summit behind the runway and to its side, out of the title camera's
+// sight (checked here, hangarCheck); « Hangar » cuts to it, the plane in its
+// door, and « Retour » cuts back. Framings, camera motions and the two
+// hangars to choose from: ?hangar=a|b&shot=right|left|high|orbit
+// &sway=fixed|sway|turn; ?view=top: seen from above, the title camera's
+// field drawn.
 // ?screen=hud|title|go|pause|countdown|over|news|credits|settings|shop
 // The shop: ?shop=start|some|rich (what is owned, the balance), &livery=<id>
 // (the card looked at), &confirm (« Acheter ? »), &loading (the wait for a
@@ -38,6 +45,7 @@ import { liveryPlane, loadCatalog, loadModel, makeScene } from "./render.js";
 import { LIVERIES, TIERS } from "../assets/liveries.mjs";
 import { resolveLivery } from "../assets/plane-model.mjs";
 import { addHeightFog, decor, hash, heightFog } from "./peaks.js";
+import { doorway } from "../assets/families/cimes-hangar.mjs";
 import { Font, UiBatch, rgba } from "./ui-batch.js";
 import { ease } from "../ui/ease.mjs";
 import { MENU_STYLE } from "../ui/menu-style.mjs";
@@ -51,6 +59,7 @@ const NEWS = parseChangelog(CHANGELOG_TEXT);
 
 const $ = (selector) => document.querySelector(selector);
 const STATE_KEY = "g2t-interface";
+const HANGAR_KEY = "g2t-interface-hangar"; // the hangar's choices (C15 T2b)
 
 /**
  * Screens, in points, with their safe area (the margins of G2T_SAFE_AREA,
@@ -330,19 +339,69 @@ const RUNWAY = (({ top, length, width, start, clearing }, from) =>
   ({ top, from, to: from + length, width, start: from + start, clearing }))(CIMES.runway, -1020);
 const WHEELS = 8; // the plane's centre over its wheels (riding at 18 m: wheels about 10 m up)
 
+/**
+ * The shop's hangar (C15 T2b, decision 11): hangar.cimes on a summit of its
+ * own, its deck at the runway's height, `side` metres left of the runway's
+ * axis (+x, seen from behind the plane) and `back` metres behind the plane
+ * waiting at its start (140 m behind the runway's end), its door turned
+ * towards the runway (-x). Out of the title camera's sight on every screen,
+ * all along its swing and the departure's glide (hangarCheck): the camera
+ * looks back past the plane, so the hangar hides beside it, not straight
+ * behind. Its two variants (a: vault, b: saw-tooth roof) to choose from.
+ */
+const HANGAR = { side: 220, back: 180, yaw: -Math.PI / 2, variants: { a: "Voûte", b: "Toit en sheds" } };
+const HANGAR_CLEARING = 60; // no decor tower nearer its deck (m)
+const PLANE_LENGTH = 48; // plane.airliner's size (models.mjs)
+/** The hangar's place: its centre, its door's x (the door faces -x, the inside is +x). */
+function hangarPlace(variant = scene3.variant) {
+  const x = laneX(LANES, 1) + HANGAR.side, z = RUNWAY.start - HANGAR.back;
+  const door = doorway(variant === "b" ? { roof: "sheds", wall: 24 } : {});
+  return { x, z, y: -CIMES.cut, door: x - door.z, floor: -CIMES.cut + door.y };
+}
+
+/**
+ * The shop's framings (T2b, to choose): the plane `inside` metres under the
+ * roof, nose first; the camera `angle` degrees round it from its nose
+ * (negative: from its left, the hangar on the picture's right), `distance`
+ * and `up` [portrait, landscape], aiming `ahead` metres towards the door and
+ * `lift` over the plane's centre. « orbit »: T2's camera, on the runway.
+ */
+const SHOTS = {
+  right: { name: "Hangar à droite, nez dedans", inside: 12, angle: -142, distance: [80, 64], up: [5, 4], ahead: 2, lift: 2 },
+  left: { name: "Hangar à gauche, à moitié dedans", inside: 22, angle: 136, distance: [80, 64], up: [3, 2], ahead: 2, lift: 2 },
+  high: { name: "Plus haut, de trois quarts", inside: 16, angle: -152, distance: [92, 74], up: [26, 20], ahead: 4, lift: 0 },
+  orbit: { name: "T2 : sur la piste, tour complet" },
+};
+/** How the shop's camera moves (T2b, to choose): degrees either side, over a period (s). */
+const SWAYS = {
+  fixed: { name: "Fixe", amount: 0, period: 1 },
+  sway: { name: "Légère oscillation (±4°)", amount: 4, period: 14 },
+  turn: { name: "Rotation limitée (±20°)", amount: 20, period: 30 },
+};
+const scene3 = { variant: "a", shot: "right", sway: "sway", top: false, alternate: false, flip: 0 };
+
 const renderer = new THREE.WebGLRenderer({ canvas: $("#view"), antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.autoClear = false;
 const scene = makeScene();
 scene.fog = new THREE.Fog(0xdde8f0, 450, 1400);
 const camera = new THREE.PerspectiveCamera(50, 1, 1, 6000);
+// T2b's view from above: the title camera's field drawn (to a few hundred metres), the hangar beside it.
+const topCamera = new THREE.PerspectiveCamera(20, 1, 10, 12000);
+topCamera.up.set(0, 0, 1); // the run towards the top of the picture
+const titleCamera = new THREE.PerspectiveCamera();
+const titleField = new THREE.CameraHelper(titleCamera);
+titleField.material.fog = false;
+titleField.visible = false;
 const world = new THREE.Group();
 scene.add(world);
+scene.add(titleField);
 const [ambient, sun] = scene.children.filter((o) => o.isLight);
 let models = {}; // silhouette → object
 let variantsOf = {}; // id → silhouettes
 let plane = null; // the plane, its centre's height over its origin in userData.centre
 let coins = []; // the coins down the middle lane
+let hangars = {}; // the shop's hangar, variant → object (T2b)
 
 function place(id, at, { seed = 0, yaw = 0, variant } = {}) {
   const names = variantsOf[id] ?? [];
@@ -375,10 +434,23 @@ function layoutWorld() {
   // No decor tower round the runway: it stands alone on its summit, in the open, so that the title's
   // camera sees it and the climb shows (T3: the same clearing in the game's world).
   const clearing = (x, z) => z > RUNWAY.from - RUNWAY.clearing && z < RUNWAY.to + RUNWAY.clearing && Math.abs(x) < 2.5 * RUNWAY.clearing;
-  decor(occupied, RUNWAY.from - 300, 2400, (id, at, options) => clearing(at[0], at[2]) || place(id, at, options));
+  // Nor round the shop's hangar (T2b): its deck (130 × 78 m, turned) and HANGAR_CLEARING metres more.
+  const { x: hx, z: hz } = hangarPlace("a");
+  const nearHangar = (x, z) => Math.abs(x - hx) < 65 + HANGAR_CLEARING && Math.abs(z - hz) < 39 + HANGAR_CLEARING;
+  decor(occupied, RUNWAY.from - 300, 2400, (id, at, options) => {
+    if (clearing(at[0], at[2]) || nearHangar(at[0], at[2])) return;
+    const object = place(id, at, options);
+    if (object) object.userData.decor = true; // hidden in the view from above (T2b)
+  });
 
   // The runway: from the fog up, centred on its length, as the game will place it.
   place("runway.cimes", [laneX(LANES, 1), -CIMES.cut, (RUNWAY.from + RUNWAY.to) / 2]);
+  // The shop's hangar (T2b), both variants; the one chosen is shown.
+  hangars = {};
+  for (const variant of Object.keys(HANGAR.variants)) {
+    const { x, y, z } = hangarPlace(variant);
+    hangars[variant] = place("hangar.cimes", [x, y, z], { variant: `hangar.cimes.${variant}`, yaw: HANGAR.yaw });
+  }
 
   // Coins down the middle lane, at the plane's height, turning as a wave (C11).
   const coin = models[variantsOf["pickup.coin"]?.[0]];
@@ -555,6 +627,79 @@ function shopRig(aspect, now, at, grow = 1) {
   return { ...rig, distance: rig.distance * 0.8, angle: shopAngle(now), rise: at ? (0.5 - at) * grow : 0 };
 }
 
+/**
+ * The plane in the hangar's door (T2b), nose first, `inside` metres under
+ * the roof (SHOTS), on the deck: heading +x, into the hangar.
+ */
+function hangarPose(shot = SHOTS[scene3.shot]) {
+  const h = hangarPlace();
+  return { x: h.door + shot.inside - PLANE_LENGTH / 2, z: h.z, y: h.floor + WHEELS, pitch: 0, yaw: Math.PI / 2 };
+}
+
+/**
+ * The shop's camera in the hangar (T2b): a framing of SHOTS, still, swaying
+ * a little or turning within limits (SWAYS); in landscape the plane right of
+ * the menu's column, in portrait raised between the title and the cards
+ * (`at`, drawShop's), like T2's.
+ */
+function hangarRig(aspect, now, at) {
+  const shot = SHOTS[scene3.shot], sway = SWAYS[scene3.sway], portrait = aspect < 1, k = portrait ? 0 : 1;
+  const swing = sway.amount * Math.sin((2 * Math.PI * now) / sway.period);
+  // Heading +x: the rig's angle 0 (in front of the nose) is +π/2 about the vertical; the aim towards the door.
+  return {
+    angle: Math.PI / 2 + (shot.angle + swing) * DEG, distance: shot.distance[k], up: shot.up[k],
+    look: [shot.ahead, shot.lift, 0], fov: portrait ? 64 : 50, shift: portrait ? 0 : 0.2, rise: at ? 0.5 - at : 0,
+  };
+}
+
+/**
+ * Is the hangar ever in the title camera's sight (T2b)? Its whole box, the
+ * tower too, against the camera's field (fog and the rest of the scene
+ * left out: a safe answer), on every screen of DEVICES, all along the
+ * swing (40 s) and the departure's glide (from ten points of the swing).
+ * Returns the first sighting, or null; `shift` moves the box first.
+ */
+function hangarSeen(shift = [0, 0, 0]) {
+  const object = hangars[scene3.variant];
+  if (!object) return "pas chargé";
+  const box = new THREE.Box3().setFromObject(object).translate(new THREE.Vector3(...shift));
+  const field = new THREE.Frustum(), m = new THREE.Matrix4();
+  const inSight = () => {
+    camera.updateMatrixWorld();
+    return field.setFromProjectionMatrix(m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)).intersectsBox(box);
+  };
+  for (const device of Object.values(DEVICES)) {
+    const aspect = device.w / device.h;
+    for (let i = 0; i < 200; i++) {
+      setCamera(takeoff(-1), aspect, presentationRig(aspect, i * 0.2));
+      if (inSight()) return `${device.label}, au titre`;
+    }
+    for (let k = 0; k < 10; k++)
+      for (let i = 0; i <= 25; i++) {
+        const u = (i / 25) * GO.camera.duration;
+        setCamera(takeoff(u), aspect, presentationRig(aspect, k * 4), raceRig(aspect), ease(GO.camera.ease, u / GO.camera.duration));
+        if (inSight()) return `${device.label}, au départ`;
+      }
+  }
+  return null;
+}
+
+/** The check's report for the panel: hidden or not, and by how much it could move and stay hidden. */
+function hangarReport() {
+  const seen = hangarSeen();
+  if (seen) return `Attention : le hangar se voit depuis le titre (${seen}).`;
+  const margin = (axis, sign) => {
+    let d = 0;
+    while (d < 300 && !hangarSeen(axis === "x" ? [sign * (d + 10), 0, 0] : [0, 0, sign * (d + 10)])) d += 10;
+    return d;
+  };
+  return `Placement : ${HANGAR.side} m à gauche de l'axe de la piste, ${HANGAR.back} m derrière l'avion du titre ` +
+    `(${HANGAR.back - RUNWAY.start + RUNWAY.from} m derrière le bout de la piste), porte tournée vers la piste. ` +
+    `Hors champ depuis le titre sur les ${Object.keys(DEVICES).length} écrans, sur toute l'oscillation et le glissement ` +
+    `du départ (boîte entière, tour comprise, sans compter le brouillard). Il le resterait ${margin("x", -1)} m plus près ` +
+    `de l'axe, ou ${margin("z", -1)} m plus loin derrière.`;
+}
+
 /** Puts the camera on a rig around the plane at `at`, or between two (`blend` from 0, a, to 1, b). */
 function setCamera(at, aspect, a, b = a, blend = 0) {
   const mix = (x, y) => x + (y - x) * blend;
@@ -630,8 +775,13 @@ const NOTES = {
     "propre écran, choix 15 b de C32, sur tous les écrans) et « Retour ». En paysage, la colonne à gauche, l'avion à " +
     "droite, lignes plus serrées. Adresse : ?screen=settings&music=3&effects=0&quality=medium&held=music. " +
     "Échap, Espace ou Entrée = « Retour ».",
-  shop: "La boutique (C15 T2, maquette à valider), ouverte par « Hangar » du titre : le titre part, la boutique arrive ; " +
-    "la caméra tourne lentement autour de l'avion, qui porte la livrée regardée (décision 7). En haut à droite le solde ; " +
+  shop: "La boutique dans son hangar (C15 T2b, décision 11) : « Hangar » du titre coupe franchement vers le hangar, qui " +
+    "attend sur son propre sommet à la hauteur de la piste, derrière elle et sur le côté (invisible depuis le titre : voir " +
+    "le contrôle sous « Hangar (C15 T2b) ») ; l'avion y est entré du nez, porte ouverte, et porte la livrée regardée ; " +
+    "« Retour » coupe de même vers le titre. Hangar (voûte ou sheds), cadrage et mouvement de caméra à choisir ; " +
+    "« Titre ↔ Hangar » ou « Alterner » pour juger la coupure ; « Vue de dessus » montre le placement et le champ de " +
+    "la caméra du titre. Cadrage « T2 » : l'ancienne boutique sur la piste, pour comparer. " +
+    "Maquette de T2 : en haut à droite le solde ; " +
     "en portrait l'avion entre le titre et le nom de la livrée, en paysage à droite avec son nom dessous. Les cartes " +
     "défilent au doigt (glisser), à la molette ou aux flèches ; toucher une carte la regarde, et une livrée possédée est " +
     "portée aussitôt (décision 9). En bas : « Retour » et le prix (vert) ; trop cher, il est grisé et « Il manque N » " +
@@ -639,7 +789,8 @@ const NOTES = {
     "achetée, la livrée est portée. « Chargement simulé » : une livrée pas encore chargée montre « Chargement… » et " +
     "l'avion garde la précédente. « Appareils (C33) » : la rangée des appareils (fictifs) au-dessus des cartes. " +
     "Flèches = cartes, Entrée = acheter ou confirmer, Échap = annuler ou « Retour ». " +
-    "Adresse : ?screen=shop&shop=start|some|rich&livery=obsidia&confirm&loading&devices.",
+    "Adresse : ?screen=shop&shop=start|some|rich&livery=obsidia&confirm&loading&devices&hangar=a|b" +
+    "&shot=right|left|high|orbit&sway=fixed|sway|turn&view=top.",
   credits: "Les crédits, ouverts par « Crédits » des réglages (C32, choix 15 b) ; « Retour » revient aux réglages. Les " +
     "réglages partent, les crédits arrivent ; en paysage, à gauche, l'avion à droite. La liste défile si elle ne tient " +
     "pas (seule, puis à la molette ou au doigt), s'effaçant sur ses bords. Version d'exemple 0.16.0 (CMake la donnera). " +
@@ -837,7 +988,8 @@ function compose(now) {
     else if (from === "credits") drawCredits(kit, CREDITS(VERSION), 0, leaving(kit, 0));
     else if (from === "news") drawNews(kit, VERSION, NEWS, 0, leaving(kit, 0));
     else if (from === "settings") drawSettings(kit, settingsValues(now), leaving(kit, 0));
-    else if (from === "shop") drawShop(kit, shopFrame(now, kit), leaving(kit, 0));
+    // From the hangar (T2b), a cut: the shop's menu goes with it.
+    else if (from === "shop" && scene3.shot === "orbit") drawShop(kit, shopFrame(now, kit), leaving(kit, 0));
   };
 
   view.livery = shownLivery(now);
@@ -845,7 +997,7 @@ function compose(now) {
     view.pose = takeoff(-1);
     view.rig = (aspect) => [presentationRig(aspect, now)];
     // Back from the shop: the camera glides from its turn to the title's swing.
-    if (s === "title" && from === "shop" && shop.exit)
+    if (s === "title" && from === "shop" && shop.exit && scene3.shot === "orbit")
       view.rig = (aspect) => [{ ...presentationRig(aspect, now), angle: shop.exit.angle, rise: shop.exit.at ? 0.5 - shop.exit.at : 0 },
         presentationRig(aspect, now), ease("sine-in-out", t / 0.6)];
     view.hud = null;
@@ -869,7 +1021,8 @@ function compose(now) {
         state.scroll = Math.min(credits.range, Math.max(0, state.scroll));
         return credits.buttons;
       };
-  } else if (s === "shop") {
+  } else if (s === "shop" && scene3.shot === "orbit") {
+    // T2's shop, kept to compare: on the runway, the camera turning all round the plane.
     view.pose = takeoff(-1);
     view.hud = null;
     // The plane rises to its place as the shop arrives.
@@ -877,6 +1030,16 @@ function compose(now) {
     view.draw = (kit) => {
       drawTitle(kit, { bar: leaving(kit, 0, -1), logo: leaving(kit, 0, -1), tap: leaving(kit, 0), row: leaving(kit, 0) }, null, titleOptions());
       lastShop = drawShop(kit, shopFrame(now, kit), entering(kit, 0.1), held);
+      return lastShop.buttons;
+    };
+  } else if (s === "shop") {
+    // The hangar (T2b, decision 11): a cut, the plane already in its door; the title's menu goes with
+    // the cut, the shop's arrives at once.
+    view.pose = hangarPose();
+    view.hud = null;
+    view.rig = (aspect) => [hangarRig(aspect, now, lastShop?.plane)];
+    view.draw = (kit) => {
+      lastShop = drawShop(kit, shopFrame(now, kit), entering(kit, 0), held);
       return lastShop.buttons;
     };
   } else if (s === "go") {
@@ -1070,14 +1233,14 @@ function setPaused(paused) {
 
 /* ------------------------------------------------------------------ panel */
 
-function choices(container, entries, key, onChange) {
+function choices(container, entries, key, onChange, store = state) {
   const el = $(container);
   el.replaceChildren();
   for (const [value, label] of entries) {
     const button = Object.assign(document.createElement("button"), { type: "button", textContent: label });
-    button.classList.toggle("on", state[key] === value);
+    button.classList.toggle("on", store[key] === value);
     button.addEventListener("click", () => {
-      state[key] = value;
+      store[key] = value;
       save();
       for (const b of el.children) b.classList.toggle("on", b === button);
       onChange?.(value);
@@ -1137,6 +1300,30 @@ function setupPanel() {
     }
     shop.confirm = { at: clock() };
   });
+  // The hangar (T2b): its variant, the framing, the camera's motion; the cut both ways; the view from above.
+  const saveHangar = () => localStorage.setItem(HANGAR_KEY, JSON.stringify({ variant: scene3.variant, shot: scene3.shot, sway: scene3.sway }));
+  choices("#hangars", Object.entries(HANGAR.variants).map(([v, name]) => [v, `${v} : ${name}`]), "variant", () => {
+    saveHangar();
+    $("#hangarInfo").textContent = hangarReport();
+  }, scene3);
+  choices("#shots", Object.entries(SHOTS).map(([id, shot]) => [id, shot.name]), "shot", () => {
+    saveHangar();
+    if (state.screen === "shop") start("shop", "title");
+  }, scene3);
+  choices("#sways", Object.entries(SWAYS).map(([id, sway]) => [id, sway.name]), "sway", saveHangar, scene3);
+  $("#cut").addEventListener("click", () => {
+    if (state.screen === "shop") act("back");
+    else if (state.screen === "title") act("hangar");
+    else start("shop", "title");
+  });
+  $("#alternate").checked = scene3.alternate;
+  $("#alternate").addEventListener("change", (e) => {
+    scene3.alternate = e.target.checked;
+    scene3.flip = clock() + 2.5;
+    if (scene3.alternate && !["title", "shop"].includes(state.screen)) start("title");
+  });
+  $("#top").checked = scene3.top;
+  $("#top").addEventListener("change", (e) => (scene3.top = e.target.checked));
   $("#future").checked = state.future;
   $("#future").addEventListener("change", (e) => {
     state.future = e.target.checked;
@@ -1218,11 +1405,18 @@ function frame() {
     if (state.loop) start(state.screen, state.from);
     else start("hud", "");
   }
+  // Titre ↔ Hangar every 2.5 s, to judge the cut (T2b).
+  if (scene3.alternate && frozenAt === null && now >= scene3.flip && ["title", "shop"].includes(state.screen)) {
+    act(state.screen === "shop" ? "back" : "hangar");
+    scene3.flip = now + 2.5;
+  }
+  for (const [variant, object] of Object.entries(hangars)) if (object) object.visible = variant === scene3.variant;
   const view = compose(now);
   if (plane) {
     wear(view.livery);
     plane.position.set(view.pose.x, view.pose.y - plane.userData.centre, view.pose.z);
-    plane.rotation.x = -view.pose.pitch; // the model looks towards +z: nose up is a negative turn about x
+    // The model looks towards +z: nose up is a negative turn about x; then its heading (the hangar's door, T2b).
+    plane.rotation.set(-view.pose.pitch, view.pose.yaw ?? 0, 0, "YXZ");
   }
   for (const coin of coins) coin.visible = !(view.pose.z > 0 && coin.position.z <= view.pose.z);
   for (const f of frames) {
@@ -1232,12 +1426,13 @@ function frame() {
     const aspect = f.device.w / f.device.h;
     const [a, b = a, blend = 0] = view.rig(aspect);
     setCamera(view.pose, aspect, a, b, blend);
-    renderer.render(scene, camera);
+    if (scene3.top) renderTop(aspect, now);
+    else renderer.render(scene, camera);
     const font = fonts[f.font];
     f.batch.begin(f.device.w, f.device.h, font);
     const kit = makeKit(f.batch, font, f.device);
     f.hit = view.hud ? drawHud(f.batch, font, f.device, now, view.hud.values, view.hud.look(kit.scale)) : { scale: kit.scale, pause: null };
-    const buttons = view.draw(kit) ?? [];
+    const buttons = scene3.top ? [] : view.draw(kit) ?? []; // the view from above (T2b): the scene alone
     if (f.hit.pause && ["hud", "go", "countdown"].includes(state.screen)) buttons.push({ id: "pause", ...f.hit.pause, alpha: hudAlphaOf(view, kit) });
     f.buttons = buttons.filter((button) => button.alpha > 0.5);
     f.batch.end();
@@ -1254,10 +1449,38 @@ function frame() {
   requestAnimationFrame(frame);
 }
 
+/**
+ * T2b's view from above: the runway, the plane, the hangar, and the title
+ * camera's field as it is now (its first 500 m), without the distance fog.
+ */
+function renderTop(aspect, now) {
+  setCamera(takeoff(-1), aspect, presentationRig(aspect, now));
+  titleCamera.copy(camera);
+  titleCamera.far = 500;
+  titleCamera.updateProjectionMatrix();
+  titleCamera.updateMatrixWorld();
+  titleField.update();
+  const h = hangarPlace(), cx = (laneX(LANES, 1) + h.x) / 2, cz = (RUNWAY.start + h.z) / 2 + 80;
+  const height = 300 / Math.tan(10 * DEG) / Math.min(1, aspect);
+  topCamera.aspect = aspect;
+  topCamera.position.set(cx, height, cz);
+  topCamera.lookAt(cx, -100, cz);
+  topCamera.updateProjectionMatrix();
+  const { near, far } = scene.fog;
+  Object.assign(scene.fog, { near: 1e5, far: 2e5 });
+  const decor = world.children.filter((object) => object.userData.decor);
+  for (const object of decor) object.visible = false;
+  titleField.visible = true;
+  renderer.render(scene, topCamera);
+  titleField.visible = false;
+  for (const object of decor) object.visible = true;
+  Object.assign(scene.fog, { near, far });
+}
+
 /** The HUD's presence on a screen (its pause button is touchable once it is there). */
 const hudAlphaOf = (view, kit) => (view.hud ? view.hud.look(kit.scale).alpha : 0);
 
-const IDS = ["tower.obstacle", "tower.roof", "tower.decor", "tower.skyline", "obstacle.mast", "pickup.coin", "runway.cimes"];
+const IDS = ["tower.obstacle", "tower.roof", "tower.decor", "tower.skyline", "obstacle.mast", "pickup.coin", "runway.cimes", "hangar.cimes"];
 
 async function main() {
   applyRecord(state.record);
@@ -1267,6 +1490,13 @@ async function main() {
   if (query.has("livery")) shop.asked = indexOf(query.get("livery"));
   shop.confirmAsked = query.has("confirm");
   shop.devices = query.has("devices");
+  // The hangar (T2b): kept choices, then ?hangar=a|b&shot=…&sway=…&view=top.
+  const kept = JSON.parse(localStorage.getItem(HANGAR_KEY) ?? "{}");
+  for (const [key, list] of [["variant", HANGAR.variants], ["shot", SHOTS], ["sway", SWAYS]]) {
+    const value = query.get(key === "variant" ? "hangar" : key) ?? kept[key];
+    if (value in list) scene3[key] = value;
+  }
+  scene3.top = query.get("view") === "top";
   setupPanel();
   const catalog = await loadCatalog();
   const entries = catalog.assets.filter((e) => IDS.includes(e.id));
@@ -1279,6 +1509,7 @@ async function main() {
   fonts = Object.fromEntries(fontList);
   if (window.innerWidth < 600) $("#toggle").click();
   layoutWorld();
+  $("#hangarInfo").textContent = hangarReport();
   await applyAmbiance(state.ambiance);
   layoutFrames();
   start(state.screen in SCREENS ? state.screen : "title");
