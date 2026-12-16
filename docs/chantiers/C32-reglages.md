@@ -322,18 +322,25 @@ Faite le 2026-12-16 par un sous-agent neuf, sur `git diff 83550ec..HEAD`, zone p
   2026-12-14) : ils sont sur l'écran Crédits ; un commentaire de `main.cpp` parlait
   encore des interrupteurs.
 
-**Propositions (à valider, rien n'est fait) :**
+**Propositions** (validées par l'utilisateur le 2026-12-16, telles que recommandées) **:**
 1. **Touche tenue sur Graphismes** : `SettingsScreen::feed_key` prend aussi les répétitions
    d'une touche tenue ; gauche ou droite tenue sur Graphismes fait défiler les quatre
    choix en boucle tant qu'on tient, chaque cran refaisant la carte d'ombre et le rapport
    de pixels (et un clic). Sur les curseurs, la répétition est bornée (5 crans, donc au
    plus 5 sons d'essai) et utile. *Recommandation : ignorer la répétition sur la ligne
-   Graphismes seulement* (une ligne dans `feed_key`, un test).
+   Graphismes seulement* (une ligne dans `feed_key`, un test). **Fait** (commit « Step the
+   quality once per key press, not on the key's repeats ») : la répétition est prise et
+   ignorée sur Graphismes ; les curseurs avancent toujours en touche tenue.
 2. **Deux `QualityChoice`** (`progress` et `view`, traduits dans `main.cpp`) : le graphe des
    modules empêche d'en partager un seul ; les `static_assert` gardent l'ordre et le
-   nombre. *Recommandation : garder ainsi.*
+   nombre. *Recommandation : garder ainsi.* **Gardé.**
 3. **Un niveau abîmé reste dans la sauvegarde** (`music_level: 9`, lu comme 5) tant que le
-   joueur ne change pas ce réglage : sans effet pour lui. *Recommandation : garder ainsi.*
+   joueur ne change pas ce réglage : sans effet pour lui. *Recommandation : garder ainsi.* **Gardé.**
+
+**Vérifications de rendu :** l'utilisateur a refusé le smoke (`just smoke`) pour ce
+chantier ; le changement de qualité depuis le titre (`resize_shadows` hors partie) a été
+vérifié par son propre essai, sur ordinateur et sur téléphone, en plus de la capture
+instrumentée de T4.
 
 **Risques restants :**
 - Échap pendant un glissé (clavier et doigt ensemble) : le bouton est dessiné sous le
@@ -384,3 +391,8 @@ Faite le 2026-12-16 par un sous-agent neuf, sur `git diff 83550ec..HEAD`, zone p
   constantes des niveaux liées à la compilation, AGENT.md §8 (crédits). Propositions 1 à
   3 à valider (surtout la 1 : touche tenue sur Graphismes). Reste : validation finale
   par l'utilisateur.
+- 2026-12-16 — Propositions 1 à 3 de T5 validées par l'utilisateur telles que
+  recommandées : la 1 est faite (la répétition d'une touche tenue est ignorée sur
+  Graphismes, test), la 2 et la 3 sont gardées. Smoke refusé par l'utilisateur ; le
+  changement de qualité depuis le titre est vérifié par son essai. Reste : validation
+  finale.
