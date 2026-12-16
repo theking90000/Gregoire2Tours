@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| En cours | J5 | C02 (catalogue), C13 (menus), C14 (pièces, profil), C22 (atelier de modèles), C30 (sauvegarde) |
+| Terminé | J5 | C02 (catalogue), C13 (menus), C14 (pièces, profil), C22 (atelier de modèles), C30 (sauvegarde) |
 
 ## Objectif
 
@@ -687,3 +687,5 @@ le profil de `save::Saves`) :
   miroir des assets sans `plane-altivo.glb`, `shop_screen_tests.cpp`) ; maquette :
   `&unavailable` sur l'écran « Hangar (C15) » de la page « Interface ». (c) Les cartes
   des tests de l'écran viennent du vrai catalogue (`assets/liveries.json`).
+- 2026-12-17 — Validation finale par l'utilisateur, sans smoke test (à sa demande). Statut
+  Terminé, version 0.24.0. Suite : C33 (nouveaux appareils).

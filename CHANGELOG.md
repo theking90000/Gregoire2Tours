@@ -3,7 +3,11 @@
 ## À venir
 
 - Un premier décor complet, plus coloré et détaillé.
-- De nouveaux avions, des livrées, des missions, une boutique et d'autres décors.
+- De nouveaux appareils, des missions et d'autres décors.
+
+## 0.24.0 — Le hangar (17/12/2026)
+
+- Le bouton « Hangar » ouvre la boutique : achetez des livrées avec vos pièces et volez avec.
 
 ## 0.23.0 — Réglages (16/12/2026)
 
