@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Planifié | J5 | C02 (catalogue), C13 (menus), C14 (pièces, profil), C22 (atelier de modèles), C30 (sauvegarde) |
+| En cours | J5 | C02 (catalogue), C13 (menus), C14 (pièces, profil), C22 (atelier de modèles), C30 (sauvegarde) |
 
 ## Objectif
 
@@ -146,3 +146,5 @@ Validées par l'utilisateur le 2026-12-16 (décisions 1 et 6 revues avec lui).
 - 2026-12-16 — Décisions 1 à 10 validées par l'utilisateur ; C33 (nouveaux appareils)
   ajouté à la roadmap, juste après C15. Statut Planifié. Ne pas lancer de sous-agent
   sans sa demande.
+- 2026-12-16 — Chantier passé En cours ; T1 commencée (livrées et prix) par un
+  sous-agent.
