@@ -51,7 +51,12 @@ Validées par l'utilisateur le 2026-12-16 (décisions 1 et 6 revues avec lui).
    couleur principale, couleur d'accent, couleur du fuselage, monogramme sur la
    dérive. Celle d'aujourd'hui (« Aerolis ») reste offerte et portée par défaut. Une
    ou deux « rares » se distinguent par le fuselage (noir mat, doré…). La liste est
-   proposée en T1, sur une planche, et **choisie par l'utilisateur**.
+   proposée en T1, sur une planche, et **choisie par l'utilisateur** (validé le
+   2026-12-16 : les 8 livrées de la proposition de T1, telles quelles).
+   **Dérive peinte pour les communes** (validé par l'utilisateur le 2026-12-16) : la
+   dérive des livrées communes prend leur couleur principale au lieu du métal
+   (paramètre `tail` de `plane-model.mjs`, ajouté en T3) ; *sur le métal, liserés et
+   lettres seuls restaient trop discrets en vue de jeu.*
 3. **Une `.glb` par livrée**, générée par le script existant (`buildPlaneMesh(livery)`),
    environ 50 Ko chacune avant compression. *Le moteur n'a rien à apprendre ; changer
    les couleurs à la volée demanderait du code de rendu nouveau pour un gain de poids
@@ -62,7 +67,8 @@ Validées par l'utilisateur le 2026-12-16 (décisions 1 et 6 revues avec lui).
 4. **Prix par paliers, calibrés sur la mesure** : T1 mesure les pièces gagnées par une
    partie typique (simulation des parties de `world-check` et statistiques du profil).
    Cible : la première livrée après environ 3 parties, la plus chère après environ
-   25. Trois paliers (ex. commune, belle, rare), chiffres proposés en T1.
+   25. Trois paliers (ex. commune, belle, rare), chiffres proposés en T1. **Validé le
+   2026-12-16** : commune 400, belle 1 200, rare 3 500 pièces.
 5. **Pas de vente, pas de remboursement**, pas d'argent réel. *Simple et sans piège.*
 
 ### Écran
@@ -113,12 +119,10 @@ Logique des paliers : **commune** = deux couleurs sur le métal d'aujourd'hui ;
 **belle** = fuselage teinté ; **rare** = fuselage noir mat ou doré. Tout acheter :
 3 × 400 + 2 × 1200 + 2 × 3500 = 10 600 pièces (≈ 75 parties typiques).
 
-Questions pour l'utilisateur :
+Questions pour l'utilisateur (tranchées le 2026-12-16) :
 - Sur le métal, les communes ne diffèrent que par les liserés, le nom et la lettre de
-  la dérive : discret en vue de jeu (de dos). Si c'est trop discret, le script peut
-  peindre la **dérive** d'une autre couleur que le fuselage (paramètre `tail`, petit
-  changement de `plane-model.mjs` en T3), ou les communes peuvent recevoir un fuselage
-  teinté elles aussi.
+  la dérive : discret en vue de jeu (de dos). **Retenu** : la **dérive** peinte dans
+  leur couleur (paramètre `tail`, en T3 ; décision 2).
 - Un monogramme d'une lettre est peint dans l'accent : l'accent doit trancher sur le
   fuselage (c'est pourquoi l'or de Pivoine et le jaune de Lavandine ont été écartés).
 
