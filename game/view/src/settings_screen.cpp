@@ -5,6 +5,8 @@
 #include <g2t/view/settings_screen.hpp>
 
 #include <algorithm>
+#include <cmath>
+#include <string_view>
 #include <utility>
 
 namespace g2t::view {
@@ -12,188 +14,202 @@ namespace {
 
 constexpr const MenuStyle& kStyle = kMenuStyle;
 
-constexpr ui::ButtonId kMusic   = 0;
-constexpr ui::ButtonId kEffects = 1;
-constexpr ui::ButtonId kBack    = 2;
-constexpr SquareButton kBackButton{
-    .face  = kStyle.button.colors.blue,
-    .icon  = ui::Icon::Back,
-    .label = "Retour",
+constexpr ui::ButtonId kCredits = 0;
+constexpr ui::ButtonId kBack    = 1;
+// « Crédits » and « Retour », a row under the panel (C32 choice 15 b).
+constexpr std::array kButtons{
+    SquareButton{
+        .face  = kStyle.button.colors.violet,
+        .icon  = ui::Icon::List,
+        .label = "Crédits",
+    },
+    SquareButton{
+        .face  = kStyle.button.colors.blue,
+        .icon  = ui::Icon::Back,
+        .label = "Retour",
+    },
 };
-constexpr std::string_view                             kTitle = "Réglages";
-constexpr std::array<std::string_view, kSoundSwitches> kLabels{"Musique", "Effets"};
+constexpr std::string_view                           kTitle = "Réglages";
+constexpr std::array<std::string_view, kSettingRows> kLabels{"Musique", "Effets"};
 
-// The credits (the mock-up's CREDITS, tools/gallery/menus.js): the font's
-// credit as the guide writes it, the model's as web/index.html's, the
-// music's provenance as assets-src/audio/README.md gives it, the effects
-// made by tools/audio, the libraries the game links.
-enum class Line : u8 { Body, Label, Heading };
-struct Credit {
-    Line             kind = Line::Body;
-    std::string_view text;
-};
-constexpr std::array kCredits{
-    Credit{Line::Heading, "Police"},
-    Credit{Line::Body, "Titan One"},
-    Credit{Line::Label, "Rodrigo Fuenzalida"},
-    Credit{Line::Label, "SIL Open Font License 1.1"},
-    Credit{Line::Body, "Fixel (écran de chargement web)"},
-    Credit{Line::Label, "MacPaw · SIL Open Font License 1.1"},
-    Credit{Line::Heading, "Modèles 3D"},
-    Credit{Line::Body, "« boeing 767 » par 1883"},
-    Credit{Line::Label, "CC-BY 4.0 (modifié)"},
-    Credit{Line::Heading, "Musiques"},
-    Credit{Line::Body, "Menu · Backbeat · Jet-Chase"},
-    Credit{Line::Label, "Mashups d'extraits de musiques"},
-    Credit{Line::Label, "de Bad Piggies (Rovio)"},
-    Credit{Line::Label, "et de Subway Surfers (SYBO)"},
-    Credit{Line::Heading, "Effets sonores"},
-    Credit{Line::Body, "Fabriqués pour le jeu"},
-    Credit{Line::Heading, "Bibliothèques"},
-    Credit{Line::Body, "sokol"},
-    Credit{Line::Label, "Andre Weissflog · zlib"},
-    Credit{Line::Body, "cgltf"},
-    Credit{Line::Label, "Johannes Kuhlmann · MIT"},
-    Credit{Line::Body, "meshoptimizer"},
-    Credit{Line::Label, "Arseny Kapoulkine · MIT"},
-    Credit{Line::Body, "stb"},
-    Credit{Line::Label, "Sean Barrett · domaine public"},
-    Credit{Line::Body, "yyjson"},
-    Credit{Line::Label, "YaoYuan · MIT"},
-};
-// Before them: the game's name, its version.
-constexpr std::string_view kGame = "Grégoire2Tours";
-
-[[nodiscard]] constexpr f32 size_of(Line kind) noexcept {
-    switch (kind) {
-    case Line::Heading: return kStyle.heading.size;
-    case Line::Label: return kStyle.label.size;
-    case Line::Body: return kStyle.body.size;
-    }
-    return kStyle.body.size;
+// An event the screen took: maybe a value changed, maybe a trial.
+[[nodiscard]] SettingsInput taken(std::optional<SettingRow> changed = std::nullopt,
+                                  bool                      trial   = false) noexcept {
+    return {.claimed = true, .intent = std::nullopt, .changed = changed, .trial = trial};
 }
 
-[[nodiscard]] constexpr u32 color_of(Line kind) noexcept {
-    switch (kind) {
-    case Line::Heading: return kStyle.heading.color;
-    case Line::Label: return kStyle.label.color;
-    case Line::Body: return kUiStyle.text.color;
-    }
-    return kUiStyle.text.color;
+[[nodiscard]] std::optional<SettingRow> if_changed(bool changed, SettingRow row) noexcept {
+    return changed ? std::optional{row} : std::nullopt;
 }
 
-// A line's room at scale 1: its height, a gap above a heading.
-[[nodiscard]] constexpr f32 height_of(Line kind, bool first) noexcept {
-    return (size_of(kind) * kStyle.body.line_height) +
-           (kind == Line::Heading && !first ? kStyle.heading.gap : 0.0f);
-}
-
-// A colour between two #RRGGBB codes, channel by channel in sRGB (the
-// mock-up's mixColor).
-[[nodiscard]] u32 mixed(u32 from, u32 to, f32 t) noexcept {
-    u32 out = 0;
-    for (const u32 shift : {16u, 8u, 0u}) {
-        const f32 a = static_cast<f32>((from >> shift) & 0xFFu);
-        const f32 b = static_cast<f32>((to >> shift) & 0xFFu);
-        out |= static_cast<u32>(std::lround(lerp(a, b, saturate(t)))) << shift;
-    }
-    return out;
-}
-
-// The credits' height at scale 1, with or without the version's line.
-[[nodiscard]] constexpr f32 credits_height(bool version) noexcept {
-    f32 total = height_of(Line::Body, true);
-    if (version) {
-        total += height_of(Line::Label, false);
-    }
-    for (const Credit& credit : kCredits) {
-        total += height_of(credit.kind, false);
-    }
-    return total;
-}
-
-[[nodiscard]] std::string version_line(std::string_view version) {
-    if (version.empty()) {
-        return {};
-    }
-    std::string line = "Version ";
-    line.append(version);
-    return line;
-}
-
-// `size` shrunk so that `text` fits `width` (the mock-up's kit.fit).
-[[nodiscard]] f32 fitted(const ui::Font& font, std::string_view text, f32 size,
-                         f32 width) noexcept {
-    const f32 wide = ui::measure(font, text, size);
-    return wide > width && wide > 0.0f ? size * width / wide : size;
+[[nodiscard]] constexpr usize index(SettingRow row) noexcept {
+    return static_cast<usize>(row);
 }
 
 } // namespace
 
-SettingsScreen::SettingsScreen(ui::Font font, std::string_view version,
-                               const SettingsTuning& tuning)
-    : font_{std::move(font)}, version_{version_line(version)}, tuning_{tuning},
-      total_{credits_height(!version.empty())}, scroll_{tuning.scroll} {
-    set_switches(switches_);
+SettingsScreen::SettingsScreen(ui::Font font, const SettingsTuning& tuning)
+    : font_{std::move(font)}, tuning_{tuning} {
+    set_values(values_);
 }
 
-void SettingsScreen::set_switches(const SoundSwitches& switches) noexcept {
-    // At rest: the knobs where their switches are.
-    switches_ = switches;
-    from_     = {switches.music ? 1.0f : 0.0f, switches.effects ? 1.0f : 0.0f};
-    slid_.fill(kStyle.settings.toggle.slide.duration);
+void SettingsScreen::set_values(const SettingsValues& values) noexcept {
+    // At rest: the knobs at their levels.
+    values_ = values;
+    for (usize i = 0; i < kSettingRows; ++i) {
+        from_.at(i) = static_cast<f32>(level(static_cast<SettingRow>(i)));
+    }
+    slid_.fill(kStyle.settings.track.slide.duration);
 }
 
-f32 SettingsScreen::knob(SoundSwitch which) const noexcept {
-    const auto& slide = kStyle.settings.toggle.slide;
-    const auto  at    = static_cast<usize>(which);
-    const bool  on    = which == SoundSwitch::Music ? switches_.music : switches_.effects;
+u8& SettingsScreen::level(SettingRow row) noexcept {
+    return row == SettingRow::Music ? values_.music : values_.effects;
+}
+
+u8 SettingsScreen::level(SettingRow row) const noexcept {
+    return row == SettingRow::Music ? values_.music : values_.effects;
+}
+
+f32 SettingsScreen::knob(SettingRow row) const noexcept {
+    if (drag_ && drag_->row == row && drag_->moved) {
+        return drag_->level; // under the finger
+    }
+    const auto& slide = kStyle.settings.track.slide;
+    const usize at    = index(row);
     const f32   u     = anim::ease(slide.ease, saturate(slid_.at(at) / slide.duration));
-    return lerp(from_.at(at), on ? 1.0f : 0.0f, u);
+    return lerp(from_.at(at), static_cast<f32>(level(row)), u);
+}
+
+f32 SettingsScreen::along(SettingRow row, Vec2 points) const noexcept {
+    const Vec2 span = layout_.notches.at(index(row));
+    const f32  u    = span.y > span.x ? saturate((points.x - span.x) / (span.y - span.x)) : 0.0f;
+    return u * static_cast<f32>(kTopLevel);
+}
+
+bool SettingsScreen::set_level(SettingRow row, u8 value, f32 from) noexcept {
+    u8& now = level(row);
+    if (value == now) {
+        return false;
+    }
+    from_.at(index(row)) = from;
+    slid_.at(index(row)) = 0.0f;
+    now                  = value;
+    return true;
 }
 
 SettingsInput SettingsScreen::feed(const input::Event& event) noexcept {
-    const ui::ButtonResult result = buttons_.feed(event);
-    if (result.claimed || clock_.screen != GameScreen::Settings) {
-        SettingsInput input{
-            .claimed = result.claimed,
-            .intent  = std::nullopt,
-            .flipped = std::nullopt,
-        };
-        if (result.pressed == kBack) {
-            input.intent = FlowIntent::Back;
-        } else if (result.pressed == kMusic || result.pressed == kEffects) {
-            const SoundSwitch which =
-                result.pressed == kMusic ? SoundSwitch::Music : SoundSwitch::Effects;
-            // The knob slides on from where it is (a flip mid-slide turns back).
-            const auto at = static_cast<usize>(which);
-            from_.at(at)  = knob(which);
-            slid_.at(at)  = 0.0f;
-            bool& on      = which == SoundSwitch::Music ? switches_.music : switches_.effects;
-            on            = !on;
-            input.flipped = which;
-        }
-        return input;
+    const bool up = clock_.screen == GameScreen::Settings;
+    if (!up && drag_) {
+        drag_.reset(); // the screen left under the finger
     }
-    return {
-        .claimed = scroll_.feed(event, layout_.credits, size_, layout_.scale),
+    if (up && event.is_pointer()) {
+        const SettingsInput slider = feed_slider(event);
+        if (slider.claimed) {
+            return slider;
+        }
+    }
+    if (up && event.type == input::EventType::KeyDown) {
+        const SettingsInput key = feed_key(event);
+        if (key.claimed) {
+            return key;
+        }
+    }
+    const ui::ButtonResult result = buttons_.feed(event);
+    SettingsInput          input{
+        .claimed = result.claimed,
         .intent  = std::nullopt,
-        .flipped = std::nullopt,
+        .changed = std::nullopt,
+        .trial   = false,
     };
+    if (result.pressed == kBack) {
+        input.intent = FlowIntent::Back;
+    } else if (result.pressed == kCredits) {
+        input.intent = FlowIntent::Credits;
+    }
+    return input;
+}
+
+SettingsInput SettingsScreen::feed_slider(const input::Event& event) noexcept {
+    const Vec2 points = event.position * size_;
+    if (event.type == input::EventType::PointerDown) {
+        if (drag_) {
+            return {};
+        }
+        for (usize i = 0; i < kSettingRows; ++i) {
+            if (!layout_.touches.at(i).contains(points)) {
+                continue;
+            }
+            const auto row = static_cast<SettingRow>(i);
+            const f32  at  = along(row, points);
+            drag_          = Drag{
+                .row     = row,
+                .kind    = event.kind,
+                .pointer = event.pointer,
+                .level   = at,
+            };
+            chosen_ = row;
+            // A touch picks the nearest notch at once.
+            const bool changed = set_level(row, static_cast<u8>(std::lround(at)), knob(row));
+            return taken(if_changed(changed, row));
+        }
+        return {};
+    }
+    if (!drag_ || drag_->kind != event.kind || drag_->pointer != event.pointer) {
+        return {};
+    }
+    const SettingRow row = drag_->row;
+    if (event.type == input::EventType::PointerMove) {
+        drag_->level = along(row, points);
+        drag_->moved = true;
+        // The level follows the finger from notch to notch (the knob does not slide meanwhile).
+        const bool changed = set_level(row, static_cast<u8>(std::lround(drag_->level)), knob(row));
+        return taken(if_changed(changed, row));
+    }
+    // Let go (or taken by the system): the knob slides from the finger to its notch.
+    const f32 from = knob(row);
+    drag_.reset();
+    from_.at(index(row)) = from;
+    slid_.at(index(row)) = 0.0f;
+    return taken(std::nullopt, row == SettingRow::Effects);
+}
+
+SettingsInput SettingsScreen::feed_key(const input::Event& event) noexcept {
+    const auto rows = static_cast<i32>(kSettingRows);
+    const auto at   = static_cast<i32>(index(chosen_));
+    switch (event.key) {
+    case input::Key::Up:
+    case input::Key::Down: {
+        const i32 step = event.key == input::Key::Up ? -1 : 1;
+        // The first key shows the row it changes, without moving.
+        if (keyed_) {
+            chosen_ = static_cast<SettingRow>(std::clamp(at + step, 0, rows - 1));
+        }
+        keyed_ = true;
+        return taken();
+    }
+    case input::Key::Left:
+    case input::Key::Right: {
+        keyed_          = true;
+        const i32 step  = event.key == input::Key::Left ? -1 : 1;
+        const i32 value = std::clamp(i32{level(chosen_)} + step, 0, i32{kTopLevel});
+        if (!set_level(chosen_, static_cast<u8>(value), knob(chosen_))) {
+            return taken(); // at an end
+        }
+        return taken(chosen_, chosen_ == SettingRow::Effects);
+    }
+    default: return {};
+    }
 }
 
 void SettingsScreen::update(GameScreen screen, GameScreen previous, f32 dt) noexcept {
     clock_.update(screen, previous, dt);
-    if (screen == GameScreen::Settings && clock_.time == 0.0f) {
-        scroll_.reset(); // each visit starts from the top
-    }
-    if (screen != GameScreen::Settings) {
-        scroll_.release();
+    if (screen == GameScreen::Settings && clock_.time == 0.0f && previous == GameScreen::Title) {
+        keyed_  = false; // each visit from the title starts without the keys' mark
+        chosen_ = SettingRow::Music;
     }
     for (f32& slid : slid_) {
-        slid = std::min(slid + dt, kStyle.settings.toggle.slide.duration);
+        slid = std::min(slid + dt, kStyle.settings.track.slide.duration);
     }
-    scroll_.update(dt);
 }
 
 SettingsLayout SettingsScreen::layout_on(const ui::Screen& screen) const noexcept {
@@ -211,56 +227,61 @@ SettingsLayout SettingsScreen::layout_on(const ui::Screen& screen) const noexcep
     };
     layout.title = {cx, area.min.y + margin + (layout.title_size * tuning_.title_line)};
 
-    // The switches: a row each, the switch at its right end.
+    // The panel: a row each, the labels in a column, the controls lined up.
     const f32 width =
         std::min(kStyle.panel.width * scale * (wide ? tuning_.wide_width : tuning_.width),
                  area.size().x - (2.0f * margin));
-    const f32 pad   = kStyle.panel.padding * scale;
-    const f32 row   = (wide ? look.row.wide_height : look.row.height) * scale;
-    const f32 top   = layout.title.y + (layout.title_size * tuning_.panel_below);
-    layout.switches = {
+    const f32 pad = kStyle.panel.padding * scale;
+    const f32 row = (wide ? look.row.wide_height : look.row.height) * scale;
+    const f32 top = layout.title.y + (layout.title_size * tuning_.panel_below);
+    layout.panel  = {
         .min = {cx - (width * 0.5f), top},
-        .max = {cx + (width * 0.5f), top + (2.0f * pad) + (row * kSoundSwitches)},
+        .max = {cx + (width * 0.5f), top + (2.0f * pad) + (row * kSettingRows)},
     };
-    const Vec2 track{look.toggle.width * scale, look.toggle.height * scale};
-    for (usize i = 0; i < kSoundSwitches; ++i) {
+    const f32 inner = width - (2.0f * pad);
+    f32       label = 0.0f;
+    for (const std::string_view text : kLabels) {
+        label = std::max(label, ui::measure(font_, text, look.row.size * scale));
+    }
+    layout.label_width = std::min(inner * tuning_.label_share, label);
+    const f32 gap      = look.label_gap * scale;
+    const f32 tx       = layout.panel.min.x + pad + layout.label_width + gap;
+    const f32 th       = look.track.height * scale;
+    const f32 inset    = look.track.inset * scale;
+    const f32 knob     = th - (2.0f * inset);
+    for (usize i = 0; i < kSettingRows; ++i) {
         const f32 y       = top + pad + (row * static_cast<f32>(i));
         layout.rows.at(i) = {
-            .min = {layout.switches.min.x, y},
-            .max = {layout.switches.max.x, y + row},
+            .min = {layout.panel.min.x, y},
+            .max = {layout.panel.max.x, y + row},
         };
         layout.tracks.at(i) = {
-            .min = {layout.switches.max.x - pad - track.x, y + ((row - track.y) * 0.5f)},
-            .max = {layout.switches.max.x - pad, y + ((row + track.y) * 0.5f)},
+            .min = {tx, y + ((row - th) * 0.5f)},
+            .max = {layout.panel.max.x - pad, y + ((row + th) * 0.5f)},
+        };
+        // The track and a little around it, the row's whole height: the
+        // label is not part of it (a touch there would set the level to 0).
+        layout.touches.at(i) = {
+            .min = {tx - (gap * 0.5f), y},
+            .max = {layout.panel.max.x, y + row},
+        };
+        const Rect& track    = layout.tracks.at(i);
+        layout.notches.at(i) = {
+            track.min.x + inset + (knob * 0.5f),
+            track.max.x - inset - (knob * 0.5f),
         };
     }
 
-    // The credits, in what room is left.
-    const f32 size   = square_size(false, scale);
-    const f32 hang   = label_hang(font_, false, scale);
-    const f32 below  = layout.switches.max.y + (look.gap * scale);
-    const f32 bottom = wide ? area.max.y - margin
-                            : area.max.y - margin - hang - size - (tuning_.button_below * scale);
-    const f32 room   = std::min(bottom - below - (2.0f * pad), tuning_.max_list * scale);
-    const f32 list   = std::max(0.0f, std::min(total_ * scale, room));
-    layout.credits   = {
-        .min = {cx - (width * 0.5f), below},
-        .max = {cx + (width * 0.5f), below + list + (2.0f * pad)},
-    };
-    layout.list = {
-        .min = layout.credits.min + Vec2{pad, pad},
-        .max = layout.credits.max - Vec2{pad, pad},
-    };
-
-    // On a wide screen beside the credits' bottom, upright under them.
-    const Vec2 beside{
-        layout.credits.max.x + (kStyle.button.gap * scale),
-        layout.credits.max.y - size - hang,
-    };
-    const Vec2 under{cx - (size * 0.5f), layout.credits.max.y + (tuning_.button_below * scale)};
-    const Vec2 back_min = wide ? beside : under;
-    layout.back         = {.min = back_min, .max = back_min + Vec2{size, size}};
-    layout.back_touch   = inflated(layout.back, tuning_.touch_slop * scale);
+    // « Crédits » and « Retour » in a row under the panel.
+    const f32           size = square_size(false, scale);
+    std::array<Rect, 2> placed{};
+    static_cast<void>(square_row(
+        kButtons, {cx, layout.panel.max.y + (tuning_.button_below * scale) + (size * 0.5f)}, scale,
+        placed));
+    layout.credits       = placed[0];
+    layout.back          = placed[1];
+    layout.credits_touch = inflated(layout.credits, tuning_.touch_slop * scale);
+    layout.back_touch    = inflated(layout.back, tuning_.touch_slop * scale);
     return layout;
 }
 
@@ -269,19 +290,17 @@ void SettingsScreen::build(const ui::Screen& screen) noexcept {
     buttons_.clear();
     size_   = screen.size;
     layout_ = layout_on(screen);
-    scroll_.set_range(std::max(0.0f, (total_ * screen.scale) - layout_.list.size().y));
 
     const f32 t     = clock_.time;
     const f32 slide = kStyle.transition.slide * screen.scale;
     switch (clock_.screen) {
     case GameScreen::Settings:
         draw(presence(t, tuning_.enter, 1e9f, {.slide = slide}), true);
-        // « Retour » first: it may overlap a row's slop, never the reverse.
         buttons_.add(kBack, screen.normalized(layout_.back_touch));
-        buttons_.add(kMusic, screen.normalized(layout_.rows[0]));
-        buttons_.add(kEffects, screen.normalized(layout_.rows[1]));
+        buttons_.add(kCredits, screen.normalized(layout_.credits_touch));
         return;
     case GameScreen::Title:
+    case GameScreen::Credits:
         if (clock_.previous == GameScreen::Settings && t < kStyle.transition.leave.duration) {
             draw(presence(t, -1.0f, 0.0f, {.slide = slide}), false);
         }
@@ -298,105 +317,96 @@ void SettingsScreen::draw(const Presence& look, bool touchable) noexcept {
     centred_title(batch_, font_, kTitle, layout_.title + Vec2{0.0f, look.dy}, layout_.title_size,
                   look.alpha);
 
-    // The switches' panel, a label and a switch a row.
-    batch_.box(moved(layout_.switches, look.dy), ui::faded(panel(scale), look.alpha));
-    const f32 pad   = kStyle.panel.padding * scale;
-    const f32 track = kStyle.settings.toggle.width * scale;
-    const f32 cap   = font_.metrics().cap_height;
-    for (usize i = 0; i < kSoundSwitches; ++i) {
-        const Rect          row   = moved(layout_.rows.at(i), look.dy);
-        const f32           size  = fitted(font_, kLabels.at(i), kStyle.settings.row.size * scale,
-                                           row.size().x - (3.0f * pad) - track);
-        const ui::TextStyle style = ui::faded(text_style(size), look.alpha);
-        static_cast<void>(batch_.text(
-            font_, kLabels.at(i), {row.min.x + pad, row.center().y + (cap * size * 0.5f)}, style));
-        const ui::ButtonId id   = i == 0 ? kMusic : kEffects;
-        const bool         held = touchable && buttons_.held(id);
-        draw_switch(moved(layout_.tracks.at(i), look.dy), knob(static_cast<SoundSwitch>(i)), held,
-                    look.alpha);
+    batch_.box(moved(layout_.panel, look.dy), ui::faded(panel(scale), look.alpha));
+    const f32 pad = kStyle.panel.padding * scale;
+    const f32 cap = font_.metrics().cap_height;
+    for (usize i = 0; i < kSettingRows; ++i) {
+        const auto row  = static_cast<SettingRow>(i);
+        const Rect area = moved(layout_.rows.at(i), look.dy);
+        const f32  size = fitted_size(font_, kLabels.at(i), kStyle.settings.row.size * scale,
+                                      layout_.label_width);
+        // The row the keys change, once they are used: in the headings' yellow.
+        const u32 color = keyed_ && chosen_ == row ? kStyle.heading.color : kUiStyle.text.color;
+        const ui::TextStyle style = ui::faded(text_style(size, color), look.alpha);
+        static_cast<void>(batch_.text(font_, kLabels.at(i),
+                                      {area.min.x + pad, area.center().y + (cap * size * 0.5f)},
+                                      style));
+        const bool held = touchable && drag_ && drag_->row == row;
+        draw_slider(moved(layout_.tracks.at(i), look.dy), knob(row), held, look.alpha);
     }
 
-    batch_.box(moved(layout_.credits, look.dy), ui::faded(panel(scale), look.alpha));
-    draw_credits(look.dy, look.alpha);
-    square_button(batch_, font_, moved(layout_.back, look.dy), kBackButton,
-                  touchable && buttons_.held(kBack), look.alpha, scale);
+    for (usize i = 0; i < kButtons.size(); ++i) {
+        const ui::ButtonId id   = i == 0 ? kCredits : kBack;
+        const Rect&        rect = i == 0 ? layout_.credits : layout_.back;
+        square_button(batch_, font_, moved(rect, look.dy), kButtons.at(i),
+                      touchable && buttons_.held(id), look.alpha, scale);
+    }
 }
 
-void SettingsScreen::draw_switch(const Rect& track, f32 knob, bool held, f32 alpha) noexcept {
-    const MenuStyle::Toggle& look  = kStyle.settings.toggle;
-    const MenuStyle::Face&   on    = kStyle.button.colors.green;
-    const f32                scale = layout_.scale;
-    const MenuStyle::Face    face{
-        .top    = mixed(look.off.top, on.top, knob),
-        .bottom = mixed(look.off.bottom, on.bottom, knob),
-        .border = mixed(look.off.border, on.border, knob),
-    };
-    const Rect lit = moved(track, button_sink(held, kStyle.button.held.sink, scale));
-    batch_.box(lit, ui::faded(button(menu_face(face), lit.size().y * 0.5f, held, scale), alpha));
+void SettingsScreen::draw_slider(const Rect& track, f32 knob, bool held, f32 alpha) noexcept {
+    const MenuStyle::Track&  look   = kStyle.settings.track;
+    const MenuStyle::Slider& slider = kStyle.settings.slider;
+    const f32                scale  = layout_.scale;
+    const f32                th     = track.size().y;
+    const f32                inset  = look.inset * scale;
+    const f32                d      = th - (2.0f * inset);
+    const f32                x0     = track.min.x + inset + (d * 0.5f);
+    const f32                x1     = track.max.x - inset - (d * 0.5f);
+    const f32                last   = static_cast<f32>(kTopLevel);
+    const f32                kx     = lerp(x0, x1, saturate(knob / last));
+    const f32                cy     = track.center().y;
 
-    const f32  inset = look.inset * scale;
-    const f32  d     = lit.size().y - (2.0f * inset);
-    const Vec2 at{lit.min.x + inset + (knob * (lit.size().x - lit.size().y)), lit.min.y + inset};
-    batch_.box({.min = at, .max = at + Vec2{d, d}},
+    // The night blue track, then the green from its left end to past the
+    // knob: it fades in over the first notch, none at 0 (the switch off).
+    batch_.box(track, ui::faded(button(menu_face(look.off), th * 0.5f, false, scale), alpha));
+    const f32 lit = saturate(knob);
+    if (lit > 0.001f) {
+        ui::BoxStyle green = button(menu_face(kStyle.button.colors.green), th * 0.5f, false, scale);
+        green.outline      = {};
+        green.shadow       = {};
+        batch_.box({.min = track.min, .max = {kx + (d * 0.5f) + inset, track.max.y}},
+                   ui::faded(green, lit * alpha));
+    }
+    // A dot at each notch.
+    const f32 n = slider.notch.size * scale;
+    for (u32 i = 0; i <= kTopLevel; ++i) {
+        const f32             x = lerp(x0, x1, static_cast<f32>(i) / last);
+        const MenuStyle::Dot& dot =
+            static_cast<f32>(i) <= knob ? slider.notch.on : slider.notch.off;
+        batch_.box(
+            {.min = {x - (n * 0.5f), cy - (n * 0.5f)}, .max = {x + (n * 0.5f), cy + (n * 0.5f)}},
+            ui::BoxStyle{
+                .top    = ui::rgba(dot.color, dot.opacity * alpha),
+                .bottom = ui::rgba(dot.color, dot.opacity * alpha),
+                .radius = n * 0.5f,
+            });
+    }
+    draw_knob({kx, cy}, d * (held ? slider.held.grow : 1.0f), alpha);
+}
+
+void SettingsScreen::draw_knob(Vec2 center, f32 size, f32 alpha) noexcept {
+    const MenuStyle::Knob& look  = kStyle.settings.track.knob;
+    const f32              scale = layout_.scale;
+    const Vec2             half{size * 0.5f, size * 0.5f};
+    batch_.box({.min = center - half, .max = center + half},
                ui::faded(
                    ui::BoxStyle{
-                       .top    = ui::rgba(look.knob.top),
-                       .bottom = ui::rgba(look.knob.bottom),
-                       .radius = d * 0.5f,
+                       .top    = ui::rgba(look.top),
+                       .bottom = ui::rgba(look.bottom),
+                       .radius = size * 0.5f,
                        .outline =
                            {
                                .width = kUiStyle.pause.outline.width * scale,
-                               .color = ui::rgba(look.knob.outline),
+                               .color = ui::rgba(look.outline),
                            },
                        .shadow =
                            {
-                               .offset = look.knob.shadow.offset * scale,
-                               .blur   = look.knob.shadow.blur * scale,
-                               .color  = ui::rgba(0x000000, look.knob.shadow.opacity),
+                               .offset = look.shadow.offset * scale,
+                               .blur   = look.shadow.blur * scale,
+                               .color  = ui::rgba(0x000000, look.shadow.opacity),
                            },
                    },
                    alpha));
-}
-
-void SettingsScreen::draw_credits(f32 dy, f32 alpha) noexcept {
-    const f32  scale  = layout_.scale;
-    const Rect list   = moved(layout_.list, dy);
-    const f32  fade   = kStyle.credits.fade * scale;
-    const f32  cap    = font_.metrics().cap_height;
-    const f32  shown  = scroll_.shown();
-    const f32  top    = std::max(std::min(fade, shown), 1e-3f);
-    const f32  bottom = std::max(std::min(fade, scroll_.range() - shown), 1e-3f);
-    f32        y      = list.min.y - shown;
-    bool       first  = true;
-    // One line: centred, shrunk to the panel, faded at an edge with more
-    // beyond; flat on the dark panel (one quad a letter, as the news).
-    const auto line = [&](Line kind, std::string_view text) {
-        const f32 height = height_of(kind, first) * scale;
-        const f32 size   = size_of(kind) * scale;
-        const f32 cy     = y + height - (size * kStyle.body.line_height * 0.5f);
-        y += height;
-        first = false;
-        if (cy < list.min.y || cy > list.max.y) {
-            return; // only the lines in sight
-        }
-        const f32 seen =
-            alpha * saturate((cy - list.min.y) / top) * saturate((list.max.y - cy) / bottom);
-        if (seen <= 0.0f) {
-            return;
-        }
-        const f32 fit = fitted(font_, text, size, list.size().x);
-        const f32 x   = list.center().x - (ui::measure(font_, text, fit) * 0.5f);
-        static_cast<void>(batch_.text(
-            font_, text, {x, cy + (cap * fit * 0.5f)},
-            ui::faded(ui::TextStyle{.size = fit, .color = ui::rgba(color_of(kind))}, seen)));
-    };
-    line(Line::Body, kGame);
-    if (!version_.empty()) {
-        line(Line::Label, version_);
-    }
-    for (const Credit& credit : kCredits) {
-        line(credit.kind, credit.text);
-    }
 }
 
 } // namespace g2t::view

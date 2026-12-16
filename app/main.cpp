@@ -906,22 +906,18 @@ private:
             save::log_dump(*storage_);
         }
         saves_.load();
-        // The switches as they were left (C14): before the sound starts.
+        // The settings as they were left (C14, C32): before the sound starts.
         const progress::PlayerSettings settings = progress_.settings();
-        interface_.set_switches({.music = settings.music > 0, .effects = settings.effects > 0});
+        interface_.set_settings({.music = settings.music, .effects = settings.effects});
     }
 
-    // The interface's switches into the settings (C32 T2: the levels come
-    // with T3): a switch turned on goes back to the top volume.
+    // The interface's settings into the save (C32), each frame: written
+    // only when they differ.
     void keep_settings() {
-        progress::PlayerSettings  settings = progress_.settings();
-        const view::SoundSwitches switches = interface_.switches();
-        if (switches.music != (settings.music > 0)) {
-            settings.music = switches.music ? progress::kTopVolume : u8{0};
-        }
-        if (switches.effects != (settings.effects > 0)) {
-            settings.effects = switches.effects ? progress::kTopVolume : u8{0};
-        }
+        progress::PlayerSettings   settings = progress_.settings();
+        const view::SettingsValues values   = interface_.settings();
+        settings.music                      = values.music;
+        settings.effects                    = values.effects;
         progress_.keep_settings(settings);
     }
 
@@ -1868,14 +1864,14 @@ private:
                 log::info("sound: the plane's engine at {:.2f} (--engine=)", options_.engine);
             }
             sounds_.emplace(files_, mixer, std::move(bank));
-            // The settings' switches as the interface starts with them (as
-            // the save kept them, C14): off, not even the first frame is heard.
-            const view::SoundSwitches switches = interface_.switches();
+            // The settings' volumes as the interface starts with them (as
+            // the save kept them, C14): at 0, not even the first frame is heard.
+            const view::SettingsValues values = interface_.settings();
             sound_.emplace(mixer, app::GameSoundSettings{
-                                      .engine     = options_.engine,
-                                      .music      = options_.music.value_or(-1.0f),
-                                      .music_on   = switches.music,
-                                      .effects_on = switches.effects,
+                                      .engine        = options_.engine,
+                                      .music         = options_.music.value_or(-1.0f),
+                                      .music_level   = values.music,
+                                      .effects_level = values.effects,
                                   });
             if (options_.music) {
                 log::info("sound: the music at {:.2f} (--music=)", *options_.music);
@@ -1889,7 +1885,8 @@ private:
     // screens and the game sound like now, then the frame's orders to the
     // audio thread (C20 T6).
     void play_sound() {
-        const u32 presses = flow_.take_presses();
+        const u32  presses = flow_.take_presses();
+        const bool trial   = interface_.take_trial(); // never heard late
         if (!sounds_ || !sound_ || !mixer_) {
             return;
         }
@@ -1899,10 +1896,14 @@ private:
                 sound_->attach(*catalog);
             }
         }
-        // The settings' switches, flipped this frame or not (C17 T7).
-        const view::SoundSwitches switches = interface_.switches();
-        sound_->set_music_on(switches.music);
-        sound_->set_effects_on(switches.effects);
+        // The settings' volumes, changed this frame or not (C32), then the
+        // effects' trial at its new level.
+        const view::SettingsValues values = interface_.settings();
+        sound_->set_music_level(values.music);
+        sound_->set_effects_level(values.effects);
+        if (trial) {
+            sound_->play_trial();
+        }
         if (game_) {
             sound_->update(app::sound_scene(flow_.flow(), *game_, presses));
         }

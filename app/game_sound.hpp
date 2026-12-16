@@ -18,6 +18,13 @@ namespace g2t::app {
 
 inline constexpr usize kMaxCoinSteps = 16;
 
+// The settings' volume levels (C32): 0 (off) to 5.
+inline constexpr u8 kVolumeLevels = 6;
+
+// A level's gain in `gains` (GameSoundSettings::level_gains); past the
+// last, the last.
+[[nodiscard]] f32 level_gain(std::span<const f32> gains, u8 level) noexcept;
+
 // Use the last semitone offset for all later pickups in a row.
 // The current catalog keeps every pickup at its original pitch.
 [[nodiscard]] f32 coin_pitch(std::span<const i32> steps, u16 rank) noexcept;
@@ -60,14 +67,18 @@ struct GameSoundSettings {
     f32     crash_music = 0.35f;
     Seconds music_down  = 0.3; // fades of the music's bus, down and back up
     Seconds music_up    = 1.0;
-    // The settings' switches (C17 T7) at start, as the save kept them (C14).
-    // Off, nothing of it is heard, not even at the first frame.
-    bool music_on   = true;
-    bool effects_on = true;
-    // A switch flipped: its bus goes there over this, just long enough not
+    // The settings' volumes (C32) at start, as the save kept them (C14):
+    // levels 0 (off: nothing of it is heard, not even at the first frame,
+    // as C17's switch off) to 5 (the game's own volume).
+    u8 music_level   = kVolumeLevels - 1;
+    u8 effects_level = kVolumeLevels - 1;
+    // Each level's gain on its bus (C32 decision 7): steps the ear hears
+    // as even (about -20, -14, -9, -4.5 and 0 dB), to be tuned by ear.
+    std::array<f32, kVolumeLevels> level_gains{0.0f, 0.10f, 0.20f, 0.35f, 0.60f, 1.0f};
+    // A level changed: its bus goes there over this, just long enough not
     // to click (« effet immédiat »).
-    Seconds switch_fade = 0.03;
-    u64     seed        = 0x6732'7453'6f75'6e64ull; // the pitches' randomness
+    Seconds level_fade = 0.03;
+    u64     seed       = 0x6732'7453'6f75'6e64ull; // the pitches' randomness
 };
 
 // What the sound follows of the screens and the game, read once a frame
@@ -113,7 +124,10 @@ struct SoundScene {
 //   race's and the chase's join on that clock when they are; from then on
 //   only x and j move (ramps in the audio domain, from the value of the
 //   instant, never restarted for the same target), and the music bus's
-//   level (paused, crashing, switched off). Nothing ever restarts a track.
+//   level (paused, crashing, the settings' volume). Nothing ever restarts
+//   a track.
+// - The settings' volumes: the gain of each bus (level_gains); at 0 the
+//   effects are not even played, the music's clock runs unheard.
 //
 // Never allocates after attach(); without a catalog (no sound card,
 // --mute, a missing file) every call does nothing, and a sound that failed
@@ -131,14 +145,18 @@ public:
     // Once a frame, after the steps, before the output pumps.
     void update(const SoundScene& scene) noexcept;
 
-    // The settings' switches (C17 T7), at once (a micro-ramp on the bus,
-    // `switch_fade`): the music's clock goes on, the chase layer goes with
-    // the music, the afterburner's loop with the effects. The same value
-    // again does nothing: call them every frame if need be.
-    void               set_music_on(bool on) noexcept;
-    void               set_effects_on(bool on) noexcept;
-    [[nodiscard]] bool music_on() const noexcept { return music_on_; }
-    [[nodiscard]] bool effects_on() const noexcept { return effects_on_; }
+    // The settings' volumes (C32), levels 0 to 5, at once (a micro-ramp on
+    // the bus, `level_fade`): the music's clock goes on, the chase layer
+    // goes with the music, the afterburner's loop with the effects. The
+    // same value again does nothing: call them every frame if need be.
+    void             set_music_level(u8 level) noexcept;
+    void             set_effects_level(u8 level) noexcept;
+    [[nodiscard]] u8 music_level() const noexcept { return music_level_; }
+    [[nodiscard]] u8 effects_level() const noexcept { return effects_level_; }
+    // The effects' level just chosen, heard (C32 decision 9): a short
+    // effect of the game (a coin), through the effects' bus at its new
+    // level; nothing at 0.
+    void play_trial() noexcept;
 
     // For tests and logs.
     [[nodiscard]] bool           music_started() const noexcept { return music_started_; }
@@ -200,10 +218,10 @@ private:
     bool                           music_started_   = false;
     bool                           race_on_         = false; // the race's track is put on
     bool                           chase_on_        = false; // the chase's
-    bool                           music_on_        = true;
-    bool                           music_flipped_   = false; // since the last update
-    bool                           effects_on_      = true;
-    f32                            music_level_     = 1.0f;  // the music's planned volume
+    u8                             music_level_     = kVolumeLevels - 1;
+    bool                           music_changed_   = false; // since the last update
+    u8                             effects_level_   = kVolumeLevels - 1;
+    f32                            music_volume_    = 1.0f;  // the music's planned volume
     f32                            music_target_    = 0.0f;  // the music bus's, last asked
     bool                           music_arrived_   = false; // its first level asked
     audio::VoiceId                 engine_voice_;

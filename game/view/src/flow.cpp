@@ -17,10 +17,7 @@ FlowOrder Flow::feed(FlowIntent intent) noexcept {
         return FlowOrder::None;
     case GameScreen::News:
     case GameScreen::Settings:
-        if (intent == Primary || intent == Back) { // « Retour » is its main button
-            go(GameScreen::Title);
-        }
-        return FlowOrder::None;
+    case GameScreen::Credits: browse(intent); return FlowOrder::None;
     case GameScreen::Departure:
     case GameScreen::Flying:
         // Space and Enter do nothing in flight (C07, decision 12).
@@ -80,6 +77,7 @@ FlowOrder Flow::update(f32 dt, const GameStatus& game) noexcept {
     case GameScreen::Title:
     case GameScreen::News:
     case GameScreen::Settings:
+    case GameScreen::Credits:
     case GameScreen::Departure:
         // A game started without the screens (`--screenshot`), or the
         // take-off done.
@@ -110,6 +108,15 @@ std::optional<FlowIntent> Flow::key(input::Key key) const noexcept {
         // P toggles the pause, as in C12.
         return screen_ == GameScreen::Pause ? FlowIntent::Resume : FlowIntent::Pause;
     default: return std::nullopt;
+    }
+}
+
+void Flow::browse(FlowIntent intent) noexcept {
+    // « Retour » is the main button of the news, the settings, the credits.
+    if (intent == FlowIntent::Primary || intent == FlowIntent::Back) {
+        go(screen_ == GameScreen::Credits ? GameScreen::Settings : GameScreen::Title);
+    } else if (intent == FlowIntent::Credits && screen_ == GameScreen::Settings) {
+        go(GameScreen::Credits);
     }
 }
 
@@ -167,6 +174,7 @@ std::string_view name(GameScreen screen) noexcept {
     case GameScreen::Title: return "title";
     case GameScreen::News: return "news";
     case GameScreen::Settings: return "settings";
+    case GameScreen::Credits: return "credits";
     case GameScreen::Departure: return "departure";
     case GameScreen::Flying: return "flying";
     case GameScreen::Pause: return "pause";

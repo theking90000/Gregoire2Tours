@@ -599,7 +599,7 @@ const SETTINGS_ROWS = [
 ];
 
 /**
- * A slider of SETTINGS_C32.slider in the switch's track, its top-left at
+ * A slider (MENU_STYLE.settings.slider) on the controls' track, its top-left at
  * (x, y), `tw` wide: night blue, lit green from its left end to the knob,
  * a dot at each notch, the white knob at `level` (0 to steps - 1, between
  * two while it slides or follows a finger). Held: the knob grows. Returns
@@ -607,7 +607,7 @@ const SETTINGS_ROWS = [
  * nearest notch between them).
  */
 function drawSlider(kit, x, y, tw, level, held, a) {
-  const W = M.settings.toggle, D = SETTINGS_C32.slider, s = kit.scale, on = M.button.colors.green;
+  const W = M.settings.track, D = M.settings.slider, s = kit.scale, on = M.button.colors.green;
   const th = W.height * s, inset = W.inset * s, d = th - 2 * inset, last = D.steps - 1;
   const x0 = x + inset + d / 2, x1 = x + tw - inset - d / 2;
   const kx = x0 + (clamp01(level / last)) * (x1 - x0);
@@ -628,9 +628,9 @@ function drawSlider(kit, x, y, tw, level, held, a) {
   return { x0, x1 };
 }
 
-/** The switch's white knob (MENU_STYLE.settings.toggle.knob), centred on (cx, cy), `d` across. */
+/** The switch's white knob (MENU_STYLE.settings.track.knob), centred on (cx, cy), `d` across. */
 function drawKnob(kit, cx, cy, d, a) {
-  const K = M.settings.toggle.knob, s = kit.scale;
+  const K = M.settings.track.knob, s = kit.scale;
   if (a > 0.001)
     kit.batch.box(cx - d / 2, cy - d / 2, d, d, {
       top: rgba(K.top, a), bottom: rgba(K.bottom, a), radius: d / 2,
@@ -649,7 +649,7 @@ function drawKnob(kit, cx, cy, d, a) {
  * the arrows' rectangles.
  */
 function drawSelector(kit, x, y, tw, quality, held, a) {
-  const W = M.settings.toggle, C = SETTINGS_C32.selector, s = kit.scale;
+  const W = M.settings.track, C = SETTINGS_C32.selector, s = kit.scale;
   const th = W.height * s, inset = W.inset * s, d = th - 2 * inset, cy = y + th / 2;
   kit.litBox(x, y, tw, th, th / 2, W.off, false, a);
   const arrows = {};
@@ -699,20 +699,20 @@ const SETTINGS_BUTTONS = [
  * row, « Crédits », « Retour »).
  */
 export function drawSettings(kit, values, look = SHOWN, held = null) {
-  const { area, m, scale } = kit, a = look.alpha, P = M.panel, L = M.settings, C32 = SETTINGS_C32;
+  const { area, m, scale } = kit, a = look.alpha, P = M.panel, L = M.settings;
   const cx = kit.wide ? area.left + (area.right - area.left) * 0.3 : kit.centreX;
   const titleSize = M.title.size * scale * (kit.wide ? L.wideTitle : 1), titleCy = area.top + m + titleSize * 0.55;
   kit.titleCentred("Réglages", cx, titleCy + look.dy, titleSize, a);
 
   const panelW = Math.min(P.width * scale * (kit.wide ? SETTINGS_LAYOUT.wideWidth : SETTINGS_LAYOUT.width), area.right - area.left - 2 * m);
-  const pad = P.padding * scale, rowH = (kit.wide ? C32.wideRow : L.row.height) * scale;
+  const pad = P.padding * scale, rowH = (kit.wide ? L.row.wideHeight : L.row.height) * scale;
   const px = cx - panelW / 2, py = titleCy + titleSize * 0.75 + look.dy;
   const panelH = 2 * pad + SETTINGS_ROWS.length * rowH;
   kit.panel(px, py, panelW, panelH, a);
   // The labels' column: as wide as the longest label, at most a share of the panel's inside (it shrinks).
-  const inner = panelW - 2 * pad, gap = C32.labelGap * scale;
+  const inner = panelW - 2 * pad, gap = L.labelGap * scale;
   const labelW = Math.min(inner * SETTINGS_LAYOUT.labelShare, Math.max(...SETTINGS_ROWS.map((r) => kit.measure(r.label, L.row.size * scale))));
-  const tx = px + pad + labelW + gap, tw = px + panelW - pad - tx, th = L.toggle.height * scale;
+  const tx = px + pad + labelW + gap, tw = px + panelW - pad - tx, th = L.track.height * scale;
   const out = [];
   SETTINGS_ROWS.forEach((row, i) => {
     const y = py + pad + i * rowH, ty = y + (rowH - th) / 2;
@@ -720,7 +720,7 @@ export function drawSettings(kit, values, look = SHOWN, held = null) {
     if (row.kind === "slider") {
       const span = drawSlider(kit, tx, ty, tw, values[row.id], held === row.id, a);
       // The track and a little around it, the row's whole height: the label is not part of it.
-      out.push({ id: row.id, x: tx - gap / 2, y, w: px + panelW - tx + gap / 2, h: rowH, alpha: a, slider: { ...span, steps: C32.slider.steps } });
+      out.push({ id: row.id, x: tx - gap / 2, y, w: px + panelW - tx + gap / 2, h: rowH, alpha: a, slider: { ...span, steps: L.slider.steps } });
     } else {
       const side = held === "quality-prev" ? "prev" : held === "quality-next" || held === "quality" ? "next" : null;
       const arrows = drawSelector(kit, tx, ty, tw, values.quality, side, a);

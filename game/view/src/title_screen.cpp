@@ -94,8 +94,9 @@ std::optional<TitleScreen::Looks> TitleScreen::looks(f32 scale) const noexcept {
         };
     case GameScreen::News:
     case GameScreen::Settings:
-        // Leaving for the news (NewsScreen) or the settings (SettingsScreen).
-        if (t >= kStyle.transition.leave.duration) {
+        // Leaving for the news (NewsScreen) or the settings (SettingsScreen);
+        // back in the settings from the credits, it has left already.
+        if (clock_.previous != GameScreen::Title || t >= kStyle.transition.leave.duration) {
             return std::nullopt;
         }
         return Looks{

@@ -9,6 +9,7 @@
 #include <g2t/ui/batch.hpp>
 #include <g2t/ui/font.hpp>
 #include <g2t/ui/layout.hpp>
+#include <g2t/view/credits_screen.hpp>
 #include <g2t/view/flow.hpp>
 #include <g2t/view/hud.hpp>
 #include <g2t/view/news_screen.hpp>
@@ -18,6 +19,7 @@
 #include <g2t/view/title_screen.hpp>
 
 #include <optional>
+#include <utility>
 
 namespace g2t::app {
 
@@ -29,8 +31,8 @@ struct InterfaceInput {
     std::optional<view::FlowIntent> intent;
     // The HUD's pause button was pressed.
     std::optional<sim::Command> command;
-    // A switch of the settings was flipped (C17 T7): Interface::switches().
-    std::optional<view::SoundSwitch> flipped;
+    // A value of the settings changed (C32): Interface::settings().
+    std::optional<view::SettingRow> changed;
 };
 
 // What the interface shows of the progression (C14), read from
@@ -41,7 +43,7 @@ struct Records {
 };
 
 // The game's interface (C12, C13): the HUD and the screens of the menus —
-// title, pause and its countdown, end of the game, news, settings — each filling its
+// title, pause and its countdown, end of the game, news, settings, credits — each filling its
 // own batch, drawn in one (ui::Batch::append: one draw a frame). Created
 // once the font has arrived; until then the game plays without it. Reads
 // the changelog for the news screen (CHANGELOG.md as it is, C13 T5).
@@ -79,11 +81,14 @@ public:
                                          const Takeoff& takeoff, f32 dt, const ui::Screen& screen,
                                          const Records& records, f32 flash = 0.0f) noexcept;
 
-    // The settings' switches (C17 T7): as the save kept them (C14:
-    // set_switches at start, app::GameProgress); the app hands them to the
-    // sound, and to the save when one is flipped.
-    void                              set_switches(const view::SoundSwitches& switches) noexcept;
-    [[nodiscard]] view::SoundSwitches switches() const noexcept { return switches_; }
+    // The settings' values (C32): as the save kept them (C14: set_settings
+    // at start, app::GameProgress); the app hands them to the sound, and to
+    // the save when one changes.
+    void                               set_settings(const view::SettingsValues& values) noexcept;
+    [[nodiscard]] view::SettingsValues settings() const noexcept { return settings_; }
+    // The effects' level was let go or stepped since the last call: the
+    // app plays the trial sound (C32 decision 9), once.
+    [[nodiscard]] bool take_trial() noexcept { return std::exchange(trial_, false); }
 
     // The HUD, for the debug text's place (none before the font).
     [[nodiscard]] const view::Hud* hud() const noexcept {
@@ -100,11 +105,13 @@ private:
         view::OverScreen     over;
         view::NewsScreen     news;
         view::SettingsScreen settings;
+        view::CreditsScreen  credits;
     };
 
-    std::optional<Screens> screens_;  // once the font is in
-    view::SoundSwitches    switches_; // the settings' (theirs once the screens are in)
-    ui::Batch              batch_;    // the frame's: the HUD, then the screens over it
+    std::optional<Screens> screens_;       // once the font is in
+    view::SettingsValues   settings_;      // the settings' (theirs once the screens are in)
+    bool                   trial_ = false; // take_trial()
+    ui::Batch              batch_;         // the frame's: the HUD, then the screens over it
 
     std::optional<platform::FileRequest> changelog_request_;
     std::optional<view::Changelog>       changelog_; // read, waiting for the screen

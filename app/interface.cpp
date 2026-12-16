@@ -43,13 +43,13 @@ power_up_durations(const rules::PowerUpRules& rules) noexcept {
 } // namespace
 
 Interface::Screens::Screens(const ui::Font& font)
-    : hud{font}, title{font}, pause{font}, over{font}, news{font, kVersion},
-      settings{font, kVersion} {
+    : hud{font}, title{font}, pause{font}, over{font}, news{font, kVersion}, settings{font},
+      credits{font, kVersion} {
 }
 
 void Interface::create(const ui::Font& font) {
     Screens& screens = screens_.emplace(font);
-    screens.settings.set_switches(switches_);
+    screens.settings.set_values(settings_);
     if (changelog_) {
         screens.news.set_changelog(std::move(*changelog_));
         changelog_.reset();
@@ -86,10 +86,10 @@ void Interface::load(platform::FileLoader& files) {
     }
 }
 
-void Interface::set_switches(const view::SoundSwitches& switches) noexcept {
-    switches_ = switches;
+void Interface::set_settings(const view::SettingsValues& values) noexcept {
+    settings_ = values;
     if (screens_) {
-        screens_->settings.set_switches(switches);
+        screens_->settings.set_values(values);
     }
 }
 
@@ -100,20 +100,19 @@ InterfaceInput Interface::feed(const input::Event& event) noexcept {
     Screens&                  screens  = *screens_;
     const view::SettingsInput settings = screens.settings.feed(event);
     if (settings.claimed) {
-        switches_ = screens.settings.switches();
+        settings_ = screens.settings.values();
+        trial_    = trial_ || settings.trial;
         return {
             .claimed = true,
             .intent  = settings.intent,
             .command = std::nullopt,
-            .flipped = settings.flipped,
+            .changed = settings.changed,
         };
     }
     // Only the screen that is up has buttons: the first that claims wins.
     const std::array touches{
-        screens.title.feed(event),
-        screens.pause.feed(event),
-        screens.over.feed(event),
-        screens.news.feed(event),
+        screens.title.feed(event), screens.pause.feed(event),   screens.over.feed(event),
+        screens.news.feed(event),  screens.credits.feed(event),
     };
     for (const view::ScreenInput& touch : touches) {
         if (touch.claimed) {
@@ -121,7 +120,7 @@ InterfaceInput Interface::feed(const input::Event& event) noexcept {
                 .claimed = true,
                 .intent  = touch.intent,
                 .command = std::nullopt,
-                .flipped = std::nullopt,
+                .changed = std::nullopt,
             };
         }
     }
@@ -130,7 +129,7 @@ InterfaceInput Interface::feed(const input::Event& event) noexcept {
         .claimed = touch.claimed,
         .intent  = std::nullopt,
         .command = touch.command,
-        .flipped = std::nullopt,
+        .changed = std::nullopt,
     };
 }
 
@@ -177,6 +176,7 @@ const ui::Batch& Interface::build(const view::Flow& flow, const rules::Game& gam
                         dt);
     screens.news.update(now, previous, dt);
     screens.settings.update(now, previous, dt);
+    screens.credits.update(now, previous, dt);
 
     screens.hud.build(screen);
     screens.title.build(screen);
@@ -184,12 +184,14 @@ const ui::Batch& Interface::build(const view::Flow& flow, const rules::Game& gam
     screens.over.build(screen);
     screens.news.build(screen);
     screens.settings.build(screen);
+    screens.credits.build(screen);
     batch_.append(screens.hud.batch());
     batch_.append(screens.title.batch());
     batch_.append(screens.pause.batch());
     batch_.append(screens.over.batch());
     batch_.append(screens.news.batch());
     batch_.append(screens.settings.batch());
+    batch_.append(screens.credits.batch());
     return batch_;
 }
 

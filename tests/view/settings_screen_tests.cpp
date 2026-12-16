@@ -7,15 +7,15 @@
 
 #include <memory>
 
-// The settings screen (C17 T7): two switches that flip at a touch, the
-// credits that scroll, « Retour ».
+// The settings screen (C17 T7, C32): sliders of six notches that a touch,
+// a drag or the arrow keys set, « Crédits » and « Retour ».
 
 using namespace g2t;
 using input::EventType;
 using testing::landscape;
 using testing::portrait;
 using view::GameScreen;
-using view::SoundSwitch;
+using view::SettingRow;
 
 namespace {
 
@@ -25,7 +25,7 @@ constexpr f32 kFrame = 1.0f / 60.0f;
 [[nodiscard]] std::unique_ptr<view::SettingsScreen> shown(const ui::Screen& screen, f32 time,
                                                           GameScreen on = GameScreen::Settings,
                                                           GameScreen previous = GameScreen::Title) {
-    auto settings = std::make_unique<view::SettingsScreen>(testing::game_font().font, "0.16.0");
+    auto settings = std::make_unique<view::SettingsScreen>(testing::game_font().font);
     settings->update(on, previous, 0.0f);
     settings->build(screen);
     settings->update(on, previous, time);
@@ -33,10 +33,18 @@ constexpr f32 kFrame = 1.0f / 60.0f;
     return settings;
 }
 
-// A touch and its release at `at` (points).
+// A touch and its release at `at` (points): what the release did, and
+// the value the touch changed.
 view::SettingsInput tap(view::SettingsScreen& settings, const ui::Screen& screen, Vec2 at) {
-    static_cast<void>(settings.feed(testing::touch(screen, EventType::PointerDown, at)));
-    return settings.feed(testing::touch(screen, EventType::PointerUp, at));
+    const view::SettingsInput down =
+        settings.feed(testing::touch(screen, EventType::PointerDown, at));
+    view::SettingsInput up = settings.feed(testing::touch(screen, EventType::PointerUp, at));
+    up.changed             = up.changed ? up.changed : down.changed;
+    return up;
+}
+
+view::SettingsInput key(view::SettingsScreen& settings, input::Key which) {
+    return settings.feed({.type = EventType::KeyDown, .key = which});
 }
 
 void wait(view::SettingsScreen& settings, const ui::Screen& screen, f32 seconds) {
@@ -47,129 +55,179 @@ void wait(view::SettingsScreen& settings, const ui::Screen& screen, f32 seconds)
     }
 }
 
+// The centre of a slider's notch `level`.
+[[nodiscard]] Vec2 notch(const view::SettingsScreen& settings, SettingRow row, f32 level) {
+    const auto at   = static_cast<usize>(row);
+    const Vec2 span = settings.layout().notches.at(at);
+    const f32  x    = span.x + ((span.y - span.x) * level / static_cast<f32>(view::kTopLevel));
+    return {x, settings.layout().tracks.at(at).center().y};
+}
+
 } // namespace
 
-TEST_CASE(
-    "settings screen: the title, two switches, the credits and « Retour », in the safe area") {
+TEST_CASE("settings screen: the title, the rows, « Crédits » and « Retour », in the safe area") {
     for (const ui::Screen& screen : testing::screens) {
         CAPTURE(screen.size.x);
         const auto                  settings = shown(screen, 1.0f);
         const view::SettingsLayout& layout   = settings->layout();
-        CHECK(testing::inside(layout.switches, screen.safe));
-        CHECK(testing::inside(layout.credits, screen.safe));
+        CHECK(testing::inside(layout.panel, screen.safe));
+        CHECK(testing::inside(layout.credits_touch, screen.safe));
         CHECK(testing::inside(layout.back_touch, screen.safe));
-        CHECK(layout.title.y < layout.switches.min.y);
-        CHECK(layout.switches.max.y < layout.credits.min.y);
-        CHECK(testing::apart(layout.back, layout.credits));
-        for (usize i = 0; i < view::kSoundSwitches; ++i) {
+        CHECK(layout.title.y < layout.panel.min.y);
+        CHECK(layout.panel.max.y < layout.credits.min.y);
+        CHECK(testing::apart(layout.credits_touch, layout.back_touch));
+        for (usize i = 0; i < view::kSettingRows; ++i) {
             CHECK(testing::inside(layout.tracks.at(i), layout.rows.at(i)));
-            CHECK(layout.rows.at(i).size().y >= (48.0f * screen.scale) - 0.01f); // a finger's room
+            CHECK(testing::inside(layout.touches.at(i), layout.rows.at(i)));
+            // The label is not part of the slider's touch.
+            CHECK(layout.touches.at(i).min.x > layout.panel.min.x + layout.label_width);
+            CHECK(layout.rows.at(i).size().y >= (44.0f * screen.scale) - 0.01f); // a finger's room
+            CHECK(layout.notches.at(i).y - layout.notches.at(i).x > 100.0f);
         }
-        CHECK(layout.credits.size().y > 100.0f);
         CHECK_FALSE(settings->batch().quads().empty());
         CHECK(settings->batch().dropped() == 0);
         if (screen.size.x > screen.size.y) {
-            CHECK(layout.credits.max.x <= screen.size.x * 0.6f); // the plane on the right
+            CHECK(layout.panel.max.x <= screen.size.x * 0.6f); // the plane on the right
         }
     }
+    // The smallest phone in landscape (C32 choice 15).
+    const ui::Screen small = testing::phone({568.0f, 320.0f}, {});
+    const auto       tight = shown(small, 1.0f);
+    CHECK(testing::inside(tight->layout().back_touch, small.safe));
+    CHECK(testing::inside(tight->layout().panel, small.safe));
 }
 
-TEST_CASE("settings screen: a touch anywhere on a row flips its switch; its knob slides") {
+TEST_CASE("settings screen: a touch on a track picks the nearest notch; the knob slides there") {
     auto settings = shown(portrait, 1.0f);
-    CHECK(settings->switches() == view::SoundSwitches{.music = true, .effects = true});
-    CHECK(settings->knob(SoundSwitch::Music) == 1.0f);
+    CHECK(settings->values() == view::SettingsValues{});
+    CHECK(settings->knob(SettingRow::Music) == static_cast<f32>(view::kTopLevel));
 
-    // The music's row, on its label (not on the switch).
-    const Rect music = settings->layout().rows[0];
-    const auto flip  = tap(*settings, portrait, {music.min.x + 30.0f, music.center().y});
-    CHECK(flip.claimed);
-    CHECK(flip.flipped == SoundSwitch::Music);
-    CHECK_FALSE(flip.intent.has_value());
-    CHECK(settings->switches() == view::SoundSwitches{.music = false, .effects = true});
-    CHECK(settings->knob(SoundSwitch::Music) == 1.0f); // it starts sliding
-    wait(*settings, portrait, view::kMenuStyle.settings.toggle.slide.duration * 0.5f);
-    const f32 halfway = settings->knob(SoundSwitch::Music);
-    CHECK(halfway > 0.0f);
-    CHECK(halfway < 1.0f);
-    // Flipped back mid-slide: it turns back from there, never jumps.
-    const Rect effects = settings->layout().rows[1];
-    CHECK(tap(*settings, portrait, music.center()).flipped == SoundSwitch::Music);
-    CHECK(settings->knob(SoundSwitch::Music) == doctest::Approx(halfway));
+    const view::SettingsInput two =
+        tap(*settings, portrait, notch(*settings, SettingRow::Music, 2.2f));
+    CHECK(two.claimed);
+    CHECK(two.changed == SettingRow::Music);
+    CHECK_FALSE(two.trial); // the music: no trial
+    CHECK_FALSE(two.intent.has_value());
+    CHECK(settings->values().music == 2);
+    wait(*settings, portrait, view::kMenuStyle.settings.track.slide.duration * 0.5f);
+    const f32 halfway = settings->knob(SettingRow::Music);
+    CHECK(halfway > 2.0f);
+    CHECK(halfway < 5.0f);
     wait(*settings, portrait, 0.5f);
-    CHECK(settings->knob(SoundSwitch::Music) == 1.0f);
+    CHECK(settings->knob(SettingRow::Music) == 2.0f);
 
-    // The effects', on its switch.
-    CHECK(tap(*settings, portrait, settings->layout().tracks[1].center()).flipped ==
-          SoundSwitch::Effects);
-    CHECK_FALSE(settings->switches().effects);
-    wait(*settings, portrait, 0.5f);
-    CHECK(settings->knob(SoundSwitch::Effects) == 0.0f);
-    CHECK(testing::inside(settings->layout().tracks[1], effects));
+    // Past the track's ends: the first or last notch; on the label: nothing.
+    const Rect effects = settings->layout().tracks[1];
+    CHECK(tap(*settings, portrait, {effects.min.x + 1.0f, effects.center().y}).trial);
+    CHECK(settings->values().effects == 0);
+    CHECK(tap(*settings, portrait, {effects.max.x - 1.0f, effects.center().y}).changed ==
+          SettingRow::Effects);
+    CHECK(settings->values().effects == view::kTopLevel);
+    const Rect row = settings->layout().rows[1];
+    CHECK_FALSE(tap(*settings, portrait, {row.min.x + 20.0f, row.center().y}).changed);
+    CHECK(settings->values().effects == view::kTopLevel);
 }
 
-TEST_CASE("settings screen: the switches given at start show at once (C14 will keep them)") {
+TEST_CASE(
+    "settings screen: a drag holds the knob under the finger, the level follows the notches") {
+    auto              settings = shown(portrait, 1.0f);
+    const ui::Screen& screen   = portrait;
+    CHECK_FALSE(settings
+                    ->feed(testing::touch(screen, EventType::PointerDown,
+                                          notch(*settings, SettingRow::Effects, 5.0f)))
+                    .changed);
+    const view::SettingsInput moved = settings->feed(testing::touch(
+        screen, EventType::PointerMove, notch(*settings, SettingRow::Effects, 3.4f)));
+    CHECK(moved.claimed);
+    CHECK(moved.changed == SettingRow::Effects);
+    CHECK_FALSE(moved.trial); // only when let go
+    CHECK(settings->values().effects == 3);
+    CHECK(settings->knob(SettingRow::Effects) == doctest::Approx(3.4f).epsilon(0.01));
+    // Off the track, still the same finger's: to the first notch.
+    static_cast<void>(settings->feed(
+        testing::touch(screen, EventType::PointerMove, {0.0f, screen.size.y * 0.9f})));
+    CHECK(settings->values().effects == 0);
+    const view::SettingsInput up =
+        settings->feed(testing::touch(screen, EventType::PointerUp, {0.0f, screen.size.y * 0.9f}));
+    CHECK(up.claimed);
+    CHECK(up.trial);
+    wait(*settings, screen, 0.5f);
+    CHECK(settings->knob(SettingRow::Effects) == 0.0f);
+}
+
+TEST_CASE("settings screen: up and down pick a row, left and right step it") {
+    auto settings = shown(landscape, 1.0f);
+    CHECK(settings->chosen() == SettingRow::Music);
+    CHECK(key(*settings, input::Key::Down).claimed); // the first shows the row
+    CHECK(settings->chosen() == SettingRow::Music);
+    const view::SettingsInput left = key(*settings, input::Key::Left);
+    CHECK(left.changed == SettingRow::Music);
+    CHECK_FALSE(left.trial);
+    CHECK(settings->values().music == view::kTopLevel - 1);
+    CHECK(key(*settings, input::Key::Down).claimed);
+    CHECK(settings->chosen() == SettingRow::Effects);
+    CHECK(key(*settings, input::Key::Down).claimed); // the last row stays
+    CHECK(settings->chosen() == SettingRow::Effects);
+    // At the top: claimed, nothing changes, no trial.
+    const view::SettingsInput top = key(*settings, input::Key::Right);
+    CHECK(top.claimed);
+    CHECK_FALSE(top.changed.has_value());
+    CHECK_FALSE(top.trial);
+    const view::SettingsInput step = key(*settings, input::Key::Left);
+    CHECK(step.changed == SettingRow::Effects);
+    CHECK(step.trial); // each step heard
+    CHECK(settings->values() == view::SettingsValues{.music = 4, .effects = 4});
+    // Space, Enter, Escape are the flow's (« Retour »).
+    CHECK_FALSE(key(*settings, input::Key::Escape).claimed);
+}
+
+TEST_CASE("settings screen: the values given at start show at once (the save's)") {
     auto settings = shown(portrait, 1.0f);
-    settings->set_switches({.music = false, .effects = true});
-    CHECK(settings->knob(SoundSwitch::Music) == 0.0f);
-    CHECK(settings->knob(SoundSwitch::Effects) == 1.0f);
+    settings->set_values({.music = 0, .effects = 3});
+    CHECK(settings->knob(SettingRow::Music) == 0.0f);
+    CHECK(settings->knob(SettingRow::Effects) == 3.0f);
 }
 
-TEST_CASE("settings screen: « Retour » goes back; it leaves for the title") {
+TEST_CASE("settings screen: « Crédits » and « Retour »; it leaves for the title or the credits") {
     auto                      settings = shown(landscape, 1.0f);
     const view::SettingsInput back = tap(*settings, landscape, settings->layout().back.center());
     CHECK(back.intent == view::FlowIntent::Back);
-    CHECK_FALSE(back.flipped.has_value());
-    CHECK(settings->switches() == view::SoundSwitches{});
-    // A touch away from its panels and buttons is not the screen's.
+    CHECK_FALSE(back.changed.has_value());
+    CHECK(tap(*settings, landscape, settings->layout().credits.center()).intent ==
+          view::FlowIntent::Credits);
+    CHECK(settings->values() == view::SettingsValues{});
+    // A touch away from its panel and buttons is not the screen's.
     CHECK_FALSE(settings
                     ->feed(testing::touch(landscape, EventType::PointerDown,
                                           {landscape.size.x - 80.0f, 80.0f}))
                     .claimed);
     const f32 leave = view::kMenuStyle.transition.leave.duration;
-    CHECK_FALSE(shown(landscape, leave * 0.5f, GameScreen::Title, GameScreen::Settings)
-                    ->batch()
-                    .quads()
-                    .empty());
-    CHECK(
-        shown(landscape, leave, GameScreen::Title, GameScreen::Settings)->batch().quads().empty());
-    CHECK(shown(landscape, 1.0f, GameScreen::Title, GameScreen::Title)->batch().quads().empty());
-    // Not up: its rows take nothing.
-    auto gone = shown(portrait, 1.0f, GameScreen::Title, GameScreen::Title);
-    CHECK_FALSE(tap(*gone, portrait, portrait.safe.center()).flipped.has_value());
-}
-
-TEST_CASE("settings screen: the credits scroll where they do not fit, the lines in sight only") {
-    auto settings = shown(testing::small_phone, 1.0f);
-    CHECK(settings->range() > 0.0f);
-    for (int notch = 0; notch < 200; ++notch) {
-        input::Event wheel = testing::touch(testing::small_phone, EventType::Scroll,
-                                            settings->layout().credits.center());
-        wheel.scroll       = {0.0f, -1.0f};
-        CHECK(settings->feed(wheel).claimed);
-        settings->update(GameScreen::Settings, GameScreen::Title, kFrame);
-        settings->build(testing::small_phone);
-        CHECK(settings->batch().dropped() == 0);
+    for (const GameScreen to : {GameScreen::Title, GameScreen::Credits}) {
+        CHECK_FALSE(
+            shown(landscape, leave * 0.5f, to, GameScreen::Settings)->batch().quads().empty());
+        CHECK(shown(landscape, leave, to, GameScreen::Settings)->batch().quads().empty());
     }
-    wait(*settings, testing::small_phone, 1.0f);
-    CHECK(settings->scroll() == doctest::Approx(settings->range()));
-    // Each visit starts from the top.
-    settings->update(GameScreen::Title, GameScreen::Settings, kFrame);
-    settings->update(GameScreen::Settings, GameScreen::Title, 0.0f);
-    CHECK(settings->scroll() == 0.0f);
+    CHECK(shown(landscape, 1.0f, GameScreen::Title, GameScreen::Title)->batch().quads().empty());
+    // Not up: its sliders and keys take nothing.
+    auto gone = shown(portrait, 1.0f, GameScreen::Title, GameScreen::Title);
+    CHECK_FALSE(tap(*gone, portrait, portrait.safe.center()).changed.has_value());
+    CHECK_FALSE(key(*gone, input::Key::Left).claimed);
 }
 
-TEST_CASE("settings screen: frames, flips, scrolling and rotations never allocate") {
+TEST_CASE("settings screen: frames, touches, drags, keys and rotations never allocate") {
     auto        settings = shown(portrait, 1.0f);
     const usize before   = testing::allocation_count();
     for (int i = 0; i < 60; ++i) {
         const ui::Screen& screen = i < 30 ? portrait : landscape;
         if (i % 10 == 0) {
-            static_cast<void>(tap(*settings, screen, settings->layout().rows[0].center()));
+            static_cast<void>(tap(*settings, screen, notch(*settings, SettingRow::Music, 1.0f)));
+            static_cast<void>(settings->feed(testing::touch(
+                screen, EventType::PointerDown, notch(*settings, SettingRow::Effects, 1.0f))));
         }
-        input::Event wheel =
-            testing::touch(screen, EventType::Scroll, settings->layout().credits.center());
-        wheel.scroll = {0.0f, -2.0f};
-        static_cast<void>(settings->feed(wheel));
+        static_cast<void>(settings->feed(
+            testing::touch(screen, EventType::PointerMove,
+                           notch(*settings, SettingRow::Effects, static_cast<f32>(i % 6)))));
+        static_cast<void>(key(*settings, i % 2 == 0 ? input::Key::Left : input::Key::Right));
         settings->update(GameScreen::Settings, GameScreen::Title, kFrame);
         settings->build(screen);
     }

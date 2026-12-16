@@ -471,12 +471,12 @@ TEST_CASE("game sound: pause lowers the music, the crash too, the clock never st
     CHECK(rig.mixer.music_control_target(app::kRaceControl) == 1.0f);
 }
 
-TEST_CASE("game sound: music and effects switched off and on again") {
+TEST_CASE("game sound: music and effects at level 0 and back to the top") {
     Rig       rig;
     const f32 level = catalog().entry(catalog().find(asset_id("music.race"))).volume;
     rig.sound.update(title());
     mix(rig.mixer, 50'000);
-    rig.sound.set_music_on(false);
+    rig.sound.set_music_level(0);
     rig.sound.update(title());
     mix(rig.mixer, 50'000);
     CHECK(rig.mixer.bus_gain(audio::Bus::Music) == 0.0f);
@@ -485,33 +485,33 @@ TEST_CASE("game sound: music and effects switched off and on again") {
     mix(rig.mixer, 80'000);
     CHECK(rig.mixer.music_frame() == clock + 80'000);
     CHECK(rig.x() == 1.0f);
-    rig.sound.set_music_on(true);
+    rig.sound.set_music_level(app::kVolumeLevels - 1);
     rig.sound.update(racing(true));
     mix(rig.mixer, 50'000);
     CHECK(rig.mixer.bus_gain(audio::Bus::Music) == doctest::Approx(level));
 
-    rig.sound.set_effects_on(false);
+    rig.sound.set_effects_level(0);
     const usize playing = rig.mixer.playing_count();
     rig.sound.update({.screen = GameScreen::Title, .presses = 1});
     CHECK(rig.mixer.playing_count() == playing);
     mix(rig.mixer, 50'000);
     CHECK(rig.mixer.bus_gain(audio::Bus::Effects) == 0.0f);
-    rig.sound.set_effects_on(true);
+    rig.sound.set_effects_level(app::kVolumeLevels - 1);
     rig.sound.update({.screen = GameScreen::Title, .presses = 1});
     CHECK(rig.mixer.playing_count() == playing + 1);
 }
 
-TEST_CASE("game sound: a switch flipped acts at once, a micro-ramp against the click") {
+TEST_CASE("game sound: a level changed acts at once, a micro-ramp against the click") {
     Rig       rig;
     const f32 level = catalog().entry(catalog().find(asset_id("music.race"))).volume;
     rig.sound.update(racing(true)); // the race and the chase layer
     mix(rig.mixer, audio::kSampleRate);
     REQUIRE(rig.mixer.bus_gain(audio::Bus::Music) == doctest::Approx(level));
-    // 30 ms (switch_fade): 1 323 frames, then silent, the chase layer with it.
+    // 30 ms (level_fade): 1 323 frames, then silent, the chase layer with it.
     const auto fade =
-        static_cast<u32>(std::lround(app::GameSoundSettings{}.switch_fade * audio::kSampleRate));
-    rig.sound.set_music_on(false);
-    rig.sound.set_music_on(false); // every frame: the same, nothing restarts
+        static_cast<u32>(std::lround(app::GameSoundSettings{}.level_fade * audio::kSampleRate));
+    rig.sound.set_music_level(0);
+    rig.sound.set_music_level(0); // every frame: the same, nothing restarts
     rig.sound.update(racing(true));
     mix(rig.mixer, fade / 2);
     CHECK(rig.mixer.bus_gain(audio::Bus::Music) > 0.0f);
@@ -519,22 +519,22 @@ TEST_CASE("game sound: a switch flipped acts at once, a micro-ramp against the c
     rig.sound.update(racing(true));
     mix(rig.mixer, fade);
     CHECK(rig.mixer.bus_gain(audio::Bus::Music) == 0.0f);
-    rig.sound.set_music_on(true);
+    rig.sound.set_music_level(app::kVolumeLevels - 1);
     rig.sound.update(racing(true));
     mix(rig.mixer, fade + 1);
     CHECK(rig.mixer.bus_gain(audio::Bus::Music) == doctest::Approx(level));
 
-    rig.sound.set_effects_on(false);
+    rig.sound.set_effects_level(0);
     mix(rig.mixer, fade + 1);
     CHECK(rig.mixer.bus_gain(audio::Bus::Effects) == 0.0f);
-    rig.sound.set_effects_on(true);
+    rig.sound.set_effects_level(app::kVolumeLevels - 1);
     mix(rig.mixer, fade + 1);
     CHECK(rig.mixer.bus_gain(audio::Bus::Effects) == 1.0f);
 }
 
-TEST_CASE("game sound: music switched off at launch, not a sample of it is heard") {
+TEST_CASE("game sound: music at level 0 at launch, not a sample of it is heard") {
     TestMixer mixer;
-    GameSound sound{mixer, {.music_on = false}};
+    GameSound sound{mixer, {.music_level = 0}};
     load(mixer);
     sound.attach(catalog());
     std::vector<f32> out(usize{2} * 512);
@@ -550,24 +550,71 @@ TEST_CASE("game sound: music switched off at launch, not a sample of it is heard
     CHECK(sound.music_started()); // its clock runs, unheard
     CHECK(loudest == 0.0f);
     // Switched on: it comes in.
-    sound.set_music_on(true);
+    sound.set_music_level(app::kVolumeLevels - 1);
     sound.update(racing(true));
     mix(mixer, audio::kSampleRate / 10);
     CHECK(mixer.bus_gain(audio::Bus::Music) > 0.0f);
 }
 
-TEST_CASE("game sound: effects switched off at launch: none plays, not even a click") {
+TEST_CASE("game sound: effects at level 0 at launch: none plays, not even a click") {
     TestMixer mixer;
-    GameSound sound{mixer, {.effects_on = false}};
+    GameSound sound{mixer, {.effects_level = 0}};
     load(mixer);
     sound.attach(catalog());
     CHECK(mixer.bus_gain(audio::Bus::Effects) == 0.0f); // from the start, no ramp
     sound.update({.screen = GameScreen::Title, .presses = 1});
     sound.update(soaring(sim::Soar::Cruise, 1.0f));
     CHECK(mixer.playing_count() == 0);
-    sound.set_effects_on(true);
+    sound.set_effects_level(app::kVolumeLevels - 1);
     sound.update({.screen = GameScreen::Title, .presses = 1});
     CHECK(mixer.playing_count() == 1);
+}
+
+TEST_CASE("game sound: each level is a gain on its bus, the table's (C32 decision 7)") {
+    const app::GameSoundSettings settings;
+    CHECK(app::level_gain(settings.level_gains, 0) == 0.0f);
+    CHECK(app::level_gain(settings.level_gains, app::kVolumeLevels - 1) == 1.0f);
+    CHECK(app::level_gain(settings.level_gains, 200) == 1.0f); // past the last: the last
+    for (u8 level = 1; level < app::kVolumeLevels; ++level) {
+        CHECK(app::level_gain(settings.level_gains, level) >
+              app::level_gain(settings.level_gains, level - 1));
+    }
+
+    Rig       rig;
+    const f32 music = catalog().entry(catalog().find(asset_id("music.race"))).volume;
+    rig.sound.update(title());
+    mix(rig.mixer, audio::kSampleRate);
+    for (u8 level = 0; level < app::kVolumeLevels; ++level) {
+        CAPTURE(level);
+        rig.sound.set_music_level(level);
+        rig.sound.set_effects_level(level);
+        rig.sound.update(title());
+        mix(rig.mixer, audio::kSampleRate / 10);
+        CHECK(rig.mixer.bus_gain(audio::Bus::Music) ==
+              doctest::Approx(music * settings.level_gains.at(level)));
+        CHECK(rig.mixer.bus_gain(audio::Bus::Effects) ==
+              doctest::Approx(settings.level_gains.at(level)));
+    }
+    // The pause lowers the music from its level, not from the top.
+    rig.sound.set_music_level(2);
+    rig.sound.update(paused());
+    mix(rig.mixer, audio::kSampleRate);
+    CHECK(rig.mixer.bus_gain(audio::Bus::Music) ==
+          doctest::Approx(music * settings.level_gains[2] * settings.pause_music));
+}
+
+TEST_CASE("game sound: the effects' trial plays one short sound, none at level 0") {
+    Rig rig;
+    rig.sound.update(title());
+    const usize playing = rig.mixer.playing_count();
+    rig.sound.set_effects_level(2);
+    rig.sound.play_trial();
+    CHECK(rig.mixer.playing_count() == playing + 1);
+    mix(rig.mixer, audio::kSampleRate);
+    rig.sound.set_effects_level(0);
+    const usize after = rig.mixer.playing_count();
+    rig.sound.play_trial();
+    CHECK(rig.mixer.playing_count() == after);
 }
 
 TEST_CASE("game sound: the menus click, the countdown counts 3, 2, 1, Go once each") {
@@ -819,7 +866,7 @@ TEST_CASE("game sound: the afterburner's loop stops at a pause, a crash, the men
     // The effects switched off: out too.
     rig.sound.update(soaring(sim::Soar::Cruise, 1.0f));
     REQUIRE(rig.mixer.is_playing(rig.sound.afterburner()));
-    rig.sound.set_effects_on(false);
+    rig.sound.set_effects_level(0);
     rig.sound.update(soaring(sim::Soar::Cruise, 1.0f));
     mix(rig.mixer, audio::kSampleRate);
     CHECK_FALSE(rig.mixer.is_playing(rig.sound.afterburner()));
@@ -873,8 +920,8 @@ TEST_CASE("game sound: a super-jump plays its own sound, a plain jump the usual 
     CHECK(jumps(super, "sfx.super-jump") == 1); // the plain one, if its own failed
 }
 
-TEST_CASE(
-    "game flow: the settings open from the title; a switch flipped is heard, and stays as left") {
+TEST_CASE("game flow: the settings open from the title; a slider set stays as left; the credits "
+          "open from them") {
     Course         course;
     app::GameFlow  flow{{}};
     app::Interface interface;
@@ -891,6 +938,10 @@ TEST_CASE(
         static_cast<void>(flow.route(testing::touch(screen, input::EventType::PointerUp, at),
                                      game.state().time, &interface, game));
     };
+    const auto escape = [&] {
+        static_cast<void>(flow.route({.type = input::EventType::KeyDown, .key = input::Key::Escape},
+                                     game.state().time, &interface, game));
+    };
     frame();
     // The title's round button: the settings, a click.
     // (The layouts, from screens like the interface's: it does not show them.)
@@ -902,17 +953,30 @@ TEST_CASE(
     CHECK(flow.take_presses() == 1);
     frame();
     frame();
-    // The music's row: flipped, a click; the game did not start.
-    view::SettingsScreen settings{testing::game_font().font, ""};
+    // The music's slider at its left end: level 0, no click (the level is
+    // heard by itself); the effects' let go: a trial; the game did not start.
+    view::SettingsScreen settings{testing::game_font().font};
     settings.update(GameScreen::Settings, GameScreen::Title, 1.0f);
     settings.build(screen);
-    tap(settings.layout().rows[0].center());
-    CHECK(interface.switches() == view::SoundSwitches{.music = false, .effects = true});
-    CHECK(flow.take_presses() == 1);
+    tap({settings.layout().notches[0].x, settings.layout().tracks[0].center().y});
+    CHECK(interface.settings() == view::SettingsValues{.music = 0});
+    CHECK(flow.take_presses() == 0);
+    CHECK_FALSE(interface.take_trial());
+    tap({settings.layout().notches[1].x, settings.layout().tracks[1].center().y});
+    CHECK(interface.settings().effects == 0);
+    CHECK(interface.take_trial());
+    CHECK_FALSE(interface.take_trial()); // once
     CHECK(game.state().phase == rules::Phase::Ready);
-    // Escape: back to the title, the switch as it was left.
-    static_cast<void>(flow.route({.type = input::EventType::KeyDown, .key = input::Key::Escape},
-                                 game.state().time, &interface, game));
+    // « Crédits »: their screen, a click; Escape: back to the settings.
+    tap(settings.layout().credits.center());
+    CHECK(flow.flow().screen() == GameScreen::Credits);
+    CHECK(flow.take_presses() == 1);
+    frame();
+    escape();
+    CHECK(flow.flow().screen() == GameScreen::Settings);
+    frame();
+    // Escape: back to the title, the levels as they were left.
+    escape();
     CHECK(flow.flow().screen() == GameScreen::Title);
-    CHECK_FALSE(interface.switches().music);
+    CHECK(interface.settings() == view::SettingsValues{.music = 0, .effects = 0});
 }

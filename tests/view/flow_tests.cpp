@@ -100,6 +100,26 @@ TEST_CASE("flow: the settings come from the title's round button and go back to 
     CHECK(flight.screen() == GameScreen::Flying);
 }
 
+TEST_CASE("flow: the credits open from the settings and go back to them (C32)") {
+    Flow flow;
+    CHECK(flow.feed(FlowIntent::Credits) == FlowOrder::None); // not from the title
+    CHECK(flow.screen() == GameScreen::Title);
+    REQUIRE(flow.feed(FlowIntent::Settings) == FlowOrder::None);
+    CHECK(flow.feed(FlowIntent::Credits) == FlowOrder::None);
+    CHECK(flow.screen() == GameScreen::Credits);
+    CHECK(flow.previous() == GameScreen::Settings);
+    CHECK_FALSE(flow.intent(sim::Command::Action).has_value());
+    CHECK(flow.feed(FlowIntent::Back) == FlowOrder::None); // Escape, « Retour »
+    CHECK(flow.screen() == GameScreen::Settings);
+    CHECK(flow.previous() == GameScreen::Credits);
+    CHECK(flow.feed(FlowIntent::Credits) == FlowOrder::None);
+    CHECK(flow.feed(FlowIntent::Primary) == FlowOrder::None); // Space, Enter: « Retour »
+    CHECK(flow.screen() == GameScreen::Settings);
+    CHECK(flow.feed(FlowIntent::Back) == FlowOrder::None);
+    CHECK(flow.screen() == GameScreen::Title);
+    CHECK(view::name(GameScreen::Credits) == "credits");
+}
+
 TEST_CASE("flow: in flight, the main button does nothing; a pause stops the game") {
     Flow flow = flying();
     CHECK(flow.feed(FlowIntent::Primary) == FlowOrder::None); // Space, a tap

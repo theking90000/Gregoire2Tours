@@ -577,7 +577,7 @@ const clock = () => performance.now() / 1000;
 const slid = { music: { from: 0, at: -Infinity }, effects: { from: 0, at: -Infinity } };
 const dragged = { id: null, level: 0, moved: false };
 const changed = { quality: { previous: undefined, at: -Infinity, dir: 1 } };
-const SLIDE = MENU_STYLE.settings.toggle.slide;
+const SLIDE = MENU_STYLE.settings.track.slide;
 /** A slider's knob at `now` (0 to 5, between two while it slides or is dragged). */
 function level(id, now) {
   if (dragged.id === id && dragged.moved) return dragged.level;

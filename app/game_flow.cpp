@@ -22,7 +22,9 @@ bool GameFlow::route(const input::Event& event, Seconds time, Interface* interfa
         if (touch.claimed) {
             // A button of the interface: always heard, even when the
             // screens do nothing with it.
-            if (touch.intent || touch.command || touch.flipped) {
+            // (A slider's level is heard by itself: the music, the effects'
+            // trial; no click over it.)
+            if (touch.intent || touch.command) {
                 ++presses_;
             }
             if (touch.intent) {

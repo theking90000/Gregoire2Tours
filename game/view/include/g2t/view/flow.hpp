@@ -17,6 +17,8 @@ namespace g2t::view {
 //   Title --tap, Space, Enter--> Departure --the game flies--> Flying
 //     ^  \--Nouveautés--> News --Retour, Escape--^               |
 //     ^  \--the round button--> Settings --Retour, Escape--^     |
+//     |                          | ^--Retour, Escape--+             |
+//     |                          +--Crédits--> Credits              |
 //     |                                          P, Escape, the HUD's button,
 //     |                                                    a focus loss
 //     |                                                           v
@@ -33,7 +35,8 @@ namespace g2t::view {
 enum class GameScreen : u8 {
     Title,     // the next game waits under the title screen (decisions 1, 20)
     News,      // the changelog, over the waiting game (C13 T5, the user's request)
-    Settings,  // music, effects and the credits, over the waiting game (C17 T7)
+    Settings,  // music, effects, graphics, over the waiting game (C17 T7, C32)
+    Credits,   // the credits, opened from the settings (C32 choice 15 b)
     Departure, // the menus leave, the camera glides, the plane takes off (decisions 2, 5)
     Flying,    // playing: the HUD alone
     Pause,     // the pause menu (decision 7)
@@ -50,6 +53,7 @@ enum class FlowIntent : u8 {
     Resume,   // « Reprendre » on the pause menu, P while paused
     News,     // the title's « Nouveautés »
     Settings, // the title's round button (C17 T7)
+    Credits,  // the settings' « Crédits » (C32)
     Replay,   // « Rejouer » (pause, end of the game)
     Menu,     // « Menu » (pause, end of the game): back to the title
 };
@@ -137,7 +141,9 @@ public:
     }
 
 private:
-    void      go(GameScreen screen) noexcept;
+    void go(GameScreen screen) noexcept;
+    // An intent on the news, the settings or the credits.
+    void      browse(FlowIntent intent) noexcept;
     FlowOrder resume() noexcept;
     // « Rejouer » or « Menu » (the pause, the end): a new game.
     FlowOrder leave(FlowIntent intent) noexcept;

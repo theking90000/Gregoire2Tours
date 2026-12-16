@@ -56,6 +56,13 @@ f32 event_pan(f32 x, f32 plane_x, f32 width) noexcept {
     return clamp(-width * (x - plane_x) / sim::kLanes.lane_spacing, -1.0f, 1.0f);
 }
 
+f32 level_gain(std::span<const f32> gains, u8 level) noexcept {
+    if (gains.empty()) {
+        return 1.0f;
+    }
+    return gains[std::min<usize>(level, gains.size() - 1)];
+}
+
 SoundScene sound_scene(const view::Flow& flow, const rules::Game& game, u32 presses) noexcept {
     const rules::GameState& state        = game.state();
     const Seconds           takeoff_time = game.settings().takeoff_time;
@@ -77,11 +84,12 @@ SoundScene sound_scene(const view::Flow& flow, const rules::Game& game, u32 pres
 }
 
 GameSound::GameSound(audio::LiveMixer& mixer, const GameSoundSettings& settings) noexcept
-    : mixer_{&mixer}, settings_{settings}, random_{settings.seed}, music_on_{settings.music_on},
-      effects_on_{settings.effects_on} {
+    : mixer_{&mixer}, settings_{settings}, random_{settings.seed},
+      music_level_{settings.music_level}, effects_level_{settings.effects_level} {
     // Silent until the music arrives: it then fades in (start_music), if on.
     mixer_->set_bus_gain(audio::Bus::Music, 0.0f, 0.0);
-    mixer_->set_bus_gain(audio::Bus::Effects, effects_on_ ? 1.0f : 0.0f, 0.0);
+    mixer_->set_bus_gain(audio::Bus::Effects, level_gain(settings_.level_gains, effects_level_),
+                         0.0);
 }
 
 void GameSound::attach(const audio::SoundCatalog& catalog) noexcept {
@@ -116,33 +124,40 @@ void GameSound::attach(const audio::SoundCatalog& catalog) noexcept {
     // One level for the whole music, applied once (the bus): the three
     // tracks have the same planned volume (C17 T1), unless the settings
     // give another.
-    music_level_ = sound(Cue::MusicRace).id.is_valid() ? sound(Cue::MusicRace).volume : 1.0f;
+    music_volume_ = sound(Cue::MusicRace).id.is_valid() ? sound(Cue::MusicRace).volume : 1.0f;
     if (settings_.music >= 0.0f) {
-        music_level_ = settings_.music;
+        music_volume_ = settings_.music;
     }
     attached_ = true;
 }
 
-void GameSound::set_music_on(bool on) noexcept {
-    if (on != music_on_) {
-        music_on_      = on;
-        music_flipped_ = true; // the bus moves at the next update, over switch_fade
+void GameSound::set_music_level(u8 level) noexcept {
+    if (level != music_level_) {
+        music_level_   = level;
+        music_changed_ = true; // the bus moves at the next update, over level_fade
     }
 }
 
-void GameSound::set_effects_on(bool on) noexcept {
-    if (on == effects_on_) {
+void GameSound::set_effects_level(u8 level) noexcept {
+    if (level == effects_level_) {
         return;
     }
-    effects_on_ = on;
-    mixer_->set_bus_gain(audio::Bus::Effects, on ? 1.0f : 0.0f, settings_.switch_fade);
+    effects_level_ = level;
+    mixer_->set_bus_gain(audio::Bus::Effects, level_gain(settings_.level_gains, level),
+                         settings_.level_fade);
+}
+
+void GameSound::play_trial() noexcept {
+    if (attached_) {
+        play(Cue::Coin, 1.0f);
+    }
 }
 
 // --- Effects -------------------------------------------------------------------------
 
 void GameSound::play(Cue cue, f32 pitch, f32 pan) noexcept {
     const Sound& played = sound(cue);
-    if (!effects_on_ || !played.id.is_valid()) {
+    if (effects_level_ == 0 || !played.id.is_valid()) {
         return;
     }
     u8 priority = kActionPriority;
@@ -281,7 +296,7 @@ void GameSound::update_afterburner(const SoundScene& scene) noexcept {
     // (a pause brings it back with the game).
     const bool soaring = scene.soar != sim::Soar::None && scene.phase == rules::Phase::Flying &&
                          scene.screen == view::GameScreen::Flying;
-    if (!soaring || !effects_on_ || !loaded(Cue::SoarLoop)) {
+    if (!soaring || effects_level_ == 0 || !loaded(Cue::SoarLoop)) {
         if (mixer_->is_playing(soar_voice_)) {
             mixer_->stop(soar_voice_,
                          scene.phase == rules::Phase::Crashing ? kEngineCrash : settings_.soar_out);
@@ -355,14 +370,14 @@ void GameSound::update_music(const SoundScene& scene) noexcept {
                               kChaseRamp);
 
     // The bus: down in the pause and during the crash, back up through the
-    // countdown; off with the switch.
+    // countdown; at the settings' volume (none at 0).
     f32 duck = 1.0f;
     if (scene.screen == view::GameScreen::Pause) {
         duck = settings_.pause_music;
     } else if (scene.phase == rules::Phase::Crashing) {
         duck = settings_.crash_music;
     }
-    const f32 target = music_on_ ? music_level_ * duck : 0.0f;
+    const f32 target = music_volume_ * level_gain(settings_.level_gains, music_level_) * duck;
     // Down quickly, back up slowly (from where the bus was going: the game
     // never reads the mixer, which runs on the audio thread); the music's
     // first arrival (the clock at its start) at once, but for a click.
@@ -371,9 +386,9 @@ void GameSound::update_music(const SoundScene& scene) noexcept {
         ramp           = kMusicArrival;
         music_arrived_ = true;
     }
-    if (music_flipped_) {
-        ramp           = settings_.switch_fade; // the switch: at once
-        music_flipped_ = false;
+    if (music_changed_) {
+        ramp           = settings_.level_fade; // the settings: at once
+        music_changed_ = false;
     }
     music_target_ = target;
     mixer_->set_bus_gain(audio::Bus::Music, target, ramp);

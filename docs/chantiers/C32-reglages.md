@@ -162,6 +162,39 @@ Validées par l'utilisateur le 2026-12-16, telles que recommandées.
   Pas de nouvelle version du format `settings` : les nouvelles clés s'ajoutent, les
   anciennes sont lues puis effacées.
 
+### Volumes et écran des crédits (T3)
+
+- Maquette : `drawSettings(kit, values, look, held)` (plus de liste de crédits ; rend
+  aussi `credits` et `back`, en rangée sous le panneau, `SETTINGS_LAYOUT.buttonBelow`) ;
+  `drawCredits` ouvert par « Crédits », « Retour » revient aux réglages.
+- Charte : `MENU_STYLE.settings` = `row` (`wideHeight` 44), `wideTitle`, `labelGap`,
+  `track` (l'ancien `toggle` sans sa largeur : hauteur, marge, bleu nuit, bouton,
+  glissade), `slider` (`steps`, `notch`, `held.grow`) ; `kMenuStyle` pareil.
+  `SETTINGS_C32` ne garde que `selector` (T4).
+- `view::Flow` : écran `GameScreen::Credits`, intention `FlowIntent::Credits` (depuis
+  Settings ; Retour, Échap, Espace, Entrée → Settings).
+- `view::CreditsScreen` (`credits_screen.hpp`) : la liste des crédits de C17, son
+  propre écran (`feed`, `update`, `build`, `layout`, `scroll`, `range`).
+- `view::SettingsScreen` (`settings_screen.hpp`) : `SettingRow` (`Music`, `Effects` ;
+  `Quality` en T4), `SettingsValues { music, effects }` (0 à `kTopLevel` = 5),
+  `set_values`, `values`, `knob(ligne)`, `chosen()` ; `SettingsInput { claimed,
+  intent (Back, Credits), changed, trial }` ; `SettingsLayout` (`panel`, `rows`,
+  `tracks`, `touches`, `notches` : centre du bouton au premier et au dernier cran,
+  `credits`, `back`). Toucher la piste (pas le libellé) : cran le plus proche ; glisser :
+  le bouton suit le doigt, le niveau change de cran en cran, lâché il glisse au cran ;
+  clavier : haut/bas choisit la ligne (libellé en jaune dès qu'une touche sert),
+  gauche/droite change d'un cran. `trial` : lâcher le curseur des Effets, ou un cran
+  des Effets au clavier.
+- `app::GameSound` : `set_music_level(n)`, `set_effects_level(n)` (gain de bus
+  `level_gain(GameSoundSettings::level_gains, n)`, rampe `level_fade` 30 ms ; niveau 0 :
+  les effets ne sont pas joués, la musique tourne sans être entendue, comme
+  l'interrupteur coupé), `play_trial()` (une pièce, au niveau des effets) ;
+  `GameSoundSettings::music_level`, `effects_level`, `level_gains` (0 · 0,10 · 0,20 ·
+  0,35 · 0,60 · 1). `kVolumeLevels` = 6.
+- `app::Interface` : `set_settings` / `settings()` (`view::SettingsValues`),
+  `take_trial()` ; `InterfaceInput::changed`. Un curseur ne fait pas de clic de menu
+  (le niveau s'entend de lui-même) ; « Crédits » et « Retour » cliquent.
+
 ## Tâches
 
 - [x] T1 — **Maquette** dans la galerie : nouvelle version de `drawSettings`
@@ -172,7 +205,7 @@ Validées par l'utilisateur le 2026-12-16, telles que recommandées.
 - [x] T2 — **Réglages sauvegardés** : niveaux de volume (0 à 5) et qualité (Auto,
   Haut, Moyen, Bas) dans `progress`, migration des anciens interrupteurs, tests (anciennes
   clés, valeurs hors bornes, absentes). *(critère : `just test`)*
-- [ ] T3 — **Volumes** (d'abord : bouton « Crédits » et écran des crédits dans la
+- [x] T3 — **Volumes** (d'abord : bouton « Crédits » et écran des crédits dans la
   maquette, choix 15 b, toutes tailles d'écran) : curseurs dans `SettingsScreen` (toucher, glisser, flèches),
   gain des bus selon la table des niveaux, son d'essai. *(critère : tests de l'écran
   et du passage niveau → gain ; `just check web`)*
@@ -196,8 +229,9 @@ Validées par l'utilisateur le 2026-12-16, telles que recommandées.
 
 ## Risques et questions ouvertes
 
-- **Place à l'écran** : une troisième ligne raccourcit les crédits ; sur un petit écran
-  en paysage, il faudra peut-être serrer (la maquette le dira).
+- ~~**Place à l'écran**~~ : sans objet depuis le choix 15 b (les crédits ont leur
+  propre écran) ; les trois lignes, « Crédits » et « Retour » tiennent au petit
+  téléphone en paysage (568 × 320, testé).
 - **Changer la carte d'ombre au titre** : `resize_shadows` n'a servi qu'en pleine
   partie (C20 T3) ; à vérifier depuis l'écran Réglages, plusieurs fois de suite.
 - **Les niveaux sur le haut-parleur du téléphone** : les crans bas peuvent être

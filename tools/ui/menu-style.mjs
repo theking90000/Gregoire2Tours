@@ -141,27 +141,32 @@ export const MENU_STYLE = {
   // not fit, fading out over this height at an edge with more lines beyond.
   credits: { fade: 24 },
 
-  // The settings (C17 T6, T7), opened by the title's round button: two rows,
-  // « Musique » and « Effets », each with a switch on its right (touched
-  // anywhere on the row), the credits' panel under them.
+  // The settings (C17 T6, T7; C32), opened by the title's round button: a
+  // panel of rows, a label in a column on the left, its control on the
+  // right; « Musique » and « Effets » are sliders of six notches (C32 T3).
   settings: {
-    row: { height: 56, wideHeight: 48, size: 26 }, // landscape: tighter rows
+    row: { height: 56, wideHeight: 44, size: 26 }, // landscape: tighter rows (three of them)
     wideTitle: 0.8, // the title's size in landscape (× title.size)
-    gap: 16, // between the switches' panel and the credits'
-    // A switch: a lit track (the square buttons' green when on, a night
-    // blue when off, blended while the knob slides) and a white knob.
-    toggle: {
-      width: 76,
+    labelGap: 14, // between the labels' column and the controls
+    // The controls' track (C17's switch): night blue, a white knob that
+    // slides; every control has one, at one width, so that the rows line up.
+    track: {
       height: 40,
       inset: 4, // the knob's gap to the track's edge
       off: { top: "#5B6894", bottom: "#323D6B", border: "#C9D3F0" },
       knob: { top: "#FFFFFF", bottom: "#E6ECF8", outline: "#24124F", shadow: { offset: 1.5, blur: 3, opacity: 0.25 } },
-      slide: { duration: 0.16, ease: "cubic-out" }, // the knob, when touched
+      slide: { duration: 0.16, ease: "cubic-out" }, // the knob, to its notch
+    },
+    // A slider (C32 decision 6, choice 12): the track lit with the square
+    // buttons' green from its left end to the knob (level 5: all of it, the
+    // switch on; level 0: none, the switch off), a dot at each notch.
+    slider: {
+      steps: 6, // 0 (off) to 5 (gain 1)
+      // A dot at each notch, along the track's middle: light on the green, pale on the night blue.
+      notch: { size: 6, on: { color: "#FFFFFF", opacity: 0.6 }, off: { color: "#C9D3F0", opacity: 0.45 } },
+      held: { grow: 1.15 }, // the knob under a finger grows (it does not sink: it follows the finger)
     },
   },
-
-  // (C32 T1: the sliders and the quality's selector that replace the
-  // switches are in SETTINGS_C32 below until the game draws them.)
 
   // « Nouveautés » (C13 T5, asked by the user): CHANGELOG.md in the credits'
   // panel. Versions are headings (MENU_STYLE.heading), their dates labels,
@@ -190,37 +195,19 @@ export const MENU_STYLE = {
 };
 
 /**
- * The settings' new rows (C32 T1 mock-up, drawSettings in
- * tools/gallery/menus.js): « Musique » and « Effets » become sliders of
- * six notches (0 off to 5, the volume of today), « Graphismes » a selector
- * « ‹ Auto › » (Auto, Haut, Moyen, Bas). Apart from MENU_STYLE because the
- * game does not draw them yet: kMenuStyle has no copy, and
- * style-cpp.test.mjs compares MENU_STYLE with it member for member. C32 T3
- * (the sliders) and T4 (the selector) move these into MENU_STYLE.settings,
- * in place of `toggle`'s switch-only parts, and into menu_style.hpp in the
- * same commit.
- *
- * Both controls keep the switch's track (MENU_STYLE.settings.toggle: its
- * height, inset, night blue, white knob, slide), at one width, so that the
- * three rows line up: labels in a column on the left, controls on the
- * right. A slider's track is night blue, lit green from its left end to
- * its knob: level 5 is the switch on, level 0 the switch off (no green at
- * all), and the length of green reads the level. The selector is the same
- * track holding the value, a white knob at each end with a dark arrow.
+ * The quality's selector of the settings (C32 T1 mock-up, drawSelector in
+ * tools/gallery/menus.js): « Graphismes » « ‹ Auto › » (Auto, Haut, Moyen,
+ * Bas), the sliders' track (MENU_STYLE.settings.track) holding the value,
+ * a white knob at each end with a dark arrow. Apart from MENU_STYLE until
+ * the game draws it: kMenuStyle has no copy, and style-cpp.test.mjs
+ * compares MENU_STYLE with it member for member. C32 T4 moves it into
+ * MENU_STYLE.settings and menu_style.hpp in the same commit.
  */
 export const SETTINGS_C32 = {
-  labelGap: 14, // between the labels' column and the controls
-  wideRow: 44, // a row's height in landscape with three rows (MENU_STYLE.settings.row.wideHeight: 48 for two)
-  slider: {
-    steps: 6, // 0 (off) to 5 (gain 1)
-    // A dot at each notch, along the track's middle: light on the green, pale on the night blue.
-    notch: { size: 6, on: { color: "#FFFFFF", opacity: 0.6 }, off: { color: "#C9D3F0", opacity: 0.45 } },
-    held: { grow: 1.15 }, // the knob under a finger grows (it does not sink: it follows the finger)
-  },
   selector: {
     values: ["Auto", "Haut", "Moyen", "Bas"],
     size: 22, // the value's letters (shrinks to fit between the arrows)
     arrow: { size: 0.5, color: "#1B1A45", opacity: 0.85 }, // × the knob's size; the square buttons' icon colour
-    shift: 16, // on a change, the value leaves and the next one comes from this far (the toggle's slide)
+    shift: 16, // on a change, the value leaves and the next one comes from this far (the track's slide)
   },
 };

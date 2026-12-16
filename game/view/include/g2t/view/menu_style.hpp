@@ -235,19 +235,36 @@ struct MenuStyle {
         u32        outline = 0;
         KnobShadow shadow{};
     };
-    struct Toggle {
-        f32    width  = 0.0f;
+    struct Track {
         f32    height = 0.0f;
         f32    inset  = 0.0f;
         Face   off{};
         Knob   knob{};
         Timing slide{};
     };
+    struct Dot {
+        u32 color   = 0;
+        f32 opacity = 1.0f;
+    };
+    struct Notch {
+        f32 size = 0.0f;
+        Dot on{};  // on the green
+        Dot off{}; // on the night blue
+    };
+    struct Grow {
+        f32 grow = 1.0f;
+    };
+    struct Slider {
+        u32   steps = 2;
+        Notch notch{};
+        Grow  held{};
+    };
     struct Settings {
         Row    row{};
         f32    wide_title = 1.0f;
-        f32    gap        = 0.0f;
-        Toggle toggle{};
+        f32    label_gap  = 0.0f;
+        Track  track{};
+        Slider slider{};
     };
     struct Transition {
         Timing enter{};
@@ -371,16 +388,20 @@ inline constexpr MenuStyle kMenuStyle{
         .width = 340.0f,
     },
     .settings = {
-        .row = {.height = 56.0f, .wide_height = 48.0f, .size = 26.0f},
+        .row = {.height = 56.0f, .wide_height = 44.0f, .size = 26.0f},
         .wide_title = 0.8f,
-        .gap = 16.0f,
-        .toggle = {
-            .width = 76.0f,
+        .label_gap = 14.0f,
+        .track = {
             .height = 40.0f,
             .inset = 4.0f,
             .off = {.top = 0x5B6894, .bottom = 0x323D6B, .border = 0xC9D3F0},
             .knob = {.top = 0xFFFFFF, .bottom = 0xE6ECF8, .outline = 0x24124F, .shadow = {.offset = 1.5f, .blur = 3.0f, .opacity = 0.25f}},
             .slide = {.duration = 0.16f, .ease = anim::Ease::CubicOut},
+        },
+        .slider = {
+            .steps = 6,
+            .notch = {.size = 6.0f, .on = {.color = 0xFFFFFF, .opacity = 0.6f}, .off = {.color = 0xC9D3F0, .opacity = 0.45f}},
+            .held = {.grow = 1.15f},
         },
     },
     .transition = {
