@@ -626,3 +626,8 @@ le profil de `save::Saves`) :
   la durée et l'arc, et le moment d'arrivée des menus. Petit défaut connu : en
   quittant la boutique sur une livrée non portée, l'avion garé reprend la livrée
   portée dès le début du retour (le changement se voit au début du glissement).
+- 2026-12-16 — Pause après T5 : l'utilisateur a essayé la boutique et le glissement de
+  caméra (1,2 s, arc de 14 m) et valide. Petits choix de T5 (décision 12 : molette,
+  clavier, monogramme sur dérive peinte, Aerolis le temps du chargement) acceptés
+  selon les recommandations. Reste : T6 (relecture qualité, avec le défaut connu de
+  la livrée qui change au début du retour), puis validation finale.
