@@ -452,8 +452,11 @@ le profil de `save::Saves`) :
   visée 2 m vers la porte et 2 m plus haut, champ 64/50°, décalage 0/0,2 ; oscillation
   ±4° en 14 s). L'avion : la queue 12 m dans le hangar, cap −x, roues sur le pont.
   `FrameContext::plane_at` (portrait) le place entre le titre et le nom.
-- **Livrée de l'avion** : `FrameContext::plane_model` ; tant que ce modèle n'est pas sur
-  le GPU, l'avion garde celui d'avant.
+- **Livrée de l'avion** : `FrameContext::plane_model` (l'avion de la piste : la livrée
+  portée) et `FrameContext::parked_model` (l'avion garé au hangar : la livrée regardée) ;
+  tant qu'un modèle n'est pas sur le GPU, l'avion garde celui d'avant (T6 : deux
+  avions, deux livrées, pour que l'avion garé garde la livrée regardée pendant le
+  retour).
 - **Écran** (`g2t/view/shop_screen.hpp`) : `view::ShopScreen` (`feed` → `ShopInput
   {claimed, intent, wear, buy}`, `update(écran, précédent, ShopFrame, dt)`, `build`,
   `looked()`, `layout()`) ; `ShopCard{name, tier_name, tier, price, colors, owned}`,
@@ -462,16 +465,22 @@ le profil de `save::Saves`) :
   regarder (au lâcher, sur une carte) ; molette : une carte par cran, sans regarder ;
   flèches : précédente, suivante ; Entrée ou Espace : « Acheter ? » (puis confirme) ;
   Échap : annule, sinon retour. Sous le voile, seuls « Annuler » et le prix répondent.
+  Avant que l'écran soit arrivé (`ShopTuning::enter`), seul Échap agit (la caméra fait
+  demi-tour) ; le reste est pris sans rien faire (T6). La bande s'arrête toujours sur une
+  carte, même après les petits pas d'un pavé tactile (T6).
   Portrait, paysage (cartes à gauche, avion, nom et palier à droite), petit écran, zone
   sûre. La rangée d'appareils de C33 viendra sous le titre (`ShopLayout::below_title`
   marque où ; la place de l'avion part de là). Tests : `tests/view/shop_screen_tests.cpp`.
 - **App** (`app/game_shop.hpp`) : `app::GameShop` lit `assets/liveries.json`, tire les
   cartes du profil, applique les ordres de l'écran (`GameFlow::take_shop` →
-  `ShopOrders{wear, buy}` : `buy` achète puis porte), donne le modèle à dessiner :
-  livrée regardée dans la boutique, sinon portée (titre et partie, natif et web),
-  demandée à la `Library` en priorité (regardée 200, portée et hangar 100) ;
+  `ShopOrders{wear, buy}` : `buy` achète puis porte), donne les modèles à dessiner
+  (`update` → `PlaneModels{plane, parked}`) : la livrée portée pour l'avion de la piste
+  (titre et partie, natif et web), la livrée regardée dans la boutique pour l'avion
+  garé, gardée après (pendant le glissement de retour) jusqu'à la visite suivante ;
+  demandées à la `Library` en priorité (regardée 200, portée et hangar 100) ;
   « Chargement… » tant que la livrée regardée n'est pas arrivée. En quittant sans
-  porter, l'avion reprend la livrée portée. `save::Saves::wall_time()` date le choix.
+  porter, l'avion de la piste a la livrée portée. `save::Saves::wall_time()` date le
+  choix. Tests : `tests/app/game_shop_tests.cpp` (T6).
 
 ## Tâches
 
@@ -501,7 +510,7 @@ le profil de `save::Saves`) :
   livrée sur l'avion, livrée portée en partie. *(critère : tests de l'écran ; `just check web`)*
 - ⏸ Pause : l'utilisateur essaie (`just dev`, `just web`) : acheter, équiper,
   relancer, jouer avec sa livrée.
-- [ ] T6 — **Relecture qualité** par un sous-agent neuf. *(critère : rapport,
+- [x] T6 — **Relecture qualité** par un sous-agent neuf. *(critère : rapport,
   corrections faites ou proposées)*
 - ⏸ Pause : validation finale par l'utilisateur.
 
@@ -631,3 +640,31 @@ le profil de `save::Saves`) :
   clavier, monogramme sur dérive peinte, Aerolis le temps du chargement) acceptés
   selon les recommandations. Reste : T6 (relecture qualité, avec le défaut connu de
   la livrée qui change au début du retour), puis validation finale.
+- 2026-12-16 — T6 faite (relecture qualité par un sous-agent neuf, commits de 1ee479c à
+  2085622). **Corrigé** : (1) le défaut connu : l'avion de la piste et l'avion garé ont
+  chacun leur livrée (`PlaneModels{plane, parked}`, `FrameContext::parked_model`) ;
+  en quittant la boutique sur une livrée non portée, l'avion garé la garde pendant tout
+  le retour, l'avion de la piste a la livrée portée (test `game_shop_tests.cpp`, qui
+  échoue sans la correction ; `app::GameShop` n'avait aucun test : cartes, achat, solde
+  trop bas, port, retour) ; (2) avant que la boutique soit arrivée (0,72 s du
+  glissement), toucher la bande invisible regardait et **portait** une livrée (écrit
+  dans la sauvegarde), flèches et Entrée agissaient aussi : seul Échap répond désormais
+  (demi-tour), le reste est pris sans effet ; (3) la molette d'un pavé tactile (pas d'un
+  dixième de cran) laissait la bande entre deux cartes : elle s'arrête toujours sur une
+  carte ; (4) commentaires « coupure » → « glissement ». Vérifié : `just test`,
+  `just lint-changed` (0 avertissement), `just assets` deux fois (mêmes octets, rien ne
+  change), `just check web`. Relu sans défaut : achat (une fois, solde suffisant,
+  `coins_spent` par appareil), port (seulement possédée, date jamais plus ancienne),
+  identifiant inconnu gardé, aucun changement de format (C30, C28), chargement à la
+  demande (demandé chaque image sans relance : la `Library` ne réessaie jamais un
+  échec, l'avion garde sa livrée, « Chargement… » disparaît), pas d'allocation par
+  image (tests), charte `kMenuStyle.shop` et chiffres du hangar et du glissement
+  identiques à la galerie. **Proposé, non fait** : (a) la variante `b` du hangar est
+  téléchargée en jeu (la `Library` demande toutes les variantes), ≈ 14 Ko pour rien :
+  la retirer du catalogue du jeu (garder la planche) ou ne demander que la variante
+  `a` ; (b) une livrée dont le `.glb` ne se charge pas (web : fetch qui échoue) ne dit
+  rien au joueur : la carte reste regardée sur l'ancienne livrée, sans message ; un
+  petit « Indisponible » à la place de « Chargement… » serait plus clair ; (c) les
+  cartes des tests de l'écran (`shop_screen_tests.cpp`) ont des noms et des prix
+  inventés (Lagon, 1 500) : sans effet, à aligner un jour sur le catalogue.
+  Reste : validation finale par l'utilisateur (pause).
