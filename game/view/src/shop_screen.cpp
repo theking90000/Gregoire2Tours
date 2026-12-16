@@ -356,12 +356,44 @@ ShopLayout ShopScreen::layout_on(const ui::Screen& screen) const noexcept {
     return layout;
 }
 
+void ShopScreen::put_box(const Rect& rect, const ui::BoxStyle& style) noexcept {
+    batch_.box(moved(rect, dy_), ui::faded(style, alpha_));
+}
+
+void ShopScreen::put_coin(Vec2 center, f32 diameter, const ui::CoinStyle& style) noexcept {
+    batch_.coin(center + Vec2{0.0f, dy_}, diameter, ui::faded(style, alpha_));
+}
+
+void ShopScreen::put_text(std::string_view line, Vec2 center, const ui::TextStyle& style) noexcept {
+    centred_text(batch_, font_, line, center + Vec2{0.0f, dy_}, ui::faded(style, alpha_));
+}
+
+void ShopScreen::put_title(std::string_view line, Vec2 center, f32 size, f32 alpha,
+                           ui::Digits digits, f32 tilt) noexcept {
+    centred_title(batch_, font_, line, center + Vec2{0.0f, dy_}, size, alpha * alpha_, digits,
+                  tilt);
+}
+
 void ShopScreen::build(const ui::Screen& screen) noexcept {
     batch_.clear();
     buttons_.clear();
     size_   = screen.size;
     layout_ = layout_on(screen);
-    if (!up()) {
+    // It arrives as the camera ends its glide to the hangar, and leaves as
+    // it starts gliding back (C15).
+    const f32 slide = kStyle.transition.slide * screen.scale;
+    Presence  look;
+    if (up()) {
+        look = presence(clock_.time, tuning_.enter, 1e9f, {.slide = slide});
+    } else if (clock_.screen == GameScreen::Title && clock_.previous == GameScreen::Shop &&
+               clock_.time < kStyle.transition.leave.duration) {
+        look = presence(clock_.time, -1.0f, 0.0f, {.slide = slide});
+    } else {
+        return;
+    }
+    alpha_ = look.alpha;
+    dy_    = look.dy;
+    if (alpha_ <= 0.0f) {
         return;
     }
     const f32 s = layout_.scale;
@@ -370,23 +402,23 @@ void ShopScreen::build(const ui::Screen& screen) noexcept {
     const MenuStyle::TopBar& bar      = kStyle.top_bar;
     const TextLine           coins    = text_line("{}", frame_.balance);
     const Rect&              bar_rect = layout_.balance;
-    batch_.box(bar_rect, pill(bar_rect, s));
+    put_box(bar_rect, pill(bar_rect, s));
     const f32 icon = bar.icon * s;
-    batch_.coin({bar_rect.min.x + (bar.padding * s) + (icon * 0.5f), bar_rect.center().y}, icon,
-                coin_style(s));
+    put_coin({bar_rect.min.x + (bar.padding * s) + (icon * 0.5f), bar_rect.center().y}, icon,
+             coin_style(s));
     const f32 coins_w = ui::measure(font_, coins.view(), layout_.balance_size, ui::Digits::Tabular);
-    centred_text(batch_, font_, coins.view(),
-                 {
-                     bar_rect.min.x + (bar.padding * s) + icon + (bar.gap * s) + (coins_w * 0.5f),
-                     bar_rect.center().y,
-                 },
-                 text_style(layout_.balance_size, kUiStyle.text.color, ui::Digits::Tabular));
+    put_text(coins.view(),
+             {
+                 bar_rect.min.x + (bar.padding * s) + icon + (bar.gap * s) + (coins_w * 0.5f),
+                 bar_rect.center().y,
+             },
+             text_style(layout_.balance_size, kUiStyle.text.color, ui::Digits::Tabular));
 
-    centred_title(batch_, font_, kShop.title, layout_.title, layout_.title_size, 1.0f);
+    put_title(kShop.title, layout_.title, layout_.title_size, 1.0f);
 
     const bool asking = confirm_.has_value();
-    square_button(batch_, font_, layout_.back, kBackButton, !asking && buttons_.held(kBack), 1.0f,
-                  s);
+    square_button(batch_, font_, moved(layout_.back, dy_), kBackButton,
+                  !asking && buttons_.held(kBack), alpha_, s);
     if (!frame_.cards.empty()) {
         draw_action();
         draw_cards();
@@ -396,9 +428,13 @@ void ShopScreen::build(const ui::Screen& screen) noexcept {
         const MenuStyle::Loading& loading = kShop.loading;
         const f32                 wave    = std::sin(kTau * pulse_ / tuning_.loading_period);
         const f32                 alpha   = 1.0f - (tuning_.loading_pulse * (1.0f - wave) * 0.5f);
-        batch_.box(layout_.loading, pill(layout_.loading, s));
-        centred_text(batch_, font_, loading.text, layout_.loading.center(),
-                     ui::faded(text_style(loading.size * s, kStyle.label.color), alpha));
+        put_box(layout_.loading, pill(layout_.loading, s));
+        put_text(loading.text, layout_.loading.center(),
+                 ui::faded(text_style(loading.size * s, kStyle.label.color), alpha));
+    }
+    // Its buttons once it is there.
+    if (!up() || clock_.time < tuning_.enter) {
+        return;
     }
     if (confirm_) {
         draw_confirm(*confirm_);
@@ -422,17 +458,16 @@ void ShopScreen::priced(std::string_view text, Vec2 center, f32 size, f32 icon,
     const f32 wide  = ui::measure(font_, text, size, ui::Digits::Tabular);
     const f32 total = icon + gap + wide;
     const f32 left  = center.x - (total * 0.5f);
-    batch_.coin({left + (icon * 0.5f), center.y}, icon,
-                ui::faded(coin_style(layout_.scale), alpha));
-    centred_text(batch_, font_, text, {left + icon + gap + (wide * 0.5f), center.y},
-                 ui::faded(text_style(size, kUiStyle.text.color, ui::Digits::Tabular), alpha));
+    put_coin({left + (icon * 0.5f), center.y}, icon, ui::faded(coin_style(layout_.scale), alpha));
+    put_text(text, {left + icon + gap + (wide * 0.5f), center.y},
+             ui::faded(text_style(size, kUiStyle.text.color, ui::Digits::Tabular), alpha));
 }
 
 void ShopScreen::wide_button(const Rect& rect, const MenuStyle::Face& face, std::string_view text,
                              bool coin, f32 size, bool held, f32 alpha, f32 content) noexcept {
     const f32  s   = layout_.scale;
     const Rect lit = moved(rect, button_sink(held, kStyle.button.held.sink, s));
-    batch_.box(lit, ui::faded(button(menu_face(face), rect.size().y * 0.3f, held, s), alpha));
+    put_box(lit, ui::faded(button(menu_face(face), rect.size().y * 0.3f, held, s), alpha));
     content *= alpha;
     const f32 icon  = size * 1.1f;
     const f32 gap   = kCoinGap * s;
@@ -440,12 +475,10 @@ void ShopScreen::wide_button(const Rect& rect, const MenuStyle::Face& face, std:
     const f32 total = (coin ? icon + gap : 0.0f) + wide;
     const f32 left  = lit.center().x - (total * 0.5f);
     if (coin) {
-        batch_.coin({left + (icon * 0.5f), lit.center().y}, icon,
-                    ui::faded(coin_style(s), content));
+        put_coin({left + (icon * 0.5f), lit.center().y}, icon, ui::faded(coin_style(s), content));
     }
-    centred_text(batch_, font_, text,
-                 {left + (coin ? icon + gap : 0.0f) + (wide * 0.5f), lit.center().y},
-                 ui::faded(text_style(size, kUiStyle.text.color, ui::Digits::Tabular), content));
+    put_text(text, {left + (coin ? icon + gap : 0.0f) + (wide * 0.5f), lit.center().y},
+             ui::faded(text_style(size, kUiStyle.text.color, ui::Digits::Tabular), content));
 }
 
 void ShopScreen::draw_action() noexcept {
@@ -457,9 +490,9 @@ void ShopScreen::draw_action() noexcept {
     if (card.owned) {
         ui::BoxStyle look = pill(rect, s);
         look.radius       = rect.size().y * 0.3f;
-        batch_.box(rect, look);
-        centred_text(batch_, font_, kShop.status.equipped, rect.center(),
-                     text_style(size, kShop.status.equipped_color));
+        put_box(rect, look);
+        put_text(kShop.status.equipped, rect.center(),
+                 text_style(size, kShop.status.equipped_color));
         return;
     }
     const TextLine price = text_line("{}", card.price);
@@ -474,9 +507,9 @@ void ShopScreen::draw_action() noexcept {
         const f32 wide  = ui::measure(font_, missing.view(), label, ui::Digits::Tabular);
         const f32 total = wide + (kMissingGap * s) + icon;
         const f32 left  = rect.center().x - (total * 0.5f);
-        centred_text(batch_, font_, missing.view(), {left + (wide * 0.5f), layout_.missing_y},
-                     text_style(label, kStyle.label.color, ui::Digits::Tabular));
-        batch_.coin({left + total - (icon * 0.5f), layout_.missing_y}, icon, coin_style(s));
+        put_text(missing.view(), {left + (wide * 0.5f), layout_.missing_y},
+                 text_style(label, kStyle.label.color, ui::Digits::Tabular));
+        put_coin({left + total - (icon * 0.5f), layout_.missing_y}, icon, coin_style(s));
         return;
     }
     wide_button(rect, kStyle.button.colors.green, price.view(), true, size,
@@ -490,19 +523,19 @@ void ShopScreen::swatches(const ShopCard& card, Vec2 center, f32 alpha) noexcept
     const f32                gap    = swatch.gap * s;
     for (usize i = 0; i < card.colors.size(); ++i) {
         const f32 x = center.x + ((static_cast<f32>(i) - 1.0f) * (d + gap));
-        batch_.box(centred({x, center.y}, {d, d}),
-                   ui::faded(
-                       ui::BoxStyle{
-                           .top    = ui::rgba(card.colors.at(i)),
-                           .bottom = ui::rgba(card.colors.at(i)),
-                           .radius = d * 0.5f,
-                           .outline =
-                               {
-                                   .width = swatch.outline * s,
-                                   .color = ui::rgba(kUiStyle.pause.outline.color),
-                               },
-                       },
-                       alpha));
+        put_box(centred({x, center.y}, {d, d}),
+                ui::faded(
+                    ui::BoxStyle{
+                        .top    = ui::rgba(card.colors.at(i)),
+                        .bottom = ui::rgba(card.colors.at(i)),
+                        .radius = d * 0.5f,
+                        .outline =
+                            {
+                                .width = swatch.outline * s,
+                                .color = ui::rgba(kUiStyle.pause.outline.color),
+                            },
+                    },
+                    alpha));
     }
 }
 
@@ -532,14 +565,13 @@ void ShopScreen::draw_card(usize index, f32 centre, f32 alpha) noexcept {
     if (chosen) {
         box.border = {.width = look.selected.border * s, .color = ui::rgba(look.selected.color)};
     }
-    batch_.box(rect, ui::faded(box, alpha));
+    put_box(rect, ui::faded(box, alpha));
 
     const f32 pad = look.padding * s * grow;
     swatches(card, {centre, rect.min.y + pad + (kShop.swatch.size * s * 0.5f)}, alpha);
     const f32 name =
         fitted_size(font_, card.name, kShop.name.size * s, size.x - (2.0f * look.padding * s));
-    centred_text(batch_, font_, card.name, {centre, rect.center().y + (2.0f * s)},
-                 ui::faded(text_style(name), alpha));
+    put_text(card.name, {centre, rect.center().y + (2.0f * s)}, ui::faded(text_style(name), alpha));
 
     const f32  status = kShop.status.size * s;
     const Vec2 at{
@@ -548,7 +580,7 @@ void ShopScreen::draw_card(usize index, f32 centre, f32 alpha) noexcept {
     };
     const auto word = [&](std::string_view text, u32 color) {
         const f32 fitted = fitted_size(font_, text, status * 0.85f, size.x - (look.padding * s));
-        centred_text(batch_, font_, text, at, ui::faded(text_style(fitted, color), alpha));
+        put_text(text, at, ui::faded(text_style(fitted, color), alpha));
     };
     if (index == frame_.worn) {
         word(kShop.status.equipped, kShop.status.equipped_color);
@@ -563,10 +595,9 @@ void ShopScreen::draw_card(usize index, f32 centre, f32 alpha) noexcept {
 
 void ShopScreen::draw_detail() noexcept {
     const ShopCard& card = frame_.cards[looked_];
-    centred_title(batch_, font_, card.name, layout_.detail, layout_.detail_size, 1.0f,
-                  ui::Digits::Proportional, 0.0f);
-    centred_text(batch_, font_, card.tier_name, layout_.tier,
-                 text_style(kShop.detail.tier * layout_.scale, tier_color(card.tier)));
+    put_title(card.name, layout_.detail, layout_.detail_size, 1.0f, ui::Digits::Proportional, 0.0f);
+    put_text(card.tier_name, layout_.tier,
+             text_style(kShop.detail.tier * layout_.scale, tier_color(card.tier)));
 }
 
 void ShopScreen::draw_confirm(f32 time) noexcept {
@@ -575,12 +606,12 @@ void ShopScreen::draw_confirm(f32 time) noexcept {
     const f32       alpha = look.alpha;
     const f32       dy    = look.dy;
     const ShopCard& card  = frame_.cards[looked_];
-    batch_.box({.min = {}, .max = size_}, ui::faded(veil(), alpha));
+    batch_.box({.min = {}, .max = size_}, ui::faded(veil(), alpha * alpha_));
     const Rect panel_rect = moved(layout_.confirm, dy);
     const f32  title      = kStyle.title.size * s * 0.85f;
-    centred_title(batch_, font_, kShop.confirm.title,
-                  {panel_rect.center().x, panel_rect.min.y - (title * 0.6f)}, title, alpha);
-    batch_.box(panel_rect, ui::faded(panel(s), alpha));
+    put_title(kShop.confirm.title, {panel_rect.center().x, panel_rect.min.y - (title * 0.6f)},
+              title, alpha);
+    put_box(panel_rect, ui::faded(panel(s), alpha));
 
     const f32 pad   = kStyle.panel.padding * s;
     const f32 line  = tuning_.confirm_gap * s;
@@ -588,10 +619,10 @@ void ShopScreen::draw_confirm(f32 time) noexcept {
     const f32 label = kStyle.label.size * s;
     const f32 cx    = panel_rect.center().x;
     f32       y     = panel_rect.min.y + pad + (name * 0.45f);
-    centred_text(batch_, font_, card.name, {cx, y},
-                 ui::faded(text_style(fitted_size(font_, card.name, name,
-                                                  panel_rect.size().x - (2.0f * pad))),
-                           alpha));
+    put_text(card.name, {cx, y},
+             ui::faded(text_style(
+                           fitted_size(font_, card.name, name, panel_rect.size().x - (2.0f * pad))),
+                       alpha));
     y += (name * 0.55f) + line + (kShop.swatch.size * s * 0.5f);
     swatches(card, {cx, y}, alpha);
     y += (kShop.swatch.size * s * 0.5f) + line + (label * 0.5f);
@@ -601,9 +632,9 @@ void ShopScreen::draw_confirm(f32 time) noexcept {
     const f32 icon  = label * 1.05f;
     const f32 wide  = ui::measure(font_, after.view(), label, ui::Digits::Tabular);
     const f32 total = wide + (kMissingGap * s) + icon;
-    centred_text(batch_, font_, after.view(), {cx - (total * 0.5f) + (wide * 0.5f), y},
-                 ui::faded(text_style(label, kStyle.label.color, ui::Digits::Tabular), alpha));
-    batch_.coin({cx + (total * 0.5f) - (icon * 0.5f), y}, icon, ui::faded(coin_style(s), alpha));
+    put_text(after.view(), {cx - (total * 0.5f) + (wide * 0.5f), y},
+             ui::faded(text_style(label, kStyle.label.color, ui::Digits::Tabular), alpha));
+    put_coin({cx + (total * 0.5f) - (icon * 0.5f), y}, icon, ui::faded(coin_style(s), alpha));
 
     const f32      size  = kShop.action.size * s * 0.85f;
     const Rect     no    = moved(layout_.confirm_no, dy);

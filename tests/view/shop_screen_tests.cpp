@@ -91,7 +91,7 @@ const std::array cards{
 
 // The shop on `screen`, opened `time` seconds ago.
 [[nodiscard]] std::unique_ptr<view::ShopScreen>
-opened(const ui::Screen& screen, const view::ShopFrame& shown, f32 time = 0.5f) {
+opened(const ui::Screen& screen, const view::ShopFrame& shown, f32 time = 2.0f) {
     auto shop = std::make_unique<view::ShopScreen>(testing::game_font().font);
     shop->update(GameScreen::Shop, GameScreen::Title, shown, 0.0f);
     shop->update(GameScreen::Shop, GameScreen::Title, shown, time);
@@ -164,12 +164,38 @@ TEST_CASE("shop: its parts in the safe area, the cards over the action, the plan
     }
 }
 
+TEST_CASE("shop: it arrives as the camera ends its glide, and leaves as it glides back (C15)") {
+    const view::ShopTuning tuning{};
+    // Not yet there early in the glide; its buttons only once it is.
+    auto early = opened(portrait, frame(2350), tuning.enter * 0.5f);
+    CHECK(early->batch().quads().empty());
+    CHECK_FALSE(tap(*early, portrait, early->layout().back.center()).intent);
+    CHECK(tuning.enter > 0.4f * static_cast<f32>(view::HangarCameraSettings{}.glide));
+    CHECK(tuning.enter < static_cast<f32>(view::HangarCameraSettings{}.glide));
+    // Arriving: drawn, moved, faded.
+    const auto  coming = opened(portrait, frame(2350), tuning.enter + 0.05f);
+    const auto  there  = opened(portrait, frame(2350));
+    const usize quads  = there->batch().quads().size();
+    CHECK(coming->batch().quads().size() == quads);
+    CHECK(coming->batch().quads().front().rect.min.y != there->batch().quads().front().rect.min.y);
+    // Leaving with the camera, then gone.
+    auto leaving = opened(portrait, frame(2350));
+    leaving->update(GameScreen::Title, GameScreen::Shop, frame(2350), 0.0f);
+    leaving->update(GameScreen::Title, GameScreen::Shop, frame(2350), 0.05f);
+    leaving->build(portrait);
+    CHECK(leaving->batch().quads().size() == quads);
+    leaving->update(GameScreen::Title, GameScreen::Shop, frame(2350), 1.0f);
+    leaving->build(portrait);
+    CHECK(leaving->batch().quads().empty());
+}
+
 TEST_CASE("shop: each visit starts on the livery worn; nothing drawn off the shop") {
     const auto shop = opened(portrait, frame(2350, 1));
     CHECK(shop->looked() == 1);
     CHECK(shop->scroll() == doctest::Approx(1.0f));
     auto title = std::make_unique<view::ShopScreen>(testing::game_font().font);
-    title->update(GameScreen::Title, GameScreen::Shop, frame(2350), 0.1f);
+    title->update(GameScreen::Title, GameScreen::Shop, frame(2350), 0.0f);
+    title->update(GameScreen::Title, GameScreen::Shop, frame(2350), 1.0f); // gone by then
     title->build(portrait);
     CHECK(title->batch().quads().empty());
     CHECK_FALSE(

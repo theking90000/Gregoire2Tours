@@ -8,6 +8,7 @@
 #include <g2t/ui/font.hpp>
 #include <g2t/ui/layout.hpp>
 #include <g2t/view/flow.hpp>
+#include <g2t/view/title_camera.hpp>
 #include <g2t/view/ui_bricks.hpp>
 
 #include <array>
@@ -78,6 +79,9 @@ struct ShopTuning {
     f32 confirm_gap  = 12.0f;
     // Points around a button that still press it (HudTuning::touch_slop).
     f32 touch_slop = 6.0f;
+    // It arrives this long after the screen changed: as the camera ends
+    // its glide to the hangar (HangarCameraSettings::glide, C15).
+    f32 enter = 0.6f * static_cast<f32>(HangarCameraSettings{}.glide);
 };
 
 // Where the shop's parts are, in points, at rest.
@@ -115,7 +119,7 @@ struct ShopLayout {
 
 // The shop (C15 T5, decisions 6 to 9; the gallery's validated mock-up,
 // drawShop), opened by the title's « Hangar » over the hangar's scene (the
-// camera cut there: CameraShot::Hangar): the balance at the top right,
+// camera glides there: CameraShot::Hangar): the balance at the top right,
 // « Hangar », the plane wearing the livery looked at, its name and tier, a
 // strip of cards scrolled sideways (a drag, the wheel, the arrows; the
 // card looked at in the middle, grown), « Retour » and the action: the
@@ -124,8 +128,8 @@ struct ShopLayout {
 // (« Acheter ? » under a veil, the balance after it); Enter buys, Escape
 // cancels or leaves. Upright, a column, the plane between the title and
 // the cards; on a wide screen the column on the left, the plane on the
-// right with its name under it. Cut in and out with the camera (no
-// transition). Never allocates.
+// right with its name under it. It arrives as the camera ends its glide to
+// the hangar and leaves as it glides back (C15). Never allocates.
 //
 //     const view::ShopInput touch = shop.feed(event);   // wear, buy: the app's
 //     shop.update(flow.screen(), flow.previous(), frame, dt);
@@ -184,6 +188,14 @@ private:
     // `alpha` fades it all, `content` its coin and text more.
     void wide_button(const Rect& rect, const MenuStyle::Face& face, std::string_view text,
                      bool coin, f32 size, bool held, f32 alpha, f32 content) noexcept;
+    // The screen's parts as it comes and goes: moved and faded by its
+    // presence (alpha_, dy_).
+    void put_box(const Rect& rect, const ui::BoxStyle& style) noexcept;
+    void put_coin(Vec2 center, f32 diameter, const ui::CoinStyle& style) noexcept;
+    void put_text(std::string_view line, Vec2 center, const ui::TextStyle& style) noexcept;
+    void put_title(std::string_view line, Vec2 center, f32 size, f32 alpha,
+                   ui::Digits digits = ui::Digits::Proportional,
+                   f32        tilt   = kMenuStyle.title.tilt) noexcept;
     // Our coin, then a number, centred on `center`.
     void priced(std::string_view text, Vec2 center, f32 size, f32 icon, f32 alpha) noexcept;
 
@@ -197,6 +209,8 @@ private:
     std::optional<Drag> drag_;
     std::optional<f32>  confirm_; // seconds since the question popped up
     f32                 pulse_ = 0.0f;
+    f32                 alpha_ = 1.0f; // its presence this frame
+    f32                 dy_    = 0.0f;
     Vec2                size_{}; // the screen's, in points, for the touches
     ShopLayout          layout_;
     ui::Batch           batch_;

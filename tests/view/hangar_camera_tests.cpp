@@ -1,3 +1,4 @@
+#include <g2t/anim/ease.hpp>
 #include <g2t/core/math/frustum.hpp>
 #include <g2t/sim/flight.hpp>
 #include <g2t/view/runner_camera.hpp>
@@ -47,11 +48,11 @@ const world::Runway runway = world::runway_at(0.0, kBase);
 
 // The hangar's whole box, its tower too (the model's bounds, turned a
 // quarter), its middle `shift` metres away.
-struct Box {
+struct Block {
     Vec3d min;
     Vec3d max;
 };
-[[nodiscard]] Box hangar_box(Vec3d shift = {}) {
+[[nodiscard]] Block hangar_box(Vec3d shift = {}) {
     const world::Hangar&         hangar = runway.hangar;
     const world::HangarSettings& set    = world::RunwaySettings{}.hangar;
     const Vec3d                  middle = hangar.position + shift;
@@ -63,7 +64,7 @@ struct Box {
 
 // Whether any of the box may be in the camera's field (a plane leaving
 // all its corners out hides it: a safe answer, the fog left out).
-[[nodiscard]] bool in_sight(const view::CameraRig& rig, const Box& box) {
+[[nodiscard]] bool in_sight(const view::CameraRig& rig, const Block& box) {
     const Frustum field =
         Frustum::from(rig.camera.view_projection(ClipDepth::ZeroToOne), ClipDepth::ZeroToOne);
     for (const Plane& plane : field.planes) {
@@ -93,7 +94,7 @@ const Vec3d waiting_plane{sim::lane_x(1, kFlight.lanes), -92.0, runway.wait};
 // `shift`: all along its swing, then the departure's glide from ten points
 // of it (the gallery's hangarSeen). The first sighting's time, or none.
 [[nodiscard]] std::optional<Seconds> title_sighting(const Screen& screen, Vec3d shift = {}) {
-    const Box                       box = hangar_box(shift);
+    const Block                     box = hangar_box(shift);
     const view::TitleCameraSettings settings{};
     const view::CameraRig           still = view::runner_camera(
         waiting_plane.z, {static_cast<f32>(waiting_plane.x), static_cast<f32>(waiting_plane.y)},
@@ -203,4 +204,111 @@ TEST_CASE("hangar: the shop's camera frames the parked plane, the hangar on the 
     CHECK(swung.angle - rest.angle == doctest::Approx(radians(4.0f)));
     CHECK(view::hangar_orbit(14.0, 2.0f, kUnitRect, std::nullopt, settings).angle ==
           doctest::Approx(rest.angle));
+}
+
+TEST_CASE("hangar: the glide from the title's camera and back, smooth, over the gap, through "
+          "nothing (C15)") {
+    const world::Hangar&             hangar = runway.hangar;
+    const world::RunwaySettings      set{};
+    const view::HangarCameraSettings settings{};
+    const view::TitleCameraSettings  title_settings{};
+    const Vec3d                      parked{
+        hangar.door + static_cast<f64>(settings.inside - (0.5f * settings.plane_length)),
+        static_cast<f64>(hangar.floor) + 8.0,
+        hangar.position.z,
+    };
+    const Vec3d hangar_aim = parked + Vec3{settings.ahead, settings.lift, 0.0f};
+    const Vec3d title_aim  = waiting_plane + title_settings.look;
+    // What it must not go through: the runway's tower, the hangar's (its
+    // walls and roof too), a decor tower (none in the clearings).
+    const Block runway_tower{
+        .min = {runway.position.x - (0.5 * set.width), -260.0, runway.start},
+        .max = {runway.position.x + (0.5 * set.width), static_cast<f64>(runway.top), runway.end},
+    };
+    // The hangar: its tower up to the deck, its building from the door
+    // back, up to the roof (y -73, the model's 187 m from its base).
+    const Block whole = hangar_box();
+    const Block hangar_tower{
+        .min = whole.min,
+        .max = {whole.max.x, static_cast<f64>(hangar.floor), whole.max.z},
+    };
+    const Block building{
+        .min = {hangar.door, static_cast<f64>(hangar.floor), whole.min.z},
+        .max = {hangar.position.x + 63.0, whole.max.y, whole.max.z},
+    };
+    const auto inside = [](const Block& box, Vec3d at, f64 margin) {
+        return at.x > box.min.x - margin && at.x < box.max.x + margin &&
+               at.y > box.min.y - margin && at.y < box.max.y + margin &&
+               at.z > box.min.z - margin && at.z < box.max.z + margin;
+    };
+    for (const Screen& screen : kScreens) {
+        CAPTURE(screen.name);
+        const std::optional<f32> at =
+            screen.aspect < 1.0f ? std::optional<f32>{0.4f} : std::nullopt;
+        const view::CameraRig base = view::runner_camera(
+            waiting_plane.z, {static_cast<f32>(waiting_plane.x), static_cast<f32>(waiting_plane.y)},
+            0.0f, screen.aspect, screen.safe, kFogEnd, kFlight.lanes);
+        for (const Seconds clicked : {0.0, 11.0, 27.0}) {
+            std::optional<Vec3d> last;
+            std::optional<Vec3>  looked;
+            for (int i = 0; i <= 120; ++i) {
+                const f32             share = static_cast<f32>(i) / 120.0f;
+                const Seconds         time  = clicked + (settings.glide * i / 120.0);
+                const view::CameraRig title =
+                    view::title_camera(waiting_plane, time, 0.0f, base, screen.safe);
+                const view::CameraRig shop = view::orbit_camera(
+                    parked, view::hangar_orbit(time, screen.aspect, screen.safe, at, settings),
+                    base);
+                const f32             eased = anim::ease(settings.glide_ease, share);
+                const view::CameraRig rig =
+                    view::glide_camera(title, title_aim, shop, hangar_aim, eased, settings);
+                if (i == 0) {
+                    CHECK(rig.eye.x == title.eye.x);
+                    CHECK(rig.camera.forward.z == doctest::Approx(title.camera.forward.z));
+                }
+                if (i == 120) {
+                    CHECK(rig.eye.z == shop.eye.z);
+                    CHECK(rig.camera.forward.x == doctest::Approx(shop.camera.forward.x));
+                }
+                // Through nothing: 3 m clear of the towers and the hangar,
+                // in the clearings where no decor tower stands.
+                CHECK_FALSE(inside(runway_tower, rig.eye, 3.0));
+                CHECK_FALSE(inside(hangar_tower, rig.eye, 3.0));
+                CHECK_FALSE(inside(building, rig.eye, 3.0));
+                CHECK(
+                    (runway.in_clearing(rig.eye, set) || hangar.in_clearing(rig.eye, set.hangar)));
+                // Smooth: no jump from a frame to the next (120 steps of
+                // 10 ms: under 6 m each).
+                if (last && looked) {
+                    CHECK(length(relative_to(rig.eye, *last)) < 6.0f);
+                    CHECK(dot(rig.camera.forward, *looked) > std::cos(radians(4.0f)));
+                }
+                last   = rig.eye;
+                looked = rig.camera.forward;
+            }
+        }
+    }
+}
+
+TEST_CASE("hangar: the glide turns back from where it is, without a jump") {
+    const view::HangarCameraSettings settings{};
+    view::HangarGlide                glide;
+    const f32                        frame = 1.0f / 60.0f;
+    for (int i = 0; i < 30; ++i) {
+        glide.update(true, frame, settings);
+    }
+    const f32 there = glide.progress();
+    CHECK(there == doctest::Approx(30.0f * frame / static_cast<f32>(settings.glide)));
+    glide.update(false, frame, settings); // « Retour » half-way
+    CHECK(glide.progress() == doctest::Approx(there - (frame / static_cast<f32>(settings.glide))));
+    for (int i = 0; i < 200; ++i) {
+        glide.update(true, frame, settings);
+    }
+    CHECK(glide.progress() == 1.0f);
+    CHECK(glide.share(settings) == 1.0f);
+    glide.reset();
+    CHECK(glide.share(settings) == 0.0f);
+    // About 1.2 s, eased in and out.
+    CHECK(settings.glide >= 1.0);
+    CHECK(settings.glide <= 1.5);
 }

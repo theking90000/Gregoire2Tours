@@ -74,14 +74,14 @@ struct TakeoffFrame {
 [[nodiscard]] std::optional<f32> title_glide_of(const FrameContext&        context,
                                                 const TitleCameraSettings& settings) noexcept {
     switch (context.shot) {
-    case CameraShot::Title: return 0.0f;
+    case CameraShot::Title:
+    case CameraShot::Hangar: return 0.0f; // the shop's glides from it (C15)
     case CameraShot::Departure:
         if (context.takeoff) {
             return title_glide(*context.takeoff, settings);
         }
         return std::nullopt;
-    case CameraShot::Race:
-    case CameraShot::Hangar: return std::nullopt;
+    case CameraShot::Race: return std::nullopt;
     }
     return std::nullopt;
 }
@@ -109,24 +109,47 @@ ModelRef SceneView::livery(AssetId model) noexcept {
     return wanted;
 }
 
-f64 SceneView::present(const FrameContext& context, std::optional<f32> glide,
-                       Vec3d plane) noexcept {
+f64 SceneView::present(const FrameContext& context, std::optional<f32> glide, Vec3d plane,
+                       Vec3d parked) noexcept {
+    // The glide to the shop's hangar and back (C15), on the real time.
+    const f32 real =
+        last_now_ ? clamp(static_cast<f32>(context.now - *last_now_), 0.0f, 0.1f) : 0.0f;
+    last_now_ = context.now;
+    if (context.shot == CameraShot::Title || context.shot == CameraShot::Hangar) {
+        hangar_glide_.update(context.shot == CameraShot::Hangar, real, hangar_camera_);
+    } else {
+        hangar_glide_.reset();
+    }
+    shop_share_ = hangar_glide_.share(hangar_camera_);
+    if (!glide) {
+        return kBehind;
+    }
     // The title's camera (C13 T4, decision 16): in front of the plane, it
     // sees what lies behind it, up to the fog.
-    if (glide) {
-        rig_ = title_camera(plane, context.now, *glide, rig_, context.safe, title_camera_);
-        return *glide < 1.0f ? static_cast<f64>(frame_.fog.end) : kBehind;
+    const CameraRig race = rig_;
+    rig_ = title_camera(plane, context.now, *glide, race, context.safe, title_camera_);
+    if (shop_share_ > 0.0f) {
+        // On the way to the shop's camera (C15): the plane parked in the
+        // hangar, swaying a little; it looks back past the plane too.
+        const CameraRig hangar =
+            orbit_camera(parked,
+                         hangar_orbit(context.now, context.aspect, context.safe, context.plane_at,
+                                      hangar_camera_),
+                         race);
+        const Vec3 aim{hangar_camera_.ahead, hangar_camera_.lift, 0.0f};
+        rig_ = glide_camera(rig_, plane + title_camera_.look, hangar, parked + aim, shop_share_,
+                            hangar_camera_);
     }
-    if (context.shot == CameraShot::Hangar) {
-        // The shop's (C15): a cut there, swaying a little; it looks back
-        // past the plane too.
-        rig_ = orbit_camera(plane,
-                            hangar_orbit(context.now, context.aspect, context.safe,
-                                         context.plane_at, hangar_camera_),
-                            rig_);
-        return static_cast<f64>(frame_.fog.end);
+    return *glide < 1.0f ? static_cast<f64>(frame_.fog.end) : kBehind;
+}
+
+void SceneView::add_parked(ModelRef model, Vec3d centre, f32 yaw, Vec3d eye) noexcept {
+    if (model.mesh == gfx::kNoMesh) {
+        return;
     }
-    return kBehind;
+    const Quat rotation = Quat::from_axis_angle(kUp, yaw);
+    add(model, centre + (rotation * Vec3{0.0f, -model.bounds.center.y, 0.0f}), rotation, eye, 1.0f,
+        true);
 }
 
 void SceneView::set_quality(ShadowQuality shadows, u32 particles) {
@@ -715,13 +738,7 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
     const f32 boost        = blend(previous.flight.soar_share(simulation.settings()),
                                    flight.soar_share(simulation.settings()));
     f32       camera_speed = speed_factor + boost;
-    // The shop (C15): the plane parked in the hangar, tail first, its nose
-    // out towards the runway (heading -x), its wheels on the deck.
-    const bool           parked = context.shot == CameraShot::Hangar;
-    const world::Hangar& hangar = world.runway().hangar;
-    if (parked) {
-        plane = parked_centre(hangar, plane_model, hangar_camera_);
-    } else if (context.takeoff) {
+    if (context.takeoff) {
         const TakeoffFrame frame =
             takeoff_frame(*context.takeoff, context.takeoff_time, world.runway(), plane, floor_y,
                           plane_model, context.aspect, simulation.settings(), takeoff_look_);
@@ -747,8 +764,13 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
     rig_ =
         camera_.update(followed, soaring_floor(soaring, floor_y, plane.y, lanes), camera_speed, dt,
                        context.aspect, context.safe, frame_.fog.end, lanes, camera_height, soaring);
+    // The shop (C15): the plane parked in the hangar, tail first, its nose
+    // out towards the runway (heading -x), its wheels on the deck; drawn
+    // there as the camera glides to it, and on the runway until it is there.
+    const world::Hangar&     hangar = world.runway().hangar;
+    const Vec3d              parked = parked_centre(hangar, plane_model, hangar_camera_);
     const std::optional<f32> glide  = title_glide_of(context, title_camera_);
-    const f64                behind = present(context, glide, plane);
+    const f64                behind = present(context, glide, plane, parked);
     const CameraRig&         rig    = rig_;
     frame_.camera                   = rig.camera;
     const Mat4 view_projection      = rig.camera.view_projection(clip_depth_);
@@ -762,8 +784,9 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
     // sun, and everything in that view casts.
     const f32 strength =
         shadow_quality_.map_size > 0 || shadow_quality_.blob ? ambiance_.shadow_strength : 0.0f;
-    const SunShadow sun = sun_shadow(plane, rig.eye, frame_.lighting.sun_direction,
-                                     shadow_settings_, renderer_.shadow_size(), clip_depth_);
+    const Vec3d     lit = plane + ((parked - plane) * static_cast<f64>(shop_share_));
+    const SunShadow sun = sun_shadow(lit, rig.eye, frame_.lighting.sun_direction, shadow_settings_,
+                                     renderer_.shadow_size(), clip_depth_);
     frame_.shadow       = {
         .view_projection = sun.view_projection,
         .strength        = strength,
@@ -788,12 +811,11 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
     // Blown up, the plane is gone (C18, decision 4).
     std::optional<Quat> flying; // its turn, while it flies on (C18: its trails)
     Vec3d               flying_centre = plane;
-    if (const ModelRef model = plane_model; model.mesh != gfx::kNoMesh && !explosion) {
+    if (const ModelRef model = plane_model;
+        model.mesh != gfx::kNoMesh && !explosion && shop_share_ < 1.0f) {
         Quat  rotation = attitude_.rotation();
         Vec3d centre   = plane;
-        if (parked) {
-            rotation = Quat::from_axis_angle(kUp, hangar.yaw);
-        } else if (takeoff) {
+        if (takeoff) {
             // Nose up about its wheels, as in the gallery: level at the end.
             rotation = flight_rotation(0.0f, takeoff->pitch, 0.0f);
             const Vec3 base{0.0f, model.bounds.center.y, 0.0f};
@@ -821,6 +843,9 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
         }
     }
 
+    if (shop_share_ > 0.0f) {
+        add_parked(plane_model, parked, hangar.yaw, rig.eye);
+    }
     if (explosion) {
         add_explosion(plane, context.ended, *explosion, rig.eye);
     }
@@ -846,8 +871,7 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
         add_shield(flying_centre, play_time, rig.eye);
     }
     // The wind (C18, decision 8): in flight only, on the race camera.
-    if (!context.takeoff && !context.crash && context.ended <= 0.0 && !glide &&
-        context.shot != CameraShot::Hangar) {
+    if (!context.takeoff && !context.crash && context.ended <= 0.0 && !glide) {
         add_wind(blend(previous.flight.distance, flight.distance),
                  blend(previous.flight.speed, flight.speed), speed_factor, boost);
     }

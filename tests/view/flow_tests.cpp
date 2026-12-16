@@ -112,6 +112,12 @@ TEST_CASE("flow: the shop comes from the title's « Hangar » and goes back to i
     CHECK(flow.feed(FlowIntent::Back) == FlowOrder::None); // Escape, « Retour »
     CHECK(flow.screen() == GameScreen::Title);
     CHECK(flow.previous() == GameScreen::Shop);
+    // No game starts while the camera glides back from the hangar.
+    CHECK(flow.feed(FlowIntent::Primary) == FlowOrder::None);
+    CHECK(flow.screen() == GameScreen::Title);
+    static_cast<void>(flow.update(view::FlowSettings{}.shop_glide, kWaiting));
+    CHECK(flow.feed(FlowIntent::Primary) == FlowOrder::Start);
+    CHECK(flow.screen() == GameScreen::Departure);
     // Only from the title.
     Flow flight = flying();
     CHECK(flight.feed(FlowIntent::Shop) == FlowOrder::None);

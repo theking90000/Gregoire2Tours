@@ -24,8 +24,8 @@
 // turns slowly around it; cards scrolled sideways, buying asked first.
 // C15 T2b: the shop is a hangar (decision 11): hangar.cimes waits on its
 // own summit behind the runway and to its side, out of the title camera's
-// sight (checked here, hangarCheck); « Hangar » cuts to it, the plane in its
-// door, and « Retour » cuts back. Framings, camera motions and the two
+// sight (checked here, hangarCheck); « Hangar » glides to it, the plane in its
+// door, and « Retour » glides back. Framings, camera motions and the two
 // hangars to choose from: ?hangar=a|b&shot=right|left|high|orbit
 // &sway=fixed|sway|turn; ?view=top: seen from above, the title camera's
 // field drawn.
@@ -350,6 +350,10 @@ const WHEELS = 8; // the plane's centre over its wheels (riding at 18 m: wheels 
  * behind. Its two variants (a: vault, b: saw-tooth roof) to choose from.
  */
 const HANGAR = { side: 220, back: 180, yaw: -Math.PI / 2, variants: { a: "Voûte", b: "Toit en sheds" } };
+// The glide between the title's camera and the hangar's, both ways (the user, 2026-12-16, in place of the cut;
+// the game's HangarCameraSettings): seconds, the arc's rise at its middle (m), when the shop arrives and the
+// title comes back (shares of the glide: ShopTuning::enter, TitleTuning::after_shop).
+const HANGAR_GLIDE = { duration: 1.2, ease: "sine-in-out", arc: 14, shop: 0.6, title: 0.7 };
 const HANGAR_CLEARING = 60; // no decor tower nearer its deck (m)
 const PLANE_LENGTH = 48; // plane.airliner's size (models.mjs)
 /** The hangar's place: its centre, its door's x (the door faces -x, the inside is +x). */
@@ -726,6 +730,32 @@ function setCamera(at, aspect, a, b = a, blend = 0) {
   camera.updateProjectionMatrix();
 }
 
+/**
+ * The camera `glide.share` (0 to 1, eased) of the way from another camera
+ * (`glide.rig` around `glide.pose`) to the view's own (the game's
+ * glide_camera, C15): the eye on a line risen HANGAR_GLIDE.arc at its middle,
+ * the aim gliding from one line of sight to the other, the lens mixed.
+ */
+function setGlide(aspect, view) {
+  const g = view.glide, other = g.rig(aspect), [a, b = a, blend = 0] = view.rig(aspect);
+  const end = (pose, ...rig) => {
+    setCamera(pose, aspect, ...rig);
+    const eye = camera.position.clone(), d = eye.distanceTo(new THREE.Vector3(pose.x, pose.y, pose.z));
+    return { eye, aim: eye.clone().addScaledVector(camera.getWorldDirection(new THREE.Vector3()), d), fov: camera.fov };
+  };
+  const from = end(g.pose, other), to = end(view.pose, a, b, blend), s = g.share;
+  if (s >= 1) return; // the view's own, as set
+  camera.position.copy(from.eye).lerp(to.eye, s);
+  camera.position.y += HANGAR_GLIDE.arc * Math.sin(Math.PI * s);
+  camera.fov = from.fov + (to.fov - from.fov) * s;
+  camera.lookAt(from.aim.lerp(to.aim, s));
+  const shift = (other.shift ?? 0) + ((a.shift ?? 0) - (other.shift ?? 0)) * s;
+  const rise = (other.rise ?? 0) + ((a.rise ?? 0) - (other.rise ?? 0)) * s;
+  if (shift || rise) camera.setViewOffset(1000 * aspect, 1000, -shift * 1000 * aspect, rise * 1000, 1000 * aspect, 1000);
+  else camera.clearViewOffset();
+  camera.updateProjectionMatrix();
+}
+
 /* ------------------------------------------------------------------ the screens' flow (C13) */
 
 const SCREENS = {
@@ -778,11 +808,11 @@ const NOTES = {
     "propre écran, choix 15 b de C32, sur tous les écrans) et « Retour ». En paysage, la colonne à gauche, l'avion à " +
     "droite, lignes plus serrées. Adresse : ?screen=settings&music=3&effects=0&quality=medium&held=music. " +
     "Échap, Espace ou Entrée = « Retour ».",
-  shop: "La boutique dans son hangar (C15 T2b, décision 11) : « Hangar » du titre coupe franchement vers le hangar, qui " +
+  shop: "La boutique dans son hangar (C15 T2b, décision 11) : « Hangar » du titre fait glisser la caméra (1,2 s, en arc) vers le hangar, qui " +
     "attend sur son propre sommet à la hauteur de la piste, derrière elle et sur le côté (invisible depuis le titre : voir " +
     "le contrôle sous « Hangar (C15 T2b) ») ; l'avion y est garé la queue dedans, nez dehors, porte ouverte, et porte la livrée regardée ; " +
-    "« Retour » coupe de même vers le titre. Hangar (voûte ou sheds), cadrage et mouvement de caméra à choisir ; " +
-    "« Titre ↔ Hangar » ou « Alterner » pour juger la coupure ; « Vue de dessus » montre le placement et le champ de " +
+    "« Retour » glisse de même vers le titre. Hangar (voûte ou sheds), cadrage et mouvement de caméra à choisir ; " +
+    "« Titre ↔ Hangar » ou « Alterner » pour juger le glissement ; « Vue de dessus » montre le placement et le champ de " +
     "la caméra du titre. Cadrage « T2 » : l'ancienne boutique sur la piste, pour comparer. " +
     "Maquette de T2 : en haut à droite le solde ; " +
     "en portrait l'avion entre le titre et le nom de la livrée, en paysage à droite avec son nom dessous. Les cartes " +
@@ -991,8 +1021,8 @@ function compose(now) {
     else if (from === "credits") drawCredits(kit, CREDITS(VERSION), 0, leaving(kit, 0));
     else if (from === "news") drawNews(kit, VERSION, NEWS, 0, leaving(kit, 0));
     else if (from === "settings") drawSettings(kit, settingsValues(now), leaving(kit, 0));
-    // From the hangar (T2b), a cut: the shop's menu goes with it.
-    else if (from === "shop" && scene3.shot === "orbit") drawShop(kit, shopFrame(now, kit), leaving(kit, 0));
+    // From the shop: its menu leaves as the camera starts gliding back.
+    else if (from === "shop") drawShop(kit, shopFrame(now, kit), leaving(kit, 0));
   };
 
   view.livery = shownLivery(now);
@@ -1003,11 +1033,17 @@ function compose(now) {
     if (s === "title" && from === "shop" && shop.exit && scene3.shot === "orbit")
       view.rig = (aspect) => [{ ...presentationRig(aspect, now), angle: shop.exit.angle, rise: shop.exit.at ? 0.5 - shop.exit.at : 0 },
         presentationRig(aspect, now), ease("sine-in-out", t / 0.6)];
+    // Back from the hangar: the camera glides back to the title's, which arrives near the end.
+    const fromHangar = s === "title" && from === "shop" && scene3.shot !== "orbit";
+    if (fromHangar)
+      view.glide = { pose: hangarPose(), rig: (aspect) => hangarRig(aspect, now, lastShop?.plane),
+        share: ease(HANGAR_GLIDE.ease, Math.min(1, t / HANGAR_GLIDE.duration)) };
     view.hud = null;
     if (s === "title")
       view.draw = (kit) => {
         previous(kit);
-        const looks = { bar: entering(kit, 0, -1), logo: entering(kit, 0.05, -1, 80), tap: entering(kit, 0.15), row: entering(kit, 0.1, 1, 80) };
+        const late = fromHangar ? HANGAR_GLIDE.title * HANGAR_GLIDE.duration : 0;
+        const looks = { bar: entering(kit, late, -1), logo: entering(kit, late + 0.05, -1, 80), tap: entering(kit, late + 0.15), row: entering(kit, late + 0.1, 1, 80) };
         return drawTitle(kit, looks, held, titleOptions(state.tapping ? 1.12 : 1));
       };
     else
@@ -1036,13 +1072,19 @@ function compose(now) {
       return lastShop.buttons;
     };
   } else if (s === "shop") {
-    // The hangar (T2b, decision 11): a cut, the plane already in its door, tail in; the title's menu goes with
-    // the cut, the shop's arrives at once.
+    // The hangar (T2b, decision 11 as the user changed it on 2026-12-16): the camera glides there from the
+    // title's, the plane already in its door, tail in; the title's menu leaves at once, the shop's arrives
+    // near the end.
     view.pose = hangarPose();
     view.hud = null;
     view.rig = (aspect) => [hangarRig(aspect, now, lastShop?.plane)];
+    if (from === "title")
+      view.glide = { pose: takeoff(-1), rig: (aspect) => presentationRig(aspect, now),
+        share: ease(HANGAR_GLIDE.ease, Math.min(1, t / HANGAR_GLIDE.duration)) };
     view.draw = (kit) => {
-      lastShop = drawShop(kit, shopFrame(now, kit), entering(kit, 0), held);
+      if (from === "title")
+        drawTitle(kit, { bar: leaving(kit, 0, -1), logo: leaving(kit, 0, -1), tap: leaving(kit, 0), row: leaving(kit, 0) }, null, titleOptions());
+      lastShop = drawShop(kit, shopFrame(now, kit), entering(kit, from === "title" ? HANGAR_GLIDE.shop * HANGAR_GLIDE.duration : 0), held);
       return lastShop.buttons;
     };
   } else if (s === "go") {
@@ -1408,7 +1450,7 @@ function frame() {
     if (state.loop) start(state.screen, state.from);
     else start("hud", "");
   }
-  // Titre ↔ Hangar every 2.5 s, to judge the cut (T2b).
+  // Titre ↔ Hangar every 2.5 s, to judge the glide (T2b).
   if (scene3.alternate && frozenAt === null && now >= scene3.flip && ["title", "shop"].includes(state.screen)) {
     act(state.screen === "shop" ? "back" : "hangar");
     scene3.flip = now + 2.5;
@@ -1417,9 +1459,12 @@ function frame() {
   const view = compose(now);
   if (plane) {
     wear(view.livery);
-    plane.position.set(view.pose.x, view.pose.y - plane.userData.centre, view.pose.z);
+    // Gliding between the runway and the hangar, one plane only here (the game draws both): where the
+    // camera is nearer.
+    const pose = view.glide && view.glide.share < 0.5 ? view.glide.pose : view.pose;
+    plane.position.set(pose.x, pose.y - plane.userData.centre, pose.z);
     // The model looks towards +z: nose up is a negative turn about x; then its heading (the hangar's door, T2b).
-    plane.rotation.set(-view.pose.pitch, view.pose.yaw ?? 0, 0, "YXZ");
+    plane.rotation.set(-pose.pitch, pose.yaw ?? 0, 0, "YXZ");
   }
   for (const coin of coins) coin.visible = !(view.pose.z > 0 && coin.position.z <= view.pose.z);
   for (const f of frames) {
@@ -1429,6 +1474,7 @@ function frame() {
     const aspect = f.device.w / f.device.h;
     const [a, b = a, blend = 0] = view.rig(aspect);
     setCamera(view.pose, aspect, a, b, blend);
+    if (view.glide) setGlide(aspect, view);
     if (scene3.top) renderTop(aspect, now);
     else renderer.render(scene, camera);
     const font = fonts[f.font];

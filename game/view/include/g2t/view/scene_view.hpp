@@ -315,10 +315,13 @@ private:
     // The plane's livery (C15): `model` once on the GPU, else the one drawn
     // before.
     [[nodiscard]] ModelRef livery(AssetId model) noexcept;
-    // The title's camera along its glide, or the shop's, over the race
-    // camera's rig (the plane at `plane`): the metres to draw behind it.
-    [[nodiscard]] f64 present(const FrameContext& context, std::optional<f32> glide,
-                              Vec3d plane) noexcept;
+    // The title's camera along its glide, and on the way to the shop's
+    // (C15: the plane parked at `parked`), over the race camera's rig (the
+    // plane at `plane`): the metres to draw behind it.
+    [[nodiscard]] f64 present(const FrameContext& context, std::optional<f32> glide, Vec3d plane,
+                              Vec3d parked) noexcept;
+    // The plane parked in the shop's hangar, its centre at `centre` (C15).
+    void add_parked(ModelRef model, Vec3d centre, f32 yaw, Vec3d eye) noexcept;
     // `behind`: metres drawn behind the plane.
     void add_world(const world::World& world, f64 plane_z, f64 behind, Vec3d eye) noexcept;
     void add_coins(const world::World& world, Vec3d plane, f32 speed, Seconds time,
@@ -393,6 +396,9 @@ private:
     TakeoffLook                   takeoff_look_;
     TitleCameraSettings           title_camera_;
     HangarCameraSettings          hangar_camera_;             // the shop's (C15)
+    HangarGlide                   hangar_glide_;              // the way to it and back
+    f32                           shop_share_ = 0.0f;         // of that way, eased
+    std::optional<Seconds>        last_now_;                  // the glide's clock
     AssetId                       plane_shown_ = kPlaneModel; // the livery last drawn (C15)
     CoinLook                      coin_look_;
     ModelRef                      spark_; // the sparks' mesh, made here (C11)

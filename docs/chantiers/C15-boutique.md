@@ -109,13 +109,25 @@ Validées par l'utilisateur le 2026-12-16 (décisions 1 et 6 revues avec lui).
     dans le hangar, le nez dehors** (comme un vrai avion, sorti en marche arrière ;
     correction de l'utilisateur, 2026-12-16). Retenus : hangar `a` (voûte), cadrage
     `right`, légère oscillation (les autres restent dans la planche pour comparer).
+    **Demandé par l'utilisateur le 2026-12-16 : glissement ≈ 1,2 s au lieu de la
+    coupure** (après avoir essayé T5). La caméra part d'où elle est au titre
+    (oscillation comprise) et glisse en **1,2 s** jusqu'au cadrage `right` du hangar,
+    dont l'oscillation continue ; courbe douce (`SineInOut`, accélère puis freine) ;
+    trajet en **arc** : ligne droite d'un sommet à l'autre, montée de 14 m au milieu.
+    « Retour » fait le chemin inverse. Le titre glisse dehors au début (comme vers les
+    Nouveautés), la boutique arrive vers la fin (à 60 % du trajet) ; au retour la
+    boutique sort au début et le titre arrive à 70 %. Un « Retour » pendant l'aller
+    repart d'où en est la caméra, sans saut ; au retour, les boutons du titre et le
+    toucher « jouer » attendent la fin du glissement (pas de départ de partie depuis le
+    milieu du trajet). Les deux avions (piste et hangar) sont dessinés pendant le
+    glissement. Réglages : `HangarCameraSettings::glide`, `glide_ease`, `arc`.
 
 12. **Petits choix de T5** (dans l'esprit de la maquette, **à confirmer par
     l'utilisateur**) : la molette fait défiler d'une carte par cran sans regarder (la
     maquette suivait les pixels du navigateur) ; les flèches haut et bas font comme
     gauche et droite ; Entrée ou Espace ouvre « Acheter ? » puis confirme, Échap
-    annule puis quitte ; la boutique et le titre coupent sans animation, la question
-    « Acheter ? » arrive avec l'animation des panneaux ; l'avion garé a ses roues sur
+    annule puis quitte ; la question « Acheter ? » arrive avec l'animation des
+    panneaux ; l'avion garé a ses roues sur
     le pont (la maquette posait son centre 8 m au-dessus) ; au lancement, l'avion porte
     Aerolis le court temps que sa livrée arrive (chargée à la demande) ; sur un écran
     très large (21:9), le hangar reste caché mais avec moins de marge que sur les
@@ -307,7 +319,8 @@ décor à moins de 60 m de son pont (`HANGAR_CLEARING`) : T5 ajoute cette clairi
   « Vue de dessus » montre la piste, le hangar et ce champ.
 - En vol, la caméra de course regarde devant : le hangar, derrière, ne se voit jamais.
 
-**Coupure** : « Hangar » met tout de suite la caméra au hangar, l'avion dans la porte
+**Coupure** (T2b ; remplacée le 2026-12-16 par un glissement de 1,2 s, décision 11 :
+voir « Écran boutique (T5) ») : « Hangar » met tout de suite la caméra au hangar, l'avion dans la porte
 (la queue dedans, le nez dehors vers la piste, cap −x), la livrée regardée sur lui ; le menu du titre
 disparaît avec la coupure et la boutique arrive aussitôt. « Retour » : caméra du titre,
 avion au début de la piste avec la livrée portée, le titre arrive. Rien n'est animé
@@ -406,8 +419,25 @@ le profil de `save::Saves`) :
   que l'étiquette « C33 » de la rangée d'appareils).
 - **Flux** : `GameScreen::Shop`, `FlowIntent::Shop` (bouton « Hangar » du titre, bleu,
   icône avion, à gauche de « Nouveautés ») ; « Retour » ou Échap → titre. La caméra :
-  `CameraShot::Hangar` (`app::GameFlow::shot`). Le titre disparaît d'un coup avec la
-  coupure (pas d'animation de départ) et revient comme d'habitude.
+  `CameraShot::Hangar` (`app::GameFlow::shot`).
+- **Glissement titre ↔ hangar** (décision 11, 2026-12-16) : `view::HangarGlide` (avancée
+  0 → 1 en temps réel, vers 1 sur `Hangar`, vers 0 sur `Title`, remise à 0 en partie ;
+  retournée en route, elle repart d'où elle est) et `view::glide_camera` (œil sur la
+  ligne entre les deux caméras, levé de `arc` × sin(π·t), visée glissant d'une ligne
+  de mire à l'autre, objectif mélangé ; à 0 la caméra du titre, à 1 celle du hangar).
+  Réglages dans `HangarCameraSettings` : `glide` = 1,2 s, `glide_ease` = `SineInOut`,
+  `arc` = 14 m. `SceneView` dessine l'avion de la piste tant que le glissement n'est
+  pas fini et l'avion garé dès qu'il commence ; l'ombre suit la caméra de l'un à
+  l'autre. Menus : le titre sort au début (comme vers les Nouveautés) et revient à
+  `TitleTuning::after_shop` (0,84 s) ; la boutique arrive à `ShopTuning::enter`
+  (0,72 s) et sort au début du retour ; leurs boutons n'agissent qu'une fois arrivés.
+  `FlowSettings::shop_glide` : pas de partie lancée par un toucher pendant le retour.
+  Test (`hangar_camera_tests.cpp`) : sur 8 écrans et trois moments de l'oscillation,
+  le trajet échantillonné (121 points) reste à 3 m au moins de la tour de la piste, du
+  pont du hangar et de son bâtiment (toit à −73 m), dans les dégagements (aucune tour
+  de décor), sans saut (< 6 m et < 4° par pas de 10 ms). La galerie montre le même
+  glissement (`HANGAR_GLIDE`, `setGlide` dans `interface.js`) ; elle n'a qu'un avion,
+  posé là où la caméra est le plus près (bascule à mi-chemin).
 - **Hangar** (`g2t/world/runway.hpp`) : `world::Hangar` dans `Runway::hangar`
   (`HangarSettings` dans `RunwaySettings` : 220 m à gauche de l'axe, 180 m derrière
   l'avion qui attend, porte à 11 m du centre vers la piste, cap −90°, pont 130 × 78 m) ;
@@ -467,7 +497,7 @@ le profil de `save::Saves`) :
 - [x] T4 — **Achat et équipement** dans `progress` : acheter (solde suffisant, une
   seule fois), équiper (seulement ce qu'on possède), lecture d'une sauvegarde abîmée.
   *(critère : `just test`)*
-- [x] T5 — **Écran boutique** dans le jeu, coupure vers le hangar, aperçu de la
+- [x] T5 — **Écran boutique** dans le jeu, glissement vers le hangar, aperçu de la
   livrée sur l'avion, livrée portée en partie. *(critère : tests de l'écran ; `just check web`)*
 - ⏸ Pause : l'utilisateur essaie (`just dev`, `just web`) : acheter, équiper,
   relancer, jouer avec sa livrée.
@@ -586,3 +616,13 @@ le profil de `save::Saves`) :
   font échouer la compilation (`-Wmissing-designated-field-initializers`) et un `{}`
   ajouté déplaît à clang-tidy : tout désigner, ou passer par une fonction ; aucune
   option de debug ne donne des pièces (il faut jouer pour en gagner).
+- 2026-12-16 — Correction de l'utilisateur après essai : la coupure vers le hangar
+  devient un **glissement de caméra de 1,2 s** (`SineInOut`, en arc montant de 14 m),
+  à l'aller comme au retour (décision 11 mise à jour). Menus : le titre sort au début,
+  la boutique arrive vers la fin, et l'inverse au retour ; « Retour » en route repart
+  sans saut ; pas de départ de partie pendant le retour. Test du trajet (aucune tour,
+  ni relief, ni mur du hangar traversé, pas de saut). Galerie fidèle (même glissement,
+  un seul avion qui change de place à mi-chemin). Reste à juger par l'utilisateur :
+  la durée et l'arc, et le moment d'arrivée des menus. Petit défaut connu : en
+  quittant la boutique sur une livrée non portée, l'avion garé reprend la livrée
+  portée dès le début du retour (le changement se voit au début du glissement).

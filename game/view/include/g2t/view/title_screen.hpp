@@ -9,6 +9,7 @@
 #include <g2t/ui/layout.hpp>
 #include <g2t/view/debug_overlay.hpp>
 #include <g2t/view/flow.hpp>
+#include <g2t/view/title_camera.hpp>
 #include <g2t/view/ui_bricks.hpp>
 
 #include <optional>
@@ -65,6 +66,9 @@ struct TitleTuning {
     f32 logo_throw = 520.0f;
     f32 tap_throw  = 420.0f;
     f32 row_throw  = 260.0f;
+    // Back from the shop (C15), it arrives this long after the screen
+    // changed: near the end of the camera's glide from the hangar.
+    f32 after_shop = 0.7f * static_cast<f32>(HangarCameraSettings{}.glide);
 };
 
 // Where the title screen's parts are on a screen, in points, at rest.
@@ -99,9 +103,9 @@ using TitleInput = ScreenInput;
 // anywhere else starts the game: it is not the screen's, it goes on to the
 // controls (a tap is the screens' main intent). It follows
 // view::Flow: it arrives on the title, is thrown off on the departure,
-// leaves for the news and the settings, is cut away with the camera for
-// the shop. Built into its own ui::Batch each frame; never
-// allocates once built.
+// leaves for the news, the settings and the shop (as the camera glides to
+// the hangar, C15), and comes back from the shop as the glide ends. Built into its own ui::Batch
+// each frame; never allocates once built.
 //
 //     const view::TitleInput touch = title.feed(event);   // before the HUD
 //     if (touch.intent) { obey(flow.feed(*touch.intent)); }

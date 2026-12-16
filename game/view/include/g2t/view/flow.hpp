@@ -4,6 +4,7 @@
 #include <g2t/input/event.hpp>
 #include <g2t/sim/command.hpp>
 #include <g2t/view/menu_style.hpp>
+#include <g2t/view/title_camera.hpp>
 
 #include <optional>
 #include <string_view>
@@ -17,7 +18,7 @@ namespace g2t::view {
 //   Title --tap, Space, Enter--> Departure --the game flies--> Flying
 //     ^  \--Nouveautés--> News --Retour, Escape--^               |
 //     ^  \--the round button--> Settings --Retour, Escape--^     |
-//     ^  \--Hangar--> Shop --Retour, Escape--^ (a cut both ways, C15)  |
+//     ^  \--Hangar--> Shop --Retour, Escape--^ (a glide both ways, C15) |
 //     |                          | ^--Retour, Escape--+             |
 //     |                          +--Crédits--> Credits              |
 //     |                                          P, Escape, the HUD's button,
@@ -38,7 +39,7 @@ enum class GameScreen : u8 {
     News,      // the changelog, over the waiting game (C13 T5, the user's request)
     Settings,  // music, effects, graphics, over the waiting game (C17 T7, C32)
     Credits,   // the credits, opened from the settings (C32 choice 15 b)
-    Shop,      // the shop in its hangar (C15), the camera cut there; the game waits
+    Shop,      // the shop in its hangar (C15), the camera glides there; the game waits
     Departure, // the menus leave, the camera glides, the plane takes off (decisions 2, 5)
     Flying,    // playing: the HUD alone
     Pause,     // the pause menu (decision 7)
@@ -94,6 +95,10 @@ struct FlowSettings {
     // 3, 2, 1, « Go ! » (decisions 7 and 18: ≈ 1.5 s, four steps of the
     // charter's countdown), as in the gallery's mock-up.
     f32 countdown = kMenuStyle.transition.leave.duration + (4.0f * kMenuStyle.countdown.step);
+    // Back from the shop, the camera glides from the hangar to the title
+    // (HangarCameraSettings::glide, C15): no game starts before it is there
+    // (the take-off's glide starts from the title's camera).
+    f32 shop_glide = static_cast<f32>(HangarCameraSettings{}.glide);
 };
 
 // The screens' state machine (C13, decision 12): which screen is up, what

@@ -74,8 +74,11 @@ void TitleScreen::update(GameScreen screen, GameScreen previous, const TitleFram
 
 std::optional<TitleScreen::Looks> TitleScreen::looks(f32 scale) const noexcept {
     constexpr f32 kNever = 1e9f;
-    const f32     t      = clock_.time;
     const f32     slide  = kStyle.transition.slide * scale;
+    // Back from the shop, it arrives as the camera ends its glide (C15).
+    const f32 t = clock_.screen == GameScreen::Title && clock_.previous == GameScreen::Shop
+                      ? clock_.time - tuning_.after_shop
+                      : clock_.time;
     switch (clock_.screen) {
     case GameScreen::Title: {
         const f32 far = tuning_.enter_slide * scale;
@@ -103,7 +106,9 @@ std::optional<TitleScreen::Looks> TitleScreen::looks(f32 scale) const noexcept {
         };
     case GameScreen::News:
     case GameScreen::Settings:
-        // Leaving for the news (NewsScreen) or the settings (SettingsScreen);
+    case GameScreen::Shop:
+        // Leaving for the news (NewsScreen), the settings (SettingsScreen) or
+        // the shop, as the camera starts gliding to the hangar (C15);
         // back in the settings from the credits, it has left already.
         if (clock_.previous != GameScreen::Title || t >= kStyle.transition.leave.duration) {
             return std::nullopt;
@@ -238,7 +243,9 @@ void TitleScreen::build(const ui::Screen& screen) noexcept {
     draw_row(look->row);
     draw_settings(look->bar);
     draw_numbers(look->bar);
-    if (clock_.screen == GameScreen::Title) {
+    // Its buttons (back from the shop, once they show: they arrive late).
+    const bool gliding = clock_.previous == GameScreen::Shop && clock_.time < tuning_.after_shop;
+    if (clock_.screen == GameScreen::Title && !gliding) {
         buttons_.add(kHangar, screen.normalized(layout_.hangar_touch));
         buttons_.add(kNews, screen.normalized(layout_.news_touch));
         buttons_.add(kSettings, screen.normalized(layout_.settings_touch));

@@ -60,6 +60,42 @@ CameraRig orbit_camera(Vec3d plane, const Orbit& orbit, const CameraRig& base) n
     return rig;
 }
 
+void HangarGlide::update(bool towards, f32 dt, const HangarCameraSettings& settings) noexcept {
+    const f32 step = settings.glide > 0.0 ? dt / static_cast<f32>(settings.glide) : 1.0f;
+    progress_      = saturate(progress_ + (towards ? step : -step));
+}
+
+f32 HangarGlide::share(const HangarCameraSettings& settings) const noexcept {
+    return anim::ease(settings.glide_ease, progress_);
+}
+
+CameraRig glide_camera(const CameraRig& title, Vec3d title_aim, const CameraRig& hangar,
+                       Vec3d hangar_aim, f32 share, const HangarCameraSettings& settings) noexcept {
+    if (share <= 0.0f) {
+        return title;
+    }
+    if (share >= 1.0f) {
+        return hangar;
+    }
+    const auto t   = static_cast<f64>(share);
+    Vec3d      eye = title.eye + ((hangar.eye - title.eye) * t);
+    eye.y += static_cast<f64>(settings.arc * std::sin(kPi * share));
+    // Each end's aim on its own line of sight (as far as the point given):
+    // the turn starts and ends without a jump.
+    const auto sighted = [](const CameraRig& rig, Vec3d point) {
+        return rig.eye + (rig.camera.forward * length(relative_to(point, rig.eye)));
+    };
+    const Vec3d from = sighted(title, title_aim);
+    const Vec3d aim  = from + ((sighted(hangar, hangar_aim) - from) * t);
+
+    CameraRig rig         = title;
+    rig.eye               = eye;
+    rig.camera.forward    = normalize(relative_to(aim, eye));
+    rig.camera.fov_y      = lerp(title.camera.fov_y, hangar.camera.fov_y, share);
+    rig.camera.lens_shift = lerp(title.camera.lens_shift, hangar.camera.lens_shift, share);
+    return rig;
+}
+
 Orbit orbit_of(const CameraRig& race, Vec3d plane, const TitleCameraSettings& settings) noexcept {
     const Vec3 offset  = relative_to(race.eye, plane);
     const Vec3 forward = race.camera.forward;

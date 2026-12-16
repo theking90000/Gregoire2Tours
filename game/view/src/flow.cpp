@@ -6,6 +6,9 @@ FlowOrder Flow::feed(FlowIntent intent) noexcept {
     using enum FlowIntent;
     switch (screen_) {
     case GameScreen::Title:
+        if (intent == Primary && previous_ == GameScreen::Shop && time_ < settings_.shop_glide) {
+            return FlowOrder::None; // the camera glides back from the hangar (C15)
+        }
         if (intent == Primary) {
             return restart(GameScreen::Departure, FlowOrder::Start);
         }

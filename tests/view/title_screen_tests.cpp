@@ -118,7 +118,8 @@ TEST_CASE("title screen: « Nouveautés » pressed, a touch elsewhere left to th
     CHECK_FALSE(tap.intent);
 }
 
-TEST_CASE("title screen: « Hangar » opens the shop; the title is cut away with the camera (C15)") {
+TEST_CASE("title screen: « Hangar » opens the shop; the title leaves as the camera glides there, "
+          "and comes back as it glides back (C15)") {
     for (const ui::Screen& screen : {portrait, landscape, small_phone}) {
         auto       title  = shown(screen, 2.0f);
         const Vec2 button = title->layout().hangar.center();
@@ -126,9 +127,21 @@ TEST_CASE("title screen: « Hangar » opens the shop; the title is cut away with
         const view::TitleInput released = title->feed(touch(screen, EventType::PointerUp, button));
         CHECK(released.intent == view::FlowIntent::Shop);
     }
-    // In the shop, at once: nothing of the title (no leaving animation).
-    CHECK(shown(portrait, 0.0f, GameScreen::Shop, GameScreen::Title)->batch().quads().empty());
-    // Back on the title, it arrives as usual.
+    // It leaves as the glide starts, as for the news; then it is gone.
+    const f32 leaving = view::kMenuStyle.transition.leave.duration;
+    CHECK_FALSE(shown(portrait, leaving * 0.5f, GameScreen::Shop, GameScreen::Title)
+                    ->batch()
+                    .quads()
+                    .empty());
+    CHECK(shown(portrait, leaving, GameScreen::Shop, GameScreen::Title)->batch().quads().empty());
+    // Back from the shop, nothing until the glide nears its end, and no
+    // button to press; then it arrives as usual.
+    const view::TitleTuning tuning{};
+    CHECK(tuning.after_shop < static_cast<f32>(view::HangarCameraSettings{}.glide));
+    auto back = shown(portrait, tuning.after_shop * 0.5f, GameScreen::Title, GameScreen::Shop);
+    CHECK(back->batch().quads().empty());
+    CHECK_FALSE(back->feed(touch(portrait, EventType::PointerDown, back->layout().hangar.center()))
+                    .claimed);
     CHECK_FALSE(
         shown(portrait, 2.0f, GameScreen::Title, GameScreen::Shop)->batch().quads().empty());
 }

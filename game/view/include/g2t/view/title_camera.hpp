@@ -88,6 +88,32 @@ struct HangarCameraSettings {
     // On a wide screen, the plane right of the shop's column.
     f32 landscape_shift = 0.2f;
     f32 portrait_shift  = 0.0f;
+
+    // The glide between the title's camera and this one, both ways (asked
+    // by the user on 2026-12-16 in place of T5's cut): `glide` seconds,
+    // speeding up then braking, rising `arc` metres at its middle (an arc
+    // from the runway's summit to the hangar's, over the gap between them).
+    Seconds    glide      = 1.2;
+    anim::Ease glide_ease = anim::Ease::SineInOut;
+    f32        arc        = 14.0f;
+};
+
+// Where the glide between the title and the hangar is: `progress` 0 (the
+// title's camera) to 1 (the hangar's), at an even pace towards the screen
+// up; turned back half-way, it goes back from there (no jump).
+class HangarGlide {
+public:
+    // `dt` seconds of real time; `towards`: the shop is up.
+    void update(bool towards, f32 dt, const HangarCameraSettings& settings = {}) noexcept;
+    // At the title's camera at once (a game under way).
+    void reset() noexcept { progress_ = 0.0f; }
+
+    [[nodiscard]] f32 progress() const noexcept { return progress_; }
+    // The share of the way, eased (HangarCameraSettings::glide_ease).
+    [[nodiscard]] f32 share(const HangarCameraSettings& settings = {}) const noexcept;
+
+private:
+    f32 progress_ = 0.0f;
 };
 
 // A camera described around the plane: seen from `angle` radians about the
@@ -120,6 +146,15 @@ struct Orbit {
 // at its look; `base`'s aspect, near and far planes.
 [[nodiscard]] CameraRig orbit_camera(Vec3d plane, const Orbit& orbit,
                                      const CameraRig& base) noexcept;
+
+// The camera `share` (0 to 1, eased) of the way from the title's camera
+// `title`, aiming at `title_aim`, to the hangar's `hangar` aiming at
+// `hangar_aim` (world points, each taken on its camera's line of sight):
+// the eye on a line risen `arc` metres at its middle, the aim gliding from
+// one to the other, the lens mixed. At 0 `title`, at 1 `hangar`.
+[[nodiscard]] CameraRig glide_camera(const CameraRig& title, Vec3d title_aim,
+                                     const CameraRig& hangar, Vec3d hangar_aim, f32 share,
+                                     const HangarCameraSettings& settings = {}) noexcept;
 
 // The race camera `race` seen as an orbit around the plane's centre
 // `plane`; its angle in [0, 2π), about π behind the plane.
