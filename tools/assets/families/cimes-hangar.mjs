@@ -2,7 +2,8 @@
  * cimes-hangar — the shop's hangar (C15, decision 11): an invented hangar
  * for one airliner, its doors slid open, on a deck of its own at the
  * runway's height, on a tower of the peaks like the runway's. The plane
- * waits in its door, nose under the roof, while the player picks a livery.
+ * waits in its door, tail under the roof and nose out (parked, pushed back
+ * out of the hangar), while the player picks a livery.
  *
  * - The deck: tarmac CIMES.runway-like, an apron in front of the door with
  *   an amber lead-in line into the hangar, white wing-tip lines and a stop
@@ -244,8 +245,8 @@ export function build(params) {
  * Where the door is, in the model's final coordinates (the base centred at
  * the origin, as `just assets` writes it): its plane `z` (the front wall's
  * face), the floor's height `y`, its `width` and `height`; the hangar's
- * `depth` behind it. A plane `inside` metres under the roof has its nose
- * at z - inside.
+ * `depth` behind it. A plane `inside` metres under the roof, tail first
+ * (parked, its nose out), has its tail at z - inside.
  */
 export function doorway(params = {}) {
   const p = { ...DEFAULTS, ...params };

@@ -360,16 +360,18 @@ function hangarPlace(variant = scene3.variant) {
 }
 
 /**
- * The shop's framings (T2b, to choose): the plane `inside` metres under the
- * roof, nose first; the camera `angle` degrees round it from its nose
+ * The shop's framings (T2b; validated on 2026-12-16: `right`, the others kept
+ * to compare): the plane `inside` metres under the roof, tail first (parked,
+ * pushed back out of the hangar, its nose out); the camera `angle` degrees
+ * round it from its nose
  * (negative: from its left, the hangar on the picture's right), `distance`
  * and `up` [portrait, landscape], aiming `ahead` metres towards the door and
  * `lift` over the plane's centre. « orbit »: T2's camera, on the runway.
  */
 const SHOTS = {
-  right: { name: "Hangar à droite, nez dedans", inside: 12, angle: -142, distance: [80, 64], up: [5, 4], ahead: 2, lift: 2 },
-  left: { name: "Hangar à gauche, à moitié dedans", inside: 22, angle: 136, distance: [80, 64], up: [3, 2], ahead: 2, lift: 2 },
-  high: { name: "Plus haut, de trois quarts", inside: 16, angle: -152, distance: [92, 74], up: [26, 20], ahead: 4, lift: 0 },
+  right: { name: "Hangar à droite, queue dedans", inside: 12, angle: 38, distance: [80, 64], up: [5, 4], ahead: 2, lift: 2 },
+  left: { name: "Hangar à gauche, à moitié dedans", inside: 22, angle: -44, distance: [80, 64], up: [3, 2], ahead: 2, lift: 2 },
+  high: { name: "Plus haut, de trois quarts", inside: 16, angle: 28, distance: [92, 74], up: [26, 20], ahead: 4, lift: 0 },
   orbit: { name: "T2 : sur la piste, tour complet" },
 };
 /** How the shop's camera moves (T2b, to choose): degrees either side, over a period (s). */
@@ -628,12 +630,13 @@ function shopRig(aspect, now, at, grow = 1) {
 }
 
 /**
- * The plane in the hangar's door (T2b), nose first, `inside` metres under
- * the roof (SHOTS), on the deck: heading +x, into the hangar.
+ * The plane in the hangar's door (T2b), tail first, `inside` metres under
+ * the roof (SHOTS), on the deck: heading -x, its nose out towards the runway
+ * (the user, 2026-12-16: parked like a real airliner).
  */
 function hangarPose(shot = SHOTS[scene3.shot]) {
   const h = hangarPlace();
-  return { x: h.door + shot.inside - PLANE_LENGTH / 2, z: h.z, y: h.floor + WHEELS, pitch: 0, yaw: Math.PI / 2 };
+  return { x: h.door + shot.inside - PLANE_LENGTH / 2, z: h.z, y: h.floor + WHEELS, pitch: 0, yaw: -Math.PI / 2 };
 }
 
 /**
@@ -645,9 +648,9 @@ function hangarPose(shot = SHOTS[scene3.shot]) {
 function hangarRig(aspect, now, at) {
   const shot = SHOTS[scene3.shot], sway = SWAYS[scene3.sway], portrait = aspect < 1, k = portrait ? 0 : 1;
   const swing = sway.amount * Math.sin((2 * Math.PI * now) / sway.period);
-  // Heading +x: the rig's angle 0 (in front of the nose) is +π/2 about the vertical; the aim towards the door.
+  // Heading -x: the rig's angle 0 (in front of the nose) is -π/2 about the vertical; `ahead` aims towards the door (+x).
   return {
-    angle: Math.PI / 2 + (shot.angle + swing) * DEG, distance: shot.distance[k], up: shot.up[k],
+    angle: -Math.PI / 2 + (shot.angle + swing) * DEG, distance: shot.distance[k], up: shot.up[k],
     look: [shot.ahead, shot.lift, 0], fov: portrait ? 64 : 50, shift: portrait ? 0 : 0.2, rise: at ? 0.5 - at : 0,
   };
 }
@@ -777,7 +780,7 @@ const NOTES = {
     "Échap, Espace ou Entrée = « Retour ».",
   shop: "La boutique dans son hangar (C15 T2b, décision 11) : « Hangar » du titre coupe franchement vers le hangar, qui " +
     "attend sur son propre sommet à la hauteur de la piste, derrière elle et sur le côté (invisible depuis le titre : voir " +
-    "le contrôle sous « Hangar (C15 T2b) ») ; l'avion y est entré du nez, porte ouverte, et porte la livrée regardée ; " +
+    "le contrôle sous « Hangar (C15 T2b) ») ; l'avion y est garé la queue dedans, nez dehors, porte ouverte, et porte la livrée regardée ; " +
     "« Retour » coupe de même vers le titre. Hangar (voûte ou sheds), cadrage et mouvement de caméra à choisir ; " +
     "« Titre ↔ Hangar » ou « Alterner » pour juger la coupure ; « Vue de dessus » montre le placement et le champ de " +
     "la caméra du titre. Cadrage « T2 » : l'ancienne boutique sur la piste, pour comparer. " +
@@ -1033,7 +1036,7 @@ function compose(now) {
       return lastShop.buttons;
     };
   } else if (s === "shop") {
-    // The hangar (T2b, decision 11): a cut, the plane already in its door; the title's menu goes with
+    // The hangar (T2b, decision 11): a cut, the plane already in its door, tail in; the title's menu goes with
     // the cut, the shop's arrives at once.
     view.pose = hangarPose();
     view.hud = null;
