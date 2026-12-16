@@ -82,7 +82,7 @@ Validées par l'utilisateur le 2026-12-16, telles que recommandées.
     Vérifier qu'au plus petit écran en portrait et en paysage tout tient sans
     chevauchement.
 
-### Choix de la maquette (T1, 2026-12-16) — à confirmer par l'utilisateur
+### Choix de la maquette (T1, 2026-12-16) — validés par l'utilisateur le 2026-12-16
 
 12. **Curseur : vert jusqu'au bouton** plutôt qu'une piste entière qui passe du bleu
     nuit au vert selon le niveau. La piste reste celle de l'interrupteur (bleu nuit),
@@ -106,7 +106,10 @@ Validées par l'utilisateur le 2026-12-16, telles que recommandées.
     Pistes à 4 points l'une de l'autre : serré. Propositions si c'est trop peu :
     (a) garder ainsi ; (b) en paysage, les crédits derrière un bouton « Crédits » qui
     ouvre l'ancien écran des crédits (`drawCredits` existe encore) ; (c) en paysage,
-    les crédits à droite des réglages, devant l'avion.
+    les crédits à droite des réglages, devant l'avion. **Retenu : (b)** (validé par
+    l'utilisateur le 2026-12-16) : en paysage seulement, un bouton « Crédits » à la
+    place du panneau des crédits ouvre leur écran ; en portrait, rien ne change. La
+    maquette est mise à jour au début de T3.
 
 ## Interfaces
 
@@ -147,7 +150,8 @@ Validées par l'utilisateur le 2026-12-16, telles que recommandées.
 - [ ] T2 — **Réglages sauvegardés** : niveaux de volume (0 à 5) et qualité (Auto,
   Haut, Moyen, Bas) dans `progress`, migration des anciens interrupteurs, tests (anciennes
   clés, valeurs hors bornes, absentes). *(critère : `just test`)*
-- [ ] T3 — **Volumes** : curseurs dans `SettingsScreen` (toucher, glisser, flèches),
+- [ ] T3 — **Volumes** (d'abord : bouton « Crédits » du paysage dans la maquette,
+  choix 15 b) : curseurs dans `SettingsScreen` (toucher, glisser, flèches),
   gain des bus selon la table des niveaux, son d'essai. *(critère : tests de l'écran
   et du passage niveau → gain ; `just check web`)*
 - [ ] T4 — **Qualité** : sélecteur, application immédiate, Auto avec baisse et choix
@@ -192,3 +196,6 @@ Validées par l'utilisateur le 2026-12-16, telles que recommandées.
   Pièges : la charte JS est comparée membre à membre à `kMenuStyle` (d'où l'objet à
   part) ; « ‹ › » absents de l'atlas (flèches = icône « play ») ; la maquette n'a pas
   le clavier (flèches gauche/droite : T3, T4).
+- 2026-12-16 — Pause après T1 : l'utilisateur valide la maquette et les choix 12 à 15,
+  avec l'option (b) pour le paysage (bouton « Crédits »). Suite : T2 à T4 (code du
+  jeu), par un nouveau sous-agent, à la demande de l'utilisateur.
