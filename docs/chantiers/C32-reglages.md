@@ -82,13 +82,64 @@ Validées par l'utilisateur le 2026-12-16, telles que recommandées.
     Vérifier qu'au plus petit écran en portrait et en paysage tout tient sans
     chevauchement.
 
+### Choix de la maquette (T1, 2026-12-16) — à confirmer par l'utilisateur
+
+12. **Curseur : vert jusqu'au bouton** plutôt qu'une piste entière qui passe du bleu
+    nuit au vert selon le niveau. La piste reste celle de l'interrupteur (bleu nuit),
+    éclairée en vert de son bout gauche jusqu'au bouton ; un point clair à chaque cran.
+    *Au niveau 5 c'est l'interrupteur allumé, au niveau 0 l'interrupteur éteint (aucun
+    vert) : « coupé » se lit comme avant, et la longueur du vert dit le niveau, ce
+    qu'une couleur intermédiaire dit mal (un bleu-vert à 1 ou 2).* Sous le doigt, le
+    bouton grossit (×1,15) au lieu de s'enfoncer : il suit le doigt.
+13. **Sélecteur : la même piste**, à la même largeur que les curseurs, un bouton blanc à
+    chaque bout avec une flèche sombre (l'icône « play » du shader, retournée pour la
+    gauche : pas de nouvelle icône, et « ‹ › » ne sont pas dans l'atlas de la police) ;
+    la valeur au milieu glisse de 16 points à chaque changement. Toucher une flèche
+    l'enfonce ; toucher ailleurs sur la ligne avance (la flèche de droite s'enfonce).
+14. **Libellés en colonne, réglages alignés** à droite ; panneaux élargis (× 1,2 de la
+    largeur de panneau de la charte debout, × 1,15 en paysage ; C17 : 1,1 et 1,05) pour
+    laisser aux réglages la place de « Moyen ». Le curseur ne se touche que sur sa piste
+    (pas sur le libellé, qui mettrait le niveau à 0).
+15. **Paysage : lignes de 44 points** (48 pour deux lignes avant). Tout tient sans
+    chevauchement, au grand comme au petit téléphone (568 × 320, ajouté à la galerie),
+    mais les crédits n'y montrent que 2 à 3 lignes à la fois (ils défilent toujours).
+    Pistes à 4 points l'une de l'autre : serré. Propositions si c'est trop peu :
+    (a) garder ainsi ; (b) en paysage, les crédits derrière un bouton « Crédits » qui
+    ouvre l'ancien écran des crédits (`drawCredits` existe encore) ; (c) en paysage,
+    les crédits à droite des réglages, devant l'avion.
+
 ## Interfaces
 
-À remplir au fil des tâches.
+### Maquette (T1, galerie)
+
+- `tools/gallery/menus.js` : `drawSettings(kit, values, lines, scroll, look, held)`
+  — `values` : `{ music, effects }` (position du bouton, 0 à 5, entre deux pendant
+  qu'il glisse), `{ quality: { value, previous, change, dir } }` (indice dans
+  `SETTINGS_C32.selector.values`, valeur précédente, avancée 0 → 1 du dernier
+  changement, sens ±1) ; `held` : `"music"`, `"effects"`, `"quality-prev"`,
+  `"quality-next"`, `"quality"` ou `"back"`. Rend les boutons : curseurs avec
+  `slider: { x0, x1, steps }` (centre du bouton au premier et au dernier cran),
+  flèches, ligne du sélecteur, « Retour ». Briques : `drawSlider`, `drawSelector`,
+  `drawKnob` ; mise en page hors charte : `SETTINGS_LAYOUT` (`width` 1,2,
+  `wideWidth` 1,15, `labelShare` 0,45 : à copier dans `view::SettingsTuning`).
+- `tools/gallery/interface.js` : `?screen=settings&music=3&effects=0&quality=medium`
+  (`music`, `effects` : 0 à 5, l'ancien `music=0` coupe toujours ; `quality` :
+  `auto`, `high`, `medium`, `low`) ; `&held=music` (ou `effects`, `quality-prev`,
+  `quality-next`, `back`) : un doigt tenu, pour une image fixe (avec `&at=2`) ;
+  appareil `?device=small-landscape` (568 × 320). Toucher, glisser sur les curseurs,
+  flèches et ligne du sélecteur fonctionnent à la souris.
+- `tools/ui/menu-style.mjs` : `SETTINGS_C32`, à part de `MENU_STYLE` tant que le jeu
+  ne dessine pas ces réglages (`style-cpp.test.mjs` compare `MENU_STYLE` à
+  `kMenuStyle` membre à membre) ; T3 et T4 le versent dans `MENU_STYLE.settings` et
+  `menu_style.hpp` dans le même commit. Valeurs : `labelGap` 14 ; `wideRow` 44 ;
+  `slider` (`steps` 6, `notch` taille 6, couleurs sur le vert et sur le bleu nuit,
+  `held.grow` 1,15) ; `selector` (`values` Auto, Haut, Moyen, Bas ; `size` 22 ;
+  `arrow` taille 0,5 du bouton, couleur des icônes ; `shift` 16). La piste, le bouton
+  blanc, le bleu nuit et la glissade restent ceux de `MENU_STYLE.settings.toggle`.
 
 ## Tâches
 
-- [ ] T1 — **Maquette** dans la galerie : nouvelle version de `drawSettings`
+- [x] T1 — **Maquette** dans la galerie : nouvelle version de `drawSettings`
   (curseurs, sélecteur, panneau à trois lignes, portrait et paysage, petit écran).
   *(critère : la galerie affiche la page « Interface » sans erreur ; captures pour
   la pause)*
@@ -134,3 +185,10 @@ Validées par l'utilisateur le 2026-12-16, telles que recommandées.
   Planifié. Ne pas lancer de sous-agent sans sa demande.
 - 2026-12-16 — Statut En cours : T1 (maquette de l'écran Réglages dans la galerie)
   confiée à un sous-agent, à la demande de l'utilisateur.
+- 2026-12-16 — T1 faite (sous-agent) : `drawSettings` refait (trois lignes, curseurs à
+  6 crans, sélecteur « ‹ Auto › »), paramètres d'URL, `SETTINGS_C32` à part de
+  `MENU_STYLE`, petit téléphone en paysage dans la galerie. Choix 12 à 15 à confirmer
+  (surtout la place des crédits en paysage). Reste : pause de validation, puis T2.
+  Pièges : la charte JS est comparée membre à membre à `kMenuStyle` (d'où l'objet à
+  part) ; « ‹ › » absents de l'atlas (flèches = icône « play ») ; la maquette n'a pas
+  le clavier (flèches gauche/droite : T3, T4).

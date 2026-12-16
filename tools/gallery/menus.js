@@ -7,7 +7,7 @@
 // the big square buttons, the top bar. `makeKit` holds the bricks that C13
 // T2 takes out of hud.cpp; each draw function is a screen class to be.
 import { ease } from "../ui/ease.mjs";
-import { MENU_STYLE } from "../ui/menu-style.mjs";
+import { MENU_STYLE, SETTINGS_C32 } from "../ui/menu-style.mjs";
 import { UI_STYLE } from "../ui/style.mjs";
 import { rgba } from "./ui-batch.js";
 
@@ -574,78 +574,162 @@ export function drawCredits(kit, lines, scroll, look = SHOWN, held = null) {
   return { buttons: [button], range };
 }
 
-/* ------------------------------------------------------------------ the settings (C17 T6) */
-
-const SWITCHES = [
-  { id: "music", label: "Musique" },
-  { id: "effects", label: "Effets" },
-];
-
-/** A colour between two "#RRGGBB" (t from a to b). */
-function mixColor(a, b, t) {
-  const ca = parseInt(a.slice(1), 16), cb = parseInt(b.slice(1), 16);
-  const channel = (shift) => Math.round(((ca >> shift) & 255) * (1 - t) + ((cb >> shift) & 255) * t);
-  return `#${((channel(16) << 16) | (channel(8) << 8) | channel(0)).toString(16).padStart(6, "0")}`;
-}
+/* ------------------------------------------------------------------ the settings (C17 T6, C32 T1) */
 
 /**
- * A switch's track and knob, its top-left at (x, y); `t` from off (0) to
- * on (1), between the two as the knob slides.
+ * The settings' layout that is not a charter value: the game's
+ * view::SettingsTuning (settings_screen.hpp). C32 T1 widens the panels
+ * (C17: 1.1 and 1.05) to leave the controls room beside the labels; T3
+ * copies these.
  */
-function drawSwitch(kit, x, y, t, held, a) {
-  const W = M.settings.toggle, s = kit.scale, on = M.button.colors.green;
-  const sw = W.width * s, sh = W.height * s;
-  const colors = { top: mixColor(W.off.top, on.top, t), bottom: mixColor(W.off.bottom, on.bottom, t), border: mixColor(W.off.border, on.border, t) };
-  const sink = kit.litBox(x, y, sw, sh, sh / 2, colors, held, a);
-  const d = sh - 2 * W.inset * s, kx = x + W.inset * s + t * (sw - sh);
+const SETTINGS_LAYOUT = {
+  width: 1.2, // the panels: × the charter's panel width, upright
+  wideWidth: 1.15, // and wide
+  labelShare: 0.45, // the labels' column: at most this share of the panel's inside (they shrink)
+};
+
+/** The settings' rows, top to bottom (C32 decision 11): two sliders, then the quality's selector. */
+const SETTINGS_ROWS = [
+  { id: "music", label: "Musique", kind: "slider" },
+  { id: "effects", label: "Effets", kind: "slider" },
+  { id: "quality", label: "Graphismes", kind: "selector" },
+];
+
+/**
+ * A slider of SETTINGS_C32.slider in the switch's track, its top-left at
+ * (x, y), `tw` wide: night blue, lit green from its left end to the knob,
+ * a dot at each notch, the white knob at `level` (0 to steps - 1, between
+ * two while it slides or follows a finger). Held: the knob grows. Returns
+ * the knob's centre at the first and last notches (a touch picks the
+ * nearest notch between them).
+ */
+function drawSlider(kit, x, y, tw, level, held, a) {
+  const W = M.settings.toggle, D = SETTINGS_C32.slider, s = kit.scale, on = M.button.colors.green;
+  const th = W.height * s, inset = W.inset * s, d = th - 2 * inset, last = D.steps - 1;
+  const x0 = x + inset + d / 2, x1 = x + tw - inset - d / 2;
+  const kx = x0 + (clamp01(level / last)) * (x1 - x0);
+  kit.litBox(x, y, tw, th, th / 2, W.off, false, a);
+  // The green, from the left end to past the knob: it fades in over the first notch, none at 0.
+  const lit = clamp01(level) * a;
+  if (lit > 0.001)
+    kit.batch.box(x, y, kx + d / 2 + inset - x, th, {
+      top: rgba(on.top, lit), bottom: rgba(on.bottom, lit), radius: th / 2,
+      border: [M.button.border * s, rgba(on.border, lit)], sheen: S.pause.sheen.opacity * lit,
+    });
+  const n = D.notch.size * s;
+  for (let i = 0; i <= last; i++) {
+    const cx = x0 + (i / last) * (x1 - x0), dot = i <= level ? D.notch.on : D.notch.off;
+    kit.batch.box(cx - n / 2, y + th / 2 - n / 2, n, n, { top: rgba(dot.color, dot.opacity * a), radius: n / 2 });
+  }
+  drawKnob(kit, kx, y + th / 2, d * (held ? D.held.grow : 1), a);
+  return { x0, x1 };
+}
+
+/** The switch's white knob (MENU_STYLE.settings.toggle.knob), centred on (cx, cy), `d` across. */
+function drawKnob(kit, cx, cy, d, a) {
+  const K = M.settings.toggle.knob, s = kit.scale;
   if (a > 0.001)
-    kit.batch.box(kx, y + sink + W.inset * s, d, d, {
-      top: rgba(W.knob.top, a), bottom: rgba(W.knob.bottom, a), radius: d / 2,
-      outline: [S.pause.outline.width * s, rgba(W.knob.outline, a)],
-      shadow: [W.knob.shadow.offset * s, W.knob.shadow.blur * s, rgba("#000000", W.knob.shadow.opacity * a)],
+    kit.batch.box(cx - d / 2, cy - d / 2, d, d, {
+      top: rgba(K.top, a), bottom: rgba(K.bottom, a), radius: d / 2,
+      outline: [S.pause.outline.width * s, rgba(K.outline, a)],
+      shadow: [K.shadow.offset * s, K.shadow.blur * s, rgba("#000000", K.shadow.opacity * a)],
     });
 }
 
 /**
- * The settings (C17 T6), opened by the title's round button: the title, a
- * panel with two switches, « Musique » and « Effets » (a touch anywhere on
- * a row flips it), the credits under them in their own panel, scrolled by
- * `scroll` points when they do not fit, and « Retour ». `knobs`: { music,
- * effects } from 0 (off) to 1 (on), sliding. Portrait: a centred column;
- * landscape: a column on the left, the plane on the right, tighter, to
- * leave the credits some height. Returns the
- * buttons (the two rows, « Retour ») and the credits' scroll range.
+ * The quality's selector (SETTINGS_C32.selector) in the switch's track,
+ * its top-left at (x, y), `tw` wide: a white knob at each end with a dark
+ * arrow, the value between them. `quality`: { value (an index of
+ * selector.values), previous, change (0 → 1 since the last change), dir
+ * (1 forward, -1 back) }: the previous value leaves towards -dir, the new
+ * one comes from dir. `held`: "prev" or "next", that knob sinks. Returns
+ * the arrows' rectangles.
  */
-export function drawSettings(kit, knobs, lines, scroll, look = SHOWN, held = null) {
-  const { area, m, scale } = kit, a = look.alpha, P = M.panel, L = M.settings;
+function drawSelector(kit, x, y, tw, quality, held, a) {
+  const W = M.settings.toggle, C = SETTINGS_C32.selector, s = kit.scale;
+  const th = W.height * s, inset = W.inset * s, d = th - 2 * inset, cy = y + th / 2;
+  kit.litBox(x, y, tw, th, th / 2, W.off, false, a);
+  const arrows = {};
+  for (const [side, dir] of [["prev", -1], ["next", 1]]) {
+    const kx = dir < 0 ? x + inset + d / 2 : x + tw - inset - d / 2;
+    const sink = held === side ? S.pause.shadow.offset * s * M.button.held.sink : 0;
+    drawKnob(kit, kx, cy + sink, d, a);
+    // The play icon points right: turned half a turn for « back ».
+    if (a > 0.001)
+      kit.batch.rotated(dir < 0 ? Math.PI : 0, kx, cy + sink, () =>
+        kit.icon("play", kx, cy + sink, d * C.arrow.size, { top: C.arrow.color, opacity: C.arrow.opacity }, a));
+    arrows[side] = { x: kx - th / 2, y, w: th, h: th };
+  }
+  // The value, between the knobs; on a change the old one slides out, the new one in.
+  const room = tw - 2 * (inset + d) - 2 * inset, mid = x + tw / 2, shift = C.shift * s;
+  const u = clamp01(quality.change ?? 1), k = ease(W.slide.ease, u), dir = quality.dir ?? 1;
+  const shown = [[quality.value, (1 - k) * shift * dir, k]];
+  if (u < 1 && quality.previous !== undefined) shown.push([quality.previous, -k * shift * dir, 1 - k]);
+  for (const [index, dx, alpha] of shown) {
+    const text = C.values[index];
+    kit.line(text, mid + dx, cy, kit.fit(text, C.size * s, room), { align: "centre", alpha: a * alpha });
+  }
+  return arrows;
+}
+
+/**
+ * The settings (C17 T6, C32 T1), opened by the title's round button: the
+ * title, a panel of three rows, « Musique » and « Effets » with a slider
+ * of six notches each (0 off to 5; a touch or a drag on the track picks
+ * the nearest notch), « Graphismes » with the selector « ‹ Auto › » (a
+ * touch on the row or the right arrow goes forward, the left arrow back);
+ * the labels in a column on the left, the controls lined up on the right;
+ * the credits under them in their own panel, scrolled by `scroll` points
+ * when they do not fit, and « Retour ». `values`: { music, effects } the
+ * sliders' knobs (0 to 5, between while sliding), { quality } as
+ * drawSelector takes it. `held`: a row's id (a finger on a slider),
+ * "quality-prev", "quality-next" or "back". Portrait: a centred column;
+ * landscape: a column on the left, the plane on the right, tighter rows
+ * and a smaller title to leave the credits some height. Returns the
+ * buttons (sliders with their notches' span, the arrows, the selector's
+ * row, « Retour ») and the credits' scroll range.
+ */
+export function drawSettings(kit, values, lines, scroll, look = SHOWN, held = null) {
+  const { area, m, scale } = kit, a = look.alpha, P = M.panel, L = M.settings, C32 = SETTINGS_C32;
   const cx = kit.wide ? area.left + (area.right - area.left) * 0.3 : kit.centreX;
   const size = kit.squareSize(), hang = kit.labelHang();
   const titleSize = M.title.size * scale * (kit.wide ? L.wideTitle : 1), titleCy = area.top + m + titleSize * 0.55;
   kit.titleCentred("Réglages", cx, titleCy + look.dy, titleSize, a);
 
-  const panelW = Math.min(P.width * scale * (kit.wide ? 1.05 : 1.1), area.right - area.left - 2 * m);
-  // Landscape (little height): tighter rows, a smaller title.
-  const pad = P.padding * scale, rowH = (kit.wide ? L.row.wideHeight : L.row.height) * scale;
+  const panelW = Math.min(P.width * scale * (kit.wide ? SETTINGS_LAYOUT.wideWidth : SETTINGS_LAYOUT.width), area.right - area.left - 2 * m);
+  const pad = P.padding * scale, rowH = (kit.wide ? C32.wideRow : L.row.height) * scale;
   const px = cx - panelW / 2, py = titleCy + titleSize * 0.75 + look.dy;
-  const sw = L.toggle.width * scale, sh = L.toggle.height * scale;
-  kit.panel(px, py, panelW, 2 * pad + SWITCHES.length * rowH, a);
-  const out = SWITCHES.map((entry, i) => {
-    const y = py + pad + i * rowH, pressed = held === entry.id;
-    const labelSize = kit.fit(entry.label, L.row.size * scale, panelW - 3 * pad - sw);
-    kit.line(entry.label, px + pad, y + rowH / 2, labelSize, { alpha: a });
-    drawSwitch(kit, px + panelW - pad - sw, y + (rowH - sh) / 2, knobs[entry.id], pressed, a);
-    return { id: entry.id, x: px, y, w: panelW, h: rowH, alpha: a };
+  kit.panel(px, py, panelW, 2 * pad + SETTINGS_ROWS.length * rowH, a);
+  // The labels' column: as wide as the longest label, at most a share of the panel's inside (it shrinks).
+  const inner = panelW - 2 * pad, gap = C32.labelGap * scale;
+  const labelW = Math.min(inner * SETTINGS_LAYOUT.labelShare, Math.max(...SETTINGS_ROWS.map((r) => kit.measure(r.label, L.row.size * scale))));
+  const tx = px + pad + labelW + gap, tw = px + panelW - pad - tx, th = L.toggle.height * scale;
+  const out = [];
+  SETTINGS_ROWS.forEach((row, i) => {
+    const y = py + pad + i * rowH, ty = y + (rowH - th) / 2;
+    kit.line(row.label, px + pad, y + rowH / 2, kit.fit(row.label, L.row.size * scale, labelW), { alpha: a });
+    if (row.kind === "slider") {
+      const span = drawSlider(kit, tx, ty, tw, values[row.id], held === row.id, a);
+      // The track and a little around it, the row's whole height: the label is not part of it.
+      out.push({ id: row.id, x: tx - gap / 2, y, w: px + panelW - tx + gap / 2, h: rowH, alpha: a, slider: { ...span, steps: C32.slider.steps } });
+    } else {
+      const side = held === "quality-prev" ? "prev" : held === "quality-next" || held === "quality" ? "next" : null;
+      const arrows = drawSelector(kit, tx, ty, tw, values.quality, side, a);
+      // The arrows first: a touch elsewhere on the row goes forward.
+      out.push({ id: "quality-prev", ...arrows.prev, alpha: a }, { id: "quality-next", ...arrows.next, alpha: a });
+      out.push({ id: "quality", x: px, y, w: panelW, h: rowH, alpha: a });
+    }
   });
 
   // The credits, in what room is left.
-  const top = py + 2 * pad + SWITCHES.length * rowH + L.gap * scale;
+  const top = py + 2 * pad + SETTINGS_ROWS.length * rowH + L.gap * scale;
   const bottomLimit = kit.wide ? area.bottom - m : area.bottom - m - hang - size - 16 * scale;
   const list = drawLines(kit, lines, cx, top, panelW, bottomLimit - top, scroll, a);
   const back = { id: "back", color: "blue", icon: "back", label: "Retour" };
   const bx = kit.wide ? px + panelW + M.button.gap * scale : cx - size / 2;
   const by = kit.wide ? list.py + list.listH + 2 * list.pad - size - hang : list.py + list.listH + 2 * list.pad + 16 * scale;
   out.push(kit.square("back", bx, by, back, { held: held === "back", alpha: a }));
-  return { buttons: out, range: list.range };
+  return { buttons: out, range: list.range, list };
 }
 
 /* ------------------------------------------------------------------ the news (C13 T5) */

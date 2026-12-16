@@ -160,6 +160,9 @@ export const MENU_STYLE = {
     },
   },
 
+  // (C32 T1: the sliders and the quality's selector that replace the
+  // switches are in SETTINGS_C32 below until the game draws them.)
+
   // « Nouveautés » (C13 T5, asked by the user): CHANGELOG.md in the credits'
   // panel. Versions are headings (MENU_STYLE.heading), their dates labels,
   // their lines body text after a dot; « À venir » and its lines in a pale
@@ -183,5 +186,41 @@ export const MENU_STYLE = {
     leave: { duration: 0.18, ease: "cubic-in" },
     slide: 40, // a panel or a row comes from this far
     hud: { duration: 0.25, ease: "back-out" }, // the HUD drops from above at the take-off
+  },
+};
+
+/**
+ * The settings' new rows (C32 T1 mock-up, drawSettings in
+ * tools/gallery/menus.js): « Musique » and « Effets » become sliders of
+ * six notches (0 off to 5, the volume of today), « Graphismes » a selector
+ * « ‹ Auto › » (Auto, Haut, Moyen, Bas). Apart from MENU_STYLE because the
+ * game does not draw them yet: kMenuStyle has no copy, and
+ * style-cpp.test.mjs compares MENU_STYLE with it member for member. C32 T3
+ * (the sliders) and T4 (the selector) move these into MENU_STYLE.settings,
+ * in place of `toggle`'s switch-only parts, and into menu_style.hpp in the
+ * same commit.
+ *
+ * Both controls keep the switch's track (MENU_STYLE.settings.toggle: its
+ * height, inset, night blue, white knob, slide), at one width, so that the
+ * three rows line up: labels in a column on the left, controls on the
+ * right. A slider's track is night blue, lit green from its left end to
+ * its knob: level 5 is the switch on, level 0 the switch off (no green at
+ * all), and the length of green reads the level. The selector is the same
+ * track holding the value, a white knob at each end with a dark arrow.
+ */
+export const SETTINGS_C32 = {
+  labelGap: 14, // between the labels' column and the controls
+  wideRow: 44, // a row's height in landscape with three rows (MENU_STYLE.settings.row.wideHeight: 48 for two)
+  slider: {
+    steps: 6, // 0 (off) to 5 (gain 1)
+    // A dot at each notch, along the track's middle: light on the green, pale on the night blue.
+    notch: { size: 6, on: { color: "#FFFFFF", opacity: 0.6 }, off: { color: "#C9D3F0", opacity: 0.45 } },
+    held: { grow: 1.15 }, // the knob under a finger grows (it does not sink: it follows the finger)
+  },
+  selector: {
+    values: ["Auto", "Haut", "Moyen", "Bas"],
+    size: 22, // the value's letters (shrinks to fit between the arrows)
+    arrow: { size: 0.5, color: "#1B1A45", opacity: 0.85 }, // × the knob's size; the square buttons' icon colour
+    shift: 16, // on a change, the value leaves and the next one comes from this far (the toggle's slide)
   },
 };

@@ -14,10 +14,13 @@
 // glides behind the plane, the plane takes off, the HUD arrives), the pause
 // menu and its countdown, the end of the game, the news (C13 T5: CHANGELOG.md
 // as the game shows it; the credits, kept below, move to the settings, T6), the
-// settings (C17 T6: two switches, Musique and Effets, and the credits; opened
+// settings (C17 T6, redone by C32 T1: sliders of six notches for Musique and
+// Effets, the selector « ‹ Auto › » of Graphismes, and the credits; opened
 // by the title's round button). The buttons of the mock-ups work (held, then
 // released on them), like the game's flow.
 // ?screen=hud|title|go|pause|countdown|over|news|credits|settings
+// The settings' values: ?music=3&effects=0&quality=medium, and a finger held
+// on a control: &held=music (C32 T1).
 import * as THREE from "three";
 import { LANES, laneX } from "../assets/lanes.mjs";
 import { CIMES } from "../assets/cimes.mjs";
@@ -47,6 +50,7 @@ const DEVICES = {
   portrait: { label: "Téléphone portrait", w: 393, h: 852, safe: { top: 59, right: 0, bottom: 34, left: 0 }, phone: true },
   landscape: { label: "Téléphone paysage", w: 852, h: 393, safe: { top: 0, right: 59, bottom: 21, left: 59 }, phone: true },
   small: { label: "Petit téléphone", w: 320, h: 568, safe: { top: 20, right: 0, bottom: 0, left: 0 }, phone: true },
+  "small-landscape": { label: "Petit téléphone paysage", w: 568, h: 320, safe: { top: 0, right: 0, bottom: 0, left: 0 }, phone: true },
   desktop: { label: "Ordinateur", w: 1280, h: 720, safe: { top: 0, right: 0, bottom: 0, left: 0 }, phone: false },
 };
 
@@ -89,14 +93,20 @@ const state = {
   ...JSON.parse(localStorage.getItem(STATE_KEY) ?? "{}"),
   roll: false, paused: false, loop: true, future: false, tapping: false,
   screen: "title", from: "", t0: 0, scroll: 0, scrolled: false,
-  music: true, effects: true, // the settings' switches (C17 T6)
+  music: 5, effects: 5, quality: 0, // the settings (C32 T1): levels 0 (off) to 5, an index of QUALITIES
   record: "beaten", best: 0, balance: 0, firstGame: false, firstAs: "premier", // the progression's case (C14)
 };
 // A link to a view: ?device=landscape&ambiance=pale&paused
 const query = new URLSearchParams(window.location.search);
 for (const key of ["device", "ambiance", "screen"]) if (query.has(key)) state[key] = query.get(key);
-// ?music=0, ?effects=0: a switch of the settings off (C17 T6).
-for (const key of ["music", "effects"]) if (query.get(key) === "0") state[key] = false;
+// ?music=3, ?effects=0: a slider's level, 0 (off) to 5 (C32 T1; C17's ?music=0 still mutes).
+for (const key of ["music", "effects"])
+  if (query.has(key)) state[key] = Math.max(0, Math.min(5, Math.round(Number(query.get(key))) || 0));
+// ?quality=auto|high|medium|low: the selector's value (C32 T1).
+const QUALITIES = ["auto", "high", "medium", "low"];
+if (QUALITIES.includes(query.get("quality"))) state.quality = QUALITIES.indexOf(query.get("quality"));
+// ?held=music|effects|quality-prev|quality-next|back: a finger held there, for a still (C32 T1).
+const heldAt = query.get("held");
 // ?record=beaten|kept|first|first-new|first-none: the progression's case (C14), below.
 if (query.get("record") in RECORDS) state.record = query.get("record");
 // ?future: the title's buttons to come (Missions, Hangar) and the shop's « + » shown.
@@ -506,7 +516,7 @@ function setCamera(at, aspect, a, b = a, blend = 0) {
 const SCREENS = {
   hud: "HUD (C12)", title: "Titre", go: "Départ « go »", pause: "Pause",
   countdown: "Reprise : 3-2-1", over: "Fin de partie", news: "Nouveautés", credits: "Crédits",
-  settings: "Réglages (C17)",
+  settings: "Réglages (C32)",
 };
 /** The screen each one comes from when picked in the panel (the transition shown). */
 const DEFAULT_FROM = { go: "title", countdown: "pause" };
@@ -542,23 +552,50 @@ const NOTES = {
     "date dessous, « À venir » en bleu clair, puces jaunes, texte replié à la largeur du panneau, sans contour (lot de 1024 " +
     "quads). La liste défile seule ici, puis à la molette ou au doigt, s'effaçant sur ses bords. Version d'exemple 0.16.0 " +
     "(le jeu prend le dernier tag git). Échap, Espace ou Entrée = « Retour ».",
-  settings: "Réglages (C17 T6), ouverts par le bouton rond du titre (roue dentée) : deux interrupteurs, « Musique » et " +
-    "« Effets » (toucher la ligne entière les bascule ; le bouton glisse en 0,16 s, vert allumé, bleu nuit éteint), " +
-    "puis les crédits dans leur panneau (police, modèles, musiques et leur provenance, effets, bibliothèques), qui " +
-    "défilent s'ils ne tiennent pas (seuls, puis à la molette ou au doigt), et « Retour ». En paysage, la colonne à " +
-    "gauche, l'avion à droite. Les deux choix seront gardés sur l'appareil (T7). Échap, Espace ou Entrée = « Retour ».",
+  settings: "Réglages (C32 T1, d'après C17 T6), ouverts par le bouton rond du titre (roue dentée) : un panneau à trois " +
+    "lignes, libellés à gauche, réglages alignés à droite. « Musique » et « Effets » : un curseur à 6 crans (0 = coupé, " +
+    "5 = le volume d'aujourd'hui) dans la piste de l'ancien interrupteur : bleu nuit, éclairée en vert de son bout gauche " +
+    "jusqu'au bouton (5 = l'interrupteur allumé, 0 = l'interrupteur éteint, sans aucun vert) ; toucher la piste ou y " +
+    "glisser le doigt choisit le cran le plus proche (le bouton grossit sous le doigt, puis glisse au cran en 0,16 s). " +
+    "« Graphismes » : le sélecteur « ‹ Auto › » (Auto, Haut, Moyen, Bas) dans la même piste, une flèche blanche à chaque " +
+    "bout ; toucher la ligne ou la flèche de droite avance, celle de gauche recule. Puis les crédits dans leur panneau, " +
+    "qui défilent (seuls, puis à la molette ou au doigt), et « Retour ». En paysage, la colonne à gauche, l'avion à " +
+    "droite, lignes plus serrées. Adresse : ?screen=settings&music=3&effects=0&quality=medium&held=music. " +
+    "Échap, Espace ou Entrée = « Retour ».",
   credits: "Maquette des crédits, qui partent dans les réglages (T6). Le titre part, les crédits arrivent ; en paysage, à gauche, l'avion à droite. La liste défile si elle ne tient " +
     "pas (seule, puis à la molette ou au doigt), s'effaçant sur ses bords. Version d'exemple 0.16.0 (CMake la donnera). " +
     "Échap, Espace ou Entrée = « Retour ».",
 };
 const clock = () => performance.now() / 1000;
-// When each switch of the settings was last flipped (its knob slides from there).
-const switched = { music: -Infinity, effects: -Infinity };
-/** A switch's knob at `now`: 0 off, 1 on, sliding after a flip. */
-function knob(id, now) {
-  const W = MENU_STYLE.settings.toggle.slide, u = ease(W.ease, Math.min(1, (now - switched[id]) / W.duration));
-  return state[id] ? u : 1 - u;
+// The settings' controls in motion (C32 T1): a slider's knob slides from
+// `from` (a level, between two after a drag) to its level since `at`; a
+// finger on it (`dragged`) holds it where the finger is; the quality's
+// value slides in since `at`, the previous one out.
+const slid = { music: { from: 0, at: -Infinity }, effects: { from: 0, at: -Infinity } };
+const dragged = { id: null, level: 0, moved: false };
+const changed = { quality: { previous: undefined, at: -Infinity, dir: 1 } };
+const SLIDE = MENU_STYLE.settings.toggle.slide;
+/** A slider's knob at `now` (0 to 5, between two while it slides or is dragged). */
+function level(id, now) {
+  if (dragged.id === id && dragged.moved) return dragged.level;
+  const u = ease(SLIDE.ease, Math.min(1, (now - slid[id].at) / SLIDE.duration));
+  return slid[id].from + (state[id] - slid[id].from) * u;
 }
+/** A slider set to `value`, its knob sliding from where it is. */
+function setLevel(id, value, now = clock()) {
+  slid[id] = { from: level(id, now), at: now };
+  state[id] = value;
+}
+/** The quality's value one step forward (1) or back (-1), sliding. */
+function stepQuality(dir) {
+  changed.quality = { previous: state.quality, at: clock(), dir };
+  state.quality = (state.quality + dir + QUALITIES.length) % QUALITIES.length;
+}
+/** What drawSettings shows at `now`. */
+const settingsValues = (now) => ({
+  music: level("music", now), effects: level("effects", now),
+  quality: { value: state.quality, previous: changed.quality.previous, dir: changed.quality.dir, change: (now - changed.quality.at) / SLIDE.duration },
+});
 let taken = 0; // coins taken since the screen began (the flight after « Go ! »)
 
 /** Starts a screen, coming from another (`from`), `skip` seconds into its timeline. */
@@ -582,10 +619,8 @@ function act(id) {
   else if (s === "title" && id === "news") start("news", "title");
   else if (s === "title" && id === "settings") start("settings", "title");
   else if ((s === "news" || s === "credits" || s === "settings") && id === "back") start("title", s);
-  else if (s === "settings" && (id === "music" || id === "effects")) {
-    state[id] = !state[id];
-    switched[id] = clock();
-  }
+  else if (s === "settings" && (id === "quality" || id === "quality-next")) stepQuality(1);
+  else if (s === "settings" && id === "quality-prev") stepQuality(-1);
   else if (s === "pause" && id === "resume") start("countdown", "pause", GO.pauseIdle + GO.press);
   else if ((s === "pause" || s === "over") && id === "replay") start("go", s, GO.press);
   else if ((s === "pause" || s === "over") && id === "menu") {
@@ -626,7 +661,7 @@ function countGame() {
 function compose(now) {
   const t = now - state.t0, s = state.screen, from = state.from;
   const leave = MENU_STYLE.transition.leave.duration;
-  const held = state.held && state.heldOver ? state.held : null;
+  const held = heldAt ?? (state.held && (state.heldOver || state.held === dragged.id) ? state.held : null);
   // Presences in points of this screen: `slide` in reference points; a leave without `fade` is thrown off.
   const look = (kit, enter, leaveAt, side = 1, slide = MENU_STYLE.transition.slide, fade = true) =>
     presence(t, enter, leaveAt, { side, slide: slide * kit.scale, fade });
@@ -651,7 +686,7 @@ function compose(now) {
     else if (from === "over") drawOver(kit, 99, overValues(), leaving(kit, 0));
     else if (from === "credits") drawCredits(kit, CREDITS(VERSION), 0, leaving(kit, 0));
     else if (from === "news") drawNews(kit, VERSION, NEWS, 0, leaving(kit, 0));
-    else if (from === "settings") drawSettings(kit, { music: knob("music", now), effects: knob("effects", now) }, CREDITS(VERSION), 0, leaving(kit, 0));
+    else if (from === "settings") drawSettings(kit, settingsValues(now), CREDITS(VERSION), 0, leaving(kit, 0));
   };
 
   if (s === "title" || s === "credits" || s === "news" || s === "settings") {
@@ -668,11 +703,10 @@ function compose(now) {
       view.draw = (kit) => {
         drawTitle(kit, { bar: leaving(kit, 0, -1), logo: leaving(kit, 0, -1), tap: leaving(kit, 0), row: leaving(kit, 0) }, null, titleOptions());
         if (!state.scrolled) state.scroll = Math.max(0, (t - 1.5) * 22); // slowly, until the end
-        const knobs = { music: knob("music", now), effects: knob("effects", now) };
         const credits = s === "news"
           ? drawNews(kit, VERSION, NEWS, state.scroll, entering(kit, 0.1), held)
           : s === "settings"
-            ? drawSettings(kit, knobs, CREDITS(VERSION), state.scroll, entering(kit, 0.1), held)
+            ? drawSettings(kit, settingsValues(now), CREDITS(VERSION), state.scroll, entering(kit, 0.1), held)
             : drawCredits(kit, CREDITS(VERSION), state.scroll, entering(kit, 0.1), held);
         state.scroll = Math.min(credits.range, Math.max(0, state.scroll));
         return credits.buttons;
@@ -783,24 +817,45 @@ function layoutFrames() {
       return { x: (event.clientX - r.left - border) / k, y: (event.clientY - r.top - border) / k };
     };
     const hit = (p) => frame.buttons.find((b) => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h);
+    // A slider's level under the finger (C32 decision 6): 0 to 5, between two; rounded, the nearest notch.
+    const along = (button, p) => {
+      const { x0, x1, steps } = button.slider;
+      return Math.max(0, Math.min(1, (p.x - x0) / (x1 - x0))) * (steps - 1);
+    };
     let drag = null; // scrolling the credits
     el.addEventListener("pointerdown", (event) => {
       if (state.paused && state.screen === "hud") return setPaused(false);
       const p = at(event), button = hit(p);
       el.setPointerCapture(event.pointerId);
       if (button) Object.assign(state, { held: button.id, heldOver: true });
+      if (button?.slider) {
+        // A touch picks the nearest notch at once; a drag then holds the knob under the finger.
+        Object.assign(dragged, { id: button.id, button, moved: false, level: along(button, p) });
+        setLevel(button.id, Math.round(dragged.level));
+      }
       else if (["credits", "news", "settings"].includes(state.screen)) drag = { y: p.y, scroll: state.scroll };
       else if (state.screen === "title") state.tapping = true; // anywhere but on a button: play (on the lift)
     });
     el.addEventListener("pointermove", (event) => {
       const p = at(event);
       if (state.held) state.heldOver = hit(p)?.id === state.held;
+      if (dragged.id) {
+        Object.assign(dragged, { moved: true, level: along(dragged.button, p) });
+        state[dragged.id] = Math.round(dragged.level);
+      }
       if (drag) Object.assign(state, { scroll: drag.scroll - (p.y - drag.y), scrolled: true });
     });
     const up = (event, cancelled) => {
       const id = state.held, over = !cancelled && hit(at(event))?.id === id, tapped = state.tapping && !cancelled;
       Object.assign(state, { held: null, tapping: false });
       drag = null;
+      if (dragged.id) {
+        // Let go: the knob slides from the finger to the nearest notch.
+        const id = dragged.id, from = level(id, clock());
+        dragged.id = null;
+        slid[id] = { from, at: clock() };
+        return;
+      }
       if (id && over) act(id);
       else if (tapped) act("play");
     };
