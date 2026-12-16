@@ -346,6 +346,12 @@ bool parse_bump_option(std::string_view argument, Options& options) {
     return true;
 }
 
+// The settings' volumes, saved (progress), shown (view) and heard (app):
+// the same levels, 0 to 5 (C32 decision 6).
+static_assert(progress::kTopVolume == view::kTopLevel);
+static_assert(app::kVolumeLevels == view::kTopLevel + 1);
+static_assert(progress::kQualityChoices.size() == view::kQualityChoices);
+
 // The settings' quality choice, saved (progress) and shown (view): the
 // same four, in the same order (C32).
 [[nodiscard]] view::QualityChoice shown_choice(progress::QualityChoice choice) noexcept {

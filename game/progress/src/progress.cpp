@@ -131,8 +131,7 @@ std::string_view name(QualityChoice quality) noexcept {
 }
 
 std::optional<QualityChoice> parse_quality_choice(std::string_view text) noexcept {
-    for (const QualityChoice quality :
-         {QualityChoice::Auto, QualityChoice::High, QualityChoice::Medium, QualityChoice::Low}) {
+    for (const QualityChoice quality : kQualityChoices) {
         if (text == name(quality)) {
             return quality;
         }
