@@ -126,7 +126,7 @@ view::CameraShot GameFlow::shot(const rules::Game& game) const noexcept {
         screen == view::GameScreen::Settings || screen == view::GameScreen::Credits) {
         return view::CameraShot::Title;
     }
-    // The shop (C15): a cut to the hangar.
+    // The shop (C15): the camera glides to the hangar.
     if (screen == view::GameScreen::Shop) {
         return view::CameraShot::Hangar;
     }

@@ -236,9 +236,9 @@ export const MODELS = [
     // The shop's hangar (C15, decision 11): its own deck at the runway's
     // height, on a tower of the peaks, behind the runway and to its side,
     // out of the title camera's sight (docs/chantiers/C15-boutique.md, T2b).
-    // The shop cuts to it, the plane in its door. Streamed: no game needs it
+    // The shop's camera glides to it, the plane in its door. Streamed: no game needs it
     // before the shop is opened. Not an obstacle: its box is the deck.
-    // Variants: a barrel vault (a) or a saw-tooth roof (b), to choose (T2b).
+    // Variants: a barrel vault (a, chosen in T2b: the game's) or a saw-tooth roof (b).
     id: "hangar.cimes",
     category: "building",
     essential: false,

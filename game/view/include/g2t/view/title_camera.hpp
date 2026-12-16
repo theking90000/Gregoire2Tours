@@ -57,7 +57,7 @@ enum class CameraShot : u8 {
     Race,      // the race camera (C05), the take-off's included
     Title,     // the presentation: the game waits under the title
     Departure, // a game started from the title: the glide along the take-off
-    Hangar,    // the shop (C15): a cut to the plane parked in the hangar
+    Hangar,    // the shop (C15): a glide to the plane parked in the hangar
 };
 
 // The shop's camera (C15, decision 7; the gallery's framing `right` and

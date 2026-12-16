@@ -28,7 +28,7 @@ inline constexpr AssetId kCimesRunway = asset_id("runway.cimes");
 // gallery's mock-up, T2b): hangar.cimes (variant a, the vault) on a summit
 // of its own beside the runway, its deck at the runway's height, its door
 // turned towards it; out of the title camera's sight (the camera looks
-// back past the plane: the hangar hides beside it). The shop's camera cuts
+// back past the plane: the hangar hides beside it). The shop's camera glides
 // there. Its measures: tools/assets/families/cimes-hangar.mjs (doorway,
 // the model's bounds), the gallery's HANGAR (tools/gallery/interface.js).
 inline constexpr AssetId kCimesHangar = asset_id("hangar.cimes");
