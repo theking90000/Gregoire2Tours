@@ -176,7 +176,7 @@ besoin (pas forcément terminés).
 | C12 | Framework d'interface et HUD | C01, C04 | Terminé | [C12](chantiers/C12-interface-hud.md) |
 | C13 | Menus et navigation | C12 | Terminé | [C13](chantiers/C13-menus.md) |
 | C14 | Progression et sauvegarde | C06, C30 | Terminé | [C14](chantiers/C14-progression.md) |
-| C15 | Cosmétiques et boutique | C02, C13, C14 | Brouillon | [C15](chantiers/C15-boutique.md) |
+| C15 | Cosmétiques et boutique | C02, C13, C14 | Planifié | [C15](chantiers/C15-boutique.md) |
 | C16 | Direction artistique et biomes | C01, C02 | Terminé (cimes ; autres biomes en J5) | [C16](chantiers/C16-direction-artistique.md) |
 | C17 | Audio | C06, C13, C25 | Terminé | [C17](chantiers/C17-audio.md) |
 | C18 | Effets et sensations (« juice ») | C01, C04 | Terminé | [C18](chantiers/C18-effets.md) |
@@ -194,6 +194,7 @@ besoin (pas forcément terminés).
 | C30 | Stockage et sauvegarde | C13, C17 | Terminé | [C30](chantiers/C30-stockage.md) |
 | C31 | Missions et défi du jour | C14 | À planifier | — |
 | C32 | Réglages : qualité et volumes | C14, C17, C20 | Terminé | [C32](chantiers/C32-reglages.md) |
+| C33 | Nouveaux appareils | C15, C22 | À planifier | — |
 
 ### C01 — Rendu 3D et scène
 Caméra perspective, éclairage simple (directionnel + ambiant teinté), brouillard de
@@ -662,6 +663,12 @@ graphique (Auto, Haut, Moyen, Bas ; Auto = le comportement de C20) et curseurs �
 6 niveaux pour la musique et les effets à la place des interrupteurs, le tout
 sauvegardé (anciens réglages repris). Avant C15.
 
+### C33 — Nouveaux appareils
+Demandé par l'utilisateur le 2026-12-16, séparé de C15. D'autres avions et d'autres
+engins volants (pas seulement des avions), tous inventés, chacun avec ses livrées,
+vendus dans la boutique de C15 ; même boîte de collision que l'avion actuel pour rester
+juste ; modèles faits dans l'atelier C22. Juste après C15.
+
 ## 5. Jalons
 
 | Jalon | Résultat attendu | Chantiers (ou parties) |
@@ -670,7 +677,7 @@ sauvegardé (anciens réglages repris). Avant C15.
 | **J2 — Le monde** | Génération par segments, plusieurs obstacles, difficulté, premier biome habillé | C07, C08, C09, C16 (1 biome) |
 | **J3 — La poursuite** | Chasseur, pièces, premiers power-ups, effets | C10, C11, C25, C18, C17 (base) |
 | **J4 — Le jeu complet** | Interface, menus, HUD, progression, sauvegarde | C12, C13, C30, C14, C20 |
-| **J5 — Contenu** | Boutique, avions et livrées, missions, autres biomes | C32, C15, C31, C25 (reste), C24 (autres biomes) |
+| **J5 — Contenu** | Boutique, avions et livrées, missions, autres biomes | C32, C15, C33, C31, C25 (reste), C24 (autres biomes) |
 | **J6 — En ligne** (plus tard) | Compte sans e-mail (clés par appareil), sauvegarde synchronisée, classement | C27, C26, C28, C29 |
 
 J1 terminé le 2026-12-09 (C19 était le dernier chantier). J2 terminé le 2026-12-11

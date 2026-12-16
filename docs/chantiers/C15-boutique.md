@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Brouillon | J5 | C02 (catalogue), C13 (menus), C14 (pièces, profil), C22 (atelier de modèles), C30 (sauvegarde) |
+| Planifié | J5 | C02 (catalogue), C13 (menus), C14 (pièces, profil), C22 (atelier de modèles), C30 (sauvegarde) |
 
 ## Objectif
 
@@ -36,7 +36,7 @@ Les pièces servent enfin à quelque chose. Quand le chantier est fini :
 
 ## Décisions de conception
 
-Proposées par le chef de projet le 2026-12-16, à valider.
+Validées par l'utilisateur le 2026-12-16 (décisions 1 et 6 revues avec lui).
 
 ### Contenu
 
@@ -143,3 +143,6 @@ Proposées par le chef de projet le 2026-12-16, à valider.
   plutôt que le « + » des pièces (décision 6) ; livrées inventées validées ; prévoir
   des appareils différents, pas seulement des avions (décision 1 : boutique prête
   pour plusieurs appareils, C33 juste après).
+- 2026-12-16 — Décisions 1 à 10 validées par l'utilisateur ; C33 (nouveaux appareils)
+  ajouté à la roadmap, juste après C15. Statut Planifié. Ne pas lancer de sous-agent
+  sans sa demande.
