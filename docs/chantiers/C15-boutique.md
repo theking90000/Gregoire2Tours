@@ -439,6 +439,10 @@ le profil de `save::Saves`) :
   glissement (`HANGAR_GLIDE`, `setGlide` dans `interface.js`) ; elle n'a qu'un avion,
   posé là où la caméra est le plus près (bascule à mi-chemin).
 - **Hangar** (`g2t/world/runway.hpp`) : `world::Hangar` dans `Runway::hangar`
+  (`HangarSettings::variant` = 0, la voûte : seule demandée par le jeu ; le modèle est
+  **à la demande** au catalogue, et `assets::Library::request(id, priorité, variante)`
+  ne demande que cette variante ; la `b` reste dans `assets/` pour la galerie, jamais
+  téléchargée par le jeu, 2026-12-17)
   (`HangarSettings` dans `RunwaySettings` : 220 m à gauche de l'axe, 180 m derrière
   l'avion qui attend, porte à 11 m du centre vers la piste, cap −90°, pont 130 × 78 m) ;
   `Runway::in_clearing` écarte aussi les tours de décor à moins de 60 m de son pont.
@@ -460,7 +464,7 @@ le profil de `save::Saves`) :
 - **Écran** (`g2t/view/shop_screen.hpp`) : `view::ShopScreen` (`feed` → `ShopInput
   {claimed, intent, wear, buy}`, `update(écran, précédent, ShopFrame, dt)`, `build`,
   `looked()`, `layout()`) ; `ShopCard{name, tier_name, tier, price, colors, owned}`,
-  `ShopFrame{balance, cards, worn, loading}`. Chaque visite part de la livrée portée.
+  `ShopFrame{balance, cards, worn, loading, unavailable}`. Chaque visite part de la livrée portée.
   Toucher une carte : la regarder, et la porter si possédée ; glisser fait défiler sans
   regarder (au lâcher, sur une carte) ; molette : une carte par cran, sans regarder ;
   flèches : précédente, suivante ; Entrée ou Espace : « Acheter ? » (puis confirme) ;
@@ -478,7 +482,10 @@ le profil de `save::Saves`) :
   (titre et partie, natif et web), la livrée regardée dans la boutique pour l'avion
   garé, gardée après (pendant le glissement de retour) jusqu'à la visite suivante ;
   demandées à la `Library` en priorité (regardée 200, portée et hangar 100) ;
-  « Chargement… » tant que la livrée regardée n'est pas arrivée. En quittant sans
+  « Chargement… » tant que la livrée regardée n'est pas arrivée, « Indisponible »
+  (charte : `kShop.loading.unavailable`, sans pulsation) si son modèle n'a pas pu être lu
+  (fichier absent, fetch qui échoue : la `Library` ne réessaie pas) ; l'avion garde
+  alors la livrée d'avant, et la livrée reste en vente (2026-12-17). En quittant sans
   porter, l'avion de la piste a la livrée portée. `save::Saves::wall_time()` date le
   choix. Tests : `tests/app/game_shop_tests.cpp` (T6).
 
@@ -668,3 +675,15 @@ le profil de `save::Saves`) :
   cartes des tests de l'écran (`shop_screen_tests.cpp`) ont des noms et des prix
   inventés (Lagon, 1 500) : sans effet, à aligner un jour sur le catalogue.
   Reste : validation finale par l'utilisateur (pause).
+- 2026-12-17 — L'utilisateur valide les trois propositions de T6 ; faites. (a) Le jeu
+  ne demande que la variante `a` du hangar : `hangar.cimes` passe **à la demande**
+  (`onDemand`, catalogue régénéré, `just assets` deux fois : mêmes octets),
+  `Library::request` prend une variante facultative, `HangarSettings::variant` ; la
+  `b` reste dans `assets/` et dans la galerie (tests : `library_tests.cpp`,
+  `game_shop_tests.cpp`). (b) Une livrée dont le `.glb` ne se lit pas (natif ou fetch
+  web) affiche « Indisponible » (fixe) à la place de « Chargement… » ; l'avion garde la
+  livrée d'avant ; l'achat reste possible (`ShopFrame::unavailable`,
+  `kShop.loading.unavailable` dans la charte ; tests : `game_shop_tests.cpp` avec un
+  miroir des assets sans `plane-altivo.glb`, `shop_screen_tests.cpp`) ; maquette :
+  `&unavailable` sur l'écran « Hangar (C15) » de la page « Interface ». (c) Les cartes
+  des tests de l'écran viennent du vrai catalogue (`assets/liveries.json`).
