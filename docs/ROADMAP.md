@@ -195,6 +195,9 @@ besoin (pas forcément terminés).
 | C31 | Missions et défi du jour | C14 | À planifier | — |
 | C32 | Réglages : qualité et volumes | C14, C17, C20 | Terminé | [C32](chantiers/C32-reglages.md) |
 | C33 | Nouveaux appareils | C15, C22 | À planifier | — |
+| C34 | Publication web et sortie 1.0 | C20 | À planifier | — |
+| C35 | Application Android native | C20, C21 | À planifier | — |
+| C36 | Version ordinateur | C20 | À planifier | — |
 
 ### C01 — Rendu 3D et scène
 Caméra perspective, éclairage simple (directionnel + ambiant teinté), brouillard de
@@ -669,6 +672,27 @@ engins volants (pas seulement des avions), tous inventés, chacun avec ses livr�
 vendus dans la boutique de C15 ; même boîte de collision que l'avion actuel pour rester
 juste ; modèles faits dans l'atelier C22. Juste après C15.
 
+### C34 — Publication web et sortie 1.0
+Demandé par l'utilisateur le 2026-12-17 (« on est à une première release »). Tests
+automatiques sur GitHub Actions à chaque envoi ; mise en ligne automatique du site
+(aujourd'hui `just build /greg2/` puis `tar` par SSH en root, à la main) : envoi par un
+utilisateur dédié du serveur, bascule d'un coup vers la nouvelle version, retour
+arrière possible ; vraie appli web installable (icône, plein écran, Android et iPhone) ;
+page de version GitHub tirée du CHANGELOG.
+
+### C35 — Application Android native
+Demandé par l'utilisateur le 2026-12-17 : un **APK natif** (le moteur C++ compilé pour
+Android, sans navigateur). Une **appli emballant le site (TWA) est refusée** par
+l'utilisateur (performances). Un agent a déjà réussi un APK natif qui marche, hors de ce
+dépôt : point de départ à retrouver. Les signatures et le Play Store viennent plus
+tard. À prévoir : assets lus dans l'APK, tactile, son, pause et reprise de l'appli,
+zones sûres (C21), sauvegarde (C30), construction de l'APK par GitHub Actions.
+
+### C36 — Version ordinateur
+Demandé par l'utilisateur le 2026-12-17 (objectif, après C35). Assets trouvés à côté
+de l'exécutable (voir « Paquet natif distribuable » en §7), `.app` macOS, puis Windows
+et Linux ; archives construites par GitHub Actions. Signatures plus tard.
+
 ## 5. Jalons
 
 | Jalon | Résultat attendu | Chantiers (ou parties) |
@@ -678,6 +702,7 @@ juste ; modèles faits dans l'atelier C22. Juste après C15.
 | **J3 — La poursuite** | Chasseur, pièces, premiers power-ups, effets | C10, C11, C25, C18, C17 (base) |
 | **J4 — Le jeu complet** | Interface, menus, HUD, progression, sauvegarde | C12, C13, C30, C14, C20 |
 | **J5 — Contenu** | Boutique, avions et livrées, missions, autres biomes | C32, C15, C33, C31, C25 (reste), C24 (autres biomes) |
+| **Sortie 1.0** (insérée pendant J5, 2026-12-17) | Le jeu publié : site mis à jour automatiquement et installable, APK Android natif, puis version ordinateur | C34, C35, C36 |
 | **J6 — En ligne** (plus tard) | Compte sans e-mail (clés par appareil), sauvegarde synchronisée, classement | C27, C26, C28, C29 |
 
 J1 terminé le 2026-12-09 (C19 était le dernier chantier). J2 terminé le 2026-12-11
