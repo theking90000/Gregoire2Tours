@@ -198,7 +198,7 @@ besoin (pas forcément terminés).
 | C34 | Publication web et sortie 1.0 | C20 | Terminé (serveur SSH, T7, plus tard) | [C34](chantiers/C34-publication.md) |
 | C35 | Application Android native | C20, C21, C34 | Terminé (à essayer sur un téléphone) | [C35](chantiers/C35-android.md) |
 | C36 | Version ordinateur | C20, C34, C35 | Terminé | [C36](chantiers/C36-ordinateur.md) |
-| C37 | Célébrations des réussites | C14, C18, C31 | Planifié | [C37](chantiers/C37-celebrations.md) |
+| C37 | Célébrations des réussites | C14, C18, C31 | En cours | [C37](chantiers/C37-celebrations.md) |
 
 ### C01 — Rendu 3D et scène
 Caméra perspective, éclairage simple (directionnel + ambiant teinté), brouillard de

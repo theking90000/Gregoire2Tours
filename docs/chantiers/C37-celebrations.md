@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Planifié | J5 | C14, C17, C18, C31 |
+| En cours | J5 | C14, C17, C18, C31 |
 
 ## Objectif
 
