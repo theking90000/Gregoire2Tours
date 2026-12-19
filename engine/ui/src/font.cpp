@@ -245,10 +245,12 @@ std::expected<FontImage, FontError> decode_font_image(std::span<const std::byte>
             FontError{std::format("{}: not a PNG image ({})", source, stbi_failure_reason())});
     }
     const auto size = static_cast<usize>(width) * static_cast<usize>(height);
+    // Not std::from_range: Linux's C++ library has it only from GCC 15 (C36).
+    const std::span<const u8> texels(pixels.get(), size);
     return FontImage{
         .width  = static_cast<u32>(width),
         .height = static_cast<u32>(height),
-        .texels = std::vector<u8>(std::from_range, std::span(pixels.get(), size)),
+        .texels = std::vector<u8>(texels.begin(), texels.end()),
     };
 }
 

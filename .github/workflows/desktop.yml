@@ -97,9 +97,13 @@ jobs:
           /usr/bin/clang++ --version
           xcrun --show-sdk-version
 
+      # Visual Studio 2022's C++ library: the runner's LLVM (20) is too old for
+      # Visual Studio 2026's, which asks for Clang 22.
       - name: Set up Microsoft's build environment (Windows SDK, its C++ library)
         if: matrix.system == 'windows'
         uses: ilammy/msvc-dev-cmd@v1
+        with:
+          vsversion: "2022"
 
       - name: Install the tools (Windows)
         if: matrix.system == 'windows'
@@ -118,7 +122,7 @@ jobs:
       - name: Build the game (preset dist-${{ matrix.system }})
         run: |
           cmake --preset dist-${{ matrix.system }}
-          cmake --build --preset dist-${{ matrix.system }}
+          cmake --build --preset dist-${{ matrix.system }} -- -k 0 # every error at once
 
       - name: Check the program (architectures, libraries, --version)
         run: |
