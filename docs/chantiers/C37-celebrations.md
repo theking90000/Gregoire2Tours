@@ -107,7 +107,7 @@ Décisions techniques (le sous-agent peut les ajuster en le notant) :
 9. **Budget** : étincelles d'interface en mémoire fixe (≈ 64 au plus à l'écran), un seul
    lot de dessin de plus, aucune allocation en vol (testé comme le bandeau de C31).
 
-10. **Choix de T1–T2** (sous-agent, 2026-12-19 ; **à confirmer par l'utilisateur** à la pause) :
+10. **Choix de T1–T2** (sous-agent, 2026-12-19 ; *validé par l'utilisateur à la pause, 2026-12-19*) :
     - les **3 s** de la décision 3 comptent depuis le premier compte du score (0,3 s après l'arrivée
       de l'écran) : au pire (record, trois missions, défi et série dans la même partie), la « ×5 » se
       pose à 2,95 s et tout est fini à 3,3 s ; les attentes entre les moments sont alors resserrées
@@ -286,3 +286,5 @@ API publiques créées ou modifiées par ce chantier. Tenue à jour au fil des t
   `compose`, les sons partent de `playCues`) ; un instant `-Infinity` (« déjà posé ») donne `NaN`
   dans un modulo : le reflet répété ne part que d'un record vraiment joué ; Chrome sans écran ne
   décode pas les sons de `/sons.html` (page vide en capture : normal, pas une erreur).
+- 2026-12-19 — Pause T2 : l'utilisateur valide la maquette, les cinq sons et les choix
+  de la décision 10. Suite : T3 à T5 (C++), avec un nouvel agent.
