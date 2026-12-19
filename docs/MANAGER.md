@@ -157,8 +157,11 @@ relayer.
    (par le sous-agent repris, ou toi-même dans la fiche).
 5. Quand il valide le résultat final : statut `Terminé` (fiche + roadmap + journal),
    entrée de la nouvelle version dans `CHANGELOG.md` (pour le joueur, règle au §1 de
-   la roadmap), commit, étiquette `v0.N.0` sur ce commit (locale, pas de push sans
-   accord), puis proposer le chantier suivant (méthode 1).
+   la roadmap), commit, étiquette `v0.N.0` sur ce commit, puis, **avec l'accord de
+   l'utilisateur**, l'envoyer sur GitHub : `git push origin main --tags`. Cela
+   **publie le site** (`https://theking90000.github.io/Gregoire2Tours/`, quelques
+   minutes ; suivi et retour arrière : `docs/PUBLIER.md`). Sans son accord,
+   l'étiquette reste locale. Puis proposer le chantier suivant (méthode 1).
 
 ## Règles
 

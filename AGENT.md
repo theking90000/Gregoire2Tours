@@ -788,6 +788,14 @@ n'ont pas d'équivalent web (C19, décisions 14 et 15).
 
 `just --list` fait foi. Toute nouvelle tâche récurrente doit y être ajoutée.
 
+**Publier le site** (C34) : pas de commande `just`, c'est GitHub qui construit et
+publie (`.github/workflows/publish.yml`) sur
+`https://theking90000.github.io/Gregoire2Tours/`. Envoyer une étiquette de version
+(`git push origin main --tags`, avec l'accord de l'utilisateur) publie cette
+version ; republier une autre version (retour arrière, essai de `main`) :
+`gh workflow run publish.yml -f ref=v0.24.0`, suivi par `gh run watch`. Mode
+d'emploi complet, pour l'utilisateur : [`docs/PUBLIER.md`](docs/PUBLIER.md).
+
 Outils requis : CMake ≥ 3.28, Ninja, Clang (Homebrew LLVM), clang-format, clang-tidy et
 `run-clang-tidy` (fournis avec LLVM),
 Emscripten (version de `.emsdk-version`, via emsdk ou Homebrew), just, watchexec, bun,
