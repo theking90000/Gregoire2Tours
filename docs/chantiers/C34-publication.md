@@ -168,7 +168,7 @@ Précisions prises pendant la réalisation (2026-12-19, par l'agent du chantier)
   arrière, lire un échec de publication) ; `AGENT.md` §9 ; règle de clôture dans
   `docs/MANAGER.md`, méthode 3 (envoyer l'étiquette). *(critère : la procédure
   décrite est celle qui a servi en T6)*
-- [ ] T6 — Essai de bout en bout : publier `main` à la main, puis revenir en arrière
+- [x] T6 — Essai de bout en bout : publier `main` à la main, puis revenir en arrière
   sur `v0.24.0` et republier `main` ; vérifier à chaque fois les critères de T2 et
   T4 sur le vrai site. *(critère : le journal décrit les trois publications et ce qui
   a été vérifié)*
@@ -208,3 +208,58 @@ Précisions prises pendant la réalisation (2026-12-19, par l'agent du chantier)
   GitHub Pro, dépôt qui reste privé ; publication à chaque étiquette ; pas de workflow
   de tests ; sans réseau avec mise à jour au démarrage ; envois sur GitHub autorisés
   pendant tout C34 ; T1 à T6 sans pause.
+- 2026-12-19 — **T1 à T6 faites** (agent du chantier, d'une traite). Site :
+  https://theking90000.github.io/Gregoire2Tours/. Pages activé (source GitHub
+  Actions), règle `v*` ajoutée à l'environnement `github-pages` ; dépôt toujours
+  privé (`gh repo view --json visibility` : `PRIVATE`). Choix pris en route :
+  décisions 11 à 15 (dossier par version, retour arrière par le champ « Version à
+  publier », version différente et pas seulement plus récente, délai de 3 s,
+  manifest dont le texte est à confirmer).
+  - **Publications** (toutes vertes, lancées à la main) : 1. `main` avant la mise à
+    jour au démarrage (T1 : `curl` rend la page, les deux `.wasm`, le catalogue et
+    `CHANGELOG.md`) ; 2. `main` `0.24.0-10-g9715b40` ; 3. `main` `0.24.0-11-ga24eaab`
+    (mise à jour) ; 4. retour arrière `v0.24.0` ; 5. `main` `0.24.0-12-g37ba4db`.
+    **Durée d'une publication : 4 à 5 min 30** (construction 3 min 30 à 5 min, dont
+    ~30 s pour installer Emscripten la première fois, ensuite en cache ; mise en
+    ligne ~10 s). Environ 30 minutes de machines GitHub consommées pour ces cinq
+    essais.
+  - **Vérifié par `curl`** (T2) : `version.json`, la meta `g2t-build` et `sw.js`
+    portent le même numéro ; catalogue, `CHANGELOG.md`, modèles, sons sous
+    `v/<build>/` seulement (`assets/catalog.json` à la racine : 404) ; types servis
+    par Pages : `.glb` `model/gltf-binary`, `.ogg` `audio/ogg`, `.wasm`
+    `application/wasm`, `.md` `text/markdown`, `.json` `application/json`, manifest
+    `application/manifest+json`. Les 122 fichiers de la liste du service worker :
+    aucune donnée du jeu hors du dossier de la version.
+  - **Vérifié dans Chrome sans écran** (Playwright, profil gardé d'une étape à
+    l'autre, comme un joueur qui revient ; d'abord sur un serveur local imitant
+    Pages, puis sur le vrai site) : le jeu se charge en entier (WebGPU marche sans
+    écran ; jeu prêt en ~1,6 s), pas d'erreur console ; service worker actif ; **hors
+    ligne** (`setOffline`) le jeu se lance ; **réseau très lent** (`version.json`
+    retardé de 15 s) la version gardée se lance en ~3,5 s ; **après une nouvelle
+    publication** (2 → 3) la page gardée voit la nouvelle version, la télécharge,
+    se recharge et lance la nouvelle (~9 s en tout), aucune adresse de l'ancienne
+    version demandée, deux caches gardés (l'actuel et le précédent) ; **retour
+    arrière** (3 → 4) la page gardée voit l'absence de `version.json`, retire le
+    service worker et ses caches, et le jeu de `v0.24.0` se lance depuis le site ;
+    **republication** (4 → 5) le jeu de la nouvelle version se lance, service worker
+    actif, hors ligne de nouveau possible. Chrome juge la page **installable**
+    (`Page.getInstallabilityErrors` vide, manifest sans erreur, identifiant
+    `/Gregoire2Tours/`).
+  - **Non vérifié** (pour l'utilisateur, sur son téléphone) : installation réelle
+    sur iPhone et Android, plein écran, barre d'état iPhone ; rendu et toucher ; mode
+    avion sur le téléphone ; mise à jour de l'appli installée. Le déclenchement par
+    **envoi d'étiquette** n'a pas pu être essayé (pas de nouvelle étiquette pendant
+    ce chantier) : il sera essayé par la première, `v0.25.0` ; la règle `v*` de
+    l'environnement est en place.
+  - **Pièges** : le bouton « Run workflow » sur une étiquette exige que le workflow
+    existe dans l'étiquette (d'où le champ `ref`, décision 12). L'environnement
+    `github-pages` n'accepte au départ que `main` : sans la règle `v*`, une étiquette
+    serait refusée au déploiement. Retour à une version d'avant C34 : ces versions
+    n'ont pas la mise à jour au démarrage ; après la republication d'une version
+    récente, un navigateur qui les a ouvertes peut garder leur page jusqu'à 10 min
+    (cache HTTP de Pages, `max-age=600`) et lancer ce vieux jeu, dont des modèles
+    manquent alors (vu à l'essai 4 → 5, puis tout est rentré dans l'ordre) ; écrit
+    dans `docs/PUBLIER.md`. Les essais en « réseau lent » par `page.route` de
+    Playwright désactivent le cache HTTP du navigateur : à savoir pour les lire.
+    Un `build` local change à chaque commit (`git describe`) : `just build`
+    reconfigure les deux builds Wasm à chaque fois (quelques secondes).

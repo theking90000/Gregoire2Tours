@@ -47,6 +47,15 @@ gh run watch
 ```
 
 Pour remettre ensuite la dernière version : la même chose avec sa propre étiquette.
+Les téléphones prennent la version republiée à leur lancement suivant, comme une
+mise à jour.
+
+Cas particulier : revenir à **`v0.24.0` ou avant** (versions d'avant cette
+publication automatique). Ces versions ne savent ni se mettre à jour toutes seules
+ni se lancer sans réseau. Après leur retour, puis la republication d'une version
+récente, un appareil qui les a ouvertes peut encore les montrer pendant une dizaine
+de minutes (le temps que le navigateur oublie la page) ; il reprend ensuite la
+version en ligne. Rien de tel entre deux versions récentes.
 On peut aussi publier `main` (le travail en cours, pas encore une version) pour un
 essai : `gh workflow run publish.yml -f ref=main`. À éviter hors essai : `main` peut
 contenir un chantier à moitié fait.
