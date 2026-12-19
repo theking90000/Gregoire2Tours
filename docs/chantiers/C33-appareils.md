@@ -77,6 +77,21 @@ de collision et la même conduite, seul le look change.
    pièces qui tournent existent dans chaque livrée (couleurs de la livrée) ; le
    catalogue des appareils est un fichier à part, `assets/crafts.json`, `catalog.json`
    et `liveries.json` restant au même format (voir « Interfaces », T2).
+10. **Petits choix de T3-T4** (**à confirmer par l'utilisateur**) :
+    - chaque appareil a aussi ses **tuyères** de postcombustion (`nozzles` dans
+      `crafts.json`, deux points ou aucun), comme ses traînées : la flamme de C25 ne
+      sort plus du ventre de l'avion de ligne sous un biplan ;
+    - hangar : **haut / bas** changent d'appareil, gauche / droite de livrée ;
+    - un appareil pas encore acheté montre ses livrées verrouillées ; le gros bouton
+      propose **l'appareil** à son prix (« Acheter ? » nomme l'appareil), quelle que
+      soit la carte regardée ; acheté, il est porté dans sa première livrée ;
+    - choisir un appareil possédé le fait porter aussitôt (dans la livrée qu'il
+      portait), comme toucher une livrée possédée ;
+    - chaque visite du hangar s'ouvre sur l'appareil porté ;
+    - les pièces tournent au temps réel au titre et au hangar, au temps du jeu en vol
+      (arrêtées par la pause) ;
+    - `--craft=` / `?craft=` fait voler un appareil sans l'acheter ni rien écrire ;
+      la partie compte normalement (même boîte, même conduite, décision 2).
 
 ## Proposition de T1
 
@@ -266,6 +281,56 @@ catalogue, pivots, points de l'avion de ligne contre `wing_trails.hpp`, `crafts.
 (chacune a sa silhouette) : il reste de la place, mais à surveiller si toutes les
 livrées sont chargées à la fois.
 
+### Appareil dans le jeu (T3)
+
+- `view::CraftLook` (`game/view/include/g2t/view/craft_look.hpp`) : ce que la vue
+  dessine d'un appareil, en mémoire fixe — modèle, `centre`, traînées, explosion,
+  tuyères, pièces (`CraftPart` : modèle, `at`, `pivot`, `axis`, `speed`) ;
+  `kAirlinerLook` (l'avion de ligne, défaut de la vue : les anciens `tip` de
+  `wing_trails.hpp` et `nozzle` de `PowerUpLook`, supprimés) ; `part_pose(part, t)`
+  (rotation et décalage d'une pièce au temps `t`, angle ramené dans [0, 2π)).
+- `FrameContext::plane_craft` / `parked_craft` remplacent `plane_model` /
+  `parked_model`. La vue garde l'appareil dessiné tant que le nouveau n'est pas sur le
+  GPU (pièces comprises : une pièce absente n'est pas dessinée), pose le corps à
+  `position + rotation × (−centre)`, les traînées, étincelles de choc, flammes et
+  explosion à `position + rotation × (point − centre)` (`SceneView::craft_point`).
+- `progress::CraftCatalog` (`game/progress/include/g2t/progress/crafts.hpp`) : lecture
+  stricte de `crafts.json` (champ inconnu refusé, version, premier appareil et
+  première livrée offerts, 0 ou 2 points, au plus 4 pièces, axe unitaire, nombre de
+  modèles de pièces, livrée en double ou d'un autre appareil) ; `find`, `index_of`,
+  `standard()`, `craft_of(livrée)` sans allocation. `Livery::parts` : les modèles des
+  pièces dans la livrée. Les lecteurs communs de `liveries.json` et `crafts.json` sont
+  dans `game/progress/src/catalog_reader.hpp` (privé).
+- `app::look_of(craft, livery)` : le `CraftLook` d'une livrée d'un appareil.
+- Options : `--craft=<id>` et `--livery=<id>` (natif), `?craft=` / `?livery=` (web) ;
+  `--livery=` seul trouve son appareil. Rien n'est acheté ni écrit.
+- Décision 2 tenue : la simulation garde la boîte de `plane.airliner`
+  (`collision_shapes(catalog, plane.airliner)`), `crafts_tests.cpp` vérifie que chaque
+  `centre` est celui de l'avion de ligne et que chaque modèle tient dans sa boîte
+  englobante ; `just world-check` donne les mêmes chiffres qu'avant (1 948 829 pièces
+  en 140 230 courses, 0 bloquée).
+
+### Progression et hangar (T4)
+
+- Profil (`progress/shop.hpp`), sans changer de format : ensemble `crafts` (appareils
+  achetés), dernier `craft` (l'appareil porté), dernier `livery` (livrée de l'avion de
+  ligne, la clé de C15) et `livery.<id>` (celle de chaque autre appareil). Une
+  sauvegarde d'avant (sans ces clés) vole l'avion de ligne dans sa livrée, rien ne se
+  perd (testé sur `tests/data/save/profile.v1.json` et sur une sauvegarde de C15).
+  Les livrées des appareils vont dans le même ensemble `liveries` (ids uniques).
+- Fonctions : `owns(profil, appareil)`, `owns(profil, appareil, livrée)`,
+  `flown(profil, catalogue)` (l'appareil porté, l'avion de ligne si inconnu ou pas
+  possédé), `worn(profil, appareil)`, `fly(…)` (appareil et livrée possédés),
+  `buy(profil, appareil, …)` (`Bought`, `Owned`, `TooPoor`, comme pour une livrée).
+- Hangar (`view::ShopScreen`) : `ShopFrame::crafts` (nom, prix, possédé) et `craft`
+  (l'appareil montré) ; `ShopInput::craft` (l'appareil choisi) ; `ShopLayout::crafts`
+  (les pilules, `kMaxCrafts` = 8). Rangée de pilules sous le titre, comme
+  `drawDevices` de la maquette (bleue pour l'appareil montré).
+- `app::GameShop` lit `crafts.json` (plus `liveries.json`) ; `choose(i)` montre un
+  appareil (et le fait porter s'il est possédé), `buy(carte)` achète l'appareil s'il
+  ne l'est pas, sinon la livrée ; `update` demande les modèles du porté et du regardé
+  (corps et pièces).
+
 ## Tâches
 
 - [x] T1 — Proposition : 5 ou 6 appareils esquissés (formes simples, une livrée
@@ -276,11 +341,11 @@ livrées sont chargées à la fois.
 - [x] T2 — Modèles finals des 3 appareils, 3 livrées chacun, dans le catalogue ;
   parties qui tournent en modèles séparés ; points d'attache. *(critère : tests de
   l'atelier ; planche à jour ; budget de triangles tenu)*
-- [ ] T3 — Dans le jeu : l'appareil porté vole, ses parties tournent, les effets
+- [x] T3 — Dans le jeu : l'appareil porté vole, ses parties tournent, les effets
   partent des bons points, le jet de chasse et le titre fonctionnent avec lui
   (option `--craft=<id>` pour l'essayer sans l'acheter). *(critère : captures en vol
   de chaque appareil avec `--screenshot`)*
-- [ ] T4 — Progression et hangar : rangée d'appareils, achat d'un appareil, livrées
+- [x] T4 — Progression et hangar : rangée d'appareils, achat d'un appareil, livrées
   de l'appareil choisi, sauvegarde (reprise d'une ancienne sauvegarde testée).
   *(critère : tests de la progression ; captures du hangar)*
 - ⏸ Pause : validation par l'utilisateur (il achète et vole avec chaque appareil,
@@ -335,3 +400,23 @@ livrées sont chargées à la fois.
   inconnu dans `catalog.json` et `liveries.json` : rien n'y a été ajouté, tout va dans
   `crafts.json` ; un modèle fait de couleurs de livrée passe par `linearColor("#RRGGBB")`.
   Choix à confirmer : décision 9 et les prix.
+- 2026-12-19 — T3 et T4 faits (sous-agent jeu et hangar). **Fait** : lecture stricte
+  de `crafts.json` (`progress::CraftCatalog`), l'appareil porté vole à la place de
+  l'avion de ligne (posé par `centre`), ses pièces tournent (`view::part_pose`),
+  traînées, étincelles, flammes de postcombustion (nouveau champ `nozzles`) et
+  explosion partent de ses points ; titre, hangar, crash et jets de chasse marchent
+  avec chacun ; options `--craft=` / `--livery=` (`?craft=` / `?livery=`). Profil :
+  appareils achetés, appareil porté, livrée par appareil ; ancienne sauvegarde
+  reprise telle quelle (testé). Hangar : rangée d'appareils sous le titre, appareil
+  montré sur le quai, achat en deux temps (prix, « Acheter ? », confirmer, « Il
+  manque N »), puis ses livrées. Maquette de la galerie à jour (vrais appareils, plus
+  d'étiquette « C33 »). Vu en captures : chaque appareil en vol, le hangar (rangée,
+  biplan verrouillé, « Acheter ? », biplan acheté et Mimosa regardée, paysage avec
+  l'hélicoptère) — avec un bricolage local non gardé pour ouvrir le hangar.
+  `just world-check` inchangé. **Reste** : la pause (l'utilisateur achète et vole avec
+  chaque appareil), puis T5. **Pièges** : `view` ne voit pas `progress` : l'app
+  traduit un `Craft` en `CraftLook` (`app::look_of`) ; en entrant au hangar, la carte
+  regardée de l'écran est encore celle de la visite d'avant pendant une image
+  (`GameShop` l'ignore une image) ; la clé de livrée de l'avion de ligne reste
+  `livery` (C15), sinon les anciennes sauvegardes perdraient leur livrée. Aucune
+  option de débogage ne donne des pièces. Choix à confirmer : décision 10.
