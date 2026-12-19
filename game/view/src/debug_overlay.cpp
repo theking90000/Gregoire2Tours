@@ -18,8 +18,8 @@ constexpr f32 kGlyphPoints = 12.0f;
 template <typename... Args>
 usize format_line(std::array<char, PerfText::kLineSize>& line, std::format_string<Args...> format,
                   Args&&... args) noexcept {
-    const auto result =
-        std::format_to_n(line.data(), line.size(), format, std::forward<Args>(args)...);
+    const auto result = std::format_to_n(line.data(), static_cast<std::ptrdiff_t>(line.size()),
+                                         format, std::forward<Args>(args)...);
     return std::min(static_cast<usize>(result.size), line.size());
 }
 

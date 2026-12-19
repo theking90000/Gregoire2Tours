@@ -31,6 +31,12 @@ on:
         default: none
         type: choice
         options: [none, draft]
+      only:
+        description: "Systèmes : all, ou un seul (macos, windows, linux) pour un essai moins coûteux"
+        required: false
+        default: all
+        type: choice
+        options: [all, macos, windows, linux]
   workflow_call:
     inputs:
       ref:
@@ -53,14 +59,9 @@ jobs:
     strategy:
       fail-fast: false # a system that fails holds back neither of the others
       matrix:
-        include:
-          - system: macos
-            runner: macos-26
-          - system: windows
-            runner: windows-2025
-          - system: linux
-            runner: ubuntu-24.04
-    runs-on: ${{ matrix.runner }}
+        system: ${{ fromJSON((inputs.only == '' || inputs.only == 'all' || inputs.only == null) && '["macos","windows","linux"]' || format('["{0}"]', inputs.only)) }}
+    # macOS machines count 10 minutes per minute, Windows 2 (private repository).
+    runs-on: ${{ matrix.system == 'macos' && 'macos-26' || matrix.system == 'windows' && 'windows-2025' || 'ubuntu-24.04' }}
     defaults:
       run:
         shell: bash
@@ -97,18 +98,29 @@ jobs:
           /usr/bin/clang++ --version
           xcrun --show-sdk-version
 
-      # Visual Studio 2022's C++ library: the runner's LLVM (20) is too old for
-      # Visual Studio 2026's, which asks for Clang 22.
       - name: Set up Microsoft's build environment (Windows SDK, its C++ library)
         if: matrix.system == 'windows'
         uses: ilammy/msvc-dev-cmd@v1
-        with:
-          vsversion: "2022"
 
+      # The Clang that comes with Visual Studio: its C++ library asks for a
+      # recent one (Visual Studio 2026: Clang 22), newer than the runner's
+      # own LLVM. If Visual Studio has none, the latest LLVM.
       - name: Install the tools (Windows)
         if: matrix.system == 'windows'
         run: |
+          llvm="$(cygpath -u "$VCINSTALLDIR")Tools/Llvm/x64/bin"
+          if [ -x "$llvm/clang++.exe" ]; then
+            cygpath -w "$llvm" >> "$GITHUB_PATH"
+          else
+            echo "No Clang in $VCINSTALLDIR: installing LLVM"
+            choco install -y --no-progress llvm
+          fi
           command -v ninja || choco install -y --no-progress ninja
+
+      - name: Show the compiler (Windows)
+        if: matrix.system == 'windows'
+        run: |
+          command -v clang++
           clang++ --version
 
       - name: Install the tools and the system's libraries (Linux)
@@ -191,7 +203,7 @@ jobs:
 
   draft-release:
     needs: [build, android]
-    if: always() && github.event_name == 'workflow_dispatch' && inputs.release == 'draft' && needs.build.result == 'success'
+    if: always() && github.event_name == 'workflow_dispatch' && inputs.release == 'draft' && inputs.only == 'all' && needs.build.result == 'success'
     runs-on: ubuntu-24.04
     permissions:
       contents: write # the draft Release
