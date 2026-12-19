@@ -70,7 +70,7 @@ l'autre.
 9. **Vérification sans lancement sur Windows et Linux** (comme C35) : construction
    verte, contenu des archives, et un essai `--help` ou équivalent qui ne demande pas
    d'écran. Le `.app` macOS est lancé par l'utilisateur sur son Mac à la pause.
-11. Décisions 1, 4, 7 et la pause validées par l'utilisateur le 2026-12-19.
+10. Décisions 1, 4, 7 et la pause validées par l'utilisateur le 2026-12-19.
 
 ## Interfaces
 
