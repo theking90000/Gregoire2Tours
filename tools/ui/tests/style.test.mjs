@@ -30,6 +30,7 @@ test("the menus' charter: colours, opacities, positive lengths, small tilts, the
     else if (path.endsWith("tilt")) expect(Math.abs(value)).toBeLessThan(15); // degrees, a little
     else if (typeof value === "string" && value.startsWith("#")) expect({ path, value }).toEqual({ path, value: value.match(/^#[0-9A-F]{6}$/)?.[0] });
     else if (path.endsWith("opacity")) expect(value >= 0 && value <= 1).toBe(true);
+    else if (path.endsWith("gravity")) expect({ path, downwards: value >= 0 }).toEqual({ path, downwards: true }); // C37: 0, none
     else if (typeof value === "number") expect({ path, positive: value > 0 }).toEqual({ path, positive: true });
     else expect(["string", "boolean"]).toContain(typeof value);
   }

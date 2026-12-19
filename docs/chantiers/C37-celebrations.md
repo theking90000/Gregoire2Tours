@@ -223,6 +223,36 @@ API publiques créées ou modifiées par ce chantier. Tenue à jour au fil des t
 - **Code** : lecture des fichiers de sons partagée par les deux pages, `loadSound(sound)` de
   `tools/gallery/sound-files.js` (sorti de `sons.js`).
 
+### Briques C++ (T3)
+
+- **Charte** : `CELEBRATION_STYLE` est passé tel quel dans `MENU_STYLE.celebration`
+  (`tools/ui/menu-style.mjs`) et sa copie `kMenuStyle.celebration` (`MenuStyle::Celebration`,
+  `menu_style.hpp` : `Swell`, `SparkBurst`, `Gold`, `Sparks`, `Tally`, `Sheen`, `CoinsFlight`,
+  `RecordStrike`, `Stars`, `Reward`, `Series`, `SeriesChip`, `FlightRecord`, `BadgeChange`…),
+  comparées membre à membre par `style-cpp.test.mjs` ; `menus.js` garde le nom
+  `CELEBRATION_STYLE` (= `M.celebration`). `style.test.mjs` admet une `gravity` nulle.
+- **Briques** (`g2t/view/celebration.hpp`, sans état, tout suit du temps depuis le moment) :
+  `swell_of(Swell, since)` (gonfler puis revenir, `swellOf`), `pop_of(Pop, since)` (arriver de
+  grand ou de petit, `popOf`), `arc_point(from, to, u, arc)` (vol en arc, `arcPoint`),
+  `mix_rgb(a, b, t)` (`mixHex`) ; `spark_burst(SparkBurst)` → `anim::BurstSettings` (anneau
+  plat face à l'écran, `gravity` en y) ; `SparkBudget` (`begin` à chaque image, `draw(batch,
+  échelle, gerbe, graine, centre, since, alpha)` : petites étoiles pointues dans le lot de
+  l'écran, au plus `sparks.most` par image, `drawn()`), mêmes nombres que `burst.mjs` (testé).
+- **Sons demandés par la vue** : `view::Cheer` (`Tally`, `Coin`, `Mission`, `Record`, `Series`,
+  `Reward`), `view::Cue{cheer, pitch}`, liste fixe `view::Cues` (32, le reste est perdu).
+- **Plan de la fin** : `view::over_plan(OverMoments{coins, record, stars, reward, series})` →
+  `OverPlan` (instants `tally`, `land`, `coins`, `record`, `stars[]`, `reward`, `series`, `end`,
+  les « tics » `ticks[]` ; `coin_lands(i)`, `reward_lands()`, `series_lands()` ; `cues(de, à,
+  Cues&)` : les sons dont l'instant passe dans `]de, à]`, « tic » de plus en plus aigu, +2
+  demi-tons par étoile). Mêmes instants que `overPlan` (testé sur le cas « tout à la fois »).
+- **Son** (`app::GameSound`) : les cinq sons trouvés par identifiant (`sfx.tally`, `sfx.mission`,
+  `sfx.record`, `sfx.series`, `sfx.reward`) ; `SoundScene::cues` (et le dernier argument de
+  `sound_scene`) : chaque `Cue` joue son son à sa hauteur ; sous `sfx.series` la musique baisse
+  à `GameSoundSettings::series_music` (0,35) pendant `series_dip` (1,1 s) sur le même écran.
+- **Tests** : `tests/view/celebration_tests.cpp` (gonflement, arrivée, arc, couleurs, étincelles
+  égales à `burst.mjs`, budget de 64 sans allocation, plan et sons de la fin),
+  `tests/app/game_sound_tests.cpp` (les sons des célébrations, la baisse de la musique).
+
 ## Tâches
 
 - [x] T1 — **Maquette animée dans la galerie** : animations du score (compte, rebond,
@@ -235,7 +265,7 @@ API publiques créées ou modifiées par ce chantier. Tenue à jour au fil des t
   audio passent, total des sons toujours < 1 Mo)*
 - ⏸ **Pause : validation par l'utilisateur** (il regarde la maquette et écoute les sons ;
   réglages demandés appliqués avant de continuer)
-- [ ] T3 — **Briques C++** : animations du score et étincelles d'interface 2D (mémoire fixe, budget, un lot),
+- [x] T3 — **Briques C++** : animations du score et étincelles d'interface 2D (mémoire fixe, budget, un lot),
   charte passée dans `MENU_STYLE.celebration` ↔ `kMenuStyle` (`style-cpp.test.mjs`),
   sons ajoutés au catalogue. *(critère : tests unitaires des animations et des étincelles, aucune allocation ;
   `just test`)*

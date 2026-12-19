@@ -1579,97 +1579,10 @@ export function drawMissionsOver(kit, missions, cx, top, w, plan, at, a, k = 1) 
 /* ------------------------------------------------------------------ the celebrations (C37) */
 
 /**
- * The celebrations' charter (C37 T1), local to the mock-up until the user
- * validates it (as MISSIONS_STYLE was in C31): T3 moves it as it is into
- * MENU_STYLE.celebration and its copy kMenuStyle.celebration (the same
- * tree in snake_case, curves as anim::Ease, colours 0xRRGGBB). Plain data.
- *
- * Units as MENU_STYLE: lengths in reference points (× the layout scale),
- * text sizes in em, times in seconds. Three shapes come back:
- * - a swell `{ amount, rise, duration }`: the scale grows by `amount` over
- *   the first `rise` of `duration` (quad-out), then comes back with
- *   back-out (a small rebound under 1) — « it inflates and comes back »;
- * - a pop `{ from, ease, duration }`: it lands from `from` times its size
- *   (the record's ribbon, the countdown's digits);
- * - a burst: anim::BurstSettings' members (`lifeJitter` is life_jitter),
- *   a flat ring on the screen, `gravity` along y (down), in points.
- * The score's gold is its own; the rest is the charter's (the title's
- * gradient, the star, « ×N »'s yellow).
+ * The celebrations' charter (C37 T1, validated; MENU_STYLE.celebration
+ * since T3, copied in the game's kMenuStyle.celebration).
  */
-export const CELEBRATION_STYLE = {
-  // A record: the end's score in a paler, brighter gradient than the
-  // titles' (which are already yellow), the HUD's white score in « ×N »'s
-  // yellow; `fade`: how long it takes to turn.
-  gold: { top: "#FFFBE6", bottom: "#FFB300", text: "#FFD43B", fade: 0.2 },
-  // Sparks: small pointed stars, white to the star's yellow, fading as they
-  // die; never more than `most` at once on the screen (decision 9).
-  sparks: {
-    top: "#FFFFFF",
-    bottom: "#FFE45C",
-    inner: 0.32, // a sharp star (UI_STYLE.score.star.inner is 0.5)
-    most: 64,
-    land: { count: 14, speed: 320, drag: 6, lifetime: 0.6, size: 13, jitter: 0.5, gravity: 140, lifeJitter: 0.3 }, // around the score as it lands
-    star: { count: 6, speed: 170, drag: 7, lifetime: 0.4, size: 9, jitter: 0.4, gravity: 0, lifeJitter: 0.2 }, // around a star lighting up
-    chip: { count: 10, speed: 220, drag: 7, lifetime: 0.5, size: 10, jitter: 0.5, gravity: 80, lifeJitter: 0.3 }, // the « ×N » landing, the title's badge
-  },
-  // The end of the game (decision 3): the score counts, the coins join the
-  // total, the record, the missions' stars, the challenge's reward, the
-  // series' « ×N »; one after the other, each starting `gap` s after the
-  // previous one has held the stage `hold` s (its animation may go on), all
-  // of it within `budget` s of the score's first count (the waits shrink if
-  // they must: everything at once is rare). A touch: all of it lands at once.
-  // `solo`: when one moment is played alone (the gallery's ?celebrate=), it
-  // starts then.
-  over: {
-    budget: 3.0,
-    solo: 0.5,
-    // The score counts from 0, fast then slower and slower; a « tic » each
-    // `ticks`-th of the way, rising by `rise` semitones in all.
-    tally: { delay: 0.3, duration: 0.9, ease: "quart-out", ticks: 16, rise: 12 },
-    land: { amount: 0.28, rise: 0.3, duration: 0.4 }, // the score at the end of its count (a swell)
-    // A sheen sweeps the digits as it lands (`width` digits wide, lighting
-    // them up to `strength` of white), then every `every` s once golden.
-    sheen: { duration: 0.5, width: 1.6, strength: 0.85, every: 2.4 },
-    // The game's coins fly from the card to the balance at the top right
-    // (MENU_STYLE.topBar's coin pill): `flying` coins, one each `stagger` s,
-    // each `flight` s along an arc `arc` high; the balance counts as they land.
-    coins: { gap: 0.08, hold: 0.2, flying: 6, stagger: 0.05, flight: 0.32, size: 24, arc: 60, ease: "quad-in", arrive: { amount: 0.25, rise: 0.3, duration: 0.2 } },
-    // The record: the score turns gold, the ribbon strikes (MENU_STYLE.over.record.badge.pop) and the card shakes.
-    record: { gap: 0.06, hold: 0.28, shake: { amplitude: 5, frequency: 22, duration: 0.3 } },
-    // The missions done in the game: their stars light one after the other, each landing from small.
-    stars: { gap: 0.08, step: 0.13, pop: { from: 0.2, ease: "back-out", duration: 0.3 }, rise: 2 },
-    // The challenge's « +250 » jumps, then flies to the balance.
-    reward: { gap: 0.06, hold: 0.25, swell: { amount: 0.45, rise: 0.35, duration: 0.25 }, fly: { delay: 0.18, duration: 0.36, ease: "quad-in", arc: 50 } },
-    // The series: the green ribbon strikes (as the record's), then its « ×N »
-    // flies to the chip by the score (or « +500 » to the balance at the cap),
-    // growing by `grow` half-way; the chip swells and shows the new number.
-    series: {
-      gap: 0.08,
-      fly: { delay: 0.15, duration: 0.42, ease: "cubic-in-out", arc: 70, size: 34, grow: 0.35 },
-      land: { amount: 0.5, rise: 0.3, duration: 0.35 },
-    },
-    // The chip « ★ ×4 » at the card's top right, when a series ends in the game.
-    chip: { size: 20, star: 18, height: 30, padding: 10 },
-  },
-  // In flight (decision 2): nothing in the middle of the screen, nothing stops.
-  flight: {
-    // The banner's star (or the challenge's coin) lands from small once the banner is down.
-    star: { delay: 0.18, pop: { from: 0.2, ease: "back-out", duration: 0.35 } },
-    // The daily challenge's goal reached: the same banner, its own heading and our coin.
-    challenge: { title: "Défi du jour réussi !", color: "#7BE35A" },
-    // The record passed (once a game): the score swells and turns gold for
-    // the rest of the game, « Record ! » shows under the coins' pill.
-    record: {
-      swell: { amount: 0.35, rise: 0.3, duration: 0.45 },
-      text: "Record !", size: 20, show: 1.2, fade: 0.25,
-      pop: { from: 1.8, ease: "back-out", duration: 0.2 },
-    },
-  },
-  // The title, back from a game that ended a series: the « ×N » on
-  // « Missions » jumps and shows the new number (the old one slides up and
-  // out, the new one up and in, over `flip`).
-  title: { delay: 0.55, swell: { amount: 0.6, rise: 0.3, duration: 0.5 }, flip: { duration: 0.25, ease: "cubic-out" } },
-};
+export const CELEBRATION_STYLE = M.celebration;
 const CB = CELEBRATION_STYLE;
 
 /** The extra scale of a swell `since` s after it began (0 outside it; a little under 0 as it rebounds). */

@@ -63,7 +63,8 @@ f32 level_gain(std::span<const f32> gains, u8 level) noexcept {
     return gains[std::min<usize>(level, gains.size() - 1)];
 }
 
-SoundScene sound_scene(const view::Flow& flow, const rules::Game& game, u32 presses) noexcept {
+SoundScene sound_scene(const view::Flow& flow, const rules::Game& game, u32 presses,
+                       std::span<const view::Cue> cues) noexcept {
     const rules::GameState& state        = game.state();
     const Seconds           takeoff_time = game.settings().takeoff_time;
     const sim::Flight&      flight       = game.simulation().current().flight;
@@ -80,6 +81,7 @@ SoundScene sound_scene(const view::Flow& flow, const rules::Game& game, u32 pres
         .soar        = flight.soar,
         .soar_share  = flight.soar_share(game.simulation().settings()),
         .presses     = presses,
+        .cues        = cues,
     };
 }
 
@@ -104,6 +106,8 @@ void GameSound::attach(const audio::SoundCatalog& catalog) noexcept {
         asset_id("sfx.jets-leave"),   asset_id("sfx.button"),      asset_id("sfx.count"),
         asset_id("sfx.go"),           asset_id("loop.engine"),     asset_id("loop.afterburner"),
         asset_id("music.menu"),       asset_id("music.race"),      asset_id("music.jet-chase"),
+        asset_id("sfx.tally"),        asset_id("sfx.mission"),     asset_id("sfx.record"),
+        asset_id("sfx.series"),       asset_id("sfx.reward"),
     };
     usize missing = 0;
     for (usize i = 0; i < kCueCount; ++i) {
@@ -166,7 +170,11 @@ void GameSound::play(Cue cue, f32 pitch, f32 pan) noexcept {
     case Cue::Crash:
     case Cue::Button:
     case Cue::Count:
-    case Cue::Go: priority = kMenuPriority; break;
+    case Cue::Go:
+    case Cue::Mission:
+    case Cue::Record:
+    case Cue::Series:
+    case Cue::Reward: priority = kMenuPriority; break;
     case Cue::Bump:
     case Cue::PowerUp:
     case Cue::PowerUpEnd:
@@ -232,6 +240,7 @@ void GameSound::update(const SoundScene& scene) noexcept {
         play(Cue::Button, 1.0f);
     }
     update_countdown(scene);
+    cheer(scene);
     update_engine(scene);
     update_afterburner(scene);
     update_music(scene);
@@ -256,6 +265,28 @@ void GameSound::update_countdown(const SoundScene& scene) noexcept {
     // went over several).
     play(now + 1 == kCountSteps ? Cue::Go : Cue::Count, 1.0f);
     counted_ = now + 1;
+}
+
+void GameSound::cheer(const SoundScene& scene) noexcept {
+    for (const view::Cue& cue : scene.cues) {
+        switch (cue.cheer) {
+        case view::Cheer::Tally: play(Cue::Tally, cue.pitch); break;
+        case view::Cheer::Coin: play(Cue::Coin, cue.pitch); break;
+        case view::Cheer::Mission: play(Cue::Mission, cue.pitch); break;
+        case view::Cheer::Record: play(Cue::Record, cue.pitch); break;
+        case view::Cheer::Series:
+            play(Cue::Series, cue.pitch);
+            dip_screen_ = scene.screen;
+            dip_from_   = scene.screen_time;
+            break;
+        case view::Cheer::Reward: play(Cue::Reward, cue.pitch); break;
+        }
+    }
+    // The dip ends with its time, or as the screen changes.
+    if (dip_from_ >= 0.0f && (scene.screen != dip_screen_ || scene.screen_time < dip_from_ ||
+                              scene.screen_time >= dip_from_ + settings_.series_dip)) {
+        dip_from_ = -1.0f;
+    }
 }
 
 void GameSound::update_engine(const SoundScene& scene) noexcept {
@@ -376,6 +407,9 @@ void GameSound::update_music(const SoundScene& scene) noexcept {
         duck = settings_.pause_music;
     } else if (scene.phase == rules::Phase::Crashing) {
         duck = settings_.crash_music;
+    }
+    if (dip_from_ >= 0.0f) {
+        duck = std::min(duck, settings_.series_music); // under the series' fanfare (C37)
     }
     const f32 target = music_volume_ * level_gain(settings_.level_gains, music_level_) * duck;
     // Down quickly, back up slowly (from where the bus was going: the game

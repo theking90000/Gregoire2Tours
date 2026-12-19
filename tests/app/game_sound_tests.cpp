@@ -982,3 +982,52 @@ TEST_CASE("game flow: the settings open from the title; a slider set stays as le
     CHECK(flow.flow().screen() == GameScreen::Title);
     CHECK(interface.settings() == view::SettingsValues{.music = 0, .effects = 0});
 }
+
+TEST_CASE("game sound: the celebrations' cues play their sounds; the music dips under a series' "
+          "fanfare (C37)") {
+    Rig rig;
+    rig.sound.update(title());
+    mix(rig.mixer, 60'000);
+    const f32 level = rig.mixer.bus_gain(audio::Bus::Music);
+    REQUIRE(level > 0.0f);
+
+    // Each cheer, one sound each.
+    const std::array<view::Cue, 6> cues{
+        view::Cue{.cheer = view::Cheer::Tally, .pitch = 1.5f},
+        view::Cue{.cheer = view::Cheer::Coin},
+        view::Cue{.cheer = view::Cheer::Mission},
+        view::Cue{.cheer = view::Cheer::Record},
+        view::Cue{.cheer = view::Cheer::Reward},
+        view::Cue{.cheer = view::Cheer::Series},
+    };
+    SoundScene over{
+        .screen   = GameScreen::Over,
+        .previous = GameScreen::Flying,
+        .phase    = rules::Phase::Over,
+    };
+    over.screen_time   = 2.4f;
+    over.cues          = cues;
+    const usize before = rig.mixer.playing_count();
+    rig.sound.update(over);
+    CHECK(rig.mixer.playing_count() == before + cues.size());
+
+    // The fanfare: the music dips, then comes back up.
+    over.cues = {};
+    over.screen_time += 0.5f;
+    rig.sound.update(over);
+    mix(rig.mixer, 20'000);
+    CHECK(rig.mixer.bus_gain(audio::Bus::Music) ==
+          doctest::Approx(level * app::GameSoundSettings{}.series_music));
+    over.screen_time += 1.0f;
+    rig.sound.update(over);
+    mix(rig.mixer, 60'000);
+    CHECK(rig.mixer.bus_gain(audio::Bus::Music) == doctest::Approx(level));
+
+    // At effects level 0, none plays.
+    rig.sound.set_effects_level(0);
+    mix(rig.mixer, 3 * audio::kSampleRate);
+    const usize after = rig.mixer.playing_count();
+    over.cues         = cues;
+    rig.sound.update(over);
+    CHECK(rig.mixer.playing_count() == after);
+}

@@ -7,6 +7,7 @@
 #include <g2t/core/types.hpp>
 #include <g2t/rules/game.hpp>
 #include <g2t/sim/flight.hpp>
+#include <g2t/view/celebration.hpp>
 #include <g2t/view/flow.hpp>
 
 #include "music_law.hpp"
@@ -67,6 +68,10 @@ struct GameSoundSettings {
     f32     crash_music = 0.35f;
     Seconds music_down  = 0.3; // fades of the music's bus, down and back up
     Seconds music_up    = 1.0;
+    // Under a series' fanfare (C37 decision 5, sfx.series: 1.07 s) the
+    // music dips to this (× the bus) for this long, then comes back up.
+    f32 series_music = 0.35f;
+    f32 series_dip   = 1.1f;
     // The settings' volumes (C32) at start, as the save kept them (C14):
     // levels 0 (off: nothing of it is heard, not even at the first frame,
     // as C17's switch off) to 5 (the game's own volume).
@@ -96,10 +101,14 @@ struct SoundScene {
     sim::Soar soar       = sim::Soar::None;
     f32       soar_share = 0.0f;
     u32       presses    = 0; // menu actions this frame (GameFlow::take_presses)
+    // The celebrations' sounds the screens asked for (C37,
+    // app::Interface::take_cues): the view says what, this says which sound.
+    // NOLINTNEXTLINE(readability-redundant-member-init): lets designated initializers leave it out
+    std::span<const view::Cue> cues{};
 };
 
-[[nodiscard]] SoundScene sound_scene(const view::Flow& flow, const rules::Game& game,
-                                     u32 presses) noexcept;
+[[nodiscard]] SoundScene sound_scene(const view::Flow& flow, const rules::Game& game, u32 presses,
+                                     std::span<const view::Cue> cues = {}) noexcept;
 
 // From the game to the mixer (C17 T4, T5): the one place that knows which
 // sound goes with what. The rules and the screens never know about sound;
@@ -120,6 +129,9 @@ struct SoundScene {
 // - The engine (off by default): a quiet loop whose pitch follows the
 //   speed, heard in flight only (`GameSoundSettings::engine`).
 // - Menus: a click for each action, the countdown's 3, 2, 1 and « Go ! ».
+// - Celebrations (C37): the screens' cues (view::Cheer) — the score's
+//   rising « tic », a coin, a mission, the record, the series' fanfare
+//   (the music dips under it), the challenge's coins.
 // - Music: the menus' track starts the clock as soon as it is decoded, the
 //   race's and the chase's join on that clock when they are; from then on
 //   only x and j move (ramps in the audio domain, from the value of the
@@ -187,8 +199,13 @@ private:
         MusicMenu,
         MusicRace,
         MusicChase,
+        Tally, // C37
+        Mission,
+        Record,
+        Series,
+        Reward,
     };
-    static constexpr usize kCueCount = static_cast<usize>(Cue::MusicChase) + 1;
+    static constexpr usize kCueCount = static_cast<usize>(Cue::Reward) + 1;
 
     struct Sound {
         audio::SoundId id;
@@ -207,6 +224,7 @@ private:
     void               update_engine(const SoundScene& scene) noexcept;
     void               update_afterburner(const SoundScene& scene) noexcept;
     void               update_countdown(const SoundScene& scene) noexcept;
+    void               cheer(const SoundScene& scene) noexcept;
 
     audio::LiveMixer*              mixer_; // never null
     GameSoundSettings              settings_;
@@ -227,6 +245,10 @@ private:
     audio::VoiceId                 engine_voice_;
     audio::VoiceId                 soar_voice_;  // the afterburner's loop, while it plays
     u32                            counted_ = 0; // countdown steps heard
+    // The series' fanfare (C37): on which screen, from when (its time);
+    // the music dips until series_dip later.
+    view::GameScreen dip_screen_ = view::GameScreen::Title;
+    f32              dip_from_   = -1.0f; // < 0: no dip
 };
 
 } // namespace g2t::app

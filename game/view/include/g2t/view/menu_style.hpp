@@ -13,7 +13,8 @@ namespace g2t::view {
 // C13 add to the HUD's charter (kUiStyle) — the top bar, the logo, the big
 // square buttons, the titles, panels, the countdown, the end of the game,
 // the credits, the settings, the transitions; the record on the end of
-// the game's card (C14); the shop (C15); the missions (C31). Its source is MENU_STYLE in
+// the game's card (C14); the shop (C15); the missions (C31); the
+// celebrations (C37). Its source is MENU_STYLE in
 // tools/ui/menu-style.mjs, where the gallery's mock-ups draw it: this is a
 // copy, member for member in snake_case, like kUiStyle (ui_style.hpp):
 // colours 0xRRGGBB (sRGB), lengths in points at the layout scale 1, text
@@ -476,6 +477,159 @@ struct MenuStyle {
         MissionPause     pause{};
         MissionOver      over{};
     };
+    // The celebrations (C37): the end of the game's moments one after the
+    // other, in flight, back on the title.
+    // A swell: the scale grows by `amount` over the first `rise` of
+    // `duration` (quad-out), then comes back (back-out, a small rebound).
+    struct Swell {
+        f32 amount   = 0.0f;
+        f32 rise     = 0.0f; // share of the duration
+        f32 duration = 0.0f; // s
+    };
+    // A burst of sparks: anim::BurstSettings' members, a flat ring on the
+    // screen, `gravity` along y (down), in points (view::spark_burst).
+    struct SparkBurst {
+        u32 count       = 0;
+        f32 speed       = 0.0f;
+        f32 drag        = 0.0f;
+        f32 lifetime    = 0.0f;
+        f32 size        = 0.0f;
+        f32 jitter      = 0.0f;
+        f32 gravity     = 0.0f;
+        f32 life_jitter = 0.0f;
+    };
+    struct Gold {
+        u32 top    = 0; // the end's score
+        u32 bottom = 0;
+        u32 text   = 0; // the HUD's score
+        f32 fade   = 0.0f;
+    };
+    struct Sparks {
+        u32        top    = 0;
+        u32        bottom = 0;
+        f32        inner  = 0.5f;
+        u32        most   = 0; // a screen's at most, a frame
+        SparkBurst land{};
+        SparkBurst star{};
+        SparkBurst chip{};
+    };
+    struct Tally {
+        f32        delay    = 0.0f; // after the screen arrives
+        f32        duration = 0.0f;
+        anim::Ease ease     = anim::Ease::Linear;
+        u32        ticks    = 0;
+        f32        rise     = 0.0f; // semitones in all
+    };
+    struct Sheen {
+        f32 duration = 0.0f;
+        f32 width    = 0.0f; // digits
+        f32 strength = 0.0f;
+        f32 every    = 0.0f; // s, once golden
+    };
+    struct CoinsFlight {
+        f32        gap     = 0.0f;
+        f32        hold    = 0.0f;
+        u32        flying  = 0;
+        f32        stagger = 0.0f;
+        f32        flight  = 0.0f;
+        f32        size    = 0.0f;
+        f32        arc     = 0.0f;
+        anim::Ease ease    = anim::Ease::Linear;
+        Swell      arrive{}; // the balance as one lands
+    };
+    struct Shake {
+        f32 amplitude = 0.0f;
+        f32 frequency = 0.0f; // Hz
+        f32 duration  = 0.0f;
+    };
+    struct RecordStrike {
+        f32   gap  = 0.0f;
+        f32   hold = 0.0f;
+        Shake shake{};
+    };
+    struct Stars {
+        f32 gap  = 0.0f;
+        f32 step = 0.0f; // between two stars
+        Pop pop{};
+        f32 rise = 0.0f; // semitones a star
+    };
+    struct Fly {
+        f32        delay    = 0.0f;
+        f32        duration = 0.0f;
+        anim::Ease ease     = anim::Ease::Linear;
+        f32        arc      = 0.0f;
+    };
+    struct Reward {
+        f32   gap  = 0.0f;
+        f32   hold = 0.0f;
+        Swell swell{};
+        Fly   fly{};
+    };
+    struct SeriesFly {
+        f32        delay    = 0.0f;
+        f32        duration = 0.0f;
+        anim::Ease ease     = anim::Ease::Linear;
+        f32        arc      = 0.0f;
+        f32        size     = 0.0f;
+        f32        grow     = 0.0f; // half-way
+    };
+    struct Series {
+        f32       gap = 0.0f;
+        SeriesFly fly{};
+        Swell     land{}; // the chip
+    };
+    struct SeriesChip {
+        f32 size    = 0.0f;
+        f32 star    = 0.0f;
+        f32 height  = 0.0f;
+        f32 padding = 0.0f;
+    };
+    struct CelebrationOver {
+        f32          budget = 0.0f; // s, from the score's first count
+        f32          solo   = 0.0f; // the gallery's
+        Tally        tally{};
+        Swell        land{};
+        Sheen        sheen{};
+        CoinsFlight  coins{};
+        RecordStrike record{};
+        Stars        stars{};
+        Reward       reward{};
+        Series       series{};
+        SeriesChip   chip{};
+    };
+    struct FlightStar {
+        f32 delay = 0.0f;
+        Pop pop{};
+    };
+    struct FlightChallenge {
+        std::string_view title;
+        u32              color = 0;
+    };
+    struct FlightRecord {
+        Swell            swell{};
+        std::string_view text;
+        f32              size = 0.0f;
+        f32              show = 0.0f;
+        f32              fade = 0.0f;
+        Pop              pop{};
+    };
+    struct CelebrationFlight {
+        FlightStar      star{};
+        FlightChallenge challenge{};
+        FlightRecord    record{};
+    };
+    struct BadgeChange {
+        f32    delay = 0.0f; // after the title arrives
+        Swell  swell{};
+        Timing flip{};
+    };
+    struct Celebration {
+        Gold              gold{};
+        Sparks            sparks{};
+        CelebrationOver   over{};
+        CelebrationFlight flight{};
+        BadgeChange       title{};
+    };
     struct Transition {
         Timing enter{};
         Timing leave{};
@@ -483,23 +637,24 @@ struct MenuStyle {
         Timing hud{};
     };
 
-    Title      title{};
-    Logo       logo{};
-    TopBar     top_bar{};
-    Button     button{};
-    TapToPlay  tap_to_play{};
-    Panel      panel{};
-    Label      label{};
-    Body       body{};
-    Heading    heading{};
-    Countdown  countdown{};
-    Over       over{};
-    Credits    credits{};
-    News       news{};
-    Settings   settings{};
-    Shop       shop{};
-    Missions   missions{};
-    Transition transition{};
+    Title       title{};
+    Logo        logo{};
+    TopBar      top_bar{};
+    Button      button{};
+    TapToPlay   tap_to_play{};
+    Panel       panel{};
+    Label       label{};
+    Body        body{};
+    Heading     heading{};
+    Countdown   countdown{};
+    Over        over{};
+    Credits     credits{};
+    News        news{};
+    Settings    settings{};
+    Shop        shop{};
+    Missions    missions{};
+    Celebration celebration{};
+    Transition  transition{};
 };
 
 // clang-format off
@@ -686,6 +841,48 @@ inline constexpr MenuStyle kMenuStyle{
             .coins = " pièces !",
             .ribbon = {.height = 34.0f, .padding = 22.0f, .size = 21.0f, .top = 0x7BE35A, .bottom = 0x2E9E2A, .delay = 0.35f},
         },
+    },
+    .celebration = {
+        .gold = {.top = 0xFFFBE6, .bottom = 0xFFB300, .text = 0xFFD43B, .fade = 0.2f},
+        .sparks = {
+            .top = 0xFFFFFF,
+            .bottom = 0xFFE45C,
+            .inner = 0.32f,
+            .most = 64,
+            .land = {.count = 14, .speed = 320.0f, .drag = 6.0f, .lifetime = 0.6f, .size = 13.0f, .jitter = 0.5f, .gravity = 140.0f, .life_jitter = 0.3f},
+            .star = {.count = 6, .speed = 170.0f, .drag = 7.0f, .lifetime = 0.4f, .size = 9.0f, .jitter = 0.4f, .gravity = 0.0f, .life_jitter = 0.2f},
+            .chip = {.count = 10, .speed = 220.0f, .drag = 7.0f, .lifetime = 0.5f, .size = 10.0f, .jitter = 0.5f, .gravity = 80.0f, .life_jitter = 0.3f},
+        },
+        .over = {
+            .budget = 3.0f,
+            .solo = 0.5f,
+            .tally = {.delay = 0.3f, .duration = 0.9f, .ease = anim::Ease::QuartOut, .ticks = 16, .rise = 12.0f},
+            .land = {.amount = 0.28f, .rise = 0.3f, .duration = 0.4f},
+            .sheen = {.duration = 0.5f, .width = 1.6f, .strength = 0.85f, .every = 2.4f},
+            .coins = {.gap = 0.08f, .hold = 0.2f, .flying = 6, .stagger = 0.05f, .flight = 0.32f, .size = 24.0f, .arc = 60.0f, .ease = anim::Ease::QuadIn, .arrive = {.amount = 0.25f, .rise = 0.3f, .duration = 0.2f}},
+            .record = {.gap = 0.06f, .hold = 0.28f, .shake = {.amplitude = 5.0f, .frequency = 22.0f, .duration = 0.3f}},
+            .stars = {.gap = 0.08f, .step = 0.13f, .pop = {.from = 0.2f, .ease = anim::Ease::BackOut, .duration = 0.3f}, .rise = 2.0f},
+            .reward = {.gap = 0.06f, .hold = 0.25f, .swell = {.amount = 0.45f, .rise = 0.35f, .duration = 0.25f}, .fly = {.delay = 0.18f, .duration = 0.36f, .ease = anim::Ease::QuadIn, .arc = 50.0f}},
+            .series = {
+                .gap = 0.08f,
+                .fly = {.delay = 0.15f, .duration = 0.42f, .ease = anim::Ease::CubicInOut, .arc = 70.0f, .size = 34.0f, .grow = 0.35f},
+                .land = {.amount = 0.5f, .rise = 0.3f, .duration = 0.35f},
+            },
+            .chip = {.size = 20.0f, .star = 18.0f, .height = 30.0f, .padding = 10.0f},
+        },
+        .flight = {
+            .star = {.delay = 0.18f, .pop = {.from = 0.2f, .ease = anim::Ease::BackOut, .duration = 0.35f}},
+            .challenge = {.title = "Défi du jour réussi !", .color = 0x7BE35A},
+            .record = {
+                .swell = {.amount = 0.35f, .rise = 0.3f, .duration = 0.45f},
+                .text = "Record !",
+                .size = 20.0f,
+                .show = 1.2f,
+                .fade = 0.25f,
+                .pop = {.from = 1.8f, .ease = anim::Ease::BackOut, .duration = 0.2f},
+            },
+        },
+        .title = {.delay = 0.55f, .swell = {.amount = 0.6f, .rise = 0.3f, .duration = 0.5f}, .flip = {.duration = 0.25f, .ease = anim::Ease::CubicOut}},
     },
     .transition = {
         .enter = {.duration = 0.3f, .ease = anim::Ease::BackOut},
