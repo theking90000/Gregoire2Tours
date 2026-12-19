@@ -1,0 +1,103 @@
+# Publishes the web game on GitHub Pages (C34, docs/PUBLIER.md):
+# https://theking90000.github.io/Gregoire2Tours/
+#
+# - On every version tag pushed (v0.25.0…): builds that tag and publishes it.
+# - By hand (Actions → Publier → Run workflow, or
+#   `gh workflow run publish.yml -f ref=v0.24.0`): publishes the tag or branch
+#   given in `ref` (empty: the one picked in « Use workflow from »). Going back
+#   to an older version is publishing its tag again.
+#
+# Linux, tools pinned: Emscripten from the published ref's .emsdk-version, bun,
+# just; sokol-shdc is pinned in cmake/Shaders.cmake. No tests here: they stay
+# local (AGENT.md §10, the user's choice).
+name: Publier
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Version à publier : une étiquette (v0.24.0) ou main ; vide = celle choisie au-dessus"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One publication at a time; a newer one waits for the current one to finish.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  BUN_VERSION: "1.4.5"
+  JUST_VERSION: "1.59.0"
+  WEB_BASE: /Gregoire2Tours/
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out the version to publish (its whole history and tags, for its version number)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+          fetch-depth: 0
+
+      - name: Show what is published
+        run: git describe --tags --always --match "v[0-9]*"
+
+      - name: Install Ninja
+        run: sudo apt-get update -q && sudo apt-get install -yq ninja-build
+
+      - name: Install just
+        uses: taiki-e/install-action@v2
+        with:
+          tool: just@${{ env.JUST_VERSION }}
+
+      - name: Install bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+
+      - name: Read the Emscripten version
+        id: emsdk
+        run: echo "version=$(tr -d '[:space:]' < .emsdk-version)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Emscripten
+        id: emsdk-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/emsdk
+          key: emsdk-${{ runner.os }}-${{ steps.emsdk.outputs.version }}
+
+      - name: Install Emscripten
+        if: steps.emsdk-cache.outputs.cache-hit != 'true'
+        run: |
+          git clone --depth 1 https://github.com/emscripten-core/emsdk.git ~/emsdk
+          ~/emsdk/emsdk install ${{ steps.emsdk.outputs.version }}
+
+      - name: Build the web game
+        run: |
+          ~/emsdk/emsdk activate ${{ steps.emsdk.outputs.version }}
+          source ~/emsdk/emsdk_env.sh
+          just build "$WEB_BASE"
+
+      - name: Hand the site to Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish (the whole site switches at once)
+        id: deployment
+        uses: actions/deploy-pages@v4
