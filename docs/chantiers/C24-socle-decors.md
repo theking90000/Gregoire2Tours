@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Brouillon | J5 | C07, C08, C13, C16, C17 |
+| Planifié | J5 | C07, C08, C13, C16, C17 |
 
 > Fiche écrite d'avance (2026-12-19, à la demande de l'utilisateur, avec celles des
 > quatre décors C38 à C41). Avant de la lancer, relire les tâches : elles s'appuient
@@ -48,7 +48,8 @@ lumière) : rien de nouveau à regarder pour le joueur avant le premier vrai dé
 
 ## Décisions de conception
 
-**Choix à valider par l'utilisateur** (recommandations du chef de projet) :
+Les décisions 1 à 6 sont **validées par l'utilisateur** (2026-12-19), avec les
+recommandations.
 
 1. **Comment on change de décor : en vol, toutes les ≈ 90 s.** Une partie commence
    dans un décor tiré au hasard (lié à la seed, comme l'ambiance), puis passe au
@@ -125,3 +126,4 @@ Décisions techniques (le sous-agent peut les ajuster en le notant) :
 
 - 2026-12-19 — Fiche écrite par le chef de projet (Brouillon), avec celles de C38 à
   C41.
+- 2026-12-19 — L'utilisateur valide les décisions 1 à 6 : statut Planifié.
