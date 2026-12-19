@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Brouillon | J5 | C15, C22 |
+| Planifié | J5 | C15, C22 |
 
 ## Objectif
 
@@ -40,6 +40,9 @@ de collision et la même conduite, seul le look change.
    - **aile volante futuriste**, sans queue, lumineuse ;
    - hydravion à flotteurs ; petit jet d'affaires ; planeur ; mini-dirigeable.
    *Trois silhouettes très différentes rendent le choix intéressant.*
+   **Retenus le 2026-12-19, sans planche** (l'utilisateur fait T1 à T4 d'une traite
+   et demandera des retouches) : **biplan, hélicoptère, aile volante**. T1 esquisse
+   quand même les autres candidats sur la planche, pour garder la porte ouverte.
 2. **Même boîte de collision et même conduite pour tous** : seul le modèle change.
    *Un appareil payé ne doit jamais rendre le jeu plus facile ; les records restent
    comparables.* Chaque modèle doit tenir dans la boîte de l'avion actuel (un test
@@ -60,6 +63,7 @@ de collision et la même conduite, seul le look change.
 7. **Prix** : un appareil s'achète une fois (avec sa livrée de base), puis ses livrées
    comme aujourd'hui (paliers 400 / 1 200 / 3 500). Prix des appareils proposés en T1
    à partir de la même mesure que C15 ; ordre de grandeur : 2 000 à 6 000 pièces.
+   Les prix proposés s'appliquent sans attendre, **à confirmer par l'utilisateur**.
 8. **Sauvegarde** : appareils possédés, appareil porté, livrée portée par appareil.
    Une sauvegarde existante est reprise telle quelle (l'avion de ligne et ses livrées
    restent possédés et portés).
@@ -75,8 +79,6 @@ Tenue à jour au fil des tâches.
   actuel, jet de chasse), avec leur boîte de collision visible ; prix proposés.
   *(critère : la planche s'ouvre avec `just gallery` ; chaque esquisse tient dans la
   boîte, test à l'appui)*
-- ⏸ Pause : validation par l'utilisateur (choix des 3 appareils, des prix, et de ce
-  qui tourne ou laisse des traînées)
 - [ ] T2 — Modèles finals des 3 appareils, 3 livrées chacun, dans le catalogue ;
   parties qui tournent en modèles séparés ; points d'attache. *(critère : tests de
   l'atelier ; planche à jour ; budget de triangles tenu)*
@@ -88,7 +90,7 @@ Tenue à jour au fil des tâches.
   de l'appareil choisi, sauvegarde (reprise d'une ancienne sauvegarde testée).
   *(critère : tests de la progression ; captures du hangar)*
 - ⏸ Pause : validation par l'utilisateur (il achète et vole avec chaque appareil,
-  `just dev` ou `just web`)
+  `just dev` ou `just web`) ; retouches éventuelles en T5
 - [ ] T5 — Retouches demandées à la pause, relecture, mode d'emploi pour ajouter un
   appareil plus tard (`docs/GUIDE-MODELES.md`). *(critère : `just check render`)*
 
@@ -117,3 +119,8 @@ Tenue à jour au fil des tâches.
 ## Journal
 
 - 2026-12-19 — Fiche écrite (brouillon) par le chef de projet.
+- 2026-12-19 — Fiche validée (statut Planifié). L'utilisateur valide les décisions
+  2 à 4 et demande **T1 à T4 sans pause** (« au pire je demanderai des retouches ») :
+  appareils recommandés retenus d'office (biplan, hélicoptère, aile volante), prix
+  proposés appliqués et à confirmer, une seule pause avant T5. Deux sous-agents :
+  modèles (T1-T2), puis jeu et hangar (T3-T4).
