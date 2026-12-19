@@ -1,0 +1,337 @@
+{
+  "version": 1,
+  "crafts": [
+    {
+      "id": "airliner",
+      "name": "Avion de ligne",
+      "price": 0,
+      "centre": [0, 7.747, 0],
+      "trails": [
+        [22.5, 6.147, -6],
+        [-22.5, 6.147, -6]
+      ],
+      "explosion": [0, 7.747, 0],
+      "parts": [],
+      "liveries": [
+        {
+          "id": "aerolis",
+          "name": "Aerolis",
+          "tier": "free",
+          "tier_name": "Offerte",
+          "price": 0,
+          "model": "plane.airliner",
+          "colors": {
+            "main": "#0E7C86",
+            "accent": "#C22314",
+            "body": "#C8CCD2"
+          },
+          "parts": []
+        },
+        {
+          "id": "pivoine",
+          "name": "Pivoine",
+          "tier": "common",
+          "tier_name": "Commune",
+          "price": 400,
+          "model": "plane.airliner.pivoine",
+          "colors": {
+            "main": "#C2185B",
+            "accent": "#3A0CA3",
+            "body": "#C8CCD2"
+          },
+          "parts": []
+        },
+        {
+          "id": "altivo",
+          "name": "Altivo",
+          "tier": "common",
+          "tier_name": "Commune",
+          "price": 400,
+          "model": "plane.airliner.altivo",
+          "colors": {
+            "main": "#E8590C",
+            "accent": "#1D3557",
+            "body": "#C8CCD2"
+          },
+          "parts": []
+        },
+        {
+          "id": "sapinia",
+          "name": "Sapinia",
+          "tier": "common",
+          "tier_name": "Commune",
+          "price": 400,
+          "model": "plane.airliner.sapinia",
+          "colors": {
+            "main": "#2D6A4F",
+            "accent": "#B5562B",
+            "body": "#C8CCD2"
+          },
+          "parts": []
+        },
+        {
+          "id": "lavandine",
+          "name": "Lavandine",
+          "tier": "fine",
+          "tier_name": "Belle",
+          "price": 1200,
+          "model": "plane.airliner.lavandine",
+          "colors": {
+            "main": "#5B3FA8",
+            "accent": "#2E1A47",
+            "body": "#E4DDF2"
+          },
+          "parts": []
+        },
+        {
+          "id": "cerisaie",
+          "name": "Cerisaie",
+          "tier": "fine",
+          "tier_name": "Belle",
+          "price": 1200,
+          "model": "plane.airliner.cerisaie",
+          "colors": {
+            "main": "#C1121F",
+            "accent": "#1F2A44",
+            "body": "#F6ECEE"
+          },
+          "parts": []
+        },
+        {
+          "id": "obsidia",
+          "name": "Obsidia",
+          "tier": "rare",
+          "tier_name": "Rare",
+          "price": 3500,
+          "model": "plane.airliner.obsidia",
+          "colors": {
+            "main": "#D9A62E",
+            "accent": "#F4F1E8",
+            "body": "#2A2B30"
+          },
+          "parts": []
+        },
+        {
+          "id": "dorane",
+          "name": "Dorane",
+          "tier": "rare",
+          "tier_name": "Rare",
+          "price": 3500,
+          "model": "plane.airliner.dorane",
+          "colors": {
+            "main": "#6D1A36",
+            "accent": "#1E2A44",
+            "body": "#C9A23F"
+          },
+          "parts": []
+        }
+      ]
+    },
+    {
+      "id": "biplane",
+      "name": "Biplan",
+      "price": 2000,
+      "centre": [0, 7.747, 0],
+      "trails": [
+        [21.6, 12.907, 9.575],
+        [-21.6, 12.907, 9.575]
+      ],
+      "explosion": [0, 6.107, 5.375],
+      "parts": [
+        {
+          "name": "propeller",
+          "at": [0, 6.107, 22.025],
+          "pivot": [0, 1.201, -0.595],
+          "axis": [0, 0, 1],
+          "speed": 16
+        }
+      ],
+      "liveries": [
+        {
+          "id": "coquelicot",
+          "name": "Coquelicot",
+          "tier": "free",
+          "tier_name": "Offerte",
+          "price": 0,
+          "model": "plane.biplane.coquelicot",
+          "colors": {
+            "main": "#F3E9D2",
+            "accent": "#1B2A41",
+            "body": "#D7263D"
+          },
+          "parts": [
+            "plane.biplane.coquelicot.propeller"
+          ]
+        },
+        {
+          "id": "mimosa",
+          "name": "Mimosa",
+          "tier": "common",
+          "tier_name": "Commune",
+          "price": 400,
+          "model": "plane.biplane.mimosa",
+          "colors": {
+            "main": "#4C8DD6",
+            "accent": "#1F2A44",
+            "body": "#F2B705"
+          },
+          "parts": [
+            "plane.biplane.mimosa.propeller"
+          ]
+        },
+        {
+          "id": "vermeil",
+          "name": "Vermeil",
+          "tier": "rare",
+          "tier_name": "Rare",
+          "price": 3500,
+          "model": "plane.biplane.vermeil",
+          "colors": {
+            "main": "#2A2B30",
+            "accent": "#F4F1E8",
+            "body": "#C9A23F"
+          },
+          "parts": [
+            "plane.biplane.vermeil.propeller"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "helicopter",
+      "name": "Hélicoptère",
+      "price": 3000,
+      "centre": [0, 7.747, 0],
+      "trails": [
+        [9.3, 4.253, 5.175],
+        [-9.3, 4.253, 5.175]
+      ],
+      "explosion": [0, 5.753, 8.575],
+      "parts": [
+        {
+          "name": "rotor",
+          "at": [0, 12.553, 6.075],
+          "pivot": [-4.029, 0.4, 0],
+          "axis": [0, 1, 0],
+          "speed": 9
+        },
+        {
+          "name": "fan",
+          "at": [0, 6.953, -19.825],
+          "pivot": [0, 2.3, 0],
+          "axis": [1, 0, 0],
+          "speed": -30
+        }
+      ],
+      "liveries": [
+        {
+          "id": "azur",
+          "name": "Azur",
+          "tier": "free",
+          "tier_name": "Offerte",
+          "price": 0,
+          "model": "plane.helicopter.azur",
+          "colors": {
+            "main": "#F4F6F8",
+            "accent": "#FFC21A",
+            "body": "#2B7BD6"
+          },
+          "parts": [
+            "plane.helicopter.azur.rotor",
+            "plane.helicopter.azur.fan"
+          ]
+        },
+        {
+          "id": "menthe",
+          "name": "Menthe",
+          "tier": "common",
+          "tier_name": "Commune",
+          "price": 400,
+          "model": "plane.helicopter.menthe",
+          "colors": {
+            "main": "#F4F6F8",
+            "accent": "#1D3557",
+            "body": "#2BB39A"
+          },
+          "parts": [
+            "plane.helicopter.menthe.rotor",
+            "plane.helicopter.menthe.fan"
+          ]
+        },
+        {
+          "id": "nocturne",
+          "name": "Nocturne",
+          "tier": "rare",
+          "tier_name": "Rare",
+          "price": 3500,
+          "model": "plane.helicopter.nocturne",
+          "colors": {
+            "main": "#7B4AE2",
+            "accent": "#FFD23F",
+            "body": "#23262E"
+          },
+          "parts": [
+            "plane.helicopter.nocturne.rotor",
+            "plane.helicopter.nocturne.fan"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "flying-wing",
+      "name": "Aile volante",
+      "price": 4500,
+      "centre": [0, 7.747, 0],
+      "trails": [
+        [21.8, 4.541, -13.45],
+        [-21.8, 4.541, -13.45]
+      ],
+      "explosion": [0, 4.941, -2.45],
+      "parts": [],
+      "liveries": [
+        {
+          "id": "aurore",
+          "name": "Aurore",
+          "tier": "free",
+          "tier_name": "Offerte",
+          "price": 0,
+          "model": "plane.flying-wing.aurore",
+          "colors": {
+            "main": "#3D5AFE",
+            "accent": "#FF4FA3",
+            "body": "#EEF1F5"
+          },
+          "parts": []
+        },
+        {
+          "id": "lagune",
+          "name": "Lagune",
+          "tier": "common",
+          "tier_name": "Commune",
+          "price": 400,
+          "model": "plane.flying-wing.lagune",
+          "colors": {
+            "main": "#E9EDF2",
+            "accent": "#7CFF6B",
+            "body": "#1F4E5F"
+          },
+          "parts": []
+        },
+        {
+          "id": "eclipse",
+          "name": "Éclipse",
+          "tier": "rare",
+          "tier_name": "Rare",
+          "price": 3500,
+          "model": "plane.flying-wing.eclipse",
+          "colors": {
+            "main": "#C9A23F",
+            "accent": "#FF9F1C",
+            "body": "#17181C"
+          },
+          "parts": []
+        }
+      ]
+    }
+  ]
+}

@@ -114,7 +114,9 @@ function body(p) {
 function rotor(p) {
   return merge(
     cylinder({ radius: 1.1, height: 0.8, sides: 6, at: [0, -0.4, 0], color: "metal", bottom: "metal" }),
-    repeat(3, (i) => merge(blade({ from: 0.8, to: ROTOR.radius, chord: 1.2, thickness: 0.3, color: "cimes.slate", tipColor: p.accent, tipLength: 1.6 }))
+    cylinder({ radius: 0.7, height: 0.5, sides: 6, at: [0, 0.4, 0], radiusTop: 0.3, color: p.body }),
+    // Dark blades (they read against the sky), wide for a cartoon, their tips painted.
+    repeat(3, (i) => merge(blade({ from: 0.8, to: ROTOR.radius, chord: 1.6, thickness: 0.4, color: "chaser.dark", tipColor: p.accent, tipLength: 2.2 }))
       .rotateY((i * 2 * Math.PI) / 3)),
   );
 }

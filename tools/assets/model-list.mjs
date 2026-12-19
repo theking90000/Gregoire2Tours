@@ -31,9 +31,15 @@ export const LIMITS = {
   pickup: { triangles: 500, min: [0.5, 0.5, 0.1], max: [15, 15, 15] },
 };
 
+/**
+ * The guards of a craft's spinning part (C33: `part: true`, a propeller, a
+ * rotor): category plane in the catalog, but thin and light.
+ */
+export const PART_LIMITS = { triangles: 600, min: [0.2, 0.1, 0.1], max: [48, 16, 48] };
+
 const ID = /^[a-z0-9]+(?:[.\-_][a-z0-9]+)*$/;
 const VARIANT_NAME = /^[a-z0-9]+$/;
-const ENTRY_FIELDS = ["id", "category", "essential", "onDemand", "biomes", "builder", "livery", "family", "source", "turn", "file", "size", "params", "collision", "variants"];
+const ENTRY_FIELDS = ["id", "category", "essential", "onDemand", "part", "biomes", "builder", "livery", "family", "source", "turn", "file", "size", "params", "collision", "variants"];
 const VARIANT_FIELDS = ["name", "params", "collision"];
 const SIZE_AXES = ["width", "height", "length"];
 
@@ -78,7 +84,7 @@ function checkParams(where, family, params) {
 /**
  * Checks `models` (the MODELS list) and returns one item per variant, in
  * list order:
- *   { id, category, essential, onDemand, variant, file, silhouette, size,
+ *   { id, category, essential, onDemand, part (when true), variant, file, silhouette, size,
  *     collision, builder (+ livery) | family + params | source + turn }
  * A model without `variants` has one, named "" (its silhouette is its id);
  * variant `b` of `building.mid` is models/building-mid-b.glb, silhouette
@@ -102,6 +108,8 @@ export function resolveModels(models) {
       throw new Error(`${where}: essential must be true or false`);
     if (model.onDemand !== undefined && typeof model.onDemand !== "boolean")
       throw new Error(`${where}: onDemand must be true or false`);
+    if (model.part !== undefined && (model.part !== true || model.category !== "plane"))
+      throw new Error(`${where}: part is true for a craft's spinning part (category plane), or left out`);
     if (model.onDemand && model.essential)
       throw new Error(`${where}: a model is essential (loaded at startup) or on demand (only when the game asks), not both`);
     if (!Array.isArray(model.biomes) || !model.biomes.length ||
@@ -163,6 +171,7 @@ export function resolveModels(models) {
         category: model.category,
         essential: model.essential ?? false,
         onDemand: model.onDemand ?? false,
+        ...(model.part ? { part: true } : {}),
         biomes: [...model.biomes],
         variant: variant.name,
         file,
@@ -191,10 +200,10 @@ export const variantLabel = (v) => (v.variant ? `${v.id} ${v.variant}` : v.id);
  */
 export function checkMeasures(variant, { triangles, bounds }) {
   const label = variantLabel(variant);
-  const limit = LIMITS[variant.category];
+  const limit = variant.part ? PART_LIMITS : LIMITS[variant.category];
   const warnings = [];
   if (triangles > limit.triangles)
-    warnings.push(`${label}: ${triangles} triangles, over the indicative ${variant.category} budget of ${limit.triangles}`);
+    warnings.push(`${label}: ${triangles} triangles, over the indicative ${variant.part ? "part" : variant.category} budget of ${limit.triangles}`);
   const size = bounds.max.map((v, a) => v - bounds.min[a]);
   const axes = ["width", "height", "length"];
   for (let a = 0; a < 3; a++) {

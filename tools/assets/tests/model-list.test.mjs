@@ -67,7 +67,8 @@ describe("every family", () => {
       expect(Buffer.from(a.positions.buffer).equals(Buffer.from(b.positions.buffer))).toBe(true);
       expect(Buffer.from(a.indices.buffer).equals(Buffer.from(b.indices.buffer))).toBe(true);
       const mesh = FAMILIES[v.family].build(v.params);
-      expect(Math.abs(mesh.bounds().min[1])).toBeLessThan(0.1);
+      // A craft's spinning part (C33) is built round its axis; the common scale puts it on the ground.
+      if (!v.part) expect(Math.abs(mesh.bounds().min[1])).toBeLessThan(0.1);
     }
   });
 

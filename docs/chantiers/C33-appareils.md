@@ -68,6 +68,16 @@ de collision et la même conduite, seul le look change.
    Une sauvegarde existante est reprise telle quelle (l'avion de ligne et ses livrées
    restent possédés et portés).
 
+9. **Petits choix de T1-T2** (**à confirmer par l'utilisateur**) : appareils à
+   l'échelle de l'avion de ligne (≈ 44 m), pour remplir la même boîte ; l'hélicoptère
+   tire ses traînées des nacelles de ses petites ailes (décision 6 : ni les bouts de
+   pales, qui tournent, ni rien) ; l'aile volante n'a aucune pièce qui tourne (ses
+   « lumières » sont des couleurs vives peintes, jamais le cyan des flèches
+   d'esquive) ; livrées de chaque appareil : offerte, commune (400), rare (3 500) ; les
+   pièces qui tournent existent dans chaque livrée (couleurs de la livrée) ; le
+   catalogue des appareils est un fichier à part, `assets/crafts.json`, `catalog.json`
+   et `liveries.json` restant au même format (voir « Interfaces », T2).
+
 ## Proposition de T1
 
 Planche : `just gallery`, puis la page **Appareils** (`/appareils.html`). Chaque appareil
@@ -84,9 +94,9 @@ côté, dessus ; « Tous côte à côte » montre les 8 (avion de ligne, 3 reten
 | Appareil | Idée | Remplit (derrière, dessus, côté) | Triangles (avec pièces) |
 |---|---|---|---|
 | Avion de ligne (référence) | l'avion d'aujourd'hui | 46 %, 45 %, 83 % | 5 626 |
-| **Biplan** | rétro, deux ailes haubanées, cockpit ouvert et pilote, capot rond, grosses roues, hélice bipale en bois | 47 %, 48 %, 56 % | ≈ 875 |
-| **Hélicoptère** | une « libellule » : cabine-bulle vitrée à l'avant, poutre fine et fenestron (hélice carénée), petites ailes à nacelles, rotor tripale à bouts peints ; couleurs froides seulement | 44 %, 39 %, 58 % | ≈ 960 |
-| **Aile volante** | chevron sans queue, corps central fondu, verrière fumée, deux réacteurs enfouis, winglets, bandes lumineuses | 54 %, 69 %, 58 % | ≈ 640 |
+| **Biplan** | rétro, deux ailes haubanées, cockpit ouvert et pilote, capot rond, grosses roues, hélice bipale en bois | 47 %, 48 %, 56 % | 1 047 |
+| **Hélicoptère** | une « libellule » : cabine-bulle vitrée à l'avant, poutre fine et fenestron (hélice carénée), petites ailes à nacelles, rotor tripale à bouts peints ; couleurs froides seulement | 44 %, 39 %, 58 % | 974 |
+| **Aile volante** | chevron sans queue, corps central fondu, verrière fumée, deux réacteurs enfouis, winglets, bandes lumineuses | 53 %, 69 %, 58 % | 710 |
 | Hydravion (esquisse) | aile haute, deux moteurs, deux gros flotteurs | 43 %, 67 %, 64 % | 310 |
 | Jet d'affaires (esquisse) | fin, ailes en flèche, réacteurs à l'arrière, empennage en T | 46 %, 43 %, 61 % | 378 |
 | Planeur (esquisse) | grandes ailes fines, une roue ; nacelles ajoutées pour remplir la boîte | 48 %, 42 %, 64 % | 298 |
@@ -153,6 +163,109 @@ Tenue à jour au fil des tâches.
   appareil, haut/bas : livrée. `meshObject(mesh)` (`render.js`) : un `Mesh` de
   l'atelier dans une page.
 
+### Modèles et catalogue des appareils (T2) — contrat pour T3 et T4
+
+**Appareils** (ordre du hangar) et **livrées** (ordre de la boutique ; la première est
+offerte avec l'appareil ; paliers et prix de `TIERS`, ceux de C15) :
+
+| Appareil (`id`) | Nom | Prix | Livrées (`id` : nom, palier, prix) | Pièces qui tournent |
+|---|---|---|---|---|
+| `airliner` | Avion de ligne | 0 | les 8 de `liveries.json` (C15), inchangées | aucune |
+| `biplane` | Biplan | 2 000 | `coquelicot` : Coquelicot, offerte, 0 · `mimosa` : Mimosa, commune, 400 · `vermeil` : Vermeil, rare, 3 500 | `propeller` |
+| `helicopter` | Hélicoptère | 3 000 | `azur` : Azur, offerte, 0 · `menthe` : Menthe, commune, 400 · `nocturne` : Nocturne, rare, 3 500 | `rotor`, `fan` |
+| `flying-wing` | Aile volante | 4 500 | `aurore` : Aurore, offerte, 0 · `lagune` : Lagune, commune, 400 · `eclipse` : Éclipse, rare, 3 500 | aucune (ses lumières sont peintes) |
+
+Les identifiants de livrée sont **uniques entre tous les appareils** (testé) : l'ensemble
+`liveries` du profil (C15 T4) peut les garder tous ; une livrée appartient à l'appareil
+dont la liste (`crafts.json`) la contient.
+
+**Modèles** (catégorie `plane`, **à la demande** : `on_demand`, aucun n'est chargé au
+démarrage ; aucune boîte de collision : la simulation garde celle de `plane.airliner`
+pour tous) :
+
+- `plane.<appareil>.<livrée>` : l'appareil dans une livrée, sans ses pièces qui tournent
+  (ex. `plane.biplane.mimosa`, fichier `models/plane-biplane-mimosa.glb`) ;
+- `plane.<appareil>.<livrée>.<pièce>` : une pièce qui tourne, dans les couleurs de la
+  livrée (ex. `plane.helicopter.azur.rotor`) ;
+- l'avion de ligne garde les siens (`plane.airliner`, `plane.airliner.<livrée>`).
+- Triangles (appareil + pièces) : biplan ≈ 1 050, hélicoptère ≈ 970, aile volante 710
+  (avion de ligne 5 626 ; plafond conseillé 8 000) ; ≈ 13 Ko par modèle, ≈ 190 Ko pour
+  les 21 fichiers.
+
+**Catalogue des appareils** : `assets/crafts.json`, écrit par `just assets` depuis
+`tools/assets/crafts.mjs` (`craftCatalog()`), à lire comme `liveries.json` (champ
+inconnu refusé, version vérifiée). `catalog.json` et `liveries.json` **ne changent pas
+de format** (rétrocompatibles : le jeu actuel les lit tels quels) ; `crafts.json`
+contient tout ce qu'il faut au hangar, l'avion de ligne compris, et peut remplacer
+`liveries.json` côté jeu (T4 décide ; ses livrées y sont recopiées à l'identique, plus
+`parts`).
+
+```json
+{ "version": 1, "crafts": [
+  { "id": "helicopter", "name": "Hélicoptère", "price": 3000,
+    "centre": [0, 7.747, 0],
+    "trails": [[9.3, 4.253, 5.175], [-9.3, 4.253, 5.175]],
+    "explosion": [0, 5.753, 8.575],
+    "parts": [
+      { "name": "rotor", "at": [0, 12.553, 6.075], "pivot": [-4.029, 0.4, 0], "axis": [0, 1, 0], "speed": 9 },
+      { "name": "fan", "at": [0, 6.953, -19.825], "pivot": [0, 2.3, 0], "axis": [1, 0, 0], "speed": -30 } ],
+    "liveries": [
+      { "id": "azur", "name": "Azur", "tier": "free", "tier_name": "Offerte", "price": 0,
+        "model": "plane.helicopter.azur",
+        "colors": { "main": "#F4F6F8", "accent": "#FFC21A", "body": "#2B7BD6" },
+        "parts": ["plane.helicopter.azur.rotor", "plane.helicopter.azur.fan"] } ] } ] }
+```
+
+(chiffres exacts : le fichier ; ils changent si un modèle est retouché.)
+
+- **Repère** : tous les points sont en **coordonnées du modèle** de l'appareil, comme
+  `bounds` et `collision` dans `catalog.json` : mètres, base centrée à l'origine
+  (x et z centrés, roues ou patins à y = 0), nez vers +z, y vers le haut, **+x à gauche**
+  (vu de derrière).
+- `centre` : le point du modèle que le jeu met au centre du vol (la position de la
+  simulation, où la boîte de collision est centrée). **Le même pour tous** :
+  `[0, 7.747, 0]`, le centre de la boîte englobante de l'avion de ligne ; aujourd'hui
+  la vue pose le modèle à `centre − bounds.center.y` : pour un autre appareil, poser
+  `position − rotation × centre` (sinon un appareil moins haut serait dessiné plus bas
+  que sa boîte, et ses roues ne seraient plus sur la piste).
+- `trails` : `[gauche (+x), droite (−x)]`, les deux points d'où partent les traînées ;
+  `[]` : pas de traînées. Avion de ligne : `[±22.5, 6.147, −6]`, soit exactement le
+  `tip{22.5, -1.6, -6.0}` de `wing_trails.hpp` exprimé depuis le centre (testé contre
+  l'en-tête). Biplan : bouts de l'aile du haut ; hélicoptère : bouts des nacelles de ses
+  petites ailes (rien depuis les pales qui tournent, décision 6) ; aile volante : pieds
+  des winglets. Les étincelles d'un choc latéral (`follow_bumps`) peuvent partir des
+  mêmes points.
+- `explosion` : le centre de l'explosion d'un crash (aujourd'hui le centre du vol :
+  l'avion de ligne garde `centre`).
+- `parts` : les pièces qui tournent, dans l'ordre ; pour chacune `name`, `at` (où passe
+  son axe, sur l'appareil), `pivot` (le même point dans les coordonnées du **modèle de
+  la pièce** : comme tout modèle, la pièce est recentrée, base à y = 0, son axe n'est donc
+  pas à l'origine), `axis` (vecteur unitaire, dans les coordonnées de l'appareil),
+  `speed` (radians par seconde, **règle de la main droite** autour de `axis` : positif =
+  sens inverse des aiguilles d'une montre vu depuis la pointe de l'axe). Dessin :
+  `modèle_appareil × translation(at) × rotation(axis, speed × t) × translation(−pivot)`.
+  Sens retenus : hélice du biplan `+16` autour de +z (horaire vue du pilote, de
+  derrière, ≈ 2,5 tours/s) ; rotor `+9` autour de +y (antihoraire vu de dessus,
+  ≈ 1,4 tour/s) ; fenestron `−30` autour de +x (≈ 4,8 tours/s). Vitesses choisies pour se
+  voir tourner à 60 images/s sans effet stroboscopique marqué ; T3 peut les régler.
+  Pièce encore en chargement : dessiner l'appareil sans elle.
+- `liveries[i].parts[k]` : le modèle de `parts[k]` dans cette livrée (même forme pour
+  toutes, couleurs de la livrée ; `pivot` identique, testé).
+- **Modèles** : `.glb` d'un appareil sans ses pièces ; si une livrée n'est pas encore
+  chargée, garder la précédente comme pour les livrées de C15.
+
+**Outils** : `craftCatalog()`, `craftRig(appareil)`, `craftModels()` (les entrées de
+`models.mjs`), `craftModel` / `partModel` (les identifiants) dans `crafts.mjs` ; champ
+`part: true` d'une entrée de `models.mjs` (une pièce qui tourne : garde-fous
+`PART_LIMITS` de `model-list.mjs`, plus minces que ceux d'un avion). Tests :
+`tools/assets/tests/crafts.test.mjs` (tient et remplit, livrées et prix, modèles au
+catalogue, pivots, points de l'avion de ligne contre `wing_trails.hpp`, `crafts.json`
+écrit = liste).
+
+**Pour T3** : `SceneView::kMaxMeshes` = 256 ; le catalogue compte maintenant 79 variantes
+(chacune a sa silhouette) : il reste de la place, mais à surveiller si toutes les
+livrées sont chargées à la fois.
+
 ## Tâches
 
 - [x] T1 — Proposition : 5 ou 6 appareils esquissés (formes simples, une livrée
@@ -160,7 +273,7 @@ Tenue à jour au fil des tâches.
   actuel, jet de chasse), avec leur boîte de collision visible ; prix proposés.
   *(critère : la planche s'ouvre avec `just gallery` ; chaque esquisse tient dans la
   boîte, test à l'appui)*
-- [ ] T2 — Modèles finals des 3 appareils, 3 livrées chacun, dans le catalogue ;
+- [x] T2 — Modèles finals des 3 appareils, 3 livrées chacun, dans le catalogue ;
   parties qui tournent en modèles séparés ; points d'attache. *(critère : tests de
   l'atelier ; planche à jour ; budget de triangles tenu)*
 - [ ] T3 — Dans le jeu : l'appareil porté vole, ses parties tournent, les effets
@@ -205,3 +318,20 @@ Tenue à jour au fil des tâches.
   appareils recommandés retenus d'office (biplan, hélicoptère, aile volante), prix
   proposés appliqués et à confirmer, une seule pause avant T5. Deux sous-agents :
   modèles (T1-T2), puis jeu et hangar (T3-T4).
+- 2026-12-19 — T1 et T2 faits (sous-agent modèles). **Fait** : planche
+  `/appareils.html` (les appareils en contexte de jeu : grille, cimes, avion de ligne à
+  gauche, jets de chasse derrière, boîte commune, points d'attache, remplissage),
+  familles `craft-biplane`, `craft-helicopter`, `craft-flying-wing`, `craft-sketch`
+  (hydravion, jet d'affaires, planeur, mini-dirigeable), mesure `craft-fit.mjs` et son
+  critère (tient dans l'avion de ligne, remplit ≥ 40 / 35 / 50 % de la boîte),
+  prix proposés (2 000, 3 000, 4 500) ; 3 appareils × 3 livrées et leurs pièces qui
+  tournent au catalogue (21 modèles à la demande), `assets/crafts.json` (points
+  d'attache, liste des livrées et de leurs modèles) ; tests
+  `tools/assets/tests/crafts.test.mjs`. **Reste** : T3 (le jeu : poser l'appareil par
+  `centre`, tourner les pièces, traînées et explosion depuis le catalogue,
+  `--craft=<id>`), T4 (hangar, achat, sauvegarde). **Pièges** : tout modèle est
+  recentré (base à y = 0, x et z centrés, exigé par `pipeline_tests.cpp`) : une pièce
+  qui tourne n'a donc pas son axe à l'origine, d'où `pivot` ; le jeu refuse un champ
+  inconnu dans `catalog.json` et `liveries.json` : rien n'y a été ajouté, tout va dans
+  `crafts.json` ; un modèle fait de couleurs de livrée passe par `linearColor("#RRGGBB")`.
+  Choix à confirmer : décision 9 et les prix.

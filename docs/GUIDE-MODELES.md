@@ -195,6 +195,10 @@ export const FAMILIES = {
 - `category` : `building`, `obstacle`, `scenery`, `plane` ou `pickup` (ce que l'avion ramasse : pièces, C11).
 - `essential` : `true` seulement si le jeu en a besoin avant le premier écran ;
   sinon il est téléchargé en arrière-plan.
+- `part: true` : une pièce qui tourne d'un appareil du hangar (hélice, rotor ; C33),
+  avec des garde-fous de taille plus minces. Les appareils et leurs livrées ne
+  s'écrivent pas ici à la main : ils viennent de `tools/assets/crafts.mjs` (page
+  **Appareils** de la galerie).
 - Sans `variants`, le modèle a une seule version.
 
 **4. Regarder** dans la galerie (`just gallery`) : la carte `scenery.kiosk` apparaît.

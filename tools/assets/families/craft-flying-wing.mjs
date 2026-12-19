@@ -74,10 +74,12 @@ function canopy() {
 
 function engines(p) {
   return [-1, 1].map((s) => [
-    // A fairing on the back, its intake dark, its exhaust a light.
-    drumZ({ x: s * 4.4, y: BODY_Y + 2.1, z0: -12.4, z1: -2, radius: 1.7, radiusEnd: 1.4, sides: 8, color: p.main, ends: p.main }),
-    drumZ({ x: s * 4.4, y: BODY_Y + 2.1, z0: -2, z1: -1.4, radius: 1.4, radiusEnd: 1.1, sides: 8, color: "chaser.dark" }),
-    drumZ({ x: s * 4.4, y: BODY_Y + 2.1, z0: -13.2, z1: -12.4, radius: 1.2, radiusEnd: 1.7, sides: 8, color: p.accent }),
+    // A fairing on the back in the skin's colour, a stripe of `main` along it,
+    // its intake dark, its exhaust a light.
+    drumZ({ x: s * 4.2, y: BODY_Y + 2.0, z0: -12.4, z1: -2.4, radius: 1.5, radiusEnd: 1.25, sides: 8, color: p.body, ends: p.body }),
+    drumZ({ x: s * 4.2, y: BODY_Y + 2.0, z0: -9.5, z1: -4.5, radius: 1.56, radiusEnd: 1.45, sides: 8, color: p.main, ends: false }),
+    drumZ({ x: s * 4.2, y: BODY_Y + 2.0, z0: -2.4, z1: -1.8, radius: 1.25, radiusEnd: 1.0, sides: 8, color: "chaser.dark" }),
+    drumZ({ x: s * 4.2, y: BODY_Y + 2.0, z0: -13.2, z1: -12.4, radius: 1.0, radiusEnd: 1.5, sides: 8, color: p.accent }),
   ]);
 }
 
@@ -113,6 +115,8 @@ function body(p) {
     gear(),
     // The lights along the leading edges, and a stripe of `main` behind them.
     strip(EDGE, 0.7, WING_Y + THICK / 2, p.accent),
+    strip([[HALF - 0.2, -11], [15, -9.6]], 0.5, WING_Y + THICK / 2, p.accent),
+    drumZ({ y: BODY_Y - 0.3, z0: 23.2, z1: 23.9, radius: 0.5, radiusEnd: 0.2, sides: 6, color: p.accent }),
     strip([[9.8, 4], [HALF - 0.6, -9.2]], 1.4, WING_Y + THICK / 2, p.main),
   );
 }

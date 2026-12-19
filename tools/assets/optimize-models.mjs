@@ -23,6 +23,7 @@ import { MeshoptDecoder, MeshoptEncoder } from "meshoptimizer";
 import draco3d from "draco3d";
 import { generatePlane } from "./generate-plane.mjs";
 import { LIVERIES, liveryCatalog } from "./liveries.mjs";
+import { craftCatalog } from "./crafts.mjs";
 import { writeFileSync } from "node:fs";
 import { MODELS } from "./models.mjs";
 import { writeCatalog } from "./catalog.mjs";
@@ -91,3 +92,9 @@ await writeCatalog(io, variants, "assets");
 const liveries = liveryCatalog();
 writeFileSync("assets/liveries.json", JSON.stringify(liveries, null, 2) + "\n");
 console.log(`assets/liveries.json: ${liveries.liveries.length} liveries`);
+
+// The hangar's crafts (C33): prices, attachment points, liveries and their models.
+const crafts = craftCatalog();
+writeFileSync("assets/crafts.json", JSON.stringify(crafts, null, 2)
+  .replace(/\[\s*(-?[\d.e+-]+(?:,\s*-?[\d.e+-]+)*)\s*\]/g, (_, list) => `[${list.split(/,\s*/).join(", ")}]`) + "\n");
+console.log(`assets/crafts.json: ${crafts.crafts.length} crafts`);

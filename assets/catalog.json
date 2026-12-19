@@ -152,6 +152,330 @@
       ]
     },
     {
+      "id": "plane.biplane.coquelicot",
+      "category": "plane",
+      "essential": false,
+      "on_demand": true,
+      "biomes": ["*"],
+      "variants": [
+        {
+          "file": "models/plane-biplane-coquelicot.glb",
+          "silhouette": "plane.biplane.coquelicot",
+          "bounds": {
+            "min": [-22.001, 0, -22.025],
+            "max": [22.001, 14.306, 22.025]
+          },
+          "triangles": 967
+        }
+      ]
+    },
+    {
+      "id": "plane.biplane.coquelicot.propeller",
+      "category": "plane",
+      "essential": false,
+      "on_demand": true,
+      "biomes": ["*"],
+      "variants": [
+        {
+          "file": "models/plane-biplane-coquelicot-propeller.glb",
+          "silhouette": "plane.biplane.coquelicot.propeller",
+          "bounds": {
+            "min": [-4.901, 0, -1.205],
+            "max": [4.901, 2.403, 1.205]
+          },
+          "triangles": 80
+        }
+      ]
+    },
+    {
+      "id": "plane.biplane.mimosa",
+      "category": "plane",
+      "essential": false,
+      "on_demand": true,
+      "biomes": ["*"],
+      "variants": [
+        {
+          "file": "models/plane-biplane-mimosa.glb",
+          "silhouette": "plane.biplane.mimosa",
+          "bounds": {
+            "min": [-22.001, 0, -22.025],
+            "max": [22.001, 14.306, 22.025]
+          },
+          "triangles": 967
+        }
+      ]
+    },
+    {
+      "id": "plane.biplane.mimosa.propeller",
+      "category": "plane",
+      "essential": false,
+      "on_demand": true,
+      "biomes": ["*"],
+      "variants": [
+        {
+          "file": "models/plane-biplane-mimosa-propeller.glb",
+          "silhouette": "plane.biplane.mimosa.propeller",
+          "bounds": {
+            "min": [-4.901, 0, -1.205],
+            "max": [4.901, 2.403, 1.205]
+          },
+          "triangles": 80
+        }
+      ]
+    },
+    {
+      "id": "plane.biplane.vermeil",
+      "category": "plane",
+      "essential": false,
+      "on_demand": true,
+      "biomes": ["*"],
+      "variants": [
+        {
+          "file": "models/plane-biplane-vermeil.glb",
+          "silhouette": "plane.biplane.vermeil",
+          "bounds": {
+            "min": [-22.001, 0, -22.025],
+            "max": [22.001, 14.306, 22.025]
+          },
+          "triangles": 967
+        }
+      ]
+    },
+    {
+      "id": "plane.biplane.vermeil.propeller",
+      "category": "plane",
+      "essential": false,
+      "on_demand": true,
+      "biomes": ["*"],
+      "variants": [
+        {
+          "file": "models/plane-biplane-vermeil-propeller.glb",
+          "silhouette": "plane.biplane.vermeil.propeller",
+          "bounds": {
+            "min": [-4.901, 0, -1.205],
+            "max": [4.901, 2.403, 1.205]
+          },
+          "triangles": 80
+        }
+      ]
+    },
+    {
+      "id": "plane.helicopter.azur",
+      "category": "plane",
+      "essential": false,
+      "on_demand": true,
+      "biomes": ["*"],
+      "variants": [
+        {
+          "file": "models/plane-helicopter-azur.glb",
+          "silhouette": "plane.helicopter.azur",
+          "bounds": {
+            "min": [-9.264, 0, -23.176],
+            "max": [9.264, 14.051, 23.176]
+          },
+          "triangles": 762
+        }
+      ]
+    },
+    {
+      "id": "plane.helicopter.azur.rotor",
+      "category": "plane",
+      "essential": false,
+      "on_demand": true,
+      "biomes": ["*"],
+      "variants": [
+        {
+          "file": "models/plane-helicopter-azur-rotor.glb",
+          "silhouette": "plane.helicopter.azur.rotor",
+          "bounds": {
+            "min": [-13.473, 0, -15.556],
+            "max": [13.473, 1.299, 15.556]
+          },
+          "triangles": 108
+        }
+      ]
+    },
+    {
+      "id": "plane.helicopter.azur.fan",
+      "category": "plane",
+      "essential": false,
+      "on_demand": true,
+      "biomes": ["*"],
+      "variants": [
+        {
+          "file": "models/plane-helicopter-azur-fan.glb",
+          "silhouette": "plane.helicopter.azur.fan",
+          "bounds": {
+            "min": [-0.25, 0, -2.304],
+            "max": [0.25, 4.492, 2.304]
+          },
+          "triangles": 104
+        }
+      ]
+    },
+    {
+      "id": "plane.helicopter.menthe",
+      "category": "plane",
+      "essential": false,
+      "on_demand": true,
+      "biomes": ["*"],
+      "variants": [
+        {
+          "file": "models/plane-helicopter-menthe.glb",
+          "silhouette": "plane.helicopter.menthe",
+          "bounds": {
+            "min": [-9.264, 0, -23.176],
+            "max": [9.264, 14.051, 23.176]
+          },
+          "triangles": 762
+        }
+      ]
+    },
+    {
+      "id": "plane.helicopter.menthe.rotor",
+      "category": "plane",
+      "essential": false,
+      "on_demand": true,
+      "biomes": ["*"],
+      "variants": [
+        {
+          "file": "models/plane-helicopter-menthe-rotor.glb",
+          "silhouette": "plane.helicopter.menthe.rotor",
+          "bounds": {
+            "min": [-13.473, 0, -15.556],
+            "max": [13.473, 1.299, 15.556]
+          },
+          "triangles": 108
+        }
+      ]
+    },
+    {
+      "id": "plane.helicopter.menthe.fan",
+      "category": "plane",
+      "essential": false,
+      "on_demand": true,
+      "biomes": ["*"],
+      "variants": [
+        {
+          "file": "models/plane-helicopter-menthe-fan.glb",
+          "silhouette": "plane.helicopter.menthe.fan",
+          "bounds": {
+            "min": [-0.25, 0, -2.304],
+            "max": [0.25, 4.492, 2.304]
+          },
+          "triangles": 104
+        }
+      ]
+    },
+    {
+      "id": "plane.helicopter.nocturne",
+      "category": "plane",
+      "essential": false,
+      "on_demand": true,
+      "biomes": ["*"],
+      "variants": [
+        {
+          "file": "models/plane-helicopter-nocturne.glb",
+          "silhouette": "plane.helicopter.nocturne",
+          "bounds": {
+            "min": [-9.264, 0, -23.176],
+            "max": [9.264, 14.051, 23.176]
+          },
+          "triangles": 762
+        }
+      ]
+    },
+    {
+      "id": "plane.helicopter.nocturne.rotor",
+      "category": "plane",
+      "essential": false,
+      "on_demand": true,
+      "biomes": ["*"],
+      "variants": [
+        {
+          "file": "models/plane-helicopter-nocturne-rotor.glb",
+          "silhouette": "plane.helicopter.nocturne.rotor",
+          "bounds": {
+            "min": [-13.473, 0, -15.556],
+            "max": [13.473, 1.299, 15.556]
+          },
+          "triangles": 108
+        }
+      ]
+    },
+    {
+      "id": "plane.helicopter.nocturne.fan",
+      "category": "plane",
+      "essential": false,
+      "on_demand": true,
+      "biomes": ["*"],
+      "variants": [
+        {
+          "file": "models/plane-helicopter-nocturne-fan.glb",
+          "silhouette": "plane.helicopter.nocturne.fan",
+          "bounds": {
+            "min": [-0.25, 0, -2.304],
+            "max": [0.25, 4.492, 2.304]
+          },
+          "triangles": 104
+        }
+      ]
+    },
+    {
+      "id": "plane.flying-wing.aurore",
+      "category": "plane",
+      "essential": false,
+      "on_demand": true,
+      "biomes": ["*"],
+      "variants": [
+        {
+          "file": "models/plane-flying-wing-aurore.glb",
+          "silhouette": "plane.flying-wing.aurore",
+          "bounds": {
+            "min": [-22.521, 0, -19.45],
+            "max": [22.521, 9.743, 19.45]
+          },
+          "triangles": 710
+        }
+      ]
+    },
+    {
+      "id": "plane.flying-wing.lagune",
+      "category": "plane",
+      "essential": false,
+      "on_demand": true,
+      "biomes": ["*"],
+      "variants": [
+        {
+          "file": "models/plane-flying-wing-lagune.glb",
+          "silhouette": "plane.flying-wing.lagune",
+          "bounds": {
+            "min": [-22.521, 0, -19.45],
+            "max": [22.521, 9.743, 19.45]
+          },
+          "triangles": 710
+        }
+      ]
+    },
+    {
+      "id": "plane.flying-wing.eclipse",
+      "category": "plane",
+      "essential": false,
+      "on_demand": true,
+      "biomes": ["*"],
+      "variants": [
+        {
+          "file": "models/plane-flying-wing-eclipse.glb",
+          "silhouette": "plane.flying-wing.eclipse",
+          "bounds": {
+            "min": [-22.521, 0, -19.45],
+            "max": [22.521, 9.743, 19.45]
+          },
+          "triangles": 710
+        }
+      ]
+    },
+    {
       "id": "scenery.sign",
       "category": "scenery",
       "essential": false,

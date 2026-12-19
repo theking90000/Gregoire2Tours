@@ -610,6 +610,10 @@ private:
   (immeubles, obstacles et décor sont générés par `tools/assets/families/`).
 - L'avion est généré procéduralement (`tools/assets/plane-model.mjs`) avec une livrée
   paramétrable. **Livrées inventées uniquement** : jamais de vraie compagnie aérienne.
+- **Appareils du hangar** (C33) : `tools/assets/crafts.mjs` (appareils, livrées, prix,
+  points d'attache), familles `craft-*` ; `just assets` en tire leurs modèles (à la
+  demande) et `assets/crafts.json` (format : fiche
+  [C33](docs/chantiers/C33-appareils.md), « Interfaces ») ; planche `/appareils.html`.
 
 ---
 

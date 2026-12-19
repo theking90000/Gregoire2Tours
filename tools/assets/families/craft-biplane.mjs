@@ -20,7 +20,7 @@
  * Metres, wheels on y = 0 (body), nose towards +z.
  */
 import { beam, box, extrude, loft, merge, repeat } from "../modeling/index.mjs";
-import { alongZ, blade, round, spinner, tip, upper, wheel } from "./craft-shapes.mjs";
+import { blade, drumZ, round, spinner, tip, upper, wheel } from "./craft-shapes.mjs";
 
 export const DEFAULTS = {
   piece: "body", // "body" or "propeller"
@@ -55,7 +55,7 @@ function wing({ y, span, front, back, thick }, p) {
 }
 
 function fuselage(p) {
-  const S = 10;
+  const S = 12;
   const sections = [
     tip(-22.6, AXIS_Y + 1.6, S),
     round(-21, 1.6, 2.0, AXIS_Y + 1.3, S),
@@ -132,12 +132,19 @@ function gear(p) {
   );
 }
 
+/** The radial engine's cylinder heads showing in the cowling's mouth. */
+const cylinders = () =>
+  repeat(7, (i) => {
+    const a = Math.PI / 2 + (i * 2 * Math.PI) / 7;
+    return drumZ({ x: 2.0 * Math.cos(a), y: AXIS_Y + 2.0 * Math.sin(a), z0: NOSE - 0.5, z1: NOSE + 0.25, radius: 0.55, sides: 6, color: "metal" });
+  });
+
 /** Exhaust stubs along the cowling's sides. */
 const exhausts = () =>
   [-1, 1].map((s) => repeat(3, (i) => box({ size: [0.5, 0.5, 1.4], at: [s * 3.4, AXIS_Y - 1.6 + i * 0.9, 15.4], color: "chaser.dark", top: "chaser.dark" })));
 
 function body(p) {
-  return merge(fuselage(p), cockpit(p), wing(UPPER, p), wing(LOWER, p), struts(p), tail(p), gear(p), exhausts());
+  return merge(fuselage(p), cockpit(p), wing(UPPER, p), wing(LOWER, p), struts(p), tail(p), gear(p), cylinders(), exhausts());
 }
 
 /** The propeller: two wooden blades with painted tips and a spinner, round +z through the origin. */

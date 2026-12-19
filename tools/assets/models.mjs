@@ -9,7 +9,10 @@
  * - category: plane, building, obstacle, scenery or pickup (sets the guards, LIMITS).
  * - essential: loaded before the first screen; the others stream in later.
  * - onDemand: never streamed by itself, loaded only when the game asks for
- *   it (assets::Library::request): the shop's liveries (C15, decision 3).
+ *   it (assets::Library::request): the shop's liveries (C15, decision 3),
+ *   the crafts (C33).
+ * - part: true for a craft's spinning part (C33: propeller, rotor), its
+ *   own model; lighter guards (PART_LIMITS of model-list.mjs).
  * - biomes: the biomes the model belongs to (C16, decision 5), e.g.
  *   ["cimes"], or ["*"] for every biome (the plane). Written to the catalog;
  *   the game still loads every model (the sorting comes with a second biome).
@@ -39,6 +42,7 @@
  *   gallery draws them.
  */
 import { CIMES } from "./cimes.mjs";
+import { PLANE_BOX, craftModels } from "./crafts.mjs";
 import { LIVERIES, liveryModel } from "./liveries.mjs";
 import { collision as craneCollision } from "./families/cimes-crane.mjs";
 import { collision as hangarCollision } from "./families/cimes-hangar.mjs";
@@ -60,7 +64,7 @@ export const MODELS = [
     // Forgiving (C06, decision 2): the fuselage and the engines, not the
     // wing tips, the fin or the gear: ~40 % of a lane wide, the nose and
     // the tail cone trimmed. The simulation centres it on the plane.
-    collision: { min: [-9, 1.2, -20], max: [9, 7.1, 23] },
+    collision: PLANE_BOX, // every craft's too (C33, decision 2; crafts.mjs)
   },
   // The airliner in the shop's other liveries (C15, decisions 2 and 3): the
   // same plane, painted otherwise, one file each (liveries.mjs). Loaded on
@@ -76,6 +80,10 @@ export const MODELS = [
     file: `models/plane-${entry.id}.glb`,
     size: { length: 48 },
   })),
+  // The hangar's other crafts (C33): biplane, helicopter, flying wing, three
+  // liveries each, their spinning parts apart (crafts.mjs). On demand; no
+  // collision set: the simulation uses plane.airliner's box for all.
+  ...craftModels(),
   {
     // Made by hand (C22 T6): a small glTF file exported in centimetres, its
     // panel facing -z. Tests and shows the import path.
