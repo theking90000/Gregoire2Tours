@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| En cours | J5 | C14, C17, C18, C31 |
+| Terminé | J5 | C14, C17, C18, C31 |
 
 ## Objectif
 
@@ -128,7 +128,7 @@ Décisions techniques (le sous-agent peut les ajuster en le notant) :
     - la maquette rétrécit le panneau des missions de la fin quand il ne tient pas (décision 18 de
       C31, que le jeu fait déjà) : le cas « Tout à la fois » le demande en paysage.
 
-11. **Choix de T3–T5** (sous-agent, 2026-12-19 ; *à confirmer par l'utilisateur*) :
+11. **Choix de T3–T5** (sous-agent, 2026-12-19 ; *validé par l'utilisateur à la clôture, 2026-12-19*) :
     - les sons partent **une image après** ce qui les demande (≈ 16 ms : la vue les donne à
       `app::Interface`, l'app les passe à `GameSound` à l'image suivante) ;
     - le budget de 64 étincelles vaut **par écran et par image** (bandeau, HUD, fin, titre :
@@ -347,7 +347,7 @@ API publiques créées ou modifiées par ce chantier. Tenue à jour au fil des t
   pour accélérer, pastille « ×N » du titre qui monte, baisse de la musique sous la
   fanfare. *(critère : tests ; `just check web` ; `just test`)*
 - ⏸ **Pause : l'utilisateur joue** (`just dev` ou `just web`) et donne ses retours
-- [ ] T6 — **Retouches** demandées après avoir joué ; fiche et `AGENT.md` à jour.
+- [x] T6 — **Retouches** (aucune demandée) demandées après avoir joué ; fiche et `AGENT.md` à jour.
   *(critère : l'utilisateur valide)*
 
 ## Critères de fin
@@ -399,3 +399,5 @@ API publiques créées ou modifiées par ce chantier. Tenue à jour au fil des t
   rester identiques à la maquette (mêmes graines, nombres comparés au test) ; les sons d'une image
   sont relevés après `build` (une image de retard) ; un instant « pas encore » vaut −1 (`since`),
   jamais NaN ; l'écran de fin mesure le solde de sa pilule avant de placer le titre en paysage.
+- 2026-12-19 — L'utilisateur a joué et valide le résultat sans retouche (décision 11
+  validée) : chantier **Terminé**, version 0.30.0.

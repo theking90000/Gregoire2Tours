@@ -4,7 +4,10 @@
 
 - Un premier décor complet, plus coloré et détaillé.
 - D'autres décors.
-- Des animations pour fêter vos réussites.
+
+## 0.30.0 — Réussites fêtées (19/12/2026)
+
+- Vos missions, votre record et vos séries sont fêtés par des animations et des sons, en vol comme sur l'écran de fin.
 
 ## 0.29.0 — Missions et défi du jour (19/12/2026)
 
