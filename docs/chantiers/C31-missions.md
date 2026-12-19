@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Planifié | J5 | C14 (C13, C15, C25 pour l'écran, la boutique et les bonus) |
+| En cours | J5 | C14 (C13, C15, C25 pour l'écran, la boutique et les bonus) |
 
 ## Objectif
 
@@ -99,16 +99,87 @@ Décisions techniques (le sous-agent peut les ajuster en le notant) :
     (par le pont JS), une seule fonction dans `engine/platform`. Option `--day=AAAA-MM-JJ`
     (et `?day=` sur le web) pour essayer un autre jour : elle garde la sauvegarde en
     mémoire, comme les autres options qui faussent une partie (C14).
+12. **Séries finies gardées à part** (T1, sous-agent, *à confirmer par l'utilisateur*) :
+    en plus de `missions_done`, un `IdSet` `series_done` (« 1 », « 2 »…) dit quelles
+    séries sont finies ; le multiplicateur et la série en cours se recalculent de lui.
+    *Pourquoi :* si on réécrit ou complète la liste plus tard (décision 4 : « on verra
+    ensuite pour en écrire plus »), une série déjà finie le reste et le
+    multiplicateur ne redescend jamais. Les missions faites portent le numéro de leur
+    série (`"4.coins-80"`) : une série tirée reprend des missions écrites sans les
+    confondre. Rien n'est écrit qui ne se fusionne (réunion d'ensembles).
+13. **Mesures des missions** (T1) : pièces, distance, bonus (tous ou un précis), sauts,
+    baissés, chasseurs semés (ils repartent sans que la partie finisse, postcombustion
+    comprise), parties (au total seulement) ; « sans heurt » compte jusqu'au premier
+    heurt de la partie. Pas de mission de **score** : le multiplicateur la rendrait de
+    plus en plus facile.
 
 ## Interfaces
 
 API publiques créées ou modifiées par ce chantier. Tenue à jour au fil des tâches.
 
-- (à remplir)
+### Logique des missions (T1)
+
+`g2t::progress` (`g2t/progress/missions.hpp`, `game/progress/src/missions.cpp`), sans
+rendu ni stockage ; le module garde ses dépendances (`core`, `save`, `world`, `rules`).
+Les règles ne connaissent pas les missions.
+
+- **Fichier** `assets/progress/missions.json`, écrit à la main, lu par
+  `MissionBook::parse(json, source)` → `std::expected<MissionBook, std::string>` (erreur
+  qui nomme la mission et le champ : `missions.json: series[1][0] "jumps-4": goal:
+  expected a whole number above 0`). Champs : `version` (1), `multiplier_cap` (30),
+  `coins_past_cap` (500), `drawn` (`from_series`, `step`, `most`), `series` (listes de
+  3 missions), `challenge` (`reward`, `goals`). Une mission : `id` (unique), `text`
+  (avec `{n}` pour l'objectif, `{s}` pour le « s » du pluriel), `count` (`coins`,
+  `distance`, `power-ups`, `jumps`, `ducks`, `escapes`, `games`), `in` (`game` : en une
+  partie, `total` : au total), `goal`, et au besoin `power_up` (un bonus précis) ou
+  `clean` (avant le premier heurt de la partie, « sans heurt »). Lu par le même chemin
+  que les autres données (`assets/` est copié tel quel pour le web, Android et les
+  constructions `dist-*`).
+- **Séries** : `MissionBook::written()`, `series(n)` (n à partir de 1) : écrite, ou, au-delà,
+  tirée des séries « dures » (à partir de `drawn.from_series`) : trois missions de
+  mesures différentes, toujours les mêmes pour un même numéro (`mix64`), objectifs
+  relevés de `step` par série au-delà de la dernière écrite, au plus × `most`,
+  arrondis à deux chiffres significatifs.
+- **Texte** : `describe(mission)` (« Volez 1,5 km en une partie », « 1 000 », « Prenez
+  2 aimants »).
+- **Profil** (clés `progress::keys`, aucun changement de format, version 1 inchangée) :
+  `missions_done` (`IdSet`, `"<série>.<id>"`, ex. `"4.coins-80"`), `series_done`
+  (`IdSet`, `"1"`, `"2"`… : voir décision 12), `challenge_days` (`IdSet`,
+  `"2026-12-19"`), compteurs `mission.<série>.<id>` (`DeviceCounter`) pour les missions
+  « au total » (comptées depuis qu'elles sont en cours).
+- **Recalculés, jamais écrits** : `series_done(profil)` (séries finies à la suite depuis
+  la 1), `multiplier(profil, réglages)` = 1 + séries finies, au plus `multiplier_cap`.
+  En T5, l'app le multiplie à `rules::Score::multiplier` (le ×2 du bonus compris) à
+  partir de la partie suivante.
+- **Missions en cours** : `current_missions(profil, livre)` → `Missions{series,
+  multiplier, tasks[3]}` ; chaque `Task` a sa `mission`, son `done_id`, son `counter`
+  (« au total »), son `text` (fait d'avance : rien à allouer en vol), `counted` (le
+  total lu), `done`.
+- **En vol** : `MissionRun` — `begin(missions)` (au démarrage et après chaque partie
+  enregistrée), `step(état, événements)` après chaque pas de `rules::Game` → les
+  missions accomplies à ce pas (`MissionSlots`, un bit par mission, chacune une seule
+  fois : le bandeau), `progress(i)` (où en est la mission, au plus son objectif),
+  `done(i)`, `done_now()`, `tally()`. Compteurs de taille fixe (`GameTally` : tout, et
+  la part avant le premier heurt ; `Tally` : pièces, distance, bonus et chacun, sauts,
+  baissés, chasseurs semés, parties) ; **aucune allocation** (testé). Rien n'est plus
+  compté une fois la partie finie (crash) : sa fin est enregistrée.
+- **Fin de partie** : `finished_tally(run.tally(), FinishedGame)` (pièces et distance de
+  l'écran de fin, une partie de plus), puis `record_missions(profil, appareil,
+  run.missions(), tally, réglages)` → `MissionOutcome{done, series, series_done,
+  multiplier, coins}` (missions faites, série finie, multiplicateur de la partie
+  suivante, 500 pièces au-delà du plafond, versées à `coins_earned`). Ordre dans l'app
+  (T5) : un abandon est vu au pas où la partie suivante commence, il s'enregistre
+  **avant** `run.step` ; un crash, **après**. Puis `run.begin(current_missions(…))`.
+- **Défi du jour** (logique, T2 la complète) : `day_seed(jour)` (`mix64` de 20261219),
+  `challenge_of(livre, jour)` → `Challenge{day, seed, goal, text, reward}` (objectif tiré
+  avec la même seed), `challenge_won(profil, jour)`, `meets(défi, tally)`,
+  `record_challenge(profil, appareil, défi, tally)` (paie une fois par jour).
+- **Jour** : `g2t::Day` (`g2t/core/calendar.hpp`) : `is_valid`, `day_number`
+  (20261219), `format_day` (« 2026-12-19 », sans allocation), `parse_day`.
 
 ## Tâches
 
-- [ ] T1 — **Logique des missions** : `g2t/progress/missions.hpp` (types de
+- [x] T1 — **Logique des missions** : `g2t/progress/missions.hpp` (types de
   missions, compteurs à partir des événements et de la fin de partie, séries,
   multiplicateur permanent, missions finies dans le profil), lecture du fichier de
   missions avec 2 ou 3 séries d'essai. *(critère : tests `missions:` qui jouent des
@@ -168,3 +239,4 @@ API publiques créées ou modifiées par ce chantier. Tenue à jour au fil des t
 - 2026-12-19 — **Planifié** : décisions 1 à 7 validées par l'utilisateur, avec un
   plafond du multiplicateur à **×30** (au lieu de ×10) et 10 séries écrites pour
   commencer (d'autres plus tard si besoin).
+- 2026-12-19 — **En cours** : T1 à T3 confiées à un sous-agent, pause avant T4.

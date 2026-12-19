@@ -192,7 +192,7 @@ besoin (pas forcément terminés).
 | C28 | Synchronisation de la sauvegarde | C14, C26, C27 | À planifier | — |
 | C29 | Classement en ligne | C26, C27 | À planifier | — |
 | C30 | Stockage et sauvegarde | C13, C17 | Terminé | [C30](chantiers/C30-stockage.md) |
-| C31 | Missions et défi du jour | C14 | Planifié | [C31](chantiers/C31-missions.md) |
+| C31 | Missions et défi du jour | C14 | En cours | [C31](chantiers/C31-missions.md) |
 | C32 | Réglages : qualité et volumes | C14, C17, C20 | Terminé | [C32](chantiers/C32-reglages.md) |
 | C33 | Nouveaux appareils | C15, C22 | Terminé | [C33](chantiers/C33-appareils.md) |
 | C34 | Publication web et sortie 1.0 | C20 | Terminé (serveur SSH, T7, plus tard) | [C34](chantiers/C34-publication.md) |

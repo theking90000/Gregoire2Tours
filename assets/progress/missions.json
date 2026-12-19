@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "multiplier_cap": 30,
+  "coins_past_cap": 500,
+  "drawn": { "from_series": 2, "step": 0.05, "most": 1.5 },
+  "series": [
+    [
+      { "id": "coins-30", "text": "Ramassez {n} pièces en une partie", "count": "coins", "in": "game", "goal": 30 },
+      { "id": "distance-3k", "text": "Volez {n} en une partie", "count": "distance", "in": "game", "goal": 3000 },
+      { "id": "games-3", "text": "Jouez {n} parties", "count": "games", "in": "total", "goal": 3 }
+    ],
+    [
+      { "id": "power-ups-2", "text": "Prenez {n} bonus en une partie", "count": "power-ups", "in": "game", "goal": 2 },
+      { "id": "jumps-10", "text": "Sautez {n} fois en une partie", "count": "jumps", "in": "game", "goal": 10 },
+      { "id": "coins-total-200", "text": "Ramassez {n} pièces au total", "count": "coins", "in": "total", "goal": 200 }
+    ],
+    [
+      { "id": "distance-5k", "text": "Volez {n} en une partie", "count": "distance", "in": "game", "goal": 5000 },
+      { "id": "ducks-10", "text": "Baissez-vous {n} fois en une partie", "count": "ducks", "in": "game", "goal": 10 },
+      { "id": "magnet-1", "text": "Prenez {n} aimant{s} en une partie", "count": "power-ups", "in": "game", "goal": 1, "power_up": "magnet" }
+    ]
+  ],
+  "challenge": {
+    "reward": 250,
+    "goals": [
+      { "id": "day-distance", "text": "Volez {n} en une partie", "count": "distance", "in": "game", "goal": 8000 },
+      { "id": "day-coins", "text": "Ramassez {n} pièces en une partie", "count": "coins", "in": "game", "goal": 100 },
+      { "id": "day-power-ups", "text": "Prenez {n} bonus en une partie", "count": "power-ups", "in": "game", "goal": 3 }
+    ]
+  }
+}
