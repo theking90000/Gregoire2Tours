@@ -77,8 +77,9 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    // libg2t.so keeps its symbol table (no debug info: a Release build), so
-    // that a crash's backtrace in logcat names the functions.
+    // libg2t.so keeps its symbol table (its debug info is dropped at link,
+    // app/CMakeLists.txt), so that a crash's backtrace in logcat names the
+    // functions; Gradle would otherwise need the NDK to strip it.
     packaging {
         jniLibs {
             keepDebugSymbols += "**/libg2t.so"

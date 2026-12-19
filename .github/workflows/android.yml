@@ -120,7 +120,7 @@ jobs:
           grep -E "assets/assets/catalog\.json$" content.txt
           echo "Files: $(grep -c "assets/assets/" content.txt) game data files"
           build_tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          "$build_tools/apksigner" verify --verbose --print-certs "$name" | grep -E "Verified using|Signer #1 certificate (DN|SHA-256)"
+          "$build_tools/apksigner" verify --verbose --print-certs "$name" | grep -E "Verified using v[23] |certificate (DN|SHA-256)"
           "$build_tools/aapt2" dump badging "$name" | head -3
           ls -l "$name"
           echo "name=$name" >> "$GITHUB_OUTPUT"

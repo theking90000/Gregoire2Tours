@@ -7,10 +7,12 @@ g2t_set_warnings(g2t_app)
 
 # On Android the game is libg2t.so, loaded by the NativeActivity of android/
 # (C35). ANativeActivity_onCreate, sokol_app's entry, is referenced by nobody
-# in our code: -u keeps it in the library.
+# in our code: -u keeps it in the library. The NDK compiles with -g: the
+# debug info is dropped at link (49 -> a few MB), the symbol table stays, so
+# that a crash's backtrace in logcat still names the functions.
 if(ANDROID)
     add_library(g2t SHARED main.cpp)
-    target_link_options(g2t PRIVATE -u ANativeActivity_onCreate)
+    target_link_options(g2t PRIVATE -u ANativeActivity_onCreate -Wl,--strip-debug)
 else()
     add_executable(g2t main.cpp)
 endif()
