@@ -198,7 +198,7 @@ besoin (pas forcément terminés).
 | C34 | Publication web et sortie 1.0 | C20 | Terminé (serveur SSH, T7, plus tard) | [C34](chantiers/C34-publication.md) |
 | C35 | Application Android native | C20, C21, C34 | Terminé (à essayer sur un téléphone) | [C35](chantiers/C35-android.md) |
 | C36 | Version ordinateur | C20, C34, C35 | Terminé | [C36](chantiers/C36-ordinateur.md) |
-| C37 | Célébrations des réussites | C14, C18, C31 | À planifier | — |
+| C37 | Célébrations des réussites | C14, C18, C31 | Brouillon | [C37](chantiers/C37-celebrations.md) |
 
 ### C01 — Rendu 3D et scène
 Caméra perspective, éclairage simple (directionnel + ambiant teinté), brouillard de
@@ -1003,7 +1003,7 @@ portuaire, campagne, canyon.
   d'utilisateur exotique).
 
 - **Annonce du record en plein vol** (C14, décision 8, 2026-12-14) : signaler au moment
-  où l'on dépasse son meilleur score ; à juger après avoir joué avec le badge de fin.
+  où l'on dépasse son meilleur score ; à juger après avoir joué avec le badge de fin. → repris par **C37** (2026-12-19).
 - **Début raccourci pour un joueur confirmé** (C14, décision 6, 2026-12-14) : la
   difficulté ne change pas dans C14 ; à reconsidérer en jouant.
 - **Écran de statistiques** (C14, décision 9) : les compteurs existent, sans écran.
