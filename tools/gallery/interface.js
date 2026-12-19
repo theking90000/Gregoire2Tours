@@ -34,6 +34,14 @@
 // (?screen=banner), the end of the game's lines; the cases
 // ?missions=start|mid|finished|challenge|capped, the day ?day=2026-12-25
 // (its challenge, as the game draws it: progress::challenge_of).
+// C37 T1: the celebrations (chantier C37): the end of the game's moments one
+// after the other (drawOver, overPlan: the score counting, the coins joining
+// the balance, the record, the missions' stars, the challenge's reward, the
+// series' « ×N » flying to the score; a touch lands them all), in flight (the
+// banner's star, the challenge's banner, the record passed: the HUD's score
+// swells and turns gold) and the title's « ×N » changing; each one alone:
+// ?celebrate=over|score|coins|record|missions|reward|series|mission|challenge|record-flight|title
+// (the cases « Record battu » and « Tout à la fois » unless ?record= or ?missions= say otherwise).
 // ?screen=hud|title|go|pause|countdown|over|news|credits|settings|shop|missions|banner
 // The shop: ?shop=start|some|rich (what is owned, the balance), &livery=<id>
 // (the card looked at), &confirm (« Acheter ? »), &loading (the wait for a
@@ -54,10 +62,12 @@ import { addHeightFog, decor, hash, heightFog } from "./peaks.js";
 import { doorway } from "../assets/families/cimes-hangar.mjs";
 import { Font, UiBatch, rgba } from "./ui-batch.js";
 import { ease } from "../ui/ease.mjs";
+import { mix64 } from "../ui/burst.mjs";
 import { MENU_STYLE } from "../ui/menu-style.mjs";
 import {
-  CREDITS, SHOWN, drawCountdown, drawCredits, drawMissionBanner, drawMissions, drawNews, drawOver, drawPause, drawSettings, drawShop,
-  drawTitle, layoutScale, makeKit, MISSIONS_STYLE, parseChangelog, presence,
+  CELEBRATION_STYLE, CREDITS, SHOWN, drawCountdown, drawCredits, drawMissionBanner, drawMissions, drawNews, drawOver, drawPause,
+  drawSettings, drawShop, drawSparks, drawTitle, layoutScale, makeKit, MISSIONS_STYLE, mixHex, overPlan, parseChangelog, popOf, presence,
+  swellOf, takeSparkCount,
 } from "./menus.js";
 // The player's changelog, read as it is like the game reads it (C13 T5).
 import CHANGELOG_TEXT from "../../CHANGELOG.md?raw";
@@ -162,15 +172,6 @@ function countText(m, value) {
   return m.goal < 1000 ? `${value} / ${m.goal} m` : `${km(value)} / ${km(m.goal)} km`;
 }
 
-/** core/random.hpp's mix64 (splitmix64), on 64-bit BigInts: the same seeds as the game. */
-const MASK = (1n << 64n) - 1n;
-function mix64(x, value) {
-  if (value !== undefined) return mix64(x ^ mix64(value));
-  x = (x + 0x9e3779b97f4a7c15n) & MASK;
-  x = ((x ^ (x >> 30n)) * 0xbf58476d1ce4e5b9n) & MASK;
-  x = ((x ^ (x >> 27n)) * 0x94d049bb133111ebn) & MASK;
-  return x ^ (x >> 31n);
-}
 /** progress::challenge_of: the day's seed (« challeng »), its goal drawn with it. */
 function challengeOf(book, day) {
   const seed = mix64(0x6368616c6c656e67n, BigInt(day.year * 10000 + day.month * 100 + day.day));
@@ -206,8 +207,29 @@ const MISSION_CASES = {
   challenge: { name: "Défi du jour réussi", series: 2, shares: [1, 0.5, 0.8], done: [true, false, false], won: true,
     game: { series: 2, done: [0], seriesDone: false, challenge: true },
     pause: { shares: [1, 0.4, 0.85], done: [true, false, false], challenge: 0.6 } },
+  // C37: everything at once (the end's whole sequence): the three missions and the challenge in one game, the series ended.
+  all: { name: "Tout à la fois (C37)", series: 5, shares: [0, 0, 0.1], done: [false, false, false], won: true,
+    game: { series: 4, done: [0, 1, 2], seriesDone: true, challenge: true }, pause: { shares: [1, 1, 0.97], done: [true, true, false], challenge: 1 } },
   capped: { name: "Au plafond (×30)", series: 31, sample: 10, shares: [0.3, 1, 0.55], done: [false, true, false], won: false,
     game: { series: 31, sample: 10, done: [1, 0], seriesDone: false }, pause: { shares: [0.5, 1, 0.6], done: [false, true, false] } },
+};
+/**
+ * The celebrations of C37, each one alone (?celebrate=…, the panel's
+ * « Célébrations (C37) »): the screen that shows it, the end's moment
+ * (`only`; none: the whole sequence), the screen it comes from.
+ */
+const CELEBRATIONS = {
+  over: { name: "Fin de partie complète", screen: "over" },
+  score: { name: "Score qui compte", screen: "over", only: "score" },
+  coins: { name: "Pièces → solde", screen: "over", only: "coins" },
+  record: { name: "Nouveau record", screen: "over", only: "record" },
+  missions: { name: "Étoiles des missions", screen: "over", only: "missions" },
+  reward: { name: "Défi payé : +250", screen: "over", only: "reward" },
+  series: { name: "Série : « ×N » qui vole", screen: "over", only: "series" },
+  mission: { name: "En vol : mission", screen: "banner" },
+  challenge: { name: "En vol : défi du jour", screen: "banner" },
+  "record-flight": { name: "En vol : record dépassé", screen: "banner" },
+  title: { name: "Titre : « ×N » qui monte", screen: "title", from: "over" },
 };
 const multiplierOf = (series) => 1 + Math.min(series - 1, (BOOK?.multiplier_cap ?? 30) - 1);
 /** A written series' missions: the case's own, or `sample`'s past the written ones. */
@@ -262,6 +284,7 @@ const state = {
   music: 5, effects: 5, quality: 0, // the settings (C32 T1): levels 0 (off) to 5, an index of QUALITIES
   record: "beaten", best: 0, balance: 0, firstGame: false, firstAs: "premier", // the progression's case (C14)
   missionCase: "mid", // the missions' case (C31 T3)
+  celebrate: null, overSkip: null, // C37: the celebration shown alone (CELEBRATIONS), a touch that landed the end's
 };
 // A link to a view: ?device=landscape&ambiance=pale&paused
 const query = new URLSearchParams(window.location.search);
@@ -278,6 +301,13 @@ const heldAt = query.get("held");
 if (query.get("record") in RECORDS) state.record = query.get("record");
 // ?missions=start|mid|finished|challenge|capped: the missions' case (C31 T3).
 if (query.get("missions") in MISSION_CASES) state.missionCase = query.get("missions");
+// ?celebrate=…: a celebration of C37 (CELEBRATIONS), with its cases unless the address gives them.
+if (query.get("celebrate") in CELEBRATIONS) {
+  state.celebrate = query.get("celebrate");
+  state.screen = CELEBRATIONS[state.celebrate].screen;
+  if (!query.has("record")) state.record = "beaten";
+  if (!query.has("missions")) state.missionCase = "all";
+}
 // ?at=1.2: the screen's timeline held at 1.2 s (a still of a transition).
 const frozenAt = query.has("at") ? Number(query.get("at")) : null;
 if (query.has("paused")) Object.assign(state, { paused: true, screen: query.get("screen") ?? "hud" });
@@ -336,7 +366,9 @@ function drawHud(batch, font, { w, h, safe }, now, values = state, look = SHOWN)
   const scoreText = String(Math.floor(values.score));
   const multText = `×${values.multiplier}`;
   const pulse = 1 + sc.multiplier.bump.amount * bump(now, anim.bump, sc.multiplier.bump.duration);
-  const scoreSize = sc.size * scale, multSize = sc.multiplier.size * scale, starSize = sc.star.size * scale;
+  // C37: the record passed (`values.recordSince`, s): the score swells (its pill with it) and turns gold for the rest of the game.
+  const R = CELEBRATION_STYLE.flight.record, since = values.recordSince ?? -1;
+  const scoreSize = sc.size * scale * (1 + swellOf(R.swell, since)), multSize = sc.multiplier.size * scale, starSize = sc.star.size * scale;
   const content = starSize + sc.star.gap * scale + batch.measure(multText, multSize) + sc.multiplier.gap * scale +
     batch.measure(scoreText, scoreSize, sc.tabularDigits);
   const pad = sc.padding * scale, ph = sc.height * scale;
@@ -348,7 +380,8 @@ function drawHud(batch, font, { w, h, safe }, now, values = state, look = SHOWN)
     top: c(sc.star.top), bottom: c(sc.star.bottom), inner: sc.star.inner, outline: [sc.star.outline.width * scale, c(sc.star.outline.color)],
   });
   line(multText, starX + starSize / 2 + sc.star.gap * scale, cy, multSize * pulse, { color: sc.multiplier.color });
-  line(scoreText, px + pw - pad, cy, scoreSize, { right: true, tabular: sc.tabularDigits });
+  const scoreColor = since >= 0 ? mixHex(S.text.color, CELEBRATION_STYLE.gold.text, since / CELEBRATION_STYLE.gold.fade) : S.text.color;
+  const scoreWidth = line(scoreText, px + pw - pad, cy, scoreSize, { right: true, tabular: sc.tabularDigits, color: scoreColor });
 
   // Coin pill under it, right-aligned: the coin's icon, the count.
   const co = S.coins;
@@ -364,6 +397,14 @@ function drawHud(batch, font, { w, h, safe }, now, values = state, look = SHOWN)
     outline: [co.icon.outline.width * scale, c(co.icon.outline.color)],
   });
   line(coinText, cx + cw - cpad, ccy, coinSize * pop, { right: true, tabular: true });
+  // C37: « Record ! » for a moment under the coins' pill, sparks around the score.
+  if (since >= 0 && since < R.show + R.fade) {
+    const size = R.size * scale * popOf(R.pop, since), alpha = 1 - Math.max(0, since - R.show) / R.fade;
+    hudAlpha = look.alpha * alpha;
+    line(R.text, area.right - m, cyTop + ch + S.gap * scale + (capHeight * R.size * scale) / 2, size, { right: true, color: CELEBRATION_STYLE.gold.text });
+    hudAlpha = look.alpha;
+    drawSparks(batch, scale, CELEBRATION_STYLE.sparks.chip, 29, px + pw - pad - scoreWidth / 2, cy, since, look.alpha);
+  }
 
   // Pause button, top left: bright blue square, light edge, sheen, two bars.
   const pa = S.pause;
@@ -969,6 +1010,16 @@ const NOTES = {
     "pas (seule, puis à la molette ou au doigt), s'effaçant sur ses bords. Version d'exemple 0.16.0 (CMake la donnera). " +
     "Échap, Espace ou Entrée = « Retour ».",
 };
+/** C37: what the celebrations show (maquette T1, réglages dans CELEBRATION_STYLE de menus.js). */
+const CELEBRATION_NOTE = "Célébrations (C37, maquette à valider) : en fin de partie, l'une après l'autre en 3 s au plus — " +
+  "le score compte de 0, vite puis de plus en plus lentement (un « tic » qui monte), gonfle à l'arrivée, un reflet le " +
+  "balaie, quelques étincelles ; les pièces de la partie volent vers le solde en haut à droite, qui compte ; record " +
+  "battu : le score passe au doré, le ruban frappe, la carte tremble ; les étoiles des missions s'allument une à une ; " +
+  "le « +250 » du défi saute puis vole vers le solde ; la série finie : le ruban vert frappe, son « ×5 » vole jusqu'à " +
+  "la pastille « ★ ×4 » du score, qui gonfle et passe à « ×5 ». Toucher l'écran hors des boutons : tout se pose d'un " +
+  "coup. En vol : l'étoile du bandeau (ou la pièce du défi) arrive avec un rebond ; record dépassé : le score du HUD " +
+  "gonfle et reste doré, « Record ! » sous les pièces 1,2 s. Titre, au retour d'une partie qui a fini une série : la " +
+  "pastille « ×N » de « Missions » saute et change de chiffre. « Rejouer la célébration » la relance ; ?at= fige un instant.";
 const clock = () => performance.now() / 1000;
 // The settings' controls in motion (C32 T1): a slider's knob slides from
 // `from` (a level, between two after a drag) to its level since `at`; a
@@ -1003,7 +1054,7 @@ let taken = 0; // coins taken since the screen began (the flight after « Go ! �
 
 /** Starts a screen, coming from another (`from`), `skip` seconds into its timeline. */
 function start(screen, from = DEFAULT_FROM[screen] ?? "", skip = 0) {
-  Object.assign(state, { screen, from, t0: clock() - skip, scroll: 0, scrolled: false, held: null, tapping: false });
+  Object.assign(state, { screen, from, t0: clock() - skip, scroll: 0, scrolled: false, held: null, tapping: false, overSkip: null });
   taken = 0;
   if (screen === "shop") {
     // The camera turns on from where the title's swing is; the card looked at: the livery worn.
@@ -1015,7 +1066,7 @@ function start(screen, from = DEFAULT_FROM[screen] ?? "", skip = 0) {
   if (screen !== "hud") setPaused(false);
   save();
   for (const b of $("#screens").children) b.classList.toggle("on", b.dataset.value === screen);
-  $("#notes").textContent = NOTES[screen] ?? "";
+  $("#notes").textContent = (state.celebrate ? `${CELEBRATION_NOTE} ` : "") + (NOTES[screen] ?? "");
 }
 
 /**
@@ -1121,6 +1172,8 @@ const overValues = () => {
     score, distance: state.score / (0.1 * Math.max(1, state.multiplier)), coins: state.coins,
     previousBest: state.best, newBest: score > state.best && score > 0, firstGame: state.firstGame, firstAs: state.firstAs,
     missions: missionsOver(state.missionCase), // C31
+    // C37: the balance before the game, the moment shown alone, the touch that landed everything.
+    balance: state.balance, only: state.screen === "over" ? CELEBRATIONS[state.celebrate]?.only ?? null : null, skip: state.overSkip,
   };
 };
 
@@ -1194,12 +1247,17 @@ function compose(now) {
       view.glide = { pose: hangarPose(), rig: (aspect) => hangarRig(aspect, now, lastShop?.plane),
         share: ease(HANGAR_GLIDE.ease, Math.min(1, t / HANGAR_GLIDE.duration)) };
     view.hud = null;
+    // C37: back from a game that ended a series, the « ×N » of « Missions » jumps to its new number.
+    const g = MISSION_CASES[state.missionCase].game;
+    const badgeChange = s === "title" && from === "over" && BOOK && g.seriesDone && g.series < BOOK.multiplier_cap
+      ? { from: multiplierOf(g.series), since: t } : null;
+    if (badgeChange) view.cues = [{ at: CELEBRATION_STYLE.title.delay, sound: "sfx.mission", pitch: 1 }];
     if (s === "title")
       view.draw = (kit) => {
         previous(kit);
         const late = fromHangar ? HANGAR_GLIDE.title * HANGAR_GLIDE.duration : 0;
         const looks = { bar: entering(kit, late, -1), logo: entering(kit, late + 0.05, -1, 80), tap: entering(kit, late + 0.15), row: entering(kit, late + 0.1, 1, 80) };
-        return drawTitle(kit, looks, held, titleOptions(state.tapping ? 1.12 : 1));
+        return drawTitle(kit, looks, held, { ...titleOptions(state.tapping ? 1.12 : 1), badgeChange });
       };
     else
       view.draw = (kit) => {
@@ -1281,16 +1339,27 @@ function compose(now) {
     view.end = release + GO.takeoff + GO.rest;
   } else if (s === "banner") {
     // C31: in flight, a mission done at 0.8 s, then a second one at the same step: shown one after the other.
+    // C37: or the daily challenge's goal reached (?celebrate=challenge), or the record passed at 1 s (record-flight).
     view.pose = flying(GO.speed * t);
-    view.hud = { values: { score: state.score + 0.1 * state.multiplier * GO.speed * t, multiplier: state.multiplier, coins: state.coins }, look: () => SHOWN };
+    const F = CELEBRATION_STYLE.flight, rate = 0.1 * state.multiplier * GO.speed;
+    const recordFlight = state.celebrate === "record-flight", challenge = state.celebrate === "challenge";
+    const passed = recordFlight && state.best > 0 ? 1.0 : null; // when the score passes the record (s)
+    const score = recordFlight ? Math.max(0, state.best - rate * passed) + rate * t : state.score + rate * t;
+    view.hud = {
+      values: { score, multiplier: state.multiplier, coins: state.coins, recordSince: passed === null ? null : t - passed },
+      look: () => SHOWN,
+    };
     const g = MISSION_CASES[state.missionCase].game, list = BOOK ? missionsOver(state.missionCase).done : [];
-    const texts = list.length ? list : BOOK ? [describe(seriesOf(g.series, g.sample)[0])] : [];
+    const texts = recordFlight ? [] : challenge ? (BOOK ? [challengeOf(BOOK, DAY).text] : [])
+      : list.length ? list : BOOK ? [describe(seriesOf(g.series, g.sample)[0])] : [];
     const B = MISSIONS_STYLE.banner, each = B.show + MENU_STYLE.transition.leave.duration + 0.15;
+    view.cues = texts.map((_, i) => ({ at: 0.8 + i * each + F.star.delay, sound: "sfx.mission", pitch: 1 }));
+    if (passed !== null) view.cues.push({ at: passed, sound: "sfx.record", pitch: 1 });
     view.draw = (kit) => {
-      texts.forEach((text, i) => drawMissionBanner(kit, text, t - 0.8 - i * each));
+      texts.forEach((text, i) => drawMissionBanner(kit, text, t - 0.8 - i * each, challenge));
       return [];
     };
-    view.end = 0.8 + texts.length * each + 1.0;
+    view.end = recordFlight ? passed + 2.5 : 0.8 + texts.length * each + 1.0;
   } else if (s === "pause") {
     view.draw = (kit) => drawPause(kit, entering(kit, 0), held, undefined, pauseMissions(state.missionCase));
   } else if (s === "countdown") {
@@ -1312,7 +1381,11 @@ function compose(now) {
     view.end = go + GO.flight;
   } else if (s === "over") {
     view.hud = { values: state, look: (scale) => presence(t, -10, 0, { side: -1, slide: 70 * scale }) };
-    view.draw = (kit) => drawOver(kit, t, overValues(), entering(kit, 0), held);
+    // C37: the celebrations' sounds, on the end's own time (a touch lands everything, and skips their sounds).
+    const values = overValues(), plan = overPlan(values);
+    view.cues = plan.cues;
+    view.cueTime = plan.time(t, values.skip);
+    view.draw = (kit) => drawOver(kit, t, values, entering(kit, 0), held);
   }
   return view;
 }
@@ -1384,6 +1457,8 @@ function layoutFrames() {
       }
       else if (["credits", "news"].includes(state.screen)) drag = { y: p.y, scroll: state.scroll };
       else if (state.screen === "title") state.tapping = true; // anywhere but on a button: play (on the lift)
+      // C37 (decision 3): a touch on the end of the game lands all its celebrations at once.
+      else if (state.screen === "over" && state.overSkip === null && frozenAt === null) state.overSkip = clock() - state.t0;
       // On the shop's strip, a finger may slide the cards (C15 decision 7).
       const r = lastShop?.strip;
       if (state.screen === "shop" && !shop.confirm && r && p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h)
@@ -1487,12 +1562,30 @@ function setupPanel() {
     if (state.screen !== "hud") start("hud", "");
     setPaused(!state.paused);
   });
-  choices("#screens", Object.entries(SCREENS), "screen", (screen) => start(screen));
+  choices("#screens", Object.entries(SCREENS), "screen", (screen) => {
+    state.celebrate = null;
+    for (const b of $("#celebrations").children) b.classList.remove("on");
+    start(screen);
+  });
   for (const b of $("#screens").children) b.dataset.value = Object.keys(SCREENS).find((id) => SCREENS[id] === b.textContent);
   $("#replay").addEventListener("click", () => start(state.screen, state.from));
   choices("#records", Object.entries(RECORDS).map(([key, r]) => [key, r.name]), "record", (key) => {
     applyRecord(key);
     start(state.screen, state.from);
+  });
+  // C37: a celebration alone, with the cases that show it all (« Record battu », « Tout à la fois »).
+  const celebrate = (key) => {
+    const c = CELEBRATIONS[key];
+    applyRecord("beaten");
+    state.missionCase = "all";
+    for (const b of $("#records").children) b.classList.toggle("on", b.textContent === RECORDS.beaten.name);
+    for (const b of $("#missionCases").children) b.classList.toggle("on", b.textContent === MISSION_CASES.all.name);
+    start(c.screen, c.from ?? DEFAULT_FROM[c.screen] ?? "");
+  };
+  choices("#celebrations", Object.entries(CELEBRATIONS).map(([key, c]) => [key, c.name]), "celebrate", celebrate);
+  $("#celebrateAgain").addEventListener("click", () => {
+    const c = CELEBRATIONS[state.celebrate];
+    start(c?.screen ?? state.screen, c ? c.from ?? DEFAULT_FROM[c.screen] ?? "" : state.from);
   });
   choices("#missionCases", Object.entries(MISSION_CASES).map(([key, c]) => [key, c.name]), "missionCase", () => {
     save();
@@ -1662,7 +1755,8 @@ function frame() {
       info.push(`${f.device.label} : ${f.device.w} × ${f.device.h} points, zone sûre haut ${s.top}, droite ${s.right}, ` +
         `bas ${s.bottom}, gauche ${s.left} ; échelle de l'interface ${f.hit.scale.toFixed(2)} ` +
         `(petit côté / ${UI_STYLE.scale.reference}, entre ${UI_STYLE.scale.min} et ${UI_STYLE.scale.max}) ; ` +
-        `${f.batch.count} quads, un seul appel de dessin par écran.`);
+        `${f.batch.count} quads, un seul appel de dessin par écran ; ${takeSparkCount()} étincelles (C37 : au plus ` +
+        `${CELEBRATION_STYLE.sparks.most}).`);
     }
   }
   $("#info").textContent = info.join("\n");

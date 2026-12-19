@@ -6,6 +6,7 @@
 // (tools/ui/menu-style.mjs) for what the menus add: the logo and titles,
 // the big square buttons, the top bar. `makeKit` holds the bricks that C13
 // T2 takes out of hud.cpp; each draw function is a screen class to be.
+import { burstDuration, burstSpark } from "../ui/burst.mjs";
 import { ease } from "../ui/ease.mjs";
 import { MENU_STYLE } from "../ui/menu-style.mjs";
 import { UI_STYLE } from "../ui/style.mjs";
@@ -282,14 +283,27 @@ const TITLE_ROW = [
   { id: "news", color: "violet", icon: "list", label: "Nouveautés" },
 ];
 
-/** « ×N » in a small pill over the top-right corner of the title's « Missions » (C31). */
-function missionsBadge(kit, button, multiplier, held, look) {
-  const s = kit.scale, text = `×${multiplier}`, size = 18 * s, h = 26 * s;
+/**
+ * « ×N » in a small pill over the top-right corner of the title's « Missions » (C31).
+ * C37: `change` ({ from, since }) — back from a game that ended a series, it
+ * swells and its number changes: « ×from » slides up and out, « ×N » up and in.
+ */
+function missionsBadge(kit, button, multiplier, held, look, change = null) {
+  const s = kit.scale, text = `×${multiplier}`, size = 18 * s, h = 26 * s, T = CB.title;
   const w = Math.max(h, kit.measure(text, size) + 16 * s);
   const sink = held ? S.pause.shadow.offset * s * M.button.held.sink : 0;
   const x = button.x + button.w - w * 0.7, y = button.y + look.dy - h * 0.35 + sink;
-  kit.pill(x, y, w, h, look.alpha);
-  kit.line(text, x + w / 2, y + h / 2, size, { align: "centre", alpha: look.alpha, color: S.score.multiplier.color });
+  const since = change ? change.since - T.delay : Infinity, grow = 1 + swellOf(T.swell, since);
+  const cx = x + w / 2, cy = y + h / 2, gw = w * grow, gh = h * grow;
+  kit.pill(cx - gw / 2, cy - gh / 2, gw, gh, look.alpha);
+  const color = S.score.multiplier.color;
+  if (since < 0) kit.line(`×${change.from}`, cx, cy, size, { align: "centre", alpha: look.alpha, color });
+  else if (since < T.flip.duration) {
+    const u = ease(T.flip.ease, since / T.flip.duration), shift = gh * 0.6;
+    kit.line(`×${change.from}`, cx, cy - u * shift, size * grow, { align: "centre", alpha: look.alpha * (1 - u), color });
+    kit.line(text, cx, cy + (1 - u) * shift, size * grow, { align: "centre", alpha: look.alpha * u, color });
+  } else kit.line(text, cx, cy, size * grow, { align: "centre", alpha: look.alpha, color });
+  if (change) drawSparks(kit.batch, s, CB.sparks.chip, 71, cx, cy, since, look.alpha);
 }
 
 /**
@@ -298,9 +312,10 @@ function missionsBadge(kit, button, multiplier, held, look) {
  * in landscape a column on the left, the plane on the right (the camera is
  * shifted). `look`: { bar, logo, tap, row } presences; `values`: { best,
  * coins, multiplier (« ×N » on « Missions », C31) };
- * `tap`: an extra scale on « Touchez pour jouer » (its press).
+ * `tap`: an extra scale on « Touchez pour jouer » (its press); `badgeChange`:
+ * { from, since } when « ×N » has just changed (C37: missionsBadge).
  */
-export function drawTitle(kit, look, held, { values, now, ribbon, tap = 1 }) {
+export function drawTitle(kit, look, held, { values, now, ribbon, tap = 1, badgeChange = null }) {
   const { area, m, scale } = kit;
   const cx = kit.wide ? area.left + (area.right - area.left) * 0.28 : kit.centreX;
   const columnW = kit.wide ? (area.right - area.left) * 0.5 : area.right - area.left - 2 * m;
@@ -313,7 +328,7 @@ export function drawTitle(kit, look, held, { values, now, ribbon, tap = 1 }) {
   out.push(...buttons);
   // C31: the multiplier on « Missions »' corner, a small pill « ×N ».
   const missions = buttons.find((b) => b.id === "missions");
-  if (missions && values.multiplier) missionsBadge(kit, missions, values.multiplier, held === "missions", look.row ?? SHOWN);
+  if (missions && values.multiplier) missionsBadge(kit, missions, values.multiplier, held === "missions", look.row ?? SHOWN, badgeChange);
   const T = M.tapToPlay, tl = look.tap ?? SHOWN;
   const tapSize = kit.fit(T.text, T.size * scale, columnW) * (1 + T.pulse.amount * Math.sin((2 * Math.PI * now) / T.pulse.period)) * tap;
   const tapCy = rowCy - size / 2 - T.gap * scale - (T.size * scale * kit.cap) / 2;
@@ -504,32 +519,43 @@ function drawRecord(kit, note, cx, cy, width, t, at, a) {
 
 /**
  * The end of the game (C13 decision 8): the veil, the title, a narrow card
- * with the score rolling up to its value, the record under it (C14: a
- * badge striking as the score lands, or the previous record), the distance
- * and the coins, the row « Rejouer » (big) and « Menu ». Portrait:
- * stacked; landscape: the card and the row side by side, above the plane.
- * `t`: seconds since the screen began; `values`: { score, distance, coins }
- * and the record's (recordNote).
+ * with the score counting up to its value, the record under it (C14: a
+ * badge striking, or the previous record), the distance and the coins, the
+ * row « Rejouer » (big) and « Menu ». Portrait: stacked; landscape: the
+ * card and the row side by side, above the plane. C37: the balance at the
+ * top right, and the celebrations one after the other (overPlan): the
+ * score counts fast then slowly, lands with a swell, a sheen and sparks;
+ * the game's coins fly to the balance; a record turns the score gold, its
+ * ribbon strikes and the card shakes; the missions' stars light one by one;
+ * the challenge's reward jumps and flies to the balance; the series' « ×N »
+ * flies to the chip by the score.
+ * `t`: seconds since the screen began; `values`: { score, distance, coins,
+ * balance (before the game) }, the record's (recordNote), `missions`
+ * (drawMissionsOver), `only` (one moment alone), `skip` (when a touch made
+ * everything land).
  */
 export function drawOver(kit, t, values, look = SHOWN, held = null) {
   const { score, distance, coins } = values, note = recordNote(values);
   const { area, scale } = kit, H = area.bottom - area.top, a = look.alpha;
-  const O = M.over, P = M.panel;
+  const O = M.over, P = M.panel, C = CB.over;
+  const plan = overPlan(values), at = plan.time(t, values.skip ?? null);
+  const since = (time) => (time === null ? -1 : at - time);
   kit.veil(a);
-  const titleSize = kit.fit("Partie terminée", M.title.size * scale, area.right - area.left - 4 * kit.m);
+  // C37: in landscape the title keeps clear of the balance at the top right (as wide on its left).
+  const bankW = 2 * M.topBar.padding * scale + M.topBar.icon * scale + M.topBar.gap * scale + kit.measure("00000", M.topBar.size * scale, true);
+  const titleRoom = area.right - area.left - (kit.wide ? 2 * (bankW + 2 * kit.m) : 4 * kit.m);
+  const titleSize = kit.fit("Partie terminée", M.title.size * scale, titleRoom);
   const titleCy = area.top + (kit.wide ? kit.m + titleSize * 0.55 : H * 0.14);
   kit.titleCentred("Partie terminée", kit.centreX, titleCy + look.dy, titleSize, a);
 
-  const roll = ease(O.roll.ease, (t - M.transition.enter.duration - O.roll.delay) / O.roll.duration);
-  const bumpAt = M.transition.enter.duration + O.roll.delay + O.roll.duration, bump = S.score.multiplier.bump;
-  const pulse = t > bumpAt && t < bumpAt + bump.duration ? 1 + bump.amount * Math.sin((Math.PI * (t - bumpAt)) / bump.duration) : 1;
+  const roll = ease(C.tally.ease, since(plan.tally) / C.tally.duration);
   const pad = P.padding * scale, gap = 8 * scale;
   const labelSize = M.label.size * scale, scoreSize = O.score.size * scale, statH = O.stat.height * scale;
   const slotH = note ? M.over.record.slot * scale : 0;
   const cardW = P.width * scale, cardH = pad + labelSize + gap + scoreSize * 0.8 + gap * 2 + slotH + statH + pad;
   const rowW = OVER_ROW.reduce((sum, e) => sum + kit.squareSize(e.big), 0) + M.button.gap * scale;
   // C31: the missions done in the game, under the card (portrait) or under the buttons (landscape).
-  const missionsH = missionsOverHeight(kit, values.missions);
+  let missionsH = missionsOverHeight(kit, values.missions), missionsK = 1;
   let cardX, cardY, rowCx, rowCy, missionsX, missionsY, missionsW;
   if (kit.wide) {
     const between = 36 * scale, total = cardW + between + Math.max(rowW, missionsH ? cardW : 0);
@@ -539,24 +565,67 @@ export function drawOver(kit, t, values, look = SHOWN, held = null) {
     rowCy = missionsH ? cardY + kit.squareSize(true) / 2 : cardY + cardH / 2;
     [missionsX, missionsW] = [rowCx, cardW];
     missionsY = rowCy + kit.squareSize(true) / 2 + kit.labelHang(true) + 12 * scale;
+    // Too tall for the screen (C31 decision 18, as the game does): the panel shrinks, to 70 % at most.
+    const over = missionsY + missionsH - (area.bottom - kit.m * 0.5);
+    if (missionsH && over > 0) {
+      missionsK = Math.max(0.7, (missionsH - over) / missionsH);
+      missionsH = missionsOverHeight(kit, values.missions, missionsK);
+    }
   } else {
+    // Too tall (C31 decision 18): the card goes up under the title, then the missions' panel shrinks (70 % at most).
+    const need = (k) => cardH + (missionsH ? missionsOverHeight(kit, values.missions, k) + 12 * scale : 0) + 24 * scale + kit.squareSize(true) + kit.labelHang(true);
+    const room = area.bottom - kit.m * 0.5 - (titleCy + titleSize * 0.9);
+    const up = Math.min(Math.max(0, need(1) - room), titleSize * 0.15);
+    if (missionsH && need(1) - up > room) {
+      missionsK = Math.max(0.7, 1 - (need(1) - up - room) / missionsH);
+      missionsH = missionsOverHeight(kit, values.missions, missionsK);
+    }
     cardX = kit.centreX - cardW / 2;
-    cardY = titleCy + titleSize * 0.9;
+    cardY = titleCy + titleSize * 0.9 - up;
     rowCx = kit.centreX;
     [missionsX, missionsY, missionsW] = [kit.centreX, cardY + cardH + 12 * scale, cardW];
     rowCy = cardY + cardH + (missionsH ? missionsH + 12 * scale : 0) + 24 * scale + kit.squareSize(true) / 2;
   }
   cardY += look.dy;
-  if (missionsH) drawMissionsOver(kit, values.missions, missionsX, missionsY + look.dy, missionsW, t, bumpAt, a);
+  // C37: the record shakes the card as its ribbon strikes.
+  const Sh = C.record.shake, shook = since(plan.record);
+  if (shook >= 0 && shook < Sh.duration) cardX += Sh.amplitude * scale * Math.sin(2 * Math.PI * Sh.frequency * shook) * (1 - shook / Sh.duration) ** 2;
+
+  // C37: the balance, at the top right; the game's coins, the challenge's reward and the series' coins (at the
+  // cap) join it as they land.
+  const Co = C.coins, arrivals = [];
+  for (let i = 0; i < Co.flying && plan.coins !== null; i++) arrivals.push([plan.coins + i * Co.stagger + Co.flight, coins / Co.flying]);
+  const m = values.missions;
+  const rewardLands = plan.reward === null ? null : plan.reward + C.reward.fly.delay + C.reward.fly.duration;
+  if (rewardLands !== null) arrivals.push([rewardLands, m.challenge]);
+  const seriesLands = plan.series === null ? null : plan.series + C.series.fly.delay + C.series.fly.duration;
+  if (seriesLands !== null && m.coins) arrivals.push([seriesLands, m.coins]);
+  const landed = arrivals.filter(([time]) => at >= time);
+  const balance = (values.balance ?? 0) + Math.round(landed.reduce((sum, [, n]) => sum + n, 0));
+  const lastLanded = landed.length ? Math.max(...landed.map(([time]) => time)) : null;
+  const bank = balancePill(kit, balance, a, look.dy, swellOf(Co.arrive, since(lastLanded)));
+
+  const drawn = missionsH ? drawMissionsOver(kit, values.missions, missionsX, missionsY + look.dy, missionsW, plan, at, a, missionsK) : null;
   kit.panel(cardX, cardY, cardW, cardH, a);
   let y = cardY + pad;
   kit.line("Score", cardX + cardW / 2, y + labelSize * 0.4, labelSize, { align: "centre", alpha: a, color: M.label.color });
+  // C37: the chip « ★ ×N » when the game ended a series; the new number once its « ×N » has landed.
+  let chip = null;
+  if (m?.series) {
+    const text = `×${at >= seriesLands ? m.series : m.series - 1}`, Ch = C.chip;
+    const w = Ch.padding * scale * 2 + Ch.star * scale + S.score.star.gap * scale + kit.measure(`×${m.series}`, Ch.size * scale);
+    chip = drawChip(kit, cardX + cardW - pad * 0.6 - w, cardY + pad * 0.5, text, swellOf(C.series.land, since(seriesLands)), a);
+  }
   y += labelSize + gap;
-  kit.title([[String(Math.round(score * roll)), scoreSize * pulse]], cardX + cardW / 2 - kit.measure(String(Math.round(score * roll)), scoreSize * pulse, true) / 2,
-    y + scoreSize * kit.cap * 0.9, a, true);
+  // The score: counting, then landing with a swell and a sheen; golden once it is a record.
+  const shown = String(Math.round(score * roll)), scoreCy = y + scoreSize * kit.cap * 0.4;
+  const golden = note?.badge ? clamp01(since(plan.record) / CB.gold.fade) : 0;
+  const sheenSince = golden > 0 && since(plan.record) > 0 ? (at - plan.record) % C.sheen.every : since(plan.land);
+  drawScore(kit, shown, cardX + cardW / 2, scoreCy, scoreSize * (1 + swellOf(C.land, since(plan.land))), a,
+    sheenAt(golden > 0 ? sheenSince : since(plan.land), shown.length), golden);
   y += scoreSize * 0.8 + gap * 2;
   if (note) {
-    drawRecord(kit, note, cardX + cardW / 2, y + slotH / 2 - gap / 2, cardW - 2 * pad, t, bumpAt, a);
+    drawRecord(kit, note, cardX + cardW / 2, y + slotH / 2 - gap / 2, cardW - 2 * pad, at, plan.record ?? -Infinity, a);
     y += slotH;
   }
   // Distance and coins: two pills side by side.
@@ -567,9 +636,39 @@ export function drawOver(kit, t, values, look = SHOWN, held = null) {
     { align: "centre", alpha: a, tabular: true });
   kit.pill(right, y, pillW, statH, a);
   const coinW = icon + S.coins.gap * scale + kit.measure(`+${coins}`, statSize, true);
-  kit.coin(right + pillW / 2 - coinW / 2 + icon / 2, y + statH / 2, icon, a);
+  const cardCoin = { x: right + pillW / 2 - coinW / 2 + icon / 2, y: y + statH / 2 };
+  kit.coin(cardCoin.x, cardCoin.y, icon, a);
   kit.line(`+${Math.round(coins * roll)}`, right + pillW / 2 + coinW / 2, y + statH / 2, statSize, { align: "right", alpha: a, tabular: true });
-  return kit.row(rowCx, rowCy, OVER_ROW, look, held);
+  const buttons = kit.row(rowCx, rowCy, OVER_ROW, look, held);
+
+  // Over everything: the sparks, the coins and the numbers flying.
+  drawSparks(kit.batch, scale, CB.sparks.land, 37, cardX + cardW / 2, scoreCy, since(plan.land), a);
+  for (let i = 0; i < Co.flying && plan.coins !== null; i++) {
+    const u = (at - plan.coins - i * Co.stagger) / Co.flight;
+    if (u < 0 || u >= 1) continue;
+    const p = arcPoint(cardCoin, bank.coin, ease(Co.ease, u), Co.arc * scale);
+    kit.coin(p.x, p.y, Co.size * scale, a);
+  }
+  if (drawn?.reward && rewardLands !== null) {
+    const F = C.reward.fly, u = (at - plan.reward - F.delay) / F.duration;
+    if (u >= 0 && u < 1) {
+      const p = arcPoint(drawn.reward, bank.coin, ease(F.ease, u), F.arc * scale);
+      kit.line(`+${m.challenge}`, p.x, p.y, M.missions.over.line * scale * 1.3, { align: "centre", alpha: a, tabular: true, color: S.score.multiplier.color });
+    }
+  }
+  if (drawn?.ribbon && seriesLands !== null) {
+    const F = C.series.fly, u = (at - plan.series - F.delay) / F.duration;
+    const to = m.series ? chip?.star ?? bank.coin : bank.coin;
+    if (u >= 0 && u < 1) {
+      const p = arcPoint(drawn.ribbon, to, ease(F.ease, u), F.arc * scale);
+      const text = m.series ? `×${m.series}` : `+${m.coins}`;
+      kit.line(text, p.x, p.y, F.size * scale * (1 + F.grow * Math.sin(Math.PI * u)), {
+        align: "centre", alpha: a, color: S.score.multiplier.color, outline: [M.title.outline.width, M.title.outline.color],
+      });
+    }
+    if (chip) drawSparks(kit.batch, scale, CB.sparks.chip, 41, chip.star.x, chip.star.y, at - seriesLands, a);
+  }
+  return buttons;
 }
 
 /* ------------------------------------------------------------------ the credits */
@@ -946,15 +1045,15 @@ export function drawNews(kit, version, lines, scroll, look = SHOWN, held = null)
 export const SHOP_STYLE = M.shop;
 
 /** The coins' pill at the top right, as on the title's bar (drawTopBar): the balance. Returns its rectangle. */
-function balancePill(kit, coins, a, dy) {
+function balancePill(kit, coins, a, dy, pop = 0) {
   const B = M.topBar, s = kit.scale, area = kit.area;
   const bh = B.height * s, pad = B.padding * s, icon = B.icon * s, size = B.size * s, text = String(coins);
   const w = pad + icon + B.gap * s + kit.measure(text, size, true) + pad;
   const x = area.right - kit.m - w, y = area.top + kit.m + dy, cy = y + bh / 2;
   kit.pill(x, y, w, bh, a);
-  kit.coin(x + pad + icon / 2, cy, icon, a);
-  kit.line(text, x + pad + icon + B.gap * s, cy, size, { alpha: a, tabular: true });
-  return { x, y, w, h: bh };
+  kit.coin(x + pad + icon / 2, cy, icon * (1 + pop), a);
+  kit.line(text, x + pad + icon + B.gap * s, cy, size * (1 + pop * 0.5), { alpha: a, tabular: true });
+  return { x, y, w, h: bh, coin: { x: x + pad + icon / 2, y: cy } };
 }
 
 /**
@@ -1376,31 +1475,39 @@ export function drawMissions(kit, frame, look = SHOWN, held = null) {
  * The banner of a mission done in flight (decision 7): « Mission accomplie
  * ! » and its text in a pill with a lit star, at the top under the HUD's
  * pills (portrait) or after the pause button (landscape); it drops in, stays
- * X.banner.show seconds, goes back up. `t`: seconds since it began.
+ * X.banner.show seconds, goes back up. `t`: seconds since it began. C37:
+ * its star lands from small once the banner is down, with a few sparks;
+ * `challenge`: the daily challenge's goal reached (its own heading, our
+ * coin instead of the star).
  */
-export function drawMissionBanner(kit, text, t) {
-  const B = X.banner, { area, m, scale: s } = kit, W = area.right - area.left;
+export function drawMissionBanner(kit, text, t, challenge = false) {
+  const B = X.banner, F = CB.flight, { area, m, scale: s } = kit, W = area.right - area.left;
   const look = presence(t, 0, B.show, { side: -1, slide: B.slide * s, fade: true });
   if (look.alpha <= 0.001) return;
+  const title = challenge ? F.challenge.title : B.title;
   const pad = B.padding * s, star = B.star * s, size = B.size * s, heading = B.heading * s, bh = B.height * s;
   const most = kit.wide ? W * B.wide : W - 2 * m;
   const textSize = kit.fit(text, size, most - 2 * pad - star - pad * 0.7);
-  const bw = Math.min(most, 2 * pad + star + pad * 0.7 + Math.max(kit.measure(text, textSize), kit.measure(B.title, heading)));
+  const bw = Math.min(most, 2 * pad + star + pad * 0.7 + Math.max(kit.measure(text, textSize), kit.measure(title, heading)));
   // Portrait: centred under the score's and the coins' pills; landscape: after the pause button, left of the score.
   const below = (S.score.height + S.gap + S.coins.height + S.gap * 1.5) * s;
   const x = kit.wide ? area.left + m + (S.pause.size + S.gap * 2) * s : kit.centreX - bw / 2;
   const y = area.top + m + (kit.wide ? 0 : below) + look.dy;
   kit.pill(x, y, bw, bh, look.alpha);
-  missionStar(kit, x + pad + star / 2, y + bh / 2, star, true, look.alpha);
+  const lit = t - F.star.delay, sx = x + pad + star / 2, sy = y + bh / 2;
+  if (challenge) kit.coin(sx, sy, star * popOf(F.star.pop, lit), look.alpha);
+  else if (lit < 0) missionStar(kit, sx, sy, star, false, look.alpha);
+  else missionStar(kit, sx, sy, star * popOf(F.star.pop, lit), true, look.alpha);
   const left = x + pad + star + pad * 0.7;
-  kit.line(B.title, left, y + bh * 0.3, heading, { alpha: look.alpha, color: M.heading.color });
+  kit.line(title, left, y + bh * 0.3, heading, { alpha: look.alpha, color: challenge ? F.challenge.color : M.heading.color });
   kit.line(text, left, y + bh * 0.66, textSize, { alpha: look.alpha });
+  drawSparks(kit.batch, s, CB.sparks.star, 61, sx, sy, lit, look.alpha);
 }
 
 /** The height of drawMissionsOver's panel (0: nothing to say). */
-export function missionsOverHeight(kit, missions) {
+export function missionsOverHeight(kit, missions, k = 1) {
   if (!missions) return 0;
-  const O = X.over, s = kit.scale, lines = missions.done.length + (missions.challenge ? 1 : 0);
+  const O = X.over, s = kit.scale * k, lines = missions.done.length + (missions.challenge ? 1 : 0);
   if (!lines && !missions.series && !missions.coins) return 0;
   return 2 * M.panel.padding * s * 0.7 + (missions.done.length ? M.label.size * s * 1.3 : 0) + lines * O.line * s * O.lineHeight +
     (missions.series || missions.coins ? (O.ribbon.height + 10) * s : 0);
@@ -1409,14 +1516,18 @@ export function missionsOverHeight(kit, missions) {
 /**
  * What the end of the game adds for the missions (decision 7), centred on
  * cx, its top at `top`, `w` wide: « Mission(s) accomplie(s) » and each
- * mission done in the game after a lit star, the daily challenge won, then
- * « Série terminée : ×N ! » on a green ribbon striking `at` seconds. Returns
- * its height (0: nothing to say). `missions`: { done: [text], challenge
- * (coins or 0), series (the next multiplier or 0), coins (past the cap) }.
+ * mission done in the game after a star, the daily challenge won, then
+ * « Série terminée : ×N ! » on a green ribbon. `missions`: { done: [text],
+ * challenge (coins or 0), series (the next multiplier or 0), coins (past
+ * the cap) }. C37: `plan` (overPlan) and `at` (the screen's time) light the
+ * stars one by one, make the reward jump and the ribbon strike. Returns {
+ * height (0: nothing to say), reward, ribbon: where the reward's « +250 »
+ * and the ribbon are (their flights start there) }. `k`: its shrinking
+ * when the screen is short (C31 decision 18).
  */
-export function drawMissionsOver(kit, missions, cx, top, w, t, at, a) {
-  const O = X.over, s = kit.scale, height = missionsOverHeight(kit, missions);
-  if (!height) return 0;
+export function drawMissionsOver(kit, missions, cx, top, w, plan, at, a, k = 1) {
+  const O = X.over, s = kit.scale * k, height = missionsOverHeight(kit, missions, k), out = { height, reward: null, ribbon: null };
+  if (!height) return out;
   const pad = M.panel.padding * s, x = cx - w / 2;
   kit.panel(x, top, w, height, a);
   let y = top + pad * 0.7;
@@ -1426,29 +1537,293 @@ export function drawMissionsOver(kit, missions, cx, top, w, t, at, a) {
     kit.line(label, cx, y + ls * 0.6, ls, { align: "centre", alpha: a, color: M.label.color });
     y += ls * 1.3;
   }
-  for (const text of missions.done) {
-    missionStar(kit, x + pad + star / 2, y + lineH / 2, star, true, a);
-    kit.line(text, x + pad + star + 8 * s, y + lineH / 2, kit.fit(text, size, w - 2 * pad - star - 8 * s), { alpha: a });
+  missions.done.forEach((text, i) => {
+    // C37: dim until its turn, then it lands from small, with a few sparks.
+    const lit = at - (plan.stars[i] ?? -Infinity), sx = x + pad + star / 2, sy = y + lineH / 2;
+    if (lit < 0) missionStar(kit, sx, sy, star, false, a);
+    else missionStar(kit, sx, sy, star * popOf(CB.over.stars.pop, lit), true, a);
+    drawSparks(kit.batch, s, CB.sparks.star, 53 + i, sx, sy, lit, a);
+    kit.line(text, x + pad + star + 8 * s, sy, kit.fit(text, size, w - 2 * pad - star - 8 * s), { alpha: a });
     y += lineH;
-  }
+  });
   if (missions.challenge) {
-    const text = `${O.challenge}${missions.challenge}`, icon = size * 1.1;
+    // « Défi du jour réussi : » then « +250 », which jumps (C37) before it flies to the balance.
+    const reward = `+${missions.challenge}`, icon = size * 1.1, left = x + pad + star + 8 * s;
+    const k = Math.min(1, (w - 2 * pad - star - 8 * s) / kit.measure(`${O.challenge}${missions.challenge}`, size, true));
     kit.coin(x + pad + icon / 2, y + lineH / 2, icon, a);
-    kit.line(text, x + pad + star + 8 * s, y + lineH / 2, kit.fit(text, size, w - 2 * pad - star - 8 * s), { alpha: a, tabular: true });
+    const lead = kit.line(O.challenge.slice(0, -1), left, y + lineH / 2, size * k, { alpha: a });
+    const rx = left + lead, rw = kit.measure(reward, size * k, true);
+    const jump = 1 + swellOf(CB.over.reward.swell, at - (plan.reward ?? -Infinity));
+    kit.line(reward, rx + rw / 2, y + lineH / 2, size * k * jump, { align: "centre", alpha: a, tabular: true });
+    out.reward = { x: rx + rw / 2, y: y + lineH / 2 };
     y += lineH;
   }
   if (missions.series || missions.coins) {
-    const R = O.ribbon, u = (t - at - R.delay) / M.over.record.badge.pop.duration;
+    const R = O.ribbon, u = (at - (plan.series ?? -Infinity)) / M.over.record.badge.pop.duration;
+    const cy = y + 5 * s + (R.height * s) / 2;
+    out.ribbon = { x: cx, y: cy };
     if (u >= 0) {
       const text = missions.series ? `${O.series}${missions.series} !` : `${O.seriesCoins}${missions.coins}${O.coins}`;
       const pop = M.over.record.badge.pop.from + (1 - M.over.record.badge.pop.from) * ease(M.over.record.badge.pop.ease, u);
       const ts = kit.fit(text, R.size * s, w - 2 * R.padding * s) * pop, bh = R.height * s * pop;
-      const bw = kit.measure(text, ts) + 2 * R.padding * s * pop, cy = y + 5 * s + (R.height * s) / 2, alpha = a * clamp01(u * 4);
+      const bw = kit.measure(text, ts) + 2 * R.padding * s * pop, alpha = a * clamp01(u * 4);
       kit.batch.rotated(M.over.record.badge.tilt * DEG, cx, cy, () => {
         kit.icon("ribbon", cx, cy, bw, { top: R.top, bottom: R.bottom, outline: [M.over.record.badge.outline.width * s, M.over.record.badge.outline.color] }, alpha, bh);
         kit.line(text, cx, cy, ts, { align: "centre", alpha });
       });
     }
   }
-  return height;
+  return out;
+}
+
+/* ------------------------------------------------------------------ the celebrations (C37) */
+
+/**
+ * The celebrations' charter (C37 T1), local to the mock-up until the user
+ * validates it (as MISSIONS_STYLE was in C31): T3 moves it as it is into
+ * MENU_STYLE.celebration and its copy kMenuStyle.celebration (the same
+ * tree in snake_case, curves as anim::Ease, colours 0xRRGGBB). Plain data.
+ *
+ * Units as MENU_STYLE: lengths in reference points (× the layout scale),
+ * text sizes in em, times in seconds. Three shapes come back:
+ * - a swell `{ amount, rise, duration }`: the scale grows by `amount` over
+ *   the first `rise` of `duration` (quad-out), then comes back with
+ *   back-out (a small rebound under 1) — « it inflates and comes back »;
+ * - a pop `{ from, ease, duration }`: it lands from `from` times its size
+ *   (the record's ribbon, the countdown's digits);
+ * - a burst: anim::BurstSettings' members (`lifeJitter` is life_jitter),
+ *   a flat ring on the screen, `gravity` along y (down), in points.
+ * The score's gold is its own; the rest is the charter's (the title's
+ * gradient, the star, « ×N »'s yellow).
+ */
+export const CELEBRATION_STYLE = {
+  // A record: the end's score in a paler, brighter gradient than the
+  // titles' (which are already yellow), the HUD's white score in « ×N »'s
+  // yellow; `fade`: how long it takes to turn.
+  gold: { top: "#FFFBE6", bottom: "#FFB300", text: "#FFD43B", fade: 0.2 },
+  // Sparks: small pointed stars, white to the star's yellow, fading as they
+  // die; never more than `most` at once on the screen (decision 9).
+  sparks: {
+    top: "#FFFFFF",
+    bottom: "#FFE45C",
+    inner: 0.32, // a sharp star (UI_STYLE.score.star.inner is 0.5)
+    most: 64,
+    land: { count: 14, speed: 320, drag: 6, lifetime: 0.6, size: 13, jitter: 0.5, gravity: 140, lifeJitter: 0.3 }, // around the score as it lands
+    star: { count: 6, speed: 170, drag: 7, lifetime: 0.4, size: 9, jitter: 0.4, gravity: 0, lifeJitter: 0.2 }, // around a star lighting up
+    chip: { count: 10, speed: 220, drag: 7, lifetime: 0.5, size: 10, jitter: 0.5, gravity: 80, lifeJitter: 0.3 }, // the « ×N » landing, the title's badge
+  },
+  // The end of the game (decision 3): the score counts, the coins join the
+  // total, the record, the missions' stars, the challenge's reward, the
+  // series' « ×N »; one after the other, each starting `gap` s after the
+  // previous one has held the stage `hold` s (its animation may go on), all
+  // of it within `budget` s of the score's first count (the waits shrink if
+  // they must: everything at once is rare). A touch: all of it lands at once.
+  // `solo`: when one moment is played alone (the gallery's ?celebrate=), it
+  // starts then.
+  over: {
+    budget: 3.0,
+    solo: 0.5,
+    // The score counts from 0, fast then slower and slower; a « tic » each
+    // `ticks`-th of the way, rising by `rise` semitones in all.
+    tally: { delay: 0.3, duration: 0.9, ease: "quart-out", ticks: 16, rise: 12 },
+    land: { amount: 0.28, rise: 0.3, duration: 0.4 }, // the score at the end of its count (a swell)
+    // A sheen sweeps the digits as it lands (`width` digits wide, lighting
+    // them up to `strength` of white), then every `every` s once golden.
+    sheen: { duration: 0.5, width: 1.6, strength: 0.85, every: 2.4 },
+    // The game's coins fly from the card to the balance at the top right
+    // (MENU_STYLE.topBar's coin pill): `flying` coins, one each `stagger` s,
+    // each `flight` s along an arc `arc` high; the balance counts as they land.
+    coins: { gap: 0.08, hold: 0.2, flying: 6, stagger: 0.05, flight: 0.32, size: 24, arc: 60, ease: "quad-in", arrive: { amount: 0.25, rise: 0.3, duration: 0.2 } },
+    // The record: the score turns gold, the ribbon strikes (MENU_STYLE.over.record.badge.pop) and the card shakes.
+    record: { gap: 0.06, hold: 0.28, shake: { amplitude: 5, frequency: 22, duration: 0.3 } },
+    // The missions done in the game: their stars light one after the other, each landing from small.
+    stars: { gap: 0.08, step: 0.13, pop: { from: 0.2, ease: "back-out", duration: 0.3 }, rise: 2 },
+    // The challenge's « +250 » jumps, then flies to the balance.
+    reward: { gap: 0.06, hold: 0.25, swell: { amount: 0.45, rise: 0.35, duration: 0.25 }, fly: { delay: 0.18, duration: 0.36, ease: "quad-in", arc: 50 } },
+    // The series: the green ribbon strikes (as the record's), then its « ×N »
+    // flies to the chip by the score (or « +500 » to the balance at the cap),
+    // growing by `grow` half-way; the chip swells and shows the new number.
+    series: {
+      gap: 0.08,
+      fly: { delay: 0.15, duration: 0.42, ease: "cubic-in-out", arc: 70, size: 34, grow: 0.35 },
+      land: { amount: 0.5, rise: 0.3, duration: 0.35 },
+    },
+    // The chip « ★ ×4 » at the card's top right, when a series ends in the game.
+    chip: { size: 20, star: 18, height: 30, padding: 10 },
+  },
+  // In flight (decision 2): nothing in the middle of the screen, nothing stops.
+  flight: {
+    // The banner's star (or the challenge's coin) lands from small once the banner is down.
+    star: { delay: 0.18, pop: { from: 0.2, ease: "back-out", duration: 0.35 } },
+    // The daily challenge's goal reached: the same banner, its own heading and our coin.
+    challenge: { title: "Défi du jour réussi !", color: "#7BE35A" },
+    // The record passed (once a game): the score swells and turns gold for
+    // the rest of the game, « Record ! » shows under the coins' pill.
+    record: {
+      swell: { amount: 0.35, rise: 0.3, duration: 0.45 },
+      text: "Record !", size: 20, show: 1.2, fade: 0.25,
+      pop: { from: 1.8, ease: "back-out", duration: 0.2 },
+    },
+  },
+  // The title, back from a game that ended a series: the « ×N » on
+  // « Missions » jumps and shows the new number (the old one slides up and
+  // out, the new one up and in, over `flip`).
+  title: { delay: 0.55, swell: { amount: 0.6, rise: 0.3, duration: 0.5 }, flip: { duration: 0.25, ease: "cubic-out" } },
+};
+const CB = CELEBRATION_STYLE;
+
+/** The extra scale of a swell `since` s after it began (0 outside it; a little under 0 as it rebounds). */
+export function swellOf({ amount, rise, duration }, since) {
+  if (!(since >= 0) || since >= duration) return 0;
+  const u = since / duration;
+  return u < rise ? amount * ease("quad-out", u / rise) : amount * (1 - ease("back-out", (u - rise) / (1 - rise)));
+}
+
+/** The scale of a pop `since` s after it began: 0 before, landing from `from` to 1. */
+export const popOf = ({ from, ease: curve, duration }, since) => (since < 0 ? 0 : from + (1 - from) * ease(curve, since / duration));
+
+/** "#RRGGBB" between two colours. */
+export function mixHex(a, b, t) {
+  const p = (hex, i) => parseInt(hex.slice(1 + 2 * i, 3 + 2 * i), 16);
+  return `#${[0, 1, 2].map((i) => Math.round(p(a, i) + (p(b, i) - p(a, i)) * clamp01(t)).toString(16).padStart(2, "0")).join("")}`;
+}
+
+/** A point along an arc from `from` to `to` (quadratic, its middle raised by `arc`), at `u` (0 to 1). */
+function arcPoint(from, to, u, arc) {
+  const mx = (from.x + to.x) / 2, my = Math.min(from.y, to.y) - arc;
+  const v = 1 - u;
+  return { x: v * v * from.x + 2 * v * u * mx + u * u * to.x, y: v * v * from.y + 2 * v * u * my + u * u * to.y };
+}
+
+let sparksDrawn = 0;
+/** How many sparks were drawn since the last call (the gallery shows it against the budget). */
+export function takeSparkCount() {
+  const n = sparksDrawn;
+  sparksDrawn = 0;
+  return n;
+}
+
+/**
+ * A burst of sparks (CELEBRATION_STYLE.sparks) centred on (cx, cy), `since`
+ * s old, into `batch` at the layout `scale`; at most `sparks.most` drawn in
+ * an image (takeSparkCount).
+ */
+export function drawSparks(batch, scale, burst, seed, cx, cy, since, a = 1) {
+  const P = CB.sparks;
+  if (!(since >= 0) || since >= burstDuration(burst)) return;
+  for (let i = 0; i < burst.count && sparksDrawn < P.most; i++) {
+    const p = burstSpark(burst, seed, i, since);
+    if (!p) continue;
+    sparksDrawn++;
+    const alpha = a * (1 - p.life * p.life);
+    batch.star(cx + p.x * scale, cy + p.y * scale, p.size * scale, {
+      top: rgba(P.top, alpha), bottom: rgba(P.bottom, alpha), inner: P.inner, outline: [0, rgba(P.top, 0)],
+    });
+  }
+}
+
+/** The time `u` (0 to 1) at which the curve `name` reaches `share` (by halves: the curves only rise). */
+function reaching(name, share) {
+  let lo = 0, hi = 1;
+  for (let i = 0; i < 30; i++) {
+    const mid = (lo + hi) / 2;
+    if (ease(name, mid) < share) lo = mid;
+    else hi = mid;
+  }
+  return hi;
+}
+
+/**
+ * The end of the game's celebrations, planned (decision 3): when each
+ * moment starts, in seconds of the screen, from the values drawOver gets
+ * (score, coins, the record's, `missions`; `only`: one moment alone — score,
+ * coins, record, missions, reward, series — the others already landed).
+ * Returns { tally, land, coins, record, stars: [], reward, series (each a
+ * time, -Infinity: already landed, null: none), end, cues: [{ at, sound,
+ * pitch }], time(t, skip) }: `time` is the screen's time as the drawing
+ * reads it once a touch at `skip` made everything land.
+ */
+export function overPlan(values) {
+  const O = CB.over, m = values.missions, only = values.only ?? null, note = recordNote(values);
+  const steps = [];
+  if (values.coins > 0) {
+    const length = (O.coins.flying - 1) * O.coins.stagger + O.coins.flight;
+    steps.push({ key: "coins", gap: O.coins.gap, hold: O.coins.hold, length: length + O.coins.arrive.duration });
+  }
+  if (note?.badge) steps.push({ key: "record", gap: O.record.gap, hold: O.record.hold, length: Math.max(O.record.hold, M.over.record.badge.pop.duration) });
+  (m?.done ?? []).forEach((_, i) => steps.push({ key: "missions", index: i, gap: i ? 0 : O.stars.gap, hold: O.stars.step, length: O.stars.pop.duration }));
+  if (m?.challenge) steps.push({ key: "reward", gap: O.reward.gap, hold: O.reward.hold, length: O.reward.fly.delay + O.reward.fly.duration + O.coins.arrive.duration });
+  if (m && (m.series || m.coins)) {
+    const length = O.series.fly.delay + O.series.fly.duration + O.series.land.duration;
+    steps.push({ key: "series", gap: O.series.gap, hold: length, length });
+  }
+  // One after the other from the score's landing; squeezed to end within the budget.
+  const tally = only && only !== "score" ? -Infinity : O.tally.delay;
+  const land = tally + O.tally.duration;
+  const chosen = only ? steps.filter((st) => st.key === only) : steps;
+  let clock = 0;
+  const raw = chosen.map((st) => {
+    clock += st.gap;
+    const at = clock;
+    clock += st.hold;
+    return at;
+  });
+  const from = only && only !== "score" ? O.solo : land;
+  const last = chosen.at(-1);
+  const limit = (only && only !== "score" ? O.solo : O.tally.delay) + O.budget;
+  const squeeze = last && raw.at(-1) > 0 && from + raw.at(-1) + last.length > limit ? Math.max(0, (limit - from - last.length) / raw.at(-1)) : 1;
+  for (const st of steps) st.at = -Infinity;
+  chosen.forEach((st, i) => (st.at = from + raw[i] * squeeze));
+  const at = (key) => steps.find((st) => st.key === key)?.at ?? null;
+  const plan = {
+    tally, land, coins: at("coins"), record: at("record"), reward: at("reward"), series: at("series"),
+    stars: steps.filter((st) => st.key === "missions").map((st) => st.at),
+    end: Math.max(land + O.land.duration, ...steps.map((st) => st.at + st.length)),
+    cues: [],
+  };
+  plan.time = (t, skip = null) => (skip !== null && t >= skip && skip < plan.end ? t + (plan.end - skip) : t);
+  // The sounds (C37 T2): a rising « tic » as the score counts, a coin as each lands, …
+  const cue = (time, sound, pitch = 1) => Number.isFinite(time) && plan.cues.push({ at: time, sound, pitch });
+  for (let k = 1; k <= O.tally.ticks; k++)
+    cue(tally + O.tally.duration * reaching(O.tally.ease, k / O.tally.ticks), "sfx.tally", 2 ** ((O.tally.rise * (k - 1)) / (O.tally.ticks - 1) / 12));
+  for (let i = 0; i < O.coins.flying && plan.coins !== null; i++) cue(plan.coins + i * O.coins.stagger + O.coins.flight, "sfx.coin");
+  cue(plan.record, "sfx.record");
+  plan.stars.forEach((time, i) => cue(time, "sfx.mission", 2 ** ((O.stars.rise * i) / 12)));
+  cue(plan.reward, "sfx.reward");
+  cue(plan.series, "sfx.series");
+  plan.cues.sort((a, b) => a.at - b.at);
+  return plan;
+}
+
+/**
+ * The end's score, its capitals centred on (cx, cy): the title's look, digit
+ * by digit so that a sheen can light the digits it passes (`sheen`: where
+ * it is, in digits from the left; NaN: none), golden by `gold` (0 to 1).
+ */
+function drawScore(kit, text, cx, cy, size, a, sheen, gold) {
+  const G = CB.gold, T = M.title, H = CB.over.sheen;
+  const width = kit.measure(text, size, true);
+  const parts = [...text].map((digit, i) => {
+    const lit = Number.isNaN(sheen) ? 0 : H.strength * clamp01(1 - Math.abs(i + 0.5 - sheen) / H.width);
+    const top = mixHex(mixHex(T.top, G.top, gold), "#FFFFFF", lit), bottom = mixHex(mixHex(T.bottom, G.bottom, gold), "#FFFFFF", lit * 0.7);
+    return [digit, size, { top, bottom }];
+  });
+  kit.title(parts, cx - width / 2, cy + (kit.cap * size) / 2, a, true);
+}
+
+/** Where the sheen is at `since` s of its sweep over `digits` digits (NaN: not sweeping). */
+function sheenAt(since, digits) {
+  const H = CB.over.sheen, u = since / H.duration;
+  return u >= 0 && u < 1 ? -H.width + u * (digits + 2 * H.width) : NaN;
+}
+
+/** The chip « ★ ×N » at (x, y) (its top-left), `pop` its extra scale; returns its rectangle. */
+function drawChip(kit, x, y, text, pop, a) {
+  const C = CB.over.chip, s = kit.scale, size = C.size * s * (1 + pop), star = C.star * s * (1 + pop);
+  const h = C.height * s, w = C.padding * s * 2 + C.star * s + S.score.star.gap * s + kit.measure(text, C.size * s);
+  kit.pill(x, y, w, h, a);
+  const cx = x + C.padding * s + (C.star * s) / 2, cy = y + h / 2;
+  missionStar(kit, cx, cy, star, true, a);
+  kit.line(text, cx + (C.star * s) / 2 + S.score.star.gap * s, cy, size, { alpha: a, color: S.score.multiplier.color });
+  return { x, y, w, h, star: { x: cx, y: cy } };
 }

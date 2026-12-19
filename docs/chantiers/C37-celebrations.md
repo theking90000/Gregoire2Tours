@@ -111,11 +111,74 @@ Décisions techniques (le sous-agent peut les ajuster en le notant) :
 
 API publiques créées ou modifiées par ce chantier. Tenue à jour au fil des tâches.
 
-- (à remplir)
+### Maquette (T1)
+
+- **Galerie** (`just gallery`, page « Interface », `/interface.html`) : chaque moment seul avec
+  `?celebrate=over|score|coins|record|missions|reward|series|mission|challenge|record-flight|title`
+  (section « Célébrations (C37) » du panneau, bouton « Rejouer la célébration ») ; sans `?record=` ni
+  `?missions=`, les cas « Record battu » et le nouveau cas de missions « Tout à la fois (C37) »
+  (`?missions=all` : les trois missions et le défi dans la partie, la série 4 finie → ×5).
+  `?screen=over` joue toujours la suite complète ; `&at=` fige un instant ; `?device=` comme avant.
+  Toucher l'écran de fin hors des boutons pose tout d'un coup (`state.overSkip`).
+  - `over` : la suite complète ; `score`, `coins`, `record`, `missions`, `reward`, `series` : ce moment
+    seul (les autres déjà posés), il part à 0,5 s ;
+  - `mission`, `challenge` : le bandeau en vol (écran `banner`), avec l'étoile qui rebondit, ou le
+    bandeau du défi (titre « Défi du jour réussi ! » en vert, notre pièce au lieu de l'étoile) ;
+  - `record-flight` : en vol, le score passe le record à 1 s ;
+  - `title` : le titre au retour de la fin de partie, la pastille « ×4 » de « Missions » saute et passe
+    à « ×5 » (aussi sans `?celebrate`, chaque fois que le titre vient de la fin d'une partie qui a fini
+    une série).
+- **Fonctions** (`tools/gallery/menus.js`) :
+  - `overPlan(values)` : la suite planifiée, sans état : `{ tally, land, coins, record, stars: [],
+    reward, series, end, cues, time(t, skip) }` (instants en secondes de l'écran ; `-Infinity` : déjà
+    posé, `null` : absent). Chaque étape part `gap` après que la précédente a tenu la scène `hold`
+    (son animation peut continuer) ; si la fin dépasse `tally.delay + budget`, les attentes sont
+    resserrées d'un même facteur (au pire, tout à la fois : ×0,8). `cues` : `{ at, sound, pitch }`,
+    les sons à jouer (T2) ; `time(t, skip)` : le temps lu par le dessin après un toucher à `skip`.
+  - `drawOver(kit, t, values, look, held)` : `values` gagne `balance` (solde avant la partie), `only`
+    (un moment seul), `skip` ; le solde en haut à droite (`balancePill`, qui gagne un gonflement),
+    la pastille « ★ ×N » en haut à droite de la carte (série finie), le score dessiné chiffre par
+    chiffre (`drawScore` : reflet, doré), la carte qui tremble, les pièces / « +250 » / « ×N » qui
+    volent (`arcPoint`). En paysage le titre laisse la place du solde ; trop haut, le panneau des
+    missions rétrécit jusqu'à 70 % (décision 18 de C31, comme le jeu : `missionsOverHeight(kit,
+    missions, k)`, `drawMissionsOver(…, plan, at, a, k)`, qui rend `{ height, reward, ribbon }`).
+  - `drawMissionBanner(kit, text, t, challenge = false)` ; `drawTitle(…, { …, badgeChange: { from,
+    since } })` ; `drawHud` (`interface.js`) lit `values.recordSince`.
+  - Briques : `swellOf(swell, since)` (gonfler puis revenir), `popOf(pop, since)` (arriver de
+    grand ou de petit), `drawSparks(batch, scale, burst, seed, cx, cy, since, a)` (étincelles,
+    petites étoiles pointues, plafonnées à `sparks.most` par image ; `takeSparkCount()`, affiché
+    sous le panneau), `mixHex`.
+- **Étincelles** : `tools/ui/burst.mjs` — `burstSpark(burst, seed, index, since)`, copie exacte
+  de `anim::burst_spark` pour la forme `Ring` vue de face (`normal` = z, `gravity` le long de y),
+  avec `burstDistance`, `burstFall`, `burstDuration` et `mix64` (BigInt, déplacé d'`interface.js`) ;
+  testée (`tools/ui/tests/burst.test.mjs`). Le C++ (T3) n'a qu'à appeler `anim::burst_spark` avec
+  les mêmes réglages et `offset.x`, `offset.y`.
+- **Charte `CELEBRATION_STYLE`** (locale à `menus.js`, exportée ; passera telle quelle dans
+  `MENU_STYLE.celebration` ↔ `kMenuStyle.celebration` en T3, membre à membre, courbes en
+  `anim::Ease`) :
+  - formes communes : un **gonflement** `{ amount, rise, duration }` (grandit de `amount` sur la
+    part `rise` en quad-out, revient en back-out : un petit rebond sous 1) ; une **arrivée** `{ from,
+    ease, duration }` ; une **gerbe** = membres de `anim::BurstSettings` (`lifeJitter` =
+    `life_jitter`, `gravity` = y, en points) ;
+  - `gold` (`top` `#FFFBE6`, `bottom` `#FFB300` : le score de fin ; `text` `#FFD43B` : le score du HUD ;
+    `fade` 0,2 s) ; `sparks` (couleurs, `inner` 0,32, `most` 64, gerbes `land` 14, `star` 6, `chip` 10) ;
+  - `over` : `budget` 3 s (depuis le premier compte), `solo` 0,5 s ; `tally` (0,3 s, 0,9 s,
+    `quart-out`, 16 « tics » montant de 12 demi-tons) ; `land` (gonflement 0,28 sur 0,4 s) ;
+    `sheen` (0,5 s, 1,6 chiffre de large, repris toutes les 2,4 s une fois doré) ; `coins` (6 pièces
+    lancées toutes les 0,05 s, 0,32 s de vol en arc de 60) ; `record` (tremblement 5 points, 22 Hz,
+    0,3 s) ; `stars` (une toutes les 0,13 s, arrivée de 0,2 en `back-out` 0,3 s, +2 demi-tons
+    chacune) ; `reward` (saut 0,45, vol 0,36 s) ; `series` (vol 0,42 s `cubic-in-out`, arc 70, « ×N »
+    de 34 qui grossit de 35 % à mi-chemin ; la pastille gonfle de 0,5) ; `chip` (pastille « ★ ×N ») ;
+  - `flight` : `star` (0,18 s après l'arrivée du bandeau, de 0,2 en 0,35 s), `challenge` (titre,
+    couleur), `record` (gonflement 0,35 sur 0,45 s, « Record ! » 20, 1,2 s puis fondu 0,25 s) ;
+  - `title` : 0,55 s après l'arrivée, gonflement 0,6 sur 0,5 s, chiffres qui glissent en 0,25 s.
+- **Durées** de la suite complète (cas « Tout à la fois » + record) : le score compte de 0,3 à 1,2 s,
+  pièces 1,26 s, record 1,47 s, étoiles 1,76 / 1,86 / 1,97 s, « +250 » 2,12 s, ruban vert 2,38 s,
+  « ×5 » posé à 2,95 s, fin 3,3 s depuis l'arrivée de l'écran (3 s depuis le premier compte).
 
 ## Tâches
 
-- [ ] T1 — **Maquette animée dans la galerie** : animations du score (compte, rebond,
+- [x] T1 — **Maquette animée dans la galerie** : animations du score (compte, rebond,
   reflet, doré, « ×N » qui vole), étoiles, étincelles discrètes en JS, chaque moment de la décision 1 rejouable seul et la fin de partie
   enchaînée, en portrait et en paysage, toucher pour accélérer ; charte
   `CELEBRATION_STYLE`. *(critère : `just gallery` montre chaque cas ; `just test`
