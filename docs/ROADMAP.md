@@ -192,12 +192,13 @@ besoin (pas forcément terminés).
 | C28 | Synchronisation de la sauvegarde | C14, C26, C27 | À planifier | — |
 | C29 | Classement en ligne | C26, C27 | À planifier | — |
 | C30 | Stockage et sauvegarde | C13, C17 | Terminé | [C30](chantiers/C30-stockage.md) |
-| C31 | Missions et défi du jour | C14 | En cours | [C31](chantiers/C31-missions.md) |
+| C31 | Missions et défi du jour | C14 | Terminé | [C31](chantiers/C31-missions.md) |
 | C32 | Réglages : qualité et volumes | C14, C17, C20 | Terminé | [C32](chantiers/C32-reglages.md) |
 | C33 | Nouveaux appareils | C15, C22 | Terminé | [C33](chantiers/C33-appareils.md) |
 | C34 | Publication web et sortie 1.0 | C20 | Terminé (serveur SSH, T7, plus tard) | [C34](chantiers/C34-publication.md) |
 | C35 | Application Android native | C20, C21, C34 | Terminé (à essayer sur un téléphone) | [C35](chantiers/C35-android.md) |
 | C36 | Version ordinateur | C20, C34, C35 | Terminé | [C36](chantiers/C36-ordinateur.md) |
+| C37 | Célébrations des réussites | C14, C18, C31 | À planifier | — |
 
 ### C01 — Rendu 3D et scène
 Caméra perspective, éclairage simple (directionnel + ambiant teinté), brouillard de
@@ -696,6 +697,14 @@ l'exécutable (choix de l'utilisateur, 2026-12-19), `.app` macOS, puis Windows e
 Linux ; archives construites par GitHub Actions et attachées à la Release. Signatures
 plus tard.
 
+### C37 — Célébrations des réussites
+Demandé par l'utilisateur le 2026-12-19, à la clôture de C31. Des **animations** quand
+le joueur réussit quelque chose : mission accomplie (bandeau en vol), série terminée
+(nouveau multiplicateur), défi du jour réussi, écran de fin de partie, nouveau meilleur
+score, etc. Mouvements, éclats, sons courts, en restant lisible et sans gêner le vol.
+S'appuie sur les effets (C18), l'audio (C17), l'écran de fin et le record (C14) et les
+missions (C31). Liste exacte des moments à animer à fixer en planifiant.
+
 ## 5. Jalons
 
 | Jalon | Résultat attendu | Chantiers (ou parties) |
@@ -704,7 +713,7 @@ plus tard.
 | **J2 — Le monde** | Génération par segments, plusieurs obstacles, difficulté, premier biome habillé | C07, C08, C09, C16 (1 biome) |
 | **J3 — La poursuite** | Chasseur, pièces, premiers power-ups, effets | C10, C11, C25, C18, C17 (base) |
 | **J4 — Le jeu complet** | Interface, menus, HUD, progression, sauvegarde | C12, C13, C30, C14, C20 |
-| **J5 — Contenu** | Boutique, avions et livrées, missions, autres biomes | C32, C15, C33, C31, C25 (reste), C24 (autres biomes) |
+| **J5 — Contenu** | Boutique, avions et livrées, missions, autres biomes | C32, C15, C33, C31, C37, C25 (reste), C24 (autres biomes) |
 | **Sortie 1.0** (insérée pendant J5, 2026-12-17) | Le jeu publié : site mis à jour automatiquement et installable, APK Android natif, puis version ordinateur | C34, C35, C36 |
 | **J6 — En ligne** (plus tard) | Compte sans e-mail (clés par appareil), sauvegarde synchronisée, classement | C27, C26, C28, C29 |
 
@@ -713,7 +722,7 @@ J1 terminé le 2026-12-09 (C19 était le dernier chantier). J2 terminé le 2026-
 validé par l'utilisateur le 2026-12-11 : C10 → C11 → C18 → C17 ; C11 scindé le
 2026-12-12 (pièces en C11, power-ups en C25). Suite fixée par l'utilisateur le
 2026-12-13 : **C18 → C25 → C17** (C12 et C13, de J4, ont été faits entre-temps). J3 terminé le 2026-12-14 (C17
-était le dernier chantier ; version 0.20.0). Jalon suivant : **J4** (reste C30, C14, C20 ; C30 séparé de C20 le 2026-12-14). C30 terminé le 2026-12-14 (sans nouvelle version) ; C14 terminé le 2026-12-15 (version 0.21.0) ; C20 terminé le 2026-12-15 (version 0.22.0) : **J4 terminé**. Jalon suivant : **J5** (ordre à fixer avec l'utilisateur ; C32, demandé le 2026-12-16, passe en premier). C32 terminé le 2026-12-16 (version 0.23.0). C15 terminé le 2026-12-17 (version 0.24.0) ; suite prévue : **C33** (nouveaux appareils) ; ordre de C31 et C24 à fixer. Le 2026-12-19, l'utilisateur fait passer **C34** (publication) avant C33. C34 terminé le 2026-12-19 (version 0.25.0, premier site publié sur GitHub Pages) ; suite : C33 ou C35, à choisir. C35 terminé le 2026-12-19 (version 0.26.0, première Release GitHub avec l'APK ; pas encore essayé sur un téléphone). C36 terminé le 2026-12-19 (version 0.27.0) : **jalon « Sortie 1.0 » terminé** (le numéro 1.0.0 reste à décider avec l'utilisateur). Suite : C33, C31, C24 (J5). C33 terminé le 2026-12-19 (version 0.28.0) ; reste de J5 : C31, C24.
+était le dernier chantier ; version 0.20.0). Jalon suivant : **J4** (reste C30, C14, C20 ; C30 séparé de C20 le 2026-12-14). C30 terminé le 2026-12-14 (sans nouvelle version) ; C14 terminé le 2026-12-15 (version 0.21.0) ; C20 terminé le 2026-12-15 (version 0.22.0) : **J4 terminé**. Jalon suivant : **J5** (ordre à fixer avec l'utilisateur ; C32, demandé le 2026-12-16, passe en premier). C32 terminé le 2026-12-16 (version 0.23.0). C15 terminé le 2026-12-17 (version 0.24.0) ; suite prévue : **C33** (nouveaux appareils) ; ordre de C31 et C24 à fixer. Le 2026-12-19, l'utilisateur fait passer **C34** (publication) avant C33. C34 terminé le 2026-12-19 (version 0.25.0, premier site publié sur GitHub Pages) ; suite : C33 ou C35, à choisir. C35 terminé le 2026-12-19 (version 0.26.0, première Release GitHub avec l'APK ; pas encore essayé sur un téléphone). C36 terminé le 2026-12-19 (version 0.27.0) : **jalon « Sortie 1.0 » terminé** (le numéro 1.0.0 reste à décider avec l'utilisateur). Suite : C33, C31, C24 (J5). C33 terminé le 2026-12-19 (version 0.28.0) ; reste de J5 : C31, C24. C31 terminé le 2026-12-19 (version 0.29.0) ; C37 (célébrations des réussites) ajouté à J5 à la demande de l'utilisateur ; reste de J5 : C37, C24.
 
 Ordre suivi dans J1 : **C04** (il apporte aussi la bibliothèque
 mathématique dont tout le reste a besoin) → C03 → C21 → C02 → C22 → C01 → C05 → C06 → C07 (base)

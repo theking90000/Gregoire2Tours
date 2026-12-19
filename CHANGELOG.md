@@ -3,7 +3,13 @@
 ## À venir
 
 - Un premier décor complet, plus coloré et détaillé.
-- Des missions et d'autres décors.
+- D'autres décors.
+- Des animations pour fêter vos réussites.
+
+## 0.29.0 — Missions et défi du jour (19/12/2026)
+
+- Accomplissez des missions par séries de trois : chaque série terminée augmente votre multiplicateur de score, jusqu'à ×30.
+- Chaque jour, un défi sur un parcours du jour rapporte 250 pièces.
 
 ## 0.28.0 — Nouveaux appareils (19/12/2026)
 

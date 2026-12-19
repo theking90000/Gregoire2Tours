@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| En cours | J5 | C14 (C13, C15, C25 pour l'écran, la boutique et les bonus) |
+| Terminé | J5 | C14 (C13, C15, C25 pour l'écran, la boutique et les bonus) |
 
 ## Objectif
 
@@ -190,7 +190,7 @@ Textes : `{n}` est remplacé par l'objectif (« 1,5 km », « 1 500 ») ; un obj
 s'écrit « un », « une » avec `{e}` (décision 16) : « Prenez un aimant », « Semez les
 chasseurs une fois » ; `{s}` met le pluriel (« 2 aimants »).
 
-17. **Choix de T4–T5** (sous-agent, 2026-12-19 ; *à confirmer par l'utilisateur*) :
+17. **Choix de T4–T5** (sous-agent, 2026-12-19 ; validé par l'utilisateur à la clôture, 2026-12-19) :
     « Jouer le défi » est aussi le bouton principal de l'écran Missions (Espace,
     Entrée) ; **« Rejouer » après une partie du défi rejoue le défi** (même monde, celui
     du jour où il a été lancé) ; « Menu » puis une partie ordinaire retrouvent les
@@ -199,7 +199,7 @@ chasseurs une fois » ; `{s}` met le pluriel (« 2 aimants »).
     rappelle) ; en pause, le bandeau attend. Le multiplicateur d'une série finie vaut
     tout de suite si la partie suivante n'a pas encore volé (« Rejouer » : l'abandon
     est vu au pas où la nouvelle partie décolle déjà).
-18. **Écarts à la maquette** (*à confirmer*) : à la fin, avec plus de lignes que les cas
+18. **Écarts à la maquette** (validé par l'utilisateur à la clôture, 2026-12-19) : à la fin, avec plus de lignes que les cas
     de la galerie (trois missions, le défi et la série), tout remonte (jamais sur le
     titre), puis le panneau rétrécit jusqu'à 70 % (paysage) ; en paysage, l'écran
     Missions plafonne son resserrement à `least` (0,7). Le monde du jour remplace
@@ -422,7 +422,8 @@ Les règles ne connaissent pas les missions.
   jour depuis l'écran Missions (monde du jour), pièces du défi versées.
   *(critère : une série finie donne ×2 à la partie suivante ; le défi rapporte une
   seule fois par jour ; tests de l'app ; `just check world` vert)*
-- [ ] T6 — **Relecture** : réglage des objectifs après essai par l'utilisateur,
+- [x] T6 — **Relecture** (clôture demandée par l'utilisateur le 2026-12-19 sans
+  retouche des objectifs : ils se retoucheront dans `missions.json` si besoin) : réglage des objectifs après essai par l'utilisateur,
   textes, cas limites (sauvegarde en lecture seule, changement de jour pendant une
   partie, plafond ×30), mise à jour de `AGENT.md` §5 si un outil réutilisable est né.
   *(critère : l'utilisateur a joué et valide)*
@@ -492,3 +493,8 @@ Les règles ne connaissent pas les missions.
   textes des missions de l'app changent quand une partie est enregistrée (série
   suivante) : les écrans les copient (`MissionText`) ; un remplacement Python
   silencieux après `just fmt` ne s'applique pas : vérifier chaque remplacement.
+- 2026-12-19 — **Terminé** (validé par l'utilisateur, « cloture » ; version 0.29.0).
+  Décisions 17 et 18 confirmées par cette validation ; T6 sans retouche des objectifs.
+  Le chef de projet n'a pas lancé `just smoke` (l'utilisateur a joué). Demande de
+  l'utilisateur à la clôture : animer les réussites (missions, série, défi, fin de
+  partie, record), confiée au nouveau chantier **C37**.
