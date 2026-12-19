@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Planifié | Sortie 1.0 | C20 |
+| En cours | Sortie 1.0 | C20 |
 
 ## Objectif
 
