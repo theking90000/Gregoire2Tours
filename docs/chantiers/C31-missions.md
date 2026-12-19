@@ -1,0 +1,165 @@
+# C31 — Missions et défi du jour
+
+| Statut | Jalon(s) | Dépend de |
+|---|---|---|
+| Brouillon | J5 | C14 (C13, C15, C25 pour l'écran, la boutique et les bonus) |
+
+## Objectif
+
+Donner au joueur **une raison de relancer une partie** au-delà du record :
+
+- **Missions** : trois objectifs à la fois (« Ramassez 50 pièces en une partie »,
+  « Prenez 3 bonus », « Volez 5 km au total »…). Quand les trois sont faits, la série
+  est finie : le **multiplicateur de score permanent** monte d'un cran (×1 → ×2 →
+  ×3…) et une nouvelle série de trois arrive. Le joueur voit donc ses scores grimper
+  à mesure qu'il joue.
+- **Défi du jour** : chaque jour, un **monde du jour** (le même parcours pour tout le
+  monde ce jour-là, grâce à la seed) et un objectif. Réussi une fois dans la journée,
+  il rapporte des pièces.
+- Un **écran « Missions »**, ouvert par le bouton prévu depuis C13 sur l'écran titre.
+  En vol, un **bandeau** annonce une mission accomplie, et l'écran de fin la rappelle.
+
+## Périmètre
+
+**Dans le périmètre :**
+- la logique des missions : compteurs, séries, multiplicateur permanent, sauvegarde
+  dans le profil (C30, C14) ;
+- la **liste des missions** (données, écrites à la main, en français) ;
+- le défi du jour : seed du jour, objectif du jour, récompense, une fois par jour ;
+- l'écran « Missions », le bouton de l'écran titre, le bandeau en vol, la ligne sur
+  l'écran de fin ;
+- le multiplicateur permanent appliqué au score et affiché dans le HUD (« ×N »).
+
+**Hors périmètre** (et chantier qui s'en charge) :
+- classement du défi du jour entre joueurs, défi identique sur tous les appareils
+  garanti par un serveur : **C29**, **C27** (J6) ; ici, tout reste local ;
+- synchronisation de la progression des missions entre appareils : **C28** (le format
+  est prévu pour la fusion, décision 8) ;
+- livrées gagnées par les missions : voir choix 6 (recommandé : plus tard, §7) ;
+- missions propres à un biome : **C24** (les nouveaux décors).
+
+## Décisions de conception
+
+Les décisions 1 à 7 sont **à valider par l'utilisateur** (recommandation indiquée).
+
+1. **Séries de 3 missions, multiplicateur +1 par série, plafonné à ×10.**
+   Une série finie donne +1 au multiplicateur de score permanent. Au-delà de ×10, une
+   série finie rapporte des pièces (500) au lieu du cran. *Pourquoi :* c'est la
+   récompense la plus visible (le score monte) et elle ne touche ni à la boutique ni à
+   la difficulté. Le plafond évite des scores absurdes.
+2. **Le multiplicateur permanent s'ajoute au ×2 du bonus** (×4 et ×2 → ×8).
+   Le « ×N » du HUD affiche le total. *Pourquoi :* c'est ce que le joueur attend en
+   prenant le bonus, et `rules::Score::multiplier` existe déjà.
+3. **Deux sortes de missions** : « en une partie » (50 pièces, 1 500 m, 3 bonus sans
+   heurt…), qui repartent de zéro à chaque partie, et « au total » (500 pièces,
+   10 parties, 20 km), qui s'additionnent d'une partie à l'autre. Tout est compté à
+   partir des **événements** des règles (`rules::Events` : pièce, saut, bonus, heurt,
+   crash) et de l'état de fin de partie. *Pourquoi :* aucune règle du jeu n'a besoin
+   de connaître les missions (C17 a prévu ces événements pour ça).
+4. **Missions écrites à la main dans un fichier de données** (`assets/progress/missions.json`
+   ou voisin), par séries fixes et dans l'ordre (la série 1 est facile, puis ça
+   monte). Environ 10 séries (30 missions), et après la dernière, des séries tirées
+   au hasard dans la liste, plus dures. *Pourquoi :* on maîtrise la progression comme
+   pour les tronçons (C07), et on peut retoucher les objectifs sans recompiler.
+5. **Défi du jour = monde du jour + un objectif, récompense 250 pièces, une fois par
+   jour.** La seed vient de la **date locale de l'appareil** (année-mois-jour). On
+   lance le défi depuis l'écran Missions (« Jouer le défi »). L'objectif est tiré
+   d'une courte liste (distance, pièces, bonus), avec la même seed. Les parties du
+   défi comptent aussi pour les missions et le record. *Pourquoi :* 100 % local (§3) ;
+   changer l'heure de son téléphone ne gêne personne tant qu'il n'y a pas de
+   classement (J6 refera la seed côté serveur).
+6. **Pas de livrée à gagner par les missions dans ce chantier.** L'idée est notée au
+   §7. *Pourquoi :* le multiplicateur suffit comme récompense. Des livrées
+   exclusives demandent de nouveaux modèles et touchent au hangar (C15, C33), ce qui
+   ferait un chantier à part.
+7. **Une mission accomplie l'est tout de suite, en vol** : bandeau discret en haut
+   (≈ 2 s, sans arrêter le jeu), puis rappel sur l'écran de fin (« Mission
+   accomplie : … », et « Série terminée : ×3 ! » quand c'est le cas). Le nouveau
+   multiplicateur vaut **à partir de la partie suivante**. *Pourquoi :* le joueur
+   comprend ce qu'il vient de faire sans que le score change en cours de route.
+
+Décisions techniques (le sous-agent peut les ajuster en le notant) :
+
+8. **Sauvegarde dans le profil, prête pour la fusion (J6)** : missions finies dans un
+   `save::IdSet` (`missions_done`, déjà prévu par le commentaire de `mergeable.hpp`) ;
+   progression des missions « au total » dans des compteurs qui ne font que monter
+   (`DeviceCounter`) ; jours de défi réussis dans un `IdSet` (`"2026-12-19"`). Le
+   multiplicateur et la série en cours **se recalculent** à partir de ces données et
+   ne sont jamais écrits. Une mission « en une partie » n'a rien à garder.
+9. **Logique dans `game/progress`** (nouvel en-tête `missions.hpp`), sans rendu ni
+   stockage, testée seule, comme `progress.hpp` et `shop.hpp`. Branchement dans l'app
+   à côté de `app::GameProgress`. Aucune allocation pendant le vol (des compteurs de
+   taille fixe).
+10. **Écran Missions et bandeau conçus d'abord dans la galerie** (`just gallery`, page
+    « Interface », comme C13, C14 et C15), validés, puis écrits en C++ avec la charte
+    (`tools/ui/style.mjs` ↔ `ui_style.hpp`, `menu_style`).
+11. **La date** est lue par la plateforme : heure locale en natif, `Date` sur le web
+    (par le pont JS), une seule fonction dans `engine/platform`. Option `--day=AAAA-MM-JJ`
+    (et `?day=` sur le web) pour essayer un autre jour : elle garde la sauvegarde en
+    mémoire, comme les autres options qui faussent une partie (C14).
+
+## Interfaces
+
+API publiques créées ou modifiées par ce chantier. Tenue à jour au fil des tâches.
+
+- (à remplir)
+
+## Tâches
+
+- [ ] T1 — **Logique des missions** : `g2t/progress/missions.hpp` (types de
+  missions, compteurs à partir des événements et de la fin de partie, séries,
+  multiplicateur permanent, missions finies dans le profil), lecture du fichier de
+  missions avec 2 ou 3 séries d'essai. *(critère : tests `missions:` qui jouent des
+  parties simulées, finissent une série et retrouvent le même multiplicateur après
+  relecture du profil ; `just test` vert)*
+- [ ] T2 — **Liste des missions et défi du jour (logique)** : les ≈ 10 séries
+  écrites (proposées dans la fiche pour relecture), les séries tirées au-delà ;
+  seed et objectif du jour à partir d'une date, récompense une fois par jour, date
+  lue par la plateforme, option `--day=`. *(critère : tests ; une même date donne le
+  même monde et le même objectif ; liste des missions recopiée dans la fiche)*
+- [ ] T3 — **Maquette dans la galerie** : bouton « Missions » de l'écran titre, écran
+  Missions (3 missions avec leur barre, multiplicateur actuel, défi du jour et son
+  bouton), bandeau en vol, ligne de l'écran de fin, en portrait et en paysage.
+  *(critère : `?screen=missions` et les cas utiles s'ouvrent dans la galerie ;
+  captures pour l'utilisateur)*
+- **⏸ Pause : validation par l'utilisateur** (la liste des missions de T2 et la
+  maquette de T3)
+- [ ] T4 — **Écran Missions en C++** et bouton de l'écran titre, avec ses
+  transitions, comme la maquette validée. *(critère : on ouvre et ferme l'écran, les
+  barres reflètent la sauvegarde ; `just check` vert)*
+- [ ] T5 — **Missions en jeu** : multiplicateur permanent appliqué au score et
+  affiché dans le HUD, bandeau en vol, ligne de l'écran de fin, lancement du défi du
+  jour depuis l'écran Missions (monde du jour), pièces du défi versées.
+  *(critère : une série finie donne ×2 à la partie suivante ; le défi rapporte une
+  seule fois par jour ; tests de l'app ; `just check world` vert)*
+- [ ] T6 — **Relecture** : réglage des objectifs après essai par l'utilisateur,
+  textes, cas limites (sauvegarde en lecture seule, changement de jour pendant une
+  partie, plafond ×10), mise à jour de `AGENT.md` §5 si un outil réutilisable est né.
+  *(critère : l'utilisateur a joué et valide)*
+
+## Critères de fin
+
+- Sur l'écran titre, « Missions » ouvre un écran clair : mes trois missions, où j'en
+  suis, mon multiplicateur, le défi du jour.
+- En jouant, je vois quand j'accomplis une mission ; l'écran de fin me le rappelle.
+- Une série finie fait monter mon multiplicateur, et mes scores suivants le montrent.
+- Le défi du jour me fait voler sur le parcours du jour et me paie une seule fois.
+- Tout est gardé si je ferme le jeu, sur le web comme dans les applications.
+
+## Risques et questions ouvertes
+
+- **Équilibre** : des missions trop faciles donnent ×10 en une soirée, trop dures
+  découragent. Les objectifs sont des données et se retouchent en T6 après essai.
+- **Records gonflés** par le multiplicateur : un record d'avant C31 (à ×1) devient
+  facile à battre. C'est voulu (c'est la récompense), mais le record ne compare plus
+  deux joueurs à égalité : à revoir avec le classement (C29).
+- **Le monde du jour peut être bloqué** pour un joueur qui ne connaît pas encore
+  certains obstacles : il garde les présentations d'obstacles comme une partie
+  normale (C14). Le monde reste vérifié par `world-check` (toute seed est jouable).
+- **Changement de jour en pleine partie** : le défi en cours compte pour le jour où
+  il a commencé.
+
+## Journal
+
+- 2026-12-19 — Fiche écrite par le chef de projet (Brouillon). Décisions 1 à 7 à
+  valider par l'utilisateur.
