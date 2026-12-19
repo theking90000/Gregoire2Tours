@@ -146,6 +146,20 @@ Tenue à jour au fil des tâches.
   architectures, bibliothèques, signature, `--version` (octets du catalogue = ceux
   du dépôt : `core.autocrlf` coupé sous Windows), contenu de l'archive ; archives en
   pièces jointes `desktop-<système>`.
+- **Release (T4)** : « Publier » (`publish.yml`) sur étiquette : jobs `android`
+  (crée la Release avec l'APK), `desktop` (appelle `desktop.yml`, en parallèle du site
+  et de l'APK), `desktop-release` (`needs: [android, desktop]`, `if: always()` et
+  `desktop` réussi) qui ajoute les trois archives. Les deux passent par
+  `tools/release/attach.sh <publish|draft> <étiquette> <version> <fichiers…>` : crée
+  la Release si personne ne l'a faite (texte : `tools/release/notes.sh`, section du
+  `CHANGELOG.md` et liste des quatre fichiers), sinon `gh release upload --clobber`.
+  Méthode sûre contre la course : les deux jobs ne tournent **jamais en même temps**
+  (`needs`), donc jamais deux `create` ; si l'APK échoue, `desktop-release` crée la
+  Release ; si l'APK est relancé ensuite, il ajoute seulement son fichier. Les
+  scripts sont pris du commit du workflow (`.ci/`, `github.workflow_sha`) : une
+  version plus ancienne se reconstruit quand même. Essai à la main :
+  `gh workflow run desktop.yml -f release=draft` (APK compris, même chemin, Release
+  brouillon `v0.N.P-essai.<n° d'exécution>`, sans étiquette créée).
 
 ## Tâches
 
@@ -159,10 +173,10 @@ Tenue à jour au fil des tâches.
 - [x] T3 — Windows et Linux : le jeu compile et s'assemble sur les deux machines
   GitHub (dettes du §7 corrigées), `.zip` et `.tar.gz` en pièces jointes. *(critère :
   exécutions vertes ; contenu des archives vérifié)*
-- [ ] T4 — Release sur étiquette : job dans « Publier », les trois archives attachées
+- [x] T4 — Release sur étiquette : job dans « Publier », les trois archives attachées
   à la Release avec l'APK. *(critère : Release brouillon d'essai avec les quatre
   fichiers, vérifiée puis supprimée)*
-- [ ] T5 — Mode d'emploi : `docs/PUBLIER.md` (télécharger, lancer malgré
+- [x] T5 — Mode d'emploi : `docs/PUBLIER.md` (télécharger, lancer malgré
   l'avertissement, où est la sauvegarde), `AGENT.md`. *(critère : la procédure décrite
   est celle de T4)*
 - ⏸ Pause : validation par l'utilisateur (il télécharge le `.zip` macOS de l'essai,
@@ -195,3 +209,44 @@ Tenue à jour au fil des tâches.
 - 2026-12-19 — Fiche validée (statut Planifié). Choix de l'utilisateur : données
   dans l'exécutable sur les trois systèmes ; décisions 1, 4, 7, envois sur GitHub et
   pause finale validés.
+- 2026-12-19 — T1 à T5 faits par un sous-agent (statut En cours), pause ⏸ atteinte.
+  **Fait** : données dans le programme (`G2T_DISTRIBUTION`, `cmake/EmbedFiles.cmake` :
+  97 fichiers, 2,1 Mo, ≈ 1,2 s pour régénérer et compiler), `--version`, journal dans
+  `log.txt` sans terminal, F11 / ⌃⌘F plein écran ; `.app` universel signé ad hoc
+  (macOS 13.3+), `.exe` sans console ni runtime à installer, programme Linux ;
+  workflow « Ordinateur », job `desktop` + `desktop-release` dans « Publier »,
+  `tools/release/attach.sh` partagé avec l'APK ; `docs/PUBLIER.md`, `AGENT.md`.
+  **Vérifié** : `just check` vert (lint 232 fichiers, 0 avertissement) ; le programme
+  de distribution macOS copié seul dans un dossier vide hors du dépôt lit ses données
+  (`--version` : « inside the program, 97 files, 2.1 MB », catalogue et `CHANGELOG.md`
+  lus par le `FileLoader`, `..` compris) ; une capture `--screenshot` n'a pas pu se
+  faire dans la session de l'agent (aucune image rendue, le programme de
+  développement non plus : pas d'écran accessible), la fenêtre est donc à juger par
+  l'utilisateur. Workflow vert sur les trois systèmes (exécution 50435382202), puis
+  essai T4 (exécution 50436175019, `release=draft`) : Release brouillon
+  `v0.26.0-essai.6` avec les quatre fichiers (APK 5,2 Mo, macOS 4,5 Mo, Windows
+  2,4 Mo, Linux 2,9 Mo), créée par le job de l'APK puis complétée par
+  `draft-release`, sans étiquette créée ; `.zip` macOS retéléchargé : signature
+  valide, x86_64 + arm64, `--version` correct ; brouillon supprimé. Windows :
+  importe seulement des DLL de Windows (GDI32, KERNEL32, SHELL32, USER32, d3d11,
+  ole32), sous-système GUI ; Linux : ni libstdc++ ni libgcc_s, glibc 2.38 au moins.
+  **Durées et minutes** (dépôt privé) : macOS ≈ 1,3 min (20 minutes comptées),
+  Windows ≈ 3 à 4 min (8), Linux ≈ 3 à 5 min (5) ; une publication complète ≈ 45
+  minutes comptées (site 6, APK 5 compris), ≈ 7 min d'attente. C36 a consommé ≈ 140
+  minutes comptées (6 exécutions, dont 4 de mise au point).
+  **Pas vérifié** : aucune fenêtre ouverte sur Windows ni Linux (pas de machine),
+  moitié Intel du `.app` jamais lancée, son (CoreAudio, WASAPI, PulseAudio) et
+  sauvegarde sur ces systèmes ; publication réelle sur étiquette (même chemin que
+  l'essai, avec `publish`).
+  **Pièges** : le Clang de Homebrew compile pour d'anciens macOS sans dire ce qui
+  manque à leur libc++ (`from_chars` sur un `double` : macOS 26) → Clang d'Apple ;
+  le LLVM 20 de `windows-2025` est refusé par la bibliothèque C++ de Visual Studio
+  2026 (Clang 22 exigé) → Clang de Visual Studio ; le git de Windows change les fins
+  de ligne des fichiers texte copiés dans le programme → `core.autocrlf false` ;
+  libstdc++ 14 sans `std::from_range` ; `format_to_n` prend un compte signé ; les
+  chaînes de plus de 64 Ko demandent `-Wno-overlength-strings` ; pas de `unzip`
+  sur la machine Windows.
+  **Décisions à confirmer par l'utilisateur** : `clang++` (mode GNU) plutôt que
+  `clang-cl` sous Windows ; Linux limité aux distributions de 2024 et après (glibc
+  2.38) ; macOS 13.3 minimum ; F11 / ⌃⌘F ajoutés pour le plein écran.
+  **Reste** : la pause ⏸ (l'utilisateur lance le `.app` de l'essai sur son Mac).

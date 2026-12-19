@@ -19,7 +19,7 @@ C'est tout. GitHub voit l'étiquette, construit le jeu (les deux versions web, W
 et WebGL2) et le publie ; il fabrique aussi l'appli Android et les versions
 ordinateur (macOS, Windows, Linux) et les range dans la Release de la version (voir
 « L'appli Android » et « Les versions ordinateur »). Compter **5 à 6 minutes** pour le
-site, **une dizaine** pour que la Release soit complète. Le site passe d'un coup de
+site, **7 à 8** pour que la Release soit complète. Le site passe d'un coup de
 l'ancienne version à la nouvelle : personne ne voit un mélange des deux.
 
 Pour suivre la publication :
@@ -312,7 +312,7 @@ Vérifier un programme sans l'ouvrir : `Gregoire2Tours --version` (dans un termi
 
 1. onglet **Actions** → « Ordinateur » → **Run workflow** (laisser `main`) → **Run
    workflow** ;
-2. environ 10 minutes plus tard, ouvrir l'exécution terminée : les trois archives
+2. environ 5 minutes plus tard, ouvrir l'exécution terminée : les trois archives
    sont en bas, dans **Artifacts** (`desktop-macos`, `desktop-windows`,
    `desktop-linux` : chacune un `.zip` qui contient l'archive du jeu).
 
@@ -375,12 +375,14 @@ mois avec le compte Pro, et une minute de machine **macOS en compte 10**, une mi
 |---|---|---|
 | Site (Linux) | ≈ 6 min | ≈ 6 |
 | APK (Linux) | ≈ 5 min | ≈ 5 |
-| macOS | ≈ MACOS_MIN min | ≈ MACOS_COST |
-| Windows | ≈ WINDOWS_MIN min | ≈ WINDOWS_COST |
-| Linux (ordinateur) | ≈ LINUX_MIN min | ≈ LINUX_COST |
-| **Une publication complète** | ≈ 10 min (tout en même temps) | **≈ TOTAL_COST** |
+| macOS | ≈ 1,5 min | ≈ 20 (2 minutes comptées ×10) |
+| Windows | ≈ 3 à 4 min | ≈ 8 |
+| Linux (ordinateur) | ≈ 3 à 5 min (dont l'installation de Clang) | ≈ 5 |
+| Rangement dans la Release | < 1 min | 1 |
+| **Une publication complète** | ≈ 7 min (tout en même temps) | **≈ 45** |
 
-Soit une centaine de publications par mois avant d'atteindre la limite. Un essai
+Soit une soixantaine de publications par mois avant d'atteindre la limite (les
+versions ordinateur en prennent les trois quarts, surtout macOS). Un essai
 d'un seul système (`-f only=…`) coûte sa ligne seulement.
 
 ## Comment c'est fait (pour les agents)

@@ -691,9 +691,10 @@ l'APK), rien d'Android sur l'ordinateur de l'utilisateur (2026-12-19). À prévo
 zones sûres (C21), sauvegarde (C30), construction de l'APK par GitHub Actions.
 
 ### C36 — Version ordinateur
-Demandé par l'utilisateur le 2026-12-17 (objectif, après C35). Assets trouvés à côté
-de l'exécutable (voir « Paquet natif distribuable » en §7), `.app` macOS, puis Windows
-et Linux ; archives construites par GitHub Actions. Signatures plus tard.
+Demandé par l'utilisateur le 2026-12-17 (objectif, après C35). Données copiées dans
+l'exécutable (choix de l'utilisateur, 2026-12-19), `.app` macOS, puis Windows et
+Linux ; archives construites par GitHub Actions et attachées à la Release. Signatures
+plus tard.
 
 ## 5. Jalons
 
@@ -822,7 +823,9 @@ portuaire, campagne, canyon.
   `file loader: a directory cannot be read` échoue sous Linux : `fopen` ouvre un
   dossier et `ftell` rend une taille absurde. Sans effet sur le jeu (macOS et web) ;
   à corriger si on construit un jour sous Linux (vérifier que le chemin est un
-  fichier avant de le lire).
+  fichier avant de le lire). **Corrigé par C36** (2026-12-19) : `read_disk_file`
+  refuse un dossier avant de l'ouvrir ; les tests ne tournent toujours pas sous
+  Linux (le workflow « Ordinateur » ne construit que le jeu).
   Deuxième souci Linux (vérifié par le chef de projet) : sous GCC/libstdc++,
   AddressSanitizer signale un `alloc-dealloc-mismatch` dans le validateur
   (`stable_sort` de `Search::thin_out`, code de C07) : le compteur d'allocations des
@@ -937,7 +940,12 @@ portuaire, campagne, canyon.
   occupées par l'encoche, la barre d'état, la barre d'outils) ; le décor est dessiné
   partout, l'interface (C12) reste dans la zone sûre. À vérifier sur Safari iOS et
   Chrome Android. → Devenu le chantier **C21**.
-- **Paquet natif distribuable** (question de l'utilisateur pendant C02) : en natif,
+- **Paquet natif distribuable** — **traité par C36** (2026-12-19) autrement que
+  prévu ci-dessous : les données sont copiées **dans** l'exécutable (choix de
+  l'utilisateur), `.app` macOS universel signé ad hoc, `.exe` Windows, programme
+  Linux, archives attachées à la Release par GitHub. Restent hors de C36 :
+  signature et notarisation (voir « Version ordinateur, suites » plus bas).
+  Note d'origine (question de l'utilisateur pendant C02) : en natif,
   le jeu trouve aujourd'hui `assets/` par le chemin absolu du dépôt, fixé à la
   compilation (C02 T1). Pour distribuer une version ordinateur : `assets/` copié à
   côté de l'exécutable (dans `Contents/Resources` d'un `.app` sur macOS), chemin
@@ -977,7 +985,10 @@ portuaire, campagne, canyon.
   `saves.cpp` et deux fichiers de test ; `StorageData` identique à `FileData` ; clé de
   test `gregoire2tours/.probe` écrite en dur au lieu de suivre `browser_prefix` ;
   message « no X yet » trompeur après la mise de côté de deux documents abîmés ;
-  `fopen(path.c_str())` ne compilerait pas sous Windows (pas une cible aujourd'hui).
+  `fopen(path.c_str())` ne compilerait pas sous Windows (pas une cible aujourd'hui) :
+  **corrigé par C36** (`open_file`, `_wfopen` sous Windows ; dossier de données lu
+  par `getenv`, donc encore limité à la page de code du système pour un nom
+  d'utilisateur exotique).
 
 - **Annonce du record en plein vol** (C14, décision 8, 2026-12-14) : signaler au moment
   où l'on dépasse son meilleur score ; à juger après avoir joué avec le badge de fin.
@@ -991,6 +1002,17 @@ portuaire, campagne, canyon.
   rien gagner. Si le journal le montre (`graphics: … quality lowered`, `?perf=1` en
   mode économie d'énergie) : ne compter comme lentes que les images nettement au-delà
   de la cadence stable de l'écran.
+- **Version ordinateur, suites hors périmètre de C36** (2026-12-19) : signature et
+  notarisation macOS (compte développeur Apple, 99 $/an : plus d'avertissement au
+  premier lancement), signature Windows (certificat payant, SmartScreen) ;
+  installateurs (`.dmg`, `.msi`, AppImage, Flatpak) et stores (Steam, Mac App Store) ;
+  Windows sur ARM (le `.exe` x64 y tourne en émulation) ; Linux pour des
+  distributions plus anciennes que 2024 (construit sur Ubuntu 24.04 : glibc 2.38 au
+  moins) ; Wayland natif (sokol passe par XWayland) ; le dossier de données Windows
+  lu en UTF-16 (`_wgetenv`) pour un nom d'utilisateur hors de la page de code ;
+  lancer les tests sous Windows et Linux dans un workflow (à décider : minutes) ;
+  la moitié Intel du `.app` jamais lancée (aucun Mac Intel sous la main ; une machine
+  GitHub `macos-*-intel` pourrait lancer `--version`) ; manette (idée déjà notée).
 - **Appli Android, raffinements hors périmètre de C35** (2026-12-19) : vibrations
   (heurt, crash) ; icône adaptative d'Android 8+ (l'APK reprend l'icône 192 px du site,
   posée telle quelle) ; « retour prédictif » obligatoire quand le `targetSdk` passera
