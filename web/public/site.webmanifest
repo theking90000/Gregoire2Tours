@@ -1,6 +1,14 @@
 {
+    "id": "/Gregoire2Tours/",
     "name": "Grégoire2Tours",
     "short_name": "Greg2Tours",
+    "description": "Jeu de course sans fin : pilotez votre avion le plus loin possible.",
+    "lang": "fr",
+    "dir": "ltr",
+    "start_url": "./",
+    "scope": "./",
+    "display": "standalone",
+    "orientation": "any",
     "icons": [
         {
             "src": "android-chrome-192x192.png",
@@ -14,6 +22,5 @@
         }
     ],
     "theme_color": "#87bfeb",
-    "background_color": "#87bfeb",
-    "display": "standalone"
+    "background_color": "#87bfeb"
 }
