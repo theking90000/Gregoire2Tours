@@ -128,8 +128,9 @@ private:
 };
 
 // The text shown for `mission`: {n} its goal (« 1 000 », distances in
-// metres or kilometres: « 800 m », « 1,5 km », « 20 km »), {s} « s » when the
-// goal is above 1. Allocates.
+// metres or kilometres: « 800 m », « 1,5 km », « 20 km »; « un » for a goal of
+// 1 that is not a distance), {e} « e » after that « un » (« une fois »), {s} « s »
+// when the goal is above 1. Allocates.
 [[nodiscard]] std::string describe(const Mission& mission);
 
 // The series done in a row from the first (decision 8: recomputed, never

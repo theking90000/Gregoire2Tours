@@ -5,64 +5,64 @@
   "drawn": { "from_series": 8, "step": 0.05, "most": 1.5 },
   "series": [
     [
-      {"id": "coins-30", "text": "Ramassez {n} pièces en une partie", "count": "coins", "in": "game", "goal": 30},
+      {"id": "coins-30", "text": "Ramassez {n}{e} pièce{s} en une partie", "count": "coins", "in": "game", "goal": 30},
       {"id": "distance-3k", "text": "Volez {n} en une partie", "count": "distance", "in": "game", "goal": 3000},
-      {"id": "games-3", "text": "Jouez {n} parties", "count": "games", "in": "total", "goal": 3}
+      {"id": "games-3", "text": "Jouez {n}{e} partie{s}", "count": "games", "in": "total", "goal": 3}
     ],
     [
       {"id": "power-ups-2", "text": "Prenez {n} bonus en une partie", "count": "power-ups", "in": "game", "goal": 2},
-      {"id": "jumps-10", "text": "Sautez {n} fois en une partie", "count": "jumps", "in": "game", "goal": 10},
-      {"id": "coins-total-150", "text": "Ramassez {n} pièces au total", "count": "coins", "in": "total", "goal": 150}
+      {"id": "jumps-10", "text": "Sautez {n}{e} fois en une partie", "count": "jumps", "in": "game", "goal": 10},
+      {"id": "coins-total-150", "text": "Ramassez {n}{e} pièce{s} au total", "count": "coins", "in": "total", "goal": 150}
     ],
     [
       {"id": "distance-5k", "text": "Volez {n} en une partie", "count": "distance", "in": "game", "goal": 5000},
-      {"id": "ducks-10", "text": "Baissez-vous {n} fois en une partie", "count": "ducks", "in": "game", "goal": 10},
+      {"id": "ducks-10", "text": "Baissez-vous {n}{e} fois en une partie", "count": "ducks", "in": "game", "goal": 10},
       {"id": "magnet-1", "text": "Prenez {n} aimant{s} en une partie", "count": "power-ups", "in": "game", "goal": 1, "power_up": "magnet"}
     ],
     [
-      {"id": "coins-70", "text": "Ramassez {n} pièces en une partie", "count": "coins", "in": "game", "goal": 70},
+      {"id": "coins-70", "text": "Ramassez {n}{e} pièce{s} en une partie", "count": "coins", "in": "game", "goal": 70},
       {"id": "clean-distance-3k", "text": "Volez {n} sans heurt", "count": "distance", "in": "game", "goal": 3000, "clean": true},
       {"id": "distance-total-30k", "text": "Volez {n} au total", "count": "distance", "in": "total", "goal": 30000}
     ],
     [
       {"id": "power-ups-3", "text": "Prenez {n} bonus en une partie", "count": "power-ups", "in": "game", "goal": 3},
-      {"id": "escapes-1", "text": "Semez les chasseurs {n} fois en une partie", "count": "escapes", "in": "game", "goal": 1},
-      {"id": "games-8", "text": "Jouez {n} parties", "count": "games", "in": "total", "goal": 8}
+      {"id": "escapes-1", "text": "Semez les chasseurs {n}{e} fois en une partie", "count": "escapes", "in": "game", "goal": 1},
+      {"id": "games-8", "text": "Jouez {n}{e} partie{s}", "count": "games", "in": "total", "goal": 8}
     ],
     [
       {"id": "distance-8k", "text": "Volez {n} en une partie", "count": "distance", "in": "game", "goal": 8000},
-      {"id": "afterburner-1", "text": "Prenez {n} postcombustion{s} en une partie", "count": "power-ups", "in": "game", "goal": 1, "power_up": "afterburner"},
-      {"id": "coins-total-500", "text": "Ramassez {n} pièces au total", "count": "coins", "in": "total", "goal": 500}
+      {"id": "afterburner-1", "text": "Prenez {n}{e} postcombustion{s} en une partie", "count": "power-ups", "in": "game", "goal": 1, "power_up": "afterburner"},
+      {"id": "coins-total-500", "text": "Ramassez {n}{e} pièce{s} au total", "count": "coins", "in": "total", "goal": 500}
     ],
     [
-      {"id": "coins-100", "text": "Ramassez {n} pièces en une partie", "count": "coins", "in": "game", "goal": 100},
+      {"id": "coins-100", "text": "Ramassez {n}{e} pièce{s} en une partie", "count": "coins", "in": "game", "goal": 100},
       {"id": "clean-distance-6k", "text": "Volez {n} sans heurt", "count": "distance", "in": "game", "goal": 6000, "clean": true},
       {"id": "power-ups-total-10", "text": "Prenez {n} bonus au total", "count": "power-ups", "in": "total", "goal": 10}
     ],
     [
       {"id": "distance-12k", "text": "Volez {n} en une partie", "count": "distance", "in": "game", "goal": 12000},
-      {"id": "jumps-25", "text": "Sautez {n} fois en une partie", "count": "jumps", "in": "game", "goal": 25},
-      {"id": "escapes-total-3", "text": "Semez les chasseurs {n} fois au total", "count": "escapes", "in": "total", "goal": 3}
+      {"id": "jumps-25", "text": "Sautez {n}{e} fois en une partie", "count": "jumps", "in": "game", "goal": 25},
+      {"id": "escapes-total-3", "text": "Semez les chasseurs {n}{e} fois au total", "count": "escapes", "in": "total", "goal": 3}
     ],
     [
       {"id": "power-ups-4", "text": "Prenez {n} bonus en une partie", "count": "power-ups", "in": "game", "goal": 4},
-      {"id": "clean-coins-80", "text": "Ramassez {n} pièces sans heurt", "count": "coins", "in": "game", "goal": 80, "clean": true},
+      {"id": "clean-coins-80", "text": "Ramassez {n}{e} pièce{s} sans heurt", "count": "coins", "in": "game", "goal": 80, "clean": true},
       {"id": "distance-total-80k", "text": "Volez {n} au total", "count": "distance", "in": "total", "goal": 80000}
     ],
     [
       {"id": "distance-18k", "text": "Volez {n} en une partie", "count": "distance", "in": "game", "goal": 18000},
-      {"id": "coins-150", "text": "Ramassez {n} pièces en une partie", "count": "coins", "in": "game", "goal": 150},
-      {"id": "coins-total-1500", "text": "Ramassez {n} pièces au total", "count": "coins", "in": "total", "goal": 1500}
+      {"id": "coins-150", "text": "Ramassez {n}{e} pièce{s} en une partie", "count": "coins", "in": "game", "goal": 150},
+      {"id": "coins-total-1500", "text": "Ramassez {n}{e} pièce{s} au total", "count": "coins", "in": "total", "goal": 1500}
     ]
   ],
   "challenge": {
     "reward": 250,
     "goals": [
       {"id": "day-distance-10k", "text": "Volez {n} en une partie", "count": "distance", "in": "game", "goal": 10000},
-      {"id": "day-coins-90", "text": "Ramassez {n} pièces en une partie", "count": "coins", "in": "game", "goal": 90},
+      {"id": "day-coins-90", "text": "Ramassez {n}{e} pièce{s} en une partie", "count": "coins", "in": "game", "goal": 90},
       {"id": "day-power-ups-3", "text": "Prenez {n} bonus en une partie", "count": "power-ups", "in": "game", "goal": 3},
       {"id": "day-clean-distance-5k", "text": "Volez {n} sans heurt", "count": "distance", "in": "game", "goal": 5000, "clean": true},
-      {"id": "day-jumps-20", "text": "Sautez {n} fois en une partie", "count": "jumps", "in": "game", "goal": 20}
+      {"id": "day-jumps-20", "text": "Sautez {n}{e} fois en une partie", "count": "jumps", "in": "game", "goal": 20}
     ]
   }
 }

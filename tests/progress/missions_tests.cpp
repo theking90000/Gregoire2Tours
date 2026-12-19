@@ -174,6 +174,9 @@ TEST_CASE("missions: the game's book reads, its series in order") {
     CHECK(book.settings().challenge_reward == 250);
     REQUIRE(book.written().size() >= 3);
     CHECK(progress::describe(book.written()[0][0]) == "Ramassez 30 pièces en une partie");
+    CHECK(progress::describe(book.written()[2][2]) == "Prenez un aimant en une partie");
+    CHECK(progress::describe(book.written()[4][1]) == "Semez les chasseurs une fois en une partie");
+    CHECK(progress::describe(book.written()[5][1]) == "Prenez une postcombustion en une partie");
     std::set<std::string> ids;
     for (const progress::Series& series : book.written()) {
         for (const Mission& mission : series) {
@@ -195,9 +198,15 @@ TEST_CASE("missions: a goal reads in the text, distances in m or km, plurals") {
     mission.goal = 1'200'000;
     CHECK(progress::describe(mission) == "Volez 1 200 km en une partie");
     Mission magnets = mission_of("Prenez {n} aimant{s}", Measure::PowerUps, 1);
-    CHECK(progress::describe(magnets) == "Prenez 1 aimant");
+    CHECK(progress::describe(magnets) == "Prenez un aimant");
     magnets.goal = 2;
     CHECK(progress::describe(magnets) == "Prenez 2 aimants");
+    Mission escapes = mission_of("Semez les chasseurs {n}{e} fois", Measure::Escapes, 1);
+    CHECK(progress::describe(escapes) == "Semez les chasseurs une fois");
+    escapes.goal = 3;
+    CHECK(progress::describe(escapes) == "Semez les chasseurs 3 fois");
+    const Mission metre = mission_of("Volez {n}{e}", Measure::Distance, 1);
+    CHECK(progress::describe(metre) == "Volez 1 m");
     const Mission coins = mission_of("{n} pièces", Measure::Coins, 12'500);
     CHECK(progress::describe(coins) == "12 500 pièces");
 }

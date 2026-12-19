@@ -409,8 +409,12 @@ Series MissionBook::series(u32 number) const {
 }
 
 std::string describe(const Mission& mission) {
-    const std::string goal =
-        mission.measure == Measure::Distance ? distance_text(mission.goal) : grouped(mission.goal);
+    // A goal of 1 is written « un » (« Prenez un aimant »); {e} makes it « une ».
+    const bool  one  = mission.goal == 1 && mission.measure != Measure::Distance;
+    std::string goal = one ? std::string("un") : grouped(mission.goal);
+    if (mission.measure == Measure::Distance) {
+        goal = distance_text(mission.goal);
+    }
     std::string text;
     for (usize i = 0; i < mission.text.size(); ++i) {
         const std::string_view rest = std::string_view(mission.text).substr(i);
@@ -419,6 +423,9 @@ std::string describe(const Mission& mission) {
             i += 2;
         } else if (rest.starts_with("{s}")) {
             text += mission.goal > 1 ? "s" : "";
+            i += 2;
+        } else if (rest.starts_with("{e}")) {
+            text += one ? "e" : "";
             i += 2;
         } else {
             text += mission.text[i];
