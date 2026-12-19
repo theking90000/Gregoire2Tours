@@ -1,0 +1,127 @@
+# C24 — Le socle des décors
+
+| Statut | Jalon(s) | Dépend de |
+|---|---|---|
+| Brouillon | J5 | C07, C08, C13, C16, C17 |
+
+> Fiche écrite d'avance (2026-12-19, à la demande de l'utilisateur, avec celles des
+> quatre décors C38 à C41). Avant de la lancer, relire les tâches : elles s'appuient
+> sur l'état du dépôt au 2026-12-19.
+
+## Objectif
+
+Aujourd'hui, le jeu ne connaît qu'un décor, les cimes, écrit en dur à plusieurs
+endroits. Ce chantier prépare le moteur pour **plusieurs décors**, une fois pour
+toutes, afin que chaque nouveau décor (C38 à C41) ne soit plus que des modèles, des
+couleurs et des tronçons. Quand il est fini :
+
+- une partie peut **passer d'un décor à l'autre en vol**, par un passage de
+  transition, avec un fondu de la lumière et du ciel ;
+- chaque décor a **sa piste de départ** et peut avoir **sa musique** ;
+- le jeu ne garde en mémoire que **le décor en cours et le suivant** (téléphone) ;
+- le monde sait faire des **obstacles qui bougent** (glisser d'un couloir à l'autre,
+  dériver lentement), dont plusieurs décors ont besoin.
+
+On le vérifie avec les cimes et un **décor d'essai** (les cimes sous une autre
+lumière) : rien de nouveau à regarder pour le joueur avant le premier vrai décor.
+
+## Périmètre
+
+**Dans le périmètre :**
+- lire plusieurs biomes (`kBiomePath` et `in_biome()` ne sont plus en dur) ;
+- la **suite des décors** dans une partie et les **tronçons de transition**
+  (`kind: "transition"`, prévu par C07 ; décision 10 de C16) ;
+- le **fondu d'ambiance** (lumière, ciel, brumes) pendant la transition ;
+- le **chargement par décor** (étiquette `biomes` déjà posée par C16) ;
+- **une piste de départ par décor** (C13, décision 4) ;
+- **une musique de course par décor**, chargée à l'entrée et libérée ensuite (ce que
+  C17 a laissé : `Mixer::clear_clip`, `SoundBank::request`) ;
+- les **obstacles mobiles** prévus par C08 (décisions 6 et 7) : rendu et tronçons ;
+- le défi du jour et le validateur du monde (`world-check`) avec plusieurs décors.
+
+**Hors périmètre** (et chantier qui s'en charge) :
+- les décors eux-mêmes : ville portuaire (C38), campagne (C39), canyon (C40), côte
+  (C41) ;
+- des musiques nouvelles : choix 5 ;
+- des missions propres à un décor (C31 l'avait renvoyé ici) : notées au §7, à faire
+  quand il y aura au moins deux décors.
+
+## Décisions de conception
+
+**Choix à valider par l'utilisateur** (recommandations du chef de projet) :
+
+1. **Comment on change de décor : en vol, toutes les ≈ 90 s.** Une partie commence
+   dans un décor tiré au hasard (lié à la seed, comme l'ambiance), puis passe au
+   suivant par un tronçon de transition toutes les ≈ 90 s ; l'ordre est tiré aussi.
+   *Pourquoi :* c'est ton idée de C16 (décision 10) ; une longue partie traverse
+   plusieurs paysages, ce qui récompense le joueur qui tient. *Autre choix possible :*
+   choisir son décor sur l'écran titre (comme une boutique), un décor pour toute la
+   partie.
+2. **Les mêmes hauteurs de jeu partout** : le sol, l'étage haut, les rampes et les
+   marches ont la même taille dans tous les décors ; seul l'habillage change.
+   *Pourquoi :* le joueur garde ses repères, les transitions se raccordent sans
+   couture, et le validateur des tronçons (C07, C09, C23) reste valable tel quel.
+3. **La transition est un passage court et lisible** (≈ 3 s, sans obstacle dur) : par
+   exemple un banc de nuages qu'on traverse, pendant lequel la lumière et le ciel
+   glissent d'un décor à l'autre. *Pourquoi :* on cache le changement de modèles et
+   le joueur souffle un instant.
+4. **Obstacles mobiles dans le socle** (hélico qui glisse d'un couloir à l'autre,
+   montgolfière qui dérive, vol de mouettes) : ils s'annoncent en bougeant ou en
+   clignotant, comme prévu par C08. *Pourquoi :* la campagne, le canyon et la côte en
+   ont besoin ; mieux vaut l'écrire une fois.
+5. **Une musique par décor : le mécanisme maintenant, les musiques plus tard.** En
+   attendant, tous les décors gardent la musique actuelle. *Pourquoi :* les
+   musiques actuelles viennent de mashups (voir `assets-src/audio/README.md`) ; de
+   nouvelles musiques demandent une source à choisir avec toi.
+6. **Le défi du jour traverse les décors comme une partie normale** (même seed, même
+   suite de décors pour tout le monde ce jour-là).
+
+Décisions techniques (le sous-agent peut les ajuster en le notant) :
+
+7. **Un décor d'essai** `essai` (les tronçons des cimes, une ambiance très différente)
+   sert aux tests et aux captures ; il n'est jamais tiré en jeu normal.
+8. **Option `--biome=`** (`?biome=` sur le web) pour forcer le décor de départ, et
+   `--biome-every=` pour raccourcir l'intervalle entre deux décors (essais).
+9. **Chargement** : à l'approche de la transition, les modèles du décor suivant se
+   chargent ; ceux du décor quitté sont libérés après. Rien ne se télécharge pendant
+   la partie qu'on ne puisse cacher derrière la transition.
+
+## Interfaces
+
+- (à remplir)
+
+## Tâches
+
+- [ ] T1 — **Plusieurs biomes lus** : liste des biomes, `in_biome()` par biome,
+  décor d'essai, `--biome=`. *(critère : `just test`, `just world-check` vérifie
+  chaque biome)*
+- [ ] T2 — **Suite des décors et transitions** dans le monde (seed, ≈ 90 s, tronçon
+  de transition), défi du jour compris. *(critère : tests du monde ; `just check
+  world`)*
+- [ ] T3 — **Fondu d'ambiance** pendant la transition et **piste de départ** par
+  décor. *(critère : captures avant, pendant, après la transition ; `just check web`)*
+- ⏸ **Pause : validation par l'utilisateur** (captures de la transition avec le décor
+  d'essai)
+- [ ] T4 — **Chargement par décor** et **musique par décor** (mécanisme).
+  *(critère : la mémoire n'augmente pas au fil des décors ; `just check web`)*
+- [ ] T5 — **Obstacles mobiles** (rendu, annonce, tronçons, validateur).
+  *(critère : `just check world` ; captures en contexte)*
+- ⏸ **Pause : l'utilisateur joue** (`just dev --biome=essai --biome-every=20`)
+- [ ] T6 — Retouches ; `GUIDE-BIOMES.md` mis à jour (plus rien en dur).
+
+## Critères de fin
+
+- Une partie passe d'un décor à l'autre sans saccade ni coupure.
+- Les obstacles mobiles se comprennent en les voyant.
+- Le jeu reste fluide sur téléphone et sa mémoire ne grossit pas.
+
+## Risques et questions ouvertes
+
+- Le chargement d'un décor pendant le vol peut faire une saccade sur téléphone :
+  à mesurer (`?perf=1`), quitte à tout charger au départ pour les petits décors.
+- Les mobiles compliquent le validateur (C07) : le chemin doit exister à tout instant.
+
+## Journal
+
+- 2026-12-19 — Fiche écrite par le chef de projet (Brouillon), avec celles de C38 à
+  C41.

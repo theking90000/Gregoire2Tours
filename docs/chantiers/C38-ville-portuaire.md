@@ -1,0 +1,92 @@
+# C38 — Décor : la ville portuaire
+
+| Statut | Jalon(s) | Dépend de |
+|---|---|---|
+| Brouillon | J5 | C24, C22, C08 |
+
+> Fiche écrite d'avance (2026-12-19, à la demande de l'utilisateur). Avant de la
+> lancer, relire les tâches avec l'état laissé par C24.
+
+## Objectif
+
+Un deuxième décor, très différent des cimes : on vole **au ras d'un grand port**,
+entre les grues, les piles de conteneurs et les cargos, avec la mer d'un côté et la
+ville de l'autre. C'est le décor qui a **le plus de sortes d'obstacles** : il doit
+donner des esquives nouvelles, pas seulement de nouvelles couleurs.
+
+## Périmètre
+
+**Dans le périmètre :**
+- 2 ou 3 **ambiances** du port (choix 1) ;
+- le **sol et l'étage haut** du port : quais, toits d'entrepôts, piles de conteneurs ;
+- le **décor lointain** : la mer, des cargos au mouillage, la ville derrière ;
+- les **obstacles propres** au port (choix 2), avec leur signe d'esquive (C08) ;
+- les **tronçons** du port, la **palette**, la **piste de départ** ;
+- l'entrée du port dans la suite des décors (C24).
+
+**Hors périmètre :** la musique du port (C24, choix 5) ; les autres décors (C39 à
+C41).
+
+## Décisions de conception
+
+**Choix à valider par l'utilisateur** (recommandations du chef de projet) :
+
+1. **Ambiances** : *matin brumeux sur l'eau* (gris bleu, contrejour doux), *plein
+   soleil* (couleurs franches des conteneurs), *coucher orangé* (grues en
+   silhouette). Choix en captures prises en jeu. *Recommandation : les trois, le
+   coucher plus rare.*
+2. **Obstacles propres** (chacun se comprend en le voyant) :
+   - **grue portique** enjambant les couloirs : sa poutre basse → **se baisser** ;
+   - **conteneur suspendu** à un câble, au-dessus d'un couloir → **changer de
+     couloir** ou se baisser selon sa hauteur (flèche peinte dessus) ;
+   - **pile de conteneurs** : un mur coloré → changer de couloir, ou **monter
+     dessus** par une rampe (l'étage haut du port) ;
+   - **pont levant** à moitié levé → passer **dessous** (se baisser) ou **par-dessus**
+     (sauter) selon le couloir ;
+   - **cheminée de cargo** à quai → changer de couloir.
+
+   *Recommandation : ces cinq ; on en garde 3 ou 4 si la maquette en montre trop.*
+3. **Reprendre les formes des tronçons des cimes** quand elles vont au port (les
+   mêmes grilles, habillées autrement) et écrire **8 à 12 tronçons propres** autour
+   des nouveaux obstacles. *Pourquoi :* les tronçons des cimes sont déjà réglés et
+   vérifiés ; le port gagne vite en variété.
+4. **Les obstacles d'abord** (décision 8 de C16) : couleurs des conteneurs vives mais
+   jamais celles du code des esquives ; tout se juge en jeu, sur la grille, avec le
+   décor autour.
+
+## Interfaces
+
+- (à remplir)
+
+## Tâches
+
+- [ ] T1 — **Ambiances** du port : 3 propositions en données, captures en jeu (monde
+  des cimes, puis décor d'essai). *(critère : captures dans toutes les ambiances)*
+- ⏸ **Pause : l'utilisateur choisit les ambiances**
+- [ ] T2 — **Décor** dans l'atelier : quais, entrepôts, conteneurs, mer, cargos,
+  ville lointaine, piste de départ. *(critère : planches en contexte, avion sur la
+  grille ; `just test`)*
+- [ ] T3 — **Obstacles propres** dans l'atelier, avec leur signe. *(critère :
+  planches en contexte, toutes ambiances)*
+- ⏸ **Pause : l'utilisateur valide décor et obstacles** (planches)
+- [ ] T4 — **Tronçons** : reprise des formes des cimes et tronçons propres.
+  *(critère : `just check world`)*
+- [ ] T5 — **Branchement** : palette, lisibilité, le port dans la suite des décors.
+  *(critère : `just check world web`)*
+- ⏸ **Pause : l'utilisateur joue** (`just dev --biome=port`)
+- [ ] T6 — Retouches.
+
+## Critères de fin
+
+- On reconnaît le port au premier coup d'œil, dans toutes ses ambiances.
+- Les nouveaux obstacles se comprennent sans explication.
+- Le passage cimes ↔ port se fait sans à-coup ; le jeu reste fluide sur téléphone.
+
+## Risques et questions ouvertes
+
+- Beaucoup de modèles : surveiller le poids des assets du web.
+- Les conteneurs multicolores peuvent brouiller la lecture des obstacles.
+
+## Journal
+
+- 2026-12-19 — Fiche écrite par le chef de projet (Brouillon).

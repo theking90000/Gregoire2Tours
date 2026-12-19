@@ -185,7 +185,7 @@ besoin (pas forcément terminés).
 | C21 | Affichage bord à bord et zones sûres | C03 | Terminé | [C21](chantiers/C21-bord-a-bord.md) |
 | C22 | Atelier de modèles 3D | C02 | Terminé | [C22](chantiers/C22-atelier-modeles.md) |
 | C23 | Vérifications rapides (outillage) | C07, C09, C16 | Terminé | [C23](chantiers/C23-outillage.md) |
-| C24 | Nouveaux décors (biomes après les cimes) | C16 | À planifier | — |
+| C24 | Le socle des décors (plusieurs biomes) | C07, C08, C13, C16, C17 | Brouillon | [C24](chantiers/C24-socle-decors.md) |
 | C25 | Power-ups et objets rares | C11 | Terminé | [C25](chantiers/C25-power-ups.md) |
 | C26 | Identité et appareils (en ligne) | C30, C27 | À planifier | — |
 | C27 | Serveur du jeu | C30 | À planifier | — |
@@ -199,6 +199,10 @@ besoin (pas forcément terminés).
 | C35 | Application Android native | C20, C21, C34 | Terminé (à essayer sur un téléphone) | [C35](chantiers/C35-android.md) |
 | C36 | Version ordinateur | C20, C34, C35 | Terminé | [C36](chantiers/C36-ordinateur.md) |
 | C37 | Célébrations des réussites | C14, C18, C31 | Terminé | [C37](chantiers/C37-celebrations.md) |
+| C38 | Décor : la ville portuaire | C24, C22, C08 | Brouillon | [C38](chantiers/C38-ville-portuaire.md) |
+| C39 | Décor : la campagne et ses éoliennes | C24, C22, C08 | Brouillon | [C39](chantiers/C39-campagne.md) |
+| C40 | Décor : le canyon désertique | C24, C22, C08 | Brouillon | [C40](chantiers/C40-canyon.md) |
+| C41 | Décor : la côte et ses falaises | C24, C22, C08 | Brouillon | [C41](chantiers/C41-cote-falaises.md) |
 
 ### C01 — Rendu 3D et scène
 Caméra perspective, éclairage simple (directionnel + ambiant teinté), brouillard de
@@ -575,8 +579,12 @@ obligatoire pour cocher une tâche). Tests et clang-tidy en parallèle ; aucun t
 aucune règle ni vérification retirés. Règles écrites dans `AGENT.md` et le brief de
 `MANAGER.md`. Hors périmètre : performance du jeu (C20), CI en ligne.
 
-### C24 — Nouveaux décors (biomes après les cimes)
-Suite de C16 pour le jalon J5 : un ou plusieurs biomes de plus (candidats au §6 :
+### C24 — Le socle des décors (plusieurs biomes)
+Redécoupé le 2026-12-19 à la demande de l'utilisateur : C24 prépare le moteur pour
+plusieurs décors, et chaque décor a son chantier (C38 ville portuaire, C39 campagne,
+C40 canyon, C41 côte), fiches écrites d'avance le même jour (exception à la règle
+« planifier au moment de commencer » : relire leurs tâches avant de les lancer).
+Texte d'origine : Suite de C16 pour le jalon J5 : un ou plusieurs biomes de plus (candidats au §6 :
 ville portuaire, campagne, canyon…), chacun avec son ambiance (une ou plusieurs),
 ses modèles, sa palette et ses tronçons, en suivant `docs/GUIDE-BIOMES.md`.
 **Ce que C16 laisse à C24** : le **changement de biome en cours de partie** (tronçon
@@ -713,7 +721,7 @@ missions (C31). Liste exacte des moments à animer à fixer en planifiant.
 | **J2 — Le monde** | Génération par segments, plusieurs obstacles, difficulté, premier biome habillé | C07, C08, C09, C16 (1 biome) |
 | **J3 — La poursuite** | Chasseur, pièces, premiers power-ups, effets | C10, C11, C25, C18, C17 (base) |
 | **J4 — Le jeu complet** | Interface, menus, HUD, progression, sauvegarde | C12, C13, C30, C14, C20 |
-| **J5 — Contenu** | Boutique, avions et livrées, missions, autres biomes | C32, C15, C33, C31, C37, C25 (reste), C24 (autres biomes) |
+| **J5 — Contenu** | Boutique, avions et livrées, missions, autres biomes | C32, C15, C33, C31, C37, C25 (reste), C24 (socle des décors), C38, C39, C40, C41 (décors) |
 | **Sortie 1.0** (insérée pendant J5, 2026-12-17) | Le jeu publié : site mis à jour automatiquement et installable, APK Android natif, puis version ordinateur | C34, C35, C36 |
 | **J6 — En ligne** (plus tard) | Compte sans e-mail (clés par appareil), sauvegarde synchronisée, classement | C27, C26, C28, C29 |
 
@@ -722,7 +730,7 @@ J1 terminé le 2026-12-09 (C19 était le dernier chantier). J2 terminé le 2026-
 validé par l'utilisateur le 2026-12-11 : C10 → C11 → C18 → C17 ; C11 scindé le
 2026-12-12 (pièces en C11, power-ups en C25). Suite fixée par l'utilisateur le
 2026-12-13 : **C18 → C25 → C17** (C12 et C13, de J4, ont été faits entre-temps). J3 terminé le 2026-12-14 (C17
-était le dernier chantier ; version 0.20.0). Jalon suivant : **J4** (reste C30, C14, C20 ; C30 séparé de C20 le 2026-12-14). C30 terminé le 2026-12-14 (sans nouvelle version) ; C14 terminé le 2026-12-15 (version 0.21.0) ; C20 terminé le 2026-12-15 (version 0.22.0) : **J4 terminé**. Jalon suivant : **J5** (ordre à fixer avec l'utilisateur ; C32, demandé le 2026-12-16, passe en premier). C32 terminé le 2026-12-16 (version 0.23.0). C15 terminé le 2026-12-17 (version 0.24.0) ; suite prévue : **C33** (nouveaux appareils) ; ordre de C31 et C24 à fixer. Le 2026-12-19, l'utilisateur fait passer **C34** (publication) avant C33. C34 terminé le 2026-12-19 (version 0.25.0, premier site publié sur GitHub Pages) ; suite : C33 ou C35, à choisir. C35 terminé le 2026-12-19 (version 0.26.0, première Release GitHub avec l'APK ; pas encore essayé sur un téléphone). C36 terminé le 2026-12-19 (version 0.27.0) : **jalon « Sortie 1.0 » terminé** (le numéro 1.0.0 reste à décider avec l'utilisateur). Suite : C33, C31, C24 (J5). C33 terminé le 2026-12-19 (version 0.28.0) ; reste de J5 : C31, C24. C31 terminé le 2026-12-19 (version 0.29.0) ; C37 (célébrations des réussites) ajouté à J5 à la demande de l'utilisateur ; reste de J5 : C37, C24. C37 terminé le 2026-12-19 (version 0.30.0) ; reste de J5 : C24.
+était le dernier chantier ; version 0.20.0). Jalon suivant : **J4** (reste C30, C14, C20 ; C30 séparé de C20 le 2026-12-14). C30 terminé le 2026-12-14 (sans nouvelle version) ; C14 terminé le 2026-12-15 (version 0.21.0) ; C20 terminé le 2026-12-15 (version 0.22.0) : **J4 terminé**. Jalon suivant : **J5** (ordre à fixer avec l'utilisateur ; C32, demandé le 2026-12-16, passe en premier). C32 terminé le 2026-12-16 (version 0.23.0). C15 terminé le 2026-12-17 (version 0.24.0) ; suite prévue : **C33** (nouveaux appareils) ; ordre de C31 et C24 à fixer. Le 2026-12-19, l'utilisateur fait passer **C34** (publication) avant C33. C34 terminé le 2026-12-19 (version 0.25.0, premier site publié sur GitHub Pages) ; suite : C33 ou C35, à choisir. C35 terminé le 2026-12-19 (version 0.26.0, première Release GitHub avec l'APK ; pas encore essayé sur un téléphone). C36 terminé le 2026-12-19 (version 0.27.0) : **jalon « Sortie 1.0 » terminé** (le numéro 1.0.0 reste à décider avec l'utilisateur). Suite : C33, C31, C24 (J5). C33 terminé le 2026-12-19 (version 0.28.0) ; reste de J5 : C31, C24. C31 terminé le 2026-12-19 (version 0.29.0) ; C37 (célébrations des réussites) ajouté à J5 à la demande de l'utilisateur ; reste de J5 : C37, C24. C37 terminé le 2026-12-19 (version 0.30.0). Le 2026-12-19, l'utilisateur fait écrire un chantier par décor : reste de J5 : **C24** (socle) puis C38 → C39 → C40 → C41 (ordre recommandé, à valider).
 
 Ordre suivi dans J1 : **C04** (il apporte aussi la bibliothèque
 mathématique dont tout le reste a besoin) → C03 → C21 → C02 → C22 → C01 → C05 → C06 → C07 (base)
@@ -756,6 +764,8 @@ portuaire, campagne, canyon.
 
 À trier lors de la planification des chantiers concernés.
 
+- **Missions propres à un décor** (renvoyées par C31 à C24, 2026-12-19) : « Traversez
+  le port », etc., quand il y aura au moins deux décors.
 - **Fêter les achats du hangar** (écarté de C37, 2026-12-19) : une animation quand on
   achète un avion ou une livrée.
 - **Livrées gagnées par les missions** (écartées de C31 par l'utilisateur, 2026-12-19) :
