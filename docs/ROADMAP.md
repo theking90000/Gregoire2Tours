@@ -196,7 +196,7 @@ besoin (pas forcément terminés).
 | C32 | Réglages : qualité et volumes | C14, C17, C20 | Terminé | [C32](chantiers/C32-reglages.md) |
 | C33 | Nouveaux appareils | C15, C22 | À planifier | — |
 | C34 | Publication web et sortie 1.0 | C20 | Terminé (serveur SSH, T7, plus tard) | [C34](chantiers/C34-publication.md) |
-| C35 | Application Android native | C20, C21, C34 | Brouillon | [C35](chantiers/C35-android.md) |
+| C35 | Application Android native | C20, C21, C34 | Planifié | [C35](chantiers/C35-android.md) |
 | C36 | Version ordinateur | C20 | À planifier | — |
 
 ### C01 — Rendu 3D et scène
