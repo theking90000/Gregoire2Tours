@@ -21,6 +21,10 @@ constexpr ui::ButtonId     kPauseButton = 0;
 constexpr std::string_view kTimes       = "×"; // in the font's atlas (U+00D7)
 // The multiplier's beat under the x2 (C25 T7): « Touchez pour jouer »'s.
 constexpr const MenuStyle::Pulse& kTimesBeat = kMenuStyle.tap_to_play.pulse;
+// The record passed in flight (C37).
+constexpr const MenuStyle::FlightRecord& kRecord    = kMenuStyle.celebration.flight.record;
+constexpr const MenuStyle::Gold&         kGold      = kMenuStyle.celebration.gold;
+constexpr u64                            kSparkSeed = 29; // the gallery's
 
 // `value` written into `chars` after `prefix`; the length written.
 template <usize N, typename T>
@@ -63,6 +67,20 @@ HudInput Hud::feed(const input::Event& event) noexcept {
 }
 
 void Hud::update(const HudFrame& frame, f32 dt) noexcept {
+    // The record passed (C37): once a game, never without a record before
+    // it; its time waits in the pause.
+    cues_.clear();
+    if (!frame_ || frame_->game != frame.game) {
+        record_since_.reset();
+    }
+    if (record_since_) {
+        if (!frame.held) {
+            *record_since_ += dt;
+        }
+    } else if (frame.record > 0 && frame.score > static_cast<f64>(frame.record)) {
+        record_since_ = 0.0f;
+        cues_.add(Cheer::Record);
+    }
     if (frame_) {
         if (frame.coins > frame_->coins) {
             coin_bump_.kick();
@@ -100,7 +118,8 @@ HudLayout Hud::layout_on(const ui::Screen& screen) const noexcept {
     const f32 score_content =
         ((score.star.size + score.star.gap + score.multiplier.gap) * scale) +
         ui::measure(font_, multiplier_.view(), score.multiplier.size * scale) +
-        ui::measure(font_, score_.view(), score.size * scale, digits_of(score.tabular_digits));
+        ui::measure(font_, score_.view(), score.size * scale * score_swell(),
+                    digits_of(score.tabular_digits));
     const Vec2 score_size{
         std::max(score.min_width * scale, score_content + (2.0f * score.padding * scale)),
         score.height * scale,
@@ -135,6 +154,7 @@ HudLayout Hud::layout_on(const ui::Screen& screen) const noexcept {
 
 void Hud::build(const ui::Screen& screen) noexcept {
     batch_.clear();
+    sparks_.begin();
     buttons_.clear();
     if (!frame_) {
         return;
@@ -151,6 +171,7 @@ void Hud::build(const ui::Screen& screen) noexcept {
     layout_ = layout_on(dropped);
     draw_score(screen);
     draw_coins(screen);
+    draw_record(screen);
     draw_pause_button(screen);
     draw_power_ups(frame, screen);
     if (!frame.paused) {
@@ -223,8 +244,38 @@ void Hud::draw_score(const ui::Screen& screen) noexcept {
                          (ui::measure(font_, multiplier_.view(), rest_size) * 0.5f);
     line(multiplier_.view(), centre_x - (ui::measure(font_, multiplier_.view(), size) * 0.5f),
          center_y, text_style(size, score.multiplier.color, ui::Digits::Proportional), false);
-    line(score_.view(), rect.max.x - padding, center_y,
-         text_style(score.size * scale, kStyle.text.color, digits_of(score.tabular_digits)), true);
+    // The score, swelling and gold once the record is passed (C37); sparks
+    // around it then.
+    const u32 color = record_since_
+                          ? mix_rgb(kStyle.text.color, kGold.text, *record_since_ / kGold.fade)
+                          : kStyle.text.color;
+    const ui::TextStyle digits =
+        text_style(score.size * scale * score_swell(), color, digits_of(score.tabular_digits));
+    line(score_.view(), rect.max.x - padding, center_y, digits, true);
+    if (record_since_) {
+        const f32 width = ui::measure(font_, score_.view(), digits.size, digits.digits);
+        sparks_.draw(batch_, scale, kMenuStyle.celebration.sparks.chip, kSparkSeed,
+                     {rect.max.x - padding - (width * 0.5f), center_y}, *record_since_, alpha_);
+    }
+}
+
+f32 Hud::score_swell() const noexcept {
+    return 1.0f + (record_since_ ? swell_of(kRecord.swell, *record_since_) : 0.0f);
+}
+
+// « Record ! » for a moment under the coins' pill (C37), landing from big.
+void Hud::draw_record(const ui::Screen& screen) noexcept {
+    if (!record_since_ || *record_since_ >= kRecord.show + kRecord.fade) {
+        return;
+    }
+    const f32 since = *record_since_;
+    const f32 scale = screen.scale;
+    const f32 size  = kRecord.size * scale * pop_of(kRecord.pop, since);
+    const f32 shown = 1.0f - (std::max(0.0f, since - kRecord.show) / kRecord.fade);
+    const f32 y     = layout_.coins.max.y + (kStyle.gap * scale) +
+                      (font_.metrics().cap_height * kRecord.size * scale * 0.5f);
+    static_cast<void>(right_text(batch_, font_, kRecord.text, {layout_.score.max.x, y},
+                                 ui::faded(text_style(size, kGold.text), alpha_ * shown)));
 }
 
 void Hud::draw_coins(const ui::Screen& screen) noexcept {

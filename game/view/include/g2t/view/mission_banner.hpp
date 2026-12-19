@@ -5,10 +5,12 @@
 #include <g2t/ui/batch.hpp>
 #include <g2t/ui/font.hpp>
 #include <g2t/ui/layout.hpp>
+#include <g2t/view/celebration.hpp>
 #include <g2t/view/flow.hpp>
 #include <g2t/view/mission_bricks.hpp>
 
 #include <array>
+#include <span>
 #include <string_view>
 
 namespace g2t::view {
@@ -27,6 +29,13 @@ struct MissionBannerTuning {
     f32 below_gap = 1.5f;
 };
 
+// A banner to show (C37): a mission done, or the daily challenge's goal
+// reached (`challenge`: its own heading in green, our coin for the star).
+struct BannerItem {
+    MissionText text;
+    bool        challenge = false;
+};
+
 // Where the banner is on a screen, in points, at rest (empty: none).
 struct MissionBannerLayout {
     f32  scale = 1.0f;
@@ -41,7 +50,10 @@ struct MissionBannerLayout {
 // missions done together come one after the other. Its time runs while the
 // game flies, holds during the pause and its countdown; the game over (or
 // any other screen), the ones left are dropped (the end recalls them).
-// Built into its own ui::Batch each frame; never allocates.
+// Built into its own ui::Batch each frame; never allocates. C37: its star
+// lands from small once the banner is down, with a few sparks, and asks
+// for its sound (cues()); the daily challenge's goal reached has the same
+// banner, « Défi du jour réussi ! » in green and our coin.
 //
 //     banner.push(text);                  // a mission done (the text is copied)
 //     banner.update(flow.screen(), dt);
@@ -52,8 +64,9 @@ public:
 
     explicit MissionBanner(ui::Font font, const MissionBannerTuning& tuning = {});
 
-    // A mission done: shown after those waiting (dropped past kQueue).
-    void push(std::string_view text) noexcept;
+    // A mission done (or the challenge's goal reached): shown after those
+    // waiting (dropped past kQueue).
+    void push(std::string_view text, bool challenge = false) noexcept;
     void update(GameScreen screen, f32 dt) noexcept;
     void build(const ui::Screen& screen) noexcept;
 
@@ -62,19 +75,24 @@ public:
     // The text shown now (empty: none) and those waiting after it.
     [[nodiscard]] std::string_view text() const noexcept;
     [[nodiscard]] usize            waiting() const noexcept { return count_; }
+    [[nodiscard]] bool             challenge() const noexcept;
+    // The sounds asked for by the last update (C37: the star landing).
+    [[nodiscard]] std::span<const Cue> cues() const noexcept { return cues_.view(); }
 
 private:
     [[nodiscard]] f32 lasts() const noexcept; // a banner's whole time (s)
 
-    ui::Font                        font_;
-    MissionBannerTuning             tuning_;
-    std::array<MissionText, kQueue> queue_{};
-    usize                           first_  = 0;
-    usize                           count_  = 0;
-    f32                             time_   = 0.0f; // into the first
-    GameScreen                      screen_ = GameScreen::Title;
-    MissionBannerLayout             layout_;
-    ui::Batch                       batch_;
+    ui::Font                       font_;
+    MissionBannerTuning            tuning_;
+    std::array<BannerItem, kQueue> queue_{};
+    usize                          first_  = 0;
+    usize                          count_  = 0;
+    f32                            time_   = 0.0f; // into the first
+    GameScreen                     screen_ = GameScreen::Title;
+    MissionBannerLayout            layout_;
+    Cues                           cues_;
+    SparkBudget                    sparks_;
+    ui::Batch                      batch_;
 };
 
 } // namespace g2t::view

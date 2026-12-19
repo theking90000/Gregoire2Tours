@@ -253,6 +253,32 @@ API publiques créées ou modifiées par ce chantier. Tenue à jour au fil des t
   égales à `burst.mjs`, budget de 64 sans allocation, plan et sons de la fin),
   `tests/app/game_sound_tests.cpp` (les sons des célébrations, la baisse de la musique).
 
+### En vol (T4)
+
+- **Bandeau** (`view::MissionBanner`) : `push(texte, challenge = false)` ; `view::BannerItem{text,
+  challenge}` (texte copié) ; l'étoile arrive de petit `flight.star.delay` après le bandeau, avec
+  ses étincelles (graine 61), terne avant ; le bandeau du défi : « Défi du jour réussi ! » en vert,
+  notre pièce au lieu de l'étoile. `challenge()` (celui montré), `cues()` : `Cheer::Mission` quand
+  l'étoile se pose, une fois par bandeau (rien en pause : son temps attend).
+- **Défi en vol** (`app::GameMissions::step`) : dans la partie du défi, l'objectif atteint en vol
+  donne un `BannerItem` `challenge` (une fois par partie), seulement si le défi n'est pas déjà
+  gagné ce jour-là (il ne paierait rien). `fresh()` rend des `view::BannerItem`, comme
+  `app::Records::banners`.
+- **Record en vol** (`view::Hud`) : `HudFrame` gagne `record` (le record d'avant la partie, 0 :
+  aucun, jamais d'annonce à la toute première partie), `game` (l'index de la partie) et `held`
+  (pause, compte à rebours : la fête attend). Le score dépasse `record` : une fois par partie, le
+  score gonfle (`flight.record.swell`, la pilule suit sa largeur) et passe au jaune du « ×N »
+  jusqu'à la fin de la partie, « Record ! » arrive de grand sous la pilule des pièces 1,2 s puis
+  s'efface, étincelles autour du score (graine 29), `Cheer::Record`. `record_since()`, `cues()`.
+  L'app donne `Records::standing.best_score` (le record ne change qu'à la fin de la partie).
+- **Sons** : `app::Interface::take_cues()` rend les sons demandés par le HUD et le bandeau au
+  dernier `build` (une fois) ; `main.cpp` les passe à `sound_scene(…, cues)` à l'image suivante
+  (une image de retard, ≈ 16 ms).
+- **Tests** : `hud_tests.cpp` (une fois par partie, jamais sans record d'avant, tenu en pause,
+  rien au milieu de l'écran, sans allocation), `missions_screen_tests.cpp` (son de l'étoile une
+  fois, bandeau du défi), `game_missions_tests.cpp` (bandeau du défi une fois, aucun s'il est
+  déjà gagné).
+
 ## Tâches
 
 - [x] T1 — **Maquette animée dans la galerie** : animations du score (compte, rebond,
@@ -269,7 +295,7 @@ API publiques créées ou modifiées par ce chantier. Tenue à jour au fil des t
   charte passée dans `MENU_STYLE.celebration` ↔ `kMenuStyle` (`style-cpp.test.mjs`),
   sons ajoutés au catalogue. *(critère : tests unitaires des animations et des étincelles, aucune allocation ;
   `just test`)*
-- [ ] T4 — **En vol** : bandeau de mission enrichi, objectif du défi atteint, record
+- [x] T4 — **En vol** : bandeau de mission enrichi, objectif du défi atteint, record
   dépassé (une fois par partie), sons. *(critère : tests de la vue et de l'app ; rien
   ne s'affiche au milieu de l'écran ; `just test`)*
 - [ ] T5 — **Fin de partie et titre** : la suite des réussites (décision 3), toucher

@@ -387,3 +387,49 @@ TEST_CASE("banner: « Mission accomplie ! » in flight, one after the other; hel
     banner.build(testing::portrait);
     CHECK(banner.batch().quads().empty());
 }
+
+TEST_CASE("banner: its star lands with a sound, once; the challenge's goal reached has its own "
+          "banner (C37)") {
+    const auto missions_cued = [](const view::MissionBanner& banner) {
+        return std::ranges::count_if(
+            banner.cues(), [](const view::Cue& cue) { return cue.cheer == view::Cheer::Mission; });
+    };
+    const f32           delay = view::kMenuStyle.celebration.flight.star.delay;
+    view::MissionBanner banner(testing::game_font().font);
+    banner.push("Volez 1,5 km en une partie");
+    banner.push("Volez 300 m en une partie", true);
+    CHECK_FALSE(banner.challenge());
+    int heard = 0;
+    for (int frame = 0; static_cast<f32>(frame) * kFrame < 1.0f; ++frame) {
+        banner.update(GameScreen::Flying, kFrame);
+        heard += static_cast<int>(missions_cued(banner));
+    }
+    CHECK(heard == 1);
+    // Before its star lands, then sparks around it.
+    view::MissionBanner fresh(testing::game_font().font);
+    fresh.push("Prenez un aimant");
+    fresh.update(GameScreen::Flying, delay * 0.5f);
+    fresh.build(testing::portrait);
+    const usize dim = fresh.batch().quads().size();
+    fresh.update(GameScreen::Flying, delay);
+    fresh.build(testing::portrait);
+    CHECK(fresh.batch().quads().size() > dim);
+    // Paused: no sound, its time held.
+    view::MissionBanner held(testing::game_font().font);
+    held.push("Prenez un aimant");
+    held.update(GameScreen::Pause, 1.0f);
+    CHECK(missions_cued(held) == 0);
+    // The challenge's turn: « Défi du jour réussi ! » (wider than « Mission accomplie ! »
+    // for a short text), its coin, its sound.
+    const f32 lasts = view::kMenuStyle.missions.banner.show +
+                      view::kMenuStyle.transition.leave.duration +
+                      view::MissionBannerTuning{}.between;
+    banner.update(GameScreen::Flying, lasts);
+    REQUIRE(banner.challenge());
+    CHECK(banner.text() == "Volez 300 m en une partie");
+    banner.update(GameScreen::Flying, delay + 0.1f);
+    CHECK(missions_cued(banner) == 1);
+    banner.build(testing::landscape);
+    CHECK(testing::inside(banner.layout().pill, testing::landscape.safe));
+    CHECK(banner.batch().dropped() == 0);
+}

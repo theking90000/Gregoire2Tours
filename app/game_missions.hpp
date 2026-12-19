@@ -7,6 +7,7 @@
 #include <g2t/rules/game.hpp>
 #include <g2t/save/saves.hpp>
 #include <g2t/view/flow.hpp>
+#include <g2t/view/mission_banner.hpp>
 #include <g2t/view/missions_screen.hpp>
 #include <g2t/view/over_screen.hpp>
 #include <g2t/view/pause_screen.hpp>
@@ -85,8 +86,9 @@ public:
     // What the last game recorded did (the end screen's panel).
     [[nodiscard]] view::OverMissions over() const noexcept;
     // The missions done in flight since clear_fresh() (the banner), their
-    // texts copied.
-    [[nodiscard]] std::span<const view::MissionText> fresh() const noexcept {
+    // texts copied; and the daily challenge's goal reached in its game, if
+    // it is not won yet that day (C37: `challenge`, once a game).
+    [[nodiscard]] std::span<const view::BannerItem> fresh() const noexcept {
         return std::span(fresh_).first(fresh_count_);
     }
     void clear_fresh() noexcept { fresh_count_ = 0; }
@@ -126,7 +128,8 @@ private:
     std::optional<u32>                 left_game_;      // counted when the player left (close())
     f32                                given_ = 0.0f;   // the multiplier the rules have
     Recorded                           recorded_;
-    std::array<view::MissionText, 4>   fresh_{};
+    std::optional<u32>                 met_game_; // the challenge's goal reached in it (C37)
+    std::array<view::BannerItem, 4>    fresh_{};
     usize                              fresh_count_ = 0;
 };
 

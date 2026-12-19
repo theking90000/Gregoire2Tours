@@ -186,7 +186,22 @@ void GameMissions::step(rules::Game& game) {
     const progress::MissionSlots done = run_.step(state, game.events());
     for (usize slot = 0; slot < progress::kSeriesSize; ++slot) {
         if ((done & (1U << slot)) != 0 && fresh_count_ < fresh_.size()) {
-            fresh_.at(fresh_count_++) = view::MissionText::of(run_.missions().tasks.at(slot).text);
+            fresh_.at(fresh_count_++) = {
+                .text = view::MissionText::of(run_.missions().tasks.at(slot).text),
+            };
+        }
+    }
+    // The challenge's goal reached in flight (C37): shown once a game, if
+    // it pays (not won yet that day).
+    if (playing_ && challenge_game_ == state.game && met_game_ != state.game &&
+        state.phase == rules::Phase::Flying && progress::meets(*playing_, run_.tally())) {
+        met_game_ = state.game;
+        if (!progress::challenge_won(saves_->profile(), playing_->day) &&
+            fresh_count_ < fresh_.size()) {
+            fresh_.at(fresh_count_++) = {
+                .text      = view::MissionText::of(playing_->text),
+                .challenge = true,
+            };
         }
     }
     if (counts && !finished->abandoned) {

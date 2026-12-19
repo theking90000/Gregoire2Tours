@@ -178,6 +178,11 @@ const ui::Batch& Interface::build(const view::Flow& flow, const rules::Game& gam
             .presence   = view::hud_presence(now, flow.time(), takeoff.time, takeoff.lift_off),
             .power_ups  = power_up_times(state.power_ups),
             .durations  = power_up_durations(game.settings().power_ups),
+            // C37: the record before this game (the save's: it changes as
+            // the game ends, once passed).
+            .record = records.standing.best_score,
+            .game   = state.game,
+            .held   = now == view::GameScreen::Pause || now == view::GameScreen::Countdown,
         },
         dt);
     screens.title.update(now, previous,
@@ -207,8 +212,8 @@ const ui::Batch& Interface::build(const view::Flow& flow, const rules::Game& gam
     screens.credits.update(now, previous, dt);
     screens.shop.update(now, previous, records.shop, dt);
     screens.missions.update(now, previous, records.missions, dt);
-    for (const view::MissionText& text : records.banners) {
-        screens.banner.push(text.view());
+    for (const view::BannerItem& item : records.banners) {
+        screens.banner.push(item.text.view(), item.challenge);
     }
     screens.banner.update(now, dt);
 
@@ -232,6 +237,11 @@ const ui::Batch& Interface::build(const view::Flow& flow, const rules::Game& gam
     batch_.append(screens.credits.batch());
     batch_.append(screens.shop.batch());
     batch_.append(screens.missions.batch());
+
+    // The celebrations' sounds (C37), for the next frame's sound.
+    cues_.clear();
+    cues_.append(screens.hud.cues());
+    cues_.append(screens.banner.cues());
     return batch_;
 }
 

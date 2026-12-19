@@ -2088,6 +2088,8 @@ private:
     void play_sound() {
         const u32  presses = flow_.take_presses();
         const bool trial   = interface_.take_trial(); // never heard late
+        // The celebrations' sounds the screens asked for last frame (C37).
+        const std::span<const view::Cue> cues = interface_.take_cues();
         if (!sounds_ || !sound_ || !mixer_) {
             return;
         }
@@ -2106,7 +2108,7 @@ private:
             sound_->play_trial();
         }
         if (game_) {
-            sound_->update(app::sound_scene(flow_.flow(), *game_, presses));
+            sound_->update(app::sound_scene(flow_.flow(), *game_, presses, cues));
         }
         mixer_->send();
     }

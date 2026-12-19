@@ -93,6 +93,15 @@ void replay(rules::Game& game, GameMissions& missions) {
     play(game, missions, 1);
 }
 
+// The challenge's banners among the fresh ones (C37).
+[[nodiscard]] usize challenge_banners(const GameMissions& missions) {
+    usize count = 0;
+    for (const view::BannerItem& item : missions.fresh()) {
+        count += item.challenge ? 1u : 0u;
+    }
+    return count;
+}
+
 // What the pause shows now.
 [[nodiscard]] view::PauseMissions paused(const GameMissions& missions) {
     const std::optional<view::PauseMissions> pause = missions.pause();
@@ -188,11 +197,11 @@ TEST_CASE("game missions: done in flight for the banner, a series ended gives th
     command(game, sim::Command::Action);
     play(game, missions, 40); // 0.67 s at 200 m/s
     REQUIRE(missions.fresh().size() == 1);
-    CHECK(missions.fresh()[0].view() == "Volez 100 m en une partie");
+    CHECK(missions.fresh()[0].text.view() == "Volez 100 m en une partie");
     missions.clear_fresh();
     play(game, missions, 30);
     REQUIRE(missions.fresh().size() == 1);
-    CHECK(missions.fresh()[0].view() == "Volez 150 m sans heurt");
+    CHECK(missions.fresh()[0].text.view() == "Volez 150 m sans heurt");
     missions.clear_fresh();
     const view::PauseMissions pause = paused(missions);
     CHECK(pause.series == 1);
@@ -259,8 +268,16 @@ TEST_CASE("game missions: the daily challenge plays the day's world and pays onc
     const view::MissionLine goal = paused(missions).challenge.value_or(view::MissionLine{});
     CHECK(goal.text == "Défi du jour : Volez 300 m en une partie");
     CHECK_FALSE(goal.done);
+    CHECK(challenge_banners(missions) == 0);
+    missions.clear_fresh();
     play(game, missions, 70);
     CHECK(paused(missions).challenge.value_or(view::MissionLine{}).done);
+    // C37: its goal reached in flight, a banner of its own, once.
+    REQUIRE(challenge_banners(missions) == 1);
+    CHECK(missions.fresh().back().text.view() == "Volez 300 m en une partie");
+    missions.clear_fresh();
+    play(game, missions, 30);
+    CHECK(challenge_banners(missions) == 0);
     const u64 before = progress::standing(saves.profile()).coins;
     crash(game, missions);
     CHECK(missions.over().challenge == 250);
@@ -274,7 +291,9 @@ TEST_CASE("game missions: the daily challenge plays the day's world and pays onc
     CHECK(game.state().game == 1);
     CHECK(game.state().seed == progress::day_seed(kDay));
     CHECK(missions.challenge_game());
+    missions.clear_fresh();
     play(game, missions, 120);
+    CHECK(challenge_banners(missions) == 0); // won already: no banner, it pays nothing
     crash(game, missions);
     CHECK(missions.over().challenge == 0);
     CHECK(progress::standing(saves.profile()).coins == before + 250);

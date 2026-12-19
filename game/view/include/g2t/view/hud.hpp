@@ -9,6 +9,7 @@
 #include <g2t/ui/buttons.hpp>
 #include <g2t/ui/font.hpp>
 #include <g2t/ui/layout.hpp>
+#include <g2t/view/celebration.hpp>
 #include <g2t/view/flow.hpp>
 #include <g2t/view/ui_bricks.hpp>
 #include <g2t/view/ui_style.hpp>
@@ -16,6 +17,7 @@
 
 #include <array>
 #include <optional>
+#include <span>
 #include <string_view>
 
 namespace g2t::view {
@@ -36,6 +38,12 @@ struct HudFrame {
     // and its full duration, in world::PowerUp's order.
     std::array<f32, world::kPowerUpCount> power_ups{};
     std::array<f32, world::kPowerUpCount> durations{};
+    // The record passed in flight (C37): the best score before this game
+    // (0: none, the very first game, nothing announced), which game it is,
+    // and whether it is frozen (pause, countdown: the celebration waits).
+    u64  record = 0;
+    u32  game   = 0;
+    bool held   = false;
 };
 
 // The HUD's behaviour that is not the charter's look (T5 tunes them).
@@ -107,6 +115,10 @@ public:
     [[nodiscard]] const HudLayout& layout() const noexcept { return layout_; }
     // The score as shown, rolling towards the game's.
     [[nodiscard]] std::string_view score_text() const noexcept { return score_.view(); }
+    // The record passed this game (C37): seconds since (none: not passed).
+    [[nodiscard]] std::optional<f32> record_since() const noexcept { return record_since_; }
+    // The sounds asked for by the last update (C37: the record passed).
+    [[nodiscard]] std::span<const Cue> cues() const noexcept { return cues_.view(); }
 
 private:
     // A brief swelling (UiStyle::Bump), restarted by kick().
@@ -129,6 +141,8 @@ private:
     [[nodiscard]] HudLayout layout_on(const ui::Screen& screen) const noexcept;
     void                    draw_score(const ui::Screen& screen) noexcept;
     void                    draw_coins(const ui::Screen& screen) noexcept;
+    void                    draw_record(const ui::Screen& screen) noexcept;
+    [[nodiscard]] f32       score_swell() const noexcept; // its scale (C37)
     void                    draw_pause_button(const ui::Screen& screen) noexcept;
     void draw_power_ups(const HudFrame& frame, const ui::Screen& screen) noexcept;
     void draw_power_up(world::PowerUp power_up, const Rect& rect, f32 left, f32 full,
@@ -151,6 +165,10 @@ private:
     f32 double_clock_ = 0.0f;
     f32 double_beat_  = 0.0f;
     f32 alpha_        = 1.0f; // its presence's opacity, this frame
+    // The record passed (C37): once a game, the score swells and stays gold.
+    std::optional<f32> record_since_;
+    Cues               cues_;
+    SparkBudget        sparks_;
 
     ShortText<24> score_;
     ShortText<16> multiplier_;

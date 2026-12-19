@@ -9,6 +9,7 @@
 #include <g2t/ui/batch.hpp>
 #include <g2t/ui/font.hpp>
 #include <g2t/ui/layout.hpp>
+#include <g2t/view/celebration.hpp>
 #include <g2t/view/credits_screen.hpp>
 #include <g2t/view/flow.hpp>
 #include <g2t/view/hud.hpp>
@@ -58,7 +59,7 @@ struct Records {
     std::optional<view::PauseMissions> pause_missions{};
     view::OverMissions                 over_missions{};
     // NOLINTNEXTLINE(readability-redundant-member-init): lets designated initializers leave it out
-    std::span<const view::MissionText> banners{};
+    std::span<const view::BannerItem> banners{};
 };
 
 // The game's interface (C12, C13): the HUD and the screens of the menus —
@@ -121,6 +122,14 @@ public:
         return screens_ ? screens_->shop.plane_room() : std::nullopt;
     }
 
+    // The celebrations' sounds the screens asked for in the last build
+    // (C37), once: app::GameSound plays them (SoundScene::cues).
+    [[nodiscard]] std::span<const view::Cue> take_cues() noexcept {
+        const std::span<const view::Cue> cues = cues_.view();
+        cues_.clear(); // the view stays valid until the next build
+        return cues;
+    }
+
     // The HUD, for the debug text's place (none before the font).
     [[nodiscard]] const view::Hud* hud() const noexcept {
         return screens_ ? &screens_->hud : nullptr;
@@ -145,6 +154,7 @@ private:
     std::optional<Screens> screens_;       // once the font is in
     view::SettingsValues   settings_;      // the settings' (theirs once the screens are in)
     bool                   trial_ = false; // take_trial()
+    view::Cues             cues_;          // take_cues()
     ui::Batch              batch_;         // the frame's: the HUD, then the screens over it
 
     std::optional<platform::FileRequest> changelog_request_;

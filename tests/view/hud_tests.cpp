@@ -366,3 +366,82 @@ TEST_CASE("hud: under the x2, « ×N » beats as « Touchez pour jouer », then 
     CHECK(jump < rest.height * 0.03f);
     CHECK(last == doctest::Approx(rest.height).epsilon(0.002));
 }
+
+namespace {
+
+constexpr f32 kFrame = 1.0f / 60.0f;
+
+// Does a quad of `batch` reach into the middle of the screen (its central
+// third, both ways)? The celebrations in flight never do (C37 decision 2).
+[[nodiscard]] bool in_the_middle(const ui::Batch& batch, const ui::Screen& screen) {
+    const Rect middle{.min = screen.size / 3.0f, .max = screen.size * (2.0f / 3.0f)};
+    return std::ranges::any_of(batch.quads(),
+                               [&](const ui::Quad& quad) { return !apart(quad.rect, middle); });
+}
+
+[[nodiscard]] usize records_cued(const view::Hud& hud) {
+    return static_cast<usize>(std::ranges::count_if(
+        hud.cues(), [](const view::Cue& cue) { return cue.cheer == view::Cheer::Record; }));
+}
+
+} // namespace
+
+TEST_CASE("hud: the record passed in flight, once a game: the score swells and stays gold, "
+          "« Record ! » under the coins, its sound (C37)") {
+    for (const ui::Screen& screen : {portrait, landscape, small_phone}) {
+        CAPTURE(screen.size.x);
+        view::Hud      hud(testing::game_font().font);
+        view::HudFrame frame{.score = 1000.0, .coins = 12, .record = 1000, .game = 4};
+        hud.update(frame, 0.0f);
+        hud.build(screen);
+        CHECK_FALSE(hud.record_since());
+        const usize plain = hud.batch().quads().size();
+        // Passed: once.
+        frame.score = 1001.0;
+        hud.update(frame, kFrame);
+        CHECK(records_cued(hud) == 1);
+        REQUIRE(hud.record_since());
+        hud.update(frame, 0.2f);
+        CHECK(records_cued(hud) == 0);
+        hud.build(screen);
+        CHECK(hud.batch().quads().size() > plain); // « Record ! » and its sparks
+        CHECK(hud.batch().dropped() == 0);
+        CHECK(inside(hud.layout().score, screen.safe));
+        CHECK_FALSE(in_the_middle(hud.batch(), screen));
+        // Over within 1.5 s: « Record ! » gone, the gold stays.
+        hud.update(frame, 1.5f);
+        hud.build(screen);
+        CHECK(hud.batch().quads().size() == plain);
+        CHECK(hud.record_since());
+        // Held in the pause.
+        frame.held           = true;
+        const f32 held_since = hud.record_since().value_or(-1.0f);
+        hud.update(frame, 5.0f);
+        CHECK(hud.record_since().value_or(-1.0f) == doctest::Approx(held_since));
+        // The next game: again, if passed again.
+        frame = {.score = 0.0, .record = 1001, .game = 5};
+        hud.update(frame, kFrame);
+        CHECK_FALSE(hud.record_since());
+    }
+    // Never in the very first game (no record before it).
+    view::Hud first(testing::game_font().font);
+    first.update({.score = 5000.0, .record = 0}, kFrame);
+    CHECK_FALSE(first.record_since());
+    CHECK(records_cued(first) == 0);
+    // Passed in the pause (the countdown's last frames): heard, then held.
+    view::Hud paused(testing::game_font().font);
+    paused.update({.score = 10.0, .record = 50, .held = true}, kFrame);
+    paused.update({.score = 60.0, .record = 50, .held = true}, kFrame);
+    CHECK(paused.record_since().value_or(-1.0f) == 0.0f);
+    // No allocation.
+    view::Hud      hud(testing::game_font().font);
+    view::HudFrame frame{.score = 990.0, .record = 1000};
+    hud.update(frame, kFrame);
+    const usize before = testing::allocation_count();
+    for (int i = 0; i < 120; ++i) {
+        frame.score += 1.0;
+        hud.update(frame, kFrame);
+        hud.build(portrait);
+    }
+    CHECK(testing::allocation_count() == before);
+}
