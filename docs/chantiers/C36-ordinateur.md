@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Planifié | Sortie 1.0 | C20, C34, C35 |
+| En cours | Sortie 1.0 | C20, C34, C35 |
 
 ## Objectif
 
@@ -76,9 +76,36 @@ l'autre.
 
 Tenue à jour au fil des tâches.
 
+- **Données dans le programme (T1)** : option CMake `G2T_EMBED_DATA` (allumée par les
+  préconfigurations `dist-*` seulement). `cmake/EmbedFiles.cmake` :
+  `g2t_embed_files(<cible> FUNCTION <nom qualifié> BASE <dossier> FILES <fichiers>…)`
+  génère à la compilation (`cmake -P`, aucun outil propre à un système) une source
+  C++ dans `<build>/gen/embedded/` : chaque fichier est une chaîne littérale
+  d'échappements `\xNN` (Clang la lit en un instant : ≈ 1,2 s pour régénérer et
+  compiler les 2,1 Mo), triés par chemin, fichiers cachés (`.DS_Store`) exclus. Les
+  octets restent dans les données en lecture seule du programme : rien n'est copié
+  au lancement ; une seule copie quand le `FileLoader` rend le fichier. Liste des
+  fichiers : `file(GLOB_RECURSE … CONFIGURE_DEPENDS)` de `assets/`, plus
+  `CHANGELOG.md` (`engine/platform/CMakeLists.txt`) : un nouvel asset est pris à la
+  compilation suivante.
+- `g2t/platform/embedded_files.hpp` : `EmbeddedFile { path, bytes }`,
+  `embedded_files()` (vide hors distribution), `find_embedded_file(files, chemin)`
+  (`.` et `..` résolus : `assets/../CHANGELOG.md` → `CHANGELOG.md`),
+  `embedded_size(files)` (nombre, octets).
+- Le `FileLoader` d'une construction de distribution : racine `assets/` (comme
+  Android) ; tout chemin sous cette racine est lu dans le programme, jamais sur le
+  disque ; les autres chemins restent lus sur le disque. Même API, mêmes chemins.
+- Option `--version` (tous les natifs) : version, données (« inside the program, 97
+  files, 2.1 MB » ou « read from disk »), puis lecture de `catalog.json` et de
+  `../CHANGELOG.md` par un `FileLoader`, sans fenêtre ; code de sortie 1 si l'un
+  manque. Au lancement normal, le journal dit aussi `app: data …`.
+- Lecture sur disque (`disk_file.hpp`) : `open_file(chemin, FileMode)` (chemin large
+  `_wfopen` sous Windows) ; `read_disk_file` refuse un dossier avant de l'ouvrir
+  (dette « Lecture d'un dossier sous Linux »).
+
 ## Tâches
 
-- [ ] T1 — Données dans le programme : `assets/` et `CHANGELOG.md` copiés dans
+- [x] T1 — Données dans le programme : `assets/` et `CHANGELOG.md` copiés dans
   l'exécutable par la préconfiguration de distribution, lus par le chargeur de
   fichiers ; `just dev` inchangé. *(critère : `just test` ; le programme de
   distribution, copié seul dans un dossier vide hors du dépôt, charge ses données)*

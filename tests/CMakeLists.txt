@@ -10,6 +10,14 @@ target_compile_definitions(g2t_tests PRIVATE
     G2T_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data/"
     G2T_SOURCE_DIR="${PROJECT_SOURCE_DIR}/")
 
+# A small table of embedded files (C36): the generator of the distribution
+# builds, tried on tests/data/embedded/ (every byte value, a hidden file).
+file(GLOB_RECURSE g2t_test_embedded CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/data/embedded/*)
+g2t_embed_files(g2t_tests
+    FUNCTION g2t::test::embedded_test_files
+    BASE ${CMAKE_CURRENT_SOURCE_DIR}/data
+    FILES ${g2t_test_embedded})
+
 # The test cases are split into several ctest tests (cmake/DoctestCases.cmake,
 # read by ctest when it starts), so that `ctest -j` spreads them over every
 # core (C23): the slow files' cases one per process, the others by groups.

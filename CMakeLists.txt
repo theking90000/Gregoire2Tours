@@ -45,6 +45,9 @@ set_property(CACHE G2T_GFX_BACKEND PROPERTY STRINGS Metal D3D11 GL WebGPU WebGL2
 option(G2T_BUILD_TESTS "Build the doctest suites" ${PROJECT_IS_TOP_LEVEL})
 option(G2T_SANITIZERS  "Build with AddressSanitizer + UBSan (native only)" OFF)
 option(G2T_THREAD_SANITIZER "Build with ThreadSanitizer (native only; the sound's threads, C20 T6)" OFF)
+# The distribution builds (presets dist-*, C36): assets/ and CHANGELOG.md
+# copied into the program, read from there; the others read the disk.
+option(G2T_EMBED_DATA "Copy the game's data into the program (native distribution builds)" OFF)
 
 # ---------------------------------------------------------------- flags
 
@@ -86,6 +89,7 @@ include(Modules)
 include(Dependencies)
 include(Shaders)
 include(Emscripten)
+include(EmbedFiles)
 include(Version)
 
 # ---------------------------------------------------------------- modules

@@ -1,12 +1,16 @@
-// Native file reading: from disk, during FileLoader::update(). On Android
-// the assets come from the APK instead (android/file_asset.cpp).
+// Native file reading: from disk, during FileLoader::update(); in the
+// distribution builds, the game's data from inside the program (C36). On
+// Android the assets come from the APK instead (android/file_asset.cpp).
 #ifndef __EMSCRIPTEN__
+
+#include <g2t/platform/embedded_files.hpp>
 
 #include "disk_file.hpp"
 #include "file_state.hpp"
 
 #include <chrono>
 #include <cstdlib>
+#include <cstring>
 #include <expected>
 #include <utility>
 
@@ -16,6 +20,19 @@ namespace g2t::platform::file_backend {
 namespace {
 
 [[nodiscard]] std::expected<FileData, FileErrorKind> read(const std::string& path) noexcept {
+#ifdef G2T_EMBED_DATA
+    // The game's data is inside the program (C36): its paths never reach the
+    // disk. One copy, from the program's read-only data to the file's bytes.
+    if (path.starts_with(default_asset_root())) {
+        const EmbeddedFile* file = find_embedded_file(embedded_files(), path);
+        if (file == nullptr) {
+            return std::unexpected(FileErrorKind::NotFound);
+        }
+        FileData data(file->bytes.size());
+        std::memcpy(data.data(), file->bytes.data(), data.size());
+        return data;
+    }
+#endif
     auto bytes = read_disk_file(path);
     if (!bytes) {
         return std::unexpected(bytes.error().not_found ? FileErrorKind::NotFound

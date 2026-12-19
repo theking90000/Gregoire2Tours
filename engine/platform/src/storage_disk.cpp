@@ -113,7 +113,7 @@ public:
         };
 
         {
-            const FileHandle file{std::fopen(temporary.c_str(), "wb")};
+            const FileHandle file = open_file(temporary, FileMode::Write);
             if (!file) {
                 return failed("cannot create the temporary file", errno);
             }

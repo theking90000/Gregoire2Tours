@@ -9,16 +9,29 @@
 
 namespace g2t::platform {
 
+FileHandle open_file(const std::filesystem::path& path, FileMode mode) noexcept {
+#ifdef _WIN32
+    return FileHandle{_wfopen(path.c_str(), mode == FileMode::Read ? L"rb" : L"wb")};
+#else
+    return FileHandle{std::fopen(path.c_str(), mode == FileMode::Read ? "rb" : "wb")};
+#endif
+}
+
 std::expected<std::vector<std::byte>, DiskReadError>
 read_disk_file(const std::filesystem::path& path) noexcept {
-    errno = 0;
-    const FileHandle file{std::fopen(path.c_str(), "rb")};
+    // A folder opens fine on Linux, and its "size" means nothing there
+    // (C09: the test of a folder failed on Linux): refused before opening.
+    std::error_code not_a_folder;
+    if (std::filesystem::is_directory(path, not_a_folder)) {
+        return std::unexpected(DiskReadError{.not_found = false, .error = EISDIR});
+    }
+    errno                 = 0;
+    const FileHandle file = open_file(path, FileMode::Read);
     if (!file) {
         return std::unexpected(DiskReadError{.not_found = errno == ENOENT, .error = errno});
     }
-    // In chunks until the end, without asking for the size first: a folder
-    // opens fine on some systems, and its "size" means nothing; only
-    // reading it fails.
+    // In chunks until the end, without asking for the size first: only
+    // reading tells a file that cannot be read.
     std::vector<std::byte> bytes;
     std::error_code        no_size;
     if (const auto size = std::filesystem::file_size(path, no_size); !no_size) {

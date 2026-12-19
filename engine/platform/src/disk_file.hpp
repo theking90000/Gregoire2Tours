@@ -22,6 +22,13 @@ struct FileCloser {
 };
 using FileHandle = std::unique_ptr<std::FILE, FileCloser>;
 
+enum class FileMode : u8 { Read, Write };
+
+// Opens the file at `path` in binary mode. On Windows, through its wide
+// path: any character of the user's folder name, not only those of the
+// system's code page.
+[[nodiscard]] FileHandle open_file(const std::filesystem::path& path, FileMode mode) noexcept;
+
 struct DiskReadError {
     bool not_found = false; // no such file (else: it exists, but could not be read)
     int  error     = 0;     // errno, 0 when unknown

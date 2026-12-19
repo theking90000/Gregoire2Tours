@@ -4,6 +4,7 @@
 #include <g2t/audio/live_mixer.hpp>
 #include <g2t/audio/output.hpp>
 #include <g2t/audio/sound_bank.hpp>
+#include <g2t/core/assert.hpp>
 #include <g2t/core/asset_id.hpp>
 #include <g2t/core/fixed_step.hpp>
 #include <g2t/core/log.hpp>
@@ -17,6 +18,7 @@
 #include <g2t/input/touch_timing.hpp>
 #include <g2t/platform/app.hpp>
 #include <g2t/platform/display.hpp>
+#include <g2t/platform/embedded_files.hpp>
 #include <g2t/platform/file.hpp>
 #include <g2t/platform/loading_screen.hpp>
 #include <g2t/platform/memory.hpp>
@@ -53,6 +55,7 @@
 #include <array>
 #include <charconv>
 #include <chrono>
+#include <cstdio>
 #include <cstring>
 #include <format>
 #include <memory>
@@ -91,6 +94,9 @@ constexpr bool kLogInput = false;
 // them on). The debug tools (C19) are off unless asked for: without
 // options, the game is the player's.
 struct Options {
+    // --version (C36): writes the version and the data inside the program,
+    // then quits before any window: a check that needs no screen.
+    bool version = false;
     // Provisional (C01): where the flight starts, in kilometres, to see the
     // scene far from the world's origin (rendering precision, decision 7).
     f64 start_km = 0.0;
@@ -653,6 +659,26 @@ void keep_unfair_games_off_the_save(Options& options) {
               unfair);
 }
 
+// The options without a value.
+[[nodiscard]] bool parse_flag(std::string_view argument, Options& options) noexcept {
+    using Flag       = std::pair<std::string_view, bool*>;
+    const auto flags = std::to_array<Flag>({
+        {"--invincible", &options.invincible},
+        {"--mute", &options.mute},
+        {"--perf", &options.perf},
+        {"--debug", &options.debug},
+        {"--save-dump", &options.save_dump},
+        {"--version", &options.version},
+    });
+    // NOLINTNEXTLINE(readability-qualified-auto): an iterator, a pointer in some libraries only
+    const auto found = std::ranges::find(flags, argument, &Flag::first);
+    if (found == flags.end()) {
+        return false;
+    }
+    *found->second = true;
+    return true;
+}
+
 [[nodiscard]] Options parse_options(std::span<char* const> arguments) {
     constexpr std::string_view kStartKm   = "--start-km=";
     constexpr std::string_view kSeed      = "--seed=";
@@ -664,24 +690,13 @@ void keep_unfair_games_off_the_save(Options& options) {
     // The first argument is the program.
     for (const std::string_view argument :
          arguments.subspan(std::min<usize>(1, arguments.size()))) {
-        if (argument == "--invincible") {
-            options.invincible = true;
-        } else if (argument == "--mute") {
-            options.mute = true;
-        } else if (argument == "--perf") {
-            options.perf = true;
-        } else if (argument == "--debug") {
-            options.debug = true;
-        } else if (argument == "--save-dump") {
-            options.save_dump = true;
-        } else if (parse_capture_option(argument, options) ||
-                   parse_ambiance_option(argument, options) ||
-                   parse_shadows_option(argument, options) ||
-                   parse_curve_option(argument, options) || parse_bump_option(argument, options) ||
-                   parse_crash_option(argument, options) || parse_moves_option(argument, options) ||
-                   parse_bonus_option(argument, options) || parse_sound_option(argument, options) ||
-                   parse_save_option(argument, options) ||
-                   parse_quality_option(argument, options)) {
+        if (parse_flag(argument, options) || parse_capture_option(argument, options) ||
+            parse_ambiance_option(argument, options) || parse_shadows_option(argument, options) ||
+            parse_curve_option(argument, options) || parse_bump_option(argument, options) ||
+            parse_crash_option(argument, options) || parse_moves_option(argument, options) ||
+            parse_bonus_option(argument, options) || parse_sound_option(argument, options) ||
+            parse_save_option(argument, options) || parse_quality_option(argument, options)) {
+            // --invincible, --mute, --perf, --debug, --save-dump, --version,
             // --draw=, --screenshot=, --after=, --window=, --ambiance=, --shadows=, --curve=,
             // --bump-at=, --crash-at=, --moves=, --bonus=, --engine=, --music=, --audio-buffer=,
             // --save-dir=, --save=, --quality=
@@ -2104,12 +2119,51 @@ private:
     std::optional<Graphics> graphics_;
 };
 
+// The data the distribution builds carry inside (C36), in the log.
+[[nodiscard]] std::string describe_embedded_data() {
+    const platform::EmbeddedSize size      = platform::embedded_size(platform::embedded_files());
+    constexpr f64                kMegabyte = 1024.0 * 1024.0;
+    return size.files == 0 ? std::string("read from disk")
+                           : std::format("inside the program, {} files, {:.1f} MB", size.files,
+                                         static_cast<f64>(size.bytes) / kMegabyte);
+}
+
+// --version (C36): the version, then two of the game's files read as the
+// game reads them (the catalog, the changelog beside assets/), without a
+// window. 1 if one cannot be read: the program would not start.
+[[nodiscard]] int print_version() {
+    std::string text =
+        std::format("Grégoire2Tours {}\ndata: {}\n",
+                    kVersion.empty() ? "(no version tag)" : kVersion, describe_embedded_data());
+    platform::FileLoader                      files;
+    bool                                      read   = true;
+    constexpr std::array<std::string_view, 2> kPaths = {"catalog.json", "../CHANGELOG.md"};
+    for (const std::string_view path : kPaths) {
+        const std::optional<platform::FileRequest> request = files.request(path);
+        G2T_ASSERT(request.has_value(), "a new loader takes requests");
+        files.update();
+        const auto result = files.take(*request);
+        if (result) {
+            text += std::format("read: {} ({} bytes)\n", path, result->size());
+        } else {
+            text += std::format("read: {}\n", result.error().message());
+            read = false;
+        }
+    }
+    std::fwrite(text.data(), 1, text.size(), stdout);
+    return read ? 0 : 1;
+}
+
 } // namespace
 
 int g2t_main(int argc, char* argv[]) {
+    Options options = parse_options({argv, static_cast<usize>(argc)});
+    if (options.version) {
+        return print_version();
+    }
     log::info("app: Grégoire2Tours {}", kVersion.empty() ? "(no version tag)" : kVersion);
-    Options                       options = parse_options({argv, static_cast<usize>(argc)});
-    const platform::DeviceReading device  = platform::read_device();
+    log::info("app: data {}", describe_embedded_data());
+    const platform::DeviceReading device = platform::read_device();
     options.device_quality =
         view::choose_quality({.cores = device.cores, .memory_gb = device.memory_gb});
     log::info("graphics: {} cores, {:.0f} GB of memory (0: unknown)", device.cores,

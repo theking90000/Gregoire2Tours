@@ -49,6 +49,25 @@
       }
     },
     {
+      "name": "dist",
+      "hidden": true,
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "G2T_BUILD_TESTS": "OFF",
+        "G2T_EMBED_DATA": "ON"
+      }
+    },
+    {
+      "name": "dist-macos",
+      "displayName": "Distribution · macOS (data inside the program, C36)",
+      "inherits": "dist",
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "clang",
+        "CMAKE_CXX_COMPILER": "clang++"
+      }
+    },
+    {
       "name": "web",
       "hidden": true,
       "inherits": "base",
@@ -89,6 +108,7 @@
     { "name": "native-debug",   "configurePreset": "native-debug" },
     { "name": "native-tsan",    "configurePreset": "native-tsan" },
     { "name": "native-release", "configurePreset": "native-release" },
+    { "name": "dist-macos",     "configurePreset": "dist-macos", "targets": ["g2t"] },
     { "name": "web-webgpu",     "configurePreset": "web-webgpu" },
     { "name": "web-webgl2",     "configurePreset": "web-webgl2" },
     { "name": "android-arm64",  "configurePreset": "android-arm64", "targets": ["g2t"] }

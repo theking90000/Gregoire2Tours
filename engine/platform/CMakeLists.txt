@@ -18,6 +18,17 @@ elseif(ANDROID)
     # APK's assets, read through the AAssetManager (src/android/).
     set(_g2t_asset_root "assets/")
     target_link_libraries(g2t_platform PRIVATE android log)
+elseif(G2T_EMBED_DATA)
+    # Inside the program (C36, decision 2): the paths of the embedded files
+    # (src/file_disk.cpp), as on Android. Any other file is still read from
+    # disk. A new asset is picked up by the next build (CONFIGURE_DEPENDS).
+    set(_g2t_asset_root "assets/")
+    file(GLOB_RECURSE _g2t_data CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/assets/*)
+    g2t_embed_files(g2t_platform
+        FUNCTION g2t::platform::embedded_files
+        BASE ${PROJECT_SOURCE_DIR}
+        FILES ${_g2t_data} ${PROJECT_SOURCE_DIR}/CHANGELOG.md)
+    target_compile_definitions(g2t_platform PRIVATE G2T_EMBED_DATA)
 else()
     set(_g2t_asset_root "${PROJECT_SOURCE_DIR}/assets/")
 endif()
