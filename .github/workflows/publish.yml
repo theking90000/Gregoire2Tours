@@ -42,7 +42,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Check out the version to publish (its whole history and tags, for its version number)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref || github.ref }}
           fetch-depth: 0
@@ -69,7 +69,7 @@ jobs:
 
       - name: Cache Emscripten
         id: emsdk-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/emsdk
           key: emsdk-${{ runner.os }}-${{ steps.emsdk.outputs.version }}
@@ -87,7 +87,7 @@ jobs:
           just build "$WEB_BASE"
 
       - name: Hand the site to Pages
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: dist
 
@@ -100,4 +100,4 @@ jobs:
     steps:
       - name: Publish (the whole site switches at once)
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

@@ -82,12 +82,24 @@ dès le lancement suivant la publication.
 
 ## Interfaces
 
-- `.github/workflows/` : publication (étiquette `v*`, lancement manuel).
+- `.github/workflows/publish.yml` (« Publier ») : publication sur GitHub Pages à chaque
+  étiquette `v*` envoyée, ou à la main (`gh workflow run publish.yml -f ref=v0.24.0`,
+  ou bouton « Run workflow » avec le champ « Version à publier » ; vide = la branche
+  choisie). Le workflow tourne toujours depuis le fichier de la branche choisie (`main`)
+  et construit la version demandée : on peut donc republier une étiquette plus
+  ancienne que le workflow (`v0.24.0`). Ubuntu 24.04, Emscripten de `.emsdk-version`
+  de la version publiée (emsdk mis en cache), bun 1.4.5, just 1.59.0, Ninja ;
+  historique et étiquettes complets (`fetch-depth: 0`) pour le numéro de version ;
+  `just build /Gregoire2Tours/` ; un seul déploiement à la fois (`concurrency: pages`).
+- Réglages GitHub (T1) : Pages activé, source « GitHub Actions » (`build_type:
+  workflow`) ; l'environnement `github-pages` accepte `main` (par défaut) et les
+  étiquettes `v*` (règle ajoutée, sinon une étiquette envoyée serait refusée au
+  déploiement). Dépôt toujours privé.
 - `docs/PUBLIER.md` : publier, revenir en arrière, et (T7) le serveur.
 
 ## Tâches
 
-- [ ] T1 — Publication sur GitHub Pages : workflow déclenché par une étiquette `v*`
+- [x] T1 — Publication sur GitHub Pages : workflow déclenché par une étiquette `v*`
   ou à la main (étiquette ou `main`) ; Linux, outils fixés en version (Emscripten,
   bun ; sokol-shdc l'est déjà) ; étiquettes récupérées pour le numéro de version ;
   `just build /Gregoire2Tours/` ; Pages activé (source : GitHub Actions), dépôt
