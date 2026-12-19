@@ -15,6 +15,13 @@ constexpr const MenuStyle& kStyle    = kMenuStyle;
 constexpr ui::ButtonId     kNews     = 0;
 constexpr ui::ButtonId     kSettings = 1;
 constexpr ui::ButtonId     kHangar   = 2;
+constexpr ui::ButtonId     kMissions = 3;
+// The missions (C31): a flag, green.
+constexpr SquareButton kMissionsButton{
+    .face  = kStyle.button.colors.green,
+    .icon  = ui::Icon::Flag,
+    .label = "Missions",
+};
 // The shop (C15 decision 6): a plane, blue.
 constexpr SquareButton kHangarButton{
     .face  = kStyle.button.colors.blue,
@@ -57,6 +64,8 @@ TitleInput TitleScreen::feed(const input::Event& event) noexcept {
         intent = FlowIntent::Settings;
     } else if (result.pressed == kHangar) {
         intent = FlowIntent::Shop;
+    } else if (result.pressed == kMissions) {
+        intent = FlowIntent::Missions;
     }
     return {.claimed = result.claimed, .intent = intent};
 }
@@ -66,6 +75,7 @@ void TitleScreen::update(GameScreen screen, GameScreen previous, const TitleFram
     clock_.update(screen, previous, dt);
     best_  = text_line("{}", frame.best); // no thousands separator (choice 12)
     coins_ = text_line("{}", frame.coins);
+    badge_ = frame.multiplier > 0 ? text_line("×{}", frame.multiplier) : TextLine{};
     if (screen != GameScreen::Title) {
         tapping_.reset();
     }
@@ -106,10 +116,11 @@ std::optional<TitleScreen::Looks> TitleScreen::looks(f32 scale) const noexcept {
         };
     case GameScreen::News:
     case GameScreen::Settings:
+    case GameScreen::Missions:
     case GameScreen::Shop:
-        // Leaving for the news (NewsScreen), the settings (SettingsScreen) or
-        // the shop, as the camera starts gliding to the hangar (C15);
-        // back in the settings from the credits, it has left already.
+        // Leaving for the news (NewsScreen), the settings (SettingsScreen),
+        // the missions (MissionsScreen, C31) or the shop, as the camera starts gliding to the
+        // hangar (C15); back in the settings from the credits, it has left already.
         if (clock_.previous != GameScreen::Title || t >= kStyle.transition.leave.duration) {
             return std::nullopt;
         }
@@ -193,12 +204,25 @@ TitleLayout TitleScreen::layout_on(const ui::Screen& screen) const noexcept {
     const f32                size   = button.size * scale;
     const f32                hang   = button.label.size * scale * cap * 0.6f;
     const f32                row_cy = area.max.y - margin - hang - (size * 0.5f);
-    std::array<Rect, 2>      row{};
-    square_row(std::array{kHangarButton, kNewsButton}, {cx, row_cy}, scale, row);
-    layout.hangar       = row[0];
-    layout.hangar_touch = inflated(layout.hangar, tuning_.touch_slop * scale);
-    layout.news         = row[1];
-    layout.news_touch   = inflated(layout.news, tuning_.touch_slop * scale);
+    std::array<Rect, 3>      row{};
+    square_row(std::array{kMissionsButton, kHangarButton, kNewsButton}, {cx, row_cy}, scale, row);
+    layout.missions       = row[0];
+    layout.missions_touch = inflated(layout.missions, tuning_.touch_slop * scale);
+    layout.hangar         = row[1];
+    layout.hangar_touch   = inflated(layout.hangar, tuning_.touch_slop * scale);
+    layout.news           = row[2];
+    layout.news_touch     = inflated(layout.news, tuning_.touch_slop * scale);
+    if (badge_.size > 0) {
+        // « ×N » in a small pill over « Missions »' top right corner (C31).
+        const f32  h = tuning_.badge_height * scale;
+        const f32  w = std::max(h, ui::measure(font_, badge_.view(), tuning_.badge_size * scale) +
+                                       (tuning_.badge_padding * scale));
+        const Vec2 at{
+            layout.missions.max.x - (w * tuning_.badge_out),
+            layout.missions.min.y - (h * tuning_.badge_up),
+        };
+        layout.badge = {.min = at, .max = at + Vec2{w, h}};
+    }
 
     const MenuStyle::TapToPlay& tap      = kStyle.tap_to_play;
     const f32                   tap_size = fitted_size(font_, tap.text, tap.size * scale, column);
@@ -241,11 +265,13 @@ void TitleScreen::build(const ui::Screen& screen) noexcept {
     draw_logo(look->logo.dy, look->logo.alpha);
     draw_tap(look->tap);
     draw_row(look->row);
+    draw_badge(look->row);
     draw_settings(look->bar);
     draw_numbers(look->bar);
     // Its buttons (back from the shop, once they show: they arrive late).
     const bool gliding = clock_.previous == GameScreen::Shop && clock_.time < tuning_.after_shop;
     if (clock_.screen == GameScreen::Title && !gliding) {
+        buttons_.add(kMissions, screen.normalized(layout_.missions_touch));
         buttons_.add(kHangar, screen.normalized(layout_.hangar_touch));
         buttons_.add(kNews, screen.normalized(layout_.news_touch));
         buttons_.add(kSettings, screen.normalized(layout_.settings_touch));
@@ -336,10 +362,27 @@ void TitleScreen::draw_tap(const Presence& look) noexcept {
 
 void TitleScreen::draw_row(const Presence& look) noexcept {
     const bool up = clock_.screen == GameScreen::Title;
+    square_button(batch_, font_, moved(layout_.missions, look.dy), kMissionsButton,
+                  up && buttons_.held(kMissions), look.alpha, layout_.scale);
     square_button(batch_, font_, moved(layout_.hangar, look.dy), kHangarButton,
                   up && buttons_.held(kHangar), look.alpha, layout_.scale);
     square_button(batch_, font_, moved(layout_.news, look.dy), kNewsButton,
                   up && buttons_.held(kNews), look.alpha, layout_.scale);
+}
+
+void TitleScreen::draw_badge(const Presence& look) noexcept {
+    if (badge_.size == 0 || look.alpha <= 0.0f) {
+        return;
+    }
+    // It sinks with its button.
+    const f32  scale = layout_.scale;
+    const bool held  = clock_.screen == GameScreen::Title && buttons_.held(kMissions);
+    const Rect badge =
+        moved(layout_.badge, look.dy + button_sink(held, kStyle.button.held.sink, scale));
+    batch_.box(badge, ui::faded(pill(badge, scale), look.alpha));
+    centred_text(batch_, font_, badge_.view(), badge.center(),
+                 ui::faded(text_style(tuning_.badge_size * scale, kUiStyle.score.multiplier.color),
+                           look.alpha));
 }
 
 void TitleScreen::draw_settings(const Presence& look) noexcept {

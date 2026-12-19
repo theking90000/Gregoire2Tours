@@ -214,6 +214,18 @@ void centred_text(ui::Batch& batch, const ui::Font& font, std::string_view text,
     static_cast<void>(batch.text(font, text, {center.x - (width * 0.5f), baseline}, style));
 }
 
+f32 left_text(ui::Batch& batch, const ui::Font& font, std::string_view text, Vec2 at,
+              const ui::TextStyle& style) noexcept {
+    const f32 baseline = at.y + (font.metrics().cap_height * style.size * 0.5f);
+    return batch.text(font, text, {at.x, baseline}, style);
+}
+
+f32 right_text(ui::Batch& batch, const ui::Font& font, std::string_view text, Vec2 at,
+               const ui::TextStyle& style) noexcept {
+    const f32 width = ui::measure(font, text, style.size, style.digits);
+    return left_text(batch, font, text, {at.x - width, at.y}, style);
+}
+
 void centred_title(ui::Batch& batch, const ui::Font& font, std::string_view text, Vec2 center,
                    f32 size, f32 alpha, ui::Digits digits, f32 tilt) noexcept {
     if (alpha <= 0.0f) {

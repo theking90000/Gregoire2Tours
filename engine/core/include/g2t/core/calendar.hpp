@@ -35,6 +35,18 @@ struct Day {
     return static_cast<u32>(day.year) * 10'000u + day.month * 100u + day.day;
 }
 
+// The day of the week of a valid `day`: 0 for Sunday to 6 for Saturday
+// (std::chrono's; « Samedi 19 décembre » on the missions' screen).
+[[nodiscard]] constexpr u32 weekday(const Day& day) noexcept {
+    const std::chrono::year_month_day date{
+        std::chrono::year(day.year),
+        std::chrono::month(day.month),
+        std::chrono::day(day.day),
+    };
+    const std::chrono::sys_days days{date};
+    return std::chrono::weekday(days).c_encoding();
+}
+
 // "2026-12-19" (ISO 8601), without allocating.
 struct DayText {
     std::array<char, 10> chars{};

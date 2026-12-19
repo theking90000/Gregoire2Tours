@@ -240,6 +240,54 @@ export const MENU_STYLE = {
     },
   },
 
+  // The missions (C31; validated with the gallery's mock-up, T3 and T3b):
+  // the screen opened by the title's « Missions », the banner in flight,
+  // the end's lines, the pause's panel. Colours are the charter's wherever
+  // it has them: the score's star and « ×N » (UI_STYLE.score), the
+  // settings' track (a bar's empty part), the buttons' green (its full
+  // part, « Fait ! »).
+  missions: {
+    title: "Missions",
+    panel: { width: 340, wideWidth: 330, gap: 14 }, // the two panels; gap: between them (portrait)
+    // The missions' panel: « Série 4 » and the multiplier « ★ ×4 » on its first line.
+    header: { size: 24, multiplier: 30, star: 28, height: 40 },
+    // A mission: a star (lit once it is done), its text (two lines at most),
+    // a bar and its count under it.
+    row: { height: 76, wideHeight: 58, text: 19, wideText: 17, lineHeight: 1.15, star: 26, gap: 10 },
+    bar: { height: 12, count: 16, gap: 8 }, // the count after the bar: « 45 / 70 », « Fait ! »
+    done: "Fait !",
+    // Under the missions: what the series gives.
+    hint: { size: 17, next: "Les trois finies : ×", capped: "Les trois finies : +", coins: " pièces" },
+    // The daily challenge's panel, then « Retour » and « Jouer le défi » under it.
+    challenge: {
+      title: "Défi du jour", text: 19, date: 17, reward: 24,
+      once: "Une fois par jour", won: "Réussi ! Revenez demain",
+      action: "Jouer le défi", width: 220, height: 64, size: 24,
+    },
+    // In flight (decision 7): a discreet pill at the top, under the HUD's
+    // pills (portrait) or after the pause button (landscape, at most `wide`
+    // of the width), shown `show` s, dropping from `slide` above; the game
+    // goes on.
+    banner: { title: "Mission accomplie !", heading: 15, size: 19, height: 56, padding: 14, star: 26, show: 2.0, slide: 60, wide: 0.4 },
+    // The pause (decision 15, validated): in portrait the title under the
+    // HUD's pills, the row, the panel under them (it hides the plane); in
+    // landscape the panel on the right under the HUD, at most `wideWidth` of
+    // the width, the title and the row in what is left. `gap`: under the HUD,
+    // between the title, the row and the panel; in the panel its `padding`,
+    // the `header` (« Série N », « ★ ×N »), a `rowHeight` per mission (its
+    // text, `barGap`, its bar), the `split` before the challenge. Short of
+    // room (a small screen, landscape) all of them shrink together, to `least`
+    // at most.
+    pause: { gap: 24, wideWidth: 0.44, width: 340, padding: 20, header: 46, headSize: 20, rowHeight: 64, barGap: 10, text: 16, split: 22, least: 0.6 },
+    // The end of the game: the missions done in it, the series ended.
+    over: {
+      one: "Mission accomplie", more: "Missions accomplies", line: 18, lineHeight: 1.45,
+      challenge: "Défi du jour réussi : +",
+      series: "Série terminée : ×", seriesCoins: "Série terminée : +", coins: " pièces !",
+      ribbon: { height: 34, padding: 22, size: 21, top: "#7BE35A", bottom: "#2E9E2A", delay: 0.35 },
+    },
+  },
+
   // Coming: popping in with a small bounce; leaving: thrown off quickly,
   // speeding up (C13 decision 11, sped up at the user's request).
   transition: {

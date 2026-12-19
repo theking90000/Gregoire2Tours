@@ -19,6 +19,8 @@ namespace g2t::view {
 //     ^  \--Nouveautés--> News --Retour, Escape--^               |
 //     ^  \--the round button--> Settings --Retour, Escape--^     |
 //     ^  \--Hangar--> Shop --Retour, Escape--^ (a glide both ways, C15) |
+//     ^  \--Missions--> Missions --Retour, Escape--^ (C31)          |
+//     |        \--Jouer le défi, Space, Enter--> Departure (the day's world)
 //     |                          | ^--Retour, Escape--+             |
 //     |                          +--Crédits--> Credits              |
 //     |                                          P, Escape, the HUD's button,
@@ -40,6 +42,7 @@ enum class GameScreen : u8 {
     Settings,  // music, effects, graphics, over the waiting game (C17 T7, C32)
     Credits,   // the credits, opened from the settings (C32 choice 15 b)
     Shop,      // the shop in its hangar (C15), the camera glides there; the game waits
+    Missions,  // the missions and the daily challenge (C31), over the waiting game
     Departure, // the menus leave, the camera glides, the plane takes off (decisions 2, 5)
     Flying,    // playing: the HUD alone
     Pause,     // the pause menu (decision 7)
@@ -50,22 +53,27 @@ enum class GameScreen : u8 {
 // What the player asks of the screens: a key (decision 10), a touch, a
 // button of a screen (C13 T4, T5).
 enum class FlowIntent : u8 {
-    Primary,  // Space, Enter, a tap where the screen takes one: its main button
-    Back,     // Escape: back, or the pause in flight
-    Pause,    // P, the HUD's pause button, a focus loss
-    Resume,   // « Reprendre » on the pause menu, P while paused
-    News,     // the title's « Nouveautés »
-    Settings, // the title's round button (C17 T7)
-    Credits,  // the settings' « Crédits » (C32)
-    Shop,     // the title's « Hangar » (C15)
-    Replay,   // « Rejouer » (pause, end of the game)
-    Menu,     // « Menu » (pause, end of the game): back to the title
+    Primary,   // Space, Enter, a tap where the screen takes one: its main button
+    Back,      // Escape: back, or the pause in flight
+    Pause,     // P, the HUD's pause button, a focus loss
+    Resume,    // « Reprendre » on the pause menu, P while paused
+    News,      // the title's « Nouveautés »
+    Settings,  // the title's round button (C17 T7)
+    Credits,   // the settings' « Crédits » (C32)
+    Shop,      // the title's « Hangar » (C15)
+    Missions,  // the title's « Missions » (C31)
+    Challenge, // the missions' « Jouer le défi » (C31): the day's world takes off
+    Replay,    // « Rejouer » (pause, end of the game)
+    Menu,      // « Menu » (pause, end of the game): back to the title
 };
 
 // What the game must do after a transition; the app gives it to the rules.
 enum class FlowOrder : u8 {
     None,
-    Start,   // the waiting game starts (its take-off, C13 T3)
+    Start, // the waiting game starts (its take-off, C13 T3)
+    // The daily challenge (C31): the waiting game made the day's world
+    // (the app's: rules::Game::play_seed), then it starts like Start.
+    Challenge,
     Replay,  // a new game, straight to its take-off, without the title (decision 8)
     ToTitle, // a new game waits under the title (decision 1)
     Pause,
@@ -150,6 +158,8 @@ public:
 
 private:
     void go(GameScreen screen) noexcept;
+    // A screen the title opens (its buttons).
+    void open(FlowIntent intent) noexcept;
     // An intent on the news, the settings or the credits.
     void      browse(FlowIntent intent) noexcept;
     FlowOrder resume() noexcept;

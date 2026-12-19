@@ -104,7 +104,12 @@ void GameFlow::obey(view::FlowOrder order, Seconds time, rules::Game& game) noex
     switch (order) {
     case view::FlowOrder::None: return;
     case view::FlowOrder::Start:
-        from_title_ = true; // only the title starts a waiting game
+    case view::FlowOrder::Challenge:
+        // Only the title (and the missions' challenge, C31) start a waiting game.
+        from_title_ = true;
+        if (order == view::FlowOrder::Challenge) {
+            launch_ = Launch::Challenge; // the app makes it the day's world first
+        }
         push(game, sim::Command::Action, time);
         return;
     case view::FlowOrder::Pause: push(game, sim::Command::Pause, time); return;
@@ -116,6 +121,7 @@ void GameFlow::obey(view::FlowOrder order, Seconds time, rules::Game& game) noex
         // pause menu, the end, C13 T5)...
         push(game, sim::Command::Abandon, time);
         if (order == view::FlowOrder::Replay) {
+            launch_ = Launch::Replay;
             push(game, sim::Command::Action, time); // and takes off at once (decision 8)
         }
         return;
@@ -124,9 +130,11 @@ void GameFlow::obey(view::FlowOrder order, Seconds time, rules::Game& game) noex
 
 view::CameraShot GameFlow::shot(const rules::Game& game) const noexcept {
     const view::GameScreen screen = flow_.screen();
-    // The menus over the waiting game, the credits too (C32): the title's shot.
+    // The menus over the waiting game, the credits too (C32), the missions
+    // (C31): the title's shot.
     if (screen == view::GameScreen::Title || screen == view::GameScreen::News ||
-        screen == view::GameScreen::Settings || screen == view::GameScreen::Credits) {
+        screen == view::GameScreen::Settings || screen == view::GameScreen::Credits ||
+        screen == view::GameScreen::Missions) {
         return view::CameraShot::Title;
     }
     // The shop (C15): the camera glides to the hangar.

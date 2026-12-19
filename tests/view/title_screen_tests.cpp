@@ -82,7 +82,9 @@ TEST_CASE("title screen: the logo under the top bar's place, the text above the 
         CHECK(inside(layout.tap, screen.safe));
         CHECK(inside(layout.news_touch, screen.safe));
         CHECK(inside(layout.hangar_touch, screen.safe));
-        CHECK(layout.hangar.max.x < layout.news.min.x); // « Hangar » left of « Nouveautés »
+        CHECK(inside(layout.missions_touch, screen.safe));
+        CHECK(layout.missions.max.x < layout.hangar.min.x); // « Missions » left of « Hangar » (C31)
+        CHECK(layout.hangar.max.x < layout.news.min.x);     // « Hangar » left of « Nouveautés »
         CHECK(layout.hangar.center().y == doctest::Approx(layout.news.center().y));
         CHECK(layout.top_bar.max.y <= layout.logo.min.y);
         CHECK(layout.logo.max.y <= layout.ribbon.min.y);
@@ -144,6 +146,37 @@ TEST_CASE("title screen: « Hangar » opens the shop; the title leaves as the ca
                     .claimed);
     CHECK_FALSE(
         shown(portrait, 2.0f, GameScreen::Title, GameScreen::Shop)->batch().quads().empty());
+}
+
+TEST_CASE("title screen: « Missions » opens the missions, « ×N » on its corner (C31)") {
+    for (const ui::Screen& screen : {portrait, landscape, small_phone}) {
+        auto                     title  = shown(screen, 2.0f, GameScreen::Title, GameScreen::Title,
+                                                {.best = 18'250, .coins = 2'350, .multiplier = 4});
+        const view::TitleLayout& layout = title->layout();
+        CHECK(title->badge_text() == "×4");
+        // Over the button's top right corner, sticking out of it.
+        CHECK(layout.badge.min.x > layout.missions.center().x);
+        CHECK(layout.badge.max.x > layout.missions.max.x);
+        CHECK(layout.badge.min.y < layout.missions.min.y);
+        CHECK(layout.badge.max.y > layout.missions.min.y);
+        CHECK(inside(layout.badge, screen.safe));
+        const Vec2 button = layout.missions.center();
+        CHECK(title->feed(touch(screen, EventType::PointerDown, button)).claimed);
+        const view::TitleInput released = title->feed(touch(screen, EventType::PointerUp, button));
+        CHECK(released.intent == view::FlowIntent::Missions);
+    }
+    // The missions not read: no badge.
+    const auto none = shown(portrait, 2.0f);
+    CHECK(none->badge_text().empty());
+    CHECK(none->layout().badge.size().x == 0.0f);
+    // It leaves for the missions as for the news.
+    const f32 leaving = view::kMenuStyle.transition.leave.duration;
+    CHECK_FALSE(shown(portrait, leaving * 0.5f, GameScreen::Missions, GameScreen::Title)
+                    ->batch()
+                    .quads()
+                    .empty());
+    CHECK(
+        shown(portrait, leaving, GameScreen::Missions, GameScreen::Title)->batch().quads().empty());
 }
 
 TEST_CASE("title screen: the round button at the top left opens the settings") {

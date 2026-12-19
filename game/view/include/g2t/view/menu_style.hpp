@@ -13,7 +13,7 @@ namespace g2t::view {
 // C13 add to the HUD's charter (kUiStyle) — the top bar, the logo, the big
 // square buttons, the titles, panels, the countdown, the end of the game,
 // the credits, the settings, the transitions; the record on the end of
-// the game's card (C14); the shop (C15). Its source is MENU_STYLE in
+// the game's card (C14); the shop (C15); the missions (C31). Its source is MENU_STYLE in
 // tools/ui/menu-style.mjs, where the gallery's mock-ups draw it: this is a
 // copy, member for member in snake_case, like kUiStyle (ui_style.hpp):
 // colours 0xRRGGBB (sRGB), lengths in points at the layout scale 1, text
@@ -376,6 +376,106 @@ struct MenuStyle {
         Loading          loading{};
         Crafts           crafts{};
     };
+    // The missions (C31).
+    struct MissionsPanel {
+        f32 width      = 0.0f;
+        f32 wide_width = 0.0f;
+        f32 gap        = 0.0f; // between the two panels (portrait)
+    };
+    struct MissionsHeader {
+        f32 size       = 0.0f; // « Série N »
+        f32 multiplier = 0.0f; // « ×N »
+        f32 star       = 0.0f;
+        f32 height     = 0.0f;
+    };
+    struct MissionRow {
+        f32 height      = 0.0f;
+        f32 wide_height = 0.0f;
+        f32 text        = 0.0f;
+        f32 wide_text   = 0.0f;
+        f32 line_height = 1.0f;
+        f32 star        = 0.0f;
+        f32 gap         = 0.0f;
+    };
+    struct MissionBar {
+        f32 height = 0.0f;
+        f32 count  = 0.0f; // « 45 / 70 »'s size
+        f32 gap    = 0.0f; // between the text and the bar
+    };
+    struct MissionHint {
+        f32              size = 0.0f;
+        std::string_view next;
+        std::string_view capped;
+        std::string_view coins;
+    };
+    struct MissionChallenge {
+        std::string_view title;
+        f32              text   = 0.0f;
+        f32              date   = 0.0f;
+        f32              reward = 0.0f;
+        std::string_view once;
+        std::string_view won;
+        std::string_view action; // « Jouer le défi »: its button
+        f32              width  = 0.0f;
+        f32              height = 0.0f;
+        f32              size   = 0.0f;
+    };
+    struct MissionBanner {
+        std::string_view title;
+        f32              heading = 0.0f;
+        f32              size    = 0.0f;
+        f32              height  = 0.0f;
+        f32              padding = 0.0f;
+        f32              star    = 0.0f;
+        f32              show    = 0.0f; // s
+        f32              slide   = 0.0f;
+        f32              wide    = 1.0f; // at most this share of the width (landscape)
+    };
+    struct MissionPause {
+        f32 gap        = 0.0f;
+        f32 wide_width = 1.0f;
+        f32 width      = 0.0f;
+        f32 padding    = 0.0f;
+        f32 header     = 0.0f;
+        f32 head_size  = 0.0f;
+        f32 row_height = 0.0f;
+        f32 bar_gap    = 0.0f;
+        f32 text       = 0.0f;
+        f32 split      = 0.0f;
+        f32 least      = 1.0f; // the spacing shrinks to this share at most
+    };
+    struct MissionRibbon {
+        f32 height  = 0.0f;
+        f32 padding = 0.0f;
+        f32 size    = 0.0f;
+        u32 top     = 0;
+        u32 bottom  = 0;
+        f32 delay   = 0.0f; // s after the score lands
+    };
+    struct MissionOver {
+        std::string_view one;
+        std::string_view more;
+        f32              line        = 0.0f;
+        f32              line_height = 1.0f;
+        std::string_view challenge;
+        std::string_view series;
+        std::string_view series_coins;
+        std::string_view coins;
+        MissionRibbon    ribbon{};
+    };
+    struct Missions {
+        std::string_view title;
+        MissionsPanel    panel{};
+        MissionsHeader   header{};
+        MissionRow       row{};
+        MissionBar       bar{};
+        std::string_view done;
+        MissionHint      hint{};
+        MissionChallenge challenge{};
+        MissionBanner    banner{};
+        MissionPause     pause{};
+        MissionOver      over{};
+    };
     struct Transition {
         Timing enter{};
         Timing leave{};
@@ -398,6 +498,7 @@ struct MenuStyle {
     News       news{};
     Settings   settings{};
     Shop       shop{};
+    Missions   missions{};
     Transition transition{};
 };
 
@@ -550,6 +651,40 @@ inline constexpr MenuStyle kMenuStyle{
             .lock = {.body = 0xFFE45C, .shackle = 0xFFE45C, .outline = 0x24124F},
             .included = "Avec l'appareil",
             .buy = "Acheter l'appareil",
+        },
+    },
+    .missions = {
+        .title = "Missions",
+        .panel = {.width = 340.0f, .wide_width = 330.0f, .gap = 14.0f},
+        .header = {.size = 24.0f, .multiplier = 30.0f, .star = 28.0f, .height = 40.0f},
+        .row = {.height = 76.0f, .wide_height = 58.0f, .text = 19.0f, .wide_text = 17.0f, .line_height = 1.15f, .star = 26.0f, .gap = 10.0f},
+        .bar = {.height = 12.0f, .count = 16.0f, .gap = 8.0f},
+        .done = "Fait !",
+        .hint = {.size = 17.0f, .next = "Les trois finies : ×", .capped = "Les trois finies : +", .coins = " pièces"},
+        .challenge = {
+            .title = "Défi du jour",
+            .text = 19.0f,
+            .date = 17.0f,
+            .reward = 24.0f,
+            .once = "Une fois par jour",
+            .won = "Réussi ! Revenez demain",
+            .action = "Jouer le défi",
+            .width = 220.0f,
+            .height = 64.0f,
+            .size = 24.0f,
+        },
+        .banner = {.title = "Mission accomplie !", .heading = 15.0f, .size = 19.0f, .height = 56.0f, .padding = 14.0f, .star = 26.0f, .show = 2.0f, .slide = 60.0f, .wide = 0.4f},
+        .pause = {.gap = 24.0f, .wide_width = 0.44f, .width = 340.0f, .padding = 20.0f, .header = 46.0f, .head_size = 20.0f, .row_height = 64.0f, .bar_gap = 10.0f, .text = 16.0f, .split = 22.0f, .least = 0.6f},
+        .over = {
+            .one = "Mission accomplie",
+            .more = "Missions accomplies",
+            .line = 18.0f,
+            .line_height = 1.45f,
+            .challenge = "Défi du jour réussi : +",
+            .series = "Série terminée : ×",
+            .series_coins = "Série terminée : +",
+            .coins = " pièces !",
+            .ribbon = {.height = 34.0f, .padding = 22.0f, .size = 21.0f, .top = 0x7BE35A, .bottom = 0x2E9E2A, .delay = 0.35f},
         },
     },
     .transition = {

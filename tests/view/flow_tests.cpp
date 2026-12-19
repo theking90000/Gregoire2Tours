@@ -124,6 +124,45 @@ TEST_CASE("flow: the shop comes from the title's « Hangar » and goes back to i
     CHECK(flight.screen() == GameScreen::Flying);
 }
 
+TEST_CASE("flow: the missions come from the title's « Missions »; « Jouer le défi » starts the "
+          "day's world (C31)") {
+    Flow flow;
+    CHECK(flow.feed(FlowIntent::Missions) == FlowOrder::None);
+    CHECK(flow.screen() == GameScreen::Missions);
+    CHECK(view::name(GameScreen::Missions) == "missions");
+    CHECK_FALSE(flow.intent(sim::Command::Action).has_value()); // a tap does not start a game
+    CHECK(flow.feed(FlowIntent::Pause) == FlowOrder::None);
+    CHECK(flow.feed(FlowIntent::News) == FlowOrder::None);
+    CHECK(flow.screen() == GameScreen::Missions);
+    CHECK(flow.feed(FlowIntent::Back) == FlowOrder::None); // Escape, « Retour »
+    CHECK(flow.screen() == GameScreen::Title);
+    CHECK(flow.previous() == GameScreen::Missions);
+
+    // « Jouer le défi » (or Space, Enter: its main button): the waiting game
+    // takes off, as from the title.
+    for (const FlowIntent intent : {FlowIntent::Challenge, FlowIntent::Primary}) {
+        Flow missions;
+        CHECK(missions.update(kFrame, kWaiting) == FlowOrder::None);
+        CHECK(missions.feed(FlowIntent::Missions) == FlowOrder::None);
+        CHECK(missions.feed(intent) == FlowOrder::Challenge);
+        CHECK(view::name(FlowOrder::Challenge) == "challenge");
+        CHECK(missions.screen() == GameScreen::Departure);
+        CHECK(missions.previous() == GameScreen::Missions);
+        CHECK(missions.update(kFrame, kWaiting) == FlowOrder::None); // on its way
+        CHECK(missions.screen() == GameScreen::Departure);
+        CHECK(missions.update(kFrame, kFlying) == FlowOrder::None);
+        CHECK(missions.screen() == GameScreen::Flying);
+    }
+    // Only from the title; the challenge only from the missions.
+    Flow title;
+    CHECK(title.feed(FlowIntent::Challenge) == FlowOrder::None);
+    CHECK(title.screen() == GameScreen::Title);
+    Flow flight = flying();
+    CHECK(flight.feed(FlowIntent::Missions) == FlowOrder::None);
+    CHECK(flight.feed(FlowIntent::Challenge) == FlowOrder::None);
+    CHECK(flight.screen() == GameScreen::Flying);
+}
+
 TEST_CASE("flow: the credits open from the settings and go back to them (C32)") {
     Flow flow;
     CHECK(flow.feed(FlowIntent::Credits) == FlowOrder::None); // not from the title

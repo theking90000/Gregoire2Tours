@@ -24,6 +24,11 @@ struct ShopOrders {
     std::optional<usize> buy;
 };
 
+// A new game the screens ordered (C31), for the app to set it up before
+// the game steps: the daily challenge from the missions, or « Rejouer » (a
+// challenge played again is the day's world again).
+enum class Launch : u8 { Challenge, Replay };
+
 // The game's flow (C13, decision 12), between the player and the rules:
 // each input event goes through the HUD's buttons, the screens' keys and
 // the controls; the screens (view::Flow) say what happens, and their
@@ -64,6 +69,10 @@ public:
     }
     // The shop's orders since the last call, then none.
     [[nodiscard]] ShopOrders take_shop() noexcept { return std::exchange(shop_, {}); }
+    // The new game the screens ordered since the last call (C31), then none.
+    [[nodiscard]] std::optional<Launch> take_launch() noexcept {
+        return std::exchange(launch_, std::nullopt);
+    }
     // For the debug tools, which cancel a gesture (C19).
     [[nodiscard]] sim::Controls& controls() noexcept { return controls_; }
 
@@ -78,12 +87,13 @@ private:
     // The shop's orders of a touch, kept for the app (take_shop()).
     void keep_shop(const InterfaceInput& touch) noexcept;
 
-    view::Flow       flow_;
-    sim::Controls    controls_;
-    view::GameScreen logged_     = view::GameScreen::Title;
-    bool             from_title_ = false; // this game was started from the title
-    u32              presses_    = 0;
-    ShopOrders       shop_;
+    view::Flow            flow_;
+    sim::Controls         controls_;
+    view::GameScreen      logged_     = view::GameScreen::Title;
+    bool                  from_title_ = false; // this game was started from the title
+    u32                   presses_    = 0;
+    ShopOrders            shop_;
+    std::optional<Launch> launch_;
 };
 
 // What the screens see of the game.

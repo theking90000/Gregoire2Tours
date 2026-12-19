@@ -44,7 +44,7 @@ power_up_durations(const rules::PowerUpRules& rules) noexcept {
 
 Interface::Screens::Screens(const ui::Font& font)
     : hud{font}, title{font}, pause{font}, over{font}, news{font, kVersion}, settings{font},
-      credits{font, kVersion}, shop{font} {
+      credits{font, kVersion}, shop{font}, missions{font} {
 }
 
 void Interface::create(const ui::Font& font) {
@@ -128,7 +128,7 @@ InterfaceInput Interface::feed(const input::Event& event) noexcept {
     // Only the screen that is up has buttons: the first that claims wins.
     const std::array touches{
         screens.title.feed(event), screens.pause.feed(event),   screens.over.feed(event),
-        screens.news.feed(event),  screens.credits.feed(event),
+        screens.news.feed(event),  screens.credits.feed(event), screens.missions.feed(event),
     };
     for (const view::ScreenInput& touch : touches) {
         if (touch.claimed) {
@@ -180,8 +180,13 @@ const ui::Batch& Interface::build(const view::Flow& flow, const rules::Game& gam
             .durations  = power_up_durations(game.settings().power_ups),
         },
         dt);
-    screens.title.update(
-        now, previous, {.best = records.standing.best_score, .coins = records.standing.coins}, dt);
+    screens.title.update(now, previous,
+                         {
+                             .best       = records.standing.best_score,
+                             .coins      = records.standing.coins,
+                             .multiplier = records.missions.ready ? records.missions.multiplier : 0,
+                         },
+                         dt);
     // The game was counted as it ended (the crash's start, C14): its outcome
     // is there before the end shows.
     const progress::Outcome outcome = records.last.value_or(progress::Outcome{});
@@ -200,6 +205,7 @@ const ui::Batch& Interface::build(const view::Flow& flow, const rules::Game& gam
     screens.settings.update(now, previous, dt);
     screens.credits.update(now, previous, dt);
     screens.shop.update(now, previous, records.shop, dt);
+    screens.missions.update(now, previous, records.missions, dt);
 
     screens.hud.build(screen);
     screens.title.build(screen);
@@ -209,6 +215,7 @@ const ui::Batch& Interface::build(const view::Flow& flow, const rules::Game& gam
     screens.settings.build(screen);
     screens.credits.build(screen);
     screens.shop.build(screen);
+    screens.missions.build(screen);
     batch_.append(screens.hud.batch());
     batch_.append(screens.title.batch());
     batch_.append(screens.pause.batch());
@@ -217,6 +224,7 @@ const ui::Batch& Interface::build(const view::Flow& flow, const rules::Game& gam
     batch_.append(screens.settings.batch());
     batch_.append(screens.credits.batch());
     batch_.append(screens.shop.batch());
+    batch_.append(screens.missions.batch());
     return batch_;
 }
 

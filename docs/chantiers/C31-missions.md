@@ -299,6 +299,45 @@ Les règles ne connaissent pas les missions.
   que fait le jeu pour l'affichage : `describe` (« 1,5 km », « 1 500 », « un »), le défi du
   jour (`mix64` sur BigInt, même seed et même objectif que `progress::challenge_of`).
 
+### Écran Missions (T4)
+
+- **Charte** : `MISSIONS_STYLE` est passé dans `MENU_STYLE.missions` (`tools/ui/menu-style.mjs`) et
+  sa copie `kMenuStyle.missions` (`MenuStyle::Missions`, `menu_style.hpp`), comparées membre à
+  membre par `style-cpp.test.mjs` ; `menus.js` garde le nom `MISSIONS_STYLE` (= `M.missions`).
+- **Écrans** (`view::Flow`) : `GameScreen::Missions` (« missions »), ouvert par
+  `FlowIntent::Missions` depuis le titre, refermé par `Back` ; `FlowIntent::Challenge` (« Jouer
+  le défi », aussi Espace et Entrée, le bouton principal de l'écran comme dans la maquette) donne
+  `FlowOrder::Challenge` (« challenge ») et le départ, comme `Start`. Caméra du titre sur
+  l'écran (`GameFlow::shot`), HUD caché (`hud_presence`).
+- **Briques** (`g2t/view/mission_bricks.hpp`, partagées avec la pause, la fin et le bandeau) :
+  `MissionLine{text, value, goal, distance, done}` (une mission telle que l'app la donne à la
+  vue) ; `count_text` (« 45 / 70 », « 1 500 / 2 000 », « 450 / 800 m », « 1,8 / 3 km »),
+  `share_of`, `day_text` (« Samedi 19 décembre », « Lundi 1er mars ») ; `mission_star`,
+  `progress_bar`, `mission_row` (`MissionRowLook` : taille du texte, colonne des comptes, une
+  ligne, pièce au lieu de l'étoile, écart texte → barre), `count_width`, `missions_header`
+  (« Série N », « ★ ×M »). Le jour de la semaine : `g2t::weekday(Day)` (`core/calendar.hpp`).
+  Texte aligné à gauche ou à droite, capitales centrées : `view::left_text`, `right_text`
+  (`ui_bricks.hpp`).
+- **Écran** (`g2t/view/missions_screen.hpp`) : `view::MissionsScreen` (`feed` → `Back`,
+  `Challenge` ; `update(écran, précédent, MissionsFrame, dt)`, `build`, `layout()`,
+  `series_text`, `hint_text`, `day_text`) ; `MissionsFrame{ready, series, multiplier, cap,
+  coins_past_cap, missions[3], challenge{day, text, reward, won}}` ; `MissionsTuning` (les
+  nombres de la maquette hors charte), `MissionsLayout`. Arrive 0,1 s après l'écran, repart
+  vers le titre, jeté vers le bas sans fondu par « Jouer le défi ». Sans livre (`ready`
+  faux) : le titre et « Retour » seuls.
+- **Titre** : bouton « Missions » (vert, drapeau) à gauche de « Hangar », « ×N » dans une
+  petite pilule sur son coin (`TitleFrame::multiplier`, 0 : aucune ; `TitleLayout::missions`,
+  `badge` ; réglages `TitleTuning::badge_*`).
+- **App** (`app/game_missions.hpp`) : `app::GameMissions(saves, jour forcé)` — `load(files)`
+  (lit `progress/missions.json` une fois), `read(json)`, `update(écran)` (le jour lu à
+  l'ouverture de l'écran Missions), `frame()` (série, missions depuis le profil : « en une
+  partie » à 0 entre deux parties, « au total » leur compte ; le défi du jour et s'il est
+  gagné), `multiplier()`, `day()`. `app::Records::missions` porte le cadre à `Interface`, qui
+  a l'écran (`MissionsScreen`) et donne le « ×N » au titre. `GameFlow::take_launch()` →
+  `Launch::Challenge` ou `Launch::Replay` : la partie que les écrans viennent de lancer, pour
+  que l'app la prépare (T5).
+- « Jouer le défi » lance en T4 une partie ordinaire ; le monde du jour vient en T5.
+
 ## Tâches
 
 - [x] T1 — **Logique des missions** : `g2t/progress/missions.hpp` (types de
@@ -323,7 +362,7 @@ Les règles ne connaissent pas les missions.
 - **⏸ Pause : validation par l'utilisateur** (la liste des missions de T2 et la
   maquette de T3) — liste et maquette T3 validées le 2026-12-19 ; reste à valider la
   maquette du menu pause (T3b)
-- [ ] T4 — **Écran Missions en C++** et bouton de l'écran titre, avec ses
+- [x] T4 — **Écran Missions en C++** et bouton de l'écran titre, avec ses
   transitions, comme la maquette validée. *(critère : on ouvre et ferme l'écran, les
   barres reflètent la sauvegarde ; `just check` vert)*
 - [ ] T5 — **Missions en jeu** : multiplicateur permanent appliqué au score et

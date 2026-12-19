@@ -27,6 +27,9 @@ inline constexpr std::string_view kRibbonText = "C++ Édition";
 struct TitleFrame {
     u64 best  = 0; // the record, in points
     u64 coins = 0; // the balance
+    // The score's permanent multiplier (C31), « ×N » on « Missions »'s
+    // corner; 0: none (the missions not read).
+    u32 multiplier = 0;
 };
 
 // The title screen's layout and motion as the gallery's mock-up draws them
@@ -53,6 +56,15 @@ struct TitleTuning {
     f32 tap_press = 1.12f;
     // Points around a button that still press it (HudTuning::touch_slop).
     f32 touch_slop = 6.0f;
+    // « ×N » on « Missions »' top right corner (C31, the mock-up's
+    // missionsBadge): a small pill this high, its text this size and this
+    // much wider than it; out of the button by these shares of its width
+    // and height.
+    f32 badge_height  = 26.0f;
+    f32 badge_size    = 18.0f;
+    f32 badge_padding = 16.0f;
+    f32 badge_out     = 0.7f;
+    f32 badge_up      = 0.35f;
 
     // The arrival (decision 11): when each part pops in, and from how far.
     f32 bar_enter   = 0.0f; // the top bar: from above, the charter's slide
@@ -83,10 +95,13 @@ struct TitleLayout {
     Rect logo{};          // its lines, before the tilt
     Rect ribbon{};        // before the tilt
     Rect tap{};           // « Touchez pour jouer », before the tilt and the pulse
-    Rect hangar{};        // the « Hangar » button: the shop (C15)
-    Rect hangar_touch{};  // its touchable zone
-    Rect news{};          // the « Nouveautés » button, right of it
-    Rect news_touch{};    // its touchable zone
+    Rect missions{};      // the « Missions » button (C31), left of « Hangar »
+    Rect missions_touch{};
+    Rect badge{};        // « ×N » on its corner (empty: none)
+    Rect hangar{};       // the « Hangar » button: the shop (C15)
+    Rect hangar_touch{}; // its touchable zone
+    Rect news{};         // the « Nouveautés » button, right of it
+    Rect news_touch{};   // its touchable zone
 };
 
 // What an input event did to the title screen.
@@ -95,7 +110,8 @@ using TitleInput = ScreenInput;
 // The title screen (C13 T4, decisions 19 and 20), over the living scene:
 // the logo « Grégoire / 2Tours » in its gradient, tilted, with its relief,
 // the ribbon « C++ Édition », « Touchez pour jouer » pulsing, and the row
-// of square buttons (« Hangar », the shop, C15 T5; « Nouveautés »: decision
+// of square buttons (« Missions » with the multiplier « ×N » on its corner,
+// C31 T4; « Hangar », the shop, C15 T5; « Nouveautés »: decision
 // 38 took « Crédits » away, C13 T5), and the top bar: the round button of the settings (a
 // gear, C17 T7), the best score after a trophy, the coins at the right
 // (C14 T3: the save's, TitleFrame; no « + »: the shop opens from
@@ -103,7 +119,7 @@ using TitleInput = ScreenInput;
 // anywhere else starts the game: it is not the screen's, it goes on to the
 // controls (a tap is the screens' main intent). It follows
 // view::Flow: it arrives on the title, is thrown off on the departure,
-// leaves for the news, the settings and the shop (as the camera glides to
+// leaves for the news, the settings, the missions and the shop (as the camera glides to
 // the hangar, C15), and comes back from the shop as the glide ends. Built into its own ui::Batch
 // each frame; never allocates once built.
 //
@@ -132,6 +148,7 @@ public:
     // The top bar's numbers as shown.
     [[nodiscard]] std::string_view best_text() const noexcept { return best_.view(); }
     [[nodiscard]] std::string_view coins_text() const noexcept { return coins_.view(); }
+    [[nodiscard]] std::string_view badge_text() const noexcept { return badge_.view(); }
 
 private:
     // How present each part is this frame.
@@ -150,6 +167,7 @@ private:
     void              draw_logo(f32 dy, f32 alpha) noexcept;
     void              draw_tap(const Presence& look) noexcept;
     void              draw_row(const Presence& look) noexcept;
+    void              draw_badge(const Presence& look) noexcept;
     void              draw_settings(const Presence& look) noexcept;
     void              draw_numbers(const Presence& look) noexcept;
     // A title's parts on one baseline from `x`: the relief, then the
@@ -168,6 +186,7 @@ private:
     f32         pulse_ = 0.0f; // « Touchez pour jouer »'s clock
     TextLine    best_;         // the top bar's numbers
     TextLine    coins_;
+    TextLine    badge_; // « ×N » (empty: none)
     // A finger (or the mouse) down on the title, off its buttons: it will
     // start the game as it lifts.
     std::optional<input::PointerId> tapping_;

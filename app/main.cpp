@@ -49,6 +49,7 @@
 #include <g2t/world/world.hpp>
 
 #include "game_flow.hpp"
+#include "game_missions.hpp"
 #include "game_progress.hpp"
 #include "game_shop.hpp"
 #include "game_sound.hpp"
@@ -939,6 +940,7 @@ public:
         load_font();
         interface_.load(files_);
         shop_.load(files_);
+        missions_.load(files_);
         load_segments();
         load_ambiances();
         start_game();
@@ -993,6 +995,7 @@ public:
         if (game_) {
             rules::Game& game = *game_;
             flow_.update(static_cast<f32>(interval), sim_end, game);
+            missions_.update(flow_.flow().screen());
             for (u32 i = 0; i < steps; ++i) {
                 scheduled_bump(game);
                 scheduled_crash(game);
@@ -1275,6 +1278,7 @@ private:
                                  .standing = progress_.standing(),
                                  .last     = progress_.last(),
                                  .shop     = shop_.frame(),
+                                 .missions = missions_.frame(),
                              },
                              graphics.scene.flash()),
             on.size);
@@ -2189,6 +2193,8 @@ private:
     // The player's progression (C14): games recorded, settings kept.
     app::GameProgress progress_{saves_};
     app::GameShop     shop_{saves_}; // the liveries (C15)
+    // The missions and the daily challenge (C31), its day --day='s if given.
+    app::GameMissions missions_{saves_, options_.day};
 
     platform::FileLoader    files_;
     assets::Library         library_{files_};

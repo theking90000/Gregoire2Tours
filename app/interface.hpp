@@ -12,6 +12,7 @@
 #include <g2t/view/credits_screen.hpp>
 #include <g2t/view/flow.hpp>
 #include <g2t/view/hud.hpp>
+#include <g2t/view/missions_screen.hpp>
 #include <g2t/view/news_screen.hpp>
 #include <g2t/view/over_screen.hpp>
 #include <g2t/view/pause_screen.hpp>
@@ -48,11 +49,12 @@ struct Records {
     progress::Standing               standing; // the title's top bar: the record, the balance
     std::optional<progress::Outcome> last;     // the end's: the last game against the record
     view::ShopFrame                  shop;     // the shop's (C15, app::GameShop::frame())
+    view::MissionsFrame missions; // the missions' screen's (C31, GameMissions::frame())
 };
 
 // The game's interface (C12, C13): the HUD and the screens of the menus —
 // title, pause and its countdown, end of the game, news, settings, credits,
-// the shop (C15) — each filling its
+// the shop (C15), the missions (C31) — each filling its
 // own batch, drawn in one (ui::Batch::append: one draw a frame). Created
 // once the font has arrived; until then the game plays without it. Reads
 // the changelog for the news screen (CHANGELOG.md as it is, C13 T5).
@@ -127,6 +129,7 @@ private:
         view::SettingsScreen settings;
         view::CreditsScreen  credits;
         view::ShopScreen     shop;
+        view::MissionsScreen missions;
     };
 
     std::optional<Screens> screens_;       // once the font is in

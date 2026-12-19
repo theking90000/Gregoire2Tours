@@ -12,13 +12,14 @@ FlowOrder Flow::feed(FlowIntent intent) noexcept {
         if (intent == Primary) {
             return restart(GameScreen::Departure, FlowOrder::Start);
         }
-        if (intent == News) {
-            go(GameScreen::News);
-        } else if (intent == Settings) {
-            go(GameScreen::Settings);
-        } else if (intent == Shop) {
-            go(GameScreen::Shop);
+        open(intent);
+        return FlowOrder::None;
+    case GameScreen::Missions:
+        // Its main button is « Jouer le défi » (the mock-up's).
+        if (intent == Challenge || intent == Primary) {
+            return restart(GameScreen::Departure, FlowOrder::Challenge);
         }
+        browse(intent);
         return FlowOrder::None;
     case GameScreen::Shop:
     case GameScreen::News:
@@ -85,6 +86,7 @@ FlowOrder Flow::update(f32 dt, const GameStatus& game) noexcept {
     case GameScreen::Settings:
     case GameScreen::Credits:
     case GameScreen::Shop:
+    case GameScreen::Missions:
     case GameScreen::Departure:
         // A game started without the screens (`--screenshot`), or the
         // take-off done.
@@ -115,6 +117,16 @@ std::optional<FlowIntent> Flow::key(input::Key key) const noexcept {
         // P toggles the pause, as in C12.
         return screen_ == GameScreen::Pause ? FlowIntent::Resume : FlowIntent::Pause;
     default: return std::nullopt;
+    }
+}
+
+void Flow::open(FlowIntent intent) noexcept {
+    switch (intent) {
+    case FlowIntent::News: go(GameScreen::News); return;
+    case FlowIntent::Settings: go(GameScreen::Settings); return;
+    case FlowIntent::Shop: go(GameScreen::Shop); return;
+    case FlowIntent::Missions: go(GameScreen::Missions); return;
+    default: return;
     }
 }
 
@@ -184,6 +196,7 @@ std::string_view name(GameScreen screen) noexcept {
     case GameScreen::Settings: return "settings";
     case GameScreen::Credits: return "credits";
     case GameScreen::Shop: return "shop";
+    case GameScreen::Missions: return "missions";
     case GameScreen::Departure: return "departure";
     case GameScreen::Flying: return "flying";
     case GameScreen::Pause: return "pause";
@@ -197,6 +210,7 @@ std::string_view name(FlowOrder order) noexcept {
     switch (order) {
     case FlowOrder::None: return "none";
     case FlowOrder::Start: return "start";
+    case FlowOrder::Challenge: return "challenge";
     case FlowOrder::Replay: return "replay";
     case FlowOrder::ToTitle: return "to title";
     case FlowOrder::Pause: return "pause";

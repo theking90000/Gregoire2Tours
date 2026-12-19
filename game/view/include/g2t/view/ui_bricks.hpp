@@ -151,6 +151,14 @@ struct ScreenInput {
 void centred_text(ui::Batch& batch, const ui::Font& font, std::string_view text, Vec2 center,
                   const ui::TextStyle& style) noexcept;
 
+// Text whose capitals are centred on `at.y`, starting at `at.x` (the
+// mock-up's `line`, align "left") or ending there (align "right"; C31).
+// Returns its width.
+f32 left_text(ui::Batch& batch, const ui::Font& font, std::string_view text, Vec2 at,
+              const ui::TextStyle& style) noexcept;
+f32 right_text(ui::Batch& batch, const ui::Font& font, std::string_view text, Vec2 at,
+               const ui::TextStyle& style) noexcept;
+
 // A title of the menus (kMenuStyle.title): its relief, then its letters in
 // their gradient, the capitals centred on `center`, tilted by `tilt`
 // degrees (the mock-up's `titleCentred`; 0: its `title`, level).

@@ -165,7 +165,8 @@ Presence hud_presence(GameScreen screen, f32 time, std::optional<Seconds> takeof
     case GameScreen::News:
     case GameScreen::Settings:
     case GameScreen::Credits:
-    case GameScreen::Shop: return {.alpha = 0.0f, .dy = 0.0f};
+    case GameScreen::Shop:
+    case GameScreen::Missions: return {.alpha = 0.0f, .dy = 0.0f};
     case GameScreen::Over:
         // It leaves as the end's title and card arrive (the gallery's).
         return presence(time, -1.0f, 0.0f, {.side = -1.0f, .slide = tuning.drop});
