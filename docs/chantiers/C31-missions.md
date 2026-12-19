@@ -28,6 +28,7 @@ Donner au joueur **une raison de relancer une partie** au-delà du record :
 - le défi du jour : seed du jour, objectif du jour, récompense, une fois par jour ;
 - l'écran « Missions », le bouton de l'écran titre, le bandeau en vol, la ligne sur
   l'écran de fin ;
+- les missions dans le **menu pause** (ajout du 2026-12-19, décision 15) ;
 - le multiplicateur permanent appliqué au score et affiché dans le HUD (« ×N »).
 
 **Hors périmètre** (et chantier qui s'en charge) :
@@ -99,7 +100,8 @@ Décisions techniques (le sous-agent peut les ajuster en le notant) :
     (par le pont JS), une seule fonction dans `engine/platform`. Option `--day=AAAA-MM-JJ`
     (et `?day=` sur le web) pour essayer un autre jour : elle garde la sauvegarde en
     mémoire, comme les autres options qui faussent une partie (C14).
-12. **Séries finies gardées à part** (T1, sous-agent, *à confirmer par l'utilisateur*) :
+12. **Séries finies gardées à part** (T1, sous-agent ; *validé par l'utilisateur,
+    2026-12-19*) :
     en plus de `missions_done`, un `IdSet` `series_done` (« 1 », « 2 »…) dit quelles
     séries sont finies ; le multiplicateur et la série en cours se recalculent de lui.
     *Pourquoi :* si on réécrit ou complète la liste plus tard (décision 4 : « on verra
@@ -112,7 +114,7 @@ Décisions techniques (le sous-agent peut les ajuster en le notant) :
     comprise), parties (au total seulement) ; « sans heurt » compte jusqu'au premier
     heurt de la partie. Pas de mission de **score** : le multiplicateur la rendrait de
     plus en plus facile.
-14. **Maquette (T3, *à confirmer par l'utilisateur*)** : chaque mission a une étoile
+14. **Maquette (T3 ; *validé par l'utilisateur, 2026-12-19*)** : chaque mission a une étoile
     (celle du score, éteinte puis allumée quand elle est faite) plutôt qu'une case à
     cocher ; « ×N » est rappelé en petit sur le coin du bouton « Missions » du titre ;
     sous les trois missions, ce que donne la série (« Les trois finies : ×5 », ou
@@ -120,9 +122,23 @@ Décisions techniques (le sous-agent peut les ajuster en le notant) :
     paysage** (entre les pilules il chevauchait le score) ; à la fin de partie, les
     missions forment un panneau sous la carte (portrait) ou sous les boutons
     (paysage), avec « Série terminée : ×5 ! » sur un ruban vert comme « Nouveau
-    record ! ». Le jour du défi est écrit « Samedi 19 décembre ».
+    record ! ». Le jour du défi est écrit « Samedi 19 décembre ». `MISSIONS_STYLE`
+    passe dans `MENU_STYLE.missions` (et `kMenuStyle`) en T4.
+15. **Missions dans le menu pause** (2026-12-19, demandé par l'utilisateur) : le menu
+    pause montre la série en cours, « ★ ×N » et les trois missions avec leur barre, **la
+    partie en cours comprise** (ce que compte `MissionRun` jusque-là), et, si la partie
+    est le défi du jour, son objectif et sa barre. Un panneau compact (une ligne de
+    texte par mission) : en portrait sous le titre et la rangée, remontés sous les
+    pilules du HUD, il **cache l'avion** (pas la place pour les deux, *à confirmer par
+    l'utilisateur*) ; en paysage à droite sous le HUD, le titre et la rangée à gauche.
+    Le C++ va en **T5** : il lit la progression de la partie en cours (`MissionRun`)
+    et sait si la partie est un défi, ce que T5 branche.
+16. **« un » pour un objectif de 1** (2026-12-19, choix de l'utilisateur) :
+    `describe` écrit « Prenez un aimant » ; `{e}` dans le texte donne « une » (« Semez
+    les chasseurs une fois », « Prenez une postcombustion ») ; une distance garde son
+    chiffre (« 1 m »).
 
-## Liste des missions (T2, à relire par l'utilisateur)
+## Liste des missions (T2, validée par l'utilisateur le 2026-12-19)
 
 Fichier `assets/progress/missions.json` (retouchable sans recompiler). « En une
 partie » repart de zéro à chaque partie ; « au total » compte à partir du moment où la
@@ -147,16 +163,16 @@ partie de 1 min 30 (le record actuel). Les missions « au total » suivent, en g
 |---|---|---|---|
 | 1 (→ ×2) | Ramassez 30 pièces en une partie | Volez 3 km en une partie | Jouez 3 parties |
 | 2 (→ ×3) | Prenez 2 bonus en une partie | Sautez 10 fois en une partie | Ramassez 150 pièces au total |
-| 3 (→ ×4) | Volez 5 km en une partie | Baissez-vous 10 fois en une partie | Prenez 1 aimant en une partie |
+| 3 (→ ×4) | Volez 5 km en une partie | Baissez-vous 10 fois en une partie | Prenez un aimant en une partie |
 | 4 (→ ×5) | Ramassez 70 pièces en une partie | Volez 3 km sans heurt | Volez 30 km au total |
-| 5 (→ ×6) | Prenez 3 bonus en une partie | Semez les chasseurs 1 fois en une partie | Jouez 8 parties |
-| 6 (→ ×7) | Volez 8 km en une partie | Prenez 1 postcombustion en une partie | Ramassez 500 pièces au total |
+| 5 (→ ×6) | Prenez 3 bonus en une partie | Semez les chasseurs une fois en une partie | Jouez 8 parties |
+| 6 (→ ×7) | Volez 8 km en une partie | Prenez une postcombustion en une partie | Ramassez 500 pièces au total |
 | 7 (→ ×8) | Ramassez 100 pièces en une partie | Volez 6 km sans heurt | Prenez 10 bonus au total |
 | 8 (→ ×9) | Volez 12 km en une partie | Sautez 25 fois en une partie | Semez les chasseurs 3 fois au total |
 | 9 (→ ×10) | Prenez 4 bonus en une partie | Ramassez 80 pièces sans heurt | Volez 80 km au total |
 | 10 (→ ×11) | Volez 18 km en une partie | Ramassez 150 pièces en une partie | Ramassez 1 500 pièces au total |
 
-**Au-delà de la série 10** : trois missions de mesures différentes tirées des séries 8 à
+**Au-delà de la série 10** (à partir de la 8ᵉ : validé par l'utilisateur, 2026-12-19) : trois missions de mesures différentes tirées des séries 8 à
 10, objectifs relevés de 5 % par série (× 1,05 à la série 11, × 1,5 dès la série 20),
 arrondis à deux chiffres. Exemples : série 11 « Prenez 4 bonus en une partie », « Volez
 19 km en une partie », « Semez les chasseurs 3 fois au total » ; série 30 « Semez les
@@ -168,10 +184,9 @@ pièces.
 une partie · Ramassez 90 pièces en une partie · Prenez 3 bonus en une partie · Volez
 5 km sans heurt · Sautez 20 fois en une partie (≈ une partie d'une minute).
 
-Textes : `{n}` est remplacé par l'objectif (« 1,5 km », « 1 500 »). « Prenez 1 aimant »,
-« Semez les chasseurs 1 fois » : le chiffre reste, car une série tirée peut le relever
-(« 2 aimants »). *À trancher par l'utilisateur* : garder le chiffre, ou écrire « un »
-quand l'objectif vaut 1 (une petite règle de plus dans `describe`).
+Textes : `{n}` est remplacé par l'objectif (« 1,5 km », « 1 500 ») ; un objectif de 1
+s'écrit « un », « une » avec `{e}` (décision 16) : « Prenez un aimant », « Semez les
+chasseurs une fois » ; `{s}` met le pluriel (« 2 aimants »).
 
 ## Interfaces
 
@@ -201,7 +216,7 @@ Les règles ne connaissent pas les missions.
   relevés de `step` par série au-delà de la dernière écrite, au plus × `most`,
   arrondis à deux chiffres significatifs.
 - **Texte** : `describe(mission)` (« Volez 1,5 km en une partie », « 1 000 », « Prenez
-  2 aimants »).
+  2 aimants », « Prenez un aimant » ; marqueurs `{n}`, `{e}`, `{s}`).
 - **Profil** (clés `progress::keys`, aucun changement de format, version 1 inchangée) :
   `missions_done` (`IdSet`, `"<série>.<id>"`, ex. `"4.coins-80"`), `series_done`
   (`IdSet`, `"1"`, `"2"`… : voir décision 12), `challenge_days` (`IdSet`,
@@ -263,8 +278,8 @@ Les règles ne connaissent pas les missions.
 - Page « Interface » de la galerie (`just gallery`) : écran `?screen=missions`, bandeau
   en vol `?screen=banner`, lignes de fin sur `?screen=over` ; cas
   `?missions=start|mid|finished|challenge|capped` (boutons « Missions (C31) » du
-  panneau) ; jour `?day=2026-12-25`. Le bouton « Missions » du titre s'affiche avec
-  `?future` (forcé sur ces deux écrans) ; il ouvre l'écran, « Retour » ramène au titre,
+  panneau) ; jour `?day=2026-12-25`. Le bouton « Missions » du titre est toujours là
+  (la case « boutons à venir » est retirée) ; il ouvre l'écran, « Retour » ramène au titre,
   « Jouer le défi » enchaîne sur le départ comme « Toucher pour jouer ».
 - `tools/gallery/menus.js` : `drawMissions(kit, frame, look, held)` (frame : `series`,
   `multiplier`, `cap`, `coinsPastCap`, `missions: [{ text, count, share, done }]`,
@@ -274,8 +289,12 @@ Les règles ne connaissent pas les missions.
   par `values.missions`) ; `drawTitle` montre « ×N » si `values.multiplier`. Look et
   mise en page dans `MISSIONS_STYLE`, **local à `menus.js`** : il passera dans
   `MENU_STYLE.missions` (et sa copie C++ `kMenuStyle`) en T4, une fois validé.
+- **Menu pause** (décision 15) : `?screen=pause&missions=…` ; `drawPause(kit, look,
+  held, veil, missions)` (`missions` : `series`, `multiplier`, `missions: [{ text,
+  count, share, done }]`, `challenge` : `{ text, count, share, done }` ou null) ;
+  réglages dans `MISSIONS_STYLE.pause`. Sans `missions`, le menu pause d'avant.
 - `tools/gallery/interface.js` lit `assets/progress/missions.json` et refait en JS ce
-  que fait le jeu pour l'affichage : `describe` (« 1,5 km », « 1 500 »), le défi du
+  que fait le jeu pour l'affichage : `describe` (« 1,5 km », « 1 500 », « un »), le défi du
   jour (`mix64` sur BigInt, même seed et même objectif que `progress::challenge_of`).
 
 ## Tâches
@@ -296,13 +315,18 @@ Les règles ne connaissent pas les missions.
   bouton), bandeau en vol, ligne de l'écran de fin, en portrait et en paysage.
   *(critère : `?screen=missions` et les cas utiles s'ouvrent dans la galerie ;
   captures pour l'utilisateur)*
+- [x] T3b — **Missions dans le menu pause (maquette)** (ajout du 2026-12-19, décision
+  15) : panneau des missions dans le menu pause de la galerie, en portrait, paysage et
+  petit écran. *(critère : `?screen=pause&missions=…` s'ouvre ; captures)*
 - **⏸ Pause : validation par l'utilisateur** (la liste des missions de T2 et la
-  maquette de T3)
+  maquette de T3) — liste et maquette T3 validées le 2026-12-19 ; reste à valider la
+  maquette du menu pause (T3b)
 - [ ] T4 — **Écran Missions en C++** et bouton de l'écran titre, avec ses
   transitions, comme la maquette validée. *(critère : on ouvre et ferme l'écran, les
   barres reflètent la sauvegarde ; `just check` vert)*
 - [ ] T5 — **Missions en jeu** : multiplicateur permanent appliqué au score et
-  affiché dans le HUD, bandeau en vol, ligne de l'écran de fin, lancement du défi du
+  affiché dans le HUD, bandeau en vol, ligne de l'écran de fin, **missions dans le menu
+  pause** (décision 15, comme la maquette T3b), lancement du défi du
   jour depuis l'écran Missions (monde du jour), pièces du défi versées.
   *(critère : une série finie donne ×2 à la partie suivante ; le défi rapporte une
   seule fois par jour ; tests de l'app ; `just check world` vert)*
@@ -350,3 +374,10 @@ Les règles ne connaissent pas les missions.
   avec la copie C++ ; `-Wmissing-designated-field-initializers` refuse les
   initialisations désignées partielles ; un abandon se compte au pas où la partie
   suivante commence (`finished`), avec les valeurs d'avant.
+- 2026-12-19 — Retour de l'utilisateur : liste des missions et maquette T3 **validées**
+  (décisions 12 et 14, séries tirées à partir de la 8ᵉ). Fait ensuite : « un »/« une »
+  pour un objectif de 1 (décision 16, `describe` et la galerie, test) ; « Missions »
+  toujours sur le titre de la galerie (case « boutons à venir » retirée) ; **missions
+  dans le menu pause** ajoutées au périmètre (décision 15), maquette T3b, C++ prévu en
+  T5. Reste : validation de la maquette du menu pause, puis T4. Piège : en portrait, le
+  panneau du menu pause cache l'avion (à confirmer).

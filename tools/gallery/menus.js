@@ -275,9 +275,9 @@ function drawTopBar(kit, { best, coins }, look, held, shop = false) {
   return out;
 }
 
-/** The bottom row of the title screen: « Hangar » (C15, the shop) and « Nouveautés » (T5: the credits moved to the settings, T6); « Missions » with `future`. */
-const titleRow = (future) => [
-  ...(future ? [{ id: "missions", color: "green", icon: "flag", label: "Missions" }] : []),
+/** The bottom row of the title screen: « Missions » (C31), « Hangar » (C15, the shop) and « Nouveautés » (T5: the credits moved to the settings, T6). */
+const TITLE_ROW = [
+  { id: "missions", color: "green", icon: "flag", label: "Missions" },
   { id: "hangar", color: "blue", icon: "plane", label: "Hangar" }, // the shop (C15 decision 6)
   { id: "news", color: "violet", icon: "list", label: "Nouveautés" },
 ];
@@ -297,17 +297,17 @@ function missionsBadge(kit, button, multiplier, held, look) {
  * jouer » pulsing, the row of square buttons. In portrait a centred column;
  * in landscape a column on the left, the plane on the right (the camera is
  * shifted). `look`: { bar, logo, tap, row } presences; `values`: { best,
- * coins }; `future`: the buttons to come (« Missions »);
+ * coins, multiplier (« ×N » on « Missions », C31) };
  * `tap`: an extra scale on « Touchez pour jouer » (its press).
  */
-export function drawTitle(kit, look, held, { values, future, now, ribbon, tap = 1 }) {
+export function drawTitle(kit, look, held, { values, now, ribbon, tap = 1 }) {
   const { area, m, scale } = kit;
   const cx = kit.wide ? area.left + (area.right - area.left) * 0.28 : kit.centreX;
   const columnW = kit.wide ? (area.right - area.left) * 0.5 : area.right - area.left - 2 * m;
   const out = drawTopBar(kit, values, look.bar ?? SHOWN, held, false); // no « + »: the shop opens from « Hangar » (C15 decision 6)
 
   // From the bottom: the row, then « Touchez pour jouer ».
-  const row = titleRow(future), rowH = kit.rowHeight(row), size = kit.squareSize();
+  const row = TITLE_ROW, rowH = kit.rowHeight(row), size = kit.squareSize();
   const rowCy = area.bottom - m - (rowH - size) - size / 2;
   const buttons = kit.row(cx, rowCy, row, look.row ?? SHOWN, held);
   out.push(...buttons);
@@ -345,13 +345,85 @@ const PAUSE_ROW = [
  * square buttons (« Reprendre » big), above the plane, which stays in sight
  * under the veil.
  */
-export function drawPause(kit, look = SHOWN, held = null, veil = look.alpha) {
-  const { area, scale } = kit, H = area.bottom - area.top;
+export function drawPause(kit, look = SHOWN, held = null, veil = look.alpha, missions = null) {
+  const { area, scale } = kit, H = area.bottom - area.top, W = area.right - area.left;
   kit.veil(veil);
+  if (missions) return drawPauseMissions(kit, look, held, missions);
   const titleCy = area.top + (kit.wide ? kit.m + M.title.size * scale * 0.55 : H * 0.2);
   kit.titleCentred("Pause", kit.centreX, titleCy + look.dy, M.title.size * scale, look.alpha);
   const rowCy = area.top + H * (kit.wide ? 0.48 : 0.4);
   return kit.row(kit.centreX, rowCy, PAUSE_ROW, look, held);
+}
+
+/**
+ * The pause with the missions (C31, decision 15): the same title and row,
+ * raised under the HUD (portrait) or moved to the left (landscape), and a compact
+ * panel — « Série N », « ★ ×M », the three missions on one line each, with
+ * this game counted in their bars, the daily challenge's goal when the game
+ * is the challenge — under the row (portrait) or on the right (landscape).
+ * In portrait it hides the plane; in landscape the plane stays in sight
+ * under the row. `missions`:
+ * drawMissions' frame, `challenge` with { count, share, done } when the game
+ * is the daily challenge, else null.
+ */
+function drawPauseMissions(kit, look, held, missions) {
+  const { area, m, scale: s } = kit, H = area.bottom - area.top, W = area.right - area.left, a = look.alpha, Pz = X.pause;
+  const titleSize = M.title.size * s, gap = Pz.gap * s;
+  const rows = missions.missions.length + (missions.challenge ? 1 : 0);
+  // Under the HUD's score and coins, which stay in sight under the veil.
+  const hud = area.top + m + (S.score.height + S.gap + S.coins.height) * s;
+  if (kit.wide) {
+    // The panel on the right under the HUD, the title and the row centred in what is left.
+    const w = Math.min(Pz.width * s, W * Pz.wideWidth), px = area.right - m - w, top = hud + gap;
+    const k = Math.min(1, (area.bottom - m - top) / pausePanelHeight(kit, rows, 1));
+    pausePanel(kit, missions, px + w / 2, top + look.dy, w, k, a);
+    const cx = (area.left + px) / 2, titleCy = area.top + m + titleSize * 0.55;
+    kit.titleCentred("Pause", cx, titleCy + look.dy, titleSize, a);
+    return kit.row(cx, area.top + H * 0.5, PAUSE_ROW, look, held);
+  }
+  const titleCy = hud + gap + titleSize * 0.55;
+  kit.titleCentred("Pause", kit.centreX, titleCy + look.dy, titleSize, a);
+  const rowCy = titleCy + titleSize * 0.55 + gap + kit.squareSize(true) / 2;
+  const buttons = kit.row(kit.centreX, rowCy, PAUSE_ROW, look, held);
+  const top = rowCy + kit.squareSize(true) / 2 + kit.labelHang(true) + gap;
+  // Squeezed (never under 75 %) on a short screen (Pz.bottom of the height).
+  const room = area.top + H * Pz.bottom - top, k = Math.max(0.75, Math.min(1, room / pausePanelHeight(kit, rows, 1)));
+  pausePanel(kit, missions, kit.centreX, top + look.dy, Math.min(Pz.width * s, W - 2 * m), k, a);
+  return buttons;
+}
+
+/** The pause's panel's height for `rows` rows, `k` squeezing them. */
+function pausePanelHeight(kit, rows, k) {
+  const s = kit.scale, Pz = X.pause, pad = M.panel.padding * s * 0.75;
+  return 2 * pad + Pz.header * s + rows * Pz.rowHeight * s * k + (rows > 3 ? Pz.split * s : 0);
+}
+
+/** The pause's compact panel (drawPauseMissions), its top at `top`. */
+function pausePanel(kit, missions, cx, top, w, k, a) {
+  const s = kit.scale, Pz = X.pause, H = X.header, pad = M.panel.padding * s * 0.75, x = cx - w / 2;
+  const rows = missions.missions.length + (missions.challenge ? 1 : 0), ph = pausePanelHeight(kit, rows, k);
+  kit.panel(x, top, w, ph, a);
+  const hy = top + pad + (Pz.header * s) / 2 - 3 * s, headSize = Pz.headSize * s;
+  kit.line(`Série ${missions.series}`, x + pad, hy, headSize, { alpha: a, color: M.heading.color });
+  const mult = `×${missions.multiplier}`, multSize = headSize * 1.2, star = H.star * s * 0.85;
+  const mw = kit.measure(mult, multSize);
+  kit.line(mult, x + w - pad, hy, multSize, { align: "right", alpha: a, color: S.score.multiplier.color });
+  missionStar(kit, x + w - pad - mw - S.score.star.gap * s - star / 2, hy, star, true, a);
+  const rowH = Pz.rowHeight * s * k, textSize = Pz.text * s * Math.max(0.85, k), inner = w - 2 * pad;
+  const all = missions.challenge ? [...missions.missions, missions.challenge] : missions.missions;
+  const countW = Math.max(...all.map((e) => kit.measure(e.done ? X.done : e.count, X.bar.count * s, true)));
+  let y = top + pad + Pz.header * s;
+  missions.missions.forEach((mission) => {
+    missionRow(kit, mission, x + pad, y, inner, rowH, textSize, countW, a, { oneLine: true });
+    y += rowH;
+  });
+  if (missions.challenge) {
+    // A thin line, then the challenge: our coin, its goal, its bar.
+    kit.batch.box(x + pad, y + (Pz.split * s) / 2 - s, inner, 2 * s, { top: rgba(M.label.color, 0.35 * a), radius: s });
+    y += Pz.split * s;
+    const c = missions.challenge;
+    missionRow(kit, { ...c, text: `${X.challenge.title} : ${c.text}` }, x + pad, y, inner, rowH, textSize, countW, a, { oneLine: true, coin: true });
+  }
 }
 
 /**
@@ -1173,6 +1245,11 @@ export const MISSIONS_STYLE = {
   // pills (portrait) or between them (landscape: after the pause, at most
   // `wide` of the width), ≈ 2 s, the game goes on.
   banner: { title: "Mission accomplie !", heading: 15, size: 19, height: 56, padding: 14, star: 26, show: 2.0, slide: 60, wide: 0.4 },
+  // The pause (decision 15): in portrait the title under the HUD's pills,
+  // the row, the panel under them down to `bottom` of the safe height at
+  // most (it hides the plane, decision 15); in landscape the panel on the right under the HUD, at
+  // most `wideWidth` of the width, the title and the row in what is left.
+  pause: { gap: 12, bottom: 0.85, wideWidth: 0.44, width: 340, header: 34, headSize: 20, rowHeight: 48, text: 16, split: 10 },
   // The end of the game: the missions done in it, the series ended.
   over: {
     one: "Mission accomplie", more: "Missions accomplies", line: 18, lineHeight: 1.45,
@@ -1205,13 +1282,16 @@ function progressBar(kit, x, y, w, h, share, a) {
  * A mission's row, its top-left at (x, y), `w` × `h`: the star, the text
  * (wrapped on two lines at most, shrunk if it still does not fit), the bar
  * and its count (`countW`: the counts' column, the same for the three
- * bars). `mission`: { text, count (« 45 / 70 »), share, done }.
+ * bars). `mission`: { text, count (« 45 / 70 »), share, done }. `oneLine`:
+ * the text on one line, shrunk to fit (the pause); `coin`: our coin
+ * instead of the star (the daily challenge).
  */
-function missionRow(kit, mission, x, y, w, h, textSize, countW, a) {
-  const R = X.row, B = X.bar, s = kit.scale, star = R.star * s, gap = R.gap * s;
-  missionStar(kit, x + star / 2, y + h / 2, star, mission.done, a);
+function missionRow(kit, mission, x, y, w, h, textSize, countW, a, { oneLine = false, coin = false } = {}) {
+  const R = X.row, B = X.bar, s = kit.scale, star = R.star * s * (oneLine ? 0.85 : 1), gap = R.gap * s;
+  if (coin) kit.coin(x + star / 2, y + h / 2, star, a);
+  else missionStar(kit, x + star / 2, y + h / 2, star, mission.done, a);
   const left = x + star + gap, width = w - star - gap;
-  let size = textSize, lines = wrapText(kit, mission.text, size, width);
+  let size = textSize, lines = oneLine ? [mission.text] : wrapText(kit, mission.text, size, width);
   while (lines.length > 2 && size > textSize * 0.7) lines = wrapText(kit, mission.text, (size *= 0.92), width);
   const lineH = size * R.lineHeight, barH = B.height * s;
   const block = lines.length * lineH + B.gap * s + barH, top = y + (h - block) / 2;
