@@ -10,6 +10,13 @@ const GAME_ASSETS = fileURLToPath(new URL("../assets", import.meta.url));
 // The player's changelog, at the repository's root: the news screen reads
 // it as it is (C13 T5) at <base>CHANGELOG.md, next to assets/.
 const CHANGELOG = fileURLToPath(new URL("../CHANGELOG.md", import.meta.url));
+// The published build (`just build` sets it: `git describe`, « 0.24.0 » or
+// « 0.24.0-3-g1a2b3c4 »); unset in dev. A release build puts the game's data
+// under <base>v/<build>/ (C34, decision 6: a new version never reads an old
+// catalogue kept by a cache), the Wasm builds being configured with that
+// folder as their base.
+const BUILD = process.env.G2T_WEB_BUILD ?? "";
+const DATA_DIR = BUILD === "" ? "" : `v/${BUILD}/`;
 
 const CONTENT_TYPES: Record<string, string> = {
   ".glb": "model/gltf-binary",
@@ -20,8 +27,9 @@ const CONTENT_TYPES: Record<string, string> = {
 };
 
 // Serves assets/ under <base>assets/ and CHANGELOG.md at <base>CHANGELOG.md
-// in dev, and copies them into dist/ for a release build. A missing file is
-// a real 404: never the page's HTML, which the game would take for a model.
+// in dev, and copies them into dist/ (under v/<build>/) for a release build.
+// A missing file is a real 404: never the page's HTML, which the game would
+// take for a model.
 function gameAssets(): Plugin {
   let base = "/";
   let outDir = "dist";
@@ -53,15 +61,16 @@ function gameAssets(): Plugin {
       });
     },
     closeBundle() {
-      cpSync(GAME_ASSETS, resolve(outDir, "assets"), { recursive: true });
-      cpSync(CHANGELOG, resolve(outDir, "CHANGELOG.md"));
+      cpSync(GAME_ASSETS, resolve(outDir, DATA_DIR, "assets"), { recursive: true });
+      cpSync(CHANGELOG, resolve(outDir, DATA_DIR, "CHANGELOG.md"));
     },
   };
 }
 
 export default defineConfig({
   // Set by `just web` / `just build` (G2T_WEB_BASE); must match the base the
-  // Wasm build was configured with (engine/platform/CMakeLists.txt).
+  // Wasm build was configured with (engine/platform/CMakeLists.txt), plus
+  // v/<build>/ for a release build (DATA_DIR).
   base: process.env.G2T_WEB_BASE ?? "/greg/",
   // `just web-https` (G2T_WEB_HTTPS=1): HTTPS with a self-signed certificate,
   // so that a phone on the LAN gets a secure context, hence WebGPU (C20 T1).

@@ -60,9 +60,19 @@ web-serve base https: web-deps (compile "web-webgpu" base) (compile "web-webgl2"
         'cmake --build --preset web-webgpu && cmake --build --preset web-webgl2' &
     (cd web && G2T_WEB_BASE={{base}} G2T_WEB_HTTPS={{https}} bun run dev)
 
-# Release web build (WebGPU + WebGL2) → dist/, served under the base (default /greg/)
-build base=web_base: web-deps (compile "web-webgpu" base) (compile "web-webgl2" base)
-    cd web && G2T_WEB_BASE={{base}} bun run build
+# Release web build (WebGPU + WebGL2) → dist/, served under the base (default /greg/).
+# The build is named by git describe (0.24.0, or 0.24.0-3-g1a2b3c4 past the tag): the
+# game's data go under <base>v/<build>/, the Wasm builds taking that folder as their
+# base (C34, decision 6), and dist/ gets version.json and the service worker (decision 7).
+[doc("Release web build (WebGPU + WebGL2) → dist/, served under the base (default /greg/)")]
+build base=web_base: web-deps (check-base base)
+    #!/usr/bin/env bash
+    set -euo pipefail
+    build=$(git describe --tags --always --match "v[0-9]*" 2>/dev/null || echo dev)
+    build=${build#v}
+    {{just_executable()}} compile web-webgpu "{{base}}v/$build/"
+    {{just_executable()}} compile web-webgl2 "{{base}}v/$build/"
+    cd web && G2T_WEB_BASE={{base}} G2T_WEB_BUILD="$build" bun run build
 
 # Quick check, before each commit (< 15 s after a small change; C23): formatting, the
 # doctest suites over every core, the asset tools' tests, every segment alone and 20 seeds

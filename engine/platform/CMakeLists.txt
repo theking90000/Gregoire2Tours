@@ -1,10 +1,10 @@
 g2t_add_module(platform DEPS g2t::core g2t::input PRIVATE_DEPS sokol)
 
 # Where FileLoader finds the assets by default (platform::default_asset_root()).
-# In the browser: under the site's base, which must match `base` in
-# web/vite.config.ts. `just web` / `just build` pass the same value to both
-# (G2T_WEB_BASE, default /greg/).
-set(G2T_WEB_BASE "/greg/" CACHE STRING "URL path the web build is served under")
+# In the browser: under G2T_WEB_BASE, the site's base given to Vite for
+# `just web` (default /greg/), and <base>v/<build>/ for `just build`, whose
+# Vite copies the game's data there (C34: each published build reads its own).
+set(G2T_WEB_BASE "/greg/" CACHE STRING "URL path the game's assets/ and CHANGELOG.md are under")
 if(EMSCRIPTEN)
     set(_g2t_asset_root "${G2T_WEB_BASE}assets/")
     # Downloads go through Emscripten's fetch (src/web/file_fetch.cpp).

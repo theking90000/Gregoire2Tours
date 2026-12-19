@@ -649,13 +649,21 @@ n'ont pas d'équivalent web (C19, décisions 14 et 15).
   l'hébergeur).
 - Le site est servi sous la base **`/greg/`** par défaut. Elle se change par
   commande (`just build /jeu/`, `just web /jeu/`) ou avec la variable
-  d'environnement `G2T_WEB_BASE` ; `just` la passe à la fois à Vite et à CMake
+  d'environnement `G2T_WEB_BASE` ; `just` la passe à Vite et à CMake
   (`G2T_WEB_BASE`, chemin des assets compilé dans le Wasm), et reconfigure le build
-  web quand elle change. Elle doit commencer et finir par `/`.
-- Les **assets du jeu** (`assets/` du dépôt) sont servis sous `/greg/assets/` par le
-  greffon `g2t-game-assets` de `web/vite.config.ts` en dev, et copiés dans
-  `dist/assets/` par `just build`. Un fichier absent répond un vrai 404, jamais la page
-  HTML (le jeu la prendrait pour un modèle).
+  web quand elle change. Elle doit commencer et finir par `/`. Le site publié est
+  sous `/Gregoire2Tours/` (C34, `docs/PUBLIER.md`).
+- Les **assets du jeu** (`assets/` du dépôt) et `CHANGELOG.md` sont servis sous
+  `/greg/assets/` et `/greg/CHANGELOG.md` par le greffon `g2t-game-assets` de
+  `web/vite.config.ts` en dev. **Une adresse par version** (C34, décision 6) :
+  `just build` nomme la version par `git describe` (`0.24.0`, ou
+  `0.24.0-3-g1a2b3c4` après l'étiquette ; variable `G2T_WEB_BUILD` de Vite) et copie
+  ces données dans `dist/v/<build>/` ; les deux builds Wasm sont configurés avec
+  `<base>v/<build>/` comme `G2T_WEB_BASE` (reconfigurés à chaque commit, quelques
+  secondes). Un téléphone ne mélange donc jamais le catalogue d'une version et le
+  programme d'une autre ; le reste (`.mjs`, `.wasm`, JS, CSS) porte déjà l'empreinte
+  de son contenu (Vite, `dist/assets/`). Un fichier absent répond un vrai 404, jamais
+  la page HTML (le jeu la prendrait pour un modèle).
 - **Écran de chargement** : le jeu le pilote par trois événements de `window`, émis
   par `bridge.cpp` (`platform::LoadingScreen`) et écoutés par `main.ts` :
   `g2t:loading` (`detail.progress` dans [0, 1]), `g2t:ready` (fondu puis retrait),
@@ -743,7 +751,7 @@ n'ont pas d'équivalent web (C19, décisions 14 et 15).
 | `just compile <preset>` | configure (la première fois) et compile un preset |
 | `just web` | builds `web-webgpu` puis `web-webgl2` en surveillance (watchexec : les deux, l'un après l'autre, à chaque changement, C20 T1) + `vite dev` (accessible depuis le mobile sur le réseau local, `/greg/` ; voir §8, « Ouvrir le jeu sur téléphone ») ; options du jeu en paramètres d'URL : `?invincible`, `?start_km=100`, `?seed=0x2a`, `?perf=1`, `?debug=1` (touches de debug, dont `C`, `L`, `T`), `?segment=gate-carrier`, `?start_time=180` (C09), `?ambiance=cimes-golden` (C16), `?shadows=1024` (C16), `?curve=260,500` (C16 T7), `?mute`, `?engine=0.1`, `?music=0.5`, `?audio_buffer=2048` (C17), `?audio=worklet` (C20 T6, essai), `?save=memory`, `?save_dump` (C30), `?moves=updown`, `?quality=medium` (C20), `?webgl2` ; pas d'équivalent web à `--draw=` ni `--screenshot=` |
 | `just web-https` | comme `just web`, servi en HTTPS avec un certificat auto-signé (C20 T1) : contexte sécurisé, donc WebGPU sur un téléphone qui l'a ; avertissement de certificat à accepter une fois |
-| `just build` | builds web release (WebGPU + WebGL2) puis `vite build` → `dist/` |
+| `just build [base]` | builds web release (WebGPU + WebGL2) puis `vite build` → `dist/`, sous la base (`/greg/` par défaut ; site publié : `just build /Gregoire2Tours/`) ; données du jeu dans `dist/v/<build>/` (C34, §8) |
 | `just test` | **vérification rapide**, avant chaque commit (< 15 s après un petit changement, C23) : `fmt-check`, compilation native-debug et native-release, `just test-assets` (`bun test` dans `tools/assets/`, `tools/world/`, `tools/ui/` et `tools/audio/`), tests doctest en parallèle (`ctest -j`, un test ctest par cas des fichiers lents, des groupes de 24 pour les autres), puis `world-check --seeds 20 --pairs 0` (chaque tronçon seul, 20 seeds) |
 | `just test-threads` | les tests des fils du son (`SpscQueue`, `LiveMixer` nourri depuis un autre fil) sous **ThreadSanitizer**, dans leur propre build `native-tsan` (≈ 30 s la première fois) ; à lancer quand on touche au passage d'ordres entre fils (C20 T6) |
 | `just check [kinds]` | **fin de tâche**, porte obligatoire pour cocher une tâche (C23) : `just test`, `just world-check --seeds 100` (paires comprises), `just lint` complet, `just compile web-webgpu` ; `kinds` selon ce que la tâche a touché : `world` (le `just world-check` complet au lieu des 100 seeds), `render` (`just smoke` + `web-webgl2`), `web` (`just build`), `all` ; ex. `just check world render` (≈ 1 min 40 sans option) |
