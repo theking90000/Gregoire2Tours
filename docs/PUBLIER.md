@@ -16,7 +16,8 @@ git push origin main --tags
 ```
 
 C'est tout. GitHub voit l'étiquette, construit le jeu (les deux versions web, WebGPU
-et WebGL2) et le publie. Compter **5 à 6 minutes**. Le site passe d'un coup de
+et WebGL2) et le publie ; il fabrique aussi l'appli Android et la range dans la
+Release de la version (voir « L'appli Android »). Compter **5 à 6 minutes**. Le site passe d'un coup de
 l'ancienne version à la nouvelle : personne ne voit un mélange des deux.
 
 Pour suivre la publication :
@@ -65,7 +66,7 @@ contenir un chantier à moitié fait.
 - **Installer** : ouvrir le site, puis sur iPhone (Safari) « Partager » → « Sur
   l'écran d'accueil » ; sur Android (Chrome) menu ⋮ → « Installer l'application »
   (ou « Ajouter à l'écran d'accueil »). Le jeu s'ouvre alors en plein écran, comme
-  une appli.
+  une appli. Sur Android, il y a aussi la vraie appli (APK, section suivante).
 - **Sans réseau** : après un premier lancement avec réseau, le jeu se lance aussi en
   mode avion (il garde sa version sur le téléphone).
 - **Mises à jour** : à chaque lancement, avant de démarrer, le jeu demande au site
@@ -77,6 +78,119 @@ contenir un chantier à moitié fait.
 - **Sauvegardes** : elles sont rangées par adresse de site. Le record et les pièces
   gagnés sur l'ancien site (`/greg2/`) ne sont pas repris sur celui-ci. Un retour
   arrière ne touche pas aux sauvegardes.
+
+## L'appli Android (APK)
+
+En plus du site, chaque étiquette de version produit une **vraie appli Android** : un
+fichier `Gregoire2Tours-0.N.P.apk`. Rien à faire de plus : le `git push origin main
+--tags` qui publie le site la fabrique aussi. Comme pour le site, **tout se passe chez
+GitHub** : rien d'Android n'est installé sur ton ordinateur (et il ne faut rien y
+installer).
+
+### Où la trouver
+
+Sur la page du dépôt GitHub, colonne de droite, **Releases** (ou
+`https://github.com/theking90000/Gregoire2Tours/releases`). Chaque version a sa
+Release, avec les nouveautés de `CHANGELOG.md` et, en bas, dans **Assets**, le
+fichier `Gregoire2Tours-0.N.P.apk`. Le dépôt étant privé, toi seul la vois (il faut
+être connecté à GitHub). La Release arrive environ **5 minutes** après l'envoi de
+l'étiquette, en même temps que le site.
+
+Dans le terminal : `gh release download v0.26.0 -p "*.apk"`.
+
+### L'installer sur un téléphone Android
+
+1. Sur le téléphone, ouvrir la Release dans le navigateur (connecté à GitHub) et
+   toucher le fichier `.apk` pour le télécharger. Ou bien le télécharger sur
+   l'ordinateur et l'envoyer au téléphone (câble, Drive, mail à soi-même…).
+2. Ouvrir le fichier téléchargé (notification, ou appli « Fichiers » →
+   Téléchargements).
+3. La première fois, Android refuse : « Pour votre sécurité, votre téléphone n'est pas
+   autorisé à installer des applis inconnues de cette source ». Toucher
+   **Paramètres**, activer **Autoriser cette source** pour l'appli qui ouvre le
+   fichier (Chrome, Fichiers…), revenir.
+4. **Installer**. Play Protect peut avertir d'une « appli inconnue » (elle ne vient
+   pas du Play Store) : **Installer quand même** (parfois sous « Plus de détails »).
+5. L'icône **Grégoire2Tours** apparaît avec les autres applis.
+
+Il faut Android 8 ou plus récent, sur un téléphone 64 bits (presque tous depuis 2017).
+
+**Mettre à jour** : installer l'APK de la nouvelle version par-dessus, de la même
+façon (« Mettre à jour »). Le record, les pièces et les réglages sont gardés. Ne
+**pas** désinstaller avant : la désinstallation efface la sauvegarde.
+
+La sauvegarde de l'appli est séparée de celle du site (ce sont deux jeux distincts
+pour le téléphone).
+
+### La clé de signature (à sauvegarder !)
+
+Android n'accepte une mise à jour que si elle est signée par **la même clé** que
+l'appli installée. Cette clé a été créée une fois pour toutes ; elle est :
+
+- dans les **secrets du dépôt** GitHub (Settings → Secrets and variables → Actions :
+  `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`,
+  `ANDROID_KEY_PASSWORD`), où GitHub s'en sert sans jamais la montrer ;
+- sur ton ordinateur, dans le dossier **`~/Documents/Gregoire2Tours-cle-android/`** :
+  `gregoire2tours-release.p12` (la clé), `cert.pem` (son certificat, public) et
+  `LISEZMOI-cle-android.txt` (alias, mot de passe, date, empreinte).
+
+**Fais-en une copie de secours** hors de l'ordinateur : le fichier `.p12` et le mot de
+passe dans ton gestionnaire de mots de passe (pièce jointe + note). Si la clé était
+perdue (secrets effacés et dossier perdu), les versions suivantes ne pourraient plus
+s'installer par-dessus : il faudrait désinstaller l'appli et perdre la sauvegarde.
+
+Remettre la clé dans les secrets (si on les a effacés), depuis le dossier de la clé :
+
+```sh
+base64 -i gregoire2tours-release.p12 | gh secret set ANDROID_KEYSTORE_BASE64
+gh secret set ANDROID_KEYSTORE_PASSWORD   # coller le mot de passe du LISEZMOI
+gh secret set ANDROID_KEY_PASSWORD        # le même
+gh secret set ANDROID_KEY_ALIAS --body gregoire2tours
+```
+
+Dans les journaux de GitHub, `gregoire2tours` apparaît masqué en `***` (le nom de la
+clé est un secret) : c'est normal, même au milieu du nom de l'appli.
+
+### Construire l'APK sans publier (essai)
+
+Pour essayer `main` sur le téléphone avant une version :
+
+1. onglet **Actions** → « Android » → **Run workflow** (laisser `main`) → **Run
+   workflow** ;
+2. environ 5 minutes plus tard, ouvrir l'exécution terminée : l'APK est en bas, dans
+   **Artifacts** (un `.zip` qui contient le `.apk`).
+
+Ou dans le terminal : `gh workflow run android.yml -f ref=main`, puis `gh run watch`
+et `gh run download` (le `.apk` arrive dans un dossier à son nom). Rien n'est publié.
+Option `-f release=draft` : crée en plus une Release **brouillon** d'essai (visible de
+toi seul, sans étiquette), à supprimer ensuite : `gh release delete
+v0.25.0-essai.N --yes`.
+
+Un APK d'essai de `main` porte le numéro de la dernière version (ex. 0.25.0) : il
+s'installe par-dessus elle, et la version suivante s'installera par-dessus lui.
+
+### Si l'appli plante sur le téléphone
+
+Le jeu écrit un journal détaillé (version, téléphone, OpenGL, fichiers lus,
+sauvegarde, erreurs) dans le journal d'Android, **logcat**, sous l'étiquette `g2t`
+(et `sokol` pour la bibliothèque graphique). Pour le récupérer **sans rien installer
+sur l'ordinateur** :
+
+1. sur le téléphone, activer les **Options pour les développeurs** : Paramètres →
+   À propos du téléphone → toucher 7 fois **Numéro de build** ;
+2. reproduire le plantage ;
+3. Paramètres → Système → Options pour les développeurs → **Créer un rapport de
+   bug** (« Rapport interactif ») ; une notification arrive au bout d'une à deux
+   minutes : la toucher pour **partager** le `.zip` (mail à soi-même, Drive) ;
+4. donner ce `.zip` au chef de projet : le journal est dans le fichier
+   `bugreport-….txt`, lignes contenant ` g2t ` ou ` sokol `, et la cause d'un
+   plantage sous `FATAL` / `backtrace` (les noms des fonctions du jeu y figurent).
+
+(Autre voie, `adb logcat -s g2t sokol` avec le téléphone branché, mais `adb` est un
+outil Android à installer sur l'ordinateur : seulement si tu le décides.)
+
+Lignes utiles au début : `app: Grégoire2Tours 0.N.P`, `android: <téléphone>, Android
+<n>`, `android: OpenGL ES …`, `android: framebuffer …`, `save: in /data/user/0/…`.
 
 ## Quand une publication échoue
 
@@ -96,8 +210,16 @@ pas bougé : il reste sur la version d'avant.
      environment protection rules » : l'étiquette ne commence pas par `v`. Seules
      `main` et les étiquettes `v…` ont le droit de publier (Settings → Environments →
      github-pages).
+   - **« android / apk »** en échec (l'appli Android) : le site, lui, est publié
+     quand même (job à part). Regarder l'étape en échec :
+     « Build the game (libg2t.so, arm64) » = le jeu ne compile pas pour Android, à
+     donner tel quel au chef de projet ; « Build the APK » avec « secret … missing » ou
+     « keystore » = un secret de la clé manque (voir « La clé de signature ») ;
+     « Install … » = téléchargement raté, relancer (**Re-run failed jobs** : seul
+     l'APK est refait, puis la Release créée).
    - « You have exceeded… » / plus de minutes : le compte a droit à 3 000 minutes par
-     mois de machines GitHub ; une publication en prend environ 6.
+     mois de machines GitHub ; une publication en prend environ 11 (6 pour le site,
+     5 pour l'APK, en même temps), un APK d'essai environ 5.
 3. Une publication qui tombe pendant qu'une autre tourne attend son tour (jamais deux
    à la fois).
 
@@ -115,6 +237,13 @@ pas bougé : il reste sur la version d'avant.
   démarrage ») et la fiche `docs/chantiers/C34-publication.md`.
 - Réglages GitHub : Pages, source « GitHub Actions » ; environnement `github-pages`
   ouvert à `main` et aux étiquettes `v*`.
+- L'APK (C35) : `.github/workflows/android.yml` (« Android »), appelé par « Publier »
+  sur étiquette (job `android`, à part du site, `release: publish`) ou lancé à la main
+  (`ref`, `release=none|draft`). Ubuntu, Java 17, NDK et Gradle aux versions fixées en
+  tête du workflow ; `cmake --preset android-arm64` puis `gradle -p android
+  assembleRelease -Pg2tVersion=0.N.P` ; vérifie le contenu de l'APK, sa signature et ses
+  exports. Numéro Android : versionName `0.N.P`, versionCode `MAJEUR×10000 + N×100 + P`
+  (0.25.0 → 2500 ; 1.0.0 → 10000). Détails : fiche `docs/chantiers/C35-android.md`.
 
 ## Plus tard : ton serveur
 

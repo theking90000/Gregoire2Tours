@@ -69,9 +69,9 @@ Reste à créer, selon §3–4 : `audio`. Un module se crée en ajoutant son dos
 
 | Rôle | Choix |
 |---|---|
-| Langage | **C++23** (Clang), compilé en natif et en Wasm via **Emscripten** (emsdk, version figée dans `.emsdk-version`) |
+| Langage | **C++23** (Clang), compilé en natif et en Wasm via **Emscripten** (emsdk, version figée dans `.emsdk-version`) ; pour Android par le **NDK** (C35, sur GitHub seulement) |
 | Fenêtre / entrées / boucle | `sokol_app` |
-| Rendu | `sokol_gfx` — backend **WebGPU** (prioritaire) et **WebGL2** (secours) sur le web ; Metal / D3D11 / GL en natif |
+| Rendu | `sokol_gfx` — backend **WebGPU** (prioritaire) et **WebGL2** (secours) sur le web ; Metal / D3D11 / GL en natif ; **OpenGL ES 3** sur Android (C35, mêmes shaders `glsl300es` que WebGL2) |
 | Shaders | GLSL annoté, écrit **une seule fois**, cross-compilé par **`sokol-shdc`** (WGSL, GLSL ES, MSL, HLSL) |
 | Modèles 3D | glTF binaire (`.glb`), chargé par **cgltf**, géométrie compressée **meshopt** |
 | Audio | `sokol_audio` / miniaudio |
@@ -80,6 +80,7 @@ Reste à créer, selon §3–4 : `audio`. Un module se crée en ajoutant son dos
 | Build | **CMake + Ninja**, `CMakePresets.json`, dépendances via **CPM.cmake** à des commits figés |
 | Lanceur de tâches | **just** (`justfile`) |
 | Coque web | **Vite + TypeScript** dans `web/`, indépendante du jeu |
+| Appli Android | `android/` (C35) : `NativeActivity` de sokol_app autour de `libg2t.so`, Gradle ; construite **uniquement par GitHub Actions** (voir ci-dessous) |
 | Outils assets | scripts **bun** + gltf-transform dans `tools/assets/` |
 
 ---
@@ -88,7 +89,7 @@ Reste à créer, selon §3–4 : `audio`. Un module se crée en ajoutant son dos
 
 ```
 CMakeLists.txt            racine : standard, options, add_subdirectory()
-CMakePresets.json         native-debug · native-release · web-webgpu · web-webgl2
+CMakePresets.json         native-debug · native-release · web-webgpu · web-webgl2 · android-arm64 (GitHub seulement)
 justfile                  toutes les commandes du quotidien (`just --list`)
 .clang-format .clang-tidy .clangd .editorconfig
 .emsdk-version            version d'Emscripten figée
@@ -102,7 +103,8 @@ engine/                   moteur générique — ne connaît RIEN du jeu (ni avi
   core/                   types, assert, log, handles, pools, arènes, maths, temps
   input/                  entrées unifiées : événements bruts, gestes (logique pure)
   platform/               boucle sokol_app, capture des entrées clavier/souris/tactile,
-                          fichiers, stockage sur l'appareil (C30), pont web (src/web/bridge.cpp)
+                          fichiers, stockage sur l'appareil (C30), pont web (src/web/bridge.cpp),
+                          côté Android (src/android/ : assets de l'APK, zone sûre, C35)
   gfx/                    device, pipelines, meshes, instancing, caméra, passes
   ui/                     interface générique (C12) : texte SDF, formes, lot de l'image
   assets/                 chargement glTF, cache de ressources
@@ -121,7 +123,8 @@ game/                     le jeu
   view/                   traduit l'état de la sim en commandes de rendu ; le HUD (C12) ;
                           les écrans des menus (C13), dont la boutique et son hangar (C15)
 
-app/main.cpp              main() : assemble les modules, rien d'autre
+app/main.cpp              g2t_main() (appelée par main(), ou par sokol_main() sur Android) :
+                          assemble les modules, rien d'autre
 app/game_flow.*           le flux de partie (C13) : événements → écrans (`view::Flow`) → règles
 app/game_sound.*          le son du jeu (C17) : événements et écrans → ordres au mélangeur
 app/game_progress.*       la progression (C14) : sauvegarde ↔ parties, réglages, monde
@@ -143,6 +146,9 @@ tools/world/              tronçons du monde (C07) : notation, motifs, lots (seg
 tools/world-check/        validateur du monde en natif (C07) : tronçons et seeds, rapport pour la galerie
 tools/audio/              sons et musiques (C17) : synthèse, séquenceur, liste des sons, `just sounds`
 web/                      coque web Vite (voir §8)
+android/                  appli Android (C35) : projet Gradle (app/build.gradle.kts), manifeste,
+                          GameActivity.java (plein écran, zone sûre, focus) ; construite par
+                          .github/workflows/android.yml, jamais sur l'ordinateur
 tests/                    tests doctest (sim, world, core…)
 docs/                     ROADMAP.md (plan), chantiers/ (une fiche par chantier),
                           GUIDE-MODELES.md, GUIDE-TRONCONS.md, GUIDE-DIFFICULTE.md,
@@ -266,16 +272,16 @@ appelant.
 | File entre deux fils, un producteur et un consommateur, sans verrou ni attente ni allocation, refus quand elle est pleine, groupe tout ou rien (`SpscQueue<T, N>` : `push`, `push_all`, `pop`, `room`, C20 T6 ; testée sous ThreadSanitizer par `just test-threads`) | `g2t/core/spsc_queue.hpp` |
 | Événements d'entrée bruts (`input::Event`, `Key`, `EventQueue` ; molette et défilement du trackpad `EventType::Scroll`, `Event::scroll`, C13 T5) | `g2t/input/event.hpp` |
 | Swipes et taps à partir du tactile ou de la souris (`GestureRecognizer`) | `g2t/input/gesture.hpp` |
-| Zone sûre de l'écran (encoche, barres) : marges `safe_area()`, rectangle normalisé `safe_rect()` (à relire chaque frame, gratuit), conversion `normalized_safe_rect()` ; simulée en natif par `G2T_SAFE_AREA=iphone` / `iphone-landscape` | `g2t/platform/display.hpp` |
+| Zone sûre de l'écran (encoche, barres) : marges `safe_area()`, rectangle normalisé `safe_rect()` (à relire chaque frame, gratuit), conversion `normalized_safe_rect()` ; simulée en natif par `G2T_SAFE_AREA=iphone` / `iphone-landscape` ; sur Android, donnée par `GameActivity` (encoche et barres visibles, C35) | `g2t/platform/display.hpp` |
 | Événements → ordres du jeu (`sim::Controls`, `kKeyBindings` : les déplacements seulement, Espace, Entrée, Échap et P sont aux écrans depuis C13 ; `feed(event, paused)` : en pause, toute touche, tout tap ou swipe donne `Command::Resume`, C12 ; l'app ne s'en sert plus depuis le menu pause de C13 T5) ; abandonner la partie en cours, de toute phase (`Command::Abandon`, C13 T5 : la suivante est prête), ordres horodatés (`TimedCommand`, `CommandClock`) ; la partie est-elle figée (`rules::Game::paused`) | `g2t/sim/controls.hpp`, `g2t/sim/command.hpp`, `g2t/rules/game.hpp` |
 | Lire un `.glb` en maillage CPU (`load_glb`, `Mesh`, `Vertex`, `Rgba8`) ; un maillage nommé par nœud racine (`load_glb_parts`, ex. fichier des silhouettes) | `g2t/assets/gltf.hpp`, `g2t/assets/mesh.hpp` |
 | Identifiant compact d'un asset (`AssetId`, `asset_id("plane.airliner")` constexpr, aussi pour `sim` et le monde), catalogue des modèles (`Catalog::parse`, `find`, `Entry`, `Model` et ses boîtes de collision, `Category`) | `g2t/core/asset_id.hpp`, `g2t/assets/catalog.hpp` |
 | Charger le catalogue, les silhouettes et les modèles indispensables au démarrage, avec progression, puis les autres en arrière-plan par priorité (`request(id, priorité)`), sauf ceux « à la demande » (`Entry::on_demand`, C15 : seulement quand on les demande) ; retrouver un modèle ou sa silhouette par `AssetId`, son état (`Library`, `LoadState`) | `g2t/assets/library.hpp` |
 | File de téléchargement par priorité avec limite de téléchargements simultanés, sans allocation (`StreamQueue`) | `g2t/assets/stream_queue.hpp` |
 | Écran de chargement du navigateur : progression, fermeture, erreur (`LoadingScreen`, sans effet en natif) | `g2t/platform/loading_screen.hpp` |
-| Le cycle de vie du jeu (C30) : actif, sans le focus, en arrière-plan, fermeture prochaine, d'un seul signal (`platform::Lifecycle`, `LifecycleChange` : `focus_lost`, `focus_gained` ; `has_focus`, `in_background`) ; les signaux bruts (fenêtre, onglet, page quittée) ramenés à un état (`LifecycleTracker`) ; l'app l'écoute par `Application::lifecycle` ; couper le son en arrière-plan (`audio::Output::hold`, `platform::hold_browser_audio`) | `g2t/platform/lifecycle.hpp`, `g2t/platform/app.hpp` |
+| Le cycle de vie du jeu (C30) : actif, sans le focus, en arrière-plan, fermeture prochaine, d'un seul signal (`platform::Lifecycle`, `LifecycleChange` : `focus_lost`, `focus_gained` ; `has_focus`, `in_background`) ; les signaux bruts (fenêtre, onglet, page quittée) ramenés à un état (`LifecycleTracker`) ; l'app l'écoute par `Application::lifecycle` ; le retour d'Android pris par le jeu comme Échap (`Application::takes_back`, C35) ; couper le son en arrière-plan (`audio::Output::hold`, `platform::hold_browser_audio`) | `g2t/platform/lifecycle.hpp`, `g2t/platform/app.hpp` |
 | Garder des blocs d'octets nommés sur l'appareil (C30) : fichiers du dossier de données en natif (écriture sûre : fichier temporaire forcé sur le disque puis renommé), `localStorage` sur le web (persistance demandée), mémoire (tests, secours) ; ouvrir celui de l'appareil avec repli en mémoire (`platform::Storage` : `read`, `write`, `remove`, `location` ; `open_storage(StorageOptions)`, `make_memory_storage`, `make_disk_storage`, `is_valid_storage_name`) ; dossier de données de chaque système (`data_folder`, `default_data_folder`) | `g2t/platform/storage.hpp` |
-| Lire un fichier sans bloquer (disque en natif, `fetch` sur le web), progression, erreurs lisibles (`FileLoader`, `default_asset_root()`) ; réseau lent simulé en natif (`SimulatedNetwork`, `G2T_NETWORK_LATENCY_MS`, `G2T_NETWORK_KBPS`) | `g2t/platform/file.hpp` |
+| Lire un fichier sans bloquer (disque en natif, `fetch` sur le web, assets de l'APK sur Android, C35), progression, erreurs lisibles (`FileLoader`, `default_asset_root()`) ; réseau lent simulé en natif (`SimulatedNetwork`, `G2T_NETWORK_LATENCY_MS`, `G2T_NETWORK_KBPS`) | `g2t/platform/file.hpp` |
 | Contexte de rendu `gfx::Device` (MSAA, profondeur, `clip_depth()`, `begin_frame` / `end_frame`) ; ressource GPU possédée, détruite à la fin de vie (`gfx::Resource`, RAII sur les ids sokol) | `g2t/gfx/device.hpp`, `g2t/gfx/resource.hpp` |
 | Couleur linéaire `gfx::Color`, depuis un code hex sRGB (`gfx::srgb(0xA3D18F)`), conversions `linear_to_srgb` / `srgb_to_linear` / `encode_srgb`, et retour au code hex `srgb_code` (C16 T6) ; couleur du dégradé du ciel à une hauteur, comme le shader (`gfx::sky_gradient`, C16 T6) | `g2t/gfx/color.hpp`, `g2t/gfx/scene_renderer.hpp` |
 | Maillages sur le GPU (`gfx::MeshStore`, `MeshId`, `gfx::Vertex` = disposition d'`assets::Vertex`) ; copie placée relativement à la caméra, avec échelle et étirement le long de z (`Transform` → `Instance`, `to_instance`) ; caméra à l'origine (`gfx::Camera`, `view_projection`) | `g2t/gfx/mesh.hpp`, `g2t/gfx/instance.hpp`, `g2t/gfx/camera.hpp` |
@@ -795,6 +801,25 @@ publie (`.github/workflows/publish.yml`) sur
 version ; republier une autre version (retour arrière, essai de `main`) :
 `gh workflow run publish.yml -f ref=v0.24.0`, suivi par `gh run watch`. Mode
 d'emploi complet, pour l'utilisateur : [`docs/PUBLIER.md`](docs/PUBLIER.md).
+
+**Appli Android** (C35). **Règle de l'utilisateur : rien d'Android sur son
+ordinateur** : n'installer ni lancer aucun outil Android (SDK, NDK, Gradle,
+émulateur, `sdkmanager`, `adb`, `bundletool`, Android Studio…), ne rien compiler pour
+Android en local. Tout passe par GitHub Actions : écrire les fichiers, pousser (avec
+l'accord de l'utilisateur), puis `gh workflow run android.yml -f ref=main`,
+`gh run watch`, `gh run view --log-failed` ; l'APK du run se télécharge par
+`gh run download` et s'inspecte par `unzip -l` seulement. Pas d'émulateur dans les
+workflows (refusé par l'utilisateur) : la preuve est la construction verte, le contenu
+de l'APK, sa signature et la relecture du code ; l'essai réel se fait sur le téléphone
+de l'utilisateur. Le workflow « Android » (`.github/workflows/android.yml`) construit
+`libg2t.so` (preset `android-arm64`, NDK figé) puis l'APK signé (Gradle, `android/`) ;
+`-f release=draft` en fait aussi une Release brouillon d'essai (à supprimer ensuite,
+`gh release delete <étiquette> --yes`). Sur une étiquette `v*`, « Publier » l'appelle
+dans un job à part et attache l'APK à la Release GitHub de la version. La clé de
+signature est dans les secrets du dépôt (`ANDROID_KEYSTORE_BASE64`…), jamais dans le
+dépôt. Le C++ commun reste compilable sans warning en natif et sur le web : le code
+propre à Android est sous `#ifdef __ANDROID__` (`engine/platform/src/android/`,
+`engine/core/src/log.cpp`) ; le journal va dans logcat (étiquette `g2t`).
 
 Outils requis : CMake ≥ 3.28, Ninja, Clang (Homebrew LLVM), clang-format, clang-tidy et
 `run-clang-tidy` (fournis avec LLVM),

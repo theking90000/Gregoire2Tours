@@ -158,7 +158,7 @@ Tenue à jour au fil des tâches.
   Release GitHub avec la section du CHANGELOG ; numéro de version Android. *(critère :
   essai par lancement manuel qui crée une Release **brouillon**, vérifiée puis
   supprimée)*
-- [ ] T5 — Mode d'emploi : `docs/PUBLIER.md` (l'APK, la Release, la clé et sa copie de
+- [x] T5 — Mode d'emploi : `docs/PUBLIER.md` (l'APK, la Release, la clé et sa copie de
   secours), `AGENT.md` (plateforme Android, règle « rien d'Android en local »).
   *(critère : la procédure décrite est celle de T4)*
 - ⏸ Pause : clôture par le chef de projet avec l'étiquette de version (première vraie
@@ -238,3 +238,36 @@ Tenue à jour au fil des tâches.
   Workflow Android vert (run 50427419957) ; la bibliothèque exporte
   `ANativeActivity_onCreate` et les deux méthodes natives (vérifié par `llvm-nm` sur la
   machine de GitHub) ; `just check` passe.
+- 2026-12-19 — T1 à T5 faits par un sous-agent, d'une traite. **Fait** : preset
+  `android-arm64`, projet `android/` (Gradle, `GameActivity`), workflow « Android »,
+  clé de signature créée par OpenSSL 3 (PKCS12, RSA 4096, valable jusqu'en 2056) et
+  mise dans les secrets ; plateforme Android (assets de l'APK, sauvegarde dans le
+  dossier privé, journal dans logcat, mémoire du téléphone) ; vie de l'appli (pause,
+  reprise, retour, plein écran, zone sûre, rapport de pixels plafonné) ; Release sur
+  étiquette dans « Publier » ; `docs/PUBLIER.md` et `AGENT.md`. **Vérifié** : cinq
+  exécutions vertes du workflow Android (dont la première, la construction est passée
+  du premier coup avec le NDK 30) ; APK de 5,2 Mo : `lib/arm64-v8a/libg2t.so`
+  (3,6 Mo), 96 fichiers de `assets/` sous `assets/assets/`, `CHANGELOG.md` ; signé v2
+  et v3, empreinte du certificat `36b7ca84…e3e6da` = celle de la clé ; `aapt2` :
+  versionCode 2500, versionName 0.25.0, minSdk 26, targetSdk 35 ; `llvm-nm` : la
+  bibliothèque exporte `ANativeActivity_onCreate` et les méthodes de `GameActivity` ;
+  Release brouillon d'essai `v0.25.0-essai.5` (run 50428196556) vérifiée (APK, titre,
+  notes de la section 0.25.0) puis supprimée ; `just check` à chaque tâche. **Durée**
+  d'une construction : 3 à 4 min 30 (NDK déjà sur la machine de GitHub, sans cache
+  CMake) ; ≈ 20 min d'Actions pour tout le chantier. **Pas vérifiable sans
+  téléphone** : le lancement réel, l'affichage OpenGL ES, le son AAudio, les touchers,
+  la zone sûre (encoche), le retour, la reprise, la taille réduite du framebuffer
+  (hypothèse sur `ANativeWindow_getWidth`, T3), la mise à jour par-dessus sans perte
+  de la sauvegarde ; le chemin « publish » de la Release (sur une vraie étiquette) n'a
+  été essayé que dans sa forme brouillon. **Pièges** : le NDK compile avec `-g`
+  (bibliothèque de 49 Mo : informations de débogage retirées à l'édition de liens,
+  table des symboles gardée pour les plantages) ; `SOKOL_NO_ENTRY` est refusé sur
+  Android (entrée `sokol_main()`) ; `__linux__` est défini sur Android (dossier de
+  données, `this_system()`) ; les fonctions JNI doivent vivre dans un fichier objet
+  déjà tiré par l'édition de liens (`android.cpp`) ; les secrets masquent
+  `gregoire2tours` en `***` dans les journaux de GitHub (l'alias de la clé).
+  **À confirmer par l'utilisateur** : l'identifiant de l'appli
+  `io.github.theking90000.gregoire2tours` (définitif : le changer plus tard ferait une
+  autre appli, sans mise à jour par-dessus) ; le retour en pause reprend la partie
+  (comme Échap) ; l'orientation suit le téléphone (portrait et paysage) ; l'écran
+  reste allumé pendant que l'appli est au premier plan.

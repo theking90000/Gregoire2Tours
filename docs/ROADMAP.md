@@ -991,3 +991,9 @@ portuaire, campagne, canyon.
   rien gagner. Si le journal le montre (`graphics: … quality lowered`, `?perf=1` en
   mode économie d'énergie) : ne compter comme lentes que les images nettement au-delà
   de la cadence stable de l'écran.
+- **Appli Android, raffinements hors périmètre de C35** (2026-12-19) : vibrations
+  (heurt, crash) ; icône adaptative d'Android 8+ (l'APK reprend l'icône 192 px du site,
+  posée telle quelle) ; « retour prédictif » obligatoire quand le `targetSdk` passera
+  à 36 (`OnBackInvokedCallback` côté Java, sokol ne le gère pas) ; reprise après un
+  `EGL_CONTEXT_LOST` (vieux pilotes ; sokol ne recrée pas le contexte) ; Play Store,
+  bundle `.aab` et signature de Google (hors périmètre, plus tard).
