@@ -1,6 +1,7 @@
 #include <g2t/core/log.hpp>
 #include <g2t/platform/display.hpp>
 
+#include "android/android.hpp"
 #include "safe_area.hpp"
 #include "web/bridge.hpp"
 #include <sokol_app.h>
@@ -29,6 +30,7 @@ struct Cache {
     return instance;
 }
 
+#ifndef __ANDROID__ // Android reports its own (android::safe_area())
 // A desktop window has no notch. G2T_SAFE_AREA=iphone (portrait) or
 // iphone-landscape simulates the margins of a recent iPhone, in points, to
 // check a layout without a phone.
@@ -58,12 +60,19 @@ struct Cache {
     };
 }
 
+#endif
+
 // The browser gives CSS pixels, the simulation points: both become
 // framebuffer pixels through the device pixel ratio.
 [[nodiscard]] SafeArea measure() noexcept {
+#ifdef __ANDROID__
+    // What Android reports through GameActivity, in window pixels (C35).
+    return android::safe_area({sapp_widthf(), sapp_heightf()});
+#else
     const SafeArea logical =
         web::is_browser() ? web::safe_area_css() : simulated_safe_area_points();
     return scaled(logical, sapp_dpi_scale());
+#endif
 }
 
 } // namespace
@@ -98,7 +107,11 @@ Rect safe_rect() noexcept {
 }
 
 void change_max_pixel_ratio(f32 ratio) noexcept {
+#ifdef __ANDROID__
+    android::set_max_pixel_ratio(ratio);
+#else
     web::change_max_pixel_ratio(ratio);
+#endif
 }
 
 Vec2 framebuffer_size() noexcept {
@@ -106,7 +119,11 @@ Vec2 framebuffer_size() noexcept {
 }
 
 f32 pixel_scale() noexcept {
+#ifdef __ANDROID__
+    return android::pixel_scale(); // the cap shrinks the framebuffer (C35)
+#else
     return sapp_dpi_scale();
+#endif
 }
 
 } // namespace g2t::platform

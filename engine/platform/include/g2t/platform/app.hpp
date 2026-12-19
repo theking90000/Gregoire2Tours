@@ -19,7 +19,9 @@ struct WindowConfig {
     // In the browser, the most framebuffer pixels per CSS pixel. Phones
     // report 3; rendering at 2 is still sharp and draws 2.25× fewer pixels
     // (with 4× MSAA, ~42 MB of framebuffer instead of ~95 MB on a large
-    // phone). Natively the screen's own ratio is used.
+    // phone). On Android likewise, per point (C35): the framebuffer is made
+    // smaller than the screen, which scales it up. On a computer the
+    // screen's own ratio is used.
     f32 max_pixel_ratio = 2.0f;
 };
 
@@ -54,6 +56,12 @@ public:
     // Lifecycle::Active is also queued as a FocusLost / FocusGained input
     // event for the next frame (the pause). Possibly before init().
     virtual void lifecycle(LifecycleChange /*change*/) {}
+
+    // Android's back button or gesture (C35): whether the game takes it. It
+    // then arrives as an Escape key (the pause in flight, back from a menu).
+    // False lets Android do its default: the app goes to the background.
+    // Asked at once, between frames. Never asked natively nor in the browser.
+    [[nodiscard]] virtual bool takes_back() const { return false; }
 };
 
 // Opens the window and drives `app` until it closes.

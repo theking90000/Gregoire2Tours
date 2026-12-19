@@ -171,6 +171,12 @@ void on_event(const sapp_event* event, void* user_data) noexcept {
     case SAPP_EVENTTYPE_FOCUSED: lifecycle_changed(runtime, runtime.lifecycle.focus(true)); break;
     case SAPP_EVENTTYPE_ICONIFIED:
     case SAPP_EVENTTYPE_SUSPENDED:
+        // Android: the activity paused (another app, the home screen, the
+        // screen turned off). sokol_app keeps the OpenGL context; only the
+        // window goes, and a new one comes on return (C35).
+#ifdef __ANDROID__
+        android::forget_window();
+#endif
         lifecycle_changed(runtime, runtime.lifecycle.visibility(false));
         break;
     case SAPP_EVENTTYPE_RESTORED:
@@ -184,6 +190,17 @@ void on_event(const sapp_event* event, void* user_data) noexcept {
 
     // Also sent on rotation, when the safe area changes too.
     case SAPP_EVENTTYPE_RESIZED: refresh_safe_area(); break;
+
+    // Android's back button or gesture (C35): Escape (the pause in flight,
+    // back from a menu) when the game takes it; else, left unconsumed,
+    // Android sends the app to the background (at the title).
+    case SAPP_EVENTTYPE_ANDROID_BACK:
+        if (runtime.app->takes_back()) {
+            runtime.feed.push({.type = EventType::KeyDown, .key = input::Key::Escape});
+            runtime.feed.push({.type = EventType::KeyUp, .key = input::Key::Escape});
+            sapp_consume_event();
+        }
+        break;
 
     default: break;
     }
@@ -199,6 +216,17 @@ void on_init(void* user_data) noexcept {
 
 void on_frame(void* user_data) noexcept {
     Runtime& runtime = runtime_from(user_data);
+#ifdef __ANDROID__
+    android::fit_framebuffer();
+    if (android::take_insets_change()) {
+        refresh_safe_area();
+    }
+    // The focus went and came back while no frame ran: the pause now.
+    if (android::take_focus_loss()) {
+        lifecycle_changed(runtime, runtime.lifecycle.focus(false));
+        lifecycle_changed(runtime, runtime.lifecycle.focus(true));
+    }
+#endif
     runtime.app->frame(sapp_frame_duration(), runtime.feed.now(), runtime.feed.events());
     runtime.feed.clear();
 }
@@ -235,6 +263,9 @@ int run(const WindowConfig& config, Application& app) {
     // gfx::Device checks it.
     desc.srgb = false;
     web::set_max_pixel_ratio(config.max_pixel_ratio);
+#ifdef __ANDROID__
+    android::set_max_pixel_ratio(config.max_pixel_ratio);
+#endif
     desc.logger.func = slog_func;
 #ifdef __ANDROID__
     android_desc() = desc; // opened by sokol_app once sokol_main() returns it

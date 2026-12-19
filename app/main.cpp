@@ -926,6 +926,12 @@ public:
     // The game's lifecycle (C30, decision 13), at once, maybe between frames
     // that no longer run: the pause follows it through the FocusLost event
     // of the next frame (GameFlow), the sound and the save here.
+    // Android's back (C35): the pause in flight, back from a menu, and the
+    // system's own at the title (the app goes to the background).
+    [[nodiscard]] bool takes_back() const override {
+        return flow_.flow().screen() != view::GameScreen::Title;
+    }
+
     void lifecycle(platform::LifecycleChange change) override {
         log::info("app: {} -> {}", platform::name(change.from), platform::name(change.to));
         audio_output_.hold(platform::in_background(change.to));

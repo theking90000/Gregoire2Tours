@@ -86,6 +86,15 @@ jobs:
           cmake --preset android-arm64
           cmake --build --preset android-arm64
           ls -l build/android-arm64/app/libg2t.so
+          # Android's ways into the library: the activity's entry and
+          # GameActivity's native methods (engine/platform/src/android/).
+          nm="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm"
+          "$nm" -D --defined-only build/android-arm64/app/libg2t.so > exported.txt
+          for symbol in ANativeActivity_onCreate \
+              Java_io_github_theking90000_gregoire2tours_GameActivity_nativeSetInsets \
+              Java_io_github_theking90000_gregoire2tours_GameActivity_nativeFocusLost; do
+            grep -E " T $symbol$" exported.txt || { echo "::error::$symbol is not exported"; exit 1; }
+          done
 
       - name: Install Gradle (pinned)
         uses: gradle/actions/setup-gradle@v6
