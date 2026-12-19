@@ -5,6 +5,11 @@
 - Un premier décor complet, plus coloré et détaillé.
 - De nouveaux appareils, des missions et d'autres décors.
 
+## 0.27.0 — Sur ordinateur (19/12/2026)
+
+- Le jeu existe pour macOS, Windows et Linux : un seul fichier à télécharger, à lancer.
+- F11 (Ctrl + Cmd + F sur Mac) passe en plein écran.
+
 ## 0.26.0 — Sur Android (19/12/2026)
 
 - Le jeu existe en appli Android : téléchargez l'APK et installez-le sur votre téléphone.

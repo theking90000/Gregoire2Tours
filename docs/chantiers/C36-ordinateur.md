@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| En cours | Sortie 1.0 | C20, C34, C35 |
+| Terminé | Sortie 1.0 | C20, C34, C35 |
 
 ## Objectif
 
@@ -250,3 +250,9 @@ Tenue à jour au fil des tâches.
   `clang-cl` sous Windows ; Linux limité aux distributions de 2024 et après (glibc
   2.38) ; macOS 13.3 minimum ; F11 / ⌃⌘F ajoutés pour le plein écran.
   **Reste** : la pause ⏸ (l'utilisateur lance le `.app` de l'essai sur son Mac).
+- 2026-12-19 — **Terminé** (validé par l'utilisateur, version 0.27.0). L'utilisateur
+  a joué le `.app` macOS de l'essai : « le jeu tourne nickel ». Confirmés : Linux
+  glibc 2.38+ (distributions 2024+), macOS 13.3 minimum, `clang++` en mode GNU sous
+  Windows, plein écran F11 / ⌃⌘F. Windows, Linux et la moitié Intel du `.app` n'ont
+  pas encore été lancés. L'étiquette `v0.27.0` est la première Release avec les quatre
+  fichiers.
