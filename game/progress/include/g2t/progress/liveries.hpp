@@ -28,6 +28,9 @@ struct Livery {
     // The card's three dots: the main colour, the accent, the body (sRGB
     // 0xRRGGBB, as ui::rgba takes them).
     std::array<u32, 3> colors{};
+    // The models of its craft's spinning parts in it (C33, crafts.json), in
+    // the craft's order; none for liveries.json's.
+    std::vector<AssetId> parts;
 };
 
 // The livery catalog's format (tools/assets/liveries.mjs,

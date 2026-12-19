@@ -843,10 +843,10 @@ export function drawNews(kit, version, lines, scroll, look = SHOWN, held = null)
 
 /**
  * The shop's look and layout (C15 T2, validated): in the charter since T5
- * (MENU_STYLE.shop, copied in the game's kMenuStyle.shop); the « C33 » tag
- * of the craft's row is the mock-up's own mark.
+ * (MENU_STYLE.shop, copied in the game's kMenuStyle.shop), the craft's row
+ * with it since C33 T4.
  */
-export const SHOP_STYLE = { ...M.shop, devices: { ...M.shop.devices, tag: "C33" } };
+export const SHOP_STYLE = M.shop;
 
 /** The coins' pill at the top right, as on the title's bar (drawTopBar): the balance. Returns its rectangle. */
 function balancePill(kit, coins, a, dy) {
@@ -884,7 +884,7 @@ function swatches(kit, colors, cx, cy, a) {
   });
 }
 
-/** C33's craft, a row of pills centred on cx under `top`, a « C33 » tag after it (the mock-up's mark). Returns its bottom and buttons. */
+/** C33's craft, a row of pills centred on cx under `top` (the game's ShopScreen::draw_crafts). Returns its bottom and buttons. */
 function drawDevices(kit, devices, chosen, cx, top, a, held) {
   const D = SHOP_STYLE.devices, s = kit.scale, h = D.height * s, size = D.size * s, gap = D.gap * s;
   const widths = devices.map((d) => kit.measure(d, size) + 2 * D.padding * s);
@@ -900,10 +900,6 @@ function drawDevices(kit, devices, chosen, cx, top, a, held) {
     out.push({ id: `device:${i}`, x, y: top, w, h, alpha: a });
     x += w + gap * k;
   });
-  // The mock-up's mark: this row comes with C33.
-  const B = M.over.record.badge, tag = 14 * s, tw = kit.measure(D.tag, tag) + 12 * s;
-  kit.batch.box(cx + (total * k) / 2 - tw, top - tag * 0.9, tw, tag * 1.4, { top: rgba(B.top, a), bottom: rgba(B.bottom, a), radius: 6 * s });
-  kit.line(D.tag, cx + (total * k) / 2 - tw / 2, top - tag * 0.2, tag, { align: "centre", alpha: a });
   return { bottom: top + h, buttons: out };
 }
 

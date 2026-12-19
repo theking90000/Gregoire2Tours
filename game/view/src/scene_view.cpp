@@ -10,6 +10,7 @@
 #include <bit>
 #include <cmath>
 #include <numbers>
+#include <span>
 #include <utility>
 
 namespace g2t::view {
@@ -52,11 +53,12 @@ struct TakeoffFrame {
 
 [[nodiscard]] TakeoffFrame takeoff_frame(Seconds time, Seconds duration,
                                          const world::Runway& runway, Vec3d plane, f32 floor_y,
-                                         ModelRef model, f32 aspect,
+                                         const CraftLook& craft, f32 aspect,
                                          const sim::FlightSettings& flight,
                                          const TakeoffLook&         look) noexcept {
-    // The model's origin is at its wheels, its centre half its height up.
-    const f32         wheels = model.mesh != gfx::kNoMesh ? model.bounds.center.y : look.wheels;
+    // The model's origin is at its wheels, the flight's centre over them
+    // (C33: the craft's).
+    const f32         wheels = craft.centre.y;
     const auto        run    = static_cast<f32>(plane.z - runway.wait);
     const f32         drop   = static_cast<f32>(plane.y) - (runway.top + wheels);
     const TakeoffPose pose   = takeoff_pose(time, duration, run, drop, look);
@@ -88,25 +90,49 @@ struct TakeoffFrame {
 
 // The plane's centre parked in the shop's hangar (C15): tail first,
 // `inside` metres under the roof, heading -x, its wheels on the deck.
-[[nodiscard]] Vec3d parked_centre(const world::Hangar& hangar, ModelRef plane,
+[[nodiscard]] Vec3d parked_centre(const world::Hangar& hangar, const CraftLook& plane,
                                   const HangarCameraSettings& settings) noexcept {
     return {
         hangar.door + static_cast<f64>(settings.inside - (0.5f * settings.plane_length)),
-        static_cast<f64>(hangar.floor + plane.bounds.center.y),
+        static_cast<f64>(hangar.floor + plane.centre.y),
         hangar.position.z,
     };
 }
 
 } // namespace
 
-ModelRef SceneView::livery(AssetId model, AssetId& shown) const noexcept {
-    // Until it is on the GPU, the one it had.
-    const ModelRef wanted = models_.find(model);
-    if (wanted.mesh == gfx::kNoMesh || wanted.is_silhouette) {
-        return models_.find(shown);
+ModelRef SceneView::craft(const CraftLook& wanted, CraftLook& shown) const noexcept {
+    // Until it is on the GPU, the one it had, with its own points.
+    const ModelRef model = models_.find(wanted.model);
+    if (model.mesh == gfx::kNoMesh || model.is_silhouette) {
+        return models_.find(shown.model);
     }
-    shown = model;
-    return wanted;
+    shown = wanted;
+    return model;
+}
+
+Vec3d SceneView::craft_point(const CraftLook& look, Vec3 point, Vec3d centre,
+                             Quat rotation) noexcept {
+    return centre + (rotation * (point - look.centre));
+}
+
+void SceneView::add_craft(ModelRef body, const CraftLook& look, Vec3d centre, Quat rotation,
+                          Vec3d eye) noexcept {
+    // The model's origin is at its base: placed so that the craft turns
+    // around its centre, where the simulation puts it.
+    const Vec3d origin = centre + (rotation * -look.centre);
+    add(body, origin, rotation, eye, 1.0f, true);
+    // Its spinning parts (C33 decision 5): craft × translation(at) ×
+    // rotation(axis, speed·t) × translation(−pivot); a part still on its
+    // way is left out.
+    for (const CraftPart& part : look.spinning()) {
+        const ModelRef model = models_.find(part.model);
+        if (model.mesh == gfx::kNoMesh || model.is_silhouette) {
+            continue;
+        }
+        const PartPose pose = part_pose(part, spin_time_);
+        add(model, origin + (rotation * pose.offset), rotation * pose.rotation, eye, 1.0f, true);
+    }
 }
 
 f64 SceneView::present(const FrameContext& context, std::optional<f32> glide, Vec3d plane,
@@ -143,13 +169,12 @@ f64 SceneView::present(const FrameContext& context, std::optional<f32> glide, Ve
     return *glide < 1.0f ? static_cast<f64>(frame_.fog.end) : kBehind;
 }
 
-void SceneView::add_parked(ModelRef model, Vec3d centre, f32 yaw, Vec3d eye) noexcept {
+void SceneView::add_parked(ModelRef model, const CraftLook& look, Vec3d centre, f32 yaw,
+                           Vec3d eye) noexcept {
     if (model.mesh == gfx::kNoMesh) {
         return;
     }
-    const Quat rotation = Quat::from_axis_angle(kUp, yaw);
-    add(model, centre + (rotation * Vec3{0.0f, -model.bounds.center.y, 0.0f}), rotation, eye, 1.0f,
-        true);
+    add_craft(model, look, centre, Quat::from_axis_angle(kUp, yaw), eye);
 }
 
 void SceneView::set_quality(ShadowQuality shadows, u32 particles) {
@@ -341,15 +366,16 @@ void SceneView::add_streak(Vec3d from, Vec3d to, f32 thickness, Vec3d eye) noexc
                    thickness, along / thickness);
 }
 
-void SceneView::add_trails(std::optional<Quat> rotation, Vec3d centre, Vec2 velocity, bool in_air,
-                           Seconds time, Vec3d eye) noexcept {
-    if (!rotation) {
+void SceneView::add_trails(const CraftLook& look, std::optional<Quat> rotation, Vec3d centre,
+                           Vec2 velocity, bool in_air, Seconds time, Vec3d eye) noexcept {
+    // From the craft's points (C33 decision 6): none, no trails.
+    const std::span<const Vec3> tips = look.trail_points();
+    if (!rotation || tips.size() < 2) {
         trails_.clear();
         return;
     }
-    const Vec3  tip   = trails_.settings().tip;
-    const Vec3d left  = centre + (*rotation * tip);
-    const Vec3d right = centre + (*rotation * Vec3{-tip.x, tip.y, tip.z});
+    const Vec3d left  = craft_point(look, tips[0], centre, *rotation);
+    const Vec3d right = craft_point(look, tips[1], centre, *rotation);
     trails_.update(time, left, right, trail_strength(velocity, in_air, trails_.settings()));
     trails_.draw(time, left, right, [&](Vec3d from, Vec3d to, f32 thickness) {
         add_streak(from, to, thickness, eye);
@@ -533,7 +559,7 @@ void SceneView::add_jets(const sim::Simulation& simulation, Seconds time, Vec3d 
 }
 
 void SceneView::follow_bumps(const sim::Flight& flight, const FrameContext& context, Vec3d plane,
-                             Seconds time) noexcept {
+                             Seconds time, const CraftLook& look) noexcept {
     const BumpCounts counts{
         .edge    = flight.edge_bumps,
         .side    = flight.side_bumps,
@@ -544,16 +570,17 @@ void SceneView::follow_bumps(const sim::Flight& flight, const FrameContext& cont
     if (!before) {
         return;
     }
-    // Sparks off the wingtip that hit (C18), outwards, a little up and back.
+    // Sparks off the wingtip that hit (C18), outwards, a little up and back:
+    // the craft's trail point on that side (C33), else its centre.
     const auto sparks = [&](f32 side) {
-        const Vec3 tip   = trails_.settings().tip;
-        const Vec3 local = {side * tip.x, tip.y, tip.z};
-        Vec3       way   = action_look_.sparks.normal;
+        const std::span<const Vec3> tips = look.trail_points();
+        const Vec3                  tip = tips.size() < 2 ? look.centre : tips[side > 0.0f ? 0 : 1];
+        Vec3                        way = action_look_.sparks.normal;
         way.x *= side;
         particles_.emit(
             {
                 .effect = static_cast<u32>(ActionBurst::Sparks),
-                .origin = plane + (attitude_.rotation() * local),
+                .origin = craft_point(look, tip, plane, attitude_.rotation()),
                 .normal = way,
             },
             time, mix64(std::bit_cast<u64>(flight.distance), counts.edge + counts.side));
@@ -650,6 +677,14 @@ void SceneView::add_explosion(Vec3d centre, Seconds since, u64 seed, Vec3d eye) 
     }
 }
 
+void SceneView::spin(const FrameContext& context, f32 played) noexcept {
+    // The game waits under the title and in the shop: the real time there.
+    const f64 real  = spin_now_ ? std::clamp(context.now - *spin_now_, 0.0, 0.1) : 0.0;
+    spin_now_       = context.now;
+    const bool menu = context.shot == CameraShot::Title || context.shot == CameraShot::Hangar;
+    spin_time_ += menu ? real : static_cast<f64>(played);
+}
+
 // The animations' step: the time played since the last frame, and the
 // take-off's (C13 T3: the simulation waits meanwhile). A new game (its play
 // time goes back) starts them afresh.
@@ -699,11 +734,18 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
     const Seconds play_time = blend(previous.play_time, current.play_time) + context.ended;
     const f32     dt        = animation_step(play_time, context.takeoff);
 
+    spin(context, dt);
+
+    // The craft (C33), its livery (C15): the one drawn before until it is
+    // on the GPU, its points with it.
+    const ModelRef   plane_model = craft(context.plane_craft, plane_shown_);
+    const CraftLook& plane_look  = plane_shown_;
+
     attitude_.update(velocity, flight.edge_bumps, flight.last_bump, dt);
     // Alive in flight (C18, decision 7): on the time played, frozen by a
     // pause; none during the take-off (no time played yet).
     attitude_.live(static_cast<f32>(play_time), speed_factor);
-    follow_bumps(flight, context, plane, play_time);
+    follow_bumps(flight, context, plane, play_time, plane_look);
     follow_hops(flight, plane, play_time);
 
     // Caught by the jets (C10, decision 3): the plane glides on, slowing
@@ -730,7 +772,6 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
     // The take-off (C13 T3, decisions 15 and 16): from the runway up to
     // where the simulation's flight starts; the camera follows the climb
     // a little late, and not all of it; it widens with the speed peak.
-    const ModelRef             plane_model = livery(context.plane_model, plane_shown_);
     std::optional<TakeoffPose> takeoff;
     std::optional<f32>         camera_height;
     // The afterburner's boost (C25), 0 to 1: the camera widens a little
@@ -741,7 +782,7 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
     if (context.takeoff) {
         const TakeoffFrame frame =
             takeoff_frame(*context.takeoff, context.takeoff_time, world.runway(), plane, floor_y,
-                          plane_model, context.aspect, simulation.settings(), takeoff_look_);
+                          plane_look, context.aspect, simulation.settings(), takeoff_look_);
         takeoff       = frame.pose;
         camera_height = frame.camera_height;
         camera_speed  = frame.speed_factor;
@@ -769,9 +810,9 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
     // there as the camera glides to it, and on the runway until it is there.
     // It wears the livery looked at, the runway's the one worn: back from
     // the shop, each keeps its own all along the glide.
-    const ModelRef           parked_model = livery(context.parked_model, parked_shown_);
+    const ModelRef           parked_model = craft(context.parked_craft, parked_shown_);
     const world::Hangar&     hangar       = world.runway().hangar;
-    const Vec3d              parked       = parked_centre(hangar, parked_model, hangar_camera_);
+    const Vec3d              parked       = parked_centre(hangar, parked_shown_, hangar_camera_);
     const std::optional<f32> glide        = title_glide_of(context, title_camera_);
     const f64                behind       = present(context, glide, plane, parked);
     const CameraRig&         rig          = rig_;
@@ -821,7 +862,7 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
         if (takeoff) {
             // Nose up about its wheels, as in the gallery: level at the end.
             rotation = flight_rotation(0.0f, takeoff->pitch, 0.0f);
-            const Vec3 base{0.0f, model.bounds.center.y, 0.0f};
+            const Vec3 base{0.0f, plane_look.centre.y, 0.0f};
             centre = centre + (base - (rotation * base));
         } else if (captured) {
             // It surrenders: wings levelled, the nose a little down.
@@ -834,10 +875,7 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
             flying        = rotation;
             flying_centre = centre;
         }
-        // The model's origin is at its base: place it so that the plane
-        // turns around its centre, where the simulation puts it.
-        add(model, centre + (rotation * Vec3{0.0f, -model.bounds.center.y, 0.0f}), rotation,
-            rig.eye, 1.0f, true);
+        add_craft(model, plane_look, centre, rotation, rig.eye);
         if (shadow_quality_.blob && renderer_.shadow_size() == 0) {
             // The fallback: a round shadow the plane's size, around its
             // centre (its wings are most of its spread).
@@ -847,16 +885,18 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
     }
 
     if (shop_share_ > 0.0f) {
-        add_parked(parked_model, parked, hangar.yaw, rig.eye);
+        add_parked(parked_model, parked_shown_, parked, hangar.yaw, rig.eye);
     }
     if (explosion) {
-        add_explosion(plane, context.ended, *explosion, rig.eye);
+        // From the craft's own centre of it (C33 decision 6).
+        add_explosion(craft_point(plane_look, plane_look.explosion, plane, attitude_.rotation()),
+                      context.ended, *explosion, rig.eye);
     }
     // The actions' feedback (C18, T5): trails off the wingtips in a move,
     // puffs and sparks riding along with the plane.
-    add_trails(flying, flying_centre, velocity,
+    add_trails(plane_look, flying, flying_centre, velocity,
                flight.hop == sim::Hop::Air || flight.soar != sim::Soar::None, play_time, rig.eye);
-    add_afterburner(flying, flying_centre, play_time, boost, rig.eye);
+    add_afterburner(plane_look, flying, flying_centre, play_time, boost, rig.eye);
     particles_.draw_emitted(
         play_time, actions_, [&](ModelRef mesh, Vec3d origin, const anim::Spark& spark) {
             add_unshadowed(

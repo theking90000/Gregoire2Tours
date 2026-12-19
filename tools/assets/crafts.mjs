@@ -177,17 +177,21 @@ export function sketchMesh(sketch) {
  * - trails: the two points the trails leave from, left (+x) then right
  *   (none: []);
  * - explosion: the centre of the crash's explosion;
+ * - nozzles: where the afterburner's flames leave (C25), left then right
+ *   (none: []);
  * - parts: per spinning part, `at` (where its pivot goes on the craft),
  *   `pivot` (its pivot in the part model's own coordinates), `axis` (unit,
  *   in the craft's coordinates), `speed` (radians a second, right-hand rule
  *   about the axis).
- * The airliner's are those the game had written in code (wing_trails.hpp:
- * the tip 22.5 m out, 1.6 m under and 6 m behind the centre).
+ * The airliner's are those the game had written in code (C18's wingtip
+ * 22.5 m out, 1.6 m under and 6 m behind the centre; C25's nozzle 6.8 m
+ * out, 3.6 m under, 1.2 m ahead), now in craft_look.hpp (kAirlinerLook).
  */
 export function craftRig(craft) {
   if (!craft.family) {
     const tip = (s) => mm([s * 22.5, CENTRE[1] - 1.6, -6]);
-    return { centre: CENTRE, trails: [tip(1), tip(-1)], explosion: CENTRE, parts: [] };
+    const nozzle = (s) => mm([s * 6.8, CENTRE[1] - 3.6, 1.2]);
+    return { centre: CENTRE, trails: [tip(1), tip(-1)], explosion: CENTRE, nozzles: [nozzle(1), nozzle(-1)], parts: [] };
   }
   const family = FAMILIES[craft.family];
   const shift = recentreShift(family.build(piece(craft, craft.liveries[0], "body")));
@@ -197,6 +201,7 @@ export function craftRig(craft) {
     centre: CENTRE,
     trails: rig.trails.map((q) => mm(add(q, shift))),
     explosion: mm(add(rig.explosion, shift)),
+    nozzles: rig.nozzles.map((q) => mm(add(q, shift))),
     parts: parts.map(({ name, at, pivot, axis, speed }) => ({ name, at, pivot, axis, speed })),
   };
 }
@@ -218,7 +223,7 @@ export function craftCatalog() {
   return {
     version: CRAFT_CATALOG_VERSION,
     crafts: CRAFTS.map((craft) => {
-      const { centre, trails, explosion, parts } = craftRig(craft);
+      const { centre, trails, explosion, nozzles, parts } = craftRig(craft);
       return {
         id: craft.id,
         name: craft.name,
@@ -226,6 +231,7 @@ export function craftCatalog() {
         centre,
         trails,
         explosion,
+        nozzles,
         parts,
         liveries: craft.family
           ? craft.liveries.map((livery) => ({

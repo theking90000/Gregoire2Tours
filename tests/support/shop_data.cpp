@@ -34,4 +34,16 @@ const progress::LiveryCatalog& game_liveries() {
     return catalog;
 }
 
+const progress::CraftCatalog& game_crafts() {
+    static const progress::CraftCatalog catalog = [] {
+        auto parsed = progress::CraftCatalog::parse(game_asset("crafts.json"), "crafts.json");
+        REQUIRE_MESSAGE(parsed.has_value(), (parsed ? std::string{} : parsed.error()));
+        if (!parsed) {
+            std::abort();
+        }
+        return std::move(*parsed);
+    }();
+    return catalog;
+}
+
 } // namespace g2t::testing

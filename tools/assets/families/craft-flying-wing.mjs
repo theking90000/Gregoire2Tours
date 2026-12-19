@@ -131,5 +131,7 @@ export function build(params) {
 /** The points the game needs (see craft-biplane.mjs, rig): the winglets' feet for the trails; nothing spins. */
 export function rig() {
   const tipAt = (s) => [s * HALF, WING_Y, -9];
-  return { trails: [tipAt(1), tipAt(-1)], explosion: [0, BODY_Y, 2], parts: {} };
+  // The afterburner's flames: out of the buried engines' exhausts.
+  const nozzle = (s) => [s * 4.2, BODY_Y + 2.0, -13.2];
+  return { trails: [tipAt(1), tipAt(-1)], explosion: [0, BODY_Y, 2], nozzles: [nozzle(1), nozzle(-1)], parts: {} };
 }

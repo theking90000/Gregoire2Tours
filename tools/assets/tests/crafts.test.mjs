@@ -184,24 +184,36 @@ describe("the crafts' models and catalog (T2)", () => {
     }
   });
 
-  test("the airliner's points are those the game had written (wing_trails.hpp)", () => {
-    const header = readFileSync(new URL("../../../game/view/include/g2t/view/wing_trails.hpp", import.meta.url), "utf8");
-    const [, x, y, z] = header.match(/Vec3 tip\{([-\d.]+)f, ([-\d.]+)f, ([-\d.]+)f\}/).map(Number);
+  test("the airliner's points are the game's (craft_look.hpp, kAirlinerLook)", () => {
+    // The game draws the airliner with these until crafts.json has arrived.
+    const header = readFileSync(new URL("../../../game/view/include/g2t/view/craft_look.hpp", import.meta.url), "utf8");
+    const point = (name) => {
+      const [, x, y, z] = header.match(new RegExp(`\\.${name}\\s*=\\s*\\{?\\s*Vec3\\{([-\\d.]+)f,\\s*([-\\d.]+)f,\\s*([-\\d.]+)f\\}`)).map(Number);
+      return [x, y, z];
+    };
     const rig = craftRig(CRAFTS[0]);
-    expect(near(rig.trails[0], [x, CENTRE[1] + y, z], 0.001)).toBe(true);
-    expect(near(rig.trails[1], [-x, CENTRE[1] + y, z], 0.001)).toBe(true);
+    const [tx, ty, tz] = point("trails");
+    expect(near(rig.trails[0], [tx, ty, tz], 0.001)).toBe(true);
+    expect(near(rig.trails[1], [-tx, ty, tz], 0.001)).toBe(true);
+    const [nx, ny, nz] = point("nozzles");
+    expect(near(rig.nozzles[0], [nx, ny, nz], 0.001)).toBe(true);
+    expect(near(rig.nozzles[1], [-nx, ny, nz], 0.001)).toBe(true);
+    expect(near(point("centre"), CENTRE, 0.001)).toBe(true);
     expect(rig.explosion).toEqual(CENTRE);
     expect(rig.parts).toEqual([]);
   });
 
-  test("trails leave from both sides, the explosion from the craft", () => {
+  test("trails and flames leave from both sides, the explosion from the craft", () => {
     for (const craft of NEW) {
-      const { trails, explosion } = craftRig(craft);
+      const { trails, explosion, nozzles } = craftRig(craft);
       const { body } = craftMeshes(craft, 0);
       expect(trails).toHaveLength(2);
       expect(trails[0][0]).toBeGreaterThan(0); // left first (+x)
       expect(trails[1]).toEqual([-trails[0][0], trails[0][1], trails[0][2]]);
-      for (const q of [...trails, explosion]) expect(holds(body.bounds(), { min: q, max: q }, 0.5)).toBe(true);
+      expect(nozzles).toHaveLength(2);
+      expect(nozzles[0][0]).toBeGreaterThan(0);
+      expect(nozzles[1]).toEqual([-nozzles[0][0], nozzles[0][1], nozzles[0][2]]);
+      for (const q of [...trails, ...nozzles, explosion]) expect(holds(body.bounds(), { min: q, max: q }, 0.5)).toBe(true);
     }
   });
 

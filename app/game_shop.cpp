@@ -6,6 +6,7 @@
 #include <g2t/view/scene_view.hpp>
 #include <g2t/world/runway.hpp>
 
+#include <algorithm>
 #include <cstring>
 #include <string>
 #include <string_view>
@@ -13,13 +14,17 @@
 namespace g2t::app {
 namespace {
 
-// Written by `just assets` next to the catalog (tools/assets/liveries.mjs).
-constexpr std::string_view kLiveriesPath = "liveries.json";
+// Written by `just assets` next to the catalog (tools/assets/crafts.mjs).
+constexpr std::string_view kCraftsPath = "crafts.json";
 
-// The livery worn and the hangar come before the background's models; the
-// livery looked at in the shop before everything.
+// The craft flown and the hangar come before the background's models; the
+// one looked at in the shop before everything.
 constexpr assets::Priority kWornPriority   = 100;
 constexpr assets::Priority kLookedPriority = 200;
+
+static_assert(view::CraftLook::kMaxParts == progress::kMaxCraftParts);
+static_assert(std::tuple_size_v<decltype(view::CraftLook::trails)> == progress::kMaxCraftPoints);
+static_assert(std::tuple_size_v<decltype(view::CraftLook::nozzles)> == progress::kMaxCraftPoints);
 
 [[nodiscard]] view::ShopTier tier_of(std::string_view tier) noexcept {
     if (tier == "common") {
@@ -39,14 +44,53 @@ constexpr assets::Priority kLookedPriority = 200;
     return model == view::kPlaneModel || library.state(model) == assets::LoadState::Ready;
 }
 
+// Asks for a craft's model and its spinning parts'.
+void request(assets::Library& library, const view::CraftLook& look, assets::Priority priority) {
+    if (look.model != view::kPlaneModel) {
+        static_cast<void>(library.request(look.model, priority));
+    }
+    for (const view::CraftPart& part : look.spinning()) {
+        static_cast<void>(library.request(part.model, priority));
+    }
+}
+
 } // namespace
+
+view::CraftLook look_of(const progress::Craft& craft, const progress::Livery& livery) noexcept {
+    view::CraftLook look{
+        .model     = livery.model_id,
+        .centre    = craft.centre,
+        .explosion = craft.explosion,
+    };
+    for (usize i = 0; i < std::min(craft.trails.size(), look.trails.size()); ++i) {
+        look.trails.at(i) = craft.trails[i];
+        ++look.trail_count;
+    }
+    for (usize i = 0; i < std::min(craft.nozzles.size(), look.nozzles.size()); ++i) {
+        look.nozzles.at(i) = craft.nozzles[i];
+        ++look.nozzle_count;
+    }
+    const usize parts = std::min({craft.parts.size(), livery.parts.size(), look.parts.size()});
+    for (usize i = 0; i < parts; ++i) {
+        const progress::CraftPart& part = craft.parts[i];
+        look.parts.at(i)                = {
+            .model = livery.parts[i],
+            .at    = part.at,
+            .pivot = part.pivot,
+            .axis  = part.axis,
+            .speed = part.speed,
+        };
+        ++look.part_count;
+    }
+    return look;
+}
 
 void GameShop::load(platform::FileLoader& files) {
     if (done_) {
         return;
     }
     if (!request_) {
-        request_ = files.request(kLiveriesPath);
+        request_ = files.request(kCraftsPath);
         if (!request_) {
             return; // the loader is full: next frame
         }
@@ -57,76 +101,143 @@ void GameShop::load(platform::FileLoader& files) {
     done_     = true;
     auto data = files.take(*request_);
     if (!data) {
-        log::warning("shop: no liveries: {}", data.error().message());
+        log::warning("shop: no crafts: {}", data.error().message());
         return;
     }
     std::string json(data->size(), '\0');
     std::memcpy(json.data(), data->data(), data->size());
-    auto catalog = progress::LiveryCatalog::parse(json, kLiveriesPath);
+    auto catalog = progress::CraftCatalog::parse(json, kCraftsPath);
     if (!catalog) {
-        log::warning("shop: no liveries: {}", catalog.error());
+        log::warning("shop: no crafts: {}", catalog.error());
         return;
     }
-    const progress::LiveryCatalog& liveries = catalog_.emplace(std::move(*catalog));
-    cards_.reserve(liveries.size());
+    const progress::CraftCatalog& crafts = catalog_.emplace(std::move(*catalog));
+    crafts_.reserve(crafts.size());
+    usize most = 0;
+    for (const progress::Craft& craft : crafts.crafts()) {
+        most = std::max(most, craft.liveries.size());
+    }
+    cards_.reserve(most);
+    if (trial_craft_) {
+        const progress::Craft* craft =
+            trial_craft_->empty() ? crafts.craft_of(trial_livery_) : crafts.find(*trial_craft_);
+        if (craft == nullptr) {
+            log::warning("shop: no craft \"{}{}\" to try", *trial_craft_, trial_livery_);
+        } else if (!trial_livery_.empty() && craft->find(trial_livery_) == nullptr) {
+            log::warning("shop: {} has no livery \"{}\" to try", craft->id, trial_livery_);
+        } else {
+            trial_ = {crafts.index_of(craft->id).value_or(0),
+                      trial_livery_.empty() ? 0 : craft->index_of(trial_livery_).value_or(0)};
+            log::info("shop: trying {} in {} (not bought, not saved)", craft->id,
+                      craft->liveries[trial_->second].id);
+        }
+    }
     refresh();
-    log::info("shop: {} liveries, wearing {}", liveries.size(), liveries.liveries()[worn_].id);
+    shown_craft_ = flown_;
+    refresh();
+    log::info("shop: {} crafts, flying {} in {}", crafts.size(), flown_craft(crafts).id,
+              flown_livery(crafts).id);
+}
+
+void GameShop::try_on(std::string craft, std::string livery) {
+    if (craft.empty() && livery.empty()) {
+        return; // the player's own
+    }
+    if (craft.empty()) {
+        // A livery alone: its own craft (livery ids are unique).
+        trial_livery_ = std::move(livery);
+        trial_craft_  = std::string{};
+        return;
+    }
+    trial_craft_  = std::move(craft);
+    trial_livery_ = std::move(livery);
+}
+
+const progress::Craft& GameShop::flown_craft(const progress::CraftCatalog& catalog) const noexcept {
+    return catalog.crafts()[trial_ ? trial_->first : flown_];
+}
+
+const progress::Livery&
+GameShop::flown_livery(const progress::CraftCatalog& catalog) const noexcept {
+    return flown_craft(catalog).liveries[trial_ ? trial_->second : livery_];
 }
 
 void GameShop::refresh() {
     if (!catalog_) {
         return;
     }
-    const save::Profile& profile = saves_->profile();
+    const save::Profile&          profile = saves_->profile();
+    const progress::CraftCatalog& catalog = *catalog_;
+    const progress::Craft&        flown   = progress::flown(profile, catalog);
+    flown_                                = catalog.index_of(flown.id).value_or(0);
+    livery_ = flown.index_of(progress::worn(profile, flown).id).value_or(0);
+    crafts_.clear();
+    for (const progress::Craft& craft : catalog.crafts()) {
+        crafts_.push_back({
+            .name  = craft.name,
+            .price = craft.price,
+            .owned = progress::owns(profile, craft),
+        });
+    }
+    shown_craft_                 = std::min(shown_craft_, catalog.size() - 1);
+    const progress::Craft& shown = catalog.crafts()[shown_craft_];
+    const bool             owned = progress::owns(profile, shown);
     cards_.clear();
-    for (const progress::Livery& livery : catalog_->liveries()) {
+    for (const progress::Livery& livery : shown.liveries) {
         cards_.push_back({
             .name      = livery.name,
             .tier_name = livery.tier_name,
             .tier      = tier_of(livery.tier),
             .price     = livery.price,
             .colors    = livery.colors,
-            .owned     = progress::owns(profile, livery),
+            .owned     = owned && progress::owns(profile, livery),
         });
     }
-    worn_ = catalog_->index_of(progress::worn(profile, *catalog_).id).value_or(0);
+    // The card worn: the craft's own choice, if it is the one flown.
+    worn_ = shown_craft_ == flown_ ? livery_ : cards_.size();
 }
 
-PlaneModels GameShop::update(view::GameScreen screen, std::optional<usize> looked,
-                             assets::Library& library) {
+PlaneLooks GameShop::update(view::GameScreen screen, std::optional<usize> looked,
+                            assets::Library& library) {
     loading_     = false;
     unavailable_ = false;
     // The hangar the shop glides to, before the background's models: its
     // variant alone (on demand, C15 T6).
     const world::HangarSettings hangar{};
     static_cast<void>(library.request(hangar.model, kWornPriority, hangar.variant));
+    const view::GameScreen before = std::exchange(screen_, screen);
     if (!catalog_) {
         return shown_;
     }
-    const std::span<const progress::Livery> liveries = catalog_->liveries();
-    const AssetId                           worn     = liveries[worn_].model_id;
-    if (worn != view::kPlaneModel) {
-        static_cast<void>(library.request(worn, kWornPriority));
+    const progress::CraftCatalog& catalog = *catalog_;
+    if (screen == view::GameScreen::Shop && before != view::GameScreen::Shop) {
+        // Each visit starts on the craft flown.
+        shown_craft_ = flown_;
+        stale_look_  = true;
+        refresh();
     }
-    if (arrived(library, worn)) {
-        shown_.plane = worn;
+    const view::CraftLook flown = look_of(flown_craft(catalog), flown_livery(catalog));
+    request(library, flown, kWornPriority);
+    if (arrived(library, flown.model)) {
+        shown_.plane = flown;
     }
-    // The plane parked in the hangar: the card looked at, in the shop only;
+    // The craft parked in the hangar: the card looked at, in the shop only;
     // out of it, the last one, still in sight as the camera glides back.
     if (screen != view::GameScreen::Shop) {
         return shown_;
     }
-    AssetId wanted = worn;
-    if (looked && *looked < liveries.size()) {
-        wanted = liveries[*looked].model_id;
-        if (wanted != view::kPlaneModel) {
-            static_cast<void>(library.request(wanted, kLookedPriority));
-        }
+    const progress::Craft& craft = catalog.crafts()[shown_craft_];
+    usize                  card  = worn_ < craft.liveries.size() ? worn_ : 0;
+    if (looked && !stale_look_) {
+        card = std::min(*looked, craft.liveries.size() - 1);
     }
-    if (arrived(library, wanted)) {
+    stale_look_                  = false;
+    const view::CraftLook wanted = look_of(craft, craft.liveries[card]);
+    request(library, wanted, kLookedPriority);
+    if (arrived(library, wanted.model)) {
         shown_.parked = wanted;
-    } else if (library.state(wanted) == assets::LoadState::Failed) {
-        // Logged by the library, never retried: the plane keeps the livery
+    } else if (library.state(wanted.model) == assets::LoadState::Failed) {
+        // Logged by the library, never retried: the craft keeps the livery
         // it has; it can still be bought.
         unavailable_ = true;
     } else {
@@ -140,43 +251,75 @@ view::ShopFrame GameShop::frame() const noexcept {
         .balance     = progress::standing(saves_->profile()).coins,
         .cards       = cards_,
         .worn        = worn_,
+        .crafts      = crafts_,
+        .craft       = shown_craft_,
         .loading     = loading_,
         .unavailable = unavailable_,
     };
 }
 
-void GameShop::wear(usize card) {
-    if (!catalog_ || card >= catalog_->size()) {
+void GameShop::choose(usize craft) {
+    if (!catalog_ || craft >= catalog_->size() || craft == shown_craft_) {
         return;
     }
-    const progress::Livery& livery = catalog_->liveries()[card];
-    if (card == worn_) {
+    shown_craft_                   = craft;
+    stale_look_                    = true;
+    const progress::Craft& chosen  = catalog_->crafts()[craft];
+    const save::Profile&   profile = saves_->profile();
+    if (progress::owns(profile, chosen) && craft != flown_) {
+        // Flown at once, in the livery it wears (decision 9).
+        const progress::Livery& livery = progress::worn(profile, chosen);
+        if (progress::fly(saves_->change_profile(), saves_->device(), chosen, livery,
+                          saves_->wall_time())) {
+            log::info("shop: flying {} in {}", chosen.id, livery.id);
+        }
+    }
+    refresh();
+}
+
+void GameShop::wear(usize card) {
+    if (!catalog_) {
+        return;
+    }
+    const progress::Craft& craft = catalog_->crafts()[shown_craft_];
+    if (card >= craft.liveries.size() || (shown_craft_ == flown_ && card == livery_)) {
         return; // nothing to write
     }
-    if (progress::wear(saves_->change_profile(), saves_->device(), livery, saves_->wall_time())) {
-        log::info("shop: wearing {}", livery.id);
+    const progress::Livery& livery = craft.liveries[card];
+    if (progress::fly(saves_->change_profile(), saves_->device(), craft, livery,
+                      saves_->wall_time())) {
+        log::info("shop: flying {} in {}", craft.id, livery.id);
     }
     refresh();
 }
 
 void GameShop::buy(usize card) {
-    if (!catalog_ || card >= catalog_->size()) {
+    if (!catalog_) {
         return;
     }
-    const progress::Livery&  livery = catalog_->liveries()[card];
+    const progress::Craft& craft = catalog_->crafts()[shown_craft_];
+    if (card >= craft.liveries.size()) {
+        return;
+    }
+    // A craft not owned yet first (C33 decision 7): with its first livery.
+    const bool               whole  = !progress::owns(saves_->profile(), craft);
+    const progress::Livery&  livery = whole ? craft.liveries.front() : craft.liveries[card];
+    const std::string_view   what   = whole ? craft.id : livery.id;
+    const u64                price  = whole ? craft.price : livery.price;
     const progress::Purchase bought =
-        progress::buy(saves_->change_profile(), saves_->device(), livery);
+        whole ? progress::buy(saves_->change_profile(), saves_->device(), craft)
+              : progress::buy(saves_->change_profile(), saves_->device(), livery);
     if (bought == progress::Purchase::TooPoor) {
-        log::warning("shop: {} not bought: {} coins short", livery.id,
-                     livery.price - progress::standing(saves_->profile()).coins);
+        log::warning("shop: {} not bought: {} coins short", what,
+                     price - progress::standing(saves_->profile()).coins);
         return;
     }
     if (bought == progress::Purchase::Bought) {
-        log::info("shop: bought {} for {} coins (balance {})", livery.id, livery.price,
+        log::info("shop: bought {} for {} coins (balance {})", what, price,
                   progress::standing(saves_->profile()).coins);
     }
-    static_cast<void>(
-        progress::wear(saves_->change_profile(), saves_->device(), livery, saves_->wall_time()));
+    static_cast<void>(progress::fly(saves_->change_profile(), saves_->device(), craft, livery,
+                                    saves_->wall_time()));
     refresh();
 }
 

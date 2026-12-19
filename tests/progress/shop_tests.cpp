@@ -4,6 +4,7 @@
 
 #include <doctest/doctest.h>
 #include <support/allocations.hpp>
+#include <support/save_data.hpp>
 #include <support/shop_data.hpp>
 
 #include <string>
@@ -149,6 +150,158 @@ TEST_CASE("shop: what is worn is read without allocating") {
     const usize before  = g2t::testing::allocation_count();
     const bool  ok      = progress::worn(profile, catalog).id == "altivo" &&
                           progress::owns(profile, livery("altivo"));
+    CHECK(g2t::testing::allocation_count() == before);
+    CHECK(ok);
+}
+
+// The hangar's crafts (C33 T4): bought once with their first livery, each
+// keeping the livery it wears; a save from before them flies the airliner
+// as it was.
+
+namespace {
+
+[[nodiscard]] const progress::Craft& craft(std::string_view id) {
+    const progress::Craft* found = g2t::testing::game_crafts().find(id);
+    REQUIRE(found != nullptr);
+    return found != nullptr ? *found : g2t::testing::game_crafts().standard();
+}
+
+[[nodiscard]] const progress::Livery& livery_of(std::string_view craft_id, std::string_view id) {
+    const progress::Livery* found = craft(craft_id).find(id);
+    REQUIRE(found != nullptr);
+    return found != nullptr ? *found : craft(craft_id).liveries.front();
+}
+
+} // namespace
+
+TEST_CASE("shop: the airliner is owned and flown from the start, the others to buy") {
+    const save::Profile profile;
+    const auto&         crafts = g2t::testing::game_crafts();
+    CHECK(progress::flown(profile, crafts).id == "airliner");
+    CHECK(progress::worn(profile, crafts.standard()).id == "aerolis");
+    CHECK(progress::owns(profile, crafts.standard()));
+    CHECK_FALSE(progress::owns(profile, craft("biplane")));
+    // Its first livery is free, but flown only with the craft.
+    CHECK(progress::owns(profile, livery_of("biplane", "coquelicot")));
+    CHECK_FALSE(progress::owns(profile, craft("biplane"), livery_of("biplane", "coquelicot")));
+    CHECK(progress::worn(profile, craft("biplane")).id == "coquelicot");
+}
+
+TEST_CASE("shop: a craft is bought once, with its first livery, then flown") {
+    save::Profile profile = with_coins(2500);
+    CHECK(progress::buy(profile, kDevice, craft("helicopter")) == Purchase::TooPoor); // 3000
+    CHECK_FALSE(progress::fly(profile, kDevice, craft("biplane"),
+                              livery_of("biplane", "coquelicot"), kNow)); // not owned
+    CHECK(profile.latest_of(keys::kCraft).empty());
+
+    CHECK(progress::buy(profile, kDevice, craft("biplane")) == Purchase::Bought); // 2000
+    CHECK(progress::buy(profile, kDevice, craft("biplane")) == Purchase::AlreadyOwned);
+    CHECK(profile.total(keys::kCoinsSpent) == 2000);
+    CHECK(profile.has(keys::kCrafts, "biplane"));
+    CHECK(progress::flown(profile, g2t::testing::game_crafts()).id == "airliner"); // not yet
+    REQUIRE(progress::fly(profile, kDevice, craft("biplane"), livery_of("biplane", "coquelicot"),
+                          kNow));
+    CHECK(progress::flown(profile, g2t::testing::game_crafts()).id == "biplane");
+    CHECK(progress::worn(profile, craft("biplane")).id == "coquelicot");
+    // Its other liveries are bought as the airliner's.
+    CHECK_FALSE(progress::fly(profile, kDevice, craft("biplane"), livery_of("biplane", "mimosa"),
+                              kNow + 1));
+    REQUIRE(progress::buy(profile, kDevice, livery_of("biplane", "mimosa")) == Purchase::Bought);
+    CHECK(progress::standing(profile).coins == 100);
+    REQUIRE(progress::fly(profile, kDevice, craft("biplane"), livery_of("biplane", "mimosa"),
+                          kNow + 1));
+    // Another craft's livery is never flown on it.
+    CHECK_FALSE(progress::fly(profile, kDevice, craft("biplane"), livery("aerolis"), kNow + 2));
+}
+
+TEST_CASE("shop: each craft keeps the livery it wears") {
+    save::Profile profile = with_coins(10'000);
+    REQUIRE(progress::buy(profile, kDevice, livery("pivoine")) == Purchase::Bought);
+    REQUIRE(progress::fly(profile, kDevice, g2t::testing::game_crafts().standard(),
+                          livery("pivoine"), kNow));
+    REQUIRE(progress::buy(profile, kDevice, craft("helicopter")) == Purchase::Bought);
+    REQUIRE(progress::buy(profile, kDevice, livery_of("helicopter", "menthe")) == Purchase::Bought);
+    REQUIRE(progress::fly(profile, kDevice, craft("helicopter"), livery_of("helicopter", "menthe"),
+                          kNow + 1));
+    CHECK(progress::flown(profile, g2t::testing::game_crafts()).id == "helicopter");
+    CHECK(progress::worn(profile, craft("helicopter")).id == "menthe");
+    // The airliner still wears pivoine, under C15's own key.
+    CHECK(progress::worn(profile, g2t::testing::game_crafts().standard()).id == "pivoine");
+    CHECK(profile.latest_of(keys::kLivery) == "pivoine");
+    CHECK(profile.latest_of("livery.helicopter") == "menthe");
+    // Back to the airliner: in pivoine.
+    REQUIRE(progress::fly(profile, kDevice, g2t::testing::game_crafts().standard(),
+                          progress::worn(profile, g2t::testing::game_crafts().standard()),
+                          kNow + 2));
+    CHECK(progress::flown(profile, g2t::testing::game_crafts()).id == "airliner");
+    CHECK(progress::worn(profile, craft("helicopter")).id == "menthe");
+}
+
+TEST_CASE("shop: a save from before the crafts flies the airliner as it was (C33 decision 8)") {
+    // The sample of format 1 (C30): no crafts, no livery.
+    const auto sample = save::read_profile(g2t::testing::test_data("save/profile.v1.json"));
+    REQUIRE(sample.has_value());
+    CHECK(progress::flown(sample->content, g2t::testing::game_crafts()).id == "airliner");
+    CHECK(progress::worn(sample->content, g2t::testing::game_crafts().standard()).id == "aerolis");
+
+    // A C15 save: liveries bought, pivoine worn; written and read back, as
+    // a player's device has it.
+    save::Profile c15 = with_coins(1300);
+    REQUIRE(progress::buy(c15, kDevice, livery("pivoine")) == Purchase::Bought);
+    REQUIRE(progress::wear(c15, kDevice, livery("pivoine"), kNow));
+    const save::DocumentInfo info{.version = 1, .device = std::string(kDevice)};
+    const auto               read = save::read_profile(save::write_profile(c15, info));
+    REQUIRE(read.has_value());
+    const save::Profile& kept = read->content;
+    CHECK(progress::flown(kept, g2t::testing::game_crafts()).id == "airliner");
+    CHECK(progress::worn(kept, g2t::testing::game_crafts().standard()).id == "pivoine");
+    CHECK(progress::owns(kept, livery("pivoine")));
+    CHECK(progress::standing(kept).coins == 900);
+    // Nothing to migrate: the crafts' keys come with the first choice.
+    CHECK(kept == c15);
+}
+
+TEST_CASE("shop: an unknown or unowned craft in the save falls back on the airliner, kept") {
+    save::Profile profile = with_coins(0);
+    profile.latest[std::string(keys::kCraft)].set("zeppelin", kNow, kOther);
+    CHECK(progress::flown(profile, g2t::testing::game_crafts()).id == "airliner");
+    CHECK(profile.latest_of(keys::kCraft) == "zeppelin");
+    profile.latest[std::string(keys::kCraft)].set("biplane", kNow + 1, kOther); // never bought
+    CHECK(progress::flown(profile, g2t::testing::game_crafts()).id == "airliner");
+    // Its livery worn but never bought: its first.
+    profile.sets[std::string(keys::kCrafts)].add("biplane");
+    profile.latest["livery.biplane"].set("vermeil", kNow, kOther);
+    CHECK(progress::flown(profile, g2t::testing::game_crafts()).id == "biplane");
+    CHECK(progress::worn(profile, craft("biplane")).id == "coquelicot");
+}
+
+TEST_CASE("shop: crafts bought on two devices merge, the latest choice wins") {
+    save::Profile one = with_coins(3000);
+    REQUIRE(progress::buy(one, kDevice, craft("biplane")) == Purchase::Bought);
+    REQUIRE(
+        progress::fly(one, kDevice, craft("biplane"), livery_of("biplane", "coquelicot"), kNow));
+    save::Profile two;
+    two.counters[std::string(keys::kCoinsEarned)].add(kOther, 3000);
+    REQUIRE(progress::buy(two, kOther, craft("helicopter")) == Purchase::Bought);
+    REQUIRE(
+        progress::fly(two, kOther, craft("helicopter"), livery_of("helicopter", "azur"), kNow + 5));
+    const save::Profile merged = save::merge(one, two);
+    CHECK(progress::owns(merged, craft("biplane")));
+    CHECK(progress::owns(merged, craft("helicopter")));
+    CHECK(progress::flown(merged, g2t::testing::game_crafts()).id == "helicopter");
+    CHECK(progress::standing(merged).coins == 1000);
+}
+
+TEST_CASE("shop: the craft flown and its livery are read without allocating") {
+    save::Profile profile = with_coins(2000);
+    REQUIRE(progress::buy(profile, kDevice, craft("biplane")) == Purchase::Bought);
+    REQUIRE(progress::fly(profile, kDevice, craft("biplane"), livery_of("biplane", "coquelicot"),
+                          kNow));
+    const auto&            crafts = g2t::testing::game_crafts();
+    const usize            before = g2t::testing::allocation_count();
+    const progress::Craft& flown  = progress::flown(profile, crafts);
+    const bool ok = flown.id == "biplane" && progress::worn(profile, flown).id == "coquelicot" &&
+                    progress::owns(profile, flown, progress::worn(profile, flown));
     CHECK(g2t::testing::allocation_count() == before);
     CHECK(ok);
 }

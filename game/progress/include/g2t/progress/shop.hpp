@@ -1,6 +1,7 @@
 #pragma once
 
 #include <g2t/core/types.hpp>
+#include <g2t/progress/crafts.hpp>
 #include <g2t/progress/liveries.hpp>
 #include <g2t/save/documents.hpp>
 
@@ -17,7 +18,14 @@ namespace keys {
 // being listed; ids this game does not know (a newer one's) are kept.
 inline constexpr std::string_view kLiveries = "liveries";
 // Latest: the livery worn (decision 10), the last choice on any device.
+// The airliner's since C33; another craft's under Craft::livery_key
+// ("livery.<craft>").
 inline constexpr std::string_view kLivery = "livery";
+// IdSet: the crafts bought (C33 decision 8). The free one (the airliner)
+// is owned without being listed.
+inline constexpr std::string_view kCrafts = "crafts";
+// Latest: the craft flown (C33 decision 8); none: the airliner.
+inline constexpr std::string_view kCraft = "craft";
 } // namespace keys
 
 // Whether the player owns `livery`: it is free, or was bought.
@@ -46,5 +54,37 @@ enum class Purchase : u8 {
 // device and the livery to the owned set. Never sold back (decision 5).
 // It is not worn: wear() it (the shop does at once).
 Purchase buy(save::Profile& profile, std::string_view device, const Livery& livery);
+
+// The hangar's crafts (C33): a craft is bought once, with its first livery
+// (decision 7), then its liveries as above; each craft keeps the livery it
+// wears (decision 8). A save from before C33 has none of these keys: the
+// airliner flies, wearing its `livery` (kept as it was).
+
+// Whether the player owns `craft`: it is free, or was bought.
+[[nodiscard]] bool owns(const save::Profile& profile, const Craft& craft) noexcept;
+
+// Whether the player can fly `livery` of `craft`: both owned.
+[[nodiscard]] bool owns(const save::Profile& profile, const Craft& craft,
+                        const Livery& livery) noexcept;
+
+// The craft flown: the profile's choice, if the catalog knows it and the
+// player owns it; else the standard one (the choice stays in the profile,
+// untouched, as for a livery). Never allocates.
+[[nodiscard]] const Craft& flown(const save::Profile& profile,
+                                 const CraftCatalog&  catalog) noexcept;
+
+// The livery `craft` wears: its choice (Craft::livery_key), if the craft
+// lists it and the player owns it; else its first. Never allocates.
+[[nodiscard]] const Livery& worn(const save::Profile& profile, const Craft& craft) noexcept;
+
+// Flies `craft` in `livery` (one of its own): only when the player owns
+// both. True when it is flown; false, nothing changed, otherwise. As
+// wear(): the player's latest touch wins.
+bool fly(save::Profile& profile, std::string_view device, const Craft& craft, const Livery& livery,
+         i64 now);
+
+// Buys `craft` (decision 7), as a livery: its price to coins_spent on this
+// device, the craft to the owned set. It is not flown: fly() it.
+Purchase buy(save::Profile& profile, std::string_view device, const Craft& craft);
 
 } // namespace g2t::progress

@@ -43,6 +43,7 @@ import { FONTS } from "../ui/fonts.mjs";
 import { UI_STYLE } from "../ui/style.mjs";
 import { liveryPlane, loadCatalog, loadModel, makeScene } from "./render.js";
 import { LIVERIES, TIERS } from "../assets/liveries.mjs";
+import { CRAFTS } from "../assets/crafts.mjs";
 import { resolveLivery } from "../assets/plane-model.mjs";
 import { addHeightFog, decor, hash, heightFog } from "./peaks.js";
 import { doorway } from "../assets/families/cimes-hangar.mjs";
@@ -121,8 +122,8 @@ const SHOP_ENTRIES = LIVERIES.map(({ id, tier, livery }) => {
   const { colors } = resolveLivery(livery);
   return { id, name: livery.text, tier, tierName: TIERS[tier].name, price: TIERS[tier].price, colors: { stripe: colors.stripe, accent: colors.accent, body: colors.body } };
 });
-/** C33's craft, invented for the mock-up: the row only shows where they will go. */
-const CRAFT = ["Avion de ligne", "Hydravion", "Dirigeable"];
+/** C33's craft, the game's (tools/assets/crafts.mjs): the row shows them; their liveries stay the airliner's here. */
+const CRAFT = CRAFTS.map((craft) => craft.name);
 const shop = {
   case: "some", owned: new Set(), equipped: "aerolis", selected: 0, scroll: 0, target: 0,
   confirm: null, devices: false, device: 0,
@@ -821,7 +822,7 @@ const NOTES = {
     "le surmonte. Toucher le prix : « Acheter ? » sous un voile, « Annuler » ou le prix pour confirmer (décision 8) ; " +
     "achetée, la livrée est portée. « Chargement simulé » : une livrée pas encore chargée montre « Chargement… » et " +
     "l'avion garde la précédente ; une livrée qui n'a pas pu être lue montre « Indisponible » (&unavailable), " +
-    "l'avion garde la précédente et elle reste en vente. « Appareils (C33) » : la rangée des appareils (fictifs) au-dessus des cartes. " +
+    "l'avion garde la précédente et elle reste en vente. « Appareils (C33) » : la rangée des appareils du jeu sous le titre (dans le jeu, chacun montre ses propres livrées ; ici celles de l'avion de ligne). " +
     "Flèches = cartes, Entrée = acheter ou confirmer, Échap = annuler ou « Retour ». " +
     "Adresse : ?screen=shop&shop=start|some|rich&livery=obsidia&confirm&loading&unavailable&devices&hangar=a|b" +
     "&shot=right|left|high|orbit&sway=fixed|sway|turn&view=top.",

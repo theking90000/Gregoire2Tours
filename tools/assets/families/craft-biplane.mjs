@@ -168,7 +168,8 @@ export function build(params) {
 
 /**
  * The points the game needs, in the body's built coordinates: the upper
- * wing's tips (trails: left +x, then right), the explosion's centre, and
+ * wing's tips (trails: left +x, then right), the explosion's centre, the
+ * afterburner's nozzles (left, then right), and
  * per spinning part where its axis goes through the body, the axis
  * (unit), and how fast it turns (radians a second, right-hand rule about
  * the axis: + is clockwise seen from behind for an axis towards +z).
@@ -178,6 +179,8 @@ export function rig() {
   return {
     trails: [tipAt(1), tipAt(-1)],
     explosion: [0, AXIS_Y, 4],
+    // The afterburner's flames: out of the cowling's back, low on its sides.
+    nozzles: [[3.3, AXIS_Y - 1.5, 16.5], [-3.3, AXIS_Y - 1.5, 16.5]],
     parts: { propeller: { at: [0, AXIS_Y, PROP.hubZ], axis: [0, 0, 1], speed: 16 } },
   };
 }

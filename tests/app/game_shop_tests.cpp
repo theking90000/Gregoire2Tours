@@ -21,7 +21,7 @@
 
 using namespace g2t;
 using app::GameShop;
-using app::PlaneModels;
+using app::PlaneLooks;
 using view::GameScreen;
 namespace keys = progress::keys;
 
@@ -72,8 +72,8 @@ struct Shop {
 
     // Frames on `screen`, the shop on `looked`, until `done` (or a second).
     template <typename Done>
-    PlaneModels until(GameScreen screen, usize looked, Done done) {
-        PlaneModels models = shop.update(screen, looked, library);
+    PlaneLooks until(GameScreen screen, usize looked, Done done) {
+        PlaneLooks models = shop.update(screen, looked, library);
         for (int frame = 0; frame < 60 && !done(models); ++frame) {
             step();
             models = shop.update(screen, looked, library);
@@ -112,9 +112,9 @@ TEST_CASE("game shop: the cards from the profile, Aerolis worn from the start") 
     CHECK(frame.cards[0].owned);
     CHECK_FALSE(frame.cards[1].owned);
     CHECK(frame.worn == 0);
-    const PlaneModels models = shop.shop.update(GameScreen::Title, 0, shop.library);
-    CHECK(models.plane == view::kPlaneModel);
-    CHECK(models.parked == view::kPlaneModel);
+    const PlaneLooks models = shop.shop.update(GameScreen::Title, 0, shop.library);
+    CHECK(models.plane.model == view::kPlaneModel);
+    CHECK(models.parked.model == view::kPlaneModel);
 }
 
 TEST_CASE("game shop: buying spends the coins and wears the livery; too poor, nothing") {
@@ -132,10 +132,10 @@ TEST_CASE("game shop: buying spends the coins and wears the livery; too poor, no
     CHECK(frame.worn == pivoine);
     CHECK(shop.saves.profile().latest_of(keys::kLivery) == "pivoine");
     // Its model arrives (on demand), then the plane wears it.
-    const PlaneModels models = shop.until(GameScreen::Title, 0, [&](const PlaneModels& drawn) {
-        return drawn.plane == model_of("pivoine");
+    const PlaneLooks models = shop.until(GameScreen::Title, 0, [&](const PlaneLooks& drawn) {
+        return drawn.plane.model == model_of("pivoine");
     });
-    CHECK(models.plane == model_of("pivoine"));
+    CHECK(models.plane.model == model_of("pivoine"));
     // Wearing Aerolis again: written; the coins are not given back.
     shop.shop.wear(0);
     CHECK(shop.shop.frame().worn == 0);
@@ -145,15 +145,21 @@ TEST_CASE("game shop: buying spends the coins and wears the livery; too poor, no
 TEST_CASE("game shop: back from the shop, the parked plane keeps the livery looked at (C15 T6)") {
     Shop        shop(0);
     const usize altivo = card_of("altivo"); // not owned: looked at only
+    // The visit's first frame: the screen's card is still the last visit's,
+    // the craft flown is parked (C33).
+    CHECK(shop.shop.update(GameScreen::Shop, altivo, shop.library).parked.model ==
+          view::kPlaneModel);
+    CHECK_FALSE(shop.shop.frame().loading);
     // In the shop, « Chargement… » until it is there; the runway's plane
     // keeps the livery worn.
-    CHECK(shop.shop.update(GameScreen::Shop, altivo, shop.library).parked == view::kPlaneModel);
+    CHECK(shop.shop.update(GameScreen::Shop, altivo, shop.library).parked.model ==
+          view::kPlaneModel);
     CHECK(shop.shop.frame().loading);
-    PlaneModels models = shop.until(GameScreen::Shop, altivo, [&](const PlaneModels& drawn) {
-        return drawn.parked == model_of("altivo");
+    PlaneLooks models = shop.until(GameScreen::Shop, altivo, [&](const PlaneLooks& drawn) {
+        return drawn.parked.model == model_of("altivo");
     });
-    CHECK(models.parked == model_of("altivo"));
-    CHECK(models.plane == view::kPlaneModel);
+    CHECK(models.parked.model == model_of("altivo"));
+    CHECK(models.plane.model == view::kPlaneModel);
     CHECK_FALSE(shop.shop.frame().loading);
     // « Retour »: the camera glides back from the hangar, the parked plane
     // in sight. It keeps the livery looked at (the user's report: it
@@ -162,15 +168,15 @@ TEST_CASE("game shop: back from the shop, the parked plane keeps the livery look
     for (int frame = 0; frame < 90; ++frame) {
         shop.step();
         models = shop.shop.update(GameScreen::Title, altivo, shop.library);
-        kept += models.parked == model_of("altivo") && models.plane == view::kPlaneModel &&
-                        !shop.shop.frame().loading
+        kept += models.parked.model == model_of("altivo") &&
+                        models.plane.model == view::kPlaneModel && !shop.shop.frame().loading
                     ? 1
                     : 0;
     }
     CHECK(kept == 90);
     // The next visit starts on the livery worn.
     models = shop.shop.update(GameScreen::Shop, 0, shop.library);
-    CHECK(models.parked == view::kPlaneModel);
+    CHECK(models.parked.model == view::kPlaneModel);
 }
 
 TEST_CASE("game shop: a livery whose model cannot be read is « Indisponible », still for sale") {
@@ -180,18 +186,19 @@ TEST_CASE("game shop: a livery whose model cannot be read is « Indisponible »,
         Shop        shop(1000, root.string() + "/");
         const usize altivo = card_of("altivo");
         // Asked for, missing: the plane keeps Aerolis, and no endless wait.
-        const PlaneModels models = shop.until(GameScreen::Shop, altivo, [&](const PlaneModels&) {
+        const PlaneLooks models = shop.until(GameScreen::Shop, altivo, [&](const PlaneLooks&) {
             return shop.shop.frame().unavailable;
         });
         CHECK(shop.shop.frame().unavailable);
         CHECK_FALSE(shop.shop.frame().loading);
-        CHECK(models.parked == view::kPlaneModel);
+        CHECK(models.parked.model == view::kPlaneModel);
         CHECK(shop.library.state(model_of("altivo")) == assets::LoadState::Failed);
         // The livery exists: it is bought and worn, the plane still in Aerolis.
         shop.shop.buy(altivo);
         CHECK(shop.shop.frame().worn == altivo);
         CHECK(shop.shop.frame().balance == 600);
-        CHECK(shop.shop.update(GameScreen::Title, altivo, shop.library).plane == view::kPlaneModel);
+        CHECK(shop.shop.update(GameScreen::Title, altivo, shop.library).plane.model ==
+              view::kPlaneModel);
         // Elsewhere than in the shop, nothing to say.
         CHECK_FALSE(shop.shop.frame().unavailable);
     }
@@ -201,9 +208,157 @@ TEST_CASE("game shop: a livery whose model cannot be read is « Indisponible »,
 TEST_CASE("game shop: the hangar's variant a alone is asked for (C15 T6)") {
     Shop              shop(0);
     constexpr AssetId kHangar = world::kCimesHangar;
-    static_cast<void>(shop.until(GameScreen::Title, 0, [&](const PlaneModels&) {
+    static_cast<void>(shop.until(GameScreen::Title, 0, [&](const PlaneLooks&) {
         return shop.library.state(kHangar, 0) == assets::LoadState::Ready;
     }));
     CHECK(shop.library.state(kHangar, 0) == assets::LoadState::Ready);
     CHECK(shop.library.state(kHangar, 1) == assets::LoadState::Absent);
+}
+
+// The hangar's crafts (C33 T3, T4): the row, buying a craft, its liveries,
+// the craft drawn with its own points and parts.
+
+namespace {
+
+[[nodiscard]] const progress::Craft& craft_named(std::string_view id) {
+    const progress::Craft* found = testing::game_crafts().find(id);
+    REQUIRE(found != nullptr);
+    return found != nullptr ? *found : testing::game_crafts().standard();
+}
+
+[[nodiscard]] usize craft_index(std::string_view id) {
+    return testing::game_crafts().index_of(id).value_or(0);
+}
+
+} // namespace
+
+TEST_CASE("game shop: the row of crafts, the airliner shown and flown from the start") {
+    Shop                  shop(0);
+    const view::ShopFrame frame = shop.shop.frame();
+    REQUIRE(frame.crafts.size() == 4);
+    CHECK(frame.crafts[0].name == "Avion de ligne");
+    CHECK(frame.crafts[0].owned);
+    CHECK(frame.crafts[1].name == "Biplan");
+    CHECK(frame.crafts[1].price == 2000);
+    CHECK_FALSE(frame.crafts[1].owned);
+    CHECK(frame.craft == 0);
+    // Drawn as the view had it before crafts.json: no jump.
+    const PlaneLooks looks = shop.shop.update(GameScreen::Title, 0, shop.library);
+    CHECK(looks.plane.model == view::kAirlinerLook.model);
+    CHECK(looks.plane.trail_count == 2);
+    CHECK(looks.plane.part_count == 0);
+}
+
+TEST_CASE("game shop: a craft not owned is shown, its cards locked, then bought and flown") {
+    Shop shop(2100);
+    static_cast<void>(shop.shop.update(GameScreen::Shop, 0, shop.library)); // the visit begins
+    const usize biplane = craft_index("biplane");
+    shop.shop.choose(biplane);
+    view::ShopFrame frame = shop.shop.frame();
+    CHECK(frame.craft == biplane);
+    REQUIRE(frame.cards.size() == 3);
+    CHECK(frame.cards[0].name == "Coquelicot");
+    CHECK_FALSE(frame.cards[0].owned);       // the craft first
+    CHECK(frame.worn >= frame.cards.size()); // none worn: not flown
+    // Choosing it flies nothing: still the airliner.
+    CHECK(shop.saves.profile().latest_of(keys::kCraft).empty());
+    // On the deck, the biplane in the card looked at (the first, the
+    // screen's look still the last craft's for a frame), its propeller.
+    const PlaneLooks parked = shop.until(GameScreen::Shop, 1, [&](const PlaneLooks& drawn) {
+        return drawn.parked.model == craft_named("biplane").liveries[1].model_id;
+    });
+    CHECK(parked.parked.model == craft_named("biplane").liveries[1].model_id); // mimosa
+    CHECK(parked.parked.part_count == 1);
+    CHECK(parked.parked.parts[0].model == craft_named("biplane").liveries[1].parts[0]);
+    CHECK(parked.plane.model == view::kAirlinerLook.model);
+
+    // Buying (whatever the card): the craft, with its first livery, flown.
+    shop.shop.buy(1);
+    frame = shop.shop.frame();
+    CHECK(frame.balance == 100);
+    CHECK(frame.crafts[biplane].owned);
+    CHECK(frame.cards[0].owned);
+    CHECK_FALSE(frame.cards[1].owned); // mimosa: 400 more
+    CHECK(frame.worn == 0);
+    CHECK(shop.saves.profile().latest_of(keys::kCraft) == "biplane");
+    CHECK(shop.saves.profile().latest_of("livery.biplane") == "coquelicot");
+    // The runway's plane is the biplane once its model has arrived, with
+    // its points (decision 6).
+    const PlaneLooks flown = shop.until(GameScreen::Title, 0, [&](const PlaneLooks& drawn) {
+        return drawn.plane.model == craft_named("biplane").liveries[0].model_id;
+    });
+    CHECK(flown.plane.model == craft_named("biplane").liveries[0].model_id);
+    CHECK(flown.plane.trails[0].x == doctest::Approx(craft_named("biplane").trails[0].x));
+    CHECK(flown.plane.explosion.z == doctest::Approx(craft_named("biplane").explosion.z));
+    // Too poor for mimosa: nothing.
+    shop.shop.buy(1);
+    CHECK(shop.shop.frame().balance == 100);
+}
+
+TEST_CASE("game shop: choosing an owned craft flies it in its livery; each visit starts on it") {
+    Shop shop(10'000);
+    static_cast<void>(shop.shop.update(GameScreen::Shop, 0, shop.library));
+    shop.shop.choose(craft_index("helicopter"));
+    shop.shop.buy(0);
+    shop.shop.buy(2); // nocturne
+    CHECK(shop.saves.profile().latest_of("livery.helicopter") == "nocturne");
+    shop.shop.choose(0); // the airliner: flown again, in Aerolis
+    CHECK(shop.saves.profile().latest_of(keys::kCraft) == "airliner");
+    CHECK(shop.shop.frame().worn == 0);
+    shop.shop.choose(craft_index("helicopter")); // flown, in nocturne still
+    CHECK(shop.saves.profile().latest_of(keys::kCraft) == "helicopter");
+    CHECK(shop.shop.frame().worn == 2);
+    // Looking at a craft not owned, then out and back in: the row on the
+    // helicopter, the craft flown.
+    shop.shop.choose(craft_index("flying-wing"));
+    CHECK(shop.saves.profile().latest_of(keys::kCraft) == "helicopter");
+    static_cast<void>(shop.shop.update(GameScreen::Title, 0, shop.library));
+    static_cast<void>(shop.shop.update(GameScreen::Shop, 0, shop.library));
+    CHECK(shop.shop.frame().craft == craft_index("helicopter"));
+    CHECK(shop.shop.frame().worn == 2);
+}
+
+TEST_CASE("game shop: --craft= flies a craft without buying it, nothing written") {
+    std::unique_ptr<platform::Storage> storage = platform::make_memory_storage();
+    save::Saves                        saves{*storage, 42, fixed_clock};
+    saves.load();
+    platform::FileLoader files;
+    assets::Library      library{files};
+    GameShop             shop{saves};
+    shop.try_on("helicopter", "menthe");
+    for (int frame = 0; frame < 20 && !shop.ready(); ++frame) {
+        files.update();
+        shop.load(files);
+    }
+    REQUIRE(shop.ready());
+    const progress::Craft& helicopter = craft_named("helicopter");
+    PlaneLooks             looks;
+    for (int frame = 0; frame < 120 && looks.plane.model != helicopter.liveries[1].model_id;
+         ++frame) {
+        files.update();
+        library.update(static_cast<f64>(frame) / 60.0);
+        looks = shop.update(GameScreen::Title, 0, library);
+    }
+    CHECK(looks.plane.model == helicopter.liveries[1].model_id);
+    CHECK(looks.plane.part_count == 2);
+    CHECK(saves.profile().latest_of(keys::kCraft).empty());
+    CHECK_FALSE(shop.frame().crafts[craft_index("helicopter")].owned);
+}
+
+TEST_CASE("game shop: a craft's look, its parts in the livery's colours") {
+    const progress::Craft&  helicopter = craft_named("helicopter");
+    const progress::Livery& nocturne   = *helicopter.find("nocturne");
+    const view::CraftLook   look       = app::look_of(helicopter, nocturne);
+    CHECK(look.model == nocturne.model_id);
+    REQUIRE(look.part_count == 2);
+    CHECK(look.parts[0].model == asset_id("plane.helicopter.nocturne.rotor"));
+    CHECK(look.parts[1].model == asset_id("plane.helicopter.nocturne.fan"));
+    CHECK(look.parts[0].speed == doctest::Approx(helicopter.parts[0].speed));
+    CHECK(look.nozzle_count == 2);
+    // The airliner's: the view's own default.
+    const progress::Craft& airliner = testing::game_crafts().standard();
+    const view::CraftLook  standard = app::look_of(airliner, airliner.liveries.front());
+    CHECK(standard.model == view::kAirlinerLook.model);
+    CHECK(standard.trail_count == view::kAirlinerLook.trail_count);
+    CHECK(standard.centre.y == doctest::Approx(view::kAirlinerLook.centre.y));
 }

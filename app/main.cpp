@@ -191,6 +191,12 @@ struct Options {
     // Logs the save as it is on the device at start-up (C30): `--save-dump`,
     // `?save_dump` in the browser.
     bool save_dump = false;
+    // A craft of the hangar to fly without buying it (C33 T3): `--craft=
+    // biplane`, in a livery `--livery=mimosa` (alone: that livery's craft);
+    // `?craft=`, `?livery=` in the browser. Nothing is written to the save;
+    // the games count (every craft flies in the same box).
+    std::string craft;
+    std::string livery;
 };
 
 // The debug keys (C19), shown with --debug. [ and ] are physical keys: ^
@@ -698,6 +704,8 @@ void keep_unfair_games_off_the_save(Options& options) {
     constexpr std::string_view kSeed      = "--seed=";
     constexpr std::string_view kSegment   = "--segment=";
     constexpr std::string_view kStartTime = "--start-time=";
+    constexpr std::string_view kCraft     = "--craft=";
+    constexpr std::string_view kLivery    = "--livery=";
     constexpr f64              kMaxKm     = 100'000.0; // well past any real flight
     constexpr f64              kMaxTime   = 3600.0;
     Options                    options;
@@ -716,6 +724,10 @@ void keep_unfair_games_off_the_save(Options& options) {
             // --save-dir=, --save=, --quality=
         } else if (argument.starts_with(kSegment)) {
             options.segment = argument.substr(kSegment.size());
+        } else if (argument.starts_with(kCraft)) {
+            options.craft = argument.substr(kCraft.size());
+        } else if (argument.starts_with(kLivery)) {
+            options.livery = argument.substr(kLivery.size());
         } else if (argument.starts_with(kSeed)) {
             options.seed = parse_seed(argument, kSeed);
             if (!options.seed) {
@@ -794,6 +806,7 @@ public:
         if (options.invincible) {
             log::info("rules: invincible, contacts are only logged");
         }
+        shop_.try_on(options.craft, options.livery); // C33: never bought nor saved
         if (options.perf) {
             log::info("debug: performance counter (a three-finger tap hides or shows it), "
                       "each game recorded, its report at the end (C20)");
@@ -919,6 +932,9 @@ public:
 
         // The shop's purchases and choices (C15), into the save.
         const app::ShopOrders orders = flow_.take_shop();
+        if (orders.craft) {
+            shop_.choose(*orders.craft);
+        }
         if (orders.buy) {
             shop_.buy(*orders.buy);
         }
@@ -1067,7 +1083,7 @@ private:
         if (game_ && world_) {
             const rules::Game&     game = *game_;
             const anim::StateBlend blend{game.blend_alpha(clock_.alpha())};
-            const app::PlaneModels liveries =
+            const app::PlaneLooks  crafts =
                 shop_.update(flow_.flow().screen(), interface_.looked_livery(), library_);
             graphics.scene.prepare(
                 game.simulation(), blend, *world_,
@@ -1092,9 +1108,10 @@ private:
                     .takeoff      = takeoff_time(game, anim::StateBlend{clock_.alpha()}),
                     .takeoff_time = game.settings().takeoff_time,
                     .shot         = flow_.shot(game),
-                    // The livery worn, and the one looked at in the shop (C15).
-                    .plane_model  = liveries.plane,
-                    .parked_model = liveries.parked,
+                    // The craft flown in its livery, and the one looked at in
+                    // the shop (C15, C33).
+                    .plane_craft  = crafts.plane,
+                    .parked_craft = crafts.parked,
                     .plane_at     = interface_.shop_plane_at(),
                 });
         }

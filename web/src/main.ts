@@ -63,7 +63,8 @@ const forceWebGL2 = params.has("webgl2");
 // by default), `?audio_buffer=2048` with another audio buffer (frames: the
 // latency, C17 decision 18); `?save=memory` keeps the save in memory only,
 // nothing written in the browser's storage, `?save_dump` logs the save as
-// it is at start-up (C30). The options that change the game (start_km,
+// it is at start-up (C30); `?craft=biplane` (and `?livery=mimosa`) flies a
+// craft of the hangar without buying it, nothing saved (C33). The options that change the game (start_km,
 // start_time, segment, bonus, invincible, bump_at, crash_at, moves, debug) keep
 // the save in memory: their games never count (C14 T5).
 const gameArguments: string[] = [];
@@ -127,6 +128,12 @@ if (flag("debug")) {
 const segment = params.get("segment");
 if (segment !== null && segment !== "") {
   gameArguments.push(`--segment=${segment}`);
+}
+for (const name of ["craft", "livery"]) {
+  const value = params.get(name);
+  if (value !== null && value !== "") {
+    gameArguments.push(`--${name}=${value}`);
+  }
 }
 
 const shadows = params.get("shadows");

@@ -17,9 +17,7 @@ namespace g2t::view {
 // other effects: `on = false` removes them.
 struct WingTrailSettings {
     bool on = true;
-    // The left wingtip from the plane's centre, in the model's own terms
-    // (models face +z, their left is +x); the right one mirrored.
-    Vec3 tip{22.5f, -1.6f, -6.0f};
+    // Where they leave from: the craft's points (C33: CraftLook::trails).
     // How fast it must move across (or up and down, in the air) to leave
     // a trail at all, and to leave its thickest (m/s).
     f32 quiet_speed = 25.0f;

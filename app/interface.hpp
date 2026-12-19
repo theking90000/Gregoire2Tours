@@ -35,9 +35,11 @@ struct InterfaceInput {
     // A value of the settings changed (C32): Interface::settings().
     std::optional<view::SettingRow> changed;
     // The shop (C15): a livery owned looked at, to wear; a purchase
-    // confirmed (app::GameShop's, by the card's index).
+    // confirmed (app::GameShop's, by the card's index); a craft of the row
+    // chosen (C33).
     std::optional<usize> wear;
     std::optional<usize> buy;
+    std::optional<usize> craft;
 };
 
 // What the interface shows of the progression (C14), read from

@@ -147,6 +147,8 @@ export function rig() {
   return {
     trails: [pod(1), pod(-1)],
     explosion: [0, CABIN_Y, 4],
+    // The afterburner's flames: out of the pods' dark backs.
+    nozzles: [1, -1].map((s) => [s * STUB.span, STUB.y + 0.3, STUB.z - 4.2]),
     parts: {
       // Counter-clockwise seen from above.
       rotor: { at: [0, ROTOR.y, ROTOR.z], axis: [0, 1, 0], speed: 9 },

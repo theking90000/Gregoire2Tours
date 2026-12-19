@@ -18,6 +18,8 @@ constexpr ui::ButtonId kBack = 0;
 constexpr ui::ButtonId kBuy  = 1;
 constexpr ui::ButtonId kNo   = 2;
 constexpr ui::ButtonId kYes  = 3;
+// The row's crafts (C33): kCraftButton + their index.
+constexpr ui::ButtonId kCraftButton = 16;
 
 constexpr SquareButton kBackButton{
     .face  = kStyle.button.colors.blue,
@@ -68,6 +70,22 @@ f32 ShopScreen::last_card() const noexcept {
     return frame_.cards.empty() ? 0.0f : static_cast<f32>(frame_.cards.size() - 1);
 }
 
+bool ShopScreen::locked() const noexcept {
+    return frame_.craft < frame_.crafts.size() && !frame_.crafts[frame_.craft].owned;
+}
+
+u64 ShopScreen::price_of(const ShopCard& card) const noexcept {
+    return locked() ? frame_.crafts[frame_.craft].price : card.price;
+}
+
+ShopInput ShopScreen::choose_craft(usize craft) const noexcept {
+    ShopInput input = taken();
+    if (craft < frame_.crafts.size() && craft != frame_.craft) {
+        input.craft = craft;
+    }
+    return input;
+}
+
 ShopInput ShopScreen::look_at(usize card) noexcept {
     if (card >= frame_.cards.size()) {
         return taken();
@@ -86,7 +104,7 @@ void ShopScreen::ask() noexcept {
         return;
     }
     const ShopCard& card = frame_.cards[looked_];
-    if (!card.owned && frame_.balance >= card.price) {
+    if ((locked() || !card.owned) && frame_.balance >= price_of(card)) {
         confirm_ = 0.0f;
         drag_.reset();
     }
@@ -105,10 +123,11 @@ ShopInput ShopScreen::key(input::Key key) noexcept {
         return taken();
     }
     switch (key) {
-    case Key::Left:
-    case Key::Up: return looked_ > 0 ? look_at(looked_ - 1) : taken();
-    case Key::Right:
-    case Key::Down: return look_at(looked_ + 1);
+    case Key::Left: return looked_ > 0 ? look_at(looked_ - 1) : taken();
+    case Key::Right: return look_at(looked_ + 1);
+    // Up and down: the row of crafts over the plane (C33).
+    case Key::Up: return frame_.craft > 0 ? choose_craft(frame_.craft - 1) : taken();
+    case Key::Down: return choose_craft(frame_.craft + 1);
     case Key::Enter:
     case Key::Space: ask(); return taken();
     case Key::Escape: return leaving();
@@ -201,6 +220,8 @@ ShopInput ShopScreen::feed(const input::Event& event) noexcept {
             input.intent = FlowIntent::Back;
         } else if (result.pressed == kBuy) {
             ask();
+        } else if (result.pressed && *result.pressed >= kCraftButton) {
+            return choose_craft(*result.pressed - kCraftButton);
         }
         return input;
     }
@@ -216,9 +237,11 @@ void ShopScreen::update(GameScreen screen, GameScreen previous, const ShopFrame&
                         f32 dt) noexcept {
     clock_.update(screen, previous, dt);
     frame_ = frame;
-    if (screen == GameScreen::Shop && clock_.time == 0.0f) {
-        // Each visit starts on the livery worn, centred.
-        looked_ = std::min(frame.worn, frame.cards.empty() ? 0 : frame.cards.size() - 1);
+    if (screen == GameScreen::Shop && (clock_.time == 0.0f || frame.craft != craft_)) {
+        // Each visit, and each craft (C33), starts on the livery worn,
+        // centred; on a craft not flown, its first.
+        craft_  = frame.craft;
+        looked_ = frame.worn < frame.cards.size() ? frame.worn : 0;
         target_ = static_cast<f32>(looked_);
         scroll_ = target_;
         confirm_.reset();
@@ -278,6 +301,31 @@ ShopLayout ShopScreen::layout_on(const ui::Screen& screen) const noexcept {
     layout.title       = {cx, title_top + (layout.title_size * 0.55f)};
     layout.below_title = layout.title.y + (layout.title_size * 0.7f);
 
+    // The row of crafts under it (C33, the mock-up's drawDevices): a pill
+    // each, shrunk together when they do not fit.
+    const usize crafts = std::min(frame_.crafts.size(), ShopLayout::kMaxCrafts);
+    if (crafts > 0) {
+        const MenuStyle::Devices&               row = kShop.devices;
+        const f32                               pad = row.padding * s;
+        std::array<f32, ShopLayout::kMaxCrafts> widths{};
+        f32                                     total = row.gap * s * static_cast<f32>(crafts - 1);
+        for (usize i = 0; i < crafts; ++i) {
+            widths.at(i) = ui::measure(font_, frame_.crafts[i].name, row.size * s) + (2.0f * pad);
+            total += widths.at(i);
+        }
+        const f32 room = wide ? width * 0.5f : width - (2.0f * margin);
+        const f32 k    = std::min(1.0f, room / total);
+        const f32 top  = layout.below_title + (8.0f * s);
+        const f32 tall = row.height * s;
+        f32       x    = cx - (total * k * 0.5f);
+        for (usize i = 0; i < crafts; ++i) {
+            layout.crafts.at(i) = {.min = {x, top}, .max = {x + (widths.at(i) * k), top + tall}};
+            x += (widths.at(i) + (row.gap * s)) * k;
+        }
+        layout.craft_size  = row.size * s * k;
+        layout.below_title = top + tall;
+    }
+
     // From the bottom: « Retour » and the action, side by side.
     const f32 size     = square_size(false, s);
     const f32 hang     = label_hang(font_, false, s);
@@ -313,8 +361,12 @@ ShopLayout ShopScreen::layout_on(const ui::Screen& screen) const noexcept {
 
     // The livery looked at: over the strip upright, under the plane on a
     // wide screen.
-    const std::string_view name =
-        looked_ < frame_.cards.size() ? frame_.cards[looked_].name : std::string_view{};
+    std::string_view name;
+    if (locked()) {
+        name = frame_.crafts[frame_.craft].name;
+    } else if (looked_ < frame_.cards.size()) {
+        name = frame_.cards[looked_].name;
+    }
     const MenuStyle::Detail& detail = kShop.detail;
     layout.detail_size  = fitted_size(font_, name, detail.size * s,
                                       wide ? width * tuning_.landscape_detail_width : column);
@@ -428,6 +480,7 @@ void ShopScreen::build(const ui::Screen& screen) noexcept {
              text_style(layout_.balance_size, kUiStyle.text.color, ui::Digits::Tabular));
 
     put_title(kShop.title, layout_.title, layout_.title_size, 1.0f);
+    draw_crafts();
 
     const bool asking = confirm_.has_value();
     square_button(batch_, font_, moved(layout_.back, dy_), kBackButton,
@@ -461,9 +514,13 @@ void ShopScreen::build(const ui::Screen& screen) noexcept {
     buttons_.add(kBack, screen.normalized(layout_.back_touch));
     if (looked_ < frame_.cards.size()) {
         const ShopCard& card = frame_.cards[looked_];
-        if (!card.owned && frame_.balance >= card.price) {
+        if ((locked() || !card.owned) && frame_.balance >= price_of(card)) {
             buttons_.add(kBuy, screen.normalized(layout_.action_touch));
         }
+    }
+    for (usize i = 0; i < std::min(frame_.crafts.size(), ShopLayout::kMaxCrafts); ++i) {
+        buttons_.add(kCraftButton + static_cast<ui::ButtonId>(i),
+                     screen.normalized(inflated(layout_.crafts.at(i), tuning_.touch_slop * s)));
     }
 }
 
@@ -496,13 +553,32 @@ void ShopScreen::wide_button(const Rect& rect, const MenuStyle::Face& face, std:
              ui::faded(text_style(size, kUiStyle.text.color, ui::Digits::Tabular), content));
 }
 
+void ShopScreen::draw_crafts() noexcept {
+    const f32 s = layout_.scale;
+    for (usize i = 0; i < std::min(frame_.crafts.size(), ShopLayout::kMaxCrafts); ++i) {
+        // The one shown lit blue, the others the settings' track (the
+        // mock-up's).
+        const Rect& rect   = layout_.crafts.at(i);
+        const bool  chosen = i == frame_.craft;
+        const bool  held = !confirm_ && buttons_.held(kCraftButton + static_cast<ui::ButtonId>(i));
+        const MenuStyle::Face& face =
+            chosen ? kStyle.button.colors.blue : kStyle.settings.track.off;
+        const Rect lit = moved(rect, button_sink(held, kStyle.button.held.sink, s));
+        put_box(lit, button(menu_face(face), rect.size().y * 0.5f, held, s));
+        put_text(frame_.crafts[i].name, lit.center(),
+                 ui::faded(text_style(layout_.craft_size), chosen ? 1.0f : 0.8f));
+    }
+}
+
 void ShopScreen::draw_action() noexcept {
-    const f32       s    = layout_.scale;
-    const ShopCard& card = frame_.cards[looked_];
-    const bool      poor = !card.owned && frame_.balance < card.price;
-    const f32       size = kShop.action.size * s;
-    const Rect&     rect = layout_.action;
-    if (card.owned) {
+    const f32       s     = layout_.scale;
+    const ShopCard& card  = frame_.cards[looked_];
+    const bool      owned = card.owned && !locked();
+    const u64       cost  = price_of(card);
+    const bool      poor  = !owned && frame_.balance < cost;
+    const f32       size  = kShop.action.size * s;
+    const Rect&     rect  = layout_.action;
+    if (owned) {
         ui::BoxStyle look = pill(rect, s);
         look.radius       = rect.size().y * 0.3f;
         put_box(rect, look);
@@ -510,18 +586,17 @@ void ShopScreen::draw_action() noexcept {
                  text_style(size, kShop.status.equipped_color));
         return;
     }
-    const TextLine price = text_line("{}", card.price);
+    const TextLine price = text_line("{}", cost);
     if (poor) {
         wide_button(rect, kStyle.settings.track.off, price.view(), true, size, false, 1.0f,
                     kShop.status.poor);
         // What is missing, over the greyed price.
-        const f32      label = kStyle.label.size * s;
-        const TextLine missing =
-            text_line("{}{}", kShop.action.missing, card.price - frame_.balance);
-        const f32 icon  = label * 1.05f;
-        const f32 wide  = ui::measure(font_, missing.view(), label, ui::Digits::Tabular);
-        const f32 total = wide + (kMissingGap * s) + icon;
-        const f32 left  = rect.center().x - (total * 0.5f);
+        const f32      label   = kStyle.label.size * s;
+        const TextLine missing = text_line("{}{}", kShop.action.missing, cost - frame_.balance);
+        const f32      icon    = label * 1.05f;
+        const f32      wide    = ui::measure(font_, missing.view(), label, ui::Digits::Tabular);
+        const f32      total   = wide + (kMissingGap * s) + icon;
+        const f32      left    = rect.center().x - (total * 0.5f);
         put_text(missing.view(), {left + (wide * 0.5f), layout_.missing_y},
                  text_style(label, kStyle.label.color, ui::Digits::Tabular));
         put_coin({left + total - (icon * 0.5f), layout_.missing_y}, icon, coin_style(s));
@@ -601,6 +676,9 @@ void ShopScreen::draw_card(usize index, f32 centre, f32 alpha) noexcept {
         word(kShop.status.equipped, kShop.status.equipped_color);
     } else if (card.owned) {
         word(kShop.status.owned, kStyle.label.color);
+    } else if (card.price == 0) {
+        // The livery that comes with a craft not owned yet (C33): « Offerte ».
+        word(card.tier_name, kStyle.label.color);
     } else {
         const TextLine price = text_line("{}", card.price);
         const f32      dim   = frame_.balance < card.price ? kShop.status.poor : 1.0f;
@@ -610,8 +688,10 @@ void ShopScreen::draw_card(usize index, f32 centre, f32 alpha) noexcept {
 
 void ShopScreen::draw_detail() noexcept {
     const ShopCard& card = frame_.cards[looked_];
-    put_title(card.name, layout_.detail, layout_.detail_size, 1.0f, ui::Digits::Proportional, 0.0f);
-    put_text(card.tier_name, layout_.tier,
+    // A craft not owned yet (C33): its name, the livery's under it.
+    const std::string_view name = locked() ? frame_.crafts[frame_.craft].name : card.name;
+    put_title(name, layout_.detail, layout_.detail_size, 1.0f, ui::Digits::Proportional, 0.0f);
+    put_text(locked() ? card.name : card.tier_name, layout_.tier,
              text_style(kShop.detail.tier * layout_.scale, tier_color(card.tier)));
 }
 
@@ -634,16 +714,18 @@ void ShopScreen::draw_confirm(f32 time) noexcept {
     const f32 label = kStyle.label.size * s;
     const f32 cx    = panel_rect.center().x;
     f32       y     = panel_rect.min.y + pad + (name * 0.45f);
-    put_text(card.name, {cx, y},
-             ui::faded(text_style(
-                           fitted_size(font_, card.name, name, panel_rect.size().x - (2.0f * pad))),
-                       alpha));
+    // A craft not owned yet is what is bought (C33).
+    const std::string_view what = locked() ? frame_.crafts[frame_.craft].name : card.name;
+    const u64              cost = price_of(card);
+    put_text(
+        what, {cx, y},
+        ui::faded(text_style(fitted_size(font_, what, name, panel_rect.size().x - (2.0f * pad))),
+                  alpha));
     y += (name * 0.55f) + line + (kShop.swatch.size * s * 0.5f);
     swatches(card, {cx, y}, alpha);
     y += (kShop.swatch.size * s * 0.5f) + line + (label * 0.5f);
     const TextLine after =
-        text_line("{}{}", kShop.confirm.after,
-                  frame_.balance >= card.price ? frame_.balance - card.price : 0);
+        text_line("{}{}", kShop.confirm.after, frame_.balance >= cost ? frame_.balance - cost : 0);
     const f32 icon  = label * 1.05f;
     const f32 wide  = ui::measure(font_, after.view(), label, ui::Digits::Tabular);
     const f32 total = wide + (kMissingGap * s) + icon;
@@ -654,7 +736,7 @@ void ShopScreen::draw_confirm(f32 time) noexcept {
     const f32      size  = kShop.action.size * s * 0.85f;
     const Rect     no    = moved(layout_.confirm_no, dy);
     const Rect     yes   = moved(layout_.confirm_yes, dy);
-    const TextLine price = text_line("{}", card.price);
+    const TextLine price = text_line("{}", cost);
     wide_button(no, kStyle.button.colors.violet, kShop.confirm.no, false,
                 fitted_size(font_, kShop.confirm.no, size, no.size().x - (16.0f * s)),
                 buttons_.held(kNo), alpha, 1.0f);

@@ -16,8 +16,10 @@
 namespace g2t::app {
 
 // What the player did in the shop (C15) since the last frame: the app's
-// to write (app::GameShop): a livery to wear, one bought.
+// to write (app::GameShop): a craft chosen (C33), a livery to wear, one
+// bought.
 struct ShopOrders {
+    std::optional<usize> craft;
     std::optional<usize> wear;
     std::optional<usize> buy;
 };

@@ -33,11 +33,26 @@ struct ShopCard {
     bool               owned = false;
 };
 
+// A craft of the hangar's row (C33): its name, its price, whether the
+// player owns it. The text must outlive the frame.
+struct ShopCraft {
+    std::string_view name;
+    u64              price = 0;
+    bool             owned = false;
+};
+
 // What the shop shows this frame.
 struct ShopFrame {
     u64                       balance = 0;
-    std::span<const ShopCard> cards;
-    usize                     worn = 0; // the card of the livery the plane wears
+    std::span<const ShopCard> cards; // the liveries of the craft shown
+    // The card of the livery the plane wears; none (past the cards) on a
+    // craft not flown.
+    usize worn = 0;
+    // The hangar's crafts (C33), the row over the plane (none: no row), and
+    // the one shown on the deck, whose liveries the cards are. Until it is
+    // owned, the action buys it (its price, decision 7).
+    std::span<const ShopCraft> crafts;
+    usize                      craft = 0;
     // The livery looked at is not on the GPU yet: the plane keeps the one
     // before, « Chargement… » shows.
     bool loading = false;
@@ -53,8 +68,11 @@ struct ShopInput {
     std::optional<FlowIntent> intent; // « Retour », Escape
     // A card the player owns was looked at: wear it (decision 9).
     std::optional<usize> wear;
-    // The purchase was confirmed: buy this card's livery, then wear it.
+    // The purchase was confirmed: buy this card's livery (or the craft
+    // shown, not owned yet: C33), then wear it.
     std::optional<usize> buy;
+    // A craft of the row was chosen (C33): show it, fly it if owned.
+    std::optional<usize> craft;
 };
 
 // The shop's layout and gestures as the gallery's mock-up has them
@@ -96,21 +114,24 @@ struct ShopLayout {
     f32  balance_size = 0.0f;
     Vec2 title{}; // the centre of « Hangar »'s capitals
     f32  title_size = 0.0f;
-    // Under the title: where C33's row of craft will go (empty for now);
-    // the plane's room starts under it.
-    f32  below_title = 0.0f;
-    Rect back{}; // « Retour »
-    Rect back_touch{};
-    Rect action{}; // the price, greyed, or « Équipée »
-    Rect action_touch{};
-    f32  missing_y = 0.0f; // « Il manque N » over the action
-    Rect strip{};          // the cards' row, at rest size
-    Vec2 card{};           // a card's size at rest
-    f32  step = 0.0f;      // from one card's centre to the next
-    Vec2 detail{};         // the livery's name, centred
-    f32  detail_size = 0.0f;
-    Vec2 tier{};    // its tier under it
-    Rect loading{}; // « Chargement… », or « Indisponible »
+    // Under the title: the row of crafts (C33, one pill each); the plane's
+    // room starts under it.
+    static constexpr usize       kMaxCrafts = 8;
+    std::array<Rect, kMaxCrafts> crafts{};
+    f32                          craft_size  = 0.0f; // their names'
+    f32                          below_title = 0.0f;
+    Rect                         back{}; // « Retour »
+    Rect                         back_touch{};
+    Rect                         action{}; // the price, greyed, or « Équipée »
+    Rect                         action_touch{};
+    f32                          missing_y = 0.0f; // « Il manque N » over the action
+    Rect                         strip{};          // the cards' row, at rest size
+    Vec2                         card{};           // a card's size at rest
+    f32                          step = 0.0f;      // from one card's centre to the next
+    Vec2                         detail{};         // the livery's name, centred
+    f32                          detail_size = 0.0f;
+    Vec2                         tier{};    // its tier under it
+    Rect                         loading{}; // « Chargement… », or « Indisponible »
     // Where the plane's centre goes, a share of the screen's height (an
     // upright screen, view::FrameContext::plane_at); none on a wide screen
     // (the camera's shift puts it right of the column).
@@ -152,8 +173,10 @@ public:
     // Lays the screen out and fills the batch (empty unless the shop is up).
     void build(const ui::Screen& screen) noexcept;
 
-    // The card looked at (the plane wears its livery when it is there).
+    // The card looked at (the plane wears its livery when it is there),
+    // among those of the craft shown (C33: `craft()`, the frame's).
     [[nodiscard]] usize looked() const noexcept { return looked_; }
+    [[nodiscard]] usize craft() const noexcept { return craft_; }
     // The purchase's question is up.
     [[nodiscard]] bool confirming() const noexcept { return confirm_.has_value(); }
     // The card in the strip's middle (a fractional index while it glides).
@@ -180,6 +203,13 @@ private:
     [[nodiscard]] ShopInput key(input::Key key) noexcept;
     [[nodiscard]] ShopInput drag(const input::Event& event) noexcept;
     [[nodiscard]] f32       last_card() const noexcept;
+    // The craft shown is not owned yet (C33): the action buys it.
+    [[nodiscard]] bool locked() const noexcept;
+    // What the action costs for `card`: the craft's price while locked.
+    [[nodiscard]] u64 price_of(const ShopCard& card) const noexcept;
+    // Another craft of the row (C33), if there is one.
+    [[nodiscard]] ShopInput choose_craft(usize craft) const noexcept;
+    void                    draw_crafts() noexcept;
     void                    draw_cards() noexcept;
     void                    draw_card(usize index, f32 centre, f32 alpha) noexcept;
     void                    draw_action() noexcept;
@@ -208,6 +238,7 @@ private:
     ScreenClock         clock_;
     ShopFrame           frame_;
     usize               looked_ = 0;
+    usize               craft_  = 0;    // the frame's craft last seen (C33)
     f32                 scroll_ = 0.0f; // shown
     f32                 target_ = 0.0f; // where it goes
     std::optional<Drag> drag_;

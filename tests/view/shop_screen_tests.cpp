@@ -81,6 +81,8 @@ const ui::Screen desktop     = phone({1280.0f, 720.0f}, {});
         .balance     = balance,
         .cards       = game_cards(),
         .worn        = worn,
+        .crafts      = {},
+        .craft       = 0,
         .loading     = loading,
         .unavailable = false,
     };
@@ -397,4 +399,92 @@ TEST_CASE("shop: « Chargement… » while the livery arrives; a frame never all
         shop->build(i % 2 == 0 ? landscape : portrait);
     }
     CHECK(testing::allocation_count() == before);
+}
+
+// The row of crafts (C33 T4): a pill each under the title, choosing one,
+// buying a craft not owned before its liveries.
+
+namespace {
+
+const std::array<view::ShopCraft, 4> craft_row{
+    view::ShopCraft{.name = "Avion de ligne", .price = 0, .owned = true},
+    view::ShopCraft{.name = "Biplan", .price = 2000, .owned = false},
+    view::ShopCraft{.name = "Hélicoptère", .price = 3000, .owned = false},
+    view::ShopCraft{.name = "Aile volante", .price = 4500, .owned = false},
+};
+
+// The shop on the craft `craft`, its cards the game's liveries (none owned
+// while it is locked).
+[[nodiscard]] view::ShopFrame with_crafts(u64 balance, usize craft) {
+    view::ShopFrame shown = frame(balance, craft == 0 ? 0 : 99);
+    shown.crafts          = craft_row;
+    shown.craft           = craft;
+    return shown;
+}
+
+} // namespace
+
+TEST_CASE("shop: the row of crafts under the title, over the plane, in the safe area") {
+    for (const ui::Screen& screen : {portrait, landscape, small_phone, desktop}) {
+        CAPTURE(screen.size.x);
+        const auto              shop   = opened(screen, with_crafts(2350, 0));
+        const view::ShopLayout& layout = shop->layout();
+        for (usize i = 0; i < craft_row.size(); ++i) {
+            CAPTURE(i);
+            const Rect& pill = layout.crafts.at(i);
+            CHECK(inside(pill, screen.safe));
+            CHECK(pill.min.y > layout.title.y);
+            CHECK(pill.max.y <= layout.below_title + 1e-3f);
+            if (i > 0) {
+                CHECK(pill.min.x > layout.crafts.at(i - 1).max.x); // side by side
+            }
+        }
+        CHECK(layout.craft_size > 0.0f);
+        if (const std::optional<f32> plane = layout.plane_at) {
+            CHECK(plane.value_or(0.0f) * screen.size.y > layout.below_title);
+        }
+        CHECK(shop->batch().dropped() == 0);
+    }
+}
+
+TEST_CASE("shop: a touch on a craft, or up and down, chooses it; the cards start on it") {
+    view::ShopFrame shown = with_crafts(2350, 0);
+    auto            shop  = opened(portrait, shown);
+    static_cast<void>(shop->feed(press(Key::Right)));
+    REQUIRE(shop->looked() == 1);
+    // The pill of the biplane.
+    const view::ShopInput chosen = tap(*shop, portrait, shop->layout().crafts.at(1).center());
+    CHECK(chosen.craft == 1u);
+    CHECK_FALSE(chosen.wear);
+    // The one shown: nothing to choose.
+    CHECK_FALSE(tap(*shop, portrait, shop->layout().crafts.at(0).center()).craft);
+    CHECK(shop->feed(press(Key::Down)).craft == 1u);
+    CHECK_FALSE(shop->feed(press(Key::Up)).craft); // none before the first
+    // The app shows the biplane: the cards start on its first.
+    shown = with_crafts(2350, 1);
+    shop->update(GameScreen::Shop, GameScreen::Title, shown, 1.0f / 60.0f);
+    CHECK(shop->craft() == 1);
+    CHECK(shop->looked() == 0);
+    CHECK(shop->feed(press(Key::Up)).craft == 0u);
+    CHECK(shop->feed(press(Key::Down)).craft == 2u);
+}
+
+TEST_CASE("shop: a craft not owned is bought first, at its price, asking first") {
+    const view::ShopFrame shown = with_crafts(2350, 1); // the biplane, 2 000
+    auto                  shop  = opened(portrait, shown);
+    static_cast<void>(shop->feed(press(Key::Right))); // Pivoine's card: not this craft's yet
+    shop->build(portrait);
+    const view::ShopInput asked = tap(*shop, portrait, shop->layout().action.center());
+    CHECK_FALSE(asked.buy);
+    CHECK(shop->confirming());
+    shop->update(GameScreen::Shop, GameScreen::Title, shown, 0.5f);
+    shop->build(portrait);
+    CHECK(tap(*shop, portrait, shop->layout().confirm_yes.center()).buy == 1u);
+    // Too poor for the flying wing (4 500): greyed, nothing asked.
+    const view::ShopFrame poor = with_crafts(2350, 3);
+    auto                  wing = opened(portrait, poor);
+    CHECK_FALSE(tap(*wing, portrait, wing->layout().action.center()).buy);
+    CHECK_FALSE(wing->confirming());
+    CHECK(wing->feed(press(Key::Enter)).claimed);
+    CHECK_FALSE(wing->confirming());
 }

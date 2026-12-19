@@ -13,6 +13,7 @@
 #include <g2t/gfx/scene_renderer.hpp>
 #include <g2t/sim/simulation.hpp>
 #include <g2t/view/action_effects.hpp>
+#include <g2t/view/craft_look.hpp>
 #include <g2t/view/explosion.hpp>
 #include <g2t/view/jet_escort.hpp>
 #include <g2t/view/model_cache.hpp>
@@ -34,8 +35,9 @@
 
 namespace g2t::view {
 
-// The plane's model: the standard livery (C15: Aerolis), essential.
-inline constexpr AssetId kPlaneModel = asset_id("plane.airliner");
+// The plane's model: the standard livery (C15: Aerolis), essential; its
+// collision box is every craft's (C33 decision 2).
+inline constexpr AssetId kPlaneModel = kAirlinerLook.model;
 
 struct FrameContext {
     f32  aspect = 1.0f;      // width / height of the screen
@@ -81,12 +83,13 @@ struct FrameContext {
     // under the title screen, its glide to the race camera along the
     // take-off of a game started from it, or the race camera.
     CameraShot shot = CameraShot::Race;
-    // The plane's livery (C15): its model, loaded on demand; until it is on
-    // the GPU, the one drawn before. `parked_model`: the plane parked in the
-    // shop's hangar (the livery looked at), drawn while the camera is there
-    // or on its way, both ways.
-    AssetId plane_model  = kPlaneModel;
-    AssetId parked_model = kPlaneModel;
+    // The plane's craft and livery (C15, C33): its model, loaded on demand;
+    // until it is on the GPU, the craft drawn before (its points with it).
+    // `parked_craft`: the one parked in the shop's hangar (the craft and
+    // livery looked at), drawn while the camera is there or on its way,
+    // both ways.
+    CraftLook plane_craft  = kAirlinerLook;
+    CraftLook parked_craft = kAirlinerLook;
     // The shop (CameraShot::Hangar): where the plane's centre goes on an
     // upright screen, a share of its height (view::ShopLayout::plane_at).
     std::optional<f32> plane_at;
@@ -195,12 +198,11 @@ struct PowerUpLook {
         .spin      = 2.0f,
     };
     // The afterburner (decision 9): a big flame out of each engine's nozzle
-    // while it acts, a burst every `flame_period` riding along with the
-    // plane, hot white to red over its life; the wingtip trails (C18) as
-    // it climbs and comes down.
-    Vec3    nozzle{6.8f, -3.6f, 1.2f}; // the left engine's, from the plane's centre (model terms)
-    Seconds flame_period  = 0.03;
-    f32     flame_stretch = 1.5f; // its speed out of the nozzle, at the full boost
+    // (the craft's, CraftLook::nozzles, C33) while it acts, a burst every
+    // `flame_period` riding along with the plane, hot white to red over its
+    // life; the wingtip trails (C18) as it climbs and comes down.
+    Seconds             flame_period  = 0.03;
+    f32                 flame_stretch = 1.5f; // its speed out of the nozzle, at the full boost
     anim::BurstSettings flame{
         .count        = 6,
         .speed        = 120.0f,
@@ -315,16 +317,30 @@ private:
     void              make_explosion();
     void              make_actions();
     [[nodiscard]] f32 animation_step(Seconds play_time, std::optional<Seconds> takeoff) noexcept;
-    // A plane's livery (C15): `model` once on the GPU, else the one drawn
-    // before (`shown`, updated).
-    [[nodiscard]] ModelRef livery(AssetId model, AssetId& shown) const noexcept;
+    // The spinning parts' clock (C33) on by `played` (the animations' step)
+    // in a game, by the real time under the title and in the shop.
+    void spin(const FrameContext& context, f32 played) noexcept;
+    // A plane's craft and livery (C15, C33): `wanted`'s model once on the
+    // GPU, else the craft drawn before (`shown`, updated: its points go
+    // with its model).
+    [[nodiscard]] ModelRef craft(const CraftLook& wanted, CraftLook& shown) const noexcept;
+    // A craft's `body` turned by `rotation` about the point the flight puts
+    // at `centre` (CraftLook::centre), its spinning parts with it (those on
+    // the GPU), at the spin clock's time.
+    void add_craft(ModelRef body, const CraftLook& look, Vec3d centre, Quat rotation,
+                   Vec3d eye) noexcept;
+    // A point of the craft (its own terms) where it flies, centred at
+    // `centre`, turned by `rotation`.
+    [[nodiscard]] static Vec3d craft_point(const CraftLook& look, Vec3 point, Vec3d centre,
+                                           Quat rotation) noexcept;
     // The title's camera along its glide, and on the way to the shop's
     // (C15: the plane parked at `parked`), over the race camera's rig (the
     // plane at `plane`): the metres to draw behind it.
     [[nodiscard]] f64 present(const FrameContext& context, std::optional<f32> glide, Vec3d plane,
                               Vec3d parked) noexcept;
     // The plane parked in the shop's hangar, its centre at `centre` (C15).
-    void add_parked(ModelRef model, Vec3d centre, f32 yaw, Vec3d eye) noexcept;
+    void add_parked(ModelRef model, const CraftLook& look, Vec3d centre, f32 yaw,
+                    Vec3d eye) noexcept;
     // `behind`: metres drawn behind the plane.
     void add_world(const world::World& world, f64 plane_z, f64 behind, Vec3d eye) noexcept;
     void add_coins(const world::World& world, Vec3d plane, f32 speed, Seconds time,
@@ -336,21 +352,23 @@ private:
     void add_shield(Vec3d centre, Seconds time, Vec3d eye) noexcept;
     // The afterburner's flames out of the plane at `centre` turned by
     // `rotation` (none: not flying), at `time` played (C25 T5).
-    void add_afterburner(std::optional<Quat> rotation, Vec3d centre, Seconds time, f32 boost,
-                         Vec3d eye) noexcept;
+    void add_afterburner(const CraftLook& craft, std::optional<Quat> rotation, Vec3d centre,
+                         Seconds time, f32 boost, Vec3d eye) noexcept;
     void make_afterburner();
     void add_jets(const sim::Simulation& simulation, Seconds time, Vec3d plane, Vec3d eye,
                   const FrameContext& context, f32 dt) noexcept;
     // The camera shaken (and the plane jolted) by new bumps; sparks off the
-    // wingtip that hit (C18), the plane at `plane`, at `time` played.
+    // wingtip that hit (C18; the craft's trail points, C33), the plane at
+    // `plane`, at `time` played.
     void follow_bumps(const sim::Flight& flight, const FrameContext& context, Vec3d plane,
-                      Seconds time) noexcept;
+                      Seconds time, const CraftLook& look) noexcept;
     // A puff of air at a jump, a landing, a duck (C18).
     void follow_hops(const sim::Flight& flight, Vec3d plane, Seconds time) noexcept;
-    // The plane's wingtip trails while it moves (C18, decision 9), the
-    // plane at `centre` turned by `rotation`; none if it is not flying.
-    void add_trails(std::optional<Quat> rotation, Vec3d centre, Vec2 velocity, bool in_air,
-                    Seconds time, Vec3d eye) noexcept;
+    // The plane's wingtip trails while it moves (C18, decision 9), from the
+    // craft's trail points (C33), the plane at `centre` turned by
+    // `rotation`; none if it is not flying.
+    void add_trails(const CraftLook& look, std::optional<Quat> rotation, Vec3d centre,
+                    Vec2 velocity, bool in_air, Seconds time, Vec3d eye) noexcept;
     // A crash blowing the plane up (C18): the camera kicked once as it
     // starts, its flash; the explosion's seed, none without one.
     [[nodiscard]] std::optional<u64> follow_explosion(const FrameContext& context, bool captured,
@@ -398,21 +416,25 @@ private:
     f32                           flash_    = 0.0f;
     TakeoffLook                   takeoff_look_;
     TitleCameraSettings           title_camera_;
-    HangarCameraSettings          hangar_camera_;              // the shop's (C15)
-    HangarGlide                   hangar_glide_;               // the way to it and back
-    f32                           shop_share_ = 0.0f;          // of that way, eased
-    std::optional<Seconds>        last_now_;                   // the glide's clock
-    AssetId                       plane_shown_  = kPlaneModel; // the livery last drawn (C15)
-    AssetId                       parked_shown_ = kPlaneModel; // in the hangar
-    CoinLook                      coin_look_;
-    ModelRef                      spark_; // the sparks' mesh, made here (C11)
-    PowerUpLook                   power_up_look_;
-    ModelRef                      bright_spark_;       // the power-ups' sparks (C25)
-    ModelRef                      shield_shard_;       // the shield's
-    ParticleEffect                flame_;              // the afterburner's (C25 T5)
-    Seconds                       flame_until_ = -1.0; // the last time it burnt, played
-    WindLinesSettings             wind_;               // C18
-    ActionLook                    action_look_;
+    HangarCameraSettings          hangar_camera_;                // the shop's (C15)
+    HangarGlide                   hangar_glide_;                 // the way to it and back
+    f32                           shop_share_ = 0.0f;            // of that way, eased
+    std::optional<Seconds>        last_now_;                     // the glide's clock
+    CraftLook                     plane_shown_  = kAirlinerLook; // the craft last drawn (C15, C33)
+    CraftLook                     parked_shown_ = kAirlinerLook; // in the hangar
+    // The spinning parts' clock (C33): the time played in a game (frozen
+    // by a pause), the real time under the title and in the shop.
+    f64                    spin_time_ = 0.0;
+    std::optional<Seconds> spin_now_;
+    CoinLook               coin_look_;
+    ModelRef               spark_; // the sparks' mesh, made here (C11)
+    PowerUpLook            power_up_look_;
+    ModelRef               bright_spark_;       // the power-ups' sparks (C25)
+    ModelRef               shield_shard_;       // the shield's
+    ParticleEffect         flame_;              // the afterburner's (C25 T5)
+    Seconds                flame_until_ = -1.0; // the last time it burnt, played
+    WindLinesSettings      wind_;               // C18
+    ActionLook             action_look_;
     // jump, landing, duck puffs, bump sparks (ActionBurst): C18
     std::array<ParticleEffect, 4> actions_{};
     WingTrails                    trails_;    // C18, decision 9 (on trial)

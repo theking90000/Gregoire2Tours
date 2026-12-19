@@ -172,8 +172,8 @@ void SceneView::make_afterburner() {
     flame_.meshes.count = static_cast<u32>(look.flame_colors.size());
 }
 
-void SceneView::add_afterburner(std::optional<Quat> rotation, Vec3d centre, Seconds time, f32 boost,
-                                Vec3d eye) noexcept {
+void SceneView::add_afterburner(const CraftLook& craft, std::optional<Quat> rotation, Vec3d centre,
+                                Seconds time, f32 boost, Vec3d eye) noexcept {
     const PowerUpLook& look = power_up_look_;
     if (!rotation || time < flame_until_ - 1.0) {
         flame_until_ = -1.0; // not flying, or a new game
@@ -197,10 +197,10 @@ void SceneView::add_afterburner(std::optional<Quat> rotation, Vec3d centre, Seco
         if (born > flame_until_) {
             continue;
         }
-        for (const f32 side : {1.0f, -1.0f}) {
-            const Vec3d nozzle =
-                centre + (*rotation * Vec3{side * look.nozzle.x, look.nozzle.y, look.nozzle.z});
-            const u64 seed = mix64(static_cast<u64>(k) * 2u + (side > 0.0f ? 0u : 1u));
+        const std::span<const Vec3> nozzles = craft.nozzle_points();
+        for (usize i = 0; i < nozzles.size(); ++i) {
+            const Vec3d nozzle = craft_point(craft, nozzles[i], centre, *rotation);
+            const u64   seed   = mix64((static_cast<u64>(k) * 2u) + i);
             particles_.burst(flame, seed, static_cast<f32>(time - born),
                              [&](ModelRef mesh, const anim::Spark& spark) {
                                  add_particle(mesh, nozzle + to_vec3d(spark.offset), spark.spin,
