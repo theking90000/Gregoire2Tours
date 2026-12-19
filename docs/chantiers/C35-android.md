@@ -81,9 +81,33 @@ sauvegardée.
 
 Tenue à jour au fil des tâches.
 
+- **Construction** (T1) : preset CMake `android-arm64` (NDK, `arm64-v8a`, API 26,
+  `G2T_GFX_BACKEND=GLES3`, sans tests ni `world-check`) → `build/android-arm64/app/libg2t.so` ;
+  projet Gradle `android/` (AGP 8.7.3, Gradle 8.11.1, JDK 17, compileSdk/targetSdk 35,
+  minSdk 26) qui met la bibliothèque dans `lib/arm64-v8a/`, `assets/` dans
+  `assets/assets/` et `CHANGELOG.md` à la racine des assets de l'APK. Propriétés Gradle :
+  `-Pg2tVersion=0.N.P` (versionName ; versionCode = MAJEUR×10000 + N×100 + P, 0.25.0 →
+  2500), `-Pg2tLibDir=` ; signature par les variables `G2T_KEYSTORE_FILE`,
+  `G2T_KEYSTORE_PASSWORD`, `G2T_KEY_ALIAS`, `G2T_KEY_PASSWORD` (sans elles : APK non signé).
+- **Workflow** `.github/workflows/android.yml` (« Android ») : `gh workflow run android.yml
+  -f ref=main` → APK `Gregoire2Tours-<version>.apk` en pièce jointe du run ; NDK
+  `30.0.16248370` installé par `sdkmanager` sur la machine de GitHub. Secrets du dépôt :
+  `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`,
+  `ANDROID_KEY_PASSWORD`. Vérifie le contenu de l'APK (`unzip -l`), sa signature
+  (`apksigner verify`) et son en-tête (`aapt2 dump badging`).
+- **Entrée** (T1) : `int g2t_main(int argc, char* argv[])` (déclarée dans
+  `g2t/platform/app.hpp`, définie par `app/main.cpp`) : `main()` l'appelle en natif et
+  sur le web ; sur Android, `sokol_main()` (dans `engine/platform/src/app.cpp`) l'appelle
+  au lancement de l'activité, et `platform::run()` ne fait que garder la description de
+  la fenêtre, comme sur le web il rend la main tout de suite. Pas de `SOKOL_NO_ENTRY` sur
+  Android (`cmake/Dependencies.cmake`).
+- **Journal** (T1) : `g2t::log` écrit dans logcat sur Android, étiquette `g2t` (sokol :
+  `sokol`) ; au démarrage, `app: Grégoire2Tours <version>`, puis `android: <fabricant>
+  <modèle>, Android <n> (API <n>)` et `android: <GL_VERSION> / <GL_RENDERER> / <GL_VENDOR>`.
+
 ## Tâches
 
-- [ ] T1 — Squelette : projet `android/`, preset CMake Android, workflow qui construit
+- [x] T1 — Squelette : projet `android/`, preset CMake Android, workflow qui construit
   un APK signé (lancement manuel sur `main`, APK en pièce jointe du workflow), clé
   créée et mise dans les secrets. *(critère : une exécution verte ; l'APK contient la
   bibliothèque arm64 et est signé)*
