@@ -113,6 +113,57 @@ Décisions techniques (le sous-agent peut les ajuster en le notant) :
     heurt de la partie. Pas de mission de **score** : le multiplicateur la rendrait de
     plus en plus facile.
 
+## Liste des missions (T2, à relire par l'utilisateur)
+
+Fichier `assets/progress/missions.json` (retouchable sans recompiler). « En une
+partie » repart de zéro à chaque partie ; « au total » compte à partir du moment où la
+mission est en cours. « Sans heurt » : avant le premier heurt de la partie.
+
+**Chiffres réels** sur lesquels s'appuient les objectifs :
+- vitesse de 150 à 275 m/s en 2 min (`difficulty.json`) : une partie de 30 s ≈ 5 km,
+  1 min ≈ 12 km, 1 min 30 ≈ 19 km, 2 min ≈ 27 km ;
+- pièces : ≈ 108 par minute sur le chemin du validateur (`just test` : 19 522 pièces en
+  20 parties de 3 min), 158 par minute posées (C11) ;
+- bonus : un premier vers 8 s, puis un toutes les 22 s environ (`world-check`, C25) ;
+- la sauvegarde de l'utilisateur sur l'ordinateur : 11 parties, **5,4 km et 57 pièces
+  par partie en moyenne**, record 19,1 km (1 912 points) ;
+- un heurt fait venir les chasseurs ; ils repartent 9,5 s plus tard sans second heurt.
+
+**Logique de difficulté** : la série 1 se fait en une ou deux parties moyennes (30 s) ;
+chaque série demande un peu plus long ou plus propre, jusqu'à la série 10 qui demande une
+partie de 1 min 30 (le record actuel). Les missions « au total » suivent, en gros, de 3 à
+8 parties de la longueur visée par la série.
+
+| Série | Mission 1 | Mission 2 | Mission 3 |
+|---|---|---|---|
+| 1 (→ ×2) | Ramassez 30 pièces en une partie | Volez 3 km en une partie | Jouez 3 parties |
+| 2 (→ ×3) | Prenez 2 bonus en une partie | Sautez 10 fois en une partie | Ramassez 150 pièces au total |
+| 3 (→ ×4) | Volez 5 km en une partie | Baissez-vous 10 fois en une partie | Prenez 1 aimant en une partie |
+| 4 (→ ×5) | Ramassez 70 pièces en une partie | Volez 3 km sans heurt | Volez 30 km au total |
+| 5 (→ ×6) | Prenez 3 bonus en une partie | Semez les chasseurs 1 fois en une partie | Jouez 8 parties |
+| 6 (→ ×7) | Volez 8 km en une partie | Prenez 1 postcombustion en une partie | Ramassez 500 pièces au total |
+| 7 (→ ×8) | Ramassez 100 pièces en une partie | Volez 6 km sans heurt | Prenez 10 bonus au total |
+| 8 (→ ×9) | Volez 12 km en une partie | Sautez 25 fois en une partie | Semez les chasseurs 3 fois au total |
+| 9 (→ ×10) | Prenez 4 bonus en une partie | Ramassez 80 pièces sans heurt | Volez 80 km au total |
+| 10 (→ ×11) | Volez 18 km en une partie | Ramassez 150 pièces en une partie | Ramassez 1 500 pièces au total |
+
+**Au-delà de la série 10** : trois missions de mesures différentes tirées des séries 8 à
+10, objectifs relevés de 5 % par série (× 1,05 à la série 11, × 1,5 dès la série 20),
+arrondis à deux chiffres. Exemples : série 11 « Prenez 4 bonus en une partie », « Volez
+19 km en une partie », « Semez les chasseurs 3 fois au total » ; série 30 « Semez les
+chasseurs 5 fois au total », « Ramassez 120 pièces sans heurt », « Volez 27 km en une
+partie ». Le ×30 arrive à la fin de la série 29 ; ensuite, chaque série rapporte 500
+pièces.
+
+**Défi du jour** (250 pièces, une fois par jour), un objectif parmi : Volez 10 km en
+une partie · Ramassez 90 pièces en une partie · Prenez 3 bonus en une partie · Volez
+5 km sans heurt · Sautez 20 fois en une partie (≈ une partie d'une minute).
+
+Textes : `{n}` est remplacé par l'objectif (« 1,5 km », « 1 500 »). « Prenez 1 aimant »,
+« Semez les chasseurs 1 fois » : le chiffre reste, car une série tirée peut le relever
+(« 2 aimants »). *À trancher par l'utilisateur* : garder le chiffre, ou écrire « un »
+quand l'objectif vaut 1 (une petite règle de plus dans `describe`).
+
 ## Interfaces
 
 API publiques créées ou modifiées par ce chantier. Tenue à jour au fil des tâches.
@@ -177,6 +228,27 @@ Les règles ne connaissent pas les missions.
 - **Jour** : `g2t::Day` (`g2t/core/calendar.hpp`) : `is_valid`, `day_number`
   (20261219), `format_day` (« 2026-12-19 », sans allocation), `parse_day`.
 
+### Liste, date et option du jour (T2)
+
+- `assets/progress/missions.json` : les 10 séries ci-dessus, `drawn.from_series` 8,
+  `step` 0,05, `most` 1,5 ; cinq objectifs du défi. Testé : chaque sorte de mission
+  demande au moins autant d'une série à la suivante ; les séries tirées ont trois
+  mesures ; une même date donne la même seed et le même objectif, 365 jours donnent 365
+  seeds.
+- **Monde du jour** : `progress::day_seed(jour)` est la seed à donner à la partie
+  (`rules::Game`, `world::World::reset`) ; même seed, même monde (déjà prouvé par les
+  tests du monde, C07). Le branchement est pour T5.
+- **Date de l'appareil** : `platform::today()` → `Day` (`g2t/platform/calendar.hpp`) :
+  heure locale (`localtime_r`, `localtime_s` sous Windows, Android compris), `new
+  Date()` du navigateur par le pont (`g2t_today` dans `bridge.cpp`). À lire quand on en a
+  besoin (écran ouvert, partie lancée), pas à chaque image.
+- **Option `--day=AAAA-MM-JJ`** (`?day=` sur le web, passé par `web/src/main.ts`) :
+  `Options::day` d'`app/main.cpp`, parmi les options qui faussent une partie
+  (`unfair_option` : sauvegarde en mémoire, sauf `--save-dir=`) ; un jour invalide est
+  ignoré avec un avertissement. Au démarrage, le journal dit `missions: today is
+  2026-12-19` (ou `(--day=)`). L'app s'en servira en T5 (le jour du défi = `Options::day`
+  ou `platform::today()`).
+
 ## Tâches
 
 - [x] T1 — **Logique des missions** : `g2t/progress/missions.hpp` (types de
@@ -185,7 +257,7 @@ Les règles ne connaissent pas les missions.
   missions avec 2 ou 3 séries d'essai. *(critère : tests `missions:` qui jouent des
   parties simulées, finissent une série et retrouvent le même multiplicateur après
   relecture du profil ; `just test` vert)*
-- [ ] T2 — **Liste des missions et défi du jour (logique)** : les 10 séries
+- [x] T2 — **Liste des missions et défi du jour (logique)** : les 10 séries
   écrites (proposées dans la fiche pour relecture), les séries tirées au-delà ;
   seed et objectif du jour à partir d'une date, récompense une fois par jour, date
   lue par la plateforme, option `--day=`. *(critère : tests ; une même date donne le

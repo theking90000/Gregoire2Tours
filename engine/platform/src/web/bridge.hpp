@@ -1,5 +1,6 @@
 #pragma once
 
+#include <g2t/core/calendar.hpp>
 #include <g2t/platform/audio_worklet.hpp>
 #include <g2t/platform/display.hpp>
 #include <g2t/platform/memory.hpp>
@@ -66,6 +67,9 @@ PageReadings read_page() noexcept;
 [[nodiscard]] std::optional<MemoryReading> read_memory() noexcept;
 // platform::read_device() in the browser (C20 T3): none natively.
 [[nodiscard]] std::optional<DeviceReading> read_device() noexcept;
+// platform::today() in the browser (C31): the page's `new Date()`, local;
+// none natively.
+[[nodiscard]] std::optional<Day> today() noexcept;
 // platform::change_max_pixel_ratio() (C20 T3): the new cap, then a resize
 // of the canvas' framebuffer.
 void change_max_pixel_ratio(f32 ratio) noexcept;

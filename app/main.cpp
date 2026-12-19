@@ -6,6 +6,7 @@
 #include <g2t/audio/sound_bank.hpp>
 #include <g2t/core/assert.hpp>
 #include <g2t/core/asset_id.hpp>
+#include <g2t/core/calendar.hpp>
 #include <g2t/core/fixed_step.hpp>
 #include <g2t/core/log.hpp>
 #include <g2t/core/time_control.hpp>
@@ -17,6 +18,7 @@
 #include <g2t/input/multi_tap.hpp>
 #include <g2t/input/touch_timing.hpp>
 #include <g2t/platform/app.hpp>
+#include <g2t/platform/calendar.hpp>
 #include <g2t/platform/display.hpp>
 #include <g2t/platform/embedded_files.hpp>
 #include <g2t/platform/file.hpp>
@@ -201,6 +203,10 @@ struct Options {
     // without playing for them): `--coins=50000`, `?coins=50000`. Its
     // games count in no real save: kept in memory, or in --save-dir='s.
     std::optional<u64> coins;
+    // The day of the daily challenge (C31), instead of the device's:
+    // `--day=2026-12-25`, `?day=2026-12-25`, to try another day's world and
+    // goal. Its games count in no real save (a challenge paid twice).
+    std::optional<Day> day;
 };
 
 // The debug keys (C19), shown with --debug. [ and ] are physical keys: ^
@@ -666,6 +672,9 @@ void log_moves(const Options& options) {
     if (options.coins) {
         return "--coins=";
     }
+    if (options.day) {
+        return "--day=";
+    }
     if (options.crash_at || !options.bump_at.empty() || !options.moves.empty() ||
         options.move_cycle > 0.0) {
         return "--crash-at=, --bump-at= or --moves=";
@@ -709,6 +718,20 @@ bool parse_hangar_option(std::string_view argument, Options& options) {
     return true;
 }
 
+// The day of the daily challenge (C31): --day=2026-12-25. False when
+// `argument` is not it.
+bool parse_day_option(std::string_view argument, Options& options) {
+    constexpr std::string_view kDay = "--day=";
+    if (!argument.starts_with(kDay)) {
+        return false;
+    }
+    options.day = parse_day(argument.substr(kDay.size()));
+    if (!options.day) {
+        log::warning("options: ignored {} (a day: 2026-12-25)", argument);
+    }
+    return true;
+}
+
 // The options without a value.
 [[nodiscard]] bool parse_flag(std::string_view argument, Options& options) noexcept {
     using Flag       = std::pair<std::string_view, bool*>;
@@ -746,11 +769,11 @@ bool parse_hangar_option(std::string_view argument, Options& options) {
             parse_crash_option(argument, options) || parse_moves_option(argument, options) ||
             parse_bonus_option(argument, options) || parse_sound_option(argument, options) ||
             parse_save_option(argument, options) || parse_quality_option(argument, options) ||
-            parse_hangar_option(argument, options)) {
+            parse_hangar_option(argument, options) || parse_day_option(argument, options)) {
             // --invincible, --mute, --perf, --debug, --save-dump, --version,
             // --draw=, --screenshot=, --after=, --window=, --ambiance=, --shadows=, --curve=,
             // --bump-at=, --crash-at=, --moves=, --bonus=, --engine=, --music=, --audio-buffer=,
-            // --save-dir=, --save=, --quality=, --craft=, --livery=, --coins=
+            // --save-dir=, --save=, --quality=, --craft=, --livery=, --coins=, --day=
         } else if (argument.starts_with(kSegment)) {
             options.segment = argument.substr(kSegment.size());
         } else if (argument.starts_with(kSeed)) {
@@ -1036,6 +1059,10 @@ private:
             progress::set_balance(saves_.change_profile(), saves_.device(), *options_.coins);
             log::info("debug: a balance of {} coins (--coins=)", *options_.coins);
         }
+        // The daily challenge's day (C31): the device's, or --day='s.
+        log::info("missions: today is {}{}",
+                  format_day(options_.day.value_or(platform::today())).view(),
+                  options_.day ? " (--day=)" : "");
         // The settings as they were left (C14, C32): before the sound
         // starts, and the quality before the window opens.
         const progress::PlayerSettings settings = progress_.settings();

@@ -413,6 +413,12 @@ EM_JS(double, g2t_device_value, (int which), {
     return (which === 0 ? navigator.hardwareConcurrency : navigator.deviceMemory) || 0;
 });
 
+// Today on the page's clock, local time (C31): 20261219 for 2026-12-19.
+EM_JS(double, g2t_today, (), {
+    const now = new Date();
+    return now.getFullYear() * 10000 + (now.getMonth() + 1) * 100 + now.getDate();
+});
+
 // After a new cap of the device pixel ratio while running (C20 T3):
 // sokol_app reads the ratio again on its window resize listener.
 EM_JS(void, g2t_resize_window, (), {
@@ -491,6 +497,16 @@ std::optional<DeviceReading> read_device() noexcept {
         .cores     = static_cast<u32>(g2t_device_value(0)),
         .memory_gb = static_cast<f32>(g2t_device_value(1)),
     };
+}
+
+std::optional<Day> today() noexcept {
+    const auto number = static_cast<u32>(g2t_today());
+    const Day  day{
+        .year  = static_cast<i32>(number / 10'000),
+        .month = number / 100 % 100,
+        .day   = number % 100,
+    };
+    return is_valid(day) ? std::optional<Day>{day} : std::nullopt;
 }
 
 void change_max_pixel_ratio(f32 ratio) noexcept {
@@ -629,6 +645,10 @@ std::optional<Seconds> page_age() noexcept {
 }
 
 std::optional<DeviceReading> read_device() noexcept {
+    return std::nullopt;
+}
+
+std::optional<Day> today() noexcept {
     return std::nullopt;
 }
 

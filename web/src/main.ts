@@ -65,8 +65,9 @@ const forceWebGL2 = params.has("webgl2");
 // nothing written in the browser's storage, `?save_dump` logs the save as
 // it is at start-up (C30); `?craft=biplane` (and `?livery=mimosa`) flies a
 // craft of the hangar without buying it, nothing saved (C33); `?coins=50000`
-// sets the balance at start-up, the save then kept in memory (C33 T5). The options that change the game (start_km,
-// start_time, segment, bonus, invincible, bump_at, crash_at, moves, debug) keep
+// sets the balance at start-up, the save then kept in memory (C33 T5); `?day=2026-12-25`
+// plays that day's challenge instead of today's (C31), the save kept in memory. The options that change the game (start_km,
+// start_time, segment, bonus, invincible, bump_at, crash_at, moves, debug, coins, day) keep
 // the save in memory: their games never count (C14 T5).
 const gameArguments: string[] = [];
 const startKm = params.get("start_km");
@@ -130,7 +131,7 @@ const segment = params.get("segment");
 if (segment !== null && segment !== "") {
   gameArguments.push(`--segment=${segment}`);
 }
-for (const name of ["craft", "livery", "coins"]) {
+for (const name of ["craft", "livery", "coins", "day"]) {
   const value = params.get(name);
   if (value !== null && value !== "") {
     gameArguments.push(`--${name}=${value}`);

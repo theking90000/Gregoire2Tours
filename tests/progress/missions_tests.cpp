@@ -12,6 +12,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <format>
+#include <map>
 #include <optional>
 #include <set>
 #include <string>
@@ -597,4 +598,50 @@ TEST_CASE("missions: a real game's events are counted") {
     CHECK(run.tally().all.jumps == 1);
     CHECK(run.tally().all.distance > 300);
     CHECK(run.tally().all.distance == static_cast<u64>(std::round(game.state().score.distance)));
+}
+
+TEST_CASE("missions: the game's ten series get harder, measure by measure") {
+    const MissionBook book = book_of(testing::game_asset("progress/missions.json"));
+    CHECK(book.written().size() == 10);
+    // The same kind of mission asks for more in a later series.
+    std::map<std::string, u64> last;
+    for (const progress::Series& series : book.written()) {
+        for (const Mission& mission : series) {
+            const std::string kind = std::format(
+                "{} {} {} {}", progress::name(mission.measure), static_cast<int>(mission.scope),
+                mission.clean, mission.power_up ? world::name(*mission.power_up) : "");
+            CHECK_MESSAGE(mission.goal >= last[kind], mission.id);
+            last[kind] = mission.goal;
+        }
+    }
+    // Past the tenth, drawn ones: three measures each, never easier than the
+    // missions they come from.
+    for (u32 number = 11; number <= 40; ++number) {
+        std::set<Measure> measures;
+        for (const Mission& mission : book.series(number)) {
+            measures.insert(mission.measure);
+        }
+        CHECK(measures.size() == 3);
+    }
+}
+
+TEST_CASE("missions: a year of days, a world each, the same for a day") {
+    const MissionBook     book = book_of(testing::game_asset("progress/missions.json"));
+    std::set<u64>         seeds;
+    std::set<std::string> goals;
+    for (u32 month = 1; month <= 12; ++month) {
+        for (u32 date = 1; date <= 31; ++date) {
+            const Day day{.year = 2027, .month = month, .day = date};
+            if (!is_valid(day)) {
+                continue;
+            }
+            const progress::Challenge challenge = progress::challenge_of(book, day);
+            CHECK(challenge.seed == progress::challenge_of(book, day).seed);
+            CHECK(challenge.text == progress::challenge_of(book, day).text);
+            seeds.insert(challenge.seed);
+            goals.insert(challenge.goal.id);
+        }
+    }
+    CHECK(seeds.size() == 365);
+    CHECK(goals.size() == book.challenges().size());
 }
