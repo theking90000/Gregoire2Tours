@@ -130,6 +130,16 @@ Tenue à jour au fil des tâches.
   `WindowConfig::max_pixel_ratio` et `change_max_pixel_ratio()` valent aussi sur Android :
   le framebuffer est réduit (`ANativeWindow_setBuffersGeometry`) à ce rapport de pixels
   par point au plus, l'écran l'agrandit ; `pixel_scale()` en tient compte.
+- **Release** (T4) : « Publier » (`publish.yml`), sur une étiquette `v*` envoyée, lance le
+  job `android` (`uses: ./.github/workflows/android.yml`, `release: publish`,
+  `secrets: inherit`, `contents: write`), **indépendant** des jobs du site : un APK en
+  échec ne retarde ni ne casse le site, et se relance seul (« Re-run failed jobs »). Il
+  crée la Release de l'étiquette (titre « Grégoire2Tours <titre de la section> », notes
+  = section `## 0.N.P — …` de `CHANGELOG.md`, APK `Gregoire2Tours-0.N.P.apk`) ; relancé,
+  il remplace l'APK de la Release existante. Pas de job Android quand « Publier » est
+  lancé à la main (republier un ancien site). À la main : `gh workflow run android.yml
+  -f ref=main -f release=draft` crée une Release **brouillon** `v<version>-essai.<n>`
+  (sans étiquette réelle), à supprimer ensuite (`gh release delete … --yes`).
 
 ## Tâches
 
@@ -144,7 +154,7 @@ Tenue à jour au fil des tâches.
   OpenGL recréé), bouton retour (pause, puis retour des menus), plein écran, zones
   sûres (encoche) par un petit pont Java/JNI. *(critère : construction verte ; le
   chemin de chaque événement relu et décrit au journal)*
-- [ ] T4 — Release sur étiquette : dans « Publier », l'APK construit et attaché à une
+- [x] T4 — Release sur étiquette : dans « Publier », l'APK construit et attaché à une
   Release GitHub avec la section du CHANGELOG ; numéro de version Android. *(critère :
   essai par lancement manuel qui crée une Release **brouillon**, vérifiée puis
   supprimée)*
