@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| En cours | Sortie 1.0 | C20, C21, C34 |
+| Terminé | Sortie 1.0 | C20, C21, C34 |
 
 ## Objectif
 
@@ -275,3 +275,10 @@ Tenue à jour au fil des tâches.
   (définitif ; personne n'avait installé l'ancien). Changé par le chef de projet :
   `namespace` et `applicationId` (Gradle), paquet Java de `GameActivity`, noms JNI
   (`Java_be_theking90000_greg2_…`) dans `android.cpp` et le contrôle du workflow.
+- 2026-12-19 — **Terminé** (validé par l'utilisateur, version 0.26.0). Le chef de
+  projet a vérifié les commits, `just test`, les constructions vertes, les secrets et
+  le dépôt toujours privé. Confirmés par l'utilisateur : identifiant
+  `be.theking90000.greg2`, orientation libre, écran gardé allumé, retour en pause =
+  reprendre. L'étiquette `v0.26.0` crée la première vraie Release avec l'APK.
+  **Pas encore essayé sur un téléphone** : l'utilisateur l'installera quand il
+  pourra ; un défaut se corrigera en 0.26.x.

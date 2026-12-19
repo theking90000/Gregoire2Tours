@@ -5,6 +5,10 @@
 - Un premier décor complet, plus coloré et détaillé.
 - De nouveaux appareils, des missions et d'autres décors.
 
+## 0.26.0 — Sur Android (19/12/2026)
+
+- Le jeu existe en appli Android : téléchargez l'APK et installez-le sur votre téléphone.
+
 ## 0.25.0 — En ligne (19/12/2026)
 
 - Le jeu est en ligne et se met à jour tout seul.
