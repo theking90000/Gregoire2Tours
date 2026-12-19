@@ -29,7 +29,12 @@
 // hangars to choose from: ?hangar=a|b&shot=right|left|high|orbit
 // &sway=fixed|sway|turn; ?view=top: seen from above, the title camera's
 // field drawn.
-// ?screen=hud|title|go|pause|countdown|over|news|credits|settings|shop
+// C31 T3: the missions (« Missions » of the title, ?future): their screen
+// (drawMissions, ?screen=missions), the banner of a mission done in flight
+// (?screen=banner), the end of the game's lines; the cases
+// ?missions=start|mid|finished|challenge|capped, the day ?day=2026-12-25
+// (its challenge, as the game draws it: progress::challenge_of).
+// ?screen=hud|title|go|pause|countdown|over|news|credits|settings|shop|missions|banner
 // The shop: ?shop=start|some|rich (what is owned, the balance), &livery=<id>
 // (the card looked at), &confirm (« Acheter ? »), &loading (the wait for a
 // livery), &devices (C33: the craft's carousel; &craft=<index> the one shown).
@@ -51,8 +56,8 @@ import { Font, UiBatch, rgba } from "./ui-batch.js";
 import { ease } from "../ui/ease.mjs";
 import { MENU_STYLE } from "../ui/menu-style.mjs";
 import {
-  CREDITS, SHOWN, drawCountdown, drawCredits, drawNews, drawOver, drawPause, drawSettings, drawShop, drawTitle, layoutScale, makeKit,
-  parseChangelog, presence,
+  CREDITS, SHOWN, drawCountdown, drawCredits, drawMissionBanner, drawMissions, drawNews, drawOver, drawPause, drawSettings, drawShop,
+  drawTitle, layoutScale, makeKit, MISSIONS_STYLE, parseChangelog, presence,
 } from "./menus.js";
 // The player's changelog, read as it is like the game reads it (C13 T5).
 import CHANGELOG_TEXT from "../../CHANGELOG.md?raw";
@@ -133,6 +138,100 @@ const shop = {
 };
 const indexOf = (id) => Math.max(0, SHOP_ENTRIES.findIndex((e) => e.id === id));
 
+/* ------------------------------------------------------------------ the missions (C31 T3) */
+
+/** assets/progress/missions.json, read at start-up (main) like the game reads it. */
+let BOOK = null;
+
+/** progress::describe: {n} the goal (« 1 000 », « 800 m », « 1,5 km »), {s} « s » above 1. */
+const grouped = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+function amount(measure, n) {
+  if (measure !== "distance") return grouped(n);
+  if (n < 1000) return `${n} m`;
+  const rest = n % 1000;
+  return `${grouped(Math.floor(n / 1000))}${rest ? `,${String(rest).padStart(3, "0").replace(/0+$/, "")}` : ""} km`;
+}
+const describe = (m) => m.text.replaceAll("{n}", amount(m.count, m.goal)).replaceAll("{s}", m.goal > 1 ? "s" : "");
+/** « 45 / 70 », « 1,8 / 3 km »: where a mission is, as the screen shows it. */
+function countText(m, value) {
+  if (m.count !== "distance") return `${grouped(value)} / ${grouped(m.goal)}`;
+  const km = (v) => (v / 1000).toFixed(1).replace(/\.0$/, "").replace(".", ",");
+  return m.goal < 1000 ? `${value} / ${m.goal} m` : `${km(value)} / ${km(m.goal)} km`;
+}
+
+/** core/random.hpp's mix64 (splitmix64), on 64-bit BigInts: the same seeds as the game. */
+const MASK = (1n << 64n) - 1n;
+function mix64(x, value) {
+  if (value !== undefined) return mix64(x ^ mix64(value));
+  x = (x + 0x9e3779b97f4a7c15n) & MASK;
+  x = ((x ^ (x >> 30n)) * 0xbf58476d1ce4e5b9n) & MASK;
+  x = ((x ^ (x >> 27n)) * 0x94d049bb133111ebn) & MASK;
+  return x ^ (x >> 31n);
+}
+/** progress::challenge_of: the day's seed (« challeng »), its goal drawn with it. */
+function challengeOf(book, day) {
+  const seed = mix64(0x6368616c6c656e67n, BigInt(day.year * 10000 + day.month * 100 + day.day));
+  const goal = book.challenge.goals[Number(mix64(seed, 1n) % BigInt(book.challenge.goals.length))];
+  return { seed, goal, text: describe(goal), reward: book.challenge.reward };
+}
+const WEEKDAYS = ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"];
+const MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+/** « Samedi 19 décembre ». */
+const dayText = (d) => `${WEEKDAYS[new Date(d.year, d.month - 1, d.day).getDay()]} ${d.day}${d.day === 1 ? "er" : ""} ${MONTHS[d.month - 1]}`;
+/** The day: ?day=2026-12-25 (the game's --day=), else today on this computer's clock. */
+const DAY = (() => {
+  const asked = /^(\d{4})-(\d{2})-(\d{2})$/.exec(new URLSearchParams(window.location.search).get("day") ?? "");
+  const now = new Date();
+  return asked ? { year: +asked[1], month: +asked[2], day: +asked[3] } : { year: now.getFullYear(), month: now.getMonth() + 1, day: now.getDate() };
+})();
+
+/**
+ * The missions' cases: the series shown on the screen and where its
+ * missions are (a share of each goal, or done), the daily challenge won
+ * or not, and what the last game did (the banner, the end of the game):
+ * the missions done in it (slots of `game.series`), the series ended, the
+ * challenge won. Past the written series the game draws them; here
+ * `sample` takes a written one's missions for the look.
+ */
+const MISSION_CASES = {
+  start: { name: "Débuts : série 1", series: 1, shares: [0.4, 0.4, 1 / 3], done: [false, false, false], won: false,
+    game: { series: 1, done: [], seriesDone: false } },
+  mid: { name: "Série 4 en cours", series: 4, shares: [1, 0.6, 0.73], done: [true, false, false], won: false,
+    game: { series: 4, done: [0], seriesDone: false } },
+  finished: { name: "Série 4 finie → ×5", series: 5, shares: [0, 0, 0.1], done: [false, false, false], won: false,
+    game: { series: 4, done: [1, 2], seriesDone: true } },
+  challenge: { name: "Défi du jour réussi", series: 2, shares: [1, 0.5, 0.8], done: [true, false, false], won: true,
+    game: { series: 2, done: [0], seriesDone: false, challenge: true } },
+  capped: { name: "Au plafond (×30)", series: 31, sample: 10, shares: [0.3, 1, 0.55], done: [false, true, false], won: false,
+    game: { series: 31, sample: 10, done: [1, 0], seriesDone: false } },
+};
+const multiplierOf = (series) => 1 + Math.min(series - 1, (BOOK?.multiplier_cap ?? 30) - 1);
+/** A written series' missions: the case's own, or `sample`'s past the written ones. */
+const seriesOf = (series, sample) => BOOK.series[(sample ?? series) - 1] ?? BOOK.series[BOOK.series.length - 1];
+
+/** What drawMissions shows for a case. */
+function missionsFrame(key) {
+  const c = MISSION_CASES[key], challenge = challengeOf(BOOK, DAY);
+  return {
+    series: c.series, multiplier: multiplierOf(c.series), cap: BOOK.multiplier_cap, coinsPastCap: BOOK.coins_past_cap,
+    missions: seriesOf(c.series, c.sample).map((m, i) => ({
+      text: describe(m), done: c.done[i], share: c.shares[i], count: countText(m, Math.round(m.goal * c.shares[i])),
+    })),
+    challenge: { date: dayText(DAY), text: challenge.text, reward: challenge.reward, won: c.won },
+  };
+}
+/** What the end of the game adds (drawMissionsOver) for a case; null before the book is read. */
+function missionsOver(key) {
+  const g = MISSION_CASES[key]?.game;
+  if (!BOOK || !g) return null;
+  const missions = seriesOf(g.series, g.sample);
+  const capped = g.seriesDone && g.series >= BOOK.multiplier_cap;
+  return {
+    done: g.done.map((i) => describe(missions[i])), challenge: g.challenge ? BOOK.challenge.reward : 0,
+    series: g.seriesDone && !capped ? multiplierOf(g.series + 1) : 0, coins: capped ? BOOK.coins_past_cap : 0,
+  };
+}
+
 const state = {
   device: "portrait", ambiance: "cimes-original",
   score: 48210, multiplier: 3, coins: 127, safe: true, slots: true,
@@ -141,6 +240,7 @@ const state = {
   screen: "title", from: "", t0: 0, scroll: 0, scrolled: false,
   music: 5, effects: 5, quality: 0, // the settings (C32 T1): levels 0 (off) to 5, an index of QUALITIES
   record: "beaten", best: 0, balance: 0, firstGame: false, firstAs: "premier", // the progression's case (C14)
+  missionCase: "mid", // the missions' case (C31 T3)
 };
 // A link to a view: ?device=landscape&ambiance=pale&paused
 const query = new URLSearchParams(window.location.search);
@@ -157,6 +257,9 @@ const heldAt = query.get("held");
 if (query.get("record") in RECORDS) state.record = query.get("record");
 // ?future: the title's buttons to come (Missions).
 if (query.has("future")) state.future = true;
+// ?missions=start|mid|finished|challenge|capped: the missions' case (C31 T3); the missions' screens show « Missions ».
+if (query.get("missions") in MISSION_CASES) state.missionCase = query.get("missions");
+if (["missions", "banner"].includes(query.get("screen"))) state.future = true;
 // ?at=1.2: the screen's timeline held at 1.2 s (a still of a transition).
 const frozenAt = query.has("at") ? Number(query.get("at")) : null;
 if (query.has("paused")) Object.assign(state, { paused: true, screen: query.get("screen") ?? "hud" });
@@ -762,10 +865,10 @@ function setGlide(aspect, view) {
 const SCREENS = {
   hud: "HUD (C12)", title: "Titre", go: "Départ « go »", pause: "Pause",
   countdown: "Reprise : 3-2-1", over: "Fin de partie", news: "Nouveautés", credits: "Crédits",
-  settings: "Réglages (C32)", shop: "Hangar (C15)",
+  settings: "Réglages (C32)", shop: "Hangar (C15)", missions: "Missions (C31)", banner: "Mission en vol (C31)",
 };
 /** The screen each one comes from when picked in the panel (the transition shown). */
-const DEFAULT_FROM = { go: "title", countdown: "pause", credits: "settings", shop: "title" };
+const DEFAULT_FROM = { go: "title", countdown: "pause", credits: "settings", shop: "title", missions: "title" };
 const VERSION = "0.16.0"; // an example: the game's comes from the last git tag (cmake/Version.cmake)
 const NOTES = {
   hud: "Le HUD de C12. Son bouton pause ouvre le menu pause de C13 ; « Pause simple (C12) » montre l'ancienne pause.",
@@ -826,6 +929,18 @@ const NOTES = {
     "Flèches = cartes, Entrée = acheter ou confirmer, Échap = annuler ou « Retour ». " +
     "Adresse : ?screen=shop&shop=start|some|rich&livery=obsidia&confirm&loading&unavailable&devices=0|1&craft=2&hangar=a|b" +
     "&shot=right|left|high|orbit&sway=fixed|sway|turn&view=top.",
+  missions: "Missions (C31 T3, maquette à valider) : « Missions » du titre (à gauche de « Hangar », avec « ×N » sur son coin) ouvre " +
+    "l'écran. En haut, « Série N » et le multiplicateur « ★ ×N » ; les trois missions, chacune avec son étoile (allumée " +
+    "quand elle est faite), son texte, sa barre et « 45 / 70 » (ou « Fait ! ») ; dessous, ce que donne la série (« Les " +
+    "trois finies : ×5 », ou des pièces au plafond ×30). Puis le défi du jour : le jour, l'objectif (tiré comme dans le " +
+    "jeu, ?day=2026-12-25 pour un autre jour), 250 pièces, « Une fois par jour » ou « Réussi ! Revenez demain ». En bas, " +
+    "« Retour » et « Jouer le défi » (lance le monde du jour). En paysage : les missions à gauche, le défi et les boutons à " +
+    "droite. Cas : ?missions=start|mid|finished|challenge|capped. Échap = « Retour », Espace ou Entrée = « Jouer le défi ».",
+  banner: "Mission accomplie en vol (C31, décision 7) : un bandeau discret en haut, sous les pilules du HUD en portrait, " +
+    "après le bouton pause en paysage ; il descend (0,3 s, back-out), reste 2 s, remonte (0,18 s) ; le jeu continue. Deux missions " +
+    "au même pas : l'une après l'autre. L'écran de fin les rappelle (« Fin de partie » : sous la carte en portrait, sous " +
+    "les boutons en paysage), avec « Série terminée : ×5 ! » sur un ruban vert qui frappe après le score (cas « Série 4 " +
+    "finie → ×5 »), « Défi du jour réussi : +250 » (cas « Défi du jour réussi »).",
   credits: "Les crédits, ouverts par « Crédits » des réglages (C32, choix 15 b) ; « Retour » revient aux réglages. Les " +
     "réglages partent, les crédits arrivent ; en paysage, à gauche, l'avion à droite. La liste défile si elle ne tient " +
     "pas (seule, puis à la molette ou au doigt), s'effaçant sur ses bords. Version d'exemple 0.16.0 (CMake la donnera). " +
@@ -891,6 +1006,9 @@ function act(id) {
   else if (s === "title" && id === "news") start("news", "title");
   else if (s === "title" && id === "settings") start("settings", "title");
   else if (s === "title" && id === "hangar") start("shop", "title");
+  else if (s === "title" && id === "missions") start("missions", "title");
+  else if (s === "missions" && id === "back") start("title", "missions");
+  else if (s === "missions" && id === "challenge") start("go", "missions", GO.idle + GO.press);
   else if (s === "shop") shopAct(id);
   else if (s === "settings" && id === "credits") start("credits", "settings");
   else if (s === "credits" && id === "back") start("settings", "credits");
@@ -979,6 +1097,7 @@ const overValues = () => {
   return {
     score, distance: state.score / (0.1 * Math.max(1, state.multiplier)), coins: state.coins,
     previousBest: state.best, newBest: score > state.best && score > 0, firstGame: state.firstGame, firstAs: state.firstAs,
+    missions: missionsOver(state.missionCase), // C31
   };
 };
 
@@ -1015,7 +1134,10 @@ function compose(now) {
     const H = MENU_STYLE.transition.hud, u = (t - at) / H.duration;
     return u < 0 ? { alpha: 0, dy: 0 } : { alpha: Math.min(1, u * 3), dy: -(1 - ease(H.ease, u)) * 70 * scale };
   };
-  const titleOptions = (tap = 1) => ({ values: { best: state.best, coins: state.balance }, future: state.future, now, ribbon: RIBBON, tap });
+  const titleOptions = (tap = 1) => ({
+    values: { best: state.best, coins: state.balance, multiplier: BOOK ? multiplierOf(MISSION_CASES[state.missionCase].series) : 0 },
+    future: state.future, now, ribbon: RIBBON, tap,
+  });
   const view = {
     pose: flying(0),
     rig: (aspect) => [raceRig(aspect)],
@@ -1030,12 +1152,13 @@ function compose(now) {
     else if (from === "credits") drawCredits(kit, CREDITS(VERSION), 0, leaving(kit, 0));
     else if (from === "news") drawNews(kit, VERSION, NEWS, 0, leaving(kit, 0));
     else if (from === "settings") drawSettings(kit, settingsValues(now), leaving(kit, 0));
+    else if (from === "missions") drawMissions(kit, missionsFrame(state.missionCase), leaving(kit, 0));
     // From the shop: its menu leaves as the camera starts gliding back.
     else if (from === "shop") drawShop(kit, shopFrame(now, kit), leaving(kit, 0));
   };
 
   view.livery = shownLivery(now);
-  if (s === "title" || s === "credits" || s === "news" || s === "settings") {
+  if (s === "title" || s === "credits" || s === "news" || s === "settings" || s === "missions") {
     view.pose = takeoff(-1);
     view.rig = (aspect) => [presentationRig(aspect, now)];
     // Back from the shop: the camera glides from its turn to the title's swing.
@@ -1061,6 +1184,7 @@ function compose(now) {
         if (from === "settings" || from === "credits") previous(kit);
         else drawTitle(kit, { bar: leaving(kit, 0, -1), logo: leaving(kit, 0, -1), tap: leaving(kit, 0), row: leaving(kit, 0) }, null, titleOptions());
         if (!state.scrolled) state.scroll = Math.max(0, (t - 1.5) * 22); // slowly, until the end
+        if (s === "missions") return drawMissions(kit, missionsFrame(state.missionCase), entering(kit, 0.1), held);
         const credits = s === "news"
           ? drawNews(kit, VERSION, NEWS, state.scroll, entering(kit, 0.1), held)
           : s === "settings"
@@ -1098,7 +1222,9 @@ function compose(now) {
     };
   } else if (s === "go") {
     // From the title: the finger's tap, the release; after « Rejouer »: the menu leaves first.
-    const release = from === "title" ? GO.idle + GO.press : GO.press + leave;
+    // From the title or the missions' « Jouer le défi » (C31): the menu thrown off as the finger lifts.
+    const menu = from === "title" || from === "missions";
+    const release = menu ? GO.idle + GO.press : GO.press + leave;
     const u = t - release;
     view.pose = takeoff(u);
     // The race camera's height: half-way between the plane's (a little late) and the flight's, so
@@ -1112,7 +1238,7 @@ function compose(now) {
       const rig = raceRig(aspect, lag(aspect));
       return { ...rig, fov: rig.fov + GO.camera.fov * widen };
     };
-    view.rig = from === "title"
+    view.rig = menu
       ? (aspect) => [presentationRig(aspect, now), race(aspect), ease(GO.camera.ease, u / GO.camera.duration)]
       : (aspect) => [race(aspect)];
     const score = Math.max(0, view.pose.z - RUNWAY.start) * 0.1;
@@ -1123,11 +1249,25 @@ function compose(now) {
         const out = { bar: leaving(kit, release, -1, 140, false), logo: leaving(kit, release, -1, 520, false),
           tap: leaving(kit, release, 1, 420, false), row: leaving(kit, release, 1, 260, false) };
         drawTitle(kit, out, null, titleOptions(t >= GO.idle && t < release ? 1.12 : 1));
+      } else if (from === "missions") {
+        drawMissions(kit, missionsFrame(state.missionCase), leaving(kit, release, 1, 420, false), t >= GO.idle && t < release ? "challenge" : null);
       } else if (from === "pause") drawPause(kit, leaving(kit, GO.press), t < GO.press ? "replay" : null);
       else drawOver(kit, 99, overValues(), leaving(kit, GO.press), t < GO.press ? "replay" : null);
       return [];
     };
     view.end = release + GO.takeoff + GO.rest;
+  } else if (s === "banner") {
+    // C31: in flight, a mission done at 0.8 s, then a second one at the same step: shown one after the other.
+    view.pose = flying(GO.speed * t);
+    view.hud = { values: { score: state.score + 0.1 * state.multiplier * GO.speed * t, multiplier: state.multiplier, coins: state.coins }, look: () => SHOWN };
+    const g = MISSION_CASES[state.missionCase].game, list = BOOK ? missionsOver(state.missionCase).done : [];
+    const texts = list.length ? list : BOOK ? [describe(seriesOf(g.series, g.sample)[0])] : [];
+    const B = MISSIONS_STYLE.banner, each = B.show + MENU_STYLE.transition.leave.duration + 0.15;
+    view.draw = (kit) => {
+      texts.forEach((text, i) => drawMissionBanner(kit, text, t - 0.8 - i * each));
+      return [];
+    };
+    view.end = 0.8 + texts.length * each + 1.0;
   } else if (s === "pause") {
     view.draw = (kit) => drawPause(kit, entering(kit, 0), held);
   } else if (s === "countdown") {
@@ -1331,6 +1471,10 @@ function setupPanel() {
     applyRecord(key);
     start(state.screen, state.from);
   });
+  choices("#missionCases", Object.entries(MISSION_CASES).map(([key, c]) => [key, c.name]), "missionCase", () => {
+    save();
+    start(state.screen, state.from);
+  });
   choices("#shops", Object.entries(SHOP_CASES).map(([key, c]) => [key, c.name]), "shopCase", (key) => {
     applyShopCase(key);
     if (state.screen !== "shop") start("shop", "title");
@@ -1422,12 +1566,12 @@ function setupPanel() {
       return;
     }
 
-    const main = { title: "play", pause: "resume", over: "replay", credits: "back", news: "back", settings: "back" }[s];
-    const inFlight = ["hud", "go", "countdown"].includes(s) ? "pause" : undefined;
+    const main = { title: "play", pause: "resume", over: "replay", credits: "back", news: "back", settings: "back", missions: "challenge" }[s];
+    const inFlight = ["hud", "go", "countdown", "banner"].includes(s) ? "pause" : undefined;
     if (e.key === " " || e.key === "Enter") {
       e.preventDefault();
       if (main) act(main);
-    } else if (e.key === "Escape") act({ credits: "back", news: "back", settings: "back", pause: "resume", over: "menu" }[s] ?? inFlight);
+    } else if (e.key === "Escape") act({ credits: "back", news: "back", settings: "back", missions: "back", pause: "resume", over: "menu" }[s] ?? inFlight);
     else if (e.key === "p" || e.key === "P") act(s === "pause" ? "resume" : inFlight);
   });
   window.addEventListener("resize", layoutFrames);
@@ -1491,7 +1635,7 @@ function frame() {
     const kit = makeKit(f.batch, font, f.device);
     f.hit = view.hud ? drawHud(f.batch, font, f.device, now, view.hud.values, view.hud.look(kit.scale)) : { scale: kit.scale, pause: null };
     const buttons = scene3.top ? [] : view.draw(kit) ?? []; // the view from above (T2b): the scene alone
-    if (f.hit.pause && ["hud", "go", "countdown"].includes(state.screen)) buttons.push({ id: "pause", ...f.hit.pause, alpha: hudAlphaOf(view, kit) });
+    if (f.hit.pause && ["hud", "go", "countdown", "banner"].includes(state.screen)) buttons.push({ id: "pause", ...f.hit.pause, alpha: hudAlphaOf(view, kit) });
     f.buttons = buttons.filter((button) => button.alpha > 0.5);
     f.batch.end();
     renderer.render(f.batch.scene, f.batch.camera);
@@ -1557,6 +1701,7 @@ async function main() {
   }
   scene3.top = query.get("view") === "top";
   setupPanel();
+  BOOK = await (await fetch("/assets/progress/missions.json", { cache: "no-store" })).json(); // C31
   const catalog = await loadCatalog();
   const entries = catalog.assets.filter((e) => IDS.includes(e.id));
   variantsOf = Object.fromEntries(entries.map((e) => [e.id, e.variants.map((v) => v.silhouette)]));

@@ -282,6 +282,16 @@ const titleRow = (future) => [
   { id: "news", color: "violet", icon: "list", label: "Nouveautés" },
 ];
 
+/** « ×N » in a small pill over the top-right corner of the title's « Missions » (C31). */
+function missionsBadge(kit, button, multiplier, held, look) {
+  const s = kit.scale, text = `×${multiplier}`, size = 18 * s, h = 26 * s;
+  const w = Math.max(h, kit.measure(text, size) + 16 * s);
+  const sink = held ? S.pause.shadow.offset * s * M.button.held.sink : 0;
+  const x = button.x + button.w - w * 0.7, y = button.y + look.dy - h * 0.35 + sink;
+  kit.pill(x, y, w, h, look.alpha);
+  kit.line(text, x + w / 2, y + h / 2, size, { align: "centre", alpha: look.alpha, color: S.score.multiplier.color });
+}
+
 /**
  * The title screen: the top bar, the logo and its ribbon, « Touchez pour
  * jouer » pulsing, the row of square buttons. In portrait a centred column;
@@ -299,7 +309,11 @@ export function drawTitle(kit, look, held, { values, future, now, ribbon, tap = 
   // From the bottom: the row, then « Touchez pour jouer ».
   const row = titleRow(future), rowH = kit.rowHeight(row), size = kit.squareSize();
   const rowCy = area.bottom - m - (rowH - size) - size / 2;
-  out.push(...kit.row(cx, rowCy, row, look.row ?? SHOWN, held));
+  const buttons = kit.row(cx, rowCy, row, look.row ?? SHOWN, held);
+  out.push(...buttons);
+  // C31: the multiplier on « Missions »' corner, a small pill « ×N ».
+  const missions = buttons.find((b) => b.id === "missions");
+  if (missions && values.multiplier) missionsBadge(kit, missions, values.multiplier, held === "missions", look.row ?? SHOWN);
   const T = M.tapToPlay, tl = look.tap ?? SHOWN;
   const tapSize = kit.fit(T.text, T.size * scale, columnW) * (1 + T.pulse.amount * Math.sin((2 * Math.PI * now) / T.pulse.period)) * tap;
   const tapCy = rowCy - size / 2 - T.gap * scale - (T.size * scale * kit.cap) / 2;
@@ -437,20 +451,26 @@ export function drawOver(kit, t, values, look = SHOWN, held = null) {
   const slotH = note ? M.over.record.slot * scale : 0;
   const cardW = P.width * scale, cardH = pad + labelSize + gap + scoreSize * 0.8 + gap * 2 + slotH + statH + pad;
   const rowW = OVER_ROW.reduce((sum, e) => sum + kit.squareSize(e.big), 0) + M.button.gap * scale;
-  let cardX, cardY, rowCx, rowCy;
+  // C31: the missions done in the game, under the card (portrait) or under the buttons (landscape).
+  const missionsH = missionsOverHeight(kit, values.missions);
+  let cardX, cardY, rowCx, rowCy, missionsX, missionsY, missionsW;
   if (kit.wide) {
-    const between = 36 * scale, total = cardW + between + rowW;
+    const between = 36 * scale, total = cardW + between + Math.max(rowW, missionsH ? cardW : 0);
     cardX = kit.centreX - total / 2;
     cardY = Math.max(area.top + H * 0.47 - cardH / 2, titleCy + titleSize * 0.75); // under the title (C14: the record's line makes it taller)
-    rowCx = cardX + cardW + between + rowW / 2;
-    rowCy = cardY + cardH / 2;
+    rowCx = cardX + cardW + between + Math.max(rowW, missionsH ? cardW : 0) / 2;
+    rowCy = missionsH ? cardY + kit.squareSize(true) / 2 : cardY + cardH / 2;
+    [missionsX, missionsW] = [rowCx, cardW];
+    missionsY = rowCy + kit.squareSize(true) / 2 + kit.labelHang(true) + 12 * scale;
   } else {
     cardX = kit.centreX - cardW / 2;
     cardY = titleCy + titleSize * 0.9;
     rowCx = kit.centreX;
-    rowCy = cardY + cardH + 24 * scale + kit.squareSize(true) / 2;
+    [missionsX, missionsY, missionsW] = [kit.centreX, cardY + cardH + 12 * scale, cardW];
+    rowCy = cardY + cardH + (missionsH ? missionsH + 12 * scale : 0) + 24 * scale + kit.squareSize(true) / 2;
   }
   cardY += look.dy;
+  if (missionsH) drawMissionsOver(kit, values.missions, missionsX, missionsY + look.dy, missionsW, t, bumpAt, a);
   kit.panel(cardX, cardY, cardW, cardH, a);
   let y = cardY + pad;
   kit.line("Score", cardX + cardW / 2, y + labelSize * 0.4, labelSize, { align: "centre", alpha: a, color: M.label.color });
@@ -1120,4 +1140,266 @@ function drawConfirm(kit, shop, entry, look, held) {
     wideButton(kit, "confirm-no", px + pad, y, half, bh, M.button.colors.violet, { text: F.no, size: kit.fit(F.no, size, half - 16 * s) }, held, a),
     wideButton(kit, "confirm-yes", px + pad + half + gap, y, half, bh, M.button.colors.green, { text: String(entry.price), coin: true, size }, held, a),
   ];
+}
+
+/* ------------------------------------------------------------------ the missions (C31 T3) */
+
+/**
+ * The missions' look and layout (C31 T3, a mock-up to validate): moved
+ * into the charter (MENU_STYLE.missions, the game's kMenuStyle) in T4, once
+ * the user has validated it. Colours are the charter's wherever it has
+ * them: the score's star and « ×N » (UI_STYLE.score), the settings' track
+ * (the bar's empty part), the buttons' green (its full part, « Fait ! »).
+ */
+export const MISSIONS_STYLE = {
+  title: "Missions",
+  panel: { width: 340, wideWidth: 330, gap: 14 }, // the two panels; gap: between them (portrait)
+  // The missions' panel: « Série 4 » and the multiplier « ★ ×4 » on its first line.
+  header: { size: 24, multiplier: 30, star: 28, height: 40 },
+  // A mission: a star (lit once it is done), its text (two lines at most),
+  // a bar and its count under it.
+  row: { height: 76, wideHeight: 58, text: 19, wideText: 17, lineHeight: 1.15, star: 26, gap: 10 },
+  bar: { height: 12, count: 16, gap: 8 }, // the count after the bar: « 45 / 70 », « Fait ! »
+  done: "Fait !",
+  // Under the missions: what the series gives.
+  hint: { size: 17, next: "Les trois finies : ×", capped: "Les trois finies : +", coins: " pièces" },
+  // The daily challenge's panel, then « Retour » and « Jouer le défi » under it.
+  challenge: {
+    title: "Défi du jour", text: 19, date: 17, reward: 24,
+    once: "Une fois par jour", won: "Réussi ! Revenez demain",
+    action: "Jouer le défi", width: 220, height: 64, size: 24,
+  },
+  // In flight (decision 7): a discreet pill at the top, under the HUD's
+  // pills (portrait) or between them (landscape: after the pause, at most
+  // `wide` of the width), ≈ 2 s, the game goes on.
+  banner: { title: "Mission accomplie !", heading: 15, size: 19, height: 56, padding: 14, star: 26, show: 2.0, slide: 60, wide: 0.4 },
+  // The end of the game: the missions done in it, the series ended.
+  over: {
+    one: "Mission accomplie", more: "Missions accomplies", line: 18, lineHeight: 1.45,
+    challenge: "Défi du jour réussi : +",
+    series: "Série terminée : ×", seriesCoins: "Série terminée : +", coins: " pièces !",
+    ribbon: { height: 34, padding: 22, size: 21, top: "#7BE35A", bottom: "#2E9E2A", delay: 0.35 },
+  },
+};
+const X = MISSIONS_STYLE;
+
+/** The score's star (UI_STYLE.score.star), lit or dim (a mission not done yet). */
+function missionStar(kit, cx, cy, size, lit, a) {
+  const st = S.score.star, off = M.settings.track.off;
+  kit.batch.star(cx, cy, size, {
+    top: rgba(lit ? st.top : off.top, a), bottom: rgba(lit ? st.bottom : off.bottom, a), inner: st.inner,
+    outline: [st.outline.width * kit.scale, rgba(lit ? st.outline.color : S.pause.outline.color, a)],
+  });
+}
+
+/** A bar `share` full (0 to 1): the settings' track, lit green up to its share. */
+function progressBar(kit, x, y, w, h, share, a) {
+  const off = M.settings.track.off, on = M.button.colors.green, s = kit.scale;
+  kit.batch.box(x, y, w, h, { top: rgba(off.top, a), bottom: rgba(off.bottom, a), radius: h / 2, border: [1.5 * s, rgba(off.border, 0.6 * a)] });
+  const lit = Math.max(h, w * clamp01(share));
+  if (share > 0)
+    kit.batch.box(x, y, lit, h, { top: rgba(on.top, a), bottom: rgba(on.bottom, a), radius: h / 2, sheen: S.pause.sheen.opacity * a });
+}
+
+/**
+ * A mission's row, its top-left at (x, y), `w` × `h`: the star, the text
+ * (wrapped on two lines at most, shrunk if it still does not fit), the bar
+ * and its count (`countW`: the counts' column, the same for the three
+ * bars). `mission`: { text, count (« 45 / 70 »), share, done }.
+ */
+function missionRow(kit, mission, x, y, w, h, textSize, countW, a) {
+  const R = X.row, B = X.bar, s = kit.scale, star = R.star * s, gap = R.gap * s;
+  missionStar(kit, x + star / 2, y + h / 2, star, mission.done, a);
+  const left = x + star + gap, width = w - star - gap;
+  let size = textSize, lines = wrapText(kit, mission.text, size, width);
+  while (lines.length > 2 && size > textSize * 0.7) lines = wrapText(kit, mission.text, (size *= 0.92), width);
+  const lineH = size * R.lineHeight, barH = B.height * s;
+  const block = lines.length * lineH + B.gap * s + barH, top = y + (h - block) / 2;
+  lines.slice(0, 2).forEach((text, i) => kit.line(text, left, top + lineH * (i + 0.5), kit.fit(text, size, width), { alpha: a }));
+  const barY = top + lines.length * lineH + B.gap * s, countSize = B.count * s;
+  const count = mission.done ? X.done : mission.count;
+  progressBar(kit, left, barY, width - countW - gap, barH, mission.done ? 1 : mission.share, a);
+  kit.line(count, left + width, barY + barH / 2, countSize, { align: "right", alpha: a, tabular: true, color: mission.done ? M.button.colors.green.top : M.label.color });
+}
+
+/**
+ * The missions' panel centred on cx, its top at `top`, `w` wide: « Série
+ * N » and « ★ ×M », the three missions, what the series gives. `k`
+ * squeezes its rows (a small screen). Returns its height.
+ */
+function missionsPanel(kit, frame, cx, top, w, k, a) {
+  const { scale: s } = kit, P = M.panel, H = X.header, pad = P.padding * s;
+  // Squeezed, the rows' text shrinks with them (never under 80 %).
+  const rowH = (kit.wide ? X.row.wideHeight : X.row.height) * s * k, textSize = (kit.wide ? X.row.wideText : X.row.text) * s * Math.max(0.8, k);
+  const headerH = H.height * s * Math.min(1, k * 1.1), hintSize = X.hint.size * s;
+  const ph = pad + headerH + 3 * rowH + hintSize * 1.6 + pad * 0.6, x = cx - w / 2;
+  kit.panel(x, top, w, ph, a);
+  const hy = top + pad + headerH / 2 - 4 * s;
+  kit.line(`Série ${frame.series}`, x + pad, hy, H.size * s, { alpha: a, color: M.heading.color });
+  const mult = `×${frame.multiplier}`, multSize = H.multiplier * s, star = H.star * s;
+  const mw = kit.measure(mult, multSize);
+  kit.line(mult, x + w - pad, hy, multSize, { align: "right", alpha: a, color: S.score.multiplier.color });
+  missionStar(kit, x + w - pad - mw - S.score.star.gap * s - star / 2, hy, star, true, a);
+  const countW = Math.max(...frame.missions.map((mission) => kit.measure(mission.done ? X.done : mission.count, X.bar.count * s, true)));
+  frame.missions.forEach((mission, i) => missionRow(kit, mission, x + pad, top + pad + headerH + i * rowH, w - 2 * pad, rowH, textSize, countW, a));
+  const hint = frame.multiplier >= frame.cap ? `${X.hint.capped}${frame.coinsPastCap}${X.hint.coins}` : `${X.hint.next}${frame.multiplier + 1}`;
+  kit.line(hint, cx, top + pad + headerH + 3 * rowH + hintSize * 0.7, kit.fit(hint, hintSize, w - 2 * pad), { align: "centre", alpha: a, color: M.label.color });
+  return ph;
+}
+
+/**
+ * The daily challenge's panel centred on cx, its top at `top`: « Défi du
+ * jour » and the day, the goal, the reward, « Une fois par jour » or
+ * « Réussi ! Revenez demain ». Returns its height.
+ */
+function challengePanel(kit, challenge, cx, top, w, a) {
+  const { scale: s } = kit, P = M.panel, C = X.challenge, pad = P.padding * s;
+  const titleSize = X.header.size * s, dateSize = C.date * s, textSize = C.text * s, rewardSize = C.reward * s;
+  const inner = w - 2 * pad, lines = wrapText(kit, challenge.text, textSize, inner).slice(0, 2);
+  const lineH = textSize * X.row.lineHeight;
+  const ph = pad + titleSize * 1.1 + dateSize * 1.3 + 6 * s + lines.length * lineH + 10 * s + rewardSize * 1.3 + pad * 0.7, x = cx - w / 2;
+  kit.panel(x, top, w, ph, a);
+  let y = top + pad + titleSize * 0.45;
+  kit.line(C.title, x + pad, y, titleSize, { alpha: a, color: M.heading.color });
+  y += titleSize * 0.65 + dateSize * 0.75;
+  kit.line(challenge.date, x + pad, y, kit.fit(challenge.date, dateSize, inner), { alpha: a, color: M.label.color });
+  y += dateSize * 0.55 + 6 * s;
+  lines.forEach((text, i) => kit.line(text, x + pad, y + lineH * (i + 0.5), kit.fit(text, textSize, inner), { alpha: a }));
+  y += lines.length * lineH + 10 * s + (rewardSize * 1.3) / 2;
+  // The reward on the right: our coin, « 250 »; the state on the left.
+  const reward = String(challenge.reward), icon = rewardSize * 1.05, rw = kit.measure(reward, rewardSize, true);
+  kit.line(reward, x + w - pad, y, rewardSize, { align: "right", alpha: a * (challenge.won ? 0.5 : 1), tabular: true });
+  kit.coin(x + w - pad - rw - 6 * s - icon / 2, y, icon, a * (challenge.won ? 0.5 : 1));
+  const state = challenge.won ? C.won : C.once;
+  kit.line(state, x + pad, y, kit.fit(state, X.hint.size * s, inner - rw - icon - 20 * s), {
+    alpha: a, color: challenge.won ? M.button.colors.green.top : M.label.color,
+  });
+  return ph;
+}
+
+/**
+ * The missions' screen (C31, opened by the title's « Missions »): the
+ * title, the panel of the series (« Série N », « ★ ×M », three missions with
+ * their bars, what the series gives), the daily challenge's panel, then
+ * « Retour » and « Jouer le défi ». Portrait: a column, squeezed on a small
+ * screen; landscape: the missions on the left, the challenge and the
+ * buttons on the right. `frame`: { series, multiplier, cap, coinsPastCap,
+ * missions: [{ text, count, share, done }], challenge: { date, text,
+ * reward, won } }. Returns the buttons.
+ */
+export function drawMissions(kit, frame, look = SHOWN, held = null) {
+  const { area, m, scale: s } = kit, a = look.alpha, dy = look.dy, P = M.panel, C = X.challenge;
+  const W = area.right - area.left;
+  const size = kit.squareSize(), hang = kit.labelHang(), gap = M.button.gap * s;
+  const aw = C.width * s, ah = C.height * s;
+  const row = (cx, cy) => {
+    const left = cx - (size + gap + aw) / 2;
+    const back = kit.square("back", left, cy - size / 2, { color: "blue", icon: "back", label: "Retour" }, { held: held === "back", alpha: a });
+    const play = wideButton(kit, "challenge", left + size + gap, cy - ah / 2, aw, ah, M.button.colors.green, { text: C.action, size: kit.fit(C.action, C.size * s, aw - 20 * s) }, held, a);
+    return [back, play];
+  };
+  if (kit.wide) {
+    const colW = Math.min(X.panel.wideWidth * s, W / 2 - 1.5 * m);
+    const leftCx = area.left + W * 0.27, rightCx = area.left + W * 0.73;
+    const titleSize = M.title.size * s * M.settings.wideTitle, titleCy = area.top + m + titleSize * 0.55;
+    kit.titleCentred(X.title, leftCx, titleCy + dy, titleSize, a);
+    const top = titleCy + titleSize * 0.75 + dy;
+    const k = Math.min(1, (area.bottom - m - top - 80 * s) / (3 * X.row.wideHeight * s));
+    missionsPanel(kit, frame, leftCx, top, colW, k, a);
+    const ch = challengePanel(kit, frame.challenge, rightCx, top, colW, a);
+    return row(rightCx, Math.min(top + ch + P.padding * s + size / 2, area.bottom - m - hang - size / 2 + dy));
+  }
+  const titleSize = M.title.size * s, titleCy = area.top + m + titleSize * 0.55;
+  kit.titleCentred(X.title, kit.centreX, titleCy + dy, titleSize, a);
+  const top = titleCy + titleSize * 0.75 + dy;
+  const rowCy = area.bottom - m - hang - size / 2 + dy;
+  const w = Math.min(X.panel.width * s, W - 2 * m);
+  // The rows squeezed (never under 70 %) when both panels do not fit above the buttons.
+  const room = rowCy - size / 2 - 12 * s - top - X.panel.gap * s;
+  const fixed = 2 * P.padding * s + X.header.height * s + 1.6 * X.hint.size * s + 175 * s; // the challenge's ≈ 175
+  const k = Math.max(0.7, Math.min(1, (room - fixed) / (3 * X.row.height * s)));
+  const mh = missionsPanel(kit, frame, kit.centreX, top, w, k, a);
+  challengePanel(kit, frame.challenge, kit.centreX, top + mh + X.panel.gap * s, w, a);
+  return row(kit.centreX, rowCy);
+}
+
+/**
+ * The banner of a mission done in flight (decision 7): « Mission accomplie
+ * ! » and its text in a pill with a lit star, at the top under the HUD's
+ * pills (portrait) or after the pause button (landscape); it drops in, stays
+ * X.banner.show seconds, goes back up. `t`: seconds since it began.
+ */
+export function drawMissionBanner(kit, text, t) {
+  const B = X.banner, { area, m, scale: s } = kit, W = area.right - area.left;
+  const look = presence(t, 0, B.show, { side: -1, slide: B.slide * s, fade: true });
+  if (look.alpha <= 0.001) return;
+  const pad = B.padding * s, star = B.star * s, size = B.size * s, heading = B.heading * s, bh = B.height * s;
+  const most = kit.wide ? W * B.wide : W - 2 * m;
+  const textSize = kit.fit(text, size, most - 2 * pad - star - pad * 0.7);
+  const bw = Math.min(most, 2 * pad + star + pad * 0.7 + Math.max(kit.measure(text, textSize), kit.measure(B.title, heading)));
+  // Portrait: centred under the score's and the coins' pills; landscape: after the pause button, left of the score.
+  const below = (S.score.height + S.gap + S.coins.height + S.gap * 1.5) * s;
+  const x = kit.wide ? area.left + m + (S.pause.size + S.gap * 2) * s : kit.centreX - bw / 2;
+  const y = area.top + m + (kit.wide ? 0 : below) + look.dy;
+  kit.pill(x, y, bw, bh, look.alpha);
+  missionStar(kit, x + pad + star / 2, y + bh / 2, star, true, look.alpha);
+  const left = x + pad + star + pad * 0.7;
+  kit.line(B.title, left, y + bh * 0.3, heading, { alpha: look.alpha, color: M.heading.color });
+  kit.line(text, left, y + bh * 0.66, textSize, { alpha: look.alpha });
+}
+
+/** The height of drawMissionsOver's panel (0: nothing to say). */
+export function missionsOverHeight(kit, missions) {
+  if (!missions) return 0;
+  const O = X.over, s = kit.scale, lines = missions.done.length + (missions.challenge ? 1 : 0);
+  if (!lines && !missions.series && !missions.coins) return 0;
+  return 2 * M.panel.padding * s * 0.7 + (missions.done.length ? M.label.size * s * 1.3 : 0) + lines * O.line * s * O.lineHeight +
+    (missions.series || missions.coins ? (O.ribbon.height + 10) * s : 0);
+}
+
+/**
+ * What the end of the game adds for the missions (decision 7), centred on
+ * cx, its top at `top`, `w` wide: « Mission(s) accomplie(s) » and each
+ * mission done in the game after a lit star, the daily challenge won, then
+ * « Série terminée : ×N ! » on a green ribbon striking `at` seconds. Returns
+ * its height (0: nothing to say). `missions`: { done: [text], challenge
+ * (coins or 0), series (the next multiplier or 0), coins (past the cap) }.
+ */
+export function drawMissionsOver(kit, missions, cx, top, w, t, at, a) {
+  const O = X.over, s = kit.scale, height = missionsOverHeight(kit, missions);
+  if (!height) return 0;
+  const pad = M.panel.padding * s, x = cx - w / 2;
+  kit.panel(x, top, w, height, a);
+  let y = top + pad * 0.7;
+  const lineH = O.line * s * O.lineHeight, star = O.line * s * 1.1, size = O.line * s;
+  if (missions.done.length) {
+    const label = missions.done.length > 1 ? O.more : O.one, ls = M.label.size * s;
+    kit.line(label, cx, y + ls * 0.6, ls, { align: "centre", alpha: a, color: M.label.color });
+    y += ls * 1.3;
+  }
+  for (const text of missions.done) {
+    missionStar(kit, x + pad + star / 2, y + lineH / 2, star, true, a);
+    kit.line(text, x + pad + star + 8 * s, y + lineH / 2, kit.fit(text, size, w - 2 * pad - star - 8 * s), { alpha: a });
+    y += lineH;
+  }
+  if (missions.challenge) {
+    const text = `${O.challenge}${missions.challenge}`, icon = size * 1.1;
+    kit.coin(x + pad + icon / 2, y + lineH / 2, icon, a);
+    kit.line(text, x + pad + star + 8 * s, y + lineH / 2, kit.fit(text, size, w - 2 * pad - star - 8 * s), { alpha: a, tabular: true });
+    y += lineH;
+  }
+  if (missions.series || missions.coins) {
+    const R = O.ribbon, u = (t - at - R.delay) / M.over.record.badge.pop.duration;
+    if (u >= 0) {
+      const text = missions.series ? `${O.series}${missions.series} !` : `${O.seriesCoins}${missions.coins}${O.coins}`;
+      const pop = M.over.record.badge.pop.from + (1 - M.over.record.badge.pop.from) * ease(M.over.record.badge.pop.ease, u);
+      const ts = kit.fit(text, R.size * s, w - 2 * R.padding * s) * pop, bh = R.height * s * pop;
+      const bw = kit.measure(text, ts) + 2 * R.padding * s * pop, cy = y + 5 * s + (R.height * s) / 2, alpha = a * clamp01(u * 4);
+      kit.batch.rotated(M.over.record.badge.tilt * DEG, cx, cy, () => {
+        kit.icon("ribbon", cx, cy, bw, { top: R.top, bottom: R.bottom, outline: [M.over.record.badge.outline.width * s, M.over.record.badge.outline.color] }, alpha, bh);
+        kit.line(text, cx, cy, ts, { align: "centre", alpha });
+      });
+    }
+  }
+  return height;
 }

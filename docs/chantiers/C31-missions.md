@@ -112,6 +112,15 @@ Décisions techniques (le sous-agent peut les ajuster en le notant) :
     comprise), parties (au total seulement) ; « sans heurt » compte jusqu'au premier
     heurt de la partie. Pas de mission de **score** : le multiplicateur la rendrait de
     plus en plus facile.
+14. **Maquette (T3, *à confirmer par l'utilisateur*)** : chaque mission a une étoile
+    (celle du score, éteinte puis allumée quand elle est faite) plutôt qu'une case à
+    cocher ; « ×N » est rappelé en petit sur le coin du bouton « Missions » du titre ;
+    sous les trois missions, ce que donne la série (« Les trois finies : ×5 », ou
+    « +500 pièces » au plafond) ; le bandeau en vol se place **après le bouton pause en
+    paysage** (entre les pilules il chevauchait le score) ; à la fin de partie, les
+    missions forment un panneau sous la carte (portrait) ou sous les boutons
+    (paysage), avec « Série terminée : ×5 ! » sur un ruban vert comme « Nouveau
+    record ! ». Le jour du défi est écrit « Samedi 19 décembre ».
 
 ## Liste des missions (T2, à relire par l'utilisateur)
 
@@ -249,6 +258,26 @@ Les règles ne connaissent pas les missions.
   2026-12-19` (ou `(--day=)`). L'app s'en servira en T5 (le jour du défi = `Options::day`
   ou `platform::today()`).
 
+### Maquette (T3)
+
+- Page « Interface » de la galerie (`just gallery`) : écran `?screen=missions`, bandeau
+  en vol `?screen=banner`, lignes de fin sur `?screen=over` ; cas
+  `?missions=start|mid|finished|challenge|capped` (boutons « Missions (C31) » du
+  panneau) ; jour `?day=2026-12-25`. Le bouton « Missions » du titre s'affiche avec
+  `?future` (forcé sur ces deux écrans) ; il ouvre l'écran, « Retour » ramène au titre,
+  « Jouer le défi » enchaîne sur le départ comme « Toucher pour jouer ».
+- `tools/gallery/menus.js` : `drawMissions(kit, frame, look, held)` (frame : `series`,
+  `multiplier`, `cap`, `coinsPastCap`, `missions: [{ text, count, share, done }]`,
+  `challenge: { date, text, reward, won }`) ; `drawMissionBanner(kit, text, t)` ;
+  `drawMissionsOver(kit, missions, cx, top, w, t, at, a)` et `missionsOverHeight`
+  (`missions: { done: [texte], challenge, series, coins }`, aussi passé à `drawOver`
+  par `values.missions`) ; `drawTitle` montre « ×N » si `values.multiplier`. Look et
+  mise en page dans `MISSIONS_STYLE`, **local à `menus.js`** : il passera dans
+  `MENU_STYLE.missions` (et sa copie C++ `kMenuStyle`) en T4, une fois validé.
+- `tools/gallery/interface.js` lit `assets/progress/missions.json` et refait en JS ce
+  que fait le jeu pour l'affichage : `describe` (« 1,5 km », « 1 500 »), le défi du
+  jour (`mix64` sur BigInt, même seed et même objectif que `progress::challenge_of`).
+
 ## Tâches
 
 - [x] T1 — **Logique des missions** : `g2t/progress/missions.hpp` (types de
@@ -262,7 +291,7 @@ Les règles ne connaissent pas les missions.
   seed et objectif du jour à partir d'une date, récompense une fois par jour, date
   lue par la plateforme, option `--day=`. *(critère : tests ; une même date donne le
   même monde et le même objectif ; liste des missions recopiée dans la fiche)*
-- [ ] T3 — **Maquette dans la galerie** : bouton « Missions » de l'écran titre, écran
+- [x] T3 — **Maquette dans la galerie** : bouton « Missions » de l'écran titre, écran
   Missions (3 missions avec leur barre, multiplicateur actuel, défi du jour et son
   bouton), bandeau en vol, ligne de l'écran de fin, en portrait et en paysage.
   *(critère : `?screen=missions` et les cas utiles s'ouvrent dans la galerie ;
@@ -312,3 +341,12 @@ Les règles ne connaissent pas les missions.
   plafond du multiplicateur à **×30** (au lieu de ×10) et 10 séries écrites pour
   commencer (d'autres plus tard si besoin).
 - 2026-12-19 — **En cours** : T1 à T3 confiées à un sous-agent, pause avant T4.
+- 2026-12-19 — T1 à T3 faites (sous-agent), **pause avant T4**. Fait : logique et tests
+  `missions:` (T1), 10 séries, défi du jour, `platform::today()` et `--day=` (T2),
+  maquette dans la galerie (T3). Reste : validation de la liste et de la maquette par
+  l'utilisateur, puis T4 à T6. À confirmer : décisions 12 et 14, « 1 aimant » ou « un
+  aimant », séries tirées à partir de la 8ᵉ. Pièges : `MENU_STYLE` est vérifié membre
+  à membre contre `kMenuStyle` (`style-cpp.test.mjs`) — n'y mettre `missions` qu'en T4
+  avec la copie C++ ; `-Wmissing-designated-field-initializers` refuse les
+  initialisations désignées partielles ; un abandon se compte au pas où la partie
+  suivante commence (`finished`), avec les valeurs d'avant.
