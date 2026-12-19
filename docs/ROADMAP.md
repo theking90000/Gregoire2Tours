@@ -195,7 +195,7 @@ besoin (pas forcément terminés).
 | C31 | Missions et défi du jour | C14 | À planifier | — |
 | C32 | Réglages : qualité et volumes | C14, C17, C20 | Terminé | [C32](chantiers/C32-reglages.md) |
 | C33 | Nouveaux appareils | C15, C22 | À planifier | — |
-| C34 | Publication web et sortie 1.0 | C20 | À planifier | — |
+| C34 | Publication web et sortie 1.0 | C20 | Brouillon | [C34](chantiers/C34-publication.md) |
 | C35 | Application Android native | C20, C21 | À planifier | — |
 | C36 | Version ordinateur | C20 | À planifier | — |
 
@@ -675,10 +675,11 @@ juste ; modèles faits dans l'atelier C22. Juste après C15.
 ### C34 — Publication web et sortie 1.0
 Demandé par l'utilisateur le 2026-12-17 (« on est à une première release »). Tests
 automatiques sur GitHub Actions à chaque envoi ; mise en ligne automatique du site
-(aujourd'hui `just build /greg2/` puis `tar` par SSH en root, à la main) : envoi par un
-utilisateur dédié du serveur, bascule d'un coup vers la nouvelle version, retour
-arrière possible ; vraie appli web installable (icône, plein écran, Android et iPhone) ;
-page de version GitHub tirée du CHANGELOG.
+(aujourd'hui `just build /greg2/` puis `tar` par SSH en root, à la main) : d'abord sur
+**GitHub Pages** (choix de l'utilisateur, 2026-12-19), plus tard aussi sur son serveur
+par un utilisateur dédié ; bascule d'un coup vers la nouvelle version, retour
+arrière possible ; vraie appli web installable (icône, plein écran, Android et iPhone).
+La page « Release » GitHub attend C35 (le jeu a déjà son écran Nouveautés).
 
 ### C35 — Application Android native
 Demandé par l'utilisateur le 2026-12-17 : un **APK natif** (le moteur C++ compilé pour
@@ -710,7 +711,7 @@ J1 terminé le 2026-12-09 (C19 était le dernier chantier). J2 terminé le 2026-
 validé par l'utilisateur le 2026-12-11 : C10 → C11 → C18 → C17 ; C11 scindé le
 2026-12-12 (pièces en C11, power-ups en C25). Suite fixée par l'utilisateur le
 2026-12-13 : **C18 → C25 → C17** (C12 et C13, de J4, ont été faits entre-temps). J3 terminé le 2026-12-14 (C17
-était le dernier chantier ; version 0.20.0). Jalon suivant : **J4** (reste C30, C14, C20 ; C30 séparé de C20 le 2026-12-14). C30 terminé le 2026-12-14 (sans nouvelle version) ; C14 terminé le 2026-12-15 (version 0.21.0) ; C20 terminé le 2026-12-15 (version 0.22.0) : **J4 terminé**. Jalon suivant : **J5** (ordre à fixer avec l'utilisateur ; C32, demandé le 2026-12-16, passe en premier). C32 terminé le 2026-12-16 (version 0.23.0). C15 terminé le 2026-12-17 (version 0.24.0) ; suite prévue : **C33** (nouveaux appareils) ; ordre de C31 et C24 à fixer.
+était le dernier chantier ; version 0.20.0). Jalon suivant : **J4** (reste C30, C14, C20 ; C30 séparé de C20 le 2026-12-14). C30 terminé le 2026-12-14 (sans nouvelle version) ; C14 terminé le 2026-12-15 (version 0.21.0) ; C20 terminé le 2026-12-15 (version 0.22.0) : **J4 terminé**. Jalon suivant : **J5** (ordre à fixer avec l'utilisateur ; C32, demandé le 2026-12-16, passe en premier). C32 terminé le 2026-12-16 (version 0.23.0). C15 terminé le 2026-12-17 (version 0.24.0) ; suite prévue : **C33** (nouveaux appareils) ; ordre de C31 et C24 à fixer. Le 2026-12-19, l'utilisateur fait passer **C34** (publication) avant C33.
 
 Ordre suivi dans J1 : **C04** (il apporte aussi la bibliothèque
 mathématique dont tout le reste a besoin) → C03 → C21 → C02 → C22 → C01 → C05 → C06 → C07 (base)
