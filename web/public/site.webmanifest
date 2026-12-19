@@ -2,7 +2,7 @@
     "id": "/Gregoire2Tours/",
     "name": "Grégoire2Tours",
     "short_name": "Greg2Tours",
-    "description": "Jeu de course sans fin : pilotez votre avion le plus loin possible.",
+    "description": "Grégoire2Tours C++ Édition",
     "lang": "fr",
     "dir": "ltr",
     "start_url": "./",

@@ -108,10 +108,9 @@ Précisions prises pendant la réalisation (2026-12-19, par l'agent du chantier)
     la première visite, le service worker s'installe une fois le jeu chargé, pour ne
     pas ralentir son chargement.
 15. **Manifest** : `orientation: any` (le jeu se joue en portrait et en paysage) ;
-    `id` = `/Gregoire2Tours/` (celui que Chrome recommande) ; description « Jeu de
-    course sans fin : pilotez votre avion le plus loin possible. » et nom sous
-    l'icône iPhone « Greg2Tours » (le `short_name` existant) — **texte à confirmer
-    par l'utilisateur**.
+    `id` = `/Gregoire2Tours/` (celui que Chrome recommande) ; description « Grégoire2Tours
+    C++ Édition » et nom sous l'icône iPhone « Greg2Tours » (le `short_name`
+    existant) — choisis par l'utilisateur le 2026-12-19.
 
 ## Interfaces
 
