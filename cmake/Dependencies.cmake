@@ -21,18 +21,10 @@ else()
 endif()
 # On Android there is no main(): sokol_app's NativeActivity entry calls
 # sokol_main() (engine/platform/src/app.cpp), so no SOKOL_NO_ENTRY there (C35).
-# The window sokol_app draws into is private to it; one accessor lets the
-# platform layer size the framebuffer (the pixel-ratio cap) on Android.
 if(ANDROID)
     set(_sokol_entry "")
-    set(_sokol_android_extra [[
-/* engine/platform/src/android/window.cpp: the window sokol_app draws into
-   (null while the app is in the background), on sokol_app's loop thread. */
-ANativeWindow* g2t_sapp_android_window(void) { return _sapp.android.current.window; }
-]])
 else()
     set(_sokol_entry "#define SOKOL_NO_ENTRY")
-    set(_sokol_android_extra "")
 endif()
 file(CONFIGURE OUTPUT ${_sokol_impl} CONTENT [[
 #define SOKOL_IMPL
@@ -44,7 +36,6 @@ file(CONFIGURE OUTPUT ${_sokol_impl} CONTENT [[
 #include "sokol_time.h"
 #include "sokol_debugtext.h"
 #include "sokol_audio.h"
-@_sokol_android_extra@
 ]] @ONLY)
 
 add_library(sokol STATIC ${_sokol_impl})

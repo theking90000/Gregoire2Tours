@@ -8,6 +8,10 @@
 
 #include <thread>
 
+#ifdef __ANDROID__
+#include <unistd.h>
+#endif
+
 namespace g2t::platform {
 
 MemoryReading read_memory() noexcept {
@@ -32,6 +36,19 @@ DeviceReading read_device() noexcept {
     if (const std::optional<DeviceReading> browser = web::read_device()) {
         return *browser;
     }
+#ifdef __ANDROID__
+    // A phone's memory picks its quality, like Chrome's deviceMemory (C35).
+    const long pages     = sysconf(_SC_PHYS_PAGES);
+    const long page_size = sysconf(_SC_PAGESIZE);
+    if (pages > 0 && page_size > 0) {
+        constexpr f64 kGigabyte = 1024.0 * 1024.0 * 1024.0;
+        return {
+            .cores = std::thread::hardware_concurrency(),
+            .memory_gb =
+                static_cast<f32>(static_cast<f64>(pages) * static_cast<f64>(page_size) / kGigabyte),
+        };
+    }
+#endif
     return {.cores = std::thread::hardware_concurrency()};
 }
 

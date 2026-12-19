@@ -1,4 +1,5 @@
-// Native file reading: from disk, during FileLoader::update().
+// Native file reading: from disk, during FileLoader::update(). On Android
+// the assets come from the APK instead (android/file_asset.cpp).
 #ifndef __EMSCRIPTEN__
 
 #include "disk_file.hpp"
@@ -9,6 +10,7 @@
 #include <expected>
 #include <utility>
 
+#ifndef __ANDROID__
 namespace g2t::platform::file_backend {
 
 namespace {
@@ -87,6 +89,7 @@ void abort(FileSlot& /*slot*/) noexcept {
 }
 
 } // namespace g2t::platform::file_backend
+#endif
 
 namespace g2t::platform {
 

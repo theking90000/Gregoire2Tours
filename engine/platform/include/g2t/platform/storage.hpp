@@ -107,7 +107,7 @@ struct DataFolderEnvironment {
                                                 const DataFolderEnvironment& environment);
 
 // data_folder() for this program's system and environment; empty in the
-// browser.
+// browser. On Android, the app's private folder (C35).
 [[nodiscard]] std::filesystem::path default_data_folder();
 
 struct StorageOptions {

@@ -1,6 +1,7 @@
 #include <g2t/core/log.hpp>
 #include <g2t/platform/storage.hpp>
 
+#include "android/android.hpp"
 #include "storage_error.hpp"
 #include "web/bridge.hpp"
 
@@ -133,6 +134,7 @@ private:
            c == '-' || c == '_';
 }
 
+#ifndef __ANDROID__ // Android has its own folder (default_data_folder())
 [[nodiscard]] std::string environment(const char* variable) {
     // NOLINTNEXTLINE(concurrency-mt-unsafe): read once, at start-up, on the main thread
     const char* value = std::getenv(variable);
@@ -152,6 +154,7 @@ private:
     return HostSystem::Other;
 #endif
 }
+#endif
 
 constexpr std::string_view kGameFolder = "Gregoire2Tours";
 
@@ -239,11 +242,17 @@ std::filesystem::path data_folder(HostSystem system, const DataFolderEnvironment
 }
 
 std::filesystem::path default_data_folder() {
+#ifdef __ANDROID__
+    // The app's private folder (C35): no HOME there. It outlives updates of
+    // the app, and goes with it.
+    return android::internal_data_path();
+#else
     return data_folder(this_system(), {
                                           .home          = environment("HOME"),
                                           .xdg_data_home = environment("XDG_DATA_HOME"),
                                           .app_data      = environment("APPDATA"),
                                       });
+#endif
 }
 
 std::unique_ptr<Storage> open_storage(const StorageOptions& options) {

@@ -27,7 +27,7 @@ struct MemoryReading {
 // when unknown.
 struct DeviceReading {
     u32 cores     = 0;    // logical processors (navigator.hardwareConcurrency)
-    f32 memory_gb = 0.0f; // navigator.deviceMemory (Chrome only); 0 natively
+    f32 memory_gb = 0.0f; // navigator.deviceMemory (Chrome only), the phone's on Android; else 0
 };
 
 [[nodiscard]] DeviceReading read_device() noexcept;

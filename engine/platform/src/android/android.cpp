@@ -7,6 +7,8 @@
 
 #include <GLES3/gl3.h>
 #include <android/api-level.h>
+#include <android/native_activity.h>
+#include <sokol_app.h>
 #include <sys/system_properties.h>
 
 #include <array>
@@ -29,7 +31,21 @@ namespace {
     return {buffer.data(), length > 0 ? static_cast<usize>(length) : 0};
 }
 
+[[nodiscard]] const ANativeActivity& activity() noexcept {
+    // Set by sokol_app before it calls sokol_main(), for the whole process.
+    return *static_cast<const ANativeActivity*>(sapp_android_get_native_activity());
+}
+
 } // namespace
+
+AAssetManager* asset_manager() noexcept {
+    return activity().assetManager;
+}
+
+std::filesystem::path internal_data_path() {
+    const char* path = activity().internalDataPath;
+    return path != nullptr ? std::filesystem::path(path) : std::filesystem::path();
+}
 
 void log_start() noexcept {
     std::array<char, PROP_VALUE_MAX> maker{};
