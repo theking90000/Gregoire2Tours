@@ -1,0 +1,29 @@
+// The Windows program's icon and description (C36), compiled into
+// Gregoire2Tours.exe by app/CMakeLists.txt. G2T_VERSION_RC (0,26,0,0) and
+// G2T_VERSION come from CMake (cmake/Version.cmake).
+#include <winver.h>
+
+1 ICON "Gregoire2Tours.ico"
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION G2T_VERSION_RC
+PRODUCTVERSION G2T_VERSION_RC
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040C04B0"
+        BEGIN
+            VALUE "FileDescription", "Gregoire2Tours"
+            VALUE "ProductName", "Gregoire2Tours"
+            VALUE "FileVersion", G2T_VERSION
+            VALUE "ProductVersion", G2T_VERSION
+            VALUE "OriginalFilename", "Gregoire2Tours.exe"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x040C, 1200
+    END
+END

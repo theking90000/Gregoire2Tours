@@ -42,7 +42,8 @@ add_library(sokol STATIC ${_sokol_impl})
 # util/: sokol_debugtext.h, the on-screen debug text (C19).
 target_include_directories(sokol SYSTEM PUBLIC ${sokol_SOURCE_DIR} ${sokol_SOURCE_DIR}/util)
 # sokol_audio.h (engine/audio, C17): CoreAudio on Apple platforms, PulseAudio
-# on Linux; WebAudio and WASAPI need nothing more.
+# on Linux (libpulse: PipeWire systems provide it too); WebAudio and WASAPI
+# need nothing more.
 # On Android, AAudio (C35, decision 3).
 if(APPLE)
     target_link_libraries(sokol PUBLIC "-framework AudioToolbox")
@@ -64,9 +65,11 @@ elseif(G2T_GFX_BACKEND STREQUAL "GL")
     if(APPLE)
         target_link_libraries(sokol PUBLIC "-framework Cocoa" "-framework QuartzCore" "-framework OpenGL")
     elseif(UNIX)
+        # sokol_app asks for -pthread on Linux.
         find_package(OpenGL REQUIRED)
         find_package(X11 REQUIRED)
-        target_link_libraries(sokol PUBLIC OpenGL::GL X11::X11 X11::Xi X11::Xcursor m dl)
+        find_package(Threads REQUIRED)
+        target_link_libraries(sokol PUBLIC OpenGL::GL X11::X11 X11::Xi X11::Xcursor Threads::Threads m dl)
     endif()
 elseif(G2T_GFX_BACKEND STREQUAL "WebGPU")
     target_compile_definitions(sokol PUBLIC SOKOL_WGPU)

@@ -16,6 +16,11 @@
 # own, beside the site's: an APK that fails neither holds back nor breaks the
 # site (rerun it alone from the run's page). Not when publishing by hand (an
 # older version's site).
+#
+# On a version tag, the desktop programs too (C36): « desktop » builds them
+# (desktop.yml: macOS, Windows, Linux), « desktop-release » attaches them to
+# the same Release after the APK's job. Neither holds back the site or the
+# APK.
 name: Publier
 
 on:
@@ -116,3 +121,34 @@ jobs:
     with:
       release: publish
     secrets: inherit
+
+  # The desktop programs (C36): built beside the site and the APK, attached
+  # to the tag's Release once the APK's job is over (made the Release, or
+  # failed: then this job makes it). One after the other, never at once:
+  # two jobs that both find no Release would both try to make it.
+  desktop:
+    if: github.event_name == 'push'
+    permissions:
+      contents: write # what desktop.yml's trial jobs ask (skipped here)
+    uses: ./.github/workflows/desktop.yml
+
+  desktop-release:
+    needs: [android, desktop]
+    if: always() && github.event_name == 'push' && needs.desktop.result == 'success'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write # the Release
+    steps:
+      - name: Check out the version published (its CHANGELOG.md, the release scripts)
+        uses: actions/checkout@v7
+      - name: Fetch the archives
+        uses: actions/download-artifact@v8
+        with:
+          pattern: desktop-*
+          path: out
+          merge-multiple: true
+      - name: Attach them to the tag's Release (tools/release/attach.sh)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tools/release/attach.sh publish "$GITHUB_REF_NAME" "${{ needs.desktop.outputs.version }}" out/*

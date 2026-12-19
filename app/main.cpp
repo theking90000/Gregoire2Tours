@@ -21,6 +21,7 @@
 #include <g2t/platform/embedded_files.hpp>
 #include <g2t/platform/file.hpp>
 #include <g2t/platform/loading_screen.hpp>
+#include <g2t/platform/log_file.hpp>
 #include <g2t/platform/memory.hpp>
 #include <g2t/platform/page.hpp>
 #include <g2t/platform/storage.hpp>
@@ -56,6 +57,7 @@
 #include <charconv>
 #include <chrono>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <format>
 #include <memory>
@@ -64,6 +66,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -198,12 +201,23 @@ constexpr std::string_view kDebugHelp =
 // `argument`'s value after `prefix`, if it is a number in [low, high].
 template <typename T>
 [[nodiscard]] std::optional<T> parse_number(std::string_view argument, std::string_view prefix,
-                                            T low, T high) noexcept {
+                                            T low, T high) {
     const std::string_view value = argument.substr(prefix.size());
     T                      number{};
-    const char* const      last = std::to_address(value.end());
-    const auto [end, error]     = std::from_chars(std::to_address(value.begin()), last, number);
-    if (error != std::errc{} || end != last || !(number >= low) || number > high) {
+    bool                   whole = false;
+    if constexpr (std::is_floating_point_v<T>) {
+        // Not std::from_chars: for decimals, macOS has it only from macOS 26
+        // (C36: the program must open on older Macs). The C locale's strtod.
+        const std::string text(value);
+        char*             end = nullptr;
+        number                = static_cast<T>(std::strtod(text.c_str(), &end));
+        whole                 = !text.empty() && end == std::to_address(text.end());
+    } else {
+        const char* const last  = std::to_address(value.end());
+        const auto [end, error] = std::from_chars(std::to_address(value.begin()), last, number);
+        whole                   = error == std::errc{} && end == last;
+    }
+    if (!whole || !(number >= low) || number > high) {
         return std::nullopt;
     }
     return number;
@@ -2161,6 +2175,12 @@ int g2t_main(int argc, char* argv[]) {
     if (options.version) {
         return print_version();
     }
+#ifdef G2T_DISTRIBUTION
+    // Opened from the Finder, the Explorer or a desktop launcher, nobody sees
+    // the log: it goes beside the save (C36).
+    (void)platform::send_log_to_file_without_terminal(
+        options.storage.folder.empty() ? platform::default_data_folder() : options.storage.folder);
+#endif
     log::info("app: Grégoire2Tours {}", kVersion.empty() ? "(no version tag)" : kVersion);
     log::info("app: data {}", describe_embedded_data());
     const platform::DeviceReading device = platform::read_device();

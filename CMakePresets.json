@@ -55,16 +55,38 @@
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
         "G2T_BUILD_TESTS": "OFF",
-        "G2T_EMBED_DATA": "ON"
+        "G2T_DISTRIBUTION": "ON"
       }
     },
     {
       "name": "dist-macos",
-      "displayName": "Distribution · macOS (data inside the program, C36)",
+      "displayName": "Distribution · macOS (Apple's Clang, universal, macOS 13.3+, C36)",
+      "inherits": "dist",
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "/usr/bin/clang",
+        "CMAKE_CXX_COMPILER": "/usr/bin/clang++",
+        "CMAKE_OSX_ARCHITECTURES": "arm64;x86_64",
+        "CMAKE_OSX_DEPLOYMENT_TARGET": "13.3"
+      }
+    },
+    {
+      "name": "dist-windows",
+      "displayName": "Distribution · Windows (Clang, static C runtime; GitHub Actions only, C36)",
       "inherits": "dist",
       "cacheVariables": {
         "CMAKE_C_COMPILER": "clang",
-        "CMAKE_CXX_COMPILER": "clang++"
+        "CMAKE_CXX_COMPILER": "clang++",
+        "CMAKE_MSVC_RUNTIME_LIBRARY": "MultiThreaded"
+      }
+    },
+    {
+      "name": "dist-linux",
+      "displayName": "Distribution · Linux (Clang 19, static libstdc++; GitHub Actions only, C36)",
+      "inherits": "dist",
+      "cacheVariables": {
+        "CMAKE_C_COMPILER": "clang-19",
+        "CMAKE_CXX_COMPILER": "clang++-19",
+        "CMAKE_EXE_LINKER_FLAGS": "-static-libstdc++ -static-libgcc"
       }
     },
     {
@@ -109,6 +131,8 @@
     { "name": "native-tsan",    "configurePreset": "native-tsan" },
     { "name": "native-release", "configurePreset": "native-release" },
     { "name": "dist-macos",     "configurePreset": "dist-macos", "targets": ["g2t"] },
+    { "name": "dist-windows",   "configurePreset": "dist-windows", "targets": ["g2t"] },
+    { "name": "dist-linux",     "configurePreset": "dist-linux", "targets": ["g2t"] },
     { "name": "web-webgpu",     "configurePreset": "web-webgpu" },
     { "name": "web-webgl2",     "configurePreset": "web-webgl2" },
     { "name": "android-arm64",  "configurePreset": "android-arm64", "targets": ["g2t"] }

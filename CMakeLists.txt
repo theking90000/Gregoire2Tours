@@ -5,6 +5,10 @@ project(Gregoire2Tours
     DESCRIPTION "Endless 3D runner: a plane flying through an infinite world"
     LANGUAGES C CXX)
 
+if(WIN32)
+    # The program's icon and description (app/desktop/Gregoire2Tours.rc, C36).
+    enable_language(RC)
+endif()
 if(APPLE)
     # sokol_app / sokol_gfx need Objective-C on Apple platforms (Metal, Cocoa),
     # compiled by the same clang as the rest of the code.
@@ -45,9 +49,10 @@ set_property(CACHE G2T_GFX_BACKEND PROPERTY STRINGS Metal D3D11 GL WebGPU WebGL2
 option(G2T_BUILD_TESTS "Build the doctest suites" ${PROJECT_IS_TOP_LEVEL})
 option(G2T_SANITIZERS  "Build with AddressSanitizer + UBSan (native only)" OFF)
 option(G2T_THREAD_SANITIZER "Build with ThreadSanitizer (native only; the sound's threads, C20 T6)" OFF)
-# The distribution builds (presets dist-*, C36): assets/ and CHANGELOG.md
-# copied into the program, read from there; the others read the disk.
-option(G2T_EMBED_DATA "Copy the game's data into the program (native distribution builds)" OFF)
+# The distribution builds (presets dist-*, C36): the program as players get
+# it. assets/ and CHANGELOG.md copied into it and read from there (the others
+# read the disk), its name, icon, macOS app bundle, no console on Windows.
+option(G2T_DISTRIBUTION "Build the program as players get it, data inside (native, C36)" OFF)
 
 # ---------------------------------------------------------------- flags
 
@@ -80,6 +85,12 @@ endif()
 
 # Exceptions and RTTI are off everywhere (see AGENT.md §5).
 add_compile_options($<$<COMPILE_LANGUAGE:CXX>:-fno-exceptions> $<$<COMPILE_LANGUAGE:CXX>:-fno-rtti>)
+if(WIN32)
+    # Windows (C36: Clang on Microsoft's library): its standard library told
+    # that exceptions and RTTI are off, and the C library's functions
+    # (fopen, getenv…) not reported as unsafe.
+    add_compile_definitions(_HAS_EXCEPTIONS=0 _HAS_STATIC_RTTI=0 _CRT_SECURE_NO_WARNINGS)
+endif()
 
 # ---------------------------------------------------------------- toolchain
 

@@ -15,7 +15,7 @@ struct EmbeddedFile {
 };
 
 // The game's data inside the program: `assets/` and `CHANGELOG.md`, sorted by
-// path. Only in the distribution builds (presets dist-*, G2T_EMBED_DATA), whose
+// path. Only in the distribution builds (presets dist-*, G2T_DISTRIBUTION), whose
 // FileLoader reads them instead of the disk; empty in the others (`just dev`,
 // tests, the web, Android), which read their files where they are.
 [[nodiscard]] std::span<const EmbeddedFile> embedded_files() noexcept;

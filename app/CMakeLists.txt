@@ -19,6 +19,41 @@ endif()
 target_link_libraries(g2t PRIVATE g2t_app)
 g2t_set_warnings(g2t)
 g2t_configure_web_executable(g2t)
+# The program as players get it (C36, presets dist-*): its name, the log in
+# a file when no terminal shows it (main.cpp), and per system: the macOS app
+# (Info.plist, icon, universal, an ad hoc signature: Apple Silicon runs no
+# unsigned code, and a bundle signed as a whole is told « unidentified
+# developer », not « damaged »), the Windows program (icon, no console
+# window; main() stays the entry). The icons: `just desktop-icons`.
+if(G2T_DISTRIBUTION)
+    set_target_properties(g2t PROPERTIES OUTPUT_NAME Gregoire2Tours)
+    target_compile_definitions(g2t PRIVATE G2T_DISTRIBUTION)
+    set(G2T_BUNDLE_VERSION ${G2T_VERSION})
+    if(G2T_BUNDLE_VERSION STREQUAL "")
+        set(G2T_BUNDLE_VERSION 0.0.0)
+    endif()
+    if(APPLE)
+        configure_file(desktop/Info.plist.in ${CMAKE_CURRENT_BINARY_DIR}/Info.plist @ONLY)
+        set(_g2t_icon ${CMAKE_CURRENT_SOURCE_DIR}/desktop/Gregoire2Tours.icns)
+        target_sources(g2t PRIVATE ${_g2t_icon})
+        set_source_files_properties(${_g2t_icon} PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+        set_target_properties(g2t PROPERTIES
+            MACOSX_BUNDLE ON
+            MACOSX_BUNDLE_INFO_PLIST ${CMAKE_CURRENT_BINARY_DIR}/Info.plist)
+        add_custom_command(TARGET g2t POST_BUILD
+            COMMAND codesign --force --sign - --timestamp=none $<TARGET_BUNDLE_DIR:g2t>
+            COMMENT "Signing Gregoire2Tours.app (ad hoc)"
+            VERBATIM)
+    elseif(WIN32)
+        target_sources(g2t PRIVATE desktop/Gregoire2Tours.rc)
+        string(REPLACE "." "," _g2t_version_rc "${G2T_BUNDLE_VERSION},0")
+        set_source_files_properties(desktop/Gregoire2Tours.rc PROPERTIES
+            COMPILE_DEFINITIONS "G2T_VERSION_RC=${_g2t_version_rc}")
+        set_target_properties(g2t PROPERTIES WIN32_EXECUTABLE ON)
+        target_link_options(g2t PRIVATE -Xlinker /entry:mainCRTStartup)
+    endif()
+endif()
+
 # The game's version, from the last git tag (cmake/Version.cmake): the news screen shows it.
 target_compile_definitions(g2t_app PRIVATE G2T_VERSION="${G2T_VERSION}")
 target_compile_definitions(g2t PRIVATE G2T_VERSION="${G2T_VERSION}")

@@ -1,0 +1,216 @@
+# Builds the desktop programs (C36, docs/PUBLIER.md): the game with its data
+# inside (presets dist-*), one archive per system:
+#
+#   Gregoire2Tours-<version>-macos.zip     Gregoire2Tours.app, universal (Apple and Intel)
+#   Gregoire2Tours-<version>-windows.zip   Gregoire2Tours.exe (Direct3D 11)
+#   Gregoire2Tours-<version>-linux.tar.gz  Gregoire2Tours (OpenGL, X11, PulseAudio)
+#
+# - By hand (Actions → Ordinateur → Run workflow, or
+#   `gh workflow run desktop.yml -f ref=main`): the archives are attached to
+#   the run (« Artifacts »), nothing is published. `-f release=draft` also
+#   builds the APK (android.yml) and makes a draft GitHub Release with the
+#   four files, as « Publier » does, for a trial (delete it afterwards).
+# - From « Publier » (publish.yml) on a version tag: the same builds; its
+#   job « desktop-release » then attaches them to the tag's Release.
+#
+# Nothing Windows or Linux is built on the user's computer: here only. No
+# window opens here: the check is the build, the archives' content and
+# `--version` (the version, the data inside, two files read).
+name: Ordinateur
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Version à construire : une étiquette (v0.26.0) ou main ; vide = celle choisie au-dessus"
+        required: false
+        default: ""
+      release:
+        description: "Release GitHub : none (archives en pièces jointes seulement) ou draft (brouillon d'essai, avec l'APK)"
+        required: false
+        default: none
+        type: choice
+        options: [none, draft]
+  workflow_call:
+    inputs:
+      ref:
+        required: false
+        type: string
+        default: ""
+    outputs:
+      version:
+        description: "The version built (0.N.P)"
+        value: ${{ jobs.build.outputs.version }}
+
+permissions:
+  contents: read
+
+env:
+  LINUX_CLANG: "19"
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false # a system that fails holds back neither of the others
+      matrix:
+        include:
+          - system: macos
+            runner: macos-26
+          - system: windows
+            runner: windows-2025
+          - system: linux
+            runner: ubuntu-24.04
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Check out the version to build (its whole history and tags, for its version number)
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+          fetch-depth: 0
+
+      - name: Read the version
+        id: version
+        run: |
+          git describe --tags --always --match "v[0-9]*"
+          if [[ "$GITHUB_REF" == refs/tags/v* && -z "${{ inputs.ref }}" ]]; then
+            tag=$GITHUB_REF_NAME # the tag being published
+          else
+            tag=$(git describe --tags --abbrev=0 --match "v[0-9]*")
+          fi
+          version=${tag#v}
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::'$tag' is not a version tag v0.N.P"
+            exit 1
+          fi
+          echo "Version $version (tag $tag)"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Install the tools (macOS)
+        if: matrix.system == 'macos'
+        run: |
+          command -v ninja || brew install ninja
+          /usr/bin/clang++ --version
+          xcrun --show-sdk-version
+
+      - name: Set up Microsoft's build environment (Windows SDK, its C++ library)
+        if: matrix.system == 'windows'
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Install the tools (Windows)
+        if: matrix.system == 'windows'
+        run: |
+          command -v ninja || choco install -y --no-progress ninja
+          clang++ --version
+
+      - name: Install the tools and the system's libraries (Linux)
+        if: matrix.system == 'linux'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq ninja-build clang-$LINUX_CLANG \
+            libx11-dev libxi-dev libxcursor-dev libgl-dev libpulse-dev
+          clang++-$LINUX_CLANG --version
+
+      - name: Build the game (preset dist-${{ matrix.system }})
+        run: |
+          cmake --preset dist-${{ matrix.system }}
+          cmake --build --preset dist-${{ matrix.system }}
+
+      - name: Check the program (architectures, libraries, --version)
+        run: |
+          case "${{ matrix.system }}" in
+          macos)
+            app=build/dist-macos/app/Gregoire2Tours.app
+            program=$app/Contents/MacOS/Gregoire2Tours
+            lipo -info "$program"
+            lipo "$program" -verify_arch arm64 x86_64
+            codesign --verify --deep --strict --verbose=2 "$app"
+            plutil -p "$app/Contents/Info.plist"
+            otool -L "$program"
+            ;;
+          windows)
+            program=build/dist-windows/app/Gregoire2Tours.exe
+            # Only Windows' own libraries: no C++ runtime to install.
+            llvm-readobj --coff-imports "$program" | grep -E "^  Name:" | sort -u
+            if llvm-readobj --coff-imports "$program" | grep -iE "Name: (msvcp|vcruntime|api-ms-win-crt)"; then
+              echo "::error::Gregoire2Tours.exe needs Microsoft's C++ runtime"
+              exit 1
+            fi
+            llvm-readobj --file-headers "$program" | grep -E "Subsystem"
+            ;;
+          linux)
+            program=build/dist-linux/app/Gregoire2Tours
+            ldd "$program"
+            if ldd "$program" | grep -E "libstdc\+\+|libgcc_s"; then
+              echo "::error::the program needs the system's C++ library"
+              exit 1
+            fi
+            echo "Newest glibc needed: $(objdump -T "$program" | grep -oE 'GLIBC_[0-9.]+' | sort -uV | tail -1)"
+            ;;
+          esac
+          ls -l "$program"
+          "$program" --version | tee version.txt
+          grep -E "^data: inside the program, [0-9]+ files" version.txt
+
+      - name: Pack the archive
+        id: archive
+        run: |
+          archive=$(tools/desktop/package.sh ${{ matrix.system }} ${{ steps.version.outputs.version }} out)
+          case "$archive" in
+          *.zip) unzip -l "$archive" ;;
+          *) tar -tvzf "$archive" ;;
+          esac
+          ls -l "$archive"
+
+      - name: Attach the archive to this run
+        uses: actions/upload-artifact@v7
+        with:
+          name: desktop-${{ matrix.system }}
+          path: out/*
+          if-no-files-found: error
+
+  # A trial by hand (release=draft): the APK too, then a draft Release with
+  # the four files, made the way « Publier » makes the real one.
+  android:
+    if: github.event_name == 'workflow_dispatch' && inputs.release == 'draft'
+    permissions:
+      contents: write # the draft Release
+    uses: ./.github/workflows/android.yml
+    with:
+      ref: ${{ inputs.ref }}
+      release: draft
+    secrets: inherit
+
+  draft-release:
+    needs: [build, android]
+    if: always() && github.event_name == 'workflow_dispatch' && inputs.release == 'draft' && needs.build.result == 'success'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write # the draft Release
+    steps:
+      - name: Check out the version built (its CHANGELOG.md)
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+      - name: Fetch the release scripts (the workflow's own commit)
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: .ci
+          sparse-checkout: tools/release
+      - name: Fetch the archives
+        uses: actions/download-artifact@v8
+        with:
+          pattern: desktop-*
+          path: out
+          merge-multiple: true
+      - name: Complete the draft Release (the APK's, or a new one)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=${{ needs.build.outputs.version }}
+          .ci/tools/release/attach.sh draft "v$version-essai.${{ github.run_number }}" "$version" out/*

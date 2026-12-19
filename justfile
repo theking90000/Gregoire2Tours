@@ -239,6 +239,42 @@ font-atlas: ui-deps
 plane *args: asset-deps
     bun tools/assets/generate-plane.mjs {{args}}
 
+# The macOS program as players get it (C36): Gregoire2Tours.app (universal, data inside,
+# ad hoc signature) zipped in build/dist/. Windows and Linux are built by GitHub only
+# (workflow « Ordinateur », docs/PUBLIER.md).
+[doc("The macOS app as players get it, zipped in build/dist/ (Windows, Linux: GitHub only)")]
+dist: (compile "dist-macos")
+    #!/usr/bin/env bash
+    set -euo pipefail
+    tag=$(git describe --tags --abbrev=0 --match "v[0-9]*" 2>/dev/null || echo v0.0.0)
+    archive=$(tools/desktop/package.sh macos "${tag#v}" build/dist)
+    ls -l "$archive"
+
+# The desktop programs' icons (C36), from the site's 512 px icon: app/desktop/Gregoire2Tours.icns
+# (macOS's sips and iconutil) and Gregoire2Tours.ico (Windows, tools/desktop/make-ico.py).
+# Committed: run it again only when the icon changes (macOS only).
+[doc("Regenerate the macOS and Windows icons of app/desktop/ from web/public's 512 px icon")]
+desktop-icons:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    source=web/public/android-chrome-512x512.png
+    work=$(mktemp -d)
+    trap 'rm -rf "$work"' EXIT
+    mkdir "$work/icon.iconset"
+    for size in 16 32 128 256 512; do
+        sips -z $size $size "$source" --out "$work/icon.iconset/icon_${size}x${size}.png" > /dev/null
+        double=$((size * 2))
+        if [ $double -le 512 ]; then
+            sips -z $double $double "$source" --out "$work/icon.iconset/icon_${size}x${size}@2x.png" > /dev/null
+        fi
+    done
+    iconutil -c icns "$work/icon.iconset" -o app/desktop/Gregoire2Tours.icns
+    for size in 16 32 48 256; do
+        sips -z $size $size "$source" --out "$work/ico-$size.png" > /dev/null
+    done
+    python3 tools/desktop/make-ico.py app/desktop/Gregoire2Tours.ico "$work"/ico-{16,32,48,256}.png
+    ls -l app/desktop/Gregoire2Tours.icns app/desktop/Gregoire2Tours.ico
+
 # Delete every build directory
 clean:
     rm -rf build dist web/src/generated

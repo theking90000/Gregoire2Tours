@@ -7,7 +7,8 @@
 #   (« Artifacts »), nothing is published. `-f release=draft` also makes a
 #   draft GitHub Release with it, for a trial (delete it afterwards).
 # - From « Publier » (publish.yml) on a version tag: the same build, then the
-#   tag's GitHub Release with the APK and the version's CHANGELOG section.
+#   tag's GitHub Release with the APK and the version's CHANGELOG section
+#   (tools/release/attach.sh: the desktop programs join it after, C36).
 #
 # Nothing Android runs on the user's computer: everything is here, on Linux,
 # versions pinned. No emulator (the user's choice): the checks are the build,
@@ -149,45 +150,23 @@ jobs:
           path: ${{ steps.apk.outputs.name }}
           if-no-files-found: error
 
-      - name: Write the release notes (the version's section of CHANGELOG.md)
+      - name: Fetch the release scripts (the workflow's own commit, even for an older version)
         if: inputs.release == 'draft' || inputs.release == 'publish'
-        run: |
-          version=${{ steps.version.outputs.version }}
-          awk -v v="$version" '
-            /^## / { if (found) exit; if (index($0, "## " v " ") == 1) { found = 1; print substr($0, 4) > "title.txt"; next } }
-            found { print }
-          ' CHANGELOG.md > notes.md
-          if [ ! -s title.txt ]; then
-            echo "$version" > title.txt
-            echo "Pas de section $version dans CHANGELOG.md." > notes.md
-          fi
-          {
-            echo
-            echo "---"
-            echo
-            echo "Appli Android : **${{ steps.apk.outputs.name }}** ci-dessous (« Assets »). L'installer : docs/PUBLIER.md."
-          } >> notes.md
-          cat title.txt notes.md
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: .ci
+          sparse-checkout: tools/release
 
-      - name: Make the GitHub Release
+      - name: Make or complete the GitHub Release (tools/release/attach.sh)
         if: inputs.release == 'draft' || inputs.release == 'publish'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          title="Grégoire2Tours $(cat title.txt)"
-          name=${{ steps.apk.outputs.name }}
           if [ "${{ inputs.release }}" = publish ]; then
             tag=${{ steps.version.outputs.tag }}
-            if gh release view "$tag" > /dev/null 2>&1; then
-              gh release upload "$tag" "$name" --clobber
-              gh release edit "$tag" --title "$title" --notes-file notes.md
-            else
-              gh release create "$tag" "$name" --verify-tag --title "$title" --notes-file notes.md
-            fi
           else
             tag="v${{ steps.version.outputs.version }}-essai.${{ github.run_number }}"
-            gh release create "$tag" "$name" --draft --target "$(git rev-parse HEAD)" \
-              --title "$title (essai)" --notes-file notes.md
           fi
-          echo "Release $tag:"
-          gh release view "$tag" --json name,isDraft,tagName,assets --jq '{name, isDraft, tagName, assets: [.assets[].name]}'
+          .ci/tools/release/attach.sh "${{ inputs.release }}" "$tag" "${{ steps.version.outputs.version }}" \
+            "${{ steps.apk.outputs.name }}"

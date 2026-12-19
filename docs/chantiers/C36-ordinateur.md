@@ -76,7 +76,7 @@ l'autre.
 
 Tenue à jour au fil des tâches.
 
-- **Données dans le programme (T1)** : option CMake `G2T_EMBED_DATA` (allumée par les
+- **Données dans le programme (T1)** : option CMake `G2T_DISTRIBUTION` (allumée par les
   préconfigurations `dist-*` seulement). `cmake/EmbedFiles.cmake` :
   `g2t_embed_files(<cible> FUNCTION <nom qualifié> BASE <dossier> FILES <fichiers>…)`
   génère à la compilation (`cmake -P`, aucun outil propre à un système) une source
