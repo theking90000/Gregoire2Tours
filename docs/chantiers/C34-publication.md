@@ -80,6 +80,39 @@ dès le lancement suivant la publication.
     T1 à T6 se font d'une traite ; les vérifications sont automatiques (navigateur
     sans écran) et décrites au journal.
 
+Précisions prises pendant la réalisation (2026-12-19, par l'agent du chantier) :
+
+11. **Adresse par version = un dossier par build** (décision 6) : les données du jeu
+    (`assets/`, `CHANGELOG.md`) sont publiées sous `v/<build>/`, `<build>` étant
+    `git describe` (`0.24.0` pour l'étiquette, `0.24.0-11-ga24eaab` pour `main` après
+    elle). Pas `?v=0.25.0` : `main` et l'étiquette qui la précède portent le même
+    numéro (essais de T6), et un paramètre aurait demandé de toucher au code de
+    chargement du jeu. Le dossier ne demande que de donner `<base>v/<build>/` comme
+    base aux deux builds Wasm (le chemin des assets y est déjà compilé) : aucun
+    changement de C++. Le reste du site (JS, `.wasm`) porte déjà l'empreinte de son
+    contenu (Vite).
+12. **Retour arrière par le champ « Version à publier »** (décision 4) : le bouton
+    « Run workflow » lancé *sur* une étiquette exige que le workflow existe dans
+    cette étiquette, ce qui n'est pas le cas de `v0.24.0` et des précédentes. Le
+    workflow tourne donc depuis `main` et construit la version écrite dans le champ
+    `ref`.
+13. **Une version différente, pas seulement plus récente** (décision 7) : au
+    démarrage, la page prend la version publiée dès qu'elle diffère de la sienne ;
+    un retour arrière arrive donc aussi sur les téléphones. Une version d'avant C34
+    republiée (pas de `version.json`) : le service worker est retiré et la page
+    rechargée depuis le site.
+14. **Délai de 3 s** pour la réponse du site au démarrage (décision 7, « quelques
+    secondes ») ; la version gardée se lance au-delà. Toute la version est gardée
+    (les deux builds WebGPU et WebGL2, ~5 Mo, ~2 Mo compressés) ; les fichiers
+    inchangés d'une version à l'autre (même empreinte) ne sont pas retéléchargés. À
+    la première visite, le service worker s'installe une fois le jeu chargé, pour ne
+    pas ralentir son chargement.
+15. **Manifest** : `orientation: any` (le jeu se joue en portrait et en paysage) ;
+    `id` = `/Gregoire2Tours/` (celui que Chrome recommande) ; description « Jeu de
+    course sans fin : pilotez votre avion le plus loin possible. » et nom sous
+    l'icône iPhone « Greg2Tours » (le `short_name` existant) — **texte à confirmer
+    par l'utilisateur**.
+
 ## Interfaces
 
 - `.github/workflows/publish.yml` (« Publier ») : publication sur GitHub Pages à chaque
@@ -95,7 +128,23 @@ dès le lancement suivant la publication.
   workflow`) ; l'environnement `github-pages` accepte `main` (par défaut) et les
   étiquettes `v*` (règle ajoutée, sinon une étiquette envoyée serait refusée au
   déploiement). Dépôt toujours privé.
-- `docs/PUBLIER.md` : publier, revenir en arrière, et (T7) le serveur.
+- `docs/PUBLIER.md` : publier, revenir en arrière, lire un échec, le téléphone (T5) ;
+  et (T7) le serveur.
+- `just build [base]` : la version se nomme par `git describe` (`G2T_WEB_BUILD` pour
+  Vite) ; données du jeu dans `dist/v/<build>/` (builds Wasm configurés avec
+  `<base>v/<build>/`) ; `dist/version.json` (`{"build": "…"}`) ; `dist/sw.js` ;
+  `<meta name="g2t-build">` dans la page. Rien de tout cela en dev (`just web`).
+- `web/src/service-worker.js` (devient `dist/sw.js`, précédé de `BUILD` et `FILES`
+  par le greffon `g2t-publication` de `web/vite.config.ts`) : cache `g2t-<build>`
+  rempli en entier à l'installation (progression envoyée aux pages, message
+  `{type: "g2t:update", build, progress}`), puis `skipWaiting` et `clients.claim` ;
+  garde le cache précédent, efface les plus anciens ; `version.json` jamais servi
+  par lui.
+- `web/src/main.ts`, `updateAtStartUp()` : la règle du démarrage (décision 7,
+  `AGENT.md` §8) ; `VERSION_TIMEOUT_MS` = 3000.
+- Manifest `web/public/site.webmanifest` : `id` `/Gregoire2Tours/`, `start_url` et
+  `scope` relatifs (`./`, donc la base du site), `orientation: any`, `lang: fr` ;
+  `index.html` : `apple-mobile-web-app-title`.
 
 ## Tâches
 
@@ -105,17 +154,17 @@ dès le lancement suivant la publication.
   `just build /Gregoire2Tours/` ; Pages activé (source : GitHub Actions), dépôt
   toujours privé. *(critère : une exécution verte ; `curl` sur le site rend la page,
   les deux `.wasm`, le catalogue et `CHANGELOG.md` ; durée notée au journal)*
-- [ ] T2 — Pas de mélange de versions (décision 6) et types de fichiers servis par
+- [x] T2 — Pas de mélange de versions (décision 6) et types de fichiers servis par
   Pages (`.glb`, `.ogg`, `.wasm`, `.md`). *(critère : deux publications successives ;
   toutes les adresses de la seconde portent son numéro de version)*
-- [ ] T3 — Appli installable : manifest complété (identifiant, adresse de départ,
+- [x] T3 — Appli installable : manifest complété (identifiant, adresse de départ,
   portée, orientation), réglages iPhone vérifiés. *(critère : Chrome sans écran juge
   la page installable ; manifest valide)*
-- [ ] T4 — Sans réseau et mise à jour au démarrage (décision 7). *(critère, en
+- [x] T4 — Sans réseau et mise à jour au démarrage (décision 7). *(critère, en
   navigateur sans écran : 1. hors ligne après une visite, le jeu se lance ; 2. après
   une nouvelle publication, le lancement suivant montre la nouvelle version, pas
   l'ancienne ; 3. réseau très lent : la version gardée se lance quand même)*
-- [ ] T5 — Mode d'emploi : `docs/PUBLIER.md` (publier une version, revenir en
+- [x] T5 — Mode d'emploi : `docs/PUBLIER.md` (publier une version, revenir en
   arrière, lire un échec de publication) ; `AGENT.md` §9 ; règle de clôture dans
   `docs/MANAGER.md`, méthode 3 (envoyer l'étiquette). *(critère : la procédure
   décrite est celle qui a servi en T6)*
