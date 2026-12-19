@@ -99,8 +99,8 @@ jobs:
           nm="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm"
           "$nm" -D --defined-only build/android-arm64/app/libg2t.so > exported.txt
           for symbol in ANativeActivity_onCreate \
-              Java_io_github_theking90000_gregoire2tours_GameActivity_nativeSetInsets \
-              Java_io_github_theking90000_gregoire2tours_GameActivity_nativeFocusLost; do
+              Java_be_theking90000_greg2_GameActivity_nativeSetInsets \
+              Java_be_theking90000_greg2_GameActivity_nativeFocusLost; do
             grep -E " T $symbol$" exported.txt || { echo "::error::$symbol is not exported"; exit 1; }
           done
 

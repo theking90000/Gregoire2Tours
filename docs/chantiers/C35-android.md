@@ -267,7 +267,11 @@ Tenue à jour au fil des tâches.
   déjà tiré par l'édition de liens (`android.cpp`) ; les secrets masquent
   `gregoire2tours` en `***` dans les journaux de GitHub (l'alias de la clé).
   **À confirmer par l'utilisateur** : l'identifiant de l'appli
-  `io.github.theking90000.gregoire2tours` (définitif : le changer plus tard ferait une
-  autre appli, sans mise à jour par-dessus) ; le retour en pause reprend la partie
+  `io.github.theking90000.gregoire2tours` (remplacé le 2026-12-19, voir l'entrée
+  suivante) ; le retour en pause reprend la partie
   (comme Échap) ; l'orientation suit le téléphone (portrait et paysage) ; l'écran
   reste allumé pendant que l'appli est au premier plan.
+- 2026-12-19 — Identifiant de l'appli choisi par l'utilisateur : **`be.theking90000.greg2`**
+  (définitif ; personne n'avait installé l'ancien). Changé par le chef de projet :
+  `namespace` et `applicationId` (Gradle), paquet Java de `GameActivity`, noms JNI
+  (`Java_be_theking90000_greg2_…`) dans `android.cpp` et le contrôle du workflow.

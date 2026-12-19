@@ -1,4 +1,4 @@
-package io.github.theking90000.gregoire2tours;
+package be.theking90000.greg2;
 
 import android.app.NativeActivity;
 import android.graphics.Insets;

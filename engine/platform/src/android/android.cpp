@@ -183,7 +183,7 @@ void log_start() noexcept {
 // UI thread.
 extern "C" {
 
-JNIEXPORT void JNICALL Java_io_github_theking90000_gregoire2tours_GameActivity_nativeSetInsets(
+JNIEXPORT void JNICALL Java_be_theking90000_greg2_GameActivity_nativeSetInsets(
     JNIEnv* /*env*/, jclass /*type*/, jint left, jint top, jint right, jint bottom) {
     using g2t::platform::android::shared;
     {
@@ -198,8 +198,8 @@ JNIEXPORT void JNICALL Java_io_github_theking90000_gregoire2tours_GameActivity_n
     shared().insets_changed.store(true);
 }
 
-JNIEXPORT void JNICALL Java_io_github_theking90000_gregoire2tours_GameActivity_nativeFocusLost(
-    JNIEnv* /*env*/, jclass /*type*/) {
+JNIEXPORT void JNICALL Java_be_theking90000_greg2_GameActivity_nativeFocusLost(JNIEnv* /*env*/,
+                                                                               jclass /*type*/) {
     g2t::platform::android::shared().focus_lost.store(true);
 }
 

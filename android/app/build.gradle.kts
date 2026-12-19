@@ -33,11 +33,11 @@ val g2tLibDir: File =
     File((findProperty("g2tLibDir") as String?) ?: "${repository}/build/android-arm64/app")
 
 android {
-    namespace = "io.github.theking90000.gregoire2tours"
+    namespace = "be.theking90000.greg2"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "io.github.theking90000.gregoire2tours"
+        applicationId = "be.theking90000.greg2"
         minSdk = 26 // Android 8: AAudio and OpenGL ES 3 (C35, decision 4)
         targetSdk = 35
         versionCode = g2tVersionCode
