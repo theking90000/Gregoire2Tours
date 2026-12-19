@@ -6,9 +6,13 @@
  * the game moves it), and "Couture" starts 3 s before their end to hear the seam.
  * Browsers that cannot decode Vorbis get the same file decoded by the dev
  * server (/sounds-wav/). The race and the chase layer also play together,
- * in phase, as the game will (C17 decision 16).
+ * in phase, as the game will (C17 decision 16). C37: the end of the game's
+ * score counting (sfx.tally, higher and higher) and the whole end of a game
+ * that celebrates everything, on the mock-up's timing (overPlan, menus.js).
  */
 import { BEAT_FRAMES, SOUNDS, coinPitch, fileOf } from "../audio/sounds.mjs";
+import { overPlan } from "./menus.js";
+import { loadSound as load } from "./sound-files.js";
 
 const BUDGET = 1024 * 1024; // C17: under 1 MB in all
 const SEAM_LEAD = 3; // seconds before the end, to hear the seam
@@ -18,28 +22,12 @@ const kb = (bytes) => `${number(bytes / 1024)} Ko`;
 const status = document.querySelector("#status");
 const gameVolume = document.querySelector("#game-volume");
 
-// Decoding needs no user gesture with an offline context; playing waits for the first touch.
-const decoder = new OfflineAudioContext(2, 1, 44100);
+// Playing waits for the first touch.
 let context = null;
 function audio() {
   context ??= new AudioContext();
   if (context.state === "suspended") context.resume();
   return context;
-}
-
-/** The file's bytes and its decoded buffer (via the server's WAV if Vorbis is not supported). */
-async function load(sound) {
-  const name = fileOf(sound.id);
-  const response = await fetch(`/assets/sounds/${name}`, { cache: "no-store" });
-  if (!response.ok) throw new Error(`${name} : ${response.status} (lancer just sounds)`);
-  const bytes = await response.arrayBuffer();
-  try {
-    return { bytes: bytes.byteLength, buffer: await decoder.decodeAudioData(bytes.slice(0)), fallback: false };
-  } catch {
-    const wav = await fetch(`/sounds-wav/${name.replace(/\.ogg$/, ".wav")}`, { cache: "no-store" });
-    if (!wav.ok) throw new Error(`${name} : ce navigateur ne lit pas l'OGG et le serveur n'a pas pu le décoder`);
-    return { bytes: bytes.byteLength, buffer: await decoder.decodeAudioData(await wav.arrayBuffer()), fallback: true };
-  }
 }
 
 const voices = new Set(); // every playing source, to stop them all
@@ -100,6 +88,12 @@ function card(sound, { bytes, buffer, fallback }) {
 
   if (sound.kind === "effect") {
     buttons.append(button("▶ Écouter", () => play(sound, buffer), "primary"));
+    if (sound.id === "sfx.tally") {
+      // As the end of the game plays it (C37): faster then slower, higher and higher.
+      buttons.append(button("Score qui compte", () => {
+        for (const cue of overPlan({ score: 1, coins: 0 }).cues) play(sound, buffer, { rate: cue.pitch, when: cue.at });
+      }));
+    }
     if (sound.id === "sfx.coin") {
       buttons.append(button("File de 8 pièces", () => {
         for (let i = 0; i < 8; i++) play(sound, buffer, { rate: coinPitch(i), when: i * 0.15 });
@@ -182,6 +176,26 @@ function chaseCard(race, chase) {
     element("div", { className: "buttons" }, toggle, layer));
 }
 
+/**
+ * C37: the end of a game that celebrates everything (a record, three
+ * missions, the daily challenge, a series ended), its sounds on the
+ * mock-up's timing (overPlan of menus.js; the page « Interface »,
+ * ?celebrate=over, shows the same).
+ */
+function celebrationCard(loaded) {
+  const values = { score: 48210, coins: 127, previousBest: 18250, newBest: true, missions: { done: ["a", "b", "c"], challenge: 250, series: 5, coins: 0 } };
+  const run = () => {
+    for (const cue of overPlan(values).cues) {
+      const found = loaded(cue.sound);
+      if (found) play(found.sound, found.buffer, { rate: cue.pitch, when: cue.at });
+    }
+  };
+  return element("article", { className: "card" },
+    element("div", { className: "name", textContent: "Fin de partie fêtée (C37)" }),
+    element("div", { className: "usage", textContent: "Toute la suite d'une fin de partie qui fête tout (record, trois missions, défi du jour, série finie), au rythme de la maquette : le score qui compte, les pièces, le record, les étoiles, le défi, la fanfare de la série." }),
+    element("div", { className: "buttons" }, button("▶ Écouter la suite", run, "primary")));
+}
+
 // The position of each looping sound (approximate for the engine when its pitch changes).
 function drawPositions() {
   for (const c of loopCards) {
@@ -218,6 +232,7 @@ async function main() {
   };
   const race = loaded("music.race"), chase = loaded("music.jet-chase");
   if (race && chase) document.querySelector("#loops").append(chaseCard(race, chase));
+  document.querySelector("#effects").append(celebrationCard(loaded));
   const totalLine = document.querySelector("#total");
   totalLine.className = `hint total${total > BUDGET ? " over" : ""}`;
   totalLine.textContent = `Poids total : ${kb(total)} pour ${SOUNDS.length} sons (cible < ${kb(BUDGET)}, soit 1 Mo).`;

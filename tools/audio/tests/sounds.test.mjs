@@ -17,6 +17,8 @@ const REQUIRED = [
   "loop.engine", "music.race",
   // The user's wishes after listening (C17 decisions 38, 39).
   "sfx.super-jump", "loop.afterburner", "music.menu", "music.jet-chase",
+  // The celebrations (C37 decision 5).
+  "sfx.tally", "sfx.mission", "sfx.record", "sfx.series", "sfx.reward",
 ];
 const assets = join(import.meta.dir, "../../../assets");
 const sounds = new Map();

@@ -63,6 +63,8 @@ import { doorway } from "../assets/families/cimes-hangar.mjs";
 import { Font, UiBatch, rgba } from "./ui-batch.js";
 import { ease } from "../ui/ease.mjs";
 import { mix64 } from "../ui/burst.mjs";
+import { SOUNDS } from "../audio/sounds.mjs";
+import { loadSound } from "./sound-files.js";
 import { MENU_STYLE } from "../ui/menu-style.mjs";
 import {
   CELEBRATION_STYLE, CREDITS, SHOWN, drawCountdown, drawCredits, drawMissionBanner, drawMissions, drawNews, drawOver, drawPause,
@@ -1098,6 +1100,51 @@ function act(id) {
   else if (["hud", "go", "countdown"].includes(s) && id === "pause") start("pause", "hud");
 }
 
+/* ------------------------------------------------------------------ the celebrations' sounds (C37 T2) */
+
+/**
+ * The sounds a screen asks for (`view.cues`: { at, sound, pitch } on its
+ * time, or on `view.cueTime`, the end's own once a touch landed it), played
+ * as their time passes, at the game's planned volume (SOUNDS' `volume`),
+ * once the page has been touched (the browsers' rule). « Sons » of the
+ * panel turns them off; a still (?at=) plays nothing.
+ */
+const cueing = { on: true, context: null, buffers: new Map(), t0: null, skip: null, clock: 0 };
+function soundBuffer(id) {
+  const sound = SOUNDS.find((s) => s.id === id);
+  if (!sound) return null;
+  if (!cueing.buffers.has(id)) cueing.buffers.set(id, loadSound(sound).then((r) => ({ sound, buffer: r.buffer })).catch(() => null));
+  return cueing.buffers.get(id);
+}
+function playSound(id, pitch = 1) {
+  if (!cueing.on || !cueing.context) return;
+  soundBuffer(id)?.then((loaded) => {
+    if (!loaded) return;
+    const ctx = cueing.context, source = ctx.createBufferSource(), gain = ctx.createGain();
+    source.buffer = loaded.buffer;
+    source.playbackRate.value = pitch;
+    gain.gain.value = loaded.sound.volume;
+    source.connect(gain).connect(ctx.destination);
+    source.start();
+  });
+}
+/** Plays the cues whose time came since the last image (none on a new start, nor across a touch's leap). */
+function playCues(view, now) {
+  const time = view.cueTime ?? now - state.t0;
+  if (cueing.t0 !== state.t0 || cueing.skip !== state.overSkip || frozenAt !== null) {
+    Object.assign(cueing, { t0: state.t0, skip: state.overSkip, clock: time });
+    return;
+  }
+  for (const cue of view.cues ?? []) if (cue.at > cueing.clock && cue.at <= time) playSound(cue.sound, cue.pitch);
+  cueing.clock = time;
+}
+// The first touch of the page opens its sound (and the sounds of the celebrations are read).
+window.addEventListener("pointerdown", () => {
+  cueing.context ??= new AudioContext();
+  if (cueing.context.state === "suspended") cueing.context.resume();
+  for (const id of ["sfx.tally", "sfx.coin", "sfx.record", "sfx.mission", "sfx.reward", "sfx.series"]) soundBuffer(id);
+}, { capture: true });
+
 /* ------------------------------------------------------------------ the shop (C15 T2) */
 
 /** A shop's case (SHOP_CASES): owned, worn, the balance; the card looked at: the worn one. */
@@ -1583,6 +1630,8 @@ function setupPanel() {
     start(c.screen, c.from ?? DEFAULT_FROM[c.screen] ?? "");
   };
   choices("#celebrations", Object.entries(CELEBRATIONS).map(([key, c]) => [key, c.name]), "celebrate", celebrate);
+  $("#celebrationSounds").checked = cueing.on;
+  $("#celebrationSounds").addEventListener("change", (e) => (cueing.on = e.target.checked));
   $("#celebrateAgain").addEventListener("click", () => {
     const c = CELEBRATIONS[state.celebrate];
     start(c?.screen ?? state.screen, c ? c.from ?? DEFAULT_FROM[c.screen] ?? "" : state.from);
@@ -1721,6 +1770,7 @@ function frame() {
   }
   for (const [variant, object] of Object.entries(hangars)) if (object) object.visible = variant === scene3.variant;
   const view = compose(now);
+  playCues(view, now);
   if (plane) {
     wear(view.livery);
     // Gliding between the runway and the hangar, one plane only here (the game draws both): where the

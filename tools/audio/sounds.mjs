@@ -17,7 +17,28 @@
  * files and in the music law of C17 T5).
  */
 
+import { random } from "./synth.mjs";
+
 const noteSemitone = 2 ** (1 / 12);
+
+/**
+ * The reward's rain of coins (C37): `count` pings of the coin's metal (two
+ * bright partials), falling over `seconds`, closer together at first,
+ * scattered in pitch and level by a seeded draw (same sound every time).
+ */
+function coinRain({ count, seconds, seed }) {
+  const draw = random(seed);
+  const notes = [2093, 2349, 2637, 3136, 3520];
+  return Array.from({ length: count }, (_, i) => {
+    const delay = seconds * (i / count) ** 1.35 + 0.012 * draw();
+    const freq = notes[Math.floor(draw() * notes.length)] * 2 ** ((draw() - 0.5) * 0.3 / 12);
+    const gain = (0.55 + 0.45 * draw()) * (1 - 0.5 * (i / count));
+    return [
+      { wave: "sine", freq, delay, attack: 0.002, hold: 0.012, decay: 0.09 + 0.06 * draw(), gain },
+      { wave: "sine", freq: freq * 2.76, delay, attack: 0.001, decay: 0.035, gain: gain * 0.18 },
+    ];
+  }).flat();
+}
 
 /** A breath of filtered noise (lane change, duck…). */
 const whoosh = ({ from, to, attack = 0.07, decay = 0.2, gain = 1, delay = 0, q = 1.1 }) => ({
@@ -171,6 +192,62 @@ export const SOUNDS = [
     voices: [1047, 1319, 1568, 2093].map((freq, i) => ({
       wave: "sine", freq, delay: i * 0.012, attack: 0.003, hold: 0.09, decay: 0.29, gain: 1 / (1 + i * 0.7),
     })),
+  },
+  // C37: the celebrations of the player's achievements.
+  {
+    // Played once per tick of the end's score as it counts, higher and higher (the game sets its pitch).
+    id: "sfx.tally", usage: "Le score qui compte en fin de partie : un « tic » court (le jeu le monte d'un tic à l'autre)", kind: "effect", volume: 0.35,
+    voices: [
+      { wave: "sine", freq: 1175, attack: 0.001, hold: 0.006, decay: 0.045 },
+      { wave: "triangle", freq: 2350, attack: 0.001, decay: 0.022, gain: 0.25 },
+      { wave: "sine", freq: 4700, attack: 0.001, decay: 0.01, gain: 0.08 },
+    ],
+  },
+  {
+    id: "sfx.mission", usage: "Mission accomplie (en vol, et chaque étoile de la fin de partie) : deux notes claires qui montent", kind: "effect", volume: 0.5,
+    voices: [
+      { wave: "triangle", freq: 1047, attack: 0.003, hold: 0.04, decay: 0.09 },
+      { wave: "sine", freq: 2093, attack: 0.002, hold: 0.03, decay: 0.07, gain: 0.25 },
+      { wave: "triangle", freq: 1568, delay: 0.075, attack: 0.003, hold: 0.06, decay: 0.24, vibrato: { depth: 0.12, rate: 7, delay: 0.08 } },
+      { wave: "sine", freq: 3136, delay: 0.075, attack: 0.002, hold: 0.03, decay: 0.16, gain: 0.22 },
+      { wave: "sine", freq: 4186, delay: 0.1, attack: 0.002, decay: 0.12, gain: 0.08 },
+    ],
+  },
+  {
+    id: "sfx.record", usage: "Nouveau record (en vol et en fin de partie) : un petit accord brillant qui s'ouvre", kind: "effect", volume: 0.6, seed: 23,
+    voices: [
+      // A quick rise into a bright major chord (C6 E6 G6 C7), shimmering.
+      { wave: "sine", freq: 523, to: 1047, glide: 0.07, attack: 0.004, hold: 0.02, decay: 0.08, gain: 0.5 },
+      ...[1047, 1319, 1568, 2093].map((freq, i) => ({
+        wave: "triangle", freq, delay: 0.05 + i * 0.022, attack: 0.004, hold: 0.12, decay: 0.42 - 0.04 * i,
+        gain: 1 / (1 + i * 0.45), vibrato: { depth: 0.1, rate: 6.5, delay: 0.12 },
+      })),
+      { wave: "sine", freq: 4186, delay: 0.14, attack: 0.003, decay: 0.3, gain: 0.12 },
+      { wave: "sine", freq: 5274, delay: 0.2, attack: 0.003, decay: 0.28, gain: 0.09 },
+      whoosh({ from: 1500, to: 7000, attack: 0.06, decay: 0.22, gain: 0.35 }),
+    ],
+  },
+  {
+    // The strongest: under it the game lowers the music for a moment (C37 decision 5).
+    id: "sfx.series", usage: "Série terminée : une courte fanfare (ta-ta-ta-taaa), le nouveau multiplicateur", kind: "effect", volume: 0.65, seed: 29,
+    voices: [
+      // Three short notes then the long one, a little brass (a filtered saw over a triangle).
+      ...[[0, 784, 0.06], [0.1, 784, 0.06], [0.2, 784, 0.06], [0.3, 1047, 0.62]].flatMap(([delay, freq, decay], i) => [
+        { wave: "saw", freq, delay, attack: 0.008, hold: i === 3 ? 0.14 : 0.03, decay, gain: 0.45, filters: [{ type: "low", from: 2600, q: 0.9 }],
+          vibrato: i === 3 ? { depth: 0.15, rate: 6, delay: 0.12 } : undefined },
+        { wave: "triangle", freq, delay, attack: 0.006, hold: i === 3 ? 0.14 : 0.03, decay, gain: 0.7 },
+      ]),
+      // The long note's chord, and its sparkle.
+      ...[1319, 1568].map((freq) => ({
+        wave: "triangle", freq, delay: 0.31, attack: 0.01, hold: 0.12, decay: 0.58, gain: 0.45, vibrato: { depth: 0.15, rate: 6, delay: 0.12 },
+      })),
+      { wave: "sine", freq: 523, delay: 0.3, attack: 0.006, hold: 0.1, decay: 0.5, gain: 0.4 },
+      ...[2093, 2637, 3136, 4186].map((freq, i) => ({ wave: "sine", freq, delay: 0.34 + 0.05 * i, attack: 0.002, decay: 0.22, gain: 0.12 })),
+    ],
+  },
+  {
+    id: "sfx.reward", usage: "Défi du jour payé : une pluie de pièces", kind: "effect", volume: 0.55,
+    voices: coinRain({ count: 14, seconds: 0.55, seed: 31 }),
   },
   {
     // The game plays it faster or slower with the plane's speed (pitch 1 = cruise).

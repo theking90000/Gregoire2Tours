@@ -107,6 +107,27 @@ Décisions techniques (le sous-agent peut les ajuster en le notant) :
 9. **Budget** : étincelles d'interface en mémoire fixe (≈ 64 au plus à l'écran), un seul
    lot de dessin de plus, aucune allocation en vol (testé comme le bandeau de C31).
 
+10. **Choix de T1–T2** (sous-agent, 2026-12-19 ; **à confirmer par l'utilisateur** à la pause) :
+    - les **3 s** de la décision 3 comptent depuis le premier compte du score (0,3 s après l'arrivée
+      de l'écran) : au pire (record, trois missions, défi et série dans la même partie), la « ×5 » se
+      pose à 2,95 s et tout est fini à 3,3 s ; les attentes entre les moments sont alors resserrées
+      (×0,8), et une animation peut finir pendant que la suivante commence (les pièces volent encore
+      quand le ruban du record frappe : elles ne sont pas au même endroit) ;
+    - pour que les pièces « s'ajoutent au total », l'écran de fin montre le **solde** en haut à
+      droite (la pilule des pièces du titre) ; en paysage le titre « Partie terminée » rétrécit pour
+      lui laisser la place ; le « +250 » du défi (et les pièces de la série au plafond) y volent aussi ;
+    - la « ×N » de la série vole vers une **pastille « ★ ×4 »** en haut à droite de la carte, montrée
+      seulement quand la partie a fini une série ;
+    - le **doré** du score de fin est un dégradé à lui (`#FFFBE6` → `#FFB300`, plus pâle et plus vif
+      que celui des titres, déjà jaune), avec un reflet qui repasse toutes les 2,4 s ; celui du HUD
+      est le jaune du « ×N » (`#FFD43B`) et **reste** jusqu'à la fin de la partie ;
+    - en vol, le bandeau du défi : « Défi du jour réussi ! » en vert, notre pièce à la place de
+      l'étoile, le même son que la mission (`sfx.mission`) ; la pastille du titre aussi ;
+    - les pièces qui rejoignent le solde tintent avec `sfx.coin` (une par pièce qui vole, 6) ; le
+      score qui se pose n'a pas de son à lui (le dernier « tic ») ;
+    - la maquette rétrécit le panneau des missions de la fin quand il ne tient pas (décision 18 de
+      C31, que le jeu fait déjà) : le cas « Tout à la fois » le demande en paysage.
+
 ## Interfaces
 
 API publiques créées ou modifiées par ce chantier. Tenue à jour au fil des tâches.
@@ -176,6 +197,32 @@ API publiques créées ou modifiées par ce chantier. Tenue à jour au fil des t
   pièces 1,26 s, record 1,47 s, étoiles 1,76 / 1,86 / 1,97 s, « +250 » 2,12 s, ruban vert 2,38 s,
   « ×5 » posé à 2,95 s, fin 3,3 s depuis l'arrivée de l'écran (3 s depuis le premier compte).
 
+### Sons (T2)
+
+- **Cinq effets** synthétisés par `tools/audio/sounds.mjs` (comme ceux de C17 : `just sounds sfx.tally
+  sfx.mission sfx.record sfx.series sfx.reward`, mêmes octets d'un lancement à l'autre), dans
+  `assets/sounds/` et `assets/sounds.json` (le jeu les charge déjà avec les autres, sans s'en servir
+  avant T3) :
+
+  | Identifiant | Usage | Durée | Volume prévu |
+  |---|---|---|---|
+  | `sfx.tally` | « tic » du score qui compte ; le jeu le joue de plus en plus aigu (`pitch` 1 → 2 sur les 16 tics, `overPlan`) | 0,05 s | 0,35 |
+  | `sfx.mission` | mission accomplie en vol, chaque étoile de la fin (+2 demi-tons par étoile) ; aussi la pastille du titre | 0,38 s | 0,5 |
+  | `sfx.record` | record (en vol, et le ruban de la fin) : montée vers un accord majeur brillant | 0,59 s | 0,6 |
+  | `sfx.series` | série terminée : fanfare « ta-ta-ta-taaa » (la musique baissera dessous, T5) | 1,07 s | 0,65 |
+  | `sfx.reward` | défi du jour payé : pluie de 14 pièces tirée à graine fixe (`coinRain`) | 0,65 s | 0,55 |
+
+  Les pièces de la partie qui rejoignent le solde reprennent `sfx.coin` (une par pièce qui vole).
+  Poids total des sons : **954,7 Ko** (26 sons ; cible < 1 Mio).
+- **Où les écouter** : `/sons.html` (`just gallery`, lien « Sons » du panneau) : chaque son, plus
+  « Score qui compte » sur la carte de `sfx.tally` et la carte « Fin de partie fêtée (C37) » (toute la
+  suite d'une fin qui fête tout, au rythme de `overPlan`). La maquette (`/interface.html`) les joue
+  aussi au bon moment (case « Sons (C37) », après un premier clic dans la page) : `view.cues` de
+  `compose`, joués par `playCues` au passage de leur instant (rien sur une image figée `?at=`, rien de
+  ce qu'un toucher a sauté).
+- **Code** : lecture des fichiers de sons partagée par les deux pages, `loadSound(sound)` de
+  `tools/gallery/sound-files.js` (sorti de `sons.js`).
+
 ## Tâches
 
 - [x] T1 — **Maquette animée dans la galerie** : animations du score (compte, rebond,
@@ -183,7 +230,7 @@ API publiques créées ou modifiées par ce chantier. Tenue à jour au fil des t
   enchaînée, en portrait et en paysage, toucher pour accélérer ; charte
   `CELEBRATION_STYLE`. *(critère : `just gallery` montre chaque cas ; `just test`
   passe)*
-- [ ] T2 — **Les cinq sons** dans `tools/audio/sounds.mjs` (`just sounds`), écoutables
+- [x] T2 — **Les cinq sons** dans `tools/audio/sounds.mjs` (`just sounds`), écoutables
   sur `/sons.html` et, si simple, joués par la maquette au bon moment. *(critère : tests
   audio passent, total des sons toujours < 1 Mo)*
 - ⏸ **Pause : validation par l'utilisateur** (il regarde la maquette et écoute les sons ;
@@ -227,3 +274,15 @@ API publiques créées ou modifiées par ce chantier. Tenue à jour au fil des t
   valider par l'utilisateur.
 - 2026-12-19 — L'utilisateur écarte les confettis au profit d'animations du score
   (façon Subway Surfers) et valide les décisions 1 à 6 : statut Planifié.
+- 2026-12-19 — T1 et T2 faites (sous-agent ; statut En cours). **Fait** : la maquette animée dans
+  la galerie (`?celebrate=…`, section « Célébrations (C37) » du panneau, toucher pour tout poser), la
+  charte `CELEBRATION_STYLE` (locale à `menus.js`), les étincelles en JS copiées de
+  `anim::burst_spark` (`tools/ui/burst.mjs`, testées), les cinq sons (`just sounds`, 954,7 Ko en
+  tout), écoutables sur `/sons.html` et joués par la maquette. Choix à confirmer : décision 10.
+  **Reste** : la pause ⏸ (l'utilisateur regarde et écoute, réglages demandés), puis T3 à T6 (aucun
+  C++ du jeu touché ici ; les sons sont déjà dans `assets/sounds.json`, le jeu les charge sans les
+  jouer ; seul le test `tests/audio/sound_files_tests.cpp` compte maintenant 26 sons).
+  **Pièges** : la maquette appelle `compose` deux fois par image (pas d'effet de bord dans
+  `compose`, les sons partent de `playCues`) ; un instant `-Infinity` (« déjà posé ») donne `NaN`
+  dans un modulo : le reflet répété ne part que d'un record vraiment joué ; Chrome sans écran ne
+  décode pas les sons de `/sons.html` (page vide en capture : normal, pas une erreur).
