@@ -642,7 +642,8 @@ n'ont pas d'équivalent web (C19, décisions 14 et 15).
   (`EM_JS` / `EMSCRIPTEN_KEEPALIVE`) : zone sûre, sauvegarde, vibration, visibilité de l'onglet,
   partage… **Pas d'Embind.**
 - **100 % local** (C30, décision 10) : jusqu'au jalon J6, **aucun appel réseau**
-  autre que le téléchargement du jeu et de ses assets (pas de compte, de serveur, de
+  autre que le téléchargement du jeu et de ses assets (et, depuis C34, la lecture de
+  son `version.json` au démarrage, sur le même site) (pas de compte, de serveur, de
   statistiques ni de publicité) ; la sauvegarde reste sur l'appareil (`localStorage`,
   dossier de données).
 - Pas de multithreading Wasm pour l'instant (évite d'exiger les en-têtes COOP/COEP chez
@@ -664,6 +665,24 @@ n'ont pas d'équivalent web (C19, décisions 14 et 15).
   programme d'une autre ; le reste (`.mjs`, `.wasm`, JS, CSS) porte déjà l'empreinte
   de son contenu (Vite, `dist/assets/`). Un fichier absent répond un vrai 404, jamais
   la page HTML (le jeu la prendrait pour un modèle).
+- **Jeu sans réseau et mise à jour au démarrage** (C34, décision 7), build de
+  publication seulement (`just build`, rien en dev) : la page porte sa version
+  (`<meta name="g2t-build">`), `dist/version.json` celle publiée, et
+  `dist/sw.js` (le *service worker*, `web/src/service-worker.js` précédé de la version
+  et de la liste des fichiers du site avec leur taille, écrit par le greffon
+  `g2t-publication`) garde la version installée entière dans le cache
+  `g2t-<build>`. Au démarrage, **avant de charger le jeu**, `main.ts`
+  (`updateAtStartUp`) demande `version.json` au réseau sans cache (`no-store` et
+  `?t=`, jamais servi par le service worker) : même version, ou pas de réponse en
+  3 s (`VERSION_TIMEOUT_MS`, hors ligne, réseau lent) → la version gardée se lance ;
+  autre version → le service worker de la nouvelle version télécharge **tous** ses
+  fichiers (barre « Mise à jour… »), s'active (`skipWaiting`, `clients.claim`) et la
+  page se recharge dedans ; pas de `version.json` (404 : une version d'avant C34
+  republiée) → service worker et caches oubliés, la page se recharge depuis le site.
+  Jamais de changement pendant une partie. Le service worker garde le cache de la
+  version précédente (une page qui la joue encore peut y lire un fichier) et efface
+  les plus anciens ; un échec de téléchargement laisse la version gardée. En dev,
+  `main.ts` désinscrit tout service worker laissé sur l'adresse.
 - **Écran de chargement** : le jeu le pilote par trois événements de `window`, émis
   par `bridge.cpp` (`platform::LoadingScreen`) et écoutés par `main.ts` :
   `g2t:loading` (`detail.progress` dans [0, 1]), `g2t:ready` (fondu puis retrait),
@@ -751,7 +770,7 @@ n'ont pas d'équivalent web (C19, décisions 14 et 15).
 | `just compile <preset>` | configure (la première fois) et compile un preset |
 | `just web` | builds `web-webgpu` puis `web-webgl2` en surveillance (watchexec : les deux, l'un après l'autre, à chaque changement, C20 T1) + `vite dev` (accessible depuis le mobile sur le réseau local, `/greg/` ; voir §8, « Ouvrir le jeu sur téléphone ») ; options du jeu en paramètres d'URL : `?invincible`, `?start_km=100`, `?seed=0x2a`, `?perf=1`, `?debug=1` (touches de debug, dont `C`, `L`, `T`), `?segment=gate-carrier`, `?start_time=180` (C09), `?ambiance=cimes-golden` (C16), `?shadows=1024` (C16), `?curve=260,500` (C16 T7), `?mute`, `?engine=0.1`, `?music=0.5`, `?audio_buffer=2048` (C17), `?audio=worklet` (C20 T6, essai), `?save=memory`, `?save_dump` (C30), `?moves=updown`, `?quality=medium` (C20), `?webgl2` ; pas d'équivalent web à `--draw=` ni `--screenshot=` |
 | `just web-https` | comme `just web`, servi en HTTPS avec un certificat auto-signé (C20 T1) : contexte sécurisé, donc WebGPU sur un téléphone qui l'a ; avertissement de certificat à accepter une fois |
-| `just build [base]` | builds web release (WebGPU + WebGL2) puis `vite build` → `dist/`, sous la base (`/greg/` par défaut ; site publié : `just build /Gregoire2Tours/`) ; données du jeu dans `dist/v/<build>/` (C34, §8) |
+| `just build [base]` | builds web release (WebGPU + WebGL2) puis `vite build` → `dist/`, sous la base (`/greg/` par défaut ; site publié : `just build /Gregoire2Tours/`) ; données du jeu dans `dist/v/<build>/`, `version.json` et service worker (C34, §8) |
 | `just test` | **vérification rapide**, avant chaque commit (< 15 s après un petit changement, C23) : `fmt-check`, compilation native-debug et native-release, `just test-assets` (`bun test` dans `tools/assets/`, `tools/world/`, `tools/ui/` et `tools/audio/`), tests doctest en parallèle (`ctest -j`, un test ctest par cas des fichiers lents, des groupes de 24 pour les autres), puis `world-check --seeds 20 --pairs 0` (chaque tronçon seul, 20 seeds) |
 | `just test-threads` | les tests des fils du son (`SpscQueue`, `LiveMixer` nourri depuis un autre fil) sous **ThreadSanitizer**, dans leur propre build `native-tsan` (≈ 30 s la première fois) ; à lancer quand on touche au passage d'ordres entre fils (C20 T6) |
 | `just check [kinds]` | **fin de tâche**, porte obligatoire pour cocher une tâche (C23) : `just test`, `just world-check --seeds 100` (paires comprises), `just lint` complet, `just compile web-webgpu` ; `kinds` selon ce que la tâche a touché : `world` (le `just world-check` complet au lieu des 100 seeds), `render` (`just smoke` + `web-webgl2`), `web` (`just build`), `all` ; ex. `just check world render` (≈ 1 min 40 sans option) |

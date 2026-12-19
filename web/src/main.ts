@@ -233,11 +233,11 @@ interface LoadingDetail {
   message: string;
 }
 
-function showProgress(progress: number): void {
+function showProgress(progress: number, text = "Chargement…"): void {
   const percent = Math.round(progress * 100);
   fill.style.transform = `scaleX(${progress})`;
   bar.setAttribute("aria-valuenow", String(percent));
-  status.textContent = `Chargement… ${percent} %`;
+  status.textContent = `${text} ${percent} %`;
 }
 
 function hideLoader(): void {
@@ -264,7 +264,126 @@ window.addEventListener("g2t:error", (event) => {
   showError("Impossible de charger le jeu.", (event as CustomEvent<LoadingDetail>).detail.message);
 });
 
+// Update at start-up (C34, decision 7). A release build is kept by a service
+// worker (web/src/service-worker.js) to play offline. Before the game loads,
+// the page asks the network for the published build (version.json, never
+// cached): another one is downloaded whole (the loading bar shows it), then
+// the page reloads into it, so the game never starts on an old version when
+// the network answers. Offline, or with no answer within VERSION_TIMEOUT_MS,
+// the kept version starts. Never during a game: only here, before it loads.
+// Nothing in dev (no g2t-build meta, written by `just build`).
+const BUILD = document.querySelector<HTMLMetaElement>('meta[name="g2t-build"]')?.content ?? "";
+const VERSION_TIMEOUT_MS = 3000;
+const SERVICE_WORKER_URL = `${import.meta.env.BASE_URL}sw.js`;
+// The build a reload was made for, so that a site still answering an older
+// page (a cache along the way) cannot make the page reload again and again.
+const UPDATE_KEY = "g2t:update";
+
+// The published build; "none" when the site has no version.json (a version
+// published before C34, without a service worker); null when the network
+// does not answer in time.
+async function publishedBuild(): Promise<string | "none" | null> {
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), VERSION_TIMEOUT_MS);
+  try {
+    const response = await fetch(`${import.meta.env.BASE_URL}version.json?t=${Date.now()}`, {
+      cache: "no-store",
+      signal: abort.signal,
+    });
+    if (response.status === 404) return "none";
+    if (!response.ok) return null;
+    const published: unknown = (await response.json())?.build;
+    return typeof published === "string" && published !== "" ? published : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// Keeps this version for offline play, once the game has loaded: on a first
+// visit, the service worker's download does not slow the game's.
+function keepOffline(): void {
+  const register = () => {
+    navigator.serviceWorker.register(SERVICE_WORKER_URL, { updateViaCache: "none" }).catch((error: unknown) => {
+      console.warn("g2t: no offline play", error);
+    });
+  };
+  window.addEventListener("g2t:ready", register, { once: true });
+}
+
+// Installs the published build's service worker, which downloads the whole
+// version; true once it is active (the page can reload into it).
+async function installBuild(published: string): Promise<boolean> {
+  const onMessage = (event: MessageEvent) => {
+    const data = event.data as { type?: string; build?: string; progress?: number };
+    if (data?.type === "g2t:update" && data.build === published && typeof data.progress === "number") {
+      showProgress(data.progress, "Mise à jour…");
+    }
+  };
+  navigator.serviceWorker.addEventListener("message", onMessage);
+  try {
+    const registration = await navigator.serviceWorker.register(SERVICE_WORKER_URL, { updateViaCache: "none" });
+    await registration.update();
+    const worker = registration.installing ?? registration.waiting;
+    if (worker !== null) {
+      await new Promise<void>((resolve, reject) => {
+        const settle = () => {
+          if (worker.state === "activated") resolve();
+          else if (worker.state === "redundant") reject(new Error("the new version did not install"));
+        };
+        worker.addEventListener("statechange", settle);
+        settle();
+      });
+    }
+    return true;
+  } catch (error) {
+    console.warn("g2t: update failed, the kept version starts", error);
+    return false;
+  } finally {
+    navigator.serviceWorker.removeEventListener("message", onMessage);
+  }
+}
+
+// True when the page reloads (into the published version): the game must
+// not start.
+async function updateAtStartUp(): Promise<boolean> {
+  if (!("serviceWorker" in navigator)) return false;
+  if (BUILD === "") {
+    // Dev: a service worker left by a release build on this address must not
+    // serve its files instead of Vite's.
+    const registrations = await navigator.serviceWorker.getRegistrations();
+    await Promise.all(registrations.map((registration) => registration.unregister()));
+    return false;
+  }
+  const published = await publishedBuild();
+  console.info(`g2t: build ${BUILD}, published ${published ?? "unknown (offline or slow)"}`);
+  if (published === null || published === BUILD) {
+    keepOffline();
+    return false;
+  }
+  if (sessionStorage.getItem(UPDATE_KEY) === published) return false; // already reloaded for it
+  sessionStorage.setItem(UPDATE_KEY, published);
+  if (published === "none") {
+    // An older version without a service worker is published (going back):
+    // forget the kept one and take the site as it is, this page included
+    // (the browser may have kept it).
+    const registrations = await navigator.serviceWorker.getRegistrations();
+    await Promise.all(registrations.map((registration) => registration.unregister()));
+    const names = await caches.keys();
+    await Promise.all(names.filter((name) => name.startsWith("g2t-")).map((name) => caches.delete(name)));
+    await fetch(location.href, { cache: "reload" }).catch(() => undefined);
+  } else {
+    showProgress(0, "Mise à jour…");
+    if (!(await installBuild(published))) return false;
+  }
+  location.reload();
+  return true;
+}
+
 async function start(): Promise<void> {
+  if (await updateAtStartUp()) return;
+  showProgress(0);
   const [{ createGame, wasmUrl }, worklet] = await Promise.all([loadGame(), audioWorkletUrls()]);
   await createGame({
     canvas,
