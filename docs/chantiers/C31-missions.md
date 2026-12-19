@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Brouillon | J5 | C14 (C13, C15, C25 pour l'écran, la boutique et les bonus) |
+| Planifié | J5 | C14 (C13, C15, C25 pour l'écran, la boutique et les bonus) |
 
 ## Objectif
 
@@ -40,10 +40,11 @@ Donner au joueur **une raison de relancer une partie** au-delà du record :
 
 ## Décisions de conception
 
-Les décisions 1 à 7 sont **à valider par l'utilisateur** (recommandation indiquée).
+Les décisions 1 à 7 sont **validées par l'utilisateur** (2026-12-19).
 
-1. **Séries de 3 missions, multiplicateur +1 par série, plafonné à ×10.**
-   Une série finie donne +1 au multiplicateur de score permanent. Au-delà de ×10, une
+1. **Séries de 3 missions, multiplicateur +1 par série, plafonné à ×30** (plafond
+   choisi par l'utilisateur le 2026-12-19, au lieu de ×10 proposé).
+   Une série finie donne +1 au multiplicateur de score permanent. Au-delà de ×30, une
    série finie rapporte des pièces (500) au lieu du cran. *Pourquoi :* c'est la
    récompense la plus visible (le score monte) et elle ne touche ni à la boutique ni à
    la difficulté. Le plafond évite des scores absurdes.
@@ -58,8 +59,9 @@ Les décisions 1 à 7 sont **à valider par l'utilisateur** (recommandation indi
    de connaître les missions (C17 a prévu ces événements pour ça).
 4. **Missions écrites à la main dans un fichier de données** (`assets/progress/missions.json`
    ou voisin), par séries fixes et dans l'ordre (la série 1 est facile, puis ça
-   monte). Environ 10 séries (30 missions), et après la dernière, des séries tirées
-   au hasard dans la liste, plus dures. *Pourquoi :* on maîtrise la progression comme
+   monte). **10 séries (30 missions) pour commencer** (validé le 2026-12-19 ; on verra
+   ensuite pour en écrire plus), et après la dernière, des séries tirées au hasard
+   dans la liste, plus dures, jusqu'au plafond. *Pourquoi :* on maîtrise la progression comme
    pour les tronçons (C07), et on peut retoucher les objectifs sans recompiler.
 5. **Défi du jour = monde du jour + un objectif, récompense 250 pièces, une fois par
    jour.** La seed vient de la **date locale de l'appareil** (année-mois-jour). On
@@ -112,7 +114,7 @@ API publiques créées ou modifiées par ce chantier. Tenue à jour au fil des t
   missions avec 2 ou 3 séries d'essai. *(critère : tests `missions:` qui jouent des
   parties simulées, finissent une série et retrouvent le même multiplicateur après
   relecture du profil ; `just test` vert)*
-- [ ] T2 — **Liste des missions et défi du jour (logique)** : les ≈ 10 séries
+- [ ] T2 — **Liste des missions et défi du jour (logique)** : les 10 séries
   écrites (proposées dans la fiche pour relecture), les séries tirées au-delà ;
   seed et objectif du jour à partir d'une date, récompense une fois par jour, date
   lue par la plateforme, option `--day=`. *(critère : tests ; une même date donne le
@@ -134,7 +136,7 @@ API publiques créées ou modifiées par ce chantier. Tenue à jour au fil des t
   seule fois par jour ; tests de l'app ; `just check world` vert)*
 - [ ] T6 — **Relecture** : réglage des objectifs après essai par l'utilisateur,
   textes, cas limites (sauvegarde en lecture seule, changement de jour pendant une
-  partie, plafond ×10), mise à jour de `AGENT.md` §5 si un outil réutilisable est né.
+  partie, plafond ×30), mise à jour de `AGENT.md` §5 si un outil réutilisable est né.
   *(critère : l'utilisateur a joué et valide)*
 
 ## Critères de fin
@@ -148,7 +150,7 @@ API publiques créées ou modifiées par ce chantier. Tenue à jour au fil des t
 
 ## Risques et questions ouvertes
 
-- **Équilibre** : des missions trop faciles donnent ×10 en une soirée, trop dures
+- **Équilibre** : des missions trop faciles font monter le multiplicateur en une soirée, trop dures
   découragent. Les objectifs sont des données et se retouchent en T6 après essai.
 - **Records gonflés** par le multiplicateur : un record d'avant C31 (à ×1) devient
   facile à battre. C'est voulu (c'est la récompense), mais le record ne compare plus
@@ -163,3 +165,6 @@ API publiques créées ou modifiées par ce chantier. Tenue à jour au fil des t
 
 - 2026-12-19 — Fiche écrite par le chef de projet (Brouillon). Décisions 1 à 7 à
   valider par l'utilisateur.
+- 2026-12-19 — **Planifié** : décisions 1 à 7 validées par l'utilisateur, avec un
+  plafond du multiplicateur à **×30** (au lieu de ×10) et 10 séries écrites pour
+  commencer (d'autres plus tard si besoin).

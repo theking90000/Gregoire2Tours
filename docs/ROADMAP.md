@@ -192,7 +192,7 @@ besoin (pas forcément terminés).
 | C28 | Synchronisation de la sauvegarde | C14, C26, C27 | À planifier | — |
 | C29 | Classement en ligne | C26, C27 | À planifier | — |
 | C30 | Stockage et sauvegarde | C13, C17 | Terminé | [C30](chantiers/C30-stockage.md) |
-| C31 | Missions et défi du jour | C14 | Brouillon | [C31](chantiers/C31-missions.md) |
+| C31 | Missions et défi du jour | C14 | Planifié | [C31](chantiers/C31-missions.md) |
 | C32 | Réglages : qualité et volumes | C14, C17, C20 | Terminé | [C32](chantiers/C32-reglages.md) |
 | C33 | Nouveaux appareils | C15, C22 | Terminé | [C33](chantiers/C33-appareils.md) |
 | C34 | Publication web et sortie 1.0 | C20 | Terminé (serveur SSH, T7, plus tard) | [C34](chantiers/C34-publication.md) |
@@ -747,6 +747,9 @@ portuaire, campagne, canyon.
 
 À trier lors de la planification des chantiers concernés.
 
+- **Livrées gagnées par les missions** (écartées de C31 par l'utilisateur, 2026-12-19) :
+  des livrées exclusives, débloquées en finissant certaines séries de missions plutôt
+  qu'achetées. Demande des modèles et touche au hangar (C15, C33) : un chantier à part.
 - **Parties longues bloquées dans world-check** (vu pendant C15 T1, 2026-12-16) :
   `world-check --seeds 100 --seconds 300` trouve 31 seeds bloquées, 98 à 420 s ;
   d'habitude seules les 180 premières secondes sont vérifiées. **Pas un problème**
