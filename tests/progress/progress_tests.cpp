@@ -414,3 +414,21 @@ TEST_CASE("numbers far too large are kept at the largest record, never wrapped")
     CHECK(progress::standing(profile).games == 2);
     CHECK(profile.total(keys::kDistance) == kHuge); // the statistics stop there too
 }
+
+TEST_CASE("progress: --coins= sets the balance, up or down, whatever was earned and spent") {
+    save::Profile profile;
+    progress::set_balance(profile, "a", 5000);
+    CHECK(progress::standing(profile).coins == 5000);
+    progress::set_balance(profile, "a", 1200);
+    CHECK(progress::standing(profile).coins == 1200);
+    CHECK(profile.total(progress::keys::kCoinsEarned) == 5000);
+    progress::set_balance(profile, "a", 1200); // nothing to change
+    CHECK(profile.total(progress::keys::kCoinsSpent) == 3800);
+    // More spent than earned (two devices merged): still exactly.
+    profile.counters[std::string(progress::keys::kCoinsSpent)].add("b", 9000);
+    REQUIRE(progress::standing(profile).coins == 0);
+    progress::set_balance(profile, "a", 700);
+    CHECK(progress::standing(profile).coins == 700);
+    progress::set_balance(profile, "a", 0);
+    CHECK(progress::standing(profile).coins == 0);
+}

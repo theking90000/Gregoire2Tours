@@ -90,9 +90,10 @@ struct FrameContext {
     // both ways.
     CraftLook plane_craft  = kAirlinerLook;
     CraftLook parked_craft = kAirlinerLook;
-    // The shop (CameraShot::Hangar): where the plane's centre goes on an
-    // upright screen, a share of its height (view::ShopLayout::plane_at).
-    std::optional<f32> plane_at;
+    // The shop (CameraShot::Hangar): the part of the screen the parked
+    // craft fills, whole (normalized, y down; view::ShopLayout::plane_room,
+    // C33 T5); none: C15's framing.
+    std::optional<Rect> plane_room;
 };
 
 // The fighter jets' (C10): not essential, it streams in after the first
@@ -336,8 +337,15 @@ private:
     // The title's camera along its glide, and on the way to the shop's
     // (C15: the plane parked at `parked`), over the race camera's rig (the
     // plane at `plane`): the metres to draw behind it.
+    // `framed`: how the parked craft fills the shop's room (C33 T5).
     [[nodiscard]] f64 present(const FrameContext& context, std::optional<f32> glide, Vec3d plane,
-                              Vec3d parked) noexcept;
+                              Vec3d parked, const std::optional<HangarFrame>& framed) noexcept;
+    // How the parked craft `model` (its centre `look.centre`, turned `yaw`)
+    // fills the shop's room; its sphere eased from the last craft's, on
+    // the real time (before present() takes this frame's).
+    [[nodiscard]] std::optional<HangarFrame> hangar_frame(const FrameContext& context,
+                                                          ModelRef model, const CraftLook& look,
+                                                          f32 yaw) noexcept;
     // The plane parked in the shop's hangar, its centre at `centre` (C15).
     void add_parked(ModelRef model, const CraftLook& look, Vec3d centre, f32 yaw,
                     Vec3d eye) noexcept;
@@ -424,7 +432,10 @@ private:
     CraftLook                     parked_shown_ = kAirlinerLook; // in the hangar
     // The spinning parts' clock (C33): the time played in a game (frozen
     // by a pause), the real time under the title and in the shop.
-    f64                    spin_time_ = 0.0;
+    f64 spin_time_ = 0.0;
+    // The parked craft's sphere as framed (C33 T5): eased to the craft's.
+    f32                    framed_radius_ = 0.0f;
+    Vec3                   framed_middle_{};
     std::optional<Seconds> spin_now_;
     CoinLook               coin_look_;
     ModelRef               spark_; // the sparks' mesh, made here (C11)

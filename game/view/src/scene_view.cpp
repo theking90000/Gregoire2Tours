@@ -135,8 +135,33 @@ void SceneView::add_craft(ModelRef body, const CraftLook& look, Vec3d centre, Qu
     }
 }
 
+std::optional<HangarFrame> SceneView::hangar_frame(const FrameContext& context, ModelRef model,
+                                                   const CraftLook& look, f32 yaw) noexcept {
+    if (!context.plane_room || model.mesh == gfx::kNoMesh || model.bounds.radius <= 0.0f) {
+        return std::nullopt;
+    }
+    // Its sphere around its centre, turned as it is parked; from one craft
+    // to the next the camera glides (a quarter second or so).
+    const Vec3 middle = Quat::from_axis_angle(kUp, yaw) * (model.bounds.center - look.centre);
+    if (framed_radius_ <= 0.0f) {
+        framed_radius_ = model.bounds.radius;
+        framed_middle_ = middle;
+    } else {
+        const f32 real =
+            last_now_ ? clamp(static_cast<f32>(context.now - *last_now_), 0.0f, 0.1f) : 0.0f;
+        const f32 k = 1.0f - std::exp(-hangar_camera_.frame_rate * real);
+        framed_radius_ += (model.bounds.radius - framed_radius_) * k;
+        framed_middle_ = framed_middle_ + ((middle - framed_middle_) * k);
+    }
+    return HangarFrame{
+        .room   = *context.plane_room,
+        .radius = framed_radius_,
+        .middle = framed_middle_,
+    };
+}
+
 f64 SceneView::present(const FrameContext& context, std::optional<f32> glide, Vec3d plane,
-                       Vec3d parked) noexcept {
+                       Vec3d parked, const std::optional<HangarFrame>& framed) noexcept {
     // The glide to the shop's hangar and back (C15), on the real time.
     const f32 real =
         last_now_ ? clamp(static_cast<f32>(context.now - *last_now_), 0.0f, 0.1f) : 0.0f;
@@ -157,14 +182,11 @@ f64 SceneView::present(const FrameContext& context, std::optional<f32> glide, Ve
     if (shop_share_ > 0.0f) {
         // On the way to the shop's camera (C15): the plane parked in the
         // hangar, swaying a little; it looks back past the plane too.
-        const CameraRig hangar =
-            orbit_camera(parked,
-                         hangar_orbit(context.now, context.aspect, context.safe, context.plane_at,
-                                      hangar_camera_),
-                         race);
-        const Vec3 aim{hangar_camera_.ahead, hangar_camera_.lift, 0.0f};
-        rig_ = glide_camera(rig_, plane + title_camera_.look, hangar, parked + aim, shop_share_,
-                            hangar_camera_);
+        const Orbit orbit =
+            hangar_orbit(context.now, context.aspect, context.safe, framed, hangar_camera_);
+        const CameraRig hangar = orbit_camera(parked, orbit, race);
+        rig_ = glide_camera(rig_, plane + title_camera_.look, hangar, parked + orbit.look,
+                            shop_share_, hangar_camera_);
     }
     return *glide < 1.0f ? static_cast<f64>(frame_.fog.end) : kBehind;
 }
@@ -814,10 +836,11 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
     const world::Hangar&     hangar       = world.runway().hangar;
     const Vec3d              parked       = parked_centre(hangar, parked_shown_, hangar_camera_);
     const std::optional<f32> glide        = title_glide_of(context, title_camera_);
-    const f64                behind       = present(context, glide, plane, parked);
-    const CameraRig&         rig          = rig_;
-    frame_.camera                         = rig.camera;
-    const Mat4 view_projection            = rig.camera.view_projection(clip_depth_);
+    const f64 behind     = present(context, glide, plane, parked,
+                                   hangar_frame(context, parked_model, parked_shown_, hangar.yaw));
+    const CameraRig& rig = rig_;
+    frame_.camera        = rig.camera;
+    const Mat4 view_projection = rig.camera.view_projection(clip_depth_);
     // The curvature starts `curvature_start` metres ahead of the plane,
     // along the run (C16 T7): the same whatever the lane, the camera's lag.
     frame_.bend.start = ambiance_.curvature_start + static_cast<f32>(followed.z - rig.eye.z);

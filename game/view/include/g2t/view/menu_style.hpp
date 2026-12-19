@@ -336,15 +336,35 @@ struct MenuStyle {
         f32              height  = 0.0f;
         f32              padding = 0.0f;
     };
-    struct Devices {
-        f32 height  = 0.0f;
+    struct Pager {
+        f32 size = 0.0f;
+        f32 gap  = 0.0f;
+        f32 off  = 1.0f; // the other crafts' dots' opacity
+    };
+    struct Chip {
         f32 size    = 0.0f;
-        f32 gap     = 0.0f;
+        f32 height  = 0.0f;
         f32 padding = 0.0f;
+        f32 gap     = 0.0f;
+    };
+    struct Lock {
+        u32 body    = 0;
+        u32 shackle = 0;
+        u32 outline = 0;
+    };
+    struct Crafts {
+        f32              name = 0.0f;
+        f32              gap  = 0.0f;
+        Pager            dot{};
+        f32              arrow = 0.0f;
+        Chip             chip{};
+        Lock             lock{};
+        std::string_view included;
+        std::string_view buy;
     };
     struct Shop {
         std::string_view title;
-        f32              wide_title = 1.0f;
+        f32              bar_title = 1.0f;
         Card             card{};
         Swatch           swatch{};
         Size             name{};
@@ -354,7 +374,7 @@ struct MenuStyle {
         Action           action{};
         Confirm          confirm{};
         Loading          loading{};
-        Devices          devices{};
+        Crafts           crafts{};
     };
     struct Transition {
         Timing enter{};
@@ -503,7 +523,7 @@ inline constexpr MenuStyle kMenuStyle{
     },
     .shop = {
         .title = "Hangar",
-        .wide_title = 0.8f,
+        .bar_title = 0.6f,
         .card = {
             .width = 112.0f,
             .height = 128.0f,
@@ -521,7 +541,16 @@ inline constexpr MenuStyle kMenuStyle{
         .action = {.width = 220.0f, .height = 64.0f, .size = 28.0f, .missing = "Il manque "},
         .confirm = {.title = "Acheter ?", .after = "Solde après : ", .no = "Annuler", .button = 52.0f, .width = 320.0f},
         .loading = {.text = "Chargement…", .unavailable = "Indisponible", .size = 20.0f, .height = 36.0f, .padding = 16.0f},
-        .devices = {.height = 38.0f, .size = 18.0f, .gap = 8.0f, .padding = 14.0f},
+        .crafts = {
+            .name = 36.0f,
+            .gap = 8.0f,
+            .dot = {.size = 10.0f, .gap = 10.0f, .off = 0.4f},
+            .arrow = 56.0f,
+            .chip = {.size = 20.0f, .height = 32.0f, .padding = 12.0f, .gap = 6.0f},
+            .lock = {.body = 0xFFE45C, .shackle = 0xFFE45C, .outline = 0x24124F},
+            .included = "Avec l'appareil",
+            .buy = "Acheter l'appareil",
+        },
     },
     .transition = {
         .enter = {.duration = 0.3f, .ease = anim::Ease::BackOut},

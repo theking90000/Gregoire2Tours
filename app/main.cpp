@@ -197,6 +197,10 @@ struct Options {
     // the games count (every craft flies in the same box).
     std::string craft;
     std::string livery;
+    // The balance at start-up (C33 T5, a trial: buying the hangar's crafts
+    // without playing for them): `--coins=50000`, `?coins=50000`. Its
+    // games count in no real save: kept in memory, or in --save-dir='s.
+    std::optional<u64> coins;
 };
 
 // The debug keys (C19), shown with --debug. [ and ] are physical keys: ^
@@ -659,6 +663,9 @@ void log_moves(const Options& options) {
     if (options.invincible) {
         return "--invincible";
     }
+    if (options.coins) {
+        return "--coins=";
+    }
     if (options.crash_at || !options.bump_at.empty() || !options.moves.empty() ||
         options.move_cycle > 0.0) {
         return "--crash-at=, --bump-at= or --moves=";
@@ -677,6 +684,29 @@ void keep_unfair_games_off_the_save(Options& options) {
     log::info("save: kept in memory, nothing written ({} changes the game; --save-dir= to "
               "keep it in a folder)",
               unfair);
+}
+
+// The hangar's trials (C33): --craft=, --livery=, --coins=. False when
+// `argument` is none of them.
+bool parse_hangar_option(std::string_view argument, Options& options) {
+    constexpr std::string_view kCraft    = "--craft=";
+    constexpr std::string_view kLivery   = "--livery=";
+    constexpr std::string_view kCoins    = "--coins=";
+    constexpr u64              kMaxCoins = 100'000'000;
+    if (argument.starts_with(kCraft)) {
+        options.craft = argument.substr(kCraft.size());
+    } else if (argument.starts_with(kLivery)) {
+        options.livery = argument.substr(kLivery.size());
+    } else if (argument.starts_with(kCoins)) {
+        options.coins = parse_number<u64>(argument, kCoins, 0, kMaxCoins);
+        if (!options.coins) {
+            log::warning("options: ignored {} (a whole number of coins, 0 to {})", argument,
+                         kMaxCoins);
+        }
+    } else {
+        return false;
+    }
+    return true;
 }
 
 // The options without a value.
@@ -704,8 +734,6 @@ void keep_unfair_games_off_the_save(Options& options) {
     constexpr std::string_view kSeed      = "--seed=";
     constexpr std::string_view kSegment   = "--segment=";
     constexpr std::string_view kStartTime = "--start-time=";
-    constexpr std::string_view kCraft     = "--craft=";
-    constexpr std::string_view kLivery    = "--livery=";
     constexpr f64              kMaxKm     = 100'000.0; // well past any real flight
     constexpr f64              kMaxTime   = 3600.0;
     Options                    options;
@@ -717,17 +745,14 @@ void keep_unfair_games_off_the_save(Options& options) {
             parse_curve_option(argument, options) || parse_bump_option(argument, options) ||
             parse_crash_option(argument, options) || parse_moves_option(argument, options) ||
             parse_bonus_option(argument, options) || parse_sound_option(argument, options) ||
-            parse_save_option(argument, options) || parse_quality_option(argument, options)) {
+            parse_save_option(argument, options) || parse_quality_option(argument, options) ||
+            parse_hangar_option(argument, options)) {
             // --invincible, --mute, --perf, --debug, --save-dump, --version,
             // --draw=, --screenshot=, --after=, --window=, --ambiance=, --shadows=, --curve=,
             // --bump-at=, --crash-at=, --moves=, --bonus=, --engine=, --music=, --audio-buffer=,
-            // --save-dir=, --save=, --quality=
+            // --save-dir=, --save=, --quality=, --craft=, --livery=, --coins=
         } else if (argument.starts_with(kSegment)) {
             options.segment = argument.substr(kSegment.size());
-        } else if (argument.starts_with(kCraft)) {
-            options.craft = argument.substr(kCraft.size());
-        } else if (argument.starts_with(kLivery)) {
-            options.livery = argument.substr(kLivery.size());
         } else if (argument.starts_with(kSeed)) {
             options.seed = parse_seed(argument, kSeed);
             if (!options.seed) {
@@ -1007,6 +1032,10 @@ private:
             save::log_dump(*storage_);
         }
         saves_.load();
+        if (options_.coins) {
+            progress::set_balance(saves_.change_profile(), saves_.device(), *options_.coins);
+            log::info("debug: a balance of {} coins (--coins=)", *options_.coins);
+        }
         // The settings as they were left (C14, C32): before the sound
         // starts, and the quality before the window opens.
         const progress::PlayerSettings settings = progress_.settings();
@@ -1112,7 +1141,7 @@ private:
                     // the shop (C15, C33).
                     .plane_craft  = crafts.plane,
                     .parked_craft = crafts.parked,
-                    .plane_at     = interface_.shop_plane_at(),
+                    .plane_room   = interface_.shop_plane_room(),
                 });
         }
         // The screenshot's frame is drawn off screen, to be read back.

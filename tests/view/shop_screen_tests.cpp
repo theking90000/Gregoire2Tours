@@ -142,22 +142,28 @@ TEST_CASE("shop: its parts in the safe area, the cards over the action, the plan
         CHECK(layout.missing_y < layout.action.min.y);
         CHECK(layout.back.size().x >= 44.0f); // the charter's smallest button
         CHECK(layout.action.size().y >= 44.0f);
+        // « Hangar » in the top bar, beside the balance (C33 T5); the
+        // livery's name over the strip.
+        CHECK(layout.title.y == doctest::Approx(layout.balance.center().y));
+        CHECK(layout.detail.y < layout.strip.min.y);
+        CHECK(inside(layout.room, screen.safe));
+        CHECK(layout.room.min.y >= layout.balance.max.y);
         if (screen.size.x > screen.size.y) {
-            // A column on the left; the plane, its name and tier on the right.
-            CHECK_FALSE(layout.plane_at.has_value());
+            // The livery's column on the left; the craft on the right.
             CHECK(layout.strip.max.x <= screen.size.x * 0.65f);
-            CHECK(layout.detail.x > screen.size.x * 0.6f);
-            CHECK(layout.title.y < layout.balance.max.y + layout.title_size);
+            CHECK(layout.room.min.x > layout.strip.max.x);
+            CHECK(layout.title.x > layout.room.min.x);
+            CHECK(layout.detail.y - (layout.detail_size * 0.5f) > screen.safe.min.y);
         } else {
-            // The title under the balance, the name over the strip, the
-            // plane between them.
-            CHECK(layout.title.y > layout.balance.max.y);
-            CHECK(layout.detail.y < layout.strip.min.y);
-            REQUIRE(layout.plane_at.has_value());
-            const f32 plane = *layout.plane_at * screen.size.y;
-            CHECK(plane > layout.below_title);
-            CHECK(plane < layout.detail.y);
+            // The craft between the top bar and the livery's name.
+            CHECK(layout.title.x < layout.balance.min.x);
+            CHECK(layout.room.max.y < layout.detail.y);
+            CHECK(layout.room.size().y > screen.size.y * 0.2f);
         }
+        const std::optional<Rect> room = shop->plane_room();
+        REQUIRE(room.has_value());
+        CHECK(room.value_or(Rect{}).min.x >= 0.0f);
+        CHECK(room.value_or(Rect{}).max.y <= 1.0f);
         CHECK_FALSE(shop->batch().quads().empty());
         CHECK(shop->batch().dropped() == 0);
     }
@@ -401,8 +407,9 @@ TEST_CASE("shop: « Chargement… » while the livery arrives; a frame never all
     CHECK(testing::allocation_count() == before);
 }
 
-// The row of crafts (C33 T4): a pill each under the title, choosing one,
-// buying a craft not owned before its liveries.
+// The craft (C33 T4, a carousel since T5): its name over it, its price
+// while it is not bought, a dot each, an arrow each side; buying a craft
+// not owned before its liveries.
 
 namespace {
 
@@ -413,66 +420,120 @@ const std::array<view::ShopCraft, 4> craft_row{
     view::ShopCraft{.name = "Aile volante", .price = 4500, .owned = false},
 };
 
-// The shop on the craft `craft`, its cards the game's liveries (none owned
-// while it is locked).
+// A craft's three liveries (assets/crafts.json's biplane): the first comes
+// with it.
+const std::array<view::ShopCard, 3> biplane_cards{
+    view::ShopCard{.name = "Coquelicot", .tier_name = "Offerte", .price = 0},
+    view::ShopCard{
+        .name      = "Mimosa",
+        .tier_name = "Commune",
+        .tier      = view::ShopTier::Common,
+        .price     = 400,
+    },
+    view::ShopCard{
+        .name      = "Vermeil",
+        .tier_name = "Rare",
+        .tier      = view::ShopTier::Rare,
+        .price     = 3500,
+    },
+};
+
+// The shop on the craft `craft`: the airliner's eight liveries, another
+// craft's three (none owned: it is locked).
 [[nodiscard]] view::ShopFrame with_crafts(u64 balance, usize craft) {
     view::ShopFrame shown = frame(balance, craft == 0 ? 0 : 99);
     shown.crafts          = craft_row;
     shown.craft           = craft;
+    if (craft != 0) {
+        shown.cards = biplane_cards;
+    }
     return shown;
 }
 
 } // namespace
 
-TEST_CASE("shop: the row of crafts under the title, over the plane, in the safe area") {
+TEST_CASE("shop: the craft's name, price, dots and arrows around its room, in the safe area") {
     for (const ui::Screen& screen : {portrait, landscape, small_phone, desktop}) {
         CAPTURE(screen.size.x);
-        const auto              shop   = opened(screen, with_crafts(2350, 0));
-        const view::ShopLayout& layout = shop->layout();
-        for (usize i = 0; i < craft_row.size(); ++i) {
-            CAPTURE(i);
-            const Rect& pill = layout.crafts.at(i);
-            CHECK(inside(pill, screen.safe));
-            CHECK(pill.min.y > layout.title.y);
-            CHECK(pill.max.y <= layout.below_title + 1e-3f);
-            if (i > 0) {
-                CHECK(pill.min.x > layout.crafts.at(i - 1).max.x); // side by side
+        for (const usize craft : {0u, 2u}) {
+            CAPTURE(craft);
+            const auto              shop   = opened(screen, with_crafts(2350, craft));
+            const view::ShopLayout& layout = shop->layout();
+            CHECK(layout.craft_size > 0.0f);
+            CHECK(layout.craft.y > layout.balance.max.y);
+            CHECK(layout.dots.y > layout.craft.y);
+            CHECK(layout.room.min.y > layout.dots.y);
+            // Arrows a finger can press, on the room's sides, apart.
+            for (const Rect& arrow : {layout.previous, layout.next}) {
+                CHECK(inside(arrow, screen.safe));
+                CHECK(arrow.size().y >= 44.0f);
+                CHECK(arrow.center().y == doctest::Approx(layout.room.center().y));
             }
+            CHECK(layout.previous.max.x < layout.next.min.x);
+            if (craft == 0) {
+                CHECK(layout.chip.size().x == 0.0f); // bought: no price
+            } else {
+                CHECK(inside(layout.chip, screen.safe));
+                CHECK(layout.chip.min.x > layout.craft.x);
+                // Its three cards all shown, still.
+                CHECK(layout.fixed);
+                CHECK(layout.strip.max.x - layout.strip.min.x >= 2.0f * layout.step);
+            }
+            CHECK(shop->batch().dropped() == 0);
         }
-        CHECK(layout.craft_size > 0.0f);
-        if (const std::optional<f32> plane = layout.plane_at) {
-            CHECK(plane.value_or(0.0f) * screen.size.y > layout.below_title);
-        }
-        CHECK(shop->batch().dropped() == 0);
     }
+    // The airliner's eight: a strip that scrolls.
+    CHECK_FALSE(opened(portrait, with_crafts(2350, 0))->layout().fixed);
 }
 
-TEST_CASE("shop: a touch on a craft, or up and down, chooses it; the cards start on it") {
+TEST_CASE("shop: an arrow, a finger drawn across the craft, up and down choose the next craft") {
     view::ShopFrame shown = with_crafts(2350, 0);
     auto            shop  = opened(portrait, shown);
     static_cast<void>(shop->feed(press(Key::Right)));
     REQUIRE(shop->looked() == 1);
-    // The pill of the biplane.
-    const view::ShopInput chosen = tap(*shop, portrait, shop->layout().crafts.at(1).center());
-    CHECK(chosen.craft == 1u);
-    CHECK_FALSE(chosen.wear);
-    // The one shown: nothing to choose.
-    CHECK_FALSE(tap(*shop, portrait, shop->layout().crafts.at(0).center()).craft);
+    const view::ShopLayout layout = shop->layout();
+    // Nothing before the first; the next.
+    CHECK_FALSE(tap(*shop, portrait, layout.previous.center()).craft);
+    const view::ShopInput next = tap(*shop, portrait, layout.next.center());
+    CHECK(next.craft == 1u);
+    CHECK_FALSE(next.wear);
+    // Drawn to the left across the room: the next; a short move, nothing.
+    const Vec2 middle = layout.room.center();
+    static_cast<void>(shop->feed(touch(portrait, EventType::PointerDown, middle)));
+    static_cast<void>(shop->feed(touch(portrait, EventType::PointerMove, middle - Vec2{30, 0})));
+    CHECK(shop->feed(touch(portrait, EventType::PointerUp, middle - Vec2{80, 0})).craft == 1u);
+    CHECK_FALSE(tap(*shop, portrait, middle).craft);
+    static_cast<void>(shop->feed(touch(portrait, EventType::PointerDown, middle)));
+    CHECK_FALSE(shop->feed(touch(portrait, EventType::PointerUp, middle + Vec2{80, 0})).craft);
+    // A drag on the strip is the strip's.
+    static_cast<void>(shop->feed(touch(portrait, EventType::PointerDown, layout.strip.center())));
+    CHECK_FALSE(
+        shop->feed(touch(portrait, EventType::PointerUp, layout.strip.center() - Vec2{80, 0}))
+            .craft);
     CHECK(shop->feed(press(Key::Down)).craft == 1u);
     CHECK_FALSE(shop->feed(press(Key::Up)).craft); // none before the first
     // The app shows the biplane: the cards start on its first.
     shown = with_crafts(2350, 1);
     shop->update(GameScreen::Shop, GameScreen::Title, shown, 1.0f / 60.0f);
+    shop->build(portrait);
     CHECK(shop->craft() == 1);
     CHECK(shop->looked() == 0);
+    CHECK(tap(*shop, portrait, shop->layout().previous.center()).craft == 0u);
+    static_cast<void>(shop->feed(touch(portrait, EventType::PointerDown, middle)));
+    CHECK(shop->feed(touch(portrait, EventType::PointerUp, middle + Vec2{80, 0})).craft == 0u);
     CHECK(shop->feed(press(Key::Up)).craft == 0u);
     CHECK(shop->feed(press(Key::Down)).craft == 2u);
+    // The last: no arrow past it.
+    shown = with_crafts(2350, 3);
+    shop->update(GameScreen::Shop, GameScreen::Title, shown, 1.0f / 60.0f);
+    shop->build(portrait);
+    CHECK_FALSE(tap(*shop, portrait, shop->layout().next.center()).craft);
 }
 
-TEST_CASE("shop: a craft not owned is bought first, at its price, asking first") {
+TEST_CASE("shop: a craft not owned is bought first, at its price, asking first; its cards locked") {
     const view::ShopFrame shown = with_crafts(2350, 1); // the biplane, 2 000
     auto                  shop  = opened(portrait, shown);
-    static_cast<void>(shop->feed(press(Key::Right))); // Pivoine's card: not this craft's yet
+    static_cast<void>(shop->feed(press(Key::Right))); // Mimosa's card: not this craft's yet
     shop->build(portrait);
     const view::ShopInput asked = tap(*shop, portrait, shop->layout().action.center());
     CHECK_FALSE(asked.buy);
@@ -480,6 +541,11 @@ TEST_CASE("shop: a craft not owned is bought first, at its price, asking first")
     shop->update(GameScreen::Shop, GameScreen::Title, shown, 0.5f);
     shop->build(portrait);
     CHECK(tap(*shop, portrait, shop->layout().confirm_yes.center()).buy == 1u);
+    // A card touched shows that livery, nothing worn (none owned).
+    const view::ShopInput looked =
+        tap(*shop, portrait, shop->layout().strip.center() + Vec2{shop->layout().step, 0});
+    CHECK(shop->looked() == 2);
+    CHECK_FALSE(looked.wear);
     // Too poor for the flying wing (4 500): greyed, nothing asked.
     const view::ShopFrame poor = with_crafts(2350, 3);
     auto                  wing = opened(portrait, poor);

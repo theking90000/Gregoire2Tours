@@ -103,6 +103,11 @@ struct Standing {
 
 [[nodiscard]] Standing standing(const save::Profile& profile) noexcept;
 
+// Makes the balance `coins` (C33 T5, the trial option --coins=): the
+// coins earned, or spent, on `device` grow by the difference. A trial's
+// only: the app keeps such a save off the device (unfair_option).
+void set_balance(save::Profile& profile, std::string_view device, u64 coins);
+
 // The obstacle types the profile has met (world::World::set_known_types);
 // names it does not know (a newer game's) are left out.
 [[nodiscard]] world::ObstacleTypes met_types(const save::Profile& profile) noexcept;

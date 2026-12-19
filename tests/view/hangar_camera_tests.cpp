@@ -172,9 +172,16 @@ TEST_CASE("hangar: the shop's camera frames the parked plane, the hangar on the 
     const Vec3d depth = {hangar.position.x + 40.0, plane.y, plane.z};
     for (const Screen& screen : kScreens) {
         CAPTURE(screen.name);
-        const bool               upright = screen.aspect < 1.0f;
-        const std::optional<f32> at      = upright ? std::optional<f32>{0.4f} : std::nullopt;
-        const view::CameraRig    base =
+        const bool upright = screen.aspect < 1.0f;
+        // The shop's room: upright between the craft's name and the
+        // livery's, the airliner's sphere (C33 T5); wide, C15's framing.
+        const std::optional<view::HangarFrame> at =
+            upright ? std::optional<view::HangarFrame>{view::HangarFrame{
+                          .room   = {.min = {0.1f, 0.25f}, .max = {0.9f, 0.55f}},
+                          .radius = 34.3f,
+                      }}
+                    : std::nullopt;
+        const view::CameraRig base =
             view::runner_camera(plane.z, {static_cast<f32>(plane.x), static_cast<f32>(plane.y)},
                                 0.0f, screen.aspect, screen.safe, kFogEnd, kFlight.lanes);
         for (const Seconds time : {0.0, 3.5, 7.0, 10.5}) {
@@ -217,8 +224,7 @@ TEST_CASE("hangar: the glide from the title's camera and back, smooth, over the 
         static_cast<f64>(hangar.floor) + 8.0,
         hangar.position.z,
     };
-    const Vec3d hangar_aim = parked + Vec3{settings.ahead, settings.lift, 0.0f};
-    const Vec3d title_aim  = waiting_plane + title_settings.look;
+    const Vec3d title_aim = waiting_plane + title_settings.look;
     // What it must not go through: the runway's tower, the hangar's (its
     // walls and roof too), a decor tower (none in the clearings).
     const Block runway_tower{
@@ -243,8 +249,12 @@ TEST_CASE("hangar: the glide from the title's camera and back, smooth, over the 
     };
     for (const Screen& screen : kScreens) {
         CAPTURE(screen.name);
-        const std::optional<f32> at =
-            screen.aspect < 1.0f ? std::optional<f32>{0.4f} : std::nullopt;
+        const std::optional<view::HangarFrame> at =
+            screen.aspect < 1.0f ? std::optional<view::HangarFrame>{view::HangarFrame{
+                                       .room   = {.min = {0.1f, 0.25f}, .max = {0.9f, 0.55f}},
+                                       .radius = 34.3f,
+                                   }}
+                                 : std::nullopt;
         const view::CameraRig base = view::runner_camera(
             waiting_plane.z, {static_cast<f32>(waiting_plane.x), static_cast<f32>(waiting_plane.y)},
             0.0f, screen.aspect, screen.safe, kFogEnd, kFlight.lanes);
@@ -256,10 +266,11 @@ TEST_CASE("hangar: the glide from the title's camera and back, smooth, over the 
                 const Seconds         time  = clicked + (settings.glide * i / 120.0);
                 const view::CameraRig title =
                     view::title_camera(waiting_plane, time, 0.0f, base, screen.safe);
-                const view::CameraRig shop = view::orbit_camera(
-                    parked, view::hangar_orbit(time, screen.aspect, screen.safe, at, settings),
-                    base);
-                const f32             eased = anim::ease(settings.glide_ease, share);
+                const view::Orbit orbit =
+                    view::hangar_orbit(time, screen.aspect, screen.safe, at, settings);
+                const view::CameraRig shop       = view::orbit_camera(parked, orbit, base);
+                const Vec3d           hangar_aim = parked + orbit.look;
+                const f32             eased      = anim::ease(settings.glide_ease, share);
                 const view::CameraRig rig =
                     view::glide_camera(title, title_aim, shop, hangar_aim, eased, settings);
                 if (i == 0) {
@@ -311,4 +322,38 @@ TEST_CASE("hangar: the glide turns back from where it is, without a jump") {
     // About 1.2 s, eased in and out.
     CHECK(settings.glide >= 1.0);
     CHECK(settings.glide <= 1.5);
+}
+
+TEST_CASE("hangar: each craft framed whole in the shop's room, its middle at the room's centre "
+          "(C33 T5)") {
+    const view::HangarCameraSettings settings{};
+    const Rect                       room{.min = {0.05f, 0.2f}, .max = {0.95f, 0.6f}};
+    const auto                       framed = [&](f32 aspect, f32 radius) {
+        return view::hangar_orbit(
+            0.0, aspect, kUnitRect,
+            view::HangarFrame{.room = room, .radius = radius, .middle = {0.0f, 1.0f, 2.0f}},
+            settings);
+    };
+    for (const f32 aspect : {0.46f, 0.56f, 1.78f, 2.17f}) {
+        CAPTURE(aspect);
+        for (const f32 radius : {20.0f, 28.0f, 34.3f}) {
+            CAPTURE(radius);
+            const view::Orbit orbit = framed(aspect, radius);
+            // Within the hangar's clearing, its lens no wider than allowed.
+            CHECK(orbit.distance >= settings.min_distance);
+            CHECK(orbit.distance <= settings.max_distance);
+            CHECK(orbit.fov_y <= radians(settings.max_fov_y) + 1e-4f);
+            // The sphere's seen width and height within the room.
+            const f32 seen = std::tan(0.5f * orbit.fov_y) * orbit.distance;
+            CHECK(radius * settings.frame_width / (seen * aspect) <= room.size().x + 1e-3f);
+            CHECK(radius * settings.frame_height / seen <= room.size().y + 1e-3f);
+            CHECK(orbit.look.y == 1.0f);
+            CHECK(orbit.lens_shift.y == doctest::Approx(1.0f - (2.0f * room.center().y)));
+        }
+        // A smaller craft is seen nearer, or through a narrower lens.
+        const view::Orbit small = framed(aspect, 20.0f);
+        const view::Orbit large = framed(aspect, 34.3f);
+        CHECK(std::tan(0.5f * small.fov_y) * small.distance <
+              std::tan(0.5f * large.fov_y) * large.distance);
+    }
 }

@@ -92,6 +92,30 @@ de collision et la même conduite, seul le look change.
       (arrêtées par la pause) ;
     - `--craft=` / `?craft=` fait voler un appareil sans l'acheter ni rien écrire ;
       la partie compte normalement (même boîte, même conduite, décision 2).
+11. **Retouches de T5 (hangar sur mobile)** (**à confirmer par l'utilisateur**) :
+    - la rangée de pilules est remplacée par un **carrousel** : nom de l'appareil en
+      grand en haut de sa place, puce « cadenas + prix » à côté tant qu'il n'est pas
+      acheté, un point par appareil (le sien plein), une flèche ronde bleue (56 pt)
+      de chaque côté de l'appareil, estompée au bout (pas de retour au début) ;
+      glisser le doigt de côté sur l'appareil (≥ 40 pt) passe au suivant ;
+    - au clavier, **gauche / droite restent les livrées** (comme en C15) et
+      **haut / bas les appareils** ;
+    - « Hangar » devient petit, dans la barre du haut (à gauche en portrait, à côté
+      du solde en paysage) ;
+    - la caméra cadre chaque appareil **entier** dans la place libre, entre les
+      flèches : distance réglée sur sa sphère englobante (45 à 115 m, l'objectif
+      s'élargit au-delà, 80° au plus), avec un même facteur pour tous ; l'avion de
+      ligne paraît donc un peu plus petit qu'avant en portrait ;
+    - appareil pas acheté : ses cartes sont verrouillées (cadenas ; « Avec
+      l'appareil » sur la première) ; le bouton montre le nom de l'appareil
+      au-dessus du prix, avec « Acheter l'appareil » au-dessus (ou « Il manque N ») ;
+    - les trois livrées d'un appareil sont toutes montrées, fixes (réduites au
+      besoin) ; les 8 de l'avion de ligne défilent comme avant ;
+    - paysage : la colonne de gauche regroupe le nom de la livrée, les cartes et le
+      bouton ; l'appareil, son nom, son prix et ses flèches sont à droite ;
+    - `--coins=N` (`?coins=N`) fixe le solde au lancement ; c'est une option qui
+      fausse la partie : sauvegarde en mémoire, ou dans le dossier d'essai de
+      `--save-dir=` (où les achats se gardent), jamais la vraie.
 
 ## Proposition de T1
 
@@ -323,9 +347,14 @@ livrées sont chargées à la fois.
   possédé), `worn(profil, appareil)`, `fly(…)` (appareil et livrée possédés),
   `buy(profil, appareil, …)` (`Bought`, `Owned`, `TooPoor`, comme pour une livrée).
 - Hangar (`view::ShopScreen`) : `ShopFrame::crafts` (nom, prix, possédé) et `craft`
-  (l'appareil montré) ; `ShopInput::craft` (l'appareil choisi) ; `ShopLayout::crafts`
-  (les pilules, `kMaxCrafts` = 8). Rangée de pilules sous le titre, comme
-  `drawDevices` de la maquette (bleue pour l'appareil montré).
+  (l'appareil montré) ; `ShopInput::craft` (l'appareil choisi). Depuis T5, un
+  carrousel : `ShopLayout::craft`, `chip`, `dots`, `previous`, `next`, `room` (la
+  place de l'appareil), `fixed` (cartes toutes montrées) ; `ShopScreen::plane_room()`
+  (cette place en part d'écran) → `FrameContext::plane_room` → `view::HangarFrame`
+  et `hangar_orbit` (cadrage sur la sphère du modèle, `HangarCameraSettings::
+  frame_*`). Charte : `MENU_STYLE.shop.crafts` et `barTitle` (remplacent `devices`
+  et `wideTitle`) ; maquette `drawShop`, `drawCrafts`, `drawArrows`.
+- Essai : `--coins=N` / `?coins=N` (`progress::set_balance`).
 - `app::GameShop` lit `crafts.json` (plus `liveries.json`) ; `choose(i)` montre un
   appareil (et le fait porter s'il est possédé), `buy(carte)` achète l'appareil s'il
   ne l'est pas, sinon la livrée ; `update` demande les modèles du porté et du regardé
@@ -420,3 +449,26 @@ livrées sont chargées à la fois.
   (`GameShop` l'ignore une image) ; la clé de livrée de l'avion de ligne reste
   `livery` (C15), sinon les anciennes sauvegardes perdraient leur livrée. Aucune
   option de débogage ne donne des pièces. Choix à confirmer : décision 10.
+- 2026-12-19 — T5 commencée (retouches de la pause : « améliore l'UI de la boutique
+  sur mobile »), **non cochée** : à valider par l'utilisateur. **Fait** :
+  - la rangée de pilules, trop petite, est remplacée par un carrousel autour de
+    l'appareil (nom, puce cadenas + prix, points, flèches, glisser) ;
+  - « Hangar » est petit dans la barre du haut ;
+  - chaque appareil est cadré entier et centré dans sa place (caméra réglée sur sa
+    sphère englobante) ;
+  - un appareil pas acheté a ses livrées verrouillées et le bouton le nomme ;
+  - les trois livrées d'un appareil sont toutes visibles ;
+  - en paysage, nom de la livrée, cartes et bouton sont regroupés à gauche ;
+  - tout tient dans la zone sûre sur petit portrait et petit paysage ;
+  - maquette de la galerie à jour (carrousel, `&craft=2`, `&devices=0`) ;
+  - option d'essai `--coins=N` (`?coins=N`).
+
+  Captures avant et après (`build/captures/c33-t5/before|after`, portrait, petit
+  portrait, paysage, petit paysage : rangée, appareil non acheté avec une livrée
+  verrouillée regardée, « Acheter ? », appareil acheté), prises avec un bricolage
+  local non gardé qui ouvre le hangar. **Reste** : l'avis de l'utilisateur, puis la
+  relecture et le mode d'emploi (`docs/GUIDE-MODELES.md`). **Pièges** : la sphère
+  englobante surestime beaucoup la largeur vue de l'avion de ligne (ailes en
+  flèche) et moins celle du biplan, d'où un facteur commun prudent (0,8) ; un
+  écran Mac en veille ne donne plus d'images à la fenêtre (captures bloquées) :
+  `caffeinate -u` le réveille. Choix à confirmer : décision 11.

@@ -201,7 +201,9 @@ export const MENU_STYLE = {
   // are the charter's wherever it has them.
   shop: {
     title: "Hangar",
-    wideTitle: 0.8, // the title's size in landscape (× title.size), as the settings'
+    // The title in the top bar, left, beside the balance (× title.size;
+    // C33 T5: the craft has the room under it).
+    barTitle: 0.6,
     // A livery's card: the panel's look; the one looked at grows, a yellow edge.
     card: {
       width: 112, height: 128, wideHeight: 112, gap: 12, radius: 18, padding: 12,
@@ -221,8 +223,21 @@ export const MENU_STYLE = {
     // Buying asks first (decision 8): « yes » is the price itself.
     confirm: { title: "Acheter ?", after: "Solde après : ", no: "Annuler", button: 52, width: 320 },
     loading: { text: "Chargement…", unavailable: "Indisponible", size: 20, height: 36, padding: 16 },
-    // C33: the craft above the liveries, one pill each (the one chosen lit blue).
-    devices: { height: 38, size: 18, gap: 8, padding: 14 },
+    // C33 T5: the craft chosen like a carousel, around it: its name in the
+    // titles' look over it, a chip with a padlock and its price while it is
+    // not bought, a dot per craft (its own full), a round blue arrow each
+    // side of the craft. A livery of a craft not bought is locked: a
+    // padlock on its card, « Avec l'appareil » on the one that comes with
+    // it; the action names what it buys.
+    crafts: {
+      name: 36, gap: 8,
+      dot: { size: 10, gap: 10, off: 0.4 },
+      arrow: 56,
+      chip: { size: 20, height: 32, padding: 12, gap: 6 },
+      lock: { body: "#FFE45C", shackle: "#FFE45C", outline: "#24124F" },
+      included: "Avec l'appareil",
+      buy: "Acheter l'appareil",
+    },
   },
 
   // Coming: popping in with a small bounce; leaving: thrown off quickly,

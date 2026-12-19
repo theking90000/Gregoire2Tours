@@ -109,6 +109,22 @@ Standing standing(const save::Profile& profile) noexcept {
     };
 }
 
+void set_balance(save::Profile& profile, std::string_view device, u64 coins) {
+    const u64 balance = standing(profile).coins;
+    if (balance == coins) {
+        return;
+    }
+    // Earned minus spent, never below 0: spent may exceed earned (merged
+    // saves), so the counters are evened before.
+    const u64         earned = profile.total(keys::kCoinsEarned);
+    const u64         spent  = profile.total(keys::kCoinsSpent);
+    const u64         floor  = spent > earned ? spent - earned : 0;
+    const std::string key(coins > balance ? keys::kCoinsEarned : keys::kCoinsSpent);
+    const u64         amount =
+        coins > balance ? (coins - balance) + (balance == 0 ? floor : 0) : balance - coins;
+    profile.counters[key].add(device, amount);
+}
+
 world::ObstacleTypes met_types(const save::Profile& profile) noexcept {
     world::ObstacleTypes types = 0;
     for (usize i = 0; i < world::kObstacleTypeCount; ++i) {

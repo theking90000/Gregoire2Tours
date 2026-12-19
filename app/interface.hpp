@@ -104,10 +104,10 @@ public:
     [[nodiscard]] std::optional<usize> looked_livery() const noexcept {
         return screens_ ? std::optional<usize>{screens_->shop.looked()} : std::nullopt;
     }
-    // Where the shop puts the plane on an upright screen (the camera's
-    // view::FrameContext::plane_at), as last built.
-    [[nodiscard]] std::optional<f32> shop_plane_at() const noexcept {
-        return screens_ ? screens_->shop.layout().plane_at : std::nullopt;
+    // Where the shop shows the parked craft (the camera's
+    // view::FrameContext::plane_room), as last built.
+    [[nodiscard]] std::optional<Rect> shop_plane_room() const noexcept {
+        return screens_ ? screens_->shop.plane_room() : std::nullopt;
     }
 
     // The HUD, for the debug text's place (none before the font).

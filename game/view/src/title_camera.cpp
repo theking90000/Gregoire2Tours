@@ -1,6 +1,7 @@
 #include <g2t/core/math/scalar.hpp>
 #include <g2t/view/title_camera.hpp>
 
+#include <algorithm>
 #include <cmath>
 
 namespace g2t::view {
@@ -25,13 +26,14 @@ Orbit presentation_orbit(Seconds time, f32 aspect, const Rect& safe,
     };
 }
 
-Orbit hangar_orbit(Seconds time, f32 aspect, const Rect& safe, std::optional<f32> plane_at,
-                   const HangarCameraSettings& settings) noexcept {
+Orbit hangar_orbit(Seconds time, f32 aspect, const Rect& safe,
+                   const std::optional<HangarFrame>& frame,
+                   const HangarCameraSettings&       settings) noexcept {
     const f32  portrait = portrait_amount(aspect);
     const auto phase    = static_cast<f32>(std::fmod(time / settings.sway_period, 1.0));
     const f32  shift    = lerp(settings.landscape_shift, settings.portrait_shift, portrait);
     const f32  sway     = settings.sway * std::sin(kTau * phase);
-    return {
+    Orbit      orbit{
         // Heading -x: in front of its nose is -π/2 about the vertical.
         .angle    = (-0.5f * kPi) + radians(settings.angle + sway),
         .distance = lerp(settings.landscape_distance, settings.portrait_distance, portrait),
@@ -41,9 +43,26 @@ Orbit hangar_orbit(Seconds time, f32 aspect, const Rect& safe, std::optional<f32
         .lens_shift =
             {
                 (2.0f * safe.center().x) - 1.0f + (2.0f * shift),
-                1.0f - (2.0f * plane_at.value_or(safe.center().y)),
+                1.0f - (2.0f * safe.center().y),
             },
     };
+    if (!frame || frame->radius <= 0.0f || frame->room.size().x <= 0.0f ||
+        frame->room.size().y <= 0.0f) {
+        return orbit;
+    }
+    // The sphere's half-width and half-height over the room's (shares of
+    // the screen's height, as the lens's tangent counts them): the
+    // tangent times the distance it needs.
+    const Rect& room   = frame->room;
+    const f32   wide   = frame->radius * settings.frame_width / (room.size().x * aspect);
+    const f32   tall   = frame->radius * settings.frame_height / room.size().y;
+    const f32   needed = std::max(wide, tall) / settings.fill;
+    const f32   tan_y  = std::tan(0.5f * orbit.fov_y);
+    orbit.distance     = clamp(needed / tan_y, settings.min_distance, settings.max_distance);
+    orbit.fov_y = std::min(2.0f * std::atan(needed / orbit.distance), radians(settings.max_fov_y));
+    orbit.look  = frame->middle;
+    orbit.lens_shift = {(2.0f * room.center().x) - 1.0f, 1.0f - (2.0f * room.center().y)};
+    return orbit;
 }
 
 CameraRig orbit_camera(Vec3d plane, const Orbit& orbit, const CameraRig& base) noexcept {

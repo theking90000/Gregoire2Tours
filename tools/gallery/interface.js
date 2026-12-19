@@ -32,7 +32,7 @@
 // ?screen=hud|title|go|pause|countdown|over|news|credits|settings|shop
 // The shop: ?shop=start|some|rich (what is owned, the balance), &livery=<id>
 // (the card looked at), &confirm (« Acheter ? »), &loading (the wait for a
-// livery), &devices (C33: the craft above the liveries).
+// livery), &devices (C33: the craft's carousel; &craft=<index> the one shown).
 // The settings' values: ?music=3&effects=0&quality=medium, and a finger held
 // on a control: &held=music (C32 T1; or effects, quality-prev, quality-next,
 // credits, back).
@@ -122,11 +122,11 @@ const SHOP_ENTRIES = LIVERIES.map(({ id, tier, livery }) => {
   const { colors } = resolveLivery(livery);
   return { id, name: livery.text, tier, tierName: TIERS[tier].name, price: TIERS[tier].price, colors: { stripe: colors.stripe, accent: colors.accent, body: colors.body } };
 });
-/** C33's craft, the game's (tools/assets/crafts.mjs): the row shows them; their liveries stay the airliner's here. */
-const CRAFT = CRAFTS.map((craft) => craft.name);
+/** C33's crafts, the game's (tools/assets/crafts.mjs): the carousel shows them; their liveries stay the airliner's here. */
+const CRAFT = CRAFTS.map((craft) => ({ name: craft.name, price: craft.price }));
 const shop = {
   case: "some", owned: new Set(), equipped: "aerolis", selected: 0, scroll: 0, target: 0,
-  confirm: null, devices: false, device: 0,
+  confirm: null, devices: true, device: 0, crafts: new Set([0]), // the crafts bought: the airliner
   // The liveries' models (C15 decision 3: loaded on demand): with `simulate`, one not loaded yet takes `wait` s.
   simulate: false, wait: 0.8, loaded: new Set(), loading: null, until: 0, shown: "aerolis", forceLoading: false, unavailable: false,
   turn: { start: 0, base: 0 }, // the camera's slow turn round the plane
@@ -822,9 +822,9 @@ const NOTES = {
     "le surmonte. Toucher le prix : « Acheter ? » sous un voile, « Annuler » ou le prix pour confirmer (décision 8) ; " +
     "achetée, la livrée est portée. « Chargement simulé » : une livrée pas encore chargée montre « Chargement… » et " +
     "l'avion garde la précédente ; une livrée qui n'a pas pu être lue montre « Indisponible » (&unavailable), " +
-    "l'avion garde la précédente et elle reste en vente. « Appareils (C33) » : la rangée des appareils du jeu sous le titre (dans le jeu, chacun montre ses propres livrées ; ici celles de l'avion de ligne). " +
+    "l'avion garde la précédente et elle reste en vente. « Appareils (C33) » : l'appareil en carrousel (C33 T5) : son nom en haut de sa place, son prix et un cadenas tant qu'il n'est pas acheté, un point par appareil, une flèche de chaque côté ; « Hangar » est petit, dans la barre du haut. Un appareil pas acheté : ses cartes verrouillées (« Avec l'appareil » sur la première), le bouton nomme l'appareil (dans le jeu chacun montre ses propres livrées ; ici celles de l'avion de ligne). " +
     "Flèches = cartes, Entrée = acheter ou confirmer, Échap = annuler ou « Retour ». " +
-    "Adresse : ?screen=shop&shop=start|some|rich&livery=obsidia&confirm&loading&unavailable&devices&hangar=a|b" +
+    "Adresse : ?screen=shop&shop=start|some|rich&livery=obsidia&confirm&loading&unavailable&devices=0|1&craft=2&hangar=a|b" +
     "&shot=right|left|high|orbit&sway=fixed|sway|turn&view=top.",
   credits: "Les crédits, ouverts par « Crédits » des réglages (C32, choix 15 b) ; « Retour » revient aux réglages. Les " +
     "réglages partent, les crédits arrivent ; en paysage, à gauche, l'avion à droite. La liste défile si elle ne tient " +
@@ -931,8 +931,13 @@ function lookAt(i, jump = false) {
 /** What the shop's touches do (decisions 8, 9). */
 function shopAct(id) {
   const entry = SHOP_ENTRIES[shop.selected];
+  const locked = shop.devices && !shop.crafts.has(shop.device);
+  const price = locked ? CRAFT[shop.device].price : entry.price;
   if (shop.confirm) {
-    if (id === "confirm-yes") {
+    if (id === "confirm-yes" && locked) {
+      state.balance -= price;
+      shop.crafts.add(shop.device); // the craft first, with its first livery
+    } else if (id === "confirm-yes") {
       state.balance -= entry.price;
       shop.owned.add(entry.id);
       shop.equipped = entry.id; // bought, worn (a choice to validate)
@@ -944,8 +949,8 @@ function shopAct(id) {
     shop.exit = { angle: shopAngle(clock()), at: lastShop?.plane ?? null };
     start("title", "shop");
   } else if (id.startsWith("card:")) lookAt(Number(id.slice(5)));
-  else if (id.startsWith("device:")) shop.device = Number(id.slice(7));
-  else if (id === "buy" && !shop.owned.has(entry.id) && state.balance >= entry.price) shop.confirm = { at: clock() };
+  else if (id === "craft-prev" || id === "craft-next") shop.device = Math.max(0, Math.min(CRAFT.length - 1, shop.device + (id === "craft-next" ? 1 : -1)));
+  else if (id === "buy" && (locked || !shop.owned.has(entry.id)) && state.balance >= price) shop.confirm = { at: clock() };
 }
 
 /** The livery the plane wears now: in the shop the one looked at, once loaded (else the one before); elsewhere the one worn. */
@@ -960,7 +965,8 @@ function shownLivery(now) {
 /** What drawShop shows at `now`. */
 const shopFrame = (now, kit) => ({
   entries: SHOP_ENTRIES, owned: shop.owned, equipped: shop.equipped, selected: shop.selected, balance: state.balance,
-  scroll: shop.scroll, devices: shop.devices ? CRAFT : null, device: shop.device, now,
+  scroll: shop.scroll, now,
+  crafts: shop.devices ? CRAFT.map((craft, i) => ({ ...craft, owned: shop.crafts.has(i) })) : null, craft: shop.device,
   loading: !shop.unavailable && (shop.forceLoading || shop.loading !== null),
   unavailable: shop.unavailable,
   confirm: shop.confirm ? presence(now, shop.confirm.at, Infinity, { slide: MENU_STYLE.transition.slide * kit.scale }) : null,
@@ -1541,7 +1547,8 @@ async function main() {
   else state.balance = RECORDS[state.record].balance; // the title's case keeps its balance
   if (query.has("livery")) shop.asked = indexOf(query.get("livery"));
   shop.confirmAsked = query.has("confirm");
-  shop.devices = query.has("devices");
+  shop.devices = !query.has("devices") || query.get("devices") !== "0";
+  if (query.has("craft")) shop.device = Math.max(0, Math.min(CRAFT.length - 1, Number(query.get("craft")) || 0));
   // The hangar (T2b): kept choices, then ?hangar=a|b&shot=…&sway=…&view=top.
   const kept = JSON.parse(localStorage.getItem(HANGAR_KEY) ?? "{}");
   for (const [key, list] of [["variant", HANGAR.variants], ["shot", SHOTS], ["sway", SWAYS]]) {

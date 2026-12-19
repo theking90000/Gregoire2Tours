@@ -88,6 +88,20 @@ struct HangarCameraSettings {
     // On a wide screen, the plane right of the shop's column.
     f32 landscape_shift = 0.2f;
     f32 portrait_shift  = 0.0f;
+    // Framed in the shop's room (C33 T5, HangarFrame): the craft's
+    // bounding sphere seen this wide and this tall (× its radius, from the
+    // side the camera stands: the crafts are flat, and their wings swept
+    // or short where the sphere's box has corners), filling `fill` of the
+    // room; the camera between these distances, its lens widened past the
+    // furthest (the hangar's clearing), never past `max_fov_y` degrees.
+    f32 frame_width  = 0.8f;
+    f32 frame_height = 0.5f;
+    f32 fill         = 0.94f;
+    f32 min_distance = 45.0f;
+    f32 max_distance = 115.0f;
+    f32 max_fov_y    = 80.0f;
+    // From a craft to another, the framing eases at this rate (1/s).
+    f32 frame_rate = 8.0f;
 
     // The glide between the title's camera and this one, both ways (asked
     // by the user on 2026-12-16 in place of T5's cut): `glide` seconds,
@@ -133,14 +147,23 @@ struct Orbit {
 [[nodiscard]] Orbit presentation_orbit(Seconds time, f32 aspect, const Rect& safe,
                                        const TitleCameraSettings& settings = {}) noexcept;
 
+// Where the shop shows the parked craft (C33 T5): `room`, the part of the
+// screen it fills, whole (normalized, y down: view::ShopLayout::plane_room);
+// its bounding sphere, `radius` metres around `middle` (from the craft's
+// centre, world axes).
+struct HangarFrame {
+    Rect room{};
+    f32  radius = 0.0f;
+    Vec3 middle{};
+};
+
 // The shop's camera `time` seconds on (its sway's clock) around the plane
-// parked heading -x. `plane_at`: where the plane's centre goes on the
-// screen, a share of its height from the top (an upright screen: between
-// the shop's title and its cards, view::ShopLayout::plane_at); none: the
-// safe area's middle, as the title's.
+// parked heading -x. `frame`: the craft fills the shop's room, whole, its
+// sphere's middle at the room's centre; none: the C15 distances, the plane
+// in the safe area's middle (shifted right on a wide screen).
 [[nodiscard]] Orbit hangar_orbit(Seconds time, f32 aspect, const Rect& safe,
-                                 std::optional<f32>          plane_at,
-                                 const HangarCameraSettings& settings = {}) noexcept;
+                                 const std::optional<HangarFrame>& frame,
+                                 const HangarCameraSettings&       settings = {}) noexcept;
 
 // The camera of `orbit` around the plane's centre `plane`, aiming straight
 // at its look; `base`'s aspect, near and far planes.
