@@ -196,7 +196,7 @@ besoin (pas forcément terminés).
 | C32 | Réglages : qualité et volumes | C14, C17, C20 | Terminé | [C32](chantiers/C32-reglages.md) |
 | C33 | Nouveaux appareils | C15, C22 | À planifier | — |
 | C34 | Publication web et sortie 1.0 | C20 | Terminé (serveur SSH, T7, plus tard) | [C34](chantiers/C34-publication.md) |
-| C35 | Application Android native | C20, C21 | À planifier | — |
+| C35 | Application Android native | C20, C21, C34 | Brouillon | [C35](chantiers/C35-android.md) |
 | C36 | Version ordinateur | C20 | À planifier | — |
 
 ### C01 — Rendu 3D et scène
@@ -686,7 +686,8 @@ Demandé par l'utilisateur le 2026-12-17 : un **APK natif** (le moteur C++ compi
 Android, sans navigateur). Une **appli emballant le site (TWA) est refusée** par
 l'utilisateur (performances). Un agent a déjà réussi un APK natif qui marche, hors de ce
 dépôt : point de départ à retrouver. Les signatures et le Play Store viennent plus
-tard. À prévoir : assets lus dans l'APK, tactile, son, pause et reprise de l'appli,
+tard. **Construit seulement par GitHub Actions** (sur étiquette, Release GitHub avec
+l'APK), rien d'Android sur l'ordinateur de l'utilisateur (2026-12-19). À prévoir : assets lus dans l'APK, tactile, son, pause et reprise de l'appli,
 zones sûres (C21), sauvegarde (C30), construction de l'APK par GitHub Actions.
 
 ### C36 — Version ordinateur
