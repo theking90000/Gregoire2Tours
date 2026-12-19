@@ -62,11 +62,14 @@ void Game::start_game(u32 game) noexcept {
     if (world_ != nullptr) {
         world_->set_known_types(world_->known_types() | current_.met);
     }
-    current_                        = {};
-    current_.tick                   = tick;
-    current_.time                   = time;
-    current_.game                   = game;
-    current_.seed                   = game == 0 ? first_seed_ : mix64(first_seed_ + game);
+    current_      = {};
+    current_.tick = tick;
+    current_.time = time;
+    current_.game = game;
+    current_.seed = next_seed_.value_or(game == 0 ? first_seed_ : mix64(first_seed_ + game));
+    next_seed_.reset();
+    current_.score.base             = score_base_;
+    current_.score.multiplier       = score_base_;
     current_.start_time             = time;
     current_.score.points_per_metre = settings_.points_per_metre;
     bump_pending_                   = false;
@@ -146,6 +149,23 @@ void Game::after_end_chase(Seconds dt) noexcept {
 void Game::bump_now() noexcept {
     if (current_.phase == Phase::Flying) {
         bump_pending_ = true;
+    }
+}
+
+void Game::set_score_base(f32 base) noexcept {
+    score_base_ = base;
+    if (current_.phase == Phase::Ready || current_.phase == Phase::TakingOff) {
+        current_.score.base       = base;
+        current_.score.multiplier = base; // nothing acts before the flight
+    }
+}
+
+void Game::play_seed(u64 seed) noexcept {
+    next_seed_ = seed;
+    log::info("rules: game {} on the world {:#x}",
+              current_.phase == Phase::Ready ? current_.game + 1 : current_.game + 2, seed);
+    if (current_.phase == Phase::Ready) {
+        start_game(current_.game); // the waiting game, on that world
     }
 }
 
@@ -447,7 +467,8 @@ void Game::run_power_ups(Seconds dt) noexcept {
 
 void Game::apply_power_ups() noexcept {
     current_.score.multiplier =
-        current_.acts(world::PowerUp::Double) ? settings_.power_ups.multiplier : 1.0f;
+        current_.score.base *
+        (current_.acts(world::PowerUp::Double) ? settings_.power_ups.multiplier : 1.0f);
     // A jump keeps the gravity it took off with: the boost changes on the
     // ground only.
     const bool boosted = current_.acts(world::PowerUp::SuperJump);

@@ -12,6 +12,7 @@
 #include <g2t/view/credits_screen.hpp>
 #include <g2t/view/flow.hpp>
 #include <g2t/view/hud.hpp>
+#include <g2t/view/mission_banner.hpp>
 #include <g2t/view/missions_screen.hpp>
 #include <g2t/view/news_screen.hpp>
 #include <g2t/view/over_screen.hpp>
@@ -21,6 +22,7 @@
 #include <g2t/view/title_screen.hpp>
 
 #include <optional>
+#include <span>
 #include <utility>
 
 namespace g2t::app {
@@ -50,6 +52,13 @@ struct Records {
     std::optional<progress::Outcome> last;     // the end's: the last game against the record
     view::ShopFrame                  shop;     // the shop's (C15, app::GameShop::frame())
     view::MissionsFrame missions; // the missions' screen's (C31, GameMissions::frame())
+    // The missions in the pause (GameMissions::pause()), at the end
+    // (over()), done since the last frame (fresh(): the banner).
+    // NOLINTNEXTLINE(readability-redundant-member-init): lets designated initializers leave it out
+    std::optional<view::PauseMissions> pause_missions{};
+    view::OverMissions                 over_missions{};
+    // NOLINTNEXTLINE(readability-redundant-member-init): lets designated initializers leave it out
+    std::span<const view::MissionText> banners{};
 };
 
 // The game's interface (C12, C13): the HUD and the screens of the menus —
@@ -130,6 +139,7 @@ private:
         view::CreditsScreen  credits;
         view::ShopScreen     shop;
         view::MissionsScreen missions;
+        view::MissionBanner  banner; // « Mission accomplie ! » in flight (C31)
     };
 
     std::optional<Screens> screens_;       // once the font is in

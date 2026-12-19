@@ -58,6 +58,18 @@ struct Writer {
 
 } // namespace
 
+MissionText MissionText::of(std::string_view text) noexcept {
+    MissionText kept;
+    usize       size = std::min(text.size(), kSize);
+    // Never half a character: back to the start of the one cut.
+    while (size < text.size() && size > 0 && (static_cast<u8>(text[size]) & 0xC0U) == 0x80U) {
+        --size;
+    }
+    std::ranges::copy(text.substr(0, size), kept.chars.begin());
+    kept.size = size;
+    return kept;
+}
+
 f32 share_of(const MissionLine& line) noexcept {
     if (line.done) {
         return 1.0f;

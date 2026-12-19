@@ -1,16 +1,26 @@
+#include <g2t/core/fixed_step.hpp>
 #include <g2t/platform/storage.hpp>
 #include <g2t/progress/missions.hpp>
+#include <g2t/progress/progress.hpp>
+#include <g2t/rules/game.hpp>
 #include <g2t/save/saves.hpp>
 
 #include "game_missions.hpp"
 #include <doctest/doctest.h>
+#include <support/allocations.hpp>
 #include <support/shop_data.hpp>
 
+#include <cstring>
 #include <memory>
+#include <span>
 #include <string>
 
 // The missions' link to the app (C31): the book read, the missions'
-// screen showing the save, the daily challenge of the day.
+// screen showing the save, the daily challenge of the day; in game (T5):
+// the missions counted after each step, a series ended giving the next game
+// its multiplier, the challenge's world and its coins once a day, the pause's
+// and the end's lines, the banner's texts; a read-only profile counting in
+// memory.
 
 using namespace g2t;
 using app::GameMissions;
@@ -26,6 +36,78 @@ constexpr Day kDay{.year = 2026, .month = 12, .day = 19};
 
 [[nodiscard]] const std::string& book_text() {
     static const std::string text = testing::game_asset("progress/missions.json");
+    return text;
+}
+
+// A book whose first series a straight flight ends: two distances in flight,
+// one game at its end; the second one out of reach.
+constexpr std::string_view kEasyBook = R"({
+  "version": 1, "multiplier_cap": 30, "coins_past_cap": 500,
+  "drawn": {"from_series": 1, "step": 0.0, "most": 1.0},
+  "series": [
+    [{"id": "distance-100", "text": "Volez {n} en une partie", "count": "distance", "in": "game", "goal": 100},
+     {"id": "clean-150", "text": "Volez {n} sans heurt", "count": "distance", "in": "game", "goal": 150, "clean": true},
+     {"id": "games-1", "text": "Jouez {n}{e} partie{s}", "count": "games", "in": "total", "goal": 1}],
+    [{"id": "coins-900", "text": "Ramassez {n} pièces en une partie", "count": "coins", "in": "game", "goal": 900},
+     {"id": "jumps-90", "text": "Sautez {n} fois en une partie", "count": "jumps", "in": "game", "goal": 90},
+     {"id": "games-50", "text": "Jouez {n} parties", "count": "games", "in": "total", "goal": 50}]
+  ],
+  "challenge": {"reward": 250, "goals": [
+     {"id": "day-distance", "text": "Volez {n} en une partie", "count": "distance", "in": "game", "goal": 300}]}
+})";
+
+constexpr sim::FlightSettings kSteady{.start_speed = 200.0f, .top_speed = 200.0f};
+
+[[nodiscard]] rules::RulesSettings without_takeoff() noexcept {
+    rules::RulesSettings settings;
+    settings.takeoff_time = 0.0;
+    return settings;
+}
+
+// A game on flat ground without obstacles: it flies until crash_now().
+[[nodiscard]] rules::Game flat_game() {
+    return {3, kSteady, sim::Environment{}, sim::CollisionSettings{}, without_takeoff()};
+}
+
+// Steps `game` `steps` times, the missions after each.
+void play(rules::Game& game, GameMissions& missions, int steps) {
+    for (int i = 0; i < steps; ++i) {
+        game.step(kStep);
+        missions.step(game);
+    }
+}
+
+void command(rules::Game& game, sim::Command command) {
+    REQUIRE(game.push({.command = command, .time = game.state().time}));
+}
+
+// The game crashes; then « Rejouer » (the abandon and the take-off).
+void crash(rules::Game& game, GameMissions& missions) {
+    game.crash_now();
+    play(game, missions, 1);
+    REQUIRE(game.state().phase != rules::Phase::Flying);
+}
+void replay(rules::Game& game, GameMissions& missions) {
+    command(game, sim::Command::Abandon);
+    command(game, sim::Command::Action);
+    play(game, missions, 1);
+}
+
+// What the pause shows now.
+[[nodiscard]] view::PauseMissions paused(const GameMissions& missions) {
+    const std::optional<view::PauseMissions> pause = missions.pause();
+    REQUIRE(pause.has_value());
+    return pause.value_or(view::PauseMissions{});
+}
+
+// The document as the device holds it.
+[[nodiscard]] std::string stored(const platform::Storage& storage, std::string_view name) {
+    const auto bytes = storage.read(name);
+    if (!bytes) {
+        return {};
+    }
+    std::string text(bytes->size(), '\0');
+    std::memcpy(text.data(), bytes->data(), bytes->size());
     return text;
 }
 
@@ -88,4 +170,175 @@ TEST_CASE("game missions: a book that cannot be read leaves the screen empty") {
     CHECK_FALSE(missions.read("{"));
     CHECK_FALSE(missions.ready());
     CHECK_FALSE(missions.frame().ready);
+}
+
+TEST_CASE("game missions: done in flight for the banner, a series ended gives the next game "
+          "its multiplier (decision 7)") {
+    const std::unique_ptr<platform::Storage> storage = platform::make_memory_storage();
+    save::Saves                              saves(*storage, 42, fixed_clock);
+    saves.load();
+    GameMissions missions(saves, kDay);
+    REQUIRE(missions.read(kEasyBook));
+    rules::Game game = flat_game();
+    play(game, missions, 1);
+    CHECK(game.state().score.multiplier == 1.0f);
+    CHECK_FALSE(paused(missions).challenge.has_value()); // an ordinary game
+
+    // 100 m, then 150 m: two missions done in flight, one at a time.
+    command(game, sim::Command::Action);
+    play(game, missions, 40); // 0.67 s at 200 m/s
+    REQUIRE(missions.fresh().size() == 1);
+    CHECK(missions.fresh()[0].view() == "Volez 100 m en une partie");
+    missions.clear_fresh();
+    play(game, missions, 30);
+    REQUIRE(missions.fresh().size() == 1);
+    CHECK(missions.fresh()[0].view() == "Volez 150 m sans heurt");
+    missions.clear_fresh();
+    const view::PauseMissions pause = paused(missions);
+    CHECK(pause.series == 1);
+    CHECK(pause.missions.at(0).done);
+    CHECK(pause.missions.at(1).done);
+    CHECK_FALSE(pause.missions.at(2).done);
+    CHECK(pause.missions.at(2).value == 0);
+
+    // No allocation while it flies.
+    const usize allocations = testing::allocation_count();
+    play(game, missions, 60);
+    static_cast<void>(missions.pause());
+    static_cast<void>(missions.over());
+    CHECK(testing::allocation_count() == allocations);
+
+    // The end: the third one, the series over; ×2 from the next game.
+    crash(game, missions);
+    CHECK(missions.fresh().empty()); // « au total »: done at the end, recalled by the end
+    const view::OverMissions over = missions.over();
+    CHECK(over.done_count == 3);
+    CHECK(over.done.at(2) == "Jouez une partie");
+    CHECK(over.series == 2);
+    CHECK(over.coins == 0);
+    CHECK(over.challenge == 0);
+    CHECK(missions.multiplier() == 2);
+    CHECK(missions.frame().series == 2);
+    CHECK(game.state().score.multiplier == 1.0f); // the game ended keeps its
+    replay(game, missions);
+    CHECK(game.state().game == 1);
+    CHECK(game.state().score.base == 2.0f);
+    play(game, missions, 30);
+    CHECK(game.state().score.multiplier == 2.0f);
+    CHECK(game.state().score.points() ==
+          doctest::Approx(game.state().score.distance * 0.1 * 2.0).epsilon(0.01));
+
+    // An abandoned game is recorded too, as the next one begins.
+    replay(game, missions);
+    const view::OverMissions abandoned = missions.over();
+    CHECK(abandoned.done_count == 0);
+    CHECK(abandoned.series == 0);
+    const save::Profile& profile = saves.profile();
+    CHECK(profile.counters.contains(std::string(keys::kMissionCounter) + "2.games-50"));
+}
+
+TEST_CASE("game missions: the daily challenge plays the day's world and pays once a day") {
+    const std::unique_ptr<platform::Storage> storage = platform::make_memory_storage();
+    save::Saves                              saves(*storage, 42, fixed_clock);
+    saves.load();
+    GameMissions missions(saves, kDay);
+    REQUIRE(missions.read(kEasyBook));
+    rules::Game game = flat_game();
+    play(game, missions, 1);
+    const u64 usual = game.state().seed;
+
+    // « Jouer le défi »: the waiting game on the day's world.
+    missions.launch(app::Launch::Challenge, game);
+    CHECK(game.state().seed == progress::day_seed(kDay));
+    CHECK(game.state().seed != usual);
+    CHECK(game.state().game == 0);
+    command(game, sim::Command::Action);
+    play(game, missions, 30);
+    CHECK(missions.challenge_game());
+    REQUIRE(paused(missions).challenge.has_value());
+    const view::MissionLine goal = paused(missions).challenge.value_or(view::MissionLine{});
+    CHECK(goal.text == "Défi du jour : Volez 300 m en une partie");
+    CHECK_FALSE(goal.done);
+    play(game, missions, 70);
+    CHECK(paused(missions).challenge.value_or(view::MissionLine{}).done);
+    const u64 before = progress::standing(saves.profile()).coins;
+    crash(game, missions);
+    CHECK(missions.over().challenge == 250);
+    CHECK(progress::standing(saves.profile()).coins == before + 250);
+    CHECK(progress::challenge_won(saves.profile(), kDay));
+    CHECK(missions.frame().challenge.won);
+
+    // « Rejouer » after it: the challenge again; won, it pays nothing more.
+    missions.launch(app::Launch::Replay, game);
+    replay(game, missions);
+    CHECK(game.state().game == 1);
+    CHECK(game.state().seed == progress::day_seed(kDay));
+    CHECK(missions.challenge_game());
+    play(game, missions, 120);
+    crash(game, missions);
+    CHECK(missions.over().challenge == 0);
+    CHECK(progress::standing(saves.profile()).coins == before + 250);
+
+    // « Menu », then a tap on the title: an ordinary game, its usual world.
+    command(game, sim::Command::Abandon);
+    play(game, missions, 1);
+    missions.launch(std::nullopt, game);
+    CHECK(game.state().game == 2);
+    CHECK(game.state().seed != progress::day_seed(kDay));
+    CHECK_FALSE(missions.challenge_game());
+    CHECK_FALSE(paused(missions).challenge.has_value());
+    // An ordinary « Rejouer » changes nothing.
+    command(game, sim::Command::Action);
+    play(game, missions, 10);
+    missions.launch(app::Launch::Replay, game);
+    replay(game, missions);
+    CHECK(game.state().game == 3);
+    CHECK(game.state().seed != progress::day_seed(kDay));
+}
+
+TEST_CASE("game missions: a profile from a newer game is never written, the missions count in "
+          "memory") {
+    const std::unique_ptr<platform::Storage> storage = platform::make_memory_storage();
+    const std::string                        newer =
+        R"({"document": "profile", "version": 99, "device": "0123456789abcdef",
+        "revision": 3, "saved_at": "2026-12-14T18:03:27Z", "best": {"best_score": 500}})";
+    REQUIRE(storage->write(save::Saves::kProfile, std::as_bytes(std::span(newer))));
+    save::Saves saves(*storage, 42, fixed_clock);
+    saves.load();
+    REQUIRE(saves.profile_read_only());
+    GameMissions missions(saves, kDay);
+    REQUIRE(missions.read(kEasyBook));
+    rules::Game game = flat_game();
+    missions.launch(app::Launch::Challenge, game);
+    command(game, sim::Command::Action);
+    play(game, missions, 120);
+    crash(game, missions);
+    // The series ended and the challenge won, for this session.
+    CHECK(missions.multiplier() == 2);
+    CHECK(missions.over().series == 2);
+    CHECK(missions.over().challenge == 250);
+    replay(game, missions);
+    CHECK(game.state().score.base == 2.0f);
+    saves.flush();
+    CHECK(stored(*storage, save::Saves::kProfile) == newer);
+}
+
+TEST_CASE("game missions: leaving in flight counts the game once") {
+    const std::unique_ptr<platform::Storage> storage = platform::make_memory_storage();
+    save::Saves                              saves(*storage, 42, fixed_clock);
+    saves.load();
+    GameMissions missions(saves, kDay);
+    REQUIRE(missions.read(kEasyBook));
+    rules::Game game = flat_game();
+    command(game, sim::Command::Action);
+    play(game, missions, 60);
+    missions.close(game);
+    CHECK(missions.multiplier() == 2); // its three missions, the game counted
+    missions.close(game);
+    CHECK(missions.over().series == 2);
+    // The game goes on after all (a page back from the cache): its end is
+    // not counted again.
+    crash(game, missions);
+    CHECK(missions.over().series == 2);
+    CHECK(missions.frame().series == 2);
 }

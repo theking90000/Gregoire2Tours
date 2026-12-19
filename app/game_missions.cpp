@@ -2,9 +2,12 @@
 
 #include <g2t/core/log.hpp>
 #include <g2t/platform/calendar.hpp>
+#include <g2t/progress/progress.hpp>
+#include <g2t/view/menu_style.hpp>
 
 #include <algorithm>
 #include <cstring>
+#include <format>
 #include <string>
 #include <string_view>
 
@@ -17,14 +20,19 @@ constexpr std::string_view kMissionsPath = "progress/missions.json";
 static_assert(view::kMissionSlots == progress::kSeriesSize);
 
 // A mission as the screens show it, `value` where it is.
-[[nodiscard]] view::MissionLine line_of(const progress::Task& task, u64 value) noexcept {
+[[nodiscard]] view::MissionLine line_of(const progress::Mission& mission, std::string_view text,
+                                        u64 value, bool done) noexcept {
     return {
-        .text     = task.text,
-        .value    = task.done ? task.mission.goal : std::min(value, task.mission.goal),
-        .goal     = std::max<u64>(task.mission.goal, 1),
-        .distance = task.mission.measure == progress::Measure::Distance,
-        .done     = task.done,
+        .text     = text,
+        .value    = done ? mission.goal : std::min(value, mission.goal),
+        .goal     = std::max<u64>(mission.goal, 1),
+        .distance = mission.measure == progress::Measure::Distance,
+        .done     = done,
     };
+}
+
+[[nodiscard]] view::MissionLine line_of(const progress::Task& task, u64 value) noexcept {
+    return line_of(task.mission, task.text, value, task.done);
 }
 
 } // namespace
@@ -122,6 +130,157 @@ view::MissionsFrame GameMissions::frame() const noexcept {
         .won    = progress::challenge_won(saves_->profile(), challenge_->day),
     };
     return frame;
+}
+
+void GameMissions::launch(std::optional<Launch> launch, rules::Game& game) {
+    if (!launch || !book_) {
+        return;
+    }
+    const rules::GameState& state = game.state();
+    if (*launch == Launch::Challenge) {
+        read_day(*book_); // today's, read as it is played
+        if (challenge_) {
+            const progress::Challenge& today = *challenge_;
+            playing_                         = today;
+            challenge_line_ =
+                std::format("{} : {}", view::kMenuStyle.missions.challenge.title, today.text);
+        }
+    } else if (challenge_game_ != state.game) {
+        return; // « Rejouer » after an ordinary game
+    }
+    if (!playing_) {
+        return;
+    }
+    const progress::Challenge& played = *playing_;
+    // The game waiting starts again on the day's world; else (« Rejouer »)
+    // the next one, which the abandon starts.
+    const u32 index = state.phase == rules::Phase::Ready ? state.game : state.game + 1;
+    game.play_seed(played.seed);
+    challenge_game_ = index;
+    log::info("missions: game {} is the challenge of {}", index + 1, format_day(played.day).view());
+}
+
+void GameMissions::give_multiplier(rules::Game& game) noexcept {
+    const auto multiplier = static_cast<f32>(run_.missions().multiplier);
+    if (multiplier != given_) {
+        game.set_score_base(multiplier); // now if the game has not flown yet, else the next
+        given_ = multiplier;
+    }
+}
+
+void GameMissions::step(rules::Game& game) {
+    if (!book_) {
+        return;
+    }
+    const rules::GameState&                     state = game.state();
+    const u32                                   ended = game.previous().game;
+    const std::optional<progress::FinishedGame> finished =
+        progress::finished(game.previous(), state);
+    const bool counts = finished && left_game_ != ended;
+    // An abandon is seen as the next game begins: the old game's tally is
+    // recorded before the new game's step resets it; a crash, after its
+    // last step is counted.
+    if (counts && finished->abandoned) {
+        record(*book_, *finished, ended);
+    }
+    const progress::MissionSlots done = run_.step(state, game.events());
+    for (usize slot = 0; slot < progress::kSeriesSize; ++slot) {
+        if ((done & (1U << slot)) != 0 && fresh_count_ < fresh_.size()) {
+            fresh_.at(fresh_count_++) = view::MissionText::of(run_.missions().tasks.at(slot).text);
+        }
+    }
+    if (counts && !finished->abandoned) {
+        record(*book_, *finished, ended);
+    }
+    game_ = state.game;
+    give_multiplier(game);
+}
+
+void GameMissions::close(rules::Game& game) {
+    const u32 index = game.state().game;
+    if (!book_ || left_game_ == index) {
+        return;
+    }
+    if (const std::optional<progress::FinishedGame> left = progress::left(game.state())) {
+        record(*book_, *left, index);
+        left_game_ = index;
+    }
+}
+
+void GameMissions::record(const progress::MissionBook& book, const progress::FinishedGame& finished,
+                          u32 game) {
+    const progress::GameTally      tally    = progress::finished_tally(run_.tally(), finished);
+    const progress::Missions&      missions = run_.missions();
+    save::Profile&                 profile  = saves_->change_profile();
+    const std::string_view         device   = saves_->device();
+    const progress::MissionOutcome outcome =
+        progress::record_missions(profile, device, missions, tally, book.settings());
+
+    recorded_ = {};
+    for (usize slot = 0; slot < progress::kSeriesSize; ++slot) {
+        if ((outcome.done & (1U << slot)) != 0) {
+            recorded_.done.at(recorded_.done_count++) = missions.tasks.at(slot).text;
+        }
+    }
+    const progress::Challenge* played = playing_ && challenge_game_ == game ? &*playing_ : nullptr;
+    if (played != nullptr && progress::record_challenge(profile, device, *played, tally)) {
+        recorded_.challenge = played->reward;
+    }
+    std::string_view challenge;
+    if (played != nullptr) {
+        challenge = recorded_.challenge > 0 ? ", the challenge won" : ", the challenge not won";
+    }
+    if (outcome.series_done) {
+        if (outcome.coins > 0) {
+            recorded_.coins = outcome.coins;
+        } else {
+            recorded_.series = outcome.multiplier;
+        }
+    }
+    log::info("missions: game {} {}: {} mission(s) done{}{}{}", game + 1,
+              finished.abandoned ? "abandoned" : "over", recorded_.done_count,
+              outcome.series_done ? std::format(", series {} done", outcome.series) : "", challenge,
+              outcome.series_done ? std::format(" (x{} from the next game)", outcome.multiplier)
+                                  : "");
+    // The next series, if this one is over; the totals as now written.
+    run_.begin(progress::current_missions(saves_->profile(), book));
+}
+
+bool GameMissions::challenge_game() const noexcept {
+    return playing_.has_value() && challenge_game_ == game_;
+}
+
+std::optional<view::PauseMissions> GameMissions::pause() const noexcept {
+    if (!book_) {
+        return std::nullopt;
+    }
+    const progress::Missions& missions = run_.missions();
+    view::PauseMissions       pause{.series = missions.series, .multiplier = missions.multiplier};
+    for (usize slot = 0; slot < pause.missions.size(); ++slot) {
+        const progress::Task& task = missions.tasks.at(slot);
+        pause.missions.at(slot) =
+            line_of(task.mission, task.text, run_.progress(slot), run_.done(slot));
+    }
+    if (playing_ && challenge_game_ == game_) {
+        const progress::Challenge& played = *playing_;
+        const progress::GameTally& tally  = run_.tally();
+        pause.challenge = line_of(played.goal, challenge_line_, tally.of(played.goal),
+                                  progress::meets(played, tally));
+    }
+    return pause;
+}
+
+view::OverMissions GameMissions::over() const noexcept {
+    view::OverMissions over{
+        .done_count = recorded_.done_count,
+        .challenge  = recorded_.challenge,
+        .series     = recorded_.series,
+        .coins      = recorded_.coins,
+    };
+    for (usize i = 0; i < recorded_.done_count; ++i) {
+        over.done.at(i) = recorded_.done.at(i);
+    }
+    return over;
 }
 
 } // namespace g2t::app

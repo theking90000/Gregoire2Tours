@@ -230,7 +230,10 @@ struct Score {
     f64 distance         = 0.0; // metres flown this game
     f64 points_per_metre = 1.0; // the rules' (RulesSettings), set by each game
     f32 multiplier       = 1.0f;
-    f64 earned           = 0.0; // the points of the metres flown so far
+    // The multiplier without the power-ups: the app's (C31: the missions'
+    // permanent one, which the x2 multiplies), set by each game.
+    f32 base   = 1.0f;
+    f64 earned = 0.0; // the points of the metres flown so far
 
     [[nodiscard]] f64 points() const noexcept { return earned; }
     // Flown on to `to` metres at the multiplier of now.
@@ -368,6 +371,16 @@ public:
     // invincible. Ignored unless the game flies.
     void crash_now() noexcept;
 
+    // The score's multiplier without the power-ups (C31: the missions'
+    // permanent one; the x2 multiplies it): from the next game on, at once
+    // while this one has not flown yet (Ready, TakingOff). 1 at first.
+    void set_score_base(f32 base) noexcept;
+
+    // The next game's world: `seed` instead of the usual one, once (C31: the
+    // daily challenge's); at once while this game still waits (Ready: it
+    // starts again on that seed, its index unchanged).
+    void play_seed(u64 seed) noexcept;
+
     [[nodiscard]] const GameState& state() const noexcept { return current_; }
     // The game stands still, paused by the player or by a focus loss: the
     // simulation while flying, the rules during the crash.
@@ -438,6 +451,8 @@ private:
     FixedQueue<sim::TimedCommand, kMaxPendingGameCommands> commands_;
     bool                                                   bump_pending_  = false; // bump_now()
     bool                                                   crash_pending_ = false; // crash_now()
+    f32                                                    score_base_ = 1.0f; // set_score_base()
+    std::optional<u64>                                     next_seed_;         // play_seed()
     Events                                                 events_;
 };
 

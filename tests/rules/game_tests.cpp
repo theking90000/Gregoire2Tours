@@ -1,5 +1,6 @@
 #include <g2t/anim/interpolate.hpp>
 #include <g2t/core/fixed_step.hpp>
+#include <g2t/core/random.hpp>
 #include <g2t/rules/game.hpp>
 #include <g2t/sim/collision.hpp>
 
@@ -573,6 +574,65 @@ TEST_CASE("rules: the score is the distance of this game, times its points per m
     const f64 before   = doubled.points();
     doubled.fly_to(doubled.distance + 100.0);
     CHECK(doubled.points() == doctest::Approx(before + 100.0));
+}
+
+TEST_CASE("rules: the score's base multiplier (C31) counts from the next game, at once before "
+          "the flight") {
+    Course course;
+    course.place(kBlock, 1, 5300.0);
+    rules::Game game = make_game(course, {}, 5000.0, 1.5);
+    // While the game waits, and during its take-off: at once.
+    game.set_score_base(3.0f);
+    CHECK(game.state().score.base == 3.0f);
+    CHECK(game.state().score.multiplier == 3.0f);
+    play(game, {{.command = Command::Action, .time = 0.0}}, 0.5);
+    REQUIRE(game.state().phase == Phase::TakingOff);
+    game.set_score_base(4.0f);
+    CHECK(game.state().score.multiplier == 4.0f);
+    play(game, {}, 3.5);
+    REQUIRE(game.state().ending == Ending::Crash);
+    const rules::Score& score = game.state().score;
+    CHECK(score.multiplier == 4.0f);
+    CHECK(score.points() == doctest::Approx(score.distance * 0.1 * 4.0));
+
+    // Once flown: from the next game on, the ended one keeps its points.
+    const f64 points = score.points();
+    game.set_score_base(5.0f);
+    CHECK(game.state().score.base == 4.0f);
+    CHECK(game.state().score.points() == points);
+    play(game, {{.command = Command::Abandon, .time = game.state().time}}, kStep);
+    REQUIRE(game.state().game == 1);
+    CHECK(game.state().score.base == 5.0f);
+    CHECK(game.state().score.multiplier == 5.0f);
+}
+
+TEST_CASE("rules: play_seed, the next game's world (C31: the daily challenge's)") {
+    Course course;
+    course.place(kBlock, 1, 300.0);
+    rules::Game game = make_game(course, {}, 0.0, 1.5);
+    CHECK(game.state().seed == 7);
+    // Waiting: the game starts again on that world, the same game.
+    game.play_seed(0xc0ffee);
+    CHECK(game.state().seed == 0xc0ffee);
+    CHECK(game.state().game == 0);
+    CHECK(game.state().phase == Phase::Ready);
+    // Under way: the next game, once; then the usual seeds.
+    play(game, {{.command = Command::Action, .time = 0.0}}, 2.0);
+    REQUIRE(game.state().phase != Phase::Ready);
+    game.play_seed(0xbeef);
+    CHECK(game.state().seed == 0xc0ffee);
+    play(game,
+         {
+             {.command = Command::Abandon, .time = game.state().time},
+             {.command = Command::Action, .time = game.state().time},
+         },
+         kStep);
+    CHECK(game.state().game == 1);
+    CHECK(game.state().seed == 0xbeef);
+    CHECK(game.state().phase == Phase::TakingOff);
+    play(game, {{.command = Command::Abandon, .time = game.state().time}}, kStep);
+    CHECK(game.state().game == 2);
+    CHECK(game.state().seed == mix64(7 + 2));
 }
 
 TEST_CASE("rules: at x1, the score climbs 15 to 28 points a second") {

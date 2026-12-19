@@ -217,6 +217,23 @@ TEST_CASE("power-ups: the x2 doubles the score while it acts, never the coins") 
           doctest::Approx((doubled.state().score.distance + at_two) * per).epsilon(0.01));
 }
 
+TEST_CASE("power-ups: the x2 multiplies the score's base (C31: ×4 and ×2 give ×8)") {
+    constexpr auto kGrid = "+1.5  .. ..o ..\n+1.0  .. ..o ..";
+    Course         doubled(kGrid, rules_with(PowerUp::Double));
+    doubled.game().set_score_base(4.0f);
+    doubled.fly_for(5.0);
+    CHECK(doubled.state().score.multiplier == 8.0f);
+    doubled.fly_for(kRules.duration(PowerUp::Double));
+    CHECK(doubled.state().score.multiplier == 4.0f);
+}
+
+TEST_CASE("power-ups: play_seed gives the waiting game the world of that seed (C31)") {
+    Course course("+1.5  .. ..o ..\n+1.0  .. ..o ..");
+    course.game().play_seed(0x5eed);
+    CHECK(course.world().seed() == 0x5eed);
+    CHECK(course.state().seed == 0x5eed);
+}
+
 TEST_CASE("power-ups: the super-jump jumps higher and longer, onto a roof from the floor") {
     constexpr auto kFlat = "+1.5  .. .. ..o\n+1.0  .. .. ..o";
     // The simulation's jumps are boosted while it acts.

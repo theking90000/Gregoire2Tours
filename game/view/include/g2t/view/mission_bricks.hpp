@@ -32,6 +32,19 @@ struct MissionLine {
 
 inline constexpr usize kMissionSlots = 3; // a series' missions (progress::kSeriesSize)
 
+// A mission's text kept by a screen (the banner, the pause, the end): the
+// app's may change as a game is recorded (the next series). Cut, on a
+// character, past its room. Never allocates.
+struct MissionText {
+    static constexpr usize kSize = 120;
+
+    std::array<char, kSize> chars{};
+    usize                   size = 0;
+
+    [[nodiscard]] static MissionText of(std::string_view text) noexcept;
+    [[nodiscard]] std::string_view   view() const noexcept { return {chars.data(), size}; }
+};
+
 // The share of its bar: 1 once done.
 [[nodiscard]] f32 share_of(const MissionLine& line) noexcept;
 

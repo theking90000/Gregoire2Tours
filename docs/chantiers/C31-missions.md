@@ -190,6 +190,22 @@ Textes : `{n}` est remplacé par l'objectif (« 1,5 km », « 1 500 ») ; un obj
 s'écrit « un », « une » avec `{e}` (décision 16) : « Prenez un aimant », « Semez les
 chasseurs une fois » ; `{s}` met le pluriel (« 2 aimants »).
 
+17. **Choix de T4–T5** (sous-agent, 2026-12-19 ; *à confirmer par l'utilisateur*) :
+    « Jouer le défi » est aussi le bouton principal de l'écran Missions (Espace,
+    Entrée) ; **« Rejouer » après une partie du défi rejoue le défi** (même monde, celui
+    du jour où il a été lancé) ; « Menu » puis une partie ordinaire retrouvent les
+    mondes habituels. Un défi déjà payé se rejoue sans rien rapporter. Les bandeaux
+    pas encore montrés quand la partie finit sont oubliés (l'écran de fin les
+    rappelle) ; en pause, le bandeau attend. Le multiplicateur d'une série finie vaut
+    tout de suite si la partie suivante n'a pas encore volé (« Rejouer » : l'abandon
+    est vu au pas où la nouvelle partie décolle déjà).
+18. **Écarts à la maquette** (*à confirmer*) : à la fin, avec plus de lignes que les cas
+    de la galerie (trois missions, le défi et la série), tout remonte (jamais sur le
+    titre), puis le panneau rétrécit jusqu'à 70 % (paysage) ; en paysage, l'écran
+    Missions plafonne son resserrement à `least` (0,7). Le monde du jour remplace
+    celui qui attendait au moment où l'on touche « Jouer le défi » (même piste
+    d'élan au départ : à vérifier en jouant).
+
 ## Interfaces
 
 API publiques créées ou modifiées par ce chantier. Tenue à jour au fil des tâches.
@@ -338,6 +354,41 @@ Les règles ne connaissent pas les missions.
   que l'app la prépare (T5).
 - « Jouer le défi » lance en T4 une partie ordinaire ; le monde du jour vient en T5.
 
+### Missions en jeu (T5)
+
+- **Règles** (génériques, elles ne connaissent toujours pas les missions) :
+  `rules::Score::base` (le multiplicateur sans les bonus) et
+  `rules::Game::set_score_base(f)` : `Score::multiplier` = `base` × (×2 du bonus s'il
+  agit) ; tout de suite tant que la partie n'a pas volé (Ready, TakingOff), sinon à
+  partir de la suivante. `rules::Game::play_seed(seed)` : le monde de la partie
+  suivante, une fois ; tout de suite si la partie attend (Ready : elle repart sur ce
+  monde, même numéro). Testés (`rules:`, `power-ups:`).
+- **App** (`app::GameMissions`, en plus de T4) : `launch(GameFlow::take_launch(), game)`
+  avant les pas (« Jouer le défi » : le défi du jour lu à ce moment, `play_seed(day_seed)` ;
+  « Rejouer » après une partie du défi : le même défi ; un « Rejouer » ordinaire ne
+  change rien) ; `step(game)` après chaque pas, à côté de `GameProgress::step` (compte
+  sans allouer, note les missions faites pour le bandeau, enregistre une partie finie
+  — abandon avant `run.step`, crash après — avec `record_missions` et, si c'est la
+  partie du défi, `record_challenge` ; puis la série suivante et
+  `set_score_base(multiplicateur)`) ; `close(game)` (comme `GameProgress::close`) ;
+  `challenge_game()`, `pause()` → `view::PauseMissions`, `over()` →
+  `view::OverMissions`, `fresh()` / `clear_fresh()` (textes copiés pour le bandeau).
+  `app::Records` porte `pause_missions`, `over_missions`, `banners`. Sauvegarde en
+  lecture seule (C30) : tout compte en mémoire pour la session, rien n'est écrit (testé).
+- **Vue** : `view::MissionText` (texte copié, taille fixe, coupé sur un caractère) ;
+  `PauseScreen::update(…, std::optional<PauseMissions>, dt)` (`PauseMissions{series,
+  multiplier, missions[3], challenge}`, textes copiés tant que le menu est là ;
+  `PauseLayout::missions`, `squeeze`) ; `OverFrame::missions` (`OverMissions{done[3],
+  done_count, challenge, series, coins}` ; `OverLayout::missions`, `missions_scale` ;
+  `challenge_text()`, `series_text()`) ; `view::MissionBanner` (`push`, `update(écran,
+  dt)`, `build` ; file de 4, l'un après l'autre, `show` + sortie + 0,15 s ; tenu en
+  pause, vidé à la fin de partie) dans `g2t/view/mission_banner.hpp`, dessiné avec le
+  HUD sous les menus.
+- **HUD** : « ×N » montre `Score::multiplier`, donc le total (×4 et ×2 → ×8) sans
+  changement de la vue.
+- `--day=AAAA-MM-JJ` / `?day=` : le jour du défi (`GameMissions(saves, options.day)`) ;
+  la sauvegarde reste en mémoire (option qui fausse une partie, T2).
+
 ## Tâches
 
 - [x] T1 — **Logique des missions** : `g2t/progress/missions.hpp` (types de
@@ -365,7 +416,7 @@ Les règles ne connaissent pas les missions.
 - [x] T4 — **Écran Missions en C++** et bouton de l'écran titre, avec ses
   transitions, comme la maquette validée. *(critère : on ouvre et ferme l'écran, les
   barres reflètent la sauvegarde ; `just check` vert)*
-- [ ] T5 — **Missions en jeu** : multiplicateur permanent appliqué au score et
+- [x] T5 — **Missions en jeu** : multiplicateur permanent appliqué au score et
   affiché dans le HUD, bandeau en vol, ligne de l'écran de fin, **missions dans le menu
   pause** (décision 15, comme la maquette T3b), lancement du défi du
   jour depuis l'écran Missions (monde du jour), pièces du défi versées.
@@ -427,3 +478,17 @@ Les règles ne connaissent pas les missions.
   13,5 → 20, en-tête 34 → 46, ligne de mission 48 → 64 (texte → barre 8 → 10),
   séparation avant le défi 10 → 22. Faute de place (petit écran, paysage avec le
   défi), tous ces écarts se réduisent ensemble, jusqu'à 60 %. Reste : T4.
+- 2026-12-19 — **T4 et T5 faites** (sous-agent), **pause avant T6** : l'utilisateur joue.
+  Fait : écran Missions et bouton « Missions » du titre avec « ×N » (T4) ; charte
+  `MENU_STYLE.missions` ↔ `kMenuStyle.missions` ; multiplicateur permanent dans le
+  score (×2 du bonus par-dessus, « ×N » du HUD = total), bandeau en vol, panneau de fin
+  et ruban « Série terminée », missions dans le menu pause avec la ligne du défi, défi
+  lancé sur le monde du jour et payé une fois par jour, `--day=` branché, sauvegarde
+  en lecture seule comptée en mémoire (T5). `just check world` vert. Reste : T6
+  (objectifs, textes, cas limites). À confirmer : décisions 17 et 18. Pièges :
+  `-Wmissing-designated-field-initializers` exige un `{}` sur un membre `std::optional`
+  ou `std::span` d'une structure remplie par noms, que clang-tidy dit redondant
+  (`NOLINTNEXTLINE(readability-redundant-member-init)` comme `sound_bank.hpp`) ; les
+  textes des missions de l'app changent quand une partie est enregistrée (série
+  suivante) : les écrans les copient (`MissionText`) ; un remplacement Python
+  silencieux après `just fmt` ne s'applique pas : vérifier chaque remplacement.

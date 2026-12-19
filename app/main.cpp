@@ -996,12 +996,14 @@ public:
             rules::Game& game = *game_;
             flow_.update(static_cast<f32>(interval), sim_end, game);
             missions_.update(flow_.flow().screen());
+            missions_.launch(flow_.take_launch(), game); // the challenge's world (C31)
             for (u32 i = 0; i < steps; ++i) {
                 scheduled_bump(game);
                 scheduled_crash(game);
                 scheduled_moves(game);
                 game.step(clock_.step());
                 progress_.step(game); // a game over is recorded (C14)
+                missions_.step(game); // and its missions (C31)
                 if (sound_) {
                     sound_->step(game); // every step's events, not only the last's
                 }
@@ -1011,7 +1013,8 @@ public:
         keep_settings(); // written when changed (C14)
         play_sound();
         draw(interval, now);
-        saves_.update(now); // writes only what changed, now and then (C30)
+        missions_.clear_fresh(); // the banner has them
+        saves_.update(now);      // writes only what changed, now and then (C30)
         note_title(now);
         const bool touching = touched_ || fingers_ > 0;
         touched_            = false;
@@ -1036,6 +1039,7 @@ public:
             // B), written at once just below (synchronously, even from the
             // browser's pagehide).
             progress_.close(*game_);
+            missions_.close(*game_);
         }
         if (!platform::has_focus(change.to)) {
             saves_.flush(); // changes not written yet, out of harm's way
@@ -1275,10 +1279,13 @@ private:
                              },
                              static_cast<f32>(interval), on,
                              {
-                                 .standing = progress_.standing(),
-                                 .last     = progress_.last(),
-                                 .shop     = shop_.frame(),
-                                 .missions = missions_.frame(),
+                                 .standing       = progress_.standing(),
+                                 .last           = progress_.last(),
+                                 .shop           = shop_.frame(),
+                                 .missions       = missions_.frame(),
+                                 .pause_missions = missions_.pause(),
+                                 .over_missions  = missions_.over(),
+                                 .banners        = missions_.fresh(),
                              },
                              graphics.scene.flash()),
             on.size);

@@ -44,7 +44,7 @@ power_up_durations(const rules::PowerUpRules& rules) noexcept {
 
 Interface::Screens::Screens(const ui::Font& font)
     : hud{font}, title{font}, pause{font}, over{font}, news{font, kVersion}, settings{font},
-      credits{font, kVersion}, shop{font}, missions{font} {
+      credits{font, kVersion}, shop{font}, missions{font}, banner{font} {
 }
 
 void Interface::create(const ui::Font& font) {
@@ -190,7 +190,7 @@ const ui::Batch& Interface::build(const view::Flow& flow, const rules::Game& gam
     // The game was counted as it ended (the crash's start, C14): its outcome
     // is there before the end shows.
     const progress::Outcome outcome = records.last.value_or(progress::Outcome{});
-    screens.pause.update(now, previous, dt);
+    screens.pause.update(now, previous, records.pause_missions, dt);
     screens.over.update(now, previous,
                         {
                             .score         = state.score.points(),
@@ -199,6 +199,7 @@ const ui::Batch& Interface::build(const view::Flow& flow, const rules::Game& gam
                             .previous_best = outcome.previous_best,
                             .new_best      = outcome.new_best,
                             .first_game    = outcome.first_game,
+                            .missions      = records.over_missions,
                         },
                         dt);
     screens.news.update(now, previous, dt);
@@ -206,8 +207,13 @@ const ui::Batch& Interface::build(const view::Flow& flow, const rules::Game& gam
     screens.credits.update(now, previous, dt);
     screens.shop.update(now, previous, records.shop, dt);
     screens.missions.update(now, previous, records.missions, dt);
+    for (const view::MissionText& text : records.banners) {
+        screens.banner.push(text.view());
+    }
+    screens.banner.update(now, dt);
 
     screens.hud.build(screen);
+    screens.banner.build(screen);
     screens.title.build(screen);
     screens.pause.build(screen);
     screens.over.build(screen);
@@ -217,6 +223,7 @@ const ui::Batch& Interface::build(const view::Flow& flow, const rules::Game& gam
     screens.shop.build(screen);
     screens.missions.build(screen);
     batch_.append(screens.hud.batch());
+    batch_.append(screens.banner.batch()); // with the HUD, under the menus
     batch_.append(screens.title.batch());
     batch_.append(screens.pause.batch());
     batch_.append(screens.over.batch());
