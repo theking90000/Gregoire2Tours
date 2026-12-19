@@ -52,6 +52,29 @@ struct Runtime {
     }
 }
 
+// On a computer (C36): full screen and back with F11, as in most programs,
+// or ⌃⌘F on a Mac (its keyboards keep F11 for the desktop). The game never
+// sees these keys. Not in the browser (its own F11) nor on a phone.
+[[nodiscard]] bool toggles_fullscreen(const sapp_event& event) noexcept {
+#if defined(__EMSCRIPTEN__) || defined(__ANDROID__)
+    (void)event;
+    return false;
+#else
+    if (event.type != SAPP_EVENTTYPE_KEY_DOWN || event.key_repeat) {
+        return false;
+    }
+#ifdef __APPLE__
+    constexpr bool kIsApple = true;
+#else
+    constexpr bool kIsApple = false;
+#endif
+    constexpr u32 kControlCommand = SAPP_MODIFIER_CTRL | SAPP_MODIFIER_SUPER;
+    return event.key_code == SAPP_KEYCODE_F11 ||
+           (kIsApple && event.key_code == SAPP_KEYCODE_F &&
+            (event.modifiers & kControlCommand) == kControlCommand);
+#endif
+}
+
 [[nodiscard]] Vec2 screen_size() noexcept {
     return {sapp_widthf(), sapp_heightf()};
 }
@@ -122,6 +145,10 @@ void on_event(const sapp_event* event, void* user_data) noexcept {
     switch (event->type) {
     case SAPP_EVENTTYPE_KEY_DOWN:
     case SAPP_EVENTTYPE_KEY_UP:
+        if (toggles_fullscreen(*event)) {
+            sapp_toggle_fullscreen();
+            break;
+        }
         runtime.feed.push({
             .type = event->type == SAPP_EVENTTYPE_KEY_DOWN ? EventType::KeyDown : EventType::KeyUp,
             .key  = translate_key(event->key_code),

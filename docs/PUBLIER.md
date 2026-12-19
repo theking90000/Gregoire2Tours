@@ -16,8 +16,10 @@ git push origin main --tags
 ```
 
 C'est tout. GitHub voit l'étiquette, construit le jeu (les deux versions web, WebGPU
-et WebGL2) et le publie ; il fabrique aussi l'appli Android et la range dans la
-Release de la version (voir « L'appli Android »). Compter **5 à 6 minutes**. Le site passe d'un coup de
+et WebGL2) et le publie ; il fabrique aussi l'appli Android et les versions
+ordinateur (macOS, Windows, Linux) et les range dans la Release de la version (voir
+« L'appli Android » et « Les versions ordinateur »). Compter **5 à 6 minutes** pour le
+site, **une dizaine** pour que la Release soit complète. Le site passe d'un coup de
 l'ancienne version à la nouvelle : personne ne voit un mélange des deux.
 
 Pour suivre la publication :
@@ -192,6 +194,139 @@ outil Android à installer sur l'ordinateur : seulement si tu le décides.)
 Lignes utiles au début : `app: Grégoire2Tours 0.N.P`, `android: <téléphone>, Android
 <n>`, `android: OpenGL ES …`, `android: framebuffer …`, `save: in /data/user/0/…`.
 
+## Les versions ordinateur (macOS, Windows, Linux)
+
+Chaque étiquette de version produit aussi le jeu pour ordinateur, un fichier par
+système, rangés dans la **même Release** que l'APK (section « Où la trouver »
+ci-dessus) :
+
+| Système | Fichier | Il faut |
+|---|---|---|
+| macOS | `Gregoire2Tours-0.N.P-macos.zip` | macOS 13.3 (Ventura) ou plus récent, Mac Apple ou Intel |
+| Windows | `Gregoire2Tours-0.N.P-windows.zip` | Windows 10 ou 11, 64 bits |
+| Linux | `Gregoire2Tours-0.N.P-linux.tar.gz` | 64 bits, une distribution de 2024 ou plus récente (voir plus bas) |
+
+Comme pour l'APK, **tout se fait chez GitHub** : rien n'est installé sur ton
+ordinateur pour Windows ou Linux. Chaque version est **un seul programme**, données
+du jeu comprises : rien d'autre à copier à côté. On joue au clavier (flèches ou WASD,
+Espace, Échap) ou à la souris, en fenêtre ou en **plein écran** (touche **F11** ; sur
+Mac, **⌃⌘F** ou le bouton vert de la fenêtre).
+
+Dans le terminal : `gh release download v0.27.0 -p "*-macos.zip"` (ou `*-windows.zip`,
+`*-linux.tar.gz`).
+
+Le programme n'est **pas signé** (il faudrait un compte développeur Apple, 99 $ par
+an, et un certificat payant pour Windows) : au premier lancement, macOS et Windows
+préviennent que l'éditeur est inconnu. C'est attendu ; voici comment l'ouvrir quand
+même.
+
+### Sur un Mac
+
+1. Télécharger `Gregoire2Tours-0.N.P-macos.zip` ; Safari le décompresse tout seul
+   (sinon, double-cliquer dessus dans Téléchargements). On obtient
+   **Grégoire2Tours** (l'appli, avec son icône).
+2. La glisser dans le dossier **Applications** (conseillé, pas obligatoire).
+3. Double-cliquer dessus. La première fois, macOS refuse : « Impossible d'ouvrir
+   « Grégoire2Tours » car Apple ne peut pas vérifier… » (ou « … n'a pas été ouvert »).
+   Cliquer **Terminé** (ou OK), **pas** « Placer dans la corbeille ».
+4. Ouvrir **Réglages Système** → **Confidentialité et sécurité**, descendre jusqu'à
+   « Sécurité » : une ligne dit que « Grégoire2Tours » a été bloqué. Cliquer
+   **Ouvrir quand même**, donner son mot de passe, puis **Ouvrir quand même** encore.
+5. C'est fait une fois pour toutes : ensuite, l'appli s'ouvre comme les autres.
+
+Si macOS dit que l'appli est « endommagée » (cela ne devrait pas arriver : elle est
+signée « ad hoc », sans éditeur), retirer la marque de téléchargement dans le
+Terminal, puis l'ouvrir normalement :
+
+```sh
+xattr -dr com.apple.quarantine /Applications/Gregoire2Tours.app
+```
+
+**Mettre à jour** : remplacer l'ancienne appli par la nouvelle (la jeter, puis glisser
+la nouvelle dans Applications) ; l'étape 4 est à refaire une fois. La sauvegarde est
+gardée.
+
+### Sur Windows
+
+1. Télécharger `Gregoire2Tours-0.N.P-windows.zip`. Si le navigateur dit que le fichier
+   « n'est pas téléchargé couramment », choisir **Conserver**.
+2. Clic droit sur le `.zip` → **Extraire tout…** → **Extraire**. On obtient
+   `Gregoire2Tours.exe` (le ranger où l'on veut, par exemple dans Documents).
+3. Double-cliquer dessus. La première fois, Windows affiche « Windows a protégé votre
+   ordinateur » (SmartScreen) : cliquer **Informations complémentaires**, puis
+   **Exécuter quand même**.
+4. Pour le retrouver : clic droit sur `Gregoire2Tours.exe` → **Épingler à
+   l'écran de démarrage** (ou créer un raccourci sur le bureau).
+
+**Mettre à jour** : remplacer `Gregoire2Tours.exe` par celui de la nouvelle version ;
+l'étape 3 peut revenir une fois. La sauvegarde est gardée.
+
+### Sur Linux
+
+Le programme a besoin de bibliothèques présentes sur presque tous les bureaux (X11
+ou Wayland avec XWayland, OpenGL, son PulseAudio ou PipeWire). S'il en manque, les
+installer :
+
+- Debian, Ubuntu, Mint : `sudo apt install libgl1 libx11-6 libxi6 libxcursor1 libpulse0`
+- Fedora : `sudo dnf install libglvnd-glx libX11 libXi libXcursor pulseaudio-libs`
+- Arch : `sudo pacman -S libglvnd libx11 libxi libxcursor libpulse`
+
+Il faut une distribution récente (bibliothèque C « glibc » 2.38 ou plus : Ubuntu 24.04,
+Debian 13, Fedora 39, Mint 22 ou plus récentes). Puis, dans un terminal, dans le
+dossier du téléchargement :
+
+```sh
+tar -xzf Gregoire2Tours-0.N.P-linux.tar.gz
+./Gregoire2Tours
+```
+
+(Ou double-cliquer sur `Gregoire2Tours` dans le gestionnaire de fichiers, s'il
+propose de l'exécuter.)
+
+### Où est la sauvegarde, et le journal
+
+Le record, les pièces et les réglages sont gardés d'une version à l'autre, dans le
+dossier de données du système (le même pour toutes les versions ; le supprimer remet
+le jeu à zéro) :
+
+| Système | Dossier |
+|---|---|
+| macOS | `~/Library/Application Support/Gregoire2Tours/` (Finder : menu Aller, touche ⌥, Bibliothèque) |
+| Windows | `%APPDATA%\Gregoire2Tours\` (taper ce chemin dans la barre de l'Explorateur) |
+| Linux | `~/.local/share/Gregoire2Tours/` (ou `$XDG_DATA_HOME/Gregoire2Tours/`) |
+
+La sauvegarde de l'ordinateur est séparée de celle du site et de celle du téléphone.
+
+**Si le jeu plante ou ne s'ouvre pas** : quand il est ouvert depuis le Finder,
+l'Explorateur ou un menu, il écrit son **journal** dans ce même dossier,
+`log.txt` (le lancement précédent est gardé dans `log-previous.txt`). Le donner au
+chef de projet. Lancé depuis un terminal, le jeu écrit son journal dans le terminal
+(Mac : `/Applications/Gregoire2Tours.app/Contents/MacOS/Gregoire2Tours`). Lignes
+utiles au début : `app: Grégoire2Tours 0.N.P`, `app: data inside the program, …`,
+`graphics: …`, `save: in …`.
+
+Vérifier un programme sans l'ouvrir : `Gregoire2Tours --version` (dans un terminal)
+écrit sa version et lit deux fichiers du jeu.
+
+### Construire les versions ordinateur sans publier (essai)
+
+1. onglet **Actions** → « Ordinateur » → **Run workflow** (laisser `main`) → **Run
+   workflow** ;
+2. environ 10 minutes plus tard, ouvrir l'exécution terminée : les trois archives
+   sont en bas, dans **Artifacts** (`desktop-macos`, `desktop-windows`,
+   `desktop-linux` : chacune un `.zip` qui contient l'archive du jeu).
+
+Ou dans le terminal : `gh workflow run desktop.yml -f ref=main`, puis `gh run watch`
+et `gh run download -n desktop-macos`. Rien n'est publié. Options :
+
+- `-f only=macos` (ou `windows`, `linux`) : un seul système, moins de minutes ;
+- `-f release=draft` : fabrique aussi l'APK et crée une Release **brouillon**
+  d'essai avec les quatre fichiers (visible de toi seul), exactement comme une
+  publication ; à supprimer ensuite : `gh release delete v0.N.P-essai.M --yes`.
+
+Sur ton Mac seulement, `just dist` construit l'appli macOS (universelle) dans
+`build/dist/`, sans GitHub.
+
 ## Quand une publication échoue
 
 Une croix rouge dans l'onglet **Actions** (et un e-mail de GitHub). Le site, lui, n'a
@@ -217,11 +352,36 @@ pas bougé : il reste sur la version d'avant.
      « keystore » = un secret de la clé manque (voir « La clé de signature ») ;
      « Install … » = téléchargement raté, relancer (**Re-run failed jobs** : seul
      l'APK est refait, puis la Release créée).
-   - « You have exceeded… » / plus de minutes : le compte a droit à 3 000 minutes par
-     mois de machines GitHub ; une publication en prend environ 11 (6 pour le site,
-     5 pour l'APK, en même temps), un APK d'essai environ 5.
+   - **« desktop / build (macos) »**, **« (windows) »** ou **« (linux) »** en échec
+     (une version ordinateur) : le site et l'APK sont publiés quand même, et les
+     autres systèmes aussi. « Build the game » = le jeu ne compile pas sur ce
+     système, à donner tel quel au chef de projet ; « Install … » = téléchargement
+     raté, relancer (**Re-run failed jobs** : seul ce système est refait, puis
+     « desktop-release » range les archives dans la Release).
+   - **« desktop-release »** en échec : les archives n'ont pas été rangées ; relancer
+     ce job (**Re-run failed jobs**).
+   - « You have exceeded… » / plus de minutes : voir « Ce que coûte une
+     publication » ci-dessous.
 3. Une publication qui tombe pendant qu'une autre tourne attend son tour (jamais deux
    à la fois).
+
+## Ce que coûte une publication
+
+Le dépôt étant privé, GitHub compte les minutes de ses machines : 3 000 minutes par
+mois avec le compte Pro, et une minute de machine **macOS en compte 10**, une minute
+**Windows 2** (Linux : 1). Mesures de C36 (décembre 2026) :
+
+| Travail | Durée | Minutes comptées |
+|---|---|---|
+| Site (Linux) | ≈ 6 min | ≈ 6 |
+| APK (Linux) | ≈ 5 min | ≈ 5 |
+| macOS | ≈ MACOS_MIN min | ≈ MACOS_COST |
+| Windows | ≈ WINDOWS_MIN min | ≈ WINDOWS_COST |
+| Linux (ordinateur) | ≈ LINUX_MIN min | ≈ LINUX_COST |
+| **Une publication complète** | ≈ 10 min (tout en même temps) | **≈ TOTAL_COST** |
+
+Soit une centaine de publications par mois avant d'atteindre la limite. Un essai
+d'un seul système (`-f only=…`) coûte sa ligne seulement.
 
 ## Comment c'est fait (pour les agents)
 
@@ -244,6 +404,21 @@ pas bougé : il reste sur la version d'avant.
   assembleRelease -Pg2tVersion=0.N.P` ; vérifie le contenu de l'APK, sa signature et ses
   exports. Numéro Android : versionName `0.N.P`, versionCode `MAJEUR×10000 + N×100 + P`
   (0.25.0 → 2500 ; 1.0.0 → 10000). Détails : fiche `docs/chantiers/C35-android.md`.
+- Les versions ordinateur (C36) : `.github/workflows/desktop.yml` (« Ordinateur »),
+  appelé par « Publier » sur étiquette (job `desktop`, à part du site et de l'APK)
+  ou lancé à la main (`ref`, `release=none|draft`, `only=all|macos|windows|linux`).
+  Préconfigurations `dist-macos` (Clang d'Apple, universel arm64 + x86_64, macOS
+  13.3+, `.app` signé ad hoc), `dist-windows` (Clang de Visual Studio, bibliothèque
+  C++ de Microsoft, C runtime statique, sans console), `dist-linux` (Clang 19,
+  libstdc++ statique) : `G2T_DISTRIBUTION` copie `assets/` et `CHANGELOG.md` dans le
+  programme. Archives : `tools/desktop/package.sh`. Vérifications : architectures,
+  bibliothèques liées, `--version` (données lues dans le programme, octets du dépôt).
+- La Release : le job de l'APK la crée ; puis `desktop-release` (après lui :
+  `needs`, même s'il a échoué) y ajoute les trois archives. Les deux passent par
+  `tools/release/attach.sh` : crée la Release si elle n'existe pas encore, sinon
+  ajoute les fichiers (`--clobber`). Jamais deux créations en même temps : c'est
+  ce qui évite la course entre les deux jobs. Texte de la Release :
+  `tools/release/notes.sh` (section du `CHANGELOG.md` et liste des fichiers).
 
 ## Plus tard : ton serveur
 

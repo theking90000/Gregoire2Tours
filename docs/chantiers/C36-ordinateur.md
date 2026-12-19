@@ -102,6 +102,50 @@ Tenue à jour au fil des tâches.
 - Lecture sur disque (`disk_file.hpp`) : `open_file(chemin, FileMode)` (chemin large
   `_wfopen` sous Windows) ; `read_disk_file` refuse un dossier avant de l'ouvrir
   (dette « Lecture d'un dossier sous Linux »).
+- **Construction de distribution (T2, T3)** : option `G2T_DISTRIBUTION`, préconfigurations
+  `dist-macos`, `dist-windows`, `dist-linux` (cible `g2t` seule ; ni tests ni outils).
+  Le programme s'appelle `Gregoire2Tours` (définition `G2T_DISTRIBUTION` sur `main.cpp`).
+  - macOS : Clang d'Apple (`/usr/bin/clang`, pas celui de Homebrew : ses en-têtes de
+    libc++ ne disent pas ce qui manque aux anciens macOS ; avec ceux d'Apple, la
+    compilation a refusé `std::from_chars` sur un `double`, présent seulement depuis
+    macOS 26, remplacé par `strtod`), `CMAKE_OSX_ARCHITECTURES=arm64;x86_64`,
+    `CMAKE_OSX_DEPLOYMENT_TARGET=13.3` (le plus bas que permet `std::format` sur des
+    décimaux). `.app` par `MACOSX_BUNDLE` : `app/desktop/Info.plist.in` (nom,
+    `be.theking90000.greg2`, version `G2T_VERSION`, Retina), icône
+    `app/desktop/Gregoire2Tours.icns`, signature ad hoc (`codesign --sign -`) après
+    l'édition de liens : sur Apple Silicon, un programme sans signature ne se lance
+    pas, et une appli mal signée est dite « endommagée » (sans « Ouvrir quand
+    même ») ; signée ad hoc, macOS dit seulement « développeur non identifié ».
+  - Windows : Clang en mode GNU (`clang++`, cible MSVC) plutôt que `clang-cl`, *à
+    confirmer par l'utilisateur* : même compilateur, mais `clang-cl` lit `-Wall`
+    comme `/Wall` (= `-Weverything`) et refuserait nos options ; le Clang livré avec
+    Visual Studio (22 en décembre 2026 : la bibliothèque C++ de Visual Studio 2026
+    refuse le LLVM 20 de la machine GitHub). `_HAS_EXCEPTIONS=0`,
+    `_HAS_STATIC_RTTI=0`, `_CRT_SECURE_NO_WARNINGS` (`CMakeLists.txt`). C runtime
+    statique (`CMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded`) : rien à installer, le
+    programme ne dépend que de DLL de Windows (vérifié par le workflow). Sous-système
+    Windows (pas de console), `main()` gardé (`/entry:mainCRTStartup`). Icône et
+    version : `app/desktop/Gregoire2Tours.rc`, `.ico` (16 à 256 px).
+  - Linux : Clang 19 (le 18 d'Ubuntu 24.04 ne donne pas `std::expected` avec
+    libstdc++), libstdc++ et libgcc statiques ; bibliothèques du système : OpenGL
+    (GLX), X11, Xi, Xcursor, PulseAudio (sokol_audio, plus ALSA). Glibc 2.38 au
+    moins (construit sur Ubuntu 24.04) : *à confirmer par l'utilisateur* (une
+    distribution de 2024 ou plus récente ; construire sur une machine plus ancienne
+    élargirait le public au prix d'un Clang installé à la main).
+  - Journal : `platform::send_log_to_file_without_terminal(dossier)`
+    (`g2t/platform/log_file.hpp`) : sortie qui n'est pas un terminal (Finder,
+    Explorateur, lanceur) → `log.txt` du dossier de sauvegarde, `log-previous.txt`
+    pour le lancement d'avant. Seulement dans le programme distribué.
+  - Plein écran : F11, ou ⌃⌘F sur Mac (`engine/platform/src/app.cpp`, ni web ni
+    Android) ; le jeu ne voit pas ces touches.
+  - Archives : `tools/desktop/package.sh <système> <version> <dossier>` ;
+    `just dist` (macOS en local), `just desktop-icons` (icônes committées).
+- **Workflow « Ordinateur »** (`.github/workflows/desktop.yml`) : matrice macOS
+  (`macos-26`), Windows (`windows-2025`), Linux (`ubuntu-24.04`), `fail-fast: false` ;
+  entrées `ref`, `release=none|draft`, `only=all|macos|windows|linux` ; vérifie
+  architectures, bibliothèques, signature, `--version` (octets du catalogue = ceux
+  du dépôt : `core.autocrlf` coupé sous Windows), contenu de l'archive ; archives en
+  pièces jointes `desktop-<système>`.
 
 ## Tâches
 
@@ -109,10 +153,10 @@ Tenue à jour au fil des tâches.
   l'exécutable par la préconfiguration de distribution, lus par le chargeur de
   fichiers ; `just dev` inchangé. *(critère : `just test` ; le programme de
   distribution, copié seul dans un dossier vide hors du dépôt, charge ses données)*
-- [ ] T2 — macOS : `.app` universel (icône, nom, numéro de version), workflow
+- [x] T2 — macOS : `.app` universel (icône, nom, numéro de version), workflow
   « Ordinateur » lancé à la main, `.zip` en pièce jointe. *(critère : exécution
   verte ; le `.app` contient les deux architectures)*
-- [ ] T3 — Windows et Linux : le jeu compile et s'assemble sur les deux machines
+- [x] T3 — Windows et Linux : le jeu compile et s'assemble sur les deux machines
   GitHub (dettes du §7 corrigées), `.zip` et `.tar.gz` en pièces jointes. *(critère :
   exécutions vertes ; contenu des archives vérifié)*
 - [ ] T4 — Release sur étiquette : job dans « Publier », les trois archives attachées
