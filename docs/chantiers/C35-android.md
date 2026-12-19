@@ -115,6 +115,21 @@ Tenue à jour au fil des tâches.
   web). Son par sokol_audio (AAudio), toucher par sokol_app, sans code propre.
   En-tête privé `engine/platform/src/android/android.hpp` (`asset_manager()`,
   `internal_data_path()`).
+- **Vie de l'appli et écran** (T3) : `GameActivity` (`android/app/src/main/java/…`,
+  sous-classe de `NativeActivity`) met le jeu en plein écran immersif (barres cachées,
+  rappelées un instant d'un glissement du bord), garde l'écran allumé, dessine sous
+  l'encoche, et appelle deux méthodes natives depuis le fil de l'interface d'Android
+  (`android.cpp`) : `nativeSetInsets(left, top, right, bottom)` (encoche et barres
+  visibles, en pixels de la fenêtre ; lues à l'image suivante par `refresh_safe_area()`,
+  ramenées aux pixels du framebuffer) et `nativeFocusLost()` (une fenêtre du système a
+  pris le focus : sokol n'envoie rien et ne dessine plus ; la pause arrive à l'image
+  suivante, par `FocusLost`).
+  `Application::takes_back() const` (nouveau, `g2t/platform/app.hpp`, faux par défaut) :
+  le bouton ou geste retour d'Android devient la touche Échap quand le jeu le prend
+  (`App` : partout sauf à l'écran titre, où Android met l'appli en arrière-plan).
+  `WindowConfig::max_pixel_ratio` et `change_max_pixel_ratio()` valent aussi sur Android :
+  le framebuffer est réduit (`ANativeWindow_setBuffersGeometry`) à ce rapport de pixels
+  par point au plus, l'écran l'agrandit ; `pixel_scale()` en tient compte.
 
 ## Tâches
 
@@ -125,7 +140,7 @@ Tenue à jour au fil des tâches.
 - [x] T2 — Plateforme Android dans le moteur : assets lus dans l'APK (FileLoader),
   sauvegarde dans le dossier privé de l'appli, son (AAudio), toucher. *(critère :
   construction verte ; assets présents dans l'APK ; tests C++ des parties communes)*
-- [ ] T3 — Vie de l'appli : pause quand on quitte, reprise sans perte (contexte
+- [x] T3 — Vie de l'appli : pause quand on quitte, reprise sans perte (contexte
   OpenGL recréé), bouton retour (pause, puis retour des menus), plein écran, zones
   sûres (encoche) par un petit pont Java/JNI. *(critère : construction verte ; le
   chemin de chaque événement relu et décrit au journal)*
@@ -167,3 +182,49 @@ Tenue à jour au fil des tâches.
 - 2026-12-19 — Fiche validée (statut Planifié). Choix de l'utilisateur : décisions
   1, 2 (clé), 4 validées ; pas d'APK sur le site ; pas d'émulateur ; seulement l'APK
   dans la Release GitHub sur étiquette ; envois sur GitHub autorisés pendant C35.
+- 2026-12-19 — T3, chemin de chaque événement, relu dans `sokol_app.h` (commit sokol
+  épinglé) et notre code, faute d'émulateur :
+  - **On quitte l'appli** (accueil, autre appli, écran éteint) : `onPause` → sokol
+    `SAPP_EVENTTYPE_SUSPENDED` → `android::forget_window()` puis
+    `LifecycleTracker::visibility(false)` → `Hidden` → `App::lifecycle` (son retenu,
+    sauvegarde écrite) et `FocusLost` en file → pause. sokol ne dessine plus
+    (`has_resumed` faux). Android détruit ensuite la surface : sokol détruit la surface
+    EGL mais **garde le contexte OpenGL** (créé une fois à la création de l'activité).
+  - **On revient** : `onResume` → `RESUMED` → `Active` (`FocusGained`) ; nouvelle
+    fenêtre → sokol recrée la surface EGL sur le même contexte, rien à recharger ;
+    `fit_framebuffer()` redimensionne la nouvelle fenêtre ; le jeu reste en pause,
+    « Reprendre » relance le compte à rebours. Le contexte n'est donc jamais perdu par
+    sokol ; un `EGL_CONTEXT_LOST` (vieux pilotes, rare depuis Android 8) n'est pas géré
+    par sokol : écran noir, relancer l'appli (noté au §7 si cela arrive).
+  - **Volet des notifications, boîte de dialogue du système** : seul le focus part ;
+    sokol cesse de dessiner sans envoyer d'événement. `GameActivity.onWindowFocusChanged`
+    → `nativeFocusLost()` → à la première image au retour, `focus(false)` puis
+    `focus(true)` : `FocusLost` → pause.
+  - **Bouton ou geste retour** : sokol n'envoie `SAPP_EVENTTYPE_ANDROID_BACK` qu'au
+    relâchement ; `takes_back()` vrai (tout écran sauf le titre) → Échap enfoncée puis
+    relâchée, événement consommé : en vol → pause ; en pause → reprise (compte à
+    rebours, comme Échap) ; Nouveautés, Réglages, Hangar → titre ; Crédits →
+    Réglages ; fin de partie → titre. Au titre, non consommé : Android met l'appli en
+    arrière-plan (Android 12 et plus) ou ferme l'activité (avant 12 ; la sauvegarde est
+    déjà écrite par `Hidden`). targetSdk 35 : l'ancien `KEYCODE_BACK` arrive encore
+    (le « retour prédictif » n'est obligatoire qu'à partir de targetSdk 36).
+  - **Fermeture** (glisser l'appli hors des récentes) : `onDestroy` → sokol
+    `cleanup` → `App::shutdown()` → `exit(0)` ; le lancement suivant repart de zéro
+    (`sokol_main()` → `g2t_main()`). Un processus tué en arrière-plan ne reçoit rien :
+    la sauvegarde a été écrite à `Hidden`.
+  - **Rotation, taille** : `configChanges` du manifeste → pas de recréation de
+    l'activité ; sokol envoie `RESIZED` (zone sûre remesurée) ; l'écouteur d'insets
+    rappelle `nativeSetInsets` (zone sûre remesurée à l'image suivante).
+  - **Plein écran et encoche** : immersif (`WindowInsetsController` dès Android 11,
+    drapeaux `SYSTEM_UI_FLAG_*` avant), barres remises à chaque retour du focus ;
+    dessin sous l'encoche (`LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS` / `SHORT_EDGES`) ;
+    zone sûre = encoche + barres visibles (cachées : zéro).
+  - **Rapport de pixels** : densité souvent ≥ 3 ; le framebuffer est réduit au rapport
+    du profil de qualité (2 en haute, 1,5 en moyenne, 1,25 en basse), comme sur le web.
+    Hypothèse relue dans AOSP (à confirmer sur téléphone) : `ANativeWindow_getWidth`
+    rend la taille de la fenêtre, pas celle des tampons réduits ; c'est aussi celle de
+    sokol pour placer les touchers. Au journal : `android: framebuffer WxH for a WxH
+    window`.
+  Workflow Android vert (run 50427419957) ; la bibliothèque exporte
+  `ANativeActivity_onCreate` et les deux méthodes natives (vérifié par `llvm-nm` sur la
+  machine de GitHub) ; `just check` passe.
