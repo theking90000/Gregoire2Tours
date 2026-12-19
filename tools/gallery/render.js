@@ -6,6 +6,7 @@ import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.j
 import { PALETTE } from "../assets/modeling/palette.mjs";
 import { buildPlaneMesh } from "../assets/plane-model.mjs";
 import { MODELS } from "../assets/models.mjs";
+import { toArrays } from "../assets/modeling/mesh.mjs";
 
 export const SKY = 0xdde8f0;
 export const GROUND = PALETTE.ground.hex;
@@ -73,6 +74,22 @@ export function liveryPlane(livery) {
   const { size } = MODELS.find((model) => model.id === "plane.airliner");
   const k = size.length / (max.z - min.z);
   geometry.translate(-(min.x + max.x) / 2, -min.y, -(min.z + max.z) / 2).scale(k, k, k);
+  geometry.computeBoundingBox();
+  return gameMaterials(new THREE.Mesh(geometry, new THREE.MeshBasicMaterial()));
+}
+
+/**
+ * A Mesh of the modeling library (tools/assets/modeling/), built in the
+ * page, as the game will see its .glb (flat faces, linear vertex colours),
+ * in the coordinates it was given (no recentring): the crafts of C33.
+ */
+export function meshObject(mesh) {
+  const { positions, normals, colors, indices } = toArrays(mesh);
+  const geometry = new THREE.BufferGeometry()
+    .setAttribute("position", new THREE.BufferAttribute(positions, 3))
+    .setAttribute("normal", new THREE.BufferAttribute(normals, 3))
+    .setAttribute("color", new THREE.BufferAttribute(colors, 3))
+    .setIndex(new THREE.BufferAttribute(indices, 1));
   geometry.computeBoundingBox();
   return gameMaterials(new THREE.Mesh(geometry, new THREE.MeshBasicMaterial()));
 }

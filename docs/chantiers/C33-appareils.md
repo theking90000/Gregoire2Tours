@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Planifié | J5 | C15, C22 |
+| En cours | J5 | C15, C22 |
 
 ## Objectif
 
@@ -68,13 +68,94 @@ de collision et la même conduite, seul le look change.
    Une sauvegarde existante est reprise telle quelle (l'avion de ligne et ses livrées
    restent possédés et portés).
 
+## Proposition de T1
+
+Planche : `just gallery`, puis la page **Appareils** (`/appareils.html`). Chaque appareil
+y vole au milieu de la grille des couloirs, au-dessus des cimes, l'avion de ligne dans
+le couloir de gauche et les deux jets de chasse à leur place de C10 (24 m sur le côté,
+15 m derrière, 6 m au-dessus) ; cadre rouge : la boîte de collision de l'avion de
+ligne, la même pour tous ; points magenta : départ des traînées ; orange : centre de
+l'explosion ; vert : axe d'une pièce qui tourne. Vues : jeu, derrière, trois quarts,
+côté, dessus ; « Tous côte à côte » montre les 8 (avion de ligne, 3 retenus,
+4 esquisses). Construits dans la page depuis `tools/assets/crafts.mjs`.
+
+### Les appareils
+
+| Appareil | Idée | Remplit (derrière, dessus, côté) | Triangles (avec pièces) |
+|---|---|---|---|
+| Avion de ligne (référence) | l'avion d'aujourd'hui | 46 %, 45 %, 83 % | 5 626 |
+| **Biplan** | rétro, deux ailes haubanées, cockpit ouvert et pilote, capot rond, grosses roues, hélice bipale en bois | 47 %, 48 %, 56 % | ≈ 875 |
+| **Hélicoptère** | une « libellule » : cabine-bulle vitrée à l'avant, poutre fine et fenestron (hélice carénée), petites ailes à nacelles, rotor tripale à bouts peints ; couleurs froides seulement | 44 %, 39 %, 58 % | ≈ 960 |
+| **Aile volante** | chevron sans queue, corps central fondu, verrière fumée, deux réacteurs enfouis, winglets, bandes lumineuses | 54 %, 69 %, 58 % | ≈ 640 |
+| Hydravion (esquisse) | aile haute, deux moteurs, deux gros flotteurs | 43 %, 67 %, 64 % | 310 |
+| Jet d'affaires (esquisse) | fin, ailes en flèche, réacteurs à l'arrière, empennage en T | 46 %, 43 %, 61 % | 378 |
+| Planeur (esquisse) | grandes ailes fines, une roue ; nacelles ajoutées pour remplir la boîte | 48 %, 42 %, 64 % | 298 |
+| Mini-dirigeable (esquisse) | ballon allongé, nacelle et deux hélices dessous, quatre empennages | 53 %, 64 %, 74 % | 378 |
+
+Tous à l'échelle de l'avion de ligne (≈ 44 m d'envergure, ≈ 44 m de long) : un biplan
+de 9 m serait un point sur l'écran et laisserait la boîte presque vide.
+
+**Critère chiffré** (`tools/assets/craft-fit.mjs`, testé par
+`tools/assets/tests/crafts.test.mjs`) :
+- **tient** : la boîte englobante du modèle, pièces tournantes balayées sur un tour
+  complet, reste dans celle de l'avion de ligne (46,4 × 15,5 × 48 m) : aucun appareil
+  ne déborde plus loin que l'avion que le joueur connaît ;
+- **remplit l'essentiel** : la silhouette couvre au moins **40 %** de la face de la
+  boîte de collision vue de derrière (la vue de la caméra, les chocs de face), **35 %**
+  vue de dessus, **50 %** vue de côté (cases de 25 cm). L'avion de ligne lui-même en
+  couvre 46 %, 45 % et 83 % (la boîte est indulgente : sans les bouts d'aile) : les
+  seuils sont à environ 85 % des siens de derrière et de dessus ; de côté, son long
+  tube est impossible à égaler pour un hélicoptère ou une aile volante.
+
+### Prix proposés (**à confirmer par l'utilisateur**)
+
+Même mesure que C15 T1 (fiche C15, « Mesure du gain ») : une **partie typique**
+rapporte **≈ 140 pièces** (une minute de vol, la moitié des pièces prises ; mesure plutôt
+basse : aimant et score ×2 de C25 non comptés). Pas de nouvelle mesure : rien n'a
+changé depuis dans la pose des pièces.
+
+| Appareil | Prix | Parties typiques | Ses deux livrées à acheter | Appareil complet |
+|---|---|---|---|---|
+| Avion de ligne | offert | — | 7 livrées (C15) | 10 600 (≈ 75 parties) |
+| Biplan | **2 000** | ≈ 14 | Commune 400, Rare 3 500 | 5 900 (≈ 42) |
+| Hélicoptère | **3 000** | ≈ 21 | Commune 400, Rare 3 500 | 6 900 (≈ 49) |
+| Aile volante | **4 500** | ≈ 32 | Commune 400, Rare 3 500 | 8 400 (≈ 60) |
+
+Logique : le premier appareil vient après une dizaine de parties (entre la commune et
+la rare de l'avion de ligne), le plus cher après une trentaine ; ordre de la boutique
+du moins au plus surprenant. Livrées : une commune bon marché pour changer tout de
+suite de couleur, une rare pour l'envie (fuselage doré ou noir, comme Obsidia et
+Dorane). Tout le hangar : 10 600 + 21 200 = 31 800 pièces (≈ 230 parties typiques).
+
 ## Interfaces
 
 Tenue à jour au fil des tâches.
 
+### Appareils et planche (T1)
+
+- `tools/assets/crafts.mjs` : `CRAFTS` (ordre du hangar, l'avion de ligne d'abord :
+  `{ id, name, price, idea, family, parts, liveries }`, chaque livrée
+  `{ id, name, tier, idea, colors: { body, main, accent } }` en `#RRGGBB`),
+  `SKETCHES` (les autres candidats, galerie seulement), `PLANE_BOX` (la boîte de
+  collision de l'avion de ligne, reprise par `models.mjs`), `AIRLINER_BOUNDS`,
+  `CENTRE` ; `craftMeshes(appareil, livrée)` et `sketchMesh(esquisse)` : les maillages
+  en coordonnées finales (base centrée à l'origine, comme les `.glb`).
+- Familles `tools/assets/families/craft-biplane.mjs`, `craft-helicopter.mjs`,
+  `craft-flying-wing.mjs` (réglage `piece` : `body` ou une pièce qui tourne ; couleurs
+  `body`, `main`, `accent` ; `rig()` : les points d'attache en coordonnées de
+  construction), `craft-sketch.mjs` (réglage `kind`), pièces communes
+  `craft-shapes.mjs`. `linearColor` accepte une couleur de livrée `#RRGGBB` à la place
+  d'un rôle de la palette (les livrées seulement).
+- `tools/assets/craft-fit.mjs` : `fill(triangles, boîte)` → `{ rear, top, side }`,
+  `FIT` (les seuils), `swept` (une pièce balayée autour de son axe), `holds`.
+- Planche `tools/gallery/appareils.html` / `.js` : `?craft=<id>&livery=<id>`,
+  `?mode=all`, `#rear` / `#quarter` / `#side` / `#top` ; flèches gauche/droite :
+  appareil, haut/bas : livrée. `meshObject(mesh)` (`render.js`) : un `Mesh` de
+  l'atelier dans une page.
+
 ## Tâches
 
-- [ ] T1 — Proposition : 5 ou 6 appareils esquissés (formes simples, une livrée
+- [x] T1 — Proposition : 5 ou 6 appareils esquissés (formes simples, une livrée
   chacun) sur une planche de la galerie, en contexte de jeu (grille, décor, avion
   actuel, jet de chasse), avec leur boîte de collision visible ; prix proposés.
   *(critère : la planche s'ouvre avec `just gallery` ; chaque esquisse tient dans la

@@ -14,6 +14,10 @@ import * as cimesTank from "./cimes-tank.mjs";
 import * as cimesTower from "./cimes-tower.mjs";
 import * as cloud from "./cloud.mjs";
 import * as coin from "./coin.mjs";
+import * as craftBiplane from "./craft-biplane.mjs";
+import * as craftFlyingWing from "./craft-flying-wing.mjs";
+import * as craftHelicopter from "./craft-helicopter.mjs";
+import * as craftSketch from "./craft-sketch.mjs";
 import * as fighterJet from "./fighter-jet.mjs";
 import * as helicopter from "./helicopter.mjs";
 import * as powerUp from "./power-up.mjs";
@@ -31,6 +35,10 @@ export const FAMILIES = {
   "cimes-tower": cimesTower,
   cloud,
   coin,
+  "craft-biplane": craftBiplane,
+  "craft-flying-wing": craftFlyingWing,
+  "craft-helicopter": craftHelicopter,
+  "craft-sketch": craftSketch,
   "fighter-jet": fighterJet,
   helicopter,
   "power-up": powerUp,

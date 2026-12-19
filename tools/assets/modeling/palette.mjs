@@ -147,8 +147,14 @@ export function hexToLinear(hex) {
   return [1, 3, 5].map((i) => srgbToLinear(parseInt(hex.slice(i, i + 2), 16) / 255));
 }
 
-/** Linear RGB of a palette role. Unknown roles are an error listing the known ones. */
+/**
+ * Linear RGB of a palette role. Unknown roles are an error listing the known
+ * ones. A livery colour ("#RRGGBB", C33) is taken as it is: the crafts'
+ * liveries (crafts.mjs) paint with the colours the player buys, like the
+ * airliner's (plane-model.mjs); everything else names a role.
+ */
 export function linearColor(role) {
+  if (typeof role === "string" && role.startsWith("#")) return hexToLinear(role);
   const entry = PALETTE[role];
   if (!entry)
     throw new Error(`unknown palette colour "${role}" (known: ${Object.keys(PALETTE).join(", ")})`);
