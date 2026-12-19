@@ -10,6 +10,12 @@
 # Linux, tools pinned: Emscripten from the published ref's .emsdk-version, bun,
 # just; sokol-shdc is pinned in cmake/Shaders.cmake. No tests here: they stay
 # local (AGENT.md §10, the user's choice).
+#
+# On a version tag, the Android app too (C35): the job « android » builds the
+# APK (android.yml) and makes the tag's GitHub Release with it. A job of its
+# own, beside the site's: an APK that fails neither holds back nor breaks the
+# site (rerun it alone from the run's page). Not when publishing by hand (an
+# older version's site).
 name: Publier
 
 on:
@@ -101,3 +107,12 @@ jobs:
       - name: Publish (the whole site switches at once)
         id: deployment
         uses: actions/deploy-pages@v5
+
+  android:
+    if: github.event_name == 'push'
+    permissions:
+      contents: write # the Release
+    uses: ./.github/workflows/android.yml
+    with:
+      release: publish
+    secrets: inherit
