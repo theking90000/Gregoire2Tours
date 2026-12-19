@@ -5,6 +5,11 @@
 - Un premier décor complet, plus coloré et détaillé.
 - De nouveaux appareils, des missions et d'autres décors.
 
+## 0.25.0 — En ligne (19/12/2026)
+
+- Le jeu est en ligne et se met à jour tout seul.
+- Installez-le sur votre téléphone comme une appli : il se lance même sans réseau.
+
 ## 0.24.0 — Le hangar (17/12/2026)
 
 - Le bouton « Hangar » ouvre la boutique : achetez des livrées avec vos pièces et volez avec.

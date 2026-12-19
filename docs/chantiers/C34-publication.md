@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| En cours | Sortie 1.0 | C20 |
+| Terminé | Sortie 1.0 | C20 |
 
 ## Objectif
 
@@ -262,3 +262,10 @@ Précisions prises pendant la réalisation (2026-12-19, par l'agent du chantier)
     Playwright désactivent le cache HTTP du navigateur : à savoir pour les lire.
     Un `build` local change à chaque commit (`git describe`) : `just build`
     reconfigure les deux builds Wasm à chaque fois (quelques secondes).
+- 2026-12-19 — **Terminé** (validé par l'utilisateur, version 0.25.0). Le chef de
+  projet a vérifié les commits, `just test`, les cinq publications vertes et le dépôt
+  toujours privé. La description de l'appli devient « Grégoire2Tours C++ Édition ».
+  L'étiquette `v0.25.0` est la première publication déclenchée par une étiquette.
+  Restent à voir sur téléphone, quand l'utilisateur pourra : installation iPhone et
+  Android, plein écran, mode avion, mise à jour de l'appli installée. T7 (serveur SSH)
+  reste à faire plus tard.
