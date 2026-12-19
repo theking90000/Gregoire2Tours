@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| En cours | J5 | C15, C22 |
+| Terminé | J5 | C15, C22 |
 
 ## Objectif
 
@@ -379,7 +379,7 @@ livrées sont chargées à la fois.
   *(critère : tests de la progression ; captures du hangar)*
 - ⏸ Pause : validation par l'utilisateur (il achète et vole avec chaque appareil,
   `just dev` ou `just web`) ; retouches éventuelles en T5
-- [ ] T5 — Retouches demandées à la pause, relecture, mode d'emploi pour ajouter un
+- [x] T5 — Retouches demandées à la pause, relecture, mode d'emploi pour ajouter un
   appareil plus tard (`docs/GUIDE-MODELES.md`). *(critère : `just check render`)*
 
 ## Critères de fin
@@ -472,3 +472,10 @@ livrées sont chargées à la fois.
   flèche) et moins celle du biplan, d'où un facteur commun prudent (0,8) ; un
   écran Mac en veille ne donne plus d'images à la fenêtre (captures bloquées) :
   `caffeinate -u` le réveille. Choix à confirmer : décision 11.
+- 2026-12-19 — **Terminé** (validé par l'utilisateur, « ok good validé » ; version
+  0.28.0). Hangar repensé pour mobile (carrousel d'appareils) validé ; décisions 9 à
+  11 et prix (2 000, 3 000, 4 500) confirmés par cette validation. Le chef de projet a
+  ajouté « Ajouter un appareil au hangar » dans `docs/GUIDE-MODELES.md` (§5). `just
+  smoke` non lancé (le jeu a été joué par l'utilisateur). Petits défauts vus sur les
+  captures, laissés pour plus tard : l'avion de ligne un peu petit en portrait, la
+  fenêtre « Acheter ? » qui recouvre le nom de l'appareil en paysage.

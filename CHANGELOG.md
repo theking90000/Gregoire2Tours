@@ -3,7 +3,12 @@
 ## À venir
 
 - Un premier décor complet, plus coloré et détaillé.
-- De nouveaux appareils, des missions et d'autres décors.
+- Des missions et d'autres décors.
+
+## 0.28.0 — Nouveaux appareils (19/12/2026)
+
+- Trois nouveaux appareils au hangar : un biplan, un hélicoptère et une aile volante, chacun avec ses livrées.
+- Le hangar est plus clair sur téléphone : faites défiler les appareils avec les flèches ou du doigt.
 
 ## 0.27.0 — Sur ordinateur (19/12/2026)
 

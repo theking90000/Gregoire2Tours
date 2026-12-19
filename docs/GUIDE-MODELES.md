@@ -203,6 +203,28 @@ export const FAMILIES = {
 
 **4. Regarder** dans la galerie (`just gallery`) : la carte `scenery.kiosk` apparaît.
 
+### Ajouter un appareil au hangar (C33)
+
+Un appareil (biplan, hélicoptère…) est un modèle comme les autres, plus quelques
+règles pour que le jeu reste juste.
+
+1. **La forme** : un fichier `tools/assets/families/craft-<nom>.mjs` (prendre
+   `craft-biplane.mjs` pour modèle), déclaré dans `families/index.mjs`. Ce qui tourne
+   (hélice, rotor) est une **pièce à part**, dans la même famille.
+2. **La fiche de l'appareil** : une entrée dans `CRAFTS` de `tools/assets/crafts.mjs`
+   (`id`, `name`, `price`, `family`, `parts`, et **trois livrées** : une `free`, une
+   `common`, une `rare`, avec leurs couleurs). Les points d'attache (traînées,
+   explosion, flammes, axe des pièces) se règlent dans la famille (`rig`).
+3. **La règle d'équité** : l'appareil doit tenir dans l'encombrement de l'avion de
+   ligne et remplir sa boîte de collision ; `just test` le vérifie
+   (`tests/crafts.test.mjs`). S'il échoue, agrandir ou réduire la forme, jamais la
+   boîte.
+4. **Voir** : `just gallery`, page **Appareils** (en situation de jeu, boîte visible),
+   puis `just dev --craft=<id>` pour voler avec, et
+   `just dev --coins=50000 --save-dir=build/save-essai` pour l'acheter au hangar.
+5. `just assets` écrit les modèles et `assets/crafts.json` ; le jeu n'a rien d'autre
+   à apprendre.
+
 ## 6. Importer un modèle fait à la main (Blender ou autre)
 
 On peut aussi dessiner un modèle dans un logiciel de 3D et l'importer : il passera
