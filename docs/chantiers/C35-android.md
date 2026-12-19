@@ -104,6 +104,17 @@ Tenue à jour au fil des tâches.
 - **Journal** (T1) : `g2t::log` écrit dans logcat sur Android, étiquette `g2t` (sokol :
   `sokol`) ; au démarrage, `app: Grégoire2Tours <version>`, puis `android: <fabricant>
   <modèle>, Android <n> (API <n>)` et `android: <GL_VERSION> / <GL_RENDERER> / <GL_VENDOR>`.
+- **Données et sauvegarde** (T2) : sur Android, `FileLoader` lit les assets de l'APK par
+  l'`AAssetManager` (`engine/platform/src/android/file_asset.cpp`), racine
+  `default_asset_root()` = `assets/` ; les `..` sont résolus (`assets/../CHANGELOG.md` →
+  `CHANGELOG.md`), un fichier absent donne `FileErrorKind::NotFound`.
+  `default_data_folder()` = dossier privé de l'appli (`internalDataPath`,
+  `/data/user/0/<appli>/files`), gardé par les mises à jour, effacé avec l'appli : la
+  sauvegarde y est écrite comme sur disque (`make_disk_storage`). `read_device()` donne
+  la mémoire du téléphone (choix de la qualité au départ, comme `deviceMemory` sur le
+  web). Son par sokol_audio (AAudio), toucher par sokol_app, sans code propre.
+  En-tête privé `engine/platform/src/android/android.hpp` (`asset_manager()`,
+  `internal_data_path()`).
 
 ## Tâches
 
@@ -111,7 +122,7 @@ Tenue à jour au fil des tâches.
   un APK signé (lancement manuel sur `main`, APK en pièce jointe du workflow), clé
   créée et mise dans les secrets. *(critère : une exécution verte ; l'APK contient la
   bibliothèque arm64 et est signé)*
-- [ ] T2 — Plateforme Android dans le moteur : assets lus dans l'APK (FileLoader),
+- [x] T2 — Plateforme Android dans le moteur : assets lus dans l'APK (FileLoader),
   sauvegarde dans le dossier privé de l'appli, son (AAudio), toucher. *(critère :
   construction verte ; assets présents dans l'APK ; tests C++ des parties communes)*
 - [ ] T3 — Vie de l'appli : pause quand on quitte, reprise sans perte (contexte
