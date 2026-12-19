@@ -70,3 +70,9 @@ int run(const WindowConfig& config, Application& app);
 void quit() noexcept;
 
 } // namespace g2t::platform
+
+// The program's entry, defined by the program (app/main.cpp): main() calls it
+// natively and in the browser. On Android there is no main(): the platform
+// calls it when the activity starts, and run() then only records the window
+// to open, like in the browser it returns at once (C35).
+int g2t_main(int argc, char* argv[]);

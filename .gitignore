@@ -21,3 +21,8 @@ node_modules/
 
 # Claude Code worktrees
 /.claude/worktrees/
+
+# Signing keys never go in the repository (C35: GitHub secrets only)
+*.p12
+*.jks
+*.keystore

@@ -1,0 +1,8 @@
+# Gradle's output and caches (the build runs on GitHub only).
+.gradle/
+build/
+app/build/
+local.properties
+*.keystore
+*.jks
+*.p12

@@ -5,12 +5,21 @@ target_include_directories(g2t_app PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(g2t_app PUBLIC g2t::core g2t::input g2t::anim g2t::platform g2t::save g2t::assets g2t::audio g2t::gfx g2t::ui g2t::sim g2t::world g2t::rules g2t::progress g2t::view)
 g2t_set_warnings(g2t_app)
 
-add_executable(g2t main.cpp)
+# On Android the game is libg2t.so, loaded by the NativeActivity of android/
+# (C35). ANativeActivity_onCreate, sokol_app's entry, is referenced by nobody
+# in our code: -u keeps it in the library.
+if(ANDROID)
+    add_library(g2t SHARED main.cpp)
+    target_link_options(g2t PRIVATE -u ANativeActivity_onCreate)
+else()
+    add_executable(g2t main.cpp)
+endif()
 target_link_libraries(g2t PRIVATE g2t_app)
 g2t_set_warnings(g2t)
 g2t_configure_web_executable(g2t)
 # The game's version, from the last git tag (cmake/Version.cmake): the news screen shows it.
 target_compile_definitions(g2t_app PRIVATE G2T_VERSION="${G2T_VERSION}")
+target_compile_definitions(g2t PRIVATE G2T_VERSION="${G2T_VERSION}")
 
 # The mixer for the browser's AudioWorklet (C20 T6, `?audio=worklet`, a
 # trial): a standalone module, no JavaScript glue nor threads, loaded by

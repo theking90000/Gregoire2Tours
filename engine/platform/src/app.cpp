@@ -1,5 +1,6 @@
 #include <g2t/platform/app.hpp>
 
+#include "android/android.hpp"
 #include "event_feed.hpp"
 #include "safe_area.hpp"
 #include "web/bridge.hpp"
@@ -7,6 +8,12 @@
 #include <sokol_log.h>
 
 #include <optional>
+
+#ifdef __ANDROID__
+#include <g2t/core/assert.hpp>
+
+#include <array>
+#endif
 
 namespace g2t::platform {
 
@@ -183,6 +190,9 @@ void on_event(const sapp_event* event, void* user_data) noexcept {
 }
 
 void on_init(void* user_data) noexcept {
+#ifdef __ANDROID__
+    android::log_start();
+#endif
     refresh_safe_area();
     runtime_from(user_data).app->init();
 }
@@ -192,6 +202,14 @@ void on_frame(void* user_data) noexcept {
     runtime.app->frame(sapp_frame_duration(), runtime.feed.now(), runtime.feed.events());
     runtime.feed.clear();
 }
+
+#ifdef __ANDROID__
+// What run() asked for, handed to sokol_app by sokol_main().
+[[nodiscard]] std::optional<sapp_desc>& android_desc() noexcept {
+    static std::optional<sapp_desc> desc;
+    return desc;
+}
+#endif
 
 } // namespace
 
@@ -218,7 +236,11 @@ int run(const WindowConfig& config, Application& app) {
     desc.srgb = false;
     web::set_max_pixel_ratio(config.max_pixel_ratio);
     desc.logger.func = slog_func;
+#ifdef __ANDROID__
+    android_desc() = desc; // opened by sokol_app once sokol_main() returns it
+#else
     sapp_run(&desc);
+#endif
     return 0;
 }
 
@@ -231,3 +253,19 @@ void quit() noexcept {
 }
 
 } // namespace g2t::platform
+
+#ifdef __ANDROID__
+// Android has no main(): when the activity starts, sokol_app's
+// ANativeActivity_onCreate asks for its sapp_desc here, on the activity's
+// thread; the frames then run on sokol_app's own thread. The program's
+// g2t_main() builds the game and calls run(), which only records the window
+// (C35). When the activity is destroyed, sokol_app ends the process: the
+// next start begins afresh.
+sapp_desc sokol_main(int /*argc*/, char* /*argv*/[]) {
+    static std::array<char, 4> program{'g', '2', 't', '\0'};
+    std::array<char*, 2>       arguments{program.data(), nullptr};
+    g2t_main(1, arguments.data());
+    G2T_ASSERT(g2t::platform::android_desc().has_value(), "g2t_main() must call platform::run()");
+    return *g2t::platform::android_desc();
+}
+#endif

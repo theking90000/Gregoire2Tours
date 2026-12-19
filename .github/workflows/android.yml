@@ -1,0 +1,176 @@
+# Builds the Android app (C35, docs/PUBLIER.md): the game's libg2t.so (CMake
+# preset android-arm64, NDK) in an APK (Gradle, android/), signed with the
+# key kept in the repository's secrets.
+#
+# - By hand (Actions → Android → Run workflow, or
+#   `gh workflow run android.yml -f ref=main`): the APK is attached to the run
+#   (« Artifacts »), nothing is published. `-f release=draft` also makes a
+#   draft GitHub Release with it, for a trial (delete it afterwards).
+# - From « Publier » (publish.yml) on a version tag: the same build, then the
+#   tag's GitHub Release with the APK and the version's CHANGELOG section.
+#
+# Nothing Android runs on the user's computer: everything is here, on Linux,
+# versions pinned. No emulator (the user's choice): the checks are the build,
+# the APK's content and its signature.
+name: Android
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Version à construire : une étiquette (v0.25.0) ou main ; vide = celle choisie au-dessus"
+        required: false
+        default: ""
+      release:
+        description: "Release GitHub : none (APK en pièce jointe seulement) ou draft (brouillon d'essai)"
+        required: false
+        default: none
+        type: choice
+        options: [none, draft]
+  workflow_call:
+    inputs:
+      ref:
+        required: false
+        type: string
+        default: ""
+      release:
+        description: "none, draft, or publish (the tag's Release)"
+        required: false
+        type: string
+        default: none
+
+permissions:
+  contents: write
+
+env:
+  NDK_VERSION: "30.0.16248370"
+  GRADLE_VERSION: "8.11.1"
+  JAVA_VERSION: "17"
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out the version to build (its whole history and tags, for its version number)
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+          fetch-depth: 0
+
+      - name: Read the version
+        id: version
+        run: |
+          git describe --tags --always --match "v[0-9]*"
+          tag=$(git describe --tags --abbrev=0 --match "v[0-9]*")
+          version=${tag#v}
+          echo "Version $version (tag $tag)"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Install Ninja
+        run: sudo apt-get update -q && sudo apt-get install -yq ninja-build
+
+      - name: Install Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Install the NDK (pinned)
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK_VERSION" > /dev/null
+          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+
+      - name: Build the game (libg2t.so, arm64)
+        run: |
+          cmake --preset android-arm64
+          cmake --build --preset android-arm64
+          ls -l build/android-arm64/app/libg2t.so
+
+      - name: Install Gradle (pinned)
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: ${{ env.GRADLE_VERSION }}
+
+      - name: Build the APK (signed with the repository's key)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          G2T_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          G2T_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          G2T_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::The secret ANDROID_KEYSTORE_BASE64 is missing (docs/PUBLIER.md, the key)"
+            exit 1
+          fi
+          export G2T_KEYSTORE_FILE="$RUNNER_TEMP/release.p12"
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$G2T_KEYSTORE_FILE"
+          gradle -p android --no-daemon assembleRelease -Pg2tVersion=${{ steps.version.outputs.version }}
+          rm -f "$G2T_KEYSTORE_FILE"
+
+      - name: Check the APK (library, data, signature)
+        id: apk
+        run: |
+          apk=android/app/build/outputs/apk/release/app-release.apk
+          name=Gregoire2Tours-${{ steps.version.outputs.version }}.apk
+          cp "$apk" "$name"
+          unzip -l "$name" > content.txt
+          grep -E "lib/arm64-v8a/libg2t\.so$" content.txt
+          grep -E "assets/CHANGELOG\.md$" content.txt
+          grep -E "assets/assets/catalog\.json$" content.txt
+          echo "Files: $(grep -c "assets/assets/" content.txt) game data files"
+          build_tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$build_tools/apksigner" verify --verbose --print-certs "$name" | grep -E "Verified using|Signer #1 certificate (DN|SHA-256)"
+          "$build_tools/aapt2" dump badging "$name" | head -3
+          ls -l "$name"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+
+      - name: Attach the APK to this run
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.apk.outputs.name }}
+          path: ${{ steps.apk.outputs.name }}
+          if-no-files-found: error
+
+      - name: Write the release notes (the version's section of CHANGELOG.md)
+        if: inputs.release == 'draft' || inputs.release == 'publish'
+        run: |
+          version=${{ steps.version.outputs.version }}
+          awk -v v="$version" '
+            /^## / { if (found) exit; if (index($0, "## " v " ") == 1) { found = 1; print substr($0, 4) > "title.txt"; next } }
+            found { print }
+          ' CHANGELOG.md > notes.md
+          if [ ! -s title.txt ]; then
+            echo "$version" > title.txt
+            echo "Pas de section $version dans CHANGELOG.md." > notes.md
+          fi
+          {
+            echo
+            echo "---"
+            echo
+            echo "Appli Android : **${{ steps.apk.outputs.name }}** ci-dessous (« Assets »). L'installer : docs/PUBLIER.md."
+          } >> notes.md
+          cat title.txt notes.md
+
+      - name: Make the GitHub Release
+        if: inputs.release == 'draft' || inputs.release == 'publish'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="Grégoire2Tours $(cat title.txt)"
+          name=${{ steps.apk.outputs.name }}
+          if [ "${{ inputs.release }}" = publish ]; then
+            tag=${{ steps.version.outputs.tag }}
+            if gh release view "$tag" > /dev/null 2>&1; then
+              gh release upload "$tag" "$name" --clobber
+              gh release edit "$tag" --title "$title" --notes-file notes.md
+            else
+              gh release create "$tag" "$name" --verify-tag --title "$title" --notes-file notes.md
+            fi
+          else
+            tag="v${{ steps.version.outputs.version }}-essai.${{ github.run_number }}"
+            gh release create "$tag" "$name" --draft --target "$(git rev-parse HEAD)" \
+              --title "$title (essai)" --notes-file notes.md
+          fi
+          echo "Release $tag:"
+          gh release view "$tag" --json name,isDraft,tagName,assets --jq '{name, isDraft, tagName, assets: [.assets[].name]}'

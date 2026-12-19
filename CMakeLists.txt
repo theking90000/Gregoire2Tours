@@ -28,6 +28,9 @@ set(CMAKE_LINK_LIBRARIES_STRATEGY REORDER_FREELY)
 
 if(EMSCRIPTEN)
     set(_g2t_default_backend WebGPU)
+elseif(ANDROID)
+    # OpenGL ES 3 (C35, decision 3): the shaders' glsl300es, as for WebGL2.
+    set(_g2t_default_backend GLES3)
 elseif(APPLE)
     set(_g2t_default_backend Metal)
 elseif(WIN32)
@@ -37,7 +40,7 @@ else()
 endif()
 
 set(G2T_GFX_BACKEND ${_g2t_default_backend} CACHE STRING "sokol_gfx backend")
-set_property(CACHE G2T_GFX_BACKEND PROPERTY STRINGS Metal D3D11 GL WebGPU WebGL2)
+set_property(CACHE G2T_GFX_BACKEND PROPERTY STRINGS Metal D3D11 GL WebGPU WebGL2 GLES3)
 
 option(G2T_BUILD_TESTS "Build the doctest suites" ${PROJECT_IS_TOP_LEVEL})
 option(G2T_SANITIZERS  "Build with AddressSanitizer + UBSan (native only)" OFF)
@@ -106,11 +109,11 @@ add_subdirectory(game/view)
 add_subdirectory(app)
 
 # Development tools in C++ (native only, never shipped).
-if(NOT EMSCRIPTEN)
+if(NOT EMSCRIPTEN AND NOT ANDROID)
     add_subdirectory(tools/world-check)
 endif()
 
-if(G2T_BUILD_TESTS AND NOT EMSCRIPTEN)
+if(G2T_BUILD_TESTS AND NOT EMSCRIPTEN AND NOT ANDROID)
     enable_testing()
     add_subdirectory(tests)
 endif()

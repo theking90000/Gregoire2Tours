@@ -13,6 +13,11 @@ if(EMSCRIPTEN)
     set(_g2t_pixel_ratio_js ${CMAKE_CURRENT_SOURCE_DIR}/src/web/pixel_ratio.js)
     target_link_options(g2t_platform PUBLIC "--js-library=${_g2t_pixel_ratio_js}")
     set_property(TARGET g2t_platform APPEND PROPERTY INTERFACE_LINK_DEPENDS ${_g2t_pixel_ratio_js})
+elseif(ANDROID)
+    # Inside the APK (C35): android/ packs assets/ and CHANGELOG.md in the
+    # APK's assets, read through the AAssetManager (src/android/).
+    set(_g2t_asset_root "assets/")
+    target_link_libraries(g2t_platform PRIVATE android log)
 else()
     set(_g2t_asset_root "${PROJECT_SOURCE_DIR}/assets/")
 endif()

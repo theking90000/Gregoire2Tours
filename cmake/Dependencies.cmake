@@ -19,9 +19,24 @@ if(APPLE)
 else()
     set(_sokol_impl ${CMAKE_BINARY_DIR}/sokol/sokol_impl.c)
 endif()
+# On Android there is no main(): sokol_app's NativeActivity entry calls
+# sokol_main() (engine/platform/src/app.cpp), so no SOKOL_NO_ENTRY there (C35).
+# The window sokol_app draws into is private to it; one accessor lets the
+# platform layer size the framebuffer (the pixel-ratio cap) on Android.
+if(ANDROID)
+    set(_sokol_entry "")
+    set(_sokol_android_extra [[
+/* engine/platform/src/android/window.cpp: the window sokol_app draws into
+   (null while the app is in the background), on sokol_app's loop thread. */
+ANativeWindow* g2t_sapp_android_window(void) { return _sapp.android.current.window; }
+]])
+else()
+    set(_sokol_entry "#define SOKOL_NO_ENTRY")
+    set(_sokol_android_extra "")
+endif()
 file(CONFIGURE OUTPUT ${_sokol_impl} CONTENT [[
 #define SOKOL_IMPL
-#define SOKOL_NO_ENTRY
+@_sokol_entry@
 #include "sokol_log.h"
 #include "sokol_app.h"
 #include "sokol_gfx.h"
@@ -29,15 +44,19 @@ file(CONFIGURE OUTPUT ${_sokol_impl} CONTENT [[
 #include "sokol_time.h"
 #include "sokol_debugtext.h"
 #include "sokol_audio.h"
-]])
+@_sokol_android_extra@
+]] @ONLY)
 
 add_library(sokol STATIC ${_sokol_impl})
 # util/: sokol_debugtext.h, the on-screen debug text (C19).
 target_include_directories(sokol SYSTEM PUBLIC ${sokol_SOURCE_DIR} ${sokol_SOURCE_DIR}/util)
 # sokol_audio.h (engine/audio, C17): CoreAudio on Apple platforms, PulseAudio
 # on Linux; WebAudio and WASAPI need nothing more.
+# On Android, AAudio (C35, decision 3).
 if(APPLE)
     target_link_libraries(sokol PUBLIC "-framework AudioToolbox")
+elseif(ANDROID)
+    target_link_libraries(sokol PUBLIC aaudio)
 elseif(UNIX AND NOT EMSCRIPTEN)
     target_link_libraries(sokol PUBLIC pulse-simple pulse)
 endif()
@@ -62,6 +81,10 @@ elseif(G2T_GFX_BACKEND STREQUAL "WebGPU")
     target_compile_definitions(sokol PUBLIC SOKOL_WGPU)
     target_compile_options(sokol PUBLIC --use-port=emdawnwebgpu)
     target_link_options(sokol PUBLIC --use-port=emdawnwebgpu)
+elseif(G2T_GFX_BACKEND STREQUAL "GLES3")
+    # Android (C35): sokol_app's NativeActivity, EGL and OpenGL ES 3.
+    target_compile_definitions(sokol PUBLIC SOKOL_GLES3)
+    target_link_libraries(sokol PUBLIC GLESv3 EGL android log)
 elseif(G2T_GFX_BACKEND STREQUAL "WebGL2")
     target_compile_definitions(sokol PUBLIC SOKOL_GLES3)
     target_link_options(sokol PUBLIC -sMIN_WEBGL_VERSION=2 -sMAX_WEBGL_VERSION=2)
@@ -71,7 +94,7 @@ endif()
 
 # ---------------------------------------------------------------- doctest
 
-if(G2T_BUILD_TESTS AND NOT EMSCRIPTEN)
+if(G2T_BUILD_TESTS AND NOT EMSCRIPTEN AND NOT ANDROID)
     CPMAddPackage(
         NAME doctest
         GITHUB_REPOSITORY doctest/doctest

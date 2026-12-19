@@ -68,6 +68,9 @@ namespace {
 
 using namespace g2t;
 
+// The game's version, from the last git tag v0.N.P (cmake/Version.cmake).
+constexpr std::string_view kVersion = G2T_VERSION;
+
 // The world's segments (C07), written by `just segments`, and the
 // difficulty's settings (C09), written by hand.
 constexpr std::string_view kSegmentsPath   = "world/segments.json";
@@ -2097,14 +2100,15 @@ private:
 
 } // namespace
 
-int main(int argc, char* argv[]) {
+int g2t_main(int argc, char* argv[]) {
+    log::info("app: Grégoire2Tours {}", kVersion.empty() ? "(no version tag)" : kVersion);
     Options                       options = parse_options({argv, static_cast<usize>(argc)});
     const platform::DeviceReading device  = platform::read_device();
     options.device_quality =
         view::choose_quality({.cores = device.cores, .memory_gb = device.memory_gb});
     log::info("graphics: {} cores, {:.0f} GB of memory (0: unknown)", device.cores,
               device.memory_gb);
-    // Static: in the browser main() returns before the first frame.
+    // Static: in the browser and on Android this returns before the first frame.
     static App             app{options};
     platform::WindowConfig window;
     // The quality as the save and the options decide it (App::quality()).
@@ -2115,3 +2119,9 @@ int main(int argc, char* argv[]) {
     }
     return platform::run(window, app);
 }
+
+#ifndef __ANDROID__
+int main(int argc, char* argv[]) {
+    return g2t_main(argc, argv);
+}
+#endif
