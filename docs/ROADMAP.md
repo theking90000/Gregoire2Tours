@@ -198,7 +198,7 @@ besoin (pas forcément terminés).
 | C34 | Publication web et sortie 1.0 | C20 | Terminé (serveur SSH, T7, plus tard) | [C34](chantiers/C34-publication.md) |
 | C35 | Application Android native | C20, C21, C34 | Terminé (à essayer sur un téléphone) | [C35](chantiers/C35-android.md) |
 | C36 | Version ordinateur | C20, C34, C35 | Terminé | [C36](chantiers/C36-ordinateur.md) |
-| C37 | Célébrations des réussites | C14, C18, C31 | Brouillon | [C37](chantiers/C37-celebrations.md) |
+| C37 | Célébrations des réussites | C14, C18, C31 | Planifié | [C37](chantiers/C37-celebrations.md) |
 
 ### C01 — Rendu 3D et scène
 Caméra perspective, éclairage simple (directionnel + ambiant teinté), brouillard de
@@ -756,6 +756,8 @@ portuaire, campagne, canyon.
 
 À trier lors de la planification des chantiers concernés.
 
+- **Fêter les achats du hangar** (écarté de C37, 2026-12-19) : une animation quand on
+  achète un avion ou une livrée.
 - **Livrées gagnées par les missions** (écartées de C31 par l'utilisateur, 2026-12-19) :
   des livrées exclusives, débloquées en finissant certaines séries de missions plutôt
   qu'achetées. Demande des modèles et touche au hangar (C15, C33) : un chantier à part.
