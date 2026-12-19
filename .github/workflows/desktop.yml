@@ -68,6 +68,12 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
+      # Windows' git turns LF into CRLF by default: the data copied into the
+      # program must be the repository's bytes, as on the other systems.
+      - name: Keep the files' line endings (Windows)
+        if: matrix.system == 'windows'
+        run: git config --global core.autocrlf false
+
       - name: Check out the version to build (its whole history and tags, for its version number)
         uses: actions/checkout@v7
         with:
@@ -171,13 +177,15 @@ jobs:
           ls -l "$program"
           "$program" --version | tee version.txt
           grep -E "^data: inside the program, [0-9]+ files" version.txt
+          # The bytes of the repository, line endings included.
+          grep -Fx "read: catalog.json ($(git cat-file -s HEAD:assets/catalog.json) bytes)" version.txt
 
       - name: Pack the archive
         id: archive
         run: |
           archive=$(tools/desktop/package.sh ${{ matrix.system }} ${{ steps.version.outputs.version }} out)
           case "$archive" in
-          *.zip) unzip -l "$archive" ;;
+          *.zip) python3 -m zipfile -l "$archive" || python -m zipfile -l "$archive" ;;
           *) tar -tvzf "$archive" ;;
           esac
           ls -l "$archive"
