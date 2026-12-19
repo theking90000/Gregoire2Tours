@@ -124,14 +124,16 @@ Décisions techniques (le sous-agent peut les ajuster en le notant) :
     (paysage), avec « Série terminée : ×5 ! » sur un ruban vert comme « Nouveau
     record ! ». Le jour du défi est écrit « Samedi 19 décembre ». `MISSIONS_STYLE`
     passe dans `MENU_STYLE.missions` (et `kMenuStyle`) en T4.
-15. **Missions dans le menu pause** (2026-12-19, demandé par l'utilisateur) : le menu
+15. **Missions dans le menu pause** (2026-12-19, demandé par l'utilisateur ; *validé
+    par l'utilisateur, 2026-12-19*) : le menu
     pause montre la série en cours, « ★ ×N » et les trois missions avec leur barre, **la
     partie en cours comprise** (ce que compte `MissionRun` jusque-là), et, si la partie
     est le défi du jour, son objectif et sa barre. Un panneau compact (une ligne de
     texte par mission) : en portrait sous le titre et la rangée, remontés sous les
-    pilules du HUD, il **cache l'avion** (pas la place pour les deux, *à confirmer par
-    l'utilisateur*) ; en paysage à droite sous le HUD, le titre et la rangée à gauche.
-    Le C++ va en **T5** : il lit la progression de la partie en cours (`MissionRun`)
+    pilules du HUD, il **cache l'avion** (pas la place pour les deux, accepté) ; en paysage à droite sous le HUD, le titre et la rangée à gauche.
+    Espacements aérés à la demande de l'utilisateur (`MISSIONS_STYLE.pause` : `gap`,
+    `padding`, `header`, `rowHeight`, `barGap`, `split`), réduits ensemble jusqu'à
+    `least` (60 %) quand la place manque. Le C++ va en **T5** : il lit la progression de la partie en cours (`MissionRun`)
     et sait si la partie est un défi, ce que T5 branche.
 16. **« un » pour un objectif de 1** (2026-12-19, choix de l'utilisateur) :
     `describe` écrit « Prenez un aimant » ; `{e}` dans le texte donne « une » (« Semez
@@ -381,3 +383,8 @@ Les règles ne connaissent pas les missions.
   dans le menu pause** ajoutées au périmètre (décision 15), maquette T3b, C++ prévu en
   T5. Reste : validation de la maquette du menu pause, puis T4. Piège : en portrait, le
   panneau du menu pause cache l'avion (à confirmer).
+- 2026-12-19 — Maquette du menu pause (T3b) **validée** (décision 15), avec plus
+  d'espacement : écarts HUD → titre → rangée → panneau 12 → 24, marge du panneau
+  13,5 → 20, en-tête 34 → 46, ligne de mission 48 → 64 (texte → barre 8 → 10),
+  séparation avant le défi 10 → 22. Faute de place (petit écran, paysage avec le
+  défi), tous ces écarts se réduisent ensemble, jusqu'à 60 %. Reste : T4.
