@@ -2,26 +2,27 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Brouillon | Sortie 1.0 | C20, C34, C35 |
+| Planifié | Sortie 1.0 | C20, C34, C35 |
 
 ## Objectif
 
 Le jeu se télécharge et se joue sur ordinateur, sans navigateur : une appli macOS
 (`.app`), un programme Windows et un programme Linux. À chaque version (étiquette
 `v0.N.0`), GitHub les construit et les attache à la Release GitHub de la version, à
-côté de l'APK Android (C35). On décompresse, on lance, on joue au clavier et à la
+côté de l'APK Android (C35). Chaque version est **un seul programme**, données
+comprises. On décompresse, on lance, on joue au clavier et à la
 souris, en fenêtre ou en plein écran ; la sauvegarde est gardée d'une version à
 l'autre.
 
 ## Périmètre
 
 **Dans le périmètre :**
-- le jeu trouve ses données (`assets/`, `CHANGELOG.md`) **à côté du programme**
-  (dans le `.app` sur macOS), et plus par le chemin du dépôt fixé à la compilation ;
+- les données du jeu (`assets/`, `CHANGELOG.md`) **copiées dans le programme
+  distribué** à la compilation, et lues de là ; `just dev` lit toujours le disque ;
 - une préconfiguration CMake de distribution par système ;
 - **macOS** : `.app` avec icône et nom, universel (Mac Apple et Intel), en `.zip` ;
-- **Windows** : `Gregoire2Tours.exe` + données, en `.zip`, icône du programme ;
-- **Linux** : programme + données, en `.tar.gz` ;
+- **Windows** : `Gregoire2Tours.exe` seul, en `.zip`, icône du programme ;
+- **Linux** : le programme seul, en `.tar.gz` ;
 - construction **par GitHub Actions** sur étiquette, archives attachées à la Release
   (job séparé, comme l'APK : un échec n'empêche ni le site ni l'APK) ;
 - les petites corrections pour que le jeu compile et se lance sous Windows et Linux
@@ -41,9 +42,13 @@ l'autre.
    versions sont construites par les machines GitHub (macOS, Windows, Linux).
    L'ordinateur de l'utilisateur continue de construire pour ses essais habituels
    (`just dev`), mais rien n'y est installé pour Windows ou Linux.
-2. **Données à côté du programme** : au lancement, le jeu cherche `assets/` près de
-   son exécutable (`Contents/Resources` dans un `.app`). Le chemin du dépôt reste
-   utilisé pour `just dev`, pour ne rien changer au travail quotidien.
+2. **Données dans le programme distribué** (choix de l'utilisateur, 2026-12-19) :
+   à la compilation de distribution, `assets/` et `CHANGELOG.md` (≈ 2,3 Mo) sont
+   copiés dans l'exécutable, sur les trois systèmes (une seule façon de faire) ; le
+   jeu les lit en mémoire par le même chargeur de fichiers. Un seul fichier à
+   donner, pas de données perdues ou déplacées. Les préconfigurations de
+   développement (`just dev`, tests) lisent toujours `assets/` sur le disque. À
+   revoir si les données atteignent des centaines de Mo.
 3. **Rendu natif de chaque système**, déjà prévu par sokol et nos shaders : Metal sur
    macOS, Direct3D 11 sur Windows, OpenGL sur Linux. Rien à réécrire.
 4. **macOS universel** (Apple et Intel) dans un seul `.app` : coût faible, un seul
@@ -58,12 +63,14 @@ l'autre.
    quand même (macOS : Réglages système → Confidentialité et sécurité → « Ouvrir
    quand même » ; Windows : « Informations complémentaires » → « Exécuter quand
    même »).
-8. **Envois sur GitHub autorisés pendant C36** (à valider) : `git push`, `git push
+8. **Envois sur GitHub autorisés pendant tout C36** (accord de l'utilisateur,
+   2026-12-19) : `git push`, `git push
    --tags`, lancement de workflows, Releases brouillons d'essai supprimées ensuite.
    Pas d'étiquette de version posée par le sous-agent ; dépôt **privé**.
 9. **Vérification sans lancement sur Windows et Linux** (comme C35) : construction
    verte, contenu des archives, et un essai `--help` ou équivalent qui ne demande pas
    d'écran. Le `.app` macOS est lancé par l'utilisateur sur son Mac à la pause.
+11. Décisions 1, 4, 7 et la pause validées par l'utilisateur le 2026-12-19.
 
 ## Interfaces
 
@@ -71,13 +78,13 @@ Tenue à jour au fil des tâches.
 
 ## Tâches
 
-- [ ] T1 — Données à côté du programme : recherche de `assets/` près de
-  l'exécutable (et dans le `.app`), repli sur le chemin du dépôt pour `just dev` ;
-  préconfiguration de distribution. *(critère : `just test` ; le programme de
-  distribution, déplacé dans un autre dossier avec ses données, les trouve)*
+- [ ] T1 — Données dans le programme : `assets/` et `CHANGELOG.md` copiés dans
+  l'exécutable par la préconfiguration de distribution, lus par le chargeur de
+  fichiers ; `just dev` inchangé. *(critère : `just test` ; le programme de
+  distribution, copié seul dans un dossier vide hors du dépôt, charge ses données)*
 - [ ] T2 — macOS : `.app` universel (icône, nom, numéro de version), workflow
   « Ordinateur » lancé à la main, `.zip` en pièce jointe. *(critère : exécution
-  verte ; le `.app` contient les deux architectures et les données)*
+  verte ; le `.app` contient les deux architectures)*
 - [ ] T3 — Windows et Linux : le jeu compile et s'assemble sur les deux machines
   GitHub (dettes du §7 corrigées), `.zip` et `.tar.gz` en pièces jointes. *(critère :
   exécutions vertes ; contenu des archives vérifié)*
@@ -95,6 +102,7 @@ Tenue à jour au fil des tâches.
 - Envoyer une étiquette ajoute à la Release les versions macOS, Windows et Linux.
 - Sur ton Mac, le `.app` téléchargé se lance (après l'avertissement) et se joue, avec
   sa sauvegarde.
+- Chaque version est un seul programme, sans dossier de données à côté.
 - `just dev` marche comme avant.
 
 ## Risques et questions ouvertes
@@ -113,3 +121,6 @@ Tenue à jour au fil des tâches.
 ## Journal
 
 - 2026-12-19 — Fiche écrite (brouillon) par le chef de projet.
+- 2026-12-19 — Fiche validée (statut Planifié). Choix de l'utilisateur : données
+  dans l'exécutable sur les trois systèmes ; décisions 1, 4, 7, envois sur GitHub et
+  pause finale validés.
