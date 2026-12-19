@@ -195,7 +195,8 @@ agissent **relâchés** sur eux, jamais à l'appui.
   petit rebond), départ **0,18 s `cubic-in`** (jeté, en accélérant), glissement de
   40 points ; le HUD tombe du haut en 0,25 s `back-out`. Le compte à rebours :
   `kMenuStyle.countdown` (pas de 0,375 s, frappe ×2,2 en 0,16 s). Le score de fin :
-  `kMenuStyle.over.roll`.
+  `kMenuStyle.celebration.over.tally` (C37 : le score qui compte, puis les réussites l'une après
+  l'autre, `view::over_plan`).
 - Les délais propres à un écran (qui arrive après qui) sont dans son `…Tuning`, pas
   dans la charte. Tout ce qui bouge passe par `engine/anim` (`anim::ease`,
   `anim::damp`).

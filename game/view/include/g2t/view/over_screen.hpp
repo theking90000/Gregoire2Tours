@@ -7,12 +7,15 @@
 #include <g2t/ui/buttons.hpp>
 #include <g2t/ui/font.hpp>
 #include <g2t/ui/layout.hpp>
+#include <g2t/view/celebration.hpp>
 #include <g2t/view/debug_overlay.hpp>
 #include <g2t/view/flow.hpp>
 #include <g2t/view/mission_bricks.hpp>
 #include <g2t/view/ui_bricks.hpp>
 
 #include <array>
+#include <optional>
+#include <span>
 #include <string_view>
 
 namespace g2t::view {
@@ -42,6 +45,7 @@ struct OverFrame {
     bool         new_best      = false; // this game beat it
     bool         first_game    = false; // the very first game counted
     OverMissions missions{};            // C31
+    u64          balance = 0;           // C37: the balance before this game (its coins join it)
 };
 
 // What the card says of the record (C14 decision 8, choices 13 and 14): a
@@ -86,6 +90,13 @@ struct OverTuning {
     f32 missions_indent  = 8.0f;
     f32 ribbon_gap       = 10.0f;
     f32 missions_least   = 0.7f; // the panel shrinks to this at most (wide, many lines)
+    // C37: the widest balance the title keeps clear of on a wide screen.
+    std::string_view widest_balance = "00000";
+    // The chip « ★ ×N » in the card's corner (× the card's padding).
+    f32 chip_right = 0.6f;
+    f32 chip_top   = 0.5f;
+    // The challenge's « +250 » flying (× the missions' line).
+    f32 reward_size = 1.3f;
 };
 
 // Where the end's parts are on a screen, in points, at rest.
@@ -102,7 +113,8 @@ struct OverLayout {
     std::array<Rect, kButtons> buttons{};
     std::array<Rect, kButtons> touches{};
     Rect                       missions{}; // C31's panel (empty: nothing to say)
-    f32 missions_scale = 1.0f;             // its content's (the layout's, less when room is short)
+    f32  missions_scale = 1.0f;            // its content's (the layout's, less when room is short)
+    Rect balance{};                        // C37: the balance's pill, top right (at rest)
 };
 
 // The end of the game (C13 T5, decisions 8, 19): once the crash has played
@@ -116,6 +128,15 @@ struct OverLayout {
 // « Série terminée : ×N ! » on a green ribbon striking after the score. It follows view::Flow: it
 // arrives on Over and leaves for a new game or the title, keeping the ended game's numbers. Built
 // into its own ui::Batch each frame; never allocates.
+//
+// C37: the balance at the top right, and the celebrations one after the
+// other (view::over_plan, decision 3): the score counts fast then slowly,
+// lands with a swell, a sheen and sparks; the game's coins fly to the
+// balance; a record turns the score gold, its ribbon strikes and the card
+// shakes; the missions' stars light one by one; the challenge's « +250 »
+// jumps and flies to the balance; the series' « ×N » flies to a chip
+// « ★ ×N » in the card's corner. A touch off the buttons lands all of it at
+// once (the buttons always work). Its sounds: cues().
 //
 //     over.update(flow.screen(), flow.previous(), {.score = …}, dt);
 //     over.build(screen);
@@ -147,6 +168,14 @@ public:
     // The missions' lines (C31): the challenge's, the series' ribbon.
     [[nodiscard]] std::string_view challenge_text() const noexcept { return challenge_.view(); }
     [[nodiscard]] std::string_view series_text() const noexcept { return series_.view(); }
+    // C37: the celebrations planned, the time they are at (the screen's, or
+    // past the end once a touch landed them), the balance shown, the sounds
+    // asked for by the last update.
+    [[nodiscard]] const OverPlan&      plan() const noexcept { return plan_; }
+    [[nodiscard]] f32                  celebration_time() const noexcept { return at_; }
+    [[nodiscard]] std::string_view     balance_text() const noexcept { return balance_.view(); }
+    [[nodiscard]] std::span<const Cue> cues() const noexcept { return cues_.view(); }
+    [[nodiscard]] u32                  sparks() const noexcept { return sparks_.drawn(); }
 
 private:
     // A text formatted without allocating; its length, not a view of
@@ -158,13 +187,30 @@ private:
         [[nodiscard]] std::string_view view() const noexcept { return {chars.data(), size}; }
     };
 
+    // Where the flights start and end, as drawn this frame.
+    struct Flights {
+        Vec2                card_coin{}; // the coin of the card's « +N »
+        Vec2                bank_coin{}; // the balance's
+        std::optional<Vec2> reward;      // the missions' « +250 »
+        std::optional<Vec2> ribbon;      // the series' ribbon
+        std::optional<Vec2> chip;        // the chip's star
+        Vec2                score{};     // the score's centre
+    };
+
     [[nodiscard]] OverLayout layout_on(const ui::Screen& screen) const noexcept;
     void                     format(f32 roll) noexcept;
     void                     draw(const Presence& look, bool touchable) noexcept;
-    void                     draw_card(f32 dy, f32 alpha) noexcept;
-    void                     draw_record(f32 dy, f32 alpha, f32 since) noexcept;
+    void                     draw_card(f32 dx, f32 dy, f32 alpha, Flights& flights) noexcept;
+    void                     draw_score(Vec2 centre, f32 size, f32 alpha) noexcept;
+    void                     draw_record(f32 dx, f32 dy, f32 alpha) noexcept;
     [[nodiscard]] f32        missions_height(f32 scale) const noexcept; // 0: no panel
-    void                     draw_missions(f32 dy, f32 alpha, f32 since) noexcept;
+    void                     draw_missions(f32 dy, f32 alpha, Flights& flights) noexcept;
+    void                     draw_balance(f32 dy, f32 alpha, Flights& flights) noexcept;
+    void                     draw_chip(const Rect& card, f32 alpha, Flights& flights) noexcept;
+    void                     draw_flights(f32 alpha, const Flights& flights) noexcept;
+    void                     celebrate(GameScreen screen, f32 dt) noexcept;
+    [[nodiscard]] f32        since(std::optional<f32> moment) const noexcept; // < 0: not yet
+    [[nodiscard]] u64        balance_now() const noexcept;
 
     ui::Font    font_;
     OverTuning  tuning_;
@@ -183,6 +229,18 @@ private:
     std::array<MissionText, kMissionSlots> done_{};
     TextLine                               challenge_;
     TextLine                               series_;
+    // The celebrations (C37).
+    OverPlan           plan_;
+    f32                at_ = 0.0f;    // their time (the screen's, or past the end)
+    std::optional<f32> skipped_;      // the screen's time of the touch that landed them
+    bool               skip_ = false; // a touch since the last update
+    bool               over_ = false; // on the end at the last update
+    Cues               cues_;
+    SparkBudget        sparks_;
+    TextLine           balance_;
+    TextLine           reward_; // « +250 »
+    TextLine           flying_; // « ×5 » or « +500 »
+    TextLine           chip_;   // « ×4 » then « ×5 »
 
     OverLayout  layout_;
     ui::Batch   batch_;

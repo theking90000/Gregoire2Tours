@@ -67,9 +67,11 @@ constexpr view::OverFrame kNothing{.first_game = true};
     return found;
 }
 
-// When the score has rolled up (and the ribbon strikes), s into the screen.
-constexpr f32 kLands = view::kMenuStyle.transition.enter.duration +
-                       view::kMenuStyle.over.roll.delay + view::kMenuStyle.over.roll.duration;
+// When the record's ribbon strikes, s into the screen (C37: in its turn,
+// after the score has counted and the coins have left).
+[[nodiscard]] f32 strikes() {
+    return view::over_plan({.coins = true, .record = true}).record.value_or(0.0f);
+}
 
 [[nodiscard]] std::string distance(f64 metres) {
     std::array<char, 24> chars{};
@@ -235,20 +237,18 @@ TEST_CASE("end screen: a record far too long shrinks to stay on its line (C14)")
     }
 }
 
-TEST_CASE("end screen: the ribbon strikes as the score lands; the previous record is there at "
-          "once") {
+TEST_CASE("end screen: the ribbon strikes in its turn; the previous record is there at once") {
     const f32 pop = view::kMenuStyle.over.record.badge.pop.duration;
     // Before the score lands: no ribbon.
-    CHECK(
-        icons(
-            shown(portrait, kLands - 0.05f, GameScreen::Over, GameScreen::Flying, kBeaten)->batch(),
-            ui::Icon::Ribbon)
-            .empty());
+    CHECK(icons(shown(portrait, strikes() - 0.05f, GameScreen::Over, GameScreen::Flying, kBeaten)
+                    ->batch(),
+                ui::Icon::Ribbon)
+              .empty());
     // Striking: twice its size at first, then landing at its own.
     const auto striking =
-        shown(portrait, kLands + 0.01f, GameScreen::Over, GameScreen::Flying, kBeaten);
+        shown(portrait, strikes() + 0.01f, GameScreen::Over, GameScreen::Flying, kBeaten);
     const auto landed =
-        shown(portrait, kLands + (pop * 2.0f), GameScreen::Over, GameScreen::Flying, kBeaten);
+        shown(portrait, strikes() + (pop * 2.0f), GameScreen::Over, GameScreen::Flying, kBeaten);
     const std::vector<ui::Quad> big  = icons(striking->batch(), ui::Icon::Ribbon);
     const std::vector<ui::Quad> rest = icons(landed->batch(), ui::Icon::Ribbon);
     REQUIRE(big.size() == 1);
@@ -302,4 +302,139 @@ TEST_CASE("end screen: a frame's update and build never allocate") {
         }
         CHECK(testing::allocation_count() == start);
     }
+}
+
+namespace {
+
+// Everything at once (C37's worst case): a record, three missions, the
+// challenge, the series ended.
+const view::OverFrame everything{
+    .score         = 48'210.0,
+    .distance      = 9'000.0,
+    .coins         = 120,
+    .previous_best = 18'250,
+    .new_best      = true,
+    .missions =
+        {
+            .done =
+                {
+                    "Volez 1,5 km en une partie",
+                    "Prenez un aimant",
+                    "Ramassez 70 pièces en une partie",
+                },
+            .done_count = 3,
+            .challenge  = 250,
+            .series     = 5,
+        },
+    .balance = 1'000,
+};
+
+} // namespace
+
+TEST_CASE("end of the game: the celebrations one after the other within 3 s, their sounds once "
+          "each, the coins joining the balance (C37)") {
+    view::OverScreen over(testing::game_font().font);
+    const auto       frame = [&](f32 dt) {
+        over.update(GameScreen::Over, GameScreen::Flying, everything, dt);
+    };
+    frame(0.0f);
+    const view::OverPlan& plan = over.plan();
+    CHECK(plan.end == doctest::Approx(view::kMenuStyle.celebration.over.tally.delay +
+                                      view::kMenuStyle.celebration.over.budget));
+    CHECK(over.balance_text() == "1000");
+    CHECK(over.score_text() == "0");
+    std::array<usize, 6> heard{};
+    for (int i = 0; i < 4 * 60; ++i) {
+        frame(1.0f / 60.0f);
+        for (const view::Cue& cue : over.cues()) {
+            ++heard.at(static_cast<usize>(cue.cheer));
+        }
+        over.build(testing::portrait);
+        CHECK(over.batch().dropped() == 0);
+        CHECK(over.sparks() <= view::kMenuStyle.celebration.sparks.most);
+        if (i == 60) {
+            // Counting: under way, the chip still at the old number.
+            CHECK(over.score_text() != "0");
+            CHECK(over.score_text() != "48210");
+            CHECK(over.balance_text() == "1000");
+        }
+    }
+    CHECK(heard.at(static_cast<usize>(view::Cheer::Tally)) ==
+          view::kMenuStyle.celebration.over.tally.ticks);
+    CHECK(heard.at(static_cast<usize>(view::Cheer::Coin)) ==
+          view::kMenuStyle.celebration.over.coins.flying);
+    CHECK(heard.at(static_cast<usize>(view::Cheer::Record)) == 1);
+    CHECK(heard.at(static_cast<usize>(view::Cheer::Mission)) == 3);
+    CHECK(heard.at(static_cast<usize>(view::Cheer::Reward)) == 1);
+    CHECK(heard.at(static_cast<usize>(view::Cheer::Series)) == 1);
+    // All landed: the score, the balance with the game's coins and the
+    // challenge's, the chip at ×5.
+    CHECK(over.score_text() == "48210");
+    CHECK(over.balance_text() == "1370");
+}
+
+TEST_CASE("end of the game: a touch off the buttons lands everything at once, silently; the "
+          "buttons still work (C37)") {
+    view::OverScreen over(testing::game_font().font);
+    over.update(GameScreen::Over, GameScreen::Flying, everything, 0.0f);
+    over.update(GameScreen::Over, GameScreen::Flying, everything, 0.5f);
+    over.build(testing::portrait);
+    CHECK(over.score_text() != "48210");
+    // Off the buttons: taken, nothing asked of the screens.
+    const view::ScreenInput skip =
+        over.feed(testing::touch(testing::portrait, EventType::PointerDown, {20.0f, 420.0f}));
+    CHECK(skip.claimed);
+    CHECK_FALSE(skip.intent);
+    over.update(GameScreen::Over, GameScreen::Flying, everything, 1.0f / 60.0f);
+    CHECK(over.celebration_time() >= over.plan().end);
+    CHECK(over.cues().empty());
+    CHECK(over.score_text() == "48210");
+    CHECK(over.balance_text() == "1370");
+    over.update(GameScreen::Over, GameScreen::Flying, everything, 1.0f / 60.0f);
+    CHECK(over.cues().empty());
+    // « Rejouer » at once.
+    over.build(testing::portrait);
+    const Vec2 replay = over.layout().buttons.at(0).center();
+    static_cast<void>(over.feed(testing::touch(testing::portrait, EventType::PointerDown, replay)));
+    const view::ScreenInput press =
+        over.feed(testing::touch(testing::portrait, EventType::PointerUp, replay));
+    CHECK(press.intent == FlowIntent::Replay);
+    // Back the next time: from the start again.
+    over.update(GameScreen::Departure, GameScreen::Over, everything, 1.0f / 60.0f);
+    over.update(GameScreen::Over, GameScreen::Flying, everything, 0.1f);
+    CHECK(over.celebration_time() == doctest::Approx(0.0f));
+}
+
+TEST_CASE("end of the game: the balance at the top right, clear of the card, the panel and the "
+          "buttons, in portrait and landscape; never allocating (C37)") {
+    for (const ui::Screen& screen : testing::screens) {
+        CAPTURE(screen.size.x);
+        view::OverScreen over(testing::game_font().font);
+        over.update(GameScreen::Over, GameScreen::Flying, everything, 0.0f);
+        over.update(GameScreen::Over, GameScreen::Flying, everything, 2.0f);
+        over.build(screen);
+        const view::OverLayout& layout = over.layout();
+        CHECK(testing::inside(layout.balance, screen.safe));
+        CHECK(testing::apart(layout.balance, layout.card));
+        CHECK(testing::apart(layout.balance, layout.missions));
+        for (const Rect& touch : layout.touches) {
+            CHECK(testing::apart(layout.balance, touch));
+        }
+        if (screen.size.x > screen.size.y) {
+            // The title keeps clear of it.
+            const f32 width =
+                ui::measure(testing::game_font().font, "Partie terminée", layout.title_size);
+            CHECK(layout.title.x + (width * 0.5f) < layout.balance.min.x);
+        }
+        CHECK(over.batch().dropped() == 0);
+    }
+    view::OverScreen over(testing::game_font().font);
+    over.update(GameScreen::Over, GameScreen::Flying, everything, 0.0f);
+    over.build(testing::portrait);
+    const usize before = testing::allocation_count();
+    for (int i = 0; i < 4 * 60; ++i) {
+        over.update(GameScreen::Over, GameScreen::Flying, everything, 1.0f / 60.0f);
+        over.build(testing::portrait);
+    }
+    CHECK(testing::allocation_count() == before);
 }

@@ -7,6 +7,7 @@
 #include <g2t/ui/buttons.hpp>
 #include <g2t/ui/font.hpp>
 #include <g2t/ui/layout.hpp>
+#include <g2t/view/celebration.hpp>
 #include <g2t/view/debug_overlay.hpp>
 #include <g2t/view/flow.hpp>
 #include <g2t/view/title_camera.hpp>
@@ -149,6 +150,10 @@ public:
     [[nodiscard]] std::string_view best_text() const noexcept { return best_.view(); }
     [[nodiscard]] std::string_view coins_text() const noexcept { return coins_.view(); }
     [[nodiscard]] std::string_view badge_text() const noexcept { return badge_.view(); }
+    // C37: back from a game that ended a series, « ×N » jumps to its new
+    // number: the number before (none: no change shown), its sound.
+    [[nodiscard]] std::optional<u32>   badge_change() const noexcept { return change_; }
+    [[nodiscard]] std::span<const Cue> cues() const noexcept { return cues_.view(); }
 
 private:
     // How present each part is this frame.
@@ -187,6 +192,14 @@ private:
     TextLine    best_;         // the top bar's numbers
     TextLine    coins_;
     TextLine    badge_; // « ×N » (empty: none)
+    // C37: the multiplier as last seen; a rise seen off the title, waiting
+    // for the title to come back from the end; the one shown changing.
+    u32                multiplier_ = 0;
+    std::optional<u32> pending_;
+    std::optional<u32> change_;
+    TextLine           before_; // « ×4 » sliding out
+    Cues               cues_;
+    SparkBudget        sparks_;
     // A finger (or the mouse) down on the title, off its buttons: it will
     // start the game as it lifts.
     std::optional<input::PointerId> tapping_;

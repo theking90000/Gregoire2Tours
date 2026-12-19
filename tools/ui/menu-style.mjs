@@ -109,12 +109,11 @@ export const MENU_STYLE = {
   // The end of the game (C13 decision 8).
   over: {
     score: { size: 56 }, // the final score, tabular digits
-    // The score and the coins roll from 0 once the panel has arrived (s).
-    roll: { delay: 0.15, duration: 0.9, ease: "cubic-out" },
+    // The score and the coins count from 0: celebration.over.tally (C37).
     stat: { size: 24, height: 40 }, // distance and coins, in a pill each
     // The record under the score (C14 decision 8, choices 13, 14). Beaten:
-    // a ribbon « Nouveau record ! » striking when the score lands (the end
-    // of its roll, with its pulse), like the countdown's digits. Not beaten:
+    // a ribbon « Nouveau record ! » striking in its turn (C37:
+    // celebration.over.record), like the countdown's digits. Not beaten:
     // « Record : 18250 » small, a trophy before it, there as the card
     // arrives. The very first game: « Premier record ! » on the same ribbon.
     // No record yet and none beaten (a first game of 0 points): nothing, the
@@ -284,7 +283,7 @@ export const MENU_STYLE = {
       one: "Mission accomplie", more: "Missions accomplies", line: 18, lineHeight: 1.45,
       challenge: "Défi du jour réussi : +",
       series: "Série terminée : ×", seriesCoins: "Série terminée : +", coins: " pièces !",
-      ribbon: { height: 34, padding: 22, size: 21, top: "#7BE35A", bottom: "#2E9E2A", delay: 0.35 },
+      ribbon: { height: 34, padding: 22, size: 21, top: "#7BE35A", bottom: "#2E9E2A" }, // strikes in its turn (C37)
     },
   },
 

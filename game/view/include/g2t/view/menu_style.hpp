@@ -161,11 +161,6 @@ struct MenuStyle {
     struct Size {
         f32 size = 0.0f;
     };
-    struct Roll {
-        f32        delay    = 0.0f;
-        f32        duration = 0.0f;
-        anim::Ease ease     = anim::Ease::Linear;
-    };
     struct Stat {
         f32 size   = 0.0f;
         f32 height = 0.0f;
@@ -193,8 +188,7 @@ struct MenuStyle {
         RecordPrevious previous{};
     };
     struct Over {
-        Size   score{};
-        Roll   roll{};
+        Size   score{}; // it counts: celebration.over.tally (C37)
         Stat   stat{};
         Record record{};
     };
@@ -450,8 +444,7 @@ struct MenuStyle {
         f32 padding = 0.0f;
         f32 size    = 0.0f;
         u32 top     = 0;
-        u32 bottom  = 0;
-        f32 delay   = 0.0f; // s after the score lands
+        u32 bottom  = 0; // it strikes in its turn (C37)
     };
     struct MissionOver {
         std::string_view one;
@@ -727,7 +720,6 @@ inline constexpr MenuStyle kMenuStyle{
     },
     .over = {
         .score = {.size = 56.0f},
-        .roll = {.delay = 0.15f, .duration = 0.9f, .ease = anim::Ease::CubicOut},
         .stat = {.size = 24.0f, .height = 40.0f},
         .record = {
             .slot = 44.0f,
@@ -839,7 +831,7 @@ inline constexpr MenuStyle kMenuStyle{
             .series = "Série terminée : ×",
             .series_coins = "Série terminée : +",
             .coins = " pièces !",
-            .ribbon = {.height = 34.0f, .padding = 22.0f, .size = 21.0f, .top = 0x7BE35A, .bottom = 0x2E9E2A, .delay = 0.35f},
+            .ribbon = {.height = 34.0f, .padding = 22.0f, .size = 21.0f, .top = 0x7BE35A, .bottom = 0x2E9E2A},
         },
     },
     .celebration = {

@@ -1,3 +1,4 @@
+#include <g2t/anim/ease.hpp>
 #include <g2t/core/math/scalar.hpp>
 #include <g2t/ui/color.hpp>
 #include <g2t/ui/text.hpp>
@@ -16,6 +17,9 @@ constexpr ui::ButtonId     kNews     = 0;
 constexpr ui::ButtonId     kSettings = 1;
 constexpr ui::ButtonId     kHangar   = 2;
 constexpr ui::ButtonId     kMissions = 3;
+// The « ×N » that changes (C37).
+constexpr const MenuStyle::BadgeChange& kChange    = kMenuStyle.celebration.title;
+constexpr u64                           kSparkSeed = 71; // the gallery's
 // The missions (C31): a flag, green.
 constexpr SquareButton kMissionsButton{
     .face  = kStyle.button.colors.green,
@@ -78,6 +82,28 @@ void TitleScreen::update(GameScreen screen, GameScreen previous, const TitleFram
     badge_ = frame.multiplier > 0 ? text_line("×{}", frame.multiplier) : TextLine{};
     if (screen != GameScreen::Title) {
         tapping_.reset();
+    }
+    // C37: a series ended (the multiplier rose off the title) shows as the
+    // title comes back from the end; a « Rejouer » drops it.
+    cues_.clear();
+    if (frame.multiplier != multiplier_) {
+        if (multiplier_ > 0 && frame.multiplier > multiplier_ && screen != GameScreen::Title) {
+            pending_ = multiplier_;
+        }
+        multiplier_ = frame.multiplier;
+    }
+    if (screen == GameScreen::Title && previous == GameScreen::Over && pending_) {
+        const u32 from = pending_.value_or(0);
+        pending_.reset();
+        change_ = from;
+        before_ = text_line("×{}", from);
+    } else if (screen == GameScreen::Departure) {
+        pending_.reset();
+    }
+    if (screen != GameScreen::Title || previous != GameScreen::Over) {
+        change_.reset();
+    } else if (change_ && clock_.time - dt < kChange.delay && clock_.time >= kChange.delay) {
+        cues_.add(Cheer::Mission);
     }
     pulse_ = beat_clock(pulse_, dt, kStyle.tap_to_play.pulse);
 }
@@ -256,6 +282,7 @@ TitleLayout TitleScreen::layout_on(const ui::Screen& screen) const noexcept {
 
 void TitleScreen::build(const ui::Screen& screen) noexcept {
     batch_.clear();
+    sparks_.begin();
     buttons_.clear();
     layout_                         = layout_on(screen);
     const std::optional<Looks> look = looks(screen.scale);
@@ -379,10 +406,33 @@ void TitleScreen::draw_badge(const Presence& look) noexcept {
     const bool held  = clock_.screen == GameScreen::Title && buttons_.held(kMissions);
     const Rect badge =
         moved(layout_.badge, look.dy + button_sink(held, kStyle.button.held.sink, scale));
-    batch_.box(badge, ui::faded(pill(badge, scale), look.alpha));
-    centred_text(batch_, font_, badge_.view(), badge.center(),
-                 ui::faded(text_style(tuning_.badge_size * scale, kUiStyle.score.multiplier.color),
-                           look.alpha));
+    // C37: it swells and its number changes, the old one sliding up and
+    // out, the new one up and in.
+    const f32  since  = change_ ? clock_.time - kChange.delay : 1e9f;
+    const f32  grow   = 1.0f + swell_of(kChange.swell, since);
+    const Vec2 centre = badge.center();
+    const Rect grown  = centred(centre, badge.size() * grow);
+    const f32  size   = tuning_.badge_size * scale;
+    const u32  color  = kUiStyle.score.multiplier.color;
+    batch_.box(grown, ui::faded(pill(grown, scale), look.alpha));
+    if (since < 0.0f) {
+        centred_text(batch_, font_, before_.view(), centre,
+                     ui::faded(text_style(size, color), look.alpha));
+    } else if (since < kChange.flip.duration) {
+        const f32 u     = anim::ease(kChange.flip.ease, since / kChange.flip.duration);
+        const f32 shift = grown.size().y * 0.6f;
+        centred_text(batch_, font_, before_.view(), centre - Vec2{0.0f, u * shift},
+                     ui::faded(text_style(size * grow, color), look.alpha * (1.0f - u)));
+        centred_text(batch_, font_, badge_.view(), centre + Vec2{0.0f, (1.0f - u) * shift},
+                     ui::faded(text_style(size * grow, color), look.alpha * u));
+    } else {
+        centred_text(batch_, font_, badge_.view(), centre,
+                     ui::faded(text_style(size * grow, color), look.alpha));
+    }
+    if (change_) {
+        sparks_.draw(batch_, scale, kMenuStyle.celebration.sparks.chip, kSparkSeed, centre, since,
+                     look.alpha);
+    }
 }
 
 void TitleScreen::draw_settings(const Presence& look) noexcept {

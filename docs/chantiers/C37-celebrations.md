@@ -128,6 +128,25 @@ Décisions techniques (le sous-agent peut les ajuster en le notant) :
     - la maquette rétrécit le panneau des missions de la fin quand il ne tient pas (décision 18 de
       C31, que le jeu fait déjà) : le cas « Tout à la fois » le demande en paysage.
 
+11. **Choix de T3–T5** (sous-agent, 2026-12-19 ; *à confirmer par l'utilisateur*) :
+    - les sons partent **une image après** ce qui les demande (≈ 16 ms : la vue les donne à
+      `app::Interface`, l'app les passe à `GameSound` à l'image suivante) ;
+    - le budget de 64 étincelles vaut **par écran et par image** (bandeau, HUD, fin, titre :
+      chacun le sien ; ils ne se montrent pas ensemble) ;
+    - en vol, le bandeau du défi n'apparaît que si le défi **n'est pas déjà gagné** ce jour-là
+      (sinon il ne paie rien) ; le record en vol se compare à `best_score` d'avant la partie ;
+    - le toucher qui pose tout à la fin est **muet** (aucun son de ce qui saute) ; l'écran qui
+      part (« Rejouer », « Menu ») a tout posé ; un retour à la fin rejoue depuis le début ;
+    - le solde de la fin est celui d'avant la partie (`standing.coins` moins les pièces, le défi et
+      les pièces de la série de la partie), puis il monte à chaque pièce qui se pose ;
+    - la pastille « ×N » du titre ne saute que quand le titre revient **de la fin** (« Menu »)
+      après une série finie ; « Rejouer » l'oublie (on ne la voit pas en vol) ; le passage de 0 à
+      1 (premier carnet) n'est pas une série finie ;
+    - la musique baisse à 35 % sous la fanfare de la série, 1,1 s (`GameSoundSettings::series_music`,
+      `series_dip`), revient dès qu'on quitte l'écran ;
+    - `kMenuStyle.over.roll` et `missions.over.ribbon.delay` sont retirés de la charte (remplacés
+      par `celebration.over.tally` et `view::over_plan`).
+
 ## Interfaces
 
 API publiques créées ou modifiées par ce chantier. Tenue à jour au fil des tâches.
@@ -279,6 +298,32 @@ API publiques créées ou modifiées par ce chantier. Tenue à jour au fil des t
   fois, bandeau du défi), `game_missions_tests.cpp` (bandeau du défi une fois, aucun s'il est
   déjà gagné).
 
+### Fin de partie et titre (T5)
+
+- **Écran de fin** (`view::OverScreen`) : `OverFrame::balance` (le solde d'avant la partie ;
+  l'app : `Records::standing.coins` moins ce que la partie a payé). La suite suit
+  `view::over_plan` (`plan()`, `celebration_time()`) : le score compte (`celebration.over.tally`,
+  tics), se pose (gonfle, reflet, étincelles graine 37), six pièces volent de la carte au solde
+  (pilule en haut à droite, `OverLayout::balance`, qui gonfle à chaque pièce posée ;
+  `balance_text()`), le ruban du record frappe et secoue la carte, le score devient doré (reflet
+  toutes les 2,4 s), les étoiles des missions se posent une à une (graines 53 + i), le « +250 »
+  du défi saute puis vole au solde, le ruban de la série frappe et sa « ×N » vole à la pastille
+  « ★ ×N » en haut à droite de la carte (étincelles graine 41 ; au plafond, les pièces de la
+  série volent au solde). `cues()` : les sons de l'image (`Cheer::Tally`, `Coin`, `Record`,
+  `Mission`, `Reward`, `Series`). Un toucher hors des boutons (`feed`, `PointerDown` non pris)
+  pose tout, sans son ; les boutons marchent toujours. `OverTuning::widest_balance` (le titre en
+  paysage lui laisse la place), `chip_right`, `chip_top`, `reward_size`.
+- **Titre** (`view::TitleScreen`) : la multiplication montée hors du titre attend ; le titre qui
+  revient de la fin (`Title` après `Over`) fait sauter la pastille (`celebration.title` : gonfle,
+  l'ancien nombre sort par le haut, le nouveau entre, étincelles graine 71, `Cheer::Mission` à
+  0,55 s). `badge_change()` (le nombre d'avant), `cues()`.
+- **App** : `Interface::take_cues()` rend aussi ceux de la fin et du titre ; `GameSound` baisse la
+  musique sous `Cheer::Series`.
+- **Tests** : `over_screen_tests.cpp` (sons une fois chacun, le solde qui monte, toucher qui pose
+  tout et boutons, solde à l'écart en portrait et paysage, sans allocation),
+  `title_screen_tests.cpp` (pastille au retour de la fin, son une fois, oubliée après
+  « Rejouer », pas au premier carnet), `celebration_tests.cpp` (`over_plan` comme la maquette).
+
 ## Tâches
 
 - [x] T1 — **Maquette animée dans la galerie** : animations du score (compte, rebond,
@@ -298,7 +343,7 @@ API publiques créées ou modifiées par ce chantier. Tenue à jour au fil des t
 - [x] T4 — **En vol** : bandeau de mission enrichi, objectif du défi atteint, record
   dépassé (une fois par partie), sons. *(critère : tests de la vue et de l'app ; rien
   ne s'affiche au milieu de l'écran ; `just test`)*
-- [ ] T5 — **Fin de partie et titre** : la suite des réussites (décision 3), toucher
+- [x] T5 — **Fin de partie et titre** : la suite des réussites (décision 3), toucher
   pour accélérer, pastille « ×N » du titre qui monte, baisse de la musique sous la
   fanfare. *(critère : tests ; `just check web` ; `just test`)*
 - ⏸ **Pause : l'utilisateur joue** (`just dev` ou `just web`) et donne ses retours
@@ -344,3 +389,13 @@ API publiques créées ou modifiées par ce chantier. Tenue à jour au fil des t
   décode pas les sons de `/sons.html` (page vide en capture : normal, pas une erreur).
 - 2026-12-19 — Pause T2 : l'utilisateur valide la maquette, les cinq sons et les choix
   de la décision 10. Suite : T3 à T5 (C++), avec un nouvel agent.
+- 2026-12-19 — T3 à T5 faites (sous-agent). **Fait** : la charte `MENU_STYLE.celebration` ↔
+  `kMenuStyle.celebration`, les briques (`g2t/view/celebration.hpp` : gonflement, frappe, arc,
+  étincelles 2D à budget, `over_plan`, `Cue`), les cinq sons branchés (`GameSound`, baisse de la
+  musique sous la fanfare), le bandeau (étoile qui se pose, défi réussi en vol), le record en vol
+  dans le HUD, l'écran de fin qui déroule tout (solde, pastille, pièces et nombres qui volent,
+  toucher qui pose tout), la pastille du titre qui saute au retour. Choix à confirmer : décision 11.
+  **Reste** : la pause ⏸ (l'utilisateur joue), puis T6. **Pièges** : les étincelles du C++ doivent
+  rester identiques à la maquette (mêmes graines, nombres comparés au test) ; les sons d'une image
+  sont relevés après `build` (une image de retard) ; un instant « pas encore » vaut −1 (`since`),
+  jamais NaN ; l'écran de fin mesure le solde de sa pilule avant de placer le titre en paysage.

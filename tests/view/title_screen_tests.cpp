@@ -262,3 +262,51 @@ TEST_CASE("title screen: a frame's update and build never allocate") {
     }
     CHECK(testing::allocation_count() == before);
 }
+
+TEST_CASE("title screen: back from a game that ended a series, « ×N » jumps to its new number "
+          "with its sound, once (C37)") {
+    view::TitleScreen title(testing::game_font().font);
+    const auto        mission_cues = [&] {
+        return std::ranges::count_if(
+            title.cues(), [](const view::Cue& cue) { return cue.cheer == view::Cheer::Mission; });
+    };
+    constexpr f32 kStep = 1.0f / 60.0f;
+    title.update(GameScreen::Title, GameScreen::Title, {.multiplier = 4}, kStep);
+    // The game: the series ends as it is recorded, at the crash.
+    title.update(GameScreen::Flying, GameScreen::Departure, {.multiplier = 4}, kStep);
+    title.update(GameScreen::Flying, GameScreen::Departure, {.multiplier = 5}, kStep);
+    title.update(GameScreen::Over, GameScreen::Flying, {.multiplier = 5}, kStep);
+    CHECK_FALSE(title.badge_change());
+    // « Menu »: the title, « ×4 » then « ×5 ».
+    title.update(GameScreen::Title, GameScreen::Over, {.multiplier = 5}, kStep);
+    CHECK(title.badge_change() == 4u);
+    i64 heard = 0;
+    for (int i = 0; i < 90; ++i) {
+        title.update(GameScreen::Title, GameScreen::Over, {.multiplier = 5}, kStep);
+        heard += mission_cues();
+        title.build(portrait);
+        CHECK(title.batch().dropped() == 0);
+    }
+    CHECK(heard == 1);
+    CHECK(title.badge_text() == "×5");
+    // Elsewhere and back: no change any more.
+    title.update(GameScreen::Settings, GameScreen::Title, {.multiplier = 5}, kStep);
+    title.update(GameScreen::Title, GameScreen::Settings, {.multiplier = 5}, kStep);
+    CHECK_FALSE(title.badge_change());
+
+    // « Rejouer » after the end: dropped, not shown at the next title.
+    view::TitleScreen replayed(testing::game_font().font);
+    replayed.update(GameScreen::Title, GameScreen::Title, {.multiplier = 2}, kStep);
+    replayed.update(GameScreen::Over, GameScreen::Flying, {.multiplier = 3}, kStep);
+    replayed.update(GameScreen::Departure, GameScreen::Over, {.multiplier = 3}, kStep);
+    replayed.update(GameScreen::Flying, GameScreen::Departure, {.multiplier = 3}, kStep);
+    replayed.update(GameScreen::Over, GameScreen::Flying, {.multiplier = 3}, kStep);
+    replayed.update(GameScreen::Title, GameScreen::Over, {.multiplier = 3}, kStep);
+    CHECK_FALSE(replayed.badge_change());
+    // The book arriving (0 to N) is no series ended.
+    view::TitleScreen arriving(testing::game_font().font);
+    arriving.update(GameScreen::Over, GameScreen::Flying, {.multiplier = 0}, kStep);
+    arriving.update(GameScreen::Over, GameScreen::Flying, {.multiplier = 1}, kStep);
+    arriving.update(GameScreen::Title, GameScreen::Over, {.multiplier = 1}, kStep);
+    CHECK_FALSE(arriving.badge_change());
+}

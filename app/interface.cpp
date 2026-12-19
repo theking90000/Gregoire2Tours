@@ -40,6 +40,14 @@ power_up_durations(const rules::PowerUpRules& rules) noexcept {
     return full;
 }
 
+// The balance before the game that has just ended (C37: its coins join it
+// on the end's screen): the profile's has them already (C14, C31).
+[[nodiscard]] u64 balance_before(const Records& records, u64 coins) noexcept {
+    const view::OverMissions& missions = records.over_missions;
+    const u64                 earned   = coins + missions.challenge + missions.coins;
+    return records.standing.coins > earned ? records.standing.coins - earned : 0;
+}
+
 } // namespace
 
 Interface::Screens::Screens(const ui::Font& font)
@@ -205,6 +213,7 @@ const ui::Batch& Interface::build(const view::Flow& flow, const rules::Game& gam
                             .new_best      = outcome.new_best,
                             .first_game    = outcome.first_game,
                             .missions      = records.over_missions,
+                            .balance       = balance_before(records, state.coins),
                         },
                         dt);
     screens.news.update(now, previous, dt);
@@ -242,6 +251,8 @@ const ui::Batch& Interface::build(const view::Flow& flow, const rules::Game& gam
     cues_.clear();
     cues_.append(screens.hud.cues());
     cues_.append(screens.banner.cues());
+    cues_.append(screens.over.cues());
+    cues_.append(screens.title.cues());
     return batch_;
 }
 

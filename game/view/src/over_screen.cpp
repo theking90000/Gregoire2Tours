@@ -53,6 +53,29 @@ template <typename T>
     return static_cast<u64>(std::max(0.0, std::round(value)));
 }
 
+// The celebrations (C37).
+constexpr const MenuStyle::Celebration&     kCheers = kStyle.celebration;
+constexpr const MenuStyle::CelebrationOver& kEnd    = kCheers.over;
+// The sparks' seeds (the gallery's).
+constexpr u64 kLandSeed = 37;
+constexpr u64 kStarSeed = 53;
+constexpr u64 kChipSeed = 41;
+
+[[nodiscard]] Rect shifted(const Rect& rect, f32 dx, f32 dy) noexcept {
+    return {.min = rect.min + Vec2{dx, dy}, .max = rect.max + Vec2{dx, dy}};
+}
+
+// Where the sheen is, `since` seconds into its sweep over `digits` digits
+// (in digits from the left; none: not sweeping).
+[[nodiscard]] std::optional<f32> sheen_at(f32 since, usize digits) noexcept {
+    const MenuStyle::Sheen& sheen = kEnd.sheen;
+    const f32               u     = since / sheen.duration;
+    if (!(u >= 0.0f) || u >= 1.0f) {
+        return std::nullopt;
+    }
+    return -sheen.width + (u * (static_cast<f32>(digits) + (2.0f * sheen.width)));
+}
+
 } // namespace
 
 RecordNote record_note(const OverFrame& frame) noexcept {
@@ -83,6 +106,12 @@ ScreenInput OverScreen::feed(const input::Event& event) noexcept {
     if (result.pressed && *result.pressed < kIntents.size()) {
         intent = kIntents.at(*result.pressed);
     }
+    // C37 (decision 3): a touch off the buttons lands the celebrations at once.
+    if (!result.claimed && event.type == input::EventType::PointerDown &&
+        clock_.screen == GameScreen::Over) {
+        skip_ = true;
+        return {.claimed = true, .intent = std::nullopt};
+    }
     return {.claimed = result.claimed, .intent = intent};
 }
 
@@ -101,6 +130,14 @@ void OverScreen::update(GameScreen screen, GameScreen previous, const OverFrame&
         }
         challenge_ =
             kept.challenge > 0 ? text_line("{}{}", over.challenge, kept.challenge) : TextLine{};
+        reward_ = kept.challenge > 0 ? text_line("+{}", kept.challenge) : TextLine{};
+        if (kept.series > 0) {
+            flying_ = text_line("×{}", kept.series);
+        } else if (kept.coins > 0) {
+            flying_ = text_line("+{}", kept.coins);
+        } else {
+            flying_ = {};
+        }
         if (kept.series > 0) {
             series_ = text_line("{}{} !", over.series, kept.series);
         } else if (kept.coins > 0) {
@@ -109,10 +146,72 @@ void OverScreen::update(GameScreen screen, GameScreen previous, const OverFrame&
             series_ = {};
         }
     }
-    const MenuStyle::Roll& roll = kStyle.over.roll;
-    const f32              from = kStyle.transition.enter.duration + roll.delay;
-    format(screen == GameScreen::Over ? anim::ease(roll.ease, (clock_.time - from) / roll.duration)
-                                      : 1.0f);
+    celebrate(screen, dt);
+    format(anim::ease(kEnd.tally.ease, (at_ - plan_.tally) / kEnd.tally.duration));
+    balance_                     = text_line("{}", balance_now());
+    const OverMissions& missions = frame_.missions;
+    if (missions.series > 0) {
+        const bool landed = at_ >= plan_.series_lands().value_or(0.0f);
+        chip_             = text_line("×{}", landed ? missions.series : missions.series - 1);
+    } else {
+        chip_ = {};
+    }
+}
+
+void OverScreen::celebrate(GameScreen screen, f32 dt) noexcept {
+    cues_.clear();
+    const bool skip = std::exchange(skip_, false);
+    if (screen != GameScreen::Over) {
+        // Leaving (or gone): all of it landed.
+        over_ = false;
+        at_   = std::max(at_ + dt, plan_.end);
+        return;
+    }
+    const OverMissions& missions = frame_.missions;
+    const RecordNote    note     = record_note(frame_);
+    plan_                        = over_plan({
+        .coins  = frame_.coins > 0,
+        .record = note == RecordNote::Beaten || note == RecordNote::First,
+        .stars  = missions.done_count,
+        .reward = missions.challenge > 0,
+        .series = missions.series > 0 || missions.coins > 0,
+    });
+    if (!over_) {
+        over_ = true; // it has just arrived
+        at_   = 0.0f;
+        skipped_.reset();
+    }
+    const f32 t = clock_.time;
+    if (skip && !skipped_ && t < plan_.end) {
+        skipped_ = t;
+    }
+    const f32 before = at_;
+    at_              = skipped_ && t >= *skipped_ ? t + (plan_.end - *skipped_) : t;
+    if (!skip) {
+        plan_.cues(before, at_, cues_); // a touch's leap is silent
+    }
+}
+
+f32 OverScreen::since(std::optional<f32> moment) const noexcept {
+    return moment ? at_ - *moment : -1.0f;
+}
+
+u64 OverScreen::balance_now() const noexcept {
+    // The balance before the game, and what has landed on it so far.
+    const OverMissions& missions = frame_.missions;
+    f64                 landed   = 0.0;
+    for (usize i = 0; i < kEnd.coins.flying; ++i) {
+        if (since(plan_.coin_lands(i)) >= 0.0f) {
+            landed += static_cast<f64>(frame_.coins) / static_cast<f64>(kEnd.coins.flying);
+        }
+    }
+    if (since(plan_.reward_lands()) >= 0.0f) {
+        landed += static_cast<f64>(missions.challenge);
+    }
+    if (since(plan_.series_lands()) >= 0.0f) {
+        landed += static_cast<f64>(missions.coins);
+    }
+    return frame_.balance + rounded(landed);
 }
 
 void OverScreen::format(f32 roll) noexcept {
@@ -146,8 +245,21 @@ OverLayout OverScreen::layout_on(const ui::Screen& screen) const noexcept {
     const f32  cx     = area.center().x;
 
     OverLayout layout{.scale = scale, .missions_scale = scale};
-    const f32  wanted = kStyle.title.size * scale;
-    const f32  room   = area.size().x - (4.0f * margin);
+    // The balance at the top right (C37), as the title's top bar has it; on
+    // a wide screen the title keeps clear of its widest (as wide on its left).
+    const MenuStyle::TopBar& bar  = kStyle.top_bar;
+    const auto               pill = [&](std::string_view text) {
+        return (2.0f * bar.padding * scale) + (bar.icon * scale) + (bar.gap * scale) +
+               ui::measure(font_, text, bar.size * scale, ui::Digits::Tabular);
+    };
+    const f32 bank = pill(balance_.view());
+    layout.balance = {
+        .min = {area.max.x - margin - bank, area.min.y + margin},
+        .max = {area.max.x - margin, area.min.y + margin + (bar.height * scale)},
+    };
+    const f32 wanted = kStyle.title.size * scale;
+    const f32 room = area.size().x - (wide ? 2.0f * (pill(tuning_.widest_balance) + (2.0f * margin))
+                                           : 4.0f * margin);
     layout.title_size = fitted_size(font_, kTitle, wanted, room);
     layout.title      = {
         cx,
@@ -265,6 +377,7 @@ OverLayout OverScreen::layout_on(const ui::Screen& screen) const noexcept {
 void OverScreen::build(const ui::Screen& screen) noexcept {
     batch_.clear();
     buttons_.clear();
+    sparks_.begin();
     layout_ = layout_on(screen);
     size_   = screen.size;
 
@@ -294,21 +407,66 @@ void OverScreen::draw(const Presence& look, bool touchable) noexcept {
     batch_.box({.min = {}, .max = size_}, ui::faded(veil(), look.alpha));
     centred_title(batch_, font_, kTitle, layout_.title + Vec2{0.0f, look.dy}, layout_.title_size,
                   look.alpha);
-    const MenuStyle::Roll& roll    = kStyle.over.roll;
-    const f32              bump_at = kStyle.transition.enter.duration + roll.delay + roll.duration;
-    draw_missions(look.dy, look.alpha, clock_.time - bump_at);
-    draw_card(look.dy, look.alpha);
+    // C37: the record shakes the card as its ribbon strikes.
+    const MenuStyle::Shake& shake = kEnd.record.shake;
+    const f32               shook = since(plan_.record);
+    f32                     dx    = 0.0f;
+    if (shook >= 0.0f && shook < shake.duration) {
+        const f32 fade = 1.0f - (shook / shake.duration);
+        dx = shake.amplitude * layout_.scale * std::sin(kTau * shake.frequency * shook) * fade *
+             fade;
+    }
+    Flights flights;
+    draw_balance(look.dy, look.alpha, flights);
+    draw_missions(look.dy, look.alpha, flights);
+    draw_card(dx, look.dy, look.alpha, flights);
     for (usize i = 0; i < kRow.size(); ++i) {
         const bool held = touchable && buttons_.held(static_cast<ui::ButtonId>(i));
         square_button(batch_, font_, moved(layout_.buttons.at(i), look.dy), kRow.at(i), held,
                       look.alpha, layout_.scale);
     }
+    draw_flights(look.alpha, flights);
 }
 
-void OverScreen::draw_card(f32 dy, f32 alpha) noexcept {
+// The balance at the top right (C37), swelling as something lands on it.
+void OverScreen::draw_balance(f32 dy, f32 alpha, Flights& flights) noexcept {
+    const MenuStyle::TopBar& bar   = kStyle.top_bar;
+    const f32                scale = layout_.scale;
+    const Rect               rect  = moved(layout_.balance, dy);
+    f32                      last  = -1.0f; // the latest landing so far
+    for (usize i = 0; i < kEnd.coins.flying; ++i) {
+        if (since(plan_.coin_lands(i)) >= 0.0f) {
+            last = std::max(last, plan_.coin_lands(i).value_or(0.0f));
+        }
+    }
+    // The challenge's coins, and the series' past the cap (its « ×N » goes
+    // to the chip).
+    const std::optional<f32> reward = plan_.reward_lands();
+    const std::optional<f32> series =
+        frame_.missions.coins > 0 ? plan_.series_lands() : std::nullopt;
+    for (const std::optional<f32>& lands : {reward, series}) {
+        if (lands && since(lands) >= 0.0f) {
+            last = std::max(last, *lands);
+        }
+    }
+    const f32  pop  = last >= 0.0f ? swell_of(kEnd.coins.arrive, at_ - last) : 0.0f;
+    const f32  pad  = bar.padding * scale;
+    const f32  icon = bar.icon * scale;
+    const Vec2 coin{rect.min.x + pad + (icon * 0.5f), rect.center().y};
+    flights.bank_coin = coin;
+    batch_.box(rect, ui::faded(pill(rect, scale), alpha));
+    batch_.coin(coin, icon * (1.0f + pop), ui::faded(coin_style(scale), alpha));
+    static_cast<void>(left_text(batch_, font_, balance_.view(),
+                                {rect.min.x + pad + icon + (bar.gap * scale), coin.y},
+                                ui::faded(text_style(bar.size * scale * (1.0f + (pop * 0.5f)),
+                                                     kUiStyle.text.color, ui::Digits::Tabular),
+                                          alpha)));
+}
+
+void OverScreen::draw_card(f32 dx, f32 dy, f32 alpha, Flights& flights) noexcept {
     const f32  scale = layout_.scale;
     const f32  cap   = font_.metrics().cap_height;
-    const Rect card  = moved(layout_.card, dy);
+    const Rect card  = shifted(layout_.card, dx, dy);
     const f32  pad   = kStyle.panel.padding * scale;
     const f32  gap   = kUiStyle.gap * scale;
     const f32  label = kStyle.label.size * scale;
@@ -317,28 +475,21 @@ void OverScreen::draw_card(f32 dy, f32 alpha) noexcept {
     f32 y = card.min.y + pad;
     centred_text(batch_, font_, kScore, {card.center().x, y + (label * 0.4f)},
                  ui::faded(text_style(label, kStyle.label.color), alpha));
+    draw_chip(card, alpha, flights);
     y += label + gap;
 
-    // The score, then a pulse once it has rolled up (the HUD's bump).
-    const MenuStyle::Roll& roll    = kStyle.over.roll;
-    const UiStyle::Bump&   bump    = kUiStyle.score.multiplier.bump;
-    const f32              bump_at = kStyle.transition.enter.duration + roll.delay + roll.duration;
-    const f32              since   = clock_.time - bump_at;
-    const bool pulsing = clock_.screen == GameScreen::Over && since > 0.0f && since < bump.duration;
-    const f32  pulse =
-        pulsing ? 1.0f + (bump.amount * std::sin(std::numbers::pi_v<f32> * since / bump.duration))
-                : 1.0f;
-    const f32 score    = kStyle.over.score.size * scale;
-    const f32 baseline = y + (score * cap * 0.9f);
-    centred_title(batch_, font_, score_.view(),
-                  {card.center().x, baseline - (score * pulse * cap * 0.5f)}, score * pulse, alpha,
-                  ui::Digits::Tabular, 0.0f);
-    draw_record(dy, alpha, since);
+    // The score: counting, then landing with a swell and a sheen; golden
+    // once it is a record (C37).
+    const f32  score = kStyle.over.score.size * scale;
+    const Vec2 centre{card.center().x, y + (score * cap * 0.4f)};
+    flights.score = centre;
+    draw_score(centre, score * (1.0f + swell_of(kEnd.land, since(plan_.land))), alpha);
+    draw_record(dx, dy, alpha);
 
     // The distance and the coins, a pill each.
     const f32  stat  = kStyle.over.stat.size * scale;
-    const Rect left  = moved(layout_.distance, dy);
-    const Rect right = moved(layout_.coins, dy);
+    const Rect left  = shifted(layout_.distance, dx, dy);
+    const Rect right = shifted(layout_.coins, dx, dy);
     const f32  inner = kUiStyle.coins.padding * scale;
     batch_.box(left, ui::faded(pill(left, scale), alpha));
     const f32 fitted =
@@ -353,20 +504,85 @@ void OverScreen::draw_card(f32 dy, f32 alpha) noexcept {
     const f32             text_w = ui::measure(font_, coins_.view(), stat, ui::Digits::Tabular);
     const f32             width  = icon + (coins.gap * scale) + text_w;
     const f32             left_x = right.center().x - (width * 0.5f);
-    batch_.coin({left_x + (icon * 0.5f), right.center().y}, icon,
-                ui::faded(coin_style(scale), alpha));
+    flights.card_coin            = {left_x + (icon * 0.5f), right.center().y};
+    batch_.coin(flights.card_coin, icon, ui::faded(coin_style(scale), alpha));
     centred_text(batch_, font_, coins_.view(),
                  {right.center().x + (width * 0.5f) - (text_w * 0.5f), right.center().y},
                  ui::faded(text_style(stat, kUiStyle.text.color, ui::Digits::Tabular), alpha));
 }
 
-void OverScreen::draw_record(f32 dy, f32 alpha, f32 since) noexcept {
+// The score in the titles' look, digit by digit so that a sheen lights the
+// digits it passes, golden once it is a record (C37: the mock-up's drawScore).
+void OverScreen::draw_score(Vec2 centre, f32 size, f32 alpha) noexcept {
+    const std::string_view  text   = score_.view();
+    const MenuStyle::Gold&  gold   = kCheers.gold;
+    const MenuStyle::Title& title  = kStyle.title;
+    const MenuStyle::Sheen& sheen  = kEnd.sheen;
+    const f32               record = since(plan_.record);
+    const f32               golden = record >= 0.0f ? saturate(record / gold.fade) : 0.0f;
+    // As it lands; then, once golden, again every `every` seconds.
+    const f32 sweep =
+        golden > 0.0f && record > 0.0f ? std::fmod(record, sheen.every) : since(plan_.land);
+    const std::optional<f32> sheen_x = sheen_at(sweep, text.size());
+
+    const f32 width    = ui::measure(font_, text, size, ui::Digits::Tabular);
+    const f32 baseline = centre.y + (font_.metrics().cap_height * size * 0.5f);
+    Vec2      pen{centre.x - (width * 0.5f), baseline};
+    static_cast<void>(batch_.text(font_, text, pen + Vec2{0.0f, title.relief * size},
+                                  ui::faded(relief_style(size, ui::Digits::Tabular), alpha)));
+    for (usize i = 0; i < text.size(); ++i) {
+        const std::string_view digit = text.substr(i, 1);
+        const f32              lit =
+            sheen_x ? sheen.strength *
+                          saturate(1.0f -
+                                   (std::fabs(static_cast<f32>(i) + 0.5f - *sheen_x) / sheen.width))
+                    : 0.0f;
+        const u32 top = mix_rgb(mix_rgb(title.top, gold.top, golden), 0xFFFFFF, lit);
+        const u32 bottom =
+            mix_rgb(mix_rgb(title.bottom, gold.bottom, golden), 0xFFFFFF, lit * 0.7f);
+        static_cast<void>(
+            batch_.text(font_, digit, pen,
+                        ui::faded(title_style(size, ui::Digits::Tabular, top, bottom), alpha)));
+        pen.x += ui::measure(font_, digit, size, ui::Digits::Tabular);
+    }
+}
+
+// The chip « ★ ×N » at the card's top right when the game ended a series
+// (C37): the new number once its « ×N » has landed, with a swell.
+void OverScreen::draw_chip(const Rect& card, f32 alpha, Flights& flights) noexcept {
+    if (frame_.missions.series == 0) {
+        return;
+    }
+    const MenuStyle::SeriesChip& chip  = kEnd.chip;
+    const f32                    scale = layout_.scale;
+    const f32                    pad   = kStyle.panel.padding * scale;
+    const f32                    gap   = kUiStyle.score.star.gap * scale;
+    const f32                    pop   = swell_of(kEnd.series.land, since(plan_.series_lands()));
+    const f32                    w     = (chip.padding * scale * 2.0f) + (chip.star * scale) + gap +
+                                         ui::measure(font_, flying_.view(), chip.size * scale);
+    const f32                    h     = chip.height * scale;
+    const Vec2                   at{
+        card.max.x - (pad * tuning_.chip_right) - w,
+        card.min.y + (pad * tuning_.chip_top),
+    };
+    const Rect rect{.min = at, .max = at + Vec2{w, h}};
+    batch_.box(rect, ui::faded(pill(rect, scale), alpha));
+    const Vec2 star{at.x + (chip.padding * scale) + (chip.star * scale * 0.5f), rect.center().y};
+    flights.chip = star;
+    mission_star(batch_, star, chip.star * scale * (1.0f + pop), true, alpha, scale);
+    static_cast<void>(left_text(
+        batch_, font_, chip_.view(), {star.x + (chip.star * scale * 0.5f) + gap, star.y},
+        ui::faded(text_style(chip.size * scale * (1.0f + pop), kUiStyle.score.multiplier.color),
+                  alpha)));
+}
+
+void OverScreen::draw_record(f32 dx, f32 dy, f32 alpha) noexcept {
     if (note_ == RecordNote::None) {
         return;
     }
     const MenuStyle::Record& record = kStyle.over.record;
     const f32                scale  = layout_.scale;
-    const Rect               line   = moved(layout_.record, dy);
+    const Rect               line   = shifted(layout_.record, dx, dy);
     const Vec2               center = line.center();
     const f32                width  = line.size().x;
     const std::string_view   text   = record_.view();
@@ -388,11 +604,10 @@ void OverScreen::draw_record(f32 dy, f32 alpha, f32 since) noexcept {
         return;
     }
 
-    // The ribbon strikes as the score lands (with its pulse): from twice its
-    // size, with a small bounce, like the countdown's digits. Leaving, it
-    // has landed.
+    // The ribbon strikes in its turn (C37: after the coins), from twice its
+    // size with a small bounce, like the countdown's digits.
     const MenuStyle::RecordBadge& badge = record.badge;
-    const f32 u = clock_.screen == GameScreen::Over ? since / badge.pop.duration : 1.0f;
+    const f32                     u     = since(plan_.record) / badge.pop.duration;
     if (u < 0.0f) {
         return;
     }
@@ -432,7 +647,7 @@ f32 OverScreen::missions_height(f32 scale) const noexcept {
            (ribbon ? (over.ribbon.height + tuning_.ribbon_gap) * scale : 0.0f);
 }
 
-void OverScreen::draw_missions(f32 dy, f32 alpha, f32 since) noexcept {
+void OverScreen::draw_missions(f32 dy, f32 alpha, Flights& flights) noexcept {
     if (layout_.missions.size().y <= 0.0f) {
         return;
     }
@@ -460,32 +675,51 @@ void OverScreen::draw_missions(f32 dy, f32 alpha, f32 since) noexcept {
     }
     for (usize i = 0; i < missions.done_count; ++i) {
         const std::string_view text = done_.at(i).view();
-        mission_star(batch_, {card.min.x + pad + (star * 0.5f), y + (line_h * 0.5f)}, star, true,
-                     alpha, s);
+        // C37: dim until its turn, then it lands from small, with a few sparks.
+        const Vec2 centre{card.min.x + pad + (star * 0.5f), y + (line_h * 0.5f)};
+        const f32  lit = i < plan_.star_count ? since(plan_.stars.at(i)) : at_;
+        if (lit < 0.0f) {
+            mission_star(batch_, centre, star, false, alpha, s);
+        } else {
+            mission_star(batch_, centre, star * pop_of(kEnd.stars.pop, lit), true, alpha, s);
+        }
+        sparks_.draw(batch_, s, kCheers.sparks.star, kStarSeed + i, centre, lit, alpha);
         static_cast<void>(
             left_text(batch_, font_, text, {left, y + (line_h * 0.5f)},
                       ui::faded(text_style(fitted_size(font_, text, size, room)), alpha)));
         y += line_h;
     }
     if (missions.challenge > 0) {
+        // « Défi du jour réussi : » then « +250 », which jumps (C37) before it
+        // flies to the balance.
         const f32 icon = size * tuning_.missions_star;
-        batch_.coin({card.min.x + pad + (icon * 0.5f), y + (line_h * 0.5f)}, icon,
-                    ui::faded(coin_style(s), alpha));
-        const f32 fitted = fitted_size(font_, challenge_.view(), size, room, ui::Digits::Tabular);
-        static_cast<void>(left_text(
-            batch_, font_, challenge_.view(), {left, y + (line_h * 0.5f)},
-            ui::faded(text_style(fitted, kUiStyle.text.color, ui::Digits::Tabular), alpha)));
+        const f32 cy   = y + (line_h * 0.5f);
+        batch_.coin({card.min.x + pad + (icon * 0.5f), cy}, icon, ui::faded(coin_style(s), alpha));
+        const f32 k =
+            std::min(1.0f, room / ui::measure(font_, challenge_.view(), size, ui::Digits::Tabular));
+        const std::string_view lead = over.challenge.substr(0, over.challenge.size() - 1);
+        const f32              lead_w =
+            left_text(batch_, font_, lead, {left, cy}, ui::faded(text_style(size * k), alpha));
+        const f32  reward_w = ui::measure(font_, reward_.view(), size * k, ui::Digits::Tabular);
+        const f32  jump     = 1.0f + swell_of(kEnd.reward.swell, since(plan_.reward));
+        const Vec2 at{left + lead_w + (reward_w * 0.5f), cy};
+        flights.reward = at;
+        centred_text(
+            batch_, font_, reward_.view(), at,
+            ui::faded(text_style(size * k * jump, kUiStyle.text.color, ui::Digits::Tabular),
+                      alpha));
         y += line_h;
     }
     if (series_.view().empty()) {
         return;
     }
-    // « Série terminée : ×N ! » on a green ribbon, striking a little after
-    // the score lands, as the record's does. Leaving, it has landed.
+    // « Série terminée : ×N ! » on a green ribbon, striking in its turn, as
+    // the record's does; its « ×N » then flies to the chip (C37).
     const MenuStyle::MissionRibbon& ribbon = over.ribbon;
     const MenuStyle::RecordBadge&   badge  = kStyle.over.record.badge;
-    const f32                       u =
-        clock_.screen == GameScreen::Over ? (since - ribbon.delay) / badge.pop.duration : 1.0f;
+    const Vec2 center{cx, y + (tuning_.ribbon_gap * 0.5f * s) + (ribbon.height * s * 0.5f)};
+    flights.ribbon = center;
+    const f32 u    = since(plan_.series) / badge.pop.duration;
     if (u < 0.0f) {
         return;
     }
@@ -498,8 +732,7 @@ void OverScreen::draw_missions(f32 dy, f32 alpha, f32 since) noexcept {
         ui::measure(font_, text, fitted) + (2.0f * padding * pop),
         ribbon.height * s * pop,
     };
-    const Vec2 center{cx, y + (tuning_.ribbon_gap * 0.5f * s) + (ribbon.height * s * 0.5f)};
-    const f32  shown = alpha * saturate(u * 4.0f);
+    const f32 shown = alpha * saturate(u * 4.0f);
     batch_.rotated(radians(badge.tilt), center, [&] {
         batch_.icon(ui::Icon::Ribbon, center, band,
                     ui::faded(
@@ -511,6 +744,55 @@ void OverScreen::draw_missions(f32 dy, f32 alpha, f32 since) noexcept {
                         shown));
         centred_text(batch_, font_, text, center, ui::faded(text_style(fitted), shown));
     });
+}
+
+// Over everything (C37): the sparks, the coins and the numbers flying.
+void OverScreen::draw_flights(f32 alpha, const Flights& flights) noexcept {
+    const f32 scale = layout_.scale;
+    sparks_.draw(batch_, scale, kCheers.sparks.land, kLandSeed, flights.score, since(plan_.land),
+                 alpha);
+    const MenuStyle::CoinsFlight& coins = kEnd.coins;
+    for (usize i = 0; i < coins.flying && plan_.coins; ++i) {
+        const f32 u = (since(plan_.coins) - (static_cast<f32>(i) * coins.stagger)) / coins.flight;
+        if (u >= 0.0f && u < 1.0f) {
+            const Vec2 p = arc_point(flights.card_coin, flights.bank_coin,
+                                     anim::ease(coins.ease, u), coins.arc * scale);
+            batch_.coin(p, coins.size * scale, ui::faded(coin_style(scale), alpha));
+        }
+    }
+    const u32 yellow = kUiStyle.score.multiplier.color;
+    if (flights.reward && plan_.reward) {
+        const MenuStyle::Fly& fly = kEnd.reward.fly;
+        const f32             u   = (since(plan_.reward) - fly.delay) / fly.duration;
+        if (u >= 0.0f && u < 1.0f) {
+            const Vec2 p = arc_point(*flights.reward, flights.bank_coin, anim::ease(fly.ease, u),
+                                     fly.arc * scale);
+            centred_text(
+                batch_, font_, reward_.view(), p,
+                ui::faded(text_style(kStyle.missions.over.line * scale * tuning_.reward_size,
+                                     yellow, ui::Digits::Tabular),
+                          alpha));
+        }
+    }
+    if (flights.ribbon && plan_.series) {
+        const MenuStyle::SeriesFly& fly = kEnd.series.fly;
+        const f32                   u   = (since(plan_.series) - fly.delay) / fly.duration;
+        const Vec2                  to =
+            frame_.missions.series > 0 && flights.chip ? *flights.chip : flights.bank_coin;
+        if (u >= 0.0f && u < 1.0f) {
+            const Vec2 p = arc_point(*flights.ribbon, to, anim::ease(fly.ease, u), fly.arc * scale);
+            const f32  size =
+                fly.size * scale * (1.0f + (fly.grow * std::sin(std::numbers::pi_v<f32> * u)));
+            centred_text(
+                batch_, font_, flying_.view(), p,
+                ui::faded(text_style(size, yellow, ui::Digits::Proportional, kStyle.title.outline),
+                          alpha));
+        }
+        if (flights.chip) {
+            sparks_.draw(batch_, scale, kCheers.sparks.chip, kChipSeed, *flights.chip,
+                         since(plan_.series_lands()), alpha);
+        }
+    }
 }
 
 } // namespace g2t::view
