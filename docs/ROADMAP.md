@@ -203,6 +203,7 @@ besoin (pas forcément terminés).
 | C39 | Décor : la campagne et ses éoliennes | C24, C22, C08 | Terminé | [C39](chantiers/C39-campagne.md) |
 | C40 | Décor : le canyon désertique | C24, C22, C08 | En cours | [C40](chantiers/C40-canyon.md) |
 | C41 | Décor : la côte et ses falaises | C24, C22, C08 | Terminé | [C41](chantiers/C41-cote-falaises.md) |
+| C42 | Tutoriels et présentation des obstacles | C09, C14, C38 | Brouillon | [C42](chantiers/C42-tutoriels.md) |
 
 ### C01 — Rendu 3D et scène
 Caméra perspective, éclairage simple (directionnel + ambiant teinté), brouillard de
@@ -703,6 +704,11 @@ score, etc. Mouvements, éclats, sons courts, en restant lisible et sans gêner 
 S'appuie sur les effets (C18), l'audio (C17), l'écran de fin et le record (C14) et les
 missions (C31). Liste exacte des moments à animer à fixer en planifiant.
 
+### C42 — Tutoriels et présentation des obstacles
+Le premier tronçon peut déjà présenter un obstacle depuis C38. Conserver cette
+possibilité et discuter du moment où expliquer chaque geste, des rappels après
+un échec et de la mémorisation entre les vols.
+
 ## 5. Jalons
 
 | Jalon | Résultat attendu | Chantiers (ou parties) |
@@ -711,7 +717,7 @@ missions (C31). Liste exacte des moments à animer à fixer en planifiant.
 | **J2 — Le monde** | Génération par segments, plusieurs obstacles, difficulté, premier biome habillé | C07, C08, C09, C16 (1 biome) |
 | **J3 — La poursuite** | Chasseur, pièces, premiers power-ups, effets | C10, C11, C25, C18, C17 (base) |
 | **J4 — Le jeu complet** | Interface, menus, HUD, progression, sauvegarde | C12, C13, C30, C14, C20 |
-| **J5 — Contenu** | Boutique, avions et livrées, missions, autres biomes | C32, C15, C33, C31, C37, C25 (reste), C24 (socle des décors), C38, C39, C40, C41 (décors) |
+| **J5 — Contenu** | Boutique, avions et livrées, missions, autres biomes | C32, C15, C33, C31, C37, C25 (reste), C24 (socle des décors), C38, C39, C40, C41 (décors), C42 (proposé) |
 | **Sortie 1.0** (insérée pendant J5, 2026-12-17) | Le jeu publié : site mis à jour automatiquement et installable, APK Android natif, puis version ordinateur | C34, C35, C36 |
 | **J6 — En ligne** (plus tard) | Compte sans e-mail (clés par appareil), sauvegarde synchronisée, classement | C27, C26, C28, C29 |
 
@@ -727,6 +733,9 @@ Le même jour, C39 est terminé en version 0.32.0. Les parties ordinaires et
 les défis du jour alternent entre les cimes, la ville portuaire et la campagne.
 C41 ajoute la côte à ces deux modes de jeu. C40 reste en pause, réservé aux essais. Voir le
 [guide des biomes](GUIDE-BIOMES.md#repartir-du-port).
+
+Le 2026-12-25, ajout du brouillon C42 à la demande du propriétaire. Sa place
+dans J5 reste à valider. C40 reste en pause après T3 et C41 est terminé.
 
 Ordre suivi dans J1 : **C04** (il apporte aussi la bibliothèque
 mathématique dont tout le reste a besoin) → C03 → C21 → C02 → C22 → C01 → C05 → C06 → C07 (base)
