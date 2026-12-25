@@ -2603,7 +2603,7 @@
       "id": "farm.drift",
       "category": "obstacle",
       "essential": false,
-      "biomes": ["campagne"],
+      "biomes": ["campagne", "canyon"],
       "variants": [
         {
           "file": "models/farm-drift-a.glb",
@@ -2657,7 +2657,7 @@
       "id": "farm.drift-low",
       "category": "obstacle",
       "essential": false,
-      "biomes": ["campagne"],
+      "biomes": ["campagne", "canyon"],
       "variants": [
         {
           "file": "models/farm-drift-low.glb",
@@ -2859,6 +2859,646 @@
             }
           ],
           "triangles": 856
+        }
+      ]
+    },
+    {
+      "id": "canyon.wash",
+      "category": "scenery",
+      "essential": false,
+      "biomes": ["canyon"],
+      "variants": [
+        {
+          "file": "models/canyon-wash-a.glb",
+          "silhouette": "canyon.wash.a.open",
+          "bounds": {
+            "min": [-97.002, 0, -120],
+            "max": [97.002, 16.056, 120]
+          },
+          "triangles": 272
+        },
+        {
+          "file": "models/canyon-wash-b.glb",
+          "silhouette": "canyon.wash.b.open",
+          "bounds": {
+            "min": [-97.002, 0, -120],
+            "max": [97.002, 16.056, 120]
+          },
+          "triangles": 272
+        },
+        {
+          "file": "models/canyon-wash-c.glb",
+          "silhouette": "canyon.wash.c.open",
+          "bounds": {
+            "min": [-97.002, 0, -120],
+            "max": [97.002, 16.056, 120]
+          },
+          "triangles": 272
+        }
+      ]
+    },
+    {
+      "id": "canyon.apron",
+      "category": "scenery",
+      "essential": false,
+      "biomes": ["canyon"],
+      "variants": [
+        {
+          "file": "models/canyon-apron.glb",
+          "silhouette": "canyon.apron.open",
+          "bounds": {
+            "min": [-240, 0, -120.019],
+            "max": [240, 8.028, 120.019]
+          },
+          "triangles": 10
+        }
+      ]
+    },
+    {
+      "id": "canyon.wall",
+      "category": "scenery",
+      "essential": false,
+      "biomes": ["canyon"],
+      "variants": [
+        {
+          "file": "models/canyon-wall-a.glb",
+          "silhouette": "canyon.wall.a.open",
+          "bounds": {
+            "min": [-192, 0, -119.992],
+            "max": [192, 166.986, 119.992]
+          },
+          "triangles": 366
+        },
+        {
+          "file": "models/canyon-wall-b.glb",
+          "silhouette": "canyon.wall.b.open",
+          "bounds": {
+            "min": [-192, 0, -119.992],
+            "max": [192, 208.999, 119.992]
+          },
+          "triangles": 366
+        },
+        {
+          "file": "models/canyon-wall-c.glb",
+          "silhouette": "canyon.wall.c.open",
+          "bounds": {
+            "min": [-192, 0, -119.992],
+            "max": [192, 109.984, 119.992]
+          },
+          "triangles": 248
+        },
+        {
+          "file": "models/canyon-wall-d.glb",
+          "silhouette": "canyon.wall.d.open",
+          "bounds": {
+            "min": [-192, 0, -119.992],
+            "max": [192, 144.017, 119.992]
+          },
+          "triangles": 248
+        },
+        {
+          "file": "models/canyon-wall-e.glb",
+          "silhouette": "canyon.wall.e.open",
+          "bounds": {
+            "min": [-192, 0, -119.992],
+            "max": [192, 181.987, 119.992]
+          },
+          "triangles": 366
+        }
+      ]
+    },
+    {
+      "id": "canyon.rim",
+      "category": "scenery",
+      "essential": false,
+      "biomes": ["canyon"],
+      "variants": [
+        {
+          "file": "models/canyon-rim-a.glb",
+          "silhouette": "canyon.rim.a.open",
+          "bounds": {
+            "min": [-240, 0, -120.019],
+            "max": [240, 216.994, 120.019]
+          },
+          "triangles": 190
+        },
+        {
+          "file": "models/canyon-rim-b.glb",
+          "silhouette": "canyon.rim.b.open",
+          "bounds": {
+            "min": [-240, 0, -120.019],
+            "max": [240, 184.005, 120.019]
+          },
+          "triangles": 190
+        },
+        {
+          "file": "models/canyon-rim-c.glb",
+          "silhouette": "canyon.rim.c.open",
+          "bounds": {
+            "min": [-240, 0, -120.019],
+            "max": [240, 202.99, 120.019]
+          },
+          "triangles": 190
+        }
+      ]
+    },
+    {
+      "id": "canyon.edge",
+      "category": "scenery",
+      "essential": false,
+      "biomes": ["canyon"],
+      "variants": [
+        {
+          "file": "models/canyon-edge.glb",
+          "silhouette": "canyon.edge.open",
+          "bounds": {
+            "min": [-240, 0, -36.007],
+            "max": [240, 218.987, 36.007]
+          },
+          "triangles": 120
+        }
+      ]
+    },
+    {
+      "id": "runway.canyon",
+      "category": "building",
+      "essential": false,
+      "biomes": ["canyon"],
+      "variants": [
+        {
+          "file": "models/runway-canyon.glb",
+          "silhouette": "runway.canyon",
+          "bounds": {
+            "min": [-30.096, 0, -90.1],
+            "max": [30.096, 160.513, 90.1]
+          },
+          "collision": [
+            {
+              "min": [-30, 157, -90],
+              "max": [30, 160, 90]
+            }
+          ],
+          "triangles": 658
+        }
+      ]
+    },
+    {
+      "id": "canyon.pillar",
+      "category": "building",
+      "essential": false,
+      "biomes": ["canyon"],
+      "variants": [
+        {
+          "file": "models/canyon-pillar-a.glb",
+          "silhouette": "canyon.pillar.a.open",
+          "bounds": {
+            "min": [-18.443, 0, -18.443],
+            "max": [18.443, 396, 18.443]
+          },
+          "triangles": 266
+        },
+        {
+          "file": "models/canyon-pillar-b.glb",
+          "silhouette": "canyon.pillar.b.open",
+          "bounds": {
+            "min": [-17.446, 0, -17.446],
+            "max": [17.446, 406, 17.446]
+          },
+          "triangles": 234
+        },
+        {
+          "file": "models/canyon-pillar-c.glb",
+          "silhouette": "canyon.pillar.c.open",
+          "bounds": {
+            "min": [-19.453, 0, -16.446],
+            "max": [19.453, 421, 16.446]
+          },
+          "triangles": 266
+        },
+        {
+          "file": "models/canyon-pillar-d.glb",
+          "silhouette": "canyon.pillar.d.open",
+          "bounds": {
+            "min": [-18.443, 0, -18.443],
+            "max": [18.443, 436, 18.443]
+          },
+          "triangles": 234
+        }
+      ]
+    },
+    {
+      "id": "canyon.ramp",
+      "category": "building",
+      "essential": false,
+      "biomes": ["canyon"],
+      "variants": [
+        {
+          "file": "models/canyon-ramp-a.glb",
+          "silhouette": "canyon.ramp.a.open",
+          "bounds": {
+            "min": [-20.495, 0, -89.994],
+            "max": [20.495, 305.8, 89.994]
+          },
+          "triangles": 342
+        },
+        {
+          "file": "models/canyon-ramp-b.glb",
+          "silhouette": "canyon.ramp.b.open",
+          "bounds": {
+            "min": [-20.495, 0, -89.994],
+            "max": [20.495, 305.8, 89.994]
+          },
+          "triangles": 342
+        }
+      ]
+    },
+    {
+      "id": "canyon.ledge",
+      "category": "building",
+      "essential": false,
+      "biomes": ["canyon"],
+      "variants": [
+        {
+          "file": "models/canyon-ledge-a.glb",
+          "silhouette": "canyon.ledge.a.open",
+          "bounds": {
+            "min": [-20.405, 0, -30.393],
+            "max": [20.405, 304.18, 30.393]
+          },
+          "triangles": 120
+        },
+        {
+          "file": "models/canyon-ledge-b.glb",
+          "silhouette": "canyon.ledge.b.open",
+          "bounds": {
+            "min": [-20.405, 0, -45.4],
+            "max": [20.405, 304.18, 45.4]
+          },
+          "triangles": 120
+        },
+        {
+          "file": "models/canyon-ledge-c.glb",
+          "silhouette": "canyon.ledge.c.open",
+          "bounds": {
+            "min": [-20.405, 0, -60.401],
+            "max": [20.405, 304.18, 60.401]
+          },
+          "triangles": 120
+        }
+      ]
+    },
+    {
+      "id": "canyon.step",
+      "category": "building",
+      "essential": false,
+      "biomes": ["canyon"],
+      "variants": [
+        {
+          "file": "models/canyon-step-a.glb",
+          "silhouette": "canyon.step.a.open",
+          "bounds": {
+            "min": [-20.393, 0, -25.391],
+            "max": [20.393, 271.18, 25.391]
+          },
+          "triangles": 120
+        },
+        {
+          "file": "models/canyon-step-b.glb",
+          "silhouette": "canyon.step.b.open",
+          "bounds": {
+            "min": [-20.393, 0, -25.405],
+            "max": [20.393, 282.18, 25.405]
+          },
+          "triangles": 120
+        },
+        {
+          "file": "models/canyon-step-c.glb",
+          "silhouette": "canyon.step.c.open",
+          "bounds": {
+            "min": [-20.401, 0, -25.393],
+            "max": [20.401, 293.18, 25.393]
+          },
+          "triangles": 120
+        }
+      ]
+    },
+    {
+      "id": "canyon.fall",
+      "category": "obstacle",
+      "essential": false,
+      "biomes": ["canyon"],
+      "variants": [
+        {
+          "file": "models/canyon-fall-a.glb",
+          "silhouette": "canyon.fall.a.open",
+          "bounds": {
+            "min": [-9.998, 0, -10.699],
+            "max": [9.998, 280, 10.699]
+          },
+          "collision": [
+            {
+              "min": [-10, 260, -10],
+              "max": [10, 280, 10]
+            }
+          ],
+          "triangles": 358
+        },
+        {
+          "file": "models/canyon-fall-b.glb",
+          "silhouette": "canyon.fall.b.open",
+          "bounds": {
+            "min": [-11.007, 0, -11.707],
+            "max": [11.007, 280, 11.707]
+          },
+          "collision": [
+            {
+              "min": [-11, 260, -11],
+              "max": [11, 280, 11]
+            }
+          ],
+          "triangles": 358
+        }
+      ]
+    },
+    {
+      "id": "canyon.slab",
+      "category": "obstacle",
+      "essential": false,
+      "biomes": ["canyon"],
+      "variants": [
+        {
+          "file": "models/canyon-slab.glb",
+          "silhouette": "canyon.slab.open",
+          "bounds": {
+            "min": [-8.001, 0, -8.7],
+            "max": [8.001, 20, 8.7]
+          },
+          "collision": [
+            {
+              "min": [-8, 0, -8],
+              "max": [8, 20, 8]
+            }
+          ],
+          "triangles": 350
+        }
+      ]
+    },
+    {
+      "id": "canyon.boulder",
+      "category": "obstacle",
+      "essential": false,
+      "biomes": ["canyon"],
+      "variants": [
+        {
+          "file": "models/canyon-boulder.glb",
+          "silhouette": "canyon.boulder.open",
+          "bounds": {
+            "min": [-11.301, 0, -11.9],
+            "max": [11.301, 22.002, 11.9]
+          },
+          "collision": [
+            {
+              "min": [-11.3, 0, -11.2],
+              "max": [11.3, 22, 11.2]
+            }
+          ],
+          "triangles": 350
+        }
+      ]
+    },
+    {
+      "id": "canyon.boom",
+      "category": "obstacle",
+      "essential": false,
+      "biomes": ["canyon"],
+      "variants": [
+        {
+          "file": "models/canyon-boom-a.glb",
+          "silhouette": "canyon.boom.a.open",
+          "bounds": {
+            "min": [-40.235, 0, -5.992],
+            "max": [40.235, 288.701, 5.992]
+          },
+          "collision": [
+            {
+              "min": [-22.525, 0, -3.215],
+              "max": [-17.925, 288.7, 1.385]
+            },
+            {
+              "min": [-18.225, 274.5, -3.015],
+              "max": [40.025, 278, 1.185]
+            },
+            {
+              "min": [-40.225, 271.5, -2.315],
+              "max": [-22.225, 275.5, 0.485]
+            }
+          ],
+          "triangles": 170
+        },
+        {
+          "file": "models/canyon-boom-b.glb",
+          "silhouette": "canyon.boom.b.open",
+          "bounds": {
+            "min": [-66.226, 0, -5.992],
+            "max": [66.226, 288.701, 5.992]
+          },
+          "collision": [
+            {
+              "min": [-36.525, 0, -3.215],
+              "max": [-31.925, 288.7, 1.385]
+            },
+            {
+              "min": [-32.225, 274.5, -3.015],
+              "max": [66.025, 278, 1.185]
+            },
+            {
+              "min": [-66.225, 271.5, -2.315],
+              "max": [-36.225, 275.5, 0.485]
+            }
+          ],
+          "triangles": 230
+        }
+      ]
+    },
+    {
+      "id": "canyon.arch",
+      "category": "obstacle",
+      "essential": false,
+      "biomes": ["canyon"],
+      "variants": [
+        {
+          "file": "models/canyon-arch-a.glb",
+          "silhouette": "canyon.arch.a.open",
+          "bounds": {
+            "min": [-34.495, 0, -11.004],
+            "max": [34.495, 304, 11.004]
+          },
+          "collision": [
+            {
+              "min": [-34.5, 274.5, -4],
+              "max": [10.5, 304, 4]
+            }
+          ],
+          "triangles": 450
+        },
+        {
+          "file": "models/canyon-arch-b.glb",
+          "silhouette": "canyon.arch.b.open",
+          "bounds": {
+            "min": [-57.508, 0, -11.004],
+            "max": [57.508, 304, 11.004]
+          },
+          "collision": [
+            {
+              "min": [-57.5, 274.5, -4],
+              "max": [33.5, 304, 4]
+            }
+          ],
+          "triangles": 518
+        },
+        {
+          "file": "models/canyon-arch-c.glb",
+          "silhouette": "canyon.arch.c.open",
+          "bounds": {
+            "min": [-93.009, 0, -11.004],
+            "max": [93.009, 304, 11.004]
+          },
+          "collision": [
+            {
+              "min": [-69, 274.5, -4],
+              "max": [69, 304, 4]
+            }
+          ],
+          "triangles": 772
+        }
+      ]
+    },
+    {
+      "id": "canyon.shelf",
+      "category": "obstacle",
+      "essential": false,
+      "biomes": ["canyon"],
+      "variants": [
+        {
+          "file": "models/canyon-shelf.glb",
+          "silhouette": "canyon.shelf.open",
+          "bounds": {
+            "min": [-34.495, 0, -11.004],
+            "max": [34.495, 304, 11.004]
+          },
+          "collision": [
+            {
+              "min": [-34.5, 274.5, -4],
+              "max": [10.5, 304, 4]
+            }
+          ],
+          "triangles": 450
+        }
+      ]
+    },
+    {
+      "id": "canyon.scree",
+      "category": "obstacle",
+      "essential": false,
+      "biomes": ["canyon"],
+      "variants": [
+        {
+          "file": "models/canyon-scree-a.glb",
+          "silhouette": "canyon.scree.a.open",
+          "bounds": {
+            "min": [-34.503, 0, -10.992],
+            "max": [34.503, 274.5, 10.992]
+          },
+          "collision": [
+            {
+              "min": [-34.5, 262, -3.85],
+              "max": [10.5, 274.5, 3.85]
+            }
+          ],
+          "triangles": 450
+        },
+        {
+          "file": "models/canyon-scree-b.glb",
+          "silhouette": "canyon.scree.b.open",
+          "bounds": {
+            "min": [-57.507, 0, -10.992],
+            "max": [57.507, 274.5, 10.992]
+          },
+          "collision": [
+            {
+              "min": [-57.5, 262, -3.85],
+              "max": [33.5, 274.5, 3.85]
+            }
+          ],
+          "triangles": 518
+        },
+        {
+          "file": "models/canyon-scree-c.glb",
+          "silhouette": "canyon.scree.c.open",
+          "bounds": {
+            "min": [-92.997, 0, -10.992],
+            "max": [92.997, 274.5, 10.992]
+          },
+          "collision": [
+            {
+              "min": [-69, 262, -3.85],
+              "max": [69, 274.5, 3.85]
+            }
+          ],
+          "triangles": 772
+        }
+      ]
+    },
+    {
+      "id": "canyon.bridge",
+      "category": "obstacle",
+      "essential": false,
+      "biomes": ["canyon"],
+      "variants": [
+        {
+          "file": "models/canyon-bridge-a.glb",
+          "silhouette": "canyon.bridge.a.open",
+          "bounds": {
+            "min": [-34.495, 0, -11.004],
+            "max": [34.495, 304, 11.004]
+          },
+          "collision": [
+            {
+              "min": [-34.5, 274.5, -3.85],
+              "max": [10.5, 304, 3.85]
+            }
+          ],
+          "triangles": 718
+        },
+        {
+          "file": "models/canyon-bridge-b.glb",
+          "silhouette": "canyon.bridge.b.open",
+          "bounds": {
+            "min": [-57.508, 0, -11.004],
+            "max": [57.508, 304, 11.004]
+          },
+          "collision": [
+            {
+              "min": [-57.5, 274.5, -3.85],
+              "max": [33.5, 304, 3.85]
+            }
+          ],
+          "triangles": 1106
+        },
+        {
+          "file": "models/canyon-bridge-c.glb",
+          "silhouette": "canyon.bridge.c.open",
+          "bounds": {
+            "min": [-93.009, 0, -11.004],
+            "max": [93.009, 304, 11.004]
+          },
+          "collision": [
+            {
+              "min": [-69, 274.5, -3.85],
+              "max": [69, 304, 3.85]
+            }
+          ],
+          "triangles": 1808
         }
       ]
     }

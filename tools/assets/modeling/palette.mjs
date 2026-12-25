@@ -128,6 +128,30 @@ export const PALETTE = {
   "halo": { hex: "#FFFFFF", group: "pickups", note: "power-ups: the ring's outer half and sparkles, white" },
   "halo.shade": { hex: "#BEE9FF", group: "pickups", note: "power-ups: the ring's inner half, ice blue" },
 
+  // The canyon (C40). The terraces shade into cooler mauves behind the orange crests.
+  "canyon.dust": { hex: "#E9AD77", group: "scenery", note: "fine dust in the river bed" },
+  "canyon.sand": { hex: "#E6A371", group: "scenery", note: "dry sand" },
+  "canyon.silt": { hex: "#D89366", group: "scenery", note: "lane seams in the sand" },
+  "canyon.dirt": { hex: "#B7704D", group: "scenery", note: "compacted runway" },
+  "canyon.bank": { hex: "#E49967", group: "scenery", note: "gravel bars" },
+  "canyon.clay": { hex: "#B45052", group: "scenery", note: "eroded clay under the rock" },
+  "canyon.rust": { hex: "#C95A4F", group: "scenery", note: "weathered sandstone" },
+  "canyon.sienna": { hex: "#D96A54", group: "scenery", note: "cliff faces" },
+  "canyon.red": { hex: "#EC7651", group: "scenery", note: "iron-rich strata" },
+  "canyon.ochre": { hex: "#FC9F57", group: "scenery", note: "cap rock" },
+  "canyon.mauve": { hex: "#AE6379", group: "scenery", note: "cool terraces" },
+  "canyon.haze": { hex: "#946988", group: "scenery", note: "distant cliffs" },
+  "canyon.blush": { hex: "#D58A78", group: "scenery", note: "outer shelves" },
+
+  "canyon.basalt": { hex: "#522332", group: "obstacles", note: "fractured faces behind the arrows" },
+  "canyon.flint": { hex: "#853029", group: "obstacles", note: "undercuts in the pillars and arches" },
+  "canyon.copper": { hex: "#C83C26", group: "obstacles", note: "canyon obstacle bases" },
+  "canyon.vermilion": { hex: "#FE572A", group: "obstacles", note: "red arch spans and rockfalls" },
+  "canyon.sun": { hex: "#FF9A37", group: "obstacles", note: "bright bands across the pinnacles" },
+  "canyon.timber": { hex: "#B46D3D", group: "obstacles", note: "bridge planks" },
+  "canyon.bark": { hex: "#583031", group: "obstacles", note: "timber posts and hangers" },
+  "canyon.rope": { hex: "#FFD377", group: "obstacles", note: "rope handrails and bindings" },
+
   // The countryside (C39). Low contrast around the flight strip.
   "farm.mown": { hex: "#A6C350", group: "scenery", note: "grass cut towards the runway" },
   "farm.grass": { hex: "#97B84A", group: "scenery", note: "grass cut away from the runway" },

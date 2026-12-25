@@ -45,6 +45,7 @@
 import { CIMES } from "./cimes.mjs";
 import { PLANE_BOX, craftModels } from "./crafts.mjs";
 import { LIVERIES, liveryModel } from "./liveries.mjs";
+import { collision as canyonCollision } from "./families/canyon-span.mjs";
 import { collision as craneCollision } from "./families/cimes-crane.mjs";
 import { collision as hangarCollision } from "./families/cimes-hangar.mjs";
 import { collision as helicopterCollision } from "./families/helicopter.mjs";
@@ -60,10 +61,25 @@ import { collision as scaffoldCollision } from "./families/cimes-scaffold.mjs";
 import { collision as skybridgeCollision } from "./families/cimes-skybridge.mjs";
 
 // Tiled landscape sections, never part of a collision or a gameplay draw.
+const canyon = { biomes: ["canyon"] };
+const desertTile = { ...canyon, category: "scenery", tile: true };
+const rock = { ...canyon, category: "obstacle" };
+const ledge = { ...canyon, category: "building", family: "canyon-ledge" };
+
+function canyonSpan(id, kind) {
+  return {
+    ...rock, id, family: "canyon-span", params: { kind },
+    variants: [1, 2, 3].map((lanes, i) => ({
+      name: "abc"[i], params: { lanes }, collision: canyonCollision({ lanes, kind }),
+    })),
+  };
+}
+
 const countryside = { biomes: ["campagne"] };
 const ruralTile = { ...countryside, category: "scenery", tile: true };
 const farmBuilding = { ...countryside, category: "building", family: "farm-barn" };
 const farmObstacle = { ...countryside, category: "obstacle" };
+const balloon = { category: "obstacle", biomes: ["campagne", "canyon"], family: "farm-aerostat" };
 
 function powerLine(id, low, cable) {
   return {
@@ -592,14 +608,83 @@ export const MODELS = [
     variants: [60, 100].map((jib, i) => ({ name: "ab"[i], params: { jib }, collision: craneCollision({ jib }) })),
   },
   {
-    ...farmObstacle, id: "farm.drift", family: "farm-aerostat", collision: balloonCollision(),
+    ...balloon, id: "farm.drift", collision: balloonCollision(),
     variants: [{ name: "a" }, { name: "b", params: { stripe: "farm.blue" } }],
   },
-  { ...farmObstacle, id: "farm.drift-low", family: "farm-aerostat", params: { low: true }, collision: balloonCollision({ low: true }) },
+  { ...balloon, id: "farm.drift-low", params: { low: true }, collision: balloonCollision({ low: true }) },
   powerLine("farm.cable", false, true),
   { ...farmObstacle, id: "farm.drop", family: "farm-line", params: { board: 22 }, collision: lineCollision({ board: 22 }) },
   powerLine("farm.line-low", true, false),
   powerLine("farm.line-high", false, false),
+
+  // C40. Each section is 240 m long and closes at a common cross section.
+  {
+    ...desertTile, id: "canyon.wash", family: "canyon-wash",
+    variants: [0, 1, 2].map((drift) => ({ name: "abc"[drift], params: { drift } })),
+  },
+  { ...desertTile, id: "canyon.apron", family: "canyon-wash", params: { apron: true } },
+  {
+    ...desertTile, id: "canyon.wall", family: "canyon-wall",
+    variants: [
+      { name: "a" },
+      { name: "b", params: { profile: 1, summit: 201, spread: 0.97 } },
+      { name: "c", params: { profile: 2, summit: 102, spread: 0.59 } },
+      { name: "d", params: { profile: 3, summit: 136, spread: 0.69 } },
+      { name: "e", params: { profile: 4, summit: 174, spread: 0.89 } },
+    ],
+  },
+  {
+    ...desertTile, id: "canyon.rim", family: "canyon-wall", params: { rim: true },
+    variants: [
+      { name: "a", params: { profile: 2, summit: 209 } },
+      { name: "b", params: { profile: 0, summit: 176, spread: 0.7 } },
+      { name: "c", params: { profile: 4, summit: 195, spread: 0.9 } },
+    ],
+  },
+  { ...desertTile, id: "canyon.edge", family: "canyon-edge" },
+  { ...canyon, id: "runway.canyon", category: "building", family: "canyon-strip", collision: runwayCollision() },
+
+  // C40. Keep the four tower footprints and all the stretched surface pitches.
+  {
+    ...canyon, id: "canyon.pillar", category: "building", family: "canyon-pillar",
+    variants: [
+      { name: "a" },
+      { name: "b", params: { width: 34.88, depth: 34.88, height: 146, lean: -1, buttress: true } },
+      { name: "c", params: { width: 38.9, depth: 32.88, height: 161, lean: -1 } },
+      { name: "d", params: { width: 36.9, depth: 36.9, height: 176, buttress: true } },
+    ],
+  },
+  {
+    ...ledge, id: "canyon.ramp", params: { slope: true },
+    variants: [{ name: "a" }, { name: "b", params: { stone: "canyon.rust" } }],
+  },
+  {
+    ...ledge, id: "canyon.ledge",
+    variants: [60.8, 90.8, 120.8].map((length, i) => ({ name: "abc"[i], params: { length } })),
+  },
+  {
+    ...ledge, id: "canyon.step", params: { length: 50.8 },
+    variants: CIMES.steps.map((level, i) => ({ name: "abc"[i], params: { level } })),
+  },
+  {
+    ...rock, id: "canyon.fall", family: "canyon-rockfall",
+    variants: [
+      { name: "a", collision: hayCollision() },
+      { name: "b", params: { width: 22, depth: 22 }, collision: hayCollision({ width: 22, depth: 22 }) },
+    ],
+  },
+  ...[
+    { id: "canyon.slab", params: { ground: false, width: 16, depth: 16 } },
+    { id: "canyon.boulder", params: { ground: false, width: 22.6, depth: 22.4, height: CIMES.waterTankTop } },
+  ].map(({ id, params }) => ({ ...rock, id, family: "canyon-rockfall", params, collision: hayCollision(params) })),
+  {
+    ...rock, id: "canyon.boom", family: "canyon-boom",
+    variants: [60, 100].map((jib, i) => ({ name: "ab"[i], params: { jib }, collision: craneCollision({ jib }) })),
+  },
+  canyonSpan("canyon.arch", "arch"),
+  { ...rock, id: "canyon.shelf", family: "canyon-span", params: { kind: "shelf" }, collision: canyonCollision({ kind: "shelf" }) },
+  canyonSpan("canyon.scree", "scree"),
+  canyonSpan("canyon.bridge", "rope"),
 ];
 
 /**

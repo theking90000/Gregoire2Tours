@@ -424,12 +424,13 @@ void SceneView::add_trails(const CraftLook& look, std::optional<Quat> rotation, 
 
 ModelPass piece_pass(const world::Piece& piece, const sim::ShapeTable& shapes, f64 plane_z,
                      const sim::Contacts& contacts) noexcept {
-    // Only high crossbars can hide the entire road after a successful duck.
-    // Test the same oriented exit face as the simulation, independent of
-    // camera distance (portrait), frame rate and silhouette streaming.
-    const bool span =
-        piece.kind == world::PieceKind::Skybridge || piece.kind == world::PieceKind::HighScaffold;
-    if (!span || !piece.obstacle.is_valid() || plane_z <= piece.position.z ||
+    // After a duck, the chase camera can pass through the obstacle overhead.
+    // Use the simulation's oriented exit face even for drifting obstacles:
+    // their approach only moves them sideways.
+    const bool overhead =
+        piece.kind == world::PieceKind::Skybridge || piece.kind == world::PieceKind::HighScaffold ||
+        piece.kind == world::PieceKind::Helicopter || piece.kind == world::PieceKind::Crane;
+    if (!overhead || !piece.obstacle.is_valid() || plane_z <= piece.position.z ||
         std::ranges::any_of(contacts.view(), [&](const sim::Contact& contact) {
             return contact.obstacle == piece.obstacle;
         })) {

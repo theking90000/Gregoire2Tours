@@ -51,17 +51,21 @@ Un biome, c'est :
   Chaque maillage demande deux tampons, en plus des cinq tampons annexes.
   Vérifier `sim::kMaxShapes`, `SceneView::kMaxMeshes` et `gfx::Device::kBufferPoolSize`.
   Régénérer deux fois avec `just assets` et vérifier les chargements en vol.
-  En 0.32.0, le test de charge de [la campagne](chantiers/C39-campagne.md)
-  donne une borne de 192 maillages sur 256 et 389 tampons sur 512.
-  La simulation utilise 108 formes de collision sur 128 et 135 boîtes
-  sur 512. Recompter les formes avant d’ajouter des variantes.
+  Avec [le canyon](chantiers/C40-canyon.md) en essai, le test de charge
+  donne une borne de 234 maillages sur 256 et 473 tampons sur 512.
+  La simulation utilise 137 formes de collision sur 144 et 168 boîtes
+  sur 512. Recompter les formes avant d’ajouter des variantes. Les
+  montgolfières communes à la campagne et au canyon portent les deux
+  étiquettes sur les mêmes modèles.
 - Tester le titre, le hangar et le décollage dès la première dalle.
   Au port, la mer est continue grâce au décalage de piste de 100 m
   et aux mêmes joints entre les rangées de départ et de vol. Tester
   l’approche et la sortie des obstacles en paysage et en portrait.
-  Pour les traverses hautes (`P`, `S`), la vue se dégage quand le centre
-  de l’avion dépasse la face arrière de la boîte orientée. Vérifier
-  aussi le choc de face, l’ombre et la voie voisine.
+  Pour les traverses hautes (`P`, `S`), les bras latéraux (`G`) et les
+  obstacles suspendus (`H`, y compris les variantes mobiles), la vue se
+  dégage quand le centre de l’avion dépasse la face de sortie de la boîte
+  orientée et qu’il n’y a plus de contact. L’obstacle continue de projeter
+  son ombre. Vérifier aussi le choc de face et la voie voisine.
   Depuis le titre, ouvrir le hangar, laisser la caméra tourner puis revenir
   au titre. Dans [la campagne](../assets/world/biomes/campagne.json),
   une ferme masquait l’avion depuis le hangar. Vérifier toutes les
@@ -265,6 +269,12 @@ grand est un multiple entier du plus petit, tous calés sur le départ.
 Ainsi une dalle de 240 m en campagne rejoint deux dalles de 120 m au
 port dans les deux sens. Garder le plus grand pas sous la longueur
 du passage calme à vitesse minimale.
+
+Vérifier aussi les joints sur les modèles compressés. Deux bords qui
+coïncident dans l’atelier peuvent laisser des pointillés après la
+quantification. Dans [le canyon](../assets/world/biomes/canyon.json),
+la base en pente des parois recouvre le sable sur un mètre. Elle reste
+à l’extérieur des trois voies.
 
 | Champ | Valeurs | Effet |
 |---|---|---|

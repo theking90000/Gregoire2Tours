@@ -400,7 +400,8 @@ TEST_CASE("runner camera: a steady tilt keeps the horizon and the plane where th
     }
 }
 
-TEST_CASE("runner camera: passed beams leave the main pass at the oriented exit face") {
+TEST_CASE(
+    "runner camera: passed overhead obstacles leave the main pass at the oriented exit face") {
     constexpr AssetId    kBeam = asset_id("test.span");
     constexpr std::array kBoxes{Box{.min = {-60, 14, -3}, .max = {60, 44, 7}}};
     sim::ShapeTable      shapes;
@@ -412,7 +413,8 @@ TEST_CASE("runner camera: passed beams leave the main pass at the oriented exit 
     for (const auto turn : {sim::QuarterTurn::None, sim::QuarterTurn::Half}) {
         piece.turn     = turn;
         const f64 back = piece.position.z + (turn == sim::QuarterTurn::None ? 7.0 : 3.0);
-        for (const auto kind : {world::PieceKind::Skybridge, world::PieceKind::HighScaffold}) {
+        for (const auto kind : {world::PieceKind::Skybridge, world::PieceKind::HighScaffold,
+                                world::PieceKind::Helicopter, world::PieceKind::Crane}) {
             piece.kind = kind;
             CHECK(view::piece_pass(piece, shapes, back - 80.0, {}) == view::ModelPass::Normal);
             CHECK(view::piece_pass(piece, shapes, back, {}) == view::ModelPass::Normal);
@@ -422,9 +424,40 @@ TEST_CASE("runner camera: passed beams leave the main pass at the oriented exit 
             CHECK(view::piece_pass(piece, shapes, back + 0.001, contacts) ==
                   view::ModelPass::Normal);
         }
-        piece.kind = world::PieceKind::LowScaffold;
-        CHECK(view::piece_pass(piece, shapes, back + 10.0, {}) == view::ModelPass::Normal);
+        for (const auto kind :
+             {world::PieceKind::LowScaffold, world::PieceKind::LoadedHelicopter}) {
+            piece.kind = kind;
+            CHECK(view::piece_pass(piece, shapes, back + 10.0, {}) == view::ModelPass::Normal);
+        }
     }
+}
+
+TEST_CASE("runner camera: a drifting balloon clears the view before the camera reaches it") {
+    const auto           library = testing::test_library({{"balloon", "+1.5  .. .] .."}});
+    const auto&          shapes  = testing::game_shapes().table;
+    world::WorldSettings settings;
+    settings.biomes.front().scene.pieces.helicopter = asset_id("farm.drift");
+    world::World                                 route(library, shapes, kFlight, settings);
+    constexpr std::array<world::SegmentIndex, 1> kScript{0};
+    route.reset_script(kScript, 0.0);
+    usize balloons = 0;
+    route.for_each_piece(0.0, settings.ahead, [&](const world::Piece& piece) {
+        if (piece.model != asset_id("farm.drift")) {
+            return;
+        }
+        ++balloons;
+        const auto& motion = piece.approach;
+        const auto  moving = motion.front - motion.speed * motion.duration;
+        CHECK(motion.shift(moving) != 0.0f);
+        CHECK(view::piece_pass(piece, shapes, moving, {}) == view::ModelPass::Normal);
+        const f64 passed = piece.position.z + 20.0;
+        CHECK(motion.shift(passed) == 0.0f);
+        for (const auto& screen : kScreens) {
+            CHECK(settled(1, kGroundFloor, passed, screen).eye.z < piece.position.z);
+        }
+        CHECK(view::piece_pass(piece, shapes, passed, {}) == view::ModelPass::ShadowOnly);
+    });
+    CHECK(balloons == 1);
 }
 
 TEST_CASE("runner camera: the harbor gantry still collides while the chase camera clears it") {

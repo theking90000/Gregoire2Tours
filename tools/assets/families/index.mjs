@@ -3,6 +3,15 @@
  * (every setting, commented) and build(params) → Mesh in metres. A model of
  * models.mjs names its family here.
  */
+import * as canyonBoom from "./canyon-boom.mjs";
+import * as canyonEdge from "./canyon-edge.mjs";
+import * as canyonLedge from "./canyon-ledge.mjs";
+import * as canyonPillar from "./canyon-pillar.mjs";
+import * as canyonRockfall from "./canyon-rockfall.mjs";
+import * as canyonSpan from "./canyon-span.mjs";
+import * as canyonStrip from "./canyon-strip.mjs";
+import * as canyonWall from "./canyon-wall.mjs";
+import * as canyonWash from "./canyon-wash.mjs";
 import * as cimesCrane from "./cimes-crane.mjs";
 import * as cimesHangar from "./cimes-hangar.mjs";
 import * as cimesLong from "./cimes-long.mjs";
@@ -53,6 +62,15 @@ import * as powerUp from "./power-up.mjs";
 import * as powerUpHalo from "./power-up-halo.mjs";
 
 export const FAMILIES = {
+  "canyon-boom": canyonBoom,
+  "canyon-edge": canyonEdge,
+  "canyon-ledge": canyonLedge,
+  "canyon-pillar": canyonPillar,
+  "canyon-rockfall": canyonRockfall,
+  "canyon-span": canyonSpan,
+  "canyon-strip": canyonStrip,
+  "canyon-wall": canyonWall,
+  "canyon-wash": canyonWash,
   "cimes-crane": cimesCrane,
   "cimes-hangar": cimesHangar,
   "cimes-long": cimesLong,

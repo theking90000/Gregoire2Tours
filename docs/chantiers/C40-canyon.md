@@ -36,8 +36,8 @@ La première vue à retrouver en vol présente un pilier coiffé d'une dalle
 
 1. **Ambiances** : *plein midi* (lumière écrasante, ombres courtes), *fin de journée
    rouge* (parois en feu, ombres longues), *nuit de lune* (bleu, plus rare).
-   *Recommandation : les trois, la nuit rare ; si la nuit gêne la lecture des
-   obstacles, on la retire.*
+   Le Dot a validé les trois le 25/12/2026, avec les poids 4, 2 et 1.
+   Vérifier à nouveau le contraste des flèches cyan sur la roche.
 2. **Obstacles propres** :
    - **arche rocheuse** : basse → **se baisser** ; haute, avec un rebord → sauter
      dessus (étage haut) ;
@@ -60,25 +60,52 @@ La première vue à retrouver en vol présente un pilier coiffé d'une dalle
    Emprunter un décor complet pour comparer les lumières, puis seulement
    ses grilles pendant la mise au point des modèles. Conserver la musique
    commune. Réserver `essai` aux tests.
+6. **Passages en hauteur, à confirmer par le Dot**. Pour conserver les
+   collisions et les gestes de C08, la montée se fait par les marches
+   et les rampes de grès. L'arche placée sur un rebord se franchit en
+   se baissant sur ce rebord. Le pont de corde est une traverse haute,
+   sans plancher porteur. Le resserrement utilise les piliers et les
+   contreforts dans les voies fermées. La composition des passages
+   propres au canyon viendra en T4.
 
 ## Interfaces
 
-- Pendant T1, `--biome=canyon` ou `?biome=canyon` ouvre le décor de
-  test avec les modèles, la piste et les tronçons du port. Les parties
-  ordinaires et les défis conservent leurs trois décors.
+- `--biome=canyon` ou `?biome=canyon` ouvre le décor de test avec la piste
+  et les modèles du canyon. Seules les grilles sont encore empruntées
+  au port. Les parties ordinaires et les défis conservent leurs trois décors.
 - Avec ce départ, les graines 40, 41 et 42 donnent respectivement
   le plein midi (`canyon-noon`), le soir rouge (`canyon-sunset`) et la
   nuit de lune (`canyon-moon`). Pour comparer la même scène, garder
   `--seed=41` et changer seulement le nom dans `--ambiance=canyon-noon`.
+- `canyon.wash` pose les trois voies dans un lit de 192 m de large.
+  Les parois `canyon.wall` et les plateaux `canyon.rim` prolongent
+  les deux côtés. Les dalles font toutes 240 m de long. Les quatre
+  pans de `canyon.edge` ferment le terrain vers les cimes.
+  `canyon.apron` dégage la piste `runway.canyon` et le hangar.
+- Les quinze rôles de `pieces` utilisent la palette `canyon.*` et les deux
+  montgolfières de campagne `farm.drift` et `farm.drift-low` désormais
+  partagées. Les contreforts et cheminées de `canyon.pillar` ferment une
+  voie (`##`). Les éboulis et blocs (`A`, `W`, `s`) se sautent. La rampe
+  et les marches donnent accès aux rebords à 44 m.
+- L'arche `P` et le pont de corde `S` ont trois largeurs. Les supports
+  restent hors des voies. Les arches d'une et deux voies se prolongent
+  depuis la paroi pour laisser passer l'aile sur la voie voisine.
+  La grande arche repose sur deux pieds. L'intrados se situe à 14,5 m
+  au-dessus de la voie. Garder les flèches sur les silhouettes.
+- Après le franchissement des obstacles hauts, `view::piece_pass` garde
+  seulement leur ombre si aucun contact n'est en cours. La règle des
+  traverses `P` et `S` s'applique aussi aux nacelles `H`, fixes ou en
+  dérive, et aux bras latéraux `G` des différents décors. Les rôles à
+  sauter conservent leur rendu. Voir le [guide](../GUIDE-BIOMES.md).
 
 ## Tâches
 
 - [x] T1 — **Ambiances** : 3 propositions, captures en jeu. *(critère : captures dans
   toutes les ambiances)*
-- ⏸ **Pause pour le choix des ambiances par le Dot**
-- [ ] T2 — **Décor** dans l'atelier (parois, lit à sec, mesas, piste). *(critère :
+- [x] **Ambiances validées par le Dot**
+- [x] T2 — **Décor** dans l'atelier (parois, lit à sec, mesas, piste). *(critère :
   planches en contexte)*
-- [ ] T3 — **Obstacles propres**. *(critère : planches en contexte, toutes
+- [x] T3 — **Obstacles propres**. *(critère : planches en contexte, toutes
   ambiances)*
 - ⏸ **Pause pour la validation du décor et des obstacles par le Dot**
 - [ ] T4 — **Tronçons** et vérification des raccords avec `just check world`.
@@ -152,3 +179,71 @@ La première vue à retrouver en vol présente un pilier coiffé d'une dalle
   la graine 40 a donné un heurt à 1 074 m. Détails et commandes dans
   `build/c40/validation/LECTURE.md`. WebGPU compilé uniquement.
   Fluidité et mémoire sur téléphone à vérifier.
+- 2026-12-25 — Le Dot a validé T1 puis enregistré le plan et les
+  lumières sur `main` dans `3b1b7ab`. Début de T2 et T3. Avant les
+  modèles du canyon, les six tests du cache passent avec 2 832
+  assertions. La scène utilise au plus 192 maillages et 389 tampons,
+  la simulation 108 formes de collision et 135 boîtes.
+- 2026-12-25 — T2, quatorze variantes pour le départ et le relief.
+  Les obstacles empruntés au port portent temporairement l'étiquette
+  du canyon. Le premier vol de midi a révélé des pointillés le long
+  du sable. La compression des modèles décalait les hauteurs de
+  quelques millimètres. Les berges recouvrent désormais le joint
+  en pente sur un mètre. Raccord revu en vol et aire du hangar dégagée.
+  Deux générations identiques, 186 variantes, 267,4 Kio de silhouettes.
+  `just test` réussi avec 73 groupes CTest et 171 tests JavaScript.
+  Le contrôle complet et les planches sont communs avec T3.
+- 2026-12-25 — T3, la table fixe de la simulation passe de 128 à 144
+  formes, soit 576 octets supplémentaires par table. Les six tests du
+  cache passent avec 5 238 assertions. Les 214 variantes du catalogue
+  demandent au plus 234 maillages sur 256 et 473 tampons sur 512,
+  remplacement compris. La simulation utilise 137 formes et 168 boîtes
+  sur 512. Les limites GPU sont inchangées.
+- 2026-12-25 — Les premières prises en jeu ont conduit à retailler
+  l'arche en blocs irréguliers, à grouper les pierres des éboulis et
+  à élargir les bases des piliers. Les quatre sommets s'échelonnent de
+  136 à 176 m, au-dessus du super-saut depuis un appui sur le toit.
+  Deux générations identiques. Les silhouettes occupent 345,5 Kio.
+  Les neuf tests de l'atelier couvrent le paysage, les dégagements,
+  les variantes et la lecture des esquives pendant le chargement.
+- 2026-12-25 — Sous les nacelles de `gate-wave`, la caméra traversait
+  le ballon après l'esquive. Même problème avec le bras latéral de
+  `towers-under-bridges`. Correction dans la vue en réutilisant la
+  face de sortie de C38. Les deux passages rejoués dégagent la vue.
+  Les 16 tests caméra passent, dont celui du ballon qui dérive.
+  `just lint-changed` ne signale aucun avertissement sur sept fichiers.
+- 2026-12-25 — Vol natif de midi depuis la piste avec la graine 40,
+  descente à 6,58 s, 2 613 m et 33 pièces. Six vols ciblés sans
+  invincibilité montrent les obstacles dans les trois ambiances. Sur
+  les grilles provisoires `dry-dock` et `loading-bay`, les essais
+  prolongés sans dernière esquive ont fini contre un pilier. Les vols
+  rejoués avec le dernier changement de voie passent sans contact.
+- 2026-12-25 — Trois allers-retours natifs sans invincibilité ni tronçon
+  imposé avec `--biome=canyon --biome-every=5`. La graine 3 passe par
+  la campagne (6 136 m, 67 pièces), la 5 par le port (4 592 m, 45 pièces)
+  et la 36 par les cimes (5 459 m, 39 pièces). Aucun contact. Les graines
+  et les gestes seront à revoir avec les lots définitifs.
+- 2026-12-25 — Le contrôle natif en debug à midi donne un choc sans
+  commande à 1 074 m et un vol sans choc avec la descente à 6,58 s.
+  Les trois sorties de debug, y compris le passage de nuit sous les
+  ballons en portrait, signalent 368 octets à la fermeture de l'affichage
+  privé. Le relevé du vol en portrait retrouve les mêmes adresses
+  relatives dans Gallium et GLX Mesa que lors de C39. Aucune erreur de
+  validation graphique de sokol. Les performances sur téléphone restent
+  à mesurer.
+- 2026-12-25 — Après interruption du premier contrôle, reprise de
+  `just check world web` par un service temporaire. 73 groupes CTest,
+  175 tests JavaScript, 143 grilles sans alerte, 20 449 raccords et
+  2 000 graines de 180 s sans blocage. La recherche a été élargie pour
+  58 graines. Les 20 départs du canyon passent sur les grilles du port.
+  Le parcours ordinaire conserve l'empreinte de C39 sur 20 graines
+  de 480 s (`0x1ae0cbb0ddc2a051`).
+- 2026-12-25 — T2 et T3, `just check world web` réussi. Les neuf
+  avertissements sur 249 fichiers et l'écart de version de Binaryen
+  (134 au lieu de 133) sont ceux de C39. Le site local fonctionne en
+  WebGL2 dans Brave. Titre, hangar et retour à midi. La première arche
+  est franchie sans contact en paysage à midi et le soir (graines 40
+  et 41, descente à 6,58 s), et en portrait de nuit (graine 42, 6,42 s).
+  WebGPU compilé uniquement. Planches, films, commandes et journaux
+  dans `build/c40/validation/T2-T3/LECTURE.md` sur ce clone. Pause
+  pour la validation du décor et des obstacles par le Dot avant T4.

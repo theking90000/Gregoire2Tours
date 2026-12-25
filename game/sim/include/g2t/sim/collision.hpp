@@ -27,7 +27,7 @@ namespace g2t::sim {
 // A model's collision boxes in the shape table.
 using ShapeId = u16;
 
-inline constexpr usize kMaxShapes        = 128;
+inline constexpr usize kMaxShapes        = 144;
 inline constexpr usize kMaxShapeBoxes    = 512;
 inline constexpr usize kMaxBoxesPerShape = 8; // assets::kMaxCollisionBoxes
 
