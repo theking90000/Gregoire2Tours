@@ -39,6 +39,13 @@ namespace g2t::view {
 // collision box is every craft's (C33 decision 2).
 inline constexpr AssetId kPlaneModel = kAirlinerLook.model;
 
+// An overhead span behind the aircraft may still be between the player
+// and the chase camera. Keep its shadow while the camera passes through.
+enum class ModelPass : u8 { Normal, ShadowOnly };
+
+[[nodiscard]] ModelPass piece_pass(const world::Piece& piece, const sim::ShapeTable& shapes,
+                                   f64 plane_z, const sim::Contacts& contacts) noexcept;
+
 struct FrameContext {
     f32  aspect = 1.0f;      // width / height of the screen
     Rect safe   = kUnitRect; // platform::safe_rect()
@@ -307,7 +314,8 @@ private:
     // `emphasized`: the plane and the obstacles, which take the full rim
     // light (C16 T5).
     void add(ModelRef model, Vec3d position, Quat rotation, Vec3d eye, f32 stretch = 1.0f,
-             bool emphasized = false, f32 scale = 1.0f) noexcept;
+             bool emphasized = false, f32 scale = 1.0f,
+             ModelPass pass = ModelPass::Normal) noexcept;
     // Into the frame's list only, casting no shadow (C18: wind, trails,
     // the actions' bursts); `position` relative to the eye.
     void add_unshadowed(ModelRef model, Vec3 position, Quat rotation, f32 scale,
@@ -353,7 +361,8 @@ private:
     void add_parked(ModelRef model, const CraftLook& look, Vec3d centre, f32 yaw,
                     Vec3d eye) noexcept;
     // `behind`: metres drawn behind the plane.
-    void add_world(const world::World& world, f64 plane_z, f64 behind, Vec3d eye) noexcept;
+    void add_world(const world::World& world, f64 plane_z, f64 behind, Vec3d eye,
+                   const sim::Contacts& contacts) noexcept;
     void add_coins(const world::World& world, Vec3d plane, f32 speed, Seconds time,
                    Vec3d eye) noexcept;
     // The lit power-ups in their rings, the latest taken popping (C25).

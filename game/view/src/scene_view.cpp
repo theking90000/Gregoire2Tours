@@ -361,7 +361,7 @@ void SceneView::update(const assets::Library& library) {
 }
 
 void SceneView::add(ModelRef model, Vec3d position, Quat rotation, Vec3d eye, f32 stretch,
-                    bool emphasized, f32 scale) noexcept {
+                    bool emphasized, f32 scale, ModelPass pass) noexcept {
     if (model.mesh < emphasized_.size()) {
         emphasized_.at(model.mesh) = emphasized;
     }
@@ -371,7 +371,9 @@ void SceneView::add(ModelRef model, Vec3d position, Quat rotation, Vec3d eye, f3
         .scale    = scale,
         .stretch  = stretch,
     };
-    list_.add(model.mesh, model.bounds, transform);
+    if (pass == ModelPass::Normal) {
+        list_.add(model.mesh, model.bounds, transform);
+    }
     if (renderer_.shadow_size() > 0) {
         casters_.add(model.mesh, model.bounds, transform);
     }
@@ -418,7 +420,30 @@ void SceneView::add_trails(const CraftLook& look, std::optional<Quat> rotation, 
     });
 }
 
-void SceneView::add_world(const world::World& world, f64 plane_z, f64 behind, Vec3d eye) noexcept {
+ModelPass piece_pass(const world::Piece& piece, const sim::ShapeTable& shapes, f64 plane_z,
+                     const sim::Contacts& contacts) noexcept {
+    // Only high crossbars can hide the entire road after a successful duck.
+    // Test the same oriented exit face as the simulation, independent of
+    // camera distance (portrait), frame rate and silhouette streaming.
+    const bool span =
+        piece.kind == world::PieceKind::Skybridge || piece.kind == world::PieceKind::HighScaffold;
+    if (!span || !piece.obstacle.is_valid() || plane_z <= piece.position.z ||
+        std::ranges::any_of(contacts.view(), [&](const sim::Contact& contact) {
+            return contact.obstacle == piece.obstacle;
+        })) {
+        return ModelPass::Normal;
+    }
+    const auto shape = shapes.find(piece.model, piece.variant);
+    if (!shape) {
+        return ModelPass::Normal;
+    }
+    const Box bounds = quarter_turned(shapes.bounds(*shape), static_cast<u32>(piece.turn));
+    const f64 exit   = piece.position.z + static_cast<f64>(bounds.max.z);
+    return plane_z > exit ? ModelPass::ShadowOnly : ModelPass::Normal;
+}
+
+void SceneView::add_world(const world::World& world, f64 plane_z, f64 behind, Vec3d eye,
+                          const sim::Contacts& contacts) noexcept {
     const f64 from = plane_z - behind;
     const f64 to   = plane_z + static_cast<f64>(frame_.fog.end);
 
@@ -428,7 +453,7 @@ void SceneView::add_world(const world::World& world, f64 plane_z, f64 behind, Ve
         Vec3d      position = piece.position;
         position.x += piece.approach.shift(plane_z);
         add(models_.find(piece.model, piece.variant), position, quarter_rotation(piece.turn), eye,
-            piece.stretch, obstacle);
+            piece.stretch, obstacle, 1.0f, piece_pass(piece, world.shapes(), plane_z, contacts));
         // A light on the leading side pulses twice a second while changing lanes.
         const f32 elapsed = piece.approach.elapsed(plane_z);
         if (elapsed > 0.0f && elapsed < piece.approach.duration) {
@@ -952,7 +977,7 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
                 spark.spin, spark.size);
         });
     add_jets(simulation, blend(previous.time, current.time), plane, rig.eye, context, dt);
-    add_world(world, plane.z, behind, rig.eye);
+    add_world(world, plane.z, behind, rig.eye, current.contacts);
     add_coins(world, plane, flight.speed, play_time, rig.eye);
     add_power_ups(world, plane, flight.speed, play_time, rig.eye);
     frame_.bubble = {};

@@ -1,12 +1,15 @@
 #pragma once
 
 #include <g2t/view/collision_shapes.hpp>
+#include <g2t/world/biome.hpp>
 #include <g2t/world/segment.hpp>
+#include <g2t/world/world.hpp>
 
 #include <initializer_list>
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 // Test helpers for the world (C07): the game's real collision boxes, and
 // segments written in the notation of the design (A3), as in
@@ -47,5 +50,12 @@ struct TestSegment {
 
 // The game's segments (assets/world/segments.json).
 [[nodiscard]] world::SegmentLibrary game_library();
+
+// The normal route, in manifest order, with the game's catalog and openings.
+[[nodiscard]] std::vector<world::BiomeLayout> playable_biomes(const world::SegmentLibrary& library);
+
+// Keep crossing fixtures independent of later additions to the manifest.
+[[nodiscard]] world::WorldSettings harbor_start(const world::SegmentLibrary& library,
+                                                sim::FlightSettings&         flight);
 
 } // namespace g2t::testing

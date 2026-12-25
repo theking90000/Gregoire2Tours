@@ -120,6 +120,9 @@ TEST_CASE("biome: test scenery is opt-in and borrows the peaks' segments") {
     const auto list =
         world::read_biomes(testing::read_source_file("assets/world/biomes.json"), "biomes.json");
     REQUIRE(list);
+    REQUIRE(list->playable.size() >= 2);
+    CHECK(list->playable.at(0) == "cimes");
+    CHECK(list->playable.at(1) == "port");
     CHECK(std::ranges::find(list->playable, "essai") == list->playable.end());
     CHECK(std::ranges::find(list->tests, "essai") != list->tests.end());
     const auto test = world::read_biome(testing::read_source_file("assets/world/biomes/essai.json"),
@@ -215,20 +218,11 @@ TEST_CASE("biome: the catalog must supply each role, tag and variant before play
 }
 
 TEST_CASE("biome: the harbor apron meets the flight floor and the sea continues past the runway") {
-    const auto library = testing::game_library();
-    const auto catalog =
-        assets::Catalog::parse(testing::read_source_file("assets/catalog.json"), "catalog");
-    REQUIRE(catalog);
-    const auto biome =
-        world::read_biome(testing::read_source_file("assets/world/biomes/port.json"), "port");
-    REQUIRE(biome);
-    const auto layout = view::biome_layout(*biome, library, *catalog);
-    REQUIRE(layout);
-    world::WorldSettings settings;
-    settings.biomes      = {*layout, {}};
-    settings.first_biome = 0;
-    settings.biome_every = 5;
-    world::World  route(library, testing::game_shapes().table, {}, settings);
+    const auto          library = testing::game_library();
+    sim::FlightSettings flight;
+    auto                settings = testing::harbor_start(library, flight);
+    settings.biome_every         = 5;
+    world::World  route(library, testing::game_shapes().table, flight, settings);
     constexpr f64 kStart = 1'000'000.25;
     route.reset(41, kStart);
     const auto& runway = route.runway();
@@ -260,44 +254,46 @@ TEST_CASE("biome: the harbor apron meets the flight floor and the sea continues 
 
     const auto trace = [&]() {
         route.restart();
-        u64 hash = 0;
+        u64  hash       = 0;
+        bool saw_harbor = false;
+        bool saw_peaks  = false;
+        bool saw_both   = false;
         for (int i = 0; i < 200; ++i) {
             const f64 z = kStart + 100.0 * i;
             route.advance(z);
+            bool harbor = false;
+            bool peaks  = false;
             world::for_each_decor(route, z - 150, z + 1550, {}, [&](const world::DecorPiece& p) {
+                harbor |= p.model == asset_id("port.quay");
+                peaks |= p.model == world::models::kDecor;
                 hash = mix64(hash, p.model.value + p.variant);
                 hash = mix64(hash, static_cast<u64>(p.position.z));
             });
+            saw_harbor |= harbor && !peaks;
+            saw_peaks |= peaks && !harbor;
+            saw_both |= harbor && peaks;
         }
-        return hash;
+        return saw_harbor && saw_peaks && saw_both ? hash : u64{0};
     };
     const usize before = testing::allocation_count();
     const auto  first  = trace();
     const auto  second = trace();
     const usize after  = testing::allocation_count();
     CHECK(before == after);
+    CHECK(first != 0);
     CHECK(first == second);
     CHECK(route.runway().model == asset_id("runway.port"));
 }
 
 TEST_CASE("biome: forced segments use the selected models and their collision shapes") {
-    const auto library = testing::game_library();
-    const auto catalog =
-        assets::Catalog::parse(testing::read_source_file("assets/catalog.json"), "catalog");
-    REQUIRE(catalog);
-    const auto biome =
-        world::read_biome(testing::read_source_file("assets/world/biomes/port.json"), "port");
-    REQUIRE(biome);
-    const auto layout = view::biome_layout(*biome, library, *catalog);
-    REQUIRE(layout);
-    const auto&          shapes = testing::game_shapes().table;
-    world::WorldSettings settings;
-    settings.biomes      = {{}, *layout};
-    settings.first_biome = 1;
-    const auto forced    = library.find("gate-carrier");
+    const auto          library = testing::game_library();
+    const auto&         shapes  = testing::game_shapes().table;
+    sim::FlightSettings flight;
+    auto                settings = testing::harbor_start(library, flight);
+    const auto          forced   = library.find("gate-carrier");
     REQUIRE(forced);
     settings.forced_segment = *forced;
-    world::World route(library, shapes, {}, settings);
+    world::World route(library, shapes, flight, settings);
     route.reset(41, 0);
     usize obstacles = 0;
     route.for_each_block([&](const world::Block& block) {

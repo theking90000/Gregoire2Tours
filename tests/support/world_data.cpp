@@ -1,5 +1,6 @@
 #include <g2t/assets/catalog.hpp>
 #include <g2t/core/asset_id.hpp>
+#include <g2t/view/biome_layout.hpp>
 
 #include <doctest/doctest.h>
 #include <support/world_data.hpp>
@@ -91,6 +92,39 @@ world::SegmentLibrary game_library() {
         FAIL(library.error().message);
     }
     return std::move(*library); // NOLINT(bugprone-unchecked-optional-access): FAIL stops before
+}
+
+std::vector<world::BiomeLayout> playable_biomes(const world::SegmentLibrary& library) {
+    const auto list =
+        world::read_biomes(read_source_file("assets/world/biomes.json"), "biomes.json");
+    REQUIRE(list);
+    const auto catalog = assets::Catalog::parse(read_source_file("assets/catalog.json"), "catalog");
+    REQUIRE(catalog);
+    std::vector<world::BiomeLayout> layouts;
+    for (const auto& name : list->playable) {
+        const auto biome =
+            world::read_biome(read_source_file("assets/world/biomes/" + name + ".json"), name);
+        REQUIRE(biome);
+        REQUIRE(biome->name == name);
+        auto layout = view::biome_layout(*biome, library, *catalog);
+        REQUIRE(layout);
+        layouts.push_back(std::move(*layout));
+    }
+    return layouts;
+}
+
+world::WorldSettings harbor_start(const world::SegmentLibrary& library,
+                                  sim::FlightSettings&         flight) {
+    world::WorldSettings settings;
+    REQUIRE(world::read_difficulty(read_source_file("assets/world/difficulty.json"), "difficulty",
+                                   flight, settings));
+    settings.biomes = playable_biomes(library);
+    REQUIRE(settings.biomes.size() >= 2);
+    REQUIRE(settings.biomes.at(0).segments == "cimes");
+    REQUIRE(settings.biomes.at(1).segments == "port");
+    settings.biomes.resize(2);
+    settings.first_biome = 1;
+    return settings;
 }
 
 } // namespace g2t::testing

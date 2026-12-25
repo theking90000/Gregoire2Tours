@@ -4,7 +4,6 @@
 #include <g2t/core/fixed_step.hpp>
 #include <g2t/rules/game.hpp>
 #include <g2t/sim/simulation.hpp>
-#include <g2t/view/biome_layout.hpp>
 #include <g2t/world/difficulty.hpp>
 #include <g2t/world/feasibility.hpp>
 #include <g2t/world/world.hpp>
@@ -569,27 +568,14 @@ TEST_CASE("difficulty: difficulty.json sets the power-ups' frequency (C25), or k
 
 TEST_CASE("difficulty: the harbor introduces each type once and keeps the right models across "
           "crossings") {
-    const auto library = testing::game_library();
-    const auto catalog =
-        assets::Catalog::parse(testing::read_source_file("assets/catalog.json"), "catalog");
-    REQUIRE(catalog);
-    const auto port =
-        world::read_biome(testing::read_source_file("assets/world/biomes/port.json"), "port");
-    REQUIRE(port);
-    const auto layout = view::biome_layout(*port, library, *catalog);
-    REQUIRE(layout);
-    REQUIRE(layout->segments == "port");
-    const auto opening = library.find("harbor-mouth");
+    const auto          library = testing::game_library();
+    sim::FlightSettings flight;
+    const auto          settings = testing::harbor_start(library, flight);
+    const auto          opening  = library.find("harbor-mouth");
     REQUIRE(opening.has_value());
-    CHECK(layout->opening == *opening);
+    CHECK(settings.biomes.at(1).opening == *opening);
 
-    sim::FlightSettings  flight;
-    world::WorldSettings settings;
-    REQUIRE(world::read_difficulty(testing::read_source_file("assets/world/difficulty.json"),
-                                   "difficulty", flight, settings));
-    settings.biomes      = {{}, *layout};
-    settings.first_biome = 1;
-    const auto&  shapes  = testing::game_shapes();
+    const auto&  shapes = testing::game_shapes();
     world::World route(library, shapes.table, flight, settings);
     for (u64 seed = 1; seed <= 20; ++seed) {
         CAPTURE(seed);

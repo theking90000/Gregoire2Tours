@@ -9,7 +9,9 @@
 #include <doctest/doctest.h>
 #include <support/allocations.hpp>
 #include <support/shop_data.hpp>
+#include <support/world_data.hpp>
 
+#include <array>
 #include <cstring>
 #include <memory>
 #include <span>
@@ -360,4 +362,51 @@ TEST_CASE("game missions: leaving in flight counts the game once") {
     crash(game, missions);
     CHECK(missions.over().series == 2);
     CHECK(missions.frame().series == 2);
+}
+
+TEST_CASE("game missions: both normal draws and the day's challenge select a playable biome") {
+    const auto           library = testing::game_library();
+    const auto&          shapes  = testing::game_shapes();
+    world::WorldSettings settings;
+    sim::FlightSettings  flight;
+    REQUIRE(world::read_difficulty(testing::read_source_file("assets/world/difficulty.json"),
+                                   "difficulty", flight, settings));
+    settings.biomes = testing::playable_biomes(library);
+    world::World route(library, shapes.table, flight, settings);
+    const auto   storage = platform::make_memory_storage();
+    save::Saves  saves(*storage, 42, fixed_clock);
+    saves.load();
+    // Adding another biome changes individual draws. Verify the real calendar,
+    // from two different waiting games each day, without fixing a seed to a biome.
+    std::array<bool, 2> regular{};
+    std::array<bool, 2> daily{};
+    for (u32 date = 1; date <= 31; ++date) {
+        const Day    day{.year = 2026, .month = 12, .day = date};
+        GameMissions missions(saves, day);
+        REQUIRE(missions.read(book_text()));
+        for (const auto seed : {date, date + 100}) {
+            rules::Game game(seed, flight, route, {.plane_box = shapes.plane_box}, {});
+            const usize usual = settings.starting_biome(seed);
+            CHECK(route.runway().model == settings.biomes.at(usual).runway);
+            if (usual < regular.size()) {
+                regular.at(usual) = true;
+            }
+            missions.launch(app::Launch::Challenge, game);
+            const auto  planned   = progress::day_seed(day);
+            const usize challenge = settings.starting_biome(planned);
+            CHECK(game.state().seed == planned);
+            CHECK(route.seed() == planned);
+            CHECK(route.runway().model == settings.biomes.at(challenge).runway);
+            const auto* start = route.block_at(0.0);
+            REQUIRE(start != nullptr);
+            CHECK(start->biome == challenge);
+            if (challenge < daily.size()) {
+                daily.at(challenge) = true;
+            }
+        }
+    }
+    CHECK(regular.at(0));
+    CHECK(regular.at(1));
+    CHECK(daily.at(0));
+    CHECK(daily.at(1));
 }

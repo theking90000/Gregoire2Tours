@@ -1,9 +1,14 @@
+#include <g2t/core/fixed_step.hpp>
 #include <g2t/sim/flight.hpp>
 #include <g2t/sim/lanes.hpp>
 #include <g2t/view/runner_camera.hpp>
+#include <g2t/view/scene_view.hpp>
 
 #include <doctest/doctest.h>
+#include <support/world_data.hpp>
 
+#include <algorithm>
+#include <array>
 #include <cmath>
 #include <optional>
 
@@ -393,4 +398,70 @@ TEST_CASE("runner camera: a steady tilt keeps the horizon and the plane where th
                                                 kFogEnd, kFlight.lanes);
         CHECK(tilted.camera.forward.y > wide.camera.forward.y);
     }
+}
+
+TEST_CASE("runner camera: passed beams leave the main pass at the oriented exit face") {
+    constexpr AssetId    kBeam = asset_id("test.span");
+    constexpr std::array kBoxes{Box{.min = {-60, 14, -3}, .max = {60, 44, 7}}};
+    sim::ShapeTable      shapes;
+    REQUIRE(shapes.add(kBeam, 0, kBoxes).has_value());
+    world::Piece piece{.kind     = world::PieceKind::Skybridge,
+                       .model    = kBeam,
+                       .position = {0.0, 0.0, 1'000'000.25},
+                       .obstacle = {1}};
+    for (const auto turn : {sim::QuarterTurn::None, sim::QuarterTurn::Half}) {
+        piece.turn     = turn;
+        const f64 back = piece.position.z + (turn == sim::QuarterTurn::None ? 7.0 : 3.0);
+        for (const auto kind : {world::PieceKind::Skybridge, world::PieceKind::HighScaffold}) {
+            piece.kind = kind;
+            CHECK(view::piece_pass(piece, shapes, back - 80.0, {}) == view::ModelPass::Normal);
+            CHECK(view::piece_pass(piece, shapes, back, {}) == view::ModelPass::Normal);
+            CHECK(view::piece_pass(piece, shapes, back + 0.001, {}) == view::ModelPass::ShadowOnly);
+            sim::Contacts contacts;
+            contacts.add({.obstacle = piece.obstacle});
+            CHECK(view::piece_pass(piece, shapes, back + 0.001, contacts) ==
+                  view::ModelPass::Normal);
+        }
+        piece.kind = world::PieceKind::LowScaffold;
+        CHECK(view::piece_pass(piece, shapes, back + 10.0, {}) == view::ModelPass::Normal);
+    }
+}
+
+TEST_CASE("runner camera: the harbor gantry still collides while the chase camera clears it") {
+    const auto          library = testing::game_library();
+    const auto&         shapes  = testing::game_shapes();
+    sim::FlightSettings flight;
+    const auto          settings = testing::harbor_start(library, flight);
+    world::World        route(library, shapes.table, flight, settings);
+    route.reset(41, 0.0);
+    const auto* block = route.block_at(1130.0);
+    REQUIRE(block != nullptr);
+    const auto span = std::ranges::find_if(block->placed(), [](const world::Piece& piece) {
+        return piece.kind == world::PieceKind::Skybridge && piece.variant == 2;
+    });
+    REQUIRE(span != block->placed().end());
+    CHECK(span->model == asset_id("port.gantry"));
+    CHECK(view::piece_pass(*span, shapes.table, 1100, {}) == view::ModelPass::Normal);
+    for (const auto& screen : kScreens) {
+        for (f64 z = 1130.0; z <= 1185.0; z += 5) {
+            const auto rig = settled(1, kGroundFloor, z, screen);
+            CHECK(rig.eye.z < span->position.z);
+            CHECK(view::piece_pass(*span, shapes.table, z, {}) == view::ModelPass::ShadowOnly);
+        }
+    }
+    std::array<sim::Obstacle, sim::kMaxNearObstacles> obstacles{};
+    REQUIRE(route.gather(span->position.z, span->position.z, 0, obstacles) == 1);
+    CHECK(obstacles.front().id == span->obstacle);
+    // Fly straight without ducking: the original front collision must hold.
+    sim::Simulation simulation(41, flight, 0.0, route.environment(),
+                               {.plane_box = shapes.plane_box});
+    for (int tick = 0; tick < 480 && !simulation.current().flight.held; ++tick) {
+        route.advance(simulation.current().flight.distance);
+        simulation.step(kStep);
+    }
+    REQUIRE(simulation.current().flight.held);
+    REQUIRE(!simulation.current().contacts.empty());
+    CHECK(simulation.current().contacts.view().front().obstacle == span->obstacle);
+    CHECK(view::piece_pass(*span, shapes.table, simulation.current().flight.distance,
+                           simulation.current().contacts) == view::ModelPass::Normal);
 }

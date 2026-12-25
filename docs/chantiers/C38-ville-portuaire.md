@@ -107,6 +107,19 @@ Les propositions suivantes seront vérifiées en contexte à chaque pause.
   des grilles et la vérification des raccords. Le rapport résout les noms de
   modèles depuis le catalogue.
 
+- T5 — Les parties normales et les défis du jour utilisent la liste
+  `biomes` de `assets/world/biomes.json` dans son ordre. Avec les deux
+  décors actifs, la graine 41 part du port et la 43 des cimes. Les défis
+  du 19 et du 25 décembre 2026 commencent respectivement aux cimes et
+  au port. Changer la taille ou l’ordre de la liste modifie le tirage.
+  Pour retrouver le premier portique, garder `--biome=port --seed=41`.
+- T5 — `view::piece_pass` conserve le rendu normal pendant l’approche
+  et le contact. Une fois que le centre de l’avion dépasse la face de
+  sortie de la boîte orientée d’une traverse haute (`P`, `S`),
+  `ModelPass::ShadowOnly` réserve ce modèle à la passe d’ombre quand
+  elle est active. La simulation garde ses boîtes et son calendrier
+  de collision. La règle s’applique aussi aux passerelles des cimes.
+
 ## Tâches
 
 - [x] T1 — **Ambiances** du port : 3 propositions en données, captures en jeu (monde
@@ -241,3 +254,16 @@ Les propositions suivantes seront vérifiées en contexte à chaque pause.
   des paires et des graines prévu avec T5 avant de cocher les deux tâches.
   `just lint-changed` relève uniquement les quatre avertissements préexistants
   de `app/main.cpp` sur 22 fichiers analysés.
+- 2026-12-25 — T5. Le port suit les cimes dans la liste jouable et
+  `essai` reste réservé aux essais. Le test du calendrier lance chacun
+  des 31 défis de décembre 2026 depuis deux parties ordinaires avec tous
+  les décors actifs. Les scénarios de franchissement utilisent les deux
+  décors réels en fixant le départ au port. Le test de caméra couvre les
+  deux orientations de la poutre, le paysage, le portrait et le choc
+  sans esquive. Sur la planche native de la graine 41, la poutre dégage
+  la vue après le passage et son ombre reste au sol. `just test` réussi,
+  72 groupes CTest, 158 tests JavaScript, 124 tronçons sans alerte
+  ni blocage, 20 départs par décor. Empreinte des parties ordinaires sur
+  20 graines de 480 s avec les deux décors, `0x8e2759c88f27c1a2`.
+  La validation complète des paires et des graines et les contrôles web
+  restent à consigner avant de cocher T4 et T5.
