@@ -2,10 +2,11 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Brouillon | J5 | C24, C22, C08 |
+| Planifié | J5 | C24, C22, C08 |
 
-> Fiche écrite d'avance (2026-12-19, à la demande de l'utilisateur). Avant de la
-> lancer, relire les tâches avec l'état laissé par C24.
+> Référence validée par le propriétaire, `C38-Port.png` dans la Library
+> (`libfile_e34cb91139488191af9d4592a22b68a2`). Le Dot valide les étapes
+> visuelles et techniques sur délégation du propriétaire.
 
 ## Objectif
 
@@ -29,7 +30,9 @@ C41).
 
 ## Décisions de conception
 
-**Choix à valider par l'utilisateur** (recommandations du chef de projet) :
+Le concept fixe la mer et les cargos à gauche, un quai dégagé, les entrepôts
+et la ville à droite, des conteneurs en rangées et des portiques orange.
+Les propositions suivantes seront vérifiées en contexte à chaque pause.
 
 1. **Ambiances** : *matin brumeux sur l'eau* (gris bleu, contrejour doux), *plein
    soleil* (couleurs franches des conteneurs), *coucher orangé* (grues en
@@ -90,3 +93,6 @@ C41).
 ## Journal
 
 - 2026-12-19 — Fiche écrite par le chef de projet (Brouillon).
+- 2026-12-25 — Lancement demandé sur main après C24 (`12b1ba6`).
+  Planifié avec trois pauses. C24 permet de réserver le port aux essais
+  avant de l’ajouter aux parties normales en T5. Musique de course commune.
