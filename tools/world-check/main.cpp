@@ -1081,6 +1081,7 @@ void write_seeds(tools::JsonWriter& json, const Inputs& inputs, const Options& o
     sample.seeds = std::min<usize>(20, options.seeds);
     for (usize i = 0; i < names.size(); ++i) {
         route.first_biome = i;
+        route.biome_every = 10.0;
         world::World probe(inputs.library, inputs.shapes.table, inputs.flight, route);
         probe.reset(options.first, 0);
         bool has_segment = false;

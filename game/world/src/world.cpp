@@ -272,19 +272,24 @@ f64 World::planned_distance(Seconds time) noexcept {
 }
 
 void World::clear(f64 start_distance, u64 seed, Seconds start_time) noexcept {
-    seed_           = seed;
-    start_distance_ = start_distance;
-    start_time_     = start_time;
-    first_rank_     = 0;
-    count_          = 0;
-    plan_ticks_     = 0;
-    plan_distance_  = start_distance;
-    last_row_time_  = 0.0;
-    next_time_      = 0.0;
-    exit_           = {};
-    last_intensity_ = Intensity::Calm;
-    intense_run_    = 0;
-    last_calm_time_ = 0.0;
+    seed_ = seed;
+    // Separate stream: prior presentations and the number of segments
+    // between transitions must not change the daily challenge's route.
+    route_ = Random(mix64(seed, 0xC24));
+    biome_ = settings_.first_biome.value_or(route_.below(static_cast<u32>(eligible_.size())));
+    next_transition_ = settings_.biome_every;
+    start_distance_  = start_distance;
+    start_time_      = start_time;
+    first_rank_      = 0;
+    count_           = 0;
+    plan_ticks_      = 0;
+    plan_distance_   = start_distance;
+    last_row_time_   = 0.0;
+    next_time_       = 0.0;
+    exit_            = {};
+    last_intensity_  = Intensity::Calm;
+    intense_run_     = 0;
+    last_calm_time_  = 0.0;
     recent_families_.fill(kNoSegment);
     // A game started late (--start-time) has met what was unlocked before.
     seen_ =
@@ -354,6 +359,8 @@ void World::advance(f64 plane_distance) noexcept {
 
 void World::place_lead_in() noexcept {
     Block& block            = blocks_.at(0);
+    block.biome             = biome_;
+    block.next_biome        = biome_;
     block.rank              = 0;
     block.segment           = kNoSegment;
     block.start             = start_distance_ - settings_.behind;
@@ -440,7 +447,7 @@ i32 World::choose(Block& block, Seconds time) noexcept {
                                 std::cmp_not_equal(index, last_segment_)));
     };
     for (u32 loosen = 0; loosen < 4 && candidates_.empty(); ++loosen) {
-        for (const SegmentIndex index : eligible_.at(settings_.first_biome)) {
+        for (const SegmentIndex index : eligible_.at(biome_)) {
             if (allowed(index, loosen)) {
                 candidates_.push_back(index);
             }
@@ -476,7 +483,7 @@ i32 World::present(Block& block, ObstacleTypes pending, ObstacleTypes unlocked, 
                (loosen >= 2 || !need_calm(segment) || segment.intensity == Intensity::Calm);
     };
     for (u32 loosen = 0; loosen < 3 && candidates_.empty(); ++loosen) {
-        for (const SegmentIndex index : eligible_.at(settings_.first_biome)) {
+        for (const SegmentIndex index : eligible_.at(biome_)) {
             if (fits(index, loosen)) {
                 candidates_.push_back(index);
             }
@@ -598,7 +605,8 @@ Seconds World::junction(Block& block, const Segment* segment, const Progress& pa
         start = std::max(start, foot + (heights_.ramp_length / flight_.start_speed) - first);
     }
     if (segment == nullptr) {
-        start = std::max(ready, t0 + static_cast<Seconds>(settings_.rest));
+        start =
+            std::max(ready, t0 + (block.transition() ? 3.0 : static_cast<Seconds>(settings_.rest)));
     }
     block.junction_rows = block.row_count;
     return start;
@@ -611,17 +619,29 @@ void World::place_next() noexcept {
     // The pace (C09, decision 3): the tempo of the block's rows and breath.
     const Progress pace = progress_at(settings_.tiers, start_time_ + t0);
 
-    block.rank     = rank;
-    block.tier     = 0;
-    block.hardest  = 5;
-    block.presents = std::nullopt;
-    block.tempo    = pace.tempo;
-    i32 index      = kNoSegment;
+    block.rank       = rank;
+    block.tier       = 0;
+    block.hardest    = 5;
+    block.presents   = std::nullopt;
+    block.tempo      = pace.tempo;
+    block.biome      = biome_;
+    block.next_biome = biome_;
+    i32 index        = kNoSegment;
     if (scripted_) {
         index = rank - 1 < script_size_ ? static_cast<i32>(script_.at(static_cast<usize>(rank - 1)))
                                         : kNoSegment;
     } else if (settings_.forced_segment) {
         index = *settings_.forced_segment;
+    } else if (eligible_.size() > 1 && t0 >= next_transition_) {
+        // Uniform among the other biomes. Reuse the roof drop of a rest,
+        // with no obstacle or incoming ramp during the three-second fade.
+        const usize pick = route_.below(static_cast<u32>(eligible_.size() - 1));
+        biome_           = pick >= biome_ ? pick + 1 : pick;
+        block.next_biome = biome_;
+        next_transition_ += settings_.biome_every;
+        if (next_transition_ <= t0 + 3.0) {
+            next_transition_ = t0 + settings_.biome_every;
+        }
     } else {
         index = choose(block, t0);
     }

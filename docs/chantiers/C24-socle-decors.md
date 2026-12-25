@@ -90,6 +90,7 @@ Décisions techniques (le sous-agent peut les ajuster en le notant) :
 ## Interfaces
 
 - T1 — `world::read_biomes` lit `world/biomes.json`. `biomes` est la liste jouable, `tests` est réservée à `--biome=` (web `?biome=`). Le champ `segments` reprend les tronçons d’un autre décor. Le validateur vérifie chaque départ.
+- T2 — `WorldSettings::biome_every` (90 s, `--biome-every=` ou `?biome-every=`), `first_biome` facultatif. `Block::biome`, `next_biome` et `transition()` décrivent le passage.
 
 ## Tâches
 
@@ -129,3 +130,4 @@ Décisions techniques (le sous-agent peut les ajuster en le notant) :
 - 2026-12-19 — L'utilisateur valide les décisions 1 à 6 : statut Planifié.
 - 2026-12-25 — Début de C24, T1 à T3 jusqu’à la première pause de validation.
 - 2026-12-25 — T1 implémentée. Le décor essai reprend les cimes au crépuscule. Contrôle complet groupé avec T2 et T3 sur Fedora.
+- 2026-12-25 — T2 implémentée. La transition est un raccord généré de trois secondes, sans obstacle, qui termine proprement les toits. Pas de grille à écrire pour ce passage. Tirage indépendant des présentations, testé sur plusieurs parties et avec les types déjà connus. T1 validateur complet sans blocage (104 tronçons, 10 816 paires, 2 000 graines).

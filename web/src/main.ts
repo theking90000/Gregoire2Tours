@@ -178,6 +178,10 @@ if (save !== null && save !== "") {
 if (flag("save_dump")) {
   gameArguments.push("--save-dump");
 }
+const biomeEvery = params.get("biome-every");
+if (biomeEvery) {
+  gameArguments.push(`--biome-every=${biomeEvery}`);
+}
 const biome = params.get("biome");
 if (biome) {
   gameArguments.push(`--biome=${biome}`);

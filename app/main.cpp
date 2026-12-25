@@ -152,6 +152,7 @@ struct Options {
     // start of each game, from its seed.
     std::string ambiance;
     std::string biome;
+    Seconds     biome_every = 90.0;
     // The sun's shadows (C16 T4): `--shadows=2048` (a map of 2048 texels,
     // the default), `1024`, `512`, `blob` (the fallback: a round shadow
     // under the plane, no map) or `off`. None: the quality profile's.
@@ -765,12 +766,13 @@ bool parse_day_option(std::string_view argument, Options& options) {
 }
 
 [[nodiscard]] Options parse_options(std::span<char* const> arguments) {
-    constexpr std::string_view kStartKm   = "--start-km=";
-    constexpr std::string_view kSeed      = "--seed=";
-    constexpr std::string_view kSegment   = "--segment=";
-    constexpr std::string_view kStartTime = "--start-time=";
-    constexpr f64              kMaxKm     = 100'000.0; // well past any real flight
-    constexpr f64              kMaxTime   = 3600.0;
+    constexpr std::string_view kStartKm    = "--start-km=";
+    constexpr std::string_view kSeed       = "--seed=";
+    constexpr std::string_view kSegment    = "--segment=";
+    constexpr std::string_view kBiomeEvery = "--biome-every=";
+    constexpr std::string_view kStartTime  = "--start-time=";
+    constexpr f64              kMaxKm      = 100'000.0; // well past any real flight
+    constexpr f64              kMaxTime    = 3600.0;
     Options                    options;
     // The first argument is the program.
     for (const std::string_view argument :
@@ -792,6 +794,12 @@ bool parse_day_option(std::string_view argument, Options& options) {
             options.seed = parse_seed(argument, kSeed);
             if (!options.seed) {
                 log::warning("options: ignored {} (a whole number, or hexadecimal: 0x…)", argument);
+            }
+        } else if (argument.starts_with(kBiomeEvery)) {
+            if (const auto interval = parse_number(argument, kBiomeEvery, 5.0, kMaxTime)) {
+                options.biome_every = *interval;
+            } else {
+                log::warning("options: ignored {} (expected 5 to 3600 seconds)", argument);
             }
         } else if (argument.starts_with(kStartTime)) {
             if (const auto time = parse_number(argument, kStartTime, 0.0, kMaxTime)) {
@@ -1632,11 +1640,11 @@ private:
     void describe_progress(const sim::Flight& flight, const world::World& world,
                            u32 coins) noexcept {
         // The biome and the game's ambiance (C16).
-        progress_lines_.at(2) = ambiances_ready_
-                                    ? view::text_line("biome {}  ambiance {}",
-                                                      biomes_.at(world_settings_.first_biome).name,
-                                                      ambiance_names_.at(ambiance_index_))
-                                    : view::text_line("");
+        progress_lines_.at(2) =
+            ambiances_ready_
+                ? view::text_line("biome {}  ambiance {}", ambiances_.at(ambiance_index_).biome,
+                                  ambiance_names_.at(ambiance_index_))
+                : view::text_line("");
         const world::Block* block = world.block_at(flight.distance);
         progress_lines_.at(0)     = view::text_line(
             "t {:.1f} s  {:.0f} m/s  tier {}  d<={}  tempo {:.2f}", flight.flying_time,
@@ -1775,6 +1783,7 @@ private:
                 world_settings_.first_biome = static_cast<usize>(found - biome_names_.begin());
             }
         }
+        world_settings_.biome_every = options_.biome_every;
         world_settings_.biome_tags.clear();
     }
 
@@ -1850,12 +1859,17 @@ private:
         if (!game_ || !graphics_ || !ambiances_ready_) {
             return;
         }
-        const u64 seed = game_->state().seed;
-        if (dressed_seed_ == seed) {
+        const u64   seed  = game_->state().seed;
+        const auto* block = world_->block_at(game_->simulation().current().flight.distance);
+        if (!block) {
+            return;
+        }
+        const usize index = ambiance_for(block->biome, seed);
+        if (dressed_seed_ == seed && ambiance_index_ == index) {
             return;
         }
         dressed_seed_            = seed;
-        ambiance_index_          = ambiance_for(world_settings_.first_biome, seed);
+        ambiance_index_          = index;
         world::Ambiance ambiance = ambiances_.at(ambiance_index_);
         if (options_.curve) {
             // --curve= (C16 T7): the user's, over the file's.

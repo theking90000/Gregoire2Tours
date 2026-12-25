@@ -1061,3 +1061,41 @@ TEST_CASE("world: a forced segment, again and again (C19, --segment=)") {
     world.reset_script(script, 0.0);
     CHECK(segment_block(world).segment == static_cast<i32>(script[0]));
 }
+
+TEST_CASE("world: seed controls the route across ring recycling, regardless of presentations") {
+    const auto           library = testing::game_library();
+    world::WorldSettings settings;
+    settings.biome_tags            = {"cimes", "cimes", "cimes"};
+    settings.first_biome           = 2;
+    settings.biome_every           = 10;
+    settings.presentations.enabled = true;
+    world::World world(library, testing::game_shapes().table, {}, settings);
+    const auto   route = [&](u64 seed) {
+        world.reset(seed, 0);
+        std::vector<usize> result;
+        usize              previous = 2;
+        for (f64 z = 0; z < 30000; z += 50) {
+            world.advance(z);
+            const auto* block = world.block_at(z);
+            REQUIRE(block);
+            if (!block->transition()) {
+                CHECK(block->biome == previous);
+                continue;
+            }
+            CHECK(block->obstacle_count == 0);
+            CHECK(block->last_row_time - block->time == doctest::Approx(3.0));
+            if (previous != block->next_biome) {
+                CHECK(previous == block->biome);
+                previous = block->next_biome;
+                result.push_back(previous);
+            }
+        }
+        REQUIRE(result.size() >= 8);
+        result.resize(8);
+        return result;
+    };
+    const auto first = route(42);
+    world.set_known_types(0xFF);
+    CHECK(route(42) == first);
+    CHECK(route(43) != first);
+}

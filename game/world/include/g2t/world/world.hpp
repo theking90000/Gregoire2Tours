@@ -92,7 +92,8 @@ struct WorldSettings {
     std::optional<SegmentIndex> forced_segment;
     // Segment tag of each available biome (same order as the game's list).
     std::vector<std::string> biome_tags{"cimes"};
-    usize                    first_biome = 0;
+    std::optional<usize>     first_biome{};
+    Seconds                  biome_every = 90.0;
     // The runway before the start, where each game takes off (C13 T3).
     RunwaySettings runway{};
 
@@ -174,6 +175,13 @@ inline constexpr i32 kNoSegment = -1;
 // rest. Rows are along z from `start`; a row's surfaces hold until the next
 // row (the next block's first row after the last one).
 struct Block {
+    usize biome      = 0;
+    usize next_biome = 0;
+
+    // A generated transition is a clear junction. Its endpoints are part
+    // of the block, so generating ahead never changes the current scenery.
+    [[nodiscard]] bool transition() const noexcept { return biome != next_biome; }
+
     u64 rank    = 0;          // since the reset: 0 is the lead-in
     i32 segment = kNoSegment; // in the library
     f64 start   = 0.0;        // z of the first row
@@ -448,6 +456,9 @@ private:
     u64                first_rank_ = 0;
     u64                count_      = 0;
 
+    usize   biome_           = 0;
+    Seconds next_transition_ = 0.0;
+    Random  route_{0};
     u64     seed_           = 0;
     f64     start_distance_ = 0.0;
     Seconds start_time_     = 0.0;
