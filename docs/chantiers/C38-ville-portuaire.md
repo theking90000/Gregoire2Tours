@@ -100,10 +100,10 @@ Les propositions suivantes seront vérifiées en contexte à chaque pause.
 - [x] T1 — **Ambiances** du port : 3 propositions en données, captures en jeu (monde
   des cimes, puis décor d'essai). *(critère : captures dans toutes les ambiances)*
 - **Première pause validée** par le Dot sur délégation du propriétaire.
-- [ ] T2 — **Décor** dans l'atelier : quais, entrepôts, conteneurs, mer, cargos,
+- [x] T2 — **Décor** dans l'atelier : quais, entrepôts, conteneurs, mer, cargos,
   ville lointaine, piste de départ. *(critère : planches en contexte, avion sur la
   grille ; `just test`)*
-- [ ] T3 — **Obstacles propres** dans l'atelier, avec leur signe. *(critère :
+- [x] T3 — **Obstacles propres** dans l'atelier, avec leur signe. *(critère :
   planches en contexte, toutes ambiances)*
 - ⏸ **Pause : l'utilisateur valide décor et obstacles** (planches)
 - [ ] T4 — **Tronçons** : reprise des formes des cimes et tronçons propres.
@@ -180,3 +180,28 @@ Les propositions suivantes seront vérifiées en contexte à chaque pause.
   natifs, 157 tests JS, 105 tronçons et 20 départs par décor sans blocage.
   `just lint-changed` relève les quatre avertissements préexistants dans
   `app/main.cpp`. Les planches et le contrôle complet restent à valider.
+- 2026-12-25 — Vérification en jeu sous Fedora. Les planches
+  `build/c38/validation/T2-T3/C38-T2.png` (natif) et `C38-T3.png`
+  (WebGL2) montrent le décollage corrigé, les cinq familles d’obstacles
+  et les trois ambiances. `C38-portrait.png` montre le format étroit sur
+  ordinateur. Le port reste réservé aux essais et reprend les tronçons
+  des cimes. Les rangées de T4 ne sont pas encore écrites.
+  Le vol natif de `C38-vol.mp4` utilise `--biome=port --seed=41`,
+  `--segment=skybridge-trial --moves=down@5.05,down@8.35` sans
+  invincibilité. L’avion passe sous le premier portique et ramasse
+  13 pièces en 1 250 m avant la fermeture du jeu. Les 54 captures
+  horodatées sur 9,08 s documentent le mouvement sans mesurer la fluidité.
+  La poutre masque brièvement la caméra quand celle-ci franchit l’obstacle.
+  Point à revoir en T5 avec la lisibilité des flèches à contre-jour.
+  Les captures WebGL2 utilisent l’invincibilité pour comparer les modèles.
+  LeakSanitizer signale encore 375 allocations dans NVIDIA et D-Bus en
+  sortie du vol natif. Aucun essai sur téléphone.
+- 2026-12-25 — T2 et T3, `just check world web` réussi. 71 groupes CTest,
+  157 tests JavaScript, 105 tronçons, 11 025 paires et 2 000 graines sans
+  blocage, plus un contrôle distinct de 20 départs par décor. Analyse de
+  249 fichiers, 9 avertissements préexistants. WebGPU et WebGL2 compilés
+  avec l’avertissement Binaryen 134 au lieu de 133. Après la modification
+  des priorités de chargement, `just test` indépendant réussi et démarrage
+  WebGL2 de `14c2482` vérifié du titre au vol, avec la graine 41 et
+  `?biome=port`, sans tronçon forcé ni invincibilité. Deuxième pause pour
+  validation par le Dot avant T4.
