@@ -1010,6 +1010,9 @@ public:
         if (orders.buy) {
             shop_.buy(*orders.buy);
         }
+        if (orders.upgrade) {
+            shop_.upgrade(orders.upgrade->power_up, orders.upgrade->target);
+        }
         if (orders.wear) {
             shop_.wear(*orders.wear);
         }

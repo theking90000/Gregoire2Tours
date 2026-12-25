@@ -204,7 +204,7 @@ besoin (pas forcément terminés).
 | C40 | Décor : le canyon désertique | C24, C22, C08 | Terminé | [C40](chantiers/C40-canyon.md) |
 | C41 | Décor : la côte et ses falaises | C24, C22, C08 | Terminé | [C41](chantiers/C41-cote-falaises.md) |
 | C42 | Tutoriel du premier vol | C03, C09, C14, C38 | Terminé | [C42](chantiers/C42-tutoriels.md) |
-| C43 | Achat des améliorations des power-ups | C14, C15, C25 | En cours | [C43](chantiers/C43-ameliorations.md) |
+| C43 | Achat des améliorations des power-ups | C14, C15, C25 | Terminé | [C43](chantiers/C43-ameliorations.md) |
 
 ### C01 — Rendu 3D et scène
 Caméra perspective, éclairage simple (directionnel + ambiant teinté), brouillard de
@@ -607,8 +607,9 @@ bonus toutes les 20 à 30 s de vol, jamais juste avant un passage difficile.
 | Super-saut | flèche vers le haut à ailettes, vert | sauts plus hauts, toits accessibles | 10 → 20 s |
 | Bouclier | écu ou bulle, bleu | absorbe un choc (heurt ou crash) ; un heurt absorbé n'appelle pas les jets | 1 choc, au plus 15 → 30 s |
 
-Durées par **niveau** (6 niveaux) lues dans une table : C25 n'utilise que le niveau 1 ;
-l'achat des niveaux 2 à 6 relève de C43. Objets rares : jeton de
+Les durées ci-dessus sont celles de C25 à sa clôture. C43 les a remplacées
+par les [durées du Hangar](chantiers/C43-ameliorations.md#3-prix-et-durées-des-cinq-bonus).
+Objets rares : jeton de
 relance (continuer après un crash), boîte surprise (pièces, jeton ou bonus). La
 **postcombustion** demande des tours plafonnées sous son altitude ou un passage sans
 obstacles (« Ce que C07 laisse à C11 », ci-dessus).
@@ -711,10 +712,10 @@ obstacles simples. Le vol ralentit puis s’arrête si nécessaire pour attendre
 le bon geste. Le tutoriel dure 30 secondes au maximum et ne revient jamais.
 
 ### C43 — Achat des améliorations des power-ups
-Le joueur pourra dépenser ses pièces en boutique pour améliorer chacun des cinq
-power-ups du niveau 2 au niveau 6. Le niveau acheté sera sauvegardé pour chaque
-bonus et déterminera sa durée en vol. La [fiche C43](chantiers/C43-ameliorations.md)
-prévoit de doubler les durées initiales de C25 et propose des gains croissants.
+Le joueur dépense ses pièces dans **Hangar → Bonus** pour améliorer chacun
+des cinq bonus du niveau 2 au niveau 6. Le niveau est sauvegardé par bonus
+et vaut pour tous les avions. Les durées de départ sont doublées. Les cinq
+achats ajoutent respectivement 2, 4, 6, 8 et 10 secondes.
 
 ## 5. Jalons
 
@@ -763,6 +764,10 @@ des gains de +2 à +10 s reste à confirmer avant la maquette.
 
 Le 2026-12-25, le propriétaire valide les gains de +2, +4, +6, +8 puis
 +10 s et lance C43 en une passe, maquette comprise, sans pause.
+
+Le 2026-12-25, **C43 et J5 terminés** en version 0.35.0. Achats et durées
+vérifiés en natif et parcours d'achat essayé en WebGL2. Les échecs antérieurs
+de vitesse et de placement restent à traiter (§7). J6 n'est pas lancé.
 
 Ordre suivi dans J1 : **C04** (il apporte aussi la bibliothèque
 mathématique dont tout le reste a besoin) → C03 → C21 → C02 → C22 → C01 → C05 → C06 → C07 (base)

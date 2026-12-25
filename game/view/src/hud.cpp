@@ -175,7 +175,7 @@ void Hud::build(const ui::Screen& screen) noexcept {
     draw_coins(screen);
     draw_record(screen);
     draw_pause_button(screen);
-    draw_power_ups(frame, screen);
+    draw_power_ups(frame);
     if (frame.hint.move) {
         draw_hint(screen, frame.hint);
     }
@@ -414,19 +414,18 @@ void Hud::draw_pause_button(const ui::Screen& screen) noexcept {
     }
 }
 
-void Hud::draw_power_ups(const HudFrame& frame, const ui::Screen& screen) noexcept {
+void Hud::draw_power_ups(const HudFrame& frame) noexcept {
     usize slot = 0;
     for (usize kind = 0; kind < world::kPowerUpCount && slot < layout_.power_ups.size(); ++kind) {
         if (frame.power_ups.at(kind) > 0.0f) {
             draw_power_up(static_cast<world::PowerUp>(kind), layout_.power_ups.at(slot),
-                          frame.power_ups.at(kind), frame.durations.at(kind), screen.scale);
+                          frame.power_ups.at(kind), frame.durations.at(kind));
             ++slot;
         }
     }
 }
 
-void Hud::draw_power_up(world::PowerUp power_up, const Rect& rect, f32 left, f32 full,
-                        f32 scale) noexcept {
+void Hud::draw_power_up(world::PowerUp power_up, const Rect& rect, f32 left, f32 full) noexcept {
     const auto& style = kStyle.power_ups;
     // Its last seconds, it blinks (between full and `low` opacity).
     f32 alpha = alpha_;
@@ -434,6 +433,14 @@ void Hud::draw_power_up(world::PowerUp power_up, const Rect& rect, f32 left, f32
         const f32 wave = 0.5f + (0.5f * std::cos(kTau * left / style.blink.period));
         alpha *= lerp(style.blink.low, 1.0f, wave);
     }
+    power_up_badge(batch_, font_, power_up, rect, full > 0.0f ? saturate(left / full) : 0.0f,
+                   alpha);
+}
+
+void power_up_badge(ui::Batch& batch, const ui::Font& font, world::PowerUp power_up,
+                    const Rect& rect, f32 share, f32 alpha) noexcept {
+    const auto&                                               style = kStyle.power_ups;
+    const f32                                                 scale = rect.size().x / style.size;
     const std::array<UiStyle::Gradient, world::kPowerUpCount> kinds{
         style.kinds.afterburner, style.kinds.magnet, style.kinds.times_two,
         style.kinds.super_jump,  style.kinds.shield,
@@ -445,74 +452,66 @@ void Hud::draw_power_up(world::PowerUp power_up, const Rect& rect, f32 left, f32
     // A round badge, its shadow under it; the badge a clock that empties
     // clockwise from noon as its time runs out (decision 20): the part
     // left in its power-up's colours, the part spent dark.
-    const f32 share = full > 0.0f ? saturate(left / full) : 0.0f;
-    batch_.box(rect, ui::faded(
-                         ui::BoxStyle{
-                             .radius = size * 0.5f,
-                             .shadow = shadow(style.face.shadow, scale),
-                         },
-                         alpha));
-    batch_.pie(center, size, share,
-               ui::faded(
-                   ui::PieStyle{
-                       .top     = ui::rgba(colors.top),
-                       .bottom  = ui::rgba(colors.bottom),
-                       .spent   = ui::rgba(style.face.spent.color, style.face.spent.opacity),
-                       .border  = outline(style.face.border, scale),
-                       .outline = outline(style.face.outline, scale),
-                   },
-                   alpha));
-    draw_symbol(power_up, center, style.symbol.size * scale, alpha);
-}
-
-// Its symbol, white: the afterburner a flame, the magnet a horseshoe (an
-// U open upwards, its poles cut off), the x2 its text, the super-jump an
-// arrow up, the shield a star (C25, decisions 10 and 20).
-void Hud::draw_symbol(world::PowerUp power_up, Vec2 center, f32 size, f32 alpha) noexcept {
-    const auto&         symbol = kStyle.power_ups.symbol;
-    const f32           scale  = layout_.scale;
+    batch.box(rect, ui::faded(
+                        ui::BoxStyle{
+                            .radius = size * 0.5f,
+                            .shadow = shadow(style.face.shadow, scale),
+                        },
+                        alpha));
+    batch.pie(center, size, share,
+              ui::faded(
+                  ui::PieStyle{
+                      .top     = ui::rgba(colors.top),
+                      .bottom  = ui::rgba(colors.bottom),
+                      .spent   = ui::rgba(style.face.spent.color, style.face.spent.opacity),
+                      .border  = outline(style.face.border, scale),
+                      .outline = outline(style.face.outline, scale),
+                  },
+                  alpha));
+    const auto&         symbol    = style.symbol;
+    const f32           icon_size = symbol.size * scale;
     const ui::IconStyle icon{
         .top     = ui::rgba(symbol.color),
         .bottom  = ui::rgba(symbol.color),
         .outline = outline(symbol.outline, scale),
     };
     const auto text = [&](std::string_view letters, f32 em) {
-        line(letters, center.x - (ui::measure(font_, letters, em) * 0.5f), center.y,
-             ui::faded(
-                 ui::TextStyle{
-                     .size  = em,
-                     .color = ui::rgba(symbol.color),
-                     .outline =
-                         {
-                             .width = symbol.outline.width * scale / em,
-                             .color = ui::rgba(symbol.outline.color),
+        centred_text(batch, font, letters, center,
+                     ui::faded(
+                         ui::TextStyle{
+                             .size  = em,
+                             .color = ui::rgba(symbol.color),
+                             .outline =
+                                 {
+                                     .width = symbol.outline.width * scale / em,
+                                     .color = ui::rgba(symbol.outline.color),
+                                 },
                          },
-                 },
-                 alpha / std::max(alpha_, 1e-3f)),
-             false);
+                         alpha));
     };
     switch (power_up) {
     case world::PowerUp::Afterburner:
-        batch_.icon(ui::Icon::Flame, center, {size, size}, ui::faded(icon, alpha));
+        batch.icon(ui::Icon::Flame, center, {icon_size, icon_size}, ui::faded(icon, alpha));
         break;
     case world::PowerUp::Magnet:
-        batch_.icon(ui::Icon::Magnet, center, {size * 1.15f, size * 1.15f}, ui::faded(icon, alpha));
+        batch.icon(ui::Icon::Magnet, center, {icon_size * 1.15f, icon_size * 1.15f},
+                   ui::faded(icon, alpha));
         break;
-    case world::PowerUp::Double: text("×2", size * 0.95f); break;
+    case world::PowerUp::Double: text("×2", icon_size * 0.95f); break;
     case world::PowerUp::SuperJump:
-        batch_.rotated(kPi * 0.5f, center, [&] {
-            batch_.icon(ui::Icon::Back, center, {size, size}, ui::faded(icon, alpha));
+        batch.rotated(kPi * 0.5f, center, [&] {
+            batch.icon(ui::Icon::Back, center, {icon_size, icon_size}, ui::faded(icon, alpha));
         });
         break;
     case world::PowerUp::Shield:
-        batch_.star(center, size * 1.1f,
-                    ui::faded(
-                        ui::StarStyle{
-                            .top     = ui::rgba(symbol.color),
-                            .bottom  = ui::rgba(symbol.color),
-                            .outline = outline(symbol.outline, scale),
-                        },
-                        alpha));
+        batch.star(center, icon_size * 1.1f,
+                   ui::faded(
+                       ui::StarStyle{
+                           .top     = ui::rgba(symbol.color),
+                           .bottom  = ui::rgba(symbol.color),
+                           .outline = outline(symbol.outline, scale),
+                       },
+                       alpha));
         break;
     }
 }

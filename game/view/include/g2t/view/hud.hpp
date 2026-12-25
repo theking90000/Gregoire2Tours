@@ -22,6 +22,10 @@
 
 namespace g2t::view {
 
+// The countdown in flight and the same badge, full, in the hangar (C43).
+void power_up_badge(ui::Batch& batch, const ui::Font& font, world::PowerUp power_up,
+                    const Rect& rect, f32 share, f32 alpha) noexcept;
+
 // A single first-flight gesture, animated even while the world waits.
 struct FlightHint {
     std::optional<sim::Command> move;
@@ -153,10 +157,8 @@ private:
     void                    draw_record(const ui::Screen& screen) noexcept;
     [[nodiscard]] f32       score_swell() const noexcept; // its scale (C37)
     void                    draw_pause_button(const ui::Screen& screen) noexcept;
-    void draw_power_ups(const HudFrame& frame, const ui::Screen& screen) noexcept;
-    void draw_power_up(world::PowerUp power_up, const Rect& rect, f32 left, f32 full,
-                       f32 scale) noexcept;
-    void draw_symbol(world::PowerUp power_up, Vec2 center, f32 size, f32 alpha) noexcept;
+    void                    draw_power_ups(const HudFrame& frame) noexcept;
+    void draw_power_up(world::PowerUp power_up, const Rect& rect, f32 left, f32 full) noexcept;
     // Text whose capitals are centred on `center_y`, from `x` (or ending at
     // `x` when `end`).
     void line(std::string_view text, f32 x, f32 center_y, const ui::TextStyle& style,

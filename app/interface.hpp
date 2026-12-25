@@ -41,9 +41,10 @@ struct InterfaceInput {
     // The shop (C15): a livery owned looked at, to wear; a purchase
     // confirmed (app::GameShop's, by the card's index); a craft of the row
     // chosen (C33).
-    std::optional<usize> wear;
-    std::optional<usize> buy;
-    std::optional<usize> craft;
+    std::optional<usize>              wear;
+    std::optional<usize>              buy;
+    std::optional<usize>              craft;
+    std::optional<view::UpgradeOrder> upgrade;
 };
 
 // What the interface shows of the progression (C14), read from

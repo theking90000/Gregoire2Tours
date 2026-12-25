@@ -4,6 +4,10 @@
 
 - D'autres nouveautés.
 
+## 0.35.0 — Bonus (25/12/2026)
+
+- Au Hangar, utilisez vos pièces pour prolonger les effets de vos cinq bonus.
+
 ## 0.34.2 — Premier vol sur Linux (25/12/2026)
 
 - Le tutoriel est disponible sur Linux.

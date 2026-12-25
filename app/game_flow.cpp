@@ -120,7 +120,7 @@ bool GameFlow::route(const input::Event& event, Seconds time, Interface* interfa
 }
 
 void GameFlow::keep_shop(const InterfaceInput& touch) noexcept {
-    if (!touch.wear && !touch.buy && !touch.craft) {
+    if (!touch.wear && !touch.buy && !touch.craft && !touch.upgrade) {
         return;
     }
     ++presses_;
@@ -132,6 +132,9 @@ void GameFlow::keep_shop(const InterfaceInput& touch) noexcept {
     }
     if (touch.buy) {
         shop_.buy = touch.buy;
+    }
+    if (touch.upgrade) {
+        shop_.upgrade = touch.upgrade;
     }
 }
 

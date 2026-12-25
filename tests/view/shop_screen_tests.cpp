@@ -142,9 +142,9 @@ TEST_CASE("shop: its parts in the safe area, the cards over the action, the plan
         CHECK(layout.missing_y < layout.action.min.y);
         CHECK(layout.back.size().x >= 44.0f); // the charter's smallest button
         CHECK(layout.action.size().y >= 44.0f);
-        // « Hangar » in the top bar, beside the balance (C33 T5); the
+        // The tabs in the top bar, beside the balance (C33 T5); the
         // livery's name over the strip.
-        CHECK(layout.title.y == doctest::Approx(layout.balance.center().y));
+        CHECK(layout.craft_tab.center().y == doctest::Approx(layout.balance.center().y));
         CHECK(layout.detail.y < layout.strip.min.y);
         CHECK(inside(layout.room, screen.safe));
         CHECK(layout.room.min.y >= layout.balance.max.y);
@@ -152,11 +152,11 @@ TEST_CASE("shop: its parts in the safe area, the cards over the action, the plan
             // The livery's column on the left; the craft on the right.
             CHECK(layout.strip.max.x <= screen.size.x * 0.65f);
             CHECK(layout.room.min.x > layout.strip.max.x);
-            CHECK(layout.title.x > layout.room.min.x);
+            CHECK(layout.craft_tab.center().x > layout.room.min.x);
             CHECK(layout.detail.y - (layout.detail_size * 0.5f) > screen.safe.min.y);
         } else {
             // The craft between the top bar and the livery's name.
-            CHECK(layout.title.x < layout.balance.min.x);
+            CHECK(layout.craft_tab.center().x < layout.balance.min.x);
             CHECK(layout.room.max.y < layout.detail.y);
             CHECK(layout.room.size().y > screen.size.y * 0.2f);
         }
@@ -553,4 +553,104 @@ TEST_CASE("shop: a craft not owned is bought first, at its price, asking first; 
     CHECK_FALSE(wing->confirming());
     CHECK(wing->feed(press(Key::Enter)).claimed);
     CHECK_FALSE(wing->confirming());
+}
+
+TEST_CASE("shop: upgrading a bonus keeps the locked craft preview and asks before spending (C43)") {
+    auto shown = with_crafts(450, 1);
+    shown.bonuses.fill({.level = 1, .price = 150, .seconds = 20, .next_seconds = 22});
+    shown.bonuses.front() = {.level = 6, .price = 0, .seconds = 42, .next_seconds = 42};
+    for (const auto& screen : {portrait, landscape, small_phone, desktop, phone({280, 500}, {}),
+                               phone({568, 320}, {})}) {
+        CAPTURE(screen.size.x);
+        auto        shop   = opened(screen, shown);
+        const auto& layout = shop->layout();
+        CHECK(inside(layout.craft_tab, screen.safe));
+        CHECK(inside(layout.bonus_tab, screen.safe));
+        CHECK(layout.craft_tab.max.x < layout.bonus_tab.min.x);
+        CHECK(layout.bonus_tab.max.x < layout.balance.min.x);
+        CHECK(shop->feed(press(Key::Right)).claimed);
+        REQUIRE(shop->looked() == 1);
+        CHECK(tap(*shop, screen, layout.bonus_tab.center()).claimed);
+        REQUIRE(shop->bonuses());
+        CHECK(shop->selected_bonus() == 1);
+        shop->build(screen);
+        CHECK(inside(layout.bonus_detail, screen.safe));
+        CHECK(inside(layout.action, screen.safe));
+        CHECK(inside(layout.back, screen.safe));
+        CHECK(layout.back.max.x < layout.action.min.x);
+        CHECK(layout.bonus_detail.max.y < layout.action.min.y);
+        f32 previous = layout.balance.max.y;
+        for (const auto& row : layout.bonus_rows) {
+            CHECK(inside(row, screen.safe));
+            CHECK(row.min.y > previous);
+            previous = row.max.y;
+        }
+        // A maximum level, then the magnet. Neither touching nor changing
+        // tabs can ever equip the livery or order the locked craft.
+        CHECK(tap(*shop, screen, layout.bonus_rows.front().center()).claimed);
+        CHECK(shop->selected_bonus() == 0);
+        CHECK(shop->feed(press(Key::Enter)).claimed);
+        CHECK_FALSE(shop->confirming());
+        CHECK(shop->feed(press(Key::Down)).claimed);
+        CHECK(shop->selected_bonus() == 1);
+        shop->build(screen);
+        CHECK_FALSE(tap(*shop, screen, layout.action.center()).upgrade);
+        REQUIRE(shop->confirming());
+        auto held   = press(Key::Enter);
+        held.repeat = true;
+        CHECK_FALSE(shop->feed(held).upgrade);
+        CHECK(shop->feed(press(Key::Tab)).claimed);
+        CHECK(shop->bonuses());
+        REQUIRE(shop->confirming());
+        CHECK_FALSE(shop->feed(press(Key::Escape)).intent);
+        CHECK_FALSE(shop->confirming());
+        CHECK(shop->feed(press(Key::Enter)).claimed);
+        settle(*shop, screen, shown);
+        CHECK(shop->batch().dropped() == 0);
+        const auto order = tap(*shop, screen, layout.confirm_yes.center());
+        REQUIRE(order.upgrade);
+        CHECK(order.upgrade->power_up == world::PowerUp::Magnet);
+        CHECK(order.upgrade->target == 2);
+        CHECK_FALSE(order.buy);
+        CHECK_FALSE(order.wear);
+        CHECK_FALSE(order.craft);
+        auto bought          = shown;
+        bought.balance       = 300;
+        bought.bonuses.at(1) = {.level = 2, .price = 300, .seconds = 22, .next_seconds = 26};
+        shop->update(GameScreen::Shop, GameScreen::Title, bought, 0.016f);
+        shop->build(screen);
+        CHECK(shop->selected_bonus() == 1);
+        CHECK(tap(*shop, screen, layout.craft_tab.center()).claimed);
+        CHECK_FALSE(shop->bonuses());
+        CHECK(shop->looked() == 1);
+        CHECK(shop->craft() == 1);
+        CHECK(shop->feed(press(Key::Tab)).claimed);
+        CHECK(shop->bonuses());
+        CHECK(shop->feed(press(Key::Enter)).claimed);
+        const auto next = shop->feed(press(Key::Enter));
+        REQUIRE(next.upgrade);
+        CHECK(next.upgrade->target == 3);
+        CHECK(shop->feed(press(Key::Escape)).intent == view::FlowIntent::Back);
+    }
+}
+
+TEST_CASE("shop: an unaffordable upgrade is inert and the bonus list fits a large balance (C43)") {
+    auto shown = frame(149);
+    shown.bonuses.fill({.level = 1, .price = 150, .seconds = 20, .next_seconds = 22});
+    auto shop = opened(small_phone, shown);
+    CHECK(shop->feed(press(Key::Tab)).claimed);
+    shop->build(small_phone);
+    CHECK_FALSE(tap(*shop, small_phone, shop->layout().action.center()).upgrade);
+    CHECK_FALSE(shop->confirming());
+    CHECK(shop->feed(press(Key::Enter)).claimed);
+    CHECK_FALSE(shop->confirming());
+    shown.balance      = 1'000'000'000;
+    const usize before = testing::allocation_count();
+    for (int i = 0; i < 10; ++i) {
+        shop->update(GameScreen::Shop, GameScreen::Title, shown, 0.1f);
+        shop->build(i % 2 == 0 ? landscape : small_phone);
+    }
+    CHECK(testing::allocation_count() == before);
+    CHECK(shop->batch().dropped() == 0);
+    CHECK(shop->layout().bonus_tab.max.x < shop->layout().balance.min.x);
 }

@@ -19,9 +19,10 @@ namespace g2t::app {
 // to write (app::GameShop): a craft chosen (C33), a livery to wear, one
 // bought.
 struct ShopOrders {
-    std::optional<usize> craft;
-    std::optional<usize> wear;
-    std::optional<usize> buy;
+    std::optional<usize>              craft;
+    std::optional<usize>              wear;
+    std::optional<usize>              buy;
+    std::optional<view::UpgradeOrder> upgrade;
 };
 
 // A new game the screens ordered (C31), for the app to set it up before

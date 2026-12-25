@@ -118,6 +118,7 @@ InterfaceInput Interface::feed(const input::Event& event) noexcept {
             .wear    = std::nullopt,
             .buy     = std::nullopt,
             .craft   = std::nullopt,
+            .upgrade = std::nullopt,
         };
     }
     // The shop takes its keys first (Enter buys there, Escape cancels).
@@ -131,6 +132,7 @@ InterfaceInput Interface::feed(const input::Event& event) noexcept {
             .wear    = shop.wear,
             .buy     = shop.buy,
             .craft   = shop.craft,
+            .upgrade = shop.upgrade,
         };
     }
     // Only the screen that is up has buttons: the first that claims wins.
@@ -148,6 +150,7 @@ InterfaceInput Interface::feed(const input::Event& event) noexcept {
                 .wear    = std::nullopt,
                 .buy     = std::nullopt,
                 .craft   = std::nullopt,
+                .upgrade = std::nullopt,
             };
         }
     }
@@ -160,6 +163,7 @@ InterfaceInput Interface::feed(const input::Event& event) noexcept {
         .wear    = std::nullopt,
         .buy     = std::nullopt,
         .craft   = std::nullopt,
+        .upgrade = std::nullopt,
     };
 }
 

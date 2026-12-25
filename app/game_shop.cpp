@@ -247,7 +247,7 @@ PlaneLooks GameShop::update(view::GameScreen screen, std::optional<usize> looked
 }
 
 view::ShopFrame GameShop::frame() const noexcept {
-    return {
+    view::ShopFrame frame{
         .balance     = progress::standing(saves_->profile()).coins,
         .cards       = cards_,
         .worn        = worn_,
@@ -256,6 +256,19 @@ view::ShopFrame GameShop::frame() const noexcept {
         .loading     = loading_,
         .unavailable = unavailable_,
     };
+    constexpr rules::PowerUpRules kRules{};
+    const auto                    owned = levels();
+    for (usize i = 0; i < owned.size(); ++i) {
+        const auto power    = static_cast<world::PowerUp>(i);
+        const u32  level    = owned.at(i);
+        frame.bonuses.at(i) = {
+            .level        = level,
+            .price        = progress::upgrade_price(level),
+            .seconds      = static_cast<u32>(kRules.duration(power, level)),
+            .next_seconds = static_cast<u32>(kRules.duration(power, level + 1)),
+        };
+    }
+    return frame;
 }
 
 rules::PowerUpLevels GameShop::levels() const noexcept {

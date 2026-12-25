@@ -6,6 +6,7 @@
 #include <g2t/save/saves.hpp>
 
 #include "game_missions.hpp"
+#include "game_shop.hpp"
 #include <doctest/doctest.h>
 #include <support/allocations.hpp>
 #include <support/shop_data.hpp>
@@ -437,4 +438,55 @@ TEST_CASE("game missions: both normal draws and the day's challenge select a pla
     }
     CHECK(regular.size() == settings.biomes.size());
     CHECK(daily.size() == settings.biomes.size());
+}
+
+TEST_CASE("shop: the saved offer matches a flight, a challenge and a replay (C43)") {
+    const auto     storage = platform::make_memory_storage();
+    constexpr auto kMagnet = world::PowerUp::Magnet;
+    constexpr auto kSlot   = static_cast<usize>(kMagnet);
+    {
+        save::Saves saves(*storage, 42, fixed_clock);
+        saves.load();
+        progress::set_balance(saves.change_profile(), saves.device(), 450);
+        app::GameShop shop(saves);
+        CHECK(shop.frame().bonuses.at(kSlot).seconds == 20);
+        CHECK(shop.frame().bonuses.at(kSlot).next_seconds == 22);
+        shop.upgrade(kMagnet, 2);
+        shop.upgrade(kMagnet, 2);
+        CHECK(shop.frame().balance == 300);
+        CHECK(shop.frame().bonuses.at(kSlot).price == 300);
+        CHECK(shop.frame().bonuses.at(kSlot).next_seconds == 26);
+        shop.upgrade(kMagnet, 3);
+        CHECK(shop.frame().balance == 0);
+    }
+    save::Saves saves(*storage, 42, fixed_clock);
+    saves.load();
+    const app::GameShop shop(saves);
+    const auto          bonus = shop.frame().bonuses.at(kSlot);
+    REQUIRE(bonus.level == 3);
+    CHECK(bonus.seconds == 26);
+    CHECK(bonus.next_seconds == 32);
+    CHECK(shop.frame().balance == 0);
+    auto settings            = without_takeoff();
+    settings.power_ups.start = world::power_up_bit(kMagnet);
+    rules::Game  game(3, kSteady, sim::Environment{}, sim::CollisionSettings{}, settings);
+    GameMissions missions(saves, kDay);
+    REQUIRE(missions.read(kEasyBook));
+    for (auto launch : {app::Launch::Start, app::Launch::Challenge, app::Launch::Replay}) {
+        game.set_power_up_levels(shop.levels());
+        missions.launch(launch, game);
+        if (launch == app::Launch::Replay) {
+            replay(game, missions);
+        } else {
+            command(game, sim::Command::Action);
+            play(game, missions, 1);
+        }
+        CHECK(missions.challenge_game() == (launch != app::Launch::Start));
+        CHECK(game.settings().power_ups.duration(kMagnet) == bonus.seconds);
+        CHECK(game.state().power_ups.at(kSlot) == doctest::Approx(bonus.seconds).epsilon(0.001));
+        if (launch == app::Launch::Start) {
+            command(game, sim::Command::Abandon);
+            play(game, missions, 1);
+        }
+    }
 }

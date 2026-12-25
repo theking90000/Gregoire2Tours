@@ -2,7 +2,7 @@
 
 | Statut | Jalon | Dépend de |
 |---|---|---|
-| En cours | J5 | C14, C15, C25 |
+| Terminé | J5 | C14, C15, C25 |
 
 ## Objectif
 
@@ -127,7 +127,7 @@ score ×2 double toujours le score. Reprendre le même bonus remet sa jauge
 
 ## Interfaces
 
-Points d'appui existants et évolutions proposées, à préciser à chaque tâche.
+La boutique et les règles partagent les mêmes durées.
 
 - Galerie — `bun run --cwd tools/gallery dev`, puis
   [Interface → Hangar → Bonus](http://localhost:5180/interface.html?screen=shop&tab=bonus&shop=rich).
@@ -135,24 +135,36 @@ Points d'appui existants et évolutions proposées, à préciser à chaque tâch
   le petit téléphone horizontal. Tab change d'onglet, haut et bas sélectionnent
   le bonus. Entrée propose puis confirme. Échap annule ou quitte le Hangar.
   La maquette ne lit et n'écrit aucune sauvegarde du jeu.
-- `g2t/progress/shop.hpp` et `g2t/save/documents.hpp` — une grille de prix
-  partagée entre l'affichage et l'achat. Stocker le niveau par identifiant stable
-  dans `Profile::best` (maximum acquis, par exemple `power.magnet`). Clé absente
-  → niveau 1. Borner la lecture à 1…6, conserver les clés inconnues. Utiliser
-  `standing` et `coins_spent` comme pour une livrée, sans changer de format.
-- `g2t/rules/game.hpp` — remplacer le niveau unique de `PowerUpRules` par un
-  niveau par `world::PowerUp`. Mettre à jour la table `durations` de C25
-  avec les valeurs du §3. La garder comme référence unique pour l'aperçu,
-  les règles et les jauges de `view::HudFrame`.
-- `g2t/view/shop_screen.hpp` — étendre `ShopScreen` et `ShopFrame` dans
-  `GameScreen::Shop`. La vue reçoit les cinq offres et renvoie le bonus et
-  le niveau visé. L'application vérifie à nouveau niveau et solde, enregistre
-  la dépense et le niveau ensemble puis rafraîchit l'offre. Aucun accès au
-  profil depuis la vue. Réutiliser la confirmation et les symboles du HUD.
+- `g2t/progress/shop.hpp` — `power_up_levels(profile)` lit les maximums
+  `power.afterburner`, `power.magnet`, `power.double`, `power.super-jump` et
+  `power.shield` de `Profile::best`. Niveaux bornés à 1…6, niveau 1 par défaut,
+  clés inconnues conservées. `upgrade_price(level)` vaut zéro au maximum.
+  `buy(profile, device, power_up, target)` n'accepte que le niveau suivant.
+  La dépense rejoint `coins_spent`, sans changer le format de la sauvegarde.
+- `app/game_shop.hpp` — `GameShop::upgrade` enregistre l'achat réussi
+  immédiatement. `levels()` fournit les cinq niveaux à la création du jeu et
+  à chaque départ via `Game::set_power_up_levels`, défi et nouvelle partie inclus.
+- `g2t/rules/game.hpp` — `PowerUpRules::levels` suit l'ordre de `world::PowerUp`.
+  `duration(bonus, niveau)` pour la boutique et `duration(bonus)` pour le vol
+  et les jauges utilisent la même table `durations`.
+- `g2t/world/power_ups.hpp` — `SkyCoins` suit jusqu'à 1 024 pièces dans 128
+  octets de bits. Les rangées se prolongent pendant l'accélération. L'espacement
+  reste à 120 m sauf si la projection à la vitesse finale menace de dépasser
+  cette capacité. Le parcours des pièces visibles commence à la rangée voulue.
+- `g2t/view/shop_screen.hpp` — `ShopFrame::bonuses` contient cinq offres
+  `ShopBonus`. `ShopScreen::bonuses()` indique l'onglet et `selected_bonus()`
+  donne la sélection. Après confirmation, `ShopInput::upgrade` transmet un
+  `UpgradeOrder` avec le bonus et le niveau visé via `GameFlow::take_shop`.
+  Le profil reste hors de la vue. `ShopLayout` expose les zones des onglets,
+  des cinq lignes et du détail.
+- `g2t/view/hud.hpp` — `power_up_badge` dessine le même symbole au Hangar
+  et en vol. La jauge de temps n'apparaît qu'en vol.
 
 ## Tâches
 
 Réalisation en une passe à la demande du propriétaire le 2026-12-25.
+T1 à T5 sont livrées. Les cases de contrôle restent ouvertes tant que
+`just check` échoue sur le dépôt. Le journal détaille les essais séparés.
 
 - [ ] T1 — Maquette interactive dans la galerie de C15. Vérifier les deux
   onglets, la confirmation, le manque de pièces et le maximum en portrait
@@ -192,8 +204,7 @@ La persistance après fermeture se vérifie séparément sur un profil de test.
 ## Risques et questions ouvertes
 
 - À 42 s de postcombustion, le joueur survole longtemps les obstacles et
-  les bonus au sol. Vérifier le rythme à l'essai. Les 128 emplacements de
-  `world::SkyCoins` risquent de ne pas suffire pour tout le trajet.
+  les bonus au sol. Vérifier le rythme à l'essai.
 - Le rythme et les décors ont changé depuis les relevés C15 et C31. Vérifier
   le temps du premier achat et l'intérêt des derniers niveaux à l'essai.
 - Sur petit écran, tester « Postcombustion », les grands soldes et les zones
@@ -218,3 +229,27 @@ La persistance après fermeture se vérifie séparément sur un profil de test.
   Sur la base 6b0787c, le formatage de `flight.cpp` empêche déjà `just check`
   de passer. En exécution séparée, 929 tests natifs passent et 9 échouent
   avec le réglage de vitesse actuel, avant les modifications C++ de C43.
+- 2026-12-25 — T2, T3 et T3b intégrées dans `b0552ea`. 89 tests ciblés
+  réussis dont les 25 achats, la relecture du profil, les niveaux indépendants,
+  les 30 durées et la reprise du pilotage après 42 s de postcombustion.
+  L'essai en simulation à grande vitesse atteint la descente à 90 594 m.
+- 2026-12-25 — T4 et T5 réalisées. Les 92 tests ciblés passent, dont six
+  formats d'écran et la vérification d'un aimant à 26 s après relecture du
+  profil en vol ordinaire, en défi du jour et en rejouant.
+- 2026-12-25 — Essai WebGL2 dans Chromium avec une copie du profil de test
+  `tests/data/save/profile.v1.json`. Annulation sans débit puis deux achats de
+  l'aimant (700 → 550 → 250). Le niveau 3 et le solde de 250 pièces restent
+  après rechargement. Vol ordinaire et défi lancés. Autre profil en mémoire,
+  3 500 pièces dépensées pour la postcombustion, 42 s affichées au maximum.
+  Contrôle en portrait, en paysage et à 280 points de large. Journaux et
+  captures de ce clone dans `build/c43/`.
+- 2026-12-25 — Clôture locale en 0.35.0. Annulation, confirmation et retour
+  aux livrées vérifiés entièrement au toucher sous Chromium. Pas d'essai
+  sur téléphone physique. WebGPU compilé uniquement. Les 180 tests JS et
+  le formatage des fichiers C++ modifiés passent. Les 936 tests natifs
+  réussis sur 945 incluent les sept nouveaux tests. Avec le réglage Linux
+  `ASAN_OPTIONS=alloc_dealloc_mismatch=0`, les 9 échecs et 22 assertions
+  en échec sont identiques à la base. `just check world web` s'arrête sur
+  le formatage de `game/sim/src/flight.cpp`. Vérifié séparément, le contrôle
+  du monde passe sur les 177 tronçons et 20 départs de 60 s. À 180 s,
+  17 des 20 départs aux cimes signalent des placements comme avant C43.

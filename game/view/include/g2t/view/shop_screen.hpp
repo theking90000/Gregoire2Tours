@@ -1,5 +1,6 @@
 #pragma once
 
+#include <g2t/anim/tween.hpp>
 #include <g2t/core/math/rect.hpp>
 #include <g2t/core/types.hpp>
 #include <g2t/input/event.hpp>
@@ -10,6 +11,7 @@
 #include <g2t/view/flow.hpp>
 #include <g2t/view/title_camera.hpp>
 #include <g2t/view/ui_bricks.hpp>
+#include <g2t/world/power_ups.hpp>
 
 #include <array>
 #include <optional>
@@ -41,6 +43,19 @@ struct ShopCraft {
     bool             owned = false;
 };
 
+// In world::PowerUp order. A zero price means the final level.
+struct ShopBonus {
+    u32 level        = 1;
+    u64 price        = 0;
+    u32 seconds      = 0;
+    u32 next_seconds = 0;
+};
+
+struct UpgradeOrder {
+    world::PowerUp power_up;
+    u32            target;
+};
+
 // What the shop shows this frame.
 struct ShopFrame {
     u64                       balance = 0;
@@ -59,7 +74,8 @@ struct ShopFrame {
     // Its model could not be read (a file missing, a download that failed):
     // the plane keeps the one before, « Indisponible » shows. It can still
     // be bought (C15 T6).
-    bool unavailable = false;
+    bool                                        unavailable = false;
+    std::array<ShopBonus, world::kPowerUpCount> bonuses{};
 };
 
 // What an input event did to the shop.
@@ -72,7 +88,8 @@ struct ShopInput {
     // shown, not owned yet: C33), then wear it.
     std::optional<usize> buy;
     // A craft of the row was chosen (C33): show it, fly it if owned.
-    std::optional<usize> craft;
+    std::optional<usize>        craft;
+    std::optional<UpgradeOrder> upgrade;
 };
 
 // The shop's layout and gestures as the gallery's mock-up has them
@@ -109,12 +126,14 @@ struct ShopTuning {
 
 // Where the shop's parts are, in points, at rest.
 struct ShopLayout {
-    f32  scale = 1.0f;
-    bool wide  = false;
-    Rect balance{}; // the coins' pill, top right
-    f32  balance_size = 0.0f;
-    Vec2 title{}; // the centre of « Hangar »'s capitals, left in the top bar
-    f32  title_size = 0.0f;
+    f32                                    scale = 1.0f;
+    bool                                   wide  = false;
+    Rect                                   balance{}; // the coins' pill, top right
+    f32                                    balance_size = 0.0f;
+    Rect                                   craft_tab{};
+    Rect                                   bonus_tab{};
+    std::array<Rect, world::kPowerUpCount> bonus_rows{};
+    Rect                                   bonus_detail{};
     // The craft (C33 T5, a carousel; none with a single craft): its name
     // over its room, the chip of its price beside it while it is not
     // bought, a dot per craft under them, an arrow each side of the room.
@@ -148,7 +167,7 @@ struct ShopLayout {
 
 // The shop (C15 T5, decisions 6 to 9; the gallery's validated mock-up,
 // drawShop), opened by the title's « Hangar » over the hangar's scene (the
-// camera glides there: CameraShot::Hangar): « Hangar » and the balance in
+// camera glides there: CameraShot::Hangar): the tabs and the balance in
 // the top bar; the craft (C33 T5) like a carousel: its name, its price
 // while it is not bought, a dot per craft, an arrow each side of it (or a
 // finger drawn sideways across it, or up and down); the livery looked at,
@@ -185,6 +204,8 @@ public:
     // among those of the craft shown (C33: `craft()`, the frame's).
     [[nodiscard]] usize looked() const noexcept { return looked_; }
     [[nodiscard]] usize craft() const noexcept { return craft_; }
+    [[nodiscard]] bool  bonuses() const noexcept { return bonuses_; }
+    [[nodiscard]] usize selected_bonus() const noexcept { return selected_; }
     // The purchase's question is up.
     [[nodiscard]] bool confirming() const noexcept { return confirm_.has_value(); }
     // The card in the strip's middle (a fractional index while it glides).
@@ -217,6 +238,16 @@ private:
     [[nodiscard]] ShopInput  look_at(usize card) noexcept;
     // Asks before buying the card looked at, if it can be bought.
     void                    ask() noexcept;
+    [[nodiscard]] ShopInput confirm() noexcept;
+    [[nodiscard]] ShopInput pointer_event(const input::Event&     event,
+                                          const ui::ButtonResult& result) noexcept;
+    void                    change_tab(bool bonuses) noexcept;
+    void                    move_bonus(bool down) noexcept;
+    void                    draw_tabs() noexcept;
+    void                    draw_bonus_row(usize i) noexcept;
+    void                    draw_bonuses() noexcept;
+    void                    draw_aircraft() noexcept;
+    void                    lay_out_bonuses(ShopLayout& layout, const Rect& area) const noexcept;
     [[nodiscard]] ShopInput key(input::Key key) noexcept;
     [[nodiscard]] ShopInput drag(const input::Event& event) noexcept;
     [[nodiscard]] ShopInput swipe(const input::Event& event) noexcept;
@@ -261,6 +292,9 @@ private:
     ShopTuning           tuning_;
     ScreenClock          clock_;
     ShopFrame            frame_;
+    bool                 bonuses_  = false;
+    usize                selected_ = 0;
+    anim::Tween<f32>     glow_{};
     usize                looked_ = 0;
     usize                craft_  = 0;    // the frame's craft last seen (C33)
     f32                  scroll_ = 0.0f; // shown
