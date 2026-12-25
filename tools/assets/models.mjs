@@ -57,6 +57,8 @@ import { collision as scaffoldCollision } from "./families/cimes-scaffold.mjs";
 import { collision as skybridgeCollision } from "./families/cimes-skybridge.mjs";
 
 // Tiled landscape sections, never part of a collision or a gameplay draw.
+const countryside = { biomes: ["campagne"] };
+const ruralTile = { ...countryside, category: "scenery", tile: true };
 const harbor = { biomes: ["port"] };
 const landscape = { ...harbor, category: "scenery", tile: true };
 const structure = { ...harbor, category: "building", family: "port-deck" };
@@ -504,6 +506,32 @@ export const MODELS = [
   { ...equipment, id: "port.hoist", family: "port-span", params: { kind: "hoist" }, collision: spanCollision({ kind: "hoist" }) },
   span("port.bridge", "bridge"),
   span("port.bridge-high", "bridge", true),
+
+  // C39. The same strip and field seams at departure and in flight.
+  {
+    ...ruralTile, id: "farm.meadow", family: "farm-meadow",
+    variants: [0, 1, 2].map((season) => ({ name: "abc"[season], params: { season } })),
+  },
+  {
+    ...ruralTile, id: "farm.hills", family: "farm-hills",
+    variants: [{ name: "a" }, { name: "b", params: { crest: 69 } }, { name: "c", params: { village: true } }],
+  },
+  {
+    ...ruralTile, id: "farm.ridge", family: "farm-hills", params: { ridge: true },
+    variants: [{ name: "a", params: { crest: 181 } }, { name: "b", params: { crest: 209 } }],
+  },
+  {
+    ...ruralTile, id: "farm.estate", family: "farm-estate",
+    variants: [{ name: "a" }, { name: "b", params: { side: -1 } }],
+  },
+  { ...ruralTile, id: "farm.bank", family: "farm-bank" },
+  { ...ruralTile, id: "farm.turbine", family: "farm-turbine" },
+  { ...ruralTile, id: "farm.rotor", family: "farm-rotor" },
+  {
+    ...ruralTile, id: "farm.balloon", family: "farm-balloon",
+    variants: [{ name: "a" }, { name: "b", params: { stripe: "farm.blue" } }],
+  },
+  { ...countryside, id: "runway.campagne", category: "building", family: "farm-strip", collision: runwayCollision() },
 ];
 
 /**

@@ -128,6 +128,28 @@ export const PALETTE = {
   "halo": { hex: "#FFFFFF", group: "pickups", note: "power-ups: the ring's outer half and sparkles, white" },
   "halo.shade": { hex: "#BEE9FF", group: "pickups", note: "power-ups: the ring's inner half, ice blue" },
 
+  // The countryside (C39). Low contrast around the flight strip.
+  "farm.mown": { hex: "#A6C350", group: "scenery", note: "grass cut towards the runway" },
+  "farm.grass": { hex: "#97B84A", group: "scenery", note: "grass cut away from the runway" },
+  "farm.pasture": { hex: "#87AE4B", group: "scenery", note: "roadside grazing" },
+  "farm.wheat": { hex: "#F5C254", group: "scenery", note: "ripe wheat" },
+  "farm.straw": { hex: "#FAD777", group: "scenery", note: "stubble and straw" },
+  "farm.lime": { hex: "#C0CE5D", group: "scenery", note: "new shoots" },
+  "farm.clover": { hex: "#8FBD65", group: "scenery", note: "green fields" },
+  "farm.track": { hex: "#D8B681", group: "scenery", note: "dirt track" },
+  "farm.earth": { hex: "#996648", group: "scenery", note: "soil" },
+  "farm.wood": { hex: "#774634", group: "scenery", note: "fence posts" },
+  "farm.rail": { hex: "#AB6542", group: "scenery", note: "timber rails" },
+  "farm.hedge": { hex: "#568741", group: "scenery", note: "hedgerow" },
+  "farm.leaves": { hex: "#6A9E31", group: "scenery", note: "orchards" },
+  "farm.fir": { hex: "#467F69", group: "scenery", note: "woodland" },
+  "farm.blue": { hex: "#558898", group: "scenery", note: "windward hills" },
+  "farm.haze": { hex: "#6C9EB0", group: "scenery", note: "blue ridges" },
+  "farm.tile": { hex: "#C4543B", group: "scenery", note: "terra cotta" },
+  "farm.barn": { hex: "#BA4133", group: "scenery", note: "painted gables" },
+  "farm.door": { hex: "#79312A", group: "scenery", note: "barn doors" },
+  "farm.window": { hex: "#435063", group: "scenery", note: "windows and slate" },
+
   // The waterfront (C38). Soft edges for the scenery, deeper enamel for the playable loads.
   "port.concrete": { hex: "#BCB3AF", group: "scenery", note: "quay: warm concrete" },
   "port.slab": { hex: "#B7AEAC", group: "scenery", note: "quay: alternate slab" },

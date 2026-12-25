@@ -18,6 +18,14 @@ import * as craftBiplane from "./craft-biplane.mjs";
 import * as craftFlyingWing from "./craft-flying-wing.mjs";
 import * as craftHelicopter from "./craft-helicopter.mjs";
 import * as craftSketch from "./craft-sketch.mjs";
+import * as farmBalloon from "./farm-balloon.mjs";
+import * as farmBank from "./farm-bank.mjs";
+import * as farmEstate from "./farm-estate.mjs";
+import * as farmHills from "./farm-hills.mjs";
+import * as farmMeadow from "./farm-meadow.mjs";
+import * as farmRotor from "./farm-rotor.mjs";
+import * as farmStrip from "./farm-strip.mjs";
+import * as farmTurbine from "./farm-turbine.mjs";
 import * as fighterJet from "./fighter-jet.mjs";
 import * as helicopter from "./helicopter.mjs";
 import * as portCargo from "./port-cargo.mjs";
@@ -54,6 +62,14 @@ export const FAMILIES = {
   "craft-flying-wing": craftFlyingWing,
   "craft-helicopter": craftHelicopter,
   "craft-sketch": craftSketch,
+  "farm-balloon": farmBalloon,
+  "farm-bank": farmBank,
+  "farm-estate": farmEstate,
+  "farm-hills": farmHills,
+  "farm-meadow": farmMeadow,
+  "farm-rotor": farmRotor,
+  "farm-strip": farmStrip,
+  "farm-turbine": farmTurbine,
   "fighter-jet": fighterJet,
   helicopter,
   "port-cargo": portCargo,

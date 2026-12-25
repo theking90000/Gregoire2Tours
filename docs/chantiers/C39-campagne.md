@@ -56,6 +56,14 @@ des balises orange à flèche cyan.
 
 ## Interfaces
 
+- Les familles `farm-*` de l'atelier emploient les rôles `farm.*` de la
+  palette. La bande `farm.meadow` accueille la grille. Les versants
+  `farm.hills` et les crêtes `farm.ridge` prolongent chaque côté. Leurs
+  dalles de 480 × 240 m se raccordent quel que soit le tirage des variantes.
+- Le mât de bord de piste `farm.turbine` reçoit le rotor `farm.rotor` en
+  (0, 111, −11). Le point d'attache du rotor est (0, 24, 0) dans le
+  modèle recentré, l'axe est z et le rayon des pales vaut 48 m.
+
 - `view::ModelCache::update` conserve un seul maillage par variante.
   Après le démarrage, les modèles prêts puis les silhouettes à rétablir
   partagent les deux envois par image, échecs compris. Le remplacement
@@ -142,3 +150,12 @@ des balises orange à flèche cyan.
   `just lint-changed` sans alerte sur quatre fichiers. Les six tests du
   cache passent avec 1 537 assertions sur un double du pilote. Vérifier
   les passages avec les nouvelles variantes avant de cocher T2 et T3.
+- 2026-12-25 — T2, l'atelier produit 16 variantes pour le paysage et
+  la piste. Les clôtures encadrent les trois bandes tondues. Les
+  parcelles plantées, chemins, granges et silos précèdent le village
+  sur sa terrasse et les crêtes bleues. Deux montgolfières de décor
+  et les mâts reçoivent des modèles distincts des obstacles. Les pales
+  ont leur propre maillage pour l'animation. Deux générations identiques
+  avec `just assets`, 140 variantes au total, silhouettes de 167,5 Kio.
+  `just test` réussi, 73 groupes CTest et 162 tests JavaScript. Le
+  branchement en essai attend les obstacles et le contrôle en vol.

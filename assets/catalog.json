@@ -2089,6 +2089,228 @@
           "triangles": 1050
         }
       ]
+    },
+    {
+      "id": "farm.meadow",
+      "category": "scenery",
+      "essential": false,
+      "biomes": ["campagne"],
+      "variants": [
+        {
+          "file": "models/farm-meadow-a.glb",
+          "silhouette": "farm.meadow.a.open",
+          "bounds": {
+            "min": [-240, 0, -120.019],
+            "max": [240, 37.97, 120.019]
+          },
+          "triangles": 634
+        },
+        {
+          "file": "models/farm-meadow-b.glb",
+          "silhouette": "farm.meadow.b.open",
+          "bounds": {
+            "min": [-240, 0, -120.019],
+            "max": [240, 37.97, 120.019]
+          },
+          "triangles": 634
+        },
+        {
+          "file": "models/farm-meadow-c.glb",
+          "silhouette": "farm.meadow.c.open",
+          "bounds": {
+            "min": [-240, 0, -120.019],
+            "max": [240, 37.97, 120.019]
+          },
+          "triangles": 634
+        }
+      ]
+    },
+    {
+      "id": "farm.hills",
+      "category": "scenery",
+      "essential": false,
+      "biomes": ["campagne"],
+      "variants": [
+        {
+          "file": "models/farm-hills-a.glb",
+          "silhouette": "farm.hills.a.open",
+          "bounds": {
+            "min": [-240, 0, -120.019],
+            "max": [240, 88.011, 120.019]
+          },
+          "triangles": 398
+        },
+        {
+          "file": "models/farm-hills-b.glb",
+          "silhouette": "farm.hills.b.open",
+          "bounds": {
+            "min": [-240, 0, -120.019],
+            "max": [240, 92.992, 120.019]
+          },
+          "triangles": 398
+        },
+        {
+          "file": "models/farm-hills-c.glb",
+          "silhouette": "farm.hills.c.open",
+          "bounds": {
+            "min": [-240, 0, -120.019],
+            "max": [240, 103.011, 120.019]
+          },
+          "triangles": 644
+        }
+      ]
+    },
+    {
+      "id": "farm.ridge",
+      "category": "scenery",
+      "essential": false,
+      "biomes": ["campagne"],
+      "variants": [
+        {
+          "file": "models/farm-ridge-a.glb",
+          "silhouette": "farm.ridge.a.open",
+          "bounds": {
+            "min": [-240, 0, -120.019],
+            "max": [240, 188.986, 120.019]
+          },
+          "triangles": 58
+        },
+        {
+          "file": "models/farm-ridge-b.glb",
+          "silhouette": "farm.ridge.b.open",
+          "bounds": {
+            "min": [-240, 0, -120.019],
+            "max": [240, 216.994, 120.019]
+          },
+          "triangles": 58
+        }
+      ]
+    },
+    {
+      "id": "farm.estate",
+      "category": "scenery",
+      "essential": false,
+      "biomes": ["campagne"],
+      "variants": [
+        {
+          "file": "models/farm-estate-a.glb",
+          "silhouette": "farm.estate.a",
+          "bounds": {
+            "min": [-38.689, 0, -51.561],
+            "max": [38.689, 46.996, 51.561]
+          },
+          "triangles": 496
+        },
+        {
+          "file": "models/farm-estate-b.glb",
+          "silhouette": "farm.estate.b",
+          "bounds": {
+            "min": [-38.689, 0, -51.561],
+            "max": [38.689, 46.996, 51.561]
+          },
+          "triangles": 496
+        }
+      ]
+    },
+    {
+      "id": "farm.bank",
+      "category": "scenery",
+      "essential": false,
+      "biomes": ["campagne"],
+      "variants": [
+        {
+          "file": "models/farm-bank.glb",
+          "silhouette": "farm.bank",
+          "bounds": {
+            "min": [-240, 0, -12.247],
+            "max": [240, 218.987, 12.247]
+          },
+          "triangles": 160
+        }
+      ]
+    },
+    {
+      "id": "farm.turbine",
+      "category": "scenery",
+      "essential": false,
+      "biomes": ["campagne"],
+      "variants": [
+        {
+          "file": "models/farm-turbine.glb",
+          "silhouette": "farm.turbine.open",
+          "bounds": {
+            "min": [-6.656, 0, -9.998],
+            "max": [6.656, 116.5, 9.998]
+          },
+          "triangles": 78
+        }
+      ]
+    },
+    {
+      "id": "farm.rotor",
+      "category": "scenery",
+      "essential": false,
+      "biomes": ["campagne"],
+      "variants": [
+        {
+          "file": "models/farm-rotor.glb",
+          "silhouette": "farm.rotor.open",
+          "bounds": {
+            "min": [-41.57, 0, -5.999],
+            "max": [41.57, 72.005, 5.999]
+          },
+          "triangles": 112
+        }
+      ]
+    },
+    {
+      "id": "farm.balloon",
+      "category": "scenery",
+      "essential": false,
+      "biomes": ["campagne"],
+      "variants": [
+        {
+          "file": "models/farm-balloon-a.glb",
+          "silhouette": "farm.balloon.a.open",
+          "bounds": {
+            "min": [-24.299, 0, -24.299],
+            "max": [24.299, 76.14, 24.299]
+          },
+          "triangles": 284
+        },
+        {
+          "file": "models/farm-balloon-b.glb",
+          "silhouette": "farm.balloon.b.open",
+          "bounds": {
+            "min": [-24.299, 0, -24.299],
+            "max": [24.299, 76.14, 24.299]
+          },
+          "triangles": 284
+        }
+      ]
+    },
+    {
+      "id": "runway.campagne",
+      "category": "building",
+      "essential": false,
+      "biomes": ["campagne"],
+      "variants": [
+        {
+          "file": "models/runway-campagne.glb",
+          "silhouette": "runway.campagne",
+          "bounds": {
+            "min": [-30.096, 0, -90.1],
+            "max": [30.096, 160.513, 90.1]
+          },
+          "collision": [
+            {
+              "min": [-30, 157, -90],
+              "max": [30, 160, 90]
+            }
+          ],
+          "triangles": 658
+        }
+      ]
     }
   ]
 }
