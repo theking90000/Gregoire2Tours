@@ -36,8 +36,8 @@ Les propositions suivantes seront vérifiées en contexte à chaque pause.
 
 1. **Ambiances** : *matin brumeux sur l'eau* (gris bleu, contrejour doux), *plein
    soleil* (couleurs franches des conteneurs), *coucher orangé* (grues en
-   silhouette). Choix en captures prises en jeu. *Recommandation : les trois, le
-   coucher plus rare.*
+   silhouette). Le Dot valide les trois le 2026-12-25. Poids de tirage de
+   2 pour la brume, 4 pour le soleil et 1 pour le coucher.
 2. **Obstacles propres** (chacun se comprend en le voyant) :
    - **grue portique** enjambant les couloirs : sa poutre basse → **se baisser** ;
    - **conteneur suspendu** à un câble, au-dessus d'un couloir → **changer de
@@ -68,7 +68,7 @@ Les propositions suivantes seront vérifiées en contexte à chaque pause.
 
 - [x] T1 — **Ambiances** du port : 3 propositions en données, captures en jeu (monde
   des cimes, puis décor d'essai). *(critère : captures dans toutes les ambiances)*
-- ⏸ **Pause : l'utilisateur choisit les ambiances**
+- **Première pause validée** par le Dot sur délégation du propriétaire.
 - [ ] T2 — **Décor** dans l'atelier : quais, entrepôts, conteneurs, mer, cargos,
   ville lointaine, piste de départ. *(critère : planches en contexte, avion sur la
   grille ; `just test`)*
@@ -118,3 +118,9 @@ Les propositions suivantes seront vérifiées en contexte à chaque pause.
   20 départs vérifiés par décor. Les 9 avertissements préexistants subsistent
   sur 248 fichiers analysés. WebGPU et WebGL2 compilés. Pause pour le choix
   des ambiances avant T2.
+- 2026-12-25 — Après examen des neuf vues, le Dot valide les trois
+  éclairages et leur répartition. Début de T2 et T3. Les modèles de
+  l’atelier précèdent leur mise en scène dans le décor d’essai. Les
+  planches en jeu et le contrôle complet clôtureront ces deux tâches
+  avant la validation du décor et des obstacles. Garder les indications
+  d’esquive lisibles devant les grues orange au coucher.
