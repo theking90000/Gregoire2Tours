@@ -73,8 +73,8 @@ if(EMSCRIPTEN)
     g2t_set_warnings(g2t_audio_worklet)
     set_target_properties(g2t_audio_worklet PROPERTIES
         OUTPUT_NAME g2t-audio
-        SUFFIX .wasm
-        RUNTIME_OUTPUT_DIRECTORY ${G2T_WEB_OUTPUT_DIR})
+        SUFFIX .wasm)
+    g2t_publish_web_files(g2t_audio_worklet g2t-audio.wasm)
     target_link_options(g2t_audio_worklet PRIVATE
         -sSTANDALONE_WASM=1
         --no-entry

@@ -666,7 +666,11 @@ private:
   natif sans lui.
 - Emscripten produit `g2t-webgpu.{mjs,wasm}` et `g2t-webgl2.{mjs,wasm}`
   (`MODULARIZE`, `EXPORT_ES6`, fabrique `createGame({ canvas })`) dans
-  `web/src/generated/` (ignoré par git). `web/src/main.ts` détecte WebGPU
+  `build/<preset>/app/`. Après édition des liens, `g2t_publish_web_files`
+  remplace chaque fichier modifié dans `web/src/generated/` par renommage,
+  le JavaScript en dernier. Même règle pour `g2t-audio.wasm`. Vite ne doit
+  jamais servir le Wasm intermédiaire qui importe encore `env` pendant
+  l’optimisation du jeu. `web/src/main.ts` détecte WebGPU
   (`navigator.gpu.requestAdapter()`) et importe la bonne variante. Le canvas a l'id
   `canvas` (sélecteur par défaut de sokol_app).
 - Paramètres d'URL de la coque (outils de développement) : `?webgl2` force le build
