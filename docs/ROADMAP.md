@@ -203,7 +203,7 @@ besoin (pas forcément terminés).
 | C39 | Décor : la campagne et ses éoliennes | C24, C22, C08 | Terminé | [C39](chantiers/C39-campagne.md) |
 | C40 | Décor : le canyon désertique | C24, C22, C08 | Terminé | [C40](chantiers/C40-canyon.md) |
 | C41 | Décor : la côte et ses falaises | C24, C22, C08 | Terminé | [C41](chantiers/C41-cote-falaises.md) |
-| C42 | Tutoriel du premier vol | C03, C09, C14, C38 | Brouillon | [C42](chantiers/C42-tutoriels.md) |
+| C42 | Tutoriel du premier vol | C03, C09, C14, C38 | En cours | [C42](chantiers/C42-tutoriels.md) |
 | C43 | Achat des améliorations des power-ups | C14, C15, C25 | À planifier | — |
 
 ### C01 — Rendu 3D et scène
@@ -723,7 +723,7 @@ bonus et déterminera sa durée en vol selon la table de C25. Les prix restent �
 | **J2 — Le monde** | Génération par segments, plusieurs obstacles, difficulté, premier biome habillé | C07, C08, C09, C16 (1 biome) |
 | **J3 — La poursuite** | Chasseur, pièces, premiers power-ups, effets | C10, C11, C25, C18, C17 (base) |
 | **J4 — Le jeu complet** | Interface, menus, HUD, progression, sauvegarde | C12, C13, C30, C14, C20 |
-| **J5 — Contenu** | Boutique, avions et livrées, missions, autres biomes | C32, C15, C33, C31, C37, C24 (socle des décors), C38, C39, C40, C41 (décors), C42 (proposé), C43 (améliorations des power-ups) |
+| **J5 — Contenu** | Boutique, avions et livrées, missions, autres biomes | C32, C15, C33, C31, C37, C24 (socle des décors), C38, C39, C40, C41 (décors), C42 (tutoriel), C43 (améliorations des power-ups) |
 | **Sortie 1.0** (insérée pendant J5, 2026-12-17) | Le jeu publié : site mis à jour automatiquement et installable, APK Android natif, puis version ordinateur | C34, C35, C36 |
 | **J6 — En ligne** (plus tard) | Compte sans e-mail (clés par appareil), sauvegarde synchronisée, classement | C27, C26, C28, C29 |
 
@@ -740,15 +740,16 @@ les défis du jour alternent entre les cimes, la ville portuaire et la campagne.
 C41 ajoute la côte à ces deux modes de jeu pendant la pause de C40. Voir le
 [guide des biomes](GUIDE-BIOMES.md#repartir-du-port).
 
-Le 2026-12-25, ajout du brouillon C42 à la demande du propriétaire. Sa place
-dans J5 reste à valider.
+Le 2026-12-25, ajout du brouillon C42 à la demande du propriétaire.
 
 Le 2026-12-25, le propriétaire valide la fin de C40 en une passe. La version
 0.33.0 réunit le canyon et la côte. Les cinq décors sont jouables en partie
 ordinaire et en défi du jour. Tous les décors prévus pour J5 sont terminés.
 
 Le 2026-12-25, ajout de C43 à la demande du propriétaire. Il reprend l’achat
-des niveaux laissé en attente dans C25. L’ordre entre C42 et C43 reste ouvert.
+des niveaux laissé en attente dans C25.
+
+Le 2026-12-25, le propriétaire valide et lance C42 en une passe, avant C43.
 
 Ordre suivi dans J1 : **C04** (il apporte aussi la bibliothèque
 mathématique dont tout le reste a besoin) → C03 → C21 → C02 → C22 → C01 → C05 → C06 → C07 (base)

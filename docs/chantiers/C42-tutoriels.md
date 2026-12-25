@@ -1,8 +1,8 @@
 # C42 — Tutoriel du premier vol
 
-| Statut | Jalon proposé | Dépend de |
+| Statut | Jalon | Dépend de |
 |---|---|---|
-| Brouillon | J5 | C03, C09, C14, C38 |
+| En cours | J5 | C03, C09, C14, C38 |
 
 ## Objectif
 
@@ -20,7 +20,7 @@ normalement. Le tutoriel ne revient jamais sur ce profil.
   un changement de décor ou une relance du jeu.
 - Conserver les réglages actuels de vitesse et de difficulté hors tutoriel.
 
-## Déroulé proposé
+## Déroulé validé
 
 | Obstacle | Geste montré | Résultat |
 |---|---|---|
@@ -33,7 +33,7 @@ Laisser l’obstacle visible. Dès le bon geste, l’appliquer une seule fois et
 reprendre le vol, même si le joueur agit pendant le ralenti. Un autre geste ne
 valide pas l’étape. Après la dernière esquive, retirer l’aide aussitôt.
 
-**Limite proposée à valider.** Compter 30 secondes réelles à partir du début
+**Durée maximale.** Compter 30 secondes réelles à partir du début
 du vol guidé, attente et ralenti compris. À l’échéance, même si le joueur
 n’a pas bougé, retirer l’aide et reprendre sur une portion dégagée. Le joueur
 ne doit pas s’écraser à cause de la fin du tutoriel.
@@ -51,12 +51,10 @@ ne doit pas s’écraser à cause de la fin du tutoriel.
 - Réutiliser les obstacles et les collisions existants. Aucune modification
   des modèles, de la vitesse générale ou de la courbe de difficulté.
 
-## Tâches proposées
+## Tâches
 
 - [ ] T1 — Préparer les trois exemples et le passage au vol libre. Préciser
   le cas où le tout premier départ est un défi du jour.
-
-**⏸ Pause pour validation par l’utilisateur** des gestes et de la sortie à 30 s.
 
 - [ ] T2 — Réserver la séquence au premier départ. Vérifier les profils existants,
   l’abandon et le redémarrage en cours de séquence.
@@ -78,3 +76,5 @@ ne doit pas s’écraser à cause de la fin du tutoriel.
 - 2026-12-25 — Le propriétaire limite le tutoriel à la première partie et
   à 30 secondes. Cette décision remplace les pistes de rappels entre les vols.
   Le décompte pendant l’arrêt et la sortie dégagée restent proposés.
+- 2026-12-25 — Le propriétaire valide les trois gestes, le délai de 30 secondes
+  attente comprise et la reprise dégagée. Lancement en une passe avec tests ciblés.
