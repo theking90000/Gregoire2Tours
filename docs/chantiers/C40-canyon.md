@@ -92,11 +92,6 @@ La première vue à retrouver en vol présente un pilier coiffé d'une dalle
   depuis la paroi pour laisser passer l'aile sur la voie voisine.
   La grande arche repose sur deux pieds. L'intrados se situe à 14,5 m
   au-dessus de la voie. Garder les flèches sur les silhouettes.
-- Après le franchissement des obstacles hauts, `view::piece_pass` garde
-  seulement leur ombre si aucun contact n'est en cours. La règle des
-  traverses `P` et `S` s'applique aussi aux nacelles `H`, fixes ou en
-  dérive, et aux bras latéraux `G` des différents décors. Les rôles à
-  sauter conservent leur rendu. Voir le [guide](../GUIDE-BIOMES.md).
 
 ## Tâches
 
@@ -208,10 +203,7 @@ La première vue à retrouver en vol présente un pilier coiffé d'une dalle
   les variantes et la lecture des esquives pendant le chargement.
 - 2026-12-25 — Sous les nacelles de `gate-wave`, la caméra traversait
   le ballon après l'esquive. Même problème avec le bras latéral de
-  `towers-under-bridges`. Correction dans la vue en réutilisant la
-  face de sortie de C38. Les deux passages rejoués dégagent la vue.
-  Les 16 tests caméra passent, dont celui du ballon qui dérive.
-  `just lint-changed` ne signale aucun avertissement sur sept fichiers.
+  `towers-under-bridges`.
 - 2026-12-25 — Vol natif de midi depuis la piste avec la graine 40,
   descente à 6,58 s, 2 613 m et 33 pièces. Six vols ciblés sans
   invincibilité montrent les obstacles dans les trois ambiances. Sur
@@ -247,3 +239,7 @@ La première vue à retrouver en vol présente un pilier coiffé d'une dalle
   WebGPU compilé uniquement. Planches, films, commandes et journaux
   dans `build/c40/validation/T2-T3/LECTURE.md` sur ce clone. Pause
   pour la validation du décor et des obstacles par le Dot avant T4.
+- 2026-12-25 — À la demande du propriétaire, retrait du masquage
+  des grues et des hélicoptères, y compris les variantes mobiles,
+  après franchissement. Le rendu ordinaire reprend sans changement
+  de caméra ni de collisions.

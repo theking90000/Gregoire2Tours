@@ -61,11 +61,9 @@ Un biome, c'est :
   Au port, la mer est continue grâce au décalage de piste de 100 m
   et aux mêmes joints entre les rangées de départ et de vol. Tester
   l’approche et la sortie des obstacles en paysage et en portrait.
-  Pour les traverses hautes (`P`, `S`), les bras latéraux (`G`) et les
-  obstacles suspendus (`H`, y compris les variantes mobiles), la vue se
-  dégage quand le centre de l’avion dépasse la face de sortie de la boîte
-  orientée et qu’il n’y a plus de contact. L’obstacle continue de projeter
-  son ombre. Vérifier aussi le choc de face et la voie voisine.
+  Les traverses hautes, les grues et les hélicoptères suivent les mêmes
+  règles de visibilité que les autres obstacles après le passage de l’avion.
+  Vérifier aussi le choc de face et la voie voisine.
   Depuis le titre, ouvrir le hangar, laisser la caméra tourner puis revenir
   au titre. Dans [la campagne](../assets/world/biomes/campagne.json),
   une ferme masquait l’avion depuis le hangar. Vérifier toutes les

@@ -113,12 +113,6 @@ Le Dot a validé ces choix en contexte lors des trois pauses.
   du 19 et du 25 décembre 2026 commencent respectivement aux cimes et
   au port. Changer la taille ou l’ordre de la liste modifie le tirage.
   Pour retrouver le premier portique, garder `--biome=port --seed=41`.
-- T5 — `view::piece_pass` conserve le rendu normal pendant l’approche
-  et le contact. Une fois que le centre de l’avion dépasse la face de
-  sortie de la boîte orientée d’une traverse haute (`P`, `S`),
-  `ModelPass::ShadowOnly` réserve ce modèle à la passe d’ombre quand
-  elle est active. La simulation garde ses boîtes et son calendrier
-  de collision. La règle s’applique aussi aux passerelles des cimes.
 
 - T5 — Sur la jonction d’un décor à couches et d’un décor de tours,
   `BiomeScene::edge` ajoute une rangée transversale sans collision. Elle
@@ -284,10 +278,7 @@ Le Dot a validé ces choix en contexte lors des trois pauses.
   `essai` reste réservé aux essais. Le test du calendrier lance chacun
   des 31 défis de décembre 2026 depuis deux parties ordinaires avec tous
   les décors actifs. Les scénarios de franchissement utilisent les deux
-  décors réels en fixant le départ au port. Le test de caméra couvre les
-  deux orientations de la poutre, le paysage, le portrait et le choc
-  sans esquive. Sur la planche native de la graine 41, la poutre dégage
-  la vue après le passage et son ombre reste au sol. `just test` réussi,
+  décors réels en fixant le départ au port. `just test` réussi,
   72 groupes CTest, 158 tests JavaScript, 124 tronçons sans alerte
   ni blocage, 20 départs par décor. Empreinte des parties ordinaires sur
   20 graines de 480 s avec les deux décors, `0x8e2759c88f27c1a2`.
@@ -355,3 +346,7 @@ Le Dot a validé ces choix en contexte lors des trois pauses.
   avec 73 groupes CTest, 159 tests JavaScript, 15 376 raccords et 100 graines
   sans blocage. Les 9 avertissements sur 249 fichiers sont identiques à ceux
   de T5. Le Dot se charge de l’envoi de `main` et du tag annoté `v0.31.0`.
+- 2026-12-25 — À la demande du propriétaire, retrait du masquage
+  des traverses hautes
+  après franchissement. Le rendu ordinaire reprend sans changement
+  de caméra ni de collisions.

@@ -363,7 +363,7 @@ void SceneView::update(const assets::Library& library) {
 }
 
 void SceneView::add(ModelRef model, Vec3d position, Quat rotation, Vec3d eye, f32 stretch,
-                    bool emphasized, f32 scale, ModelPass pass) noexcept {
+                    bool emphasized, f32 scale) noexcept {
     if (model.mesh < emphasized_.size()) {
         emphasized_.at(model.mesh) = emphasized;
     }
@@ -373,9 +373,7 @@ void SceneView::add(ModelRef model, Vec3d position, Quat rotation, Vec3d eye, f3
         .scale    = scale,
         .stretch  = stretch,
     };
-    if (pass == ModelPass::Normal) {
-        list_.add(model.mesh, model.bounds, transform);
-    }
+    list_.add(model.mesh, model.bounds, transform);
     if (renderer_.shadow_size() > 0) {
         casters_.add(model.mesh, model.bounds, transform);
     }
@@ -443,29 +441,6 @@ void SceneView::add_trails(const CraftLook& look, std::optional<Quat> rotation, 
     });
 }
 
-ModelPass piece_pass(const world::Piece& piece, const sim::ShapeTable& shapes, f64 plane_z,
-                     const sim::Contacts& contacts) noexcept {
-    // After a duck, the chase camera can pass through the obstacle overhead.
-    // Use the simulation's oriented exit face even for drifting obstacles:
-    // their approach only moves them sideways.
-    const bool overhead =
-        piece.kind == world::PieceKind::Skybridge || piece.kind == world::PieceKind::HighScaffold ||
-        piece.kind == world::PieceKind::Helicopter || piece.kind == world::PieceKind::Crane;
-    if (!overhead || !piece.obstacle.is_valid() || plane_z <= piece.position.z ||
-        std::ranges::any_of(contacts.view(), [&](const sim::Contact& contact) {
-            return contact.obstacle == piece.obstacle;
-        })) {
-        return ModelPass::Normal;
-    }
-    const auto shape = shapes.find(piece.model, piece.variant);
-    if (!shape) {
-        return ModelPass::Normal;
-    }
-    const Box bounds = quarter_turned(shapes.bounds(*shape), static_cast<u32>(piece.turn));
-    const f64 exit   = piece.position.z + static_cast<f64>(bounds.max.z);
-    return plane_z > exit ? ModelPass::ShadowOnly : ModelPass::Normal;
-}
-
 PartPose rotor_pose(const world::Rotor& rotor, Vec3d support, Seconds time) noexcept {
     Random          draw(mix64(std::bit_cast<u64>(support.x), std::bit_cast<u64>(support.z)));
     const CraftPart part{.model = rotor.model,
@@ -486,8 +461,7 @@ void SceneView::add_rotor(const world::Rotor& rotor, Vec3d position, Quat turn,
     add(model, position + (turn * pose.offset), turn * pose.rotation, eye);
 }
 
-void SceneView::add_world(const world::World& world, f64 plane_z, f64 behind, Vec3d eye,
-                          const sim::Contacts& contacts) noexcept {
+void SceneView::add_world(const world::World& world, f64 plane_z, f64 behind, Vec3d eye) noexcept {
     const f64 from = plane_z - behind;
     const f64 to   = plane_z + static_cast<f64>(frame_.fog.end);
 
@@ -499,7 +473,7 @@ void SceneView::add_world(const world::World& world, f64 plane_z, f64 behind, Ve
             position.x += piece.approach.shift(plane_z);
             const Quat turn = quarter_rotation(piece.turn);
             add(models_.find(piece.model, piece.variant), position, turn, eye, piece.stretch,
-                obstacle, 1.0f, piece_pass(piece, world.shapes(), plane_z, contacts));
+                obstacle);
             if (const auto* rotor = scene.rotor(piece.model, piece.variant)) {
                 add_rotor(*rotor, position, turn, eye);
             }
@@ -1037,7 +1011,7 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
                 spark.spin, spark.size);
         });
     add_jets(simulation, blend(previous.time, current.time), plane, rig.eye, context, dt);
-    add_world(world, plane.z, behind, rig.eye, current.contacts);
+    add_world(world, plane.z, behind, rig.eye);
     add_coins(world, plane, flight.speed, play_time, rig.eye);
     add_power_ups(world, plane, flight.speed, play_time, rig.eye);
     frame_.bubble = {};
