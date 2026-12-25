@@ -71,7 +71,7 @@ Utiliser chaque nom une seule fois, sans chemin ni extension.
 
 ```json
 {
-  "biomes": ["cimes", "port"],
+  "biomes": ["cimes", "port", "campagne"],
   "tests": ["essai"]
 }
 ```
@@ -81,8 +81,11 @@ Utiliser chaque nom une seule fois, sans chemin ni extension.
 - Une fois le décor validé, déplacer son nom de `tests` vers `biomes`. La
   partie normale et le défi du jour choisissent leur suite de décors à partir
   de la seed. Le nombre de décors et l’ordre de la liste participent au
-  résultat. Avec `["cimes", "port"]`, la graine 41 part au port et la 43
-  aux cimes. Après un ajout, fixer `--biome=` pour rejouer un départ précis
+  résultat. Avec `["cimes", "port", "campagne"]`, la graine 1 part en
+  campagne, la 2 aux cimes et la 4 au port. Pour franchir la première
+  ligne électrique sans changer de voie, utiliser
+  `just dev --seed=1 --moves=down@5.55 --save=memory`.
+  Après un ajout, fixer `--biome=` pour rejouer un départ précis
   et revérifier séparément le tirage libre et les défis.
 - Dans les lots de `tools/world/segments/`, renseigner `biomes: ["<nom>"]`
   pour les tronçons propres au décor. `["*"]` les rend communs. Sans étiquette,

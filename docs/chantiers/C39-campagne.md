@@ -260,3 +260,21 @@ des balises orange à flèche cyan.
   reste inchangée sur 20 graines avant l'activation dans la rotation.
   `just test` réussi avec 73 groupes CTest et 166 tests JavaScript.
   Contrôle complet des paires et des graines après T5.
+- 2026-12-25 — T5, la liste jouable est `cimes`, `port`, `campagne`.
+  La graine 1 démarre dans la campagne, la 2 aux cimes et la 4 au port.
+  Le test de la graine 1 vérifie le choc sans esquive et le passage au
+  centre en se baissant à 5,55 s. Dans les règles de jeu sans invincibilité,
+  le choc survient à 887 m et le vol avec esquive atteint 2 260 m et
+  36 pièces à 14 s. Les 20 graines ordinaires de 200 s du test de
+  progression couvrent les six sens de passage, les présentations des
+  obstacles, les modèles et les boîtes de collision. Les tests de bordure
+  vérifient le talus de la campagne et la digue du port dans les deux sens.
+- 2026-12-25 — T5, le test des 31 défis de décembre 2026 compare les
+  décors et tronçons des 120 premières secondes depuis deux parties
+  ordinaires différentes par jour. Pour ces dates, huit départs en campagne
+  (dont le 25), dix aux cimes et treize au port. Cinq tests ciblés réussis,
+  28 168 assertions. L'empreinte de la progression sur les 20 graines de
+  480 s avec les trois décors est `0x1ae0cbb0ddc2a051`.
+  `just test` réussi avec 73 groupes CTest et 166 tests JavaScript,
+  143 grilles sans alerte ni blocage. `just lint-changed` sans avertissement
+  sur trois fichiers. Contrôle complet et captures avant de cocher T4 et T5.

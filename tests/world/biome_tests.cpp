@@ -121,9 +121,10 @@ TEST_CASE("biome: test scenery is opt-in and borrows the peaks' segments") {
     const auto list =
         world::read_biomes(testing::read_source_file("assets/world/biomes.json"), "biomes.json");
     REQUIRE(list);
-    REQUIRE(list->playable.size() >= 2);
+    REQUIRE(list->playable.size() >= 3);
     CHECK(list->playable.at(0) == "cimes");
     CHECK(list->playable.at(1) == "port");
+    CHECK(list->playable.at(2) == "campagne");
     CHECK(std::ranges::find(list->playable, "essai") == list->playable.end());
     CHECK(std::ranges::find(list->tests, "essai") != list->tests.end());
     const auto test = world::read_biome(testing::read_source_file("assets/world/biomes/essai.json"),
@@ -336,12 +337,22 @@ TEST_CASE("biome: exposed ends close once at the joint, facing the towers on eit
     const auto          library = testing::game_library();
     sim::FlightSettings flight;
     auto                settings = testing::harbor_start(library, flight);
-    settings.biome_every         = 5;
+    world::DecorEdge    expected;
+    SUBCASE("harbor") {
+        expected = {asset_id("port.seawall"), -199, -228, 494, 4};
+    }
+    SUBCASE("countryside") {
+        settings.biomes.at(1) = testing::playable_biomes(library).at(2);
+        expected              = {asset_id("farm.bank"), -960, -220, 480, 5};
+    }
+    settings.biome_every = 5;
     world::World route(library, testing::game_shapes().table, flight, settings);
     route.reset(41, 0.0);
-    constexpr AssetId kWall = asset_id("port.seawall");
-    world::for_each_decor(route, -400, 400, {}, [](const world::DecorPiece& piece) {
-        CHECK(piece.model != asset_id("port.seawall"));
+    const auto& scene = settings.biomes.at(1).scene;
+    REQUIRE((scene.edge && scene.edge->model == expected.model));
+    REQUIRE_FALSE(scene.layers.empty());
+    world::for_each_decor(route, -400, 400, {}, [&](const world::DecorPiece& piece) {
+        CHECK(piece.model != expected.model);
     });
     usize crossings = 0;
     u64   seen      = 0;
@@ -357,20 +368,21 @@ TEST_CASE("biome: exposed ends close once at the joint, facing the towers on eit
             f64        joint = 0;
             world::for_each_decor(
                 route, block.start, block.end, {}, [&](const world::DecorPiece& piece) {
-                    if (piece.model != kWall) {
+                    if (piece.model != expected.model) {
                         return;
                     }
                     CHECK(piece.turn == turn);
-                    CHECK(piece.position.x == -199.0 + 494.0 * static_cast<f64>(count));
-                    CHECK(piece.position.y == -228.0);
+                    CHECK(piece.position.x ==
+                          expected.x + expected.spacing * static_cast<f64>(count));
+                    CHECK(piece.position.y == expected.y);
                     if (count == 0) {
                         joint = piece.position.z;
                     }
                     CHECK(piece.position.z == joint);
                     ++count;
                 });
-            REQUIRE(count == 4);
-            CHECK(std::fmod(joint, 120.0) == 0);
+            REQUIRE(count == expected.count);
+            CHECK(std::fmod(joint, scene.layers.front().spacing) == 0);
             std::array<sim::Obstacle, sim::kMaxNearObstacles> nearby{};
             CHECK(route.gather(joint - 10, joint + 10, 0.0, nearby) == 0);
             ++crossings;

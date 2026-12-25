@@ -15,8 +15,10 @@
 #include <cmath>
 #include <format>
 #include <initializer_list>
+#include <set>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 using namespace g2t;
@@ -566,21 +568,26 @@ TEST_CASE("difficulty: difficulty.json sets the power-ups' frequency (C25), or k
           "double, super-jump, shield)");
 }
 
-TEST_CASE("difficulty: the harbor introduces each type once and keeps the right models across "
+TEST_CASE("difficulty: all normal starts teach each type once and use the right models across "
           "crossings") {
-    const auto          library = testing::game_library();
-    sim::FlightSettings flight;
-    const auto          settings = testing::harbor_start(library, flight);
-    const auto          opening  = library.find("harbor-mouth");
-    REQUIRE(opening.has_value());
-    CHECK(settings.biomes.at(1).opening == *opening);
-
-    const auto&  shapes = testing::game_shapes();
-    world::World route(library, shapes.table, flight, settings);
+    const auto           library = testing::game_library();
+    sim::FlightSettings  flight;
+    world::WorldSettings settings;
+    SUBCASE("original harbor rotation") {
+        settings = testing::harbor_start(library, flight);
+    }
+    SUBCASE("all playable biomes") {
+        REQUIRE(world::read_difficulty(testing::read_source_file("assets/world/difficulty.json"),
+                                       "difficulty", flight, settings));
+        settings.biomes = testing::playable_biomes(library);
+    }
+    std::set<std::pair<usize, usize>> pairs;
+    const auto&                       shapes = testing::game_shapes();
+    world::World                      route(library, shapes.table, flight, settings);
     for (u64 seed = 1; seed <= 20; ++seed) {
         CAPTURE(seed);
         world::ObstacleTypes seen      = settings.presentations.known;
-        usize                biome     = 1;
+        usize                biome     = settings.starting_biome(seed);
         usize                crossings = 0;
         follow_blocks(route, seed, 200, [&](const world::Block& block) {
             REQUIRE(block.biome == biome);
@@ -588,6 +595,7 @@ TEST_CASE("difficulty: the harbor introduces each type once and keeps the right 
             if (block.transition()) {
                 CHECK(block.obstacle_count == 0);
                 CHECK(block.segment == world::kNoSegment);
+                pairs.emplace(biome, block.next_biome);
                 biome = block.next_biome;
                 ++crossings;
                 return;
@@ -611,8 +619,8 @@ TEST_CASE("difficulty: the harbor introduces each type once and keeps the right 
                 CHECK_FALSE(block.presents);
             }
             seen |= segment.types;
-            if (block.rank == 1) {
-                CHECK(block.segment == *opening);
+            if (block.rank == 1 && current.opening) {
+                CHECK(block.segment == *current.opening);
                 CHECK(block.presents == world::ObstacleType::Skybridge);
             }
             for (const auto& piece : block.placed()) {
@@ -629,6 +637,43 @@ TEST_CASE("difficulty: the harbor introduces each type once and keeps the right 
         CHECK(seen == world::kAllObstacleTypes);
     }
 
+    const auto count = settings.biomes.size();
+    CHECK(pairs.size() == count * (count - 1));
+}
+
+TEST_CASE("difficulty: the first rural power line requires one duck, then the center stays clear") {
+    const auto           library = testing::game_library();
+    sim::FlightSettings  flight;
+    world::WorldSettings settings;
+    REQUIRE(world::read_difficulty(testing::read_source_file("assets/world/difficulty.json"),
+                                   "difficulty", flight, settings));
+    settings.biomes = testing::playable_biomes(library);
+    // Preserve this three-biome draw when more destinations join the manifest.
+    REQUIRE(settings.biomes.size() >= 3);
+    settings.biomes.resize(3);
+    REQUIRE(settings.biomes.at(2).segments == "campagne");
+    REQUIRE(settings.biomes.at(2).opening);
+    REQUIRE(settings.biomes.at(2).opening == library.find("meadow-wire"));
+    const auto&  shapes = testing::game_shapes();
+    world::World route(library, shapes.table, flight, settings);
+    route.reset(1, 0);
+    REQUIRE(route.runway().model == asset_id("runway.campagne"));
+    const auto                   until = route.planned_distance(14);
+    const sim::CollisionSettings collision{.plane_box = shapes.plane_box};
+    CHECK(world::replay(route, {}, until, collision).has_value());
+    const std::array path{world::Decision{333, world::Move::Duck}};
+    const auto       problem = world::replay(route, path, until, collision);
+    CHECK_MESSAGE(!problem, problem.value_or(""));
+}
+
+TEST_CASE("difficulty: the harbor's gantries and ramp can be flown without changing lanes") {
+    const auto          library = testing::game_library();
+    sim::FlightSettings flight;
+    const auto          settings = testing::harbor_start(library, flight);
+    REQUIRE(settings.biomes.at(1).opening);
+    REQUIRE(settings.biomes.at(1).opening == library.find("harbor-mouth"));
+    const auto&  shapes = testing::game_shapes();
+    world::World route(library, shapes.table, flight, settings);
     // Reproduce the two gantries and the central ramp with actual flight.
     route.reset(41, 0);
     const std::array   path{world::Decision{412, world::Move::Duck},

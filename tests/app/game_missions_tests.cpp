@@ -11,11 +11,13 @@
 #include <support/shop_data.hpp>
 #include <support/world_data.hpp>
 
-#include <array>
 #include <cstring>
 #include <memory>
+#include <set>
 #include <span>
 #include <string>
+#include <utility>
+#include <vector>
 
 // The missions' link to the app (C31): the book read, the missions'
 // screen showing the save, the daily challenge of the day; in game (T5):
@@ -364,6 +366,32 @@ TEST_CASE("game missions: leaving in flight counts the game once") {
     CHECK(missions.frame().series == 2);
 }
 
+namespace {
+
+// Sample the actual planned route across the first crossing after a daily
+// launch. Include segment choices, not just the initial runway.
+using DailyRoute = std::vector<std::pair<usize, i32>>;
+
+DailyRoute daily_route(world::World& route) {
+    DailyRoute result;
+    const auto until = route.planned_distance(120);
+    u64        rank  = 0;
+    for (f64 z = 0; z < until; z += 400) {
+        route.advance(z);
+        route.for_each_block([&](const world::Block& block) {
+            if (block.rank == rank && block.start <= until) {
+                result.emplace_back(block.biome, block.segment);
+                ++rank;
+            }
+        });
+    }
+    REQUIRE_FALSE(result.empty());
+    CHECK(result.front().first != result.back().first);
+    return result;
+}
+
+} // namespace
+
 TEST_CASE("game missions: both normal draws and the day's challenge select a playable biome") {
     const auto           library = testing::game_library();
     const auto&          shapes  = testing::game_shapes();
@@ -378,19 +406,18 @@ TEST_CASE("game missions: both normal draws and the day's challenge select a pla
     saves.load();
     // Adding another biome changes individual draws. Verify the real calendar,
     // from two different waiting games each day, without fixing a seed to a biome.
-    std::array<bool, 2> regular{};
-    std::array<bool, 2> daily{};
+    std::set<usize> regular;
+    std::set<usize> daily;
     for (u32 date = 1; date <= 31; ++date) {
         const Day    day{.year = 2026, .month = 12, .day = date};
         GameMissions missions(saves, day);
         REQUIRE(missions.read(book_text()));
+        DailyRoute first;
         for (const auto seed : {date, date + 100}) {
             rules::Game game(seed, flight, route, {.plane_box = shapes.plane_box}, {});
             const usize usual = settings.starting_biome(seed);
             CHECK(route.runway().model == settings.biomes.at(usual).runway);
-            if (usual < regular.size()) {
-                regular.at(usual) = true;
-            }
+            regular.insert(usual);
             missions.launch(app::Launch::Challenge, game);
             const auto  planned   = progress::day_seed(day);
             const usize challenge = settings.starting_biome(planned);
@@ -400,13 +427,14 @@ TEST_CASE("game missions: both normal draws and the day's challenge select a pla
             const auto* start = route.block_at(0.0);
             REQUIRE(start != nullptr);
             CHECK(start->biome == challenge);
-            if (challenge < daily.size()) {
-                daily.at(challenge) = true;
+            daily.insert(challenge);
+            if (first.empty()) {
+                first = daily_route(route);
+            } else {
+                CHECK(daily_route(route) == first);
             }
         }
     }
-    CHECK(regular.at(0));
-    CHECK(regular.at(1));
-    CHECK(daily.at(0));
-    CHECK(daily.at(1));
+    CHECK(regular.size() == settings.biomes.size());
+    CHECK(daily.size() == settings.biomes.size());
 }
