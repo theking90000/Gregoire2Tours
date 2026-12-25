@@ -16,11 +16,20 @@ g2t::usize g2t::testing::allocation_count() noexcept {
 }
 
 void* operator new(std::size_t size) {
-    ++g_allocations;
-    if (void* memory = std::malloc(size > 0 ? size : 1)) {
+    if (auto* memory = ::operator new(size, std::nothrow)) {
         return memory;
     }
     std::abort(); // no exceptions: out of memory is fatal
+}
+
+// libstdc++ uses the nothrow form for temporary buffers (stable_sort).
+// Pair it with the same allocator as the ordinary delete below.
+void* operator new(std::size_t size, const std::nothrow_t& /*tag*/) noexcept {
+    ++g_allocations;
+    return std::malloc(size > 0 ? size : 1);
+}
+void operator delete(void* memory, const std::nothrow_t& /*tag*/) noexcept {
+    std::free(memory);
 }
 
 void operator delete(void* memory) noexcept {

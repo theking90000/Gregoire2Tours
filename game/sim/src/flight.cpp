@@ -11,7 +11,7 @@ namespace {
 
 // How much the riding height may change in one step and still be a ramp
 // to follow: more is a step up (lifted smoothly) or a drop (fallen down).
-// A steep ramp at top speed moves well under a metre per step.
+// Faster climbs need a sample inside the step to tell a slope from a stair.
 constexpr f32 kRampStep = 2.0f;
 
 // A landing this far below the surface is lifted onto it smoothly; nearer
@@ -65,6 +65,39 @@ void advance_soar(Flight& flight, f32 step, const FlightSettings& settings, f32 
 [[nodiscard]] f32 riding_height(const FlightSettings& settings, const Ground& ground, i32 lane,
                                 f64 z) noexcept {
     return ground.surface(lane, z) + settings.lanes.ground_height;
+}
+
+// A fast climb can cover more than kRampStep per tick. Probe just inside
+// either end (the tick may cross the foot or crest). A stair has no
+// intermediate height. Keep a lateral step onto a higher lane separate.
+[[nodiscard]] bool is_rising_ramp(const Flight& flight, const FlightSettings& settings,
+                                  const Ground& ground, f64 before, f32 behind, f32 ride) noexcept {
+    if (flight.floor_y != behind) {
+        return false;
+    }
+    const auto rising = [&](f64 z) {
+        const f32 middle = riding_height(settings, ground, flight.lane_under(settings), z);
+        return behind < middle && middle < ride;
+    };
+    const f64 inset = std::min(1.0, 0.5 * (flight.distance - before));
+    return rising(before + inset) || rising(flight.distance - inset);
+}
+
+// Update the riding height and its vertical speed. Only a discrete
+// step needs the lift animation.
+[[nodiscard]] bool follow_ground(Flight& flight, const FlightSettings& settings,
+                                 const Ground& ground, f64 before, f32 step) noexcept {
+    const i32  under   = flight.lane_under(settings);
+    const f32  perched = flight.perch.active ? flight.perch.ride : -1e9f;
+    const f32  ride    = std::max(riding_height(settings, ground, under, flight.distance), perched);
+    const f32  behind  = std::max(riding_height(settings, ground, under, before), perched);
+    const bool ramp =
+        ride > behind + kRampStep && is_rising_ramp(flight, settings, ground, before, behind, ride);
+    const bool stepped_up = !ramp && ride > flight.floor_y + kRampStep;
+    flight.surface_speed =
+        (ramp || std::fabs(ride - behind) <= kRampStep) ? (ride - behind) / step : 0.0f;
+    flight.floor_y = ride;
+    return stepped_up;
 }
 
 // A step in the air, exact over the step. The rise's gravity until the top
@@ -148,12 +181,9 @@ f32 FlightSettings::speed_at(Seconds flying_time) const noexcept {
         speed_ease == anim::Ease::SineOut) {
         // Seconds, m/s and matching incoming/outgoing accelerations in m/s².
         static constexpr anim::Curve kSpeed{
-            {0.0f, 200.0f, 1.8f, 1.8f},
-            {30.0f, 250.0f, 1.1f, 1.1f},
-            {60.0f, 275.0f, 1.0f, 1.0f},
-            {120.0f, 350.0f, 1.7f, 1.7f},
-            {180.0f, 500.0f, 2.6f, 2.6f},
-            {240.0f, 660.0f, 2.7f, 2.7f},
+            {0.0f, 200.0f, 1.8f, 1.8f},   {30.0f, 250.0f, 1.1f, 1.1f},
+            {60.0f, 275.0f, 1.0f, 1.0f},  {120.0f, 350.0f, 1.7f, 1.7f},
+            {180.0f, 500.0f, 2.6f, 2.6f}, {240.0f, 660.0f, 2.7f, 2.7f},
             {300.0f, 825.0f, 1.0f, 1.0f},
         };
         const f32 time = static_cast<f32>(flying_time);
@@ -305,14 +335,9 @@ void Flight::advance(Seconds dt, const FlightSettings& settings, const Ground& g
 
     follow_perch(*this, dt);
 
-    // The surface under the plane, and how fast it rises along this lane.
-    const i32 under   = lane_under(settings);
-    const f32 perched = perch.active ? perch.ride : -1e9f;
-    const f32 ride    = std::max(riding_height(settings, ground, under, distance), perched);
-    const f32 behind  = std::max(riding_height(settings, ground, under, before_distance), perched);
-    surface_speed     = std::fabs(ride - behind) <= kRampStep ? (ride - behind) / step : 0.0f;
-    const f32 last_ride = floor_y;
-    floor_y             = ride;
+    const f32  last_ride  = floor_y;
+    const bool stepped_up = follow_ground(*this, settings, ground, before_distance, step);
+    const f32  ride       = floor_y;
 
     const Vec2 before{x, y};
     if (soar != Soar::None) {
@@ -359,7 +384,7 @@ void Flight::advance(Seconds dt, const FlightSettings& settings, const Ground& g
                 };
             }
         }
-    } else if (ride > last_ride + kRampStep) {
+    } else if (stepped_up) {
         // The surface stepped up (onto a roof from the side, a step):
         // lifted smoothly from where the plane was.
         const f32 under_by = ride - (last_ride + step_up.value());

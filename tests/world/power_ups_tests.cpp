@@ -179,3 +179,36 @@ TEST_CASE("power-ups: the coins up there seen along a stretch are those computed
     }
     CHECK(seen == expected);
 }
+
+TEST_CASE("power-ups: at high speed the pickup shifts back on the same lane before a manoeuvre") {
+    const auto  library = testing::game_library();
+    const auto& shapes  = testing::game_shapes();
+    for (const std::string_view name : {"ramp-trial", "skybridge-trial", "scaffold-trial"}) {
+        CAPTURE(name);
+        world::WorldSettings settings;
+        const auto           index = library.find(name);
+        REQUIRE(index.has_value());
+        settings.forced_segment = *index;
+        world::World world(library, shapes.table, {}, settings);
+        world.reset(1, 0.0, 180.0);
+        bool seen = false;
+        world.for_each_block([&](const world::Block& block) {
+            if (block.rank == 1) {
+                seen = true;
+                CHECK(block.dropped_power_ups == 0);
+                REQUIRE(block.power_up_spots().size() == 1);
+                const auto& spot = block.power_up_spots().front();
+                CHECK(spot.lane == 2);
+                CHECK(spot.centre.z >= block.start);
+                CHECK(spot.centre.z < block.z(block.junction_rows));
+                CHECK(spot.time + settings.coins.clearance < block.last_row_time);
+            }
+        });
+        CHECK(seen);
+        world::CheckSettings check;
+        check.collision.plane_box = shapes.plane_box;
+        const auto result         = world::check_coins(world, world.planned_distance(12.0),
+                                                       rules::CoinRules{}.capture, check);
+        CHECK(result.problems.empty());
+    }
+}

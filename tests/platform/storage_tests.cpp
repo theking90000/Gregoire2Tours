@@ -31,7 +31,9 @@ namespace {
 
 [[nodiscard]] std::string text_of(const StorageData& data) {
     std::string text(data.size(), '\0');
-    std::memcpy(text.data(), data.data(), data.size());
+    if (!data.empty()) {
+        std::memcpy(text.data(), data.data(), data.size());
+    }
     return text;
 }
 

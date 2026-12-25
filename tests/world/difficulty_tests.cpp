@@ -26,6 +26,8 @@ using namespace g2t;
 namespace {
 
 constexpr sim::FlightSettings kFlight{};
+// Isolate the tier controls from the speed-dependent gap compensation.
+constexpr sim::FlightSettings kSteady{.start_speed = 150.0f, .top_speed = 150.0f};
 
 } // namespace
 
@@ -38,10 +40,10 @@ TEST_CASE("difficulty: a game started 180 s in flies at that speed, in that tier
     CHECK(world.start_time() == 180.0);
     const sim::Flight& start = game.simulation().current().flight;
     CHECK(start.flying_time == 180.0);
-    CHECK(start.speed == doctest::Approx(kFlight.top_speed));
+    CHECK(start.speed == doctest::Approx(500.0f));
 
-    // The world plans its rows at that speed: one second is 275 m.
-    CHECK(world.planned_distance(1.0) == doctest::Approx(275.0).epsilon(1e-4));
+    // The world plans its rows at that speed: acceleration continues after 180 s.
+    CHECK(world.planned_distance(1.0) == doctest::Approx(501.322).epsilon(1e-5));
     // Past 3 km into the game, every difficulty is allowed from the start.
     usize segments = 0;
     world.for_each_block([&](const world::Block& block) {
@@ -66,7 +68,7 @@ TEST_CASE("difficulty: a game started 180 s in flies at that speed, in that tier
     // Without it, a game starts at the start speed, at the first tier.
     world::World first(library, shapes.table, kFlight);
     first.reset(3, 0.0);
-    CHECK(first.planned_distance(1.0) == doctest::Approx(150.0).epsilon(1e-2));
+    CHECK(first.planned_distance(1.0) == doctest::Approx(200.918).epsilon(1e-5));
 }
 
 TEST_CASE("difficulty: a segment's obstacle types are read from its grid") {
@@ -227,12 +229,12 @@ TEST_CASE("difficulty: a mistake in difficulty.json is a readable error, and cha
                          "\"sine-out\", \"quad-out\"...: g2t/anim/ease.hpp)");
 }
 
-TEST_CASE("difficulty: C07's curve in seconds is its curve in metres (1 km and 3 km)") {
+TEST_CASE("difficulty: C07's time thresholds keep their times on the faster standard flight") {
     const world::SegmentLibrary library = testing::game_library();
     world::World                world(library, testing::game_shapes().table, kFlight);
     world.reset(1, 0.0);
-    CHECK(world.planned_distance(world::kC07Tiers[1].at) == doctest::Approx(1000.0).epsilon(1e-6));
-    CHECK(world.planned_distance(world::kC07Tiers[3].at) == doctest::Approx(3000.0).epsilon(1e-6));
+    CHECK(world.planned_distance(world::kC07Tiers[1].at) == doctest::Approx(1326.11).epsilon(1e-5));
+    CHECK(world.planned_distance(world::kC07Tiers[3].at) == doctest::Approx(3945.33).epsilon(1e-5));
 }
 
 TEST_CASE("difficulty: a fraction of a difficulty is a chance") {
@@ -267,8 +269,7 @@ namespace {
 
 // Every block of a seed's first `seconds` of play, in order.
 template <typename Visit>
-void follow_blocks(world::World& world, u64 seed, Seconds seconds, const Visit& visit) {
-    world.reset(seed, 0.0);
+void follow_route(world::World& world, Seconds seconds, const Visit& visit) {
     const f64 until = world.planned_distance(seconds);
     u64       next  = 0;
     for (u64 step = 0; 400.0 * static_cast<f64>(step) < until; ++step) {
@@ -281,6 +282,12 @@ void follow_blocks(world::World& world, u64 seed, Seconds seconds, const Visit& 
             }
         });
     }
+}
+
+template <typename Visit>
+void follow_blocks(world::World& world, u64 seed, Seconds seconds, const Visit& visit) {
+    world.reset(seed, 0.0);
+    follow_route(world, seconds, visit);
 }
 
 } // namespace
@@ -418,7 +425,7 @@ TEST_CASE("difficulty: the tempo spaces rows and segments, never under the react
         settings.tiers = {
             {.at = 0.0, .tempo = tempo, .breath_scale = breath_scale, .spacing = spacing},
         };
-        world::World world(library, shapes.table, kFlight, settings);
+        world::World world(library, shapes.table, kSteady, settings);
         world.reset_script(script, 0.0);
         world.advance(0.0);
         std::array<world::Block, 3> blocks{};
@@ -427,6 +434,7 @@ TEST_CASE("difficulty: the tempo spaces rows and segments, never under the react
                 blocks.at(block.rank) = block;
             }
         });
+        REQUIRE(blocks[2].rank == 2);
         return blocks;
     };
     const auto plain     = lay_out(1.0f, 1.0f);
@@ -481,7 +489,7 @@ TEST_CASE("difficulty: the spacing brings the next segment's first row closer, n
     const auto between = [&](std::string_view a, std::string_view b, f32 spacing) {
         world::WorldSettings settings;
         settings.tiers = {{.at = 0.0, .tempo = 1.0f, .breath_scale = 0.0f, .spacing = spacing}};
-        world::World     world(library, shapes.table, kFlight, settings);
+        world::World     world(library, shapes.table, kSteady, settings);
         const std::array script{*library.find(a), *library.find(b)};
         world.reset_script(script, 0.0);
         world.advance(0.0);
@@ -641,6 +649,27 @@ TEST_CASE("difficulty: all normal starts teach each type once and use the right 
     CHECK(pairs.size() == count * (count - 1));
 }
 
+namespace {
+
+// Duck a quarter of a second before each overhead crossing of the middle
+// lane. Use the actual row times, including the opening and junctions.
+[[nodiscard]] std::vector<world::Decision> middle_ducks(world::World& route, Seconds duration) {
+    std::vector<world::Decision> path;
+    route.restart();
+    follow_route(route, duration, [&](const world::Block& block) {
+        for (usize i = block.junction_rows; i < block.row_count; ++i) {
+            const Seconds time = block.time + block.row_time.at(i);
+            if (block.rows.at(i)[1].thing == world::Thing::Skybridge && time <= duration) {
+                path.push_back(
+                    {static_cast<u32>(std::lround((time - 0.25) / kStep)), world::Move::Duck});
+            }
+        }
+    });
+    return path;
+}
+
+} // namespace
+
 TEST_CASE("difficulty: the first rural power line requires one duck, then the center stays clear") {
     const auto           library = testing::game_library();
     sim::FlightSettings  flight;
@@ -661,8 +690,9 @@ TEST_CASE("difficulty: the first rural power line requires one duck, then the ce
     const auto                   until = route.planned_distance(14);
     const sim::CollisionSettings collision{.plane_box = shapes.plane_box};
     CHECK(world::replay(route, {}, until, collision).has_value());
-    const std::array path{world::Decision{333, world::Move::Duck}};
-    const auto       problem = world::replay(route, path, until, collision);
+    const auto path = middle_ducks(route, 14);
+    REQUIRE(path.size() == 1);
+    const auto problem = world::replay(route, path, until, collision);
     CHECK_MESSAGE(!problem, problem.value_or(""));
 }
 
@@ -675,9 +705,10 @@ TEST_CASE("difficulty: the harbor's gantries and ramp can be flown without chang
     const auto&  shapes = testing::game_shapes();
     world::World route(library, shapes.table, flight, settings);
     // Reproduce the two gantries and the central ramp with actual flight.
-    route.reset(41, 0);
-    const std::array   path{world::Decision{412, world::Move::Duck},
-                            world::Decision{1018, world::Move::Duck}};
+    const std::array script{*library.find("harbor-mouth"), *library.find("quay-ascent")};
+    route.reset_script(script, 0, 41);
+    const auto path = middle_ducks(route, 23);
+    REQUIRE(path.size() == 2);
     std::vector<Vec3d> trail;
     const auto         problem = world::replay(route, path, route.planned_distance(23),
                                                {.plane_box = shapes.plane_box}, &trail);

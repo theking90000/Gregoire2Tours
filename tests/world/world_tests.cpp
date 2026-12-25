@@ -402,8 +402,7 @@ TEST_CASE("world: falling onto a mast from below the floor is landing on it") {
     world::World                world(library, testing::game_shapes().table, kFlight);
     world.reset_script(script, 0.0);
     const world::Block& block  = segment_block(world);
-    const Seconds       row    = (block.z(block.junction_rows) - world.start_distance()) /
-                                 static_cast<f64>(kFlight.start_speed);
+    const Seconds       row    = block.first_row_time;
     u32                 landed = 0;
     u32                 jumped = 0;
     for (int step = 0; step < 60; ++step) {

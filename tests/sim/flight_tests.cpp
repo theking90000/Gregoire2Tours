@@ -86,7 +86,7 @@ TEST_CASE("flight: starts on the floor in the middle lane, at the start speed") 
     CHECK(flight.floor_y == kGround);
     CHECK(kSettings.lanes.lane_spacing == 46.0f); // chosen at the first pause
     CHECK(flight.distance == 1234.0);
-    CHECK(flight.speed == kSettings.start_speed);
+    CHECK(flight.speed == 200.0f);
     CHECK(flight.position().z == 1234.0);
 }
 
@@ -358,6 +358,22 @@ TEST_CASE("flight: the plane rides up a ramp, along its roof, and falls off its 
     CHECK(landing_speed < -100.0f);
 }
 
+TEST_CASE("flight: a fast climb follows a continuous slope but still smooths a real step") {
+    constexpr sim::FlightSettings kFast{.start_speed = 825.0f, .top_speed = 825.0f};
+    sim::Flight                   flight = sim::Flight::start(kFast, 99.0, kRamps, 0.0, 0);
+    while (flight.distance < 300.0) {
+        flight.advance(kStep, kFast, kRamps);
+        CHECK(flight.y == doctest::Approx(kGround + kRamps.surface(0, flight.distance)));
+        CHECK(flight.surface_speed > 0.0f);
+    }
+    flight = sim::Flight::start(kFast, 1999.0, kRamps, 0.0, 1);
+    flight.advance(kStep, kFast, kRamps);
+    CHECK(flight.floor_y == kRoof);
+    CHECK(flight.surface_speed == 0.0f);
+    CHECK(flight.y < kRoof);
+    CHECK(flight.step_up.value() < 0.0f);
+}
+
 TEST_CASE("flight: a jump on a ramp follows it, and lands cleanly on it") {
     sim::Flight flight = sim::Flight::start(kSteady, 0.0, kRamps);
     REQUIRE(flight.apply(Command::Left, kSteady));
@@ -447,31 +463,40 @@ TEST_CASE("flight: the same commands on the same ground give the same flight") {
     CHECK(a.hop == b.hop);
 }
 
-TEST_CASE("flight: the speed rises with the time flown, then levels off at the top speed") {
+TEST_CASE("flight: the standard speed keeps rising past the last key") {
     sim::Flight flight = sim::Flight::start(kSettings);
-    f32         last   = flight.speed;
-    f64         flown  = 0.0;
-    for (int second = 0; second < 240; ++second) {
+    CHECK(flight.speed_factor(kSettings) == doctest::Approx(0.4f));
+    f32 last  = flight.speed;
+    f64 flown = 0.0;
+    for (int second = 1; second <= 360; ++second) {
         const f64 before = flight.distance;
         fly(flight, 1.0);
-        CHECK(flight.speed >= last);
+        CHECK(flight.speed > last);
+        CHECK(flight.distance - before > last);
+        CHECK(flight.distance - before <= flight.speed);
         flown += flight.distance - before;
         last = flight.speed;
     }
-    CHECK(flight.speed == doctest::Approx(kSettings.top_speed));
+    CHECK(flight.speed == doctest::Approx(825.0 + 30.0 * std::log1p(2.0)));
     CHECK(flight.speed_factor(kSettings) == doctest::Approx(1.0f));
     CHECK(flown == doctest::Approx(flight.distance));
-    // Faster than the start speed alone, slower than the top speed alone.
-    CHECK(flight.distance > 240.0 * kSettings.start_speed);
-    CHECK(flight.distance < 240.0 * kSettings.top_speed);
+    CHECK(kSettings.speed_at(30.0) == 250.0f);
+    CHECK(kSettings.speed_at(60.0) == 275.0f);
+    CHECK(kSettings.speed_at(120.0) == 350.0f);
+    CHECK(kSettings.speed_at(180.0) == 500.0f);
+    CHECK(kSettings.speed_at(240.0) == 660.0f);
+    CHECK(kSettings.speed_at(300.0) == 825.0f);
+}
 
-    sim::Flight fresh = sim::Flight::start(kSettings);
-    CHECK(fresh.speed_factor(kSettings) == 0.0f);
-    CHECK(fresh.speed == doctest::Approx(150.0f)); // decision 20, C06 T5
-    fly(fresh, 60.0);
-    CHECK(fresh.speed > 230.0f); // most of the way after a minute
-    fly(fresh, 60.0);
-    CHECK(fresh.speed == doctest::Approx(275.0f)); // the top after two
+TEST_CASE("flight: a custom speed ramp still levels off at the configured top speed") {
+    constexpr sim::FlightSettings kCustom{.speed_ramp_time = 60.0f};
+    sim::Flight                   flight = sim::Flight::start(kCustom);
+    CHECK(flight.speed == kCustom.start_speed);
+    CHECK(flight.speed_factor(kCustom) == 0.0f);
+    fly(flight, 60.0, kCustom);
+    CHECK(flight.speed == doctest::Approx(kCustom.top_speed));
+    fly(flight, 60.0, kCustom);
+    CHECK(flight.speed == doctest::Approx(kCustom.top_speed));
 }
 
 TEST_CASE("flight: other lanes move the plane less far") {

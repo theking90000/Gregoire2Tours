@@ -1000,7 +1000,7 @@ public:
                 front - reach,
                 back + reach + (v * flight_->duck_up_time),
             };
-        case Need::Wall: return Manoeuvre{need, z - reach, z - reach, z};
+        case Need::Wall: return Manoeuvre{need, z - reach, z - reach, back + reach};
         case Need::Free: break;
         }
         return Manoeuvre{need, z, z, z};
@@ -1020,28 +1020,66 @@ public:
         if (!then) {
             return end;
         }
-        const bool joined = join && chain && then->move.need != Need::Wall;
-        const auto clear  = static_cast<f64>(coins_->clearance * then->speed);
+        // A marked cell can lose its arc when the next jump comes too
+        // soon. Only lead into a manoeuvre the plane can finish.
+        const bool joined = join && chain && then->move.need != Need::Wall &&
+                            fits(then->row, then->move, then->speed);
+        // Flight advances by whole ticks, including the end of the clearance.
+        const auto clear = static_cast<f64>(coins_->clearance * then->speed) +
+                           (then->move.need == Need::Wall ? kStep * then->speed : 0.0);
         return std::min(end, joined ? then->move.coins : then->move.cue - clear);
     }
 
-    // Where a power-up place of a row's cell ends (C25): a line's end that
-    // never joins what comes next; none (`z`, dropped) in a cell that is
-    // not free.
-    [[nodiscard]] f64 power_up_end(usize row, const Manoeuvre& move, f64 z) const noexcept {
-        return move.need == Need::Free ? line_end(row, false) : z;
+    struct Stretch {
+        usize row;
+        f64   from;
+        f64   to;
+    };
+
+    // A power-up never joins a manoeuvre. Normally it sits inside the
+    // marked cell. At speed the gap can shrink past the clearance, so
+    // use the end of the approach in the same lane when it is free.
+    [[nodiscard]] Stretch power_up_stretch(usize row, const Manoeuvre& move,
+                                           f64 busy) const noexcept {
+        const f64     z    = block_->z(row);
+        const f64     to   = move.need == Need::Free ? line_end(row, false) : z;
+        const auto    lane = static_cast<usize>(lane_);
+        const Stretch original{row, std::max(z, busy), to};
+        const f32     v = speed(*block_, row);
+        if (to > z || move.need != Need::Free || v <= flight_->speed_at(0.0)) {
+            return original;
+        }
+        const Surface before = block_->rows.at(row - 1).at(lane).surface;
+        const Surface here   = block_->rows.at(row).at(lane).surface;
+        if (before == Surface::Tower && here == Surface::Floor) {
+            // Enter this lane only after clearing the back of the tower.
+            const f64 ready = at(*block_, row - 1).done + (flight_->lane_change_time * v);
+            return {row - 1, std::max(ready, busy), to};
+        }
+        if (before != here) {
+            return original;
+        }
+        const f64 from = std::max(block_->z(row - 1), busy);
+        // If still falling from the previous roof, use its clear end
+        // before the drop instead of putting the pickup in mid-air.
+        if (row == block_->junction_rows && to <= from && row > 1 &&
+            block_->rows[0].at(lane).surface == Surface::Roof) {
+            return {0, block_->start, block_->z(1)};
+        }
+        return {row - 1, from, to};
     }
 
-    // Where the plane must act next in the lane after a row's cell: an arc
-    // or a low line that ends past it would lead the plane into what it
-    // cannot avoid.
-    [[nodiscard]] f64 next_cue(usize row) const noexcept {
+    // An arc or low line must finish before the next manoeuvre.
+    [[nodiscard]] bool fits(usize row, const Manoeuvre& move, f32 speed) const noexcept {
         const auto then = ahead(row, [](const Block&, usize) {});
-        return then ? then->move.cue : std::numeric_limits<f64>::infinity();
+        // The plane lands on a whole tick. Leave one for rounding each
+        // take-off before a second jump can be accepted.
+        return !then || move.done + (2.0 * kStep * speed) <= then->move.cue;
     }
 
 private:
     struct Ahead {
+        usize     row;
         Manoeuvre move;
         f32       speed = 0.0f;
     };
@@ -1054,7 +1092,7 @@ private:
             for (usize r = from; r < in.row_count; ++r) {
                 visit(in, r);
                 if (const Manoeuvre then = at(in, r); then.need != Need::Free) {
-                    return Ahead{.move = then, .speed = speed(in, r)};
+                    return Ahead{.row = r, .move = then, .speed = speed(in, r)};
                 }
             }
             return std::nullopt;
@@ -1115,17 +1153,15 @@ void World::lay_out_lane_coins(Block& block, i32 lane, const Block* next) noexce
             // nor for one still at it when it must act again. Once the plane
             // is down, a low line runs until it is up again past the
             // obstacle (its rise: the capture volume is taller).
-            if (move.need != Need::Free && move.coins >= busy && move.done <= moves.next_cue(row)) {
+            if (move.need != Need::Free && move.coins >= busy && moves.fits(row, move, v)) {
                 route(move.need == Need::Jump ? CoinPath::Arc : CoinPath::Under, move.coins,
                       move.done);
             }
             route(CoinPath::Line, std::max({z, move.done, busy}), moves.line_end(row));
         }
-        // A power-up place (C25): on a free stretch of the cell, once the
-        // plane rides again, short of what comes next by the coins'
-        // clearance (none in a cell that is not free: dropped).
         if (now && cell.extra == Extra::PowerUp) {
-            add_power_up(block, lane, row, std::max(z, busy), moves.power_up_end(row, move, z));
+            const auto spot = moves.power_up_stretch(row, move, busy);
+            add_power_up(block, lane, spot.row, spot.from, spot.to);
         }
         if (move.need == Need::Jump || move.need == Need::Duck) {
             busy = std::max(busy, move.done);

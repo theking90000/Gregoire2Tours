@@ -398,3 +398,39 @@ TEST_CASE("coins: the validator finds coins that lead into something, and says w
     CHECK(problem.reason.starts_with("\"low-jump\": row 2, lane C: coins at"));
     CHECK(problem.reason.find("its arc leads into a mast") != std::string::npos);
 }
+
+TEST_CASE("coins: a line stops before a skipped jump even when the obstacle is marked") {
+    const auto           library = testing::game_library();
+    world::WorldSettings settings;
+    settings.forced_segment = index_of(library, "gate-carrier");
+    world::World world(library, testing::game_shapes().table, {}, settings);
+    world.reset(1, 0.0, 180.0);
+    const auto& block = first_block(world);
+    // The compressed double jump no longer fits. Do not lead a pilot
+    // straight through the gate into the load, but keep the open route.
+    CHECK(lane_coins(block, 1).empty());
+    CHECK_FALSE(lane_coins(block, 2).empty());
+    const auto check = world::check_coins(world, block.end, kCapture, check_settings());
+    CHECK(check.problems.empty());
+}
+
+TEST_CASE("coins: the standard fast flight can follow the marked lanes to the end of the run") {
+    const auto           library = testing::game_library();
+    sim::FlightSettings  flight;
+    world::WorldSettings settings;
+    REQUIRE(world::read_difficulty(testing::read_source_file("assets/world/difficulty.json"),
+                                   "difficulty", flight, settings));
+    settings.biomes = testing::playable_biomes(library);
+    world::World world(library, testing::game_shapes().table, flight, settings);
+    // Tower clearance, successive jumps a tick apart, a pickup after
+    // a roof, a fast ramp, and two late pickups behind towers.
+    for (const u64 seed : {2u, 38u, 62u, 127u, 307u, 315u, 855u}) {
+        CAPTURE(seed);
+        world.reset(seed, 0.0);
+        const auto check =
+            world::check_coins(world, world.planned_distance(240.0), kCapture, check_settings());
+        CHECK(check.coins > 0);
+        CHECK(check.power_ups > 0);
+        CHECK(check.problems.empty());
+    }
+}
