@@ -187,10 +187,10 @@ besoin (pas forcément terminés).
 | C23 | Vérifications rapides (outillage) | C07, C09, C16 | Terminé | [C23](chantiers/C23-outillage.md) |
 | C24 | Le socle des décors (plusieurs biomes) | C07, C08, C13, C16, C17 | Terminé | [C24](chantiers/C24-socle-decors.md) |
 | C25 | Power-ups et objets rares | C11 | Terminé | [C25](chantiers/C25-power-ups.md) |
-| C26 | Identité et appareils (en ligne) | C30, C27 | À planifier | — |
-| C27 | Serveur du jeu | C30 | À planifier | — |
-| C28 | Synchronisation de la sauvegarde | C14, C26, C27 | À planifier | — |
-| C29 | Classement en ligne | C26, C27 | À planifier | — |
+| C26 | Identité et appareils (en ligne) | C30, C27 | Planifié | [C26](chantiers/C26-appareils.md) |
+| C27 | Serveur du jeu | C30 | En cours | [C27](chantiers/C27-serveur.md) |
+| C28 | Synchronisation de la sauvegarde | C14, C26, C27 | Planifié | [C28](chantiers/C28-synchronisation.md) |
+| C29 | Classement en ligne | C26, C27 | Planifié | [C29](chantiers/C29-classement.md) |
 | C30 | Stockage et sauvegarde | C13, C17 | Terminé | [C30](chantiers/C30-stockage.md) |
 | C31 | Missions et défi du jour | C14 | Terminé | [C31](chantiers/C31-missions.md) |
 | C32 | Réglages : qualité et volumes | C14, C17, C20 | Terminé | [C32](chantiers/C32-reglages.md) |
@@ -205,7 +205,7 @@ besoin (pas forcément terminés).
 | C41 | Décor : la côte et ses falaises | C24, C22, C08 | Terminé | [C41](chantiers/C41-cote-falaises.md) |
 | C42 | Tutoriel du premier vol | C03, C09, C14, C38 | Terminé | [C42](chantiers/C42-tutoriels.md) |
 | C43 | Achat des améliorations des power-ups | C14, C15, C25 | Terminé | [C43](chantiers/C43-ameliorations.md) |
-| C44 | Stabilisation des placements et des tests (0.35.1) | C09, C11, C25 | En cours | [C44](chantiers/C44-stabilisation.md) |
+| C44 | Stabilisation des placements et des tests (0.35.1) | C09, C11, C25 | Terminé | [C44](chantiers/C44-stabilisation.md) |
 
 ### C01 — Rendu 3D et scène
 Caméra perspective, éclairage simple (directionnel + ambiant teinté), brouillard de
@@ -624,7 +624,7 @@ Points d'accroche laissés par C11 (relecture T6, 2026-12-12) :
 ---
 
 ### C26 — Identité et appareils (en ligne)
-Plus tard (jalon J6). Idée de l'utilisateur (2026-12-14) : **pas d'e-mail ni de mot de
+J6. Idée de l'utilisateur (2026-12-14) : **pas d'e-mail ni de mot de
 passe**, un compte fondé sur des clés. Chaque appareil génère **sa propre paire de
 clés** (la clé privée ne quitte jamais l'appareil, jamais partagée, même par QR code) ;
 le **compte est la liste des clés publiques autorisées**. Lier un appareil : il montre
@@ -636,17 +636,17 @@ trousseau iCloud ou Google ; simples sur le web, plus dures en natif). Le serveu
 authentifie par défi signé. Remplace l'identifiant d'appareil aléatoire de C20.
 
 ### C27 — Serveur du jeu
-Plus tard (J6), avec C26. Hébergement, API, base de données, sécurité (défis signés,
+J6, avec C26. Hébergement, API, base de données, sécurité (défis signés,
 limites de débit), coûts, RGPD (presque aucune donnée personnelle grâce aux clés),
 sauvegardes du serveur.
 
 ### C28 — Synchronisation de la sauvegarde
-Plus tard (J6). Envoi du profil entier et fusion champ par champ selon les règles de
+J6. Envoi du profil entier et fusion champ par champ selon les règles de
 C20 (décision 9), hors ligne d'abord. À trancher : les pièces dépensées deux fois sur
 deux appareils hors ligne (solde négatif toléré, ou achats validés par le serveur).
 
 ### C29 — Classement en ligne
-Plus tard (J6). Scores signés par l'appareil ; la signature prouve qui, pas que le
+J6. Scores signés par l'appareil ; la signature prouve qui, pas que le
 score est honnête : anti-triche côté serveur (plausibilité, rejeu de la partie par sa
 seed, possible grâce au monde déterministe). Affichage dans le jeu.
 
@@ -728,7 +728,7 @@ achats ajoutent respectivement 2, 4, 6, 8 et 10 secondes.
 | **J4 — Le jeu complet** | Interface, menus, HUD, progression, sauvegarde | C12, C13, C30, C14, C20 |
 | **J5 — Contenu** | Boutique, avions et livrées, missions, autres biomes | C32, C15, C33, C31, C37, C24 (socle des décors), C38, C39, C40, C41 (décors), C42 (tutoriel), C43 (améliorations des power-ups) |
 | **Sortie 1.0** (insérée pendant J5, 2026-12-17) | Le jeu publié : site mis à jour automatiquement et installable, APK Android natif, puis version ordinateur | C34, C35, C36 |
-| **J6 — En ligne** (plus tard) | Compte sans e-mail (clés par appareil), sauvegarde synchronisée, classement | C27, C26, C28, C29 |
+| **J6 — En ligne** | Compte sans e-mail (clés par appareil), sauvegarde synchronisée, classement | C27, C26, C28, C29 |
 
 J1 terminé le 2026-12-09 (C19 était le dernier chantier). J2 terminé le 2026-12-11
 (ordre suivi : C08 → C09 → C16, biome des cimes). Jalon courant : **J3** ; ordre
@@ -772,8 +772,13 @@ de vitesse et de placement restent à traiter (§7). J6 n'est pas lancé.
 
 Le 2026-12-25, le propriétaire lance [C44](chantiers/C44-stabilisation.md)
 pour la 0.35.1 avant J6. Les placements et le suivi des rampes sont
-corrigés. La vitesse et la difficulté restent inchangées. Le résultat
-attend la validation du propriétaire.
+corrigés. La vitesse et la difficulté restent inchangées. Le travail de stabilisation est terminé sans publication ni étiquette.
+
+Le 2026-12-25, Martin lance **J6** en autonomie, dans l'ordre C27 → C26 →
+C28 → C29. Un seul chantier à la fois. Tests ciblés, sans partie manuelle
+ni grande campagne combinatoire. Envoyer chaque étape sur `main` sans
+étiquette. Aucun changement de version, aucune publication ni mise en ligne.
+Les essais en jeu sont réservés à Martin.
 
 Ordre suivi dans J1 : **C04** (il apporte aussi la bibliothèque
 mathématique dont tout le reste a besoin) → C03 → C21 → C02 → C22 → C01 → C05 → C06 → C07 (base)
