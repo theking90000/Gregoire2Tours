@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "biome": "canyon",
+  "description": "Soir rouge. Le soleil rasant embrase les crêtes au-dessus des ombres mauves du défilé.",
+  "light": {
+    "sunDirection": [0.47, 0.16, 0.87],
+    "sun": { "color": "#FF8951", "intensity": 1.6 },
+    "skyAmbient": { "color": "#C7B6FA", "intensity": 0.61 },
+    "groundAmbient": { "color": "#FF997F", "intensity": 0.4 },
+    "exposure": 1.0
+  },
+  "sky": {
+    "horizon": "#FF875E", "zenith": "#553585", "gradient": 0.52,
+    "sun": { "color": "#FFE3A0", "intensity": 1.85, "size": 3.2 },
+    "halo": { "color": "#FF8645", "intensity": 0.68, "spread": 15 }
+  },
+  "fog": { "start": 250, "end": 1440, "obstacles": 0.7 },
+  "heightFog": { "top": -24, "aboveCut": 30, "amount": 1, "color": "#9D5675" },
+  "shadows": { "strength": 0.75 },
+  "rim": { "color": "#FFE8BA", "intensity": 0.4, "power": 3.2, "scenery": 0.05 },
+  "grading": { "shoulder": 0.73 },
+  "curvature": { "down": 55, "start": 650 }
+}

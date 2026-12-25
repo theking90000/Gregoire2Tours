@@ -2,10 +2,10 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Brouillon | J5 | C24, C22, C08 |
+| En cours | J5 | C24, C22, C08 |
 
-> Fiche écrite d'avance (2026-12-19, à la demande de l'utilisateur). Avant de la
-> lancer, relire les tâches avec l'état laissé par C24.
+> Le Dot valide les étapes. Référence visuelle sur Fedora dans
+> `build/c24/references/C40/C40-Canyon.png` (`libfile_8e33337641f88191a98e77ccb7274af6`).
 
 ## Objectif
 
@@ -29,7 +29,10 @@ parois qui défilent près de l'avion donnent une forte sensation de vitesse, av
 
 ## Décisions de conception
 
-**Choix à valider par l'utilisateur** (recommandations du chef de projet) :
+Le concept montre un lit de sable clair, des strates orange et ocre aux
+ombres violacées, des plateaux étagés sous un ciel bleu à l'horizon rosé.
+La première vue à retrouver en vol présente un pilier coiffé d'une dalle
+à gauche, une file de pièces au centre et une arche à flèche cyan à droite.
 
 1. **Ambiances** : *plein midi* (lumière écrasante, ombres courtes), *fin de journée
    rouge* (parois en feu, ombres longues), *nuit de lune* (bleu, plus rare).
@@ -50,27 +53,40 @@ parois qui défilent près de l'avion donnent une forte sensation de vitesse, av
 3. **Les parois sont proches mais jamais un piège** : elles bordent les trois
    couloirs (le choc contre la paroi au bord existe déjà, C05) ; seul le resserrement
    annoncé ferme un couloir.
-4. **Reprendre les formes des tronçons existants** et écrire **8 à 12 tronçons
-   propres**, avec des passages plus serrés (sans changer la difficulté, C09).
+4. **Reprendre les grilles compatibles et écrire dix tronçons propres**.
+   Alterner les défilés et les ouvertures sur les mesas sans changer les
+   réglages de difficulté de C09.
+5. **Reprendre les cinq entrées du [guide des biomes](../GUIDE-BIOMES.md)**.
+   Emprunter un décor complet pour comparer les lumières, puis seulement
+   ses grilles pendant la mise au point des modèles. Conserver la musique
+   commune. Réserver `essai` aux tests.
 
 ## Interfaces
 
-- (à remplir)
+- Pendant T1, `--biome=canyon` ou `?biome=canyon` ouvre le décor de
+  test avec les modèles, la piste et les tronçons du port. Les parties
+  ordinaires et les défis conservent leurs trois décors.
+- Avec ce départ, les graines 40, 41 et 42 donnent respectivement
+  le plein midi (`canyon-noon`), le soir rouge (`canyon-sunset`) et la
+  nuit de lune (`canyon-moon`). Pour comparer la même scène, garder
+  `--seed=41` et changer seulement le nom dans `--ambiance=canyon-noon`.
 
 ## Tâches
 
-- [ ] T1 — **Ambiances** : 3 propositions, captures en jeu. *(critère : captures dans
+- [x] T1 — **Ambiances** : 3 propositions, captures en jeu. *(critère : captures dans
   toutes les ambiances)*
-- ⏸ **Pause : l'utilisateur choisit les ambiances**
+- ⏸ **Pause pour le choix des ambiances par le Dot**
 - [ ] T2 — **Décor** dans l'atelier (parois, lit à sec, mesas, piste). *(critère :
   planches en contexte)*
 - [ ] T3 — **Obstacles propres**. *(critère : planches en contexte, toutes
   ambiances)*
-- ⏸ **Pause : l'utilisateur valide décor et obstacles**
-- [ ] T4 — **Tronçons**. *(critère : `just check world`)*
-- [ ] T5 — **Branchement** : palette, lisibilité, suite des décors. *(critère : `just
-  check world web`)*
-- ⏸ **Pause : l'utilisateur joue** (`just dev --biome=canyon`)
+- ⏸ **Pause pour la validation du décor et des obstacles par le Dot**
+- [ ] T4 — **Tronçons** et vérification des raccords avec `just check world`.
+- [ ] T5 — **Branchement** dans les parties ordinaires et les défis.
+  Vérifier les passages dans les deux sens avec les cimes, le port et la
+  campagne, les départs du jour et les vols sans invincibilité. Terminer
+  par `just check world web` pour T4 et T5.
+- ⏸ **Pause pour la validation des vols et des défis par le Dot** (`just dev --biome=canyon`)
 - [ ] T6 — Retouches.
 
 ## Critères de fin
@@ -83,7 +99,56 @@ parois qui défilent près de l'avion donnent une forte sensation de vitesse, av
 
 - Roche rouge partout : les obstacles risquent de se fondre dans les parois ; jouer
   sur la lumière et le contour (C16).
+- Contrôler le hangar et la piste, puis la caméra en approche et en sortie
+  d'arche, en paysage et en portrait, y compris sur la voie voisine.
+- Après C39, 108 des 128 formes de collision sont occupées. Compter les
+  variantes et partager les ballons avant de dimensionner les modèles.
+  Vérifier aussi les maillages et les tampons aux changements de décor.
 
 ## Journal
 
 - 2026-12-19 — Fiche écrite par le chef de projet (Brouillon).
+- 2026-12-25 — Reprise après C39 sur `5033778`. Référence retrouvée sur
+  Fedora. Plan précisé avec les trois pauses du Dot et les contrôles du
+  guide mis à jour en version 0.32.0.
+  Le Dot demande de lancer C40 sur `main`. Les trois lumières restent
+  des propositions jusqu'à l'examen des captures de T1.
+- 2026-12-25 — La régénération CMake après C39 a rétabli le contrôle
+  d'appariement des allocations. Sept groupes échouent sur le tampon de
+  tri de la bibliothèque standard avec le compteur d'allocations des
+  tests. Avec le réglage local de C38 et C39 dans le répertoire de
+  construction (`detect_leaks=1:alloc_dealloc_mismatch=0`), les 73 groupes,
+  166 tests JavaScript et 143 grilles passent avant T1.
+- 2026-12-25 — T1, début des essais sur le port. Les poids proposés sont de 4 pour
+  midi, 2 pour le soir et 1 pour la lune. Deux tirages sur chacune des
+  graines 0 à 6 999 donnent les mêmes résultats, soit 4 019 midis,
+  1 975 soirs et 1 006 nuits. Sonde locale dans `build/c40/seed_probe.cpp`.
+  Les trois lumières reprennent la courbure de la campagne, avec une
+  descente de 55 m sur le kilomètre qui suit les 650 premiers mètres.
+  Vérifier la lisibilité à nouveau en T3 sur les obstacles de roche.
+- 2026-12-25 — Neuf vues natives sous Fedora sans invincibilité, graine
+  41, départs à 0, 150 et 400 s. Sur la première planche, le rose de
+  midi remontait trop haut. Le dégradé à 0,25 et l'horizon adouci
+  laissent davantage de bleu. Les flèches restent visibles dans les
+  trois ambiances. Planche locale dans `build/c40/validation/C40-T1.png`.
+  Le vol avec `--seed=41 --biome=canyon --ambiance=canyon-noon`,
+  `--start-time=400 --moves=down@4.57` atteint 1 572 m et 16 pièces sans
+  contact. Avec `--start-time=150 --moves=down@5.72`, choc à 1 524 m.
+  Comme en C39, l'explosion en qualité basse dépasse la limite de
+  96 particules et 17 ne sont pas dessinées lors de ce choc.
+- 2026-12-25 — T1, `just check web` réussi. Les 73 groupes CTest,
+  166 tests JavaScript, 143 grilles et 20 449 raccords passent. Aucun
+  blocage sur les 100 graines de 180 s, dont deux avec recherche élargie.
+  Les 20 départs du canyon passent et les 20 graines de 480 s des parties
+  ordinaires gardent l'empreinte de C39 (`0x1ae0cbb0ddc2a051`).
+  WebGPU et WebGL2 compilés. Les neuf avertissements sur 249 fichiers
+  et la version de Binaryen (134 au lieu de 133) sont ceux de C39.
+  Journal local dans `build/c40/t1.log`. Pause pour le choix du Dot
+  avant la modélisation.
+- 2026-12-25 — T1, deux départs du titre en WebGL2 dans Brave sur le
+  site local, sans invincibilité. La première traverse du port se passe
+  sans contact à midi en paysage (graine 40, descente à 6,62 s) et de
+  nuit en portrait (graine 42, 6,52 s). Le premier essai à 6,86 s avec
+  la graine 40 a donné un heurt à 1 074 m. Détails et commandes dans
+  `build/c40/validation/LECTURE.md`. WebGPU compilé uniquement.
+  Fluidité et mémoire sur téléphone à vérifier.

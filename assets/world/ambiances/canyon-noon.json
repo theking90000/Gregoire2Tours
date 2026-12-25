@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "biome": "canyon",
+  "description": "Plein midi. Le soleil éclaire les strates ocre et le sable clair. Les plateaux lointains se fondent dans la poussière rose.",
+  "light": {
+    "sunDirection": [-0.58, 1, -0.36],
+    "sun": { "color": "#FFE8C7", "intensity": 1.16 },
+    "skyAmbient": { "color": "#B9BEFF", "intensity": 0.57 },
+    "groundAmbient": { "color": "#F2A7B7", "intensity": 0.34 },
+    "exposure": 1.0
+  },
+  "sky": {
+    "horizon": "#DEB4B1", "zenith": "#0683FF", "gradient": 0.25,
+    "sun": { "color": "#FFF8DF", "intensity": 2.1, "size": 2.1 },
+    "halo": { "color": "#FFE7BB", "intensity": 0.22, "spread": 14 }
+  },
+  "fog": { "start": 210, "end": 1510, "obstacles": 0.64 },
+  "heightFog": { "top": -24, "aboveCut": 30, "amount": 1, "color": "#BD8499" },
+  "shadows": { "strength": 0.85 },
+  "rim": { "color": "#DFF5FF", "intensity": 0.25, "power": 3.5, "scenery": 0.04 },
+  "grading": { "shoulder": 0.75 },
+  "curvature": { "down": 55, "start": 650 }
+}

@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "biome": "canyon",
+  "description": "Nuit de lune. La lumière bleue découpe les arches et les rebords sur un ciel indigo.",
+  "light": {
+    "sunDirection": [-0.36, 0.22, 0.91],
+    "sun": { "color": "#92C4FF", "intensity": 0.95 },
+    "skyAmbient": { "color": "#9BB5FF", "intensity": 0.54 },
+    "groundAmbient": { "color": "#D598C7", "intensity": 0.33 },
+    "exposure": 0.95
+  },
+  "sky": {
+    "horizon": "#748ED6", "zenith": "#170E4B", "gradient": 0.5,
+    "sun": { "color": "#E2F8FF", "intensity": 1.25, "size": 2.6 },
+    "halo": { "color": "#93C9FF", "intensity": 0.44, "spread": 9 }
+  },
+  "fog": { "start": 260, "end": 1480, "obstacles": 0.68 },
+  "heightFog": { "top": -24, "aboveCut": 30, "amount": 1, "color": "#535385" },
+  "shadows": { "strength": 0.68 },
+  "rim": { "color": "#BFEBFF", "intensity": 0.48, "power": 3.2, "scenery": 0.05 },
+  "grading": { "shoulder": 0.78 },
+  "curvature": { "down": 55, "start": 650 }
+}
