@@ -138,11 +138,15 @@ export const UI_STYLE = {
     },
   },
 
-  // The first flight's gesture card (C42). A warm sunset gradient with
-  // a honey rim, ivory lettering and a yellow arrow against dark plum.
+  // First flight (C42). Ivory and sunlight on plum outlines over the
+  // scenery. The caption holds still while the arrow cues a swipe.
   tutorial: {
-    top: "#A33749", bottom: "#491731", border: "#FFBD70",
     ivory: "#FFF7DC", ink: "#340E25", sun: "#FFE565", amber: "#FFB336",
+    // Centre of the gesture in the safe area, then the two lines (em)
+    // and their centre-to-centre distance in points.
+    portrait: 0.34, landscape: 0.38, size: 32, inputSize: 21, leading: 32,
+    gap: 14, arrow: 68, stroke: 3.5, relief: 2.5,
+    travel: 18, finger: 38, enter: 0.18, period: 1.35,
   },
 
   // The simple pause (decision 9): the game dims, a pulsing line.

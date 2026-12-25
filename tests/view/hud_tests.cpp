@@ -7,6 +7,7 @@
 #include <support/ui_data.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 
 using namespace g2t;
@@ -444,4 +445,66 @@ TEST_CASE("hud: the record passed in flight, once a game: the score swells and s
         hud.build(portrait);
     }
     CHECK(testing::allocation_count() == before);
+}
+
+TEST_CASE("hud: both tutorial lines hold still as the outlined arrow sweeps over the scene") {
+    constexpr std::array kMoves{Command::Left, Command::Up, Command::Down};
+    constexpr std::array kDirections{Vec2{-1, 0}, Vec2{0, -1}, Vec2{0, 1}};
+    constexpr std::array kAngles{0.0f, 0.5f * kPi, -0.5f * kPi};
+    constexpr auto       kLook  = view::kUiStyle.tutorial;
+    const auto           narrow = phone({280, 600}, {.top = 30, .right = 8, .left = 8});
+    for (const auto& screen : {narrow, portrait, landscape}) {
+        const usize regular = built(screen, {}).batch().quads().size();
+        for (usize i = 0; i < kMoves.size(); ++i) {
+            CAPTURE(i);
+            for (const bool touch : {false, true}) {
+                view::Hud            hud(testing::game_font().font);
+                const view::HudFrame frame{.hint = {.move = kMoves.at(i), .touch = touch}};
+                const auto           draw = [&](f32 dt) {
+                    hud.update(frame, dt);
+                    hud.build(screen);
+                    return hud.batch().quads().subspan(regular);
+                };
+                const auto start = draw(kLook.enter);
+                const auto icon =
+                    std::ranges::find(start, static_cast<f32>(ui::QuadKind::Icon), &ui::Quad::kind);
+                REQUIRE(icon != start.end());
+                const usize index = static_cast<usize>(icon - start.begin());
+                REQUIRE(index + 1 < start.size());
+                const auto& relief = start[index];
+                const auto& arrow  = start[index + 1];
+                CHECK(arrow.angle == kAngles.at(i));
+                CHECK(relief.angle == arrow.angle);
+                CHECK(arrow.outline > 0);
+                CHECK(arrow.colors.at(2) == ui::rgba(kLook.ink));
+                const Vec2 origin = arrow.rect.center();
+                CHECK(relief.rect.center().y > origin.y);
+                if (arrow.angle != 0.0f) {
+                    CHECK(length(relief.rect.center() - relief.pivot) < 0.001f);
+                    CHECK(length(origin - arrow.pivot) < 0.001f);
+                }
+                bool action  = false;
+                bool control = false;
+                for (const auto& quad : start) {
+                    CHECK(inside(quad.rect, screen.safe));
+                    if (quad.kind == static_cast<f32>(ui::QuadKind::Box)) {
+                        CHECK(touch);
+                        CHECK(quad.half.x < kLook.finger * screen.scale);
+                    } else if (quad.kind == static_cast<f32>(ui::QuadKind::Glyph)) {
+                        action |= quad.colors.front() == ui::rgba(kLook.ivory);
+                        control |= quad.colors.front() == ui::rgba(kLook.sun);
+                    }
+                }
+                CHECK(action);
+                CHECK(control);
+                const Rect letter = start.front().rect;
+                const auto peak   = draw(kLook.period * 0.55f - kLook.enter);
+                CHECK(peak.front().rect == letter);
+                CHECK(dot(peak[index + 1].rect.center() - origin, kDirections.at(i)) > 0);
+                const auto repeat = draw(kLook.period * 0.45f + kLook.enter);
+                CHECK(length(repeat[index + 1].rect.center() - origin) < 0.001f);
+                CHECK(hud.batch().dropped() == 0);
+            }
+        }
+    }
 }

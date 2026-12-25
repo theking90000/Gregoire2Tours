@@ -28,8 +28,10 @@ normalement. Le tutoriel ne revient jamais sur ce profil.
 | Bloc bas | Glisser vers le haut | L’avion saute par-dessus le bloc. |
 | Traverse basse | Glisser vers le bas | L’avion passe dessous. |
 
-Montrer un doigt animé sur écran tactile ou la flèche correspondante au clavier.
-Laisser l’obstacle visible. Dès le bon geste, l’appliquer une seule fois et
+Afficher une grande flèche animée et deux lignes de texte directement dans
+le décor, un peu au-dessus du centre de l’écran. La première indique l’action,
+la seconde précise la commande. Sur écran tactile, montrer aussi le mouvement
+du doigt. Laisser l’obstacle visible. Dès le bon geste, l’appliquer une seule fois et
 reprendre le vol, même si le joueur agit pendant le ralenti. Un autre geste ne
 valide pas l’étape. Après la dernière esquive, retirer l’aide aussitôt.
 
@@ -48,8 +50,8 @@ ne doit pas s’écraser à cause de la fin du tutoriel.
 - `world::World::start_tutorial` place trois rangées dans l’approche du décor.
   `clear_tutorial` dégage la voie à l’échéance. `app::GameFlow::flight_frame`
   règle le temps de simulation et `view::FlightHint` donne au HUD le geste à montrer.
-  Le dernier appui tactile active le doigt animé. Le clavier et la souris
-  utilisent la flèche seule.
+  Le dernier appui tactile active le doigt animé et les consignes de glissement.
+  Le clavier et la souris affichent la commande au clavier.
 - C09 et C38 peuvent déjà placer un obstacle inédit dès le premier tronçon.
   Garder cette génération ordinaire sans déclencher d’aide sur les vols suivants.
   Conserver le parcours commun du défi du jour (C31).
@@ -96,3 +98,8 @@ ne doit pas s’écraser à cause de la fin du tutoriel.
   graphiques quittent avec le code 1 à la fermeture de l’affichage privé.
   LeakSanitizer signale les mêmes 368 octets que pendant C40. Pas de test
   sur téléphone physique ni de vérification web ou exhaustive pour cette passe.
+- 2026-12-25 — À la demande du propriétaire, suppression du panneau et des
+  repères de progression. L’action en ivoire et la commande en jaune restent
+  fixes pendant que la flèche montre le geste. Contrôle en paysage dans le
+  canyon et en portrait sur la côte, avec un test de mise en page à 280 points
+  de large. La limite de 30 s et les règles du premier départ restent inchangées.

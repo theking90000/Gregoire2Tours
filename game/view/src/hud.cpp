@@ -71,7 +71,7 @@ void Hud::update(const HudFrame& frame, f32 dt) noexcept {
     // it; its time waits in the pause.
     cues_.clear();
     hint_time_ =
-        frame_ && frame_->hint.move == frame.hint.move && frame.hint.move ? hint_time_ + dt : 0.0f;
+        frame_ && frame_->hint.move == frame.hint.move && frame.hint.move ? hint_time_ + dt : dt;
     if (!frame_ || frame_->game != frame.game) {
         record_since_.reset();
     }
@@ -184,9 +184,13 @@ void Hud::build(const ui::Screen& screen) noexcept {
     }
 }
 
-// The lesson lives at the foot of the screen, clear of the obstacle.
+// The action and the matching control float together above the flight path.
 void Hud::draw_hint(const ui::Screen& screen, const FlightHint& hint) noexcept {
-    constexpr std::array<std::string_view, 3> kLabels{"Allez à gauche", "Sautez", "Baissez-vous"};
+    constexpr std::array<std::string_view, 3> kLabels{"Changez de voie", "Sautez", "Baissez-vous"};
+    constexpr std::array<std::string_view, 3> kKeys{"Flèche gauche", "Flèche du haut",
+                                                    "Flèche du bas"};
+    constexpr std::array<std::string_view, 3> kSwipes{"Glissez à gauche", "Glissez vers le haut",
+                                                      "Glissez vers le bas"};
     constexpr std::array                      kDirections{Vec2{-1, 0}, Vec2{0, -1}, Vec2{0, 1}};
     constexpr std::array                      kAngles{0.0f, 0.5f * kPi, -0.5f * kPi};
     usize                                     stage = 0;
@@ -195,61 +199,73 @@ void Hud::draw_hint(const ui::Screen& screen, const FlightHint& hint) noexcept {
     } else if (hint.move == sim::Command::Down) {
         stage = 2;
     }
-    const auto  text   = kLabels.at(stage);
-    const f32   scale  = std::min(screen.scale, screen.safe.size().x / 312.0f);
-    const Rect  card   = ui::anchored(screen.safe, ui::Anchor::Bottom, Vec2{288.0f, 76.0f} * scale,
-                                      kStyle.margin * scale);
-    const auto& colors = kStyle.tutorial;
-    auto        background  = panel(scale);
-    background.top          = ui::rgba(colors.top, kMenuStyle.panel.opacity);
-    background.bottom       = ui::rgba(colors.bottom, kMenuStyle.panel.opacity);
-    background.border.color = ui::rgba(colors.border);
-    batch_.box(card, background);
-    const Vec2 label      = card.center() + Vec2{42.0f, -7.0f} * scale;
-    const f32  size       = fitted_size(font_, text, 23.0f * scale, 182.0f * scale);
-    auto       caption    = text_style(size, colors.ivory);
-    caption.outline.color = ui::rgba(colors.ink);
-    caption.shadow.color  = ui::rgba(colors.ink, kStyle.text.shadow.opacity);
-    centred_text(batch_, font_, text, label, caption);
+    const auto  text    = kLabels.at(stage);
+    const auto& look    = kStyle.tutorial;
+    const auto  control = (hint.touch ? kSwipes : kKeys).at(stage);
+    // Fit the arrow and both lines as a single unit. The text stays put
+    // through the whole sweep, including on narrow portrait screens.
+    const f32 width =
+        look.arrow + look.gap +
+        std::max(ui::measure(font_, text, look.size), ui::measure(font_, control, look.input_size));
+    const f32 scale = std::min(screen.scale, screen.safe.size().x / (width + 2.0f * kStyle.margin));
+    const f32 enter = anim::ease(anim::Ease::QuadOut, hint_time_ / look.enter);
+    const f32 alpha = alpha_ * enter;
+    const f32 height = screen.size.x > screen.size.y ? look.landscape : look.portrait;
+    const f32 y      = std::max(lerp(screen.safe.min.y, screen.safe.max.y, height),
+                                layout_.coins.max.y + (look.leading + kStyle.gap) * scale);
+    const Vec2 origin{screen.safe.center().x, y + (1.0f - enter) * look.gap * scale};
+    const Vec2 label = origin + Vec2{(look.arrow + look.gap) * 0.5f, 0} * scale;
+    const auto line  = [&](std::string_view words, f32 size, f32 offset, u32 color) {
+        auto style          = text_style(size * scale, color);
+        style.outline.color = ui::rgba(look.ink);
+        style.shadow.color  = ui::rgba(look.ink, kStyle.text.shadow.opacity);
+        centred_text(batch_, font_, words, label + Vec2{0, offset * scale},
+                     ui::faded(style, alpha));
+    };
+    line(text, look.size, -look.leading * 0.5f, look.ivory);
+    line(control, look.input_size, look.leading * 0.5f, look.sun);
 
-    const auto gold  = ui::rgba(colors.sun);
-    const auto ivory = ui::rgba(colors.ivory);
-    for (usize i = 0; i < kLabels.size(); ++i) {
-        const auto color = i <= stage ? gold : ui::rgba(colors.border, 0.35f);
-        const Vec2 at    = label + Vec2{(static_cast<f32>(i) - 1.0f) * 24.0f, 25.0f} * scale;
-        batch_.box(centred(at, Vec2{18.0f, 5.0f} * scale),
-                   {.top = color, .bottom = color, .radius = 3.0f * scale});
-    }
-
-    const Vec2 center    = card.center() - Vec2{92.0f, 0.0f} * scale;
-    const f32  angle     = kAngles.at(stage);
-    const f32  phase     = std::fmod(hint_time_, 1.35f);
-    const f32  slide     = anim::ease(anim::Ease::CubicInOut, phase / 0.85f);
+    // One decisive sweep, then a soft return. At either end of the loop
+    // the arrow has the same position and zero velocity.
+    const f32  phase     = std::fmod(hint_time_, look.period) / look.period;
+    const f32  sweep     = anim::ease(anim::Ease::CubicInOut, (phase - 0.08f) / 0.45f);
+    const f32  reset     = anim::ease(anim::Ease::SineInOut, (phase - 0.62f) / 0.38f);
+    const Vec2 center    = origin - Vec2{(width - look.arrow) * 0.5f, 0} * scale;
     const Vec2 direction = kDirections.at(stage);
-    const Vec2 arrow     = center + direction * ((slide - 0.5f) * 9.0f * scale);
-    batch_.rotated(angle, arrow, [&] {
-        batch_.icon(ui::Icon::Back, arrow, Vec2{44.0f, 44.0f} * scale,
-                    {.top = gold, .bottom = ui::rgba(colors.amber)});
-    });
+    const Vec2 arrow     = center + direction * ((sweep - reset - 0.5f) * look.travel * scale);
+    const auto ink       = ui::rgba(look.ink);
+    const auto draw      = [&](Vec2 at, ui::Rgba top, ui::Rgba bottom) {
+        // Each layer rotates about its own centre so the relief always
+        // falls down the screen, including on the vertical arrows.
+        batch_.rotated(kAngles.at(stage), at, [&] {
+            batch_.icon(ui::Icon::Back, at, Vec2{look.arrow, look.arrow} * scale,
+                        ui::faded(ui::IconStyle{.top     = top,
+                                                .bottom  = bottom,
+                                                .outline = {look.stroke * scale, ink}},
+                                  alpha));
+        });
+    };
+    draw(arrow + Vec2{0, look.relief * scale}, ink, ink);
+    draw(arrow, ui::rgba(look.sun), ui::rgba(look.amber));
     if (hint.touch) {
-        // An upright index finger slides along the arrow, then lifts.
-        const f32  opacity = 1.0f - anim::ease(anim::Ease::QuadIn, (phase - 1.0f) / 0.35f);
-        const Vec2 tip =
-            center + Vec2{5.0f, -5.0f} * scale + direction * ((slide - 0.5f) * 31.0f * scale);
-        const auto ink    = ui::rgba(colors.ink);
-        const auto finger = [&](Vec2 offset, Vec2 dimensions, f32 radius, f32 edge) {
-            const auto color = edge > 0 ? ink : ivory;
-            batch_.box(centred(tip + offset * scale, (dimensions + Vec2{edge, edge}) * scale),
-                       ui::faded(ui::BoxStyle{.top    = color,
-                                              .bottom = color,
-                                              .radius = (radius + edge * 0.5f) * scale},
-                                 opacity));
+        // Lift the finger before returning to the start of the swipe.
+        const f32  opacity = alpha * (anim::ease(anim::Ease::SineOut, phase / 0.12f) -
+                                      anim::ease(anim::Ease::SineIn, (phase - 0.55f) / 0.19f));
+        const f32  unit    = look.finger * scale;
+        const Vec2 tip = center + Vec2{0.22f, -0.14f} * unit + direction * ((sweep - 0.5f) * unit);
+        const auto finger = [&](Vec2 offset, Vec2 dimensions, f32 edge) {
+            const auto color = edge > 0 ? ink : ui::rgba(look.ivory);
+            const Vec2 span  = (dimensions + Vec2{edge, edge}) * unit;
+            batch_.box(
+                centred(tip + offset * unit, span),
+                ui::faded(ui::BoxStyle{.top = color, .bottom = color, .radius = span.x * 0.5f},
+                          opacity));
         };
-        for (const f32 edge : {3.0f, 0.0f}) {
-            finger({0, 7}, {7, 21}, 3.5f, edge);
-            finger({6, 18}, {19, 16}, 6, edge);
-            batch_.rotated(-0.68f, tip + Vec2{-4, 18} * scale,
-                           [&] { finger({-4, 18}, {6, 14}, 3, edge); });
+        for (const f32 edge : {0.11f, 0.0f}) {
+            finger({0, 0.25f}, {0.25f, 0.75f}, edge);
+            finger({0.21f, 0.64f}, {0.68f, 0.57f}, edge);
+            batch_.rotated(-0.68f, tip + Vec2{-0.14f, 0.64f} * unit,
+                           [&] { finger({-0.14f, 0.64f}, {0.21f, 0.5f}, edge); });
         }
     }
 }

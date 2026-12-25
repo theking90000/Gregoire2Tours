@@ -162,13 +162,23 @@ struct UiStyle {
         f32 period = 1.0f; // s
     };
     struct Tutorial {
-        u32 top    = 0;
-        u32 bottom = 0;
-        u32 border = 0;
-        u32 ivory  = 0;
-        u32 ink    = 0;
-        u32 sun    = 0;
-        u32 amber  = 0;
+        u32 ivory      = 0;
+        u32 ink        = 0;
+        u32 sun        = 0;
+        u32 amber      = 0;
+        f32 portrait   = 0.0f;
+        f32 landscape  = 0.0f;
+        f32 size       = 0.0f;
+        f32 input_size = 0.0f;
+        f32 leading    = 0.0f;
+        f32 gap        = 0.0f;
+        f32 arrow      = 0.0f;
+        f32 stroke     = 0.0f;
+        f32 relief     = 0.0f;
+        f32 travel     = 0.0f;
+        f32 finger     = 0.0f;
+        f32 enter      = 0.0f;
+        f32 period     = 0.0f;
     };
     struct Resume {
         Tint             dim{};
@@ -283,8 +293,10 @@ inline constexpr UiStyle kUiStyle{
         },
     },
     .tutorial = {
-        .top = 0xA33749, .bottom = 0x491731, .border = 0xFFBD70,
         .ivory = 0xFFF7DC, .ink = 0x340E25, .sun = 0xFFE565, .amber = 0xFFB336,
+        .portrait = 0.34f, .landscape = 0.38f, .size = 32.0f, .input_size = 21.0f, .leading = 32.0f,
+        .gap = 14.0f, .arrow = 68.0f, .stroke = 3.5f, .relief = 2.5f,
+        .travel = 18.0f, .finger = 38.0f, .enter = 0.18f, .period = 1.35f,
     },
     .resume = {
         .dim = {.color = 0x081226, .opacity = 0.45f},
