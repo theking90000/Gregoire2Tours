@@ -36,9 +36,6 @@ namespace {
     return format == SG_PIXELFORMAT_SRGB8A8 || format == SG_PIXELFORMAT_SBGR8A8;
 }
 
-// Room for a few hundred meshes (two buffers each) and the renderer's own.
-constexpr int kBufferPoolSize = 512;
-
 } // namespace
 
 Device::Device() {

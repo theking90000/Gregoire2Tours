@@ -46,6 +46,11 @@ enum class ModelPass : u8 { Normal, ShadowOnly };
 [[nodiscard]] ModelPass piece_pass(const world::Piece& piece, const sim::ShapeTable& shapes,
                                    f64 plane_z, const sim::Contacts& contacts) noexcept;
 
+// Keep the craft's previous body and attachment points together until the
+// requested body is on the GPU. Shared by the runway and the hangar.
+[[nodiscard]] ModelRef craft_model(const ModelCache& models, const CraftLook& wanted,
+                                   CraftLook& shown) noexcept;
+
 struct FrameContext {
     f32  aspect = 1.0f;      // width / height of the screen
     Rect safe   = kUnitRect; // platform::safe_rect()
@@ -257,6 +262,10 @@ struct ShadowQuality {
 // shadow map, a pass of its own), render() inside it.
 class SceneView {
 public:
+    // Sparks, streak, shield shard and puff, plus each explosion and flame color.
+    static constexpr usize kEffectMeshes =
+        5 + ExplosionLook{}.fire.size() + ExplosionLook{}.smoke.size() +
+        ExplosionLook{}.debris.size() + PowerUpLook{}.flame_colors.size();
     static constexpr u32 kMaxMeshes    = 256;
     static constexpr u32 kMaxInstances = 4096;
 
@@ -332,10 +341,6 @@ private:
     // The spinning parts' clock (C33) on by `played` (the animations' step)
     // in a game, by the real time under the title and in the shop.
     void spin(const FrameContext& context, f32 played) noexcept;
-    // A plane's craft and livery (C15, C33): `wanted`'s model once on the
-    // GPU, else the craft drawn before (`shown`, updated: its points go
-    // with its model).
-    [[nodiscard]] ModelRef craft(const CraftLook& wanted, CraftLook& shown) const noexcept;
     // A craft's `body` turned by `rotation` about the point the flight puts
     // at `centre` (CraftLook::centre), its spinning parts with it (those on
     // the GPU), at the spin clock's time.

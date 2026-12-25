@@ -1,4 +1,6 @@
+#include <g2t/view/collision_shapes.hpp>
 #include <g2t/view/model_cache.hpp>
+#include <g2t/view/scene_view.hpp>
 
 #include <doctest/doctest.h>
 #include <support/allocations.hpp>
@@ -156,4 +158,103 @@ TEST_CASE("model cache: repeated biome visits reclaim CPU and GPU models and kee
         CHECK(library.model(tower) != nullptr);
     }
     CHECK(uploader.released >= 5);
+}
+
+TEST_CASE("model cache: a pending craft keeps the prior body and its attachment points") {
+    platform::FileLoader files;
+    assets::Library      library(files);
+    FakeUploader         uploader;
+    ModelCache           cache(uploader);
+    library.keep_biomes("port");
+    for (int i = 0; i < 10 && !cache.is_ready(); ++i) {
+        frame(files, library, cache);
+    }
+    REQUIRE(cache.is_ready());
+    view::CraftLook shown     = view::kAirlinerLook;
+    view::CraftLook requested = shown;
+    requested.model           = asset_id("plane.airliner.pivoine");
+    requested.centre.y += 1.0f;
+    const auto original = cache.find(shown.model);
+    REQUIRE(original.mesh != gfx::kNoMesh);
+    REQUIRE_FALSE(original.is_silhouette);
+    REQUIRE(library.silhouette(requested.model) != nullptr);
+    CHECK(cache.find(requested.model).mesh == gfx::kNoMesh);
+    REQUIRE(library.request(requested.model, 100));
+    // Keep the same craft both in flight and in the shop, even once the
+    // file has arrived while the GPU upload still waits for a slot.
+    for (int i = 0; i < 10 && library.state(requested.model) != LoadState::Ready; ++i) {
+        files.update();
+        library.update(0.0);
+    }
+    REQUIRE(library.state(requested.model) == LoadState::Ready);
+    CHECK(view::craft_model(cache, requested, shown).mesh == original.mesh);
+    CHECK(shown.model == view::kAirlinerLook.model);
+    CHECK(shown.centre.y == view::kAirlinerLook.centre.y);
+    cache.update(library);
+    const auto replacement = view::craft_model(cache, requested, shown);
+    CHECK_FALSE(replacement.is_silhouette);
+    CHECK(replacement.mesh != gfx::kNoMesh);
+    CHECK(replacement.mesh != original.mesh);
+    CHECK(shown.model == requested.model);
+    CHECK(shown.centre.y == requested.centre.y);
+    library.keep_biomes("cimes");
+    frame(files, library, cache);
+    CHECK(view::craft_model(cache, view::CraftLook{}, shown).mesh == replacement.mesh);
+    CHECK(shown.model == requested.model);
+}
+
+TEST_CASE("model cache: both biomes and every on-demand variant fit the scene and buffer budgets") {
+    platform::FileLoader files;
+    assets::Library      library(files);
+    FakeUploader         uploader;
+    ModelCache           cache(uploader);
+    library.keep_biomes("cimes", "port");
+    for (int i = 0; i < 10 && !cache.is_ready(); ++i) {
+        frame(files, library, cache);
+    }
+    REQUIRE(cache.is_ready());
+    const auto* catalog = library.catalog();
+    REQUIRE(catalog != nullptr);
+    usize variants     = 0;
+    usize placeholders = 0;
+    for (const auto& entry : catalog->entries()) {
+        variants += entry.variants.size();
+        if (!entry.on_demand || entry.category != assets::Category::Plane) {
+            placeholders += entry.variants.size();
+        }
+        REQUIRE(library.request(entry.id));
+    }
+    for (usize i = 0; i < 2 * variants && cache.model_count() < variants; ++i) {
+        frame(files, library, cache);
+    }
+    REQUIRE(cache.model_count() == variants);
+    CHECK(uploader.released == 0);
+    CHECK(uploader.labels.size() == variants + placeholders);
+    for (const auto& entry : catalog->entries()) {
+        for (usize variant = 0; variant < entry.variants.size(); ++variant) {
+            const auto uploaded = cache.find(entry.id, variant);
+            REQUIRE(uploaded.mesh != gfx::kNoMesh);
+            CHECK(uploader.labels.at(uploaded.mesh) == entry.variants.at(variant).file);
+        }
+    }
+    const usize meshes = uploader.labels.size() + view::SceneView::kEffectMeshes;
+    // Two instance streams plus UI, debug lines and debug text.
+    constexpr usize kOtherBuffers = 2 + 1 + 1 + 1;
+    CHECK(meshes <= view::SceneView::kMaxMeshes);
+    CHECK(2 * meshes + kOtherBuffers <= gfx::Device::kBufferPoolSize);
+    const auto collision = view::collision_shapes(*catalog, view::kPlaneModel);
+    if (!collision) {
+        FAIL("the full catalog must fit the collision table");
+        return;
+    }
+    const auto& table = collision->table;
+    usize       boxes = 0;
+    for (usize i = 0; i < table.size(); ++i) {
+        boxes += table.boxes(static_cast<sim::ShapeId>(i)).size();
+    }
+    CHECK(table.size() <= sim::kMaxShapes);
+    CHECK(boxes <= sim::kMaxShapeBoxes);
+    MESSAGE(variants, " models, ", placeholders, " silhouettes, ", meshes, " meshes, ",
+            2 * meshes + kOtherBuffers, " buffers, ", table.size(), " collision shapes, ", boxes,
+            " boxes");
 }

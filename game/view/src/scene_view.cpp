@@ -1,4 +1,5 @@
 #include <g2t/anim/ease.hpp>
+#include <g2t/core/assert.hpp>
 #include <g2t/core/asset_id.hpp>
 #include <g2t/core/math.hpp>
 #include <g2t/view/scene_view.hpp>
@@ -101,11 +102,10 @@ struct TakeoffFrame {
 
 } // namespace
 
-ModelRef SceneView::craft(const CraftLook& wanted, CraftLook& shown) const noexcept {
-    // Until it is on the GPU, the one it had, with its own points.
-    const ModelRef model = models_.find(wanted.model);
+ModelRef craft_model(const ModelCache& models, const CraftLook& wanted, CraftLook& shown) noexcept {
+    const ModelRef model = models.find(wanted.model);
     if (model.mesh == gfx::kNoMesh || model.is_silhouette) {
-        return models_.find(shown.model);
+        return models.find(shown.model);
     }
     shown = wanted;
     return model;
@@ -236,6 +236,7 @@ SceneView::SceneView(const gfx::Device& device, ShadowQuality shadows)
     make_explosion();
     make_actions();
     make_afterburner();
+    G2T_ASSERT(meshes_.size() == kEffectMeshes, "the scene budget includes every effect mesh");
 }
 
 // The explosion's effects (C18): their settings, and a mesh per look.
@@ -808,7 +809,7 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
 
     // The craft (C33), its livery (C15): the one drawn before until it is
     // on the GPU, its points with it.
-    const ModelRef   plane_model = craft(context.plane_craft, plane_shown_);
+    const ModelRef   plane_model = craft_model(models_, context.plane_craft, plane_shown_);
     const CraftLook& plane_look  = plane_shown_;
 
     attitude_.update(velocity, flight.edge_bumps, flight.last_bump, dt);
@@ -880,10 +881,10 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
     // there as the camera glides to it, and on the runway until it is there.
     // It wears the livery looked at, the runway's the one worn: back from
     // the shop, each keeps its own all along the glide.
-    const ModelRef           parked_model = craft(context.parked_craft, parked_shown_);
-    const world::Hangar&     hangar       = world.runway().hangar;
-    const Vec3d              parked       = parked_centre(hangar, parked_shown_, hangar_camera_);
-    const std::optional<f32> glide        = title_glide_of(context, title_camera_);
+    const ModelRef       parked_model = craft_model(models_, context.parked_craft, parked_shown_);
+    const world::Hangar& hangar       = world.runway().hangar;
+    const Vec3d          parked       = parked_centre(hangar, parked_shown_, hangar_camera_);
+    const std::optional<f32> glide    = title_glide_of(context, title_camera_);
     const f64 behind     = present(context, glide, plane, parked,
                                    hangar_frame(context, parked_model, parked_shown_, hangar.yaw));
     const CameraRig& rig = rig_;

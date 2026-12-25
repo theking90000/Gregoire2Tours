@@ -29,6 +29,12 @@ void ModelCache::start(const assets::Library& library) {
     for (usize e = 0; e < catalog_->entries().size(); ++e) {
         const assets::Entry& entry = catalog_->entries()[e];
         slots_[e].resize(entry.variants.size());
+        // The shop and the flight keep their previous craft until the new
+        // body is ready. Parts wait too. Reserving a GPU mesh per unused
+        // placeholder would exhaust the buffer pool during a biome crossing.
+        if (entry.on_demand && entry.category == assets::Category::Plane) {
+            continue;
+        }
         for (usize v = 0; v < entry.variants.size(); ++v) {
             Slot& slot = slots_[e][v];
             if (const assets::Mesh* silhouette = library.silhouette(entry.id, v)) {

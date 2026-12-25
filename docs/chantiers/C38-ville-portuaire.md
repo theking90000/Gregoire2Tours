@@ -126,6 +126,24 @@ Les propositions suivantes seront vérifiées en contexte à chaque pause.
   Au port, quatre exemplaires de `port.seawall` couvrent les 1 976 m
   de façade de la ville à la mer. Le couronnement est à −9 m,
   les contreforts descendent à −228 m dans le brouillard.
+- T5 — `view::ModelCache` laisse en mémoire CPU les silhouettes des
+  appareils et pièces à la demande (`Category::Plane` et `on_demand`).
+  Tant que le nouveau modèle manque sur le GPU, `find` renvoie
+  `gfx::kNoMesh` pour ces entrées. `view::craft_model` conserve le corps
+  précédent avec ses points d’attache, en vol et au hangar. Les autres
+  modèles conservent leurs silhouettes sur le GPU.
+- T5 — Le test de charge de `tests/view/model_cache_tests.cpp` charge
+  le catalogue entier, y compris les deux variantes du hangar. Il compte
+  les envois à la place du pilote graphique. Avec 124 variantes réelles,
+  99 silhouettes et 19 maillages d’effets (`SceneView::kEffectMeshes`),
+  la scène occupe au plus 242 des 256 maillages, soit 14 libres. Les
+  sommets et les indices prennent deux tampons par maillage. Avec les
+  deux tampons d’instances, l’interface, les lignes et le texte de
+  diagnostic, la borne est de 489 tampons sur 512
+  (`gfx::Device::kBufferPoolSize`), soit 23 libres. Seuls les bâtiments
+  et obstacles alimentent `view::collision_shapes`, avec 76 formes sur
+  128 et 94 boîtes sur 512, soit 52 formes et 418 boîtes libres.
+  La boîte de l’avion est séparée.
 
 ## Tâches
 
@@ -285,3 +303,12 @@ Les propositions suivantes seront vérifiées en contexte à chaque pause.
   vérifient l’orientation, la position, les dimensions et l’absence
   d’obstacle à la jonction. `just test` réussi, 73 groupes CTest,
   159 tests JavaScript et la même empreinte sur les 20 graines.
+- 2026-12-25 — T5, budget graphique. Avec tous les appareils du hangar
+  et les deux décors, le catalogue complet pouvait porter la scène
+  à 267 maillages pour 256 places. Le retrait des 25 silhouettes
+  d’appareils et de pièces jamais dessinées sur le GPU ramène la borne
+  à 242, sans augmenter les plafonds. Le test de remplacement conserve
+  l’avion précédent jusqu’à l’envoi effectif du nouveau modèle, puis
+  vérifie sa présence après le changement de décor. Les cinq tests
+  du cache passent avec 426 assertions. `just test` réussi, 73 groupes
+  CTest, 159 tests JavaScript, 124 tronçons sans alerte ni blocage.

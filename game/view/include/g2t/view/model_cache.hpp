@@ -47,10 +47,10 @@ struct ModelRef {
     bool        is_silhouette = true; // the real model has not arrived (or failed)
 };
 
-// The models of the Library on the GPU. Every silhouette is uploaded as
-// soon as the startup is ready; each real model replaces its silhouette
-// the frame after it arrives, a few per frame so that a burst of arrivals
-// does not stall one frame. A model that failed keeps its silhouette.
+// The models of the Library on the GPU. Upload drawable silhouettes at
+// startup, then real models a few per frame. On-demand craft and parts
+// never draw placeholders: find() returns kNoMesh until the upload succeeds.
+// Other models keep their silhouette on failure or eviction.
 // find() is cheap and never allocates.
 class ModelCache {
 public:
