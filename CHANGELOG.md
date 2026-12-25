@@ -2,7 +2,8 @@
 
 ## À venir
 
-- D'autres nouveautés.
+- À grande vitesse, votre avion suit mieux les rampes.
+- Les pièces et les bonus vous laissent le temps d’éviter les obstacles.
 
 ## 0.35.0 — Bonus (25/12/2026)
 

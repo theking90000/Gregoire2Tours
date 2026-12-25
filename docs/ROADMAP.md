@@ -205,6 +205,7 @@ besoin (pas forcément terminés).
 | C41 | Décor : la côte et ses falaises | C24, C22, C08 | Terminé | [C41](chantiers/C41-cote-falaises.md) |
 | C42 | Tutoriel du premier vol | C03, C09, C14, C38 | Terminé | [C42](chantiers/C42-tutoriels.md) |
 | C43 | Achat des améliorations des power-ups | C14, C15, C25 | Terminé | [C43](chantiers/C43-ameliorations.md) |
+| C44 | Stabilisation des placements et des tests (0.35.1) | C09, C11, C25 | En cours | [C44](chantiers/C44-stabilisation.md) |
 
 ### C01 — Rendu 3D et scène
 Caméra perspective, éclairage simple (directionnel + ambiant teinté), brouillard de
@@ -769,6 +770,11 @@ Le 2026-12-25, **C43 et J5 terminés** en version 0.35.0. Achats et durées
 vérifiés en natif et parcours d'achat essayé en WebGL2. Les échecs antérieurs
 de vitesse et de placement restent à traiter (§7). J6 n'est pas lancé.
 
+Le 2026-12-25, le propriétaire lance [C44](chantiers/C44-stabilisation.md)
+pour la 0.35.1 avant J6. Les placements et le suivi des rampes sont
+corrigés. La vitesse et la difficulté restent inchangées. Le résultat
+attend la validation du propriétaire.
+
 Ordre suivi dans J1 : **C04** (il apporte aussi la bibliothèque
 mathématique dont tout le reste a besoin) → C03 → C21 → C02 → C22 → C01 → C05 → C06 → C07 (base)
 → C19 (base). Les biomes (C16) attendent J2 : on habille le monde une fois qu'on sait
@@ -801,12 +807,9 @@ portuaire, campagne, côte et canyon.
 
 À trier lors de la planification des chantiers concernés.
 
-- **Contrôles de vitesse et de placement** (25/12/2026). Conserver le réglage
-  de vitesse et de difficulté confirmé par le propriétaire. Depuis `0a944b4`,
-  plusieurs tests attendent les anciens temps de vol. Avant l’ajout des parcours
-  du canyon, le contrôle à 180 s signalait déjà des bonus sans place ou des
-  pièces menant à un obstacle sur 10 des 20 départs aux cimes. Revoir séparément
-  ces placements et les temps attendus par les tests.
+- **Contrôles de vitesse et de placement** (25/12/2026). Traités dans
+  [C44](chantiers/C44-stabilisation.md). Le réglage de `0a944b4` est conservé.
+  Les 2 000 départs de trois minutes passent sans blocage.
 - **Missions propres à un décor** (renvoyées par C31 à C24, 2026-12-19) : « Traversez
   le port », etc., quand il y aura au moins deux décors.
 - **Fêter les achats du hangar** (écarté de C37, 2026-12-19) : une animation quand on
