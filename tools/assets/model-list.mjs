@@ -37,9 +37,13 @@ export const LIMITS = {
  */
 export const PART_LIMITS = { triangles: 600, min: [0.2, 0.1, 0.1], max: [48, 16, 48] };
 
+// Tiled scenery (C38): large sections of terrain, still within the scenery
+// triangle budget. Keep the small prop guards on everything else.
+const TILE_LIMITS = { ...LIMITS.scenery, max: [500, 220, 250] };
+
 const ID = /^[a-z0-9]+(?:[.\-_][a-z0-9]+)*$/;
 const VARIANT_NAME = /^[a-z0-9]+$/;
-const ENTRY_FIELDS = ["id", "category", "essential", "onDemand", "part", "biomes", "builder", "livery", "family", "source", "turn", "file", "size", "params", "collision", "variants"];
+const ENTRY_FIELDS = ["id", "category", "essential", "onDemand", "part", "tile", "biomes", "builder", "livery", "family", "source", "turn", "file", "size", "params", "collision", "variants"];
 const VARIANT_FIELDS = ["name", "params", "collision"];
 const SIZE_AXES = ["width", "height", "length"];
 
@@ -110,6 +114,8 @@ export function resolveModels(models) {
       throw new Error(`${where}: onDemand must be true or false`);
     if (model.part !== undefined && (model.part !== true || model.category !== "plane"))
       throw new Error(`${where}: part is true for a craft's spinning part (category plane), or left out`);
+    if (model.tile !== undefined && (model.tile !== true || model.category !== "scenery"))
+      throw new Error(`${where}: tile is true for large scenery sections, or left out`);
     if (model.onDemand && model.essential)
       throw new Error(`${where}: a model is essential (loaded at startup) or on demand (only when the game asks), not both`);
     if (!Array.isArray(model.biomes) || !model.biomes.length ||
@@ -172,6 +178,7 @@ export function resolveModels(models) {
         essential: model.essential ?? false,
         onDemand: model.onDemand ?? false,
         ...(model.part ? { part: true } : {}),
+        ...(model.tile ? { tile: true } : {}),
         biomes: [...model.biomes],
         variant: variant.name,
         file,
@@ -200,7 +207,7 @@ export const variantLabel = (v) => (v.variant ? `${v.id} ${v.variant}` : v.id);
  */
 export function checkMeasures(variant, { triangles, bounds }) {
   const label = variantLabel(variant);
-  const limit = variant.part ? PART_LIMITS : LIMITS[variant.category];
+  const limit = variant.part ? PART_LIMITS : variant.tile ? TILE_LIMITS : LIMITS[variant.category];
   const warnings = [];
   if (triangles > limit.triangles)
     warnings.push(`${label}: ${triangles} triangles, over the indicative ${variant.part ? "part" : variant.category} budget of ${limit.triangles}`);

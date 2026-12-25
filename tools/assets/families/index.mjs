@@ -20,6 +20,14 @@ import * as craftHelicopter from "./craft-helicopter.mjs";
 import * as craftSketch from "./craft-sketch.mjs";
 import * as fighterJet from "./fighter-jet.mjs";
 import * as helicopter from "./helicopter.mjs";
+import * as portCargo from "./port-cargo.mjs";
+import * as portCity from "./port-city.mjs";
+import * as portCrane from "./port-crane.mjs";
+import * as portQuay from "./port-quay.mjs";
+import * as portRunway from "./port-runway.mjs";
+import * as portSea from "./port-sea.mjs";
+import * as portWarehouse from "./port-warehouse.mjs";
+import * as portYard from "./port-yard.mjs";
 import * as powerUp from "./power-up.mjs";
 import * as powerUpHalo from "./power-up-halo.mjs";
 
@@ -41,6 +49,14 @@ export const FAMILIES = {
   "craft-sketch": craftSketch,
   "fighter-jet": fighterJet,
   helicopter,
+  "port-cargo": portCargo,
+  "port-city": portCity,
+  "port-crane": portCrane,
+  "port-quay": portQuay,
+  "port-runway": portRunway,
+  "port-sea": portSea,
+  "port-warehouse": portWarehouse,
+  "port-yard": portYard,
   "power-up": powerUp,
   "power-up-halo": powerUpHalo,
 };

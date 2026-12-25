@@ -13,6 +13,7 @@
  *   the crafts (C33).
  * - part: true for a craft's spinning part (C33: propeller, rotor), its
  *   own model; lighter guards (PART_LIMITS of model-list.mjs).
+ * - tile: a large section of scenery, same triangle budget as small props.
  * - biomes: the biomes the model belongs to (C16, decision 5), e.g.
  *   ["cimes"], or ["*"] for every biome (the plane). Written to the catalog;
  *   the game still loads every model (the sorting comes with a second biome).
@@ -51,6 +52,9 @@ import { collision as mastCollision } from "./families/cimes-mast.mjs";
 import { collision as runwayCollision } from "./families/cimes-runway.mjs";
 import { collision as scaffoldCollision } from "./families/cimes-scaffold.mjs";
 import { collision as skybridgeCollision } from "./families/cimes-skybridge.mjs";
+
+// Tiled landscape sections, never part of a collision or a gameplay draw.
+const landscape = { category: "scenery", tile: true, biomes: ["port"] };
 
 export const MODELS = [
   {
@@ -401,6 +405,35 @@ export const MODELS = [
       collision: scaffoldCollision({ lanes, high: true }),
     })),
   },
+
+  // Waterfront (C38). Continuous pavement and sea, independent rows of
+  // structures, vessels and cargo. Everything streams with the biome.
+  { ...landscape, id: "port.quay", family: "port-quay" },
+  {
+    ...landscape, id: "port.sea", family: "port-sea",
+    variants: [{ name: "a" }, { name: "b", params: { phase: 3 } }],
+  },
+  {
+    ...landscape, id: "port.warehouse", family: "port-warehouse",
+    variants: [{ name: "a" }, { name: "b", params: { bays: 3, height: 24, paint: "port.edge" } }],
+  },
+  {
+    ...landscape, id: "port.yard", family: "port-yard",
+    variants: [
+      { name: "a" },
+      { name: "b", params: { stacks: [["blue", "sand"], ["navy"], ["red", "sand", "blue"]] } },
+    ],
+  },
+  {
+    ...landscape, id: "port.cargo", family: "port-cargo",
+    variants: [{ name: "a" }, { name: "b", params: { hull: "port.navy", courses: [3, 2, 1, 2] } }],
+  },
+  { ...landscape, id: "port.crane", family: "port-crane" },
+  {
+    ...landscape, id: "port.city", family: "port-city",
+    variants: [{ name: "a" }, { name: "b", params: { heights: [23, 58, 46, 61, 39, 28, 53], spire: true } }],
+  },
+  { id: "runway.port", category: "building", biomes: ["port"], family: "port-runway", collision: runwayCollision() },
 ];
 
 /**

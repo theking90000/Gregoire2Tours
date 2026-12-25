@@ -1344,6 +1344,193 @@
           "triangles": 1762
         }
       ]
+    },
+    {
+      "id": "port.quay",
+      "category": "scenery",
+      "essential": false,
+      "biomes": ["port"],
+      "variants": [
+        {
+          "file": "models/port-quay.glb",
+          "silhouette": "port.quay",
+          "bounds": {
+            "min": [-180, 0, -60.301],
+            "max": [180, 17.931, 60.301]
+          },
+          "triangles": 486
+        }
+      ]
+    },
+    {
+      "id": "port.sea",
+      "category": "scenery",
+      "essential": false,
+      "biomes": ["port"],
+      "variants": [
+        {
+          "file": "models/port-sea-a.glb",
+          "silhouette": "port.sea.a",
+          "bounds": {
+            "min": [-240, 0, -60.01],
+            "max": [240, 1.231, 60.01]
+          },
+          "triangles": 408
+        },
+        {
+          "file": "models/port-sea-b.glb",
+          "silhouette": "port.sea.b",
+          "bounds": {
+            "min": [-240, 0, -60.01],
+            "max": [240, 1.231, 60.01]
+          },
+          "triangles": 407
+        }
+      ]
+    },
+    {
+      "id": "port.warehouse",
+      "category": "scenery",
+      "essential": false,
+      "biomes": ["port"],
+      "variants": [
+        {
+          "file": "models/port-warehouse-a.glb",
+          "silhouette": "port.warehouse.a",
+          "bounds": {
+            "min": [-32.799, 0, -54],
+            "max": [32.799, 38.817, 54]
+          },
+          "triangles": 368
+        },
+        {
+          "file": "models/port-warehouse-b.glb",
+          "silhouette": "port.warehouse.b",
+          "bounds": {
+            "min": [-32.799, 0, -54],
+            "max": [32.799, 31.579, 54]
+          },
+          "triangles": 552
+        }
+      ]
+    },
+    {
+      "id": "port.yard",
+      "category": "scenery",
+      "essential": false,
+      "biomes": ["port"],
+      "variants": [
+        {
+          "file": "models/port-yard-a.glb",
+          "silhouette": "port.yard.a",
+          "bounds": {
+            "min": [-15, 0, -51],
+            "max": [15, 29.999, 51]
+          },
+          "triangles": 780
+        },
+        {
+          "file": "models/port-yard-b.glb",
+          "silhouette": "port.yard.b",
+          "bounds": {
+            "min": [-15, 0, -51],
+            "max": [15, 29.999, 51]
+          },
+          "triangles": 780
+        }
+      ]
+    },
+    {
+      "id": "port.cargo",
+      "category": "scenery",
+      "essential": false,
+      "biomes": ["port"],
+      "variants": [
+        {
+          "file": "models/port-cargo-a.glb",
+          "silhouette": "port.cargo.a",
+          "bounds": {
+            "min": [-30.005, 0, -89.5],
+            "max": [30.005, 71.503, 89.5]
+          },
+          "triangles": 586
+        },
+        {
+          "file": "models/port-cargo-b.glb",
+          "silhouette": "port.cargo.b",
+          "bounds": {
+            "min": [-30.005, 0, -89.5],
+            "max": [30.005, 71.503, 89.5]
+          },
+          "triangles": 586
+        }
+      ]
+    },
+    {
+      "id": "port.crane",
+      "category": "scenery",
+      "essential": false,
+      "biomes": ["port"],
+      "variants": [
+        {
+          "file": "models/port-crane.glb",
+          "silhouette": "port.crane",
+          "bounds": {
+            "min": [-107, 0, -39.007],
+            "max": [107, 134.995, 39.007]
+          },
+          "triangles": 344
+        }
+      ]
+    },
+    {
+      "id": "port.city",
+      "category": "scenery",
+      "essential": false,
+      "biomes": ["port"],
+      "variants": [
+        {
+          "file": "models/port-city-a.glb",
+          "silhouette": "port.city.a",
+          "bounds": {
+            "min": [-89.996, 0, -120],
+            "max": [89.996, 131.005, 120]
+          },
+          "triangles": 234
+        },
+        {
+          "file": "models/port-city-b.glb",
+          "silhouette": "port.city.b",
+          "bounds": {
+            "min": [-89.996, 0, -120],
+            "max": [89.996, 138.008, 120]
+          },
+          "triangles": 190
+        }
+      ]
+    },
+    {
+      "id": "runway.port",
+      "category": "building",
+      "essential": false,
+      "biomes": ["port"],
+      "variants": [
+        {
+          "file": "models/runway-port.glb",
+          "silhouette": "runway.port",
+          "bounds": {
+            "min": [-30.096, 0, -90.1],
+            "max": [30.096, 160.513, 90.1]
+          },
+          "collision": [
+            {
+              "min": [-30, 157, -90],
+              "max": [30, 160, 90]
+            }
+          ],
+          "triangles": 1126
+        }
+      ]
     }
   ]
 }

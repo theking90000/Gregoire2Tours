@@ -64,6 +64,14 @@ Les propositions suivantes seront vérifiées en contexte à chaque pause.
   Sans cette option, les graines 34, 35 et 36 donnent respectivement
   la brume (`port-mist`), le soleil (`port-sun`) et le coucher (`port-sunset`).
 
+- T2 — Dans l’atelier, `tile: true` réserve aux grandes sections de décor
+  une taille maximale de 500 × 220 × 250 m (x, y, z), toujours sous le
+  plafond de 1 000 triangles. Les dalles `port.quay` (x = −88, y = −12) et
+  `port.sea` (x = 330, y = −11, puis tous les 480 m) se posent tous les
+  120 m en z. Le quai est au niveau de vol 0, l’eau à −10 m.
+  `port.warehouse`, `port.yard`, `port.cargo`, `port.crane` et `port.city`
+  sont indépendants. `runway.port` partage le tablier de départ des cimes.
+
 ## Tâches
 
 - [x] T1 — **Ambiances** du port : 3 propositions en données, captures en jeu (monde
@@ -124,3 +132,7 @@ Les propositions suivantes seront vérifiées en contexte à chaque pause.
   planches en jeu et le contrôle complet clôtureront ces deux tâches
   avant la validation du décor et des obstacles. Garder les indications
   d’esquive lisibles devant les grues orange au coucher.
+- 2026-12-25 — T2, atelier. Treize variantes dans huit familles, 132 156
+  octets de modèles compressés hors silhouettes. Deux générations identiques
+  avec `just assets`, puis `just test` réussi. Aucun modèle indispensable
+  ajouté. Les planches et le contrôle complet attendent la mise en scène.

@@ -123,7 +123,7 @@ export function crown(p, y0, y1, W, L) {
 }
 
 /** The deck: the slab, its paint and its lights; `top` is the runway's surface. */
-function deck(p, top, W, L) {
+export function deck(p, top, W, L) {
   const z0 = -L / 2, z1 = L / 2, paint = (w, l, x, z) => box({ size: [w, LIFT, l], at: [x, top, z], color: p.paint });
   const parts = [
     box({ size: [W, p.deck, L], at: [0, top - p.deck, 0], color: p.trim, top: p.tarmac, bottom: "cimes.slate" }),
