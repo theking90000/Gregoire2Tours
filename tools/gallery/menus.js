@@ -1045,9 +1045,12 @@ export function drawNews(kit, version, lines, scroll, look = SHOWN, held = null)
 export const SHOP_STYLE = M.shop;
 
 /** The coins' pill at the top right, as on the title's bar (drawTopBar): the balance. Returns its rectangle. */
-function balancePill(kit, coins, a, dy, pop = 0) {
+function balancePill(kit, coins, a, dy, pop = 0, withTabs = false) {
   const B = M.topBar, s = kit.scale, area = kit.area;
-  const bh = B.height * s, pad = B.padding * s, icon = B.icon * s, size = B.size * s, text = String(coins);
+  const bh = B.height * s, pad = B.padding * s, icon = B.icon * s, text = String(coins);
+  const room = area.right - (kit.wide ? kit.centreX : area.left) - 3 * kit.m;
+  const textRoom = Math.max(1, room * 0.49 - 2 * pad - icon - B.gap * s);
+  const size = withTabs ? kit.fit(text, B.size * s, textRoom, true) : B.size * s;
   const w = pad + icon + B.gap * s + kit.measure(text, size, true) + pad;
   const x = area.right - kit.m - w, y = area.top + kit.m + dy, cy = y + bh / 2;
   kit.pill(x, y, w, bh, a);
@@ -1155,10 +1158,11 @@ function shopTabs(kit, bonus, pill, a, held) {
   return ["Appareils", "Bonus"].map((text, i) => {
     const id = i ? "tab-bonus" : "tab-craft", active = bonus === !!i;
     const bw = (w - gap) * (i ? 0.41 : 0.59), bx = i ? x + w - bw : x;
-    const cx = bx + bw / 2, size = kit.fit(text, 21 * s, bw - 12 * s);
-    kit.pill(bx, pill.y, bw, h, a, 13 * s, active || held === id ? 0.98 : 0.72);
-    kit.line(text, cx, pill.y + h * 0.48, size, { alpha: a, align: "centre", color: active ? M.button.label.color : M.label.color });
-    if (active) kit.batch.box(bx + bw * 0.16, pill.y + h - 7 * s, bw * 0.68, 3 * s, { top: rgba(M.button.label.color, a), radius: 2 * s });
+    const size = kit.fit(text, M.label.size * s, Math.max(0, bw - 14 * s));
+    const sink = kit.litBox(bx, pill.y, bw, h, h * 0.3,
+      active ? M.button.colors.blue : M.settings.track.off, held === id, a);
+    kit.line(text, bx + bw / 2, pill.y + h / 2 + sink, size, { alpha: a, align: "centre",
+      color: active ? M.button.label.color : S.text.color, outline: [M.title.outline.width, M.title.outline.color] });
     return { id, x: bx, y: pill.y, w: bw, h, alpha: a };
   });
 }
@@ -1178,52 +1182,82 @@ function bonusFace(kit, kind, x, y, d, a) {
     inner: S.score.star.inner, outline: [outline[0], rgba(outline[1], a)] });
 }
 
+function bonusGauges(kit, shop, x, cy, width, height, level, selected, a) {
+  const s = kit.scale, gap = 3 * s, step = (width + gap) / 6;
+  for (let j = 0; j < 6; ++j) {
+    const bx = x + j * step, y = cy - height / 2;
+    progressBar(kit, bx, y, step - gap, height, j < level ? 1 : 0, a);
+    if (selected && j === level)
+      kit.batch.box(bx, y, step - gap, height, { top: rgba(M.button.label.color, 0), radius: height / 2,
+        border: [1.8 * s, rgba(M.button.label.color, a)] });
+    if (selected && j + 1 === level && shop.now - shop.upgraded < 0.45) {
+      const glow = (1 - clamp01((shop.now - shop.upgraded) / 0.45)) ** 2;
+      kit.batch.box(bx, y, step - gap, height, { top: rgba(S.text.color, glow * 0.8 * a),
+        bottom: rgba(M.button.label.color, glow * a), radius: height / 2 });
+    }
+  }
+}
+
 function drawBonuses(kit, shop, pill, out, look, held) {
   const { scale: s, m, area, wide, batch } = kit, a = look.alpha;
-  const gap = 8 * s, top = pill.y + pill.h + 12 * s, bottom = area.bottom - m + look.dy;
-  const width = Math.min((area.right - area.left - 2 * m - (wide ? 2 * m : 0)) / (wide ? 2 : 1), 420 * s);
-  const left = kit.centreX - (wide ? width + m : width / 2), right = wide ? kit.centreX + m : left;
-  const room = bottom - top, half = wide ? room : Math.min(365 * s, room * 0.57);
-  const row = (half - 4 * gap) / 5, chosen = shop.bonusIndex;
   const yellow = M.button.label.color, green = SHOP_STYLE.status.equippedColor;
-  const listY = top + (wide ? 0 : Math.max(0, room - half - 270 * s) / 2);
-  BONUSES.forEach(([kind, name], i) => {
+  const W = area.right - area.left, gap = X.panel.gap * s;
+  const width = wide ? Math.min(X.panel.wideWidth * s, W / 2 - 1.5 * m) : Math.min(X.panel.width * s, W - 2 * m);
+  const offset = wide ? (width + m) / 2 : 0, listX = kit.centreX - offset, detailX = kit.centreX + offset;
+  const top = pill.y + pill.h + gap, bottom = area.bottom - m + look.dy;
+  const size = kit.squareSize(), buttonGap = Math.min(M.button.gap * s, width * 0.09);
+  const buttonY = bottom - kit.labelHang() - size / 2;
+  const aw = Math.min(X.challenge.width * s, width - buttonGap - size), ah = X.challenge.height * s;
+  const left = detailX - (size + buttonGap + aw) / 2;
+  const room = buttonY - size / 2 - gap - top;
+  const detailH = wide ? Math.min(154 * s, room) : Math.min(96 * s, room * 0.22);
+  const first = wide ? area.top + m + look.dy : top, available = wide ? bottom - first : room - detailH - gap;
+  const titleRoom = Math.min(72 * s, available - 304 * s), titleH = titleRoom >= 46 * s ? titleRoom : 0;
+  const listH = Math.min(available - titleH, (X.row.height * 5 + 16) * s);
+  const listY = first + (available - listH + titleH) / 2;
+  if (titleH) kit.titleCentred("Bonus", listX, listY - titleH * 0.56, titleH * 0.72, a);
+  kit.panel(listX - width / 2, listY, width, listH, a);
+
+  const pad = 8 * s, row = (listH - 2 * pad) / 5, face = Math.min(44 * s, row * 0.72);
+  const rowX = listX - width / 2 + pad, end = listX + width / 2 - 2 * pad;
+  const gaugeX = rowX + face + X.row.gap * s + pad, gaugeH = Math.min(X.bar.height * s, row * 0.22);
+  const chosen = shop.bonusIndex;
+  BONUSES.forEach(([kind, name, , base], i) => {
     const level = shop.levels[i], price = UPGRADE_PRICES[level], active = i === chosen;
-    const id = "bonus:" + i, y = listY + i * (row + gap), cy = y + row / 2;
-    const bg = active || held === id ? M.button.colors.blue : S.pill;
-    batch.box(left, y, width, row, { top: rgba(bg.top, a * 0.96), bottom: rgba(bg.bottom, a * 0.96), radius: 13 * s,
-      border: [s * (active ? 3 : 1.5), rgba(active ? yellow : M.label.color, a * (active ? 1 : 0.48))] });
-    const face = Math.min(row * 0.78, 46 * s), size = Math.min(19 * s, row * 0.43);
-    bonusFace(kit, kind, left + 9 * s + face / 2, cy, face, a);
-    const nameX = left + face + 16 * s, levelX = left + width * 0.68;
-    kit.line(name, nameX, cy, kit.fit(name, size, levelX - nameX - 22 * s), { alpha: a });
-    const lit = active && shop.now - shop.upgraded < 0.45;
-    kit.line(level + "/6", levelX, cy, size * (lit ? 1.12 : 0.9), { alpha: a, align: "centre", color: lit ? green : yellow });
-    const end = left + width - 10 * s;
-    if (price) kit.coin(end - size / 2, cy, size, a);
-    kit.line(price ? String(price) : "MAX", end - (price ? size + 4 * s : 0), cy, size * 0.88,
-      { alpha: a, align: "right", color: price ? S.text.color : green });
-    out.push({ id, x: left, y, w: width, h: row, alpha: a });
+    const id = "bonus:" + i, y = listY + pad + i * row, cy = y + row / 2, rowH = row - 2 * s;
+    if (active || held === id) batch.box(rowX, y + s, width - 2 * pad, rowH, {
+      top: rgba(M.button.colors.blue.top, a * 0.28), bottom: rgba(M.button.colors.blue.bottom, a * 0.18), radius: 16 * s });
+    bonusFace(kit, kind, rowX + pad + face / 2, cy, face, a);
+    const gaugeY = cy + Math.min(14 * s, row * 0.21);
+    bonusGauges(kit, shop, gaugeX, gaugeY, end - 74 * s - gaugeX, gaugeH, level, active, a);
+    const nameY = cy - Math.min(12 * s, rowH * 0.19), em = Math.min(X.row.text * s, rowH * 0.36);
+    const timeW = kit.line((base + (level - 1) * level) + " s", end, nameY, em,
+      { alpha: a, align: "right", color: M.label.color, tabular: true });
+    kit.line(name, gaugeX, nameY, kit.fit(name, em, end - timeW - 8 * s - gaugeX),
+      { alpha: a, color: active ? yellow : S.text.color });
+    const amount = Math.min(em, X.bar.count * s), coin = amount * 1.12;
+    if (price) kit.coin(end - coin / 2, gaugeY, coin, a);
+    kit.line(price ? String(price) : "MAX", end - (price ? coin + 4 * s : 0), gaugeY, amount,
+      { alpha: a, align: "right", tabular: !!price, color: price ? S.text.color : green });
+    out.push({ id, x: rowX, y: y + s, w: width - 2 * pad, h: rowH, alpha: a });
   });
+
   const [, name, desc, base] = BONUSES[chosen], level = shop.levels[chosen], price = UPGRADE_PRICES[level];
   const duration = base + (level - 1) * level, poor = shop.balance < price;
   const change = price ? duration + " s  à  " + (duration + 2 * level) + " s   (+" + 2 * level + " s)" : duration + " s";
-  const detailY = wide ? top : listY + half + gap * 1.5;
-  const available = Math.min(320 * s, bottom - detailY), y = detailY + (bottom - detailY - available) / 2;
-  const h = Math.min(62 * s, available * 0.26), ph = available - h - 12 * s, cx = right + width / 2;
-  kit.panel(right, y, width, ph, a);
-  const text = (value, fraction, size, color) => kit.line(value, cx, y + ph * fraction,
-    kit.fit(value, Math.min(size * s, ph * 0.21), width - 24 * s), { alpha: a, color, align: "centre" });
-  text(name, 0.15, 28, yellow);
-  text(desc, 0.38, 17, S.text.color);
-  text(change, 0.61, 24, green);
-  text(poor ? SHOP_STYLE.action.missing + (price - shop.balance) + " pièces" :
-    price ? "Niveau " + level + " sur 6" : "Niveau max.", 0.85, 17, poor ? yellow : M.label.color);
-  const bw = width * 0.32, aw = width - bw - 12 * s, ay = y + available - h;
-  out.push(wideButton(kit, "back", right, ay, bw, h, M.button.colors.blue,
-    { text: "Retour", size: kit.fit("Retour", 21 * s, bw - 14 * s) }, held, a));
+  const detailY = wide ? top + (room - detailH) / 2 : listY + listH + gap;
+  kit.panel(detailX - width / 2, detailY, width, detailH, a);
+  const text = (value, fraction, em, color) => kit.line(value, detailX, detailY + detailH * fraction,
+    kit.fit(value, Math.min(em * s, detailH * 0.24), width - 24 * s), { alpha: a, color, align: "centre" });
+  const head = wide ? 0.26 : 0, step = (1 - head) / (poor ? 3 : 2);
+  if (wide) text(name, 0.18, X.header.size, yellow);
+  text(desc, head + step * 0.58, 17, S.text.color);
+  text(change, head + step * 1.45, 24, green);
+  if (poor) text(SHOP_STYLE.action.missing + (price - shop.balance) + " pièces", head + step * 2.41, 17, yellow);
+  out.push(kit.square("back", left, buttonY - size / 2, { color: "blue", icon: "back", label: "Retour" }, { held: held === "back", alpha: a }));
   const label = price ? "Améliorer " + price : "Niveau max.";
-  const action = wideButton(kit, "buy", right + width - aw, ay, aw, h, !price || poor ? M.settings.track.off : M.button.colors.green,
+  const action = wideButton(kit, "buy", left + size + buttonGap, buttonY - ah / 2, aw, ah,
+    !price || poor ? M.settings.track.off : M.button.colors.green,
     { text: label, coin: !!price, size: kit.fit(label, 22 * s, aw - (price ? 46 : 14) * s, true) }, held, a);
   if (price && !poor) out.push(action);
   const offer = { name: name + " · Niveau " + (level + 1), price, change };
@@ -1232,7 +1266,7 @@ function drawBonuses(kit, shop, pill, out, look, held) {
 
 /**
  * The shop (C15 decisions 6 to 9; C33 T5 for the craft), opened by the
- * title's « Hangar »: « Hangar » and the balance in the top bar (the title
+ * title's « Hangar »: two tabs and the balance in the top bar (the tabs
  * beside the balance in landscape), the craft like a carousel (drawCrafts,
  * drawArrows) in its room, the plane of the title wearing the livery
  * looked at (the page's 3D; this returns where it should sit), the
@@ -1261,7 +1295,7 @@ export function drawShop(kit, shop, look = SHOWN, held = null) {
   const locked = crafts ? !crafts[shop.craft].owned : false;
   const owned = !locked && shop.owned.has(entry.id);
   const cost = locked ? crafts[shop.craft].price : entry.price, poor = !owned && shop.balance < cost;
-  const pill = balancePill(kit, shop.balance, a, dy);
+  const pill = balancePill(kit, shop.balance, a, dy, 0, true);
   const out = shopTabs(kit, shop.bonus, pill, a, held);
   if (shop.bonus) return drawBonuses(kit, shop, pill, out, look, held);
   const cx = kit.wide ? area.left + W * 0.27 : kit.centreX;

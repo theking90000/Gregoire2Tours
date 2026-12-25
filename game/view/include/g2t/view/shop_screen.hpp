@@ -132,7 +132,12 @@ struct ShopLayout {
     f32                                    balance_size = 0.0f;
     Rect                                   craft_tab{};
     Rect                                   bonus_tab{};
+    Vec2                                   bonus_title{};
+    f32                                    bonus_title_size = 0.0f;
+    Rect                                   bonus_panel{};
     std::array<Rect, world::kPowerUpCount> bonus_rows{};
+    std::array<Rect, world::kPowerUpCount> bonus_faces{};
+    std::array<Rect, world::kPowerUpCount> bonus_gauges{};
     Rect                                   bonus_detail{};
     // The craft (C33 T5, a carousel; none with a single craft): its name
     // over its room, the chip of its price beside it while it is not
@@ -244,6 +249,7 @@ private:
     void                    change_tab(bool bonuses) noexcept;
     void                    move_bonus(bool down) noexcept;
     void                    draw_tabs() noexcept;
+    void                    draw_bonus_gauge(usize i) noexcept;
     void                    draw_bonus_row(usize i) noexcept;
     void                    draw_bonuses() noexcept;
     void                    draw_aircraft() noexcept;

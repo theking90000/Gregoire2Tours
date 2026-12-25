@@ -35,8 +35,8 @@ supplémentaire, pastille ou raccourci sur le solde de l'accueil.
 
 Dans le Hangar, remplacer le titre fixe en haut à gauche par deux onglets
 **Appareils | Bonus**. Le solde reste à droite. Les deux libellés sont toujours
-visibles et l'onglet actif est souligné. Si la largeur manque, placer les onglets
-sur une ligne juste sous le solde. On évite ainsi un écran de choix supplémentaire
+visibles. L'onglet actif est bleu avec le texte jaune, l'autre gris avec le
+texte blanc. On évite ainsi un écran de choix supplémentaire
 et on ne cache pas les bonus au bout du défilement des avions.
 
 - À l'entrée, ouvrir **Appareils** directement sur l'appareil équipé, comme
@@ -49,38 +49,27 @@ et on ne cache pas les bonus au bout du défilement des avions.
 
 ### 2. Comparer les cinq bonus avant de dépenser
 
-Schéma de navigation en portrait, avec l'aimant sélectionné. Les prix de la
-liste correspondent au **prochain achat**. Les nombres à droite sont en pièces.
+Les cinq bonus sont regroupés comme les missions. Chaque ligne associe
+le symbole du bonus en vol, son nom, sa durée actuelle, une jauge de
+six segments et le prix du **prochain achat** en pièces.
 
-```text
-  Appareils    [ Bonus ]             450 ◉
+Chaque segment vert correspond à un niveau acquis, y compris le niveau
+offert. Sur la ligne sélectionnée, un liseré jaune indique le prochain
+segment. Avec trois segments verts, l'aimant dure 26 s. Le prochain
+achat le fera passer à 32 s pour 550 pièces.
 
-  Postcombustion        1/6          150 ◉
-› Aimant                1/6          150 ◉
-  Score ×2              2/6          300 ◉
-  Super-saut            1/6          150 ◉
-  Bouclier              6/6            MAX
-
-  Aimant                         1/6 → 2/6
-  Attire les pièces des trois couloirs.
-  Durée                        20 s → 22 s
-
-  [ Retour ]             [ Améliorer 150 ◉ ]
-```
-
-- Chaque ligne reprend le symbole et la couleur du bonus en vol. Sélection
-  marquée par un contour et un fond distinct. Toucher une ligne ou utiliser
+- Toucher une ligne ou utiliser les flèches
   haut/bas change le détail sans dépenser de pièces. À l'ouverture, sélectionner
   le premier bonus améliorable, ou le premier si tous sont au maximum.
 - En portrait, liste au-dessus du détail. En paysage, liste à gauche et détail
-  à droite. Garder le hangar en arrière-plan, masquer les commandes des avions.
-  Sur petit écran, seule la liste défile si nécessaire. Garder l'action, le
-  détail et le solde visibles, et amener la sélection dans la zone visible.
+  à droite. Les cinq lignes restent visibles ensemble. Si la hauteur manque,
+  masquer le grand titre. La flèche de retour et le bouton d'achat restent
+  sous le détail, comme dans Missions.
 - **Si le solde suffit**, « Améliorer » ouvre la confirmation du Hangar. Exemple
   « Aimant · Niveau 2 », « 20 s → 22 s », « 150 pièces », « Solde après achat
-  300 pièces », puis « Annuler » et « Acheter ». Entrée ouvre puis confirme
+  300 pièces », puis « Annuler » et le prix sur le bouton vert. Entrée ouvre puis confirme
   sur un second appui distinct. Après achat, rester sur l'aimant, actualiser
-  le niveau, le solde et le prochain prix, et faire briller brièvement le niveau.
+  la jauge, le solde et le prochain prix, et faire briller le segment acquis.
 - **Si le solde est insuffisant**, laisser le détail consultable, griser l'action et
   indiquer « Il manque 30 pièces » pour un solde de 120 et un prix de 150.
   **Au niveau 6**, afficher la durée finale et « Niveau max. » sans prix ni action d'achat.
@@ -156,7 +145,9 @@ La boutique et les règles partagent les mêmes durées.
   donne la sélection. Après confirmation, `ShopInput::upgrade` transmet un
   `UpgradeOrder` avec le bonus et le niveau visé via `GameFlow::take_shop`.
   Le profil reste hors de la vue. `ShopLayout` expose les zones des onglets,
-  des cinq lignes et du détail.
+  des cinq lignes et du détail. `bonus_gauges` et `bonus_faces` délimitent
+  les jauges et les icônes. Chaque segment reprend `view::progress_bar` de
+  Missions.
 - `g2t/view/hud.hpp` — `power_up_badge` dessine le même symbole au Hangar
   et en vol. La jauge de temps n'apparaît qu'en vol.
 
@@ -253,3 +244,9 @@ La persistance après fermeture se vérifie séparément sur un profil de test.
   le formatage de `game/sim/src/flight.cpp`. Vérifié séparément, le contrôle
   du monde passe sur les 177 tronçons et 20 départs de 60 s. À 180 s,
   17 des 20 départs aux cimes signalent des placements comme avant C43.
+- 2026-12-25 — Retouche demandée par le propriétaire après la 0.35.0.
+  Dans le jeu et la galerie, les niveaux se lisent sur des jauges à six
+  segments. Panneau, titre et retour reprennent la présentation de Missions.
+  Prix et durées inchangés. Vérification en WebGL2 de 280 à 1 280 points,
+  dont le bouclier au maximum. 106 tests natifs ciblés et 3 905 cas de
+  disposition dans la galerie passent. Captures dans `build/c43/gauges/`.

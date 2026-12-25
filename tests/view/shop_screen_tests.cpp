@@ -579,9 +579,27 @@ TEST_CASE("shop: upgrading a bonus keeps the locked craft preview and asks befor
         CHECK(inside(layout.back, screen.safe));
         CHECK(layout.back.max.x < layout.action.min.x);
         CHECK(layout.bonus_detail.max.y < layout.action.min.y);
-        f32 previous = layout.balance.max.y;
-        for (const auto& row : layout.bonus_rows) {
-            CHECK(inside(row, screen.safe));
+        CHECK(inside(layout.bonus_panel, screen.safe));
+        CHECK(layout.back.size().x == doctest::Approx(layout.back.size().y));
+        CHECK(layout.back.size().x == doctest::Approx(view::square_size(false, screen.scale)));
+        if (layout.wide) {
+            CHECK(layout.bonus_panel.max.x < layout.bonus_detail.min.x);
+            CHECK(layout.bonus_panel.max.x < layout.craft_tab.min.x);
+        } else {
+            CHECK(layout.bonus_panel.min.y > layout.balance.max.y);
+            CHECK(layout.bonus_panel.max.y < layout.bonus_detail.min.y);
+        }
+        f32 previous = layout.bonus_panel.min.y;
+        for (usize i = 0; i < layout.bonus_rows.size(); ++i) {
+            const Rect& row   = layout.bonus_rows.at(i);
+            const Rect& gauge = layout.bonus_gauges.at(i);
+            const Rect& face  = layout.bonus_faces.at(i);
+            CHECK(inside(row, layout.bonus_panel));
+            CHECK(inside(gauge, row));
+            CHECK(inside(face, row));
+            CHECK(gauge.min.x > face.max.x);
+            CHECK(gauge.size().x > 100.0f);
+            CHECK(gauge.size().y >= 8.0f);
             CHECK(row.min.y > previous);
             previous = row.max.y;
         }

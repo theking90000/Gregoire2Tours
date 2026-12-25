@@ -3,6 +3,7 @@
 #include <g2t/ui/text.hpp>
 #include <g2t/view/debug_overlay.hpp>
 #include <g2t/view/hud.hpp>
+#include <g2t/view/mission_bricks.hpp>
 #include <g2t/view/shop_screen.hpp>
 
 #include <algorithm>
@@ -729,133 +730,183 @@ void ShopScreen::build(const ui::Screen& screen) noexcept {
 void ShopScreen::draw_tabs() noexcept {
     const f32  s   = layout_.scale;
     const auto tab = [&](const Rect& rect, std::string_view text, ui::ButtonId id, bool active) {
-        auto style   = pill(rect, s);
-        style.radius = 13.0f * s;
-        put_box(rect, ui::faded(style, active || buttons_.held(id) ? 1.0f : 0.75f));
-        const f32 em =
-            fitted_size(font_, text, 21.0f * s, std::max(0.0f, rect.size().x - 12.0f * s));
-        const u32 color = active ? kStyle.button.label.color : kStyle.label.color;
-        put_text(text, rect.center() - Vec2{0.0f, s}, text_style(em, color));
-        if (active) {
-            const Vec2 at{rect.center().x, rect.max.y - 5.5f * s};
-            put_box(centred(at, {rect.size().x * 0.68f, 3.0f * s}),
-                    {.top = ui::rgba(color), .bottom = ui::rgba(color), .radius = 2.0f * s});
-        }
+        const bool  held = !confirm_ && buttons_.held(id);
+        const auto& face = active ? kStyle.button.colors.blue : kStyle.settings.track.off;
+        const Rect  lit  = moved(rect, button_sink(held, kStyle.button.held.sink, s));
+        put_box(lit, button(menu_face(face), lit.size().y * 0.3f, held, s));
+        const f32 em = fitted_size(font_, text, kStyle.label.size * s,
+                                   std::max(0.0f, rect.size().x - 14.0f * s));
+        put_text(text, lit.center(),
+                 text_style(em, active ? kStyle.button.label.color : kUiStyle.text.color,
+                            ui::Digits::Proportional, kStyle.title.outline));
     };
     tab(layout_.craft_tab, "Appareils", kCraftTab, !bonuses_);
     tab(layout_.bonus_tab, "Bonus", kBonusTab, bonuses_);
 }
 
 void ShopScreen::lay_out_bonuses(ShopLayout& layout, const Rect& area) const noexcept {
-    // All five stay in sight. Below the list in portrait, beside it in
-    // landscape. Keep the aircraft's camera room unchanged behind them.
-    const f32  s      = layout.scale;
-    const f32  margin = kUiStyle.margin * s;
-    const bool wide   = layout.wide;
-    const f32  top    = layout.balance.max.y + 12.0f * s;
-    const f32  bottom = area.max.y - margin;
-    const f32  gap    = 8.0f * s;
-    const f32  width  = std::min(
-        (area.size().x - (wide ? 4.0f : 2.0f) * margin) / (wide ? 2.0f : 1.0f), 420.0f * s);
-    const f32 left        = area.center().x - (wide ? width + margin : width * 0.5f);
-    const f32 detail_left = wide ? area.center().x + margin : left;
-    const f32 room        = bottom - top;
-    const f32 list_height = wide ? room : std::min(365.0f * s, room * 0.57f);
-    const f32 row_height  = (list_height - 4.0f * gap) / 5.0f;
-    const f32 start = top + (wide ? 0.0f : std::max(0.0f, room - list_height - 270.0f * s) * 0.5f);
-    for (usize i = 0; i < layout.bonus_rows.size(); ++i) {
-        const f32 y             = start + static_cast<f32>(i) * (row_height + gap);
-        layout.bonus_rows.at(i) = {{left, y}, {left + width, y + row_height}};
-    }
-    const f32 detail_top = wide ? top : start + list_height + 1.5f * gap;
-    const f32 height     = std::min(320.0f * s, bottom - detail_top);
-    const f32 y          = detail_top + (bottom - detail_top - height) * 0.5f;
-    const f32 button_h   = std::min(62.0f * s, height * 0.26f);
-    const f32 button_y   = y + height - button_h;
-    const f32 back_right = detail_left + 0.32f * width;
-    layout.bonus_detail  = {{detail_left, y}, {detail_left + width, button_y - 12.0f * s}};
-    layout.back          = {{detail_left, button_y}, {back_right, y + height}};
-    layout.action        = {{back_right + 12.0f * s, button_y}, {detail_left + width, y + height}};
+    // Match the Missions menu: one list, a short description and the same
+    // bottom row of actions. No change to the aircraft's camera room.
+    const auto& style  = kStyle.missions;
+    const f32   s      = layout.scale;
+    const f32   margin = kUiStyle.margin * s;
+    const bool  wide   = layout.wide;
+    const f32   column =
+        wide ? std::min(style.panel.wide_width * s, area.size().x * 0.5f - 1.5f * margin)
+             : std::min(style.panel.width * s, area.size().x - 2.0f * margin);
+    const f32 offset     = wide ? (column + margin) * 0.5f : 0.0f;
+    const f32 list_x     = area.center().x - offset;
+    const f32 detail_x   = area.center().x + offset;
+    const f32 gap        = style.panel.gap * s;
+    const f32 top        = layout.balance.max.y + gap;
+    const f32 bottom     = area.max.y - margin;
+    const f32 size       = square_size(false, s);
+    const f32 button_gap = std::min(kStyle.button.gap * s, column * 0.09f);
+    const f32 button_y   = bottom - label_hang(font_, false, s) - size * 0.5f;
+    const f32 action     = std::min(style.challenge.width * s, column - button_gap - size);
+    const f32 left       = detail_x - (size + button_gap + action) * 0.5f;
+    layout.back          = centred({left + size * 0.5f, button_y}, {size, size});
+    layout.action        = centred({left + size + button_gap + action * 0.5f, button_y},
+                                   {action, style.challenge.height * s});
     layout.back_touch    = inflated(layout.back, tuning_.touch_slop * s);
     layout.action_touch  = inflated(layout.action, tuning_.touch_slop * s);
+
+    const f32 room          = layout.back.min.y - gap - top;
+    const f32 detail_h      = wide ? std::min(154.0f * s, room) : std::min(96.0f * s, room * 0.22f);
+    const f32 first         = wide ? area.min.y + margin : top;
+    const f32 available     = wide ? bottom - first : room - detail_h - gap;
+    const f32 title_room    = std::clamp(available - 304.0f * s, 0.0f, 72.0f * s);
+    const f32 title_h       = title_room >= 46.0f * s ? title_room : 0.0f;
+    const f32 list_h        = std::min(available - title_h, (style.row.height * 5.0f + 16.0f) * s);
+    const f32 list_y        = first + (available - list_h + title_h) * 0.5f;
+    layout.bonus_title      = {list_x, list_y - title_h * 0.56f};
+    layout.bonus_title_size = title_h * 0.72f;
+    layout.bonus_panel      = centred({list_x, list_y + list_h * 0.5f}, {column, list_h});
+    const f32 detail_y      = wide ? top + room * 0.5f : list_y + list_h + gap + detail_h * 0.5f;
+    layout.bonus_detail     = centred({detail_x, detail_y}, {column, detail_h});
+
+    const f32 pad       = 8.0f * s;
+    const f32 step      = (list_h - 2.0f * pad) / 5.0f;
+    const f32 face      = std::min(44.0f * s, step * 0.72f);
+    const f32 row_left  = layout.bonus_panel.min.x + pad;
+    const f32 row_right = layout.bonus_panel.max.x - pad;
+    const f32 gauge_x   = row_left + face + style.row.gap * s + pad;
+    // Fixed column for the most expensive upgrade, including its coin.
+    const f32 gauge_end = row_right - pad - 74.0f * s;
+    const f32 gauge_h   = std::min(style.bar.height * s, step * 0.22f);
+    for (usize i = 0; i < layout.bonus_rows.size(); ++i) {
+        const f32 y              = list_y + pad + step * static_cast<f32>(i);
+        const f32 cy             = y + step * 0.5f;
+        layout.bonus_rows.at(i)  = {{row_left, y + s}, {row_right, y + step - s}};
+        layout.bonus_faces.at(i) = centred({row_left + pad + face * 0.5f, cy}, {face, face});
+        const f32 gauge_y        = cy + std::min(14.0f * s, step * 0.21f);
+        layout.bonus_gauges.at(i) =
+            centred({(gauge_x + gauge_end) * 0.5f, gauge_y}, {gauge_end - gauge_x, gauge_h});
+    }
+}
+
+void ShopScreen::draw_bonus_gauge(usize i) noexcept {
+    const f32   s     = layout_.scale;
+    const auto& bonus = frame_.bonuses.at(i);
+    const auto& gauge = layout_.bonus_gauges.at(i);
+    const f32   gap   = 3.0f * s;
+    const f32   step  = (gauge.size().x + gap) / 6.0f;
+    for (u32 j = 0; j < 6; ++j) {
+        const f32  x = gauge.min.x + static_cast<f32>(j) * step;
+        const Rect segment{{x, gauge.min.y}, {x + step - gap, gauge.max.y}};
+        progress_bar(batch_, moved(segment, dy_), j < bonus.level ? 1.0f : 0.0f, alpha_, s);
+        if (i == selected_ && j == bonus.level) {
+            // The stroke marks the next segment. Only paid steps are lit.
+            put_box(segment,
+                    {.radius = gauge.size().y * 0.5f,
+                     .border = {.width = 1.8f * s, .color = ui::rgba(kStyle.button.label.color)}});
+        }
+        if (i == selected_ && j + 1 == bonus.level && glow_.value() > 0) {
+            put_box(segment, {.top    = ui::rgba(kUiStyle.text.color, glow_.value() * 0.8f),
+                              .bottom = ui::rgba(kStyle.button.label.color, glow_.value()),
+                              .radius = gauge.size().y * 0.5f});
+        }
+    }
 }
 
 void ShopScreen::draw_bonus_row(usize i) noexcept {
-    const f32        s      = layout_.scale;
-    const u32        yellow = kStyle.button.label.color;
-    const u32        green  = kShop.status.equipped_color;
-    const ShopBonus& bonus  = frame_.bonuses.at(i);
-    const Rect&      row    = layout_.bonus_rows.at(i);
-    const bool       active = selected_ == i;
-    const bool       bright = active || buttons_.held(static_cast<ui::ButtonId>(kFirstBonus + i));
-    const auto&      blue   = kStyle.button.colors.blue;
-    put_box(row, {.top    = ui::rgba(bright ? blue.top : kUiStyle.pill.top, 0.96f),
-                  .bottom = ui::rgba(bright ? blue.bottom : kUiStyle.pill.bottom, 0.96f),
-                  .radius = 13.0f * s,
-                  .border = {.width = (active ? 3.0f : 1.5f) * s,
-                             .color = ui::rgba(active ? yellow : kStyle.label.color,
-                                               active ? 1.0f : 0.48f)}});
-    const f32  face = std::min(row.size().y * 0.78f, 46.0f * s);
-    const f32  cy   = row.center().y;
-    const Vec2 center{row.min.x + 9.0f * s + face * 0.5f, cy + dy_};
-    power_up_badge(batch_, font_, static_cast<world::PowerUp>(i), centred(center, {face, face}),
-                   1.0f, alpha_);
-    const f32  size    = std::min(19.0f * s, row.size().y * 0.43f);
-    const f32  x       = row.min.x + face + 16.0f * s;
-    const f32  level_x = row.min.x + row.size().x * 0.68f;
-    const auto name    = kNames.at(i);
-    const f32  em      = fitted_size(font_, name, size, level_x - x - 22.0f * s);
-    left_text(batch_, font_, name, {x, cy + dy_}, ui::faded(text_style(em), alpha_));
-    const auto rank = text_line("{}/6", bonus.level);
-    const f32  glow = active ? glow_.value() : 0.0f;
-    put_text(rank.view(), {level_x, cy},
-             text_style(size * (0.9f + glow * 0.22f), glow > 0.0f ? green : yellow));
-    f32 end = row.max.x - 10.0f * s;
-    if (bonus.price > 0) {
-        put_coin({end - size * 0.5f, cy}, size, coin_style(s));
-        end -= size + 4.0f * s;
+    const f32   s      = layout_.scale;
+    const auto& bonus  = frame_.bonuses.at(i);
+    const auto& row    = layout_.bonus_rows.at(i);
+    const auto& gauge  = layout_.bonus_gauges.at(i);
+    const bool  active = selected_ == i;
+    if (active || buttons_.held(static_cast<ui::ButtonId>(kFirstBonus + i))) {
+        const auto& blue = kStyle.button.colors.blue;
+        put_box(row, {.top    = ui::rgba(blue.top, 0.28f),
+                      .bottom = ui::rgba(blue.bottom, 0.18f),
+                      .radius = 16.0f * s});
     }
-    const auto amount = bonus.price > 0 ? text_line("{}", bonus.price) : text_line("MAX");
-    const f32  amount_size =
-        fitted_size(font_, amount.view(), size * 0.88f, end - level_x - 22.0f * s);
+    power_up_badge(batch_, font_, static_cast<world::PowerUp>(i),
+                   moved(layout_.bonus_faces.at(i), dy_), 1.0f, alpha_);
+    draw_bonus_gauge(i);
+
+    const f32  end     = row.max.x - 8.0f * s;
+    const f32  y       = row.center().y - std::min(12.0f * s, row.size().y * 0.19f) + dy_;
+    const f32  size    = std::min(kStyle.missions.row.text * s, row.size().y * 0.36f);
+    const auto seconds = text_line("{} s", bonus.seconds);
+    const f32  time_w =
+        right_text(batch_, font_, seconds.view(), {end, y},
+                   ui::faded(text_style(size, kStyle.label.color, ui::Digits::Tabular), alpha_));
+    const auto name = kNames.at(i);
+    const f32  em   = fitted_size(font_, name, size, end - time_w - 8.0f * s - gauge.min.x);
+    left_text(batch_, font_, name, {gauge.min.x, y},
+              ui::faded(text_style(em, active ? kStyle.button.label.color : kUiStyle.text.color),
+                        alpha_));
+
+    const f32 amount_size = std::min(size, kStyle.missions.bar.count * s);
+    const f32 cy          = gauge.center().y;
+    if (bonus.price == 0) {
+        right_text(batch_, font_, "MAX", {end, cy + dy_},
+                   ui::faded(text_style(amount_size, kShop.status.equipped_color), alpha_));
+        return;
+    }
+    const auto price = text_line("{}", bonus.price);
+    const f32  coin  = amount_size * 1.12f;
+    put_coin({end - coin * 0.5f, cy}, coin, coin_style(s));
     right_text(
-        batch_, font_, amount.view(), {end, cy + dy_},
-        ui::faded(text_style(amount_size, bonus.price > 0 ? kUiStyle.text.color : green), alpha_));
+        batch_, font_, price.view(), {end - coin - 4.0f * s, cy + dy_},
+        ui::faded(text_style(amount_size, kUiStyle.text.color, ui::Digits::Tabular), alpha_));
 }
 
 void ShopScreen::draw_bonuses() noexcept {
-    const f32 s      = layout_.scale;
-    const u32 yellow = kStyle.button.label.color;
-    const u32 green  = kShop.status.equipped_color;
+    const f32 s = layout_.scale;
+    if (layout_.bonus_title_size > 0.0f) {
+        put_title("Bonus", layout_.bonus_title, layout_.bonus_title_size, 1.0f);
+    }
+    put_box(layout_.bonus_panel, panel(s));
     for (usize i = 0; i < frame_.bonuses.size(); ++i) {
         draw_bonus_row(i);
     }
-    const Rect& detail = layout_.bonus_detail;
+    const auto& detail = layout_.bonus_detail;
     put_box(detail, panel(s));
-    const auto text = [&](std::string_view value, f32 share, f32 size, u32 color) {
-        const f32 em = fitted_size(font_, value, std::min(size * s, detail.size().y * 0.21f),
+    const auto& bonus = frame_.bonuses.at(selected_);
+    const bool  poor  = bonus.price > frame_.balance;
+    const bool  maxed = bonus.price == 0;
+    const auto  text  = [&](std::string_view value, f32 share, f32 size, u32 color) {
+        const f32 em = fitted_size(font_, value, std::min(size * s, detail.size().y * 0.24f),
                                    detail.size().x - 24.0f * s);
         put_text(value, {detail.center().x, detail.min.y + share * detail.size().y},
                  text_style(em, color));
     };
-    const auto& bonus = frame_.bonuses.at(selected_);
-    const bool  poor  = bonus.price > frame_.balance;
-    const bool  maxed = bonus.price == 0;
-    text(kNames.at(selected_), 0.15f, 28.0f, yellow);
-    text(kDescriptions.at(selected_), 0.38f, 17.0f, kUiStyle.text.color);
-    text(duration_text(bonus).view(), 0.61f, 24.0f, green);
-    TextLine status;
-    if (poor) {
-        status = text_line("{}{} pièces", kShop.action.missing, bonus.price - frame_.balance);
-    } else {
-        status = maxed ? text_line("Niveau max.") : text_line("Niveau {} sur 6", bonus.level);
+    const f32 head = layout_.wide ? 0.26f : 0.0f;
+    if (layout_.wide) {
+        text(kNames.at(selected_), 0.18f, kStyle.missions.header.size, kStyle.button.label.color);
     }
-    text(status.view(), 0.85f, 17.0f, poor ? yellow : kStyle.label.color);
-
-    const auto& back = layout_.back;
-    wide_button(back, kStyle.button.colors.blue, "Retour", false,
-                fitted_size(font_, "Retour", 21.0f * s, back.size().x - 14.0f * s),
-                buttons_.held(kBack), 1.0f, 1.0f);
+    const f32 step = (1.0f - head) / (poor ? 3.0f : 2.0f);
+    text(kDescriptions.at(selected_), head + step * 0.58f, 17.0f, kUiStyle.text.color);
+    text(duration_text(bonus).view(), head + step * 1.45f, 24.0f, kShop.status.equipped_color);
+    if (poor) {
+        const auto missing =
+            text_line("{}{} pièces", kShop.action.missing, bonus.price - frame_.balance);
+        text(missing.view(), head + step * 2.41f, 17.0f, kStyle.button.label.color);
+    }
+    square_button(batch_, font_, moved(layout_.back, dy_), kBackButton,
+                  !confirm_ && buttons_.held(kBack), alpha_, s);
     const auto  label   = maxed ? text_line("Niveau max.") : text_line("Améliorer {}", bonus.price);
     const auto& action  = layout_.action;
     const bool  enabled = !maxed && !poor;
@@ -863,7 +914,7 @@ void ShopScreen::draw_bonuses() noexcept {
                 label.view(), !maxed,
                 fitted_size(font_, label.view(), 22.0f * s,
                             action.size().x - (maxed ? 14.0f : 46.0f) * s, ui::Digits::Tabular),
-                enabled && buttons_.held(kBuy), 1.0f, 1.0f);
+                enabled && !confirm_ && buttons_.held(kBuy), 1.0f, 1.0f);
 }
 
 void ShopScreen::draw_aircraft() noexcept {
