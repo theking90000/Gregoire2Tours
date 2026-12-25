@@ -49,12 +49,28 @@ import { collision as craneCollision } from "./families/cimes-crane.mjs";
 import { collision as hangarCollision } from "./families/cimes-hangar.mjs";
 import { collision as helicopterCollision } from "./families/helicopter.mjs";
 import { collision as mastCollision } from "./families/cimes-mast.mjs";
+import { collision as spanCollision } from "./families/port-span.mjs";
+import { collision as loadCollision } from "./families/port-load.mjs";
+import { collision as stackCollision } from "./families/port-stack.mjs";
 import { collision as runwayCollision } from "./families/cimes-runway.mjs";
 import { collision as scaffoldCollision } from "./families/cimes-scaffold.mjs";
 import { collision as skybridgeCollision } from "./families/cimes-skybridge.mjs";
 
 // Tiled landscape sections, never part of a collision or a gameplay draw.
-const landscape = { category: "scenery", tile: true, biomes: ["port"] };
+const harbor = { biomes: ["port"] };
+const landscape = { ...harbor, category: "scenery", tile: true };
+const structure = { ...harbor, category: "building", family: "port-deck" };
+const equipment = { ...harbor, category: "obstacle" };
+
+function span(id, kind, high = false) {
+  return {
+    ...equipment, id, family: "port-span",
+    variants: [1, 2, 3].map((lanes, i) => {
+      const params = { lanes, kind, high };
+      return { name: "abc"[i], params, collision: spanCollision(params) };
+    }),
+  };
+}
 
 export const MODELS = [
   {
@@ -433,7 +449,60 @@ export const MODELS = [
     ...landscape, id: "port.city", family: "port-city",
     variants: [{ name: "a" }, { name: "b", params: { heights: [23, 58, 46, 61, 39, 28, 53], spire: true } }],
   },
-  { id: "runway.port", category: "building", biomes: ["port"], family: "port-runway", collision: runwayCollision() },
+  { ...harbor, id: "runway.port", category: "building", family: "port-runway", collision: runwayCollision() },
+
+  // Harbor surfaces. In the peaks, the pilasters add 0.8 m to the sections'
+  // nominal depths. Keep the same pitch for stretched pieces and steps.
+  {
+    ...structure, id: "port.ramp", params: { kind: "ramp" },
+    variants: [{ name: "a" }, { name: "b", params: { paint: "port.ship" } }],
+  },
+  {
+    ...structure, id: "port.roof",
+    variants: [
+      { name: "a", params: { length: 60.8 } },
+      { name: "b", params: { length: 90.8, kind: "warehouse", paint: "port.faded" } },
+      { name: "c", params: { length: 120.8, kind: "warehouse" } },
+    ],
+  },
+  {
+    ...structure, id: "port.step", params: { kind: "step", length: 50.8 },
+    variants: CIMES.steps.map((level, i) => ({ name: "abc"[i], params: { level } })),
+  },
+  // Refitting funnels keep the four obstacle tower footprints and heights.
+  {
+    ...harbor, category: "building", id: "port.funnel", family: "port-funnel",
+    variants: [
+      { name: "a" },
+      { name: "b", params: { width: 34.88, depth: 34.88, height: 176.2, paint: "port.girder" } },
+      { name: "c", params: { width: 38.9, depth: 32.88, height: 201.2, paint: "port.roof" } },
+      { name: "d", params: { width: 36.9, depth: 36.9, height: 225.2 } },
+    ],
+  },
+  {
+    ...equipment, id: "port.stack", family: "port-stack",
+    variants: [
+      { name: "a", collision: stackCollision() },
+      { name: "b", params: { width: 22, depth: 22, colors: ["navy", "oxide"] }, collision: stackCollision({ width: 22, depth: 22 }) },
+    ],
+  },
+  ...[
+    { id: "port.roof-stack", params: { ground: false, width: 16, depth: 16 } },
+    { id: "port.pallet", params: { ground: false, width: 22.6, depth: 22.4, height: CIMES.waterTankTop, colors: ["oxide", "navy", "sand"] } },
+  ].map(({ id, params }) => ({ ...equipment, id, family: "port-stack", params, collision: stackCollision(params) })),
+  {
+    ...equipment, id: "port.jib", family: "port-jib",
+    variants: [60, 100].map((jib, i) => ({ name: "ab"[i], params: { jib }, collision: craneCollision({ jib }) })),
+  },
+  {
+    ...equipment, id: "port.suspended", family: "port-load", collision: loadCollision(),
+    variants: [{ name: "a" }, { name: "b", params: { color: "oxide" } }],
+  },
+  { ...equipment, id: "port.suspended-low", family: "port-load", params: { low: true }, collision: loadCollision({ low: true }) },
+  span("port.gantry", "gantry"),
+  { ...equipment, id: "port.hoist", family: "port-span", params: { kind: "hoist" }, collision: spanCollision({ kind: "hoist" }) },
+  span("port.bridge", "bridge"),
+  span("port.bridge-high", "bridge", true),
 ];
 
 /**

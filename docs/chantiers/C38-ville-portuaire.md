@@ -72,6 +72,15 @@ Les propositions suivantes seront vérifiées en contexte à chaque pause.
   `port.warehouse`, `port.yard`, `port.cargo`, `port.crane` et `port.city`
   sont indépendants. `runway.port` partage le tablier de départ des cimes.
 
+- T3 — Les portiques et ponts couvrent une, deux ou trois voies
+  (`port.gantry`, `port.bridge`, `port.bridge-high`). Les variantes d’une
+  voie à palan prennent `port.hoist`. Les charges héliportées sont
+  `port.suspended` et `port.suspended-low`. La grue en treillis devient
+  `port.jib`, les cheminées `port.funnel`. Les appuis deviennent
+  `port.stack`, `port.roof-stack`, `port.pallet` et les surfaces
+  `port.ramp`, `port.roof`, `port.step`. Même ordre des variantes et
+  mêmes points d’ancrage que les cimes.
+
 ## Tâches
 
 - [x] T1 — **Ambiances** du port : 3 propositions en données, captures en jeu (monde
@@ -136,3 +145,13 @@ Les propositions suivantes seront vérifiées en contexte à chaque pause.
   octets de modèles compressés hors silhouettes. Deux générations identiques
   avec `just assets`, puis `just test` réussi. Aucun modèle indispensable
   ajouté. Les planches et le contrôle complet attendent la mise en scène.
+- 2026-12-25 — T3, atelier. Les 31 variantes ajoutées portent le total du
+  port à 44, soit 449 340 octets de modèles hors silhouettes. Le fichier
+  commun de silhouettes passe de 72 252 à 138 748 octets. Les obstacles
+  ouverts et les rampes gardent leur passage pendant le chargement, avec
+  leurs signes d’esquive. Les deux tests C++ du chargement et des silhouettes
+  suivent la taille réelle de la file et le plafond des silhouettes dessinées.
+  Deux générations identiques, `just test` réussi (71 groupes natifs, 157
+  tests JS), `just lint-changed` sans avertissement. Aucun changement de la
+  logique C++. La mise en scène, les captures et le contrôle complet restent
+  à faire avant la pause.

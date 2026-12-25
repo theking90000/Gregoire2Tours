@@ -1531,6 +1531,547 @@
           "triangles": 1126
         }
       ]
+    },
+    {
+      "id": "port.ramp",
+      "category": "building",
+      "essential": false,
+      "biomes": ["port"],
+      "variants": [
+        {
+          "file": "models/port-ramp-a.glb",
+          "silhouette": "port.ramp.a.open",
+          "bounds": {
+            "min": [-20.495, 0, -89.994],
+            "max": [20.495, 305.8, 89.994]
+          },
+          "triangles": 342
+        },
+        {
+          "file": "models/port-ramp-b.glb",
+          "silhouette": "port.ramp.b.open",
+          "bounds": {
+            "min": [-20.495, 0, -89.994],
+            "max": [20.495, 305.8, 89.994]
+          },
+          "triangles": 342
+        }
+      ]
+    },
+    {
+      "id": "port.roof",
+      "category": "building",
+      "essential": false,
+      "biomes": ["port"],
+      "variants": [
+        {
+          "file": "models/port-roof-a.glb",
+          "silhouette": "port.roof.a.open",
+          "bounds": {
+            "min": [-20.405, 0, -30.393],
+            "max": [20.405, 304.18, 30.393]
+          },
+          "triangles": 902
+        },
+        {
+          "file": "models/port-roof-b.glb",
+          "silhouette": "port.roof.b.open",
+          "bounds": {
+            "min": [-20.405, 0, -45.4],
+            "max": [20.405, 304.18, 45.4]
+          },
+          "triangles": 146
+        },
+        {
+          "file": "models/port-roof-c.glb",
+          "silhouette": "port.roof.c.open",
+          "bounds": {
+            "min": [-20.405, 0, -60.401],
+            "max": [20.405, 304.18, 60.401]
+          },
+          "triangles": 166
+        }
+      ]
+    },
+    {
+      "id": "port.step",
+      "category": "building",
+      "essential": false,
+      "biomes": ["port"],
+      "variants": [
+        {
+          "file": "models/port-step-a.glb",
+          "silhouette": "port.step.a.open",
+          "bounds": {
+            "min": [-20.393, 0, -25.391],
+            "max": [20.393, 271.18, 25.391]
+          },
+          "triangles": 346
+        },
+        {
+          "file": "models/port-step-b.glb",
+          "silhouette": "port.step.b.open",
+          "bounds": {
+            "min": [-20.393, 0, -25.405],
+            "max": [20.393, 282.18, 25.405]
+          },
+          "triangles": 624
+        },
+        {
+          "file": "models/port-step-c.glb",
+          "silhouette": "port.step.c.open",
+          "bounds": {
+            "min": [-20.401, 0, -25.393],
+            "max": [20.401, 293.18, 25.393]
+          },
+          "triangles": 902
+        }
+      ]
+    },
+    {
+      "id": "port.funnel",
+      "category": "building",
+      "essential": false,
+      "biomes": ["port"],
+      "variants": [
+        {
+          "file": "models/port-funnel-a.glb",
+          "silhouette": "port.funnel.a",
+          "bounds": {
+            "min": [-18.44, 0, -18.44],
+            "max": [18.44, 424.3, 18.44]
+          },
+          "triangles": 154
+        },
+        {
+          "file": "models/port-funnel-b.glb",
+          "silhouette": "port.funnel.b",
+          "bounds": {
+            "min": [-17.439, 0, -17.439],
+            "max": [17.439, 436.201, 17.439]
+          },
+          "triangles": 154
+        },
+        {
+          "file": "models/port-funnel-c.glb",
+          "silhouette": "port.funnel.c",
+          "bounds": {
+            "min": [-19.452, 0, -16.44],
+            "max": [19.452, 461.201, 16.44]
+          },
+          "triangles": 154
+        },
+        {
+          "file": "models/port-funnel-d.glb",
+          "silhouette": "port.funnel.d",
+          "bounds": {
+            "min": [-18.451, 0, -18.451],
+            "max": [18.451, 485.201, 18.451]
+          },
+          "triangles": 154
+        }
+      ]
+    },
+    {
+      "id": "port.stack",
+      "category": "obstacle",
+      "essential": false,
+      "biomes": ["port"],
+      "variants": [
+        {
+          "file": "models/port-stack-a.glb",
+          "silhouette": "port.stack.a.open",
+          "bounds": {
+            "min": [-9.998, 0, -10.699],
+            "max": [9.998, 280, 10.699]
+          },
+          "collision": [
+            {
+              "min": [-10, 260, -10],
+              "max": [10, 280, 10]
+            }
+          ],
+          "triangles": 624
+        },
+        {
+          "file": "models/port-stack-b.glb",
+          "silhouette": "port.stack.b.open",
+          "bounds": {
+            "min": [-11.007, 0, -11.707],
+            "max": [11.007, 280, 11.707]
+          },
+          "collision": [
+            {
+              "min": [-11, 260, -11],
+              "max": [11, 280, 11]
+            }
+          ],
+          "triangles": 624
+        }
+      ]
+    },
+    {
+      "id": "port.roof-stack",
+      "category": "obstacle",
+      "essential": false,
+      "biomes": ["port"],
+      "variants": [
+        {
+          "file": "models/port-roof-stack.glb",
+          "silhouette": "port.roof-stack.open",
+          "bounds": {
+            "min": [-8.881, 0, -8.7],
+            "max": [8.881, 20, 8.7]
+          },
+          "collision": [
+            {
+              "min": [-8, 0, -8],
+              "max": [8, 20, 8]
+            }
+          ],
+          "triangles": 616
+        }
+      ]
+    },
+    {
+      "id": "port.pallet",
+      "category": "obstacle",
+      "essential": false,
+      "biomes": ["port"],
+      "variants": [
+        {
+          "file": "models/port-pallet.glb",
+          "silhouette": "port.pallet.open",
+          "bounds": {
+            "min": [-11.301, 0, -11.9],
+            "max": [11.301, 22.002, 11.9]
+          },
+          "collision": [
+            {
+              "min": [-11.3, 0, -11.2],
+              "max": [11.3, 22, 11.2]
+            }
+          ],
+          "triangles": 894
+        }
+      ]
+    },
+    {
+      "id": "port.jib",
+      "category": "obstacle",
+      "essential": false,
+      "biomes": ["port"],
+      "variants": [
+        {
+          "file": "models/port-jib-a.glb",
+          "silhouette": "port.jib.a.open",
+          "bounds": {
+            "min": [-40.23, 0, -3.709],
+            "max": [40.23, 289.3, 3.709]
+          },
+          "collision": [
+            {
+              "min": [-22.525, 0, -3.215],
+              "max": [-17.925, 288.7, 1.385]
+            },
+            {
+              "min": [-18.225, 274.5, -3.015],
+              "max": [40.025, 278, 1.185]
+            },
+            {
+              "min": [-40.225, 271.5, -2.315],
+              "max": [-22.225, 275.5, 0.485]
+            }
+          ],
+          "triangles": 1140
+        },
+        {
+          "file": "models/port-jib-b.glb",
+          "silhouette": "port.jib.b.open",
+          "bounds": {
+            "min": [-66.222, 0, -3.709],
+            "max": [66.222, 289.3, 3.709]
+          },
+          "collision": [
+            {
+              "min": [-36.525, 0, -3.215],
+              "max": [-31.925, 288.7, 1.385]
+            },
+            {
+              "min": [-32.225, 274.5, -3.015],
+              "max": [66.025, 278, 1.185]
+            },
+            {
+              "min": [-66.225, 271.5, -2.315],
+              "max": [-36.225, 275.5, 0.485]
+            }
+          ],
+          "triangles": 1284
+        }
+      ]
+    },
+    {
+      "id": "port.suspended",
+      "category": "obstacle",
+      "essential": false,
+      "biomes": ["port"],
+      "variants": [
+        {
+          "file": "models/port-suspended-a.glb",
+          "silhouette": "port.suspended.a.open",
+          "bounds": {
+            "min": [-15.601, 0, -17.45],
+            "max": [15.601, 31.002, 17.45]
+          },
+          "collision": [
+            {
+              "min": [-12, 0, -1.65],
+              "max": [12, 13.2, 7.35]
+            },
+            {
+              "min": [-10, 13.2, 0.85],
+              "max": [10, 17.7, 4.85]
+            },
+            {
+              "min": [-6.5, 16.7, -5.15],
+              "max": [6.5, 28.7, 11.85]
+            }
+          ],
+          "triangles": 666
+        },
+        {
+          "file": "models/port-suspended-b.glb",
+          "silhouette": "port.suspended.b.open",
+          "bounds": {
+            "min": [-15.601, 0, -17.45],
+            "max": [15.601, 31.002, 17.45]
+          },
+          "collision": [
+            {
+              "min": [-12, 0, -1.65],
+              "max": [12, 13.2, 7.35]
+            },
+            {
+              "min": [-10, 13.2, 0.85],
+              "max": [10, 17.7, 4.85]
+            },
+            {
+              "min": [-6.5, 16.7, -5.15],
+              "max": [6.5, 28.7, 11.85]
+            }
+          ],
+          "triangles": 666
+        }
+      ]
+    },
+    {
+      "id": "port.suspended-low",
+      "category": "obstacle",
+      "essential": false,
+      "biomes": ["port"],
+      "variants": [
+        {
+          "file": "models/port-suspended-low.glb",
+          "silhouette": "port.suspended-low.open",
+          "bounds": {
+            "min": [-15.601, 0, -17.45],
+            "max": [15.601, 27.002, 17.45]
+          },
+          "collision": [
+            {
+              "min": [-15, 0, 0.85],
+              "max": [15, 9.2, 4.85]
+            },
+            {
+              "min": [-6.5, 12.7, -5.15],
+              "max": [6.5, 24.7, 11.85]
+            }
+          ],
+          "triangles": 666
+        }
+      ]
+    },
+    {
+      "id": "port.gantry",
+      "category": "obstacle",
+      "essential": false,
+      "biomes": ["port"],
+      "variants": [
+        {
+          "file": "models/port-gantry-a.glb",
+          "silhouette": "port.gantry.a.open",
+          "bounds": {
+            "min": [-31.706, 0, -11.468],
+            "max": [31.706, 307, 11.468]
+          },
+          "collision": [
+            {
+              "min": [-31.7, 274.5, -4],
+              "max": [13.3, 304, 4]
+            }
+          ],
+          "triangles": 476
+        },
+        {
+          "file": "models/port-gantry-b.glb",
+          "silhouette": "port.gantry.b.open",
+          "bounds": {
+            "min": [-54.702, 0, -11.468],
+            "max": [54.702, 307, 11.468]
+          },
+          "collision": [
+            {
+              "min": [-54.7, 274.5, -4],
+              "max": [36.3, 304, 4]
+            }
+          ],
+          "triangles": 616
+        },
+        {
+          "file": "models/port-gantry-c.glb",
+          "silhouette": "port.gantry.c.open",
+          "bounds": {
+            "min": [-87.406, 0, -11.468],
+            "max": [87.406, 307, 11.468]
+          },
+          "collision": [
+            {
+              "min": [-69, 274.5, -4],
+              "max": [69, 304, 4]
+            }
+          ],
+          "triangles": 946
+        }
+      ]
+    },
+    {
+      "id": "port.hoist",
+      "category": "obstacle",
+      "essential": false,
+      "biomes": ["port"],
+      "variants": [
+        {
+          "file": "models/port-hoist.glb",
+          "silhouette": "port.hoist.open",
+          "bounds": {
+            "min": [-31.69, 0, -11.48],
+            "max": [31.69, 319.3, 11.48]
+          },
+          "collision": [
+            {
+              "min": [-31.7, 274.5, -4],
+              "max": [13.3, 304, 4]
+            }
+          ],
+          "triangles": 808
+        }
+      ]
+    },
+    {
+      "id": "port.bridge",
+      "category": "obstacle",
+      "essential": false,
+      "biomes": ["port"],
+      "variants": [
+        {
+          "file": "models/port-bridge-a.glb",
+          "silhouette": "port.bridge.a.open",
+          "bounds": {
+            "min": [-32.797, 0, -12.674],
+            "max": [32.797, 317, 12.674]
+          },
+          "collision": [
+            {
+              "min": [-32.8, 262, -3.85],
+              "max": [12.2, 274.5, 3.85]
+            }
+          ],
+          "triangles": 270
+        },
+        {
+          "file": "models/port-bridge-b.glb",
+          "silhouette": "port.bridge.b.open",
+          "bounds": {
+            "min": [-55.807, 0, -12.674],
+            "max": [55.807, 317, 12.674]
+          },
+          "collision": [
+            {
+              "min": [-55.8, 262, -3.85],
+              "max": [35.2, 274.5, 3.85]
+            }
+          ],
+          "triangles": 330
+        },
+        {
+          "file": "models/port-bridge-c.glb",
+          "silhouette": "port.bridge.c.open",
+          "bounds": {
+            "min": [-89.595, 0, -12.674],
+            "max": [89.595, 317, 12.674]
+          },
+          "collision": [
+            {
+              "min": [-69, 262, -3.85],
+              "max": [69, 274.5, 3.85]
+            }
+          ],
+          "triangles": 578
+        }
+      ]
+    },
+    {
+      "id": "port.bridge-high",
+      "category": "obstacle",
+      "essential": false,
+      "biomes": ["port"],
+      "variants": [
+        {
+          "file": "models/port-bridge-high-a.glb",
+          "silhouette": "port.bridge-high.a.open",
+          "bounds": {
+            "min": [-32.797, 0, -12.674],
+            "max": [32.797, 317, 12.674]
+          },
+          "collision": [
+            {
+              "min": [-32.8, 274.5, -3.85],
+              "max": [12.2, 304, 3.85]
+            }
+          ],
+          "triangles": 474
+        },
+        {
+          "file": "models/port-bridge-high-b.glb",
+          "silhouette": "port.bridge-high.b.open",
+          "bounds": {
+            "min": [-55.807, 0, -12.674],
+            "max": [55.807, 317, 12.674]
+          },
+          "collision": [
+            {
+              "min": [-55.8, 274.5, -3.85],
+              "max": [35.2, 304, 3.85]
+            }
+          ],
+          "triangles": 658
+        },
+        {
+          "file": "models/port-bridge-high-c.glb",
+          "silhouette": "port.bridge-high.c.open",
+          "bounds": {
+            "min": [-89.595, 0, -12.674],
+            "max": [89.595, 317, 12.674]
+          },
+          "collision": [
+            {
+              "min": [-69, 274.5, -3.85],
+              "max": [69, 304, 3.85]
+            }
+          ],
+          "triangles": 1050
+        }
+      ]
     }
   ]
 }

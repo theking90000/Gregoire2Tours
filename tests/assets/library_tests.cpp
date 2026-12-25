@@ -124,9 +124,13 @@ TEST_CASE("library: non-essential models stream in after the startup") {
     CHECK(library.model(kSign)->triangle_count() == sign->variants[0].triangles);
     CHECK(library.downloads_in_flight() == 1); // the next one, one at a time
 
-    for (int i = 0; i < 64 && library.downloads_in_flight() > 0; ++i) {
+    // One file per frame. Bound the wait by this catalog's actual backlog.
+    const usize remaining = library.queued_count() + library.downloads_in_flight();
+    for (usize i = 0; i < remaining && library.downloads_in_flight() > 0; ++i) {
         frame(files, library);
     }
+    CHECK(library.downloads_in_flight() == 0);
+    CHECK(library.queued_count() == 0);
     for (const assets::Entry& entry : library.catalog()->entries()) {
         CAPTURE(entry.name);
         for (usize variant = 0; variant < entry.variants.size(); ++variant) {

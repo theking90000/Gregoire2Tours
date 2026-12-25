@@ -44,3 +44,44 @@ describe("the waterfront", () => {
     expect(named("runway.port")[0].collision).toEqual(named("runway.cimes")[0].collision);
   });
 });
+
+describe("playable cargo", () => {
+  test("barriers keep the same passage and lane coverage in either direction", () => {
+    for (const [id, min, max] of [
+      ["port.gantry", 14.5, 44], ["port.hoist", 14.5, 44], ["port.bridge", 2, 14.5], ["port.bridge-high", 14.5, 44],
+    ]) {
+      for (const [index, v] of named(id).entries()) {
+        const [box] = v.collision;
+        const width = (index + 1) * LANES.laneSpacing - (index === 2 ? 0 : 1);
+        expect(box.max[0] - box.min[0]).toBeCloseTo(width, 4);
+        expect([box.min[1], box.max[1]]).toEqual([260 + min, 260 + max]);
+        // In the lane centres, the first visible face of either model is
+        // the underside of the actual span, never a slab across the opening.
+        for (const mesh of [build(v), FAMILIES[v.family].silhouette(v.params)]) {
+          const points = mesh.triangles.filter(({ p }) =>
+            p.some(([x]) => x < 0) && p.some(([x]) => x > -width)).flatMap((t) => t.p);
+          expect(Math.min(...points.map((p) => p[1]))).toBeCloseTo(box.min[1], 3);
+          const signs = mesh.triangles.filter((t) => t.color === "dodge");
+          for (let lane = 0; lane <= index; ++lane) {
+            for (const side of [-1, 1]) {
+              const x = -(lane + 0.5) * LANES.laneSpacing;
+              expect(signs.some((t) => t.p.every(([u, , z]) => Math.abs(u - x) <= 10 && z * side > 0))).toBe(true);
+            }
+          }
+        }
+      }
+    }
+  });
+
+  test("authored silhouettes retain the anchors and dodge colors of their full models", () => {
+    const open = variants.filter((v) => v.silhouette.endsWith(".open"));
+    expect(open.length).toBeGreaterThan(0);
+    for (const v of open) {
+      const mesh = build(v), silhouette = FAMILIES[v.family].silhouette(v.params);
+      expect(silhouette.triangleCount).toBeLessThanOrEqual(192);
+      const arrows = (shape) => shape.triangles.some((t) => t.color === "dodge");
+      expect(arrows(silhouette)).toBe(arrows(mesh));
+      expect(silhouette.bounds().min[1]).toBeCloseTo(0, 5);
+    }
+  });
+});

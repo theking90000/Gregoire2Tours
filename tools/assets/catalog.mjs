@@ -1,13 +1,14 @@
 /**
  * Writes what the game reads before any model: the silhouettes file and the
- * catalog (format v1, see docs/chantiers/C02-assets.md, « Interfaces »).
+ * catalog (format v2, see docs/chantiers/C02-assets.md, « Interfaces »).
  *
  * Every number is measured on the model files as written, read back the way
  * the game reads them (node transforms applied, quantization decoded).
  *
- * - models/silhouettes.glb: one box per model, at the model's bounds, in its
- *   average colour. Each box is a root node named after the model's
- *   `silhouette` in the catalog (its id, or `<id>.<variant>`): the game
+ * - models/silhouettes.glb: one mesh per model, normally a box in its
+ *   average colour. Families with openings can supply a simplified mesh.
+ *   Each mesh is a root node named after the model's
+ *   `silhouette` in the catalog (id, variant, optional .open): the game
  *   finds it by that name (assets::load_glb_parts).
  * - catalog.json: ids, categories, essential and on-demand (C15) flags, biomes (C16), and per variant its
  *   file, silhouette, bounds, collision boxes (when the list sets them) and
@@ -20,6 +21,8 @@ import { Document, getBounds } from "@gltf-transform/core";
 import { dedup, meshopt, prune, quantize } from "@gltf-transform/functions";
 import { MeshoptEncoder } from "meshoptimizer";
 import { checkMeasures, variantLabel } from "./model-list.mjs";
+import { FAMILIES } from "./families/index.mjs";
+import { toArrays } from "./modeling/index.mjs";
 
 const CATALOG_VERSION = 2; // 2: collision is a list of boxes (C06)
 const SILHOUETTES = "models/silhouettes.glb";
@@ -121,21 +124,38 @@ function boxGeometry({ min, max }) {
   return { positions: new Float32Array(P), normals: new Float32Array(N), indices: new Uint16Array(I) };
 }
 
+// Keep openings, slopes and signs readable before the detailed models arrive.
+// Refit to measured bounds, including the final glTF pivot and quantisation.
+function silhouetteGeometry(variant, bounds, color) {
+  const shape = FAMILIES[variant.family]?.silhouette;
+  if (!shape) {
+    const arrays = boxGeometry(bounds);
+    const colors = new Float32Array(arrays.positions.length);
+    for (let i = 0; i < colors.length; i += 3) colors.set(color, i);
+    return { ...arrays, colors };
+  }
+  const mesh = shape(variant.params);
+  if (!mesh.triangleCount || mesh.triangleCount > 192)
+    throw new Error(`${variant.silhouette}: expected 1 to 192 triangles, got ${mesh.triangleCount}`);
+  const { min, max } = mesh.bounds();
+  if (min.some((x, i) => !(max[i] > x))) throw new Error(`${variant.silhouette}: flat silhouette`);
+  const scale = min.map((x, i) => (bounds.max[i] - bounds.min[i]) / (max[i] - x));
+  return toArrays(mesh.map((p) => p.map((x, i) => bounds.min[i] + (x - min[i]) * scale[i])));
+}
+
 async function writeSilhouettes(io, silhouettes, out) {
   const doc = new Document();
   const buffer = doc.createBuffer();
   const scene = doc.createScene("Silhouettes");
   const accessor = (type, array) => doc.createAccessor().setType(type).setArray(array).setBuffer(buffer);
-  for (const { name, bounds, color } of silhouettes) {
-    const box = boxGeometry(bounds);
-    const colors = new Float32Array(box.positions.length);
-    for (let i = 0; i < colors.length; i += 3) colors.set(color, i);
+  for (const { variant, bounds, color } of silhouettes) {
+    const { positions, normals, colors, indices } = silhouetteGeometry(variant, bounds, color);
     const prim = doc.createPrimitive()
-      .setIndices(accessor("SCALAR", box.indices))
-      .setAttribute("POSITION", accessor("VEC3", box.positions))
-      .setAttribute("NORMAL", accessor("VEC3", box.normals))
+      .setIndices(accessor("SCALAR", indices))
+      .setAttribute("POSITION", accessor("VEC3", positions))
+      .setAttribute("NORMAL", accessor("VEC3", normals))
       .setAttribute("COLOR_0", accessor("VEC3", colors));
-    scene.addChild(doc.createNode(name).setMesh(doc.createMesh(name).addPrimitive(prim)));
+    scene.addChild(doc.createNode(variant.silhouette).setMesh(doc.createMesh(variant.silhouette).addPrimitive(prim)));
   }
   await doc.transform(
     prune(),
@@ -168,7 +188,7 @@ export async function writeCatalog(io, variants, root) {
     const triangles = Math.round(triangleCount(doc));
     for (const warning of checkMeasures(variant, { triangles, bounds })) console.warn(`warning: ${warning}`);
     const color = averageColor(doc);
-    silhouettes.push({ name: variant.silhouette, bounds, color });
+    silhouettes.push({ variant, bounds, color });
     let entry = assets.at(-1);
     if (entry?.id !== variant.id) {
       entry = {

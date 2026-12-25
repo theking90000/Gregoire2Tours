@@ -23,9 +23,15 @@ import * as helicopter from "./helicopter.mjs";
 import * as portCargo from "./port-cargo.mjs";
 import * as portCity from "./port-city.mjs";
 import * as portCrane from "./port-crane.mjs";
+import * as portDeck from "./port-deck.mjs";
+import * as portFunnel from "./port-funnel.mjs";
+import * as portJib from "./port-jib.mjs";
+import * as portLoad from "./port-load.mjs";
 import * as portQuay from "./port-quay.mjs";
 import * as portRunway from "./port-runway.mjs";
 import * as portSea from "./port-sea.mjs";
+import * as portSpan from "./port-span.mjs";
+import * as portStack from "./port-stack.mjs";
 import * as portWarehouse from "./port-warehouse.mjs";
 import * as portYard from "./port-yard.mjs";
 import * as powerUp from "./power-up.mjs";
@@ -52,9 +58,15 @@ export const FAMILIES = {
   "port-cargo": portCargo,
   "port-city": portCity,
   "port-crane": portCrane,
+  "port-deck": portDeck,
+  "port-funnel": portFunnel,
+  "port-jib": portJib,
+  "port-load": portLoad,
   "port-quay": portQuay,
   "port-runway": portRunway,
   "port-sea": portSea,
+  "port-span": portSpan,
+  "port-stack": portStack,
   "port-warehouse": portWarehouse,
   "port-yard": portYard,
   "power-up": powerUp,

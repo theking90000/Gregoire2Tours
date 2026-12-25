@@ -89,8 +89,13 @@ TEST_CASE("pipeline: every silhouette named in the catalog is in the silhouettes
             CAPTURE(model.silhouette);
             const auto part = std::ranges::find(*parts, model.silhouette, &assets::NamedMesh::name);
             REQUIRE(part != parts->end());
-            // A box at the model's bounds: 6 faces.
-            CHECK(part->mesh.triangle_count() == 12);
+            // Keep a strict budget for authored shapes and a six-face box elsewhere.
+            if (model.silhouette.ends_with(".open")) {
+                CHECK(part->mesh.triangle_count() > 0);
+                CHECK(part->mesh.triangle_count() <= 192);
+            } else {
+                CHECK(part->mesh.triangle_count() == 12);
+            }
             CHECK(near(part->mesh.bounds.min, model.bounds.min, kSilhouetteTolerance));
             CHECK(near(part->mesh.bounds.max, model.bounds.max, kSilhouetteTolerance));
         }

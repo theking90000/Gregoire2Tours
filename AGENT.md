@@ -392,6 +392,7 @@ appelant.
 | *Tests* — les documents exemples de `tests/data/save/` (`sample_settings`, `sample_profile`, `sample_info`, `kSampleDevice`, `kSampleTime`) ; un fichier de `tests/data/` en texte (`test_data`) | `tests/support/save_data.hpp` |
 | Assertions, logs | `g2t/core/assert.hpp`, `g2t/core/log.hpp` |
 | *Outils (JS)* — construire un modèle 3D par programme : formes (`box`, `cylinder`, `extrude`, `prism`, `beam`, `lathe`, `loft` (sections le long de z : fuselages, C10), `tube` (barre ronde le long d'un chemin : aimant, ressort, C25), `repeat`), `Mesh` (déplacer, tourner, fusionner), faces plates et couleurs de sommets (`toArrays`), écriture `.glb` optimisée (`writeMesh`, `writeGlb`) | `tools/assets/modeling/` |
+| *Outils (JS)* — conserver les ouvertures et les flèches d’un obstacle pendant le chargement avec `silhouette(params)` (192 triangles au maximum), déclarer une grande section de décor avec `tile: true` | `tools/assets/catalog.mjs`, `tools/assets/model-list.mjs`, exemple dans `tools/assets/families/port-span.mjs` |
 | *Outils (JS)* — voir tous les modèles et variantes, leurs chiffres et l'échelle (`just gallery`, Vite + three.js, outil de développement jamais livré) | `tools/gallery/` |
 | Dimensions de la grille en C++ : 3 couloirs (46 m) et hauteurs de l'avion (roulage, étage haut, saut, baissé) (`sim::kLanes`, `lane_x`), copie de `lanes.mjs` vérifiée par `tools/assets/tests/lanes.test.mjs` ; `FlightSettings::lanes` en dérive | `g2t/sim/lanes.hpp` |
 | *Outils (JS)* — dimensions de la grille : 3 couloirs et hauteurs de l'avion (`LANES`, `laneX`, `poses`), validées en C22 puis C05, source de `sim/lanes.hpp` ; vue `/lanes.html` de la galerie | `tools/assets/lanes.mjs` |
@@ -585,7 +586,11 @@ private:
   la refuse si ses dimensions ne sont pas plausibles pour sa catégorie et avertit si
   elle dépasse le plafond (indicatif) de triangles (`tools/assets/model-list.mjs`),
   puis `tools/assets/catalog.mjs` écrit `assets/models/silhouettes.glb` (une boîte par
-  variante) et `assets/catalog.json`, mesurés sur les fichiers produits. Un modèle ajouté
+  variante par défaut) et `assets/catalog.json`, mesurés sur les fichiers produits.
+  Pour un passage ouvert ou un signe d’esquive, une famille peut exporter
+  `silhouette(params)` qui renvoie un `Mesh` simplifié. L’atelier borne ce
+  maillage à 192 triangles, le recale sur les dimensions finales et ajoute le
+  suffixe `.open` à son nom dans le fichier de silhouettes. Un modèle ajouté
   à la liste entre donc au catalogue sans rien écrire à la main ; le test
   `tests/assets/pipeline_tests.cpp` vérifie que le jeu accepte le résultat.
 - **Tronçons du monde** (C07) : écrits par lots dans `tools/world/segments/`, dans la

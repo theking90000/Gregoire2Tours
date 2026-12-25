@@ -172,6 +172,8 @@ export function resolveModels(models) {
       const file = model.file ?? `models/${stem}.glb`;
       if (files.has(file)) throw new Error(`${at}: file ${file} is already used by another model`);
       files.add(file);
+      const open = FAMILIES[model.family]?.silhouette;
+      const name = variant.name ? `${model.id}.${variant.name}` : model.id;
       out.push({
         id: model.id,
         category: model.category,
@@ -182,7 +184,7 @@ export function resolveModels(models) {
         biomes: [...model.biomes],
         variant: variant.name,
         file,
-        silhouette: variant.name ? `${model.id}.${variant.name}` : model.id,
+        silhouette: open ? `${name}.open` : name,
         size: model.size,
         collision,
         ...(model.builder !== undefined
