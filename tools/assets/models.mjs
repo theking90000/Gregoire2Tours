@@ -49,6 +49,9 @@ import { collision as craneCollision } from "./families/cimes-crane.mjs";
 import { collision as hangarCollision } from "./families/cimes-hangar.mjs";
 import { collision as helicopterCollision } from "./families/helicopter.mjs";
 import { collision as mastCollision } from "./families/cimes-mast.mjs";
+import { collision as lineCollision } from "./families/farm-line.mjs";
+import { collision as balloonCollision } from "./families/farm-aerostat.mjs";
+import { collision as hayCollision } from "./families/farm-hay.mjs";
 import { collision as spanCollision } from "./families/port-span.mjs";
 import { collision as loadCollision } from "./families/port-load.mjs";
 import { collision as stackCollision } from "./families/port-stack.mjs";
@@ -59,6 +62,18 @@ import { collision as skybridgeCollision } from "./families/cimes-skybridge.mjs"
 // Tiled landscape sections, never part of a collision or a gameplay draw.
 const countryside = { biomes: ["campagne"] };
 const ruralTile = { ...countryside, category: "scenery", tile: true };
+const farmBuilding = { ...countryside, category: "building", family: "farm-barn" };
+const farmObstacle = { ...countryside, category: "obstacle" };
+
+function powerLine(id, low, cable) {
+  return {
+    ...farmObstacle, id, family: "farm-line", params: { low, cable },
+    variants: [1, 2, 3].map((lanes) => ({
+      name: "abc"[lanes - 1], params: { lanes }, collision: lineCollision({ lanes, low, cable }),
+    })),
+  };
+}
+
 const harbor = { biomes: ["port"] };
 const landscape = { ...harbor, category: "scenery", tile: true };
 const structure = { ...harbor, category: "building", family: "port-deck" };
@@ -514,7 +529,10 @@ export const MODELS = [
   },
   {
     ...ruralTile, id: "farm.hills", family: "farm-hills",
-    variants: [{ name: "a" }, { name: "b", params: { crest: 69 } }, { name: "c", params: { village: true } }],
+    variants: [
+      { name: "a" }, { name: "b", params: { crest: 69 } },
+      { name: "c", params: { village: true } }, { name: "d", params: { crest: 93 } },
+    ],
   },
   {
     ...ruralTile, id: "farm.ridge", family: "farm-hills", params: { ridge: true },
@@ -532,6 +550,56 @@ export const MODELS = [
     variants: [{ name: "a" }, { name: "b", params: { stripe: "farm.blue" } }],
   },
   { ...countryside, id: "runway.campagne", category: "building", family: "farm-strip", collision: runwayCollision() },
+
+  // C39. Preserve the order and dimensions of the common grid roles.
+  {
+    ...farmBuilding, id: "farm.ramp", params: { kind: "ramp", paint: "farm.straw" },
+    variants: [{ name: "a" }, { name: "b", params: { paint: "farm.wheat" } }],
+  },
+  {
+    ...farmBuilding, id: "farm.barn",
+    variants: [
+      { name: "a" }, { name: "b", params: { length: 90.8, paint: "farm.tile" } },
+      { name: "c", params: { length: 120.8 } },
+    ],
+  },
+  {
+    ...farmBuilding, id: "farm.step", params: { kind: "step", length: 50.8, paint: "farm.straw" },
+    variants: CIMES.steps.map((level, i) => ({ name: "abc"[i], params: { level } })),
+  },
+  {
+    ...countryside, id: "farm.tower", category: "building", family: "farm-tower",
+    variants: [
+      { name: "a" },
+      { name: "b", params: { kind: "pylon", width: 34.88, depth: 34.88, height: 176.2 } },
+      { name: "c", params: { kind: "turbine", width: 38.9, depth: 32.88, height: 201.2 } },
+      { name: "d", params: { kind: "red", width: 36.9, depth: 36.9, height: 225.2 } },
+    ],
+  },
+  {
+    ...farmObstacle, id: "farm.hay", family: "farm-hay",
+    variants: [
+      { name: "a", collision: hayCollision() },
+      { name: "b", params: { width: 22, depth: 22 }, collision: hayCollision({ width: 22, depth: 22 }) },
+    ],
+  },
+  ...[
+    { id: "farm.roof-hay", params: { ground: false, width: 16, depth: 16 } },
+    { id: "farm.rick", params: { ground: false, width: 22.6, depth: 22.4, height: CIMES.waterTankTop } },
+  ].map(({ id, params }) => ({ ...farmObstacle, id, family: "farm-hay", params, collision: hayCollision(params) })),
+  {
+    ...farmObstacle, id: "farm.irrigation", family: "farm-irrigation",
+    variants: [60, 100].map((jib, i) => ({ name: "ab"[i], params: { jib }, collision: craneCollision({ jib }) })),
+  },
+  {
+    ...farmObstacle, id: "farm.drift", family: "farm-aerostat", collision: balloonCollision(),
+    variants: [{ name: "a" }, { name: "b", params: { stripe: "farm.blue" } }],
+  },
+  { ...farmObstacle, id: "farm.drift-low", family: "farm-aerostat", params: { low: true }, collision: balloonCollision({ low: true }) },
+  powerLine("farm.cable", false, true),
+  { ...farmObstacle, id: "farm.drop", family: "farm-line", params: { board: 22 }, collision: lineCollision({ board: 22 }) },
+  powerLine("farm.line-low", true, false),
+  powerLine("farm.line-high", false, false),
 ];
 
 /**

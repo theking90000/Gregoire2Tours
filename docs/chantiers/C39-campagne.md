@@ -72,8 +72,19 @@ des balises orange à flèche cyan.
   de disponibilité. Le cache libère ses maillages avant la destruction
   du `MeshUploader` qui les lui fournit.
 - `assets/world/biomes/campagne.json` est accessible avec
-  `--biome=campagne` ou `?biome=campagne`. Pendant les essais d'éclairage,
-  il reprend les modèles, la piste et les tronçons du port.
+  `--biome=campagne` ou `?biome=campagne`. La piste, les deux listes de
+  décor et les quinze rôles de grille emploient les modèles de campagne.
+  Les grilles du port restent empruntées jusqu'à T4.
+- Les variantes de `farm.tower` sont le silo ardoise, le pylône, le mât
+  d'éolienne et le silo rouge, dans cet ordre. Le moyeu de la variante 2
+  se place en (0, 455,7, −11) dans le modèle, à 195,7 m au-dessus du
+  plancher. Le rotor commun balaie les altitudes 147,7 à 243,7 m.
+- Les lignes `farm.cable`, `farm.drop` et `farm.line-high` se franchissent
+  en se baissant et `farm.line-low` en sautant. Les balises indiquent
+  le geste sur chaque voie dans les deux sens, y compris dans les silhouettes.
+  Les montgolfières `farm.drift` et `farm.drift-low` conservent les boîtes
+  et le mouvement des charges mobiles. Les bottes de foin remplacent les
+  appuis, les marches et les rampes d'accès aux toits de granges.
 - La graine 34 donne le matin (`campagne-spring`), la 41 le midi
   (`campagne-noon`) et la 42 le soir (`campagne-golden`). Pour comparer
   les lumières sur le même parcours, garder la graine 41 et passer
@@ -159,3 +170,14 @@ des balises orange à flèche cyan.
   avec `just assets`, 140 variantes au total, silhouettes de 167,5 Kio.
   `just test` réussi, 73 groupes CTest et 162 tests JavaScript. Le
   branchement en essai attend les obstacles et le contrôle en vol.
+- 2026-12-25 — T3, branchement des modèles de campagne dans le décor
+  d'essai. Les premières vues de la graine 41 ont conduit à écarter
+  les haies des chemins, à varier les vergers et à espacer les villages.
+  Avec les 48 variantes rurales, le catalogue compte 172 variantes.
+  Les silhouettes occupent 224,9 Kio. Les six tests du cache passent
+  avec 2 832 assertions. Borne de 192 maillages et 389 tampons, 108
+  formes de collision et 135 boîtes sans changer les capacités.
+  Deux générations identiques avec `just assets`. `just test` réussi,
+  73 groupes CTest et 165 tests JavaScript, 124 tronçons sans alerte
+  ni blocage, 20 départs en campagne. Restent l'animation des rotors,
+  les raccords du pas de 240 m avec le port et la validation en vol.

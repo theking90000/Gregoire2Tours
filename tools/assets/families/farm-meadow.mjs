@@ -1,12 +1,13 @@
 /** The central tile, in 240 m sections. The grass stripes run right through
  * the bends. The verges have their own plots, roads and copses. */
-import { Mesh, box, lathe, merge, repeat } from "../modeling/index.mjs";
+import { Mesh, box, cylinder, lathe, merge, repeat } from "../modeling/index.mjs";
 import { LANES } from "../lanes.mjs";
 
 export const DEFAULTS = { season: 0 }; // rotate the crops on either side
 
 export function tree(x, y, z, height, color = "farm.leaves") {
   return merge(
+    cylinder({ radius: 0.17, height: 0.012, radiusTop: 0.11, sides: 6, color: "farm.hedge" }),
     box({ size: [0.09, 0.39, 0.09], top: false, color: "farm.wood" }),
     lathe([[0, 0.26], [0.25, 0.45], [0.27, 0.64], [0.15, 0.9], [0, 1]],
       { sides: 5, color }),
@@ -15,7 +16,7 @@ export function tree(x, y, z, height, color = "farm.leaves") {
 
 function verge(side, season) {
   const tones = ["farm.wheat", "farm.lime", "farm.straw", "farm.pasture", "farm.clover"];
-  const road = 35 * season - 34;
+  const road = 29 * season - 27;
   const cut = side * (season * 14 - 18);
   const patches = new Mesh();
   const lines = [[-120, -120], [road - 6, road + cut - 6], [road, road + cut], [120, 120]];
@@ -55,7 +56,7 @@ export function build(params) {
         tree(side * 108, 8, z, 22 + 4 * season),
         tree(side * 117, 8, z + 12, 14, "farm.hedge"),
         tree(side * 218, 8, -z, 30, "farm.hedge"),
-        box({ size: [13, 8, 65], at: [side * 227, 8, -z], color: "farm.hedge", topScale: 0.76 }),
+        box({ size: [13, 8, 44], at: [side * 227, 8, -z], color: "farm.hedge", topScale: 0.76 }),
       ];
     }),
   );

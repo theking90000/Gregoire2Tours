@@ -2103,7 +2103,7 @@
             "min": [-240, 0, -120.019],
             "max": [240, 37.97, 120.019]
           },
-          "triangles": 634
+          "triangles": 730
         },
         {
           "file": "models/farm-meadow-b.glb",
@@ -2112,7 +2112,7 @@
             "min": [-240, 0, -120.019],
             "max": [240, 37.97, 120.019]
           },
-          "triangles": 634
+          "triangles": 730
         },
         {
           "file": "models/farm-meadow-c.glb",
@@ -2121,7 +2121,7 @@
             "min": [-240, 0, -120.019],
             "max": [240, 37.97, 120.019]
           },
-          "triangles": 634
+          "triangles": 730
         }
       ]
     },
@@ -2138,7 +2138,7 @@
             "min": [-240, 0, -120.019],
             "max": [240, 88.011, 120.019]
           },
-          "triangles": 398
+          "triangles": 542
         },
         {
           "file": "models/farm-hills-b.glb",
@@ -2147,7 +2147,7 @@
             "min": [-240, 0, -120.019],
             "max": [240, 92.992, 120.019]
           },
-          "triangles": 398
+          "triangles": 326
         },
         {
           "file": "models/farm-hills-c.glb",
@@ -2156,7 +2156,16 @@
             "min": [-240, 0, -120.019],
             "max": [240, 103.011, 120.019]
           },
-          "triangles": 644
+          "triangles": 734
+        },
+        {
+          "file": "models/farm-hills-d.glb",
+          "silhouette": "farm.hills.d.open",
+          "bounds": {
+            "min": [-240, 0, -120.019],
+            "max": [240, 117.016, 120.019]
+          },
+          "triangles": 326
         }
       ]
     },
@@ -2199,7 +2208,7 @@
             "min": [-38.689, 0, -51.561],
             "max": [38.689, 46.996, 51.561]
           },
-          "triangles": 496
+          "triangles": 544
         },
         {
           "file": "models/farm-estate-b.glb",
@@ -2208,7 +2217,7 @@
             "min": [-38.689, 0, -51.561],
             "max": [38.689, 46.996, 51.561]
           },
-          "triangles": 496
+          "triangles": 544
         }
       ]
     },
@@ -2309,6 +2318,547 @@
             }
           ],
           "triangles": 658
+        }
+      ]
+    },
+    {
+      "id": "farm.ramp",
+      "category": "building",
+      "essential": false,
+      "biomes": ["campagne"],
+      "variants": [
+        {
+          "file": "models/farm-ramp-a.glb",
+          "silhouette": "farm.ramp.a.open",
+          "bounds": {
+            "min": [-20.495, 0, -89.994],
+            "max": [20.495, 305.8, 89.994]
+          },
+          "triangles": 792
+        },
+        {
+          "file": "models/farm-ramp-b.glb",
+          "silhouette": "farm.ramp.b.open",
+          "bounds": {
+            "min": [-20.495, 0, -89.994],
+            "max": [20.495, 305.8, 89.994]
+          },
+          "triangles": 792
+        }
+      ]
+    },
+    {
+      "id": "farm.barn",
+      "category": "building",
+      "essential": false,
+      "biomes": ["campagne"],
+      "variants": [
+        {
+          "file": "models/farm-barn-a.glb",
+          "silhouette": "farm.barn.a.open",
+          "bounds": {
+            "min": [-20.405, 0, -30.393],
+            "max": [20.405, 304.18, 30.393]
+          },
+          "triangles": 190
+        },
+        {
+          "file": "models/farm-barn-b.glb",
+          "silhouette": "farm.barn.b.open",
+          "bounds": {
+            "min": [-20.405, 0, -45.4],
+            "max": [20.405, 304.18, 45.4]
+          },
+          "triangles": 190
+        },
+        {
+          "file": "models/farm-barn-c.glb",
+          "silhouette": "farm.barn.c.open",
+          "bounds": {
+            "min": [-20.405, 0, -60.401],
+            "max": [20.405, 304.18, 60.401]
+          },
+          "triangles": 190
+        }
+      ]
+    },
+    {
+      "id": "farm.step",
+      "category": "building",
+      "essential": false,
+      "biomes": ["campagne"],
+      "variants": [
+        {
+          "file": "models/farm-step-a.glb",
+          "silhouette": "farm.step.a.open",
+          "bounds": {
+            "min": [-20.393, 0, -25.391],
+            "max": [20.393, 271.18, 25.391]
+          },
+          "triangles": 68
+        },
+        {
+          "file": "models/farm-step-b.glb",
+          "silhouette": "farm.step.b.open",
+          "bounds": {
+            "min": [-20.393, 0, -25.405],
+            "max": [20.393, 282.18, 25.405]
+          },
+          "triangles": 98
+        },
+        {
+          "file": "models/farm-step-c.glb",
+          "silhouette": "farm.step.c.open",
+          "bounds": {
+            "min": [-20.401, 0, -25.393],
+            "max": [20.401, 293.18, 25.393]
+          },
+          "triangles": 128
+        }
+      ]
+    },
+    {
+      "id": "farm.tower",
+      "category": "building",
+      "essential": false,
+      "biomes": ["campagne"],
+      "variants": [
+        {
+          "file": "models/farm-tower-a.glb",
+          "silhouette": "farm.tower.a.open",
+          "bounds": {
+            "min": [-18.44, 0, -18.44],
+            "max": [18.44, 424.3, 18.44]
+          },
+          "triangles": 506
+        },
+        {
+          "file": "models/farm-tower-b.glb",
+          "silhouette": "farm.tower.b.open",
+          "bounds": {
+            "min": [-17.439, 0, -17.439],
+            "max": [17.439, 436.201, 17.439]
+          },
+          "triangles": 588
+        },
+        {
+          "file": "models/farm-tower-c.glb",
+          "silhouette": "farm.tower.c.open",
+          "bounds": {
+            "min": [-19.452, 0, -16.44],
+            "max": [19.452, 461.201, 16.44]
+          },
+          "triangles": 108
+        },
+        {
+          "file": "models/farm-tower-d.glb",
+          "silhouette": "farm.tower.d.open",
+          "bounds": {
+            "min": [-18.451, 0, -18.451],
+            "max": [18.451, 485.201, 18.451]
+          },
+          "triangles": 506
+        }
+      ]
+    },
+    {
+      "id": "farm.hay",
+      "category": "obstacle",
+      "essential": false,
+      "biomes": ["campagne"],
+      "variants": [
+        {
+          "file": "models/farm-hay-a.glb",
+          "silhouette": "farm.hay.a.open",
+          "bounds": {
+            "min": [-9.998, 0, -10.75],
+            "max": [9.998, 280, 10.75]
+          },
+          "collision": [
+            {
+              "min": [-10, 260, -10],
+              "max": [10, 280, 10]
+            }
+          ],
+          "triangles": 178
+        },
+        {
+          "file": "models/farm-hay-b.glb",
+          "silhouette": "farm.hay.b.open",
+          "bounds": {
+            "min": [-11.007, 0, -11.742],
+            "max": [11.007, 280, 11.742]
+          },
+          "collision": [
+            {
+              "min": [-11, 260, -11],
+              "max": [11, 280, 11]
+            }
+          ],
+          "triangles": 178
+        }
+      ]
+    },
+    {
+      "id": "farm.roof-hay",
+      "category": "obstacle",
+      "essential": false,
+      "biomes": ["campagne"],
+      "variants": [
+        {
+          "file": "models/farm-roof-hay.glb",
+          "silhouette": "farm.roof-hay.open",
+          "bounds": {
+            "min": [-8.001, 0, -8.75],
+            "max": [8.001, 20, 8.75]
+          },
+          "collision": [
+            {
+              "min": [-8, 0, -8],
+              "max": [8, 20, 8]
+            }
+          ],
+          "triangles": 170
+        }
+      ]
+    },
+    {
+      "id": "farm.rick",
+      "category": "obstacle",
+      "essential": false,
+      "biomes": ["campagne"],
+      "variants": [
+        {
+          "file": "models/farm-rick.glb",
+          "silhouette": "farm.rick.open",
+          "bounds": {
+            "min": [-11.3, 0, -11.95],
+            "max": [11.3, 22.001, 11.95]
+          },
+          "collision": [
+            {
+              "min": [-11.3, 0, -11.2],
+              "max": [11.3, 22, 11.2]
+            }
+          ],
+          "triangles": 170
+        }
+      ]
+    },
+    {
+      "id": "farm.irrigation",
+      "category": "obstacle",
+      "essential": false,
+      "biomes": ["campagne"],
+      "variants": [
+        {
+          "file": "models/farm-irrigation-a.glb",
+          "silhouette": "farm.irrigation.a.open",
+          "bounds": {
+            "min": [-40.23, 0, -4.004],
+            "max": [40.23, 288.919, 4.004]
+          },
+          "collision": [
+            {
+              "min": [-22.525, 0, -3.215],
+              "max": [-17.925, 288.7, 1.385]
+            },
+            {
+              "min": [-18.225, 274.5, -3.015],
+              "max": [40.025, 278, 1.185]
+            },
+            {
+              "min": [-40.225, 271.5, -2.315],
+              "max": [-22.225, 275.5, 0.485]
+            }
+          ],
+          "triangles": 170
+        },
+        {
+          "file": "models/farm-irrigation-b.glb",
+          "silhouette": "farm.irrigation.b.open",
+          "bounds": {
+            "min": [-66.224, 0, -4.004],
+            "max": [66.224, 288.923, 4.004]
+          },
+          "collision": [
+            {
+              "min": [-36.525, 0, -3.215],
+              "max": [-31.925, 288.7, 1.385]
+            },
+            {
+              "min": [-32.225, 274.5, -3.015],
+              "max": [66.025, 278, 1.185]
+            },
+            {
+              "min": [-66.225, 271.5, -2.315],
+              "max": [-36.225, 275.5, 0.485]
+            }
+          ],
+          "triangles": 230
+        }
+      ]
+    },
+    {
+      "id": "farm.drift",
+      "category": "obstacle",
+      "essential": false,
+      "biomes": ["campagne"],
+      "variants": [
+        {
+          "file": "models/farm-drift-a.glb",
+          "silhouette": "farm.drift.a.open",
+          "bounds": {
+            "min": [-12.001, 0, -11.851],
+            "max": [12.001, 30.74, 11.851]
+          },
+          "collision": [
+            {
+              "min": [-12, 0, -1.65],
+              "max": [12, 13.2, 7.35]
+            },
+            {
+              "min": [-10, 13.2, 0.85],
+              "max": [10, 17.7, 4.85]
+            },
+            {
+              "min": [-6.5, 16.7, -5.15],
+              "max": [6.5, 28.7, 11.85]
+            }
+          ],
+          "triangles": 360
+        },
+        {
+          "file": "models/farm-drift-b.glb",
+          "silhouette": "farm.drift.b.open",
+          "bounds": {
+            "min": [-12.001, 0, -11.851],
+            "max": [12.001, 30.74, 11.851]
+          },
+          "collision": [
+            {
+              "min": [-12, 0, -1.65],
+              "max": [12, 13.2, 7.35]
+            },
+            {
+              "min": [-10, 13.2, 0.85],
+              "max": [10, 17.7, 4.85]
+            },
+            {
+              "min": [-6.5, 16.7, -5.15],
+              "max": [6.5, 28.7, 11.85]
+            }
+          ],
+          "triangles": 360
+        }
+      ]
+    },
+    {
+      "id": "farm.drift-low",
+      "category": "obstacle",
+      "essential": false,
+      "biomes": ["campagne"],
+      "variants": [
+        {
+          "file": "models/farm-drift-low.glb",
+          "silhouette": "farm.drift-low.open",
+          "bounds": {
+            "min": [-15, 0, -11.851],
+            "max": [15, 26.741, 11.851]
+          },
+          "collision": [
+            {
+              "min": [-15, 0, 0.85],
+              "max": [15, 9.2, 4.85]
+            },
+            {
+              "min": [-6.5, 12.7, -5.15],
+              "max": [6.5, 24.7, 11.85]
+            }
+          ],
+          "triangles": 360
+        }
+      ]
+    },
+    {
+      "id": "farm.cable",
+      "category": "obstacle",
+      "essential": false,
+      "biomes": ["campagne"],
+      "variants": [
+        {
+          "file": "models/farm-cable-a.glb",
+          "silhouette": "farm.cable.a.open",
+          "bounds": {
+            "min": [-33.992, 0, -7.496],
+            "max": [33.992, 307, 7.496]
+          },
+          "collision": [
+            {
+              "min": [-34, 274.5, -4],
+              "max": [11, 304, 4]
+            }
+          ],
+          "triangles": 402
+        },
+        {
+          "file": "models/farm-cable-b.glb",
+          "silhouette": "farm.cable.b.open",
+          "bounds": {
+            "min": [-57.007, 0, -7.496],
+            "max": [57.007, 307, 7.496]
+          },
+          "collision": [
+            {
+              "min": [-57, 274.5, -4],
+              "max": [34, 304, 4]
+            }
+          ],
+          "triangles": 502
+        },
+        {
+          "file": "models/farm-cable-c.glb",
+          "silhouette": "farm.cable.c.open",
+          "bounds": {
+            "min": [-91.997, 0, -7.496],
+            "max": [91.997, 307, 7.496]
+          },
+          "collision": [
+            {
+              "min": [-69, 274.5, -4],
+              "max": [69, 304, 4]
+            }
+          ],
+          "triangles": 856
+        }
+      ]
+    },
+    {
+      "id": "farm.drop",
+      "category": "obstacle",
+      "essential": false,
+      "biomes": ["campagne"],
+      "variants": [
+        {
+          "file": "models/farm-drop.glb",
+          "silhouette": "farm.drop.open",
+          "bounds": {
+            "min": [-33.992, 0, -7.496],
+            "max": [33.992, 307, 7.496]
+          },
+          "collision": [
+            {
+              "min": [-34, 274.5, -4],
+              "max": [11, 304, 4]
+            }
+          ],
+          "triangles": 402
+        }
+      ]
+    },
+    {
+      "id": "farm.line-low",
+      "category": "obstacle",
+      "essential": false,
+      "biomes": ["campagne"],
+      "variants": [
+        {
+          "file": "models/farm-line-low-a.glb",
+          "silhouette": "farm.line-low.a.open",
+          "bounds": {
+            "min": [-33.995, 0, -7.496],
+            "max": [33.995, 281, 7.496]
+          },
+          "collision": [
+            {
+              "min": [-34, 262, -3.85],
+              "max": [11, 274.5, 3.85]
+            }
+          ],
+          "triangles": 382
+        },
+        {
+          "file": "models/farm-line-low-b.glb",
+          "silhouette": "farm.line-low.b.open",
+          "bounds": {
+            "min": [-56.999, 0, -7.496],
+            "max": [56.999, 281, 7.496]
+          },
+          "collision": [
+            {
+              "min": [-57, 262, -3.85],
+              "max": [34, 274.5, 3.85]
+            }
+          ],
+          "triangles": 462
+        },
+        {
+          "file": "models/farm-line-low-c.glb",
+          "silhouette": "farm.line-low.c.open",
+          "bounds": {
+            "min": [-92.009, 0, -7.496],
+            "max": [92.009, 281, 7.496]
+          },
+          "collision": [
+            {
+              "min": [-69, 262, -3.85],
+              "max": [69, 274.5, 3.85]
+            }
+          ],
+          "triangles": 796
+        }
+      ]
+    },
+    {
+      "id": "farm.line-high",
+      "category": "obstacle",
+      "essential": false,
+      "biomes": ["campagne"],
+      "variants": [
+        {
+          "file": "models/farm-line-high-a.glb",
+          "silhouette": "farm.line-high.a.open",
+          "bounds": {
+            "min": [-33.992, 0, -7.496],
+            "max": [33.992, 307, 7.496]
+          },
+          "collision": [
+            {
+              "min": [-34, 274.5, -3.85],
+              "max": [11, 304, 3.85]
+            }
+          ],
+          "triangles": 402
+        },
+        {
+          "file": "models/farm-line-high-b.glb",
+          "silhouette": "farm.line-high.b.open",
+          "bounds": {
+            "min": [-57.007, 0, -7.496],
+            "max": [57.007, 307, 7.496]
+          },
+          "collision": [
+            {
+              "min": [-57, 274.5, -3.85],
+              "max": [34, 304, 3.85]
+            }
+          ],
+          "triangles": 502
+        },
+        {
+          "file": "models/farm-line-high-c.glb",
+          "silhouette": "farm.line-high.c.open",
+          "bounds": {
+            "min": [-91.997, 0, -7.496],
+            "max": [91.997, 307, 7.496]
+          },
+          "collision": [
+            {
+              "min": [-69, 274.5, -3.85],
+              "max": [69, 304, 3.85]
+            }
+          ],
+          "triangles": 856
         }
       ]
     }

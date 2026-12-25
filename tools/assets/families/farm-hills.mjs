@@ -48,6 +48,8 @@ export function build(params) {
   const p = { ...DEFAULTS, ...params };
   const land = slope(p);
   if (p.ridge) return land;
+  const orchard = p.village ? [-89, -65, -44, -18, 30, 55, 74, 91]
+    : p.crest < 60 ? [-95, -82, -65, -21, 12, 26, 39, 81, 93] : [-75, -55, 41, 66, 92];
   return merge(
     land,
     p.village && [
@@ -55,7 +57,7 @@ export function build(params) {
       repeat(6, (i) => cottage(i === 3 ? "farm.window" : "farm.tile")
         .rotateY(i % 2 ? -1.2 : 0.2).translate([i % 2 ? -112 : -145, 35, -90 + i * 32])),
     ],
-    repeat(9, (i) => tree(-68 - (i % 3) * 6, 35, -103 + i * 24,
+    orchard.map((z, i) => tree((p.village ? -68 : -80) - (i % 3) * (p.village ? 6 : 35), 35, z,
       17 + (i * 13) % 17, i % 2 ? "farm.fir" : "farm.hedge")),
   );
 }

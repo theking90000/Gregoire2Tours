@@ -149,6 +149,8 @@ export const PALETTE = {
   "farm.barn": { hex: "#BA4133", group: "scenery", note: "painted gables" },
   "farm.door": { hex: "#79312A", group: "scenery", note: "barn doors" },
   "farm.window": { hex: "#435063", group: "scenery", note: "windows and slate" },
+  "farm.signal": { hex: "#E54619", group: "obstacles", note: "cable markers and warning bands" },
+  "farm.wire": { hex: "#343441", group: "obstacles", note: "distribution lines" },
 
   // The waterfront (C38). Soft edges for the scenery, deeper enamel for the playable loads.
   "port.concrete": { hex: "#BCB3AF", group: "scenery", note: "quay: warm concrete" },

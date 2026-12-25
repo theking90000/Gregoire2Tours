@@ -26,6 +26,12 @@ import * as farmMeadow from "./farm-meadow.mjs";
 import * as farmRotor from "./farm-rotor.mjs";
 import * as farmStrip from "./farm-strip.mjs";
 import * as farmTurbine from "./farm-turbine.mjs";
+import * as farmAerostat from "./farm-aerostat.mjs";
+import * as farmBarn from "./farm-barn.mjs";
+import * as farmHay from "./farm-hay.mjs";
+import * as farmIrrigation from "./farm-irrigation.mjs";
+import * as farmLine from "./farm-line.mjs";
+import * as farmTower from "./farm-tower.mjs";
 import * as fighterJet from "./fighter-jet.mjs";
 import * as helicopter from "./helicopter.mjs";
 import * as portCargo from "./port-cargo.mjs";
@@ -70,6 +76,12 @@ export const FAMILIES = {
   "farm-rotor": farmRotor,
   "farm-strip": farmStrip,
   "farm-turbine": farmTurbine,
+  "farm-aerostat": farmAerostat,
+  "farm-barn": farmBarn,
+  "farm-hay": farmHay,
+  "farm-irrigation": farmIrrigation,
+  "farm-line": farmLine,
+  "farm-tower": farmTower,
   "fighter-jet": fighterJet,
   helicopter,
   "port-cargo": portCargo,

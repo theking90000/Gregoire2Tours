@@ -50,3 +50,56 @@ describe("the countryside", () => {
     expect(build(named("farm.turbine")[0]).bounds().min[2]).toBe(-10);
   });
 });
+
+describe("the rural grid", () => {
+  test("each covered lane shows the dodge from both approaches, even before streaming", () => {
+    for (const id of ["farm.cable", "farm.drop", "farm.line-low", "farm.line-high"]) {
+      const low = id === "farm.line-low";
+      for (const [i, v] of named(id).entries()) {
+        const [box] = v.collision;
+        const span = (i + 1) * LANES.laneSpacing - (i === 2 ? 0 : 1);
+        expect(box.max[0] - box.min[0]).toBeCloseTo(span, 4);
+        expect([box.min[1], box.max[1]]).toEqual(low ? [262, 274.5] : [274.5, 304]);
+        for (const mesh of [build(v), FAMILIES[v.family].silhouette(v.params)]) {
+          const points = mesh.triangles.flatMap((t) => t.p).filter(([x]) => x < 0 && x > -span);
+          expect(Math.min(...points.map((p) => p[1]))).toBeCloseTo(box.min[1], 3);
+          expect(Math.max(...points.map((p) => p[1]))).toBeLessThanOrEqual(box.max[1]);
+          const arrows = mesh.triangles.filter((t) => t.color === "dodge");
+          for (let lane = 0; lane <= i; ++lane) {
+            const x = -(lane + 0.5) * LANES.laneSpacing;
+            for (const side of [-1, 1]) {
+              const vertices = arrows.flatMap((t) => t.p)
+                .filter(([u, , z]) => Math.abs(u - x) <= 10 && z * side > box.max[2]);
+              const ys = vertices.map((p) => p[1]);
+              expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(8);
+              const tip = vertices.find(([u]) => Math.abs(u - x) < 0.001);
+              expect(tip[1]).toBe(low ? Math.max(...ys) : Math.min(...ys));
+            }
+          }
+        }
+      }
+    }
+  });
+
+  test("the drift and haystack keep the common hanging and rideable boxes", () => {
+    for (const [id, source] of [
+      ["farm.drift", "port.suspended"], ["farm.drift-low", "port.suspended-low"],
+      ["farm.hay", "port.stack"], ["farm.roof-hay", "port.roof-stack"], ["farm.rick", "port.pallet"],
+      ["farm.irrigation", "port.jib"],
+    ]) {
+      expect(named(id).map((v) => v.collision)).toEqual(named(source).map((v) => v.collision));
+    }
+  });
+
+  test("roofs, stairs and tower footprints retain the shared pitches", () => {
+    for (const [id, source] of [["farm.barn", "port.roof"], ["farm.step", "port.step"], ["farm.tower", "port.funnel"]]) {
+      for (const [i, v] of named(id).entries()) {
+        const bounds = build(v).bounds();
+        const reference = build(named(source)[i]).bounds();
+        expect(bounds.min[2]).toBeCloseTo(reference.min[2], 3);
+        expect(bounds.max[2]).toBeCloseTo(reference.max[2], 3);
+        expect(bounds.max[1]).toBeCloseTo(reference.max[1], 3);
+      }
+    }
+  });
+});

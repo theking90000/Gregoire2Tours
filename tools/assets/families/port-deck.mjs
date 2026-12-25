@@ -17,7 +17,7 @@ export const DEFAULTS = {
 const width = CIMES.roofWidth;
 const floor = fromFloor(0);
 
-function ramp(paint, coarse) {
+export function ramp(paint, coarse, support = "port.navy") {
   const half = width / 2, end = CIMES.rampLength / 2, top = fromFloor(CIMES.roof);
   const surface = new Mesh()
     .triangle([half, floor, -end], [half, top, end], [half, floor, end], paint)
@@ -33,7 +33,7 @@ function ramp(paint, coarse) {
       const z = -end + 15 + i * 24;
       return [-1, 1].map((s) => [
         incline(beam([s * 6, 0.18, z], [0, 0.18, z + 6], { width: 1.8, depth: 0.22, color: "cimes.marking", ends: "cimes.marking" })),
-        box({ size: [1, (z + end) * CIMES.roof / CIMES.rampLength, 2.5], at: [s * half, floor, z], color: "port.navy" }),
+        box({ size: [1, (z + end) * CIMES.roof / CIMES.rampLength, 2.5], at: [s * half, floor, z], color: support }),
       ]);
     }),
   );
