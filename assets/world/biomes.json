@@ -1,4 +1,4 @@
 {
-  "biomes": ["cimes", "port", "campagne"],
+  "biomes": ["cimes", "port", "campagne", "cote"],
   "tests": ["essai", "canyon"]
 }

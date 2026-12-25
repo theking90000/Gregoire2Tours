@@ -2,7 +2,7 @@
 
 ## À venir
 
-- D'autres décors.
+- La côte et ses phares.
 
 ## 0.32.0 — La campagne et ses éoliennes (25/12/2026)
 

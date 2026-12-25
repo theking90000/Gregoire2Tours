@@ -406,6 +406,27 @@ void SceneView::add_streak(Vec3d from, Vec3d to, f32 thickness, Vec3d eye) noexc
                    thickness, along / thickness);
 }
 
+// Use the wind mesh for two thin crests beneath the wings. Fade on
+// ascent and keep the entire wake on water at a scenery crossing.
+void SceneView::add_wake(const world::World& world, Vec3d plane, f32 ground_height,
+                         Vec3d eye) noexcept {
+    constexpr f64 kReach = 28.0;
+    const f32     fade   = saturate(1.0f - (static_cast<f32>(plane.y) - ground_height) / 5.0f);
+    if (fade <= 0.0f) {
+        return;
+    }
+    const auto water = world::water_level_at(world, plane.z);
+    if (!water || water != world::water_level_at(world, plane.z - kReach)) {
+        return;
+    }
+    const f64 y = *water + 0.35;
+    for (const f64 side : {-1.0, 1.0}) {
+        const Vec3d crest{plane.x + side * 13.0, y, plane.z - 12.0};
+        add_streak({plane.x + side * 9.0, y, plane.z}, crest, fade, eye);
+        add_streak(crest, {plane.x + side * 18.0, y, plane.z - kReach}, 0.55f * fade, eye);
+    }
+}
+
 void SceneView::add_trails(const CraftLook& look, std::optional<Quat> rotation, Vec3d centre,
                            Vec2 velocity, bool in_air, Seconds time, Vec3d eye) noexcept {
     // From the craft's points (C33 decision 6): none, no trails.
@@ -1003,6 +1024,9 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
     // puffs and sparks riding along with the plane.
     add_trails(plane_look, flying, flying_centre, velocity,
                flight.hop == sim::Hop::Air || flight.soar != sim::Soar::None, play_time, rig.eye);
+    if (flying) {
+        add_wake(world, plane, lanes.ground_height, rig.eye);
+    }
     add_afterburner(plane_look, flying, flying_centre, play_time, boost, rig.eye);
     particles_.draw_emitted(
         play_time, actions_, [&](ModelRef mesh, Vec3d origin, const anim::Spark& spark) {

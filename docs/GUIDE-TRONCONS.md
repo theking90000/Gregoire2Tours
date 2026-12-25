@@ -280,6 +280,8 @@ le champ `pieces` de chaque décor fournit ses modèles. Le
 [lot 08](../tools/world/segments/lot-08.mjs) montre les grilles propres au port.
 Le [lot 09](../tools/world/segments/lot-09.mjs) espace les rangées en
 campagne et utilise `[` et `]` pour les montgolfières à dérive lente.
+Le [lot 10](../tools/world/segments/lot-10.mjs) reprend cette dérive pour les
+mouettes de la côte et alterne passages sous les arches et montées sur la falaise.
 Pour un départ imposé par `opening`, respecter les types disponibles au premier
 palier. Un tronçon simple qui introduit un seul type nouveau déjà débloqué
 compte comme sa présentation (§12).

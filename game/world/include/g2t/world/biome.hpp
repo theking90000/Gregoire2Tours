@@ -138,6 +138,7 @@ struct BiomeScene {
     std::vector<DecorLayer>  layers; // empty: generate the tower forest
     std::vector<DecorLayer>  departure;
     std::vector<Rotor>       rotors;
+    std::optional<f32>       water_level; // surface under the lanes, in metres
 
     [[nodiscard]] const Rotor* rotor(AssetId parent, u32 variant) const noexcept;
 };

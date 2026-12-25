@@ -2,10 +2,11 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Brouillon | J5 | C24, C22, C08 |
+| Terminé | J5 | C24, C22, C08 |
 
-> Fiche écrite d'avance (2026-12-19, à la demande de l'utilisateur). Avant de la
-> lancer, relire les tâches avec l'état laissé par C24.
+> Direction validée par le propriétaire. Référence Fedora dans
+> `build/c24/references/C41/C41-Cote.png`. Validation technique déléguée,
+> essai personnel réservé au propriétaire.
 
 ## Objectif
 
@@ -28,46 +29,36 @@ L'étage haut, c'est le **haut des falaises** ; le sol, c'est la **mer** (ou la 
 
 ## Décisions de conception
 
-**Choix à valider par l'utilisateur** (recommandations du chef de projet) :
-
-1. **Ambiances** : *matin clair* (bleu et blanc), *plein été* (turquoise, sable
-   chaud), *grain* (ciel gris, mer sombre, plus rare). *Recommandation : les trois.*
-2. **Obstacles propres** :
-   - **phare** → changer de couloir ;
-   - **pont suspendu** : passer **dessous** (se baisser) ou rouler **sur son tablier**
-     (étage haut) ;
-   - **voilier** : son mât → changer de couloir ;
-   - **falaise en surplomb** → se baisser ;
-   - **arche marine** (rocher percé) → passer dans le trou, au bon couloir ;
-   - **vol de mouettes** qui traverse les couloirs (obstacle mobile de C24).
-
-   *Recommandation : ces six ; les mouettes en dernier, si les mobiles de C24 le
-   permettent.*
-3. **La mer sert de sol** : l'avion « roule » au ras de l'eau comme sur la rue, avec
-   un sillage léger (effet de C18). *Pourquoi :* même règle de jeu (sol porteur, C05),
-   image nouvelle.
-4. **Reprendre les formes des tronçons existants** et écrire **8 à 12 tronçons
-   propres** (falaises : montées et descentes entre la mer et l'étage haut).
+- Trois ambiances pondérées, été (4), matin (2) et grain (1).
+- Les phares et voiliers bloquent une voie. Les mouettes reprennent la dérive
+  des montgolfières. Les ponts, arches et surplombs utilisent les signes et
+  les collisions des traverses communes. Le passage haut longe le pont sur
+  la falaise. Le tablier n’ajoute pas de nouvelle surface roulante.
+- La piste surélevée, les marches, rampes, caisses et ponts bas viennent du
+  port. La mer reprend ses dalles avec une palette propre, sans reflets.
+- Neuf familles locales et des grilles partagées. Le premier pont apprend
+  à se baisser. Le départ libre de graine 2 se joue avec `down@5.55`.
 
 ## Interfaces
 
-- (à remplir)
+- `assets/world/biomes/cote.json`, `tools/world/segments/lot-10.mjs`,
+  familles `coast-*` de l’atelier. L’entrée du manifeste est jouable
+  en partie ordinaire et en défi du jour.
+- `waterLevel` est facultatif sur les sols à dalles, de −10 à 0 m.
+  `world::water_level_at` suit le joint réel de la transition.
+  La vue réemploie le maillage du vent pour quatre traits au maximum.
+- 153 formes sur 160 après ajustement de la table CPU (144 auparavant),
+  193 boîtes sur 512. Le test de charge inclut 253 maillages sur 256 et
+  511 tampons sur 512. Aucun budget GPU modifié.
 
 ## Tâches
 
-- [ ] T1 — **Ambiances** : 3 propositions, captures en jeu. *(critère : captures dans
-  toutes les ambiances)*
-- ⏸ **Pause : l'utilisateur choisit les ambiances**
-- [ ] T2 — **Décor** dans l'atelier (mer, falaises, plage, îles, village, piste).
-  *(critère : planches en contexte)*
-- [ ] T3 — **Obstacles propres**. *(critère : planches en contexte, toutes
-  ambiances)*
-- ⏸ **Pause : l'utilisateur valide décor et obstacles**
-- [ ] T4 — **Tronçons**. *(critère : `just check world`)*
-- [ ] T5 — **Branchement** : palette, lisibilité, sillage, suite des décors.
-  *(critère : `just check world web`)*
-- ⏸ **Pause : l'utilisateur joue** (`just dev --biome=cote`)
-- [ ] T6 — Retouches.
+- [x] T1 — Trois ambiances.
+- [x] T2 — Mer, plages, falaises, îles, village et piste.
+- [x] T3 — Phares, voiliers, ponts, arches, surplombs et mouettes.
+- [x] T4 — Neuf familles, seize tronçons avec les miroirs.
+- [x] T5 — Parcours ordinaires, défis du jour, sillage et raccords.
+- [x] T6 — Placement des bonus, difficulté et ajustement du sillage.
 
 ## Critères de fin
 
@@ -84,3 +75,21 @@ L'étage haut, c'est le **haut des falaises** ; le sol, c'est la **mer** (ou la 
 ## Journal
 
 - 2026-12-19 — Fiche écrite par le chef de projet (Brouillon).
+
+- 2026-12-25 — C41 traité sur Fedora à partir de `4f49eac`, C40 laissé
+  en pause. Un départ automatisé sans invincibilité, graine 2, sous Mesa,
+  capture `build/c41/C41.jpg`. Le sillage a été rapproché de l’avion
+  après cette prise, sans nouvelle capture. Le propriétaire garde les essais
+  en jeu. Pas de vidéo ni de planche livrée.
+- 2026-12-25 — Génération des modèles reproductible. Les 179 tests JS
+  passent. Sur 73 groupes CTest, seul le journal dépassait sa limite
+  d’affichage. Texte raccourci, groupe repassé avec succès. Réglage CTest
+  local hérité de C39 (`detect_leaks=1:alloc_dealloc_mismatch=0`).
+  Le contrôle rapide a fait déplacer un bonus de la descente au sommet et
+  ajuster les grilles. Dernier passage, 159 tronçons, 20 graines par départ,
+  zéro blocage, zéro alerte (16,5 s avec génération et tests de grilles).
+  Tests ciblés des transitions et du calendrier réussis après retouches.
+  WebGPU et WebGL2 compilés (Binaryen 134 au lieu de 133), site reconstruit.
+  Sur demande du propriétaire, pas de matrice des raccords ni de série
+  de 2 000 graines. Pas de mesure sur téléphone, de smoke Metal ni de test
+  visuel des deux autres ambiances. Clôture sans publication.

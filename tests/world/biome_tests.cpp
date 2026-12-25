@@ -121,10 +121,11 @@ TEST_CASE("biome: test scenery is opt-in and borrows the peaks' segments") {
     const auto list =
         world::read_biomes(testing::read_source_file("assets/world/biomes.json"), "biomes.json");
     REQUIRE(list);
-    REQUIRE(list->playable.size() >= 3);
+    REQUIRE(list->playable.size() >= 4);
     CHECK(list->playable.at(0) == "cimes");
     CHECK(list->playable.at(1) == "port");
     CHECK(list->playable.at(2) == "campagne");
+    CHECK(list->playable.at(3) == "cote");
     CHECK(std::ranges::find(list->playable, "essai") == list->playable.end());
     CHECK(std::ranges::find(list->tests, "essai") != list->tests.end());
     const auto test = world::read_biome(testing::read_source_file("assets/world/biomes/essai.json"),
@@ -178,6 +179,10 @@ TEST_CASE("biome: scenery fields reject typos, duplicates and out-of-budget valu
     const std::string row    = R"({"model":"sea","x":0,"y":0,"spacing":120,"phase":60})";
     const std::string prefix = R"("departure":[)" + row + R"(],"layers":[)";
     CHECK_FALSE(rejects(prefix + row + "]"));
+    CHECK(rejects(R"("waterLevel":0)"));
+    CHECK_FALSE(rejects(prefix + row + R"(],"waterLevel":0)"));
+    CHECK(rejects(prefix + row + R"(],"waterLevel":1)"));
+    CHECK(rejects(prefix + row + R"(],"waterLevel":-11)"));
     const auto edge =
         prefix + row + R"(],"edge":{"model":"wall","x":0,"y":-200,"spacing":300,"count":)";
     CHECK_FALSE(rejects(edge + "4}"));
@@ -523,4 +528,36 @@ TEST_CASE("biome: the harbor and countryside ground tiles join both ways at larg
         });
     }
     CHECK(seen == 8);
+}
+
+TEST_CASE("biome: the wake follows the coast tile in both directions") {
+    const auto          library = testing::game_library();
+    sim::FlightSettings flight;
+    auto                settings = testing::harbor_start(library, flight);
+    settings.biomes.back()       = testing::playable_biomes(library).at(3);
+    const auto& coast            = settings.biomes.back();
+    REQUIRE(coast.scene.water_level);
+    REQUIRE(coast.opening == library.find("channel-bridge"));
+    settings.biome_every = 5;
+    world::World route(library, testing::game_shapes().table, flight, settings);
+    route.reset(41, 0);
+    usize crossings = 0;
+    u64   rank      = 0;
+    for (f64 z = 0; z < 20'000 && crossings < 2; z += 200) {
+        route.advance(z);
+        route.for_each_block([&](const world::Block& block) {
+            if (!block.transition() || block.rank <= rank) {
+                return;
+            }
+            rank               = block.rank;
+            const auto& before = settings.biomes.at(block.biome).scene;
+            const auto& after  = settings.biomes.at(block.next_biome).scene;
+            const auto  joint =
+                world::ground_joint(route.start_distance(), block, before.layers, after.layers);
+            CHECK(world::water_level_at(route, joint - 0.1) == before.water_level);
+            CHECK(world::water_level_at(route, joint) == after.water_level);
+            ++crossings;
+        });
+    }
+    CHECK(crossings >= 2);
 }

@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "biome": "cote",
+  "description": "Plein été. Soleil haut, mer turquoise et craie blanche.",
+  "light": {
+    "sunDirection": [0.67, 0.92, -0.49],
+    "sun": { "color": "#FFF1D8", "intensity": 1.04 },
+    "skyAmbient": { "color": "#B6CFFF", "intensity": 0.54 },
+    "groundAmbient": { "color": "#F0D8D2", "intensity": 0.32 },
+    "exposure": 1.0
+  },
+  "sky": {
+    "horizon": "#CDEEFF", "zenith": "#2384EB", "gradient": 0.5,
+    "sun": { "color": "#FFF5DB", "intensity": 2, "size": 2 },
+    "halo": { "color": "#FFE6AF", "intensity": 0.2, "spread": 12 }
+  },
+  "fog": { "start": 240, "end": 1550, "obstacles": 0.52 },
+  "heightFog": { "top": -28, "aboveCut": 30, "amount": 1, "color": "#75D0DA" },
+  "shadows": { "strength": 0.82 },
+  "rim": { "color": "#DFEDFF", "intensity": 0.24, "power": 3.5, "scenery": 0.05 },
+  "grading": { "shoulder": 0.8 },
+  "curvature": { "down": 80, "start": 600 }
+}

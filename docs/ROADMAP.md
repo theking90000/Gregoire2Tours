@@ -202,7 +202,7 @@ besoin (pas forcément terminés).
 | C38 | Décor : la ville portuaire | C24, C22, C08 | Terminé | [C38](chantiers/C38-ville-portuaire.md) |
 | C39 | Décor : la campagne et ses éoliennes | C24, C22, C08 | Terminé | [C39](chantiers/C39-campagne.md) |
 | C40 | Décor : le canyon désertique | C24, C22, C08 | En cours | [C40](chantiers/C40-canyon.md) |
-| C41 | Décor : la côte et ses falaises | C24, C22, C08 | Brouillon | [C41](chantiers/C41-cote-falaises.md) |
+| C41 | Décor : la côte et ses falaises | C24, C22, C08 | Terminé | [C41](chantiers/C41-cote-falaises.md) |
 
 ### C01 — Rendu 3D et scène
 Caméra perspective, éclairage simple (directionnel + ambiant teinté), brouillard de
@@ -725,7 +725,7 @@ validé par l'utilisateur le 2026-12-11 : C10 → C11 → C18 → C17 ; C11 scin
 Le 2026-12-25, C24 est intégré à `main` et C38 est terminé (version 0.31.0).
 Le même jour, C39 est terminé en version 0.32.0. Les parties ordinaires et
 les défis du jour alternent entre les cimes, la ville portuaire et la campagne.
-Pour les deux décors restants de J5 (C40 → C41), voir le
+C41 ajoute la côte à ces deux modes de jeu. C40 reste en pause, réservé aux essais. Voir le
 [guide des biomes](GUIDE-BIOMES.md#repartir-du-port).
 
 Ordre suivi dans J1 : **C04** (il apporte aussi la bibliothèque

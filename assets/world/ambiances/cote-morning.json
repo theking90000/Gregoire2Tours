@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "biome": "cote",
+  "description": "Matin clair sur les îles. Soleil bas et brume bleue.",
+  "light": {
+    "sunDirection": [0.46, 0.32, 0.86],
+    "sun": { "color": "#FFF0CB", "intensity": 0.91 },
+    "skyAmbient": { "color": "#CAEFFF", "intensity": 0.67 },
+    "groundAmbient": { "color": "#C0DDE4", "intensity": 0.43 },
+    "exposure": 1.0
+  },
+  "sky": {
+    "horizon": "#FFECD4", "zenith": "#509BEB", "gradient": 0.56,
+    "sun": { "color": "#FFFAE5", "intensity": 1.35, "size": 2.2 },
+    "halo": { "color": "#FFF7BE", "intensity": 0.41, "spread": 21 }
+  },
+  "fog": { "start": 140, "end": 1370, "obstacles": 0.71 },
+  "heightFog": { "top": -12, "aboveCut": 30, "amount": 1, "color": "#98C6E2" },
+  "shadows": { "strength": 0.54 },
+  "rim": { "color": "#E8FFED", "intensity": 0.28, "power": 3.5, "scenery": 0.05 },
+  "grading": { "shoulder": 0.76 },
+  "curvature": { "down": 55, "start": 650 }
+}

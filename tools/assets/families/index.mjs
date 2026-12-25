@@ -22,6 +22,12 @@ import * as cimesSkybridge from "./cimes-skybridge.mjs";
 import * as cimesTank from "./cimes-tank.mjs";
 import * as cimesTower from "./cimes-tower.mjs";
 import * as cloud from "./cloud.mjs";
+import * as coastTower from "./coast-tower.mjs";
+import * as coastSpan from "./coast-span.mjs";
+import * as coastShore from "./coast-shore.mjs";
+import * as coastShelf from "./coast-shelf.mjs";
+import * as coastLedge from "./coast-ledge.mjs";
+import * as coastGulls from "./coast-gulls.mjs";
 import * as coin from "./coin.mjs";
 import * as craftBiplane from "./craft-biplane.mjs";
 import * as craftFlyingWing from "./craft-flying-wing.mjs";
@@ -81,6 +87,12 @@ export const FAMILIES = {
   "cimes-tank": cimesTank,
   "cimes-tower": cimesTower,
   cloud,
+  "coast-tower": coastTower,
+  "coast-span": coastSpan,
+  "coast-shore": coastShore,
+  "coast-shelf": coastShelf,
+  "coast-ledge": coastLedge,
+  "coast-gulls": coastGulls,
   coin,
   "craft-biplane": craftBiplane,
   "craft-flying-wing": craftFlyingWing,

@@ -46,6 +46,7 @@ import { CIMES } from "./cimes.mjs";
 import { PLANE_BOX, craftModels } from "./crafts.mjs";
 import { LIVERIES, liveryModel } from "./liveries.mjs";
 import { collision as canyonCollision } from "./families/canyon-span.mjs";
+import { collision as coastCollision } from "./families/coast-span.mjs";
 import { collision as craneCollision } from "./families/cimes-crane.mjs";
 import { collision as hangarCollision } from "./families/cimes-hangar.mjs";
 import { collision as helicopterCollision } from "./families/helicopter.mjs";
@@ -92,18 +93,24 @@ function powerLine(id, low, cable) {
 
 const harbor = { biomes: ["port"] };
 const landscape = { ...harbor, category: "scenery", tile: true };
+const maritime = { biomes: ["port", "cote"] };
 const structure = { ...harbor, category: "building", family: "port-deck" };
 const equipment = { ...harbor, category: "obstacle" };
 
 function span(id, kind, high = false) {
   return {
-    ...equipment, id, family: "port-span",
+    ...equipment, ...(kind === "bridge" && !high ? maritime : {}), id, family: "port-span",
     variants: [1, 2, 3].map((lanes, i) => {
       const params = { lanes, kind, high };
       return { name: "abc"[i], params, collision: spanCollision(params) };
     }),
   };
 }
+
+const coast = { biomes: ["cote"] };
+const coastTile = { ...coast, category: "scenery", tile: true };
+const coastObstacle = { ...coast, category: "obstacle" };
+const flock = { ...coastObstacle, family: "coast-gulls" };
 
 export const MODELS = [
   {
@@ -458,7 +465,7 @@ export const MODELS = [
   // Waterfront (C38). Continuous pavement and sea, independent rows of
   // structures, vessels and cargo. Everything streams with the biome.
   { ...landscape, id: "port.quay", family: "port-quay" },
-  { ...landscape, id: "port.seawall", family: "port-seawall" },
+  { ...landscape, ...maritime, id: "port.seawall", family: "port-seawall" },
   {
     ...landscape, id: "port.sea", family: "port-sea",
     variants: [{ name: "a" }, { name: "b", params: { phase: 3 } }],
@@ -483,12 +490,12 @@ export const MODELS = [
     ...landscape, id: "port.city", family: "port-city",
     variants: [{ name: "a" }, { name: "b", params: { heights: [23, 58, 46, 61, 39, 28, 53], spire: true } }],
   },
-  { ...harbor, id: "runway.port", category: "building", family: "port-runway", collision: runwayCollision() },
+  { ...maritime, id: "runway.port", category: "building", family: "port-runway", collision: runwayCollision() },
 
   // Harbor surfaces. In the peaks, the pilasters add 0.8 m to the sections'
   // nominal depths. Keep the same pitch for stretched pieces and steps.
   {
-    ...structure, id: "port.ramp", params: { kind: "ramp" },
+    ...structure, ...maritime, id: "port.ramp", params: { kind: "ramp" },
     variants: [{ name: "a" }, { name: "b", params: { paint: "port.ship" } }],
   },
   {
@@ -500,7 +507,7 @@ export const MODELS = [
     ],
   },
   {
-    ...structure, id: "port.step", params: { kind: "step", length: 50.8 },
+    ...structure, ...maritime, id: "port.step", params: { kind: "step", length: 50.8 },
     variants: CIMES.steps.map((level, i) => ({ name: "abc"[i], params: { level } })),
   },
   // Refitting funnels keep the four obstacle tower footprints and heights.
@@ -514,7 +521,7 @@ export const MODELS = [
     ],
   },
   {
-    ...equipment, id: "port.stack", family: "port-stack",
+    ...equipment, ...maritime, id: "port.stack", family: "port-stack",
     variants: [
       { name: "a", collision: stackCollision() },
       { name: "b", params: { width: 22, depth: 22, colors: ["navy", "oxide"] }, collision: stackCollision({ width: 22, depth: 22 }) },
@@ -523,7 +530,7 @@ export const MODELS = [
   ...[
     { id: "port.roof-stack", params: { ground: false, width: 16, depth: 16 } },
     { id: "port.pallet", params: { ground: false, width: 22.6, depth: 22.4, height: CIMES.waterTankTop, colors: ["oxide", "navy", "sand"] } },
-  ].map(({ id, params }) => ({ ...equipment, id, family: "port-stack", params, collision: stackCollision(params) })),
+  ].map(({ id, params }) => ({ ...equipment, ...maritime, id, family: "port-stack", params, collision: stackCollision(params) })),
   {
     ...equipment, id: "port.jib", family: "port-jib",
     variants: [60, 100].map((jib, i) => ({ name: "ab"[i], params: { jib }, collision: craneCollision({ jib }) })),
@@ -685,6 +692,41 @@ export const MODELS = [
   { ...rock, id: "canyon.shelf", family: "canyon-span", params: { kind: "shelf" }, collision: canyonCollision({ kind: "shelf" }) },
   canyonSpan("canyon.scree", "scree"),
   canyonSpan("canyon.bridge", "rope"),
+
+  // C41. The same spans serve both sets of upper crossings.
+  { ...coastTile, id: "coast.water", family: "port-sea", params: { palette: "coast" } },
+  { ...coastTile, id: "coast.cliff", family: "coast-shore" },
+  { ...coastTile, id: "coast.village", family: "coast-shore", params: { island: true } },
+  {
+    ...coast, category: "building", id: "coast.light", family: "coast-tower",
+    variants: [
+      { name: "a" },
+      { name: "b", params: { width: 34.88, depth: 34.88, height: 137, sail: true } },
+      { name: "c", params: { width: 38.9, depth: 32.88, height: 157, stripe: "obstacle" } },
+      { name: "d", params: { width: 36.9, depth: 36.9, height: 144, sail: true, stripe: "obstacle.amber" } },
+    ],
+  },
+  {
+    ...coast, category: "building", id: "coast.ledge", family: "coast-ledge",
+    variants: [60.8, 90.8, 120.8].map((length, i) => ({ name: "abc"[i], params: { length } })),
+  },
+  {
+    ...flock, id: "coast.flock", collision: balloonCollision(),
+    variants: [{ name: "a" }, { name: "b", params: { bank: -1 } }],
+  },
+  { ...flock, id: "coast.flock-low", params: { low: true }, collision: balloonCollision({ low: true }) },
+  {
+    ...coastObstacle, id: "coast.shelf", family: "coast-shelf",
+    variants: [60, 100].map((jib, i) => ({ name: "ab"[i], params: { jib }, collision: craneCollision({ jib }) })),
+  },
+  {
+    ...coastObstacle, id: "coast.span", family: "coast-span",
+    variants: [1, 2, 3].map((lanes, i) => {
+      const params = { lanes, bridge: lanes !== 2 };
+      return { name: "abc"[i], params, collision: coastCollision(params) };
+    }),
+  },
+  { ...coastObstacle, id: "coast.arch", family: "coast-span", collision: coastCollision() },
 ];
 
 /**

@@ -397,6 +397,7 @@ private:
     // The plane's wingtip trails while it moves (C18, decision 9), from the
     // craft's trail points (C33), the plane at `centre` turned by
     // `rotation`; none if it is not flying.
+    void add_wake(const world::World& world, Vec3d plane, f32 ground_height, Vec3d eye) noexcept;
     void add_trails(const CraftLook& look, std::optional<Quat> rotation, Vec3d centre,
                     Vec2 velocity, bool in_air, Seconds time, Vec3d eye) noexcept;
     // A crash blowing the plane up (C18): the camera kicked once as it

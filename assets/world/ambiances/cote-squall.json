@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "biome": "cote",
+  "description": "Passage du grain. Un ciel ardoise et des trouées de lumière froide.",
+  "light": {
+    "sunDirection": [-0.44, 0.51, -0.8],
+    "sun": { "color": "#DDEDFE", "intensity": 0.56 },
+    "skyAmbient": { "color": "#CEE6F9", "intensity": 0.58 },
+    "groundAmbient": { "color": "#B9CCDF", "intensity": 0.46 },
+    "exposure": 0.89
+  },
+  "sky": {
+    "horizon": "#B6D0DD", "zenith": "#40587B", "gradient": 0.62,
+    "sun": { "color": "#FFF6DC", "intensity": 1.25, "size": 2.4 },
+    "halo": { "color": "#C0CFEA", "intensity": 0.23, "spread": 18 }
+  },
+  "fog": { "start": 140, "end": 1250, "obstacles": 0.72 },
+  "heightFog": { "top": -12, "aboveCut": 30, "amount": 1, "color": "#A1C2CE" },
+  "shadows": { "strength": 0.4 },
+  "rim": { "color": "#E7F5FF", "intensity": 0.29, "power": 3.5, "scenery": 0.06 },
+  "grading": { "shoulder": 0.8 },
+  "curvature": { "down": 80, "start": 600 }
+}

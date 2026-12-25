@@ -51,10 +51,10 @@ Un biome, c'est :
   Chaque maillage demande deux tampons, en plus des cinq tampons annexes.
   Vérifier `sim::kMaxShapes`, `SceneView::kMaxMeshes` et `gfx::Device::kBufferPoolSize`.
   Régénérer deux fois avec `just assets` et vérifier les chargements en vol.
-  Avec [le canyon](chantiers/C40-canyon.md) en essai, le test de charge
-  donne une borne de 234 maillages sur 256 et 473 tampons sur 512.
-  La simulation utilise 137 formes de collision sur 144 et 168 boîtes
-  sur 512. Recompter les formes avant d’ajouter des variantes. Les
+  Avec la côte en production et le canyon en essai, le test de charge
+  donne une borne de 253 maillages sur 256 et 511 tampons sur 512.
+  La simulation utilise 153 formes de collision sur 160 et 193 boîtes
+  sur 512. Une variante supplémentaire dépasserait le budget des tampons. Les
   montgolfières communes à la campagne et au canyon portent les deux
   étiquettes sur les mêmes modèles.
 - Tester le titre, le hangar et le décollage dès la première dalle.
@@ -84,8 +84,8 @@ Utiliser chaque nom une seule fois, sans chemin ni extension.
 
 ```json
 {
-  "biomes": ["cimes", "port", "campagne"],
-  "tests": ["essai"]
+  "biomes": ["cimes", "port", "campagne", "cote"],
+  "tests": ["essai", "canyon"]
 }
 ```
 
@@ -94,10 +94,10 @@ Utiliser chaque nom une seule fois, sans chemin ni extension.
 - Une fois le décor validé, déplacer son nom de `tests` vers `biomes`. La
   partie normale et le défi du jour choisissent leur suite de décors à partir
   de la seed. Le nombre de décors et l’ordre de la liste participent au
-  résultat. Avec `["cimes", "port", "campagne"]`, la graine 1 part en
-  campagne, la 2 aux cimes et la 4 au port. Pour franchir la première
-  ligne électrique sans changer de voie, utiliser
-  `just dev --seed=1 --moves=down@5.55 --save=memory`.
+  résultat. Avec les quatre décors de C41, la graine 1 part en campagne,
+  la 2 sur la côte, la 4 au port et la 5 aux cimes. Pour passer sous
+  le premier pont suspendu de la côte, utiliser
+  `just dev --seed=2 --moves=down@5.55 --save=memory`.
   Après un ajout, fixer `--biome=` pour rejouer un départ précis
   et revérifier séparément le tirage libre et les défis.
 - Dans les lots de `tools/world/segments/`, renseigner `biomes: ["<nom>"]`
@@ -123,20 +123,10 @@ les silhouettes, les sons et les obstacles avant, pendant et après le passage.
 Faire aussi un essai sans invincibilité, par exemple
 `just dev --biome=essai --biome-every=20 --seed=41 --save=memory`.
 
-Avec les trois décors de la 0.32.0, ces deux vols couvrent les six sens
-de passage sans imposer le départ. Laisser tourner chacun environ 45 s.
-
-```sh
-just dev --seed=8 --biome-every=5 --moves=down@6.65,up@21.93 --save=memory
-just dev --seed=15 --biome-every=5 --moves=left@6.1,right@10,right@14.1,left@18 --save=memory
-```
-
-La graine 8 suit le circuit port → cimes → campagne → port. La 15 suit
-cimes → port → campagne → cimes. Limiter `--moves` à 16 gestes par
-partie. Au-delà, le jeu ignore la liste entière. Pour contrôler le défi
-du jour depuis un autre décor, lancer `just dev --seed=8 --day=2026-12-25
---moves=down@5.67 --save=memory`, ouvrir « Missions » puis « Jouer le défi ».
-Le titre montre le port et le défi démarre en campagne.
+Pour reproduire le défi du 25 décembre sur la côte depuis le port, lancer
+`just dev --seed=4 --day=2026-12-25 --save=memory`, ouvrir « Missions »
+puis « Jouer le défi ». Le calendrier et le tirage libre utilisent la même
+liste de décors. Limiter `--moves` à 16 gestes par partie.
 
 ## 3. Le biome et ses ambiances
 
@@ -177,6 +167,7 @@ champs facultatifs, voir aussi [le décor d’essai](../assets/world/biomes/essa
 | `runwayLift` | 0 | Surélévation de la piste et du hangar en mètres, de 0 à 100. |
 | `pieces` | Modèles des cimes | Modèles des obstacles et des surfaces par rôle (§4). |
 | `layers` et `departure` | Tours des cimes | Rangées de décor en vol et autour de la piste (§4). |
+| `waterLevel` | Aucun | Niveau de l’eau sous les voies, de −10 à 0 m, pour les décors à dalles. Active le sillage au ras de la surface. |
 | `rotors` | Aucun | Pièces tournantes visuelles sans collision sur les mâts et les tours (§4). |
 | `music` | `music.race` | Identifiant de la musique de course dans le catalogue sonore. Les décors actuels partagent la même piste. |
 

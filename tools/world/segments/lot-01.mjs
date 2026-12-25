@@ -12,7 +12,7 @@
 export const LOT = [
   {
     id: "gate-carrier",
-    biomes: ["cimes", "port", "campagne"],
+    biomes: ["cimes", "port", "campagne", "cote"],
     idea: "passer la porte, puis la charge d'un hélico et deux mâts : un couloir libre à trouver",
     motifs: ["gate", "carrier", "barrier"],
     difficulty: 1,
@@ -26,7 +26,7 @@ export const LOT = [
   },
   {
     id: "high-or-low",
-    biomes: ["cimes", "port", "campagne"],
+    biomes: ["cimes", "port", "campagne", "cote"],
     idea: "deux fois la même question, sauter ou se baisser, dans un ordre différent",
     motifs: ["high-low", "carrier"],
     difficulty: 2,
@@ -40,7 +40,7 @@ export const LOT = [
   },
   {
     id: "crane-and-mast",
-    biomes: ["cimes", "campagne"],
+    biomes: ["cimes", "campagne", "cote"],
     idea: "une flèche de grue à passer dessous, puis un mât seul au centre",
     motifs: ["crane", "barrier"],
     difficulty: 2,
@@ -53,7 +53,7 @@ export const LOT = [
   },
   {
     id: "stairs-roofs",
-    biomes: ["cimes", "campagne"],
+    biomes: ["cimes", "campagne", "cote"],
     idea: "monter l'escalier sans sauter, puis un mât sur le toit à éviter",
     motifs: ["stairs", "roofs"],
     difficulty: 1,
@@ -70,7 +70,7 @@ export const LOT = [
   },
   {
     id: "breather-ramp",
-    biomes: ["cimes", "campagne"],
+    biomes: ["cimes", "campagne", "cote"],
     idea: "un répit, avec une rampe à prendre pour le plaisir et une charge à éviter",
     motifs: ["breather", "climb", "carrier"],
     difficulty: 1,
@@ -141,7 +141,7 @@ export const LOT = [
   },
   {
     id: "fork",
-    biomes: ["cimes", "port", "campagne"],
+    biomes: ["cimes", "port", "campagne", "cote"],
     idea: "deux routes : la rampe et les toits à gauche, la vague d'en bas à droite",
     motifs: ["fork"],
     difficulty: 2,
@@ -169,7 +169,7 @@ export const LOT = [
   },
   {
     id: "gate-wave",
-    biomes: ["cimes", "port", "campagne"],
+    biomes: ["cimes", "port", "campagne", "cote"],
     idea: "la porte, puis la vague : sauter les mâts et se baisser à la retombée",
     motifs: ["gate", "wave"],
     difficulty: 3,

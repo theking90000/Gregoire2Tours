@@ -1366,7 +1366,7 @@
       "id": "port.seawall",
       "category": "scenery",
       "essential": false,
-      "biomes": ["port"],
+      "biomes": ["port", "cote"],
       "variants": [
         {
           "file": "models/port-seawall.glb",
@@ -1530,7 +1530,7 @@
       "id": "runway.port",
       "category": "building",
       "essential": false,
-      "biomes": ["port"],
+      "biomes": ["port", "cote"],
       "variants": [
         {
           "file": "models/runway-port.glb",
@@ -1553,7 +1553,7 @@
       "id": "port.ramp",
       "category": "building",
       "essential": false,
-      "biomes": ["port"],
+      "biomes": ["port", "cote"],
       "variants": [
         {
           "file": "models/port-ramp-a.glb",
@@ -1614,7 +1614,7 @@
       "id": "port.step",
       "category": "building",
       "essential": false,
-      "biomes": ["port"],
+      "biomes": ["port", "cote"],
       "variants": [
         {
           "file": "models/port-step-a.glb",
@@ -1693,7 +1693,7 @@
       "id": "port.stack",
       "category": "obstacle",
       "essential": false,
-      "biomes": ["port"],
+      "biomes": ["port", "cote"],
       "variants": [
         {
           "file": "models/port-stack-a.glb",
@@ -1731,7 +1731,7 @@
       "id": "port.roof-stack",
       "category": "obstacle",
       "essential": false,
-      "biomes": ["port"],
+      "biomes": ["port", "cote"],
       "variants": [
         {
           "file": "models/port-roof-stack.glb",
@@ -1754,7 +1754,7 @@
       "id": "port.pallet",
       "category": "obstacle",
       "essential": false,
-      "biomes": ["port"],
+      "biomes": ["port", "cote"],
       "variants": [
         {
           "file": "models/port-pallet.glb",
@@ -1988,7 +1988,7 @@
       "id": "port.bridge",
       "category": "obstacle",
       "essential": false,
-      "biomes": ["port"],
+      "biomes": ["port", "cote"],
       "variants": [
         {
           "file": "models/port-bridge-a.glb",
@@ -3499,6 +3499,347 @@
             }
           ],
           "triangles": 1808
+        }
+      ]
+    },
+    {
+      "id": "coast.water",
+      "category": "scenery",
+      "essential": false,
+      "biomes": ["cote"],
+      "variants": [
+        {
+          "file": "models/coast-water.glb",
+          "silhouette": "coast.water",
+          "bounds": {
+            "min": [-240, 0, -60.01],
+            "max": [240, 1.231, 60.01]
+          },
+          "triangles": 408
+        }
+      ]
+    },
+    {
+      "id": "coast.cliff",
+      "category": "scenery",
+      "essential": false,
+      "biomes": ["cote"],
+      "variants": [
+        {
+          "file": "models/coast-cliff.glb",
+          "silhouette": "coast.cliff",
+          "bounds": {
+            "min": [-105.498, 0, -120],
+            "max": [105.498, 142.988, 120]
+          },
+          "triangles": 876
+        }
+      ]
+    },
+    {
+      "id": "coast.village",
+      "category": "scenery",
+      "essential": false,
+      "biomes": ["cote"],
+      "variants": [
+        {
+          "file": "models/coast-village.glb",
+          "silhouette": "coast.village",
+          "bounds": {
+            "min": [-134.95, 0, -67.202],
+            "max": [134.95, 109.791, 67.202]
+          },
+          "triangles": 466
+        }
+      ]
+    },
+    {
+      "id": "coast.light",
+      "category": "building",
+      "essential": false,
+      "biomes": ["cote"],
+      "variants": [
+        {
+          "file": "models/coast-light-a.glb",
+          "silhouette": "coast.light.a.open",
+          "bounds": {
+            "min": [-18.431, 0, -18.431],
+            "max": [18.431, 401, 18.431]
+          },
+          "triangles": 562
+        },
+        {
+          "file": "models/coast-light-b.glb",
+          "silhouette": "coast.light.b.open",
+          "bounds": {
+            "min": [-17.447, 0, -17.447],
+            "max": [17.447, 397, 17.447]
+          },
+          "triangles": 62
+        },
+        {
+          "file": "models/coast-light-c.glb",
+          "silhouette": "coast.light.c.open",
+          "bounds": {
+            "min": [-19.446, 0, -16.443],
+            "max": [19.446, 417, 16.443]
+          },
+          "triangles": 562
+        },
+        {
+          "file": "models/coast-light-d.glb",
+          "silhouette": "coast.light.d.open",
+          "bounds": {
+            "min": [-18.445, 0, -18.445],
+            "max": [18.445, 404, 18.445]
+          },
+          "triangles": 62
+        }
+      ]
+    },
+    {
+      "id": "coast.ledge",
+      "category": "building",
+      "essential": false,
+      "biomes": ["cote"],
+      "variants": [
+        {
+          "file": "models/coast-ledge-a.glb",
+          "silhouette": "coast.ledge.a",
+          "bounds": {
+            "min": [-20.405, 0, -30.393],
+            "max": [20.405, 304.18, 30.393]
+          },
+          "triangles": 88
+        },
+        {
+          "file": "models/coast-ledge-b.glb",
+          "silhouette": "coast.ledge.b",
+          "bounds": {
+            "min": [-20.405, 0, -45.4],
+            "max": [20.405, 304.18, 45.4]
+          },
+          "triangles": 88
+        },
+        {
+          "file": "models/coast-ledge-c.glb",
+          "silhouette": "coast.ledge.c",
+          "bounds": {
+            "min": [-20.405, 0, -60.401],
+            "max": [20.405, 304.18, 60.401]
+          },
+          "triangles": 88
+        }
+      ]
+    },
+    {
+      "id": "coast.flock",
+      "category": "obstacle",
+      "essential": false,
+      "biomes": ["cote"],
+      "variants": [
+        {
+          "file": "models/coast-flock-a.glb",
+          "silhouette": "coast.flock.a.open",
+          "bounds": {
+            "min": [-18.255, 0, -11.85],
+            "max": [18.255, 28.853, 11.85]
+          },
+          "collision": [
+            {
+              "min": [-12, 0, -1.65],
+              "max": [12, 13.2, 7.35]
+            },
+            {
+              "min": [-10, 13.2, 0.85],
+              "max": [10, 17.7, 4.85]
+            },
+            {
+              "min": [-6.5, 16.7, -5.15],
+              "max": [6.5, 28.7, 11.85]
+            }
+          ],
+          "triangles": 296
+        },
+        {
+          "file": "models/coast-flock-b.glb",
+          "silhouette": "coast.flock.b.open",
+          "bounds": {
+            "min": [-18.255, 0, -11.85],
+            "max": [18.255, 28.853, 11.85]
+          },
+          "collision": [
+            {
+              "min": [-12, 0, -1.65],
+              "max": [12, 13.2, 7.35]
+            },
+            {
+              "min": [-10, 13.2, 0.85],
+              "max": [10, 17.7, 4.85]
+            },
+            {
+              "min": [-6.5, 16.7, -5.15],
+              "max": [6.5, 28.7, 11.85]
+            }
+          ],
+          "triangles": 296
+        }
+      ]
+    },
+    {
+      "id": "coast.flock-low",
+      "category": "obstacle",
+      "essential": false,
+      "biomes": ["cote"],
+      "variants": [
+        {
+          "file": "models/coast-flock-low.glb",
+          "silhouette": "coast.flock-low.open",
+          "bounds": {
+            "min": [-18.255, 0, -11.85],
+            "max": [18.255, 24.854, 11.85]
+          },
+          "collision": [
+            {
+              "min": [-15, 0, 0.85],
+              "max": [15, 9.2, 4.85]
+            },
+            {
+              "min": [-6.5, 12.7, -5.15],
+              "max": [6.5, 24.7, 11.85]
+            }
+          ],
+          "triangles": 296
+        }
+      ]
+    },
+    {
+      "id": "coast.shelf",
+      "category": "obstacle",
+      "essential": false,
+      "biomes": ["cote"],
+      "variants": [
+        {
+          "file": "models/coast-shelf-a.glb",
+          "silhouette": "coast.shelf.a.open",
+          "bounds": {
+            "min": [-40.235, 0, -6.503],
+            "max": [40.235, 288.701, 6.503]
+          },
+          "collision": [
+            {
+              "min": [-22.525, 0, -3.215],
+              "max": [-17.925, 288.7, 1.385]
+            },
+            {
+              "min": [-18.225, 274.5, -3.015],
+              "max": [40.025, 278, 1.185]
+            },
+            {
+              "min": [-40.225, 271.5, -2.315],
+              "max": [-22.225, 275.5, 0.485]
+            }
+          ],
+          "triangles": 152
+        },
+        {
+          "file": "models/coast-shelf-b.glb",
+          "silhouette": "coast.shelf.b.open",
+          "bounds": {
+            "min": [-66.226, 0, -6.503],
+            "max": [66.226, 288.701, 6.503]
+          },
+          "collision": [
+            {
+              "min": [-36.525, 0, -3.215],
+              "max": [-31.925, 288.7, 1.385]
+            },
+            {
+              "min": [-32.225, 274.5, -3.015],
+              "max": [66.025, 278, 1.185]
+            },
+            {
+              "min": [-66.225, 271.5, -2.315],
+              "max": [-36.225, 275.5, 0.485]
+            }
+          ],
+          "triangles": 224
+        }
+      ]
+    },
+    {
+      "id": "coast.span",
+      "category": "obstacle",
+      "essential": false,
+      "biomes": ["cote"],
+      "variants": [
+        {
+          "file": "models/coast-span-a.glb",
+          "silhouette": "coast.span.a.open",
+          "bounds": {
+            "min": [-33.994, 0, -10.002],
+            "max": [33.994, 304, 10.002]
+          },
+          "collision": [
+            {
+              "min": [-34, 274.5, -4],
+              "max": [11, 304, 4]
+            }
+          ],
+          "triangles": 656
+        },
+        {
+          "file": "models/coast-span-b.glb",
+          "silhouette": "coast.span.b.open",
+          "bounds": {
+            "min": [-57.007, 0, -10.002],
+            "max": [57.007, 304, 10.002]
+          },
+          "collision": [
+            {
+              "min": [-57, 274.5, -4],
+              "max": [34, 304, 4]
+            }
+          ],
+          "triangles": 406
+        },
+        {
+          "file": "models/coast-span-c.glb",
+          "silhouette": "coast.span.c.open",
+          "bounds": {
+            "min": [-92.007, 0, -10.002],
+            "max": [92.007, 304, 10.002]
+          },
+          "collision": [
+            {
+              "min": [-69, 274.5, -4],
+              "max": [69, 304, 4]
+            }
+          ],
+          "triangles": 864
+        }
+      ]
+    },
+    {
+      "id": "coast.arch",
+      "category": "obstacle",
+      "essential": false,
+      "biomes": ["cote"],
+      "variants": [
+        {
+          "file": "models/coast-arch.glb",
+          "silhouette": "coast.arch.open",
+          "bounds": {
+            "min": [-33.994, 0, -10.002],
+            "max": [33.994, 304, 10.002]
+          },
+          "collision": [
+            {
+              "min": [-34, 274.5, -4],
+              "max": [11, 304, 4]
+            }
+          ],
+          "triangles": 238
         }
       ]
     }

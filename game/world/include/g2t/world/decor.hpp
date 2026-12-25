@@ -10,6 +10,7 @@
 #include <array>
 #include <cmath>
 #include <numeric>
+#include <optional>
 #include <span>
 
 namespace g2t::world {
@@ -161,6 +162,24 @@ void for_each_edge(const BiomeScene& before, const BiomeScene& after, f64 z, con
     const f64 middle = std::midpoint(block.start, block.end);
     const f64 joint  = origin + step * std::round((middle - origin) / step);
     return std::clamp(joint, block.start, block.end);
+}
+
+// Follow the actual tile joint, independently of the lighting blend.
+[[nodiscard]] inline std::optional<f32> water_level_at(const World& world, f64 z) noexcept {
+    const auto* block = world.block_at(z);
+    if (block == nullptr || z < world.start_distance()) {
+        return std::nullopt;
+    }
+    const auto& biomes = world.settings().biomes;
+    const auto& before = biomes.at(block->biome).scene;
+    if (block->transition()) {
+        const auto& after = biomes.at(block->next_biome).scene;
+        if ((before.water_level || after.water_level) &&
+            z >= ground_joint(world.start_distance(), *block, before.layers, after.layers)) {
+            return after.water_level;
+        }
+    }
+    return before.water_level;
 }
 
 // Scenery changes in space, midway through each clear crossing. It is

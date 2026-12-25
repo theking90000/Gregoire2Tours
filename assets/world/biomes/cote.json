@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "biome": "cote",
+  "description": "Vol au ras des flots, entre les falaises de craie et les îles.",
+  "opening": "channel-bridge",
+  "runway": "runway.port",
+  "runwayLift": 100,
+  "waterLevel": -1,
+  "music": "music.race",
+  "ambiances": [
+    { "name": "cote-summer", "weight": 4 },
+    { "name": "cote-morning", "weight": 2 },
+    { "name": "cote-squall", "weight": 1 }
+  ],
+  "pieces": {
+    "tower": "coast.light",
+    "ramp": "port.ramp",
+    "roof": "coast.ledge",
+    "step": "port.step",
+    "mast": "port.stack",
+    "roof-mast": "port.roof-stack",
+    "water-tank": "port.pallet",
+    "crane": "coast.shelf",
+    "helicopter": "coast.flock",
+    "loaded-helicopter": "coast.flock-low",
+    "skybridge": "coast.span",
+    "skybridge-sign": "coast.arch",
+    "skybridge-gondola": "coast.arch",
+    "low-scaffold": "port.bridge",
+    "high-scaffold": "coast.span"
+  },
+  "edge": { "model": "port.seawall", "x": -741, "y": -220, "spacing": 494, "count": 4 },
+  "layers": [
+    { "model": "coast.water", "x": 0, "y": -2, "spacing": 120, "phase": 60 },
+    { "model": "coast.water", "x": 480, "y": -2, "spacing": 120, "phase": 60 },
+    { "model": "coast.water", "x": 960, "y": -2, "spacing": 120, "phase": 60 },
+    { "model": "coast.water", "x": -480, "y": -2, "spacing": 120, "phase": 60 },
+    { "model": "coast.cliff", "x": -201, "y": -4, "spacing": 240, "phase": 120, "chance": 0.87 },
+    { "model": "coast.cliff", "x": -370, "y": -3, "spacing": 240, "phase": 120, "turn": 2 },
+    { "model": "coast.village", "x": 274, "y": -3, "spacing": 840, "phase": 275 },
+    { "model": "coast.village", "x": 632, "y": -3, "spacing": 960, "phase": 680, "turn": 2 }
+  ],
+  "departure": [
+    { "model": "coast.water", "x": 0, "y": -2, "spacing": 120, "phase": 60 },
+    { "model": "coast.water", "x": 480, "y": -2, "spacing": 120, "phase": 60 },
+    { "model": "coast.water", "x": 960, "y": -2, "spacing": 120, "phase": 60 },
+    { "model": "coast.water", "x": -480, "y": -2, "spacing": 120, "phase": 60 },
+    { "model": "coast.cliff", "x": -243, "y": -4, "spacing": 240, "phase": 120 },
+    { "model": "coast.cliff", "x": -412, "y": -3, "spacing": 240, "phase": 120, "turn": 2 },
+    { "model": "coast.village", "x": 595, "y": -3, "spacing": 840, "phase": 275 },
+    { "model": "coast.village", "x": 276, "y": -3, "spacing": 840, "phase": 680, "turn": 2 }
+  ]
+}

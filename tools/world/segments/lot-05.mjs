@@ -26,7 +26,7 @@ export const LOT = [
   },
   {
     id: "crane-past-tower",
-    biomes: ["cimes", "campagne"],
+    biomes: ["cimes", "campagne", "cote"],
     idea: "une tour puis une flèche de grue au même bord : rester au centre, ou se baisser sous la flèche",
     motifs: ["crane", "barrier"],
     difficulty: 1,
@@ -41,7 +41,7 @@ export const LOT = [
   },
   {
     id: "ramp-trial",
-    biomes: ["cimes", "port", "campagne"],
+    biomes: ["cimes", "port", "campagne", "cote"],
     idea: "une rampe et son toit sur un couloir, pour le plaisir, et un mât en bas",
     motifs: ["climb", "breather"],
     difficulty: 1,
@@ -67,7 +67,7 @@ export const LOT = [
   },
   {
     id: "low-scaffold-pair",
-    biomes: ["cimes", "port", "campagne"],
+    biomes: ["cimes", "port", "campagne", "cote"],
     idea: "un échafaudage bas sur deux couloirs, puis un sur un seul : sauter, ou passer à côté",
     motifs: ["low-scaffold"],
     difficulty: 1,
@@ -95,7 +95,7 @@ export const LOT = [
   },
   {
     id: "high-scaffold-pair",
-    biomes: ["cimes", "port", "campagne"],
+    biomes: ["cimes", "port", "campagne", "cote"],
     idea: "un échafaudage haut sur un couloir, puis un sur deux : se baisser, ou passer à côté",
     motifs: ["high-scaffold"],
     difficulty: 1,
@@ -109,7 +109,7 @@ export const LOT = [
   },
   {
     id: "water-tank-roofs",
-    biomes: ["cimes", "port", "campagne"],
+    biomes: ["cimes", "port", "campagne", "cote"],
     idea: "deux rampes, un château d'eau sur le toit du centre : le sauter, ou passer à droite",
     motifs: ["climb", "roofs"],
     difficulty: 2,
@@ -139,7 +139,7 @@ export const LOT = [
   },
   {
     id: "twin-stairs",
-    biomes: ["cimes", "campagne"],
+    biomes: ["cimes", "campagne", "cote"],
     idea: "deux escaliers de part et d'autre d'un mât : monter d'un côté, ou sauter le mât au centre",
     motifs: ["stairs", "barrier"],
     difficulty: 2,

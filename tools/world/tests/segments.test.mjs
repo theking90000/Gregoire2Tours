@@ -116,3 +116,18 @@ test("the countryside has its own open routes, slow balloons and both power line
     }
   }
 });
+
+test("the coast offers climbs, moving flocks and crossings at every difficulty", async () => {
+  const { segments } = await buildSegments();
+  const coast = segments.filter((s) => s.biomes.includes("cote") && s.variant === "base");
+  const local = coast.filter((s) => s.biomes.length === 1);
+  expect(local.length).toBeGreaterThanOrEqual(8);
+  for (const group of [local, coast.filter((s) => s.biomes.length > 1)]) {
+    expect(new Set(group.map((s) => s.difficulty))).toEqual(new Set([1, 2, 3, 4, 5]));
+  }
+  const cells = local.flatMap((s) => s.rows.flatMap((r) => r.cells));
+  for (const symbol of ["[", "]", "P", "S", "G"]) {
+    expect(cells.some((cell) => cell[1] === symbol)).toBe(true);
+  }
+  expect(cells.some((cell) => cell[0] === "/")).toBe(true);
+});

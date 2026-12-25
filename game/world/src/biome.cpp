@@ -199,6 +199,15 @@ bool read_scene(Reader& reader, const yyjson_val* root, BiomeScene& scene) {
     if (scene.layers.empty() != scene.departure.empty()) {
         return reader.fail("layers", "layers and departure must be supplied together");
     }
+    if (yyjson_obj_get(root, "waterLevel") != nullptr) {
+        if (scene.layers.empty()) {
+            return reader.fail("waterLevel", "water requires tiled ground");
+        }
+        scene.water_level = reader.number(root, "the file", "waterLevel", -10, 0);
+        if (!scene.water_level) {
+            return false;
+        }
+    }
     if (const auto* rotors = yyjson_obj_get(root, "rotors");
         rotors != nullptr && !read_rotors(reader, rotors, scene)) {
         return false;
@@ -282,7 +291,7 @@ std::expected<Biome, Error> read_biome(std::string_view json, std::string_view s
     if (!reader.only(root, "the file",
                      {"version", "biome", "description", "opening", "models", "music", "runway",
                       "runwayLift", "segments", "ambiances", "pieces", "layers", "departure",
-                      "edge", "rotors"})) {
+                      "edge", "rotors", "waterLevel"})) {
         return Fail(reader.error());
     }
     const std::optional<f32> version = reader.number(root, "version", "version", 0, 1e9);
