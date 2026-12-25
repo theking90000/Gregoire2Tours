@@ -1067,7 +1067,7 @@ TEST_CASE("world: a forced segment, again and again (C19, --segment=)") {
 TEST_CASE("world: seed controls the route across ring recycling, regardless of presentations") {
     const auto           library = testing::game_library();
     world::WorldSettings settings;
-    settings.biome_tags            = {"cimes", "cimes", "cimes"};
+    settings.biomes.resize(3);
     settings.first_biome           = 2;
     settings.biome_every           = 10;
     settings.presentations.enabled = true;
@@ -1105,10 +1105,10 @@ TEST_CASE("world: seed controls the route across ring recycling, regardless of p
 TEST_CASE("world: the runway belongs to the starting biome, regardless of the route ahead") {
     const auto           library = motifs();
     world::WorldSettings settings;
-    settings.biome_tags    = {"cimes", "cimes"};
-    settings.runway_models = {world::kCimesRunway, asset_id("runway.other")};
-    settings.first_biome   = 1;
-    settings.biome_every   = 5;
+    settings.biomes.resize(2);
+    settings.biomes.back().runway = asset_id("runway.other");
+    settings.first_biome          = 1;
+    settings.biome_every          = 5;
     world::World world(library, testing::game_shapes().table, kFlight, settings);
     world.reset(24, 0);
     CHECK(world.runway().model == asset_id("runway.other"));
@@ -1122,7 +1122,7 @@ TEST_CASE("world: a slide and a drift are announced and settle before collision"
     const auto           library = testing::game_library();
     const auto           opening = index_of(library, "sliding-helicopters");
     world::WorldSettings route;
-    route.openings.emplace_back(opening);
+    route.biomes.front().opening = opening;
     world::World world(library, testing::game_shapes().table, kFlight, route);
     world.reset(41, 0.0);
     const auto& block = segment_block(world);

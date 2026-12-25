@@ -112,6 +112,9 @@ champs facultatifs, voir aussi [le décor d’essai](../assets/world/biomes/essa
 | `models` | nom du décor | Étiquette des modèles à charger, indépendante de `segments`. |
 | `opening` | aucun | Identifiant du premier tronçon après le décollage, appartenant au décor ou à son jeu de tronçons. Le mode `--segment=` et les scripts restent prioritaires. |
 | `runway` | `runway.cimes` | Identifiant de la piste de départ dans le catalogue. Conserver les dimensions et le point d’attente communs. |
+| `runwayLift` | 0 | Surélévation de la piste et du hangar en mètres, de 0 à 100. |
+| `pieces` | Modèles des cimes | Modèles des obstacles et des surfaces par rôle (§4). |
+| `layers` et `departure` | Tours des cimes | Rangées de décor en vol et autour de la piste (§4). |
 | `music` | `music.race` | Identifiant de la musique de course dans le catalogue sonore. Les décors actuels partagent la même piste. |
 
 Le tirage : `world::pick_ambiance(biome, seed)`, avec son propre sel, ne change aucun
@@ -160,11 +163,58 @@ appareils du hangar, suivent leur propre cycle. La banque sonore prépare la
 musique suivante et libère celle du décor quitté. Une piste partagée continue
 sans redémarrer.
 
-**Vérifier les identifiants utilisés par les grilles.** L’étiquette `models`
-filtre le chargement. Elle ne remplace aucun identifiant de modèle dans une
-case. Si deux décors réutilisent un obstacle, étiqueter son modèle pour les
-deux. Un nouveau type d’obstacle suit la recette du
-[guide des tronçons](GUIDE-TRONCONS.md).
+### Les modèles de la grille
+
+Le champ facultatif `pieces` affecte un modèle à un rôle de la grille. Par
+exemple, `"pieces": { "mast": "port.stack" }` remplace le mât au sol par une
+pile de conteneurs. Les rôles omis conservent leurs modèles par défaut.
+La liste des rôles et les modèles correspondants se trouvent dans
+[`biome.hpp`](../game/world/include/g2t/world/biome.hpp).
+Le [port](../assets/world/biomes/port.json) donne un exemple complet.
+
+Le modèle doit être disponible pour l’étiquette `models` ou pour tous les
+décors (`*`). Conserver la catégorie, le nombre et l’ordre des variantes du
+modèle d’origine. Pour les ponts, la variante 0 couvre une voie, la 1 en
+couvre deux et la 2 en couvre trois. Le jeu et `world-check` vérifient la
+catégorie et le nombre au démarrage. Ils utilisent les boîtes du modèle
+choisi pour placer l’objet et détecter les chocs. Pour une nouvelle lettre
+dans la grille, suivre le [guide des tronçons](GUIDE-TRONCONS.md).
+
+### Poser le décor le long du vol
+
+Sans `layers` ni `departure`, le monde génère les tours des cimes.
+Pour composer un autre paysage, renseigner les deux listes. Chacune
+accepte de 1 à 16 rangées de modèles sans collision, de catégorie
+`scenery`. Une rangée de mer du port se décrit ainsi.
+
+```json
+{ "model": "port.sea", "x": 330, "y": -11, "spacing": 120, "phase": 60 }
+```
+
+Le départ du vol sert d’origine. Les mètres comptent vers l’avant dans
+`layers` et vers l’arrière dans `departure`. Avec ces valeurs, la première
+dalle est centrée à 60 m, puis une autre à 180 m et ainsi de suite.
+La première rangée de `layers` sert de référence pour placer la jonction
+entre deux décors au milieu du passage calme. Y mettre le sol, avec
+`phase` égal à la moitié de `spacing` pour commencer au bord d’une dalle.
+
+| Champ | Valeurs | Effet |
+|---|---|---|
+| `model` | Identifiant du catalogue, au plus 64 caractères | Modèle répété |
+| `x` | −2 000 à 2 000 m | Écart à l’axe, positif à gauche en vol |
+| `y` | −500 à 500 m | Hauteur de la base par rapport au sol en vol ou à la piste avant le départ |
+| `spacing` | 60 à 2 000 m | Distance entre deux centres successifs |
+| `phase` | 0 à 2 000 m | Distance du premier centre au départ du vol |
+| `turn` | Entier de 0 à 3, 0 par défaut | Quarts de tour autour de l’axe vertical |
+| `variant` | Entier de 0 à 31, variante existante | Sans ce champ, tirage parmi les variantes disponibles |
+| `chance` | Plus de 0 et jusqu’à 1, 1 par défaut | Probabilité de poser chaque copie |
+
+Le tirage dépend de la graine, du rang dans la liste et du numéro de la
+copie. Il reste stable quand la caméra avance. Vérifier le départ pendant
+le mouvement de caméra, en particulier le niveau de l’eau et le passage
+du bord de quai. Avec `runwayLift`, la piste et le hangar remontent
+ensemble de 0 à 100 m. Au port, la valeur 100 aligne le tablier sur le
+quai et les dalles d’eau se rejoignent à −10 m.
 
 ## 5. La palette
 

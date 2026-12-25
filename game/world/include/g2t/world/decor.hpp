@@ -6,8 +6,10 @@
 #include <g2t/sim/collision.hpp>
 #include <g2t/world/world.hpp>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
+#include <numeric>
 #include <span>
 
 namespace g2t::world {
@@ -31,14 +33,16 @@ inline constexpr AssetId kDecor   = asset_id("tower.decor");   // tops under the
 inline constexpr AssetId kSkyline = asset_id("tower.skyline"); // taller than the flight
 } // namespace models
 
-struct DecorTower {
+struct DecorPiece {
     AssetId          model;
     u32              variant = 0;
-    Vec3d            position; // the model's base, at the cut in the height fog
+    Vec3d            position; // the model's base
     sim::QuarterTurn turn = sim::QuarterTurn::None;
 };
 
-// Everything that shapes the decor, in data (C16 will tune it per biome).
+using DecorTower = DecorPiece;
+
+// Forest settings for biomes without explicit layers.
 struct DecorSettings {
     f64 block_length = 60.0;
     // Under the grid: the share of free lanes left empty (the void under
@@ -92,6 +96,90 @@ void for_each_decor_tower(const World& world, f64 from, f64 to, const DecorSetti
             visit(towers.at(i));
         }
     }
+}
+
+// A layer's index is absolute from the take-off, independent of the visible
+// interval, frame rate or block recycling. Draw only the intersecting rows.
+template <typename Visit>
+void for_each_layer(const World& world, std::span<const DecorLayer> layers, f64 from, f64 to,
+                    bool departure, const Visit& visit) {
+    const f64 origin = world.start_distance();
+    const f64 low    = departure ? origin - to : from - origin;
+    const f64 high   = departure ? origin - from : to - origin;
+    const f64 base   = departure ? static_cast<f64>(world.runway().top) : 0.0;
+    for (usize i = 0; i < layers.size(); ++i) {
+        const auto& layer = layers[i];
+        const f64   step  = layer.spacing;
+        const f64   phase = layer.phase;
+        const auto  first = static_cast<i64>(std::max(0.0, std::ceil((low - phase) / step)));
+        const auto  stop  = static_cast<i64>(std::ceil((high - phase) / step));
+        const u64   salt  = mix64(world.seed() ^ 0xC38, i);
+        for (i64 n = first; n < stop; ++n) {
+            Random draw(mix64(salt, static_cast<u64>(n)));
+            if (draw.unit() >= layer.chance) {
+                continue;
+            }
+            const f64 offset = phase + step * static_cast<f64>(n);
+            visit(DecorPiece{
+                .model    = layer.model,
+                .variant  = layer.variant.value_or(draw.below(layer.variants)),
+                .position = {layer.x, base + layer.y, origin + (departure ? -offset : offset)},
+                .turn     = layer.turn});
+        }
+    }
+}
+
+// Scenery changes in space, midway through each clear crossing. It is
+// already in sight ahead of the plane while the old biome is still lit.
+template <typename Visit>
+void for_each_decor(const World& world, f64 from, f64 to, const DecorSettings& settings,
+                    const Visit& visit) {
+    const auto& biomes = world.settings().biomes;
+    const auto  draw   = [&](usize biome, f64 begin, f64 end) {
+        if (begin >= end) {
+            return;
+        }
+        const auto& scene = biomes.at(biome).scene;
+        if (scene.layers.empty()) {
+            for_each_decor_tower(world, begin, end, settings, visit);
+            return;
+        }
+        if (begin < world.start_distance()) {
+            for_each_layer(world, scene.departure, begin, end, true, visit);
+        }
+        for_each_layer(world, scene.layers, begin, end, false, visit);
+    };
+    usize current = 0;
+    bool  first   = true;
+    world.for_each_block([&](const Block& block) {
+        if (first) {
+            current = block.biome;
+            first   = false;
+        }
+        if (!block.transition()) {
+            return;
+        }
+        const auto& before = biomes.at(current).scene.layers;
+        const auto& after  = biomes.at(block.next_biome).scene.layers;
+        if (before.empty() && after.empty()) {
+            // Keep a single continuous forest, with no repeated block.
+            current = block.next_biome;
+            return;
+        }
+        // Snap to a joint in the ground layer. Keep the nearest tower
+        // block clear so that it cannot protrude through the new surface.
+        const auto& ground   = before.empty() ? after.front() : before.front();
+        const f64   step     = ground.spacing;
+        const f64   origin   = world.start_distance() + ground.phase - 0.5 * step;
+        const f64   middle   = std::midpoint(block.start, block.end);
+        const f64   joint    = origin + step * std::round((middle - origin) / step);
+        const f64   boundary = std::clamp(joint, block.start, block.end);
+        const f64   margin   = settings.block_length;
+        draw(current, from, std::min(before.empty() ? boundary - margin : boundary, to));
+        from    = std::max(from, after.empty() ? boundary + margin : boundary);
+        current = block.next_biome;
+    });
+    draw(current, from, to);
 }
 
 } // namespace g2t::world

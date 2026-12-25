@@ -85,15 +85,12 @@ struct WorldSettings {
     // How often the power-up places are lit (C25).
     PowerUpSettings power_ups{};
 
-    // Segment tag of each available biome (same order as the game's list).
-    std::vector<std::string> biome_tags{"cimes"};
+    // Segment selection, opening, runway and scene travel together in route order.
+    std::vector<BiomeLayout> biomes{{}};
     std::optional<usize>     first_biome;
     Seconds                  biome_every = 90.0;
-    // The runway before the start, where each game takes off (C13 T3).
-    RunwaySettings       runway{};
-    std::vector<AssetId> runway_models; // in biome order, shared dimensions
+    RunwaySettings           runway{};
 
-    std::vector<std::optional<SegmentIndex>> openings; // introductory segment per biome
     // A debug tool (C19, `--segment=`): every seeded world plays this
     // segment again and again, after the calm start, with its junctions;
     // the seed still picks the models' variants. Scripts (reset_script)
@@ -101,7 +98,7 @@ struct WorldSettings {
     std::optional<SegmentIndex> forced_segment;
     [[nodiscard]] usize         starting_biome(u64 seed) const noexcept {
         Random draw(mix64(seed, 0xC24));
-        return first_biome.value_or(draw.below(static_cast<u32>(biome_tags.size())));
+        return first_biome.value_or(draw.below(static_cast<u32>(biomes.size())));
     }
     [[nodiscard]] f32 reaction_time(Reaction reaction) const noexcept {
         return reaction_times.at(static_cast<usize>(reaction));
@@ -148,28 +145,6 @@ struct Piece {
     f32              stretch = 1.0f; // along z (the sections of a long building)
     sim::ObstacleId  obstacle;       // what the simulation collides with; none for surfaces
 };
-
-// The models the world places, from the catalog (tools/assets/models.mjs).
-namespace models {
-inline constexpr AssetId kTower            = asset_id("tower.obstacle");
-inline constexpr AssetId kRamp             = asset_id("tower.ramp");
-inline constexpr AssetId kRoof             = asset_id("tower.roof");
-inline constexpr AssetId kStep             = asset_id("tower.step");
-inline constexpr AssetId kMast             = asset_id("obstacle.mast");
-inline constexpr AssetId kRoofMast         = asset_id("obstacle.roof-mast");
-inline constexpr AssetId kWaterTank        = asset_id("obstacle.water-tank");
-inline constexpr AssetId kCrane            = asset_id("obstacle.tower-crane");
-inline constexpr AssetId kHelicopter       = asset_id("obstacle.helicopter");
-inline constexpr AssetId kLoadedHelicopter = asset_id("obstacle.helicopter-load");
-// C08. Over 1, 2 or 3 lanes: variants 0, 1, 2. Over one lane, the sign or the
-// gondola may stand in for it (same role, same box).
-inline constexpr AssetId kSkybridge        = asset_id("obstacle.skybridge");
-inline constexpr AssetId kSkybridgeSign    = asset_id("obstacle.skybridge-sign");
-inline constexpr AssetId kSkybridgeGondola = asset_id("obstacle.skybridge-gondola");
-// C08. Over 1, 2 or 3 lanes: variants 0, 1, 2.
-inline constexpr AssetId kLowScaffold  = asset_id("obstacle.scaffold");
-inline constexpr AssetId kHighScaffold = asset_id("obstacle.scaffold-high");
-} // namespace models
 
 inline constexpr usize kMaxBlockRows      = kMaxSegmentRows + 3; // and the junction's
 inline constexpr usize kMaxBlockObstacles = 64;
@@ -276,7 +251,7 @@ struct Block {
 
 class World final : public sim::Ground, public sim::Obstacles {
 public:
-    // All four must outlive the world.
+    // The library and shapes must outlive the world. Settings are copied.
     World(const SegmentLibrary& library, const sim::ShapeTable& shapes,
           const sim::FlightSettings& flight, const WorldSettings& settings = {});
     World(const World&)            = delete;
@@ -388,9 +363,7 @@ public:
     [[nodiscard]] f64 start_distance() const noexcept { return start_distance_; }
     // The runway the plane takes off from, just before start_distance()
     // (C13 T3): a decor piece, never an obstacle.
-    [[nodiscard]] Runway runway() const noexcept {
-        return runway_at(start_distance_, -heights_.cut, settings_.runway);
-    }
+    [[nodiscard]] const Runway& runway() const noexcept { return runway_; }
     // How far into the game's progression the reset put the plane (C09).
     [[nodiscard]] Seconds start_time() const noexcept { return start_time_; }
     // Where the plane is planned to be after `time` seconds of play since
@@ -450,22 +423,28 @@ private:
     sim::FlightSettings    flight_;
     WorldSettings          settings_;
     Heights                heights_;
+    Runway                 runway_;
 
-    // The models: variants and depths (Kit, in world.cpp).
-    std::vector<u32>   roof_variants_; // tower.roof's variants, longest first
-    std::vector<f32>   roof_depths_;
-    u32                tower_variants_      = 1;
-    u32                helicopter_variants_ = 1;
-    u32                mast_variants_       = 1;
-    std::array<f32, 2> crane_mast_x_{}; // the mast's x in the crane's model, by variant
-    // The grid's edge in each skybridge model (its span's face on the core's
-    // side): by lanes covered, then the sign and the gondola.
-    std::array<f32, 3> skybridge_edge_x_{};
-    f32                sign_edge_x_    = 0.0f;
-    f32                gondola_edge_x_ = 0.0f;
-    // The grid's edge in each scaffold model (low, high), by lanes covered.
-    std::array<std::array<f32, 3>, 2> scaffold_edge_x_{};
-    f32                               step_depth_ = 50.0f;
+    // Catalog measurements for each biome, prepared once before play.
+    struct Kit {
+        Kit(const PieceModels& models, const sim::ShapeTable& shapes);
+        PieceModels        models;
+        std::vector<u32>   roof_variants; // the roof's variants, longest first
+        std::vector<f32>   roof_depths;
+        u32                tower_variants      = 1;
+        u32                helicopter_variants = 1;
+        u32                mast_variants       = 1;
+        std::array<f32, 2> crane_mast_x{}; // the mast's x in the crane's model, by variant
+        // The grid's edge in each skybridge model (its span's face on the core's
+        // side): by lanes covered, then the sign and the gondola.
+        std::array<f32, 3> skybridge_edge_x{};
+        f32                sign_edge_x    = 0.0f;
+        f32                gondola_edge_x = 0.0f;
+        // The grid's edge in each scaffold model (low, high), by lanes covered.
+        std::array<std::array<f32, 3>, 2> scaffold_edge_x{};
+        f32                               step_depth = 50.0f;
+    };
+    std::vector<Kit> kits_;
 
     // The families of the segments (variants share one), and the ones this
     // world may pick (its biome).

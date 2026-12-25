@@ -1,13 +1,17 @@
 // The biomes (C16, decision 9): their ambiances, and the one a game draws.
 
+#include <g2t/view/biome_layout.hpp>
 #include <g2t/world/ambiance.hpp>
 #include <g2t/world/biome.hpp>
+#include <g2t/world/decor.hpp>
 
 #include <doctest/doctest.h>
+#include <support/allocations.hpp>
 #include <support/world_data.hpp>
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <filesystem>
 #include <string>
 
@@ -152,4 +156,166 @@ TEST_CASE("biome: opening belongs to the biome itself or its shared segment set"
     CHECK_FALSE(biome.opening_segment(library).has_value());
     biome.opening = "unknown";
     CHECK_FALSE(biome.opening_segment(library).has_value());
+}
+
+TEST_CASE("biome: scenery fields reject typos, duplicates and out-of-budget values") {
+    const auto rejects = [](std::string_view fields) {
+        const auto data =
+            std::string(R"({"version":1,"biome":"test","ambiances":[{"name":"a","weight":1}],)") +
+            std::string(fields) + "}";
+        return !world::read_biome(data, "test");
+    };
+    CHECK(rejects(R"("pieces":{"towe":"building"})"));
+    CHECK(rejects(R"("pieces":{"tower":"a","tower":"b"})"));
+    CHECK(rejects(R"("pieces":{"tower":"../building"})"));
+    CHECK(rejects(R"("runwayLift":101)"));
+    CHECK(rejects(R"("runwayLift":1,"runwayLift":0)"));
+    const std::string row    = R"({"model":"sea","x":0,"y":0,"spacing":120,"phase":60})";
+    const std::string prefix = R"("departure":[)" + row + R"(],"layers":[)";
+    CHECK_FALSE(rejects(prefix + row + "]"));
+    CHECK(rejects(R"("layers":[)" + row + "]"));
+    std::string many = row;
+    for (int i = 0; i < 16; ++i) {
+        many += "," + row;
+    }
+    CHECK(rejects(prefix + many + "]"));
+    for (const auto* field : {R"("turn":1.5)", R"("turn":4)", R"("variant":32)", R"("chance":0)",
+                              R"("probability":1)"}) {
+        CHECK(rejects(prefix + row.substr(0, row.size() - 1) + "," + field + "}]"));
+    }
+    CHECK(rejects(prefix + R"({"model":"sea","x":0,"y":0,"spacing":0,"phase":0}])"));
+    CHECK(rejects(prefix + R"({"model":"sea","x":2001,"y":0,"spacing":60,"phase":0}])"));
+}
+
+TEST_CASE("biome: the catalog must supply each role, tag and variant before play") {
+    const auto library = testing::game_library();
+    const auto catalog =
+        assets::Catalog::parse(testing::read_source_file("assets/catalog.json"), "catalog");
+    REQUIRE(catalog);
+    auto biome =
+        world::read_biome(testing::read_source_file("assets/world/biomes/port.json"), "port");
+    REQUIRE(biome);
+    REQUIRE(view::biome_layout(*biome, library, *catalog));
+    SUBCASE("wrong stream") {
+        biome->models = "cimes";
+    }
+    SUBCASE("missing layer model") {
+        biome->scene.layers.front().model = asset_id("missing");
+    }
+    SUBCASE("out of range") {
+        biome->scene.departure.front().variant = 31;
+    }
+    SUBCASE("not enough widths") {
+        biome->scene.pieces.skybridge = asset_id("port.hoist");
+    }
+    SUBCASE("missing piece") {
+        biome->scene.pieces.mast = asset_id("absent");
+    }
+    CHECK_FALSE(view::biome_layout(*biome, library, *catalog));
+}
+
+TEST_CASE("biome: the harbor apron meets the flight floor and the sea continues past the runway") {
+    const auto library = testing::game_library();
+    const auto catalog =
+        assets::Catalog::parse(testing::read_source_file("assets/catalog.json"), "catalog");
+    REQUIRE(catalog);
+    const auto biome =
+        world::read_biome(testing::read_source_file("assets/world/biomes/port.json"), "port");
+    REQUIRE(biome);
+    const auto layout = view::biome_layout(*biome, library, *catalog);
+    REQUIRE(layout);
+    world::WorldSettings settings;
+    settings.biomes      = {*layout, {}};
+    settings.first_biome = 0;
+    settings.biome_every = 5;
+    world::World  route(library, testing::game_shapes().table, {}, settings);
+    constexpr f64 kStart = 1'000'000.25;
+    route.reset(41, kStart);
+    const auto& runway = route.runway();
+    CHECK(runway.model == asset_id("runway.port"));
+    CHECK(runway.top == 0.0f);
+    CHECK(runway.position.y == -160.0);
+    CHECK(runway.hangar.position.y == runway.position.y);
+    CHECK(runway.hangar.floor == runway.top);
+    usize water = 0;
+    usize quay  = 0;
+    usize count = 0;
+    world::for_each_decor(
+        route, kStart - 480, kStart + 480, {}, [&](const world::DecorPiece& piece) {
+            ++count;
+            if (piece.model == asset_id("port.sea") && piece.position.x == 330.0) {
+                CHECK(piece.position.y == -11.0);
+                CHECK(std::fmod(std::abs(piece.position.z - kStart), 120.0) == 60.0);
+                ++water;
+            }
+            if (piece.model == asset_id("port.quay") && piece.position.x == -88.0) {
+                CHECK(piece.position.z == kStart + 60.0 + 120.0 * static_cast<f64>(quay));
+                CHECK(piece.position.y == -12.0);
+                ++quay;
+            }
+        });
+    CHECK(water == 8);
+    CHECK(quay == 4);
+    CHECK(count < 128);
+
+    const auto trace = [&]() {
+        route.restart();
+        u64 hash = 0;
+        for (int i = 0; i < 200; ++i) {
+            const f64 z = kStart + 100.0 * i;
+            route.advance(z);
+            world::for_each_decor(route, z - 150, z + 1550, {}, [&](const world::DecorPiece& p) {
+                hash = mix64(hash, p.model.value + p.variant);
+                hash = mix64(hash, static_cast<u64>(p.position.z));
+            });
+        }
+        return hash;
+    };
+    const usize before = testing::allocation_count();
+    const auto  first  = trace();
+    const auto  second = trace();
+    const usize after  = testing::allocation_count();
+    CHECK(before == after);
+    CHECK(first == second);
+    CHECK(route.runway().model == asset_id("runway.port"));
+}
+
+TEST_CASE("biome: forced segments use the selected models and their collision shapes") {
+    const auto library = testing::game_library();
+    const auto catalog =
+        assets::Catalog::parse(testing::read_source_file("assets/catalog.json"), "catalog");
+    REQUIRE(catalog);
+    const auto biome =
+        world::read_biome(testing::read_source_file("assets/world/biomes/port.json"), "port");
+    REQUIRE(biome);
+    const auto layout = view::biome_layout(*biome, library, *catalog);
+    REQUIRE(layout);
+    const auto&          shapes = testing::game_shapes().table;
+    world::WorldSettings settings;
+    settings.biomes      = {{}, *layout};
+    settings.first_biome = 1;
+    const auto forced    = library.find("gate-carrier");
+    REQUIRE(forced);
+    settings.forced_segment = *forced;
+    world::World route(library, shapes, {}, settings);
+    route.reset(41, 0);
+    usize obstacles = 0;
+    route.for_each_block([&](const world::Block& block) {
+        for (usize i = 0; i < block.obstacle_count; ++i) {
+            const auto& o        = block.obstacles.at(i);
+            const auto& piece    = block.pieces.at(block.obstacle_pieces.at(i));
+            AssetId     expected = asset_id("port.suspended-low");
+            if (piece.kind == world::PieceKind::Tower) {
+                expected = asset_id("port.funnel");
+            } else if (piece.kind == world::PieceKind::Mast) {
+                expected = asset_id("port.stack");
+            }
+            CHECK(piece.model == expected);
+            CHECK(shapes.find(expected, piece.variant) == o.shape);
+            CHECK(piece.position == o.position);
+            CHECK(piece.turn == o.turn);
+            ++obstacles;
+        }
+    });
+    CHECK(obstacles >= 5);
 }

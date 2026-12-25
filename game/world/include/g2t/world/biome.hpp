@@ -2,8 +2,10 @@
 
 #include <g2t/core/asset_id.hpp>
 #include <g2t/core/types.hpp>
+#include <g2t/sim/collision.hpp>
 #include <g2t/world/segment.hpp>
 
+#include <array>
 #include <expected>
 #include <optional>
 #include <string>
@@ -28,7 +30,103 @@ struct BiomeAmbiance {
     f32         weight = 1.0f; // relative: twice the weight, twice as often
 };
 
+// The models the world places, from the catalog (tools/assets/models.mjs).
+namespace models {
+inline constexpr AssetId kTower            = asset_id("tower.obstacle");
+inline constexpr AssetId kRamp             = asset_id("tower.ramp");
+inline constexpr AssetId kRoof             = asset_id("tower.roof");
+inline constexpr AssetId kStep             = asset_id("tower.step");
+inline constexpr AssetId kMast             = asset_id("obstacle.mast");
+inline constexpr AssetId kRoofMast         = asset_id("obstacle.roof-mast");
+inline constexpr AssetId kWaterTank        = asset_id("obstacle.water-tank");
+inline constexpr AssetId kCrane            = asset_id("obstacle.tower-crane");
+inline constexpr AssetId kHelicopter       = asset_id("obstacle.helicopter");
+inline constexpr AssetId kLoadedHelicopter = asset_id("obstacle.helicopter-load");
+// C08. Over 1, 2 or 3 lanes: variants 0, 1, 2. Over one lane, the sign or the
+// gondola may stand in for it (same role, same box).
+inline constexpr AssetId kSkybridge        = asset_id("obstacle.skybridge");
+inline constexpr AssetId kSkybridgeSign    = asset_id("obstacle.skybridge-sign");
+inline constexpr AssetId kSkybridgeGondola = asset_id("obstacle.skybridge-gondola");
+// C08. Over 1, 2 or 3 lanes: variants 0, 1, 2.
+inline constexpr AssetId kLowScaffold  = asset_id("obstacle.scaffold");
+inline constexpr AssetId kHighScaffold = asset_id("obstacle.scaffold-high");
+} // namespace models
+
+// Each role keeps its grid semantics and variant order across biomes.
+struct PieceModels {
+    AssetId tower             = models::kTower;
+    AssetId ramp              = models::kRamp;
+    AssetId roof              = models::kRoof;
+    AssetId step              = models::kStep;
+    AssetId mast              = models::kMast;
+    AssetId roof_mast         = models::kRoofMast;
+    AssetId water_tank        = models::kWaterTank;
+    AssetId crane             = models::kCrane;
+    AssetId helicopter        = models::kHelicopter;
+    AssetId loaded_helicopter = models::kLoadedHelicopter;
+    AssetId skybridge         = models::kSkybridge;
+    AssetId skybridge_sign    = models::kSkybridgeSign;
+    AssetId skybridge_gondola = models::kSkybridgeGondola;
+    AssetId low_scaffold      = models::kLowScaffold;
+    AssetId high_scaffold     = models::kHighScaffold;
+};
+
+struct PieceRole {
+    std::string_view name;
+    AssetId PieceModels::* field;
+};
+
+inline constexpr std::array kPieceRoles{
+    PieceRole{"tower", &PieceModels::tower},
+    PieceRole{"ramp", &PieceModels::ramp},
+    PieceRole{"roof", &PieceModels::roof},
+    PieceRole{"step", &PieceModels::step},
+    PieceRole{"mast", &PieceModels::mast},
+    PieceRole{"roof-mast", &PieceModels::roof_mast},
+    PieceRole{"water-tank", &PieceModels::water_tank},
+    PieceRole{"crane", &PieceModels::crane},
+    PieceRole{"helicopter", &PieceModels::helicopter},
+    PieceRole{"loaded-helicopter", &PieceModels::loaded_helicopter},
+    PieceRole{"skybridge", &PieceModels::skybridge},
+    PieceRole{"skybridge-sign", &PieceModels::skybridge_sign},
+    PieceRole{"skybridge-gondola", &PieceModels::skybridge_gondola},
+    PieceRole{"low-scaffold", &PieceModels::low_scaffold},
+    PieceRole{"high-scaffold", &PieceModels::high_scaffold},
+};
+
+// Repeat at phase + n * spacing from the flight origin. Departure layers
+// extend backwards instead, with y relative to the runway deck.
+struct DecorLayer {
+    AssetId            model;
+    f32                x       = 0;
+    f32                y       = 0;
+    f32                spacing = 120;
+    f32                phase   = 0;
+    f32                chance  = 1;
+    sim::QuarterTurn   turn    = sim::QuarterTurn::None;
+    std::optional<u32> variant; // absent: draw among all catalog variants
+    u32                variants = 1;
+};
+
+struct BiomeScene {
+    PieceModels             pieces;
+    std::vector<DecorLayer> layers; // empty: generate the tower forest
+    std::vector<DecorLayer> departure;
+};
+
+// Startup resolves the opening and validates the scene against the catalog.
+// Worlds own this data, without retaining any catalog or JSON pointers.
+struct BiomeLayout {
+    std::string                 segments = "cimes";
+    AssetId                     runway;
+    f32                         runway_lift = 0.0f;
+    std::optional<SegmentIndex> opening;
+    BiomeScene                  scene;
+};
+
 struct Biome {
+    BiomeScene                 scene;
+    f32                        runway_lift = 0.0f;
     std::string                opening; // optional introductory segment
     AssetId                    music  = asset_id("music.race");
     AssetId                    runway = asset_id("runway.cimes");

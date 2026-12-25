@@ -440,7 +440,7 @@ void SceneView::add_world(const world::World& world, f64 plane_z, f64 behind, Ve
 
     // The runway each game takes off from (C13 T3): decor, never an
     // obstacle.
-    if (const world::Runway runway = world.runway(); runway.end >= from && runway.start <= to) {
+    if (const world::Runway& runway = world.runway(); runway.end >= from && runway.start <= to) {
         add(models_.find(runway.model), runway.position, Quat{}, eye);
         // The shop's hangar beside it (C15): out of the title camera's sight.
         const world::Hangar& hangar = runway.hangar;
@@ -451,8 +451,8 @@ void SceneView::add_world(const world::World& world, f64 plane_z, f64 behind, Ve
     // The decor (decision 9): never collides, the same for a seed.
     decor_.decor_variants   = static_cast<u32>(models_.variant_count(world::models::kDecor));
     decor_.skyline_variants = static_cast<u32>(models_.variant_count(world::models::kSkyline));
-    world::for_each_decor_tower(world, from, to, decor_, [&](const world::DecorTower& tower) {
-        add(models_.find(tower.model, tower.variant), tower.position, quarter_rotation(tower.turn),
+    world::for_each_decor(world, from, to, decor_, [&](const world::DecorPiece& piece) {
+        add(models_.find(piece.model, piece.variant), piece.position, quarter_rotation(piece.turn),
             eye);
     });
 }

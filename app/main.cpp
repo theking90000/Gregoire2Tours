@@ -34,6 +34,7 @@
 #include <g2t/ui/font_loader.hpp>
 #include <g2t/ui/layout.hpp>
 #include <g2t/ui/renderer.hpp>
+#include <g2t/view/biome_layout.hpp>
 #include <g2t/view/collision_shapes.hpp>
 #include <g2t/view/debug_overlay.hpp>
 #include <g2t/view/debug_scene.hpp>
@@ -1787,7 +1788,7 @@ private:
             }
         }
         world_settings_.biome_every = options_.biome_every;
-        world_settings_.biome_tags.clear();
+        world_settings_.biomes.resize(biome_names_.size());
     }
 
     void load_biome() {
@@ -1812,7 +1813,6 @@ private:
         } else if (ambiance_names_.empty()) {
             ambiance_names_.push_back(options_.ambiance);
         }
-        world_settings_.biome_tags.push_back(biome->segments);
         biomes_.push_back(std::move(*biome));
     }
 
@@ -1874,6 +1874,17 @@ private:
             }
         });
         library_.keep_biomes(biomes_.at(block->biome).models, biomes_.at(next).models);
+        // On the first frame of a layered start, put the deck and title
+        // scenery ahead of distant models, still below the shop's craft.
+        const auto& departure = biomes_.at(block->biome).scene.departure;
+        if (block->rank == 0 && dressed_seed_ != seed && !departure.empty()) {
+            constexpr assets::Priority kDeckPriority    = 10;
+            constexpr assets::Priority kSceneryPriority = 5;
+            library_.request(world.runway().model, kDeckPriority);
+            for (const auto& layer : departure) {
+                library_.request(layer.model, kSceneryPriority, layer.variant);
+            }
+        }
         race_music_          = biomes_.at(block->biome).music;
         next_music_          = biomes_.at(next).music;
         const usize index    = ambiance_for(block->biome, seed);
@@ -1931,18 +1942,13 @@ private:
         if (catalog == nullptr) {
             return;
         }
-        for (const auto& biome : biomes_) {
-            if (catalog->find(biome.runway) == nullptr) {
-                fail_data(std::format("unknown runway for {}", biome.name));
+        for (usize i = 0; i < biomes_.size(); ++i) {
+            auto layout = view::biome_layout(biomes_.at(i), *segments_, *catalog);
+            if (!layout) {
+                fail_data(layout.error().message);
                 return;
             }
-            const auto opening = biome.opening_segment(*segments_);
-            if (!opening) {
-                fail_data(opening.error().message);
-                return;
-            }
-            world_settings_.openings.push_back(*opening);
-            world_settings_.runway_models.push_back(biome.runway);
+            world_settings_.biomes.at(i) = std::move(*layout);
         }
         shapes_ = view::collision_shapes(*catalog, view::kPlaneModel);
         if (!shapes_) {

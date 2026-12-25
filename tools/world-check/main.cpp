@@ -23,6 +23,7 @@
 #include <g2t/core/asset_id.hpp>
 #include <g2t/core/fixed_step.hpp>
 #include <g2t/rules/game.hpp>
+#include <g2t/view/biome_layout.hpp>
 #include <g2t/view/collision_shapes.hpp>
 #include <g2t/world/biome.hpp>
 #include <g2t/world/feasibility.hpp>
@@ -1060,7 +1061,7 @@ void write_seeds(tools::JsonWriter& json, const Inputs& inputs, const Options& o
     auto names = list->playable;
     names.insert(names.end(), list->tests.begin(), list->tests.end());
     auto route = inputs.world;
-    route.biome_tags.clear();
+    route.biomes.clear();
     for (const auto& name : names) {
         const auto path = std::format("{}biomes/{}.json", root, name);
         const auto file = read_file(path);
@@ -1073,18 +1074,15 @@ void write_seeds(tools::JsonWriter& json, const Inputs& inputs, const Options& o
                          biome ? "wrong biome in " + path : biome.error().message);
             return false;
         }
-        const auto opening = biome->opening_segment(inputs.library);
-        if (!opening) {
-            std::println(stderr, "world-check: {}", opening.error().message);
+        auto layout = view::biome_layout(*biome, inputs.library, *inputs.catalog);
+        if (!layout) {
+            std::println(stderr, "world-check: {}", layout.error().message);
             return false;
         }
-        route.openings.push_back(*opening);
-        route.biome_tags.push_back(biome->segments);
+        route.biomes.push_back(std::move(*layout));
     }
-    inputs.world.openings = route.openings;
-    inputs.world.openings.resize(list->playable.size());
-    inputs.world.biome_tags = route.biome_tags;
-    inputs.world.biome_tags.resize(list->playable.size());
+    inputs.world.biomes = route.biomes;
+    inputs.world.biomes.resize(list->playable.size());
     auto sample  = options;
     sample.seeds = std::min<usize>(20, options.seeds);
     for (usize i = 0; i < names.size(); ++i) {

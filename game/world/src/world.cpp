@@ -163,6 +163,55 @@ usize Block::row_at(f64 z) const noexcept {
     return 0;
 }
 
+World::Kit::Kit(const PieceModels& models, const sim::ShapeTable& shapes) : models(models) {
+    // The models' variants and sizes, from their collision boxes (the
+    // catalog's): nothing about them is copied here.
+    const u32 roofs = variant_count(shapes, models.roof);
+    for (u32 variant = 0; variant < roofs; ++variant) {
+        roof_variants.push_back(variant);
+    }
+    const auto depth = [&](AssetId model, u32 variant) {
+        const auto shape = shapes.find(model, variant);
+        return shape ? shapes.bounds(*shape).size().z : 0.0f;
+    };
+    std::ranges::sort(roof_variants,
+                      [&](u32 a, u32 b) { return depth(models.roof, a) > depth(models.roof, b); });
+    for (const u32 variant : roof_variants) {
+        roof_depths.push_back(depth(models.roof, variant));
+    }
+    if (const auto step = shapes.find(models.step, 0)) {
+        step_depth = shapes.bounds(*step).size().z;
+    }
+    tower_variants      = std::max(1u, variant_count(shapes, models.tower));
+    helicopter_variants = std::max(1u, variant_count(shapes, models.helicopter));
+    mast_variants       = std::max(1u, variant_count(shapes, models.mast));
+    for (u32 variant = 0; variant < crane_mast_x.size(); ++variant) {
+        // The mast is the box that goes down to the model's base.
+        if (const auto crane = shapes.find(models.crane, variant)) {
+            const auto boxes = shapes.boxes(*crane);
+            const auto mast  = std::ranges::min_element(
+                boxes, [](const Box& a, const Box& b) { return a.min.y < b.min.y; });
+            crane_mast_x.at(variant) = mast->center().x;
+        }
+    }
+    // A skybridge's one box is its span over the lanes; its +x face is the
+    // grid's edge on the core's side.
+    const auto edge_x = [&](AssetId model, u32 variant) {
+        const auto shape = shapes.find(model, variant);
+        return shape ? shapes.bounds(*shape).max.x : 0.0f;
+    };
+    for (u32 variant = 0; variant < skybridge_edge_x.size(); ++variant) {
+        skybridge_edge_x.at(variant) = edge_x(models.skybridge, variant);
+    }
+    sign_edge_x    = edge_x(models.skybridge_sign, 0);
+    gondola_edge_x = edge_x(models.skybridge_gondola, 0);
+    // So is a scaffold's (C08): its one box, its +x face on the tower's side.
+    for (u32 variant = 0; variant < 3; ++variant) {
+        scaffold_edge_x.at(0).at(variant) = edge_x(models.low_scaffold, variant);
+        scaffold_edge_x.at(1).at(variant) = edge_x(models.high_scaffold, variant);
+    }
+}
+
 World::World(const SegmentLibrary& library, const sim::ShapeTable& shapes,
              const sim::FlightSettings& flight, const WorldSettings& settings)
     : library_(&library), shapes_(&shapes), flight_(flight), settings_(settings),
@@ -173,58 +222,14 @@ World::World(const SegmentLibrary& library, const sim::ShapeTable& shapes,
     G2T_ASSERT(!settings.forced_segment || *settings.forced_segment < library.size(),
                "a forced segment of the library");
 
-    // The models' variants and sizes, from their collision boxes (the
-    // catalog's): nothing about them is copied here.
-    const u32 roofs = variant_count(shapes, models::kRoof);
-    for (u32 variant = 0; variant < roofs; ++variant) {
-        roof_variants_.push_back(variant);
-    }
-    const auto depth = [&](AssetId model, u32 variant) {
-        const auto shape = shapes.find(model, variant);
-        return shape ? shapes.bounds(*shape).size().z : 0.0f;
-    };
-    std::ranges::sort(roof_variants_, [&](u32 a, u32 b) {
-        return depth(models::kRoof, a) > depth(models::kRoof, b);
-    });
-    for (const u32 variant : roof_variants_) {
-        roof_depths_.push_back(depth(models::kRoof, variant));
-    }
-    if (const auto step = shapes.find(models::kStep, 0)) {
-        step_depth_ = shapes.bounds(*step).size().z;
-    }
-    tower_variants_      = std::max(1u, variant_count(shapes, models::kTower));
-    helicopter_variants_ = std::max(1u, variant_count(shapes, models::kHelicopter));
-    mast_variants_       = std::max(1u, variant_count(shapes, models::kMast));
-    for (u32 variant = 0; variant < crane_mast_x_.size(); ++variant) {
-        // The mast is the box that goes down to the model's base.
-        if (const auto crane = shapes.find(models::kCrane, variant)) {
-            const auto boxes = shapes.boxes(*crane);
-            const auto mast  = std::ranges::min_element(
-                boxes, [](const Box& a, const Box& b) { return a.min.y < b.min.y; });
-            crane_mast_x_.at(variant) = mast->center().x;
-        }
-    }
-    // A skybridge's one box is its span over the lanes; its +x face is the
-    // grid's edge on the core's side.
-    const auto edge_x = [&](AssetId model, u32 variant) {
-        const auto shape = shapes.find(model, variant);
-        return shape ? shapes.bounds(*shape).max.x : 0.0f;
-    };
-    for (u32 variant = 0; variant < skybridge_edge_x_.size(); ++variant) {
-        skybridge_edge_x_.at(variant) = edge_x(models::kSkybridge, variant);
-    }
-    sign_edge_x_    = edge_x(models::kSkybridgeSign, 0);
-    gondola_edge_x_ = edge_x(models::kSkybridgeGondola, 0);
-    // So is a scaffold's (C08): its one box, its +x face on the tower's side.
-    for (u32 variant = 0; variant < 3; ++variant) {
-        scaffold_edge_x_.at(0).at(variant) = edge_x(models::kLowScaffold, variant);
-        scaffold_edge_x_.at(1).at(variant) = edge_x(models::kHighScaffold, variant);
+    kits_.reserve(settings_.biomes.size());
+    for (const auto& biome : settings_.biomes) {
+        kits_.emplace_back(biome.scene.pieces, shapes);
     }
 
     // Families: variants of a segment share their base's.
     const std::span<const Segment> segments = library.segments();
-    eligible_.resize(settings_.biome_tags.size());
-    settings_.openings.resize(eligible_.size());
+    eligible_.resize(settings_.biomes.size());
     family_of_.resize(segments.size());
     for (usize i = 0; i < segments.size(); ++i) {
         family_of_[i] = static_cast<u16>(i);
@@ -235,7 +240,7 @@ World::World(const SegmentLibrary& library, const sim::ShapeTable& shapes,
             }
         }
         for (usize biome = 0; biome < eligible_.size(); ++biome) {
-            if (segments[i].in_biome(settings_.biome_tags.at(biome))) {
+            if (segments[i].in_biome(settings_.biomes.at(biome).segments)) {
                 eligible_.at(biome).push_back(static_cast<SegmentIndex>(i));
             }
         }
@@ -271,11 +276,17 @@ void World::clear(f64 start_distance, u64 seed, Seconds start_time) noexcept {
     seed_ = seed;
     // Separate stream: prior presentations and the number of segments
     // between transitions must not change the daily challenge's route.
-    route_ = Random(mix64(seed, 0xC24F));
-    biome_ = settings_.starting_biome(seed);
-    if (!settings_.runway_models.empty()) {
-        settings_.runway.model = settings_.runway_models.at(biome_);
+    route_            = Random(mix64(seed, 0xC24F));
+    biome_            = settings_.starting_biome(seed);
+    const auto& start = settings_.biomes.at(biome_);
+    auto        deck  = settings_.runway;
+    if (start.runway.is_valid()) {
+        deck.model = start.runway;
     }
+    // Move the entire installation, including the hangar and the camera's
+    // take-off reference. Keep the flight grid at its usual height.
+    deck.top += start.runway_lift;
+    runway_          = runway_at(start_distance, start.runway_lift - heights_.cut, deck);
     next_transition_ = settings_.biome_every;
     start_distance_  = start_distance;
     start_time_      = start_time;
@@ -655,7 +666,7 @@ void World::place_next() noexcept {
     block.biome        = biome_;
     block.next_biome   = biome_;
     i32        index   = kNoSegment;
-    const auto opening = rank == 1 ? settings_.openings.at(biome_) : std::nullopt;
+    const auto opening = rank == 1 ? settings_.biomes.at(biome_).opening : std::nullopt;
     if (scripted_) {
         index = rank - 1 < script_size_ ? static_cast<i32>(script_.at(static_cast<usize>(rank - 1)))
                                         : kNoSegment;
@@ -779,6 +790,7 @@ void World::add_obstacle(Block& block, PieceKind kind, AssetId model, u32 varian
 }
 
 void World::add_surface(Block& block, i32 lane, usize first, usize last) noexcept {
+    const Kit&    kit     = kits_.at(block.biome);
     const Surface surface = block.rows.at(first).at(static_cast<usize>(lane)).surface;
     const f64     x       = static_cast<f64>(sim::lane_x(lane, flight_.lanes));
     const f64     base    = -static_cast<f64>(heights_.cut);
@@ -811,31 +823,31 @@ void World::add_surface(Block& block, i32 lane, usize first, usize last) noexcep
         } else if (surface == Surface::HighStep) {
             variant = 1;
         }
-        const f64  depth   = step_depth_;
+        const f64  depth   = kit.step_depth;
         const auto count   = std::max(1.0, std::round((end - z) / depth));
         const f64  stretch = (end - z) / (count * depth);
         for (i32 i = 0; i < static_cast<i32>(count); ++i) {
-            put(PieceKind::Step, models::kStep, variant, depth, stretch);
+            put(PieceKind::Step, kit.models.step, variant, depth, stretch);
         }
         return;
     }
     if (surface == Surface::Ramp) {
-        put(PieceKind::Ramp, models::kRamp, random.below(2), heights_.ramp_length, 1.0);
+        put(PieceKind::Ramp, kit.models.ramp, random.below(2), heights_.ramp_length, 1.0);
     }
     // Sections of a long building, the longest that fit, the last one
     // stretched a little to end where the roof does.
-    while (!roof_depths_.empty() && end - z > 0.5) {
+    while (!kit.roof_depths.empty() && end - z > 0.5 && block.piece_count < kMaxBlockPieces) {
         const f64 left = end - z;
-        usize     pick = roof_depths_.size() - 1;
-        for (usize i = 0; i < roof_depths_.size(); ++i) {
-            if (static_cast<f64>(roof_depths_[i]) <= left) {
+        usize     pick = kit.roof_depths.size() - 1;
+        for (usize i = 0; i < kit.roof_depths.size(); ++i) {
+            if (static_cast<f64>(kit.roof_depths[i]) <= left) {
                 pick = i;
                 break;
             }
         }
-        const auto depth   = static_cast<f64>(roof_depths_[pick]);
+        const auto depth   = static_cast<f64>(kit.roof_depths[pick]);
         const f64  stretch = left <= depth * kMaxStretch ? left / depth : 1.0;
-        put(PieceKind::Roof, models::kRoof, roof_variants_[pick], depth, stretch);
+        put(PieceKind::Roof, kit.models.roof, kit.roof_variants[pick], depth, stretch);
     }
 }
 
@@ -1176,6 +1188,7 @@ const PowerUpSpot* World::power_up(PowerUpRef power_up) const noexcept {
 }
 
 void World::lay_out_row(Block& block, usize row, Random& random) noexcept {
+    const Kit&         kit    = kits_.at(block.biome);
     const f64          base   = -static_cast<f64>(heights_.cut);
     const f64          z      = block.z(row);
     const Cells&       cells  = block.rows.at(row);
@@ -1192,30 +1205,30 @@ void World::lay_out_row(Block& block, usize row, Random& random) noexcept {
         switch (cell.thing) {
         case Thing::None: break;
         case Thing::Tower:
-            add_obstacle(block, PieceKind::Tower, models::kTower, random.below(tower_variants_),
-                         {x, base, z}, sim::QuarterTurn::None);
+            add_obstacle(block, PieceKind::Tower, kit.models.tower,
+                         random.below(kit.tower_variants), {x, base, z}, sim::QuarterTurn::None);
             break;
         case Thing::Mast:
             if (cell.surface == Surface::Roof) {
-                add_obstacle(block, PieceKind::RoofMast, models::kRoofMast, 0, {x, y, z},
+                add_obstacle(block, PieceKind::RoofMast, kit.models.roof_mast, 0, {x, y, z},
                              sim::QuarterTurn::None);
             } else {
                 // From a low tower in the fog: its box starts at the floor,
                 // so falling onto it is landing on it (C06).
-                add_obstacle(block, PieceKind::Mast, models::kMast, random.below(mast_variants_),
-                             {x, base, z}, sim::QuarterTurn::None);
+                add_obstacle(block, PieceKind::Mast, kit.models.mast,
+                             random.below(kit.mast_variants), {x, base, z}, sim::QuarterTurn::None);
             }
             break;
         case Thing::WaterTank:
-            add_obstacle(block, PieceKind::WaterTank, models::kWaterTank, 0, {x, y, z},
+            add_obstacle(block, PieceKind::WaterTank, kit.models.water_tank, 0, {x, y, z},
                          sim::QuarterTurn::None);
             break;
         case Thing::Helicopter: { // nose towards the plane
             const auto planned =
                 start_time_ + block.time + static_cast<Seconds>(block.row_time.at(row));
             add_obstacle(
-                block, PieceKind::Helicopter, models::kHelicopter,
-                random.below(helicopter_variants_),
+                block, PieceKind::Helicopter, kit.models.helicopter,
+                random.below(kit.helicopter_variants),
                 {x, y + static_cast<f64>(heights_.duck_bottom), z}, sim::QuarterTurn::Half,
                 {.front    = z,
                  .duration = cell.slide == Slide::DriftLeft || cell.slide == Slide::DriftRight
@@ -1226,7 +1239,7 @@ void World::lay_out_row(Block& block, usize row, Random& random) noexcept {
             break;
         }
         case Thing::LoadedHelicopter:
-            add_obstacle(block, PieceKind::LoadedHelicopter, models::kLoadedHelicopter, 0,
+            add_obstacle(block, PieceKind::LoadedHelicopter, kit.models.loaded_helicopter, 0,
                          {x, y + static_cast<f64>(heights_.load_bottom), z},
                          sim::QuarterTurn::Half);
             break;
@@ -1263,32 +1276,33 @@ void World::lay_out_row(Block& block, usize row, Random& random) noexcept {
     const u32  variant = std::popcount(jib) > 1 ? 1 : 0;
     const bool left    = (jib & 1u) != 0;
     const f64  edge    = (1.5 * static_cast<f64>(flight_.lanes.lane_spacing)) + kCraneMargin;
-    const auto mast    = static_cast<f64>(crane_mast_x_.at(variant));
-    add_obstacle(block, PieceKind::Crane, models::kCrane, variant,
+    const auto mast    = static_cast<f64>(kit.crane_mast_x.at(variant));
+    add_obstacle(block, PieceKind::Crane, kit.models.crane, variant,
                  {left ? edge + mast : -edge - mast, jib_y + base, z},
                  left ? sim::QuarterTurn::Half : sim::QuarterTurn::None);
 }
 
 void World::add_skybridge(Block& block, u32 lanes, f64 y, f64 z, Random& random) noexcept {
+    const Kit& kit = kits_.at(block.biome);
     // From its core beside the grid, on the side of an outer lane: the
     // model's core is on its +x side (the left), turned for the right. Over
     // the three lanes, it has a core on each side.
     const auto count   = std::popcount(lanes);
-    AssetId    model   = models::kSkybridge;
+    AssetId    model   = kit.models.skybridge;
     u32        variant = static_cast<u32>(count - 1);
-    f32        edge_x  = skybridge_edge_x_.at(variant);
+    f32        edge_x  = kit.skybridge_edge_x.at(variant);
     if (count == 1) {
         // Over one lane, the sign or the gondola as often as the bridge.
         switch (random.below(3)) {
         case 1:
-            model   = models::kSkybridgeSign;
+            model   = kit.models.skybridge_sign;
             variant = 0;
-            edge_x  = sign_edge_x_;
+            edge_x  = kit.sign_edge_x;
             break;
         case 2:
-            model   = models::kSkybridgeGondola;
+            model   = kit.models.skybridge_gondola;
             variant = 0;
-            edge_x  = gondola_edge_x_;
+            edge_x  = kit.gondola_edge_x;
             break;
         default: break;
         }
@@ -1300,15 +1314,16 @@ void World::add_skybridge(Block& block, u32 lanes, f64 y, f64 z, Random& random)
 }
 
 void World::add_scaffold(Block& block, bool high, u32 lanes, f64 y, f64 z) noexcept {
+    const Kit& kit = kits_.at(block.biome);
     // Like a skybridge: from its tower beside the grid on the side of an
     // outer lane, the model's tower on its +x side (the left), turned for
     // the right; over the three lanes, a tower on each side.
     const auto variant = static_cast<u32>(std::popcount(lanes) - 1);
     const bool left    = (lanes & 1u) != 0;
     const f64  edge    = (1.5 * static_cast<f64>(flight_.lanes.lane_spacing)) -
-                         static_cast<f64>(scaffold_edge_x_.at(high ? 1 : 0).at(variant));
+                         static_cast<f64>(kit.scaffold_edge_x.at(high ? 1 : 0).at(variant));
     add_obstacle(block, high ? PieceKind::HighScaffold : PieceKind::LowScaffold,
-                 high ? models::kHighScaffold : models::kLowScaffold, variant,
+                 high ? kit.models.high_scaffold : kit.models.low_scaffold, variant,
                  {left ? edge : -edge, y, z},
                  left ? sim::QuarterTurn::None : sim::QuarterTurn::Half);
 }

@@ -148,7 +148,11 @@ public:
         const yyjson_val* key   = nullptr;
         const yyjson_val* value = nullptr;
         yyjson_obj_foreach(object, index, count, key, value) {
-            if (std::ranges::find(keys, text_of(key)) == keys.end()) {
+            const auto name = text_of(key);
+            if (yyjson_obj_getn(object, name.data(), name.size()) != value) {
+                return fail(where, "duplicate key \"{}\"", name);
+            }
+            if (std::ranges::find(keys, name) == keys.end()) {
                 return fail(where, "unknown key \"{}\"", text_of(key));
             }
         }

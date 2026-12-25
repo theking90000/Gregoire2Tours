@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <format>
+#include <span>
 #include <string>
 
 namespace g2t::world {
@@ -22,6 +23,85 @@ using json::Document;
 using json::Fail;
 using json::failure;
 using json::Reader;
+
+constexpr usize kMaxLayers = 16;
+
+[[nodiscard]] bool valid_id(std::string_view name) noexcept {
+    return name.size() <= 64 && is_data_name(name);
+}
+
+bool read_pieces(Reader& reader, const yyjson_val* object, PieceModels& pieces) {
+    if (!yyjson_is_obj(object) || yyjson_obj_size(object) == 0) {
+        return reader.fail("pieces", "expected model names by role");
+    }
+    usize             index = 0;
+    usize             count = 0;
+    const yyjson_val* key   = nullptr;
+    const yyjson_val* value = nullptr;
+    yyjson_obj_foreach(object, index, count, key, value) {
+        const auto name  = json::text_of(key);
+        const auto roles = std::span(kPieceRoles);
+        const auto role  = std::ranges::find(roles, name, &PieceRole::name);
+        if (role == roles.end() || yyjson_obj_getn(object, name.data(), name.size()) != value) {
+            return reader.fail("pieces", "unknown or duplicate role '{}'", name);
+        }
+        if (!yyjson_is_str(value) || !valid_id(json::text_of(value))) {
+            return reader.fail("pieces", "invalid model for '{}'", name);
+        }
+        pieces.*role->field = asset_id(json::text_of(value));
+    }
+    return true;
+}
+
+bool read_layers(Reader& reader, const yyjson_val* list, std::string_view key,
+                 std::vector<DecorLayer>& layers) {
+    if (!yyjson_is_arr(list) || yyjson_arr_size(list) == 0 || yyjson_arr_size(list) > kMaxLayers) {
+        return reader.fail(key, "expected 1 to {} layers", kMaxLayers);
+    }
+    usize             index = 0;
+    usize             count = 0;
+    const yyjson_val* item  = nullptr;
+    yyjson_arr_foreach(list, index, count, item) {
+        const auto where = std::format("{}[{}]", key, index);
+        if (!reader.only(item, where,
+                         {"model", "x", "y", "spacing", "phase", "chance", "turn", "variant"})) {
+            return false;
+        }
+        const auto model = reader.string(item, where, "model");
+        if (!model || !valid_id(*model)) {
+            return reader.fail(where, "invalid model");
+        }
+        DecorLayer layer;
+        layer.model   = asset_id(*model);
+        layer.x       = reader.number(item, where, "x", -2000, 2000).value_or(0);
+        layer.y       = reader.number(item, where, "y", -500, 500).value_or(0);
+        layer.spacing = reader.number(item, where, "spacing", 60, 2000).value_or(0);
+        layer.phase   = reader.number(item, where, "phase", 0, 2000).value_or(0);
+        if (yyjson_obj_get(item, "chance") != nullptr) {
+            layer.chance = reader.number(item, where, "chance", 0, 1).value_or(0);
+            if (layer.chance <= 0) {
+                return reader.fail(where, "chance must be positive");
+            }
+        }
+        if (const auto* turn = yyjson_obj_get(item, "turn")) {
+            if (!yyjson_is_uint(turn) || yyjson_get_uint(turn) > 3) {
+                return reader.fail(where, "turn must be 0 to 3 quarter turns");
+            }
+            layer.turn = static_cast<sim::QuarterTurn>(yyjson_get_uint(turn));
+        }
+        if (const auto* variant = yyjson_obj_get(item, "variant")) {
+            if (!yyjson_is_uint(variant) || yyjson_get_uint(variant) >= 32) {
+                return reader.fail(where, "variant must be 0 to 31");
+            }
+            layer.variant = static_cast<u32>(yyjson_get_uint(variant));
+        }
+        if (reader.failed()) {
+            return false;
+        }
+        layers.push_back(layer);
+    }
+    return true;
+}
 
 } // namespace
 
@@ -85,7 +165,7 @@ std::expected<Biome, Error> read_biome(std::string_view json, std::string_view s
     const yyjson_val* root = yyjson_doc_get_root(document.get());
     if (!reader.only(root, "the file",
                      {"version", "biome", "description", "opening", "models", "music", "runway",
-                      "segments", "ambiances"})) {
+                      "runwayLift", "segments", "ambiances", "pieces", "layers", "departure"})) {
         return Fail(reader.error());
     }
     const std::optional<f32> version = reader.number(root, "version", "version", 0, 1e9);
@@ -101,13 +181,35 @@ std::expected<Biome, Error> read_biome(std::string_view json, std::string_view s
     if (!name) {
         return Fail(reader.error());
     }
+    if (!valid_id(*name)) {
+        return failure(std::format("{}: invalid biome name", source));
+    }
+    if (const auto* pieces = yyjson_obj_get(root, "pieces");
+        pieces != nullptr && !read_pieces(reader, pieces, biome.scene.pieces)) {
+        return Fail(reader.error());
+    }
+    if (const auto* layers = yyjson_obj_get(root, "layers");
+        layers != nullptr && !read_layers(reader, layers, "layers", biome.scene.layers)) {
+        return Fail(reader.error());
+    }
+    if (const auto* departure = yyjson_obj_get(root, "departure");
+        departure != nullptr &&
+        !read_layers(reader, departure, "departure", biome.scene.departure)) {
+        return Fail(reader.error());
+    }
+    if (biome.scene.layers.empty() != biome.scene.departure.empty()) {
+        return failure(std::format("{}: layers and departure must be supplied together", source));
+    }
+    if (yyjson_obj_get(root, "runwayLift") != nullptr) {
+        biome.runway_lift = reader.number(root, "the file", "runwayLift", 0, 100).value_or(0);
+    }
     biome.name       = *name;
     const auto field = [&](const char* key, std::string_view fallback) -> std::string {
         if (yyjson_obj_get(root, key) == nullptr) {
             return std::string(fallback);
         }
         const auto value = reader.string(root, "the file", key);
-        if (!value || !is_data_name(*value)) {
+        if (!value || !valid_id(*value)) {
             reader.fail("the file", "invalid {}", key);
             return {};
         }

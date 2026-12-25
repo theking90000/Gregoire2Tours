@@ -81,6 +81,20 @@ Les propositions suivantes seront vérifiées en contexte à chaque pause.
   `port.ramp`, `port.roof`, `port.step`. Même ordre des variantes et
   mêmes points d’ancrage que les cimes.
 
+- T2–T3 — `view::biome_layout` prépare pour le jeu et `world-check` les
+  données de `WorldSettings::biomes`. Chaque `BiomeLayout` réunit le jeu
+  de tronçons, l’ouverture, la piste et la scène. `World` conserve sa
+  copie et mesure les modèles dans la table des collisions à sa construction.
+  Les pièces de chaque bloc emploient ensuite les mêmes modèles pour les
+  chocs et l’affichage, y compris avec `--segment=`.
+- T2 — `world::for_each_decor` produit les tours ou les rangées du décor
+  de chaque bloc, avec une jonction dans le passage calme. Les rangées
+  `departure` partent vers l’arrière, les `layers` vers l’avant.
+  `runwayLift` remonte la piste et le hangar de 100 m au port. Le tablier
+  arrive à 0 m, la mer reste à −10 m avant et après le décollage. Les cimes
+  gardent leur piste à −100 m. Le [guide des biomes](../GUIDE-BIOMES.md)
+  détaille les champs et les bornes.
+
 ## Tâches
 
 - [x] T1 — **Ambiances** du port : 3 propositions en données, captures en jeu (monde
@@ -155,3 +169,14 @@ Les propositions suivantes seront vérifiées en contexte à chaque pause.
   tests JS), `just lint-changed` sans avertissement. Aucun changement de la
   logique C++. La mise en scène, les captures et le contrôle complet restent
   à faire avant la pause.
+- 2026-12-25 — T2–T3, mise en scène dans le décor d’essai. Le port
+  conserve les grilles des cimes et prend ses 44 variantes. La première
+  capture du décollage révélait le dessous du quai et une rupture entre les
+  deux niveaux de mer. La piste et le hangar ont été relevés ensemble.
+  La caméra passe désormais au-dessus de l’eau jusqu’au bord du quai.
+  Le chargement donne priorité à la piste et au décor vu depuis le titre
+  sans demander de fichier indispensable supplémentaire. Les silhouettes
+  restent visibles en attendant les modèles. `just test` réussi, 71 groupes
+  natifs, 157 tests JS, 105 tronçons et 20 départs par décor sans blocage.
+  `just lint-changed` relève les quatre avertissements préexistants dans
+  `app/main.cpp`. Les planches et le contrôle complet restent à valider.

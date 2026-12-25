@@ -59,7 +59,7 @@ usize decor_block(const World& world, i64 block, const DecorSettings& settings,
     const f64         start = static_cast<f64>(block) * settings.block_length;
     const f64         z     = start + (0.5 * settings.block_length);
     Random            random(mix64(world.seed() ^ kDecorSalt, static_cast<u64>(block)));
-    const Runway      runway = world.runway();
+    const Runway&     runway = world.runway();
     usize             count  = 0;
     // Draws first, then leaves out a tower in the runway's clearing (C13
     // T3): the other towers stay where they were.
