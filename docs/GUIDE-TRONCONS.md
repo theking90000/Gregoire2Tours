@@ -16,7 +16,7 @@ des obstacles ajoutés ensuite (`P`, `s`, `S`, les flèches d'esquive) dans la f
 | Je veux… | Je fais… |
 |---|---|
 | voir tous les tronçons | `just gallery`, puis `/segments.html` |
-| retoucher un tronçon | modifier sa grille dans son lot, `tools/world/segments/lot-NN.mjs` (lots 01 à 08) |
+| retoucher un tronçon | modifier sa grille dans son lot, `tools/world/segments/lot-NN.mjs` (lots 01 à 09) |
 | ajouter un lot | le prochain numéro libre dans `tools/world/segments/` (§5) |
 | ajouter un type d'obstacle (une lettre) | la recette du §11 |
 | ajouter un motif | une entrée dans `tools/world/motifs.mjs` (§3) |
@@ -278,6 +278,8 @@ Pour réutiliser une grille dans plusieurs décors, ajouter par exemple
 Sans le champ `biomes`, le lot cible les cimes. Les rôles restent ceux du §2 et
 le champ `pieces` de chaque décor fournit ses modèles. Le
 [lot 08](../tools/world/segments/lot-08.mjs) montre les grilles propres au port.
+Le [lot 09](../tools/world/segments/lot-09.mjs) espace les rangées en
+campagne et utilise `[` et `]` pour les montgolfières à dérive lente.
 Pour un départ imposé par `opening`, respecter les types disponibles au premier
 palier. Un tronçon simple qui introduit un seul type nouveau déjà débloqué
 compte comme sa présentation (§12).

@@ -73,7 +73,10 @@ des balises orange à flèche cyan.
 - `assets/world/biomes/campagne.json` est accessible avec
   `--biome=campagne` ou `?biome=campagne`. La piste, les deux listes de
   décor et les quinze rôles de grille emploient les modèles de campagne.
-  Les grilles du port restent empruntées jusqu'à T4.
+  L'ouverture `meadow-wire` place la ligne haute sur les trois voies,
+  puis dégage le centre. La campagne tire ses propres grilles du
+  [lot 09](../../tools/world/segments/lot-09.mjs) et les familles
+  étiquetées `campagne` des lots 01 à 06.
 - Les variantes de `farm.tower` sont le silo ardoise, le pylône, le mât
   d'éolienne et le silo rouge, dans cet ordre. Le moyeu de la variante 2
   se place en (x = 0, y = 455,7 et z = −11) dans le modèle, à 195,7 m au-dessus du
@@ -105,7 +108,7 @@ des balises orange à flèche cyan.
   en herbe). *(critère : planches en contexte)*
 - [x] T3 — **Obstacles propres** (dont éoliennes animées et montgolfière mobile).
   *(critère : planches en contexte, toutes ambiances)*
-- ⏸ **Pause : le Dot valide décor et obstacles**
+- [x] **Décor et obstacles validés par le Dot**
 - [ ] T4 — **Tronçons**. *(critère : `just check world`)*
 - [ ] T5 — **Branchement** : palette, lisibilité, suite des décors. *(critère : `just
   check world web`)*
@@ -239,3 +242,21 @@ des balises orange à flèche cyan.
   WebGPU compilé uniquement. Fluidité et mémoire sur téléphone non
   vérifiées. Planches, films, commandes et journaux locaux dans
   `build/c39/validation/T2-T3/LECTURE.md`. Pause pour le Dot avant T4.
+- 2026-12-25 — Le Dot approuve T2 et T3 sur les vues de campagne et
+  la planche des six obstacles. Début de T4 et T5 avec dix tronçons
+  propres, les grilles communes adaptées et l’entrée de la campagne
+  dans les parties ordinaires et les défis. Conserver les limites
+  de validation sur téléphone et le signalement du pilote Mesa.
+- 2026-12-25 — T4, fin de l'emprunt des grilles du port. Dix familles
+  propres, neuf miroirs et 41 grilles partagées (21 familles) couvrent
+  les cinq difficultés. Au tempo nominal, les rangées des nouvelles
+  familles de niveau 1 à 3 sont espacées d'au moins 1,8 s après la
+  première approche, hors escalier. Les ballons dérivent lentement
+  dans `balloon-festival` et `silo-balloon`. Aucun réglage de C09 modifié.
+  Une file de pièces de `pylon-crossing` conduisait parfois à une tour.
+  La tour de sortie est passée de l'autre côté. Les essais suivants
+  n'indiquent plus de blocage. Les 143 grilles passent à 150 et 275 m/s
+  sans alerte et les 20 départs par décor passent. L'empreinte de C38
+  reste inchangée sur 20 graines avant l'activation dans la rotation.
+  `just test` réussi avec 73 groupes CTest et 166 tests JavaScript.
+  Contrôle complet des paires et des graines après T5.

@@ -52,7 +52,7 @@ export const LOT = [
   },
   {
     id: "scaffold-sides",
-    biomes: ["cimes", "port"],
+    biomes: ["cimes", "port", "campagne"],
     idea: "un échafaudage bas à gauche, un haut à droite, le centre libre : sauter, se baisser, ou rester au centre",
     motifs: ["low-scaffold", "high-scaffold", "barrier"],
     difficulty: 2,

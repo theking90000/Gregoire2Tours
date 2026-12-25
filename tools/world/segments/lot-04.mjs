@@ -29,7 +29,7 @@ export const LOT = [
   },
   {
     id: "crossed-scaffolds",
-    biomes: ["cimes", "port"],
+    biomes: ["cimes", "port", "campagne"],
     idea: "deux rangées d'échafaudages croisés : lire la hauteur à chaque fois, sauter ou se baisser",
     motifs: ["low-scaffold", "high-scaffold"],
     difficulty: 3,
@@ -154,6 +154,7 @@ export const LOT = [
   },
   {
     id: "roofs-or-carriers",
+    biomes: ["cimes", "campagne"],
     idea: "par les toits sur les côtés, ou au milieu : sauter la charge puis se baisser sous l'hélico",
     motifs: ["climb", "carrier", "helicopters"],
     difficulty: 2,

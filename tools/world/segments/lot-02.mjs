@@ -8,6 +8,7 @@ export const LOT = [
   {
     // The trial segment: `just dev --segment=skybridge-trial`.
     id: "skybridge-trial",
+    biomes: ["cimes", "campagne"],
     idea: "les trois passerelles : sur deux couloirs, sur un seul, puis sur toute la largeur",
     motifs: ["skybridge"],
     difficulty: 2,
@@ -36,6 +37,7 @@ export const LOT = [
   },
   {
     id: "skybridge-load",
+    biomes: ["cimes", "campagne"],
     idea: "une passerelle à gauche puis la charge d'un hélico : se baisser puis sauter, ou contourner",
     motifs: ["skybridge", "carrier"],
     difficulty: 2,

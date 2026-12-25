@@ -96,3 +96,23 @@ test("the harbor shares grids without admitting its own routes into the peaks", 
     expect(segment.biomes).toEqual(base.biomes);
   }
 });
+
+test("the countryside has its own open routes, slow balloons and both power line heights", async () => {
+  const { segments } = await buildSegments();
+  const rural = segments.filter((s) => s.biomes.includes("campagne"));
+  const local = rural.filter((s) => s.biomes.length === 1 && s.variant === "base");
+  const shared = rural.filter((s) => s.biomes.length > 1);
+  expect(local.length).toBeGreaterThanOrEqual(10);
+  for (const group of [local, shared]) {
+    expect(new Set(group.map((s) => s.difficulty))).toEqual(new Set([1, 2, 3, 4, 5]));
+  }
+  const objects = new Set(local.flatMap((s) => s.rows.flatMap((r) => r.cells.map((c) => c[1]))));
+  for (const object of ["[", "]", "s", "S", "P"]) expect(objects.has(object)).toBe(true);
+  for (const segment of local.filter((s) => s.difficulty <= 3)) {
+    // The approach is timed by the junction. Three quick steps form one continuous ascent.
+    for (const row of segment.rows.slice(1)) {
+      if (row.gap === 0.5 && row.cells.some((c) => "23=".includes(c[0]))) continue;
+      expect(row.gap).toBeGreaterThanOrEqual(1.8);
+    }
+  }
+});
