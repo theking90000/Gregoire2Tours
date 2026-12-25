@@ -200,3 +200,11 @@ des balises orange à flèche cyan.
   Après simplification des contrôles de données et de jonction, le lint
   ciblé conserve seulement les quatre avertissements de `app/main.cpp`
   déjà présents au début du chantier.
+- 2026-12-25 — T2, correction du départ après essai du hangar en
+  WebGL2. La grange occupait l'avant-plan et des arbres traversaient
+  la dalle. La ferme recule à 635 m du début du vol. Un second pré
+  repousse le premier versant côté hangar. Les deux variantes fixées
+  au départ gardent les haies à distance de la dalle. Aucun triangle
+  du décor de départ ne traverse son emprise au-dessus du sol. Deux
+  vues du hangar et le retour au titre sont vérifiés sur la graine 41.
+  `just test` réussi. Les rangées en vol restent inchangées.

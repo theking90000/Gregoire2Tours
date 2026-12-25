@@ -51,12 +51,13 @@
     { "model": "farm.balloon", "x": 305,  "y": 158, "spacing": 1880, "phase": 1260, "chance": 0.64 }
   ],
   "departure": [
-    { "model": "farm.meadow",  "x": 0,    "y": -8.5, "spacing": 240, "phase": 120 },
-    { "model": "farm.hills",   "x": 480,  "y": -8.5, "spacing": 240, "phase": 120 },
+    { "model": "farm.meadow",  "x": 0,    "y": -8.5, "spacing": 240, "phase": 120, "variant": 2 },
+    { "model": "farm.meadow",  "x": 480,  "y": -8.5, "spacing": 240, "phase": 120, "variant": 0 },
+    { "model": "farm.hills",   "x": 960,  "y": -8.5, "spacing": 240, "phase": 120 },
     { "model": "farm.hills",   "x": -480, "y": -8.5, "spacing": 240, "phase": 120, "turn": 2 },
-    { "model": "farm.ridge",   "x": 960,  "y": -8.5, "spacing": 240, "phase": 120 },
+    { "model": "farm.ridge",   "x": 1440, "y": -8.5, "spacing": 240, "phase": 120 },
     { "model": "farm.ridge",   "x": -960, "y": -8.5, "spacing": 240, "phase": 120, "turn": 2 },
-    { "model": "farm.estate",  "x": 155,  "y": -0.5, "spacing": 720, "phase": 445, "turn": 2 },
+    { "model": "farm.estate",  "x": 155,  "y": -0.5, "spacing": 720, "phase": 635, "turn": 2 },
     { "model": "farm.estate",  "x": -155, "y": -0.5, "spacing": 960, "phase": 316, "turn": 2 },
     { "model": "farm.turbine", "x": 174,  "y": -0.5, "spacing": 480, "phase": 290, "turn": 2 },
     { "model": "farm.turbine", "x": -144, "y": -0.5, "spacing": 360, "phase": 135, "turn": 2 },
