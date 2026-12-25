@@ -45,8 +45,8 @@ des balises orange à flèche cyan.
    - **montgolfière** qui **dérive** lentement d'un couloir à l'autre (obstacle mobile
      de C24).
 
-   *Recommandation : ces cinq ; une éolienne dont les pales passent dans un couloir
-   serait plus difficile à lire, on la garde pour plus tard.*
+   Les cinq familles ont été validées par le Dot le 25/12/2026. Les
+   pales restent hors du volume jouable.
 3. **Reprendre les formes des tronçons existants** (cimes, port) quand elles vont à la
    campagne, et écrire **10 tronçons propres**. Plus d'espace entre les
    obstacles que dans les autres décors (décor « respiration »), sans toucher à la
@@ -87,7 +87,7 @@ des balises orange à flèche cyan.
   Les montgolfières `farm.drift` et `farm.drift-low` conservent les boîtes
   et le mouvement des charges mobiles. Les bottes de foin remplacent les
   appuis, les marches et les rampes d'accès aux toits de granges.
-- La graine 34 donne le matin (`campagne-spring`), la 41 le midi
+- Avec `--biome=campagne`, la graine 34 donne le matin (`campagne-spring`), la 41 le midi
   (`campagne-noon`) et la 42 le soir (`campagne-golden`). Pour comparer
   les lumières sur le même parcours, garder la graine 41 et passer
   `--ambiance=campagne-spring`, `--ambiance=campagne-noon` ou
@@ -109,8 +109,8 @@ des balises orange à flèche cyan.
 - [x] T3 — **Obstacles propres** (dont éoliennes animées et montgolfière mobile).
   *(critère : planches en contexte, toutes ambiances)*
 - [x] **Décor et obstacles validés par le Dot**
-- [ ] T4 — **Tronçons**. *(critère : `just check world`)*
-- [ ] T5 — **Branchement** : palette, lisibilité, suite des décors. *(critère : `just
+- [x] T4 — **Tronçons**. *(critère : `just check world`)*
+- [x] T5 — **Branchement** : palette, lisibilité, suite des décors. *(critère : `just
   check world web`)*
 - ⏸ **Pause : le Dot examine le vol** (`just dev --biome=campagne`)
 - [ ] T6 — Retouches.
@@ -278,3 +278,28 @@ des balises orange à flèche cyan.
   `just test` réussi avec 73 groupes CTest et 166 tests JavaScript,
   143 grilles sans alerte ni blocage. `just lint-changed` sans avertissement
   sur trois fichiers. Contrôle complet et captures avant de cocher T4 et T5.
+- 2026-12-25 — T4 et T5, `just check world web` réussi sur `2435644`.
+  73 groupes CTest, 166 tests JavaScript, 143 grilles sans alerte à 150
+  et 275 m/s, 20 449 raccords et 2 000 graines de 180 s sans blocage.
+  Le validateur a élargi sa recherche sur 58 graines. Les neuf alertes
+  de l'analyse des 249 fichiers sont celles de C38. WebGL2 et WebGPU
+  compilés, même avertissement Binaryen 134 au lieu de 133.
+- 2026-12-25 — Départs natifs sous Fedora sans invincibilité, sans décor
+  ni tronçon imposés. À l'intervalle ordinaire, la graine 1 passe de la
+  campagne au port, 22 025 m et 326 pièces à l'arrêt. Les 18 gestes du
+  premier essai dépassaient la limite de 16 et ont été ignorés, d'où
+  le choc à 887 m. La série rejouée avec 15 gestes passe sans choc.
+  Avec `--biome-every=5`, la graine 8 fait le tour port → cimes →
+  campagne → port (7 511 m, 61 pièces) et la 15 le tour inverse depuis
+  les cimes (6 129 m, 50 pièces). Quatre vols ciblés sans invincibilité
+  complètent les six familles observées dans ces parties. Pas de contact
+  dans les journaux des sept vols réussis.
+- 2026-12-25 — WebGL2 dans Brave sur le site local de `2435644`, depuis
+  le titre puis « Missions » et « Jouer le défi ». Les défis des 25, 1er
+  et 3 décembre démarrent respectivement en campagne, au port et aux
+  cimes, avec les graines du calendrier. La partie ordinaire en portrait
+  franchit la première ligne de la graine 1. Départs et premières
+  esquives vérifiés, pas les récompenses. WebGPU compilé uniquement,
+  mémoire et fluidité sur téléphone à mesurer. Commandes, journaux,
+  planches et vidéos sur ce clone dans `build/c39/validation/T4-T5/`,
+  voir `LECTURE.md`. Pause pour le Dot avant la clôture.
