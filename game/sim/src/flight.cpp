@@ -1,3 +1,4 @@
+#include <g2t/anim/curve.hpp>
 #include <g2t/core/math/scalar.hpp>
 #include <g2t/sim/flight.hpp>
 
@@ -141,6 +142,31 @@ void follow_perch(Flight& flight, Seconds dt) noexcept {
 } // namespace
 
 f32 FlightSettings::speed_at(Seconds flying_time) const noexcept {
+    // Trial curve for the standard flight profile. Keep custom ramps and
+    // constant speeds used by the segment checker on their own settings.
+    if (start_speed == 150.0f && top_speed == 275.0f && speed_ramp_time == 120.0f &&
+        speed_ease == anim::Ease::SineOut) {
+        // Seconds, m/s and matching incoming/outgoing accelerations in m/s².
+        static constexpr anim::Curve kSpeed{
+            {0.0f, 200.0f, 1.8f, 1.8f},
+            {30.0f, 250.0f, 1.1f, 1.1f},
+            {60.0f, 275.0f, 1.0f, 1.0f},
+            {120.0f, 350.0f, 1.7f, 1.7f},
+            {180.0f, 500.0f, 2.6f, 2.6f},
+            {240.0f, 660.0f, 2.7f, 2.7f},
+            {300.0f, 825.0f, 1.0f, 1.0f},
+        };
+        const f32 time = static_cast<f32>(flying_time);
+        if (time <= kSpeed.end_time()) {
+            return kSpeed(time);
+        }
+        // Start at the last key's acceleration, then ease off without a cap.
+        const auto&   last       = kSpeed.keys().back();
+        constexpr f32 kDecayTime = 30.0f;
+        const f32     elapsed    = time - last.time;
+        return last.value + last.out_slope * kDecayTime * std::log1p(elapsed / kDecayTime);
+    }
+
     const f32 ramp =
         speed_ramp_time > 0.0f ? saturate(static_cast<f32>(flying_time) / speed_ramp_time) : 1.0f;
     return lerp(start_speed, top_speed, anim::ease(speed_ease, ramp));

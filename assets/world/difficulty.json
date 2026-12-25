@@ -1,7 +1,7 @@
 {
   "version": 1,
   "speed": { "start": 150, "top": 275, "rampTime": 120, "ease": "sine-out" },
-  "leadIn": 2.5,
+  "leadIn": 0.5,
   "junction": 0.25,
   "breath": { "calm": 0.6, "steady": 1.0, "intense": 1.5, "afterIntense": 2.5, "jitter": 0.4 },
   "recent": 6,

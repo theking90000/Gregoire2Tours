@@ -572,6 +572,15 @@ Seconds World::paced_gap(const Segment& segment, const Row& row, const Progress&
         least = std::max(least, segment.lead);
         scale *= pace.spacing;
     }
+    // Sample at the block start so junction planning and row placement agree.
+    // Let only 10% of the speed increase stretch the gap in metres, then
+    // convert back to seconds before applying the reaction and lead limits.
+    constexpr f32 kCompensation = 0.1f;
+    const f32     initial       = flight_.speed_at(0.0);
+    const f32     speed         = flight_.speed_at(start_time_ + next_time_);
+    if (speed > initial) {
+        scale *= lerp(initial, speed, kCompensation) / speed;
+    }
     return static_cast<Seconds>(std::max(row.gap * scale, std::min(row.gap, least)));
 }
 
