@@ -200,7 +200,7 @@ besoin (pas forcément terminés).
 | C36 | Version ordinateur | C20, C34, C35 | Terminé | [C36](chantiers/C36-ordinateur.md) |
 | C37 | Célébrations des réussites | C14, C18, C31 | Terminé | [C37](chantiers/C37-celebrations.md) |
 | C38 | Décor : la ville portuaire | C24, C22, C08 | Terminé | [C38](chantiers/C38-ville-portuaire.md) |
-| C39 | Décor : la campagne et ses éoliennes | C24, C22, C08 | Planifié | [C39](chantiers/C39-campagne.md) |
+| C39 | Décor : la campagne et ses éoliennes | C24, C22, C08 | En cours | [C39](chantiers/C39-campagne.md) |
 | C40 | Décor : le canyon désertique | C24, C22, C08 | Brouillon | [C40](chantiers/C40-canyon.md) |
 | C41 | Décor : la côte et ses falaises | C24, C22, C08 | Brouillon | [C41](chantiers/C41-cote-falaises.md) |
 

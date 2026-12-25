@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "biome": "campagne",
+  "description": "Soir doré. Les éoliennes projettent de longues ombres sur les parcelles encore ensoleillées.",
+  "light": {
+    "sunDirection": [0.61, 0.21, 0.77],
+    "sun": { "color": "#FFC270", "intensity": 1.45 },
+    "skyAmbient": { "color": "#D2C7ED", "intensity": 0.58 },
+    "groundAmbient": { "color": "#FFD69C", "intensity": 0.39 },
+    "exposure": 1.0
+  },
+  "sky": {
+    "horizon": "#FFD88E", "zenith": "#796AC5", "gradient": 0.57,
+    "sun": { "color": "#FFF6C7", "intensity": 1.7, "size": 2.9 },
+    "halo": { "color": "#FFB94D", "intensity": 0.6, "spread": 18 }
+  },
+  "fog": { "start": 225, "end": 1480, "obstacles": 0.64 },
+  "heightFog": { "top": -20, "aboveCut": 30, "amount": 1, "color": "#D9A675" },
+  "shadows": { "strength": 0.73 },
+  "rim": { "color": "#FFE197", "intensity": 0.37, "power": 3, "scenery": 0.07 },
+  "grading": { "shoulder": 0.73 },
+  "curvature": { "down": 55, "start": 650 }
+}

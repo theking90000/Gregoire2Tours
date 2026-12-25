@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "biome": "campagne",
+  "description": "Midi d’été. Le ciel bleu franc se dégage au-dessus des blés dorés et des prés.",
+  "light": {
+    "sunDirection": [-0.63, 0.92, -0.5],
+    "sun": { "color": "#FFF0D5", "intensity": 1.03 },
+    "skyAmbient": { "color": "#C2DDFF", "intensity": 0.5 },
+    "groundAmbient": { "color": "#E8E3B2", "intensity": 0.38 },
+    "exposure": 1.0
+  },
+  "sky": {
+    "horizon": "#ABE3FF", "zenith": "#117BF4", "gradient": 0.5,
+    "sun": { "color": "#FFF7E2", "intensity": 2, "size": 1.9 },
+    "halo": { "color": "#FFF6C8", "intensity": 0.17, "spread": 12 }
+  },
+  "fog": { "start": 250, "end": 1570, "obstacles": 0.56 },
+  "heightFog": { "top": -24, "aboveCut": 30, "amount": 1, "color": "#94C8C1" },
+  "shadows": { "strength": 0.8 },
+  "rim": { "color": "#E0F5FF", "intensity": 0.22, "power": 3.5, "scenery": 0.04 },
+  "grading": { "shoulder": 0.78 },
+  "curvature": { "down": 55, "start": 650 }
+}

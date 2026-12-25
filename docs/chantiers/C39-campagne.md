@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Planifié | J5 | C24, C22, C08 |
+| En cours | J5 | C24, C22, C08 |
 
 > Le Dot valide les étapes sur délégation du propriétaire. La référence est
 > `C39-Campagne.png` (`libfile_a3301deeb51481918c579d6553895779`).
@@ -56,11 +56,18 @@ des balises orange à flèche cyan.
 
 ## Interfaces
 
-- (à remplir)
+- `assets/world/biomes/campagne.json` est accessible avec
+  `--biome=campagne` ou `?biome=campagne`. Pendant les essais d'éclairage,
+  il reprend les modèles, la piste et les tronçons du port.
+- La graine 34 donne le matin (`campagne-spring`), la 41 le midi
+  (`campagne-noon`) et la 42 le soir (`campagne-golden`). Pour comparer
+  les lumières sur le même parcours, garder la graine 41 et passer
+  `--ambiance=campagne-spring`, `--ambiance=campagne-noon` ou
+  `--ambiance=campagne-golden`.
 
 ## Tâches
 
-- [ ] T1 — **Ambiances** : 3 propositions, captures en jeu. *(critère : captures dans
+- [x] T1 — **Ambiances** : 3 propositions, captures en jeu. *(critère : captures dans
   toutes les ambiances)*
 - ⏸ **Pause : le Dot choisit les ambiances**
 - [ ] T2 — **Décor** dans l'atelier (champs, fermes, silos, collines, villages, piste
@@ -92,3 +99,21 @@ des balises orange à flèche cyan.
   pour les essais, avec les trois pauses de validation du Dot. Réutiliser
   les rôles et les mouvements de C24, contrôler la capacité de chaque paire
   de décors et conserver la musique commune. Le Dot assure les envois.
+- 2026-12-25 — T1, la campagne rejoint les décors d'essai. Poids proposés
+  de 2 pour le matin, 4 pour le midi de la référence et 1 pour le soir.
+  Les deux tirages sur chacune des 7 000 mêmes graines donnent le même
+  résultat (1 975 matins, 4 019 midis et 1 006 soirs). La courbure commence
+  à 650 m puis descend de 55 m sur le kilomètre suivant pour garder
+  l'horizon ouvert. Revoir la lisibilité sur les modèles définitifs en T3.
+- 2026-12-25 — T1, neuf captures natives sous Fedora (Mesa, qualité basse,
+  graine 41, `--invincible`, `--start-time=0`, `150` et `400`). Sur les
+  modèles empruntés au port, les flèches cyan ressortent dans les trois
+  ambiances. Le bleu de midi est le plus proche de la référence. Planche
+  locale hors Git dans `build/c39/validation/C39-T1.png`.
+- 2026-12-25 — T1, `just check web` réussi. 73 groupes CTest et 159 tests
+  JavaScript, 124 tronçons, 15 376 paires et 100 graines de 180 s sans
+  blocage. Les 20 départs en campagne passent aussi. Les parties ordinaires
+  conservent l'empreinte de C38 sur 20 graines (`0x8e2759c88f27c1a2`).
+  WebGPU et WebGL2 compilés. Les neuf avertissements de l'analyse des
+  249 fichiers et la version de Binaryen (134 au lieu de 133) sont ceux de
+  C38. Première pause avant de construire les modèles.
