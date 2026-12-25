@@ -2,7 +2,11 @@
 
 ## À venir
 
-- La côte et ses phares.
+- D'autres nouveautés.
+
+## 0.33.0 — Canyon et côte (25/12/2026)
+
+- Survolez la côte et le canyon.
 
 ## 0.32.0 — La campagne et ses éoliennes (25/12/2026)
 

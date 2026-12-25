@@ -51,7 +51,7 @@ Un biome, c'est :
   Chaque maillage demande deux tampons, en plus des cinq tampons annexes.
   Vérifier `sim::kMaxShapes`, `SceneView::kMaxMeshes` et `gfx::Device::kBufferPoolSize`.
   Régénérer deux fois avec `just assets` et vérifier les chargements en vol.
-  Avec la côte en production et le canyon en essai, le test de charge
+  Avec les cinq décors de la version 0.33.0, le test de charge
   donne une borne de 253 maillages sur 256 et 511 tampons sur 512.
   La simulation utilise 153 formes de collision sur 160 et 193 boîtes
   sur 512. Une variante supplémentaire dépasserait le budget des tampons. Les
@@ -82,8 +82,8 @@ Utiliser chaque nom une seule fois, sans chemin ni extension.
 
 ```json
 {
-  "biomes": ["cimes", "port", "campagne", "cote"],
-  "tests": ["essai", "canyon"]
+  "biomes": ["cimes", "port", "campagne", "cote", "canyon"],
+  "tests": ["essai"]
 }
 ```
 
@@ -92,10 +92,11 @@ Utiliser chaque nom une seule fois, sans chemin ni extension.
 - Une fois le décor validé, déplacer son nom de `tests` vers `biomes`. La
   partie normale et le défi du jour choisissent leur suite de décors à partir
   de la seed. Le nombre de décors et l’ordre de la liste participent au
-  résultat. Avec les quatre décors de C41, la graine 1 part en campagne,
-  la 2 sur la côte, la 4 au port et la 5 aux cimes. Pour passer sous
-  le premier pont suspendu de la côte, utiliser
-  `just dev --seed=2 --moves=down@5.55 --save=memory`.
+  résultat. En version 0.33.0, la graine 2 part sur la côte, la 3 dans le
+  canyon, la 5 aux cimes, la 6 au port et la 7 en campagne. Pour passer sous
+  le premier pont de la côte, utiliser `just dev --seed=2 --moves=down@3.45 --save=memory`.
+  Pour la première arche du canyon, utiliser
+  `just dev --seed=3 --moves=down@4.75 --save=memory`.
   Après un ajout, fixer `--biome=` pour rejouer un départ précis
   et revérifier séparément le tirage libre et les défis.
 - Dans les lots de `tools/world/segments/`, renseigner `biomes: ["<nom>"]`
@@ -121,8 +122,8 @@ les silhouettes, les sons et les obstacles avant, pendant et après le passage.
 Faire aussi un essai sans invincibilité, par exemple
 `just dev --biome=essai --biome-every=20 --seed=41 --save=memory`.
 
-Pour reproduire le défi du 25 décembre sur la côte depuis le port, lancer
-`just dev --seed=4 --day=2026-12-25 --save=memory`, ouvrir « Missions »
+Pour reproduire le défi du 29 décembre dans le canyon depuis le port, lancer
+`just dev --seed=6 --day=2026-12-29 --save=memory`, ouvrir « Missions »
 puis « Jouer le défi ». Le calendrier et le tirage libre utilisent la même
 liste de décors. Limiter `--moves` à 16 gestes par partie.
 

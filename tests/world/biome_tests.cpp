@@ -121,11 +121,12 @@ TEST_CASE("biome: test scenery is opt-in and borrows the peaks' segments") {
     const auto list =
         world::read_biomes(testing::read_source_file("assets/world/biomes.json"), "biomes.json");
     REQUIRE(list);
-    REQUIRE(list->playable.size() >= 4);
+    REQUIRE(list->playable.size() >= 5);
     CHECK(list->playable.at(0) == "cimes");
     CHECK(list->playable.at(1) == "port");
     CHECK(list->playable.at(2) == "campagne");
     CHECK(list->playable.at(3) == "cote");
+    CHECK(list->playable.at(4) == "canyon");
     CHECK(std::ranges::find(list->playable, "essai") == list->playable.end());
     CHECK(std::ranges::find(list->tests, "essai") != list->tests.end());
     const auto test = world::read_biome(testing::read_source_file("assets/world/biomes/essai.json"),
@@ -350,6 +351,10 @@ TEST_CASE("biome: exposed ends close once at the joint, facing the towers on eit
         settings.biomes.at(1) = testing::playable_biomes(library).at(2);
         expected              = {asset_id("farm.bank"), -960, -220, 480, 5};
     }
+    SUBCASE("canyon") {
+        settings.biomes.at(1) = testing::playable_biomes(library).at(4);
+        expected              = {asset_id("canyon.edge"), -720, -220, 480, 4};
+    }
     settings.biome_every = 5;
     world::World route(library, testing::game_shapes().table, flight, settings);
     route.reset(41, 0.0);
@@ -484,17 +489,24 @@ TEST_CASE("biome: the rural rotors stay out of the three lanes, jumps and afterb
     }
 }
 
-TEST_CASE("biome: the harbor and countryside ground tiles join both ways at large distances") {
-    const auto library = testing::game_library();
-    const auto catalog =
-        assets::Catalog::parse(testing::read_source_file("assets/catalog.json"), "catalog");
-    REQUIRE(catalog);
-    const auto layout = view::biome_layout(countryside(), library, *catalog);
-    REQUIRE(layout);
+TEST_CASE("biome: ground tiles join both ways at large distances") {
+    const auto          library = testing::game_library();
+    const auto          layouts = testing::playable_biomes(library);
     sim::FlightSettings flight;
     auto                settings = testing::harbor_start(library, flight);
-    settings.biomes.front()      = *layout;
     settings.biome_every         = 5;
+    SUBCASE("countryside and harbor") {
+        settings.biomes.front() = layouts.at(2);
+    }
+    SUBCASE("canyon and harbor") {
+        settings.biomes.front() = layouts.at(4);
+    }
+    SUBCASE("canyon and countryside") {
+        settings.biomes = {layouts.at(4), layouts.at(2)};
+    }
+    SUBCASE("canyon and coast") {
+        settings.biomes = {layouts.at(4), layouts.at(3)};
+    }
     world::World  route(library, testing::game_shapes().table, flight, settings);
     constexpr f64 kOrigin = 1'000'000.25;
     route.reset(41, kOrigin);

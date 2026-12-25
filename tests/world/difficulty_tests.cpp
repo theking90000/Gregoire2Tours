@@ -584,7 +584,7 @@ TEST_CASE("difficulty: all normal starts teach each type once and use the right 
     std::set<std::pair<usize, usize>> pairs;
     const auto&                       shapes = testing::game_shapes();
     world::World                      route(library, shapes.table, flight, settings);
-    for (u64 seed = 1; seed <= 20; ++seed) {
+    for (u64 seed = 1; seed <= 40; ++seed) {
         CAPTURE(seed);
         world::ObstacleTypes seen      = settings.presentations.known;
         usize                biome     = settings.starting_biome(seed);

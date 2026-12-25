@@ -131,3 +131,20 @@ test("the coast offers climbs, moving flocks and crossings at every difficulty",
   }
   expect(cells.some((cell) => cell[0] === "/")).toBe(true);
 });
+
+test("the canyon has ten routes, a raised arch and a winding single-lane gorge", async () => {
+  const { segments } = await buildSegments();
+  const canyon = segments.filter((s) => s.biomes.includes("canyon") && s.variant === "base");
+  const local = canyon.filter((s) => s.biomes.length === 1);
+  expect(local.length).toBeGreaterThanOrEqual(10);
+  for (const group of [local, canyon.filter((s) => s.biomes.length > 1)]) {
+    expect(new Set(group.map((s) => s.difficulty))).toEqual(new Set([1, 2, 3, 4, 5]));
+  }
+  const cells = local.flatMap((s) => s.rows.flatMap((r) => r.cells));
+  for (const object of ["=P", ".[", ".]", ".s", ".S"]) {
+    expect(cells.some((cell) => cell.startsWith(object))).toBe(true);
+  }
+  const gorge = local.find((s) => s.id === "slot-canyon");
+  const passes = gorge.rows.filter((r) => r.cells.filter((c) => c === "##").length === 2);
+  expect(passes.map((r) => r.cells.findIndex((c) => c !== "##"))).toEqual([1, 0, 1, 2]);
+});

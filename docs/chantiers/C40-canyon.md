@@ -2,9 +2,10 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| En cours | J5 | C24, C22, C08 |
+| Terminé | J5 | C24, C22, C08 |
 
-> Le Dot valide les étapes. Référence visuelle sur Fedora dans
+> Le propriétaire a validé le décor et les obstacles puis demandé de terminer
+> en une passe. Référence visuelle sur Fedora dans
 > `build/c24/references/C40/C40-Canyon.png` (`libfile_8e33337641f88191a98e77ccb7274af6`).
 
 ## Objectif
@@ -49,7 +50,7 @@ La première vue à retrouver en vol présente un pilier coiffé d'une dalle
    - **montgolfière** qui dérive (obstacle mobile de C24, modèle partagé avec la
      campagne).
 
-   *Recommandation : ces six ; le resserrement est la signature du canyon.*
+   Le resserrement est la signature du canyon.
 3. **Les parois sont proches mais jamais un piège** : elles bordent les trois
    couloirs (le choc contre la paroi au bord existe déjà, C05) ; seul le resserrement
    annoncé ferme un couloir.
@@ -60,19 +61,19 @@ La première vue à retrouver en vol présente un pilier coiffé d'une dalle
    Emprunter un décor complet pour comparer les lumières, puis seulement
    ses grilles pendant la mise au point des modèles. Conserver la musique
    commune. Réserver `essai` aux tests.
-6. **Passages en hauteur, à confirmer par le Dot**. Pour conserver les
+6. **Passages en hauteur validés le 25/12/2026**. Pour conserver les
    collisions et les gestes de C08, la montée se fait par les marches
    et les rampes de grès. L'arche placée sur un rebord se franchit en
    se baissant sur ce rebord. Le pont de corde est une traverse haute,
    sans plancher porteur. Le resserrement utilise les piliers et les
-   contreforts dans les voies fermées. La composition des passages
-   propres au canyon viendra en T4.
+   contreforts dans les voies fermées.
 
 ## Interfaces
 
-- `--biome=canyon` ou `?biome=canyon` ouvre le décor de test avec la piste
-  et les modèles du canyon. Seules les grilles sont encore empruntées
-  au port. Les parties ordinaires et les défis conservent leurs trois décors.
+- Le canyon est le cinquième décor des parties ordinaires et des défis.
+  `--biome=canyon` ou `?biome=canyon` force le départ sur `sandstone-gate`.
+  Les dix grilles de `tools/world/segments/lot-11.mjs`, leurs huit miroirs
+  et 41 grilles partagées donnent 59 tronçons.
 - Avec ce départ, les graines 40, 41 et 42 donnent respectivement
   le plein midi (`canyon-noon`), le soir rouge (`canyon-sunset`) et la
   nuit de lune (`canyon-moon`). Pour comparer la même scène, garder
@@ -102,14 +103,12 @@ La première vue à retrouver en vol présente un pilier coiffé d'une dalle
   planches en contexte)*
 - [x] T3 — **Obstacles propres**. *(critère : planches en contexte, toutes
   ambiances)*
-- ⏸ **Pause pour la validation du décor et des obstacles par le Dot**
-- [ ] T4 — **Tronçons** et vérification des raccords avec `just check world`.
-- [ ] T5 — **Branchement** dans les parties ordinaires et les défis.
-  Vérifier les passages dans les deux sens avec les cimes, le port et la
-  campagne, les départs du jour et les vols sans invincibilité. Terminer
-  par `just check world web` pour T4 et T5.
-- ⏸ **Pause pour la validation des vols et des défis par le Dot** (`just dev --biome=canyon`)
-- [ ] T6 — Retouches.
+- [x] **Décor et obstacles validés par le propriétaire**
+- [x] T4 — **Tronçons** et contrôles ciblés des raccords.
+- [x] T5 — **Branchement** dans les parties ordinaires et les défis.
+  Passages dans les deux sens avec les cimes, le port, la campagne et la côte.
+- [x] T6 — Éloigner les pièces du pilier de `scree-bed` et resserrer
+  le passage de `red-rapids`.
 
 ## Critères de fin
 
@@ -243,3 +242,21 @@ La première vue à retrouver en vol présente un pilier coiffé d'une dalle
   des grues et des hélicoptères, y compris les variantes mobiles,
   après franchissement. Le rendu ordinaire reprend sans changement
   de caméra ni de collisions.
+- 2026-12-25 — T4 à T6 terminées en une passe à la demande du propriétaire,
+  avec contrôles ciblés. Version 0.33.0 avec la côte. Aucun changement de
+  la vitesse ni de la difficulté générale. La graine 3 part dans le canyon
+  sans forcer le décor et passe la première arche avec `down@4.75`.
+- 2026-12-25 — 177 tronçons sans alerte et 20 graines par décor sur 60 s
+  sans blocage. Les 20 tests C++ ciblés couvrent notamment les 20 sens de
+  transition et les 31 défis de décembre. Les 180 tests JavaScript passent.
+  Quatre allers-retours de 31 s en simulation sans invincibilité, sans heurt
+  ni bouclier consommé, avec `--biome=canyon --biome-every=5`. Graines 5
+  (port), 12 (côte), 60 (cimes) et 73 (campagne). Journaux locaux dans
+  `build/c40/finish/`.
+- 2026-12-25 — Limites de la vérification. `just test` s'arrête sur le
+  formatage existant de `flight.cpp`. En exécution séparée, cinq groupes
+  CTest échouent comme avant l’intégration sur la vitesse, les espacements
+  et les gestes enregistrés. À 180 s, le contrôle des départs aux cimes
+  signale des placements sur des grilles existantes (voir ROADMAP §7).
+  Pas de matrice exhaustive, de série de 2 000 graines, de nouvelle
+  vérification graphique ou web, ni de mesure sur téléphone pour T4 à T6.

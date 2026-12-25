@@ -201,7 +201,7 @@ besoin (pas forcément terminés).
 | C37 | Célébrations des réussites | C14, C18, C31 | Terminé | [C37](chantiers/C37-celebrations.md) |
 | C38 | Décor : la ville portuaire | C24, C22, C08 | Terminé | [C38](chantiers/C38-ville-portuaire.md) |
 | C39 | Décor : la campagne et ses éoliennes | C24, C22, C08 | Terminé | [C39](chantiers/C39-campagne.md) |
-| C40 | Décor : le canyon désertique | C24, C22, C08 | En cours | [C40](chantiers/C40-canyon.md) |
+| C40 | Décor : le canyon désertique | C24, C22, C08 | Terminé | [C40](chantiers/C40-canyon.md) |
 | C41 | Décor : la côte et ses falaises | C24, C22, C08 | Terminé | [C41](chantiers/C41-cote-falaises.md) |
 | C42 | Tutoriels et présentation des obstacles | C09, C14, C38 | Brouillon | [C42](chantiers/C42-tutoriels.md) |
 
@@ -731,11 +731,15 @@ validé par l'utilisateur le 2026-12-11 : C10 → C11 → C18 → C17 ; C11 scin
 Le 2026-12-25, C24 est intégré à `main` et C38 est terminé (version 0.31.0).
 Le même jour, C39 est terminé en version 0.32.0. Les parties ordinaires et
 les défis du jour alternent entre les cimes, la ville portuaire et la campagne.
-C41 ajoute la côte à ces deux modes de jeu. C40 reste en pause, réservé aux essais. Voir le
+C41 ajoute la côte à ces deux modes de jeu pendant la pause de C40. Voir le
 [guide des biomes](GUIDE-BIOMES.md#repartir-du-port).
 
 Le 2026-12-25, ajout du brouillon C42 à la demande du propriétaire. Sa place
-dans J5 reste à valider. C40 reste en pause après T3 et C41 est terminé.
+dans J5 reste à valider.
+
+Le 2026-12-25, le propriétaire valide la fin de C40 en une passe. La version
+0.33.0 réunit le canyon et la côte. Les cinq décors sont jouables en partie
+ordinaire et en défi du jour. Tous les décors prévus pour J5 sont terminés.
 
 Ordre suivi dans J1 : **C04** (il apporte aussi la bibliothèque
 mathématique dont tout le reste a besoin) → C03 → C21 → C02 → C22 → C01 → C05 → C06 → C07 (base)
@@ -750,9 +754,9 @@ que le jeu est agréable à jouer.
 |---|---|---|
 | **Ville portuaire** (jouable depuis la 0.31.0) | grues portuaires, ponts, conteneurs, cheminées de cargo | deux hauteurs de vol entre les quais et les toits |
 | **Campagne et éoliennes** (jouable depuis la 0.32.0) | mâts d’éoliennes, pylônes, lignes électriques, silos, montgolfières mobiles | rangées espacées, vol au-dessus des champs et des granges |
-| Canyon désertique | arches rocheuses, couloirs étroits, montgolfières | sensation de vitesse, peu d'objets à modéliser |
+| **Canyon désertique** (jouable depuis la 0.33.0) | arches rocheuses, couloirs étroits, montgolfières | sensation de vitesse, peu d'objets à modéliser |
 | Vallée alpine | téléphériques (câbles mobiles), sapins, barrages, ponts | contraste neige / ciel |
-| Côte et falaises | phares, ponts suspendus, voiliers, mouettes | couleurs vives |
+| **Côte et falaises** (jouable depuis la 0.33.0) | phares, ponts suspendus, voiliers, mouettes | couleurs vives |
 | Zone industrielle | cheminées, fumées, passerelles, tuyauteries | ambiance, obstacles en hauteur |
 | Jungle et cascades | ponts de lianes, arbres géants, rochers | végétation dense |
 | Ville néon (nuit) | dirigeables lumineux, enseignes, monorails | éclairage spectaculaire, plus cher en rendu |
@@ -761,7 +765,7 @@ que le jeu est agréable à jouer.
 ~~Recommandation : commencer par la **ville portuaire**~~ (remplacé le 2026-12-07) :
 **premier monde : « les cimes »**, au-dessus des toits d'une ville de gratte-ciel, sans
 rue (choisi par l'utilisateur, voir [C07](chantiers/C07-monde.md)). Ensuite : ville
-portuaire, campagne, canyon.
+portuaire, campagne, côte et canyon.
 
 ---
 
@@ -769,6 +773,12 @@ portuaire, campagne, canyon.
 
 À trier lors de la planification des chantiers concernés.
 
+- **Contrôles de vitesse et de placement** (25/12/2026). Conserver le réglage
+  de vitesse et de difficulté confirmé par le propriétaire. Depuis `0a944b4`,
+  plusieurs tests attendent les anciens temps de vol. Avant l’ajout des parcours
+  du canyon, le contrôle à 180 s signalait déjà des bonus sans place ou des
+  pièces menant à un obstacle sur 10 des 20 départs aux cimes. Revoir séparément
+  ces placements et les temps attendus par les tests.
 - **Missions propres à un décor** (renvoyées par C31 à C24, 2026-12-19) : « Traversez
   le port », etc., quand il y aura au moins deux décors.
 - **Fêter les achats du hangar** (écarté de C37, 2026-12-19) : une animation quand on
