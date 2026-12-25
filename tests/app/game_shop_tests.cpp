@@ -90,6 +90,7 @@ struct Shop {
     const fs::path from = fs::path(std::string(platform::default_asset_root()));
     const fs::path root = fs::temp_directory_path() / std::string(name);
     fs::remove_all(root);
+    fs::create_directories(root); // A file may precede every directory in iteration order.
     for (const fs::directory_entry& entry : fs::recursive_directory_iterator(from)) {
         const fs::path relative = fs::relative(entry.path(), from);
         if (entry.is_directory()) {
