@@ -161,6 +161,15 @@ struct UiStyle {
         f32 amount = 0.0f;
         f32 period = 1.0f; // s
     };
+    struct Tutorial {
+        u32 top    = 0;
+        u32 bottom = 0;
+        u32 border = 0;
+        u32 ivory  = 0;
+        u32 ink    = 0;
+        u32 sun    = 0;
+        u32 amber  = 0;
+    };
     struct Resume {
         Tint             dim{};
         std::string_view text;
@@ -178,6 +187,7 @@ struct UiStyle {
     Coins            coins{};
     PauseButton      pause{};
     PowerUps         power_ups{};
+    Tutorial         tutorial{};
     Resume           resume{};
 };
 
@@ -271,6 +281,10 @@ inline constexpr UiStyle kUiStyle{
             .super_jump = {.top = 0x8EF56B, .bottom = 0x2FCC4A},
             .shield = {.top = 0x71B2FF, .bottom = 0x2C74F0},
         },
+    },
+    .tutorial = {
+        .top = 0xA33749, .bottom = 0x491731, .border = 0xFFBD70,
+        .ivory = 0xFFF7DC, .ink = 0x340E25, .sun = 0xFFE565, .amber = 0xFFB336,
     },
     .resume = {
         .dim = {.color = 0x081226, .opacity = 0.45f},

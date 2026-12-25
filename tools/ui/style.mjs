@@ -138,6 +138,13 @@ export const UI_STYLE = {
     },
   },
 
+  // The first flight's gesture card (C42). A warm sunset gradient with
+  // a honey rim, ivory lettering and a yellow arrow against dark plum.
+  tutorial: {
+    top: "#A33749", bottom: "#491731", border: "#FFBD70",
+    ivory: "#FFF7DC", ink: "#340E25", sun: "#FFE565", amber: "#FFB336",
+  },
+
   // The simple pause (decision 9): the game dims, a pulsing line.
   resume: {
     dim: { color: "#081226", opacity: 0.45 },

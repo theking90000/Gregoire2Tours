@@ -195,19 +195,27 @@ void Hud::draw_hint(const ui::Screen& screen, const FlightHint& hint) noexcept {
     } else if (hint.move == sim::Command::Down) {
         stage = 2;
     }
-    const auto text  = kLabels.at(stage);
-    const f32  scale = std::min(screen.scale, screen.safe.size().x / 312.0f);
-    const Rect card  = ui::anchored(screen.safe, ui::Anchor::Bottom, Vec2{288.0f, 76.0f} * scale,
-                                    kStyle.margin * scale);
-    batch_.box(card, panel(scale));
-    const Vec2 label = card.center() + Vec2{42.0f, -7.0f} * scale;
-    const f32  size  = fitted_size(font_, text, 23.0f * scale, 182.0f * scale);
-    centred_text(batch_, font_, text, label, text_style(size));
+    const auto  text   = kLabels.at(stage);
+    const f32   scale  = std::min(screen.scale, screen.safe.size().x / 312.0f);
+    const Rect  card   = ui::anchored(screen.safe, ui::Anchor::Bottom, Vec2{288.0f, 76.0f} * scale,
+                                      kStyle.margin * scale);
+    const auto& colors = kStyle.tutorial;
+    auto        background  = panel(scale);
+    background.top          = ui::rgba(colors.top, kMenuStyle.panel.opacity);
+    background.bottom       = ui::rgba(colors.bottom, kMenuStyle.panel.opacity);
+    background.border.color = ui::rgba(colors.border);
+    batch_.box(card, background);
+    const Vec2 label      = card.center() + Vec2{42.0f, -7.0f} * scale;
+    const f32  size       = fitted_size(font_, text, 23.0f * scale, 182.0f * scale);
+    auto       caption    = text_style(size, colors.ivory);
+    caption.outline.color = ui::rgba(colors.ink);
+    caption.shadow.color  = ui::rgba(colors.ink, kStyle.text.shadow.opacity);
+    centred_text(batch_, font_, text, label, caption);
 
-    const auto gold  = ui::rgba(kStyle.score.multiplier.color);
-    const auto white = ui::rgba(kStyle.text.color);
+    const auto gold  = ui::rgba(colors.sun);
+    const auto ivory = ui::rgba(colors.ivory);
     for (usize i = 0; i < kLabels.size(); ++i) {
-        const auto color = i <= stage ? gold : ui::rgba(kStyle.text.color, 0.25f);
+        const auto color = i <= stage ? gold : ui::rgba(colors.border, 0.35f);
         const Vec2 at    = label + Vec2{(static_cast<f32>(i) - 1.0f) * 24.0f, 25.0f} * scale;
         batch_.box(centred(at, Vec2{18.0f, 5.0f} * scale),
                    {.top = color, .bottom = color, .radius = 3.0f * scale});
@@ -221,16 +229,16 @@ void Hud::draw_hint(const ui::Screen& screen, const FlightHint& hint) noexcept {
     const Vec2 arrow     = center + direction * ((slide - 0.5f) * 9.0f * scale);
     batch_.rotated(angle, arrow, [&] {
         batch_.icon(ui::Icon::Back, arrow, Vec2{44.0f, 44.0f} * scale,
-                    {.top = gold, .bottom = gold});
+                    {.top = gold, .bottom = ui::rgba(colors.amber)});
     });
     if (hint.touch) {
         // An upright index finger slides along the arrow, then lifts.
         const f32  opacity = 1.0f - anim::ease(anim::Ease::QuadIn, (phase - 1.0f) / 0.35f);
         const Vec2 tip =
             center + Vec2{5.0f, -5.0f} * scale + direction * ((slide - 0.5f) * 31.0f * scale);
-        const auto ink    = ui::rgba(kStyle.text.outline.color);
+        const auto ink    = ui::rgba(colors.ink);
         const auto finger = [&](Vec2 offset, Vec2 dimensions, f32 radius, f32 edge) {
-            const auto color = edge > 0 ? ink : white;
+            const auto color = edge > 0 ? ink : ivory;
             batch_.box(centred(tip + offset * scale, (dimensions + Vec2{edge, edge}) * scale),
                        ui::faded(ui::BoxStyle{.top    = color,
                                               .bottom = color,
