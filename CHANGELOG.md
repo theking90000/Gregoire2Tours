@@ -2,8 +2,12 @@
 
 ## À venir
 
-- Un premier décor complet, plus coloré et détaillé.
 - D'autres décors.
+
+## 0.31.0 — La ville portuaire (25/12/2026)
+
+- En vol, vous passez des cimes à la ville portuaire et inversement.
+- Survolez les quais entre les cargos et les piles de conteneurs, puis baissez-vous pour passer sous les grues.
 
 ## 0.30.0 — Réussites fêtées (19/12/2026)
 

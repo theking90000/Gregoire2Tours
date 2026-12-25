@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| En cours | J5 | C24, C22, C08 |
+| Terminé | J5 | C24, C22, C08 |
 
 > Référence validée par le propriétaire, `C38-Port.png` dans la Library
 > (`libfile_e34cb91139488191af9d4592a22b68a2`). Le Dot valide les étapes
@@ -32,7 +32,7 @@ C41).
 
 Le concept fixe la mer et les cargos à gauche, un quai dégagé, les entrepôts
 et la ville à droite, des conteneurs en rangées et des portiques orange.
-Les propositions suivantes seront vérifiées en contexte à chaque pause.
+Le Dot a validé ces choix en contexte lors des trois pauses.
 
 1. **Ambiances** : *matin brumeux sur l'eau* (gris bleu, contrejour doux), *plein
    soleil* (couleurs franches des conteneurs), *coucher orangé* (grues en
@@ -48,7 +48,7 @@ Les propositions suivantes seront vérifiées en contexte à chaque pause.
      (sauter) selon le couloir ;
    - **cheminée de cargo** à quai → changer de couloir.
 
-   *Recommandation : ces cinq ; on en garde 3 ou 4 si la maquette en montre trop.*
+   Les cinq familles ont été retenues.
 3. **Reprendre les formes des tronçons des cimes** quand elles vont au port (les
    mêmes grilles, habillées autrement) et écrire **8 à 12 tronçons propres** autour
    des nouveaux obstacles. *Pourquoi :* les tronçons des cimes sont déjà réglés et
@@ -160,14 +160,15 @@ Les propositions suivantes seront vérifiées en contexte à chaque pause.
   *(critère : `just check world`)*
 - [x] T5 — **Branchement** : palette, lisibilité, le port dans la suite des décors.
   *(critère : `just check world web`)*
-- ⏸ **Pause : l'utilisateur joue** (`just dev --biome=port`)
-- [ ] T6 — Retouches.
+- **Troisième pause validée** par le Dot sur délégation du propriétaire.
+- [x] T6 — Revue finale et clôture en version 0.31.0.
 
 ## Critères de fin
 
 - On reconnaît le port au premier coup d'œil, dans toutes ses ambiances.
 - Les nouveaux obstacles se comprennent sans explication.
-- Le passage cimes ↔ port se fait sans à-coup ; le jeu reste fluide sur téléphone.
+- Le passage cimes ↔ port se fait sans à-coup et le jeu reste fluide sur téléphone.
+  **Réserve à la clôture** — La fluidité sur téléphone reste à mesurer.
 
 ## Risques et questions ouvertes
 
@@ -343,3 +344,14 @@ Les propositions suivantes seront vérifiées en contexte à chaque pause.
   du premier portique réussit dans le navigateur. WebGPU compilé
   seulement. Avertissement de compilation Binaryen 134 au lieu de 133.
   Troisième pause pour validation du Dot avant la clôture.
+- 2026-12-25 — Le Dot valide T4 et T5 après examen des passages dans les
+  deux sens, de la caméra avant et après correction et de la liste des
+  décors jouables. Aucune retouche supplémentaire demandée. Pour le prochain
+  décor, vérifier le budget graphique avant d’ajouter des modèles. Le test
+  de charge laisse 14 maillages et 23 tampons libres. La mémoire et la
+  fluidité sur téléphone restent à mesurer.
+- 2026-12-25 — T6, C38 terminé en version 0.31.0. Le script de publication
+  extrait le titre et les deux lignes du journal joueur. `just check` réussi
+  avec 73 groupes CTest, 159 tests JavaScript, 15 376 raccords et 100 graines
+  sans blocage. Les 9 avertissements sur 249 fichiers sont identiques à ceux
+  de T5. Le Dot se charge de l’envoi de `main` et du tag annoté `v0.31.0`.
