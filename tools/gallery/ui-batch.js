@@ -14,7 +14,7 @@ import * as THREE from "three";
 
 const KIND = { glyph: 0, box: 1, star: 2, coin: 3, icon: 4 };
 /** The icons of the shader (C13), by name: their number in the fragment shader. */
-export const ICONS = { gear: 0, trophy: 1, plus: 2, flag: 3, plane: 4, list: 5, play: 6, replay: 7, home: 8, back: 9, ribbon: 10 };
+export const ICONS = { gear: 0, trophy: 1, plus: 2, flag: 3, plane: 4, list: 5, play: 6, replay: 7, home: 8, back: 9, ribbon: 10, magnet: 11, flame: 12 };
 const MAX_QUADS = 2048;
 
 /** [r, g, b, a] of "#RRGGBB" and an opacity. */
@@ -134,6 +134,19 @@ float icon(int id, vec2 q, vec2 h) {
   }
   if (id == 9) // back: an arrow to the left
     return min(roundBox(q - vec2(0.2, 0.0), vec2(0.52, 0.15), 0.06), triangle(vec2(q.y, -(q.x + 0.3)), 0.5) - 0.04);
+  if (id == 11) { // magnet: a thick U open upwards, its poles cut off by a gap
+      float arc = max(abs(length(q - vec2(0.0, 0.05)) - 0.5) - 0.19, q.y - 0.05);
+      float legs = roundBox(vec2(abs(q.x) - 0.5, q.y - 0.42), vec2(0.19, 0.37), 0.04);
+      float d = min(arc, legs);
+      return max(d, 0.07 - abs(q.y - 0.43)); // the gap above which the poles stand
+  }
+  if (id == 12) { // flame: a teardrop pointing up, a smaller one cut out of its foot
+      float outer = max(length(q - vec2(0.55, -0.2)) - 0.95, length(q - vec2(-0.55, -0.2)) - 0.95);
+      outer = min(outer, length(q - vec2(0.0, -0.4)) - 0.48);
+      float inner = max(length(q - vec2(0.42, -0.42)) - 0.62, length(q - vec2(-0.42, -0.42)) - 0.62);
+      inner = min(inner, length(q - vec2(0.0, -0.56)) - 0.2);
+      return max(outer, -inner);
+  }
   // ribbon: a band whose ends are cut in a V
   vec2 p = q * h.y;
   float n = h.y * 0.7;

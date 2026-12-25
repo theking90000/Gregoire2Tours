@@ -1137,6 +1137,99 @@ function drawArrows(kit, crafts, chosen, room, a, held) {
   return out;
 }
 
+// C43: previews use the same increasing gains as the flight.
+export const UPGRADE_PRICES = [0, 150, 300, 550, 1000, 1500];
+const BONUSES = [
+  ["afterburner", "Postcombustion", "Survolez les obstacles à pleine vitesse.", 12],
+  ["magnet", "Aimant", "Attirez les pièces des trois couloirs.", 20],
+  ["timesTwo", "Score ×2", "Doublez les points gagnés en vol.", 20],
+  ["superJump", "Super-saut", "Sautez plus haut pour atteindre les toits.", 20],
+  ["shield", "Bouclier", "Absorbez un seul choc avant la fin.", 30],
+];
+
+function shopTabs(kit, bonus, pill, a, held) {
+  const { scale: s, m } = kit;
+  const left = kit.wide ? kit.centreX + m : kit.area.left + m;
+  const gap = 6 * s, h = pill.h, w = Math.min(228 * s, pill.x - left - m);
+  const x = kit.wide ? pill.x - w - m : left;
+  return ["Appareils", "Bonus"].map((text, i) => {
+    const id = i ? "tab-bonus" : "tab-craft", active = bonus === !!i;
+    const bw = (w - gap) * (i ? 0.41 : 0.59), bx = i ? x + w - bw : x;
+    const cx = bx + bw / 2, size = kit.fit(text, 21 * s, bw - 12 * s);
+    kit.pill(bx, pill.y, bw, h, a, 13 * s, active || held === id ? 0.98 : 0.72);
+    kit.line(text, cx, pill.y + h * 0.48, size, { alpha: a, align: "centre", color: active ? M.button.label.color : M.label.color });
+    if (active) kit.batch.box(bx + bw * 0.16, pill.y + h - 7 * s, bw * 0.68, 3 * s, { top: rgba(M.button.label.color, a), radius: 2 * s });
+    return { id, x: bx, y: pill.y, w: bw, h, alpha: a };
+  });
+}
+
+// The HUD's five faces, without their countdown.
+function bonusFace(kit, kind, x, y, d, a) {
+  const { batch, scale: s } = kit, colors = S.powerUps.kinds[kind], size = d / 2;
+  const ink = S.powerUps.symbol, outline = [ink.outline.width * s, ink.outline.color];
+  batch.box(x - d / 2, y - d / 2, d, d, { top: rgba(colors.top, a), bottom: rgba(colors.bottom, a),
+    radius: d / 2, border: [2 * s, rgba(S.powerUps.face.border.color, a)] });
+  const symbol = (icon, factor = 1) => kit.icon(icon, x, y, size * factor, { top: ink.color, outline }, a);
+  if (kind === "afterburner") symbol("flame");
+  if (kind === "magnet") symbol("magnet", 1.15);
+  if (kind === "timesTwo") kit.line("×2", x, y, size * 0.95, { alpha: a, align: "centre" });
+  if (kind === "superJump") batch.rotated(Math.PI / 2, x, y, () => symbol("back"));
+  if (kind === "shield") batch.star(x, y, size * 1.1, { top: rgba(ink.color, a), bottom: rgba(ink.color, a),
+    inner: S.score.star.inner, outline: [outline[0], rgba(outline[1], a)] });
+}
+
+function drawBonuses(kit, shop, pill, out, look, held) {
+  const { scale: s, m, area, wide, batch } = kit, a = look.alpha;
+  const gap = 8 * s, top = pill.y + pill.h + 12 * s, bottom = area.bottom - m + look.dy;
+  const width = Math.min((area.right - area.left - 2 * m - (wide ? 2 * m : 0)) / (wide ? 2 : 1), 420 * s);
+  const left = kit.centreX - (wide ? width + m : width / 2), right = wide ? kit.centreX + m : left;
+  const room = bottom - top, half = wide ? room : Math.min(365 * s, room * 0.57);
+  const row = (half - 4 * gap) / 5, chosen = shop.bonusIndex;
+  const yellow = M.button.label.color, green = SHOP_STYLE.status.equippedColor;
+  const listY = top + (wide ? 0 : Math.max(0, room - half - 270 * s) / 2);
+  BONUSES.forEach(([kind, name], i) => {
+    const level = shop.levels[i], price = UPGRADE_PRICES[level], active = i === chosen;
+    const id = "bonus:" + i, y = listY + i * (row + gap), cy = y + row / 2;
+    const bg = active || held === id ? M.button.colors.blue : S.pill;
+    batch.box(left, y, width, row, { top: rgba(bg.top, a * 0.96), bottom: rgba(bg.bottom, a * 0.96), radius: 13 * s,
+      border: [s * (active ? 3 : 1.5), rgba(active ? yellow : M.label.color, a * (active ? 1 : 0.48))] });
+    const face = Math.min(row * 0.78, 46 * s), size = Math.min(19 * s, row * 0.43);
+    bonusFace(kit, kind, left + 9 * s + face / 2, cy, face, a);
+    const nameX = left + face + 16 * s, levelX = left + width * 0.68;
+    kit.line(name, nameX, cy, kit.fit(name, size, levelX - nameX - 22 * s), { alpha: a });
+    const lit = active && shop.now - shop.upgraded < 0.45;
+    kit.line(level + "/6", levelX, cy, size * (lit ? 1.12 : 0.9), { alpha: a, align: "centre", color: lit ? green : yellow });
+    const end = left + width - 10 * s;
+    if (price) kit.coin(end - size / 2, cy, size, a);
+    kit.line(price ? String(price) : "MAX", end - (price ? size + 4 * s : 0), cy, size * 0.88,
+      { alpha: a, align: "right", color: price ? S.text.color : green });
+    out.push({ id, x: left, y, w: width, h: row, alpha: a });
+  });
+  const [, name, desc, base] = BONUSES[chosen], level = shop.levels[chosen], price = UPGRADE_PRICES[level];
+  const duration = base + (level - 1) * level, poor = shop.balance < price;
+  const change = price ? duration + " s  à  " + (duration + 2 * level) + " s   (+" + 2 * level + " s)" : duration + " s";
+  const detailY = wide ? top : listY + half + gap * 1.5;
+  const available = Math.min(320 * s, bottom - detailY), y = detailY + (bottom - detailY - available) / 2;
+  const h = Math.min(62 * s, available * 0.26), ph = available - h - 12 * s, cx = right + width / 2;
+  kit.panel(right, y, width, ph, a);
+  const text = (value, fraction, size, color) => kit.line(value, cx, y + ph * fraction,
+    kit.fit(value, Math.min(size * s, ph * 0.21), width - 24 * s), { alpha: a, color, align: "centre" });
+  text(name, 0.15, 28, yellow);
+  text(desc, 0.38, 17, S.text.color);
+  text(change, 0.61, 24, green);
+  text(poor ? SHOP_STYLE.action.missing + (price - shop.balance) + " pièces" :
+    price ? "Niveau " + level + " sur 6" : "Niveau max.", 0.85, 17, poor ? yellow : M.label.color);
+  const bw = width * 0.32, aw = width - bw - 12 * s, ay = y + available - h;
+  out.push(wideButton(kit, "back", right, ay, bw, h, M.button.colors.blue,
+    { text: "Retour", size: kit.fit("Retour", 21 * s, bw - 14 * s) }, held, a));
+  const label = price ? "Améliorer " + price : "Niveau max.";
+  const action = wideButton(kit, "buy", right + width - aw, ay, aw, h, !price || poor ? M.settings.track.off : M.button.colors.green,
+    { text: label, coin: !!price, size: kit.fit(label, 22 * s, aw - (price ? 46 : 14) * s, true) }, held, a);
+  if (price && !poor) out.push(action);
+  const offer = { name: name + " · Niveau " + (level + 1), price, change };
+  return { buttons: shop.confirm ? drawConfirm(kit, shop, offer, shop.confirm, held) : out, plane: shop.plane };
+}
+
 /**
  * The shop (C15 decisions 6 to 9; C33 T5 for the craft), opened by the
  * title's « Hangar »: « Hangar » and the balance in the top bar (the title
@@ -1168,15 +1261,11 @@ export function drawShop(kit, shop, look = SHOWN, held = null) {
   const locked = crafts ? !crafts[shop.craft].owned : false;
   const owned = !locked && shop.owned.has(entry.id);
   const cost = locked ? crafts[shop.craft].price : entry.price, poor = !owned && shop.balance < cost;
-  const out = [];
   const pill = balancePill(kit, shop.balance, a, dy);
+  const out = shopTabs(kit, shop.bonus, pill, a, held);
+  if (shop.bonus) return drawBonuses(kit, shop, pill, out, look, held);
   const cx = kit.wide ? area.left + W * 0.27 : kit.centreX;
   const columnW = kit.wide ? W * 0.5 : W - 2 * m;
-
-  // « Hangar » in the top bar: on the left, beside the balance in landscape.
-  const titleSize = kit.fit(St.title, M.title.size * s * St.barTitle, W - pill.w - 3 * m);
-  const titleW = kit.measure(St.title, titleSize), titleCy = pill.y + pill.h / 2;
-  kit.titleCentred(St.title, kit.wide ? pill.x - m - titleW / 2 : area.left + m + titleW / 2, titleCy, titleSize, a, { tilt: 0 });
 
   // From the bottom: « Retour » and the action, side by side.
   const size = kit.squareSize(), hang = kit.labelHang(), A = St.action;
@@ -1304,7 +1393,9 @@ function drawConfirm(kit, shop, entry, look, held) {
   let y = py + pad + nameSize * 0.45;
   kit.line(entry.name, kit.centreX, y, kit.fit(entry.name, nameSize, pw - 2 * pad), { align: "centre", alpha: a });
   y += nameSize * 0.55 + gap + (St.swatch.size * s) / 2;
-  swatches(kit, entry.colors, kit.centreX, y, a);
+  if (entry.change) kit.line(entry.change, kit.centreX, y, kit.fit(entry.change, labelSize, pw - 2 * pad),
+    { alpha: a, color: St.status.equippedColor, align: "centre" });
+  else swatches(kit, entry.colors, kit.centreX, y, a);
   y += (St.swatch.size * s) / 2 + gap + labelSize / 2;
   const after = `${F.after}${shop.balance - entry.price}`, icon = labelSize * 1.05;
   const aw = kit.measure(after, labelSize, true) + 6 * s + icon;

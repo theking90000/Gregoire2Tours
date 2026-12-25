@@ -204,7 +204,7 @@ besoin (pas forcément terminés).
 | C40 | Décor : le canyon désertique | C24, C22, C08 | Terminé | [C40](chantiers/C40-canyon.md) |
 | C41 | Décor : la côte et ses falaises | C24, C22, C08 | Terminé | [C41](chantiers/C41-cote-falaises.md) |
 | C42 | Tutoriel du premier vol | C03, C09, C14, C38 | Terminé | [C42](chantiers/C42-tutoriels.md) |
-| C43 | Achat des améliorations des power-ups | C14, C15, C25 | À planifier | — |
+| C43 | Achat des améliorations des power-ups | C14, C15, C25 | En cours | [C43](chantiers/C43-ameliorations.md) |
 
 ### C01 — Rendu 3D et scène
 Caméra perspective, éclairage simple (directionnel + ambiant teinté), brouillard de
@@ -713,7 +713,8 @@ le bon geste. Le tutoriel dure 30 secondes au maximum et ne revient jamais.
 ### C43 — Achat des améliorations des power-ups
 Le joueur pourra dépenser ses pièces en boutique pour améliorer chacun des cinq
 power-ups du niveau 2 au niveau 6. Le niveau acheté sera sauvegardé pour chaque
-bonus et déterminera sa durée en vol selon la table de C25. Les prix restent à définir.
+bonus et déterminera sa durée en vol. La [fiche C43](chantiers/C43-ameliorations.md)
+prévoit de doubler les durées initiales de C25 et propose des gains croissants.
 
 ## 5. Jalons
 
@@ -751,6 +752,17 @@ des niveaux laissé en attente dans C25.
 
 Le 2026-12-25, le propriétaire valide et lance C42 en une passe, avant C43.
 C42 est terminé en version 0.34.0. Il reste à planifier C43 pour J5.
+
+Le 2026-12-25, rédaction du brouillon C43. Dernier chantier de J5, il attend
+la validation de l'accès depuis le Hangar, des prix et des règles d'achat.
+L'accueil garde la place du futur classement (C29).
+
+Le 2026-12-25, le propriétaire valide l'onglet « Bonus » du Hangar et les
+prix de C43. Il demande de doubler les durées du niveau 1. La progression
+des gains de +2 à +10 s reste à confirmer avant la maquette.
+
+Le 2026-12-25, le propriétaire valide les gains de +2, +4, +6, +8 puis
++10 s et lance C43 en une passe, maquette comprise, sans pause.
 
 Ordre suivi dans J1 : **C04** (il apporte aussi la bibliothèque
 mathématique dont tout le reste a besoin) → C03 → C21 → C02 → C22 → C01 → C05 → C06 → C07 (base)

@@ -67,7 +67,7 @@ import { SOUNDS } from "../audio/sounds.mjs";
 import { loadSound } from "./sound-files.js";
 import { MENU_STYLE } from "../ui/menu-style.mjs";
 import {
-  CELEBRATION_STYLE, CREDITS, SHOWN, drawCountdown, drawCredits, drawMissionBanner, drawMissions, drawNews, drawOver, drawPause,
+  UPGRADE_PRICES, CELEBRATION_STYLE, CREDITS, SHOWN, drawCountdown, drawCredits, drawMissionBanner, drawMissions, drawNews, drawOver, drawPause,
   drawSettings, drawShop, drawSparks, drawTitle, layoutScale, makeKit, MISSIONS_STYLE, mixHex, overPlan, parseChangelog, popOf, presence,
   swellOf, takeSparkCount,
 } from "./menus.js";
@@ -142,6 +142,7 @@ const SHOP_ENTRIES = LIVERIES.map(({ id, tier, livery }) => {
 /** C33's crafts, the game's (tools/assets/crafts.mjs): the carousel shows them; their liveries stay the airliner's here. */
 const CRAFT = CRAFTS.map((craft) => ({ name: craft.name, price: craft.price }));
 const shop = {
+  bonus: false, bonusIndex: 0, levels: [1, 1, 1, 1, 1], upgraded: -Infinity,
   case: "some", owned: new Set(), equipped: "aerolis", selected: 0, scroll: 0, target: 0,
   confirm: null, devices: true, device: 0, crafts: new Set([0]), // the crafts bought: the airliner
   // The liveries' models (C15 decision 3: loaded on demand): with `simulate`, one not loaded yet takes `wait` s.
@@ -926,7 +927,7 @@ function setGlide(aspect, view) {
 const SCREENS = {
   hud: "HUD (C12)", title: "Titre", go: "Départ « go »", pause: "Pause",
   countdown: "Reprise : 3-2-1", over: "Fin de partie", news: "Nouveautés", credits: "Crédits",
-  settings: "Réglages (C32)", shop: "Hangar (C15)", missions: "Missions (C31)", banner: "Mission en vol (C31)",
+  settings: "Réglages (C32)", shop: "Hangar (C43)", missions: "Missions (C31)", banner: "Mission en vol (C31)",
 };
 /** The screen each one comes from when picked in the panel (the transition shown). */
 const DEFAULT_FROM = { go: "title", countdown: "pause", credits: "settings", shop: "title", missions: "title" };
@@ -978,7 +979,9 @@ const NOTES = {
     "propre écran, choix 15 b de C32, sur tous les écrans) et « Retour ». En paysage, la colonne à gauche, l'avion à " +
     "droite, lignes plus serrées. Adresse : ?screen=settings&music=3&effects=0&quality=medium&held=music. " +
     "Échap, Espace ou Entrée = « Retour ».",
-  shop: "La boutique dans son hangar (C15 T2b, décision 11) : « Hangar » du titre fait glisser la caméra (1,2 s, en arc) vers le hangar, qui " +
+  shop: "Bonus (C43) — Tab pour changer d’onglet, haut et bas pour choisir, Entrée pour améliorer, Échap pour annuler. " +
+    "Essai direct avec ?screen=shop&tab=bonus&shop=rich. " +
+    "La boutique dans son hangar (C15 T2b, décision 11) : « Hangar » du titre fait glisser la caméra (1,2 s, en arc) vers le hangar, qui " +
     "attend sur son propre sommet à la hauteur de la piste, derrière elle et sur le côté (invisible depuis le titre : voir " +
     "le contrôle sous « Hangar (C15 T2b) ») ; l'avion y est garé la queue dedans, nez dehors, porte ouverte, et porte la livrée regardée ; " +
     "« Retour » glisse de même vers le titre. Hangar (voûte ou sheds), cadrage et mouvement de caméra à choisir ; " +
@@ -1061,7 +1064,7 @@ function start(screen, from = DEFAULT_FROM[screen] ?? "", skip = 0) {
   if (screen === "shop") {
     // The camera turns on from where the title's swing is; the card looked at: the livery worn.
     shop.turn = { start: clock(), base: presentationRig(1, clock()).angle };
-    Object.assign(shop, { confirm: shop.confirmAsked ? { at: -10 } : null });
+    Object.assign(shop, { bonus: false, bonusIndex: Math.max(0, shop.levels.findIndex((level) => level < 6)), confirm: shop.confirmAsked ? { at: -10 } : null });
     lookAt(shop.asked ?? indexOf(shop.equipped), true);
     shop.asked = undefined;
   }
@@ -1152,6 +1155,8 @@ function applyShopCase(key) {
   const c = SHOP_CASES[key];
   Object.assign(shop, { case: key, owned: new Set(c.owned), equipped: c.equipped, confirm: null, loading: null });
   shop.loaded = new Set([c.equipped]);
+  shop.levels.fill(1);
+  shop.upgraded = -Infinity;
   state.balance = c.balance;
   lookAt(indexOf(c.equipped), true);
 }
@@ -1169,6 +1174,25 @@ function lookAt(i, jump = false) {
 
 /** What the shop's touches do (decisions 8, 9). */
 function shopAct(id) {
+  if (!shop.confirm && (id === "tab-bonus" || id === "tab-craft")) {
+    shop.bonus = id === "tab-bonus";
+    return;
+  }
+  if (shop.bonus && (id !== "back" || shop.confirm)) {
+    const i = shop.bonusIndex, price = UPGRADE_PRICES[shop.levels[i]];
+    if (shop.confirm) {
+      if (id === "confirm-yes" && state.balance >= price) {
+        state.balance -= price;
+        shop.levels[i]++;
+        shop.upgraded = clock();
+      }
+      if (id === "confirm-yes" || id === "confirm-no") shop.confirm = null;
+    } else if (id.startsWith("bonus:")) {
+      shop.bonusIndex = Number(id.slice(6));
+      shop.upgraded = -Infinity;
+    } else if (id === "buy" && state.balance >= price) shop.confirm = { at: clock() };
+    return;
+  }
   const entry = SHOP_ENTRIES[shop.selected];
   const locked = shop.devices && !shop.crafts.has(shop.device);
   const price = locked ? CRAFT[shop.device].price : entry.price;
@@ -1205,6 +1229,7 @@ function shownLivery(now) {
 const shopFrame = (now, kit) => ({
   entries: SHOP_ENTRIES, owned: shop.owned, equipped: shop.equipped, selected: shop.selected, balance: state.balance,
   scroll: shop.scroll, now,
+  bonus: shop.bonus, bonusIndex: shop.bonusIndex, levels: shop.levels, upgraded: shop.upgraded, plane: lastShop?.plane,
   crafts: shop.devices ? CRAFT.map((craft, i) => ({ ...craft, owned: shop.crafts.has(i) })) : null, craft: shop.device,
   loading: !shop.unavailable && (shop.forceLoading || shop.loading !== null),
   unavailable: shop.unavailable,
@@ -1508,7 +1533,7 @@ function layoutFrames() {
       else if (state.screen === "over" && state.overSkip === null && frozenAt === null) state.overSkip = clock() - state.t0;
       // On the shop's strip, a finger may slide the cards (C15 decision 7).
       const r = lastShop?.strip;
-      if (state.screen === "shop" && !shop.confirm && r && p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h)
+      if (state.screen === "shop" && !shop.bonus && !shop.confirm && r && p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h)
         slide = { x: p.x, from: shop.scroll, moved: false };
     });
     el.addEventListener("pointermove", (event) => {
@@ -1519,7 +1544,7 @@ function layoutFrames() {
         state[dragged.id] = Math.round(dragged.level);
       }
       if (drag) Object.assign(state, { scroll: drag.scroll - (p.y - drag.y), scrolled: true });
-      if (slide && (slide.moved || Math.abs(p.x - slide.x) > 8)) {
+      if (slide && !shop.bonus && lastShop.strip && (slide.moved || Math.abs(p.x - slide.x) > 8)) {
         // A slide, not a touch: the card under the finger is not looked at.
         Object.assign(slide, { moved: true });
         state.held = null;
@@ -1552,6 +1577,9 @@ function layoutFrames() {
       if (state.screen === "shop" && lastShop) {
         event.preventDefault();
         const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+        if (shop.confirm) return;
+        if (shop.bonus) return shopAct("bonus:" + Math.max(0, Math.min(4, shop.bonusIndex + Math.sign(delta))));
+        if (!lastShop.strip) return;
         shop.target = Math.max(0, Math.min(SHOP_ENTRIES.length - 1, shop.target + delta / k / lastShop.strip.step));
         return;
       }
@@ -1654,6 +1682,7 @@ function setupPanel() {
   });
   $("#ask").addEventListener("click", () => {
     if (state.screen !== "shop") start("shop", "title");
+    if (shop.bonus) return shopAct("buy");
     const entry = SHOP_ENTRIES[shop.selected];
     if (shop.owned.has(entry.id) || state.balance < entry.price) {
       // A card that can be bought, to show the question.
@@ -1717,9 +1746,15 @@ function setupPanel() {
     if (s === "hud" && state.paused) return setPaused(false);
     if (s === "shop") {
       // Arrows: the next card; Enter: buy, or confirm; Escape: cancel, or back.
-      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
-        if (!shop.confirm) lookAt(shop.selected + (e.key === "ArrowRight" ? 1 : -1));
-      } else if (e.key === " " || e.key === "Enter") shopAct(shop.confirm ? "confirm-yes" : "buy");
+      if (e.key === "Tab") {
+        if (!e.repeat && !shop.confirm) shopAct(shop.bonus ? "tab-craft" : "tab-bonus");
+      } else if (shop.bonus && ["ArrowUp", "ArrowDown"].includes(e.key)) {
+        if (!shop.confirm) shopAct("bonus:" + Math.max(0, Math.min(4, shop.bonusIndex + (e.key === "ArrowDown" ? 1 : -1))));
+      } else if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        if (!shop.confirm && !shop.bonus) lookAt(shop.selected + (e.key === "ArrowRight" ? 1 : -1));
+      } else if (e.key === " " || e.key === "Enter") {
+        if (!e.repeat) shopAct(shop.confirm ? "confirm-yes" : "buy");
+      }
       else if (e.key === "Escape") shopAct(shop.confirm ? "confirm-no" : "back");
       else return;
       e.preventDefault();
@@ -1880,6 +1915,10 @@ async function main() {
   layoutFrames();
   start(state.screen in SCREENS ? state.screen : "title");
   shop.confirmAsked = false;
+  if (state.screen === "shop" && query.get("tab") === "bonus") {
+    shop.bonus = true;
+    if (state.balance < UPGRADE_PRICES[1]) shop.confirm = null;
+  }
   // A still of the wait: the plane keeps the livery worn before.
   if (query.has("loading")) Object.assign(shop, { forceLoading: true, shown: SHOP_CASES[shop.case].equipped });
   // A livery whose model could not be read (C15 T6): « Indisponible », the plane in the livery worn.
