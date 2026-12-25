@@ -105,7 +105,7 @@ Les propositions suivantes seront vérifiées en contexte à chaque pause.
   grille ; `just test`)*
 - [x] T3 — **Obstacles propres** dans l'atelier, avec leur signe. *(critère :
   planches en contexte, toutes ambiances)*
-- ⏸ **Pause : l'utilisateur valide décor et obstacles** (planches)
+- **Deuxième pause validée** par le Dot sur délégation du propriétaire.
 - [ ] T4 — **Tronçons** : reprise des formes des cimes et tronçons propres.
   *(critère : `just check world`)*
 - [ ] T5 — **Branchement** : palette, lisibilité, le port dans la suite des décors.
@@ -205,3 +205,9 @@ Les propositions suivantes seront vérifiées en contexte à chaque pause.
   WebGL2 de `14c2482` vérifié du titre au vol, avec la graine 41 et
   `?biome=port`, sans tronçon forcé ni invincibilité. Deuxième pause pour
   validation par le Dot avant T4.
+- 2026-12-25 — Le Dot a validé le décor et les obstacles après examen
+  des captures. Début de T4 et T5. Corriger la vue quand la caméra
+  passe sous une poutre déjà franchie, sans modifier les collisions.
+  Prochaine pause après les essais de parcours et de transitions en jeu.
+  À la clôture, le propriétaire demande la version, le changelog joueur
+  et l’étiquette annotée en local. Le Dot se charge de l’envoi.
