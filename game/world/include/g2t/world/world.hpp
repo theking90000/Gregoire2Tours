@@ -85,19 +85,20 @@ struct WorldSettings {
     // How often the power-up places are lit (C25).
     PowerUpSettings power_ups{};
 
+    // Segment tag of each available biome (same order as the game's list).
+    std::vector<std::string> biome_tags{"cimes"};
+    std::optional<usize>     first_biome;
+    Seconds                  biome_every = 90.0;
+    // The runway before the start, where each game takes off (C13 T3).
+    RunwaySettings       runway{};
+    std::vector<AssetId> runway_models; // in biome order, shared dimensions
+
     // A debug tool (C19, `--segment=`): every seeded world plays this
     // segment again and again, after the calm start, with its junctions;
     // the seed still picks the models' variants. Scripts (reset_script)
     // are not affected.
     std::optional<SegmentIndex> forced_segment;
-    // Segment tag of each available biome (same order as the game's list).
-    std::vector<std::string> biome_tags{"cimes"};
-    std::optional<usize>     first_biome{};
-    Seconds                  biome_every = 90.0;
-    // The runway before the start, where each game takes off (C13 T3).
-    RunwaySettings runway{};
-
-    [[nodiscard]] f32 reaction_time(Reaction reaction) const noexcept {
+    [[nodiscard]] f32           reaction_time(Reaction reaction) const noexcept {
         return reaction_times.at(static_cast<usize>(reaction));
     }
 };
@@ -380,6 +381,7 @@ public:
 private:
     void              clear(f64 start_distance, u64 seed, Seconds start_time) noexcept;
     void              place_lead_in() noexcept;
+    void              start_transition(Block& block, Seconds t0) noexcept;
     void              place_next() noexcept;
     [[nodiscard]] i32 choose(Block& block, Seconds time) noexcept;
     // A presentation of one of the `pending` types, if one fits (C09).

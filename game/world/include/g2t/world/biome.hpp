@@ -1,5 +1,6 @@
 #pragma once
 
+#include <g2t/core/asset_id.hpp>
 #include <g2t/core/types.hpp>
 #include <g2t/world/segment.hpp>
 
@@ -27,6 +28,7 @@ struct BiomeAmbiance {
 };
 
 struct Biome {
+    AssetId                    runway = asset_id("runway.cimes");
     std::string                name;     // "cimes"
     std::string                segments; // segment tag, normally the biome's own name
     std::vector<BiomeAmbiance> ambiances;

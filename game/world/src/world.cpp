@@ -277,6 +277,9 @@ void World::clear(f64 start_distance, u64 seed, Seconds start_time) noexcept {
     // between transitions must not change the daily challenge's route.
     route_ = Random(mix64(seed, 0xC24));
     biome_ = settings_.first_biome.value_or(route_.below(static_cast<u32>(eligible_.size())));
+    if (!settings_.runway_models.empty()) {
+        settings_.runway.model = settings_.runway_models.at(biome_);
+    }
     next_transition_ = settings_.biome_every;
     start_distance_  = start_distance;
     start_time_      = start_time;
@@ -612,6 +615,18 @@ Seconds World::junction(Block& block, const Segment* segment, const Progress& pa
     return start;
 }
 
+void World::start_transition(Block& block, Seconds t0) noexcept {
+    // Uniform among the other biomes. Reuse the roof drop of a rest,
+    // with no obstacle or incoming ramp during the three-second fade.
+    const usize pick = route_.below(static_cast<u32>(eligible_.size() - 1));
+    biome_           = pick >= biome_ ? pick + 1 : pick;
+    block.next_biome = biome_;
+    next_transition_ += settings_.biome_every;
+    if (next_transition_ <= t0 + 3.0) {
+        next_transition_ = t0 + settings_.biome_every;
+    }
+}
+
 void World::place_next() noexcept {
     const u64     rank  = first_rank_ + count_;
     Block&        block = blocks_.at(rank % kRingSize);
@@ -633,15 +648,7 @@ void World::place_next() noexcept {
     } else if (settings_.forced_segment) {
         index = *settings_.forced_segment;
     } else if (eligible_.size() > 1 && t0 >= next_transition_) {
-        // Uniform among the other biomes. Reuse the roof drop of a rest,
-        // with no obstacle or incoming ramp during the three-second fade.
-        const usize pick = route_.below(static_cast<u32>(eligible_.size() - 1));
-        biome_           = pick >= biome_ ? pick + 1 : pick;
-        block.next_biome = biome_;
-        next_transition_ += settings_.biome_every;
-        if (next_transition_ <= t0 + 3.0) {
-            next_transition_ = t0 + settings_.biome_every;
-        }
+        start_transition(block, t0);
     } else {
         index = choose(block, t0);
     }

@@ -126,3 +126,14 @@ TEST_CASE("biome: test scenery is opt-in and borrows the peaks' segments") {
     CHECK_FALSE(world::read_biomes(R"({"biomes":["essai"],"tests":["essai"]})", "duplicate"));
     CHECK_FALSE(world::read_biomes(R"({"biomes":["../bad"],"tests":[]})", "invalid"));
 }
+
+TEST_CASE("biome: a runway is a model name") {
+    const auto parsed = world::read_biome(
+        R"({"version":1,"biome":"port","runway":"runway.port","ambiances":[{"name":"day","weight":1}]})",
+        "port");
+    REQUIRE(parsed);
+    CHECK(parsed->runway == asset_id("runway.port"));
+    CHECK_FALSE(world::read_biome(
+        R"({"version":1,"biome":"port","runway":"../port","ambiances":[{"name":"day","weight":1}]})",
+        "port"));
+}

@@ -1033,7 +1033,9 @@ TEST_CASE("world: a forced segment, again and again (C19, --segment=)") {
     const world::SegmentLibrary library = motifs();
     const auto&                 shapes  = testing::game_shapes().table;
     const world::SegmentIndex   climb   = index_of(library, "climb");
-    world::World                world(library, shapes, kFlight, {.forced_segment = climb});
+    world::WorldSettings        settings;
+    settings.forced_segment = climb;
+    world::World world(library, shapes, kFlight, settings);
 
     for (const u64 seed : {1u, 2u}) {
         world.reset(seed, 0.0);
@@ -1098,4 +1100,20 @@ TEST_CASE("world: seed controls the route across ring recycling, regardless of p
     world.set_known_types(0xFF);
     CHECK(route(42) == first);
     CHECK(route(43) != first);
+}
+
+TEST_CASE("world: the runway belongs to the starting biome, regardless of the route ahead") {
+    const auto           library = motifs();
+    world::WorldSettings settings;
+    settings.biome_tags    = {"cimes", "cimes"};
+    settings.runway_models = {world::kCimesRunway, asset_id("runway.other")};
+    settings.first_biome   = 1;
+    settings.biome_every   = 5;
+    world::World world(library, testing::game_shapes().table, kFlight, settings);
+    world.reset(24, 0);
+    CHECK(world.runway().model == asset_id("runway.other"));
+    for (f64 z = 0; z < 6000; z += 100) {
+        world.advance(z);
+        CHECK(world.runway().model == asset_id("runway.other"));
+    }
 }

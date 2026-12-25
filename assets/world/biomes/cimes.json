@@ -1,6 +1,7 @@
 {
   "version": 1,
   "biome": "cimes",
+  "runway": "runway.cimes",
   "description": "Les cimes : une ville de gratte-ciel au-dessus d'une mer de brume. Une ambiance tirée au début de chaque partie, selon la seed ; le ciel couvert plus rare.",
   "ambiances": [
     { "name": "cimes-morning", "weight": 3 },

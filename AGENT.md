@@ -596,8 +596,11 @@ private:
   ambiances et leurs poids) et `assets/world/ambiances/<nom>.json` (une ambiance :
   lumière, ciel, brumes, ombres, contour, courbure ; couleurs en sRGB `#RRGGBB`),
   **écrits à la main**, lus au
-  démarrage et vérifiés (`world::read_biome`, `world::read_ambiance`) ; une ambiance du
+  démarrage et vérifiés (`world::read_biomes`, `world::read_biome`, `world::read_ambiance`) ; une ambiance du
   biome est tirée de la seed au début de chaque partie, `--ambiance=` en force une.
+  Le champ `runway` désigne la piste, `segments` permet de réutiliser un autre jeu
+  de tronçons. `--biome=essai --biome-every=5` (web `?biome=essai&biome-every=5`)
+  permet de voir rapidement les transitions. Voir [C24](docs/chantiers/C24-socle-decors.md).
   Format et bornes : fiche [C16](docs/chantiers/C16-direction-artistique.md),
   « Interfaces », « En bref ». **Faire un biome, régler une ambiance (symptôme → clé) :
   [`docs/GUIDE-BIOMES.md`](docs/GUIDE-BIOMES.md).** Chaque modèle de `tools/assets/models.mjs` dit ses biomes (`biomes:

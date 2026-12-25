@@ -963,7 +963,6 @@ public:
         load_segments();
         load_ambiances();
         start_game();
-        dress_game();
 
         // Where the game virtually is before and after this frame: the
         // frame's input events are spread over that span. Before the game
@@ -1165,10 +1164,14 @@ private:
         if (game_ && world_) {
             const rules::Game&     game = *game_;
             const anim::StateBlend blend{game.blend_alpha(clock_.alpha())};
-            const app::PlaneLooks  crafts =
+            const world::World&    world = *world_;
+            dress_game(graphics.scene, world, game.state().seed,
+                       blend(game.simulation().previous().flight.distance,
+                             game.simulation().current().flight.distance));
+            const app::PlaneLooks crafts =
                 shop_.update(flow_.flow().screen(), interface_.looked_livery(), library_);
             graphics.scene.prepare(
-                game.simulation(), blend, *world_,
+                game.simulation(), blend, world,
                 {
                     .aspect          = platform::aspect_ratio(),
                     .safe            = platform::safe_rect(),
@@ -1843,6 +1846,10 @@ private:
             fail_data(std::format("{}: unexpected biome {}", path, ambiance->biome));
             return;
         }
+        if (options_.curve) {
+            ambiance->curvature       = options_.curve->first;
+            ambiance->curvature_start = options_.curve->second;
+        }
         ambiances_.push_back(std::move(*ambiance));
         ambiances_ready_ = ambiances_.size() == ambiance_names_.size();
     }
@@ -1853,33 +1860,33 @@ private:
                    : 0;
     }
 
-    // At the start of each game (a new seed), its ambiance: drawn from the
-    // seed among the biome's (decision 9), or the one --ambiance= forces.
-    void dress_game() {
-        if (!game_ || !graphics_ || !ambiances_ready_) {
+    // Use the same interpolated distance as the view. Pausing or slowing
+    // down also pauses or slows the transition.
+    void dress_game(view::SceneView& scene, const world::World& world, u64 seed, f64 distance) {
+        const auto* block = world.block_at(distance);
+        if (block == nullptr) {
             return;
         }
-        const u64   seed  = game_->state().seed;
-        const auto* block = world_->block_at(game_->simulation().current().flight.distance);
-        if (!block) {
+        const usize index    = ambiance_for(block->biome, seed);
+        const auto& ambiance = ambiances_.at(index);
+        if (block->transition() && options_.ambiance.empty()) {
+            const auto& next = ambiances_.at(ambiance_for(block->next_biome, seed));
+            const auto  t =
+                static_cast<f32>((distance - block->start) / (block->end - block->start));
+            scene.set_ambiance(ambiance, next, smoothstep(0.0f, 1.0f, t));
+            dressed_seed_.reset();
+            ambiance_index_ = index;
             return;
         }
-        const usize index = ambiance_for(block->biome, seed);
         if (dressed_seed_ == seed && ambiance_index_ == index) {
             return;
         }
-        dressed_seed_            = seed;
-        ambiance_index_          = index;
-        world::Ambiance ambiance = ambiances_.at(ambiance_index_);
-        if (options_.curve) {
-            // --curve= (C16 T7): the user's, over the file's.
-            ambiance.curvature       = options_.curve->first;
-            ambiance.curvature_start = options_.curve->second;
-        }
-        graphics_->scene.set_ambiance(ambiance);
+        dressed_seed_   = seed;
+        ambiance_index_ = index;
+        scene.set_ambiance(ambiance);
         // The web page around the canvas takes the sky's colour (C16 T6),
         // only when it changes (ROADMAP §7: nothing to the page each frame).
-        const u32 page = gfx::srgb_code(graphics_->scene.page_color());
+        const u32 page = gfx::srgb_code(scene.page_color());
         if (page != page_color_) {
             page_color_ = page;
             platform::set_page_color(page);
@@ -1907,13 +1914,20 @@ private:
     // The game starts once the catalog (the collisions need its shapes,
     // C06) and the world's segments are in.
     void start_game() {
-        if (game_ || !segments_ || !ambiances_ready_ ||
+        if (data_failed_ || game_ || !segments_ || !ambiances_ready_ ||
             library_.startup_state() != assets::LoadState::Ready) {
             return;
         }
         const assets::Catalog* const catalog = library_.catalog();
         if (catalog == nullptr) {
             return;
+        }
+        for (const auto& biome : biomes_) {
+            if (catalog->find(biome.runway) == nullptr) {
+                fail_data(std::format("unknown runway for {}", biome.name));
+                return;
+            }
+            world_settings_.runway_models.push_back(biome.runway);
         }
         shapes_ = view::collision_shapes(*catalog, view::kPlaneModel);
         if (!shapes_) {

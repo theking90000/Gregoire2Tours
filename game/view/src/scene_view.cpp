@@ -312,34 +312,48 @@ void SceneView::make_actions() {
     at(ActionBurst::Sparks).meshes.count       = 1;
 }
 
-void SceneView::set_ambiance(const world::Ambiance& ambiance) noexcept {
-    ambiance_       = ambiance;
-    frame_.lighting = {
-        .sun_direction        = ambiance.sun_direction,
-        .sun                  = light_color(ambiance.sun),
-        .sky_ambient          = light_color(ambiance.sky_ambient),
-        .ground_ambient       = light_color(ambiance.ground_ambient),
-        .exposure             = ambiance.exposure,
-        .tone_shoulder        = ambiance.tone_shoulder,
-        .rim                  = light_color(ambiance.rim),
-        .rim_sharpness        = ambiance.rim_sharpness,
-        .rim_scenery          = ambiance.rim_scenery,
-        .emphasized_clearance = ambiance.fog_obstacles,
+void SceneView::set_ambiance(const world::Ambiance& from, const world::Ambiance& to,
+                             f32 t) noexcept {
+    // Blend decoded light energy, not the sRGB bytes or the biome names.
+    const auto color = [t](gfx::Color a, gfx::Color b) {
+        return gfx::Color{lerp(a.r, b.r, t), lerp(a.g, b.g, t), lerp(a.b, b.b, t), 1.0f};
+    };
+    const auto sun            = lerp(from.sun_direction, to.sun_direction, t);
+    const auto direction      = length_squared(sun) > 1e-8f ? normalize(sun) : from.sun_direction;
+    ambiance_.curvature_start = lerp(from.curvature_start, to.curvature_start, t);
+    ambiance_.shadow_strength = lerp(from.shadow_strength, to.shadow_strength, t);
+    ambiance_.height_fog_top  = lerp(from.height_fog_top, to.height_fog_top, t);
+    ambiance_.height_fog_above_cut = lerp(from.height_fog_above_cut, to.height_fog_above_cut, t);
+    ambiance_.height_fog_amount    = lerp(from.height_fog_amount, to.height_fog_amount, t);
+    mist_                          = color(gfx::srgb(from.mist), gfx::srgb(to.mist));
+    frame_.lighting                = {
+        .sun_direction  = direction,
+        .sun            = color(light_color(from.sun), light_color(to.sun)),
+        .sky_ambient    = color(light_color(from.sky_ambient), light_color(to.sky_ambient)),
+        .ground_ambient = color(light_color(from.ground_ambient), light_color(to.ground_ambient)),
+        .exposure       = lerp(from.exposure, to.exposure, t),
+        .tone_shoulder  = lerp(from.tone_shoulder, to.tone_shoulder, t),
+        .rim            = color(light_color(from.rim), light_color(to.rim)),
+        .rim_sharpness  = lerp(from.rim_sharpness, to.rim_sharpness, t),
+        .rim_scenery    = lerp(from.rim_scenery, to.rim_scenery, t),
+        .emphasized_clearance = lerp(from.fog_obstacles, to.fog_obstacles, t),
     };
     frame_.sky = {
-        .horizon     = gfx::srgb(ambiance.horizon),
-        .zenith      = gfx::srgb(ambiance.zenith),
-        .gradient    = ambiance.gradient,
-        .sun_disc    = light_color(ambiance.sun_disc),
-        .sun_radius  = radians(ambiance.sun_size),
-        .halo        = light_color(ambiance.halo),
-        .halo_spread = radians(ambiance.halo_spread),
+        .horizon     = color(gfx::srgb(from.horizon), gfx::srgb(to.horizon)),
+        .zenith      = color(gfx::srgb(from.zenith), gfx::srgb(to.zenith)),
+        .gradient    = lerp(from.gradient, to.gradient, t),
+        .sun_disc    = color(light_color(from.sun_disc), light_color(to.sun_disc)),
+        .sun_radius  = radians(lerp(from.sun_size, to.sun_size, t)),
+        .halo        = color(light_color(from.halo), light_color(to.halo)),
+        .halo_spread = radians(lerp(from.halo_spread, to.halo_spread, t)),
     };
     // Metres down 1 km past its start → per square metre; the start follows
     // the plane (prepare()).
-    frame_.bend.down = ambiance.curvature / (1000.0f * 1000.0f);
+    frame_.bend.down = lerp(from.curvature, to.curvature, t) / (1000.0f * 1000.0f);
     // The height fog: per frame, it follows the eye.
-    frame_.fog = {.start = ambiance.fog_start, .end = ambiance.fog_end, .height = {}};
+    frame_.fog = {.start  = lerp(from.fog_start, to.fog_start, t),
+                  .end    = lerp(from.fog_end, to.fog_end, t),
+                  .height = {}};
 }
 
 void SceneView::update(const assets::Library& library) {
@@ -872,7 +886,7 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
         .top    = top - eye_y,
         .bottom = bottom - eye_y,
         .amount = ambiance_.height_fog_amount,
-        .color  = gfx::srgb(ambiance_.mist),
+        .color  = mist_,
     };
 
     // Blown up, the plane is gone (C18, decision 4).

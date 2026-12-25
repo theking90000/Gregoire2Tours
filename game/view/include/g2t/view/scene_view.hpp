@@ -260,7 +260,10 @@ public:
 
     // The biome's light, sky and fogs (C16), read from its ambiance file;
     // until then, the renderer's defaults.
-    void set_ambiance(const world::Ambiance& ambiance) noexcept;
+    void set_ambiance(const world::Ambiance& ambiance) noexcept {
+        set_ambiance(ambiance, ambiance, 0.0f);
+    }
+    void set_ambiance(const world::Ambiance& from, const world::Ambiance& to, f32 t) noexcept;
 
     // A quality profile's part (C20 T3), between frames: the sun's shadows
     // (a new map) and the particles' budget.
@@ -405,6 +408,7 @@ private:
     RenderStatsLog               stats_;
     gfx::FrameParams             frame_;
     world::Ambiance              ambiance_;
+    gfx::Color                   mist_;
     world::DecorSettings         decor_;
 
     PlaneAttitude             attitude_;

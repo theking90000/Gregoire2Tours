@@ -68,7 +68,7 @@ std::expected<Biome, Error> read_biome(std::string_view json, std::string_view s
     }
     const yyjson_val* root = yyjson_doc_get_root(document.get());
     if (!reader.only(root, "the file",
-                     {"version", "biome", "description", "segments", "ambiances"})) {
+                     {"version", "biome", "description", "runway", "segments", "ambiances"})) {
         return Fail(reader.error());
     }
     const std::optional<f32> version = reader.number(root, "version", "version", 0, 1e9);
@@ -86,6 +86,13 @@ std::expected<Biome, Error> read_biome(std::string_view json, std::string_view s
     }
     biome.name     = *name;
     biome.segments = *name;
+    if (yyjson_obj_get(root, "runway") != nullptr) {
+        const auto runway = reader.string(root, "the file", "runway");
+        if (!runway || !is_data_name(*runway)) {
+            return failure(std::format("{}: invalid runway name", source));
+        }
+        biome.runway = asset_id(*runway);
+    }
     if (yyjson_obj_get(root, "segments") != nullptr) {
         const auto tag = reader.string(root, "the file", "segments");
         if (!tag || !is_data_name(*tag)) {

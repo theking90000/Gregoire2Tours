@@ -91,16 +91,17 @@ Décisions techniques (le sous-agent peut les ajuster en le notant) :
 
 - T1 — `world::read_biomes` lit `world/biomes.json`. `biomes` est la liste jouable, `tests` est réservée à `--biome=` (web `?biome=`). Le champ `segments` reprend les tronçons d’un autre décor. Le validateur vérifie chaque départ.
 - T2 — `WorldSettings::biome_every` (90 s, `--biome-every=` ou `?biome-every=`), `first_biome` facultatif. `Block::biome`, `next_biome` et `transition()` décrivent le passage.
+- T3 — `runway` dans le fichier du décor nomme un modèle du catalogue. `World::runway()` garde le modèle de départ. `SceneView::set_ambiance(from, to, t)` mélange les lumières en espace linéaire. La progression suit la distance interpolée de l’avion.
 
 ## Tâches
 
-- [ ] T1 — **Plusieurs biomes lus** : liste des biomes, `in_biome()` par biome,
+- [x] T1 — **Plusieurs biomes lus** : liste des biomes, `in_biome()` par biome,
   décor d'essai, `--biome=`. *(critère : `just test`, `just world-check` vérifie
   chaque biome)*
-- [ ] T2 — **Suite des décors et transitions** dans le monde (seed, ≈ 90 s, tronçon
+- [x] T2 — **Suite des décors et transitions** dans le monde (seed, ≈ 90 s, tronçon
   de transition), défi du jour compris. *(critère : tests du monde ; `just check
   world`)*
-- [ ] T3 — **Fondu d'ambiance** pendant la transition et **piste de départ** par
+- [x] T3 — **Fondu d'ambiance** pendant la transition et **piste de départ** par
   décor. *(critère : captures avant, pendant, après la transition ; `just check web`)*
 - ⏸ **Pause : validation par l'utilisateur** (captures de la transition avec le décor
   d'essai)
@@ -131,3 +132,23 @@ Décisions techniques (le sous-agent peut les ajuster en le notant) :
 - 2026-12-25 — Début de C24, T1 à T3 jusqu’à la première pause de validation.
 - 2026-12-25 — T1 implémentée. Le décor essai reprend les cimes au crépuscule. Contrôle complet groupé avec T2 et T3 sur Fedora.
 - 2026-12-25 — T2 implémentée. La transition est un raccord généré de trois secondes, sans obstacle, qui termine proprement les toits. Pas de grille à écrire pour ce passage. Tirage indépendant des présentations, testé sur plusieurs parties et avec les types déjà connus. T1 validateur complet sans blocage (104 tronçons, 10 816 paires, 2 000 graines).
+- 2026-12-25 — T3. Le décor d’essai utilise la même piste que les cimes.
+  Le modèle est choisi dans chaque fichier de décor et reste celui du départ.
+  Captures natives Fedora avec `just dev --seed=0x29 --biome=essai --biome-every=5 --invincible`
+  dans `build/c24/validation/` (trois PNG et `C24-vol.mp4`). Le ciel passe du
+  crépuscule rose à la lumière dorée. Session graphique à environ une image par
+  seconde, donc fluidité à juger sur une machine en conditions normales.
+  À la fermeture, LeakSanitizer signale 25 706 octets en 375 allocations dans
+  NVIDIA et D-Bus, comme en T1. Pour CTest, désactivation du contrôle
+  `alloc_dealloc_mismatch` dans le fichier généré, contournement Linux du §7
+  de la feuille de route. Le test de la boutique crée désormais son répertoire
+  avant tout lien, car Fedora peut énumérer un fichier en premier.
+  Vérification web par le chef de projet sur la version locale compilée,
+  `?webgl2&biome=essai&biome-every=5&seed=41&invincible`. Passage de
+  `essai-dusk` à `cimes-golden` observé en WebGL2, neuf vues dans
+  `build/c24/validation/C24-WebGL2.png`.
+- 2026-12-25 — `just check world web` réussi. 70 groupes CTest réussis, tests JS,
+  104 tronçons, 10 816 paires et 2 000 graines sans blocage, deux départs vérifiés,
+  248 fichiers analysés (9 avertissements préexistants), compilation WebGPU et WebGL2.
+  Première pause de validation, avant T4. Aucune modification de la musique,
+  du chargement des modèles par décor ou des obstacles mobiles.

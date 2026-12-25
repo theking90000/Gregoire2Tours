@@ -19,9 +19,7 @@ namespace g2t::world {
 //     const world::Runway& runway = world.runway();
 //     draw(runway.model, runway.position);
 
-// The peaks' runway model (C13 T3, the asset workshop's runway.cimes). One
-// biome for now: a constant; with a second, a `runway` key in
-// assets/world/biomes/<biome>.json.
+// Default for standalone worlds. The game reads the model from each biome.
 inline constexpr AssetId kCimesRunway = asset_id("runway.cimes");
 
 // The shop's hangar (C15, decisions 7 and 11; validated with the
