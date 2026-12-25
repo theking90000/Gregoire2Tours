@@ -4,6 +4,10 @@
 
 - D'autres nouveautés.
 
+## 0.34.2 — Premier vol sur Linux (25/12/2026)
+
+- Le tutoriel est disponible sur Linux.
+
 ## 0.34.1 — Gestes guidés (25/12/2026)
 
 - Sur mobile, glissez dans le sens de la flèche.

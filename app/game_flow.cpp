@@ -21,7 +21,7 @@ void push(rules::Game& game, sim::Command command, Seconds time) noexcept {
 void GameFlow::start_tutorial(world::World& world, bool touch_primary) noexcept {
     hint_.touch = touch_primary || hint_.touch;
     world.start_tutorial();
-    tutorial_.emplace();
+    tutorial_ = Tutorial{};
 }
 
 Seconds GameFlow::flight_frame(world::World& world, const rules::Game& game, Seconds frame,
