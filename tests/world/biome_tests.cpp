@@ -1,5 +1,6 @@
 // The biomes (C16, decision 9): their ambiances, and the one a game draws.
 
+#include <g2t/rules/game.hpp>
 #include <g2t/view/biome_layout.hpp>
 #include <g2t/world/ambiance.hpp>
 #include <g2t/world/biome.hpp>
@@ -376,4 +377,138 @@ TEST_CASE("biome: exposed ends close once at the joint, facing the towers on eit
         });
     }
     CHECK(crossings == 2);
+}
+
+TEST_CASE("biome: malformed and duplicate rotor attachments are rejected") {
+    const std::string prefix =
+        R"({"version":1,"biome":"test","ambiances":[{"name":"a","weight":1}],"rotors":[)";
+    const std::string item =
+        R"({"parent":"a","variant":0,"model":"b","at":{"x":0,"y":1,"z":0},"pivot":{"x":0,"y":0,"z":0},"speed":1})";
+    const auto accepts = [&](const std::string& list) {
+        return world::read_biome(prefix + list + "]}", "test").has_value();
+    };
+    CHECK(accepts(item));
+    CHECK_FALSE(accepts(item + "," + item));
+    for (const auto& [key, value] : std::array{
+             std::pair{"\"speed\":1", "\"speed\":0"}, std::pair{"\"variant\":0", "\"variant\":32"},
+             std::pair{"\"y\":1", "\"y\":501"}, std::pair{"\"pivot\"", "\"piivot\""}}) {
+        std::string copy = item;
+        copy.replace(copy.find(key), std::string_view(key).size(), value);
+        CHECK_FALSE(accepts(copy));
+    }
+}
+
+namespace {
+[[nodiscard]] world::Biome countryside() {
+    auto biome = world::read_biome(testing::read_source_file("assets/world/biomes/campagne.json"),
+                                   "campagne");
+    REQUIRE(biome);
+    return std::move(*biome);
+}
+} // namespace
+
+TEST_CASE("biome: only available rotor models and matching parent variants are accepted") {
+    const auto library = testing::game_library();
+    const auto catalog =
+        assets::Catalog::parse(testing::read_source_file("assets/catalog.json"), "catalog");
+    REQUIRE(catalog);
+    auto biome = countryside();
+    REQUIRE(view::biome_layout(biome, library, *catalog));
+    REQUIRE(biome.scene.rotors.size() == 2);
+    auto& rotor = biome.scene.rotors.front();
+    SUBCASE("wrong stream") {
+        rotor.model = asset_id("port.seawall");
+    }
+    SUBCASE("unplaced support") {
+        rotor.parent = asset_id("farm.bank");
+    }
+    SUBCASE("nonexistent variant") {
+        rotor.variant = 31;
+    }
+    SUBCASE("pivot outside the mesh") {
+        rotor.pivot.y = 400;
+    }
+    CHECK_FALSE(view::biome_layout(biome, library, *catalog));
+}
+
+TEST_CASE("biome: the rural rotors stay out of the three lanes, jumps and afterburner") {
+    const auto  biome = countryside();
+    const auto& scene = biome.scene;
+    const auto* tower = scene.rotor(scene.pieces.tower, 2);
+    REQUIRE(tower != nullptr);
+    CHECK(scene.rotor(scene.pieces.tower, 0) == nullptr);
+    CHECK(scene.rotor(scene.pieces.tower, 1) == nullptr);
+    CHECK(scene.rotor(scene.pieces.tower, 3) == nullptr);
+    // Verified against every vertex by farm.test.mjs. Include quantization.
+    constexpr f32             kRadius = 48.01f;
+    const auto&               box     = testing::game_shapes().plane_box;
+    const sim::FlightSettings flight;
+    const f32                 hub = tower->at.y - testing::game_library().heights().cut;
+    const f32 highest = flight.lanes.upper_height + 22.0f +
+                        flight.lanes.jump_height * rules::PowerUpRules{}.super_jump.height +
+                        box.max.y;
+    CHECK(hub - kRadius > highest);
+    CHECK(hub + kRadius < flight.soar_height + box.min.y);
+    const auto* side = scene.rotor(asset_id("farm.turbine"), 0);
+    REQUIRE(side != nullptr);
+    CHECK(side->model == asset_id("farm.rotor"));
+    CHECK(side->model == tower->model);
+    CHECK(side->pivot == tower->pivot);
+    CHECK(side->pivot == Vec3{0, 24, 0});
+    for (const auto* rows : {&scene.layers, &scene.departure}) {
+        usize seen = 0;
+        for (const auto& layer : *rows) {
+            if (layer.model == side->parent) {
+                ++seen;
+                CHECK(std::abs(layer.x) - kRadius > 1.5f * flight.lanes.lane_spacing);
+            }
+        }
+        CHECK(seen >= 2);
+    }
+}
+
+TEST_CASE("biome: the harbor and countryside ground tiles join both ways at large distances") {
+    const auto library = testing::game_library();
+    const auto catalog =
+        assets::Catalog::parse(testing::read_source_file("assets/catalog.json"), "catalog");
+    REQUIRE(catalog);
+    const auto layout = view::biome_layout(countryside(), library, *catalog);
+    REQUIRE(layout);
+    sim::FlightSettings flight;
+    auto                settings = testing::harbor_start(library, flight);
+    settings.biomes.front()      = *layout;
+    settings.biome_every         = 5;
+    world::World  route(library, testing::game_shapes().table, flight, settings);
+    constexpr f64 kOrigin = 1'000'000.25;
+    route.reset(41, kOrigin);
+    usize seen = 0;
+    u64   rank = 0;
+    for (f64 z = kOrigin; z < kOrigin + 40'000 && seen < 8; z += 200) {
+        route.advance(z);
+        route.for_each_block([&](const world::Block& block) {
+            if (!block.transition() || block.rank <= rank) {
+                return;
+            }
+            rank               = block.rank;
+            const auto& before = settings.biomes.at(block.biome).scene.layers.front();
+            const auto& after  = settings.biomes.at(block.next_biome).scene.layers.front();
+            const f64   middle = std::midpoint(block.start, block.end);
+            f64         last   = block.start - 500;
+            f64         first  = block.end + 500;
+            world::for_each_decor(
+                route, middle - 400, middle + 400, {}, [&](const world::DecorPiece& piece) {
+                    if (piece.model == before.model) {
+                        last = std::max(last, piece.position.z + before.spacing * 0.5);
+                    }
+                    if (piece.model == after.model) {
+                        first = std::min(first, piece.position.z - after.spacing * 0.5);
+                    }
+                });
+            CHECK(last == first);
+            CHECK(std::fmod(first - kOrigin, 240) == 0);
+            CHECK(std::abs(first - middle) <= 120);
+            ++seen;
+        });
+    }
+    CHECK(seen == 8);
 }

@@ -147,25 +147,42 @@ void for_each_edge(const BiomeScene& before, const BiomeScene& after, f64 z, con
     }
 }
 
+// One or both sides have tiles, aligned to take-off on nested grids.
+// Every joint of the larger tile is also a joint of the smaller one.
+[[nodiscard]] inline f64 ground_joint(f64 start, const Block& block,
+                                      std::span<const DecorLayer> before,
+                                      std::span<const DecorLayer> after) noexcept {
+    const auto& ground =
+        before.empty() || (!after.empty() && after.front().spacing > before.front().spacing)
+            ? after.front()
+            : before.front();
+    const f64 step   = ground.spacing;
+    const f64 origin = start + ground.phase - 0.5 * step;
+    const f64 middle = std::midpoint(block.start, block.end);
+    const f64 joint  = origin + step * std::round((middle - origin) / step);
+    return std::clamp(joint, block.start, block.end);
+}
+
 // Scenery changes in space, midway through each clear crossing. It is
 // already in sight ahead of the plane while the old biome is still lit.
 template <typename Visit>
-void for_each_decor(const World& world, f64 from, f64 to, const DecorSettings& settings,
-                    const Visit& visit) {
+void for_each_scene_decor(const World& world, f64 from, f64 to, const DecorSettings& settings,
+                          const Visit& visit) {
     const auto& biomes = world.settings().biomes;
     const auto  draw   = [&](usize biome, f64 begin, f64 end) {
         if (begin >= end) {
             return;
         }
         const auto& scene = biomes.at(biome).scene;
+        const auto  emit  = [&](const DecorPiece& piece) { visit(piece, scene); };
         if (scene.layers.empty()) {
-            for_each_decor_tower(world, begin, end, settings, visit);
+            for_each_decor_tower(world, begin, end, settings, emit);
             return;
         }
         if (begin < world.start_distance()) {
-            for_each_layer(world, scene.departure, begin, end, true, visit);
+            for_each_layer(world, scene.departure, begin, end, true, emit);
         }
-        for_each_layer(world, scene.layers, begin, end, false, visit);
+        for_each_layer(world, scene.layers, begin, end, false, emit);
     };
     usize current = 0;
     bool  first   = true;
@@ -184,24 +201,26 @@ void for_each_decor(const World& world, f64 from, f64 to, const DecorSettings& s
             current = block.next_biome;
             return;
         }
-        // Snap to a joint in the ground layer. Keep the nearest tower
-        // block clear so that it cannot protrude through the new surface.
-        const auto& ground   = before.empty() ? after.front() : before.front();
-        const f64   step     = ground.spacing;
-        const f64   origin   = world.start_distance() + ground.phase - 0.5 * step;
-        const f64   middle   = std::midpoint(block.start, block.end);
-        const f64   joint    = origin + step * std::round((middle - origin) / step);
-        const f64   boundary = std::clamp(joint, block.start, block.end);
+        const f64 boundary = ground_joint(world.start_distance(), block, before, after);
         if (boundary >= from && boundary < to) {
+            const auto& tiled = biomes.at(before.empty() ? block.next_biome : current).scene;
             for_each_edge(biomes.at(current).scene, biomes.at(block.next_biome).scene, boundary,
-                          visit);
+                          [&](const DecorPiece& piece) { visit(piece, tiled); });
         }
+        // Keep the nearest tower block clear of the new surface.
         const f64 margin = settings.block_length;
         draw(current, from, std::min(before.empty() ? boundary - margin : boundary, to));
         from    = std::max(from, after.empty() ? boundary + margin : boundary);
         current = block.next_biome;
     });
     draw(current, from, to);
+}
+
+template <typename Visit>
+void for_each_decor(const World& world, f64 from, f64 to, const DecorSettings& settings,
+                    const Visit& visit) {
+    for_each_scene_decor(world, from, to, settings,
+                         [&](const DecorPiece& piece, const BiomeScene&) { visit(piece); });
 }
 
 } // namespace g2t::world

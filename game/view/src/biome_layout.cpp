@@ -19,6 +19,34 @@ namespace {
     return entry;
 }
 
+[[nodiscard]] bool valid_edge(const world::Biome& biome, const assets::Catalog& catalog) noexcept {
+    const auto& edge = biome.scene.edge;
+    if (!edge) {
+        return true;
+    }
+    const auto* model = streamed_entry(catalog, edge->model, biome.models);
+    return model != nullptr && model->category == assets::Category::Scenery &&
+           model->variants.size() == 1 && model->variants.front().bounds.max.y + edge->y <= 0;
+}
+
+[[nodiscard]] bool has_parent(const world::BiomeScene& scene, const world::Rotor& rotor) noexcept {
+    const auto matches = [&](const world::DecorLayer& layer) {
+        return layer.model == rotor.parent && (!layer.variant || *layer.variant == rotor.variant);
+    };
+    return scene.pieces.tower == rotor.parent || std::ranges::any_of(scene.layers, matches) ||
+           std::ranges::any_of(scene.departure, matches);
+}
+
+[[nodiscard]] bool valid_rotor(const world::Biome& biome, const assets::Catalog& catalog,
+                               const world::Rotor& rotor) noexcept {
+    const auto* parent = streamed_entry(catalog, rotor.parent, biome.models);
+    const auto* child  = streamed_entry(catalog, rotor.model, biome.models);
+    return has_parent(biome.scene, rotor) && parent != nullptr &&
+           rotor.variant < parent->variants.size() && child != nullptr &&
+           child->category == assets::Category::Scenery && child->variants.size() == 1 &&
+           child->variants.front().bounds.contains(rotor.pivot);
+}
+
 } // namespace
 
 std::expected<world::BiomeLayout, world::Error> biome_layout(const world::Biome&          biome,
@@ -57,12 +85,8 @@ std::expected<world::BiomeLayout, world::Error> biome_layout(const world::Biome&
                                         streamed(world::models::kSkyline) == nullptr)) {
         return invalid("towers");
     }
-    if (const auto& edge = layout.scene.edge) {
-        const auto* model = streamed(edge->model);
-        if (model == nullptr || model->category != assets::Category::Scenery ||
-            model->variants.size() != 1 || model->variants.front().bounds.max.y + edge->y > 0) {
-            return invalid("edge");
-        }
+    if (!valid_edge(biome, catalog)) {
+        return invalid("edge");
     }
     for (auto* layers : {&layout.scene.layers, &layout.scene.departure}) {
         for (usize i = 0; i < layers->size(); ++i) {
@@ -75,6 +99,11 @@ std::expected<world::BiomeLayout, world::Error> biome_layout(const world::Biome&
                     "{}[{}]", layers == &layout.scene.layers ? "layers" : "departure", i));
             }
             layer.variants = static_cast<u32>(model->variants.size());
+        }
+    }
+    for (const auto& rotor : layout.scene.rotors) {
+        if (!valid_rotor(biome, catalog, rotor)) {
+            return invalid("rotor or parent");
         }
     }
     return layout;

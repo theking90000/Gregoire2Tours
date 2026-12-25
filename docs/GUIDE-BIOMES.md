@@ -146,6 +146,7 @@ champs facultatifs, voir aussi [le décor d’essai](../assets/world/biomes/essa
 | `runwayLift` | 0 | Surélévation de la piste et du hangar en mètres, de 0 à 100. |
 | `pieces` | Modèles des cimes | Modèles des obstacles et des surfaces par rôle (§4). |
 | `layers` et `departure` | Tours des cimes | Rangées de décor en vol et autour de la piste (§4). |
+| `rotors` | Aucun | Pièces tournantes visuelles sans collision sur les mâts et les tours (§4). |
 | `music` | `music.race` | Identifiant de la musique de course dans le catalogue sonore. Les décors actuels partagent la même piste. |
 
 Le tirage : `world::pick_ambiance(biome, seed)`, avec son propre sel, ne change aucun
@@ -231,6 +232,12 @@ dalle est centrée à 60 m, puis une autre à 180 m et ainsi de suite.
 La première rangée de `layers` sert de référence pour placer la jonction
 entre deux décors au milieu du passage calme. Y mettre le sol, avec
 `phase` égal à la moitié de `spacing` pour commencer au bord d’une dalle.
+Entre deux sols, le moteur choisit le joint de la plus grande dalle
+le plus proche du milieu du passage. Employer des pas dont le plus
+grand est un multiple entier du plus petit, tous calés sur le départ.
+Ainsi une dalle de 240 m en campagne rejoint deux dalles de 120 m au
+port dans les deux sens. Garder le plus grand pas sous la longueur
+du passage calme à vitesse minimale.
 
 | Champ | Valeurs | Effet |
 |---|---|---|
@@ -262,6 +269,31 @@ demi-tour à la sortie. Placer de 1 à 8 exemplaires espacés de 60 à 500 m,
 avec tous les centres entre −2 000 et 2 000 m en x. La base en y doit
 rester entre −500 et 0 m, le sommet au niveau du sol ou dessous. Vérifier
 les deux sens de passage. Cette bordure ne sert qu’entre tours et dalles.
+
+### Animer des pales
+
+Le champ facultatif `rotors` reçoit de 1 à 16 attaches. Exemple tiré du
+[décor de campagne](../assets/world/biomes/campagne.json).
+
+```json
+{
+  "parent": "farm.turbine", "variant": 0, "model": "farm.rotor", "speed": 0.96,
+  "at": { "x": 0, "y": 111, "z": -11 }, "pivot": { "x": 0, "y": 24, "z": 0 }
+}
+```
+
+Désigner une variante du modèle de tour ou d’une rangée de décor.
+Une seule attache par couple `parent` et `variant`. Le modèle des pales
+est un décor à variante unique du même chargement. Le pivot dans les
+pales coïncide avec le point `at` du support, en mètres de −500 à 500
+sur chaque axe, une fois les modèles recentrés. La rotation se fait
+autour de +z local à `speed` radians par seconde (de −10 à 10, sauf 0).
+La position du mât décale la rotation. Le titre et le décollage utilisent
+l’horloge des hélices. La pause arrête le mouvement.
+
+Les pales n’ont pas de collision. Vérifier tout le disque balayé, y compris
+les quarts de tour du support, avec un super-saut depuis un appui sur le
+toit et sous le ventre de l’avion en postcombustion.
 
 ## 5. La palette
 

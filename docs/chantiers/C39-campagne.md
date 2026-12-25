@@ -91,6 +91,13 @@ des balises orange à flèche cyan.
   `--ambiance=campagne-spring`, `--ambiance=campagne-noon` ou
   `--ambiance=campagne-golden`.
 
+- `world::BiomeScene::rotor` associe une pièce tournante à une variante
+  de tour ou de décor. `World::for_each_scene_piece` et
+  `world::for_each_scene_decor` donnent la scène du support même à la
+  jonction de deux décors. `view::rotor_pose` place les pales autour du
+  moyeu en réutilisant la rotation des hélices. Voir le
+  [guide](../GUIDE-BIOMES.md#animer-des-pales).
+
 ## Tâches
 
 - [x] T1 — **Ambiances** : 3 propositions, captures en jeu. *(critère : captures dans
@@ -181,3 +188,15 @@ des balises orange à flèche cyan.
   73 groupes CTest et 165 tests JavaScript, 124 tronçons sans alerte
   ni blocage, 20 départs en campagne. Restent l'animation des rotors,
   les raccords du pas de 240 m avec le port et la validation en vol.
+- 2026-12-25 — T3, les rotors tournent à 0,96 rad/s au bord des champs
+  et 0,81 rad/s sur la grille. La position du support décale les pales.
+  Elles suivent l’horloge des hélices, y compris au titre et au décollage,
+  sans changer les collisions. Le raccord des sols suit le pas le plus
+  grand des deux grilles alignées, soit 240 m entre campagne et port.
+  Cinq tests ciblés, 117 assertions, couvrent les données, le pivot,
+  la rotation, les dégagements et huit passages dans les deux sens à
+  1 000 km du départ. `just test` réussi avec 73 groupes CTest,
+  165 tests JavaScript et 20 départs en campagne sans blocage.
+  Après simplification des contrôles de données et de jonction, le lint
+  ciblé conserve seulement les quatre avertissements de `app/main.cpp`
+  déjà présents au début du chantier.

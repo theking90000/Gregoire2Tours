@@ -130,6 +130,59 @@ bool read_layers(Reader& reader, const yyjson_val* list, std::string_view key,
     return true;
 }
 
+bool read_point(Reader& reader, const yyjson_val* object, std::string_view where,
+                std::string_view key, Vec3& out) {
+    const auto* point = reader.field(object, where, key);
+    const auto  path  = std::format("{}.{}", where, key);
+    if (!reader.only(point, path, {"x", "y", "z"})) {
+        return false;
+    }
+    out = {reader.number(point, path, "x", -500, 500).value_or(0),
+           reader.number(point, path, "y", -500, 500).value_or(0),
+           reader.number(point, path, "z", -500, 500).value_or(0)};
+    return !reader.failed();
+}
+
+bool read_rotors(Reader& reader, const yyjson_val* list, BiomeScene& scene) {
+    if (!yyjson_is_arr(list) || yyjson_arr_size(list) == 0 || yyjson_arr_size(list) > kMaxLayers) {
+        return reader.fail("rotors", "expected 1 to {} attachments", kMaxLayers);
+    }
+    usize             index = 0;
+    usize             count = 0;
+    const yyjson_val* item  = nullptr;
+    yyjson_arr_foreach(list, index, count, item) {
+        const auto where = std::format("rotors[{}]", index);
+        if (!reader.only(item, where, {"parent", "variant", "model", "at", "pivot", "speed"})) {
+            return false;
+        }
+        const auto  parent  = reader.string(item, where, "parent");
+        const auto  model   = reader.string(item, where, "model");
+        const auto* variant = reader.field(item, where, "variant");
+        if (!parent || !model || !valid_id(*parent) || !valid_id(*model) || *parent == *model) {
+            return reader.fail(where, "expected distinct parent and rotor model names");
+        }
+        if (!yyjson_is_uint(variant) || yyjson_get_uint(variant) >= 32) {
+            return reader.fail(where, "variant must be 0 to 31");
+        }
+        Rotor rotor{.parent  = asset_id(*parent),
+                    .variant = static_cast<u32>(yyjson_get_uint(variant)),
+                    .model   = asset_id(*model)};
+        if (scene.rotor(rotor.parent, rotor.variant) != nullptr) {
+            return reader.fail(where, "duplicate rotor for this parent variant");
+        }
+        rotor.speed = reader.number(item, where, "speed", -10, 10).value_or(0);
+        if (rotor.speed == 0) {
+            return reader.fail(where, "speed cannot be zero");
+        }
+        if (!read_point(reader, item, where, "at", rotor.at) ||
+            !read_point(reader, item, where, "pivot", rotor.pivot)) {
+            return false;
+        }
+        scene.rotors.push_back(rotor);
+    }
+    return true;
+}
+
 bool read_scene(Reader& reader, const yyjson_val* root, BiomeScene& scene) {
     if (const auto* pieces = yyjson_obj_get(root, "pieces");
         pieces != nullptr && !read_pieces(reader, pieces, scene.pieces)) {
@@ -146,6 +199,10 @@ bool read_scene(Reader& reader, const yyjson_val* root, BiomeScene& scene) {
     if (scene.layers.empty() != scene.departure.empty()) {
         return reader.fail("layers", "layers and departure must be supplied together");
     }
+    if (const auto* rotors = yyjson_obj_get(root, "rotors");
+        rotors != nullptr && !read_rotors(reader, rotors, scene)) {
+        return false;
+    }
     if (const auto* edge = yyjson_obj_get(root, "edge");
         edge != nullptr && !read_edge(reader, edge, scene)) {
         return false;
@@ -154,6 +211,15 @@ bool read_scene(Reader& reader, const yyjson_val* root, BiomeScene& scene) {
 }
 
 } // namespace
+
+const Rotor* BiomeScene::rotor(AssetId parent, u32 variant) const noexcept {
+    for (const Rotor& item : rotors) {
+        if (item.parent == parent && item.variant == variant) {
+            return &item;
+        }
+    }
+    return nullptr;
+}
 
 std::expected<std::optional<SegmentIndex>, Error>
 Biome::opening_segment(const SegmentLibrary& library) const {
@@ -216,7 +282,7 @@ std::expected<Biome, Error> read_biome(std::string_view json, std::string_view s
     if (!reader.only(root, "the file",
                      {"version", "biome", "description", "opening", "models", "music", "runway",
                       "runwayLift", "segments", "ambiances", "pieces", "layers", "departure",
-                      "edge"})) {
+                      "edge", "rotors"})) {
         return Fail(reader.error());
     }
     const std::optional<f32> version = reader.number(root, "version", "version", 0, 1e9);

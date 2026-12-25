@@ -1,5 +1,6 @@
 #include <g2t/core/math.hpp>
 #include <g2t/view/craft_look.hpp>
+#include <g2t/view/scene_view.hpp>
 
 #include <doctest/doctest.h>
 #include <support/approx.hpp>
@@ -57,4 +58,22 @@ TEST_CASE("craft parts: the airliner's look has none, its points C18's and C25's
     CHECK(near(look.trails[1] - look.centre, Vec3{-22.5f, -1.6f, -6.0f}, 1e-3f));
     // The nozzle 6.8 m out, 3.6 m under, 1.2 m ahead (C25).
     CHECK(near(look.nozzles[0] - look.centre, Vec3{6.8f, -3.6f, 1.2f}, 1e-3f));
+}
+
+TEST_CASE("wind rotors: phase is stable per placement, turn and time keep the hub fixed") {
+    const world::Rotor rotor{.parent = asset_id("mast"),
+                             .model  = asset_id("blades"),
+                             .at     = {0, 111, -11},
+                             .pivot  = {0, 24, 0},
+                             .speed  = 0.96f};
+    const Vec3d        support{150, 0, 1'000'000.5};
+    const auto         pose = view::rotor_pose(rotor, support, 3.0);
+    CHECK(near(pose.rotation, view::rotor_pose(rotor, support, 3.0).rotation));
+    CHECK_FALSE(near(pose.rotation, view::rotor_pose(rotor, support, 4.0).rotation));
+    CHECK_FALSE(near(pose.rotation, view::rotor_pose(rotor, {-150, 0, support.z}, 3.0).rotation));
+    for (int i = 0; i < 4; ++i) {
+        const auto turn = Quat::from_axis_angle(kUp, static_cast<f32>(i) * kPi * 0.5f);
+        const Vec3 hub  = turn * pose.offset + (turn * pose.rotation) * rotor.pivot;
+        CHECK(near(hub, turn * rotor.at, 1e-4f));
+    }
 }

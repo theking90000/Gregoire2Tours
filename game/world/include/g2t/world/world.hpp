@@ -307,10 +307,17 @@ public:
     // the gallery's. A piece may reach a little beyond its block.
     template <typename Visit>
     void for_each_piece(f64 from, f64 to, const Visit& visit) const {
+        for_each_scene_piece(from, to,
+                             [&](const Piece& piece, const BiomeScene&) { visit(piece); });
+    }
+    // A block keeps its own scene even while the next one is visible.
+    template <typename Visit>
+    void for_each_scene_piece(f64 from, f64 to, const Visit& visit) const {
         for_each_block([&](const Block& block) {
             if (block.end >= from && block.start <= to) {
+                const auto& scene = settings_.biomes.at(block.biome).scene;
                 for (const Piece& piece : block.placed()) {
-                    visit(piece);
+                    visit(piece, scene);
                 }
             }
         });

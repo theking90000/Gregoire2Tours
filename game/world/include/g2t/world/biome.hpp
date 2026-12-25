@@ -1,6 +1,7 @@
 #pragma once
 
 #include <g2t/core/asset_id.hpp>
+#include <g2t/core/math/vec.hpp>
 #include <g2t/core/types.hpp>
 #include <g2t/sim/collision.hpp>
 #include <g2t/world/segment.hpp>
@@ -120,11 +121,25 @@ struct DecorEdge {
     u32     count   = 0;
 };
 
+// A visual attachment to one variant of a tower or a scenery layer.
+// Local +Z axis, at in the parent's frame and pivot in the rotor's frame.
+struct Rotor {
+    AssetId parent;
+    u32     variant = 0;
+    AssetId model;
+    Vec3    at{};
+    Vec3    pivot{};
+    f32     speed = 0; // radians per second
+};
+
 struct BiomeScene {
     std::optional<DecorEdge> edge;
     PieceModels              pieces;
     std::vector<DecorLayer>  layers; // empty: generate the tower forest
     std::vector<DecorLayer>  departure;
+    std::vector<Rotor>       rotors;
+
+    [[nodiscard]] const Rotor* rotor(AssetId parent, u32 variant) const noexcept;
 };
 
 // Startup resolves the opening and validates the scene against the catalog.

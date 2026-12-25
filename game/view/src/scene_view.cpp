@@ -2,6 +2,7 @@
 #include <g2t/core/assert.hpp>
 #include <g2t/core/asset_id.hpp>
 #include <g2t/core/math.hpp>
+#include <g2t/core/random.hpp>
 #include <g2t/view/scene_view.hpp>
 
 #include "particle_meshes.hpp"
@@ -443,26 +444,51 @@ ModelPass piece_pass(const world::Piece& piece, const sim::ShapeTable& shapes, f
     return plane_z > exit ? ModelPass::ShadowOnly : ModelPass::Normal;
 }
 
+PartPose rotor_pose(const world::Rotor& rotor, Vec3d support, Seconds time) noexcept {
+    Random          draw(mix64(std::bit_cast<u64>(support.x), std::bit_cast<u64>(support.z)));
+    const CraftPart part{.model = rotor.model,
+                         .at    = rotor.at,
+                         .pivot = rotor.pivot,
+                         .axis  = -kForward,
+                         .speed = rotor.speed};
+    return part_pose(part, time, draw.unit() * kTau);
+}
+
+void SceneView::add_rotor(const world::Rotor& rotor, Vec3d position, Quat turn,
+                          Vec3d eye) noexcept {
+    const ModelRef model = models_.find(rotor.model);
+    if (model.mesh == gfx::kNoMesh || model.is_silhouette) {
+        return;
+    }
+    const auto pose = rotor_pose(rotor, position, spin_time_);
+    add(model, position + (turn * pose.offset), turn * pose.rotation, eye);
+}
+
 void SceneView::add_world(const world::World& world, f64 plane_z, f64 behind, Vec3d eye,
                           const sim::Contacts& contacts) noexcept {
     const f64 from = plane_z - behind;
     const f64 to   = plane_z + static_cast<f64>(frame_.fog.end);
 
     // The world's pieces: what the simulation collides with and rides on.
-    world.for_each_piece(from, to, [&](const world::Piece& piece) {
-        const bool obstacle = models_.category(piece.model) == assets::Category::Obstacle;
-        Vec3d      position = piece.position;
-        position.x += piece.approach.shift(plane_z);
-        add(models_.find(piece.model, piece.variant), position, quarter_rotation(piece.turn), eye,
-            piece.stretch, obstacle, 1.0f, piece_pass(piece, world.shapes(), plane_z, contacts));
-        // A light on the leading side pulses twice a second while changing lanes.
-        const f32 elapsed = piece.approach.elapsed(plane_z);
-        if (elapsed > 0.0f && elapsed < piece.approach.duration) {
-            const Vec3d light{std::copysign(11.0, -piece.approach.offset), 12.0, -15.0};
-            add_particle(bright_spark_, position + light, Quat{}, eye,
-                         4.0f + 2.0f * std::sin(2.0f * kTau * elapsed));
-        }
-    });
+    world.for_each_scene_piece(
+        from, to, [&](const world::Piece& piece, const world::BiomeScene& scene) {
+            const bool obstacle = models_.category(piece.model) == assets::Category::Obstacle;
+            Vec3d      position = piece.position;
+            position.x += piece.approach.shift(plane_z);
+            const Quat turn = quarter_rotation(piece.turn);
+            add(models_.find(piece.model, piece.variant), position, turn, eye, piece.stretch,
+                obstacle, 1.0f, piece_pass(piece, world.shapes(), plane_z, contacts));
+            if (const auto* rotor = scene.rotor(piece.model, piece.variant)) {
+                add_rotor(*rotor, position, turn, eye);
+            }
+            // A light on the leading side pulses twice a second while changing lanes.
+            const f32 elapsed = piece.approach.elapsed(plane_z);
+            if (elapsed > 0.0f && elapsed < piece.approach.duration) {
+                const Vec3d light{std::copysign(11.0, -piece.approach.offset), 12.0, -15.0};
+                add_particle(bright_spark_, position + light, Quat{}, eye,
+                             4.0f + 2.0f * std::sin(2.0f * kTau * elapsed));
+            }
+        });
 
     // The runway each game takes off from (C13 T3): decor, never an
     // obstacle.
@@ -477,10 +503,15 @@ void SceneView::add_world(const world::World& world, f64 plane_z, f64 behind, Ve
     // The decor (decision 9): never collides, the same for a seed.
     decor_.decor_variants   = static_cast<u32>(models_.variant_count(world::models::kDecor));
     decor_.skyline_variants = static_cast<u32>(models_.variant_count(world::models::kSkyline));
-    world::for_each_decor(world, from, to, decor_, [&](const world::DecorPiece& piece) {
-        add(models_.find(piece.model, piece.variant), piece.position, quarter_rotation(piece.turn),
-            eye);
-    });
+    world::for_each_scene_decor(
+        world, from, to, decor_,
+        [&](const world::DecorPiece& piece, const world::BiomeScene& scene) {
+            const Quat turn = quarter_rotation(piece.turn);
+            add(models_.find(piece.model, piece.variant), piece.position, turn, eye);
+            if (const auto* rotor = scene.rotor(piece.model, piece.variant)) {
+                add_rotor(*rotor, piece.position, turn, eye);
+            }
+        });
 }
 
 void SceneView::add_coins(const world::World& world, Vec3d plane, f32 speed, Seconds time,

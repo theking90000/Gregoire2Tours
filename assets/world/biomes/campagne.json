@@ -30,6 +30,12 @@
     "low-scaffold": "farm.line-low",
     "high-scaffold": "farm.line-high"
   },
+  "rotors": [
+    { "parent": "farm.turbine", "variant": 0, "model": "farm.rotor", "speed": 0.96,
+      "at": { "x": 0, "y": 111, "z": -11 }, "pivot": { "x": 0, "y": 24, "z": 0 } },
+    { "parent": "farm.tower", "variant": 2, "model": "farm.rotor", "speed": 0.81,
+      "at": { "x": 0, "y": 455.7, "z": -11 }, "pivot": { "x": 0, "y": 24, "z": 0 } }
+  ],
   "edge": { "model": "farm.bank", "x": -960, "y": -220, "spacing": 480, "count": 5 },
   "layers": [
     { "model": "farm.meadow",  "x": 0,    "y": -8,  "spacing": 240, "phase": 120 },

@@ -46,6 +46,10 @@ enum class ModelPass : u8 { Normal, ShadowOnly };
 [[nodiscard]] ModelPass piece_pass(const world::Piece& piece, const sim::ShapeTable& shapes,
                                    f64 plane_z, const sim::Contacts& contacts) noexcept;
 
+// A wind rotor in the frame of its support. The world position seeds
+// only its phase, never the route or the stream of model variants.
+[[nodiscard]] PartPose rotor_pose(const world::Rotor& rotor, Vec3d support, Seconds time) noexcept;
+
 // Keep the craft's previous body and attachment points together until the
 // requested body is on the GPU. Shared by the runway and the hangar.
 [[nodiscard]] ModelRef craft_model(const ModelCache& models, const CraftLook& wanted,
@@ -346,6 +350,7 @@ private:
     // the GPU), at the spin clock's time.
     void add_craft(ModelRef body, const CraftLook& look, Vec3d centre, Quat rotation,
                    Vec3d eye) noexcept;
+    void add_rotor(const world::Rotor& rotor, Vec3d position, Quat turn, Vec3d eye) noexcept;
     // A point of the craft (its own terms) where it flies, centred at
     // `centre`, turned by `rotation`.
     [[nodiscard]] static Vec3d craft_point(const CraftLook& look, Vec3 point, Vec3d centre,

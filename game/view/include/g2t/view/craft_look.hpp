@@ -38,9 +38,9 @@ struct PartPose {
     Vec3 offset{};
 };
 
-[[nodiscard]] inline PartPose part_pose(const CraftPart& part, f64 time) noexcept {
+[[nodiscard]] inline PartPose part_pose(const CraftPart& part, f64 time, f32 phase = 0) noexcept {
     // The angle wrapped first: f32 keeps it precise however long the game.
-    const f64  turn = std::fmod(static_cast<f64>(part.speed) * time, 2.0 * std::numbers::pi);
+    const f64 turn = std::fmod(static_cast<f64>(part.speed) * time + phase, 2.0 * std::numbers::pi);
     const Quat spin = Quat::from_axis_angle(part.axis, static_cast<f32>(turn));
     return {.rotation = spin, .offset = part.at - (spin * part.pivot)};
 }
