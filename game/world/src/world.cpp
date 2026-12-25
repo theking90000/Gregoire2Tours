@@ -275,8 +275,8 @@ void World::clear(f64 start_distance, u64 seed, Seconds start_time) noexcept {
     seed_ = seed;
     // Separate stream: prior presentations and the number of segments
     // between transitions must not change the daily challenge's route.
-    route_ = Random(mix64(seed, 0xC24));
-    biome_ = settings_.first_biome.value_or(route_.below(static_cast<u32>(eligible_.size())));
+    route_ = Random(mix64(seed, 0xC24F));
+    biome_ = settings_.starting_biome(seed);
     if (!settings_.runway_models.empty()) {
         settings_.runway.model = settings_.runway_models.at(biome_);
     }

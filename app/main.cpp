@@ -1867,13 +1867,22 @@ private:
         if (block == nullptr) {
             return;
         }
+        usize next = block->next_biome;
+        world.for_each_block([&](const world::Block& ahead) {
+            if (next == block->biome && ahead.rank > block->rank && ahead.transition()) {
+                next = ahead.next_biome;
+            }
+        });
+        library_.keep_biomes(biomes_.at(block->biome).models, biomes_.at(next).models);
+        race_music_          = biomes_.at(block->biome).music;
+        next_music_          = biomes_.at(next).music;
         const usize index    = ambiance_for(block->biome, seed);
         const auto& ambiance = ambiances_.at(index);
         if (block->transition() && options_.ambiance.empty()) {
-            const auto& next = ambiances_.at(ambiance_for(block->next_biome, seed));
+            const auto& destination = ambiances_.at(ambiance_for(block->next_biome, seed));
             const auto  t =
                 static_cast<f32>((distance - block->start) / (block->end - block->start));
-            scene.set_ambiance(ambiance, next, smoothstep(0.0f, 1.0f, t));
+            scene.set_ambiance(ambiance, destination, smoothstep(0.0f, 1.0f, t));
             dressed_seed_.reset();
             ambiance_index_ = index;
             return;
@@ -2123,7 +2132,10 @@ private:
             audio_output_.connect(mixer);
             // The menus' music first: heard on the title, as soon as can be
             // (C17 decision 37).
-            audio::SoundBankSettings bank{.first = {asset_id("music.menu")}};
+            audio::SoundBankSettings bank{
+                .first          = {asset_id("music.menu")},
+                .fallback_music = asset_id("music.race"),
+                .resident_music = {asset_id("music.menu"), asset_id("music.jet-chase")}};
             if (options_.engine <= 0.0f) {
                 bank.skip.push_back(asset_id("loop.engine")); // removed (C17 decision 27)
             } else {
@@ -2158,6 +2170,7 @@ private:
         if (!sounds_ || !sound_ || !mixer_) {
             return;
         }
+        const auto selected = sounds_->keep_music(race_music_, next_music_);
         sounds_->update();
         if (!sound_->attached()) {
             if (const audio::SoundCatalog* catalog = sounds_->catalog()) {
@@ -2167,6 +2180,9 @@ private:
         // The settings' volumes, changed this frame or not (C32), then the
         // effects' trial at its new level.
         const view::SettingsValues values = interface_.settings();
+        if (const auto* catalog = sounds_->catalog()) {
+            sound_->select_race_music(*catalog, selected);
+        }
         sound_->set_music_level(values.music);
         sound_->set_effects_level(values.effects);
         if (trial) {
@@ -2180,6 +2196,12 @@ private:
 
     void load_assets(Seconds now) {
         files_.update();
+        if (!ambiances_ready_) {
+            return;
+        }
+        if (!world_) {
+            library_.keep_biomes(biomes_.at(world_settings_.starting_biome(seed_)).models);
+        }
         library_.update(now);
         switch (library_.startup_state()) {
         case assets::LoadState::Ready:
@@ -2280,6 +2302,8 @@ private:
     // declared first: the output, destroyed before it, stops its thread
     // before the mixer goes.
     std::optional<audio::LiveMixer> mixer_;
+    AssetId                         next_music_ = asset_id("music.race");
+    AssetId                         race_music_ = asset_id("music.race");
     audio::Output                   audio_output_;
     std::optional<audio::SoundBank> sounds_;
     std::optional<app::GameSound>   sound_;

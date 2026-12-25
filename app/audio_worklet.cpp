@@ -89,6 +89,7 @@ __attribute__((export_name("g2t_worklet_apply"))) void g2t_worklet_apply(u32 cou
     for (u32 i = 0; i < count; ++i) {
         audio::Order order = orders[i];
         switch (order.kind) {
+        case audio::Order::Kind::ClearClip: g_worklet->back.clear_clip(order.sound); break;
         case audio::Order::Kind::SetClip:
             if (order.sound.index < g_worklet->clips.size() &&
                 audio::is_playable(g_worklet->clips[order.sound.index])) {

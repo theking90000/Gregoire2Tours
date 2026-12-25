@@ -28,8 +28,10 @@ struct BiomeAmbiance {
 };
 
 struct Biome {
+    AssetId                    music  = asset_id("music.race");
     AssetId                    runway = asset_id("runway.cimes");
     std::string                name;     // "cimes"
+    std::string                models;   // catalog tag, independent of the segment library
     std::string                segments; // segment tag, normally the biome's own name
     std::vector<BiomeAmbiance> ambiances;
 };

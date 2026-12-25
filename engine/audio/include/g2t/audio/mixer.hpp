@@ -123,7 +123,8 @@ public:
 
     // Hands a decoded clip to the mixer. A slot is written once: giving a
     // clip to a slot that has one is a bug (voices may be reading it).
-    void               set_clip(SoundId sound, Clip clip);
+    Clip clear_clip(SoundId sound) noexcept; // detach a music clip and return its storage
+    void set_clip(SoundId sound, Clip clip);
     [[nodiscard]] bool has_clip(SoundId sound) const noexcept;
     // Frames of a clip, 0 without one.
     [[nodiscard]] u32 clip_frames(SoundId sound) const noexcept;

@@ -47,7 +47,7 @@ struct MeshInfo {
 
 // Every mesh on the GPU: immutable vertex and index buffers, owned here and
 // destroyed with the store. Capacity is fixed at construction; meshes are
-// added when their model arrives (not every frame) and never removed.
+// added when their model arrives (not every frame) and their slots are reused between biomes.
 class MeshStore {
 public:
     explicit MeshStore(u32 capacity);
@@ -56,6 +56,7 @@ public:
     // the mesh is empty: the caller keeps what it drew before.
     [[nodiscard]] MeshId add(const MeshData& mesh);
 
+    void                release(MeshId id) noexcept { meshes_.at(id) = Slot{}; }
     [[nodiscard]] usize size() const noexcept { return meshes_.size(); }
     [[nodiscard]] u32   capacity() const noexcept { return capacity_; }
 

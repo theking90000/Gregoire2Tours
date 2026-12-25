@@ -91,6 +91,9 @@ public:
     // --- Game side -------------------------------------------------------
 
     // As Mixer's. A slot is written once.
+    // Game thread: retry until true. The callback only moves the retired
+    // samples back into their mailbox. Their storage is freed here.
+    bool               clear_clip(SoundId sound) noexcept;
     void               set_clip(SoundId sound, Clip clip);
     [[nodiscard]] bool has_clip(SoundId sound) const noexcept;
     [[nodiscard]] u32  clip_frames(SoundId sound) const noexcept;
@@ -163,9 +166,10 @@ private:
     [[nodiscard]] bool owns(VoiceId id) const noexcept;
 
     // Game side.
-    u32                               output_rate_;
-    std::vector<u32>                  clip_frames_; // 0: no clip
-    std::vector<u8>                   clip_sent_;
+    u32              output_rate_;
+    std::vector<u32> clip_frames_; // 0: no clip
+    enum class Transfer : u8 { Pending, Sent, Retiring };
+    std::vector<Transfer>             clip_sent_;
     usize                             clips_to_send_ = 0;
     std::array<u16, kVoiceHandles>    generation_{}; // of each handle's last play
     std::array<bool, kVoiceHandles>   busy_{};
@@ -184,8 +188,10 @@ private:
     OrderWait                         remote_wait_;
 
     // Shared. The clips: written by the game before its SetClip order,
-    // moved out by the audio side after it; never touched again.
+    // moved out by the audio side after it. ClearClip returns ownership
+    // to the game via the release/acquire handshake on retired_.
     std::vector<Clip>                           clips_;
+    std::vector<std::atomic<bool>>              retired_;
     SpscQueue<Order, kQueue>                    queue_;
     std::array<std::atomic<u16>, kVoiceHandles> ended_{}; // the generation that ended
     std::atomic<f32>                            wait_last_{0.0f};

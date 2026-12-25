@@ -32,6 +32,12 @@ public:
 
     // A download ended (success or failure): its slot is free again.
     void finish(u32 model) noexcept;
+    // Cancels a queued entry or permits a completed model to load again.
+    void forget(u32 model) noexcept {
+        if (!is_in_flight(model)) {
+            items_.at(model) = {};
+        }
+    }
 
     [[nodiscard]] bool  is_queued(u32 model) const noexcept;
     [[nodiscard]] bool  is_in_flight(u32 model) const noexcept;

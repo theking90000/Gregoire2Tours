@@ -42,6 +42,15 @@ void ModelCache::start(const assets::Library& library) {
     }
 }
 
+void ModelCache::release(Slot& slot) noexcept {
+    if (slot.model.mesh != gfx::kNoMesh) {
+        uploader_->release(slot.model.mesh);
+        --model_count_;
+    }
+    slot.model = {};
+    slot.done  = false;
+}
+
 void ModelCache::update(const assets::Library& library, u32 max_uploads) {
     if (library.startup_state() != assets::LoadState::Ready) {
         return;
@@ -49,12 +58,18 @@ void ModelCache::update(const assets::Library& library, u32 max_uploads) {
     if (!is_ready()) {
         start(library);
     }
+    if (revision_ == library.revision()) {
+        return;
+    }
     u32 uploads = 0;
-    for (usize e = 0; e < slots_.size() && uploads < max_uploads; ++e) {
+    for (usize e = 0; e < slots_.size(); ++e) {
         const assets::Entry& entry = catalog_->entries()[e];
-        for (usize v = 0; v < slots_[e].size() && uploads < max_uploads; ++v) {
+        for (usize v = 0; v < slots_[e].size(); ++v) {
             Slot& slot = slots_[e][v];
-            if (slot.done) {
+            if (slot.done && library.state(entry.id, v) == assets::LoadState::Absent) {
+                release(slot);
+            }
+            if (slot.done || uploads >= max_uploads) {
                 continue;
             }
             switch (library.state(entry.id, v)) {
@@ -76,6 +91,9 @@ void ModelCache::update(const assets::Library& library, u32 max_uploads) {
             default: break;
             }
         }
+    }
+    if (uploads < max_uploads) {
+        revision_ = library.revision();
     }
 }
 

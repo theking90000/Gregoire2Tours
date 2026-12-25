@@ -92,6 +92,7 @@ Décisions techniques (le sous-agent peut les ajuster en le notant) :
 - T1 — `world::read_biomes` lit `world/biomes.json`. `biomes` est la liste jouable, `tests` est réservée à `--biome=` (web `?biome=`). Le champ `segments` reprend les tronçons d’un autre décor. Le validateur vérifie chaque départ.
 - T2 — `WorldSettings::biome_every` (90 s, `--biome-every=` ou `?biome-every=`), `first_biome` facultatif. `Block::biome`, `next_biome` et `transition()` décrivent le passage.
 - T3 — `runway` dans le fichier du décor nomme un modèle du catalogue. `World::runway()` garde le modèle de départ. `SceneView::set_ambiance(from, to, t)` mélange les lumières en espace linéaire. La progression suit la distance interpolée de l’avion.
+- T4 — `models` (par défaut le nom du décor), `music` (par défaut `music.race`). `Library::keep_biomes` et `SoundBank::keep_music` sélectionnent les ressources de la paire courante. Les pistes communes conservent leur horloge.
 
 ## Tâches
 
@@ -152,3 +153,11 @@ Décisions techniques (le sous-agent peut les ajuster en le notant) :
   248 fichiers analysés (9 avertissements préexistants), compilation WebGPU et WebGL2.
   Première pause de validation, avant T4. Aucune modification de la musique,
   du chargement des modèles par décor ou des obstacles mobiles.
+- 2026-12-25 — Première pause validée par le Dot sur délégation du propriétaire (rose vers doré). Reprise T4 et T5.
+- 2026-12-25 — T4. Les maillages quittent la mémoire CPU et les tampons GPU sont
+  libérés et leurs emplacements réutilisés. Silhouettes et éléments partagés conservés.
+  La piste de course est demandée à la banque sonore, les pistes quittées rendues au
+  fil principal après acquittement du mixeur natif. Aucune nouvelle musique. Vérifications
+  par cycles de libération et retour, 20 tests ThreadSanitizer réussis (sur Fedora,
+  bibliothèque dynamique avec `-shared-libsan` pour éviter un conflit avec le
+  compteur d’allocations). Contrôle complet groupé avec T5.

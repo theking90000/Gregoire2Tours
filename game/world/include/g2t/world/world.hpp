@@ -98,7 +98,11 @@ struct WorldSettings {
     // the seed still picks the models' variants. Scripts (reset_script)
     // are not affected.
     std::optional<SegmentIndex> forced_segment;
-    [[nodiscard]] f32           reaction_time(Reaction reaction) const noexcept {
+    [[nodiscard]] usize         starting_biome(u64 seed) const noexcept {
+        Random draw(mix64(seed, 0xC24));
+        return first_biome.value_or(draw.below(static_cast<u32>(biome_tags.size())));
+    }
+    [[nodiscard]] f32 reaction_time(Reaction reaction) const noexcept {
         return reaction_times.at(static_cast<usize>(reaction));
     }
 };

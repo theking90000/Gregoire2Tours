@@ -18,7 +18,11 @@ MeshId MeshStore::add(const MeshData& mesh) {
         log::error("gfx: mesh {} is empty, not uploaded", mesh.label);
         return kNoMesh;
     }
-    if (meshes_.size() >= capacity_) {
+    usize index = 0;
+    while (index < meshes_.size() && meshes_[index].vertices.valid()) {
+        ++index;
+    }
+    if (index >= capacity_) {
         log::error("gfx: mesh store full ({} meshes), {} not uploaded", capacity_, mesh.label);
         return kNoMesh;
     }
@@ -33,7 +37,7 @@ MeshId MeshStore::add(const MeshData& mesh) {
     indices.data               = {mesh.indices.data(), mesh.indices.size_bytes()};
     indices.label              = mesh.label.data();
 
-    Slot& slot    = meshes_.emplace_back();
+    Slot& slot    = index == meshes_.size() ? meshes_.emplace_back() : meshes_[index];
     slot.vertices = Buffer(sg_make_buffer(&vertices));
     slot.indices  = Buffer(sg_make_buffer(&indices));
     slot.info     = {
@@ -41,7 +45,7 @@ MeshId MeshStore::add(const MeshData& mesh) {
         .bounds      = mesh.bounds,
         .sphere      = bounding_sphere(mesh.bounds),
     };
-    return static_cast<MeshId>(meshes_.size() - 1);
+    return static_cast<MeshId>(index);
 }
 
 const MeshInfo& MeshStore::info(MeshId id) const noexcept {

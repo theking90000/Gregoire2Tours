@@ -409,6 +409,13 @@ ligne à ce tableau** (dans le même commit).
 Tout mouvement visible (avion, caméra, interface) passe par `anim` : pas d'animation
 « à la main » avec des formules recopiées.
 
+### Qualité du code
+
+- La qualité du C++ prime sur les délais et les visuels. Rendre explicites la
+  propriété et la durée de vie par RAII, borner les ressources CPU et GPU,
+  préserver le déterminisme et vérifier les chemins natif et web. Les différences
+  entre décors se décrivent dans les données, sans branche spécifique dans le moteur.
+
 ### Langage et compilation
 
 - C++23. `-fno-exceptions -fno-rtti`. Warnings stricts (`-Wall -Wextra -Wpedantic
@@ -598,6 +605,9 @@ private:
   **écrits à la main**, lus au
   démarrage et vérifiés (`world::read_biomes`, `world::read_biome`, `world::read_ambiance`) ; une ambiance du
   biome est tirée de la seed au début de chaque partie, `--ambiance=` en force une.
+  `assets::Library::keep_biomes` garde les modèles des deux décors utiles,
+  `audio::SoundBank::keep_music` leurs pistes de course. `models` est indépendant
+  de `segments` et `music` référence le catalogue sonore.
   Le champ `runway` désigne la piste, `segments` permet de réutiliser un autre jeu
   de tronçons. `--biome=essai --biome-every=5` (web `?biome=essai&biome-every=5`)
   permet de voir rapidement les transitions. Voir [C24](docs/chantiers/C24-socle-decors.md).

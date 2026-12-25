@@ -45,6 +45,9 @@ public:
     // Collects the files that arrived and asks for the next ones. `now` only
     // times the loading in the log.
     void update(Seconds now);
+    // Set before the first update and when the route changes. Unfiltered
+    // libraries (tools) still stream the whole catalog.
+    void keep_biomes(std::string_view current, std::string_view next = {});
 
     // Asks for every variant of `id` (or only `variant`) in the background at
     // `priority` (higher first, see StreamQueue), or changes its priority
@@ -55,6 +58,7 @@ public:
     bool request(AssetId id, Priority priority = kBackgroundPriority,
                  std::optional<usize> variant = std::nullopt);
 
+    [[nodiscard]] u64 revision() const noexcept { return revision_; }
     // Background downloads running now.
     [[nodiscard]] usize downloads_in_flight() const noexcept { return downloads_.size(); }
 
@@ -147,6 +151,10 @@ private:
     std::vector<std::vector<u32>> model_index_; // [entry][variant] -> models_
     std::optional<StreamQueue>    queue_;
     std::vector<Download>         downloads_; // at most max_downloads_
+    [[nodiscard]] bool            wanted(const Entry& entry) const noexcept;
+    u64                           revision_ = 1;
+    AssetId                       current_;
+    AssetId                       next_;
     bool                          streaming_ = false;
 };
 

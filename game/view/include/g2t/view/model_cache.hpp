@@ -15,12 +15,13 @@ namespace g2t::view {
 // (StoreUploader), a fake in the tests.
 class MeshUploader {
 public:
-    MeshUploader()                               = default;
-    MeshUploader(const MeshUploader&)            = delete;
-    MeshUploader& operator=(const MeshUploader&) = delete;
-    MeshUploader(MeshUploader&&)                 = delete;
-    MeshUploader& operator=(MeshUploader&&)      = delete;
-    virtual ~MeshUploader()                      = default;
+    MeshUploader()                                 = default;
+    MeshUploader(const MeshUploader&)              = delete;
+    MeshUploader& operator=(const MeshUploader&)   = delete;
+    MeshUploader(MeshUploader&&)                   = delete;
+    MeshUploader& operator=(MeshUploader&&)        = delete;
+    virtual void  release(gfx::MeshId id) noexcept = 0;
+    virtual ~MeshUploader()                        = default;
 
     // kNoMesh when the mesh could not be uploaded (logged by the uploader).
     [[nodiscard]] virtual gfx::MeshId upload(const assets::Mesh& mesh, std::string_view label) = 0;
@@ -30,6 +31,7 @@ public:
 // gfx::Vertex share their layout (checked at compile time).
 class StoreUploader final : public MeshUploader {
 public:
+    void release(gfx::MeshId id) noexcept override { store_->release(id); }
     explicit StoreUploader(gfx::MeshStore& store) noexcept : store_(&store) {}
 
     [[nodiscard]] gfx::MeshId upload(const assets::Mesh& mesh, std::string_view label) override;
@@ -82,12 +84,14 @@ private:
         bool     done = false; // uploaded, or failed for good
     };
 
+    void                                   release(Slot& slot) noexcept;
     void                                   start(const assets::Library& library);
     [[nodiscard]] const std::vector<Slot>* entry_slots(AssetId id) const noexcept;
 
     MeshUploader*                  uploader_; // never null
     const assets::Catalog*         catalog_ = nullptr;
     std::vector<std::vector<Slot>> slots_; // [entry][variant], as in the catalog
+    u64                            revision_    = 0;
     u32                            model_count_ = 0;
 };
 

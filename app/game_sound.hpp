@@ -156,6 +156,7 @@ public:
     void step(const rules::Game& game) noexcept;
     // Once a frame, after the steps, before the output pumps.
     void update(const SoundScene& scene) noexcept;
+    void select_race_music(const audio::SoundCatalog& catalog, AssetId music) noexcept;
 
     // The settings' volumes (C32), levels 0 to 5, at once (a micro-ramp on
     // the bus, `level_fade`): the music's clock goes on, the chase layer

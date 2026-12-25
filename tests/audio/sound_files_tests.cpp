@@ -183,3 +183,39 @@ TEST_CASE("sound catalog: errors name the file, the sound and the field") {
     CHECK(good->entry({0}).kind == SoundKind::Loop);
     CHECK(good->entry({0}).volume == 0.5f);
 }
+
+TEST_CASE("sound files: two biomes sharing a track keep it, leaving it permits a reload") {
+    platform::FileLoader files{assets_root()};
+    LiveMixer            mixer;
+    SoundBank  bank(files, mixer,
+                    {.decode_budget  = 0.05,
+                     .fallback_music = asset_id("music.race"),
+                     .resident_music = {asset_id("music.menu"), asset_id("music.jet-chase")}});
+    const auto race = asset_id("music.race");
+    const auto menu = asset_id("music.menu");
+    const auto tick = [&](AssetId current, AssetId next) {
+        files.update();
+        bank.keep_music(current, next);
+        bank.update();
+        mixer.send();
+        std::array<f32, 256> output{};
+        mixer.render(output);
+    };
+    for (int i = 0; i < 500 && !bank.settled(); ++i) {
+        tick(menu, menu);
+    }
+    const auto id = bank.find(race);
+    REQUIRE(bank.state(id) == SoundState::Skipped);
+    for (int i = 0; i < 3; ++i) {
+        for (int j = 0; j < 100 && !mixer.has_clip(id); ++j) {
+            tick(menu, race);
+        }
+        REQUIRE(mixer.has_clip(id));
+        tick(race, race);
+        CHECK(mixer.mixer().has_clip(id));
+        tick(menu, menu);
+        tick(menu, menu);
+        CHECK_FALSE(mixer.mixer().has_clip(id));
+        CHECK(bank.state(id) == SoundState::Skipped);
+    }
+}

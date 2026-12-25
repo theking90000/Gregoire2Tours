@@ -40,6 +40,11 @@ void SoundBank::update() {
     request_next(catalog);
 }
 
+bool SoundBank::streamed(const SoundEntry& entry) const noexcept {
+    return settings_.fallback_music.is_valid() && entry.kind == SoundKind::Music &&
+           !std::ranges::contains(settings_.resident_music, entry.id);
+}
+
 void SoundBank::receive_catalog(platform::FileRequest request) {
     if (files_->status(request) == platform::FileStatus::Pending) {
         return;
@@ -62,8 +67,11 @@ void SoundBank::receive_catalog(platform::FileRequest request) {
     catalog_           = std::move(*catalog);
     const auto entries = catalog_->entries();
     states_.assign(entries.size(), SoundState::Absent);
+    retiring_.assign(entries.size(), 0);
+    order_.reserve(entries.size());
     for (usize i = 0; i < entries.size(); ++i) {
-        if (std::ranges::contains(settings_.skip, entries[i].id)) {
+        const auto& entry = entries[i];
+        if (streamed(entry) || std::ranges::contains(settings_.skip, entry.id)) {
             states_[i] = SoundState::Skipped;
         }
     }
@@ -90,6 +98,65 @@ void SoundBank::receive_catalog(platform::FileRequest request) {
     }
     downloads_.reserve(settings_.max_downloads);
     arrived_.reserve(entries.size());
+}
+
+void SoundBank::request(AssetId music) {
+    const auto sound = find(music);
+    if (!sound.is_valid() || !catalog_ || catalog_->entry(sound).kind != SoundKind::Music ||
+        states_[sound.index] != SoundState::Skipped ||
+        std::ranges::contains(settings_.skip, music)) {
+        return;
+    }
+    // Reuse the consumed part of the queue on subsequent visits.
+    auto slot = std::ranges::find(order_, sound.index);
+    if (slot != order_.end()) {
+        G2T_ASSERT(slot - order_.begin() < static_cast<std::ptrdiff_t>(next_));
+        order_.erase(slot);
+        --next_;
+        // Entries already downloading may also still be waiting for decode.
+        for (usize i = firsts_; i < order_.size(); ++i) {
+            rank_[order_[i]] = static_cast<u16>(i);
+        }
+    }
+    rank_[sound.index] = static_cast<u16>(order_.size());
+    order_.push_back(sound.index);
+    states_[sound.index] = SoundState::Absent;
+}
+
+AssetId SoundBank::keep_music(AssetId current, AssetId next) {
+    if (!catalog_ || !settings_.fallback_music.is_valid()) {
+        return current;
+    }
+    if (!music_dirty_ && current == current_music_ && next == next_music_) {
+        return current;
+    }
+    const auto id_current = find(current);
+    if (!id_current.is_valid() || catalog_->entry(id_current).kind != SoundKind::Music ||
+        state(id_current) == SoundState::Failed) {
+        current = settings_.fallback_music;
+    }
+    current_music_ = current;
+    next_music_    = next;
+    music_dirty_   = false;
+    for (const auto& entry : catalog_->entries()) {
+        if (!streamed(entry)) {
+            continue;
+        }
+        const auto id = find(entry.id);
+        const bool obsolete =
+            entry.id != current && entry.id != next && state(id) == SoundState::Ready;
+        if (retiring_[id.index] != 0 || obsolete) {
+            const bool done     = mixer_->clear_clip(id);
+            retiring_[id.index] = done ? 0 : 1;
+            music_dirty_ |= !done;
+            if (done) {
+                states_[id.index] = SoundState::Skipped;
+            }
+        }
+    }
+    request(current);
+    request(next);
+    return current;
 }
 
 void SoundBank::request_next(const SoundCatalog& catalog) {
@@ -164,6 +231,7 @@ void SoundBank::decode(const SoundCatalog& catalog) {
         } else if (*done) {
             mixer_->set_clip({decoding_}, decoder.take());
             states_[decoding_] = SoundState::Ready;
+            music_dirty_ |= catalog.entries()[decoding_].kind == SoundKind::Music;
             decoder_.reset();
         }
         if (Clock::now() >= deadline) {
@@ -175,6 +243,7 @@ void SoundBank::decode(const SoundCatalog& catalog) {
 void SoundBank::fail(const SoundCatalog& catalog, u16 sound, std::string_view why) {
     log::warning("sound: {} stays silent: {}", catalog.entries()[sound].name, why);
     states_[sound] = SoundState::Failed;
+    music_dirty_   = true;
 }
 
 const SoundCatalog* SoundBank::catalog() const noexcept {

@@ -68,7 +68,8 @@ std::expected<Biome, Error> read_biome(std::string_view json, std::string_view s
     }
     const yyjson_val* root = yyjson_doc_get_root(document.get());
     if (!reader.only(root, "the file",
-                     {"version", "biome", "description", "runway", "segments", "ambiances"})) {
+                     {"version", "biome", "description", "models", "music", "runway", "segments",
+                      "ambiances"})) {
         return Fail(reader.error());
     }
     const std::optional<f32> version = reader.number(root, "version", "version", 0, 1e9);
@@ -84,21 +85,24 @@ std::expected<Biome, Error> read_biome(std::string_view json, std::string_view s
     if (!name) {
         return Fail(reader.error());
     }
-    biome.name     = *name;
-    biome.segments = *name;
-    if (yyjson_obj_get(root, "runway") != nullptr) {
-        const auto runway = reader.string(root, "the file", "runway");
-        if (!runway || !is_data_name(*runway)) {
-            return failure(std::format("{}: invalid runway name", source));
+    biome.name       = *name;
+    const auto field = [&](const char* key, std::string_view fallback) -> std::string {
+        if (yyjson_obj_get(root, key) == nullptr) {
+            return std::string(fallback);
         }
-        biome.runway = asset_id(*runway);
-    }
-    if (yyjson_obj_get(root, "segments") != nullptr) {
-        const auto tag = reader.string(root, "the file", "segments");
-        if (!tag || !is_data_name(*tag)) {
-            return failure(std::format("{}: invalid segment tag", source));
+        const auto value = reader.string(root, "the file", key);
+        if (!value || !is_data_name(*value)) {
+            reader.fail("the file", "invalid {}", key);
+            return {};
         }
-        biome.segments = *tag;
+        return *value;
+    };
+    biome.segments = field("segments", *name);
+    biome.models   = field("models", *name);
+    biome.runway   = asset_id(field("runway", "runway.cimes"));
+    biome.music    = asset_id(field("music", "music.race"));
+    if (reader.failed()) {
+        return Fail(reader.error());
     }
     if (yyjson_obj_get(root, "description") != nullptr &&
         !reader.string(root, "the file", "description")) {

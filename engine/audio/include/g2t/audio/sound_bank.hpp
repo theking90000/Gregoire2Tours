@@ -40,6 +40,10 @@ struct SoundBankSettings {
     // for): never downloaded nor decoded.
     // NOLINTNEXTLINE(readability-redundant-member-init): lets designated initializers leave it out
     std::vector<AssetId> skip{};
+    // A valid fallback enables on-demand music, except pinned tracks.
+    AssetId fallback_music{};
+    // NOLINTNEXTLINE(readability-redundant-member-init): designated defaults
+    std::vector<AssetId> resident_music{};
 };
 
 // Loads the game's sounds (C17 decision 9): the catalog, then the sounds
@@ -56,6 +60,9 @@ public:
     // Collects the files that arrived, decodes within the budget, asks for
     // the next files. Once per frame, after the loader's update().
     void update();
+    // Race music only. Menu and chase are always resident.
+    void    request(AssetId music);
+    AssetId keep_music(AssetId current, AssetId next);
 
     // Null until the catalog is read (and if it cannot be).
     [[nodiscard]] const SoundCatalog* catalog() const noexcept;
@@ -77,9 +84,10 @@ private:
         std::vector<std::byte> bytes;
     };
 
-    void receive_catalog(platform::FileRequest request);
-    void request_next(const SoundCatalog& catalog);
-    void collect(const SoundCatalog& catalog);
+    [[nodiscard]] bool streamed(const SoundEntry& entry) const noexcept;
+    void               receive_catalog(platform::FileRequest request);
+    void               request_next(const SoundCatalog& catalog);
+    void               collect(const SoundCatalog& catalog);
     // Opens the next file that arrived; false when none is left.
     bool open_next(const SoundCatalog& catalog);
     void decode(const SoundCatalog& catalog);
@@ -92,6 +100,10 @@ private:
     std::optional<SoundCatalog>          catalog_;
     bool                                 catalog_failed_ = false;
     std::vector<SoundState>              states_;
+    std::vector<u8>                      retiring_;
+    AssetId                              current_music_;
+    AssetId                              next_music_;
+    bool                                 music_dirty_ = true;
     std::vector<u16>                     order_;      // first, essentials, others
     std::vector<u16>                     rank_;       // each sound's place in order_
     usize                                firsts_ = 0; // how many of order_ were asked first

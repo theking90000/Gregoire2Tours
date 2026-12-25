@@ -33,6 +33,7 @@ void MixerBack::apply(const Order& order) noexcept {
     using Kind = Order::Kind;
     switch (order.kind) {
     case Kind::Stamp:
+    case Kind::ClearClip:
     case Kind::SetClip: return; // the host's
     case Kind::Play: {
         if (order.voice.index >= bound_.size()) {

@@ -358,6 +358,21 @@ bool GameSound::loaded(Cue cue) const noexcept {
     return sound(cue).id.is_valid() && mixer_->has_clip(sound(cue).id);
 }
 
+void GameSound::select_race_music(const audio::SoundCatalog& catalog, AssetId music) noexcept {
+    auto&      race = sounds_.at(static_cast<usize>(Cue::MusicRace));
+    const auto id   = catalog.find(music);
+    if (!mixer_->has_clip(race.id)) {
+        race_on_ = false;
+    }
+    if (id == race.id || !id.is_valid() || catalog.entry(id).kind != audio::SoundKind::Music ||
+        !mixer_->has_clip(id)) {
+        return;
+    }
+    // The existing tracks share one clock. Never restart a shared clip.
+    race.id  = id;
+    race_on_ = false;
+}
+
 void GameSound::start_music() noexcept {
     // The menus' music first, as soon as it is decoded (it loads before the
     // others): from its start, the clock with it (the spec's common start).

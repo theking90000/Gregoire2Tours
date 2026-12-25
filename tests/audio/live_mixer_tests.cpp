@@ -472,3 +472,19 @@ TEST_CASE("live mixer: music mixed block by block is the plain mixer's, seamless
         CHECK(largest_step(out) <= smooth * 1.001f);
     }
 }
+
+TEST_CASE("live mixer: a retired music slot returns to the game before reuse") {
+    LiveMixer mixer;
+    for (int visit = 0; visit < 10; ++visit) {
+        mixer.set_clip(kShort, dc_clip(1000));
+        mixer.set_music_track(1, kShort);
+        frame(mixer);
+        REQUIRE(mixer.mixer().has_clip(kShort));
+        CHECK_FALSE(mixer.clear_clip(kShort));
+        CHECK_FALSE(mixer.has_clip(kShort));
+        CHECK_FALSE(mixer.clear_clip(kShort));
+        frame(mixer);
+        REQUIRE(mixer.clear_clip(kShort));
+        CHECK_FALSE(mixer.mixer().has_clip(kShort));
+    }
+}

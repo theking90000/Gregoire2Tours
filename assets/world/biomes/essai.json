@@ -1,7 +1,9 @@
 {
   "version": 1,
   "biome": "essai",
+  "models": "cimes",
   "segments": "cimes",
+  "music": "music.race",
   "runway": "runway.cimes",
   "description": "Décor de vérification des transitions, réservé aux essais.",
   "ambiances": [

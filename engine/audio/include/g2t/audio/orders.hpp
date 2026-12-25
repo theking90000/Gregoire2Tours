@@ -35,6 +35,7 @@ struct Order {
         MusicControl, // index = control, value = target, seconds = ramp
         MusicLaw,     // law (a function of this program: see LiveMixer::set_music_law)
         ResetClock,   //
+        ClearClip,    // sound: retired music only
         Pause,        // flag = paused
     };
 
@@ -72,6 +73,7 @@ public:
     // A clip given at a SetClip order (moved in: no allocation).
     void set_clip(SoundId sound, Clip&& clip) noexcept;
 
+    Clip clear_clip(SoundId sound) noexcept { return mixer_.clear_clip(sound); }
     // Mixes, then notes the handles that ended during it.
     void mix(std::span<f32> out) noexcept;
 

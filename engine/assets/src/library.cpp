@@ -148,6 +148,46 @@ bool Library::request(AssetId id, Priority priority, std::optional<usize> varian
     return true;
 }
 
+bool Library::wanted(const Entry& entry) const noexcept {
+    return !current_.is_valid() || entry.biomes.empty() ||
+           std::ranges::any_of(entry.biomes, [this](const std::string& tag) {
+               return tag == "*" || asset_id(tag) == current_ || asset_id(tag) == next_;
+           });
+}
+
+void Library::keep_biomes(std::string_view current, std::string_view next) {
+    const auto active = asset_id(current);
+    const auto ahead  = next.empty() ? AssetId{} : asset_id(next);
+    if (active == current_ && ahead == next_) {
+        return;
+    }
+    ++revision_;
+    current_ = active;
+    next_    = ahead;
+    if (!streaming_ || !catalog_ || !queue_) {
+        return;
+    }
+    auto&      queue   = *queue_;
+    const auto entries = catalog_->entries();
+    for (usize e = 0; e < entries.size(); ++e) {
+        const auto& entry = entries[e];
+        if (entry.on_demand) {
+            continue;
+        }
+        if (wanted(entry)) {
+            request(entry.id, entry.essential ? 2 : 1);
+            continue;
+        }
+        for (usize v = 0; v < entry.variants.size(); ++v) {
+            const u32 index = model_index_[e][v];
+            queue.forget(index);
+            auto& slot = slots_[e][v];
+            slot.state = LoadState::Absent;
+            slot.model = Mesh{};
+        }
+    }
+}
+
 void Library::start_streaming() {
     if (!catalog_ || !queue_) {
         return; // the startup is Ready only with a catalog
@@ -156,7 +196,7 @@ void Library::start_streaming() {
     const StreamQueue& queue   = *queue_;
     streaming_                 = true;
     for (const Entry& entry : catalog.entries()) {
-        if (!entry.essential && !entry.on_demand) {
+        if (!entry.essential && !entry.on_demand && wanted(entry)) {
             request(entry.id, kBackgroundPriority);
         }
     }
@@ -204,11 +244,17 @@ void Library::receive_streamed(const Download& download, Seconds now) {
     if (!catalog_) {
         return; // streaming needs the catalog
     }
+    ++revision_;
     const ModelRef ref   = models_[download.model];
     const Entry&   entry = catalog_->entries()[ref.entry];
     const Model&   file  = entry.variants[ref.variant];
     Slot&          slot  = slots_[ref.entry][ref.variant];
     auto           bytes = files_->take(download.request);
+    if (slot.state == LoadState::Absent && queue_) {
+        // The plane has already left. Consume the file without decoding.
+        queue_->forget(download.model);
+        return;
+    }
     if (!bytes) {
         slot.state = LoadState::Failed;
         log::warning("assets: {} failed, silhouette kept: {}", entry.name, bytes.error().message());
@@ -254,7 +300,7 @@ void Library::receive_catalog(const platform::FileData& bytes) {
     request_file(FileKind::Silhouettes, catalog.silhouettes());
     const auto entries = catalog.entries();
     for (u32 e = 0; e < entries.size(); ++e) {
-        if (!entries[e].essential) {
+        if (!entries[e].essential || !wanted(entries[e])) {
             continue;
         }
         for (u32 v = 0; v < entries[e].variants.size(); ++v) {

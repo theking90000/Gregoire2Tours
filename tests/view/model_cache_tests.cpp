@@ -21,6 +21,12 @@ public:
         return static_cast<gfx::MeshId>(triangles.size() - 1);
     }
 
+    usize released = 0;
+    void  release(gfx::MeshId id) noexcept override {
+        if (id != gfx::kNoMesh) {
+            ++released;
+        }
+    }
     std::vector<usize>       triangles;
     std::vector<std::string> labels;
 };
@@ -112,4 +118,42 @@ TEST_CASE("model cache: a few uploads per frame at most") {
         static_cast<void>(cache.find(asset_id("plane.airliner")));
     }
     CHECK(g2t::testing::allocation_count() == before);
+}
+
+TEST_CASE("model cache: repeated biome visits reclaim CPU and GPU models and keep shared planes") {
+    platform::FileLoader files;
+    assets::Library      library(files);
+    FakeUploader         uploader;
+    ModelCache           cache(uploader);
+    library.keep_biomes("cimes");
+    const auto settle = [&]() {
+        for (int i = 0; i < 160; ++i) {
+            frame(files, library, cache);
+        }
+        REQUIRE(library.startup_state() == LoadState::Ready);
+    };
+    settle();
+    const auto baseline = cache.model_count();
+    const auto tower    = asset_id("tower.obstacle");
+    for (int i = 0; i < 5; ++i) {
+        library.keep_biomes("other", "cimes");
+        frame(files, library, cache);
+        CHECK_FALSE(cache.find(tower).is_silhouette);
+        library.keep_biomes("other");
+        frame(files, library, cache);
+        CHECK(cache.find(tower).is_silhouette);
+        CHECK(library.model(tower) == nullptr);
+        CHECK_FALSE(cache.find(asset_id("plane.airliner")).is_silhouette);
+        CHECK(cache.model_count() < baseline);
+        library.keep_biomes("cimes");
+        frame(files, library, cache);
+        REQUIRE(library.downloads_in_flight() > 0);
+        // A new game and an immediate return during the same download.
+        library.keep_biomes("other");
+        library.keep_biomes("cimes");
+        settle();
+        CHECK(cache.model_count() == baseline);
+        CHECK(library.model(tower) != nullptr);
+    }
+    CHECK(uploader.released >= 5);
 }

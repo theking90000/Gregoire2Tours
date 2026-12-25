@@ -126,6 +126,20 @@ void Mixer::set_clip(SoundId sound, Clip clip) {
     slot.scale = kSampleScale;
 }
 
+Clip Mixer::clear_clip(SoundId sound) noexcept {
+    if (!has_clip(sound)) {
+        return {};
+    }
+    for (auto& track : tracks_) {
+        if (track.sound == sound) {
+            track.sound = {};
+        }
+    }
+    Clip retired;
+    std::swap(retired, slots_[sound.index].clip);
+    return retired;
+}
+
 bool Mixer::has_clip(SoundId sound) const noexcept {
     return sound.index < slots_.size() && !slots_[sound.index].clip.empty();
 }

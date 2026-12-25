@@ -43,6 +43,7 @@ namespace {
     case Kind::ResetClock:
     case Kind::Pause: return true;
     case Kind::Stamp:
+    case Kind::ClearClip:
     case Kind::SetClip:
     case Kind::Play: return false;
     }
@@ -53,7 +54,8 @@ namespace {
 
 LiveMixer::LiveMixer(const MixerConfig& config)
     : output_rate_(config.output_rate), clip_frames_(config.sound_slots, 0),
-      clip_sent_(config.sound_slots, 0), clips_(config.sound_slots), back_(config) {
+      clip_sent_(config.sound_slots, Transfer::Pending), clips_(config.sound_slots),
+      retired_(config.sound_slots), back_(config) {
     bus_target_.fill(1.0f); // the mixer's buses start at 1, its controls at 0
 }
 
@@ -62,7 +64,8 @@ LiveMixer::LiveMixer(const MixerConfig& config)
 void LiveMixer::set_clip(SoundId sound, Clip clip) {
     G2T_ASSERT(sound.index < clips_.size(), "a sound slot of the mixer");
     G2T_ASSERT(is_playable(clip), "a decoded clip");
-    if (sound.index >= clips_.size() || !is_playable(clip) || clip_frames_[sound.index] != 0) {
+    if (sound.index >= clips_.size() || clip_sent_[sound.index] != Transfer::Pending ||
+        !is_playable(clip) || clip_frames_[sound.index] != 0) {
         G2T_ASSERT(sound.index >= clips_.size() || clip_frames_[sound.index] == 0,
                    "a slot is written once");
         return;
@@ -70,6 +73,36 @@ void LiveMixer::set_clip(SoundId sound, Clip clip) {
     clip_frames_[sound.index] = clip.frames;
     clips_[sound.index]       = std::move(clip);
     ++clips_to_send_;
+}
+
+bool LiveMixer::clear_clip(SoundId sound) noexcept {
+    const usize i = sound.index;
+    if (i >= clips_.size()) {
+        return false;
+    }
+    if (clip_sent_[i] == Transfer::Retiring) {
+        if (!retired_[i].exchange(false, std::memory_order_acquire)) {
+            return false;
+        }
+        clips_[i]     = {};
+        clip_sent_[i] = Transfer::Pending;
+        return true;
+    }
+    if (!has_clip(sound)) {
+        return true;
+    }
+    if (batch_count_ != 0 || clip_sent_[i] == Transfer::Pending) {
+        return false;
+    }
+    const Order order{.kind = Order::Kind::ClearClip, .sound = sound};
+    const bool  remote = is_remote();
+    if (!(remote ? remote_.send(remote_.user, std::span(&order, 1)) : queue_.push(order))) {
+        return false;
+    }
+    std::ranges::replace(track_, sound, SoundId{});
+    clip_frames_[i] = 0;
+    clip_sent_[i]   = remote ? Transfer::Pending : Transfer::Retiring;
+    return remote;
 }
 
 bool LiveMixer::has_clip(SoundId sound) const noexcept {
@@ -268,7 +301,7 @@ bool LiveMixer::replace(const Order& order) noexcept {
 
 bool LiveMixer::send_clips() noexcept {
     for (usize i = 0; i < clips_.size() && clips_to_send_ > 0; ++i) {
-        if (clip_frames_[i] == 0 || clip_sent_[i] != 0) {
+        if (clip_frames_[i] == 0 || clip_sent_[i] != Transfer::Pending) {
             continue;
         }
         const SoundId sound{static_cast<u16>(i)};
@@ -282,7 +315,7 @@ bool LiveMixer::send_clips() noexcept {
         } else if (!queue_.push(order)) {
             return false;
         }
-        clip_sent_[i] = 1;
+        clip_sent_[i] = Transfer::Sent;
         --clips_to_send_;
     }
     return true;
@@ -358,6 +391,10 @@ void LiveMixer::receive() noexcept {
             wait_count_.fetch_add(1, std::memory_order_relaxed);
             break;
         }
+        case Order::Kind::ClearClip:
+            clips_[order.sound.index] = back_.clear_clip(order.sound);
+            retired_[order.sound.index].store(true, std::memory_order_release);
+            break;
         case Order::Kind::SetClip:
             if (order.sound.index < clips_.size()) {
                 back_.set_clip(order.sound, std::move(clips_[order.sound.index]));

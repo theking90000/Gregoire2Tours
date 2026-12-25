@@ -155,6 +155,7 @@ public:
         return true;
     }
 
+    [[nodiscard]] bool  failed() const noexcept { return error_.has_value(); }
     [[nodiscard]] Error error() const { return {error_.value_or(std::string(source_))}; }
 
 private:
