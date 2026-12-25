@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "biome": "port",
+  "description": "Plein soleil sur le port. La lumière chaude vient de la mer et les ombres bleues découpent les conteneurs sur le béton.",
+  "light": {
+    "sunDirection": [0.54, 0.85, -0.68],
+    "sun": { "color": "#FFE6CA", "intensity": 1.14 },
+    "skyAmbient": { "color": "#B6CFFF", "intensity": 0.44 },
+    "groundAmbient": { "color": "#F0D8D2", "intensity": 0.32 },
+    "exposure": 1.0
+  },
+  "sky": {
+    "horizon": "#C9DAFF", "zenith": "#317AF5", "gradient": 0.5,
+    "sun": { "color": "#FFF5DB", "intensity": 2, "size": 2 },
+    "halo": { "color": "#FFE6AF", "intensity": 0.2, "spread": 12 }
+  },
+  "fog": { "start": 240, "end": 1550, "obstacles": 0.52 },
+  "heightFog": { "top": -28, "aboveCut": 30, "amount": 1, "color": "#8DB4D5" },
+  "shadows": { "strength": 0.82 },
+  "rim": { "color": "#DFEDFF", "intensity": 0.24, "power": 3.5, "scenery": 0.05 },
+  "grading": { "shoulder": 0.8 },
+  "curvature": { "down": 80, "start": 600 }
+}

@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "biome": "port",
+  "description": "Brume du matin sur les quais. Un soleil pâle perce à travers le voile gris bleu, côté mer.",
+  "light": {
+    "sunDirection": [0.52, 0.21, 0.83],
+    "sun": { "color": "#FFE8CB", "intensity": 0.65 },
+    "skyAmbient": { "color": "#CEE6F9", "intensity": 0.7 },
+    "groundAmbient": { "color": "#B9CCDF", "intensity": 0.46 },
+    "exposure": 1.0
+  },
+  "sky": {
+    "horizon": "#D9E7EB", "zenith": "#6693AB", "gradient": 0.62,
+    "sun": { "color": "#FFF6DC", "intensity": 1.25, "size": 2.4 },
+    "halo": { "color": "#FFF1D6", "intensity": 0.23, "spread": 18 }
+  },
+  "fog": { "start": 140, "end": 1250, "obstacles": 0.72 },
+  "heightFog": { "top": -12, "aboveCut": 30, "amount": 1, "color": "#A1C2CE" },
+  "shadows": { "strength": 0.4 },
+  "rim": { "color": "#E7F5FF", "intensity": 0.29, "power": 3.5, "scenery": 0.06 },
+  "grading": { "shoulder": 0.8 },
+  "curvature": { "down": 80, "start": 600 }
+}

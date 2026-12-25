@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "biome": "port",
+  "description": "La ville portuaire, entre les cargos et les entrepôts.",
+  "models": "cimes",
+  "segments": "cimes",
+  "runway": "runway.cimes",
+  "music": "music.race",
+  "ambiances": [
+    { "name": "port-mist", "weight": 2 },
+    { "name": "port-sun", "weight": 4 },
+    { "name": "port-sunset", "weight": 1 }
+  ]
+}

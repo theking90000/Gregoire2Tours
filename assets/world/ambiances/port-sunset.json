@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "biome": "port",
+  "description": "Soleil couchant au large. Les grues se détachent sur un horizon abricot, les ombres mauves s’allongent sur les quais.",
+  "light": {
+    "sunDirection": [0.56, 0.135, 0.82],
+    "sun": { "color": "#FFAB62", "intensity": 1.35 },
+    "skyAmbient": { "color": "#C2B5EF", "intensity": 0.54 },
+    "groundAmbient": { "color": "#F4A18C", "intensity": 0.36 },
+    "exposure": 1.0
+  },
+  "sky": {
+    "horizon": "#FFA361", "zenith": "#573F94", "gradient": 0.5,
+    "sun": { "color": "#FFF0BF", "intensity": 1.7, "size": 3.3 },
+    "halo": { "color": "#FFAC50", "intensity": 0.72, "spread": 18 }
+  },
+  "fog": { "start": 290, "end": 1400, "obstacles": 0.68 },
+  "heightFog": { "top": -20, "aboveCut": 30, "amount": 1, "color": "#C98486" },
+  "shadows": { "strength": 0.78 },
+  "rim": { "color": "#FFD095", "intensity": 0.5, "power": 3, "scenery": 0.1 },
+  "grading": { "shoulder": 0.72 },
+  "curvature": { "down": 80, "start": 600 }
+}

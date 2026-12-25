@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Planifié | J5 | C24, C22, C08 |
+| En cours | J5 | C24, C22, C08 |
 
 > Référence validée par le propriétaire, `C38-Port.png` dans la Library
 > (`libfile_e34cb91139488191af9d4592a22b68a2`). Le Dot valide les étapes
@@ -59,11 +59,14 @@ Les propositions suivantes seront vérifiées en contexte à chaque pause.
 
 ## Interfaces
 
-- (à remplir)
+- T1 — `--biome=port` ou `?biome=port` force le départ au port. Pour fixer la
+  lumière, ajouter `--ambiance=<nom>` ou `&ambiance=<nom>` sur le web.
+  Sans cette option, les graines 34, 35 et 36 donnent respectivement
+  la brume (`port-mist`), le soleil (`port-sun`) et le coucher (`port-sunset`).
 
 ## Tâches
 
-- [ ] T1 — **Ambiances** du port : 3 propositions en données, captures en jeu (monde
+- [x] T1 — **Ambiances** du port : 3 propositions en données, captures en jeu (monde
   des cimes, puis décor d'essai). *(critère : captures dans toutes les ambiances)*
 - ⏸ **Pause : l'utilisateur choisit les ambiances**
 - [ ] T2 — **Décor** dans l'atelier : quais, entrepôts, conteneurs, mer, cargos,
@@ -96,3 +99,22 @@ Les propositions suivantes seront vérifiées en contexte à chaque pause.
 - 2026-12-25 — Lancement demandé sur main après C24 (`12b1ba6`).
   Planifié avec trois pauses. C24 permet de réserver le port aux essais
   avant de l’ajouter aux parties normales en T5. Musique de course commune.
+- 2026-12-25 — Début de C38. Le décor d’essai `port` emprunte d’abord
+  les modèles, les tronçons et la piste des cimes pour comparer l’éclairage.
+  Les trois propositions gardent l’horizon dégagé. Le monde commence à
+  plonger à 600 m et descend de 80 m sur le kilomètre suivant. Le tirage donne la priorité
+  au soleil du concept. Sur 7 000 graines rejouées avec `pick_ambiance`,
+  1 975 matins brumeux, 4 019 pleins soleils et 1 006 couchers (poids 2, 4, 1).
+- 2026-12-25 — T1, captures Fedora avec la graine 41 et la lumière forcée.
+  Dans `build/c38/validation/`, `C38-T1-natif.png` montre le titre sur les
+  cimes en natif et `C38-T1-ambiances.png` les vols WebGL2 sur le décor
+  d’essai `port` (départ à 0 s en qualité haute, 150 et 400 s en qualité basse).
+  En T3, vérifier sur le quai le contraste des pièces et des grues orange
+  avec le ciel au coucher du soleil. À la fermeture du jeu natif,
+  LeakSanitizer signale 25 722 octets en 375 allocations dans NVIDIA et
+  D-Bus (code 1, signalement déjà rencontré en C24). Fluidité mobile non mesurée.
+- 2026-12-25 — T1, `just check web` réussi. 71 groupes CTest et 152 tests
+  JavaScript, 105 tronçons, 11 025 paires et 100 graines sans blocage,
+  20 départs vérifiés par décor. Les 9 avertissements préexistants subsistent
+  sur 248 fichiers analysés. WebGPU et WebGL2 compilés. Pause pour le choix
+  des ambiances avant T2.
