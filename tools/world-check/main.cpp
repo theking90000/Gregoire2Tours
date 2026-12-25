@@ -24,6 +24,7 @@
 #include <g2t/core/fixed_step.hpp>
 #include <g2t/rules/game.hpp>
 #include <g2t/view/collision_shapes.hpp>
+#include <g2t/world/biome.hpp>
 #include <g2t/world/feasibility.hpp>
 #include <g2t/world/segment.hpp>
 #include <g2t/world/world.hpp>
@@ -662,14 +663,15 @@ struct SeedRun {
     f64     seconds      = 0.0; // wall time
 };
 
-[[nodiscard]] SeedRun check_seeds(const Inputs& inputs, const Options& options) {
+[[nodiscard]] SeedRun check_seeds(const Inputs& inputs, const Options& options,
+                                  const world::WorldSettings& route) {
     SeedRun    run;
     std::mutex lock;
     const auto started  = std::chrono::steady_clock::now();
     const auto settings = check_settings(inputs);
     in_parallel(options.seeds, options.threads, [&](usize i) {
         const u64    seed = options.first + i;
-        world::World world(inputs.library, inputs.shapes.table, inputs.flight, inputs.world);
+        world::World world(inputs.library, inputs.shapes.table, inputs.flight, route);
         world.reset(seed, 0.0, options.start_time);
         const f64 until = world.planned_distance(options.seconds);
         // A narrow search first: a way it finds is a way (it is replayed);
@@ -1042,6 +1044,65 @@ void write_seeds(tools::JsonWriter& json, const Inputs& inputs, const Options& o
     return true;
 }
 
+// The full sample below follows normal play. Also start a small sample
+// in each biome, including test-only scenery, so no start is left to chance.
+[[nodiscard]] bool check_biomes(Inputs& inputs, const Options& options) {
+    const auto root = options.root + "/assets/world/";
+    const auto data = read_file(root + "biomes.json");
+    if (!data) {
+        return false;
+    }
+    const auto list = world::read_biomes(*data, "biomes.json");
+    if (!list) {
+        std::println(stderr, "world-check: {}", list.error().message);
+        return false;
+    }
+    auto names = list->playable;
+    names.insert(names.end(), list->tests.begin(), list->tests.end());
+    auto route = inputs.world;
+    route.biome_tags.clear();
+    for (const auto& name : names) {
+        const auto path = std::format("{}biomes/{}.json", root, name);
+        const auto file = read_file(path);
+        if (!file) {
+            return false;
+        }
+        const auto biome = world::read_biome(*file, path);
+        if (!biome || biome->name != name) {
+            std::println(stderr, "world-check: {}",
+                         biome ? "wrong biome in " + path : biome.error().message);
+            return false;
+        }
+        route.biome_tags.push_back(biome->segments);
+    }
+    inputs.world.biome_tags = route.biome_tags;
+    inputs.world.biome_tags.resize(list->playable.size());
+    auto sample  = options;
+    sample.seeds = std::min<usize>(20, options.seeds);
+    for (usize i = 0; i < names.size(); ++i) {
+        route.first_biome = i;
+        world::World probe(inputs.library, inputs.shapes.table, inputs.flight, route);
+        probe.reset(options.first, 0);
+        bool has_segment = false;
+        probe.for_each_block(
+            [&](const world::Block& block) { has_segment |= block.segment != world::kNoSegment; });
+        if (!has_segment) {
+            std::println(stderr, "world-check: no starting segment for {}", names.at(i));
+            return false;
+        }
+        const auto run = check_seeds(inputs, sample, route);
+        std::println("biome {}: {} seeds, {} blocked", names.at(i), sample.seeds,
+                     run.failures.size());
+        for (const auto& failure : run.failures) {
+            std::println(stderr, "BLOCKED seed {}: {}", failure.seed, failure.reason);
+        }
+        if (!run.failures.empty()) {
+            return false;
+        }
+    }
+    return true;
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -1049,9 +1110,12 @@ int main(int argc, char** argv) {
     if (!options) {
         return 2;
     }
-    const auto inputs = load(*options);
+    auto inputs = load(*options);
     if (!inputs) {
         return 2;
+    }
+    if (!check_biomes(*inputs, *options)) {
+        return 1;
     }
     const world::SegmentLibrary& library = inputs->library;
 
@@ -1064,7 +1128,7 @@ int main(int argc, char** argv) {
     const f64 segment_seconds = seconds_since(started);
 
     const PairRun           pairs = options->pairs ? check_pairs(*inputs, *options) : PairRun{};
-    const SeedRun           run   = check_seeds(*inputs, *options);
+    const SeedRun           run   = check_seeds(*inputs, *options, inputs->world);
     std::vector<SeedSample> samples(std::min(options->samples, options->seeds));
     in_parallel(samples.size(), options->threads,
                 [&](usize i) { samples[i] = sample_seed(*inputs, options->first + i, 60.0); });

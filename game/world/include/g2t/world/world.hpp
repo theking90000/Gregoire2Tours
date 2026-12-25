@@ -8,6 +8,7 @@
 #include <g2t/sim/flight.hpp>
 #include <g2t/sim/ground.hpp>
 #include <g2t/sim/simulation.hpp>
+#include <g2t/world/biome.hpp>
 #include <g2t/world/coins.hpp>
 #include <g2t/world/difficulty.hpp>
 #include <g2t/world/power_ups.hpp>
@@ -89,6 +90,9 @@ struct WorldSettings {
     // the seed still picks the models' variants. Scripts (reset_script)
     // are not affected.
     std::optional<SegmentIndex> forced_segment;
+    // Segment tag of each available biome (same order as the game's list).
+    std::vector<std::string> biome_tags{"cimes"};
+    usize                    first_biome = 0;
     // The runway before the start, where each game takes off (C13 T3).
     RunwaySettings runway{};
 
@@ -435,10 +439,10 @@ private:
 
     // The families of the segments (variants share one), and the ones this
     // world may pick (its biome).
-    std::vector<u16>          family_of_;
-    std::vector<SegmentIndex> eligible_;
-    std::vector<SegmentIndex> candidates_; // reserved: choosing never allocates
-    std::vector<u32>          weights_;
+    std::vector<u16>                       family_of_;
+    std::vector<std::vector<SegmentIndex>> eligible_;
+    std::vector<SegmentIndex>              candidates_; // reserved: choosing never allocates
+    std::vector<u32>                       weights_;
 
     std::vector<Block> blocks_; // the ring, kRingSize
     u64                first_rank_ = 0;

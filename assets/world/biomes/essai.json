@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "biome": "essai",
+  "segments": "cimes",
+  "description": "Décor de vérification des transitions, réservé aux essais.",
+  "ambiances": [
+    { "name": "essai-dusk", "weight": 1 }
+  ]
+}

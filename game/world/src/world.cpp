@@ -83,9 +83,9 @@ constexpr f64 kMaxStretch = 1.25;
     });
 }
 
-[[nodiscard]] bool in_biome(const Segment& segment) noexcept {
+[[nodiscard]] bool in_biome(const Segment& segment, std::string_view tag) noexcept {
     return std::ranges::any_of(
-        segment.biomes, [](const std::string& biome) { return biome == "cimes" || biome == "*"; });
+        segment.biomes, [tag](const std::string& biome) { return biome == tag || biome == "*"; });
 }
 
 // An index into `weights`, with a chance proportional to its weight.
@@ -228,6 +228,7 @@ World::World(const SegmentLibrary& library, const sim::ShapeTable& shapes,
 
     // Families: variants of a segment share their base's.
     const std::span<const Segment> segments = library.segments();
+    eligible_.resize(settings_.biome_tags.size());
     family_of_.resize(segments.size());
     for (usize i = 0; i < segments.size(); ++i) {
         family_of_[i] = static_cast<u16>(i);
@@ -237,8 +238,10 @@ World::World(const SegmentLibrary& library, const sim::ShapeTable& shapes,
                 break;
             }
         }
-        if (in_biome(segments[i])) {
-            eligible_.push_back(static_cast<SegmentIndex>(i));
+        for (usize biome = 0; biome < eligible_.size(); ++biome) {
+            if (in_biome(segments[i], settings_.biome_tags.at(biome))) {
+                eligible_.at(biome).push_back(static_cast<SegmentIndex>(i));
+            }
         }
     }
     candidates_.reserve(segments.size());
@@ -437,7 +440,7 @@ i32 World::choose(Block& block, Seconds time) noexcept {
                                 std::cmp_not_equal(index, last_segment_)));
     };
     for (u32 loosen = 0; loosen < 4 && candidates_.empty(); ++loosen) {
-        for (const SegmentIndex index : eligible_) {
+        for (const SegmentIndex index : eligible_.at(settings_.first_biome)) {
             if (allowed(index, loosen)) {
                 candidates_.push_back(index);
             }
@@ -473,7 +476,7 @@ i32 World::present(Block& block, ObstacleTypes pending, ObstacleTypes unlocked, 
                (loosen >= 2 || !need_calm(segment) || segment.intensity == Intensity::Calm);
     };
     for (u32 loosen = 0; loosen < 3 && candidates_.empty(); ++loosen) {
-        for (const SegmentIndex index : eligible_) {
+        for (const SegmentIndex index : eligible_.at(settings_.first_biome)) {
             if (fits(index, loosen)) {
                 candidates_.push_back(index);
             }

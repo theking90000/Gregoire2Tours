@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "biome": "essai",
+  "description": "Crépuscule violet, brume rose et lumière froide.",
+  "light": {
+    "sunDirection": [0.462, 0.174, 0.869],
+    "sun": { "color": "#A7A0FF", "intensity": 1.0 },
+    "skyAmbient": { "color": "#8C85FF", "intensity": 0.5 },
+    "groundAmbient": { "color": "#E294D2", "intensity": 0.28 },
+    "exposure": 1.0
+  },
+  "sky": {
+    "horizon": "#F197CF", "zenith": "#372679", "gradient": 0.55,
+    "sun": { "color": "#F0BFFF", "intensity": 2.0, "size": 2.8 },
+    "halo": { "color": "#FC69AC", "intensity": 0.45, "spread": 20 }
+  },
+  "fog": { "start": 450, "end": 1400, "obstacles": 0.65 },
+  "heightFog": { "top": -30, "aboveCut": 30, "amount": 1, "color": "#B66FAE" },
+  "shadows": { "strength": 0.75 },
+  "rim": { "color": "#E4C3FF", "intensity": 0.6, "power": 2.5, "scenery": 0.25 },
+  "grading": { "shoulder": 0.75 },
+  "curvature": { "down": 260, "start": 500 }
+}

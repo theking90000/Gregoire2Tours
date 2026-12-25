@@ -592,7 +592,7 @@ private:
   --seconds 1 --difficulty <essai>`). **Que changer pour quel effet :
   [`docs/GUIDE-DIFFICULTE.md`](docs/GUIDE-DIFFICULTE.md)** ; clés et bornes : fiche
   [C09](docs/chantiers/C09-difficulte.md), « Interfaces », « En bref ».
-- **Biomes et ambiances** (C16) : `assets/world/biomes/cimes.json` (le biome : ses
+- **Biomes et ambiances** (C16, C24) : `assets/world/biomes.json` (liste, décors d’essai séparés), `assets/world/biomes/<nom>.json` (le biome : ses
   ambiances et leurs poids) et `assets/world/ambiances/<nom>.json` (une ambiance :
   lumière, ciel, brumes, ombres, contour, courbure ; couleurs en sRGB `#RRGGBB`),
   **écrits à la main**, lus au

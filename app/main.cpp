@@ -86,8 +86,8 @@ constexpr std::string_view kSegmentsPath   = "world/segments.json";
 constexpr std::string_view kDifficultyPath = "world/difficulty.json";
 // The biome (C16, decision 9): its file names its ambiances (light, sky,
 // fogs), each a file of its own; all written by hand.
-constexpr std::string_view kBiomePath   = "world/biomes/cimes.json";
-constexpr std::string_view kAmbianceDir = "world/ambiances/";
+constexpr std::string_view kBiomeListPath = "world/biomes.json";
+constexpr std::string_view kAmbianceDir   = "world/ambiances/";
 
 // Set to true to log every raw input event (hover moves aside, they would
 // flood the log), natively and in the browser console: the way to check
@@ -151,6 +151,7 @@ struct Options {
     // `cimes-golden`, for every game; empty: drawn from the biome's at the
     // start of each game, from its seed.
     std::string ambiance;
+    std::string biome;
     // The sun's shadows (C16 T4): `--shadows=2048` (a map of 2048 texels,
     // the default), `1024`, `512`, `blob` (the fallback: a round shadow
     // under the plane, no map) or `off`. None: the quality profile's.
@@ -549,6 +550,16 @@ bool parse_bonus_option(std::string_view argument, Options& options) noexcept {
 
 // --ambiance= (C16). False when `argument` is not it.
 bool parse_ambiance_option(std::string_view argument, Options& options) noexcept {
+    constexpr std::string_view kBiomeOption = "--biome=";
+    if (argument.starts_with(kBiomeOption)) {
+        const auto name = argument.substr(kBiomeOption.size());
+        if (world::is_data_name(name)) {
+            options.biome = name;
+        } else {
+            log::warning("options: ignored {} (expected a biome name)", argument);
+        }
+        return true;
+    }
     constexpr std::string_view kAmbianceOption = "--ambiance=";
     if (!argument.starts_with(kAmbianceOption)) {
         return false;
@@ -1621,10 +1632,11 @@ private:
     void describe_progress(const sim::Flight& flight, const world::World& world,
                            u32 coins) noexcept {
         // The biome and the game's ambiance (C16).
-        progress_lines_.at(2)     = biome_ && ambiances_ready_
-                                        ? view::text_line("biome {}  ambiance {}", biome_->name,
-                                                          ambiance_names_.at(ambiance_index_))
-                                        : view::text_line("");
+        progress_lines_.at(2) = ambiances_ready_
+                                    ? view::text_line("biome {}  ambiance {}",
+                                                      biomes_.at(world_settings_.first_biome).name,
+                                                      ambiance_names_.at(ambiance_index_))
+                                    : view::text_line("");
         const world::Block* block = world.block_at(flight.distance);
         progress_lines_.at(0)     = view::text_line(
             "t {:.1f} s  {:.0f} m/s  tier {}  d<={}  tempo {:.2f}", flight.flying_time,
@@ -1722,103 +1734,128 @@ private:
         segments_.emplace(std::move(*library));
     }
 
-    // The biome (C16, decision 9) and its ambiances (light, sky, fogs),
-    // read once at startup: the biome's file, then every ambiance it names
-    // (or only the one --ambiance= asks for). The game waits for them: its
-    // look is part of it.
+    // Consume a metadata file once it arrives. Retry later if the shared
+    // file queue was full (models load at the same time).
+    std::optional<std::string> read_metadata(std::string_view path) {
+        if (!biome_request_) {
+            biome_request_ = files_.request(path);
+            return std::nullopt;
+        }
+        if (files_.status(*biome_request_) == platform::FileStatus::Pending) {
+            return std::nullopt;
+        }
+        auto data = files_.take(*biome_request_);
+        biome_request_.reset();
+        if (!data) {
+            fail_data(data.error().message());
+            return std::nullopt;
+        }
+        return text_of(*data);
+    }
+
+    void load_biome_list() {
+        const auto data = read_metadata(kBiomeListPath);
+        if (!data) {
+            return;
+        }
+        auto list = world::read_biomes(*data, kBiomeListPath);
+        if (!list) {
+            fail_data(list.error().message);
+            return;
+        }
+        biome_names_ = std::move(list->playable);
+        if (std::ranges::find(list->tests, options_.biome) != list->tests.end()) {
+            biome_names_.push_back(options_.biome);
+        }
+        if (!options_.biome.empty()) {
+            const auto found = std::ranges::find(biome_names_, options_.biome);
+            if (found == biome_names_.end()) {
+                log::warning("options: unknown biome {}, ignoring", options_.biome);
+            } else {
+                world_settings_.first_biome = static_cast<usize>(found - biome_names_.begin());
+            }
+        }
+        world_settings_.biome_tags.clear();
+    }
+
+    void load_biome() {
+        const auto& name = biome_names_.at(biomes_.size());
+        const auto  path = std::format("world/biomes/{}.json", name);
+        const auto  data = read_metadata(path);
+        if (!data) {
+            return;
+        }
+        auto biome = world::read_biome(*data, path);
+        if (!biome || biome->name != name) {
+            fail_data(biome ? std::format("{}: expected biome {}", path, name)
+                            : biome.error().message);
+            return;
+        }
+        ambiance_offsets_.push_back(ambiance_names_.size());
+        if (options_.ambiance.empty()) {
+            for (const auto& ambiance : biome->ambiances) {
+                ambiance_names_.push_back(ambiance.name);
+                ambiance_owners_.push_back(biomes_.size());
+            }
+        } else if (ambiance_names_.empty()) {
+            ambiance_names_.push_back(options_.ambiance);
+        }
+        world_settings_.biome_tags.push_back(biome->segments);
+        biomes_.push_back(std::move(*biome));
+    }
+
+    // Only the small settings files are needed here. A forced ambiance
+    // overrides the entire route, including the test biome.
     void load_ambiances() {
         if (ambiances_ready_ || data_failed_) {
             return;
         }
-        if (!biome_) {
+        if (biome_names_.empty()) {
+            load_biome_list();
+            return;
+        }
+        if (biomes_.size() < biome_names_.size()) {
             load_biome();
             return;
         }
-        if (ambiance_requests_.empty()) {
-            for (const std::string& name : ambiance_names_) {
-                const auto request = files_.request(std::format("{}{}.json", kAmbianceDir, name));
-                if (!request) {
-                    fail_data(std::format("cannot request the ambiance {}", name));
-                    return;
-                }
-                ambiance_requests_.push_back(*request);
-            }
+        const usize i    = ambiances_.size();
+        const auto  path = std::format("{}{}.json", kAmbianceDir, ambiance_names_.at(i));
+        const auto  data = read_metadata(path);
+        if (!data) {
             return;
         }
-        if (std::ranges::any_of(ambiance_requests_, [&](platform::FileRequest request) {
-                return files_.status(request) == platform::FileStatus::Pending;
-            })) {
+        auto ambiance = world::read_ambiance(*data, path);
+        if (!ambiance) {
+            fail_data(ambiance.error().message);
             return;
         }
-        for (usize i = 0; i < ambiance_requests_.size(); ++i) {
-            const std::string path = std::format("{}{}.json", kAmbianceDir, ambiance_names_.at(i));
-            auto              data = files_.take(ambiance_requests_.at(i));
-            if (!data) {
-                fail_data(data.error().message());
-                return;
-            }
-            auto ambiance = world::read_ambiance(text_of(*data), path);
-            if (!ambiance) {
-                fail_data(ambiance.error().message);
-                return;
-            }
-            if (options_.ambiance.empty() && ambiance->biome != biome_->name) {
-                fail_data(std::format(R"({}: biome "{}", listed by {} (biome "{}"))", path,
-                                      ambiance->biome, kBiomePath, biome_->name));
-                return;
-            }
-            ambiances_.push_back(std::move(*ambiance));
+        if (options_.ambiance.empty() &&
+            ambiance->biome != biome_names_.at(ambiance_owners_.at(i))) {
+            fail_data(std::format("{}: unexpected biome {}", path, ambiance->biome));
+            return;
         }
-        ambiance_requests_.clear();
-        ambiances_ready_ = true;
-        log::info("world: biome {}, ambiances {}", biome_->name,
-                  options_.ambiance.empty()
-                      ? "drawn at each game from its seed (force one: --ambiance=<name>)"
-                      : std::format("always {}", options_.ambiance));
+        ambiances_.push_back(std::move(*ambiance));
+        ambiances_ready_ = ambiances_.size() == ambiance_names_.size();
     }
 
-    // The biome's file, and the names of the ambiances to load.
-    void load_biome() {
-        if (!biome_request_) {
-            biome_request_ = files_.request(kBiomePath);
-            return;
-        }
-        if (files_.status(*biome_request_) == platform::FileStatus::Pending) {
-            return;
-        }
-        auto data      = files_.take(*biome_request_);
-        biome_request_ = std::nullopt;
-        if (!data) {
-            fail_data(data.error().message());
-            return;
-        }
-        auto biome = world::read_biome(text_of(*data), kBiomePath);
-        if (!biome) {
-            fail_data(biome.error().message);
-            return;
-        }
-        biome_.emplace(std::move(*biome));
-        if (!options_.ambiance.empty()) {
-            ambiance_names_ = {options_.ambiance};
-            return;
-        }
-        for (const world::BiomeAmbiance& ambiance : biome_->ambiances) {
-            ambiance_names_.push_back(ambiance.name);
-        }
+    [[nodiscard]] usize ambiance_for(usize biome, u64 seed) const noexcept {
+        return options_.ambiance.empty()
+                   ? ambiance_offsets_.at(biome) + world::pick_ambiance(biomes_.at(biome), seed)
+                   : 0;
     }
 
     // At the start of each game (a new seed), its ambiance: drawn from the
     // seed among the biome's (decision 9), or the one --ambiance= forces.
     void dress_game() {
-        if (!game_ || !graphics_ || !ambiances_ready_ || !biome_) {
+        if (!game_ || !graphics_ || !ambiances_ready_) {
             return;
         }
         const u64 seed = game_->state().seed;
         if (dressed_seed_ == seed) {
             return;
         }
-        dressed_seed_   = seed;
-        ambiance_index_ = options_.ambiance.empty() ? world::pick_ambiance(*biome_, seed) : 0;
+        dressed_seed_            = seed;
+        ambiance_index_          = ambiance_for(world_settings_.first_biome, seed);
         world::Ambiance ambiance = ambiances_.at(ambiance_index_);
         if (options_.curve) {
             // --curve= (C16 T7): the user's, over the file's.
@@ -2142,9 +2179,11 @@ private:
     std::optional<world::SegmentLibrary> segments_;
     // The biome and its ambiances (C16), the one of this game.
     std::optional<platform::FileRequest> biome_request_;
-    std::optional<world::Biome>          biome_;
+    std::vector<std::string>             biome_names_;
+    std::vector<world::Biome>            biomes_;
+    std::vector<usize>                   ambiance_offsets_;
+    std::vector<usize>                   ambiance_owners_;
     std::vector<std::string>             ambiance_names_; // to load: the biome's, or the forced one
-    std::vector<platform::FileRequest>   ambiance_requests_;
     std::vector<world::Ambiance>         ambiances_;
     bool                                 ambiances_ready_ = false;
     std::optional<u64>                   dressed_seed_; // the game its ambiance was drawn for

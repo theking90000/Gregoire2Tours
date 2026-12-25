@@ -185,7 +185,7 @@ besoin (pas forcément terminés).
 | C21 | Affichage bord à bord et zones sûres | C03 | Terminé | [C21](chantiers/C21-bord-a-bord.md) |
 | C22 | Atelier de modèles 3D | C02 | Terminé | [C22](chantiers/C22-atelier-modeles.md) |
 | C23 | Vérifications rapides (outillage) | C07, C09, C16 | Terminé | [C23](chantiers/C23-outillage.md) |
-| C24 | Le socle des décors (plusieurs biomes) | C07, C08, C13, C16, C17 | Planifié | [C24](chantiers/C24-socle-decors.md) |
+| C24 | Le socle des décors (plusieurs biomes) | C07, C08, C13, C16, C17 | En cours | [C24](chantiers/C24-socle-decors.md) |
 | C25 | Power-ups et objets rares | C11 | Terminé | [C25](chantiers/C25-power-ups.md) |
 | C26 | Identité et appareils (en ligne) | C30, C27 | À planifier | — |
 | C27 | Serveur du jeu | C30 | À planifier | — |

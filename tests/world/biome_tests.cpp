@@ -6,6 +6,7 @@
 #include <doctest/doctest.h>
 #include <support/world_data.hpp>
 
+#include <algorithm>
 #include <array>
 #include <filesystem>
 #include <string>
@@ -109,4 +110,19 @@ TEST_CASE("biome: the seeds the documentation gives draw each ambiance of the pe
     CHECK(drawn(0x28) == "cimes-morning");
     CHECK(drawn(0x29) == "cimes-golden");
     CHECK(drawn(0x2a) == "cimes-overcast");
+}
+
+TEST_CASE("biome: test scenery is opt-in and borrows the peaks' segments") {
+    const auto list =
+        world::read_biomes(testing::read_source_file("assets/world/biomes.json"), "biomes.json");
+    REQUIRE(list);
+    CHECK(std::ranges::find(list->playable, "essai") == list->playable.end());
+    CHECK(std::ranges::find(list->tests, "essai") != list->tests.end());
+    const auto test = world::read_biome(testing::read_source_file("assets/world/biomes/essai.json"),
+                                        "essai.json");
+    REQUIRE(test);
+    CHECK(test->segments == "cimes");
+    CHECK_FALSE(world::read_biomes(R"({"biomes":[],"tests":["essai"]})", "empty"));
+    CHECK_FALSE(world::read_biomes(R"({"biomes":["essai"],"tests":["essai"]})", "duplicate"));
+    CHECK_FALSE(world::read_biomes(R"({"biomes":["../bad"],"tests":[]})", "invalid"));
 }

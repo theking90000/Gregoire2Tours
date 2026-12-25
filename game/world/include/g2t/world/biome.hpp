@@ -27,9 +27,19 @@ struct BiomeAmbiance {
 };
 
 struct Biome {
-    std::string                name; // "cimes"
+    std::string                name;     // "cimes"
+    std::string                segments; // segment tag, normally the biome's own name
     std::vector<BiomeAmbiance> ambiances;
 };
+
+// The game's ordered list, with test-only biomes kept out of normal draws.
+struct BiomeList {
+    std::vector<std::string> playable;
+    std::vector<std::string> tests;
+};
+
+[[nodiscard]] std::expected<BiomeList, Error> read_biomes(std::string_view json,
+                                                          std::string_view source);
 
 // Reads a biome file. Everything is checked (keys, weights, ambiance names:
 // lowercase letters, digits, '-' and '.'); on an error the message says

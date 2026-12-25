@@ -31,6 +31,35 @@ bool is_data_name(std::string_view name) noexcept {
     });
 }
 
+std::expected<BiomeList, Error> read_biomes(std::string_view json, std::string_view source) {
+    Reader         reader(source);
+    const Document document(yyjson_read(json.data(), json.size(), YYJSON_READ_NOFLAG));
+    if (!document) {
+        return failure(std::format("{}: not valid JSON", source));
+    }
+    const yyjson_val* root = yyjson_doc_get_root(document.get());
+    if (!reader.only(root, "the file", {"biomes", "tests"})) {
+        return Fail(reader.error());
+    }
+    auto playable = reader.strings(root, "the file", "biomes");
+    auto tests    = reader.strings(root, "the file", "tests");
+    if (!playable || !tests) {
+        return Fail(reader.error());
+    }
+    if (playable->empty()) {
+        return failure(std::format("{}: expected a playable biome", source));
+    }
+    for (const auto* group : {&*playable, &*tests}) {
+        for (const auto& name : *group) {
+            if (!is_data_name(name) ||
+                std::ranges::count(*playable, name) + std::ranges::count(*tests, name) != 1) {
+                return failure(std::format("{}: invalid or duplicate biome '{}'", source, name));
+            }
+        }
+    }
+    return BiomeList{.playable = std::move(*playable), .tests = std::move(*tests)};
+}
+
 std::expected<Biome, Error> read_biome(std::string_view json, std::string_view source) {
     Reader         reader(source);
     const Document document(yyjson_read(json.data(), json.size(), YYJSON_READ_NOFLAG));
@@ -38,7 +67,8 @@ std::expected<Biome, Error> read_biome(std::string_view json, std::string_view s
         return failure(std::format("{}: not valid JSON", source));
     }
     const yyjson_val* root = yyjson_doc_get_root(document.get());
-    if (!reader.only(root, "the file", {"version", "biome", "description", "ambiances"})) {
+    if (!reader.only(root, "the file",
+                     {"version", "biome", "description", "segments", "ambiances"})) {
         return Fail(reader.error());
     }
     const std::optional<f32> version = reader.number(root, "version", "version", 0, 1e9);
@@ -54,7 +84,15 @@ std::expected<Biome, Error> read_biome(std::string_view json, std::string_view s
     if (!name) {
         return Fail(reader.error());
     }
-    biome.name = *name;
+    biome.name     = *name;
+    biome.segments = *name;
+    if (yyjson_obj_get(root, "segments") != nullptr) {
+        const auto tag = reader.string(root, "the file", "segments");
+        if (!tag || !is_data_name(*tag)) {
+            return failure(std::format("{}: invalid segment tag", source));
+        }
+        biome.segments = *tag;
+    }
     if (yyjson_obj_get(root, "description") != nullptr &&
         !reader.string(root, "the file", "description")) {
         return Fail(reader.error());
