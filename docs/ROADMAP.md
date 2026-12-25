@@ -200,7 +200,7 @@ besoin (pas forcément terminés).
 | C36 | Version ordinateur | C20, C34, C35 | Terminé | [C36](chantiers/C36-ordinateur.md) |
 | C37 | Célébrations des réussites | C14, C18, C31 | Terminé | [C37](chantiers/C37-celebrations.md) |
 | C38 | Décor : la ville portuaire | C24, C22, C08 | Terminé | [C38](chantiers/C38-ville-portuaire.md) |
-| C39 | Décor : la campagne et ses éoliennes | C24, C22, C08 | En cours | [C39](chantiers/C39-campagne.md) |
+| C39 | Décor : la campagne et ses éoliennes | C24, C22, C08 | Terminé | [C39](chantiers/C39-campagne.md) |
 | C40 | Décor : le canyon désertique | C24, C22, C08 | Brouillon | [C40](chantiers/C40-canyon.md) |
 | C41 | Décor : la côte et ses falaises | C24, C22, C08 | Brouillon | [C41](chantiers/C41-cote-falaises.md) |
 
@@ -723,8 +723,10 @@ validé par l'utilisateur le 2026-12-11 : C10 → C11 → C18 → C17 ; C11 scin
 était le dernier chantier ; version 0.20.0). Jalon suivant : **J4** (reste C30, C14, C20 ; C30 séparé de C20 le 2026-12-14). C30 terminé le 2026-12-14 (sans nouvelle version) ; C14 terminé le 2026-12-15 (version 0.21.0) ; C20 terminé le 2026-12-15 (version 0.22.0) : **J4 terminé**. Jalon suivant : **J5** (ordre à fixer avec l'utilisateur ; C32, demandé le 2026-12-16, passe en premier). C32 terminé le 2026-12-16 (version 0.23.0). C15 terminé le 2026-12-17 (version 0.24.0) ; suite prévue : **C33** (nouveaux appareils) ; ordre de C31 et C24 à fixer. Le 2026-12-19, l'utilisateur fait passer **C34** (publication) avant C33. C34 terminé le 2026-12-19 (version 0.25.0, premier site publié sur GitHub Pages) ; suite : C33 ou C35, à choisir. C35 terminé le 2026-12-19 (version 0.26.0, première Release GitHub avec l'APK ; pas encore essayé sur un téléphone). C36 terminé le 2026-12-19 (version 0.27.0) : **jalon « Sortie 1.0 » terminé** (le numéro 1.0.0 reste à décider avec l'utilisateur). Suite : C33, C31, C24 (J5). C33 terminé le 2026-12-19 (version 0.28.0) ; reste de J5 : C31, C24. C31 terminé le 2026-12-19 (version 0.29.0) ; C37 (célébrations des réussites) ajouté à J5 à la demande de l'utilisateur ; reste de J5 : C37, C24. C37 terminé le 2026-12-19 (version 0.30.0). Le 2026-12-19, l'utilisateur fait écrire un chantier par décor : reste de J5 : **C24** (socle) puis C38 → C39 → C40 → C41 (ordre validé par l'utilisateur le 2026-12-19 ; fiche C24 validée, fiches des décors à valider au moment de les lancer).
 
 Le 2026-12-25, C24 est intégré à `main` et C38 est terminé (version 0.31.0).
-Les vols alternent entre les cimes et la ville portuaire. Pour les trois décors
-restants de J5 (C39 → C40 → C41), voir [Repartir du port](GUIDE-BIOMES.md#repartir-du-port).
+Le même jour, C39 est terminé en version 0.32.0. Les parties ordinaires et
+les défis du jour alternent entre les cimes, la ville portuaire et la campagne.
+Pour les deux décors restants de J5 (C40 → C41), voir le
+[guide des biomes](GUIDE-BIOMES.md#repartir-du-port).
 
 Ordre suivi dans J1 : **C04** (il apporte aussi la bibliothèque
 mathématique dont tout le reste a besoin) → C03 → C21 → C02 → C22 → C01 → C05 → C06 → C07 (base)
@@ -738,7 +740,7 @@ que le jeu est agréable à jouer.
 | Biome | Obstacles typiques | Intérêt |
 |---|---|---|
 | **Ville portuaire** (jouable depuis la 0.31.0) | grues portuaires, ponts, conteneurs, cheminées de cargo | deux hauteurs de vol entre les quais et les toits |
-| Campagne et éoliennes | éoliennes qui tournent (mobiles), lignes HT, silos, montgolfières | calme, lumineux, facile à lire |
+| **Campagne et éoliennes** (jouable depuis la 0.32.0) | mâts d’éoliennes, pylônes, lignes électriques, silos, montgolfières mobiles | rangées espacées, vol au-dessus des champs et des granges |
 | Canyon désertique | arches rocheuses, couloirs étroits, montgolfières | sensation de vitesse, peu d'objets à modéliser |
 | Vallée alpine | téléphériques (câbles mobiles), sapins, barrages, ponts | contraste neige / ciel |
 | Côte et falaises | phares, ponts suspendus, voiliers, mouettes | couleurs vives |

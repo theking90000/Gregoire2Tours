@@ -51,6 +51,10 @@ Un biome, c'est :
   Chaque maillage demande deux tampons, en plus des cinq tampons annexes.
   Vérifier `sim::kMaxShapes`, `SceneView::kMaxMeshes` et `gfx::Device::kBufferPoolSize`.
   Régénérer deux fois avec `just assets` et vérifier les chargements en vol.
+  En 0.32.0, le test de charge de [la campagne](chantiers/C39-campagne.md)
+  donne une borne de 192 maillages sur 256 et 389 tampons sur 512.
+  La simulation utilise 108 formes de collision sur 128 et 135 boîtes
+  sur 512. Recompter les formes avant d’ajouter des variantes.
 - Tester le titre, le hangar et le décollage dès la première dalle.
   Au port, la mer est continue grâce au décalage de piste de 100 m
   et aux mêmes joints entre les rangées de départ et de vol. Tester
@@ -58,6 +62,11 @@ Un biome, c'est :
   Pour les traverses hautes (`P`, `S`), la vue se dégage quand le centre
   de l’avion dépasse la face arrière de la boîte orientée. Vérifier
   aussi le choc de face, l’ombre et la voie voisine.
+  Depuis le titre, ouvrir le hangar, laisser la caméra tourner puis revenir
+  au titre. Dans [la campagne](../assets/world/biomes/campagne.json),
+  une ferme masquait l’avion depuis le hangar. Vérifier toutes les
+  variantes des rangées de départ autour de la dalle de
+  [`HangarSettings`](../game/world/include/g2t/world/runway.hpp).
 - Enlever l’emprunt de grilles avant les essais de progression.
   Partager une grille en ajoutant son étiquette dans le lot existant.
   Tester le départ, les deux sens de transition et le défi du jour.
@@ -109,6 +118,21 @@ en pause. Le monde génère ce passage sans grille à écrire. Vérifier les rac
 les silhouettes, les sons et les obstacles avant, pendant et après le passage.
 Faire aussi un essai sans invincibilité, par exemple
 `just dev --biome=essai --biome-every=20 --seed=41 --save=memory`.
+
+Avec les trois décors de la 0.32.0, ces deux vols couvrent les six sens
+de passage sans imposer le départ. Laisser tourner chacun environ 45 s.
+
+```sh
+just dev --seed=8 --biome-every=5 --moves=down@6.65,up@21.93 --save=memory
+just dev --seed=15 --biome-every=5 --moves=left@6.1,right@10,right@14.1,left@18 --save=memory
+```
+
+La graine 8 suit le circuit port → cimes → campagne → port. La 15 suit
+cimes → port → campagne → cimes. Limiter `--moves` à 16 gestes par
+partie. Au-delà, le jeu ignore la liste entière. Pour contrôler le défi
+du jour depuis un autre décor, lancer `just dev --seed=8 --day=2026-12-25
+--moves=down@5.67 --save=memory`, ouvrir « Missions » puis « Jouer le défi ».
+Le titre montre le port et le défi démarre en campagne.
 
 ## 3. Le biome et ses ambiances
 

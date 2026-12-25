@@ -4,6 +4,11 @@
 
 - D'autres décors.
 
+## 0.32.0 — La campagne et ses éoliennes (25/12/2026)
+
+- Survolez les champs entre les éoliennes et les montgolfières.
+- Suivez les flèches pour franchir les lignes électriques.
+
 ## 0.31.0 — La ville portuaire (25/12/2026)
 
 - En vol, vous passez des cimes à la ville portuaire et inversement.

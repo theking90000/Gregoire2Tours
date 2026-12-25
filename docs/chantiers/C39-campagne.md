@@ -2,9 +2,9 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| En cours | J5 | C24, C22, C08 |
+| Terminé | J5 | C24, C22, C08 |
 
-> Le Dot valide les étapes sur délégation du propriétaire. La référence est
+> Le Dot a validé les trois étapes sur délégation du propriétaire. La référence est
 > `C39-Campagne.png` (`libfile_a3301deeb51481918c579d6553895779`).
 
 ## Objectif
@@ -38,7 +38,7 @@ des balises orange à flèche cyan.
    - **éolienne** : son mât → changer de couloir ; ses pales **tournent** mais restent
      hors des couloirs (décor vivant, pas un piège) ;
    - **ligne haute tension** entre deux pylônes : basse → **sauter**, haute → **se
-     baisser** (flèche sur les boules de balisage) ;
+     baisser** (flèche cyan sur chaque balise orange) ;
    - **pylône** → changer de couloir ;
    - **silo** et **grange** : un mur → changer de couloir, ou monter sur le toit par
      une rampe (meules de foin) ;
@@ -112,19 +112,20 @@ des balises orange à flèche cyan.
 - [x] T4 — **Tronçons**. *(critère : `just check world`)*
 - [x] T5 — **Branchement** : palette, lisibilité, suite des décors. *(critère : `just
   check world web`)*
-- ⏸ **Pause : le Dot examine le vol** (`just dev --biome=campagne`)
-- [ ] T6 — Retouches.
+- [x] **Vols et défis validés par le Dot**
+- [x] T6 — Clôture en version 0.32.0, sans retouche supplémentaire.
 
 ## Critères de fin
 
 - Un décor reposant, reconnaissable, dans toutes ses ambiances.
 - Les lignes électriques se lisent (sauter ou se baisser) sans hésiter.
-- Fluide sur téléphone, malgré les éoliennes qui tournent.
+- Fluidité sur téléphone avec les pales en mouvement (reste à mesurer).
 
 ## Risques et questions ouvertes
 
-- Les câbles fins se voient mal de loin, surtout sur petit écran : balisage et
-  épaisseur à régler en jeu.
+- Les balises ont été vérifiées en paysage et en portrait sur ordinateur.
+  La mémoire et la fluidité sur téléphone restent à contrôler. Les mesures
+  du pilote logiciel Mesa ne permettent pas de les déduire.
 
 ## Journal
 
@@ -303,3 +304,15 @@ des balises orange à flèche cyan.
   mémoire et fluidité sur téléphone à mesurer. Commandes, journaux,
   planches et vidéos sur ce clone dans `build/c39/validation/T4-T5/`,
   voir `LECTURE.md`. Pause pour le Dot avant la clôture.
+- 2026-12-25 — Le Dot valide les dix familles rurales, les six sens de
+  passage, les trois défis et la vue en portrait. Il confirme l'activation
+  des cimes, du port et de la campagne, avec `essai` réservé aux tests.
+  T6 clôt C39 en version 0.32.0. Le journal joueur et le guide sont à
+  jour. La clôture ne change ni les données de jeu ni le code. Les
+  limites relevées sur téléphone et à la fermeture de Mesa en debug
+  restent consignées. Le Dot prend en charge l'envoi de `main`.
+- 2026-12-25 — La première rédaction du journal joueur atteignait
+  561 éléments dessinés sur l'écran « Nouveautés », pour une limite
+  stricte de moins de 560. Après raccourcissement des deux phrases,
+  les 11 tests du journal et de son affichage passent sans modifier
+  la limite. Le script de notes extrait le titre et les deux phrases.
