@@ -63,7 +63,6 @@ des balises orange à flèche cyan.
 - Le mât de bord de piste `farm.turbine` reçoit le rotor `farm.rotor` en
   (0, 111, −11). Le point d'attache du rotor est (0, 24, 0) dans le
   modèle recentré, l'axe est z et le rayon des pales vaut 48 m.
-
 - `view::ModelCache::update` conserve un seul maillage par variante.
   Après le démarrage, les modèles prêts puis les silhouettes à rétablir
   partagent les deux envois par image, échecs compris. Le remplacement
@@ -77,7 +76,7 @@ des balises orange à flèche cyan.
   Les grilles du port restent empruntées jusqu'à T4.
 - Les variantes de `farm.tower` sont le silo ardoise, le pylône, le mât
   d'éolienne et le silo rouge, dans cet ordre. Le moyeu de la variante 2
-  se place en (0, 455,7, −11) dans le modèle, à 195,7 m au-dessus du
+  se place en (x = 0, y = 455,7 et z = −11) dans le modèle, à 195,7 m au-dessus du
   plancher. Le rotor commun balaie les altitudes 147,7 à 243,7 m.
 - Les lignes `farm.cable`, `farm.drop` et `farm.line-high` se franchissent
   en se baissant et `farm.line-low` en sautant. Les balises indiquent
@@ -90,7 +89,6 @@ des balises orange à flèche cyan.
   les lumières sur le même parcours, garder la graine 41 et passer
   `--ambiance=campagne-spring`, `--ambiance=campagne-noon` ou
   `--ambiance=campagne-golden`.
-
 - `world::BiomeScene::rotor` associe une pièce tournante à une variante
   de tour ou de décor. `World::for_each_scene_piece` et
   `world::for_each_scene_decor` donnent la scène du support même à la
@@ -103,9 +101,9 @@ des balises orange à flèche cyan.
 - [x] T1 — **Ambiances** : 3 propositions, captures en jeu. *(critère : captures dans
   toutes les ambiances)*
 - [x] **Ambiances validées par le Dot**
-- [ ] T2 — **Décor** dans l'atelier (champs, fermes, silos, collines, villages, piste
+- [x] T2 — **Décor** dans l'atelier (champs, fermes, silos, collines, villages, piste
   en herbe). *(critère : planches en contexte)*
-- [ ] T3 — **Obstacles propres** (dont éoliennes animées et montgolfière mobile).
+- [x] T3 — **Obstacles propres** (dont éoliennes animées et montgolfière mobile).
   *(critère : planches en contexte, toutes ambiances)*
 - ⏸ **Pause : le Dot valide décor et obstacles**
 - [ ] T4 — **Tronçons**. *(critère : `just check world`)*
@@ -208,3 +206,36 @@ des balises orange à flèche cyan.
   du décor de départ ne traverse son emprise au-dessus du sol. Deux
   vues du hangar et le retour au titre sont vérifiés sur la graine 41.
   `just test` réussi. Les rangées en vol restent inchangées.
+- 2026-12-25 — T2 et T3, contrôle complet `just check world web` sur
+  `1b47cfb`. 73 groupes CTest et 165 tests JavaScript, 124 tronçons,
+  15 376 paires et 2 000 graines de 180 s sans blocage dans la sélection
+  ordinaire. Le départ d'essai en campagne est vérifié sur 20 graines.
+  Les neuf avertissements de l'analyse des 249 fichiers sont identiques
+  à C38. WebGPU et WebGL2 compilés avec Binaryen 134 au lieu de 133.
+- 2026-12-25 — Sous Fedora, `just dev --biome=campagne --seed=41`
+  sans esquive donne un choc à 1 095 m. Avec `--moves=down@6.86`,
+  l'avion continue. Dans les deux cas, à la fermeture de l'affichage
+  privé, LeakSanitizer signale 368 octets et le processus de debug
+  quitte en erreur. Les trois allocations ont été localisées dans
+  Gallium via GLX Mesa lors de l'initialisation graphique. Aucune
+  alerte de validation graphique de sokol. Comme en C38, la configuration
+  locale garde la détection des fuites active avec
+  `alloc_dealloc_mismatch=0`.
+- 2026-12-25 — En natif sans invincibilité, `--biome=campagne` avec
+  `--biome-every=5` donne un aller-retour par le port sur la graine 41
+  (6 034 m, 47 pièces), puis sur la graine 40 un vol par les cimes avec
+  postcombustion (6 858 m, 48 pièces). La planche des obstacles utilise
+  des tronçons imposés et l'invincibilité pour comparer les trois
+  éclairages. Le départ en qualité moyenne après correction du hangar
+  atteint 2 626 m et 35 pièces sans invincibilité.
+- 2026-12-25 — Après le déplacement de la ferme au départ, `just build`
+  et essais WebGL2 dans Brave sur `7a8704f`. Titre, hangar puis retour
+  et décollage à midi en paysage. La première ligne est franchie sans
+  invincibilité dans les trois ambiances. Descente à 6,86 s pour les
+  graines 41 et 34 (matin en portrait), à 6,52 s pour la graine 42.
+  Sur cette dernière, un premier essai à 6,86 s a donné un choc à
+  1 039 m et la limite de 96 particules en qualité basse a écarté
+  17 particules de l'explosion. Aucun changement de cette limite.
+  WebGPU compilé uniquement. Fluidité et mémoire sur téléphone non
+  vérifiées. Planches, films, commandes et journaux locaux dans
+  `build/c39/validation/T2-T3/LECTURE.md`. Pause pour le Dot avant T4.
