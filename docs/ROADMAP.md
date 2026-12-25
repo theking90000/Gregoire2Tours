@@ -185,7 +185,7 @@ besoin (pas forcément terminés).
 | C21 | Affichage bord à bord et zones sûres | C03 | Terminé | [C21](chantiers/C21-bord-a-bord.md) |
 | C22 | Atelier de modèles 3D | C02 | Terminé | [C22](chantiers/C22-atelier-modeles.md) |
 | C23 | Vérifications rapides (outillage) | C07, C09, C16 | Terminé | [C23](chantiers/C23-outillage.md) |
-| C24 | Le socle des décors (plusieurs biomes) | C07, C08, C13, C16, C17 | En cours | [C24](chantiers/C24-socle-decors.md) |
+| C24 | Le socle des décors (plusieurs biomes) | C07, C08, C13, C16, C17 | Terminé | [C24](chantiers/C24-socle-decors.md) |
 | C25 | Power-ups et objets rares | C11 | Terminé | [C25](chantiers/C25-power-ups.md) |
 | C26 | Identité et appareils (en ligne) | C30, C27 | À planifier | — |
 | C27 | Serveur du jeu | C30 | À planifier | — |
@@ -580,25 +580,15 @@ aucune règle ni vérification retirés. Règles écrites dans `AGENT.md` et le 
 `MANAGER.md`. Hors périmètre : performance du jeu (C20), CI en ligne.
 
 ### C24 — Le socle des décors (plusieurs biomes)
-Redécoupé le 2026-12-19 à la demande de l'utilisateur : C24 prépare le moteur pour
-plusieurs décors, et chaque décor a son chantier (C38 ville portuaire, C39 campagne,
-C40 canyon, C41 côte), fiches écrites d'avance le même jour (exception à la règle
-« planifier au moment de commencer » : relire leurs tâches avant de les lancer).
-Texte d'origine : Suite de C16 pour le jalon J5 : un ou plusieurs biomes de plus (candidats au §6 :
-ville portuaire, campagne, canyon…), chacun avec son ambiance (une ou plusieurs),
-ses modèles, sa palette et ses tronçons, en suivant `docs/GUIDE-BIOMES.md`.
-**Ce que C16 laisse à C24** : le **changement de biome en cours de partie** (tronçon
-`kind: "transition"` de C07, fondu d'une ambiance à l'autre, tirage d'une ambiance à
-l'entrée de chaque biome ; décision 10 de C16) ; le **chargement selon le biome**
-(étiquette `biomes` déjà posée dans le catalogue, tri à faire) ; ce qui est encore en
-dur pour les cimes (`GUIDE-BIOMES.md`) ; les obstacles propres à d'autres biomes
-(« Ce que C08 laisse à C16 » ci-dessus). Les nuages low-poly (mis de côté) et la
-courbure latérale (abandonnée : cisaillement) ne sont pas à reprendre sans
-l'utilisateur.
-**Ce que C17 laisse à C24** : une **musique par biome**, chargée à l'entrée du biome
-et libérée ensuite (relecture T8 de C17 : chaque musique décodée pèse 5 à 7 Mio) :
-`Mixer::clear_clip`, `SoundBank::request(id)` à la demande, et `GameSound` qui change
-la piste de course quand elle est muette (menu, crash) sans relancer l'horloge musicale.
+Terminé le 2026-12-25 sur la branche de travail, sans nouvelle version.
+La seed détermine la suite des décors, y compris dans le défi du jour. Le
+passage en vol mélange les ambiances pendant environ 3 s. Les modèles et la
+musique suivent les décors courant et suivant. Les pistes de départ se
+choisissent dans les données. Le décor `essai` permet de vérifier le passage et
+les hélicoptères mobiles sans les ajouter aux parties normales. Voir
+[le guide des biomes](GUIDE-BIOMES.md) et [la fiche C24](chantiers/C24-socle-decors.md)
+pour les mesures et les limites de validation sur téléphone.
+Les décors ont chacun leur chantier, dans l’ordre C38, C39, C40 et C41.
 
 ### C25 — Power-ups et objets rares
 Séparé de C11 le 2026-12-12 (demande de l'utilisateur). **Propositions du chef de
@@ -731,6 +721,8 @@ validé par l'utilisateur le 2026-12-11 : C10 → C11 → C18 → C17 ; C11 scin
 2026-12-12 (pièces en C11, power-ups en C25). Suite fixée par l'utilisateur le
 2026-12-13 : **C18 → C25 → C17** (C12 et C13, de J4, ont été faits entre-temps). J3 terminé le 2026-12-14 (C17
 était le dernier chantier ; version 0.20.0). Jalon suivant : **J4** (reste C30, C14, C20 ; C30 séparé de C20 le 2026-12-14). C30 terminé le 2026-12-14 (sans nouvelle version) ; C14 terminé le 2026-12-15 (version 0.21.0) ; C20 terminé le 2026-12-15 (version 0.22.0) : **J4 terminé**. Jalon suivant : **J5** (ordre à fixer avec l'utilisateur ; C32, demandé le 2026-12-16, passe en premier). C32 terminé le 2026-12-16 (version 0.23.0). C15 terminé le 2026-12-17 (version 0.24.0) ; suite prévue : **C33** (nouveaux appareils) ; ordre de C31 et C24 à fixer. Le 2026-12-19, l'utilisateur fait passer **C34** (publication) avant C33. C34 terminé le 2026-12-19 (version 0.25.0, premier site publié sur GitHub Pages) ; suite : C33 ou C35, à choisir. C35 terminé le 2026-12-19 (version 0.26.0, première Release GitHub avec l'APK ; pas encore essayé sur un téléphone). C36 terminé le 2026-12-19 (version 0.27.0) : **jalon « Sortie 1.0 » terminé** (le numéro 1.0.0 reste à décider avec l'utilisateur). Suite : C33, C31, C24 (J5). C33 terminé le 2026-12-19 (version 0.28.0) ; reste de J5 : C31, C24. C31 terminé le 2026-12-19 (version 0.29.0) ; C37 (célébrations des réussites) ajouté à J5 à la demande de l'utilisateur ; reste de J5 : C37, C24. C37 terminé le 2026-12-19 (version 0.30.0). Le 2026-12-19, l'utilisateur fait écrire un chantier par décor : reste de J5 : **C24** (socle) puis C38 → C39 → C40 → C41 (ordre validé par l'utilisateur le 2026-12-19 ; fiche C24 validée, fiches des décors à valider au moment de les lancer).
+
+Le 2026-12-25, C24 est terminé sur la branche de travail. Les quatre décors restent à réaliser dans J5.
 
 Ordre suivi dans J1 : **C04** (il apporte aussi la bibliothèque
 mathématique dont tout le reste a besoin) → C03 → C21 → C02 → C22 → C01 → C05 → C06 → C07 (base)

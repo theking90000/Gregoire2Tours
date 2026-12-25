@@ -16,8 +16,8 @@ des obstacles ajoutés ensuite (`P`, `s`, `S`, les flèches d'esquive) dans la f
 | Je veux… | Je fais… |
 |---|---|
 | voir tous les tronçons | `just gallery`, puis `/segments.html` |
-| retoucher un tronçon | modifier sa grille dans son lot, `tools/world/segments/lot-NN.mjs` (lots 01 à 06) |
-| ajouter un lot | un nouveau fichier `tools/world/segments/lot-07.mjs` (§5) |
+| retoucher un tronçon | modifier sa grille dans son lot, `tools/world/segments/lot-NN.mjs` (lots 01 à 07) |
+| ajouter un lot | le prochain numéro libre dans `tools/world/segments/` (§5) |
 | ajouter un type d'obstacle (une lettre) | la recette du §11 |
 | ajouter un motif | une entrée dans `tools/world/motifs.mjs` (§3) |
 | vérifier et mesurer | `just segments` (aucune alerte, aucune seed bloquée) |
@@ -65,6 +65,8 @@ colonnes : G (gauche), C (centre), D (droite). Chaque ligne est une **rangée** 
 | `A` | mât (tour télécom), sur le plancher ou un toit | sauter ; retomber dessus = se poser |
 | `W` | château d'eau, sur un toit seulement | sauter ; retomber dessus = se poser |
 | `H` | hélicoptère seul (trop haut pour être sauté) | se baisser, ou changer de couloir |
+| `<` / `>` | hélicoptère qui glisse à gauche / à droite en 2 s | se baisser ou quitter le couloir d’arrivée |
+| `[` / `]` | même trajet en dérive lente, 3,2 s | même esquive |
 | `h` | hélicoptère porteur (sa charge à hauteur de vol) | sauter, ou changer de couloir |
 | `G` | flèche de grue, depuis un couloir extérieur (une ou deux cases `G` côte à côte) | se baisser, ou changer de couloir |
 | `P` | passerelle (C08), depuis un couloir extérieur : une, deux ou trois cases `P` côte à côte, à une même hauteur ; sur un seul couloir, le jeu met parfois une enseigne ou une nacelle à la place (même rôle, même boîte) | se baisser (trop haute pour être sautée : dessus au niveau d'un toit) ; sur trois couloirs, **se baisser obligatoirement** |
@@ -75,6 +77,16 @@ colonnes : G (gauche), C (centre), D (droite). Chaque ligne est une **rangée** 
 depuis un couloir extérieur (`G` : une ou deux ; `P`, `s`, `S` : une à trois), sur une
 même surface ; `.. .P ..` seul est refusé. Un `s` et un `S` peuvent partager une
 rangée (`.s .. .S`).
+
+**Les hélicoptères mobiles** ([C24](chantiers/C24-socle-decors.md)) se
+notent dans leur couloir **d’arrivée**, sur le plancher. Dans `.. .> ..`,
+l’hélico part de gauche vers le centre. Dans `.. .[ ..`, il arrive au centre
+depuis la droite. Le départ exige une case `..` libre, réservée à ce seul
+mobile. Le miroir inverse aussi les signes. Le déplacement suit la distance
+de vol, avec un feu pulsé du côté du mouvement. À vitesse nominale, il finit
+0,5 s avant la rangée. Le validateur contrôle le trajet et rejoue le passage.
+Voir [le lot 07](../tools/world/segments/lot-07.mjs) et essayer
+`just dev --biome=essai --seed=41 --save=memory`.
 
 **Le code visuel des esquives** (C08, décision 11) : l'obstacle montre lui-même
 l'esquive par une grosse flèche cyan (rôle de couleur `dodge`) en relief sur sa face

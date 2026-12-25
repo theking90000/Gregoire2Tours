@@ -1,9 +1,8 @@
 # Guide : faire un biome, régler une ambiance
 
-Ce guide sert à **préparer un deuxième biome** (après les cimes) et à **retoucher
-l'ambiance** d'un biome existant. Il résume ce que C16 a mis en place ; le détail de
-chaque morceau (format, code, mesures) est dans la fiche
-[C16](chantiers/C16-direction-artistique.md), section « Interfaces ».
+Ce guide explique comment **ajouter un décor** ou **retoucher son ambiance**.
+Les fiches [C16](chantiers/C16-direction-artistique.md) et
+[C24](chantiers/C24-socle-decors.md) détaillent les choix de rendu et de parcours.
 
 Mots utilisés :
 
@@ -19,7 +18,7 @@ Mots utilisés :
 |---|---|---|
 | Une nouvelle ambiance pour un biome | copier un fichier de `assets/world/ambiances/`, le régler, l'ajouter au biome (§3) | `just dev --ambiance=<nom>`, captures (§6) |
 | Changer la lumière, le ciel, la brume… | la clé du fichier d'ambiance (§7) | `just dev --ambiance=<nom>`, planches (§6) |
-| Un nouveau biome | §2 à §6, dans l'ordre | `just test`, `just smoke`, planches |
+| Un nouveau biome | §2 à §6, dans l’ordre | `just check world web`, essais en vol et planches |
 | Un modèle pour un biome | l'atelier et l'étiquette `biomes` (§4) | `just gallery`, en jeu |
 | Une couleur d'obstacle ou de décor | un rôle de la palette (§5) | `just assets`, `bun test` dans `tools/assets`, en jeu |
 
@@ -37,25 +36,45 @@ Un biome, c'est :
    [`GUIDE-TRONCONS.md`](GUIDE-TRONCONS.md)) ;
 5. les **couleurs** dans la palette de l'atelier (§5).
 
-**Ce qui est encore en dur pour les cimes** (à changer dans le chantier qui ajoute
-le deuxième biome, pas avant) :
+### Brancher le décor
 
-- le jeu lit un seul biome : `kBiomePath = "world/biomes/cimes.json"` dans
-  `app/main.cpp` ;
-- le générateur ne prend que les tronçons `cimes` ou `*` : `in_biome()` dans
-  `game/world/src/world.cpp` ;
-- les hauteurs du monde (coupe des tours sous le plancher, toits, marches, rampes)
-  sont celles des cimes : `world::Heights` (`game/world/include/g2t/world/segment.hpp`)
-  et leur référence côté atelier `tools/assets/cimes.mjs` ;
-- tous les modèles sont chargés, quel que soit le biome (l'étiquette `biomes` est lue
-  mais pas encore utilisée pour charger : ROADMAP, « chargement selon le biome ») ;
-- le changement de biome en cours de partie n'existe pas encore (décision 10 de C16 :
-  un tronçon `kind: "transition"` et un fondu d'une ambiance à l'autre, plus tard).
+Dans `assets/world/biomes.json`, garder au moins un nom dans `biomes`.
+Utiliser chaque nom une seule fois, sans chemin ni extension.
 
-Pour **préparer** un biome sans toucher à ce code : écrire ses ambiances et les
-essayer sur le monde des cimes avec `--ambiance=` (la lumière et le ciel se jugent
-très bien ainsi), faire ses modèles dans l'atelier (la galerie les montre), écrire
-ses tronçons. Le branchement (lire le bon biome, filtrer les tronçons) vient ensuite.
+```json
+{
+  "biomes": ["cimes"],
+  "tests": ["essai"]
+}
+```
+
+- Inscrire le nouveau nom dans `tests` pendant la mise au point. Seul
+  `--biome=<nom>` ajoute ce décor d’essai au parcours et force son départ.
+- Une fois le décor validé, déplacer son nom de `tests` vers `biomes`. La
+  partie normale et le défi du jour choisissent leur suite de décors à partir
+  de la seed. L’ordre de la liste participe au résultat.
+- Dans les lots de `tools/world/segments/`, renseigner `biomes: ["<nom>"]`
+  pour les tronçons propres au décor. `["*"]` les rend communs. Sans étiquette,
+  le générateur écrit `["cimes"]`. Régénérer avec `just segments`.
+- Conserver les hauteurs communes de `world::Heights` et
+  `tools/assets/cimes.mjs` pour les planchers, les toits, les marches et les
+  rampes. Les raccords et les collisions en dépendent.
+
+### Vérifier le passage en vol
+
+`just dev --biome=essai --biome-every=5 --seed=41 --invincible --save=memory`
+permet d’observer plusieurs passages. Sur le web, utiliser
+`?biome=essai&biome-every=5&seed=41&invincible`. Remplacer `essai` par le
+nom à vérifier. Laisser `--ambiance=` de côté pendant cet essai, car cette
+option fixe l’éclairage pour tout le parcours.
+
+Avec au moins deux décors actifs, le monde attend la prochaine jonction après
+l’intervalle visé (90 s par défaut, de 5 à 3 600 s pour les essais). Il intercale
+un tronçon calme d’environ 3 s. Le fondu suit la distance de l’avion et s’arrête
+en pause. Le monde génère ce passage sans grille à écrire. Vérifier les raccords,
+les silhouettes, les sons et les obstacles avant, pendant et après le passage.
+Faire aussi un essai sans invincibilité, par exemple
+`just dev --biome=essai --biome-every=20 --seed=41 --save=memory`.
 
 ## 3. Le biome et ses ambiances
 
@@ -68,6 +87,8 @@ ses tronçons. Le branchement (lire le bon biome, filtrer les tronçons) vient e
   "version": 1,
   "biome": "cimes",
   "description": "texte libre",
+  "runway": "runway.cimes",
+  "music": "music.race",
   "ambiances": [
     { "name": "cimes-morning", "weight": 3 },
     { "name": "cimes-golden", "weight": 3 },
@@ -81,6 +102,17 @@ ses tronçons. Le branchement (lire le bon biome, filtrer les tronçons) vient e
 - `weight` : poids du tirage, > 0 (jusqu'à 1000) ; ici le couvert sort une partie sur
   sept ;
 - pas de doublon ; une erreur arrête le chargement et dit où.
+
+Le champ `biome` doit correspondre au nom du fichier. Pour les autres
+champs facultatifs, voir aussi [le décor d’essai](../assets/world/biomes/essai.json).
+
+| Champ | Défaut | Effet |
+|---|---|---|
+| `segments` | nom du décor | Étiquette des tronçons à tirer. `essai` reprend les grilles `cimes`. |
+| `models` | nom du décor | Étiquette des modèles à charger, indépendante de `segments`. |
+| `opening` | aucun | Identifiant du premier tronçon après le décollage, appartenant au décor ou à son jeu de tronçons. Le mode `--segment=` et les scripts restent prioritaires. |
+| `runway` | `runway.cimes` | Identifiant de la piste de départ dans le catalogue. Conserver les dimensions et le point d’attente communs. |
+| `music` | `music.race` | Identifiant de la musique de course dans le catalogue sonore. Les décors actuels partagent la même piste. |
 
 Le tirage : `world::pick_ambiance(biome, seed)`, avec son propre sel, ne change aucun
 autre tirage du monde (l'empreinte de `just world-check` reste la même). Pour trouver
@@ -121,6 +153,19 @@ Méthode complète : [`GUIDE-MODELES.md`](GUIDE-MODELES.md). Pour un biome :
 - les obstacles se reconnaissent par leur catégorie `obstacle` : le contour lumineux
   et la brume épargnée (§7) s'y appliquent d'eux-mêmes.
 
+Le jeu prépare les modèles du prochain décor dès que son passage figure
+dans le parcours visible, puis libère les modèles CPU et GPU devenus inutiles.
+Les silhouettes restent disponibles. Les éléments à la demande, comme les
+appareils du hangar, suivent leur propre cycle. La banque sonore prépare la
+musique suivante et libère celle du décor quitté. Une piste partagée continue
+sans redémarrer.
+
+**Vérifier les identifiants utilisés par les grilles.** L’étiquette `models`
+filtre le chargement. Elle ne remplace aucun identifiant de modèle dans une
+case. Si deux décors réutilisent un obstacle, étiqueter son modèle pour les
+deux. Un nouveau type d’obstacle suit la recette du
+[guide des tronçons](GUIDE-TRONCONS.md).
+
 ## 5. La palette
 
 `tools/assets/modeling/palette.mjs` : les modèles nomment un **rôle** (`facade`,
@@ -138,7 +183,7 @@ l'utilise après `just assets`.
 
 ## 6. Juger : captures et planches
 
-- Capture : `./build/native-release/app/g2t --seed=0x29 --invincible --start-time=150
+- Capture sur Metal (sur Linux, capturer la fenêtre du jeu) : `./build/native-release/app/g2t --seed=0x29 --invincible --start-time=150
   --after=4 --screenshot=build/shot.png` (lancer **depuis la racine du dépôt** ; sinon
   le jeu ne trouve pas ses assets et attend sans fin). Ajouter `--ambiance=<nom>`.
 - **Toujours reconstruire** avant une capture : un binaire qui attend un autre format
@@ -150,7 +195,7 @@ l'utilise après `just assets`.
 - **Juger autour de l'avion, sur la grille, avec le décor**, et regarder les
   obstacles proches ET lointains. Le moment exact d'une capture varie d'un lancement
   à l'autre (temps réel, caméra sur ressort) : choisir des moments stables.
-- **`just smoke`** avant de committer un changement de rendu : chaque ambiance ×
+- Sur Metal, **`just smoke`** avant de committer un changement de rendu : chaque ambiance ×
   chaque qualité d'ombre, quelques secondes en `native-debug` (validation sokol
   active) ; une capture en `native-release` ne voit pas les erreurs de pipeline.
 - Coût GPU (Mac) : lancer avec `MTL_HUD_ENABLED=1 MTL_HUD_LOG_ENABLED=1` et lire les
@@ -210,9 +255,12 @@ direct sans toucher au fichier : `just dev --curve=<down>,<start>` / `?curve=`.
 
 ## 9. Avant de committer
 
-- `just test` (lit chaque biome et chaque ambiance), `just fmt-check`, `just lint` ;
-- un changement de rendu : `just smoke`, `just compile web-webgpu` et
-  `just compile web-webgl2` ;
+- `just check world web` pour les parcours, les deux compilations web et les
+  contrôles communs. Vérifier les lignes de `world-check` pour chaque départ,
+  y compris les décors de test.
+- Pour le rendu, ajouter `just smoke` sur Metal. Sur téléphone, observer
+  plusieurs passages avec `?perf=1` et mesurer la mémoire après la montée en
+  charge. Tester aussi avec des modèles propres à chaque décor et le son actif.
 - un changement de modèles : `just assets`, `bun test` dans `tools/assets`, et
   **aucun modèle supprimé** ;
 - les planches regardées, les obstacles lisibles dans **chaque** ambiance ;

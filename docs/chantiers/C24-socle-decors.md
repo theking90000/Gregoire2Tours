@@ -2,7 +2,7 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| En cours | J5 | C07, C08, C13, C16, C17 |
+| Terminé | J5 | C07, C08, C13, C16, C17 |
 
 > Fiche écrite d'avance (2026-12-19, à la demande de l'utilisateur, avec celles des
 > quatre décors C38 à C41). Avant de la lancer, relire les tâches : elles s'appuient
@@ -105,14 +105,14 @@ Décisions techniques (le sous-agent peut les ajuster en le notant) :
   world`)*
 - [x] T3 — **Fondu d'ambiance** pendant la transition et **piste de départ** par
   décor. *(critère : captures avant, pendant, après la transition ; `just check web`)*
-- ⏸ **Pause : validation par l'utilisateur** (captures de la transition avec le décor
+- **Première pause validée** (captures de la transition avec le décor
   d'essai)
 - [x] T4 — **Chargement par décor** et **musique par décor** (mécanisme).
   *(critère : la mémoire n'augmente pas au fil des décors ; `just check web`)*
 - [x] T5 — **Obstacles mobiles** (rendu, annonce, tronçons, validateur).
   *(critère : `just check world` ; captures en contexte)*
-- ⏸ **Pause : l'utilisateur joue** (`just dev --biome=essai --biome-every=20`)
-- [ ] T6 — Retouches ; `GUIDE-BIOMES.md` mis à jour (plus rien en dur).
+- **Deuxième pause validée** (`just dev --biome=essai --biome-every=20`)
+- [x] T6 — Retouches ; `GUIDE-BIOMES.md` mis à jour (plus rien en dur).
 
 ## Critères de fin
 
@@ -194,3 +194,10 @@ Décisions techniques (le sous-agent peut les ajuster en le notant) :
   vérifications `just test` et `just build` réussies (WebGPU, WebGL2 et Vite,
   avertissement Emscripten sur Binaryen 134 au lieu de 133). Deuxième pause
   pour l’essai en jeu, avant T6.
+- 2026-12-25 — Le Dot valide T4 et T5 sur délégation du propriétaire.
+  T6 actualise les guides des biomes et des tronçons. Aucune retouche du
+  code ni des données après les contrôles de T5. `git diff --check` vérifie
+  la documentation. C24 terminé sur la branche de travail, sans nouvelle
+  version ni publication. Restent à mesurer sur téléphone la fluidité et la
+  mémoire avec des modèles distincts et le son actif. Le signalement de
+  LeakSanitizer dans NVIDIA et D-Bus à la fermeture reste ouvert.
