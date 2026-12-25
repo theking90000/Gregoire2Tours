@@ -972,7 +972,9 @@ public:
         const Seconds sim_begin = game_time + clock_.accumulated();
         // The debug keys change the time given to the clock, never the
         // simulation's step.
-        const u32     steps = clock_.advance(options_.debug ? time_.frame(frame_time) : frame_time);
+        const Seconds elapsed = options_.debug ? time_.frame(frame_time) : frame_time;
+        const u32     steps   = clock_.advance(
+            game_ && world_ ? flow_.flight_frame(*world_, *game_, elapsed, now) : elapsed);
         const Seconds sim_end =
             game_time + static_cast<Seconds>(steps) * clock_.step() + clock_.accumulated();
         command_clock_.begin_frame(now, sim_begin, sim_end);
@@ -1015,7 +1017,7 @@ public:
             rules::Game& game = *game_;
             flow_.update(static_cast<f32>(interval), sim_end, game);
             missions_.update(flow_.flow().screen());
-            missions_.launch(flow_.take_launch(), game); // the challenge's world (C31)
+            launch_game(game);
             for (u32 i = 0; i < steps; ++i) {
                 scheduled_bump(game);
                 scheduled_crash(game);
@@ -1309,6 +1311,7 @@ private:
                                  .pause_missions = missions_.pause(),
                                  .over_missions  = missions_.over(),
                                  .banners        = missions_.fresh(),
+                                 .hint           = flow_.hint(),
                              },
                              graphics.scene.flash()),
             on.size);
@@ -1962,6 +1965,17 @@ private:
         if (!options_.screenshot.empty()) {
             // Nobody will press a key: the game starts by itself.
             static_cast<void>(game_->push({.command = sim::Command::Action, .time = 0.0}));
+        }
+    }
+
+    void launch_game(rules::Game& game) {
+        const auto launch = flow_.take_launch();
+        missions_.launch(launch, game); // the challenge's world (C31)
+        // A challenge also consumes the first departure, but always keeps
+        // the common course. Automated flights must run unassisted.
+        if (launch && world_ && unfair_option(options_).empty() && progress_.first_departure() &&
+            *launch == app::Launch::Start) {
+            flow_.start_tutorial(*world_);
         }
     }
 

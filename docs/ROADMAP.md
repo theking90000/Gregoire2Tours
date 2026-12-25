@@ -203,7 +203,7 @@ besoin (pas forcément terminés).
 | C39 | Décor : la campagne et ses éoliennes | C24, C22, C08 | Terminé | [C39](chantiers/C39-campagne.md) |
 | C40 | Décor : le canyon désertique | C24, C22, C08 | Terminé | [C40](chantiers/C40-canyon.md) |
 | C41 | Décor : la côte et ses falaises | C24, C22, C08 | Terminé | [C41](chantiers/C41-cote-falaises.md) |
-| C42 | Tutoriel du premier vol | C03, C09, C14, C38 | En cours | [C42](chantiers/C42-tutoriels.md) |
+| C42 | Tutoriel du premier vol | C03, C09, C14, C38 | Terminé | [C42](chantiers/C42-tutoriels.md) |
 | C43 | Achat des améliorations des power-ups | C14, C15, C25 | À planifier | — |
 
 ### C01 — Rendu 3D et scène
@@ -750,6 +750,7 @@ Le 2026-12-25, ajout de C43 à la demande du propriétaire. Il reprend l’achat
 des niveaux laissé en attente dans C25.
 
 Le 2026-12-25, le propriétaire valide et lance C42 en une passe, avant C43.
+C42 est terminé en version 0.34.0. Il reste à planifier C43 pour J5.
 
 Ordre suivi dans J1 : **C04** (il apporte aussi la bibliothèque
 mathématique dont tout le reste a besoin) → C03 → C21 → C02 → C22 → C01 → C05 → C06 → C07 (base)

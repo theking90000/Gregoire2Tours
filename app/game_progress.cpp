@@ -2,6 +2,8 @@
 
 #include <g2t/core/log.hpp>
 
+#include <string>
+
 namespace g2t::app {
 
 progress::PlayerSettings GameProgress::settings() const noexcept {
@@ -19,6 +21,17 @@ void GameProgress::keep_settings(const progress::PlayerSettings& settings) {
 
 void GameProgress::prepare(world::World& world) const noexcept {
     world.set_known_types(world.known_types() | progress::met_types(saves_->profile()));
+}
+
+bool GameProgress::first_departure() {
+    const save::Profile& profile = saves_->profile();
+    if (saves_->profile_read_only() || profile.total(progress::keys::kGames) != 0 ||
+        profile.best_of(progress::keys::kDeparted) != 0) {
+        return false;
+    }
+    saves_->change_profile().best[std::string(progress::keys::kDeparted)].offer(1);
+    saves_->flush();
+    return true;
 }
 
 void GameProgress::step(const rules::Game& game) {

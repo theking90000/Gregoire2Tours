@@ -4,6 +4,10 @@
 
 - D'autres nouveautés.
 
+## 0.34.0 — Premier vol guidé (25/12/2026)
+
+- Apprenez les trois gestes en vol.
+
 ## 0.33.0 — Canyon et côte (25/12/2026)
 
 - Survolez la côte et le canyon.

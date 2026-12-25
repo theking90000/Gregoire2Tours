@@ -1,7 +1,10 @@
 #include "game_flow.hpp"
 
+#include <g2t/core/fixed_step.hpp>
 #include <g2t/core/log.hpp>
 
+#include <algorithm>
+#include <array>
 #include <optional>
 
 namespace g2t::app {
@@ -15,8 +18,70 @@ void push(rules::Game& game, sim::Command command, Seconds time) noexcept {
 
 } // namespace
 
+void GameFlow::start_tutorial(world::World& world) noexcept {
+    world.start_tutorial();
+    tutorial_.emplace();
+}
+
+Seconds GameFlow::flight_frame(world::World& world, const rules::Game& game, Seconds frame,
+                               Seconds now) noexcept {
+    if (!tutorial_ || game.state().phase != rules::Phase::Flying) {
+        return frame;
+    }
+    Tutorial& lesson = *tutorial_;
+    if (!lesson.deadline) {
+        lesson.deadline = now + 30.0;
+    }
+    if (now >= *lesson.deadline) {
+        world.clear_tutorial();
+        tutorial_.reset();
+        hint_.move.reset();
+        return frame;
+    }
+    // A real pause must keep processing the pause/resume commands, even
+    // when the lesson had stopped the clock. The deadline is wall time.
+    if (flow_.screen() != view::GameScreen::Flying || game.paused()) {
+        return frame;
+    }
+    const Seconds  flown = game.simulation().current().play_time;
+    constexpr auto kRows = world::World::kTutorialRows;
+    if (lesson.stage == kRows.size()) {
+        // Prevent a second input from cancelling the duck under the bridge.
+        if (flown > kRows.back() + 0.4) {
+            tutorial_.reset();
+        }
+        return frame;
+    }
+
+    // Times before the obstacle's front when the requested move works,
+    // from the first hint to the hold. The normal fixed step never changes.
+    struct Prompt {
+        sim::Command move;
+        Seconds      show;
+        Seconds      hold;
+    };
+    constexpr std::array kPrompts{
+        Prompt{sim::Command::Left, 1.15, 0.65},
+        Prompt{sim::Command::Up, 0.48, 0.35},
+        Prompt{sim::Command::Down, 0.52, 0.32},
+    };
+    const Prompt  prompt = kPrompts.at(lesson.stage);
+    const Seconds left   = kRows.at(lesson.stage) - flown;
+    if (left > prompt.show) {
+        return std::min(frame * 0.7, std::max(kStep, left - prompt.show));
+    }
+    hint_.move         = prompt.move;
+    const Seconds slow = (prompt.show - prompt.hold) / 1.4;
+    return left <= prompt.hold ? 0.0 : std::min(frame * slow, std::max(kStep, left - prompt.hold));
+}
+
 bool GameFlow::route(const input::Event& event, Seconds time, Interface* interface,
                      rules::Game& game) noexcept {
+    if (event.type == input::EventType::PointerDown) {
+        hint_.touch = event.kind == input::PointerKind::Touch;
+    } else if (event.type == input::EventType::KeyDown) {
+        hint_.touch = false;
+    }
     if (interface != nullptr) {
         const InterfaceInput touch = interface->feed(event);
         if (touch.claimed) {
@@ -83,6 +148,13 @@ void GameFlow::steer(sim::Command command, Seconds time, rules::Game& game, bool
             obey(flow_.feed(*intent), time, game);
         }
     } else if (flow_.moves() && command != sim::Command::Action) {
+        if (tutorial_) {
+            if (hint_.move != command) {
+                return;
+            }
+            hint_.move.reset();
+            ++tutorial_->stage;
+        }
         push(game, command, time);
     }
 }
@@ -107,15 +179,15 @@ void GameFlow::obey(view::FlowOrder order, Seconds time, rules::Game& game) noex
     case view::FlowOrder::Challenge:
         // Only the title (and the missions' challenge, C31) start a waiting game.
         from_title_ = true;
-        if (order == view::FlowOrder::Challenge) {
-            launch_ = Launch::Challenge; // the app makes it the day's world first
-        }
+        launch_     = order == view::FlowOrder::Challenge ? Launch::Challenge : Launch::Start;
         push(game, sim::Command::Action, time);
         return;
     case view::FlowOrder::Pause: push(game, sim::Command::Pause, time); return;
     case view::FlowOrder::Resume: push(game, sim::Command::Resume, time); return;
     case view::FlowOrder::Replay:
     case view::FlowOrder::ToTitle:
+        tutorial_.reset();
+        hint_.move.reset();
         from_title_ = false;
         // The game under way or ended is given up: a new one waits (the
         // pause menu, the end, C13 T5)...

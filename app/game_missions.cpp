@@ -133,7 +133,7 @@ view::MissionsFrame GameMissions::frame() const noexcept {
 }
 
 void GameMissions::launch(std::optional<Launch> launch, rules::Game& game) {
-    if (!launch || !book_) {
+    if (!launch || *launch == Launch::Start || !book_) {
         return;
     }
     const rules::GameState& state = game.state();

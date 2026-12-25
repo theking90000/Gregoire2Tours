@@ -265,6 +265,12 @@ public:
     // (C09's `--start-time=`: the speed curve and the tiers start there).
     // Assembles what is ahead.
     void reset(u64 seed, f64 start_distance, Seconds start_time = 0.0) noexcept;
+    // Give the waiting game's lead-in three practice rows (C42). The first
+    // normal segment follows a clear stretch, even if the timer expires.
+    static constexpr std::array<Seconds, 3> kTutorialRows{2.8, 5.6, 8.4};
+    void                                    start_tutorial() noexcept;
+    void                                    clear_tutorial() noexcept;
+
     // A fixed sequence of segments (tests, the validator, the gallery), then
     // rests only; `seed` picks the models' variants.
     void reset_script(std::span<const SegmentIndex> script, f64 start_distance,

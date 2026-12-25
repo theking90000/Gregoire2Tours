@@ -25,9 +25,9 @@ struct ShopOrders {
 };
 
 // A new game the screens ordered (C31), for the app to set it up before
-// the game steps: the daily challenge from the missions, or « Rejouer » (a
+// the game steps: a regular departure, the daily challenge from the missions, or « Rejouer » (a
 // challenge played again is the day's world again).
-enum class Launch : u8 { Challenge, Replay };
+enum class Launch : u8 { Start, Challenge, Replay };
 
 // The game's flow (C13, decision 12), between the player and the rules:
 // each input event goes through the HUD's buttons, the screens' keys and
@@ -73,6 +73,13 @@ public:
     [[nodiscard]] std::optional<Launch> take_launch() noexcept {
         return std::exchange(launch_, std::nullopt);
     }
+    // The first flight alone. Slow or hold the simulation clock before
+    // routing this frame's events. Menus and gestures always use real time.
+    void                  start_tutorial(world::World& world) noexcept;
+    [[nodiscard]] Seconds flight_frame(world::World& world, const rules::Game& game, Seconds frame,
+                                       Seconds now) noexcept;
+    [[nodiscard]] view::FlightHint hint() const noexcept { return hint_; }
+
     // For the debug tools, which cancel a gesture (C19).
     [[nodiscard]] sim::Controls& controls() noexcept { return controls_; }
 
@@ -87,13 +94,19 @@ private:
     // The shop's orders of a touch, kept for the app (take_shop()).
     void keep_shop(const InterfaceInput& touch) noexcept;
 
-    view::Flow            flow_;
-    sim::Controls         controls_;
-    view::GameScreen      logged_     = view::GameScreen::Title;
-    bool                  from_title_ = false; // this game was started from the title
-    u32                   presses_    = 0;
-    ShopOrders            shop_;
-    std::optional<Launch> launch_;
+    struct Tutorial {
+        usize                  stage = 0;
+        std::optional<Seconds> deadline;
+    };
+    std::optional<Tutorial> tutorial_;
+    view::FlightHint        hint_;
+    view::Flow              flow_;
+    sim::Controls           controls_;
+    view::GameScreen        logged_     = view::GameScreen::Title;
+    bool                    from_title_ = false; // this game was started from the title
+    u32                     presses_    = 0;
+    ShopOrders              shop_;
+    std::optional<Launch>   launch_;
 };
 
 // What the screens see of the game.

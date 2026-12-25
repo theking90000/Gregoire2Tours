@@ -70,6 +70,8 @@ void Hud::update(const HudFrame& frame, f32 dt) noexcept {
     // The record passed (C37): once a game, never without a record before
     // it; its time waits in the pause.
     cues_.clear();
+    hint_time_ =
+        frame_ && frame_->hint.move == frame.hint.move && frame.hint.move ? hint_time_ + dt : 0.0f;
     if (!frame_ || frame_->game != frame.game) {
         record_since_.reset();
     }
@@ -174,8 +176,73 @@ void Hud::build(const ui::Screen& screen) noexcept {
     draw_record(screen);
     draw_pause_button(screen);
     draw_power_ups(frame, screen);
+    if (frame.hint.move) {
+        draw_hint(screen, frame.hint);
+    }
     if (!frame.paused) {
         buttons_.add(kPauseButton, screen.normalized(layout_.pause_touch));
+    }
+}
+
+// The lesson lives at the foot of the screen, clear of the obstacle.
+void Hud::draw_hint(const ui::Screen& screen, const FlightHint& hint) noexcept {
+    constexpr std::array<std::string_view, 3> kLabels{"Allez à gauche", "Sautez", "Baissez-vous"};
+    constexpr std::array                      kDirections{Vec2{-1, 0}, Vec2{0, -1}, Vec2{0, 1}};
+    constexpr std::array                      kAngles{0.0f, 0.5f * kPi, -0.5f * kPi};
+    usize                                     stage = 0;
+    if (hint.move == sim::Command::Up) {
+        stage = 1;
+    } else if (hint.move == sim::Command::Down) {
+        stage = 2;
+    }
+    const auto text  = kLabels.at(stage);
+    const f32  scale = std::min(screen.scale, screen.safe.size().x / 312.0f);
+    const Rect card  = ui::anchored(screen.safe, ui::Anchor::Bottom, Vec2{288.0f, 76.0f} * scale,
+                                    kStyle.margin * scale);
+    batch_.box(card, panel(scale));
+    const Vec2 label = card.center() + Vec2{42.0f, -7.0f} * scale;
+    const f32  size  = fitted_size(font_, text, 23.0f * scale, 182.0f * scale);
+    centred_text(batch_, font_, text, label, text_style(size));
+
+    const auto gold  = ui::rgba(kStyle.score.multiplier.color);
+    const auto white = ui::rgba(kStyle.text.color);
+    for (usize i = 0; i < kLabels.size(); ++i) {
+        const auto color = i <= stage ? gold : ui::rgba(kStyle.text.color, 0.25f);
+        const Vec2 at    = label + Vec2{(static_cast<f32>(i) - 1.0f) * 24.0f, 25.0f} * scale;
+        batch_.box(centred(at, Vec2{18.0f, 5.0f} * scale),
+                   {.top = color, .bottom = color, .radius = 3.0f * scale});
+    }
+
+    const Vec2 center    = card.center() - Vec2{92.0f, 0.0f} * scale;
+    const f32  angle     = kAngles.at(stage);
+    const f32  phase     = std::fmod(hint_time_, 1.35f);
+    const f32  slide     = anim::ease(anim::Ease::CubicInOut, phase / 0.85f);
+    const Vec2 direction = kDirections.at(stage);
+    const Vec2 arrow     = center + direction * ((slide - 0.5f) * 9.0f * scale);
+    batch_.rotated(angle, arrow, [&] {
+        batch_.icon(ui::Icon::Back, arrow, Vec2{44.0f, 44.0f} * scale,
+                    {.top = gold, .bottom = gold});
+    });
+    if (hint.touch) {
+        // An upright index finger slides along the arrow, then lifts.
+        const f32  opacity = 1.0f - anim::ease(anim::Ease::QuadIn, (phase - 1.0f) / 0.35f);
+        const Vec2 tip =
+            center + Vec2{5.0f, -5.0f} * scale + direction * ((slide - 0.5f) * 31.0f * scale);
+        const auto ink    = ui::rgba(kStyle.text.outline.color);
+        const auto finger = [&](Vec2 offset, Vec2 dimensions, f32 radius, f32 edge) {
+            const auto color = edge > 0 ? ink : white;
+            batch_.box(centred(tip + offset * scale, (dimensions + Vec2{edge, edge}) * scale),
+                       ui::faded(ui::BoxStyle{.top    = color,
+                                              .bottom = color,
+                                              .radius = (radius + edge * 0.5f) * scale},
+                                 opacity));
+        };
+        for (const f32 edge : {3.0f, 0.0f}) {
+            finger({0, 7}, {7, 21}, 3.5f, edge);
+            finger({6, 18}, {19, 16}, 6, edge);
+            batch_.rotated(-0.68f, tip + Vec2{-4, 18} * scale,
+                           [&] { finger({-4, 18}, {6, 14}, 3, edge); });
+        }
     }
 }
 

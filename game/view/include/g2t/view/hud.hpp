@@ -22,6 +22,12 @@
 
 namespace g2t::view {
 
+// A single first-flight gesture, animated even while the world waits.
+struct FlightHint {
+    std::optional<sim::Command> move;
+    bool                        touch = false;
+};
+
 // What the HUD shows of the game, given by the app each frame (the view
 // does not know the rules).
 struct HudFrame {
@@ -41,9 +47,10 @@ struct HudFrame {
     // The record passed in flight (C37): the best score before this game
     // (0: none, the very first game, nothing announced), which game it is,
     // and whether it is frozen (pause, countdown: the celebration waits).
-    u64  record = 0;
-    u32  game   = 0;
-    bool held   = false;
+    u64        record = 0;
+    u32        game   = 0;
+    bool       held   = false;
+    FlightHint hint{};
 };
 
 // The HUD's behaviour that is not the charter's look (T5 tunes them).
@@ -139,6 +146,8 @@ private:
     };
 
     [[nodiscard]] HudLayout layout_on(const ui::Screen& screen) const noexcept;
+    void                    draw_hint(const ui::Screen& screen, const FlightHint& hint) noexcept;
+    f32                     hint_time_ = 0.0f;
     void                    draw_score(const ui::Screen& screen) noexcept;
     void                    draw_coins(const ui::Screen& screen) noexcept;
     void                    draw_record(const ui::Screen& screen) noexcept;

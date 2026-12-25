@@ -60,6 +60,7 @@ struct Records {
     view::OverMissions                 over_missions{};
     // NOLINTNEXTLINE(readability-redundant-member-init): lets designated initializers leave it out
     std::span<const view::BannerItem> banners{};
+    view::FlightHint                  hint{};
 };
 
 // The game's interface (C12, C13): the HUD and the screens of the menus —

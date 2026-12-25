@@ -20,6 +20,8 @@ namespace g2t::progress {
 namespace keys {
 // Highest: the record is the score, in points (decision 2); the longest
 // flight is kept too, not shown yet.
+// A first departure also counts when interrupted before a game can be recorded.
+inline constexpr std::string_view kDeparted     = "departed";
 inline constexpr std::string_view kBestScore    = "best_score";
 inline constexpr std::string_view kBestDistance = "best_distance"; // metres
 // DeviceCounter: coins earned (each game's, decision 3) and spent (C15);

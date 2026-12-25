@@ -11,7 +11,8 @@ namespace g2t::app {
 
 // The progression's link to the app (C14 T2): the save's documents in,
 // the games out. Writes only at the end of a game and when a setting is
-// changed (decision 4; and once to replace C17's switches, C32), never in
+// changed (decision 4; and once to replace C17's switches, C32), plus the
+// very first departure (C42), never in
 // a frame where nothing happens: the save (save::Saves) then writes at most
 // every 3 s, at once in the background.
 //
@@ -36,6 +37,10 @@ public:
     // never presented again. Before the first game; the games then pass
     // theirs on (rules::Game).
     void prepare(world::World& world) const noexcept;
+
+    // True once per profile. Flush before take-off so quitting during the
+    // tutorial never offers it again, even before a game was scored.
+    [[nodiscard]] bool first_departure();
 
     // After each step: a game that has just finished (or been abandoned) is
     // recorded in the profile (allocates then, never otherwise).

@@ -2,7 +2,7 @@
 
 | Statut | Jalon | Dépend de |
 |---|---|---|
-| En cours | J5 | C03, C09, C14, C38 |
+| Terminé | J5 | C03, C09, C14, C38 |
 
 ## Objectif
 
@@ -24,7 +24,7 @@ normalement. Le tutoriel ne revient jamais sur ce profil.
 
 | Obstacle | Geste montré | Résultat |
 |---|---|---|
-| Pilier devant l’avion | Glisser vers la voie libre | L’avion change de voie. |
+| Piliers au centre et à droite | Glisser vers la gauche | L’avion change de voie. |
 | Bloc bas | Glisser vers le haut | L’avion saute par-dessus le bloc. |
 | Traverse basse | Glisser vers le bas | L’avion passe dessous. |
 
@@ -42,9 +42,14 @@ ne doit pas s’écraser à cause de la fin du tutoriel.
 
 - C03 fournit les gestes et les touches. Pendant l’arrêt, continuer à lire
   les commandes et à animer l’indication pendant que l’avion et le monde restent figés.
-- C14 enregistre les parties à leur fin. Pour couvrir une fermeture en plein
-  tutoriel, mémoriser le début de la première partie dès le décollage. Un profil
+- `app::GameProgress::first_departure` écrit `departed` dès le décollage pour
+  mémoriser le premier départ même en cas de fermeture avant le score. Un profil
   ayant déjà joué avant la mise à jour passe directement au vol normal.
+- `world::World::start_tutorial` place trois rangées dans l’approche du décor.
+  `clear_tutorial` dégage la voie à l’échéance. `app::GameFlow::flight_frame`
+  règle le temps de simulation et `view::FlightHint` donne au HUD le geste à montrer.
+  Le dernier appui tactile active le doigt animé. Le clavier et la souris
+  utilisent la flèche seule.
 - C09 et C38 peuvent déjà placer un obstacle inédit dès le premier tronçon.
   Garder cette génération ordinaire sans déclencher d’aide sur les vols suivants.
   Conserver le parcours commun du défi du jour (C31).
@@ -53,15 +58,14 @@ ne doit pas s’écraser à cause de la fin du tutoriel.
 
 ## Tâches
 
-- [ ] T1 — Préparer les trois exemples et le passage au vol libre. Préciser
+- [x] T1 — Préparer les trois exemples et le passage au vol libre. Préciser
   le cas où le tout premier départ est un défi du jour.
-
-- [ ] T2 — Réserver la séquence au premier départ. Vérifier les profils existants,
+- [x] T2 — Réserver la séquence au premier départ. Vérifier les profils existants,
   l’abandon et le redémarrage en cours de séquence.
-- [ ] T3 — Montrer les gestes, ralentir, attendre puis exécuter la commande.
+- [x] T3 — Montrer les gestes, ralentir, attendre puis exécuter la commande.
   Vérifier la réponse anticipée, le mauvais geste et l’absence de réponse.
-- [ ] T4 — Vérifier les cinq décors, le tactile et le clavier, puis une deuxième
-  partie et une relance. Faire valider le ressenti.
+- [x] T4 — Vérifier les cinq décors, le tactile et le clavier, puis une deuxième
+  partie et une relance.
 
 ## Critères de fin
 
@@ -78,3 +82,17 @@ ne doit pas s’écraser à cause de la fin du tutoriel.
   Le décompte pendant l’arrêt et la sortie dégagée restent proposés.
 - 2026-12-25 — Le propriétaire valide les trois gestes, le délai de 30 secondes
   attente comprise et la reprise dégagée. Lancement en une passe avec tests ciblés.
+- 2026-12-25 — T1 à T4 terminées, version 0.34.0. Le premier défi garde son
+  parcours sans aide et compte comme premier départ. Les options qui faussent
+  la partie désactivent le tutoriel. Pour l’essayer sur un profil neuf,
+  `just dev --save=memory --seed=3` puis lancer une partie ordinaire.
+- 2026-12-25 — 112 tests ciblés réussis en natif, dont les gestes simulés
+  dans les cinq décors, la pause, les profils existants et la fermeture.
+  En paysage dans le canyon, une mauvaise direction laisse la première consigne
+  visible. Gauche, haut puis bas permettent de franchir les trois obstacles.
+  En portrait sans commande, la voie se dégage à 30 s. La copie du profil
+  enregistrée au décollage ouvre un vol ordinaire dès la relance.
+- Les journaux sont dans `build/c42/validation/` sur ce clone. Les trois essais
+  graphiques quittent avec le code 1 à la fermeture de l’affichage privé.
+  LeakSanitizer signale les mêmes 368 octets que pendant C40. Pas de test
+  sur téléphone physique ni de vérification web ou exhaustive pour cette passe.

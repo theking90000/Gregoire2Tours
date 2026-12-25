@@ -191,6 +191,7 @@ const ui::Batch& Interface::build(const view::Flow& flow, const rules::Game& gam
             .record = records.standing.best_score,
             .game   = state.game,
             .held   = now == view::GameScreen::Pause || now == view::GameScreen::Countdown,
+            .hint   = now == view::GameScreen::Flying ? records.hint : view::FlightHint{},
         },
         dt);
     screens.title.update(now, previous,

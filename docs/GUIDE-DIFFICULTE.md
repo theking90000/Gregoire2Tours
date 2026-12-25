@@ -107,3 +107,8 @@ souvent plus simple que de changer deux paliers : chaque morceau se règle à pa
 - **Revoir les présentations** : la sauvegarde retient les types déjà rencontrés
   (C14), qui ne sont plus présentés ; pour juger les présentations en jouant,
   `just dev --save=memory` (ou `?save=memory`) joue comme un nouveau joueur.
+- **Tutoriel du premier vol** (C42). Avec une sauvegarde en mémoire, lancer
+  une partie ordinaire depuis le titre pour essayer les trois gestes. Rejouer
+  sans fermer le jeu pour retrouver un départ sans aide. Redémarrer avec
+  `--save=memory` crée de nouveau un profil vierge. Le réglage
+  `presentations.enabled` concerne les tronçons ordinaires de C09.

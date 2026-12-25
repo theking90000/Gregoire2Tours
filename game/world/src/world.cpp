@@ -336,6 +336,38 @@ void World::reset(u64 seed, f64 start_distance, Seconds start_time) noexcept {
     advance(start_distance);
 }
 
+void World::start_tutorial() noexcept {
+    // Replace only the waiting flight's lead-in. These rows use the starting
+    // biome's regular models and collision boxes, never the segment draw.
+    clear(start_distance_, seed_, start_time_);
+    place_lead_in();
+    Block&         block = blocks_.front();
+    constexpr Cell kTower{.surface = Surface::Tower, .thing = Thing::Tower};
+    constexpr Cell kLow{.thing = Thing::LowScaffold};
+    constexpr Cell kHigh{.thing = Thing::Skybridge};
+    add_row(block, kTutorialRows[0], {Cell{}, kTower, kTower});
+    add_row(block, kTutorialRows[1], {kLow, kLow, kLow});
+    add_row(block, kTutorialRows[2], {kHigh, kHigh, kHigh});
+    add_row(block, kTutorialRows.back() + 1.0, {});
+    last_row_time_ += kTutorialRows.back() + 1.0;
+    next_time_          = last_row_time_ + settings_.junction_start;
+    block.last_row_time = last_row_time_;
+    block.end           = planned_distance(next_time_);
+    lay_out(block);
+    advance(start_distance_);
+}
+
+void World::clear_tutorial() noexcept {
+    // On timeout remove the training rows, both their drawings and their
+    // collision volumes. Keep the ground and the route ahead in place.
+    Block& block = blocks_.front();
+    if (block.rank == 0) {
+        block.row_count      = 1;
+        block.piece_count    = 0;
+        block.obstacle_count = 0;
+    }
+}
+
 void World::reset_script(std::span<const SegmentIndex> script, f64 start_distance,
                          u64 seed) noexcept {
     clear(start_distance, seed, 0.0);
