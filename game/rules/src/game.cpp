@@ -430,12 +430,16 @@ void Game::soar(Seconds now) noexcept {
         // Taken again while it acts: its full time from here.
         current_.sky_coins.extend_to(plane.distance + (base * boost * left));
     } else {
-        const f64  spacing = static_cast<f64>(rules.sky_coin_spacing);
-        const auto count = static_cast<u32>(std::max(std::floor((down - up) / spacing) + 1.0, 0.0));
-        current_.sky_coins = world::SkyCoins(
-            mix64(simulation_.seed(), std::bit_cast<u64>(plane.distance)), up, flight.soar_height,
-            rules.sky_coin_spacing, 0, plane.lane, flight.lanes.lane_spacing);
-        current_.sky_coins.extend_to(up + (spacing * count) - (spacing * 0.5));
+        // The speed curve has no ceiling. Keep the usual spacing unless
+        // even a full flight at the final speed would fill the bitset.
+        const f64 end_speed = flight.speed_at(plane.flying_time + left);
+        const f32 spacing =
+            std::max(rules.sky_coin_spacing,
+                     static_cast<f32>((end_speed * boost * left) / (world::SkyCoins::kMax - 1)));
+        current_.sky_coins =
+            world::SkyCoins(mix64(simulation_.seed(), std::bit_cast<u64>(plane.distance)), up,
+                            flight.soar_height, spacing, 0, plane.lane, flight.lanes.lane_spacing);
+        current_.sky_coins.extend_to(down);
     }
     simulation_.soar_up();
     emit({.kind = EventKind::Afterburner});
@@ -456,6 +460,13 @@ void Game::run_power_ups(Seconds dt) noexcept {
         if (before > 0.0 && left == 0.0) {
             emit({.kind = EventKind::PowerUpEnd, .power_up = static_cast<world::PowerUp>(i)});
         }
+    }
+    // A long burn outgrows the estimate at pickup as the plane
+    // accelerates. Append ahead of it without moving any visible coin.
+    const sim::Flight& plane = simulation_.current().flight;
+    if (soaring && plane.soar == sim::Soar::Cruise) {
+        const Seconds left = current_.power_ups.at(static_cast<usize>(world::PowerUp::Afterburner));
+        current_.sky_coins.extend_to(plane.distance + plane.speed * left);
     }
     if (soaring && !current_.acts(world::PowerUp::Afterburner)) {
         simulation_.soar_down(); // back down to the surface (decision 9)
@@ -508,7 +519,7 @@ bool Game::absorbed(const sim::Contact* contact, bool front) noexcept {
     return true;
 }
 
-Seconds PowerUpRules::duration(world::PowerUp power_up) const noexcept {
+Seconds PowerUpRules::duration(world::PowerUp power_up, u32 level) const noexcept {
     const usize at = std::clamp<usize>(level, 1, kPowerUpLevels) - 1;
     return durations.at(static_cast<usize>(power_up)).at(at);
 }

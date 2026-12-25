@@ -5,6 +5,7 @@
 #include <g2t/core/types.hpp>
 #include <g2t/platform/file.hpp>
 #include <g2t/progress/crafts.hpp>
+#include <g2t/rules/game.hpp>
 #include <g2t/save/saves.hpp>
 #include <g2t/view/craft_look.hpp>
 #include <g2t/view/flow.hpp>
@@ -81,6 +82,10 @@ public:
     // with its first livery), else the card's livery; bought if the balance
     // covers it, then flown at once (decision 8).
     void buy(usize card);
+
+    // Independent of the craft. Read again before each launch.
+    [[nodiscard]] rules::PowerUpLevels levels() const noexcept;
+    void                               upgrade(world::PowerUp power_up, u32 target);
 
 private:
     // The row, the cards and the choices again, from the profile (at load

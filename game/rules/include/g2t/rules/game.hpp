@@ -103,9 +103,9 @@ struct CoinPickup {
     std::optional<Box> attract; // the magnet's, while it acts
 };
 
-// The power-ups' levels (decision 4): bought in the shop later (C14, C15);
-// C25 plays level 1.
+// One permanent level per power-up (C43), in world::PowerUp order.
 inline constexpr usize kPowerUpLevels = 6;
+using PowerUpLevels                   = std::array<u32, world::kPowerUpCount>;
 
 // The power-ups (C25): taken like the coins, by a volume around the plane
 // (decision 6), each acting for its duration; taking one that acts again
@@ -117,15 +117,14 @@ struct PowerUpRules {
     // unless it absorbs a shock first).
     std::array<std::array<Seconds, kPowerUpLevels>, world::kPowerUpCount> durations = {
         {
-            {6.0, 7.2, 8.4, 9.6, 10.8, 12.0},
-            {10.0, 12.0, 14.0, 16.0, 18.0, 20.0},
-            {10.0, 12.0, 14.0, 16.0, 18.0, 20.0},
-            {10.0, 12.0, 14.0, 16.0, 18.0, 20.0},
-            {15.0, 18.0, 21.0, 24.0, 27.0, 30.0},
+            {12, 14, 18, 24, 32, 42},
+            {20, 22, 26, 32, 40, 50},
+            {20, 22, 26, 32, 40, 50},
+            {20, 22, 26, 32, 40, 50},
+            {30, 32, 36, 42, 50, 60},
         },
     };
-    // The level played, 1 to 6 (C25: 1).
-    u32 level = 1;
+    PowerUpLevels levels{1, 1, 1, 1, 1};
     // Around the plane's centre, like the coins': a power-up is 10 m (the
     // coin 8 m).
     Box capture{.min = {-16.0f, -CoinRules::kCoinsBelowAny, -25.0f}, .max = {16.0f, 14.0f, 27.0f}};
@@ -169,7 +168,10 @@ struct PowerUpRules {
     // these (world::power_up_bit), 0 for none.
     world::PowerUps start = 0;
 
-    [[nodiscard]] Seconds duration(world::PowerUp power_up) const noexcept;
+    [[nodiscard]] Seconds duration(world::PowerUp power_up, u32 level) const noexcept;
+    [[nodiscard]] Seconds duration(world::PowerUp power_up) const noexcept {
+        return duration(power_up, levels.at(static_cast<usize>(power_up)));
+    }
 };
 
 // Everything that shapes the rules, in data (to tune live: C19). Starting
@@ -375,6 +377,11 @@ public:
     // permanent one; the x2 multiplies it): from the next game on, at once
     // while this one has not flown yet (Ready, TakingOff). 1 at first.
     void set_score_base(f32 base) noexcept;
+
+    // Before departure, including a replay and the daily challenge (C43).
+    void set_power_up_levels(const PowerUpLevels& levels) noexcept {
+        settings_.power_ups.levels = levels;
+    }
 
     // The next game's world: `seed` instead of the usual one, once (C31: the
     // daily challenge's); at once while this game still waits (Ready: it

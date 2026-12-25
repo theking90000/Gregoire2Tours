@@ -258,6 +258,18 @@ view::ShopFrame GameShop::frame() const noexcept {
     };
 }
 
+rules::PowerUpLevels GameShop::levels() const noexcept {
+    return progress::power_up_levels(saves_->profile());
+}
+
+void GameShop::upgrade(world::PowerUp power_up, u32 target) {
+    if (progress::buy(saves_->change_profile(), saves_->device(), power_up, target) ==
+        progress::Purchase::Bought) {
+        saves_->flush();
+        log::info("shop: upgraded {} to level {}", world::name(power_up), target);
+    }
+}
+
 void GameShop::choose(usize craft) {
     if (!catalog_ || craft >= catalog_->size() || craft == shown_craft_) {
         return;

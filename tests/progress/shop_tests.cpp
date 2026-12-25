@@ -305,3 +305,58 @@ TEST_CASE("shop: the craft flown and its livery are read without allocating") {
     CHECK(g2t::testing::allocation_count() == before);
     CHECK(ok);
 }
+
+TEST_CASE("shop: all 25 upgrades cost the quoted price exactly once (C43)") {
+    save::Profile                profile = with_coins(17500);
+    constexpr std::array<u64, 5> kPrices{150, 300, 550, 1000, 1500};
+    u64                          balance = 17500;
+    for (usize i = 0; i < world::kPowerUpCount; ++i) {
+        const auto power = static_cast<world::PowerUp>(i);
+        CHECK(progress::power_up_levels(profile).at(i) == 1);
+        for (u32 level = 1; level <= 5; ++level) {
+            CAPTURE(i);
+            CAPTURE(level);
+            const auto price = kPrices.at(level - 1);
+            REQUIRE(progress::upgrade_price(level) == price);
+            REQUIRE(progress::buy(profile, kDevice, power, level + 1) == Purchase::Bought);
+            balance -= price;
+            CHECK(progress::standing(profile).coins == balance);
+            CHECK(progress::power_up_levels(profile).at(i) == level + 1);
+            const save::Profile copy = profile;
+            CHECK(progress::buy(profile, kDevice, power, level + 1) == Purchase::AlreadyOwned);
+            CHECK(profile == copy);
+        }
+        CHECK(progress::upgrade_price(6) == 0);
+        const auto before = profile;
+        CHECK(progress::buy(profile, kDevice, power, 7) == Purchase::InvalidLevel);
+        CHECK(profile == before);
+    }
+    CHECK(balance == 0);
+    const save::DocumentInfo info{.version = 1, .device = std::string(kDevice)};
+    const auto               loaded = save::read_profile(save::write_profile(profile, info));
+    REQUIRE(loaded.has_value());
+    CHECK(loaded->content == profile);
+}
+
+TEST_CASE("shop: levels from old or newer saves are safe, rejected orders leave no trace (C43)") {
+    const auto sample = save::read_profile(g2t::testing::test_data("save/profile.v1.json"));
+    REQUIRE(sample.has_value());
+    const auto levels = progress::power_up_levels(sample->content);
+    for (const auto level : levels) {
+        CHECK(level == 1);
+    }
+    auto profile = with_coins(149);
+    profile.best["power.shield"].offer(31);
+    profile.best["power.future"].offer(7);
+    CHECK(progress::power_up_levels(profile).at(static_cast<usize>(world::PowerUp::Shield)) == 6);
+    const auto before = profile;
+    CHECK(progress::buy(profile, kDevice, world::PowerUp::Magnet, 2) == Purchase::TooPoor);
+    CHECK(progress::buy(profile, kDevice, world::PowerUp::Magnet, 3) == Purchase::InvalidLevel);
+    CHECK(profile == before);
+    profile.counters[std::string(keys::kCoinsEarned)].add(kDevice, 1);
+    REQUIRE(progress::buy(profile, kDevice, world::PowerUp::Magnet, 2) == Purchase::Bought);
+    CHECK(profile.best_of("power.magnet") == 2);
+    CHECK(profile.best_of("power.future") == 7);
+    CHECK(progress::standing(profile).coins == 0);
+    CHECK(save::merge(profile, before).best_of("power.magnet") == 2);
+}

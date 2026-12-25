@@ -1971,6 +1971,9 @@ private:
 
     void launch_game(rules::Game& game) {
         const auto launch = flow_.take_launch();
+        if (launch) {
+            game.set_power_up_levels(shop_.levels());
+        }
         missions_.launch(launch, game); // the challenge's world (C31)
         // A challenge also consumes the first departure, but always keeps
         // the common course. Automated flights must run unassisted.
@@ -1983,7 +1986,8 @@ private:
     // The rules, with the options' (--invincible, --bonus=).
     [[nodiscard]] rules::RulesSettings rules_settings() const noexcept {
         rules::RulesSettings settings{.invincible = options_.invincible};
-        settings.power_ups.start = options_.bonus;
+        settings.power_ups.start  = options_.bonus;
+        settings.power_ups.levels = shop_.levels();
         return settings;
     }
 

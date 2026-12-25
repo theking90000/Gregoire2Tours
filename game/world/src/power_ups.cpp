@@ -68,11 +68,14 @@ i32 SkyCoins::next_lane(i32 lane, u32 run) const noexcept {
 }
 
 i32 SkyCoins::lane(u32 index) const noexcept {
-    i32 lane = first_;
-    for (u32 run = 1; run <= index / kRun; ++run) {
-        lane = next_lane(lane, run);
+    // Each run is adjacent to the previous one, so centre and side
+    // alternate. The side depends only on this run's draw.
+    const u32 run = index / kRun;
+    if (run == 0) {
+        return first_;
     }
-    return lane;
+    const bool middle = (run % 2 == 0) == (first_ == 1);
+    return middle ? 1 : next_lane(1, run);
 }
 
 f64 SkyCoins::z(u32 index) const noexcept {

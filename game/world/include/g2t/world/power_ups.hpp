@@ -127,7 +127,9 @@ private:
 // taken: part of the rules' state; the view draws it.
 class SkyCoins {
 public:
-    static constexpr u32   kMax  = 128;
+    // 42 s at 3 x 825 m/s, one slot every 120 m even without gaps.
+    // Only the taken bits are stored (128 bytes).
+    static constexpr u32   kMax  = 1024;
     static constexpr usize kKept = 8;
 
     struct Taking {
@@ -160,9 +162,17 @@ public:
     // view look at each step and each frame.
     template <typename Visit>
     void for_each_between(f64 from, f64 to, const Visit& visit) const {
-        i32 at = first_;
-        for (u32 i = 0; i < count_; ++i) {
-            if (i > 0 && i % kRun == 0) {
+        if (count_ == 0 || from > z(count_ - 1)) {
+            return;
+        }
+        // Jump directly to the run containing the start of the window.
+        const u32 run =
+            from <= from_
+                ? 0
+                : static_cast<u32>((from - from_) / (static_cast<f64>(spacing_) * (kRun + kGap)));
+        i32 at = lane(run * kRun);
+        for (u32 i = run * kRun; i < count_; ++i) {
+            if (i > run * kRun && i % kRun == 0) {
                 at = next_lane(at, i / kRun);
             }
             const f64 along = z(i);

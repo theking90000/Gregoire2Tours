@@ -1,6 +1,8 @@
 #include <g2t/progress/progress.hpp>
 #include <g2t/progress/shop.hpp>
 
+#include <algorithm>
+#include <array>
 #include <string>
 
 namespace g2t::progress {
@@ -22,14 +24,20 @@ void choose(save::Profile& profile, std::string_view key, std::string_view value
     found->second.set(value, when, device);
 }
 
-// Spends `price` on this device and adds `id` to the set `key`.
-void spend(save::Profile& profile, std::string_view device, std::string_view key,
-           std::string_view id, u64 price) {
+constexpr std::array<std::string_view, world::kPowerUpCount> kPowerKeys{
+    "power.afterburner", "power.magnet", "power.double", "power.super-jump", "power.shield"};
+
+void spend(save::Profile& profile, std::string_view device, u64 price) {
     auto spent = profile.counters.find(keys::kCoinsSpent);
     if (spent == profile.counters.end()) {
         spent = profile.counters.try_emplace(std::string(keys::kCoinsSpent)).first;
     }
     spent->second.add(device, price);
+}
+
+void spend(save::Profile& profile, std::string_view device, std::string_view key,
+           std::string_view id, u64 price) {
+    spend(profile, device, price);
     auto owned = profile.sets.find(key);
     if (owned == profile.sets.end()) {
         owned = profile.sets.try_emplace(std::string(key)).first;
@@ -106,6 +114,41 @@ Purchase buy(save::Profile& profile, std::string_view device, const Craft& craft
         return Purchase::TooPoor;
     }
     spend(profile, device, keys::kCrafts, craft.id, craft.price);
+    return Purchase::Bought;
+}
+
+rules::PowerUpLevels power_up_levels(const save::Profile& profile) noexcept {
+    rules::PowerUpLevels levels{};
+    for (usize i = 0; i < levels.size(); ++i) {
+        levels.at(i) = static_cast<u32>(
+            std::clamp<i64>(profile.best_of(kPowerKeys.at(i)), 1, rules::kPowerUpLevels));
+    }
+    return levels;
+}
+
+u64 upgrade_price(u32 level) noexcept {
+    constexpr std::array<u64, rules::kPowerUpLevels - 1> kPrices{150, 300, 550, 1000, 1500};
+    return level > 0 && level <= kPrices.size() ? kPrices.at(level - 1) : 0;
+}
+
+Purchase buy(save::Profile& profile, std::string_view device, world::PowerUp power_up, u32 target) {
+    const auto index = static_cast<usize>(power_up);
+    if (index >= kPowerKeys.size() || target < 2 || target > rules::kPowerUpLevels) {
+        return Purchase::InvalidLevel;
+    }
+    const u32 level = power_up_levels(profile).at(index);
+    if (target <= level) {
+        return Purchase::AlreadyOwned;
+    }
+    if (target != level + 1) {
+        return Purchase::InvalidLevel;
+    }
+    const u64 price = upgrade_price(level);
+    if (standing(profile).coins < price) {
+        return Purchase::TooPoor;
+    }
+    spend(profile, device, price);
+    profile.best[std::string(kPowerKeys.at(index))].offer(target);
     return Purchase::Bought;
 }
 

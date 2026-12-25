@@ -641,7 +641,7 @@ TEST_CASE(
     constexpr f64 kSeen  = 1200.0; // world::Ambiance::fog_end: how far it is drawn
     const usize   before = testing::allocation_count();
     f64           top    = 0.0;
-    for (int i = 0; i < 60 * 10; ++i) {
+    for (int i = 0; i < 60 * 16; ++i) {
         game.step(kStep);
         const f64 at  = plane.distance;
         f64       end = 0.0;
@@ -657,11 +657,10 @@ TEST_CASE(
     // (decision 23: the progression follows the distance).
     const world::Block* here = world.block_at(plane.distance);
     REQUIRE(here != nullptr);
-    // About 10 s here: two thirds of the 6 s up there, and what the climb
-    // and the descent add.
+    // About 22 s ahead at level one (12 s including the climb).
     const Seconds ahead = here->time - game.simulation().current().play_time;
-    CHECK(ahead > 5.0);
-    CHECK(ahead < 15.0);
+    CHECK(ahead > 17.0);
+    CHECK(ahead < 27.0);
 }
 
 TEST_CASE("power-ups: at every level, the afterburner's coins fit up there, at the top speed "
@@ -677,14 +676,14 @@ TEST_CASE("power-ups: at every level, the afterburner's coins fit up there, at t
         CAPTURE(level);
         world::World         world(library, testing::game_shapes().table, kTop, settings);
         rules::RulesSettings rules = rules_with(PowerUp::Afterburner);
-        rules.power_ups.level      = level;
+        rules.power_ups.levels.at(static_cast<usize>(PowerUp::Afterburner)) = level;
         rules::Game game(3, kTop, world, {.plane_box = testing::game_shapes().plane_box}, rules);
         REQUIRE(game.push({.command = Command::Action, .time = 0.0}));
         game.step(kStep);
         const world::SkyCoins& sky   = game.state().sky_coins;
         const sim::Flight&     plane = game.simulation().current().flight;
         CHECK(sky.count() < world::SkyCoins::kMax);
-        for (int i = 0; i < 60 * 30 && plane.soar != sim::Soar::Fall; ++i) {
+        for (int i = 0; i < 60 * 45 && plane.soar != sim::Soar::Fall; ++i) {
             game.step(kStep);
         }
         REQUIRE(plane.soar == sim::Soar::Fall);
@@ -740,4 +739,61 @@ TEST_CASE("power-ups: with the magnet, the afterburner takes the coins up there 
     // Only those: none of the ground, no power-up.
     CHECK(course.state().coins - coins == sky_taken(course.state()) - sky);
     CHECK(course.power_ups_taken() == taken);
+}
+
+TEST_CASE(
+    "power-ups: levels change each bonus independently, including simultaneous timers (C43)") {
+    constexpr std::array<Seconds, 5> kBases{12, 20, 20, 20, 30};
+    for (usize i = 0; i < world::kPowerUpCount; ++i) {
+        const auto power = static_cast<PowerUp>(i);
+        CHECK(kRules.duration(power) == kBases.at(i));
+        for (u32 level = 1; level <= rules::kPowerUpLevels; ++level) {
+            CHECK(kRules.duration(power, level) == kBases.at(i) + level * (level - 1));
+        }
+    }
+    auto rules            = rules_with();
+    rules.power_ups.start = bit(PowerUp::Magnet) | bit(PowerUp::Double);
+    Course course("+1.5  .. .. ..\n+1.0  .. .. ..", rules);
+    course.game().set_power_up_levels({1, 3, 6, 2, 4});
+    course.fly_time(27);
+    CHECK_FALSE(course.state().acts(PowerUp::Magnet));
+    CHECK(course.left(PowerUp::Double) == doctest::Approx(23).epsilon(0.001));
+    CHECK(course.state().score.multiplier == 2);
+}
+
+TEST_CASE("power-ups: a 42 second burn keeps supplying coins while accelerating and lands (C43)") {
+    const auto library = testing::test_library({{"course", "+1.0  .. .. ..\n+1.0  .. .. .."}});
+    world::WorldSettings settings;
+    settings.forced_segment = library.find("course").value_or(0);
+    const sim::FlightSettings flight{};
+    world::World              world(library, testing::game_shapes().table, flight, settings);
+    auto                      rules = rules_with(PowerUp::Afterburner);
+    rules.power_ups.levels.front()  = 6;
+    rules::Game game(3, flight, world, {.plane_box = testing::game_shapes().plane_box}, rules, 0,
+                     240);
+    REQUIRE(game.push({.command = Command::Action, .time = 0}));
+    game.step(kStep);
+    const auto& plane  = game.simulation().current().flight;
+    const auto& sky    = game.state().sky_coins;
+    const usize before = testing::allocation_count();
+    for (int i = 0; i < 60 * 43 && plane.soar != sim::Soar::Fall; ++i) {
+        game.step(kStep);
+    }
+    CHECK(testing::allocation_count() == before);
+    REQUIRE(plane.soar == sim::Soar::Fall);
+    CHECK(game.simulation().current().play_time == doctest::Approx(42).epsilon(0.001));
+    REQUIRE(sky.count() > 128);
+    CHECK(sky.count() < world::SkyCoins::kMax);
+    CHECK(std::abs(sky.z(sky.count() - 1) - plane.distance) <
+          (world::SkyCoins::kGap + 1) * kRules.sky_coin_spacing);
+    for (int i = 0; i < 120; ++i) {
+        game.step(kStep);
+    }
+    CHECK(plane.soar == sim::Soar::None);
+    CHECK(game.state().phase == rules::Phase::Flying);
+    REQUIRE(game.push({.command = Command::Left, .time = game.state().time}));
+    for (int i = 0; i < 30; ++i) {
+        game.step(kStep);
+    }
+    CHECK(plane.lane == 0);
 }

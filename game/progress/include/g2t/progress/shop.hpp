@@ -3,6 +3,7 @@
 #include <g2t/core/types.hpp>
 #include <g2t/progress/crafts.hpp>
 #include <g2t/progress/liveries.hpp>
+#include <g2t/rules/game.hpp>
 #include <g2t/save/documents.hpp>
 
 #include <string_view>
@@ -47,6 +48,7 @@ enum class Purchase : u8 {
     Bought,       // the price spent (coins_spent), the livery owned
     AlreadyOwned, // nothing changed: never bought twice
     TooPoor,      // nothing changed: the balance is under the price
+    InvalidLevel, // skipped or nonexistent upgrade
 };
 
 // Buys `livery` (decision 8): when the balance (progress::standing) covers
@@ -86,5 +88,14 @@ bool fly(save::Profile& profile, std::string_view device, const Craft& craft, co
 // Buys `craft` (decision 7), as a livery: its price to coins_spent on this
 // device, the craft to the owned set. It is not flown: fly() it.
 Purchase buy(save::Profile& profile, std::string_view device, const Craft& craft);
+
+// The hangar's power-ups (C43). Missing keys (older profiles) mean
+// level one. Each profile key keeps the highest level ever bought.
+[[nodiscard]] rules::PowerUpLevels power_up_levels(const save::Profile& profile) noexcept;
+// Price from this level to the next, zero at maximum.
+[[nodiscard]] u64 upgrade_price(u32 level) noexcept;
+// Only the exact next level can be bought. Confirming twice is harmless.
+[[nodiscard]] Purchase buy(save::Profile& profile, std::string_view device, world::PowerUp power_up,
+                           u32 target);
 
 } // namespace g2t::progress
