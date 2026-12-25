@@ -1117,3 +1117,37 @@ TEST_CASE("world: the runway belongs to the starting biome, regardless of the ro
         CHECK(world.runway().model == asset_id("runway.other"));
     }
 }
+
+TEST_CASE("world: a slide and a drift are announced and settle before collision") {
+    const auto           library = testing::game_library();
+    const auto           opening = index_of(library, "sliding-helicopters");
+    world::WorldSettings route;
+    route.openings.emplace_back(opening);
+    world::World world(library, testing::game_shapes().table, kFlight, route);
+    world.reset(41, 0.0);
+    const auto& block = segment_block(world);
+    REQUIRE(block.segment == opening);
+    REQUIRE(block.obstacle_count == 2);
+    for (usize i = 0; i < 2; ++i) {
+        const auto& piece  = block.pieces.at(block.obstacle_pieces.at(i));
+        const auto& motion = piece.approach;
+        const f32   origin = sim::lane_x(i == 0 ? 0 : 2);
+        CHECK(motion.duration == (i == 0 ? 2.0f : 3.2f));
+        CHECK(motion.front == doctest::Approx(block.fronts.at(i)));
+        for (const f32 fraction : {0.0f, 0.5f, 1.0f, 1.25f}) {
+            const f64 z =
+                motion.front - motion.speed * (0.5f + (1.0f - fraction) * motion.duration);
+            world.advance(z);
+            std::array<sim::Obstacle, sim::kMaxNearObstacles> near{};
+            REQUIRE(world.gather(motion.front - 1, motion.front + 1, 0.0, near) == 1);
+            CHECK(near[0].id.value == piece.obstacle.value);
+            CHECK(near[0].position.x == doctest::Approx(piece.position.x + motion.shift(z)));
+            CHECK(near[0].position.x == doctest::Approx(origin * std::max(0.0f, 1.0f - fraction)));
+            if (fraction == 0.0f) {
+                CHECK(near[0].lanes != block.obstacles.at(i).lanes);
+            } else if (fraction >= 1.0f) {
+                CHECK(near[0].lanes == block.obstacles.at(i).lanes);
+            }
+        }
+    }
+}

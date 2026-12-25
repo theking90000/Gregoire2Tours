@@ -173,3 +173,17 @@ TEST_CASE("segments: readable errors for badly written ones") {
     CHECK_FALSE(world::SegmentLibrary::parse("{").has_value());
     CHECK(world::SegmentLibrary::parse(R"({"version": 9})").error().message.contains("version 9"));
 }
+
+TEST_CASE("segments: a helicopter needs its own empty departure lane") {
+    for (const char* token : {".<", ".>", ".[", ".]"}) {
+        const auto cell = world::parse_cell(token);
+        REQUIRE(cell.has_value());
+        CHECK(cell->thing == Thing::Helicopter);
+        CHECK(world::notation(*cell) == token);
+    }
+    for (const char* bad :
+         {"+1.4 .> .. ..", "+1.4 .. .. .[", "+1.4 .A .> ..", "+1.4 .< .. .]", "+1.4 .. => .."}) {
+        CAPTURE(bad);
+        CHECK(error_of({"bad", bad}).contains("empty neighbouring lane"));
+    }
+}

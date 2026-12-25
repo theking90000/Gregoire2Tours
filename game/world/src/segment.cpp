@@ -138,6 +138,11 @@ constexpr FromSide kHighScaffold{
 
 } // namespace
 
+bool Segment::in_biome(std::string_view tag) const noexcept {
+    return std::ranges::any_of(
+        biomes, [tag](const std::string& biome) { return biome == tag || biome == "*"; });
+}
+
 f32 Segment::duration() const noexcept {
     f32 total = 0.0f;
     for (const Row& row : rows) {
@@ -181,6 +186,16 @@ std::expected<Cell, std::string> parse_cell(std::string_view text) {
     case '.': cell.thing = Thing::None; break;
     case 'A': cell.thing = Thing::Mast; break;
     case 'W': cell.thing = Thing::WaterTank; break;
+    case '[':
+    case ']':
+        cell.thing = Thing::Helicopter;
+        cell.slide = text[1] == '[' ? Slide::DriftLeft : Slide::DriftRight;
+        break;
+    case '<':
+    case '>':
+        cell.thing = Thing::Helicopter;
+        cell.slide = text[1] == '<' ? Slide::Left : Slide::Right;
+        break;
     case 'H': cell.thing = Thing::Helicopter; break;
     case 'h': cell.thing = Thing::LoadedHelicopter; break;
     case 'G': cell.thing = Thing::CraneJib; break;
@@ -193,8 +208,8 @@ std::expected<Cell, std::string> parse_cell(std::string_view text) {
     case '/':
     case '=': cell.thing = text[1] == text[0] ? Thing::None : Thing::Tower; break;
     default:
-        return std::unexpected(
-            std::format("\"{}\": unknown object '{}' (expected . A W H h G P s S)", text, text[1]));
+        return std::unexpected(std::format(
+            "\"{}\": unknown object '{}' (expected . A W H < > [ ] h G P s S)", text, text[1]));
     }
     if ((text[1] == '/' || text[1] == '=') && text[1] != text[0]) {
         return std::unexpected(std::format("\"{}\": '{}' only repeats its surface", text, text[1]));
@@ -229,7 +244,15 @@ std::string notation(const Cell& cell) {
     case Thing::None: text += empty_mark(cell.surface); break;
     case Thing::Mast: text += 'A'; break;
     case Thing::WaterTank: text += 'W'; break;
-    case Thing::Helicopter: text += 'H'; break;
+    case Thing::Helicopter:
+        switch (cell.slide) {
+        case Slide::DriftLeft: text += '['; break;
+        case Slide::DriftRight: text += ']'; break;
+        case Slide::Left: text += '<'; break;
+        case Slide::Right: text += '>'; break;
+        case Slide::Still: text += 'H'; break;
+        }
+        break;
     case Thing::LoadedHelicopter: text += 'h'; break;
     case Thing::CraneJib: text += 'G'; break;
     case Thing::Skybridge: text += 'P'; break;
@@ -309,6 +332,27 @@ struct LaneView {
     return portal;
 }
 
+// A moving obstacle reserves its entire route on its row. With one
+// lane of travel the origin and destination cover that route.
+[[nodiscard]] std::optional<std::string> check_slides(const Row& row) {
+    std::array<bool, sim::kLaneCount> departures{};
+    for (i32 lane = 0; lane < sim::kLaneCount; ++lane) {
+        const Cell& cell = row.cells.at(static_cast<usize>(lane));
+        if (cell.slide == Slide::Still) {
+            continue;
+        }
+        const i32 origin = lane - lane_change(cell.slide);
+        if (origin < 0 || origin >= sim::kLaneCount || cell.surface != Surface::Floor ||
+            departures.at(static_cast<usize>(origin)) ||
+            row.cells.at(static_cast<usize>(origin)) != Cell{}) {
+            return std::format("lane {}: a slide needs an empty neighbouring lane on the floor",
+                               lane_letter(lane));
+        }
+        departures.at(static_cast<usize>(origin)) = true;
+    }
+    return std::nullopt;
+}
+
 // What is wrong with a row as a whole, if anything.
 [[nodiscard]] std::optional<std::string> row_problem(const Row& row, bool first) {
     if (!first && row.gap < kMinGap) {
@@ -322,7 +366,7 @@ struct LaneView {
             return problem;
         }
     }
-    return std::nullopt;
+    return check_slides(row);
 }
 
 } // namespace

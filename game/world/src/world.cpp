@@ -83,11 +83,6 @@ constexpr f64 kMaxStretch = 1.25;
     });
 }
 
-[[nodiscard]] bool in_biome(const Segment& segment, std::string_view tag) noexcept {
-    return std::ranges::any_of(
-        segment.biomes, [tag](const std::string& biome) { return biome == tag || biome == "*"; });
-}
-
 // An index into `weights`, with a chance proportional to its weight.
 [[nodiscard]] usize weighted_pick(Random& random, std::span<const u32> weights) noexcept {
     u32 pick = random.below(std::accumulate(weights.begin(), weights.end(), 0u));
@@ -229,6 +224,7 @@ World::World(const SegmentLibrary& library, const sim::ShapeTable& shapes,
     // Families: variants of a segment share their base's.
     const std::span<const Segment> segments = library.segments();
     eligible_.resize(settings_.biome_tags.size());
+    settings_.openings.resize(eligible_.size());
     family_of_.resize(segments.size());
     for (usize i = 0; i < segments.size(); ++i) {
         family_of_[i] = static_cast<u16>(i);
@@ -239,7 +235,7 @@ World::World(const SegmentLibrary& library, const sim::ShapeTable& shapes,
             }
         }
         for (usize biome = 0; biome < eligible_.size(); ++biome) {
-            if (in_biome(segments[i], settings_.biome_tags.at(biome))) {
+            if (segments[i].in_biome(settings_.biome_tags.at(biome))) {
                 eligible_.at(biome).push_back(static_cast<SegmentIndex>(i));
             }
         }
@@ -335,7 +331,24 @@ void World::restart() noexcept {
     }
 }
 
+// Finish half a second before crossing. Even the shorter slide lasts
+// twice the widest reaction class (1 s).
+f32 Approach::elapsed(f64 plane_z) const noexcept {
+    if (offset == 0.0f) {
+        return 0.0f;
+    }
+    return duration + 0.5f - static_cast<f32>(front - plane_z) / speed;
+}
+
+f32 Approach::shift(f64 plane_z) const noexcept {
+    if (offset == 0.0f) {
+        return 0.0f;
+    }
+    return offset * (1.0f - smoothstep(0.0f, duration, elapsed(plane_z)));
+}
+
 void World::advance(f64 plane_distance) noexcept {
+    plane_distance_ = plane_distance;
     // The segments the plane has reached (C14): their types are met. Before
     // the recycling, which never drops a block the plane has not passed.
     next_met_rank_ = std::max(next_met_rank_, first_rank_);
@@ -634,19 +647,23 @@ void World::place_next() noexcept {
     // The pace (C09, decision 3): the tempo of the block's rows and breath.
     const Progress pace = progress_at(settings_.tiers, start_time_ + t0);
 
-    block.rank       = rank;
-    block.tier       = 0;
-    block.hardest    = 5;
-    block.presents   = std::nullopt;
-    block.tempo      = pace.tempo;
-    block.biome      = biome_;
-    block.next_biome = biome_;
-    i32 index        = kNoSegment;
+    block.rank         = rank;
+    block.tier         = 0;
+    block.hardest      = 5;
+    block.presents     = std::nullopt;
+    block.tempo        = pace.tempo;
+    block.biome        = biome_;
+    block.next_biome   = biome_;
+    i32        index   = kNoSegment;
+    const auto opening = rank == 1 ? settings_.openings.at(biome_) : std::nullopt;
     if (scripted_) {
         index = rank - 1 < script_size_ ? static_cast<i32>(script_.at(static_cast<usize>(rank - 1)))
                                         : kNoSegment;
     } else if (settings_.forced_segment) {
         index = *settings_.forced_segment;
+    } else if (opening) {
+        index = *opening;
+        seen_ |= (*library_)[*opening].types;
     } else if (eligible_.size() > 1 && t0 >= next_transition_) {
         start_transition(block, t0);
     } else {
@@ -724,11 +741,12 @@ void World::place_next() noexcept {
 }
 
 void World::add_obstacle(Block& block, PieceKind kind, AssetId model, u32 variant, Vec3d front,
-                         sim::QuarterTurn turn) noexcept {
+                         sim::QuarterTurn turn, Approach approach) noexcept {
     if (block.piece_count >= kMaxBlockPieces || block.obstacle_count >= kMaxBlockObstacles) {
         return;
     }
     Piece piece{
+        .approach = approach,
         .kind     = kind,
         .model    = model,
         .variant  = variant,
@@ -741,10 +759,11 @@ void World::add_obstacle(Block& block, PieceKind kind, AssetId model, u32 varian
         // Its front (the boxes' nearest face) on the row.
         const Box bounds = quarter_turned(shapes_->bounds(*shape), static_cast<u32>(turn));
         piece.position.z -= static_cast<f64>(bounds.min.z);
-        const auto x          = static_cast<f32>(piece.position.x);
-        const u16  i          = block.obstacle_count++;
-        piece.obstacle        = {static_cast<u32>(block.rank * kIdsPerBlock) + i + 1};
-        block.obstacles.at(i) = {
+        const auto x                = static_cast<f32>(piece.position.x);
+        const u16  i                = block.obstacle_count++;
+        block.obstacle_pieces.at(i) = block.piece_count;
+        piece.obstacle              = {static_cast<u32>(block.rank * kIdsPerBlock) + i + 1};
+        block.obstacles.at(i)       = {
             .id       = piece.obstacle,
             .shape    = *shape,
             .position = piece.position,
@@ -1191,12 +1210,21 @@ void World::lay_out_row(Block& block, usize row, Random& random) noexcept {
             add_obstacle(block, PieceKind::WaterTank, models::kWaterTank, 0, {x, y, z},
                          sim::QuarterTurn::None);
             break;
-        case Thing::Helicopter: // nose towards the plane
-            add_obstacle(block, PieceKind::Helicopter, models::kHelicopter,
-                         random.below(helicopter_variants_),
-                         {x, y + static_cast<f64>(heights_.duck_bottom), z},
-                         sim::QuarterTurn::Half);
+        case Thing::Helicopter: { // nose towards the plane
+            const auto planned =
+                start_time_ + block.time + static_cast<Seconds>(block.row_time.at(row));
+            add_obstacle(
+                block, PieceKind::Helicopter, models::kHelicopter,
+                random.below(helicopter_variants_),
+                {x, y + static_cast<f64>(heights_.duck_bottom), z}, sim::QuarterTurn::Half,
+                {.front    = z,
+                 .duration = cell.slide == Slide::DriftLeft || cell.slide == Slide::DriftRight
+                                 ? 3.2f
+                                 : 2.0f,
+                 .speed    = flight_.speed_at(planned),
+                 .offset = static_cast<f32>(lane_change(cell.slide)) * flight_.lanes.lane_spacing});
             break;
+        }
         case Thing::LoadedHelicopter:
             add_obstacle(block, PieceKind::LoadedHelicopter, models::kLoadedHelicopter, 0,
                          {x, y + static_cast<f64>(heights_.load_bottom), z},
@@ -1360,7 +1388,17 @@ usize World::gather(f64 from, f64 to, Seconds /*time*/,
         }
         for (usize i = 0; i < block.obstacle_count && count < out.size(); ++i) {
             if (block.backs.at(i) >= from && block.fronts.at(i) <= to) {
-                out[count++] = block.obstacles.at(i);
+                auto& obstacle       = out[count++];
+                obstacle             = block.obstacles.at(i);
+                const auto& approach = block.pieces.at(block.obstacle_pieces.at(i)).approach;
+                if (approach.offset != 0.0f) {
+                    obstacle.position.x += approach.shift(plane_distance_);
+                    const auto bounds = quarter_turned(shapes_->bounds(obstacle.shape),
+                                                       static_cast<u32>(obstacle.turn));
+                    const auto x      = static_cast<f32>(obstacle.position.x);
+                    obstacle.lanes =
+                        sim::lane_mask(x + bounds.min.x, x + bounds.max.x, flight_.lanes);
+                }
             }
         }
     });

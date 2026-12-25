@@ -25,6 +25,22 @@ using json::Reader;
 
 } // namespace
 
+std::expected<std::optional<SegmentIndex>, Error>
+Biome::opening_segment(const SegmentLibrary& library) const {
+    if (opening.empty()) {
+        return std::nullopt;
+    }
+    const auto index = library.find(opening);
+    if (!index) {
+        return Fail(index.error());
+    }
+    const Segment& segment = library[*index];
+    if (!segment.in_biome(name) && !segment.in_biome(segments)) {
+        return failure(std::format("{}: opening '{}' belongs to another biome", name, opening));
+    }
+    return *index;
+}
+
 bool is_data_name(std::string_view name) noexcept {
     return !name.empty() && name.front() != '.' && std::ranges::all_of(name, [](char c) {
         return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' || c == '.';
@@ -68,8 +84,8 @@ std::expected<Biome, Error> read_biome(std::string_view json, std::string_view s
     }
     const yyjson_val* root = yyjson_doc_get_root(document.get());
     if (!reader.only(root, "the file",
-                     {"version", "biome", "description", "models", "music", "runway", "segments",
-                      "ambiances"})) {
+                     {"version", "biome", "description", "opening", "models", "music", "runway",
+                      "segments", "ambiances"})) {
         return Fail(reader.error());
     }
     const std::optional<f32> version = reader.number(root, "version", "version", 0, 1e9);
@@ -98,6 +114,7 @@ std::expected<Biome, Error> read_biome(std::string_view json, std::string_view s
         return *value;
     };
     biome.segments = field("segments", *name);
+    biome.opening  = field("opening", "");
     biome.models   = field("models", *name);
     biome.runway   = asset_id(field("runway", "runway.cimes"));
     biome.music    = asset_id(field("music", "music.race"));

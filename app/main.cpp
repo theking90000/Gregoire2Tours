@@ -1936,6 +1936,12 @@ private:
                 fail_data(std::format("unknown runway for {}", biome.name));
                 return;
             }
+            const auto opening = biome.opening_segment(*segments_);
+            if (!opening) {
+                fail_data(opening.error().message);
+                return;
+            }
+            world_settings_.openings.push_back(*opening);
             world_settings_.runway_models.push_back(biome.runway);
         }
         shapes_ = view::collision_shapes(*catalog, view::kPlaneModel);

@@ -93,6 +93,7 @@ Décisions techniques (le sous-agent peut les ajuster en le notant) :
 - T2 — `WorldSettings::biome_every` (90 s, `--biome-every=` ou `?biome-every=`), `first_biome` facultatif. `Block::biome`, `next_biome` et `transition()` décrivent le passage.
 - T3 — `runway` dans le fichier du décor nomme un modèle du catalogue. `World::runway()` garde le modèle de départ. `SceneView::set_ambiance(from, to, t)` mélange les lumières en espace linéaire. La progression suit la distance interpolée de l’avion.
 - T4 — `models` (par défaut le nom du décor), `music` (par défaut `music.race`). `Library::keep_biomes` et `SoundBank::keep_music` sélectionnent les ressources de la paire courante. Les pistes communes conservent leur horloge.
+- T5 — `opening` désigne un tronçon initial facultatif du décor ou de son jeu de tronçons. Dans la grille, `.<` et `.>` glissent vers la gauche et la droite, `.[` et `.]` dérivent dans le même sens plus lentement. On écrit la destination. Le départ demande une case voisine vide au sol, réservée à un seul mobile. Le miroir inverse aussi le sens.
 
 ## Tâches
 
@@ -106,9 +107,9 @@ Décisions techniques (le sous-agent peut les ajuster en le notant) :
   décor. *(critère : captures avant, pendant, après la transition ; `just check web`)*
 - ⏸ **Pause : validation par l'utilisateur** (captures de la transition avec le décor
   d'essai)
-- [ ] T4 — **Chargement par décor** et **musique par décor** (mécanisme).
+- [x] T4 — **Chargement par décor** et **musique par décor** (mécanisme).
   *(critère : la mémoire n'augmente pas au fil des décors ; `just check web`)*
-- [ ] T5 — **Obstacles mobiles** (rendu, annonce, tronçons, validateur).
+- [x] T5 — **Obstacles mobiles** (rendu, annonce, tronçons, validateur).
   *(critère : `just check world` ; captures en contexte)*
 - ⏸ **Pause : l'utilisateur joue** (`just dev --biome=essai --biome-every=20`)
 - [ ] T6 — Retouches ; `GUIDE-BIOMES.md` mis à jour (plus rien en dur).
@@ -161,3 +162,35 @@ Décisions techniques (le sous-agent peut les ajuster en le notant) :
   par cycles de libération et retour, 20 tests ThreadSanitizer réussis (sur Fedora,
   bibliothèque dynamique avec `-shared-libsan` pour éviter un conflit avec le
   compteur d’allocations). Contrôle complet groupé avec T5.
+- 2026-12-25 — T5. Les deux hélicos de `sliding-helicopters` ouvrent le vol
+  d’essai. Le premier glisse en 2 s, le deuxième dérive en 3,2 s à vitesse
+  nominale. Un feu pulse du côté du déplacement. La durée de l’annonce
+  dépasse celle de la classe large (1 s). Les cimes seules restent inchangées.
+  Le déplacement est calculé depuis la distance de vol et la vitesse prévue à la
+  rangée. Il ralentit avec l’avion après un choc et s’arrête en pause. La position
+  est définitive une demi-seconde nominale avant la rangée, avant tout contact.
+  Le rendu et les collisions partagent la trajectoire, le masque des couloirs
+  suit le modèle. La validation refuse les origines occupées ou hors grille.
+  Tests ciblés du départ, du milieu, de l’arrivée et du rejeu à 150 et 275 m/s.
+- 2026-12-25 — Mesure mémoire sur Fedora, binaire natif release intermédiaire
+  avec `--biome=essai --biome-every=5 --seed=41 --invincible --mute`.
+  Quatre transitions en 7 936 m, sortie 0. Entre les secondes 190 et 442
+  de temps réel, la mémoire résidente reste entre 80 804 et 80 816 Kio.
+  Ce vol partage les modèles des cimes et coupe le son. La restitution de
+  ressources distinctes est couverte séparément par les tests du cache
+  et du mixeur. La mesure ne prouve pas le budget d’un téléphone.
+- 2026-12-25 — Essai natif sous Fedora avec
+  `just dev --biome=essai --biome-every=20 --seed=41 --mute --save=memory`,
+  sans invincibilité. Un déplacement à gauche évite les deux hélicoptères,
+  vol de 2 054 m. Captures locales dans `build/c24/validation/`,
+  `C24-T5-esquive.png` et `C24-T5-vol.mp4`. À la fermeture, même
+  signalement LeakSanitizer de 25 706 octets dans NVIDIA et D-Bus que
+  pendant T1. La session graphique lente ne permet pas de mesurer la fluidité.
+- 2026-12-25 — T4 et T5, `just check world web` réussi. 71 groupes CTest,
+  tests JS, 105 tronçons, 11 025 paires et 2 000 graines sans blocage ni
+  alerte, 20 graines par décor de départ. 248 fichiers analysés. Après
+  correction de la complexité de `place_next`, le lint ciblé de `world.cpp`
+  est propre. Il reste 9 avertissements préexistants ailleurs. Dernières
+  vérifications `just test` et `just build` réussies (WebGPU, WebGL2 et Vite,
+  avertissement Emscripten sur Binaryen 134 au lieu de 133). Deuxième pause
+  pour l’essai en jeu, avant T6.

@@ -93,6 +93,7 @@ struct WorldSettings {
     RunwaySettings       runway{};
     std::vector<AssetId> runway_models; // in biome order, shared dimensions
 
+    std::vector<std::optional<SegmentIndex>> openings; // introductory segment per biome
     // A debug tool (C19, `--segment=`): every seeded world plays this
     // segment again and again, after the calm start, with its junctions;
     // the seed still picks the models' variants. Scripts (reset_script)
@@ -124,7 +125,21 @@ enum class PieceKind : u8 {
     HighScaffold,     // S : a scaffold bridge, its tower beside the grid
 };
 
+// Approach relative motion (C24): same position at the same distance,
+// including a slow-down after a bump. The helicopter settles before the
+// plane's nose reaches the row. No motion through a stopped or paused plane.
+struct Approach {
+    f64 front    = 0.0;
+    f32 duration = 2.0f;
+    f32 speed    = 0.0f;
+    f32 offset   = 0.0f;
+
+    [[nodiscard]] f32 elapsed(f64 plane_z) const noexcept;
+    [[nodiscard]] f32 shift(f64 plane_z) const noexcept;
+};
+
 struct Piece {
+    Approach         approach{};
     PieceKind        kind = PieceKind::Tower;
     AssetId          model;
     u32              variant = 0;
@@ -217,7 +232,8 @@ struct Block {
 
     u16                                           obstacle_count = 0;
     std::array<sim::Obstacle, kMaxBlockObstacles> obstacles{};
-    std::array<f64, kMaxBlockObstacles>           fronts{}; // z extent of each
+    std::array<u16, kMaxBlockObstacles>           obstacle_pieces{}; // owner of the approach
+    std::array<f64, kMaxBlockObstacles>           fronts{};          // z extent of each
     std::array<f64, kMaxBlockObstacles>           backs{};
 
     u16                                piece_count = 0;
@@ -410,7 +426,7 @@ private:
     void                  lay_out(Block& block) noexcept;
     void                  lay_out_row(Block& block, usize row, Random& random) noexcept;
     void add_obstacle(Block& block, PieceKind kind, AssetId model, u32 variant, Vec3d front,
-                      sim::QuarterTurn turn) noexcept;
+                      sim::QuarterTurn turn, Approach approach = {}) noexcept;
     void add_surface(Block& block, i32 lane, usize first, usize last) noexcept;
     // The coins of the block's cells (C11), once its obstacles are placed:
     // all but the last row's (`next` null), then the last row's once the
@@ -469,6 +485,7 @@ private:
     f64     start_distance_ = 0.0;
     Seconds start_time_     = 0.0;
 
+    f64 plane_distance_ = 0.0;
     // The script (reset_script), if any.
     std::array<SegmentIndex, 64> script_{};
     usize                        script_size_ = 0;

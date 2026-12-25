@@ -75,3 +75,10 @@ test("assets/world/segments.json is up to date with the lots (just segments)", a
   const file = readFileSync(new URL("../../../assets/world/segments.json", import.meta.url), "utf8");
   expect(file).toBe(segmentsJson(segments));
 });
+
+test("sliding helicopters mirror the direction and keep room to depart", () => {
+  const rows = parseGrid("+1.4  .. .> ..");
+  expect(mirror(rows)[0].cells).toEqual(["..", ".<", ".."]);
+  expect(shift(rows, "left")).toBeNull();
+  expect(shift(rows, "right")[0].cells).toEqual(["..", "..", ".>"]);
+});

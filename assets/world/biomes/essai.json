@@ -2,6 +2,7 @@
   "version": 1,
   "biome": "essai",
   "models": "cimes",
+  "opening": "sliding-helicopters",
   "segments": "cimes",
   "music": "music.race",
   "runway": "runway.cimes",

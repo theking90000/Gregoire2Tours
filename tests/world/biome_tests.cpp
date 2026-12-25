@@ -137,3 +137,19 @@ TEST_CASE("biome: a runway is a model name") {
         R"({"version":1,"biome":"port","runway":"../port","ambiances":[{"name":"day","weight":1}]})",
         "port"));
 }
+
+TEST_CASE("biome: opening belongs to the biome itself or its shared segment set") {
+    const auto   library = testing::game_library();
+    world::Biome biome;
+    biome.name     = "essai";
+    biome.segments = "cimes";
+    CHECK(biome.opening_segment(library) == std::nullopt);
+    biome.opening    = "sliding-helicopters";
+    const auto index = library.find(biome.opening);
+    REQUIRE(index.has_value());
+    CHECK(biome.opening_segment(library) == *index);
+    biome.name = "cimes";
+    CHECK_FALSE(biome.opening_segment(library).has_value());
+    biome.opening = "unknown";
+    CHECK_FALSE(biome.opening_segment(library).has_value());
+}

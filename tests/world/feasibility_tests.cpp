@@ -44,6 +44,7 @@ TEST_CASE("feasibility: each motif has a way through, replayed in the simulation
         {"zigzag", "+1.3  .. ## ##\n+1.3  ## .. ##\n+0.9  ## ## ..", "steady", "tight", 2},
         {"barrier", "+1.0  .A .A .A"},
         {"helicopters", "+1.0  .H .H ##"},
+        {"slides", "+3.2 .. .[ ..\n+1.4 .. .> .."},
         {"wave", "+1.5  .H .H .H\n+1.0  .A .A .A", "intense", "tight", 3},
         {"high-low", "+1.0  .A .H ##"},
         {"carrier", "+0.9  .. .h .."},

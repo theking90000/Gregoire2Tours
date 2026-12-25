@@ -5,6 +5,7 @@
 #include <g2t/world/segment.hpp>
 
 #include <expected>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -28,12 +29,15 @@ struct BiomeAmbiance {
 };
 
 struct Biome {
+    std::string                opening; // optional introductory segment
     AssetId                    music  = asset_id("music.race");
     AssetId                    runway = asset_id("runway.cimes");
     std::string                name;     // "cimes"
     std::string                models;   // catalog tag, independent of the segment library
     std::string                segments; // segment tag, normally the biome's own name
     std::vector<BiomeAmbiance> ambiances;
+    [[nodiscard]] std::expected<std::optional<SegmentIndex>, Error>
+    opening_segment(const SegmentLibrary& library) const;
 };
 
 // The game's ordered list, with test-only biomes kept out of normal draws.

@@ -425,8 +425,17 @@ void SceneView::add_world(const world::World& world, f64 plane_z, f64 behind, Ve
     // The world's pieces: what the simulation collides with and rides on.
     world.for_each_piece(from, to, [&](const world::Piece& piece) {
         const bool obstacle = models_.category(piece.model) == assets::Category::Obstacle;
-        add(models_.find(piece.model, piece.variant), piece.position, quarter_rotation(piece.turn),
-            eye, piece.stretch, obstacle);
+        Vec3d      position = piece.position;
+        position.x += piece.approach.shift(plane_z);
+        add(models_.find(piece.model, piece.variant), position, quarter_rotation(piece.turn), eye,
+            piece.stretch, obstacle);
+        // A light on the leading side pulses twice a second while changing lanes.
+        const f32 elapsed = piece.approach.elapsed(plane_z);
+        if (elapsed > 0.0f && elapsed < piece.approach.duration) {
+            const Vec3d light{std::copysign(11.0, -piece.approach.offset), 12.0, -15.0};
+            add_particle(bright_spark_, position + light, Quat{}, eye,
+                         4.0f + 2.0f * std::sin(2.0f * kTau * elapsed));
+        }
     });
 
     // The runway each game takes off from (C13 T3): decor, never an

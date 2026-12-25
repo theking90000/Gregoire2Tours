@@ -51,7 +51,20 @@ enum class Thing : u8 {
 // world/power_ups.hpp).
 enum class Extra : u8 { None, Coins, PowerUp };
 
+// Direction as seen by the pilot. The written lane is the destination.
+enum class Slide : u8 { Still, Left, Right, DriftLeft, DriftRight };
+[[nodiscard]] constexpr i32 lane_change(Slide slide) noexcept {
+    switch (slide) {
+    case Slide::Left:
+    case Slide::DriftLeft: return -1;
+    case Slide::Right:
+    case Slide::DriftRight: return 1;
+    case Slide::Still: return 0;
+    }
+    return 0;
+}
 struct Cell {
+    Slide   slide   = Slide::Still;
     Surface surface = Surface::Floor;
     Thing   thing   = Thing::None;
     Extra   extra   = Extra::None;
@@ -143,7 +156,8 @@ struct Segment {
     ObstacleTypes    types = 0; // what its grid holds (C09)
 
     // From the segment's start to its last row.
-    [[nodiscard]] f32 duration() const noexcept;
+    [[nodiscard]] f32  duration() const noexcept;
+    [[nodiscard]] bool in_biome(std::string_view tag) const noexcept;
 };
 
 // The heights of the world's surfaces and objects, above the flight floor

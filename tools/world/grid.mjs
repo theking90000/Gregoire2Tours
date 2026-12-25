@@ -19,7 +19,7 @@
 const SURFACES = ".=/123#";
 // A roof is written `==`, a ramp `//`: the second character repeats the
 // surface, nothing stands there.
-const THINGS = ".AWHhGPsS#=/";
+const THINGS = ".AWHhGPsS#=/<>[]";
 const EXTRAS = "o*";
 
 /** One cell: two characters (surface, object), maybe a third (C11). */
@@ -68,7 +68,11 @@ export function formatGrid(rows) {
 const empty = (cell) => cell === "..";
 
 /** Left and right swapped (variant "mirror"). */
-export const mirror = (rows) => rows.map((row) => ({ ...row, cells: [...row.cells].reverse() }));
+export const mirror = (rows) => rows.map((row) => ({
+  ...row,
+  cells: [...row.cells].reverse().map((cell) =>
+    cell.replace(/[<>[\]]/, (arrow) => ({ "<": ">", ">": "<", "[": "]", "]": "[" })[arrow])),
+}));
 
 /**
  * Moved one lane towards `side` ("left" or "right") when the lane on that
@@ -76,7 +80,9 @@ export const mirror = (rows) => rows.map((row) => ({ ...row, cells: [...row.cell
  */
 export function shift(rows, side) {
   const lane = side === "left" ? 0 : 2;
-  if (!rows.every((row) => empty(row.cells[lane]))) return null;
+  // A slide also occupies its departure lane, though written at its destination.
+  const inward = lane === 0 ? ">]" : "<[";
+  if (!rows.every((row) => empty(row.cells[lane]) && !inward.includes(row.cells[1][1]))) return null;
   return rows.map((row) => {
     const [g, c, d] = row.cells;
     return { ...row, cells: side === "left" ? [c, d, ".."] : ["..", g, c] };

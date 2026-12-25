@@ -1073,8 +1073,16 @@ void write_seeds(tools::JsonWriter& json, const Inputs& inputs, const Options& o
                          biome ? "wrong biome in " + path : biome.error().message);
             return false;
         }
+        const auto opening = biome->opening_segment(inputs.library);
+        if (!opening) {
+            std::println(stderr, "world-check: {}", opening.error().message);
+            return false;
+        }
+        route.openings.push_back(*opening);
         route.biome_tags.push_back(biome->segments);
     }
+    inputs.world.openings = route.openings;
+    inputs.world.openings.resize(list->playable.size());
     inputs.world.biome_tags = route.biome_tags;
     inputs.world.biome_tags.resize(list->playable.size());
     auto sample  = options;
