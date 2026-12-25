@@ -2,10 +2,10 @@
 
 | Statut | Jalon(s) | Dépend de |
 |---|---|---|
-| Brouillon | J5 | C24, C22, C08 |
+| Planifié | J5 | C24, C22, C08 |
 
-> Fiche écrite d'avance (2026-12-19, à la demande de l'utilisateur). Avant de la
-> lancer, relire les tâches avec l'état laissé par C24 (et C38 s'il est fait).
+> Le Dot valide les étapes sur délégation du propriétaire. La référence est
+> `C39-Campagne.png` (`libfile_a3301deeb51481918c579d6553895779`).
 
 ## Objectif
 
@@ -28,7 +28,9 @@ plus chargés.
 
 ## Décisions de conception
 
-**Choix à valider par l'utilisateur** (recommandations du chef de projet) :
+La référence fixe la piste tondue entre deux clôtures, les parcelles vertes et
+dorées, les fermes rouges et les collines en plusieurs plans. Les lignes portent
+des balises orange à flèche cyan.
 
 1. **Ambiances** : *matin de printemps* (vert tendre, rosée), *midi d'été* (blé doré,
    ciel bleu franc), *soir doré* (ombres longues). *Recommandation : les trois.*
@@ -46,7 +48,7 @@ plus chargés.
    *Recommandation : ces cinq ; une éolienne dont les pales passent dans un couloir
    serait plus difficile à lire, on la garde pour plus tard.*
 3. **Reprendre les formes des tronçons existants** (cimes, port) quand elles vont à la
-   campagne, et écrire **8 à 12 tronçons propres**. Plus d'espace entre les
+   campagne, et écrire **10 tronçons propres**. Plus d'espace entre les
    obstacles que dans les autres décors (décor « respiration »), sans toucher à la
    difficulté (C09).
 4. **Les obstacles d'abord** : le vert et le jaune des champs ne doivent pas couvrir
@@ -60,16 +62,16 @@ plus chargés.
 
 - [ ] T1 — **Ambiances** : 3 propositions, captures en jeu. *(critère : captures dans
   toutes les ambiances)*
-- ⏸ **Pause : l'utilisateur choisit les ambiances**
+- ⏸ **Pause : le Dot choisit les ambiances**
 - [ ] T2 — **Décor** dans l'atelier (champs, fermes, silos, collines, villages, piste
   en herbe). *(critère : planches en contexte)*
 - [ ] T3 — **Obstacles propres** (dont éoliennes animées et montgolfière mobile).
   *(critère : planches en contexte, toutes ambiances)*
-- ⏸ **Pause : l'utilisateur valide décor et obstacles**
+- ⏸ **Pause : le Dot valide décor et obstacles**
 - [ ] T4 — **Tronçons**. *(critère : `just check world`)*
 - [ ] T5 — **Branchement** : palette, lisibilité, suite des décors. *(critère : `just
   check world web`)*
-- ⏸ **Pause : l'utilisateur joue** (`just dev --biome=campagne`)
+- ⏸ **Pause : le Dot examine le vol** (`just dev --biome=campagne`)
 - [ ] T6 — Retouches.
 
 ## Critères de fin
@@ -86,3 +88,7 @@ plus chargés.
 ## Journal
 
 - 2026-12-19 — Fiche écrite par le chef de projet (Brouillon).
+- 2026-12-25 — Lancement demandé sur `main` après C24 et C38. Plan retenu
+  pour les essais, avec les trois pauses de validation du Dot. Réutiliser
+  les rôles et les mouvements de C24, contrôler la capacité de chaque paire
+  de décors et conserver la musique commune. Le Dot assure les envois.
