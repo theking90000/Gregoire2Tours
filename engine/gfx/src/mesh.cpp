@@ -3,6 +3,7 @@
 #include <g2t/gfx/mesh.hpp>
 
 #include <cstddef>
+#include <utility>
 
 namespace g2t::gfx {
 
@@ -37,9 +38,17 @@ MeshId MeshStore::add(const MeshData& mesh) {
     indices.data               = {mesh.indices.data(), mesh.indices.size_bytes()};
     indices.label              = mesh.label.data();
 
+    Buffer vertex_buffer(sg_make_buffer(&vertices));
+    Buffer index_buffer(sg_make_buffer(&indices));
+    if (sg_query_buffer_state(vertex_buffer.get()) != SG_RESOURCESTATE_VALID ||
+        sg_query_buffer_state(index_buffer.get()) != SG_RESOURCESTATE_VALID) {
+        log::error("gfx: could not create buffers for mesh {}", mesh.label);
+        return kNoMesh;
+    }
+
     Slot& slot    = index == meshes_.size() ? meshes_.emplace_back() : meshes_[index];
-    slot.vertices = Buffer(sg_make_buffer(&vertices));
-    slot.indices  = Buffer(sg_make_buffer(&indices));
+    slot.vertices = std::move(vertex_buffer);
+    slot.indices  = std::move(index_buffer);
     slot.info     = {
         .index_count = static_cast<u32>(mesh.indices.size()),
         .bounds      = mesh.bounds,

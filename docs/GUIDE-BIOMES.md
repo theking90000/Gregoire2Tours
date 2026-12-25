@@ -44,9 +44,10 @@ Un biome, c'est :
   les modèles. Pour chaque rôle de `pieces`, vérifier les variantes et les
   points d’ancrage, y compris les silhouettes des obstacles ouverts (§4).
 - Avant d’ajouter des modèles, rejouer le [test du cache](../tests/view/model_cache_tests.cpp)
-  avec les paires de décors concernées. Compter les silhouettes (sauf
-  les appareils et leurs pièces à la demande), les deux décors voisins,
-  les éléments communs, le hangar, toutes les livrées et les effets.
+  avec les paires de décors concernées. Compter un maillage par variante
+  du catalogue entier (silhouette ou modèle), un maillage temporaire pour
+  un remplacement et les effets de la scène. Le test inclut le hangar et
+  toutes les livrées.
   Chaque maillage demande deux tampons, en plus des cinq tampons annexes.
   Vérifier `sim::kMaxShapes`, `SceneView::kMaxMeshes` et `gfx::Device::kBufferPoolSize`.
   Régénérer deux fois avec `just assets` et vérifier les chargements en vol.
@@ -188,7 +189,10 @@ Méthode complète : [`GUIDE-MODELES.md`](GUIDE-MODELES.md). Pour un biome :
 
 Le jeu prépare les modèles du prochain décor dès que son passage figure
 dans le parcours visible, puis libère les modèles CPU et GPU devenus inutiles.
-Les silhouettes restent disponibles. Les éléments à la demande, comme les
+Les silhouettes restent en mémoire CPU. Sur le GPU, la silhouette reprend
+la place du modèle quitté après un envoi réussi. Après le démarrage, ces
+remplacements et les modèles qui arrivent partagent une limite de deux
+envois par image, avec priorité aux arrivées. Les éléments à la demande, comme les
 appareils du hangar, suivent leur propre cycle. La banque sonore prépare la
 musique suivante et libère celle du décor quitté. Une piste partagée continue
 sans redémarrer.

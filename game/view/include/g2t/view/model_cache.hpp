@@ -50,16 +50,23 @@ struct ModelRef {
 // The models of the Library on the GPU. Upload drawable silhouettes at
 // startup, then real models a few per frame. On-demand craft and parts
 // never draw placeholders: find() returns kNoMesh until the upload succeeds.
-// Other models keep their silhouette on failure or eviction.
+// One live mesh per variant. On eviction restore the CPU silhouette within
+// the same upload budget. A failed replacement leaves the current mesh intact.
 // find() is cheap and never allocates.
 class ModelCache {
 public:
     static constexpr u32 kDefaultUploadsPerFrame = 2;
 
+    // The uploader must outlive this cache.
     explicit ModelCache(MeshUploader& uploader) noexcept : uploader_(&uploader) {}
+    ~ModelCache();
+    ModelCache(const ModelCache&)            = delete;
+    ModelCache& operator=(const ModelCache&) = delete;
+    ModelCache(ModelCache&&)                 = delete;
+    ModelCache& operator=(ModelCache&&)      = delete;
 
-    // Uploads what arrived since the last frame (at most `max_uploads` real
-    // models). Allocates only on the first call after the startup is Ready.
+    // At most `max_uploads` replacements, including failed attempts. Only
+    // the initial allocation and upload of placeholders are outside that budget.
     void update(const assets::Library& library, u32 max_uploads = kDefaultUploadsPerFrame);
 
     // Ready once the silhouettes are uploaded.
@@ -74,18 +81,20 @@ public:
     // Variants of a catalog entry (0 for an unknown id).
     [[nodiscard]] usize variant_count(AssetId id) const noexcept;
 
-    // Real models uploaded so far.
+    // Real models currently on the GPU.
     [[nodiscard]] u32 model_count() const noexcept { return model_count_; }
 
 private:
     struct Slot {
-        ModelRef silhouette;
-        ModelRef model;        // mesh == kNoMesh until uploaded
-        bool     done = false; // uploaded, or failed for good
+        ModelRef visible;
+        // Remember failed attempts too. Try again only after a change of residency.
+        assets::LoadState attempted = assets::LoadState::Absent;
     };
 
-    void                                   release(Slot& slot) noexcept;
-    void                                   start(const assets::Library& library);
+    void replace(Slot& slot, const assets::Mesh& mesh, std::string_view label, bool silhouette);
+    void start(const assets::Library& library);
+    [[nodiscard]] bool update_slots(const assets::Library& library, assets::LoadState target,
+                                    u32& uploads_left);
     [[nodiscard]] const std::vector<Slot>* entry_slots(AssetId id) const noexcept;
 
     MeshUploader*                  uploader_; // never null

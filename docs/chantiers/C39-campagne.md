@@ -33,7 +33,7 @@ dorées, les fermes rouges et les collines en plusieurs plans. Les lignes porten
 des balises orange à flèche cyan.
 
 1. **Ambiances** : *matin de printemps* (vert tendre, rosée), *midi d'été* (blé doré,
-   ciel bleu franc), *soir doré* (ombres longues). *Recommandation : les trois.*
+   ciel bleu franc), *soir doré* (ombres longues). Les trois validées par le Dot le 25/12/2026, poids 2, 4 et 1.
 2. **Obstacles propres** :
    - **éolienne** : son mât → changer de couloir ; ses pales **tournent** mais restent
      hors des couloirs (décor vivant, pas un piège) ;
@@ -56,6 +56,13 @@ des balises orange à flèche cyan.
 
 ## Interfaces
 
+- `view::ModelCache::update` conserve un seul maillage par variante.
+  Après le démarrage, les modèles prêts puis les silhouettes à rétablir
+  partagent les deux envois par image, échecs compris. Le remplacement
+  utilise une place temporaire. Si un des deux tampons manque, le cache
+  conserve le maillage précédent. Il réessaie au prochain changement
+  de disponibilité. Le cache libère ses maillages avant la destruction
+  du `MeshUploader` qui les lui fournit.
 - `assets/world/biomes/campagne.json` est accessible avec
   `--biome=campagne` ou `?biome=campagne`. Pendant les essais d'éclairage,
   il reprend les modèles, la piste et les tronçons du port.
@@ -69,7 +76,7 @@ des balises orange à flèche cyan.
 
 - [x] T1 — **Ambiances** : 3 propositions, captures en jeu. *(critère : captures dans
   toutes les ambiances)*
-- ⏸ **Pause : le Dot choisit les ambiances**
+- [x] **Ambiances validées par le Dot**
 - [ ] T2 — **Décor** dans l'atelier (champs, fermes, silos, collines, villages, piste
   en herbe). *(critère : planches en contexte)*
 - [ ] T3 — **Obstacles propres** (dont éoliennes animées et montgolfière mobile).
@@ -117,3 +124,21 @@ des balises orange à flèche cyan.
   WebGPU et WebGL2 compilés. Les neuf avertissements de l'analyse des
   249 fichiers et la version de Binaryen (134 au lieu de 133) sont ceux de
   C38. Première pause avant de construire les modèles.
+- 2026-12-25 — Le Dot valide la planche T1 et les trois ambiances, avec
+  priorité au midi d'été. Deux départs WebGL2 depuis le titre sans
+  invincibilité ont également atteint le vol, graine 41 en paysage et 34
+  en portrait. Début de T2 et T3, avec contrôle du budget de la vue avant
+  d'ajouter les variantes. Garder la campagne en essai jusqu'à T5.
+- 2026-12-25 — T2, budget avant les modèles ruraux. Le test du cache
+  charge toutes les variantes, y compris les appareils à la demande,
+  puis parcourt les paires d’étiquettes du catalogue. Pour 124 variantes,
+  le plafond de la scène, effets et remplacement compris, passe de
+  242 à 144 maillages sur 256 et de 489 à 293 tampons sur 512.
+  Il reste 52 formes de collision sur 128 et 418 boîtes sur 512.
+  Les silhouettes restent disponibles sur le processeur. Le test simule
+  l’échec d’un envoi dans les deux sens et un retour rapide à un décor.
+  Le halo des bonus est réinitialisé pour les places réutilisées.
+  `just test` réussi avec 73 groupes CTest et 159 tests JavaScript,
+  `just lint-changed` sans alerte sur quatre fichiers. Les six tests du
+  cache passent avec 1 537 assertions sur un double du pilote. Vérifier
+  les passages avec les nouvelles variantes avant de cocher T2 et T3.

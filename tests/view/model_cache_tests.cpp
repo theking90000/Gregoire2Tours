@@ -5,7 +5,10 @@
 #include <doctest/doctest.h>
 #include <support/allocations.hpp>
 
+#include <algorithm>
+#include <set>
 #include <string>
+#include <string_view>
 #include <vector>
 
 using namespace g2t;
@@ -14,21 +17,35 @@ using view::ModelCache;
 
 namespace {
 
-// Records what would go to the GPU; ids count up like a MeshStore's.
+// Never recycle an id, so stale references and duplicate releases are detectable.
 class FakeUploader final : public view::MeshUploader {
 public:
     [[nodiscard]] gfx::MeshId upload(const assets::Mesh& mesh, std::string_view label) override {
+        if (label == reject) {
+            ++failures;
+            return gfx::kNoMesh;
+        }
+        live.push_back(true);
+        peak = std::max(peak, live.size() - released);
         triangles.push_back(mesh.triangle_count());
         labels.emplace_back(label);
         return static_cast<gfx::MeshId>(triangles.size() - 1);
     }
 
-    usize released = 0;
-    void  release(gfx::MeshId id) noexcept override {
-        if (id != gfx::kNoMesh) {
-            ++released;
+    void release(gfx::MeshId id) noexcept override {
+        if (id >= live.size() || !live[id]) {
+            FAIL_CHECK("invalid mesh release");
+            return;
         }
+        live[id] = false;
+        ++released;
     }
+
+    std::string_view         reject;
+    usize                    failures = 0;
+    usize                    released = 0;
+    usize                    peak     = 0;
+    std::vector<bool>        live;
     std::vector<usize>       triangles;
     std::vector<std::string> labels;
 };
@@ -37,6 +54,18 @@ void frame(platform::FileLoader& files, assets::Library& library, ModelCache& ca
     files.update();
     library.update(0.0);
     cache.update(library);
+}
+
+void check_residency(const assets::Library& library, const ModelCache& cache,
+                     const FakeUploader& uploader) {
+    for (const auto& entry : library.catalog()->entries()) {
+        for (usize v = 0; v < entry.variants.size(); ++v) {
+            const auto visible = cache.find(entry.id, v);
+            REQUIRE(visible.mesh != gfx::kNoMesh);
+            CHECK(uploader.live.at(visible.mesh));
+            CHECK(visible.is_silhouette == (library.state(entry.id, v) == LoadState::Absent));
+        }
+    }
 }
 
 } // namespace
@@ -160,6 +189,67 @@ TEST_CASE("model cache: repeated biome visits reclaim CPU and GPU models and kee
     CHECK(uploader.released >= 5);
 }
 
+TEST_CASE("model cache: failed replacements keep the old mesh until the next visit") {
+    platform::FileLoader files;
+    assets::Library      library(files);
+    FakeUploader         uploader;
+    {
+        ModelCache cache(uploader);
+        library.keep_biomes("cimes");
+        for (int i = 0; i < 10 && !cache.is_ready(); ++i) {
+            frame(files, library, cache);
+        }
+        REQUIRE(cache.is_ready());
+        constexpr auto kTower      = asset_id("tower.obstacle");
+        const auto&    tower       = library.catalog()->find(kTower)->variants.front();
+        const auto     placeholder = cache.find(kTower);
+        REQUIRE(placeholder.is_silhouette);
+        REQUIRE(placeholder.mesh != gfx::kNoMesh);
+        uploader.reject   = tower.file;
+        const auto settle = [&]() {
+            for (int i = 0; i < 120; ++i) {
+                const auto before = uploader.labels.size() + uploader.failures;
+                frame(files, library, cache);
+                CHECK(uploader.labels.size() + uploader.failures - before <=
+                      ModelCache::kDefaultUploadsPerFrame);
+            }
+        };
+        settle();
+        CHECK(uploader.failures == 1);
+        CHECK(cache.find(kTower).mesh == placeholder.mesh);
+        CHECK(uploader.live.at(placeholder.mesh));
+
+        library.keep_biomes("other");
+        settle();
+        library.keep_biomes("cimes");
+        uploader.reject = tower.silhouette;
+        settle();
+        const auto model = cache.find(kTower);
+        REQUIRE_FALSE(model.is_silhouette);
+        CHECK_FALSE(uploader.live.at(placeholder.mesh));
+        library.keep_biomes("other");
+        cache.update(library, 0);
+        CHECK(cache.find(kTower).mesh == model.mesh);
+        settle();
+        CHECK(uploader.failures == 2);
+        CHECK(cache.find(kTower).mesh == model.mesh);
+        CHECK(uploader.live.at(model.mesh));
+
+        // Re-enter before the next restoration. The immutable asset is
+        // still usable, even while its CPU copy is being fetched again.
+        uploader.reject = {};
+        library.keep_biomes("cimes");
+        settle();
+        CHECK(cache.find(kTower).mesh == model.mesh);
+        library.keep_biomes("other");
+        settle();
+        CHECK_FALSE(uploader.live.at(model.mesh));
+        CHECK(cache.find(kTower).is_silhouette);
+        CHECK(cache.find(kTower).mesh != gfx::kNoMesh);
+    }
+    CHECK(uploader.released == uploader.labels.size());
+}
+
 TEST_CASE("model cache: a pending craft keeps the prior body and its attachment points") {
     platform::FileLoader files;
     assets::Library      library(files);
@@ -203,22 +293,24 @@ TEST_CASE("model cache: a pending craft keeps the prior body and its attachment 
     CHECK(shown.model == requested.model);
 }
 
-TEST_CASE("model cache: both biomes and every on-demand variant fit the scene and buffer budgets") {
+TEST_CASE("model cache: the full catalog and biome crossings fit the scene and buffer budgets") {
     platform::FileLoader files;
     assets::Library      library(files);
     FakeUploader         uploader;
     ModelCache           cache(uploader);
-    library.keep_biomes("cimes", "port");
+    // Stress even the unfiltered catalog, including every on-demand variant.
     for (int i = 0; i < 10 && !cache.is_ready(); ++i) {
         frame(files, library, cache);
     }
     REQUIRE(cache.is_ready());
     const auto* catalog = library.catalog();
     REQUIRE(catalog != nullptr);
-    usize variants     = 0;
-    usize placeholders = 0;
+    usize                      variants     = 0;
+    usize                      placeholders = 0;
+    std::set<std::string_view> biomes;
     for (const auto& entry : catalog->entries()) {
         variants += entry.variants.size();
+        biomes.insert(entry.biomes.begin(), entry.biomes.end());
         if (!entry.on_demand || entry.category != assets::Category::Plane) {
             placeholders += entry.variants.size();
         }
@@ -228,7 +320,7 @@ TEST_CASE("model cache: both biomes and every on-demand variant fit the scene an
         frame(files, library, cache);
     }
     REQUIRE(cache.model_count() == variants);
-    CHECK(uploader.released == 0);
+    CHECK(uploader.released == placeholders);
     CHECK(uploader.labels.size() == variants + placeholders);
     for (const auto& entry : catalog->entries()) {
         for (usize variant = 0; variant < entry.variants.size(); ++variant) {
@@ -237,7 +329,26 @@ TEST_CASE("model cache: both biomes and every on-demand variant fit the scene an
             CHECK(uploader.labels.at(uploaded.mesh) == entry.variants.at(variant).file);
         }
     }
-    const usize meshes = uploader.labels.size() + view::SceneView::kEffectMeshes;
+    // Visit each pair with all craft already resident. A departing model's
+    // placeholder is uploaded before its old GPU buffers are released.
+    biomes.erase("*");
+    for (const auto first : biomes) {
+        for (const auto second : biomes) {
+            if (first >= second) {
+                continue;
+            }
+            CAPTURE(first);
+            CAPTURE(second);
+            library.keep_biomes(first, second);
+            for (usize i = 0; i < 2 * variants; ++i) {
+                frame(files, library, cache);
+            }
+            check_residency(library, cache, uploader);
+        }
+    }
+    CHECK(uploader.peak <= variants + 1);
+    CHECK(uploader.labels.size() - uploader.released == variants);
+    const usize meshes = variants + 1 + view::SceneView::kEffectMeshes;
     // Two instance streams plus UI, debug lines and debug text.
     constexpr usize kOtherBuffers = 2 + 1 + 1 + 1;
     CHECK(meshes <= view::SceneView::kMaxMeshes);

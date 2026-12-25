@@ -894,6 +894,9 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
     // along the run (C16 T7): the same whatever the lane, the camera's lag.
     frame_.bend.start = ambiance_.curvature_start + static_cast<f32>(followed.z - rig.eye.z);
     list_.begin(Frustum::from(view_projection, clip_depth_), frame_.bend);
+    // A recycled placeholder id must not carry a pickup's glow into the
+    // scenery. Only the effect meshes keep their ids for the entire scene.
+    std::ranges::fill(std::span(glow_).subspan(kEffectMeshes), 0.0f);
     particles_.begin();
 
     // The sun's shadows (C16 T4): the box around the plane seen from the

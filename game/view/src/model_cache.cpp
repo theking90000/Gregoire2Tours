@@ -23,6 +23,37 @@ gfx::MeshId StoreUploader::upload(const assets::Mesh& mesh, std::string_view lab
     });
 }
 
+ModelCache::~ModelCache() {
+    for (const auto& variants : slots_) {
+        for (const Slot& slot : variants) {
+            if (slot.visible.mesh != gfx::kNoMesh) {
+                uploader_->release(slot.visible.mesh);
+            }
+        }
+    }
+}
+
+void ModelCache::replace(Slot& slot, const assets::Mesh& mesh, std::string_view label,
+                         bool silhouette) {
+    // At most one extra mesh during the handoff. Never drop a drawable
+    // obstacle until both buffers of its replacement have been created.
+    const auto id = uploader_->upload(mesh, label);
+    if (id == gfx::kNoMesh) {
+        return;
+    }
+    if (slot.visible.mesh != gfx::kNoMesh) {
+        uploader_->release(slot.visible.mesh);
+    }
+    if (!slot.visible.is_silhouette) {
+        --model_count_;
+    }
+    if (!silhouette) {
+        ++model_count_;
+    }
+    slot.visible = {
+        .mesh = id, .bounds = bounding_sphere(mesh.bounds), .is_silhouette = silhouette};
+}
+
 void ModelCache::start(const assets::Library& library) {
     catalog_ = library.catalog();
     slots_.resize(catalog_->entries().size());
@@ -30,35 +61,20 @@ void ModelCache::start(const assets::Library& library) {
         const assets::Entry& entry = catalog_->entries()[e];
         slots_[e].resize(entry.variants.size());
         // The shop and the flight keep their previous craft until the new
-        // body is ready. Parts wait too. Reserving a GPU mesh per unused
-        // placeholder would exhaust the buffer pool during a biome crossing.
+        // body is ready. Parts wait too, so no placeholders are needed.
         if (entry.on_demand && entry.category == assets::Category::Plane) {
             continue;
         }
         for (usize v = 0; v < entry.variants.size(); ++v) {
-            Slot& slot = slots_[e][v];
-            if (const assets::Mesh* silhouette = library.silhouette(entry.id, v)) {
-                slot.silhouette = {
-                    .mesh          = uploader_->upload(*silhouette, entry.variants[v].silhouette),
-                    .bounds        = bounding_sphere(silhouette->bounds),
-                    .is_silhouette = true,
-                };
-            }
+            replace(slots_[e][v], *library.silhouette(entry.id, v), entry.variants[v].silhouette,
+                    true);
         }
     }
 }
 
-void ModelCache::release(Slot& slot) noexcept {
-    if (slot.model.mesh != gfx::kNoMesh) {
-        uploader_->release(slot.model.mesh);
-        --model_count_;
-    }
-    slot.model = {};
-    slot.done  = false;
-}
-
 void ModelCache::update(const assets::Library& library, u32 max_uploads) {
-    if (library.startup_state() != assets::LoadState::Ready) {
+    using assets::LoadState;
+    if (library.startup_state() != LoadState::Ready) {
         return;
     }
     if (!is_ready()) {
@@ -67,40 +83,41 @@ void ModelCache::update(const assets::Library& library, u32 max_uploads) {
     if (revision_ == library.revision()) {
         return;
     }
-    u32 uploads = 0;
+
+    // Prioritize arriving models over restoring the departed biome. A quick
+    // return can reuse a still-visible model, with no intervening placeholder.
+    if (update_slots(library, LoadState::Ready, max_uploads) &&
+        update_slots(library, LoadState::Absent, max_uploads)) {
+        revision_ = library.revision();
+    }
+}
+
+bool ModelCache::update_slots(const assets::Library& library, assets::LoadState target,
+                              u32& uploads_left) {
+    const bool silhouette = target == assets::LoadState::Absent;
     for (usize e = 0; e < slots_.size(); ++e) {
         const assets::Entry& entry = catalog_->entries()[e];
         for (usize v = 0; v < slots_[e].size(); ++v) {
             Slot& slot = slots_[e][v];
-            if (slot.done && library.state(entry.id, v) == assets::LoadState::Absent) {
-                release(slot);
-            }
-            if (slot.done || uploads >= max_uploads) {
+            if (slot.attempted == target || library.state(entry.id, v) != target) {
                 continue;
             }
-            switch (library.state(entry.id, v)) {
-            case assets::LoadState::Ready: {
-                const assets::Mesh& model = *library.model(entry.id, v);
-                slot.model                = {
-                    .mesh          = uploader_->upload(model, entry.variants[v].file),
-                    .bounds        = bounding_sphere(model.bounds),
-                    .is_silhouette = false,
-                };
-                slot.done = true;
-                ++uploads;
-                if (slot.model.mesh != gfx::kNoMesh) {
-                    ++model_count_;
+            if (slot.visible.is_silhouette != silhouette) {
+                if (uploads_left == 0) {
+                    return false; // resume this revision on the next frame
                 }
-                break;
+                const auto& variant = entry.variants[v];
+                if (silhouette) {
+                    replace(slot, *library.silhouette(entry.id, v), variant.silhouette, true);
+                } else {
+                    replace(slot, *library.model(entry.id, v), variant.file, false);
+                }
+                --uploads_left;
             }
-            case assets::LoadState::Failed: slot.done = true; break;
-            default: break;
-            }
+            slot.attempted = target;
         }
     }
-    if (uploads < max_uploads) {
-        revision_ = library.revision();
-    }
+    return true;
 }
 
 assets::Category ModelCache::category(AssetId id) const noexcept {
@@ -124,8 +141,7 @@ ModelRef ModelCache::find(AssetId id, usize variant) const noexcept {
     if (slots == nullptr || variant >= slots->size()) {
         return {};
     }
-    const Slot& slot = (*slots)[variant];
-    return slot.model.mesh != gfx::kNoMesh ? slot.model : slot.silhouette;
+    return (*slots)[variant].visible;
 }
 
 usize ModelCache::variant_count(AssetId id) const noexcept {
