@@ -1,66 +1,80 @@
-# C42 — Tutoriels et présentation des obstacles
+# C42 — Tutoriel du premier vol
 
 | Statut | Jalon proposé | Dépend de |
 |---|---|---|
-| Brouillon | J5 | C09, C14, C38 |
+| Brouillon | J5 | C03, C09, C14, C38 |
 
 ## Objectif
 
-Aider un débutant à comprendre la première esquive à temps, dès le départ
-si nécessaire. Éviter de répéter des indications déjà comprises au fil des vols.
+Apprendre à piloter en jouant dès la première partie. L’avion approche lentement
+de quelques obstacles simples. Le jeu montre le geste, ralentit puis attend
+le joueur si nécessaire. Au bout de 30 secondes au plus, le vol continue
+normalement. Le tutoriel ne revient jamais sur ce profil.
 
-## Périmètre
+## Décisions du propriétaire — 25/12/2026
 
-- Examiner le moment de la présentation, le geste à expliquer, la répétition
-  et la mémorisation des obstacles déjà présentés, y compris au changement de décor.
-- Garder hors périmètre les modèles des décors (C38 à C41), les collisions (C06)
-  et la courbe générale de difficulté (C09).
+- Une seule séquence, au début de la toute première partie.
+- Montrer le geste à faire à l’approche de chaque obstacle. Ralentir le vol,
+  puis l’arrêter avant le choc tant que le geste attendu manque.
+- Limiter le tutoriel à 30 secondes. Aucun rappel après un échec, un abandon,
+  un changement de décor ou une relance du jeu.
+- Conserver les réglages actuels de vitesse et de difficulté hors tutoriel.
 
-## Décisions de conception
+## Déroulé proposé
 
-Le 2026-12-25, le propriétaire demande de conserver le comportement introduit
-pendant C38. Le premier tronçon peut déjà présenter un obstacle. Cette possibilité
-sert de point de départ pour comparer les propositions. Aucun changement de jeu
-n’est validé dans ce brouillon.
+| Obstacle | Geste montré | Résultat |
+|---|---|---|
+| Pilier devant l’avion | Glisser vers la voie libre | L’avion change de voie. |
+| Bloc bas | Glisser vers le haut | L’avion saute par-dessus le bloc. |
+| Traverse basse | Glisser vers le bas | L’avion passe dessous. |
 
-## Interfaces
+Montrer un doigt animé sur écran tactile ou la flèche correspondante au clavier.
+Laisser l’obstacle visible. Dès le bon geste, l’appliquer une seule fois et
+reprendre le vol, même si le joueur agit pendant le ralenti. Un autre geste ne
+valide pas l’étape. Après la dernière esquive, retirer l’aide aussitôt.
 
-Dans `game/world/src/world.cpp`, `introduction` applique au premier tronçon
-les mêmes conditions qu’aux présentations tirées ensuite. Les présentations
-doivent être activées, tous les types du tronçon débloqués et un seul encore
-inédit. Le tronçon doit respecter le plafond de difficulté et ne pas être
-d’intensité forte (`Intensity::Intense`). `Block::presents` indique le type
-retenu. Aucune nouvelle interface à ce stade.
+**Limite proposée à valider.** Compter 30 secondes réelles à partir du début
+du vol guidé, attente et ralenti compris. À l’échéance, même si le joueur
+n’a pas bougé, retirer l’aide et reprendre sur une portion dégagée. Le joueur
+ne doit pas s’écraser à cause de la fin du tutoriel.
 
-## Tâches à discuter
+## Interfaces et périmètre
 
-- [ ] T1 — Décrire les premiers vols dans chaque décor jouable. Pour chaque
-  cas (nouveau profil, retour, aides désactivées), relever le premier obstacle,
-  l’aide attendue et ce qui sera mémorisé.
-- [ ] T2 — Comparer une indication avant l’obstacle et une démonstration
-  au moment de l’approche. Soumettre un exemple par geste et une règle de
-  répétition après un échec.
+- C03 fournit les gestes et les touches. Pendant l’arrêt, continuer à lire
+  les commandes et à animer l’indication pendant que l’avion et le monde restent figés.
+- C14 enregistre les parties à leur fin. Pour couvrir une fermeture en plein
+  tutoriel, mémoriser le début de la première partie dès le décollage. Un profil
+  ayant déjà joué avant la mise à jour passe directement au vol normal.
+- C09 et C38 peuvent déjà placer un obstacle inédit dès le premier tronçon.
+  Garder cette génération ordinaire sans déclencher d’aide sur les vols suivants.
+  Conserver le parcours commun du défi du jour (C31).
+- Réutiliser les obstacles et les collisions existants. Aucune modification
+  des modèles, de la vitesse générale ou de la courbe de difficulté.
 
-**⏸ Pause : validation par l'utilisateur** du moment, du contenu et des répétitions.
+## Tâches proposées
 
-- [ ] T3 — Essayer la variante retenue sur une première esquive. Vérifier
-  que le joueur peut agir à temps et que le réglage de désactivation reste respecté.
-- [ ] T4 — Vérifier les cas de T1 sur deux vols successifs et après rechargement
-  du profil. Consigner les résultats et faire valider le ressenti.
+- [ ] T1 — Préparer les trois exemples et le passage au vol libre. Préciser
+  le cas où le tout premier départ est un défi du jour.
+
+**⏸ Pause pour validation par l’utilisateur** des gestes et de la sortie à 30 s.
+
+- [ ] T2 — Réserver la séquence au premier départ. Vérifier les profils existants,
+  l’abandon et le redémarrage en cours de séquence.
+- [ ] T3 — Montrer les gestes, ralentir, attendre puis exécuter la commande.
+  Vérifier la réponse anticipée, le mauvais geste et l’absence de réponse.
+- [ ] T4 — Vérifier les cinq décors, le tactile et le clavier, puis une deuxième
+  partie et une relance. Faire valider le ressenti.
 
 ## Critères de fin
 
-- Le joueur identifie le geste avant le premier obstacle concerné.
-- Au vol suivant, seules les aides prévues par la règle validée reviennent.
-- Aucune présentation ne s’affiche lorsque le joueur les désactive.
-
-## Risques et questions ouvertes
-
-Une indication tardive peut cacher l’obstacle. Faut-il considérer un geste
-comme acquis dès la présentation ou après une esquive réussie ? Une variante
-du même obstacle dans un autre décor mérite-t-elle un rappel ?
+- Le joueur franchit les obstacles avec ses propres gestes. Il peut agir
+  dès l’apparition de la consigne et ne percute rien pendant l’attente.
+- La séquence se termine au dernier geste ou à 30 secondes au plus tard.
+- Aucun vol ultérieur ne déclenche de consigne, de ralenti ou d’arrêt guidé.
 
 ## Journal
 
-- 2026-12-25 — Brouillon créé à la demande du propriétaire. Les tutoriels
-  ont leur propre chantier. L’implémentation issue de C38 reste inchangée.
+- 2026-12-25 — Création du brouillon à la demande du propriétaire.
+- 2026-12-25 — Le propriétaire limite le tutoriel à la première partie et
+  à 30 secondes. Cette décision remplace les pistes de rappels entre les vols.
+  Le décompte pendant l’arrêt et la sortie dégagée restent proposés.

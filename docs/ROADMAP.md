@@ -203,7 +203,7 @@ besoin (pas forcément terminés).
 | C39 | Décor : la campagne et ses éoliennes | C24, C22, C08 | Terminé | [C39](chantiers/C39-campagne.md) |
 | C40 | Décor : le canyon désertique | C24, C22, C08 | Terminé | [C40](chantiers/C40-canyon.md) |
 | C41 | Décor : la côte et ses falaises | C24, C22, C08 | Terminé | [C41](chantiers/C41-cote-falaises.md) |
-| C42 | Tutoriels et présentation des obstacles | C09, C14, C38 | Brouillon | [C42](chantiers/C42-tutoriels.md) |
+| C42 | Tutoriel du premier vol | C03, C09, C14, C38 | Brouillon | [C42](chantiers/C42-tutoriels.md) |
 | C43 | Achat des améliorations des power-ups | C14, C15, C25 | À planifier | — |
 
 ### C01 — Rendu 3D et scène
@@ -705,10 +705,10 @@ score, etc. Mouvements, éclats, sons courts, en restant lisible et sans gêner 
 S'appuie sur les effets (C18), l'audio (C17), l'écran de fin et le record (C14) et les
 missions (C31). Liste exacte des moments à animer à fixer en planifiant.
 
-### C42 — Tutoriels et présentation des obstacles
-Le premier tronçon peut déjà présenter un obstacle depuis C38. Conserver cette
-possibilité et discuter du moment où expliquer chaque geste, des rappels après
-un échec et de la mémorisation entre les vols.
+### C42 — Tutoriel du premier vol
+Au début de la toute première partie, montrer le geste à faire devant quelques
+obstacles simples. Le vol ralentit puis s’arrête si nécessaire pour attendre
+le bon geste. Le tutoriel dure 30 secondes au maximum et ne revient jamais.
 
 ### C43 — Achat des améliorations des power-ups
 Le joueur pourra dépenser ses pièces en boutique pour améliorer chacun des cinq
