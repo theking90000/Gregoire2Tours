@@ -18,7 +18,8 @@ void push(rules::Game& game, sim::Command command, Seconds time) noexcept {
 
 } // namespace
 
-void GameFlow::start_tutorial(world::World& world) noexcept {
+void GameFlow::start_tutorial(world::World& world, bool touch_primary) noexcept {
+    hint_.touch = touch_primary || hint_.touch;
     world.start_tutorial();
     tutorial_.emplace();
 }
@@ -77,10 +78,10 @@ Seconds GameFlow::flight_frame(world::World& world, const rules::Game& game, Sec
 
 bool GameFlow::route(const input::Event& event, Seconds time, Interface* interface,
                      rules::Game& game) noexcept {
-    if (event.type == input::EventType::PointerDown) {
-        hint_.touch = event.kind == input::PointerKind::Touch;
-    } else if (event.type == input::EventType::KeyDown) {
-        hint_.touch = false;
+    // A real finger, including the tap on the title, takes precedence for
+    // the whole lesson. Browsers can follow a tap with a synthetic click.
+    if (event.type == input::EventType::PointerDown && event.kind == input::PointerKind::Touch) {
+        hint_.touch = true;
     }
     if (interface != nullptr) {
         const InterfaceInput touch = interface->feed(event);

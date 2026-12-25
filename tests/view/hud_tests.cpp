@@ -9,6 +9,8 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <span>
+#include <string_view>
 
 using namespace g2t;
 using input::EventType;
@@ -96,6 +98,35 @@ struct PillGlyphs {
         }
     }
     return glyphs;
+}
+
+void check_hint(std::span<const ui::Quad> quads, const ui::Screen& screen, bool touch,
+                std::string_view expected) {
+    constexpr auto kLook  = view::kUiStyle.tutorial;
+    bool           action = false;
+    usize          at     = 0;
+    for (const auto& quad : quads) {
+        CHECK(inside(quad.rect, screen.safe));
+        if (quad.kind == static_cast<f32>(ui::QuadKind::Box)) {
+            CHECK(touch);
+            CHECK(quad.half.x < kLook.finger * screen.scale);
+        } else if (quad.kind == static_cast<f32>(ui::QuadKind::Glyph)) {
+            action |= quad.colors.front() == ui::rgba(kLook.ivory);
+            if (quad.colors.front() == ui::rgba(kLook.sun)) {
+                // Inspect the actual glyphs drawn for the control line.
+                while (at < expected.size() && expected[at] == ' ') {
+                    ++at;
+                }
+                REQUIRE(at < expected.size());
+                const auto  code  = ui::decode_utf8(expected, at);
+                const auto& glyph = testing::game_font().font.glyph(code);
+                CHECK(glyph.code == code);
+                CHECK(quad.local == glyph.uv);
+            }
+        }
+    }
+    CHECK(action);
+    CHECK(at == expected.size());
 }
 
 } // namespace
@@ -448,11 +479,15 @@ TEST_CASE("hud: the record passed in flight, once a game: the score swells and s
 }
 
 TEST_CASE("hud: both tutorial lines hold still as the outlined arrow sweeps over the scene") {
-    constexpr std::array kMoves{Command::Left, Command::Up, Command::Down};
-    constexpr std::array kDirections{Vec2{-1, 0}, Vec2{0, -1}, Vec2{0, 1}};
-    constexpr std::array kAngles{0.0f, 0.5f * kPi, -0.5f * kPi};
-    constexpr auto       kLook  = view::kUiStyle.tutorial;
-    const auto           narrow = phone({280, 600}, {.top = 30, .right = 8, .left = 8});
+    constexpr std::array<std::string_view, 3> kKeys{"Flèche gauche", "Flèche du haut",
+                                                    "Flèche du bas"};
+    constexpr std::array<std::string_view, 3> kSwipes{"Glissez à gauche", "Glissez vers le haut",
+                                                      "Glissez vers le bas"};
+    constexpr std::array                      kMoves{Command::Left, Command::Up, Command::Down};
+    constexpr std::array                      kDirections{Vec2{-1, 0}, Vec2{0, -1}, Vec2{0, 1}};
+    constexpr std::array                      kAngles{0.0f, 0.5f * kPi, -0.5f * kPi};
+    constexpr auto                            kLook = view::kUiStyle.tutorial;
+    const auto narrow = phone({280, 600}, {.top = 30, .right = 8, .left = 8});
     for (const auto& screen : {narrow, portrait, landscape}) {
         const usize regular = built(screen, {}).batch().quads().size();
         for (usize i = 0; i < kMoves.size(); ++i) {
@@ -483,20 +518,7 @@ TEST_CASE("hud: both tutorial lines hold still as the outlined arrow sweeps over
                     CHECK(length(relief.rect.center() - relief.pivot) < 0.001f);
                     CHECK(length(origin - arrow.pivot) < 0.001f);
                 }
-                bool action  = false;
-                bool control = false;
-                for (const auto& quad : start) {
-                    CHECK(inside(quad.rect, screen.safe));
-                    if (quad.kind == static_cast<f32>(ui::QuadKind::Box)) {
-                        CHECK(touch);
-                        CHECK(quad.half.x < kLook.finger * screen.scale);
-                    } else if (quad.kind == static_cast<f32>(ui::QuadKind::Glyph)) {
-                        action |= quad.colors.front() == ui::rgba(kLook.ivory);
-                        control |= quad.colors.front() == ui::rgba(kLook.sun);
-                    }
-                }
-                CHECK(action);
-                CHECK(control);
+                check_hint(start, screen, touch, (touch ? kSwipes : kKeys).at(i));
                 const Rect letter = start.front().rect;
                 const auto peak   = draw(kLook.period * 0.55f - kLook.enter);
                 CHECK(peak.front().rect == letter);

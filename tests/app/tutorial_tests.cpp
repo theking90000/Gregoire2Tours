@@ -36,6 +36,8 @@ TEST_CASE("tutorial: a first departure survives interruption and respects old pr
 
 namespace {
 
+enum class Start : u8 { Keyboard, Touch, TouchDevice };
+
 struct FirstFlight {
     world::World   world;
     rules::Game    game;
@@ -45,13 +47,18 @@ struct FirstFlight {
     u32            moves = 0;
 
     FirstFlight(const world::SegmentLibrary& library, const sim::FlightSettings& flight,
-                const world::WorldSettings& settings)
+                const world::WorldSettings& settings, Start start = Start::Keyboard)
         : world(library, testing::game_shapes().table, flight, settings),
           game(42, flight, world, {.plane_box = testing::game_shapes().plane_box},
                {.takeoff_time = 0.0}) {
-        key(input::Key::Space);
+        if (start == Start::Touch) {
+            swipe({}); // tap on the title followed by the browser's click
+            swipe({}, input::PointerKind::Mouse);
+        } else {
+            key(input::Key::Space);
+        }
         REQUIRE(flow.take_launch() == app::Launch::Start);
-        flow.start_tutorial(world);
+        flow.start_tutorial(world, start == Start::TouchDevice);
         advance(1);
     }
 
@@ -74,11 +81,11 @@ struct FirstFlight {
                    game.state().time + clock.accumulated(), nullptr, game);
     }
 
-    void swipe(Vec2 delta) {
+    void swipe(Vec2 delta, input::PointerKind kind = input::PointerKind::Touch) {
         input::Event event{.type     = input::EventType::PointerDown,
                            .time     = now,
-                           .kind     = input::PointerKind::Touch,
-                           .pointer  = 1,
+                           .kind     = kind,
+                           .pointer  = kind == input::PointerKind::Mouse ? input::kMousePointer : 1,
                            .position = {0.5f, 0.5f},
                            .screen   = {390.0f, 844.0f}};
         flow.route(event, game.state().time, nullptr, game);
@@ -106,7 +113,7 @@ TEST_CASE("tutorial: the earliest key and a late swipe clear all three rows in e
         settings.first_biome = i;
         for (const bool wait : {false, true}) {
             CAPTURE(wait);
-            FirstFlight          run(library, flight, settings);
+            FirstFlight run(library, flight, settings, wait ? Start::Touch : Start::Keyboard);
             constexpr std::array kKeys{input::Key::Left, input::Key::Up, input::Key::Down};
             constexpr std::array kOffsets{Vec2{-0.2f, 0}, Vec2{0, -0.2f}, Vec2{0, 0.2f}};
             for (usize j = 0; j < kKeys.size(); ++j) {
@@ -114,14 +121,16 @@ TEST_CASE("tutorial: the earliest key and a late swipe clear all three rows in e
                 const auto move = sim::command_for(kKeys.at(j));
                 REQUIRE(move);
                 run.await(move.value_or(sim::Command::Action));
+                CHECK(run.flow.hint().touch == wait);
                 if (wait) {
                     run.advance(100);
                     const auto distance = run.game.simulation().current().flight.distance;
                     run.key(input::Key::Right);
                     run.advance(30);
                     REQUIRE(run.game.simulation().current().flight.distance == distance);
-                    run.swipe(kOffsets.at(j));
+                    run.swipe({}, input::PointerKind::Mouse);
                     CHECK(run.flow.hint().touch);
+                    run.swipe(kOffsets.at(j));
                 } else {
                     run.key(kKeys.at(j));
                 }
@@ -140,8 +149,9 @@ TEST_CASE("tutorial: a pause can resume at the hold, then the real deadline clea
     const auto          library = testing::game_library();
     sim::FlightSettings flight;
     auto                settings = testing::harbor_start(library, flight);
-    FirstFlight         run(library, flight, settings);
+    FirstFlight         run(library, flight, settings, Start::TouchDevice);
     run.await(sim::Command::Left);
+    CHECK(run.flow.hint().touch);
     run.advance(120);
     const auto stopped = run.game.simulation().current().flight.distance;
     run.key(input::Key::Escape);
@@ -152,6 +162,7 @@ TEST_CASE("tutorial: a pause can resume at the hold, then the real deadline clea
     run.advance(120);
     CHECK_FALSE(run.game.paused());
     CHECK(run.flow.hint().move == sim::Command::Left);
+    CHECK(run.flow.hint().touch);
     CHECK(run.moves == 0);
     run.now = 30.0;
     run.advance(1);

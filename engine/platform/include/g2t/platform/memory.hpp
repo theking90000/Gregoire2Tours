@@ -23,11 +23,11 @@ struct MemoryReading {
 // Reads it now; cheap enough for once a game, not for every frame.
 [[nodiscard]] MemoryReading read_memory() noexcept;
 
-// What the device says of itself, for the start-up quality (C20 T3); 0
-// when unknown.
+// Start-up hints for quality and controls. Zero or false when unknown.
 struct DeviceReading {
-    u32 cores     = 0;    // logical processors (navigator.hardwareConcurrency)
-    f32 memory_gb = 0.0f; // navigator.deviceMemory (Chrome only), the phone's on Android; else 0
+    u32  cores     = 0;    // logical processors (navigator.hardwareConcurrency)
+    f32  memory_gb = 0.0f; // navigator.deviceMemory (Chrome only), the phone's on Android; else 0
+    bool touch_primary = false; // Android or a browser with a coarse primary pointer
 };
 
 [[nodiscard]] DeviceReading read_device() noexcept;

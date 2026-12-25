@@ -75,7 +75,7 @@ public:
     }
     // The first flight alone. Slow or hold the simulation clock before
     // routing this frame's events. Menus and gestures always use real time.
-    void                  start_tutorial(world::World& world) noexcept;
+    void                  start_tutorial(world::World& world, bool touch_primary = false) noexcept;
     [[nodiscard]] Seconds flight_frame(world::World& world, const rules::Game& game, Seconds frame,
                                        Seconds now) noexcept;
     [[nodiscard]] view::FlightHint hint() const noexcept { return hint_; }

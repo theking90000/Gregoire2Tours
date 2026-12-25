@@ -408,8 +408,12 @@ EM_JS(double, g2t_page_age, (), {
     return performance.now() / 1000;
 });
 
-// 0: logical processors, 1: memory in GB (Chrome only); 0 when unknown.
+// 0: logical processors, 1: memory in GB (Chrome only), 2: primary pointer
+// is coarse (touch first, unlike a laptop with an optional touchscreen).
 EM_JS(double, g2t_device_value, (int which), {
+    if (which === 2) {
+        return window.matchMedia && window.matchMedia("(pointer: coarse)").matches ? 1 : 0;
+    }
     return (which === 0 ? navigator.hardwareConcurrency : navigator.deviceMemory) || 0;
 });
 
@@ -494,8 +498,9 @@ std::optional<Seconds> page_age() noexcept {
 
 std::optional<DeviceReading> read_device() noexcept {
     return DeviceReading{
-        .cores     = static_cast<u32>(g2t_device_value(0)),
-        .memory_gb = static_cast<f32>(g2t_device_value(1)),
+        .cores         = static_cast<u32>(g2t_device_value(0)),
+        .memory_gb     = static_cast<f32>(g2t_device_value(1)),
+        .touch_primary = g2t_device_value(2) != 0.0,
     };
 }
 

@@ -165,6 +165,7 @@ struct Options {
     // device at start-up (main()), lowered one step when frames stay slow.
     std::optional<view::Quality> quality;
     view::Quality                device_quality = view::Quality::High;
+    bool touch_primary = false; // the device favours swipes over keyboard hints
     // The world's curvature (C16 T7): `--curve=80,300` (metres down 1 km
     // past its start, metres ahead of the plane where it starts), instead
     // of the ambiance file's.
@@ -1975,7 +1976,7 @@ private:
         // the common course. Automated flights must run unassisted.
         if (launch && world_ && unfair_option(options_).empty() && progress_.first_departure() &&
             *launch == app::Launch::Start) {
-            flow_.start_tutorial(*world_);
+            flow_.start_tutorial(*world_, options_.touch_primary);
         }
     }
 
@@ -2389,6 +2390,7 @@ int g2t_main(int argc, char* argv[]) {
     log::info("app: Grégoire2Tours {}", kVersion.empty() ? "(no version tag)" : kVersion);
     log::info("app: data {}", describe_embedded_data());
     const platform::DeviceReading device = platform::read_device();
+    options.touch_primary                = device.touch_primary;
     options.device_quality =
         view::choose_quality({.cores = device.cores, .memory_gb = device.memory_gb});
     log::info("graphics: {} cores, {:.0f} GB of memory (0: unknown)", device.cores,

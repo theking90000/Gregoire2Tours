@@ -50,8 +50,11 @@ ne doit pas s’écraser à cause de la fin du tutoriel.
 - `world::World::start_tutorial` place trois rangées dans l’approche du décor.
   `clear_tutorial` dégage la voie à l’échéance. `app::GameFlow::flight_frame`
   règle le temps de simulation et `view::FlightHint` donne au HUD le geste à montrer.
-  Le dernier appui tactile active le doigt animé et les consignes de glissement.
-  Le clavier et la souris affichent la commande au clavier.
+  Sur Android et dans les navigateurs qui signalent un pointeur principal
+  peu précis (`pointer: coarse`), le doigt animé et les consignes de glissement
+  sont actifs dès le départ. Un toucher, même sur le titre, active aussi ces
+  consignes pour tout le tutoriel. Un clic ou une touche ne les remplace plus.
+  Sur ordinateur sans interaction tactile, les consignes indiquent les touches.
 - C09 et C38 peuvent déjà placer un obstacle inédit dès le premier tronçon.
   Garder cette génération ordinaire sans déclencher d’aide sur les vols suivants.
   Conserver le parcours commun du défi du jour (C31).
@@ -103,3 +106,8 @@ ne doit pas s’écraser à cause de la fin du tutoriel.
   fixes pendant que la flèche montre le geste. Contrôle en paysage dans le
   canyon et en portrait sur la côte, avec un test de mise en page à 280 points
   de large. La limite de 30 s et les règles du premier départ restent inchangées.
+- 2026-12-25 — À la demande du propriétaire, priorité au glissement sur mobile
+  pour les trois gestes, y compris après une pause. La flèche animée montre
+  la direction. Le texte indique « Glissez à gauche », « Glissez vers le haut »
+  ou « Glissez vers le bas ». Détection web contrôlée séparément dans Chromium
+  en simulant téléphone, tablette et ordinateur.
