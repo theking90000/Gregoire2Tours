@@ -36,6 +36,33 @@ Un biome, c'est :
    [`GUIDE-TRONCONS.md`](GUIDE-TRONCONS.md)) ;
 5. les **couleurs** dans la palette de l'atelier (§5).
 
+### Repartir du port
+
+- Partir de [la configuration du port](../assets/world/biomes/port.json).
+  Pendant le choix des lumières, emprunter `segments`, `models` et la piste
+  d’un décor complet. Ensuite, garder seulement ses grilles le temps de régler
+  les modèles. Pour chaque rôle de `pieces`, vérifier les variantes et les
+  points d’ancrage, y compris les silhouettes des obstacles ouverts (§4).
+- Avant d’ajouter des modèles, rejouer le [test du cache](../tests/view/model_cache_tests.cpp)
+  avec les paires de décors concernées. Compter les silhouettes (sauf
+  les appareils et leurs pièces à la demande), les deux décors voisins,
+  les éléments communs, le hangar, toutes les livrées et les effets.
+  Chaque maillage demande deux tampons, en plus des cinq tampons annexes.
+  Vérifier `sim::kMaxShapes`, `SceneView::kMaxMeshes` et `gfx::Device::kBufferPoolSize`.
+  Régénérer deux fois avec `just assets` et vérifier les chargements en vol.
+- Tester le titre, le hangar et le décollage dès la première dalle.
+  Au port, la mer est continue grâce au décalage de piste de 100 m
+  et aux mêmes joints entre les rangées de départ et de vol. Tester
+  l’approche et la sortie des obstacles en paysage et en portrait.
+  Pour les traverses hautes (`P`, `S`), la vue se dégage quand le centre
+  de l’avion dépasse la face arrière de la boîte orientée. Vérifier
+  aussi le choc de face, l’ombre et la voie voisine.
+- Enlever l’emprunt de grilles avant les essais de progression.
+  Partager une grille en ajoutant son étiquette dans le lot existant.
+  Tester le départ, les deux sens de transition et le défi du jour.
+  Garder la graine et les commandes de chaque vol. Terminer par
+  `just check world web` et une partie sans invincibilité.
+
 ### Brancher le décor
 
 Dans `assets/world/biomes.json`, garder au moins un nom dans `biomes`.
@@ -43,7 +70,7 @@ Utiliser chaque nom une seule fois, sans chemin ni extension.
 
 ```json
 {
-  "biomes": ["cimes"],
+  "biomes": ["cimes", "port"],
   "tests": ["essai"]
 }
 ```
@@ -52,7 +79,10 @@ Utiliser chaque nom une seule fois, sans chemin ni extension.
   `--biome=<nom>` ajoute ce décor d’essai au parcours et force son départ.
 - Une fois le décor validé, déplacer son nom de `tests` vers `biomes`. La
   partie normale et le défi du jour choisissent leur suite de décors à partir
-  de la seed. L’ordre de la liste participe au résultat.
+  de la seed. Le nombre de décors et l’ordre de la liste participent au
+  résultat. Avec `["cimes", "port"]`, la graine 41 part au port et la 43
+  aux cimes. Après un ajout, fixer `--biome=` pour rejouer un départ précis
+  et revérifier séparément le tirage libre et les défis.
 - Dans les lots de `tools/world/segments/`, renseigner `biomes: ["<nom>"]`
   pour les tronçons propres au décor. `["*"]` les rend communs. Sans étiquette,
   le générateur écrit `["cimes"]`. Régénérer avec `just segments`.
@@ -215,6 +245,19 @@ le mouvement de caméra, en particulier le niveau de l’eau et le passage
 du bord de quai. Avec `runwayLift`, la piste et le hangar remontent
 ensemble de 0 à 100 m. Au port, la valeur 100 aligne le tablier sur le
 quai et les dalles d’eau se rejoignent à −10 m.
+
+Pour fermer la tranche d’un sol vu depuis les tours, ajouter `edge` au
+décor à dalles. La digue du port utilise une rangée transversale.
+
+```json
+{ "model": "port.seawall", "x": -199, "y": -228, "spacing": 494, "count": 4 }
+```
+
+Le modèle `scenery` à variante unique regarde vers −z à l’entrée et fait
+demi-tour à la sortie. Placer de 1 à 8 exemplaires espacés de 60 à 500 m,
+avec tous les centres entre −2 000 et 2 000 m en x. La base en y doit
+rester entre −500 et 0 m, le sommet au niveau du sol ou dessous. Vérifier
+les deux sens de passage. Cette bordure ne sert qu’entre tours et dalles.
 
 ## 5. La palette
 

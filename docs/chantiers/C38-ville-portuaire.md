@@ -156,9 +156,9 @@ Les propositions suivantes seront vérifiées en contexte à chaque pause.
 - [x] T3 — **Obstacles propres** dans l'atelier, avec leur signe. *(critère :
   planches en contexte, toutes ambiances)*
 - **Deuxième pause validée** par le Dot sur délégation du propriétaire.
-- [ ] T4 — **Tronçons** : reprise des formes des cimes et tronçons propres.
+- [x] T4 — **Tronçons** : reprise des formes des cimes et tronçons propres.
   *(critère : `just check world`)*
-- [ ] T5 — **Branchement** : palette, lisibilité, le port dans la suite des décors.
+- [x] T5 — **Branchement** : palette, lisibilité, le port dans la suite des décors.
   *(critère : `just check world web`)*
 - ⏸ **Pause : l'utilisateur joue** (`just dev --biome=port`)
 - [ ] T6 — Retouches.
@@ -312,3 +312,34 @@ Les propositions suivantes seront vérifiées en contexte à chaque pause.
   vérifie sa présence après le changement de décor. Les cinq tests
   du cache passent avec 426 assertions. `just test` réussi, 73 groupes
   CTest, 159 tests JavaScript, 124 tronçons sans alerte ni blocage.
+- 2026-12-25 — Vols natifs sous Fedora, sans invincibilité ni tronçon
+  forcé, avec gestes programmés et sauvegarde en mémoire. Pour comparer
+  la vue avant et après correction, utiliser la graine 41 et se baisser
+  à 6,86 s. Sans ce geste, le choc contre la poutre reste visible à
+  1 095 m. Avec un second geste à 16,96 s, le vol passe les deux portiques
+  et monte sur le toit. Graine 16, passage normal du port aux cimes,
+  21 795 m et 234 pièces. Retour vérifié après ajout de la digue sur
+  la graine 41 avec `--biome-every=5` (trois passages en 6 666 m).
+  Essais avec les livrées Menthe et Obsidia après la correction GPU.
+  Les limites du test du cache proviennent d’un double du pilote.
+  Les clips utilisent un affichage privé avec Mesa et le son coupé.
+  Fluidité et mémoire sur téléphone non mesurées.
+- 2026-12-25 — Sur ce clone, les originaux, commandes et journaux se
+  retrouvent depuis `build/c38/validation/T4-T5/LECTURE.md` et
+  `build/c38/REPRISE.md`. Ces aides locales sont hors Git. Pour repartir
+  sans ces fichiers, voir la synthèse du [guide des biomes](../GUIDE-BIOMES.md)
+  et le [lot du port](../../tools/world/segments/lot-08.mjs).
+- 2026-12-25 — T4 et T5, contrôle complet `just check world web` réussi
+  sur la version stabilisée. 73 groupes CTest et 159 tests JavaScript,
+  124 grilles, 15 376 paires et 2 000 graines de 180 s sans blocage.
+  Les 249 fichiers analysés retrouvent les 9 avertissements préexistants.
+  WebGPU et WebGL2 compilés (Binaryen 134 au lieu de 133). Le premier
+  passage de clang-tidy avait planté pendant la modification d’un
+  en-tête. Le dernier contrôle complet et le `just test` indépendant
+  ont chacun terminé avec le code 0.
+- 2026-12-25 — Sur la version web locale de `5eb33eb`, WebGL2 démarre
+  au port en paysage avec la graine 41 et aux cimes en portrait avec
+  la 43, sans imposer de décor, de tronçon ou d’ambiance. L’esquive
+  du premier portique réussit dans le navigateur. WebGPU compilé
+  seulement. Avertissement de compilation Binaryen 134 au lieu de 133.
+  Troisième pause pour validation du Dot avant la clôture.
