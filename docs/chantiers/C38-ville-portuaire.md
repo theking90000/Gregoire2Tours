@@ -120,6 +120,13 @@ Les propositions suivantes seront vérifiées en contexte à chaque pause.
   elle est active. La simulation garde ses boîtes et son calendrier
   de collision. La règle s’applique aussi aux passerelles des cimes.
 
+- T5 — Sur la jonction d’un décor à couches et d’un décor de tours,
+  `BiomeScene::edge` ajoute une rangée transversale sans collision. Elle
+  se place sur le joint des dalles, face aux tours, dans les deux sens.
+  Au port, quatre exemplaires de `port.seawall` couvrent les 1 976 m
+  de façade de la ville à la mer. Le couronnement est à −9 m,
+  les contreforts descendent à −228 m dans le brouillard.
+
 ## Tâches
 
 - [x] T1 — **Ambiances** du port : 3 propositions en données, captures en jeu (monde
@@ -267,3 +274,14 @@ Les propositions suivantes seront vérifiées en contexte à chaque pause.
   20 graines de 480 s avec les deux décors, `0x8e2759c88f27c1a2`.
   La validation complète des paires et des graines et les contrôles web
   restent à consigner avant de cocher T4 et T5.
+- 2026-12-25 — T5, raccord des cimes et du port. Une capture de la
+  graine 41 montrait la mer et le quai suspendus au-dessus des tours.
+  La digue ferme la coupe sur les deux bords du port, sans modifier
+  le départ. La capture native du retour vers le port montre désormais
+  les contreforts dans la brume. Un modèle de décor supplémentaire,
+  722 triangles et 12 352 octets, porte le total à 124 variantes dont
+  45 pour le port. Le fichier de silhouettes gagne 1 116 octets.
+  Deux générations identiques avec `just assets`. Les tests des deux sens
+  vérifient l’orientation, la position, les dimensions et l’absence
+  d’obstacle à la jonction. `just test` réussi, 73 groupes CTest,
+  159 tests JavaScript et la même empreinte sur les 20 graines.

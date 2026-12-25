@@ -53,6 +53,33 @@ bool read_pieces(Reader& reader, const yyjson_val* object, PieceModels& pieces) 
     return true;
 }
 
+bool read_edge(Reader& reader, const yyjson_val* edge, BiomeScene& scene) {
+    if (scene.layers.empty()) {
+        return reader.fail("edge", "requires ground layers");
+    }
+    if (!reader.only(edge, "edge", {"model", "x", "y", "spacing", "count"})) {
+        return false;
+    }
+    const auto  model = reader.string(edge, "edge", "model");
+    const auto  x     = reader.number(edge, "edge", "x", -2000, 2000);
+    const auto  y     = reader.number(edge, "edge", "y", -500, 0);
+    const auto  step  = reader.number(edge, "edge", "spacing", 60, 500);
+    const auto* count = reader.field(edge, "edge", "count");
+    if (!model || !valid_id(*model) || !x || !y || !step) {
+        return reader.fail("edge", "invalid model");
+    }
+    if (!yyjson_is_uint(count) || yyjson_get_uint(count) == 0 || yyjson_get_uint(count) > 8) {
+        return reader.fail("edge", "count must be 1 to 8");
+    }
+    const auto copies = static_cast<u32>(yyjson_get_uint(count));
+    if (*x + static_cast<f32>(copies - 1) * *step > 2000.0f) {
+        return reader.fail("edge", "last copy is outside the scenery");
+    }
+    scene.edge =
+        DecorEdge{.model = asset_id(*model), .x = *x, .y = *y, .spacing = *step, .count = copies};
+    return true;
+}
+
 bool read_layers(Reader& reader, const yyjson_val* list, std::string_view key,
                  std::vector<DecorLayer>& layers) {
     if (!yyjson_is_arr(list) || yyjson_arr_size(list) == 0 || yyjson_arr_size(list) > kMaxLayers) {
@@ -99,6 +126,29 @@ bool read_layers(Reader& reader, const yyjson_val* list, std::string_view key,
             return false;
         }
         layers.push_back(layer);
+    }
+    return true;
+}
+
+bool read_scene(Reader& reader, const yyjson_val* root, BiomeScene& scene) {
+    if (const auto* pieces = yyjson_obj_get(root, "pieces");
+        pieces != nullptr && !read_pieces(reader, pieces, scene.pieces)) {
+        return false;
+    }
+    if (const auto* layers = yyjson_obj_get(root, "layers");
+        layers != nullptr && !read_layers(reader, layers, "layers", scene.layers)) {
+        return false;
+    }
+    if (const auto* departure = yyjson_obj_get(root, "departure");
+        departure != nullptr && !read_layers(reader, departure, "departure", scene.departure)) {
+        return false;
+    }
+    if (scene.layers.empty() != scene.departure.empty()) {
+        return reader.fail("layers", "layers and departure must be supplied together");
+    }
+    if (const auto* edge = yyjson_obj_get(root, "edge");
+        edge != nullptr && !read_edge(reader, edge, scene)) {
+        return false;
     }
     return true;
 }
@@ -165,7 +215,8 @@ std::expected<Biome, Error> read_biome(std::string_view json, std::string_view s
     const yyjson_val* root = yyjson_doc_get_root(document.get());
     if (!reader.only(root, "the file",
                      {"version", "biome", "description", "opening", "models", "music", "runway",
-                      "runwayLift", "segments", "ambiances", "pieces", "layers", "departure"})) {
+                      "runwayLift", "segments", "ambiances", "pieces", "layers", "departure",
+                      "edge"})) {
         return Fail(reader.error());
     }
     const std::optional<f32> version = reader.number(root, "version", "version", 0, 1e9);
@@ -184,21 +235,8 @@ std::expected<Biome, Error> read_biome(std::string_view json, std::string_view s
     if (!valid_id(*name)) {
         return failure(std::format("{}: invalid biome name", source));
     }
-    if (const auto* pieces = yyjson_obj_get(root, "pieces");
-        pieces != nullptr && !read_pieces(reader, pieces, biome.scene.pieces)) {
+    if (!read_scene(reader, root, biome.scene)) {
         return Fail(reader.error());
-    }
-    if (const auto* layers = yyjson_obj_get(root, "layers");
-        layers != nullptr && !read_layers(reader, layers, "layers", biome.scene.layers)) {
-        return Fail(reader.error());
-    }
-    if (const auto* departure = yyjson_obj_get(root, "departure");
-        departure != nullptr &&
-        !read_layers(reader, departure, "departure", biome.scene.departure)) {
-        return Fail(reader.error());
-    }
-    if (biome.scene.layers.empty() != biome.scene.departure.empty()) {
-        return failure(std::format("{}: layers and departure must be supplied together", source));
     }
     if (yyjson_obj_get(root, "runwayLift") != nullptr) {
         biome.runway_lift = reader.number(root, "the file", "runwayLift", 0, 100).value_or(0);

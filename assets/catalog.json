@@ -1363,6 +1363,23 @@
       ]
     },
     {
+      "id": "port.seawall",
+      "category": "scenery",
+      "essential": false,
+      "biomes": ["port"],
+      "variants": [
+        {
+          "file": "models/port-seawall.glb",
+          "silhouette": "port.seawall",
+          "bounds": {
+            "min": [-247.407, 0, -16.008],
+            "max": [247.407, 218.98, 16.008]
+          },
+          "triangles": 722
+        }
+      ]
+    },
+    {
       "id": "port.sea",
       "category": "scenery",
       "essential": false,

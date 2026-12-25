@@ -29,6 +29,7 @@
     "low-scaffold": "port.bridge",
     "high-scaffold": "port.bridge-high"
   },
+  "edge": { "model": "port.seawall", "x": -199, "y": -228, "spacing": 494, "count": 4 },
   "layers": [
     { "model": "port.quay",      "x": -88,  "y": -12, "spacing": 120, "phase": 60 },
     { "model": "port.sea",       "x": 330,  "y": -11, "spacing": 120, "phase": 60 },

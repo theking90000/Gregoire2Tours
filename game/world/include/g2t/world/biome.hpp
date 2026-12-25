@@ -110,10 +110,21 @@ struct DecorLayer {
     u32                variants = 1;
 };
 
+// A transverse row closing an exposed end of the ground, at the exact
+// crossing joint. The model faces the open side (-z on entry, +z on exit).
+struct DecorEdge {
+    AssetId model;
+    f32     x       = 0;
+    f32     y       = 0;
+    f32     spacing = 0;
+    u32     count   = 0;
+};
+
 struct BiomeScene {
-    PieceModels             pieces;
-    std::vector<DecorLayer> layers; // empty: generate the tower forest
-    std::vector<DecorLayer> departure;
+    std::optional<DecorEdge> edge;
+    PieceModels              pieces;
+    std::vector<DecorLayer>  layers; // empty: generate the tower forest
+    std::vector<DecorLayer>  departure;
 };
 
 // Startup resolves the opening and validates the scene against the catalog.

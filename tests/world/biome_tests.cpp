@@ -176,6 +176,14 @@ TEST_CASE("biome: scenery fields reject typos, duplicates and out-of-budget valu
     const std::string row    = R"({"model":"sea","x":0,"y":0,"spacing":120,"phase":60})";
     const std::string prefix = R"("departure":[)" + row + R"(],"layers":[)";
     CHECK_FALSE(rejects(prefix + row + "]"));
+    const auto edge =
+        prefix + row + R"(],"edge":{"model":"wall","x":0,"y":-200,"spacing":300,"count":)";
+    CHECK_FALSE(rejects(edge + "4}"));
+    CHECK(rejects(edge + "0}"));
+    CHECK(rejects(edge + "9}"));
+    CHECK(rejects(edge + "1.5}"));
+    CHECK(rejects(edge + "8}")); // final centre beyond the scenery
+    CHECK(rejects(edge + R"(4,"unknown":0})"));
     CHECK(rejects(R"("layers":[)" + row + "]"));
     std::string many = row;
     for (int i = 0; i < 16; ++i) {
@@ -199,6 +207,13 @@ TEST_CASE("biome: the catalog must supply each role, tag and variant before play
         world::read_biome(testing::read_source_file("assets/world/biomes/port.json"), "port");
     REQUIRE(biome);
     REQUIRE(view::biome_layout(*biome, library, *catalog));
+    SUBCASE("wall above the flight floor") {
+        if (auto& edge = biome->scene.edge) {
+            edge->y = -1;
+        } else {
+            FAIL("the harbor needs its edge");
+        }
+    }
     SUBCASE("wrong stream") {
         biome->models = "cimes";
     }
@@ -314,4 +329,51 @@ TEST_CASE("biome: forced segments use the selected models and their collision sh
         }
     });
     CHECK(obstacles >= 5);
+}
+
+TEST_CASE("biome: exposed ends close once at the joint, facing the towers on either route") {
+    const auto          library = testing::game_library();
+    sim::FlightSettings flight;
+    auto                settings = testing::harbor_start(library, flight);
+    settings.biome_every         = 5;
+    world::World route(library, testing::game_shapes().table, flight, settings);
+    route.reset(41, 0.0);
+    constexpr AssetId kWall = asset_id("port.seawall");
+    world::for_each_decor(route, -400, 400, {}, [](const world::DecorPiece& piece) {
+        CHECK(piece.model != asset_id("port.seawall"));
+    });
+    usize crossings = 0;
+    u64   seen      = 0;
+    for (f64 z = 0; z < 20'000 && crossings < 2; z += 100) {
+        route.advance(z);
+        route.for_each_block([&](const world::Block& block) {
+            if (!block.transition() || block.rank <= seen) {
+                return;
+            }
+            seen             = block.rank;
+            const auto turn  = block.biome == 0 ? sim::QuarterTurn::None : sim::QuarterTurn::Half;
+            usize      count = 0;
+            f64        joint = 0;
+            world::for_each_decor(
+                route, block.start, block.end, {}, [&](const world::DecorPiece& piece) {
+                    if (piece.model != kWall) {
+                        return;
+                    }
+                    CHECK(piece.turn == turn);
+                    CHECK(piece.position.x == -199.0 + 494.0 * static_cast<f64>(count));
+                    CHECK(piece.position.y == -228.0);
+                    if (count == 0) {
+                        joint = piece.position.z;
+                    }
+                    CHECK(piece.position.z == joint);
+                    ++count;
+                });
+            REQUIRE(count == 4);
+            CHECK(std::fmod(joint, 120.0) == 0);
+            std::array<sim::Obstacle, sim::kMaxNearObstacles> nearby{};
+            CHECK(route.gather(joint - 10, joint + 10, 0.0, nearby) == 0);
+            ++crossings;
+        });
+    }
+    CHECK(crossings == 2);
 }

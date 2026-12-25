@@ -6,6 +6,21 @@
 
 namespace g2t::view {
 
+namespace {
+
+[[nodiscard]] const assets::Entry* streamed_entry(const assets::Catalog& catalog, AssetId id,
+                                                  std::string_view biome) noexcept {
+    const auto* entry = catalog.find(id);
+    if (entry == nullptr || entry->on_demand ||
+        !std::ranges::any_of(entry->biomes,
+                             [&](const auto& tag) { return tag == "*" || tag == biome; })) {
+        return nullptr;
+    }
+    return entry;
+}
+
+} // namespace
+
 std::expected<world::BiomeLayout, world::Error> biome_layout(const world::Biome&          biome,
                                                              const world::SegmentLibrary& library,
                                                              const assets::Catalog&       catalog) {
@@ -13,17 +28,8 @@ std::expected<world::BiomeLayout, world::Error> biome_layout(const world::Biome&
     if (!opening) {
         return std::unexpected(opening.error());
     }
-    const auto streamed = [&](AssetId id) -> const assets::Entry* {
-        const auto* entry = catalog.find(id);
-        if (entry == nullptr || entry->on_demand ||
-            !std::ranges::any_of(entry->biomes, [&](const auto& tag) {
-                return tag == "*" || tag == biome.models;
-            })) {
-            return nullptr;
-        }
-        return entry;
-    };
-    const auto invalid = [&](std::string_view role) {
+    const auto streamed = [&](AssetId id) { return streamed_entry(catalog, id, biome.models); };
+    const auto invalid  = [&](std::string_view role) {
         return std::unexpected(world::Error{std::format(
             "{}: invalid or unavailable model for {} (tag '{}')", biome.name, role, biome.models)});
     };
@@ -50,6 +56,13 @@ std::expected<world::BiomeLayout, world::Error> biome_layout(const world::Biome&
     if (layout.scene.layers.empty() && (streamed(world::models::kDecor) == nullptr ||
                                         streamed(world::models::kSkyline) == nullptr)) {
         return invalid("towers");
+    }
+    if (const auto& edge = layout.scene.edge) {
+        const auto* model = streamed(edge->model);
+        if (model == nullptr || model->category != assets::Category::Scenery ||
+            model->variants.size() != 1 || model->variants.front().bounds.max.y + edge->y > 0) {
+            return invalid("edge");
+        }
     }
     for (auto* layers : {&layout.scene.layers, &layout.scene.departure}) {
         for (usize i = 0; i < layers->size(); ++i) {

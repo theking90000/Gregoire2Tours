@@ -618,7 +618,9 @@ private:
   `audio::SoundBank::keep_music` leurs pistes de course. `models` est indépendant
   de `segments` et `music` référence le catalogue sonore.
   `pieces` attribue des modèles aux rôles de la grille. `layers` et `departure`
-  décrivent les rangées de décor en vol et avant le départ.
+  décrivent les rangées de décor en vol et avant le départ. Le champ
+  facultatif `edge` ferme leur bord exposé au passage vers les tours
+  et au retour.
   Le champ `runway` désigne la piste, `runwayLift` la surélève avec le hangar.
   Le champ `segments` permet de réutiliser un autre jeu
   de tronçons. `--biome=essai --biome-every=5` (web `?biome=essai&biome-every=5`)

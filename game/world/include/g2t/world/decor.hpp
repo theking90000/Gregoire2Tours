@@ -129,6 +129,24 @@ void for_each_layer(const World& world, std::span<const DecorLayer> layers, f64 
     }
 }
 
+// A tiled ground needs its edge only when the other side is open.
+template <typename Visit>
+void for_each_edge(const BiomeScene& before, const BiomeScene& after, f64 z, const Visit& visit) {
+    if (before.layers.empty() == after.layers.empty()) {
+        return;
+    }
+    const bool  entering = before.layers.empty();
+    const auto& edge     = entering ? after.edge : before.edge;
+    if (!edge) {
+        return;
+    }
+    const auto turn = entering ? sim::QuarterTurn::None : sim::QuarterTurn::Half;
+    for (u32 i = 0; i < edge->count; ++i) {
+        const f64 x = edge->x + static_cast<f64>(i) * edge->spacing;
+        visit(DecorPiece{.model = edge->model, .position = {x, edge->y, z}, .turn = turn});
+    }
+}
+
 // Scenery changes in space, midway through each clear crossing. It is
 // already in sight ahead of the plane while the old biome is still lit.
 template <typename Visit>
@@ -174,7 +192,11 @@ void for_each_decor(const World& world, f64 from, f64 to, const DecorSettings& s
         const f64   middle   = std::midpoint(block.start, block.end);
         const f64   joint    = origin + step * std::round((middle - origin) / step);
         const f64   boundary = std::clamp(joint, block.start, block.end);
-        const f64   margin   = settings.block_length;
+        if (boundary >= from && boundary < to) {
+            for_each_edge(biomes.at(current).scene, biomes.at(block.next_biome).scene, boundary,
+                          visit);
+        }
+        const f64 margin = settings.block_length;
         draw(current, from, std::min(before.empty() ? boundary - margin : boundary, to));
         from    = std::max(from, after.empty() ? boundary + margin : boundary);
         current = block.next_biome;

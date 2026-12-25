@@ -425,6 +425,7 @@ export const MODELS = [
   // Waterfront (C38). Continuous pavement and sea, independent rows of
   // structures, vessels and cargo. Everything streams with the biome.
   { ...landscape, id: "port.quay", family: "port-quay" },
+  { ...landscape, id: "port.seawall", family: "port-seawall" },
   {
     ...landscape, id: "port.sea", family: "port-sea",
     variants: [{ name: "a" }, { name: "b", params: { phase: 3 } }],

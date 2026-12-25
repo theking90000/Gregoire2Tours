@@ -30,6 +30,7 @@ import * as portLoad from "./port-load.mjs";
 import * as portQuay from "./port-quay.mjs";
 import * as portRunway from "./port-runway.mjs";
 import * as portSea from "./port-sea.mjs";
+import * as portSeawall from "./port-seawall.mjs";
 import * as portSpan from "./port-span.mjs";
 import * as portStack from "./port-stack.mjs";
 import * as portWarehouse from "./port-warehouse.mjs";
@@ -65,6 +66,7 @@ export const FAMILIES = {
   "port-quay": portQuay,
   "port-runway": portRunway,
   "port-sea": portSea,
+  "port-seawall": portSeawall,
   "port-span": portSpan,
   "port-stack": portStack,
   "port-warehouse": portWarehouse,

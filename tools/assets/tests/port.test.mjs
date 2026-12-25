@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import { FAMILIES } from "../families/index.mjs";
 import { MODELS } from "../models.mjs";
 import { checkMeasures, resolveModels } from "../model-list.mjs";
@@ -31,6 +32,23 @@ describe("the waterfront", () => {
       expect(tile.bounds().max[0]).toBe(240);
       expect(tile.bounds().max[2]).toBe(60);
     }
+  });
+
+  test("the crossing closes the waterfront under the deck and just above the sea", () => {
+    const { edge, layers } = JSON.parse(readFileSync(new URL("../../../assets/world/biomes/port.json", import.meta.url), "utf8"));
+    const wall = build(named(edge.model)[0]);
+    const { min, max } = wall.bounds();
+    expect(max[0] - min[0]).toBeGreaterThanOrEqual(edge.spacing);
+    const left = edge.x + min[0], right = edge.x + (edge.count - 1) * edge.spacing + max[0];
+    for (const layer of layers.filter((row) => ["port.quay", "port.sea", "port.city"].includes(row.model))) {
+      const tile = build(named(layer.model)[0]).bounds();
+      expect(layer.x + tile.min[0]).toBeGreaterThanOrEqual(left);
+      expect(layer.x + tile.max[0]).toBeLessThanOrEqual(right);
+    }
+    expect(edge.y + max[1]).toBeGreaterThan(-10);
+    expect(edge.y + max[1]).toBeLessThan(0);
+    expect(edge.y + min[1]).toBeLessThan(-220);
+    expect(wall.triangleCount).toBeLessThanOrEqual(1000);
   });
 
   test("only large scenery sections have broader size limits", () => {
