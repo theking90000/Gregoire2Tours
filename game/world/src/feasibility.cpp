@@ -562,7 +562,8 @@ namespace {
             .spacing      = check.spacing,
         },
     };
-    settings.breath_jitter = check.jitter ? settings.breath_jitter : 0.0f;
+    settings.biomes.front().scene.pieces = check.pieces;
+    settings.breath_jitter               = check.jitter ? settings.breath_jitter : 0.0f;
     return settings;
 }
 
@@ -1047,14 +1048,16 @@ void gather_boxes(RowPair& pair, const Block& block, const sim::ShapeTable& shap
 
 std::vector<LaneWindow> lane_windows(const SegmentLibrary& library, const sim::ShapeTable& shapes,
                                      SegmentIndex index, f32 speed,
-                                     const sim::CollisionSettings& collision, f32 tempo) {
+                                     const sim::CollisionSettings& collision, f32 tempo,
+                                     const PieceModels& pieces) {
     RowPair pair;
     pair.flight.start_speed = speed;
     pair.flight.top_speed   = speed;
     pair.collision          = collision;
     pair.speed              = speed;
     CheckSettings pace;
-    pace.tempo = tempo;
+    pace.tempo  = tempo;
+    pace.pieces = pieces;
     World            world(library, shapes, pair.flight, at_pace(pace));
     const std::array script{index};
     world.reset_script(script, 0.0);

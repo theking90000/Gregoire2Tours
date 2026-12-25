@@ -12,6 +12,7 @@
 export const LOT = [
   {
     id: "crane-alone",
+    biomes: ["cimes", "port"],
     idea: "une flèche de grue sur un couloir, puis une sur deux : se baisser, ou passer à côté",
     motifs: ["crane"],
     difficulty: 1,
@@ -39,6 +40,7 @@ export const LOT = [
   },
   {
     id: "ramp-trial",
+    biomes: ["cimes", "port"],
     idea: "une rampe et son toit sur un couloir, pour le plaisir, et un mât en bas",
     motifs: ["climb", "breather"],
     difficulty: 1,
@@ -64,6 +66,7 @@ export const LOT = [
   },
   {
     id: "low-scaffold-pair",
+    biomes: ["cimes", "port"],
     idea: "un échafaudage bas sur deux couloirs, puis un sur un seul : sauter, ou passer à côté",
     motifs: ["low-scaffold"],
     difficulty: 1,
@@ -91,6 +94,7 @@ export const LOT = [
   },
   {
     id: "high-scaffold-pair",
+    biomes: ["cimes", "port"],
     idea: "un échafaudage haut sur un couloir, puis un sur deux : se baisser, ou passer à côté",
     motifs: ["high-scaffold"],
     difficulty: 1,
@@ -104,6 +108,7 @@ export const LOT = [
   },
   {
     id: "water-tank-roofs",
+    biomes: ["cimes", "port"],
     idea: "deux rampes, un château d'eau sur le toit du centre : le sauter, ou passer à droite",
     motifs: ["climb", "roofs"],
     difficulty: 2,
@@ -117,6 +122,7 @@ export const LOT = [
   },
   {
     id: "stairs-side",
+    biomes: ["cimes", "port"],
     idea: "un escalier sur le côté : le monter sans sauter, ou rester en bas et éviter le mât",
     motifs: ["stairs", "barrier"],
     difficulty: 1,

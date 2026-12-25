@@ -29,6 +29,7 @@ export const LOT = [
   },
   {
     id: "crossed-scaffolds",
+    biomes: ["cimes", "port"],
     idea: "deux rangées d'échafaudages croisés : lire la hauteur à chaque fois, sauter ou se baisser",
     motifs: ["low-scaffold", "high-scaffold"],
     difficulty: 3,
@@ -60,6 +61,7 @@ export const LOT = [
   },
   {
     id: "under-high-or-low",
+    biomes: ["cimes", "port"],
     idea: "en haut ou en bas, on finit dessous : la passerelle sur les toits, ou un mât puis l'hélico en bas à gauche",
     motifs: ["climb", "skybridge", "barrier", "helicopters"],
     difficulty: 2,
@@ -75,6 +77,7 @@ export const LOT = [
   },
   {
     id: "bridges-zigzag",
+    biomes: ["cimes", "port"],
     idea: "une grue puis une passerelle : se baisser deux fois au centre, ou les contourner en zigzag",
     motifs: ["crane", "skybridge"],
     difficulty: 2,
@@ -89,6 +92,7 @@ export const LOT = [
   },
   {
     id: "towers-under-bridges",
+    biomes: ["cimes", "port"],
     idea: "se faufiler entre les tours en passant sous une passerelle et une grue",
     motifs: ["skybridge", "slalom", "crane"],
     difficulty: 3,

@@ -17,6 +17,7 @@
 export const LOT = [
   {
     id: "threaded-gates",
+    biomes: ["cimes", "port"],
     idea: "des murs de tours, et dans chaque trou un obstacle : sauter le mât, se baisser sous l'hélico, sauter la charge, se baisser encore",
     motifs: ["slalom", "barrier", "helicopters", "carrier"],
     difficulty: 5,
@@ -52,6 +53,7 @@ export const LOT = [
   },
   {
     id: "under-holes",
+    biomes: ["cimes", "port"],
     idea: "un labyrinthe de tours, et dans chaque trou de quoi se baisser : grue, hélico, échafaudage haut, passerelle",
     motifs: ["slalom", "crane", "helicopters", "high-scaffold", "skybridge"],
     difficulty: 5,
@@ -86,6 +88,7 @@ export const LOT = [
   },
   {
     id: "scaffold-slalom",
+    biomes: ["cimes", "port"],
     idea: "un slalom de tours coupé par les échafaudages : changer de couloir, sauter, changer, se baisser",
     motifs: ["slalom", "low-scaffold", "high-scaffold"],
     difficulty: 4,
@@ -103,6 +106,7 @@ export const LOT = [
   },
   {
     id: "bridge-slalom",
+    biomes: ["cimes", "port"],
     idea: "la porte, à droite, se baisser sous la passerelle, à gauche, sauter les mâts, au centre",
     motifs: ["gate", "slalom", "skybridge", "barrier"],
     difficulty: 4,

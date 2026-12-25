@@ -55,6 +55,20 @@ constexpr f64 kMaxStretch = 1.25;
            surface == Surface::HighStep || surface == Surface::TopStep;
 }
 
+// An opening can also introduce a type. Apply the same rules as for a
+// drawn presentation, including unlocks and what the player already knows.
+[[nodiscard]] std::optional<ObstacleType> introduction(const Segment&       segment,
+                                                       const Presentations& rules,
+                                                       ObstacleTypes        seen,
+                                                       ObstacleTypes        unlocked) noexcept {
+    const auto fresh = static_cast<ObstacleTypes>(segment.types & ~seen);
+    if (!rules.enabled || std::popcount(fresh) != 1 || (segment.types & ~unlocked) != 0 ||
+        segment.difficulty > rules.most_difficult || segment.intensity == Intensity::Intense) {
+        return std::nullopt;
+    }
+    return static_cast<ObstacleType>(std::countr_zero(fresh));
+}
+
 // How many lanes apart the nearest open lanes of two portals are.
 [[nodiscard]] i32 lane_shift(u8 from, u8 to) noexcept {
     i32 best = sim::kLaneCount;
@@ -451,7 +465,7 @@ i32 World::choose(Block& block, Seconds time) noexcept {
     if (settings_.presentations.enabled) {
         const ObstacleTypes pending = unlocked & static_cast<ObstacleTypes>(~seen_);
         if (pending != 0) {
-            const i32 found = present(block, pending, unlocked, must_calm, calm_until);
+            const i32 found = present(block, unlocked, must_calm, calm_until);
             if (found != kNoSegment) {
                 return found;
             }
@@ -488,7 +502,7 @@ i32 World::choose(Block& block, Seconds time) noexcept {
     return found;
 }
 
-i32 World::present(Block& block, ObstacleTypes pending, ObstacleTypes unlocked, bool must_calm,
+i32 World::present(Block& block, ObstacleTypes unlocked, bool must_calm,
                    Seconds calm_until) noexcept {
     const std::span<const Segment> segments = library_->segments();
     const auto recent = std::span(recent_families_)
@@ -499,14 +513,11 @@ i32 World::present(Block& block, ObstacleTypes pending, ObstacleTypes unlocked, 
         return must_calm || static_cast<Seconds>(segment.duration()) > calm_until;
     };
     const auto fits = [&](SegmentIndex index, u32 loosen) {
-        const Segment&      segment = segments[index];
-        const ObstacleTypes fresh   = segment.types & static_cast<ObstacleTypes>(~seen_);
-        const bool          repeated =
+        const Segment& segment = segments[index];
+        const bool     repeated =
             std::ranges::find(recent, static_cast<i32>(family_of_.at(index))) != recent.end();
-        return std::popcount(fresh) == 1 && (fresh & pending) != 0 &&
-               (segment.types & static_cast<ObstacleTypes>(~unlocked)) == 0 &&
-               segment.difficulty <= settings_.presentations.most_difficult &&
-               segment.intensity != Intensity::Intense && (loosen >= 1 || !repeated) &&
+        return introduction(segment, settings_.presentations, seen_, unlocked) &&
+               (loosen >= 1 || !repeated) &&
                (loosen >= 2 || !need_calm(segment) || segment.intensity == Intensity::Calm);
     };
     for (u32 loosen = 0; loosen < 3 && candidates_.empty(); ++loosen) {
@@ -519,11 +530,10 @@ i32 World::present(Block& block, ObstacleTypes pending, ObstacleTypes unlocked, 
     if (candidates_.empty()) {
         return kNoSegment;
     }
-    const i32           found = pick(block.rank);
-    const ObstacleTypes fresh =
-        segments[static_cast<usize>(found)].types & static_cast<ObstacleTypes>(~seen_);
-    block.presents = static_cast<ObstacleType>(std::countr_zero(fresh));
-    seen_ |= fresh;
+    const i32      found   = pick(block.rank);
+    const Segment& segment = segments[static_cast<usize>(found)];
+    block.presents         = introduction(segment, settings_.presentations, seen_, unlocked);
+    seen_ |= segment.types;
     return found;
 }
 
@@ -673,8 +683,10 @@ void World::place_next() noexcept {
     } else if (settings_.forced_segment) {
         index = *settings_.forced_segment;
     } else if (opening) {
-        index = *opening;
-        seen_ |= (*library_)[*opening].types;
+        index                = *opening;
+        const Segment& first = (*library_)[*opening];
+        block.presents       = introduction(first, settings_.presentations, seen_, pace.unlocked);
+        seen_ |= first.types;
     } else if (eligible_.size() > 1 && t0 >= next_transition_) {
         start_transition(block, t0);
     } else {

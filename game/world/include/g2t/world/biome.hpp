@@ -69,6 +69,8 @@ struct PieceModels {
     AssetId skybridge_gondola = models::kSkybridgeGondola;
     AssetId low_scaffold      = models::kLowScaffold;
     AssetId high_scaffold     = models::kHighScaffold;
+
+    friend constexpr bool operator==(const PieceModels&, const PieceModels&) noexcept = default;
 };
 
 struct PieceRole {

@@ -4,7 +4,9 @@
 #include <g2t/core/fixed_step.hpp>
 #include <g2t/rules/game.hpp>
 #include <g2t/sim/simulation.hpp>
+#include <g2t/view/biome_layout.hpp>
 #include <g2t/world/difficulty.hpp>
+#include <g2t/world/feasibility.hpp>
 #include <g2t/world/world.hpp>
 
 #include <doctest/doctest.h>
@@ -563,4 +565,94 @@ TEST_CASE("difficulty: difficulty.json sets the power-ups' frequency (C25), or k
     CHECK(error(R"({ "first": 15, "gap": [20, 40], "kinds": ["rocket"] })") ==
           "difficulty.json: powerUps: kinds: unknown power-up \"rocket\" (afterburner, magnet, "
           "double, super-jump, shield)");
+}
+
+TEST_CASE("difficulty: the harbor introduces each type once and keeps the right models across "
+          "crossings") {
+    const auto library = testing::game_library();
+    const auto catalog =
+        assets::Catalog::parse(testing::read_source_file("assets/catalog.json"), "catalog");
+    REQUIRE(catalog);
+    const auto port =
+        world::read_biome(testing::read_source_file("assets/world/biomes/port.json"), "port");
+    REQUIRE(port);
+    const auto layout = view::biome_layout(*port, library, *catalog);
+    REQUIRE(layout);
+    REQUIRE(layout->segments == "port");
+    const auto opening = library.find("harbor-mouth");
+    REQUIRE(opening.has_value());
+    CHECK(layout->opening == *opening);
+
+    sim::FlightSettings  flight;
+    world::WorldSettings settings;
+    REQUIRE(world::read_difficulty(testing::read_source_file("assets/world/difficulty.json"),
+                                   "difficulty", flight, settings));
+    settings.biomes      = {{}, *layout};
+    settings.first_biome = 1;
+    const auto&  shapes  = testing::game_shapes();
+    world::World route(library, shapes.table, flight, settings);
+    for (u64 seed = 1; seed <= 20; ++seed) {
+        CAPTURE(seed);
+        world::ObstacleTypes seen      = settings.presentations.known;
+        usize                biome     = 1;
+        usize                crossings = 0;
+        follow_blocks(route, seed, 200, [&](const world::Block& block) {
+            REQUIRE(block.biome == biome);
+            const auto& current = settings.biomes.at(biome);
+            if (block.transition()) {
+                CHECK(block.obstacle_count == 0);
+                CHECK(block.segment == world::kNoSegment);
+                biome = block.next_biome;
+                ++crossings;
+                return;
+            }
+            if (block.rank == 0) {
+                return;
+            }
+            REQUIRE(block.segment != world::kNoSegment);
+            const auto& segment = library[static_cast<world::SegmentIndex>(block.segment)];
+            CAPTURE(segment.id);
+            CHECK(segment.in_biome(current.segments));
+            const auto unlocked = world::progress_at(settings.tiers, block.time).unlocked;
+            CHECK((segment.types & ~unlocked) == 0);
+            const auto fresh = segment.types & ~seen;
+            if (fresh != 0) {
+                REQUIRE(block.presents);
+                CHECK(fresh == world::type_bit(*block.presents));
+                CHECK(segment.difficulty <= settings.presentations.most_difficult);
+                CHECK(segment.intensity != world::Intensity::Intense);
+            } else {
+                CHECK_FALSE(block.presents);
+            }
+            seen |= segment.types;
+            if (block.rank == 1) {
+                CHECK(block.segment == *opening);
+                CHECK(block.presents == world::ObstacleType::Skybridge);
+            }
+            for (const auto& piece : block.placed()) {
+                CHECK(std::ranges::any_of(world::kPieceRoles, [&](const world::PieceRole& role) {
+                    return piece.model == current.scene.pieces.*role.field;
+                }));
+            }
+            for (usize i = 0; i < block.obstacle_count; ++i) {
+                const auto& piece = block.pieces.at(block.obstacle_pieces.at(i));
+                CHECK(shapes.table.find(piece.model, piece.variant) == block.obstacles.at(i).shape);
+            }
+        });
+        CHECK(crossings >= 2);
+        CHECK(seen == world::kAllObstacleTypes);
+    }
+
+    // Reproduce the two gantries and the central ramp with actual flight.
+    route.reset(41, 0);
+    const std::array   path{world::Decision{412, world::Move::Duck},
+                            world::Decision{1018, world::Move::Duck}};
+    std::vector<Vec3d> trail;
+    const auto         problem = world::replay(route, path, route.planned_distance(23),
+                                               {.plane_box = shapes.plane_box}, &trail);
+    REQUIRE_MESSAGE(!problem, problem.value_or(""));
+    CHECK(std::ranges::any_of(
+        trail, [&](const auto& point) { return point.y >= flight.lanes.upper_height - 0.1; }));
+    route.set_known_types(world::kAllObstacleTypes);
+    follow_blocks(route, 41, 45, [](const auto& block) { CHECK_FALSE(block.presents); });
 }

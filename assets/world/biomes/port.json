@@ -3,7 +3,7 @@
   "biome": "port",
   "description": "La ville portuaire, entre les cargos et les entrepôts.",
   "models": "port",
-  "segments": "cimes",
+  "opening": "harbor-mouth",
   "runway": "runway.port",
   "runwayLift": 100,
   "music": "music.race",

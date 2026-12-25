@@ -157,6 +157,11 @@ using tools::in_parallel;
 
 // ------------------------------------------------------------ inputs
 
+struct Kit {
+    std::string        biome;
+    world::PieceModels pieces;
+};
+
 struct Inputs {
     view::CollisionShapes shapes;
     world::SegmentLibrary library;
@@ -173,6 +178,8 @@ struct Inputs {
     f32                                     loosest = 1.0f;
     // The models' bounds (C25 T5: what rises highest in the lanes).
     std::shared_ptr<const assets::Catalog> catalog;
+    // One entry per segment, including openings and test-only biomes.
+    std::vector<std::vector<Kit>> kits;
 };
 
 [[nodiscard]] std::optional<Inputs> load(const Options& options) {
@@ -234,6 +241,7 @@ struct Inputs {
         .tightest = tightest,
         .loosest  = loosest,
         .catalog  = std::make_shared<const assets::Catalog>(*catalog),
+        .kits     = {},
     };
 }
 
@@ -279,8 +287,10 @@ struct Highest {
 }
 
 // `speed`: an index in kSpeeds, for a segment's check at its tightest tempo.
-[[nodiscard]] world::CheckSettings check_settings(const Inputs& inputs, usize speed = 1) {
+[[nodiscard]] world::CheckSettings check_settings(const Inputs& inputs, usize speed = 1,
+                                                  const world::PieceModels& pieces = {}) {
     world::CheckSettings settings;
+    settings.pieces              = pieces;
     settings.collision.plane_box = inputs.shapes.plane_box;
     const world::Tier& pace      = inputs.tightest.at(speed);
     settings.tempo               = pace.tempo;
@@ -289,35 +299,6 @@ struct Highest {
     settings.jitter              = false;
     settings.coins               = rules::RulesSettings{}.coins.capture; // C11
     return settings;
-}
-
-[[nodiscard]] std::string_view model_name(AssetId model) noexcept {
-    namespace m = world::models;
-    constexpr std::array<std::pair<AssetId, std::string_view>, 15> kNames{
-        {
-            {m::kTower, "tower.obstacle"},
-            {m::kRamp, "tower.ramp"},
-            {m::kRoof, "tower.roof"},
-            {m::kStep, "tower.step"},
-            {m::kMast, "obstacle.mast"},
-            {m::kRoofMast, "obstacle.roof-mast"},
-            {m::kWaterTank, "obstacle.water-tank"},
-            {m::kCrane, "obstacle.tower-crane"},
-            {m::kHelicopter, "obstacle.helicopter"},
-            {m::kLoadedHelicopter, "obstacle.helicopter-load"},
-            {m::kSkybridge, "obstacle.skybridge"},
-            {m::kSkybridgeSign, "obstacle.skybridge-sign"},
-            {m::kSkybridgeGondola, "obstacle.skybridge-gondola"},
-            {m::kLowScaffold, "obstacle.scaffold"},
-            {m::kHighScaffold, "obstacle.scaffold-high"},
-        },
-    };
-    for (const auto& [id, name] : kNames) {
-        if (id == model) {
-            return name;
-        }
-    }
-    return "?";
 }
 
 // ------------------------------------------------------------ segments
@@ -380,6 +361,7 @@ struct Layout {
 }
 
 struct SegmentResult {
+    bool                                            blocked = false;
     std::array<world::SegmentCheck, kSpeeds.size()> checks;
     std::optional<world::Reaction> measured; // the widest class with a way through at both speeds
     Layout                         layout;   // alone at 150 m/s
@@ -423,12 +405,13 @@ struct SegmentResult {
 
 // The forced lane changes' windows at each speed (C07 T7), and an alert
 // for each under its least reaction class.
-void add_window_alerts(const Inputs& inputs, world::SegmentIndex index, SegmentResult& result) {
+void add_window_alerts(const Inputs& inputs, world::SegmentIndex index, const Kit& kit,
+                       SegmentResult& result) {
     const world::WorldSettings world_settings;
     for (usize s = 0; s < kSpeeds.size(); ++s) {
-        result.windows.at(s) =
-            world::lane_windows(inputs.library, inputs.shapes.table, index, kSpeeds.at(s),
-                                check_settings(inputs).collision, inputs.tightest.at(s).tempo);
+        result.windows.at(s) = world::lane_windows(inputs.library, inputs.shapes.table, index,
+                                                   kSpeeds.at(s), check_settings(inputs).collision,
+                                                   inputs.tightest.at(s).tempo, kit.pieces);
         for (const world::LaneWindow& window : result.windows.at(s)) {
             const world::Reaction least = world::least_window(window);
             if (window.time + 0.005f >= world_settings.reaction_time(least)) {
@@ -446,39 +429,45 @@ void add_window_alerts(const Inputs& inputs, world::SegmentIndex index, SegmentR
 
 // At the loosest tempo too: wider gaps can break a way (a jump from roof
 // to roof).
-void add_loose_alerts(const Inputs& inputs, world::SegmentIndex index, SegmentResult& result) {
+void add_loose_alerts(const Inputs& inputs, world::SegmentIndex index, const Kit& kit,
+                      SegmentResult& result) {
     if (inputs.loosest <= std::max(inputs.tightest[0].tempo, inputs.tightest[1].tempo)) {
         return;
     }
     const std::array     script{index};
-    world::CheckSettings loose = check_settings(inputs);
+    world::CheckSettings loose = check_settings(inputs, 1, kit.pieces);
     loose.tempo                = inputs.loosest;
     loose.breath_scale         = 1.0f;
     loose.spacing              = 1.0f;
     for (const f32 speed : kSpeeds) {
         const world::SegmentCheck check =
             world::check_segments(inputs.library, inputs.shapes.table, script, speed, loose);
-        if (!check.result.feasible || check.replay_problem) {
-            result.alerts.push_back(
-                std::format("at tempo {:.2f} and {:.0f} m/s, {}", inputs.loosest, speed,
-                            check.replay_problem.value_or(
-                                check.result.blocked ? check.result.blocked->reason : "no way")));
+        if (!passes(check)) {
+            result.blocked    = true;
+            const auto reason = check.result.blocked ? check.result.blocked->reason : "no way";
+            const auto failure =
+                check.coins.problems.empty() ? reason : check.coins.problems.front().reason;
+            result.alerts.push_back(std::format("at tempo {:.2f} and {:.0f} m/s, {}",
+                                                inputs.loosest, speed,
+                                                check.replay_problem.value_or(failure)));
         }
     }
 }
 
-[[nodiscard]] SegmentResult check_segment(const Inputs& inputs, world::SegmentIndex index) {
+[[nodiscard]] SegmentResult check_segment(const Inputs& inputs, world::SegmentIndex index,
+                                          const Kit& kit) {
     SegmentResult    result;
     const std::array script{index};
     for (usize s = 0; s < kSpeeds.size(); ++s) {
-        result.checks.at(s) = world::check_segments(inputs.library, inputs.shapes.table, script,
-                                                    kSpeeds.at(s), check_settings(inputs, s));
+        result.checks.at(s) =
+            world::check_segments(inputs.library, inputs.shapes.table, script, kSpeeds.at(s),
+                                  check_settings(inputs, s, kit.pieces));
     }
     // The measured class: the widest that passes with a real notice.
     for (const world::Reaction reaction : kClasses) {
         bool both = true;
         for (usize s = 0; s < kSpeeds.size() && both; ++s) {
-            world::CheckSettings settings = check_settings(inputs, s);
+            world::CheckSettings settings = check_settings(inputs, s, kit.pieces);
             settings.notice               = true;
             settings.reaction             = reaction;
             both = world::check_segments(inputs.library, inputs.shapes.table, script, kSpeeds.at(s),
@@ -490,12 +479,15 @@ void add_loose_alerts(const Inputs& inputs, world::SegmentIndex index, SegmentRe
             break;
         }
     }
-    add_loose_alerts(inputs, index, result);
+    result.blocked = !std::ranges::all_of(result.checks, passes);
+    add_loose_alerts(inputs, index, kit, result);
     sim::FlightSettings flight;
     flight.start_speed = kSpeeds[0];
     flight.top_speed   = kSpeeds[0];
     world::WorldSettings tight;
-    tight.tiers = {inputs.tightest[0]};
+    tight.tiers                       = {inputs.tightest[0]};
+    tight.biomes.front().scene.pieces = kit.pieces;
+    tight.breath_jitter               = 0.0f;
     world::World world(inputs.library, inputs.shapes.table, flight, tight);
     world.reset_script(script, 0.0);
     result.layout = lay_out(world, result.checks[0].until);
@@ -524,10 +516,25 @@ void add_loose_alerts(const Inputs& inputs, world::SegmentIndex index, SegmentRe
         result.alerts.push_back(std::format("needs a reaction class tighter than declared ({})",
                                             world::name(*result.measured)));
     }
-    add_window_alerts(inputs, index, result);
+    add_window_alerts(inputs, index, kit, result);
     if (std::abs(static_cast<i32>(result.estimated) - static_cast<i32>(segment.difficulty)) > 1) {
         result.alerts.push_back(std::format("estimated difficulty {} far from declared {}",
                                             result.estimated, segment.difficulty));
+    }
+    return result;
+}
+
+[[nodiscard]] SegmentResult check_kits(const Inputs& inputs, world::SegmentIndex index) {
+    // The gallery shows one example per grid. Failures and diagnostics
+    // from every other applicable kit count just as much.
+    const auto& kits   = inputs.kits.at(index);
+    auto        result = check_segment(inputs, index, kits.front());
+    for (const auto& kit : std::span(kits).subspan(1)) {
+        const auto other = check_segment(inputs, index, kit);
+        result.blocked |= other.blocked;
+        for (const auto& alert : other.alerts) {
+            result.alerts.push_back(std::format("[{}] {}", kit.biome, alert));
+        }
     }
     return result;
 }
@@ -595,6 +602,30 @@ struct PairRun {
     f64                      seconds = 0.0;
 };
 
+[[nodiscard]] std::optional<PairFailure>
+check_pair(const Inputs& inputs, const std::array<world::SegmentIndex, 2>& script, usize s,
+           const Kit& kit) {
+    // Narrow first, as the seeds; wide only when that finds no way.
+    world::CheckSettings settings = check_settings(inputs, s, kit.pieces);
+    settings.max_states           = kNarrowStates;
+    world::SegmentCheck check =
+        world::check_segments(inputs.library, inputs.shapes.table, script, kSpeeds.at(s), settings);
+    if (!check.result.feasible && check.result.capped) {
+        check = world::check_segments(inputs.library, inputs.shapes.table, script, kSpeeds.at(s),
+                                      check_settings(inputs, s, kit.pieces));
+    }
+    if (check.result.feasible && !check.replay_problem) {
+        return std::nullopt;
+    }
+    return PairFailure{
+        .first  = std::format("[{}] {}", kit.biome, inputs.library[script[0]].id),
+        .second = inputs.library[script[1]].id,
+        .speed  = kSpeeds.at(s),
+        .reason = check.replay_problem.value_or(check.result.blocked ? check.result.blocked->reason
+                                                                     : "no way"),
+    };
+}
+
 [[nodiscard]] PairRun check_pairs(const Inputs& inputs, const Options& options) {
     PairRun     run;
     std::mutex  lock;
@@ -605,27 +636,33 @@ struct PairRun {
             static_cast<world::SegmentIndex>(i / count),
             static_cast<world::SegmentIndex>(i % count),
         };
-        for (usize s = 0; s < kSpeeds.size(); ++s) {
-            // Narrow first, as the seeds; wide only when that finds no way.
-            world::CheckSettings settings = check_settings(inputs, s);
-            settings.max_states           = kNarrowStates;
-            world::SegmentCheck check = world::check_segments(inputs.library, inputs.shapes.table,
-                                                              script, kSpeeds.at(s), settings);
-            if (!check.result.feasible && check.result.capped) {
-                check = world::check_segments(inputs.library, inputs.shapes.table, script,
-                                              kSpeeds.at(s), check_settings(inputs, s));
+        const auto check_kit = [&](const Kit& kit) {
+            for (usize speed = 0; speed < kSpeeds.size(); ++speed) {
+                if (auto failure = check_pair(inputs, script, speed, kit)) {
+                    const std::scoped_lock guard(lock);
+                    run.failures.push_back(std::move(*failure));
+                }
             }
-            if (check.result.feasible && !check.replay_problem) {
-                continue;
+        };
+        // Test a shared junction under every kit that can actually produce
+        // it. Disjoint segments only meet across a transition in play;
+        // retain the synthetic tight-junction stress test in both kits.
+        const auto& from   = inputs.kits[script[0]];
+        const auto& to     = inputs.kits[script[1]];
+        bool        shared = false;
+        for (const auto& kit : from) {
+            if (std::ranges::find(to, kit.pieces, &Kit::pieces) != to.end()) {
+                check_kit(kit);
+                shared = true;
             }
-            const std::scoped_lock guard(lock);
-            run.failures.push_back({
-                .first  = inputs.library[script[0]].id,
-                .second = inputs.library[script[1]].id,
-                .speed  = kSpeeds.at(s),
-                .reason = check.replay_problem.value_or(
-                    check.result.blocked ? check.result.blocked->reason : "no way"),
-            });
+        }
+        if (!shared) {
+            for (const auto& kit : from) {
+                check_kit(kit);
+            }
+            for (const auto& kit : to) {
+                check_kit(kit);
+            }
         }
     });
     run.checked = count * count;
@@ -793,11 +830,13 @@ void write_coins(tools::JsonWriter& json, std::span<const world::Coin> coins) {
     json.close();
 }
 
-void write_pieces(tools::JsonWriter& json, std::span<const world::Piece> pieces) {
+void write_pieces(tools::JsonWriter& json, const assets::Catalog& catalog,
+                  std::span<const world::Piece> pieces) {
     json.key("pieces").open('[');
     for (const world::Piece& piece : pieces) {
+        const auto* entry = catalog.find(piece.model);
         json.open('[')
-            .text(model_name(piece.model))
+            .text(entry != nullptr ? std::string_view(entry->name) : "?")
             .integer(piece.variant)
             .number(piece.position.x, 2)
             .number(piece.position.y, 2)
@@ -809,8 +848,7 @@ void write_pieces(tools::JsonWriter& json, std::span<const world::Piece> pieces)
     json.close();
 }
 
-void write_layout(tools::JsonWriter& json, const world::SegmentLibrary& library,
-                  const Layout& layout) {
+void write_layout(tools::JsonWriter& json, const Inputs& inputs, const Layout& layout) {
     json.key("blocks").open('[');
     for (const Layout::Span& span : layout.blocks) {
         json.open('{');
@@ -818,7 +856,7 @@ void write_layout(tools::JsonWriter& json, const world::SegmentLibrary& library,
         if (span.segment == world::kNoSegment) {
             json.null();
         } else {
-            json.text(library[static_cast<world::SegmentIndex>(span.segment)].id);
+            json.text(inputs.library[static_cast<world::SegmentIndex>(span.segment)].id);
         }
         json.key("start").number(span.start, 2).key("end").number(span.end, 2);
         json.key("junctionRows").integer(span.junction_rows);
@@ -834,7 +872,7 @@ void write_layout(tools::JsonWriter& json, const world::SegmentLibrary& library,
         json.close().close();
     }
     json.close();
-    write_pieces(json, layout.pieces);
+    write_pieces(json, *inputs.catalog, layout.pieces);
     write_coins(json, layout.coins);
 }
 
@@ -903,8 +941,8 @@ void write_strings(tools::JsonWriter& json, std::string_view name,
     json.close();
 }
 
-void write_segment(tools::JsonWriter& json, const world::SegmentLibrary& library,
-                   const world::Segment& segment, const SegmentResult& result) {
+void write_segment(tools::JsonWriter& json, const Inputs& inputs, const world::Segment& segment,
+                   const SegmentResult& result) {
     json.open('{');
     json.key("id").text(segment.id).key("family").text(segment.family);
     json.key("variant").text(segment.variant).key("idea").text(segment.idea);
@@ -946,7 +984,7 @@ void write_segment(tools::JsonWriter& json, const world::SegmentLibrary& library
     json.close();
     write_strings(json, "alerts", result.alerts);
     json.key("layout").open('{');
-    write_layout(json, library, result.layout);
+    write_layout(json, inputs, result.layout);
     json.close();
     json.close();
 }
@@ -1025,7 +1063,7 @@ void write_seeds(tools::JsonWriter& json, const Inputs& inputs, const Options& o
     for (const SeedSample& sample : samples) {
         json.open('{').key("seed").integer(static_cast<i64>(sample.world_seed));
         json.key("feasible").boolean(sample.result.feasible);
-        write_layout(json, inputs.library, sample.layout);
+        write_layout(json, inputs, sample.layout);
         write_path(json, sample.result, sample.trail);
         json.close();
     }
@@ -1043,6 +1081,42 @@ void write_seeds(tools::JsonWriter& json, const Inputs& inputs, const Options& o
         return false;
     }
     return true;
+}
+
+// Two biomes can share both the grids and the collision models. Check
+// each distinct combination once, in manifest order.
+[[nodiscard]] bool index_kits(Inputs& inputs, const world::WorldSettings& route,
+                              std::span<const std::string> names) {
+    inputs.kits.resize(inputs.library.size());
+    for (usize i = 0; i < inputs.library.size(); ++i) {
+        const auto& segment = inputs.library.segments()[i];
+        auto&       kits    = inputs.kits[i];
+        for (usize j = 0; j < route.biomes.size(); ++j) {
+            const auto& layout = route.biomes[j];
+            if ((segment.in_biome(layout.segments) || layout.opening == i) &&
+                std::ranges::find(kits, layout.scene.pieces, &Kit::pieces) == kits.end()) {
+                kits.push_back({names[j], layout.scene.pieces});
+            }
+        }
+        if (kits.empty()) {
+            std::println(stderr, "world-check: no biome uses segment {}", segment.id);
+            return false;
+        }
+    }
+    return true;
+}
+
+[[nodiscard]] bool has_start(const world::World& probe, usize biome,
+                             const world::BiomeLayout& layout) {
+    bool has_segment = false;
+    probe.for_each_block([&](const world::Block& block) {
+        if (block.rank == 1 && block.biome == biome && block.segment != world::kNoSegment) {
+            const auto index = static_cast<world::SegmentIndex>(block.segment);
+            has_segment      = layout.opening ? *layout.opening == index
+                                              : probe.library()[index].in_biome(layout.segments);
+        }
+    });
+    return has_segment;
 }
 
 // The full sample below follows normal play. Also start a small sample
@@ -1081,6 +1155,9 @@ void write_seeds(tools::JsonWriter& json, const Inputs& inputs, const Options& o
         }
         route.biomes.push_back(std::move(*layout));
     }
+    if (!index_kits(inputs, route, names)) {
+        return false;
+    }
     inputs.world.biomes = route.biomes;
     inputs.world.biomes.resize(list->playable.size());
     auto sample  = options;
@@ -1090,10 +1167,7 @@ void write_seeds(tools::JsonWriter& json, const Inputs& inputs, const Options& o
         route.biome_every = 10.0;
         world::World probe(inputs.library, inputs.shapes.table, inputs.flight, route);
         probe.reset(options.first, 0);
-        bool has_segment = false;
-        probe.for_each_block(
-            [&](const world::Block& block) { has_segment |= block.segment != world::kNoSegment; });
-        if (!has_segment) {
+        if (!has_start(probe, i, route.biomes[i])) {
             std::println(stderr, "world-check: no starting segment for {}", names.at(i));
             return false;
         }
@@ -1129,7 +1203,7 @@ int main(int argc, char** argv) {
     const auto                 started = std::chrono::steady_clock::now();
     std::vector<SegmentResult> results(library.size());
     in_parallel(library.size(), options->threads, [&](usize i) {
-        results[i] = check_segment(*inputs, static_cast<world::SegmentIndex>(i));
+        results[i] = check_kits(*inputs, static_cast<world::SegmentIndex>(i));
     });
     add_similarity_alerts(library, results);
     const f64 segment_seconds = seconds_since(started);
@@ -1155,7 +1229,7 @@ int main(int argc, char** argv) {
     json.key("speeds").open('[').number(kSpeeds[0]).number(kSpeeds[1]).close();
     json.key("segments").open('[');
     for (usize i = 0; i < library.size(); ++i) {
-        write_segment(json, library, library.segments()[i], results[i]);
+        write_segment(json, *inputs, library.segments()[i], results[i]);
     }
     json.close();
     write_lot(json, library);
@@ -1169,7 +1243,7 @@ int main(int argc, char** argv) {
     u32 blocked = 0;
     u32 alerts  = 0;
     for (usize i = 0; i < library.size(); ++i) {
-        const bool ok = std::ranges::all_of(results[i].checks, passes);
+        const bool ok = !results[i].blocked;
         blocked += ok ? 0 : 1;
         alerts += static_cast<u32>(results[i].alerts.size());
         for (const std::string& alert : results[i].alerts) {

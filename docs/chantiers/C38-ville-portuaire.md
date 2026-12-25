@@ -95,6 +95,18 @@ Les propositions suivantes seront vérifiées en contexte à chaque pause.
   gardent leur piste à −100 m. Le [guide des biomes](../GUIDE-BIOMES.md)
   détaille les champs et les bornes.
 
+- T4 — Le jeu de tronçons `port` utilise le [lot 08](../../tools/world/segments/lot-08.mjs)
+  et les grilles portant `biomes: ["cimes", "port"]`. `opening` fixe
+  `harbor-mouth` pour un départ au port. Avec une sauvegarde vierge, la
+  graine 41 enchaîne `quay-ascent.mirror`. Garder la voie centrale et
+  utiliser `--moves=down@6.86,down@16.96` pour les deux portiques.
+  La rampe vient ensuite à 18,72 s de vol.
+- T4 — `world::CheckSettings::pieces` et le dernier argument de
+  `world::lane_windows` donnent les modèles d’un décor aux contrôles sur
+  script. Le [guide des tronçons](../GUIDE-TRONCONS.md) décrit le partage
+  des grilles et la vérification des raccords. Le rapport résout les noms de
+  modèles depuis le catalogue.
+
 ## Tâches
 
 - [x] T1 — **Ambiances** du port : 3 propositions en données, captures en jeu (monde
@@ -211,3 +223,21 @@ Les propositions suivantes seront vérifiées en contexte à chaque pause.
   Prochaine pause après les essais de parcours et de transitions en jeu.
   À la clôture, le propriétaire demande la version, le changelog joueur
   et l’étiquette annotée en local. Le Dot se charge de l’envoi.
+- 2026-12-25 — T4, le port dispose de dix familles originales, neuf
+  miroirs et 43 grilles partagées avec les cimes (21 familles). Les deux
+  premiers tronçons de la graine 41 respectent l’apprentissage. Le portique
+  vient seul comme nouveauté et la rampe peut apparaître après 12 s.
+  Les ponts, les escaliers, les charges mobiles et le slalom entre cheminées
+  couvrent ensuite les cinq niveaux de difficulté. Les grilles partagées
+  gardent leur place dans le catalogue. L’empreinte des cimes seules sur
+  20 graines de 480 s reste `0x2ba866e5962307c1`.
+- 2026-12-25 — T4, `just test` réussi avec 72 groupes CTest et 158 tests
+  JavaScript. Le contrôle `--seeds 20 --pairs 0` vérifie les 124 grilles avec
+  leurs modèles à 150 et 275 m/s, sans alerte ni blocage, et 20 départs par
+  décor. Les tests de parcours suivent 20 graines sur 200 s du port aux
+  cimes puis retour, avec contrôle des présentations et des collisions.
+  Le rejeu au centre sur la graine 41 franchit les deux portiques et monte
+  sur le toit sans heurt. Le port reste réservé aux essais. Contrôle complet
+  des paires et des graines prévu avec T5 avant de cocher les deux tâches.
+  `just lint-changed` relève uniquement les quatre avertissements préexistants
+  de `app/main.cpp` sur 22 fichiers analysés.

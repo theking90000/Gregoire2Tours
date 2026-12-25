@@ -82,3 +82,17 @@ test("sliding helicopters mirror the direction and keep room to depart", () => {
   expect(shift(rows, "left")).toBeNull();
   expect(shift(rows, "right")[0].cells).toEqual(["..", "..", ".>"]);
 });
+
+test("the harbor shares grids without admitting its own routes into the peaks", async () => {
+  const { segments } = await buildSegments();
+  const harbor = segments.filter((s) => s.biomes.includes("port"));
+  const shared = harbor.filter((s) => s.biomes.includes("cimes"));
+  const local = harbor.filter((s) => !s.biomes.includes("cimes"));
+  expect(new Set(shared.map((s) => s.difficulty))).toEqual(new Set([1, 2, 3, 4, 5]));
+  expect(new Set(local.map((s) => s.family)).size).toBeGreaterThanOrEqual(8);
+  expect(new Set(local.map((s) => s.difficulty))).toEqual(new Set([1, 2, 3, 4, 5]));
+  for (const segment of harbor) {
+    const base = segments.find((s) => s.id === segment.family);
+    expect(segment.biomes).toEqual(base.biomes);
+  }
+});

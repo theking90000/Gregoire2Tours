@@ -304,3 +304,13 @@ TEST_CASE("feasibility: the game's forced lane changes leave their reaction time
         }
     }
 }
+
+TEST_CASE("feasibility: scripted checks use the supplied collision models") {
+    const auto library = testing::test_library({{"barrier", "+1.2  .A .A .A"}});
+    auto       with    = settings();
+    with.pieces.mast   = asset_id("port.stack");
+    REQUIRE(check_one(library, "barrier", 150.0f, with).result.feasible);
+    // Same grid, but each stack is now as tall as a chimney.
+    with.pieces.mast = asset_id("port.funnel");
+    CHECK_FALSE(check_one(library, "barrier", 150.0f, with).result.feasible);
+}

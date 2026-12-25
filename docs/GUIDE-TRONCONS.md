@@ -16,7 +16,7 @@ des obstacles ajoutés ensuite (`P`, `s`, `S`, les flèches d'esquive) dans la f
 | Je veux… | Je fais… |
 |---|---|
 | voir tous les tronçons | `just gallery`, puis `/segments.html` |
-| retoucher un tronçon | modifier sa grille dans son lot, `tools/world/segments/lot-NN.mjs` (lots 01 à 07) |
+| retoucher un tronçon | modifier sa grille dans son lot, `tools/world/segments/lot-NN.mjs` (lots 01 à 08) |
 | ajouter un lot | le prochain numéro libre dans `tools/world/segments/` (§5) |
 | ajouter un type d'obstacle (une lettre) | la recette du §11 |
 | ajouter un motif | une entrée dans `tools/world/motifs.mjs` (§3) |
@@ -273,6 +273,15 @@ export const LOT = [
 ];
 ```
 
+Pour réutiliser une grille dans plusieurs décors, ajouter par exemple
+`biomes: ["cimes", "port"]` sur sa famille. Ses variantes suivent cette liste.
+Sans le champ `biomes`, le lot cible les cimes. Les rôles restent ceux du §2 et
+le champ `pieces` de chaque décor fournit ses modèles. Le
+[lot 08](../tools/world/segments/lot-08.mjs) montre les grilles propres au port.
+Pour un départ imposé par `opening`, respecter les types disponibles au premier
+palier. Un tronçon simple qui introduit un seul type nouveau déjà débloqué
+compte comme sa présentation (§12).
+
 Méthode qui marche bien :
 
 1. Partir d'une **idée** et de deux ou trois motifs ; dessiner la grille ; noter à
@@ -317,6 +326,14 @@ famille de sa base : l'assembleur ne les enchaîne pas de près.
 - puis **2 000 seeds** × 3 min de jeu, sur la courbe de vitesse et de difficulté
   (`--start-time 300` : depuis le plateau) ;
 - enfin le **rapport de progression** (C09), minute par minute sur 8 min.
+
+Le validateur rejoue chaque grille avec chaque jeu distinct de modèles
+applicable, y compris les ouvertures des décors d’essai. Il refuse une grille
+qu’aucun décor ne peut tirer. Une paire est vérifiée avec chaque jeu de
+modèles commun. Si elle relie deux décors sans modèles communs, le validateur
+teste aussi le raccord direct dans les deux habillages. En partie, la transition
+calme sépare ces tronçons. Les graines vérifient ce passage réel. La galerie
+montre un exemple par grille et regroupe les alertes des autres décors.
 
 Les **pièces** (C11) sont vérifiées partout (chaque tronçon aux deux vitesses, chaque
 seed) : chaque file de pièces est volée par le vrai vol, seul dans son couloir,
@@ -502,8 +519,7 @@ sous le plancher de vol), selon l'endroit où l'avion ne passe jamais.
   `add_skybridge`) ; les tailles et positions lues dans ses boîtes (`ShapeTable`), au
   constructeur, jamais recopiées ;
 - `game/world/src/feasibility.cpp` : son nom dans `what(PieceKind)` (les messages du
-  validateur) ; `tools/world-check/main.cpp` : son identifiant dans `model_name` (le
-  rapport et la galerie).
+  validateur). Le rapport et la galerie lisent les noms de modèles du catalogue.
 
 La règle de jeu vient de ses boîtes : la simulation et le validateur s'en servent tels
 quels (collision, baissé prolongé sous ce qui est au-dessus : `sim::Overhead`). Un

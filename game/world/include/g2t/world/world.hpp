@@ -377,11 +377,11 @@ private:
     void              start_transition(Block& block, Seconds t0) noexcept;
     void              place_next() noexcept;
     [[nodiscard]] i32 choose(Block& block, Seconds time) noexcept;
-    // A presentation of one of the `pending` types, if one fits (C09).
+    // A presentation of a newly unlocked type, if one fits (C09).
     // `must_calm`: only a calm one; else one that is not calm must last
     // `calm_until` seconds at most.
-    [[nodiscard]] i32 present(Block& block, ObstacleTypes pending, ObstacleTypes unlocked,
-                              bool must_calm, Seconds calm_until) noexcept;
+    [[nodiscard]] i32 present(Block& block, ObstacleTypes unlocked, bool must_calm,
+                              Seconds calm_until) noexcept;
     // Picks among candidates_ (weighted, seeded by the block's rank), and
     // empties it.
     [[nodiscard]] i32 pick(u64 rank) noexcept;

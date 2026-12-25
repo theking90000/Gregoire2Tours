@@ -85,6 +85,9 @@ struct CheckSettings {
     // The rules' capture volume of the coins (rules::CoinRules): when
     // given, check_segments flies the coins too (check_coins).
     std::optional<Box> coins;
+    // Scripted checks build their own world. Use the same obstacle and
+    // surface variants as the biome in which the script can be played.
+    PieceModels pieces{};
 };
 
 // Why the search stopped, where it did.
@@ -197,7 +200,8 @@ struct LaneWindow {
 // (its lead-in and junction first, as check_segments).
 [[nodiscard]] std::vector<LaneWindow>
 lane_windows(const SegmentLibrary& library, const sim::ShapeTable& shapes, SegmentIndex index,
-             f32 speed, const sim::CollisionSettings& collision = {}, f32 tempo = 1.0f);
+             f32 speed, const sim::CollisionSettings& collision = {}, f32 tempo = 1.0f,
+             const PieceModels& pieces = {});
 
 // The least window a forced lane change must leave (A5, rule 2): a tight
 // reaction time, a normal one when it follows another (C07 T7).
