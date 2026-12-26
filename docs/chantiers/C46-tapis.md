@@ -24,28 +24,26 @@ depuis la caméra du joueur. Conserver la silhouette et la livrée de l'avion
 quand on change de support. Prévoir des skins de tapis ou de hoverboards
 qui pourront différer par leur forme et leur mouvement.
 
-Pour le premier essai, poser les roues sur le support, laisser dépasser
-les ailes et placer un détail distinctif derrière la queue. Comparer les
-silhouettes avant de choisir le premier modèle. La collection et son
-déblocage restent hors périmètre.
+Martin demande des supports plus petits et plus proches de l'univers
+du jeu. Pour le deuxième essai, centrer chaque support sous le train
+principal. Dégager le nez, les ailes et la queue. Placer les détails
+distinctifs sur les côtés, entre les ailes et l'empennage. La collection
+et son déblocage restent hors périmètre.
 
 ### Six propositions pour T1
 
-| Support | Ce qu'on verrait depuis la caméra de jeu |
+| Support | Détails de la maquette 3D |
 |---|---|
-| 1. Piste de salon | Un tapis rouge dont les broderies dessinent une piste. Les pompons dorés suivent le virage avec un peu de retard. |
-| 2. Correspondance | L'avion voyage sur un avion en papier plié dans une carte d'embarquement. Le talon prédécoupé bat au vent. |
-| 3. Bagage cabine | La valise turquoise transporte l'avion. La poignée sort par à-coups et l'étiquette tournoie. |
-| 4. Amerrissage | Une bouée canard jaune se comprime sous les roues. Sa valve laisse échapper quelques gouttes. |
-| 5. Vol gourmand | Une gaufre géante laisse deux filets de sirop derrière elle. La fraise tremble à chaque esquive. |
-| 6. Turboskate | Les roues du skate violet s'inclinent en virage et tracent deux traînées menthe. |
+| 1. Piste de salon | Tapis rouge, marquages de piste dorés et bordures bleu nuit. |
+| 2. Correspondance | Carte d'embarquement pliée en avion, codes-barres sur les ailes. |
+| 3. Bagage cabine | Valise turquoise à sangles claires et étiquette d'avion. |
+| 4. Amerrissage | Bouée canard jaune à bandes de sauvetage, tête décalée sur le côté. |
+| 5. Plateau-repas | Gaufre et fraise sur un plateau de cabine. |
+| 6. Turboskate | Planche bleue à chevrons blancs et orange, deux turbines latérales. |
 
-Le tapis brodé court est proposé pour le premier essai. Dans la vue arrière
-de l'étude 3D, il occupe la moitié de l'envergure. Les pompons dépassent
-d'un quart de la longueur apparente de l'avion derrière la queue, contre
-près de trois quarts sur la version longue. L'empennage cache une partie
-du premier chevron. Décaler la broderie si ce modèle est retenu.
-Les six pistes et leurs mouvements restent à valider.
+Ces supports mesurent 30 à 33 unités de long pour un Aerolis de 48 unités.
+La roue avant dépasse. Dans la galerie, comparer les vues de dos pour
+vérifier la place laissée aux boutons de C47. Modèle et mouvements à valider.
 
 ## Règles proposées, à valider après le choix visuel
 
@@ -122,3 +120,9 @@ Vérifier que le tapis ne rend pas le bouclier inutile.
   brodé sur l'Aerolis de la galerie. Dans `build/c46/`, les illustrations
   de recherche sont distinctes de l'étude 3D autonome `tapis.html`.
   Pause avant T2 pour le choix du premier modèle. Aucun changement en jeu.
+- 2026-12-26 — T1, deuxième essai demandé par Martin. Six supports 3D
+  compacts dans `build/c46/v2/index.html`, consultables hors ligne.
+  Vues de trois quarts et de dos dans `front.png` et `rear.png`.
+  Les aperçus `flight.png` et `wide.png` utilisent la galerie des Cimes
+  avec un cadrage proche de celui du jeu. Le tapis et la valise ont été
+  avancés pour dégager le ×2. La pause de T1 reste en place.

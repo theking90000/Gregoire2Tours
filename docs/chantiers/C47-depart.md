@@ -287,3 +287,7 @@ Vérifier que le clignotement laisse les prix lisibles.
   simulés dans Chromium. Il reste à les confirmer sur téléphone physique.
   Le blocage de `just check` suivi dans [C52](C52-collisions-toits.md)
   reste ouvert. Cette exception de clôture vaut uniquement pour C47.
+- 2026-12-26 — Martin demande la publication de la [0.38.0](https://github.com/theking90000/Gregoire2Tours/releases/tag/v0.38.0).
+  Étiquette `v0.38.0` envoyée sur `76b5d11`. Publication réussie.
+  Le site indique `0.38.0-api-f89f5664504e`. Les huit fichiers de la
+  release sont disponibles sur GitHub.
