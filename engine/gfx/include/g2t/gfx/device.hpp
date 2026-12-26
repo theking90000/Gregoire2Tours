@@ -17,8 +17,8 @@ class RenderTarget;
 
 class Device {
 public:
-    // Shared by mesh vertices and indices, instance buffers, UI and debug draws.
-    static constexpr int kBufferPoolSize = 512;
+    // Vertex and index buffers for 256 meshes, plus instance streams, UI and debug draws.
+    static constexpr int kBufferPoolSize = 2 * 256 + 8;
 
     Device();
     ~Device();

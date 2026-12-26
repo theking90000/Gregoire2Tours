@@ -530,3 +530,42 @@ TEST_CASE("hud: both tutorial lines hold still as the outlined arrow sweeps over
         }
     }
 }
+
+TEST_CASE("hud: the carpet gauge stays clear of the score, bonus column and flight offers") {
+    for (const auto& screen : {portrait, landscape, phone({280, 568}, {})}) {
+        view::HudFrame frame{.score        = 1234567,
+                             .multiplier   = 12,
+                             .coins        = 12345,
+                             .hint         = {.move = std::nullopt, .touch = true},
+                             .carpet_ready = true};
+        frame.offers.left                = 4;
+        frame.offers.slots.front().price = 50;
+        frame.offers.slots.back().price  = 150;
+        view::Hud   hud                  = built(screen, frame);
+        const auto& layout               = hud.layout();
+        const auto  badge                = layout.carpet;
+        REQUIRE(badge.size().x > 0);
+        CHECK(inside(badge, screen.safe));
+        CHECK(apart(badge, layout.pause_touch));
+        CHECK(apart(badge, layout.score));
+        CHECK(apart(badge, layout.coins));
+        CHECK(apart(badge, layout.power_ups.front()));
+        for (const auto& offer : layout.offers) {
+            CHECK(apart(badge, offer));
+        }
+        frame.carpet_ready    = false;
+        frame.carpet_duration = 12;
+        frame.carpet_left     = 3;
+        hud.update(frame, 0.0f);
+        hud.build(screen);
+        const auto quads = hud.batch().quads();
+        const auto gauge =
+            std::ranges::find(quads, static_cast<f32>(ui::QuadKind::Pie), &ui::Quad::kind);
+        REQUIRE(gauge != quads.end());
+        CHECK(gauge->params.x == doctest::Approx(0.25f));
+        frame.carpet_left = 0;
+        hud.update(frame, 0.0f);
+        hud.build(screen);
+        CHECK(layout.carpet.size().x == 0);
+    }
+}

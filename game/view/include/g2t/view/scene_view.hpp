@@ -13,6 +13,7 @@
 #include <g2t/gfx/scene_renderer.hpp>
 #include <g2t/sim/simulation.hpp>
 #include <g2t/view/action_effects.hpp>
+#include <g2t/view/carpet.hpp>
 #include <g2t/view/craft_look.hpp>
 #include <g2t/view/explosion.hpp>
 #include <g2t/view/jet_escort.hpp>
@@ -79,6 +80,7 @@ struct FrameContext {
     const world::TakenPowerUps* taken_power_ups = nullptr;
     Seconds                     shield_left     = 0.0;
     Seconds                     shield_broke    = -1.0;
+    CarpetFrame                 carpet{};
     // The afterburner (C25 T5): its seconds left (0: none), its coins up
     // there (null: none).
     Seconds                afterburner_left = 0.0;
@@ -259,9 +261,10 @@ struct ShadowQuality {
 // shadow map, a pass of its own), render() inside it.
 class SceneView {
 public:
-    // Sparks, streak, shield shard and puff, plus each explosion and flame color.
+    // Sparks, streak, shield shard and puff, two strips of carpet, plus
+    // each explosion and flame color.
     static constexpr usize kEffectMeshes =
-        5 + ExplosionLook{}.fire.size() + ExplosionLook{}.smoke.size() +
+        5 + 2 + ExplosionLook{}.fire.size() + ExplosionLook{}.smoke.size() +
         ExplosionLook{}.debris.size() + PowerUpLook{}.flame_colors.size();
     static constexpr u32 kMaxMeshes    = 256;
     static constexpr u32 kMaxInstances = 4096;
@@ -330,9 +333,12 @@ private:
     // a draw call per look in view).
     void add_particle(ModelRef model, Vec3d position, Quat rotation, Vec3d eye, f32 size) noexcept;
     // A streak from `from` to `to`, `thickness` across (C18: trails).
-    void              add_streak(Vec3d from, Vec3d to, f32 thickness, Vec3d eye) noexcept;
-    void              make_explosion();
-    void              make_actions();
+    void add_streak(ModelRef model, Vec3d from, Vec3d to, f32 thickness, Vec3d eye) noexcept;
+    void make_carpet();
+    void add_carpet_tear(Vec3d base, Seconds time, Vec3d eye) noexcept;
+    void add_carpet(const CarpetRide& ride, Vec3d base, Seconds time, Vec3d eye) noexcept;
+    void make_explosion();
+    void make_actions();
     [[nodiscard]] f32 animation_step(Seconds play_time, std::optional<Seconds> takeoff) noexcept;
     // The spinning parts' clock (C33) on by `played` (the animations' step)
     // in a game, by the real time under the title and in the shop.
@@ -463,9 +469,13 @@ private:
     ActionLook             action_look_;
     // jump, landing, duck puffs, bump sparks (ActionBurst): C18
     std::array<ParticleEffect, 4> actions_{};
-    WingTrails                    trails_;    // C18, decision 9 (on trial)
-    ModelRef                      streak_;    // the wind's mesh, made here (C18)
-    Particles                     particles_; // every burst of the frame, within a budget (C18)
+    CarpetMotion                  carpet_motion_;
+    ModelRef                      cloth_;
+    ModelRef                      embroidered_;
+    WingTrails tassels_{{.lifetime = 0.13f, .thickness = 0.42f, .sample = 0.012f}};
+    WingTrails trails_;    // C18, decision 9 (on trial)
+    ModelRef   streak_;    // the wind's mesh, made here (C18)
+    Particles  particles_; // every burst of the frame, within a budget (C18)
 };
 
 } // namespace g2t::view

@@ -66,7 +66,8 @@ struct Records {
     std::span<const view::BannerItem> banners{};
     view::FlightHint                  hint{};
     view::FlightOffers                offers{};
-    const view::AccountFrame*         account = nullptr;
+    bool                              carpet_ready = false;
+    const view::AccountFrame*         account      = nullptr;
 };
 
 // The game's interface (C12, C13): the HUD and the screens of the menus —

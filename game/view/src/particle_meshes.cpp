@@ -10,16 +10,15 @@
 
 namespace g2t::view {
 
-namespace {
-
-// An sRGB code as the vertices' linear bytes.
-[[nodiscard]] std::array<u8, 4> vertex_color(u32 code) noexcept {
+std::array<u8, 4> vertex_color(u32 code) noexcept {
     const gfx::Color linear = gfx::srgb(code);
     const auto       byte   = [](f32 value) {
         return static_cast<u8>(std::lround(clamp(value, 0.0f, 1.0f) * 255.0f));
     };
     return {byte(linear.r), byte(linear.g), byte(linear.b), 255};
 }
+
+namespace {
 
 // A closed, convex-ish shape from its triangles (any winding): each turned
 // counter-clockwise seen from outside (away from `inside`), flat, with its

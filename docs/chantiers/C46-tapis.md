@@ -124,6 +124,11 @@ convainc pas. Le tapis « Piste de salon » sert de premier support pour
 
 ### Contacts et commandes de T2
 
+Le joueur peut garder le tapis en réserve jusqu'à une difficulté.
+Une fois déployé, le tapis se brise sur un choc qui mettrait fin au vol.
+L'avion traverse alors l'obstacle et continue sa course. C'est ce que
+la fiche appelle un sauvetage. Il n'y a pas de retour après un crash.
+
 Deux relâchements du même type doivent se suivre en 0,30 s au plus et
 rester à moins de 6 % du petit côté de l'écran l'un de l'autre. Un
 glissement interrompt la paire et part dès le seuil habituel de C03.
@@ -151,6 +156,26 @@ le répit de C25 et faire décrocher les chasseurs.
 - `CarpetStarted`, `CarpetBroken` et `CarpetExpired` distinguent le
   déploiement, le sauvetage et la fin naturelle. Le sauvetage reprend
   le répit du bouclier de C25.
+- `view::FrameContext::carpet` transmet la durée restante, la durée
+  totale et l'instant de rupture au rendu. `CarpetMotion::update`
+  calcule les orientations de l'appareil et du tissu. Le tapis pivote
+  avec un léger retard autour de l'appui du train, sans modifier la
+  trajectoire de la simulation.
+- `HudFrame::carpet_ready` signale la disponibilité. `carpet_left` et
+  `carpet_duration` alimentent la jauge. La postcombustion la masque
+  jusqu'à la fin de la descente.
+
+### Premier modèle dans le jeu
+
+« Piste de salon » mesure 17 m de large. Deux maillages réutilisés
+forment ses seize bandes de 2 m. Sur l'aile volante, les tuyères masquaient
+la broderie. Le tapis recule de 4,65 m pour laisser 3 m de tissu visibles
+derrière les moteurs, tout en gardant la roue avant sur le tapis.
+Le tissu se déroule de l'arrière
+vers l'avant en 0,52 s et se rétracte dans les 0,48 dernières secondes.
+Les franges laissent deux fils dorés pendant 0,13 s. Un choc fatal
+consomme la protection et disperse des brins et des étincelles pendant
+0,60 s. Une expiration naturelle ne produit pas cet éclatement.
 
 ## Tâches
 
@@ -222,6 +247,9 @@ Vérifier que le tapis ne rend pas le bouclier inutile.
 - 2026-12-26 — T1. Martin demande d'animer aussi l'avion. La V5 isole
   ce mouvement sur les six supports dans les Cimes. Essai local à valider
   avant T2, sans changement des règles ni des collisions.
+- 2026-12-26 — T1. Martin écarte le mouvement de la V5. La V6 privilégie
+  les appuis de l'avion lors des manœuvres. Pause avant T2 pour valider
+  le mouvement et choisir le premier support.
 - 2026-12-26 — Martin ne juge pas la V6 plus crédible et demande de
   poursuivre C46 en autonomie. T2 identifie E comme touche libre et
   précise les priorités entre bouclier, tapis, heurts et capture. Essai
@@ -232,6 +260,18 @@ Vérifier que le tapis ne rend pas le bouclier inutile.
   sur l'hélicoptère. Les 77 groupes de `just test` passent. Journaux dans
   `build/c46/regles/` et `build/c46/integration/`. Les tâches restent
   décochées en attendant le contrôle complet, bloqué jusqu'ici par C52.
-- 2026-12-26 — T1. Martin écarte le mouvement de la V5. La V6 privilégie
-  les appuis de l'avion lors des manœuvres. Pause avant T2 pour valider
-  le mouvement et choisir le premier support.
+- 2026-12-26 — En WebGL2, deux touchers sur le ×2 ne dépensent que
+  50 pièces. Sur une offre grisée, ils ne dépensent rien. Aucun des
+  deux essais ne déploie le tapis. Sur 100 graines sans les raccords,
+  la relecture retrouve uniquement le heurt connu de [C52](C52-collisions-toits.md)
+  au pas 7 313 de la graine 21 (`build/c46/integration/world-100.log`).
+- 2026-12-26 — T3 à T5, essai en jeu. Tapis brodé, témoin de réserve,
+  jauge et rupture sur les quatre appareils. Le choc à 1 032,5 m sans
+  protection, avec tapis, avec bouclier et avec les deux confirme la
+  priorité du bouclier. Deux heurts simulés à 2 et 4 s montrent le départ
+  des chasseurs à la rupture du tapis. Comparaisons locales dans
+  `build/c46/integration/` (`Sauvetage.mp4` et `Bouclier-vs-tapis.mp4`).
+  Pause, retour du jetpack et expiration vérifiés dans Chromium en WebGL2.
+  Les 77 groupes de `just test` passent. Aucun nouvel avertissement de
+  lint. Le tactile a été simulé. Essai sur téléphone physique, posture
+  et validation des règles encore attendus.

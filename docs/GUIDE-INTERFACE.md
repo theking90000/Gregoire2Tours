@@ -131,6 +131,18 @@ Courtes et douces, avec `engine/anim` :
 - une valeur importante qui change **pulse** (×1,25 sur 0,3 s) ;
 - un message qui attend le joueur **respire** (± 5 % sur 1,2 s).
 
+### Tapis de secours (C46)
+
+Le vol ordinaire donne une seule réserve. E, un double clic ou deux
+touchers rapprochés sur la piste déploient le tapis. Un glissement reste
+une esquive, y compris au départ d'un bouton d'achat. Les deux offres
+de C47, même grisées, ne comptent jamais dans le double toucher.
+
+Le témoin doit distinguer la réserve et la durée restante. Le temps se
+fige pendant la pause et la postcombustion. Après un sauvetage ou à
+l'expiration, le témoin disparaît jusqu'au prochain vol. Le tutoriel
+et le défi du jour ne proposent pas le tapis.
+
 ### Pause
 
 Le bouton pause du HUD ouvre le menu pause de C13 (T5, `view::PauseScreen`) : voile
@@ -159,7 +171,7 @@ Tous dessinés par-dessus le jeu vivant (l'avion attend sur sa piste au titre) :
 | Classement (`Ranking`) | `AccountScreen` | Les dix meilleurs scores publics depuis le trophée de l'accueil. Le joueur connecté voit aussi son rang personnel. | Retour à l'accueil, actualisation |
 | Compte (`Account`) | `AccountScreen` | Création, pseudo, liaison et sécurité du compte depuis les réglages. | Pavé tactile ou clavier pour le pseudo, retour aux réglages |
 | Départ (`Departure`) | (titre qui part, HUD qui tombe) | le menu est jeté hors de l'écran, la caméra glisse derrière l'avion, il décolle | — |
-| Vol (`Flying`) | `Hud` | score, pièces, bouton pause | Échap ou P : pause |
+| Vol (`Flying`) | `Hud` | score, pièces, pause, jauges, offres au départ et tapis en vol ordinaire | Échap ou P pour la pause, E pour le tapis |
 | Pause (`Pause`) | `PauseScreen` | voile, « Pause », « Reprendre » (grand), « Rejouer », « Menu » ; le HUD sous le voile | Espace, Entrée, Échap, P : reprendre |
 | Compte à rebours (`Countdown`) | `PauseScreen` | le menu part, puis 3, 2, 1, « Go ! » (chaque chiffre frappe), le voile se lève ; jeu figé | Échap ou P : retour en pause |
 | Fin (`Over`) | `OverScreen` | « Partie terminée », carte (score, distance, pièces qui défilent), « Rejouer » (grand), « Menu » | Espace, Entrée : rejouer ; Échap : menu |

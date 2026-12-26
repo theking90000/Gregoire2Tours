@@ -77,3 +77,23 @@ TEST_CASE("wind rotors: phase is stable per placement, turn and time keep the hu
         CHECK(near(hub, turn * rotor.at, 1e-4f));
     }
 }
+
+TEST_CASE("carpet: the aircraft leads the turn with both feet on the cloth, even in a climb") {
+    view::CarpetMotion      motion;
+    const view::CarpetFrame flying{.left = 12, .duration = 15};
+    const Quat              attitude = view::flight_rotation(radians(16), radians(12), radians(3));
+    const auto              turn     = motion.update(flying, attitude, {250, 100}, 0, 0.045f);
+    CHECK(near(turn.craft * kUp, turn.cloth * kUp));
+    CHECK((turn.craft * -kForward).x > (turn.cloth * -kForward).x);
+    const auto held = motion.update(flying, attitude, {}, 0, 0);
+    CHECK(near(held.craft, turn.craft));
+    CHECK(near(held.cloth, turn.cloth));
+    CHECK(near(held.bend, turn.bend));
+    const auto soaring = motion.update(flying, attitude, {250, 100}, 1, 0.1f);
+    CHECK(soaring.size == 0);
+    CHECK(near(soaring.craft, attitude));
+    const auto landed = motion.update(flying, attitude, {}, 0, 1);
+    CHECK(landed.size == 1);
+    CHECK(landed.unfurled == 1);
+    CHECK(near(landed.craft, attitude));
+}

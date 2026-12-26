@@ -68,6 +68,10 @@ struct HudFrame {
     bool         held   = false;
     FlightHint   hint{};
     FlightOffers offers{};
+    // In reserve (E or two taps), then a gauge. Hidden while soaring.
+    bool carpet_ready    = false;
+    f32  carpet_left     = 0.0f;
+    f32  carpet_duration = 0.0f;
 };
 
 // The HUD's behaviour that is not the charter's look (T5 tunes them).
@@ -96,6 +100,7 @@ struct HudLayout {
     Rect coins{};       // the pill under it
     Rect pause{};       // the button, top left
     Rect pause_touch{}; // its touchable zone
+    Rect carpet{};      // beside the first power-up, clear of the score
     // The power-ups' gauges under the pause button (C25): those acting,
     // from the first slot, in world::PowerUp's order.
     std::array<Rect, kPowerUpSlots> power_ups{};
@@ -176,6 +181,7 @@ private:
     [[nodiscard]] f32       score_swell() const noexcept; // its scale (C37)
     void                    draw_pause_button(const ui::Screen& screen) noexcept;
     void draw_power_ups(const ui::Screen& screen, const HudFrame& frame) noexcept;
+    void draw_carpet(const HudFrame& frame) noexcept;
     void draw_offers(const ui::Screen& screen, const FlightOffers& offers) noexcept;
     void draw_power_up(world::PowerUp power_up, const Rect& rect, f32 left, f32 full) noexcept;
     // Text whose capitals are centred on `center_y`, from `x` (or ending at

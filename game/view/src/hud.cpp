@@ -36,6 +36,33 @@ constexpr u64                            kSparkSeed = 29; // the gallery's
     return lerp(style.low, 1.0f, wave);
 }
 
+void gauge(ui::Batch& batch, const Rect& rect, UiStyle::Gradient colors, f32 share,
+           f32 alpha) noexcept {
+    const auto& style  = kStyle.power_ups;
+    const Vec2  center = rect.center();
+    const f32   size   = rect.size().x;
+    const f32   scale  = size / style.size;
+    // A round badge, its shadow under it; the badge a clock that empties
+    // clockwise from noon as its time runs out (decision 20): the part
+    // left in its power-up's colours, the part spent dark.
+    batch.box(rect, ui::faded(
+                        ui::BoxStyle{
+                            .radius = size * 0.5f,
+                            .shadow = shadow(style.face.shadow, scale),
+                        },
+                        alpha));
+    batch.pie(center, size, share,
+              ui::faded(
+                  ui::PieStyle{
+                      .top     = ui::rgba(colors.top),
+                      .bottom  = ui::rgba(colors.bottom),
+                      .spent   = ui::rgba(style.face.spent.color, style.face.spent.opacity),
+                      .border  = outline(style.face.border, scale),
+                      .outline = outline(style.face.outline, scale),
+                  },
+                  alpha));
+}
+
 // `value` written into `chars` after `prefix`; the length written.
 template <usize N, typename T>
 [[nodiscard]] usize format(std::array<char, N>& chars, std::string_view prefix, T value) noexcept {
@@ -194,6 +221,7 @@ void Hud::build(const ui::Screen& screen) noexcept {
     tap_zones_.add(kDisplayOnly, screen.normalized(layout_.score));
     tap_zones_.add(kDisplayOnly, screen.normalized(layout_.coins));
     draw_power_ups(screen, frame);
+    draw_carpet(frame);
     draw_offers(screen, frame.offers);
     if (frame.hint.move) {
         draw_hint(screen, frame.hint);
@@ -435,6 +463,56 @@ void Hud::draw_pause_button(const ui::Screen& screen) noexcept {
     }
 }
 
+void Hud::draw_carpet(const HudFrame& frame) noexcept {
+    if (!frame.carpet_ready && frame.carpet_left <= 0.0f) {
+        return;
+    }
+    // A reminder, deliberately outside tap_zones_: tapping twice on the
+    // picture itself works just like anywhere else in the play area.
+    const Rect& slot = layout_.power_ups.front();
+    const f32   s    = layout_.scale;
+    const Vec2  at{layout_.pause.max.x + 32 * s, slot.center().y};
+    layout_.carpet    = centred(at, slot.size());
+    const auto& style = kStyle.power_ups;
+    const f32   share = frame.carpet_ready || frame.carpet_duration <= 0.0f
+                            ? 1.0f
+                            : saturate(frame.carpet_left / frame.carpet_duration);
+    const f32 alpha = frame.carpet_ready ? alpha_ : alpha_ * blink(frame.carpet_left, style.blink);
+    gauge(batch_, layout_.carpet, {kStyle.score.star.top, kStyle.score.star.bottom}, share, alpha);
+
+    // Tilt the rug, including its little gold tassels, as a single piece.
+    const auto& gold   = kStyle.coins.icon;
+    const auto  ink    = ui::rgba(kStyle.text.outline.color);
+    const auto  thread = ui::rgba(gold.star);
+    batch_.rotated(radians(-23), at, [&] {
+        for (const f32 end : {-13.0f, 13.0f}) {
+            for (const f32 y : {-6.0f, 0.0f, 6.0f}) {
+                batch_.box(centred(at + Vec2{end, y} * s, Vec2{6, 2} * s),
+                           ui::faded(ui::BoxStyle{.top     = thread,
+                                                  .bottom  = thread,
+                                                  .radius  = s,
+                                                  .outline = {s, ink}},
+                                     alpha));
+            }
+        }
+        batch_.box(centred(at, Vec2{24, 17} * s),
+                   ui::faded(ui::BoxStyle{.top     = ui::rgba(style.kinds.magnet.bottom),
+                                          .bottom  = ui::rgba(kStyle.tutorial.ink),
+                                          .radius  = 2 * s,
+                                          .border  = {1.5f * s, thread},
+                                          .outline = {2 * s, ink}},
+                             alpha));
+    });
+    batch_.rotated(radians(22), at, [&] {
+        batch_.box(centred(at, Vec2{7, 7} * s),
+                   ui::faded(ui::BoxStyle{.top = thread, .bottom = ui::rgba(gold.rim)}, alpha));
+    });
+    if (frame.carpet_ready) {
+        centred_text(batch_, font_, frame.hint.touch ? "2 taps" : "E", at + Vec2{0, 21 * s},
+                     ui::faded(text_style((frame.hint.touch ? 15.0f : 18.0f) * s), alpha));
+    }
+}
+
 void Hud::draw_offers(const ui::Screen& screen, const FlightOffers& offers) noexcept {
     if (offers.left <= 0.0f) {
         return;
@@ -515,27 +593,8 @@ void power_up_badge(ui::Batch& batch, const ui::Font& font, world::PowerUp power
     };
     const UiStyle::Gradient& colors = kinds.at(static_cast<usize>(power_up));
     const Vec2               center = rect.center();
-    const f32                size   = rect.size().x;
 
-    // A round badge, its shadow under it; the badge a clock that empties
-    // clockwise from noon as its time runs out (decision 20): the part
-    // left in its power-up's colours, the part spent dark.
-    batch.box(rect, ui::faded(
-                        ui::BoxStyle{
-                            .radius = size * 0.5f,
-                            .shadow = shadow(style.face.shadow, scale),
-                        },
-                        alpha));
-    batch.pie(center, size, share,
-              ui::faded(
-                  ui::PieStyle{
-                      .top     = ui::rgba(colors.top),
-                      .bottom  = ui::rgba(colors.bottom),
-                      .spent   = ui::rgba(style.face.spent.color, style.face.spent.opacity),
-                      .border  = outline(style.face.border, scale),
-                      .outline = outline(style.face.outline, scale),
-                  },
-                  alpha));
+    gauge(batch, rect, colors, share, alpha);
     const auto&         symbol    = style.symbol;
     const f32           icon_size = symbol.size * scale;
     const ui::IconStyle icon{

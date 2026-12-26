@@ -1246,6 +1246,9 @@ private:
                     .shield_left =
                         game.state().power_ups.at(static_cast<usize>(world::PowerUp::Shield)),
                     .shield_broke = game.state().shield_broke,
+                    .carpet       = {.left     = game.state().carpet.left,
+                                     .duration = game.settings().carpet_duration,
+                                     .broke    = game.state().carpet.broke},
                     .afterburner_left =
                         game.state().power_ups.at(static_cast<usize>(world::PowerUp::Afterburner)),
                     .sky_coins    = &game.state().sky_coins,
@@ -1369,6 +1372,7 @@ private:
                                  .banners        = missions_.fresh(),
                                  .hint           = flow_.hint(),
                                  .offers         = flow_.offers(game, shop_),
+                                 .carpet_ready   = flow_.can_deploy_carpet(game),
                                  .account        = account_.frame(),
                              },
                              graphics.scene.flash()),

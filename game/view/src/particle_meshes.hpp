@@ -3,7 +3,12 @@
 #include <g2t/core/types.hpp>
 #include <g2t/gfx/mesh.hpp>
 
+#include <array>
+
 namespace g2t::view {
+
+// An sRGB code as the vertices' linear bytes.
+[[nodiscard]] std::array<u8, 4> vertex_color(u32 code) noexcept;
 
 // The particles' meshes, made here rather than in the asset workshop: a
 // handful of triangles each, one colour each (a colour is a mesh: there is

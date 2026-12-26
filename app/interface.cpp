@@ -195,11 +195,16 @@ const ui::Batch& Interface::build(const view::Flow& flow, const rules::Game& gam
             .durations  = power_up_durations(game.settings().power_ups),
             // C37: the record before this game (the save's: it changes as
             // the game ends, once passed).
-            .record = records.standing.best_score,
-            .game   = state.game,
-            .held   = now == view::GameScreen::Pause || now == view::GameScreen::Countdown,
-            .hint   = now == view::GameScreen::Flying ? records.hint : view::FlightHint{},
-            .offers = records.offers,
+            .record          = records.standing.best_score,
+            .game            = state.game,
+            .held            = now == view::GameScreen::Pause || now == view::GameScreen::Countdown,
+            .hint            = now == view::GameScreen::Flying ? records.hint : view::FlightHint{},
+            .offers          = records.offers,
+            .carpet_ready    = records.carpet_ready,
+            .carpet_left     = game.simulation().current().flight.soar == sim::Soar::None
+                                   ? static_cast<f32>(state.carpet.left)
+                                   : 0.0f,
+            .carpet_duration = static_cast<f32>(game.settings().carpet_duration),
         },
         dt);
     screens.title.update(now, previous,

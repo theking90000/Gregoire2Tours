@@ -53,7 +53,9 @@ struct Flight {
             flow.update(static_cast<f32>(kStep), game.state().time, game);
         }
         app::Records records{};
-        records.offers = flow.offers(game, shop);
+        records.offers       = flow.offers(game, shop);
+        records.hint         = flow.hint();
+        records.carpet_ready = flow.can_deploy_carpet(game);
         REQUIRE(ui.build(flow.flow(), game, {}, static_cast<f32>(steps * kStep), screen, records)
                     .dropped() == 0);
     }
@@ -218,6 +220,14 @@ TEST_CASE("carpet: two nearby taps or clicks deploy it, but a synthetic click is
         run.advance();
         CHECK(run.flow.can_deploy_carpet(run.game));
         run.tap(kCentre, PointerKind::Mouse);
+    }
+    SUBCASE("the reminder itself") {
+        const auto badge = run.screen.normalized(run.ui.hud()->layout().carpet);
+        REQUIRE(badge.size().x > 0);
+        run.tap(badge.center());
+        run.advance(6);
+        REQUIRE(run.flow.can_deploy_carpet(run.game));
+        run.tap(badge.center());
     }
     SUBCASE("keyboard") {
         run.key(input::Key::E);
