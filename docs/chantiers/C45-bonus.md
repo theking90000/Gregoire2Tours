@@ -239,3 +239,12 @@ Les derniers achats donnent moins de secondes au même prix. Le bouton
   (`build/c45/t4-mesures.log`). `just test` réussi. `just lint-changed`
   retrouve les quatre avertissements de T3 dans `app/main.cpp`.
   Les tâches restent à cocher après un `just check` réussi.
+- 2026-12-26 — Contrôle des menus après intégration de T3 (`41cbb04`)
+  et T4 (`0770e21`). Dans Chromium en WebGL2, l'ancien profil de test
+  retrouve ses 250 pièces et son jetpack niveau 3 à 16 s. Annulation,
+  deux achats, refus faute de pièces et rechargement vérifiés sur un
+  second profil. WebGPU compilé uniquement. Emscripten signale Binaryen
+  134 au lieu de 133. Les 100 parcours rejoués sans les raccords conservent
+  la même empreinte et le même heurt sur le parcours 21 qu'en T1.
+  Résultats locaux dans `build/c45/integration/`. Le défaut visuel signalé
+  sur les jauges en vol sera étudié dans [C50](C50-jauges-bonus.md).

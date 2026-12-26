@@ -215,6 +215,8 @@ besoin (pas forcément terminés).
 | C47 | Achat du score ×2 et du jetpack au départ | C28, C29, C42, C45 | Brouillon | [C47](chantiers/C47-depart.md) |
 | C48 | Refonte et extension de la flotte et des livrées | C15, C22, C33 | Brouillon | [C48](chantiers/C48-flotte.md) |
 | C49 | Objets à collecter et boîtes de livrées | C11, C28, C44, C48 | Brouillon | [C49](chantiers/C49-boites.md) |
+| C50 | Finitions — Jauges des bonus en vol | C12, C25, C45 | Brouillon | [C50](chantiers/C50-jauges-bonus.md) |
+| C51 | Finitions — Transitions entre les mondes | C24, C38, C39, C40, C41 | Brouillon | [C51](chantiers/C51-transitions-mondes.md) |
 
 ### C01 — Rendu 3D et scène
 Caméra perspective, éclairage simple (directionnel + ambiant teinté), brouillard de
@@ -747,6 +749,15 @@ Les choix de C46 à C49 restent ouverts.
 - [C49](chantiers/C49-boites.md) — Ramasser des objets au fil des vols pour
   ouvrir des boîtes et obtenir des livrées exclusives.
 
+### C50 et C51 — Finitions
+
+- [C50](chantiers/C50-jauges-bonus.md) — Martin voit les jauges démarrer
+  aux trois quarts. Afficher chaque bonus plein dès sa prise, puis rendre
+  le temps restant lisible jusqu'à la fin de l'effet.
+- [C51](chantiers/C51-transitions-mondes.md) — Relier visuellement les cinq
+  mondes pendant le passage prévu par C24. Garder la piste et les gestes
+  lisibles pendant tout le changement de décor.
+
 ## 5. Jalons
 
 | Jalon | Résultat attendu | Chantiers (ou parties) |
@@ -850,6 +861,10 @@ nommer le raccourci « Améliorations » et de centrer verticalement les
 libellés des quatre icônes de l'accueil. Il valide ensuite la grille de
 quatre boutons identiques sur deux rangées et lance l'intégration.
 Les achats gardent les prix de C43.
+
+Le 2026-12-26, Martin demande deux finitions distinctes de C45.
+Les fiches C50 et C51 restent en brouillon, sans date de lancement
+ni place imposée dans l'ordre de J7.
 
 Ordre suivi dans J1 : **C04** (il apporte aussi la bibliothèque
 mathématique dont tout le reste a besoin) → C03 → C21 → C02 → C22 → C01 → C05 → C06 → C07 (base)
