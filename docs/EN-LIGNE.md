@@ -88,8 +88,9 @@ publics du jeu. Ne jamais y mettre de secret.
 1. Sur A, ouvrir **Réglages → Compte**.
    Créer le compte et noter le code de secours de 32 caractères. Garder
    ce code hors de l’appareil et ne le communiquer à personne.
-2. Sur B, demander la liaison. B affiche huit chiffres valables trois minutes.
-3. Sur A, saisir les huit chiffres de B et approuver la liaison.
+2. Sur B, demander la liaison. B affiche six chiffres valables trois minutes.
+3. Sur A, saisir les six chiffres de B, y compris les éventuels zéros au
+   début, puis approuver la liaison.
    N’approuver que le code affiché sur son propre appareil.
 4. Sur B, actualiser le compte. Vérifier que les deux appareils affichent le
    même compte et deux identifiants d’appareil distincts.

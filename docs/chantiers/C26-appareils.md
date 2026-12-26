@@ -12,7 +12,7 @@ appareil et récupérer l'accès après perte. Le jeu reste local par défaut.
 ## Décisions et interfaces
 
 Une paire de clés par appareil. La clé privée ne sort pas de l'appareil.
-Un code court permet la liaison et un code de secours permet la récupération.
+Un code à six chiffres permet la liaison et un code de secours permet la récupération.
 Les clés d'accès synchronisées du système compliqueraient la prise en charge
 commune aux plateformes. Le code de secours est indépendant du fournisseur.
 
@@ -51,3 +51,6 @@ commune aux plateformes. Le code de secours est indépendant du fournisseur.
   requête signée. `username` change sans toucher à l'identifiant permanent
   `name`, aux appareils, au profil ni aux scores. Les comptes existants
   gardent leur identifiant comme libellé tant qu'aucun pseudo n'est choisi.
+- 2026-12-26 — Martin demande de passer de huit à six chiffres pour la
+  liaison. Le code à usage unique reste valable trois minutes. Le code
+  de secours et les identifiants de compte ne changent pas.

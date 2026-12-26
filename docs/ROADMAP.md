@@ -628,7 +628,7 @@ Points d'accroche laissés par C11 (relecture T6, 2026-12-12) :
 ### C26 — Identité et appareils (en ligne)
 J6. **Réglages → Compte** permet de choisir ou de changer le pseudo et de
 gérer les appareils. Chaque appareil a sa propre clé Ed25519. La clé privée ne quitte
-jamais l'appareil. Un code à huit chiffres identifie la demande de liaison
+jamais l'appareil. Un code à six chiffres identifie la demande de liaison
 pendant trois minutes. Un appareil déjà lié l'approuve par une demande signée.
 On peut retirer un appareil perdu ou récupérer le compte avec le code de
 secours, sans e-mail ni mot de passe. Voir le [guide](EN-LIGNE.md).

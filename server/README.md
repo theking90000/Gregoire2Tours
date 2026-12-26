@@ -83,8 +83,8 @@ Sur erreur réseau après une écriture, relire l'état avant de réessayer.
 | Requête signée | Entrée et résultat |
 |---|---|
 | POST /v1/account | Crée un compte et renvoie `{"recovery":"…"}`. Conserver hors appareil ces 32 caractères aléatoires. |
-| POST /v1/link | Nouvel appareil, renvoie `{"code":"01234567"}` valable trois minutes. Une nouvelle demande remplace la précédente. |
-| POST /v1/approve | Appareil déjà lié, `{"code":"01234567"}` associe la clé du nouvel appareil. Code invalide ou utilisé, 404 `invalid_code`. Limite de 16 appareils. |
+| POST /v1/link | Nouvel appareil, renvoie `{"code":"012345"}`. Le code à six chiffres est une chaîne valable trois minutes. Une nouvelle demande remplace la précédente. |
+| POST /v1/approve | Appareil déjà lié, `{"code":"012345"}` associe la clé du nouvel appareil. Conserver les zéros initiaux. Code inconnu, expiré ou utilisé, 404 `invalid_code`. Limite de 16 appareils. |
 | GET /v1/devices | `{"name":"1234abcd","username":"Pilote_7","devices":["…","…"]}` contient les clés publiques liées. Le nouvel appareil peut vérifier son association ici. |
 | PUT /v1/username | Définit ou change le pseudo du compte avec `{"username":"Pilote_7"}`. Renvoie le même objet. |
 | POST /v1/revoke | `{"key":"…"}` révoque un autre appareil. Clé absente du compte, 404 `device_not_found`. |
