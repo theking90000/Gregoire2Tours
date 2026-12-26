@@ -68,6 +68,25 @@ un support. Faire glisser pour tourner autour de l'avion. Comparer
 L'avion poursuit son vol seul après la rupture. La maquette ne décide
 ni du geste d'activation ni des règles de collision.
 
+### Vol continu dans les Cimes
+
+Martin souhaite conserver les apparitions et revoir le mouvement des
+supports pendant que l'avion avance. Ouvrir `build/c46/v4/index.html`
+pour comparer les deux essais sur le même trajet. « Avant » reprend
+les mouvements de la maquette précédente. « Après » ajoute les réactions
+au vent et les sillages. Le bouton de vitesse alterne entre 150 et 220 m/s.
+
+Le tissu ondule et les pompons laissent des fils dorés. Les bords du
+billet plient dans le vent. La poignée et l'étiquette de la valise
+s'agitent. La bouée laisse des bulles, la gaufre sème des miettes et les
+turbines du skate produisent deux flammes. Vérifier la lisibilité en
+ligne droite, lors d'un changement de voie, au sommet du saut et en descente.
+
+« Démo » enchaîne les supports. Choisir une vignette ou piloter avec les
+flèches ou un glissement pour prendre la main. Le décor et les pièces
+servent de repères de vitesse. Cette maquette locale ne simule ni les
+achats, ni les scores, ni les collisions.
+
 ## Règles proposées, à valider après le choix visuel
 
 1. **Un tapis offert par vol ordinaire**, disponible dès la fin du décollage.
@@ -154,3 +173,7 @@ Vérifier que le tapis ne rend pas le bouclier inutile.
   réalisation de la maquette animée des six supports. Essai local avec
   l'Aerolis et vidéo de 33 s dans `build/c46/v3/` (`C46.mp4`).
   Pause avant T2 pour valider le rendu et le premier support.
+- 2026-12-26 — T1. Martin apprécie les apparitions et demande une
+  révision du vol continu. Comparaison interactive des six supports dans
+  les Cimes, en portrait et paysage dans Chromium. Apparitions conservées
+  dans la V3. La V4 reste à valider avant de passer aux règles.
