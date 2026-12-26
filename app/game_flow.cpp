@@ -88,10 +88,13 @@ bool GameFlow::route(const input::Event& event, Seconds time, Interface* interfa
         hint_.touch = true;
     }
     std::optional<world::PowerUp> offer;
+    bool                          on_hud = false;
     if (interface != nullptr) {
         const InterfaceInput touch = interface->feed(event);
         offer                      = touch.offer;
+        on_hud                     = touch.on_hud;
         if (touch.claimed) {
+            first_tap_.reset();
             // A button of the interface: always heard, even when the
             // screens do nothing with it.
             // (A slider's level is heard by itself: the music, the effects'
@@ -118,7 +121,7 @@ bool GameFlow::route(const input::Event& event, Seconds time, Interface* interfa
     }
     // Paused, the pause menu's buttons and keys resume (decision 7): not
     // any touch, as C12's simple pause did.
-    const std::optional<sim::Command> command = controls_.feed(event, false);
+    const auto command = control(event, game, on_hud);
     if (command == sim::Command::Action && offer &&
         offer_time(game, time - game.state().time) > 0) {
         // A browser can follow a tap with a synthetic click in the same frame.
@@ -130,6 +133,44 @@ bool GameFlow::route(const input::Event& event, Seconds time, Interface* interfa
         steer(*command, time, game, event.type != input::EventType::FocusLost);
     }
     return command.has_value();
+}
+
+bool GameFlow::can_deploy_carpet(const rules::Game& game) const noexcept {
+    return mode_ == FlightMode::Ordinary && flow_.screen() == view::GameScreen::Flying &&
+           game.can_deploy_carpet();
+}
+
+std::optional<sim::Command> GameFlow::control(const input::Event& event, const rules::Game& game,
+                                              bool on_hud) noexcept {
+    const auto command = controls_.feed(event);
+    if (!can_deploy_carpet(game)) {
+        first_tap_.reset();
+        return command == sim::Command::Carpet ? std::nullopt : command;
+    }
+    if (on_hud || event.type == input::EventType::PointerCancel ||
+        (command && command != sim::Command::Action)) {
+        first_tap_.reset();
+        return command;
+    }
+    const auto& tap = controls_.last_gesture();
+    if (command != sim::Command::Action || !tap) {
+        return command;
+    }
+    constexpr Seconds kInterval = 0.30;
+    constexpr f32     kRadius   = 0.06f; // fraction of the screen's short side
+    const f32         radius    = kRadius * std::min(event.screen.x, event.screen.y);
+    if (first_tap_ && tap->time - first_tap_->time <= kInterval && radius > 0.0f &&
+        length((tap->position - first_tap_->position) * event.screen) <= radius) {
+        if (first_tap_->kind == tap->kind) {
+            first_tap_.reset();
+            return sim::Command::Carpet;
+        }
+        if (tap->kind == input::PointerKind::Mouse) {
+            return command; // a browser's synthetic click after the first touch
+        }
+    }
+    first_tap_ = tap;
+    return command;
 }
 
 Seconds GameFlow::offer_time(const rules::Game& game, Seconds delay) const noexcept {
@@ -226,6 +267,11 @@ void GameFlow::press(view::FlowIntent intent, Seconds time, rules::Game& game) n
 }
 
 void GameFlow::obey(view::FlowOrder order, Seconds time, rules::Game& game) noexcept {
+    if (order != view::FlowOrder::None) {
+        // A gesture cannot straddle a launch, a pause or the countdown.
+        controls_ = {};
+        first_tap_.reset();
+    }
     if (flow_.screen() != logged_) {
         logged_ = flow_.screen();
         log::info("screens: {}", view::name(logged_));

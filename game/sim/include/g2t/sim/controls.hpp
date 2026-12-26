@@ -27,6 +27,7 @@ inline constexpr KeyBinding kKeyBindings[] = {
     {.key = input::Key::D, .command = Command::Right},
     {.key = input::Key::W, .command = Command::Up},
     {.key = input::Key::S, .command = Command::Down},
+    {.key = input::Key::E, .command = Command::Carpet},
 };
 
 // The command bound to `key`, if any.

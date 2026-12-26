@@ -98,8 +98,14 @@ void Game::step(Seconds dt) noexcept {
     current_.tick += 1;
     current_.time += dt;
 
+    bool deploy_carpet = false;
     while (!commands_.empty() && commands_.front().time <= current_.time) {
-        apply(commands_.front().command);
+        const auto command = commands_.front().command;
+        if (command == sim::Command::Carpet) {
+            deploy_carpet = can_deploy_carpet();
+        } else {
+            apply(command);
+        }
         commands_.pop();
     }
 
@@ -115,7 +121,7 @@ void Game::step(Seconds dt) noexcept {
             }
         }
         break;
-    case Phase::Flying: fly(dt); break;
+    case Phase::Flying: fly(dt, deploy_carpet && current_.game == previous_.game); break;
     case Phase::Crashing:
         if (!current_.paused) {
             current_.phase_time += dt;
@@ -232,9 +238,10 @@ void Game::apply(sim::Command command) noexcept {
 // The flight begins: at once from Ready (no take-off), or once the take-off
 // is over (`command`: Action, nothing to forward).
 void Game::start_flight(sim::Command command) noexcept {
-    current_.phase      = Phase::Flying;
-    current_.phase_time = 0.0;
-    current_.paused     = false;
+    current_.phase            = Phase::Flying;
+    current_.phase_time       = 0.0;
+    current_.paused           = false;
+    current_.carpet.available = true;
     log::info("rules: game {} starts", current_.game + 1);
     for (usize i = 0; i < world::kPowerUpCount; ++i) { // --bonus= (C25, decision 11)
         const auto power_up = static_cast<world::PowerUp>(i);
@@ -254,7 +261,7 @@ void Game::forward(sim::Command command) noexcept {
     }
 }
 
-void Game::fly(Seconds dt) noexcept {
+void Game::fly(Seconds dt, bool deploy_carpet) noexcept {
     if (world_ != nullptr) {
         world_->advance(simulation_.current().flight.distance);
         current_.met = world_->met_types();
@@ -268,6 +275,13 @@ void Game::fly(Seconds dt) noexcept {
     emit_moves(state);
     if (state.paused) {
         return;
+    }
+    // A pause on this very step cancels the request. Otherwise the carpet
+    // already protects the plane against this step's contacts.
+    if (deploy_carpet) {
+        current_.carpet.available = false;
+        current_.carpet.left      = settings_.carpet_duration;
+        emit({.kind = EventKind::CarpetStarted});
     }
     current_.score.fly_to(state.flight.distance - start_distance_);
 
@@ -298,8 +312,11 @@ void Game::fly(Seconds dt) noexcept {
         const auto grace_steps =
             std::max<u32>(1, static_cast<u32>(std::lround(settings_.grace_time / dt)));
         if (current_.held_steps >= grace_steps) {
-            end(Ending::Crash, &state.blocker);
-            return;
+            if (!absorbed(&state.blocker) && !rescued(&state.blocker)) {
+                end(Ending::Crash, &state.blocker);
+                return;
+            }
+            current_.held_steps = 0;
         }
     } else if (current_.held_steps > 0) {
         // Forgiven, as a light bump (C25, decision 22): slowed down, the
@@ -320,6 +337,15 @@ void Game::fly(Seconds dt) noexcept {
                  smoothstep(0.0f, static_cast<f32>(settings_.slowdown_recovery), since));
     }
 
+    // The descent is part of the afterburner flight too, through touchdown.
+    Seconds& left = current_.carpet.left;
+    if (left > 0.0 && simulation_.previous().flight.soar == sim::Soar::None) {
+        left -= dt;
+        if (left < 1e-9) { // discard roundoff from summing fixed steps
+            left = 0.0;
+            emit({.kind = EventKind::CarpetExpired});
+        }
+    }
     run_power_ups(dt);
     collect();
 }
@@ -489,7 +515,7 @@ void Game::apply_power_ups() noexcept {
     }
 }
 
-bool Game::absorbed(const sim::Contact* contact, bool front) noexcept {
+bool Game::absorbed(const sim::Contact* contact) noexcept {
     const Seconds now = simulation_.current().play_time;
     if (now >= current_.untouchable_until) {
         if (!current_.acts(world::PowerUp::Shield)) {
@@ -507,16 +533,37 @@ bool Game::absorbed(const sim::Contact* contact, bool front) noexcept {
                       simulation_.current().flight.distance);
         }
     }
-    // Through what it ran into, as when invincible; untouchable, through
-    // whatever it touches (landing from the afterburner in an obstacle).
-    if (contact != nullptr && (front || contact->obstacle.is_valid())) {
-        if (contact->obstacle.is_valid()) {
-            simulation_.release(contact->obstacle);
-        } else {
-            simulation_.let_go();
-        }
+    pass_through(contact);
+    return true;
+}
+
+bool Game::rescued(const sim::Contact* contact) noexcept {
+    if (current_.carpet.left <= 0.0) {
+        return false;
+    }
+    const Seconds now          = simulation_.current().play_time;
+    current_.carpet.left       = 0.0;
+    current_.carpet.broke      = now;
+    current_.untouchable_until = now + settings_.power_ups.shield_grace;
+    emit({.kind = EventKind::CarpetBroken});
+    pass_through(contact);
+    if (current_.bumps > 0 && now - current_.last_bump_time < settings_.bump_window) {
+        current_.last_bump_time = now - settings_.bump_window;
+        current_.merge_until    = 0.0;
+        follow_chase(now);
     }
     return true;
+}
+
+void Game::pass_through(const sim::Contact* contact) noexcept {
+    if (contact == nullptr) {
+        return;
+    }
+    if (contact->obstacle.is_valid()) {
+        simulation_.release(contact->obstacle);
+    } else if (contact->face == sim::Face::Front) {
+        simulation_.let_go();
+    }
 }
 
 Seconds PowerUpRules::duration(world::PowerUp power_up, u32 level) const noexcept {
@@ -544,18 +591,14 @@ void Game::judge(const sim::Contact& contact) noexcept {
     if (settings_.invincible) {
         log_contact(contact, "contact, invincible");
         if (contact.face == sim::Face::Front) {
-            if (contact.obstacle.is_valid()) {
-                simulation_.release(contact.obstacle);
-            } else {
-                simulation_.let_go();
-            }
+            pass_through(&contact);
         }
         return;
     }
     // Only a front is a crash (C06, decisions 21 and 22): a top stood on is
     // landed on, any other contact is a bump.
     if (contact.face == sim::Face::Front) {
-        if (!absorbed(&contact, true)) {
+        if (!absorbed(&contact)) {
             log_contact(contact, "front contact, held");
         }
     } else if (contact.landed) {
@@ -566,7 +609,7 @@ void Game::judge(const sim::Contact& contact) noexcept {
 }
 
 void Game::bump(const sim::Contact* contact, bool forgiven) noexcept {
-    if (absorbed(contact, false)) {
+    if (absorbed(contact)) {
         return; // no slowdown, no jets (decision 8)
     }
     const Seconds now = simulation_.current().play_time;
@@ -580,8 +623,10 @@ void Game::bump(const sim::Contact* contact, bool forgiven) noexcept {
     current_.merge_until = now + settings_.bump_merge;
     if (current_.bumps > 0 && now - current_.last_bump_time < settings_.bump_window &&
         !settings_.invincible) {
-        current_.bumps += 1;
-        end(Ending::Bumps, contact);
+        if (!rescued(contact)) {
+            current_.bumps += 1;
+            end(Ending::Bumps, contact);
+        }
         return;
     }
     current_.bumps += 1;
@@ -678,6 +723,7 @@ void Game::emit_moves(const sim::State& state) noexcept {
             break;
         case sim::Command::Down: emit({.kind = EventKind::Duck}); break;
         case sim::Command::Pause:
+        case sim::Command::Carpet:
         case sim::Command::Action:
         case sim::Command::Resume:
         case sim::Command::Abandon: break; // never a move
@@ -704,6 +750,9 @@ std::string_view name(EventKind kind) noexcept {
     case EventKind::PowerUp: return "power-up";
     case EventKind::PowerUpEnd: return "power-up end";
     case EventKind::ShieldBroken: return "shield broken";
+    case EventKind::CarpetStarted: return "carpet started";
+    case EventKind::CarpetBroken: return "carpet broken";
+    case EventKind::CarpetExpired: return "carpet expired";
     case EventKind::Afterburner: return "afterburner";
     case EventKind::JetsArrive: return "jets arrive";
     case EventKind::JetsLeave: return "jets leave";

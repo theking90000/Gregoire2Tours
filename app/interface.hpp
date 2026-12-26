@@ -46,7 +46,8 @@ struct InterfaceInput {
     std::optional<usize>              buy;
     std::optional<usize>              craft;
     std::optional<view::UpgradeOrder> upgrade;
-    std::optional<world::PowerUp>     offer = std::nullopt;
+    std::optional<world::PowerUp>     offer  = std::nullopt;
+    bool                              on_hud = false;
 };
 
 // What the interface shows of the progression (C14), read from

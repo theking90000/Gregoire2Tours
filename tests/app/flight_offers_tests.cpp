@@ -188,6 +188,7 @@ TEST_CASE(
 
 TEST_CASE("flight offers: the daily challenge stays free of offers on replay") {
     Flight run(250, app::Launch::Challenge);
+    CHECK_FALSE(run.flow.can_deploy_carpet(run.game));
     run.game.crash_now();
     run.advance(130);
     run.key(input::Key::Enter);
@@ -195,5 +196,65 @@ TEST_CASE("flight offers: the daily challenge stays free of offers on replay") {
     run.advance(73);
     CHECK(run.game.state().phase == rules::Phase::Flying);
     CHECK(run.flow.offers(run.game, run.shop).left == 0);
+    run.key(input::Key::E);
+    run.advance();
+    CHECK(run.game.state().carpet.left == 0);
+}
+
+TEST_CASE("carpet: two nearby taps or clicks deploy it, but a synthetic click is not a tap") {
+    Flight         run(0);
+    constexpr Vec2 kCentre{0.5f, 0.5f};
+    SUBCASE("touch") {
+        run.tap(kCentre);
+        run.tap(kCentre, PointerKind::Mouse);
+        run.advance(10);
+        CHECK(run.flow.can_deploy_carpet(run.game));
+        run.tap(kCentre + Vec2{0.03f, 0.0f});
+    }
+    SUBCASE("mouse") {
+        run.tap(kCentre, PointerKind::Mouse);
+        run.advance(20);
+        run.tap(kCentre, PointerKind::Mouse);
+        run.advance();
+        CHECK(run.flow.can_deploy_carpet(run.game));
+        run.tap(kCentre, PointerKind::Mouse);
+    }
+    SUBCASE("keyboard") {
+        run.key(input::Key::E);
+    }
+    run.advance();
+    CHECK(run.game.state().carpet.left > 0);
+    CHECK_FALSE(run.flow.can_deploy_carpet(run.game));
+}
+
+TEST_CASE("carpet: HUD taps, swipes and a pause cannot form a pair") {
+    Flight         run(0);
+    constexpr Vec2 kCentre{0.5f, 0.5f};
+    const Vec2     disabled = run.button(0);
+    const Vec2     score    = run.screen.normalized(run.ui.hud()->layout().score).center();
+    for (const Vec2 at : {disabled, score}) {
+        run.tap(at);
+        run.tap(at);
+    }
+    run.tap(kCentre);
+    run.tap(kCentre + Vec2{0, 0.05f}); // too far on the long side
+    run.pointer(EventType::PointerDown, disabled);
+    run.pointer(EventType::PointerMove, disabled - Vec2{0.2f, 0});
+    run.advance();
+    CHECK(run.game.simulation().current().flight.lane == 0); // before release
+    run.pointer(EventType::PointerUp, disabled);
+    run.tap(kCentre + Vec2{0, 0.05f});
+    run.advance();
+    CHECK(run.flow.can_deploy_carpet(run.game));
+    run.key(input::Key::P);
+    run.advance();
+    run.key(input::Key::E);
+    run.key(input::Key::P);
+    run.key(input::Key::E);
+    run.advance(10);
+    REQUIRE_FALSE(run.game.paused());
+    run.tap(kCentre + Vec2{0, 0.05f});
+    run.advance();
+    CHECK(run.flow.can_deploy_carpet(run.game));
 }
 } // namespace

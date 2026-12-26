@@ -23,7 +23,10 @@ namespace g2t::sim {
 // Abandon gives the game under way up, whatever its phase, paused or not: a
 // new one waits on its runway (C13, the pause menu's « Rejouer » and
 // « Menu »). The rules' own, like Action; the plane ignores it.
-enum class Command : u8 { Left, Right, Up, Down, Pause, Action, Resume, Abandon };
+//
+// Carpet deploys the flight's emergency carpet (C46). Only the rules
+// act on it, never the plane or the menus.
+enum class Command : u8 { Left, Right, Up, Down, Pause, Action, Resume, Abandon, Carpet };
 
 // A command and the simulation time at which the player gave it. The
 // simulation applies it in the first fixed step that ends at or after `time`,

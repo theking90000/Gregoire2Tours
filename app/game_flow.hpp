@@ -85,6 +85,9 @@ public:
                                        Seconds now) noexcept;
     [[nodiscard]] view::FlightHint hint() const noexcept { return hint_; }
 
+    // Shared by the HUD and both controls (E and a double tap).
+    [[nodiscard]] bool can_deploy_carpet(const rules::Game& game) const noexcept;
+
     // Flight offers share the controls' tap recognizer. Apply taps at the
     // end of their fixed step, before reading the game's events.
     [[nodiscard]] view::FlightOffers offers(const rules::Game& game,
@@ -115,6 +118,9 @@ private:
     FixedQueue<OfferTap, 2> taps_;
 
     [[nodiscard]] Seconds offer_time(const rules::Game& game, Seconds delay = 0) const noexcept;
+    [[nodiscard]] std::optional<sim::Command>
+    control(const input::Event& event, const rules::Game& game, bool on_hud) noexcept;
+    std::optional<input::Gesture> first_tap_;
     struct Tutorial {
         usize                  stage = 0;
         std::optional<Seconds> deadline;

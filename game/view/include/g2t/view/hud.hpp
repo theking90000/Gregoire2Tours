@@ -110,6 +110,8 @@ struct HudInput {
     std::optional<sim::Command> command;
     // Never claims a contact: a release still needs a tap from Controls.
     std::optional<world::PowerUp> offer;
+    // A contact begun on the HUD (including disabled offers) may still swipe.
+    bool on_hud = false;
 };
 
 // The game's HUD (C12): the score with its multiplier, the coins, the pause
@@ -173,7 +175,7 @@ private:
     void                    draw_record(const ui::Screen& screen) noexcept;
     [[nodiscard]] f32       score_swell() const noexcept; // its scale (C37)
     void                    draw_pause_button(const ui::Screen& screen) noexcept;
-    void                    draw_power_ups(const HudFrame& frame) noexcept;
+    void draw_power_ups(const ui::Screen& screen, const HudFrame& frame) noexcept;
     void draw_offers(const ui::Screen& screen, const FlightOffers& offers) noexcept;
     void draw_power_up(world::PowerUp power_up, const Rect& rect, f32 left, f32 full) noexcept;
     // Text whose capitals are centred on `center_y`, from `x` (or ending at
@@ -205,7 +207,7 @@ private:
     HudLayout   layout_;
     ui::Batch   batch_;
     ui::Buttons buttons_;
-    ui::Buttons offer_buttons_;
+    ui::Buttons tap_zones_;
 };
 
 // The HUD's presence on `screen`, `time` seconds into it (C13 T4, T5,

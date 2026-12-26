@@ -785,7 +785,8 @@ de fin sont dans la [fiche C52](chantiers/C52-collisions-toits.md).
 sur le commit `76b5d11`. J1 à J6 terminés. Cette version inclut
 [C45](chantiers/C45-bonus.md) et [C47](chantiers/C47-depart.md).
 L'étiquette intermédiaire `v0.37.0` reste locale. [C46](chantiers/C46-tapis.md)
-est en cours. Martin examine six supports 3D plus petits sous l'Aerolis.
+est en cours. Martin demande de poursuivre en autonomie. La posture de
+l'Aerolis reste à valider. Le tapis brodé sert au premier essai en jeu.
 
 **Ordre validé pour J7** — C45 → C47 → C46 → C48 → C49. Régler la
 durée du jetpack avant de le vendre en début de partie. Essayer ensuite la protection
@@ -909,6 +910,10 @@ Le 2026-12-26, Martin demande des supports plus petits et plus proches de
 l'univers du jeu pour C46. Six modèles sont à l'essai dans la galerie locale.
 À sa demande, [publication de la 0.38.0](https://github.com/theking90000/Gregoire2Tours/actions/runs/51987607350)
 sur le commit de clôture de C47. Les essais de C46 restent hors de cette version.
+
+Le 2026-12-26, Martin juge la posture de C46 encore peu crédible et demande
+de poursuivre en autonomie. Les commandes et la protection sont mises à
+l'essai avec le tapis brodé. Les six supports restent à l'étude pour les skins.
 
 Ordre suivi dans J1 : **C04** (il apporte aussi la bibliothèque
 mathématique dont tout le reste a besoin) → C03 → C21 → C02 → C22 → C01 → C05 → C06 → C07 (base)

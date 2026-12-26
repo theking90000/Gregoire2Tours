@@ -16,8 +16,10 @@
 namespace g2t::view {
 namespace {
 
-constexpr const UiStyle&   kStyle       = kUiStyle;
-constexpr ui::ButtonId     kPauseButton = 0;
+constexpr const UiStyle& kStyle       = kUiStyle;
+constexpr ui::ButtonId   kPauseButton = 0;
+// The tap zones are either an offer (its power-up id) or display only.
+constexpr ui::ButtonId     kDisplayOnly = world::kPowerUpCount;
 constexpr std::string_view kTimes       = "×"; // in the font's atlas (U+00D7)
 // The multiplier's beat under the x2 (C25 T7): « Touchez pour jouer »'s.
 constexpr const MenuStyle::Pulse& kTimesBeat = kMenuStyle.tap_to_play.pulse;
@@ -67,12 +69,15 @@ Hud::Hud(ui::Font font, const HudTuning& tuning)
 
 HudInput Hud::feed(const input::Event& event) noexcept {
     const ui::ButtonResult result = buttons_.feed(event);
-    const auto             offer  = offer_buttons_.feed(event).pressed;
+    const ui::ButtonResult tap    = tap_zones_.feed(event);
     return {
         .claimed = result.claimed,
         .command =
             result.pressed == kPauseButton ? std::optional(sim::Command::Pause) : std::nullopt,
-        .offer = offer ? std::optional(static_cast<world::PowerUp>(*offer)) : std::nullopt,
+        .offer  = tap.pressed && *tap.pressed != kDisplayOnly
+                      ? std::optional(static_cast<world::PowerUp>(*tap.pressed))
+                      : std::nullopt,
+        .on_hud = tap.claimed,
     };
 }
 
@@ -168,7 +173,7 @@ void Hud::build(const ui::Screen& screen) noexcept {
     batch_.clear();
     sparks_.begin();
     buttons_.clear();
-    offer_buttons_.clear();
+    tap_zones_.clear();
     if (!frame_) {
         return;
     }
@@ -186,7 +191,9 @@ void Hud::build(const ui::Screen& screen) noexcept {
     draw_coins(screen);
     draw_record(screen);
     draw_pause_button(screen);
-    draw_power_ups(frame);
+    tap_zones_.add(kDisplayOnly, screen.normalized(layout_.score));
+    tap_zones_.add(kDisplayOnly, screen.normalized(layout_.coins));
+    draw_power_ups(screen, frame);
     draw_offers(screen, frame.offers);
     if (frame.hint.move) {
         draw_hint(screen, frame.hint);
@@ -445,10 +452,8 @@ void Hud::draw_offers(const ui::Screen& screen, const FlightOffers& offers) noex
         const Rect rect = ui::anchored(area, i == 0 ? ui::Anchor::Left : ui::Anchor::Right, size);
         layout_.offers.at(i) = rect;
         const auto id        = static_cast<ui::ButtonId>(offer.power_up);
-        if (offer.enabled) {
-            offer_buttons_.add(id, screen.normalized(rect));
-        }
-        const bool  held     = offer.enabled && offer_buttons_.held(id);
+        tap_zones_.add(offer.enabled ? id : kDisplayOnly, screen.normalized(rect));
+        const bool  held     = offer.enabled && tap_zones_.held(id);
         const Rect  face     = moved(rect, button_sink(held, kMenuStyle.button.held.sink, s));
         const auto& kinds    = kStyle.power_ups.kinds;
         const bool  twice    = offer.power_up == world::PowerUp::Double;
@@ -481,10 +486,11 @@ void Hud::draw_offers(const ui::Screen& screen, const FlightOffers& offers) noex
     }
 }
 
-void Hud::draw_power_ups(const HudFrame& frame) noexcept {
+void Hud::draw_power_ups(const ui::Screen& screen, const HudFrame& frame) noexcept {
     usize slot = 0;
     for (usize kind = 0; kind < world::kPowerUpCount && slot < layout_.power_ups.size(); ++kind) {
         if (frame.power_ups.at(kind) > 0.0f) {
+            tap_zones_.add(kDisplayOnly, screen.normalized(layout_.power_ups.at(slot)));
             draw_power_up(static_cast<world::PowerUp>(kind), layout_.power_ups.at(slot),
                           frame.power_ups.at(kind), frame.durations.at(kind));
             ++slot;

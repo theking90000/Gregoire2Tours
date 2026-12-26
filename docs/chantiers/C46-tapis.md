@@ -100,12 +100,17 @@ montre les nouveaux appuis. Comparer la position du nez par rapport à
 la voie et le contact du train principal avec le support, en particulier
 à la sortie d'un virage. La caméra et le trajet sont communs aux deux vues.
 
-## Règles proposées, à valider après le choix visuel
+## Règles à l'essai
+
+Martin demande de continuer en autonomie le 26/12/2026. La V6 ne le
+convainc pas. Le tapis « Piste de salon » sert de premier support pour
+évaluer les règles et le rendu en situation. Ce choix reste provisoire.
 
 1. **Un tapis offert par vol ordinaire**, disponible dès la fin du décollage.
-   Double toucher ou double clic, touche dédiée au clavier. Le premier
+   Double toucher ou double clic, touche **E** au clavier. Le premier
    toucher ne retarde jamais une esquive. Exclure les gestes sur Pause,
-   les glissements, le tutoriel et le défi du jour pour le premier essai.
+   les offres de départ même grisées, les glissements, le tutoriel
+   et le défi du jour pour le premier essai.
 2. **15 secondes ou un accident fatal**. Un heurt léger garde ses conséquences.
    Le tapis sauve d'un choc frontal ou du deuxième heurt qui mettrait fin
    au vol. Il disparaît même sans accident à l'expiration. Le joueur doit
@@ -117,12 +122,35 @@ la voie et le contact du train principal avec le support, en particulier
 4. Conserver les dimensions de collision de l'avion quel que soit le support.
    Une frange qui effleure un obstacle ne doit pas consommer la protection.
 
+### Contacts et commandes de T2
+
+Deux relâchements du même type doivent se suivre en 0,30 s au plus et
+rester à moins de 6 % du petit côté de l'écran l'un de l'autre. Un
+glissement interrompt la paire et part dès le seuil habituel de C03.
+
+| Situation | Avec bouclier | Sans bouclier, tapis actif | Sans protection |
+|---|---|---|---|
+| Dessus porteur ou répit en cours | Aucun coût | Aucun coût | Aucun coût |
+| Premier heurt léger | Bouclier consommé | Pénalité normale, tapis conservé | Pénalité normale |
+| Deuxième heurt distinct pendant la poursuite | Bouclier consommé | Tapis consommé | Capture |
+| Choc frontal | Bouclier consommé | Tapis consommé si le choc reste fatal après le délai d'esquive | Crash si l'esquive échoue |
+
+Conserver la fusion des heurts rapprochés de C06 et la poursuite de C10.
+Après un sauvetage, laisser franchir l'obstacle encore traversé, accorder
+le répit de C25 et faire décrocher les chasseurs.
+
 ## Interfaces
 
-Réutiliser les gestes de C03, les décisions de fin de partie de
-`rules::Game`, le répit du bouclier et les événements de vol de C25.
-L'état du tapis appartient à la partie. Le témoin à l'écran le reflète,
-sans ajout au profil ni aux cinq bonus améliorables.
+- `GameFlow::can_deploy_carpet` réunit les conditions du vol ordinaire
+  et celles de `rules::Game::can_deploy_carpet`. La touche E et les
+  paires de gestes de C03 aboutissent à `sim::Command::Carpet`.
+  `HudInput::on_hud` écarte les contacts sur l'interface.
+- `GameState::carpet` porte la réserve (`available`), la durée restante
+  (`left`) et l'instant de rupture (`broke`). `RulesSettings::carpet_duration`
+  fixe la durée. Aucun ajout au profil ou aux cinq bonus améliorables.
+- `CarpetStarted`, `CarpetBroken` et `CarpetExpired` distinguent le
+  déploiement, le sauvetage et la fin naturelle. Le sauvetage reprend
+  le répit du bouclier de C25.
 
 ## Tâches
 
@@ -130,18 +158,19 @@ sans ajout au profil ni aux cinq bonus améliorables.
   Comparer les six figures, le vol, les esquives et les ruptures en vue
   de trois quarts et de derrière.
 
-**⏸ Pause : validation par l'utilisateur** du premier modèle à essayer.
+**Poursuite autonome le 26/12/2026.** La posture reste à valider.
 
 - [ ] T2 — Établir la table des contacts et des protections avec C06,
   C10 et C25. Repérer une touche libre et vérifier que le double toucher
   peut cohabiter avec les glissements.
 
-**⏸ Pause : validation par l'utilisateur** du geste, de la réserve et des règles.
+**Poursuite autonome le 26/12/2026.** Geste, réserve et règles à l'essai.
 
 - [ ] T3 — Présenter le support déployé, son témoin et sa rupture en vue de
   jeu sur l'avion de ligne et l'hélicoptère, en portrait et en paysage.
 
-**⏸ Pause : validation par l'utilisateur** de la lisibilité et du mouvement.
+**Poursuite autonome le 26/12/2026.** Vérifier la lisibilité et le
+mouvement dans le jeu avant de demander la validation finale.
 
 - [ ] T4 — Ajouter l'activation et le sauvetage. Rejouer un même choc
   sans protection, avec tapis, avec bouclier et avec les deux. Couvrir
@@ -193,6 +222,16 @@ Vérifier que le tapis ne rend pas le bouclier inutile.
 - 2026-12-26 — T1. Martin demande d'animer aussi l'avion. La V5 isole
   ce mouvement sur les six supports dans les Cimes. Essai local à valider
   avant T2, sans changement des règles ni des collisions.
+- 2026-12-26 — Martin ne juge pas la V6 plus crédible et demande de
+  poursuivre C46 en autonomie. T2 identifie E comme touche libre et
+  précise les priorités entre bouclier, tapis, heurts et capture. Essai
+  des commandes et du sauvetage sans attendre le choix définitif de la posture.
+- 2026-12-26 — T4, commandes et règles. Sur la graine 3, le choc frontal
+  à 1 032,5 m termine le vol témoin. En WebGL2 dans Chromium, le vol
+  continue après ce choc avec E sur l'Aerolis et un double toucher simulé
+  sur l'hélicoptère. Les 77 groupes de `just test` passent. Journaux dans
+  `build/c46/regles/` et `build/c46/integration/`. Les tâches restent
+  décochées en attendant le contrôle complet, bloqué jusqu'ici par C52.
 - 2026-12-26 — T1. Martin écarte le mouvement de la V5. La V6 privilégie
   les appuis de l'avion lors des manœuvres. Pause avant T2 pour valider
   le mouvement et choisir le premier support.

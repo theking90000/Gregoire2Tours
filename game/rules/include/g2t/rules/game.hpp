@@ -216,6 +216,8 @@ struct RulesSettings {
     CoinRules coins{};
     // The power-ups (C25).
     PowerUpRules power_ups{};
+    // The emergency carpet (C46), in seconds of unassisted flight.
+    Seconds carpet_duration = 15.0;
 
     // The score (C12, T5): points for each metre flown at x1. One per metre
     // ran far too fast (150 to 275 a second); 0.1 gives 15 to 28 (the
@@ -248,6 +250,13 @@ struct Score {
 // What the power-ups do in a game (C25): the seconds each has left (0: it
 // does not act), in world::PowerUp's order.
 using PowerUpTimes = std::array<Seconds, world::kPowerUpCount>;
+
+// One use per ordinary flight, independent of the collectible power-ups.
+struct Carpet {
+    bool    available = false; // still in reserve
+    Seconds left      = 0.0;   // positive while deployed, frozen while soaring
+    Seconds broke     = -1.0;  // play time of a rescue, never set on expiry
+};
 
 // The rules' state. Trivially copyable: the game keeps the previous and the
 // current ones for the view, like the simulation.
@@ -310,6 +319,7 @@ struct GameState {
     // view bursts its ring), -1 if it has not.
     Seconds untouchable_until = -1.0;
     Seconds shield_broke      = -1.0;
+    Carpet  carpet{};
     // The super-jump boosts the flight's jumps (on the ground only: a jump
     // keeps the gravity it took off with).
     bool jump_boosted = false;
@@ -398,6 +408,10 @@ public:
     [[nodiscard]] bool paused() const noexcept {
         return current_.phase == Phase::Flying ? simulation_.current().paused : current_.paused;
     }
+    [[nodiscard]] bool can_deploy_carpet() const noexcept {
+        return current_.phase == Phase::Flying && !paused() && current_.carpet.available &&
+               simulation_.current().flight.soar == sim::Soar::None;
+    }
     [[nodiscard]] const GameState& previous() const noexcept { return previous_; }
     // What happened during the last step (C17), in order; emptied by the
     // next step.
@@ -421,7 +435,7 @@ private:
     void start_flight(sim::Command command) noexcept;
     void apply(sim::Command command) noexcept;
     void forward(sim::Command command) noexcept;
-    void fly(Seconds dt) noexcept;
+    void fly(Seconds dt, bool deploy_carpet) noexcept;
     void judge(const sim::Contact& contact) noexcept;
     // `contact`: what was hit; null for a debug bump, or a forgiven front
     // contact (`forgiven`, C25 decision 22).
@@ -439,9 +453,11 @@ private:
     void soar(Seconds now) noexcept;
     void collect_sky_coins(const CoinPickup& pickup, Vec3d from, Vec3 motion,
                            Seconds time) noexcept;
-    // A shock the shield absorbs, or the grace after it: true when the
-    // plane goes through (`front`: it ran into it; else a bump).
-    [[nodiscard]] bool absorbed(const sim::Contact* contact, bool front) noexcept;
+    // A shield or a grace period takes even a light bump. Only a fatal
+    // contact still pending after that can break the carpet.
+    [[nodiscard]] bool absorbed(const sim::Contact* contact) noexcept;
+    [[nodiscard]] bool rescued(const sim::Contact* contact) noexcept;
+    void               pass_through(const sim::Contact* contact) noexcept;
     // An event where the plane is (`x` its own unless given).
     void emit(Event event) noexcept;
     void emit_moves(const sim::State& state) noexcept;

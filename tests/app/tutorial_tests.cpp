@@ -178,7 +178,10 @@ TEST_CASE("tutorial: a pause can resume at the hold, then the real deadline clea
     // The prompts timed out early, but this whole flight is still the tutorial.
     CHECK(run.game.simulation().current().play_time < 8);
     CHECK(run.flow.offers(run.game, shop).left == 0);
+    CHECK_FALSE(run.flow.can_deploy_carpet(run.game));
+    run.key(input::Key::E);
     run.advance(440);
+    CHECK(run.game.state().carpet.left == 0);
     CHECK(run.game.simulation().current().flight.distance > stopped + 1000);
     CHECK(run.moves == 0);
 }

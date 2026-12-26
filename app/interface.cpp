@@ -166,6 +166,7 @@ InterfaceInput Interface::feed(const input::Event& event) noexcept {
         .craft   = std::nullopt,
         .upgrade = std::nullopt,
         .offer   = touch.offer,
+        .on_hud  = touch.on_hud,
     };
 }
 

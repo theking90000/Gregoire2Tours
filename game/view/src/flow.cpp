@@ -187,7 +187,8 @@ std::optional<FlowIntent> Flow::intent(sim::Command command) const noexcept {
     switch (command) {
     case sim::Command::Pause: return FlowIntent::Pause;
     case sim::Command::Resume: return FlowIntent::Resume;
-    case sim::Command::Abandon: return std::nullopt; // the screens' own order, never the player's
+    case sim::Command::Carpet:
+    case sim::Command::Abandon: return std::nullopt; // no menu action
     case sim::Command::Action:
     case sim::Command::Left:
     case sim::Command::Right:
