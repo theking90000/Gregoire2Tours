@@ -24,7 +24,7 @@
  *   faces; `turn` (0, 90, 180, 270 degrees about y) brings its front to +z;
  *   or
  * - builder: a function of optimize-models.mjs that writes `file` itself
- *   (the plane's script); `livery`: the plane's livery, an id of
+ *   (the airliner or a C53 character with its joints); `livery`: the plane's livery, an id of
  *   liveries.mjs (Aerolis, the default, without).
  * - file: builder models only; the others are named after the id and the
  *   variant: tower.decor b → models/tower-decor-b.glb.

@@ -348,6 +348,283 @@
           "parts": []
         }
       ]
+    },
+    {
+      "id": "tung",
+      "name": "Tung Tung Tung Sahur",
+      "price": 5000,
+      "preview_yaw": 160,
+      "centre": [0, 7.747, 0],
+      "body_at": [-0.001, 5.836, -0.002],
+      "trails": [
+        [1.4, 1, 0.4],
+        [-1.4, 1, 0.4]
+      ],
+      "explosion": [0, 7.747, 0],
+      "nozzles": [
+        [1.4, 1, 0.4],
+        [-1.4, 1, 0.4]
+      ],
+      "parts": [
+        {
+          "name": "left",
+          "at": [1.4, 6.1, 0.45],
+          "axis": [1, 0, 0],
+          "speed": 10,
+          "swing": 0.39,
+          "pivot": [-0.792, 6.1, -1.015]
+        },
+        {
+          "name": "right",
+          "at": [0.1, 6.1, 0.45],
+          "axis": [1, 0, 0],
+          "speed": 10,
+          "swing": -0.39,
+          "pivot": [1.005, 6.1, -0.841]
+        }
+      ],
+      "liveries": [
+        {
+          "id": "tung",
+          "name": "Tung Tung Tung Sahur",
+          "tier": "free",
+          "tier_name": "Offerte",
+          "price": 0,
+          "model": "plane.tung",
+          "colors": {
+            "main": "#793F25",
+            "accent": "#F5C36C",
+            "body": "#BC742E"
+          },
+          "parts": [
+            "plane.tung.left",
+            "plane.tung.right"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tralalero",
+      "name": "Tralalero Tralala",
+      "price": 5000,
+      "preview_yaw": 122,
+      "centre": [0, 7.747, 0],
+      "body_at": [0.247, 4.367, 0],
+      "trails": [
+        [6.4, 1, 3],
+        [-6.4, 1, 3]
+      ],
+      "explosion": [0, 7.747, 0],
+      "nozzles": [
+        [6.4, 1, 3],
+        [-6.4, 1, 3]
+      ],
+      "parts": [
+        {
+          "name": "left",
+          "at": [2, 8, 3.4],
+          "axis": [1, 0, 0],
+          "speed": 10,
+          "swing": 0.28,
+          "pivot": [-2.694, 7.978, -1.69]
+        },
+        {
+          "name": "right",
+          "at": [-2, 8, 3.4],
+          "axis": [1, 0, 0],
+          "speed": 10,
+          "swing": -0.28,
+          "pivot": [2.467, 7.971, -2.47]
+        },
+        {
+          "name": "rear",
+          "at": [-1, 6, -4],
+          "axis": [1, 0, 0],
+          "speed": 20,
+          "swing": 0.2,
+          "pivot": [-1.055, 5.982, 0.497]
+        }
+      ],
+      "liveries": [
+        {
+          "id": "tralalero",
+          "name": "Tralalero Tralala",
+          "tier": "free",
+          "tier_name": "Offerte",
+          "price": 0,
+          "model": "plane.tralalero",
+          "colors": {
+            "main": "#008AE2",
+            "accent": "#F2FBFF",
+            "body": "#476C93"
+          },
+          "parts": [
+            "plane.tralalero.left",
+            "plane.tralalero.right",
+            "plane.tralalero.rear"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chimpanzini",
+      "name": "Chimpanzini Bananini",
+      "price": 5000,
+      "preview_yaw": -154,
+      "centre": [0, 7.747, 0],
+      "body_at": [0.653, 0.01, 0.003],
+      "trails": [
+        [5.6, 4.5, 0],
+        [-5.6, 4.5, 0]
+      ],
+      "explosion": [0, 7.747, 0],
+      "nozzles": [
+        [1.5, 2.5, -1],
+        [-1.5, 2.5, -1]
+      ],
+      "parts": [
+        {
+          "name": "left",
+          "at": [2, 7.4, 0],
+          "axis": [1, 0, 0],
+          "speed": 10,
+          "swing": 0.24,
+          "pivot": [-2.04, 3.633, 0.1]
+        },
+        {
+          "name": "right",
+          "at": [-2, 7.4, -0.4],
+          "axis": [1, 0, 0],
+          "speed": 10,
+          "swing": -0.24,
+          "pivot": [1.838, 5.186, 0.451]
+        }
+      ],
+      "liveries": [
+        {
+          "id": "chimpanzini",
+          "name": "Chimpanzini Bananini",
+          "tier": "free",
+          "tier_name": "Offerte",
+          "price": 0,
+          "model": "plane.chimpanzini",
+          "colors": {
+            "main": "#6F951B",
+            "accent": "#FFEAA3",
+            "body": "#F6BE21"
+          },
+          "parts": [
+            "plane.chimpanzini.left",
+            "plane.chimpanzini.right"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bombardino",
+      "name": "Bombardino Crocodilo",
+      "price": 5000,
+      "preview_yaw": 151,
+      "centre": [0, 7.747, 0],
+      "body_at": [0, -0.001, -0.008],
+      "trails": [
+        [21, 8.8, -5],
+        [-21, 8.8, -5]
+      ],
+      "explosion": [0, 7.747, 0],
+      "nozzles": [
+        [8.7, 7.9, -6.4],
+        [-8.7, 7.9, -6.4]
+      ],
+      "parts": [
+        {
+          "name": "left",
+          "at": [8.725, 8.56, 7.35],
+          "axis": [0, 0, 1],
+          "speed": 16,
+          "pivot": [0.996, 4.757, -0.4]
+        },
+        {
+          "name": "right",
+          "at": [-8.725, 8.56, 7.35],
+          "axis": [0, 0, 1],
+          "speed": 16,
+          "pivot": [0.203, 5.162, -0.4]
+        }
+      ],
+      "liveries": [
+        {
+          "id": "bombardino",
+          "name": "Bombardino Crocodilo",
+          "tier": "free",
+          "tier_name": "Offerte",
+          "price": 0,
+          "model": "plane.bombardino",
+          "colors": {
+            "main": "#36675C",
+            "accent": "#FBB32C",
+            "body": "#C2CFDB"
+          },
+          "parts": [
+            "plane.bombardino.left",
+            "plane.bombardino.right"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lirili",
+      "name": "Lirili Larila",
+      "price": 5000,
+      "preview_yaw": -133,
+      "centre": [0, 7.747, 0],
+      "body_at": [0, 1.121, 0.26],
+      "trails": [
+        [1.7, 1, -3.8],
+        [-1.7, 1, -3.8]
+      ],
+      "explosion": [0, 7.747, 0],
+      "nozzles": [
+        [1.7, 1, -3.8],
+        [-1.7, 1, -3.8]
+      ],
+      "parts": [
+        {
+          "name": "front",
+          "at": [-0.5, 1.5, 2.3],
+          "axis": [1, 0, 0],
+          "speed": 8,
+          "swing": 0.16,
+          "pivot": [0.064, 1.5, -0.663]
+        },
+        {
+          "name": "back",
+          "at": [0.6, 1.5, -4.5],
+          "axis": [1, 0, 0],
+          "speed": 8,
+          "swing": -0.16,
+          "pivot": [-0.039, 1.5, -0.322]
+        }
+      ],
+      "liveries": [
+        {
+          "id": "lirili",
+          "name": "Lirili Larila",
+          "tier": "free",
+          "tier_name": "Offerte",
+          "price": 0,
+          "model": "plane.lirili",
+          "colors": {
+            "main": "#764729",
+            "accent": "#EDC789",
+            "body": "#809639"
+          },
+          "parts": [
+            "plane.lirili.front",
+            "plane.lirili.back"
+          ]
+        }
+      ]
     }
   ]
 }

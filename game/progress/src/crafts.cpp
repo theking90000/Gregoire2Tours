@@ -7,6 +7,7 @@
 #include <cmath>
 #include <format>
 #include <initializer_list>
+#include <numbers>
 #include <utility>
 
 namespace g2t::progress {
@@ -60,7 +61,8 @@ read_fields(const yyjson_val* object, std::initializer_list<std::pair<const char
     if (!yyjson_is_obj(value)) {
         return Fail("expected an object");
     }
-    constexpr std::array<std::string_view, 5> kFields = {"name", "at", "pivot", "axis", "speed"};
+    constexpr std::array<std::string_view, 6> kFields = {"name", "at",    "pivot",
+                                                         "axis", "speed", "swing"};
     if (const auto key = unknown_key(value, kFields)) {
         return Fail(std::format("unknown field \"{}\"", *key));
     }
@@ -82,10 +84,16 @@ read_fields(const yyjson_val* object, std::initializer_list<std::pair<const char
         return Fail("speed: expected radians a second");
     }
     part.speed = static_cast<f32>(yyjson_get_num(speed));
+    if (const auto* swing = yyjson_obj_get(value, "swing")) {
+        if (!yyjson_is_num(swing) || std::abs(yyjson_get_num(swing)) > std::numbers::pi) {
+            return Fail("swing: expected an angle between -pi and pi radians");
+        }
+        part.swing = static_cast<f32>(yyjson_get_num(swing));
+    }
     return part;
 }
 
-// Its points and spinning parts (decision 6), into `craft`.
+// Its points and moving parts (decision 6), into `craft`.
 [[nodiscard]] std::optional<std::string> read_rig(const yyjson_val* value, Craft& craft) {
     if (auto problem =
             read_fields(value, {{"centre", &craft.centre}, {"explosion", &craft.explosion}})) {
@@ -150,8 +158,9 @@ read_fields(const yyjson_val* object, std::initializer_list<std::pair<const char
     if (!yyjson_is_obj(value)) {
         return Fail("expected an object");
     }
-    constexpr std::array<std::string_view, 9> kFields = {
-        "id", "name", "price", "centre", "trails", "explosion", "nozzles", "parts", "liveries",
+    constexpr std::array<std::string_view, 11> kFields = {
+        "id",      "name",  "price",    "centre",      "trails",  "explosion",
+        "nozzles", "parts", "liveries", "preview_yaw", "body_at",
     };
     if (const auto key = unknown_key(value, kFields)) {
         return Fail(std::format("unknown field \"{}\"", *key));
@@ -164,6 +173,19 @@ read_fields(const yyjson_val* object, std::initializer_list<std::pair<const char
     }
     if (!yyjson_is_str(name) || yyjson_get_len(name) == 0) {
         return Fail("name: expected a word");
+    }
+    if (const auto* yaw = yyjson_obj_get(value, "preview_yaw")) {
+        if (!yyjson_is_num(yaw) || std::abs(yyjson_get_num(yaw)) > 180.0) {
+            return Fail("preview_yaw: expected an angle between -180 and 180 degrees");
+        }
+        craft.preview_yaw = static_cast<f32>(yyjson_get_num(yaw));
+    }
+    if (const auto* offset = yyjson_obj_get(value, "body_at")) {
+        const auto point = read_point(offset);
+        if (!point) {
+            return Fail("body_at: expected [x, y, z]");
+        }
+        craft.body_at = *point;
     }
     craft.id                = text_of(id);
     craft.name              = text_of(name);

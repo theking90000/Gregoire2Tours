@@ -53,12 +53,13 @@ Orbit hangar_orbit(Seconds time, f32 aspect, const Rect& safe,
     // The sphere's half-width and half-height over the room's (shares of
     // the screen's height, as the lens's tangent counts them): the
     // tangent times the distance it needs.
-    const Rect& room   = frame->room;
-    const f32   wide   = frame->radius * settings.frame_width / (room.size().x * aspect);
-    const f32   tall   = frame->radius * settings.frame_height / room.size().y;
-    const f32   needed = std::max(wide, tall) / settings.fill;
-    const f32   tan_y  = std::tan(0.5f * orbit.fov_y);
-    orbit.distance     = clamp(needed / tan_y, settings.min_distance, settings.max_distance);
+    const Rect& room = frame->room;
+    const f32   wide = frame->radius * settings.frame_width / (room.size().x * aspect);
+    const f32   tall =
+        std::max(frame->radius * settings.frame_height, frame->half_height) / room.size().y;
+    const f32 needed = std::max(wide, tall) / settings.fill;
+    const f32 tan_y  = std::tan(0.5f * orbit.fov_y);
+    orbit.distance   = clamp(needed / tan_y, settings.min_distance, settings.max_distance);
     orbit.fov_y = std::min(2.0f * std::atan(needed / orbit.distance), radians(settings.max_fov_y));
     orbit.look  = frame->middle;
     orbit.lens_shift = {(2.0f * room.center().x) - 1.0f, 1.0f - (2.0f * room.center().y)};

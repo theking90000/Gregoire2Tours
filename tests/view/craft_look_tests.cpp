@@ -49,6 +49,25 @@ TEST_CASE("craft parts: the pivot stays on the axis, the rest turns about it") {
     CHECK(near(placed(rotor, tip, 1000.0 * turns), placed(rotor, tip, 0.0), 1e-2f));
 }
 
+TEST_CASE("craft parts: alternating steps reverse around fixed hips and rest at time zero") {
+    const Vec3      hip{0, 6, 0};
+    const Vec3      foot{0, 0, 0};
+    const CraftPart left{.model = asset_id("plane.tung.left"),
+                         .at    = hip,
+                         .pivot = hip,
+                         .axis  = kRight,
+                         .speed = 10,
+                         .swing = 0.39f};
+    CraftPart       right = left;
+    right.swing           = -left.swing;
+    CHECK(near(placed(left, foot, 0), foot, 1e-4f));
+    const f64 quarter = std::numbers::pi / (2 * left.speed);
+    CHECK(near(placed(left, hip, quarter), hip, 1e-4f));
+    CHECK(placed(left, foot, quarter).z < -2.0f);
+    CHECK(placed(right, foot, quarter).z > 2.0f);
+    CHECK(near(placed(left, foot, quarter * 3), placed(right, foot, quarter), 1e-4f));
+}
+
 TEST_CASE("craft parts: the airliner's look has none, its points C18's and C25's") {
     const view::CraftLook& look = view::kAirlinerLook;
     CHECK(look.spinning().empty());

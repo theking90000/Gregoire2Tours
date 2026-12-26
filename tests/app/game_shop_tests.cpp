@@ -298,7 +298,7 @@ namespace {
 TEST_CASE("game shop: the row of crafts, the airliner shown and flown from the start") {
     Shop                  shop(0);
     const view::ShopFrame frame = shop.shop.frame();
-    REQUIRE(frame.crafts.size() == 4);
+    REQUIRE(frame.crafts.size() == testing::game_crafts().size());
     CHECK(frame.crafts[0].name == "Avion de ligne");
     CHECK(frame.crafts[0].owned);
     CHECK(frame.crafts[1].name == "Biplan");
@@ -356,6 +356,62 @@ TEST_CASE("game shop: a craft not owned is shown, its cards locked, then bought 
     // Too poor for mimosa: nothing.
     shop.shop.buy(1);
     CHECK(shop.shop.frame().balance == 100);
+}
+
+TEST_CASE("game shop: each brainrot is previewed, bought once and flown from the saved profile") {
+    Shop shop(40'000);
+    shop.shop.buy(card_of("pivoine"));
+    const auto&            catalog = testing::game_crafts();
+    auto                   menu    = std::make_unique<view::ShopScreen>(testing::game_font().font);
+    constexpr input::Event kEnter{.type = input::EventType::KeyDown, .key = input::Key::Enter};
+    for (const auto* id : {"tung", "tralalero", "chimpanzini", "bombardino", "lirili"}) {
+        CAPTURE(id);
+        const auto& craft = craft_named(id);
+        REQUIRE(craft.liveries.size() == 1);
+        const AssetId model = craft.liveries.front().model_id;
+        static_cast<void>(shop.shop.update(GameScreen::Shop, 0, shop.library));
+        const u64 balance = shop.shop.frame().balance;
+        shop.shop.choose(craft_index(id));
+        const PlaneLooks preview = shop.until(GameScreen::Shop, 0, [&](const PlaneLooks& drawn) {
+            return drawn.parked.model == model;
+        });
+        CHECK(preview.parked.model == model);
+        CHECK(preview.plane.model != model);
+        if (craft.id == "tung") {
+            CHECK(preview.parked.preview_yaw == 160.0f);
+            CHECK(preview.parked.body_at.y > 5.0f);
+            CHECK(preview.parked.body_at.y < 7.0f);
+            REQUIRE(preview.parked.part_count == 2);
+            CHECK(preview.parked.parts[0].swing != 0.0f);
+            CHECK(preview.parked.parts[0].swing == -preview.parked.parts[1].swing);
+        }
+        const auto frame = shop.shop.frame();
+        REQUIRE(frame.cards.size() == 1);
+        CHECK_FALSE(frame.cards.front().owned);
+        menu->update(GameScreen::Shop, GameScreen::Title, frame, 0.0f);
+        menu->update(GameScreen::Shop, GameScreen::Title, frame, 2.0f);
+        for (const Vec2 size : {Vec2{320, 568}, Vec2{568, 320}}) {
+            menu->build(ui::Screen::of(size, 1, kUnitRect, view::kUiStyle.scale));
+            const auto& layout = menu->layout();
+            CHECK(layout.room.size().y > 0);
+            CHECK(layout.craft_size > 0);
+            CHECK(menu->batch().dropped() == 0);
+        }
+        CHECK_FALSE(menu->feed(kEnter).buy);
+        REQUIRE(menu->confirming());
+        const usize card = menu->feed(kEnter).buy.value_or(frame.cards.size());
+        REQUIRE(card == 0u);
+        shop.shop.buy(card);
+        shop.shop.choose(0);
+        CHECK(shop.shop.frame().worn == card_of("pivoine"));
+        shop.shop.choose(craft_index(id));
+        CHECK(shop.shop.frame().balance == balance - craft.price);
+        CHECK(shop.shop.update(GameScreen::Title, 0, shop.library).plane.model == model);
+        shop.saves.flush();
+        save::Saves reloaded{*shop.storage, 42, fixed_clock};
+        reloaded.load();
+        CHECK(progress::flown(reloaded.profile(), catalog).id == id);
+    }
 }
 
 TEST_CASE("game shop: choosing an owned craft flies it in its livery; each visit starts on it") {
@@ -417,6 +473,8 @@ TEST_CASE("game shop: a craft's look, its parts in the livery's colours") {
     CHECK(look.parts[0].model == asset_id("plane.helicopter.nocturne.rotor"));
     CHECK(look.parts[1].model == asset_id("plane.helicopter.nocturne.fan"));
     CHECK(look.parts[0].speed == doctest::Approx(helicopter.parts[0].speed));
+    CHECK(look.parts[0].swing == 0.0f);
+    CHECK(look.preview_yaw == 0.0f);
     CHECK(look.nozzle_count == 2);
     // The airliner's: the view's own default.
     const progress::Craft& airliner = testing::game_crafts().standard();

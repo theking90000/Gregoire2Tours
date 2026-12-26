@@ -23,7 +23,11 @@ export function createIO() {
 /** A glTF document holding `mesh` as one node named `name`. */
 export function meshDocument(mesh, name) {
   if (!mesh.triangleCount) throw new Error(`${name}: the model has no triangles`);
-  const { positions, normals, colors, indices } = toArrays(mesh);
+  return arraysDocument(toArrays(mesh), name);
+}
+
+/** One draw with the supplied normals and linear colours. */
+export function arraysDocument({ positions, normals, colors, indices }, name) {
   const doc = new Document();
   const buffer = doc.createBuffer();
   const accessor = (type, array) => doc.createAccessor().setType(type).setArray(array).setBuffer(buffer);

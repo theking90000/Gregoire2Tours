@@ -2,11 +2,11 @@
 
 | Statut | Jalon | Dépend de |
 |---|---|---|
-| Brouillon | À placer | C15, C22, C33 |
+| Prototype sur `brainrot-3d` | À placer | C15, C22, C33 |
 
 ## Objectif
 
-Dans **Skins**, choisir un personnage et le piloter tel quel. Bombardino
+Dans **Hangar → Appareils**, acheter un personnage et le piloter tel quel. Bombardino
 Crocodilo est déjà un avion. Pour les quatre autres, le gag tient justement
 au fait de voir voler un requin en baskets ou un éléphant-cactus en sandales.
 
@@ -32,66 +32,63 @@ justifier son vol.
 | [<img src="C53-brainrot-italien/bombardino-crocodilo.png" width="160" alt="Bombardino Crocodilo">](C53-brainrot-italien/bombardino-crocodilo.png) | **Bombardino Crocodilo** — Le long museau du crocodile forme le nez du bombardier argenté. Gueule ouverte, dents irrégulières, écailles jusqu'au fuselage, cockpit derrière les yeux et deux hélices. Conserver la petite bombe suspendue comme détail visuel. |
 | [<img src="C53-brainrot-italien/lirili-larila.png" width="160" alt="Lirili Larila">](C53-brainrot-italien/lirili-larila.png) | **Lirili Larila** — Tête d'éléphant, larges oreilles, défenses et trompe pendante recourbée au bout. Les côtes verticales du cactus descendent jusqu'aux deux énormes sandales brunes à boucles. Garder les talons bien distincts de dos. |
 
-## Décisions de conception proposées
+## Comportement sur la branche
 
-- Commencer par Bombardino pour juger le raccord entre peau et métal et
-  par Tung pour éprouver la silhouette la plus éloignée d'un avion.
-- Pour chaque personnage, comparer le modèle à la photo sous le même angle,
-  puis le regarder à taille de jeu depuis la caméra de poursuite. Si le
-  visage disparaît, essayer une pose de trois quarts ou un regard par-dessus
-  l'épaule. Montrer le visage de près au Hangar.
-- Les PNG restent dans la documentation. Construire les volumes en 3D,
-  y compris les accessoires visibles quand on fait tourner le modèle.
+Les cinq personnages suivent les quatre appareils existants. Prix proposé de
+**5 000 pièces par personnage**, avec sa seule apparence incluse. Le Hangar
+affiche le personnage de trois quarts et demande confirmation avant le débit.
+L'achat équipe le skin. Changer d'appareil conserve les livrées acquises.
 
-## Interfaces
+En course, les personnages regardent droit devant eux (+Z). La caméra les
+suit de dos. Les jambes de Tung et les deux baskets avant de Tralalero
+alternent. La troisième basket suit chaque pas. Les sandales de Lirili
+basculent et deux pans de la banane de Chimpanzini se balancent. Le corps
+accompagne la foulée. Bombardino fait tourner ses hélices. La pause fige ces
+mouvements en partie.
 
-Reprendre la [planche Appareils de C33](C33-appareils.md) et le
-[catalogue des appareils](../../tools/assets/crafts.mjs). Prévoir une
-apparence de base par personnage, chargée à la demande. Placer les points
-de départ des traînées et de la postcombustion sur chaque modèle.
-Contrôler l'encombrement et la silhouette avec les
-[tests des appareils](../../tools/assets/tests/crafts.test.mjs).
+Les [modèles détaillés](../../assets-src/models/brainrot-italien/) restent
+les sources. `just assets` génère les corps et les pièces mobiles chargés
+à la demande, dans la limite de 8 000 triangles par personnage assemblé.
+Le [catalogue](../../tools/assets/crafts.mjs) définit les achats, les poses
+du Hangar, les articulations et les effets. Le [générateur](../../tools/assets/character.mjs)
+préserve les couleurs et les normales. Chaque fichier GLB est centré sur sa
+base. Les champs `body_at`, `at` et `pivot` de `assets/crafts.json` replacent
+les pièces. Une amplitude `swing` signée règle le sens de la foulée.
 
-## Tâches
+## Relais pour la fusion
 
-**⏸ Pause — Valider les cinq références et le premier duo avant modélisation.**
+La branche `brainrot-3d` part de `7503c97`. Elle contient les originaux, les
+modèles de jeu, les changements du Hangar et les tests. La fusion dans
+`main` est confiée à l'agent d'intégration. La simulation, les prix des
+anciens appareils et le format des sauvegardes restent inchangés.
 
-- [ ] T1 — Présenter Bombardino et Tung dans la galerie. Pour chacun,
-  juxtaposer l'original, le rendu 3D sous le même angle et la vue en vol
-  avec la boîte de collision affichable.
+Le rapprochement local avec `main` à `00247de` indique deux conflits.
 
-**⏸ Pause — Comparer les deux rendus et choisir la pose de Tung en vol.**
+- Dans `engine/gfx/include/g2t/gfx/device.hpp`, conserver la capacité
+  `2 * 288 + 8` pour les 288 maillages de `SceneView`, les instances et l'UI.
+- Dans `game/view/src/scene_view.cpp`, garder la mise à jour et le dessin
+  du tapis de C46. Appliquer le mouvement de course au personnage quand il
+  vole seul. Sur le tapis, garder les pieds posés en passant un temps de
+  foulée nul à `add_craft` et en suspendant le balancement du corps.
+  Vérifier la transition avec la postcombustion.
 
-- [ ] T2 — Modéliser Tralalero. Vérifier que les trois baskets se distinguent
-  pendant un changement de couloir.
-- [ ] T3 — Modéliser Chimpanzini. Vérifier que la tête verte, les pans de
-  peau et la courbe de la banane restent lisibles sur téléphone.
-- [ ] T4 — Modéliser Lirili. Vérifier la silhouette du cactus et des sandales
-  de dos, puis le passage de la trompe et des pieds au ras du sol.
+Après résolution, vérifier le diff des deux boutiques (appareils et bonus),
+régénérer avec `just assets`, puis lancer `just test` et `just check web`.
+En cas de conflit sur les fichiers générés, repartir des sources combinées.
 
-**⏸ Pause — Examiner les cinq modèles en mouvement et choisir leur mode d'obtention.**
+## Contrôles avant clôture
 
-- [ ] T5 — Ajouter les cinq choix au Hangar. Équiper chacun, relancer le
-  jeu et vérifier la sélection sur une sauvegarde existante.
-- [ ] T6 — Rejouer le même parcours avec l'avion de ligne et les cinq skins.
-  Comparer les contacts, la visibilité des obstacles et la fluidité sur
-  téléphone. Contrôler les effets des bonus et le tapis de C46 s'il est intégré.
-
-## Critères de fin
-
-- Je reconnais les cinq personnages sans lire leur nom, au Hangar et en vol.
-- Je peux les faire tourner au Hangar et retrouver les détails des photos.
-- Je garde mes anciens skins et je passe les mêmes obstacles avec chacun.
-
-## Risques et questions ouvertes
-
-Tung et Lirili sont très hauts pour la boîte de collision commune. Essayer
-d'abord de les incliner en vol. Si les contacts paraissent injustes,
-comparer plusieurs poses avant de modifier leurs proportions.
-
-Le mode de déblocage reste à choisir. Pour les baskets de Tralalero,
-proposition à valider au regard de la règle du jeu sur les marques réelles
-— garder le bleu et le blanc avec un motif latéral inventé.
+- [ ] Confirmer le prix et vérifier l'achat puis le retour à une ancienne
+  livrée sur une sauvegarde de test après fusion.
+- [ ] Sur téléphone, vérifier la lisibilité des cinq silhouettes et la
+  fluidité pendant une esquive, un saut et une activation du tapis.
+- [ ] Comparer les contacts à ceux de l'avion de ligne sur le même parcours.
+  La boîte est commune. Les silhouettes étroites peuvent laisser croire
+  qu'un obstacle passe à côté. Par exemple, la vue arrière de Tung couvre
+  environ 9 % de la face de la boîte, contre 46 % pour l'avion. La
+  [planche Appareils](../../tools/gallery/appareils.js) permet d'afficher
+  cette boîte et les articulations. Les seuils de remplissage de C33
+  restent testés sur les avions et ne sont pas atteints par ces personnages.
 
 ## Journal
 
@@ -102,3 +99,6 @@ proposition à valider au regard de la règle du jeu sur les marques réelles
   sont préparés sur `brainrot-3d`. Les rendus proviennent des GLB rouverts
   dans Blender. Leur échelle et leur niveau de détail sont prévus pour la
   présentation. L'intégration et les essais en vol restent à faire.
+- 2026-12-26 — À la demande de Martin, essai des cinq achats sur la branche
+  dédiée, personnages tournés vers le parcours et animés. Aperçus WebGL2
+  en paysage et portrait émulé. Fusion et essai sur téléphone à venir.

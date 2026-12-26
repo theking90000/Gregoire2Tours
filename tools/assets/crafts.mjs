@@ -1,18 +1,19 @@
 /**
- * The crafts of the hangar (C33): the airliner and the three new ones
- * (biplane, helicopter, flying wing), each with its liveries and its
+ * The crafts of the hangar (C33): the airliner, three other aircraft
+ * and the five Italian brainrots, each with its liveries and its
  * price; and the other candidates, sketched for the gallery only
  * (SKETCHES). The one source: models.mjs makes their models from it
  * (craftModels) and `just assets` writes the game's craft catalog,
- * assets/crafts.json (craftCatalog). Every craft and livery is invented
+ * assets/crafts.json (craftCatalog). The aircraft liveries are invented
  * (no real aircraft, airline, air force or marking).
  *
  * Fair play (decision 2): every craft has the airliner's collision box
- * (PLANE_BOX) and flight; only the look changes. Each one must sit in the
- * airliner's bounds and fill its box (craft-fit.mjs; tested in
- * tests/crafts.test.mjs).
+ * (PLANE_BOX) and flight; only the look changes. All sit within the airliner's
+ * bounds. The C33 aircraft also have minimum fill ratios (craft-fit.mjs).
+ * The five upright C53 silhouettes deliberately stay character-shaped.
  *
  * Model ids (all on demand, category plane):
+ *   plane.<character>[.<part>]     character body or moving part
  *   plane.<craft>.<livery>          the craft in a livery (its body)
  *   plane.<craft>.<livery>.<part>   a spinning part in that livery
  * The airliner keeps its own (liveries.mjs: plane.airliner, plane.airliner.<id>).
@@ -41,7 +42,25 @@ export const AIRLINER_BOUNDS = { min: [-23.209, 0, -24], max: [23.209, 15.495, 2
  */
 export const CENTRE = [0, 7.747, 0];
 
-/** Each new craft's free livery comes with it; the other two are bought at the airliner's tiers (TIERS). */
+// C53: joints are in the assembled model. Both sides share a clock,
+// opposite signed amplitudes make them alternate. A zero swing spins.
+const stride = (name, at, swing, speed = 10) => ({ name, at, axis: [1, 0, 0], speed, swing });
+const propeller = (name, x) => {
+  const at = [x, 8.56, 7.35];
+  return { name, at, axis: [0, 0, 1], speed: 16 };
+};
+
+function character(id, name, file, previewYaw, joints, tip, nozzle, colors) {
+  const pair = ([x, y, z]) => [[x, y, z], [-x, y, z]];
+  return {
+    id, name, price: 5000, idea: "Brainrot italien", parts: joints.map((part) => part.name),
+    source: `assets-src/models/brainrot-italien/${file}.glb`,
+    previewYaw, joints, trails: pair(tip), nozzles: pair(nozzle),
+    liveries: [{ id, name, tier: "free", colors }],
+  };
+}
+
+/** The first livery is included. Only the C33 aircraft have extra paid liveries. */
 export const CRAFTS = [
   {
     id: "airliner",
@@ -88,6 +107,21 @@ export const CRAFTS = [
       { id: "eclipse", name: "Éclipse", tier: "rare", idea: "Rare : noir, bandes or, lumières orangées.", colors: { body: "#17181C", main: "#C9A23F", accent: "#FF9F1C" } },
     ],
   },
+  character("tung", "Tung Tung Tung Sahur", "tung-tung-tung-sahur", 160,
+    [stride("left", [1.4, 6.1, 0.45], 0.39), stride("right", [0.1, 6.1, 0.45], -0.39)],
+    [1.4, 1, 0.4], [1.4, 1, 0.4], { body: "#BC742E", main: "#793F25", accent: "#F5C36C" }),
+  character("tralalero", "Tralalero Tralala", "tralalero-tralala", 122,
+    [stride("left", [2, 8, 3.4], 0.28), stride("right", [-2, 8, 3.4], -0.28), stride("rear", [-1, 6, -4], 0.2, 20)],
+    [6.4, 1, 3], [6.4, 1, 3], { body: "#476C93", main: "#008AE2", accent: "#F2FBFF" }),
+  character("chimpanzini", "Chimpanzini Bananini", "chimpanzini-bananini", -154,
+    [stride("left", [2, 7.4, 0], 0.24), stride("right", [-2, 7.4, -0.4], -0.24)],
+    [5.6, 4.5, 0], [1.5, 2.5, -1], { body: "#F6BE21", main: "#6F951B", accent: "#FFEAA3" }),
+  character("bombardino", "Bombardino Crocodilo", "bombardino-crocodilo", 151,
+    [propeller("left", 8.725), propeller("right", -8.725)],
+    [21, 8.8, -5], [8.7, 7.9, -6.4], { body: "#C2CFDB", main: "#36675C", accent: "#FBB32C" }),
+  character("lirili", "Lirili Larila", "lirili-larila", -133,
+    [stride("front", [-0.5, 1.5, 2.3], 0.16, 8), stride("back", [0.6, 1.5, -4.5], -0.16, 8)],
+    [1.7, 1, -3.8], [1.7, 1, -3.8], { body: "#809639", main: "#764729", accent: "#EDC789" }),
 ];
 
 /** The other candidates (decision 1), sketched in one livery for the gallery; never built for the game. */
@@ -108,7 +142,7 @@ export function craftOf(id) {
 }
 
 /** The catalog id of a new craft's body in a livery: plane.<craft>.<livery>. */
-export const craftModel = (craft, livery) => `plane.${craft.id}.${livery.id}`;
+export const craftModel = (craft, livery) => craft.source ? `plane.${craft.id}` : `plane.${craft.id}.${livery.id}`;
 
 /** The catalog id of a spinning part in a livery: plane.<craft>.<livery>.<part>. */
 export const partModel = (craft, livery, part) => `${craftModel(craft, livery)}.${part}`;
@@ -122,6 +156,14 @@ const piece = (craft, livery, name) => ({ piece: name, ...livery.colors });
  * All on demand (the game asks for the worn craft and the one looked at).
  */
 export function craftModels() {
+  const characters = CRAFTS.filter((craft) => craft.source).flatMap((craft) =>
+    ["", ...craft.parts].map((part) => {
+      const id = part ? partModel(craft, craft.liveries[0], part) : craftModel(craft, craft.liveries[0]);
+      return {
+        id, category: "plane", onDemand: true, biomes: ["*"], ...(part ? { part: true } : {}),
+        builder: "character", file: `models/${id.replaceAll(".", "-")}.glb`, size: { height: 15.45 },
+      };
+    }));
   return CRAFTS.filter((craft) => craft.family).flatMap((craft) =>
     craft.liveries.flatMap((livery) => [
       { id: craftModel(craft, livery), category: "plane", onDemand: true, biomes: ["*"], family: craft.family, params: piece(craft, livery, "body") },
@@ -129,7 +171,7 @@ export function craftModels() {
         id: partModel(craft, livery, part), category: "plane", onDemand: true, biomes: ["*"], part: true,
         family: craft.family, params: piece(craft, livery, part),
       })),
-    ]));
+    ])).concat(characters);
 }
 
 /* ------------------------------------------------------------------ final coordinates */
@@ -187,7 +229,18 @@ export function sketchMesh(sketch) {
  * 22.5 m out, 1.6 m under and 6 m behind the centre; C25's nozzle 6.8 m
  * out, 3.6 m under, 1.2 m ahead), now in craft_look.hpp (kAirlinerLook).
  */
-export function craftRig(craft) {
+export function craftRig(craft, origins) {
+  if (craft.source) {
+    // Character GLBs are centred independently. Express each joint's
+    // assembly-space anchor in its mesh's own coordinates as well.
+    const [look] = craft.liveries;
+    const body_at = mm(origins.get(craftModel(craft, look)));
+    const parts = craft.joints.map((joint) => {
+      const base = origins.get(partModel(craft, look, joint.name));
+      return { ...joint, pivot: mm(joint.at.map((x, i) => x - base[i])) };
+    });
+    return { centre: CENTRE, body_at, trails: craft.trails, explosion: CENTRE, nozzles: craft.nozzles, parts };
+  }
   if (!craft.family) {
     const tip = (s) => mm([s * 22.5, CENTRE[1] - 1.6, -6]);
     const nozzle = (s) => mm([s * 6.8, CENTRE[1] - 3.6, 1.2]);
@@ -218,22 +271,19 @@ export const CRAFT_CATALOG_VERSION = 1;
  * spinning parts in that livery, in the order of the craft's `parts`).
  * The airliner's liveries are those of liveries.json, unchanged.
  */
-export function craftCatalog() {
+export function craftCatalog(origins) {
   const airliner = liveryCatalog().liveries.map((livery) => ({ ...livery, parts: [] }));
   return {
     version: CRAFT_CATALOG_VERSION,
     crafts: CRAFTS.map((craft) => {
-      const { centre, trails, explosion, nozzles, parts } = craftRig(craft);
+      const rig = craftRig(craft, origins);
       return {
         id: craft.id,
         name: craft.name,
         price: craft.price,
-        centre,
-        trails,
-        explosion,
-        nozzles,
-        parts,
-        liveries: craft.family
+        ...(craft.previewYaw ? { preview_yaw: craft.previewYaw } : {}),
+        ...rig,
+        liveries: craft.liveries
           ? craft.liveries.map((livery) => ({
             id: livery.id,
             name: livery.name,
@@ -253,5 +303,5 @@ export function craftCatalog() {
 /** Every livery of every craft, with its craft: [{ craft, livery }] (the airliner's from LIVERIES). */
 export function allLiveries() {
   return CRAFTS.flatMap((craft) =>
-    craft.family ? craft.liveries.map((livery) => ({ craft, livery })) : LIVERIES.map((entry) => ({ craft, livery: { id: entry.id, name: entry.livery.text, tier: entry.tier } })));
+    craft.liveries ? craft.liveries.map((livery) => ({ craft, livery })) : LIVERIES.map((entry) => ({ craft, livery: { id: entry.id, name: entry.livery.text, tier: entry.tier } })));
 }

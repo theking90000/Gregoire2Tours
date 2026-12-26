@@ -1,4 +1,4 @@
-// The hangar's crafts (C33): every craft and sketch sits in the airliner's
+// The hangar (C33, C53): every aircraft and sketch sits in the airliner's
 // bounds and fills its collision box (decision 2), the crafts' liveries and
 // prices follow the shop's rules.
 import { describe, expect, test } from "bun:test";
@@ -14,7 +14,18 @@ import { buildPlaneMesh } from "../plane-model.mjs";
 import { PALETTE } from "../modeling/palette.mjs";
 
 const catalog = JSON.parse(readFileSync(new URL("../../../assets/catalog.json", import.meta.url), "utf8"));
-const NEW = CRAFTS.filter((craft) => craft.family);
+const written = JSON.parse(readFileSync(new URL("../../../assets/crafts.json", import.meta.url), "utf8"));
+// The build centres the GLBs individually. Reassemble the exported meshes
+// from the local pivots before checking the whole character and the rig.
+const origins = new Map();
+for (const { body_at, parts, liveries: [look] } of written.crafts) {
+  if (!body_at) continue;
+  origins.set(look.model, body_at);
+  parts.forEach(({ at, pivot }, i) => origins.set(look.parts[i], at.map((x, j) => x - pivot[j])));
+}
+const PAID = CRAFTS.slice(1);
+const AIRCRAFT = PAID.filter((craft) => craft.family);
+const CHARACTERS = PAID.filter((craft) => craft.source);
 const variantOf = (id) => catalog.assets.find((e) => e.id === id)?.variants[0];
 const near = (a, b, tolerance = 0.01) => a.every((v, i) => Math.abs(v - b[i]) <= tolerance);
 
@@ -62,8 +73,8 @@ describe("the airliner is the reference", () => {
   });
 });
 
-describe("every craft sits in the airliner and fills its box (decision 2)", () => {
-  for (const craft of NEW) {
+describe("every C33 aircraft sits in the airliner and fills its box (decision 2)", () => {
+  for (const craft of AIRCRAFT) {
     test(`${craft.id}: in the airliner's bounds, spinning parts swept`, () => {
       const { envelope } = assembled(craft);
       expect(holds(AIRLINER_BOUNDS, envelope)).toBe(true);
@@ -88,17 +99,18 @@ describe("every craft sits in the airliner and fills its box (decision 2)", () =
 });
 
 describe("crafts, liveries and prices", () => {
-  test("the airliner first and free, then the three chosen, dearer one after the other", () => {
-    expect(CRAFTS.map((c) => c.id)).toEqual(["airliner", "biplane", "helicopter", "flying-wing"]);
+  test("the airliner first and free, then paid crafts by increasing price", () => {
+    expect(CRAFTS.map((c) => c.id)).toEqual(["airliner", "biplane", "helicopter", "flying-wing",
+      "tung", "tralalero", "chimpanzini", "bombardino", "lirili"]);
     expect(CRAFTS[0].price).toBe(0);
-    const prices = NEW.map((c) => c.price);
+    const prices = PAID.map((c) => c.price);
     expect([...prices].sort((a, b) => a - b)).toEqual(prices);
     // Decision 7: 2 000 to 6 000 coins.
     expect(prices.every((p) => p >= 2000 && p <= 6000)).toBe(true);
   });
 
   test("three liveries each: the first comes with the craft, two at the shop's tiers", () => {
-    for (const craft of NEW) {
+    for (const craft of AIRCRAFT) {
       expect(craft.liveries).toHaveLength(3);
       expect(craft.liveries[0].tier).toBe("free");
       for (const livery of craft.liveries.slice(1)) {
@@ -111,11 +123,11 @@ describe("crafts, liveries and prices", () => {
   });
 
   test("livery ids and names are unique across every craft (the save keeps one set of bought liveries)", () => {
-    const ids = [...LIVERIES.map((l) => l.id), ...NEW.flatMap((c) => c.liveries.map((l) => l.id))];
+    const ids = [...LIVERIES.map((l) => l.id), ...PAID.flatMap((c) => c.liveries.map((l) => l.id))];
     expect(new Set(ids).size).toBe(ids.length);
-    const names = NEW.flatMap((c) => c.liveries.map((l) => l.name));
+    const names = PAID.flatMap((c) => c.liveries.map((l) => l.name));
     expect(new Set(names).size).toBe(names.length);
-    for (const craft of NEW)
+    for (const craft of PAID)
       for (const { colors } of craft.liveries)
         for (const key of ["body", "main", "accent"]) expect(colors[key]).toMatch(/^#[0-9A-F]{6}$/);
   });
@@ -143,11 +155,12 @@ describe("crafts, liveries and prices", () => {
 
 describe("the crafts' models and catalog (T2)", () => {
   test("one body per craft and livery, and its spinning parts, on demand in the catalog", () => {
-    for (const craft of NEW)
+    for (const craft of PAID)
       for (const livery of craft.liveries) {
         const ids = [craftModel(craft, livery), ...craft.parts.map((part) => partModel(craft, livery, part))];
         for (const [i, id] of ids.entries()) {
-          expect(MODELS.find((m) => m.id === id)).toMatchObject({ category: "plane", onDemand: true, family: craft.family, ...(i ? { part: true } : {}) });
+          const builder = craft.source ? { builder: "character" } : { family: craft.family };
+          expect(MODELS.find((m) => m.id === id)).toMatchObject({ category: "plane", onDemand: true, ...builder, ...(i ? { part: true } : {}) });
           const entry = catalog.assets.find((e) => e.id === id);
           expect(entry).toMatchObject({ category: "plane", on_demand: true, biomes: ["*"] });
         }
@@ -155,7 +168,7 @@ describe("the crafts' models and catalog (T2)", () => {
   });
 
   test("a craft and its parts stay well within the plane's triangle budget", () => {
-    for (const craft of NEW)
+    for (const craft of PAID)
       for (const livery of craft.liveries) {
         const triangles = [craftModel(craft, livery), ...craft.parts.map((part) => partModel(craft, livery, part))]
           .reduce((n, id) => n + variantOf(id).triangles, 0);
@@ -164,8 +177,32 @@ describe("the crafts' models and catalog (T2)", () => {
       }
   });
 
+  for (const craft of CHARACTERS) {
+    test(`${craft.id}: one included look and a complete assembly in the airliner's bounds`, () => {
+      expect(craft.liveries).toHaveLength(1);
+      const [livery] = craft.liveries;
+      const ids = [craftModel(craft, livery), ...craft.parts.map((part) => partModel(craft, livery, part))];
+      const bounds = boundsOf(ids.flatMap((id) => {
+        const { min, max } = variantOf(id).bounds;
+        return [min, max].map((point) => point.map((x, i) => x + origins.get(id)[i]));
+      }));
+      expect(holds(AIRLINER_BOUNDS, bounds)).toBe(true);
+      expect(near([bounds.min[0] + bounds.max[0], bounds.min[1], bounds.min[2] + bounds.max[2]], [0, 0, 0], 0.1)).toBe(true);
+      expect(bounds.max[1]).toBeGreaterThan(15);
+      const { trails, nozzles, parts } = craftRig(craft, origins);
+      for (const point of [...trails, ...nozzles])
+        expect(holds(bounds, { min: point, max: point })).toBe(true);
+      expect(parts.map((part) => part.name)).toEqual(craft.parts);
+      for (const part of parts) {
+        const mesh = variantOf(partModel(craft, livery, part.name)).bounds;
+        expect(holds(mesh, { min: part.pivot, max: part.pivot }, 0.5)).toBe(true);
+        expect(holds(bounds, { min: part.at, max: part.at })).toBe(true);
+      }
+    });
+  }
+
   test("a part's pivot is where its model puts it, the same in every livery, and on its craft", () => {
-    for (const craft of NEW) {
+    for (const craft of AIRCRAFT) {
       const rig = craftRig(craft);
       craft.liveries.forEach((livery, index) => {
         const { body, parts } = craftMeshes(craft, index);
@@ -204,7 +241,7 @@ describe("the crafts' models and catalog (T2)", () => {
   });
 
   test("trails and flames leave from both sides, the explosion from the craft", () => {
-    for (const craft of NEW) {
+    for (const craft of AIRCRAFT) {
       const { trails, explosion, nozzles } = craftRig(craft);
       const { body } = craftMeshes(craft, 0);
       expect(trails).toHaveLength(2);
@@ -218,8 +255,7 @@ describe("the crafts' models and catalog (T2)", () => {
   });
 
   test("the game's craft catalog is written from this list (assets/crafts.json)", () => {
-    const written = JSON.parse(readFileSync(new URL("../../../assets/crafts.json", import.meta.url), "utf8"));
-    expect(written).toEqual(craftCatalog());
+    expect(written).toEqual(craftCatalog(origins));
     expect(written.crafts.map((c) => c.id)).toEqual(CRAFTS.map((c) => c.id));
     // The airliner's liveries are liveries.json's, unchanged.
     expect(written.crafts[0].liveries.map(({ parts, ...l }) => l)).toEqual(liveryCatalog().liveries);

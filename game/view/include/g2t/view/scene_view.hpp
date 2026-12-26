@@ -263,7 +263,7 @@ public:
     static constexpr usize kEffectMeshes =
         5 + ExplosionLook{}.fire.size() + ExplosionLook{}.smoke.size() +
         ExplosionLook{}.debris.size() + PowerUpLook{}.flame_colors.size();
-    static constexpr u32 kMaxMeshes    = 256;
+    static constexpr u32 kMaxMeshes    = 288;
     static constexpr u32 kMaxInstances = 4096;
 
     explicit SceneView(const gfx::Device& device, ShadowQuality shadows = {});
@@ -338,10 +338,10 @@ private:
     // in a game, by the real time under the title and in the shop.
     void spin(const FrameContext& context, f32 played) noexcept;
     // A craft's `body` turned by `rotation` about the point the flight puts
-    // at `centre` (CraftLook::centre), its spinning parts with it (those on
-    // the GPU), at the spin clock's time.
-    void add_craft(ModelRef body, const CraftLook& look, Vec3d centre, Quat rotation,
-                   Vec3d eye) noexcept;
+    // at `centre` (CraftLook::centre), its moving parts with it. Legs rest
+    // at time zero in the shop, rotors keep spinning.
+    void add_craft(ModelRef body, const CraftLook& look, Vec3d centre, Quat rotation, Vec3d eye,
+                   Seconds run_time = 0.0) noexcept;
     void add_rotor(const world::Rotor& rotor, Vec3d position, Quat turn, Vec3d eye) noexcept;
     // A point of the craft (its own terms) where it flies, centred at
     // `centre`, turned by `rotation`.

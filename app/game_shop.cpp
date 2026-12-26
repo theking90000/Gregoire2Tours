@@ -59,9 +59,11 @@ void request(assets::Library& library, const view::CraftLook& look, assets::Prio
 
 view::CraftLook look_of(const progress::Craft& craft, const progress::Livery& livery) noexcept {
     view::CraftLook look{
-        .model     = livery.model_id,
-        .centre    = craft.centre,
-        .explosion = craft.explosion,
+        .model       = livery.model_id,
+        .centre      = craft.centre,
+        .preview_yaw = craft.preview_yaw,
+        .body_at     = craft.body_at,
+        .explosion   = craft.explosion,
     };
     for (usize i = 0; i < std::min(craft.trails.size(), look.trails.size()); ++i) {
         look.trails.at(i) = craft.trails[i];
@@ -80,6 +82,7 @@ view::CraftLook look_of(const progress::Craft& craft, const progress::Livery& li
             .pivot = part.pivot,
             .axis  = part.axis,
             .speed = part.speed,
+            .swing = part.swing,
         };
         ++look.part_count;
     }

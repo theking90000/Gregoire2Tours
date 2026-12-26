@@ -155,6 +155,7 @@ struct HangarFrame {
     Rect room{};
     f32  radius = 0.0f;
     Vec3 middle{};
+    f32  half_height = 0.0f; // upright models may be taller than half the radius
 };
 
 // The shop's camera `time` seconds on (its sway's clock) around the plane

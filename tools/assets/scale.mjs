@@ -23,16 +23,23 @@ const AXES = { width: 0, height: 1, length: 2 };
  * the box is centred in x and z and rests on y = 0. Without `size`, the file
  * is already in metres and is only moved. Same file in, same bytes out.
  */
-export async function fitModel(io, path, size) {
+export async function fitModel(io, path, size, frame) {
   const entries = Object.entries(size ?? {});
   if (size !== undefined && (entries.length !== 1 || !(entries[0][0] in AXES) || !(entries[0][1] > 0)))
     throw new Error(`${path}: size must be one of { width | height | length: metres }, got ${JSON.stringify(size)}`);
 
   const doc = await io.read(path);
   const scene = doc.getRoot().getDefaultScene() ?? doc.getRoot().listScenes()[0];
-  const { min, max } = getBounds(scene);
-  // Without a size, the model is already in metres (C22 families): only recentred.
-  const k = size === undefined ? 1 : entries[0][1] / (max[AXES[entries[0][0]]] - min[AXES[entries[0][0]]]);
+  // Scale articulated meshes as an assembly, but centre each file on
+  // its own base. Return that base in the assembly for the joint rig.
+  const bounds = getBounds(scene);
+  const { min, max } = bounds;
+  const whole = frame ?? bounds;
+  const axis = size === undefined ? undefined : AXES[entries[0][0]];
+  const k = axis === undefined ? 1 : entries[0][1] / (whole.max[axis] - whole.min[axis]);
+  const base = (box) => box.min.map((x, i) => i === 1 ? x : (x + box.max[i]) / 2);
+  const origin = base(whole);
+  const at = base(bounds).map((v, i) => k * (v - origin[i]));
   // New world position: k * old + offset, with the base centre at the origin.
   const offset = [-k * (min[0] + max[0]) / 2, -k * min[1], -k * (min[2] + max[2]) / 2];
 
@@ -46,5 +53,5 @@ export async function fitModel(io, path, size) {
   await io.write(path, doc);
 
   const fitted = getBounds(scene);
-  return { scale: k, size: fitted.max.map((v, a) => v - fitted.min[a]) };
+  return { scale: k, at, size: fitted.max.map((v, a) => v - fitted.min[a]) };
 }

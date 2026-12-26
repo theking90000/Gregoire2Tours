@@ -21,13 +21,14 @@ namespace g2t::view {
 // collision box (C33 decision 2).
 
 // A part turned by the view every frame (C33 decision 5: a propeller, a
-// rotor), a model of its own.
+// rotor, a leg), a model of its own.
 struct CraftPart {
     AssetId model;
     Vec3    at{};             // where its axis goes through the craft
     Vec3    pivot{};          // the same point in the part model's own terms
     Vec3    axis{0, 1.0f, 0}; // unit, in the craft's terms
-    f32     speed = 0.0f;     // radians a second, right-hand rule about `axis`
+    f32     speed = 0.0f;     // radians a second
+    f32     swing = 0.0f;     // signed amplitude in radians, zero for a continuous spin
 };
 
 // Where a part is drawn at `time` (seconds), in the craft model's terms:
@@ -41,7 +42,9 @@ struct PartPose {
 [[nodiscard]] inline PartPose part_pose(const CraftPart& part, f64 time, f32 phase = 0) noexcept {
     // The angle wrapped first: f32 keeps it precise however long the game.
     const f64 turn = std::fmod(static_cast<f64>(part.speed) * time + phase, 2.0 * std::numbers::pi);
-    const Quat spin = Quat::from_axis_angle(part.axis, static_cast<f32>(turn));
+    const f32 angle = static_cast<f32>(turn);
+    const Quat spin =
+        Quat::from_axis_angle(part.axis, part.swing == 0.0f ? angle : part.swing * std::sin(angle));
     return {.rotation = spin, .offset = part.at - (spin * part.pivot)};
 }
 
@@ -51,6 +54,9 @@ struct CraftLook {
     AssetId model;
     // The point put where the simulation flies (its collision box's centre).
     Vec3 centre{};
+    // Character portrait angle in the hangar only (degrees).
+    f32  preview_yaw = 0.0f;
+    Vec3 body_at{}; // origin of the body mesh in the assembled craft
     // Where the wing trails (C18) and a bump's sparks leave from, left (+x)
     // then right; none when `trail_count` is 0.
     std::array<Vec3, 2> trails{};
@@ -59,7 +65,7 @@ struct CraftLook {
     // Where the afterburner's flames leave (C25), left then right.
     std::array<Vec3, 2> nozzles{};
     u32                 nozzle_count = 0;
-    // Its spinning parts, each drawn once its model is on the GPU.
+    // Its moving parts, each drawn once its model is on the GPU.
     std::array<CraftPart, kMaxParts> parts{};
     u32                              part_count = 0;
 

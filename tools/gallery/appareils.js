@@ -1,13 +1,11 @@
-// Board of the hangar's crafts (C33 T1, T2): the airliner, the three crafts
-// chosen (biplane, helicopter, flying wing) in their liveries, and sketches
+// Board of the hangar's crafts: the airliner, the other crafts in their
+// liveries, the imported characters, and sketches
 // of the other candidates, on the grid over the world of peaks, as in the
 // game: the craft looked at on the middle lane, the airliner on the left
 // one, the two fighter jets behind (C10's places). Each one shows the
 // airliner's collision box (the same for all, decision 2), its attachment
 // points (trails, explosion, spinning parts' axes) and how it fills the
-// box (craft-fit.mjs, the numbers of tests/crafts.test.mjs). Built in the
-// page from tools/assets/crafts.mjs, no .glb needed but the decor's and the
-// jet's.
+// box (craft-fit.mjs, the numbers of tests/crafts.test.mjs).
 //
 // ?craft=<id>&livery=<id> picks one, ?mode=all shows them all side by side,
 // #rear, #quarter, #side or #top picks the camera (the game's by default).
@@ -16,8 +14,8 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { LANES, laneX, poses } from "../assets/lanes.mjs";
 import { resolveLivery } from "../assets/plane-model.mjs";
 import { LIVERIES, TIERS } from "../assets/liveries.mjs";
-import { AIRLINER_BOUNDS, CENTRE, CRAFTS, PLANE_BOX, SKETCHES, craftMeshes, craftRig, sketchMesh } from "../assets/crafts.mjs";
-import { FIT, boundsOf, fill, holds, swept } from "../assets/craft-fit.mjs";
+import { AIRLINER_BOUNDS, CENTRE, CRAFTS, PLANE_BOX, SKETCHES, craftMeshes, craftModel, craftRig, partModel, sketchMesh } from "../assets/crafts.mjs";
+import { FIT, boundsOf, fill, holds, swept, turnAbout } from "../assets/craft-fit.mjs";
 import { SKY, collisionBoxes, liveryPlane, loadCatalog, loadModel, makeScene, meshObject } from "./render.js";
 import { addHeightFog, decor, hash, heightFog } from "./peaks.js";
 
@@ -33,7 +31,7 @@ const ENTRIES = [
     idea: craft.idea,
     price: craft.price,
     craft,
-    liveries: craft.family
+    liveries: craft.liveries
       ? craft.liveries.map((l) => ({ id: l.id, name: l.name, tier: l.tier, chips: [l.colors.main, l.colors.accent, l.colors.body], idea: l.idea }))
       : LIVERIES.map((entry) => {
         const { colors } = resolveLivery(entry.livery);
@@ -49,12 +47,28 @@ const ENTRIES = [
   })),
 ];
 
-/** Triangles of a three.js mesh in its own coordinates. */
-function geometryTriangles(geometry) {
-  const p = geometry.attributes.position, index = geometry.index;
-  const at = (i) => [p.getX(i), p.getY(i), p.getZ(i)];
+/** Measure before placement on the lane, including the glTF node transforms. */
+function geometryTriangles(object) {
   const out = [];
-  for (let i = 0; i < index.count; i += 3) out.push([at(index.getX(i)), at(index.getX(i + 1)), at(index.getX(i + 2))]);
+  object.updateMatrixWorld(true);
+  object.traverse((mesh) => {
+    if (!mesh.isMesh) return;
+    const { index, attributes: { position } } = mesh.geometry;
+    const vertices = Array.from({ length: position.count }, (_, i) =>
+      new THREE.Vector3().fromBufferAttribute(position, i).applyMatrix4(mesh.matrixWorld).toArray());
+    const at = (i) => vertices[index ? index.getX(i) : i];
+    for (let i = 0; i < (index?.count ?? vertices.length); i += 3) out.push([at(i), at(i + 1), at(i + 2)]);
+  });
+  return out;
+}
+
+/** Sample a swinging limb only between its two extremes, at the same resolution as a rotor. */
+function partEnvelope(points, { at, axis, swing }) {
+  if (!swing) return swept(points, at, axis);
+  const steps = Math.max(1, Math.ceil(Math.abs(swing) / (Math.PI / 36)));
+  const out = [];
+  for (let i = -steps; i <= steps; i++)
+    for (const point of points) out.push(turnAbout(point, at, axis, i * swing / steps));
   return out;
 }
 
@@ -93,40 +107,44 @@ function rigMarkers(rig) {
 function buildCraft(entry, index) {
   const object = new THREE.Group();
   const spinners = [];
-  let triangles = [], envelope = [];
+  const rig = entry.sketch ? null : entry.rig ?? craftRig(entry.craft);
+  let triangles, pieces = [];
   if (entry.sketch) {
     const mesh = sketchMesh(entry.sketch);
     object.add(meshObject(mesh));
     triangles = mesh.triangles.map((t) => t.p);
-    envelope = triangles.flat();
   } else if (!entry.craft.family) {
-    const plane = liveryPlane(LIVERIES[index].livery);
-    object.add(plane);
-    triangles = geometryTriangles(plane.geometry);
-    envelope = triangles.flat();
+    const livery = entry.liveries[index];
+    const body = entry.craft.source ? livery.model : liveryPlane(LIVERIES[index].livery);
+    if (rig.body_at) body.position.add(new THREE.Vector3(...rig.body_at));
+    object.add(body);
+    pieces = livery.parts ?? [];
+    triangles = geometryTriangles(object);
   } else {
     const { body, parts } = craftMeshes(entry.craft, index);
     object.add(meshObject(body));
     triangles = body.triangles.map((t) => t.p);
-    envelope = triangles.flat();
-    for (const part of parts) {
-      // The pivot at `at`, turned about the axis; the part moved so that its pivot is there.
-      const pivot = new THREE.Group();
-      pivot.position.set(...part.at);
-      const mesh = meshObject(part.mesh);
-      mesh.position.set(...part.pivot.map((v) => -v));
-      pivot.add(mesh);
-      object.add(pivot);
-      spinners.push({ pivot, axis: new THREE.Vector3(...part.axis), speed: part.speed });
-      const placed = part.mesh.triangles.map((t) => t.p.map((q) => q.map((v, a) => v - part.pivot[a] + part.at[a])));
-      triangles = triangles.concat(placed);
-      envelope = envelope.concat(swept(placed.flat(), part.at, part.axis));
-    }
+    pieces = parts.map((part) => meshObject(part.mesh));
+  }
+  let envelope = triangles.flat();
+  for (const [i, piece] of pieces.entries()) {
+    const part = rig.parts[i];
+    const pivot = new THREE.Group();
+    pivot.position.set(...part.at);
+    piece.position.sub(new THREE.Vector3(...part.pivot));
+    pivot.add(piece);
+    object.add(pivot);
+    spinners.push({ pivot, axis: new THREE.Vector3(...part.axis), speed: part.speed, swing: part.swing });
+    const placed = geometryTriangles(pivot);
+    triangles = triangles.concat(placed);
+    envelope = envelope.concat(partEnvelope(placed.flat(), part));
   }
   object.add(collisionBoxes([PLANE_BOX]));
-  if (!entry.sketch) object.add(rigMarkers(craftRig(entry.craft)));
+  if (rig) object.add(rigMarkers(rig));
   object.traverse((o) => {
-    if (o.isMesh && o.material.isMeshLambertMaterial) addHeightFog(o.material);
+    if (!o.isMesh || !o.material.isMeshLambertMaterial) return;
+    if (entry.craft?.source) o.material.flatShading = false; // keep the character's smooth normals
+    addHeightFog(o.material);
   });
   return { object, spinners, triangles, envelope: boundsOf(envelope) };
 }
@@ -170,8 +188,7 @@ const decorGroup = new THREE.Group();
 const lines = new THREE.Group();
 scene.add(decorGroup, lines);
 
-async function buildWorld() {
-  const catalog = await loadCatalog();
+async function buildWorld(catalog) {
   const ids = ["tower.decor", "tower.skyline", "plane.chaser"];
   const entries = catalog.assets.filter((e) => ids.includes(e.id));
   if (entries.length !== ids.length) $("#status").textContent = "Décor ou jet absent du catalogue : lancer just assets.";
@@ -346,14 +363,14 @@ for (const shot of ["game", "rear", "quarter", "side", "top"]) $(`#${shot}`).add
 });
 for (const id of ["boxes", "points", "chasers", "decor", "lines"]) $(`#${id}`).addEventListener("change", applyToggles);
 $("#airliner").addEventListener("change", () => show());
-window.addEventListener("keydown", (e) => {
+function navigate(e) {
   if (e.key === "ArrowRight") select(view.entry + 1, 0);
   else if (e.key === "ArrowLeft") select(view.entry - 1, 0);
   else if (e.key === "ArrowDown") select(view.entry, (view.livery + 1) % ENTRIES[view.entry].liveries.length);
   else if (e.key === "ArrowUp") select(view.entry, (view.livery + ENTRIES[view.entry].liveries.length - 1) % ENTRIES[view.entry].liveries.length);
   else return;
   e.preventDefault();
-});
+}
 
 if (import.meta.hot) {
   import.meta.hot.on("g2t:build", ({ state, message }) => {
@@ -365,7 +382,9 @@ if (import.meta.hot) {
 /* ------------------------------------------------------------------ frame */
 
 function cells(w, h) {
-  const [columns, rows] = w >= h ? [4, 2] : [2, 4];
+  const short = Math.ceil(Math.sqrt(ENTRIES.length / 2));
+  const long = Math.ceil(ENTRIES.length / short);
+  const [columns, rows] = w >= h ? [long, short] : [short, long];
   const cw = w / columns, ch = h / rows;
   return ENTRIES.map((_, i) => ({ x: (i % columns) * cw, y: Math.floor(i / columns) * ch, w: cw, h: ch }));
 }
@@ -377,8 +396,12 @@ function frame(now) {
   last = now;
   const t = (now - start) / 1000;
   if ($("#turn").checked) holder.rotation.y += dt * 0.35;
+  const spinTime = $("#spin").checked ? t : 0;
   for (const { spinners } of built.values())
-    for (const { pivot, axis, speed } of spinners) pivot.quaternion.setFromAxisAngle(axis, $("#spin").checked ? speed * t : 0);
+    for (const { pivot, axis, speed, swing } of spinners) {
+      const phase = speed * spinTime;
+      pivot.quaternion.setFromAxisAngle(axis, swing ? swing * Math.sin(phase) : phase);
+    }
   for (const jet of jets.children) jet.position.x = laneX(LANES, 1) + jet.userData.side * (portrait() ? 17 : 24);
   const w = window.innerWidth, h = window.innerHeight;
   renderer.setSize(w, h, false);
@@ -407,7 +430,25 @@ function frame(now) {
 }
 
 async function main() {
+  const [catalog, { crafts }] = await Promise.all([
+    loadCatalog(),
+    fetch("/assets/crafts.json", { cache: "no-store" }).then((response) => response.json()),
+  ]);
+  async function loadPiece(id) {
+    const variant = catalog.assets.find((asset) => asset.id === id)?.variants[0];
+    if (!variant) throw new Error(`${id} absent du catalogue : lancer just assets.`);
+    return (await loadModel(variant.file)).object;
+  }
+  await Promise.all(ENTRIES.filter((entry) => entry.craft?.source).map(async (entry) => {
+    const { craft, liveries: [livery] } = entry;
+    // The exported body and parts are each centred separately. Their offsets come from the build.
+    entry.rig = crafts.find((rig) => rig.id === craft.id);
+    if (!entry.rig) throw new Error(`${craft.id} absent de crafts.json : lancer just assets.`);
+    const ids = [craftModel(craft, livery), ...craft.parts.map((part) => partModel(craft, livery, part))];
+    [livery.model, ...livery.parts] = await Promise.all(ids.map(loadPiece));
+  }));
   fillPanel();
+  window.addEventListener("keydown", navigate);
   const params = new URLSearchParams(window.location.search);
   const asked = ENTRIES.findIndex((e) => e.id === params.get("craft"));
   const entry = asked >= 0 ? asked : 1;
@@ -417,7 +458,7 @@ async function main() {
   select(entry, livery);
   showAll(params.get("mode") === "all");
   requestAnimationFrame(frame);
-  await buildWorld();
+  await buildWorld(catalog);
   applyToggles();
   document.body.dataset.ready = "1";
 }

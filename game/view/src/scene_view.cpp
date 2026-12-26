@@ -101,12 +101,41 @@ struct TakeoffFrame {
     };
 }
 
+// Show the face in the shop only. On the course every model faces +Z.
+[[nodiscard]] f32 preview_angle(const world::Hangar& hangar, const CraftLook& look,
+                                const HangarCameraSettings& camera) noexcept {
+    if (look.preview_yaw == 0.0f) {
+        return hangar.yaw;
+    }
+    return hangar.yaw + (radians(camera.angle + look.preview_yaw) - kPi);
+}
+
+// Two small bounces per stride. The first swinging limb sets the pace.
+// The body and limbs use the same play clock, including through pauses.
+void apply_stride(const CraftLook& look, Seconds time, Vec3d& centre, Quat& rotation) noexcept {
+    for (const auto& part : look.spinning()) {
+        if (part.swing != 0.0f) {
+            const f32 step = static_cast<f32>(std::sin(part.speed * time));
+            centre.y += 0.65 * step * step;
+            rotation = rotation * flight_rotation(0.055f * step, 0.0f, -0.07f * step);
+            return;
+        }
+    }
+}
+
 } // namespace
 
 ModelRef craft_model(const ModelCache& models, const CraftLook& wanted, CraftLook& shown) noexcept {
     const ModelRef model = models.find(wanted.model);
     if (model.mesh == gfx::kNoMesh || model.is_silhouette) {
         return models.find(shown.model);
+    }
+    // A leg is part of the silhouette. Wait for the complete character
+    // before replacing the current craft, even when streaming is slow.
+    for (const auto& part : wanted.spinning()) {
+        if (part.swing != 0.0f && models.find(part.model).mesh == gfx::kNoMesh) {
+            return models.find(shown.model);
+        }
     }
     shown = wanted;
     return model;
@@ -118,20 +147,19 @@ Vec3d SceneView::craft_point(const CraftLook& look, Vec3 point, Vec3d centre,
 }
 
 void SceneView::add_craft(ModelRef body, const CraftLook& look, Vec3d centre, Quat rotation,
-                          Vec3d eye) noexcept {
+                          Vec3d eye, Seconds run_time) noexcept {
     // The model's origin is at its base: placed so that the craft turns
     // around its centre, where the simulation puts it.
     const Vec3d origin = centre + (rotation * -look.centre);
-    add(body, origin, rotation, eye, 1.0f, true);
-    // Its spinning parts (C33 decision 5): craft × translation(at) ×
-    // rotation(axis, speed·t) × translation(−pivot); a part still on its
-    // way is left out.
+    add(body, origin + (rotation * look.body_at), rotation, eye, 1.0f, true);
+    // The part turns around its local pivot, anchored at part.at.
+    // Legs rest in the hangar, propellers keep spinning.
     for (const CraftPart& part : look.spinning()) {
         const ModelRef model = models_.find(part.model);
         if (model.mesh == gfx::kNoMesh || model.is_silhouette) {
             continue;
         }
-        const PartPose pose = part_pose(part, spin_time_);
+        const PartPose pose = part_pose(part, part.swing == 0.0f ? spin_time_ : run_time);
         add(model, origin + (rotation * pose.offset), rotation * pose.rotation, eye, 1.0f, true);
     }
 }
@@ -141,8 +169,20 @@ std::optional<HangarFrame> SceneView::hangar_frame(const FrameContext& context, 
     if (!context.plane_room || model.mesh == gfx::kNoMesh || model.bounds.radius <= 0.0f) {
         return std::nullopt;
     }
-    // Its sphere around its centre, turned as it is parked; from one craft
-    // to the next the camera glides (a quarter second or so).
+    // Frame the complete assembly at rest and leave the arrows clear.
+    if (look.preview_yaw != 0.0f) {
+        const auto radius = [&](Sphere bounds, Vec3 offset) {
+            return bounds.radius + length(bounds.center + offset - look.centre);
+        };
+        f32 extent = radius(model.bounds, look.body_at);
+        for (const auto& part : look.spinning()) {
+            extent =
+                std::max(extent, radius(models_.find(part.model).bounds, part.at - part.pivot));
+        }
+        model.bounds.center = look.centre;
+        model.bounds.radius = 1.08f * extent;
+    }
+    // From one craft to the next the camera glides (a quarter second or so).
     const Vec3 middle = Quat::from_axis_angle(kUp, yaw) * (model.bounds.center - look.centre);
     if (framed_radius_ <= 0.0f) {
         framed_radius_ = model.bounds.radius;
@@ -158,6 +198,8 @@ std::optional<HangarFrame> SceneView::hangar_frame(const FrameContext& context, 
         .room   = *context.plane_room,
         .radius = framed_radius_,
         .middle = framed_middle_,
+        // Models rest on y=0. The sphere centre is the box centre.
+        .half_height = framed_middle_.y + look.centre.y,
     };
 }
 
@@ -911,9 +953,10 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
     const ModelRef       parked_model = craft_model(models_, context.parked_craft, parked_shown_);
     const world::Hangar& hangar       = world.runway().hangar;
     const Vec3d          parked       = parked_centre(hangar, parked_shown_, hangar_camera_);
+    const f32            parked_yaw   = preview_angle(hangar, parked_shown_, hangar_camera_);
     const std::optional<f32> glide    = title_glide_of(context, title_camera_);
     const f64 behind     = present(context, glide, plane, parked,
-                                   hangar_frame(context, parked_model, parked_shown_, hangar.yaw));
+                                   hangar_frame(context, parked_model, parked_shown_, parked_yaw));
     const CameraRig& rig = rig_;
     frame_.camera        = rig.camera;
     const Mat4 view_projection = rig.camera.view_projection(clip_depth_);
@@ -974,10 +1017,11 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
         } else {
             // Alive (C18): its swell up and down, the view's only.
             centre.y += static_cast<f64>(attitude_.life().lift);
+            apply_stride(plane_look, play_time, centre, rotation);
             flying        = rotation;
             flying_centre = centre;
         }
-        add_craft(model, plane_look, centre, rotation, rig.eye);
+        add_craft(model, plane_look, centre, rotation, rig.eye, play_time);
         if (shadow_quality_.blob && renderer_.shadow_size() == 0) {
             // The fallback: a round shadow the plane's size, around its
             // centre (its wings are most of its spread).
@@ -987,7 +1031,7 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
     }
 
     if (shop_share_ > 0.0f) {
-        add_parked(parked_model, parked_shown_, parked, hangar.yaw, rig.eye);
+        add_parked(parked_model, parked_shown_, parked, parked_yaw, rig.eye);
     }
     if (explosion) {
         // From the craft's own centre of it (C33 decision 6).

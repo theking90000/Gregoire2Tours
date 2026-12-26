@@ -62,9 +62,9 @@ constexpr std::string_view kRotor =
 
 } // namespace
 
-TEST_CASE("crafts: the game's four, the airliner first and free, its liveries C15's") {
+TEST_CASE("crafts: the airliner first and free, its liveries C15's") {
     const CraftCatalog& catalog = testing::game_crafts();
-    REQUIRE(catalog.size() == 4);
+    REQUIRE(catalog.size() == 9);
     CHECK(catalog.standard().id == "airliner");
     CHECK(catalog.standard().price == 0);
     CHECK(catalog.standard().livery_key == "livery"); // C15's key: old saves read as they were
@@ -86,7 +86,7 @@ TEST_CASE("crafts: the game's four, the airliner first and free, its liveries C1
         CHECK(catalog.standard().liveries[i].price == liveries.liveries()[i].price);
     }
 
-    // Each new craft: three liveries, the first free; its parts in each.
+    // The first livery is included, even on a craft with just one look.
     std::set<std::string> ids;
     for (const progress::Craft& craft : catalog.crafts()) {
         CAPTURE(craft.id);
@@ -98,10 +98,13 @@ TEST_CASE("crafts: the game's four, the airliner first and free, its liveries C1
             CHECK(catalog.craft_of(livery.id) == &craft);
         }
         if (craft.id != "airliner") {
-            CHECK(craft.liveries.size() == 3);
+            CHECK(craft.price > 0);
             CHECK(craft.trails.size() == 2);
             CHECK(craft.nozzles.size() == 2);
         }
+    }
+    for (const auto* id : {"biplane", "helicopter", "flying-wing"}) {
+        CHECK(catalog.find(id)->liveries.size() == 3);
     }
     CHECK(catalog.find("helicopter")->parts.size() == 2);
     CHECK(catalog.find("helicopter")->parts[0].name == "rotor");
@@ -203,6 +206,14 @@ TEST_CASE("crafts: a faulty catalog is refused, naming the craft, the livery and
     rotor.replace(rotor.find("[0, 1, 0]"), 9, "[0, 2, 0]");
     CHECK(error_of(with_second(helicopter(rotor, R"("plane.helicopter.azur.rotor")"))) ==
           R"(crafts.json: crafts[1] "helicopter": parts[0]: axis: expected a unit vector)");
+    rotor = kRotor;
+    rotor.insert(1, R"("swing": -3.2, )");
+    CHECK(
+        error_of(with_second(helicopter(rotor, R"("plane.helicopter.azur.rotor")"))) ==
+        R"(crafts.json: crafts[1] "helicopter": parts[0]: swing: expected an angle between -pi and pi radians)");
+    CHECK(
+        error_of(with_second(helicopter("", "") + R"(, "preview_yaw": 181)")) ==
+        R"(crafts.json: crafts[1] "helicopter": preview_yaw: expected an angle between -180 and 180 degrees)");
     // Five parts: more than the view draws.
     const std::string five = std::format("{0}, {0}, {0}, {0}, {0}", kRotor);
     CHECK(error_of(with_second(helicopter(five, ""))) ==

@@ -24,17 +24,20 @@ struct CraftPart {
     Vec3        pivot{};
     Vec3        axis{};
     f32         speed = 0.0f;
+    f32         swing = 0.0f; // signed amplitude in radians; zero spins continuously
 };
 
 // A craft of the hangar, as assets/crafts.json lists it (written by `just
 // assets` from tools/assets/crafts.mjs, the one source). Points in its
 // model's own terms (metres, base centred at the origin, nose +z, left +x).
 struct Craft {
-    std::string            id;        // the save's: "biplane"
-    std::string            name;      // shown: « Biplan »
-    u64                    price = 0; // coins; 0: free, owned by everyone (the airliner)
-    Vec3                   centre{};  // put where the flight is (its collision box's centre)
-    std::vector<Vec3>      trails;    // left then right, or none
+    std::string            id;                 // the save's: "biplane"
+    std::string            name;               // shown: « Biplan »
+    u64                    price       = 0;    // coins; 0: free, owned by everyone (the airliner)
+    f32                    preview_yaw = 0.0f; // degrees relative to the hangar camera
+    Vec3                   body_at{};          // the body mesh's origin in the assembled craft
+    Vec3                   centre{}; // put where the flight is (its collision box's centre)
+    std::vector<Vec3>      trails;   // left then right, or none
     Vec3                   explosion{};
     std::vector<Vec3>      nozzles; // the afterburner's flames: left then right, or none
     std::vector<CraftPart> parts;
@@ -52,7 +55,7 @@ struct Craft {
 // The craft catalog's format (tools/assets/crafts.mjs, CRAFT_CATALOG_VERSION).
 inline constexpr u32 kCraftCatalogVersion = 1;
 
-// At most this many spinning parts, trail points and nozzles a craft: the
+// At most this many moving parts, trail points and nozzles a craft: the
 // view draws them from fixed memory (view::CraftLook).
 inline constexpr usize kMaxCraftParts  = 4;
 inline constexpr usize kMaxCraftPoints = 2;

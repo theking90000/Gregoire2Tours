@@ -8,8 +8,8 @@
  *   library (tools/assets/modeling/), written by writeMesh;
  * - source: a model made by hand (assets-src/models/), imported in the
  *   workshop's style by import-model.mjs;
- * - builder: a function below that writes the file itself. Only the plane
- *   today: the Sketchfab Boeing 767 rebuilt as a clean low-poly model from
+ * - builder: a function below that writes the file itself. The C53 characters
+ *   and the Sketchfab Boeing 767 rebuilt as a clean low-poly model from
  *   measurements of its source, with an invented livery in vertex colours
  *   (tools/assets/plane-model.mjs, tools/assets/generate-plane.mjs).
  *
@@ -23,6 +23,7 @@ import { MeshoptDecoder, MeshoptEncoder } from "meshoptimizer";
 import draco3d from "draco3d";
 import { generatePlane } from "./generate-plane.mjs";
 import { LIVERIES, liveryCatalog } from "./liveries.mjs";
+import { buildCharacter } from "./character.mjs";
 import { craftCatalog } from "./crafts.mjs";
 import { writeFileSync } from "node:fs";
 import { MODELS } from "./models.mjs";
@@ -56,19 +57,24 @@ async function plane(variant, path) {
   await generatePlane(entry.livery, path);
 }
 
-const BUILDERS = { plane };
+const BUILDERS = {
+  plane,
+  character: (variant, path) => buildCharacter(io, variant, path),
+};
 
 /* ------------------------------------------------------------------ build */
 
 const variants = resolveModels(MODELS);
+const origins = new Map();
 for (const variant of variants) {
   const label = variantLabel(variant);
   const path = `assets/${variant.file}`;
+  let frame;
   try {
     if (variant.builder) {
       const build = BUILDERS[variant.builder];
       if (!build) throw new Error(`unknown builder "${variant.builder}" (known: ${Object.keys(BUILDERS).join(", ")})`);
-      await build(variant, path);
+      frame = await build(variant, path);
     } else if (variant.source) {
       const { triangles, bytes, warnings, roles } = await importModel(io, variant.source, path, { turn: variant.turn, name: variant.silhouette });
       for (const warning of warnings) console.warn(`warning: ${label}: ${warning}`);
@@ -82,7 +88,8 @@ for (const variant of variants) {
   } catch (error) {
     throw new Error(`${label}: ${error.message}`, { cause: error });
   }
-  const { scale, size } = await fitModel(io, path, variant.size);
+  const { scale, size, at } = await fitModel(io, path, variant.size, frame);
+  if (frame) origins.set(variant.id, at);
   console.log(`${path}: scaled by ${scale.toPrecision(4)} to ` +
     `${size.map((v) => v.toFixed(1)).join(" x ")} m, base centred at the origin`);
 }
@@ -94,7 +101,7 @@ writeFileSync("assets/liveries.json", JSON.stringify(liveries, null, 2) + "\n");
 console.log(`assets/liveries.json: ${liveries.liveries.length} liveries`);
 
 // The hangar's crafts (C33): prices, attachment points, liveries and their models.
-const crafts = craftCatalog();
+const crafts = craftCatalog(origins);
 writeFileSync("assets/crafts.json", JSON.stringify(crafts, null, 2)
   .replace(/\[\s*(-?[\d.e+-]+(?:,\s*-?[\d.e+-]+)*)\s*\]/g, (_, list) => `[${list.split(/,\s*/).join(", ")}]`) + "\n");
 console.log(`assets/crafts.json: ${crafts.crafts.length} crafts`);
