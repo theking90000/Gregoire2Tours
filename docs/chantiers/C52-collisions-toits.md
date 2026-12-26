@@ -74,3 +74,13 @@ les divergences observées avant de choisir une correction commune.
 
 - 2026-12-26 — Martin clôture C45 et demande une fiche distincte pour
   les collisions. Reprise des constats existants. Aucun diagnostic lancé.
+- 2026-12-26 — Sur `mons-bruxelles`, le départ de Bruxelles à la graine 19
+  avec les transitions de contrôle toutes les 10 s reproduit un heurt
+  à 20 237,8 m (pas 4 769). Au pas précédent, le nez dépassait le bord de
+  la voie de 5,6 cm. Le validateur considérait déjà la montée comme frontale
+  alors que la simulation applique encore sa marge de coin de 50 cm.
+  Dans cette branche, la recherche conserve le contrôle du flanc dans cette
+  marge. La boîte balayée, les collisions en vol et la difficulté sont
+  inchangées. Le [test de relecture](../../tests/world/feasibility_tests.cpp)
+  reproduit le cas `roofs-slalom` → `stairs-roofs` à 2 209,3 m avant correction.
+  Cette vérification sur sept mondes ne clôt pas le chantier sur `main`.
