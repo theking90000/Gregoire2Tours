@@ -274,6 +274,7 @@ Presence hud_presence(GameScreen screen, f32 time, std::optional<Seconds> takeof
                       const HudTuning& tuning) noexcept {
     switch (screen) {
     case GameScreen::Title:
+    case GameScreen::Account:
     case GameScreen::News:
     case GameScreen::Settings:
     case GameScreen::Credits:

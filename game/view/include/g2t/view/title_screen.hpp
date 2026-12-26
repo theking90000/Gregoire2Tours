@@ -30,7 +30,8 @@ struct TitleFrame {
     u64 coins = 0; // the balance
     // The score's permanent multiplier (C31), « ×N » on « Missions »'s
     // corner; 0: none (the missions not read).
-    u32 multiplier = 0;
+    u32  multiplier = 0;
+    bool online     = false;
 };
 
 // The title screen's layout and motion as the gallery's mock-up draws them
@@ -188,8 +189,9 @@ private:
     TitleTuning tuning_;
 
     ScreenClock clock_;
-    f32         pulse_ = 0.0f; // « Touchez pour jouer »'s clock
-    TextLine    best_;         // the top bar's numbers
+    f32         pulse_  = 0.0f; // « Touchez pour jouer »'s clock
+    bool        online_ = false;
+    TextLine    best_; // the top bar's numbers
     TextLine    coins_;
     TextLine    badge_; // « ×N » (empty: none)
     // C37: the multiplier as last seen; a rise seen off the title, waiting

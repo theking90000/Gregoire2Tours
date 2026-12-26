@@ -51,8 +51,8 @@ power_up_durations(const rules::PowerUpRules& rules) noexcept {
 } // namespace
 
 Interface::Screens::Screens(const ui::Font& font)
-    : hud{font}, title{font}, pause{font}, over{font}, news{font, kVersion}, settings{font},
-      credits{font, kVersion}, shop{font}, missions{font}, banner{font} {
+    : hud{font}, title{font}, account{font}, pause{font}, over{font}, news{font, kVersion},
+      settings{font}, credits{font, kVersion}, shop{font}, missions{font}, banner{font} {
 }
 
 void Interface::create(const ui::Font& font) {
@@ -137,8 +137,9 @@ InterfaceInput Interface::feed(const input::Event& event) noexcept {
     }
     // Only the screen that is up has buttons: the first that claims wins.
     const std::array touches{
-        screens.title.feed(event), screens.pause.feed(event),   screens.over.feed(event),
-        screens.news.feed(event),  screens.credits.feed(event), screens.missions.feed(event),
+        screens.account.feed(event),  screens.title.feed(event), screens.pause.feed(event),
+        screens.over.feed(event),     screens.news.feed(event),  screens.credits.feed(event),
+        screens.missions.feed(event),
     };
     for (const view::ScreenInput& touch : touches) {
         if (touch.claimed) {
@@ -203,6 +204,7 @@ const ui::Batch& Interface::build(const view::Flow& flow, const rules::Game& gam
                              .best       = records.standing.best_score,
                              .coins      = records.standing.coins,
                              .multiplier = records.missions.ready ? records.missions.multiplier : 0,
+                             .online     = records.account != nullptr,
                          },
                          dt);
     // The game was counted as it ended (the crash's start, C14): its outcome
@@ -251,6 +253,8 @@ const ui::Batch& Interface::build(const view::Flow& flow, const rules::Game& gam
     batch_.append(screens.credits.batch());
     batch_.append(screens.shop.batch());
     batch_.append(screens.missions.batch());
+    screens.account.build(batch_, screen,
+                          now == view::GameScreen::Account ? records.account : nullptr);
 
     // The celebrations' sounds (C37), for the next frame's sound.
     cues_.clear();

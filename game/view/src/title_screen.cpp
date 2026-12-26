@@ -17,6 +17,7 @@ constexpr ui::ButtonId     kNews     = 0;
 constexpr ui::ButtonId     kSettings = 1;
 constexpr ui::ButtonId     kHangar   = 2;
 constexpr ui::ButtonId     kMissions = 3;
+constexpr ui::ButtonId     kAccount  = 4;
 // The « ×N » that changes (C37).
 constexpr const MenuStyle::BadgeChange& kChange    = kMenuStyle.celebration.title;
 constexpr u64                           kSparkSeed = 71; // the gallery's
@@ -70,6 +71,8 @@ TitleInput TitleScreen::feed(const input::Event& event) noexcept {
         intent = FlowIntent::Shop;
     } else if (result.pressed == kMissions) {
         intent = FlowIntent::Missions;
+    } else if (result.pressed == kAccount) {
+        intent = FlowIntent::Account;
     }
     return {.claimed = result.claimed, .intent = intent};
 }
@@ -77,9 +80,10 @@ TitleInput TitleScreen::feed(const input::Event& event) noexcept {
 void TitleScreen::update(GameScreen screen, GameScreen previous, const TitleFrame& frame,
                          f32 dt) noexcept {
     clock_.update(screen, previous, dt);
-    best_  = text_line("{}", frame.best); // no thousands separator (choice 12)
-    coins_ = text_line("{}", frame.coins);
-    badge_ = frame.multiplier > 0 ? text_line("×{}", frame.multiplier) : TextLine{};
+    online_ = frame.online;
+    best_   = text_line("{}", frame.best); // no thousands separator (choice 12)
+    coins_  = text_line("{}", frame.coins);
+    badge_  = frame.multiplier > 0 ? text_line("×{}", frame.multiplier) : TextLine{};
     if (screen != GameScreen::Title) {
         tapping_.reset();
     }
@@ -140,6 +144,7 @@ std::optional<TitleScreen::Looks> TitleScreen::looks(f32 scale) const noexcept {
             .row  = presence(t, -1.0f, 0.0f,
                              {.side = 1.0f, .slide = tuning_.row_throw * scale, .fade = false}),
         };
+    case GameScreen::Account:
     case GameScreen::News:
     case GameScreen::Settings:
     case GameScreen::Missions:
@@ -302,6 +307,9 @@ void TitleScreen::build(const ui::Screen& screen) noexcept {
         buttons_.add(kHangar, screen.normalized(layout_.hangar_touch));
         buttons_.add(kNews, screen.normalized(layout_.news_touch));
         buttons_.add(kSettings, screen.normalized(layout_.settings_touch));
+        if (online_) {
+            buttons_.add(kAccount, screen.normalized(layout_.best));
+        }
     }
 }
 
@@ -471,8 +479,11 @@ void TitleScreen::draw_numbers(const Presence& look) noexcept {
         text_style(layout_.number_size, kUiStyle.text.color, ui::Digits::Tabular), look.alpha);
 
     // The best score: a trophy, the number against the pill's right end.
-    const Rect best = moved(layout_.best, look.dy);
-    batch_.box(best, ui::faded(pill(best, scale), look.alpha));
+    const Rect best       = moved(layout_.best, look.dy);
+    const auto background = online_ ? button(menu_face(kStyle.button.colors.blue),
+                                             best.size().y * 0.5f, buttons_.held(kAccount), scale)
+                                    : pill(best, scale);
+    batch_.box(best, ui::faded(background, look.alpha));
     batch_.icon(ui::Icon::Trophy, {best.min.x + pad + (icon * 0.5f), best.center().y}, {icon, icon},
                 ui::faded(trophy_style(scale), look.alpha));
     const f32 best_w = ui::measure(font_, best_.view(), layout_.number_size, ui::Digits::Tabular);

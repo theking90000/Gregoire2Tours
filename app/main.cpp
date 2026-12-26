@@ -49,6 +49,7 @@
 #include <g2t/world/segment.hpp>
 #include <g2t/world/world.hpp>
 
+#include "game_account.hpp"
 #include "game_flow.hpp"
 #include "game_missions.hpp"
 #include "game_progress.hpp"
@@ -1002,6 +1003,8 @@ public:
             }
         }
 
+        account_.update(interface_.take_account());
+
         // The shop's purchases and choices (C15), into the save.
         const app::ShopOrders orders = flow_.take_shop();
         if (orders.craft) {
@@ -1316,6 +1319,7 @@ private:
                                  .over_missions  = missions_.over(),
                                  .banners        = missions_.fresh(),
                                  .hint           = flow_.hint(),
+                                 .account        = account_.frame(),
                              },
                              graphics.scene.flash()),
             on.size);
@@ -2322,6 +2326,7 @@ private:
     // The device's storage (C30): the save's documents live there.
     std::unique_ptr<platform::Storage> storage_ = platform::open_storage(options_.storage);
     save::Saves                        saves_{*storage_, random_seed()};
+    app::GameAccount                   account_{*storage_};
     // The player's progression (C14): games recorded, settings kept.
     app::GameProgress progress_{saves_};
     app::GameShop     shop_{saves_}; // the liveries (C15)

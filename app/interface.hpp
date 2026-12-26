@@ -9,6 +9,7 @@
 #include <g2t/ui/batch.hpp>
 #include <g2t/ui/font.hpp>
 #include <g2t/ui/layout.hpp>
+#include <g2t/view/account_screen.hpp>
 #include <g2t/view/celebration.hpp>
 #include <g2t/view/credits_screen.hpp>
 #include <g2t/view/flow.hpp>
@@ -62,6 +63,7 @@ struct Records {
     // NOLINTNEXTLINE(readability-redundant-member-init): lets designated initializers leave it out
     std::span<const view::BannerItem> banners{};
     view::FlightHint                  hint{};
+    const view::AccountFrame*         account = nullptr;
 };
 
 // The game's interface (C12, C13): the HUD and the screens of the menus —
@@ -104,6 +106,10 @@ public:
                                          const Takeoff& takeoff, f32 dt, const ui::Screen& screen,
                                          const Records& records, f32 flash = 0.0f) noexcept;
 
+    [[nodiscard]] std::optional<view::AccountInput> take_account() noexcept {
+        return screens_ ? screens_->account.take() : std::nullopt;
+    }
+
     // The settings' values (C32): as the save kept them (C14: set_settings
     // at start, app::GameProgress); the app hands them to the sound, and to
     // the save when one changes.
@@ -143,6 +149,7 @@ private:
 
         view::Hud            hud;
         view::TitleScreen    title;
+        view::AccountScreen  account;
         view::PauseScreen    pause;
         view::OverScreen     over;
         view::NewsScreen     news;

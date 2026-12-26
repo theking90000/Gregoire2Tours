@@ -105,6 +105,21 @@ TEST_CASE("title screen: the logo under the top bar's place, the text above the 
     }
 }
 
+TEST_CASE("title screen: the trophy opens the account only with online support") {
+    auto       title = shown(small_phone, 2.0f);
+    const auto at    = title->layout().best.center();
+    CHECK_FALSE(title->feed(touch(small_phone, EventType::PointerDown, at)).claimed);
+    title = shown(small_phone, 2.0f, GameScreen::Title, GameScreen::Title, {.online = true});
+    CHECK(title->feed(touch(small_phone, EventType::PointerDown, at)).claimed);
+    const auto intent = title->feed(touch(small_phone, EventType::PointerUp, at)).intent;
+    REQUIRE(intent == view::FlowIntent::Account);
+    view::Flow flow;
+    CHECK(flow.feed(view::FlowIntent::Account) == view::FlowOrder::None);
+    CHECK(flow.screen() == GameScreen::Account);
+    CHECK(flow.feed(view::FlowIntent::Back) == view::FlowOrder::None);
+    CHECK(flow.screen() == GameScreen::Title);
+}
+
 TEST_CASE("title screen: « Nouveautés » pressed, a touch elsewhere left to the game") {
     auto       title  = shown(portrait, 2.0f);
     const Vec2 button = title->layout().news.center();

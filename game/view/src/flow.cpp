@@ -22,6 +22,7 @@ FlowOrder Flow::feed(FlowIntent intent) noexcept {
         browse(intent);
         return FlowOrder::None;
     case GameScreen::Shop:
+    case GameScreen::Account:
     case GameScreen::News:
     case GameScreen::Settings:
     case GameScreen::Credits: browse(intent); return FlowOrder::None;
@@ -82,6 +83,7 @@ FlowOrder Flow::update(f32 dt, const GameStatus& game) noexcept {
         }
         return FlowOrder::None;
     case GameScreen::Title:
+    case GameScreen::Account:
     case GameScreen::News:
     case GameScreen::Settings:
     case GameScreen::Credits:
@@ -122,6 +124,7 @@ std::optional<FlowIntent> Flow::key(input::Key key) const noexcept {
 
 void Flow::open(FlowIntent intent) noexcept {
     switch (intent) {
+    case FlowIntent::Account: go(GameScreen::Account); return;
     case FlowIntent::News: go(GameScreen::News); return;
     case FlowIntent::Settings: go(GameScreen::Settings); return;
     case FlowIntent::Shop: go(GameScreen::Shop); return;
@@ -192,6 +195,7 @@ std::optional<FlowIntent> Flow::intent(sim::Command command) const noexcept {
 std::string_view name(GameScreen screen) noexcept {
     switch (screen) {
     case GameScreen::Title: return "title";
+    case GameScreen::Account: return "account";
     case GameScreen::News: return "news";
     case GameScreen::Settings: return "settings";
     case GameScreen::Credits: return "credits";
