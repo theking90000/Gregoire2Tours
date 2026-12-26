@@ -5,6 +5,7 @@
 #include <g2t/platform/display.hpp>
 #include <g2t/platform/memory.hpp>
 #include <g2t/platform/page.hpp>
+#include <g2t/platform/signed_client.hpp>
 
 #include <cstddef>
 #include <optional>
@@ -87,6 +88,13 @@ void post_audio_worklet_clip(u16 sound, u32 channels, u32 frames,
                              std::span<const i16> samples) noexcept;
 [[nodiscard]] usize            take_audio_worklet_ended(std::span<u32> words) noexcept;
 [[nodiscard]] AudioWorkletWait take_audio_worklet_wait() noexcept;
+
+#if defined(G2T_ONLINE_URL) && defined(__EMSCRIPTEN__)
+void start_signed(std::optional<SignedReply>& result, const std::string& location,
+                  const std::string& method, const std::string& path, const std::string& body,
+                  usize limit);
+void cancel_signed(std::optional<SignedReply>& result) noexcept;
+#endif
 
 // localStorage (platform::open_storage, C30). Keys are UTF-8; each byte of
 // a value is one character of the stored string.

@@ -728,3 +728,130 @@ void request_persistent_storage() noexcept {
 #endif
 
 } // namespace g2t::platform::web
+
+#if defined(G2T_ONLINE_URL) && defined(__EMSCRIPTEN__)
+// NOLINTBEGIN
+// clang-format off
+EM_JS_DEPS(g2t_signed, "$UTF8ToString,$getWasmTableEntry");
+EM_JS(void, g2t_signed_request, (void* token, void* finish,
+        const char* base, const char* location, const char* verb, const char* route,
+        const char* payload, size_t limit), {
+    const tasks = Module["g2tRequests"] ||= new Map();
+    const controller = new AbortController();
+    tasks.set(token, controller);
+    const origin = UTF8ToString(base), slot = UTF8ToString(location);
+    const method = UTF8ToString(verb), path = UTF8ToString(route), body = UTF8ToString(payload);
+    const encoder = new TextEncoder();
+    const hex = bytes => Array.from(new Uint8Array(bytes), x => x.toString(16).padStart(2, "0")).join("");
+
+    // Keep a CryptoKey pair, never a serialised private seed. Recheck inside
+    // the write transaction: two tabs can both have seen an empty store.
+    const keys = async () => {
+        const db = await new Promise((resolve, reject) => {
+            const req = indexedDB.open("g2t-devices", 1);
+            req.onupgradeneeded = () => req.result.createObjectStore("keys");
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = reject;
+        });
+        const read = candidate => new Promise((resolve, reject) => {
+            const tx = db.transaction("keys", candidate ? "readwrite" : "readonly");
+            const store = tx.objectStore("keys");
+            const req = store.get(slot);
+            req.onsuccess = () => {
+                if (!req.result && candidate) store.add(candidate, slot);
+            };
+            tx.oncomplete = () => resolve(req.result || candidate);
+            tx.onabort = reject;
+        });
+        try {
+            return await read() || await read(await crypto.subtle.generateKey("Ed25519", false, ["sign", "verify"]));
+        } finally {
+            db.close();
+        }
+    };
+    const send = async (target, method, body, headers = {}) => {
+        const res = await fetch(origin + target, {
+            method, body: body || undefined, headers: { "Content-Type": "application/json", ...headers },
+            redirect: "error", cache: "no-store", credentials: "omit", signal: controller.signal
+        });
+        const reader = res.body.getReader(), chunks = [];
+        let size = 0;
+        for (;;) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            size += value.length;
+            if (size > limit) {
+                controller.abort();
+                throw new Error();
+            }
+            chunks.push(value);
+        }
+        const data = new Uint8Array(size);
+        let offset = 0;
+        for (const chunk of chunks) {
+            data.set(chunk, offset);
+            offset += chunk.length;
+        }
+        return { status: res.status, data };
+    };
+    const run = async () => {
+        const pair = await keys();
+        const key = hex(await crypto.subtle.exportKey("raw", pair.publicKey));
+        const first = await send("/v1/challenge", "POST", JSON.stringify({ key }));
+        if (first.status !== 200) return first;
+        const nonce = JSON.parse(new TextDecoder().decode(first.data)).challenge;
+        if (typeof nonce !== "string" || nonce.length !== 64 || /[^0-9a-f]/.test(nonce)) throw new Error();
+        const bytes = encoder.encode(["g2t-v1", method, path, nonce, body].join(String.fromCharCode(10)));
+        const signature = hex(await crypto.subtle.sign("Ed25519", pair.privateKey, bytes));
+        const result = await send(path, method, body, {
+            "X-Key": key, "X-Challenge": nonce, "X-Signature": signature
+        });
+        return { ...result, key };
+    };
+    const done = ({ status = 0, data = new Uint8Array(), key = "" } = {}) => {
+        if (tasks.get(token) !== controller) return;
+        clearTimeout(controller.timer);
+        controller.data = data;
+        controller.key = encoder.encode(key);
+        getWasmTableEntry(finish)(token, status, data.length, key.length);
+        tasks.delete(token);
+    };
+    controller.timer = setTimeout(() => { controller.abort(); done(); }, 12000);
+    run().then(done, () => done());
+});
+EM_JS(void, g2t_signed_copy, (void* token, char* data, char* key), {
+    const controller = Module["g2tRequests"].get(token);
+    HEAPU8.set(controller.data, data);
+    HEAPU8.set(controller.key, key);
+});
+EM_JS(void, g2t_signed_cancel, (void* token), {
+    const tasks = Module["g2tRequests"], controller = tasks.get(token);
+    if (controller) {
+        tasks.delete(token);
+        clearTimeout(controller.timer);
+        controller.abort();
+    }
+});
+// clang-format on
+// NOLINTEND
+
+namespace g2t::platform::web {
+void start_signed(std::optional<SignedReply>& result, const std::string& location,
+                  const std::string& method, const std::string& path, const std::string& body,
+                  usize limit) {
+    const auto finish = +[](void* target, int status, usize size, usize key_size) {
+        auto& reply  = static_cast<std::optional<SignedReply>*>(target)->emplace();
+        reply.status = status;
+        reply.body.resize(size);
+        reply.public_key.resize(key_size);
+        g2t_signed_copy(target, reply.body.data(), reply.public_key.data());
+    };
+    g2t_signed_request(&result, reinterpret_cast<void*>(finish), G2T_ONLINE_URL, location.c_str(),
+                       method.c_str(), path.c_str(), body.c_str(), limit);
+}
+
+void cancel_signed(std::optional<SignedReply>& result) noexcept {
+    g2t_signed_cancel(&result);
+}
+} // namespace g2t::platform::web
+#endif
