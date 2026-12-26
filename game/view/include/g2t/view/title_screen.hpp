@@ -43,10 +43,10 @@ struct TitleTuning {
     // its width, shares of the safe area's width): the plane stands right
     // of it (TitleCameraSettings::landscape_shift). Upright, the column
     // takes the width, less the margins.
-    f32 landscape_column_x     = 0.28f;
-    f32 landscape_column_width = 0.5f;
+    f32 landscape_column_x     = 0.26f;
+    f32 landscape_column_width = 0.48f;
     // The logo under the top bar's place, the ribbon under the logo.
-    f32 logo_gap   = 18.0f;
+    f32 logo_gap   = 16.0f;
     f32 ribbon_gap = 10.0f;
     // The room the logo may take: upright, a share of the safe height; on
     // a wide screen, down to « Touchez pour jouer », less the ribbon and
@@ -54,19 +54,22 @@ struct TitleTuning {
     f32 portrait_logo_room = 0.3f;
     f32 ribbon_room        = 12.0f;
     f32 tilt_room          = 0.94f;
+    f32 ribbon_full_room   = 120.0f; // shrink it in shorter landscape columns
+    // The grid at the foot of the title (C45).
+    f32 grid_width       = 430.0f;
+    f32 grid_gap         = 10.0f;
+    f32 button_height    = 54.0f;
+    f32 landscape_height = 46.0f;
+    f32 button_padding   = 10.0f;
     // « Touchez pour jouer » swells this much under the finger.
     f32 tap_press = 1.12f;
     // Points around a button that still press it (HudTuning::touch_slop).
     f32 touch_slop = 6.0f;
-    // « ×N » on « Missions »' top right corner (C31, the mock-up's
-    // missionsBadge): a small pill this high, its text this size and this
-    // much wider than it; out of the button by these shares of its width
-    // and height.
-    f32 badge_height  = 26.0f;
-    f32 badge_size    = 18.0f;
+    // « ×N » at the top right of « Missions », partly above the button.
+    f32 badge_height  = 22.0f;
+    f32 badge_size    = 16.0f;
     f32 badge_padding = 16.0f;
-    f32 badge_out     = 0.7f;
-    f32 badge_up      = 0.35f;
+    f32 badge_up      = 0.55f;
 
     // The arrival (decision 11): when each part pops in, and from how far.
     f32 bar_enter   = 0.0f; // the top bar: from above, the charter's slide
@@ -95,15 +98,19 @@ struct TitleLayout {
     Rect coins{};         // the coins' pill, at the top bar's right
     f32  number_size = 0; // their numbers' (smaller when both do not fit)
     Rect logo{};          // its lines, before the tilt
-    Rect ribbon{};        // before the tilt
-    Rect tap{};           // « Touchez pour jouer », before the tilt and the pulse
-    Rect missions{};      // the « Missions » button (C31), left of « Hangar »
+    f32  logo_size = 0;
+    Rect ribbon{}; // before the tilt
+    Rect tap{};    // « Touchez pour jouer », before the tilt and the pulse
+    Rect missions{};
     Rect missions_touch{};
-    Rect badge{};        // « ×N » on its corner (empty: none)
-    Rect hangar{};       // the « Hangar » button: the shop (C15)
-    Rect hangar_touch{}; // its touchable zone
-    Rect news{};         // the « Nouveautés » button, right of it
-    Rect news_touch{};   // its touchable zone
+    Rect badge{}; // « ×N » on its corner (empty: none)
+    Rect news{};
+    Rect news_touch{};
+    Rect hangar{};
+    Rect hangar_touch{};
+    Rect upgrades{};
+    Rect upgrades_touch{};
+    f32  label_size = 0; // shared by all four buttons
 };
 
 // What an input event did to the title screen.
@@ -111,13 +118,9 @@ using TitleInput = ScreenInput;
 
 // The title screen (C13 T4, decisions 19 and 20), over the living scene:
 // the logo « Grégoire / 2Tours » in its gradient, tilted, with its relief,
-// the ribbon « C++ Édition », « Touchez pour jouer » pulsing, and the row
-// of square buttons (« Missions » with the multiplier « ×N » on its corner,
-// C31 T4; « Hangar », the shop, C15 T5; « Nouveautés »: decision
-// 38 took « Crédits » away, C13 T5), and the top bar: the round button of the settings (a
-// gear, C17 T7), the best score after a trophy, the coins at the right
-// (C14 T3: the save's, TitleFrame; no « + »: the shop opens from
-// « Hangar », C15 decision 6). A touch
+// the ribbon « C++ Édition », « Touchez pour jouer » pulsing, and the grid
+// of buttons (C45). The top bar holds the settings, the best score (and
+// online leaderboard), and the coins. A touch
 // anywhere else starts the game: it is not the screen's, it goes on to the
 // controls (a tap is the screens' main intent). It follows
 // view::Flow: it arrives on the title, is thrown off on the departure,
@@ -172,7 +175,7 @@ private:
     [[nodiscard]] f32 logo_height(f32 size) const noexcept;
     void              draw_logo(f32 dy, f32 alpha) noexcept;
     void              draw_tap(const Presence& look) noexcept;
-    void              draw_row(const Presence& look) noexcept;
+    void              draw_grid(const Presence& look) noexcept;
     void              draw_badge(const Presence& look) noexcept;
     void              draw_settings(const Presence& look) noexcept;
     void              draw_numbers(const Presence& look) noexcept;

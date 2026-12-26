@@ -194,6 +194,12 @@ float icon_distance(int id, vec2 q, vec2 size) {
         inner = min(inner, length(q - vec2(0.0, -0.56)) - 0.2);
         return max(outer, -inner);
     }
+    if (id == 13) { // upgrade: an arrow rising above a bar
+        float head = equilateral(q - vec2(0.0, 0.30), 0.55) - 0.045;
+        float stem = round_box(q + vec2(0.0, 0.19), vec2(0.19, 0.28), 0.04);
+        float bar = round_box(q + vec2(0.0, 0.76), vec2(0.46, 0.10), 0.06);
+        return min(head, min(stem, bar));
+    }
     // ribbon: a band whose ends are cut in a V
     vec2 p = q * size.y;
     float notch = size.y * 0.7;

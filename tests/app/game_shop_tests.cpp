@@ -7,9 +7,11 @@
 #include <g2t/view/scene_view.hpp>
 #include <g2t/world/runway.hpp>
 
+#include "game_flow.hpp"
 #include "game_shop.hpp"
 #include <doctest/doctest.h>
 #include <support/shop_data.hpp>
+#include <support/ui_data.hpp>
 
 #include <filesystem>
 #include <memory>
@@ -103,6 +105,66 @@ struct Shop {
 }
 
 } // namespace
+
+TEST_CASE("game shop: the title shortcuts choose the initial tab without buying or flying") {
+    const Shop     shop(2350);
+    app::GameFlow  flow{{}};
+    app::Interface interface;
+    const auto&    font = testing::game_font().font;
+    interface.create(font);
+    rules::Game       game(42, {}, sim::Environment{}, {}, {});
+    const ui::Screen  screen = ui::Screen::of({500, 280}, 1, kUnitRect, view::kUiStyle.scale);
+    view::TitleScreen title(font);
+    title.build(screen);
+    app::Records records{};
+    records.shop      = shop.shop.frame();
+    const auto settle = [&] {
+        for (int i = 0; i < 2; ++i) {
+            flow.update(2.0f, 0, game);
+            CHECK(interface.build(flow.flow(), game, {}, 2.0f, screen, records).dropped() == 0);
+        }
+    };
+    const auto press = [&](input::Key key) {
+        flow.route({.type = input::EventType::KeyDown, .key = key}, 0, &interface, game);
+    };
+    const auto tap = [&](Vec2 at, input::PointerKind kind) {
+        for (const auto type : {input::EventType::PointerDown, input::EventType::PointerUp}) {
+            flow.route({.type     = type,
+                        .kind     = kind,
+                        .position = {at.x / screen.size.x, at.y / screen.size.y},
+                        .screen   = screen.size},
+                       0, &interface, game);
+        }
+        REQUIRE(flow.flow().screen() == GameScreen::Shop);
+        settle();
+    };
+    settle();
+    // Tap the arrow. A first Enter only asks, so Escape stays in the shop.
+    const Rect upgrades = title.layout().upgrades;
+    tap({upgrades.min.x + 20, upgrades.center().y}, input::PointerKind::Touch);
+    press(input::Key::Enter);
+    press(input::Key::Escape);
+    CHECK(flow.flow().screen() == GameScreen::Shop);
+    press(input::Key::Escape);
+    REQUIRE(flow.flow().screen() == GameScreen::Title);
+    settle();
+
+    // Hangar starts on the owned craft, even when the last visit ended on Bonus.
+    tap(title.layout().hangar.center(), input::PointerKind::Mouse);
+    press(input::Key::Tab);
+    settle();
+    press(input::Key::Enter);
+    press(input::Key::Escape);
+    CHECK(flow.flow().screen() == GameScreen::Shop);
+    press(input::Key::Escape);
+    CHECK(flow.flow().screen() == GameScreen::Title);
+    CHECK_FALSE(flow.take_launch());
+    const auto orders = flow.take_shop();
+    CHECK_FALSE(orders.buy);
+    CHECK_FALSE(orders.upgrade);
+    CHECK_FALSE(orders.wear);
+    CHECK_FALSE(orders.craft);
+}
 
 TEST_CASE("game shop: the cards from the profile, Aerolis worn from the start") {
     Shop                  shop(500);

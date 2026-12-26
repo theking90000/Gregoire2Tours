@@ -732,8 +732,9 @@ achats ajoutent respectivement 2, 4, 6, 8 et 10 secondes.
 
 ### C45 à C49 — Bonus et collection
 
-Martin demande cinq chantiers le 26/12/2026. Il valide le raccourci et
-les durées de C45. Les prix de C45 et les choix de C46 à C49 restent ouverts.
+Martin demande cinq chantiers le 26/12/2026. Il valide la grille de
+l'accueil et les durées de C45. Les prix actuels sont conservés.
+Les choix de C46 à C49 restent ouverts.
 
 - [C45](chantiers/C45-bonus.md) — Ouvrir les améliorations en un geste
   depuis l'accueil et réduire les gains de durée de la postcombustion (jetpack).
@@ -846,7 +847,9 @@ de T1. Les prix restent à confirmer avant T3.
 
 Le 2026-12-26, après la première maquette de C45, Martin demande de
 nommer le raccourci « Améliorations » et de centrer verticalement les
-libellés des quatre icônes de l'accueil.
+libellés des quatre icônes de l'accueil. Il valide ensuite la grille de
+quatre boutons identiques sur deux rangées et lance l'intégration.
+Les achats gardent les prix de C43.
 
 Ordre suivi dans J1 : **C04** (il apporte aussi la bibliothèque
 mathématique dont tout le reste a besoin) → C03 → C21 → C02 → C22 → C01 → C05 → C06 → C07 (base)

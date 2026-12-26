@@ -3,6 +3,7 @@
 
 #include <doctest/doctest.h>
 #include <support/allocations.hpp>
+#include <support/approx.hpp>
 #include <support/ui_data.hpp>
 
 #include <memory>
@@ -32,6 +33,9 @@ const ui::Screen portrait = phone({393.0f, 852.0f}, {.top = 59.0f, .bottom = 34.
 const ui::Screen landscape =
     phone({852.0f, 393.0f}, {.right = 59.0f, .bottom = 21.0f, .left = 59.0f});
 const ui::Screen small_phone = phone({320.0f, 568.0f}, {.top = 20.0f});
+const ui::Screen mini        = phone({280.0f, 500.0f}, {});
+const ui::Screen mini_wide   = phone({500.0f, 280.0f}, {});
+const ui::Screen small_wide  = phone({568.0f, 320.0f}, {.bottom = 20.0f});
 const ui::Screen desktop     = phone({1280.0f, 720.0f}, {});
 
 [[nodiscard]] bool inside(const Rect& inner, const Rect& outer) {
@@ -71,9 +75,9 @@ constexpr view::TitleFrame kPlayer{.best = 18'250, .coins = 2'350};
 
 } // namespace
 
-TEST_CASE("title screen: the logo under the top bar's place, the text above the row, in the safe "
-          "area") {
-    for (const ui::Screen& screen : {portrait, landscape, small_phone, desktop}) {
+TEST_CASE("title screen: the four buttons share a size and fit below the logo and play prompt") {
+    for (const ui::Screen& screen :
+         {portrait, landscape, small_phone, small_wide, mini, mini_wide, desktop}) {
         const auto               title  = shown(screen, 2.0f);
         const view::TitleLayout& layout = title->layout();
         CHECK(inside(layout.top_bar, screen.safe));
@@ -83,14 +87,28 @@ TEST_CASE("title screen: the logo under the top bar's place, the text above the 
         CHECK(inside(layout.news_touch, screen.safe));
         CHECK(inside(layout.hangar_touch, screen.safe));
         CHECK(inside(layout.missions_touch, screen.safe));
-        CHECK(layout.missions.max.x < layout.hangar.min.x); // « Missions » left of « Hangar » (C31)
-        CHECK(layout.hangar.max.x < layout.news.min.x);     // « Hangar » left of « Nouveautés »
-        CHECK(layout.hangar.center().y == doctest::Approx(layout.news.center().y));
+        CHECK(inside(layout.upgrades_touch, screen.safe));
+        CHECK(layout.missions.max.x < layout.news.min.x);
+        CHECK(layout.missions.max.y < layout.hangar.min.y);
+        CHECK(layout.missions.min.x == layout.hangar.min.x);
+        CHECK(layout.news.min.x == layout.upgrades.min.x);
+        CHECK(layout.missions.min.y == layout.news.min.y);
+        CHECK(layout.hangar.min.y == layout.upgrades.min.y);
+        const auto size = layout.upgrades.size();
+        CHECK(size.y >= 44.0f);
+        for (const Rect cell : {layout.missions, layout.news, layout.hangar}) {
+            CHECK(testing::near(cell.size(), size, 1e-3f));
+        }
+        const f32 room = size.x - size.y * view::kMenuStyle.button.icon.size -
+                         3.0f * view::TitleTuning{}.button_padding * screen.scale;
+        CHECK(layout.label_size > 0.0f);
+        CHECK(ui::measure(testing::game_font().font, "Améliorations", layout.label_size) <=
+              room + 1e-3f);
+        CHECK(layout.logo_size > 0.0f);
         CHECK(layout.top_bar.max.y <= layout.logo.min.y);
         CHECK(layout.logo.max.y <= layout.ribbon.min.y);
         CHECK(layout.ribbon.max.y <= layout.tap.min.y);
         CHECK(layout.tap.max.y <= layout.news.min.y);
-        CHECK(layout.news.size().x >= 44.0f); // the charter's smallest button
         if (screen.size.x > screen.size.y) {
             // A column on the left: the plane stands on the right.
             const f32 middle = screen.size.x * 0.55f;
@@ -164,17 +182,24 @@ TEST_CASE("title screen: « Hangar » opens the shop; the title leaves as the ca
 }
 
 TEST_CASE("title screen: « Missions » opens the missions, « ×N » on its corner (C31)") {
-    for (const ui::Screen& screen : {portrait, landscape, small_phone}) {
+    for (const ui::Screen& screen : {portrait, landscape, small_phone, mini, mini_wide}) {
         auto                     title  = shown(screen, 2.0f, GameScreen::Title, GameScreen::Title,
-                                                {.best = 18'250, .coins = 2'350, .multiplier = 4});
+                                                {.best = 18'250, .coins = 2'350, .multiplier = 30});
         const view::TitleLayout& layout = title->layout();
-        CHECK(title->badge_text() == "×4");
+        CHECK(title->badge_text() == "×30");
         // Over the button's top right corner, sticking out of it.
         CHECK(layout.badge.min.x > layout.missions.center().x);
-        CHECK(layout.badge.max.x > layout.missions.max.x);
+        CHECK(layout.badge.max.x == doctest::Approx(layout.missions.max.x));
+        CHECK(apart(layout.badge, layout.tap));
         CHECK(layout.badge.min.y < layout.missions.min.y);
         CHECK(layout.badge.max.y > layout.missions.min.y);
         CHECK(inside(layout.badge, screen.safe));
+        // The part above the usual touch margin also opens missions.
+        const Vec2 chip{layout.badge.center().x, layout.badge.min.y + 1.0f};
+        CHECK_FALSE(layout.missions_touch.contains(chip));
+        CHECK(title->feed(touch(screen, EventType::PointerDown, chip)).claimed);
+        CHECK(title->feed(touch(screen, EventType::PointerUp, chip)).intent ==
+              view::FlowIntent::Missions);
         const Vec2 button = layout.missions.center();
         CHECK(title->feed(touch(screen, EventType::PointerDown, button)).claimed);
         const view::TitleInput released = title->feed(touch(screen, EventType::PointerUp, button));

@@ -226,7 +226,7 @@ const ui::Batch& Interface::build(const view::Flow& flow, const rules::Game& gam
     screens.news.update(now, previous, dt);
     screens.settings.update(now, previous, dt);
     screens.credits.update(now, previous, dt);
-    screens.shop.update(now, previous, records.shop, dt);
+    screens.shop.update(now, previous, records.shop, dt, flow.shop_entry());
     screens.missions.update(now, previous, records.missions, dt);
     for (const view::BannerItem& item : records.banners) {
         screens.banner.push(item.text.view(), item.challenge);

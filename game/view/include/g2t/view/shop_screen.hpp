@@ -189,7 +189,7 @@ struct ShopLayout {
 // as it glides back (C15). Never allocates.
 //
 //     const view::ShopInput touch = shop.feed(event);   // wear, buy, craft: the app's
-//     shop.update(flow.screen(), flow.previous(), frame, dt);
+//     shop.update(flow.screen(), flow.previous(), frame, dt, flow.shop_entry());
 //     shop.build(screen);
 //     context.plane_room = shop.plane_room();             // the camera
 //     shown livery = frame.cards[shop.looked()]           // if it is there
@@ -201,7 +201,8 @@ public:
     // The screens and what the shop shows this frame; `dt` (s, real time)
     // glides the strip. Each visit starts on the livery worn. `frame`'s
     // cards are kept until the next update.
-    void update(GameScreen screen, GameScreen previous, const ShopFrame& frame, f32 dt) noexcept;
+    void update(GameScreen screen, GameScreen previous, const ShopFrame& frame, f32 dt,
+                ShopTab entry = ShopTab::Craft) noexcept;
     // Lays the screen out and fills the batch (empty unless the shop is up).
     void build(const ui::Screen& screen) noexcept;
 

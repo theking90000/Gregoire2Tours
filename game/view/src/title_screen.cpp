@@ -18,27 +18,13 @@ constexpr ui::ButtonId     kSettings = 1;
 constexpr ui::ButtonId     kHangar   = 2;
 constexpr ui::ButtonId     kMissions = 3;
 constexpr ui::ButtonId     kRanking  = 4;
+constexpr ui::ButtonId     kUpgrades = 5;
 // The « ×N » that changes (C37).
 constexpr const MenuStyle::BadgeChange& kChange    = kMenuStyle.celebration.title;
 constexpr u64                           kSparkSeed = 71; // the gallery's
-// The missions (C31): a flag, green.
-constexpr SquareButton kMissionsButton{
-    .face  = kStyle.button.colors.green,
-    .icon  = ui::Icon::Flag,
-    .label = "Missions",
-};
-// The shop (C15 decision 6): a plane, blue.
-constexpr SquareButton kHangarButton{
-    .face  = kStyle.button.colors.blue,
-    .icon  = ui::Icon::Plane,
-    .label = "Hangar",
-};
-// The changelog: a list (C13 T5).
-constexpr SquareButton kNewsButton{
-    .face  = kStyle.button.colors.violet,
-    .icon  = ui::Icon::List,
-    .label = "Nouveautés",
-};
+constexpr auto                          kOrange    = kUiStyle.power_ups.kinds.afterburner;
+constexpr MenuStyle::Face  kUpgradeFace{kOrange.top, kOrange.bottom, kUiStyle.tutorial.ivory};
+constexpr std::string_view kUpgradeLabel = "Améliorations";
 
 // « 2Tours » without its « 2 », drawn bigger in its own gradient.
 [[nodiscard]] constexpr std::string_view logo_rest() noexcept {
@@ -69,6 +55,8 @@ TitleInput TitleScreen::feed(const input::Event& event) noexcept {
         intent = FlowIntent::Settings;
     } else if (result.pressed == kHangar) {
         intent = FlowIntent::Shop;
+    } else if (result.pressed == kUpgrades) {
+        intent = FlowIntent::Upgrades;
     } else if (result.pressed == kMissions) {
         intent = FlowIntent::Missions;
     } else if (result.pressed == kRanking) {
@@ -229,58 +217,78 @@ TitleLayout TitleScreen::layout_on(const ui::Screen& screen) const noexcept {
         .max = layout.top_bar.max,
     };
 
-    // From the bottom: the row, its labels hanging under it, then « Touchez
-    // pour jouer ».
-    const MenuStyle::Button& button = kStyle.button;
-    const f32                size   = button.size * scale;
-    const f32                hang   = button.label.size * scale * cap * 0.6f;
-    const f32                row_cy = area.max.y - margin - hang - (size * 0.5f);
-    std::array<Rect, 3>      row{};
-    square_row(std::array{kMissionsButton, kHangarButton, kNewsButton}, {cx, row_cy}, scale, row);
-    layout.missions       = row[0];
-    layout.missions_touch = inflated(layout.missions, tuning_.touch_slop * scale);
-    layout.hangar         = row[1];
-    layout.hangar_touch   = inflated(layout.hangar, tuning_.touch_slop * scale);
-    layout.news           = row[2];
-    layout.news_touch     = inflated(layout.news, tuning_.touch_slop * scale);
+    // Two rows sharing one size. Stop the touch margins halfway across the gaps.
+    const f32  grid_gap = tuning_.grid_gap * scale;
+    const f32  width    = std::min(column, tuning_.grid_width * scale);
+    const f32  height   = wide ? tuning_.landscape_height : tuning_.button_height;
+    const Vec2 cell{(width - grid_gap) * 0.5f, std::max(44.0f, height * scale)};
+    const f32  left       = cx - width * 0.5f;
+    const f32  right      = cx + grid_gap * 0.5f;
+    const f32  lower      = area.max.y - margin - cell.y;
+    const f32  upper      = lower - grid_gap - cell.y;
+    const auto place      = [cell](Vec2 origin) { return Rect{origin, origin + cell}; };
+    layout.missions       = place({left, upper});
+    layout.news           = place({right, upper});
+    layout.hangar         = place({left, lower});
+    layout.upgrades       = place({right, lower});
+    const f32 slop        = std::min(grid_gap * 0.5f, tuning_.touch_slop * scale);
+    layout.missions_touch = inflated(layout.missions, slop);
+    layout.news_touch     = inflated(layout.news, slop);
+    layout.hangar_touch   = inflated(layout.hangar, slop);
+    layout.upgrades_touch = inflated(layout.upgrades, slop);
+
+    // Fit the longest label between the icon and the right padding.
+    const f32 text_width =
+        cell.x - cell.y * kStyle.button.icon.size - 3.0f * tuning_.button_padding * scale;
+    layout.label_size =
+        fitted_size(font_, kUpgradeLabel, kStyle.button.label.size * scale, text_width);
     if (badge_.size > 0) {
         // « ×N » in a small pill over « Missions »' top right corner (C31).
         const f32  h = tuning_.badge_height * scale;
         const f32  w = std::max(h, ui::measure(font_, badge_.view(), tuning_.badge_size * scale) +
                                        (tuning_.badge_padding * scale));
         const Vec2 at{
-            layout.missions.max.x - (w * tuning_.badge_out),
+            layout.missions.max.x - w,
             layout.missions.min.y - (h * tuning_.badge_up),
         };
         layout.badge = {.min = at, .max = at + Vec2{w, h}};
     }
 
-    const MenuStyle::TapToPlay& tap      = kStyle.tap_to_play;
-    const f32                   tap_size = fitted_size(font_, tap.text, tap.size * scale, column);
-    const f32 tap_cy = row_cy - (size * 0.5f) - (tap.gap * scale) - (tap.size * scale * cap * 0.5f);
+    const MenuStyle::TapToPlay& tap = kStyle.tap_to_play;
+    const f32                   tap_size =
+        fitted_size(font_, tap.text, tap.size * scale, column / (1.0f + tap.pulse.amount));
+    const f32 tap_cy = upper - (tap.gap * scale) - (tap.size * scale * cap * 0.5f);
     layout.tap = centred({cx, tap_cy}, {ui::measure(font_, tap.text, tap_size), tap_size * cap});
 
     // From the top: the logo, as big as the room between the top bar and the
     // plane allows, then the ribbon.
-    const MenuStyle::Logo& logo         = kStyle.logo;
-    const f32              top          = layout.top_bar.max.y + (tuning_.logo_gap * scale);
-    const f32              ribbon_space = (logo.ribbon.height + tuning_.ribbon_room) * scale;
-    const f32              room         = wide ? tap_cy - (tap.size * scale) - top - ribbon_space
-                                               : extent.y * tuning_.portrait_logo_room;
-    const f32              fitted = logo_size((wide ? logo.landscape_size : logo.size) * scale,
-                                              column * tuning_.tilt_room, room);
-    layout.logo                   = {
+    const MenuStyle::Logo& logo      = kStyle.logo;
+    const f32              top       = layout.top_bar.max.y + (tuning_.logo_gap * scale);
+    const f32              available = tap_cy - tap.size * scale - top;
+    const f32              ribbon_scale =
+        wide ? clamp(available / tuning_.ribbon_full_room, 0.5f * scale, scale) : scale;
+    const f32 ribbon_space = (logo.ribbon.height + tuning_.ribbon_room) * ribbon_scale;
+    const f32 room =
+        wide ? available - ribbon_space
+             : std::min(available - ribbon_space, extent.y * tuning_.portrait_logo_room);
+    const f32 fitted = logo_size((wide ? logo.landscape_size : logo.size) * scale,
+                                 column * tuning_.tilt_room, std::max(0.0f, room));
+    // As in the gallery, measure the gap from the relief of the second line.
+    const f32 bottom = top + fitted * (cap * logo.accent.scale * 0.9f + logo.line_gap +
+                                       kStyle.title.relief + kStyle.title.outline.width);
+    layout.logo_size = fitted;
+    layout.logo      = {
         .min = {cx - (column * 0.5f), top},
-        .max = {cx + (column * 0.5f), top + logo_height(fitted)},
+        .max = {cx + (column * 0.5f), bottom},
     };
 
-    const f32 ribbon_size = logo.ribbon.size * scale;
+    const f32 ribbon_size = logo.ribbon.size * ribbon_scale;
     const f32 ribbon_w =
-        ui::measure(font_, kRibbonText, ribbon_size) + (2.0f * logo.ribbon.padding * scale);
-    const f32 ribbon_top = layout.logo.max.y + (tuning_.ribbon_gap * scale);
+        ui::measure(font_, kRibbonText, ribbon_size) + (2.0f * logo.ribbon.padding * ribbon_scale);
+    const f32 ribbon_top = bottom + tuning_.ribbon_gap * ribbon_scale;
     layout.ribbon        = {
         .min = {cx - (ribbon_w * 0.5f), ribbon_top},
-        .max = {cx + (ribbon_w * 0.5f), ribbon_top + (logo.ribbon.height * scale)},
+        .max = {cx + (ribbon_w * 0.5f), ribbon_top + (logo.ribbon.height * ribbon_scale)},
     };
     return layout;
 }
@@ -296,7 +304,7 @@ void TitleScreen::build(const ui::Screen& screen) noexcept {
     }
     draw_logo(look->logo.dy, look->logo.alpha);
     draw_tap(look->tap);
-    draw_row(look->row);
+    draw_grid(look->row);
     draw_badge(look->row);
     draw_settings(look->bar);
     draw_numbers(look->bar);
@@ -304,6 +312,10 @@ void TitleScreen::build(const ui::Screen& screen) noexcept {
     const bool gliding = clock_.previous == GameScreen::Shop && clock_.time < tuning_.after_shop;
     if (clock_.screen == GameScreen::Title && !gliding) {
         buttons_.add(kMissions, screen.normalized(layout_.missions_touch));
+        if (badge_.size > 0) {
+            buttons_.add(kMissions, screen.normalized(layout_.badge));
+        }
+        buttons_.add(kUpgrades, screen.normalized(layout_.upgrades_touch));
         buttons_.add(kHangar, screen.normalized(layout_.hangar_touch));
         buttons_.add(kNews, screen.normalized(layout_.news_touch));
         buttons_.add(kSettings, screen.normalized(layout_.settings_touch));
@@ -340,9 +352,8 @@ void TitleScreen::draw_logo(f32 dy, f32 alpha) noexcept {
     const f32                cap    = font_.metrics().cap_height;
     const f32                cx     = layout_.logo.center().x;
     const f32                top    = layout_.logo.min.y + dy;
-    // The size the layout fitted, back from its height.
-    const f32 size = layout_.logo.size().y / logo_height(1.0f);
-    const f32 tilt = radians(look.tilt);
+    const f32                size   = layout_.logo_size;
+    const f32                tilt   = radians(look.tilt);
 
     const f32 first  = ui::measure(font_, logo.lines[0], size);
     const f32 second = ui::measure(font_, accent.text, size * accent.scale) +
@@ -362,7 +373,7 @@ void TitleScreen::draw_logo(f32 dy, f32 alpha) noexcept {
 
     // The ribbon under it.
     const MenuStyle::Ribbon& ribbon = logo.ribbon;
-    const f32                scale  = layout_.scale;
+    const f32                scale  = layout_.ribbon.size().y / ribbon.height;
     const Rect               band   = moved(layout_.ribbon, dy);
     batch_.rotated(tilt, band.center(), [&] {
         batch_.icon(ui::Icon::Ribbon, band.center(), band.size(),
@@ -395,14 +406,34 @@ void TitleScreen::draw_tap(const Presence& look) noexcept {
     });
 }
 
-void TitleScreen::draw_row(const Presence& look) noexcept {
-    const bool up = clock_.screen == GameScreen::Title;
-    square_button(batch_, font_, moved(layout_.missions, look.dy), kMissionsButton,
-                  up && buttons_.held(kMissions), look.alpha, layout_.scale);
-    square_button(batch_, font_, moved(layout_.hangar, look.dy), kHangarButton,
-                  up && buttons_.held(kHangar), look.alpha, layout_.scale);
-    square_button(batch_, font_, moved(layout_.news, look.dy), kNewsButton,
-                  up && buttons_.held(kNews), look.alpha, layout_.scale);
+void TitleScreen::draw_grid(const Presence& look) noexcept {
+    if (look.alpha <= 0.0f) {
+        return;
+    }
+    const auto&    style = kStyle.button;
+    const f32      scale = layout_.scale;
+    const f32      pad   = tuning_.button_padding * scale;
+    const f32      size  = layout_.missions.size().y * style.icon.size;
+    const ui::Rgba ink   = ui::rgba(style.icon.color, style.icon.opacity);
+    const auto     text  = ui::faded(text_style(layout_.label_size, style.label.color,
+                                                ui::Digits::Proportional, kStyle.title.outline),
+                                     look.alpha);
+    const auto draw = [&](ui::ButtonId id, Rect rect, const MenuStyle::Face& face, ui::Icon icon,
+                          std::string_view label) {
+        const bool held = clock_.screen == GameScreen::Title && buttons_.held(id);
+        rect            = moved(rect, look.dy + button_sink(held, style.held.sink, scale));
+        const f32 cy    = rect.center().y;
+        batch_.box(rect,
+                   ui::faded(button(menu_face(face), rect.size().y * style.radius, held, scale),
+                             look.alpha));
+        batch_.icon(icon, {rect.min.x + pad + size * 0.5f, cy}, {size, size},
+                    ui::faded(ui::IconStyle{.top = ink, .bottom = ink}, look.alpha));
+        centred_text(batch_, font_, label, {rect.center().x + (pad + size) * 0.5f, cy}, text);
+    };
+    draw(kMissions, layout_.missions, style.colors.green, ui::Icon::Flag, "Missions");
+    draw(kNews, layout_.news, style.colors.violet, ui::Icon::List, "Nouveautés");
+    draw(kHangar, layout_.hangar, style.colors.blue, ui::Icon::Plane, "Hangar");
+    draw(kUpgrades, layout_.upgrades, kUpgradeFace, ui::Icon::Upgrade, kUpgradeLabel);
 }
 
 void TitleScreen::draw_badge(const Presence& look) noexcept {

@@ -129,7 +129,11 @@ void Flow::open(FlowIntent intent) noexcept {
     case FlowIntent::Ranking: go(GameScreen::Ranking); return;
     case FlowIntent::News: go(GameScreen::News); return;
     case FlowIntent::Settings: go(GameScreen::Settings); return;
-    case FlowIntent::Shop: go(GameScreen::Shop); return;
+    case FlowIntent::Shop:
+    case FlowIntent::Upgrades:
+        shop_entry_ = intent == FlowIntent::Upgrades ? ShopTab::Bonuses : ShopTab::Craft;
+        go(GameScreen::Shop);
+        return;
     case FlowIntent::Missions: go(GameScreen::Missions); return;
     default: return;
     }

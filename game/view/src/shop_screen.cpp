@@ -367,12 +367,12 @@ ShopInput ShopScreen::swipe(const input::Event& event) noexcept {
     return frame_.craft > 0 ? choose_craft(frame_.craft - 1) : taken();
 }
 
-void ShopScreen::update(GameScreen screen, GameScreen previous, const ShopFrame& frame,
-                        f32 dt) noexcept {
+void ShopScreen::update(GameScreen screen, GameScreen previous, const ShopFrame& frame, f32 dt,
+                        ShopTab entry) noexcept {
     const bool arriving = screen == GameScreen::Shop && !up();
     clock_.update(screen, previous, dt);
     if (arriving) {
-        bonuses_  = false;
+        bonuses_  = entry == ShopTab::Bonuses;
         selected_ = 0;
         for (usize i = 0; i < frame.bonuses.size(); ++i) {
             if (frame.bonuses.at(i).price > 0) {

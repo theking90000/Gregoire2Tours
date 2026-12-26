@@ -19,7 +19,8 @@ la main au pilote assez vite pour qu'il continue à esquiver les obstacles.
 
 ## Décisions de conception
 
-Martin a validé le raccourci et les six durées le 2026-12-26.
+Martin a validé le raccourci, les six durées et la grille de la maquette
+`8d022bf` le 2026-12-26.
 
 1. Ajouter un raccourci **Améliorations** avec une flèche de progression près
    du Hangar. Donner les mêmes dimensions aux quatre boutons de l'accueil
@@ -37,14 +38,22 @@ Martin a validé le raccourci et les six durées le 2026-12-26.
 
 3. Appliquer cette durée en partie ordinaire et en défi du jour. Garder
    la fréquence, la vitesse, les pièces en altitude et la protection
-   à l'atterrissage. Le maintien des prix reste à confirmer avant T3.
+   à l'atterrissage. Conserver les cinq prix de C43, soit 150, 300, 550,
+   1 000 et 1 500 pièces.
 
 ## Interfaces
 
-Réutiliser la navigation de l'accueil (`view::Flow`) et l'onglet de
-`ShopScreen`. Les prix et niveaux viennent de `g2t/progress/shop.hpp`.
-La boutique, les jauges et C47 doivent lire la même durée dans
-`rules::PowerUpRules`. Aucun nouveau champ de sauvegarde prévu.
+- `view::TitleLayout` expose la grille (`missions`, `news`, `hangar`,
+  `upgrades`), les zones tactiles et la taille commune `label_size`.
+  La pastille `badge` appartient au bouton Missions. La flèche de progression
+  utilise `ui::Icon::Upgrade`.
+- `view::FlowIntent::Shop` et `Upgrades` mènent à `GameScreen::Shop`.
+  `Flow::shop_entry()` donne l'onglet initial, `ShopTab::Craft` pour Hangar
+  ou `ShopTab::Bonuses` pour Améliorations. `ShopScreen::update` le prend
+  en dernier argument et ne l'applique qu'à l'arrivée.
+- Les prix et niveaux viennent de `g2t/progress/shop.hpp`. La boutique,
+  les jauges et C47 doivent lire la même durée dans `rules::PowerUpRules`.
+  Aucun nouveau champ de sauvegarde prévu.
 
 ## Mesures de référence (T1)
 
@@ -112,8 +121,8 @@ ou [le petit écran en paysage avec le multiplicateur ×30](http://127.0.0.1:518
   **Préparer le vol**. Ce bouton et le trophée s’enfoncent sans lancer de
   vol. Le classement et les offres de départ ne font pas partie de l’essai.
 
-Le paramètre `afterburner` règle le niveau de départ de 1 à 6. Seule la
-galerie applique les gains de 2 s. Les cinq prix actuels restent à confirmer.
+Le paramètre `afterburner` règle le niveau de départ de 1 à 6. La maquette
+conserve les cinq prix du Hangar.
 Les captures locales sont dans `build/c45/maquette/`.
 
 ## Tâches
@@ -128,7 +137,7 @@ durées. La maquette peut commencer après les contrôles de T1.
 - [ ] T2 — Maquetter l'accueil en portrait et paysage, petit téléphone
   compris. Montrer le trajet jusqu'au prix de la prochaine amélioration.
 
-**⏸ Pause : validation par l'utilisateur** de la maquette.
+**⏸ Pause levée le 2026-12-26.** Martin valide la grille et demande la suite.
 
 - [ ] T3 — Relier le raccourci au Hangar. Vérifier au toucher et au clavier
   qu'une ouverture ne déclenche ni dépense ni départ.
@@ -144,9 +153,8 @@ durées. La maquette peut commencer après les contrôles de T1.
 
 ## Risques et questions ouvertes
 
-Les derniers achats perdent de la valeur. Confirmer le maintien de leurs
-prix avant T3. Face au risque d'encombrer l'accueil, examiner aussi la
-maquette avec le bouton « Préparer le vol » de C47.
+Les derniers achats donnent moins de secondes au même prix. Le bouton
+« Préparer le vol » reste un aperçu de la galerie en attendant C47.
 
 ## Journal
 
@@ -186,3 +194,15 @@ maquette avec le bouton « Préparer le vol » de C47.
   Dimensions, espacements et centrage contrôlés sur sept formats.
   Clic sur la pastille, toucher simulé sur les icônes, navigation et
   `just test` réussis. Maquette et prix à valider avant T3.
+- 2026-12-26 — Martin valide la grille 2 × 2 et demande de poursuivre.
+  Les prix de C43 sont maintenus. T3 intègre les quatre boutons au jeu
+  avec la pastille des missions cliquable et le ruban adapté en paysage.
+  Le trophée continue à ouvrir le classement en ligne. L'aperçu de C47
+  reste dans la galerie.
+  Sept formats vérifiés sans fenêtre, dont 280 × 500 dans les deux sens.
+  Le test de navigation enchaîne toucher sur la flèche, annulation au
+  clavier, retour et clic sur Hangar puis Tab, sans achat ni départ.
+  Le chef de projet confirme les deux accès et le trophée sous WebGL2
+  (classement simulé). `just test` réussi. `just lint-changed` signale
+  quatre avertissements existants dans `app/main.cpp` (236, 432, 522, 592).
+  T3 reste ouverte en raison du contrôle complet signalé en T1.
