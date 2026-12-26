@@ -63,6 +63,9 @@ view::CraftLook look_of(const progress::Craft& craft, const progress::Livery& li
         .centre      = craft.centre,
         .preview_yaw = craft.preview_yaw,
         .body_at     = craft.body_at,
+        .duck_pitch  = craft.duck_pitch,
+        .duck_shift  = craft.duck_shift,
+        .jump_turn   = craft.jump_turn,
         .explosion   = craft.explosion,
     };
     for (usize i = 0; i < std::min(craft.trails.size(), look.trails.size()); ++i) {
@@ -77,12 +80,17 @@ view::CraftLook look_of(const progress::Craft& craft, const progress::Livery& li
     for (usize i = 0; i < parts; ++i) {
         const progress::CraftPart& part = craft.parts[i];
         look.parts.at(i)                = {
-            .model = livery.parts[i],
-            .at    = part.at,
-            .pivot = part.pivot,
-            .axis  = part.axis,
-            .speed = part.speed,
-            .swing = part.swing,
+            .model      = livery.parts[i],
+            .at         = part.at,
+            .pivot      = part.pivot,
+            .axis       = part.axis,
+            .speed      = part.speed,
+            .swing      = part.swing,
+            .fold       = part.fold,
+            .slide      = part.slide,
+            .parent     = part.parent,
+            .jump_fold  = part.jump_fold,
+            .jump_slide = part.jump_slide,
         };
         ++look.part_count;
     }

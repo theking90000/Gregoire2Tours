@@ -4,13 +4,18 @@ import { getBounds } from "@gltf-transform/core";
 import { transformPrimitive } from "@gltf-transform/functions";
 import { MeshoptSimplifier } from "meshoptimizer";
 import { arraysDocument, writeGlb } from "./modeling/glb.mjs";
-import { LIMITS, PART_LIMITS } from "./model-list.mjs";
+import { LIMITS, characterPartBudget } from "./model-list.mjs";
+import { splitCactus, splitKnee } from "./leg-meshes.mjs";
 import { craftOf } from "./crafts.mjs";
 
 // The GLB masters name each piece. Assign toes and laces by position so
 // reordering nodes or renumbering duplicate names cannot mix up the feet.
-function joint(node) {
+function joint(craft, node) {
   const name = node.getName();
+  if (name === "First dorsal") return "dorsal";
+  if (name.startsWith("Crocodilo") && !name.endsWith("collar")) return "head";
+  if (name.endsWith("payload")) return "payload";
+  if (craft.id === "chimpanzini" && !/^(Peel|Banana)/.test(name)) return "head";
   if (name.startsWith("Front sandal")) return "front";
   if (name.startsWith("Back sandal")) return "back";
   if (name.endsWith("propeller L") || name.endsWith("lobe 05")) return "left";
@@ -59,11 +64,20 @@ async function split(io, craft) {
   const scene = doc.getRoot().getDefaultScene();
   const meshes = new Map(["body", ...craft.parts].map((id) =>
     [id, { positions: [], normals: [], colors: [], indices: [], locked: [] }]));
+  // Cut the cactus before adding the elephant's head to its torso.
+  const cactus = doc.getRoot().listNodes().find((node) => node.getName() === "Saguaro • Prickly pear");
+  if (cactus) {
+    collect(cactus, meshes.get("body"));
+    splitCactus(meshes.get("body"), meshes.get("front-leg"), meshes.get("back-leg"));
+  }
   scene.traverse((node) => {
     // Separate hair and thorns are sub-pixel in flight.
-    if (!node.getMesh() || /groom|Spines|Areoles/.test(node.getName())) return;
-    collect(node, meshes.get(joint(node)));
+    if (!node.getMesh() || node === cactus || /groom|Spines|Areoles/.test(node.getName())) return;
+    collect(node, meshes.get(joint(craft, node)));
   });
+  if (craft.id === "tung") {
+    for (const leg of ["left", "right"]) splitKnee(meshes.get(leg), meshes.get(`shin-${leg}`));
+  }
   return { craft, bounds: getBounds(scene), meshes };
 }
 
@@ -75,7 +89,8 @@ export async function buildCharacter(io, variant, path) {
   if (current?.craft.id !== id) current = await split(io, craftOf(id));
   const { positions, normals, colors, indices, locked } = current.meshes.get(part);
   if (!indices.length) throw new Error(`${variant.id}: no geometry`);
-  const budget = variant.part ? PART_LIMITS.triangles : LIMITS.plane.triangles - current.craft.parts.length * PART_LIMITS.triangles;
+  const budget = variant.part ? characterPartBudget(part)
+    : LIMITS.plane.triangles - current.craft.parts.reduce((n, name) => n + characterPartBudget(name), 0);
   const xyz = new Float32Array(positions), rgb = new Float32Array(colors);
   const [reduced] = MeshoptSimplifier.simplifyWithAttributes(
     new Uint32Array(indices), xyz, 3, rgb, 3, [0.03, 0.03, 0.03], new Uint8Array(locked),

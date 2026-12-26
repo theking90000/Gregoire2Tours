@@ -187,6 +187,28 @@ TEST_CASE("crafts: lookups do not allocate") {
     CHECK(found);
 }
 
+TEST_CASE("crafts: duck poses require valid angles, offsets and references to earlier parts") {
+    CHECK(error_of(with_second(helicopter("", "") + R"(, "duck_pitch": -181)"))
+              .ends_with("duck_pitch: expected an angle between -180 and 180 degrees"));
+    CHECK(error_of(with_second(helicopter("", "") + R"(, "duck_shift": [0, null, 0])"))
+              .ends_with("duck_shift: expected [x, y, z]"));
+
+    const auto part_error = [](std::string_view fields) {
+        std::string rotor(kRotor);
+        rotor.insert(1, fields);
+        return error_of(with_second(helicopter(rotor, R"("plane.helicopter.azur.rotor")")));
+    };
+    CHECK(part_error(R"("fold": [0, 0, 181], )")
+              .ends_with("fold: expected angles between -180 and 180 degrees"));
+    CHECK(part_error(R"("slide": [0, 1], )").ends_with("slide: expected [x, y, z]"));
+    for (const auto* parent : {"-1", "0.5", "1", "2", "4294967296"}) {
+        CAPTURE(parent);
+        CHECK(part_error(std::format(R"("parent": {}, )", parent))
+                  .ends_with(
+                      "parts[0]: parent: expected zero or the one-based index of an earlier part"));
+    }
+}
+
 TEST_CASE("crafts: a faulty catalog is refused, naming the craft, the livery and the field") {
     CHECK(CraftCatalog::parse(with_second(helicopter(kRotor, R"("plane.helicopter.azur.rotor")")),
                               "crafts.json")

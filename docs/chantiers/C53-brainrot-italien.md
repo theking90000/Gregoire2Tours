@@ -55,26 +55,48 @@ préserve les couleurs et les normales. Chaque fichier GLB est centré sur sa
 base. Les champs `body_at`, `at` et `pivot` de `assets/crafts.json` replacent
 les pièces. Une amplitude `swing` signée règle le sens de la foulée.
 
+### Esquive, saut et réception
+
+La pose suit la descente et la hauteur du saut dans la simulation. Sous
+un obstacle, le personnage garde la pose basse jusqu'au dégagement. La
+réception amortit le saut pendant 0,2 s avant le retour à la foulée.
+
+| Personnage | Esquive | Saut |
+|---|---|---|
+| Tung | Fléchit les genoux et couche le buste | Lève un genou, l'autre pied repart vers l'arrière |
+| Tralalero | Écarte ses baskets et rabat la dorsale | Pivote en lançant une basket vers l'avant |
+| Chimpanzini | Rentre la tête entre les peaux | Redresse la tête et relève les peaux |
+| Bombardino | Baisse le museau et remonte sa charge | Cabre le museau et incline les ailes |
+| Lirili | Replie les jambes sous le cactus | Écarte les sandales en levant les pieds |
+
+Le [test de dégagement](../../tests/view/craft_look_tests.cpp) mesure les
+sommets des GLB en pose basse, y compris le cercle balayé par les hélices.
+Les cinq silhouettes restent entre le sol et le seuil de 14,5 m. Le point
+le plus haut mesuré est à 13,03 m pour Lirili. La boîte de collision, les
+durées de manœuvre et la trajectoire de jeu restent communes aux appareils.
+
 ## Relais pour la fusion
 
 La branche `brainrot-3d` part de `7503c97`. Elle contient les originaux, les
 modèles de jeu, les changements du Hangar et les tests. La fusion dans
-`main` est confiée à l'agent d'intégration. La simulation, les prix des
-anciens appareils et le format des sauvegardes restent inchangés.
+`main` est confiée à l'agent d'intégration. Les prix des anciens appareils
+et le format des sauvegardes restent inchangés.
 
-Le rapprochement local avec `main` à `00247de` indique deux conflits.
+Le rapprochement avec `main` à `abd6277` (0.40.0) demande les ajustements suivants.
 
-- Dans `engine/gfx/include/g2t/gfx/device.hpp`, conserver la capacité
-  `2 * 288 + 8` pour les 288 maillages de `SceneView`, les instances et l'UI.
+- Dans `docs/ROADMAP.md`, insérer C53 entre C52 et C54 en conservant
+  les clôtures de C52, C54 et C55.
+- Dans `device.hpp` et `scene_view.hpp`, conserver la capacité partagée
+  `gfx::Device::kMeshCapacity` de `main`. Prévoir 320 emplacements pour
+  les 294 variantes réunies, la transition et les effets. Le test du
+  cache de modèles vérifie le budget des maillages et tampons.
 - Dans `game/view/src/scene_view.cpp`, garder la mise à jour et le dessin
-  du tapis de C46. Appliquer le mouvement de course au personnage quand il
-  vole seul. Sur le tapis, garder les pieds posés en passant un temps de
-  foulée nul à `add_craft` et en suspendant le balancement du corps.
-  Vérifier la transition avec la postcombustion.
-
-Après résolution, vérifier le diff des deux boutiques (appareils et bonus),
-régénérer avec `just assets`, puis lancer `just test` et `just check web`.
-En cas de conflit sur les fichiers générés, repartir des sources combinées.
+  du tapis de C46. Sur le tapis, désactiver la foulée et le rebond de
+  course. Vérifier la flexion, le saut et la transition avec la postcombustion.
+- Régénérer les silhouettes et les catalogues avec `just assets` à partir
+  des sources réunies. Contrôler que les personnages et les deux nouveaux
+  décors sont présents. Vérifier les onglets Appareils et Bonus du Hangar,
+  puis lancer `just test` et `just check web`.
 
 ## Contrôles avant clôture
 
@@ -102,3 +124,5 @@ En cas de conflit sur les fichiers générés, repartir des sources combinées.
 - 2026-12-26 — À la demande de Martin, essai des cinq achats sur la branche
   dédiée, personnages tournés vers le parcours et animés. Aperçus WebGL2
   en paysage et portrait émulé. Fusion et essai sur téléphone à venir.
+- 2026-12-26 — Ajout des cinq poses basses et des cinq sauts articulés.
+  Contrôle des esquives en campagne et des sauts sur la côte dans WebGL2.

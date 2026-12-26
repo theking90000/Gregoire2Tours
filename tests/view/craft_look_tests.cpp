@@ -1,11 +1,20 @@
+#include <g2t/assets/catalog.hpp>
+#include <g2t/assets/gltf.hpp>
 #include <g2t/core/math.hpp>
+#include <g2t/sim/lanes.hpp>
 #include <g2t/view/craft_look.hpp>
 #include <g2t/view/scene_view.hpp>
+#include <g2t/world/segment.hpp>
 
+#include "game_shop.hpp"
 #include <doctest/doctest.h>
 #include <support/approx.hpp>
+#include <support/shop_data.hpp>
 
+#include <algorithm>
+#include <limits>
 #include <numbers>
+#include <span>
 
 // A craft's spinning parts (C33 T3, decision 5): craft × translation(at) ×
 // rotation(axis, speed·t) × translation(−pivot).
@@ -66,6 +75,86 @@ TEST_CASE("craft parts: alternating steps reverse around fixed hips and rest at 
     CHECK(placed(left, foot, quarter).z < -2.0f);
     CHECK(placed(right, foot, quarter).z > 2.0f);
     CHECK(near(placed(left, foot, quarter * 3), placed(right, foot, quarter), 1e-4f));
+}
+
+TEST_CASE("craft parts: Tung's shins follow the knees through a jump and a landing") {
+    const auto* tung = testing::game_crafts().find("tung");
+    REQUIRE(tung != nullptr);
+    const auto look = app::look_of(*tung, tung->liveries.front());
+    REQUIRE(look.part_count == 4);
+    for (const auto motion :
+         {view::CraftMotion{}, view::CraftMotion{.jump = 0.4f}, view::CraftMotion{.jump = 1.0f},
+          view::CraftMotion{.crouch = 0.32f}}) {
+        const auto poses = view::craft_parts(look, 0.15, 0.0, motion);
+        for (usize side = 0; side < 2; ++side) {
+            const auto& thigh = look.parts.at(side);
+            const auto& shin  = look.parts.at(side + 2);
+            const auto& top   = poses.at(side);
+            const auto& lower = poses.at(side + 2);
+            const Vec3  knee  = thigh.pivot + (shin.at - thigh.at);
+            CHECK(
+                near(top.offset + top.rotation * knee, lower.offset + lower.rotation * shin.pivot));
+        }
+    }
+    const auto jump = view::craft_parts(look, 0.15, 0.0, {.jump = 1.0f});
+    CHECK((jump[0].rotation * -kUp).z > 0.8f);  // one thigh raised in front
+    CHECK((jump[3].rotation * -kUp).z < -0.8f); // opposite foot trailing
+}
+
+TEST_CASE("craft parts: every crouched brainrot clears the floor and the helicopter skids") {
+    const auto models = assets::Catalog::parse(testing::game_asset("catalog.json"), "catalog.json");
+    REQUIRE(models.has_value());
+    for (const auto* id : {"tung", "tralalero", "chimpanzini", "bombardino", "lirili"}) {
+        CAPTURE(id);
+        const auto* craft = testing::game_crafts().find(id);
+        REQUIRE(craft != nullptr);
+        const auto look = app::look_of(*craft, craft->liveries.front());
+        REQUIRE(look.articulated());
+        Quat rotation = Quat::from_euler({.pitch = 0.1f, .roll = -0.5f});
+        Vec3 shift{0, 0.6f, 0};
+        view::pose_body(look, {.crouch = 1.0f}, rotation, shift);
+        CHECK(near(rotation, Quat::from_axis_angle(kRight, radians(look.duck_pitch))));
+        CHECK(near(shift, look.duck_shift));
+
+        const f32  height     = sim::kLanes.ground_height - sim::kLanes.duck_depth + shift.y;
+        const auto check_mesh = [&](AssetId model, view::PartPose pose,
+                                    const CraftPart* rotor = nullptr) {
+            const auto* entry = models->find(model);
+            REQUIRE(entry != nullptr);
+            const auto& file = entry->variants.front().file;
+            CAPTURE(file);
+            const auto data = testing::game_asset(file);
+            const auto mesh = assets::load_glb(std::as_bytes(std::span{data}), file);
+            REQUIRE(mesh.has_value());
+            REQUIRE_FALSE(mesh->vertices.empty());
+            const f32  base   = height + (rotation * (pose.offset - look.centre)).y;
+            const Vec3 up     = conjugate(rotation * pose.rotation) * kUp;
+            f32        bottom = std::numeric_limits<f32>::max();
+            f32        top    = std::numeric_limits<f32>::lowest();
+            for (const auto& vertex : mesh->vertices) {
+                Vec3 point = vertex.position;
+                f32  sweep = 0;
+                if (rotor) {
+                    // Project the whole circle swept by each blade vertex onto world Y.
+                    const Vec3 axis = rotor->axis;
+                    point           = rotor->pivot + axis * dot(axis, point - rotor->pivot);
+                    sweep           = length(vertex.position - point) * length(cross(axis, up));
+                }
+                const f32 y = base + dot(up, point);
+                bottom      = std::min(bottom, y - sweep);
+                top         = std::max(top, y + sweep);
+            }
+            CHECK(bottom > 0.0f);
+            CHECK(top < world::Heights{}.duck_bottom);
+        };
+        check_mesh(look.model, {.rotation = {}, .offset = look.body_at});
+        const auto poses = view::craft_parts(look, 0.15, 0.0, {.crouch = 1.0f});
+        for (usize i = 0; i < look.part_count; ++i) {
+            const auto& part  = look.parts.at(i);
+            const bool  spins = part.speed != 0.0f && part.swing == 0.0f;
+            check_mesh(part.model, poses.at(i), spins ? &part : nullptr);
+        }
+    }
 }
 
 TEST_CASE("craft parts: the airliner's look has none, its points C18's and C25's") {

@@ -341,7 +341,7 @@ private:
     // at `centre` (CraftLook::centre), its moving parts with it. Legs rest
     // at time zero in the shop, rotors keep spinning.
     void add_craft(ModelRef body, const CraftLook& look, Vec3d centre, Quat rotation, Vec3d eye,
-                   Seconds run_time = 0.0) noexcept;
+                   Seconds run_time = 0.0, CraftMotion motion = {}) noexcept;
     void add_rotor(const world::Rotor& rotor, Vec3d position, Quat turn, Vec3d eye) noexcept;
     // A point of the craft (its own terms) where it flies, centred at
     // `centre`, turned by `rotation`.
@@ -431,6 +431,7 @@ private:
     std::optional<u32>        edge_bumps_;     // seen so far: a new one shakes the camera
     std::optional<u32>        side_bumps_;     // the same against obstacles (C06)
     std::optional<BumpCounts> bump_counts_;    // last frame's, all of them (C18)
+    std::optional<Seconds>    landing_;        // play time of the last touchdown
     std::optional<sim::Hop>   last_hop_;       // last frame's (C18)
     ExplosionLook             explosion_look_;
     // flare, fireball, smoke, debris, sparks: their meshes made here (C18)

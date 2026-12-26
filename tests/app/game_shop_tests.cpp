@@ -381,9 +381,18 @@ TEST_CASE("game shop: each brainrot is previewed, bought once and flown from the
             CHECK(preview.parked.preview_yaw == 160.0f);
             CHECK(preview.parked.body_at.y > 5.0f);
             CHECK(preview.parked.body_at.y < 7.0f);
-            REQUIRE(preview.parked.part_count == 2);
+            CHECK(preview.parked.duck_pitch != 0.0f);
+            CHECK(preview.parked.duck_shift == craft.duck_shift);
+            CHECK(preview.parked.jump_turn == craft.jump_turn);
+            REQUIRE(preview.parked.part_count == 4);
             CHECK(preview.parked.parts[0].swing != 0.0f);
             CHECK(preview.parked.parts[0].swing == -preview.parked.parts[1].swing);
+            CHECK(preview.parked.parts[2].parent == 1);
+            CHECK(preview.parked.parts[3].parent == 2);
+            CHECK(preview.parked.parts[2].fold == craft.parts[2].fold);
+            CHECK(preview.parked.parts[2].slide == craft.parts[2].slide);
+            CHECK(preview.parked.parts[2].jump_fold == craft.parts[2].jump_fold);
+            CHECK(preview.parked.parts[2].jump_slide == craft.parts[2].jump_slide);
         }
         const auto frame = shop.shop.frame();
         REQUIRE(frame.cards.size() == 1);

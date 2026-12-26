@@ -44,25 +44,50 @@ constexpr std::string_view kStandardLiveryKey = "livery";
     return std::nullopt;
 }
 
-// The fields `keys` of `object`, each a point [x, y, z].
+enum class FieldKind : u8 { Point, OptionalPoint, OptionalAngles };
+
+// The fields `keys` of `object`, each a vector [x, y, z].
 [[nodiscard]] std::optional<std::string>
-read_fields(const yyjson_val* object, std::initializer_list<std::pair<const char*, Vec3*>> keys) {
+read_fields(const yyjson_val* object, std::initializer_list<std::pair<const char*, Vec3*>> keys,
+            FieldKind kind = FieldKind::Point) {
     for (const auto& [key, out] : keys) {
-        const std::optional<Vec3> point = read_point(yyjson_obj_get(object, key));
-        if (!point) {
+        const auto* value = yyjson_obj_get(object, key);
+        if (kind != FieldKind::Point && value == nullptr) {
+            continue;
+        }
+        const std::optional<Vec3> point = read_point(value);
+        if (!point || !std::isfinite(point->x) || !std::isfinite(point->y) ||
+            !std::isfinite(point->z)) {
             return std::format("{}: expected [x, y, z]", key);
+        }
+        if (kind == FieldKind::OptionalAngles &&
+            std::max({std::abs(point->x), std::abs(point->y), std::abs(point->z)}) > 180.0f) {
+            return std::format("{}: expected angles between -180 and 180 degrees", key);
         }
         *out = *point;
     }
     return std::nullopt;
 }
 
-[[nodiscard]] std::expected<CraftPart, std::string> read_part(const yyjson_val* value) {
+[[nodiscard]] std::optional<std::string> read_angle(const yyjson_val* object, const char* key,
+                                                    f32& out) {
+    if (const auto* angle = yyjson_obj_get(object, key)) {
+        if (!yyjson_is_num(angle) || std::abs(yyjson_get_num(angle)) > 180.0) {
+            return std::format("{}: expected an angle between -180 and 180 degrees", key);
+        }
+        out = static_cast<f32>(yyjson_get_num(angle));
+    }
+    return std::nullopt;
+}
+
+[[nodiscard]] std::expected<CraftPart, std::string> read_part(const yyjson_val* value,
+                                                              usize             earlier) {
     if (!yyjson_is_obj(value)) {
         return Fail("expected an object");
     }
-    constexpr std::array<std::string_view, 6> kFields = {"name", "at",    "pivot",
-                                                         "axis", "speed", "swing"};
+    constexpr std::array<std::string_view, 11> kFields = {
+        "name", "at",    "pivot",  "axis",      "speed",     "swing",
+        "fold", "slide", "parent", "jump_fold", "jump_slide"};
     if (const auto key = unknown_key(value, kFields)) {
         return Fail(std::format("unknown field \"{}\"", *key));
     }
@@ -90,6 +115,21 @@ read_fields(const yyjson_val* object, std::initializer_list<std::pair<const char
         }
         part.swing = static_cast<f32>(yyjson_get_num(swing));
     }
+    if (auto problem = read_fields(value, {{"fold", &part.fold}, {"jump_fold", &part.jump_fold}},
+                                   FieldKind::OptionalAngles)) {
+        return Fail(std::move(*problem));
+    }
+    if (auto problem =
+            read_fields(value, {{"slide", &part.slide}, {"jump_slide", &part.jump_slide}},
+                        FieldKind::OptionalPoint)) {
+        return Fail(std::move(*problem));
+    }
+    if (const auto* parent = yyjson_obj_get(value, "parent")) {
+        if (!yyjson_is_uint(parent) || yyjson_get_uint(parent) > earlier) {
+            return Fail("parent: expected zero or the one-based index of an earlier part");
+        }
+        part.parent = static_cast<u32>(yyjson_get_uint(parent));
+    }
     return part;
 }
 
@@ -113,7 +153,7 @@ read_fields(const yyjson_val* object, std::initializer_list<std::pair<const char
     yyjson_arr_iter   iterator;
     yyjson_arr_iter_init(parts, &iterator);
     while ((item = yyjson_arr_iter_next(&iterator)) != nullptr) {
-        std::expected<CraftPart, std::string> part = read_part(item);
+        std::expected<CraftPart, std::string> part = read_part(item, craft.parts.size());
         if (!part) {
             return std::format("parts[{}]: {}", craft.parts.size(), part.error());
         }
@@ -158,9 +198,9 @@ read_fields(const yyjson_val* object, std::initializer_list<std::pair<const char
     if (!yyjson_is_obj(value)) {
         return Fail("expected an object");
     }
-    constexpr std::array<std::string_view, 11> kFields = {
-        "id",      "name",  "price",    "centre",      "trails",  "explosion",
-        "nozzles", "parts", "liveries", "preview_yaw", "body_at",
+    constexpr std::array<std::string_view, 14> kFields = {
+        "id",    "name",     "price",       "centre",  "trails",     "explosion",  "nozzles",
+        "parts", "liveries", "preview_yaw", "body_at", "duck_pitch", "duck_shift", "jump_turn",
     };
     if (const auto key = unknown_key(value, kFields)) {
         return Fail(std::format("unknown field \"{}\"", *key));
@@ -174,18 +214,20 @@ read_fields(const yyjson_val* object, std::initializer_list<std::pair<const char
     if (!yyjson_is_str(name) || yyjson_get_len(name) == 0) {
         return Fail("name: expected a word");
     }
-    if (const auto* yaw = yyjson_obj_get(value, "preview_yaw")) {
-        if (!yyjson_is_num(yaw) || std::abs(yyjson_get_num(yaw)) > 180.0) {
-            return Fail("preview_yaw: expected an angle between -180 and 180 degrees");
-        }
-        craft.preview_yaw = static_cast<f32>(yyjson_get_num(yaw));
+    if (auto problem = read_angle(value, "preview_yaw", craft.preview_yaw)) {
+        return Fail(std::move(*problem));
     }
-    if (const auto* offset = yyjson_obj_get(value, "body_at")) {
-        const auto point = read_point(offset);
-        if (!point) {
-            return Fail("body_at: expected [x, y, z]");
-        }
-        craft.body_at = *point;
+    if (auto problem = read_angle(value, "duck_pitch", craft.duck_pitch)) {
+        return Fail(std::move(*problem));
+    }
+    if (auto problem =
+            read_fields(value, {{"body_at", &craft.body_at}, {"duck_shift", &craft.duck_shift}},
+                        FieldKind::OptionalPoint)) {
+        return Fail(std::move(*problem));
+    }
+    if (auto problem =
+            read_fields(value, {{"jump_turn", &craft.jump_turn}}, FieldKind::OptionalAngles)) {
+        return Fail(std::move(*problem));
     }
     craft.id                = text_of(id);
     craft.name              = text_of(name);

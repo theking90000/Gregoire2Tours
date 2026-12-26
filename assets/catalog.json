@@ -486,10 +486,10 @@
           "file": "models/plane-tung.glb",
           "silhouette": "plane.tung",
           "bounds": {
-            "min": [-3.621, 0, -3.013],
-            "max": [3.621, 9.614, 3.013]
+            "min": [-3.621, 0, -3.011],
+            "max": [3.621, 9.614, 3.011]
           },
-          "triangles": 6800
+          "triangles": 5600
         }
       ]
     },
@@ -504,8 +504,8 @@
           "file": "models/plane-tung-left.glb",
           "silhouette": "plane.tung.left",
           "bounds": {
-            "min": [-1.129, -0.001, -1.495],
-            "max": [1.129, 6.336, 1.495]
+            "min": [-0.563, 0, -0.384],
+            "max": [0.563, 3.238, 0.384]
           },
           "triangles": 600
         }
@@ -522,8 +522,44 @@
           "file": "models/plane-tung-right.glb",
           "silhouette": "plane.tung.right",
           "bounds": {
-            "min": [-1.383, 0, -1.428],
-            "max": [1.383, 6.333, 1.428]
+            "min": [-0.563, 0, -0.384],
+            "max": [0.563, 3.238, 0.384]
+          },
+          "triangles": 600
+        }
+      ]
+    },
+    {
+      "id": "plane.tung.shin-left",
+      "category": "plane",
+      "essential": false,
+      "on_demand": true,
+      "biomes": ["*"],
+      "variants": [
+        {
+          "file": "models/plane-tung-shin-left.glb",
+          "silhouette": "plane.tung.shin-left",
+          "bounds": {
+            "min": [-0.88, 0, -1.495],
+            "max": [0.88, 3.685, 1.495]
+          },
+          "triangles": 600
+        }
+      ]
+    },
+    {
+      "id": "plane.tung.shin-right",
+      "category": "plane",
+      "essential": false,
+      "on_demand": true,
+      "biomes": ["*"],
+      "variants": [
+        {
+          "file": "models/plane-tung-shin-right.glb",
+          "silhouette": "plane.tung.shin-right",
+          "bounds": {
+            "min": [-1.138, 0, -1.43],
+            "max": [1.138, 3.688, 1.43]
           },
           "triangles": 600
         }
@@ -541,9 +577,9 @@
           "silhouette": "plane.tralalero",
           "bounds": {
             "min": [-2.627, 0, -12.346],
-            "max": [2.627, 11.084, 12.346]
+            "max": [2.627, 9.535, 12.346]
           },
-          "triangles": 6200
+          "triangles": 5900
         }
       ]
     },
@@ -602,6 +638,24 @@
       ]
     },
     {
+      "id": "plane.tralalero.dorsal",
+      "category": "plane",
+      "essential": false,
+      "on_demand": true,
+      "biomes": ["*"],
+      "variants": [
+        {
+          "file": "models/plane-tralalero-dorsal.glb",
+          "silhouette": "plane.tralalero.dorsal",
+          "bounds": {
+            "min": [-0.543, 0, -2.243],
+            "max": [0.543, 3.895, 2.243]
+          },
+          "triangles": 300
+        }
+      ]
+    },
+    {
       "id": "plane.chimpanzini",
       "category": "plane",
       "essential": false,
@@ -612,10 +666,10 @@
           "file": "models/plane-chimpanzini.glb",
           "silhouette": "plane.chimpanzini",
           "bounds": {
-            "min": [-5.673, -0.001, -6.251],
-            "max": [5.673, 15.404, 6.251]
+            "min": [-5.673, 0, -6.253],
+            "max": [5.673, 9.561, 6.253]
           },
-          "triangles": 6792
+          "triangles": 3300
         }
       ]
     },
@@ -656,6 +710,24 @@
       ]
     },
     {
+      "id": "plane.chimpanzini.head",
+      "category": "plane",
+      "essential": false,
+      "on_demand": true,
+      "biomes": ["*"],
+      "variants": [
+        {
+          "file": "models/plane-chimpanzini-head.glb",
+          "silhouette": "plane.chimpanzini.head",
+          "bounds": {
+            "min": [-2.796, 0, -2.899],
+            "max": [2.796, 8.457, 2.899]
+          },
+          "triangles": 3500
+        }
+      ]
+    },
+    {
       "id": "plane.bombardino",
       "category": "plane",
       "essential": false,
@@ -666,10 +738,10 @@
           "file": "models/plane-bombardino.glb",
           "silhouette": "plane.bombardino",
           "bounds": {
-            "min": [-21.497, 0, -18.308],
-            "max": [21.497, 15.453, 18.308]
+            "min": [-21.433, 0, -12.778],
+            "max": [21.433, 9.943, 12.778]
           },
-          "triangles": 6779
+          "triangles": 2986
         }
       ]
     },
@@ -710,6 +782,42 @@
       ]
     },
     {
+      "id": "plane.bombardino.head",
+      "category": "plane",
+      "essential": false,
+      "on_demand": true,
+      "biomes": ["*"],
+      "variants": [
+        {
+          "file": "models/plane-bombardino-head.glb",
+          "silhouette": "plane.bombardino.head",
+          "bounds": {
+            "min": [-3.498, -0.001, -7.192],
+            "max": [3.498, 6.776, 7.192]
+          },
+          "triangles": 3496
+        }
+      ]
+    },
+    {
+      "id": "plane.bombardino.payload",
+      "category": "plane",
+      "essential": false,
+      "on_demand": true,
+      "biomes": ["*"],
+      "variants": [
+        {
+          "file": "models/plane-bombardino-payload.glb",
+          "silhouette": "plane.bombardino.payload",
+          "bounds": {
+            "min": [-1.08, 0, -3.654],
+            "max": [1.08, 6.133, 3.654]
+          },
+          "triangles": 300
+        }
+      ]
+    },
+    {
       "id": "plane.lirili",
       "category": "plane",
       "essential": false,
@@ -720,10 +828,46 @@
           "file": "models/plane-lirili.glb",
           "silhouette": "plane.lirili",
           "bounds": {
-            "min": [-3.662, 0, -7.18],
-            "max": [3.662, 14.328, 7.18]
+            "min": [-3.659, 0, -7.067],
+            "max": [3.659, 10.853, 7.067]
           },
-          "triangles": 6798
+          "triangles": 4796
+        }
+      ]
+    },
+    {
+      "id": "plane.lirili.front-leg",
+      "category": "plane",
+      "essential": false,
+      "on_demand": true,
+      "biomes": ["*"],
+      "variants": [
+        {
+          "file": "models/plane-lirili-front-leg.glb",
+          "silhouette": "plane.lirili.front-leg",
+          "bounds": {
+            "min": [-2.299, -0.001, -3.108],
+            "max": [2.299, 7.055, 3.108]
+          },
+          "triangles": 1000
+        }
+      ]
+    },
+    {
+      "id": "plane.lirili.back-leg",
+      "category": "plane",
+      "essential": false,
+      "on_demand": true,
+      "biomes": ["*"],
+      "variants": [
+        {
+          "file": "models/plane-lirili-back-leg.glb",
+          "silhouette": "plane.lirili.back-leg",
+          "bounds": {
+            "min": [-2.108, -0.001, -2.391],
+            "max": [2.108, 7.117, 2.391]
+          },
+          "triangles": 1000
         }
       ]
     },

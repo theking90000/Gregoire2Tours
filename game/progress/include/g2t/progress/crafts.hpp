@@ -25,6 +25,11 @@ struct CraftPart {
     Vec3        axis{};
     f32         speed = 0.0f;
     f32         swing = 0.0f; // signed amplitude in radians; zero spins continuously
+    Vec3        fold{};       // XYZ rotations in degrees when ducking
+    Vec3        slide{};      // displacement in metres when ducking
+    u32         parent = 0;   // zero for the body, otherwise an earlier part (one-based)
+    Vec3        jump_fold{};  // XYZ rotations in degrees when jumping
+    Vec3        jump_slide{}; // displacement in metres when jumping
 };
 
 // A craft of the hangar, as assets/crafts.json lists it (written by `just
@@ -36,6 +41,9 @@ struct Craft {
     u64                    price       = 0;    // coins; 0: free, owned by everyone (the airliner)
     f32                    preview_yaw = 0.0f; // degrees relative to the hangar camera
     Vec3                   body_at{};          // the body mesh's origin in the assembled craft
+    f32                    duck_pitch = 0.0f;  // degrees around +X when ducking
+    Vec3                   duck_shift{};       // displacement in metres when ducking
+    Vec3                   jump_turn{};        // XYZ rotations in degrees when jumping
     Vec3                   centre{}; // put where the flight is (its collision box's centre)
     std::vector<Vec3>      trails;   // left then right, or none
     Vec3                   explosion{};

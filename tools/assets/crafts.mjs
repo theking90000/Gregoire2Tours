@@ -50,12 +50,16 @@ const propeller = (name, x) => {
   return { name, at, axis: [0, 0, 1], speed: 16 };
 };
 
-function character(id, name, file, previewYaw, joints, tip, nozzle, colors) {
+// The fold is relative to the parent joint, with the body at index zero.
+// X bends forward, Z splays the limbs. Slides are in the parent's frame.
+const hinge = (name, at, fold, extra = {}) => ({ name, at, axis: [1, 0, 0], speed: 0, fold, ...extra });
+
+function character(id, name, file, previewYaw, poses, joints, tip, nozzle, colors) {
   const pair = ([x, y, z]) => [[x, y, z], [-x, y, z]];
   return {
     id, name, price: 5000, idea: "Brainrot italien", parts: joints.map((part) => part.name),
     source: `assets-src/models/brainrot-italien/${file}.glb`,
-    previewYaw, joints, trails: pair(tip), nozzles: pair(nozzle),
+    previewYaw, poses, joints, trails: pair(tip), nozzles: pair(nozzle),
     liveries: [{ id, name, tier: "free", colors }],
   };
 }
@@ -107,20 +111,53 @@ export const CRAFTS = [
       { id: "eclipse", name: "Éclipse", tier: "rare", idea: "Rare : noir, bandes or, lumières orangées.", colors: { body: "#17181C", main: "#C9A23F", accent: "#FF9F1C" } },
     ],
   },
+  // Hips fold over the thighs, shins hinge back underneath.
   character("tung", "Tung Tung Tung Sahur", "tung-tung-tung-sahur", 160,
-    [stride("left", [1.4, 6.1, 0.45], 0.39), stride("right", [0.1, 6.1, 0.45], -0.39)],
+    { duck_pitch: 58, duck_shift: [0, -5.2, -2.1], jump_turn: [10, -32, 9] },
+    [
+      { ...stride("left", [1.4, 6.1, 0.45], 0.39), fold: [-126, 16, 20], jump_fold: [-91, 4, 15] },
+      { ...stride("right", [0.1, 6.1, 0.45], -0.39), fold: [-126, -16, -20], jump_fold: [18, 0, -13] },
+      hinge("shin-left", [1.871, 3.416, 0.484], [109, 0, 0], { parent: 1, jump_fold: [101, 0, 0] }),
+      hinge("shin-right", [-0.330, 3.416, 0.411], [109, 0, 0], { parent: 2, jump_fold: [53, 0, 0] }),
+    ],
     [1.4, 1, 0.4], [1.4, 1, 0.4], { body: "#BC742E", main: "#793F25", accent: "#F5C36C" }),
+  // Spread the front fins and sweep the trailing sneaker back. Flatten the dorsal fin.
   character("tralalero", "Tralalero Tralala", "tralalero-tralala", 122,
-    [stride("left", [2, 8, 3.4], 0.28), stride("right", [-2, 8, 3.4], -0.28), stride("rear", [-1, 6, -4], 0.2, 20)],
+    { duck_pitch: -3, duck_shift: [0, -4.7, 0], jump_turn: [-13, 30, -10] },
+    [
+      { ...stride("left", [2, 8, 3.4], 0.28), fold: [5, 0, 41], jump_fold: [54, 6, 25] },
+      { ...stride("right", [-2, 8, 3.4], -0.28), fold: [5, 0, -41], jump_fold: [-46, -5, -17] },
+      { ...stride("rear", [-1, 6, -4], 0.2, 20), fold: [64, 0, 0], jump_fold: [46, 0, 0] },
+      hinge("dorsal", [0.25, 11.8, 2.9], [0, 0, 70]),
+    ],
     [6.4, 1, 3], [6.4, 1, 3], { body: "#476C93", main: "#008AE2", accent: "#F2FBFF" }),
+  // The monkey ducks back into its banana and spreads the side peels.
   character("chimpanzini", "Chimpanzini Bananini", "chimpanzini-bananini", -154,
-    [stride("left", [2, 7.4, 0], 0.24), stride("right", [-2, 7.4, -0.4], -0.24)],
+    { duck_pitch: 4, duck_shift: [0, -3.1, 0], jump_turn: [-16, -34, -18] },
+    [
+      { ...stride("left", [2, 7.4, 0], 0.24), fold: [0, 0, 43], jump_fold: [18, 0, 85] },
+      { ...stride("right", [-2, 7.4, -0.4], -0.24), fold: [0, 0, -43], jump_fold: [-15, 0, -77] },
+      hinge("head", [0, 8, 0], [52, 0, 0], { slide: [0, -1.6, -0.75], jump_fold: [-12, 0, 0], jump_slide: [0, 1.1, 0] }),
+    ],
     [5.6, 4.5, 0], [1.5, 2.5, -1], { body: "#F6BE21", main: "#6F951B", accent: "#FFEAA3" }),
+  // Lower the snout and tail and reel the payload into the belly.
   character("bombardino", "Bombardino Crocodilo", "bombardino-crocodilo", 151,
-    [propeller("left", 8.725), propeller("right", -8.725)],
+    { duck_pitch: -4, duck_shift: [0, -5.6, 0], jump_turn: [-7, -15, 15] },
+    [
+      propeller("left", 8.725), propeller("right", -8.725),
+      hinge("head", [0, 8.8, 5], [21, 0, 0], { jump_fold: [-12, 0, 0] }),
+      hinge("payload", [0, 5.7, 0.65], [8, 0, 0], { slide: [0, 3.4, -1.5], jump_fold: [18, 0, 0] }),
+    ],
     [21, 8.8, -5], [8.7, 7.9, -6.4], { body: "#C2CFDB", main: "#36675C", accent: "#FBB32C" }),
+  // The cactus kneels, folding each sandal back under its own leg.
   character("lirili", "Lirili Larila", "lirili-larila", -133,
-    [stride("front", [-0.5, 1.5, 2.3], 0.16, 8), stride("back", [0.6, 1.5, -4.5], -0.16, 8)],
+    { duck_pitch: 9, duck_shift: [0, -6.7, 0], jump_turn: [-10, -32, 6] },
+    [
+      hinge("front-leg", [-0.19, 6.604, 1.057], [-40, 0, -24], { slide: [0, 1.8, 0], jump_fold: [-41, 0, -10] }),
+      hinge("back-leg", [0.184, 6.666, -4.001], [24, 0, 27], { slide: [0, 1.8, 0], jump_fold: [42, 0, 11] }),
+      { ...stride("front", [-0.5, 1.5, 2.3], 0.16, 8), parent: 1, fold: [29, 0, 23], jump_fold: [13, 0, 5] },
+      { ...stride("back", [0.6, 1.5, -4.5], -0.16, 8), parent: 2, fold: [-35, 0, -26], jump_fold: [18, 0, -8] },
+    ],
     [1.7, 1, -3.8], [1.7, 1, -3.8], { body: "#809639", main: "#764729", accent: "#EDC789" }),
 ];
 
@@ -239,7 +276,7 @@ export function craftRig(craft, origins) {
       const base = origins.get(partModel(craft, look, joint.name));
       return { ...joint, pivot: mm(joint.at.map((x, i) => x - base[i])) };
     });
-    return { centre: CENTRE, body_at, trails: craft.trails, explosion: CENTRE, nozzles: craft.nozzles, parts };
+    return { centre: CENTRE, body_at, ...craft.poses, trails: craft.trails, explosion: CENTRE, nozzles: craft.nozzles, parts };
   }
   if (!craft.family) {
     const tip = (s) => mm([s * 22.5, CENTRE[1] - 1.6, -6]);

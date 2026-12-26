@@ -37,6 +37,15 @@ export const LIMITS = {
  */
 export const PART_LIMITS = { triangles: 600, min: [0.2, 0.1, 0.1], max: [48, 16, 48] };
 
+// A face needs more detail than a propeller. The body pays for the
+// difference, keeping each articulated character within the plane budget.
+export function characterPartBudget(name) {
+  if (name === "head") return 3500;
+  if (name === "dorsal" || name === "payload") return 300;
+  if (name.endsWith("-leg")) return 1000;
+  return PART_LIMITS.triangles;
+}
+
 // Tiled scenery (C38): large sections of terrain, still within the scenery
 // triangle budget. Keep the small prop guards on everything else.
 const TILE_LIMITS = { ...LIMITS.scenery, max: [500, 220, 250] };
@@ -211,8 +220,10 @@ export function checkMeasures(variant, { triangles, bounds }) {
   const label = variantLabel(variant);
   const limit = variant.part ? PART_LIMITS : variant.tile ? TILE_LIMITS : LIMITS[variant.category];
   const warnings = [];
-  if (triangles > limit.triangles)
-    warnings.push(`${label}: ${triangles} triangles, over the indicative ${variant.part ? "part" : variant.category} budget of ${limit.triangles}`);
+  const budget = variant.part && variant.builder === "character"
+    ? characterPartBudget(variant.id.split(".").at(-1)) : limit.triangles;
+  if (triangles > budget)
+    warnings.push(`${label}: ${triangles} triangles, over the indicative ${variant.part ? "part" : variant.category} budget of ${budget}`);
   const size = bounds.max.map((v, a) => v - bounds.min[a]);
   const axes = ["width", "height", "length"];
   for (let a = 0; a < 3; a++) {

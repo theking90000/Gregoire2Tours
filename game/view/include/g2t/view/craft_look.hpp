@@ -29,6 +29,11 @@ struct CraftPart {
     Vec3    axis{0, 1.0f, 0}; // unit, in the craft's terms
     f32     speed = 0.0f;     // radians a second
     f32     swing = 0.0f;     // signed amplitude in radians, zero for a continuous spin
+    Vec3    fold{};           // duck rotation in degrees around X, Y, Z
+    Vec3    slide{};          // travel of the joint in its parent's frame
+    u32     parent = 0;       // body or one-based index of an earlier part
+    Vec3    jump_fold{};      // rotation at the jump's apex
+    Vec3    jump_slide{};
 };
 
 // Where a part is drawn at `time` (seconds), in the craft model's terms:
@@ -39,12 +44,17 @@ struct PartPose {
     Vec3 offset{};
 };
 
-[[nodiscard]] inline PartPose part_pose(const CraftPart& part, f64 time, f32 phase = 0) noexcept {
+[[nodiscard]] inline Quat part_rotation(const CraftPart& part, f64 time, f32 phase,
+                                        f32 stride) noexcept {
     // The angle wrapped first: f32 keeps it precise however long the game.
     const f64 turn = std::fmod(static_cast<f64>(part.speed) * time + phase, 2.0 * std::numbers::pi);
     const f32 angle = static_cast<f32>(turn);
-    const Quat spin =
-        Quat::from_axis_angle(part.axis, part.swing == 0.0f ? angle : part.swing * std::sin(angle));
+    const f32 swing = part.swing * stride;
+    return Quat::from_axis_angle(part.axis, part.swing == 0.0f ? angle : swing * std::sin(angle));
+}
+
+[[nodiscard]] inline PartPose part_pose(const CraftPart& part, f64 time, f32 phase = 0) noexcept {
+    const Quat spin = part_rotation(part, time, phase, 1.0f);
     return {.rotation = spin, .offset = part.at - (spin * part.pivot)};
 }
 
@@ -57,6 +67,9 @@ struct CraftLook {
     // Character portrait angle in the hangar only (degrees).
     f32  preview_yaw = 0.0f;
     Vec3 body_at{}; // origin of the body mesh in the assembled craft
+    f32  duck_pitch = 0.0f;
+    Vec3 duck_shift{};
+    Vec3 jump_turn{};
     // Where the wing trails (C18) and a bump's sparks leave from, left (+x)
     // then right; none when `trail_count` is 0.
     std::array<Vec3, 2> trails{};
@@ -69,6 +82,10 @@ struct CraftLook {
     std::array<CraftPart, kMaxParts> parts{};
     u32                              part_count = 0;
 
+    [[nodiscard]] bool articulated() const noexcept {
+        return duck_pitch != 0.0f || duck_shift != Vec3{} || jump_turn != Vec3{};
+    }
+
     [[nodiscard]] std::span<const Vec3> trail_points() const noexcept {
         return std::span{trails}.first(trail_count);
     }
@@ -79,6 +96,24 @@ struct CraftLook {
         return std::span{parts}.first(part_count);
     }
 };
+
+// Both weights are zero at rest or during a stride. A landing briefly
+// reuses the start of the crouch to absorb the impact.
+struct CraftMotion {
+    f32 crouch        = 0.0f;
+    f32 jump          = 0.0f;
+    f32 remaining_dip = 0.0f; // metres down to the underpass, zero for a landing
+};
+
+// All anchors are measured on the assembled character at rest. A knee
+// follows its thigh in the running cycle too, including at zero crouch.
+using PartPoses = std::array<PartPose, CraftLook::kMaxParts>;
+[[nodiscard]] PartPoses craft_parts(const CraftLook& look, Seconds run_time, Seconds spin_time,
+                                    CraftMotion motion) noexcept;
+
+// Turn the torso about the craft centre and remove idle lift, bank and pitch
+// as it folds. Shift is relative to the simulation, including its six-metre dip.
+void pose_body(const CraftLook& look, CraftMotion motion, Quat& rotation, Vec3& shift) noexcept;
 
 // The airliner in its standard livery (C15: Aerolis), essential: drawn
 // until crafts.json has arrived, its points those the game had written in

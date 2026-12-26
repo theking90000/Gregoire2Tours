@@ -63,7 +63,8 @@ function geometryTriangles(object) {
 }
 
 /** Sample a swinging limb only between its two extremes, at the same resolution as a rotor. */
-function partEnvelope(points, { at, axis, swing }) {
+function partEnvelope(points, { at, axis, speed, swing }) {
+  if (!speed) return points;
   if (!swing) return swept(points, at, axis);
   const steps = Math.max(1, Math.ceil(Math.abs(swing) / (Math.PI / 36)));
   const out = [];
@@ -137,7 +138,14 @@ function buildCraft(entry, index) {
     spinners.push({ pivot, axis: new THREE.Vector3(...part.axis), speed: part.speed, swing: part.swing });
     const placed = geometryTriangles(pivot);
     triangles = triangles.concat(placed);
-    envelope = envelope.concat(partEnvelope(placed.flat(), part));
+    // GLBs use assembly-space anchors. Keep the rest placement when
+    // attaching a shin to its thigh and measure the parent's swing too.
+    let extent = partEnvelope(placed.flat(), part);
+    if (part.parent) {
+      spinners[part.parent - 1].pivot.attach(pivot);
+      extent = partEnvelope(extent, rig.parts[part.parent - 1]);
+    }
+    envelope = envelope.concat(extent);
   }
   object.add(collisionBoxes([PLANE_BOX]));
   if (rig) object.add(rigMarkers(rig));

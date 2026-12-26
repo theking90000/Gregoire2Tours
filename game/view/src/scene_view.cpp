@@ -110,17 +110,56 @@ struct TakeoffFrame {
     return hangar.yaw + (radians(camera.angle + look.preview_yaw) - kPi);
 }
 
+// The simulation supplies the jump height and the dip. Keep the landing
+// on its play clock, so a pause freezes every part of the animation.
+[[nodiscard]] CraftMotion craft_motion(const CraftLook& look, const sim::Simulation& sim,
+                                       anim::StateBlend blend, Vec3d plane,
+                                       std::optional<Seconds> landing, Seconds time) noexcept {
+    if (!look.articulated()) {
+        return {};
+    }
+    const auto& current  = sim.current();
+    const auto& previous = sim.previous();
+    const auto& lanes    = sim.settings().lanes;
+    const auto& flight   = current.flight;
+    if (flight.hop == sim::Hop::Air) {
+        const f32 height =
+            static_cast<f32>(plane.y) - blend(previous.flight.floor_y, flight.floor_y);
+        return {.jump = smoothstep(0.0f, lanes.jump_height, height)};
+    }
+    const f32 depth = -blend(previous.flight.duck.value(), flight.duck.value());
+    if (depth > 0) {
+        // A late duck may clear a gate before the dip is complete.
+        const sim::Overhead ceiling(sim.environment(), sim.collision(),
+                                    blend(previous.time, current.time));
+        if (depth < lanes.duck_depth && ceiling.over(plane, 0.0f)) {
+            return {.crouch = 1.0f, .remaining_dip = lanes.duck_depth - depth};
+        }
+        return {.crouch        = smoothstep(0.0f, lanes.duck_depth, depth),
+                .remaining_dip = lanes.duck_depth - depth};
+    }
+    if (landing && time < *landing + 0.2) {
+        const f32 phase = static_cast<f32>((time - *landing) / 0.2);
+        return {.crouch = 0.32f * std::sin(kPi * saturate(phase))};
+    }
+    return {};
+}
+
 // Two small bounces per stride. The first swinging limb sets the pace.
 // The body and limbs use the same play clock, including through pauses.
-void apply_stride(const CraftLook& look, Seconds time, Vec3d& centre, Quat& rotation) noexcept {
+void pose_craft(const CraftLook& look, Seconds time, f32 lift, CraftMotion motion, Vec3d& centre,
+                Quat& rotation) noexcept {
+    Vec3 shift{0, lift, 0};
     for (const auto& part : look.spinning()) {
         if (part.swing != 0.0f) {
             const f32 step = static_cast<f32>(std::sin(part.speed * time));
-            centre.y += 0.65 * step * step;
+            shift.y += 0.65f * step * step;
             rotation = rotation * flight_rotation(0.055f * step, 0.0f, -0.07f * step);
-            return;
+            break;
         }
     }
+    pose_body(look, motion, rotation, shift);
+    centre = centre + shift;
 }
 
 } // namespace
@@ -133,7 +172,7 @@ ModelRef craft_model(const ModelCache& models, const CraftLook& wanted, CraftLoo
     // A leg is part of the silhouette. Wait for the complete character
     // before replacing the current craft, even when streaming is slow.
     for (const auto& part : wanted.spinning()) {
-        if (part.swing != 0.0f && models.find(part.model).mesh == gfx::kNoMesh) {
+        if (wanted.articulated() && models.find(part.model).mesh == gfx::kNoMesh) {
             return models.find(shown.model);
         }
     }
@@ -147,19 +186,20 @@ Vec3d SceneView::craft_point(const CraftLook& look, Vec3 point, Vec3d centre,
 }
 
 void SceneView::add_craft(ModelRef body, const CraftLook& look, Vec3d centre, Quat rotation,
-                          Vec3d eye, Seconds run_time) noexcept {
+                          Vec3d eye, Seconds run_time, CraftMotion motion) noexcept {
     // The model's origin is at its base: placed so that the craft turns
     // around its centre, where the simulation puts it.
     const Vec3d origin = centre + (rotation * -look.centre);
     add(body, origin + (rotation * look.body_at), rotation, eye, 1.0f, true);
     // The part turns around its local pivot, anchored at part.at.
     // Legs rest in the hangar, propellers keep spinning.
-    for (const CraftPart& part : look.spinning()) {
-        const ModelRef model = models_.find(part.model);
+    const auto poses = craft_parts(look, run_time, spin_time_, motion);
+    for (usize i = 0; i < look.part_count; ++i) {
+        const ModelRef model = models_.find(look.parts.at(i).model);
         if (model.mesh == gfx::kNoMesh || model.is_silhouette) {
             continue;
         }
-        const PartPose pose = part_pose(part, part.swing == 0.0f ? spin_time_ : run_time);
+        const PartPose& pose = poses.at(i);
         add(model, origin + (rotation * pose.offset), rotation * pose.rotation, eye, 1.0f, true);
     }
 }
@@ -749,6 +789,11 @@ void SceneView::follow_hops(const sim::Flight& flight, Vec3d plane, Seconds time
     if (!before) {
         return;
     }
+    if (flight.hop == sim::Hop::Air) {
+        landing_.reset();
+    } else if (*before == sim::Hop::Air && flight.hop == sim::Hop::None) {
+        landing_ = time;
+    }
     const std::optional<ActionBurst> burst = hop_burst(*before, flight.hop, flight.air_phase);
     if (!burst) {
         return;
@@ -836,6 +881,7 @@ f32 SceneView::animation_step(Seconds play_time, std::optional<Seconds> takeoff)
         escort_   = JetEscort{escort_.settings()};
         bump_counts_.reset();
         last_hop_.reset();
+        landing_.reset();
         particles_.clear();
         trails_.clear();
         exploded_ = false;
@@ -1002,8 +1048,9 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
     Vec3d               flying_centre = plane;
     if (const ModelRef model = plane_model;
         model.mesh != gfx::kNoMesh && !explosion && shop_share_ < 1.0f) {
-        Quat  rotation = attitude_.rotation();
-        Vec3d centre   = plane;
+        Quat        rotation = attitude_.rotation();
+        Vec3d       centre   = plane;
+        CraftMotion motion;
         if (takeoff) {
             // Nose up about its wheels, as in the gallery: level at the end.
             rotation = flight_rotation(0.0f, takeoff->pitch, 0.0f);
@@ -1016,12 +1063,12 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
                                        attitude_.yaw() * keep);
         } else {
             // Alive (C18): its swell up and down, the view's only.
-            centre.y += static_cast<f64>(attitude_.life().lift);
-            apply_stride(plane_look, play_time, centre, rotation);
+            motion = craft_motion(plane_look, simulation, blend, plane, landing_, play_time);
+            pose_craft(plane_look, play_time, attitude_.life().lift, motion, centre, rotation);
             flying        = rotation;
             flying_centre = centre;
         }
-        add_craft(model, plane_look, centre, rotation, rig.eye, play_time);
+        add_craft(model, plane_look, centre, rotation, rig.eye, play_time, motion);
         if (shadow_quality_.blob && renderer_.shadow_size() == 0) {
             // The fallback: a round shadow the plane's size, around its
             // centre (its wings are most of its spread).
