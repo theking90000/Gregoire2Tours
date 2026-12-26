@@ -150,50 +150,6 @@ public:
         choice(Action::Refresh, "Actualiser", 4, kColors.blue, 1, 2);
     }
 
-    void ranking(const AccountFrame& state) {
-        const auto& board    = state.ranking;
-        auto        name     = text_line("Connectez-vous pour apparaître ici.");
-        auto        personal = text_line("Réglages · Compte");
-        if (board) {
-            const auto& me = board->me;
-            if (!me.name.empty()) {
-                name     = text_line("{}", me.label());
-                personal = me.rank == 0 ? text_line("Terminez un vol pour entrer.")
-                                        : text_line("Rang {} · {} points", me.rank, me.score);
-            }
-            if (board->top.empty()) {
-                middle("Aucun score pour le moment.", 1);
-            }
-            const auto first  = cell(0, 0, 1);
-            const auto height = row_ * 0.4f;
-            const auto top    = actions_.y;
-            const auto size   = kMenuStyle.news.text.body * scale_;
-            for (const auto& entry : board->top) {
-                const f32  y = top + (static_cast<f32>(entry.rank) - 0.5f) * height;
-                const auto color =
-                    entry.name == me.name ? kMenuStyle.heading.color : kUiStyle.text.color;
-                const auto rank   = text_line("{}", entry.rank);
-                const auto points = text_line("{}", entry.score);
-                const auto label  = entry.label();
-                right_text(batch_, font_, rank.view(), {first.min.x + width_ * 0.09f, y},
-                           text_style(size, color));
-                left_text(batch_, font_, label, {first.min.x + width_ * 0.15f, y},
-                          text_style(fitted_size(font_, label, size, width_ * 0.54f), color));
-                right_text(
-                    batch_, font_, points.view(), {first.max.x, y},
-                    text_style(fitted_size(font_, points.view(), size, width_ * 0.28f), color));
-            }
-        } else if (!state.name.empty() && state.can_manage) {
-            name     = text_line("{}", state.username.empty() ? state.name : state.username);
-            personal = {};
-        }
-        heading("Classement", name.view(), personal.view());
-        line(state.ranking_status.empty() ? state.score_status : state.ranking_status, 0.93f,
-             kMenuStyle.news.text.body, kMenuStyle.heading.color);
-        choice(Action::Back, "Retour", 4, kColors.violet, 0, 2);
-        choice(Action::Ranking, "Actualiser", 4, kColors.blue, 1, 2);
-    }
-
     void show(const AccountFrame& state) {
         if (state.busy) {
             heading("En ligne", "Connexion en cours…");
@@ -383,11 +339,10 @@ void AccountScreen::build(ui::Batch& batch, const ui::Screen& screen, const Acco
     editing_ = !home_ && (frame->page == Page::Username || frame->page == Page::Approve ||
                           frame->page == Page::Recover);
     keys_    = frame->page == Page::Username ? letters(*frame) : kKeys;
-    Panel panel(batch, font_, screen, buttons_, keypad_);
     if (ranking) {
-        panel.ranking(*frame);
+        build_ranking(batch, screen, *frame);
     } else {
-        panel.show(*frame);
+        Panel(batch, font_, screen, buttons_, keypad_).show(*frame);
     }
 }
 } // namespace g2t::view

@@ -3,6 +3,7 @@
 #include <doctest/doctest.h>
 #include <support/ui_data.hpp>
 
+#include <algorithm>
 #include <memory>
 
 using namespace g2t;
@@ -61,15 +62,34 @@ TEST_CASE("ranking: the top ten, personal rank, refresh and back fit a small saf
     const auto          batch = std::make_unique<ui::Batch>();
     view::AccountScreen menu(testing::game_font().font);
     view::AccountFrame  frame;
-    frame.name = "ab1234cd";
     frame.ranking.emplace();
-    frame.ranking->me = {107245, frame.name, 105100, "Le-Pilote_123456"};
-    for (u64 rank = 1; rank <= 10; ++rank) {
-        frame.ranking->top.push_back({rank, "88888888", 1234567890 - rank, "WWWWWWWWWWWWWWWW"});
+    SUBCASE("a full board with the widest legal names, ten-digit scores and a network message") {
+        frame.name           = "ab1234cd";
+        frame.ranking->me    = {107245, frame.name, 1051009782, "Le-Pilote_123456"};
+        frame.ranking_status = "Classement indisponible.";
+        for (u64 rank = 1; rank <= 10; ++rank) {
+            frame.ranking->top.push_back({rank, "88888888", 1234567890 - rank, "WWWWWWWWWWWWWWWW"});
+        }
+    }
+    SUBCASE("a guest looking at a podium and one more score") {
+        for (u64 rank = 1; rank <= 4; ++rank) {
+            frame.ranking->top.push_back({rank, "88888888", 112233 - rank, "Pilote"});
+        }
+    }
+    SUBCASE("a guest before the first score") {
     }
     for (const Vec2 size : {Vec2{280, 540}, Vec2{568, 280}}) {
         const auto screen =
             ui::Screen::of(size, 1, {{0.05f, 0.07f}, {0.95f, 0.93f}}, view::kUiStyle.scale);
+        batch->clear();
+        menu.build(*batch, screen, &frame, true);
+        CHECK(batch->dropped() == 0);
+        // Text, medals and buttons stay inside the inset safe area.
+        CHECK(std::ranges::all_of(batch->quads(), [&](const ui::Quad& quad) {
+            return screen.safe.contains(quad.rect.center());
+        }));
+        CHECK(menu.feed({.type = input::EventType::KeyDown, .key = input::Key::Escape}).intent ==
+              view::FlowIntent::Back);
         const auto press = [&](usize position) {
             batch->clear();
             menu.build(*batch, screen, &frame, true);

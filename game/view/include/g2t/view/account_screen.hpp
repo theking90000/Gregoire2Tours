@@ -113,6 +113,9 @@ public:
                bool ranking = false) noexcept;
 
 private:
+    void build_ranking(ui::Batch& batch, const ui::Screen& screen,
+                       const AccountFrame& frame) noexcept;
+
     ui::Font                     font_;
     ui::Buttons                  buttons_;
     std::array<ui::Buttons, 2>   keypad_;
