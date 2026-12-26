@@ -10,6 +10,7 @@
 #include <cstring>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace g2t::app {
 namespace {
@@ -269,6 +270,31 @@ view::ShopFrame GameShop::frame() const noexcept {
         };
     }
     return frame;
+}
+
+u64 GameShop::flight_balance() const noexcept {
+    return saves_->profile_read_only() ? 0 : progress::standing(saves_->profile()).coins;
+}
+
+bool GameShop::buy_for_flight(world::PowerUp power_up) {
+    if (saves_->profile_read_only()) {
+        return false;
+    }
+    auto profile = saves_->profile();
+    if (!progress::buy_for_flight(profile, saves_->device(), power_up)) {
+        return false;
+    }
+    // A failed write is retried by Saves. Put back the previous profile,
+    // including any unrelated pending changes, before that can happen.
+    std::swap(profile, saves_->change_profile());
+    saves_->flush();
+    if (saves_->profile_pending()) {
+        saves_->change_profile() = std::move(profile);
+        return false;
+    }
+    log::info("shop: bought {} for this flight (balance {})", world::name(power_up),
+              flight_balance());
+    return true;
 }
 
 rules::PowerUpLevels GameShop::levels() const noexcept {

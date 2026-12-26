@@ -378,6 +378,10 @@ public:
     // while this one has not flown yet (Ready, TakingOff). 1 at first.
     void set_score_base(f32 base) noexcept;
 
+    // A paid activation at the end of this flight step, before listeners
+    // read its events. Same effect as a pickup, no change to the world.
+    void activate(world::PowerUp power_up) noexcept;
+
     // Before departure, including a replay and the daily challenge (C43).
     void set_power_up_levels(const PowerUpLevels& levels) noexcept {
         settings_.power_ups.levels = levels;
@@ -427,7 +431,6 @@ private:
     void end(Ending ending, const sim::Contact* contact) noexcept;
     void collect() noexcept;
     void collect_power_ups(Seconds time) noexcept;
-    void take_power_up(world::PowerUp power_up, Seconds time) noexcept;
     // Counts the power-ups down by `dt` played, and sets what they do for
     // the next step: the multiplier, the jumps.
     void run_power_ups(Seconds dt) noexcept;

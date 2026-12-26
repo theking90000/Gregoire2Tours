@@ -1038,6 +1038,7 @@ public:
                 scheduled_crash(game);
                 scheduled_moves(game);
                 game.step(clock_.step());
+                flow_.buy_offers(game, shop_);
                 record_flight(game);
                 missions_.step(game); // and its missions (C31)
                 if (sound_) {
@@ -1367,6 +1368,7 @@ private:
                                  .over_missions  = missions_.over(),
                                  .banners        = missions_.fresh(),
                                  .hint           = flow_.hint(),
+                                 .offers         = flow_.offers(game, shop_),
                                  .account        = account_.frame(),
                              },
                              graphics.scene.flash()),

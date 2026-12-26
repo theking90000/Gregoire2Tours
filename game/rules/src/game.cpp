@@ -239,7 +239,7 @@ void Game::start_flight(sim::Command command) noexcept {
     for (usize i = 0; i < world::kPowerUpCount; ++i) { // --bonus= (C25, decision 11)
         const auto power_up = static_cast<world::PowerUp>(i);
         if ((settings_.power_ups.start & world::power_up_bit(power_up)) != 0) {
-            take_power_up(power_up, simulation_.current().play_time);
+            activate(power_up);
         }
     }
     if (command != sim::Command::Action) {
@@ -393,18 +393,18 @@ void Game::collect_power_ups(Seconds time) noexcept {
                                       return;
                                   }
                                   current_.taken_power_ups.take(ref, spot.kind, time);
-                                  take_power_up(spot.kind, time);
+                                  activate(spot.kind);
                               });
 }
 
-void Game::take_power_up(world::PowerUp power_up, Seconds time) noexcept {
+void Game::activate(world::PowerUp power_up) noexcept {
     // Its full duration again if it already acts (decision 4).
     current_.power_ups.at(static_cast<usize>(power_up)) = settings_.power_ups.duration(power_up);
     log::info("rules: power-up {} for {:.1f} s at {:.1f} m", world::name(power_up),
               settings_.power_ups.duration(power_up), simulation_.current().flight.distance);
     emit({.kind = EventKind::PowerUp, .power_up = power_up});
     if (power_up == world::PowerUp::Afterburner) {
-        soar(time);
+        soar(simulation_.current().play_time);
     }
     apply_power_ups();
 }

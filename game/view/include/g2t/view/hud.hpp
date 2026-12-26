@@ -32,6 +32,18 @@ struct FlightHint {
     bool                        touch = false;
 };
 
+// The two slots keep their positions after either purchase (C47).
+struct FlightOffer {
+    world::PowerUp power_up = world::PowerUp::Double;
+    u32            price    = 0; // zero hides the slot
+    bool           enabled  = false;
+};
+
+struct FlightOffers {
+    f32                        left = 0.0f;
+    std::array<FlightOffer, 2> slots{};
+};
+
 // What the HUD shows of the game, given by the app each frame (the view
 // does not know the rules).
 struct HudFrame {
@@ -51,10 +63,11 @@ struct HudFrame {
     // The record passed in flight (C37): the best score before this game
     // (0: none, the very first game, nothing announced), which game it is,
     // and whether it is frozen (pause, countdown: the celebration waits).
-    u64        record = 0;
-    u32        game   = 0;
-    bool       held   = false;
-    FlightHint hint{};
+    u64          record = 0;
+    u32          game   = 0;
+    bool         held   = false;
+    FlightHint   hint{};
+    FlightOffers offers{};
 };
 
 // The HUD's behaviour that is not the charter's look (T5 tunes them).
@@ -86,6 +99,7 @@ struct HudLayout {
     // The power-ups' gauges under the pause button (C25): those acting,
     // from the first slot, in world::PowerUp's order.
     std::array<Rect, kPowerUpSlots> power_ups{};
+    std::array<Rect, 2>             offers{};
 };
 
 // What an input event did to the HUD.
@@ -94,6 +108,8 @@ struct HudInput {
     bool claimed = false;
     // The pause button was pressed.
     std::optional<sim::Command> command;
+    // Never claims a contact: a release still needs a tap from Controls.
+    std::optional<world::PowerUp> offer;
 };
 
 // The game's HUD (C12): the score with its multiplier, the coins, the pause
@@ -158,6 +174,7 @@ private:
     [[nodiscard]] f32       score_swell() const noexcept; // its scale (C37)
     void                    draw_pause_button(const ui::Screen& screen) noexcept;
     void                    draw_power_ups(const HudFrame& frame) noexcept;
+    void draw_offers(const ui::Screen& screen, const FlightOffers& offers) noexcept;
     void draw_power_up(world::PowerUp power_up, const Rect& rect, f32 left, f32 full) noexcept;
     // Text whose capitals are centred on `center_y`, from `x` (or ending at
     // `x` when `end`).
@@ -188,6 +205,7 @@ private:
     HudLayout   layout_;
     ui::Batch   batch_;
     ui::Buttons buttons_;
+    ui::Buttons offer_buttons_;
 };
 
 // The HUD's presence on `screen`, `time` seconds into it (C13 T4, T5,

@@ -2,6 +2,9 @@
 
 #include <g2t/core/fixed_step.hpp>
 #include <g2t/core/log.hpp>
+#include <g2t/progress/shop.hpp>
+
+#include "game_shop.hpp"
 
 #include <algorithm>
 #include <array>
@@ -19,6 +22,7 @@ void push(rules::Game& game, sim::Command command, Seconds time) noexcept {
 } // namespace
 
 void GameFlow::start_tutorial(world::World& world, bool touch_primary) noexcept {
+    mode_       = FlightMode::Tutorial;
     hint_.touch = touch_primary || hint_.touch;
     world.start_tutorial();
     tutorial_ = Tutorial{};
@@ -83,8 +87,10 @@ bool GameFlow::route(const input::Event& event, Seconds time, Interface* interfa
     if (event.type == input::EventType::PointerDown && event.kind == input::PointerKind::Touch) {
         hint_.touch = true;
     }
+    std::optional<world::PowerUp> offer;
     if (interface != nullptr) {
         const InterfaceInput touch = interface->feed(event);
+        offer                      = touch.offer;
         if (touch.claimed) {
             // A button of the interface: always heard, even when the
             // screens do nothing with it.
@@ -113,10 +119,57 @@ bool GameFlow::route(const input::Event& event, Seconds time, Interface* interfa
     // Paused, the pause menu's buttons and keys resume (decision 7): not
     // any touch, as C12's simple pause did.
     const std::optional<sim::Command> command = controls_.feed(event, false);
-    if (command) {
+    if (command == sim::Command::Action && offer &&
+        offer_time(game, time - game.state().time) > 0) {
+        // A browser can follow a tap with a synthetic click in the same frame.
+        if (std::ranges::none_of(taps_,
+                                 [&](const OfferTap& tap) { return tap.power_up == *offer; })) {
+            static_cast<void>(taps_.push({*offer, time}));
+        }
+    } else if (command) {
         steer(*command, time, game, event.type != input::EventType::FocusLost);
     }
     return command.has_value();
+}
+
+Seconds GameFlow::offer_time(const rules::Game& game, Seconds delay) const noexcept {
+    if (mode_ != FlightMode::Ordinary || flow_.screen() != view::GameScreen::Flying ||
+        game.state().phase != rules::Phase::Flying || game.paused()) {
+        return 0;
+    }
+    // Discard roundoff from summing 480 fixed steps.
+    const Seconds left = 8.0 - game.simulation().current().play_time - std::max(0.0, delay);
+    return left > 1e-9 ? left : 0;
+}
+
+view::FlightOffers GameFlow::offers(const rules::Game& game, const GameShop& shop) const noexcept {
+    view::FlightOffers result{.left = static_cast<f32>(offer_time(game))};
+    if (result.left > 0) {
+        const u64  balance = shop.flight_balance();
+        const auto slot    = [&](world::PowerUp power_up) {
+            const u32 price = (bought_ & world::power_up_bit(power_up)) != 0
+                                  ? 0
+                                  : progress::flight_price(power_up);
+            return view::FlightOffer{power_up, price, price > 0 && balance >= price};
+        };
+        result.slots = {slot(world::PowerUp::Double), slot(world::PowerUp::Afterburner)};
+    }
+    return result;
+}
+
+void GameFlow::buy_offers(rules::Game& game, GameShop& shop) {
+    // The release time determined eligibility, even on the last step. A
+    // crash or pause on that step still cancels the sale.
+    while (!taps_.empty() && taps_.front().time <= game.state().time) {
+        const auto power_up = taps_.front().power_up;
+        taps_.pop();
+        const auto bit = world::power_up_bit(power_up);
+        if (game.state().phase == rules::Phase::Flying && !game.paused() && (bought_ & bit) == 0 &&
+            shop.buy_for_flight(power_up)) {
+            bought_ |= bit;
+            game.activate(power_up);
+        }
+    }
 }
 
 void GameFlow::keep_shop(const InterfaceInput& touch) noexcept {
@@ -182,14 +235,23 @@ void GameFlow::obey(view::FlowOrder order, Seconds time, rules::Game& game) noex
     case view::FlowOrder::Start:
     case view::FlowOrder::Challenge:
         // Only the title (and the missions' challenge, C31) start a waiting game.
+        mode_ = order == view::FlowOrder::Challenge ? FlightMode::Challenge : FlightMode::Ordinary;
         from_title_ = true;
         launch_     = order == view::FlowOrder::Challenge ? Launch::Challenge : Launch::Start;
         push(game, sim::Command::Action, time);
         return;
-    case view::FlowOrder::Pause: push(game, sim::Command::Pause, time); return;
+    case view::FlowOrder::Pause:
+        taps_.clear();
+        push(game, sim::Command::Pause, time);
+        return;
     case view::FlowOrder::Resume: push(game, sim::Command::Resume, time); return;
     case view::FlowOrder::Replay:
     case view::FlowOrder::ToTitle:
+        taps_.clear();
+        bought_ = 0;
+        if (mode_ == FlightMode::Tutorial) {
+            mode_ = FlightMode::Ordinary;
+        }
         tutorial_.reset();
         hint_.move.reset();
         from_title_ = false;

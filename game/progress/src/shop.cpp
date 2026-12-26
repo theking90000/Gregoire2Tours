@@ -117,6 +117,23 @@ Purchase buy(save::Profile& profile, std::string_view device, const Craft& craft
     return Purchase::Bought;
 }
 
+u32 flight_price(world::PowerUp power_up) noexcept {
+    switch (power_up) {
+    case world::PowerUp::Double: return 50;
+    case world::PowerUp::Afterburner: return 150;
+    default: return 0;
+    }
+}
+
+bool buy_for_flight(save::Profile& profile, std::string_view device, world::PowerUp power_up) {
+    const u32 price = flight_price(power_up);
+    if (price == 0 || standing(profile).coins < price) {
+        return false;
+    }
+    spend(profile, device, price);
+    return true;
+}
+
 rules::PowerUpLevels power_up_levels(const save::Profile& profile) noexcept {
     rules::PowerUpLevels levels{};
     for (usize i = 0; i < levels.size(); ++i) {

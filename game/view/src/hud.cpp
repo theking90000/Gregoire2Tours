@@ -26,6 +26,14 @@ constexpr const MenuStyle::FlightRecord& kRecord    = kMenuStyle.celebration.fli
 constexpr const MenuStyle::Gold&         kGold      = kMenuStyle.celebration.gold;
 constexpr u64                            kSparkSeed = 29; // the gallery's
 
+[[nodiscard]] f32 blink(f32 left, const UiStyle::Blink& style) noexcept {
+    if (left >= style.last) {
+        return 1.0f;
+    }
+    const f32 wave = 0.5f + (0.5f * std::cos(kTau * left / style.period));
+    return lerp(style.low, 1.0f, wave);
+}
+
 // `value` written into `chars` after `prefix`; the length written.
 template <usize N, typename T>
 [[nodiscard]] usize format(std::array<char, N>& chars, std::string_view prefix, T value) noexcept {
@@ -59,10 +67,12 @@ Hud::Hud(ui::Font font, const HudTuning& tuning)
 
 HudInput Hud::feed(const input::Event& event) noexcept {
     const ui::ButtonResult result = buttons_.feed(event);
+    const auto             offer  = offer_buttons_.feed(event).pressed;
     return {
         .claimed = result.claimed,
         .command =
             result.pressed == kPauseButton ? std::optional(sim::Command::Pause) : std::nullopt,
+        .offer = offer ? std::optional(static_cast<world::PowerUp>(*offer)) : std::nullopt,
     };
 }
 
@@ -158,6 +168,7 @@ void Hud::build(const ui::Screen& screen) noexcept {
     batch_.clear();
     sparks_.begin();
     buttons_.clear();
+    offer_buttons_.clear();
     if (!frame_) {
         return;
     }
@@ -176,6 +187,7 @@ void Hud::build(const ui::Screen& screen) noexcept {
     draw_record(screen);
     draw_pause_button(screen);
     draw_power_ups(frame);
+    draw_offers(screen, frame.offers);
     if (frame.hint.move) {
         draw_hint(screen, frame.hint);
     }
@@ -416,6 +428,59 @@ void Hud::draw_pause_button(const ui::Screen& screen) noexcept {
     }
 }
 
+void Hud::draw_offers(const ui::Screen& screen, const FlightOffers& offers) noexcept {
+    if (offers.left <= 0.0f) {
+        return;
+    }
+    const f32  s    = screen.scale;
+    const Vec2 size = Vec2{68, 70} * s;
+    const Vec2 row{size.x * 2 + kStyle.gap * s, size.y};
+    const Rect area  = ui::anchored(screen.safe, ui::Anchor::BottomRight, row, kStyle.margin * s);
+    const f32  pulse = alpha_ * blink(offers.left, {.last = 2, .period = 0.5f, .low = 0.55f});
+    for (usize i = 0; i < offers.slots.size(); ++i) {
+        const FlightOffer& offer = offers.slots.at(i);
+        if (offer.price == 0) {
+            continue;
+        }
+        const Rect rect = ui::anchored(area, i == 0 ? ui::Anchor::Left : ui::Anchor::Right, size);
+        layout_.offers.at(i) = rect;
+        const auto id        = static_cast<ui::ButtonId>(offer.power_up);
+        if (offer.enabled) {
+            offer_buttons_.add(id, screen.normalized(rect));
+        }
+        const bool  held     = offer.enabled && offer_buttons_.held(id);
+        const Rect  face     = moved(rect, button_sink(held, kMenuStyle.button.held.sink, s));
+        const auto& kinds    = kStyle.power_ups.kinds;
+        const bool  twice    = offer.power_up == world::PowerUp::Double;
+        const auto& gradient = twice ? kinds.times_two : kinds.afterburner;
+        const auto  colors = offer.enabled
+                                 ? MenuStyle::Face{gradient.top, gradient.bottom, kStyle.text.color}
+                                 : kMenuStyle.settings.track.off;
+        batch_.box(face,
+                   ui::faded(button(menu_face(colors), kStyle.pause.radius * s, held, s), pulse));
+
+        const f32  alpha = pulse * (offer.enabled ? 1.0f : 0.55f);
+        const Vec2 symbol{face.center().x, face.min.y + 23 * s};
+        if (twice) {
+            centred_text(batch_, font_, "×2", symbol, ui::faded(text_style(29 * s), alpha));
+        } else {
+            const auto          ink = ui::rgba(kStyle.text.color);
+            const ui::IconStyle flame{
+                .top = ink, .bottom = ink, .outline = {2 * s, ui::rgba(kStyle.text.outline.color)}};
+            batch_.icon(ui::Icon::Flame, symbol, Vec2{30, 30} * s, ui::faded(flame, alpha));
+        }
+
+        ShortText<12> price;
+        price.size       = format(price.chars, {}, offer.price);
+        const auto label = text_style(17 * s, kStyle.text.color, ui::Digits::Tabular);
+        const f32  width = ui::measure(font_, price.view(), label.size, ui::Digits::Tabular);
+        const f32  left  = symbol.x - (width + 21 * s) * 0.5f;
+        const f32  y     = face.min.y + 53 * s;
+        batch_.coin({left + 8.5f * s, y}, 17 * s, ui::faded(coin_style(s), alpha));
+        left_text(batch_, font_, price.view(), {left + 21 * s, y}, ui::faded(label, alpha));
+    }
+}
+
 void Hud::draw_power_ups(const HudFrame& frame) noexcept {
     usize slot = 0;
     for (usize kind = 0; kind < world::kPowerUpCount && slot < layout_.power_ups.size(); ++kind) {
@@ -429,12 +494,7 @@ void Hud::draw_power_ups(const HudFrame& frame) noexcept {
 
 void Hud::draw_power_up(world::PowerUp power_up, const Rect& rect, f32 left, f32 full) noexcept {
     const auto& style = kStyle.power_ups;
-    // Its last seconds, it blinks (between full and `low` opacity).
-    f32 alpha = alpha_;
-    if (left < style.blink.last) {
-        const f32 wave = 0.5f + (0.5f * std::cos(kTau * left / style.blink.period));
-        alpha *= lerp(style.blink.low, 1.0f, wave);
-    }
+    const f32   alpha = alpha_ * blink(left, style.blink);
     power_up_badge(batch_, font_, power_up, rect, full > 0.0f ? saturate(left / full) : 0.0f,
                    alpha);
 }

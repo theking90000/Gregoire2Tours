@@ -165,6 +165,7 @@ InterfaceInput Interface::feed(const input::Event& event) noexcept {
         .buy     = std::nullopt,
         .craft   = std::nullopt,
         .upgrade = std::nullopt,
+        .offer   = touch.offer,
     };
 }
 
@@ -197,6 +198,7 @@ const ui::Batch& Interface::build(const view::Flow& flow, const rules::Game& gam
             .game   = state.game,
             .held   = now == view::GameScreen::Pause || now == view::GameScreen::Countdown,
             .hint   = now == view::GameScreen::Flying ? records.hint : view::FlightHint{},
+            .offers = records.offers,
         },
         dt);
     screens.title.update(now, previous,

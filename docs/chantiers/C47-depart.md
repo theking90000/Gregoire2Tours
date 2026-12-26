@@ -51,14 +51,25 @@ les **8 premières secondes de vol** avec les ajustements ci-dessous.
 
 ## Interfaces
 
-Réutiliser les gestes de C03, les boutons en vol de C12, le solde de
-`progress::standing` et les dépenses par appareil de [C28](C28-synchronisation.md).
-Dans `rules::Game`, appliquer les effets de C25 aux durées de C45 à l'instant
-de l'achat. Réinitialiser les offres à chaque nouveau vol.
-
-Conserver la file d'envoi et les contrôles de score de C29, y compris
-hors ligne. L'achat normal en pièces du jeu ne marque pas le profil comme
-assisté par un outil de développement.
+- `GameFlow::offers(game, shop)` fournit `HudFrame::offers` via `Records`.
+  La fenêtre suit `simulation().current().play_time`. La pause et le
+  compte à rebours masquent les deux boutons. Le vol du tutoriel reste
+  exclu même après la fin des indications. Rejouer le défi conserve son mode.
+- `HudLayout::offers` garde deux places fixes dans la zone sûre.
+  Seules les offres accessibles enregistrent un bouton. `HudInput::offer`
+  signale un relâchement sur le bouton de départ. Le contact reste disponible
+  pour `sim::Controls`. Seul un tap reconnu avant huit secondes déclenche
+  une demande, datée comme les commandes de vol.
+- Après chaque pas, avant les missions et le son, `GameFlow::buy_offers`
+  traite les demandes dans l'ordre. `progress::flight_price` donne le prix.
+  `progress::buy_for_flight` vérifie le solde et débite `coins_spent` sur
+  cet appareil. `GameShop::buy_for_flight` écrit le profil immédiatement,
+  même hors ligne. Une erreur rétablit le profil précédent avant la prochaine
+  tentative d'écriture. En lecture seule, les deux offres restent grisées.
+- Après une écriture réussie, `rules::Game::activate` applique le même
+  effet qu'un ramassage de C25, avec la durée du niveau de C45.
+  Seule la dépense persiste. C28 synchronise le profil entre les vols.
+  C29 conserve sa file d'envoi et ses contrôles habituels.
 
 ## Mesures de T1
 
@@ -209,3 +220,10 @@ Vérifier que le clignotement laisse les prix lisibles.
   de classement et demande de supprimer la barre de solde et de temps,
   de faire clignoter les offres avant leur disparition et de garder les
   offres trop chères grisées. La pause de T2 est levée.
+- 2026-12-26 — T3. Intégration dans le HUD et les règles, débit local
+  avant activation. Tests du double appui, d'une deuxième demande devenue
+  trop chère, du glissement, de l'annulation, de la pause et du dernier pas.
+  La sonde locale `build/c47/t3-probe.log` vérifie qu'après une écriture
+  refusée, la reprise conserve le solde et les changements antérieurs.
+  `just test` réussi. T3 reste non cochée en raison du blocage de
+  `just check` suivi dans C52.

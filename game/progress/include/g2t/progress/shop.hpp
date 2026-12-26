@@ -89,6 +89,11 @@ bool fly(save::Profile& profile, std::string_view device, const Craft& craft, co
 // device, the craft to the owned set. It is not flown: fly() it.
 Purchase buy(save::Profile& profile, std::string_view device, const Craft& craft);
 
+// A single activation in the current flight (C47). Zero means not sold.
+[[nodiscard]] u32  flight_price(world::PowerUp power_up) noexcept;
+[[nodiscard]] bool buy_for_flight(save::Profile& profile, std::string_view device,
+                                  world::PowerUp power_up);
+
 // The hangar's power-ups (C43). Missing keys (older profiles) mean
 // level one. Each profile key keeps the highest level ever bought.
 [[nodiscard]] rules::PowerUpLevels power_up_levels(const save::Profile& profile) noexcept;

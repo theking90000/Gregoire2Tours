@@ -1,5 +1,6 @@
 #pragma once
 
+#include <g2t/core/fixed_queue.hpp>
 #include <g2t/core/types.hpp>
 #include <g2t/input/event.hpp>
 #include <g2t/rules/game.hpp>
@@ -14,6 +15,8 @@
 #include <utility>
 
 namespace g2t::app {
+
+class GameShop;
 
 // What the player did in the shop (C15) since the last frame: the app's
 // to write (app::GameShop): a craft chosen (C33), a livery to wear, one
@@ -41,7 +44,8 @@ public:
 
     // An event, `time` its moment on the game's clock: the interface's
     // buttons first (the screens', then the HUD's), so that a touch on one
-    // never becomes a gesture (C12); then the screens' keys (decision 10);
+    // never becomes a gesture (C12), except for the flight offers that
+    // share the controls' tap recognizer (C47). The screens' keys come next,
     // then the controls, whose moves go to the game while it is under way,
     // the rest to the screens (a tap elsewhere than on a menu's buttons
     // does nothing there, decision 7). True when the event gave a command.
@@ -81,6 +85,12 @@ public:
                                        Seconds now) noexcept;
     [[nodiscard]] view::FlightHint hint() const noexcept { return hint_; }
 
+    // Flight offers share the controls' tap recognizer. Apply taps at the
+    // end of their fixed step, before reading the game's events.
+    [[nodiscard]] view::FlightOffers offers(const rules::Game& game,
+                                            const GameShop&    shop) const noexcept;
+    void                             buy_offers(rules::Game& game, GameShop& shop);
+
     // For the debug tools, which cancel a gesture (C19).
     [[nodiscard]] sim::Controls& controls() noexcept { return controls_; }
 
@@ -95,6 +105,16 @@ private:
     // The shop's orders of a touch, kept for the app (take_shop()).
     void keep_shop(const InterfaceInput& touch) noexcept;
 
+    enum class FlightMode : u8 { Ordinary, Tutorial, Challenge };
+    struct OfferTap {
+        world::PowerUp power_up;
+        Seconds        time;
+    };
+    FlightMode              mode_   = FlightMode::Ordinary;
+    world::PowerUps         bought_ = 0;
+    FixedQueue<OfferTap, 2> taps_;
+
+    [[nodiscard]] Seconds offer_time(const rules::Game& game, Seconds delay = 0) const noexcept;
     struct Tutorial {
         usize                  stage = 0;
         std::optional<Seconds> deadline;

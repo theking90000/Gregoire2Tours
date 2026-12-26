@@ -1,0 +1,144 @@
+#include <g2t/core/fixed_step.hpp>
+#include <g2t/platform/storage.hpp>
+#include <g2t/progress/progress.hpp>
+#include <g2t/save/saves.hpp>
+
+#include "game_flow.hpp"
+#include "game_shop.hpp"
+#include <doctest/doctest.h>
+#include <support/ui_data.hpp>
+
+#include <memory>
+
+namespace {
+using namespace g2t;
+using input::EventType;
+using input::PointerKind;
+using world::PowerUp;
+
+struct Flight {
+    std::unique_ptr<platform::Storage> storage = platform::make_memory_storage();
+    save::Saves                        saves{*storage, 42};
+    app::GameShop                      shop{saves};
+    app::GameFlow                      flow{{.countdown = 0.1f}};
+    rules::Game                        game{42, {}, sim::Environment{}, {}, {}};
+    app::Interface                     ui;
+    ui::Screen screen = ui::Screen::of({390, 844}, 1, kUnitRect, view::kUiStyle.scale);
+
+    explicit Flight(u64 coins) {
+        saves.load();
+        progress::set_balance(saves.change_profile(), saves.device(), coins);
+        saves.flush();
+        ui.create(testing::game_font().font);
+        key(input::Key::Space);
+        REQUIRE(flow.take_launch() == app::Launch::Start);
+        REQUIRE(flow.offers(game, shop).left == 0);
+        advance(72);
+        REQUIRE(flow.offers(game, shop).left == 8);
+    }
+
+    void advance(int steps = 1) {
+        for (int i = 0; i < steps; ++i) {
+            game.step(kStep);
+            flow.buy_offers(game, shop);
+            flow.update(static_cast<f32>(kStep), game.state().time, game);
+        }
+        app::Records records{};
+        records.offers = flow.offers(game, shop);
+        REQUIRE(ui.build(flow.flow(), game, {}, static_cast<f32>(steps * kStep), screen, records)
+                    .dropped() == 0);
+    }
+
+    void key(input::Key key) {
+        flow.route({.type = EventType::KeyDown, .key = key}, game.state().time, &ui, game);
+    }
+
+    [[nodiscard]] Vec2 button(usize slot) const {
+        return screen.normalized(ui.hud()->layout().offers.at(slot)).center();
+    }
+
+    void pointer(EventType type, Vec2 at, PointerKind kind = PointerKind::Touch,
+                 Seconds delay = 0) {
+        const auto time = game.state().time + delay;
+        flow.route(
+            {.type = type, .time = time, .kind = kind, .position = at, .screen = screen.size}, time,
+            &ui, game);
+    }
+
+    void tap(Vec2 at, PointerKind kind = PointerKind::Touch) {
+        pointer(EventType::PointerDown, at, kind);
+        pointer(EventType::PointerUp, at, kind);
+    }
+};
+
+TEST_CASE(
+    "flight offers: taps in one frame share the balance, a synthetic click cannot charge twice") {
+    Flight     run(150);
+    const auto twice = run.button(0);
+    const auto jet   = run.button(1);
+    run.tap(twice);
+    run.tap(twice, PointerKind::Mouse);
+    run.tap(jet);
+    run.advance();
+    CHECK(run.game.state().score.multiplier == 2);
+    CHECK_FALSE(run.game.state().acts(PowerUp::Afterburner));
+    CHECK(run.shop.flight_balance() == 100);
+    CHECK(run.button(1) == jet);
+    const auto offers = run.flow.offers(run.game, run.shop);
+    CHECK(offers.slots[0].price == 0);
+    CHECK(offers.slots[1].price == 150);
+    CHECK_FALSE(offers.slots[1].enabled);
+    run.tap(jet);
+    run.tap(twice);
+    run.advance();
+    CHECK(run.saves.profile_revision() == 2);
+    save::Saves restored(*run.storage, 77);
+    restored.load();
+    CHECK(restored.profile().total(progress::keys::kCoinsSpent) == 50);
+}
+
+TEST_CASE("flight offers: a swipe flies even when it ends on the button, cancel never buys") {
+    Flight     run(250);
+    const auto at = run.button(1);
+    run.pointer(EventType::PointerDown, at);
+    run.pointer(EventType::PointerMove, at - Vec2{0.2f, 0});
+    run.pointer(EventType::PointerUp, at);
+    run.pointer(EventType::PointerDown, at);
+    run.pointer(EventType::PointerCancel, at);
+    run.advance();
+    CHECK(run.game.simulation().current().flight.lane == 0);
+    CHECK_FALSE(run.game.state().acts(PowerUp::Afterburner));
+    CHECK(run.shop.flight_balance() == 250);
+}
+
+TEST_CASE("flight offers: pause freezes the window, the release time decides on the last frame") {
+    Flight run(50);
+    run.advance(478);
+    const auto at = run.button(0);
+    run.key(input::Key::P);
+    run.advance(600);
+    CHECK(run.flow.offers(run.game, run.shop).left == 0);
+    run.tap(at);
+    run.key(input::Key::P);
+    for (int i = 0; i < 10 && run.game.paused(); ++i) {
+        run.advance();
+    }
+    REQUIRE_FALSE(run.game.paused());
+    REQUIRE(run.shop.flight_balance() == 50);
+    REQUIRE(run.button(0) == at);
+    run.pointer(EventType::PointerDown, at);
+    SUBCASE("a last tap is valid") {
+        run.pointer(EventType::PointerUp, at, PointerKind::Touch, kStep * 0.9);
+        run.advance();
+        CHECK(run.game.state().acts(PowerUp::Double));
+        CHECK(run.shop.flight_balance() == 0);
+    }
+    SUBCASE("a late release on the old HUD is ignored") {
+        run.pointer(EventType::PointerUp, at, PointerKind::Touch, kStep);
+        run.advance();
+        CHECK_FALSE(run.game.state().acts(PowerUp::Double));
+        CHECK(run.shop.flight_balance() == 50);
+    }
+    CHECK(run.flow.offers(run.game, run.shop).left == 0);
+}
+} // namespace

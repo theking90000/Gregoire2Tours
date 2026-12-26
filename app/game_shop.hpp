@@ -83,6 +83,10 @@ public:
     // covers it, then flown at once (decision 8).
     void buy(usize card);
 
+    // A one-flight effect only starts after its debit reaches local storage.
+    [[nodiscard]] u64  flight_balance() const noexcept;
+    [[nodiscard]] bool buy_for_flight(world::PowerUp power_up);
+
     // Independent of the craft. Read again before each launch.
     [[nodiscard]] rules::PowerUpLevels levels() const noexcept;
     void                               upgrade(world::PowerUp power_up, u32 target);
