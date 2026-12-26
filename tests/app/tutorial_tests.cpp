@@ -4,6 +4,7 @@
 
 #include "game_flow.hpp"
 #include "game_progress.hpp"
+#include "game_shop.hpp"
 #include <doctest/doctest.h>
 #include <support/ui_data.hpp>
 #include <support/world_data.hpp>
@@ -153,6 +154,11 @@ TEST_CASE("tutorial: a pause can resume at the hold, then the real deadline clea
     run.await(sim::Command::Left);
     CHECK(run.flow.hint().touch);
     run.advance(120);
+    const auto  storage = platform::make_memory_storage();
+    save::Saves saves(*storage, 1);
+    saves.load();
+    const app::GameShop shop(saves);
+    CHECK(run.flow.offers(run.game, shop).left == 0);
     const auto stopped = run.game.simulation().current().flight.distance;
     run.key(input::Key::Escape);
     run.advance(2);
@@ -169,6 +175,9 @@ TEST_CASE("tutorial: a pause can resume at the hold, then the real deadline clea
     CHECK(run.flow.hint().move == sim::Command::Left);
     run.advance(2);
     CHECK_FALSE(run.flow.hint().move);
+    // The prompts timed out early, but this whole flight is still the tutorial.
+    CHECK(run.game.simulation().current().play_time < 8);
+    CHECK(run.flow.offers(run.game, shop).left == 0);
     run.advance(440);
     CHECK(run.game.simulation().current().flight.distance > stopped + 1000);
     CHECK(run.moves == 0);

@@ -155,6 +155,49 @@ Les paramètres `x2` et `afterburner` règlent les niveaux de 1 à 6.
 Le bouton « Rejouer la transition » de la galerie relance l'aperçu.
 Un glissement annule l'achat. Le pilotage et les collisions relèvent du jeu.
 
+## Mesures après intégration (T4)
+
+Dans les Cimes, graine `0x2a`, base de missions ×30, solde initial de
+250 pièces. Deux séries de quatre vols par niveau. Le toucher est relâché
+à 0,017 s ou 7,983 s de vol, l'effet démarre au pas suivant, à 0,033 s
+ou 8 s. Pour atteindre le dernier pas, le pilote esquive à gauche à 5,9 s,
+ramasse un bouclier et a déjà pris 16 pièces. En altitude, il suit les
+files. Après la descente, il garde sa voie jusqu'au crash.
+
+| Niveau | Relâchement | Score final sans achat | ×2 seul | Jetpack seul | Duo |
+|---|---:|---:|---:|---:|---:|
+| 1 | 0,017 s | 3 983 | 7 947 | 26 593 | 53 166 |
+| 1 | 7,983 s | 13 554 | 22 132 | 35 155 | 65 281 |
+| 6 | 0,017 s | 3 983 | 7 947 | 47 249 | 94 479 |
+| 6 | 7,983 s | 13 554 | 22 132 | 56 590 | 108 203 |
+
+Les durées du jetpack et du ×2 sont de 12 et 20 s au niveau 1, de 22
+et 50 s au niveau 6. Les soldes avant crédit des pièces du vol sont de
+250, 200, 100 et 50 pièces, dans l'ordre des quatre scénarios.
+Les points acquis avant l'achat du ×2 restent inchangés.
+
+Comme en T1, le témoin vole en terrain libre jusqu'à l'instant où le
+duo finit sa descente. Le coût net ci-dessous déduit uniquement les
+pièces d'altitude. Le jetpack seul et le duo en rapportent autant.
+
+| Niveau | Relâchement | Pièces d'altitude | Coût net jetpack / duo | Fin de descente | Points témoin / duo | Rapport |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 | 0,017 s | 43 | 107 / 157 | 13,15 s | 8 369 / 47 032 | ×5,62 |
+| 1 | 7,983 s | 47 | 103 / 153 | 21,12 s | 13 897 / 55 206 | ×3,97 |
+| 6 | 0,017 s | 87 | 63 / 113 | 23,15 s | 15 358 / 88 852 | ×5,79 |
+| 6 | 7,983 s | 92 | 58 / 108 | 31,12 s | 21 248 / 99 222 | ×4,67 |
+
+La sonde native utilise les boutons du HUD, `GameProgress::step` et
+`ScoreQueue`. Le serveur Go en test local accepte les 16 résultats
+(HTTP 200), refuse une base de 60 et un score de `6d + 4` (HTTP 422).
+La graine est fixée dans la sonde. L'option de lancement `--seed`
+reste exclue de l'envoi normal.
+
+En WebGL2 dans Chromium, un compte éphémère lié au serveur local a
+acheté le ×2. Après le vol, le second appareil de test a lu le score de
+144 points et le solde de 201 pièces. Les dépenses passent de 1 250
+à 1 300 pour 1 501 pièces gagnées, dont une pendant ce vol.
+
 ## Tâches
 
 - [ ] T1 — Comparer les pièces accessibles en altitude aux niveaux 1 et 6
@@ -227,3 +270,15 @@ Vérifier que le clignotement laisse les prix lisibles.
   refusée, la reprise conserve le solde et les changements antérieurs.
   `just test` réussi. T3 reste non cochée en raison du blocage de
   `just check` suivi dans C52.
+- 2026-12-26 — T4. Essais natifs des durées, du renouvellement, de la
+  relance, du défi rejoué et du tutoriel après expiration des indications.
+  Seize vols jusqu'au crash, relevés dans `build/c47/t4-probe.log` et
+  `t4-server.log`. Les deux versions web compilent. Essais du chef de
+  projet sous WebGL2 dans Chromium, touchers simulés. Boutons grisés à
+  zéro, jetpack grisé après le ×2 à partir de 150 pièces, solde de 50
+  après les deux achats puis rechargement à partir de 250. Compte lié,
+  deux appareils de test et classement vérifiés en local. Journaux dans
+  `build/c47/integration/browser-retry.log` et `linkedreal.log`.
+  `just test` et `just lint-changed` passent sans nouvel avertissement.
+  La validation sur téléphone reste ouverte. T4 reste non cochée en
+  raison du blocage suivi dans C52.

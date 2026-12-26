@@ -4,6 +4,7 @@
 #include <g2t/save/saves.hpp>
 
 #include "game_flow.hpp"
+#include "game_progress.hpp"
 #include "game_shop.hpp"
 #include <doctest/doctest.h>
 #include <support/ui_data.hpp>
@@ -25,16 +26,24 @@ struct Flight {
     app::Interface                     ui;
     ui::Screen screen = ui::Screen::of({390, 844}, 1, kUnitRect, view::kUiStyle.scale);
 
-    explicit Flight(u64 coins) {
+    explicit Flight(u64 coins, app::Launch launch = app::Launch::Start) {
         saves.load();
         progress::set_balance(saves.change_profile(), saves.device(), coins);
         saves.flush();
         ui.create(testing::game_font().font);
+        if (launch == app::Launch::Challenge) {
+            view::TitleScreen title(testing::game_font().font);
+            title.build(screen);
+            advance(1);
+            advance(90);
+            tap(screen.normalized(title.layout().missions).center());
+            REQUIRE(flow.flow().screen() == view::GameScreen::Missions);
+        }
         key(input::Key::Space);
-        REQUIRE(flow.take_launch() == app::Launch::Start);
+        REQUIRE(flow.take_launch() == launch);
         REQUIRE(flow.offers(game, shop).left == 0);
         advance(72);
-        REQUIRE(flow.offers(game, shop).left == 8);
+        REQUIRE(flow.offers(game, shop).left == (launch == app::Launch::Start ? 8 : 0));
     }
 
     void advance(int steps = 1) {
@@ -139,6 +148,52 @@ TEST_CASE("flight offers: pause freezes the window, the release time decides on 
         CHECK_FALSE(run.game.state().acts(PowerUp::Double));
         CHECK(run.shop.flight_balance() == 50);
     }
+    CHECK(run.flow.offers(run.game, run.shop).left == 0);
+}
+
+TEST_CASE(
+    "flight offers: both effects last beyond the offers, a refill is free and the score counts") {
+    Flight            run(250);
+    app::GameProgress progress(run.saves);
+    run.tap(run.button(1), PointerKind::Mouse);
+    run.tap(run.button(0));
+    run.advance();
+    CHECK(run.shop.flight_balance() == 50);
+    CHECK(run.game.state().power_ups.at(static_cast<usize>(PowerUp::Afterburner)) == 12);
+    run.advance(480);
+    REQUIRE(run.flow.offers(run.game, run.shop).left == 0);
+    CHECK(run.game.state().acts(PowerUp::Afterburner));
+    CHECK(run.game.state().acts(PowerUp::Double));
+    run.game.activate(PowerUp::Double);
+    CHECK(run.game.state().power_ups.at(static_cast<usize>(PowerUp::Double)) == 20);
+    CHECK(run.game.state().score.multiplier == 2);
+    CHECK(run.shop.flight_balance() == 50);
+    run.game.crash_now();
+    run.advance();
+    const auto result = progress.step(run.game);
+    CHECK((result && result->score == progress.standing().best_score));
+    run.advance(130);
+    run.key(input::Key::Enter);
+    REQUIRE(run.flow.take_launch() == app::Launch::Replay);
+    run.advance(72);
+    CHECK_FALSE(run.game.state().acts(PowerUp::Double));
+    CHECK_FALSE(run.game.state().acts(PowerUp::Afterburner));
+    const auto offers = run.flow.offers(run.game, run.shop);
+    CHECK(offers.slots[0].enabled);
+    CHECK_FALSE(offers.slots[1].enabled);
+    run.tap(run.button(0));
+    run.advance();
+    CHECK(run.shop.flight_balance() == 0);
+}
+
+TEST_CASE("flight offers: the daily challenge stays free of offers on replay") {
+    Flight run(250, app::Launch::Challenge);
+    run.game.crash_now();
+    run.advance(130);
+    run.key(input::Key::Enter);
+    REQUIRE(run.flow.take_launch() == app::Launch::Replay);
+    run.advance(73);
+    CHECK(run.game.state().phase == rules::Phase::Flying);
     CHECK(run.flow.offers(run.game, run.shop).left == 0);
 }
 } // namespace
