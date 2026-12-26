@@ -226,6 +226,7 @@ besoin (pas forcément terminés).
 | C54 | Mons, des quais aux toits | C24, C22, C08 | Terminé | [C54](chantiers/C54-mons.md) |
 | C55 | Bruxelles, de Flagey au Solbosch | C24, C22, C08 | Terminé | [C55](chantiers/C55-bruxelles.md) |
 | C56 | Brainrot — Finitions et Brr Brr Patapim | C53 | Brouillon | [C56](chantiers/C56-finitions-brainrot.md) |
+| C57 | Classement — Reprendre le record invité à la création du compte | C26, C28, C29 | Brouillon | [C57](chantiers/C57-record-invite.md) |
 
 ### C01 — Rendu 3D et scène
 Caméra perspective, éclairage simple (directionnel + ambiant teinté), brouillard de
@@ -802,6 +803,14 @@ Crocodilo. Revoir aussi les modèles, le cadrage
 dans « Skins », les effets et la perception des contacts. Ajouter Brr Brr
 Patapim comme sixième personnage après validation de son apparence.
 
+### C57 — Reprendre le record invité à la création du compte
+
+Créer un compte après une belle partie doit suffire pour apparaître au
+classement. [C57](chantiers/C57-record-invite.md) conserve le meilleur
+vol admissible joué en invité, le soumet automatiquement à la création du
+compte et actualise le rang sans exiger une nouvelle partie. Examiner en
+priorité le cas des joueurs qui ont déjà créé leur compte après leur record.
+
 ## 5. Jalons
 
 | Jalon | Résultat attendu | Chantiers (ou parties) |
@@ -824,8 +833,8 @@ Sept décors participent au vol ordinaire et au défi du jour.
 
 La [version 0.41.0](https://github.com/theking90000/Gregoire2Tours/releases/tag/v0.41.0)
 livre les cinq personnages de [C53](chantiers/C53-brainrot-italien.md).
-**Aucun chantier en cours.** [C56](chantiers/C56-finitions-brainrot.md)
-reste en brouillon, sans ordre fixé par rapport à J7. C48 reste en pause.
+**Prochain chantier demandé par Martin — [C57](chantiers/C57-record-invite.md).**
+La fiche est en brouillon. Aucun chantier en cours. C56 et C48 attendent.
 
 **Ordre validé pour J7** — C45 → C47 → C46 → C48 → C49.
 Les fiches C48 et C49 restent en brouillon. Martin validera leur contenu et
@@ -989,6 +998,10 @@ Il juge les animations insuffisantes. Le chantier distinct C56 reprend les
 finitions des cinq personnages et l’ajout de Brr Brr Patapim.
 Martin demande aussi de traiter le z-fighting de Bombardino dans C56 et
 de faire des Brainrot des récompenses rares exclusives aux boîtes de C49.
+
+Le 26/12/2026, Martin donne la priorité à C57 après le signalement d’un
+joueur dont le record aurait pu atteindre le podium avant son inscription.
+Le correctif est à préparer avant les finitions de C56 et la suite de J7.
 
 Ordre suivi dans J1 : **C04** (il apporte aussi la bibliothèque
 mathématique dont tout le reste a besoin) → C03 → C21 → C02 → C22 → C01 → C05 → C06 → C07 (base)
