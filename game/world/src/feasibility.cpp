@@ -75,8 +75,9 @@ struct Near {
     std::array<Box, sim::kMaxNearObstacles * sim::kMaxBoxesPerShape>             boxes{};
     std::array<sim::ObstacleId, sim::kMaxNearObstacles * sim::kMaxBoxesPerShape> ids{};
     usize                                                                        count = 0;
-    std::array<f32, sim::kLaneCount> highest{}; // the highest surface along the plane
-    std::array<f32, sim::kLaneCount> flank{};   // its highest side (Ground::flank)
+    std::array<f32, sim::kLaneCount>  highest{};   // the highest surface along the plane
+    std::array<f32, sim::kLaneCount>  flank{};     // its highest side (Ground::flank)
+    std::array<bool, sim::kLaneCount> climbable{}; // its approach from the front
 };
 
 // Alike: the same lane, phase and motion, to a metre or so. The
@@ -164,6 +165,8 @@ public:
             }
             near_.highest.at(static_cast<usize>(lane)) = highest;
             near_.flank.at(static_cast<usize>(lane))   = flank;
+            near_.climbable.at(static_cast<usize>(lane)) =
+                world_->climbable(lane, after + static_cast<f64>(plane.max.z));
         }
         const Block* block = world_->block_at(after);
         return block != nullptr && block->z(block->row_at(after)) > before;
@@ -185,16 +188,23 @@ public:
         const f32 tolerance = settings_->collision.step_tolerance;
         const f32 belly     = std::min(was.y, now.y) + plane.min.y + tolerance;
         const u8  lanes     = sim::lane_mask(swept.min.x, swept.max.x, flight_->lanes);
+        const u8  before = sim::lane_mask(was.x + plane.min.x, was.x + plane.max.x, flight_->lanes);
         // The simulation's rule: beside its lane, a ramp's or a stair's
         // sides are walls for a plane off a lower surface.
         const auto own = static_cast<usize>(was.lane_under(*flight_));
         for (i32 l = 0; l < sim::kLaneCount; ++l) {
             const auto at  = static_cast<usize>(l);
-            f32        top = near_.highest.at(at);
+            const auto bit = 1u << static_cast<u32>(l);
+            // A lane already under the nose is met from the front. Keep
+            // testing the flank when crossing into it from the side.
+            if ((lanes & bit) == 0 || ((before & bit) != 0 && near_.climbable.at(at))) {
+                continue;
+            }
+            f32 top = near_.highest.at(at);
             if (at != own && top > near_.highest.at(own) + tolerance) {
                 top = std::max(top, near_.flank.at(at));
             }
-            if ((lanes & (1u << static_cast<u32>(l))) != 0 && top > belly) {
+            if (top > belly) {
                 return {.any = true, .obstacle = {}, .roof = true};
             }
         }

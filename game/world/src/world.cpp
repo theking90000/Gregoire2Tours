@@ -50,9 +50,13 @@ constexpr f64 kMaxStretch = 1.25;
     return count;
 }
 
-[[nodiscard]] bool is_raised(Surface surface) noexcept {
-    return surface == Surface::Roof || surface == Surface::Ramp || surface == Surface::LowStep ||
+[[nodiscard]] bool is_climb(Surface surface) noexcept {
+    return surface == Surface::Ramp || surface == Surface::LowStep ||
            surface == Surface::HighStep || surface == Surface::TopStep;
+}
+
+[[nodiscard]] bool is_raised(Surface surface) noexcept {
+    return surface == Surface::Roof || is_climb(surface);
 }
 
 // An opening can also introduce a type. Apply the same rules as for a
@@ -1478,9 +1482,23 @@ f32 World::flank(i32 lane, f64 z) const noexcept {
         return 0.0f;
     }
     const Surface kind = block->rows.at(block->row_at(z)).at(static_cast<usize>(lane)).surface;
-    const bool    front_only = kind == Surface::Ramp || kind == Surface::LowStep ||
-                               kind == Surface::HighStep || kind == Surface::TopStep;
-    return front_only ? heights_.roof : surface(lane, z);
+    return is_climb(kind) ? heights_.roof : heights_.height(kind);
+}
+
+bool World::climbable(i32 lane, f64 z) const noexcept {
+    const Block* block = block_at(z);
+    if (block == nullptr || lane < 0 || lane >= sim::kLaneCount) {
+        return false;
+    }
+    const usize   row  = block->row_at(z);
+    const auto    at   = static_cast<usize>(lane);
+    const Surface kind = block->rows.at(row).at(at).surface;
+    if (kind != Surface::Roof || row == 0) {
+        return is_climb(kind);
+    }
+    // The last rise of a stair is the leading edge of the roof itself.
+    const Surface previous = block->rows.at(row - 1).at(at).surface;
+    return previous == Surface::TopStep || previous == Surface::Ramp;
 }
 
 usize World::gather(f64 from, f64 to, Seconds /*time*/,

@@ -27,6 +27,10 @@ public:
     // beside a ramp) or higher (a roof), it does not.
     [[nodiscard]] virtual f32 flank(i32 lane, f64 z) const noexcept { return surface(lane, z); }
 
+    // A rise the plane can ride over from the front even when its nose
+    // reaches it before the centre lifts. Its sides still use flank().
+    [[nodiscard]] virtual bool climbable(i32 /*lane*/, f64 /*z*/) const noexcept { return false; }
+
 protected:
     Ground()                         = default;
     Ground(const Ground&)            = default;

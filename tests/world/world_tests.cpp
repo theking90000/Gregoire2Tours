@@ -13,7 +13,9 @@
 #include <initializer_list>
 #include <span>
 #include <string>
+#include <string_view>
 #include <tuple>
+#include <utility>
 #include <vector>
 
 using namespace g2t;
@@ -740,6 +742,52 @@ Ride ride(world::World& world, std::span<const sim::TimedCommand> commands, Seco
 }
 
 } // namespace
+
+TEST_CASE("world: ducking into a climb from the front still carries the plane onto the roof") {
+    const world::SegmentLibrary library = motifs();
+    const sim::FlightSettings   flight  = at_speed(500.0f);
+    world::World                world(library, testing::game_shapes().table, flight);
+    // The slope, the first step, and the final rise from the top step to the roof.
+    using Entry = std::pair<std::string_view, usize>;
+    for (const auto& [id, row] : {Entry{"climb", 0}, Entry{"stairs", 0}, Entry{"stairs", 3}}) {
+        CAPTURE(id);
+        CAPTURE(row);
+        const std::array script{index_of(library, id)};
+        world.reset_script(script, 0.0);
+        const Seconds    when = row_time(world, row, flight.start_speed);
+        const std::array down{sim::TimedCommand{.command = Command::Down, .time = when - 0.25}};
+        const Ride       result = ride(world, down, when + 2.0, flight);
+        CHECK(result.bumps.empty());
+        CHECK(result.on_roof);
+    }
+}
+
+TEST_CASE("world: changing lanes into a climb from the front or against its side") {
+    const world::SegmentLibrary library = testing::test_library({
+        {"ramp", "+1.4  == .. ..\n+1.0  // .. .."},
+        {"stairs", "+0.5  == .. ..\n+0.5  3. .. ..\n+0.5  2. .. ..\n+1.0  1. .. .."},
+    });
+    const sim::FlightSettings   flight  = at_speed(200.0f);
+    world::World                world(library, testing::game_shapes().table, flight);
+    // The nose enters the climb while the centre is still in the starting lane.
+    for (const std::string_view id : {"ramp", "stairs"}) {
+        CAPTURE(id);
+        const std::array script{index_of(library, id)};
+        world.reset_script(script, 0.0);
+        const Seconds    when = row_time(world, 0, flight.start_speed);
+        const Seconds    roof = row_time(world, id == "stairs" ? 3 : 1, flight.start_speed);
+        const std::array early{sim::TimedCommand{.command = Command::Left, .time = when - 0.15}};
+        const Ride       climb = ride(world, early, when + 2.0, flight);
+        CHECK(climb.bumps.empty());
+        CHECK(climb.on_roof);
+
+        const std::array late{sim::TimedCommand{.command = Command::Left, .time = roof}};
+        const Ride       side = ride(world, late, roof + 0.5, flight);
+        REQUIRE(side.bumps.size() == 1);
+        CHECK(side.bumps.front().face == sim::Face::Side);
+        CHECK_FALSE(side.on_roof);
+    }
+}
 
 TEST_CASE("world: no jump from the floor reaches a roof, from the front or the side (C07 T7b)") {
     // The roof is over a jump's top from the floor: the belly tops out at

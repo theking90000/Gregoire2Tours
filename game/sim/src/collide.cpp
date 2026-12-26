@@ -41,7 +41,8 @@ struct Collider {
     i32           lane = -1;
     // Its bottom rests on the surface under it (C06, decision 21): its top
     // can be landed on. A floating box (a balloon, a jib) bounces instead.
-    bool standing = false;
+    bool standing  = false;
+    bool climbable = false; // a ramp or stair still blocks entry from the side
 };
 
 struct Colliders {
@@ -113,7 +114,7 @@ void insert(std::array<ObstacleId, 4>& ids, ObstacleId id) noexcept {
 
 // The raised surfaces (Ground) of the lanes the plane's move crosses, as
 // boxes: a roof or a ramp higher than the plane's belly (give or take
-// step_tolerance) is solid, its flank a bump, its front a crash. Lower,
+// step_tolerance) has a solid flank. Only a bare roof has a solid front. Lower,
 // the plane rides onto it (C05). Beside the lane the plane rides in, a
 // lane climbed from its front only (Ground::flank: a ramp, a stair) is a
 // wall up to its flank's top for a plane off a lower surface (C07 T7b).
@@ -161,11 +162,12 @@ void add_raised_surfaces(Colliders& colliders, const Flight& before, const Fligh
         const auto far = static_cast<f32>(front - origin.z) + kRoofReach;
         const Vec3 high{x + half, top, far};
         colliders.add({
-            .box    = {.min = low, .max = high},
-            .motion = {},
-            .source = ContactSource::Roof,
-            .id     = {},
-            .lane   = lane,
+            .box       = {.min = low, .max = high},
+            .motion    = {},
+            .source    = ContactSource::Roof,
+            .id        = {},
+            .lane      = lane,
+            .climbable = ground.climbable(lane, edge),
         });
     }
 }
@@ -249,8 +251,9 @@ struct FirstHit {
         }
         const Vec3 normal = kinder_normal(*hit, relative, settings.corner_margin);
         const Face face   = face_of(normal);
-        if (collider.source == ContactSource::Roof && face != Face::Side && face != Face::Front) {
-            continue; // landing on a roof is the ground's business
+        if (collider.source == ContactSource::Roof && face != Face::Side &&
+            (face != Face::Front || collider.climbable)) {
+            continue; // landing and climbing are the ground's business
         }
         first = {.collider = &collider, .hit = *hit, .normal = normal};
     }
