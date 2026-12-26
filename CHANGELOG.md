@@ -4,6 +4,11 @@
 
 - D'autres nouveautés.
 
+## 0.41.0 — Brainrot italien (26/12/2026)
+
+- Dans « Skins », vous pouvez débloquer cinq nouveaux personnages pour 5 000 pièces chacun.
+- Pilotez Tung Tung Tung Sahur, Tralalero Tralala, Chimpanzini Bananini, Bombardino Crocodilo ou Lirili Larila.
+
 ## 0.40.0 — Mons et Bruxelles (26/12/2026)
 
 - Survolez Mons et Bruxelles en partie normale ou dans le défi du jour.

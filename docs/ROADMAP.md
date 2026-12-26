@@ -218,13 +218,14 @@ besoin (pas forcément terminés).
 | C46 | Hoverboard | C03, C06, C25, C28, C42, C43, C47 | Terminé | [C46](chantiers/C46-tapis.md) |
 | C47 | Achat du score ×2 et du jetpack en début de vol | C28, C29, C42, C45 | Terminé | [C47](chantiers/C47-depart.md) |
 | C48 | Refonte et extension de la flotte et des livrées | C15, C22, C33 | Brouillon | [C48](chantiers/C48-flotte.md) |
-| C49 | Objets à collecter et boîtes de livrées | C11, C28, C44, C48 | Brouillon | [C49](chantiers/C49-boites.md) |
+| C49 | Boîtes de livrées et Brainrot rares | C11, C28, C44, C48, C53 | Brouillon | [C49](chantiers/C49-boites.md) |
 | C50 | Finitions — Jauges des bonus en vol | C12, C25, C45 | Brouillon | [C50](chantiers/C50-jauges-bonus.md) |
 | C51 | Finitions — Transitions entre les mondes | C24, C38, C39, C40, C41 | Brouillon | [C51](chantiers/C51-transitions-mondes.md) |
 | C52 | Heurts latéraux contre les toits | C06, C07, C44 | Terminé | [C52](chantiers/C52-collisions-toits.md) |
-| C53 | Skins 3D « Brainrot italien » | C15, C22, C33, C46 | En cours | [C53](chantiers/C53-brainrot-italien.md) |
+| C53 | Skins 3D « Brainrot italien » | C15, C22, C33, C46 | Terminé | [C53](chantiers/C53-brainrot-italien.md) |
 | C54 | Mons, des quais aux toits | C24, C22, C08 | Terminé | [C54](chantiers/C54-mons.md) |
 | C55 | Bruxelles, de Flagey au Solbosch | C24, C22, C08 | Terminé | [C55](chantiers/C55-bruxelles.md) |
+| C56 | Brainrot — Finitions et Brr Brr Patapim | C53 | Brouillon | [C56](chantiers/C56-finitions-brainrot.md) |
 
 ### C01 — Rendu 3D et scène
 Caméra perspective, éclairage simple (directionnel + ambiant teinté), brouillard de
@@ -744,7 +745,7 @@ achats ajoutent respectivement 2, 4, 6, 8 et 10 secondes.
 
 Martin demande cinq chantiers le 26/12/2026. Il valide la grille de
 l'accueil et les durées de C45. Les prix actuels sont conservés.
-C47 et C46 sont terminés. Les choix de C48 et C49 restent ouverts.
+C47 et C46 sont terminés. Les fiches de C48 et C49 restent à valider.
 
 - [C45](chantiers/C45-bonus.md) — Ouvrir les améliorations en un geste
   depuis l'accueil et réduire les gains de durée de la postcombustion (jetpack).
@@ -755,7 +756,9 @@ C47 et C46 sont terminés. Les choix de C48 et C49 restent ouverts.
 - [C48](chantiers/C48-flotte.md) — Reprendre tous les appareils et leurs
   livrées au niveau de détail de l'avion de ligne et étoffer le Hangar.
 - [C49](chantiers/C49-boites.md) — Ramasser des objets au fil des vols pour
-  ouvrir des boîtes et obtenir des livrées exclusives.
+  ouvrir des boîtes et obtenir des livrées exclusives. Dès leur lancement,
+  les boîtes seront le seul moyen de débloquer de nouveaux Brainrot, avec
+  une rareté supérieure à celle des livrées. Les joueurs gardent leurs achats.
 
 ### C50 et C51 — Finitions
 
@@ -776,8 +779,8 @@ les cinq décors d'origine. Voir la [fiche C52](chantiers/C52-collisions-toits.m
 
 La [fiche C53](chantiers/C53-brainrot-italien.md) décrit les cinq personnages
 jouables, leurs mouvements et leur achat dans « Skins ». Les quatre appareils
-et leurs livrées restent disponibles. Tester les cinq personnages avec le
-Hoverboard et dans les sept décors avant toute intégration sur `main`.
+et leurs livrées restent disponibles. Les cinq personnages de la 0.41.0
+coûtent 5 000 pièces chacun. Les retouches visuelles relèvent de C56.
 
 ### C54 et C55 — Mons et Bruxelles
 
@@ -790,6 +793,14 @@ les repères de la galerie.
 - [Bruxelles](chantiers/C55-bruxelles.md) — Longer les rails à Flagey,
   contourner les kiosques et retrouver les allées du Solbosch et les façades
   dorées de la Grand-Place.
+
+### C56 — Brainrot, finitions et Brr Brr Patapim
+
+La [fiche C56](chantiers/C56-finitions-brainrot.md) donne la priorité aux
+animations des cinq personnages en jeu. Corriger le z-fighting de Bombardino
+Crocodilo. Revoir aussi les modèles, le cadrage
+dans « Skins », les effets et la perception des contacts. Ajouter Brr Brr
+Patapim comme sixième personnage après validation de son apparence.
 
 ## 5. Jalons
 
@@ -811,9 +822,10 @@ réunit [C52](chantiers/C52-collisions-toits.md), [C54](chantiers/C54-mons.md)
 et [C55](chantiers/C55-bruxelles.md), terminés hors de la séquence de J7.
 Sept décors participent au vol ordinaire et au défi du jour.
 
-**En cours sur `brainrot-3d` uniquement.** Martin autorise l’intégration
-de la 0.40.0 dans la branche de [C53](chantiers/C53-brainrot-italien.md).
-Attendre sa validation avant de fusionner vers `main`. C48 reste en pause.
+La [version 0.41.0](https://github.com/theking90000/Gregoire2Tours/releases/tag/v0.41.0)
+livre les cinq personnages de [C53](chantiers/C53-brainrot-italien.md).
+**Aucun chantier en cours.** [C56](chantiers/C56-finitions-brainrot.md)
+reste en brouillon, sans ordre fixé par rapport à J7. C48 reste en pause.
 
 **Ordre validé pour J7** — C45 → C47 → C46 → C48 → C49.
 Les fiches C48 et C49 restent en brouillon. Martin validera leur contenu et
@@ -970,6 +982,13 @@ cinq décors d’origine. Le contrôle des sept décors couvre 213 tronçons,
 Le 26/12/2026, Martin autorise l’intégration de `main` à `abd6277` dans
 `brainrot-3d` pour essayer ensemble C53, le Hoverboard et les sept décors.
 La version publiée reste la 0.40.0.
+
+Le 26/12/2026, Martin valide la fusion de `brainrot-3d` sur `main`
+(`a27713e`) et demande de publier **0.41.0 — Brainrot italien** en l’état.
+Il juge les animations insuffisantes. Le chantier distinct C56 reprend les
+finitions des cinq personnages et l’ajout de Brr Brr Patapim.
+Martin demande aussi de traiter le z-fighting de Bombardino dans C56 et
+de faire des Brainrot des récompenses rares exclusives aux boîtes de C49.
 
 Ordre suivi dans J1 : **C04** (il apporte aussi la bibliothèque
 mathématique dont tout le reste a besoin) → C03 → C21 → C02 → C22 → C01 → C05 → C06 → C07 (base)

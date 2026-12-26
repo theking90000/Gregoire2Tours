@@ -2,7 +2,7 @@
 
 | Statut | Jalon | Dépend de |
 |---|---|---|
-| En cours | Hors jalon | C15, C22, C33, C46 |
+| Terminé | Hors jalon | C15, C22, C33, C46 |
 
 ## Objectif
 
@@ -32,9 +32,9 @@ justifier son vol.
 | [<img src="C53-brainrot-italien/bombardino-crocodilo.png" width="160" alt="Bombardino Crocodilo">](C53-brainrot-italien/bombardino-crocodilo.png) | **Bombardino Crocodilo** — Le long museau du crocodile forme le nez du bombardier argenté. Gueule ouverte, dents irrégulières, écailles jusqu'au fuselage, cockpit derrière les yeux et deux hélices. Conserver la petite bombe suspendue comme détail visuel. |
 | [<img src="C53-brainrot-italien/lirili-larila.png" width="160" alt="Lirili Larila">](C53-brainrot-italien/lirili-larila.png) | **Lirili Larila** — Tête d'éléphant, larges oreilles, défenses et trompe pendante recourbée au bout. Les côtes verticales du cactus descendent jusqu'aux deux énormes sandales brunes à boucles. Garder les talons bien distincts de dos. |
 
-## Comportement sur la branche
+## Comportement en 0.41.0
 
-Les cinq personnages suivent les quatre appareils existants. Prix proposé de
+Les cinq personnages suivent les quatre appareils existants au prix de
 **5 000 pièces par personnage**, avec sa seule apparence incluse. Le Hangar
 affiche le personnage de trois quarts et demande confirmation avant le débit.
 L'achat équipe le skin. Changer d'appareil conserve les livrées acquises.
@@ -77,8 +77,8 @@ durées de manœuvre et la trajectoire de jeu restent communes aux appareils.
 
 ## Intégration de la 0.40.0
 
-Le travail se fait sur `brainrot-3d`. La base commune était `7503c97`.
-La branche accueille `main` à `abd6277`, avec le Hoverboard, le correctif
+La branche `brainrot-3d` et `main` avaient pour base commune `7503c97`.
+La branche a intégré `main` à `abd6277`, avec le Hoverboard, le correctif
 de C52 et les deux nouveaux décors de C54 et C55. Les prix existants et
 le format du profil restent inchangés. Les cinq modèles restent indépendants de C48.
 
@@ -91,21 +91,19 @@ le Hoverboard et sa jauge disparaissent puis reviennent à la descente.
 Le test de résidence du catalogue complet mesure 316 maillages sur 320 et
 637 tampons sur 648. Les 24 nouvelles pièces se chargent à la demande.
 
-**Attendre la validation de Martin avant toute fusion vers `main`.**
+## Livraison et suivi
 
-## Contrôles avant clôture
+Fusion validée sur `main` à `a27713e`. Martin demande de publier les cinq
+personnages en l’état dans la 0.41.0. Les essais tactiles ont été émulés.
+[C56](C56-finitions-brainrot.md) reprend les animations, la vérification
+sur téléphone et la lisibilité des contacts. De dos, Tung couvre environ
+9 % de la face de la boîte de collision, contre 46 % pour l’avion.
+La [planche Appareils](../../tools/gallery/appareils.js) montre cette boîte
+et les articulations. Les seuils de remplissage de C33 restent testés sur
+les avions et ne sont pas atteints par ces personnages.
 
-- [ ] Confirmer le prix de 5 000 pièces par personnage.
-- [ ] Passer le contrôle complet `just check web`.
-- [ ] Sur téléphone, vérifier la lisibilité des cinq silhouettes et la
-  fluidité pendant une esquive, un saut et une activation du Hoverboard.
-- [ ] Vérifier en jeu la lisibilité des contacts latéraux.
-  La boîte est commune. Les silhouettes étroites peuvent laisser croire
-  qu'un obstacle passe à côté. Par exemple, la vue arrière de Tung couvre
-  environ 9 % de la face de la boîte, contre 46 % pour l'avion. La
-  [planche Appareils](../../tools/gallery/appareils.js) permet d'afficher
-  cette boîte et les articulations. Les seuils de remplissage de C33
-  restent testés sur les avions et ne sont pas atteints par ces personnages.
+Le passage aux récompenses rares exclusives aux boîtes interviendra avec
+[C49](C49-boites.md). Les joueurs conserveront leurs achats antérieurs.
 
 ## Journal
 
@@ -137,3 +135,6 @@ Le test de résidence du catalogue complet mesure 316 maillages sur 320 et
   et retour à la livrée Pivoine. Le score, les améliorations et le stock de
   Hoverboards sont conservés. À 4 999 pièces, l’achat de Lirili reste grisé
   et le solde ne change pas.
+- 2026-12-26 — Fusion et livraison de la 0.41.0 à la demande de Martin.
+  Les finitions et Brr Brr Patapim sont confiés à C56. Martin signale
+  aussi un scintillement de surfaces sur Bombardino Crocodilo.
