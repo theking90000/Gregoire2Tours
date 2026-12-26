@@ -314,3 +314,23 @@ TEST_CASE("feasibility: scripted checks use the supplied collision models") {
     with.pieces.mast = asset_id("port.funnel");
     CHECK_FALSE(check_one(library, "barrier", 150.0f, with).result.feasible);
 }
+
+TEST_CASE("feasibility: a move grazing the edge of a ramp must replay without a side hit") {
+    const auto library = testing::game_library();
+    const auto first   = library.find("roofs-slalom");
+    const auto second  = library.find("stairs-roofs");
+    REQUIRE(first);
+    REQUIRE(second);
+    // The tightest junction, at the end of the difficulty ramp.
+    auto with         = settings();
+    with.tempo        = 0.9f;
+    with.breath_scale = 0.05f;
+    with.spacing      = 0.1f;
+    with.jitter       = false;
+    with.max_states   = 100;
+    const std::array script{*first, *second};
+    const auto       check =
+        world::check_segments(library, testing::game_shapes().table, script, 275.0f, with);
+    REQUIRE(check.result.feasible);
+    CHECK_MESSAGE(!check.replay_problem, check.replay_problem.value_or(""));
+}

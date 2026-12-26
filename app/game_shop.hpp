@@ -46,7 +46,7 @@ struct PlaneLooks {
 //     library); context.plane_craft = looks.plane;  context.parked_craft = looks.parked;
 //     records.shop = shop.frame();                        // the shop screen's
 //     shop.choose(craft); shop.buy(card); shop.wear(card); // the screen's orders
-class GameShop {
+class GameShop final : public rules::CarpetSupply {
 public:
     // `saves` (loaded) must outlive it.
     explicit GameShop(save::Saves& saves) noexcept : saves_(&saves) {}
@@ -86,6 +86,8 @@ public:
     // A one-flight effect only starts after its debit reaches local storage.
     [[nodiscard]] u64  flight_balance() const noexcept;
     [[nodiscard]] bool buy_for_flight(world::PowerUp power_up);
+    bool               buy_carpet();
+    [[nodiscard]] bool take_carpet() override;
 
     // Independent of the craft. Read again before each launch.
     [[nodiscard]] rules::PowerUpLevels levels() const noexcept;
@@ -95,6 +97,7 @@ public:
     void refresh();
 
 private:
+    [[nodiscard]] bool commit_purchase(save::Profile& profile);
     // The craft and livery the runway's plane shows (a trial's, or the
     // profile's).
     [[nodiscard]] const progress::Craft&

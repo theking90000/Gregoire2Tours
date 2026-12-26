@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "biome": "mons",
+  "description": "Lumière de fin de journée sur la gare blanche et les toits d’ardoise.",
+  "light": {
+    "sunDirection": [-0.98, 0.53, -0.46],
+    "sun": { "color": "#FFD095", "intensity": 1.33 },
+    "skyAmbient": { "color": "#CBD8FF", "intensity": 0.52 },
+    "groundAmbient": { "color": "#FFDCB2", "intensity": 0.38 },
+    "exposure": 1.0
+  },
+  "sky": {
+    "horizon": "#FFE0B6", "zenith": "#628DCF", "gradient": 0.58,
+    "sun": { "color": "#FFF6DC", "intensity": 2, "size": 2.4 },
+    "halo": { "color": "#FFBF71", "intensity": 0.4, "spread": 18 }
+  },
+  "fog": { "start": 210, "end": 1370, "obstacles": 0.56 },
+  "heightFog": { "top": -25, "aboveCut": 30, "amount": 1, "color": "#EEB996" },
+  "shadows": { "strength": 0.75 },
+  "rim": { "color": "#FFE1A8", "intensity": 0.32, "power": 3, "scenery": 0.05 },
+  "grading": { "shoulder": 0.79 },
+  "curvature": { "down": 64, "start": 560 }
+}

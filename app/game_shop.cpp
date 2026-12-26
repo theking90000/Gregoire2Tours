@@ -260,13 +260,16 @@ PlaneLooks GameShop::update(view::GameScreen screen, std::optional<usize> looked
 
 view::ShopFrame GameShop::frame() const noexcept {
     view::ShopFrame frame{
-        .balance     = progress::standing(saves_->profile()).coins,
-        .cards       = cards_,
-        .worn        = worn_,
-        .crafts      = crafts_,
-        .craft       = shown_craft_,
-        .loading     = loading_,
-        .unavailable = unavailable_,
+        .balance         = progress::standing(saves_->profile()).coins,
+        .cards           = cards_,
+        .worn            = worn_,
+        .crafts          = crafts_,
+        .craft           = shown_craft_,
+        .loading         = loading_,
+        .unavailable     = unavailable_,
+        .carpets         = progress::carpets(saves_->profile()),
+        .carpet_price    = progress::kCarpetPrice,
+        .carpet_writable = !saves_->profile_read_only(),
     };
     constexpr rules::PowerUpRules kRules{};
     const auto                    owned = levels();
@@ -292,9 +295,32 @@ bool GameShop::buy_for_flight(world::PowerUp power_up) {
         return false;
     }
     auto profile = saves_->profile();
-    if (!progress::buy_for_flight(profile, saves_->device(), power_up)) {
+    if (!progress::buy_for_flight(profile, saves_->device(), power_up) ||
+        !commit_purchase(profile)) {
         return false;
     }
+    log::info("shop: bought {} for this flight (balance {})", world::name(power_up),
+              flight_balance());
+    return true;
+}
+
+bool GameShop::buy_carpet() {
+    if (saves_->profile_read_only()) {
+        return false;
+    }
+    auto profile = saves_->profile();
+    return progress::buy_carpet(profile, saves_->device()) && commit_purchase(profile);
+}
+
+bool GameShop::take_carpet() {
+    if (saves_->profile_read_only()) {
+        return false;
+    }
+    auto profile = saves_->profile();
+    return progress::use_carpet(profile, saves_->device()) && commit_purchase(profile);
+}
+
+bool GameShop::commit_purchase(save::Profile& profile) {
     // A failed write is retried by Saves. Put back the previous profile,
     // including any unrelated pending changes, before that can happen.
     std::swap(profile, saves_->change_profile());
@@ -303,8 +329,6 @@ bool GameShop::buy_for_flight(world::PowerUp power_up) {
         saves_->change_profile() = std::move(profile);
         return false;
     }
-    log::info("shop: bought {} for this flight (balance {})", world::name(power_up),
-              flight_balance());
     return true;
 }
 

@@ -2,11 +2,11 @@
 
 | Statut | Jalon | Dépend de |
 |---|---|---|
-| Prototype sur `brainrot-3d` | À placer | C15, C22, C33 |
+| En cours | Hors jalon | C15, C22, C33, C46 |
 
 ## Objectif
 
-Dans **Hangar → Appareils**, acheter un personnage et le piloter tel quel. Bombardino
+Dans **Skins → Appareils**, acheter un personnage et le piloter tel quel. Bombardino
 Crocodilo est déjà un avion. Pour les quatre autres, le gag tient justement
 au fait de voir voler un requin en baskets ou un éléphant-cactus en sandales.
 
@@ -75,36 +75,31 @@ Les cinq silhouettes restent entre le sol et le seuil de 14,5 m. Le point
 le plus haut mesuré est à 13,03 m pour Lirili. La boîte de collision, les
 durées de manœuvre et la trajectoire de jeu restent communes aux appareils.
 
-## Relais pour la fusion
+## Intégration de la 0.40.0
 
-La branche `brainrot-3d` part de `7503c97`. Elle contient les originaux, les
-modèles de jeu, les changements du Hangar et les tests. La fusion dans
-`main` est confiée à l'agent d'intégration. Les prix des anciens appareils
-et le format des sauvegardes restent inchangés.
+Le travail se fait sur `brainrot-3d`. La base commune était `7503c97`.
+La branche accueille `main` à `abd6277`, avec le Hoverboard, le correctif
+de C52 et les deux nouveaux décors de C54 et C55. Les prix existants et
+le format du profil restent inchangés. Les cinq modèles restent indépendants de C48.
 
-Le rapprochement avec `main` à `abd6277` (0.40.0) demande les ajustements suivants.
+Au déploiement du Hoverboard, la foulée ralentit jusqu’à ce que les pieds
+se posent. Les personnages continuent de sauter et de se baisser. Le plateau
+suit le virage sans reprendre la torsion du buste et se met à plat sous les
+portiques. Les hélices de Bombardino continuent de tourner. Pendant le jetpack,
+le Hoverboard et sa jauge disparaissent puis reviennent à la descente.
 
-- Dans `docs/ROADMAP.md`, insérer C53 entre C52 et C54 en conservant
-  les clôtures de C52, C54 et C55.
-- Dans `device.hpp` et `scene_view.hpp`, conserver la capacité partagée
-  `gfx::Device::kMeshCapacity` de `main`. Prévoir 320 emplacements pour
-  les 294 variantes réunies, la transition et les effets. Le test du
-  cache de modèles vérifie le budget des maillages et tampons.
-- Dans `game/view/src/scene_view.cpp`, garder la mise à jour et le dessin
-  du tapis de C46. Sur le tapis, désactiver la foulée et le rebond de
-  course. Vérifier la flexion, le saut et la transition avec la postcombustion.
-- Régénérer les silhouettes et les catalogues avec `just assets` à partir
-  des sources réunies. Contrôler que les personnages et les deux nouveaux
-  décors sont présents. Vérifier les onglets Appareils et Bonus du Hangar,
-  puis lancer `just test` et `just check web`.
+Le test de résidence du catalogue complet mesure 316 maillages sur 320 et
+637 tampons sur 648. Les 24 nouvelles pièces se chargent à la demande.
+
+**Attendre la validation de Martin avant toute fusion vers `main`.**
 
 ## Contrôles avant clôture
 
-- [ ] Confirmer le prix et vérifier l'achat puis le retour à une ancienne
-  livrée sur une sauvegarde de test après fusion.
+- [ ] Confirmer le prix de 5 000 pièces par personnage.
+- [ ] Passer le contrôle complet `just check web`.
 - [ ] Sur téléphone, vérifier la lisibilité des cinq silhouettes et la
-  fluidité pendant une esquive, un saut et une activation du tapis.
-- [ ] Comparer les contacts à ceux de l'avion de ligne sur le même parcours.
+  fluidité pendant une esquive, un saut et une activation du Hoverboard.
+- [ ] Vérifier en jeu la lisibilité des contacts latéraux.
   La boîte est commune. Les silhouettes étroites peuvent laisser croire
   qu'un obstacle passe à côté. Par exemple, la vue arrière de Tung couvre
   environ 9 % de la face de la boîte, contre 46 % pour l'avion. La
@@ -126,3 +121,19 @@ Le rapprochement avec `main` à `abd6277` (0.40.0) demande les ajustements suiva
   en paysage et portrait émulé. Fusion et essai sur téléphone à venir.
 - 2026-12-26 — Ajout des cinq poses basses et des cinq sauts articulés.
   Contrôle des esquives en campagne et des sauts sur la côte dans WebGL2.
+- 2026-12-26 — Martin autorise l’intégration sur `brainrot-3d`. Deux
+  générations de `just assets` produisent les mêmes catalogues et modèles.
+  Le catalogue commun contient neuf choix jouables et 294 variantes.
+  `just test` passe, ainsi que le lint des onze fichiers C++ contrôlés
+  et la compilation WebGL2 et WebGPU. Le rapport sur 213 tronçons et
+  100 parcours reproduit celui de la 0.40.0 au temps de calcul près.
+- 2026-12-26 — Essais WebGL2 dans les sept décors, au clavier et au
+  toucher émulé. À Mons (graine 41), l’avion de ligne et les cinq personnages
+  heurtent le portique à 800,6 m. Le Hoverboard absorbe le choc et se brise.
+  Sans protection, les six parties s’arrêtent au même endroit. Dans les Cimes
+  (graine 3), l’avion, Tung et Lirili subissent le même heurt latéral à
+  678,8 m. À Bruxelles, le jetpack suspend le décompte du Hoverboard.
+- 2026-12-26 — Pour chaque personnage, achat sur un profil de test, rechargement
+  et retour à la livrée Pivoine. Le score, les améliorations et le stock de
+  Hoverboards sont conservés. À 4 999 pièces, l’achat de Lirili reste grisé
+  et le solde ne change pas.

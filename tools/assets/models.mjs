@@ -42,6 +42,7 @@
  *   jib, C06); default: the model's bounds. Must stay inside the model. The
  *   gallery draws them.
  */
+import { cities, cityModels } from "./cities.mjs";
 import { CIMES } from "./cimes.mjs";
 import { PLANE_BOX, craftModels } from "./crafts.mjs";
 import { LIVERIES, liveryModel } from "./liveries.mjs";
@@ -94,12 +95,13 @@ function powerLine(id, low, cable) {
 const harbor = { biomes: ["port"] };
 const landscape = { ...harbor, category: "scenery", tile: true };
 const maritime = { biomes: ["port", "cote"] };
+const sharedDeck = { biomes: [...maritime.biomes, ...cities] };
 const structure = { ...harbor, category: "building", family: "port-deck" };
 const equipment = { ...harbor, category: "obstacle" };
 
-function span(id, kind, high = false) {
+function span(id, kind, biomes, high = false) {
   return {
-    ...equipment, ...(kind === "bridge" && !high ? maritime : {}), id, family: "port-span",
+    category: "obstacle", biomes, id, family: "port-span",
     variants: [1, 2, 3].map((lanes, i) => {
       const params = { lanes, kind, high };
       return { name: "abc"[i], params, collision: spanCollision(params) };
@@ -373,7 +375,7 @@ export const MODELS = [
     id: "obstacle.helicopter",
     category: "obstacle",
     essential: false,
-    biomes: ["cimes"],
+    biomes: ["cimes", ...cities],
     family: "helicopter",
     params: { load: "module" },
     // The module, its slings, the cabin and the skids; not the blades nor the tail.
@@ -388,7 +390,7 @@ export const MODELS = [
     id: "obstacle.helicopter-load",
     category: "obstacle",
     essential: false,
-    biomes: ["cimes"],
+    biomes: ["cimes", ...cities],
     family: "helicopter",
     params: { load: "panel" },
     collision: helicopterCollision({ load: "panel" }),
@@ -462,10 +464,12 @@ export const MODELS = [
     })),
   },
 
+  ...cityModels,
+
   // Waterfront (C38). Continuous pavement and sea, independent rows of
   // structures, vessels and cargo. Everything streams with the biome.
   { ...landscape, id: "port.quay", family: "port-quay" },
-  { ...landscape, ...maritime, id: "port.seawall", family: "port-seawall" },
+  { ...landscape, ...sharedDeck, id: "port.seawall", family: "port-seawall" },
   {
     ...landscape, id: "port.sea", family: "port-sea",
     variants: [{ name: "a" }, { name: "b", params: { phase: 3 } }],
@@ -495,7 +499,7 @@ export const MODELS = [
   // Harbor surfaces. In the peaks, the pilasters add 0.8 m to the sections'
   // nominal depths. Keep the same pitch for stretched pieces and steps.
   {
-    ...structure, ...maritime, id: "port.ramp", params: { kind: "ramp" },
+    ...structure, ...sharedDeck, id: "port.ramp", params: { kind: "ramp" },
     variants: [{ name: "a" }, { name: "b", params: { paint: "port.ship" } }],
   },
   {
@@ -507,7 +511,7 @@ export const MODELS = [
     ],
   },
   {
-    ...structure, ...maritime, id: "port.step", params: { kind: "step", length: 50.8 },
+    ...structure, ...sharedDeck, id: "port.step", params: { kind: "step", length: 50.8 },
     variants: CIMES.steps.map((level, i) => ({ name: "abc"[i], params: { level } })),
   },
   // Refitting funnels keep the four obstacle tower footprints and heights.
@@ -540,10 +544,10 @@ export const MODELS = [
     variants: [{ name: "a" }, { name: "b", params: { color: "oxide" } }],
   },
   { ...equipment, id: "port.suspended-low", family: "port-load", params: { low: true }, collision: loadCollision({ low: true }) },
-  span("port.gantry", "gantry"),
+  span("port.gantry", "gantry", harbor.biomes),
   { ...equipment, id: "port.hoist", family: "port-span", params: { kind: "hoist" }, collision: spanCollision({ kind: "hoist" }) },
-  span("port.bridge", "bridge"),
-  span("port.bridge-high", "bridge", true),
+  span("port.bridge", "bridge", sharedDeck.biomes),
+  span("port.bridge-high", "bridge", ["port", ...cities], true),
 
   // C39. The same strip and field seams at departure and in flight.
   {

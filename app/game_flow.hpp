@@ -26,6 +26,7 @@ struct ShopOrders {
     std::optional<usize>              wear;
     std::optional<usize>              buy;
     std::optional<view::UpgradeOrder> upgrade;
+    bool                              buy_carpet = false;
 };
 
 // A new game the screens ordered (C31), for the app to set it up before
@@ -85,6 +86,10 @@ public:
                                        Seconds now) noexcept;
     [[nodiscard]] view::FlightHint hint() const noexcept { return hint_; }
 
+    // The lesson supplies a single practice board. A challenge never spends.
+    [[nodiscard]] rules::CarpetSupply* carpet_supply(GameShop& shop) noexcept;
+    [[nodiscard]] bool                 can_deploy_carpet(const rules::Game& game) const noexcept;
+
     // Flight offers share the controls' tap recognizer. Apply taps at the
     // end of their fixed step, before reading the game's events.
     [[nodiscard]] view::FlightOffers offers(const rules::Game& game,
@@ -115,9 +120,17 @@ private:
     FixedQueue<OfferTap, 2> taps_;
 
     [[nodiscard]] Seconds offer_time(const rules::Game& game, Seconds delay = 0) const noexcept;
-    struct Tutorial {
+    [[nodiscard]] std::optional<sim::Command>
+    control(const input::Event& event, const rules::Game& game, bool on_hud) noexcept;
+    std::optional<input::Gesture> first_tap_;
+    struct Tutorial final : rules::CarpetSupply {
+        // Clang 19 checks optional's constructor traits before GameFlow is complete.
+        Tutorial() noexcept;
+
         usize                  stage = 0;
         std::optional<Seconds> deadline;
+        bool                   trial = false;
+        [[nodiscard]] bool     take_carpet() override { return std::exchange(trial, false); }
     };
     std::optional<Tutorial> tutorial_;
     view::FlightHint        hint_;

@@ -131,6 +131,28 @@ Courtes et douces, avec `engine/anim` :
 - une valeur importante qui change **pulse** (×1,25 sur 0,3 s) ;
 - un message qui attend le joueur **respire** (± 5 % sur 1,2 s).
 
+### Hoverboard (C46)
+
+« Améliorations » ouvre l'onglet « Bonus ». La ligne « Hoverboard » indique
+le stock commun aux appareils et permet d'en acheter un à la fois.
+
+À la fin du tutoriel, montrer « Hoverboard » et « Double tap » sur écran
+tactile ou « Double clic » à la souris. L'essai est gratuit.
+
+En vol ordinaire, E, un double clic ou deux touchers rapprochés sur la
+piste déploient un Hoverboard. Un glissement reste une esquive, y compris
+au départ d'un bouton d'achat. Les deux offres de C47, même grisées,
+ne comptent jamais dans le double toucher.
+
+Garder le stock et le prix en boutique. À stock vide, le même geste
+achète et déploie un Hoverboard sans interrompre le vol si le solde
+le permet. Le défi du jour exclut les Hoverboards.
+
+Afficher l'icône, la jauge et les secondes restantes uniquement pendant
+la protection. Suspendre le temps en pause et pendant la postcombustion.
+À la rupture ou à l'expiration, retirer l'ensemble sans laisser de zone
+tactile réservée, de raccourci ni de prix à l'écran.
+
 ### Pause
 
 Le bouton pause du HUD ouvre le menu pause de C13 (T5, `view::PauseScreen`) : voile
@@ -159,7 +181,7 @@ Tous dessinés par-dessus le jeu vivant (l'avion attend sur sa piste au titre) :
 | Classement (`Ranking`) | `AccountScreen` | Les dix meilleurs scores publics depuis le trophée de l'accueil. Le joueur connecté voit aussi son rang personnel. | Retour à l'accueil, actualisation |
 | Compte (`Account`) | `AccountScreen` | Création, pseudo, liaison et sécurité du compte depuis les réglages. | Pavé tactile ou clavier pour le pseudo, retour aux réglages |
 | Départ (`Departure`) | (titre qui part, HUD qui tombe) | le menu est jeté hors de l'écran, la caméra glisse derrière l'avion, il décolle | — |
-| Vol (`Flying`) | `Hud` | score, pièces, bouton pause | Échap ou P : pause |
+| Vol (`Flying`) | `Hud` | score, pièces, pause, jauges, offres au départ et Hoverboard en vol ordinaire | Échap ou P pour la pause, E pour l’Hoverboard |
 | Pause (`Pause`) | `PauseScreen` | voile, « Pause », « Reprendre » (grand), « Rejouer », « Menu » ; le HUD sous le voile | Espace, Entrée, Échap, P : reprendre |
 | Compte à rebours (`Countdown`) | `PauseScreen` | le menu part, puis 3, 2, 1, « Go ! » (chaque chiffre frappe), le voile se lève ; jeu figé | Échap ou P : retour en pause |
 | Fin (`Over`) | `OverScreen` | « Partie terminée », carte (score, distance, pièces qui défilent), « Rejouer » (grand), « Menu » | Espace, Entrée : rejouer ; Échap : menu |

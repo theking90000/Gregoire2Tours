@@ -101,6 +101,30 @@ TEST_CASE("craft parts: Tung's shins follow the knees through a jump and a landi
     CHECK((jump[3].rotation * -kUp).z < -0.8f); // opposite foot trailing
 }
 
+TEST_CASE("carpet: feet stay planted on the deck while propellers and evasions keep moving") {
+    for (const auto* id : {"tung", "tralalero", "chimpanzini", "bombardino", "lirili"}) {
+        CAPTURE(id);
+        const auto* craft = testing::game_crafts().find(id);
+        REQUIRE(craft != nullptr);
+        const auto look = app::look_of(*craft, craft->liveries.front());
+        // At zero run time the feet are level. Keep the same propeller clock.
+        const auto level  = view::craft_parts(look, 0, 0.3, {});
+        const auto riding = view::craft_parts(look, 0.15, 0.3, {.riding = 1});
+        const auto jump   = view::craft_parts(look, 0.15, 0.3, {.jump = 1, .riding = 1});
+        const auto duck   = view::craft_parts(look, 0.15, 0.3, {.crouch = 1, .riding = 1});
+        bool       jumps  = false;
+        bool       ducks  = false;
+        for (usize i = 0; i < look.part_count; ++i) {
+            CHECK(near(level.at(i).offset, riding.at(i).offset));
+            CHECK(near(level.at(i).rotation, riding.at(i).rotation));
+            jumps |= !near(jump.at(i).rotation, riding.at(i).rotation);
+            ducks |= !near(duck.at(i).rotation, riding.at(i).rotation);
+        }
+        CHECK(jumps);
+        CHECK(ducks);
+    }
+}
+
 TEST_CASE("craft parts: every crouched brainrot clears the floor and the helicopter skids") {
     const auto models = assets::Catalog::parse(testing::game_asset("catalog.json"), "catalog.json");
     REQUIRE(models.has_value());
@@ -184,4 +208,24 @@ TEST_CASE("wind rotors: phase is stable per placement, turn and time keep the hu
         const Vec3 hub  = turn * pose.offset + (turn * pose.rotation) * rotor.pivot;
         CHECK(near(hub, turn * rotor.at, 1e-4f));
     }
+}
+
+TEST_CASE("carpet: the aircraft leads the turn with both feet on the cloth, even in a climb") {
+    view::CarpetMotion      motion;
+    const view::CarpetFrame flying{.left = 12, .duration = 15};
+    const Quat              attitude = view::flight_rotation(radians(16), radians(12), radians(3));
+    const auto              turn     = motion.update(flying, attitude, {250, 100}, 0, 0.045f);
+    CHECK(near(turn.craft * kUp, turn.cloth * kUp));
+    CHECK((turn.craft * -kForward).x > (turn.cloth * -kForward).x);
+    const auto held = motion.update(flying, attitude, {}, 0, 0);
+    CHECK(near(held.craft, turn.craft));
+    CHECK(near(held.cloth, turn.cloth));
+    CHECK(near(held.bend, turn.bend));
+    const auto soaring = motion.update(flying, attitude, {250, 100}, 1, 0.1f);
+    CHECK(soaring.size == 0);
+    CHECK(near(soaring.craft, attitude));
+    const auto landed = motion.update(flying, attitude, {}, 0, 1);
+    CHECK(landed.size == 1);
+    CHECK(landed.unfurled == 1);
+    CHECK(near(landed.craft, attitude));
 }

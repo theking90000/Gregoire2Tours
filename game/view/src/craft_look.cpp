@@ -25,7 +25,7 @@ void pose_body(const CraftLook& look, CraftMotion motion, Quat& rotation, Vec3& 
 PartPoses craft_parts(const CraftLook& look, Seconds run_time, Seconds spin_time,
                       CraftMotion motion) noexcept {
     PartPoses poses{};
-    const f32 stride = 1.0f - motion.crouch - motion.jump;
+    const f32 stride = motion.stride();
     for (usize i = 0; i < look.part_count; ++i) {
         const auto& part = look.parts.at(i);
         // Keep rotating propellers, but settle the running cycle into the fold.

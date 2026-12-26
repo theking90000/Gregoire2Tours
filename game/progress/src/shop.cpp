@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <array>
+#include <limits>
 #include <string>
 
 namespace g2t::progress {
@@ -131,6 +132,43 @@ bool buy_for_flight(save::Profile& profile, std::string_view device, world::Powe
         return false;
     }
     spend(profile, device, price);
+    return true;
+}
+
+u64 carpets(const save::Profile& profile) noexcept {
+    const u64  bought  = profile.total(keys::kCarpetsBought);
+    const u64  used    = profile.total(keys::kCarpetsUsed);
+    const auto overlap = static_cast<u64>(std::max<i64>(0, profile.best_of(keys::kCarpetsOverlap)));
+    const u64  taken   = used - std::min(used, overlap);
+    return bought > taken ? bought - taken : 0;
+}
+
+bool buy_carpet(save::Profile& profile, std::string_view device) {
+    const u64 bought = profile.total(keys::kCarpetsBought);
+    const u64 used   = profile.total(keys::kCarpetsUsed);
+    if (standing(profile).coins < kCarpetPrice || bought == std::numeric_limits<u64>::max()) {
+        return false;
+    }
+    // Two offline devices may have used the last carpet. Once merged,
+    // absorb that shortfall before selling another. A maximum, not a sum:
+    // two devices seeing the same shortfall cannot both credit it.
+    if (used > bought) {
+        if (used - bought > std::numeric_limits<i64>::max()) {
+            return false;
+        }
+        profile.best[std::string(keys::kCarpetsOverlap)].offer(static_cast<i64>(used - bought));
+    }
+    spend(profile, device, kCarpetPrice);
+    profile.counters[std::string(keys::kCarpetsBought)].add(device, 1);
+    return true;
+}
+
+bool use_carpet(save::Profile& profile, std::string_view device) {
+    if (profile.total(keys::kCarpetsUsed) == std::numeric_limits<u64>::max() ||
+        (carpets(profile) == 0 && !buy_carpet(profile, device))) {
+        return false;
+    }
+    profile.counters[std::string(keys::kCarpetsUsed)].add(device, 1);
     return true;
 }
 

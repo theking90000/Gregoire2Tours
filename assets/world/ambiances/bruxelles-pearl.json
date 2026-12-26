@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "biome": "bruxelles",
+  "description": "Ciel de nacre après la pluie. Les dorures de la Grand-Place ressortent sur le gris des toits.",
+  "light": {
+    "sunDirection": [-0.56, 0.74, 0.33],
+    "sun": { "color": "#FFF7DF", "intensity": 0.65 },
+    "skyAmbient": { "color": "#DCE7FF", "intensity": 0.73 },
+    "groundAmbient": { "color": "#F2E0D3", "intensity": 0.39 },
+    "exposure": 1.0
+  },
+  "sky": {
+    "horizon": "#F8EEE4", "zenith": "#8598BB", "gradient": 0.54,
+    "sun": { "color": "#FFFFE7", "intensity": 0.9, "size": 2.6 },
+    "halo": { "color": "#FFF7EE", "intensity": 0.24, "spread": 20 }
+  },
+  "fog": { "start": 215, "end": 1350, "obstacles": 0.61 },
+  "heightFog": { "top": -25, "aboveCut": 30, "amount": 1, "color": "#B1B6C9" },
+  "shadows": { "strength": 0.5 },
+  "rim": { "color": "#FBF7EC", "intensity": 0.21, "power": 3, "scenery": 0.04 },
+  "grading": { "shoulder": 0.81 },
+  "curvature": { "down": 74, "start": 600 }
+}

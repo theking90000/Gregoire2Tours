@@ -21,17 +21,18 @@ constexpr ui::ButtonId kBuy  = 1;
 constexpr ui::ButtonId kNo   = 2;
 constexpr ui::ButtonId kYes  = 3;
 // The carousel's arrows (C33 T5).
-constexpr ui::ButtonId                                       kPrevious   = 4;
-constexpr ui::ButtonId                                       kNext       = 5;
-constexpr ui::ButtonId                                       kCraftTab   = 6;
-constexpr ui::ButtonId                                       kBonusTab   = 7;
-constexpr ui::ButtonId                                       kFirstBonus = 8;
-constexpr std::array<std::string_view, world::kPowerUpCount> kNames{
-    "Postcombustion", "Aimant", "Score ×2", "Super-saut", "Bouclier"};
-constexpr std::array<std::string_view, world::kPowerUpCount> kDescriptions{
+constexpr ui::ButtonId kPrevious   = 4;
+constexpr ui::ButtonId kNext       = 5;
+constexpr ui::ButtonId kCraftTab   = 6;
+constexpr ui::ButtonId kBonusTab   = 7;
+constexpr ui::ButtonId kFirstBonus = 8;
+constexpr ui::ButtonId kCarpet     = kFirstBonus + world::kPowerUpCount;
+constexpr std::array<std::string_view, world::kPowerUpCount + 1> kNames{
+    "Postcombustion", "Aimant", "Score ×2", "Super-saut", "Bouclier", "Hoverboard"};
+constexpr std::array<std::string_view, kNames.size()> kDescriptions{
     "Survolez les obstacles à pleine vitesse.", "Attirez les pièces des trois couloirs.",
-    "Doublez les points gagnés en vol.", "Sautez plus haut pour atteindre les toits.",
-    "Absorbez un seul choc avant la fin."};
+    "Doublez les points gagnés en vol.",        "Sautez plus haut pour atteindre les toits.",
+    "Absorbez un seul choc avant la fin.",      "Évitez un accident pendant 15 s."};
 
 [[nodiscard]] TextLine duration_text(const ShopBonus& bonus) noexcept {
     if (bonus.price == 0) {
@@ -175,12 +176,21 @@ void ShopScreen::change_tab(bool bonuses) noexcept {
 }
 
 void ShopScreen::move_bonus(bool down) noexcept {
-    if (down && selected_ + 1 < frame_.bonuses.size()) {
+    if (down && selected_ + 1 < kNames.size()) {
         ++selected_;
     } else if (!down && selected_ > 0) {
         --selected_;
     }
     glow_ = {};
+}
+
+u64 ShopScreen::bonus_price() const noexcept {
+    return carpet_selected() ? frame_.carpet_price : frame_.bonuses.at(selected_).price;
+}
+
+bool ShopScreen::can_buy_bonus() const noexcept {
+    const auto price = bonus_price();
+    return price > 0 && frame_.balance >= price && (!carpet_selected() || frame_.carpet_writable);
 }
 
 ShopInput ShopScreen::confirm() noexcept {
@@ -189,15 +199,18 @@ ShopInput ShopScreen::confirm() noexcept {
         return bought(looked_);
     }
     ShopInput input = taken();
-    input.upgrade   = UpgradeOrder{.power_up = static_cast<world::PowerUp>(selected_),
-                                   .target   = frame_.bonuses.at(selected_).level + 1};
+    if (carpet_selected()) {
+        input.buy_carpet = can_buy_bonus();
+        return input;
+    }
+    input.upgrade = UpgradeOrder{.power_up = static_cast<world::PowerUp>(selected_),
+                                 .target   = frame_.bonuses.at(selected_).level + 1};
     return input;
 }
 
 void ShopScreen::ask() noexcept {
     if (bonuses_) {
-        const auto price = frame_.bonuses.at(selected_).price;
-        if (price > 0 && frame_.balance >= price) {
+        if (can_buy_bonus()) {
             confirm_ = 0.0f;
         }
         return;
@@ -352,8 +365,7 @@ ShopInput ShopScreen::pointer_event(const input::Event&     event,
         } else if (result.pressed == kCraftTab || result.pressed == kBonusTab) {
             change_tab(result.pressed == kBonusTab);
         } else if (bonuses_) {
-            if (result.pressed && *result.pressed >= kFirstBonus &&
-                *result.pressed < kFirstBonus + world::kPowerUpCount) {
+            if (result.pressed && *result.pressed >= kFirstBonus && *result.pressed <= kCarpet) {
                 selected_ = static_cast<usize>(*result.pressed - kFirstBonus);
                 glow_     = {};
             }
@@ -413,6 +425,26 @@ ShopInput ShopScreen::swipe(const input::Event& event) noexcept {
     return frame_.craft > 0 ? choose_craft(frame_.craft - 1) : taken();
 }
 
+void ShopScreen::update_bonus(const ShopFrame& frame, f32 dt) noexcept {
+    if (carpet_selected()) {
+        if (frame.carpet_price != frame_.carpet_price || frame.carpet_price > frame.balance ||
+            !frame.carpet_writable || frame.carpets != frame_.carpets) {
+            confirm_.reset();
+        }
+        return;
+    }
+
+    const auto& offer = frame.bonuses.at(selected_);
+    const auto& shown = frame_.bonuses.at(selected_);
+    if (offer.level > shown.level) {
+        glow_ = {.from = 1.0f, .to = 0.0f, .duration = 0.45f, .ease = anim::Ease::QuadOut};
+    }
+    if (offer.level != shown.level || offer.price != shown.price || offer.price > frame.balance) {
+        confirm_.reset(); // A stale offer cannot be confirmed.
+    }
+    glow_.update(dt);
+}
+
 void ShopScreen::update(GameScreen screen, GameScreen previous, const ShopFrame& frame, f32 dt,
                         ShopTab entry) noexcept {
     const bool arriving = screen == GameScreen::Shop && !up();
@@ -428,16 +460,7 @@ void ShopScreen::update(GameScreen screen, GameScreen previous, const ShopFrame&
         }
         glow_ = {};
     } else if (bonuses_ && screen == GameScreen::Shop) {
-        const auto& offer = frame.bonuses.at(selected_);
-        const auto& shown = frame_.bonuses.at(selected_);
-        if (offer.level > shown.level) {
-            glow_ = {.from = 1.0f, .to = 0.0f, .duration = 0.45f, .ease = anim::Ease::QuadOut};
-        }
-        if (offer.level != shown.level || offer.price != shown.price ||
-            offer.price > frame.balance) {
-            confirm_.reset(); // A stale offer cannot be confirmed.
-        }
-        glow_.update(dt);
+        update_bonus(frame, dt);
     }
     frame_ = frame;
     if (screen == GameScreen::Shop && (clock_.time == 0.0f || frame.craft != craft_)) {
@@ -736,8 +759,8 @@ void ShopScreen::build(const ui::Screen& screen) noexcept {
             buttons_.add(static_cast<ui::ButtonId>(kFirstBonus + i),
                          screen.normalized(layout_.bonus_rows.at(i)));
         }
-        const u64 price = frame_.bonuses.at(selected_).price;
-        if (price > 0 && price <= frame_.balance) {
+        buttons_.add(kCarpet, screen.normalized(layout_.carpet_row));
+        if (can_buy_bonus()) {
             buttons_.add(kBuy, screen.normalized(layout_.action_touch));
         }
         return;
@@ -795,14 +818,15 @@ void ShopScreen::lay_out_bonuses(ShopLayout& layout, const Rect& area) const noe
     layout.back_touch    = inflated(layout.back, tuning_.touch_slop * s);
     layout.action_touch  = inflated(layout.action, tuning_.touch_slop * s);
 
-    const f32 room          = layout.back.min.y - gap - top;
-    const f32 detail_h      = wide ? std::min(154.0f * s, room) : std::min(96.0f * s, room * 0.22f);
-    const f32 first         = wide ? area.min.y + margin : top;
-    const f32 available     = wide ? bottom - first : room - detail_h - gap;
-    const f32 title_room    = std::clamp(available - 304.0f * s, 0.0f, 72.0f * s);
-    const f32 title_h       = title_room >= 46.0f * s ? title_room : 0.0f;
-    const f32 list_h        = std::min(available - title_h, (style.row.height * 5.0f + 16.0f) * s);
-    const f32 list_y        = first + (available - list_h + title_h) * 0.5f;
+    const f32     room      = layout.back.min.y - gap - top;
+    const f32     detail_h  = wide ? std::min(154.0f * s, room) : std::min(96.0f * s, room * 0.22f);
+    const f32     first     = wide ? area.min.y + margin : top;
+    const f32     available = wide ? bottom - first : room - detail_h - gap;
+    constexpr f32 kRows     = static_cast<f32>(kNames.size());
+    const f32     title_room = std::clamp(available - 354.0f * s, 0.0f, 72.0f * s);
+    const f32     title_h    = title_room >= 46.0f * s ? title_room : 0.0f;
+    const f32     list_h    = std::min(available - title_h, (style.row.height * kRows + 16.0f) * s);
+    const f32     list_y    = first + (available - list_h + title_h) * 0.5f;
     layout.bonus_title      = {list_x, list_y - title_h * 0.56f};
     layout.bonus_title_size = title_h * 0.72f;
     layout.bonus_panel      = centred({list_x, list_y + list_h * 0.5f}, {column, list_h});
@@ -810,7 +834,7 @@ void ShopScreen::lay_out_bonuses(ShopLayout& layout, const Rect& area) const noe
     layout.bonus_detail     = centred({detail_x, detail_y}, {column, detail_h});
 
     const f32 pad       = 8.0f * s;
-    const f32 step      = (list_h - 2.0f * pad) / 5.0f;
+    const f32 step      = (list_h - 2.0f * pad) / kRows;
     const f32 face      = std::min(44.0f * s, step * 0.72f);
     const f32 row_left  = layout.bonus_panel.min.x + pad;
     const f32 row_right = layout.bonus_panel.max.x - pad;
@@ -827,6 +851,7 @@ void ShopScreen::lay_out_bonuses(ShopLayout& layout, const Rect& area) const noe
         layout.bonus_gauges.at(i) =
             centred({(gauge_x + gauge_end) * 0.5f, gauge_y}, {gauge_end - gauge_x, gauge_h});
     }
+    layout.carpet_row = moved(layout.bonus_rows.back(), step);
 }
 
 void ShopScreen::draw_bonus_gauge(usize i) noexcept {
@@ -897,6 +922,37 @@ void ShopScreen::draw_bonus_row(usize i) noexcept {
         ui::faded(text_style(amount_size, kUiStyle.text.color, ui::Digits::Tabular), alpha_));
 }
 
+void ShopScreen::draw_carpet_row() noexcept {
+    const auto& row = layout_.carpet_row;
+    const f32   s   = layout_.scale;
+    const f32   y   = row.center().y + dy_;
+    if (carpet_selected() || buttons_.held(kCarpet)) {
+        const auto& blue = kStyle.button.colors.blue;
+        put_box(row, {.top    = ui::rgba(blue.top, 0.28f),
+                      .bottom = ui::rgba(blue.bottom, 0.18f),
+                      .radius = 16.0f * s});
+    }
+    const auto& face = layout_.bonus_faces.back();
+    carpet_badge(batch_, centred({face.center().x, y}, face.size()), 1.0f, alpha_);
+    const auto& slot = layout_.bonus_gauges.back();
+    const f32   size = std::min(kStyle.missions.row.text * s, row.size().y * 0.36f);
+    const f32   gap  = std::min(12.0f * s, row.size().y * 0.19f);
+    const f32   em   = fitted_size(font_, kNames.back(), size, slot.size().x);
+    left_text(batch_, font_, kNames.back(), {slot.min.x, y - gap},
+              ui::faded(text_style(em, carpet_selected() ? kStyle.button.label.color
+                                                         : kUiStyle.text.color),
+                        alpha_));
+    const auto stock = text_line("{} en stock", frame_.carpets);
+    const f32  count = fitted_size(font_, stock.view(), std::min(size, 16 * s), slot.size().x);
+    left_text(batch_, font_, stock.view(), {slot.min.x, y + gap},
+              ui::faded(text_style(count, kStyle.label.color), alpha_));
+    const f32 coin = 18 * s;
+    put_coin({row.max.x - 8 * s - coin * 0.5f, row.center().y}, coin, coin_style(s));
+    const auto price = text_line("{}", frame_.carpet_price);
+    right_text(batch_, font_, price.view(), {row.max.x - 12 * s - coin, y},
+               ui::faded(text_style(16 * s, kUiStyle.text.color, ui::Digits::Tabular), alpha_));
+}
+
 void ShopScreen::draw_bonuses() noexcept {
     const f32 s = layout_.scale;
     if (layout_.bonus_title_size > 0.0f) {
@@ -906,12 +962,13 @@ void ShopScreen::draw_bonuses() noexcept {
     for (usize i = 0; i < frame_.bonuses.size(); ++i) {
         draw_bonus_row(i);
     }
+    draw_carpet_row();
     const auto& detail = layout_.bonus_detail;
     put_box(detail, panel(s));
-    const auto& bonus = frame_.bonuses.at(selected_);
-    const bool  poor  = bonus.price > frame_.balance;
-    const bool  maxed = bonus.price == 0;
-    const auto  text  = [&](std::string_view value, f32 share, f32 size, u32 color) {
+    const auto price = bonus_price();
+    const bool poor  = price > frame_.balance;
+    const bool maxed = price == 0;
+    const auto text  = [&](std::string_view value, f32 share, f32 size, u32 color) {
         const f32 em = fitted_size(font_, value, std::min(size * s, detail.size().y * 0.24f),
                                    detail.size().x - 24.0f * s);
         put_text(value, {detail.center().x, detail.min.y + share * detail.size().y},
@@ -923,17 +980,20 @@ void ShopScreen::draw_bonuses() noexcept {
     }
     const f32 step = (1.0f - head) / (poor ? 3.0f : 2.0f);
     text(kDescriptions.at(selected_), head + step * 0.58f, 17.0f, kUiStyle.text.color);
-    text(duration_text(bonus).view(), head + step * 1.45f, 24.0f, kShop.status.equipped_color);
+    const auto info = carpet_selected() ? text_line("À zéro, achat en vol à {} pièces", price)
+                                        : duration_text(frame_.bonuses.at(selected_));
+    text(info.view(), head + step * 1.45f, 24.0f, kShop.status.equipped_color);
     if (poor) {
-        const auto missing =
-            text_line("{}{} pièces", kShop.action.missing, bonus.price - frame_.balance);
+        const auto missing = text_line("{}{} pièces", kShop.action.missing, price - frame_.balance);
         text(missing.view(), head + step * 2.41f, 17.0f, kStyle.button.label.color);
     }
     square_button(batch_, font_, moved(layout_.back, dy_), kBackButton,
                   !confirm_ && buttons_.held(kBack), alpha_, s);
-    const auto  label   = maxed ? text_line("Niveau max.") : text_line("Améliorer {}", bonus.price);
+    const auto label = maxed
+                           ? text_line("Niveau max.")
+                           : text_line("{} {}", carpet_selected() ? "Acheter" : "Améliorer", price);
     const auto& action  = layout_.action;
-    const bool  enabled = !maxed && !poor;
+    const bool  enabled = can_buy_bonus();
     wide_button(action, enabled ? kStyle.button.colors.green : kStyle.settings.track.off,
                 label.view(), !maxed,
                 fitted_size(font_, label.view(), 22.0f * s,
@@ -1282,8 +1342,7 @@ void ShopScreen::draw_confirm(f32 time) noexcept {
     const f32      alpha = look.alpha;
     const f32      dy    = look.dy;
     // A craft not bought comes with its first livery: its colours (C33).
-    const auto&     bonus = frame_.bonuses.at(selected_);
-    const ShopCard* card  = bonuses_ ? nullptr : &frame_.cards[locked() ? 0 : looked_];
+    const ShopCard* card = bonuses_ ? nullptr : &frame_.cards[locked() ? 0 : looked_];
     batch_.box({.min = {}, .max = size_}, ui::faded(veil(), alpha * alpha_));
     const Rect panel_rect = moved(layout_.confirm, dy);
     const f32  title      = kStyle.title.size * s * 0.85f;
@@ -1301,19 +1360,22 @@ void ShopScreen::draw_confirm(f32 time) noexcept {
                     panel_rect.size().x - 2.0f * pad - 29.0f * s, ui::Digits::Tabular);
     f32 y = panel_rect.min.y + pad + (name * 0.45f);
     // A craft not owned yet is what is bought (C33).
-    const TextLine   upgrade = text_line("{} · Niveau {}", kNames.at(selected_), bonus.level + 1);
-    std::string_view what    = upgrade.view();
+    const TextLine upgrade = carpet_selected() ? text_line("1 Hoverboard")
+                                               : text_line("{} · Niveau {}", kNames.at(selected_),
+                                                           frame_.bonuses.at(selected_).level + 1);
+    std::string_view what  = upgrade.view();
     if (card != nullptr) {
         what = locked() ? frame_.crafts[frame_.craft].name : card->name;
     }
-    const u64 cost = bonuses_ ? bonus.price : price_of(*card);
+    const u64 cost = bonuses_ ? bonus_price() : price_of(*card);
     put_text(
         what, {cx, y},
         ui::faded(text_style(fitted_size(font_, what, name, panel_rect.size().x - (2.0f * pad))),
                   alpha));
     y += (name * 0.55f) + line + (kShop.swatch.size * s * 0.5f);
     if (bonuses_) {
-        const auto change = duration_text(bonus);
+        const auto change = carpet_selected() ? text_line("{} en stock", frame_.carpets)
+                                              : duration_text(frame_.bonuses.at(selected_));
         const f32  size =
             fitted_size(font_, change.view(), 22.0f * s, panel_rect.size().x - 2.0f * pad);
         put_text(change.view(), {cx, y},

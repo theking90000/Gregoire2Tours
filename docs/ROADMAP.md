@@ -131,7 +131,7 @@ Décollage (court, depuis la piste du biome de la partie, voir C13) → vol qui 
 | Trains, barrières | Immeubles, grues, ponts, câbles, ballons, avions… |
 | L'inspecteur et son chien | Un **jet de chasse** qui suit |
 | Pièces, jetpack, aimant, x2, super-baskets | Pièces, postcombustion, aimant, x2, super-montée |
-| Hoverboard | Bouclier |
+| Hoverboard | Hoverboard activable en vol (C46). Le bouclier reste un bonus à ramasser. |
 | Clés | Jetons de relance |
 
 ---
@@ -158,6 +158,8 @@ Décollage (court, depuis la piste du biome de la partie, voir C13) → vol qui 
 | 2026-12-26 | Pour les appareils jouables et leurs livrées, Martin demande le niveau de détail du premier avion, sans aspect low-poly. La direction artistique des décors reste inchangée. |
 | 2026-12-26 | C47 — Lancer ou rejouer une partie reste immédiat. Pendant les huit premières secondes de vol ordinaire, deux boutons en bas à droite permettent d'acheter le score ×2 (50 pièces) et la postcombustion (150 pièces). Ils affichent leur prix, restent grisés si le solde est insuffisant et clignotent avant de disparaître. Aucun solde ni compte à rebours à côté des offres. Les vols avec achat comptent pour le classement comme les autres. Aucune offre pendant le tutoriel ou le défi du jour. |
 | 2026-12-26 | C46 — Commencer par des propositions visuelles. L'avion posé sur un tapis volant est volontairement absurde. Garder l'apparence du support indépendante de celle de l'avion pour accueillir plus tard plusieurs modèles de tapis ou de hoverboards. |
+| 2026-12-26 | C46 — Martin choisit le nom « Hoverboard ». Il veut acheter des Hoverboards, en conserver un stock et en déployer plusieurs au cours du même vol. À zéro, le geste de déploiement achète et utilise immédiatement un Hoverboard si le solde le permet. |
+| 2026-12-26 | C46 — Apprendre le double tap dans le tutoriel du premier vol. En partie, afficher le témoin uniquement quand il est actif, avec le temps restant avant son expiration. |
 
 ---
 
@@ -213,14 +215,16 @@ besoin (pas forcément terminés).
 | C43 | Achat des améliorations des power-ups | C14, C15, C25 | Terminé | [C43](chantiers/C43-ameliorations.md) |
 | C44 | Stabilisation des placements et des tests (0.35.1) | C09, C11, C25 | Terminé | [C44](chantiers/C44-stabilisation.md) |
 | C45 | Accès aux améliorations et durée du jetpack | C43 | Terminé | [C45](chantiers/C45-bonus.md) |
-| C46 | Tapis volant de secours | C03, C06, C25 | En cours | [C46](chantiers/C46-tapis.md) |
+| C46 | Hoverboard | C03, C06, C25, C28, C42, C43, C47 | Terminé | [C46](chantiers/C46-tapis.md) |
 | C47 | Achat du score ×2 et du jetpack en début de vol | C28, C29, C42, C45 | Terminé | [C47](chantiers/C47-depart.md) |
 | C48 | Refonte et extension de la flotte et des livrées | C15, C22, C33 | Brouillon | [C48](chantiers/C48-flotte.md) |
 | C49 | Objets à collecter et boîtes de livrées | C11, C28, C44, C48 | Brouillon | [C49](chantiers/C49-boites.md) |
 | C50 | Finitions — Jauges des bonus en vol | C12, C25, C45 | Brouillon | [C50](chantiers/C50-jauges-bonus.md) |
 | C51 | Finitions — Transitions entre les mondes | C24, C38, C39, C40, C41 | Brouillon | [C51](chantiers/C51-transitions-mondes.md) |
-| C52 | Heurts latéraux contre les toits | C06, C07, C44 | Brouillon | [C52](chantiers/C52-collisions-toits.md) |
-| C53 | Skins 3D « Brainrot italien » | C15, C22, C33 | Brouillon | [C53](chantiers/C53-brainrot-italien.md) |
+| C52 | Heurts latéraux contre les toits | C06, C07, C44 | Terminé | [C52](chantiers/C52-collisions-toits.md) |
+| C53 | Skins 3D « Brainrot italien » | C15, C22, C33, C46 | En cours | [C53](chantiers/C53-brainrot-italien.md) |
+| C54 | Mons, des quais aux toits | C24, C22, C08 | Terminé | [C54](chantiers/C54-mons.md) |
+| C55 | Bruxelles, de Flagey au Solbosch | C24, C22, C08 | Terminé | [C55](chantiers/C55-bruxelles.md) |
 
 ### C01 — Rendu 3D et scène
 Caméra perspective, éclairage simple (directionnel + ambiant teinté), brouillard de
@@ -740,13 +744,12 @@ achats ajoutent respectivement 2, 4, 6, 8 et 10 secondes.
 
 Martin demande cinq chantiers le 26/12/2026. Il valide la grille de
 l'accueil et les durées de C45. Les prix actuels sont conservés.
-Les prix et les règles de classement de C47 sont validés. C46 commence
-par le choix de l'apparence du tapis. Les choix de C48 et C49 restent ouverts.
+C47 et C46 sont terminés. Les choix de C48 et C49 restent ouverts.
 
 - [C45](chantiers/C45-bonus.md) — Ouvrir les améliorations en un geste
   depuis l'accueil et réduire les gains de durée de la postcombustion (jetpack).
-- [C46](chantiers/C46-tapis.md) — Déployer un tapis volant en pleine partie
-  pour se protéger d'un accident au moment choisi.
+- [C46](chantiers/C46-tapis.md) — Acheter des Hoverboards à l'avance ou en vol
+  et les déployer les uns après les autres pour se protéger d'un accident.
 - [C47](chantiers/C47-depart.md) — Acheter le score ×2, la postcombustion
   ou les deux en pleine partie, pendant les premières secondes de vol.
 - [C48](chantiers/C48-flotte.md) — Reprendre tous les appareils et leurs
@@ -765,16 +768,28 @@ par le choix de l'apparence du tapis. Les choix de C48 et C49 restent ouverts.
 
 ### C52 — Heurts latéraux contre les toits
 
-Expliquer les contacts signalés à la relecture de six raccords et d'un
-parcours, puis corriger leur cause. Les cas de référence et les critères
-de fin sont dans la [fiche C52](chantiers/C52-collisions-toits.md).
+Le validateur applique désormais la même marge que la simulation à
+l'approche des rampes. Les six raccords et la graine 21 passent avec
+les cinq décors d'origine. Voir la [fiche C52](chantiers/C52-collisions-toits.md).
 
 ### C53 — Skins 3D « Brainrot italien »
 
-Piloter Bombardino Crocodilo, Tung Tung Tung Sahur, Tralalero Tralala,
-Chimpanzini Bananini et Lirili Larila. Les cinq images de la
-[fiche C53](chantiers/C53-brainrot-italien.md) guident la modélisation.
-La ressemblance avec chaque personnage prime sur la forme d'un avion.
+La [fiche C53](chantiers/C53-brainrot-italien.md) décrit les cinq personnages
+jouables, leurs mouvements et leur achat dans « Skins ». Les quatre appareils
+et leurs livrées restent disponibles. Tester les cinq personnages avec le
+Hoverboard et dans les sept décors avant toute intégration sur `main`.
+
+### C54 et C55 — Mons et Bruxelles
+
+Les deux villes sont jouables depuis la 0.40.0, en partie ordinaire
+et dans le défi du jour. Les [modèles de vol](MONS-BRUXELLES.md) reprennent
+les repères de la galerie.
+
+- [Mons](chantiers/C54-mons.md) — Passer sous un portique près de la gare,
+  puis gagner les toits pour découvrir la cour de la Polytech et la cité Houzeau.
+- [Bruxelles](chantiers/C55-bruxelles.md) — Longer les rails à Flagey,
+  contourner les kiosques et retrouver les allées du Solbosch et les façades
+  dorées de la Grand-Place.
 
 ## 5. Jalons
 
@@ -789,15 +804,18 @@ La ressemblance avec chaque personnage prime sur la forme d'un avion.
 | **J6 — En ligne** | Compte sans e-mail (clés par appareil), sauvegarde synchronisée, classement | C27, C26, C28, C29 |
 | **J7 — Bonus et collection** | Choisir ses aides en vol, personnaliser ses appareils et gagner des livrées | C45 → C47 → C46 → C48 → C49 |
 
-**Point au 26/12/2026.** [0.38.0 publiée](https://github.com/theking90000/Gregoire2Tours/releases/tag/v0.38.0)
-sur le commit `76b5d11`. J1 à J6 terminés. Cette version inclut
-[C45](chantiers/C45-bonus.md) et [C47](chantiers/C47-depart.md).
-L'étiquette intermédiaire `v0.37.0` reste locale. [C46](chantiers/C46-tapis.md)
-est en cours. Martin examine six supports 3D plus petits sous l'Aerolis.
+**Point au 26/12/2026.** J1 à J6 terminés. [C45](chantiers/C45-bonus.md),
+[C47](chantiers/C47-depart.md) et [C46](chantiers/C46-tapis.md) sont terminés.
+La [version 0.40.0](https://github.com/theking90000/Gregoire2Tours/releases/tag/v0.40.0)
+réunit [C52](chantiers/C52-collisions-toits.md), [C54](chantiers/C54-mons.md)
+et [C55](chantiers/C55-bruxelles.md), terminés hors de la séquence de J7.
+Sept décors participent au vol ordinaire et au défi du jour.
 
-**Ordre validé pour J7** — C45 → C47 → C46 → C48 → C49. Régler la
-durée du jetpack avant de le vendre en début de partie. Essayer ensuite la protection
-en vol. Préparer les nouvelles livrées avant les boîtes qui les débloquent.
+**En cours sur `brainrot-3d` uniquement.** Martin autorise l’intégration
+de la 0.40.0 dans la branche de [C53](chantiers/C53-brainrot-italien.md).
+Attendre sa validation avant de fusionner vers `main`. C48 reste en pause.
+
+**Ordre validé pour J7** — C45 → C47 → C46 → C48 → C49.
 Les fiches C48 et C49 restent en brouillon. Martin validera leur contenu et
 demandera le lancement de chaque chantier séparément. La date de la 1.0 reste ouverte.
 
@@ -918,6 +936,41 @@ l'univers du jeu pour C46. Six modèles sont à l'essai dans la galerie locale.
 À sa demande, [publication de la 0.38.0](https://github.com/theking90000/Gregoire2Tours/actions/runs/51987607350)
 sur le commit de clôture de C47. Les essais de C46 restent hors de cette version.
 
+Le 2026-12-26, Martin juge la posture de C46 encore peu crédible et demande
+de poursuivre en autonomie. Les commandes et la protection sont mises à
+l'essai avec le tapis brodé. Les six supports restent à l'étude pour les skins.
+
+Le 26/12/2026, premier essai jouable de C46. Le joueur choisit quand
+déployer son tapis. Il protège pendant 15 s contre une fin de partie.
+Un premier heurt léger déclenche toujours la poursuite si le joueur
+n'a pas de bouclier. Le bouclier ramassé en vol reste prioritaire.
+
+Le 26/12/2026, Martin demande plusieurs déploiements par vol, un stock
+achetable et l'achat au moment du geste si le stock est vide. Le tarif
+proposé est de 50 pièces par Hoverboard dans les deux cas. Martin choisit
+« Hoverboard » pour le nom affiché en jeu et retire l’indication E en vol.
+
+Le 26/12/2026, Martin clôture C46 avec la version **0.39.0**. Le premier
+vol enseigne le double tap avec un essai gratuit. En partie, la jauge et
+le décompte apparaissent uniquement pendant la protection. Martin demande
+de suspendre la suite de J7 jusqu'à son feu vert pour C48.
+
+Le 26/12/2026, [mise en ligne de la 0.39.0](https://github.com/theking90000/Gregoire2Tours/actions/runs/52008580591)
+sur `4bbd06c`. La compilation Linux nécessite un correctif de compatibilité
+avec Clang 19 après l’étiquette. Les règles du tutoriel et le serveur
+restent inchangés.
+
+Le 26/12/2026, intégration de `mons-bruxelles` dans `main` par avance
+rapide jusqu'à `dcba0b2`. Martin valide la clôture de C52, C54 et C55
+et la publication commune **0.40.0 — Mons et Bruxelles** sur le site
+et GitHub. Les six raccords et la graine 21 de C52 passent avec les
+cinq décors d’origine. Le contrôle des sept décors couvre 213 tronçons,
+45 369 raccords et 2 000 parcours sans blocage.
+
+Le 26/12/2026, Martin autorise l’intégration de `main` à `abd6277` dans
+`brainrot-3d` pour essayer ensemble C53, le Hoverboard et les sept décors.
+La version publiée reste la 0.40.0.
+
 Ordre suivi dans J1 : **C04** (il apporte aussi la bibliothèque
 mathématique dont tout le reste a besoin) → C03 → C21 → C02 → C22 → C01 → C05 → C06 → C07 (base)
 → C19 (base). Les biomes (C16) attendent J2 : on habille le monde une fois qu'on sait
@@ -934,6 +987,8 @@ que le jeu est agréable à jouer.
 | **Canyon désertique** (jouable depuis la 0.33.0) | arches rocheuses, couloirs étroits, montgolfières | sensation de vitesse, peu d'objets à modéliser |
 | Vallée alpine | téléphériques (câbles mobiles), sapins, barrages, ponts | contraste neige / ciel |
 | **Côte et falaises** (jouable depuis la 0.33.0) | phares, ponts suspendus, voiliers, mouettes | couleurs vives |
+| [Mons](chantiers/C54-mons.md) (jouable depuis la 0.40.0) | portiques ferroviaires, rampes, halles | du niveau des quais aux toits de brique, le beffroi en repère |
+| [Bruxelles](chantiers/C55-bruxelles.md) (jouable depuis la 0.40.0) | kiosques, supports de caténaire | changements de voie entre les rues étroites et les espaces ouverts d’Ixelles et de l’ULB |
 | Zone industrielle | cheminées, fumées, passerelles, tuyauteries | ambiance, obstacles en hauteur |
 | Jungle et cascades | ponts de lianes, arbres géants, rochers | végétation dense |
 | Ville néon (nuit) | dirigeables lumineux, enseignes, monorails | éclairage spectaculaire, plus cher en rendu |
@@ -955,10 +1010,9 @@ portuaire, campagne, côte et canyon.
   les 177 tronçons passent seuls. À 275 m/s, la relecture des trajectoires
   touche le flanc d'un toit sur 6 des 31 329 raccords testés, aux cimes,
   au port, à la campagne et dans le canyon. Même constat sur 1 des 100
-  parcours. Pour reproduire ce dernier en quelques secondes, lancer
-  `just world-check --seeds 22 --pairs 0` (graine 21, à 33 888,7 m).
-  Ce point bloque `just check` et relève désormais de
-  [C52](chantiers/C52-collisions-toits.md).
+  parcours. La graine 21 reproduisait ce contact à 33 888,7 m.
+  Ces cas bloquaient `just check` avant l'intégration du correctif de
+  [C52](chantiers/C52-collisions-toits.md) sur `main`.
 - **Contrôles de vitesse et de placement** (25/12/2026). Traités dans
   [C44](chantiers/C44-stabilisation.md). Le réglage de `0a944b4` est conservé.
   Les 2 000 départs de trois minutes passaient sans blocage à la clôture de C44.

@@ -304,6 +304,7 @@ bool Flight::apply(Command command, const FlightSettings& settings) noexcept {
     case Command::Pause:
     case Command::Action:
     case Command::Resume:
+    case Command::Carpet:
     case Command::Abandon: return false;
     }
     return false;

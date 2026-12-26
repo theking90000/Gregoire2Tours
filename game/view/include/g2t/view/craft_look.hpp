@@ -103,6 +103,9 @@ struct CraftMotion {
     f32 crouch        = 0.0f;
     f32 jump          = 0.0f;
     f32 remaining_dip = 0.0f; // metres down to the underpass, zero for a landing
+    f32 riding        = 0.0f; // feet settle on the board as it opens
+
+    [[nodiscard]] f32 stride() const noexcept { return (1.0f - riding) * (1.0f - crouch - jump); }
 };
 
 // All anchors are measured on the assembled character at rest. A knee

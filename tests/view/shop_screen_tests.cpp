@@ -652,6 +652,52 @@ TEST_CASE("shop: upgrading a bonus keeps the locked craft preview and asks befor
     }
 }
 
+TEST_CASE("carpet: a separate stock row confirms a unit purchase by touch or keyboard") {
+    auto shown         = frame(50);
+    shown.carpet_price = 50;
+    shown.carpets      = 1'000'000'000;
+    for (const auto& screen : {portrait, landscape, phone({280, 500}, {}), phone({500, 280}, {})}) {
+        auto        shop   = opened(screen, shown);
+        const auto& layout = shop->layout();
+        REQUIRE(shop->feed(press(Key::Tab)).claimed);
+        shop->build(screen);
+        CHECK(inside(layout.carpet_row, layout.bonus_panel));
+        CHECK(layout.carpet_row.min.y > layout.bonus_rows.back().max.y);
+        // Even a long stock count stays out of the price column.
+        const auto& column = layout.bonus_gauges.back();
+        for (const auto& quad : shop->batch().quads()) {
+            const auto centre = quad.rect.center();
+            if (quad.kind == static_cast<f32>(ui::QuadKind::Glyph) &&
+                layout.carpet_row.contains(centre)) {
+                CHECK(centre.x > column.min.x);
+                CHECK((centre.x <= column.max.x || centre.x > column.max.x + 8 * screen.scale));
+            }
+        }
+        REQUIRE(tap(*shop, screen, layout.carpet_row.center()).claimed);
+        shop->build(screen);
+        REQUIRE(tap(*shop, screen, layout.action.center()).claimed);
+        REQUIRE(shop->confirming());
+        settle(*shop, screen, shown);
+        const auto order = tap(*shop, screen, layout.confirm_yes.center());
+        CHECK(order.buy_carpet);
+        CHECK_FALSE(order.upgrade);
+        CHECK_FALSE(order.buy);
+        CHECK(shop->feed(press(Key::Up)).claimed);
+        CHECK(shop->feed(press(Key::Down)).claimed);
+        CHECK_FALSE(shop->feed(press(Key::Enter)).buy_carpet);
+        REQUIRE(shop->confirming());
+        CHECK(shop->feed(press(Key::Enter)).buy_carpet);
+        auto poor    = shown;
+        poor.balance = 49;
+        settle(*shop, screen, poor);
+        CHECK_FALSE(tap(*shop, screen, layout.action.center()).buy_carpet);
+        CHECK_FALSE(shop->confirming());
+        CHECK_FALSE(shop->feed(press(Key::Enter)).buy_carpet);
+        CHECK_FALSE(shop->confirming());
+        CHECK(shop->batch().dropped() == 0);
+    }
+}
+
 TEST_CASE("shop: an unaffordable upgrade is inert and the bonus list fits a large balance (C43)") {
     auto shown = frame(149);
     shown.bonuses.fill({.level = 1, .price = 150, .seconds = 20, .next_seconds = 22});

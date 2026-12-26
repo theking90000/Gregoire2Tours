@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "biome": "bruxelles",
+  "description": "Flagey et les étangs, les allées du Solbosch et les façades dorées de la Grand-Place.",
+  "models": "bruxelles",
+  "opening": "brussels-flagey",
+  "runway": "runway.bruxelles",
+  "runwayLift": 100,
+  "music": "music.race",
+  "ambiances": [
+    { "name": "bruxelles-clear", "weight": 3 },
+    { "name": "bruxelles-pearl", "weight": 2 }
+  ],
+  "pieces": {
+    "tower": "city.block",
+    "ramp": "port.ramp",
+    "roof": "city.terrace",
+    "step": "port.step",
+    "mast": "city.kiosk",
+    "roof-mast": "city.roof-kiosk",
+    "water-tank": "city.pavilion",
+    "crane": "city.catenary",
+    "helicopter": "obstacle.helicopter",
+    "loaded-helicopter": "obstacle.helicopter-load",
+    "skybridge": "city.passage",
+    "skybridge-sign": "city.board",
+    "skybridge-gondola": "city.board",
+    "low-scaffold": "port.bridge",
+    "high-scaffold": "port.bridge-high"
+  },
+  "edge": { "model": "port.seawall", "x": -988, "y": -220, "spacing": 494, "count": 5 },
+  "layers": [
+    { "model": "bruxelles.street", "x": 0, "y": -8, "spacing": 240, "phase": 120 },
+    { "model": "city.district", "x": 480, "y": -8.23, "spacing": 240, "phase": 120 },
+    { "model": "city.district", "x": -480, "y": -8.23, "spacing": 240, "phase": 120, "turn": 2 },
+    { "model": "city.district", "x": 960, "y": -8.23, "spacing": 240, "phase": 120 },
+    { "model": "city.district", "x": -960, "y": -8.23, "spacing": 240, "phase": 120, "turn": 2 },
+    { "model": "bruxelles.flagey", "x": -178, "y": 0, "spacing": 1920, "phase": 360, "turn": 1 },
+    { "model": "bruxelles.pond", "x": 161, "y": 0, "spacing": 1920, "phase": 360, "turn": 3 },
+    { "model": "bruxelles.atomium", "x": 258, "y": 0, "spacing": 1920, "phase": 600, "turn": 3 },
+    { "model": "bruxelles.grand-place", "x": -157, "y": 0, "spacing": 1920, "phase": 1080, "turn": 1 },
+    { "model": "bruxelles.u", "x": 166, "y": 0, "spacing": 1920, "phase": 1560, "turn": 3 },
+    { "model": "bruxelles.janson", "x": -174, "y": 0, "spacing": 1920, "phase": 1560, "turn": 1 },
+    { "model": "bruxelles.a", "x": -152, "y": 0, "spacing": 1920, "phase": 1800, "turn": 1 },
+    { "model": "bruxelles.houses", "x": 125, "y": 0, "spacing": 960, "phase": 120, "turn": 3 },
+    { "model": "bruxelles.houses", "x": -125, "y": 0, "spacing": 1920, "phase": 120, "turn": 1 },
+    { "model": "bruxelles.houses", "x": 129, "y": 0, "spacing": 960, "phase": 840, "turn": 3, "chance": 0.78 },
+    { "model": "bruxelles.houses", "x": -125, "y": 0, "spacing": 1920, "phase": 840, "turn": 1, "chance": 0.7 }
+  ],
+  "departure": [
+    { "model": "bruxelles.street", "x": 0, "y": -8.65, "spacing": 240, "phase": 120 },
+    { "model": "city.district", "x": 480, "y": -8.88, "spacing": 240, "phase": 120 },
+    { "model": "city.district", "x": -480, "y": -8.88, "spacing": 240, "phase": 120, "turn": 2 },
+    { "model": "city.district", "x": 960, "y": -8.88, "spacing": 240, "phase": 120 },
+    { "model": "city.district", "x": -960, "y": -8.88, "spacing": 240, "phase": 120, "turn": 2 },
+    { "model": "bruxelles.houses", "x": 132, "y": -0.65, "spacing": 960, "phase": 120, "turn": 3 },
+    { "model": "bruxelles.houses", "x": -132, "y": -0.65, "spacing": 480, "phase": 120, "turn": 1 },
+    { "model": "bruxelles.grand-place", "x": -156, "y": -0.65, "spacing": 1920, "phase": 840, "turn": 1 },
+    { "model": "bruxelles.a", "x": 166, "y": -0.65, "spacing": 1920, "phase": 1320, "turn": 3 }
+  ]
+}

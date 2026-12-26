@@ -51,12 +51,11 @@ Un biome, c'est :
   Chaque maillage demande deux tampons, en plus des cinq tampons annexes.
   Vérifier `sim::kMaxShapes`, `SceneView::kMaxMeshes` et `gfx::Device::kBufferPoolSize`.
   Régénérer deux fois avec `just assets` et vérifier les chargements en vol.
-  Avec les cinq décors de la version 0.33.0, le test de charge
-  donne une borne de 253 maillages sur 256 et 511 tampons sur 512.
-  La simulation utilise 153 formes de collision sur 160 et 193 boîtes
-  sur 512. Une variante supplémentaire dépasserait le budget des tampons. Les
-  montgolfières communes à la campagne et au canyon portent les deux
-  étiquettes sur les mêmes modèles.
+  Avec les sept décors de cette branche, le test de charge donne une
+  borne de 292 maillages sur 304 et 589 tampons sur 616. La simulation
+  utilise 172 formes de collision sur 192 et 214 boîtes sur 512.
+  Partager les pièces communes en leur donnant les deux étiquettes,
+  comme les [kiosques et les portiques](../tools/assets/cities.mjs).
 - Tester le titre, le hangar et le décollage dès la première dalle.
   Au port, la mer est continue grâce au décalage de piste de 100 m
   et aux mêmes joints entre les rangées de départ et de vol. Tester
@@ -82,7 +81,7 @@ Utiliser chaque nom une seule fois, sans chemin ni extension.
 
 ```json
 {
-  "biomes": ["cimes", "port", "campagne", "cote", "canyon"],
+  "biomes": ["cimes", "port", "campagne", "cote", "canyon", "mons", "bruxelles"],
   "tests": ["essai"]
 }
 ```
@@ -92,11 +91,9 @@ Utiliser chaque nom une seule fois, sans chemin ni extension.
 - Une fois le décor validé, déplacer son nom de `tests` vers `biomes`. La
   partie normale et le défi du jour choisissent leur suite de décors à partir
   de la seed. Le nombre de décors et l’ordre de la liste participent au
-  résultat. En version 0.33.0, la graine 2 part sur la côte, la 3 dans le
-  canyon, la 5 aux cimes, la 6 au port et la 7 en campagne. Pour passer sous
-  le premier pont de la côte, utiliser `just dev --seed=2 --moves=down@3.45 --save=memory`.
-  Pour la première arche du canyon, utiliser
-  `just dev --seed=3 --moves=down@4.75 --save=memory`.
+  résultat. Pour cette liste de sept décors, les premières graines sont
+  1 pour la côte, 2 pour le canyon, 3 pour les cimes, 4 pour la campagne,
+  9 pour Mons, 12 pour Bruxelles et 15 pour le port.
   Après un ajout, fixer `--biome=` pour rejouer un départ précis
   et revérifier séparément le tirage libre et les défis.
 - Dans les lots de `tools/world/segments/`, renseigner `biomes: ["<nom>"]`
@@ -122,10 +119,12 @@ les silhouettes, les sons et les obstacles avant, pendant et après le passage.
 Faire aussi un essai sans invincibilité, par exemple
 `just dev --biome=essai --biome-every=20 --seed=41 --save=memory`.
 
-Pour reproduire le défi du 29 décembre dans le canyon depuis le port, lancer
-`just dev --seed=6 --day=2026-12-29 --save=memory`, ouvrir « Missions »
-puis « Jouer le défi ». Le calendrier et le tirage libre utilisent la même
-liste de décors. Limiter `--moves` à 16 gestes par partie.
+Pour voir [Mons et Bruxelles](MONS-BRUXELLES.md) se succéder, lancer
+`just dev --seed=28 --biome-every=10 --invincible --save=memory`.
+La graine 12 donne l’ordre inverse. Pour voir le défi du jour à Mons
+depuis le port, lancer `just dev --seed=15 --day=2026-12-29 --save=memory`,
+ouvrir « Missions » puis « Jouer le défi ». Le 26 décembre 2026 donne
+Bruxelles. Limiter `--moves` à 16 gestes par partie.
 
 ## 3. Le biome et ses ambiances
 

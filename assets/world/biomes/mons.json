@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "biome": "mons",
+  "description": "Des quais de la gare aux toits de la Grand-Place et aux cours de l’UMONS.",
+  "models": "mons",
+  "opening": "mons-station",
+  "runway": "runway.mons",
+  "runwayLift": 100,
+  "music": "music.race",
+  "ambiances": [
+    { "name": "mons-golden", "weight": 3 },
+    { "name": "mons-morning", "weight": 2 }
+  ],
+  "pieces": {
+    "tower": "city.block",
+    "ramp": "port.ramp",
+    "roof": "city.terrace",
+    "step": "port.step",
+    "mast": "city.kiosk",
+    "roof-mast": "city.roof-kiosk",
+    "water-tank": "city.pavilion",
+    "crane": "city.catenary",
+    "helicopter": "obstacle.helicopter",
+    "loaded-helicopter": "obstacle.helicopter-load",
+    "skybridge": "city.passage",
+    "skybridge-sign": "city.board",
+    "skybridge-gondola": "city.board",
+    "low-scaffold": "port.bridge",
+    "high-scaffold": "port.bridge-high"
+  },
+  "edge": { "model": "port.seawall", "x": -988, "y": -220, "spacing": 494, "count": 5 },
+  "layers": [
+    { "model": "mons.street", "x": 0, "y": -8, "spacing": 240, "phase": 120 },
+    { "model": "city.district", "x": 480, "y": -8.23, "spacing": 240, "phase": 120 },
+    { "model": "city.district", "x": -480, "y": -8.23, "spacing": 240, "phase": 120, "turn": 2 },
+    { "model": "city.district", "x": 960, "y": -8.23, "spacing": 240, "phase": 120 },
+    { "model": "city.district", "x": -960, "y": -8.23, "spacing": 240, "phase": 120, "turn": 2 },
+    { "model": "mons.station", "x": 220, "y": 0, "spacing": 1920, "phase": 600, "turn": 3 },
+    { "model": "mons.belfry", "x": -132, "y": 0, "spacing": 1920, "phase": 600, "turn": 1 },
+    { "model": "mons.houses", "x": 131, "y": 0, "spacing": 960, "phase": 120, "turn": 3 },
+    { "model": "mons.houses", "x": -131, "y": 0, "spacing": 960, "phase": 120, "turn": 1 },
+    { "model": "mons.polytech", "x": 168, "y": 0, "spacing": 1920, "phase": 1320, "turn": 3 },
+    { "model": "mons.houzeau", "x": -158, "y": 0, "spacing": 1920, "phase": 1320, "turn": 1 },
+    { "model": "mons.church", "x": 140, "y": 0, "spacing": 1920, "phase": 840, "turn": 3 },
+    { "model": "mons.houses", "x": -159, "y": 0, "spacing": 1920, "phase": 840, "turn": 1, "chance": 0.8 },
+    { "model": "mons.houses", "x": 136, "y": 0, "spacing": 1920, "phase": 1800, "turn": 3, "chance": 0.65 },
+    { "model": "mons.houses", "x": 169, "y": 0, "spacing": 1920, "phase": 360, "turn": 3, "chance": 0.57 },
+    { "model": "mons.houses", "x": -135, "y": 0, "spacing": 1920, "phase": 1800, "turn": 1, "chance": 0.8 }
+  ],
+  "departure": [
+    { "model": "mons.street", "x": 0, "y": -8.65, "spacing": 240, "phase": 120 },
+    { "model": "city.district", "x": 480, "y": -8.88, "spacing": 240, "phase": 120 },
+    { "model": "city.district", "x": -480, "y": -8.88, "spacing": 240, "phase": 120, "turn": 2 },
+    { "model": "city.district", "x": 960, "y": -8.88, "spacing": 240, "phase": 120 },
+    { "model": "city.district", "x": -960, "y": -8.88, "spacing": 240, "phase": 120, "turn": 2 },
+    { "model": "mons.houses", "x": 136, "y": -0.65, "spacing": 960, "phase": 120, "turn": 3 },
+    { "model": "mons.houses", "x": -145, "y": -0.65, "spacing": 480, "phase": 120, "turn": 1 },
+    { "model": "mons.church", "x": -156, "y": -0.65, "spacing": 1920, "phase": 840, "turn": 1 },
+    { "model": "mons.polytech", "x": 172, "y": -0.65, "spacing": 1920, "phase": 1320, "turn": 3 }
+  ]
+}

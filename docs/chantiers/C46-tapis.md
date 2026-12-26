@@ -1,21 +1,27 @@
-# C46 — Tapis volant de secours
+# C46 — Hoverboard
 
 | Statut | Jalon | Dépend de |
 |---|---|---|
-| En cours | J7 | C03, C06, C25 |
+| Terminé | J7 | C03, C06, C25, C28, C42, C43, C47 |
 
 ## Objectif
 
+« Hoverboard » est le nom affiché en jeu. Le premier modèle, « Piste de
+salon », est un tapis volant. Chaque unité du stock donne un déploiement.
+
 « Je vois arriver une série de ponts. Je touche deux fois l'écran. Un tapis
 se déroule sous mon avion. Je continue à piloter et, si je percute un pont,
-le tapis se déchire et je poursuis mon vol. »
+le tapis se déchire et je poursuis mon vol. Je peux en déployer un autre
+plus loin, même si je dois l'acheter sur le moment. »
 
 ## Périmètre
 
 - Une protection à déclencher soi-même, son geste, sa représentation sous
   chaque appareil, son témoin de disponibilité et son effet sur les collisions.
-- Conserver le bouclier ramassé en vol. Aucun achat de tapis, nouvelle
-  monnaie, résurrection après la fin de partie ou changement de trajectoire.
+- Acheter des Hoverboards avec les pièces du profil et conserver les unités
+  inutilisées entre les vols. Accepter plusieurs déploiements par vol.
+- Conserver le bouclier ramassé en vol. Aucune nouvelle monnaie,
+  résurrection après la fin de partie ou modification de trajectoire.
 
 ## Direction visuelle demandée
 
@@ -50,7 +56,7 @@ vérifier la place laissée aux boutons de C47.
 Martin valide le principe d'une figure de sélection propre à chaque
 support. Le mouvement de l'avion fait partie du gag. La démonstration
 dure 2,7 s. En vol, l'activation doit être courte et garder l'avion visible.
-La maquette essaie 0,6 s. Ces durées restent à valider.
+La maquette essaie 0,6 s. En jeu, le modèle retenu se déroule en 0,52 s.
 
 | Support | Figure de sélection | Effet au choc |
 |---|---|---|
@@ -89,65 +95,158 @@ achats, ni les scores, ni les collisions.
 
 ### Mouvement de l'avion
 
-Martin veut que l'avion lui-même se comporte comme un personnage en
-équilibre sur son support. Dans `build/c46/v5/index.html`, « Avant »
-reprend le vol de la V4 et « Après » change uniquement le mouvement de
-l'Aerolis. Le trajet, la caméra, le support et son sillage restent identiques.
-
-Observer le transfert d'appui en ligne droite, l'orientation du nez
-pendant une esquive et le retour à l'équilibre après un saut. Comparer
-le rebond sur la bouée et la tenue plus ferme sur le Turboskate.
+Martin veut que l'avion se comporte comme un personnage qui maîtrise sa
+planche. Le balancement continu de la V5 le faisait paraître hésitant.
+La V6 vise une assiette stable en ligne droite, une prise d'angle franche
+au changement de voie et une réception amortie sans rebonds successifs.
 Les apparitions de la V3 sont conservées.
 
-## Règles proposées, à valider après le choix visuel
+Dans `build/c46/v6/index.html`, « Avant » reprend la V5 et « Après »
+montre les nouveaux appuis. Comparer la position du nez par rapport à
+la voie et le contact du train principal avec le support, en particulier
+à la sortie d'un virage. La caméra et le trajet sont communs aux deux vues.
 
-1. **Un tapis offert par vol ordinaire**, disponible dès la fin du décollage.
-   Double toucher ou double clic, touche dédiée au clavier. Le premier
+## Règles de la version 0.39.0
+
+Le modèle « Piste de salon » est disponible sur les quatre appareils.
+Les cinq autres propositions restent des maquettes.
+
+1. **Plusieurs Hoverboards par vol ordinaire**, dès la fin du décollage.
+   Double toucher ou double clic, touche **E** au clavier. Le premier
    toucher ne retarde jamais une esquive. Exclure les gestes sur Pause,
-   les glissements, le tutoriel et le défi du jour pour le premier essai.
+   les offres de départ même grisées, les glissements et le défi du
+   jour. Réserver au tutoriel un essai gratuit.
 2. **15 secondes ou un accident fatal**. Un heurt léger garde ses conséquences.
-   Le tapis sauve d'un choc frontal ou du deuxième heurt qui mettrait fin
+   L’Hoverboard sauve d'un choc frontal ou du deuxième heurt qui mettrait fin
    au vol. Il disparaît même sans accident à l'expiration. Le joueur doit
    choisir son moment.
 3. Le bouclier absorbe toujours le premier choc. Un choc ne consomme jamais
    les deux protections. Après un sauvetage, reprendre le bref répit de C25
    et faire décrocher les chasseurs. Pendant le jetpack, bloquer l'activation
-   et suspendre le temps d'un tapis déjà déployé.
+   et suspendre le temps d'un Hoverboard déjà déployé.
 4. Conserver les dimensions de collision de l'avion quel que soit le support.
    Une frange qui effleure un obstacle ne doit pas consommer la protection.
 
+### Stock et achat en vol
+
+Martin demande un stock achetable et l'achat immédiat à zéro le 26/12/2026.
+Le tarif est de **50 pièces par Hoverboard** dans les deux cas.
+
+- Depuis « Améliorations », acheter à l'unité. Le stock est commun à
+  tous les appareils. Un profil sans achat commence à zéro.
+- Au geste de déploiement, utiliser en priorité un Hoverboard du stock,
+  même si le solde de pièces est nul. À stock vide, acheter pour
+  usage immédiat avec les pièces disponibles du profil. Griser le
+  bouton en boutique si les fonds manquent.
+- Enregistrer l'opération avant de déployer l’Hoverboard. Ne rien prélever
+  sur un geste refusé. Ne jamais acheter sur un choc, à l'expiration
+  ou au lancement de la partie.
+- Tant que l’Hoverboard protège l'avion, un nouveau geste reste sans effet.
+  Après rupture ou expiration, le joueur décide quand déployer le suivant.
+
+### Premier vol et affichage
+
+Après les trois gestes de C42, montrer « Hoverboard » et « Double tap »
+ou « Double clic ». Faire essayer un déploiement gratuit. Préserver la
+limite de 30 secondes du tutoriel et la reprise dégagée en cas d'attente.
+Aucun achat pendant ce premier vol guidé.
+
+En partie, afficher uniquement la protection en cours avec sa jauge et
+le temps restant, arrondi à la seconde supérieure. Retirer le tout dès
+la rupture ou l'expiration. Le stock, le prix et la commande d'achat
+restent visibles en boutique.
+
+### Contacts et commandes de T2
+
+Le joueur peut garder l’Hoverboard en réserve jusqu'à une difficulté.
+Une fois déployé, l’Hoverboard se brise sur un choc qui mettrait fin au vol.
+L'avion traverse alors l'obstacle et continue sa course. C'est ce que
+la fiche appelle un sauvetage. Il n'y a pas de retour après un crash.
+
+Deux relâchements du même type doivent se suivre en 0,30 s au plus et
+rester à moins de 6 % du petit côté de l'écran l'un de l'autre. Un
+glissement interrompt la paire et part dès le seuil habituel de C03.
+
+| Situation | Avec bouclier | Sans bouclier, Hoverboard actif | Sans protection |
+|---|---|---|---|
+| Dessus porteur ou répit en cours | Aucun coût | Aucun coût | Aucun coût |
+| Premier heurt léger | Bouclier consommé | Pénalité normale, tapis conservé | Pénalité normale |
+| Deuxième heurt distinct pendant la poursuite | Bouclier consommé | Hoverboard détruit | Capture |
+| Choc frontal | Bouclier consommé | Hoverboard détruit si le choc reste fatal après le délai d'esquive | Crash si l'esquive échoue |
+
+Conserver la fusion des heurts rapprochés de C06 et la poursuite de C10.
+Après un sauvetage, laisser franchir l'obstacle encore traversé, accorder
+le répit de C25 et faire décrocher les chasseurs.
+
 ## Interfaces
 
-Réutiliser les gestes de C03, les décisions de fin de partie de
-`rules::Game`, le répit du bouclier et les événements de vol de C25.
-L'état du tapis appartient à la partie. Le témoin à l'écran le reflète,
-sans ajout au profil ni aux cinq bonus améliorables.
+- `GameFlow::can_deploy_carpet` réunit les conditions du vol ordinaire
+  et celles de `rules::Game::can_deploy_carpet`. La touche E et les
+  paires de gestes de C03 aboutissent à `sim::Command::Carpet`.
+- `GameState::carpet` porte la durée restante (`left`) et l'instant
+  de rupture (`broke`). `RulesSettings::carpet_duration` fixe la durée.
+- `GameFlow::carpet_supply` choisit entre le stock du profil, l'essai
+  unique de C42 et l'absence de protection pour le défi du jour.
+- `progress::carpets` lit les compteurs par appareil `carpets_bought`
+  et `carpets_used`. Une fusion peut réunir deux consommations du
+  dernier Hoverboard hors ligne. `carpets_overlap` mémorise le plus grand
+  déficit déjà compensé pour que l'achat suivant ajoute bien un Hoverboard.
+- `GameShop::buy_carpet` achète une unité en boutique. Une commande
+  de déploiement acceptée par `Game::step` appelle
+  `rules::CarpetSupply::take_carpet` avant les collisions. `GameShop`
+  enregistre la consommation et l'éventuel achat dans la même sauvegarde.
+  Le tarif commun est `progress::kCarpetPrice`.
+- `CarpetStarted`, `CarpetBroken` et `CarpetExpired` distinguent le
+  déploiement, le sauvetage et la fin naturelle. Le sauvetage reprend
+  le répit du bouclier de C25.
+- `view::FrameContext::carpet` transmet la durée restante, la durée
+  totale et l'instant de rupture au rendu. `CarpetMotion::update`
+  calcule les orientations de l'appareil et du tissu. Le tapis pivote
+  avec un léger retard autour de l'appui du train, sans modifier la
+  trajectoire de la simulation.
+- `ShopFrame` reçoit le stock (`carpets`) et le prix (`carpet_price`).
+  `ShopInput::buy_carpet` distingue l'achat d'un Hoverboard des cinq
+  améliorations. En vol, `HudFrame::carpet_left` et `carpet_duration`
+  alimentent la jauge. La postcombustion la masque jusqu'à la fin de la
+  descente.
+
+### Premier modèle dans le jeu
+
+« Piste de salon » mesure 17 m de large. Deux maillages réutilisés
+forment ses seize bandes de 2 m. Sur l'aile volante, les tuyères masquaient
+la broderie. Le tapis recule de 4,65 m pour laisser 3 m de tissu visibles
+derrière les moteurs, tout en gardant la roue avant sur le tapis.
+Le tissu se déroule de l'arrière
+vers l'avant en 0,52 s et se rétracte dans les 0,48 dernières secondes.
+Les franges laissent deux fils dorés pendant 0,13 s. Un choc fatal
+consomme la protection et disperse des brins et des étincelles pendant
+0,60 s. Une expiration naturelle ne produit pas cet éclatement.
 
 ## Tâches
 
-- [ ] T1 — Présenter plusieurs supports sous le même avion de ligne.
+- [x] T1 — Présenter plusieurs supports sous le même avion de ligne.
   Comparer les six figures, le vol, les esquives et les ruptures en vue
   de trois quarts et de derrière.
 
-**⏸ Pause : validation par l'utilisateur** du premier modèle à essayer.
-
-- [ ] T2 — Établir la table des contacts et des protections avec C06,
+- [x] T2 — Établir la table des contacts et des protections avec C06,
   C10 et C25. Repérer une touche libre et vérifier que le double toucher
   peut cohabiter avec les glissements.
 
-**⏸ Pause : validation par l'utilisateur** du geste, de la réserve et des règles.
-
-- [ ] T3 — Présenter le support déployé, son témoin et sa rupture en vue de
+- [x] T3 — Présenter le support déployé, son témoin et sa rupture en vue de
   jeu sur l'avion de ligne et l'hélicoptère, en portrait et en paysage.
 
-**⏸ Pause : validation par l'utilisateur** de la lisibilité et du mouvement.
-
-- [ ] T4 — Ajouter l'activation et le sauvetage. Rejouer un même choc
+- [x] T4 — Ajouter l'activation et le sauvetage. Rejouer un même choc
   sans protection, avec tapis, avec bouclier et avec les deux. Couvrir
   le deuxième heurt, l'expiration et un obstacle encore traversé après le choc.
-- [ ] T5 — Intégrer les effets et le témoin. Vérifier les gestes sur téléphone,
-  les commandes sur ordinateur, la pause, le jetpack et la remise à zéro
-  au vol suivant. Vérifier la lisibilité sur chaque appareil de « Skins ».
+- [x] T5 — Intégrer les effets et le témoin. Vérifier les gestes sur téléphone,
+  les commandes sur ordinateur, la pause, le jetpack et la fin de la
+  protection au vol suivant. Vérifier la lisibilité sur chaque appareil de « Skins ».
+- [x] T6 — Acheter des Hoverboards dans « Améliorations », recharger le profil,
+  les utiliser dans un même vol puis en acheter un au geste suivant.
+  Vérifier la fusion de deux profils, le solde insuffisant et l'absence
+  de double débit en cas de gestes répétés.
+- [x] T7 — Guider le premier double toucher dans C42. Contrôler le coût nul,
+  la limite de temps et la disparition de la jauge après la protection.
 
 ## Critères de fin
 
@@ -155,12 +254,14 @@ sans ajout au profil ni aux cinq bonus améliorables.
   Le support laisse visibles la voie et les obstacles à venir.
 - Je peux choisir quand me protéger, voir le temps restant et continuer à
   changer de couloir, sauter et me baisser.
-- Un accident évité use mon tapis une seule fois. Une fois le répit écoulé,
-  un autre choc fatal termine bien la partie si je n'ai plus de protection.
+- Un déploiement coûte une unité ou son prix en pièces. Une rupture ne
+  coûte rien de plus. Mon stock restant me suit au vol suivant.
+- Je peux me protéger une nouvelle fois au cours du même vol. Une fois
+  le répit écoulé, un choc fatal termine la partie si je vole sans protection.
 
 ## Risques et questions ouvertes
 
-Un double toucher involontaire peut gaspiller le seul tapis du vol.
+Un double toucher involontaire peut dépenser un Hoverboard ou des pièces.
 Comparer avec un bouton dédié si ce problème apparaît sur téléphone.
 Vérifier que le tapis ne rend pas le bouclier inutile.
 
@@ -192,3 +293,80 @@ Vérifier que le tapis ne rend pas le bouclier inutile.
 - 2026-12-26 — T1. Martin demande d'animer aussi l'avion. La V5 isole
   ce mouvement sur les six supports dans les Cimes. Essai local à valider
   avant T2, sans changement des règles ni des collisions.
+- 2026-12-26 — T1. Martin écarte le mouvement de la V5. La V6 privilégie
+  les appuis de l'avion lors des manœuvres. Pause avant T2 pour valider
+  le mouvement et choisir le premier support.
+- 2026-12-26 — Martin ne juge pas la V6 plus crédible et demande de
+  poursuivre C46 en autonomie. T2 identifie E comme touche libre et
+  précise les priorités entre bouclier, tapis, heurts et capture. Essai
+  des commandes et du sauvetage sans attendre le choix définitif de la posture.
+- 2026-12-26 — T4, commandes et règles. Sur la graine 3, le choc frontal
+  à 1 032,5 m termine le vol témoin. En WebGL2 dans Chromium, le vol
+  continue après ce choc avec E sur l'Aerolis et un double toucher simulé
+  sur l'hélicoptère. Les 77 groupes de `just test` passent. Journaux dans
+  `build/c46/regles/` et `build/c46/integration/`. Les tâches restent
+  décochées en attendant le contrôle complet, bloqué jusqu'ici par C52.
+- 2026-12-26 — En WebGL2, deux touchers sur le ×2 ne dépensent que
+  50 pièces. Sur une offre grisée, ils ne dépensent rien. Aucun des
+  deux essais ne déploie le tapis. Sur 100 graines sans les raccords,
+  la relecture retrouve uniquement le heurt connu de [C52](C52-collisions-toits.md)
+  au pas 7 313 de la graine 21 (`build/c46/integration/world-100.log`).
+- 2026-12-26 — T3 à T5, essai en jeu. Tapis brodé, témoin de réserve,
+  jauge et rupture sur les quatre appareils. Le choc à 1 032,5 m sans
+  protection, avec tapis, avec bouclier et avec les deux confirme la
+  priorité du bouclier. Deux heurts simulés à 2 et 4 s montrent le départ
+  des chasseurs à la rupture du tapis. Comparaisons locales dans
+  `build/c46/integration/` (`Sauvetage.mp4` et `Bouclier-vs-tapis.mp4`).
+  Pause, retour du jetpack et expiration vérifiés dans Chromium en WebGL2.
+  Les 77 groupes de `just test` passent. Aucun nouvel avertissement de
+  lint. Le tactile a été simulé. Essai sur téléphone physique, posture
+  et validation des règles encore attendus.
+- 2026-12-26 — T6. Martin écarte la limite d'un tapis par vol du premier
+  essai. Il demande de pouvoir acheter des tapis à l'avance et en déployer
+  plusieurs par partie, avec achat immédiat si le stock est vide.
+- 2026-12-26 — Martin demande de retirer la lettre E de l'écran.
+  Le raccourci clavier reste disponible.
+- 2026-12-26 — Martin choisit « Hoverboard » comme nom en jeu. Le tapis
+  volant désigne le premier modèle. Les clés de sauvegarde restent stables.
+- 2026-12-26 — Martin demande de réserver l'affichage en vol au temps
+  de protection restant et d'enseigner le double tap dans le tutoriel.
+- 2026-12-26 — T6. Achat de deux Hoverboards, rechargement du jeu et
+  deux déploiements en un vol sans débit supplémentaire. Avec un seul
+  en stock, le deuxième geste dépense bien 50 pièces après la rupture.
+  La boutique précise le coût à stock vide. Avec deux appareils simulés
+  sur le serveur local, le second retrouve deux achats, une utilisation
+  et un score de 302 sur un vol ordinaire (`stock-accounts/ordinary.log`).
+- 2026-12-26 — T7. Dans Chromium en WebGL2, les consignes « Double tap »
+  en portrait et « Double clic » en paysage déploient le modèle d'essai
+  sans débit. Sur le parcours de la graine 3, la protection se brise
+  à 2 628,9 m. L'icône et le temps restant disparaissent. Aucune
+  consigne à la relance. Vidéo dans
+  `build/c46/integration/Tutoriel-Hoverboard.mp4`. Les 92 tests ciblés
+  et les 77 groupes de `just test` passent. Journaux natifs dans
+  `build/c46/stock/`. Le test physique et la validation de Martin restent
+  à faire. Le contrôle étendu du monde reste bloqué par C52.
+- 2026-12-26 — T6 et T7. Vérification du tarif à stock vide en WebGL2.
+  À 49 pièces, le geste reste sans effet. À 50, le déploiement est
+  immédiat. Le film `build/c46/integration/Hoverboard-en-vol.mp4`
+  montre un achat en boutique puis deux doubles touchers au cours du
+  même vol. Compilations WebGL2 et WebGPU réussies.
+- 2026-12-26 — Martin demande la clôture de C46 et la version **0.39.0**.
+  Le tutoriel final montre les deux appuis sur le Hoverboard. La jauge
+  n’apparaît que pendant la protection. Les essais WebGL2 en portrait et
+  en paysage sont dans `build/c46/polish/`. Les deux versions web compilent.
+  Les gestes sur téléphone ont été simulés dans Chromium. Il reste à
+  les confirmer sur un appareil physique. Le contrôle Metal n’a pas été
+  effectué sur ce poste Linux.
+- 2026-12-26 — Martin autorise la publication sur le site et GitHub.
+  Les 77 groupes de `just test` passent, avec 177 tronçons et 20 parcours
+  sans blocage. T1 à T7 sont cochées sur décision de clôture. Le contrôle
+  étendu reste distinct de cette validation. Sur les 100 parcours de C46,
+  seule la graine 21 reproduit le heurt connu de [C52](C52-collisions-toits.md).
+  Cette dérogation ne concerne que C46.
+- 2026-12-26 — Le site affiche `0.39.0-api-f89f5664504e`. La compilation
+  Linux du [workflow de publication](https://github.com/theking90000/Gregoire2Tours/actions/runs/52008580591)
+  échoue avec Clang 19 et libstdc++ 14 sur `tutorial_.emplace()`. Définir
+  le constructeur de `GameFlow::Tutorial` après la définition complète de
+  `GameFlow` conserve les valeurs initiales et permet à `std::optional`
+  de vérifier le constructeur. Pour reconstruire Linux, utiliser le
+  correctif sur `main` après l’étiquette `v0.39.0`.

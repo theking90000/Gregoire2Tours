@@ -24,9 +24,12 @@ enum class EventKind : u8 {
     PowerUp,      // a power-up taken (`power_up`), or given at the start (--bonus=)
     PowerUpEnd,   // a power-up stops acting, its time over (`power_up`; not a shield broken)
     ShieldBroken, // the shield takes a shock and breaks
-    Afterburner,  // the afterburner lights (each time it is taken: also a PowerUp)
-    JetsArrive,   // the fighter jets come (a first bump)
-    JetsLeave,    // they fall back: the bump window is over, a crash, the afterburner
+    CarpetStarted,
+    CarpetBroken, // a fatal contact used up the carpet
+    CarpetExpired,
+    Afterburner, // the afterburner lights (each time it is taken: also a PowerUp)
+    JetsArrive,  // the fighter jets come (a first bump)
+    JetsLeave,   // they fall back: the bump window is over, a crash, the afterburner
 };
 
 enum class Ending : u8; // game.hpp

@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "biome": "mons",
+  "description": "Brume légère au-dessus des quais, premières lueurs sur les façades de brique.",
+  "light": {
+    "sunDirection": [0.62, 0.36, 0.74],
+    "sun": { "color": "#FFE3C0", "intensity": 1.18 },
+    "skyAmbient": { "color": "#CFDFFF", "intensity": 0.64 },
+    "groundAmbient": { "color": "#FFE7E0", "intensity": 0.34 },
+    "exposure": 1.0
+  },
+  "sky": {
+    "horizon": "#FFE8DD", "zenith": "#81A8DA", "gradient": 0.48,
+    "sun": { "color": "#FFFDEB", "intensity": 1.5, "size": 2.2 },
+    "halo": { "color": "#FFDEC7", "intensity": 0.32, "spread": 19 }
+  },
+  "fog": { "start": 165, "end": 1190, "obstacles": 0.64 },
+  "heightFog": { "top": -18, "aboveCut": 30, "amount": 1, "color": "#D2C6CD" },
+  "shadows": { "strength": 0.61 },
+  "rim": { "color": "#FFE8DA", "intensity": 0.29, "power": 3, "scenery": 0.07 },
+  "grading": { "shoulder": 0.79 },
+  "curvature": { "down": 64, "start": 560 }
+}

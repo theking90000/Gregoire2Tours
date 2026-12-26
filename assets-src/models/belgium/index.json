@@ -1,0 +1,728 @@
+[
+  {
+    "id": "mons.belfry",
+    "name": "Beffroi",
+    "size": [
+      15.612,
+      87,
+      15.612
+    ],
+    "triangles": 2428,
+    "bytes": 35392
+  },
+  {
+    "id": "mons.polytech",
+    "name": "Faculté polytechnique · 9, rue de Houdain",
+    "size": [
+      57.778,
+      31.461,
+      75
+    ],
+    "triangles": 4131,
+    "bytes": 52848
+  },
+  {
+    "id": "mons.houzeau",
+    "name": "Cité Pierre Houzeau de Lehaie · 69, boulevard Dolez",
+    "size": [
+      73.675,
+      43.948,
+      55.264
+    ],
+    "triangles": 6818,
+    "bytes": 93748
+  },
+  {
+    "id": "mons.town-hall",
+    "name": "Hôtel de Ville",
+    "size": [
+      33.483,
+      48.722,
+      17.113
+    ],
+    "triangles": 2190,
+    "bytes": 32936
+  },
+  {
+    "id": "mons.collegiate-church",
+    "name": "Collégiale Sainte-Waudru",
+    "size": [
+      34.429,
+      48.507,
+      115.435
+    ],
+    "triangles": 2419,
+    "bytes": 41464
+  },
+  {
+    "id": "mons.george-chapel",
+    "name": "Chapelle Saint-Georges",
+    "size": [
+      11.099,
+      24.95,
+      17.329
+    ],
+    "triangles": 1071,
+    "bytes": 18604
+  },
+  {
+    "id": "mons.golden-fleece",
+    "name": "Maison de la Toison d’Or",
+    "size": [
+      11.098,
+      22.98,
+      17.33
+    ],
+    "triangles": 983,
+    "bytes": 17512
+  },
+  {
+    "id": "mons.crown-hotel",
+    "name": "Ancien hôtel de la Couronne",
+    "size": [
+      24.1,
+      23.3,
+      14.579
+    ],
+    "triangles": 1717,
+    "bytes": 29324
+  },
+  {
+    "id": "mons.yellow-cafe",
+    "name": "Café de la Grand-Place",
+    "size": [
+      12.701,
+      21.92,
+      14.301
+    ],
+    "triangles": 1590,
+    "bytes": 26796
+  },
+  {
+    "id": "mons.brewers-house",
+    "name": "Maison des Brasseurs",
+    "size": [
+      12.639,
+      21.43,
+      14.46
+    ],
+    "triangles": 1311,
+    "bytes": 22684
+  },
+  {
+    "id": "mons.royal-theatre",
+    "name": "Théâtre royal",
+    "size": [
+      23.62,
+      25.44,
+      24.344
+    ],
+    "triangles": 1843,
+    "bytes": 29944
+  },
+  {
+    "id": "mons.lumecon-dragon",
+    "name": "Dragon du Lumeçon",
+    "size": [
+      1.86,
+      1.969,
+      10.019
+    ],
+    "triangles": 738,
+    "bytes": 13856
+  },
+  {
+    "id": "mons.guard-monkey",
+    "name": "Singe du Grand Garde",
+    "size": [
+      0.335,
+      0.517,
+      0.306
+    ],
+    "triangles": 738,
+    "bytes": 16960
+  },
+  {
+    "id": "mons.ropieur-fountain",
+    "name": "Fontaine du Ropieur",
+    "size": [
+      1.928,
+      1.411,
+      1.677
+    ],
+    "triangles": 824,
+    "bytes": 18076
+  },
+  {
+    "id": "mons.carousel",
+    "name": "Carrousel de la Grand-Place",
+    "size": [
+      8.936,
+      6.25,
+      8.928
+    ],
+    "triangles": 1808,
+    "bytes": 30144
+  },
+  {
+    "id": "mons.station",
+    "name": "Gare de Mons",
+    "size": [
+      139.993,
+      23.508,
+      207.732
+    ],
+    "triangles": 6968,
+    "bytes": 123412
+  },
+  {
+    "id": "mons.platform",
+    "name": "Quai et marquise",
+    "size": [
+      8.5,
+      6.909,
+      24
+    ],
+    "triangles": 178,
+    "bytes": 4628
+  },
+  {
+    "id": "mons.track",
+    "name": "Voie ferrée",
+    "size": [
+      3.15,
+      0.261,
+      24
+    ],
+    "triangles": 418,
+    "bytes": 7300
+  },
+  {
+    "id": "mons.sign",
+    "name": "I ♥ MONS",
+    "size": [
+      7.8,
+      1.713,
+      0.84
+    ],
+    "triangles": 306,
+    "bytes": 5748
+  },
+  {
+    "id": "mons.local-train",
+    "name": "Automotrice à nez jaune",
+    "size": [
+      2.897,
+      5.679,
+      67.62
+    ],
+    "triangles": 802,
+    "bytes": 13968
+  },
+  {
+    "id": "brussels.town-hall",
+    "name": "Hôtel de Ville",
+    "size": [
+      72.531,
+      96.021,
+      51.874
+    ],
+    "triangles": 5299,
+    "bytes": 79076
+  },
+  {
+    "id": "brussels.kings-house",
+    "name": "Maison du Roi",
+    "size": [
+      34.046,
+      41.1,
+      17.14
+    ],
+    "triangles": 3659,
+    "bytes": 50672
+  },
+  {
+    "id": "brussels.fox",
+    "name": "Le Renard",
+    "size": [
+      8.501,
+      24.71,
+      14.999
+    ],
+    "triangles": 1180,
+    "bytes": 19364
+  },
+  {
+    "id": "brussels.horn",
+    "name": "Le Cornet",
+    "size": [
+      7.989,
+      28.44,
+      15.281
+    ],
+    "triangles": 1321,
+    "bytes": 21292
+  },
+  {
+    "id": "brussels.wolf",
+    "name": "La Louve",
+    "size": [
+      9.3,
+      23.71,
+      15
+    ],
+    "triangles": 1144,
+    "bytes": 18784
+  },
+  {
+    "id": "brussels.bag",
+    "name": "Le Sac",
+    "size": [
+      8.6,
+      23.75,
+      15.246
+    ],
+    "triangles": 1421,
+    "bytes": 22884
+  },
+  {
+    "id": "brussels.wheelbarrow",
+    "name": "La Brouette",
+    "size": [
+      8.681,
+      23.26,
+      15.366
+    ],
+    "triangles": 2170,
+    "bytes": 31108
+  },
+  {
+    "id": "brussels.king-of-spain",
+    "name": "Le Roy d’Espagne",
+    "size": [
+      16.399,
+      24.52,
+      15.246
+    ],
+    "triangles": 2155,
+    "bytes": 34748
+  },
+  {
+    "id": "brussels.golden-tree",
+    "name": "L’Arbre d’Or",
+    "size": [
+      10.511,
+      23.231,
+      15.236
+    ],
+    "triangles": 1155,
+    "bytes": 18704
+  },
+  {
+    "id": "brussels.swan",
+    "name": "Le Cygne",
+    "size": [
+      8.939,
+      21.07,
+      15.429
+    ],
+    "triangles": 1137,
+    "bytes": 19008
+  },
+  {
+    "id": "brussels.star",
+    "name": "L’Étoile",
+    "size": [
+      6.77,
+      18.4,
+      14.954
+    ],
+    "triangles": 959,
+    "bytes": 15728
+  },
+  {
+    "id": "brussels.dukes",
+    "name": "Maison des Ducs de Brabant",
+    "size": [
+      53.92,
+      25.89,
+      17.978
+    ],
+    "triangles": 2332,
+    "bytes": 34420
+  },
+  {
+    "id": "brussels.flower-carpet",
+    "name": "Tapis de fleurs",
+    "size": [
+      70,
+      0.513,
+      23.997
+    ],
+    "triangles": 1000,
+    "bytes": 22316
+  },
+  {
+    "id": "brussels.street-plate",
+    "name": "Plaque bilingue de la Grand-Place",
+    "size": [
+      0.961,
+      0.63,
+      0.04
+    ],
+    "triangles": 290,
+    "bytes": 5012
+  },
+  {
+    "id": "brussels.planter",
+    "name": "Jardinière et ardoise",
+    "size": [
+      2.843,
+      1.06,
+      0.969
+    ],
+    "triangles": 458,
+    "bytes": 11884
+  },
+  {
+    "id": "brussels.barrow",
+    "name": "Cartouche de La Brouette",
+    "size": [
+      1.28,
+      0.62,
+      0.18
+    ],
+    "triangles": 388,
+    "bytes": 7116
+  },
+  {
+    "id": "brussels.atomium",
+    "name": "Atomium",
+    "size": [
+      91.63,
+      105.22,
+      99.299
+    ],
+    "triangles": 1700,
+    "bytes": 33448
+  },
+  {
+    "id": "ixelles.flagey",
+    "name": "Flagey · Maison de la Radio",
+    "size": [
+      71.139,
+      53,
+      74.4
+    ],
+    "triangles": 2276,
+    "bytes": 28652
+  },
+  {
+    "id": "ixelles.holy-cross",
+    "name": "Église Sainte-Croix",
+    "size": [
+      29.03,
+      49.86,
+      39.245
+    ],
+    "triangles": 1352,
+    "bytes": 21720
+  },
+  {
+    "id": "ixelles.school",
+    "name": "Écoles des Étangs",
+    "size": [
+      50.52,
+      18.238,
+      39.838
+    ],
+    "triangles": 2091,
+    "bytes": 32504
+  },
+  {
+    "id": "ixelles.sterner",
+    "name": "Atelier Sterner · rue du Lac",
+    "size": [
+      6.06,
+      15.61,
+      10.84
+    ],
+    "triangles": 692,
+    "bytes": 12248
+  },
+  {
+    "id": "ixelles.twins",
+    "name": "Maisons jumelles · Klauwaerts",
+    "size": [
+      12.06,
+      17.87,
+      12.686
+    ],
+    "triangles": 1370,
+    "bytes": 25136
+  },
+  {
+    "id": "ixelles.flemish-gable",
+    "name": "Pignon flamand · Klauwaerts",
+    "size": [
+      8.161,
+      15.248,
+      11.605
+    ],
+    "triangles": 530,
+    "bytes": 10504
+  },
+  {
+    "id": "ixelles.town-house",
+    "name": "Maison à oriel · Éperons d’Or",
+    "size": [
+      7.561,
+      17.27,
+      12.699
+    ],
+    "triangles": 651,
+    "bytes": 12376
+  },
+  {
+    "id": "ixelles.corner",
+    "name": "Angle Géo Bernier",
+    "size": [
+      21.402,
+      27.68,
+      21.402
+    ],
+    "triangles": 1317,
+    "bytes": 25172
+  },
+  {
+    "id": "ixelles.cafe",
+    "name": "Café de la place Fernand Cocq",
+    "size": [
+      8.48,
+      13.19,
+      11.135
+    ],
+    "triangles": 919,
+    "bytes": 15868
+  },
+  {
+    "id": "ixelles.chip-stand",
+    "name": "Friterie de la place Flagey",
+    "size": [
+      5.66,
+      3.88,
+      4.135
+    ],
+    "triangles": 418,
+    "bytes": 8524
+  },
+  {
+    "id": "ixelles.pond",
+    "name": "Étangs d’Ixelles · îlot et jet",
+    "size": [
+      50.6,
+      9.587,
+      28.318
+    ],
+    "triangles": 630,
+    "bytes": 14584
+  },
+  {
+    "id": "ixelles.tram",
+    "name": "Tram de Flagey",
+    "size": [
+      2.442,
+      4.69,
+      32.26
+    ],
+    "triangles": 686,
+    "bytes": 12908
+  },
+  {
+    "id": "ixelles.stop",
+    "name": "Arrêt du tram",
+    "size": [
+      4.92,
+      3.3,
+      1.82
+    ],
+    "triangles": 242,
+    "bytes": 5596
+  },
+  {
+    "id": "solbosch.building-j",
+    "name": "Auditoire Paul-Émile Janson · Bâtiment J",
+    "size": [
+      65.064,
+      18.35,
+      67.52
+    ],
+    "triangles": 3484,
+    "bytes": 66296
+  },
+  {
+    "id": "solbosch.building-u",
+    "name": "Bâtiment U · Square Groupe G",
+    "size": [
+      140.6,
+      23.291,
+      82.119
+    ],
+    "triangles": 6066,
+    "bytes": 69288
+  },
+  {
+    "id": "solbosch.building-k",
+    "name": "Bâtiment K · Auditoire",
+    "size": [
+      56.55,
+      19.448,
+      31.137
+    ],
+    "triangles": 2026,
+    "bytes": 28276
+  },
+  {
+    "id": "solbosch.building-nb",
+    "name": "Bibliothèque Simone Veil · NB",
+    "size": [
+      50.445,
+      29.58,
+      50.445
+    ],
+    "triangles": 1327,
+    "bytes": 18492
+  },
+  {
+    "id": "solbosch.building-a",
+    "name": "Bâtiment A · avenue Franklin Roosevelt",
+    "size": [
+      153.97,
+      51.674,
+      73.364
+    ],
+    "triangles": 6488,
+    "bytes": 76696
+  },
+  {
+    "id": "solbosch.faculty-steps",
+    "name": "Perron de la faculté de Droit",
+    "size": [
+      21.18,
+      2.58,
+      2.619
+    ],
+    "triangles": 848,
+    "bytes": 11088
+  },
+  {
+    "id": "solbosch.brick-column",
+    "name": "Colonne de la pelouse du Solbosch",
+    "size": [
+      0.91,
+      4.12,
+      0.91
+    ],
+    "triangles": 92,
+    "bytes": 3564
+  },
+  {
+    "id": "solbosch.building-s",
+    "name": "Bâtiment S · Institut de sociologie",
+    "size": [
+      74.66,
+      53.039,
+      30.708
+    ],
+    "triangles": 1912,
+    "bytes": 27960
+  },
+  {
+    "id": "solbosch.wayfinder",
+    "name": "Borne du Solbosch",
+    "size": [
+      0.962,
+      3.183,
+      0.172
+    ],
+    "triangles": 370,
+    "bytes": 6452
+  },
+  {
+    "id": "solbosch.group-g",
+    "name": "Square Groupe G",
+    "size": [
+      3.998,
+      1.65,
+      5.998
+    ],
+    "triangles": 602,
+    "bytes": 10568
+  },
+  {
+    "id": "solbosch.cycle-shelter",
+    "name": "Abri à vélos du Solbosch",
+    "size": [
+      4.605,
+      2.97,
+      4.82
+    ],
+    "triangles": 860,
+    "bytes": 13728
+  },
+  {
+    "id": "solbosch.study-table",
+    "name": "Table d’étude en plein air",
+    "size": [
+      1.934,
+      1.029,
+      1.558
+    ],
+    "triangles": 268,
+    "bytes": 6048
+  },
+  {
+    "id": "street.postbox",
+    "name": "Borne postale en fonte",
+    "size": [
+      0.76,
+      1.82,
+      0.76
+    ],
+    "triangles": 162,
+    "bytes": 4700
+  },
+  {
+    "id": "street.lantern",
+    "name": "Réverbère à trois lanternes",
+    "size": [
+      2.65,
+      5.3,
+      0.82
+    ],
+    "triangles": 484,
+    "bytes": 10452
+  },
+  {
+    "id": "street.terrace",
+    "name": "Terrasse de brasserie",
+    "size": [
+      3.342,
+      2.94,
+      3.342
+    ],
+    "triangles": 400,
+    "bytes": 9040
+  },
+  {
+    "id": "street.lime-tree",
+    "name": "Tilleul en bac",
+    "size": [
+      5.057,
+      7.92,
+      4.727
+    ],
+    "triangles": 216,
+    "bytes": 6444
+  }
+]

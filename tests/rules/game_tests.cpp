@@ -80,12 +80,15 @@ public:
 
 // Pushes `commands` and steps `seconds`.
 void play(rules::Game& game, std::initializer_list<sim::TimedCommand> commands, Seconds seconds) {
+    struct Supply final : rules::CarpetSupply {
+        bool take_carpet() override { return true; }
+    } supply;
     for (const sim::TimedCommand& command : commands) {
         REQUIRE(game.push(command));
     }
     const auto steps = static_cast<int>(std::lround(seconds / kStep));
     for (int i = 0; i < steps; ++i) {
-        game.step(kStep);
+        game.step(kStep, &supply);
     }
 }
 
@@ -375,6 +378,127 @@ TEST_CASE("rules: two late orders forgiven within the bump window end the game")
     CHECK(game.state().forgiven == 2);
     CHECK(game.state().phase != Phase::Flying);
     CHECK(game.state().ending == Ending::Bumps);
+}
+
+TEST_CASE("carpet: the shield goes first, each rescue crosses the obstacle and buys a second") {
+    Course course;
+    for (const f64 z : {300.0, 390.0, 730.0, 1060.0}) {
+        course.place(kBlock, 1, z);
+    }
+    for (const bool shield : {false, true}) {
+        for (const bool carpet : {false, true}) {
+            CAPTURE(shield);
+            CAPTURE(carpet);
+            auto game = make_game(course);
+            play(game, {{.command = Command::Action}}, kStep);
+            if (shield) {
+                game.activate(world::PowerUp::Shield);
+            }
+            if (carpet) {
+                REQUIRE(game.push({.command = Command::Carpet}));
+            }
+            play(game, {}, 2.4);
+            const auto& state = game.state();
+            if (!shield && !carpet) {
+                CHECK(state.ending == Ending::Crash);
+                CHECK(state.contacts == 1);
+                continue;
+            }
+            REQUIRE(state.phase == Phase::Flying);
+            CHECK(state.contacts == 2);
+            CHECK(state.held_steps == 0);
+            CHECK(state.forgiven == 0);
+            CHECK((state.shield_broke > 0) == shield);
+            CHECK((state.carpet.left > 0) == (shield && carpet));
+            const Seconds rescue = shield ? state.shield_broke : state.carpet.broke;
+            CHECK(state.untouchable_until == doctest::Approx(rescue + 1.0));
+
+            play(game, {}, 2.0);
+            CHECK((state.phase == Phase::Flying) == (shield && carpet));
+            if (carpet) {
+                CHECK(state.carpet.broke > state.shield_broke);
+            }
+            play(game, {}, 2.0);
+            CHECK(state.ending == Ending::Crash);
+        }
+    }
+}
+
+TEST_CASE("carpet: a long obstacle stays passable even beyond the rescue grace") {
+    Course course;
+    course.place(kLongLow, 1, 300.0);
+    rules::RulesSettings settings;
+    settings.power_ups.shield_grace = 0.1;
+    auto game                       = make_game(course, settings);
+    play(game, {{.command = Command::Action}, {.command = Command::Carpet, .time = 1.0}}, 2.5);
+    CHECK(game.state().carpet.broke > 1.0);
+    CHECK(game.state().contacts == 1);
+    CHECK(game.state().score.distance > 400);
+}
+
+TEST_CASE("carpet: a late jump still costs a bump, the next distinct bump breaks the carpet") {
+    Course course;
+    course.place(kLow, 1, 300.0);
+    auto game = make_game(course);
+    play(game,
+         {{.command = Command::Action},
+          {.command = Command::Carpet, .time = 0.1},
+          {.command = Command::Up, .time = contact_time(300.0 + kLow.min.z) + 0.05}},
+         1.6);
+    REQUIRE(game.state().forgiven == 1);
+    CHECK(game.state().speed_scale < 1);
+    game.bump_now(); // still merging
+    play(game, {}, 1.0);
+    REQUIRE(game.state().carpet.left > 0);
+    REQUIRE(rules::jets_present(game.state()));
+    game.bump_now();
+    game.step(kStep);
+    CHECK(game.state().phase == Phase::Flying);
+    CHECK(game.state().bumps == 1);
+    CHECK(game.state().carpet.left == 0);
+    CHECK(game.state().chase == rules::Chase::Leaving);
+    const auto events = game.events().view();
+    REQUIRE(events.size() == 2);
+    CHECK(events.front().kind == rules::EventKind::CarpetBroken);
+    CHECK(events.back().kind == rules::EventKind::JetsLeave);
+    play(game, {}, 1.1);
+    game.bump_now();
+    game.step(kStep);
+    CHECK(game.state().phase == Phase::Flying);
+    CHECK(game.state().chase == rules::Chase::Arriving);
+}
+
+TEST_CASE("carpet: one use lasts 15 seconds of flight, excluding pause and the entire jetpack") {
+    const Course course;
+    auto         game = make_game(course);
+    play(game, {{.command = Command::Action}}, kStep);
+    const auto& carpet = game.state().carpet;
+    SUBCASE("a command during the jetpack does not spend the reserve") {
+        game.activate(world::PowerUp::Afterburner);
+        play(game, {{.command = Command::Carpet}}, 1.0);
+        CHECK(carpet.left == 0);
+        CHECK_FALSE(game.can_deploy_carpet());
+    }
+    SUBCASE("a deployed carpet waits through a pause and the descent") {
+        play(game, {{.command = Command::Carpet}}, 1.0);
+        CHECK(carpet.left == doctest::Approx(14.0));
+        game.activate(world::PowerUp::Afterburner);
+        play(game, {{.command = Command::Pause}}, 2.0);
+        REQUIRE(game.push({.command = Command::Resume}));
+        while (game.simulation().current().flight.soar != sim::Soar::None) {
+            game.step(kStep);
+            REQUIRE(game.state().time < 20.0);
+        }
+        CHECK(carpet.left == doctest::Approx(14.0));
+        play(game, {{.command = Command::Carpet}}, 14.0);
+        CHECK(carpet.left == 0);
+        CHECK(carpet.broke < 0);
+        REQUIRE(game.events().view().size() == 1);
+        CHECK(game.events().view().front().kind == rules::EventKind::CarpetExpired);
+        CHECK(game.can_deploy_carpet());
+        play(game, {{.command = Command::Abandon}, {.command = Command::Action}}, kStep);
+        CHECK(game.can_deploy_carpet());
+    }
 }
 
 TEST_CASE("rules: an order a hair late is forgiven, a little later it is not") {

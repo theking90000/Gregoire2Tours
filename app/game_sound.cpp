@@ -223,6 +223,9 @@ void GameSound::play_event(const rules::Event& event, f32 plane_x) noexcept {
     case rules::EventKind::PowerUp: play(Cue::PowerUp, varied(), pan); return;
     case rules::EventKind::PowerUpEnd: play(Cue::PowerUpEnd, varied(), pan); return;
     case rules::EventKind::ShieldBroken: play(Cue::ShieldBreak, varied(), pan); return;
+    case rules::EventKind::CarpetStarted:
+    case rules::EventKind::CarpetBroken:
+    case rules::EventKind::CarpetExpired: return;
     // With its PowerUp's pick-up chime, at the same step: the roar on top.
     case rules::EventKind::Afterburner: play(Cue::Afterburner, varied(), pan); return;
     case rules::EventKind::JetsArrive: play(Cue::JetsArrive, varied(), pan); return;

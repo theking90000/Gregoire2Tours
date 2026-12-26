@@ -188,7 +188,12 @@ public:
         const f32 tolerance = settings_->collision.step_tolerance;
         const f32 belly     = std::min(was.y, now.y) + plane.min.y + tolerance;
         const u8  lanes     = sim::lane_mask(swept.min.x, swept.max.x, flight_->lanes);
-        const u8  before = sim::lane_mask(was.x + plane.min.x, was.x + plane.max.x, flight_->lanes);
+        // A nose just grazing a lane can still hit its flank on the next step
+        // (sim::kinder_normal). Only treat a climb as frontal once the nose
+        // is inside by the corner margin. Keep the full swept box for hits.
+        const f32 margin = settings_->collision.corner_margin;
+        const u8 before = sim::lane_mask(was.x + plane.min.x + margin, was.x + plane.max.x - margin,
+                                         flight_->lanes);
         // The simulation's rule: beside its lane, a ramp's or a stair's
         // sides are walls for a plane off a lower surface.
         const auto own = static_cast<usize>(was.lane_under(*flight_));

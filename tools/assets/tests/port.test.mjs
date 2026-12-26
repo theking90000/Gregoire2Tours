@@ -67,6 +67,7 @@ describe("playable cargo", () => {
   test("barriers keep the same passage and lane coverage in either direction", () => {
     for (const [id, min, max] of [
       ["port.gantry", 14.5, 44], ["port.hoist", 14.5, 44], ["port.bridge", 2, 14.5], ["port.bridge-high", 14.5, 44],
+      ["city.passage", 14.5, 44], ["city.board", 14.5, 44],
     ]) {
       for (const [index, v] of named(id).entries()) {
         const [box] = v.collision;

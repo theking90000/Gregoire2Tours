@@ -152,7 +152,7 @@ void pose_craft(const CraftLook& look, Seconds time, f32 lift, CraftMotion motio
     Vec3 shift{0, lift, 0};
     for (const auto& part : look.spinning()) {
         if (part.swing != 0.0f) {
-            const f32 step = static_cast<f32>(std::sin(part.speed * time));
+            const f32 step = (1.0f - motion.riding) * static_cast<f32>(std::sin(part.speed * time));
             shift.y += 0.65f * step * step;
             rotation = rotation * flight_rotation(0.055f * step, 0.0f, -0.07f * step);
             break;
@@ -319,6 +319,7 @@ SceneView::SceneView(const gfx::Device& device, ShadowQuality shadows)
     make_explosion();
     make_actions();
     make_afterburner();
+    make_carpet();
     G2T_ASSERT(meshes_.size() == kEffectMeshes, "the scene budget includes every effect mesh");
 }
 
@@ -475,14 +476,15 @@ void SceneView::add_particle(ModelRef model, Vec3d position, Quat rotation, Vec3
     add_unshadowed(model, relative_to(position, eye), rotation, size);
 }
 
-void SceneView::add_streak(Vec3d from, Vec3d to, f32 thickness, Vec3d eye) noexcept {
+void SceneView::add_streak(ModelRef model, Vec3d from, Vec3d to, f32 thickness,
+                           Vec3d eye) noexcept {
     const Vec3 start = relative_to(from, eye);
     const Vec3 way   = relative_to(to, eye) - start;
     const f32  along = length(way);
     if (along < 1e-3f || thickness <= 0.0f) {
         return;
     }
-    add_unshadowed(streak_, start + (way * 0.5f), rotation_between({0.0f, 0.0f, 1.0f}, way / along),
+    add_unshadowed(model, start + (way * 0.5f), rotation_between({0.0f, 0.0f, 1.0f}, way / along),
                    thickness, along / thickness);
 }
 
@@ -502,8 +504,8 @@ void SceneView::add_wake(const world::World& world, Vec3d plane, f32 ground_heig
     const f64 y = *water + 0.35;
     for (const f64 side : {-1.0, 1.0}) {
         const Vec3d crest{plane.x + side * 13.0, y, plane.z - 12.0};
-        add_streak({plane.x + side * 9.0, y, plane.z}, crest, fade, eye);
-        add_streak(crest, {plane.x + side * 18.0, y, plane.z - kReach}, 0.55f * fade, eye);
+        add_streak(streak_, {plane.x + side * 9.0, y, plane.z}, crest, fade, eye);
+        add_streak(streak_, crest, {plane.x + side * 18.0, y, plane.z - kReach}, 0.55f * fade, eye);
     }
 }
 
@@ -519,7 +521,7 @@ void SceneView::add_trails(const CraftLook& look, std::optional<Quat> rotation, 
     const Vec3d right = craft_point(look, tips[1], centre, *rotation);
     trails_.update(time, left, right, trail_strength(velocity, in_air, trails_.settings()));
     trails_.draw(time, left, right, [&](Vec3d from, Vec3d to, f32 thickness) {
-        add_streak(from, to, thickness, eye);
+        add_streak(streak_, from, to, thickness, eye);
     });
 }
 
@@ -884,7 +886,9 @@ f32 SceneView::animation_step(Seconds play_time, std::optional<Seconds> takeoff)
         landing_.reset();
         particles_.clear();
         trails_.clear();
-        exploded_ = false;
+        tassels_.clear();
+        carpet_motion_ = {};
+        exploded_      = false;
         last_play_time_.reset();
         last_takeoff_.reset();
     }
@@ -1062,9 +1066,23 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
             rotation = flight_rotation(attitude_.bank() * keep, attitude_.pitch() + taken.pitch,
                                        attitude_.yaw() * keep);
         } else {
-            // Alive (C18): its swell up and down, the view's only.
-            motion = craft_motion(plane_look, simulation, blend, plane, landing_, play_time);
-            pose_craft(plane_look, play_time, attitude_.life().lift, motion, centre, rotation);
+            motion        = craft_motion(plane_look, simulation, blend, plane, landing_, play_time);
+            auto ride     = carpet_motion_.update(context.carpet, rotation, velocity, boost, dt);
+            motion.riding = ride.size;
+            const f32 lift = attitude_.life().lift + ride.lift;
+            rotation       = ride.craft;
+            pose_craft(plane_look, play_time, lift, motion, centre, rotation);
+
+            // Steer the deck with the flight, not the twisting torso. At full
+            // crouch the lowest shoe or payload clears the floor by 0.8 m.
+            Vec3d base = craft_point(plane_look, {}, plane, ride.craft);
+            base.y += lift;
+            base.y =
+                lerp(base.y,
+                     plane.y - motion.remaining_dip - lanes.ground_height + lanes.duck_depth + 0.7,
+                     motion.crouch);
+            ride.cloth = slerp(ride.cloth, {}, motion.crouch);
+            add_carpet(ride, base, play_time, rig.eye);
             flying        = rotation;
             flying_centre = centre;
         }
