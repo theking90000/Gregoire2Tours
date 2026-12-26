@@ -558,7 +558,7 @@ TEST_CASE("shop: a craft not owned is bought first, at its price, asking first; 
 TEST_CASE("shop: upgrading a bonus keeps the locked craft preview and asks before spending (C43)") {
     auto shown = with_crafts(450, 1);
     shown.bonuses.fill({.level = 1, .price = 150, .seconds = 20, .next_seconds = 22});
-    shown.bonuses.front() = {.level = 6, .price = 0, .seconds = 42, .next_seconds = 42};
+    shown.bonuses.front() = {.level = 6, .price = 0, .seconds = 22, .next_seconds = 22};
     for (const auto& screen : {portrait, landscape, small_phone, desktop, phone({280, 500}, {}),
                                phone({568, 320}, {})}) {
         CAPTURE(screen.size.x);

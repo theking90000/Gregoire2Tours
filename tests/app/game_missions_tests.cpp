@@ -441,22 +441,27 @@ TEST_CASE("game missions: both normal draws and the day's challenge select a pla
 }
 
 TEST_CASE("shop: the saved offer matches a flight, a challenge and a replay (C43)") {
-    const auto     storage = platform::make_memory_storage();
-    constexpr auto kMagnet = world::PowerUp::Magnet;
-    constexpr auto kSlot   = static_cast<usize>(kMagnet);
+    const auto     storage   = platform::make_memory_storage();
+    constexpr auto kBurn     = world::PowerUp::Afterburner;
+    constexpr auto kBurnSlot = static_cast<usize>(kBurn);
+    constexpr auto kMagnet   = world::PowerUp::Magnet;
+    constexpr auto kSlot     = static_cast<usize>(kMagnet);
     {
         save::Saves saves(*storage, 42, fixed_clock);
         saves.load();
-        progress::set_balance(saves.change_profile(), saves.device(), 450);
+        progress::set_balance(saves.change_profile(), saves.device(), 900);
         app::GameShop shop(saves);
         CHECK(shop.frame().bonuses.at(kSlot).seconds == 20);
         CHECK(shop.frame().bonuses.at(kSlot).next_seconds == 22);
         shop.upgrade(kMagnet, 2);
         shop.upgrade(kMagnet, 2);
-        CHECK(shop.frame().balance == 300);
+        CHECK(shop.frame().balance == 750);
         CHECK(shop.frame().bonuses.at(kSlot).price == 300);
         CHECK(shop.frame().bonuses.at(kSlot).next_seconds == 26);
         shop.upgrade(kMagnet, 3);
+        CHECK(shop.frame().balance == 450);
+        shop.upgrade(kBurn, 2);
+        shop.upgrade(kBurn, 3);
         CHECK(shop.frame().balance == 0);
     }
     save::Saves saves(*storage, 42, fixed_clock);
@@ -467,8 +472,13 @@ TEST_CASE("shop: the saved offer matches a flight, a challenge and a replay (C43
     CHECK(bonus.seconds == 26);
     CHECK(bonus.next_seconds == 32);
     CHECK(shop.frame().balance == 0);
+    const auto burn = shop.frame().bonuses.at(kBurnSlot);
+    REQUIRE(burn.level == 3);
+    CHECK(burn.seconds == 16);
+    CHECK(burn.next_seconds == 18);
+    CHECK(burn.price == 550);
     auto settings            = without_takeoff();
-    settings.power_ups.start = world::power_up_bit(kMagnet);
+    settings.power_ups.start = world::power_up_bit(kMagnet) | world::power_up_bit(kBurn);
     rules::Game  game(3, kSteady, sim::Environment{}, sim::CollisionSettings{}, settings);
     GameMissions missions(saves, kDay);
     REQUIRE(missions.read(kEasyBook));
@@ -484,6 +494,8 @@ TEST_CASE("shop: the saved offer matches a flight, a challenge and a replay (C43
         CHECK(missions.challenge_game() == (launch != app::Launch::Start));
         CHECK(game.settings().power_ups.duration(kMagnet) == bonus.seconds);
         CHECK(game.state().power_ups.at(kSlot) == doctest::Approx(bonus.seconds).epsilon(0.001));
+        CHECK(game.settings().power_ups.duration(kBurn) == burn.seconds);
+        CHECK(game.state().power_ups.at(kBurnSlot) == doctest::Approx(burn.seconds).epsilon(0.001));
         if (launch == app::Launch::Start) {
             command(game, sim::Command::Abandon);
             play(game, missions, 1);

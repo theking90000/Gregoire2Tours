@@ -117,7 +117,7 @@ struct PowerUpRules {
     // unless it absorbs a shock first).
     std::array<std::array<Seconds, kPowerUpLevels>, world::kPowerUpCount> durations = {
         {
-            {12, 14, 18, 24, 32, 42},
+            {12, 14, 16, 18, 20, 22},
             {20, 22, 26, 32, 40, 50},
             {20, 22, 26, 32, 40, 50},
             {20, 22, 26, 32, 40, 50},

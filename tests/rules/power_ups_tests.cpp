@@ -748,7 +748,8 @@ TEST_CASE(
         const auto power = static_cast<PowerUp>(i);
         CHECK(kRules.duration(power) == kBases.at(i));
         for (u32 level = 1; level <= rules::kPowerUpLevels; ++level) {
-            CHECK(kRules.duration(power, level) == kBases.at(i) + level * (level - 1));
+            const u32 gain = power == PowerUp::Afterburner ? 2 : level;
+            CHECK(kRules.duration(power, level) == kBases.at(i) + gain * (level - 1));
         }
     }
     auto rules            = rules_with();
@@ -761,7 +762,7 @@ TEST_CASE(
     CHECK(course.state().score.multiplier == 2);
 }
 
-TEST_CASE("power-ups: a 42 second burn keeps supplying coins while accelerating and lands (C43)") {
+TEST_CASE("power-ups: a level 6 burn keeps supplying coins while accelerating and lands (C45)") {
     const auto library = testing::test_library({{"course", "+1.0  .. .. ..\n+1.0  .. .. .."}});
     world::WorldSettings settings;
     settings.forced_segment = library.find("course").value_or(0);
@@ -776,12 +777,12 @@ TEST_CASE("power-ups: a 42 second burn keeps supplying coins while accelerating 
     const auto& plane  = game.simulation().current().flight;
     const auto& sky    = game.state().sky_coins;
     const usize before = testing::allocation_count();
-    for (int i = 0; i < 60 * 43 && plane.soar != sim::Soar::Fall; ++i) {
+    for (int i = 0; i < 60 * 23 && plane.soar != sim::Soar::Fall; ++i) {
         game.step(kStep);
     }
     CHECK(testing::allocation_count() == before);
     REQUIRE(plane.soar == sim::Soar::Fall);
-    CHECK(game.simulation().current().play_time == doctest::Approx(42).epsilon(0.001));
+    CHECK(game.simulation().current().play_time == doctest::Approx(22).epsilon(0.001));
     REQUIRE(sky.count() > 128);
     CHECK(sky.count() < world::SkyCoins::kMax);
     CHECK(std::abs(sky.z(sky.count() - 1) - plane.distance) <

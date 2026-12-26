@@ -33,8 +33,8 @@ Martin a validé le raccourci, les six durées et la grille de la maquette
 
 | Niveau | 1 | 2 | 3 | 4 | 5 | 6 |
 |---|---:|---:|---:|---:|---:|---:|
-| Durée actuelle (s) | 12 | 14 | 18 | 24 | 32 | 42 |
-| Durée proposée (s) | 12 | 14 | 16 | 18 | 20 | 22 |
+| Durée C43 (s) | 12 | 14 | 18 | 24 | 32 | 42 |
+| Durée C45 (s) | 12 | 14 | 16 | 18 | 20 | 22 |
 
 3. Appliquer cette durée en partie ordinaire et en défi du jour. Garder
    la fréquence, la vitesse, les pièces en altitude et la protection
@@ -51,9 +51,10 @@ Martin a validé le raccourci, les six durées et la grille de la maquette
   `Flow::shop_entry()` donne l'onglet initial, `ShopTab::Craft` pour Hangar
   ou `ShopTab::Bonuses` pour Améliorations. `ShopScreen::update` le prend
   en dernier argument et ne l'applique qu'à l'arrivée.
-- Les prix et niveaux viennent de `g2t/progress/shop.hpp`. La boutique,
-  les jauges et C47 doivent lire la même durée dans `rules::PowerUpRules`.
-  Aucun nouveau champ de sauvegarde prévu.
+- Les prix et niveaux viennent de `g2t/progress/shop.hpp`. Le profil garde
+  les niveaux acquis. `rules::PowerUpRules::duration(bonus, niveau)` fournit
+  les durées de la boutique. Après `Game::set_power_up_levels`, la partie
+  et la jauge utilisent `duration(bonus)`. C47 pourra reprendre cette table.
 
 ## Mesures de référence (T1)
 
@@ -77,9 +78,9 @@ jusqu'à l'atterrissage.
 **Simulation du réglage validé.** La sonde simule aussi le niveau 6 à 22 s en
 changeant cette seule durée en mémoire. Le pilotage vertical revient après
 **23,12 s** (1 387 pas). Sur le même parcours, les 87 pièces générées en
-altitude sont toutes prises, soit 94 de moins qu'avec le réglage actuel.
+altitude sont toutes prises, soit 94 de moins qu'avec le réglage de C43.
 
-### Refaire la mesure en T4
+### Refaire la mesure de référence
 
 Depuis la racine, après `just test`, lancer `python3 build/c45/replay.py`.
 La sonde locale (`build/c45/probe.cpp`, hors Git) utilise les bibliothèques
@@ -100,6 +101,30 @@ les aides de `tests/support/world_data.hpp` et le suivi des rangées de
    refuse haut et bas, chaque commande sur une copie du vol. Vérifier les
    deux commandes à l'arrivée. Relever alors `sky_coins.count()` et le
    nombre d'indices où `sky_coins.taken(i)` est vrai, hors pièces au sol.
+
+## Mesures après intégration (T4)
+
+Même parcours et mêmes commandes que pour T1. Les quinze essais donnent
+les mêmes mesures par niveau dans les Cimes, au Port, à la Campagne,
+sur la Côte et dans le Canyon.
+
+| Niveau | Durée annoncée | Pas sans pilotage vertical | Temps correspondant | Pièces générées | Pièces prises |
+|---|---:|---:|---:|---:|---:|
+| 1 | 12 s | 787 | 13,12 s | 43 | 43 |
+| 3 | 16 s | 1 027 | 17,12 s | 60 | 60 |
+| 6 | 22 s | 1 387 | 23,12 s | 87 | 87 |
+
+La montée dure toujours 79 pas et la descente 67. Haut et bas répondent
+dès l'atterrissage, sous protection. Le niveau 6 rend la main environ
+20 secondes plus tôt. Sur ce parcours, il donne accès à 94 pièces de moins.
+
+Pour reproduire les essais, faire varier `first_biome` de 0 à 4 avec les
+règles du jeu. La sonde locale `python3 build/c45/t4-replay.py` vérifie
+aussi le profil d'essai `build/c45/integration/from-previous-build.json`
+dans un stockage en mémoire. Au niveau 3, la boutique affiche 16 s et
+propose 18 s pour 550 pièces. Le solde reste de 250 pièces. En partie
+ordinaire et en défi du jour, après 8 s, il reste 8 s et la jauge reçoit
+une fraction de 0,5. Cette mesure porte sur la valeur avant dessin.
 
 ## Maquette de la galerie (T2)
 
@@ -206,3 +231,11 @@ Les derniers achats donnent moins de secondes au même prix. Le bouton
   (classement simulé). `just test` réussi. `just lint-changed` signale
   quatre avertissements existants dans `app/main.cpp` (236, 432, 522, 592).
   T3 reste ouverte en raison du contrôle complet signalé en T1.
+- 2026-12-26 — T4 applique les six durées de postcombustion dans
+  `PowerUpRules`, sans modifier les quatre autres bonus ni la sauvegarde.
+  Les tests vérifient les durées des cinq bonus à chaque niveau, l'offre
+  après relecture du profil et les départs ordinaires, défis et relances.
+  Les quinze vols et la relecture du profil de test ont réussi
+  (`build/c45/t4-mesures.log`). `just test` réussi. `just lint-changed`
+  retrouve les quatre avertissements de T3 dans `app/main.cpp`.
+  Les tâches restent à cocher après un `just check` réussi.
