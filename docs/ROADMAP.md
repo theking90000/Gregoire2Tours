@@ -220,6 +220,7 @@ besoin (pas forcément terminés).
 | C50 | Finitions — Jauges des bonus en vol | C12, C25, C45 | Brouillon | [C50](chantiers/C50-jauges-bonus.md) |
 | C51 | Finitions — Transitions entre les mondes | C24, C38, C39, C40, C41 | Brouillon | [C51](chantiers/C51-transitions-mondes.md) |
 | C52 | Heurts latéraux contre les toits | C06, C07, C44 | Brouillon | [C52](chantiers/C52-collisions-toits.md) |
+| C53 | Skins 3D « Brainrot italien » | C15, C22, C33 | Brouillon | [C53](chantiers/C53-brainrot-italien.md) |
 
 ### C01 — Rendu 3D et scène
 Caméra perspective, éclairage simple (directionnel + ambiant teinté), brouillard de
@@ -767,6 +768,13 @@ par le choix de l'apparence du tapis. Les choix de C48 et C49 restent ouverts.
 Expliquer les contacts signalés à la relecture de six raccords et d'un
 parcours, puis corriger leur cause. Les cas de référence et les critères
 de fin sont dans la [fiche C52](chantiers/C52-collisions-toits.md).
+
+### C53 — Skins 3D « Brainrot italien »
+
+Piloter Bombardino Crocodilo, Tung Tung Tung Sahur, Tralalero Tralala,
+Chimpanzini Bananini et Lirili Larila. Les cinq images de la
+[fiche C53](chantiers/C53-brainrot-italien.md) guident la modélisation.
+La ressemblance avec chaque personnage prime sur la forme d'un avion.
 
 ## 5. Jalons
 
