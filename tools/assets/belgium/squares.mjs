@@ -59,7 +59,7 @@ export function carousel() {
 
 // Looking down a body diagonal turns the eight corners of a cube into the
 // top, two offset triangles and the lower sphere. The ninth is the centre.
-export function atomium() {
+export function atomium({ sphereSides = 14, pipeSides = 7 } = {}) {
   const nodes = [[0, 9.4, 0]];
   for (let level = 0; level < 2; level++) {
     for (let i = 0; i < 3; i++) {
@@ -69,9 +69,9 @@ export function atomium() {
   }
   nodes.push([0, 92.6, 0]);
   const centre = [0, 51, 0];
-  const pipe = (a, b) => tube([a, b], { radius: 1.65, sides: 7, color: "chrome", ends: false });
+  const pipe = (a, b) => tube([a, b], { radius: 1.65, sides: pipeSides, color: "chrome", ends: false });
   const sphere = lathe([[0, -9], [5.4, -7.2], [8.52, -3], [9, 0], [8.52, 3], [5.4, 7.2], [0, 9]], {
-    sides: 14, color: (i, j) => [slate, zinc, i % 3 ? iron : slate, "chrome.light", "chrome", "port.salt"][j],
+    sides: sphereSides, color: (i, j) => [slate, zinc, i % 3 ? iron : slate, "chrome.light", "chrome", "port.salt"][j],
   });
   const strut = merge(
     prism([[38, 30], [40.6, 30], [50, 0], [45.7, 0]], { length: 4.6, color: "chrome" }),

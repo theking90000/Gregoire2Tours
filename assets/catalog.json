@@ -1063,7 +1063,7 @@
       "id": "obstacle.helicopter",
       "category": "obstacle",
       "essential": false,
-      "biomes": ["cimes"],
+      "biomes": ["cimes", "mons", "bruxelles"],
       "variants": [
         {
           "file": "models/obstacle-helicopter-a.glb",
@@ -1117,7 +1117,7 @@
       "id": "obstacle.helicopter-load",
       "category": "obstacle",
       "essential": false,
-      "biomes": ["cimes"],
+      "biomes": ["cimes", "mons", "bruxelles"],
       "variants": [
         {
           "file": "models/obstacle-helicopter-load.glb",
@@ -1346,6 +1346,635 @@
       ]
     },
     {
+      "id": "mons.street",
+      "category": "scenery",
+      "essential": false,
+      "biomes": ["mons"],
+      "variants": [
+        {
+          "file": "models/mons-street.glb",
+          "silhouette": "mons.street.open",
+          "bounds": {
+            "min": [-240, 0, -120.4],
+            "max": [240, 25.665, 120.4]
+          },
+          "triangles": 666
+        }
+      ]
+    },
+    {
+      "id": "runway.mons",
+      "category": "building",
+      "essential": false,
+      "biomes": ["mons"],
+      "variants": [
+        {
+          "file": "models/runway-mons.glb",
+          "silhouette": "runway.mons",
+          "bounds": {
+            "min": [-30.096, 0, -90.1],
+            "max": [30.096, 160.513, 90.1]
+          },
+          "collision": [
+            {
+              "min": [-30, 157, -90],
+              "max": [30, 160, 90]
+            }
+          ],
+          "triangles": 1126
+        }
+      ]
+    },
+    {
+      "id": "mons.station",
+      "category": "scenery",
+      "essential": false,
+      "biomes": ["mons"],
+      "variants": [
+        {
+          "file": "models/mons-station.glb",
+          "silhouette": "mons.station",
+          "bounds": {
+            "min": [-92.008, 0, -108.062],
+            "max": [92.008, 35.723, 108.062]
+          },
+          "triangles": 996
+        }
+      ]
+    },
+    {
+      "id": "mons.belfry",
+      "category": "scenery",
+      "essential": false,
+      "biomes": ["mons"],
+      "variants": [
+        {
+          "file": "models/mons-belfry.glb",
+          "silhouette": "mons.belfry",
+          "bounds": {
+            "min": [-76.77, 0, -18.716],
+            "max": [76.77, 130.505, 18.716]
+          },
+          "triangles": 981
+        }
+      ]
+    },
+    {
+      "id": "mons.polytech",
+      "category": "scenery",
+      "essential": false,
+      "biomes": ["mons"],
+      "variants": [
+        {
+          "file": "models/mons-polytech.glb",
+          "silhouette": "mons.polytech",
+          "bounds": {
+            "min": [-56.354, 0, -59.3],
+            "max": [56.354, 62.799, 59.3]
+          },
+          "triangles": 987
+        }
+      ]
+    },
+    {
+      "id": "mons.houzeau",
+      "category": "scenery",
+      "essential": false,
+      "biomes": ["mons"],
+      "variants": [
+        {
+          "file": "models/mons-houzeau.glb",
+          "silhouette": "mons.houzeau",
+          "bounds": {
+            "min": [-69.097, 0, -47.839],
+            "max": [69.097, 75.687, 47.839]
+          },
+          "triangles": 986
+        }
+      ]
+    },
+    {
+      "id": "mons.houses",
+      "category": "scenery",
+      "essential": false,
+      "biomes": ["mons"],
+      "variants": [
+        {
+          "file": "models/mons-houses.glb",
+          "silhouette": "mons.houses",
+          "bounds": {
+            "min": [-94.154, 0, -17.195],
+            "max": [94.154, 50.119, 17.195]
+          },
+          "triangles": 953
+        }
+      ]
+    },
+    {
+      "id": "mons.church",
+      "category": "scenery",
+      "essential": false,
+      "biomes": ["mons"],
+      "variants": [
+        {
+          "file": "models/mons-church.glb",
+          "silhouette": "mons.church",
+          "bounds": {
+            "min": [-85.715, 0, -27.261],
+            "max": [85.715, 76.641, 27.261]
+          },
+          "triangles": 835
+        }
+      ]
+    },
+    {
+      "id": "bruxelles.street",
+      "category": "scenery",
+      "essential": false,
+      "biomes": ["bruxelles"],
+      "variants": [
+        {
+          "file": "models/bruxelles-street.glb",
+          "silhouette": "bruxelles.street.open",
+          "bounds": {
+            "min": [-240, 0, -120.4],
+            "max": [240, 30.705, 120.4]
+          },
+          "triangles": 690
+        }
+      ]
+    },
+    {
+      "id": "runway.bruxelles",
+      "category": "building",
+      "essential": false,
+      "biomes": ["bruxelles"],
+      "variants": [
+        {
+          "file": "models/runway-bruxelles.glb",
+          "silhouette": "runway.bruxelles",
+          "bounds": {
+            "min": [-30.096, 0, -90.1],
+            "max": [30.096, 160.513, 90.1]
+          },
+          "collision": [
+            {
+              "min": [-30, 157, -90],
+              "max": [30, 160, 90]
+            }
+          ],
+          "triangles": 1126
+        }
+      ]
+    },
+    {
+      "id": "bruxelles.flagey",
+      "category": "scenery",
+      "essential": false,
+      "biomes": ["bruxelles"],
+      "variants": [
+        {
+          "file": "models/bruxelles-flagey.glb",
+          "silhouette": "bruxelles.flagey",
+          "bounds": {
+            "min": [-59.505, 0, -67.713],
+            "max": [59.505, 90.108, 67.713]
+          },
+          "triangles": 992
+        }
+      ]
+    },
+    {
+      "id": "bruxelles.pond",
+      "category": "scenery",
+      "essential": false,
+      "biomes": ["bruxelles"],
+      "variants": [
+        {
+          "file": "models/bruxelles-pond.glb",
+          "silhouette": "bruxelles.pond",
+          "bounds": {
+            "min": [-89.816, 0, -51.603],
+            "max": [89.816, 34.033, 51.603]
+          },
+          "triangles": 954
+        }
+      ]
+    },
+    {
+      "id": "bruxelles.atomium",
+      "category": "scenery",
+      "essential": false,
+      "biomes": ["bruxelles"],
+      "variants": [
+        {
+          "file": "models/bruxelles-atomium.glb",
+          "silhouette": "bruxelles.atomium",
+          "bounds": {
+            "min": [-61.393, 0, -66.384],
+            "max": [61.393, 140.995, 66.384]
+          },
+          "triangles": 950
+        }
+      ]
+    },
+    {
+      "id": "bruxelles.grand-place",
+      "category": "scenery",
+      "essential": false,
+      "biomes": ["bruxelles"],
+      "variants": [
+        {
+          "file": "models/bruxelles-grand-place.glb",
+          "silhouette": "bruxelles.grand-place",
+          "bounds": {
+            "min": [-93.795, 0, -43.124],
+            "max": [93.795, 144.012, 43.124]
+          },
+          "triangles": 936
+        }
+      ]
+    },
+    {
+      "id": "bruxelles.houses",
+      "category": "scenery",
+      "essential": false,
+      "biomes": ["bruxelles"],
+      "variants": [
+        {
+          "file": "models/bruxelles-houses.glb",
+          "silhouette": "bruxelles.houses",
+          "bounds": {
+            "min": [-88.537, 0, -15.153],
+            "max": [88.537, 52.684, 15.153]
+          },
+          "triangles": 948
+        }
+      ]
+    },
+    {
+      "id": "bruxelles.u",
+      "category": "scenery",
+      "essential": false,
+      "biomes": ["bruxelles"],
+      "variants": [
+        {
+          "file": "models/bruxelles-u.glb",
+          "silhouette": "bruxelles.u",
+          "bounds": {
+            "min": [-94.471, 0, -53.332],
+            "max": [94.471, 31.138, 53.332]
+          },
+          "triangles": 906
+        }
+      ]
+    },
+    {
+      "id": "bruxelles.janson",
+      "category": "scenery",
+      "essential": false,
+      "biomes": ["bruxelles"],
+      "variants": [
+        {
+          "file": "models/bruxelles-janson.glb",
+          "silhouette": "bruxelles.janson",
+          "bounds": {
+            "min": [-60.934, 0, -63.09],
+            "max": [60.934, 34.862, 63.09]
+          },
+          "triangles": 934
+        }
+      ]
+    },
+    {
+      "id": "bruxelles.a",
+      "category": "scenery",
+      "essential": false,
+      "biomes": ["bruxelles"],
+      "variants": [
+        {
+          "file": "models/bruxelles-a.glb",
+          "silhouette": "bruxelles.a",
+          "bounds": {
+            "min": [-98.586, 0, -36.806],
+            "max": [98.586, 66.583, 36.806]
+          },
+          "triangles": 880
+        }
+      ]
+    },
+    {
+      "id": "city.district",
+      "category": "scenery",
+      "essential": false,
+      "biomes": ["mons", "bruxelles"],
+      "variants": [
+        {
+          "file": "models/city-district-a.glb",
+          "silhouette": "city.district.a.open",
+          "bounds": {
+            "min": [-240.601, 0, -120.613],
+            "max": [240.601, 117.015, 120.613]
+          },
+          "triangles": 970
+        },
+        {
+          "file": "models/city-district-b.glb",
+          "silhouette": "city.district.b.open",
+          "bounds": {
+            "min": [-240.601, 0, -120.613],
+            "max": [240.601, 116.016, 120.613]
+          },
+          "triangles": 970
+        }
+      ]
+    },
+    {
+      "id": "city.block",
+      "category": "building",
+      "essential": false,
+      "biomes": ["mons", "bruxelles"],
+      "variants": [
+        {
+          "file": "models/city-block-a.glb",
+          "silhouette": "city.block.a",
+          "bounds": {
+            "min": [-18.429, 0, -18.429],
+            "max": [18.429, 370, 18.429]
+          },
+          "triangles": 954
+        },
+        {
+          "file": "models/city-block-b.glb",
+          "silhouette": "city.block.b",
+          "bounds": {
+            "min": [-17.447, 0, -17.447],
+            "max": [17.447, 397, 17.447]
+          },
+          "triangles": 1002
+        },
+        {
+          "file": "models/city-block-c.glb",
+          "silhouette": "city.block.c",
+          "bounds": {
+            "min": [-19.45, 0, -16.435],
+            "max": [19.45, 383, 16.435]
+          },
+          "triangles": 954
+        },
+        {
+          "file": "models/city-block-d.glb",
+          "silhouette": "city.block.d",
+          "bounds": {
+            "min": [-18.459, 0, -18.459],
+            "max": [18.459, 412, 18.459]
+          },
+          "triangles": 1146
+        }
+      ]
+    },
+    {
+      "id": "city.terrace",
+      "category": "building",
+      "essential": false,
+      "biomes": ["mons", "bruxelles"],
+      "variants": [
+        {
+          "file": "models/city-terrace-a.glb",
+          "silhouette": "city.terrace.a",
+          "bounds": {
+            "min": [-20.405, 0, -30.393],
+            "max": [20.405, 304.18, 30.393]
+          },
+          "triangles": 690
+        },
+        {
+          "file": "models/city-terrace-b.glb",
+          "silhouette": "city.terrace.b",
+          "bounds": {
+            "min": [-20.405, 0, -45.4],
+            "max": [20.405, 304.18, 45.4]
+          },
+          "triangles": 882
+        },
+        {
+          "file": "models/city-terrace-c.glb",
+          "silhouette": "city.terrace.c",
+          "bounds": {
+            "min": [-20.405, 0, -60.401],
+            "max": [20.405, 304.18, 60.401]
+          },
+          "triangles": 1026
+        }
+      ]
+    },
+    {
+      "id": "city.kiosk",
+      "category": "obstacle",
+      "essential": false,
+      "biomes": ["mons", "bruxelles"],
+      "variants": [
+        {
+          "file": "models/city-kiosk-a.glb",
+          "silhouette": "city.kiosk.a.open",
+          "bounds": {
+            "min": [-9.998, 0, -10.597],
+            "max": [9.998, 280, 10.597]
+          },
+          "collision": [
+            {
+              "min": [-10, 260, -10],
+              "max": [10, 280, 10]
+            }
+          ],
+          "triangles": 366
+        },
+        {
+          "file": "models/city-kiosk-b.glb",
+          "silhouette": "city.kiosk.b.open",
+          "bounds": {
+            "min": [-11.007, 0, -11.605],
+            "max": [11.007, 280, 11.605]
+          },
+          "collision": [
+            {
+              "min": [-11, 260, -11],
+              "max": [11, 280, 11]
+            }
+          ],
+          "triangles": 366
+        }
+      ]
+    },
+    {
+      "id": "city.roof-kiosk",
+      "category": "obstacle",
+      "essential": false,
+      "biomes": ["mons", "bruxelles"],
+      "variants": [
+        {
+          "file": "models/city-roof-kiosk.glb",
+          "silhouette": "city.roof-kiosk.open",
+          "bounds": {
+            "min": [-8.001, 0, -8.6],
+            "max": [8.001, 20, 8.6]
+          },
+          "collision": [
+            {
+              "min": [-8, 0, -8],
+              "max": [8, 20, 8]
+            }
+          ],
+          "triangles": 356
+        }
+      ]
+    },
+    {
+      "id": "city.pavilion",
+      "category": "obstacle",
+      "essential": false,
+      "biomes": ["mons", "bruxelles"],
+      "variants": [
+        {
+          "file": "models/city-pavilion.glb",
+          "silhouette": "city.pavilion.open",
+          "bounds": {
+            "min": [-11.301, 0, -11.801],
+            "max": [11.301, 22.002, 11.801]
+          },
+          "collision": [
+            {
+              "min": [-11.3, 0, -11.2],
+              "max": [11.3, 22, 11.2]
+            }
+          ],
+          "triangles": 356
+        }
+      ]
+    },
+    {
+      "id": "city.catenary",
+      "category": "obstacle",
+      "essential": false,
+      "biomes": ["mons", "bruxelles"],
+      "variants": [
+        {
+          "file": "models/city-catenary-a.glb",
+          "silhouette": "city.catenary.a.open",
+          "bounds": {
+            "min": [-31.754, 0, -3.495],
+            "max": [31.754, 292.101, 3.495]
+          },
+          "collision": [
+            {
+              "min": [-30.75, 0, -2.5],
+              "max": [-25.75, 290.5, 2.5]
+            },
+            {
+              "min": [-26.25, 274.5, -2.1],
+              "max": [31.75, 278.5, 2.1]
+            }
+          ],
+          "triangles": 138
+        },
+        {
+          "file": "models/city-catenary-b.glb",
+          "silhouette": "city.catenary.b.open",
+          "bounds": {
+            "min": [-51.744, 0, -3.495],
+            "max": [51.744, 292.101, 3.495]
+          },
+          "collision": [
+            {
+              "min": [-50.75, 0, -2.5],
+              "max": [-45.75, 290.5, 2.5]
+            },
+            {
+              "min": [-46.25, 274.5, -2.1],
+              "max": [51.75, 278.5, 2.1]
+            }
+          ],
+          "triangles": 186
+        }
+      ]
+    },
+    {
+      "id": "city.passage",
+      "category": "obstacle",
+      "essential": false,
+      "biomes": ["mons", "bruxelles"],
+      "variants": [
+        {
+          "file": "models/city-passage-a.glb",
+          "silhouette": "city.passage.a.open",
+          "bounds": {
+            "min": [-30.873, 0, -8.492],
+            "max": [30.873, 307.101, 8.492]
+          },
+          "collision": [
+            {
+              "min": [-30.125, 274.5, -4],
+              "max": [14.875, 304, 4]
+            }
+          ],
+          "triangles": 186
+        },
+        {
+          "file": "models/city-passage-b.glb",
+          "silhouette": "city.passage.b.open",
+          "bounds": {
+            "min": [-53.877, 0, -8.492],
+            "max": [53.877, 307.101, 8.492]
+          },
+          "collision": [
+            {
+              "min": [-53.126, 274.5, -4],
+              "max": [37.874, 304, 4]
+            }
+          ],
+          "triangles": 278
+        },
+        {
+          "file": "models/city-passage-c.glb",
+          "silhouette": "city.passage.c.open",
+          "bounds": {
+            "min": [-84.997, 0, -8.492],
+            "max": [84.997, 307.101, 8.492]
+          },
+          "collision": [
+            {
+              "min": [-69, 274.5, -4],
+              "max": [69, 304, 4]
+            }
+          ],
+          "triangles": 416
+        }
+      ]
+    },
+    {
+      "id": "city.board",
+      "category": "obstacle",
+      "essential": false,
+      "biomes": ["mons", "bruxelles"],
+      "variants": [
+        {
+          "file": "models/city-board.glb",
+          "silhouette": "city.board.open",
+          "bounds": {
+            "min": [-30.554, 0, -8.492],
+            "max": [30.554, 307.101, 8.492]
+          },
+          "collision": [
+            {
+              "min": [-30.45, 274.5, -4],
+              "max": [14.55, 304, 4]
+            }
+          ],
+          "triangles": 154
+        }
+      ]
+    },
+    {
       "id": "port.quay",
       "category": "scenery",
       "essential": false,
@@ -1366,7 +1995,7 @@
       "id": "port.seawall",
       "category": "scenery",
       "essential": false,
-      "biomes": ["port", "cote"],
+      "biomes": ["port", "cote", "mons", "bruxelles"],
       "variants": [
         {
           "file": "models/port-seawall.glb",
@@ -1553,7 +2182,7 @@
       "id": "port.ramp",
       "category": "building",
       "essential": false,
-      "biomes": ["port", "cote"],
+      "biomes": ["port", "cote", "mons", "bruxelles"],
       "variants": [
         {
           "file": "models/port-ramp-a.glb",
@@ -1614,7 +2243,7 @@
       "id": "port.step",
       "category": "building",
       "essential": false,
-      "biomes": ["port", "cote"],
+      "biomes": ["port", "cote", "mons", "bruxelles"],
       "variants": [
         {
           "file": "models/port-step-a.glb",
@@ -1988,7 +2617,7 @@
       "id": "port.bridge",
       "category": "obstacle",
       "essential": false,
-      "biomes": ["port", "cote"],
+      "biomes": ["port", "cote", "mons", "bruxelles"],
       "variants": [
         {
           "file": "models/port-bridge-a.glb",
@@ -2041,7 +2670,7 @@
       "id": "port.bridge-high",
       "category": "obstacle",
       "essential": false,
-      "biomes": ["port"],
+      "biomes": ["port", "mons", "bruxelles"],
       "variants": [
         {
           "file": "models/port-bridge-high-a.glb",

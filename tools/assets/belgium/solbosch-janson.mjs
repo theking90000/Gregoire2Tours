@@ -5,21 +5,19 @@ import { Mesh, beam, box, cylinder, merge, prism, repeat } from "../modeling/ind
 import { lettering } from "./lettering.mjs";
 import { block, brick, cream, glass, iron, limestone, panel, sides, slate, stone, zinc } from "./masonry.mjs";
 
-const radius = 23, length = 27.5, segments = 48;
+const radius = 23, length = 27.5;
 const patina = "belgium.patina";
 
 // Both concrete arches meet at the two low points over the side doors.
 // The roof rises along z while sagging between the two arches along x.
-function roofPoint(i, t, offset = 0) {
-  const a = i * Math.PI / segments;
+function roofPoint(a, t, offset = 0) {
   const u = -Math.cos(a), v = t * Math.sin(a);
   return [(radius + offset) * u, 13.42 + 4.93 * v * v - 4.11 * u * u, (length + offset) * v];
 }
 
-function membrane() {
+function membrane(segments, rows) {
   const mesh = new Mesh();
-  const rows = 8;
-  const point = (i, j) => roofPoint(i, 2 * j / rows - 1);
+  const point = (i, j) => roofPoint(i * Math.PI / segments, 2 * j / rows - 1);
   for (let i = 0; i < segments; i++) {
     for (let j = 0; j < rows; j++) {
       mesh.quad(point(i, j), point(i, j + 1), point(i + 1, j + 1), point(i + 1, j), "cimes.trim");
@@ -28,10 +26,10 @@ function membrane() {
   return mesh;
 }
 
-function curtain() {
+function curtain(segments) {
   const mesh = new Mesh();
   // The concrete rim and vertical seams follow the same arch as the roof.
-  const rim = (i, offset) => roofPoint(i, 1, offset);
+  const rim = (i, offset) => roofPoint(i * Math.PI / segments, 1, offset);
   const lower = ([x, y, z], drop) => [x, y - drop, z];
   const foot = ([x, , z]) => [x, 0, z];
   for (let i = 0; i < segments; i++) {
@@ -46,8 +44,8 @@ function curtain() {
   return mesh;
 }
 
-function auditorium() {
-  const wall = curtain();
+export function auditorium(segments = 48, rows = 8) {
+  const wall = curtain(segments);
   const entrance = merge(
     block(0, 0, 0, 5.83, 4.32, 0.66, iron),
     repeat(4, (i) => panel((i - 1.5) * 1.31, 0.12, 0.37, 1.19, 3.26, glass)),
@@ -57,7 +55,7 @@ function auditorium() {
     block(0, 0, 4.88, 12.78, 0.23, 0.69, stone),
   );
   return merge(
-    membrane(), wall, wall.scale([1, 1, -1]),
+    membrane(segments, rows), wall, wall.scale([1, 1, -1]),
     sides.map((s) => entrance.rotateY(s * Math.PI / 2).translate([radius * s, 0, 0])),
     block(0, 0, -27.21, 6.27, 4.98, 1.08, iron),
     repeat(4, (i) => panel((i - 1.5) * 1.41, 0.18, 27.8, 1.26, 3.09, glass).rotateY(Math.PI)),

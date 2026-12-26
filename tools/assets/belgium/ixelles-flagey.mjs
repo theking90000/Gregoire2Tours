@@ -5,9 +5,9 @@ import { block, clock, cream, glass, iron, limestone, panel, stone, zinc } from 
 
 const ochre = "scaffold.plank";
 
-function footprint(overhang) {
-  const corner = (sign) => Array.from({ length: 5 }, (_, i) => {
-    const a = i * Math.PI / 8;
+export function footprint(overhang, sections = 4) {
+  const corner = (sign) => Array.from({ length: sections + 1 }, (_, i) => {
+    const a = i * Math.PI / (2 * sections);
     return [sign * (27 + (6 + overhang) * Math.cos(a)), 29 + (6 + overhang) * Math.sin(a)];
   });
   return [
@@ -34,7 +34,7 @@ function ribbon(y, height, color) {
 
 // The highest three glazed storeys recede. The staff rises at the inside
 // edge of the stack, with the last drum tucked up against it.
-function turret(storeys) {
+export function turret(storeys, sides = 16) {
   const profile = [[4.8, 0]];
   for (let i = 0; i < storeys; ++i) {
     const radius = 4.8 - 0.31 * i;

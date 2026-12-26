@@ -27,6 +27,9 @@ export const PALETTE = {
   metal: { hex: "#8E959F", group: "buildings", note: "tanks, masts, railings, air conditioners" },
 
   // Mons, Brussels and Ixelles. Keep the same masonry on each side of a street.
+  "city.asphalt": { hex: "#959EA8", group: "scenery", note: "tram boulevard" },
+  "city.sandstone": { hex: "#B7A593", group: "scenery", note: "warm paving stones" },
+  "city.lawn": { hex: "#A6BF79", group: "scenery", note: "parkland" },
   "belgium.brick": { hex: "#B05D47", group: "buildings", note: "fired brick" },
   "belgium.wine": { hex: "#803F38", group: "buildings", note: "dark brick" },
   "belgium.slate": { hex: "#424E62", group: "buildings", note: "slate roofs" },

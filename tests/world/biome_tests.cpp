@@ -121,12 +121,14 @@ TEST_CASE("biome: test scenery is opt-in and borrows the peaks' segments") {
     const auto list =
         world::read_biomes(testing::read_source_file("assets/world/biomes.json"), "biomes.json");
     REQUIRE(list);
-    REQUIRE(list->playable.size() >= 5);
+    REQUIRE(list->playable.size() >= 7);
     CHECK(list->playable.at(0) == "cimes");
     CHECK(list->playable.at(1) == "port");
     CHECK(list->playable.at(2) == "campagne");
     CHECK(list->playable.at(3) == "cote");
     CHECK(list->playable.at(4) == "canyon");
+    CHECK(list->playable.at(5) == "mons");
+    CHECK(list->playable.at(6) == "bruxelles");
     CHECK(std::ranges::find(list->playable, "essai") == list->playable.end());
     CHECK(std::ranges::find(list->tests, "essai") != list->tests.end());
     const auto test = world::read_biome(testing::read_source_file("assets/world/biomes/essai.json"),
@@ -503,6 +505,12 @@ TEST_CASE("biome: ground tiles join both ways at large distances") {
     }
     SUBCASE("canyon and countryside") {
         settings.biomes = {layouts.at(4), layouts.at(2)};
+    }
+    SUBCASE("Mons and Brussels") {
+        settings.biomes = {layouts.at(5), layouts.at(6)};
+    }
+    SUBCASE("Brussels and harbor") {
+        settings.biomes.front() = layouts.at(6);
     }
     SUBCASE("canyon and coast") {
         settings.biomes = {layouts.at(4), layouts.at(3)};

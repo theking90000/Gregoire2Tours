@@ -3,6 +3,7 @@
  * (every setting, commented) and build(params) → Mesh in metres. A model of
  * models.mjs names its family here.
  */
+import * as brusselsLandmark from "./brussels-landmark.mjs";
 import * as canyonBoom from "./canyon-boom.mjs";
 import * as canyonEdge from "./canyon-edge.mjs";
 import * as canyonLedge from "./canyon-ledge.mjs";
@@ -21,6 +22,12 @@ import * as cimesScaffold from "./cimes-scaffold.mjs";
 import * as cimesSkybridge from "./cimes-skybridge.mjs";
 import * as cimesTank from "./cimes-tank.mjs";
 import * as cimesTower from "./cimes-tower.mjs";
+import * as cityBlock from "./city-block.mjs";
+import * as cityCatenary from "./city-catenary.mjs";
+import * as cityDistrict from "./city-district.mjs";
+import * as cityKiosk from "./city-kiosk.mjs";
+import * as cityPassage from "./city-passage.mjs";
+import * as cityStreet from "./city-street.mjs";
 import * as cloud from "./cloud.mjs";
 import * as coastTower from "./coast-tower.mjs";
 import * as coastSpan from "./coast-span.mjs";
@@ -49,6 +56,7 @@ import * as farmLine from "./farm-line.mjs";
 import * as farmTower from "./farm-tower.mjs";
 import * as fighterJet from "./fighter-jet.mjs";
 import * as helicopter from "./helicopter.mjs";
+import * as monsLandmark from "./mons-landmark.mjs";
 import * as portCargo from "./port-cargo.mjs";
 import * as portCity from "./port-city.mjs";
 import * as portCrane from "./port-crane.mjs";
@@ -68,6 +76,7 @@ import * as powerUp from "./power-up.mjs";
 import * as powerUpHalo from "./power-up-halo.mjs";
 
 export const FAMILIES = {
+  "brussels-landmark": brusselsLandmark,
   "canyon-boom": canyonBoom,
   "canyon-edge": canyonEdge,
   "canyon-ledge": canyonLedge,
@@ -86,6 +95,12 @@ export const FAMILIES = {
   "cimes-skybridge": cimesSkybridge,
   "cimes-tank": cimesTank,
   "cimes-tower": cimesTower,
+  "city-block": cityBlock,
+  "city-catenary": cityCatenary,
+  "city-district": cityDistrict,
+  "city-kiosk": cityKiosk,
+  "city-passage": cityPassage,
+  "city-street": cityStreet,
   cloud,
   "coast-tower": coastTower,
   "coast-span": coastSpan,
@@ -114,6 +129,7 @@ export const FAMILIES = {
   "farm-tower": farmTower,
   "fighter-jet": fighterJet,
   helicopter,
+  "mons-landmark": monsLandmark,
   "port-cargo": portCargo,
   "port-city": portCity,
   "port-crane": portCrane,

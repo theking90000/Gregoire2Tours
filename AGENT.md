@@ -656,8 +656,9 @@ private:
   conserve le corps précédent avec ses points d’attache et dessine chaque pièce
   dès sa disponibilité. Les collisions viennent du catalogue, indépendamment
   du chargement des modèles.
-- **Modèles du catalogue du jeu inventés uniquement** : aucun bâtiment, aucune marque ni compagnie réels
-  (immeubles, obstacles et décor sont générés par `tools/assets/families/`).
+- Les modèles du jeu sont inventés, à l’exception des repères locaux de
+  [Mons et Bruxelles](docs/MONS-BRUXELLES.md), recréés et simplifiés dans
+  `tools/assets/families/`. Aucune marque ni compagnie réelle.
 - L'avion est généré procéduralement (`tools/assets/plane-model.mjs`) avec une livrée
   paramétrable. **Livrées inventées uniquement** : jamais de vraie compagnie aérienne.
 - **Appareils du hangar** (C33) : `tools/assets/crafts.mjs` (appareils, livrées, prix,

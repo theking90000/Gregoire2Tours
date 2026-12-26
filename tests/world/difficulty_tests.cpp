@@ -592,7 +592,8 @@ TEST_CASE("difficulty: all normal starts teach each type once and use the right 
     std::set<std::pair<usize, usize>> pairs;
     const auto&                       shapes = testing::game_shapes();
     world::World                      route(library, shapes.table, flight, settings);
-    for (u64 seed = 1; seed <= 40; ++seed) {
+    // With seven biomes, the last of the 42 crossings first occurs on seed 91.
+    for (u64 seed = 1; seed <= 100; ++seed) {
         CAPTURE(seed);
         world::ObstacleTypes seen      = settings.presentations.known;
         usize                biome     = settings.starting_biome(seed);
@@ -629,7 +630,10 @@ TEST_CASE("difficulty: all normal starts teach each type once and use the right 
             seen |= segment.types;
             if (block.rank == 1 && current.opening) {
                 CHECK(block.segment == *current.opening);
-                CHECK(block.presents == world::ObstacleType::Skybridge);
+                // Flagey starts with familiar kiosks and towers. Other openings
+                // introduce a full-width crossing before any other new obstacle.
+                const auto bridge = world::type_bit(world::ObstacleType::Skybridge);
+                CHECK(fresh == (current.segments == "bruxelles" ? 0 : bridge));
             }
             for (const auto& piece : block.placed()) {
                 CHECK(std::ranges::any_of(world::kPieceRoles, [&](const world::PieceRole& role) {

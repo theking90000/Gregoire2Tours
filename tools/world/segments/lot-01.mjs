@@ -12,7 +12,7 @@
 export const LOT = [
   {
     id: "gate-carrier",
-    biomes: ["cimes", "port", "campagne", "cote", "canyon"],
+    biomes: ["cimes", "port", "campagne", "cote", "canyon", "mons", "bruxelles"],
     idea: "passer la porte, puis la charge d'un hélico et deux mâts : un couloir libre à trouver",
     motifs: ["gate", "carrier", "barrier"],
     difficulty: 1,
@@ -26,7 +26,7 @@ export const LOT = [
   },
   {
     id: "high-or-low",
-    biomes: ["cimes", "port", "campagne", "cote", "canyon"],
+    biomes: ["cimes", "port", "campagne", "cote", "canyon", "mons", "bruxelles"],
     idea: "deux fois la même question, sauter ou se baisser, dans un ordre différent",
     motifs: ["high-low", "carrier"],
     difficulty: 2,
@@ -83,7 +83,7 @@ export const LOT = [
   },
   {
     id: "helicopters-slalom",
-    biomes: ["cimes", "port"],
+    biomes: ["cimes", "port", "bruxelles"],
     idea: "se baisser sous les hélicos, puis le slalom entre les tours",
     motifs: ["helicopters", "slalom"],
     difficulty: 3,
@@ -141,7 +141,7 @@ export const LOT = [
   },
   {
     id: "fork",
-    biomes: ["cimes", "port", "campagne", "cote", "canyon"],
+    biomes: ["cimes", "port", "campagne", "cote", "canyon", "mons", "bruxelles"],
     idea: "deux routes : la rampe et les toits à gauche, la vague d'en bas à droite",
     motifs: ["fork"],
     difficulty: 2,
@@ -155,7 +155,7 @@ export const LOT = [
   },
   {
     id: "crane-over-roofs",
-    biomes: ["cimes", "port"],
+    biomes: ["cimes", "port", "mons"],
     idea: "trois rampes, puis une flèche de grue au-dessus des toits",
     motifs: ["climb", "crane"],
     difficulty: 2,
@@ -169,7 +169,7 @@ export const LOT = [
   },
   {
     id: "gate-wave",
-    biomes: ["cimes", "port", "campagne", "cote", "canyon"],
+    biomes: ["cimes", "port", "campagne", "cote", "canyon", "mons", "bruxelles"],
     idea: "la porte, puis la vague : sauter les mâts et se baisser à la retombée",
     motifs: ["gate", "wave"],
     difficulty: 3,

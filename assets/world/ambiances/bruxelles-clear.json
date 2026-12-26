@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "biome": "bruxelles",
+  "description": "Éclaircie au-dessus des étangs et de Flagey. Ombres franches dans les allées du Solbosch.",
+  "light": {
+    "sunDirection": [0.75, 0.96, -0.54],
+    "sun": { "color": "#FFF0CE", "intensity": 1.19 },
+    "skyAmbient": { "color": "#B1D7FF", "intensity": 0.51 },
+    "groundAmbient": { "color": "#F0E7D7", "intensity": 0.33 },
+    "exposure": 1.0
+  },
+  "sky": {
+    "horizon": "#D2F1FF", "zenith": "#2285D5", "gradient": 0.53,
+    "sun": { "color": "#FFFBEC", "intensity": 2, "size": 2 },
+    "halo": { "color": "#FFE6AF", "intensity": 0.2, "spread": 12 }
+  },
+  "fog": { "start": 245, "end": 1550, "obstacles": 0.56 },
+  "heightFog": { "top": -24, "aboveCut": 30, "amount": 1, "color": "#84B6C7" },
+  "shadows": { "strength": 0.78 },
+  "rim": { "color": "#D8F7FF", "intensity": 0.26, "power": 3, "scenery": 0.05 },
+  "grading": { "shoulder": 0.79 },
+  "curvature": { "down": 74, "start": 600 }
+}

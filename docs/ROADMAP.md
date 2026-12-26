@@ -220,6 +220,8 @@ besoin (pas forcément terminés).
 | C50 | Finitions — Jauges des bonus en vol | C12, C25, C45 | Brouillon | [C50](chantiers/C50-jauges-bonus.md) |
 | C51 | Finitions — Transitions entre les mondes | C24, C38, C39, C40, C41 | Brouillon | [C51](chantiers/C51-transitions-mondes.md) |
 | C52 | Heurts latéraux contre les toits | C06, C07, C44 | Brouillon | [C52](chantiers/C52-collisions-toits.md) |
+| C54 | Décor de Mons | C24, C22, C08 | En essai sur `mons-bruxelles` | [C54](chantiers/C54-mons.md) |
+| C55 | Décor de Bruxelles | C24, C22, C08 | En essai sur `mons-bruxelles` | [C55](chantiers/C55-bruxelles.md) |
 
 ### C01 — Rendu 3D et scène
 Caméra perspective, éclairage simple (directionnel + ambiant teinté), brouillard de
@@ -768,6 +770,18 @@ Expliquer les contacts signalés à la relecture de six raccords et d'un
 parcours, puis corriger leur cause. Les cas de référence et les critères
 de fin sont dans la [fiche C52](chantiers/C52-collisions-toits.md).
 
+### C54 et C55 — Mons et Bruxelles
+
+Les deux villes sont jouables sur `mons-bruxelles`, en partie ordinaire
+et dans le défi du jour. Les [modèles de vol](MONS-BRUXELLES.md) reprennent
+les repères de la galerie. L’ordre de J7 et la version publiée restent inchangés.
+
+- [Mons](chantiers/C54-mons.md) — Passer sous un portique près de la gare,
+  puis gagner les toits pour découvrir la cour de la Polytech et la cité Houzeau.
+- [Bruxelles](chantiers/C55-bruxelles.md) — Longer les rails à Flagey,
+  contourner les kiosques et retrouver les allées du Solbosch et les façades
+  dorées de la Grand-Place.
+
 ## 5. Jalons
 
 | Jalon | Résultat attendu | Chantiers (ou parties) |
@@ -926,6 +940,8 @@ que le jeu est agréable à jouer.
 | **Canyon désertique** (jouable depuis la 0.33.0) | arches rocheuses, couloirs étroits, montgolfières | sensation de vitesse, peu d'objets à modéliser |
 | Vallée alpine | téléphériques (câbles mobiles), sapins, barrages, ponts | contraste neige / ciel |
 | **Côte et falaises** (jouable depuis la 0.33.0) | phares, ponts suspendus, voiliers, mouettes | couleurs vives |
+| [Mons](chantiers/C54-mons.md) | portiques ferroviaires, rampes, halles | du niveau des quais aux toits de brique, le beffroi en repère |
+| [Bruxelles](chantiers/C55-bruxelles.md) | kiosques, supports de caténaire | changements de voie entre les rues étroites et les espaces ouverts d’Ixelles et de l’ULB |
 | Zone industrielle | cheminées, fumées, passerelles, tuyauteries | ambiance, obstacles en hauteur |
 | Jungle et cascades | ponts de lianes, arbres géants, rochers | végétation dense |
 | Ville néon (nuit) | dirigeables lumineux, enseignes, monorails | éclairage spectaculaire, plus cher en rendu |

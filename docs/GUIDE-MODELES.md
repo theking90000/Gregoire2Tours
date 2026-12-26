@@ -4,8 +4,9 @@ Ce guide explique comment voir, retoucher, créer ou importer un modèle 3D du j
 (immeuble, obstacle, décor). Il ne suppose aucune connaissance de la 3D. Comptez
 quelques minutes pour un réglage, un quart d'heure pour un nouveau modèle simple.
 
-Tous les modèles du jeu sont **inventés** : pas de vrai bâtiment, pas de marque, pas
-de compagnie aérienne.
+Les modèles du jeu sont inventés, sauf les repères de
+[Mons et Bruxelles](MONS-BRUXELLES.md) recréés pour ces deux biomes.
+Les marques et les compagnies aériennes restent fictives.
 
 ## 1. En bref
 

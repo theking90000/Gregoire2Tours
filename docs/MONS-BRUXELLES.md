@@ -37,13 +37,55 @@ sont interprétés, en particulier les statues. Les vitres sont opaques ou ajour
   A, K, NB et S et le mobilier des allées complètent le campus.
 - **Mobilier** réunit quatre éléments de rue communs aux lieux.
 
-La collection reste hors du catalogue chargé en partie. Pour retenir une pièce,
-partir de son constructeur et du [guide des modèles](GUIDE-MODELES.md).
-Vérifier l’encombrement et les budgets du [biome](GUIDE-BIOMES.md) avant de
-l’enregistrer. La gare, la Polytech, Houzeau, les deux grands édifices gothiques
-de Bruxelles et les bâtiments A, U et J dépassent les 2 500 triangles indicatifs d’un
-bâtiment. Plusieurs ensembles dépassent aussi les dimensions admises par
-`model-list.mjs`. Prévoir de les découper ou de les simplifier selon la vue.
+## Essayer les biomes
+
+Les deux villes participent au tirage ordinaire et au défi du jour.
+Pour piloter sur un départ précis sans affecter sa progression, utiliser
+`just dev --biome=mons --seed=41 --save=memory` ou
+`just dev --biome=bruxelles --seed=41 --save=memory`. Sur le web,
+les paramètres correspondants sont `?biome=mons&seed=41&save=memory`
+et `?biome=bruxelles&seed=41&save=memory`.
+
+| Départ | Première manœuvre | Option de relecture | Ambiances |
+|---|---|---|---|
+| [Mons](chantiers/C54-mons.md) | Se baisser sous le portique, rester au centre | `--moves=down@3.70` | `mons-golden`, `mons-morning` |
+| [Bruxelles](chantiers/C55-bruxelles.md) | Contourner les kiosques à gauche, revenir au centre | `--moves=left@3,right@8` | `bruxelles-clear`, `bruxelles-pearl` |
+
+Sur une sauvegarde vierge, le tutoriel précède le parcours. Ajouter
+l’option de relecture pour passer directement au premier tronçon et le
+franchir automatiquement. Sur le web, ajouter `&moves=down@3.70` ou
+`&moves=left@3,right@8`. L’option `--ambiance=` force une lumière pour
+toute la partie. Pour tester les changements de ville et leurs
+fondus, laisser la lumière libre et suivre le [guide des biomes](GUIDE-BIOMES.md#vérifier-le-passage-en-vol).
+
+### Passer de la maquette au vol
+
+La galerie conserve les 66 GLB détaillés. Le catalogue du jeu utilise
+[des versions adaptées au vol](../tools/assets/cities.mjs). Chaque ensemble
+latéral tient en un seul maillage de 1 000 triangles au plus.
+
+- [Mons](../assets/world/biomes/mons.json) aligne six ensembles, dont la gare
+  avec ses cinq quais et sa rame, le beffroi et les façades de la Grand-Place,
+  la Polytech et la cité Houzeau. Le [lot 12](../tools/world/segments/lot-12.mjs)
+  commence par `mons-station`.
+- [Bruxelles](../assets/world/biomes/bruxelles.json) en place huit.
+  Flagey et le tram font face aux étangs. Le U et le Janson encadrent
+  l’avenue du campus, avec le A dans le prolongement. Le
+  [lot 13](../tools/world/segments/lot-13.mjs) commence par `brussels-flagey`.
+- Les deux lots fournissent chacun dix familles locales, soit dix-huit
+  tronçons avec les miroirs. Les grilles partagées gardent un seul identifiant.
+  Les monuments reviennent à intervalles fixes le long des dalles de 240 m,
+  indépendamment du choix des obstacles. Les maquettes des fiches illustrent
+  la composition et rapprochent certains monuments pour le cadrage.
+- Les portiques, kiosques, bras de caténaire et immeubles de la grille
+  portent les collisions. Le sol, les rails et les repères latéraux sont
+  décoratifs. Les silhouettes conservent le niveau de la chaussée et les
+  ouvertures des obstacles pendant le chargement.
+
+Pour modifier les décors, partir de [mons-landmark.mjs](../tools/assets/families/mons-landmark.mjs)
+ou [brussels-landmark.mjs](../tools/assets/families/brussels-landmark.mjs).
+Régénérer avec `just assets` pour le vol et `just belgium` pour la galerie.
+Rejouer `just segments` après toute modification des lots.
 
 ## Repères photographiques et plans
 

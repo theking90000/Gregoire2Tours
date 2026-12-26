@@ -263,7 +263,7 @@ public:
     static constexpr usize kEffectMeshes =
         5 + ExplosionLook{}.fire.size() + ExplosionLook{}.smoke.size() +
         ExplosionLook{}.debris.size() + PowerUpLook{}.flame_colors.size();
-    static constexpr u32 kMaxMeshes    = 256;
+    static constexpr u32 kMaxMeshes    = gfx::Device::kMeshCapacity;
     static constexpr u32 kMaxInstances = 4096;
 
     explicit SceneView(const gfx::Device& device, ShadowQuality shadows = {});
