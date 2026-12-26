@@ -85,8 +85,8 @@ publics du jeu. Ne jamais y mettre de secret.
 
 ## 3. Lier deux appareils
 
-1. Sur A, ouvrir **Réglages → Compte**.
-   Créer le compte et noter le code de secours de 32 caractères. Garder
+1. Sur A, ouvrir **Réglages → Compte → Créer un compte**.
+   Choisir un pseudo public, confirmer et noter le code de secours de 32 caractères. Garder
    ce code hors de l’appareil et ne le communiquer à personne.
 2. Sur B, demander la liaison. B affiche six chiffres valables trois minutes.
 3. Sur A, saisir les six chiffres de B, y compris les éventuels zéros au
@@ -106,10 +106,13 @@ ne supprime pas les copies locales déjà présentes sur les appareils.
 
 ### Choisir ou changer son pseudo
 
-Dans **Réglages → Compte**, choisir un pseudo public de 3 à 16 caractères.
+La création d’un compte demande un pseudo public de 3 à 16 caractères.
 Utiliser des lettres de A à Z sans accent, des chiffres, des tirets ou des
 tirets bas. Les majuscules et les minuscules ne distinguent pas deux pseudos.
-Un identifiant automatique est affiché tant que le compte n’a pas de pseudo.
+Si le pseudo est pris, en choisir un autre. Le compte est créé seulement
+quand le serveur accepte le pseudo. Pour le changer ensuite, ouvrir
+**Réglages → Compte → Modifier le pseudo**. Les anciens comptes sans pseudo
+peuvent toujours en choisir un depuis ce même écran.
 
 Le changement s’applique à tous les appareils liés. Il conserve le record,
 le rang et la sauvegarde. L’ancien pseudo redevient disponible.

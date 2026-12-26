@@ -33,7 +33,7 @@ machine, du disque et des sauvegardes. Aucun service externe à payer par joueur
 
 Le compte conserve un identifiant aléatoire de huit chiffres hexadécimaux, les clés
 publiques des appareils, l'empreinte du code de secours, le dernier profil
-partagé, le pseudo facultatif et son meilleur score en ligne. Le classement
+partagé, le pseudo et son meilleur score en ligne. Le classement
 public expose l'identifiant, le pseudo choisi, le score et le rang. Les défis et quotas
 sont en mémoire seule. Les codes de liaison expirent après trois minutes et
 sont purgés à la prochaine création, demande de liaison ou récupération.
@@ -82,7 +82,7 @@ Sur erreur réseau après une écriture, relire l'état avant de réessayer.
 
 | Requête signée | Entrée et résultat |
 |---|---|
-| POST /v1/account | Crée un compte et renvoie `{"recovery":"…"}`. Conserver hors appareil ces 32 caractères aléatoires. |
+| POST /v1/account | Crée un compte avec `{"username":"Pilote_7"}` et renvoie `{"recovery":"…"}`. Conserver hors appareil ces 32 caractères aléatoires. |
 | POST /v1/link | Nouvel appareil, renvoie `{"code":"012345"}`. Le code à six chiffres est une chaîne valable trois minutes. Une nouvelle demande remplace la précédente. |
 | POST /v1/approve | Appareil déjà lié, `{"code":"012345"}` associe la clé du nouvel appareil. Conserver les zéros initiaux. Code inconnu, expiré ou utilisé, 404 `invalid_code`. Limite de 16 appareils. |
 | GET /v1/devices | `{"name":"1234abcd","username":"Pilote_7","devices":["…","…"]}` contient les clés publiques liées. Le nouvel appareil peut vérifier son association ici. |
@@ -100,8 +100,10 @@ puis régénérer le code avec `POST /v1/recovery`.
 ### Pseudo public
 
 Le champ `name` est l'identifiant permanent du compte. Le champ `username`
-est absent tant que le joueur n'a pas choisi de pseudo. Dans ce cas, afficher
-`name`. Un pseudo contient 3 à 16 lettres sans accent (A à Z, a à z), chiffres,
+est obligatoire à la création. Si le pseudo est refusé, aucun compte n'est
+créé et le même appareil peut réessayer avec un autre pseudo. Pour les
+anciens comptes sans pseudo, afficher `name` jusqu'au premier choix.
+Un pseudo contient 3 à 16 lettres sans accent (A à Z, a à z), chiffres,
 tirets ou tirets bas. Le serveur renvoie 400 `invalid_username` si le format
 est incorrect et 409 `username_taken` si le pseudo appartient à un autre compte
 ou correspond à un identifiant permanent, sans distinction de casse.

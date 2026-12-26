@@ -54,3 +54,6 @@ commune aux plateformes. Le code de secours est indépendant du fournisseur.
 - 2026-12-26 — Martin demande de passer de huit à six chiffres pour la
   liaison. Le code à usage unique reste valable trois minutes. Le code
   de secours et les identifiants de compte ne changent pas.
+- 2026-12-26 — Martin demande que tout nouveau compte ait un pseudo
+  choisi dès l'inscription. Le serveur réserve le pseudo et crée le compte
+  en une seule transaction. Les anciens comptes restent utilisables.
