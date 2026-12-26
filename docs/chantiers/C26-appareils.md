@@ -43,3 +43,11 @@ commune aux plateformes. Le code de secours est indépendant du fournisseur.
   vérifié ce parcours sans lancer de partie. Essais de saisie tactiles
   simulés sur petit écran. Compilations Fedora avec et sans service, WebGL2
   connecté. Aucun essai physique sur téléphone.
+- 2026-12-26 — À la demande de Martin, déplacer la gestion du compte dans
+  **Réglages → Compte** et réserver le trophée de l'accueil au classement.
+  Le joueur peut choisir puis modifier son pseudo public. La saisie accepte
+  de 3 à 16 lettres latines sans accent, chiffres, tirets ou tirets bas. La
+  comparaison des noms ignore la casse. `PUT /v1/username` utilise une
+  requête signée. `username` change sans toucher à l'identifiant permanent
+  `name`, aux appareils, au profil ni aux scores. Les comptes existants
+  gardent leur identifiant comme libellé tant qu'aucun pseudo n'est choisi.

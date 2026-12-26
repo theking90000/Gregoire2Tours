@@ -85,14 +85,14 @@ publics du jeu. Ne jamais y mettre de secret.
 
 ## 3. Lier deux appareils
 
-1. Sur A, ouvrir le compte depuis le trophée du record sur l’accueil.
+1. Sur A, ouvrir **Réglages → Compte**.
    Créer le compte et noter le code de secours de 32 caractères. Garder
    ce code hors de l’appareil et ne le communiquer à personne.
 2. Sur B, demander la liaison. B affiche huit chiffres valables trois minutes.
 3. Sur A, saisir les huit chiffres de B et approuver la liaison.
    N’approuver que le code affiché sur son propre appareil.
-4. Sur B, actualiser la liste. Vérifier que les deux appareils affichent le
-   même nom de compte et deux identifiants d’appareil distincts.
+4. Sur B, actualiser le compte. Vérifier que les deux appareils affichent le
+   même compte et deux identifiants d’appareil distincts.
 
 Chaque appareil signe ses propres demandes. Il n’y a jamais de clé privée à
 copier. En cas de perte d’un appareil, le retirer depuis un autre appareil
@@ -102,6 +102,16 @@ remplace le code de secours.** Noter le nouveau code.
 
 La suppression du compte efface les données actives sur le serveur. Elle
 ne supprime pas les copies locales déjà présentes sur les appareils.
+
+### Choisir ou changer son pseudo
+
+Dans **Réglages → Compte**, choisir un pseudo public de 3 à 16 caractères.
+Utiliser des lettres de A à Z sans accent, des chiffres, des tirets ou des
+tirets bas. Les majuscules et les minuscules ne distinguent pas deux pseudos.
+Un identifiant automatique est affiché tant que le compte n’a pas de pseudo.
+
+Le changement s’applique à tous les appareils liés. Il conserve le record,
+le rang et la sauvegarde. L’ancien pseudo redevient disponible.
 
 ## 4. Retrouver sa progression
 
@@ -135,10 +145,11 @@ pas la sauvegarde.
 
 ## 5. Consulter le classement
 
-Dans le compte lié, ouvrir « Classement » depuis le trophée. Le serveur
-affiche les dix meilleurs comptes et le rang personnel, même en dehors
-des dix premiers. Il identifie chaque compte par un nom aléatoire. En cas
-d’égalité, le nom détermine l’ordre.
+Sur l’accueil, toucher le **trophée** pour ouvrir directement le classement.
+Les dix premiers sont visibles sans compte. Pour apparaître au classement,
+lier un compte dans **Réglages → Compte** puis terminer un vol. Le joueur
+connecté voit aussi son rang personnel, même au-delà de la dixième place.
+En cas d’égalité, l’identifiant permanent du compte détermine l’ordre.
 
 Si le serveur est indisponible, le meilleur résultat en attente est conservé
 localement pour son compte. Revenir au menu une fois la connexion rétablie

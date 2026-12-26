@@ -153,6 +153,7 @@ Décollage (court, depuis la piste du biome de la partie, voir C13) → vol qui 
 | 2026-12-06 | **Bibliothèque mathématique maison** dans `core` (`g2t/core/math/…`, pas de glm) ; nouveau module **`anim`** (easing, lissage, ressorts, tweens), voir [C04](chantiers/C04-animation.md) |
 | 2026-12-14 | **100 % local** jusqu'au jalon J6 : aucun appel réseau autre que le téléchargement du jeu et de ses assets ; la sauvegarde reste sur l'appareil (voir [C30](chantiers/C30-stockage.md), décision 10) |
 | 2026-12-26 | Martin autorise les envois directs sur `main` après chaque étape significative. Ne jamais forcer. Envoyer la branche seule sans étiquette. Toute publication de version reste soumise à un accord distinct. |
+| 2026-12-26 | Le trophée de l’accueil ouvre directement le classement public. La gestion du compte et du pseudo se trouve dans les réglages. Il faut un compte lié pour inscrire un score et voir son rang personnel. |
 
 ---
 
@@ -625,8 +626,8 @@ Points d'accroche laissés par C11 (relecture T6, 2026-12-12) :
 ---
 
 ### C26 — Identité et appareils (en ligne)
-J6. Le trophée de l'accueil donne accès au compte quand le service est
-configuré. Chaque appareil a sa propre clé Ed25519. La clé privée ne quitte
+J6. **Réglages → Compte** permet de choisir ou de changer le pseudo et de
+gérer les appareils. Chaque appareil a sa propre clé Ed25519. La clé privée ne quitte
 jamais l'appareil. Un code à huit chiffres identifie la demande de liaison
 pendant trois minutes. Un appareil déjà lié l'approuve par une demande signée.
 On peut retirer un appareil perdu ou récupérer le compte avec le code de
@@ -644,7 +645,8 @@ leur total dépasse le solde. Les prochains gains couvrent l'écart avant
 que de nouvelles pièces soient disponibles.
 
 ### C29 — Classement en ligne
-J6. Le trophée donne accès aux dix premiers comptes et au rang du joueur.
+J6. Le trophée de l'accueil ouvre le classement sans passer par un sous-menu.
+Les dix premiers sont publics. Le joueur connecté voit aussi son rang.
 Chaque appareil signe ses résultats. Le serveur compare les points, la
 distance, le temps de vol et le multiplicateur. Il conserve le meilleur
 résultat accepté par compte. Une triche plausible reste possible. Le

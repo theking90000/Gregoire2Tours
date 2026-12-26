@@ -34,3 +34,8 @@ durées de validité. Contrat et exploitation dans `server/`.
   Sauvegarde SQLite restaurée localement. Les bornes de plausibilité ne
   détectent pas un résultat inventé qui les respecte. Pas de déploiement
   ni de test en charge.
+- 2026-12-26 — Ajout des pseudos et du classement public dans `a33ec64`.
+  La table des pseudos est ajoutée au démarrage sur les bases existantes.
+  Un en-tête d'identité partiel ne donne pas lieu à un accès anonyme.
+  Les huit tests Go passent, dont la migration d'une base existante.
+  Voir [le contrat HTTP](../../server/README.md).

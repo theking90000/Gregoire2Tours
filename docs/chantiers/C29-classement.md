@@ -41,3 +41,11 @@ contrôles et exclure les parties aidées par les outils de développement.
   à jour le rang de l'autre compte. Interactions vérifiées dans les zones
   sûres de 280 × 540 et 568 × 280. Pas de partie manuelle. Le contrôle
   de plausibilité ne protège pas contre un résultat inventé cohérent.
+- 2026-12-26 — Le trophée ouvre directement le classement. Sans compte,
+  `GET /v1/leaderboard` ne renvoie que le top 10. L'écran indique comment
+  se connecter pour y apparaître. Avec une identité liée, la réponse
+  signée inclut le rang personnel. Le pseudo est affiché quand il existe.
+  L'identifiant permanent départage les égalités, même après renommage.
+  Le test du client Wasm sous Chromium a vérifié la lecture invitée sans
+  défi de signature ni création de clé. Un compte temporaire a aussi permis
+  de vérifier la saisie et l'affichage du pseudo dans les menus.
