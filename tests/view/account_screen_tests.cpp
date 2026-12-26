@@ -144,7 +144,9 @@ TEST_CASE("account: a username fits the small safe area and accepts typed charac
     for (const Vec2 size : {Vec2{280, 540}, Vec2{568, 280}}) {
         const auto screen =
             ui::Screen::of(size, 1, {{0.05f, 0.07f}, {0.95f, 0.93f}}, view::kUiStyle.scale);
-        const auto keys = [&] {
+        bool       can_submit = false;
+        const auto keys       = [&] {
+            can_submit = false;
             batch->clear();
             menu.build(*batch, screen, &frame);
             CHECK(batch->dropped() == 0);
@@ -164,6 +166,8 @@ TEST_CASE("account: a username fits the small safe area and accepts typed charac
                 if (const auto input = menu.take();
                     input && input->action == view::AccountAction::Digit) {
                     digits.push_back(input->digit);
+                } else if (input && input->action == view::AccountAction::Confirm) {
+                    can_submit = true;
                 }
             }
             return digits;
@@ -172,12 +176,18 @@ TEST_CASE("account: a username fits the small safe area and accepts typed charac
         frame.numbers   = false;
         frame.uppercase = false;
         CHECK(keys() == "azertyuiopqsdfghjklmwxcvbn_-");
+        CHECK_FALSE(can_submit);
+        frame.code      = "Az";
         frame.uppercase = true;
         CHECK(keys() == "AZERTYUIOPQSDFGHJKLMWXCVBN_-");
+        CHECK_FALSE(can_submit);
+        frame.code    = "Az0";
         frame.numbers = true;
         CHECK(keys() == "1234567890_-");
+        CHECK(can_submit);
         frame.code = "Pilote_123456789";
         CHECK(keys().empty());
+        CHECK(can_submit);
         for (auto c : std::string_view("Az0_-")) {
             CHECK(menu.feed({.type = input::EventType::Character, .character = static_cast<u32>(c)})
                       .claimed);
@@ -193,4 +203,31 @@ TEST_CASE("account: a username fits the small safe area and accepts typed charac
         const auto submit = menu.take();
         CHECK((submit && submit->action == view::AccountAction::Confirm));
     }
+}
+
+TEST_CASE("account: queued keyboard input cannot accept the registration notice") {
+    const auto          batch = std::make_unique<ui::Batch>();
+    view::AccountScreen menu(testing::game_font().font);
+    view::AccountFrame  frame;
+    frame.page = view::AccountPage::Username;
+    frame.code = "WWWWWWWWWWWWWWWW";
+    const auto screen =
+        ui::Screen::of({280, 540}, 1, {{0.05f, 0.07f}, {0.95f, 0.93f}}, view::kUiStyle.scale);
+    menu.build(*batch, screen, &frame);
+    const input::Event enter{.type = input::EventType::KeyDown, .key = input::Key::Enter};
+    CHECK(menu.feed(enter).claimed);
+    CHECK(menu.feed(enter).claimed);
+    const auto next = menu.take();
+    REQUIRE((next && next->action == view::AccountAction::Confirm));
+    frame.page = view::AccountPage::Create;
+    batch->clear();
+    menu.build(*batch, screen, &frame);
+    CHECK_FALSE(menu.take());
+    CHECK(batch->dropped() == 0);
+    CHECK(std::ranges::all_of(batch->quads(), [&](const ui::Quad& quad) {
+        return screen.safe.contains(quad.rect.center());
+    }));
+    CHECK(menu.feed({.type = input::EventType::KeyDown, .key = input::Key::Escape}).claimed);
+    const auto back = menu.take();
+    CHECK((back && back->action == view::AccountAction::Back));
 }

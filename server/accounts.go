@@ -31,7 +31,7 @@ func dispatch(tx *sql.Tx, route, key string, body []byte) (object, error) {
 		case "POST /v1/recover":
 			return recoverAccount(tx, key, body)
 		default:
-			return newAccount(tx, key)
+			return newAccount(tx, key, body)
 		}
 	}
 	if name == "" {
@@ -122,7 +122,7 @@ func listDevices(tx *sql.Tx, name string) (object, error) {
 	return data, rows.Err()
 }
 
-func newAccount(tx *sql.Tx, key string) (object, error) {
+func newAccount(tx *sql.Tx, key string, body []byte) (object, error) {
 	recovery := token(16)
 	hash := sha256.Sum256([]byte(recovery))
 	for range 4 {
@@ -134,6 +134,9 @@ func newAccount(tx *sql.Tx, key string) (object, error) {
 			return nil, err
 		}
 		if n, _ := res.RowsAffected(); n == 1 {
+			if _, err = setUsername(tx, name, body); err != nil {
+				return nil, err
+			}
 			_, err = tx.Exec("INSERT INTO devices VALUES(?,?)", key, name)
 			return object{"recovery": recovery}, err
 		}

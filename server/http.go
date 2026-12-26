@@ -212,7 +212,7 @@ func (a *api) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	switch route {
-	case "POST /v1/account", "POST /v1/link", "POST /v1/recovery":
+	case "POST /v1/link", "POST /v1/recovery":
 		if !decode(body, &struct{}{}) {
 			respond(w, nil, invalid)
 			return

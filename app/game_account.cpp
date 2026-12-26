@@ -44,20 +44,24 @@ constexpr std::string_view kInvalid = "Réponse invalide. Actualisez le compte."
     return keys;
 }
 [[nodiscard]] std::string_view failure(int status, std::string_view path) noexcept {
-    if (path == "/v1/username") {
-        if (status == 409) {
-            return "Ce pseudo est déjà pris.";
-        }
-        if (status == 400) {
-            return "Pseudo invalide.";
-        }
-    }
     switch (status) {
     case 403: return "Code de secours refusé.";
     case 404: return path == "/v1/approve" ? "Code invalide ou expiré." : "Appareil introuvable.";
     case 409: return "Vérifiez les appareils liés.";
     case 429: return "Trop de demandes. Patientez une minute.";
     default: return "Service indisponible. Actualisez le compte.";
+    }
+}
+
+void show_failure(view::AccountFrame& frame, int status, std::string_view path,
+                  const yyjson_val* root) {
+    const auto error = word(yyjson_obj_get(root, "error"));
+    if ((frame.page == Page::Create || frame.page == Page::Username) &&
+        (error == "username_taken" || error == "invalid_username")) {
+        frame.page    = Page::Username;
+        frame.message = error == "username_taken" ? "Ce pseudo est déjà pris." : "Pseudo invalide.";
+    } else {
+        frame.message = failure(status, path);
     }
 }
 } // namespace
@@ -81,7 +85,7 @@ GameAccount::GameAccount(platform::Storage& storage) : storage_(storage), client
 void GameAccount::page(Page next) {
     frame_.message = {};
     frame_.page    = next;
-    if (next != Page::ConfirmRecovery) {
+    if (next != Page::ConfirmRecovery && next != Page::Create) {
         frame_.code.clear();
     }
 }
@@ -129,13 +133,17 @@ void GameAccount::confirm() {
         page(Page::Home);
         break;
     case Page::Username:
-        if (view::valid_username(frame_.code)) {
-            request("PUT", "/v1/username", std::format(R"({{"username":"{}"}})", frame_.code));
-        } else {
+    case Page::Create:
+        if (!view::valid_username(frame_.code)) {
             frame_.message = "3 à 16 caractères requis.";
+        } else if (frame_.page == Page::Username && frame_.name.empty()) {
+            page(Page::Create);
+        } else {
+            const bool create = frame_.page == Page::Create;
+            request(create ? "POST" : "PUT", create ? "/v1/account" : "/v1/username",
+                    std::format(R"({{"username":"{}"}})", frame_.code));
         }
         break;
-    case Page::Create: request("POST", "/v1/account"); break;
     case Page::Approve:
         if (valid(frame_.code, view::kLinkCodeDigits, kDigits)) {
             request("POST", "/v1/approve", std::format(R"({{"code":"{}"}})", frame_.code));
@@ -172,6 +180,8 @@ void GameAccount::act(view::AccountInput input) {
             binding_    = Binding::Declined;
             frame_.sync = "Profil local. Actualisez pour fusionner.";
             page(Page::Home);
+        } else if (frame_.page == Page::Create) {
+            frame_.page = Page::Username;
         } else if (frame_.page == Page::ConfirmRecovery) {
             frame_.page = Page::Recover; // edit the entered code before trying again
         } else if (frame_.page != Page::Backup) {
@@ -182,6 +192,7 @@ void GameAccount::act(view::AccountInput input) {
         reload_ranking_       = true;
         frame_.ranking_status = "Actualisation…";
         break;
+    case Create:
     case Username:
         page(Page::Username);
         frame_.code      = frame_.username;
@@ -192,7 +203,6 @@ void GameAccount::act(view::AccountInput input) {
     case Numbers: frame_.numbers = !frame_.numbers; break;
     case Security: page(Page::Security); break;
     case Refresh: request("GET", "/v1/devices"); break;
-    case Create: page(Page::Create); break;
     case Link: request("POST", "/v1/link"); break;
     case Approve: page(Page::Approve); break;
     case Recover: page(Page::Recover); break;
@@ -278,13 +288,13 @@ AccountChange GameAccount::receive(const platform::SignedReply& reply) {
         }
         return AccountChange::None;
     }
-    if (reply.status != 200) {
-        frame_.message = failure(reply.status, path);
-        return AccountChange::None;
-    }
     const std::unique_ptr<yyjson_doc, decltype(&yyjson_doc_free)> doc(
         yyjson_read(reply.body.data(), reply.body.size(), 0), yyjson_doc_free);
     const auto* root = yyjson_doc_get_root(doc.get());
+    if (reply.status != 200) {
+        show_failure(frame_, reply.status, path, root);
+        return AccountChange::None;
+    }
     if (!yyjson_is_obj(root)) {
         frame_.message = kInvalid;
         return AccountChange::None;

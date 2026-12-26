@@ -107,7 +107,8 @@ public:
                !state.numbers);
         choice(Action::Numbers, state.numbers ? "Lettres" : "123", 4, kColors.blue, 2, 5);
         choice(Action::Undo, "Effacer", 4, kColors.blue, 3, 5, !state.code.empty());
-        choice(Action::Confirm, "OK", 4, kColors.green, 4, 5, valid_username(state.code));
+        choice(Action::Confirm, state.name.empty() ? "Suite" : "OK", 4, kColors.green, 4, 5,
+               valid_username(state.code));
     }
 
     void devices(const AccountFrame& state) {
@@ -187,8 +188,9 @@ public:
         case Page::Create:
             heading("Créer un compte", "Le profil et le score seront partagés",
                     "avec le serveur du jeu.");
-            middle("Le pseudo et le meilleur score", 0);
-            middle("seront visibles dans le classement.", 1);
+            middle(state.code, 0);
+            middle("Le pseudo et le meilleur score", 1);
+            middle("seront visibles dans le classement.", 2);
             break;
         case Page::Merge:
             heading("Fusionner les profils ?", "Ce profil local a déjà servi",
@@ -334,6 +336,10 @@ void AccountScreen::build(ui::Batch& batch, const ui::Screen& screen, const Acco
     if (!active_) {
         input_.clear();
         return;
+    }
+    if (editing_ && frame->page == Page::Create) {
+        // A second queued Enter must not confirm creation before the notice is visible.
+        input_.clear();
     }
     home_    = ranking || frame->page == Page::Home || frame->busy;
     editing_ = !home_ && (frame->page == Page::Username || frame->page == Page::Approve ||

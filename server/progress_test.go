@@ -13,7 +13,7 @@ import (
 
 func linkedPair(t *testing.T, a *api) (client, client) {
 	first, second := device(t, a), device(t, a)
-	first.call("POST", "/v1/account", "{}", 200)
+	first.call("POST", "/v1/account", `{"username":"Alice"}`, 200)
 	code := second.call("POST", "/v1/link", "{}", 200)["code"].(string)
 	first.call("POST", "/v1/approve", `{"code":"`+code+`"}`, 200)
 	return first, second
@@ -50,7 +50,7 @@ func TestProfileCompareAndSwap(t *testing.T) {
 	first.call("PUT", "/v1/profile", put(1, string(data)), 409)
 	first.call("POST", "/v1/revoke", `{"key":"`+second.key+`"}`, 200)
 	second.call("GET", "/v1/profile", "", 401)
-	second.call("POST", "/v1/account", "{}", 200)
+	second.call("POST", "/v1/account", `{"username":"Bob"}`, 200)
 	if second.call("GET", "/v1/profile", "", 200)["profile"] != nil {
 		t.Fatal("profile leaked")
 	}
@@ -65,7 +65,7 @@ func TestRankingUsesBestPerAccount(t *testing.T) {
 	a := testAPI(t, filepath.Join(t.TempDir(), "game.db"))
 	first, second := linkedPair(t, a)
 	other := device(t, a)
-	other.call("POST", "/v1/account", "{}", 200)
+	other.call("POST", "/v1/account", `{"username":"Charlie"}`, 200)
 	board := other.call("GET", "/v1/leaderboard", "", 200)
 	if board["me"].(map[string]any)["rank"] != float64(0) || len(board["top"].([]any)) != 0 {
 		t.Fatal(board)
@@ -112,7 +112,7 @@ func TestPublicScoresAndIdentity(t *testing.T) {
 	}
 	c.call("GET", path, "", 401)
 	c.call("PUT", "/v1/username", `{"username":"Pilote"}`, 401)
-	c.call("POST", "/v1/account", "{}", 200)
+	c.call("POST", "/v1/account", `{"username":"Gregoire"}`, 200)
 	c.call("POST", "/v1/score", `{"score":123,"distance":1230,"duration_ms":6000,"multiplier":1}`, 200)
 	c.call("PUT", "/v1/username", `{"username":"Pilote"}`, 200)
 	req := c.signed("GET", path, "")
@@ -131,7 +131,7 @@ func TestUsernameUpgrade(t *testing.T) {
 	a := testAPI(t, path)
 	first, second := linkedPair(t, a)
 	other := device(t, a)
-	other.call("POST", "/v1/account", "{}", 200)
+	other.call("POST", "/v1/account", `{"username":"Charlie"}`, 200)
 	const flight = `{"score":123,"distance":1230,"duration_ms":6000,"multiplier":1}`
 	first.call("POST", "/v1/score", flight, 200)
 	other.call("POST", "/v1/score", flight, 200)
@@ -150,6 +150,9 @@ func TestUsernameUpgrade(t *testing.T) {
 		first.a, second.a, other.a = a, a, a
 	}
 	reopen()
+	if v := second.call("GET", "/v1/devices", "", 200); v["name"] != before["name"] || v["username"] != nil {
+		t.Fatal("legacy account changed before choosing a username", v)
+	}
 	set := func(c client, value string, status int) {
 		payload, err := json.Marshal(object{"username": value})
 		if err != nil {

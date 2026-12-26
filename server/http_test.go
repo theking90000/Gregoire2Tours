@@ -69,8 +69,8 @@ func (c client) call(method, path, body string, status int) object {
 func TestSignedRequests(t *testing.T) {
 	a := testAPI(t, filepath.Join(t.TempDir(), "game.db"))
 	c := device(t, a)
-	c.call("POST", "/v1/account", `{"unexpected":true}`, 400)
-	c.call("POST", "/v1/account", "{}", 200)
+	c.call("POST", "/v1/account", `{"username":"Gregoire","unexpected":true}`, 400)
+	c.call("POST", "/v1/account", `{"username":"Gregoire"}`, 200)
 	c.call("DELETE", "/v1/account", "{}", 400)
 	req := c.signed("GET", "/v1/devices", "")
 	c.send(req, 200)
@@ -90,10 +90,35 @@ func TestSignedRequests(t *testing.T) {
 	c.call("GET", "/v1/devices", "", 200)
 }
 
+func TestRegistrationReservesUsernameAtomically(t *testing.T) {
+	a := testAPI(t, filepath.Join(t.TempDir(), "game.db"))
+	first, next := device(t, a), device(t, a)
+	first.call("POST", "/v1/account", `{"username":"Pilote_7"}`, 200)
+	for _, body := range []string{"{}", `{"username":"ab"}`, `{"username":"a b"}`} {
+		if got := next.call("POST", "/v1/account", body, 400)["error"]; got != "invalid_username" {
+			t.Fatal(got)
+		}
+	}
+	if got := next.call("POST", "/v1/account", `{"username":"pilote_7"}`, 409)["error"]; got != "username_taken" {
+		t.Fatal(got)
+	}
+	next.call("GET", "/v1/devices", "", 401)
+	var count int
+	if err := a.db.QueryRow("SELECT COUNT(*) FROM accounts").Scan(&count); err != nil || count != 1 {
+		t.Fatal("orphaned account", count, err)
+	}
+	next.call("POST", "/v1/account", `{"username":"Pilote_8"}`, 200)
+	if got := next.call("GET", "/v1/devices", "", 200)["username"]; got != "Pilote_8" {
+		t.Fatal(got)
+	}
+	first.call("PUT", "/v1/username", `{"username":"Pilote_9"}`, 200)
+	next.call("PUT", "/v1/username", `{"username":"Pilote_7"}`, 200)
+}
+
 func TestLinkCodeRequiresSixDigits(t *testing.T) {
 	a := testAPI(t, filepath.Join(t.TempDir(), "game.db"))
 	old, next := device(t, a), device(t, a)
-	old.call("POST", "/v1/account", "{}", 200)
+	old.call("POST", "/v1/account", `{"username":"Gregoire"}`, 200)
 	link := next.call("POST", "/v1/link", "{}", 200)["code"].(string)
 	if len(link) != 6 || strings.Trim(link, "0123456789") != "" {
 		t.Fatalf("unexpected link code %q", link)
@@ -110,7 +135,7 @@ func TestLinkCodeRequiresSixDigits(t *testing.T) {
 func TestLinkExpiresAndCanBeReplaced(t *testing.T) {
 	a := testAPI(t, filepath.Join(t.TempDir(), "game.db"))
 	old, next := device(t, a), device(t, a)
-	old.call("POST", "/v1/account", "{}", 200)
+	old.call("POST", "/v1/account", `{"username":"Gregoire"}`, 200)
 	link := next.call("POST", "/v1/link", "{}", 200)["code"].(string)
 	if _, err := a.db.Exec("UPDATE links SET expires=0 WHERE code=?", link); err != nil {
 		t.Fatal(err)
@@ -126,7 +151,7 @@ func TestLinkRevokeRecoverAndDelete(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "game.db")
 	a := testAPI(t, path)
 	old, next := device(t, a), device(t, a)
-	code := old.call("POST", "/v1/account", "{}", 200)["recovery"].(string)
+	code := old.call("POST", "/v1/account", `{"username":"Gregoire"}`, 200)["recovery"].(string)
 	old.call("POST", "/v1/link", "{}", 409)
 	next.call("GET", "/v1/devices", "", 401)
 	link := next.call("POST", "/v1/link", "{}", 200)["code"].(string)
