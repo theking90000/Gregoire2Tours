@@ -1434,3 +1434,13 @@ flight.advance(kStep, settings, *environment.ground, 1.0f, overhead); // kNoCeil
   à +44 m (question 11). Le chantier attend la validation finale de l'utilisateur.
 - 2026-12-08 — Chantier validé par l'utilisateur après T8 : **Terminé**. Point laissé à
   C08 : hauteur d'un deuxième étage (vers +88 m pour garder la règle de T7b).
+- 2026-12-26 — Martin signale des crashes en prenant de face une rampe
+  ou un escalier. Reproduction à 500 m/s dans le couloir central, avec
+  l'ordre de se baisser 0,25 s avant la montée. La simulation signalait
+  un choc frontal sur la pente, sur la première marche et au passage
+  de la dernière marche au toit. À 200 m/s, un changement de couloir
+  0,15 s avant le pied de la rampe ou de l'escalier provoquait le même
+  contact, sans se baisser. Depuis `1e596e0`, la simulation et le validateur
+  distinguent les montées franchissables des murs. Les cinq cas atteignent
+  le toit sans heurt. Les essais de prise par le côté déclenchent toujours
+  un heurt latéral. Tests ciblés et compilations native et WebGL2 réussis.

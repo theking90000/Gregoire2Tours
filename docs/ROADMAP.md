@@ -272,7 +272,9 @@ Module `game/world` : **tronçons écrits à la main** dans une notation en gril
 assemblés de façon **seedée** avec des raccords et des respirations, recyclés sans
 allocation ; `World` est le sol et les obstacles de la simulation. Toits atteints par
 une **rampe** (flancs en murs), un **escalier** (3 marches de 11 m) ou un saut depuis un
-**appui** (mât, château d'eau), jamais d'un saut depuis le plancher. Baissé prolongé
+**appui** (mât, château d'eau), jamais d'un saut depuis le plancher. Prises de
+face, rampes et marches se montent sans collision, même en vol baissé. Leurs
+flancs et les murs de toit sans accès restent des obstacles. Baissé prolongé
 tant qu'un obstacle est au-dessus. **Validateur** (`just segments`) : un chemin prouvé
 pour chaque tronçon à 150 et 275 m/s et pour 2 000 seeds, rejoué dans la vraie
 simulation, avec mesures (classe de réaction avec préavis, difficulté estimée, fenêtres

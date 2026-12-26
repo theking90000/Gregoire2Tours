@@ -7,7 +7,7 @@
 ## 0.36.0 — Comptes et classement (26/12/2026)
 
 - Consultez le classement en ligne sans compte ou créez-en un pour y figurer et retrouver votre progression sur vos appareils.
-- Votre avion suit mieux les rampes à grande vitesse et le placement des pièces et des bonus vous laisse le temps d’éviter les obstacles.
+- Les rampes et les escaliers se montent de face sans blocage, et le placement des pièces et des bonus vous laisse le temps d’éviter les obstacles.
 
 ## 0.35.0 — Bonus (25/12/2026)
 
