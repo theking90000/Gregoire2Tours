@@ -407,6 +407,7 @@ appelant.
 | *Outils (JS)* — construire un modèle 3D par programme : formes (`box`, `cylinder`, `extrude`, `prism`, `beam`, `lathe`, `loft` (sections le long de z : fuselages, C10), `tube` (barre ronde le long d'un chemin : aimant, ressort, C25), `repeat`), `Mesh` (déplacer, tourner, fusionner), faces plates et couleurs de sommets (`toArrays`), écriture `.glb` optimisée (`writeMesh`, `writeGlb`) | `tools/assets/modeling/` |
 | *Outils (JS)* — conserver les ouvertures et les flèches d’un obstacle pendant le chargement avec `silhouette(params)` (192 triangles au maximum), déclarer une grande section de décor avec `tile: true` | `tools/assets/catalog.mjs`, `tools/assets/model-list.mjs`, exemple dans `tools/assets/families/port-span.mjs` |
 | *Outils (JS)* — voir tous les modèles et variantes, leurs chiffres et l'échelle (`just gallery`, Vite + three.js, outil de développement jamais livré) | `tools/gallery/` |
+| *Outils (JS)* — collection de Mons et Bruxelles hors du catalogue du jeu, GLB et galerie autonome (`just belgium`) | [Modèles et références](docs/MONS-BRUXELLES.md), `tools/assets/belgium/`, `tools/gallery/belgium/` |
 | Dimensions de la grille en C++ : 3 couloirs (46 m) et hauteurs de l'avion (roulage, étage haut, saut, baissé) (`sim::kLanes`, `lane_x`), copie de `lanes.mjs` vérifiée par `tools/assets/tests/lanes.test.mjs` ; `FlightSettings::lanes` en dérive | `g2t/sim/lanes.hpp` |
 | *Outils (JS)* — dimensions de la grille : 3 couloirs et hauteurs de l'avion (`LANES`, `laneX`, `poses`), validées en C22 puis C05, source de `sim/lanes.hpp` ; vue `/lanes.html` de la galerie | `tools/assets/lanes.mjs` |
 | *Outils (JS)* — importer un modèle fait à la main (`.glb`/`.gltf`, Blender…) au style du jeu : couleurs ramenées à la palette (`nearestRole`), faces plates (`importModel`, `documentToMesh`) ; entrée `source` de `models.mjs` | `tools/assets/import-model.mjs` |
@@ -655,7 +656,7 @@ private:
   conserve le corps précédent avec ses points d’attache et dessine chaque pièce
   dès sa disponibilité. Les collisions viennent du catalogue, indépendamment
   du chargement des modèles.
-- **Modèles inventés uniquement** : aucun bâtiment, aucune marque ni compagnie réels
+- **Modèles du catalogue du jeu inventés uniquement** : aucun bâtiment, aucune marque ni compagnie réels
   (immeubles, obstacles et décor sont générés par `tools/assets/families/`).
 - L'avion est généré procéduralement (`tools/assets/plane-model.mjs`) avec une livrée
   paramétrable. **Livrées inventées uniquement** : jamais de vraie compagnie aérienne.

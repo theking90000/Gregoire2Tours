@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mons & Bruxelles · Grégoire2Tours</title>
+  <!-- licenses -->
+  <style>
+    * { box-sizing: border-box }
+    :root { font: 15px/1.45 system-ui, sans-serif; color: #172f36; background: #faf8f3 }
+    body { margin: 0 auto; max-width: 1540px; padding: 3vw }
+    h1, h2, p { margin: 0 }
+    h1 { font: 500 clamp(38px, 5vw, 76px)/1.2 Georgia, serif; letter-spacing: -.05em }
+    h2 { font-size: 22px; margin: 1.5em 0 .65em; letter-spacing: -.025em }
+    small, p { color: #52666a }
+    header small, .count { font: 600 12px/1.4 monospace; text-transform: uppercase; letter-spacing: .08em }
+    header small { color: #98613e }
+    nav, .bar { display: flex; flex-wrap: wrap; align-items: center; gap: .55em }
+    nav { padding: .8em 0; margin-top: .75em; position: sticky; top: 0; z-index: 1; background: #faf8f3; border-bottom: 1px solid #d6dcda }
+    button, a { color: inherit; background: transparent; border: 1px solid #b5c3c0; padding: .52em .92em;
+      font: 600 .91rem/1.35 system-ui, sans-serif; border-radius: 2em; cursor: pointer; text-decoration: none }
+    button:hover, a:hover { border-color: #1b625b; color: #1b625b }
+    button[aria-pressed=true], a { background: #194f4c; color: white; border-color: transparent }
+    a:hover { color: white; background: #123b39 }
+    .count { font-size: 13px; margin-left: .55em; color: #98613e }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 255px), 1fr)); gap: 1.4em 1em }
+    #views .grid { grid-template-columns: repeat(2, 1fr) }
+    .tile { display: block; text-align: left; padding: 0; border: none; border-radius: 0; font-size: 1rem }
+    img { display: block; width: 100%; aspect-ratio: 1.3; border-radius: 9px; margin-bottom: .55em; background: #e6eceb }
+    #views img { aspect-ratio: 1.72 }
+    .tile:hover img { outline: 2px solid #317574; outline-offset: 2px }
+    .tile small { display: block; font-weight: normal; margin-top: .23em; font-variant-numeric: tabular-nums }
+    dialog { width: 96vw; height: 94dvh; max-width: none; max-height: none; padding: 0; border: 0;
+      color: inherit; background: #faf8f3; border-radius: 12px }
+    dialog[open] { display: flex; flex-direction: column }
+    dialog::backdrop { background: #0e292fd9 }
+    .bar { padding: .8em 1em }
+    .bar strong { font-size: 18px }
+    .bar div { flex: 1 }
+    #stage { flex: 1; min-height: 0 }
+    canvas { width: 100%; height: 100%; display: block; touch-action: none }
+    body:has(dialog[open]) { overflow: hidden }
+    @media (max-width: 650px) {
+      #views .grid { grid-template-columns: 1fr }
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+      .bar p { font-size: .79rem }
+      nav, .bar { gap: .35em }
+      button, a { font-size: .82rem; padding: .5em .7em }
+      dialog { height: 98dvh }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <small>Grégoire2Tours &nbsp; / &nbsp; Collection de décors</small>
+    <h1>Mons &amp; Bruxelles</h1>
+    <p id="status" role="status">Ouverture de la collection…</p>
+  </header>
+  <nav aria-label="Filtrer par lieu"></nav>
+  <main></main>
+  <dialog aria-labelledby="name">
+    <div class="bar">
+      <div><strong id="name"></strong><p id="info"></p></div>
+      <a id="download">Télécharger le GLB</a>
+      <button id="close">Fermer</button>
+    </div>
+    <div id="stage"></div>
+    <div class="bar">
+      <button id="previous" aria-label="Précédent">←</button>
+      <button id="next" aria-label="Suivant">→</button>
+      <div><p>Glisser pour tourner · Molette ou pincement pour zoomer</p></div>
+      <button id="street-view" hidden>Depuis la rue</button>
+      <button id="front">Face</button>
+      <button id="top">Dessus</button>
+      <button id="reset">Vue initiale</button>
+    </div>
+  </dialog>
+  <script type="application/json" id="data"><!-- models --></script>
+  <script type="module"><!-- viewer --></script>
+</body>
+</html>

@@ -34,8 +34,13 @@ export async function loadModel(file) {
   const response = await fetch(`/assets/${file}`, { cache: "no-store" });
   if (!response.ok) throw new Error(`${file}: HTTP ${response.status}`);
   const bytes = await response.arrayBuffer();
+  return { object: await decodeModel(bytes), bytes: bytes.byteLength };
+}
+
+/** Decode the same way for fetched files and the offline gallery. */
+export async function decodeModel(bytes) {
   const gltf = await loader.parseAsync(bytes, "");
-  return { object: gameMaterials(gltf.scene), bytes: bytes.byteLength };
+  return gameMaterials(gltf.scene);
 }
 
 /**

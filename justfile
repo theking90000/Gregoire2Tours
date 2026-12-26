@@ -235,6 +235,11 @@ lint-files:
 assets: asset-deps
     bun tools/assets/optimize-models.mjs
 
+# Standalone Mons, Brussels and Ixelles GLBs and offline gallery (build/belgium.html)
+belgium: asset-deps gallery-deps
+    bun tools/assets/belgium/export.mjs
+    bun tools/gallery/belgium/build.mjs
+
 # Model gallery and board of segments in the browser (desktop and phone on the LAN); regenerates on change
 gallery: asset-deps gallery-deps
     [ -f build/world/segments-report.json ] || just segments --seeds 200

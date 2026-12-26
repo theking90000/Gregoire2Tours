@@ -26,6 +26,23 @@ export const PALETTE = {
   rooftop: { hex: "#C2BDB4", group: "buildings", note: "stair houses, machine rooms" },
   metal: { hex: "#8E959F", group: "buildings", note: "tanks, masts, railings, air conditioners" },
 
+  // Mons, Brussels and Ixelles. Keep the same masonry on each side of a street.
+  "belgium.brick": { hex: "#B05D47", group: "buildings", note: "fired brick" },
+  "belgium.wine": { hex: "#803F38", group: "buildings", note: "dark brick" },
+  "belgium.slate": { hex: "#424E62", group: "buildings", note: "slate roofs" },
+  "belgium.zinc": { hex: "#748496", group: "buildings", note: "zinc flashing" },
+  "belgium.cream": { hex: "#F3E4C7", group: "buildings", note: "light stone and plaster" },
+  "belgium.stone": { hex: "#C2AD92", group: "buildings", note: "weathered sandstone" },
+  "belgium.limestone": { hex: "#A1A6AD", group: "buildings", note: "blue limestone" },
+  "belgium.gold": { hex: "#E4AC46", group: "buildings", note: "gilding" },
+  "belgium.copper": { hex: "#579589", group: "buildings", note: "verdigris" },
+  "belgium.patina": { hex: "#94AE9D", group: "buildings", note: "Janson wall cladding" },
+  "belgium.iron": { hex: "#2C3845", group: "buildings", note: "wrought iron" },
+  "belgium.glass": { hex: "#487189", group: "buildings", note: "reflected sky" },
+  "belgium.wood": { hex: "#654031", group: "buildings", note: "oak doors" },
+  "belgium.ivy": { hex: "#426343", group: "buildings", note: "Virginia creeper" },
+  "belgium.leaves": { hex: "#5C7B42", group: "buildings", note: "young vine shoots" },
+
   // The world of peaks (C07, decision 14): grey towers, colour only for what
   // matters (the roofs one rides on, the obstacles).
   "cimes.concrete": { hex: "#B4B8BD", group: "buildings", note: "peaks: light concrete walls" },
