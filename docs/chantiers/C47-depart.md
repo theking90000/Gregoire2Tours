@@ -2,7 +2,7 @@
 
 | Statut | Jalon | Dépend de |
 |---|---|---|
-| Brouillon | J7 | C28, C29, C42, C45 |
+| En cours | J7 | C28, C29, C42, C45 |
 
 ## Objectif
 
@@ -41,6 +41,69 @@ Réutiliser `progress::standing`, les dépenses par appareil et la fusion de
 `rules::Game` et appliquer les bonus de C25 aux durées de C45. Le choix
 en attente reste local à l'écran. Garder les contrôles de score de C29.
 
+## Mesures de T1
+
+### Coût du départ
+
+Sur le parcours de [C45 T4](C45-bonus.md#mesures-après-intégration-t4)
+(graine `0x2a`), le pilote suit les files et prend toutes les pièces
+d'altitude. Le ×2 ne double que les points.
+
+| Niveau | Jetpack / ×2 | Pièces d'altitude | Jetpack à 150 moins ces pièces | Duo à 200 moins ces pièces |
+|---|---:|---:|---:|---:|
+| 1 | 12 s / 20 s | 43 | 107 | 157 |
+| 6 | 22 s / 50 s | 87 | 63 | 113 |
+
+Les pièces d'altitude seules couvrent 29 % ou 58 % du jetpack. À la fin
+de la descente, le compteur du duo indique 43 pièces au niveau 1 et 90
+au niveau 6, dont 87 en altitude et 3 près du sol. En déduisant toutes
+ces prises des 200 pièces, le coût net à cet instant serait de **157 et
+110 pièces**, hors récompenses et suite du vol.
+
+### Avantage à durée égale
+
+Rejeu dans les Cimes avec le même pilotage, les deux bonus actifs dès
+0 m et les missions au plafond ×30. À la fin de la descente, le ×2 agit
+encore. Le témoin suit la même courbe de vitesse en terrain libre,
+sans bonus ni ralentissement. Le temps exclut le décollage.
+
+| Niveau | Temps de vol | Points du témoin | Points avec les deux bonus | Rapport |
+|---|---:|---:|---:|---:|
+| 1 | 13,12 s | 8 347 | 46 998 | ×5,63 |
+| 6 | 23,12 s | 15 334 | 88 808 | ×5,79 |
+
+### Contrôles de C29
+
+**Calcul.** Le jetpack porte progressivement la vitesse à ×3. Le score
+passe de 0,1 × 30 = 3 à 6 points par mètre pendant le ×2. Le client
+transmet la base des missions (30), même quand le HUD affiche ×60.
+Pour une durée positive de 24 h au plus et une base entière de 1 à 30,
+[`plausible`](../../server/scores.go) vérifie distance et score positifs.
+Sur ces deux vols de moins de 30 s, la distance arrondie doit rester
+entre `100 × (t − 1)` et `3 × 250 × (t + 1/60) + 1` mètres pour `t` en
+secondes. Avec la base 30 et les arrondis du score et de la distance
+`d`, le score entier admis va de `3d − 2` à `6d + 3`.
+
+**Rejeu jusqu'à la fin du vol**, sans commande après la descente.
+[`ScoreQueue`](../../app/leaderboard.cpp) a produit les deux résultats
+ci-dessous. Le serveur Go testé hors ligne (`httptest`, comptes et bases
+temporaires) les a acceptés et renvoyés au classement local.
+
+| Niveau | Durée | Distance | Score | Plafond de score | Réponse |
+|---|---:|---:|---:|---:|---|
+| 1 | 17 783 ms | 8 864 m | 53 186 | 53 187 | HTTP 200 |
+| 6 | 27 167 ms | 15 750 m | 94 499 | 94 503 | HTTP 200 |
+
+Dans les deux cas, remplacer la base par 60 ou porter le score à `6d + 4`
+donne HTTP 422. Aucun seuil à relever. La sonde applique les effets dans
+`rules::Game`. L'option de test `--bonus` reste exclue du classement.
+
+**Recommandation à valider.** Essayer 50 et 150 pièces, en vol ordinaire
+uniquement. Vu l'avance mesurée, réviser la proposition 4 et réserver
+le classement public aux départs gratuits. Les vols avec achat garderaient
+leurs records personnels. Le jeu devrait filtrer ces scores avant l'envoi,
+car le serveur ne distingue pas un achat d'une prise en vol.
+
 ## Tâches
 
 - [ ] T1 — Comparer les pièces accessibles en altitude aux niveaux 1 et 6
@@ -78,3 +141,8 @@ Comparer les scores à durée égale avant validation finale. Si le départ
 
 - 2026-12-26 — Martin demande le ×2 et le jetpack dès le début du vol.
   Prix, accès et conditions de compétition proposés, à valider.
+- 2026-12-26 — Martin lance C47 après la clôture de C45. Mesures de T1
+  et essais hors ligne dans `build/c47/` (`t1-probe.log`, `t1-server.log`).
+  `just test` réussi. T1 reste non cochée car `just check` n'a pas été
+  relancé en raison du blocage suivi dans C52.
+  Pause avant T2 pour valider les prix, les modes et le classement.
