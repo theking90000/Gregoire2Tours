@@ -792,6 +792,11 @@ Le jeu reste hors ligne par défaut. Vérifications ciblées sur Fedora,
 service et compilations web WebGL2 et WebGPU. Aucun essai de jeu manuel,
 sur téléphone physique ou sur un hébergement public.
 
+Le 2026-12-26, Martin demande de préparer la **0.36.0** avec J6 et les
+correctifs de C44 initialement prévus pour la 0.35.1. L'étiquette reste
+locale en attendant ses derniers correctifs. Avant toute publication,
+vérifier qu'elle désigne le commit final et attendre son accord.
+
 Ordre suivi dans J1 : **C04** (il apporte aussi la bibliothèque
 mathématique dont tout le reste a besoin) → C03 → C21 → C02 → C22 → C01 → C05 → C06 → C07 (base)
 → C19 (base). Les biomes (C16) attendent J2 : on habille le monde une fois qu'on sait
