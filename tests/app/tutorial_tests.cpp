@@ -10,6 +10,7 @@
 #include <support/world_data.hpp>
 
 #include <array>
+#include <memory>
 
 using namespace g2t;
 
@@ -40,18 +41,22 @@ namespace {
 enum class Start : u8 { Keyboard, Touch, TouchDevice };
 
 struct FirstFlight {
-    world::World   world;
-    rules::Game    game;
-    app::GameFlow  flow{{}};
-    FixedStepClock clock;
-    Seconds        now   = 0;
-    u32            moves = 0;
+    std::unique_ptr<platform::Storage> storage = platform::make_memory_storage();
+    save::Saves                        saves{*storage, 1};
+    app::GameShop                      shop{saves};
+    world::World                       world;
+    rules::Game                        game;
+    app::GameFlow                      flow{{}};
+    FixedStepClock                     clock;
+    Seconds                            now   = 0;
+    u32                                moves = 0;
 
     FirstFlight(const world::SegmentLibrary& library, const sim::FlightSettings& flight,
                 const world::WorldSettings& settings, Start start = Start::Keyboard)
         : world(library, testing::game_shapes().table, flight, settings),
           game(42, flight, world, {.plane_box = testing::game_shapes().plane_box},
                {.takeoff_time = 0.0}) {
+        saves.load();
         if (start == Start::Touch) {
             swipe({}); // tap on the title followed by the browser's click
             swipe({}, input::PointerKind::Mouse);
@@ -69,7 +74,7 @@ struct FirstFlight {
             const u32 steps = clock.advance(flow.flight_frame(world, game, kStep, now));
             flow.update(static_cast<f32>(kStep), game.state().time, game);
             for (u32 j = 0; j < steps; ++j) {
-                game.step(kStep);
+                game.step(kStep, flow.carpet_supply(shop));
                 moves += game.simulation().current().moves.count;
                 REQUIRE(game.simulation().current().contacts.view().empty());
             }
@@ -138,12 +143,57 @@ TEST_CASE("tutorial: the earliest key and a late swipe clear all three rows in e
                 CHECK_FALSE(run.flow.hint().move);
                 run.key(kKeys.at(j)); // another input must not cancel the accepted one
             }
-            run.advance(115);
+            run.await(sim::Command::Carpet);
+            const auto time = run.game.simulation().current().play_time;
+            const auto kind = wait ? input::PointerKind::Touch : input::PointerKind::Mouse;
+            run.swipe({}, kind);
+            run.advance(8);
+            CHECK(run.game.simulation().current().play_time == time);
+            run.swipe({}, kind);
+            run.advance(2);
+            CHECK(run.game.state().carpet.left > 14.0);
+            CHECK_FALSE(run.flow.hint().move);
+            CHECK(run.flow.carpet_supply(run.shop) == nullptr);
+            CHECK_FALSE(run.saves.pending());
+            CHECK(run.saves.profile_revision() == 0);
             CHECK(run.moves == 3);
             CHECK(run.game.simulation().current().play_time > world::World::kTutorialRows.back());
             CHECK(run.flow.flight_frame(run.world, run.game, kStep, run.now) == kStep);
         }
     }
+}
+
+TEST_CASE("tutorial: the hoverboard lesson never spends a player's stock or balance") {
+    const auto          library = testing::game_library();
+    sim::FlightSettings flight;
+    const auto          settings = testing::harbor_start(library, flight);
+    FirstFlight         run(library, flight, settings);
+    progress::set_balance(run.saves.change_profile(), run.saves.device(), 100);
+    REQUIRE(run.shop.buy_carpet());
+    const auto before = run.saves.profile();
+    for (const auto key : {input::Key::Left, input::Key::Up, input::Key::Down}) {
+        const auto move = sim::command_for(key).value_or(sim::Command::Action);
+        run.await(move);
+        run.key(input::Key::E); // too soon
+        REQUIRE(run.flow.hint().move == move);
+        run.key(key);
+    }
+    run.await(sim::Command::Carpet);
+    SUBCASE("the keyboard shortcut also works") {
+        run.key(input::Key::E);
+        run.advance(2);
+        CHECK(run.game.state().carpet.left > 14.0);
+    }
+    SUBCASE("the same real deadline covers all four prompts") {
+        run.now = 31.0;
+        run.advance(2);
+        run.key(input::Key::E);
+        run.advance(1);
+        CHECK(run.game.state().carpet.left == 0);
+    }
+    CHECK_FALSE(run.flow.hint().move);
+    CHECK(run.flow.carpet_supply(run.shop) == nullptr);
+    CHECK(run.saves.profile() == before);
 }
 
 TEST_CASE("tutorial: a pause can resume at the hold, then the real deadline clears the route") {
@@ -154,11 +204,7 @@ TEST_CASE("tutorial: a pause can resume at the hold, then the real deadline clea
     run.await(sim::Command::Left);
     CHECK(run.flow.hint().touch);
     run.advance(120);
-    const auto  storage = platform::make_memory_storage();
-    save::Saves saves(*storage, 1);
-    saves.load();
-    const app::GameShop shop(saves);
-    CHECK(run.flow.offers(run.game, shop).left == 0);
+    CHECK(run.flow.offers(run.game, run.shop).left == 0);
     const auto stopped = run.game.simulation().current().flight.distance;
     run.key(input::Key::Escape);
     run.advance(2);
@@ -177,8 +223,11 @@ TEST_CASE("tutorial: a pause can resume at the hold, then the real deadline clea
     CHECK_FALSE(run.flow.hint().move);
     // The prompts timed out early, but this whole flight is still the tutorial.
     CHECK(run.game.simulation().current().play_time < 8);
-    CHECK(run.flow.offers(run.game, shop).left == 0);
+    CHECK(run.flow.offers(run.game, run.shop).left == 0);
+    CHECK_FALSE(run.flow.can_deploy_carpet(run.game));
+    run.key(input::Key::E);
     run.advance(440);
+    CHECK(run.game.state().carpet.left == 0);
     CHECK(run.game.simulation().current().flight.distance > stopped + 1000);
     CHECK(run.moves == 0);
 }

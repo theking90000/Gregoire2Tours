@@ -20,20 +20,29 @@ normalement. Le tutoriel ne revient jamais sur ce profil.
   un changement de décor ou une relance du jeu.
 - Conserver les réglages actuels de vitesse et de difficulté hors tutoriel.
 
-## Déroulé validé
+## Déroulé
 
 | Obstacle | Geste montré | Résultat |
 |---|---|---|
 | Piliers au centre et à droite | Glisser vers la gauche | L’avion change de voie. |
 | Bloc bas | Glisser vers le haut | L’avion saute par-dessus le bloc. |
 | Traverse basse | Glisser vers le bas | L’avion passe dessous. |
+| Portion dégagée après la traverse (C46) | « Hoverboard » puis « Double tap » ou « Double clic » | Un Hoverboard d’essai se déploie gratuitement. |
 
-Afficher une grande flèche animée et deux lignes de texte directement dans
-le décor, un peu au-dessus du centre de l’écran. La première indique l’action,
-la seconde précise la commande. Sur écran tactile, montrer aussi le mouvement
-du doigt. Laisser l’obstacle visible. Dès le bon geste, l’appliquer une seule fois et
-reprendre le vol, même si le joueur agit pendant le ralenti. Un autre geste ne
-valide pas l’étape. Après la dernière esquive, retirer l’aide aussitôt.
+Afficher l’action en ivoire et la commande en jaune directement dans le
+décor, un peu au-dessus du centre de l’écran. Une fois la consigne en
+place, garder le texte fixe. Laisser l’obstacle visible.
+
+Pour les trois esquives, une flèche dorée indique la direction du geste.
+Un court sillage accompagne son mouvement. Sur écran tactile, le doigt
+glisse le long de la flèche en laissant sa pointe visible. Pour le
+Hoverboard, deux impulsions sur l’icône montrent le rythme du double
+appui. Elles sont espacées de 0,24 s.
+
+Dès le bon geste, l’appliquer une seule fois et reprendre le vol, même
+si le joueur agit pendant le ralenti. Un autre geste ne valide pas
+l’étape. Retirer l’aide dès le déploiement du Hoverboard et montrer
+la durée restante. Garder les achats désactivés pendant ce vol.
 
 **Durée maximale.** Compter 30 secondes réelles à partir du début
 du vol guidé, attente et ralenti compris. À l’échéance, même si le joueur
@@ -111,3 +120,12 @@ ne doit pas s’écraser à cause de la fin du tutoriel.
   la direction. Le texte indique « Glissez à gauche », « Glissez vers le haut »
   ou « Glissez vers le bas ». Détection web contrôlée séparément dans Chromium
   en simulant téléphone, tablette et ordinateur.
+- 2026-12-26 — [C46](C46-tapis.md) ajoute une quatrième commande
+  à la demande de Martin. L'essai gratuit préserve les pièces et le
+  stock du profil. La limite globale reste de 30 secondes.
+- 2026-12-26 — Finition des quatre consignes demandée pendant C46.
+  La main dégage la pointe de la flèche et montre les deux appuis sur
+  le Hoverboard. Contrôle du premier vol en WebGL2 dans Chromium à
+  393 × 852, 280 × 540 et 500 × 280. Comparaison sur la graine 3 dans
+  `build/c46/polish/Comparaison.mp4`. Les 77 groupes de `just test` et
+  les 23 tests ciblés passent. Aucun changement de geste ou de durée.

@@ -125,14 +125,15 @@ InterfaceInput Interface::feed(const input::Event& event) noexcept {
     const view::ShopInput shop = screens.shop.feed(event);
     if (shop.claimed) {
         return {
-            .claimed = true,
-            .intent  = shop.intent,
-            .command = std::nullopt,
-            .changed = std::nullopt,
-            .wear    = shop.wear,
-            .buy     = shop.buy,
-            .craft   = shop.craft,
-            .upgrade = shop.upgrade,
+            .claimed    = true,
+            .intent     = shop.intent,
+            .command    = std::nullopt,
+            .changed    = std::nullopt,
+            .wear       = shop.wear,
+            .buy        = shop.buy,
+            .craft      = shop.craft,
+            .upgrade    = shop.upgrade,
+            .buy_carpet = shop.buy_carpet,
         };
     }
     // Only the screen that is up has buttons: the first that claims wins.
@@ -166,6 +167,7 @@ InterfaceInput Interface::feed(const input::Event& event) noexcept {
         .craft   = std::nullopt,
         .upgrade = std::nullopt,
         .offer   = touch.offer,
+        .on_hud  = touch.on_hud,
     };
 }
 
@@ -194,11 +196,15 @@ const ui::Batch& Interface::build(const view::Flow& flow, const rules::Game& gam
             .durations  = power_up_durations(game.settings().power_ups),
             // C37: the record before this game (the save's: it changes as
             // the game ends, once passed).
-            .record = records.standing.best_score,
-            .game   = state.game,
-            .held   = now == view::GameScreen::Pause || now == view::GameScreen::Countdown,
-            .hint   = now == view::GameScreen::Flying ? records.hint : view::FlightHint{},
-            .offers = records.offers,
+            .record          = records.standing.best_score,
+            .game            = state.game,
+            .held            = now == view::GameScreen::Pause || now == view::GameScreen::Countdown,
+            .hint            = now == view::GameScreen::Flying ? records.hint : view::FlightHint{},
+            .offers          = records.offers,
+            .carpet_left     = game.simulation().current().flight.soar == sim::Soar::None
+                                   ? static_cast<f32>(state.carpet.left)
+                                   : 0.0f,
+            .carpet_duration = static_cast<f32>(game.settings().carpet_duration),
         },
         dt);
     screens.title.update(now, previous,

@@ -27,6 +27,10 @@ inline constexpr std::string_view kLivery = "livery";
 inline constexpr std::string_view kCrafts = "crafts";
 // Latest: the craft flown (C33 decision 8); none: the airliner.
 inline constexpr std::string_view kCraft = "craft";
+// Device counters, plus the largest overlap seen after offline use (C46).
+inline constexpr std::string_view kCarpetsBought  = "carpets_bought";
+inline constexpr std::string_view kCarpetsUsed    = "carpets_used";
+inline constexpr std::string_view kCarpetsOverlap = "carpets_overlap";
 } // namespace keys
 
 // Whether the player owns `livery`: it is free, or was bought.
@@ -93,6 +97,12 @@ Purchase buy(save::Profile& profile, std::string_view device, const Craft& craft
 [[nodiscard]] u32  flight_price(world::PowerUp power_up) noexcept;
 [[nodiscard]] bool buy_for_flight(save::Profile& profile, std::string_view device,
                                   world::PowerUp power_up);
+
+inline constexpr u32 kCarpetPrice = 50;
+[[nodiscard]] u64    carpets(const save::Profile& profile) noexcept;
+[[nodiscard]] bool   buy_carpet(save::Profile& profile, std::string_view device);
+// Take from stock first. At zero, buy and use one in the same transaction.
+[[nodiscard]] bool use_carpet(save::Profile& profile, std::string_view device);
 
 // The hangar's power-ups (C43). Missing keys (older profiles) mean
 // level one. Each profile key keeps the highest level ever bought.

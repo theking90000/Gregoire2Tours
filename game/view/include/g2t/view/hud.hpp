@@ -25,6 +25,7 @@ namespace g2t::view {
 // The countdown in flight and the same badge, full, in the hangar (C43).
 void power_up_badge(ui::Batch& batch, const ui::Font& font, world::PowerUp power_up,
                     const Rect& rect, f32 share, f32 alpha) noexcept;
+void carpet_badge(ui::Batch& batch, const Rect& rect, f32 share, f32 alpha) noexcept;
 
 // A single first-flight gesture, animated even while the world waits.
 struct FlightHint {
@@ -68,6 +69,9 @@ struct HudFrame {
     bool         held   = false;
     FlightHint   hint{};
     FlightOffers offers{};
+    // The active board alone. Hidden while soaring.
+    f32 carpet_left     = 0.0f;
+    f32 carpet_duration = 0.0f;
 };
 
 // The HUD's behaviour that is not the charter's look (T5 tunes them).
@@ -96,6 +100,8 @@ struct HudLayout {
     Rect coins{};       // the pill under it
     Rect pause{};       // the button, top left
     Rect pause_touch{}; // its touchable zone
+    Rect carpet{};      // beside the first power-up, clear of the score
+    Rect carpet_label{};
     // The power-ups' gauges under the pause button (C25): those acting,
     // from the first slot, in world::PowerUp's order.
     std::array<Rect, kPowerUpSlots> power_ups{};
@@ -110,6 +116,8 @@ struct HudInput {
     std::optional<sim::Command> command;
     // Never claims a contact: a release still needs a tap from Controls.
     std::optional<world::PowerUp> offer;
+    // A contact begun on the HUD (including disabled offers) may still swipe.
+    bool on_hud = false;
 };
 
 // The game's HUD (C12): the score with its multiplier, the coins, the pause
@@ -173,7 +181,8 @@ private:
     void                    draw_record(const ui::Screen& screen) noexcept;
     [[nodiscard]] f32       score_swell() const noexcept; // its scale (C37)
     void                    draw_pause_button(const ui::Screen& screen) noexcept;
-    void                    draw_power_ups(const HudFrame& frame) noexcept;
+    void draw_power_ups(const ui::Screen& screen, const HudFrame& frame) noexcept;
+    void draw_carpet(const HudFrame& frame) noexcept;
     void draw_offers(const ui::Screen& screen, const FlightOffers& offers) noexcept;
     void draw_power_up(world::PowerUp power_up, const Rect& rect, f32 left, f32 full) noexcept;
     // Text whose capitals are centred on `center_y`, from `x` (or ending at
@@ -205,7 +214,7 @@ private:
     HudLayout   layout_;
     ui::Batch   batch_;
     ui::Buttons buttons_;
-    ui::Buttons offer_buttons_;
+    ui::Buttons tap_zones_;
 };
 
 // The HUD's presence on `screen`, `time` seconds into it (C13 T4, T5,

@@ -76,6 +76,10 @@ struct ShopFrame {
     // be bought (C15 T6).
     bool                                        unavailable = false;
     std::array<ShopBonus, world::kPowerUpCount> bonuses{};
+    // Consumables have a stock, never an upgrade level.
+    u64  carpets         = 0;
+    u32  carpet_price    = 0;
+    bool carpet_writable = true;
 };
 
 // What an input event did to the shop.
@@ -90,6 +94,7 @@ struct ShopInput {
     // A craft of the row was chosen (C33): show it, fly it if owned.
     std::optional<usize>        craft;
     std::optional<UpgradeOrder> upgrade;
+    bool                        buy_carpet = false;
 };
 
 // The shop's layout and gestures as the gallery's mock-up has them
@@ -138,6 +143,7 @@ struct ShopLayout {
     std::array<Rect, world::kPowerUpCount> bonus_rows{};
     std::array<Rect, world::kPowerUpCount> bonus_faces{};
     std::array<Rect, world::kPowerUpCount> bonus_gauges{};
+    Rect                                   carpet_row{};
     Rect                                   bonus_detail{};
     // The craft (C33 T5, a carousel; none with a single craft): its name
     // over its room, the chip of its price beside it while it is not
@@ -249,9 +255,16 @@ private:
                                           const ui::ButtonResult& result) noexcept;
     void                    change_tab(bool bonuses) noexcept;
     void                    move_bonus(bool down) noexcept;
+    void                    update_bonus(const ShopFrame& frame, f32 dt) noexcept;
+    [[nodiscard]] bool      carpet_selected() const noexcept {
+        return selected_ == world::kPowerUpCount;
+    }
+    [[nodiscard]] u64       bonus_price() const noexcept;
+    [[nodiscard]] bool      can_buy_bonus() const noexcept;
     void                    draw_tabs() noexcept;
     void                    draw_bonus_gauge(usize i) noexcept;
     void                    draw_bonus_row(usize i) noexcept;
+    void                    draw_carpet_row() noexcept;
     void                    draw_bonuses() noexcept;
     void                    draw_aircraft() noexcept;
     void                    lay_out_bonuses(ShopLayout& layout, const Rect& area) const noexcept;

@@ -52,7 +52,7 @@ Un biome, c'est :
   Vérifier `sim::kMaxShapes`, `SceneView::kMaxMeshes` et `gfx::Device::kBufferPoolSize`.
   Régénérer deux fois avec `just assets` et vérifier les chargements en vol.
   Avec les sept décors de cette branche, le test de charge donne une
-  borne de 290 maillages sur 304 et 585 tampons sur 616. La simulation
+  borne de 292 maillages sur 304 et 589 tampons sur 616. La simulation
   utilise 172 formes de collision sur 192 et 214 boîtes sur 512.
   Partager les pièces communes en leur donnant les deux étiquettes,
   comme les [kiosques et les portiques](../tools/assets/cities.mjs).
