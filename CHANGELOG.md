@@ -4,6 +4,11 @@
 
 - D'autres nouveautés.
 
+## 0.39.0 — Hoverboard (26/12/2026)
+
+- Touchez deux fois l’écran pour déployer un Hoverboard et éviter un accident pendant 15 secondes.
+- Chaque Hoverboard coûte 50 pièces, en boutique ou en vol si votre stock est vide.
+
 ## 0.38.0 — Bonus au départ (26/12/2026)
 
 - Pendant les huit premières secondes de vol, vous pouvez acheter le score ×2 ou la postcombustion avec vos pièces.

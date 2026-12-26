@@ -215,7 +215,7 @@ besoin (pas forcément terminés).
 | C43 | Achat des améliorations des power-ups | C14, C15, C25 | Terminé | [C43](chantiers/C43-ameliorations.md) |
 | C44 | Stabilisation des placements et des tests (0.35.1) | C09, C11, C25 | Terminé | [C44](chantiers/C44-stabilisation.md) |
 | C45 | Accès aux améliorations et durée du jetpack | C43 | Terminé | [C45](chantiers/C45-bonus.md) |
-| C46 | Hoverboard | C03, C06, C25, C28, C42, C43, C47 | En cours | [C46](chantiers/C46-tapis.md) |
+| C46 | Hoverboard | C03, C06, C25, C28, C42, C43, C47 | Terminé | [C46](chantiers/C46-tapis.md) |
 | C47 | Achat du score ×2 et du jetpack en début de vol | C28, C29, C42, C45 | Terminé | [C47](chantiers/C47-depart.md) |
 | C48 | Refonte et extension de la flotte et des livrées | C15, C22, C33 | Brouillon | [C48](chantiers/C48-flotte.md) |
 | C49 | Objets à collecter et boîtes de livrées | C11, C28, C44, C48 | Brouillon | [C49](chantiers/C49-boites.md) |
@@ -741,8 +741,7 @@ achats ajoutent respectivement 2, 4, 6, 8 et 10 secondes.
 
 Martin demande cinq chantiers le 26/12/2026. Il valide la grille de
 l'accueil et les durées de C45. Les prix actuels sont conservés.
-Les prix et les règles de classement de C47 sont validés. C46 commence
-par le choix de l'apparence du tapis. Les choix de C48 et C49 restent ouverts.
+C47 et C46 sont terminés. Les choix de C48 et C49 restent ouverts.
 
 - [C45](chantiers/C45-bonus.md) — Ouvrir les améliorations en un geste
   depuis l'accueil et réduire les gains de durée de la postcombustion (jetpack).
@@ -783,17 +782,16 @@ de fin sont dans la [fiche C52](chantiers/C52-collisions-toits.md).
 | **J6 — En ligne** | Compte sans e-mail (clés par appareil), sauvegarde synchronisée, classement | C27, C26, C28, C29 |
 | **J7 — Bonus et collection** | Choisir ses aides en vol, personnaliser ses appareils et gagner des livrées | C45 → C47 → C46 → C48 → C49 |
 
-**Point au 26/12/2026.** [0.38.0 publiée](https://github.com/theking90000/Gregoire2Tours/releases/tag/v0.38.0)
-sur le commit `76b5d11`. J1 à J6 terminés. Cette version inclut
-[C45](chantiers/C45-bonus.md) et [C47](chantiers/C47-depart.md).
-L'étiquette intermédiaire `v0.37.0` reste locale. [C46](chantiers/C46-tapis.md)
-est en cours. Le tapis brodé est jouable sur les quatre appareils.
-Le stock et l'achat immédiat remplacent la limite d'un Hoverboard par vol.
-Le tarif d'essai et la posture de l'Aerolis restent à valider.
+**Point au 26/12/2026.** J1 à J6 terminés. [C45](chantiers/C45-bonus.md),
+[C47](chantiers/C47-depart.md) et [C46](chantiers/C46-tapis.md) sont terminés.
+La version **0.39.0** ajoute le Hoverboard et son apprentissage au premier vol.
+Le modèle « Piste de salon » est jouable sur les quatre appareils.
 
-**Ordre validé pour J7** — C45 → C47 → C46 → C48 → C49. Régler la
-durée du jetpack avant de le vendre en début de partie. Essayer ensuite la protection
-en vol. Préparer les nouvelles livrées avant les boîtes qui les débloquent.
+**Pause demandée par Martin.** Aucun chantier en cours. Attendre son feu
+vert avant C48. Martin souhaite d'abord traiter un sujet concernant
+`brainrot-3d`. Aucune intervention sur cette branche sans nouvelle consigne.
+
+**Ordre validé pour J7** — C45 → C47 → C46 → C48 → C49.
 Les fiches C48 et C49 restent en brouillon. Martin validera leur contenu et
 demandera le lancement de chaque chantier séparément. La date de la 1.0 reste ouverte.
 
@@ -927,6 +925,11 @@ Le 26/12/2026, Martin demande plusieurs déploiements par vol, un stock
 achetable et l'achat au moment du geste si le stock est vide. Le tarif
 proposé est de 50 pièces par Hoverboard dans les deux cas. Martin choisit
 « Hoverboard » pour le nom affiché en jeu et retire l’indication E en vol.
+
+Le 26/12/2026, Martin clôture C46 avec la version **0.39.0**. Le premier
+vol enseigne le double tap avec un essai gratuit. En partie, la jauge et
+le décompte apparaissent uniquement pendant la protection. Martin demande
+de suspendre la suite de J7 jusqu'à son feu vert pour C48.
 
 Ordre suivi dans J1 : **C04** (il apporte aussi la bibliothèque
 mathématique dont tout le reste a besoin) → C03 → C21 → C02 → C22 → C01 → C05 → C06 → C07 (base)

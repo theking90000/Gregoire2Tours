@@ -2,7 +2,7 @@
 
 | Statut | Jalon | Dépend de |
 |---|---|---|
-| En cours | J7 | C03, C06, C25, C28, C42, C43, C47 |
+| Terminé | J7 | C03, C06, C25, C28, C42, C43, C47 |
 
 ## Objectif
 
@@ -56,7 +56,7 @@ vérifier la place laissée aux boutons de C47.
 Martin valide le principe d'une figure de sélection propre à chaque
 support. Le mouvement de l'avion fait partie du gag. La démonstration
 dure 2,7 s. En vol, l'activation doit être courte et garder l'avion visible.
-La maquette essaie 0,6 s. Ces durées restent à valider.
+La maquette essaie 0,6 s. En jeu, le modèle retenu se déroule en 0,52 s.
 
 | Support | Figure de sélection | Effet au choc |
 |---|---|---|
@@ -106,11 +106,10 @@ montre les nouveaux appuis. Comparer la position du nez par rapport à
 la voie et le contact du train principal avec le support, en particulier
 à la sortie d'un virage. La caméra et le trajet sont communs aux deux vues.
 
-## Règles à l'essai
+## Règles de la version 0.39.0
 
-Martin demande de continuer en autonomie le 26/12/2026. La V6 ne le
-convainc pas. Le tapis « Piste de salon » sert de premier support pour
-évaluer les règles et le rendu en situation. Ce choix reste provisoire.
+Le modèle « Piste de salon » est disponible sur les quatre appareils.
+Les cinq autres propositions restent des maquettes.
 
 1. **Plusieurs Hoverboards par vol ordinaire**, dès la fin du décollage.
    Double toucher ou double clic, touche **E** au clavier. Le premier
@@ -131,8 +130,7 @@ convainc pas. Le tapis « Piste de salon » sert de premier support pour
 ### Stock et achat en vol
 
 Martin demande un stock achetable et l'achat immédiat à zéro le 26/12/2026.
-Le tarif de **50 pièces par Hoverboard** est proposé pour l'essai. Le même
-prix s'applique dans les deux cas.
+Le tarif est de **50 pièces par Hoverboard** dans les deux cas.
 
 - Depuis « Améliorations », acheter à l'unité. Le stock est commun à
   tous les appareils. Un profil sans achat commence à zéro.
@@ -226,35 +224,28 @@ consomme la protection et disperse des brins et des étincelles pendant
 
 ## Tâches
 
-- [ ] T1 — Présenter plusieurs supports sous le même avion de ligne.
+- [x] T1 — Présenter plusieurs supports sous le même avion de ligne.
   Comparer les six figures, le vol, les esquives et les ruptures en vue
   de trois quarts et de derrière.
 
-**Poursuite autonome le 26/12/2026.** La posture reste à valider.
-
-- [ ] T2 — Établir la table des contacts et des protections avec C06,
+- [x] T2 — Établir la table des contacts et des protections avec C06,
   C10 et C25. Repérer une touche libre et vérifier que le double toucher
   peut cohabiter avec les glissements.
 
-**Poursuite autonome le 26/12/2026.** Geste, réserve et règles à l'essai.
-
-- [ ] T3 — Présenter le support déployé, son témoin et sa rupture en vue de
+- [x] T3 — Présenter le support déployé, son témoin et sa rupture en vue de
   jeu sur l'avion de ligne et l'hélicoptère, en portrait et en paysage.
 
-**Poursuite autonome le 26/12/2026.** Vérifier la lisibilité et le
-mouvement dans le jeu avant de demander la validation finale.
-
-- [ ] T4 — Ajouter l'activation et le sauvetage. Rejouer un même choc
+- [x] T4 — Ajouter l'activation et le sauvetage. Rejouer un même choc
   sans protection, avec tapis, avec bouclier et avec les deux. Couvrir
   le deuxième heurt, l'expiration et un obstacle encore traversé après le choc.
-- [ ] T5 — Intégrer les effets et le témoin. Vérifier les gestes sur téléphone,
+- [x] T5 — Intégrer les effets et le témoin. Vérifier les gestes sur téléphone,
   les commandes sur ordinateur, la pause, le jetpack et la fin de la
   protection au vol suivant. Vérifier la lisibilité sur chaque appareil de « Skins ».
-- [ ] T6 — Acheter des Hoverboards dans « Améliorations », recharger le profil,
+- [x] T6 — Acheter des Hoverboards dans « Améliorations », recharger le profil,
   les utiliser dans un même vol puis en acheter un au geste suivant.
   Vérifier la fusion de deux profils, le solde insuffisant et l'absence
   de double débit en cas de gestes répétés.
-- [ ] T7 — Guider le premier double toucher dans C42. Contrôler le coût nul,
+- [x] T7 — Guider le premier double toucher dans C42. Contrôler le coût nul,
   la limite de temps et la disparition de la jauge après la protection.
 
 ## Critères de fin
@@ -359,3 +350,16 @@ Vérifier que le tapis ne rend pas le bouclier inutile.
   immédiat. Le film `build/c46/integration/Hoverboard-en-vol.mp4`
   montre un achat en boutique puis deux doubles touchers au cours du
   même vol. Compilations WebGL2 et WebGPU réussies.
+- 2026-12-26 — Martin demande la clôture de C46 et la version **0.39.0**.
+  Le tutoriel final montre les deux appuis sur le Hoverboard. La jauge
+  n’apparaît que pendant la protection. Les essais WebGL2 en portrait et
+  en paysage sont dans `build/c46/polish/`. Les deux versions web compilent.
+  Les gestes sur téléphone ont été simulés dans Chromium. Il reste à
+  les confirmer sur un appareil physique. Le contrôle Metal n’a pas été
+  effectué sur ce poste Linux.
+- 2026-12-26 — Martin autorise la publication sur le site et GitHub.
+  Les 77 groupes de `just test` passent, avec 177 tronçons et 20 parcours
+  sans blocage. T1 à T7 sont cochées sur décision de clôture. Le contrôle
+  étendu reste distinct de cette validation. Sur les 100 parcours de C46,
+  seule la graine 21 reproduit le heurt connu de [C52](C52-collisions-toits.md).
+  Cette dérogation ne concerne que C46.
