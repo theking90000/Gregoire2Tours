@@ -21,8 +21,9 @@ la main au pilote assez vite pour qu'il continue à esquiver les obstacles.
 
 Martin a validé le raccourci et les six durées le 2026-12-26.
 
-1. Ajouter un raccourci **Améliorer** avec une flèche de progression près
-   du Hangar. Il ouvre directement l'onglet Bonus existant. Retour ramène à
+1. Ajouter un raccourci **Améliorations** avec une flèche de progression près
+   du Hangar. Centrer verticalement les quatre libellés de l'accueil.
+   Le raccourci ouvre directement l'onglet Bonus existant. Retour ramène à
    l'accueil. Le trophée et le départ en un geste gardent leur place.
    Cela révise la décision 1 de [C43](C43-ameliorations.md).
 2. Conserver les 12 secondes offertes et ajouter **2 secondes par niveau**.
@@ -94,12 +95,13 @@ les aides de `tests/support/world_data.hpp` et le suivi des rangées de
 
 Depuis `tools/gallery`, lancer
 `./node_modules/.bin/vite --host 127.0.0.1 --port 5187 --strictPort`,
-puis ouvrir [l’accueil en portrait](http://127.0.0.1:5187/interface.html?screen=title&device=portrait&afterburner=3&safe=0).
+puis ouvrir [l’accueil en portrait](http://127.0.0.1:5187/interface.html?screen=title&device=portrait&afterburner=3&safe=0)
+ou [le petit écran en paysage avec le multiplicateur ×30](http://127.0.0.1:5187/interface.html?screen=title&device=mini-landscape&missions=capped&afterburner=3&safe=0).
 
-- Toucher **Améliorer** (flèche sur fond orange) ouvre les cinq bonus. Le profil
-  d’exemple possède 2 350 pièces et la postcombustion au niveau 3. Le
-  passage de 16 à 18 s coûte 550 pièces. Le solde reste intact jusqu’à
-  confirmation. Les achats de la galerie sont simulés.
+- Toucher **Améliorations** ou la flèche sur fond orange ouvre les cinq bonus.
+  Le profil d’exemple possède 2 350 pièces et la postcombustion au niveau 3.
+  Le bouton **Améliorer 550** propose de passer de 16 à 18 s pour 550 pièces.
+  Le solde reste intact jusqu’à confirmation. Les achats de la galerie sont simulés.
 - **Retour** ramène à l’accueil. **Hangar** (avion sur fond bleu) ouvre Appareils.
   Les deux onglets restent accessibles depuis les deux entrées.
 - Dans le panneau de la galerie, changer le format ou cocher l’aperçu de
@@ -166,3 +168,9 @@ maquette avec le bouton « Préparer le vol » de C47.
   annulation du geste, onglets et retour vérifiés. Contrôles de disposition
   et des offres des cinq bonus aux six niveaux réussis, ainsi que
   `just test`. T2 reste ouverte en raison du contrôle complet signalé en T1.
+- 2026-12-26 — Martin demande « Améliorations » et le centrage vertical
+  des quatre libellés de l’accueil. Les boutons s’adaptent à la longueur
+  des mots pour garder la même taille de texte. Chaque médaillon fait
+  partie du bouton. La pastille ×30 tient sous « Missions » sur 280 points
+  dans les deux orientations. Centrage, zones tactiles et navigation
+  vérifiés dans la galerie. `just test` réussi. Maquette et prix à valider.

@@ -941,7 +941,7 @@ const NOTES = {
   title: "Toucher n'importe où hors des boutons lance la partie (Espace ou Entrée aussi). Le bouton rond de la barre du " +
     "haut (roue dentée) ouvre les réglages (C17 T6). Barre du haut (C14) : le record (coupe) et les pièces gardés sur " +
     "l'appareil, 0 avant toute partie (cas « Progression » ci-dessous) ; pas de « + » (C15, décision 6). « Hangar » " +
-    "(avion) ouvre les appareils et « Améliorer » (flèche) ouvre directement les bonus. " +
+    "(avion) ouvre les appareils et « Améliorations » (flèche) ouvre directement les bonus. " +
     "La coupe et « Préparer le vol » montrent seulement la place de ces boutons. " +
     "« Missions » (vert, drapeau, C31) ouvre l'écran des missions, « ×N » sur son coin. L'avion attend au début de la piste (runway.cimes : 180 × 60 m sur sa tour, 100 m sous le plancher de vol, " +
     "sans décor autour). Caméra de présentation de trois quarts avant, qui oscille lentement ; en paysage, l'avion à droite " +

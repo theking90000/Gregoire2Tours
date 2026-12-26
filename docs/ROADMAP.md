@@ -840,9 +840,13 @@ les essais sur téléphone et la synchronisation. Il valide l'ordre
 C45 → C47 → C46 → C48 → C49 et demande de ne lancer aucun chantier pour l'instant.
 
 Le 2026-12-26, Martin lance [C45](chantiers/C45-bonus.md). Il valide
-le raccourci « Améliorer » près du Hangar et les durées de postcombustion
+le raccourci près du Hangar et les durées de postcombustion
 de 12, 14, 16, 18, 20 et 22 s. Il autorise la maquette après les contrôles
 de T1. Les prix restent à confirmer avant T3.
+
+Le 2026-12-26, après la première maquette de C45, Martin demande de
+nommer le raccourci « Améliorations » et de centrer verticalement les
+libellés des quatre icônes de l'accueil.
 
 Ordre suivi dans J1 : **C04** (il apporte aussi la bibliothèque
 mathématique dont tout le reste a besoin) → C03 → C21 → C02 → C22 → C01 → C05 → C06 → C07 (base)
