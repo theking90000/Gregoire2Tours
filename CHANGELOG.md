@@ -4,6 +4,10 @@
 
 - D'autres nouveautés.
 
+## 0.40.0 — Mons et Bruxelles (26/12/2026)
+
+- Survolez Mons et Bruxelles en partie normale ou dans le défi du jour.
+
 ## 0.39.0 — Hoverboard (26/12/2026)
 
 - Touchez deux fois l’écran pour déployer un Hoverboard et éviter un accident pendant 15 secondes.

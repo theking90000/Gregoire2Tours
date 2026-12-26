@@ -221,9 +221,9 @@ besoin (pas forcément terminés).
 | C49 | Objets à collecter et boîtes de livrées | C11, C28, C44, C48 | Brouillon | [C49](chantiers/C49-boites.md) |
 | C50 | Finitions — Jauges des bonus en vol | C12, C25, C45 | Brouillon | [C50](chantiers/C50-jauges-bonus.md) |
 | C51 | Finitions — Transitions entre les mondes | C24, C38, C39, C40, C41 | Brouillon | [C51](chantiers/C51-transitions-mondes.md) |
-| C52 | Heurts latéraux contre les toits | C06, C07, C44 | Brouillon | [C52](chantiers/C52-collisions-toits.md) |
-| C54 | Décor de Mons | C24, C22, C08 | En essai sur `mons-bruxelles` | [C54](chantiers/C54-mons.md) |
-| C55 | Décor de Bruxelles | C24, C22, C08 | En essai sur `mons-bruxelles` | [C55](chantiers/C55-bruxelles.md) |
+| C52 | Heurts latéraux contre les toits | C06, C07, C44 | Terminé | [C52](chantiers/C52-collisions-toits.md) |
+| C54 | Mons, des quais aux toits | C24, C22, C08 | Terminé | [C54](chantiers/C54-mons.md) |
+| C55 | Bruxelles, de Flagey au Solbosch | C24, C22, C08 | Terminé | [C55](chantiers/C55-bruxelles.md) |
 
 ### C01 — Rendu 3D et scène
 Caméra perspective, éclairage simple (directionnel + ambiant teinté), brouillard de
@@ -767,15 +767,15 @@ C47 et C46 sont terminés. Les choix de C48 et C49 restent ouverts.
 
 ### C52 — Heurts latéraux contre les toits
 
-Expliquer les contacts signalés à la relecture de six raccords et d'un
-parcours, puis corriger leur cause. Les cas de référence et les critères
-de fin sont dans la [fiche C52](chantiers/C52-collisions-toits.md).
+Le validateur applique désormais la même marge que la simulation à
+l'approche des rampes. Les six raccords et la graine 21 passent avec
+les cinq décors d'origine. Voir la [fiche C52](chantiers/C52-collisions-toits.md).
 
 ### C54 et C55 — Mons et Bruxelles
 
-Les deux villes sont jouables sur `mons-bruxelles`, en partie ordinaire
+Les deux villes sont jouables depuis la 0.40.0, en partie ordinaire
 et dans le défi du jour. Les [modèles de vol](MONS-BRUXELLES.md) reprennent
-les repères de la galerie. L’ordre de J7 et la version publiée restent inchangés.
+les repères de la galerie.
 
 - [Mons](chantiers/C54-mons.md) — Passer sous un portique près de la gare,
   puis gagner les toits pour découvrir la cour de la Polytech et la cité Houzeau.
@@ -798,13 +798,13 @@ les repères de la galerie. L’ordre de J7 et la version publiée restent incha
 
 **Point au 26/12/2026.** J1 à J6 terminés. [C45](chantiers/C45-bonus.md),
 [C47](chantiers/C47-depart.md) et [C46](chantiers/C46-tapis.md) sont terminés.
-La [version 0.39.0](https://github.com/theking90000/Gregoire2Tours/releases/tag/v0.39.0)
-ajoute le Hoverboard et son apprentissage au premier vol.
-Le modèle « Piste de salon » est jouable sur les quatre appareils.
+La [version 0.40.0](https://github.com/theking90000/Gregoire2Tours/releases/tag/v0.40.0)
+réunit [C52](chantiers/C52-collisions-toits.md), [C54](chantiers/C54-mons.md)
+et [C55](chantiers/C55-bruxelles.md), terminés hors de la séquence de J7.
+Sept décors participent au vol ordinaire et au défi du jour.
 
 **Pause demandée par Martin.** Aucun chantier en cours. Attendre son feu
-vert avant C48. Martin souhaite d'abord traiter un sujet concernant
-`brainrot-3d`. Aucune intervention sur cette branche sans nouvelle consigne.
+vert avant C48 ou toute intervention sur `brainrot-3d`.
 
 **Ordre validé pour J7** — C45 → C47 → C46 → C48 → C49.
 Les fiches C48 et C49 restent en brouillon. Martin validera leur contenu et
@@ -951,6 +951,13 @@ sur `4bbd06c`. La compilation Linux nécessite un correctif de compatibilité
 avec Clang 19 après l’étiquette. Les règles du tutoriel et le serveur
 restent inchangés.
 
+Le 26/12/2026, intégration de `mons-bruxelles` dans `main` par avance
+rapide jusqu'à `dcba0b2`. Martin valide la clôture de C52, C54 et C55
+et la publication commune **0.40.0 — Mons et Bruxelles** sur le site
+et GitHub. Les six raccords et la graine 21 de C52 passent avec les
+cinq décors d’origine. Le contrôle des sept décors couvre 213 tronçons,
+45 369 raccords et 2 000 parcours sans blocage.
+
 Ordre suivi dans J1 : **C04** (il apporte aussi la bibliothèque
 mathématique dont tout le reste a besoin) → C03 → C21 → C02 → C22 → C01 → C05 → C06 → C07 (base)
 → C19 (base). Les biomes (C16) attendent J2 : on habille le monde une fois qu'on sait
@@ -967,8 +974,8 @@ que le jeu est agréable à jouer.
 | **Canyon désertique** (jouable depuis la 0.33.0) | arches rocheuses, couloirs étroits, montgolfières | sensation de vitesse, peu d'objets à modéliser |
 | Vallée alpine | téléphériques (câbles mobiles), sapins, barrages, ponts | contraste neige / ciel |
 | **Côte et falaises** (jouable depuis la 0.33.0) | phares, ponts suspendus, voiliers, mouettes | couleurs vives |
-| [Mons](chantiers/C54-mons.md) | portiques ferroviaires, rampes, halles | du niveau des quais aux toits de brique, le beffroi en repère |
-| [Bruxelles](chantiers/C55-bruxelles.md) | kiosques, supports de caténaire | changements de voie entre les rues étroites et les espaces ouverts d’Ixelles et de l’ULB |
+| [Mons](chantiers/C54-mons.md) (jouable depuis la 0.40.0) | portiques ferroviaires, rampes, halles | du niveau des quais aux toits de brique, le beffroi en repère |
+| [Bruxelles](chantiers/C55-bruxelles.md) (jouable depuis la 0.40.0) | kiosques, supports de caténaire | changements de voie entre les rues étroites et les espaces ouverts d’Ixelles et de l’ULB |
 | Zone industrielle | cheminées, fumées, passerelles, tuyauteries | ambiance, obstacles en hauteur |
 | Jungle et cascades | ponts de lianes, arbres géants, rochers | végétation dense |
 | Ville néon (nuit) | dirigeables lumineux, enseignes, monorails | éclairage spectaculaire, plus cher en rendu |
@@ -990,10 +997,9 @@ portuaire, campagne, côte et canyon.
   les 177 tronçons passent seuls. À 275 m/s, la relecture des trajectoires
   touche le flanc d'un toit sur 6 des 31 329 raccords testés, aux cimes,
   au port, à la campagne et dans le canyon. Même constat sur 1 des 100
-  parcours. Pour reproduire ce dernier en quelques secondes, lancer
-  `just world-check --seeds 22 --pairs 0` (graine 21, à 33 888,7 m).
-  Ce point bloque `just check` et relève désormais de
-  [C52](chantiers/C52-collisions-toits.md).
+  parcours. La graine 21 reproduisait ce contact à 33 888,7 m.
+  Ces cas bloquaient `just check` avant l'intégration du correctif de
+  [C52](chantiers/C52-collisions-toits.md) sur `main`.
 - **Contrôles de vitesse et de placement** (25/12/2026). Traités dans
   [C44](chantiers/C44-stabilisation.md). Le réglage de `0a944b4` est conservé.
   Les 2 000 départs de trois minutes passaient sans blocage à la clôture de C44.

@@ -2,7 +2,7 @@
 
 | Statut | Jalon | Dépend de |
 |---|---|---|
-| En essai sur `mons-bruxelles` | À placer | C24, C22, C08 |
+| Terminé | Hors jalon | C24, C22, C08 |
 
 ## Objectif
 
@@ -96,3 +96,7 @@ sous le bras de caténaire. Donner au bras l’épaisseur visible du rôle `G`.
   Les versions allégées et les collisions des villes sont actives.
   Les vues de cette fiche restent les maquettes de conception.
   La fluidité sur téléphone physique reste à mesurer.
+- 2026-12-26 — Martin valide la clôture de C55 en **0.40.0**. Intégration
+  sur `main` avec `dcba0b2`. Départ à Bruxelles avec le Hoverboard et passage
+  de Bruxelles à Mons (graine 12) vérifiés en WebGL2 dans Chromium.
+  Les captures locales sont dans `build/revue-mons/`.
