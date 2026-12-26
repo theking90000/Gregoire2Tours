@@ -22,7 +22,8 @@ la main au pilote assez vite pour qu'il continue à esquiver les obstacles.
 Martin a validé le raccourci et les six durées le 2026-12-26.
 
 1. Ajouter un raccourci **Améliorations** avec une flèche de progression près
-   du Hangar. Centrer verticalement les quatre libellés de l'accueil.
+   du Hangar. Donner les mêmes dimensions aux quatre boutons de l'accueil
+   et centrer leurs libellés verticalement.
    Le raccourci ouvre directement l'onglet Bonus existant. Retour ramène à
    l'accueil. Le trophée et le départ en un geste gardent leur place.
    Cela révise la décision 1 de [C43](C43-ameliorations.md).
@@ -98,6 +99,9 @@ Depuis `tools/gallery`, lancer
 puis ouvrir [l’accueil en portrait](http://127.0.0.1:5187/interface.html?screen=title&device=portrait&afterburner=3&safe=0)
 ou [le petit écran en paysage avec le multiplicateur ×30](http://127.0.0.1:5187/interface.html?screen=title&device=mini-landscape&missions=capped&afterburner=3&safe=0).
 
+- Les quatre boutons occupent deux rangées. En haut, **Missions** et
+  **Nouveautés**. En bas, **Hangar** et **Améliorations**. La pastille
+  du multiplicateur ouvre aussi les missions.
 - Toucher **Améliorations** ou la flèche sur fond orange ouvre les cinq bonus.
   Le profil d’exemple possède 2 350 pièces et la postcombustion au niveau 3.
   Le bouton **Améliorer 550** propose de passer de 16 à 18 s pour 550 pièces.
@@ -174,3 +178,11 @@ maquette avec le bouton « Préparer le vol » de C47.
   partie du bouton. La pastille ×30 tient sous « Missions » sur 280 points
   dans les deux orientations. Centrage, zones tactiles et navigation
   vérifiés dans la galerie. `just test` réussi. Maquette et prix à valider.
+- 2026-12-26 — Martin demande quatre boutons de même taille. Après
+  comparaison avec une rangée, la maquette propose une grille 2 × 2
+  pour afficher « Améliorations » en entier à la même taille que les
+  trois autres libellés. La pastille revient en haut à droite de Missions.
+  En paysage, le ruban s’adapte à la place disponible sous le logo.
+  Dimensions, espacements et centrage contrôlés sur sept formats.
+  Clic sur la pastille, toucher simulé sur les icônes, navigation et
+  `just test` réussis. Maquette et prix à valider avant T3.

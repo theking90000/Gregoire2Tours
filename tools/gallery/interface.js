@@ -1517,7 +1517,8 @@ function layoutFrames() {
       const r = el.getBoundingClientRect(), border = device.phone ? 9 : 0;
       return { x: (event.clientX - r.left - border) / k, y: (event.clientY - r.top - border) / k };
     };
-    const hit = (p) => frame.buttons.find((b) => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h);
+    const inside = (p, b) => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h;
+    const hit = (p) => frame.buttons.find((b) => inside(p, b) || (b.badge && inside(p, b.badge)));
     // A slider's level under the finger (C32 decision 6): 0 to 5, between two; rounded, the nearest notch.
     const along = (button, p) => {
       const { x0, x1, steps } = button.slider;

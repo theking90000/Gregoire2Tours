@@ -224,8 +224,8 @@ function drawLogo(kit, cx, top, size, alpha) {
 }
 
 /** The ribbon under the logo (« C++ Édition »). */
-function drawRibbon(kit, cx, top, text, alpha) {
-  const R = M.logo.ribbon, s = kit.scale;
+function drawRibbon(kit, cx, top, text, alpha, s) {
+  const R = M.logo.ribbon;
   const size = R.size * s, rh = R.height * s, rw = kit.measure(text, size) + 2 * R.padding * s;
   kit.batch.rotated(M.title.tilt * DEG, cx, top + rh / 2, () => {
     kit.icon("ribbon", cx, top + rh / 2, rw, { top: R.top, bottom: R.bottom, outline: [R.outline.width * s, R.outline.color] }, alpha, rh);
@@ -279,23 +279,23 @@ function drawTopBar(kit, { best, coins }, look, held, shop = false) {
 
 /** The arrow uses the afterburner badge's colours to distinguish it from the plane. */
 const UPGRADE_FACE = { ...S.powerUps.kinds.afterburner, border: S.tutorial.ivory };
-const TITLE_ROW = [
+const TITLE_BUTTONS = [
   { id: "missions", color: M.button.colors.green, icon: "flag", label: "Missions" },
+  { id: "news", color: M.button.colors.violet, icon: "list", label: "Nouveautés" },
   { id: "hangar", color: M.button.colors.blue, icon: "plane", label: "Hangar" },
   { id: "upgrade", color: UPGRADE_FACE, icon: "upgrade", label: "Améliorations" },
-  { id: "news", color: M.button.colors.violet, icon: "list", label: "Nouveautés" },
 ];
 
 /**
- * « ×N » centred on the lower edge of the title's « Missions » (C31).
+ * « ×N » at the upper right of the title's « Missions » (C31).
  * C37: `change` ({ from, since }) — back from a game that ended a series, it
  * swells and its number changes: « ×from » slides up and out, « ×N » up and in.
  */
 function missionsBadge(kit, button, multiplier, held, look, change = null) {
-  const s = kit.scale, text = `×${multiplier}`, size = 18 * s, h = 26 * s, T = CB.title;
+  const s = kit.scale, text = `×${multiplier}`, size = 16 * s, h = 22 * s, T = CB.title;
   const w = Math.max(h, kit.measure(text, size) + 16 * s);
   const sink = held ? S.pause.shadow.offset * s * M.button.held.sink : 0;
-  const x = button.x + (button.w - w) / 2, y = button.y + button.h - h / 2 + sink;
+  const x = button.x + button.w - w, y = button.y - h * 0.55 + sink;
   const since = change ? change.since - T.delay : Infinity, grow = 1 + swellOf(T.swell, since);
   const cx = x + w / 2, cy = y + h / 2, gw = w * grow, gh = h * grow;
   kit.pill(cx - gw / 2, cy - gh / 2, gw, gh, look.alpha);
@@ -307,11 +307,12 @@ function missionsBadge(kit, button, multiplier, held, look, change = null) {
     kit.line(text, cx, cy + (1 - u) * shift, size * grow, { align: "centre", alpha: look.alpha * u, color });
   } else kit.line(text, cx, cy, size * grow, { align: "centre", alpha: look.alpha, color });
   if (change) drawSparks(kit.batch, s, CB.sparks.chip, 71, cx, cy, since, look.alpha);
+  return { x, y: y - sink, w, h };
 }
 
 /**
  * The title screen: the top bar, the logo and its ribbon, « Touchez pour
- * jouer » pulsing, the row of buttons. In portrait a centred column;
+ * jouer » pulsing, the button grid. In portrait a centred column;
  * in landscape a column on the left, the plane on the right (the camera is
  * shifted). `look`: { bar, logo, tap, row } presences; `values`: { best,
  * coins, multiplier (« ×N » on « Missions », C31) };
@@ -320,56 +321,56 @@ function missionsBadge(kit, button, multiplier, held, look, change = null) {
  */
 export function drawTitle(kit, look, held, { values, now, ribbon, tap = 1, badgeChange = null, prepare = false }) {
   const { area, m, scale } = kit;
-  const cx = kit.wide ? area.left + (area.right - area.left) * 0.28 : kit.centreX;
-  const columnW = kit.wide ? (area.right - area.left) * 0.5 : area.right - area.left - 2 * m;
+  const cx = kit.wide ? area.left + (area.right - area.left) * 0.26 : kit.centreX;
+  const columnW = kit.wide ? (area.right - area.left) * 0.48 : area.right - area.left - 2 * m;
   const out = drawTopBar(kit, values, look.bar ?? SHOWN, held);
 
-  // Fit all four labels at one size on the same centre line. The icons
-  // sit above it and the missions multiplier hangs below the first button.
-  const row = look.row ?? SHOWN, base = area.bottom - m - kit.labelHang();
-  const gap = 6 * scale, pad = 6 * scale;
-  const width = Math.min(columnW + m, 460 * scale);
-  const weights = TITLE_ROW.map(({ label }) => kit.measure(label, 1));
-  const em = (width - (gap + 2 * pad) * TITLE_ROW.length) / weights.reduce((sum, w) => sum + w, 0);
-  const height = Math.max(42, Math.min(60 * scale, 4.3 * em));
-  const y = area.bottom - 17 * scale - height + row.dy;
-  let left = cx - width / 2;
-  TITLE_ROW.forEach(({ id, color, icon, label }, i) => {
-    const w = weights[i] * em + 2 * pad, x = left + gap / 2, middle = x + w / 2;
-    const sink = kit.litBox(x, y, w, height, height * M.button.radius, color, held === id, row.alpha);
-    const cy = y + sink + height / 2;
-    const d = height * 0.68, ty = y - height * 0.09;
-    kit.litBox(middle - d / 2, ty - d / 2, d, d, d / 2, color, held === id, row.alpha);
-    kit.icon(icon, middle, ty + sink, d * 0.7,
-      { top: M.button.icon.color, opacity: M.button.icon.opacity }, row.alpha);
-    kit.line(label, middle, cy, em,
+  // The four buttons share one size and one font, fitted to the longest word.
+  const row = look.row ?? SHOWN;
+  const gap = 10 * scale, width = Math.min(columnW, 430 * scale);
+  const w = (width - gap) / 2;
+  const h = Math.max(44, (kit.wide ? 46 : 54) * scale);
+  const gridY = area.bottom - m - 2 * h - gap;
+  const pad = 10 * scale, d = h * 0.5;
+  const textWidth = w - d - 3 * pad;
+  const em = Math.min(...TITLE_BUTTONS.map(({ label }) => kit.fit(label, M.button.label.size * scale, textWidth)));
+  TITLE_BUTTONS.forEach(({ id, color, icon, label }, i) => {
+    const x = cx - width / 2 + i % 2 * (w + gap);
+    const y = gridY + Math.floor(i / 2) * (h + gap) + row.dy;
+    const sink = kit.litBox(x, y, w, h, h * M.button.radius, color, held === id, row.alpha);
+    const cy = y + sink + h / 2;
+    kit.icon(icon, x + pad + d / 2, cy, d, { top: M.button.icon.color, opacity: M.button.icon.opacity }, row.alpha);
+    kit.line(label, x + 2 * pad + d + textWidth / 2, cy, em,
       { align: "centre", alpha: row.alpha, color: M.button.label.color, outline: [M.title.outline.width, M.title.outline.color] });
-    const badge = id === "missions" && values.multiplier;
-    if (badge) missionsBadge(kit, { x, y, w, h: height }, values.multiplier, held === id, row, badgeChange);
-    const top = ty - d / 2, bottom = y + height + (badge ? 13 * scale : 0);
-    out.push({ id, x: left, y: top, w: w + gap, h: bottom - top, alpha: row.alpha });
-    left += w + gap;
+    const button = { id, x, y, w, h, alpha: row.alpha };
+    if (id === "missions" && values.multiplier)
+      button.badge = missionsBadge(kit, button, values.multiplier, held === id, row, badgeChange);
+    out.push(button);
   });
   const T = M.tapToPlay, tl = look.tap ?? SHOWN;
-  const tapSize = kit.fit(T.text, T.size * scale, columnW) * (1 + T.pulse.amount * Math.sin((2 * Math.PI * now) / T.pulse.period)) * tap;
-  const tapCy = base - kit.squareSize() - T.gap * scale - (T.size * scale * kit.cap) / 2;
+  const tapSize = kit.fit(T.text, T.size * scale, columnW / (1 + T.pulse.amount)) * (1 + T.pulse.amount * Math.sin((2 * Math.PI * now) / T.pulse.period)) * tap;
+  const tapCy = gridY - T.gap * scale - (T.size * scale * kit.cap) / 2;
   if (tl.alpha > 0.001)
     kit.batch.rotated(T.tilt * DEG, cx, tapCy + tl.dy, () =>
       kit.line(T.text, cx, tapCy + tl.dy, tapSize, { align: "centre", alpha: tl.alpha, outline: [M.title.outline.width, M.title.outline.color] }));
 
   // From the top: the logo, as big as the room between the bar and the plane allows, then the ribbon.
   const L = M.logo, ll = look.logo ?? SHOWN;
-  const top = area.top + m + M.topBar.height * scale + 18 * scale + ll.dy;
-  const ribbonH = (L.ribbon.height + 12) * scale;
-  const room = kit.wide ? tapCy - T.size * scale - top - ribbonH : (area.bottom - area.top) * 0.3;
+  const top = area.top + m + (M.topBar.height + 16) * scale;
+  // In a short landscape column, leave more of the height to the logo.
+  const available = tapCy - T.size * scale - top;
+  const ribbonScale = kit.wide ? Math.max(scale * 0.5, Math.min(scale, available / 120)) : scale;
+  const ribbonH = (L.ribbon.height + 12) * ribbonScale;
+  const portraitRoom = prepare ? kit.h * 0.445 - top - ribbonH - 60 * scale : (area.bottom - area.top) * 0.3;
+  const room = kit.wide ? available - ribbonH : portraitRoom;
   const logo = logoFit(kit, (kit.wide ? L.landscapeSize : L.size) * scale, columnW * 0.94, room); // 0.94: the tilt widens it
-  const bottom = drawLogo(kit, cx, top, logo.size, ll.alpha);
-  drawRibbon(kit, cx, bottom + 10 * scale, ribbon, ll.alpha);
+  const bottom = drawLogo(kit, cx, top + ll.dy, logo.size, ll.alpha);
+  const ribbonEnd = drawRibbon(kit, cx, bottom + 10 * ribbonScale, ribbon, ll.alpha, ribbonScale);
   if (prepare) {
     // C47 space check only. No offers and no launch on release.
     const w = 190 * scale, h = 44 * scale;
     const x = kit.wide ? area.right - m - w : cx - w / 2;
-    const y = (kit.wide ? area.bottom - m : tapCy - 32 * scale) - h + row.dy;
+    const y = kit.wide ? area.bottom - m - h + row.dy : ribbonEnd + 14 * scale;
     out.push(wideButton(kit, "prepare", x, y, w, h, M.button.colors.blue,
       { text: "Préparer le vol", size: 19 * scale }, held, row.alpha));
   }
