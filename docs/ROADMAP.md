@@ -210,7 +210,7 @@ besoin (pas forcément terminés).
 | C42 | Tutoriel du premier vol | C03, C09, C14, C38 | Terminé | [C42](chantiers/C42-tutoriels.md) |
 | C43 | Achat des améliorations des power-ups | C14, C15, C25 | Terminé | [C43](chantiers/C43-ameliorations.md) |
 | C44 | Stabilisation des placements et des tests (0.35.1) | C09, C11, C25 | Terminé | [C44](chantiers/C44-stabilisation.md) |
-| C45 | Accès aux améliorations et durée du jetpack | C43 | Brouillon | [C45](chantiers/C45-bonus.md) |
+| C45 | Accès aux améliorations et durée du jetpack | C43 | En cours | [C45](chantiers/C45-bonus.md) |
 | C46 | Tapis volant de secours | C03, C06, C25 | Brouillon | [C46](chantiers/C46-tapis.md) |
 | C47 | Achat du score ×2 et du jetpack au départ | C28, C29, C42, C45 | Brouillon | [C47](chantiers/C47-depart.md) |
 | C48 | Refonte et extension de la flotte et des livrées | C15, C22, C33 | Brouillon | [C48](chantiers/C48-flotte.md) |
@@ -732,8 +732,8 @@ achats ajoutent respectivement 2, 4, 6, 8 et 10 secondes.
 
 ### C45 à C49 — Bonus et collection
 
-Martin demande cinq chantiers le 26/12/2026. Les réglages proposés dans
-les fiches attendent sa validation.
+Martin demande cinq chantiers le 26/12/2026. Il valide le raccourci et
+les durées de C45. Les prix de C45 et les choix de C46 à C49 restent ouverts.
 
 - [C45](chantiers/C45-bonus.md) — Ouvrir les améliorations en un geste
   depuis l'accueil et réduire les gains de durée de la postcombustion (jetpack).
@@ -761,12 +761,13 @@ les fiches attendent sa validation.
 
 **Point au 26/12/2026.** [0.36.0 publiée](https://github.com/theking90000/Gregoire2Tours/releases/tag/v0.36.0)
 sur le commit `2d126f5`. Martin confirme les essais sur téléphone et valide
-la synchronisation du compte. J1 à J6 terminés. Aucun chantier en cours.
+la synchronisation du compte. J1 à J6 terminés. [C45](chantiers/C45-bonus.md)
+en cours pour J7.
 
 **Ordre validé pour J7** — C45 → C47 → C46 → C48 → C49. Régler la
 durée du jetpack avant de le vendre au départ. Essayer ensuite la protection
 en vol. Préparer les nouvelles livrées avant les boîtes qui les débloquent.
-Les cinq fiches restent en brouillon. Martin validera leur contenu et
+Les fiches C46 à C49 restent en brouillon. Martin validera leur contenu et
 demandera le lancement de chaque chantier séparément. La date de la 1.0 reste ouverte.
 
 ### Historique des jalons
@@ -837,6 +838,11 @@ est publiée le même jour. Le site et le classement public répondent.
 Le 2026-12-26, rédaction des cinq brouillons C45 à C49. Martin confirme
 les essais sur téléphone et la synchronisation. Il valide l'ordre
 C45 → C47 → C46 → C48 → C49 et demande de ne lancer aucun chantier pour l'instant.
+
+Le 2026-12-26, Martin lance [C45](chantiers/C45-bonus.md). Il valide
+le raccourci « Améliorer » près du Hangar et les durées de postcombustion
+de 12, 14, 16, 18, 20 et 22 s. Il autorise la maquette après les contrôles
+de T1. Les prix restent à confirmer avant T3.
 
 Ordre suivi dans J1 : **C04** (il apporte aussi la bibliothèque
 mathématique dont tout le reste a besoin) → C03 → C21 → C02 → C22 → C01 → C05 → C06 → C07 (base)
