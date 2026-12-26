@@ -682,13 +682,12 @@ vendus dans la boutique de C15 ; même boîte de collision que l'avion actuel po
 juste ; modèles faits dans l'atelier C22. Juste après C15.
 
 ### C34 — Publication web et sortie 1.0
-Demandé par l'utilisateur le 2026-12-17 (« on est à une première release »). Tests
-automatiques sur GitHub Actions à chaque envoi ; mise en ligne automatique du site
-(aujourd'hui `just build /greg2/` puis `tar` par SSH en root, à la main) : d'abord sur
-**GitHub Pages** (choix de l'utilisateur, 2026-12-19), plus tard aussi sur son serveur
-par un utilisateur dédié ; bascule d'un coup vers la nouvelle version, retour
-arrière possible ; vraie appli web installable (icône, plein écran, Android et iPhone).
-La page « Release » GitHub attend C35 (le jeu a déjà son écran Nouveautés).
+Sur envoi d'une étiquette de version, GitHub Actions publie le jeu sur
+**GitHub Pages** sous `/Gregoire2Tours/`. L'application est installable et
+peut revenir à une version précédente. À la demande de Martin (2026-12-26),
+les releases incluent aussi un ZIP web pour `/greg2/`, le serveur Linux
+x86-64 et ARM64 et son script d'installation systemd. Martin gère
+l'hébergement. Voir le [guide](PUBLIER.md).
 
 ### C35 — Application Android native
 Demandé par l'utilisateur le 2026-12-17 : un **APK natif** (le moteur C++ compilé pour

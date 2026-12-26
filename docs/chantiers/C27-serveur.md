@@ -44,3 +44,11 @@ durées de validité. Contrat et exploitation dans `server/`.
   dans SQLite par compte. Essais sur bases temporaires avec et sans pseudo
   initial, changement de pseudo, rotation, révocation et blocage vérifié
   après redémarrage.
+- 2026-12-26 — Le [workflow Serveur](../../.github/workflows/server.yml)
+  compile deux exécutables statiques Linux (amd64 et arm64). Essais avec
+  le binaire amd64 de GitHub Actions sur une base temporaire, deux origines
+  autorisées et une refusée. Inscription, liaison et récupération sur
+  une base migrée vérifiées avec ce binaire. Le [script systemd](../../server/deploy.sh)
+  installe la dernière release dans `/usr/local/bin`, avec les données
+  sous `/var/lib/greg2`. Installation et redémarrage simulés localement.
+  Aucun accès à l'hébergement de Martin.

@@ -269,3 +269,12 @@ Précisions prises pendant la réalisation (2026-12-19, par l'agent du chantier)
   Restent à voir sur téléphone, quand l'utilisateur pourra : installation iPhone et
   Android, plein écran, mode avion, mise à jour de l'appli installée. T7 (serveur SSH)
   reste à faire plus tard.
+- 2026-12-26 — Martin garde la main sur l'hébergement. Le workflow Web
+  prépare séparément le site Pages (`/Gregoire2Tours/`) et le ZIP à extraire
+  sous `/greg2/`. Chacun utilise sa propre adresse pour l'installation
+  et la variable de dépôt `G2T_ONLINE_URL` pour l'API. Les déclenchements
+  manuels de Web et Serveur ne publient rien. La release sur étiquette
+  comprend aussi les exécutables Linux et le script d'installation.
+  [ZIP de test](https://github.com/theking90000/Gregoire2Tours/actions/runs/51948446879)
+  vérifié dans Chromium en WebGL2 sous `/greg2/`, rechargement hors ligne
+  compris. Le manifeste Pages reste identique. Aucune publication.

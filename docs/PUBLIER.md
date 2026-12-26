@@ -12,13 +12,14 @@ Une version terminée porte une **étiquette** (`v0.25.0`…), posée par le che
 projet à la clôture d'un chantier. Pour la mettre en ligne, l'envoyer sur GitHub :
 
 ```sh
-git push origin main --tags
+git push --no-follow-tags origin HEAD:refs/heads/main
+git push origin refs/tags/v0.N.P
 ```
 
-C'est tout. GitHub voit l'étiquette, construit le jeu (les deux versions web, WebGPU
-et WebGL2) et le publie ; il fabrique aussi l'appli Android et les versions
-ordinateur (macOS, Windows, Linux) et les range dans la Release de la version (voir
-« L'appli Android » et « Les versions ordinateur »). Compter **5 à 6 minutes** pour le
+Remplacer `v0.N.P` par l'étiquette à publier, après avoir vérifié qu'elle
+pointe sur le commit voulu. GitHub publie le site, prépare l'appli Android
+et les versions pour ordinateur, puis ajoute à la release les fichiers
+pour [héberger le jeu](#héberger-le-jeu-sous-greg2). Compter **5 à 6 minutes** pour le
 site, **7 à 8** pour que la Release soit complète. Le site passe d'un coup de
 l'ancienne version à la nouvelle : personne ne voit un mélange des deux.
 
@@ -421,7 +422,8 @@ d'un seul système (`-f only=…`) coûte sa ligne seulement.
   programme. Archives : `tools/desktop/package.sh`. Vérifications : architectures,
   bibliothèques liées, `--version` (données lues dans le programme, octets du dépôt).
 - La Release : le job de l'APK la crée ; puis `desktop-release` (après lui :
-  `needs`, même s'il a échoué) y ajoute les trois archives. Les deux passent par
+  `needs`, même s'il a échoué) y ajoute les trois archives pour ordinateur,
+  le ZIP web, les serveurs et le script d'installation. Les deux passent par
   `tools/release/attach.sh` : crée la Release si elle n'existe pas encore, sinon
   ajoute les fichiers (`--clobber`). Jamais deux créations en même temps : c'est
   ce qui évite la course entre les deux jobs. Texte de la Release :
