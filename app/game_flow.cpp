@@ -23,6 +23,8 @@ bool push(rules::Game& game, sim::Command command, Seconds time) noexcept {
 
 } // namespace
 
+GameFlow::Tutorial::Tutorial() noexcept = default;
+
 void GameFlow::start_tutorial(world::World& world, bool touch_primary) noexcept {
     mode_       = FlightMode::Tutorial;
     hint_.touch = touch_primary || hint_.touch;

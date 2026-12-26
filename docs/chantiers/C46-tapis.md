@@ -363,3 +363,10 @@ Vérifier que le tapis ne rend pas le bouclier inutile.
   étendu reste distinct de cette validation. Sur les 100 parcours de C46,
   seule la graine 21 reproduit le heurt connu de [C52](C52-collisions-toits.md).
   Cette dérogation ne concerne que C46.
+- 2026-12-26 — Le site affiche `0.39.0-api-f89f5664504e`. La compilation
+  Linux du [workflow de publication](https://github.com/theking90000/Gregoire2Tours/actions/runs/52008580591)
+  échoue avec Clang 19 et libstdc++ 14 sur `tutorial_.emplace()`. Définir
+  le constructeur de `GameFlow::Tutorial` après la définition complète de
+  `GameFlow` conserve les valeurs initiales et permet à `std::optional`
+  de vérifier le constructeur. Pour reconstruire Linux, utiliser le
+  correctif sur `main` après l’étiquette `v0.39.0`.

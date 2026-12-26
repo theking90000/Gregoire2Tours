@@ -784,7 +784,8 @@ de fin sont dans la [fiche C52](chantiers/C52-collisions-toits.md).
 
 **Point au 26/12/2026.** J1 à J6 terminés. [C45](chantiers/C45-bonus.md),
 [C47](chantiers/C47-depart.md) et [C46](chantiers/C46-tapis.md) sont terminés.
-La version **0.39.0** ajoute le Hoverboard et son apprentissage au premier vol.
+La [version 0.39.0](https://github.com/theking90000/Gregoire2Tours/releases/tag/v0.39.0)
+ajoute le Hoverboard et son apprentissage au premier vol.
 Le modèle « Piste de salon » est jouable sur les quatre appareils.
 
 **Pause demandée par Martin.** Aucun chantier en cours. Attendre son feu
@@ -930,6 +931,11 @@ Le 26/12/2026, Martin clôture C46 avec la version **0.39.0**. Le premier
 vol enseigne le double tap avec un essai gratuit. En partie, la jauge et
 le décompte apparaissent uniquement pendant la protection. Martin demande
 de suspendre la suite de J7 jusqu'à son feu vert pour C48.
+
+Le 26/12/2026, [mise en ligne de la 0.39.0](https://github.com/theking90000/Gregoire2Tours/actions/runs/52008580591)
+sur `4bbd06c`. La compilation Linux nécessite un correctif de compatibilité
+avec Clang 19 après l’étiquette. Les règles du tutoriel et le serveur
+restent inchangés.
 
 Ordre suivi dans J1 : **C04** (il apporte aussi la bibliothèque
 mathématique dont tout le reste a besoin) → C03 → C21 → C02 → C22 → C01 → C05 → C06 → C07 (base)

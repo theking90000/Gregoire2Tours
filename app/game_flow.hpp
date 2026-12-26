@@ -124,6 +124,9 @@ private:
     control(const input::Event& event, const rules::Game& game, bool on_hud) noexcept;
     std::optional<input::Gesture> first_tap_;
     struct Tutorial final : rules::CarpetSupply {
+        // Clang 19 checks optional's constructor traits before GameFlow is complete.
+        Tutorial() noexcept;
+
         usize                  stage = 0;
         std::optional<Seconds> deadline;
         bool                   trial = false;
