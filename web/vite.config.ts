@@ -86,10 +86,12 @@ function siteFiles(dir: string): string[] {
 // of the site's files with their sizes, for its loading bar). Nothing in dev.
 function publication(): Plugin {
   let outDir = "dist";
+  let base = "/";
   return {
     name: "g2t-publication",
     apply: () => BUILD !== "",
     configResolved(config) {
+      base = config.base;
       outDir = resolve(config.root, config.build.outDir);
     },
     transformIndexHtml() {
@@ -99,6 +101,13 @@ function publication(): Plugin {
       order: "post",
       sequential: true,
       handler() {
+        // The installed app's ID is origin-relative. Set it before sw.js records the file size.
+        const path = resolve(outDir, "site.webmanifest");
+        const manifest = JSON.parse(readFileSync(path, "utf8"));
+        if (manifest.id !== base) {
+          manifest.id = base;
+          writeFileSync(path, JSON.stringify(manifest, null, 4) + "\n");
+        }
         const files = siteFiles(outDir).filter((file) => file !== "sw.js" && file !== "version.json");
         const list = files.map((file) => [file, statSync(resolve(outDir, file)).size]);
         const header =

@@ -31,7 +31,7 @@ if [[ ${GITHUB_EVENT_NAME:-push} == push ]]; then
     cat >> notes.md <<'NOTES'
 
 Pour héberger le jeu, décompressez **greg2-web.zip** dans le répertoire servi sous `/greg2/`.
-Le serveur Linux est disponible pour **amd64** et **arm64**.
+Le serveur Linux est disponible pour **amd64** et **arm64** avec un script d’installation **greg2-deploy.sh**.
 Consultez le [guide d’installation](https://github.com/theking90000/Gregoire2Tours/blob/main/server/README.md).
 NOTES
 fi

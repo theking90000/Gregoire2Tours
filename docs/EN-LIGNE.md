@@ -83,6 +83,10 @@ une nouvelle compilation des deux variantes web et un cache distinct,
 même si le commit est le même. L’adresse est intégrée aux fichiers
 publics du jeu. Ne jamais y mettre de secret.
 
+Sur GitHub Actions, la variable de dépôt `G2T_ONLINE_URL` définit le serveur
+des deux sites web. Le [guide de publication](PUBLIER.md#héberger-le-jeu-sous-greg2)
+décrit le ZIP pour `/greg2/` et les exécutables Linux du serveur.
+
 ## 3. Lier deux appareils
 
 1. Sur A, ouvrir **Réglages → Compte → Créer un compte**.

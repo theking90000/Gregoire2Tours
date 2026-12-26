@@ -119,6 +119,9 @@ jobs:
           pattern: greg2-server-linux-*
           path: out
           merge-multiple: true
+      - name: Include the systemd installer with the servers
+        if: needs.server.result == 'success'
+        run: cp server/deploy.sh out/greg2-deploy.sh
       - name: Attach them to the tag's Release (tools/release/attach.sh)
         env:
           GH_TOKEN: ${{ github.token }}

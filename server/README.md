@@ -22,6 +22,42 @@ des virgules (protocole, hôte, port si nécessaire, sans chemin ni barre
 finale). La liste vide refuse toute origine de navigateur. Les clients
 natifs ne fournissent pas d'en-tête Origin.
 
+## Installation sur Linux avec systemd
+
+À partir de la première release contenant le serveur, télécharger le
+script depuis [la dernière release](https://github.com/theking90000/Gregoire2Tours/releases/latest).
+Il faut Bash, curl, jq, les utilitaires GNU usuels et systemd sur x86-64 ou ARM64.
+Le script s'exécute sur la machine qui héberge le serveur.
+
+```sh
+curl -fL -O https://github.com/theking90000/Gregoire2Tours/releases/latest/download/greg2-deploy.sh
+sudo bash greg2-deploy.sh 'https://theking90000.github.io,https://jeu.example.org'
+```
+
+Remplacer `https://jeu.example.org` par l'origine du site qui sert le ZIP,
+sans `/greg2/`. Indiquer les sites qui affichent le jeu, pas l'adresse de
+l'API. Sans argument, la première installation autorise uniquement GitHub
+Pages. La liste est enregistrée dans `/etc/greg2-origins`. Relancer avec
+un argument pour la remplacer.
+
+Le script vérifie le SHA-256 du binaire fourni par [l'API GitHub](https://docs.github.com/en/rest/releases/releases#get-the-latest-release)
+avant de remplacer `/usr/local/bin/greg2-server`. Le service `greg2.service`
+démarre automatiquement, sous un compte dédié géré par systemd. La base
+reste dans `/var/lib/greg2/game.db`. Le serveur écoute sur `127.0.0.1:8080`.
+Configurer le proxy HTTPS pour transmettre `/v1/` à cette adresse.
+
+Pour mettre à jour le serveur, relancer le script sans argument. Il conserve
+les origines, démarre le service s'il est arrêté et ne le redémarre que si
+le binaire, l'unité ou la liste des origines a changé.
+
+```sh
+sudo bash greg2-deploy.sh
+systemctl status greg2.service
+curl -f http://127.0.0.1:8080/v1/leaderboard
+```
+
+## Exploitation
+
 Le serveur limite par adresse de connexion et minute à 240 requêtes, dont
 12 pour la création, la liaison, l'approbation, la récupération et le
 renouvellement du code de secours réunis.

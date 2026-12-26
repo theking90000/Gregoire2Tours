@@ -4,7 +4,7 @@ Le jeu est en ligne à l'adresse **https://theking90000.github.io/Gregoire2Tours
 (GitHub Pages). C'est GitHub qui construit le jeu et le met en ligne : il n'y a aucune
 commande à lancer sur ton ordinateur, à part envoyer l'étiquette de la version.
 
-Le dépôt reste **privé** ; seul le site est public.
+Le dépôt, les releases et le site sont publics.
 
 ## Publier une nouvelle version
 
@@ -427,7 +427,32 @@ d'un seul système (`-f only=…`) coûte sa ligne seulement.
   ce qui évite la course entre les deux jobs. Texte de la Release :
   `tools/release/notes.sh` (section du `CHANGELOG.md` et liste des fichiers).
 
-## Plus tard : ton serveur
+## Héberger le jeu sous `/greg2/`
 
-L'envoi sur ton propre serveur par SSH (C34 T7) attend la création d'un utilisateur
-dédié et de sa clé. L'ancien site `/greg2/` reste tel quel en attendant.
+Le workflow [Web](../.github/workflows/web.yml) compile deux sites distincts
+à chaque étiquette. GitHub Pages garde `/Gregoire2Tours/`. La release
+contient aussi **greg2-web.zip**, compilé pour `/greg2/`. Décompresser
+l'archive dans le répertoire servi à cette adresse, avec `index.html`
+directement à sa racine. Servir le site en HTTPS et les fichiers `.wasm`
+avec le type `application/wasm`.
+
+Les deux sites utilisent la variable de dépôt GitHub Actions
+`G2T_ONLINE_URL`. Après tout changement d'adresse, il faut les recompiler.
+Les compilations locales sans adresse restent hors ligne.
+
+Le workflow [Serveur](../.github/workflows/server.yml) produit
+`greg2-server-linux-amd64` et `greg2-server-linux-arm64` avec SQLite
+intégré. Le job `desktop-release` joint le ZIP, les deux serveurs et
+`greg2-deploy.sh` aux archives habituelles. L'hébergement reste manuel.
+Voir [l'installation avec systemd et les origines autorisées](../server/README.md#installation-sur-linux-avec-systemd).
+
+Pour obtenir les fichiers de test depuis `main`, sans modifier le site,
+créer de release ou envoyer d'étiquette, utiliser les deux commandes suivantes.
+
+```sh
+gh workflow run web.yml --ref main
+gh workflow run server.yml --ref main
+```
+
+Télécharger les fichiers de chaque exécution avec `gh run download ID`.
+Dans une release, télécharger directement `greg2-web.zip` et les exécutables.
