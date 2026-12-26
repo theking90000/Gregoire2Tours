@@ -2,7 +2,7 @@
 
 | Statut | Jalon | Dépend de |
 |---|---|---|
-| En cours | J7 | C28, C29, C42, C45 |
+| Terminé | J7 | C28, C29, C42, C45 |
 
 ## Objectif
 
@@ -200,23 +200,23 @@ acheté le ×2. Après le vol, le second appareil de test a lu le score de
 
 ## Tâches
 
-- [ ] T1 — Comparer les pièces accessibles en altitude aux niveaux 1 et 6
+- [x] T1 — Comparer les pièces accessibles en altitude aux niveaux 1 et 6
   avec le prix proposé. Vérifier les limites de score de C29 pour un
   départ combiné avec le multiplicateur de missions maximal.
 
 **⏸ Pause levée le 26/12/2026.** Prix, modes et classement validés.
 
-- [ ] T2 — Maquetter les deux boutons en vol en portrait et paysage,
+- [x] T2 — Maquetter les deux boutons en vol en portrait et paysage,
   avec un solde suffisant puis insuffisant. Montrer leur apparition,
   leur activation et leur disparition. Vérifier le départ et la relance.
 
 **⏸ Pause levée le 26/12/2026.** Martin valide la maquette en vol avec
 le clignotement, les offres grisées et le maintien du classement.
 
-- [ ] T3 — Relier chaque bouton à l'achat et à l'activation en vol.
+- [x] T3 — Relier chaque bouton à l'achat et à l'activation en vol.
   Vérifier les glissements, le double toucher, l'expiration pendant un
   geste, la pause, le solde, les échecs de sauvegarde et le jeu hors ligne.
-- [ ] T4 — Vérifier les quatre combinaisons à différents instants du vol,
+- [x] T4 — Vérifier les quatre combinaisons à différents instants du vol,
   aux niveaux 1 et 6. Tester la reprise du même bonus, la relance, le
   tutoriel et le défi du jour. Vérifier le solde sur un second appareil
   et l'envoi au classement d'un score réalisé avec achat.
@@ -282,3 +282,8 @@ Vérifier que le clignotement laisse les prix lisibles.
   `just test` et `just lint-changed` passent sans nouvel avertissement.
   La validation sur téléphone reste ouverte. T4 reste non cochée en
   raison du blocage suivi dans C52.
+- 2026-12-26 — Martin valide la clôture de C47 en 0.38.0. T1 à T4
+  sont cochées sur cette décision. Les essais tactiles de C47 ont été
+  simulés dans Chromium. Il reste à les confirmer sur téléphone physique.
+  Le blocage de `just check` suivi dans [C52](C52-collisions-toits.md)
+  reste ouvert. Cette exception de clôture vaut uniquement pour C47.

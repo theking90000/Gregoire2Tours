@@ -4,6 +4,10 @@
 
 - D'autres nouveautés.
 
+## 0.38.0 — Bonus au départ (26/12/2026)
+
+- Pendant les huit premières secondes de vol, vous pouvez acheter le score ×2 ou la postcombustion avec vos pièces.
+
 ## 0.37.0 — Améliorations (26/12/2026)
 
 - Améliorez vos bonus dès l’accueil et choisissez votre livrée dans « Skins ».

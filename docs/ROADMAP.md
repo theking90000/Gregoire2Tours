@@ -213,7 +213,7 @@ besoin (pas forcément terminés).
 | C44 | Stabilisation des placements et des tests (0.35.1) | C09, C11, C25 | Terminé | [C44](chantiers/C44-stabilisation.md) |
 | C45 | Accès aux améliorations et durée du jetpack | C43 | Terminé | [C45](chantiers/C45-bonus.md) |
 | C46 | Tapis volant de secours | C03, C06, C25 | Brouillon | [C46](chantiers/C46-tapis.md) |
-| C47 | Achat du score ×2 et du jetpack en début de vol | C28, C29, C42, C45 | En cours | [C47](chantiers/C47-depart.md) |
+| C47 | Achat du score ×2 et du jetpack en début de vol | C28, C29, C42, C45 | Terminé | [C47](chantiers/C47-depart.md) |
 | C48 | Refonte et extension de la flotte et des livrées | C15, C22, C33 | Brouillon | [C48](chantiers/C48-flotte.md) |
 | C49 | Objets à collecter et boîtes de livrées | C11, C28, C44, C48 | Brouillon | [C49](chantiers/C49-boites.md) |
 | C50 | Finitions — Jauges des bonus en vol | C12, C25, C45 | Brouillon | [C50](chantiers/C50-jauges-bonus.md) |
@@ -783,8 +783,8 @@ de fin sont dans la [fiche C52](chantiers/C52-collisions-toits.md).
 **Point au 26/12/2026.** [0.36.0 publiée](https://github.com/theking90000/Gregoire2Tours/releases/tag/v0.36.0)
 sur le commit `2d126f5`. Martin confirme les essais sur téléphone et valide
 la synchronisation du compte. J1 à J6 terminés. [C45](chantiers/C45-bonus.md)
-terminé en 0.37.0, sans publication. [C47](chantiers/C47-depart.md)
-en cours. La maquette est validée avec les ajustements du 26/12/2026.
+terminé en 0.37.0 et [C47](chantiers/C47-depart.md) terminé en 0.38.0.
+Ces deux versions restent locales.
 
 **Ordre validé pour J7** — C45 → C47 → C46 → C48 → C49. Régler la
 durée du jetpack avant de le vendre en début de partie. Essayer ensuite la protection
@@ -896,6 +896,10 @@ la barre du solde et du temps restant. Les boutons clignotent en fin
 d'offre et restent grisés si les pièces manquent. Il revient sur la
 restriction de classement initiale. Un achat laisse le score admissible
 au classement public selon les règles de C29.
+
+Le 2026-12-26, Martin clôture C47 en **0.38.0**. Les seize vols de
+contrôle avec et sans achat sont acceptés par le serveur local. Les heurts
+qui bloquent le contrôle complet restent suivis séparément dans [C52](chantiers/C52-collisions-toits.md).
 
 Ordre suivi dans J1 : **C04** (il apporte aussi la bibliothèque
 mathématique dont tout le reste a besoin) → C03 → C21 → C02 → C22 → C01 → C05 → C06 → C07 (base)
