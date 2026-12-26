@@ -86,8 +86,9 @@ publics du jeu. Ne jamais y mettre de secret.
 ## 3. Lier deux appareils
 
 1. Sur A, ouvrir **Réglages → Compte → Créer un compte**.
-   Choisir un pseudo public, confirmer et noter le code de secours de 32 caractères. Garder
-   ce code hors de l’appareil et ne le communiquer à personne.
+   Choisir un pseudo public, confirmer et noter le **code de secours à huit
+   chiffres**, zéros compris. Garder ce code hors de l’appareil et ne le
+   communiquer à personne.
 2. Sur B, demander la liaison. B affiche six chiffres valables trois minutes.
 3. Sur A, saisir les six chiffres de B, y compris les éventuels zéros au
    début, puis approuver la liaison.
@@ -97,9 +98,7 @@ publics du jeu. Ne jamais y mettre de secret.
 
 Chaque appareil signe ses propres demandes. Il n’y a jamais de clé privée à
 copier. En cas de perte d’un appareil, le retirer depuis un autre appareil
-lié. Si tous les appareils sont perdus, entrer le code de secours sur un
-appareil neuf. **La récupération retire tous les anciens appareils et
-remplace le code de secours.** Noter le nouveau code.
+lié.
 
 La suppression du compte efface les données actives sur le serveur. Elle
 ne supprime pas les copies locales déjà présentes sur les appareils.
@@ -116,6 +115,21 @@ peuvent toujours en choisir un depuis ce même écran.
 
 Le changement s’applique à tous les appareils liés. Il conserve le record,
 le rang et la sauvegarde. L’ancien pseudo redevient disponible.
+
+### Récupérer son compte
+
+Si tous les appareils sont perdus, ouvrir **Réglages → Compte** sur un
+appareil neuf.
+
+- **Code de secours** demande le pseudo actuel et les huit chiffres. Si
+  le pseudo a changé, utiliser le nouveau avec le même code. Pour un ancien
+  compte sans pseudo, saisir l’identifiant affiché avec le code.
+- **Ancien code** accepte les 32 caractères d’un ancien code encore valide,
+  sans demander de pseudo.
+
+**La récupération retire tous les anciens appareils et remplace le code de
+secours.** Noter les huit nouveaux chiffres. Après cinq erreurs de code sur
+le même compte, attendre 30 minutes avant de réessayer.
 
 ## 4. Retrouver sa progression
 

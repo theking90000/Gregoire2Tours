@@ -39,3 +39,8 @@ durées de validité. Contrat et exploitation dans `server/`.
   Un en-tête d'identité partiel ne donne pas lieu à un accès anonyme.
   Les huit tests Go passent, dont la migration d'une base existante.
   Voir [le contrat HTTP](../../server/README.md).
+- 2026-12-26 — Inscription avec pseudo obligatoire. Le serveur conserve une
+  empreinte bcrypt du code de secours à huit chiffres et limite les essais
+  dans SQLite par compte. Essais sur bases temporaires avec et sans pseudo
+  initial, changement de pseudo, rotation, révocation et blocage vérifié
+  après redémarrage.

@@ -631,8 +631,9 @@ J6. Le joueur choisit son pseudo public à la création du compte.
 appareils. Chaque appareil a sa propre clé Ed25519. La clé privée ne quitte
 jamais l'appareil. Un code à six chiffres identifie la demande de liaison
 pendant trois minutes. Un appareil déjà lié l'approuve par une demande signée.
-On peut retirer un appareil perdu ou récupérer le compte avec le code de
-secours, sans e-mail ni mot de passe. Voir le [guide](EN-LIGNE.md).
+On peut retirer un appareil perdu ou récupérer le compte avec le pseudo
+actuel et un code de secours à huit chiffres, sans e-mail ni mot de passe.
+Voir le [guide](EN-LIGNE.md).
 
 ### C27 — Serveur du jeu
 J6. Un service Go et un fichier SQLite en mode WAL. Les requêtes utilisent

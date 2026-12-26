@@ -12,7 +12,8 @@ appareil et récupérer l'accès après perte. Le jeu reste local par défaut.
 ## Décisions et interfaces
 
 Une paire de clés par appareil. La clé privée ne sort pas de l'appareil.
-Un code à six chiffres permet la liaison et un code de secours permet la récupération.
+La liaison utilise six chiffres. La récupération demande le pseudo actuel
+et un code de secours à huit chiffres.
 Les clés d'accès synchronisées du système compliqueraient la prise en charge
 commune aux plateformes. Le code de secours est indépendant du fournisseur.
 
@@ -57,3 +58,11 @@ commune aux plateformes. Le code de secours est indépendant du fournisseur.
 - 2026-12-26 — Martin demande que tout nouveau compte ait un pseudo
   choisi dès l'inscription. Le serveur réserve le pseudo et crée le compte
   en une seule transaction. Les anciens comptes restent utilisables.
+- 2026-12-26 — Martin choisit huit chiffres pour le secours. Le joueur
+  utilise son pseudo actuel, ou l'identifiant affiché pour un ancien compte
+  sans pseudo. L'option **Ancien code** accepte les 32 caractères jusqu'à
+  utilisation ou renouvellement. La récupération révoque les anciens
+  appareils et fournit un nouveau code.
+  Inscription avec correction d'un pseudo pris et récupération vérifiées
+  dans Chromium en WebGL2 sur des comptes temporaires. WebGPU compilé
+  seulement. Les 40 tests C++ ciblés et les 13 tests Go passent.
