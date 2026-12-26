@@ -535,16 +535,33 @@ TEST_CASE("hud: the hoverboard lesson shows a double tap or a double click befor
     for (const auto& screen : {phone({280, 500}, {}), phone({500, 280}, {})}) {
         const auto plain = built(screen, {}).batch().quads().size();
         for (const bool touch : {false, true}) {
-            view::Hud hud(testing::game_font().font);
-            hud.update({.hint = {.move = Command::Carpet, .touch = touch}}, 1.0f);
-            hud.build(screen);
-            const auto hint = hud.batch().quads().subspan(plain);
+            view::Hud  hud(testing::game_font().font);
+            const auto draw = [&](f32 dt) {
+                hud.update({.hint = {.move = Command::Carpet, .touch = touch}}, dt);
+                hud.build(screen);
+                const auto shown = hud.batch().quads().subspan(plain);
+                const auto disc =
+                    std::ranges::find(shown, static_cast<f32>(ui::QuadKind::Pie), &ui::Quad::kind);
+                REQUIRE(disc != shown.end());
+                CHECK(std::ranges::all_of(
+                    shown, [&](const ui::Quad& quad) { return inside(quad.rect, screen.safe); }));
+                return disc->half.x;
+            };
+            const auto resting = draw(0.20f);
+            const auto hint    = hud.batch().quads().subspan(plain);
             const auto badge =
                 std::ranges::find(hint, static_cast<f32>(ui::QuadKind::Box), &ui::Quad::kind);
             REQUIRE(badge != hint.end());
             CHECK(inside(badge->rect, screen.safe));
             check_hint({hint.begin(), badge}, screen, touch, touch ? "Double tap" : "Double clic");
             CHECK(hud.layout().carpet.size().x == 0);
+            // Press, release and press again within the double-tap window.
+            const Rect letter = hint.front().rect;
+            CHECK(draw(0.12f) < resting);
+            CHECK(draw(0.12f) == doctest::Approx(resting));
+            CHECK(draw(0.12f) < resting);
+            CHECK(hud.batch().quads()[plain].rect == letter);
+            CHECK(hud.batch().dropped() == 0);
         }
     }
 }

@@ -232,6 +232,124 @@ void Hud::build(const ui::Screen& screen) noexcept {
     }
 }
 
+namespace {
+
+constexpr const auto& kHint = kStyle.tutorial;
+
+// Draw the outside of the glove first so the fingers join without seams.
+void gesture_hand(ui::Batch& batch, Vec2 tip, f32 unit, f32 alpha) noexcept {
+    const auto ink = ui::rgba(kHint.ink);
+    for (const f32 edge : {0.12f, 0.0f}) {
+        const auto color = edge > 0 ? ink : ui::rgba(kHint.ivory);
+        const auto part  = [&](Vec2 offset, Vec2 size) {
+            const Vec2 span = (size + Vec2{edge, edge}) * unit;
+            batch.box(
+                centred(tip + offset * unit, span),
+                ui::faded(ui::BoxStyle{.top = color, .bottom = color, .radius = span.x * 0.46f},
+                          alpha));
+        };
+        part({0.21f, 0.62f}, {0.66f, 0.61f});
+        part({0, 0.29f}, {0.23f, 0.79f});
+        part({0.21f, 0.44f}, {0.22f, 0.31f});
+        const Vec2 thumb = tip + Vec2{-0.13f, 0.62f} * unit;
+        batch.rotated(-0.67f, thumb, [&] { part({-0.13f, 0.62f}, {0.22f, 0.49f}); });
+    }
+    const auto cuff = centred(tip + Vec2{0.20f, 0.93f} * unit, Vec2{0.52f, 0.15f} * unit);
+    batch.box(cuff, ui::faded(ui::BoxStyle{.top     = ui::rgba(kStyle.pause.top),
+                                           .bottom  = ui::rgba(kStyle.pause.bottom),
+                                           .radius  = unit * 0.05f,
+                                           .outline = {unit * 0.05f, ink}},
+                              alpha));
+}
+
+// The two impacts are 240 ms apart, inside the actual double-tap window.
+// The hand, badge and rings all follow these same two instants.
+void double_tap_hint(ui::Batch& batch, Vec2 center, f32 scale, f32 time, f32 alpha) noexcept {
+    constexpr std::array kTaps{0.32f, 0.56f};
+    f32                  press = 0.0f;
+    for (const f32 tap : kTaps) {
+        const f32 age = time - tap;
+        press += anim::ease(anim::Ease::SineInOut, (age + 0.11f) / 0.11f) -
+                 anim::ease(anim::Ease::SineInOut, age / 0.12f);
+    }
+    const f32 size = kHint.arrow * scale * (0.94f - 0.11f * press);
+    carpet_badge(batch, centred(center, {size, size}), 1.0f, alpha);
+    for (const f32 tap : kTaps) {
+        const f32 age = (time - tap) / 0.36f;
+        if (age < 0 || age >= 1) {
+            continue;
+        }
+        const f32  radius  = lerp(29.0f, 46.0f, anim::ease(anim::Ease::QuadOut, age)) * scale;
+        const f32  opacity = alpha * (1.0f - anim::ease(anim::Ease::SineIn, age));
+        const auto ring    = [&](f32 r, f32 width, u32 color) {
+            batch.box(centred(center, {2 * r, 2 * r}),
+                      {.radius = r, .border = {width * scale, ui::rgba(color, opacity)}});
+        };
+        ring(radius + scale, 4.5f, kHint.ink);
+        ring(radius, 2.5f, kHint.sun);
+    }
+    const f32  show = anim::ease(anim::Ease::QuadOut, time / 0.19f) -
+                      anim::ease(anim::Ease::SineInOut, (time - 0.71f) / 0.30f);
+    const Vec2 tip  = center + lerp(Vec2{21, 21}, Vec2{10, 5}, press) * scale;
+    gesture_hand(batch, tip, kHint.finger * (0.90f - 0.07f * press) * scale, alpha * show);
+}
+
+void swipe_hint(ui::Batch& batch, Vec2 center, f32 scale, f32 time, f32 alpha, sim::Command move,
+                bool touch) noexcept {
+    const bool horizontal = move == sim::Command::Left;
+    const Vec2 direction =
+        horizontal ? Vec2{-1, 0} : Vec2{0, move == sim::Command::Up ? -1.0f : 1.0f};
+    const f32  angle = -direction.y * kPi * 0.5f;
+    const f32  phase = time / kHint.period;
+    const f32  sweep = anim::ease(anim::Ease::SineInOut, (phase - 0.10f) / 0.41f);
+    const f32  reset = anim::ease(anim::Ease::SineInOut, (phase - 0.63f) / 0.37f);
+    const Vec2 arrow = center + direction * ((sweep - reset - 0.5f) * kHint.travel * scale);
+    const auto ink   = ui::rgba(kHint.ink);
+    // Keep the bevel above the gold face even when the arrow points down.
+    const auto layer = [&](f32 dy, u32 top, u32 bottom, f32 stroke) {
+        const Vec2 at = arrow + Vec2{0, dy * scale};
+        batch.rotated(angle, at, [&] {
+            batch.icon(ui::Icon::Back, at, Vec2{kHint.arrow, kHint.arrow} * scale,
+                       ui::faded(ui::IconStyle{.top     = ui::rgba(top),
+                                               .bottom  = ui::rgba(bottom),
+                                               .outline = {stroke * scale, ink}},
+                                 alpha));
+        });
+    };
+    layer(kHint.relief + 1, kStyle.coins.icon.groove, kStyle.coins.icon.groove, kHint.stroke);
+    layer(0, kHint.ivory, kHint.sun, kHint.stroke);
+    layer(1.7f, kHint.sun, kHint.amber, 0);
+
+    // A short wake behind the tail, gone before the arrow glides back.
+    const f32 trail = anim::ease(anim::Ease::QuadOut, (phase - 0.18f) / 0.16f) -
+                      anim::ease(anim::Ease::SineInOut, (phase - 0.42f) / 0.17f);
+    if (trail > 0) {
+        const Vec2 across{-direction.y, direction.x};
+        for (const f32 side : {-1.0f, 1.0f}) {
+            const f32  length = (side < 0 ? 13.0f : 8.0f) * trail;
+            const Vec2 at =
+                arrow + (across * (side * 4) - direction * (32 + 0.5f * length)) * scale;
+            batch.rotated(angle, at, [&] {
+                batch.box(centred(at, Vec2{length, 3} * scale),
+                          ui::faded(ui::BoxStyle{.top     = ui::rgba(kHint.ivory),
+                                                 .bottom  = ui::rgba(kHint.sun),
+                                                 .radius  = 1.5f * scale,
+                                                 .outline = {1.5f * scale, ink}},
+                                    alpha * trail));
+            });
+        }
+    }
+    if (touch) {
+        const f32  show   = anim::ease(anim::Ease::SineOut, phase / 0.13f) -
+                            anim::ease(anim::Ease::SineInOut, (phase - 0.54f) / 0.22f);
+        const Vec2 offset = horizontal ? Vec2{7, 12} : Vec2{20, -8};
+        const Vec2 tip    = center + (offset + direction * ((sweep - 0.5f) * kHint.finger)) * scale;
+        gesture_hand(batch, tip, kHint.finger * 0.88f * scale, alpha * show);
+    }
+}
+
+} // namespace
+
 // The action and the matching control float together above the flight path.
 void Hud::draw_hint(const ui::Screen& screen, const FlightHint& hint) noexcept {
     constexpr std::array<std::string_view, 4> kLabels{"Changez de voie", "Sautez", "Baissez-vous",
@@ -240,8 +358,6 @@ void Hud::draw_hint(const ui::Screen& screen, const FlightHint& hint) noexcept {
                                                     "Flèche du bas", "Double clic"};
     constexpr std::array<std::string_view, 4> kSwipes{"Glissez à gauche", "Glissez vers le haut",
                                                       "Glissez vers le bas", "Double tap"};
-    constexpr std::array                      kDirections{Vec2{-1, 0}, Vec2{0, -1}, Vec2{0, 1}};
-    constexpr std::array                      kAngles{0.0f, 0.5f * kPi, -0.5f * kPi};
     usize                                     stage = 0;
     if (hint.move == sim::Command::Up) {
         stage = 1;
@@ -253,76 +369,38 @@ void Hud::draw_hint(const ui::Screen& screen, const FlightHint& hint) noexcept {
     const auto  text    = kLabels.at(stage);
     const auto& look    = kStyle.tutorial;
     const auto  control = (hint.touch ? kSwipes : kKeys).at(stage);
-    // Fit the arrow and both lines as a single unit. The text stays put
-    // through the whole sweep, including on narrow portrait screens.
+    // Reserve room for the entire sweep, so the two lines stay fixed.
+    const f32 icon = look.arrow + look.travel * 0.5f;
     const f32 width =
-        look.arrow + look.gap +
+        icon + look.gap +
         std::max(ui::measure(font_, text, look.size), ui::measure(font_, control, look.input_size));
     const f32 scale = std::min(screen.scale, screen.safe.size().x / (width + 2.0f * kStyle.margin));
-    const f32 enter = anim::ease(anim::Ease::QuadOut, hint_time_ / look.enter);
-    const f32 alpha = alpha_ * enter;
+    const f32 enter = hint_time_ / look.enter;
+    const f32 alpha = alpha_ * anim::ease(anim::Ease::QuadOut, enter);
     const f32 height = screen.size.x > screen.size.y ? look.landscape : look.portrait;
     const f32 y      = std::max(lerp(screen.safe.min.y, screen.safe.max.y, height),
                                 layout_.coins.max.y + (look.leading + kStyle.gap) * scale);
-    const Vec2 origin{screen.safe.center().x, y + (1.0f - enter) * look.gap * scale};
-    const Vec2 label = origin + Vec2{(look.arrow + look.gap) * 0.5f, 0} * scale;
-    const auto line  = [&](std::string_view words, f32 size, f32 offset, u32 color) {
+    const Vec2 origin{screen.safe.center().x, y};
+    const Vec2 label = origin + Vec2{(icon + look.gap) * 0.5f, 0} * scale;
+    const auto line  = [&](std::string_view words, f32 size, f32 offset, u32 color, u32 bottom) {
         auto style          = text_style(size * scale, color);
+        style.bottom        = ui::rgba(bottom);
         style.outline.color = ui::rgba(look.ink);
         style.shadow.color  = ui::rgba(look.ink, kStyle.text.shadow.opacity);
         centred_text(batch_, font_, words, label + Vec2{0, offset * scale},
                      ui::faded(style, alpha));
     };
-    line(text, look.size, -look.leading * 0.5f, look.ivory);
-    line(control, look.input_size, look.leading * 0.5f, look.sun);
+    line(text, look.size, -look.leading * 0.44f, look.ivory, kStyle.coins.icon.star);
+    line(control, look.input_size, look.leading * 0.57f, look.sun, look.amber);
 
-    const Vec2 center = origin - Vec2{(width - look.arrow) * 0.5f, 0} * scale;
+    const Vec2 center = origin - Vec2{(width - icon) * 0.5f, 0} * scale;
+    const f32  time   = std::fmod(hint_time_, look.period);
+    const f32  zoom   = scale * lerp(0.82f, 1.0f, anim::ease(anim::Ease::BackOut, enter));
     if (hint.move == sim::Command::Carpet) {
-        const f32 size = look.arrow * scale;
-        carpet_badge(batch_, centred(center, {size, size}), 1.0f, alpha);
-        return;
-    }
-    // One decisive sweep, then a soft return. At either end of the loop
-    // the arrow has the same position and zero velocity.
-    const f32  phase     = std::fmod(hint_time_, look.period) / look.period;
-    const f32  sweep     = anim::ease(anim::Ease::CubicInOut, (phase - 0.08f) / 0.45f);
-    const f32  reset     = anim::ease(anim::Ease::SineInOut, (phase - 0.62f) / 0.38f);
-    const Vec2 direction = kDirections.at(stage);
-    const Vec2 arrow     = center + direction * ((sweep - reset - 0.5f) * look.travel * scale);
-    const auto ink       = ui::rgba(look.ink);
-    const auto draw      = [&](Vec2 at, ui::Rgba top, ui::Rgba bottom) {
-        // Each layer rotates about its own centre so the relief always
-        // falls down the screen, including on the vertical arrows.
-        batch_.rotated(kAngles.at(stage), at, [&] {
-            batch_.icon(ui::Icon::Back, at, Vec2{look.arrow, look.arrow} * scale,
-                        ui::faded(ui::IconStyle{.top     = top,
-                                                .bottom  = bottom,
-                                                .outline = {look.stroke * scale, ink}},
-                                  alpha));
-        });
-    };
-    draw(arrow + Vec2{0, look.relief * scale}, ink, ink);
-    draw(arrow, ui::rgba(look.sun), ui::rgba(look.amber));
-    if (hint.touch) {
-        // Lift the finger before returning to the start of the swipe.
-        const f32  opacity = alpha * (anim::ease(anim::Ease::SineOut, phase / 0.12f) -
-                                      anim::ease(anim::Ease::SineIn, (phase - 0.55f) / 0.19f));
-        const f32  unit    = look.finger * scale;
-        const Vec2 tip = center + Vec2{0.22f, -0.14f} * unit + direction * ((sweep - 0.5f) * unit);
-        const auto finger = [&](Vec2 offset, Vec2 dimensions, f32 edge) {
-            const auto color = edge > 0 ? ink : ui::rgba(look.ivory);
-            const Vec2 span  = (dimensions + Vec2{edge, edge}) * unit;
-            batch_.box(
-                centred(tip + offset * unit, span),
-                ui::faded(ui::BoxStyle{.top = color, .bottom = color, .radius = span.x * 0.5f},
-                          opacity));
-        };
-        for (const f32 edge : {0.11f, 0.0f}) {
-            finger({0, 0.25f}, {0.25f, 0.75f}, edge);
-            finger({0.21f, 0.64f}, {0.68f, 0.57f}, edge);
-            batch_.rotated(-0.68f, tip + Vec2{-0.14f, 0.64f} * unit,
-                           [&] { finger({-0.14f, 0.64f}, {0.21f, 0.5f}, edge); });
-        }
+        double_tap_hint(batch_, center, zoom, time, alpha);
+    } else {
+        swipe_hint(batch_, center, zoom, time, alpha, hint.move.value_or(sim::Command::Left),
+                   hint.touch);
     }
 }
 
