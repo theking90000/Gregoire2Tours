@@ -89,15 +89,16 @@ achats, ni les scores, ni les collisions.
 
 ### Mouvement de l'avion
 
-Martin veut que l'avion lui-même se comporte comme un personnage en
-équilibre sur son support. Dans `build/c46/v5/index.html`, « Avant »
-reprend le vol de la V4 et « Après » change uniquement le mouvement de
-l'Aerolis. Le trajet, la caméra, le support et son sillage restent identiques.
-
-Observer le transfert d'appui en ligne droite, l'orientation du nez
-pendant une esquive et le retour à l'équilibre après un saut. Comparer
-le rebond sur la bouée et la tenue plus ferme sur le Turboskate.
+Martin veut que l'avion se comporte comme un personnage qui maîtrise sa
+planche. Le balancement continu de la V5 le faisait paraître hésitant.
+La V6 vise une assiette stable en ligne droite, une prise d'angle franche
+au changement de voie et une réception amortie sans rebonds successifs.
 Les apparitions de la V3 sont conservées.
+
+Dans `build/c46/v6/index.html`, « Avant » reprend la V5 et « Après »
+montre les nouveaux appuis. Comparer la position du nez par rapport à
+la voie et le contact du train principal avec le support, en particulier
+à la sortie d'un virage. La caméra et le trajet sont communs aux deux vues.
 
 ## Règles proposées, à valider après le choix visuel
 
@@ -192,3 +193,6 @@ Vérifier que le tapis ne rend pas le bouclier inutile.
 - 2026-12-26 — T1. Martin demande d'animer aussi l'avion. La V5 isole
   ce mouvement sur les six supports dans les Cimes. Essai local à valider
   avant T2, sans changement des règles ni des collisions.
+- 2026-12-26 — T1. Martin écarte le mouvement de la V5. La V6 privilégie
+  les appuis de l'avion lors des manœuvres. Pause avant T2 pour valider
+  le mouvement et choisir le premier support.
