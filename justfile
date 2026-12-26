@@ -10,6 +10,8 @@ export EMSCRIPTEN_ROOT := env("EMSCRIPTEN_ROOT", `em-config EMSCRIPTEN_ROOT 2>/d
 # <base>assets/). Change it per command: `just build /jeu/`, `just web /jeu/`,
 # or for every command with the G2T_WEB_BASE environment variable.
 web_base := env("G2T_WEB_BASE", "/greg/")
+# Optional API origin for web builds. An explicit empty argument selects offline play.
+online_url := env("G2T_ONLINE_URL", "")
 
 # Parallel jobs for ctest and clang-tidy: the machine's cores (macOS, then Linux).
 jobs := `sysctl -n hw.ncpu 2>/dev/null || nproc`
@@ -25,14 +27,18 @@ dev *options: (run "native-debug" options)
 run preset="native-debug" *options: (compile preset)
     ./build/{{preset}}/app/g2t {{options}}
 
-# Configure (first time, or when the web base changes) and build a CMake preset
-compile preset base=web_base: (check-base base)
+# Configure (first time, or when either web URL changes) and build a CMake preset
+compile preset base=web_base backend=online_url: (check-base base)
     #!/usr/bin/env bash
     set -euo pipefail
     dir=build/{{preset}}
     if [[ "{{preset}}" == web* ]]; then
-        if [ ! -f "$dir/build.ninja" ] || ! grep -qxF "G2T_WEB_BASE:STRING={{base}}" "$dir/CMakeCache.txt"; then
-            cmake --preset {{preset}} -DG2T_WEB_BASE={{base}}
+        base={{quote(base)}}
+        backend={{quote(backend)}}
+        if [ ! -f "$dir/build.ninja" ] ||
+           ! grep -qxF "G2T_WEB_BASE:STRING=$base" "$dir/CMakeCache.txt" ||
+           ! grep -qxF "G2T_ONLINE_URL:STRING=$backend" "$dir/CMakeCache.txt"; then
+            cmake --preset {{preset}} "-DG2T_WEB_BASE:STRING=$base" "-DG2T_ONLINE_URL:STRING=$backend"
         fi
     else
         [ -f "$dir/build.ninja" ] || cmake --preset {{preset}}
@@ -43,36 +49,43 @@ compile preset base=web_base: (check-base base)
 # A phone on the LAN gets http://, so no WebGPU: it loads the WebGL2 build (C20 T1).
 # WebGPU is rebuilt first (the computer's page reloads sooner), then WebGL2.
 [doc("Web dev loop: rebuild web-webgpu and web-webgl2 on change + Vite dev server, reachable from a phone on the LAN")]
-web base=web_base: (web-serve base "0")
+web base=web_base backend=online_url: (web-serve base "0" backend)
 
 # The same over HTTPS, with a self-signed certificate (accept the warning once on the
 # phone): a secure context, so a phone gets WebGPU when it has it (C20 T1)
 [doc("just web over HTTPS (self-signed certificate): WebGPU on a phone of the LAN")]
-web-https base=web_base: (web-serve base "1")
+web-https base=web_base backend=online_url: (web-serve base "1" backend)
 
 [private]
-web-serve base https: web-deps (compile "web-webgpu" base) (compile "web-webgl2" base)
+web-serve base https backend: web-deps (compile "web-webgpu" base backend) (compile "web-webgl2" base backend)
     #!/usr/bin/env bash
     set -euo pipefail
     trap 'kill 0' EXIT
     watchexec --postpone --watch engine --watch game --watch app --watch shaders --watch cmake \
         --exts cpp,hpp,glsl,cmake,txt,js -- \
         'cmake --build --preset web-webgpu && cmake --build --preset web-webgl2' &
-    (cd web && G2T_WEB_BASE={{base}} G2T_WEB_HTTPS={{https}} bun run dev)
+    (cd web && G2T_WEB_BASE={{quote(base)}} G2T_WEB_HTTPS={{https}} bun run dev)
 
 # Release web build (WebGPU + WebGL2) → dist/, served under the base (default /greg/).
 # The build is named by git describe (0.24.0, or 0.24.0-3-g1a2b3c4 past the tag): the
 # game's data go under <base>v/<build>/, the Wasm builds taking that folder as their
 # base (C34, decision 6), and dist/ gets version.json and the service worker (decision 7).
-[doc("Release web build (WebGPU + WebGL2) → dist/, served under the base (default /greg/)")]
-build base=web_base: web-deps (check-base base)
+[doc("WebGPU + WebGL2 → dist/. Defaults: G2T_WEB_BASE (/greg/) and G2T_ONLINE_URL (offline)")]
+build base=web_base backend=online_url: web-deps (check-base base)
     #!/usr/bin/env bash
     set -euo pipefail
     build=$(git describe --tags --always --match "v[0-9]*" 2>/dev/null || echo dev)
     build=${build#v}
-    {{just_executable()}} compile web-webgpu "{{base}}v/$build/"
-    {{just_executable()}} compile web-webgl2 "{{base}}v/$build/"
-    cd web && G2T_WEB_BASE={{base}} G2T_WEB_BUILD="$build" bun run build
+    base={{quote(base)}}
+    backend={{quote(backend)}}
+    # A different API on the same commit also needs a fresh service-worker cache.
+    if [[ -n "$backend" ]]; then
+        api_hash={{sha256(backend)}}
+        build="$build-api-${api_hash:0:12}"
+    fi
+    {{just_executable()}} compile web-webgpu "${base}v/$build/" "$backend"
+    {{just_executable()}} compile web-webgl2 "${base}v/$build/" "$backend"
+    cd web && G2T_WEB_BASE="$base" G2T_WEB_BUILD="$build" bun run build
 
 # Quick check, before each commit (< 15 s after a small change; C23): formatting, the
 # doctest suites over every core, the asset tools' tests, every segment alone and 20 seeds
@@ -281,7 +294,7 @@ clean:
 
 [private]
 check-base base:
-    [[ "{{base}}" == /* && "{{base}}" == */ ]] || { echo "web base must start and end with /, e.g. /greg/ (got: {{base}})" >&2; exit 1; }
+    @base={{quote(base)}}; [[ "$base" == /* && "$base" == */ ]] || { echo "web base must start and end with /, e.g. /greg/ (got: $base)" >&2; exit 1; }
 
 [private]
 web-deps:

@@ -49,21 +49,39 @@ Deux onglets du même profil partagent les mêmes données. Choisir un
 navigateur qui prend en charge Ed25519 dans WebCrypto.
 
 ```sh
-export EMSCRIPTEN_ROOT="$(em-config EMSCRIPTEN_ROOT)"
-for preset in web-webgl2 web-webgpu
-do
-  cmake --preset "$preset" -DG2T_WEB_BASE=/greg/ \
-    -DG2T_ONLINE_URL=http://127.0.0.1:8080
-done
-just web
+just web /greg/ http://127.0.0.1:8080
 ```
 
 Ouvrir [le jeu local](http://localhost:5173/greg/). En cas de port
 différent, corriger aussi `-origins` au lancement du serveur. L’adresse
 `127.0.0.1` désigne toujours la machine qui lance le jeu. Pour un autre
 ordinateur ou un téléphone, utiliser une adresse HTTPS accessible et une
-origine web autorisée. Pour revenir au jeu local dans ces mêmes dossiers de
-compilation, reprendre les commandes CMake avec `-DG2T_ONLINE_URL=`.
+origine web autorisée.
+
+### Choisir le serveur à la compilation web
+
+Le premier argument fixe le chemin du site. Le second indique l’origine
+publique du serveur, sans chemin ni barre finale. Utiliser HTTPS, sauf
+sur la boucle locale. Ces arguments sont communs à `just build`, `just web`
+et `just web-https`.
+
+```sh
+just build /greg2/ https://api.example.org
+
+# Définir les valeurs par défaut pour ce terminal
+export G2T_WEB_BASE=/greg2/
+export G2T_ONLINE_URL=https://api.example.org
+just build
+
+# Revenir au mode hors ligne pour une seule compilation
+just build /greg2/ ""
+```
+
+Les arguments priment sur les variables d’environnement. Sans adresse
+configurée, le jeu fonctionne hors ligne. Changer de serveur entraîne
+une nouvelle compilation des deux variantes web et un cache distinct,
+même si le commit est le même. L’adresse est intégrée aux fichiers
+publics du jeu. Ne jamais y mettre de secret.
 
 ## 3. Lier deux appareils
 

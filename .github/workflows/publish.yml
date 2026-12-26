@@ -92,6 +92,8 @@ jobs:
           ~/emsdk/emsdk install ${{ steps.emsdk.outputs.version }}
 
       - name: Build the web game
+        env:
+          G2T_ONLINE_URL: ${{ vars.G2T_ONLINE_URL }}
         run: |
           ~/emsdk/emsdk activate ${{ steps.emsdk.outputs.version }}
           source ~/emsdk/emsdk_env.sh

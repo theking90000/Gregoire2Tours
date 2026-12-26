@@ -394,6 +394,11 @@ d'un seul système (`-f only=…`) coûte sa ligne seulement.
 - Construction : `just build /Gregoire2Tours/` sur Ubuntu, Emscripten de
   `.emsdk-version` de la version publiée, bun et just aux versions fixées en tête du
   workflow ; pas de tests (ils restent locaux, `AGENT.md` §10).
+- Pour activer le serveur sur le site, renseigner la variable de dépôt GitHub
+  Actions `G2T_ONLINE_URL` avec son origine HTTPS sans barre finale. Le workflow
+  la transmet à `just build`. Sans cette variable, la compilation web reste
+  hors ligne. Autoriser l'origine du site sur le serveur et reconstruire le site
+  après tout changement. Voir [le guide du mode en ligne](EN-LIGNE.md).
 - Ce que contient le site et comment la mise à jour au démarrage marche :
   `AGENT.md` §8 (« Une adresse par version », « Jeu sans réseau et mise à jour au
   démarrage ») et la fiche `docs/chantiers/C34-publication.md`.
