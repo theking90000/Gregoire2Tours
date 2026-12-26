@@ -43,3 +43,5 @@ Le solde disponible reste au minimum à zéro.
   Le jeu relit les changements distants au démarrage, à la liaison, par
   « Actualiser » et après une modification locale. Les échanges se font
   entre les vols. Pas de scrutation permanente du serveur.
+- 2026-12-26 — Martin confirme que la synchronisation du compte fonctionne
+  et valide le résultat.

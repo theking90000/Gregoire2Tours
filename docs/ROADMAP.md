@@ -154,6 +154,8 @@ Décollage (court, depuis la piste du biome de la partie, voir C13) → vol qui 
 | 2026-12-14 | **100 % local** jusqu'au jalon J6 : aucun appel réseau autre que le téléchargement du jeu et de ses assets ; la sauvegarde reste sur l'appareil (voir [C30](chantiers/C30-stockage.md), décision 10) |
 | 2026-12-26 | Martin autorise les envois directs sur `main` après chaque étape significative. Ne jamais forcer. Envoyer la branche seule sans étiquette. Toute publication de version reste soumise à un accord distinct. |
 | 2026-12-26 | Le trophée de l’accueil ouvre directement le classement public. La gestion du compte et du pseudo se trouve dans les réglages. Il faut un compte lié pour inscrire un score et voir son rang personnel. |
+| 2026-12-26 | Martin confirme les essais sur téléphone et valide la synchronisation du compte. |
+| 2026-12-26 | Pour les appareils jouables et leurs livrées, Martin demande le niveau de détail du premier avion, sans aspect low-poly. La direction artistique des décors reste inchangée. |
 
 ---
 
@@ -198,7 +200,7 @@ besoin (pas forcément terminés).
 | C32 | Réglages : qualité et volumes | C14, C17, C20 | Terminé | [C32](chantiers/C32-reglages.md) |
 | C33 | Nouveaux appareils | C15, C22 | Terminé | [C33](chantiers/C33-appareils.md) |
 | C34 | Publication web et sortie 1.0 | C20 | Terminé (serveur SSH, T7, plus tard) | [C34](chantiers/C34-publication.md) |
-| C35 | Application Android native | C20, C21, C34 | Terminé (à essayer sur un téléphone) | [C35](chantiers/C35-android.md) |
+| C35 | Application Android native | C20, C21, C34 | Terminé | [C35](chantiers/C35-android.md) |
 | C36 | Version ordinateur | C20, C34, C35 | Terminé | [C36](chantiers/C36-ordinateur.md) |
 | C37 | Célébrations des réussites | C14, C18, C31 | Terminé | [C37](chantiers/C37-celebrations.md) |
 | C38 | Décor : la ville portuaire | C24, C22, C08 | Terminé | [C38](chantiers/C38-ville-portuaire.md) |
@@ -208,6 +210,11 @@ besoin (pas forcément terminés).
 | C42 | Tutoriel du premier vol | C03, C09, C14, C38 | Terminé | [C42](chantiers/C42-tutoriels.md) |
 | C43 | Achat des améliorations des power-ups | C14, C15, C25 | Terminé | [C43](chantiers/C43-ameliorations.md) |
 | C44 | Stabilisation des placements et des tests (0.35.1) | C09, C11, C25 | Terminé | [C44](chantiers/C44-stabilisation.md) |
+| C45 | Accès aux améliorations et durée du jetpack | C43 | Brouillon | [C45](chantiers/C45-bonus.md) |
+| C46 | Tapis volant de secours | C03, C06, C25 | Brouillon | [C46](chantiers/C46-tapis.md) |
+| C47 | Achat du score ×2 et du jetpack au départ | C28, C29, C42, C45 | Brouillon | [C47](chantiers/C47-depart.md) |
+| C48 | Refonte et extension de la flotte et des livrées | C15, C22, C33 | Brouillon | [C48](chantiers/C48-flotte.md) |
+| C49 | Objets à collecter et boîtes de livrées | C11, C28, C44, C48 | Brouillon | [C49](chantiers/C49-boites.md) |
 
 ### C01 — Rendu 3D et scène
 Caméra perspective, éclairage simple (directionnel + ambiant teinté), brouillard de
@@ -723,6 +730,22 @@ des cinq bonus du niveau 2 au niveau 6. Le niveau est sauvegardé par bonus
 et vaut pour tous les avions. Les durées de départ sont doublées. Les cinq
 achats ajoutent respectivement 2, 4, 6, 8 et 10 secondes.
 
+### C45 à C49 — Bonus et collection
+
+Martin demande cinq chantiers le 26/12/2026. Les réglages proposés dans
+les fiches attendent sa validation.
+
+- [C45](chantiers/C45-bonus.md) — Ouvrir les améliorations en un geste
+  depuis l'accueil et réduire les gains de durée de la postcombustion (jetpack).
+- [C46](chantiers/C46-tapis.md) — Déployer un tapis volant en pleine partie
+  pour se protéger d'un accident au moment choisi.
+- [C47](chantiers/C47-depart.md) — Dépenser des pièces pour commencer un vol
+  avec le score ×2, la postcombustion ou les deux.
+- [C48](chantiers/C48-flotte.md) — Reprendre tous les appareils et leurs
+  livrées au niveau de détail de l'avion de ligne et étoffer le Hangar.
+- [C49](chantiers/C49-boites.md) — Ramasser des objets au fil des vols pour
+  ouvrir des boîtes et obtenir des livrées exclusives.
+
 ## 5. Jalons
 
 | Jalon | Résultat attendu | Chantiers (ou parties) |
@@ -734,6 +757,19 @@ achats ajoutent respectivement 2, 4, 6, 8 et 10 secondes.
 | **J5 — Contenu** | Boutique, avions et livrées, missions, autres biomes | C32, C15, C33, C31, C37, C24 (socle des décors), C38, C39, C40, C41 (décors), C42 (tutoriel), C43 (améliorations des power-ups) |
 | **Sortie 1.0** (insérée pendant J5, 2026-12-17) | Le jeu publié : site mis à jour automatiquement et installable, APK Android natif, puis version ordinateur | C34, C35, C36 |
 | **J6 — En ligne** | Compte sans e-mail (clés par appareil), sauvegarde synchronisée, classement | C27, C26, C28, C29 |
+| **J7 — Bonus et collection** (proposé) | Choisir ses aides au départ et en vol, personnaliser ses appareils et gagner des livrées | C45, C46, C47, C48, C49 |
+
+**Point au 26/12/2026.** [0.36.0 publiée](https://github.com/theking90000/Gregoire2Tours/releases/tag/v0.36.0)
+sur le commit `2d126f5`. Martin confirme les essais sur téléphone et valide
+la synchronisation du compte. J1 à J6 terminés. Aucun chantier en cours.
+
+**Ordre proposé pour J7** — C45 → C47 → C46 → C48 → C49. Régler la
+durée du jetpack avant de le vendre au départ. Essayer ensuite la protection
+en vol. Préparer les nouvelles livrées avant les boîtes qui les débloquent.
+Les cinq fiches sont rédigées ensemble à la demande de Martin. Les valider
+et les lancer séparément. La date de la 1.0 reste ouverte.
+
+### Historique des jalons
 
 J1 terminé le 2026-12-09 (C19 était le dernier chantier). J2 terminé le 2026-12-11
 (ordre suivi : C08 → C09 → C16, biome des cimes). Jalon courant : **J3** ; ordre
@@ -794,9 +830,12 @@ service et compilations web WebGL2 et WebGPU. Aucun essai de jeu manuel,
 sur téléphone physique ou sur un hébergement public.
 
 Le 2026-12-26, Martin demande de préparer la **0.36.0** avec J6 et les
-correctifs de C44 initialement prévus pour la 0.35.1. L'étiquette reste
-locale en attendant ses derniers correctifs. Avant toute publication,
-vérifier qu'elle désigne le commit final et attendre son accord.
+correctifs de C44 initialement prévus pour la 0.35.1. Après les corrections
+des rampes et escaliers et l'ajout des fichiers d'hébergement, la 0.36.0
+est publiée le même jour. Le site et le classement public répondent.
+
+Le 2026-12-26, rédaction des cinq brouillons C45 à C49. Martin confirme
+les essais sur téléphone et la synchronisation. Aucune réalisation lancée.
 
 Ordre suivi dans J1 : **C04** (il apporte aussi la bibliothèque
 mathématique dont tout le reste a besoin) → C03 → C21 → C02 → C22 → C01 → C05 → C06 → C07 (base)

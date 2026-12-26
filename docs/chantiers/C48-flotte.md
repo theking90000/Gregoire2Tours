@@ -1,0 +1,105 @@
+# C48 — Refonte et extension de la flotte et des livrées
+
+| Statut | Jalon | Dépend de |
+|---|---|---|
+| Brouillon | J7 | C15, C22, C33 |
+
+## Objectif
+
+Retrouver sur chaque appareil la finesse de l'avion de ligne d'origine.
+Reconnaître sa livrée depuis la caméra de jeu grâce aux motifs des ailes,
+du fuselage et de la queue. Avoir beaucoup plus de choix au Hangar.
+
+## Périmètre
+
+- Revoir les quatre appareils jouables et leurs **17 livrées** (8 sur
+  l'avion de ligne, 3 sur chacun des autres). Garder les acquisitions,
+  les sélections et l'identité visuelle de chaque livrée.
+- Proposer de nouveaux modèles et des livrées inédites. Préparer les
+  récompenses de [C49](C49-boites.md), qui gère leur obtention.
+- Conserver les décors, les obstacles et les règles de vol. Toutes les
+  compagnies, marques et livrées sont inventées.
+
+## Décisions de conception proposées
+
+1. **Référence visuelle demandée par Martin** — l'avion de ligne avec sa
+   livrée Aerolis. Fuselages arrondis, raccords lisses, vitrages en relief,
+   moteurs détaillés et marquages nets. Supprimer l'aspect facetté des
+   appareils. Faire varier le dessin des motifs autant que les couleurs.
+2. **Doubler la flotte** avec un jet d'affaires, un hydravion à flotteurs,
+   un cargo à deux dérives et un avion de voltige monoplan. Choisir les
+   silhouettes après comparaison de dos, à l'échelle de jeu. Tous gardent
+   la même boîte de collision, y compris les appareils à flotteurs.
+3. **Proposer 32 nouvelles livrées**, pour un total de 49 après C49.
+   Chaque appareil neuf inclut une livrée de base. Les exclusivités sont
+   préparées dans la galerie et entrent dans le jeu avec les boîtes.
+
+| Groupe | Reprises | Ajouts au Hangar en C48 | Exclusivités C49 |
+|---|---:|---:|---:|
+| 4 appareils actuels | 17 | 4 × 1 | 4 × 2 |
+| 4 nouveaux appareils | 0 | 4 × 3 | 4 × 2 |
+| Total | 17 | 16 | 16 |
+
+4. Garder les identifiants, les prix et les sélections existants. Proposer
+   les prix des nouveautés sur la planche de T2 en reprenant les paliers
+   de C15. Continuer à charger les modèles à la demande sur téléphone.
+
+## Interfaces
+
+Partir des planches Appareils et Livrées de la galerie et des catalogues
+de [C15](C15-boutique.md) et [C33](C33-appareils.md). Conserver les
+identifiants de livrée uniques, les pièces mobiles de `progress::Craft`
+et les points d'attache utilisés par `view::CraftLook`. Vérifier le budget
+de rendu de C20 avant de généraliser la nouvelle finition.
+
+## Tâches
+
+- [ ] T1 — Inventorier les 17 livrées, les pièces mobiles et les points
+  d'attache. Relever le poids des fichiers, la mémoire et le temps de rendu
+  de référence sur téléphone pour l'avion de ligne et l'hélicoptère.
+
+**⏸ Pause : validation par l'utilisateur** du nombre de modèles, des quatre
+candidats et des deux collections prévues pour C49.
+
+- [ ] T2 — Présenter côte à côte Aerolis, un biplan retravaillé et une
+  livrée à motifs vue de dos et de trois quarts. Ajouter les silhouettes
+  des quatre candidats, les prix proposés et le coût mesuré du prototype.
+
+**⏸ Pause : validation par l'utilisateur** de la finition, des silhouettes et des prix.
+
+- [ ] T3 — Reprendre l'avion de ligne et ses huit livrées, dont Aerolis.
+  Comparer chaque version avant et après à la même échelle.
+- [ ] T4 — Reprendre le biplan, l'hélicoptère et l'aile volante, leurs neuf
+  livrées et les quatre ajouts à la boutique existante. Vérifier les rotors,
+  les hélices, les traînées et le tapis de C46 s'il est intégré.
+- [ ] T5 — Modéliser le jet et l'hydravion, trois livrées chacun. Vérifier
+  les silhouettes avec la boîte de collision superposée.
+- [ ] T6 — Même contrôle pour le cargo et le monoplan, trois livrées chacun.
+- [ ] T7 — Préparer deux collections exclusives de huit livrées chacune
+  dans la galerie. Fournir à C49 la correspondance avec chaque appareil.
+
+**⏸ Pause : validation par l'utilisateur** des planches avant intégration.
+
+- [ ] T8 — Intégrer les 33 livrées du Hangar. Reprendre une ancienne
+  sauvegarde, parcourir les huit appareils, équiper une livrée et vérifier
+  la synchronisation. Comparer les mesures mobiles à T1 et la lisibilité
+  dans les cinq décors.
+
+## Critères de fin
+
+- Je retrouve toutes mes livrées, y compris celle que je portais, avec des
+  formes lisses et des détails lisibles en vol.
+- Je distingue les nouveaux appareils de dos. Aucun appareil ne facilite
+  le passage des obstacles. Le carrousel reste fluide sur téléphone.
+
+## Risques et questions ouvertes
+
+Confirmer la répartition entre nouveaux appareils et nouvelles peintures.
+Si les détails ralentissent le jeu, privilégier les contours visibles en
+vol et réserver les plus petits détails à la présentation au Hangar.
+
+## Journal
+
+- 2026-12-26 — Martin demande de reprendre tous les skins au niveau de
+  détail du premier avion, sans aspect low-poly, et d'en créer beaucoup
+  plus. Quantités et modèles proposés, à valider.
