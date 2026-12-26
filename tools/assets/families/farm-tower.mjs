@@ -6,6 +6,7 @@ import { lattice } from "./farm-line.mjs";
 import { mast } from "./farm-turbine.mjs";
 
 export const DEFAULTS = { kind: "silo", width: 36.88, depth: 36.88, height: 164.3 };
+const baseHeight = 6;
 
 function grainSilo(width, height, paint) {
   const radius = width / 2;
@@ -14,14 +15,15 @@ function grainSilo(width, height, paint) {
     cylinder({ radius, height: 12, radiusTop: 1.5, sides: 12, at: [0, height - 12, 0], color: "trim" }),
     repeat(7, (i) => cylinder({ radius: radius + 0.4, height: i < 2 ? 5 : 2, sides: 12,
       at: [0, (i + 1) * (height - 15) / 8, 0], color: i < 2 ? "trim" : "metal" })),
-    [-1, 1].map((s) => box({ size: [1, height - 12, 2], at: [s * 2.8, 0, -radius + 1], color: "farm.wire" })),
-    repeat(17, (i) => box({ size: [6, 0.8, 1.5], at: [0, i * 4 + 3, -radius + 0.81], color: "farm.wire" })),
+    [-1, 1].map((s) => box({ size: [1, height - 12 - baseHeight, 2],
+      at: [s * 2.8, baseHeight, -radius + 1], color: "farm.wire" })),
+    repeat(16, (i) => box({ size: [6, 0.8, 1.5], at: [0, baseHeight + 1 + i * 4, -radius + 0.81], color: "farm.wire" })),
   );
 }
 
 function parts(params, coarse) {
   const { kind, width, depth, height } = { ...DEFAULTS, ...params };
-  const concrete = box({ size: [width, CIMES.cut + 6, depth], color: "metal" });
+  const concrete = box({ size: [width, CIMES.cut + baseHeight, depth], color: "metal" });
   const footing = merge(
     box({ size: [width - 1, 21, depth - 1], color: "farm.signal" }),
     box({ size: [width, 5, depth], at: [0, 12, 0], color: "trim" }),
