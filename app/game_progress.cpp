@@ -36,12 +36,16 @@ bool GameProgress::first_departure() {
     return true;
 }
 
-void GameProgress::step(const rules::Game& game) {
+std::optional<progress::FinishedGame> GameProgress::step(const rules::Game& game) {
     const std::optional<progress::FinishedGame> finished =
         progress::finished(game.previous(), game.state());
     if (finished && left_game_ != game.previous().game) {
         count(*finished, game.previous().game);
+        if (!assisted_ && !finished->abandoned) {
+            return finished;
+        }
     }
+    return {};
 }
 
 void GameProgress::close(const rules::Game& game) {

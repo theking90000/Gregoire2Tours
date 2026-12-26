@@ -48,7 +48,8 @@ public:
 
     // After each step: a game that has just finished (or been abandoned) is
     // recorded in the profile (allocates then, never otherwise).
-    void step(const rules::Game& game);
+    // Only an actual end, never an abandon or a debug run, can be ranked.
+    std::optional<progress::FinishedGame> step(const rules::Game& game);
 
     // The player leaves the game (platform::Lifecycle::Closing: the tab or
     // the app closed): the game under way, if it has taken off, counts as

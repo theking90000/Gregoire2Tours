@@ -328,3 +328,40 @@ TEST_CASE("a damaged profile: set aside, the next game is a first game, written 
     CHECK(stored(*storage, "profile.damaged.json") == damaged);
     CHECK(stored(*storage, save::Saves::kProfile).find("\"games\"") != std::string::npos);
 }
+
+TEST_CASE("ranking: only the step ending an unassisted flight returns a score") {
+    const auto  storage = platform::make_memory_storage();
+    save::Saves saves(*storage, 42, fixed_clock);
+    saves.load();
+    GameProgress progress(saves);
+    rules::Game  game(3, kSteady, sim::Environment{}, sim::CollisionSettings{}, without_takeoff());
+    game.set_score_base(2);
+    command(game, sim::Command::Action);
+    play(game, progress, 60);
+    command(game, sim::Command::Pause);
+    play(game, progress, 30);
+    CHECK(game.simulation().current().play_time == doctest::Approx(1.0));
+    SUBCASE("assisted") {
+        progress.assisted();
+        command(game, sim::Command::Resume);
+        game.crash_now();
+        game.step(kStep);
+        CHECK_FALSE(progress.step(game));
+    }
+    SUBCASE("abandoned") {
+        command(game, sim::Command::Abandon);
+        game.step(kStep);
+        CHECK_FALSE(progress.step(game));
+    }
+    SUBCASE("ended") {
+        command(game, sim::Command::Resume);
+        game.crash_now();
+        game.step(kStep);
+        const auto result = progress.step(game);
+        CHECK((result && result->score == 41 && result->distance == 203));
+        CHECK(game.state().score.base == 2);
+        game.step(kStep);
+        CHECK_FALSE(progress.step(game));
+    }
+    CHECK(progress.standing().games == 1);
+}

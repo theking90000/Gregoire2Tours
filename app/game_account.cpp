@@ -13,6 +13,7 @@ namespace {
 using Page                          = view::AccountPage;
 constexpr std::string_view kHex     = "0123456789abcdef";
 constexpr std::string_view kDigits  = "0123456789";
+constexpr std::string_view kOwner   = "profile_owner";
 constexpr std::string_view kInvalid = "Réponse invalide. Actualisez le compte.";
 
 [[nodiscard]] bool valid(std::string_view text, usize length, std::string_view alphabet = kHex) {
@@ -63,6 +64,7 @@ GameAccount::GameAccount(platform::Storage& storage) : storage_(storage), client
         std::ranges::copy(*bytes, std::as_writable_bytes(std::span(name)).begin());
         if (valid(name, 8)) {
             frame_.name = std::move(name);
+            scores_.identify(storage_, frame_.name);
         }
     }
 }
@@ -76,6 +78,13 @@ void GameAccount::page(Page next) {
 }
 
 void GameAccount::identify(std::string name) {
+    if (frame_.name != name) {
+        scores_.identify(storage_, name);
+        frame_.ranking.reset();
+        frame_.ranking_status = {};
+        frame_.score_status   = {};
+        reload_ranking_       = false;
+    }
     sync_       = {};
     frame_.sync = {};
     binding_    = Binding::Check;
@@ -152,6 +161,16 @@ void GameAccount::act(view::AccountInput input) {
             page(frame_.page == Page::Remove ? Page::Devices : Page::Home);
         }
         break;
+    case Ranking:
+        if (!confirmed()) {
+            frame_.message = "Actualisez le compte avant de continuer.";
+            break;
+        }
+        page(Page::Ranking);
+        reload_ranking_       = true;
+        frame_.ranking_status = "Actualisation…";
+        break;
+    case Security: page(Page::Security); break;
     case Refresh: request("GET", "/v1/devices"); break;
     case Create: page(Page::Create); break;
     case Link: request("POST", "/v1/link"); break;
@@ -289,7 +308,6 @@ void GameAccount::unlink() {
 // The owner is local metadata, never embedded in the shared profile. A
 // revoked device keeps its progress but cannot pass it silently to a new account.
 bool GameAccount::bind(save::Saves& saves) {
-    constexpr std::string_view kOwner = "profile_owner";
     if (binding_ == Binding::Declined || frame_.page == Page::Merge) {
         return false;
     }
@@ -358,5 +376,64 @@ bool GameAccount::synchronize(save::Saves& saves, Seconds now) {
         return false;
     }
     return exchange_profile(saves, now);
+}
+
+void GameAccount::record_score(const save::Saves& saves, const progress::FinishedGame& flight,
+                               Seconds play_time, f32 base) {
+    if (frame() == nullptr || frame_.name.empty() || saves.profile_read_only() ||
+        !saves.profile_checked() || saves.profile().best_of(kTrialProfile) != 0) {
+        return;
+    }
+    // A previous binding allows offline play, but never sending to an
+    // unverified account, or silently transferring scores between accounts.
+    if (saves.settings().word(kOwner) ==
+        std::format("{}:{}", platform::SignedClient::account_slot(), frame_.name)) {
+        scores_.record(storage_, flight, play_time, base);
+    }
+}
+
+void GameAccount::read_board(const platform::SignedReply& reply) {
+    frame_.ranking_status = "Classement indisponible.";
+    if (reply.status == 200) {
+        if (auto board = read_ranking(reply.body, frame_.name)) {
+            frame_.ranking        = std::move(board);
+            frame_.ranking_status = {};
+        }
+    }
+}
+
+void GameAccount::update_leaderboard(Seconds now) {
+    if (!confirmed()) {
+        return;
+    }
+    if (reading_ranking_ || scores_.pending()) {
+        const auto reply = client_.poll();
+        if (!reply) {
+            return;
+        }
+        const bool reading = std::exchange(reading_ranking_, false);
+        if (reply->status == 401) {
+            unlink();
+            return;
+        }
+        if (reading) {
+            read_board(*reply);
+        } else {
+            scores_.receive(storage_, reply->status, now);
+        }
+    }
+    if (!client_.busy()) {
+        if (auto body = scores_.next(now)) {
+            if (!client_.start("POST", "/v1/score", std::move(*body))) {
+                scores_.receive(storage_, 0, now);
+            }
+        } else if (std::exchange(reload_ranking_, false) && frame_.page == Page::Ranking) {
+            reading_ranking_ = client_.start("GET", "/v1/leaderboard");
+            if (!reading_ranking_) {
+                frame_.ranking_status = "Classement indisponible.";
+            }
+        }
+    }
+    frame_.score_status = scores_.message();
 }
 } // namespace g2t::app

@@ -4,7 +4,9 @@
 #include <g2t/ui/layout.hpp>
 #include <g2t/view/ui_bricks.hpp>
 
+#include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -12,6 +14,8 @@ namespace g2t::view {
 
 enum class AccountPage : u8 {
     Home,
+    Ranking,
+    Security,
     Create,
     Link,
     Approve,
@@ -25,7 +29,23 @@ enum class AccountPage : u8 {
     Erase
 };
 
+struct RankedScore {
+    u64         rank = 0;
+    std::string name;
+    u64         score = 0;
+
+    friend bool operator==(const RankedScore&, const RankedScore&) = default;
+};
+
+struct Ranking {
+    RankedScore              me;
+    std::vector<RankedScore> top;
+};
+
 struct AccountFrame {
+    std::optional<Ranking>   ranking;
+    std::string_view         ranking_status;
+    std::string_view         score_status;
     AccountPage              page = AccountPage::Home;
     bool                     busy = false;
     std::string_view         message;
@@ -40,6 +60,8 @@ struct AccountFrame {
 enum class AccountAction : u8 {
     Back,
     Refresh,
+    Ranking,
+    Security,
     Create,
     Link,
     Approve,

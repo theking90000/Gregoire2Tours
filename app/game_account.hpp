@@ -4,6 +4,7 @@
 #include <g2t/save/saves.hpp>
 #include <g2t/view/account_screen.hpp>
 
+#include "leaderboard.hpp"
 #include "profile_sync.hpp"
 
 namespace g2t::app {
@@ -27,6 +28,12 @@ public:
     [[nodiscard]] bool confirmed() const noexcept {
         return !disabled_ && binding_ == Binding::Bound;
     }
+    // Queue a completed flight locally. Exchange results only between flights,
+    // after synchronize() has had its turn with the signed client.
+    void record_score(const save::Saves& saves, const progress::FinishedGame& flight,
+                      Seconds play_time, f32 base);
+    void update_leaderboard(Seconds now);
+
     void disable() noexcept { disabled_ = true; }
     void unlink();
 
@@ -34,6 +41,7 @@ private:
     enum class Binding : u8 { Check, Allowed, Declined, Bound };
     bool          bind(save::Saves& saves);
     bool          exchange_profile(save::Saves& saves, Seconds now);
+    void          read_board(const platform::SignedReply& reply);
     void          act(view::AccountInput input);
     void          confirm();
     void          request(const char* method, const char* path, std::string body = {});
@@ -46,9 +54,12 @@ private:
     view::AccountFrame     frame_;
     std::string_view       pending_;
     ProfileSync            sync_;
-    Seconds                verify_at_ = 0;
-    bool                   disabled_  = false;
-    Binding                binding_   = Binding::Check;
+    ScoreQueue             scores_;
+    bool                   reload_ranking_  = false;
+    bool                   reading_ranking_ = false;
+    Seconds                verify_at_       = 0;
+    bool                   disabled_        = false;
+    Binding                binding_         = Binding::Check;
 };
 
 } // namespace g2t::app

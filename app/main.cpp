@@ -101,6 +101,8 @@ constexpr bool kLogInput = false;
 // `?start_km=100&invincible&seed=0x2a` in the URL (web/src/main.ts passes
 // them on). The debug tools (C19) are off unless asked for: without
 // options, the game is the player's.
+constexpr Seconds kDefaultBiomeInterval = 90.0;
+
 struct Options {
     // --version (C36): writes the version and the data inside the program,
     // then quits before any window: a check that needs no screen.
@@ -154,7 +156,7 @@ struct Options {
     // start of each game, from its seed.
     std::string ambiance;
     std::string biome;
-    Seconds     biome_every = 90.0;
+    Seconds     biome_every = kDefaultBiomeInterval;
     // The sun's shadows (C16 T4): `--shadows=2048` (a map of 2048 texels,
     // the default), `1024`, `512`, `blob` (the fallback: a round shadow
     // under the plane, no map) or `off`. None: the quality profile's.
@@ -1036,7 +1038,7 @@ public:
                 scheduled_crash(game);
                 scheduled_moves(game);
                 game.step(clock_.step());
-                progress_.step(game); // a game over is recorded (C14)
+                record_flight(game);
                 missions_.step(game); // and its missions (C31)
                 if (sound_) {
                     sound_->step(game); // every step's events, not only the last's
@@ -1090,6 +1092,17 @@ public:
     }
 
 private:
+    void record_flight(const rules::Game& game) {
+        const auto result = progress_.step(game);
+        // Assisted sessions have no account. A forced route or an overlay
+        // showing collisions also rules out ranking, but still saves locally.
+        if (result && !options_.seed && options_.biome.empty() &&
+            options_.biome_every == kDefaultBiomeInterval && !options_.draw.any()) {
+            account_.record_score(saves_, *result, game.simulation().current().play_time,
+                                  game.state().score.base);
+        }
+    }
+
     // Defer all network results while playing, even if a request finished.
     // A changed profile can safely update the cached menu data here.
     void update_online(rules::Game& game, Seconds now) {
@@ -1106,6 +1119,7 @@ private:
                 progress_.prepare(*world_);
             }
         }
+        account_.update_leaderboard(now);
     }
 
     // The save (C30): read once, before anything uses it.

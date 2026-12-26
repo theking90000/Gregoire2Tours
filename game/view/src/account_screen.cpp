@@ -113,13 +113,55 @@ public:
             const auto name = text_line("Compte {}", state.name);
             heading("En ligne", name.view(),
                     state.self.empty() ? "Actualisez pour vérifier." : state.sync);
-            choice(Action::Approve, "Valider un appareil", 0, kColors.green);
-            choice(Action::Devices, "Mes appareils", 1);
-            choice(Action::Renew, "Nouveau code de secours", 2);
-            choice(Action::Erase, "Supprimer le compte", 3, kColors.violet);
+            choice(Action::Ranking, "Classement", 0, kColors.green);
+            choice(Action::Approve, "Valider un appareil", 1);
+            choice(Action::Devices, "Mes appareils", 2);
+            choice(Action::Security, "Sécurité du compte", 3, kColors.violet);
         }
         choice(Action::Back, "Retour", 4, kColors.violet, 0, 2);
         choice(Action::Refresh, "Actualiser", 4, kColors.blue, 1, 2);
+    }
+
+    void ranking(const AccountFrame& state) {
+        const auto& board = state.ranking;
+        auto        name  = text_line("Compte {}", state.name);
+        TextLine    personal;
+        if (board) {
+            const auto& me = board->me;
+            if (me.rank == 0) {
+                personal = text_line("Terminez un vol pour entrer.");
+            } else {
+                name     = text_line("{} · Rang {}", me.name, me.rank);
+                personal = text_line("{} points", me.score);
+            }
+            if (board->top.empty()) {
+                middle("Aucun score pour le moment.", 1);
+            }
+            const auto first  = cell(0, 0, 1);
+            const auto height = row_ * 0.4f;
+            const auto top    = actions_.y;
+            const auto size   = kMenuStyle.news.text.body * scale_;
+            for (const auto& entry : board->top) {
+                const f32  y = top + (static_cast<f32>(entry.rank) - 0.5f) * height;
+                const auto color =
+                    entry.name == me.name ? kMenuStyle.heading.color : kUiStyle.text.color;
+                const auto rank   = text_line("{}", entry.rank);
+                const auto points = text_line("{}", entry.score);
+                const auto label  = entry.name == me.name ? "Vous" : std::string_view(entry.name);
+                right_text(batch_, font_, rank.view(), {first.min.x + width_ * 0.09f, y},
+                           text_style(size, color));
+                left_text(batch_, font_, label, {first.min.x + width_ * 0.15f, y},
+                          text_style(fitted_size(font_, label, size, width_ * 0.34f), color));
+                right_text(
+                    batch_, font_, points.view(), {first.max.x, y},
+                    text_style(fitted_size(font_, points.view(), size, width_ * 0.47f), color));
+            }
+        }
+        heading("Classement", name.view(), personal.view());
+        line(state.ranking_status.empty() ? state.score_status : state.ranking_status, 0.93f,
+             kMenuStyle.news.text.body, kMenuStyle.heading.color);
+        choice(Action::Back, "Retour", 4, kColors.violet, 0, 2);
+        choice(Action::Ranking, "Actualiser", 4, kColors.blue, 1, 2);
     }
 
     void show(const AccountFrame& state) {
@@ -128,9 +170,18 @@ public:
             choice(Action::Back, "Retour à l’accueil", 4);
             return;
         }
-        line(state.message, 0.93f, kMenuStyle.news.text.body, kMenuStyle.heading.color);
+        if (state.page != Page::Ranking) {
+            line(state.message, 0.93f, kMenuStyle.news.text.body, kMenuStyle.heading.color);
+        }
         switch (state.page) {
         case Page::Home: home(state); return;
+        case Page::Ranking: ranking(state); return;
+        case Page::Security:
+            heading("Sécurité du compte");
+            choice(Action::Renew, "Nouveau code de secours", 0);
+            choice(Action::Erase, "Supprimer le compte", 1, kColors.violet);
+            choice(Action::Back, "Retour", 4, kColors.violet);
+            return;
         case Page::Devices: devices(state); return;
         case Page::Recover:
         case Page::Approve: keypad(state); return;
