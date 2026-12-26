@@ -200,10 +200,16 @@ func (a *api) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		respond(w, data, err)
 		return
 	}
-	key := a.authenticate(r, body)
-	if key == "" {
-		respond(w, nil, unauthorized)
-		return
+	// A partial or invalid signature is never downgraded to anonymous access.
+	public := route == "GET /v1/leaderboard" && r.Header.Values("X-Key") == nil &&
+		r.Header.Values("X-Challenge") == nil && r.Header.Values("X-Signature") == nil
+	var key string
+	if !public {
+		key = a.authenticate(r, body)
+		if key == "" {
+			respond(w, nil, unauthorized)
+			return
+		}
 	}
 	switch route {
 	case "POST /v1/account", "POST /v1/link", "POST /v1/recovery":
@@ -222,7 +228,12 @@ func (a *api) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		respond(w, nil, err)
 		return
 	}
-	data, err := dispatch(tx, route, key, body)
+	var data object
+	if public {
+		data, err = leaderboard(tx, "")
+	} else {
+		data, err = dispatch(tx, route, key, body)
+	}
 	if err == nil {
 		err = tx.Commit()
 	} else {

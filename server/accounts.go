@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"fmt"
 	"math/big"
+	"regexp"
 	"strings"
 	"time"
 )
@@ -37,6 +38,8 @@ func dispatch(tx *sql.Tx, route, key string, body []byte) (object, error) {
 		return nil, unauthorized
 	}
 	switch route {
+	case "PUT /v1/username":
+		return setUsername(tx, name, body)
 	case "GET /v1/profile":
 		return readProfile(tx, name)
 	case "PUT /v1/profile":
@@ -71,7 +74,34 @@ func dispatch(tx *sql.Tx, route, key string, body []byte) (object, error) {
 	return nil, problem{404, "not_found"}
 }
 
+var validUsername = regexp.MustCompile(`^[a-zA-Z0-9_-]{3,16}$`)
+
+func setUsername(tx *sql.Tx, name string, body []byte) (object, error) {
+	var req struct{ Username string }
+	if !decode(body, &req) || !validUsername.MatchString(req.Username) {
+		return nil, problem{400, "invalid_username"}
+	}
+	// The fallback names are lowercase hexadecimal. Reserve them even when
+	// their owners have picked a username, for consistency with older clients.
+	res, err := tx.Exec(`INSERT INTO usernames(account,username)
+        SELECT ?1,?2 WHERE NOT EXISTS (SELECT 1 FROM accounts WHERE name=lower(?2))
+        AND NOT EXISTS (SELECT 1 FROM usernames WHERE username=?2 AND account<>?1)
+        ON CONFLICT(account) DO UPDATE SET username=excluded.username`, name, req.Username)
+	if err != nil {
+		return nil, err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return nil, problem{409, "username_taken"}
+	}
+	return object{"username": req.Username}, nil
+}
+
 func listDevices(tx *sql.Tx, name string) (object, error) {
+	var username string
+	err := tx.QueryRow("SELECT username FROM usernames WHERE account=?", name).Scan(&username)
+	if err != nil && err != sql.ErrNoRows {
+		return nil, err
+	}
 	rows, err := tx.Query("SELECT key FROM devices WHERE account=? ORDER BY rowid", name)
 	if err != nil {
 		return nil, err
@@ -85,7 +115,11 @@ func listDevices(tx *sql.Tx, name string) (object, error) {
 		}
 		keys = append(keys, key)
 	}
-	return object{"name": name, "devices": keys}, rows.Err()
+	data := object{"name": name, "devices": keys}
+	if username != "" {
+		data["username"] = username
+	}
+	return data, rows.Err()
 }
 
 func newAccount(tx *sql.Tx, key string) (object, error) {
@@ -93,7 +127,9 @@ func newAccount(tx *sql.Tx, key string) (object, error) {
 	hash := sha256.Sum256([]byte(recovery))
 	for range 4 {
 		name := token(4)
-		res, err := tx.Exec("INSERT INTO accounts VALUES(?,?) ON CONFLICT(name) DO NOTHING", name, hash[:])
+		res, err := tx.Exec(`INSERT INTO accounts(name,recovery_hash)
+            SELECT ?1,?2 WHERE NOT EXISTS (SELECT 1 FROM usernames WHERE username=?1)
+            ON CONFLICT(name) DO NOTHING`, name, hash[:])
 		if err != nil {
 			return nil, err
 		}

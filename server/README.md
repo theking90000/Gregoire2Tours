@@ -31,10 +31,10 @@ machine, du disque et des sauvegardes. Aucun service externe à payer par joueur
 
 ## Données et sauvegarde
 
-Le compte conserve un nom aléatoire de huit chiffres hexadécimaux, les clés
+Le compte conserve un identifiant aléatoire de huit chiffres hexadécimaux, les clés
 publiques des appareils, l'empreinte du code de secours, le dernier profil
-partagé et son meilleur score en ligne. Seuls le nom aléatoire et le score
-apparaissent dans le classement des comptes liés. Les défis et quotas
+partagé, le pseudo facultatif et son meilleur score en ligne. Le classement
+public expose l'identifiant, le pseudo choisi, le score et le rang. Les défis et quotas
 sont en mémoire seule. Les codes de liaison expirent après trois minutes et
 sont purgés à la prochaine création, demande de liaison ou récupération.
 La suppression du compte efface ses données actives. Les copies de sauvegarde
@@ -85,7 +85,8 @@ Sur erreur réseau après une écriture, relire l'état avant de réessayer.
 | POST /v1/account | Crée un compte et renvoie `{"recovery":"…"}`. Conserver hors appareil ces 32 caractères aléatoires. |
 | POST /v1/link | Nouvel appareil, renvoie `{"code":"01234567"}` valable trois minutes. Une nouvelle demande remplace la précédente. |
 | POST /v1/approve | Appareil déjà lié, `{"code":"01234567"}` associe la clé du nouvel appareil. Code invalide ou utilisé, 404 `invalid_code`. Limite de 16 appareils. |
-| GET /v1/devices | `{"name":"1234abcd","devices":["…","…"]}` contient les clés publiques liées. Le nouvel appareil peut vérifier son association ici. |
+| GET /v1/devices | `{"name":"1234abcd","username":"Pilote_7","devices":["…","…"]}` contient les clés publiques liées. Le nouvel appareil peut vérifier son association ici. |
+| PUT /v1/username | Définit ou change le pseudo du compte avec `{"username":"Pilote_7"}`. Renvoie le même objet. |
 | POST /v1/revoke | `{"key":"…"}` révoque un autre appareil. Clé absente du compte, 404 `device_not_found`. |
 | POST /v1/recovery | Renouvelle le code de secours et renvoie `{"recovery":"…"}`. |
 | POST /v1/recover | Appareil neuf, `{"recovery":"…"}` remplace **tous** les appareils par celui-ci et renvoie un nouveau code de secours. Code refusé, 403 `invalid_recovery`. |
@@ -95,6 +96,20 @@ Un appareil déjà associé ne peut ni créer un compte, ni demander une
 liaison, ni récupérer un autre compte (409). En cas de perte de la réponse
 de création ou de récupération, vérifier l'association avec `GET /v1/devices`
 puis régénérer le code avec `POST /v1/recovery`.
+
+### Pseudo public
+
+Le champ `name` est l'identifiant permanent du compte. Le champ `username`
+est absent tant que le joueur n'a pas choisi de pseudo. Dans ce cas, afficher
+`name`. Un pseudo contient 3 à 16 lettres sans accent (A à Z, a à z), chiffres,
+tirets ou tirets bas. Le serveur renvoie 400 `invalid_username` si le format
+est incorrect et 409 `username_taken` si le pseudo appartient à un autre compte
+ou correspond à un identifiant permanent, sans distinction de casse.
+
+La table SQLite `usernames` est créée automatiquement au démarrage, y compris
+pour les bases existantes. Changer de pseudo conserve le compte, les appareils,
+le profil et le rang. L'ancien pseudo devient disponible. Prévenir les joueurs
+que le pseudo est public.
 
 ### Profil partagé
 
@@ -144,16 +159,19 @@ par les outils de développement.
 Un score accepté renvoie `{}`. Seul le meilleur score du compte est
 conservé, même si plusieurs appareils envoient le même résultat.
 
-`GET /v1/leaderboard` renvoie par exemple
+`GET /v1/leaderboard` sans signature ni défi renvoie seulement `top`. Un
+visiteur peut donc consulter les dix premiers sans créer de compte ni de clé.
+Si l’un des en-têtes d’identité est présent, le serveur exige une signature
+valide d'un appareil lié. La réponse signée contient aussi `me`, par exemple
 
 ```json
 {
-  "me": {"name":"1234abcd","score":125,"rank":1},
-  "top": [{"name":"1234abcd","score":125,"rank":1}]
+  "me": {"name":"1234abcd","username":"Pilote_7","score":125,"rank":1},
+  "top": [{"name":"1234abcd","username":"Pilote_7","score":125,"rank":1}]
 }
 ```
 
-`top` contient au plus dix comptes, par score décroissant puis par nom
-croissant en cas d'égalité. Le premier a le rang 1. `me` indique le rang
+`top` contient au plus dix comptes, par score décroissant puis par identifiant
+permanent croissant en cas d'égalité. Le premier a le rang 1. `me` indique le rang
 du compte même au-delà du dixième. Sans score enregistré, son score et son
 rang valent zéro et il est absent de `top`.

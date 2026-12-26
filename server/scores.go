@@ -58,21 +58,30 @@ func submitScore(tx *sql.Tx, name string, body []byte) (object, error) {
 }
 
 type entry struct {
-	Rank  int64  `json:"rank"`
-	Name  string `json:"name"`
-	Score int64  `json:"score"`
+	Rank     int64  `json:"rank"`
+	Name     string `json:"name"`
+	Username string `json:"username,omitempty"`
+	Score    int64  `json:"score"`
 }
 
 func leaderboard(tx *sql.Tx, name string) (object, error) {
-	// Use the same tie-breaker in the personal rank and the top ten.
-	me := entry{Name: name}
-	err := tx.QueryRow(`SELECT score, 1 + (SELECT COUNT(*) FROM scores s WHERE
-        s.score>mine.score OR (s.score=mine.score AND s.account<mine.account))
-        FROM scores mine WHERE account=?`, name).Scan(&me.Score, &me.Rank)
-	if err != nil && err != sql.ErrNoRows {
-		return nil, err
+	board := object{}
+	if name != "" {
+		// The stable account id, not the editable username, breaks ties.
+		me := entry{Name: name}
+		err := tx.QueryRow(`SELECT coalesce(u.username,''), coalesce(mine.score,0),
+            CASE WHEN mine.score IS NULL THEN 0 ELSE 1 + (SELECT COUNT(*) FROM scores s WHERE
+            s.score>mine.score OR (s.score=mine.score AND s.account<mine.account))
+            END FROM accounts a LEFT JOIN scores mine ON mine.account=a.name
+            LEFT JOIN usernames u ON u.account=a.name WHERE a.name=?`, name).Scan(&me.Username, &me.Score, &me.Rank)
+		if err != nil {
+			return nil, err
+		}
+		board["me"] = me
 	}
-	rows, err := tx.Query("SELECT account,score FROM scores ORDER BY score DESC,account LIMIT 10")
+	rows, err := tx.Query(`SELECT s.account,coalesce(u.username,''),s.score
+        FROM scores s LEFT JOIN usernames u ON u.account=s.account
+        ORDER BY s.score DESC,s.account LIMIT 10`)
 	if err != nil {
 		return nil, err
 	}
@@ -80,10 +89,11 @@ func leaderboard(tx *sql.Tx, name string) (object, error) {
 	top := make([]entry, 0, 10)
 	for rows.Next() {
 		item := entry{Rank: int64(len(top) + 1)}
-		if err := rows.Scan(&item.Name, &item.Score); err != nil {
+		if err := rows.Scan(&item.Name, &item.Username, &item.Score); err != nil {
 			return nil, err
 		}
 		top = append(top, item)
 	}
-	return object{"me": me, "top": top}, rows.Err()
+	board["top"] = top
+	return board, rows.Err()
 }
