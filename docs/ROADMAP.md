@@ -876,9 +876,18 @@ portuaire, campagne, côte et canyon.
 
 À trier lors de la planification des chantiers concernés.
 
+- **Heurts latéraux contre des toits en 0.36.0** (26/12/2026). Au début
+  de [C45](chantiers/C45-bonus.md), avec le même code de jeu que `v0.36.0`,
+  les 177 tronçons passent seuls. À 275 m/s, la relecture des trajectoires
+  touche le flanc d'un toit sur 6 des 31 329 raccords testés, aux cimes,
+  au port, à la campagne et dans le canyon. Même constat sur 1 des 100
+  parcours. Pour reproduire ce dernier en quelques secondes, lancer
+  `just world-check --seeds 22 --pairs 0` (graine 21, à 33 888,7 m).
+  Vérifier la trajectoire du validateur et la collision avant de conclure
+  qu'un passage est impossible. Ce point bloque `just check` et reste hors C45.
 - **Contrôles de vitesse et de placement** (25/12/2026). Traités dans
   [C44](chantiers/C44-stabilisation.md). Le réglage de `0a944b4` est conservé.
-  Les 2 000 départs de trois minutes passent sans blocage.
+  Les 2 000 départs de trois minutes passaient sans blocage à la clôture de C44.
 - **Missions propres à un décor** (renvoyées par C31 à C24, 2026-12-19) : « Traversez
   le port », etc., quand il y aura au moins deux décors.
 - **Fêter les achats du hangar** (écarté de C37, 2026-12-19) : une animation quand on

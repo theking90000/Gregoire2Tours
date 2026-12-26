@@ -133,3 +133,10 @@ maquette avec le bouton « Préparer le vol » de C47.
   après les contrôles. Prix à confirmer avant T3. Deux `just test` réussis.
   Les deux `just check` ont reçu un signal d'arrêt pendant la vérification
   des raccords. T1 reste à cocher après un contrôle complet.
+- 2026-12-26 — Le troisième contrôle aboutit à un échec du validateur du
+  monde avec le code de la 0.36.0, avant toute modification de la galerie.
+  Six raccords et la graine 21 échouent sur le flanc d'un toit
+  ([roadmap §7](../ROADMAP.md#7-idées-et-dettes)). La graine 21 échoue aussi
+  sans tester les raccords. Rapport local dans `build/c45/reference/rapport.json`.
+  Les mesures de T1 sont disponibles et la maquette peut avancer séparément.
+  Les cases de fin de tâche attendent un `just check` réussi.
