@@ -78,6 +78,15 @@ public:
     [[nodiscard]] bool settings_read_only() const noexcept { return settings_.read_only; }
     [[nodiscard]] bool profile_read_only() const noexcept { return profile_.read_only; }
 
+    // A linked device uses a stable id derived from its public key for new
+    // counters. Earlier lines keep their ids: renaming would double count.
+    void               use_device(std::string_view id);
+    [[nodiscard]] bool profile_checked() const noexcept { return profile_.checked; }
+    [[nodiscard]] bool profile_pending() const noexcept { return profile_.dirty; }
+    [[nodiscard]] u64  profile_revision() const noexcept { return profile_.info.revision; }
+    // Exact bytes of the last successful local write, valid until the next one.
+    [[nodiscard]] std::string_view profile_text() const noexcept { return profile_.last_written; }
+
     // Changes not written yet.
     [[nodiscard]] bool pending() const noexcept;
 
@@ -101,6 +110,7 @@ private:
         DocumentInfo info;
         Source       source    = Source::New;
         bool         read_only = false; // a newer version, or unreadable: never written
+        bool         checked   = true;
         bool         dirty     = false;
         bool         failed    = false; // the last write failed (logged once)
         std::string  last_written;      // the text on the device: the next backup

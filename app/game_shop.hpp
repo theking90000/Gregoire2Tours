@@ -87,10 +87,10 @@ public:
     [[nodiscard]] rules::PowerUpLevels levels() const noexcept;
     void                               upgrade(world::PowerUp power_up, u32 target);
 
-private:
-    // The row, the cards and the choices again, from the profile (at load
-    // and after a change).
+    // Rebuild the craft list and the cards after a remote merge.
     void refresh();
+
+private:
     // The craft and livery the runway's plane shows (a trial's, or the
     // profile's).
     [[nodiscard]] const progress::Craft&

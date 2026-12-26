@@ -97,6 +97,13 @@ void GameMissions::refresh(const progress::MissionBook& book) {
     run_.begin(progress::current_missions(saves_->profile(), book));
 }
 
+void GameMissions::profile_changed(rules::Game& game) {
+    if (book_) {
+        refresh(*book_);
+        give_multiplier(game);
+    }
+}
+
 Day GameMissions::day() const noexcept {
     return challenge_ ? challenge_->day : forced_day_.value_or(Day{});
 }

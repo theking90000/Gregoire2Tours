@@ -25,6 +25,10 @@ public:
     // `saves` (loaded) must outlive it.
     explicit GameProgress(save::Saves& saves) noexcept : saves_(&saves) {}
 
+    // An assisted game in an explicit test directory must remain local
+    // even after a later restart with no debug options.
+    void assisted() noexcept { assisted_ = true; }
+
     // The settings as they were left (C32: the volumes, the quality; the
     // top volumes and Auto when the save has none).
     [[nodiscard]] progress::PlayerSettings settings() const noexcept;
@@ -63,6 +67,7 @@ private:
     void count(const progress::FinishedGame& finished, u32 game);
 
     save::Saves*                     saves_;
+    bool                             assisted_ = false;
     std::optional<progress::Outcome> last_;
     std::optional<u32>               left_game_; // counted when the player left (close())
 };

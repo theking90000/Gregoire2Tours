@@ -76,6 +76,10 @@ void GameAccount::page(Page next) {
 }
 
 void GameAccount::identify(std::string name) {
+    sync_       = {};
+    frame_.sync = {};
+    binding_    = Binding::Check;
+    verify_at_  = 0;
     frame_.name = std::move(name);
     if (frame_.name.empty()) {
         frame_.devices.clear();
@@ -101,6 +105,10 @@ void GameAccount::request(const char* method, const char* path, std::string body
 
 void GameAccount::confirm() {
     switch (frame_.page) {
+    case Page::Merge:
+        binding_ = Binding::Allowed;
+        page(Page::Home);
+        break;
     case Page::Create: request("POST", "/v1/account"); break;
     case Page::Approve:
         if (valid(frame_.code, 8, kDigits)) {
@@ -134,7 +142,11 @@ void GameAccount::act(view::AccountInput input) {
     frame_.message = {};
     switch (input.action) {
     case Back:
-        if (frame_.page == Page::ConfirmRecovery) {
+        if (frame_.page == Page::Merge) {
+            binding_    = Binding::Declined;
+            frame_.sync = "Profil local. Actualisez pour fusionner.";
+            page(Page::Home);
+        } else if (frame_.page == Page::ConfirmRecovery) {
             frame_.page = Page::Recover; // edit the entered code before trying again
         } else if (frame_.page != Page::Backup) {
             page(frame_.page == Page::Remove ? Page::Devices : Page::Home);
@@ -191,9 +203,7 @@ AccountChange GameAccount::receive(const platform::SignedReply& reply) {
         if (frame_.page == Page::Link) {
             frame_.message = "En attente de validation.";
         } else {
-            page(Page::Home);
-            frame_.message = "Cet appareil n’est pas lié.";
-            identify({});
+            unlink();
             return AccountChange::Unlinked;
         }
         return AccountChange::None;
@@ -221,7 +231,7 @@ AccountChange GameAccount::receive(const platform::SignedReply& reply) {
         frame_.devices     = std::move(keys);
         frame_.selected    = 0;
         frame_.self        = reply.public_key;
-        frame_.message     = frame_.name.empty() ? "Appareil lié." : "Compte à jour.";
+        frame_.message     = frame_.name.empty() ? "Appareil lié." : "Compte vérifié.";
         const bool changed = frame_.name != name;
         identify(std::string(name));
         return changed ? AccountChange::Linked : AccountChange::Refreshed;
@@ -264,10 +274,89 @@ AccountChange GameAccount::update(std::optional<view::AccountInput> input) {
         if (auto reply = client_.poll()) {
             return receive(*reply);
         }
-    } else if (input && client_.available()) {
+    } else if (input && frame() != nullptr) {
         act(*input);
     }
     return AccountChange::None;
 }
 
+void GameAccount::unlink() {
+    page(Page::Home);
+    frame_.message = "Cet appareil n’est pas lié.";
+    identify({});
+}
+
+// The owner is local metadata, never embedded in the shared profile. A
+// revoked device keeps its progress but cannot pass it silently to a new account.
+bool GameAccount::bind(save::Saves& saves) {
+    constexpr std::string_view kOwner = "profile_owner";
+    if (binding_ == Binding::Declined || frame_.page == Page::Merge) {
+        return false;
+    }
+    if (saves.settings_read_only() || saves.profile_read_only() || !saves.profile_checked()) {
+        frame_.sync = "Profil local protégé.";
+        return false;
+    }
+    const auto previous = saves.settings().word(kOwner);
+    const auto owner    = std::format("{}:{}", platform::SignedClient::account_slot(), frame_.name);
+    if (previous != owner) {
+        if (!previous.empty() && binding_ != Binding::Allowed) {
+            page(Page::Merge);
+            return false;
+        }
+        saves.change_settings().set(kOwner, owner);
+    }
+    saves.use_device(std::string_view(frame_.self).substr(0, 16));
+    saves.flush();
+    if (saves.pending()) {
+        frame_.sync = "Stockage local indisponible.";
+        return false;
+    }
+    binding_ = Binding::Bound;
+    return true;
+}
+
+bool GameAccount::exchange_profile(save::Saves& saves, Seconds now) {
+    bool changed = false;
+    if (sync_.pending()) {
+        if (const auto reply = client_.poll()) {
+            if (reply->status == 401) {
+                unlink();
+                return false;
+            }
+            changed = sync_.receive(saves, reply->status, reply->body, now);
+        }
+    }
+    if (!client_.busy()) {
+        if (auto request = sync_.next(saves, now)) {
+            if (!client_.start(std::move(request->method), "/v1/profile",
+                               std::move(request->body))) {
+                static_cast<void>(sync_.receive(saves, 0, {}, now));
+            }
+        }
+    }
+    frame_.sync = sync_.message();
+    return changed;
+}
+
+bool GameAccount::synchronize(save::Saves& saves, Seconds now) {
+    if (frame() == nullptr || frame_.name.empty() || !pending_.empty()) {
+        return false;
+    }
+    if (frame_.self.empty()) {
+        // A stored account name alone cannot authorize an upload.
+        if (frame_.page == Page::Home && !client_.busy() && now >= verify_at_) {
+            verify_at_ = now + 30;
+            request("GET", "/v1/devices");
+        }
+        return false;
+    }
+    if (!confirmed() && (now < verify_at_ || !bind(saves))) {
+        if (saves.pending() && now >= verify_at_) {
+            verify_at_ = now + 5;
+        }
+        return false;
+    }
+    return exchange_profile(saves, now);
+}
 } // namespace g2t::app

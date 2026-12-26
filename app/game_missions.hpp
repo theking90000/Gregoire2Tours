@@ -56,6 +56,9 @@ public:
     // device's clock, not every frame).
     void update(view::GameScreen screen);
 
+    // Called only between flights, never resetting an active run.
+    void profile_changed(rules::Game& game);
+
     // What the missions' screen shows: the series now, its missions from
     // the profile (« en une partie »: from 0; « au total »: their count so
     // far), the day's challenge. Not ready before the book is read.

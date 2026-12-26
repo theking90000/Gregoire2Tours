@@ -666,10 +666,7 @@ void log_moves(const Options& options) {
 // invincible, bumps, crashes or moves without a player, the debug keys
 // (pause, slow motion, bumps). Their games would count in the real save:
 // records, coins, types met never presented again.
-[[nodiscard]] std::string_view unfair_option(const Options& options) noexcept {
-    if (!options.screenshot.empty()) {
-        return "--screenshot=";
-    }
+[[nodiscard]] std::string_view assisted_option(const Options& options) noexcept {
     if (options.start_km > 0.0) {
         return "--start-km=";
     }
@@ -694,6 +691,16 @@ void log_moves(const Options& options) {
     if (options.crash_at || !options.bump_at.empty() || !options.moves.empty() ||
         options.move_cycle > 0.0) {
         return "--crash-at=, --bump-at= or --moves=";
+    }
+    return {};
+}
+
+[[nodiscard]] std::string_view unfair_option(const Options& options) noexcept {
+    if (!options.screenshot.empty()) {
+        return "--screenshot=";
+    }
+    if (const auto assisted = assisted_option(options); !assisted.empty()) {
+        return assisted;
     }
     return options.debug ? "--debug" : "";
 }
@@ -1003,8 +1010,6 @@ public:
             }
         }
 
-        account_.update(interface_.take_account());
-
         // The shop's purchases and choices (C15), into the save.
         const app::ShopOrders orders = flow_.take_shop();
         if (orders.craft) {
@@ -1023,6 +1028,7 @@ public:
         if (game_) {
             rules::Game& game = *game_;
             flow_.update(static_cast<f32>(interval), sim_end, game);
+            update_online(game, now);
             missions_.update(flow_.flow().screen());
             launch_game(game);
             for (u32 i = 0; i < steps; ++i) {
@@ -1084,13 +1090,40 @@ public:
     }
 
 private:
+    // Defer all network results while playing, even if a request finished.
+    // A changed profile can safely update the cached menu data here.
+    void update_online(rules::Game& game, Seconds now) {
+        using enum view::GameScreen;
+        const auto screen = flow_.flow().screen();
+        if (screen != Title && screen != Account && screen != Shop && screen != Over) {
+            return;
+        }
+        account_.update(interface_.take_account());
+        if (account_.synchronize(saves_, now)) {
+            shop_.refresh();
+            missions_.profile_changed(game);
+            if (world_) {
+                progress_.prepare(*world_);
+            }
+        }
+    }
+
     // The save (C30): read once, before anything uses it.
     void load_save() {
         if (options_.save_dump) {
             save::log_dump(*storage_);
         }
         saves_.load();
+        if (!unfair_option(options_).empty() || saves_.profile().best_of(app::kTrialProfile) != 0) {
+            account_.disable();
+        }
+        if (!options_.storage.folder.empty() && !assisted_option(options_).empty()) {
+            progress_.assisted();
+        }
         if (options_.coins) {
+            if (!options_.storage.folder.empty()) {
+                saves_.change_profile().best[std::string(app::kTrialProfile)].offer(1);
+            }
             progress::set_balance(saves_.change_profile(), saves_.device(), *options_.coins);
             log::info("debug: a balance of {} coins (--coins=)", *options_.coins);
         }
@@ -1340,6 +1373,10 @@ private:
     // performance counter. True when the event is theirs alone.
     [[nodiscard]] bool debug_input(const input::Event& event) noexcept {
         if (options_.debug && debug_key(event)) {
+            if (!options_.storage.folder.empty() &&
+                (!time_.normal() || event.key == input::Key::B)) {
+                progress_.assisted();
+            }
             return true;
         }
         if (!options_.perf) {

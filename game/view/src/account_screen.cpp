@@ -112,8 +112,7 @@ public:
         } else {
             const auto name = text_line("Compte {}", state.name);
             heading("En ligne", name.view(),
-                    state.self.empty() ? "Actualisez pour vérifier."
-                                       : text_line("Cet appareil · {:.12}", state.self).view());
+                    state.self.empty() ? "Actualisez pour vérifier." : state.sync);
             choice(Action::Approve, "Valider un appareil", 0, kColors.green);
             choice(Action::Devices, "Mes appareils", 1);
             choice(Action::Renew, "Nouveau code de secours", 2);
@@ -155,6 +154,12 @@ public:
                     "avec le serveur du jeu.");
             middle("Un nom aléatoire et le meilleur score", 0);
             middle("seront visibles dans le classement.", 1);
+            break;
+        case Page::Merge:
+            heading("Fusionner les profils ?", "Ce profil local a déjà servi",
+                    "sur un autre compte.");
+            middle(text_line("Nouveau compte · {}", state.name).view(), 0);
+            middle("La fusion est définitive.", 1);
             break;
         case Page::ConfirmRecovery:
             heading("Récupération", "Tous les autres appareils", "perdront leur accès.");

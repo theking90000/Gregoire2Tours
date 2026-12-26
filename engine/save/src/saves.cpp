@@ -87,6 +87,7 @@ void Saves::load_slot(Slot<Content>& slot, std::string_view primary, std::string
         slot.content   = std::move(document->content);
         slot.info      = document->info;
         slot.read_only = slot.read_only || document->newer;
+        slot.checked   = document->checked;
         if (!document->checked) {
             log::info("save: {} has no checksum (edited by hand): taken as it is",
                       storage_->location(name));
@@ -132,6 +133,13 @@ void Saves::load() {
     } else {
         device_ = std::format("{:016x}", mix64(device_seed_));
         log::info("save: this device is {}", device_);
+    }
+}
+
+void Saves::use_device(std::string_view id) {
+    if (device_ != id && is_device_id(id)) {
+        device_         = id;
+        settings_.dirty = true;
     }
 }
 
@@ -187,6 +195,7 @@ void Saves::write_slot(Slot<Content>& slot, std::string_view primary, std::strin
     if (slot.failed) {
         log::info("save: {} written again", primary);
     }
+    slot.checked      = true;
     slot.failed       = false;
     slot.dirty        = false;
     slot.info         = std::move(info);

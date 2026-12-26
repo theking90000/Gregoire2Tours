@@ -17,6 +17,7 @@ enum class AccountPage : u8 {
     Approve,
     Recover,
     ConfirmRecovery,
+    Merge,
     Backup,
     Devices,
     Remove,
@@ -28,6 +29,7 @@ struct AccountFrame {
     AccountPage              page = AccountPage::Home;
     bool                     busy = false;
     std::string_view         message;
+    std::string_view         sync;
     std::string              name;
     std::string              self;
     std::vector<std::string> devices;

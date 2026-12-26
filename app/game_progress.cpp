@@ -2,6 +2,8 @@
 
 #include <g2t/core/log.hpp>
 
+#include "profile_sync.hpp"
+
 #include <string>
 
 namespace g2t::app {
@@ -56,6 +58,9 @@ void GameProgress::close(const rules::Game& game) {
 void GameProgress::count(const progress::FinishedGame& finished, u32 game) {
     const progress::Outcome outcome =
         progress::record(saves_->change_profile(), saves_->device(), finished);
+    if (assisted_) {
+        saves_->change_profile().best[std::string(kTrialProfile)].offer(1);
+    }
     last_                             = outcome;
     const progress::Standing standing = progress::standing(saves_->profile());
     log::info("progress: game {} {}: score {}{} (record {}), {} m, {} coins (balance {}), "
