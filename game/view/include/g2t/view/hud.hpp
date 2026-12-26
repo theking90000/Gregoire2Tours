@@ -25,6 +25,7 @@ namespace g2t::view {
 // The countdown in flight and the same badge, full, in the hangar (C43).
 void power_up_badge(ui::Batch& batch, const ui::Font& font, world::PowerUp power_up,
                     const Rect& rect, f32 share, f32 alpha) noexcept;
+void carpet_badge(ui::Batch& batch, const Rect& rect, f32 share, f32 alpha) noexcept;
 
 // A single first-flight gesture, animated even while the world waits.
 struct FlightHint {
@@ -68,10 +69,9 @@ struct HudFrame {
     bool         held   = false;
     FlightHint   hint{};
     FlightOffers offers{};
-    // In reserve (E or two taps), then a gauge. Hidden while soaring.
-    bool carpet_ready    = false;
-    f32  carpet_left     = 0.0f;
-    f32  carpet_duration = 0.0f;
+    // The active board alone. Hidden while soaring.
+    f32 carpet_left     = 0.0f;
+    f32 carpet_duration = 0.0f;
 };
 
 // The HUD's behaviour that is not the charter's look (T5 tunes them).
@@ -101,6 +101,7 @@ struct HudLayout {
     Rect pause{};       // the button, top left
     Rect pause_touch{}; // its touchable zone
     Rect carpet{};      // beside the first power-up, clear of the score
+    Rect carpet_label{};
     // The power-ups' gauges under the pause button (C25): those acting,
     // from the first slot, in world::PowerUp's order.
     std::array<Rect, kPowerUpSlots> power_ups{};

@@ -131,7 +131,7 @@ Décollage (court, depuis la piste du biome de la partie, voir C13) → vol qui 
 | Trains, barrières | Immeubles, grues, ponts, câbles, ballons, avions… |
 | L'inspecteur et son chien | Un **jet de chasse** qui suit |
 | Pièces, jetpack, aimant, x2, super-baskets | Pièces, postcombustion, aimant, x2, super-montée |
-| Hoverboard | Bouclier |
+| Hoverboard | Hoverboard activable en vol (C46). Le bouclier reste un bonus à ramasser. |
 | Clés | Jetons de relance |
 
 ---
@@ -158,6 +158,8 @@ Décollage (court, depuis la piste du biome de la partie, voir C13) → vol qui 
 | 2026-12-26 | Pour les appareils jouables et leurs livrées, Martin demande le niveau de détail du premier avion, sans aspect low-poly. La direction artistique des décors reste inchangée. |
 | 2026-12-26 | C47 — Lancer ou rejouer une partie reste immédiat. Pendant les huit premières secondes de vol ordinaire, deux boutons en bas à droite permettent d'acheter le score ×2 (50 pièces) et la postcombustion (150 pièces). Ils affichent leur prix, restent grisés si le solde est insuffisant et clignotent avant de disparaître. Aucun solde ni compte à rebours à côté des offres. Les vols avec achat comptent pour le classement comme les autres. Aucune offre pendant le tutoriel ou le défi du jour. |
 | 2026-12-26 | C46 — Commencer par des propositions visuelles. L'avion posé sur un tapis volant est volontairement absurde. Garder l'apparence du support indépendante de celle de l'avion pour accueillir plus tard plusieurs modèles de tapis ou de hoverboards. |
+| 2026-12-26 | C46 — Martin choisit le nom « Hoverboard ». Il veut acheter des Hoverboards, en conserver un stock et en déployer plusieurs au cours du même vol. À zéro, le geste de déploiement achète et utilise immédiatement un Hoverboard si le solde le permet. |
+| 2026-12-26 | C46 — Apprendre le double tap dans le tutoriel du premier vol. En partie, afficher le témoin uniquement quand il est actif, avec le temps restant avant son expiration. |
 
 ---
 
@@ -213,7 +215,7 @@ besoin (pas forcément terminés).
 | C43 | Achat des améliorations des power-ups | C14, C15, C25 | Terminé | [C43](chantiers/C43-ameliorations.md) |
 | C44 | Stabilisation des placements et des tests (0.35.1) | C09, C11, C25 | Terminé | [C44](chantiers/C44-stabilisation.md) |
 | C45 | Accès aux améliorations et durée du jetpack | C43 | Terminé | [C45](chantiers/C45-bonus.md) |
-| C46 | Tapis volant de secours | C03, C06, C25 | En cours | [C46](chantiers/C46-tapis.md) |
+| C46 | Hoverboard | C03, C06, C25, C28, C42, C43, C47 | En cours | [C46](chantiers/C46-tapis.md) |
 | C47 | Achat du score ×2 et du jetpack en début de vol | C28, C29, C42, C45 | Terminé | [C47](chantiers/C47-depart.md) |
 | C48 | Refonte et extension de la flotte et des livrées | C15, C22, C33 | Brouillon | [C48](chantiers/C48-flotte.md) |
 | C49 | Objets à collecter et boîtes de livrées | C11, C28, C44, C48 | Brouillon | [C49](chantiers/C49-boites.md) |
@@ -744,8 +746,8 @@ par le choix de l'apparence du tapis. Les choix de C48 et C49 restent ouverts.
 
 - [C45](chantiers/C45-bonus.md) — Ouvrir les améliorations en un geste
   depuis l'accueil et réduire les gains de durée de la postcombustion (jetpack).
-- [C46](chantiers/C46-tapis.md) — Déployer un tapis volant en pleine partie
-  pour se protéger d'un accident au moment choisi.
+- [C46](chantiers/C46-tapis.md) — Acheter des Hoverboards à l'avance ou en vol
+  et les déployer les uns après les autres pour se protéger d'un accident.
 - [C47](chantiers/C47-depart.md) — Acheter le score ×2, la postcombustion
   ou les deux en pleine partie, pendant les premières secondes de vol.
 - [C48](chantiers/C48-flotte.md) — Reprendre tous les appareils et leurs
@@ -786,7 +788,8 @@ sur le commit `76b5d11`. J1 à J6 terminés. Cette version inclut
 [C45](chantiers/C45-bonus.md) et [C47](chantiers/C47-depart.md).
 L'étiquette intermédiaire `v0.37.0` reste locale. [C46](chantiers/C46-tapis.md)
 est en cours. Le tapis brodé est jouable sur les quatre appareils.
-La posture de l'Aerolis et les règles de protection restent à valider.
+Le stock et l'achat immédiat remplacent la limite d'un Hoverboard par vol.
+Le tarif d'essai et la posture de l'Aerolis restent à valider.
 
 **Ordre validé pour J7** — C45 → C47 → C46 → C48 → C49. Régler la
 durée du jetpack avant de le vendre en début de partie. Essayer ensuite la protection
@@ -919,6 +922,11 @@ Le 26/12/2026, premier essai jouable de C46. Le joueur choisit quand
 déployer son tapis. Il protège pendant 15 s contre une fin de partie.
 Un premier heurt léger déclenche toujours la poursuite si le joueur
 n'a pas de bouclier. Le bouclier ramassé en vol reste prioritaire.
+
+Le 26/12/2026, Martin demande plusieurs déploiements par vol, un stock
+achetable et l'achat au moment du geste si le stock est vide. Le tarif
+proposé est de 50 pièces par Hoverboard dans les deux cas. Martin choisit
+« Hoverboard » pour le nom affiché en jeu et retire l’indication E en vol.
 
 Ordre suivi dans J1 : **C04** (il apporte aussi la bibliothèque
 mathématique dont tout le reste a besoin) → C03 → C21 → C02 → C22 → C01 → C05 → C06 → C07 (base)

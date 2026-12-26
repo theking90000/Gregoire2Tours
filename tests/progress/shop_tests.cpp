@@ -38,6 +38,26 @@ constexpr i64              kNow    = 1'797'271'407;
 
 } // namespace
 
+TEST_CASE("carpet: offline use of the same last carpet never swallows the next purchase") {
+    auto first = with_coins(150);
+    REQUIRE(progress::carpets(first) == 0);
+    REQUIRE(progress::buy_carpet(first, kDevice));
+    auto other = first;
+    REQUIRE(progress::use_carpet(first, kDevice));
+    REQUIRE(progress::use_carpet(other, kOther));
+    auto both = save::merge(first, other);
+    CHECK(progress::carpets(both) == 0);
+    REQUIRE(progress::buy_carpet(both, kDevice));
+    CHECK(progress::carpets(both) == 1);
+    CHECK(progress::standing(both).coins == 50);
+    CHECK(progress::carpets(save::merge(both, other)) == 1);
+    auto concurrent = save::merge(first, other);
+    REQUIRE(progress::buy_carpet(concurrent, kOther));
+    const auto merged = save::merge(both, concurrent);
+    CHECK(progress::carpets(merged) == 2);
+    CHECK(progress::standing(merged).coins == 0);
+}
+
 TEST_CASE("shop: Aerolis is owned and worn from the start") {
     const save::Profile profile;
     const auto&         catalog = g2t::testing::game_liveries();

@@ -1012,20 +1012,7 @@ public:
             }
         }
 
-        // The shop's purchases and choices (C15), into the save.
-        const app::ShopOrders orders = flow_.take_shop();
-        if (orders.craft) {
-            shop_.choose(*orders.craft);
-        }
-        if (orders.buy) {
-            shop_.buy(*orders.buy);
-        }
-        if (orders.upgrade) {
-            shop_.upgrade(orders.upgrade->power_up, orders.upgrade->target);
-        }
-        if (orders.wear) {
-            shop_.wear(*orders.wear);
-        }
+        apply_shop_orders();
 
         if (game_) {
             rules::Game& game = *game_;
@@ -1037,7 +1024,7 @@ public:
                 scheduled_bump(game);
                 scheduled_crash(game);
                 scheduled_moves(game);
-                game.step(clock_.step());
+                game.step(clock_.step(), flow_.carpet_supply(shop_));
                 flow_.buy_offers(game, shop_);
                 record_flight(game);
                 missions_.step(game); // and its missions (C31)
@@ -1372,7 +1359,6 @@ private:
                                  .banners        = missions_.fresh(),
                                  .hint           = flow_.hint(),
                                  .offers         = flow_.offers(game, shop_),
-                                 .carpet_ready   = flow_.can_deploy_carpet(game),
                                  .account        = account_.frame(),
                              },
                              graphics.scene.flash()),
@@ -2031,6 +2017,26 @@ private:
         if (!options_.screenshot.empty()) {
             // Nobody will press a key: the game starts by itself.
             static_cast<void>(game_->push({.command = sim::Command::Action, .time = 0.0}));
+        }
+    }
+
+    void apply_shop_orders() {
+        // The shop's purchases and choices (C15), into the save.
+        const app::ShopOrders orders = flow_.take_shop();
+        if (orders.craft) {
+            shop_.choose(*orders.craft);
+        }
+        if (orders.buy) {
+            shop_.buy(*orders.buy);
+        }
+        if (orders.upgrade) {
+            shop_.upgrade(orders.upgrade->power_up, orders.upgrade->target);
+        }
+        if (orders.buy_carpet) {
+            shop_.buy_carpet();
+        }
+        if (orders.wear) {
+            shop_.wear(*orders.wear);
         }
     }
 

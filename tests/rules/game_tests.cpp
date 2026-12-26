@@ -80,12 +80,15 @@ public:
 
 // Pushes `commands` and steps `seconds`.
 void play(rules::Game& game, std::initializer_list<sim::TimedCommand> commands, Seconds seconds) {
+    struct Supply final : rules::CarpetSupply {
+        bool take_carpet() override { return true; }
+    } supply;
     for (const sim::TimedCommand& command : commands) {
         REQUIRE(game.push(command));
     }
     const auto steps = static_cast<int>(std::lround(seconds / kStep));
     for (int i = 0; i < steps; ++i) {
-        game.step(kStep);
+        game.step(kStep, &supply);
     }
 }
 
@@ -473,7 +476,6 @@ TEST_CASE("carpet: one use lasts 15 seconds of flight, excluding pause and the e
     SUBCASE("a command during the jetpack does not spend the reserve") {
         game.activate(world::PowerUp::Afterburner);
         play(game, {{.command = Command::Carpet}}, 1.0);
-        CHECK(carpet.available);
         CHECK(carpet.left == 0);
         CHECK_FALSE(game.can_deploy_carpet());
     }
@@ -493,7 +495,7 @@ TEST_CASE("carpet: one use lasts 15 seconds of flight, excluding pause and the e
         CHECK(carpet.broke < 0);
         REQUIRE(game.events().view().size() == 1);
         CHECK(game.events().view().front().kind == rules::EventKind::CarpetExpired);
-        CHECK_FALSE(game.can_deploy_carpet());
+        CHECK(game.can_deploy_carpet());
         play(game, {{.command = Command::Abandon}, {.command = Command::Action}}, kStep);
         CHECK(game.can_deploy_carpet());
     }

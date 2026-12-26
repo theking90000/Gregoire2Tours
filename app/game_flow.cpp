@@ -13,10 +13,12 @@
 namespace g2t::app {
 namespace {
 
-void push(rules::Game& game, sim::Command command, Seconds time) noexcept {
+bool push(rules::Game& game, sim::Command command, Seconds time) noexcept {
     if (!game.push({.command = command, .time = time})) {
         log::warning("input: too many pending commands, {} dropped", sim::name(command));
+        return false;
     }
+    return true;
 }
 
 } // namespace
@@ -25,7 +27,7 @@ void GameFlow::start_tutorial(world::World& world, bool touch_primary) noexcept 
     mode_       = FlightMode::Tutorial;
     hint_.touch = touch_primary || hint_.touch;
     world.start_tutorial();
-    tutorial_ = Tutorial{};
+    tutorial_.emplace();
 }
 
 Seconds GameFlow::flight_frame(world::World& world, const rules::Game& game, Seconds frame,
@@ -51,9 +53,12 @@ Seconds GameFlow::flight_frame(world::World& world, const rules::Game& game, Sec
     const Seconds  flown = game.simulation().current().play_time;
     constexpr auto kRows = world::World::kTutorialRows;
     if (lesson.stage == kRows.size()) {
-        // Prevent a second input from cancelling the duck under the bridge.
-        if (flown > kRows.back() + 0.4) {
+        // Wait until clear of the bridge, then hold for the double tap.
+        if (game.state().carpet.left > 0) {
             tutorial_.reset();
+        } else if (flown > kRows.back() + 0.4 && !lesson.trial) {
+            hint_.move = sim::Command::Carpet;
+            return 0.0;
         }
         return frame;
     }
@@ -135,9 +140,16 @@ bool GameFlow::route(const input::Event& event, Seconds time, Interface* interfa
     return command.has_value();
 }
 
+rules::CarpetSupply* GameFlow::carpet_supply(GameShop& shop) noexcept {
+    if (mode_ == FlightMode::Ordinary) {
+        return &shop;
+    }
+    return tutorial_ ? &*tutorial_ : nullptr;
+}
+
 bool GameFlow::can_deploy_carpet(const rules::Game& game) const noexcept {
-    return mode_ == FlightMode::Ordinary && flow_.screen() == view::GameScreen::Flying &&
-           game.can_deploy_carpet();
+    return (mode_ == FlightMode::Ordinary || hint_.move == sim::Command::Carpet) &&
+           flow_.screen() == view::GameScreen::Flying && game.can_deploy_carpet();
 }
 
 std::optional<sim::Command> GameFlow::control(const input::Event& event, const rules::Game& game,
@@ -214,10 +226,13 @@ void GameFlow::buy_offers(rules::Game& game, GameShop& shop) {
 }
 
 void GameFlow::keep_shop(const InterfaceInput& touch) noexcept {
-    if (!touch.wear && !touch.buy && !touch.craft && !touch.upgrade) {
+    if (!touch.wear && !touch.buy && !touch.craft && !touch.upgrade && !touch.buy_carpet) {
         return;
     }
     ++presses_;
+    if (touch.buy_carpet) {
+        shop_.buy_carpet = true;
+    }
     if (touch.craft) {
         shop_.craft = touch.craft;
     }
@@ -246,14 +261,17 @@ void GameFlow::steer(sim::Command command, Seconds time, rules::Game& game, bool
             obey(flow_.feed(*intent), time, game);
         }
     } else if (flow_.moves() && command != sim::Command::Action) {
-        if (tutorial_) {
-            if (hint_.move != command) {
-                return;
-            }
-            hint_.move.reset();
-            ++tutorial_->stage;
+        if (tutorial_ && hint_.move != command) {
+            return;
         }
-        push(game, command, time);
+        if (push(game, command, time) && tutorial_) {
+            hint_.move.reset();
+            if (command == sim::Command::Carpet) {
+                tutorial_->trial = true;
+            } else {
+                ++tutorial_->stage;
+            }
+        }
     }
 }
 
@@ -287,6 +305,9 @@ void GameFlow::obey(view::FlowOrder order, Seconds time, rules::Game& game) noex
         push(game, sim::Command::Action, time);
         return;
     case view::FlowOrder::Pause:
+        if (tutorial_) {
+            tutorial_->trial = false;
+        }
         taps_.clear();
         push(game, sim::Command::Pause, time);
         return;

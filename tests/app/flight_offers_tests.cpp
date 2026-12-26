@@ -1,15 +1,14 @@
 #include <g2t/core/fixed_step.hpp>
-#include <g2t/platform/storage.hpp>
 #include <g2t/progress/progress.hpp>
+#include <g2t/progress/shop.hpp>
 #include <g2t/save/saves.hpp>
 
 #include "game_flow.hpp"
 #include "game_progress.hpp"
 #include "game_shop.hpp"
 #include <doctest/doctest.h>
+#include <support/test_storage.hpp>
 #include <support/ui_data.hpp>
-
-#include <memory>
 
 namespace {
 using namespace g2t;
@@ -18,13 +17,13 @@ using input::PointerKind;
 using world::PowerUp;
 
 struct Flight {
-    std::unique_ptr<platform::Storage> storage = platform::make_memory_storage();
-    save::Saves                        saves{*storage, 42};
-    app::GameShop                      shop{saves};
-    app::GameFlow                      flow{{.countdown = 0.1f}};
-    rules::Game                        game{42, {}, sim::Environment{}, {}, {}};
-    app::Interface                     ui;
-    ui::Screen screen = ui::Screen::of({390, 844}, 1, kUnitRect, view::kUiStyle.scale);
+    testing::TestStorage storage;
+    save::Saves          saves{storage, 42};
+    app::GameShop        shop{saves};
+    app::GameFlow        flow{{.countdown = 0.1f}};
+    rules::Game          game{42, {}, sim::Environment{}, {}, {}};
+    app::Interface       ui;
+    ui::Screen           screen = ui::Screen::of({390, 844}, 1, kUnitRect, view::kUiStyle.scale);
 
     explicit Flight(u64 coins, app::Launch launch = app::Launch::Start) {
         saves.load();
@@ -48,14 +47,14 @@ struct Flight {
 
     void advance(int steps = 1) {
         for (int i = 0; i < steps; ++i) {
-            game.step(kStep);
+            game.step(kStep, flow.carpet_supply(shop));
             flow.buy_offers(game, shop);
             flow.update(static_cast<f32>(kStep), game.state().time, game);
         }
         app::Records records{};
-        records.offers       = flow.offers(game, shop);
-        records.hint         = flow.hint();
-        records.carpet_ready = flow.can_deploy_carpet(game);
+        records.shop   = shop.frame();
+        records.offers = flow.offers(game, shop);
+        records.hint   = flow.hint();
         REQUIRE(ui.build(flow.flow(), game, {}, static_cast<f32>(steps * kStep), screen, records)
                     .dropped() == 0);
     }
@@ -103,7 +102,7 @@ TEST_CASE(
     run.tap(twice);
     run.advance();
     CHECK(run.saves.profile_revision() == 2);
-    save::Saves restored(*run.storage, 77);
+    save::Saves restored(run.storage, 77);
     restored.load();
     CHECK(restored.profile().total(progress::keys::kCoinsSpent) == 50);
 }
@@ -204,7 +203,7 @@ TEST_CASE("flight offers: the daily challenge stays free of offers on replay") {
 }
 
 TEST_CASE("carpet: two nearby taps or clicks deploy it, but a synthetic click is not a tap") {
-    Flight         run(0);
+    Flight         run(50);
     constexpr Vec2 kCentre{0.5f, 0.5f};
     SUBCASE("touch") {
         run.tap(kCentre);
@@ -221,24 +220,19 @@ TEST_CASE("carpet: two nearby taps or clicks deploy it, but a synthetic click is
         CHECK(run.flow.can_deploy_carpet(run.game));
         run.tap(kCentre, PointerKind::Mouse);
     }
-    SUBCASE("the reminder itself") {
-        const auto badge = run.screen.normalized(run.ui.hud()->layout().carpet);
-        REQUIRE(badge.size().x > 0);
-        run.tap(badge.center());
-        run.advance(6);
-        REQUIRE(run.flow.can_deploy_carpet(run.game));
-        run.tap(badge.center());
-    }
     SUBCASE("keyboard") {
         run.key(input::Key::E);
     }
     run.advance();
     CHECK(run.game.state().carpet.left > 0);
+    CHECK(run.shop.flight_balance() == 0);
     CHECK_FALSE(run.flow.can_deploy_carpet(run.game));
 }
 
 TEST_CASE("carpet: HUD taps, swipes and a pause cannot form a pair") {
-    Flight         run(0);
+    Flight run(50);
+    REQUIRE(run.shop.buy_carpet());
+    run.advance();
     constexpr Vec2 kCentre{0.5f, 0.5f};
     const Vec2     disabled = run.button(0);
     const Vec2     score    = run.screen.normalized(run.ui.hud()->layout().score).center();
@@ -266,5 +260,96 @@ TEST_CASE("carpet: HUD taps, swipes and a pause cannot form a pair") {
     run.tap(kCentre + Vec2{0, 0.05f});
     run.advance();
     CHECK(run.flow.can_deploy_carpet(run.game));
+    CHECK(run.shop.frame().carpets == 1);
+}
+
+TEST_CASE("carpet: use stock before buying in flight, never renew automatically") {
+    Flight run(150);
+    REQUIRE(run.shop.buy_carpet());
+    REQUIRE(run.shop.buy_carpet());
+    CHECK(run.shop.frame().carpets == 2);
+    CHECK(run.shop.flight_balance() == 50);
+    run.key(input::Key::E);
+    run.key(input::Key::E);
+    run.advance();
+    CHECK(run.shop.frame().carpets == 1);
+    CHECK(run.shop.flight_balance() == 50);
+    run.key(input::Key::E);
+    run.advance(900);
+    CHECK(run.game.state().carpet.left == 0);
+    CHECK(run.shop.frame().carpets == 1);
+    run.key(input::Key::E);
+    run.advance();
+    CHECK(run.shop.frame().carpets == 0);
+    CHECK(run.shop.flight_balance() == 50);
+    run.game.bump_now();
+    run.advance(60);
+    run.game.bump_now();
+    run.advance();
+    REQUIRE(run.game.state().carpet.broke > 0);
+    run.key(input::Key::E);
+    run.advance();
+    CHECK(run.game.state().carpet.left > 0);
+    CHECK(run.shop.flight_balance() == 0);
+    CHECK(run.shop.frame().carpets == 0);
+    save::Saves loaded(run.storage, 9);
+    loaded.load();
+    CHECK(loaded.profile().total(progress::keys::kCarpetsBought) == 3);
+    CHECK(loaded.profile().total(progress::keys::kCarpetsUsed) == 3);
+}
+
+TEST_CASE("carpet: a replay carries the remaining stock but no active carpet or free refill") {
+    Flight run(100);
+    REQUIRE(run.shop.buy_carpet());
+    REQUIRE(run.shop.buy_carpet());
+    run.key(input::Key::E);
+    run.advance();
+    run.game.crash_now();
+    run.advance(130);
+    run.key(input::Key::Enter);
+    run.advance(73);
+    CHECK(run.game.state().carpet.left == 0);
+    CHECK(run.shop.frame().carpets == 1);
+    run.key(input::Key::E);
+    run.advance();
+    REQUIRE(run.game.state().carpet.left > 0);
+    run.advance(900);
+    run.key(input::Key::E);
+    run.advance();
+    CHECK(run.game.state().carpet.left == 0);
+    CHECK(run.shop.frame().carpets == 0);
+}
+
+TEST_CASE("carpet: refused requests and failed writes cannot debit the profile") {
+    Flight run(100);
+    SUBCASE("a full command queue") {
+        for (usize i = 0; i < rules::kMaxPendingGameCommands; ++i) {
+            REQUIRE(run.game.push({.command = sim::Command::Action}));
+        }
+    }
+    SUBCASE("a pause on the same step") {
+        run.key(input::Key::E);
+        run.key(input::Key::P);
+    }
+    SUBCASE("a jetpack") {
+        run.game.activate(PowerUp::Afterburner);
+    }
+    SUBCASE("storage fails on an immediate purchase") {
+        run.storage.refuse_writes = true;
+        CHECK_FALSE(run.shop.buy_carpet());
+    }
+    SUBCASE("storage fails when using an existing carpet") {
+        REQUIRE(run.shop.buy_carpet());
+        run.storage.refuse_writes = true;
+    }
+    const auto before = run.saves.profile();
+    run.key(input::Key::E);
+    run.advance();
+    CHECK(run.game.state().carpet.left == 0);
+    run.storage.refuse_writes = false;
+    run.saves.flush();
+    save::Saves loaded(run.storage, 9);
+    loaded.load();
+    CHECK(loaded.profile() == before);
 }
 } // namespace

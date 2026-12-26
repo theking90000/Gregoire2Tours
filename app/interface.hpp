@@ -46,8 +46,9 @@ struct InterfaceInput {
     std::optional<usize>              buy;
     std::optional<usize>              craft;
     std::optional<view::UpgradeOrder> upgrade;
-    std::optional<world::PowerUp>     offer  = std::nullopt;
-    bool                              on_hud = false;
+    bool                              buy_carpet = false;
+    std::optional<world::PowerUp>     offer      = std::nullopt;
+    bool                              on_hud     = false;
 };
 
 // What the interface shows of the progression (C14), read from
@@ -66,8 +67,7 @@ struct Records {
     std::span<const view::BannerItem> banners{};
     view::FlightHint                  hint{};
     view::FlightOffers                offers{};
-    bool                              carpet_ready = false;
-    const view::AccountFrame*         account      = nullptr;
+    const view::AccountFrame*         account = nullptr;
 };
 
 // The game's interface (C12, C13): the HUD and the screens of the menus —

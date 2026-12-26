@@ -531,13 +531,31 @@ TEST_CASE("hud: both tutorial lines hold still as the outlined arrow sweeps over
     }
 }
 
+TEST_CASE("hud: the hoverboard lesson shows a double tap or a double click before activation") {
+    for (const auto& screen : {phone({280, 500}, {}), phone({500, 280}, {})}) {
+        const auto plain = built(screen, {}).batch().quads().size();
+        for (const bool touch : {false, true}) {
+            view::Hud hud(testing::game_font().font);
+            hud.update({.hint = {.move = Command::Carpet, .touch = touch}}, 1.0f);
+            hud.build(screen);
+            const auto hint = hud.batch().quads().subspan(plain);
+            const auto badge =
+                std::ranges::find(hint, static_cast<f32>(ui::QuadKind::Box), &ui::Quad::kind);
+            REQUIRE(badge != hint.end());
+            CHECK(inside(badge->rect, screen.safe));
+            check_hint({hint.begin(), badge}, screen, touch, touch ? "Double tap" : "Double clic");
+            CHECK(hud.layout().carpet.size().x == 0);
+        }
+    }
+}
+
 TEST_CASE("hud: the carpet gauge stays clear of the score, bonus column and flight offers") {
-    for (const auto& screen : {portrait, landscape, phone({280, 568}, {})}) {
-        view::HudFrame frame{.score        = 1234567,
-                             .multiplier   = 12,
-                             .coins        = 12345,
-                             .hint         = {.move = std::nullopt, .touch = true},
-                             .carpet_ready = true};
+    for (const auto& screen : {portrait, landscape, phone({280, 500}, {}), phone({500, 280}, {})}) {
+        view::HudFrame frame{.score           = 1234567,
+                             .multiplier      = 12,
+                             .coins           = 12345,
+                             .carpet_left     = 3.75f,
+                             .carpet_duration = 15};
         frame.offers.left                = 4;
         frame.offers.slots.front().price = 50;
         frame.offers.slots.back().price  = 150;
@@ -553,19 +571,31 @@ TEST_CASE("hud: the carpet gauge stays clear of the score, bonus column and flig
         for (const auto& offer : layout.offers) {
             CHECK(apart(badge, offer));
         }
-        frame.carpet_ready    = false;
-        frame.carpet_duration = 12;
-        frame.carpet_left     = 3;
-        hud.update(frame, 0.0f);
-        hud.build(screen);
+        const auto label = layout.carpet_label;
+        REQUIRE(inside(label, screen.safe));
+        CHECK(apart(label, layout.coins));
+        CHECK(apart(label, badge));
+        const auto shows = [&](u32 digit) {
+            const Rect glyph = testing::game_font().font.glyph(digit).uv;
+            return std::ranges::any_of(hud.batch().quads(), [&](const ui::Quad& quad) {
+                return quad.local == glyph && label.contains(quad.rect.center());
+            });
+        };
+        CHECK(shows('4')); // 3.75 s remaining
         const auto quads = hud.batch().quads();
         const auto gauge =
             std::ranges::find(quads, static_cast<f32>(ui::QuadKind::Pie), &ui::Quad::kind);
         REQUIRE(gauge != quads.end());
         CHECK(gauge->params.x == doctest::Approx(0.25f));
+        frame.carpet_left = 0.01f;
+        hud.update(frame, 0.0f);
+        hud.build(screen);
+        CHECK(shows('1'));
         frame.carpet_left = 0;
         hud.update(frame, 0.0f);
         hud.build(screen);
         CHECK(layout.carpet.size().x == 0);
+        CHECK(layout.carpet_label.size().x == 0);
+        CHECK_FALSE(hud.feed(touch(screen, EventType::PointerDown, badge.center())).on_hud);
     }
 }

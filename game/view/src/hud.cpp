@@ -3,6 +3,7 @@
 #include <g2t/core/math/scalar.hpp>
 #include <g2t/ui/color.hpp>
 #include <g2t/ui/text.hpp>
+#include <g2t/view/debug_overlay.hpp>
 #include <g2t/view/hud.hpp>
 #include <g2t/view/ui_bricks.hpp>
 
@@ -233,11 +234,12 @@ void Hud::build(const ui::Screen& screen) noexcept {
 
 // The action and the matching control float together above the flight path.
 void Hud::draw_hint(const ui::Screen& screen, const FlightHint& hint) noexcept {
-    constexpr std::array<std::string_view, 3> kLabels{"Changez de voie", "Sautez", "Baissez-vous"};
-    constexpr std::array<std::string_view, 3> kKeys{"Flèche gauche", "Flèche du haut",
-                                                    "Flèche du bas"};
-    constexpr std::array<std::string_view, 3> kSwipes{"Glissez à gauche", "Glissez vers le haut",
-                                                      "Glissez vers le bas"};
+    constexpr std::array<std::string_view, 4> kLabels{"Changez de voie", "Sautez", "Baissez-vous",
+                                                      "Hoverboard"};
+    constexpr std::array<std::string_view, 4> kKeys{"Flèche gauche", "Flèche du haut",
+                                                    "Flèche du bas", "Double clic"};
+    constexpr std::array<std::string_view, 4> kSwipes{"Glissez à gauche", "Glissez vers le haut",
+                                                      "Glissez vers le bas", "Double tap"};
     constexpr std::array                      kDirections{Vec2{-1, 0}, Vec2{0, -1}, Vec2{0, 1}};
     constexpr std::array                      kAngles{0.0f, 0.5f * kPi, -0.5f * kPi};
     usize                                     stage = 0;
@@ -245,6 +247,8 @@ void Hud::draw_hint(const ui::Screen& screen, const FlightHint& hint) noexcept {
         stage = 1;
     } else if (hint.move == sim::Command::Down) {
         stage = 2;
+    } else if (hint.move == sim::Command::Carpet) {
+        stage = 3;
     }
     const auto  text    = kLabels.at(stage);
     const auto& look    = kStyle.tutorial;
@@ -272,12 +276,17 @@ void Hud::draw_hint(const ui::Screen& screen, const FlightHint& hint) noexcept {
     line(text, look.size, -look.leading * 0.5f, look.ivory);
     line(control, look.input_size, look.leading * 0.5f, look.sun);
 
+    const Vec2 center = origin - Vec2{(width - look.arrow) * 0.5f, 0} * scale;
+    if (hint.move == sim::Command::Carpet) {
+        const f32 size = look.arrow * scale;
+        carpet_badge(batch_, centred(center, {size, size}), 1.0f, alpha);
+        return;
+    }
     // One decisive sweep, then a soft return. At either end of the loop
     // the arrow has the same position and zero velocity.
     const f32  phase     = std::fmod(hint_time_, look.period) / look.period;
     const f32  sweep     = anim::ease(anim::Ease::CubicInOut, (phase - 0.08f) / 0.45f);
     const f32  reset     = anim::ease(anim::Ease::SineInOut, (phase - 0.62f) / 0.38f);
-    const Vec2 center    = origin - Vec2{(width - look.arrow) * 0.5f, 0} * scale;
     const Vec2 direction = kDirections.at(stage);
     const Vec2 arrow     = center + direction * ((sweep - reset - 0.5f) * look.travel * scale);
     const auto ink       = ui::rgba(look.ink);
@@ -464,53 +473,58 @@ void Hud::draw_pause_button(const ui::Screen& screen) noexcept {
 }
 
 void Hud::draw_carpet(const HudFrame& frame) noexcept {
-    if (!frame.carpet_ready && frame.carpet_left <= 0.0f) {
+    if (frame.carpet_left <= 0.0f) {
         return;
     }
-    // A reminder, deliberately outside tap_zones_: tapping twice on the
-    // picture itself works just like anywhere else in the play area.
     const Rect& slot = layout_.power_ups.front();
     const f32   s    = layout_.scale;
     const Vec2  at{layout_.pause.max.x + 32 * s, slot.center().y};
-    layout_.carpet    = centred(at, slot.size());
-    const auto& style = kStyle.power_ups;
-    const f32   share = frame.carpet_ready || frame.carpet_duration <= 0.0f
-                            ? 1.0f
-                            : saturate(frame.carpet_left / frame.carpet_duration);
-    const f32 alpha = frame.carpet_ready ? alpha_ : alpha_ * blink(frame.carpet_left, style.blink);
-    gauge(batch_, layout_.carpet, {kStyle.score.star.top, kStyle.score.star.bottom}, share, alpha);
+    layout_.carpet = centred(at, slot.size());
+    const f32 share =
+        frame.carpet_duration > 0.0f ? saturate(frame.carpet_left / frame.carpet_duration) : 1.0f;
+    carpet_badge(batch_, layout_.carpet, share,
+                 alpha_ * blink(frame.carpet_left, kStyle.power_ups.blink));
+    const auto timer     = text_line("{} s", static_cast<u32>(std::ceil(frame.carpet_left)));
+    const Vec2 size      = Vec2{50, 26} * s;
+    const auto tag       = ui::below(layout_.carpet, size, 3 * s, ui::Align::Center);
+    layout_.carpet_label = tag;
+    batch_.box(tag, ui::faded(pill(tag, s), alpha_));
+    centred_text(batch_, font_, timer.view(), tag.center(),
+                 ui::faded(text_style(17 * s, kStyle.text.color, ui::Digits::Tabular), alpha_));
+}
 
+void carpet_badge(ui::Batch& batch, const Rect& rect, f32 share, f32 alpha) noexcept {
+    const auto& style = kStyle.power_ups;
+    gauge(batch, rect, {kStyle.score.star.top, kStyle.score.star.bottom}, share, alpha);
+    const Vec2 at = rect.center();
+    const f32  s  = rect.size().x / style.size;
     // Tilt the rug, including its little gold tassels, as a single piece.
     const auto& gold   = kStyle.coins.icon;
     const auto  ink    = ui::rgba(kStyle.text.outline.color);
     const auto  thread = ui::rgba(gold.star);
-    batch_.rotated(radians(-23), at, [&] {
+    batch.rotated(radians(-23), at, [&] {
         for (const f32 end : {-13.0f, 13.0f}) {
             for (const f32 y : {-6.0f, 0.0f, 6.0f}) {
-                batch_.box(centred(at + Vec2{end, y} * s, Vec2{6, 2} * s),
-                           ui::faded(ui::BoxStyle{.top     = thread,
-                                                  .bottom  = thread,
-                                                  .radius  = s,
-                                                  .outline = {s, ink}},
-                                     alpha));
+                batch.box(centred(at + Vec2{end, y} * s, Vec2{6, 2} * s),
+                          ui::faded(ui::BoxStyle{.top     = thread,
+                                                 .bottom  = thread,
+                                                 .radius  = s,
+                                                 .outline = {s, ink}},
+                                    alpha));
             }
         }
-        batch_.box(centred(at, Vec2{24, 17} * s),
-                   ui::faded(ui::BoxStyle{.top     = ui::rgba(style.kinds.magnet.bottom),
-                                          .bottom  = ui::rgba(kStyle.tutorial.ink),
-                                          .radius  = 2 * s,
-                                          .border  = {1.5f * s, thread},
-                                          .outline = {2 * s, ink}},
-                             alpha));
+        batch.box(centred(at, Vec2{24, 17} * s),
+                  ui::faded(ui::BoxStyle{.top     = ui::rgba(style.kinds.magnet.bottom),
+                                         .bottom  = ui::rgba(kStyle.tutorial.ink),
+                                         .radius  = 2 * s,
+                                         .border  = {1.5f * s, thread},
+                                         .outline = {2 * s, ink}},
+                            alpha));
     });
-    batch_.rotated(radians(22), at, [&] {
-        batch_.box(centred(at, Vec2{7, 7} * s),
-                   ui::faded(ui::BoxStyle{.top = thread, .bottom = ui::rgba(gold.rim)}, alpha));
+    batch.rotated(radians(22), at, [&] {
+        batch.box(centred(at, Vec2{7, 7} * s),
+                  ui::faded(ui::BoxStyle{.top = thread, .bottom = ui::rgba(gold.rim)}, alpha));
     });
-    if (frame.carpet_ready) {
-        centred_text(batch_, font_, frame.hint.touch ? "2 taps" : "E", at + Vec2{0, 21 * s},
-                     ui::faded(text_style((frame.hint.touch ? 15.0f : 18.0f) * s), alpha));
-    }
 }
 
 void Hud::draw_offers(const ui::Screen& screen, const FlightOffers& offers) noexcept {

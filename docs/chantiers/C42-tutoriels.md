@@ -20,20 +20,23 @@ normalement. Le tutoriel ne revient jamais sur ce profil.
   un changement de décor ou une relance du jeu.
 - Conserver les réglages actuels de vitesse et de difficulté hors tutoriel.
 
-## Déroulé validé
+## Déroulé
 
 | Obstacle | Geste montré | Résultat |
 |---|---|---|
 | Piliers au centre et à droite | Glisser vers la gauche | L’avion change de voie. |
 | Bloc bas | Glisser vers le haut | L’avion saute par-dessus le bloc. |
 | Traverse basse | Glisser vers le bas | L’avion passe dessous. |
+| Portion dégagée après la traverse (C46) | « Hoverboard » puis « Double tap » ou « Double clic » | Un Hoverboard d’essai se déploie gratuitement. |
 
 Afficher une grande flèche animée et deux lignes de texte directement dans
 le décor, un peu au-dessus du centre de l’écran. La première indique l’action,
 la seconde précise la commande. Sur écran tactile, montrer aussi le mouvement
 du doigt. Laisser l’obstacle visible. Dès le bon geste, l’appliquer une seule fois et
 reprendre le vol, même si le joueur agit pendant le ralenti. Un autre geste ne
-valide pas l’étape. Après la dernière esquive, retirer l’aide aussitôt.
+valide pas l’étape. Pour la quatrième étape, remplacer la flèche par
+l’icône du Hoverboard. Retirer l’aide dès le déploiement et montrer
+la durée restante. Garder les achats désactivés pendant ce vol.
 
 **Durée maximale.** Compter 30 secondes réelles à partir du début
 du vol guidé, attente et ralenti compris. À l’échéance, même si le joueur
@@ -111,3 +114,6 @@ ne doit pas s’écraser à cause de la fin du tutoriel.
   la direction. Le texte indique « Glissez à gauche », « Glissez vers le haut »
   ou « Glissez vers le bas ». Détection web contrôlée séparément dans Chromium
   en simulant téléphone, tablette et ordinateur.
+- 2026-12-26 — [C46](C46-tapis.md) ajoute une quatrième commande
+  à la demande de Martin. L'essai gratuit préserve les pièces et le
+  stock du profil. La limite globale reste de 30 secondes.

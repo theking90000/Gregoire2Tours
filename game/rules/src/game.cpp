@@ -91,7 +91,7 @@ bool Game::push(sim::TimedCommand command) noexcept {
     return commands_.push(command);
 }
 
-void Game::step(Seconds dt) noexcept {
+void Game::step(Seconds dt, CarpetSupply* supply) noexcept {
     G2T_ASSERT(dt > 0.0, "the game only moves forward");
     previous_ = current_;
     events_.clear();
@@ -121,7 +121,9 @@ void Game::step(Seconds dt) noexcept {
             }
         }
         break;
-    case Phase::Flying: fly(dt, deploy_carpet && current_.game == previous_.game); break;
+    case Phase::Flying:
+        fly(dt, deploy_carpet && current_.game == previous_.game ? supply : nullptr);
+        break;
     case Phase::Crashing:
         if (!current_.paused) {
             current_.phase_time += dt;
@@ -238,10 +240,9 @@ void Game::apply(sim::Command command) noexcept {
 // The flight begins: at once from Ready (no take-off), or once the take-off
 // is over (`command`: Action, nothing to forward).
 void Game::start_flight(sim::Command command) noexcept {
-    current_.phase            = Phase::Flying;
-    current_.phase_time       = 0.0;
-    current_.paused           = false;
-    current_.carpet.available = true;
+    current_.phase      = Phase::Flying;
+    current_.phase_time = 0.0;
+    current_.paused     = false;
     log::info("rules: game {} starts", current_.game + 1);
     for (usize i = 0; i < world::kPowerUpCount; ++i) { // --bonus= (C25, decision 11)
         const auto power_up = static_cast<world::PowerUp>(i);
@@ -261,7 +262,7 @@ void Game::forward(sim::Command command) noexcept {
     }
 }
 
-void Game::fly(Seconds dt, bool deploy_carpet) noexcept {
+void Game::fly(Seconds dt, CarpetSupply* request) noexcept {
     if (world_ != nullptr) {
         world_->advance(simulation_.current().flight.distance);
         current_.met = world_->met_types();
@@ -278,9 +279,8 @@ void Game::fly(Seconds dt, bool deploy_carpet) noexcept {
     }
     // A pause on this very step cancels the request. Otherwise the carpet
     // already protects the plane against this step's contacts.
-    if (deploy_carpet) {
-        current_.carpet.available = false;
-        current_.carpet.left      = settings_.carpet_duration;
+    if (request != nullptr && request->take_carpet()) {
+        current_.carpet.left = settings_.carpet_duration;
         emit({.kind = EventKind::CarpetStarted});
     }
     current_.score.fly_to(state.flight.distance - start_distance_);
@@ -337,15 +337,6 @@ void Game::fly(Seconds dt, bool deploy_carpet) noexcept {
                  smoothstep(0.0f, static_cast<f32>(settings_.slowdown_recovery), since));
     }
 
-    // The descent is part of the afterburner flight too, through touchdown.
-    Seconds& left = current_.carpet.left;
-    if (left > 0.0 && simulation_.previous().flight.soar == sim::Soar::None) {
-        left -= dt;
-        if (left < 1e-9) { // discard roundoff from summing fixed steps
-            left = 0.0;
-            emit({.kind = EventKind::CarpetExpired});
-        }
-    }
     run_power_ups(dt);
     collect();
 }
@@ -478,6 +469,15 @@ void Game::soar(Seconds now) noexcept {
 }
 
 void Game::run_power_ups(Seconds dt) noexcept {
+    // The descent is part of the afterburner flight too, through touchdown.
+    Seconds& carpet_time = current_.carpet.left;
+    if (carpet_time > 0.0 && simulation_.previous().flight.soar == sim::Soar::None) {
+        carpet_time -= dt;
+        if (carpet_time < 1e-9) { // discard roundoff from summing fixed steps
+            carpet_time = 0.0;
+            emit({.kind = EventKind::CarpetExpired});
+        }
+    }
     const bool soaring = current_.acts(world::PowerUp::Afterburner);
     for (usize i = 0; i < world::kPowerUpCount; ++i) {
         Seconds&      left   = current_.power_ups.at(i);

@@ -251,11 +251,24 @@ struct Score {
 // does not act), in world::PowerUp's order.
 using PowerUpTimes = std::array<Seconds, world::kPowerUpCount>;
 
-// One use per ordinary flight, independent of the collectible power-ups.
+// Only the active carpet belongs to the flight. Its stock survives a replay.
 struct Carpet {
-    bool    available = false; // still in reserve
-    Seconds left      = 0.0;   // positive while deployed, frozen while soaring
-    Seconds broke     = -1.0;  // play time of a rescue, never set on expiry
+    Seconds left  = 0.0;  // positive while deployed, frozen while soaring
+    Seconds broke = -1.0; // play time of a rescue, never set on expiry
+};
+
+// Supplied by the app. A request can still fail (no stock or credit).
+class CarpetSupply {
+public:
+    virtual ~CarpetSupply()                  = default;
+    [[nodiscard]] virtual bool take_carpet() = 0;
+
+protected:
+    CarpetSupply()                               = default;
+    CarpetSupply(const CarpetSupply&)            = default;
+    CarpetSupply(CarpetSupply&&)                 = default;
+    CarpetSupply& operator=(const CarpetSupply&) = default;
+    CarpetSupply& operator=(CarpetSupply&&)      = default;
 };
 
 // The rules' state. Trivially copyable: the game keeps the previous and the
@@ -369,8 +382,9 @@ public:
     // it, when kMaxPendingGameCommands are already waiting.
     [[nodiscard]] bool push(sim::TimedCommand command) noexcept;
 
-    // Advances by one fixed step.
-    void step(Seconds dt) noexcept;
+    // At most one carpet is requested per step, only after accepting the
+    // command, before judging contacts. No supply means no deployment.
+    void step(Seconds dt, CarpetSupply* supply = nullptr) noexcept;
 
     // A debug tool (C19, C10's `B` key and `--bump-at=`): a bump as if the
     // plane had knocked something, at the next step it flies (unpaused).
@@ -409,7 +423,7 @@ public:
         return current_.phase == Phase::Flying ? simulation_.current().paused : current_.paused;
     }
     [[nodiscard]] bool can_deploy_carpet() const noexcept {
-        return current_.phase == Phase::Flying && !paused() && current_.carpet.available &&
+        return current_.phase == Phase::Flying && !paused() && current_.carpet.left <= 0.0 &&
                simulation_.current().flight.soar == sim::Soar::None;
     }
     [[nodiscard]] const GameState& previous() const noexcept { return previous_; }
@@ -435,7 +449,7 @@ private:
     void start_flight(sim::Command command) noexcept;
     void apply(sim::Command command) noexcept;
     void forward(sim::Command command) noexcept;
-    void fly(Seconds dt, bool deploy_carpet) noexcept;
+    void fly(Seconds dt, CarpetSupply* request) noexcept;
     void judge(const sim::Contact& contact) noexcept;
     // `contact`: what was hit; null for a debug bump, or a forgiven front
     // contact (`forgiven`, C25 decision 22).

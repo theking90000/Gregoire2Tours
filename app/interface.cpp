@@ -125,14 +125,15 @@ InterfaceInput Interface::feed(const input::Event& event) noexcept {
     const view::ShopInput shop = screens.shop.feed(event);
     if (shop.claimed) {
         return {
-            .claimed = true,
-            .intent  = shop.intent,
-            .command = std::nullopt,
-            .changed = std::nullopt,
-            .wear    = shop.wear,
-            .buy     = shop.buy,
-            .craft   = shop.craft,
-            .upgrade = shop.upgrade,
+            .claimed    = true,
+            .intent     = shop.intent,
+            .command    = std::nullopt,
+            .changed    = std::nullopt,
+            .wear       = shop.wear,
+            .buy        = shop.buy,
+            .craft      = shop.craft,
+            .upgrade    = shop.upgrade,
+            .buy_carpet = shop.buy_carpet,
         };
     }
     // Only the screen that is up has buttons: the first that claims wins.
@@ -200,7 +201,6 @@ const ui::Batch& Interface::build(const view::Flow& flow, const rules::Game& gam
             .held            = now == view::GameScreen::Pause || now == view::GameScreen::Countdown,
             .hint            = now == view::GameScreen::Flying ? records.hint : view::FlightHint{},
             .offers          = records.offers,
-            .carpet_ready    = records.carpet_ready,
             .carpet_left     = game.simulation().current().flight.soar == sim::Soar::None
                                    ? static_cast<f32>(state.carpet.left)
                                    : 0.0f,
