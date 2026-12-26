@@ -26,3 +26,12 @@ Ci-dessous, dans « Assets » (mode d'emploi : docs/PUBLIER.md) :
 - Windows (10 ou 11, 64 bits) : **Gregoire2Tours-$version-windows.zip** ;
 - Linux (64 bits) : **Gregoire2Tours-$version-linux.tar.gz**.
 NOTES
+
+if [[ ${GITHUB_EVENT_NAME:-push} == push ]]; then
+    cat >> notes.md <<'NOTES'
+
+Pour héberger le jeu, décompressez **greg2-web.zip** dans le répertoire servi sous `/greg2/`.
+Le serveur Linux est disponible pour **amd64** et **arm64**.
+Consultez le [guide d’installation](https://github.com/theking90000/Gregoire2Tours/blob/main/server/README.md).
+NOTES
+fi

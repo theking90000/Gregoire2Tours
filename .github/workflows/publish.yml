@@ -20,7 +20,7 @@
 # On a version tag, the desktop programs too (C36): « desktop » builds them
 # (desktop.yml: macOS, Windows, Linux), « desktop-release » attaches them to
 # the same Release after the APK's job. Neither holds back the site or the
-# APK.
+# APK. The self-hosted web ZIP and Linux servers join the same Release.
 name: Publier
 
 on:
@@ -43,66 +43,20 @@ concurrency:
   group: pages
   cancel-in-progress: false
 
-env:
-  BUN_VERSION: "1.4.5"
-  JUST_VERSION: "1.59.0"
-  WEB_BASE: /Gregoire2Tours/
-
 jobs:
   build:
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Check out the version to publish (its whole history and tags, for its version number)
-        uses: actions/checkout@v7
-        with:
-          ref: ${{ inputs.ref || github.ref }}
-          fetch-depth: 0
+    uses: ./.github/workflows/web.yml
+    with:
+      ref: ${{ inputs.ref || github.ref }}
+      pages: true
 
-      - name: Show what is published
-        run: git describe --tags --always --match "v[0-9]*"
+  web-archive:
+    if: github.event_name == 'push'
+    uses: ./.github/workflows/web.yml
 
-      - name: Install Ninja
-        run: sudo apt-get update -q && sudo apt-get install -yq ninja-build
-
-      - name: Install just
-        uses: taiki-e/install-action@v2
-        with:
-          tool: just@${{ env.JUST_VERSION }}
-
-      - name: Install bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: ${{ env.BUN_VERSION }}
-
-      - name: Read the Emscripten version
-        id: emsdk
-        run: echo "version=$(tr -d '[:space:]' < .emsdk-version)" >> "$GITHUB_OUTPUT"
-
-      - name: Cache Emscripten
-        id: emsdk-cache
-        uses: actions/cache@v6
-        with:
-          path: ~/emsdk
-          key: emsdk-${{ runner.os }}-${{ steps.emsdk.outputs.version }}
-
-      - name: Install Emscripten
-        if: steps.emsdk-cache.outputs.cache-hit != 'true'
-        run: |
-          git clone --depth 1 https://github.com/emscripten-core/emsdk.git ~/emsdk
-          ~/emsdk/emsdk install ${{ steps.emsdk.outputs.version }}
-
-      - name: Build the web game
-        env:
-          G2T_ONLINE_URL: ${{ vars.G2T_ONLINE_URL }}
-        run: |
-          ~/emsdk/emsdk activate ${{ steps.emsdk.outputs.version }}
-          source ~/emsdk/emsdk_env.sh
-          just build "$WEB_BASE"
-
-      - name: Hand the site to Pages
-        uses: actions/upload-pages-artifact@v5
-        with:
-          path: dist
+  server:
+    if: github.event_name == 'push'
+    uses: ./.github/workflows/server.yml
 
   deploy:
     needs: build
@@ -135,22 +89,38 @@ jobs:
     uses: ./.github/workflows/desktop.yml
 
   desktop-release:
-    needs: [android, desktop]
-    if: always() && github.event_name == 'push' && needs.desktop.result == 'success'
+    needs: [android, desktop, web-archive, server]
+    if: >-
+      always() && !cancelled() && github.event_name == 'push' &&
+      (needs.desktop.result == 'success' || needs.web-archive.result == 'success' || needs.server.result == 'success')
     runs-on: ubuntu-24.04
     permissions:
       contents: write # the Release
     steps:
       - name: Check out the version published (its CHANGELOG.md, the release scripts)
         uses: actions/checkout@v7
-      - name: Fetch the archives
+      - name: Fetch the desktop archives
+        if: needs.desktop.result == 'success'
         uses: actions/download-artifact@v8
         with:
           pattern: desktop-*
+          path: out
+          merge-multiple: true
+      - name: Fetch the self-hosted site
+        if: needs.web-archive.result == 'success'
+        uses: actions/download-artifact@v8
+        with:
+          name: greg2-web
+          path: out
+      - name: Fetch the Linux servers
+        if: needs.server.result == 'success'
+        uses: actions/download-artifact@v8
+        with:
+          pattern: greg2-server-linux-*
           path: out
           merge-multiple: true
       - name: Attach them to the tag's Release (tools/release/attach.sh)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tools/release/attach.sh publish "$GITHUB_REF_NAME" "${{ needs.desktop.outputs.version }}" out/*
+          tools/release/attach.sh publish "$GITHUB_REF_NAME" "${GITHUB_REF_NAME#v}" out/*

@@ -1,0 +1,41 @@
+# A manual run only builds artifacts. Only publish.yml attaches them to a release.
+name: Serveur
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.x'
+          cache-dependency-path: server/go.sum
+      - name: Install the static C toolchain for SQLite
+        run: sudo apt-get update -q && sudo apt-get install -yq musl-tools
+      - name: Build a standalone Linux server
+        id: build
+        working-directory: server
+        env:
+          CC: musl-gcc
+          CGO_ENABLED: '1'
+        run: |
+          binary="greg2-server-linux-$(go env GOARCH)"
+          go build -trimpath -tags 'netgo,osusergo,sqlite_omit_load_extension' \
+            -ldflags '-s -w -linkmode external -extldflags -static' -o "$binary" .
+          file "$binary" | grep 'statically linked'
+          "./$binary" -help
+          echo "binary=$binary" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.build.outputs.binary }}
+          path: server/${{ steps.build.outputs.binary }}
+          if-no-files-found: error
