@@ -2,7 +2,7 @@
 
 | Statut | Jalon | Dépend de |
 |---|---|---|
-| Planifié | J6 | C30, C27 |
+| En cours | J6 | C30, C27 |
 
 ## Objectif et périmètre
 
@@ -25,3 +25,5 @@ commune aux plateformes. Le code de secours est indépendant du fournisseur.
 ## Journal
 
 - 2026-12-25 — Périmètre autorisé dans J6. Aucun serveur public à contacter.
+
+- 2026-12-26 — Démarrage après vérification de C27.

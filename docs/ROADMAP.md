@@ -152,6 +152,7 @@ Décollage (court, depuis la piste du biome de la partie, voir C13) → vol qui 
 | 2026-12-08 | **Pas d'ImGui ni de réglages en direct** : outils de debug par texte à l'écran (`sokol_debugtext`), options de lancement et touches, éteints par défaut ; ImGui reconsidéré seulement si un vrai besoin apparaît, voir [C19](chantiers/C19-debug.md) |
 | 2026-12-06 | **Bibliothèque mathématique maison** dans `core` (`g2t/core/math/…`, pas de glm) ; nouveau module **`anim`** (easing, lissage, ressorts, tweens), voir [C04](chantiers/C04-animation.md) |
 | 2026-12-14 | **100 % local** jusqu'au jalon J6 : aucun appel réseau autre que le téléchargement du jeu et de ses assets ; la sauvegarde reste sur l'appareil (voir [C30](chantiers/C30-stockage.md), décision 10) |
+| 2026-12-26 | Martin autorise les envois directs sur `main` après chaque étape significative. Ne jamais forcer. Envoyer la branche seule sans étiquette. Toute publication de version reste soumise à un accord distinct. |
 
 ---
 
@@ -187,8 +188,8 @@ besoin (pas forcément terminés).
 | C23 | Vérifications rapides (outillage) | C07, C09, C16 | Terminé | [C23](chantiers/C23-outillage.md) |
 | C24 | Le socle des décors (plusieurs biomes) | C07, C08, C13, C16, C17 | Terminé | [C24](chantiers/C24-socle-decors.md) |
 | C25 | Power-ups et objets rares | C11 | Terminé | [C25](chantiers/C25-power-ups.md) |
-| C26 | Identité et appareils (en ligne) | C30, C27 | Planifié | [C26](chantiers/C26-appareils.md) |
-| C27 | Serveur du jeu | C30 | En cours | [C27](chantiers/C27-serveur.md) |
+| C26 | Identité et appareils (en ligne) | C30, C27 | En cours | [C26](chantiers/C26-appareils.md) |
+| C27 | Serveur du jeu | C30 | Terminé | [C27](chantiers/C27-serveur.md) |
 | C28 | Synchronisation de la sauvegarde | C14, C26, C27 | Planifié | [C28](chantiers/C28-synchronisation.md) |
 | C29 | Classement en ligne | C26, C27 | Planifié | [C29](chantiers/C29-classement.md) |
 | C30 | Stockage et sauvegarde | C13, C17 | Terminé | [C30](chantiers/C30-stockage.md) |

@@ -2,7 +2,7 @@
 
 | Statut | Jalon | Dépend de |
 |---|---|---|
-| En cours | J6 | C30 |
+| Terminé | J6 | C30 |
 
 ## Objectif et périmètre
 
@@ -19,11 +19,18 @@ durées de validité. Contrat et exploitation dans `server/`.
 
 ## Tâches et critères
 
-- [ ] T1 — Démarrage local, stockage, limites et accès signés des appareils.
-- [ ] T2 — Enregistrement conditionnel du profil et classement par compte.
-- [ ] T3 — Essais HTTP ciblés, sauvegarde et restauration documentées.
+- [x] T1 — Démarrage local, stockage, limites et accès signés des appareils.
+- [x] T2 — Enregistrement conditionnel du profil et classement par compte.
+- [x] T3 — Essais HTTP ciblés, sauvegarde et restauration documentées.
 
 ## Journal
 
 - 2026-12-25 — Lancement autonome demandé par Martin. L'API commune est
   réalisée ici avant son raccordement au jeu dans C26 à C29.
+- 2026-12-26 — Serveur et [contrat HTTP](../../server/README.md) dans
+  `1c808c5`. Six tests Go, compilation et analyse réussis. Des clients
+  WebCrypto ont vérifié la liaison, le refus d'une écriture concurrente,
+  le classement, la révocation, la récupération et la suppression du compte.
+  Sauvegarde SQLite restaurée localement. Les bornes de plausibilité ne
+  détectent pas un résultat inventé qui les respecte. Pas de déploiement
+  ni de test en charge.

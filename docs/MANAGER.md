@@ -118,7 +118,8 @@ l'utilisateur joue lui-même (AGENT.md §10) ; le smoke est lancé par le chef d
 avec l'accord de l'utilisateur, avant la clôture d'un chantier de rendu. Ne pas relancer le lourd à chaque
 commit. Un commit par tâche au moins,
 message anglais à l'impératif terminé par la ligne d'attribution Co-Authored-By
-demandée par le harnais. Jamais de nouvelle branche. En local : jamais de push.
+demandée par le harnais. Jamais de nouvelle branche. En local, le chef de
+projet se charge des envois sur main après vérification.
 <si session cloud : « Tu travailles sur la branche <branche>. Après chaque commit,
 pousse-la (git push -u origin <branche>) pour ne rien perdre. »>
 
@@ -158,16 +159,24 @@ relayer.
 5. Quand il valide le résultat final : statut `Terminé` (fiche + roadmap + journal),
    entrée de la nouvelle version dans `CHANGELOG.md` (pour le joueur, règle au §1 de
    la roadmap), commit, étiquette `v0.N.0` sur ce commit, puis, **avec l'accord de
-   l'utilisateur**, l'envoyer sur GitHub : `git push origin main --tags`. Cela
+   l'utilisateur**, envoyer l'étiquette de cette version sur GitHub
+   (`git push origin refs/tags/v0.N.0` après envoi de `main`). Cela
    **publie le site** (`https://theking90000.github.io/Gregoire2Tours/`, quelques
    minutes ; suivi et retour arrière : `docs/PUBLIER.md`). Sans son accord,
    l'étiquette reste locale. Puis proposer le chantier suivant (méthode 1).
 
+   Distinguer l'autorisation d'envoyer du code de celle de publier une
+   version. Pour un envoi limité à `main`, vérifier les déclencheurs de
+   `.github/workflows/publish.yml` et utiliser
+   `git push --no-follow-tags origin HEAD:refs/heads/main`. Le workflow
+   actuel publie sur une étiquette `v*` ou sur déclenchement manuel.
+
 ## Règles
 
-- L'utilisateur garde la main : pas de nouveau chantier, pas de changement de
-  décision validée, pas de push sans son accord explicite. Commits directement sur
-  `main`.
+- L'utilisateur garde la main sur les nouveaux chantiers, les changements
+  de décisions validées et les publications. Sur le poste local, il autorise
+  les commits et envois directs sur `main` à chaque étape significative
+  (voir ROADMAP §3). Ne jamais forcer ni envoyer d'étiquette avec le code.
 - **Session cloud** (agent dans un conteneur distant) : on committe sur la branche
   imposée par la session, pas sur `main`, et on **pousse cette branche après chaque
   commit**, pour ne rien perdre si le conteneur disparaît (demandé par l'utilisateur,

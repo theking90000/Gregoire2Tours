@@ -964,7 +964,10 @@ Trois niveaux : **même exigence, sans tout relancer à chaque commit**.
   explicite.
 - Commits petits et cohérents, **messages en anglais** à l'impératif
   (`Add chunk recycling to world generator`).
-- Ne **pas pousser** sur le remote sans demande explicite.
+- Martin autorise les envois directs sur `main` (ROADMAP §3). Depuis le poste
+  local, le chef de projet envoie chaque étape vérifiée avec
+  `git push --no-follow-tags origin HEAD:refs/heads/main`, sans forcer.
+  Les étiquettes et publications nécessitent un accord distinct.
 - Avancer une étape à la fois et **faire valider** les grandes étapes (nouveau module,
   changement d'architecture ou de mécanique) avant d'enchaîner.
 - Avant chaque commit : le code compile sans warning sur au moins `native-debug` et
