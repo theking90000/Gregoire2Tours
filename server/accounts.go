@@ -172,13 +172,15 @@ func recoverAccount(tx *sql.Tx, key string, body []byte) (object, error) {
 	return rotate(tx, name)
 }
 
+var validLinkCode = regexp.MustCompile(`^[0-9]{6}$`)
+
 func startLink(tx *sql.Tx, key string) (object, error) {
 	for range 4 {
-		n, err := rand.Int(rand.Reader, big.NewInt(100000000))
+		n, err := rand.Int(rand.Reader, big.NewInt(1_000_000))
 		if err != nil {
 			return nil, err
 		}
-		code := fmt.Sprintf("%08d", n.Int64())
+		code := fmt.Sprintf("%06d", n.Int64())
 		res, err := tx.Exec("INSERT INTO links VALUES(?,?,?) ON CONFLICT(code) DO NOTHING", code, key, time.Now().Add(3*time.Minute).Unix())
 		if err != nil {
 			return nil, err
@@ -192,7 +194,7 @@ func startLink(tx *sql.Tx, key string) (object, error) {
 
 func approve(tx *sql.Tx, name string, body []byte) (object, error) {
 	var req struct{ Code string }
-	if !decode(body, &req) || len(req.Code) != 8 {
+	if !decode(body, &req) || !validLinkCode.MatchString(req.Code) {
 		return nil, invalid
 	}
 	var key string

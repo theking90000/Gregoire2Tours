@@ -8,12 +8,22 @@
 
 using namespace g2t;
 
-TEST_CASE(
-    "account: all recovery keys respond inside a small safe area, submit waits for 32 digits") {
+TEST_CASE("account: keypads fit a small safe area and submit only complete codes") {
     const auto          batch = std::make_unique<ui::Batch>();
     view::AccountScreen menu(testing::game_font().font);
     view::AccountFrame  frame;
-    frame.page = view::AccountPage::Recover;
+    std::string         keys;
+    std::string         code;
+    SUBCASE("six decimal digits for device linking") {
+        frame.page = view::AccountPage::Approve;
+        keys       = "0123456789";
+        code       = "001234";
+    }
+    SUBCASE("32 hexadecimal digits for recovery") {
+        frame.page = view::AccountPage::Recover;
+        keys       = "0123456789abcdef";
+        code       = keys + keys;
+    }
 
     for (const Vec2 size : {Vec2{320, 568}, Vec2{568, 320}}) {
         const auto screen =
@@ -48,13 +58,18 @@ TEST_CASE(
                 digits.push_back(input->digit);
             }
         }
-        CHECK(digits == "0123456789abcdef");
+        CHECK(digits == keys);
         CHECK_FALSE(touch(submit));
-        frame.code = digits + digits;
-        batch->clear();
-        menu.build(*batch, screen, &frame);
-        const auto pressed = touch(submit);
-        CHECK((pressed && pressed->action == view::AccountAction::Confirm));
+        const auto can_submit = [&](const std::string& value) {
+            frame.code = value;
+            batch->clear();
+            menu.build(*batch, screen, &frame);
+            const auto pressed = touch(submit);
+            return pressed && pressed->action == view::AccountAction::Confirm;
+        };
+        CHECK_FALSE(can_submit(code.substr(1)));
+        CHECK(can_submit(code));
+        CHECK_FALSE(can_submit(code + "56"));
     }
 }
 

@@ -66,7 +66,7 @@ public:
 
     void keypad(const AccountFrame& state) {
         const bool             recovery = state.page == Page::Recover;
-        const usize            length   = recovery ? 32 : 8;
+        const usize            length   = recovery ? 32 : kLinkCodeDigits;
         const std::string_view code     = state.code;
         const auto             count    = text_line("{} / {}", code.size(), length);
         heading(recovery ? "Code de secours" : "Valider un appareil",

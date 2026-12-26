@@ -90,6 +90,23 @@ func TestSignedRequests(t *testing.T) {
 	c.call("GET", "/v1/devices", "", 200)
 }
 
+func TestLinkCodeRequiresSixDigits(t *testing.T) {
+	a := testAPI(t, filepath.Join(t.TempDir(), "game.db"))
+	old, next := device(t, a), device(t, a)
+	old.call("POST", "/v1/account", "{}", 200)
+	link := next.call("POST", "/v1/link", "{}", 200)["code"].(string)
+	if len(link) != 6 || strings.Trim(link, "0123456789") != "" {
+		t.Fatalf("unexpected link code %q", link)
+	}
+	if _, err := a.db.Exec("UPDATE links SET code='001234' WHERE code=?", link); err != nil {
+		t.Fatal(err)
+	}
+	for _, code := range []string{"1234", "00123456", "00123a"} {
+		old.call("POST", "/v1/approve", `{"code":"`+code+`"}`, 400)
+	}
+	old.call("POST", "/v1/approve", `{"code":"001234"}`, 200)
+}
+
 func TestLinkExpiresAndCanBeReplaced(t *testing.T) {
 	a := testAPI(t, filepath.Join(t.TempDir(), "game.db"))
 	old, next := device(t, a), device(t, a)

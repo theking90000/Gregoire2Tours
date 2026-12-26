@@ -137,7 +137,7 @@ void GameAccount::confirm() {
         break;
     case Page::Create: request("POST", "/v1/account"); break;
     case Page::Approve:
-        if (valid(frame_.code, 8, kDigits)) {
+        if (valid(frame_.code, view::kLinkCodeDigits, kDigits)) {
             request("POST", "/v1/approve", std::format(R"({{"code":"{}"}})", frame_.code));
         }
         break;
@@ -259,7 +259,8 @@ void GameAccount::type(char key) {
     if (key >= 'A' && key <= 'F') {
         key = static_cast<char>(key - 'A' + 'a');
     }
-    if ((frame_.page == Page::Approve && frame_.code.size() < 8 && kDigits.contains(key)) ||
+    if ((frame_.page == Page::Approve && frame_.code.size() < view::kLinkCodeDigits &&
+         kDigits.contains(key)) ||
         (frame_.page == Page::Recover && frame_.code.size() < 32 && kHex.contains(key))) {
         frame_.code.push_back(key);
     }
@@ -306,7 +307,7 @@ AccountChange GameAccount::receive(const platform::SignedReply& reply) {
     }
     if (path == "/v1/link") {
         const auto code = word(yyjson_obj_get(root, "code"));
-        if (!valid(code, 8, kDigits)) {
+        if (!valid(code, view::kLinkCodeDigits, kDigits)) {
             frame_.message = kInvalid;
             return AccountChange::None;
         }

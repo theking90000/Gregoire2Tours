@@ -14,7 +14,8 @@
 
 namespace g2t::view {
 
-inline constexpr usize            kUsernameMax = 16;
+inline constexpr usize            kLinkCodeDigits = 6;
+inline constexpr usize            kUsernameMax    = 16;
 inline constexpr std::string_view kUsernameChars =
     "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-";
 [[nodiscard]] constexpr bool valid_username(std::string_view text) noexcept {
