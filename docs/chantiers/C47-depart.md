@@ -1,4 +1,4 @@
-# C47 — Achat du score ×2 et du jetpack au départ
+# C47 — Achat du score ×2 et du jetpack en début de vol
 
 | Statut | Jalon | Dépend de |
 |---|---|---|
@@ -6,51 +6,62 @@
 
 ## Objectif
 
-« J'ai 250 pièces. Je sélectionne le score ×2 et le jetpack pour 200 pièces.
-Je décolle avec les deux effets actifs et il me reste 50 pièces. Si je
-rejoue, je repars gratuitement. »
+« Je touche l'écran pour jouer et je décolle comme d'habitude. Deux
+boutons apparaissent en bas à droite. Je touche le ×2, il s'active aussitôt
+et je continue à piloter. Si je ne touche à rien, les offres disparaissent
+et je garde toutes mes pièces. »
 
 ## Périmètre
 
-- Achat facultatif en pièces du jeu pour **un vol ordinaire**, depuis
-  l'accueil ou l'écran de fin. Les deux bonus se choisissent séparément.
+- Deux achats facultatifs pour le vol ordinaire en cours. L'accueil,
+  le bilan et « Rejouer » restent inchangés. Aucun écran de préparation,
+  de sélection ou de confirmation.
 - Les améliorations permanentes restent dans [C45](C45-bonus.md).
-  Aucun abonnement, achat en argent réel ou renouvellement automatique.
+  Aucun achat en argent réel ni renouvellement automatique.
 
 ## Décisions de conception
 
 Martin a validé les prix, les modes et les règles de classement le
-26/12/2026. Le parcours d'achat sera validé sur la maquette.
+26/12/2026. Il demande deux boutons en bas à droite pendant les 5 à 10
+premières secondes de la partie. La maquette essaie **8 secondes**.
 
-1. Un bouton secondaire **Préparer le vol** ouvre les deux offres, avec
-   leur durée, le total et le solde après achat. « Décoller · 200 pièces »
-   confirme les deux ensemble. Annuler efface le choix. Toucher pour jouer
-   ou « Rejouer » hors du panneau lance toujours une partie gratuite.
-2. Compter **50 pièces pour le score ×2** et **150 pour le jetpack**,
-   soit **200 pièces pour les deux**.
-   Le premier double les points uniquement. Le second permet aussi de
-   récupérer des pièces en altitude.
-3. Débiter une seule fois après contrôle du solde au lancement effectif.
-   Les durées acquises commencent au premier instant de vol contrôlable,
-   après la séquence de décollage. Un même bonus repris en vol repart
-   à pleine durée. Deux ×2 successifs ne donnent jamais ×4.
-4. Réserver les achats au vol ordinaire. Le tutoriel et le défi du jour
-   restent sans achat de départ. Dès qu'un bonus est acheté au départ,
-   le score peut améliorer le record personnel mais ne rejoint pas le
-   classement public. Les bonus ramassés en vol restent autorisés en compétition.
+1. Afficher les boutons dès que le pilote a la main après le décollage.
+   Décompter uniquement le temps de vol. Suspendre les offres pendant
+   la pause et les retirer à l'expiration ou en fin de partie.
+2. Un toucher sur **Score ×2** dépense **50 pièces**. Un toucher sur
+   **Jetpack** dépense **150 pièces**. Les deux achats restent indépendants.
+   Avec 250 pièces et sans autre gain, le premier laisse 200 pièces et
+   le second 50. Le ×2 double les points uniquement.
+3. Proposer chaque bonus une fois par partie. Activer l'effet au moment
+   de l'achat pour toute la durée acquise dans C45, même si les boutons
+   disparaissent entre-temps. Garder l'autre bouton à sa place. Reprendre
+   un même bonus en vol renouvelle sa durée sans multiplier son effet.
+4. Reconnaître l'achat au relâchement sur le bouton. Un glissement reste
+   un geste de pilotage. Un contact annulé, un solde insuffisant ou une
+   offre expirée ne doivent entraîner aucune dépense.
+5. Le tutoriel et le défi du jour ne présentent aucune offre. Un achat
+   réussi exclut ce seul vol du classement public. Le record personnel
+   reste accessible. Ignorer les boutons ou ramasser des bonus sur le
+   parcours ne change rien au classement.
 
 ## Interfaces
 
-Réutiliser `progress::standing`, les dépenses par appareil et la fusion de
-[C28](C28-synchronisation.md). Transmettre le choix au départ dans
-`rules::Game` et appliquer les bonus de C25 aux durées de C45. Le choix
-en attente reste local à l'écran. Garder les contrôles de score de C29.
-Filtrer le score d'un vol avec achat avant sa mise en attente pour envoi,
-y compris hors ligne. Préserver le meilleur score admissible déjà en attente.
+Réutiliser les gestes de C03, les boutons en vol de C12, le solde de
+`progress::standing` et les dépenses par appareil de [C28](C28-synchronisation.md).
+Dans `rules::Game`, appliquer les effets de C25 aux durées de C45 à l'instant
+de l'achat. Réinitialiser les offres à chaque nouveau vol.
+
+Garder les contrôles de score de C29. Filtrer le score d'un vol avec achat
+avant sa mise en attente pour envoi, y compris hors ligne. Préserver le
+meilleur score admissible déjà en attente.
 
 ## Mesures de T1
 
-### Coût du départ
+Ces mesures de référence supposent une activation à 0 m. Pour un achat
+en cours de vol, la vitesse et la distance déjà parcourue peuvent modifier
+les résultats. Refaire la comparaison au début et à la fin de la fenêtre en T4.
+
+### Coût des bonus
 
 Sur le parcours de [C45 T4](C45-bonus.md#mesures-après-intégration-t4)
 (graine `0x2a`), le pilote suit les files et prend toutes les pièces
@@ -106,30 +117,27 @@ donne HTTP 422. Aucun seuil à relever. La sonde applique les effets dans
 `rules::Game`. L'option de test `--bonus` reste exclue du classement.
 
 **Décision après les mesures.** Vu l'avance mesurée, Martin réserve le
-classement public aux départs gratuits. Le filtrage revient au jeu, car
+classement public aux vols sans achat. Le filtrage revient au jeu, car
 le serveur ne distingue pas un achat d'une prise en vol.
 
 ## Maquette interactive de T2
 
 Depuis `tools/gallery`, lancer
 `./node_modules/.bin/vite --host 127.0.0.1 --port 5187 --strictPort`.
-Les achats sont simulés. La maquette ne modifie aucune sauvegarde.
+La galerie simule le défilement, le score, la montée et la durée des effets.
+Le solde disponible pour les achats en bas à droite est distinct des pièces
+du vol en haut à droite. Aucune sauvegarde n'est modifiée.
 
-- Depuis [l'accueil](http://127.0.0.1:5187/interface.html?screen=title&device=portrait&balance=250&safe=0)
-  ou [la fin de partie](http://127.0.0.1:5187/interface.html?screen=over&device=portrait&balance=123&safe=0),
-  toucher **Préparer le vol**. L'accueil permet toujours de jouer directement
-  et **Rejouer** reste gratuit. Le bilan de l'exemple ajoute les 127 pièces
-  du vol aux 123 pièces de départ.
-- Avec [les deux bonus sélectionnés](http://127.0.0.1:5187/interface.html?screen=prepare&device=portrait&balance=250&bonus=both&safe=0),
-  la dépense est de 200 pièces sur 250. Toucher une ligne pour retirer ou
-  ajouter le bonus. Le prix, le solde prévu et la mention de classement
-  suivent le choix. **Annuler** efface la sélection.
-- Sur [petit écran en paysage](http://127.0.0.1:5187/interface.html?screen=prepare&device=mini-landscape&balance=120&bonus=both&safe=0),
-  il manque 80 pièces pour les deux bonus. Le bouton de départ est grisé.
-  Retirer le jetpack pour rendre le départ avec le score ×2 possible.
+- [Début du vol, 250 pièces](http://127.0.0.1:5187/interface.html?screen=flight&device=portrait&balance=250&safe=0)
+  — essayer chaque bouton, puis les deux à la suite.
+- [Petit écran en paysage, 120 pièces](http://127.0.0.1:5187/interface.html?screen=flight&device=mini-landscape&balance=120&safe=0)
+  — seul le ×2 est accessible.
+- [Après neuf secondes](http://127.0.0.1:5187/interface.html?screen=flight&device=portrait&balance=250&at=9&safe=0)
+  — les deux offres ont disparu.
 
 Les paramètres `x2` et `afterburner` règlent les niveaux de 1 à 6.
-Les durées reprennent les améliorations permanentes de C45.
+Le bouton « Rejouer la transition » de la galerie relance l'aperçu.
+Un glissement annule l'achat. Le pilotage et les collisions relèvent du jeu.
 
 ## Tâches
 
@@ -139,34 +147,34 @@ Les durées reprennent les améliorations permanentes de C45.
 
 **⏸ Pause levée le 26/12/2026.** Prix, modes et classement validés.
 
-- [ ] T2 — Maquetter les deux entrées et le panneau, avec un solde suffisant
-  puis insuffisant. Montrer aussi le départ gratuit sur petit écran.
+- [ ] T2 — Maquetter les deux boutons en vol en portrait et paysage,
+  avec un solde suffisant puis insuffisant. Montrer leur apparition,
+  leur activation et leur disparition. Vérifier le départ et la relance.
 
-**⏸ Pause : validation par l'utilisateur** du parcours d'achat.
+**⏸ Pause : validation par l'utilisateur** des boutons en vol et de leur durée.
 
-- [ ] T3 — Relier confirmation et dépense. Vérifier annulation, solde modifié
-  depuis l'ouverture, double appui, sauvegarde impossible et reprise hors
-  ligne. Un achat refusé ne retire aucune pièce et n'active aucun effet.
-- [ ] T4 — Intégrer les quatre départs possibles. Vérifier la première
-  seconde de vol, la pause, la reprise du même bonus et la relance gratuite.
-  Confirmer la dépense sur un second appareil. Vérifier qu'un record avec
-  achat reste personnel et qu'un score admissible inférieur peut encore
-  être envoyé, même après une coupure.
+- [ ] T3 — Relier chaque bouton à l'achat et à l'activation en vol.
+  Vérifier les glissements, le double toucher, l'expiration pendant un
+  geste, la pause, le solde, les échecs de sauvegarde et le jeu hors ligne.
+- [ ] T4 — Vérifier les quatre combinaisons à différents instants du vol,
+  aux niveaux 1 et 6. Tester la reprise du même bonus, la relance, le
+  tutoriel et le défi du jour. Vérifier le solde sur un second appareil
+  et l'envoi d'un score admissible après un record personnel hors classement.
 
 ## Critères de fin
 
-- Je peux partir gratuitement sans étape supplémentaire, ou choisir un ou
-  deux bonus dont le coût et la durée sont visibles avant de payer.
-- Les jauges sont pleines au départ et le solde ne baisse qu'une fois.
-  Le vol suivant n'a gardé aucune sélection.
-- Avant de payer, je vois que ce vol sera hors classement. Mon record
-  personnel peut progresser et je peux rejouer gratuitement pour le classement.
+- Je joue et je rejoue en un geste, sans achat ni étape supplémentaire.
+- Je peux acheter un bonus ou les deux en pilotant. Chaque achat coûte
+  le prix indiqué, une seule fois. L'effet part à pleine durée.
+- Je peux ignorer les offres sans perdre de pièces. Une fois les boutons
+  disparus, la zone retrouve son fonctionnement habituel.
+- Je sais avant de payer que mon record restera personnel pour ce vol.
 
 ## Risques et questions ouvertes
 
-Un record personnel supérieur au record classé peut surprendre. Signaler
-clairement le statut du vol avant confirmation. Si le départ échoue
-après confirmation, éviter tout débit sans contrepartie.
+Vérifier sur téléphone que les offres ne couvrent ni l'avion ni les
+obstacles et qu'une esquive commencée sur un bouton reste possible.
+Évaluer si huit secondes laissent assez de temps pour décider.
 
 ## Journal
 
@@ -179,10 +187,14 @@ après confirmation, éviter tout débit sans contrepartie.
   Pause avant T2 pour valider les prix, les modes et le classement.
 - 2026-12-26 — Martin valide les achats pour un vol ordinaire à 50, 150
   ou 200 pièces, le maintien des records personnels et le classement
-  réservé aux départs gratuits. Début de la maquette T2.
-- 2026-12-26 — T2 proposée dans la galerie. Sélection des quatre départs,
-  annulation, dépense simulée, solde insuffisant et départ gratuit vérifiés
-  dans Chromium au clic et au toucher simulé. Le tutoriel et le défi du
-  jour restent sans offre. Contrôles de disposition sur sept formats et
-  `just test` réussis. Captures locales dans `build/c47/maquette/`.
-  Le blocage de C52 reste ouvert. Pause avant T3 pour valider la maquette.
+  réservé aux vols sans achat. Début de la maquette T2.
+- 2026-12-26 — Première maquette T2 (`d2045dc`) refusée. Martin exclut
+  tout ajout à l'accueil et au bilan pour lancer une partie. Il demande
+  deux boutons d'achat en bas à droite pendant les 5 à 10 premières secondes
+  du vol. Les prix et la règle de classement sont conservés.
+- 2026-12-26 — Nouvelle maquette T2 dans la galerie. Depuis l'accueil ou
+  « Rejouer », les offres apparaissent pendant huit secondes de vol.
+  Essais dans Chromium au clic et au toucher simulé, y compris les deux
+  ordres d'achat, un solde insuffisant, la pause, les glissements et le
+  relâchement après expiration. Captures et contrôles dans `build/c47/vol/`.
+  Pause avant T3 pour validation des boutons et de la durée.

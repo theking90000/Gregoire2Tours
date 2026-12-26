@@ -42,8 +42,8 @@
 // swells and turns gold) and the title's « ×N » changing; each one alone:
 // ?celebrate=over|score|coins|record|missions|reward|series|mission|challenge|record-flight|title
 // (the cases « Record battu » and « Tout à la fois » unless ?record= or ?missions= say otherwise).
-// ?screen=hud|title|prepare|go|pause|countdown|over|news|credits|settings|shop|missions|banner
-// C47: ?screen=prepare&balance=250&bonus=both (or x2, jetpack). The two
+// ?screen=hud|title|flight|go|pause|countdown|over|news|credits|settings|shop|missions|banner
+// C47: ?screen=flight&balance=250 or &balance=120. The two
 // Hangar levels can be set independently with &afterburner=3&x2=6.
 // The shop: ?shop=start|some|rich (what is owned, the balance), &livery=<id>
 // (the card looked at), &confirm (« Acheter ? »), &loading (the wait for a
@@ -71,7 +71,7 @@ import { MENU_STYLE } from "../ui/menu-style.mjs";
 import {
   UPGRADE_PRICES, CELEBRATION_STYLE, CREDITS, SHOWN, drawCountdown, drawCredits, drawMissionBanner, drawMissions, drawNews, drawOver, drawPause,
   drawSettings, drawShop, drawSparks, drawTitle, layoutScale, makeKit, MISSIONS_STYLE, mixHex, overPlan, parseChangelog, popOf, presence,
-  departure, drawPrepare, swellOf, takeSparkCount,
+  drawFlightOffers, flightOffers, swellOf, takeSparkCount,
 } from "./menus.js";
 // The player's changelog, read as it is like the game reads it (C13 T5).
 import CHANGELOG_TEXT from "../../CHANGELOG.md?raw";
@@ -295,7 +295,6 @@ const state = {
 };
 // A link to a view: ?device=landscape&ambiance=pale&paused
 const query = new URLSearchParams(window.location.search);
-const selected = new Set(); // one departure only, never persisted
 if (query.has("safe")) state.safe = query.get("safe") !== "0";
 for (const key of ["device", "ambiance", "screen"]) if (query.has(key)) state[key] = query.get(key);
 // ?music=3, ?effects=0: a slider's level, 0 (off) to 5 (C32 T1; C17's ?music=0 still mutes).
@@ -433,7 +432,7 @@ function drawHud(batch, font, { w, h, safe }, now, values = state, look = SHOWN)
     });
 
   // The power-ups' place (C25), under the pause button: faint outlines only.
-  if (state.slots) {
+  if (state.slots && !flight) {
     const pu = S.powerUps, size = pu.size * scale;
     for (let i = 0; i < pu.slots; i++)
       batch.box(bx + (bs - size) / 2, by + bs + S.gap * scale * 1.5 + i * (size + pu.gap * scale), size, size, {
@@ -494,7 +493,6 @@ const GO = {
   // fov: degrees added at the top speed (RunnerCameraSettings::speed_fov), with the speed peak.
   camera: { duration: 0.5, ease: "sine-in-out", lag: 0.05, hold: [0.3, 0.1], fov: 8 },
   hud: 0.15, // the HUD drops in this long after the release: at the lift-off
-  rest: 1.8, // flight shown after the take-off before the loop starts again
   pauseIdle: 0.8, // the pause menu shown before the finger presses « Reprendre »
   flight: 1.8, // flight shown after « Go ! » before the loop
 };
@@ -579,6 +577,7 @@ let models = {}; // silhouette → object
 let variantsOf = {}; // id → silhouettes
 let plane = null; // the plane, its centre's height over its origin in userData.centre
 let coins = []; // the coins down the middle lane
+let mast = null; // in the short HUD scene only, out of the way on the longer flight
 let hangars = {}; // the shop's hangar, variant → object (T2b)
 
 function place(id, at, { seed = 0, yaw = 0, variant } = {}) {
@@ -608,7 +607,7 @@ function layoutWorld() {
   }
   const tower = place("tower.obstacle", [laneX(LANES, 2), -CIMES.cut, 0], { seed: 3 });
   if (tower) tower.position.z = 380 + new THREE.Box3().setFromObject(tower).getSize(new THREE.Vector3()).z / 2;
-  place("obstacle.mast", [laneX(LANES, 1), -CIMES.cut, 680], { seed: 1 });
+  mast = place("obstacle.mast", [laneX(LANES, 1), -CIMES.cut, 680], { seed: 1 });
   // No decor tower round the runway: it stands alone on its summit, in the open, so that the title's
   // camera sees it and the climb shows (T3: the same clearing in the game's world).
   const clearing = (x, z) => z > RUNWAY.from - RUNWAY.clearing && z < RUNWAY.to + RUNWAY.clearing && Math.abs(x) < 2.5 * RUNWAY.clearing;
@@ -618,7 +617,7 @@ function layoutWorld() {
   decor(occupied, RUNWAY.from - 300, 2400, (id, at, options) => {
     if (clearing(at[0], at[2]) || nearHangar(at[0], at[2])) return;
     const object = place(id, at, options);
-    if (object) object.userData.decor = true; // hidden in the view from above (T2b)
+    if (object) Object.assign(object.userData, { decor: true, startZ: at[2] });
   });
 
   // The runway: from the fog up, centred on its length, as the game will place it.
@@ -637,6 +636,7 @@ function layoutWorld() {
     const box = new THREE.Box3().setFromObject(coin);
     for (let z = 80; z <= 560; z += 40) {
       const object = place(null, [laneX(LANES, 1), LANES.groundHeight - (box.min.y + box.max.y) / 2, z], { variant: variantsOf["pickup.coin"][0] });
+      object.userData.baseY = object.position.y;
       object.rotation.y = z * 0.02;
       coins.push(object);
     }
@@ -931,12 +931,12 @@ function setGlide(aspect, view) {
 /* ------------------------------------------------------------------ the screens' flow (C13) */
 
 const SCREENS = {
-  hud: "HUD (C12)", title: "Titre", prepare: "Préparer le vol", go: "Départ « go »", pause: "Pause",
+  hud: "HUD (C12)", title: "Titre", flight: "Vol (C47)", go: "Départ « go »", pause: "Pause",
   countdown: "Reprise : 3-2-1", over: "Fin de partie", news: "Nouveautés", credits: "Crédits",
   settings: "Réglages (C32)", shop: "Hangar (C43)", missions: "Missions (C31)", banner: "Mission en vol (C31)",
 };
 /** The screen each one comes from when picked in the panel (the transition shown). */
-const DEFAULT_FROM = { go: "title", prepare: "title", countdown: "pause", credits: "settings", shop: "title", missions: "title" };
+const DEFAULT_FROM = { go: "title", countdown: "pause", credits: "settings", shop: "title", missions: "title" };
 const VERSION = "0.16.0"; // an example: the game's comes from the last git tag (cmake/Version.cmake)
 const NOTES = {
   hud: "Le HUD de C12. Son bouton pause ouvre le menu pause de C13 ; « Pause simple (C12) » montre l'ancienne pause.",
@@ -944,12 +944,12 @@ const NOTES = {
     "haut (roue dentée) ouvre les réglages (C17 T6). Barre du haut (C14) : le record (coupe) et les pièces gardés sur " +
     "l'appareil, 0 avant toute partie (cas « Progression » ci-dessous) ; pas de « + » (C15, décision 6). « Skins » " +
     "(avion) ouvre les appareils et « Améliorations » (flèche) ouvre directement les bonus. " +
-    "La coupe montre seulement la place du classement. « Préparer le vol » propose deux bonus pour le prochain vol. " +
+    "La coupe montre seulement la place du classement. " +
     "« Missions » (vert, drapeau, C31) ouvre l'écran des missions, « ×N » sur son coin. L'avion attend au début de la piste (runway.cimes : 180 × 60 m sur sa tour, 100 m sous le plancher de vol, " +
     "sans décor autour). Caméra de présentation de trois quarts avant, qui oscille lentement ; en paysage, l'avion à droite " +
     "du menu.",
-  prepare: "Choisissez un ou deux bonus. Les durées suivent les niveaux du Hangar. Échap annule, Entrée confirme. " +
-    "La maquette montre le décollage sans débiter de pièces ni appliquer les effets en vol.",
+  flight: "Pendant huit secondes de vol ordinaire, un toucher active le bonus immédiatement. " +
+    "Les durées suivent les améliorations du Hangar. Un achat exclut ce vol du classement public. Le record personnel reste possible.",
   go: "Le doigt touche (0,12 s, « Touchez pour jouer » grossit) puis se lève : tout part en 0,18 s (cubic-in, jeté hors " +
     "de l'écran) ; l'avion part à 135 m/s, pousse jusqu'à 330 m/s en 0,35 s puis freine jusqu'à 150 m/s à la fin, " +
     "lève le nez sur la piste, quitte le sol à 0,15 s (après ~27 m), monte de 110 m en 1,05 s (Bézier : franc, puis " +
@@ -1066,9 +1066,49 @@ const settingsValues = (now) => ({
 });
 let taken = 0; // coins taken since the screen began (the flight after « Go ! »)
 
+// C47: a gallery flight has its own wallet and clock. The Hangar and the
+// profile examples never see its purchases.
+let flight = null;
+function buyInFlight(id) {
+  const t = frozenAt ?? clock() - state.t0;
+  const offer = flight.offers.find((o) => id === "offer:" + o.kind);
+  if (!offer || t >= flight.until || offer.at !== undefined || flight.balance < offer.price) return;
+  offer.at = t;
+  flight.balance -= offer.price;
+  if (offer.kind === "timesTwo") anim.bump = clock();
+}
+
+/** Preview the active gauges, point multiplier and climb without running the game's simulation. */
+function flightView(view, t, held, running) {
+  const [double, jet] = flight.offers;
+  const age = t - (jet.at ?? Infinity);
+  const rise = ease("sine-in-out", age / 1.3) - ease("sine-in-out", (age - jet.duration) / 1.1);
+  const distance = (time) => GO.speed * (time + 2 * Math.max(0, Math.min(jet.duration, time - (jet.at ?? Infinity))));
+  const z = flight.startZ + distance(t);
+  view.pose = flying(z);
+  view.pose.y += (260 - LANES.groundHeight) * rise;
+  const extra = double.at === undefined ? 0 : distance(Math.min(t, double.at + double.duration)) - distance(double.at);
+  const multiplier = double.at !== undefined && t < double.at + double.duration ? 2 : 1;
+  const score = (z - flight.scoreOrigin + extra) * 0.1;
+  const collected = Math.max(0, Math.floor(z / 40) - 1);
+  if (collected > taken) anim.coin = clock();
+  taken = collected;
+  view.hud = { values: { score, multiplier, coins: collected }, look: () => SHOWN };
+  if (running) view.draw = (kit) => drawFlightOffers(kit, flight, t, held);
+}
+
 /** Starts a screen, coming from another (`from`), `skip` seconds into its timeline. */
 function start(screen, from = DEFAULT_FROM[screen] ?? "", skip = 0) {
-  selected.clear();
+  if (screen === "flight" && from !== "countdown") {
+    const challenge = from === "missions" || (!from && state.missionCase === "challenge");
+    const tutorial = state.firstGame && (!from || from === "title");
+    // Continue the takeoff at its actual position. A direct preview starts in the coin lane.
+    const startZ = from ? takeoff(GO.takeoff).z : 0;
+    flight = { balance: from === "over" ? finalBalance() : state.balance,
+      offers: flightOffers(shop.levels), until: challenge || tutorial ? 0 : 8,
+      startZ, scoreOrigin: from ? RUNWAY.start : 0, firstFrame: true };
+  } else if (screen === "pause" && flight && from === "flight") flight.pausedAt = frozenAt ?? clock() - state.t0;
+  else if (screen !== "flight" && !(["pause", "countdown"].includes(screen) && flight?.pausedAt !== undefined)) flight = null;
   Object.assign(state, { screen, from, t0: clock() - skip, scroll: 0, scrolled: false, held: null, tapping: false, overSkip: null });
   taken = 0;
   if (screen === "shop") {
@@ -1091,19 +1131,8 @@ function start(screen, from = DEFAULT_FROM[screen] ?? "", skip = 0) {
  */
 function act(id) {
   const s = state.screen;
-  if ((s === "title" || s === "over") && id === "prepare") start("prepare", s);
-  else if (s === "prepare") {
-    if (id?.startsWith("offer:")) {
-      const kind = id.slice(6);
-      if (!selected.delete(kind)) selected.add(kind);
-    } else if (id === "cancel") start(state.from, "", 99);
-    else if (id === "depart" && departureFrame().remaining >= 0) {
-      // Reuse the takeoff from the originating screen, after its controls have left.
-      const release = state.from === "title" ? GO.idle + GO.press : GO.press;
-      start("go", state.from, release + MENU_STYLE.transition.leave.duration);
-    }
-  }
-  else if (s === "title" && id === "play") start("go", "title", GO.idle + GO.press);
+  if (s === "flight" && id?.startsWith("offer:")) return buyInFlight(id);
+  if (s === "title" && id === "play") start("go", "title", GO.idle + GO.press);
   else if (s === "title" && id === "news") start("news", "title");
   else if (s === "title" && id === "settings") start("settings", "title");
   else if (s === "title" && (id === "hangar" || id === "upgrade")) {
@@ -1125,7 +1154,7 @@ function act(id) {
     if (s === "over") countGame();
     start("title", s);
   }
-  else if (["hud", "go", "countdown"].includes(s) && id === "pause") start("pause", "hud");
+  else if (["hud", "go", "countdown", "flight"].includes(s) && id === "pause") start("pause", s);
 }
 
 /* ------------------------------------------------------------------ the celebrations' sounds (C37 T2) */
@@ -1287,8 +1316,6 @@ function finalBalance() {
   return state.balance + state.coins + (m?.challenge ?? 0) + (m?.coins ?? 0);
 }
 
-const departureFrame = () => departure(shop.levels, selected, state.from === "over" ? finalBalance() : state.balance);
-
 /** The game at the end counted, as progress::record does: the record kept if beaten, the coins added. */
 function countGame() {
   const o = overValues();
@@ -1317,7 +1344,7 @@ function compose(now) {
   };
   const titleOptions = (tap = 1) => ({
     values: { best: state.best, coins: state.balance, multiplier: BOOK ? multiplierOf(MISSION_CASES[state.missionCase].series) : 0 },
-    now, ribbon: RIBBON, tap, prepare: !state.firstGame,
+    now, ribbon: RIBBON, tap,
   });
   const view = {
     pose: flying(0),
@@ -1339,14 +1366,7 @@ function compose(now) {
   };
 
   view.livery = shownLivery(now);
-  if (s === "prepare") {
-    view.hud = null;
-    if (from === "title") {
-      view.pose = takeoff(-1);
-      view.rig = (aspect) => [presentationRig(aspect, now)];
-    }
-    view.draw = (kit) => drawPrepare(kit, departureFrame(), entering(kit, 0), held);
-  } else if (s === "title" || s === "credits" || s === "news" || s === "settings" || s === "missions") {
+  if (s === "title" || s === "credits" || s === "news" || s === "settings" || s === "missions") {
     view.pose = takeoff(-1);
     view.rig = (aspect) => [presentationRig(aspect, now)];
     // Back from the shop: the camera glides from its turn to the title's swing.
@@ -1448,7 +1468,9 @@ function compose(now) {
       else drawOver(kit, 99, overValues(), leaving(kit, GO.press), t < GO.press ? "replay" : null);
       return [];
     };
-    view.end = release + GO.takeoff + GO.rest;
+    view.end = release + GO.takeoff;
+  } else if (s === "flight") {
+    flightView(view, Math.max(0, t), held, true);
   } else if (s === "banner") {
     // C31: in flight, a mission done at 0.8 s, then a second one at the same step: shown one after the other.
     // C37: or the daily challenge's goal reached (?celebrate=challenge), or the record passed at 1 s (record-flight).
@@ -1473,24 +1495,28 @@ function compose(now) {
     };
     view.end = recordFlight ? passed + 2.5 : 0.8 + texts.length * each + 1.0;
   } else if (s === "pause") {
+    if (flight) flightView(view, flight.pausedAt, held, false);
     view.draw = (kit) => drawPause(kit, entering(kit, 0), held, undefined, pauseMissions(state.missionCase));
   } else if (s === "countdown") {
     const release = GO.pauseIdle + GO.press, count = release + leave, go = count + 4 * MENU_STYLE.countdown.step;
     view.pose = flying(t > go ? GO.speed * (t - go) : 0);
-    const takenNow = coins.filter((coin) => view.pose.z > 0 && coin.position.z <= view.pose.z).length;
-    if (takenNow > taken) anim.coin = now;
-    taken = takenNow;
-    view.hud = {
-      values: { score: state.score + 0.1 * state.multiplier * view.pose.z, multiplier: state.multiplier, coins: state.coins + taken },
-      look: () => SHOWN,
-    };
+    if (flight) flightView(view, flight.pausedAt, held, false);
+    else {
+      const takenNow = coins.filter((coin) => view.pose.z > 0 && coin.position.z <= view.pose.z).length;
+      if (takenNow > taken) anim.coin = now;
+      taken = takenNow;
+      view.hud = {
+        values: { score: state.score + 0.1 * state.multiplier * view.pose.z, multiplier: state.multiplier, coins: state.coins + taken },
+        look: () => SHOWN,
+      };
+    }
     view.draw = (kit) => {
       // The menu leaves under a veil that stays, then the countdown lifts it.
       if (t < count) drawPause(kit, leaving(kit, release), t >= GO.pauseIdle && t < release ? "resume" : null, 1, pauseMissions(state.missionCase));
       drawCountdown(kit, t - count);
       return [];
     };
-    view.end = go + GO.flight;
+    view.end = flight ? go : go + GO.flight;
   } else if (s === "over") {
     view.hud = { values: state, look: (scale) => presence(t, -10, 0, { side: -1, slide: 70 * scale }) };
     // C37: the celebrations' sounds, on the end's own time (a touch lands everything, and skips their sounds).
@@ -1556,13 +1582,16 @@ function layoutFrames() {
       const { x0, x1, steps } = button.slider;
       return Math.max(0, Math.min(1, (p.x - x0) / (x1 - x0))) * (steps - 1);
     };
+    let press = null; // a swipe starting on a flight offer must not buy it
     let drag = null; // scrolling the credits
     let slide = null; // sliding the shop's cards sideways (C15)
     el.addEventListener("pointerdown", (event) => {
+      if (state.screen === "flight" && !event.isPrimary) return;
       if (state.paused && state.screen === "hud") return setPaused(false);
       const p = at(event), button = hit(p);
       el.setPointerCapture(event.pointerId);
       if (button) Object.assign(state, { held: button.id, heldOver: true });
+      if (button?.id.startsWith("offer:")) press = p;
       if (button?.slider) {
         // A touch picks the nearest notch at once; a drag then holds the knob under the finger.
         Object.assign(dragged, { id: button.id, button, moved: false, level: along(button, p) });
@@ -1578,7 +1607,9 @@ function layoutFrames() {
         slide = { x: p.x, from: shop.scroll, moved: false };
     });
     el.addEventListener("pointermove", (event) => {
+      if (state.screen === "flight" && !event.isPrimary) return;
       const p = at(event);
+      if (press && Math.hypot(p.x - press.x, p.y - press.y) > 8) state.held = null;
       if (state.held) state.heldOver = hit(p)?.id === state.held;
       if (dragged.id) {
         Object.assign(dragged, { moved: true, level: along(dragged.button, p) });
@@ -1593,7 +1624,11 @@ function layoutFrames() {
       }
     });
     const up = (event, cancelled) => {
-      const id = state.held, over = !cancelled && hit(at(event))?.id === id, tapped = state.tapping && !cancelled;
+      if (state.screen === "flight" && !event.isPrimary) return;
+      const p = at(event);
+      if (press && Math.hypot(p.x - press.x, p.y - press.y) > 8) cancelled = true;
+      press = null;
+      const id = state.held, over = !cancelled && hit(p)?.id === id, tapped = state.tapping && !cancelled;
       Object.assign(state, { held: null, tapping: false });
       drag = null;
       if (slide?.moved) {
@@ -1662,8 +1697,7 @@ function setupPanel() {
   for (const button of document.querySelectorAll("[data-balance]")) {
     button.addEventListener("click", () => {
       state.balance = Number(button.dataset.balance);
-      start("prepare");
-      selectOffers("both");
+      start("flight");
     });
   }
   choices("#ambiances", Object.entries(AMBIANCES), "ambiance", (name) => applyAmbiance(name));
@@ -1691,7 +1725,7 @@ function setupPanel() {
     start(screen);
   });
   for (const b of $("#screens").children) b.dataset.value = Object.keys(SCREENS).find((id) => SCREENS[id] === b.textContent);
-  $("#replay").addEventListener("click", () => start(state.screen, state.from));
+  $("#replay").addEventListener("click", () => start(state.screen, state.screen === "flight" ? "" : state.from));
   choices("#records", Object.entries(RECORDS).map(([key, r]) => [key, r.name]), "record", (key) => {
     applyRecord(key);
     start(state.screen, state.from);
@@ -1809,12 +1843,12 @@ function setupPanel() {
       return;
     }
 
-    const main = { title: "play", prepare: "depart", pause: "resume", over: "replay", credits: "back", news: "back", settings: "back", missions: "challenge" }[s];
-    const inFlight = ["hud", "go", "countdown", "banner"].includes(s) ? "pause" : undefined;
+    const main = { title: "play", pause: "resume", over: "replay", credits: "back", news: "back", settings: "back", missions: "challenge" }[s];
+    const inFlight = ["hud", "go", "countdown", "flight", "banner"].includes(s) ? "pause" : undefined;
     if (e.key === " " || e.key === "Enter") {
       e.preventDefault();
       if (main) act(main);
-    } else if (e.key === "Escape") act({ prepare: "cancel", credits: "back", news: "back", settings: "back", missions: "back", pause: "resume", over: "menu" }[s] ?? inFlight);
+    } else if (e.key === "Escape") act({ credits: "back", news: "back", settings: "back", missions: "back", pause: "resume", over: "menu" }[s] ?? inFlight);
     else if (e.key === "p" || e.key === "P") act(s === "pause" ? "resume" : inFlight);
   });
   window.addEventListener("resize", layoutFrames);
@@ -1843,7 +1877,9 @@ function frame() {
   // The screen's timeline: at its end, again (« En boucle ») or on with the flight.
   if (frozenAt !== null) state.t0 = now - frozenAt;
   else if (now - state.t0 > compose(now).end) {
-    if (state.loop) start(state.screen, state.from);
+    if (state.screen === "go") start("flight", state.from);
+    else if (state.screen === "countdown" && flight) start("flight", "countdown", flight.pausedAt);
+    else if (state.loop) start(state.screen, state.from);
     else start("hud", "");
   }
   // Titre ↔ Hangar every 2.5 s, to judge the glide (T2b).
@@ -1852,6 +1888,11 @@ function frame() {
     scene3.flip = now + 2.5;
   }
   for (const [variant, object] of Object.entries(hangars)) if (object) object.visible = variant === scene3.variant;
+  // Start at the first controlled frame, after loading and the entire takeoff.
+  if (state.screen === "flight" && flight.firstFrame && frozenAt === null) {
+    state.t0 = now;
+    flight.firstFrame = false;
+  }
   const view = compose(now);
   playCues(view, now);
   if (plane) {
@@ -1863,7 +1904,19 @@ function frame() {
     // The model looks towards +z: nose up is a negative turn about x; then its heading (the hangar's door, T2b).
     plane.rotation.set(-pose.pitch, pose.yaw ?? 0, 0, "YXZ");
   }
-  for (const coin of coins) coin.visible = !(view.pose.z > 0 && coin.position.z <= view.pose.z);
+  // Recycle the short gallery stretch ahead of the camera for the longer preview.
+  if (mast) mast.visible = !flight;
+  for (const building of world.children) {
+    if (!building.userData.decor) continue;
+    const z = building.userData.startZ;
+    building.position.z = z + (flight && z > 0 ? 2400 * Math.max(0, Math.ceil((view.pose.z - 300 - z) / 2400)) : 0);
+  }
+  coins.forEach((coin, i) => {
+    const z = 80 + 40 * i;
+    coin.position.z = z + (flight ? 40 * coins.length * Math.max(0, Math.floor((view.pose.z - z) / (40 * coins.length)) + 1) : 0);
+    coin.position.y = coin.userData.baseY + (flight ? view.pose.y - LANES.groundHeight : 0);
+    coin.visible = flight !== null || coin.position.z > view.pose.z;
+  });
   for (const f of frames) {
     const w = f.device.w * f.k, h = f.device.h * f.k, y = H - f.y - h;
     renderer.setViewport(f.x, y, w, h);
@@ -1879,7 +1932,7 @@ function frame() {
     const kit = makeKit(f.batch, font, f.device);
     f.hit = view.hud ? drawHud(f.batch, font, f.device, now, view.hud.values, view.hud.look(kit.scale)) : { scale: kit.scale, pause: null };
     const buttons = scene3.top ? [] : view.draw(kit) ?? []; // the view from above (T2b): the scene alone
-    if (f.hit.pause && ["hud", "go", "countdown", "banner"].includes(state.screen)) buttons.push({ id: "pause", ...f.hit.pause, alpha: hudAlphaOf(view, kit) });
+    if (f.hit.pause && ["hud", "go", "countdown", "flight", "banner"].includes(state.screen)) buttons.push({ id: "pause", ...f.hit.pause, alpha: hudAlphaOf(view, kit) });
     f.buttons = buttons.filter((button) => button.alpha > 0.5);
     f.batch.end();
     renderer.render(f.batch.scene, f.batch.camera);
@@ -1929,11 +1982,6 @@ const hudAlphaOf = (view, kit) => (view.hud ? view.hud.look(kit.scale).alpha : 0
 
 const IDS = ["tower.obstacle", "tower.roof", "tower.decor", "tower.skyline", "obstacle.mast", "pickup.coin", "runway.cimes", "hangar.cimes"];
 
-function selectOffers(choice) {
-  if (choice === "both" || choice === "x2") selected.add("timesTwo");
-  if (choice === "both" || choice === "jetpack") selected.add("afterburner");
-}
-
 async function main() {
   applyRecord(state.record);
   applyShopCase(shop.case);
@@ -1971,7 +2019,6 @@ async function main() {
   await applyAmbiance(state.ambiance);
   layoutFrames();
   start(state.screen in SCREENS ? state.screen : "title");
-  if (state.screen === "prepare") selectOffers(query.get("bonus"));
   shop.confirmAsked = false;
   if (state.screen === "shop" && query.get("tab") === "bonus") {
     shop.bonus = true;

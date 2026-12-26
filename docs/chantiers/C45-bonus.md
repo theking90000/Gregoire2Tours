@@ -15,7 +15,7 @@ la main au pilote assez vite pour qu'il continue à esquiver les obstacles.
 - Faciliter la découverte des améliorations permanentes et réduire le temps
   ajouté par les achats de postcombustion.
 - Garder le Hangar, les niveaux acquis et les quatre autres bonus. L'achat
-  pour un seul départ relève de [C47](C47-depart.md).
+  pour un seul vol relève de [C47](C47-depart.md).
 
 ## Décisions de conception
 
@@ -142,9 +142,8 @@ ou [le petit écran en paysage avec le multiplicateur ×30](http://127.0.0.1:518
   Le solde reste intact jusqu’à confirmation. Les achats de la galerie sont simulés.
 - **Retour** ramène à l’accueil. **Skins** (avion sur fond bleu) ouvre Appareils.
   Les deux onglets restent accessibles depuis les deux entrées.
-- Le panneau de la galerie permet de changer de format. Le bouton
-  **Préparer le vol** ouvre maintenant la [maquette de C47](C47-depart.md).
-  Les offres de départ restent distinctes des améliorations permanentes.
+- Le panneau de la galerie permet de changer de format. Les achats de
+  [C47](C47-depart.md) sont proposés uniquement en vol.
 
 Le paramètre `afterburner` règle le niveau de départ de 1 à 6. La maquette
 conserve les cinq prix du Hangar.
@@ -181,8 +180,7 @@ durées. La maquette peut commencer après les contrôles de T1.
 
 ## Risques et questions ouvertes
 
-Les derniers achats donnent moins de secondes au même prix. Le bouton
-« Préparer le vol » reste un aperçu de la galerie en attendant C47.
+Les derniers achats donnent moins de secondes au même prix.
 
 ## Journal
 

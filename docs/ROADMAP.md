@@ -156,7 +156,7 @@ Décollage (court, depuis la piste du biome de la partie, voir C13) → vol qui 
 | 2026-12-26 | Le trophée de l’accueil ouvre directement le classement public. La gestion du compte et du pseudo se trouve dans les réglages. Il faut un compte lié pour inscrire un score et voir son rang personnel. |
 | 2026-12-26 | Martin confirme les essais sur téléphone et valide la synchronisation du compte. |
 | 2026-12-26 | Pour les appareils jouables et leurs livrées, Martin demande le niveau de détail du premier avion, sans aspect low-poly. La direction artistique des décors reste inchangée. |
-| 2026-12-26 | C47 — Pour un seul vol ordinaire, le score ×2 coûte 50 pièces au départ et la postcombustion 150 pièces. Un départ avec achat conserve le record personnel et reste hors classement public. Le défi du jour et le tutoriel gardent un départ gratuit. |
+| 2026-12-26 | C47 — Lancer ou rejouer une partie reste immédiat. Pendant les 5 à 10 premières secondes de vol ordinaire, deux boutons en bas à droite permettent d'acheter le score ×2 (50 pièces) et la postcombustion (150 pièces). Un vol avec achat conserve le record personnel et reste hors classement public. Aucune offre pendant le tutoriel ou le défi du jour. |
 
 ---
 
@@ -213,7 +213,7 @@ besoin (pas forcément terminés).
 | C44 | Stabilisation des placements et des tests (0.35.1) | C09, C11, C25 | Terminé | [C44](chantiers/C44-stabilisation.md) |
 | C45 | Accès aux améliorations et durée du jetpack | C43 | Terminé | [C45](chantiers/C45-bonus.md) |
 | C46 | Tapis volant de secours | C03, C06, C25 | Brouillon | [C46](chantiers/C46-tapis.md) |
-| C47 | Achat du score ×2 et du jetpack au départ | C28, C29, C42, C45 | En cours | [C47](chantiers/C47-depart.md) |
+| C47 | Achat du score ×2 et du jetpack en début de vol | C28, C29, C42, C45 | En cours | [C47](chantiers/C47-depart.md) |
 | C48 | Refonte et extension de la flotte et des livrées | C15, C22, C33 | Brouillon | [C48](chantiers/C48-flotte.md) |
 | C49 | Objets à collecter et boîtes de livrées | C11, C28, C44, C48 | Brouillon | [C49](chantiers/C49-boites.md) |
 | C50 | Finitions — Jauges des bonus en vol | C12, C25, C45 | Brouillon | [C50](chantiers/C50-jauges-bonus.md) |
@@ -745,8 +745,8 @@ de C46, C48 et C49 restent ouverts.
   depuis l'accueil et réduire les gains de durée de la postcombustion (jetpack).
 - [C46](chantiers/C46-tapis.md) — Déployer un tapis volant en pleine partie
   pour se protéger d'un accident au moment choisi.
-- [C47](chantiers/C47-depart.md) — Dépenser des pièces pour commencer un vol
-  avec le score ×2, la postcombustion ou les deux.
+- [C47](chantiers/C47-depart.md) — Acheter le score ×2, la postcombustion
+  ou les deux en pleine partie, pendant les premières secondes de vol.
 - [C48](chantiers/C48-flotte.md) — Reprendre tous les appareils et leurs
   livrées au niveau de détail de l'avion de ligne et étoffer le Hangar.
 - [C49](chantiers/C49-boites.md) — Ramasser des objets au fil des vols pour
@@ -778,16 +778,16 @@ de fin sont dans la [fiche C52](chantiers/C52-collisions-toits.md).
 | **J5 — Contenu** | Boutique, avions et livrées, missions, autres biomes | C32, C15, C33, C31, C37, C24 (socle des décors), C38, C39, C40, C41 (décors), C42 (tutoriel), C43 (améliorations des power-ups) |
 | **Sortie 1.0** (insérée pendant J5, 2026-12-17) | Le jeu publié : site mis à jour automatiquement et installable, APK Android natif, puis version ordinateur | C34, C35, C36 |
 | **J6 — En ligne** | Compte sans e-mail (clés par appareil), sauvegarde synchronisée, classement | C27, C26, C28, C29 |
-| **J7 — Bonus et collection** | Choisir ses aides au départ et en vol, personnaliser ses appareils et gagner des livrées | C45 → C47 → C46 → C48 → C49 |
+| **J7 — Bonus et collection** | Choisir ses aides en vol, personnaliser ses appareils et gagner des livrées | C45 → C47 → C46 → C48 → C49 |
 
 **Point au 26/12/2026.** [0.36.0 publiée](https://github.com/theking90000/Gregoire2Tours/releases/tag/v0.36.0)
 sur le commit `2d126f5`. Martin confirme les essais sur téléphone et valide
 la synchronisation du compte. J1 à J6 terminés. [C45](chantiers/C45-bonus.md)
 terminé en 0.37.0, sans publication. [C47](chantiers/C47-depart.md)
-en cours. La prochaine validation porte sur le parcours d'achat de la maquette.
+en cours. La prochaine validation porte sur les deux boutons d'achat en vol.
 
 **Ordre validé pour J7** — C45 → C47 → C46 → C48 → C49. Régler la
-durée du jetpack avant de le vendre au départ. Essayer ensuite la protection
+durée du jetpack avant de le vendre en début de partie. Essayer ensuite la protection
 en vol. Préparer les nouvelles livrées avant les boîtes qui les débloquent.
 Les fiches C46, C48 et C49 restent en brouillon. Martin validera leur contenu et
 demandera le lancement de chaque chantier séparément. La date de la 1.0 reste ouverte.
@@ -887,8 +887,10 @@ le prix du jetpack aux pièces accessibles en altitude et vérifie les
 limites du classement avec les deux bonus au départ.
 
 Le 2026-12-26, Martin valide les prix et les modes de C47, et réserve le
-classement public aux départs gratuits. Il autorise la maquette T2 dans
-la galerie avant intégration au jeu.
+classement public aux vols sans achat. Après la première maquette, il
+précise que l'accueil et « Rejouer » doivent rester inchangés. Les deux
+offres apparaissent en bas à droite une fois la partie lancée. La nouvelle
+maquette essaie une durée de 8 secondes dans la plage demandée de 5 à 10 s.
 
 Ordre suivi dans J1 : **C04** (il apporte aussi la bibliothèque
 mathématique dont tout le reste a besoin) → C03 → C21 → C02 → C22 → C01 → C05 → C06 → C07 (base)

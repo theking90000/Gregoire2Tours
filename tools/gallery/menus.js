@@ -39,7 +39,8 @@ export function presence(now, enter, leave = Infinity, { side = 1, slide = M.tra
 export const SHOWN = { alpha: 1, dy: 0 };
 
 /** The bricks of a screen of w × h points with its safe area, drawing into `batch`. */
-export function makeKit(batch, font, { w, h, safe }, scale = layoutScale(w, h)) {
+export function makeKit(batch, font, { w, h, safe }) {
+  const scale = layoutScale(w, h);
   const area = { left: safe.left, top: safe.top, right: w - safe.right, bottom: h - safe.bottom };
   const m = S.margin * scale;
   const cap = font.data.metrics.capHeight;
@@ -47,7 +48,6 @@ export function makeKit(batch, font, { w, h, safe }, scale = layoutScale(w, h)) 
 
   const kit = {
     w, h, area, scale, m, cap, wide: w > h, batch,
-    scaled: (s) => makeKit(batch, font, { w, h, safe }, s),
     centreX: (area.left + area.right) / 2,
     centreY: (area.top + area.bottom) / 2,
 
@@ -319,7 +319,7 @@ function missionsBadge(kit, button, multiplier, held, look, change = null) {
  * `tap`: an extra scale on « Touchez pour jouer » (its press); `badgeChange`:
  * { from, since } when « ×N » has just changed (C37: missionsBadge).
  */
-export function drawTitle(kit, look, held, { values, now, ribbon, tap = 1, badgeChange = null, prepare = false }) {
+export function drawTitle(kit, look, held, { values, now, ribbon, tap = 1, badgeChange = null }) {
   const { area, m, scale } = kit;
   const cx = kit.wide ? area.left + (area.right - area.left) * 0.26 : kit.centreX;
   const columnW = kit.wide ? (area.right - area.left) * 0.48 : area.right - area.left - 2 * m;
@@ -361,16 +361,11 @@ export function drawTitle(kit, look, held, { values, now, ribbon, tap = 1, badge
   const available = tapCy - T.size * scale - top;
   const ribbonScale = kit.wide ? Math.max(scale * 0.5, Math.min(scale, available / 120)) : scale;
   const ribbonH = (L.ribbon.height + 12) * ribbonScale;
-  const portraitRoom = prepare ? kit.h * 0.445 - top - ribbonH - prepareHeight(kit) - 16 * scale : (area.bottom - area.top) * 0.3;
+  const portraitRoom = (area.bottom - area.top) * 0.3;
   const room = kit.wide ? available - ribbonH : portraitRoom;
   const logo = logoFit(kit, (kit.wide ? L.landscapeSize : L.size) * scale, columnW * 0.94, room); // 0.94: the tilt widens it
   const bottom = drawLogo(kit, cx, top + ll.dy, logo.size, ll.alpha);
-  const ribbonEnd = drawRibbon(kit, cx, bottom + 10 * ribbonScale, ribbon, ll.alpha, ribbonScale);
-  if (prepare) {
-    const x = kit.wide ? area.right - m - 95 * scale : cx;
-    const y = kit.wide ? area.bottom - m - prepareHeight(kit) + row.dy : ribbonEnd + 14 * scale;
-    out.push(prepareButton(kit, x, y, held, kit.wide ? row.alpha : ll.alpha));
-  }
+  drawRibbon(kit, cx, bottom + 10 * ribbonScale, ribbon, ll.alpha, ribbonScale);
   return out;
 }
 
@@ -563,13 +558,6 @@ function drawRecord(kit, note, cx, cy, width, t, at, a) {
  */
 export function drawOver(kit, t, values, look = SHOWN, held = null) {
   const { score, distance, coins } = values, note = recordNote(values);
-  // Fit the score, controls and mission summary in 664 × 320 or 320 × 640
-  // reference points, reserving 44 physical points for the new action.
-  const prepare = !values.missions?.challenge;
-  const width = kit.area.right - kit.area.left, height = kit.area.bottom - kit.area.top;
-  const fit = kit.wide ? Math.min(width / 664, (height - (prepare ? 44 : 0)) / 320)
-    : (height - (prepare ? 44 : 0)) / 640;
-  if (fit < kit.scale) kit = kit.scaled(fit);
   const { area, scale } = kit, H = area.bottom - area.top, a = look.alpha;
   const O = M.over, P = M.panel, C = CB.over;
   const plan = overPlan(values), at = plan.time(t, values.skip ?? null);
@@ -607,8 +595,7 @@ export function drawOver(kit, t, values, look = SHOWN, held = null) {
     }
   } else {
     // Too tall (C31 decision 18): the card goes up under the title, then the missions' panel shrinks (70 % at most).
-    const extra = prepare ? prepareHeight(kit) + 18 * scale : 0;
-    const need = (k) => cardH + (missionsH ? missionsOverHeight(kit, values.missions, k) + 12 * scale : 0) + 24 * scale + kit.squareSize(true) + kit.labelHang(true) + extra;
+    const need = (k) => cardH + (missionsH ? missionsOverHeight(kit, values.missions, k) + 12 * scale : 0) + 24 * scale + kit.squareSize(true) + kit.labelHang(true);
     const room = area.bottom - kit.m * 0.5 - (titleCy + titleSize * 0.9);
     const up = Math.min(Math.max(0, need(1) - room), titleSize * 0.15);
     if (missionsH && need(1) - up > room) {
@@ -675,11 +662,6 @@ export function drawOver(kit, t, values, look = SHOWN, held = null) {
   kit.coin(cardCoin.x, cardCoin.y, icon, a);
   kit.line(`+${Math.round(coins * roll)}`, right + pillW / 2 + coinW / 2, y + statH / 2, statSize, { align: "right", alpha: a, tabular: true });
   const buttons = kit.row(rowCx, rowCy, OVER_ROW, look, held);
-  if (prepare) {
-    const top = kit.wide ? cardY + cardH + 14 * scale
-      : rowCy + kit.squareSize(true) / 2 + kit.labelHang(true) + 18 * scale + look.dy;
-    buttons.push(prepareButton(kit, cardX + cardW / 2, top, held, a));
-  }
 
   // Over everything: the sparks, the coins and the numbers flying.
   drawSparks(kit.batch, scale, CB.sparks.land, 37, cardX + cardW / 2, scoreCy, since(plan.land), a);
@@ -1196,97 +1178,60 @@ function bonusDuration(index, level) {
 }
 
 // C47: the Hangar sets the duration, never the one-flight price.
-const DEPARTURE = [
-  { kind: "timesTwo", name: "Score ×2", price: 50 },
-  { kind: "afterburner", name: "Jetpack", price: 150 },
-];
+export function flightOffers(levels) {
+  return [
+    { kind: "timesTwo", price: 50, duration: bonusDuration(2, levels[2]) },
+    { kind: "afterburner", price: 150, duration: bonusDuration(0, levels[0]) },
+  ];
+}
 
-export function departure(levels, selected, balance) {
-  const offers = DEPARTURE.map(({ kind, name, price }) => {
-    const index = BONUSES.findIndex(([key]) => key === kind);
-    return { kind, name, price, selected: selected.has(kind), duration: bonusDuration(index, levels[index]) };
+/** Leave each offer in its own slot even when the other one has been used. */
+export function drawFlightOffers(kit, flight, t, held) {
+  const { area, scale: s, m } = kit;
+  const { offers, balance, until } = flight;
+  const buttons = [], gap = S.gap * s, w = 68 * s, h = 70 * s;
+  const right = area.right - m, bottom = area.bottom - m, width = 2 * w + gap;
+  const bought = offers.filter((o) => o.at !== undefined);
+  const active = bought.filter((o) => t < o.at + o.duration);
+  const size = S.powerUps.size * s, gx = area.left + m + S.pause.size * s / 2;
+  active.forEach(({ kind, at, duration }, i) => {
+    const cy = area.top + m + S.pause.size * s + 1.5 * gap + size / 2 + i * (size + gap);
+    bonusFace(kit, kind, gx, cy, size, 1);
+    kit.line(Math.ceil(at + duration - t) + " s", gx + size / 2 + gap, cy, 17 * s, { tabular: true });
   });
-  const total = offers.reduce((sum, offer) => sum + (offer.selected ? offer.price : 0), 0);
-  return { offers, total, balance, remaining: balance - total };
-}
 
-const PREPARE = "Préparer le vol";
-const prepareHeight = (kit) => Math.max(44, M.topBar.height * kit.scale);
-function prepareButton(kit, cx, y, held, a) {
-  const { scale: s } = kit;
-  return wideButton(kit, "prepare", cx - 95 * s, y, 190 * s, prepareHeight(kit), M.button.colors.blue,
-    { text: PREPARE, size: 19 * s }, held, a);
-}
+  const open = t < until && bought.length < offers.length;
+  // Keep the new balance visible for a moment after the last purchase.
+  if (!open && !bought.some((o) => t < o.at + 2)) return buttons;
+  const banner = bought.length ? "Hors classement" : "Achat hors classement";
+  const centre = right - width / 2, label = 17 * s;
+  kit.line(banner, centre, bottom - 7 * s, kit.fit(banner, label, width),
+    { align: "centre", color: M.button.label.color });
+  const y = bottom - 22 * s - h;
+  const barY = (open ? y : bottom - 22 * s) - 36 * s;
+  kit.pill(right - width, barY, width, 29 * s);
+  const cy = barY + 14.5 * s;
+  kit.line(open ? Math.ceil(until - t) + " s" : "Solde", right - width + 11 * s, cy, label, { tabular: true });
+  const room = width - (open ? 86 : 100) * s;
+  const text = String(balance), em = kit.fit(text, label, room, true);
+  const amount = kit.line(text, right - 11 * s, cy, em, { align: "right", tabular: true });
+  kit.coin(right - 25 * s - amount, cy, 18 * s);
+  if (!open) return buttons;
 
-function departureOffer(kit, offer, x, y, w, h, held, a) {
-  const { kind, name, price, selected, duration } = offer;
-  const { scale: s, batch } = kit, id = "offer:" + kind;
-  const sink = kit.litBox(x, y, w, h, 16 * s, selected ? M.button.colors.green : M.button.colors.blue, held === id, a);
-  const cy = y + h / 2 + sink, face = 46 * s, left = x + face + 20 * s, mark = x + w - 24 * s;
-  bonusFace(kit, kind, x + 12 * s + face / 2, cy, face, a);
-  const coin = M.label.size * s, right = mark - 26 * s;
-  kit.coin(right - coin / 2, cy, coin, a);
-  const priceW = kit.line(String(price), right - coin - 4 * s, cy, coin, { alpha: a, align: "right", tabular: true });
-  const size = kit.fit(name, M.button.label.size * s, right - coin - priceW - 12 * s - left);
-  kit.line(name, left, cy - 11 * s, size, { alpha: a, color: M.button.label.color });
-  kit.line(duration + " s", left, cy + 12 * s, 18 * s, { alpha: a, tabular: true });
-  kit.pill(mark - 13 * s, cy - 13 * s, 26 * s, 26 * s, a);
-  if (selected) {
-    const stroke = { top: rgba(S.text.color, a), radius: 2 * s };
-    batch.rotated(-Math.PI / 4, mark, cy, () => {
-      batch.box(mark - 8 * s, cy - 6 * s, 4 * s, 10 * s, stroke);
-      batch.box(mark - 8 * s, cy, 17 * s, 4 * s, stroke);
-    });
-  } else kit.icon("plus", mark, cy, 15 * s, { top: S.text.color }, a);
-  return { id, x, y, w, h, alpha: a };
-}
-
-/** One ordinary flight. In landscape the receipt and actions sit beside the offers. */
-export function drawPrepare(kit, { offers, total, balance, remaining }, look, held) {
-  const { area, scale: s, wide, m } = kit, a = look.alpha;
-  const width = Math.min(374 * s, (area.right - area.left - 2 * m - (wide ? m : 0)) / (wide ? 2 : 1));
-  const gap = 12 * s, offset = wide ? (width + m) / 2 : 0;
-  const left = kit.centreX - offset, right = kit.centreX + offset;
-  const offerH = 72 * s, listH = 100 * s + 2 * offerH + gap;
-  const buttonH = Math.max(44, 54 * s), receiptH = 174 * s + gap + buttonH;
-  const top = kit.centreY + look.dy - (wide ? listH : listH + gap + receiptH) / 2;
-  const summary = wide ? kit.centreY + look.dy - receiptH / 2 : top + listH + gap;
-  const centre = { align: "centre", alpha: a };
-  kit.veil(a);
-  kit.titleCentred(PREPARE, left, top + 18 * s, kit.fit(PREPARE, M.title.size * s, width - gap), a);
-  const subtitle = "Pour ce vol uniquement";
-  kit.line(subtitle, left, top + 73 * s, kit.fit(subtitle, M.label.size * s, width - 2 * gap), centre);
-  const buttons = offers.map((offer, i) => departureOffer(kit, offer, left - width / 2,
-    top + 100 * s + i * (offerH + gap), width, offerH, held, a));
-
-  const x = right - width / 2, poor = remaining < 0;
-  kit.panel(x, summary, width, 174 * s, a);
-  const amount = (label, value, y, color = S.text.color) => {
-    const cy = summary + y * s, size = M.label.size * s, pad = M.panel.padding * s;
-    const textW = kit.line(label, x + pad, cy, size, { color, alpha: a });
-    const number = String(value), room = width - 2 * pad - textW - size - gap;
-    kit.line(number, x + width - pad - size - 5 * s, cy, kit.fit(number, size, room, true),
-      { color, alpha: a, tabular: true, align: "right" });
-    kit.coin(x + width - pad - size / 2, cy, size, a);
-  };
-  amount("Solde", balance, 25);
-  amount("Total", total, 56);
-  amount(poor ? "Il manque" : "Après achat", Math.abs(remaining), 87,
-    poor ? M.button.label.color : SHOP_STYLE.status.equippedColor);
-  const warning = total ? "Hors classement public" : "Départ gratuit";
-  kit.line(warning, right, summary + 122 * s, kit.fit(warning, M.label.size * s, width - 2 * gap),
-    { ...centre, color: M.button.label.color });
-  const record = total ? "Record personnel conservé" : "Classement avec un compte";
-  kit.line(record, right, summary + 149 * s, kit.fit(record, 18 * s, width - 2 * gap), { ...centre, color: M.label.color });
-
-  const y = summary + receiptH - buttonH, cancelW = (width - gap) * 0.34;
-  buttons.push(wideButton(kit, "cancel", x, y, cancelW, buttonH, M.button.colors.violet,
-    { text: "Annuler", size: kit.fit("Annuler", M.label.size * s, cancelW - gap) }, held, a));
-  const label = total ? "Décoller · " + total + " pièces" : "Décoller gratuitement", w = width - cancelW - gap;
-  const action = wideButton(kit, "depart", x + cancelW + gap, y, w, buttonH,
-    poor ? M.settings.track.off : M.button.colors.green,
-    { text: label, size: kit.fit(label, M.label.size * s, w - 1.5 * gap, true) }, held, a);
-  if (!poor) buttons.push(action);
+  offers.forEach(({ kind, price, at }, i) => {
+    if (at !== undefined) return;
+    const id = "offer:" + kind, x = right - width + i * (w + gap);
+    const enabled = balance >= price, colors = enabled ? { ...S.powerUps.kinds[kind], border: S.text.color } : M.settings.track.off;
+    const sink = kit.litBox(x, y, w, h, S.pause.radius * s, colors, held === id, 1);
+    const cx = x + w / 2, symbolY = y + sink + 23 * s, priceY = y + sink + 53 * s;
+    const alpha = enabled ? 1 : 0.55;
+    if (kind === "timesTwo") kit.line("×2", cx, symbolY, 29 * s, { align: "centre", alpha });
+    else kit.icon("flame", cx, symbolY, 30 * s, { top: S.text.color, outline: [2 * s, S.text.outline.color] }, alpha);
+    const left = cx - (kit.measure(String(price), label, true) + 21 * s) / 2;
+    kit.coin(left + 8.5 * s, priceY, 17 * s, alpha);
+    kit.line(String(price), left + 21 * s, priceY, label, { tabular: true, alpha });
+    if (enabled) buttons.push({ id, x, y, w, h, alpha });
+  });
   return buttons;
 }
 
