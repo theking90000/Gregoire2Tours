@@ -757,17 +757,17 @@ les fiches attendent sa validation.
 | **J5 — Contenu** | Boutique, avions et livrées, missions, autres biomes | C32, C15, C33, C31, C37, C24 (socle des décors), C38, C39, C40, C41 (décors), C42 (tutoriel), C43 (améliorations des power-ups) |
 | **Sortie 1.0** (insérée pendant J5, 2026-12-17) | Le jeu publié : site mis à jour automatiquement et installable, APK Android natif, puis version ordinateur | C34, C35, C36 |
 | **J6 — En ligne** | Compte sans e-mail (clés par appareil), sauvegarde synchronisée, classement | C27, C26, C28, C29 |
-| **J7 — Bonus et collection** (proposé) | Choisir ses aides au départ et en vol, personnaliser ses appareils et gagner des livrées | C45, C46, C47, C48, C49 |
+| **J7 — Bonus et collection** | Choisir ses aides au départ et en vol, personnaliser ses appareils et gagner des livrées | C45 → C47 → C46 → C48 → C49 |
 
 **Point au 26/12/2026.** [0.36.0 publiée](https://github.com/theking90000/Gregoire2Tours/releases/tag/v0.36.0)
 sur le commit `2d126f5`. Martin confirme les essais sur téléphone et valide
 la synchronisation du compte. J1 à J6 terminés. Aucun chantier en cours.
 
-**Ordre proposé pour J7** — C45 → C47 → C46 → C48 → C49. Régler la
+**Ordre validé pour J7** — C45 → C47 → C46 → C48 → C49. Régler la
 durée du jetpack avant de le vendre au départ. Essayer ensuite la protection
 en vol. Préparer les nouvelles livrées avant les boîtes qui les débloquent.
-Les cinq fiches sont rédigées ensemble à la demande de Martin. Les valider
-et les lancer séparément. La date de la 1.0 reste ouverte.
+Les cinq fiches restent en brouillon. Martin validera leur contenu et
+demandera le lancement de chaque chantier séparément. La date de la 1.0 reste ouverte.
 
 ### Historique des jalons
 
@@ -835,7 +835,8 @@ des rampes et escaliers et l'ajout des fichiers d'hébergement, la 0.36.0
 est publiée le même jour. Le site et le classement public répondent.
 
 Le 2026-12-26, rédaction des cinq brouillons C45 à C49. Martin confirme
-les essais sur téléphone et la synchronisation. Aucune réalisation lancée.
+les essais sur téléphone et la synchronisation. Il valide l'ordre
+C45 → C47 → C46 → C48 → C49 et demande de ne lancer aucun chantier pour l'instant.
 
 Ordre suivi dans J1 : **C04** (il apporte aussi la bibliothèque
 mathématique dont tout le reste a besoin) → C03 → C21 → C02 → C22 → C01 → C05 → C06 → C07 (base)
