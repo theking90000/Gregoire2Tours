@@ -4,6 +4,11 @@
 
 - D'autres nouveautés.
 
+## 0.37.0 — Améliorations (26/12/2026)
+
+- Améliorez vos bonus dès l’accueil et choisissez votre livrée dans « Skins ».
+- La postcombustion gagne 2 secondes par niveau, jusqu’à 22 secondes.
+
 ## 0.36.0 — Comptes et classement (26/12/2026)
 
 - Consultez le classement en ligne sans compte ou créez-en un pour y figurer et retrouver votre progression sur vos appareils.
@@ -41,7 +46,7 @@
 
 ## 0.30.0 — Réussites fêtées (19/12/2026)
 
-- Vos missions, votre record et vos séries sont fêtés par des animations et des sons, en vol comme sur l'écran de fin.
+- Des animations et des sons célèbrent vos missions, vos séries et vos records en vol et en fin de partie.
 
 ## 0.29.0 — Missions et défi du jour (19/12/2026)
 

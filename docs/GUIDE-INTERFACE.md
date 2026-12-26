@@ -154,8 +154,8 @@ Tous dessinés par-dessus le jeu vivant (l'avion attend sur sa piste au titre) :
 
 | Écran (`view::GameScreen`) | Classe (`game/view`) | Ce qu'on voit | Touches |
 |---|---|---|---|
-| Titre (`Title`) | `TitleScreen` | logo, « Touchez pour jouer », grille Missions, Nouveautés, Hangar et Améliorations | Espace, Entrée, un toucher hors des boutons : jouer |
-| Hangar (`Shop`) | `ShopScreen` | Hangar ouvre Appareils, Améliorations ouvre Bonus | Tab change d’onglet, Entrée ouvre puis confirme l’achat, Échap annule ou revient à l’accueil |
+| Titre (`Title`) | `TitleScreen` | logo, « Touchez pour jouer », grille Missions, Nouveautés, Skins et Améliorations | Espace, Entrée, un toucher hors des boutons : jouer |
+| Hangar (`Shop`) | `ShopScreen` | Skins ouvre Appareils, Améliorations ouvre Bonus | Tab change d’onglet, Entrée ouvre puis confirme l’achat, Échap annule ou revient à l’accueil |
 | Classement (`Ranking`) | `AccountScreen` | Les dix meilleurs scores publics depuis le trophée de l'accueil. Le joueur connecté voit aussi son rang personnel. | Retour à l'accueil, actualisation |
 | Compte (`Account`) | `AccountScreen` | Création, pseudo, liaison et sécurité du compte depuis les réglages. | Pavé tactile ou clavier pour le pseudo, retour aux réglages |
 | Départ (`Departure`) | (titre qui part, HUD qui tombe) | le menu est jeté hors de l'écran, la caméra glisse derrière l'avion, il décolle | — |

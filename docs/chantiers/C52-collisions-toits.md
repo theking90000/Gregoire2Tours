@@ -1,0 +1,76 @@
+# C52 — Heurts latéraux contre les toits
+
+| Statut | Jalon | Dépend de |
+|---|---|---|
+| Brouillon | À placer | C06, C07, C44 |
+
+## Objectif
+
+Garantir qu'une trajectoire annoncée comme sûre passe effectivement sans
+heurter un toit. Conserver les collisions légitimes sur les flancs des
+obstacles et les montées de face par rampe ou escalier.
+
+## Périmètre
+
+Six raccords sur 31 329 et un parcours sur 100 échouent à la relecture
+des commandes par la simulation. Les 177 tronçons isolés passent. Le constat
+précède [C45](C45-bonus.md) et ne suffit pas à prouver qu'un passage est
+impossible à jouer. Les bonus, la vitesse et la difficulté sont hors périmètre.
+
+### Cas relevés en 0.36.0
+
+| Monde | Premier tronçon | Second tronçon | Contact à 275 m/s |
+|---|---|---|---:|
+| Campagne | `hay-steps` | `stairs-roofs` | 3 006,8 m |
+| Canyon | `split-mesa` | `stairs-roofs` | 2 388,1 m |
+| Cimes | `roofs-slalom` | `stairs-roofs` | 2 209,3 m |
+| Cimes | `roofs-slalom.mirror` | `twin-stairs` | 2 291,8 m |
+| Cimes | `stairs-over-the-site.mirror` | `warehouse-steps` | 2 333,1 m |
+| Port | `stairs-over-the-site.mirror` | `warehouse-steps` | 2 333,1 m |
+
+Le parcours de graine 21 touche le flanc d'un toit à 33 888,7 m, au pas
+7 313. Les mesures de C45 retrouvent ce même contact après intégration.
+Le journal de référence local est dans `build/c45/controle.log`.
+
+## Décisions de conception proposées
+
+- Comparer le trajet retenu par le validateur et sa relecture pas à pas,
+  depuis le dernier changement de couloir avant le contact.
+- Déterminer pour chaque cas si le problème vient du trajet choisi, de la
+  collision ou du raccord. Ne modifier que le mécanisme mis en cause.
+- Conserver les marges de sécurité et tous les cas contrôlés. Le passage
+  d'une autre trajectoire n'explique pas à lui seul l'échec de la première.
+
+## Interfaces
+
+Partir du contrôle des tronçons et de la relecture de [C07](C07-monde.md),
+puis des contacts de [C06](C06-collisions.md). Reprendre les cas de
+montée documentés dans C07 après `1e596e0`.
+
+## Tâches
+
+- [ ] T1 — Reproduire la graine 21 avec `just world-check --seeds 22 --pairs 0`.
+  Comparer les six raccords au rapport initial et localiser la première
+  divergence. Présenter le diagnostic et la correction envisagée.
+
+**⏸ Pause : validation par l'utilisateur** du diagnostic et du périmètre du correctif.
+
+- [ ] T2 — Corriger la cause et couvrir un cas représentatif par cause.
+  Vérifier une montée de face et un heurt latéral légitime.
+- [ ] T3 — Rejouer les sept cas et lancer `just check world`. Comparer les
+  résultats aux mesures de référence, y compris les autres tronçons.
+
+## Critères de fin
+
+Les six raccords et la graine 21 passent. Le contrôle complet réussit,
+la difficulté reste inchangée et les flancs des toits restent solides.
+
+## Risques et questions ouvertes
+
+Plusieurs causes peuvent produire le même message. Documenter séparément
+les divergences observées avant de choisir une correction commune.
+
+## Journal
+
+- 2026-12-26 — Martin clôture C45 et demande une fiche distincte pour
+  les collisions. Reprise des constats existants. Aucun diagnostic lancé.

@@ -2,7 +2,7 @@
 
 | Statut | Jalon | Dépend de |
 |---|---|---|
-| En cours | J7 | C43 |
+| Terminé | J7 | C43 |
 
 ## Objectif
 
@@ -23,7 +23,7 @@ Martin a validé le raccourci, les six durées et la grille de la maquette
 `8d022bf` le 2026-12-26.
 
 1. Ajouter un raccourci **Améliorations** avec une flèche de progression près
-   du Hangar. Donner les mêmes dimensions aux quatre boutons de l'accueil
+   de « Skins ». Donner les mêmes dimensions aux quatre boutons de l'accueil
    et centrer leurs libellés verticalement.
    Le raccourci ouvre directement l'onglet Bonus existant. Retour ramène à
    l'accueil. Le trophée et le départ en un geste gardent leur place.
@@ -48,7 +48,7 @@ Martin a validé le raccourci, les six durées et la grille de la maquette
   La pastille `badge` appartient au bouton Missions. La flèche de progression
   utilise `ui::Icon::Upgrade`.
 - `view::FlowIntent::Shop` et `Upgrades` mènent à `GameScreen::Shop`.
-  `Flow::shop_entry()` donne l'onglet initial, `ShopTab::Craft` pour Hangar
+  `Flow::shop_entry()` donne l'onglet initial, `ShopTab::Craft` pour Skins
   ou `ShopTab::Bonuses` pour Améliorations. `ShopScreen::update` le prend
   en dernier argument et ne l'applique qu'à l'arrivée.
 - Les prix et niveaux viennent de `g2t/progress/shop.hpp`. Le profil garde
@@ -134,13 +134,13 @@ puis ouvrir [l’accueil en portrait](http://127.0.0.1:5187/interface.html?scree
 ou [le petit écran en paysage avec le multiplicateur ×30](http://127.0.0.1:5187/interface.html?screen=title&device=mini-landscape&missions=capped&afterburner=3&safe=0).
 
 - Les quatre boutons occupent deux rangées. En haut, **Missions** et
-  **Nouveautés**. En bas, **Hangar** et **Améliorations**. La pastille
+  **Nouveautés**. En bas, **Skins** et **Améliorations**. La pastille
   du multiplicateur ouvre aussi les missions.
 - Toucher **Améliorations** ou la flèche sur fond orange ouvre les cinq bonus.
   Le profil d’exemple possède 2 350 pièces et la postcombustion au niveau 3.
   Le bouton **Améliorer 550** propose de passer de 16 à 18 s pour 550 pièces.
   Le solde reste intact jusqu’à confirmation. Les achats de la galerie sont simulés.
-- **Retour** ramène à l’accueil. **Hangar** (avion sur fond bleu) ouvre Appareils.
+- **Retour** ramène à l’accueil. **Skins** (avion sur fond bleu) ouvre Appareils.
   Les deux onglets restent accessibles depuis les deux entrées.
 - Dans le panneau de la galerie, changer le format ou cocher l’aperçu de
   **Préparer le vol**. Ce bouton et le trophée s’enfoncent sans lancer de
@@ -152,21 +152,24 @@ Les captures locales sont dans `build/c45/maquette/`.
 
 ## Tâches
 
-- [ ] T1 — Relever sur un même parcours, aux niveaux 1, 3 et 6, le temps
+Clôture validée par Martin le 26/12/2026. Les quatre tâches sont réalisées.
+L'échec antérieur de `just check` reste ouvert dans [C52](C52-collisions-toits.md).
+
+- [x] T1 — Relever sur un même parcours, aux niveaux 1, 3 et 6, le temps
   sans pilotage vertical et les pièces accessibles. Conserver ces trois
   mesures pour comparer les réglages.
 
 **⏸ Pause levée le 2026-12-26.** Martin valide le raccourci et les six
 durées. La maquette peut commencer après les contrôles de T1.
 
-- [ ] T2 — Maquetter l'accueil en portrait et paysage, petit téléphone
+- [x] T2 — Maquetter l'accueil en portrait et paysage, petit téléphone
   compris. Montrer le trajet jusqu'au prix de la prochaine amélioration.
 
 **⏸ Pause levée le 2026-12-26.** Martin valide la grille et demande la suite.
 
-- [ ] T3 — Relier le raccourci au Hangar. Vérifier au toucher et au clavier
+- [x] T3 — Relier le raccourci au Hangar. Vérifier au toucher et au clavier
   qu'une ouverture ne déclenche ni dépense ni départ.
-- [ ] T4 — Appliquer la courbe et reprendre les trois mesures de T1.
+- [x] T4 — Appliquer la courbe et reprendre les trois mesures de T1.
   Vérifier la concordance entre prix affiché, durée annoncée et durée en vol
   sur un profil existant, puis le retour au pilotage sur les cinq décors.
 
@@ -248,3 +251,8 @@ Les derniers achats donnent moins de secondes au même prix. Le bouton
   la même empreinte et le même heurt sur le parcours 21 qu'en T1.
   Résultats locaux dans `build/c45/integration/`. Le défaut visuel signalé
   sur les jauges en vol sera étudié dans [C50](C50-jauges-bonus.md).
+- 2026-12-26 — Le bouton « Hangar » devient « Skins » dans le jeu et la
+  galerie (`086c800`). Martin valide la clôture de C45 en 0.37.0 et
+  sépare les heurts latéraux dans [C52](C52-collisions-toits.md).
+  Cette décision de clôture concerne uniquement C45. Le contrôle complet
+  reste en échec et les règles de vérification des autres chantiers sont inchangées.

@@ -210,13 +210,14 @@ besoin (pas forcément terminés).
 | C42 | Tutoriel du premier vol | C03, C09, C14, C38 | Terminé | [C42](chantiers/C42-tutoriels.md) |
 | C43 | Achat des améliorations des power-ups | C14, C15, C25 | Terminé | [C43](chantiers/C43-ameliorations.md) |
 | C44 | Stabilisation des placements et des tests (0.35.1) | C09, C11, C25 | Terminé | [C44](chantiers/C44-stabilisation.md) |
-| C45 | Accès aux améliorations et durée du jetpack | C43 | En cours | [C45](chantiers/C45-bonus.md) |
+| C45 | Accès aux améliorations et durée du jetpack | C43 | Terminé | [C45](chantiers/C45-bonus.md) |
 | C46 | Tapis volant de secours | C03, C06, C25 | Brouillon | [C46](chantiers/C46-tapis.md) |
 | C47 | Achat du score ×2 et du jetpack au départ | C28, C29, C42, C45 | Brouillon | [C47](chantiers/C47-depart.md) |
 | C48 | Refonte et extension de la flotte et des livrées | C15, C22, C33 | Brouillon | [C48](chantiers/C48-flotte.md) |
 | C49 | Objets à collecter et boîtes de livrées | C11, C28, C44, C48 | Brouillon | [C49](chantiers/C49-boites.md) |
 | C50 | Finitions — Jauges des bonus en vol | C12, C25, C45 | Brouillon | [C50](chantiers/C50-jauges-bonus.md) |
 | C51 | Finitions — Transitions entre les mondes | C24, C38, C39, C40, C41 | Brouillon | [C51](chantiers/C51-transitions-mondes.md) |
+| C52 | Heurts latéraux contre les toits | C06, C07, C44 | Brouillon | [C52](chantiers/C52-collisions-toits.md) |
 
 ### C01 — Rendu 3D et scène
 Caméra perspective, éclairage simple (directionnel + ambiant teinté), brouillard de
@@ -758,6 +759,12 @@ Les choix de C46 à C49 restent ouverts.
   mondes pendant le passage prévu par C24. Garder la piste et les gestes
   lisibles pendant tout le changement de décor.
 
+### C52 — Heurts latéraux contre les toits
+
+Expliquer les contacts signalés à la relecture de six raccords et d'un
+parcours, puis corriger leur cause. Les cas de référence et les critères
+de fin sont dans la [fiche C52](chantiers/C52-collisions-toits.md).
+
 ## 5. Jalons
 
 | Jalon | Résultat attendu | Chantiers (ou parties) |
@@ -774,7 +781,7 @@ Les choix de C46 à C49 restent ouverts.
 **Point au 26/12/2026.** [0.36.0 publiée](https://github.com/theking90000/Gregoire2Tours/releases/tag/v0.36.0)
 sur le commit `2d126f5`. Martin confirme les essais sur téléphone et valide
 la synchronisation du compte. J1 à J6 terminés. [C45](chantiers/C45-bonus.md)
-en cours pour J7.
+terminé en 0.37.0, sans publication. Prochain chantier de J7, C47.
 
 **Ordre validé pour J7** — C45 → C47 → C46 → C48 → C49. Régler la
 durée du jetpack avant de le vendre au départ. Essayer ensuite la protection
@@ -866,6 +873,12 @@ Le 2026-12-26, Martin demande deux finitions distinctes de C45.
 Les fiches C50 et C51 restent en brouillon, sans date de lancement
 ni place imposée dans l'ordre de J7.
 
+Le 2026-12-26, Martin clôture C45 en **0.37.0**. « Skins » ouvre les
+appareils et « Améliorations » ouvre les bonus. Le contrôle complet
+échoue sur des heurts déjà observés avant C45. Martin demande de les
+traiter séparément dans [C52](chantiers/C52-collisions-toits.md),
+qui reste en brouillon. L'ordre de J7 est inchangé.
+
 Ordre suivi dans J1 : **C04** (il apporte aussi la bibliothèque
 mathématique dont tout le reste a besoin) → C03 → C21 → C02 → C22 → C01 → C05 → C06 → C07 (base)
 → C19 (base). Les biomes (C16) attendent J2 : on habille le monde une fois qu'on sait
@@ -905,8 +918,8 @@ portuaire, campagne, côte et canyon.
   au port, à la campagne et dans le canyon. Même constat sur 1 des 100
   parcours. Pour reproduire ce dernier en quelques secondes, lancer
   `just world-check --seeds 22 --pairs 0` (graine 21, à 33 888,7 m).
-  Vérifier la trajectoire du validateur et la collision avant de conclure
-  qu'un passage est impossible. Ce point bloque `just check` et reste hors C45.
+  Ce point bloque `just check` et relève désormais de
+  [C52](chantiers/C52-collisions-toits.md).
 - **Contrôles de vitesse et de placement** (25/12/2026). Traités dans
   [C44](chantiers/C44-stabilisation.md). Le réglage de `0a944b4` est conservé.
   Les 2 000 départs de trois minutes passaient sans blocage à la clôture de C44.
