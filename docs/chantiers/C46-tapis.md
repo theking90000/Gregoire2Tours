@@ -87,6 +87,18 @@ flèches ou un glissement pour prendre la main. Le décor et les pièces
 servent de repères de vitesse. Cette maquette locale ne simule ni les
 achats, ni les scores, ni les collisions.
 
+### Mouvement de l'avion
+
+Martin veut que l'avion lui-même se comporte comme un personnage en
+équilibre sur son support. Dans `build/c46/v5/index.html`, « Avant »
+reprend le vol de la V4 et « Après » change uniquement le mouvement de
+l'Aerolis. Le trajet, la caméra, le support et son sillage restent identiques.
+
+Observer le transfert d'appui en ligne droite, l'orientation du nez
+pendant une esquive et le retour à l'équilibre après un saut. Comparer
+le rebond sur la bouée et la tenue plus ferme sur le Turboskate.
+Les apparitions de la V3 sont conservées.
+
 ## Règles proposées, à valider après le choix visuel
 
 1. **Un tapis offert par vol ordinaire**, disponible dès la fin du décollage.
@@ -177,3 +189,6 @@ Vérifier que le tapis ne rend pas le bouclier inutile.
   révision du vol continu. Comparaison interactive des six supports dans
   les Cimes, en portrait et paysage dans Chromium. Apparitions conservées
   dans la V3. La V4 reste à valider avant de passer aux règles.
+- 2026-12-26 — T1. Martin demande d'animer aussi l'avion. La V5 isole
+  ce mouvement sur les six supports dans les Cimes. Essai local à valider
+  avant T2, sans changement des règles ni des collisions.
