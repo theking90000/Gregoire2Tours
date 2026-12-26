@@ -21,9 +21,8 @@ et je garde toutes mes pièces. »
 
 ## Décisions de conception
 
-Martin a validé les prix, les modes et les règles de classement le
-26/12/2026. Il demande deux boutons en bas à droite pendant les 5 à 10
-premières secondes de la partie. La maquette essaie **8 secondes**.
+Martin a validé le 26/12/2026 les deux boutons en bas à droite pendant
+les **8 premières secondes de vol** avec les ajustements ci-dessous.
 
 1. Afficher les boutons dès que le pilote a la main après le décollage.
    Décompter uniquement le temps de vol. Suspendre les offres pendant
@@ -39,10 +38,16 @@ premières secondes de la partie. La maquette essaie **8 secondes**.
 4. Reconnaître l'achat au relâchement sur le bouton. Un glissement reste
    un geste de pilotage. Un contact annulé, un solde insuffisant ou une
    offre expirée ne doivent entraîner aucune dépense.
-5. Le tutoriel et le défi du jour ne présentent aucune offre. Un achat
-   réussi exclut ce seul vol du classement public. Le record personnel
-   reste accessible. Ignorer les boutons ou ramasser des bonus sur le
-   parcours ne change rien au classement.
+5. Afficher l'icône et le prix de chaque offre. Garder le compteur de
+   pièces du vol à sa place. Aucun solde supplémentaire, aucun temps
+   chiffré, aucun message de classement. Les boutons clignotent doucement
+   pendant les deux dernières secondes.
+6. Chaque offre trop chère reste visible, grisée et inactive. Après
+   l'achat du ×2 avec 150 pièces, il reste 100 pièces et le jetpack
+   se grise immédiatement. Le solde exact suffit pour acheter.
+7. Le tutoriel et le défi du jour ne présentent aucune offre. Les vols
+   avec achat comptent pour le record personnel et le classement public
+   dans les mêmes conditions que les autres vols ordinaires.
 
 ## Interfaces
 
@@ -51,9 +56,9 @@ Réutiliser les gestes de C03, les boutons en vol de C12, le solde de
 Dans `rules::Game`, appliquer les effets de C25 aux durées de C45 à l'instant
 de l'achat. Réinitialiser les offres à chaque nouveau vol.
 
-Garder les contrôles de score de C29. Filtrer le score d'un vol avec achat
-avant sa mise en attente pour envoi, y compris hors ligne. Préserver le
-meilleur score admissible déjà en attente.
+Conserver la file d'envoi et les contrôles de score de C29, y compris
+hors ligne. L'achat normal en pièces du jeu ne marque pas le profil comme
+assisté par un outil de développement.
 
 ## Mesures de T1
 
@@ -116,17 +121,17 @@ Dans les deux cas, remplacer la base par 60 ou porter le score à `6d + 4`
 donne HTTP 422. Aucun seuil à relever. La sonde applique les effets dans
 `rules::Game`. L'option de test `--bonus` reste exclue du classement.
 
-**Décision après les mesures.** Vu l'avance mesurée, Martin réserve le
-classement public aux vols sans achat. Le filtrage revient au jeu, car
-le serveur ne distingue pas un achat d'une prise en vol.
+**Décision finale.** Martin autorise les scores des vols avec achat au
+classement public. Les vérifications ordinaires du serveur restent en place.
 
 ## Maquette interactive de T2
 
 Depuis `tools/gallery`, lancer
 `./node_modules/.bin/vite --host 127.0.0.1 --port 5187 --strictPort`.
 La galerie simule le défilement, le score, la montée et la durée des effets.
-Le solde disponible pour les achats en bas à droite est distinct des pièces
-du vol en haut à droite. Aucune sauvegarde n'est modifiée.
+Le solde de démonstration détermine quelles offres sont accessibles.
+Seules les pièces du vol apparaissent en haut à droite. Aucune sauvegarde
+n'est modifiée.
 
 - [Début du vol, 250 pièces](http://127.0.0.1:5187/interface.html?screen=flight&device=portrait&balance=250&safe=0)
   — essayer chaque bouton, puis les deux à la suite.
@@ -151,7 +156,8 @@ Un glissement annule l'achat. Le pilotage et les collisions relèvent du jeu.
   avec un solde suffisant puis insuffisant. Montrer leur apparition,
   leur activation et leur disparition. Vérifier le départ et la relance.
 
-**⏸ Pause : validation par l'utilisateur** des boutons en vol et de leur durée.
+**⏸ Pause levée le 26/12/2026.** Martin valide la maquette en vol avec
+le clignotement, les offres grisées et le maintien du classement.
 
 - [ ] T3 — Relier chaque bouton à l'achat et à l'activation en vol.
   Vérifier les glissements, le double toucher, l'expiration pendant un
@@ -159,7 +165,7 @@ Un glissement annule l'achat. Le pilotage et les collisions relèvent du jeu.
 - [ ] T4 — Vérifier les quatre combinaisons à différents instants du vol,
   aux niveaux 1 et 6. Tester la reprise du même bonus, la relance, le
   tutoriel et le défi du jour. Vérifier le solde sur un second appareil
-  et l'envoi d'un score admissible après un record personnel hors classement.
+  et l'envoi au classement d'un score réalisé avec achat.
 
 ## Critères de fin
 
@@ -168,13 +174,14 @@ Un glissement annule l'achat. Le pilotage et les collisions relèvent du jeu.
   le prix indiqué, une seule fois. L'effet part à pleine durée.
 - Je peux ignorer les offres sans perdre de pièces. Une fois les boutons
   disparus, la zone retrouve son fonctionnement habituel.
-- Je sais avant de payer que mon record restera personnel pour ce vol.
+- Si je n'ai pas assez de pièces, l'offre reste grisée. Un achat n'empêche
+  pas mon score de figurer au classement.
 
 ## Risques et questions ouvertes
 
 Vérifier sur téléphone que les offres ne couvrent ni l'avion ni les
 obstacles et qu'une esquive commencée sur un bouton reste possible.
-Évaluer si huit secondes laissent assez de temps pour décider.
+Vérifier que le clignotement laisse les prix lisibles.
 
 ## Journal
 
@@ -198,3 +205,7 @@ obstacles et qu'une esquive commencée sur un bouton reste possible.
   ordres d'achat, un solde insuffisant, la pause, les glissements et le
   relâchement après expiration. Captures et contrôles dans `build/c47/vol/`.
   Pause avant T3 pour validation des boutons et de la durée.
+- 2026-12-26 — Martin valide la disposition en vol. Il retire la restriction
+  de classement et demande de supprimer la barre de solde et de temps,
+  de faire clignoter les offres avant leur disparition et de garder les
+  offres trop chères grisées. La pause de T2 est levée.

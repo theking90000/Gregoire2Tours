@@ -156,7 +156,7 @@ Décollage (court, depuis la piste du biome de la partie, voir C13) → vol qui 
 | 2026-12-26 | Le trophée de l’accueil ouvre directement le classement public. La gestion du compte et du pseudo se trouve dans les réglages. Il faut un compte lié pour inscrire un score et voir son rang personnel. |
 | 2026-12-26 | Martin confirme les essais sur téléphone et valide la synchronisation du compte. |
 | 2026-12-26 | Pour les appareils jouables et leurs livrées, Martin demande le niveau de détail du premier avion, sans aspect low-poly. La direction artistique des décors reste inchangée. |
-| 2026-12-26 | C47 — Lancer ou rejouer une partie reste immédiat. Pendant les 5 à 10 premières secondes de vol ordinaire, deux boutons en bas à droite permettent d'acheter le score ×2 (50 pièces) et la postcombustion (150 pièces). Un vol avec achat conserve le record personnel et reste hors classement public. Aucune offre pendant le tutoriel ou le défi du jour. |
+| 2026-12-26 | C47 — Lancer ou rejouer une partie reste immédiat. Pendant les huit premières secondes de vol ordinaire, deux boutons en bas à droite permettent d'acheter le score ×2 (50 pièces) et la postcombustion (150 pièces). Ils affichent leur prix, restent grisés si le solde est insuffisant et clignotent avant de disparaître. Aucun solde ni compte à rebours à côté des offres. Les vols avec achat comptent pour le classement comme les autres. Aucune offre pendant le tutoriel ou le défi du jour. |
 
 ---
 
@@ -784,7 +784,7 @@ de fin sont dans la [fiche C52](chantiers/C52-collisions-toits.md).
 sur le commit `2d126f5`. Martin confirme les essais sur téléphone et valide
 la synchronisation du compte. J1 à J6 terminés. [C45](chantiers/C45-bonus.md)
 terminé en 0.37.0, sans publication. [C47](chantiers/C47-depart.md)
-en cours. La prochaine validation porte sur les deux boutons d'achat en vol.
+en cours. La maquette est validée avec les ajustements du 26/12/2026.
 
 **Ordre validé pour J7** — C45 → C47 → C46 → C48 → C49. Régler la
 durée du jetpack avant de le vendre en début de partie. Essayer ensuite la protection
@@ -886,11 +886,16 @@ Le 2026-12-26, Martin lance [C47](chantiers/C47-depart.md). T1 compare
 le prix du jetpack aux pièces accessibles en altitude et vérifie les
 limites du classement avec les deux bonus au départ.
 
-Le 2026-12-26, Martin valide les prix et les modes de C47, et réserve le
-classement public aux vols sans achat. Après la première maquette, il
+Le 2026-12-26, Martin valide les prix et les modes de C47. Après la première maquette, il
 précise que l'accueil et « Rejouer » doivent rester inchangés. Les deux
 offres apparaissent en bas à droite une fois la partie lancée. La nouvelle
 maquette essaie une durée de 8 secondes dans la plage demandée de 5 à 10 s.
+
+Le 2026-12-26, Martin valide la maquette en vol et demande de retirer
+la barre du solde et du temps restant. Les boutons clignotent en fin
+d'offre et restent grisés si les pièces manquent. Il revient sur la
+restriction de classement initiale. Un achat laisse le score admissible
+au classement public selon les règles de C29.
 
 Ordre suivi dans J1 : **C04** (il apporte aussi la bibliothèque
 mathématique dont tout le reste a besoin) → C03 → C21 → C02 → C22 → C01 → C05 → C06 → C07 (base)

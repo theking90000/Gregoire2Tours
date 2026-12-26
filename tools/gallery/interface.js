@@ -944,12 +944,12 @@ const NOTES = {
     "haut (roue dentée) ouvre les réglages (C17 T6). Barre du haut (C14) : le record (coupe) et les pièces gardés sur " +
     "l'appareil, 0 avant toute partie (cas « Progression » ci-dessous) ; pas de « + » (C15, décision 6). « Skins » " +
     "(avion) ouvre les appareils et « Améliorations » (flèche) ouvre directement les bonus. " +
-    "La coupe montre seulement la place du classement. " +
     "« Missions » (vert, drapeau, C31) ouvre l'écran des missions, « ×N » sur son coin. L'avion attend au début de la piste (runway.cimes : 180 × 60 m sur sa tour, 100 m sous le plancher de vol, " +
     "sans décor autour). Caméra de présentation de trois quarts avant, qui oscille lentement ; en paysage, l'avion à droite " +
     "du menu.",
   flight: "Pendant huit secondes de vol ordinaire, un toucher active le bonus immédiatement. " +
-    "Les durées suivent les améliorations du Hangar. Un achat exclut ce vol du classement public. Le record personnel reste possible.",
+    "Les offres trop chères restent grisées. Les boutons clignotent pendant les deux dernières secondes. " +
+    "Les durées suivent les améliorations du Hangar.",
   go: "Le doigt touche (0,12 s, « Touchez pour jouer » grossit) puis se lève : tout part en 0,18 s (cubic-in, jeté hors " +
     "de l'écran) ; l'avion part à 135 m/s, pousse jusqu'à 330 m/s en 0,35 s puis freine jusqu'à 150 m/s à la fin, " +
     "lève le nez sur la piste, quitte le sol à 0,15 s (après ~27 m), monte de 110 m en 1,05 s (Bézier : franc, puis " +

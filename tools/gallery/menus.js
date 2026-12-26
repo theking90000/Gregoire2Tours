@@ -1185,52 +1185,43 @@ export function flightOffers(levels) {
   ];
 }
 
+// The HUD's last-seconds wave. Offers pulse more gently than active gauges.
+function blink(left, { last, low, period }) {
+  if (left >= last) return 1;
+  return low + (1 - low) * (0.5 + 0.5 * Math.cos(2 * Math.PI * left / period));
+}
+
 /** Leave each offer in its own slot even when the other one has been used. */
 export function drawFlightOffers(kit, flight, t, held) {
   const { area, scale: s, m } = kit;
   const { offers, balance, until } = flight;
   const buttons = [], gap = S.gap * s, w = 68 * s, h = 70 * s;
-  const right = area.right - m, bottom = area.bottom - m, width = 2 * w + gap;
-  const bought = offers.filter((o) => o.at !== undefined);
-  const active = bought.filter((o) => t < o.at + o.duration);
+  const right = area.right - m, y = area.bottom - m - h, width = 2 * w + gap;
+  const active = offers.filter((o) => o.at !== undefined && t < o.at + o.duration);
   const size = S.powerUps.size * s, gx = area.left + m + S.pause.size * s / 2;
   active.forEach(({ kind, at, duration }, i) => {
     const cy = area.top + m + S.pause.size * s + 1.5 * gap + size / 2 + i * (size + gap);
-    bonusFace(kit, kind, gx, cy, size, 1);
-    kit.line(Math.ceil(at + duration - t) + " s", gx + size / 2 + gap, cy, 17 * s, { tabular: true });
+    const left = at + duration - t;
+    bonusFace(kit, kind, gx, cy, size, blink(left, S.powerUps.blink), left / duration);
   });
 
-  const open = t < until && bought.length < offers.length;
-  // Keep the new balance visible for a moment after the last purchase.
-  if (!open && !bought.some((o) => t < o.at + 2)) return buttons;
-  const banner = bought.length ? "Hors classement" : "Achat hors classement";
-  const centre = right - width / 2, label = 17 * s;
-  kit.line(banner, centre, bottom - 7 * s, kit.fit(banner, label, width),
-    { align: "centre", color: M.button.label.color });
-  const y = bottom - 22 * s - h;
-  const barY = (open ? y : bottom - 22 * s) - 36 * s;
-  kit.pill(right - width, barY, width, 29 * s);
-  const cy = barY + 14.5 * s;
-  kit.line(open ? Math.ceil(until - t) + " s" : "Solde", right - width + 11 * s, cy, label, { tabular: true });
-  const room = width - (open ? 86 : 100) * s;
-  const text = String(balance), em = kit.fit(text, label, room, true);
-  const amount = kit.line(text, right - 11 * s, cy, em, { align: "right", tabular: true });
-  kit.coin(right - 25 * s - amount, cy, 18 * s);
-  if (!open) return buttons;
-
+  if (t >= until) return buttons;
+  const pulse = blink(until - t, { last: 2, period: 0.5, low: 0.55 });
+  const label = 17 * s;
   offers.forEach(({ kind, price, at }, i) => {
     if (at !== undefined) return;
     const id = "offer:" + kind, x = right - width + i * (w + gap);
     const enabled = balance >= price, colors = enabled ? { ...S.powerUps.kinds[kind], border: S.text.color } : M.settings.track.off;
-    const sink = kit.litBox(x, y, w, h, S.pause.radius * s, colors, held === id, 1);
+    const sink = kit.litBox(x, y, w, h, S.pause.radius * s, colors, held === id, pulse);
     const cx = x + w / 2, symbolY = y + sink + 23 * s, priceY = y + sink + 53 * s;
-    const alpha = enabled ? 1 : 0.55;
+    const alpha = pulse * (enabled ? 1 : 0.55);
     if (kind === "timesTwo") kit.line("×2", cx, symbolY, 29 * s, { align: "centre", alpha });
     else kit.icon("flame", cx, symbolY, 30 * s, { top: S.text.color, outline: [2 * s, S.text.outline.color] }, alpha);
     const left = cx - (kit.measure(String(price), label, true) + 21 * s) / 2;
     kit.coin(left + 8.5 * s, priceY, 17 * s, alpha);
     kit.line(String(price), left + 21 * s, priceY, label, { tabular: true, alpha });
-    if (enabled) buttons.push({ id, x, y, w, h, alpha });
+    // The visual pulse must never interrupt a touch.
+    if (enabled) buttons.push({ id, x, y, w, h, alpha: 1 });
   });
   return buttons;
 }
@@ -1252,12 +1243,19 @@ function shopTabs(kit, bonus, pill, a, held) {
   });
 }
 
-// The HUD's five faces, without their countdown.
-function bonusFace(kit, kind, x, y, d, a) {
+// The Hangar shows the same symbols without the HUD's elapsed sector.
+function bonusFace(kit, kind, x, y, d, a, share = null) {
   const { batch, scale: s } = kit, colors = S.powerUps.kinds[kind], size = d / 2;
   const ink = S.powerUps.symbol, outline = [ink.outline.width * s, ink.outline.color];
-  batch.box(x - d / 2, y - d / 2, d, d, { top: rgba(colors.top, a), bottom: rgba(colors.bottom, a),
-    radius: d / 2, border: [2 * s, rgba(S.powerUps.face.border.color, a)] });
+  const face = S.powerUps.face;
+  if (share === null) {
+    batch.box(x - d / 2, y - d / 2, d, d, { top: rgba(colors.top, a), bottom: rgba(colors.bottom, a),
+      radius: d / 2, border: [2 * s, rgba(face.border.color, a)] });
+  } else {
+    batch.pie(x, y, d, share, { top: rgba(colors.top, a), bottom: rgba(colors.bottom, a),
+      spent: rgba(face.spent.color, face.spent.opacity * a), border: [face.border.width * s, rgba(face.border.color, a)],
+      outline: [face.outline.width * s, rgba(face.outline.color, a)] });
+  }
   const symbol = (icon, factor = 1) => kit.icon(icon, x, y, size * factor, { top: ink.color, outline }, a);
   if (kind === "afterburner") symbol("flame");
   if (kind === "magnet") symbol("magnet", 1.15);

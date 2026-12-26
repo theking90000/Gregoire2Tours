@@ -12,7 +12,7 @@
 // screen's top left; colours sRGB, blended as they are (premultiplied).
 import * as THREE from "three";
 
-const KIND = { glyph: 0, box: 1, star: 2, coin: 3, icon: 4 };
+const KIND = { glyph: 0, box: 1, star: 2, coin: 3, icon: 4, pie: 5 };
 /** The icons of the shader (C13), by name: their number in the fragment shader. */
 export const ICONS = { gear: 0, trophy: 1, plus: 2, flag: 3, plane: 4, list: 5, play: 6, replay: 7, home: 8, back: 9, ribbon: 10, magnet: 11, flame: 12, upgrade: 13 };
 const MAX_QUADS = 2048;
@@ -226,6 +226,18 @@ void main() {
     if (vC2.a > 0.0) color = over(color, vC2.rgb, vC2.a * inside(d - vParams.y, aa));
     vec4 face = mix(vC0, vC1, clamp(vLocal.y / (2.0 * vHalf.y) + 0.5, 0.0, 1.0));
     color = over(color, face.rgb, face.a * inside(d, aa));
+  } else if (vKind == 5) {
+    // HUD gauge: the spent sector grows clockwise from noon (shaders/ui.glsl).
+    float aa = max(length(fwidth(vLocal)) * 0.7071, 1e-3);
+    float r = vHalf.x, l = length(vLocal), share = vParams.x;
+    float disc = inside(l - r, aa);
+    color = over(color, vC4.rgb, vC4.a * inside(l - r - vExtra.x, aa));
+    color = over(color, vC2.rgb, vC2.a * disc);
+    float turn = fract(atan(vLocal.x, -vLocal.y) / 6.28318531 + 1.0);
+    float sector = (1.0 - share - turn) * 6.28318531 * l;
+    vec4 face = mix(vC0, vC1, clamp(vLocal.y / (2.0 * r) + 0.5, 0.0, 1.0));
+    color = over(color, face.rgb, face.a * inside(max(l - r, sector), aa));
+    color = over(color, vC3.rgb, vC3.a * disc * (1.0 - inside(l - r + vParams.y, aa)));
   } else {
     // Coin: outline width; colours rim, disc, groove, star, outline.
     float aa = max(length(fwidth(vLocal)) * 0.7071, 1e-3);
@@ -389,6 +401,13 @@ export class UiBatch {
     const r = d / 2, g = r + 2;
     this.quad(KIND.star, [cx - g, cy - g, cx + g, cy + g], [-g, -g, g, g], [r, r], [inner, outline[0], 0, 0], [0, 0, 0, 0],
       [top, bottom, outline[1]]);
+  }
+
+  /** The HUD power-up clock, with a coloured fraction remaining. */
+  pie(cx, cy, d, share, { top, bottom, spent, border, outline }) {
+    const r = d / 2, g = r + outline[0] + 2;
+    this.quad(KIND.pie, [cx - g, cy - g, cx + g, cy + g], [-g, -g, g, g], [r, r],
+      [share, border[0], 0, 0], [outline[0], 0, 0, 0], [top, bottom, spent, border[1], outline[1]]);
   }
 
   /** Our coin centred on (cx, cy), diameter d: { rim, disc, groove, star, outline: [width, colour] }. */
