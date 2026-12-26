@@ -55,9 +55,13 @@
         </div>
         <div class="row"><b>Écran du jeu (C13)</b><div class="choices" id="screens"></div></div>
         <div class="row">
-          <b>Accueil et bonus (C45)</b>
-          Touchez « Améliorations » pour voir les cinq bonus et leurs prix. « Skins » ouvre les appareils.
-          <div><label><input type="checkbox" id="prepare" /> Aperçu de « Préparer le vol » (C47)</label></div>
+          <b>Préparer le vol (C47)</b>
+          Depuis le titre ou la fin de partie, choisissez vos bonus pour un vol. Le décollage est simulé, sans débit.
+          Essayez les deux bonus avec un solde de
+          <div class="choices">
+            <button type="button" data-balance="250">250 pièces</button>
+            <button type="button" data-balance="120">120 pièces</button>
+          </div>
         </div>
         <div class="row choices">
           <button type="button" id="replay">Rejouer la transition</button>

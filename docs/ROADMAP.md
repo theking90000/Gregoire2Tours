@@ -156,6 +156,7 @@ Décollage (court, depuis la piste du biome de la partie, voir C13) → vol qui 
 | 2026-12-26 | Le trophée de l’accueil ouvre directement le classement public. La gestion du compte et du pseudo se trouve dans les réglages. Il faut un compte lié pour inscrire un score et voir son rang personnel. |
 | 2026-12-26 | Martin confirme les essais sur téléphone et valide la synchronisation du compte. |
 | 2026-12-26 | Pour les appareils jouables et leurs livrées, Martin demande le niveau de détail du premier avion, sans aspect low-poly. La direction artistique des décors reste inchangée. |
+| 2026-12-26 | C47 — Pour un seul vol ordinaire, le score ×2 coûte 50 pièces au départ et la postcombustion 150 pièces. Un départ avec achat conserve le record personnel et reste hors classement public. Le défi du jour et le tutoriel gardent un départ gratuit. |
 
 ---
 
@@ -737,7 +738,8 @@ achats ajoutent respectivement 2, 4, 6, 8 et 10 secondes.
 
 Martin demande cinq chantiers le 26/12/2026. Il valide la grille de
 l'accueil et les durées de C45. Les prix actuels sont conservés.
-Les choix de C46 à C49 restent ouverts.
+Les prix et les règles de classement de C47 sont validés. Les choix
+de C46, C48 et C49 restent ouverts.
 
 - [C45](chantiers/C45-bonus.md) — Ouvrir les améliorations en un geste
   depuis l'accueil et réduire les gains de durée de la postcombustion (jetpack).
@@ -782,7 +784,7 @@ de fin sont dans la [fiche C52](chantiers/C52-collisions-toits.md).
 sur le commit `2d126f5`. Martin confirme les essais sur téléphone et valide
 la synchronisation du compte. J1 à J6 terminés. [C45](chantiers/C45-bonus.md)
 terminé en 0.37.0, sans publication. [C47](chantiers/C47-depart.md)
-en cours. Prix, modes et classement à valider avant la maquette.
+en cours. La prochaine validation porte sur le parcours d'achat de la maquette.
 
 **Ordre validé pour J7** — C45 → C47 → C46 → C48 → C49. Régler la
 durée du jetpack avant de le vendre au départ. Essayer ensuite la protection
@@ -883,6 +885,10 @@ qui reste en brouillon. L'ordre de J7 est inchangé.
 Le 2026-12-26, Martin lance [C47](chantiers/C47-depart.md). T1 compare
 le prix du jetpack aux pièces accessibles en altitude et vérifie les
 limites du classement avec les deux bonus au départ.
+
+Le 2026-12-26, Martin valide les prix et les modes de C47, et réserve le
+classement public aux départs gratuits. Il autorise la maquette T2 dans
+la galerie avant intégration au jeu.
 
 Ordre suivi dans J1 : **C04** (il apporte aussi la bibliothèque
 mathématique dont tout le reste a besoin) → C03 → C21 → C02 → C22 → C01 → C05 → C06 → C07 (base)

@@ -142,9 +142,9 @@ ou [le petit écran en paysage avec le multiplicateur ×30](http://127.0.0.1:518
   Le solde reste intact jusqu’à confirmation. Les achats de la galerie sont simulés.
 - **Retour** ramène à l’accueil. **Skins** (avion sur fond bleu) ouvre Appareils.
   Les deux onglets restent accessibles depuis les deux entrées.
-- Dans le panneau de la galerie, changer le format ou cocher l’aperçu de
-  **Préparer le vol**. Ce bouton et le trophée s’enfoncent sans lancer de
-  vol. Le classement et les offres de départ ne font pas partie de l’essai.
+- Le panneau de la galerie permet de changer de format. Le bouton
+  **Préparer le vol** ouvre maintenant la [maquette de C47](C47-depart.md).
+  Les offres de départ restent distinctes des améliorations permanentes.
 
 Le paramètre `afterburner` règle le niveau de départ de 1 à 6. La maquette
 conserve les cinq prix du Hangar.
