@@ -239,7 +239,7 @@ const ui::Batch& Interface::build(const view::Flow& flow, const rules::Game& gam
     screens.pause.build(screen);
     screens.over.build(screen);
     screens.news.build(screen);
-    screens.settings.build(screen);
+    screens.settings.build(screen, records.account != nullptr && records.account->can_manage);
     screens.credits.build(screen);
     screens.shop.build(screen);
     screens.missions.build(screen);
@@ -253,8 +253,10 @@ const ui::Batch& Interface::build(const view::Flow& flow, const rules::Game& gam
     batch_.append(screens.credits.batch());
     batch_.append(screens.shop.batch());
     batch_.append(screens.missions.batch());
+    const bool ranking = now == view::GameScreen::Ranking;
     screens.account.build(batch_, screen,
-                          now == view::GameScreen::Account ? records.account : nullptr);
+                          now == view::GameScreen::Account || ranking ? records.account : nullptr,
+                          ranking);
 
     // The celebrations' sounds (C37), for the next frame's sound.
     cues_.clear();

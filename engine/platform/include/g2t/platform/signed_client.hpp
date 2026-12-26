@@ -27,15 +27,21 @@ public:
     SignedClient(SignedClient&&)            = delete;
     SignedClient& operator=(SignedClient&&) = delete;
 
+    // Public reads still work when persistent device storage is unavailable.
+    [[nodiscard]] bool configured() const noexcept { return configured_; }
     [[nodiscard]] bool available() const noexcept { return !location_.empty(); }
     [[nodiscard]] bool busy() const noexcept { return pending_ != nullptr; }
     // A name for storing non-secret local account metadata for this service.
     [[nodiscard]] static std::string_view account_slot() noexcept;
 
+    [[nodiscard]] bool get_public(std::string path);
     [[nodiscard]] bool start(std::string method, std::string path, std::string body = {});
     [[nodiscard]] std::optional<SignedReply> poll();
 
 private:
+    [[nodiscard]] bool begin(std::string location, std::string method, std::string path,
+                             std::string body);
+    bool               configured_ = false;
     struct Pending;
     std::unique_ptr<Pending> pending_;
     std::string              location_;

@@ -210,7 +210,8 @@ view::CameraShot GameFlow::shot(const rules::Game& game) const noexcept {
     // (C31): the title's shot.
     if (screen == view::GameScreen::Title || screen == view::GameScreen::News ||
         screen == view::GameScreen::Settings || screen == view::GameScreen::Credits ||
-        screen == view::GameScreen::Missions || screen == view::GameScreen::Account) {
+        screen == view::GameScreen::Missions || screen == view::GameScreen::Account ||
+        screen == view::GameScreen::Ranking) {
         return view::CameraShot::Title;
     }
     // The shop (C15): the camera glides to the hangar.

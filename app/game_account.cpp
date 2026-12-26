@@ -44,6 +44,14 @@ constexpr std::string_view kInvalid = "Réponse invalide. Actualisez le compte."
     return keys;
 }
 [[nodiscard]] std::string_view failure(int status, std::string_view path) noexcept {
+    if (path == "/v1/username") {
+        if (status == 409) {
+            return "Ce pseudo est déjà pris.";
+        }
+        if (status == 400) {
+            return "Pseudo invalide.";
+        }
+    }
     switch (status) {
     case 403: return "Code de secours refusé.";
     case 404: return path == "/v1/approve" ? "Code invalide ou expiré." : "Appareil introuvable.";
@@ -55,7 +63,8 @@ constexpr std::string_view kInvalid = "Réponse invalide. Actualisez le compte."
 } // namespace
 
 GameAccount::GameAccount(platform::Storage& storage) : storage_(storage), client_(storage) {
-    if (!client_.available()) {
+    frame_.can_manage = client_.available();
+    if (!frame_.can_manage) {
         return;
     }
     if (const auto bytes = storage_.read(platform::SignedClient::account_slot());
@@ -79,11 +88,12 @@ void GameAccount::page(Page next) {
 
 void GameAccount::identify(std::string name) {
     if (frame_.name != name) {
+        frame_.username.clear();
         scores_.identify(storage_, name);
         frame_.ranking.reset();
         frame_.ranking_status = {};
         frame_.score_status   = {};
-        reload_ranking_       = false;
+        reload_ranking_       = viewing_ranking_;
     }
     sync_       = {};
     frame_.sync = {};
@@ -117,6 +127,13 @@ void GameAccount::confirm() {
     case Page::Merge:
         binding_ = Binding::Allowed;
         page(Page::Home);
+        break;
+    case Page::Username:
+        if (view::valid_username(frame_.code)) {
+            request("PUT", "/v1/username", std::format(R"({{"username":"{}"}})", frame_.code));
+        } else {
+            frame_.message = "3 à 16 caractères requis.";
+        }
         break;
     case Page::Create: request("POST", "/v1/account"); break;
     case Page::Approve:
@@ -162,14 +179,17 @@ void GameAccount::act(view::AccountInput input) {
         }
         break;
     case Ranking:
-        if (!confirmed()) {
-            frame_.message = "Actualisez le compte avant de continuer.";
-            break;
-        }
-        page(Page::Ranking);
         reload_ranking_       = true;
         frame_.ranking_status = "Actualisation…";
         break;
+    case Username:
+        page(Page::Username);
+        frame_.code      = frame_.username;
+        frame_.numbers   = false;
+        frame_.uppercase = false;
+        break;
+    case Shift: frame_.uppercase = !frame_.uppercase; break;
+    case Numbers: frame_.numbers = !frame_.numbers; break;
     case Security: page(Page::Security); break;
     case Refresh: request("GET", "/v1/devices"); break;
     case Create: page(Page::Create); break;
@@ -198,20 +218,50 @@ void GameAccount::act(view::AccountInput input) {
         break;
     case Renew: page(Page::Renew); break;
     case Erase: page(Page::Erase); break;
-    case Digit:
-        if ((frame_.page == Page::Approve && frame_.code.size() < 8 &&
-             kDigits.contains(input.digit)) ||
-            (frame_.page == Page::Recover && frame_.code.size() < 32 &&
-             kHex.contains(input.digit))) {
-            frame_.code.push_back(input.digit);
-        }
-        break;
+    case Digit: type(input.digit); break;
     case Undo:
         if (!frame_.code.empty()) {
             frame_.code.pop_back();
         }
         break;
     case Confirm: confirm(); break;
+    }
+}
+
+AccountChange GameAccount::read_devices(const yyjson_val* root, const std::string& key) {
+    const auto  name     = word(yyjson_obj_get(root, "name"));
+    auto        keys     = devices(yyjson_obj_get(root, "devices"), key);
+    const auto* nick     = yyjson_obj_get(root, "username");
+    const auto  username = word(nick);
+    if (!valid(name, 8) || keys.empty() || (nick != nullptr && !view::valid_username(username))) {
+        frame_.message = kInvalid;
+        return AccountChange::None;
+    }
+    page(frame_.page == Page::Devices ? Page::Devices : Page::Home);
+    frame_.devices     = std::move(keys);
+    frame_.selected    = 0;
+    frame_.self        = key;
+    frame_.message     = frame_.name.empty() ? "Appareil lié." : "Compte vérifié.";
+    const bool changed = frame_.name != name;
+    identify(std::string(name));
+    frame_.username = username;
+    reload_ranking_ = viewing_ranking_;
+    return changed ? AccountChange::Linked : AccountChange::Refreshed;
+}
+
+void GameAccount::type(char key) {
+    if (frame_.page == Page::Username) {
+        if (frame_.code.size() < view::kUsernameMax && view::kUsernameChars.contains(key)) {
+            frame_.code.push_back(key);
+        }
+        return;
+    }
+    if (key >= 'A' && key <= 'F') {
+        key = static_cast<char>(key - 'A' + 'a');
+    }
+    if ((frame_.page == Page::Approve && frame_.code.size() < 8 && kDigits.contains(key)) ||
+        (frame_.page == Page::Recover && frame_.code.size() < 32 && kHex.contains(key))) {
+        frame_.code.push_back(key);
     }
 }
 
@@ -240,20 +290,19 @@ AccountChange GameAccount::receive(const platform::SignedReply& reply) {
     }
 
     if (path == "/v1/devices") {
-        const auto name = word(yyjson_obj_get(root, "name"));
-        auto       keys = devices(yyjson_obj_get(root, "devices"), reply.public_key);
-        if (!valid(name, 8) || keys.empty()) {
+        return read_devices(root, reply.public_key);
+    }
+    if (path == "/v1/username") {
+        const auto username = word(yyjson_obj_get(root, "username"));
+        if (!view::valid_username(username) || username != frame_.code) {
             frame_.message = kInvalid;
             return AccountChange::None;
         }
-        page(frame_.page == Page::Devices ? Page::Devices : Page::Home);
-        frame_.devices     = std::move(keys);
-        frame_.selected    = 0;
-        frame_.self        = reply.public_key;
-        frame_.message     = frame_.name.empty() ? "Appareil lié." : "Compte vérifié.";
-        const bool changed = frame_.name != name;
-        identify(std::string(name));
-        return changed ? AccountChange::Linked : AccountChange::Refreshed;
+        frame_.username = username;
+        frame_.ranking.reset();
+        page(Page::Home);
+        frame_.message = "Pseudo enregistré.";
+        return AccountChange::None;
     }
     if (path == "/v1/link") {
         const auto code = word(yyjson_obj_get(root, "code"));
@@ -293,7 +342,8 @@ AccountChange GameAccount::update(std::optional<view::AccountInput> input) {
         if (auto reply = client_.poll()) {
             return receive(*reply);
         }
-    } else if (input && frame() != nullptr) {
+    } else if (input && frame() != nullptr &&
+               (frame_.can_manage || input->action == view::AccountAction::Ranking)) {
         act(*input);
     }
     return AccountChange::None;
@@ -358,7 +408,7 @@ bool GameAccount::exchange_profile(save::Saves& saves, Seconds now) {
 }
 
 bool GameAccount::synchronize(save::Saves& saves, Seconds now) {
-    if (frame() == nullptr || frame_.name.empty() || !pending_.empty()) {
+    if (!frame_.can_manage || frame_.name.empty() || !pending_.empty()) {
         return false;
     }
     if (frame_.self.empty()) {
@@ -380,7 +430,7 @@ bool GameAccount::synchronize(save::Saves& saves, Seconds now) {
 
 void GameAccount::record_score(const save::Saves& saves, const progress::FinishedGame& flight,
                                Seconds play_time, f32 base) {
-    if (frame() == nullptr || frame_.name.empty() || saves.profile_read_only() ||
+    if (!frame_.can_manage || frame_.name.empty() || saves.profile_read_only() ||
         !saves.profile_checked() || saves.profile().best_of(kTrialProfile) != 0) {
         return;
     }
@@ -395,24 +445,39 @@ void GameAccount::record_score(const save::Saves& saves, const progress::Finishe
 void GameAccount::read_board(const platform::SignedReply& reply) {
     frame_.ranking_status = "Classement indisponible.";
     if (reply.status == 200) {
-        if (auto board = read_ranking(reply.body, frame_.name)) {
+        const auto name =
+            reply.public_key.empty() ? std::string_view{} : std::string_view(frame_.name);
+        if (auto board = read_ranking(reply.body, name)) {
+            if (!name.empty()) {
+                frame_.username = board->me.username;
+            }
             frame_.ranking        = std::move(board);
             frame_.ranking_status = {};
         }
     }
 }
 
-void GameAccount::update_leaderboard(Seconds now) {
-    if (!confirmed()) {
-        return;
+void GameAccount::start_board() {
+    reload_ranking_       = false;
+    reading_ranking_      = frame_.can_manage && !frame_.self.empty()
+                                ? client_.start("GET", "/v1/leaderboard")
+                                : client_.get_public("/v1/leaderboard");
+    frame_.ranking_status = reading_ranking_ ? "Actualisation…" : "Classement indisponible.";
+}
+
+void GameAccount::update_leaderboard(Seconds now, bool visible) {
+    if (visible && !viewing_ranking_) {
+        reload_ranking_       = true;
+        frame_.ranking_status = "Actualisation…";
     }
+    viewing_ranking_ = visible;
     if (reading_ranking_ || scores_.pending()) {
         const auto reply = client_.poll();
         if (!reply) {
             return;
         }
         const bool reading = std::exchange(reading_ranking_, false);
-        if (reply->status == 401) {
+        if (reply->status == 401 && !reply->public_key.empty()) {
             unlink();
             return;
         }
@@ -422,18 +487,19 @@ void GameAccount::update_leaderboard(Seconds now) {
             scores_.receive(storage_, reply->status, now);
         }
     }
-    if (!client_.busy()) {
+    if (client_.busy()) {
+        return;
+    }
+    if (confirmed()) {
         if (auto body = scores_.next(now)) {
             if (!client_.start("POST", "/v1/score", std::move(*body))) {
                 scores_.receive(storage_, 0, now);
             }
-        } else if (std::exchange(reload_ranking_, false) && frame_.page == Page::Ranking) {
-            reading_ranking_ = client_.start("GET", "/v1/leaderboard");
-            if (!reading_ranking_) {
-                frame_.ranking_status = "Classement indisponible.";
-            }
         }
+        frame_.score_status = scores_.message();
     }
-    frame_.score_status = scores_.message();
+    if (visible && reload_ranking_ && !client_.busy()) {
+        start_board();
+    }
 }
 } // namespace g2t::app

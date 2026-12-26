@@ -92,6 +92,7 @@ enum class Icon : u8 {
     Ribbon,
     Magnet, // a horseshoe magnet open upwards, its two poles cut off (C25)
     Flame,  // a teardrop flame, its heart cut out (C25: the afterburner)
+    Person, // head and shoulders, drawn with two rounded boxes
 };
 
 // A disc that empties clockwise from noon like a clock (C25: the power-ups'

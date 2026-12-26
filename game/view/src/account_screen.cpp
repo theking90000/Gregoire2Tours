@@ -9,13 +9,21 @@ using Action                       = AccountAction;
 using Page                         = AccountPage;
 constexpr auto&            kColors = kMenuStyle.button.colors;
 constexpr std::string_view kKeys   = "0123456789abcdef";
+using Keypad                       = std::array<ui::Buttons, 2>;
+
+[[nodiscard]] std::string_view letters(const AccountFrame& state) noexcept {
+    if (state.numbers) {
+        return "1234567890_-";
+    }
+    return state.uppercase ? "AZERTYUIOPQSDFGHJKLMWXCVBN_-" : "azertyuiopqsdfghjklmwxcvbn_-";
+}
 
 // Five rows of controls. In landscape the instructions move to their left
 // so the keypad can keep the same touch targets on a short screen.
 class Panel {
 public:
     Panel(ui::Batch& batch, const ui::Font& font, const ui::Screen& screen, ui::Buttons& buttons,
-          ui::Buttons& keypad)
+          Keypad& keypad)
         : batch_(batch), font_(font), screen_(screen), buttons_(buttons), keypad_(keypad) {
         const auto room  = screen.safe.size();
         const bool wide  = room.x > room.y * 1.25f;
@@ -73,13 +81,33 @@ public:
             const int  number = i == 0 ? 10 : i - 1;
             const int  pos    = recovery ? i : number;
             const auto key    = static_cast<ui::ButtonId>(i);
-            draw(keypad_, key, kKeys.substr(key, 1), cell(pos / columns, pos % columns, columns),
-                 kColors.blue, code.size() < length);
+            draw(keypad_.front(), key, kKeys.substr(key, 1),
+                 cell(pos / columns, pos % columns, columns), kColors.blue, code.size() < length);
         }
         choice(Action::Back, "Retour", 4, kColors.violet, 0, 3);
         choice(Action::Undo, "Effacer", 4, kColors.blue, 1, 3, !code.empty());
         choice(Action::Confirm, recovery ? "Suite" : "Valider", 4, kColors.green, 2, 3,
                code.size() == length);
+    }
+
+    void username(const AccountFrame& state) {
+        const auto text = text_line("{}|", state.code);
+        heading("Pseudo public", text.view(), "3 à 16 lettres sans accent, 0-9, _ ou -");
+        const auto keys    = letters(state);
+        const int  columns = state.numbers ? 3 : 7;
+        for (usize i = 0; i < keys.size(); ++i) {
+            const auto key   = static_cast<ui::ButtonId>(i);
+            const auto index = static_cast<int>(i);
+            draw(keypad_.at(i / ui::Buttons::kMaxButtons), key, keys.substr(i, 1),
+                 cell(index / columns, index % columns, columns), kColors.blue,
+                 state.code.size() < kUsernameMax);
+        }
+        choice(Action::Back, "Retour", 4, kColors.violet, 0, 5);
+        choice(Action::Shift, state.uppercase ? "abc" : "ABC", 4, kColors.blue, 1, 5,
+               !state.numbers);
+        choice(Action::Numbers, state.numbers ? "Lettres" : "123", 4, kColors.blue, 2, 5);
+        choice(Action::Undo, "Effacer", 4, kColors.blue, 3, 5, !state.code.empty());
+        choice(Action::Confirm, "OK", 4, kColors.green, 4, 5, valid_username(state.code));
     }
 
     void devices(const AccountFrame& state) {
@@ -104,16 +132,16 @@ public:
 
     void home(const AccountFrame& state) {
         if (state.name.empty()) {
-            heading("En ligne", "Sans e-mail ni mot de passe",
-                    "Le jeu reste accessible hors ligne.");
+            heading("Compte", "Sans e-mail ni mot de passe", "Le jeu reste accessible hors ligne.");
             choice(Action::Create, "Créer un compte", 0, kColors.green);
             choice(Action::Link, "Lier cet appareil", 1);
             choice(Action::Recover, "Code de secours", 2);
         } else {
-            const auto name = text_line("Compte {}", state.name);
-            heading("En ligne", name.view(),
+            heading("Compte", state.username.empty() ? state.name : state.username,
                     state.self.empty() ? "Actualisez pour vérifier." : state.sync);
-            choice(Action::Ranking, "Classement", 0, kColors.green);
+            choice(Action::Username,
+                   state.username.empty() ? "Choisir un pseudo" : "Modifier le pseudo", 0,
+                   kColors.green);
             choice(Action::Approve, "Valider un appareil", 1);
             choice(Action::Devices, "Mes appareils", 2);
             choice(Action::Security, "Sécurité du compte", 3, kColors.violet);
@@ -123,16 +151,15 @@ public:
     }
 
     void ranking(const AccountFrame& state) {
-        const auto& board = state.ranking;
-        auto        name  = text_line("Compte {}", state.name);
-        TextLine    personal;
+        const auto& board    = state.ranking;
+        auto        name     = text_line("Connectez-vous pour apparaître ici.");
+        auto        personal = text_line("Réglages · Compte");
         if (board) {
             const auto& me = board->me;
-            if (me.rank == 0) {
-                personal = text_line("Terminez un vol pour entrer.");
-            } else {
-                name     = text_line("{} · Rang {}", me.name, me.rank);
-                personal = text_line("{} points", me.score);
+            if (!me.name.empty()) {
+                name     = text_line("{}", me.label());
+                personal = me.rank == 0 ? text_line("Terminez un vol pour entrer.")
+                                        : text_line("Rang {} · {} points", me.rank, me.score);
             }
             if (board->top.empty()) {
                 middle("Aucun score pour le moment.", 1);
@@ -147,15 +174,18 @@ public:
                     entry.name == me.name ? kMenuStyle.heading.color : kUiStyle.text.color;
                 const auto rank   = text_line("{}", entry.rank);
                 const auto points = text_line("{}", entry.score);
-                const auto label  = entry.name == me.name ? "Vous" : std::string_view(entry.name);
+                const auto label  = entry.label();
                 right_text(batch_, font_, rank.view(), {first.min.x + width_ * 0.09f, y},
                            text_style(size, color));
                 left_text(batch_, font_, label, {first.min.x + width_ * 0.15f, y},
-                          text_style(fitted_size(font_, label, size, width_ * 0.34f), color));
+                          text_style(fitted_size(font_, label, size, width_ * 0.54f), color));
                 right_text(
                     batch_, font_, points.view(), {first.max.x, y},
-                    text_style(fitted_size(font_, points.view(), size, width_ * 0.47f), color));
+                    text_style(fitted_size(font_, points.view(), size, width_ * 0.28f), color));
             }
+        } else if (!state.name.empty() && state.can_manage) {
+            name     = text_line("{}", state.username.empty() ? state.name : state.username);
+            personal = {};
         }
         heading("Classement", name.view(), personal.view());
         line(state.ranking_status.empty() ? state.score_status : state.ranking_status, 0.93f,
@@ -167,15 +197,13 @@ public:
     void show(const AccountFrame& state) {
         if (state.busy) {
             heading("En ligne", "Connexion en cours…");
-            choice(Action::Back, "Retour à l’accueil", 4);
+            choice(Action::Back, "Retour aux réglages", 4);
             return;
         }
-        if (state.page != Page::Ranking) {
-            line(state.message, 0.93f, kMenuStyle.news.text.body, kMenuStyle.heading.color);
-        }
+        line(state.message, 0.93f, kMenuStyle.news.text.body, kMenuStyle.heading.color);
         switch (state.page) {
         case Page::Home: home(state); return;
-        case Page::Ranking: ranking(state); return;
+        case Page::Username: username(state); return;
         case Page::Security:
             heading("Sécurité du compte");
             choice(Action::Renew, "Nouveau code de secours", 0);
@@ -203,7 +231,7 @@ public:
         case Page::Create:
             heading("Créer un compte", "Le profil et le score seront partagés",
                     "avec le serveur du jeu.");
-            middle("Un nom aléatoire et le meilleur score", 0);
+            middle("Le pseudo et le meilleur score", 0);
             middle("seront visibles dans le classement.", 1);
             break;
         case Page::Merge:
@@ -276,7 +304,7 @@ private:
     const ui::Font&   font_;
     const ui::Screen& screen_;
     ui::Buttons&      buttons_;
-    ui::Buttons&      keypad_;
+    Keypad&           keypad_;
     // NOLINTEND(cppcoreguidelines-avoid-const-or-ref-data-members)
     f32  scale_;
     f32  width_;
@@ -286,38 +314,80 @@ private:
 };
 } // namespace
 
+std::optional<AccountInput> AccountScreen::take() noexcept {
+    if (input_.empty()) {
+        return {};
+    }
+    const auto item = input_.front();
+    input_.pop();
+    return item;
+}
+
 ScreenInput AccountScreen::feed(const input::Event& event) noexcept {
-    const auto button = buttons_.feed(event);
-    const auto key    = keypad_.feed(event);
+    const auto button  = buttons_.feed(event);
+    bool       claimed = button.claimed;
+    for (auto& pad : keypad_) {
+        const auto key = pad.feed(event);
+        claimed        = claimed || key.claimed;
+        if (active_ && key.pressed && *key.pressed < keys_.size()) {
+            static_cast<void>(input_.push({Action::Digit, keys_[*key.pressed]}));
+        }
+    }
     if (!active_) {
         return {};
     }
-    const bool escape = event.type == input::EventType::KeyDown && event.key == input::Key::Escape;
-    if (escape && event.repeat) {
+    if (event.type == input::EventType::Character && editing_) {
+        if (event.character >= 32 && event.character < 127) {
+            static_cast<void>(input_.push({Action::Digit, static_cast<char>(event.character)}));
+        }
         return {.claimed = true, .intent = std::nullopt};
     }
-    if (key.pressed) {
-        input_ = AccountInput{Action::Digit, kKeys[*key.pressed]};
-    } else if (button.pressed || escape) {
-        const auto action = escape ? Action::Back : static_cast<Action>(*button.pressed);
-        if (action == Action::Back && home_) {
-            return {.claimed = true, .intent = FlowIntent::Back};
-        }
-        input_ = AccountInput{action};
+    std::optional<Action> pressed;
+    if (button.pressed) {
+        pressed = static_cast<Action>(*button.pressed);
     }
-    return {.claimed =
-                button.claimed || key.claimed || escape || event.type == input::EventType::KeyDown,
-            .intent = std::nullopt};
+    if (event.type == input::EventType::KeyDown) {
+        claimed = true;
+        if (!event.repeat && event.key == input::Key::Escape) {
+            pressed = Action::Back;
+        }
+        if (editing_ && !event.repeat && event.key == input::Key::Enter) {
+            pressed = Action::Confirm;
+        }
+        if (editing_ && event.key == input::Key::Backspace) {
+            pressed = Action::Undo;
+        }
+    }
+    if (pressed == Action::Back && home_) {
+        input_.clear();
+        return {.claimed = true, .intent = FlowIntent::Back};
+    }
+    if (pressed) {
+        static_cast<void>(input_.push({*pressed}));
+    }
+    return {.claimed = claimed, .intent = std::nullopt};
 }
 
-void AccountScreen::build(ui::Batch& batch, const ui::Screen& screen,
-                          const AccountFrame* frame) noexcept {
+void AccountScreen::build(ui::Batch& batch, const ui::Screen& screen, const AccountFrame* frame,
+                          bool ranking) noexcept {
     buttons_.clear();
-    keypad_.clear();
+    for (auto& pad : keypad_) {
+        pad.clear();
+    }
     active_ = frame != nullptr;
-    if (frame != nullptr) {
-        home_ = frame->page == Page::Home || frame->busy;
-        Panel(batch, font_, screen, buttons_, keypad_).show(*frame);
+    if (!active_) {
+        input_.clear();
+        return;
+    }
+    home_    = ranking || frame->page == Page::Home || frame->busy;
+    editing_ = !home_ && (frame->page == Page::Username || frame->page == Page::Approve ||
+                          frame->page == Page::Recover);
+    keys_    = frame->page == Page::Username ? letters(*frame) : kKeys;
+    Panel panel(batch, font_, screen, buttons_, keypad_);
+    if (ranking) {
+        panel.ranking(*frame);
+    } else {
+        panel.show(*frame);
     }
 }
 } // namespace g2t::view

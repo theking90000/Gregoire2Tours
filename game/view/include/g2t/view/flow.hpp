@@ -38,7 +38,8 @@ namespace g2t::view {
 // « Rejouer » in the pause leads to Departure too (decision 17).
 enum class GameScreen : u8 {
     Title,     // the next game waits under the title screen (decisions 1, 20)
-    Account,   // optional online account (C26)
+    Account,   // account management from settings
+    Ranking,   // public or personal leaderboard from the title
     News,      // the changelog, over the waiting game (C13 T5, the user's request)
     Settings,  // music, effects, graphics, over the waiting game (C17 T7, C32)
     Credits,   // the credits, opened from the settings (C32 choice 15 b)
@@ -58,7 +59,8 @@ enum class FlowIntent : u8 {
     Back,      // Escape: back, or the pause in flight
     Pause,     // P, the HUD's pause button, a focus loss
     Resume,    // « Reprendre » on the pause menu, P while paused
-    Account,   // optional online account (C26)
+    Account,   // account management from settings
+    Ranking,   // public or personal leaderboard from the title
     News,      // the title's « Nouveautés »
     Settings,  // the title's round button (C17 T7)
     Credits,   // the settings' « Crédits » (C32)

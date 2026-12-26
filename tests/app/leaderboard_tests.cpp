@@ -88,4 +88,25 @@ TEST_CASE("ranking: ordered top ten, ties, personal rank and inconsistent respon
         R"({"me":{"name":"abcdef01","rank":1,"score":10},"top":[{"name":"abcdef01","rank":1,"score":11}]})",
         kOwner));
 }
+
+TEST_CASE(
+    "ranking: public responses omit the personal entry and display names keep their tie order") {
+    const auto public_board = app::read_ranking(
+        R"({"top":[{"name":"00000001","username":"Zulu-7","rank":1,"score":15},{"name":"00000002","username":"Ace","rank":2,"score":15},{"name":"00000003","rank":3,"score":8}]})",
+        "");
+    const auto board = public_board.value_or(view::Ranking{});
+    REQUIRE(board.top.size() == 3);
+    CHECK(board.me.name.empty());
+    CHECK(board.top[0].label() == "Zulu-7");
+    CHECK(board.top[1].label() == "Ace");
+    CHECK(board.top[2].label() == "00000003");
+    CHECK_FALSE(app::read_ranking(R"({"top":[]})", kOwner));
+    CHECK_FALSE(app::read_ranking(R"({"top":[],"me":{"name":"abcdef01","rank":0,"score":0}})", ""));
+    CHECK_FALSE(app::read_ranking(
+        R"({"top":[{"name":"00000001","username":"A B","rank":1,"score":15}]})", ""));
+    CHECK(view::valid_username("aZ0"));
+    CHECK(view::valid_username("Le-Pilote_123456"));
+    CHECK_FALSE(view::valid_username("Le-Pilote_1234567"));
+    CHECK_FALSE(view::valid_username("AA"));
+}
 } // namespace

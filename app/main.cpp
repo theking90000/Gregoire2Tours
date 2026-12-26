@@ -1108,7 +1108,8 @@ private:
     void update_online(rules::Game& game, Seconds now) {
         using enum view::GameScreen;
         const auto screen = flow_.flow().screen();
-        if (screen != Title && screen != Account && screen != Shop && screen != Over) {
+        if (screen != Title && screen != Account && screen != Ranking && screen != Settings &&
+            screen != Shop && screen != Over) {
             return;
         }
         account_.update(interface_.take_account());
@@ -1119,7 +1120,7 @@ private:
                 progress_.prepare(*world_);
             }
         }
-        account_.update_leaderboard(now);
+        account_.update_leaderboard(now, screen == Ranking);
     }
 
     // The save (C30): read once, before anything uses it.

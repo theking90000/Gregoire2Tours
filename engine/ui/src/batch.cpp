@@ -146,6 +146,20 @@ void Batch::pie(Vec2 center, f32 diameter, f32 share, const PieStyle& style) noe
 }
 
 void Batch::icon(Icon icon, Vec2 center, Vec2 size, const IconStyle& style) noexcept {
+    if (icon == Icon::Person) {
+        const f32  side = std::min(size.x, size.y);
+        const auto part = [&](f32 y, f32 radius, f32 width) {
+            const Vec2 at   = center + Vec2{0.0f, y * side};
+            const Vec2 half = Vec2{width * 0.5f, radius} * side;
+            box({.min = at - half, .max = at + half}, {.top     = style.top,
+                                                       .bottom  = style.bottom,
+                                                       .radius  = radius * side,
+                                                       .outline = style.outline});
+        };
+        part(-0.25f, 0.23f, 0.46f);
+        part(0.27f, 0.19f, 0.86f);
+        return;
+    }
     const Vec2 half  = size * 0.5f;
     const f32  reach = style.outline.width + kEdge;
     Quad       quad  = shape_quad(QuadKind::Icon, center, half, half + Vec2{reach, reach});

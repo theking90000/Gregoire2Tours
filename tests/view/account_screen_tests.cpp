@@ -63,20 +63,59 @@ TEST_CASE("ranking: the top ten, personal rank, refresh and back fit a small saf
     view::AccountFrame  frame;
     frame.name = "ab1234cd";
     frame.ranking.emplace();
-    frame.ranking->me = {107245, frame.name, 105100};
+    frame.ranking->me = {107245, frame.name, 105100, "Le-Pilote_123456"};
     for (u64 rank = 1; rank <= 10; ++rank) {
-        frame.ranking->top.push_back({rank, "88888888", 1234567890 - rank});
+        frame.ranking->top.push_back({rank, "88888888", 1234567890 - rank, "WWWWWWWWWWWWWWWW"});
     }
     for (const Vec2 size : {Vec2{280, 540}, Vec2{568, 280}}) {
         const auto screen =
             ui::Screen::of(size, 1, {{0.05f, 0.07f}, {0.95f, 0.93f}}, view::kUiStyle.scale);
         const auto press = [&](usize position) {
             batch->clear();
-            menu.build(*batch, screen, &frame);
+            menu.build(*batch, screen, &frame, true);
             CHECK(batch->dropped() == 0);
             usize index = 0;
             for (const auto& quad : batch->quads()) {
                 if (quad.sheen <= 0 || index++ != position) {
+                    continue;
+                }
+                CHECK(screen.safe.contains(quad.rect.center()));
+                for (auto type : {input::EventType::PointerDown, input::EventType::PointerUp}) {
+                    const auto response =
+                        menu.feed({.type     = type,
+                                   .kind     = input::PointerKind::Touch,
+                                   .pointer  = 1,
+                                   .position = screen.normalized(quad.rect).center(),
+                                   .screen   = size});
+                    if (index == 1 && type == input::EventType::PointerUp) {
+                        CHECK(response.intent == view::FlowIntent::Back);
+                    }
+                }
+            }
+            return menu.take();
+        };
+        const auto update = press(1);
+        CHECK((update && update->action == view::AccountAction::Ranking));
+        const auto back = press(0);
+        CHECK_FALSE(back);
+    }
+}
+
+TEST_CASE("account: a username fits the small safe area and accepts typed characters in order") {
+    const auto          batch = std::make_unique<ui::Batch>();
+    view::AccountScreen menu(testing::game_font().font);
+    view::AccountFrame  frame;
+    frame.page = view::AccountPage::Username;
+    for (const Vec2 size : {Vec2{280, 540}, Vec2{568, 280}}) {
+        const auto screen =
+            ui::Screen::of(size, 1, {{0.05f, 0.07f}, {0.95f, 0.93f}}, view::kUiStyle.scale);
+        const auto keys = [&] {
+            batch->clear();
+            menu.build(*batch, screen, &frame);
+            CHECK(batch->dropped() == 0);
+            std::string digits;
+            for (const auto& quad : batch->quads()) {
+                if (quad.sheen <= 0) {
                     continue;
                 }
                 CHECK(screen.safe.contains(quad.rect.center()));
@@ -87,16 +126,36 @@ TEST_CASE("ranking: the top ten, personal rank, refresh and back fit a small saf
                                                  .position = screen.normalized(quad.rect).center(),
                                                  .screen   = size}));
                 }
+                if (const auto input = menu.take();
+                    input && input->action == view::AccountAction::Digit) {
+                    digits.push_back(input->digit);
+                }
             }
-            return menu.take();
+            return digits;
         };
-        frame.page      = view::AccountPage::Home;
-        const auto open = press(0);
-        CHECK((open && open->action == view::AccountAction::Ranking));
-        frame.page        = view::AccountPage::Ranking;
-        const auto update = press(1);
-        CHECK((update && update->action == view::AccountAction::Ranking));
-        const auto back = press(0);
-        CHECK((back && back->action == view::AccountAction::Back));
+        frame.code.clear();
+        frame.numbers   = false;
+        frame.uppercase = false;
+        CHECK(keys() == "azertyuiopqsdfghjklmwxcvbn_-");
+        frame.uppercase = true;
+        CHECK(keys() == "AZERTYUIOPQSDFGHJKLMWXCVBN_-");
+        frame.numbers = true;
+        CHECK(keys() == "1234567890_-");
+        frame.code = "Pilote_123456789";
+        CHECK(keys().empty());
+        for (auto c : std::string_view("Az0_-")) {
+            CHECK(menu.feed({.type = input::EventType::Character, .character = static_cast<u32>(c)})
+                      .claimed);
+        }
+        for (auto c : std::string_view("Az0_-")) {
+            const auto next = menu.take();
+            CHECK((next && next->action == view::AccountAction::Digit && next->digit == c));
+        }
+        CHECK(menu.feed({.type = input::EventType::KeyDown, .key = input::Key::Backspace}).claimed);
+        const auto undo = menu.take();
+        CHECK((undo && undo->action == view::AccountAction::Undo));
+        CHECK(menu.feed({.type = input::EventType::KeyDown, .key = input::Key::Enter}).claimed);
+        const auto submit = menu.take();
+        CHECK((submit && submit->action == view::AccountAction::Confirm));
     }
 }

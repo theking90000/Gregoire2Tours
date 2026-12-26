@@ -282,3 +282,26 @@ TEST_CASE("settings screen: frames, touches, drags, keys and rotations never all
     }
     CHECK(testing::allocation_count() == before);
 }
+
+TEST_CASE("settings screen: account opens only here and returns to settings") {
+    for (const auto& screen : testing::screens) {
+        auto settings = shown(screen, 1);
+        CHECK(settings->layout().account.size().x == 0);
+        settings->build(screen, true);
+        const auto& layout = settings->layout();
+        CHECK(testing::inside(layout.account_touch, screen.safe));
+        CHECK(testing::apart(layout.account_touch, layout.credits_touch));
+        CHECK(testing::apart(layout.account_touch, layout.back_touch));
+        CHECK(settings->batch().dropped() == 0);
+        const auto intent = tap(*settings, screen, layout.account.center()).intent;
+        REQUIRE(intent == view::FlowIntent::Account);
+        view::Flow flow;
+        CHECK(flow.feed(view::FlowIntent::Account) == view::FlowOrder::None);
+        CHECK(flow.screen() == GameScreen::Title);
+        CHECK(flow.feed(view::FlowIntent::Settings) == view::FlowOrder::None);
+        CHECK(flow.feed(view::FlowIntent::Account) == view::FlowOrder::None);
+        CHECK(flow.screen() == GameScreen::Account);
+        CHECK(flow.feed(view::FlowIntent::Back) == view::FlowOrder::None);
+        CHECK(flow.screen() == GameScreen::Settings);
+    }
+}

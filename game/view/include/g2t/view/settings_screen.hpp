@@ -80,6 +80,8 @@ struct SettingsLayout {
     std::array<Vec2, kSettingRows> notches{};
     Rect                           previous{}; // the selector's arrows
     Rect                           next{};
+    Rect                           account{};
+    Rect                           account_touch{};
     Rect                           credits{}; // « Crédits »
     Rect                           credits_touch{};
     Rect                           back{}; // « Retour »
@@ -106,7 +108,7 @@ struct SettingsInput {
 // Bas: a touch on the right arrow or anywhere else on the row goes
 // forward, on the left arrow back, round; the value slides to its place,
 // view::QualityPolicy applies it). Under the panel, « Crédits » (their own
-// screen, CreditsScreen)
+// screen, CreditsScreen), « Compte » when connected builds can sign,
 // and « Retour » (or Escape, Space, Enter). The keyboard: up and down pick
 // a row (shown in yellow once a key is used), left and right change it.
 // Upright, a centred column; on a wide screen a column on the left, the
@@ -136,7 +138,7 @@ public:
 
     // Lays the screen out and fills the batch (empty unless the settings
     // are up or leaving).
-    void build(const ui::Screen& screen) noexcept;
+    void build(const ui::Screen& screen, bool account = false) noexcept;
 
     [[nodiscard]] const ui::Batch&      batch() const noexcept { return batch_; }
     [[nodiscard]] const SettingsLayout& layout() const noexcept { return layout_; }
@@ -187,6 +189,7 @@ private:
     f32                           quality_time_ = 1e9f; // s since it changed
     Vec2                          size_{};              // the screen's, in points, for the touches
 
+    bool           account_ = false;
     SettingsLayout layout_;
     ui::Batch      batch_;
     ui::Buttons    buttons_;

@@ -23,6 +23,7 @@ FlowOrder Flow::feed(FlowIntent intent) noexcept {
         return FlowOrder::None;
     case GameScreen::Shop:
     case GameScreen::Account:
+    case GameScreen::Ranking:
     case GameScreen::News:
     case GameScreen::Settings:
     case GameScreen::Credits: browse(intent); return FlowOrder::None;
@@ -84,6 +85,7 @@ FlowOrder Flow::update(f32 dt, const GameStatus& game) noexcept {
         return FlowOrder::None;
     case GameScreen::Title:
     case GameScreen::Account:
+    case GameScreen::Ranking:
     case GameScreen::News:
     case GameScreen::Settings:
     case GameScreen::Credits:
@@ -124,7 +126,7 @@ std::optional<FlowIntent> Flow::key(input::Key key) const noexcept {
 
 void Flow::open(FlowIntent intent) noexcept {
     switch (intent) {
-    case FlowIntent::Account: go(GameScreen::Account); return;
+    case FlowIntent::Ranking: go(GameScreen::Ranking); return;
     case FlowIntent::News: go(GameScreen::News); return;
     case FlowIntent::Settings: go(GameScreen::Settings); return;
     case FlowIntent::Shop: go(GameScreen::Shop); return;
@@ -137,7 +139,10 @@ void Flow::browse(FlowIntent intent) noexcept {
     // « Retour » is the main button of the news, the settings, the credits
     // (the shop's main button is its own: it takes Enter first).
     if (intent == FlowIntent::Primary || intent == FlowIntent::Back) {
-        go(screen_ == GameScreen::Credits ? GameScreen::Settings : GameScreen::Title);
+        go(screen_ == GameScreen::Credits || screen_ == GameScreen::Account ? GameScreen::Settings
+                                                                            : GameScreen::Title);
+    } else if (intent == FlowIntent::Account && screen_ == GameScreen::Settings) {
+        go(GameScreen::Account);
     } else if (intent == FlowIntent::Credits && screen_ == GameScreen::Settings) {
         go(GameScreen::Credits);
     }
@@ -196,6 +201,7 @@ std::string_view name(GameScreen screen) noexcept {
     switch (screen) {
     case GameScreen::Title: return "title";
     case GameScreen::Account: return "account";
+    case GameScreen::Ranking: return "ranking";
     case GameScreen::News: return "news";
     case GameScreen::Settings: return "settings";
     case GameScreen::Credits: return "credits";

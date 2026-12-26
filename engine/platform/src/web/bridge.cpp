@@ -795,6 +795,8 @@ EM_JS(void, g2t_signed_request, (void* token, void* finish,
         return { status: res.status, data };
     };
     const run = async () => {
+        // An anonymous read does not open IndexedDB or request a challenge.
+        if (!slot) return send(path, method, body);
         const pair = await keys();
         const key = hex(await crypto.subtle.exportKey("raw", pair.publicKey));
         const first = await send("/v1/challenge", "POST", JSON.stringify({ key }));

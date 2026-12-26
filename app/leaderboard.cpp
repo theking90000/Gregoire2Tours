@@ -47,7 +47,18 @@ void forget(platform::Storage& storage, std::string_view slot) {
         (rank == 0) != (score == 0)) {
         return {};
     }
-    return view::RankedScore{rank, std::string(name), score};
+    view::RankedScore entry{rank, std::string(name), score, {}};
+    if (const auto* username = yyjson_obj_get(row, "username")) {
+        if (!yyjson_is_str(username)) {
+            return {};
+        }
+        const std::string_view text(yyjson_get_str(username), yyjson_get_len(username));
+        if (!view::valid_username(text)) {
+            return {};
+        }
+        entry.username = text;
+    }
+    return entry;
 }
 
 [[nodiscard]] std::string encode(u64 score, u64 distance, u64 duration, u64 base) {
@@ -60,13 +71,23 @@ std::optional<view::Ranking> read_ranking(std::string_view body, std::string_vie
     const Document doc(yyjson_read(body.data(), body.size(), 0), yyjson_doc_free);
     const auto*    root = yyjson_doc_get_root(doc.get());
     const auto*    top  = yyjson_obj_get(root, "top");
-    const auto     me   = entry(yyjson_obj_get(root, "me"));
     const usize    size = yyjson_arr_size(top);
-    if (!me || me->name != name || !yyjson_is_arr(top) || size > 10 ||
-        (size < 10 && me->rank > size)) {
+    if (!yyjson_is_arr(top) || size > 10) {
         return {};
     }
-    view::Ranking board{.me = *me, .top = {}};
+    view::Ranking board;
+    const auto*   mine = yyjson_obj_get(root, "me");
+    if (name.empty()) {
+        if (mine != nullptr) {
+            return {};
+        }
+    } else {
+        const auto me = entry(mine);
+        if (!me || me->name != name || (size < 10 && me->rank > size)) {
+            return {};
+        }
+        board.me = *me;
+    }
     for (usize i = 0; i < size; ++i) {
         auto row = entry(yyjson_arr_get(top, i));
         if (!row || row->rank != i + 1 ||
@@ -76,12 +97,12 @@ std::optional<view::Ranking> read_ranking(std::string_view body, std::string_vie
         if (i != 0 && !before(board.top.back(), *row)) {
             return {};
         }
-        if ((row->name == name || row->rank == me->rank) && *row != *me) {
+        if ((row->name == name || row->rank == board.me.rank) && *row != board.me) {
             return {};
         }
         board.top.push_back(std::move(*row));
     }
-    if (me->rank > size && !before(board.top.back(), *me)) {
+    if (board.me.rank > size && !before(board.top.back(), board.me)) {
         return {};
     }
     return board;

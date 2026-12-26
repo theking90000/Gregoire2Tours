@@ -29,6 +29,7 @@ std::string_view name(EventType type) noexcept {
     switch (type) {
     case EventType::KeyDown: return "KeyDown";
     case EventType::KeyUp: return "KeyUp";
+    case EventType::Character: return "Character";
     case EventType::PointerDown: return "PointerDown";
     case EventType::PointerMove: return "PointerMove";
     case EventType::PointerUp: return "PointerUp";

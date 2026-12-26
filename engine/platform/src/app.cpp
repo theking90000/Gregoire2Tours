@@ -143,6 +143,9 @@ void on_event(const sapp_event* event, void* user_data) noexcept {
     using input::EventType;
 
     switch (event->type) {
+    case SAPP_EVENTTYPE_CHAR:
+        runtime.feed.push({.type = EventType::Character, .character = event->char_code});
+        break;
     case SAPP_EVENTTYPE_KEY_DOWN:
     case SAPP_EVENTTYPE_KEY_UP:
         if (toggles_fullscreen(*event)) {

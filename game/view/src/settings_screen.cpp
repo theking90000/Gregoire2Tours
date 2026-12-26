@@ -20,8 +20,13 @@ constexpr ui::ButtonId kBack        = 1;
 constexpr ui::ButtonId kQualityBack = 2; // the selector's left arrow
 constexpr ui::ButtonId kQualityNext = 3; // its right arrow
 constexpr ui::ButtonId kQuality     = 4; // the rest of its row: forward
-// « Crédits » and « Retour », a row under the panel (C32 choice 15 b).
-constexpr std::array kButtons{
+constexpr ui::ButtonId kAccount     = 5;
+constexpr std::array   kButtons{
+    SquareButton{
+        .face  = kStyle.button.colors.green,
+        .icon  = ui::Icon::Person,
+        .label = "Compte",
+    },
     SquareButton{
         .face  = kStyle.button.colors.violet,
         .icon  = ui::Icon::List,
@@ -147,6 +152,8 @@ SettingsInput SettingsScreen::feed(const input::Event& event) noexcept {
     };
     if (result.pressed == kBack) {
         input.intent = FlowIntent::Back;
+    } else if (result.pressed == kAccount) {
+        input.intent = FlowIntent::Account;
     } else if (result.pressed == kCredits) {
         input.intent = FlowIntent::Credits;
     } else if (result.pressed == kQualityBack || result.pressed == kQualityNext ||
@@ -313,20 +320,27 @@ SettingsLayout SettingsScreen::layout_on(const ui::Screen& screen) const noexcep
     layout.previous      = {.min = selector.min, .max = {selector.min.x + th, selector.max.y}};
     layout.next          = {.min = {selector.max.x - th, selector.min.y}, .max = selector.max};
 
-    // « Crédits » and « Retour » in a row under the panel.
-    const f32           size = square_size(false, scale);
-    std::array<Rect, 2> placed{};
-    static_cast<void>(square_row(
-        kButtons, {cx, layout.panel.max.y + (tuning_.button_below * scale) + (size * 0.5f)}, scale,
-        placed));
-    layout.credits       = placed[0];
-    layout.back          = placed[1];
+    // The optional account button joins the existing row.
+    const f32                         size = square_size(false, scale);
+    std::array<Rect, kButtons.size()> placed{};
+    const usize                       start = account_ ? 0 : 1;
+    static_cast<void>(
+        square_row(std::span(kButtons).subspan(start),
+                   {cx, layout.panel.max.y + (tuning_.button_below * scale) + (size * 0.5f)}, scale,
+                   std::span(placed).subspan(start)));
+    if (account_) {
+        layout.account       = placed[0];
+        layout.account_touch = inflated(layout.account, tuning_.touch_slop * scale);
+    }
+    layout.credits       = placed[1];
+    layout.back          = placed[2];
     layout.credits_touch = inflated(layout.credits, tuning_.touch_slop * scale);
     layout.back_touch    = inflated(layout.back, tuning_.touch_slop * scale);
     return layout;
 }
 
-void SettingsScreen::build(const ui::Screen& screen) noexcept {
+void SettingsScreen::build(const ui::Screen& screen, bool account) noexcept {
+    account_ = account;
     batch_.clear();
     buttons_.clear();
     size_   = screen.size;
@@ -337,6 +351,9 @@ void SettingsScreen::build(const ui::Screen& screen) noexcept {
     switch (clock_.screen) {
     case GameScreen::Settings:
         draw(presence(t, tuning_.enter, 1e9f, {.slide = slide}), true);
+        if (account_) {
+            buttons_.add(kAccount, screen.normalized(layout_.account_touch));
+        }
         buttons_.add(kBack, screen.normalized(layout_.back_touch));
         buttons_.add(kCredits, screen.normalized(layout_.credits_touch));
         // The arrows first: a touch elsewhere on the row goes forward.
@@ -345,6 +362,7 @@ void SettingsScreen::build(const ui::Screen& screen) noexcept {
         buttons_.add(kQuality, screen.normalized(layout_.rows.at(index(SettingRow::Quality))));
         return;
     case GameScreen::Title:
+    case GameScreen::Account:
     case GameScreen::Credits:
         if (clock_.previous == GameScreen::Settings && t < kStyle.transition.leave.duration) {
             draw(presence(t, -1.0f, 0.0f, {.slide = slide}), false);
@@ -391,9 +409,11 @@ void SettingsScreen::draw(const Presence& look, bool touchable) noexcept {
         draw_slider(track, knob(row), held, look.alpha);
     }
 
-    for (usize i = 0; i < kButtons.size(); ++i) {
-        const ui::ButtonId id   = i == 0 ? kCredits : kBack;
-        const Rect&        rect = i == 0 ? layout_.credits : layout_.back;
+    constexpr std::array kIds{kAccount, kCredits, kBack};
+    const std::array     rects{layout_.account, layout_.credits, layout_.back};
+    for (usize i = account_ ? 0 : 1; i < kButtons.size(); ++i) {
+        const ui::ButtonId id   = kIds.at(i);
+        const Rect&        rect = rects.at(i);
         square_button(batch_, font_, moved(rect, look.dy), kButtons.at(i),
                       touchable && buttons_.held(id), look.alpha, scale);
     }

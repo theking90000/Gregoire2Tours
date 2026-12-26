@@ -130,6 +130,9 @@ usize receive(char* data, usize size, usize count, void* output) {
 
 [[nodiscard]] SignedReply exchange(const std::string& location, const std::string& method,
                                    const std::string& path, const std::string& body) {
+    if (location.empty()) {
+        return send(method, path, body);
+    }
     auto                          key = device_key(location);
     std::array<unsigned char, 32> raw{};
     usize                         size = raw.size();
@@ -186,13 +189,15 @@ struct SignedClient::Pending {
 #endif
 };
 
-SignedClient::SignedClient(const Storage& storage) {
+SignedClient::SignedClient(const Storage& storage)
 #ifdef __EMSCRIPTEN__
-    if (storage.kind() == StorageKind::Browser)
+    : configured_(true) {
+    constexpr auto kStorage = StorageKind::Browser;
 #else
-    if (storage.kind() == StorageKind::Disk && curl_global_init(CURL_GLOBAL_DEFAULT) == CURLE_OK)
+    : configured_(curl_global_init(CURL_GLOBAL_DEFAULT) == CURLE_OK) {
+    constexpr auto kStorage = StorageKind::Disk;
 #endif
-    {
+    if (configured_ && storage.kind() == kStorage) {
         location_ = storage.location("device-" G2T_SERVICE ".key");
     }
 }
@@ -200,7 +205,7 @@ SignedClient::SignedClient(const Storage& storage) {
 SignedClient::~SignedClient() {
 #ifndef __EMSCRIPTEN__
     pending_.reset();
-    if (available()) {
+    if (configured()) {
         curl_global_cleanup();
     }
 #endif
@@ -211,7 +216,16 @@ std::string_view SignedClient::account_slot() noexcept {
 }
 
 bool SignedClient::start(std::string method, std::string path, std::string body) {
-    if (!available() || busy() || !path.starts_with("/v1/") ||
+    return available() && begin(location_, std::move(method), std::move(path), std::move(body));
+}
+
+bool SignedClient::get_public(std::string path) {
+    return configured() && begin({}, "GET", std::move(path), {});
+}
+
+bool SignedClient::begin(std::string location, std::string method, std::string path,
+                         std::string body) {
+    if (busy() || !path.starts_with("/v1/") ||
         path.find_first_not_of("abcdefghijklmnopqrstuvwxyz", 4) != std::string::npos ||
         body.size() > kLimit || body.contains('\0')) {
         return false;
@@ -225,11 +239,11 @@ bool SignedClient::start(std::string method, std::string path, std::string body)
     }
     pending_ = std::make_unique<Pending>();
 #ifdef __EMSCRIPTEN__
-    web::start_signed(pending_->result, location_, method, path, body, kLimit);
+    web::start_signed(pending_->result, location, method, path, body, kLimit);
 #else
     pending_->worker =
-        std::jthread([pending = pending_.get(), location = location_, method = std::move(method),
-                      path = std::move(path), body = std::move(body)] {
+        std::jthread([pending = pending_.get(), location = std::move(location),
+                      method = std::move(method), path = std::move(path), body = std::move(body)] {
             pending->result = exchange(location, method, path, body);
             pending->ready.store(true, std::memory_order_release);
         });
@@ -260,6 +274,9 @@ SignedClient::SignedClient(const Storage&) {
 SignedClient::~SignedClient() = default;
 std::string_view SignedClient::account_slot() noexcept {
     return {};
+}
+bool SignedClient::get_public(std::string) {
+    return false;
 }
 bool SignedClient::start(std::string, std::string, std::string) {
     return false;
