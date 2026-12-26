@@ -2,12 +2,10 @@ package main
 
 import (
 	"crypto/rand"
-	"crypto/sha256"
 	"database/sql"
 	"fmt"
 	"math/big"
 	"regexp"
-	"strings"
 	"time"
 )
 
@@ -22,17 +20,17 @@ func dispatch(tx *sql.Tx, route, key string, body []byte) (object, error) {
 		if name != "" {
 			return nil, conflict
 		}
+		// Failed recovery must leave even a pending link intact.
+		if route == "POST /v1/recover" {
+			return recoverAccount(tx, key, body)
+		}
 		if _, err = tx.Exec("DELETE FROM links WHERE key=? OR expires<=?", key, time.Now().Unix()); err != nil {
 			return nil, err
 		}
-		switch route {
-		case "POST /v1/link":
+		if route == "POST /v1/link" {
 			return startLink(tx, key)
-		case "POST /v1/recover":
-			return recoverAccount(tx, key, body)
-		default:
-			return newAccount(tx, key, body)
 		}
+		return newAccount(tx, key, body)
 	}
 	if name == "" {
 		return nil, unauthorized
@@ -123,13 +121,12 @@ func listDevices(tx *sql.Tx, name string) (object, error) {
 }
 
 func newAccount(tx *sql.Tx, key string, body []byte) (object, error) {
-	recovery := token(16)
-	hash := sha256.Sum256([]byte(recovery))
+	// The empty hash exists only inside this transaction, until rotate succeeds.
 	for range 4 {
 		name := token(4)
 		res, err := tx.Exec(`INSERT INTO accounts(name,recovery_hash)
-            SELECT ?1,?2 WHERE NOT EXISTS (SELECT 1 FROM usernames WHERE username=?1)
-            ON CONFLICT(name) DO NOTHING`, name, hash[:])
+            SELECT ?1,X'' WHERE NOT EXISTS (SELECT 1 FROM usernames WHERE username=?1)
+            ON CONFLICT(name) DO NOTHING`, name)
 		if err != nil {
 			return nil, err
 		}
@@ -137,42 +134,13 @@ func newAccount(tx *sql.Tx, key string, body []byte) (object, error) {
 			if _, err = setUsername(tx, name, body); err != nil {
 				return nil, err
 			}
-			_, err = tx.Exec("INSERT INTO devices VALUES(?,?)", key, name)
-			return object{"recovery": recovery}, err
+			if _, err = tx.Exec("INSERT INTO devices VALUES(?,?)", key, name); err != nil {
+				return nil, err
+			}
+			return rotate(tx, name)
 		}
 	}
 	return nil, conflict
-}
-
-func rotate(tx *sql.Tx, name string) (object, error) {
-	code := token(16)
-	hash := sha256.Sum256([]byte(code))
-	_, err := tx.Exec("UPDATE accounts SET recovery_hash=? WHERE name=?", hash[:], name)
-	return object{"recovery": code}, err
-}
-
-func recoverAccount(tx *sql.Tx, key string, body []byte) (object, error) {
-	var req struct{ Recovery string }
-	if !decode(body, &req) || len(req.Recovery) != 32 {
-		return nil, invalid
-	}
-	hash := sha256.Sum256([]byte(strings.ToLower(req.Recovery)))
-	var name string
-	err := tx.QueryRow("SELECT name FROM accounts WHERE recovery_hash=?", hash[:]).Scan(&name)
-	if err == sql.ErrNoRows {
-		return nil, problem{403, "invalid_recovery"}
-	}
-	if err != nil {
-		return nil, err
-	}
-	// Recovery assumes loss of the previous devices. Invalidate all of them.
-	if _, err = tx.Exec("DELETE FROM devices WHERE account=?", name); err != nil {
-		return nil, err
-	}
-	if _, err = tx.Exec("INSERT INTO devices VALUES(?,?)", key, name); err != nil {
-		return nil, err
-	}
-	return rotate(tx, name)
 }
 
 var validLinkCode = regexp.MustCompile(`^[0-9]{6}$`)

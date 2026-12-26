@@ -66,7 +66,7 @@ func (a *api) allow(remote, route string, now time.Time) bool {
 	}
 	q.total++
 	switch route {
-	case "POST /v1/approve", "POST /v1/link", "POST /v1/recover", "POST /v1/account":
+	case "POST /v1/approve", "POST /v1/link", "POST /v1/recover", "POST /v1/recovery", "POST /v1/account":
 		q.sensitive++
 		if q.sensitive > 12 {
 			return false
@@ -234,8 +234,11 @@ func (a *api) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	} else {
 		data, err = dispatch(tx, route, key, body)
 	}
-	if err == nil {
-		err = tx.Commit()
+	// A rejected code may only have recorded a failure for this account.
+	if err == nil || err == recoveryDenied {
+		if commitErr := tx.Commit(); commitErr != nil {
+			err = commitErr
+		}
 	} else {
 		_ = tx.Rollback()
 	}

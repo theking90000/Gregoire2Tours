@@ -14,8 +14,10 @@
 
 namespace g2t::view {
 
-inline constexpr usize            kLinkCodeDigits = 6;
-inline constexpr usize            kUsernameMax    = 16;
+inline constexpr usize            kLinkCodeDigits       = 6;
+inline constexpr usize            kRecoveryDigits       = 8;
+inline constexpr usize            kLegacyRecoveryLength = 32;
+inline constexpr usize            kUsernameMax          = 16;
 inline constexpr std::string_view kUsernameChars =
     "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-";
 [[nodiscard]] constexpr bool valid_username(std::string_view text) noexcept {
@@ -30,7 +32,9 @@ enum class AccountPage : u8 {
     Create,
     Link,
     Approve,
+    RecoveryName,
     Recover,
+    LegacyRecover,
     ConfirmRecovery,
     Merge,
     Backup,
@@ -74,6 +78,7 @@ struct AccountFrame {
     std::string              self;
     std::vector<std::string> devices;
     usize                    selected = 0;
+    std::string              recovery_name;
     std::string              code; // temporary, only on the relevant page
 };
 
@@ -89,6 +94,7 @@ enum class AccountAction : u8 {
     Link,
     Approve,
     Recover,
+    LegacyRecover,
     Devices,
     Previous,
     Next,

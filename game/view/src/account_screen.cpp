@@ -65,34 +65,45 @@ public:
     }
 
     void keypad(const AccountFrame& state) {
-        const bool             recovery = state.page == Page::Recover;
-        const usize            length   = recovery ? 32 : kLinkCodeDigits;
-        const std::string_view code     = state.code;
-        const auto             count    = text_line("{} / {}", code.size(), length);
-        heading(recovery ? "Code de secours" : "Valider un appareil",
-                recovery ? code.substr(0, 16) : "Code du nouvel appareil",
-                recovery ? code.substr(std::min<usize>(16, code.size())) : code);
+        const bool             legacy = state.page == Page::LegacyRecover;
+        const bool             link   = state.page == Page::Approve;
+        const usize            digits = link ? kLinkCodeDigits : kRecoveryDigits;
+        const usize            length = legacy ? kLegacyRecoveryLength : digits;
+        const std::string_view code   = state.code;
+        const auto             count  = text_line("{} / {}", code.size(), length);
+        if (legacy) {
+            heading("Ancien code", code.substr(0, 16),
+                    code.substr(std::min<usize>(16, code.size())));
+        } else if (link) {
+            heading("Valider un appareil", "Code du nouvel appareil", code);
+        } else {
+            heading("Code de secours", state.recovery_name, code);
+        }
         if (state.message.empty()) {
             line(count.view(), 0.93f, kMenuStyle.label.size, kMenuStyle.label.color);
         }
-        const int columns = recovery ? 4 : 3;
-        const int keys    = recovery ? 16 : 10;
+        const int columns = legacy ? 4 : 3;
+        const int keys    = legacy ? 16 : 10;
         for (int i = 0; i < keys; ++i) {
             const int  number = i == 0 ? 10 : i - 1;
-            const int  pos    = recovery ? i : number;
+            const int  pos    = legacy ? i : number;
             const auto key    = static_cast<ui::ButtonId>(i);
             draw(keypad_.front(), key, kKeys.substr(key, 1),
                  cell(pos / columns, pos % columns, columns), kColors.blue, code.size() < length);
         }
         choice(Action::Back, "Retour", 4, kColors.violet, 0, 3);
         choice(Action::Undo, "Effacer", 4, kColors.blue, 1, 3, !code.empty());
-        choice(Action::Confirm, recovery ? "Suite" : "Valider", 4, kColors.green, 2, 3,
+        choice(Action::Confirm, link ? "Valider" : "Suite", 4, kColors.green, 2, 3,
                code.size() == length);
     }
 
     void username(const AccountFrame& state) {
         const auto text = text_line("{}|", state.code);
-        heading("Pseudo public", text.view(), "3 à 16 lettres sans accent, 0-9, _ ou -");
+        if (state.page == Page::RecoveryName) {
+            heading("Pseudo actuel", text.view(), "Sans pseudo, saisissez l’identifiant.");
+        } else {
+            heading("Pseudo public", text.view(), "3 à 16 lettres sans accent, 0-9, _ ou -");
+        }
         const auto keys    = letters(state);
         const int  columns = state.numbers ? 3 : 7;
         for (usize i = 0; i < keys.size(); ++i) {
@@ -137,6 +148,7 @@ public:
             choice(Action::Create, "Créer un compte", 0, kColors.green);
             choice(Action::Link, "Lier cet appareil", 1);
             choice(Action::Recover, "Code de secours", 2);
+            choice(Action::LegacyRecover, "Ancien code (32 caractères)", 3, kColors.violet);
         } else {
             heading("Compte", state.username.empty() ? state.name : state.username,
                     state.self.empty() ? "Actualisez pour vérifier." : state.sync);
@@ -160,6 +172,7 @@ public:
         line(state.message, 0.93f, kMenuStyle.news.text.body, kMenuStyle.heading.color);
         switch (state.page) {
         case Page::Home: home(state); return;
+        case Page::RecoveryName:
         case Page::Username: username(state); return;
         case Page::Security:
             heading("Sécurité du compte");
@@ -168,6 +181,7 @@ public:
             choice(Action::Back, "Retour", 4, kColors.violet);
             return;
         case Page::Devices: devices(state); return;
+        case Page::LegacyRecover:
         case Page::Recover:
         case Page::Approve: keypad(state); return;
         case Page::Link:
@@ -180,9 +194,9 @@ public:
             return;
         case Page::Backup:
             heading("Code de secours", "Notez ce code hors de l’appareil.", "Gardez-le secret.");
-            middle(std::string_view(state.code).substr(0, 16), 0);
-            middle(std::string_view(state.code).substr(16), 1);
-            middle("Les deux lignes forment un seul code.", 2);
+            middle(state.code, 0);
+            middle("Pseudo actuel ou identifiant", 1);
+            middle(state.recovery_name, 2);
             choice(Action::Confirm, "J’ai noté le code", 4, kColors.green);
             return;
         case Page::Create:
@@ -337,14 +351,15 @@ void AccountScreen::build(ui::Batch& batch, const ui::Screen& screen, const Acco
         input_.clear();
         return;
     }
-    if (editing_ && frame->page == Page::Create) {
-        // A second queued Enter must not confirm creation before the notice is visible.
+    if (editing_ && (frame->page == Page::Create || frame->page == Page::ConfirmRecovery)) {
+        // A second queued Enter must not confirm before the notice is visible.
         input_.clear();
     }
-    home_    = ranking || frame->page == Page::Home || frame->busy;
-    editing_ = !home_ && (frame->page == Page::Username || frame->page == Page::Approve ||
-                          frame->page == Page::Recover);
-    keys_    = frame->page == Page::Username ? letters(*frame) : kKeys;
+    home_               = ranking || frame->page == Page::Home || frame->busy;
+    const bool username = frame->page == Page::Username || frame->page == Page::RecoveryName;
+    editing_ = !home_ && (username || frame->page == Page::Approve ||
+                          frame->page == Page::Recover || frame->page == Page::LegacyRecover);
+    keys_    = username ? letters(*frame) : kKeys;
     if (ranking) {
         build_ranking(batch, screen, *frame);
     } else {

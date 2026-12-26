@@ -60,6 +60,13 @@ void show_failure(view::AccountFrame& frame, int status, std::string_view path,
         (error == "username_taken" || error == "invalid_username")) {
         frame.page    = Page::Username;
         frame.message = error == "username_taken" ? "Ce pseudo est déjà pris." : "Pseudo invalide.";
+    } else if (path == "/v1/recover" && error == "recovery_limited") {
+        frame.message = "Trop d’essais. Attendez 30 min.";
+    } else if (path == "/v1/recover" && status == 403) {
+        frame.page = frame.recovery_name.empty() ? Page::LegacyRecover : Page::Recover;
+        frame.code.clear();
+        frame.message =
+            frame.recovery_name.empty() ? "Code de secours refusé." : "Pseudo ou code incorrect.";
     } else {
         frame.message = failure(status, path);
     }
@@ -85,6 +92,9 @@ GameAccount::GameAccount(platform::Storage& storage) : storage_(storage), client
 void GameAccount::page(Page next) {
     frame_.message = {};
     frame_.page    = next;
+    if (next == Page::Home) {
+        frame_.recovery_name.clear();
+    }
     if (next != Page::ConfirmRecovery && next != Page::Create) {
         frame_.code.clear();
     }
@@ -132,10 +142,14 @@ void GameAccount::confirm() {
         binding_ = Binding::Allowed;
         page(Page::Home);
         break;
+    case Page::RecoveryName:
     case Page::Username:
     case Page::Create:
         if (!view::valid_username(frame_.code)) {
             frame_.message = "3 à 16 caractères requis.";
+        } else if (frame_.page == Page::RecoveryName) {
+            frame_.recovery_name = frame_.code;
+            page(Page::Recover);
         } else if (frame_.page == Page::Username && frame_.name.empty()) {
             page(Page::Create);
         } else {
@@ -149,13 +163,22 @@ void GameAccount::confirm() {
             request("POST", "/v1/approve", std::format(R"({{"code":"{}"}})", frame_.code));
         }
         break;
+    case Page::LegacyRecover:
     case Page::Recover:
-        if (valid(frame_.code, 32)) {
+        if (frame_.page == Page::LegacyRecover
+                ? valid(frame_.code, view::kLegacyRecoveryLength)
+                : valid(frame_.code, view::kRecoveryDigits, kDigits)) {
             page(Page::ConfirmRecovery);
         }
         break;
     case Page::ConfirmRecovery:
-        request("POST", "/v1/recover", std::format(R"({{"recovery":"{}"}})", frame_.code));
+        if (frame_.recovery_name.empty()) {
+            request("POST", "/v1/recover", std::format(R"({{"recovery":"{}"}})", frame_.code));
+        } else {
+            request("POST", "/v1/recover",
+                    std::format(R"({{"username":"{}","recovery":"{}"}})", frame_.recovery_name,
+                                frame_.code));
+        }
         break;
     case Page::Backup:
         page(Page::Home);
@@ -183,7 +206,10 @@ void GameAccount::act(view::AccountInput input) {
         } else if (frame_.page == Page::Create) {
             frame_.page = Page::Username;
         } else if (frame_.page == Page::ConfirmRecovery) {
-            frame_.page = Page::Recover; // edit the entered code before trying again
+            frame_.page = frame_.recovery_name.empty() ? Page::LegacyRecover : Page::Recover;
+        } else if (frame_.page == Page::Recover) {
+            page(Page::RecoveryName);
+            frame_.code = frame_.recovery_name;
         } else if (frame_.page != Page::Backup) {
             page(frame_.page == Page::Remove ? Page::Devices : Page::Home);
         }
@@ -192,9 +218,10 @@ void GameAccount::act(view::AccountInput input) {
         reload_ranking_       = true;
         frame_.ranking_status = "Actualisation…";
         break;
+    case Recover:
     case Create:
     case Username:
-        page(Page::Username);
+        page(input.action == Recover ? Page::RecoveryName : Page::Username);
         frame_.code      = frame_.username;
         frame_.numbers   = false;
         frame_.uppercase = false;
@@ -205,7 +232,7 @@ void GameAccount::act(view::AccountInput input) {
     case Refresh: request("GET", "/v1/devices"); break;
     case Link: request("POST", "/v1/link"); break;
     case Approve: page(Page::Approve); break;
-    case Recover: page(Page::Recover); break;
+    case LegacyRecover: page(Page::LegacyRecover); break;
     case Devices:
         page(Page::Devices);
         request("GET", "/v1/devices");
@@ -260,7 +287,7 @@ AccountChange GameAccount::read_devices(const yyjson_val* root, const std::strin
 }
 
 void GameAccount::type(char key) {
-    if (frame_.page == Page::Username) {
+    if (frame_.page == Page::Username || frame_.page == Page::RecoveryName) {
         if (frame_.code.size() < view::kUsernameMax && view::kUsernameChars.contains(key)) {
             frame_.code.push_back(key);
         }
@@ -271,7 +298,10 @@ void GameAccount::type(char key) {
     }
     if ((frame_.page == Page::Approve && frame_.code.size() < view::kLinkCodeDigits &&
          kDigits.contains(key)) ||
-        (frame_.page == Page::Recover && frame_.code.size() < 32 && kHex.contains(key))) {
+        (frame_.page == Page::Recover && frame_.code.size() < view::kRecoveryDigits &&
+         kDigits.contains(key)) ||
+        (frame_.page == Page::LegacyRecover && frame_.code.size() < view::kLegacyRecoveryLength &&
+         kHex.contains(key))) {
         frame_.code.push_back(key);
     }
 }
@@ -336,14 +366,16 @@ AccountChange GameAccount::receive(const platform::SignedReply& reply) {
         frame_.devices.clear();
         request("GET", "/v1/devices");
     } else {
-        const auto backup = word(yyjson_obj_get(root, "recovery"));
-        if (!valid(backup, 32)) {
+        const auto backup   = word(yyjson_obj_get(root, "recovery"));
+        const auto username = word(yyjson_obj_get(root, "username"));
+        if (!valid(backup, view::kRecoveryDigits, kDigits) || !view::valid_username(username)) {
             page(Page::Home);
             frame_.message = kInvalid;
             return AccountChange::None;
         }
         page(Page::Backup);
-        frame_.code = backup;
+        frame_.code          = backup;
+        frame_.recovery_name = username;
     }
     return AccountChange::None;
 }

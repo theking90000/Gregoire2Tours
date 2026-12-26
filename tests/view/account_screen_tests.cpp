@@ -19,8 +19,14 @@ TEST_CASE("account: keypads fit a small safe area and submit only complete codes
         keys       = "0123456789";
         code       = "001234";
     }
-    SUBCASE("32 hexadecimal digits for recovery") {
-        frame.page = view::AccountPage::Recover;
+    SUBCASE("eight decimal digits for recovery with a username") {
+        frame.page          = view::AccountPage::Recover;
+        frame.recovery_name = "WWWWWWWWWWWWWWWW";
+        keys                = "0123456789";
+        code                = "00123456";
+    }
+    SUBCASE("32 hexadecimal digits for legacy recovery") {
+        frame.page = view::AccountPage::LegacyRecover;
         keys       = "0123456789abcdef";
         code       = keys + keys;
     }

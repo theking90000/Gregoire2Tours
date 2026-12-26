@@ -161,7 +161,7 @@ func TestLinkRevokeRecoverAndDelete(t *testing.T) {
 	if len(next.call("GET", "/v1/devices", "", 200)["devices"].([]any)) != 2 {
 		t.Fatal("missing device")
 	}
-	next.call("POST", "/v1/recover", `{"recovery":"`+code+`"}`, 409)
+	next.call("POST", "/v1/recover", `{"username":"Gregoire","recovery":"`+code+`"}`, 409)
 	old.call("POST", "/v1/revoke", `{"key":"`+next.key+`"}`, 200)
 	next.call("GET", "/v1/devices", "", 401)
 	code2 := old.call("POST", "/v1/recovery", "{}", 200)["recovery"].(string)
@@ -171,13 +171,13 @@ func TestLinkRevokeRecoverAndDelete(t *testing.T) {
 	}
 	a = testAPI(t, path)
 	old.a, next.a = a, a
-	next.call("POST", "/v1/recover", `{"recovery":"`+code+`"}`, 403)
-	code3 := next.call("POST", "/v1/recover", `{"recovery":"`+code2+`"}`, 200)["recovery"].(string)
+	next.call("POST", "/v1/recover", `{"username":"Gregoire","recovery":"`+code+`"}`, 403)
+	code3 := next.call("POST", "/v1/recover", `{"username":"Gregoire","recovery":"`+code2+`"}`, 200)["recovery"].(string)
 	old.call("GET", "/v1/devices", "", 401)
-	old.call("POST", "/v1/recover", `{"recovery":"`+code2+`"}`, 403)
+	old.call("POST", "/v1/recover", `{"username":"Gregoire","recovery":"`+code2+`"}`, 403)
 	next.call("DELETE", "/v1/account", "", 200)
 	next.call("GET", "/v1/devices", "", 401)
-	old.call("POST", "/v1/recover", `{"recovery":"`+code3+`"}`, 403)
+	old.call("POST", "/v1/recover", `{"username":"Gregoire","recovery":"`+code3+`"}`, 403)
 }
 
 func TestRequestBoundaries(t *testing.T) {
