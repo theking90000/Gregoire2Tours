@@ -1,0 +1,86 @@
+# Essayer le jeu en ligne sur son ordinateur
+
+Par défaut, le jeu fonctionne hors ligne. Pour essayer les comptes, la
+sauvegarde partagée et le classement, lancer le serveur sur son ordinateur
+et compiler le jeu avec son adresse. Aucune publication n’est nécessaire.
+
+## 1. Lancer le serveur
+
+Depuis la racine du dépôt, avec Go 1.23 ou plus récent et un compilateur C.
+Le dossier de test reste à l’écart de la sauvegarde habituelle.
+
+```sh
+umask 077
+mkdir -p build/essai-j6
+(cd server && go build -o ../build/essai-j6/serveur .)
+build/essai-j6/serveur -db build/essai-j6/comptes.db \
+  -listen 127.0.0.1:8080 -origins http://localhost:5173
+```
+
+Laisser ce terminal ouvert. Pour simuler une coupure, arrêter le serveur
+avec Ctrl+C, puis le relancer avec le même fichier. Pour conserver des données
+durablement, utiliser un dossier privé et persistant hors de `build/`.
+Le [guide du serveur](../server/README.md) décrit les sauvegardes, les
+données enregistrées, les contrôles des scores et le protocole.
+
+## 2. Préparer deux appareils de test
+
+### Sur Fedora
+
+Ouvrir un autre terminal à la racine du dépôt. Le client natif connecté
+utilise les bibliothèques de développement de libcurl et d’OpenSSL 3
+(`libcurl-devel`, `openssl-devel`).
+
+```sh
+cmake --preset native-debug -B build/essai-j6/client \
+  -DG2T_ONLINE_URL=http://127.0.0.1:8080
+cmake --build build/essai-j6/client --target g2t
+build/essai-j6/client/app/g2t --save-dir="$PWD/build/essai-j6/pilote-a"
+```
+
+Pour le deuxième appareil, utiliser `pilote-b` au lieu de `pilote-a`.
+Les deux dossiers conservent chacun leur identité. Le mode `--save=memory`
+ne convient pas à cet essai.
+
+### Dans le navigateur
+
+Utiliser deux profils de navigateur distincts pour séparer leurs données.
+Deux onglets du même profil partagent les mêmes données. Choisir un
+navigateur qui prend en charge Ed25519 dans WebCrypto.
+
+```sh
+export EMSCRIPTEN_ROOT="$(em-config EMSCRIPTEN_ROOT)"
+for preset in web-webgl2 web-webgpu
+do
+  cmake --preset "$preset" -DG2T_WEB_BASE=/greg/ \
+    -DG2T_ONLINE_URL=http://127.0.0.1:8080
+done
+just web
+```
+
+Ouvrir [le jeu local](http://localhost:5173/greg/). En cas de port
+différent, corriger aussi `-origins` au lancement du serveur. L’adresse
+`127.0.0.1` désigne toujours la machine qui lance le jeu. Pour un autre
+ordinateur ou un téléphone, utiliser une adresse HTTPS accessible et une
+origine web autorisée. Pour revenir au jeu local dans ces mêmes dossiers de
+compilation, reprendre les commandes CMake avec `-DG2T_ONLINE_URL=`.
+
+## 3. Lier deux appareils
+
+1. Sur A, ouvrir le compte depuis le trophée du record sur l’accueil.
+   Créer le compte et noter le code de secours de 32 caractères. Garder
+   ce code hors de l’appareil et ne le communiquer à personne.
+2. Sur B, demander la liaison. B affiche huit chiffres valables trois minutes.
+3. Sur A, saisir les huit chiffres de B et approuver la liaison.
+   N’approuver que le code affiché sur son propre appareil.
+4. Sur B, actualiser la liste. Vérifier que les deux appareils affichent le
+   même nom de compte et deux identifiants d’appareil distincts.
+
+Chaque appareil signe ses propres demandes. Il n’y a jamais de clé privée à
+copier. En cas de perte d’un appareil, le retirer depuis un autre appareil
+lié. Si tous les appareils sont perdus, entrer le code de secours sur un
+appareil neuf. **La récupération retire tous les anciens appareils et
+remplace le code de secours.** Noter le nouveau code.
+
+La suppression du compte efface les données actives sur le serveur. Elle
+ne supprime pas les copies locales déjà présentes sur les appareils.

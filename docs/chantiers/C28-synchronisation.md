@@ -2,7 +2,7 @@
 
 | Statut | Jalon | Dépend de |
 |---|---|---|
-| Planifié | J6 | C14, C26, C27 |
+| En cours | J6 | C14, C26, C27 |
 
 ## Objectif et périmètre
 
@@ -24,3 +24,5 @@ Le solde disponible reste au minimum à zéro.
 ## Journal
 
 - 2026-12-25 — Périmètre autorisé dans J6. La sauvegarde locale reste prioritaire.
+
+- 2026-12-26 — Démarrage après vérification de C26.

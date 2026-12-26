@@ -2,7 +2,7 @@
 
 | Statut | Jalon | Dépend de |
 |---|---|---|
-| En cours | J6 | C30, C27 |
+| Terminé | J6 | C30, C27 |
 
 ## Objectif et périmètre
 
@@ -18,12 +18,28 @@ commune aux plateformes. Le code de secours est indépendant du fournisseur.
 
 ## Tâches et critères
 
-- [ ] T1 — Client asynchrone, identité locale persistante et signatures.
-- [ ] T2 — Création, liaison, appareils, révocation et secours dans le jeu.
-- [ ] T3 — Tester les échanges avec un serveur local et les échecs hors ligne.
+- [x] T1 — Client asynchrone, identité locale persistante et signatures.
+- [x] T2 — Création, liaison, appareils, révocation et secours dans le jeu.
+- [x] T3 — Tester les échanges avec un serveur local et les échecs hors ligne.
 
 ## Journal
 
 - 2026-12-25 — Périmètre autorisé dans J6. Aucun serveur public à contacter.
 
 - 2026-12-26 — Démarrage après vérification de C27.
+- 2026-12-26 — Client signé dans `04c0894`. `platform::SignedClient`
+  accepte une seule demande à la fois. Une réponse de statut zéro signale
+  un échec local ou réseau. L’identité est propre au service et au stockage
+  local. En natif, le fichier de clé est réservé à son propriétaire sous
+  Fedora. Dans le navigateur, IndexedDB conserve une clé privée non exportable.
+  Essais avec une base temporaire, deux dossiers natifs et un client Wasm
+  sous Chromium. La clé reste utilisable après rechargement. Création,
+  liaison, révocation, récupération, suppression et coupure réseau vérifiées.
+- 2026-12-26 — Menu intégré dans `923b052`. Depuis le trophée du record,
+  `GameAccount` gère les appareils et la récupération. Le compte utilise un
+  nom anonyme du serveur. L'identité locale et les réglages sont séparés du
+  profil. Les signaux de liaison, actualisation et retrait sont disponibles
+  pour la synchronisation. Deux instances temporaires de l'application ont
+  vérifié ce parcours sans lancer de partie. Essais de saisie tactiles
+  simulés sur petit écran. Compilations Fedora avec et sans service, WebGL2
+  connecté. Aucun essai physique sur téléphone.

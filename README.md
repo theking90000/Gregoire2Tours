@@ -22,6 +22,9 @@ just build      # build web de production (WebGPU + WebGL2) → dist/
 Les dépendances C++ (sokol, doctest, sokol-shdc) sont téléchargées par CMake à des
 commits figés au premier `cmake --preset`.
 
+Le jeu reste hors ligne par défaut. Pour tester un compte sur deux appareils,
+voir le [guide du mode en ligne](docs/EN-LIGNE.md) et le [serveur local](server/README.md).
+
 ## Modèles 3D
 
 Les modèles de `assets/models/` sont générés depuis `assets-src/` par les scripts de

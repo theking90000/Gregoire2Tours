@@ -703,11 +703,11 @@ n'ont pas d'équivalent web (C19, décisions 14 et 15).
 - Tous les échanges C++ ↔ JS passent par **`engine/platform/src/web/bridge.cpp`**
   (`EM_JS` / `EMSCRIPTEN_KEEPALIVE`) : zone sûre, sauvegarde, vibration, visibilité de l'onglet,
   partage… **Pas d'Embind.**
-- **100 % local** (C30, décision 10) : jusqu'au jalon J6, **aucun appel réseau**
-  autre que le téléchargement du jeu et de ses assets (et, depuis C34, la lecture de
-  son `version.json` au démarrage, sur le même site) (pas de compte, de serveur, de
-  statistiques ni de publicité) ; la sauvegarde reste sur l'appareil (`localStorage`,
-  dossier de données).
+- **Hors ligne par défaut** (C30, J6). Sans service configuré, seuls le jeu,
+  ses assets et son `version.json` sont téléchargés. Le client facultatif
+  `G2T_ONLINE_URL` contacte le serveur à l'initiative du joueur puis pour
+  son compte lié. La sauvegarde reste disponible sur l'appareil. Les réglages
+  et les clés privées restent locaux. Voir [le guide J6](docs/EN-LIGNE.md).
 - Pas de multithreading Wasm pour l'instant (évite d'exiger les en-têtes COOP/COEP chez
   l'hébergeur).
 - Le site est servi sous la base **`/greg/`** par défaut. Elle se change par

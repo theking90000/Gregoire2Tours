@@ -188,9 +188,9 @@ besoin (pas forcément terminés).
 | C23 | Vérifications rapides (outillage) | C07, C09, C16 | Terminé | [C23](chantiers/C23-outillage.md) |
 | C24 | Le socle des décors (plusieurs biomes) | C07, C08, C13, C16, C17 | Terminé | [C24](chantiers/C24-socle-decors.md) |
 | C25 | Power-ups et objets rares | C11 | Terminé | [C25](chantiers/C25-power-ups.md) |
-| C26 | Identité et appareils (en ligne) | C30, C27 | En cours | [C26](chantiers/C26-appareils.md) |
+| C26 | Identité et appareils (en ligne) | C30, C27 | Terminé | [C26](chantiers/C26-appareils.md) |
 | C27 | Serveur du jeu | C30 | Terminé | [C27](chantiers/C27-serveur.md) |
-| C28 | Synchronisation de la sauvegarde | C14, C26, C27 | Planifié | [C28](chantiers/C28-synchronisation.md) |
+| C28 | Synchronisation de la sauvegarde | C14, C26, C27 | En cours | [C28](chantiers/C28-synchronisation.md) |
 | C29 | Classement en ligne | C26, C27 | Planifié | [C29](chantiers/C29-classement.md) |
 | C30 | Stockage et sauvegarde | C13, C17 | Terminé | [C30](chantiers/C30-stockage.md) |
 | C31 | Missions et défi du jour | C14 | Terminé | [C31](chantiers/C31-missions.md) |
