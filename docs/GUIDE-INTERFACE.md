@@ -155,6 +155,8 @@ Tous dessinés par-dessus le jeu vivant (l'avion attend sur sa piste au titre) :
 | Écran (`view::GameScreen`) | Classe (`game/view`) | Ce qu'on voit | Touches |
 |---|---|---|---|
 | Titre (`Title`) | `TitleScreen` | logo, « Touchez pour jouer », rangée du bas (« Nouveautés ») ; caméra de présentation | Espace, Entrée, un toucher hors des boutons : jouer |
+| Classement (`Ranking`) | `AccountScreen` | Les dix meilleurs scores publics depuis le trophée de l'accueil. Le joueur connecté voit aussi son rang personnel. | Retour à l'accueil, actualisation |
+| Compte (`Account`) | `AccountScreen` | Création, pseudo, liaison et sécurité du compte depuis les réglages. | Pavé tactile ou clavier pour le pseudo, retour aux réglages |
 | Départ (`Departure`) | (titre qui part, HUD qui tombe) | le menu est jeté hors de l'écran, la caméra glisse derrière l'avion, il décolle | — |
 | Vol (`Flying`) | `Hud` | score, pièces, bouton pause | Échap ou P : pause |
 | Pause (`Pause`) | `PauseScreen` | voile, « Pause », « Reprendre » (grand), « Rejouer », « Menu » ; le HUD sous le voile | Espace, Entrée, Échap, P : reprendre |

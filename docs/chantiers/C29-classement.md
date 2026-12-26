@@ -49,3 +49,15 @@ contrôles et exclure les parties aidées par les outils de développement.
   Le test du client Wasm sous Chromium a vérifié la lecture invitée sans
   défi de signature ni création de clé. Un compte temporaire a aussi permis
   de vérifier la saisie et l'affichage du pseudo dans les menus.
+- 2026-12-26 — Refonte visuelle demandée par Martin. Podium or, argent
+  et bronze pour les trois premiers, médailles sur des lignes pleine largeur
+  si les pseudos ne tiennent pas. Les autres places ont chacune une ligne
+  avec un score aligné à droite. Le rang du joueur se distingue en turquoise
+  et reste visible dans un bandeau, même en dehors du top 10. Les visiteurs
+  voient comment rejoindre le classement. Sans score, un trophée invite
+  au premier vol. En paysage, les résultats se répartissent sur deux colonnes.
+- 2026-12-26 — Rendu dans `2469a53`. Contrôle des menus sous Chromium
+  WebGL2, sans partie, avec des entrées de test. Vérification des tableaux
+  vides, à une, deux, trois, quatre et dix places, des pseudos de 16
+  caractères et du rang personnel. Formats testés de 280 à 980 pixels de
+  large, en portrait et paysage. 70 tests natifs ciblés réussis.
