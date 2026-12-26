@@ -2,7 +2,7 @@
 
 | Statut | Jalon | Dépend de |
 |---|---|---|
-| Planifié | J6 | C26, C27 |
+| En cours | J6 | C26, C27 |
 
 ## Objectif et périmètre
 
@@ -23,3 +23,5 @@ contrôles et exclure les parties aidées par les outils de développement.
 ## Journal
 
 - 2026-12-25 — Dernier chantier autorisé. Aucune publication à la clôture.
+
+- 2026-12-26 — Démarrage après vérification de C28.

@@ -84,3 +84,33 @@ remplace le code de secours.** Noter le nouveau code.
 
 La suppression du compte efface les données actives sur le serveur. Elle
 ne supprime pas les copies locales déjà présentes sur les appareils.
+
+## 4. Retrouver sa progression
+
+La synchronisation se fait entre les vols, au démarrage, à la liaison et
+après une modification locale. Utiliser « Actualiser » pour récupérer les
+derniers changements d’un autre appareil resté ouvert. Le jeu garde le meilleur record,
+réunit les objets acquis et les missions terminées, additionne les compteurs
+par appareil et retient le choix le plus récent d’avion ou de livrée.
+La qualité, la musique et le volume des effets restent propres à l’appareil.
+
+Pour un essai à deux, changer de livrée sur A et de volume sur B. Une fois
+le profil envoyé par A, actualiser le compte sur B. La livrée doit suivre
+le compte et le volume doit rester celui de B. En cas de coupure, la
+progression reste sur l’appareil. À la reconnexion, le jeu relit les
+changements de l’autre appareil avant d’envoyer la progression fusionnée.
+
+Les achats restent disponibles hors ligne. Avec 200 pièces avant la coupure,
+A peut améliorer l’aimant pour 150 pièces et B le bouclier pour 150 pièces.
+Les deux achats sont conservés. Le solde disponible affiche zéro. Les
+100 premières pièces gagnées ensuite comblent la différence.
+
+En changeant de compte sur une installation déjà associée, vérifier le
+compte affiché avant d’accepter la fusion de la progression locale.
+Pour garder deux progressions distinctes, utiliser deux dossiers de
+sauvegarde ou deux profils de navigateur.
+
+Un dossier d’essai utilisé avec `--coins=` ou après une partie assistée
+comptabilisée reste local, même au prochain lancement. Utiliser un dossier
+distinct pour ce type d’essai. Le compteur de performances seul ne marque
+pas la sauvegarde.

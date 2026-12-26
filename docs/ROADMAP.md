@@ -190,8 +190,8 @@ besoin (pas forcément terminés).
 | C25 | Power-ups et objets rares | C11 | Terminé | [C25](chantiers/C25-power-ups.md) |
 | C26 | Identité et appareils (en ligne) | C30, C27 | Terminé | [C26](chantiers/C26-appareils.md) |
 | C27 | Serveur du jeu | C30 | Terminé | [C27](chantiers/C27-serveur.md) |
-| C28 | Synchronisation de la sauvegarde | C14, C26, C27 | En cours | [C28](chantiers/C28-synchronisation.md) |
-| C29 | Classement en ligne | C26, C27 | Planifié | [C29](chantiers/C29-classement.md) |
+| C28 | Synchronisation de la sauvegarde | C14, C26, C27 | Terminé | [C28](chantiers/C28-synchronisation.md) |
+| C29 | Classement en ligne | C26, C27 | En cours | [C29](chantiers/C29-classement.md) |
 | C30 | Stockage et sauvegarde | C13, C17 | Terminé | [C30](chantiers/C30-stockage.md) |
 | C31 | Missions et défi du jour | C14 | Terminé | [C31](chantiers/C31-missions.md) |
 | C32 | Réglages : qualité et volumes | C14, C17, C20 | Terminé | [C32](chantiers/C32-reglages.md) |
@@ -625,26 +625,23 @@ Points d'accroche laissés par C11 (relecture T6, 2026-12-12) :
 ---
 
 ### C26 — Identité et appareils (en ligne)
-J6. Idée de l'utilisateur (2026-12-14) : **pas d'e-mail ni de mot de
-passe**, un compte fondé sur des clés. Chaque appareil génère **sa propre paire de
-clés** (la clé privée ne quitte jamais l'appareil, jamais partagée, même par QR code) ;
-le **compte est la liste des clés publiques autorisées**. Lier un appareil : il montre
-un QR code ou un code court contenant sa clé publique, un appareil déjà lié le signe.
-Un appareil perdu se retire depuis un autre. **Récupération** indispensable (Safari
-efface les données d'un site non visité depuis 7 jours) : code de secours à noter
-(par exemple 12 mots), et étude des **passkeys** (même principe, synchronisées par le
-trousseau iCloud ou Google ; simples sur le web, plus dures en natif). Le serveur
-authentifie par défi signé. Remplace l'identifiant d'appareil aléatoire de C20.
+J6. Le trophée de l'accueil donne accès au compte quand le service est
+configuré. Chaque appareil a sa propre clé Ed25519. La clé privée ne quitte
+jamais l'appareil. Un code à huit chiffres identifie la demande de liaison
+pendant trois minutes. Un appareil déjà lié l'approuve par une demande signée.
+On peut retirer un appareil perdu ou récupérer le compte avec le code de
+secours, sans e-mail ni mot de passe. Voir le [guide](EN-LIGNE.md).
 
 ### C27 — Serveur du jeu
-J6, avec C26. Hébergement, API, base de données, sécurité (défis signés,
-limites de débit), coûts, RGPD (presque aucune donnée personnelle grâce aux clés),
-sauvegardes du serveur.
+J6. Un service Go et un fichier SQLite en mode WAL. Les requêtes utilisent
+un défi à usage unique. Voir le [protocole et les consignes d'exploitation](../server/README.md).
+L'hébergement public et la politique de conservation des copies restent à décider.
 
 ### C28 — Synchronisation de la sauvegarde
-J6. Envoi du profil entier et fusion champ par champ selon les règles de
-C20 (décision 9), hors ligne d'abord. À trancher : les pièces dépensées deux fois sur
-deux appareils hors ligne (solde négatif toléré, ou achats validés par le serveur).
+J6. Fusion du profil complet selon les quatre règles de C30 (décision 9).
+Les réglages restent locaux. Deux achats hors ligne sont conservés même si
+leur total dépasse le solde. Les prochains gains couvrent l'écart avant
+que de nouvelles pièces soient disponibles.
 
 ### C29 — Classement en ligne
 J6. Scores signés par l'appareil ; la signature prouve qui, pas que le
