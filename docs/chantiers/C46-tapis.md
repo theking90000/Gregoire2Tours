@@ -43,7 +43,30 @@ et son déblocage restent hors périmètre.
 
 Ces supports mesurent 30 à 33 unités de long pour un Aerolis de 48 unités.
 La roue avant dépasse. Dans la galerie, comparer les vues de dos pour
-vérifier la place laissée aux boutons de C47. Modèle et mouvements à valider.
+vérifier la place laissée aux boutons de C47.
+
+### Maquette animée de T1
+
+Martin valide le principe d'une figure de sélection propre à chaque
+support. Le mouvement de l'avion fait partie du gag. La démonstration
+dure 2,7 s. En vol, l'activation doit être courte et garder l'avion visible.
+La maquette essaie 0,6 s. Ces durées restent à valider.
+
+| Support | Figure de sélection | Effet au choc |
+|---|---|---|
+| Piste de salon | Un rouleau se déplie sous le train puis une vague soulève l'avion. | Brins de tissu |
+| Correspondance | Le billet se plie et fait un tonneau. | Confettis de papier |
+| Bagage cabine | La valise roule, dérape puis rattrape l'avion. | Contenu éparpillé |
+| Amerrissage | La bouée se gonfle et fait rebondir l'avion deux fois. | Bulles |
+| Plateau-repas | La gaufre fait un salto au-dessus du plateau et la fraise rebondit. | Miettes |
+| Turboskate | Les turbines s'allument. L'avion sort du cadre et revient en dérapage. | Étincelles |
+
+Ouvrir la maquette locale `build/c46/v3/index.html` dans un navigateur.
+« Démo » enchaîne les six sélections. Toucher une vignette pour isoler
+un support. Faire glisser pour tourner autour de l'avion. Comparer
+« Rejouer » et « Activer », puis tester les deux esquives et « Choc ».
+L'avion poursuit son vol seul après la rupture. La maquette ne décide
+ni du geste d'activation ni des règles de collision.
 
 ## Règles proposées, à valider après le choix visuel
 
@@ -72,7 +95,8 @@ sans ajout au profil ni aux cinq bonus améliorables.
 ## Tâches
 
 - [ ] T1 — Présenter plusieurs supports sous le même avion de ligne.
-  Comparer la vue de trois quarts et la silhouette vue de derrière.
+  Comparer les six figures, le vol, les esquives et les ruptures en vue
+  de trois quarts et de derrière.
 
 **⏸ Pause : validation par l'utilisateur** du premier modèle à essayer.
 
@@ -126,3 +150,7 @@ Vérifier que le tapis ne rend pas le bouclier inutile.
   Les aperçus `flight.png` et `wide.png` utilisent la galerie des Cimes
   avec un cadrage proche de celui du jeu. Le tapis et la valise ont été
   avancés pour dégager le ×2. La pause de T1 reste en place.
+- 2026-12-26 — Martin demande de privilégier le mouvement et lance la
+  réalisation de la maquette animée des six supports. Essai local avec
+  l'Aerolis et vidéo de 33 s dans `build/c46/v3/` (`C46.mp4`).
+  Pause avant T2 pour valider le rendu et le premier support.
