@@ -432,7 +432,7 @@ void TitleScreen::draw_grid(const Presence& look) noexcept {
     };
     draw(kMissions, layout_.missions, style.colors.green, ui::Icon::Flag, "Missions");
     draw(kNews, layout_.news, style.colors.violet, ui::Icon::List, "Nouveautés");
-    draw(kHangar, layout_.hangar, style.colors.blue, ui::Icon::Plane, "Hangar");
+    draw(kHangar, layout_.hangar, style.colors.blue, ui::Icon::Plane, "Skins");
     draw(kUpgrades, layout_.upgrades, kUpgradeFace, ui::Icon::Upgrade, kUpgradeLabel);
 }
 

@@ -282,7 +282,7 @@ const UPGRADE_FACE = { ...S.powerUps.kinds.afterburner, border: S.tutorial.ivory
 const TITLE_BUTTONS = [
   { id: "missions", color: M.button.colors.green, icon: "flag", label: "Missions" },
   { id: "news", color: M.button.colors.violet, icon: "list", label: "Nouveautés" },
-  { id: "hangar", color: M.button.colors.blue, icon: "plane", label: "Hangar" },
+  { id: "hangar", color: M.button.colors.blue, icon: "plane", label: "Skins" },
   { id: "upgrade", color: UPGRADE_FACE, icon: "upgrade", label: "Améliorations" },
 ];
 
