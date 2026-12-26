@@ -11,9 +11,9 @@ Le dossier de test reste à l’écart de la sauvegarde habituelle.
 
 ```sh
 umask 077
-mkdir -p build/essai-j6
-(cd server && go build -o ../build/essai-j6/serveur .)
-build/essai-j6/serveur -db build/essai-j6/comptes.db \
+mkdir -p build/j6
+(cd server && go build -o ../build/j6/serveur .)
+build/j6/serveur -db build/j6/comptes.db \
   -listen 127.0.0.1:8080 -origins http://localhost:5173
 ```
 
@@ -32,10 +32,10 @@ utilise les bibliothèques de développement de libcurl et d’OpenSSL 3
 (`libcurl-devel`, `openssl-devel`).
 
 ```sh
-cmake --preset native-debug -B build/essai-j6/client \
+cmake --preset native-debug -B build/j6/native \
   -DG2T_ONLINE_URL=http://127.0.0.1:8080
-cmake --build build/essai-j6/client --target g2t
-build/essai-j6/client/app/g2t --save-dir="$PWD/build/essai-j6/pilote-a"
+cmake --build build/j6/native --target g2t
+build/j6/native/app/g2t --save-dir="$PWD/build/j6/pilote-a"
 ```
 
 Pour le deuxième appareil, utiliser `pilote-b` au lieu de `pilote-a`.
@@ -114,3 +114,22 @@ Un dossier d’essai utilisé avec `--coins=` ou après une partie assistée
 comptabilisée reste local, même au prochain lancement. Utiliser un dossier
 distinct pour ce type d’essai. Le compteur de performances seul ne marque
 pas la sauvegarde.
+
+## 5. Consulter le classement
+
+Dans le compte lié, ouvrir « Classement » depuis le trophée. Le serveur
+affiche les dix meilleurs comptes et le rang personnel, même en dehors
+des dix premiers. Il identifie chaque compte par un nom aléatoire. En cas
+d’égalité, le nom détermine l’ordre.
+
+Si le serveur est indisponible, le meilleur résultat en attente est conservé
+localement pour son compte. Revenir au menu une fois la connexion rétablie
+pour terminer l’envoi. En cas de retrait de l’appareil, ce résultat ne doit
+pas passer à un autre compte.
+
+Seul le meilleur score accepté de chaque compte est conservé. Un ancien
+record importé par la sauvegarde, une partie abandonnée ou un essai assisté
+ne donne pas de place au classement. Le serveur vérifie la cohérence du
+score, de la distance, de la durée du vol et du multiplicateur. Il peut
+refuser un résultat impossible, mais ne peut pas distinguer une partie réelle
+d’un résultat inventé qui respecte ces limites.

@@ -2,7 +2,7 @@
 
 | Statut | Jalon | Dépend de |
 |---|---|---|
-| En cours | J6 | C26, C27 |
+| Terminé | J6 | C26, C27 |
 
 ## Objectif et périmètre
 
@@ -17,11 +17,27 @@ contrôles et exclure les parties aidées par les outils de développement.
 
 ## Tâches et critères
 
-- [ ] T1 — Soumission depuis le jeu et affichage du classement.
-- [ ] T2 — Vérifier rejet des incohérences, tri, record et reprise hors ligne.
+- [x] T1 — Soumission depuis le jeu et affichage du classement.
+- [x] T2 — Vérifier rejet des incohérences, tri, record et reprise hors ligne.
 
 ## Journal
 
 - 2026-12-25 — Dernier chantier autorisé. Aucune publication à la clôture.
 
 - 2026-12-26 — Démarrage après vérification de C28.
+- 2026-12-26 — Essai HTTP avec douze comptes temporaires. Dix entrées
+  affichables, rang personnel 12 pour le dernier compte, égalité départagée
+  par le nom anonyme. Un résultat inférieur ne remplace pas le record.
+  Le serveur refuse un score incompatible avec la distance parcourue.
+- 2026-12-26 — Intégration dans `a67605a`. Le trophée donne accès au
+  classement, avec le rang du compte même au-delà de la dixième place.
+  Le jeu envoie les résultats de vols terminés, hors abandons et parties
+  assistées. Le meilleur résultat non envoyé est conservé pour le compte
+  et le service concernés. Les tests couvrent les réponses tardives et
+  la perte de connexion, sans transfert du score à un autre compte.
+- 2026-12-26 — Essai de deux comptes avec serveur temporaire et résultats
+  de test. Un record importé reste absent du classement. Un meilleur score
+  arrivé en cours d'envoi est conservé. Après une coupure, la reprise met
+  à jour le rang de l'autre compte. Interactions vérifiées dans les zones
+  sûres de 280 × 540 et 568 × 280. Pas de partie manuelle. Le contrôle
+  de plausibilité ne protège pas contre un résultat inventé cohérent.

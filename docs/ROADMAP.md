@@ -191,7 +191,7 @@ besoin (pas forcément terminés).
 | C26 | Identité et appareils (en ligne) | C30, C27 | Terminé | [C26](chantiers/C26-appareils.md) |
 | C27 | Serveur du jeu | C30 | Terminé | [C27](chantiers/C27-serveur.md) |
 | C28 | Synchronisation de la sauvegarde | C14, C26, C27 | Terminé | [C28](chantiers/C28-synchronisation.md) |
-| C29 | Classement en ligne | C26, C27 | En cours | [C29](chantiers/C29-classement.md) |
+| C29 | Classement en ligne | C26, C27 | Terminé | [C29](chantiers/C29-classement.md) |
 | C30 | Stockage et sauvegarde | C13, C17 | Terminé | [C30](chantiers/C30-stockage.md) |
 | C31 | Missions et défi du jour | C14 | Terminé | [C31](chantiers/C31-missions.md) |
 | C32 | Réglages : qualité et volumes | C14, C17, C20 | Terminé | [C32](chantiers/C32-reglages.md) |
@@ -644,9 +644,11 @@ leur total dépasse le solde. Les prochains gains couvrent l'écart avant
 que de nouvelles pièces soient disponibles.
 
 ### C29 — Classement en ligne
-J6. Scores signés par l'appareil ; la signature prouve qui, pas que le
-score est honnête : anti-triche côté serveur (plausibilité, rejeu de la partie par sa
-seed, possible grâce au monde déterministe). Affichage dans le jeu.
+J6. Le trophée donne accès aux dix premiers comptes et au rang du joueur.
+Chaque appareil signe ses résultats. Le serveur compare les points, la
+distance, le temps de vol et le multiplicateur. Il conserve le meilleur
+résultat accepté par compte. Une triche plausible reste possible. Le
+serveur ne rejoue pas les parties.
 
 ### C30 — Stockage et sauvegarde
 Séparé de C20 à la demande de l'utilisateur (2026-12-14). Stockage sur l'appareil
@@ -777,6 +779,14 @@ C28 → C29. Un seul chantier à la fois. Tests ciblés, sans partie manuelle
 ni grande campagne combinatoire. Envoyer chaque étape sur `main` sans
 étiquette. Aucun changement de version, aucune publication ni mise en ligne.
 Les essais en jeu sont réservés à Martin.
+
+Le 2026-12-26, **J6 terminé** sur `main`, sans nouvelle version ni
+déploiement. Le serveur local, les comptes par appareil, la synchronisation
+et le classement sont décrits dans le [guide d'essai](EN-LIGNE.md).
+Le jeu reste hors ligne par défaut. Vérifications ciblées sur Fedora,
+échanges avec un serveur temporaire, compilations natives avec et sans
+service et compilations web WebGL2 et WebGPU. Aucun essai de jeu manuel,
+sur téléphone physique ou sur un hébergement public.
 
 Ordre suivi dans J1 : **C04** (il apporte aussi la bibliothèque
 mathématique dont tout le reste a besoin) → C03 → C21 → C02 → C22 → C01 → C05 → C06 → C07 (base)
