@@ -88,6 +88,8 @@ const DEVICES = {
   landscape: { label: "Téléphone paysage", w: 852, h: 393, safe: { top: 0, right: 59, bottom: 21, left: 59 }, phone: true },
   small: { label: "Petit téléphone", w: 320, h: 568, safe: { top: 20, right: 0, bottom: 0, left: 0 }, phone: true },
   "small-landscape": { label: "Petit téléphone paysage", w: 568, h: 320, safe: { top: 0, right: 0, bottom: 0, left: 0 }, phone: true },
+  mini: { label: "280 × 500", w: 280, h: 500, safe: { top: 20, right: 0, bottom: 0, left: 0 }, phone: true },
+  "mini-landscape": { label: "500 × 280", w: 500, h: 280, safe: { top: 0, right: 0, bottom: 0, left: 0 }, phone: true },
   desktop: { label: "Ordinateur", w: 1280, h: 720, safe: { top: 0, right: 0, bottom: 0, left: 0 }, phone: false },
 };
 
@@ -291,6 +293,8 @@ const state = {
 };
 // A link to a view: ?device=landscape&ambiance=pale&paused
 const query = new URLSearchParams(window.location.search);
+state.prepare = query.has("prepare");
+if (query.has("safe")) state.safe = query.get("safe") !== "0";
 for (const key of ["device", "ambiance", "screen"]) if (query.has(key)) state[key] = query.get(key);
 // ?music=3, ?effects=0: a slider's level, 0 (off) to 5 (C32 T1; C17's ?music=0 still mutes).
 for (const key of ["music", "effects"])
@@ -937,7 +941,8 @@ const NOTES = {
   title: "Toucher n'importe où hors des boutons lance la partie (Espace ou Entrée aussi). Le bouton rond de la barre du " +
     "haut (roue dentée) ouvre les réglages (C17 T6). Barre du haut (C14) : le record (coupe) et les pièces gardés sur " +
     "l'appareil, 0 avant toute partie (cas « Progression » ci-dessous) ; pas de « + » (C15, décision 6). « Hangar » " +
-    "(bleu, icône avion, à gauche de « Nouveautés ») ouvre la boutique (C15) ; l'avion porte la livrée équipée. " +
+    "(avion) ouvre les appareils et « Améliorer » (flèche) ouvre directement les bonus. " +
+    "La coupe et « Préparer le vol » montrent seulement la place de ces boutons. " +
     "« Missions » (vert, drapeau, C31) ouvre l'écran des missions, « ×N » sur son coin. L'avion attend au début de la piste (runway.cimes : 180 × 60 m sur sa tour, 100 m sous le plancher de vol, " +
     "sans décor autour). Caméra de présentation de trois quarts avant, qui oscille lentement ; en paysage, l'avion à droite " +
     "du menu.",
@@ -1084,7 +1089,10 @@ function act(id) {
   if (s === "title" && id === "play") start("go", "title", GO.idle + GO.press);
   else if (s === "title" && id === "news") start("news", "title");
   else if (s === "title" && id === "settings") start("settings", "title");
-  else if (s === "title" && id === "hangar") start("shop", "title");
+  else if (s === "title" && (id === "hangar" || id === "upgrade")) {
+    start("shop", "title");
+    shop.bonus = id === "upgrade";
+  }
   else if (s === "title" && id === "missions") start("missions", "title");
   else if (s === "missions" && id === "back") start("title", "missions");
   else if (s === "missions" && id === "challenge") start("go", "missions", GO.idle + GO.press);
@@ -1284,7 +1292,7 @@ function compose(now) {
   };
   const titleOptions = (tap = 1) => ({
     values: { best: state.best, coins: state.balance, multiplier: BOOK ? multiplierOf(MISSION_CASES[state.missionCase].series) : 0 },
-    now, ribbon: RIBBON, tap,
+    now, ribbon: RIBBON, tap, prepare: state.prepare,
   });
   const view = {
     pose: flying(0),
@@ -1528,7 +1536,7 @@ function layoutFrames() {
         setLevel(button.id, Math.round(dragged.level));
       }
       else if (["credits", "news"].includes(state.screen)) drag = { y: p.y, scroll: state.scroll };
-      else if (state.screen === "title") state.tapping = true; // anywhere but on a button: play (on the lift)
+      else if (state.screen === "title" && !button) state.tapping = true; // anywhere but on a button: play (on the lift)
       // C37 (decision 3): a touch on the end of the game lands all its celebrations at once.
       else if (state.screen === "over" && state.overSkip === null && frozenAt === null) state.overSkip = clock() - state.t0;
       // On the shop's strip, a finger may slide the cards (C15 decision 7).
@@ -1618,6 +1626,8 @@ function choices(container, entries, key, onChange, store = state) {
 
 function setupPanel() {
   choices("#devices", Object.entries(DEVICES).map(([id, d]) => [id, d.label]), "device", layoutFrames);
+  $("#prepare").checked = state.prepare;
+  $("#prepare").addEventListener("change", (e) => (state.prepare = e.target.checked));
   choices("#ambiances", Object.entries(AMBIANCES), "ambiance", (name) => applyAmbiance(name));
   for (const key of ["score", "multiplier", "coins"]) {
     const input = $(`#${key}`);
@@ -1884,6 +1894,8 @@ const IDS = ["tower.obstacle", "tower.roof", "tower.decor", "tower.skyline", "ob
 async function main() {
   applyRecord(state.record);
   applyShopCase(shop.case);
+  // C45: show the next offer for an existing profile without buying earlier levels.
+  if (query.has("afterburner")) shop.levels[0] = Math.max(1, Math.min(6, Math.round(Number(query.get("afterburner"))) || 1));
   if (query.has("shop")) state.balance = SHOP_CASES[shop.case].balance;
   else state.balance = RECORDS[state.record].balance; // the title's case keeps its balance
   if (query.has("livery")) shop.asked = indexOf(query.get("livery"));
@@ -1917,7 +1929,7 @@ async function main() {
   shop.confirmAsked = false;
   if (state.screen === "shop" && query.get("tab") === "bonus") {
     shop.bonus = true;
-    if (state.balance < UPGRADE_PRICES[1]) shop.confirm = null;
+    if (state.balance < UPGRADE_PRICES[shop.levels[shop.bonusIndex]]) shop.confirm = null;
   }
   // A still of the wait: the plane keeps the livery worn before.
   if (query.has("loading")) Object.assign(shop, { forceLoading: true, shown: SHOP_CASES[shop.case].equipped });

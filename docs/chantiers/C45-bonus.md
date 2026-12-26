@@ -90,6 +90,26 @@ les aides de `tests/support/world_data.hpp` et le suivi des rangées de
    deux commandes à l'arrivée. Relever alors `sky_coins.count()` et le
    nombre d'indices où `sky_coins.taken(i)` est vrai, hors pièces au sol.
 
+## Maquette de la galerie (T2)
+
+Depuis `tools/gallery`, lancer
+`./node_modules/.bin/vite --host 127.0.0.1 --port 5187 --strictPort`,
+puis ouvrir [l’accueil en portrait](http://127.0.0.1:5187/interface.html?screen=title&device=portrait&afterburner=3&safe=0).
+
+- Toucher **Améliorer** (flèche sur fond orange) ouvre les cinq bonus. Le profil
+  d’exemple possède 2 350 pièces et la postcombustion au niveau 3. Le
+  passage de 16 à 18 s coûte 550 pièces. Le solde reste intact jusqu’à
+  confirmation. Les achats de la galerie sont simulés.
+- **Retour** ramène à l’accueil. **Hangar** (avion sur fond bleu) ouvre Appareils.
+  Les deux onglets restent accessibles depuis les deux entrées.
+- Dans le panneau de la galerie, changer le format ou cocher l’aperçu de
+  **Préparer le vol**. Ce bouton et le trophée s’enfoncent sans lancer de
+  vol. Le classement et les offres de départ ne font pas partie de l’essai.
+
+Le paramètre `afterburner` règle le niveau de départ de 1 à 6. Seule la
+galerie applique les gains de 2 s. Les cinq prix actuels restent à confirmer.
+Les captures locales sont dans `build/c45/maquette/`.
+
 ## Tâches
 
 - [ ] T1 — Relever sur un même parcours, aux niveaux 1, 3 et 6, le temps
@@ -140,3 +160,9 @@ maquette avec le bouton « Préparer le vol » de C47.
   sans tester les raccords. Rapport local dans `build/c45/reference/rapport.json`.
   Les mesures de T1 sont disponibles et la maquette peut avancer séparément.
   Les cases de fin de tâche attendent un `just check` réussi.
+- 2026-12-26 — Maquette T2 soumise à validation. Accueil, aperçu C47 et
+  trajet jusqu’au prix examinés dans Chromium en portrait et paysage
+  (393 × 852, 320 × 568 et 280 × 500 points). Clic et toucher simulé,
+  annulation du geste, onglets et retour vérifiés. Contrôles de disposition
+  et des offres des cinq bonus aux six niveaux réussis, ainsi que
+  `just test`. T2 reste ouverte en raison du contrôle complet signalé en T1.

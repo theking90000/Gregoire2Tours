@@ -159,16 +159,18 @@ export function makeKit(batch, font, { w, h, safe }) {
     labelHang: (big = false) => (big ? M.button.label.bigSize : M.button.label.size) * scale * cap * 0.6,
     /**
      * A big square button (MENU_STYLE.button), its top-left at (x, y): {
-     * color (a name of MENU_STYLE.button.colors), icon, label, big }. The
+     * color (a name of MENU_STYLE.button.colors or a palette), icon, label, big }. The
      * icon is a dark silhouette, the label thick yellow letters across the
      * bottom edge. Returns its rectangle (points) for the touches.
      */
-    square(id, x, y, { color, icon, label, big = false }, { held = false, alpha = 1 } = {}) {
-      const B = M.button, size = kit.squareSize(big);
-      const sink = kit.litBox(x, y, size, size, size * B.radius, B.colors[color], held, alpha);
+    square(id, x, y, { color, icon, label, big = false }, {
+      held = false, alpha = 1, size = kit.squareSize(big), labelWidth = size + M.button.gap * scale * 0.85,
+    } = {}) {
+      const B = M.button;
+      const sink = kit.litBox(x, y, size, size, size * B.radius, B.colors[color] ?? color, held, alpha);
       if (alpha > 0.001) {
         kit.icon(icon, x + size / 2, y + sink + size * 0.44, size * B.icon.size, { top: B.icon.color, opacity: B.icon.opacity }, alpha);
-        const labelSize = kit.fit(label, (big ? B.label.bigSize : B.label.size) * scale, size + B.gap * scale * 0.85);
+        const labelSize = kit.fit(label, (big ? B.label.bigSize : B.label.size) * size / (big ? B.bigSize : B.size), labelWidth);
         kit.line(label, x + size / 2, y + sink + size, labelSize, {
           align: "centre", alpha, color: B.label.color, outline: [M.title.outline.width, M.title.outline.color],
         });
@@ -258,9 +260,10 @@ function drawTopBar(kit, { best, coins }, look, held, shop = false) {
   const size = B.size * s * Math.min(1, (area.right - area.left - 2 * kit.m - fixed) / numbers(1));
   const bestW = pad + icon + B.gap * s + kit.measure(bestText, size, true) + pad;
   const x1 = x0 + bh + B.gap * s;
-  kit.pill(x1, y, bestW, bh, a);
-  kit.icon("trophy", x1 + pad + icon / 2, cy, icon, { ...B.trophy, outline: [B.trophy.outline.width * s, B.trophy.outline.color] }, a);
-  kit.line(bestText, x1 + bestW - pad, cy, size, { align: "right", alpha: a, tabular: true });
+  const bestY = cy + kit.litBox(x1, y, bestW, bh, bh / 2, M.button.colors.blue, held === "ranking", a);
+  kit.icon("trophy", x1 + pad + icon / 2, bestY, icon, { ...B.trophy, outline: [B.trophy.outline.width * s, B.trophy.outline.color] }, a);
+  kit.line(bestText, x1 + bestW - pad, bestY, size, { align: "right", alpha: a, tabular: true });
+  out.push({ id: "ranking", x: x1, y, w: bestW, h: bh, alpha: a });
   // The coins: our coin, the number (and with the shop, a green « + » square at the end).
   const coinsW = pad + icon + B.gap * s + kit.measure(coinText, size, true) + coinsEnd;
   const x2 = area.right - kit.m - coinsW;
@@ -276,10 +279,12 @@ function drawTopBar(kit, { best, coins }, look, held, shop = false) {
   return out;
 }
 
-/** The bottom row of the title screen: « Missions » (C31), « Hangar » (C15, the shop) and « Nouveautés » (T5: the credits moved to the settings, T6). */
+/** The arrow uses the afterburner badge's colours to distinguish it from the plane. */
+const UPGRADE_FACE = { ...S.powerUps.kinds.afterburner, border: S.tutorial.ivory };
 const TITLE_ROW = [
   { id: "missions", color: "green", icon: "flag", label: "Missions" },
-  { id: "hangar", color: "blue", icon: "plane", label: "Hangar" }, // the shop (C15 decision 6)
+  { id: "hangar", color: "blue", icon: "plane", label: "Hangar" },
+  { id: "upgrade", color: UPGRADE_FACE, icon: "upgrade", label: "Améliorer" },
   { id: "news", color: "violet", icon: "list", label: "Nouveautés" },
 ];
 
@@ -315,23 +320,28 @@ function missionsBadge(kit, button, multiplier, held, look, change = null) {
  * `tap`: an extra scale on « Touchez pour jouer » (its press); `badgeChange`:
  * { from, since } when « ×N » has just changed (C37: missionsBadge).
  */
-export function drawTitle(kit, look, held, { values, now, ribbon, tap = 1, badgeChange = null }) {
+export function drawTitle(kit, look, held, { values, now, ribbon, tap = 1, badgeChange = null, prepare = false }) {
   const { area, m, scale } = kit;
   const cx = kit.wide ? area.left + (area.right - area.left) * 0.28 : kit.centreX;
   const columnW = kit.wide ? (area.right - area.left) * 0.5 : area.right - area.left - 2 * m;
-  const out = drawTopBar(kit, values, look.bar ?? SHOWN, held, false); // no « + »: the shop opens from « Hangar » (C15 decision 6)
+  const out = drawTopBar(kit, values, look.bar ?? SHOWN, held);
 
-  // From the bottom: the row, then « Touchez pour jouer ».
-  const row = TITLE_ROW, rowH = kit.rowHeight(row), size = kit.squareSize();
-  const rowCy = area.bottom - m - (rowH - size) - size / 2;
-  const buttons = kit.row(cx, rowCy, row, look.row ?? SHOWN, held);
-  out.push(...buttons);
-  // C31: the multiplier on « Missions »' corner, a small pill « ×N ».
-  const missions = buttons.find((b) => b.id === "missions");
-  if (missions && values.multiplier) missionsBadge(kit, missions, values.multiplier, held === "missions", look.row ?? SHOWN, badgeChange);
+  // Fit four buttons in the same column. A touch on a label counts as a
+  // button press as well. Keep the play prompt at its original height.
+  const row = look.row ?? SHOWN, base = area.bottom - m - kit.labelHang();
+  const pitch = Math.min(kit.squareSize() + M.button.gap * scale, columnW / TITLE_ROW.length);
+  const size = Math.min(kit.squareSize(), pitch * 0.78);
+  TITLE_ROW.forEach((entry, i) => {
+    const x = cx + (i + 0.5 - TITLE_ROW.length / 2) * pitch;
+    const button = kit.square(entry.id, x - size / 2, base - size + row.dy, entry,
+      { held: held === entry.id, alpha: row.alpha, size, labelWidth: pitch - 11 * scale });
+    if (entry.id === "missions" && values.multiplier)
+      missionsBadge(kit, button, values.multiplier, held === entry.id, row, badgeChange);
+    out.push({ ...button, x: x - pitch / 2, w: pitch, h: size + kit.labelHang() });
+  });
   const T = M.tapToPlay, tl = look.tap ?? SHOWN;
   const tapSize = kit.fit(T.text, T.size * scale, columnW) * (1 + T.pulse.amount * Math.sin((2 * Math.PI * now) / T.pulse.period)) * tap;
-  const tapCy = rowCy - size / 2 - T.gap * scale - (T.size * scale * kit.cap) / 2;
+  const tapCy = base - kit.squareSize() - T.gap * scale - (T.size * scale * kit.cap) / 2;
   if (tl.alpha > 0.001)
     kit.batch.rotated(T.tilt * DEG, cx, tapCy + tl.dy, () =>
       kit.line(T.text, cx, tapCy + tl.dy, tapSize, { align: "centre", alpha: tl.alpha, outline: [M.title.outline.width, M.title.outline.color] }));
@@ -344,6 +354,14 @@ export function drawTitle(kit, look, held, { values, now, ribbon, tap = 1, badge
   const logo = logoFit(kit, (kit.wide ? L.landscapeSize : L.size) * scale, columnW * 0.94, room); // 0.94: the tilt widens it
   const bottom = drawLogo(kit, cx, top, logo.size, ll.alpha);
   drawRibbon(kit, cx, bottom + 10 * scale, ribbon, ll.alpha);
+  if (prepare) {
+    // C47 space check only. No offers and no launch on release.
+    const w = 190 * scale, h = 44 * scale;
+    const x = kit.wide ? area.right - m - w : cx - w / 2;
+    const y = (kit.wide ? area.bottom - m : tapCy - 32 * scale) - h + row.dy;
+    out.push(wideButton(kit, "prepare", x, y, w, h, M.button.colors.blue,
+      { text: "Préparer le vol", size: 19 * scale }, held, row.alpha));
+  }
   return out;
 }
 
@@ -1140,7 +1158,7 @@ function drawArrows(kit, crafts, chosen, room, a, held) {
   return out;
 }
 
-// C43: previews use the same increasing gains as the flight.
+// C45: retain the C43 prices pending review.
 export const UPGRADE_PRICES = [0, 150, 300, 550, 1000, 1500];
 const BONUSES = [
   ["afterburner", "Postcombustion", "Survolez les obstacles à pleine vitesse.", 12],
@@ -1149,6 +1167,11 @@ const BONUSES = [
   ["superJump", "Super-saut", "Sautez plus haut pour atteindre les toits.", 20],
   ["shield", "Bouclier", "Absorbez un seul choc avant la fin.", 30],
 ];
+
+function bonusDuration(index, level) {
+  const [kind, , , base] = BONUSES[index];
+  return base + (level - 1) * (kind === "afterburner" ? 2 : level);
+}
 
 function shopTabs(kit, bonus, pill, a, held) {
   const { scale: s, m } = kit;
@@ -1222,7 +1245,7 @@ function drawBonuses(kit, shop, pill, out, look, held) {
   const rowX = listX - width / 2 + pad, end = listX + width / 2 - 2 * pad;
   const gaugeX = rowX + face + X.row.gap * s + pad, gaugeH = Math.min(X.bar.height * s, row * 0.22);
   const chosen = shop.bonusIndex;
-  BONUSES.forEach(([kind, name, , base], i) => {
+  BONUSES.forEach(([kind, name], i) => {
     const level = shop.levels[i], price = UPGRADE_PRICES[level], active = i === chosen;
     const id = "bonus:" + i, y = listY + pad + i * row, cy = y + row / 2, rowH = row - 2 * s;
     if (active || held === id) batch.box(rowX, y + s, width - 2 * pad, rowH, {
@@ -1231,7 +1254,7 @@ function drawBonuses(kit, shop, pill, out, look, held) {
     const gaugeY = cy + Math.min(14 * s, row * 0.21);
     bonusGauges(kit, shop, gaugeX, gaugeY, end - 74 * s - gaugeX, gaugeH, level, active, a);
     const nameY = cy - Math.min(12 * s, rowH * 0.19), em = Math.min(X.row.text * s, rowH * 0.36);
-    const timeW = kit.line((base + (level - 1) * level) + " s", end, nameY, em,
+    const timeW = kit.line(bonusDuration(i, level) + " s", end, nameY, em,
       { alpha: a, align: "right", color: M.label.color, tabular: true });
     kit.line(name, gaugeX, nameY, kit.fit(name, em, end - timeW - 8 * s - gaugeX),
       { alpha: a, color: active ? yellow : S.text.color });
@@ -1242,9 +1265,10 @@ function drawBonuses(kit, shop, pill, out, look, held) {
     out.push({ id, x: rowX, y: y + s, w: width - 2 * pad, h: rowH, alpha: a });
   });
 
-  const [, name, desc, base] = BONUSES[chosen], level = shop.levels[chosen], price = UPGRADE_PRICES[level];
-  const duration = base + (level - 1) * level, poor = shop.balance < price;
-  const change = price ? duration + " s  à  " + (duration + 2 * level) + " s   (+" + 2 * level + " s)" : duration + " s";
+  const [, name, desc] = BONUSES[chosen], level = shop.levels[chosen], price = UPGRADE_PRICES[level];
+  const duration = bonusDuration(chosen, level), poor = shop.balance < price;
+  const next = price ? bonusDuration(chosen, level + 1) : duration;
+  const change = price ? `${duration} s  à  ${next} s   (+${next - duration} s)` : `${duration} s`;
   const detailY = wide ? top + (room - detailH) / 2 : listY + listH + gap;
   kit.panel(detailX - width / 2, detailY, width, detailH, a);
   const text = (value, fraction, em, color) => kit.line(value, detailX, detailY + detailH * fraction,

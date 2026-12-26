@@ -14,7 +14,7 @@ import * as THREE from "three";
 
 const KIND = { glyph: 0, box: 1, star: 2, coin: 3, icon: 4 };
 /** The icons of the shader (C13), by name: their number in the fragment shader. */
-export const ICONS = { gear: 0, trophy: 1, plus: 2, flag: 3, plane: 4, list: 5, play: 6, replay: 7, home: 8, back: 9, ribbon: 10, magnet: 11, flame: 12 };
+export const ICONS = { gear: 0, trophy: 1, plus: 2, flag: 3, plane: 4, list: 5, play: 6, replay: 7, home: 8, back: 9, ribbon: 10, magnet: 11, flame: 12, upgrade: 13 };
 const MAX_QUADS = 2048;
 
 /** [r, g, b, a] of "#RRGGBB" and an opacity. */
@@ -146,6 +146,12 @@ float icon(int id, vec2 q, vec2 h) {
       float inner = max(length(q - vec2(0.42, -0.42)) - 0.62, length(q - vec2(-0.42, -0.42)) - 0.62);
       inner = min(inner, length(q - vec2(0.0, -0.56)) - 0.2);
       return max(outer, -inner);
+  }
+  if (id == 13) { // upgrade: an arrow rising above a bar
+    float head = triangle(q - vec2(0.0, 0.30), 0.55) - 0.045;
+    float stem = roundBox(q + vec2(0.0, 0.19), vec2(0.19, 0.28), 0.04);
+    float bar = roundBox(q + vec2(0.0, 0.76), vec2(0.46, 0.10), 0.06);
+    return min(head, min(stem, bar));
   }
   // ribbon: a band whose ends are cut in a V
   vec2 p = q * h.y;

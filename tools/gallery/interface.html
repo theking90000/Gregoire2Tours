@@ -10,7 +10,7 @@
       #view { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
       #frames { position: fixed; inset: 0; pointer-events: none; }
       /* A device: its body around the screen, the notch, the safe area, the label. */
-      .device { position: absolute; pointer-events: auto; cursor: pointer; box-sizing: content-box; }
+      .device { position: absolute; pointer-events: auto; cursor: pointer; box-sizing: content-box; touch-action: none; user-select: none; }
       .device.phone { border: 9px solid #15191e; border-radius: 34px; margin: -9px; box-shadow: 0 6px 24px rgba(0, 0, 0, .25); }
       .device.screen { outline: 1px solid #8a96a0; }
       .device .notch { position: absolute; background: #000; border-radius: 20px; }
@@ -44,7 +44,7 @@
     <canvas id="view"></canvas>
     <div id="frames"></div>
     <div class="panel" id="panel">
-      <h1><span>Interface (C12 à C37)</span><button type="button" id="toggle">Réduire</button></h1>
+      <h1><span>Interface</span><button type="button" id="toggle">Réduire</button></h1>
       <div class="body">
         <div class="muted"><a href="./">← Galerie des modèles</a> · <a href="./cimes.html">Vue des cimes</a> · <a href="./sons.html">Sons</a></div>
         <div class="legend">
@@ -54,6 +54,11 @@
           au relâché ; Espace ou Entrée = le bouton principal, Échap = retour (ou pause en vol), P = pause.
         </div>
         <div class="row"><b>Écran du jeu (C13)</b><div class="choices" id="screens"></div></div>
+        <div class="row">
+          <b>Accueil et bonus (C45)</b>
+          Touchez « Améliorer » pour voir les cinq bonus et leurs prix. « Hangar » ouvre les appareils.
+          <div><label><input type="checkbox" id="prepare" /> Aperçu de « Préparer le vol » (C47)</label></div>
+        </div>
         <div class="row choices">
           <button type="button" id="replay">Rejouer la transition</button>
           <label><input type="checkbox" id="loop" /> En boucle</label>
