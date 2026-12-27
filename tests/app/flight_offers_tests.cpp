@@ -6,6 +6,7 @@
 #include "game_flow.hpp"
 #include "game_progress.hpp"
 #include "game_shop.hpp"
+#include "leaderboard.hpp"
 #include <doctest/doctest.h>
 #include <support/test_storage.hpp>
 #include <support/ui_data.hpp>
@@ -172,7 +173,16 @@ TEST_CASE(
     run.game.crash_now();
     run.advance();
     const auto result = progress.step(run.game);
-    CHECK((result && result->score == progress.standing().best_score));
+    REQUIRE(result.has_value());
+    const auto flight = result.value_or(progress::FinishedGame{});
+    CHECK(flight.score == progress.standing().best_score);
+    app::ScoreQueue guest;
+    guest.identify(run.storage, {});
+    const int writes = run.storage.writes;
+    guest.record(run.storage, flight, run.game.simulation().current().play_time,
+                 run.game.state().score.base);
+    CHECK(run.storage.writes == writes + 1);
+    CHECK_FALSE(guest.next(0));
     run.advance(130);
     run.key(input::Key::Enter);
     REQUIRE(run.flow.take_launch() == app::Launch::Replay);

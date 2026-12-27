@@ -109,20 +109,18 @@ std::optional<view::Ranking> read_ranking(std::string_view body, std::string_vie
 }
 
 void ScoreQueue::identify(platform::Storage& storage, std::string_view name) {
-    auto slot = name.empty()
-                    ? std::string{}
-                    : std::format("score-{}-{}", platform::SignedClient::account_slot(), name);
+    auto slot = std::format("score-{}-{}", platform::SignedClient::account_slot(),
+                            name.empty() ? "guest" : name);
     if (slot_ == slot) {
         return;
     }
-    if (!slot_.empty()) {
+    // Discovering an account does not yet bind the guest profile to it.
+    if (!guest_ && !slot_.empty()) {
         forget(storage, slot_);
     }
-    *this = {};
-    slot_ = std::move(slot);
-    if (slot_.empty()) {
-        return;
-    }
+    *this            = {};
+    slot_            = std::move(slot);
+    guest_           = name.empty();
     const auto bytes = storage.read(slot_);
     if (!bytes || bytes->empty() || bytes->size() > 256) {
         return;
@@ -158,7 +156,7 @@ void ScoreQueue::record(platform::Storage& storage, const progress::FinishedGame
 }
 
 std::optional<std::string> ScoreQueue::next(Seconds now) {
-    if (pending() || body_.empty() || now < retry_at_) {
+    if (guest_ || pending() || body_.empty() || now < retry_at_) {
         return {};
     }
     sent_    = best_;

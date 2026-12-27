@@ -84,9 +84,9 @@ GameAccount::GameAccount(platform::Storage& storage) : storage_(storage), client
         std::ranges::copy(*bytes, std::as_writable_bytes(std::span(name)).begin());
         if (valid(name, 8)) {
             frame_.name = std::move(name);
-            scores_.identify(storage_, frame_.name);
         }
     }
+    scores_.identify(storage_, frame_.name);
 }
 
 void GameAccount::page(Page next) {
@@ -473,16 +473,21 @@ bool GameAccount::synchronize(save::Saves& saves, Seconds now) {
 
 void GameAccount::record_score(const save::Saves& saves, const progress::FinishedGame& flight,
                                Seconds play_time, f32 base) {
-    if (!frame_.can_manage || frame_.name.empty() || saves.profile_read_only() ||
-        !saves.profile_checked() || saves.profile().best_of(kTrialProfile) != 0) {
+    if (!frame_.can_manage || saves.profile_read_only() || !saves.profile_checked() ||
+        saves.profile().best_of(kTrialProfile) != 0) {
         return;
     }
-    // A previous binding allows offline play, but never sending to an
-    // unverified account, or silently transferring scores between accounts.
-    if (saves.settings().word(kOwner) ==
-        std::format("{}:{}", platform::SignedClient::account_slot(), frame_.name)) {
-        scores_.record(storage_, flight, play_time, base);
+    if (frame_.name.empty()) {
+        // Revocation keeps the former owner's profile on this device.
+        if (saves.settings_read_only() || saves.settings().has(kOwner)) {
+            return;
+        }
+    } else if (saves.settings().word(kOwner) !=
+               std::format("{}:{}", platform::SignedClient::account_slot(), frame_.name)) {
+        // Offline play counts only for a previously bound account.
+        return;
     }
+    scores_.record(storage_, flight, play_time, base);
 }
 
 void GameAccount::read_board(const platform::SignedReply& reply) {

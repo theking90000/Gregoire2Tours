@@ -1,9 +1,11 @@
+#include <g2t/platform/signed_client.hpp>
 #include <g2t/platform/storage.hpp>
 #include <g2t/progress/progress.hpp>
 
 #include "leaderboard.hpp"
 #include <doctest/doctest.h>
 #include <support/allocations.hpp>
+#include <support/test_storage.hpp>
 
 #include <format>
 #include <string>
@@ -13,6 +15,27 @@ using namespace g2t;
 constexpr std::string_view       kOwner = "abcdef01";
 constexpr progress::FinishedGame kFirst{.score = 125, .distance = 1250};
 constexpr progress::FinishedGame kSecond{.score = 450, .distance = 2000};
+
+TEST_CASE("ranking: the best complete guest flight survives restart and stays local") {
+    testing::TestStorage storage;
+    const auto      slot = std::format("score-{}-guest", platform::SignedClient::account_slot());
+    app::ScoreQueue guest;
+    guest.identify(storage, {});
+    guest.record(storage, kFirst, 6.1, 1);
+    guest.record(storage, kSecond, 9.8127, 2);
+    CHECK_FALSE(guest.next(0));
+    const auto best = storage.text(slot);
+    REQUIRE(best == R"({"score":450,"distance":2000,"duration_ms":9813,"multiplier":2})");
+
+    app::ScoreQueue restarted;
+    restarted.identify(storage, {});
+    restarted.record(storage, kFirst, 6.1, 1);
+    restarted.record(storage, {.score = 500, .distance = 5000, .abandoned = true}, 25, 1);
+    CHECK_FALSE(restarted.next(0));
+    restarted.identify(storage, kOwner);
+    CHECK_FALSE(restarted.next(0));
+    CHECK(storage.text(slot) == best);
+}
 
 TEST_CASE("ranking: a better score survives an older reply and a restart") {
     auto            storage = platform::make_memory_storage();

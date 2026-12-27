@@ -33,7 +33,7 @@ aucune partie. Voir le [guide](../EN-LIGNE.md) et le
   un compte existant et la récupération de compte restent distinctes de
   la création. Aucun transfert automatique d’un compte à un autre.
 
-## Décisions de conception proposées
+## Décisions de conception
 
 1. Conserver localement le meilleur **résultat complet admissible** dès
    la fin du vol invité. Garder ensemble points, distance, durée de vol
@@ -58,6 +58,11 @@ aucune partie. Voir le [guide](../EN-LIGNE.md) et le
 
 ## Interfaces
 
+- Sur un profil sans propriétaire, `GameAccount::record_score` confie
+  les quatre valeurs du vol à `ScoreQueue`. L’emplacement
+  `score-account-<service>-guest` est local à l’appareil et reste
+  exclu des envois. Il est distinct du profil synchronisé et des files
+  identifiées par compte.
 - `POST /v1/account` renvoie le pseudo et le code de secours. Après
   « J’ai noté le code », `GET /v1/devices` vérifie la clé de l’appareil
   et fournit l’identifiant du compte. [`GameAccount::bind`](../../app/game_account.cpp)
@@ -119,7 +124,7 @@ Le serveur laisse le classement intact.
   après vérification de ce compte. La 0.41.0 n’y écrit aucun vol invité.
   Un vol ultérieur, même classé, ne permet pas de compléter l’ancien.
 
-### Recommandation à valider
+### Traitement validé à T1
 
 1. **Anciens records.** Garder le record personnel. Reprendre uniquement
    un résultat admissible complet dont le rattachement est établi. Si le
@@ -147,8 +152,8 @@ besoin d’une confirmation supplémentaire du serveur.
   Déterminer ce qui est récupérable pour un compte déjà créé. Présenter
   les cas avec et sans résultat complet et l’impact éventuel sur le serveur.
 
-**⏸ Pause : validation par l'utilisateur** du traitement des anciens records
-et du comportement à la création du compte.
+**Validation du 27/12/2026** — Traitement des anciens records et
+comportement à la création du compte approuvés.
 
 - [ ] T2 — Mémoriser le meilleur vol invité admissible. Vérifier deux vols
   de scores différents, une partie abandonnée, un départ avec bonus,
@@ -195,3 +200,11 @@ au mauvais compte.
   réussit avec Binaryen 134 au lieu de la version 133 attendue.
   Pause avant T2 pour valider le traitement des anciens records et la
   reprise à la création du compte.
+- 2026-12-27 — Diagnostic et deux recommandations de T1 validés.
+  Reprise de T2 à T4 sur `c57-record-invite` à partir de `1493548`.
+- 2026-12-27 — T2. Après 9 000 puis 4 000 points, la file invitée
+  contient toujours le vol de 9 000 au redémarrage. Un abandon à 10 000
+  et un essai assisté à 12 000 le laissent intact. Consultation anonyme
+  sans création de clé. Un profil déjà rattaché reste exclu après
+  suppression du compte. Avec ×2 et jetpack achetés, le résultat de test
+  garde 9 000 points, 81 240 m, 382 400 ms et la base ×1.
