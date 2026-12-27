@@ -23,8 +23,9 @@
 namespace g2t::view {
 
 // The countdown in flight and the same badge, full, in the hangar (C43).
+// Only the disc pulses in the last seconds. The symbol follows the HUD.
 void power_up_badge(ui::Batch& batch, const ui::Font& font, world::PowerUp power_up,
-                    const Rect& rect, f32 share, f32 alpha) noexcept;
+                    const Rect& rect, f32 share, f32 alpha, f32 pulse = 1.0f) noexcept;
 void carpet_badge(ui::Batch& batch, const Rect& rect, f32 share, f32 alpha) noexcept;
 
 // A single first-flight gesture, animated even while the world waits.

@@ -11,6 +11,8 @@
 #include <support/test_storage.hpp>
 #include <support/ui_data.hpp>
 
+#include <array>
+
 namespace {
 using namespace g2t;
 using input::EventType;
@@ -195,6 +197,25 @@ TEST_CASE(
     run.tap(run.button(0));
     run.advance();
     CHECK(run.shop.flight_balance() == 0);
+}
+
+TEST_CASE("hud: the mission banner clears the gauges and the timer in portrait") {
+    Flight run(100);
+    run.game.activate(PowerUp::Magnet);
+    run.tap(run.button(0));
+    run.key(input::Key::E);
+    run.advance();
+    const std::array banners{
+        view::BannerItem{.text = view::MissionText::of("Ramassez 30 pièces en une partie")}};
+    app::Records records{};
+    records.banners    = banners;
+    const auto& frame  = run.ui.build(run.flow.flow(), run.game, {}, 0.5f, run.screen, records);
+    const auto& hud    = *run.ui.hud();
+    const auto  banner = frame.quads().subspan(hud.batch().quads().size());
+    REQUIRE_FALSE(banner.empty());
+    REQUIRE(hud.layout().carpet_label.size().y > 0);
+    CHECK(banner.front().rect.min.x > hud.layout().power_ups.at(1).max.x);
+    CHECK(banner.front().rect.min.y > hud.layout().carpet_label.max.y);
 }
 
 TEST_CASE("flight offers: the daily challenge stays free of offers on replay") {

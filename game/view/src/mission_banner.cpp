@@ -72,19 +72,23 @@ void MissionBanner::update(GameScreen screen, f32 dt) noexcept {
     }
 }
 
-void MissionBanner::build(const ui::Screen& screen) noexcept {
+void MissionBanner::build(const ui::Screen& screen, Vec2 clear) noexcept {
     batch_.clear();
     sparks_.begin();
     layout_ = {.scale = screen.scale};
     if (count_ == 0 || screen_ != GameScreen::Flying) {
         return;
     }
-    const f32      s      = screen.scale;
-    const Rect     area   = screen.safe;
-    const f32      margin = kUiStyle.margin * s;
-    const bool     wide   = screen.size.x > screen.size.y;
-    const Presence look =
-        presence(time_, 0.0f, kStyle.show, {.side = -1.0f, .slide = kStyle.slide * s});
+    const f32  s      = screen.scale;
+    Rect       area   = screen.safe;
+    const f32  margin = kUiStyle.margin * s;
+    const bool wide   = screen.size.x > screen.size.y;
+    if (!wide) {
+        area.min.x = std::max(area.min.x, clear.x);
+    }
+    // A long slide would cross the timer on the way in and out.
+    const f32      slide = !wide && clear.y > 0.0f ? margin : kStyle.slide * s;
+    const Presence look  = presence(time_, 0.0f, kStyle.show, {.side = -1.0f, .slide = slide});
     if (look.alpha <= 0.001f) {
         return;
     }
@@ -109,7 +113,7 @@ void MissionBanner::build(const ui::Screen& screen) noexcept {
     const Vec2 at{
         wide ? area.min.x + margin + ((hud.pause.size + (hud.gap * 2.0f)) * s)
              : area.center().x - (width * 0.5f),
-        area.min.y + margin + (wide ? 0.0f : below),
+        (wide ? area.min.y : std::max(area.min.y + below, clear.y)) + margin,
     };
     layout_.pill      = {.min = at, .max = at + Vec2{width, height}};
     layout_.text_size = size;

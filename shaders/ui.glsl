@@ -314,13 +314,16 @@ vec4 pie(float aa) {
     vec4 color = over(vec4(0.0), c4, inside(l - radius - shape_v.w, aa));
     float disc = inside(l - radius, aa);
     color = over(color, c2, disc);
-    // Clockwise from noon, 0 to 1 around; the part left is [1 - share, 1).
-    float turn = fract(atan(coord.x, -coord.y) / 6.28318531 + 1.0);
-    float from = (1.0 - share - turn) * 6.28318531 * l; // < 0 past the part spent
-    float noon = coord.y < 0.0 ? coord.x : -l;          // < 0 left of noon, above
-    float sector = share > 0.999 ? -l : max(from, noon);
+    // The part left runs clockwise from 1 - share to noon. Smooth the
+    // moving edge over one pixel of arc. A full disc has no radial edge.
+    float fill = share;
+    if (share > 0.0 && share < 1.0 && l > 0.0) {
+        const float tau = 6.28318531;
+        float turn = fract(atan(coord.x, -coord.y) / tau + 1.0);
+        fill = inside((1.0 - share - turn) * tau * l, aa);
+    }
     vec4 face = mix(c0, c1, clamp(coord.y / (2.0 * radius) + 0.5, 0.0, 1.0));
-    color = over(color, face, inside(max(l - radius, sector), aa) * step(0.001, share));
+    color = over(color, face, disc * fill);
     float border = params_v.y;
     if (border > 0.0) {
         color = over(color, c3, disc * (1.0 - inside(l - radius + border, aa)));

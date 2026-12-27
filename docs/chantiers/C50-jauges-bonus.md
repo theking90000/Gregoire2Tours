@@ -17,11 +17,10 @@ Examiner aussi la lisibilité de plusieurs effets simultanés sur petit écran.
 Les niveaux du Hangar, les prix et les durées de [C45](C45-bonus.md)
 restent inchangés.
 
-## Décisions de conception proposées
+## Décisions de conception validées
 
-- Comparer le temps restant, la fraction transmise à l'affichage et la
-  première image visible. Le constat de 75 % concerne ce que voit le joueur.
-  L'origine du décalage reste à établir.
+- Corriger le secteur coloré au dessin. Le temps restant et la fraction
+  transmise à l'affichage sont corrects dès le contact.
 - Conserver le disque de [C25](C25-power-ups.md), qui se vide depuis midi
   dans le sens horaire. Vérifier le cercle entier, le contraste de la partie
   écoulée et la place du symbole au centre.
@@ -35,7 +34,18 @@ après le décompte du pas. `app::Interface::build` envoie au HUD les secondes
 restantes et la durée du niveau dans `HudFrame::power_ups` et `durations`.
 `Hud::draw_power_up` divise les deux valeurs. `power_up_badge` et
 `ui::Batch::pie` transmettent cette fraction au dessin du disque
-(`params.x` du quad). Aucune interface modifiée en T1.
+(`params.x` du quad).
+
+- Dans [`pie`](../../shaders/ui.glsl#L310), la part écoulée fixe l'angle
+  depuis midi. Seule la limite mobile est lissée sur un pixel. À 0 et
+  100 %, aucune ligne radiale ne traverse le disque.
+- Le facteur `pulse` de `power_up_badge` agit sur le disque. Le symbole
+  et son contour suivent l'opacité générale du HUD. Le Hangar garde la
+  valeur par défaut de 1. La galerie applique le même clignotement.
+- `Interface::build` indique à `MissionBanner::build` les deux limites
+  à respecter en portrait, à droite des jauges et sous le compteur
+  éventuel. Le bandeau conserve toute la largeur disponible entre la
+  colonne de jauges et le bord droit.
 
 ## Tâches
 
@@ -43,9 +53,9 @@ restantes et la durée du niveau dans `HudFrame::power_ups` et `durations`.
   renouvellement pour les cinq bonus aux niveaux 1 et 6. Comparer les
   valeurs à l'image observée et isoler la première divergence.
 
-**⏸ Pause : validation par l'utilisateur** du diagnostic et du rendu visé.
+**Pause levée le 2026-12-27.** Diagnostic et rendu validés avant T2.
 
-- [ ] T2 — Corriger le décalage à sa source et revoir le dessin des jauges.
+- [x] T2 — Corriger le décalage à sa source et revoir le dessin des jauges.
   Présenter le même bonus à 100 %, 75 %, 50 % et 25 % de temps restant,
   puis les cinq ensemble, en portrait et paysage.
 - [ ] T3 — Vérifier dans le jeu la prise, le cumul, la pause, la reprise
@@ -62,7 +72,7 @@ restantes et la durée du niveau dans `HudFrame::power_ups` et `durations`.
 Une image peut couvrir plusieurs pas de jeu. Ne pas rallonger le bonus
 ni retarder le compte à rebours pour compenser un défaut visuel.
 
-## Diagnostic T1
+## Diagnostic T1 avant correction
 
 ### Mesures au contact et au renouvellement
 
@@ -87,7 +97,7 @@ sans décalage vertical et à pleine opacité. La jauge n'a pas d'entrée propre
 
 ### Première divergence
 
-Dans [`pie` du shader de l'interface](../../shaders/ui.glsl#L317-L323),
+Dans `pie` de `shaders/ui.glsl` sur `fff3b07`,
 `share > 0.999` donne un disque plein. Dès que cette condition cesse
 d'être vraie, `max(from, noon)` masque tout le quart supérieur droit.
 Dans ce quart, `noon` vaut la coordonnée horizontale positive du pixel,
@@ -117,7 +127,7 @@ avant qu'un quart de la durée soit réellement écoulé.
   à ce stade. Les images et les mesures locales sont dans `build/c50/releve.html`
   et `build/c50/contacts.csv`.
 
-### Rendu proposé à la validation
+### Rendu validé
 
 Conserver le disque de 44 points et le symbole blanc au centre. À la prise
 et au renouvellement, le disque paraît plein puis la zone sombre progresse
@@ -125,6 +135,34 @@ depuis midi dans le sens horaire, en proportion du temps écoulé. À mi-durée,
 la moitié gauche reste colorée. Garder le symbole lisible pendant le
 clignotement final. Corriger le calcul du secteur sans figer la jauge
 au départ ni décaler le décompte.
+
+## Rendu T2
+
+Le comparatif local `build/c50/current/jauges.html` présente les cinq
+bonus de niveau 1 activés au départ. Les captures natives hors écran
+montrent chaque instant en portrait et paysage, en 390 × 844 et
+320 × 568, sans avancer la simulation entre les formats.
+
+| Temps de vol | Postcombustion | Aimant, score ×2, super-saut | Bouclier |
+|---|---:|---:|---:|
+| Départ | 100 % | 100 % | 100 % |
+| 3 s | 75 % | 85 % | 90 % |
+| 6 s | 50 % | 70 % | 80 % |
+| 9 s | 25 % | 55 % | 70 % |
+
+La couronne de mesure de T1 donne successivement 248, 186, 124 et
+62 pixels colorés pour la postcombustion à 390 × 844 et 844 × 390.
+Sur les 440 dessins de T1 rejoués avec le nouveau shader, les 20 prises
+et renouvellements donnent 248 pixels colorés au contact. À 60, 30 et
+15 images/s simulées, le quart ne disparaît plus d'un coup. Si plusieurs
+pas précèdent la première image, seule la part de temps réellement
+écoulée commence à s'assombrir.
+
+En portrait, le bandeau « Mission accomplie ! » pouvait cacher la deuxième
+jauge. Il laisse maintenant libre la colonne des bonus et passe sous le
+compteur du Hoverboard quand celui-ci est visible. Cette disposition évite
+de comprimer le texte à droite du compteur sur un écran de 280 × 500.
+Le placement en paysage reste inchangé.
 
 ## Journal
 
@@ -141,3 +179,12 @@ au départ ni décaler le décompte.
   du code inchangé. La compilation WebGPU passe avec un avertissement de
   version de Binaryen (134 au lieu de 133). **Pause avant T2** pour
   valider le diagnostic et le rendu proposé.
+- 2026-12-27 — Diagnostic T1 et rendu validés. Reprise de T2 puis T3
+  sur `c50-jauges` à partir de `989cc9b`. Validation finale après T3.
+- 2026-12-27 — T2 corrige le secteur au dessin et garde le symbole
+  lisible en fin d'effet. Le bandeau de mission dégage les jauges en
+  portrait, avec un test de non-recouvrement. Les durées, règles et
+  prix restent inchangés. `just test`, `just lint-changed`, `just check`
+  et compilations WebGL2 et WebGPU réussis. Les 15 avertissements de
+  l'analyse complète sont identiques à ceux de T1. Emscripten signale
+  toujours Binaryen 134 au lieu de 133 à l'édition de liens.

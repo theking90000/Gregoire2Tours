@@ -3,6 +3,7 @@
 #include <g2t/core/log.hpp>
 #include <g2t/view/ui_bricks.hpp>
 
+#include <algorithm>
 #include <array>
 #include <cstring>
 #include <string>
@@ -242,7 +243,11 @@ const ui::Batch& Interface::build(const view::Flow& flow, const rules::Game& gam
     screens.banner.update(now, dt);
 
     screens.hud.build(screen);
-    screens.banner.build(screen);
+    const auto& hud = screens.hud.layout();
+    const bool  gauges =
+        std::ranges::any_of(state.power_ups, [](Seconds left) { return left > 0.0; });
+    screens.banner.build(screen,
+                         {gauges ? hud.power_ups.front().max.x : 0.0f, hud.carpet_label.max.y});
     screens.title.build(screen);
     screens.pause.build(screen);
     screens.over.build(screen);

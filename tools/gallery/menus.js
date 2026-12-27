@@ -1202,7 +1202,7 @@ export function drawFlightOffers(kit, flight, t, held) {
   active.forEach(({ kind, at, duration }, i) => {
     const cy = area.top + m + S.pause.size * s + 1.5 * gap + size / 2 + i * (size + gap);
     const left = at + duration - t;
-    bonusFace(kit, kind, gx, cy, size, blink(left, S.powerUps.blink), left / duration);
+    bonusFace(kit, kind, gx, cy, size, 1, left / duration, blink(left, S.powerUps.blink));
   });
 
   if (t >= until) return buttons;
@@ -1244,7 +1244,7 @@ function shopTabs(kit, bonus, pill, a, held) {
 }
 
 // The Hangar shows the same symbols without the HUD's elapsed sector.
-function bonusFace(kit, kind, x, y, d, a, share = null) {
+function bonusFace(kit, kind, x, y, d, a, share = null, pulse = 1) {
   const { batch, scale: s } = kit, colors = S.powerUps.kinds[kind], size = d / 2;
   const ink = S.powerUps.symbol, outline = [ink.outline.width * s, ink.outline.color];
   const face = S.powerUps.face;
@@ -1252,9 +1252,10 @@ function bonusFace(kit, kind, x, y, d, a, share = null) {
     batch.box(x - d / 2, y - d / 2, d, d, { top: rgba(colors.top, a), bottom: rgba(colors.bottom, a),
       radius: d / 2, border: [2 * s, rgba(face.border.color, a)] });
   } else {
-    batch.pie(x, y, d, share, { top: rgba(colors.top, a), bottom: rgba(colors.bottom, a),
-      spent: rgba(face.spent.color, face.spent.opacity * a), border: [face.border.width * s, rgba(face.border.color, a)],
-      outline: [face.outline.width * s, rgba(face.outline.color, a)] });
+    const disc = a * pulse;
+    batch.pie(x, y, d, share, { top: rgba(colors.top, disc), bottom: rgba(colors.bottom, disc),
+      spent: rgba(face.spent.color, face.spent.opacity * disc), border: [face.border.width * s, rgba(face.border.color, disc)],
+      outline: [face.outline.width * s, rgba(face.outline.color, disc)] });
   }
   const symbol = (icon, factor = 1) => kit.icon(icon, x, y, size * factor, { top: ink.color, outline }, a);
   if (kind === "afterburner") symbol("flame");

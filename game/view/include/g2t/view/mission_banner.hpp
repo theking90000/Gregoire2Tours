@@ -68,7 +68,8 @@ public:
     // waiting (dropped past kQueue).
     void push(std::string_view text, bool challenge = false) noexcept;
     void update(GameScreen screen, f32 dt) noexcept;
-    void build(const ui::Screen& screen) noexcept;
+    // In portrait, stay right of the gauges (x) and below the timer (y).
+    void build(const ui::Screen& screen, Vec2 clear = {}) noexcept;
 
     [[nodiscard]] const ui::Batch&           batch() const noexcept { return batch_; }
     [[nodiscard]] const MissionBannerLayout& layout() const noexcept { return layout_; }

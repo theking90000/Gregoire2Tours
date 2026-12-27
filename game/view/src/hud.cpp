@@ -669,14 +669,13 @@ void Hud::draw_power_ups(const ui::Screen& screen, const HudFrame& frame) noexce
 }
 
 void Hud::draw_power_up(world::PowerUp power_up, const Rect& rect, f32 left, f32 full) noexcept {
-    const auto& style = kStyle.power_ups;
-    const f32   alpha = alpha_ * blink(left, style.blink);
-    power_up_badge(batch_, font_, power_up, rect, full > 0.0f ? saturate(left / full) : 0.0f,
-                   alpha);
+    const f32 share = full > 0.0f ? saturate(left / full) : 0.0f;
+    power_up_badge(batch_, font_, power_up, rect, share, alpha_,
+                   blink(left, kStyle.power_ups.blink));
 }
 
 void power_up_badge(ui::Batch& batch, const ui::Font& font, world::PowerUp power_up,
-                    const Rect& rect, f32 share, f32 alpha) noexcept {
+                    const Rect& rect, f32 share, f32 alpha, f32 pulse) noexcept {
     const auto&                                               style = kStyle.power_ups;
     const f32                                                 scale = rect.size().x / style.size;
     const std::array<UiStyle::Gradient, world::kPowerUpCount> kinds{
@@ -686,7 +685,7 @@ void power_up_badge(ui::Batch& batch, const ui::Font& font, world::PowerUp power
     const UiStyle::Gradient& colors = kinds.at(static_cast<usize>(power_up));
     const Vec2               center = rect.center();
 
-    gauge(batch, rect, colors, share, alpha);
+    gauge(batch, rect, colors, share, alpha * pulse);
     const auto&         symbol    = style.symbol;
     const f32           icon_size = symbol.size * scale;
     const ui::IconStyle icon{
