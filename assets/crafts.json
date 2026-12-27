@@ -128,6 +128,20 @@
             "body": "#C9A23F"
           },
           "parts": []
+        },
+        {
+          "id": "zenith",
+          "name": "Zenith",
+          "tier": "rare",
+          "tier_name": "Rare",
+          "price": 3500,
+          "model": "plane.airliner.zenith",
+          "colors": {
+            "main": "#0D3657",
+            "accent": "#E87943",
+            "body": "#BEE7DE"
+          },
+          "parts": []
         }
       ]
     },
@@ -196,6 +210,22 @@
           "model": "plane.biplane.vermeil",
           "colors": {
             "main": "#2A2B30",
+            "accent": "#F4F1E8",
+            "body": "#C9A23F"
+          },
+          "parts": [
+            "plane.biplane.vermeil.propeller"
+          ]
+        },
+        {
+          "id": "pennant",
+          "name": "Fanion",
+          "tier": "rare",
+          "tier_name": "Rare",
+          "price": 3500,
+          "model": "plane.biplane.pennant",
+          "colors": {
+            "main": "#AA2039",
             "accent": "#F4F1E8",
             "body": "#C9A23F"
           },
@@ -286,6 +316,23 @@
             "plane.helicopter.nocturne.rotor",
             "plane.helicopter.nocturne.fan"
           ]
+        },
+        {
+          "id": "polar",
+          "name": "Polaire",
+          "tier": "rare",
+          "tier_name": "Rare",
+          "price": 3500,
+          "model": "plane.helicopter.polar",
+          "colors": {
+            "main": "#16334E",
+            "accent": "#FFC21A",
+            "body": "#A6EAF7"
+          },
+          "parts": [
+            "plane.helicopter.azur.rotor",
+            "plane.helicopter.azur.fan"
+          ]
         }
       ]
     },
@@ -344,6 +391,298 @@
             "main": "#C9A23F",
             "accent": "#FF9F1C",
             "body": "#17181C"
+          },
+          "parts": []
+        },
+        {
+          "id": "plasma",
+          "name": "Plasma",
+          "tier": "rare",
+          "tier_name": "Rare",
+          "price": 3500,
+          "model": "plane.flying-wing.plasma",
+          "colors": {
+            "main": "#D3FA44",
+            "accent": "#F893CF",
+            "body": "#5026A4"
+          },
+          "parts": []
+        }
+      ]
+    },
+    {
+      "id": "aerobatic",
+      "name": "Monoplan de voltige",
+      "price": 4500,
+      "centre": [0, 7.747, 0],
+      "trails": [
+        [21.91, 4.35, 5.84],
+        [-21.91, 4.35, 5.84]
+      ],
+      "explosion": [0, 6.28, 3.8],
+      "nozzles": [
+        [3.58, 5.88, 11.9],
+        [-3.58, 5.88, 11.9]
+      ],
+      "parts": [
+        {
+          "name": "propeller",
+          "at": [0, 6.28, 20.72],
+          "pivot": [0, 1.201, -0.595],
+          "axis": [0, 0, 1],
+          "speed": 20
+        }
+      ],
+      "liveries": [
+        {
+          "id": "loop",
+          "name": "Boucle",
+          "tier": "free",
+          "tier_name": "Offerte",
+          "price": 0,
+          "model": "plane.aerobatic.loop",
+          "colors": {
+            "main": "#252C4A",
+            "accent": "#F7F1DE",
+            "body": "#EA344A"
+          },
+          "parts": [
+            "plane.biplane.coquelicot.propeller"
+          ]
+        },
+        {
+          "id": "slalom",
+          "name": "Slalom",
+          "tier": "common",
+          "tier_name": "Commune",
+          "price": 400,
+          "model": "plane.aerobatic.slalom",
+          "colors": {
+            "main": "#FFF6DC",
+            "accent": "#16233C",
+            "body": "#FFAC24"
+          },
+          "parts": [
+            "plane.biplane.coquelicot.propeller"
+          ]
+        },
+        {
+          "id": "flash",
+          "name": "Éclair",
+          "tier": "fine",
+          "tier_name": "Belle",
+          "price": 1200,
+          "model": "plane.aerobatic.flash",
+          "colors": {
+            "main": "#6826A2",
+            "accent": "#FAFBF0",
+            "body": "#BAED39"
+          },
+          "parts": [
+            "plane.biplane.coquelicot.propeller"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bizjet",
+      "name": "Jet d’affaires",
+      "price": 4500,
+      "centre": [0, 7.747, 0],
+      "trails": [
+        [21, 5.42, -11.675],
+        [-21, 5.42, -11.675]
+      ],
+      "explosion": [0, 5.5, 1.225],
+      "nozzles": [
+        [5.8, 6.15, -16.075],
+        [-5.8, 6.15, -16.075]
+      ],
+      "parts": [],
+      "liveries": [
+        {
+          "id": "satin",
+          "name": "Satin",
+          "tier": "free",
+          "tier_name": "Offerte",
+          "price": 0,
+          "model": "plane.bizjet.satin",
+          "colors": {
+            "main": "#1E2A44",
+            "accent": "#C49A51",
+            "body": "#F6F6F4"
+          },
+          "parts": []
+        },
+        {
+          "id": "silk",
+          "name": "Soie",
+          "tier": "common",
+          "tier_name": "Commune",
+          "price": 400,
+          "model": "plane.bizjet.silk",
+          "colors": {
+            "main": "#9D2350",
+            "accent": "#FFF9E8",
+            "body": "#F7C7BA"
+          },
+          "parts": []
+        },
+        {
+          "id": "opal",
+          "name": "Opale",
+          "tier": "rare",
+          "tier_name": "Rare",
+          "price": 3500,
+          "model": "plane.bizjet.opal",
+          "colors": {
+            "main": "#82EDDB",
+            "accent": "#F7F1DE",
+            "body": "#15233D"
+          },
+          "parts": []
+        }
+      ]
+    },
+    {
+      "id": "seaplane",
+      "name": "Hydravion",
+      "price": 5000,
+      "centre": [0, 7.747, 0],
+      "trails": [
+        [22.38, 11.151, 2.67],
+        [-22.38, 11.151, 2.67]
+      ],
+      "explosion": [0, 7.351, 3],
+      "nozzles": [
+        [9.25, 9.521, -2],
+        [-9.25, 9.521, -2]
+      ],
+      "parts": [
+        {
+          "name": "left",
+          "at": [9.25, 9.521, 13.8],
+          "pivot": [0, 1.201, -0.595],
+          "axis": [0, 0, 1],
+          "speed": 16
+        },
+        {
+          "name": "right",
+          "at": [-9.25, 9.521, 13.8],
+          "pivot": [0, 1.201, -0.595],
+          "axis": [0, 0, 1],
+          "speed": -16
+        }
+      ],
+      "liveries": [
+        {
+          "id": "estuary",
+          "name": "Estuaire",
+          "tier": "free",
+          "tier_name": "Offerte",
+          "price": 0,
+          "model": "plane.seaplane.estuary",
+          "colors": {
+            "main": "#2D6A4F",
+            "accent": "#E8590C",
+            "body": "#F4F1E8"
+          },
+          "parts": [
+            "plane.biplane.coquelicot.propeller",
+            "plane.biplane.coquelicot.propeller"
+          ]
+        },
+        {
+          "id": "foam",
+          "name": "Écume",
+          "tier": "common",
+          "tier_name": "Commune",
+          "price": 400,
+          "model": "plane.seaplane.foam",
+          "colors": {
+            "main": "#FCFEFF",
+            "accent": "#1A3264",
+            "body": "#1B91BF"
+          },
+          "parts": [
+            "plane.biplane.coquelicot.propeller",
+            "plane.biplane.coquelicot.propeller"
+          ]
+        },
+        {
+          "id": "lagoon-dusk",
+          "name": "Ponant",
+          "tier": "fine",
+          "tier_name": "Belle",
+          "price": 1200,
+          "model": "plane.seaplane.lagoon-dusk",
+          "colors": {
+            "main": "#FC965C",
+            "accent": "#FCF0C0",
+            "body": "#672953"
+          },
+          "parts": [
+            "plane.biplane.coquelicot.propeller",
+            "plane.biplane.coquelicot.propeller"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cargo",
+      "name": "Cargo",
+      "price": 5000,
+      "centre": [0, 7.747, 0],
+      "trails": [
+        [22.31, 8.18, -8.46],
+        [-22.31, 8.18, -8.46]
+      ],
+      "explosion": [0, 6.41, 1.08],
+      "nozzles": [
+        [8.44, 5.84, -2.88],
+        [-8.44, 5.84, -2.88]
+      ],
+      "parts": [],
+      "liveries": [
+        {
+          "id": "convoy",
+          "name": "Convoi",
+          "tier": "free",
+          "tier_name": "Offerte",
+          "price": 0,
+          "model": "plane.cargo.convoy",
+          "colors": {
+            "main": "#234160",
+            "accent": "#F1A72C",
+            "body": "#F4F1E8"
+          },
+          "parts": []
+        },
+        {
+          "id": "relay",
+          "name": "Relais",
+          "tier": "common",
+          "tier_name": "Commune",
+          "price": 400,
+          "model": "plane.cargo.relay",
+          "colors": {
+            "main": "#FFF1DA",
+            "accent": "#142D46",
+            "body": "#F55843"
+          },
+          "parts": []
+        },
+        {
+          "id": "titanium",
+          "name": "Titane",
+          "tier": "rare",
+          "tier_name": "Rare",
+          "price": 3500,
+          "model": "plane.cargo.titanium",
+          "colors": {
+            "main": "#A6B9CB",
+            "accent": "#F7E446",
+            "body": "#364056"
           },
           "parts": []
         }

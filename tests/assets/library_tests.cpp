@@ -43,7 +43,7 @@ TEST_CASE("library: the game's catalog, silhouettes and essential models load at
     constexpr AssetId kPlane = asset_id("plane.airliner");
     CHECK(library.state(kPlane) == LoadState::Ready);
     REQUIRE(library.model(kPlane) != nullptr);
-    CHECK(library.model(kPlane)->triangle_count() == 5626);
+    CHECK(library.model(kPlane)->triangle_count() == 6946);
     REQUIRE(library.silhouette(kPlane) != nullptr);
     CHECK(library.silhouette(kPlane)->triangle_count() == 12);
 

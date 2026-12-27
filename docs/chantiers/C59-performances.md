@@ -54,6 +54,9 @@ la capacité réservée des ressources effectivement utilisées pendant un vol.
   Comparer la 0.43.0 et la 0.44.0 sur téléphone physique, cache froid puis
   chaud. Vérifier la lisibilité de la première esquive, le confort de la
   caméra et les pics de particules au jetpack pendant les traversées de C51.
+  Refaire le même parcours avec la flotte de C48, d’abord avec Aerolis
+  puis avec l’hélicoptère Azur. Mesurer le carrousel de « Skins » à froid
+  et après avoir parcouru les 33 livrées.
 
 **⏸ Pause : validation par l'utilisateur** des priorités mesurées et des
 éventuels compromis visuels.
@@ -92,3 +95,6 @@ avant et après correction. Éviter de conclure à partir d’une moyenne seule.
   **352 maillages sur 352** et **709 tampons sur 712**. Les seize livrées
   réservées à la galerie sont exclues de ce calcul. Refaire le contrôle
   après intégration et mesurer séparément la mémoire sur téléphone.
+- 2026-12-27 — Le test de résidence après intégration de C48 confirme le
+  maximum de 352 maillages et 709 tampons. Le coût sur téléphone physique
+  reste à mesurer. La 0.44.0 sert de référence pour la flotte antérieure.

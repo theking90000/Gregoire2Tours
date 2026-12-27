@@ -1,5 +1,5 @@
 /**
- * Low-poly Boeing 767 rebuilt from measurements of the Sketchfab source
+ * Boeing 767 rebuilt from measurements of the Sketchfab source
  * (assets-src/models/boeing767, CC-BY-4.0 "1883"), with a parametric
  * invented livery (see LIVERY and buildPlaneMesh(livery)).
  *
@@ -18,6 +18,10 @@
  * Everything is plain arithmetic on constants: the output is deterministic.
  */
 
+import { paintedHalf } from "./families/craft-paint.mjs";
+import { hexToLinear } from "./modeling/palette.mjs";
+import { creaseNormals } from "./modeling/mesh.mjs";
+
 /* ---------------------------------------------------------------- livery */
 
 /**
@@ -32,7 +36,7 @@
  *   On a painted fin the monogram is lettered in the body's colour, then the
  *   accent: the main colour would vanish into it.
  */
-export const LIVERY = { text: "Aerolis", color: "#0E7C86" };
+export const LIVERY = { text: "Aerolis", color: "#0E7C86", pattern: "chevron" };
 
 const FIXED_COLORS = {
   separator: "#F4F4F4", // white line between the two cheatlines
@@ -148,7 +152,7 @@ const FUSELAGE_SEGMENTS = 24;
 /** Cheatlines, by height: main colour over the windows, white line, accent below. */
 const CHEATLINE = { top: 211, separator: 197, accent: 189, bottom: 181 };
 const COCKPIT = { z: [-205, -148], y: [211, 234] };
-/** Passenger windows: one strip laid over the main cheatline (see windowStrips). */
+/** Passenger windows: panes laid over the main cheatline (see windowStrips). */
 const WINDOWS = { z: [-1560, -235], y: [199, 207] };
 /** Airline name above the windows: front of the text, longest run, baseline, cap height. */
 const TITLE = { z: -330, length: 560, y: 222, height: 34 };
@@ -191,9 +195,9 @@ const ENGINE = {
     [-694, 49, "lip"],
     [-697, 53, "lip"],
     [-712, 56, "nacelle"],
-    [-760, 56.5, "nacelle"],
+    [-760, 56.5, "stripe"],
     [-805, 54, "nacelle"],
-    [-833, 49.5, "nacelle"],
+    [-833, 49.5, "accent"],
     [-833, 45, "black"], // fan nozzle
     [-845, 44, "core"],
     [-895, 37, "core"],
@@ -201,7 +205,7 @@ const ENGINE = {
     [-932, 14, "black"], // core nozzle
     [-942, 0, "core"], // exhaust plug
   ],
-  segments: 16,
+  segments: 20,
 };
 /** Pylon side outline [z, y] (convex), extruded over x ± 8 around the engine axis. */
 const PYLON = [[-748, 138], [-800, 153], [-870, 162], [-1080, 152], [-1000, 128], [-900, 122], [-835, 136]];
@@ -427,22 +431,12 @@ function sectionRings(stations, profile, place) {
   return stations.map((s) => profile.map((q) => place(s, q)));
 }
 
-/** Airfoil around the chord: [chord fraction, side] from trailing edge, over the top, back under. */
-function airfoil(points = [0.7, 0.45, 0.25, 0.1, 0.025]) {
-  return [[1, 0], ...points.map((c) => [c, 1]), [0, 0], ...[...points].reverse().map((c) => [c, -1])];
-}
-const naca = (c) => 5 * (0.2969 * Math.sqrt(c) - 0.126 * c - 0.3516 * c ** 2 + 0.2843 * c ** 3 - 0.1036 * c ** 4);
-
-/** Wing-like part: sections across x, chord along z, thickness along y. */
-function liftingSurface(name, stations) {
+/** The original wing stations, with the livery cut into the airfoil. */
+function liftingSurface(name, stations, pattern) {
   const part = new Part(name, { crease: 75 });
-  const rings = sectionRings(stations, airfoil(), ([x, le, te, t], [c, side]) => {
-    const chord = Math.hypot(te[0] - le[0], te[1] - le[1]);
-    return [x, le[1] + c * (te[1] - le[1]) + side * naca(c) * t * chord, le[0] + c * (te[0] - le[0])];
-  });
-  part.loft(rings, () => "wing");
-  part.cap([...rings[0]].reverse(), "wing");
-  part.cap(rings.at(-1), "wing");
+  const sections = stations.map(([x, le, te, t]) =>
+    [x, 0, te[0], le[0], t * Math.hypot(te[0] - le[0], te[1] - le[1]), te[1], le[1]]);
+  part.tris = paintedHalf({ main: "wing", body: "stripe", accent: "accent", pattern }, sections).triangles;
   return part;
 }
 
@@ -494,7 +488,13 @@ function fuselage() {
       return [CX + w * Math.sin(a), yw + cy * (cy >= 0 ? top - yw : yw - bot), z];
     }),
   );
-  part.loft(rings);
+  part.loft(rings, (i, k) => {
+    // A ribbon broadens towards the fin, visible above the window line.
+    const z = rings[i][0][2], top = Math.min(k, N - k - 1);
+    if (z <= -1380 && z > -1750 && top < (z > -1460 ? 1 : 2))
+      return z > -1420 || z <= -1650 ? "accent" : "stripe";
+    return null;
+  });
   part.cap(rings.at(-1), "black"); // APU exhaust
   for (const y of [...Object.values(CHEATLINE), ...COCKPIT.y]) part.split(1, y);
   const inside = (v, [lo, hi]) => v > lo && v < hi;
@@ -510,16 +510,18 @@ function fuselage() {
   return part;
 }
 
-/** Passenger windows: a thin strip on each side, laid over the main cheatline. */
+/** Separate raised panes, with a break at each of the cabin doors. */
 function windowStrips() {
   const part = new Part("windows", { oriented: true });
-  const zs = fuselageStations(WINDOWS.z).map(([z]) => z).filter((z) => z <= WINDOWS.z[1] && z >= WINDOWS.z[0]);
   const [y0, y1] = WINDOWS.y;
-  for (const side of [1, -1])
-    for (let i = 0; i + 1 < zs.length; i++) {
-      const [s, t] = [zs[i], zs[i + 1]];
-      part.decal([onFuselage(s, y0, side), onFuselage(t, y0, side), onFuselage(t, y1, side), onFuselage(s, y1, side)], side, "windows");
+  for (const side of [1, -1]) {
+    for (let z = WINDOWS.z[1]; z > WINDOWS.z[0] + 10; z -= 23) {
+      if (Math.abs(z + 460) < 20 || Math.abs(z + 1150) < 20) continue;
+      const at = (u, y) => onFuselage(z - u, y, side, 0.8);
+      part.decal([at(0, y0), at(11, y0), at(11, y1), at(0, y1)], side, "window");
+      part.decal([at(0, y1), at(11, y1), at(10, y1 + 2), at(1, y1 + 2)], side, "windows");
     }
+  }
   return part;
 }
 
@@ -585,9 +587,20 @@ function fin() {
   const profile = [[1, 0], [0.9, 0.55], [0.75, 1], [0.2, 1], [0.12, 0.92], [0.04, 0.55], [0, 0]];
   const loop = [...profile, ...profile.slice(1, -1).reverse().map(([c, s]) => [c, -s])];
   const rings = sectionRings(FIN, loop, ([y, le, te, h], [c, s]) => [CX + s * h, y, le + c * (te - le)]);
-  part.loft(rings, () => "tail");
+  part.loft(rings, (i, k) => i === 1 ? "stripe" : (k === 0 || k === loop.length - 1) ? "mono1" : "tail");
   part.cap([...rings[0]].reverse(), "tail");
-  part.cap(rings.at(-1), "tail");
+  part.cap(rings.at(-1), "accent");
+  return part;
+}
+
+/** Swept compressor vanes, just inside the intake ahead of the fan disk. */
+function vanes() {
+  const part = new Part("vanes", { oriented: true });
+  const point = (r, a) => [ENGINE.x + r * Math.cos(a), ENGINE.y + r * Math.sin(a), -726];
+  for (let i = 0; i < 16; i++) {
+    const a = i * Math.PI / 8;
+    part.quad(point(13, a), point(43, a + 0.21), point(43, a + 0.39), point(13, a + 0.22), "core");
+  }
   return part;
 }
 
@@ -646,15 +659,15 @@ function tyre(name, [x, y, z, r, hw]) {
 /** All parts of the plane, oriented outwards, colours resolved to sRGB hex. */
 export function buildPlaneParts(livery = LIVERY) {
   const { title, monogram, colors } = resolveLivery(livery);
-  const wing = liftingSurface("wingR", WING);
-  const stab = liftingSurface("stabR", STABILISER);
-  const eng = engine(), pyl = pylon();
+  const wing = liftingSurface("wingR", WING, livery.pattern ?? "chevron");
+  const stab = liftingSurface("stabR", STABILISER, "stripes");
+  const eng = engine(), pyl = pylon(), fan = vanes();
   const parts = [
     fuselage(), windowStrips(), titleText(title),
     wing, wing.mirrored("wingL"),
     stab, stab.mirrored("stabL"),
     fin(), finMonogram(monogram),
-    eng, eng.mirrored("engineR"), pyl, pyl.mirrored("pylonR"),
+    eng, eng.mirrored("engineR"), fan, fan.mirrored("vanesR"), pyl, pyl.mirrored("pylonR"),
     ...NOSE_TYRES.map((t, i) => tyre(`noseTyre${i}`, t)),
   ];
   MAIN_TYRES.forEach((t, i) => {
@@ -682,9 +695,6 @@ export function buildPlaneParts(livery = LIVERY) {
 
 /* -------------------------------------------------------- mesh assembly */
 
-const srgbToLinear = (c) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
-const hexToLinear = (hex) => hexToRgb(hex).map(srgbToLinear);
-
 /**
  * Indexed arrays (positions, crease-angle normals, linear vertex colours).
  * Normals are smoothed within a part across faces closer than its crease
@@ -696,23 +706,11 @@ export function buildPlaneMesh(livery = LIVERY) {
   const index = new Map();
   for (const part of parts) {
     const key = (p) => p.map((v) => v.toFixed(4)).join(",");
-    const faceN = part.tris.map(({ p }) => cross(sub(p[1], p[0]), sub(p[2], p[0])));
-    const unit = faceN.map((n) => n.map((v) => v / Math.hypot(...n)));
-    const around = new Map();
-    part.tris.forEach(({ p }, f) => p.forEach((v) => {
-      const k = key(v);
-      if (!around.has(k)) around.set(k, []);
-      around.get(k).push(f);
-    }));
-    const cos = Math.cos((part.crease * Math.PI) / 180);
+    const normalAt = creaseNormals(part.tris, part.crease, key);
     part.tris.forEach(({ p, hex }, f) => {
       const color = hexToLinear(hex);
       for (const v of p) {
-        let n = [0, 0, 0];
-        for (const g of around.get(key(v)))
-          if (dot(unit[f], unit[g]) >= cos) n = [0, 1, 2].map((a) => n[a] + faceN[g][a]);
-        const l = Math.hypot(...n);
-        n = n.map((x) => x / l);
+        const n = normalAt(f, v);
         const k = `${key(v)}|${n.map((x) => x.toFixed(4)).join(",")}|${hex}`;
         if (!index.has(k)) {
           index.set(k, P.length / 3);

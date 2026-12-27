@@ -10,15 +10,18 @@
  *
  * Livery colours (sRGB hex, crafts.mjs): `body` (the skin), `main`
  * (stripes on top, winglets, engine fairings), `accent` (the lights:
- * leading-edge strips, exhausts, winglet edges). The accent is a light: it
+ * wing patterns, nacelles, winglet edges). The accent is a light: it
  * should be bright, and never the dodge arrows' cyan (palette `dodge`).
  *
  * Metres, wheels on y = 0, nose towards +z.
  */
 import { beam, extrude, loft, merge } from "../modeling/index.mjs";
 import { drumZ, round, tip, upper, wheel } from "./craft-shapes.mjs";
+import { decoratedWing } from "./craft-paint.mjs";
+import { turbofan } from "./craft-airframe.mjs";
 
 export const DEFAULTS = {
+  pattern: "chevron",
   piece: "body", // "body" only
   body: "#EEF1F5", // the skin
   main: "#3D5AFE", // stripes, winglets, fairings
@@ -30,29 +33,16 @@ const THICK = 1.0; // the outer wing's thickness
 const HALF = 21.8; // half-span to the winglets
 const BODY_Y = 5.0; // the central body's axis height
 
-/** Half the planform (x ≥ 0), nose to the tip and back to the centre's trailing notch: [x, z]. */
-const PLAN = [[0, 23], [6, 13], [HALF, -6], [HALF, -11], [14.5, -9.5], [8, -15], [0, -11.5]];
-
-/** The leading edge from the body to the tip (where the light strip runs). */
-const EDGE = [[6, 13], [HALF, -6]];
-
 function wings(p) {
-  const right = extrude(PLAN, { height: THICK, at: [0, WING_Y - THICK / 2, 0], color: p.body, top: p.body, bottom: p.body });
-  const left = right.scale([-1, 1, 1]);
-  return merge(right, left);
-}
-
-/** A thin strip on the wing's top (at `y`), along a line from a to b ([x, z], x > 0) and `width` behind it; mirrored. */
-function strip([a, b], width, y, color) {
-  const d = [b[0] - a[0], b[1] - a[1]], l = Math.hypot(...d);
-  const n = [(-d[1] / l) * width, (d[0] / l) * width];
-  const contour = [a, b, [b[0] - n[0], b[1] - n[1]], [a[0] - n[0], a[1] - n[1]]]; // behind the line
-  const right = extrude(contour, { height: 0.12, at: [0, y, 0], color, top: color });
-  return merge(right, right.scale([-1, 1, 1]));
+  return decoratedWing({ ...p, main: p.body, body: p.main }, [
+    [0, WING_Y, -11.5, 23, 3.6], [6, WING_Y, -14.1, 13, 2.95],
+    [8, WING_Y, -15, 10.6, 2.45], [14.5, WING_Y, -9.5, 2.8, 1.45],
+    [HALF, WING_Y, -11, -6, THICK],
+  ]);
 }
 
 function centre(p) {
-  const S = 12;
+  const S = 32;
   const sections = [
     round(-13.6, 9, 3.8, BODY_Y + 0.2, S),
     round(-6, 12, 5.4, BODY_Y + 0.3, S),
@@ -66,21 +56,14 @@ function centre(p) {
 }
 
 function canopy() {
-  const S = 8;
+  const S = 24;
   return loft([tip(3, BODY_Y + 2.6, S), round(6, 3.0, 2.2, BODY_Y + 2.6, S), round(10.5, 2.6, 1.6, BODY_Y + 2.3, S), tip(14.5, BODY_Y + 1.8, S)], {
-    color: "#1C2333", // smoked glass
+    color: (k, j) => j === 0 ? "chrome.dark" : k <= 2 || k >= S - 4 ? "chaser.canopy" : "port.navy",
   });
 }
 
 function engines(p) {
-  return [-1, 1].map((s) => [
-    // A fairing on the back in the skin's colour, a stripe of `main` along it,
-    // its intake dark, its exhaust a light.
-    drumZ({ x: s * 4.2, y: BODY_Y + 2.0, z0: -12.4, z1: -2.4, radius: 1.5, radiusEnd: 1.25, sides: 8, color: p.body, ends: p.body }),
-    drumZ({ x: s * 4.2, y: BODY_Y + 2.0, z0: -9.5, z1: -4.5, radius: 1.56, radiusEnd: 1.45, sides: 8, color: p.main, ends: false }),
-    drumZ({ x: s * 4.2, y: BODY_Y + 2.0, z0: -2.4, z1: -1.8, radius: 1.25, radiusEnd: 1.0, sides: 8, color: "chaser.dark" }),
-    drumZ({ x: s * 4.2, y: BODY_Y + 2.0, z0: -13.2, z1: -12.4, radius: 1.0, radiusEnd: 1.5, sides: 8, color: p.accent }),
-  ]);
+  return [-1, 1].map((s) => turbofan(p, s * 4.2, BODY_Y + 2, -13.2, 11.4, 1.58));
 }
 
 function winglets(p) {
@@ -113,11 +96,7 @@ function body(p) {
     engines(p),
     winglets(p),
     gear(),
-    // The lights along the leading edges, and a stripe of `main` behind them.
-    strip(EDGE, 0.7, WING_Y + THICK / 2, p.accent),
-    strip([[HALF - 0.2, -11], [15, -9.6]], 0.5, WING_Y + THICK / 2, p.accent),
     drumZ({ y: BODY_Y - 0.3, z0: 23.2, z1: 23.9, radius: 0.5, radiusEnd: 0.2, sides: 6, color: p.accent }),
-    strip([[9.8, 4], [HALF - 0.6, -9.2]], 1.4, WING_Y + THICK / 2, p.main),
   );
 }
 

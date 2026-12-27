@@ -43,9 +43,9 @@ constexpr std::string_view kSecond =
 
 } // namespace
 
-TEST_CASE("liveries: the game's eight, Aerolis first and free, prices by tier") {
+TEST_CASE("liveries: the game's nine, Aerolis first and free, prices by tier") {
     const LiveryCatalog& catalog = g2t::testing::game_liveries();
-    REQUIRE(catalog.size() == 8);
+    REQUIRE(catalog.size() == 9);
     const progress::Livery& aerolis = catalog.standard();
     CHECK(aerolis.id == "aerolis");
     CHECK(aerolis.name == "Aerolis");

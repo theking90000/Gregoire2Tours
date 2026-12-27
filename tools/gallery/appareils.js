@@ -12,6 +12,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { LANES, laneX, poses } from "../assets/lanes.mjs";
+import { galleryLooks } from "./collections.js";
 import { resolveLivery } from "../assets/plane-model.mjs";
 import { LIVERIES, TIERS } from "../assets/liveries.mjs";
 import { AIRLINER_BOUNDS, CENTRE, CRAFTS, PLANE_BOX, SKETCHES, craftMeshes, craftModel, craftRig, partModel, sketchMesh } from "../assets/crafts.mjs";
@@ -25,19 +26,24 @@ const $ = (selector) => document.querySelector(selector);
 
 /** One entry per craft of the board: the crafts of the hangar, then the sketches. */
 const ENTRIES = [
-  ...CRAFTS.map((craft) => ({
-    id: craft.id,
-    name: craft.name,
-    idea: craft.idea,
-    price: craft.price,
-    craft,
-    liveries: craft.liveries
-      ? craft.liveries.map((l) => ({ id: l.id, name: l.name, tier: l.tier, chips: [l.colors.main, l.colors.accent, l.colors.body], idea: l.idea }))
-      : LIVERIES.map((entry) => {
-        const { colors } = resolveLivery(entry.livery);
-        return { id: entry.id, name: entry.livery.text, tier: entry.tier, chips: [colors.stripe, colors.accent, colors.body], idea: entry.idea };
+  ...CRAFTS.map((craft) => {
+    const looks = [...(craft.liveries ?? LIVERIES), ...galleryLooks(craft)];
+    return {
+      id: craft.id,
+      name: craft.name,
+      idea: craft.idea,
+      price: craft.price,
+      craft: craft.family ? { ...craft, liveries: looks } : craft,
+      liveries: looks.map((look) => {
+        if (look.livery) {
+          const { colors } = resolveLivery(look.livery);
+          return { ...look, name: look.livery.text, chips: [colors.stripe, colors.accent, colors.body] };
+        }
+        const { main, accent, body } = look.colors;
+        return { ...look, chips: [main, accent, body] };
       }),
-  })),
+    };
+  }),
   ...SKETCHES.map((sketch) => ({
     id: sketch.id,
     name: sketch.name,
@@ -116,7 +122,7 @@ function buildCraft(entry, index) {
     triangles = mesh.triangles.map((t) => t.p);
   } else if (!entry.craft.family) {
     const livery = entry.liveries[index];
-    const body = entry.craft.source ? livery.model : liveryPlane(LIVERIES[index].livery);
+    const body = entry.craft.source ? livery.model : liveryPlane(livery.livery);
     if (rig.body_at) body.position.add(new THREE.Vector3(...rig.body_at));
     object.add(body);
     pieces = livery.parts ?? [];
@@ -151,7 +157,6 @@ function buildCraft(entry, index) {
   if (rig) object.add(rigMarkers(rig));
   object.traverse((o) => {
     if (!o.isMesh || !o.material.isMeshLambertMaterial) return;
-    if (entry.craft?.source) o.material.flatShading = false; // keep the character's smooth normals
     addHeightFog(o.material);
   });
   return { object, spinners, triangles, envelope: boundsOf(envelope) };
@@ -285,7 +290,7 @@ function card(entry, i) {
   const f = fitOf(entry);
   const price = entry.sketch ? `<span class="tier sketch">esquisse</span>` : `<span class="price">${entry.price ? `${entry.price} pièces` : "offert"}</span>`;
   const liveries = entry.sketch ? "" : `<div class="liveries">${entry.liveries.map((l, k) =>
-    `<button type="button" data-entry="${i}" data-livery="${k}" title="${l.idea ?? ""}">${chips(l.chips)}${l.name} · ${TIERS[l.tier].price || "offerte"}</button>`).join("")}</div>`;
+    `<button type="button" data-entry="${i}" data-livery="${k}" class="${l.collection ? "exclusive" : ""}" title="${l.collection ? "Galerie uniquement" : l.idea ?? ""}">${chips(l.chips)}${l.name} · ${l.collection ?? (TIERS[l.tier].price || "offerte")}</button>`).join("")}</div>`;
   return `<div class="card ${entry.sketch ? "sketch" : ""}" data-entry="${i}">
     <div class="top"><span class="name">${entry.name}</span>${price}</div>
     <div class="idea">${entry.idea}</div>
@@ -306,9 +311,9 @@ function fillPanel() {
       select(Number(el.dataset.entry), Number(el.dataset.livery));
     });
   $("#legend").textContent = [
-    "Points : magenta, départ des traînées ; orange, centre de l'explosion ; vert, axe d'une pièce qui tourne.",
-    `Critère (test) : dans les limites de l'avion de ligne, pièces tournantes comprises ; remplit au moins ${FIT.rear * 100} % derrière, ${FIT.top * 100} % dessus, ${FIT.side * 100} % côté.`,
-    `Paliers des livrées : ${Object.values(TIERS).map((t) => `${t.name} ${t.price}`).join(" · ")}.`,
+    "Le magenta indique les traînées, l’orange le centre de l’explosion et le vert les axes de rotation.",
+    `Les avions restent dans les limites de l’avion de ligne, rotors compris. Le minimum est de ${FIT.rear * 100} % de dos, ${FIT.top * 100} % de dessus et ${FIT.side * 100} % de profil.`,
+    `${Object.values(TIERS).map((t) => `${t.name} ${t.price}`).join(" · ")}.`,
   ].join("\n");
 }
 
@@ -458,7 +463,9 @@ async function main() {
   fillPanel();
   window.addEventListener("keydown", navigate);
   const params = new URLSearchParams(window.location.search);
-  const asked = ENTRIES.findIndex((e) => e.id === params.get("craft"));
+  const id = params.get("craft");
+  const sketch = params.get("livery") === "esquisse" && ["seaplane", "bizjet"].includes(id);
+  const asked = ENTRIES.findIndex((e) => e.id === (sketch ? `sketch-${id}` : id));
   const entry = asked >= 0 ? asked : 1;
   const livery = Math.max(0, ENTRIES[entry].liveries.findIndex((l) => l.id === params.get("livery")));
   const hashShot = window.location.hash.slice(1);

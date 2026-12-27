@@ -1,8 +1,9 @@
 # Publier le jeu
 
 Le jeu est en ligne à l'adresse **https://theking90000.github.io/Gregoire2Tours/**
-(GitHub Pages). C'est GitHub qui construit le jeu et le met en ligne : il n'y a aucune
-commande à lancer sur ton ordinateur, à part envoyer l'étiquette de la version.
+(GitHub Pages). GitHub construit le jeu et le met en ligne à l’envoi de
+l’étiquette. La seconde installation sous `/greg2/` utilise le ZIP de la
+même release.
 
 Le dépôt, les releases et le site sont publics.
 
@@ -32,6 +33,15 @@ Pour suivre la publication :
 Pour vérifier : ouvrir le site ; le numéro de version est affiché par le jeu (écrans
 Nouveautés et Crédits). Le numéro de la version en ligne est aussi lisible à
 https://theking90000.github.io/Gregoire2Tours/version.json.
+
+Après chaque nouvelle publication, attendre que `greg2-web.zip` soit joint
+à la release publique et vérifier qu’elle est bien la dernière publiée.
+Sur le VPS qui héberge la seconde installation, lancer `./update.sh`
+depuis le répertoire de connexion. Le script utilise la dernière release.
+Vérifier ensuite `/greg2/version.json`, la page d’accueil et le chargement
+du catalogue sous `/greg2/v/<build>/assets/`. Cette étape concerne le site
+web uniquement. Elle ne s’applique pas au simple envoi de `main` ni au
+retour à une version antérieure.
 
 ## Revenir à la version précédente
 

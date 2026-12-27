@@ -214,8 +214,9 @@ relayer.
    ni clôture ni autorisation de publier.
 5. Pour publier, attendre l'accord distinct de l’utilisateur puis envoyer uniquement
    l'étiquette prévue après `main` (`git push origin refs/tags/v0.N.0`).
-   Suivre la publication et vérifier le site et la release GitHub selon
-   [PUBLIER.md](PUBLIER.md).
+   Suivre la publication et vérifier le site et la release GitHub. Une fois
+   le ZIP disponible, mettre aussi à jour le site sous `/greg2/` et vérifier
+   la version servie selon [PUBLIER.md](PUBLIER.md).
 
 ## Règles
 

@@ -39,6 +39,10 @@ import * as coin from "./coin.mjs";
 import * as craftBiplane from "./craft-biplane.mjs";
 import * as craftFlyingWing from "./craft-flying-wing.mjs";
 import * as craftHelicopter from "./craft-helicopter.mjs";
+import * as craftBizjet from "./craft-bizjet.mjs";
+import * as craftSeaplane from "./craft-seaplane.mjs";
+import * as craftAerobatic from "./craft-aerobatic.mjs";
+import * as craftCargo from "./craft-cargo.mjs";
 import * as craftSketch from "./craft-sketch.mjs";
 import * as farmBalloon from "./farm-balloon.mjs";
 import * as farmBank from "./farm-bank.mjs";
@@ -112,6 +116,10 @@ export const FAMILIES = {
   "craft-biplane": craftBiplane,
   "craft-flying-wing": craftFlyingWing,
   "craft-helicopter": craftHelicopter,
+  "craft-bizjet": craftBizjet,
+  "craft-seaplane": craftSeaplane,
+  "craft-aerobatic": craftAerobatic,
+  "craft-cargo": craftCargo,
   "craft-sketch": craftSketch,
   "farm-balloon": farmBalloon,
   "farm-bank": farmBank,

@@ -1,4 +1,4 @@
-// The liveries proposed for the shop (C15 T1): eight, Aerolis first and
+// The liveries proposed for the shop (C15 T1): nine, Aerolis first and
 // free, each one drawable by the plane's script, prices rising with tiers.
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
@@ -7,10 +7,10 @@ import { MODELS } from "../models.mjs";
 import { LIVERY, buildPlaneMesh, cleanText, resolveLivery } from "../plane-model.mjs";
 
 describe("liveries", () => {
-  test("eight, unique ids and names", () => {
-    expect(LIVERIES).toHaveLength(8);
-    expect(new Set(LIVERIES.map((l) => l.id)).size).toBe(8);
-    expect(new Set(LIVERIES.map((l) => cleanText(l.livery.text))).size).toBe(8);
+  test("nine, unique ids and names", () => {
+    expect(LIVERIES).toHaveLength(9);
+    expect(new Set(LIVERIES.map((l) => l.id)).size).toBe(9);
+    expect(new Set(LIVERIES.map((l) => cleanText(l.livery.text))).size).toBe(9);
   });
 
   test("Aerolis, today's plane, comes first and is free", () => {
@@ -42,9 +42,15 @@ describe("liveries", () => {
     const reference = buildPlaneMesh(LIVERY);
     for (const { livery } of LIVERIES) {
       const mesh = buildPlaneMesh(livery);
-      // Same shape: the same parts but the painted letters.
-      const shape = (m) => m.parts.filter(([name]) => name !== "title" && name !== "monogram");
+      // Paint cuts extra faces in the wings. Keep the same physical envelope.
+      const shape = (m) => m.parts.filter(([name]) => !["title", "monogram", "wingL", "wingR"].includes(name));
       expect(shape(mesh)).toEqual(shape(reference));
+      for (const axis of [0, 1, 2]) {
+        const extent = (m) => m.positions.filter((_, i) => i % 3 === axis);
+        expect(Math.max(...extent(mesh))).toBeCloseTo(Math.max(...extent(reference)), 3);
+        expect(Math.min(...extent(mesh))).toBeCloseTo(Math.min(...extent(reference)), 3);
+      }
+      expect(mesh.indices.length / 3).toBeLessThanOrEqual(8000);
     }
   });
 

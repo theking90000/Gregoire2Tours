@@ -64,7 +64,7 @@ constexpr std::string_view kRotor =
 
 TEST_CASE("crafts: the airliner first and free, its liveries C15's") {
     const CraftCatalog& catalog = testing::game_crafts();
-    REQUIRE(catalog.size() == 11);
+    REQUIRE(catalog.size() == 15);
     CHECK(catalog.standard().id == "airliner");
     CHECK(catalog.standard().price == 0);
     CHECK(catalog.standard().livery_key == "livery"); // C15's key: old saves read as they were
@@ -104,7 +104,7 @@ TEST_CASE("crafts: the airliner first and free, its liveries C15's") {
         }
     }
     for (const auto* id : {"biplane", "helicopter", "flying-wing"}) {
-        CHECK(catalog.find(id)->liveries.size() == 3);
+        CHECK(catalog.find(id)->liveries.size() == 4);
     }
     CHECK(catalog.find("helicopter")->parts.size() == 2);
     CHECK(catalog.find("helicopter")->parts[0].name == "rotor");
