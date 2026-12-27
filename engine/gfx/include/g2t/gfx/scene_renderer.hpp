@@ -118,6 +118,7 @@ struct SurfaceBand {
     f32                   reach = 0.0f;
     Color                 color;
     f32                   fringe = 0.0f; // lighter, irregular edge
+    Vec2                  normal{0, 1};  // unit normal to the shore in the horizontal plane
 };
 
 struct FrameParams {

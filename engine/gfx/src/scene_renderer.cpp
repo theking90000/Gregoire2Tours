@@ -17,7 +17,7 @@ namespace {
 static_assert(sizeof(lighting_t) == 14 * sizeof(Vec4), "lighting block: vec4s only (std140)");
 static_assert(sizeof(frame_t) == (2 * sizeof(Mat4)) + sizeof(Vec4));
 static_assert(sizeof(shadow_frame_t) == sizeof(Mat4));
-static_assert(sizeof(batch_t) == 3 * sizeof(Vec4));
+static_assert(sizeof(batch_t) == 4 * sizeof(Vec4));
 static_assert(sizeof(sky_frame_t) == 4 * sizeof(Vec4));
 static_assert(sizeof(bubble_frame_t) == sizeof(Mat4) + (5 * sizeof(Vec4)));
 
@@ -129,6 +129,7 @@ struct Emphasis {
     std::span<const bool> surface;
     Vec4                  surface_band;
     Vec4                  surface_color;
+    Vec4                  surface_axis;
     f32                   scenery   = 0.0f;
     f32                   clearance = 0.0f;
 };
@@ -154,7 +155,8 @@ void draw_batches(const DrawList& list, const MeshStore& meshes, sg_buffer insta
             if (!applied || wanted != last) {
                 const batch_t block{.emphasis      = wanted,
                                     .surface_band  = emphasis->surface_band,
-                                    .surface_color = emphasis->surface_color};
+                                    .surface_color = emphasis->surface_color,
+                                    .surface_axis  = emphasis->surface_axis};
                 sg_apply_uniforms(UB_batch, SG_RANGE(block));
                 applied = true;
                 last    = wanted;
@@ -384,6 +386,7 @@ void SceneRenderer::draw(const FrameParams& frame, const DrawList& list, const M
                 xyz(frame.surface.centre * (1.0f / frame.fog.end),
                     frame.surface.reach > 0.0f ? frame.fog.end / frame.surface.reach : 0.0f),
             .surface_color = rgb(frame.surface.color, frame.surface.fringe),
+            .surface_axis  = {frame.surface.normal.x, frame.surface.normal.y, 0, 0},
             .scenery       = frame.lighting.rim_scenery,
             .clearance     = frame.lighting.emphasized_clearance,
         };

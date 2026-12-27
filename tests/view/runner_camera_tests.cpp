@@ -1,6 +1,7 @@
 #include <g2t/sim/flight.hpp>
 #include <g2t/sim/lanes.hpp>
 #include <g2t/view/crossing_flight.hpp>
+#include <g2t/view/crossing_path.hpp>
 #include <g2t/view/runner_camera.hpp>
 #include <g2t/world/world.hpp>
 
@@ -121,26 +122,36 @@ TEST_CASE("runner camera: the bank clears the wings and hands control back befor
     block.next_biome = 3;
     block.start      = 50'000;
     block.end        = 51'000;
+    view::CrossingPath path;
+    view::CrossingPath fixed;
+    fixed.follow(&block, "canyon", "cote", block.start);
+    const auto runway = fixed.at(block.end);
+    CHECK(runway.yaw > radians(25));
+    CHECK(runway.place({0, 0, block.end}).x > 500);
     sim::Flight flight;
     for (const Screen& screen : kScreens) {
         for (const i32 lane : {0, 1, 2}) {
             view::CrossingFlight turn;
             flight.lane = lane;
-            for (const f64 z : {50'260.0, 50'425.0, 50'560.0, 50'810.0}) {
+            for (const f64 z : {50'260.0, 50'425.0, 50'560.0, 50'870.0}) {
                 auto       centre = plane_at(lane, kGroundFloor, z);
                 const auto race   = settled(lane, kGroundFloor, z, screen);
                 auto       rig    = race;
-                const Quat pose   = turn.apply(&block, flight, z / 300.0, centre, rig);
+                path.follow(&block, "canyon", "cote", z);
+                const Quat pose = turn.apply(path, flight, z / 300.0, centre, rig);
                 for (const f32 x : {-28.0f, 28.0f}) {
                     CHECK(screen.safe.contains(on_screen(rig, centre + (pose * Vec3{x, 0, 0}))));
                 }
                 if (z == 50'425.0) {
                     CHECK(centre.y > 70);
-                    CHECK(std::abs(centre.x - sim::lane_x(lane, kFlight.lanes)) > 40);
+                    CHECK(centre.x == sim::lane_x(lane, kFlight.lanes));
+                    CHECK(fixed.place(centre).x > 170);
                 }
-                if (z == 50'810.0) {
+                if (z == 50'870.0) {
                     CHECK(centre == plane_at(lane, kGroundFloor, z));
                     CHECK(rig.eye == race.eye);
+                    CHECK(path.at(block.end).yaw == 0);
+                    CHECK(path.place(centre).x == doctest::Approx(centre.x));
                     CHECK(pose == Quat{});
                 }
             }
@@ -153,9 +164,10 @@ TEST_CASE("runner camera: the bank clears the wings and hands control back befor
     const auto offset = [&](Seconds time) {
         auto      centre  = plane_at(flight.lane, kGroundFloor, 50'425.0);
         auto      rig     = settled(flight.lane, kGroundFloor, centre.z, kPortrait);
-        const f64 initial = centre.x;
-        (void)turn.apply(&block, flight, time, centre, rig);
-        return centre.x - initial;
+        const f64 initial = centre.y;
+        path.follow(&block, "canyon", "cote", centre.z);
+        (void)turn.apply(path, flight, time, centre, rig);
+        return centre.y - initial;
     };
     const f64 peak           = offset(0);
     flight.sideways.duration = 0.2f;

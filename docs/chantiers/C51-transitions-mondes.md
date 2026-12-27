@@ -4,6 +4,11 @@
 |---|---|---|
 | En cours | Hors jalon | C24, C38, C39, C40, C41, C54, C55 |
 
+**Direction visuelle de la V5 validée le 27 décembre 2026** sur les
+quatre trajets de `build/c51/V5/final/selection.mp4`. La présentation
+retenue est figée. T4 reste ouverte pour la mesure sur téléphone physique.
+La validation ne couvre ni l’intégration ni la publication.
+
 ## Objectif
 
 En quittant le canyon pour la côte, voir les parois s'écarter puis la mer
@@ -32,6 +37,9 @@ Aucun nouveau monde à créer.
 - Dans le passage dégagé, faire décoller l’avion, l’incliner en virage
   puis le ramener sur sa voie. La caméra montre son flanc et redécouvre
   la piste suivante avant la première esquive. Garder l’horizon horizontal.
+- Rendre la traversée compréhensible même avec l’appareil masqué. Suivre
+  la géographie locale, les matériaux et la hauteur des rives. Garder la
+  première esquive visible en altitude comme au ras de la piste.
 
 ## Interfaces
 
@@ -41,13 +49,14 @@ raccords de décor de `g2t/world/decor.hpp`, le mélange de
 L'option `--biome-every` permet de rapprocher les passages pour les essais.
 
 Les paramètres [`setback` et `crossing`](../GUIDE-BIOMES.md#composer-une-entrée-et-une-sortie)
-réservent les côtés et placent les éléments à distance fixe de
-`world::ground_joint`. Le chargement via `view::biome_layout` vérifie la
+réservent les côtés et placent les éléments à distance fixe de chaque
+rive. Le chargement via `view::biome_layout` vérifie la
 catégorie, le groupe de chargement, la variante et le dégagement des voies,
 rotation et échelle comprises. `world::for_each_scene_decor` transmet
 `DecorPiece::scale` au rendu. Le calcul reste indépendant des collisions.
 
-`gfx::SurfaceBand` décrit la teinte autour du joint, relative à la caméra.
+`gfx::SurfaceBand` décrit la teinte et la normale de la rive dans le
+repère de la caméra.
 `SceneView` sélectionne les maillages de sol à chaque image, y compris après
 remplacement des silhouettes. Le shader `lit` traite leur couleur avant
 éclairage dans la passe existante. Aucune texture ni passe supplémentaire.
@@ -57,19 +66,39 @@ remplacement des silhouettes. Le shader `lit` traite leur couleur avant
 soutènement éventuel passent en premier, suivis des variantes de
 `crossing`. La limite de deux téléchargements simultanés reste inchangée.
 
-`view::CrossingFlight::apply` déplace uniquement le centre dessiné de
-l’appareil et la caméra de cette image. La simulation, le suivi normal de
-la caméra et le tracé des pièces conservent leurs coordonnées. La courbe
-dépend de la distance interpolée dans le bloc. Retour dans l’axe à 80,5 %
-du passage. En cas de commande, le mouvement s’efface en 0,42 s au plus et
-ne reprend pas pendant ce raccord. Une chute de toit en début de bloc
-retarde et réduit le virage. Un bloc avec obstacle, pièce ou bonus au sol
-exclut la manœuvre.
+`view::CrossingPath` place les deux pistes dans des repères 3D distincts.
+Le tracé horizontal suit la distance de course. L’axe de la caméra de
+poursuite est exprimé dans le repère tangent à l’appareil. Les pièces, les
+bonus et les obstacles gardent leur position dans leur voie. Leurs copies
+à l’écran suivent ce même tracé. La simulation reste en coordonnées de course.
 
-`SceneView::add_crossing_motion` compose deux mouvements successifs à
-partir du sol de chaque rive et de l’horloge du jeu. Les copies emploient
-les maillages de C18 dans la liste de dessin ordinaire, sans inscription
-au catalogue, ombre supplémentaire ni modification du budget de particules.
+`view::CrossingFlight::apply` accompagne la pente et le virage avec le
+modèle et la caméra. Le virage finit à 84 % du bloc. Une commande ou un
+changement de phase du jetpack relâche les mouvements supplémentaires en
+0,42 s au plus. Les rives restent fixes. Un bloc avec obstacle, pièce ou
+bonus au sol conserve le raccord droit de `world::ground_joint`.
+
+`SceneView::add_banks` place les deux rives, le sol intermédiaire et leurs
+reliefs. `add_interlude` compose la scène entre les deux lieux en fonction
+de la distance. `add_crossing_motion` anime les rives avec l’horloge du jeu.
+Les accessoires réutilisent des modèles des deux décors et des maillages
+d’effets dans la liste de dessin ordinaire. Le catalogue et les budgets de
+particules et de maillages restent identiques.
+
+### Traversées de la V5
+
+La première ligne qui correspond au passage détermine la traversée.
+Les effectifs comptent les couples orientés. Leur fréquence en course
+dépend des tirages de C24.
+
+| Passage | Espace traversé | Couples |
+|---|---|---:|
+| Port → campagne | Chargement d’un cargo le long d’un quai. Les champs descendent vers la baie. | 1 |
+| Canyon → côte | La courbe traverse une grotte. La lumière bleuit sous la voûte avant la sortie vers le phare. | 1 |
+| Depuis ou vers les cimes | Les îlots de tours s’espacent entre les bancs de brume. Côté mer, les tours reposent sur des quais ou des falaises. | 12 |
+| Autres passages par le port ou la côte | Un chenal animé par les voiliers, entre les grues ou les promontoires des deux rives. | 16 |
+| Autres passages par la campagne | Survol de la vallée et des montgolfières entre les versants en terrasses. | 6 |
+| Mons ↔ Bruxelles et canyon ↔ chacune des deux villes | Un train circule en contrebas sur le viaduc. Le beffroi ou l’Atomium marque l’entrée en ville. | 6 |
 
 ## Tâches
 
@@ -78,12 +107,12 @@ au catalogue, ombre supplémentaire ni modification du budget de particules.
   pour canyon et côte, port et campagne, puis Mons et Bruxelles. Inclure
   un passage par les cimes. Identifier ce qui change avec le jetpack.
 
-**⏸ Pause : validation par l'utilisateur** du passage à prototyper et de son style.
+Le canyon et la côte ont servi de prototype pour les deux sens.
 
 - [x] T2 — Prototyper le passage retenu dans les deux sens. Montrer
   l'arrivée au niveau de la piste et en altitude, à vitesse normale et accélérée.
 
-**⏸ Pause : validation par l'utilisateur** du prototype avant généralisation.
+La généralisation a précédé la validation de la sélection V5.
 
 - [x] T3 — Décliner les entrées et sorties pour les sept décors. Vérifier
   les 42 passages orientés entre décors distincts sans ajouter de modèle
@@ -188,8 +217,7 @@ Limiter les superpositions de modèles, particulièrement sur téléphone.
   automatique. Essayer `?perf=1&seed=7&start_time=180&biome-every=32&bonus=afterburner`
   puis les graines 66 et 28. Vérifier la première esquive au toucher et
   relever la durée des images pendant le passage dans le rapport de C20.
-  Garder T4 ouverte jusqu’à cet essai. La direction visuelle reste à
-  confirmer, ainsi que l’autorisation du smoke de rendu avant fusion.
+  Garder T4 ouverte jusqu’à cet essai. Aucun smoke lancé.
 - 2026-12-27 — Complément demandé après les raccords fixes. Donner du
   mouvement à la sortie, à la traversée et à l’arrivée sur les sept décors.
   Conserver ces premiers relevés comme référence et refaire les comparaisons
@@ -230,7 +258,7 @@ Limiter les superpositions de modèles, particulièrement sur téléphone.
   et en portrait. Les 672 vues ont été reproduites à l’identique après
   les corrections de lint. Les deux compilations web signalent Binaryen
   134 pour 133 attendu.
-- 2026-12-27 — Dernière version. `just test` réussi et quatre avertissements
+- 2026-12-27 — Version V1. `just test` réussi et quatre avertissements
   antérieurs dans `app/main.cpp` sur les 19 fichiers contrôlés par
   `just lint-changed 2314d13`. Les quatre vols tactiles émulés atteignent la côte avec le
   virage sous WebGL2 et WebGPU (`build/c51/emulation-vol.jpg`,
@@ -241,3 +269,100 @@ Limiter les superpositions de modèles, particulièrement sur téléphone.
   `scene_view.hpp`, `scene_view.cpp`, `scene_renderer.hpp`, `scene_renderer.cpp`
   et `lit.glsl`. Revérifier ensemble les poses, les ombres et le chargement.
   Aucun modèle, emplacement de catalogue ou écran de boutique ajouté.
+
+### Reprises spatiales et scènes intermédiaires
+
+- 2026-12-27. Le virage de `e1615b3` laisse les deux pistes sur le même axe.
+  Cette proposition est écartée. La V2 sépare les sols et les points de
+  fuite, avec un palier entre les deux rives. Les premières prises en
+  portrait montrent un seuil trop haut devant l’avenue. L’abaissement des
+  toits et l’ouverture de la digue améliorent le franchissement. Le même
+  double arc de 70° puis 36° reste trop prévisible. Comparaisons dans
+  `build/c51/V2/`.
+- 2026-12-27. La V3 conserve la rupture d’axe et varie le trajet selon les
+  deux lieux. Voir `build/c51/V3/trajectoires.png` et `build/c51/V3/plans/vols.mp4`.
+  La variation de la seule manœuvre ne suffit pas. Le tracé sert de support
+  à la V4, avec priorité à la mise en scène des lieux.
+- 2026-12-27. La mise en scène de la V4 est écartée. Les essais restent
+  archivés à part sous `build/c51/V4/`. La V5 conserve les courbes et fait
+  porter la transition sur les lieux.
+- 2026-12-27. V5. L’avenue de Bruxelles apparaît au-delà du viaduc et du
+  parc de l’Atomium. La grue travaille sur un quai dans l’axe de la rive
+  agricole. Le premier placement au milieu du virage pouvait échouer le
+  cargo sur le sable. Le poste de chargement suit désormais le bord réel
+  des dalles. Les pentes des champs se rejoignent dans le fond de vallée.
+- 2026-12-27. Sur les premiers essais, un nuage passait devant la caméra
+  aux cimes et la falaise intérieure s’approchait d’une voie latérale.
+  Les nuages s’écartent du champ proche. Les reliefs, les repères urbains
+  et la sortie de la grotte tiennent compte de la courbe. L’écart par
+  rapport à la piste dépend aussi de la longueur du bloc à grande vitesse.
+- 27/12/2026. Validation explicite de la direction visuelle V5 à la vue
+  de Mons → Bruxelles, canyon → côte, port → campagne et cimes → côte.
+  Cette sélection de 20,6 s en portrait est la référence pour l’intégration
+  ultérieure. Aucun nouveau choix de mise en scène après cet accord.
+
+
+### Contrôles de la V5
+
+La galerie locale `build/c51/V5/index.html` réunit les extraits en portrait,
+les vues larges, les vols en altitude et la reprise avec le seul modèle de
+l’appareil et son bouclier masqués. Les 26 lectures et le sélecteur de
+liaisons ont été vérifiés à 390 et 1 320 pixels de large. Les fichiers
+ci-dessous sont dans `build/c51/V5/final/`, hors Git.
+
+- `avant-apres.mp4` juxtapose la base `2314d13` à gauche et la V5 à droite
+  aux mêmes instants et avec les mêmes graines. `selection.mp4`,
+  `paysage.mp4`, `decor.mp4` et `altitude.mp4` restituent la vitesse de
+  course à 30 images/s. Captures natives hors écran en qualité basse.
+  L’invincibilité permet d’atteindre les raccords. Aucun contact dans les
+  extraits retenus. Les essais avec collisions actives restent distincts.
+- `couverture.csv` compare le rendu à `e1615b3`. Les 42 couples sont obtenus
+  au premier passage en variant uniquement la graine. Deux ramassages
+  naturels du jetpack, campagne → côte et Mons → campagne. Les 42 reprises
+  en altitude déclenchent la postcombustion à l’annonce du bloc. Les huit
+  vues de chaque vol donnent 672 positions et vitesses inchangées. Toutes
+  les variantes attendues sont chargées en mémoire CPU aux instants observés.
+  Le masque des chiffres du score reste identique à la base sur les 672 vues
+  (`score-chiffres.csv`).
+- `matrice.log`. Les appels de dessin par image passent de 21,69 à 25,04
+  sur les vols naturels, de 23,48 à 26,53 au jetpack. Maximum de 42 appels,
+  521 objets et 159 830 triangles, sur des images différentes.
+- `courbes.log`. Les 42 passages naturels, 32 passages forcés, le défi du
+  27/12/2026 et trois sorties du jetpack avec collisions actives totalisent
+  142 598 instants. Tracés, commandes rejouées, collectes et 962 contacts
+  concordent avec la référence. Défi inchangé, empreinte
+  `0x4eca4ee182eae957`. `manuel.mp4` montre les deux changements de voie
+  et le saut pendant le raccord.
+- `just check world` réussi avec 213 tronçons, 45 369 paires et
+  2 000 graines sans blocage. Empreinte `0xdcb84fefaf986206`.
+  La vérification complète du monde a tourné pendant les reprises de
+  rendu, sans modification de la génération. Le lint complet a signalé
+  la complexité de `add_banks`. Le calcul de la teinte de rive a été
+  isolé dans `Channel::beach`. `just lint-changed HEAD` sur les 15 fichiers
+  concernés ne relève plus que les quatre avertissements antérieurs
+  d’`app/main.cpp`. `just test` réussit, dont les 79 suites C++.
+  Après cette simplification, les 672 images de la V5 sont identiques
+  octet pour octet (`relecture.log`).
+- Les deux compilations web réussissent. Avertissement de version déjà
+  présent dans la chaîne WebAssembly, Binaryen 134 pour 133 attendu.
+- `emulation.jpg` et `mesures.csv`. Quatre vols tactiles sous Chromium
+  hors écran avec SwiftShader, 390 × 844, qualité basse. WebGL2 et WebGPU
+  atteignent la côte dans les deux conditions. Entre 9,14 et 11,52 rappels
+  d’affichage par seconde en rendu logiciel. Le jetpack atteint trois fois
+  par moteur le plafond de 96 particules. Ce signal existait déjà en V1
+  (trois fois sous WebGL2, deux sous WebGPU). Les accessoires de décor
+  utilisent la liste de dessin et aucun emplacement de particule.
+  Ces mesures ne renseignent pas la fluidité sur téléphone réel.
+
+### Points d’intégration
+
+`AGENT.md` est commun à C48 (`f026809`) et C56 (`d13c782`). C56 et
+`main` (`f2b8ca4`) recouvrent aussi `scene_view.hpp`, `scene_view.cpp`,
+`scene_power_ups.cpp`, `scene_renderer.hpp`, `scene_renderer.cpp` et
+`lit.glsl`. Sur les copies de ces fichiers, trois contextes voisins
+demandent attention. `git apply --check -C1` passe sur les trois.
+Conserver le bloc de lumière de C56 à 15 vecteurs et les quatre vecteurs
+du lot de C51. La teinte du sol intervient avant l’éclairage. L’ombre de
+contact de C56 reste après. Préserver la pose de personnage et le cadrage
+de C56 en composant le virage de C51. Aucun nouvel emplacement au catalogue.
+Aucune intégration réalisée sur cette branche.

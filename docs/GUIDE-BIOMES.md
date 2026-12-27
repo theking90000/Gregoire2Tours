@@ -251,11 +251,11 @@ accepte de 1 à 16 rangées de modèles sans collision, de catégorie
 Le départ du vol sert d’origine. Les mètres comptent vers l’avant dans
 `layers` et vers l’arrière dans `departure`. Avec ces valeurs, la première
 dalle est centrée à 60 m, puis une autre à 180 m et ainsi de suite.
-La première rangée de `layers` sert de référence pour placer la jonction
-entre deux décors au milieu du passage calme. Y mettre le sol, avec
+La première rangée de `layers` fixe la grille de la rive de chaque décor.
+Y mettre le sol, avec
 `phase` égal à la moitié de `spacing` pour commencer au bord d’une dalle.
-Entre deux sols, le moteur choisit le joint de la plus grande dalle
-le plus proche du milieu du passage. Employer des pas dont le plus
+Pour le raccord droit, le moteur choisit le joint de la plus grande
+dalle le plus proche du milieu du passage. Employer des pas dont le plus
 grand est un multiple entier du plus petit, tous calés sur le départ.
 Ainsi une dalle de 240 m en campagne rejoint deux dalles de 120 m au
 port dans les deux sens. Garder le plus grand pas sous la longueur
@@ -302,7 +302,7 @@ les deux sens de passage. Cette bordure ne sert qu’entre tours et dalles.
 ### Composer une entrée et une sortie
 
 La même composition se lit dans les deux sens. La première rangée de
-`layers` conserve le sol jusqu’au joint. Pour ouvrir les côtés, réserver
+`layers` conserve le sol jusqu’à la rive. Pour ouvrir les côtés, réserver
 la place avec `setback`, puis placer de 1 à 16 copies dans `crossing`.
 Par exemple, deux ressauts du [canyon](../assets/world/biomes/canyon.json)
 laissent une ouverture de plus en plus large vers la rive.
@@ -315,7 +315,7 @@ laissent une ouverture de plus en plus large vers la rive.
 ```
 
 `z` mesure la distance **à l’intérieur du décor**, de 0 à 240 m à partir
-du joint. Seul le signe du décalage longitudinal change à la sortie.
+de la rive. Seul le signe du décalage longitudinal change à la sortie.
 `x`, `y` et `turn` ont le même sens que dans `layers`. La variante vaut
 0 par défaut. L’échelle uniforme `scale` va de 0,1 à 1 et vaut 1 par défaut.
 Choisir un modèle `scenery` du même chargement, sans rotor. Après rotation
@@ -329,28 +329,39 @@ Les variantes de `crossing` suivent dans la même file de téléchargement.
 Garder peu de variantes différentes pour laisser la suite du décor arriver
 à temps sur une connexion lente.
 
-La teinte de raccord suit le joint au sol. Elle porte sur le modèle de la
-première rangée et les dalles latérales dont le sommet affleure le sol
-à moins d’un mètre. `waterLevel` place l’écume du côté de l’eau. Les cimes
-conservent leur bordure et étagent les tours latérales sur 200 m.
-Pour voir la côte depuis le canyon, utiliser la graine 7, puis 66 pour le
-retour. Ajouter `--start-time=180 --biome-every=32 --bonus=afterburner`
-pour faire coïncider la descente du jetpack avec la traversée.
-
 ### Accorder le décor au virage
 
-Le mouvement des rives précède le survol. À 260 m d’altitude en paysage,
-le joint au sol sort du champ environ 400 m avant que l’avion le franchisse.
-Pour régler une apparition, observer aussi l’approche à 1 km.
-`game/view/src/scene_crossing.cpp` associe le mouvement à la première
-rangée du décor, ou aux tours en l’absence de rangées. Un changement de
-modèle de sol demande donc de revoir cette association.
+Dans un bloc dégagé, `view::CrossingPath` relie deux pistes distinctes.
+Le premier virage dépend du décor quitté, le profil d’approche de celui
+rejoint. Le tracé est échantillonné entre 6,5 et 84 % du bloc. Sa tangente
+définit le repère de vol. Les deux pistes conservent chacune leur orientation
+dans le paysage. La simulation et le changement de voie suivent toujours la
+distance de course. `view::CrossingFlight` accompagne la pente et rend le
+cadrage normal avant le prochain obstacle.
 
-Le déport de l’avion et l’orbite de la caméra relèvent de
-`view::CrossingFlight`. La voie logique reste celle du vol en cours.
-En partant d’une voie latérale, le virage revient vers le centre.
-Vérifier le dégagement des ailes en portrait et le retour à la caméra de
-course avant la fin du bloc, y compris après un changement de voie.
+Dans [scene_banks.cpp](../game/view/src/scene_banks.cpp), les rives se
+calent sur les bords de dalle les plus proches de 15 % du bloc au départ
+et de 72 % à l’arrivée. Le sol de la baie, de la vallée ou du quartier bas
+passe sous les deux rives. Vérifier l’intérieur des virages depuis les
+trois voies. La normale de la rive oriente l’écume sur les sols proches
+de l’eau. Les cimes étagent les tours latérales sur 200 m.
+
+[scene_crossing.cpp](../game/view/src/scene_crossing.cpp) associe le
+mouvement des rives à leur première rangée, ou aux tours en l’absence de
+rangées. Un changement de modèle de sol demande de revoir cette association.
+[scene_interlude.cpp](../game/view/src/scene_interlude.cpp) choisit la scène
+intermédiaire selon les deux identifiants de tronçons. Ses assemblages
+emploient les maillages résidents. L’animation suit la distance parcourue,
+y compris en pause et en postcombustion. Voir la
+[répartition des scènes](chantiers/C51-transitions-mondes.md#traversées-de-la-v5).
+
+Observer l’approche dès 1 km. À 260 m d’altitude en paysage, le sol sort
+du champ bien avant le survol. Contrôler aussi le dégagement des ailes
+et la première esquive en portrait, en changeant de voie dans le virage.
+Les graines 521, 136 et 28 montrent la grotte, la grue et le viaduc.
+Pour tester les deux sens entre canyon et côte avec une descente du jetpack,
+utiliser les graines 7 et 66 avec
+`--start-time=180 --biome-every=32 --bonus=afterburner`.
 
 ### Animer des pales
 

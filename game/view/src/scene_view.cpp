@@ -19,6 +19,10 @@ namespace g2t::view {
 
 namespace {
 
+[[nodiscard]] bool follows_race(const FrameContext& context, bool captured) noexcept {
+    return context.shot == CameraShot::Race && !context.crash && !captured;
+}
+
 // A light of the ambiance file: its sRGB hue, decoded, times its intensity.
 [[nodiscard]] gfx::Color light_color(world::AmbianceLight light) noexcept {
     const gfx::Color hue = gfx::srgb(light.color);
@@ -545,47 +549,35 @@ void SceneView::add_rotor(const world::Rotor& rotor, Vec3d position, Quat turn,
     add(model, position + (turn * pose.offset), turn * pose.rotation, eye);
 }
 
-namespace {
-
-[[nodiscard]] const world::Block* race_block(const FrameContext& context, const world::World& world,
-                                             f64 distance, bool captured) noexcept {
-    const bool racing = context.shot == CameraShot::Race && !context.crash && context.ended == 0 &&
-                        !context.takeoff && !captured;
-    return racing ? world.block_at(distance) : nullptr;
+void SceneView::add_scenery(const world::DecorPiece& piece, const world::BiomeScene& scene,
+                            const CourseFrame& frame, Vec3d eye) noexcept {
+    const ModelRef model = models_.find(piece.model, piece.variant);
+    if (model.mesh == gfx::kNoMesh) {
+        return;
+    }
+    Vec3d point = piece.position;
+    if (path_.passage() != nullptr && !scene.layers.empty()) {
+        const auto top = meshes_.info(model.mesh).bounds.max.y * piece.scale;
+        if (piece.model == asset_id("city.block")) {
+            point.y -= top;
+        }
+        if (piece.model == scene.layers.front().model || std::abs(point.y + top) < 1.0) {
+            ground_.at(model.mesh) = true;
+        }
+    }
+    // A small freighter leaves the quay with its wake.
+    if (piece.model == asset_id("port.cargo") && piece.scale < 1.0f &&
+        piece.turn == sim::QuarterTurn::Quarter && point.x > 0) {
+        point.x += 58.0f *
+                   (1.0f - smoothstep(85.0f, 975.0f, static_cast<f32>(point.z - path_.distance())));
+    }
+    const Quat turn = frame.turn() * quarter_rotation(piece.turn);
+    point           = frame.place(point);
+    add(model, point, turn, eye, 1.0f, false, piece.scale);
+    if (const auto* rotor = scene.rotor(piece.model, piece.variant)) {
+        add_rotor(*rotor, point, turn, eye);
+    }
 }
-
-// The first layer owns the ground seam. Keep the colour change there
-// even in a paused flight or when the wake has already passed it.
-[[nodiscard]] gfx::SurfaceBand ground_band(const world::World& world, Vec3d eye, f64 from, f64 to,
-                                           std::span<const bool> meshes) noexcept {
-    gfx::SurfaceBand band;
-    const auto&      biomes = world.settings().biomes;
-    world.for_each_block([&](const world::Block& block) {
-        if (!block.transition() || block.end < from || block.start > to || band.reach > 0) {
-            return;
-        }
-        const auto& before = biomes.at(block.biome).scene;
-        const auto& after  = biomes.at(block.next_biome).scene;
-        if (before.layers.empty() || after.layers.empty()) {
-            return; // the exposed end has its own wall
-        }
-        const f64 joint =
-            world::ground_joint(world.start_distance(), block, before.layers, after.layers);
-        const bool shore  = before.water_level || after.water_level;
-        const f32  fringe = after.water_level ? 0.67f : -0.67f;
-        const f32  reach  = shore ? 115.0f : 150.0f;
-        if (joint + reach >= from && joint - reach < to) {
-            band = {.meshes = meshes,
-                    .centre = relative_to({0.0, 0.0, joint}, eye),
-                    .reach  = reach,
-                    .color  = gfx::srgb(shore ? 0xE2C18D : 0xBCAF9A),
-                    .fringe = shore ? fringe : 0.0f};
-        }
-    });
-    return band;
-}
-
-} // namespace
 
 void SceneView::add_world(const world::World& world, f64 plane_z, f64 behind, Vec3d eye) noexcept {
     const f64 from = plane_z - behind;
@@ -597,11 +589,14 @@ void SceneView::add_world(const world::World& world, f64 plane_z, f64 behind, Ve
             const bool obstacle = models_.category(piece.model) == assets::Category::Obstacle;
             Vec3d      position = piece.position;
             position.x += piece.approach.shift(plane_z);
-            const Quat turn = quarter_rotation(piece.turn);
-            add(models_.find(piece.model, piece.variant), position, turn, eye, piece.stretch,
+            const Quat turn        = quarter_rotation(piece.turn);
+            const auto frame       = path_.at(position.z);
+            position               = frame.place(position);
+            const Quat course_turn = frame.turn() * turn;
+            add(models_.find(piece.model, piece.variant), position, course_turn, eye, piece.stretch,
                 obstacle);
             if (const auto* rotor = scene.rotor(piece.model, piece.variant)) {
-                add_rotor(*rotor, position, turn, eye);
+                add_rotor(*rotor, position, course_turn, eye);
             }
             // A light on the leading side pulses twice a second while changing lanes.
             const f32 elapsed = piece.approach.elapsed(plane_z);
@@ -623,36 +618,18 @@ void SceneView::add_world(const world::World& world, f64 plane_z, f64 behind, Ve
     }
 
     // The decor (decision 9): never collides, the same for a seed.
-    frame_.surface = ground_band(world, eye, from, to, ground_);
-    ground_.fill(false); // the cache may have reused a mesh id
+    frame_.surface = {};
+    ground_.fill(false);
     decor_.decor_variants   = static_cast<u32>(models_.variant_count(world::models::kDecor));
     decor_.skyline_variants = static_cast<u32>(models_.variant_count(world::models::kSkyline));
+    if (path_.passage() != nullptr) {
+        add_banks(world, from, to, eye);
+        return;
+    }
     world::for_each_scene_decor(
         world, from, to, decor_,
         [&](const world::DecorPiece& piece, const world::BiomeScene& scene) {
-            const ModelRef model = models_.find(piece.model, piece.variant);
-            if (!frame_.surface.meshes.empty() && model.mesh != gfx::kNoMesh &&
-                !scene.layers.empty()) {
-                // Include flat side tiles meeting the floor, not the walls or buildings.
-                const auto top =
-                    piece.position.y + meshes_.info(model.mesh).bounds.max.y * piece.scale;
-                if (piece.model == scene.layers.front().model || std::abs(top) < 1.0) {
-                    ground_.at(model.mesh) = true;
-                }
-            }
-            const Quat turn     = quarter_rotation(piece.turn);
-            Vec3d      position = piece.position;
-            // The small freighter at the end of the quay heads out into
-            // the basin. Its wake is part of the hull and follows it.
-            if (piece.model == asset_id("port.cargo") && piece.scale < 1.0f &&
-                piece.turn == sim::QuarterTurn::Quarter && position.x > 0) {
-                position.x += 58.0f * (1.0f - smoothstep(85.0f, 975.0f,
-                                                         static_cast<f32>(position.z - plane_z)));
-            }
-            add(model, position, turn, eye, 1.0f, false, piece.scale);
-            if (const auto* rotor = scene.rotor(piece.model, piece.variant)) {
-                add_rotor(*rotor, piece.position, turn, eye);
-            }
+            add_scenery(piece, scene, {}, eye);
         });
 }
 
@@ -687,8 +664,9 @@ void SceneView::add_coins(const world::World& world, Vec3d plane, f32 speed, Sec
     world.for_each_coin(plane.z - kBehind, plane.z + static_cast<f64>(frame_.fog.end),
                         [&](world::CoinRef ref, const world::Coin& coin) {
                             if (taken == nullptr || !taken->contains(ref)) {
-                                place(coin.centre + Vec3d{0.0, static_cast<f64>(bob), 0.0}, 1.0f,
-                                      coin.centre.z);
+                                place(path_.place(coin.centre) +
+                                          Vec3d{0.0, static_cast<f64>(bob), 0.0},
+                                      1.0f, coin.centre.z);
                             }
                         });
 
@@ -705,7 +683,8 @@ void SceneView::add_coins(const world::World& world, Vec3d plane, f32 speed, Sec
         if (since >= static_cast<Seconds>(look.sparks.lifetime)) {
             return;
         }
-        const Vec3d at = centre + Vec3d{
+        const Vec3d at =
+            path_.place(centre) + Vec3d{
                                       0.0,
                                       static_cast<f64>(bob),
                                       static_cast<f64>(speed * look.ride_along) * ridden,
@@ -739,6 +718,7 @@ void SceneView::add_coins(const world::World& world, Vec3d plane, f32 speed, Sec
         if (since < magnet.attract_time) {
             const f32 t =
                 anim::ease(anim::Ease::QuadIn, static_cast<f32>(since / magnet.attract_time));
+            centre = path_.place(centre);
             place(centre + ((plane - centre) * static_cast<f64>(t)),
                   lerp(1.0f, magnet.attract_scale, t), centre.z);
         }
@@ -746,11 +726,11 @@ void SceneView::add_coins(const world::World& world, Vec3d plane, f32 speed, Sec
 
     // The afterburner's coins up there (C25 T5): lines along the lanes.
     if (const world::SkyCoins* sky = context_.sky_coins; sky != nullptr) {
-        sky->for_each_between(plane.z - kBehind, plane.z + static_cast<f64>(frame_.fog.end),
-                              [&](u32 /*index*/, Vec3d centre) {
-                                  place(centre + Vec3d{0.0, static_cast<f64>(bob), 0.0}, 1.0f,
-                                        centre.z);
-                              });
+        sky->for_each_between(
+            plane.z - kBehind, plane.z + static_cast<f64>(frame_.fog.end),
+            [&](u32 /*index*/, Vec3d centre) {
+                place(path_.place(centre) + Vec3d{0.0, static_cast<f64>(bob), 0.0}, 1.0f, centre.z);
+            });
         sky->for_each_recent([&](const world::SkyCoins::Taking& taking) {
             if (taking.attracted) {
                 fly_in(sky->centre(taking.index), taking.time);
@@ -1067,13 +1047,15 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
     const Vec3d          parked       = parked_centre(hangar, parked_shown_, hangar_camera_);
     const f32            parked_yaw   = preview_angle(hangar, parked_shown_, hangar_camera_);
     const std::optional<f32> glide    = title_glide_of(context, title_camera_);
-    const f64   behind   = present(context, glide, plane, parked,
-                                   hangar_frame(context, parked_model, parked_shown_, parked_yaw));
-    const Vec3d course   = plane;
-    const Quat  turn     = crossing_.apply(race_block(context, world, plane.z, captured), flight,
-                                           play_time, plane, rig_);
-    const CameraRig& rig = rig_;
-    frame_.camera        = rig.camera;
+    const f64 behind = present(context, glide, plane, parked,
+                               hangar_frame(context, parked_model, parked_shown_, parked_yaw));
+    path_.follow(world, plane.z, frame_.fog.end);
+    const Vec3d      course    = plane;
+    const Quat       turn      = follows_race(context, captured)
+                                     ? crossing_.apply(path_, flight, play_time, plane, rig_)
+                                     : Quat{};
+    const CameraRig& rig       = rig_;
+    frame_.camera              = rig.camera;
     const Mat4 view_projection = rig.camera.view_projection(clip_depth_);
     // The curvature starts `curvature_start` metres ahead of the plane,
     // along the run (C16 T7): the same whatever the lane, the camera's lag.

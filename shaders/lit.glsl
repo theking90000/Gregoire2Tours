@@ -174,6 +174,7 @@ layout(binding = 2) uniform batch {
     vec4 emphasis;
     vec4 surface_band;   // xyz: centre in fog lengths, w: inverse reach
     vec4 surface_color;  // rgb: diffuse colour at the joint, w: signed fringe strength
+    vec4 surface_axis;   // xy: shore normal in the moving frame (x,z)
 };
 
 // How much of the sun reaches this fragment: the shadow map, four lookups
@@ -210,6 +211,7 @@ void tint_surface(inout vec3 albedo, inout vec3 n) {
     // Stagger the edge across the terrain. The two sides meet in the
     // same colour even on slightly uneven or quantized tiles.
     vec3 p = (relative - surface_band.xyz) * surface_band.w;
+    p.xz = vec2(dot(p.xz, vec2(surface_axis.y, -surface_axis.x)), dot(p.xz, surface_axis.xy));
     float ripple = abs(fract(1.7 * p.x) - 0.5) + 0.4 * abs(fract(4.3 * p.x) - 0.5);
     float d = abs(p.z) * (1.0 + 0.6 * ripple);
     float low = 1.0 - smoothstep(0.003, 0.014, p.y);

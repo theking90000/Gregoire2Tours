@@ -2,6 +2,7 @@
 #include <g2t/view/scene_view.hpp>
 #include <g2t/world/decor.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <functional>
 
@@ -24,12 +25,14 @@ struct Crossing {
     ModelRef                              ivory;
     ModelRef                              ochre;
 
+    CourseFrame frame;
+
     void put(ModelRef model, Vec3d centre, f32 size, f32 stretch = 1.0f, Quat turn = {}) const {
         size *= remaining;
         if (size > 0.05f) {
             list.get().add(model.mesh, model.bounds,
-                           {.position = relative_to(centre, eye),
-                            .rotation = turn,
+                           {.position = relative_to(frame.place(centre), eye),
+                            .rotation = frame.turn() * turn,
                             .scale    = size,
                             .stretch  = stretch});
         }
@@ -49,7 +52,7 @@ struct Crossing {
             }
             const f32   rise = smoothstep(0.0f, 0.68f, t);
             const f32   turn = smoothstep(0.36f, 1.0f, t);
-            const f32   size = smoothstep(0.0f, 0.17f, t) * (1.34f + 0.23f * std::cos(phase));
+            const f32   size = smoothstep(0.0f, 0.17f, t) * (0.59f + 0.12f * std::cos(phase));
             const f32   beat = 0.28f + (0.73f - 0.60f * turn) * std::sin(rate * time + phase);
             const Vec3d centre{
                 side * (168.0f + 22.0f * std::sin(phase) - 29.0f * rise + 142.0f * turn),
@@ -126,6 +129,15 @@ struct Crossing {
         }
     }
 
+    // A bend can place the inside bank between the chase camera and
+    // the three lanes. Thin the vapour before it reaches that corridor.
+    void cloud(Vec3d centre, f32 size, f32 stretch) const {
+        const auto p   = frame.place(centre);
+        const f64  z   = std::clamp(p.z, eye.z, std::max(eye.z, distance + 150.0));
+        const f64  gap = std::hypot(p.x, p.z - z);
+        put(puff, centre, size * smoothstep(164, 284, static_cast<f32>(gap)), stretch);
+    }
+
     // Low clouds part in two tiers, with a second bank above the rooftops.
     void clouds(f64 z) const {
         for (const f32 side : {-1.0f, 1.0f}) {
@@ -135,14 +147,12 @@ struct Crossing {
                 const f32 t = saturate((1220.0f - static_cast<f32>(source - distance)) / 1050.0f);
                 const f32 open   = smoothstep(0.20f, 0.91f, t);
                 const f32 billow = std::sin(n * 2.6f + side + time * 0.91f);
-                const f32 width  = smoothstep(0.0f, 0.2f, t) * (88.0f + 33.0f * billow);
+                const f32 width  = smoothstep(0.0f, 0.2f, t) * (74.0f + 23.0f * billow);
                 const f32 edge   = 178.0f + open * 204.0f + 24.0f * std::cos(n * 1.56f + side);
-                put(puff, {side * edge, 66.0f + billow * 23.0f - 22.0f * open, source}, width,
-                    1.54f);
-                put(puff,
-                    {side * (edge + 48.0f - 43.0f * billow), 144.0f - billow * 32.0f + 76.0f * open,
-                     source + 38.0},
-                    width * 0.92f, 1.92f);
+                cloud({side * edge, 66.0f + billow * 23.0f - 22.0f * open, source}, width, 1.54f);
+                cloud({side * (edge + 48.0f - 43.0f * billow),
+                       144.0f - billow * 32.0f + 76.0f * open, source + 38.0},
+                      width * 0.92f, 1.92f);
             }
         }
     }
@@ -185,25 +195,30 @@ void SceneView::add_crossing_motion(const world::World& world, Vec3d plane, Vec3
         if (!block.transition() || block.end < distance || block.start > distance + 1650.0) {
             return;
         }
+        if (biomes.at(block.biome).segments == "port" &&
+            biomes.at(block.next_biome).segments == "campagne") {
+            return;
+        }
         const auto& before = biomes.at(block.biome).scene;
         const auto& after  = biomes.at(block.next_biome).scene;
         const f64   joint =
             world::ground_joint(world.start_distance(), block, before.layers, after.layers);
         // Reuse the air puff, light smoke and the folded plates of C18.
-        const auto&    shards = explosion_.at(3).meshes.looks;
-        const Crossing crossing{
-            list_,
-            eye,
-            distance,
-            joint,
-            static_cast<f32>(time),
-            smoothstep(0.0f, 145.0f, static_cast<f32>(block.end - distance)),
-            actions_.at(static_cast<usize>(ActionBurst::JumpPuff)).meshes.looks.at(0),
-            explosion_.at(2).meshes.looks.at(1),
-            shards.at(2),
-            shards.at(0),
-            shards.at(3)};
+        const auto& shards = explosion_.at(3).meshes.looks;
+        Crossing crossing{list_,
+                          eye,
+                          distance,
+                          joint,
+                          static_cast<f32>(time),
+                          smoothstep(0.0f, 145.0f, static_cast<f32>(block.end - distance)),
+                          actions_.at(static_cast<usize>(ActionBurst::JumpPuff)).meshes.looks.at(0),
+                          explosion_.at(2).meshes.looks.at(1),
+                          shards.at(2),
+                          shards.at(0),
+                          shards.at(3),
+                          path_.at(before.layers.empty() ? joint - 215.0 : block.start)};
         crossing.bank(before, -1.0f);
+        crossing.frame = path_.at(after.layers.empty() ? joint + 215.0 : block.end);
         crossing.bank(after, 1.0f);
     });
 }
