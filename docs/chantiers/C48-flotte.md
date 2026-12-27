@@ -200,3 +200,16 @@ ont lieu à la génération des modèles et dans la galerie.
   21 maillages d’effets demandent 326 places. La capacité de 320 au départ
   passe à 352, plafond prévu avec C56. Aucun changement de shader, de
   chargement ou de logique de jeu.
+
+### T6 · Cargo et voltige
+
+- 2026-12-27 · Proposition du cargo à 5 000 pièces (Convoi, Relais,
+  Titane) et du monoplan à 4 500 (Boucle, Slalom, Éclair). Les dérives
+  encadrent la rampe arrière du cargo. Le monoplan porte la même hélice
+  que Coquelicot, avec son propre axe de rotation. Les deux silhouettes
+  restent dans le gabarit d’Aerolis. Relevés par motif dans
+  `build/c48/cargo-geometry.json` et `build/c48/aerobatic-geometry.json`.
+- Les deux angles arrière reprennent les élévations du jeu (12° et 34°).
+  Les vues agrandies et la boîte rouge figurent dans
+  `build/c48/silhouettes.png`. Les prix des 16 ajouts sont réunis dans
+  `build/c48/hangar.png`.

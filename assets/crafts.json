@@ -411,6 +411,80 @@
       ]
     },
     {
+      "id": "aerobatic",
+      "name": "Monoplan de voltige",
+      "price": 4500,
+      "centre": [0, 7.747, 0],
+      "trails": [
+        [21.91, 4.35, 5.84],
+        [-21.91, 4.35, 5.84]
+      ],
+      "explosion": [0, 6.28, 3.8],
+      "nozzles": [
+        [3.58, 5.88, 11.9],
+        [-3.58, 5.88, 11.9]
+      ],
+      "parts": [
+        {
+          "name": "propeller",
+          "at": [0, 6.28, 20.72],
+          "pivot": [0, 1.201, -0.595],
+          "axis": [0, 0, 1],
+          "speed": 20
+        }
+      ],
+      "liveries": [
+        {
+          "id": "loop",
+          "name": "Boucle",
+          "tier": "free",
+          "tier_name": "Offerte",
+          "price": 0,
+          "model": "plane.aerobatic.loop",
+          "colors": {
+            "main": "#252C4A",
+            "accent": "#F7F1DE",
+            "body": "#EA344A"
+          },
+          "parts": [
+            "plane.biplane.coquelicot.propeller"
+          ]
+        },
+        {
+          "id": "slalom",
+          "name": "Slalom",
+          "tier": "common",
+          "tier_name": "Commune",
+          "price": 400,
+          "model": "plane.aerobatic.slalom",
+          "colors": {
+            "main": "#FFF6DC",
+            "accent": "#16233C",
+            "body": "#FFAC24"
+          },
+          "parts": [
+            "plane.biplane.coquelicot.propeller"
+          ]
+        },
+        {
+          "id": "flash",
+          "name": "Éclair",
+          "tier": "fine",
+          "tier_name": "Belle",
+          "price": 1200,
+          "model": "plane.aerobatic.flash",
+          "colors": {
+            "main": "#6826A2",
+            "accent": "#FAFBF0",
+            "body": "#BAED39"
+          },
+          "parts": [
+            "plane.biplane.coquelicot.propeller"
+          ]
+        }
+      ]
+    },
+    {
       "id": "bizjet",
       "name": "Jet d’affaires",
       "price": 4500,
@@ -551,6 +625,66 @@
             "plane.biplane.coquelicot.propeller",
             "plane.biplane.coquelicot.propeller"
           ]
+        }
+      ]
+    },
+    {
+      "id": "cargo",
+      "name": "Cargo",
+      "price": 5000,
+      "centre": [0, 7.747, 0],
+      "trails": [
+        [22.31, 8.18, -8.46],
+        [-22.31, 8.18, -8.46]
+      ],
+      "explosion": [0, 6.41, 1.08],
+      "nozzles": [
+        [8.44, 5.84, -2.88],
+        [-8.44, 5.84, -2.88]
+      ],
+      "parts": [],
+      "liveries": [
+        {
+          "id": "convoy",
+          "name": "Convoi",
+          "tier": "free",
+          "tier_name": "Offerte",
+          "price": 0,
+          "model": "plane.cargo.convoy",
+          "colors": {
+            "main": "#234160",
+            "accent": "#F1A72C",
+            "body": "#F4F1E8"
+          },
+          "parts": []
+        },
+        {
+          "id": "relay",
+          "name": "Relais",
+          "tier": "common",
+          "tier_name": "Commune",
+          "price": 400,
+          "model": "plane.cargo.relay",
+          "colors": {
+            "main": "#FFF1DA",
+            "accent": "#142D46",
+            "body": "#F55843"
+          },
+          "parts": []
+        },
+        {
+          "id": "titanium",
+          "name": "Titane",
+          "tier": "rare",
+          "tier_name": "Rare",
+          "price": 3500,
+          "model": "plane.cargo.titanium",
+          "colors": {
+            "main": "#A6B9CB",
+            "accent": "#F7E446",
+            "body": "#364056"
+          },
+          "parts": []
         }
       ]
     },

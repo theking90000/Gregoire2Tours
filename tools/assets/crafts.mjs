@@ -1,5 +1,5 @@
 /**
- * The crafts of the hangar (C33): the airliner, five other aircraft
+ * The crafts of the hangar (C33): the airliner, seven other aircraft
  * and the five Italian brainrots, each with its liveries and its
  * price; and the other candidates, sketched for the gallery only
  * (SKETCHES). The one source: models.mjs makes their models from it
@@ -115,6 +115,16 @@ export const CRAFTS = [
     ],
   },
   {
+    id: "aerobatic", name: "Monoplan de voltige", family: "craft-aerobatic", price: 4500,
+    idea: "Verrière panoramique, capot circulaire et roues carénées.",
+    parts: ["propeller"], propeller: "plane.biplane.coquelicot.propeller",
+    liveries: [
+      { id: "loop", name: "Boucle", tier: "free", pattern: "sunburst", colors: { body: "#EA344A", main: "#252C4A", accent: "#F7F1DE" } },
+      { id: "slalom", name: "Slalom", tier: "common", pattern: "checks", colors: { body: "#FFAC24", main: "#FFF6DC", accent: "#16233C" } },
+      { id: "flash", name: "Éclair", tier: "fine", pattern: "bolts", colors: { body: "#BAED39", main: "#6826A2", accent: "#FAFBF0" } },
+    ],
+  },
+  {
     id: "bizjet", name: "Jet d’affaires", family: "craft-bizjet", price: 4500,
     idea: "Ailes à pointes relevées, moteurs arrière et empennage en T.",
     parts: [],
@@ -132,6 +142,16 @@ export const CRAFTS = [
       { id: "estuary", name: "Estuaire", tier: "free", pattern: "wave", colors: { body: "#F4F1E8", main: "#2D6A4F", accent: "#E8590C" } },
       { id: "foam", name: "Écume", tier: "common", pattern: "feather", colors: { body: "#1B91BF", main: "#FCFEFF", accent: "#1A3264" } },
       { id: "lagoon-dusk", name: "Ponant", tier: "fine", pattern: "rays", colors: { body: "#672953", main: "#FC965C", accent: "#FCF0C0" } },
+    ],
+  },
+  {
+    id: "cargo", name: "Cargo", family: "craft-cargo", price: 5000,
+    idea: "Double dérive, soute large et quatre réacteurs sous voilure.",
+    parts: [],
+    liveries: [
+      { id: "convoy", name: "Convoi", tier: "free", pattern: "stripes", colors: { body: "#F4F1E8", main: "#234160", accent: "#F1A72C" } },
+      { id: "relay", name: "Relais", tier: "common", pattern: "peaks", colors: { body: "#F55843", main: "#FFF1DA", accent: "#142D46" } },
+      { id: "titanium", name: "Titane", tier: "rare", pattern: "bolts", colors: { body: "#364056", main: "#A6B9CB", accent: "#F7E446" } },
     ],
   },
   // Hips fold over the thighs, shins hinge back underneath.

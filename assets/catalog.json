@@ -548,6 +548,60 @@
       ]
     },
     {
+      "id": "plane.aerobatic.loop",
+      "category": "plane",
+      "essential": false,
+      "on_demand": true,
+      "biomes": ["*"],
+      "variants": [
+        {
+          "file": "models/plane-aerobatic-loop.glb",
+          "silhouette": "plane.aerobatic.loop",
+          "bounds": {
+            "min": [-22.421, 0, -20.721],
+            "max": [22.421, 13.243, 20.721]
+          },
+          "triangles": 4494
+        }
+      ]
+    },
+    {
+      "id": "plane.aerobatic.slalom",
+      "category": "plane",
+      "essential": false,
+      "on_demand": true,
+      "biomes": ["*"],
+      "variants": [
+        {
+          "file": "models/plane-aerobatic-slalom.glb",
+          "silhouette": "plane.aerobatic.slalom",
+          "bounds": {
+            "min": [-22.421, 0, -20.721],
+            "max": [22.421, 13.243, 20.721]
+          },
+          "triangles": 4526
+        }
+      ]
+    },
+    {
+      "id": "plane.aerobatic.flash",
+      "category": "plane",
+      "essential": false,
+      "on_demand": true,
+      "biomes": ["*"],
+      "variants": [
+        {
+          "file": "models/plane-aerobatic-flash.glb",
+          "silhouette": "plane.aerobatic.flash",
+          "bounds": {
+            "min": [-22.421, 0, -20.721],
+            "max": [22.421, 13.243, 20.721]
+          },
+          "triangles": 4438
+        }
+      ]
+    },
+    {
       "id": "plane.bizjet.satin",
       "category": "plane",
       "essential": false,
@@ -652,6 +706,60 @@
             "max": [22.96, 15.345, 21.652]
           },
           "triangles": 4598
+        }
+      ]
+    },
+    {
+      "id": "plane.cargo.convoy",
+      "category": "plane",
+      "essential": false,
+      "on_demand": true,
+      "biomes": ["*"],
+      "variants": [
+        {
+          "file": "models/plane-cargo-convoy.glb",
+          "silhouette": "plane.cargo.convoy",
+          "bounds": {
+            "min": [-22.971, 0, -23.14],
+            "max": [22.971, 15.318, 23.14]
+          },
+          "triangles": 6534
+        }
+      ]
+    },
+    {
+      "id": "plane.cargo.relay",
+      "category": "plane",
+      "essential": false,
+      "on_demand": true,
+      "biomes": ["*"],
+      "variants": [
+        {
+          "file": "models/plane-cargo-relay.glb",
+          "silhouette": "plane.cargo.relay",
+          "bounds": {
+            "min": [-22.971, 0, -23.14],
+            "max": [22.971, 15.318, 23.14]
+          },
+          "triangles": 6582
+        }
+      ]
+    },
+    {
+      "id": "plane.cargo.titanium",
+      "category": "plane",
+      "essential": false,
+      "on_demand": true,
+      "biomes": ["*"],
+      "variants": [
+        {
+          "file": "models/plane-cargo-titanium.glb",
+          "silhouette": "plane.cargo.titanium",
+          "bounds": {
+            "min": [-22.971, 0, -23.14],
+            "max": [22.971, 15.318, 23.14]
+          },
+          "triangles": 6446
         }
       ]
     },
