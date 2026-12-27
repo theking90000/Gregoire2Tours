@@ -29,6 +29,9 @@ Aucun nouveau monde à créer.
 - Garder le centre de la piste dégagé et le pilotage continu. Faire suivre
   la transition à la position de l'avion pour que les éléments restent
   alignés même pendant la postcombustion.
+- Dans le passage dégagé, faire décoller l’avion, l’incliner en virage
+  puis le ramener sur sa voie. La caméra montre son flanc et redécouvre
+  la piste suivante avant la première esquive. Garder l’horizon horizontal.
 
 ## Interfaces
 
@@ -54,21 +57,35 @@ remplacement des silhouettes. Le shader `lit` traite leur couleur avant
 soutènement éventuel passent en premier, suivis des variantes de
 `crossing`. La limite de deux téléchargements simultanés reste inchangée.
 
+`view::CrossingFlight::apply` déplace uniquement le centre dessiné de
+l’appareil et la caméra de cette image. La simulation, le suivi normal de
+la caméra et le tracé des pièces conservent leurs coordonnées. La courbe
+dépend de la distance interpolée dans le bloc. Retour dans l’axe à 80,5 %
+du passage. En cas de commande, le mouvement s’efface en 0,42 s au plus et
+ne reprend pas pendant ce raccord. Une chute de toit en début de bloc
+retarde et réduit le virage. Un bloc avec obstacle, pièce ou bonus au sol
+exclut la manœuvre.
+
+`SceneView::add_crossing_motion` compose deux mouvements successifs à
+partir du sol de chaque rive et de l’horloge du jeu. Les copies emploient
+les maillages de C18 dans la liste de dessin ordinaire, sans inscription
+au catalogue, ombre supplémentaire ni modification du budget de particules.
+
 ## Tâches
 
-- [ ] T1 — Repérer, à parcours identique, les ruptures de sol, d'horizon
+- [x] T1 — Repérer, à parcours identique, les ruptures de sol, d'horizon
   et de lumière. Garder des vues avant, pendant et après dans les deux sens
   pour canyon et côte, port et campagne, puis Mons et Bruxelles. Inclure
   un passage par les cimes. Identifier ce qui change avec le jetpack.
 
 **⏸ Pause : validation par l'utilisateur** du passage à prototyper et de son style.
 
-- [ ] T2 — Prototyper le passage retenu dans les deux sens. Montrer
+- [x] T2 — Prototyper le passage retenu dans les deux sens. Montrer
   l'arrivée au niveau de la piste et en altitude, à vitesse normale et accélérée.
 
 **⏸ Pause : validation par l'utilisateur** du prototype avant généralisation.
 
-- [ ] T3 — Décliner les entrées et sorties pour les sept décors. Vérifier
+- [x] T3 — Décliner les entrées et sorties pour les sept décors. Vérifier
   les 42 passages orientés entre décors distincts sans ajouter de modèle
   propre à chaque paire. Distinguer les passages naturels des essais forcés.
 - [ ] T4 — Vérifier la lisibilité des premières esquives, le chargement et
@@ -177,3 +194,50 @@ Limiter les superpositions de modèles, particulièrement sur téléphone.
   mouvement à la sortie, à la traversée et à l’arrivée sur les sept décors.
   Conserver ces premiers relevés comme référence et refaire les comparaisons
   en jeu, à vitesse normale et en altitude, sans ajouter de modèle au catalogue.
+- 2026-12-27 — La première poussière ressemblait à des pierres et les
+  embruns se perdaient en altitude. Deuxième essai avec des tourbillons
+  au canyon, une vague qui déferle sur la côte, des nuages qui s’écartent
+  dans les cimes et des feuilles dans les champs. Le cargo s’éloigne du
+  quai. Les oiseaux s’envolent des toits de Mons puis de Bruxelles sur
+  deux côtés opposés. Films à caméra inchangée dans `build/c51/films-animation/`.
+- 2026-12-27 — Précision de la demande. Donner la priorité au vol de
+  l’avion et au changement de point de vue. Premier essai à gauche
+  (graine 7), à droite en portrait (66) et en altitude (28). Au sol,
+  déport de 48 m, montée de 72 m et inclinaison maximale voisine de 49°.
+  La caméra tourne jusqu’à 32° autour de l’appareil en paysage, 14° en
+  portrait. Au jetpack, le déport est limité à 6 m et la montée à 5 m pour
+  garder les pièces sur le passage de l’avion. Amplitudes à confirmer.
+- 2026-12-27 — Le premier essai interrompait le virage sur les sorties de
+  toit. La seconde version laisse passer la chute avant de démarrer à 34 %
+  du raccord. Le virage est visible sur 42 vols naturels et 42 reprises
+  au jetpack (`build/c51/manoeuvres.csv`). Aucun changement de trajet
+  simulé, de collecte ni de contact sur les 78 relectures (142 598 instants,
+  dont les trois descentes avec collisions). Les chiffres du score affiché
+  sont identiques sur les 672 paires de vues. En portrait, deux directions
+  opposées à 0,28 s d’intervalle puis un saut interrompent la manœuvre
+  (`vol-commandes/sommet-vol.mp4`).
+- 2026-12-27 — Galerie dans `build/c51/index.html`. Voir le vol complet
+  dans `pilotage/virages.mp4`, le cadrage vertical dans `portrait.mp4` et
+  les retours du jetpack avec collisions dans `films-cinema/retour-au-sol.mp4`.
+  Sur 2 521 images, le passage du raccord fixe au virage animé porte les
+  moyennes de 21 à 22,57 appels de dessin, de 135 à 175 objets et de
+  48 694 à 49 736 triangles. Le maximum passe de 39 à 42 appels. Deux
+  variantes sur 45 restent à charger sur la première image de la descente
+  côte → canyon, encore à 1 294 m du joint. Disponibles dès l’image suivante.
+- 2026-12-27 — `just check world` réussi, 213 tronçons, 45 369 paires
+  et 2 000 graines sans blocage. Empreinte `0xdcb84fefaf986206`.
+  La vérification du cadrage et de la reprise du pilotage passe en paysage
+  et en portrait. Les 672 vues ont été reproduites à l’identique après
+  les corrections de lint. Les deux compilations web signalent Binaryen
+  134 pour 133 attendu.
+- 2026-12-27 — Dernière version. `just test` réussi et quatre avertissements
+  antérieurs dans `app/main.cpp` sur les 19 fichiers contrôlés par
+  `just lint-changed 2314d13`. Les quatre vols tactiles émulés atteignent la côte avec le
+  virage sous WebGL2 et WebGPU (`build/c51/emulation-vol.jpg`,
+  `mesures-vol.csv`). Entre 9,48 et 13,37 rappels d’affichage par seconde
+  sur le rendu logiciel de cette session. Reste à juger le confort de la
+  caméra et la fluidité sur téléphone physique.
+- Pour l’intégration, `AGENT.md` est commun à C48 et C56. C56 touche aussi
+  `scene_view.hpp`, `scene_view.cpp`, `scene_renderer.hpp`, `scene_renderer.cpp`
+  et `lit.glsl`. Revérifier ensemble les poses, les ombres et le chargement.
+  Aucun modèle, emplacement de catalogue ou écran de boutique ajouté.

@@ -15,6 +15,7 @@
 #include <g2t/view/action_effects.hpp>
 #include <g2t/view/carpet.hpp>
 #include <g2t/view/craft_look.hpp>
+#include <g2t/view/crossing_flight.hpp>
 #include <g2t/view/explosion.hpp>
 #include <g2t/view/jet_escort.hpp>
 #include <g2t/view/model_cache.hpp>
@@ -369,6 +370,8 @@ private:
     void add_parked(ModelRef model, const CraftLook& look, Vec3d centre, f32 yaw,
                     Vec3d eye) noexcept;
     // `behind`: metres drawn behind the plane.
+    void add_crossing_motion(const world::World& world, Vec3d plane, Vec3d eye,
+                             Seconds time) noexcept;
     void add_world(const world::World& world, f64 plane_z, f64 behind, Vec3d eye) noexcept;
     void add_coins(const world::World& world, Vec3d plane, f32 speed, Seconds time,
                    Vec3d eye) noexcept;
@@ -433,6 +436,7 @@ private:
     RunnerCamera              camera_;
     JetEscort                 escort_; // the chase's fighter jets (C10)
     CameraRig                 rig_;
+    CrossingFlight            crossing_;
     std::optional<Seconds>    last_play_time_; // the animations' clock
     std::optional<Seconds>    last_takeoff_;   // and the take-off's, while the simulation waits
     std::optional<u32>        edge_bumps_;     // seen so far: a new one shakes the camera

@@ -547,6 +547,13 @@ void SceneView::add_rotor(const world::Rotor& rotor, Vec3d position, Quat turn,
 
 namespace {
 
+[[nodiscard]] const world::Block* race_block(const FrameContext& context, const world::World& world,
+                                             f64 distance, bool captured) noexcept {
+    const bool racing = context.shot == CameraShot::Race && !context.crash && context.ended == 0 &&
+                        !context.takeoff && !captured;
+    return racing ? world.block_at(distance) : nullptr;
+}
+
 // The first layer owns the ground seam. Keep the colour change there
 // even in a paused flight or when the wake has already passed it.
 [[nodiscard]] gfx::SurfaceBand ground_band(const world::World& world, Vec3d eye, f64 from, f64 to,
@@ -633,8 +640,16 @@ void SceneView::add_world(const world::World& world, f64 plane_z, f64 behind, Ve
                     ground_.at(model.mesh) = true;
                 }
             }
-            const Quat turn = quarter_rotation(piece.turn);
-            add(model, piece.position, turn, eye, 1.0f, false, piece.scale);
+            const Quat turn     = quarter_rotation(piece.turn);
+            Vec3d      position = piece.position;
+            // The small freighter at the end of the quay heads out into
+            // the basin. Its wake is part of the hull and follows it.
+            if (piece.model == asset_id("port.cargo") && piece.scale < 1.0f &&
+                piece.turn == sim::QuarterTurn::Quarter && position.x > 0) {
+                position.x += 58.0f * (1.0f - smoothstep(85.0f, 975.0f,
+                                                         static_cast<f32>(position.z - plane_z)));
+            }
+            add(model, position, turn, eye, 1.0f, false, piece.scale);
             if (const auto* rotor = scene.rotor(piece.model, piece.variant)) {
                 add_rotor(*rotor, piece.position, turn, eye);
             }
@@ -1052,8 +1067,11 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
     const Vec3d          parked       = parked_centre(hangar, parked_shown_, hangar_camera_);
     const f32            parked_yaw   = preview_angle(hangar, parked_shown_, hangar_camera_);
     const std::optional<f32> glide    = title_glide_of(context, title_camera_);
-    const f64 behind     = present(context, glide, plane, parked,
+    const f64   behind   = present(context, glide, plane, parked,
                                    hangar_frame(context, parked_model, parked_shown_, parked_yaw));
+    const Vec3d course   = plane;
+    const Quat  turn     = crossing_.apply(race_block(context, world, plane.z, captured), flight,
+                                           play_time, plane, rig_);
     const CameraRig& rig = rig_;
     frame_.camera        = rig.camera;
     const Mat4 view_projection = rig.camera.view_projection(clip_depth_);
@@ -1099,7 +1117,7 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
     Vec3d               flying_centre = plane;
     if (const ModelRef model = plane_model;
         model.mesh != gfx::kNoMesh && !explosion && shop_share_ < 1.0f) {
-        Quat        rotation = attitude_.rotation();
+        Quat        rotation = turn * attitude_.rotation();
         Vec3d       centre   = plane;
         CraftMotion motion;
         if (takeoff) {
@@ -1168,8 +1186,9 @@ void SceneView::prepare(const sim::Simulation& simulation, anim::StateBlend blen
         });
     add_jets(simulation, blend(previous.time, current.time), plane, rig.eye, context, dt);
     add_world(world, plane.z, behind, rig.eye);
-    add_coins(world, plane, flight.speed, play_time, rig.eye);
-    add_power_ups(world, plane, flight.speed, play_time, rig.eye);
+    add_crossing_motion(world, plane, rig.eye, play_time);
+    add_coins(world, course, flight.speed, play_time, rig.eye);
+    add_power_ups(world, course, flight.speed, play_time, rig.eye);
     frame_.bubble = {};
     if (!explosion && !captured) {
         add_shield(flying_centre, play_time, rig.eye);

@@ -337,6 +337,21 @@ Pour voir la côte depuis le canyon, utiliser la graine 7, puis 66 pour le
 retour. Ajouter `--start-time=180 --biome-every=32 --bonus=afterburner`
 pour faire coïncider la descente du jetpack avec la traversée.
 
+### Accorder le décor au virage
+
+Le mouvement des rives précède le survol. À 260 m d’altitude en paysage,
+le joint au sol sort du champ environ 400 m avant que l’avion le franchisse.
+Pour régler une apparition, observer aussi l’approche à 1 km.
+`game/view/src/scene_crossing.cpp` associe le mouvement à la première
+rangée du décor, ou aux tours en l’absence de rangées. Un changement de
+modèle de sol demande donc de revoir cette association.
+
+Le déport de l’avion et l’orbite de la caméra relèvent de
+`view::CrossingFlight`. La voie logique reste celle du vol en cours.
+En partant d’une voie latérale, le virage revient vers le centre.
+Vérifier le dégagement des ailes en portrait et le retour à la caméra de
+course avant la fin du bloc, y compris après un changement de voie.
+
 ### Animer des pales
 
 Le champ facultatif `rotors` reçoit de 1 à 16 attaches. Exemple tiré du
