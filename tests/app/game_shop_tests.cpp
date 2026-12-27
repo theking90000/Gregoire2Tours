@@ -9,11 +9,14 @@
 
 #include "game_flow.hpp"
 #include "game_shop.hpp"
+#include "profile_sync.hpp"
 #include <doctest/doctest.h>
+#include <support/save_data.hpp>
 #include <support/shop_data.hpp>
 #include <support/ui_data.hpp>
 
 #include <filesystem>
+#include <format>
 #include <memory>
 #include <string>
 
@@ -356,6 +359,78 @@ TEST_CASE("game shop: a craft not owned is shown, its cards locked, then bought 
     // Too poor for mimosa: nothing.
     shop.shop.buy(1);
     CHECK(shop.shop.frame().balance == 100);
+}
+
+TEST_CASE("game shop: a C33 profile keeps its purchases when syncing the expanded fleet") {
+    Shop shop(100'000);
+    // The remote profile predates the new aircraft and owns all paid C33 looks.
+    save::Profile old;
+    for (const auto* id : {"biplane", "helicopter", "flying-wing"}) {
+        old.sets["crafts"].add(id);
+    }
+    for (const auto* id :
+         {"pivoine", "altivo", "sapinia", "lavandine", "cerisaie", "obsidia", "dorane", "mimosa",
+          "vermeil", "menthe", "nocturne", "lagune", "eclipse"}) {
+        old.sets["liveries"].add(id);
+    }
+    old.latest["craft"].set("helicopter", fixed_clock() - 1, testing::kSampleDevice);
+    old.latest["livery.helicopter"].set("nocturne", fixed_clock() - 1, testing::kSampleDevice);
+    shop.saves.flush();
+    app::ProfileSync sync;
+    REQUIRE(sync.next(shop.saves, 0).has_value());
+    const auto reply = std::format(R"({{"revision":7,"profile":{:?}}})",
+                                   save::write_profile(old, testing::sample_info()));
+    REQUIRE(sync.receive(shop.saves, 200, reply, 0));
+    shop.shop.refresh();
+    static_cast<void>(shop.shop.update(GameScreen::Shop, 0, shop.library));
+    REQUIRE(shop.shop.frame().craft == craft_index("helicopter"));
+    CHECK(shop.shop.frame().worn == craft_named("helicopter").index_of("nocturne").value_or(0));
+
+    u64   balance = 100'000;
+    usize looks   = 0;
+    for (const auto* id : {"airliner", "biplane", "helicopter", "flying-wing", "aerobatic",
+                           "bizjet", "seaplane", "cargo"}) {
+        CAPTURE(id);
+        const auto& craft = craft_named(id);
+        shop.shop.choose(craft_index(id));
+        if (!shop.shop.frame().crafts[craft_index(id)].owned) {
+            shop.shop.buy(0);
+            balance -= craft.price;
+        }
+        for (usize i = 0; i < craft.liveries.size(); ++i) {
+            const auto& look = craft.liveries[i];
+            CAPTURE(look.id);
+            if (look.price == 0 || old.has("liveries", look.id)) {
+                REQUIRE(shop.shop.frame().cards[i].owned);
+                shop.shop.wear(i);
+            } else {
+                shop.shop.buy(i);
+                balance -= look.price;
+            }
+            const auto drawn = shop.until(GameScreen::Shop, i, [&](const PlaneLooks& shown) {
+                return shown.plane.model == look.model_id && shown.parked.model == look.model_id;
+            });
+            CHECK(drawn.plane.model == look.model_id);
+            CHECK(drawn.parked.model == look.model_id);
+            CHECK(shop.shop.frame().balance == balance);
+            CHECK(shop.shop.frame().worn == i);
+            ++looks;
+        }
+    }
+    CHECK(looks == 33);
+    shop.saves.flush();
+    const auto put = sync.next(shop.saves, 1);
+    if (!put) {
+        FAIL("Expected an upload after merging the hangar");
+        return;
+    }
+    CHECK(put->method == "PUT");
+    CHECK(put->body.contains("titanium"));
+    CHECK(put->body.contains("nocturne"));
+    save::Saves reloaded{*shop.storage, 42, fixed_clock};
+    reloaded.load();
+    CHECK(reloaded.profile() == shop.saves.profile());
+    CHECK(progress::worn(reloaded.profile(), craft_named("seaplane")).id == "lagoon-dusk");
 }
 
 TEST_CASE("game shop: each brainrot is previewed, bought once and flown from the saved profile") {

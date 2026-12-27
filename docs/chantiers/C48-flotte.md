@@ -49,11 +49,20 @@ du fuselage et de la queue. Avoir beaucoup plus de choix au Hangar.
 
 ## Interfaces
 
-Partir des planches Appareils et Livrées de la galerie et des catalogues
-de [C15](C15-boutique.md) et [C33](C33-appareils.md). Conserver les
-identifiants de livrée uniques, les pièces mobiles de `progress::Craft`
-et les points d'attache utilisés par `view::CraftLook`. Vérifier le budget
-de rendu de C20 avant de généraliser la nouvelle finition.
+Les catalogues conservent leur format. `tools/assets/liveries.mjs`
+fournit les neuf livrées de ligne. `tools/assets/crafts.mjs` réunit les
+appareils, leurs prix, leurs peintures et les modèles partagés.
+`partModel` résout une référence `shared` ou `propeller` sans ajouter de
+variante au catalogue. Chaque axe conserve son pivot et sa vitesse dans
+`progress::Craft` et `view::CraftLook`. La simulation continue à lire la
+collision de `plane.airliner`. Voir le
+[guide des modèles](../GUIDE-MODELES.md#ajouter-un-appareil-au-hangar-c33).
+
+Les profils conservent les clés `craft`, `crafts`, `livery`, `liveries`
+et `livery.<id>`. Le test de boutique utilise `ProfileSync` et deux
+profils en mémoire. La galerie enrichit sa copie des appareils avec
+`galleryLooks` de `tools/gallery/collections.js`. Les identifiants
+proposés pour C49 sont indiqués en T7.
 
 ## Tâches
 
@@ -64,21 +73,21 @@ de rendu de C20 avant de généraliser la nouvelle finition.
 **⏸ Pause : validation par l'utilisateur** du nombre de modèles, des quatre
 candidats et des deux collections prévues pour C49.
 
-- [ ] T2 — Présenter côte à côte Aerolis, un biplan retravaillé et une
+- [x] T2 — Présenter côte à côte Aerolis, un biplan retravaillé et une
   livrée à motifs vue de dos et de trois quarts. Ajouter les silhouettes
   des quatre candidats, les prix proposés et le coût mesuré du prototype.
 
 **⏸ Pause : validation par l'utilisateur** de la finition, des silhouettes et des prix.
 
-- [ ] T3 — Reprendre l'avion de ligne et ses huit livrées, dont Aerolis.
+- [x] T3 — Reprendre l'avion de ligne et ses huit livrées, dont Aerolis.
   Comparer chaque version avant et après à la même échelle.
-- [ ] T4 — Reprendre le biplan, l'hélicoptère et l'aile volante, leurs neuf
+- [x] T4 — Reprendre le biplan, l'hélicoptère et l'aile volante, leurs neuf
   livrées et les quatre ajouts à la boutique existante. Vérifier les rotors,
   les hélices, les traînées et le Hoverboard de C46.
-- [ ] T5 — Modéliser le jet et l'hydravion, trois livrées chacun. Vérifier
+- [x] T5 — Modéliser le jet et l'hydravion, trois livrées chacun. Vérifier
   les silhouettes avec la boîte de collision superposée.
-- [ ] T6 — Même contrôle pour le cargo et le monoplan, trois livrées chacun.
-- [ ] T7 — Préparer deux collections exclusives de huit livrées chacune
+- [x] T6 — Même contrôle pour le cargo et le monoplan, trois livrées chacun.
+- [x] T7 — Préparer deux collections exclusives de huit livrées chacune
   dans la galerie. Fournir à C49 la correspondance avec chaque appareil.
 
 **⏸ Pause : validation par l'utilisateur** des planches avant intégration.
@@ -233,3 +242,101 @@ ont lieu à la génération des modèles et dans la galerie.
 | `bizjet` | Ambre (`amber`) | Poussière d’étoile (`stardust`) |
 | `seaplane` | Récif (`reef`) | Marée lunaire (`tide`) |
 | `cargo` | Méridien (`meridian`) | Quasar (`quasar`) |
+
+### T8 · Intégration et coût
+
+- 2026-12-27 · Huit appareils et 33 livrées classiques au Hangar, en plus
+  des cinq personnages de référence. Les tests de boutique reprennent un
+  profil C33 synthétique équipé de Nocturne avec les 17 livrées historiques,
+  puis parcourent les 33 choix. Les achats locaux, le solde, les modèles
+  affichés, le contenu de la requête de synchronisation et la relecture
+  après sauvegarde sont contrôlés en mémoire. Les anciens profils C15 et
+  les achats des cinq personnages sont également couverts. Aucun profil
+  réel ni serveur distant sollicité.
+- Les deux générations de `just assets` donnent les mêmes 314 fichiers
+  (modèles, silhouettes et catalogues). Les 42 fichiers distincts de la
+  flotte classique totalisent 1 753 612 octets, contre 576 380 avant
+  refonte. Au démarrage, Aerolis prend 19 348 octets de plus et les
+  silhouettes communes 12 028. Le catalogue des modèles augmente de 7 160
+  octets et celui des appareils de 8 320. Les autres appareils restent à
+  la demande. Le cache hors ligne de la version publiée conserve, lui,
+  tous les fichiers.
+- Une fois toutes les livrées classiques parcourues, les sommets et indices
+  représentent 6 465 588 octets par copie, contre 2 213 664 auparavant.
+  Les 25 maillages des cinq personnages sont comptés séparément. La
+  livrée la plus détaillée en vol, Lavandine, reste à 7 070 triangles
+  sur 8 000. Dans le tableau suivant, les pièces sont comprises. Les
+  deux hélices de l’hydravion comptent deux fois pour le dessin et une
+  seule fois pour le stockage.
+
+| Livrée | Triangles dessinés | GLB distincts (octets) | Sommets et indices distincts (octets) |
+|---|---:|---:|---:|
+| Aerolis | 6 946 | 69 944 | 279 996 |
+| Coquelicot | 4 116 | 46 356 | 162 204 |
+| Azur | 3 726 | 42 012 | 140 836 |
+| Aurore | 2 578 | 31 664 | 107 712 |
+| Boucle | 4 702 | 49 632 | 169 432 |
+| Satin | 5 290 | 55 268 | 198 356 |
+| Estuaire | 4 962 | 52 880 | 175 824 |
+| Convoi | 6 534 | 70 664 | 253 044 |
+
+#### Essais locaux du 27 décembre
+
+- Les 33 assemblages ont été relus après compression des GLB. Les
+  normales, l’encombrement avec les pièces en rotation et le remplissage
+  de la boîte de collision respectent les limites. Les résultats par
+  livrée figurent dans `build/c48/gabarits.csv` et `build/c48/couts.csv`.
+  La comparaison de dos a conduit à éclaircir Polaire en bleu glacier
+  pour mieux la distinguer d’Azur. Le moyeu et les pales restent partagés.
+- En WebGL2 dans Chromium hors écran, les huit appareils ont volé dans
+  les sept décors à raison d’au moins un appareil par décor. Les captures
+  en 390 × 844 montrent aussi les traînées et le Hoverboard de l’hydravion.
+  En 360 × 720, ouverture tactile du Hangar puis parcours des huit appareils
+  au clavier. L’achat du cargo et de Titane fait passer le solde de
+  120 000 à 115 000 puis 111 500 pièces. Titane apparaît équipée.
+- Les planches sont réunies dans `build/c48/index.html`. Voir notamment
+  `lecture.png` pour les 33 livrées de dos et `vol.png` pour les captures
+  du jeu. Pour un essai isolé depuis le worktree après compilation native,
+  lancer `./build/native-debug/app/g2t --save=memory --coins=120000`.
+
+Les écrans tactiles sont émulés et le rendu est logiciel. Quatre essais
+courts sur les deux catalogues avec le même exécutable WebGL2 figurent
+dans `build/c48/mesures.md`. Les rapports donnent 7 Mo de mémoire Wasm
+utilisée sur 19 réservés, à l’arrondi près. La cadence est inférieure
+au budget dans les quatre cas. La charge de la machine empêche d’isoler
+le coût du rendu des appareils. T1 et T8 restent ouverts pour mesurer
+Aerolis et Azur sur un même téléphone avant et après refonte, avec le
+protocole C20 de trois minutes, puis vérifier le carrousel à froid et
+après le chargement des 33 livrées.
+
+Le contrôle complet `just check` passe sur la branche. Les 198 tests JS,
+les 79 groupes natifs, les 213 tronçons, leurs 45 369 raccords et les
+100 parcours de trois minutes passent sans blocage. Sous forte charge,
+le test de génération de toutes les familles a parfois dépassé son délai
+de cinq secondes, conservé tel quel. Les 15 avertissements de clang-tidy
+sur 262 fichiers concernent des fichiers inchangés. Les deux compilations
+web passent avec un avertissement de version de Binaryen (version 134,
+133 attendue). Journaux dans `build/c48/check.log`,
+`build/c48/webgpu.log` et `build/c48/webgl2.log`. Aucun smoke lancé.
+
+Les choix de T2 à T7 restent des propositions. Conserver les quatre
+silhouettes et les tarifs de la planche pour l’essai. Confirmer la
+finition, les prix et l’ordre Solstice puis Astrale avant intégration.
+
+#### Point d’intégration avec C56 et C51
+
+Le test de résidence charge toutes les variantes à la demande et parcourt
+les paires de décors. Avec les cinq personnages du commit de départ,
+310 variantes, un remplacement et 21 effets donnent **332 maillages sur
+352**, 669 tampons sur 712, 172 formes sur 192 et 214 boîtes sur 512.
+Les 16 ajouts de C48 portent la projection fournie par C56 de 336 à **352
+sur 352**, soit 709 tampons sur 712. Cette addition reste une projection.
+Aucune branche combinée n’a été construite.
+
+À l’intégration, conserver les personnages et le budget de C56, réunir les
+entrées de `tools/assets/crafts.mjs`, adapter les effectifs des tests puis
+régénérer les catalogues et les silhouettes depuis les sources réunies.
+Rejouer le test de résidence sur les sept personnages et les transitions
+de C51. Toute nouvelle variante dépasse le plafond projeté. Les exclusivités
+n’y figurent pas. Leur entrée ultérieure demandera une décision sur la
+résidence des livrées avant C49.

@@ -211,11 +211,19 @@ règles pour que le jeu reste juste.
 
 1. **La forme** : un fichier `tools/assets/families/craft-<nom>.mjs` (prendre
    `craft-biplane.mjs` pour modèle), déclaré dans `families/index.mjs`. Ce qui tourne
-   (hélice, rotor) est une **pièce à part**, dans la même famille.
-2. **La fiche de l'appareil** : une entrée dans `CRAFTS` de `tools/assets/crafts.mjs`
-   (`id`, `name`, `price`, `family`, `parts`, et **trois livrées** : une `free`, une
-   `common`, une `rare`, avec leurs couleurs). Les points d'attache (traînées,
-   explosion, flammes, axe des pièces) se règlent dans la famille (`rig`).
+   (hélice, rotor) est une **pièce à part**. Le jet de `craft-bizjet.mjs`
+   illustre les pièces de `craft-airframe.mjs`. Dans `craft-paint.mjs`,
+   `decoratedWing` prend des sections du centre vers le saumon
+   `[x, hauteur, z du bord de fuite, z du bord d’attaque, épaisseur]` en
+   mètres. `paintedHalf` fournit une seule moitié, utilisable en dérive.
+2. **Livrées et attaches.** L’entrée de `CRAFTS` dans `tools/assets/crafts.mjs`
+   associe l’identifiant, le nom, le prix, la famille, les pièces mobiles et
+   les peintures (`pattern`, couleurs et palier). La première est incluse
+   (`free`). La famille définit dans `rig()` les traînées, l’explosion, les
+   flammes et les axes des pièces. Une livrée peut reprendre les pièces
+   mobiles d’une autre via `shared`. Le champ `propeller` de l’appareil
+   permet à plusieurs axes de porter le même modèle d’hélice. Les dimensions
+   et le pivot doivent coïncider entre la galerie et le GLB référencé.
 3. **La règle d'équité** : l'appareil doit tenir dans l'encombrement de l'avion de
    ligne et remplir sa boîte de collision ; `just test` le vérifie
    (`tests/crafts.test.mjs`). S'il échoue, agrandir ou réduire la forme, jamais la

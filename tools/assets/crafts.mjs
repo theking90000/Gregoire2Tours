@@ -97,7 +97,7 @@ export const CRAFTS = [
       { id: "azur", pattern: "chevron", name: "Azur", tier: "free", idea: "Bleu franc, ceinture blanche, bouts de pales jaunes.", colors: { body: "#2B7BD6", main: "#F4F6F8", accent: "#FFC21A" } },
       { id: "menthe", pattern: "wave", name: "Menthe", tier: "common", idea: "Vert menthe, ceinture blanche, bouts bleu nuit.", colors: { body: "#2BB39A", main: "#F4F6F8", accent: "#1D3557" } },
       { id: "nocturne", pattern: "checks", name: "Nocturne", tier: "rare", idea: "Rare : noir, ceinture violette, bouts dorés.", colors: { body: "#23262E", main: "#7B4AE2", accent: "#FFD23F" } },
-      { id: "polar", name: "Polaire", pattern: "peaks", tier: "rare", shared: "azur", idea: "Crêtes bleu glacier et pales à pointes jaunes.", colors: { body: "#2B7BD6", main: "#16334E", accent: "#FFC21A" } },
+      { id: "polar", name: "Polaire", pattern: "peaks", tier: "rare", shared: "azur", idea: "Crêtes bleu nuit sur fond glacier et pales à pointes jaunes.", colors: { body: "#A6EAF7", main: "#16334E", accent: "#FFC21A" } },
     ],
   },
   {
@@ -277,12 +277,13 @@ export function craftMeshes(craft, index = 0) {
   const family = FAMILIES[craft.family];
   const livery = craft.liveries[index];
   const built = family.build(piece(livery, "body"));
+  const moving = livery.shared ? craft.liveries.find((look) => look.id === livery.shared) : livery;
   const shift = recentreShift(built);
   const rig = family.rig();
   return {
     body: built.translate(shift),
     parts: craft.parts.map((name) => {
-      const part = family.build(piece(livery, name));
+      const part = family.build(piece(moving, name));
       const own = recentreShift(part);
       const { at, axis, speed } = rig.parts[name];
       return { name, mesh: part.translate(own), at: mm(add(at, shift)), pivot: mm(own), axis, speed };
