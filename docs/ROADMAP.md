@@ -844,13 +844,13 @@ La [version 0.41.0](https://github.com/theking90000/Gregoire2Tours/releases/tag/
 livre les cinq personnages de [C53](chantiers/C53-brainrot-italien.md).
 
 **Chantiers en cours dans trois chats distincts.** C57 reste prioritaire.
-Chaque chat s’arrête après T1 pour recueillir les retours de l’utilisateur.
+Les trois diagnostics T1 sont validés. Les corrections ont démarré le 27/12/2026.
 
 | Chantier | Branche | Prochaine validation |
 |---|---|---|
-| [C57](chantiers/C57-record-invite.md) | `c57-record-invite` | Reprise des anciens records et comportement à l’inscription |
-| [C50](chantiers/C50-jauges-bonus.md) | `c50-jauges` | Origine du décalage et rendu des jauges |
-| [C56](chantiers/C56-finitions-brainrot.md) | `c56-brainrot` | Diagnostic des animations et du scintillement de Bombardino, gestes proposés |
+| [C57](chantiers/C57-record-invite.md) | `c57-record-invite` | Bilan T4 de la reprise du meilleur vol invité à l’inscription, y compris après coupure |
+| [C50](chantiers/C50-jauges-bonus.md) | `c50-jauges` | Bilan T3 du rendu des cinq jauges en vol, à la prise et au renouvellement |
+| [C56](chantiers/C56-finitions-brainrot.md) | `c56-brainrot` | Après T3, vérifier Bombardino de face et du dessus en jeu et comparer les mouvements de Tung et Tralalero avant et après correction |
 
 **Ordre validé pour J7** — C45 → C47 → C46 → C48 → C49.
 Les fiches C48 et C49 restent en brouillon. L’utilisateur validera leur contenu et
