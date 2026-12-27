@@ -228,14 +228,14 @@ besoin (pas forcément terminés).
 | C47 | Achat du score ×2 et du jetpack en début de vol | C28, C29, C42, C45 | Terminé | [C47](chantiers/C47-depart.md) |
 | C48 | Refonte et extension de la flotte et des livrées | C15, C22, C33 | Brouillon | [C48](chantiers/C48-flotte.md) |
 | C49 | Boîtes de livrées et Brainrot rares | C11, C28, C44, C48, C53 | Brouillon | [C49](chantiers/C49-boites.md) |
-| C50 | Finitions — Jauges des bonus en vol | C12, C25, C45 | En cours | [C50](chantiers/C50-jauges-bonus.md) |
+| C50 | Finitions — Jauges des bonus en vol | C12, C25, C45 | Terminé | [C50](chantiers/C50-jauges-bonus.md) |
 | C51 | Finitions — Transitions entre les mondes | C24, C38, C39, C40, C41 | Brouillon | [C51](chantiers/C51-transitions-mondes.md) |
 | C52 | Heurts latéraux contre les toits | C06, C07, C44 | Terminé | [C52](chantiers/C52-collisions-toits.md) |
 | C53 | Skins 3D « Brainrot italien » | C15, C22, C33, C46 | Terminé | [C53](chantiers/C53-brainrot-italien.md) |
 | C54 | Mons, des quais aux toits | C24, C22, C08 | Terminé | [C54](chantiers/C54-mons.md) |
 | C55 | Bruxelles, de Flagey au Solbosch | C24, C22, C08 | Terminé | [C55](chantiers/C55-bruxelles.md) |
 | C56 | Brainrot — Finitions et Brr Brr Patapim | C53 | En cours | [C56](chantiers/C56-finitions-brainrot.md) |
-| C57 | Classement — Reprendre le record invité à la création du compte | C26, C28, C29 | En cours | [C57](chantiers/C57-record-invite.md) |
+| C57 | Classement — Reprendre le record invité à la création du compte | C26, C28, C29 | Terminé | [C57](chantiers/C57-record-invite.md) |
 
 ### C01 — Rendu 3D et scène
 Caméra perspective, éclairage simple (directionnel + ambiant teinté), brouillard de
@@ -772,9 +772,9 @@ C47 et C46 sont terminés. Les fiches de C48 et C49 restent à valider.
 
 ### C50 et C51 — Finitions
 
-- [C50](chantiers/C50-jauges-bonus.md) — L’utilisateur voit les jauges démarrer
-  aux trois quarts. Afficher chaque bonus plein dès sa prise, puis rendre
-  le temps restant lisible jusqu'à la fin de l'effet.
+- [C50](chantiers/C50-jauges-bonus.md) — Les jauges s’affichent pleines à la
+  prise et au renouvellement. Le disque se vide en proportion du temps écoulé.
+  Le bandeau de mission laisse les jauges dégagées en portrait.
 - [C51](chantiers/C51-transitions-mondes.md) — Relier visuellement les cinq
   mondes pendant le passage prévu par C24. Garder la piste et les gestes
   lisibles pendant tout le changement de décor.
@@ -814,11 +814,11 @@ Patapim comme sixième personnage après validation de son apparence.
 
 ### C57 — Reprendre le record invité à la création du compte
 
-Créer un compte après une belle partie doit suffire pour apparaître au
-classement. [C57](chantiers/C57-record-invite.md) conserve le meilleur
-vol admissible joué en invité, le soumet automatiquement à la création du
-compte et actualise le rang sans exiger une nouvelle partie. Examiner en
-priorité le cas des joueurs qui ont déjà créé leur compte après leur record.
+[C57](chantiers/C57-record-invite.md) conserve le meilleur vol admissible
+joué en invité sur cet appareil. Après création confirmée et rattachement
+du profil, le jeu envoie le résultat au serveur et actualise le classement
+sans exiger une nouvelle partie. Les anciens records incomplets restent
+personnels. Voir le [guide du classement](EN-LIGNE.md#5-consulter-le-classement).
 
 ## 5. Jalons
 
@@ -843,14 +843,13 @@ Sept décors participent au vol ordinaire et au défi du jour.
 La [version 0.41.0](https://github.com/theking90000/Gregoire2Tours/releases/tag/v0.41.0)
 livre les cinq personnages de [C53](chantiers/C53-brainrot-italien.md).
 
-**Chantiers en cours dans trois chats distincts.** C57 reste prioritaire.
-Les trois diagnostics T1 sont validés. Les corrections ont démarré le 27/12/2026.
+**Intégrés sur `main`, en attente de publication.** Les corrections du
+classement [C57](chantiers/C57-record-invite.md) et des jauges
+[C50](chantiers/C50-jauges-bonus.md) sont validées. C56 reste en cours.
 
 | Chantier | Branche | Prochaine validation |
 |---|---|---|
-| [C57](chantiers/C57-record-invite.md) | `c57-record-invite` | Bilan T4 de la reprise du meilleur vol invité à l’inscription, y compris après coupure |
-| [C50](chantiers/C50-jauges-bonus.md) | `c50-jauges` | Bilan T3 du rendu des cinq jauges en vol, à la prise et au renouvellement |
-| [C56](chantiers/C56-finitions-brainrot.md) | `c56-brainrot` | Après T3, vérifier Bombardino de face et du dessus en jeu et comparer les mouvements de Tung et Tralalero avant et après correction |
+| [C56](chantiers/C56-finitions-brainrot.md) | `c56-brainrot` | Après T6, valider la maquette de Brr Brr Patapim, ses mouvements et ses conditions d’obtention avant intégration |
 
 **Ordre validé pour J7** — C45 → C47 → C46 → C48 → C49.
 Les fiches C48 et C49 restent en brouillon. L’utilisateur validera leur contenu et
@@ -1022,6 +1021,11 @@ Le correctif est à préparer avant les finitions de C56 et la suite de J7.
 Le 27/12/2026, l’utilisateur demande le lancement parallèle de C57, C50 et C56
 dans trois chats Codex avec des worktrees distincts. Les fusions se feront
 sur demande dans le chat principal.
+
+Le 27/12/2026, C57 et C50 sont validés et intégrés sur `main` sans publication.
+C56 reprend après T3 sur sa branche avec les mouvements de Chimpanzini,
+Lirili et Bombardino, les finitions des cinq personnages et la maquette
+du sixième. La prochaine pause précède T7.
 
 Ordre suivi dans J1 : **C04** (il apporte aussi la bibliothèque
 mathématique dont tout le reste a besoin) → C03 → C21 → C02 → C22 → C01 → C05 → C06 → C07 (base)

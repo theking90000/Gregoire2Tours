@@ -2,7 +2,7 @@
 
 | Statut | Jalon | Dépend de |
 |---|---|---|
-| En cours | À placer | C12, C25, C45 |
+| Terminé | Hors jalon | C12, C25, C45 |
 
 ## Objectif
 
@@ -61,7 +61,7 @@ restantes et la durée du niveau dans `HudFrame::power_ups` et `durations`.
 - [x] T3 — Vérifier dans le jeu la prise, le cumul, la pause, la reprise
   et la fin d'effet en natif et sur le web. Vérifier un profil déjà amélioré.
 
-**Pause après T3 — validation finale du rendu.**
+**Rendu final validé le 2026-12-27.**
 
 ## Critères de fin
 
@@ -78,7 +78,7 @@ ni retarder le compte à rebours pour compenser un défaut visuel.
 
 ### Mesures au contact et au renouvellement
 
-Sur `fff3b07`, à un dessin par pas de 1/60 s, **les 20 contacts donnent
+Sur la 0.41.0, à un dessin par pas de 1/60 s, **les 20 contacts donnent
 100 %** dans les règles, dans le HUD et dans la commande de dessin.
 La première image montre un disque plein. Puis le quart supérieur droit
 s'assombrit d'un coup. Chaque bonus a été mesuré séparément. La prise et
@@ -99,7 +99,7 @@ sans décalage vertical et à pleine opacité. La jauge n'a pas d'entrée propre
 
 ### Première divergence
 
-Dans `pie` de `shaders/ui.glsl` sur `fff3b07`,
+Dans `pie` de `shaders/ui.glsl` sur la 0.41.0,
 `share > 0.999` donne un disque plein. Dès que cette condition cesse
 d'être vraie, `max(from, noon)` masque tout le quart supérieur droit.
 Dans ce quart, `noon` vaut la coordonnée horizontale positive du pixel,
@@ -226,7 +226,7 @@ Les captures et relevés locaux sont dans `build/c50/current/` et
   version de Binaryen (134 au lieu de 133). **Pause avant T2** pour
   valider le diagnostic et le rendu proposé.
 - 2026-12-27 — Diagnostic T1 et rendu validés. Reprise de T2 puis T3
-  sur `c50-jauges` à partir de `989cc9b`. Validation finale après T3.
+  sur `c50-jauges` après le diagnostic de T1. Validation finale après T3.
 - 2026-12-27 — T2 corrige le secteur au dessin et garde le symbole
   lisible en fin d'effet. Le bandeau de mission dégage les jauges en
   portrait, avec un test de non-recouvrement. Les durées, règles et
@@ -238,6 +238,7 @@ Les captures et relevés locaux sont dans `build/c50/current/` et
   reprise et la fin des effets en natif, WebGL2 et WebGPU. Profil
   de niveau 6 rechargé en natif, amélioration dans le Hangar sous
   WebGPU. Aucun blocage sur les 45 369 raccords et 100 parcours de
-  `just check`. Dernier `just test` réussi après `385a212` avec 78 groupes
-  natifs et 190 tests JavaScript. **Pause pour validation finale** avant intégration
-  par le chat principal.
+  `just check`. Dernier `just test` réussi après T2 avec 78 groupes
+  natifs et 190 tests JavaScript.
+- 2026-12-27 — Rendu validé et intégré sur `main` avec C57. Les durées
+  et les prix sont inchangés. Publication à venir.

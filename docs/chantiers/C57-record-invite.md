@@ -2,7 +2,7 @@
 
 | Statut | Jalon | Dépend de |
 |---|---|---|
-| En cours | Suivi de J6 | C26, C28, C29 |
+| Terminé | Suivi de J6 | C26, C28, C29 |
 
 ## Objectif
 
@@ -204,7 +204,7 @@ pour soumettre un vol. Aucun champ manquant n’est reconstitué.
   Pause avant T2 pour valider le traitement des anciens records et la
   reprise à la création du compte.
 - 2026-12-27 — Diagnostic et deux recommandations de T1 validés.
-  Reprise de T2 à T4 sur `c57-record-invite` à partir de `1493548`.
+  Reprise de T2 à T4 sur `c57-record-invite` après le diagnostic de T1.
 - 2026-12-27 — T2. Après 9 000 puis 4 000 points, la file invitée
   contient toujours le vol de 9 000 au redémarrage. Un abandon à 10 000
   et un essai assisté à 12 000 le laissent intact. Consultation anonyme
@@ -242,4 +242,5 @@ pour soumettre un vol. Aucun champ manquant n’est reconstitué.
   T1. Même avertissement de version Binaryen à la compilation WebGPU.
   Le trophée tient dans les zones sûres en 280 × 540 et 568 × 280,
   y compris avec un score invité de dix chiffres. Serveur local arrêté.
-  En attente de validation finale.
+- 2026-12-27 — Validation finale et intégration sur `main` avec C50.
+  Aucun changement de serveur ou de protocole. Publication à venir.
