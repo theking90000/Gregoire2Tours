@@ -319,7 +319,7 @@ TEST_CASE("game shop: a craft not owned is shown, its cards locked, then bought 
     shop.shop.choose(biplane);
     view::ShopFrame frame = shop.shop.frame();
     CHECK(frame.craft == biplane);
-    REQUIRE(frame.cards.size() == 3);
+    REQUIRE(frame.cards.size() == 4);
     CHECK(frame.cards[0].name == "Coquelicot");
     CHECK_FALSE(frame.cards[0].owned);       // the craft first
     CHECK(frame.worn >= frame.cards.size()); // none worn: not flown

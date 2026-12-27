@@ -109,9 +109,9 @@ describe("crafts, liveries and prices", () => {
     expect(prices.every((p) => p >= 2000 && p <= 6000)).toBe(true);
   });
 
-  test("three liveries each: the first comes with the craft, two at the shop's tiers", () => {
+  test("the first livery comes with each aircraft, extras follow the shop tiers", () => {
     for (const craft of AIRCRAFT) {
-      expect(craft.liveries).toHaveLength(3);
+      expect(craft.liveries).toHaveLength(4);
       expect(craft.liveries[0].tier).toBe("free");
       for (const livery of craft.liveries.slice(1)) {
         expect(livery.tier in TIERS).toBe(true);

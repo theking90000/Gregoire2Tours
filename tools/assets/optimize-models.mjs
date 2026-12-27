@@ -30,6 +30,7 @@ import { MODELS } from "./models.mjs";
 import { writeCatalog } from "./catalog.mjs";
 import { fitModel } from "./scale.mjs";
 import { writeMesh } from "./modeling/glb.mjs";
+import { CRAFT_CREASE } from "./families/craft-paint.mjs";
 import { FAMILIES } from "./families/index.mjs";
 import { resolveModels, variantLabel } from "./model-list.mjs";
 import { importModel } from "./import-model.mjs";
@@ -82,7 +83,7 @@ for (const variant of variants) {
       console.log(`${path}: ${triangles} triangles, ${(bytes / 1024).toFixed(1)} KB (imported from ${variant.source}; colours ${colours})`);
     } else {
       const mesh = FAMILIES[variant.family].build(variant.params);
-      const { triangles, bytes } = await writeMesh(io, mesh, path, variant.silhouette);
+      const { triangles, bytes } = await writeMesh(io, mesh, path, variant.silhouette, variant.family.startsWith("craft-") ? CRAFT_CREASE : 0);
       console.log(`${path}: ${triangles} triangles, ${(bytes / 1024).toFixed(1)} KB (${variant.family})`);
     }
   } catch (error) {

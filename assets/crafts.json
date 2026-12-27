@@ -216,6 +216,22 @@
           "parts": [
             "plane.biplane.vermeil.propeller"
           ]
+        },
+        {
+          "id": "pennant",
+          "name": "Fanion",
+          "tier": "rare",
+          "tier_name": "Rare",
+          "price": 3500,
+          "model": "plane.biplane.pennant",
+          "colors": {
+            "main": "#AA2039",
+            "accent": "#F4F1E8",
+            "body": "#C9A23F"
+          },
+          "parts": [
+            "plane.biplane.vermeil.propeller"
+          ]
         }
       ]
     },
@@ -300,6 +316,23 @@
             "plane.helicopter.nocturne.rotor",
             "plane.helicopter.nocturne.fan"
           ]
+        },
+        {
+          "id": "polar",
+          "name": "Polaire",
+          "tier": "rare",
+          "tier_name": "Rare",
+          "price": 3500,
+          "model": "plane.helicopter.polar",
+          "colors": {
+            "main": "#16334E",
+            "accent": "#FFC21A",
+            "body": "#2B7BD6"
+          },
+          "parts": [
+            "plane.helicopter.azur.rotor",
+            "plane.helicopter.azur.fan"
+          ]
         }
       ]
     },
@@ -358,6 +391,20 @@
             "main": "#C9A23F",
             "accent": "#FF9F1C",
             "body": "#17181C"
+          },
+          "parts": []
+        },
+        {
+          "id": "plasma",
+          "name": "Plasma",
+          "tier": "rare",
+          "tier_name": "Rare",
+          "price": 3500,
+          "model": "plane.flying-wing.plasma",
+          "colors": {
+            "main": "#D3FA44",
+            "accent": "#F893CF",
+            "body": "#5026A4"
           },
           "parts": []
         }

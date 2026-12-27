@@ -175,3 +175,14 @@ ont lieu à la génération des modèles et dans la galerie.
   avant et après dans le même cadrage. La neuvième livrée, Zenith, est
   proposée à 3 500 pièces. Aerolis reste le seul appareil indispensable au
   démarrage.
+
+### T4 · Biplan, hélicoptère et aile volante
+
+- 2026-12-27 · Profils d’ailes et capot arrondis, habitacle ouvert du
+  biplan, bulle vitrée et fenestron dégagé de l’hélicoptère, nacelles à
+  soufflante et verrière fumée de l’aile volante. Comparatif des neuf
+  reprises dans `build/c48/historiques.png`. Fanion, Polaire et Plasma
+  complètent les trois appareils à 3 500 pièces chacun. Fanion réutilise
+  l’hélice de Vermeil, Polaire les deux rotors d’Azur. Les 17 entrées
+  historiques de `crafts.json` et leurs points d’attache sont identiques
+  à la référence. Les cinq personnages gardent leurs fiches et leurs GLB.

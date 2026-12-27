@@ -19,10 +19,12 @@
  *
  * Metres, wheels on y = 0 (body), nose towards +z.
  */
-import { beam, box, extrude, loft, merge, repeat } from "../modeling/index.mjs";
-import { blade, drumZ, round, spinner, tip, upper, wheel } from "./craft-shapes.mjs";
+import { beam, box, lathe, loft, merge, repeat, tube } from "../modeling/index.mjs";
+import { alongZ, blade, drumZ, round, tip, wheel } from "./craft-shapes.mjs";
+import { decoratedWing, paintedHalf } from "./craft-paint.mjs";
 
 export const DEFAULTS = {
+  pattern: "stripes",
   piece: "body", // "body" or "propeller"
   body: "#D7263D", // fuselage
   main: "#F3E9D2", // wings and tailplane
@@ -35,27 +37,17 @@ const UPPER = { y: 12.6, span: 44, front: 13.2, back: 5.2, thick: 0.8 }; // uppe
 const LOWER = { y: 3.2, span: 40, front: 12.4, back: 5.2, thick: 0.8 }; // lower wing
 const PROP = { radius: 4.9, hubZ: NOSE + 0.25 }; // blade tip radius, hub in front of the cowling
 
-/** A wing of planform half-span `span / 2`, its tips rounded off, in colour bands along x. */
 function wing({ y, span, front, back, thick }, p) {
-  const half = span / 2, cut = 1.6; // the tips' corners cut off
-  const slice = (x0, x1, color) => {
-    const corner = (x) => Math.abs(x) > half - cut + 1e-6;
-    const f = (x) => (corner(x) ? front - (Math.abs(x) - (half - cut)) : front);
-    const b = (x) => (corner(x) ? back + (Math.abs(x) - (half - cut)) * 0.6 : back);
-    const xs = [x0, x1];
-    const contour = [[xs[0], b(xs[0])], [xs[1], b(xs[1])], [xs[1], f(xs[1])], [xs[0], f(xs[0])]];
-    return extrude(contour, { height: thick, at: [0, y, 0], color, top: color, bottom: color });
-  };
-  // Pieces from the root out; the band near each tip in the accent.
-  const stops = [0, half - 6.5, half - 4.5, half - cut, half];
-  const colors = [p.main, p.accent, p.main, p.main];
-  const right = stops.slice(0, -1).map((x0, i) => slice(x0, stops[i + 1], colors[i]));
-  const left = stops.slice(0, -1).map((x0, i) => slice(-stops[i + 1], -x0, colors[i]));
-  return merge(right, left);
+  const edge = span / 2;
+  const station = (x, cut, h) => [x, y + thick / 2, back + cut * 0.8, front - cut, h];
+  return decoratedWing(p, [
+    station(0, 0, 1.05), station(edge - 2.4, 0, 0.85),
+    station(edge - 1, 0.32, 0.74), station(edge - 0.3, 0.96, 0.6), station(edge, 1.92, 0.25),
+  ]);
 }
 
 function fuselage(p) {
-  const S = 12;
+  const S = 32;
   const sections = [
     tip(-22.6, AXIS_Y + 1.6, S),
     round(-21, 1.6, 2.0, AXIS_Y + 1.3, S),
@@ -65,23 +57,34 @@ function fuselage(p) {
     round(16.5, 6.4, 6.2, AXIS_Y, S),
     round(17.2, 7.2, 7.0, AXIS_Y, S), // the cowling ring
     round(19.4, 7.0, 6.8, AXIS_Y, S),
+    round(20.1, 6.1, 6.0, AXIS_Y, S),
     round(NOSE, 4.6, 4.4, AXIS_Y, S),
   ];
-  // Body colour, the cowling in the accent; a band of the main colour
-  // along the top behind the cockpit.
-  const color = (k, j) => (j >= 5 ? p.accent : j === 2 && upper(k, S) ? p.main : p.body);
+  const color = (k, j) => {
+    if (j >= 7) return "chrome";
+    if (j >= 5) return p.accent;
+    const distance = Math.min(k + 1, S - 1 - k);
+    if (j < 4 && distance === 8 - j) return p.main;
+    return j === 2 && distance < 3 ? p.accent : p.body;
+  };
   return loft(sections, { color, back: p.body, front: "chaser.dark" });
 }
 
 function cockpit(p) {
+  const rim = Array.from({ length: 25 }, (_, i) => {
+    const a = i * Math.PI / 12;
+    return [1.73 * Math.cos(a), 8.97, 5 + 2.42 * Math.sin(a)];
+  });
+  const glass = loft([round(6.6, 3.5, 3.4, 8.9, 20), round(7, 3.3, 2.9, 8.9, 20), tip(7.85, 8.9, 20)],
+    { color: "chaser.canopy", back: "glazing.dark" });
   return merge(
-    // The open seat (a dark hole) with a padded rim, the windscreen ahead.
-    box({ size: [3.4, 0.5, 4.6], at: [0, AXIS_Y + 2.75, 5.4], color: "chaser.dark", top: "chaser.dark" }),
-    box({ size: [4.2, 0.35, 5.4], at: [0, AXIS_Y + 2.6, 5.4], color: p.accent, top: p.accent }),
-    extrude([[-1.8, 0], [1.8, 0], [1.4, 0.5], [-1.4, 0.5]], { height: 1.5, at: [0, AXIS_Y + 2.9, 8.4], color: "chaser.canopy", top: "chaser.canopy" }),
-    // A pilot's head and goggles (a cartoon touch seen from behind).
-    box({ size: [1.5, 1.5, 1.5], at: [0, AXIS_Y + 2.9, 5.0], color: "#6B4A33", top: "#6B4A33", topScale: 0.8 }),
-    box({ size: [1.6, 0.4, 0.3], at: [0, AXIS_Y + 3.7, 5.85], color: "obstacle.white" }),
+    tube(rim, { radius: 0.19, sides: 8, color: p.accent, up: [0, 1, 0] }),
+    lathe([[1, 8.82], [0.93, 9.18], [0, 9.18]], { sides: 24, color: "intake.dark" })
+      .scale([1.7, 1, 2.36]).translate([0, 0, 5]),
+    glass,
+    lathe([[0.7, 9], [0.96, 9.5], [0.94, 10.1], [0.81, 10.55], [0.54, 10.8], [0, 10.95]],
+      { sides: 20, at: [0, 0, 4.65], color: (k, j) => j === 1 ? p.accent : "#75452D" }),
+    [-1, 1].map((s) => drumZ({ x: s * 0.4, y: 9.9, z0: 5.26, z1: 5.62, radius: 0.36, sides: 12, color: "chrome", ends: "chaser.canopy" })),
   );
 }
 
@@ -103,19 +106,17 @@ function struts(p) {
 }
 
 function tail(p) {
-  const fin = extrude([[0, -22.6], [0, -16.4], [5.4, -18.2], [6.6, -21.0], [5.6, -23.4]], { height: 0.5 });
-  // Stand the profile up: (x, y, z) of extrude → (thickness, height, z).
-  const stand = (mesh) => mesh.map(([u, h, z]) => [0.25 - h, u + AXIS_Y + 1.6, z]);
-  const front = (u) => -16.4 - u / 3 - 0.3, back = (u) => -22.6 - u / 7 + 0.3; // inside the fin's edges
-  const band = (u0, u1) => [[u0, back(u0)], [u0, front(u0)], [u1, front(u1)], [u1, back(u1)]];
-  const stripes = repeat(3, (i) => extrude(band(1.2 + i * 1.6, 2.0 + i * 1.6), { height: 0.6 }));
+  const rudder = paintedHalf({ ...p, main: p.body, body: p.accent }, [
+    [7.6, 0, -22.6, -16.4, 0.72], [11.4, 0, -23.4, -17.3, 0.62],
+    [13.2, 0, -23.17, -18.1, 0.54], [14, 0, -22.46, -19.1, 0.48],
+    [14.4, 0, -21.46, -20.4, 0.26],
+  ]).map(([x, y, z]) => [-y, x, z]);
   return merge(
-    stand(fin.paint(p.body)),
-    stand(stripes.paint(p.accent)).map(([x, y, z]) => [x + 0.05, y, z]),
-    extrude([[-8.4, -22.6], [8.4, -22.6], [8.8, -20.6], [7.2, -17.4], [-7.2, -17.4], [-8.8, -20.6]], {
-      height: 0.6, at: [0, AXIS_Y + 1.2, 0], color: p.main, top: p.main, bottom: p.main,
-    }),
-    // The tail skid.
+    rudder,
+    decoratedWing({ ...p, pattern: "stripes" }, [
+      [0, 7.7, -22.6, -16.9, 0.84], [6.8, 7.7, -22.3, -17.5, 0.72],
+      [8.2, 7.7, -21.9, -18.6, 0.51], [8.8, 7.7, -21, -19.8, 0.3],
+    ]),
     beam([0, AXIS_Y + 0.2, -20], [0, 2.2, -21.2], { width: 0.4, color: "metal" }),
   );
 }
@@ -136,7 +137,7 @@ function gear(p) {
 const cylinders = () =>
   repeat(7, (i) => {
     const a = Math.PI / 2 + (i * 2 * Math.PI) / 7;
-    return drumZ({ x: 2.0 * Math.cos(a), y: AXIS_Y + 2.0 * Math.sin(a), z0: NOSE - 0.5, z1: NOSE + 0.25, radius: 0.55, sides: 6, color: "metal" });
+    return drumZ({ x: 2.0 * Math.cos(a), y: AXIS_Y + 2.0 * Math.sin(a), z0: NOSE - 0.5, z1: NOSE + 0.25, radius: 0.55, sides: 12, color: "metal" });
   });
 
 /** Exhaust stubs along the cowling's sides. */
@@ -155,7 +156,11 @@ function propeller(p) {
     merge(blade({ from: 0.6, to: PROP.radius, chord: 0.95, thickness: 0.32, color: "#8B5A2B", tipColor: p.accent, tipLength: 0.7 }))
       .map(stand)
       .map(([x, y, z]) => (i ? [-x, -y, z] : [x, y, z])));
-  return merge(blades, spinner({ radius: 1.3, length: 2.4, color: p.body }).translate([0, 0, -0.6]));
+  // Keep the original eight-sided spinner’s extents and its published pivot.
+  const radial = Math.cos(Math.PI / 8) / Math.cos(Math.PI / 16);
+  return merge(blades, alongZ(lathe([
+    [0, -0.61], [1.3, -0.6], [1.3, -0.1], [1.25, 0.52], [1.08, 1.04], [0.7, 1.54], [0, 1.8],
+  ], { sides: 16, color: (k, j) => j === 1 ? "chrome" : p.body }).scale([radial, 1, radial])));
 }
 
 /** The biplane for `params` (DEFAULTS overridden by the model list). */

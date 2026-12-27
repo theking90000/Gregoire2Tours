@@ -70,7 +70,7 @@ export const CRAFTS = [
     id: "airliner",
     name: "Avion de ligne",
     price: 0,
-    idea: "L'avion d'aujourd'hui, offert : ses huit livrées (C15).",
+    idea: "Biréacteur de ligne, aile en flèche et dérive à monogramme.",
   },
   {
     id: "biplane",
@@ -80,9 +80,10 @@ export const CRAFTS = [
     idea: "Rétro, ailes doubles haubanées, cockpit ouvert, grosse hélice en bois.",
     parts: ["propeller"],
     liveries: [
-      { id: "coquelicot", name: "Coquelicot", tier: "free", idea: "Fuselage rouge vif, ailes crème, filets bleu nuit.", colors: { body: "#D7263D", main: "#F3E9D2", accent: "#1B2A41" } },
-      { id: "mimosa", name: "Mimosa", tier: "common", idea: "Fuselage jaune soleil, ailes bleu ciel, filets marine.", colors: { body: "#F2B705", main: "#4C8DD6", accent: "#1F2A44" } },
-      { id: "vermeil", name: "Vermeil", tier: "rare", idea: "Rare : fuselage doré, ailes noir mat, filets ivoire.", colors: { body: "#C9A23F", main: "#2A2B30", accent: "#F4F1E8" } },
+      { id: "coquelicot", pattern: "stripes", name: "Coquelicot", tier: "free", idea: "Fuselage rouge vif, ailes crème, filets bleu nuit.", colors: { body: "#D7263D", main: "#F3E9D2", accent: "#1B2A41" } },
+      { id: "mimosa", pattern: "sunburst", name: "Mimosa", tier: "common", idea: "Fuselage jaune soleil, ailes bleu ciel, filets marine.", colors: { body: "#F2B705", main: "#4C8DD6", accent: "#1F2A44" } },
+      { id: "vermeil", pattern: "diamond", name: "Vermeil", tier: "rare", idea: "Rare : fuselage doré, ailes noir mat, filets ivoire.", colors: { body: "#C9A23F", main: "#2A2B30", accent: "#F4F1E8" } },
+      { id: "pennant", name: "Fanion", pattern: "checks", tier: "rare", shared: "vermeil", idea: "Damier ivoire et or sur toile écarlate.", colors: { body: "#C9A23F", main: "#AA2039", accent: "#F4F1E8" } },
     ],
   },
   {
@@ -93,9 +94,10 @@ export const CRAFTS = [
     idea: "Une libellule : cabine-bulle vitrée, poutre fine et fenestron, petites ailes à nacelles ; couleurs froides, rien à voir avec l'hélicoptère obstacle.",
     parts: ["rotor", "fan"],
     liveries: [
-      { id: "azur", name: "Azur", tier: "free", idea: "Bleu franc, ceinture blanche, bouts de pales jaunes.", colors: { body: "#2B7BD6", main: "#F4F6F8", accent: "#FFC21A" } },
-      { id: "menthe", name: "Menthe", tier: "common", idea: "Vert menthe, ceinture blanche, bouts bleu nuit.", colors: { body: "#2BB39A", main: "#F4F6F8", accent: "#1D3557" } },
-      { id: "nocturne", name: "Nocturne", tier: "rare", idea: "Rare : noir, ceinture violette, bouts dorés.", colors: { body: "#23262E", main: "#7B4AE2", accent: "#FFD23F" } },
+      { id: "azur", pattern: "chevron", name: "Azur", tier: "free", idea: "Bleu franc, ceinture blanche, bouts de pales jaunes.", colors: { body: "#2B7BD6", main: "#F4F6F8", accent: "#FFC21A" } },
+      { id: "menthe", pattern: "wave", name: "Menthe", tier: "common", idea: "Vert menthe, ceinture blanche, bouts bleu nuit.", colors: { body: "#2BB39A", main: "#F4F6F8", accent: "#1D3557" } },
+      { id: "nocturne", pattern: "checks", name: "Nocturne", tier: "rare", idea: "Rare : noir, ceinture violette, bouts dorés.", colors: { body: "#23262E", main: "#7B4AE2", accent: "#FFD23F" } },
+      { id: "polar", name: "Polaire", pattern: "peaks", tier: "rare", shared: "azur", idea: "Crêtes bleu glacier et pales à pointes jaunes.", colors: { body: "#2B7BD6", main: "#16334E", accent: "#FFC21A" } },
     ],
   },
   {
@@ -106,9 +108,10 @@ export const CRAFTS = [
     idea: "Futuriste, sans queue : chevron lisse, verrière fumée, réacteurs enfouis, bandes lumineuses.",
     parts: [],
     liveries: [
-      { id: "aurore", name: "Aurore", tier: "free", idea: "Blanc nacré, bandes indigo, lumières roses.", colors: { body: "#EEF1F5", main: "#3D5AFE", accent: "#FF4FA3" } },
-      { id: "lagune", name: "Lagune", tier: "common", idea: "Bleu-vert profond, bandes blanches, lumières vert vif.", colors: { body: "#1F4E5F", main: "#E9EDF2", accent: "#7CFF6B" } },
-      { id: "eclipse", name: "Éclipse", tier: "rare", idea: "Rare : noir, bandes or, lumières orangées.", colors: { body: "#17181C", main: "#C9A23F", accent: "#FF9F1C" } },
+      { id: "aurore", pattern: "chevron", name: "Aurore", tier: "free", idea: "Blanc nacré, bandes indigo, lumières roses.", colors: { body: "#EEF1F5", main: "#3D5AFE", accent: "#FF4FA3" } },
+      { id: "lagune", pattern: "rays", name: "Lagune", tier: "common", idea: "Bleu-vert profond, bandes blanches, lumières vert vif.", colors: { body: "#1F4E5F", main: "#E9EDF2", accent: "#7CFF6B" } },
+      { id: "eclipse", pattern: "orbit", name: "Éclipse", tier: "rare", idea: "Rare : noir, bandes or, lumières orangées.", colors: { body: "#17181C", main: "#C9A23F", accent: "#FF9F1C" } },
+      { id: "plasma", name: "Plasma", pattern: "bolts", tier: "rare", idea: "Éclairs anis sur une aile violette.", colors: { body: "#5026A4", main: "#D3FA44", accent: "#F893CF" } },
     ],
   },
   // Hips fold over the thighs, shins hinge back underneath.
@@ -182,10 +185,13 @@ export function craftOf(id) {
 export const craftModel = (craft, livery) => craft.source ? `plane.${craft.id}` : `plane.${craft.id}.${livery.id}`;
 
 /** The catalog id of a spinning part in a livery: plane.<craft>.<livery>.<part>. */
-export const partModel = (craft, livery, part) => `${craftModel(craft, livery)}.${part}`;
+export function partModel(craft, livery, part) {
+  const body = livery.shared ? craftModel(craft, { id: livery.shared }) : craftModel(craft, livery);
+  return `${body}.${part}`;
+}
 
 /** The family settings of a craft's piece in a livery. */
-const piece = (craft, livery, name) => ({ piece: name, ...livery.colors });
+const piece = (livery, name) => ({ piece: name, pattern: livery.pattern, ...livery.colors });
 
 /**
  * The models of the new crafts for models.mjs: per livery its body, then
@@ -203,10 +209,10 @@ export function craftModels() {
     }));
   return CRAFTS.filter((craft) => craft.family).flatMap((craft) =>
     craft.liveries.flatMap((livery) => [
-      { id: craftModel(craft, livery), category: "plane", onDemand: true, biomes: ["*"], family: craft.family, params: piece(craft, livery, "body") },
-      ...craft.parts.map((part) => ({
+      { id: craftModel(craft, livery), category: "plane", onDemand: true, biomes: ["*"], family: craft.family, params: piece(livery, "body") },
+      ...(livery.shared ? [] : craft.parts).map((part) => ({
         id: partModel(craft, livery, part), category: "plane", onDemand: true, biomes: ["*"], part: true,
-        family: craft.family, params: piece(craft, livery, part),
+        family: craft.family, params: piece(livery, part),
       })),
     ])).concat(characters);
 }
@@ -229,13 +235,13 @@ const add = (a, b) => a.map((x, i) => x + b[i]);
 export function craftMeshes(craft, index = 0) {
   const family = FAMILIES[craft.family];
   const livery = craft.liveries[index];
-  const built = family.build(piece(craft, livery, "body"));
+  const built = family.build(piece(livery, "body"));
   const shift = recentreShift(built);
   const rig = family.rig();
   return {
     body: built.translate(shift),
     parts: craft.parts.map((name) => {
-      const part = family.build(piece(craft, livery, name));
+      const part = family.build(piece(livery, name));
       const own = recentreShift(part);
       const { at, axis, speed } = rig.parts[name];
       return { name, mesh: part.translate(own), at: mm(add(at, shift)), pivot: mm(own), axis, speed };
@@ -284,7 +290,7 @@ export function craftRig(craft, origins) {
     return { centre: CENTRE, trails: [tip(1), tip(-1)], explosion: CENTRE, nozzles: [nozzle(1), nozzle(-1)], parts: [] };
   }
   const family = FAMILIES[craft.family];
-  const shift = recentreShift(family.build(piece(craft, craft.liveries[0], "body")));
+  const shift = recentreShift(family.build(piece(craft.liveries[0], "body")));
   const rig = family.rig();
   const { parts } = craftMeshes(craft, 0);
   return {

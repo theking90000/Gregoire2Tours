@@ -104,7 +104,7 @@ TEST_CASE("crafts: the airliner first and free, its liveries C15's") {
         }
     }
     for (const auto* id : {"biplane", "helicopter", "flying-wing"}) {
-        CHECK(catalog.find(id)->liveries.size() == 3);
+        CHECK(catalog.find(id)->liveries.size() == 4);
     }
     CHECK(catalog.find("helicopter")->parts.size() == 2);
     CHECK(catalog.find("helicopter")->parts[0].name == "rotor");
