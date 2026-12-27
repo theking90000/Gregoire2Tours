@@ -62,7 +62,9 @@ la capacité réservée des ressources effectivement utilisées pendant un vol.
 - [ ] T4 — Refaire les mesures avec la flotte complète. Vérifier WebGL2,
   WebGPU et la version native sur les appareils disponibles. Comparer les
   profils forcés puis le mode automatique. Consigner les limites et les
-  écarts au budget pour la décision de publication.
+  écarts au budget pour la décision de publication. Chiffrer la place
+  nécessaire aux seize livrées de [C49](C49-boites.md), pièces partagées
+  comprises, et vérifier la marge au changement de décor.
 
 ## Critères de fin
 
@@ -81,3 +83,9 @@ avant et après correction. Éviter de conclure à partir d’une moyenne seule.
 
 - 2026-12-27 — Demande d’un chantier dédié aux performances. Fiche en
   brouillon, à lancer après C56. Cible proposée avec C48 en 0.45.0.
+- 2026-12-27 — Essai sur copie avec les catalogues de C48 et C56 régénérés
+  ensemble. Le test natif de C56 charge les 330 variantes et parcourt les
+  paires de décors. Avec un remplacement et les 21 effets, le budget atteint
+  **352 maillages sur 352** et **709 tampons sur 712**. Les seize livrées
+  réservées à la galerie sont exclues de ce calcul. Refaire le contrôle
+  après intégration et mesurer séparément la mémoire sur téléphone.

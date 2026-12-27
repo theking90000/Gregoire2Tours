@@ -117,8 +117,10 @@ des seuils et du contenu des boîtes.
 ## Risques et questions ouvertes
 
 Un jetpack long peut faire manquer des écussons. Mesurer la fréquence
-réelle avec et sans départ aidé. Confirmer si deux boîtes par appareil
-suffisent avant de produire toutes les livrées de C48.
+réelle avec et sans départ aidé. Confirmer les deux collections proposées
+dans la galerie de C48. Avant leur ajout au jeu, reprendre le relevé de
+[C59](C59-performances.md) et vérifier que les livrées tiennent en mémoire
+avec les sept personnages, y compris au changement de décor.
 
 ## Journal
 
