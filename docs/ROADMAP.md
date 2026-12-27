@@ -237,6 +237,7 @@ besoin (pas forcément terminés).
 | C56 | Brainrot — Finitions, Brr Brr Patapim et Ballerina Cappuccina | C53 | En cours | [C56](chantiers/C56-finitions-brainrot.md) |
 | C57 | Classement — Reprendre le record invité à la création du compte | C26, C28, C29 | Terminé | [C57](chantiers/C57-record-invite.md) |
 | C58 | Revoir le tutoriel du premier vol | C42, C46, C47 | Brouillon | [C58](chantiers/C58-revision-tutoriel.md) |
+| C59 | Optimiser les performances en jeu et le chargement | C20, C32, C56 | Brouillon | [C59](chantiers/C59-performances.md) |
 
 ### C01 — Rendu 3D et scène
 Caméra perspective, éclairage simple (directionnel + ambiant teinté), brouillard de
@@ -829,6 +830,13 @@ La [fiche C58](chantiers/C58-revision-tutoriel.md) prévoit de revoir la
 lisibilité des consignes, le rythme des quatre gestes et la reprise du vol.
 Commencer par observer la séquence actuelle. Le chantier reste en brouillon.
 
+### C59 — Optimiser les performances en jeu et le chargement
+
+[C59](chantiers/C59-performances.md) reprend les mesures de C20 avec les
+sept personnages et les sept décors. Repérer les saccades en vol, dans
+« Skins » et au changement de monde, puis mesurer les gains sur les mêmes
+parcours. Comparer les résultats avant et après l’extension de la flotte.
+
 ## 5. Jalons
 
 | Jalon | Résultat attendu | Chantiers (ou parties) |
@@ -880,12 +888,13 @@ les sources puis régénérer les catalogues et vérifier le budget cumulé.
 |---|---|---|
 | 0.43.0 | **Brainrot** — C56, les cinq personnages retravaillés et deux nouveaux | Valider les achats, les anciens profils, les animations et la fluidité des sept personnages. |
 | 0.44.0 | **Du premier vol aux sept décors** — C51 et, si son lancement est demandé, C58 | Vérifier les transitions dans les deux sens et la lisibilité de la piste. C51 peut sortir seul si le tutoriel reste en attente. |
-| 0.45.0 | **Flotte et livrées** — C48 | Valider les appareils et leurs livrées en jeu, préserver les achats et préparer les récompenses exclusives de C49. |
+| 0.45.0 | **Flotte et performances** — C48 et C59 | Valider les livrées, les anciens achats et les récompenses préparées pour C49. Mesurer le chargement et la fluidité sur téléphone avant et après l’extension de la flotte. |
 | 0.46.0 | **Collection** — C49, objets à ramasser, boîtes et Brainrot rares | Attendre le catalogue de C48. Vérifier les déblocages sans doublon, la synchronisation et la conservation des sept Brainrot déjà achetés. |
 
 Ce calendrier reste indicatif. [C58](chantiers/C58-revision-tutoriel.md)
-reste en brouillon à la demande de l’utilisateur. Chaque fusion et chaque
-publication attendent son accord.
+reste en brouillon à la demande de l’utilisateur. [C59](chantiers/C59-performances.md)
+est prévu après l’intégration des sept personnages. Chaque fusion et chaque
+publication attendent l’accord de l’utilisateur.
 
 **Ordre validé pour J7** — C45 → C47 → C46 → C48 → C49.
 La date de la 1.0 reste ouverte.
@@ -1072,6 +1081,9 @@ capacité de 352 maillages et du prix de 5 000 pièces par personnage.
 Lancement parallèle de C48 et C51 dans deux chats dédiés. L’utilisateur
 demande d’avancer au maximum en autonomie sur les worktrees.
 Les versions 0.43.0 à 0.46.0 sont proposées.
+
+Le 27/12/2026, ajout du chantier C59 en brouillon pour mesurer et améliorer
+les performances. La cible proposée est la version de la nouvelle flotte.
 
 Ordre suivi dans J1 : **C04** (il apporte aussi la bibliothèque
 mathématique dont tout le reste a besoin) → C03 → C21 → C02 → C22 → C01 → C05 → C06 → C07 (base)
