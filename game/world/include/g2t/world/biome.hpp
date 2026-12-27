@@ -2,6 +2,7 @@
 
 #include <g2t/core/asset_id.hpp>
 #include <g2t/core/math/vec.hpp>
+#include <g2t/core/math/vec3d.hpp>
 #include <g2t/core/types.hpp>
 #include <g2t/sim/collision.hpp>
 #include <g2t/world/segment.hpp>
@@ -109,6 +110,15 @@ struct DecorLayer {
     sim::QuarterTurn   turn    = sim::QuarterTurn::None;
     std::optional<u32> variant; // absent: draw among all catalog variants
     u32                variants = 1;
+    f32                setback  = 0; // keep the row's centres this far from a crossing joint
+};
+
+struct DecorPiece {
+    AssetId          model;
+    u32              variant = 0;
+    Vec3d            position; // the model's base
+    sim::QuarterTurn turn  = sim::QuarterTurn::None;
+    f32              scale = 1;
 };
 
 // A transverse row closing an exposed end of the ground, at the exact
@@ -137,6 +147,7 @@ struct BiomeScene {
     PieceModels              pieces;
     std::vector<DecorLayer>  layers; // empty: generate the tower forest
     std::vector<DecorLayer>  departure;
+    std::vector<DecorPiece>  crossing; // z is distance from the joint into this biome
     std::vector<Rotor>       rotors;
     std::optional<f32>       water_level; // surface under the lanes, in metres
 

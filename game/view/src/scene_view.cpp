@@ -545,6 +545,41 @@ void SceneView::add_rotor(const world::Rotor& rotor, Vec3d position, Quat turn,
     add(model, position + (turn * pose.offset), turn * pose.rotation, eye);
 }
 
+namespace {
+
+// The first layer owns the ground seam. Keep the colour change there
+// even in a paused flight or when the wake has already passed it.
+[[nodiscard]] gfx::SurfaceBand ground_band(const world::World& world, Vec3d eye, f64 from, f64 to,
+                                           std::span<const bool> meshes) noexcept {
+    gfx::SurfaceBand band;
+    const auto&      biomes = world.settings().biomes;
+    world.for_each_block([&](const world::Block& block) {
+        if (!block.transition() || block.end < from || block.start > to || band.reach > 0) {
+            return;
+        }
+        const auto& before = biomes.at(block.biome).scene;
+        const auto& after  = biomes.at(block.next_biome).scene;
+        if (before.layers.empty() || after.layers.empty()) {
+            return; // the exposed end has its own wall
+        }
+        const f64 joint =
+            world::ground_joint(world.start_distance(), block, before.layers, after.layers);
+        const bool shore  = before.water_level || after.water_level;
+        const f32  fringe = after.water_level ? 0.67f : -0.67f;
+        const f32  reach  = shore ? 115.0f : 150.0f;
+        if (joint + reach >= from && joint - reach < to) {
+            band = {.meshes = meshes,
+                    .centre = relative_to({0.0, 0.0, joint}, eye),
+                    .reach  = reach,
+                    .color  = gfx::srgb(shore ? 0xE2C18D : 0xBCAF9A),
+                    .fringe = shore ? fringe : 0.0f};
+        }
+    });
+    return band;
+}
+
+} // namespace
+
 void SceneView::add_world(const world::World& world, f64 plane_z, f64 behind, Vec3d eye) noexcept {
     const f64 from = plane_z - behind;
     const f64 to   = plane_z + static_cast<f64>(frame_.fog.end);
@@ -581,13 +616,25 @@ void SceneView::add_world(const world::World& world, f64 plane_z, f64 behind, Ve
     }
 
     // The decor (decision 9): never collides, the same for a seed.
+    frame_.surface = ground_band(world, eye, from, to, ground_);
+    ground_.fill(false); // the cache may have reused a mesh id
     decor_.decor_variants   = static_cast<u32>(models_.variant_count(world::models::kDecor));
     decor_.skyline_variants = static_cast<u32>(models_.variant_count(world::models::kSkyline));
     world::for_each_scene_decor(
         world, from, to, decor_,
         [&](const world::DecorPiece& piece, const world::BiomeScene& scene) {
+            const ModelRef model = models_.find(piece.model, piece.variant);
+            if (!frame_.surface.meshes.empty() && model.mesh != gfx::kNoMesh &&
+                !scene.layers.empty()) {
+                // Include flat side tiles meeting the floor, not the walls or buildings.
+                const auto top =
+                    piece.position.y + meshes_.info(model.mesh).bounds.max.y * piece.scale;
+                if (piece.model == scene.layers.front().model || std::abs(top) < 1.0) {
+                    ground_.at(model.mesh) = true;
+                }
+            }
             const Quat turn = quarter_rotation(piece.turn);
-            add(models_.find(piece.model, piece.variant), piece.position, turn, eye);
+            add(model, piece.position, turn, eye, 1.0f, false, piece.scale);
             if (const auto* rotor = scene.rotor(piece.model, piece.variant)) {
                 add_rotor(*rotor, piece.position, turn, eye);
             }

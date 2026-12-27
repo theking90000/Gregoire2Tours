@@ -165,6 +165,8 @@ champs facultatifs, voir aussi [le décor d’essai](../assets/world/biomes/essa
 | `runwayLift` | 0 | Surélévation de la piste et du hangar en mètres, de 0 à 100. |
 | `pieces` | Modèles des cimes | Modèles des obstacles et des surfaces par rôle (§4). |
 | `layers` et `departure` | Tours des cimes | Rangées de décor en vol et autour de la piste (§4). |
+| `crossing` | Aucun | Éléments latéraux à placer une fois près de chaque joint, à l’entrée comme à la sortie (§4). |
+| `edge` | Aucun | Rangée de soutènement à la limite des cimes (§4). |
 | `waterLevel` | Aucun | Niveau de l’eau sous les voies, de −10 à 0 m, pour les décors à dalles. Active le sillage au ras de la surface. |
 | `rotors` | Aucun | Pièces tournantes visuelles sans collision sur les mâts et les tours (§4). |
 | `music` | `music.race` | Identifiant de la musique de course dans le catalogue sonore. Les décors actuels partagent la même piste. |
@@ -275,6 +277,7 @@ la base en pente des parois recouvre le sable sur un mètre. Elle reste
 | `turn` | Entier de 0 à 3, 0 par défaut | Quarts de tour autour de l’axe vertical |
 | `variant` | Entier de 0 à 31, variante existante | Sans ce champ, tirage parmi les variantes disponibles |
 | `chance` | Plus de 0 et jusqu’à 1, 1 par défaut | Probabilité de poser chaque copie |
+| `setback` | 0 à 240 m, 0 par défaut | Si positif, écarter les copies dont le centre tombe à cette distance du joint ou plus près. Réservé aux rangées de `layers` après la première. |
 
 Le tirage dépend de la graine, du rang dans la liste et du numéro de la
 copie. Il reste stable quand la caméra avance. Vérifier le départ pendant
@@ -295,6 +298,38 @@ demi-tour à la sortie. Placer de 1 à 8 exemplaires espacés de 60 à 500 m,
 avec tous les centres entre −2 000 et 2 000 m en x. La base en y doit
 rester entre −500 et 0 m, le sommet au niveau du sol ou dessous. Vérifier
 les deux sens de passage. Cette bordure ne sert qu’entre tours et dalles.
+
+### Composer une entrée et une sortie
+
+La même composition se lit dans les deux sens. La première rangée de
+`layers` conserve le sol jusqu’au joint. Pour ouvrir les côtés, réserver
+la place avec `setback`, puis placer de 1 à 16 copies dans `crossing`.
+Par exemple, deux ressauts du [canyon](../assets/world/biomes/canyon.json)
+laissent une ouverture de plus en plus large vers la rive.
+
+```json
+"crossing": [
+  { "model": "canyon.wall", "x": 253, "y": -25, "z": 162, "variant": 0, "scale": 0.66 },
+  { "model": "canyon.wall", "x": 279, "y": -19, "z": 45,  "variant": 3, "scale": 0.35 }
+]
+```
+
+`z` mesure la distance **à l’intérieur du décor**, de 0 à 240 m à partir
+du joint. Seul le signe du décalage longitudinal change à la sortie.
+`x`, `y` et `turn` ont le même sens que dans `layers`. La variante vaut
+0 par défaut. L’échelle uniforme `scale` va de 0,1 à 1 et vaut 1 par défaut.
+Choisir un modèle `scenery` du même chargement, sans rotor. Après rotation
+et mise à l’échelle, sa boîte doit rester entièrement hors des trois voies
+(au-delà de 69 m de part ou d’autre de l’axe). Vérifier aussi sa profondeur,
+notamment entre une dalle de 120 m et une de 240 m.
+
+La teinte de raccord suit le joint au sol. Elle porte sur le modèle de la
+première rangée et les dalles latérales dont le sommet affleure le sol
+à moins d’un mètre. `waterLevel` place l’écume du côté de l’eau. Les cimes
+conservent leur bordure et étagent les tours latérales sur 200 m.
+Pour voir la côte depuis le canyon, utiliser la graine 7, puis 66 pour le
+retour. Ajouter `--start-time=180 --biome-every=32 --bonus=afterburner`
+pour faire coïncider la descente du jetpack avec la traversée.
 
 ### Animer des pales
 

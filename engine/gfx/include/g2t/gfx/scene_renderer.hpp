@@ -110,6 +110,16 @@ struct Bubble {
     f32   core      = 0.08f; // the centre's faint glow, a share of the edge's
 };
 
+// A band of local ground colour, applied before lighting. Only the
+// selected meshes take it, even where other objects touch the floor.
+struct SurfaceBand {
+    std::span<const bool> meshes;
+    Vec3                  centre{}; // camera-relative
+    f32                   reach = 0.0f;
+    Color                 color;
+    f32                   fringe = 0.0f; // lighter, irregular edge
+};
+
 struct FrameParams {
     Camera   camera;
     Lighting lighting;
@@ -118,8 +128,9 @@ struct FrameParams {
     Shadow   shadow;
     // The world bends down ahead (C16 T5, T7, decision 4), for the view
     // only (0: flat); the draw list must cull with the same bend.
-    Bend   bend;
-    Bubble bubble;
+    Bend        bend;
+    Bubble      bubble;
+    SurfaceBand surface;
 };
 
 // What the GPU was asked to do in the last draw().

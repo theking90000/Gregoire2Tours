@@ -415,6 +415,7 @@ private:
     ModelCache                   models_;
     gfx::DrawList                list_;
     gfx::DrawList                casters_;      // what casts a shadow (C16 T4)
+    std::array<bool, kMaxMeshes> ground_{};     // tiled surfaces only, never the playable pieces
     std::array<bool, kMaxMeshes> emphasized_{}; // by mesh: the full rim light (C16 T5)
     std::array<f32, kMaxMeshes>  glow_{};       // by mesh: the colour given off (C11 T5)
     ShadowQuality                shadow_quality_;

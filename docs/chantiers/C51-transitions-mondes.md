@@ -37,6 +37,18 @@ raccords de décor de `g2t/world/decor.hpp`, le mélange de
 `SceneView::set_ambiance` et le chargement des deux décors de C24.
 L'option `--biome-every` permet de rapprocher les passages pour les essais.
 
+Les paramètres [`setback` et `crossing`](../GUIDE-BIOMES.md#composer-une-entrée-et-une-sortie)
+réservent les côtés et placent les éléments à distance fixe de
+`world::ground_joint`. Le chargement via `view::biome_layout` vérifie la
+catégorie, le groupe de chargement, la variante et le dégagement des voies,
+rotation et échelle comprises. `world::for_each_scene_decor` transmet
+`DecorPiece::scale` au rendu. Le calcul reste indépendant des collisions.
+
+`gfx::SurfaceBand` décrit la teinte autour du joint, relative à la caméra.
+`SceneView` sélectionne les maillages de sol à chaque image, y compris après
+remplacement des silhouettes. Le shader `lit` traite leur couleur avant
+éclairage dans la passe existante. Aucune texture ni passe supplémentaire.
+
 ## Tâches
 
 - [ ] T1 — Repérer, à parcours identique, les ruptures de sol, d'horizon
@@ -93,3 +105,11 @@ Limiter les superpositions de modèles, particulièrement sur téléphone.
   les dernières tours. Retenir le canyon et la côte dans les deux sens
   pour éprouver ensemble la hauteur du relief et la limite de deux sols.
   Garder les modèles existants et la lumière de C24. Choix à confirmer.
+- 2026-12-27 — T2. Comparaison dans `build/c51/prototype.jpg` et
+  `prototype-haut.jpg` (avant à gauche). Les parois décroissent par gradins
+  décalés. La première version éclaircissait trop les limites du sable et
+  traçait deux lignes d’écume. Seconde passe dans `iteration/` et
+  `iteration-haut/` avec les rochers plus bas, les assises de sable teintées
+  jusqu’au bord et une seule vague côté mer. La lèvre d’un mètre prend ensuite
+  la lumière du sol pour éviter un trait sombre au retour. Généralisation
+  provisoire de ce principe, sans validation visuelle acquise.
