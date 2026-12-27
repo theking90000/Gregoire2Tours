@@ -42,10 +42,13 @@
     { "model": "bruxelles.u", "x": 166, "y": 0, "spacing": 1920, "phase": 1560, "turn": 3 },
     { "model": "bruxelles.janson", "x": -174, "y": 0, "spacing": 1920, "phase": 1560, "turn": 1 },
     { "model": "bruxelles.a", "x": -152, "y": 0, "spacing": 1920, "phase": 1800, "turn": 1 },
-    { "model": "bruxelles.houses", "x": 125, "y": 0, "spacing": 960, "phase": 120, "turn": 3 },
+    { "model": "bruxelles.houses", "x": 125, "y": 0, "spacing": 960, "phase": 120, "turn": 3, "setback": 120 },
     { "model": "bruxelles.houses", "x": -125, "y": 0, "spacing": 1920, "phase": 120, "turn": 1 },
-    { "model": "bruxelles.houses", "x": 129, "y": 0, "spacing": 960, "phase": 840, "turn": 3, "chance": 0.78 },
+    { "model": "bruxelles.houses", "x": 129, "y": 0, "spacing": 960, "phase": 840, "turn": 3, "chance": 0.78, "setback": 120 },
     { "model": "bruxelles.houses", "x": -125, "y": 0, "spacing": 1920, "phase": 840, "turn": 1, "chance": 0.7 }
+  ],
+  "crossing": [
+    { "model": "bruxelles.houses", "x": 274, "y": -0.25, "z": 34, "turn": 2, "scale": 0.53 }
   ],
   "departure": [
     { "model": "bruxelles.street", "x": 0, "y": -8.65, "spacing": 240, "phase": 120 },

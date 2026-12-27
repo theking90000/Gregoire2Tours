@@ -113,3 +113,18 @@ Limiter les superpositions de modèles, particulièrement sur téléphone.
   jusqu’au bord et une seule vague côté mer. La lèvre d’un mètre prend ensuite
   la lumière du sol pour éviter un trait sombre au retour. Généralisation
   provisoire de ce principe, sans validation visuelle acquise.
+- 2026-12-27 — T3. Après `7ba79ac`, le quai se prolonge sur le côté du
+  bassin pour fermer les neuf mètres de dénivelé avec la côte. Le contrôle
+  des dalles a décelé un débord de trois mètres, corrigé en centrant les
+  deux retours à 60 m. La campagne se termine sur une ferme basse. Les
+  maisons s’écartent à droite à Mons et à gauche à Bruxelles, les monuments
+  restent en place. Dans les cimes, les tours latérales changent de hauteur
+  sur 200 m. L’essai d’une bande grise au bord des cimes accentuait la
+  tranche du terrain. Le soutènement d’origine a été conservé.
+- 2026-12-27 — Les 42 couples apparaissent dès le premier changement en
+  variant la graine seule. Huit vues par couple dans `build/c51/matrice/`,
+  synthèse `42-passages.jpg` et `matrice.csv`. Les vols campagne → côte et
+  Mons → campagne ont ramassé le jetpack naturellement. À chaque pose, les
+  variantes attendues du décor suivant sont disponibles en mémoire CPU
+  sur disque local. Au plus 36 appels de dessin et 446 objets en qualité
+  basse sur ces 336 vues. Les essais rapprochés sont comptés séparément.
