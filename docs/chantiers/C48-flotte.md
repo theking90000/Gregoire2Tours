@@ -147,3 +147,21 @@ C20 de trois minutes sur appareil réel.
   16 ajouts au Hangar et deux collections de huit en galerie. Poursuite
   locale autorisée pour les décisions réversibles, sans validation visuelle
   ni tarifaire à ce stade. Inventaire détaillé dans `build/c48/inventaire.txt`.
+
+### T2 · Prototype et choix proposés
+
+- 2026-12-27 · Pause T2. La planche `build/c48/etalon.png` présente Aerolis,
+  Coquelicot et Cerisaie dans deux vues. Chevrons bleu-vert et rouges sur
+  l’étalon, filets sur les deux ailes du biplan, damier sur Cerisaie.
+  Le prototype Aerolis représente 6 946 triangles et 69 944 octets,
+  Coquelicot 4 116 triangles et 46 356 octets, hélice comprise.
+- Les silhouettes retenues provisoirement sont le jet à empennage en T,
+  l’hydravion à deux flotteurs, le cargo à double dérive et le monoplan à
+  verrière bombée. Proposition de prix entre 4 500 et 5 000 pièces par
+  appareil. Les prix de livrée suivent les paliers de C15. Les comparatifs
+  et la grille de prix restent à confirmer avant fusion.
+
+Les rubans de couleur découpent les profils d’aile aux changements de
+section. Les normales de sommets sont partagées de part et d’autre d’une
+frontière de couleur. Les arêtes franches restent marquées. Les calculs
+ont lieu à la génération des modèles et dans la galerie.

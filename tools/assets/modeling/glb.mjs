@@ -21,9 +21,9 @@ export function createIO() {
 }
 
 /** A glTF document holding `mesh` as one node named `name`. */
-export function meshDocument(mesh, name) {
+export function meshDocument(mesh, name, crease) {
   if (!mesh.triangleCount) throw new Error(`${name}: the model has no triangles`);
-  return arraysDocument(toArrays(mesh), name);
+  return arraysDocument(toArrays(mesh, crease), name);
 }
 
 /** One draw with the supplied normals and linear colours. */
@@ -68,8 +68,8 @@ export async function writeGlb(io, doc, path) {
 }
 
 /** Writes `mesh` to `path` as a .glb whose node is `name`. Returns { triangles, bytes }. */
-export async function writeMesh(io, mesh, path, name) {
-  const doc = meshDocument(mesh, name);
+export async function writeMesh(io, mesh, path, name, crease) {
+  const doc = meshDocument(mesh, name, crease);
   const bytes = await writeGlb(io, doc, path);
   return { triangles: triangleCount(doc), bytes };
 }

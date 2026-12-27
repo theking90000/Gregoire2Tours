@@ -100,24 +100,50 @@ export function merge(...meshes) {
   return out;
 }
 
+/** Area-weighted normals across paint seams, with hard edges above the
+ * given angle in degrees. Adjacency is local to one assembled part. */
+export function creaseNormals(triangles, degrees, key) {
+  const faces = triangles.map(({ p }) => cross(sub(p[1], p[0]), sub(p[2], p[0])));
+  const unit = faces.map((n) => n.map((v) => v / Math.hypot(...n)));
+  const around = new Map();
+  triangles.forEach(({ p }, face) => p.forEach((v) => {
+    const k = key(v);
+    if (!around.has(k)) around.set(k, []);
+    around.get(k).push(face);
+  }));
+  const cos = Math.cos(degrees * Math.PI / 180);
+  return (face, vertex) => {
+    const normal = [0, 0, 0], n = unit[face];
+    for (const i of around.get(key(vertex))) {
+      const m = unit[i];
+      if (n[0] * m[0] + n[1] * m[1] + n[2] * m[2] >= cos)
+        for (let a = 0; a < 3; a++) normal[a] += faces[i][a];
+    }
+    const length = Math.hypot(...normal);
+    return normal.map((x) => x / length);
+  };
+}
+
 /**
- * Indexed arrays for a .glb: positions, one normal per face (flat shading),
+ * Indexed arrays for a .glb: positions, flat normals unless a crease is supplied,
  * linear vertex colours from the palette, indices. Vertices of coplanar
  * neighbours with the same colour are shared; any other corner is
  * duplicated so that faces stay flat. Same mesh in, same arrays out.
  */
-export function toArrays(mesh) {
+export function toArrays(mesh, crease = 0) {
   const P = [], N = [], C = [], I = [];
   const index = new Map();
   const colors = new Map();
   const key = (v) => v.map((x) => (Math.abs(x) < 5e-7 ? 0 : x).toFixed(6)).join(",");
-  for (const { p, color } of mesh.triangles) {
+  const normalAt = crease ? creaseNormals(mesh.triangles, crease, key) : null;
+  for (const [face, { p, color }] of mesh.triangles.entries()) {
     const n = cross(sub(p[1], p[0]), sub(p[2], p[0]));
     const l = Math.hypot(...n);
-    const normal = n.map((x) => x / l);
+    const flat = n.map((x) => x / l);
     if (!colors.has(color)) colors.set(color, linearColor(color));
     const rgb = colors.get(color);
     for (const v of p) {
+      const normal = normalAt ? normalAt(face, v) : flat;
       const k = `${key(v)}|${key(normal)}|${color}`;
       if (!index.has(k)) {
         index.set(k, P.length / 3);
