@@ -238,6 +238,7 @@ besoin (pas forcément terminés).
 | C57 | Classement — Reprendre le record invité à la création du compte | C26, C28, C29 | Terminé | [C57](chantiers/C57-record-invite.md) |
 | C58 | Revoir le tutoriel du premier vol | C42, C46, C47 | Brouillon | [C58](chantiers/C58-revision-tutoriel.md) |
 | C59 | Optimiser les performances en jeu et le chargement | C20, C32, C56 | Brouillon | [C59](chantiers/C59-performances.md) |
+| C60 | Hauteur des sauts sur les rampes à grande vitesse | C05, C07 | À planifier | — |
 
 ### C01 — Rendu 3D et scène
 Caméra perspective, éclairage simple (directionnel + ambiant teinté), brouillard de
@@ -836,6 +837,13 @@ Commencer par observer la séquence actuelle. Le chantier reste en brouillon.
 sept personnages et les sept décors. Repérer les saccades en vol, dans
 « Skins » et au changement de monde, puis mesurer les gains sur les mêmes
 parcours. Comparer les résultats avant et après l’extension de la flotte.
+
+### C60 — Hauteur des sauts sur les rampes à grande vitesse
+
+Sur une rampe, plus l’avion va vite, plus le saut semble haut, jusqu’à
+atteindre une hauteur excessive à grande vitesse. Pour le vérifier, sauter
+au même point de la rampe à plusieurs vitesses, sans bonus, et comparer
+la hauteur au-dessus de la piste avec celle d’un saut sur le plat.
 
 ## 5. Jalons
 
