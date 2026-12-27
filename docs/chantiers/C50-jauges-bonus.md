@@ -58,8 +58,10 @@ restantes et la durée du niveau dans `HudFrame::power_ups` et `durations`.
 - [x] T2 — Corriger le décalage à sa source et revoir le dessin des jauges.
   Présenter le même bonus à 100 %, 75 %, 50 % et 25 % de temps restant,
   puis les cinq ensemble, en portrait et paysage.
-- [ ] T3 — Vérifier dans le jeu la prise, le cumul, la pause, la reprise
+- [x] T3 — Vérifier dans le jeu la prise, le cumul, la pause, la reprise
   et la fin d'effet en natif et sur le web. Vérifier un profil déjà amélioré.
+
+**Pause après T3 — validation finale du rendu.**
 
 ## Critères de fin
 
@@ -164,6 +166,50 @@ compteur du Hoverboard quand celui-ci est visible. Cette disposition évite
 de comprimer le texte à droite du compteur sur un écran de 280 × 500.
 Le placement en paysage reste inchangé.
 
+## Vérifications T3
+
+- **Natif hors écran.** Dans le jeu, l'achat de score ×2 en vol
+  fait passer sa jauge de 81,08 % à 100 % en un pas. L'aimant, le
+  bouclier et le compteur du Hoverboard continuent de descendre.
+  Le super-saut et la postcombustion sont ensuite ramassés sur le
+  parcours. Le bandeau de mission laisse les jauges visibles jusque
+  sur l'écran de test de 280 × 500.
+- **Profil amélioré.** Le profil de test a été rechargé en mémoire après
+  l'achat des cinq améliorations de chaque bonus via `GameShop`. Sur
+  une piste de test en natif, les cinq effets se cumulent. Les temps
+  et les jauges restent fixes pendant 60 pas de pause et 100 pas de
+  compte à rebours, puis repartent au pas suivant. Dans un autre essai,
+  un choc consomme le bouclier et laisse le score ×2 actif.
+  Pendant le clignotement, l'opacité du disque varie de 77 à 255
+  sur 255. Celle du symbole reste à 255.
+- **Fin des effets.** La postcombustion expire à 22 s au niveau 6.
+  Pour les durées de 50 et 60 s, un résidu d'arrondi dans le temps
+  restant maintient l'effet un pas de plus (16,7 ms). Le dessin suit
+  cette valeur. Le décompte et les durées restent inchangés.
+- **Chromium, WebGL2 et WebGPU.** En portrait (390 × 844), les cinq
+  jauges partent pleines et les quatre mesures de T2 se retrouvent
+  à l'identique, jusqu'au nombre de pixels colorés. En paysage
+  (568 × 320), seul le score ×2 remonte au renouvellement. Il passe
+  de 83 % à 99,58 % sur la première image suivante, cinq pas de
+  décompte après l'achat à la cadence de test de 100 ms par image.
+  Pause, reprise, collecte du super-saut et disparition des jauges
+  expirées vérifiées dans les deux moteurs.
+- **Dessin partagé.** Les six disques du Hangar restent pleins avant
+  et après les cinq améliorations de la postcombustion sous WebGPU.
+  En vol, elle dure alors 22 s. Le compteur du Hoverboard s'éteint
+  à la fin de son effet. Le symbole reste visible dans l'aperçu
+  des bonus de la galerie pendant le clignotement.
+
+Essais locaux, données en mémoire, horloge pilotée et rendu logiciel
+(OpenGL sur Linux et Chromium avec SwiftShader). Les captures de vol
+utilisent le mode invincible. Le choc est vérifié séparément dans les
+règles du jeu. Au premier essai, Chromium a signalé la perte du
+périphérique WebGPU. Les essais ont abouti après sélection explicite
+de Vulkan avec SwiftShader.
+Aucun essai sur téléphone physique ni contrôle Metal.
+Les captures et relevés locaux sont dans `build/c50/current/` et
+`build/c50/scenarios/`.
+
 ## Journal
 
 - 2026-12-26 — L’utilisateur signale un départ visuel aux trois quarts et demande
@@ -188,3 +234,10 @@ Le placement en paysage reste inchangé.
   et compilations WebGL2 et WebGPU réussis. Les 15 avertissements de
   l'analyse complète sont identiques à ceux de T1. Emscripten signale
   toujours Binaryen 134 au lieu de 133 à l'édition de liens.
+- 2026-12-27 — T3 vérifie le cumul, le renouvellement, la pause, la
+  reprise et la fin des effets en natif, WebGL2 et WebGPU. Profil
+  de niveau 6 rechargé en natif, amélioration dans le Hangar sous
+  WebGPU. Aucun blocage sur les 45 369 raccords et 100 parcours de
+  `just check`. Dernier `just test` réussi après `385a212` avec 78 groupes
+  natifs et 190 tests JavaScript. **Pause pour validation finale** avant intégration
+  par le chat principal.
