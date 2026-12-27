@@ -49,12 +49,10 @@ aucune partie. Voir le [guide](../EN-LIGNE.md) et le
    échange, même après redémarrage. Conserver un meilleur vol arrivé pendant
    l’envoi. Dès acceptation, actualiser le classement, même s’il est déjà
    ouvert. Afficher le rang renvoyé par le serveur, y compris hors du top 10.
-4. Pour les anciens profils, rechercher d’abord une trace complète du même
-   vol et son rattachement. Les maxima de points et de distance peuvent
-   provenir de parties différentes. Ne pas inventer les champs manquants.
-   Si le total seul subsiste, préserver le record personnel et présenter
-   à l’utilisateur les possibilités de reprise et leurs limites avant toute
-   dérogation aux contrôles actuels.
+4. Pour les anciens profils, reprendre uniquement un résultat complet
+   attribuable au compte. Préserver le record personnel même si le total
+   seul subsiste. Les maxima de points et de distance peuvent provenir
+   de parties différentes. Ne pas inventer les champs manquants.
 
 ## Interfaces
 
@@ -76,6 +74,9 @@ aucune partie. Voir le [guide](../EN-LIGNE.md) et le
 - `update_leaderboard` envoie le résultat de `ScoreQueue` par `POST /v1/score`.
   L’acceptation déclenche une nouvelle lecture par `GET /v1/leaderboard`
   si le trophée est déjà ouvert, sinon à la prochaine ouverture.
+- Le trophée lit `AccountFrame::guest_score` pour indiquer les points
+  qu’un invité peut envoyer à l’inscription. Ce nombre provient du vol
+  complet admissible. Le rang et le score classé restent ceux du serveur.
 
 ## Diagnostic T1 sur la 0.41.0
 
@@ -158,13 +159,13 @@ création. Dans ce cas, conserver le protocole actuel et suspendre l’envoi.
 **Validation du 27/12/2026** — Traitement des anciens records et
 comportement à la création du compte approuvés.
 
-- [ ] T2 — Mémoriser le meilleur vol invité admissible. Vérifier deux vols
+- [x] T2 — Mémoriser le meilleur vol invité admissible. Vérifier deux vols
   de scores différents, une partie abandonnée, un départ avec bonus,
   une partie assistée et un redémarrage avant l’inscription.
-- [ ] T3 — Rattacher le résultat à la création confirmée, gérer les anciens
+- [x] T3 — Rattacher le résultat à la création confirmée, gérer les anciens
   profils selon la décision de T1 et actualiser le rang. Vérifier une
   inscription interrompue, une réponse perdue et un meilleur vol pendant l’envoi.
-- [ ] T4 — Vérifier le parcours complet avec deux appareils et deux comptes
+- [x] T4 — Vérifier le parcours complet avec deux appareils et deux comptes
   de test. Contrôler le podium, le rang hors top 10, la conservation d’un
   meilleur score en ligne et l’absence de transfert entre comptes. Actualiser
   le guide et le texte du trophée selon le comportement livré.
@@ -220,3 +221,25 @@ pour soumettre un vol. Aucun champ manquant n’est reconstitué.
   rétablie. Le trophée déjà ouvert affiche le rang à la reprise du réseau.
   La perte de la réponse du score laisse une seule ligne après nouvel envoi.
   Un vol de 11 000 terminé pendant l’envoi de 9 000 prend la 2ᵉ place.
+- 2026-12-27 — T4. Parcours vérifié avec des vols simulés, le client
+  natif et le client WebAssembly sous Chromium, sans partie manuelle.
+  Après 9 000 puis 4 000, une fermeture avant inscription et une autre
+  après, le compte garde la 3ᵉ place. Un vol connecté inférieur ne la
+  remplace pas. Avec dix scores supérieurs, le serveur renvoie le rang 11.
+  Les achats, les missions et les réglages de test sont conservés.
+- 2026-12-27 — Deux dossiers natifs et deux comptes de test. Lier le
+  second appareil avec 14 000 en invité conserve les 12 000 classés.
+  Un nouveau vol connecté à 13 000 apparaît sur les deux appareils.
+  La récupération laisse les 8 000 classés dans un autre essai. Les
+  15 000 en attente sur l’appareil révoqué ne passent pas au compte
+  suivant, même après fusion du profil. La mise à jour depuis la 0.41.0
+  conserve les 9 000 personnels et reprend les 4 000 déjà en attente
+  pour le compte. Le [guide](../EN-LIGNE.md#5-consulter-le-classement)
+  et les textes du trophée précisent la différence.
+- 2026-12-27 — Contrôles de T2 à T4 réussis sur la version finale.
+  `just test`, `just lint-changed`, `just check` et tests Go du serveur.
+  Les 15 avertissements de l’analyse complète sont identiques à ceux de
+  T1. Même avertissement de version Binaryen à la compilation WebGPU.
+  Le trophée tient dans les zones sûres en 280 × 540 et 568 × 280,
+  y compris avec un score invité de dix chiffres. Serveur local arrêté.
+  En attente de validation finale.

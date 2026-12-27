@@ -41,20 +41,21 @@ public:
 
 private:
     enum class Binding : u8 { Check, Allowed, Declined, Bound };
-    bool          bind(save::Saves& saves);
-    bool          exchange_profile(save::Saves& saves, Seconds now);
-    void          start_board();
-    AccountChange read_devices(const yyjson_val* root, const std::string& key);
-    void          read_backup(const yyjson_val* root, const std::string& key, bool created);
-    void          read_board(const platform::SignedReply& reply);
-    void          act(view::AccountInput input);
-    void          type(char key);
-    void          confirm();
-    void          request(const char* method, const char* path, std::string body = {});
-    AccountChange receive(const platform::SignedReply& reply);
-    void          identify(std::string name);
-    void          clear_creation();
-    void          page(view::AccountPage next);
+    [[nodiscard]] bool can_record(const save::Saves& saves) const;
+    bool               bind(save::Saves& saves);
+    bool               exchange_profile(save::Saves& saves, Seconds now);
+    void               start_board();
+    AccountChange      read_devices(const yyjson_val* root, const std::string& key);
+    void               read_backup(const yyjson_val* root, const std::string& key, bool created);
+    void               read_board(const platform::SignedReply& reply);
+    void               act(view::AccountInput input);
+    void               type(char key);
+    void               confirm();
+    void               request(const char* method, const char* path, std::string body = {});
+    AccountChange      receive(const platform::SignedReply& reply);
+    void               identify(std::string name);
+    void               clear_creation();
+    void               page(view::AccountPage next);
 
     platform::Storage&     storage_;
     platform::SignedClient client_;

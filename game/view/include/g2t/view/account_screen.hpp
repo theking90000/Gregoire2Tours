@@ -66,8 +66,9 @@ struct AccountFrame {
     std::optional<Ranking>   ranking;
     std::string_view         ranking_status;
     std::string_view         score_status;
-    AccountPage              page = AccountPage::Home;
-    bool                     busy = false;
+    u64                      guest_score = 0;
+    AccountPage              page        = AccountPage::Home;
+    bool                     busy        = false;
     std::string_view         message;
     std::string_view         sync;
     std::string              name;

@@ -200,11 +200,11 @@ public:
             choice(Action::Confirm, "J’ai noté le code", 4, kColors.green);
             return;
         case Page::Create:
-            heading("Créer un compte", "Le profil et le score seront partagés",
-                    "avec le serveur du jeu.");
+            heading("Créer un compte", "Votre profil et vos scores seront",
+                    "envoyés au serveur du jeu.");
             middle(state.code, 0);
-            middle("Le pseudo et le meilleur score", 1);
-            middle("seront visibles dans le classement.", 2);
+            middle("Le classement affiche votre pseudo", 1);
+            middle("et votre meilleur score accepté.", 2);
             break;
         case Page::Merge:
             heading("Fusionner les profils ?", "Ce profil local a déjà servi",

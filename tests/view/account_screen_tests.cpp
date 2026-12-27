@@ -1,6 +1,7 @@
 #include <g2t/view/account_screen.hpp>
 
 #include <doctest/doctest.h>
+#include <support/allocations.hpp>
 #include <support/ui_data.hpp>
 
 #include <algorithm>
@@ -99,11 +100,23 @@ TEST_CASE("ranking: the top ten, personal rank, refresh and back fit a small saf
     }
     SUBCASE("a guest before the first score") {
     }
+    SUBCASE("a guest with a complete ten-digit flight to submit at signup") {
+        frame.can_manage  = true;
+        frame.guest_score = 1234567890;
+    }
+    SUBCASE("the first submission is waiting for the network") {
+        frame.name        = "ab1234cd";
+        frame.ranking->me = {0, frame.name, 0, "WWWWWWWWWWWWWWWW"};
+        frame.ranking->top.push_back({1, "88888888", 12000, "Pilote"});
+        frame.score_status = "Hors ligne. Score en attente.";
+    }
     for (const Vec2 size : {Vec2{280, 540}, Vec2{568, 280}}) {
         const auto screen =
             ui::Screen::of(size, 1, {{0.05f, 0.07f}, {0.95f, 0.93f}}, view::kUiStyle.scale);
         batch->clear();
+        const auto allocations = testing::allocation_count();
         menu.build(*batch, screen, &frame, true);
+        CHECK(testing::allocation_count() == allocations);
         CHECK(batch->dropped() == 0);
         // Text, medals and buttons stay inside the inset safe area.
         CHECK(std::ranges::all_of(batch->quads(), [&](const ui::Quad& quad) {

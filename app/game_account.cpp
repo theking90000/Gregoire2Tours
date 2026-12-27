@@ -530,6 +530,9 @@ bool GameAccount::exchange_profile(save::Saves& saves, Seconds now) {
 }
 
 bool GameAccount::synchronize(save::Saves& saves, Seconds now) {
+    // Only the separate guest record has all the details needed for submission.
+    frame_.guest_score =
+        frame_.name.empty() && creation_.empty() && can_record(saves) ? scores_.guest_score() : 0;
     if (!frame_.can_manage || (frame_.name.empty() && creation_.empty()) || !pending_.empty()) {
         return false;
     }
@@ -550,23 +553,25 @@ bool GameAccount::synchronize(save::Saves& saves, Seconds now) {
     return exchange_profile(saves, now);
 }
 
-void GameAccount::record_score(const save::Saves& saves, const progress::FinishedGame& flight,
-                               Seconds play_time, f32 base) {
+bool GameAccount::can_record(const save::Saves& saves) const {
     if (!frame_.can_manage || saves.profile_read_only() || !saves.profile_checked() ||
         saves.profile().best_of(kTrialProfile) != 0) {
-        return;
+        return false;
     }
     if (frame_.name.empty()) {
         // Revocation keeps the former owner's profile on this device.
-        if (saves.settings_read_only() || saves.settings().has(kOwner)) {
-            return;
-        }
-    } else if (saves.settings().word(kOwner) !=
-               std::format("{}:{}", platform::SignedClient::account_slot(), frame_.name)) {
-        // Offline play counts only for a previously bound account.
-        return;
+        return !saves.settings_read_only() && !saves.settings().has(kOwner);
     }
-    scores_.record(storage_, flight, play_time, base);
+    // Offline play counts only for a previously bound account.
+    return saves.settings().word(kOwner) ==
+           std::format("{}:{}", platform::SignedClient::account_slot(), frame_.name);
+}
+
+void GameAccount::record_score(const save::Saves& saves, const progress::FinishedGame& flight,
+                               Seconds play_time, f32 base) {
+    if (can_record(saves)) {
+        scores_.record(storage_, flight, play_time, base);
+    }
 }
 
 void GameAccount::read_board(const platform::SignedReply& reply) {

@@ -31,8 +31,10 @@ TEST_CASE("ranking: the best complete guest flight survives restart and stays lo
     restarted.identify(storage, {});
     restarted.record(storage, kFirst, 6.1, 1);
     restarted.record(storage, {.score = 500, .distance = 5000, .abandoned = true}, 25, 1);
+    CHECK(restarted.guest_score() == kSecond.score);
     CHECK_FALSE(restarted.next(0));
     restarted.identify(storage, kOwner);
+    CHECK(restarted.guest_score() == 0);
     CHECK_FALSE(restarted.next(0));
     CHECK(storage.text(slot) == best);
 }

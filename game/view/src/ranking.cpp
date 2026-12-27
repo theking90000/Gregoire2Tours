@@ -216,25 +216,29 @@ struct Board {
         winners(area, players, mine);
     }
 
-    void personal(Rect area, const AccountFrame& frame) const {
-        const auto* me     = frame.ranking ? &frame.ranking->me : nullptr;
-        const bool  linked = me != nullptr ? !me->name.empty() : !frame.name.empty();
-        auto        style  = panel(scale);
+    void personal(Rect area, const AccountFrame& frame, std::string_view status) const {
+        const auto* me =
+            frame.ranking && !frame.ranking->me.name.empty() ? &frame.ranking->me : nullptr;
+        const bool linked = me != nullptr || !frame.name.empty();
+        auto       style  = panel(scale);
         if (linked) {
             style.border = {2 * scale, ui::rgba(kMint)};
         }
         batch.box(area, style);
-        const auto status =
-            frame.ranking_status.empty() ? frame.score_status : frame.ranking_status;
-        if (frame.ranking && !status.empty() &&
-            (!frame.ranking->top.empty() || frame.ranking_status.empty())) {
+        if (frame.ranking && !frame.ranking->top.empty() && !status.empty()) {
             label(status, part(area, 0, 0.65f, 1, 0.96f), 15, kGold);
             area = part(area, 0, 0, 1, 0.68f);
         }
         const Rect upper = part(area, 0.02f, 0.06f, 0.98f, 0.49f);
         const Rect lower = part(area, 0.02f, 0.49f, 0.98f, 0.92f);
         if (!linked) {
-            label("Connectez-vous pour apparaître ici", upper, 18, kWhite);
+            if (frame.guest_score != 0) {
+                const auto points = grouped(frame.guest_score);
+                label(text_line("Créez un compte pour envoyer {} pts", points.view()).view(), upper,
+                      18, kWhite);
+            } else {
+                label("Créez ou liez un compte pour participer", upper, 18, kWhite);
+            }
             label("Réglages · Compte", lower, 18, kGold);
             return;
         }
@@ -244,7 +248,7 @@ struct Board {
         if (me != nullptr && me->rank != 0) {
             label(text_line("Rang {} · {} points", me->rank, grouped(me->score).view()).view(),
                   lower, 20, kWhite, kDigits);
-        } else if (me != nullptr) {
+        } else if (me != nullptr && status.empty()) {
             label("Terminez un vol pour entrer.", lower, 18, kWhite);
         }
     }
@@ -275,9 +279,10 @@ void AccountScreen::build_ranking(ui::Batch& batch, const ui::Screen& screen,
     const f32  buttons     = wide ? 0.845f : 0.92f;
     const auto heading     = part(main, 0, 0, 1, wide && players.empty() ? 0.39f : title);
     board.heading(heading, split);
-    const Rect body = part(main, 0, title + 0.02f, 1, footer - 0.02f);
+    const Rect body   = part(main, 0, title + 0.02f, 1, footer - 0.02f);
+    const auto status = frame.ranking_status.empty() ? frame.score_status : frame.ranking_status;
     if (players.empty()) {
-        board.empty(wide ? side : body, frame.ranking_status);
+        board.empty(wide ? side : body, status);
     } else if (split) {
         board.winners(wide ? body : part(body, 0, 0, 1, 0.36f), players.first(3), mine);
         board.scores(wide ? side : part(body, 0, 0.38f, 1, 1), players.subspan(3), mine);
@@ -287,7 +292,7 @@ void AccountScreen::build_ranking(ui::Batch& batch, const ui::Screen& screen,
         }
         board.short_list(wide ? side : body, players, mine, !wide);
     }
-    board.personal(part(main, 0, footer, 1, buttons - 0.025f), frame);
+    board.personal(part(main, 0, footer, 1, buttons - 0.025f), frame, status);
     const auto control = [&](AccountAction action, std::string_view text, Rect rect,
                              MenuStyle::Face color) {
         const auto id = static_cast<ui::ButtonId>(action);

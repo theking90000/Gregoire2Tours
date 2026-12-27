@@ -32,6 +32,7 @@ public:
     [[nodiscard]] std::optional<std::string> next(Seconds now);
     void                           receive(platform::Storage& storage, int status, Seconds now);
     [[nodiscard]] bool             pending() const noexcept { return sent_ != 0; }
+    [[nodiscard]] u64              guest_score() const noexcept { return guest_ ? best_ : 0; }
     [[nodiscard]] std::string_view message() const noexcept { return message_; }
 
 private:

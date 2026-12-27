@@ -167,20 +167,50 @@ pas la sauvegarde.
 
 ## 5. Consulter le classement
 
-Sur l’accueil, toucher le **trophée** pour ouvrir directement le classement.
-Les dix premiers sont visibles sans compte. Pour apparaître au classement,
-lier un compte dans **Réglages → Compte** puis terminer un vol. Le joueur
-connecté voit aussi son rang personnel, même au-delà de la dixième place.
-En cas d’égalité, l’identifiant permanent du compte détermine l’ordre.
+Le **trophée** de l’accueil affiche les dix premiers. La consultation
+reste anonyme en invité. Une fois le compte lié, le jeu affiche aussi
+le rang personnel, même au-delà de la dixième place. En cas d’égalité,
+l’identifiant permanent du compte détermine l’ordre.
 
-Si le serveur est indisponible, le meilleur résultat en attente est conservé
-localement pour son compte. Revenir au menu une fois la connexion rétablie
-pour terminer l’envoi. En cas de retrait de l’appareil, ce résultat ne doit
-pas passer à un autre compte.
+### Créer un compte après un vol
 
-Seul le meilleur score accepté de chaque compte est conservé. Un ancien
-record importé par la sauvegarde, une partie abandonnée ou un essai assisté
-ne donne pas de place au classement. Le serveur vérifie la cohérence du
-score, de la distance, de la durée du vol et du multiplicateur. Il peut
-refuser un résultat impossible, mais ne peut pas distinguer une partie réelle
-d’un résultat inventé qui respecte ces limites.
+Sur un profil invité, le jeu garde le meilleur vol admissible sur cet
+appareil pour ce serveur. Un vol inférieur, un abandon ou un essai assisté
+ne le remplace pas. Le ×2 et le jetpack achetés en vol comptent.
+
+Sur **le même appareil**, ouvrir **Réglages → Compte → Créer un compte**,
+confirmer le pseudo et noter le code de secours. Dès que la création
+et le rattachement du profil sont confirmés, le jeu envoie le résultat
+automatiquement. Le trophée se met à jour après acceptation, même s’il
+est déjà ouvert. Le rang dépend des autres scores à cet instant.
+
+Lier l’appareil à un compte existant ou récupérer un compte permet de
+retrouver sa progression. Ces opérations n’inscrivent pas le vol invité
+au classement. Après le retrait d’un appareil, les résultats du profil
+déjà lié ne passent pas à un nouveau compte.
+
+### En cas de coupure
+
+- **Création confirmée.** Revenir au menu une fois la connexion rétablie.
+  Le jeu reprend la vérification de l’appareil et l’envoi du meilleur
+  résultat en attente, même après redémarrage.
+- **Confirmation de création manquante.** Dans **Réglages → Compte**,
+  choisir **Actualiser**. Si le compte existe et que le code de secours
+  manque, en demander un nouveau dans **Sécurité du compte**. Le jeu
+  garde le record personnel. Sans confirmation de création, il ne peut
+  pas attribuer le vol invité à ce compte. Si la création a échoué, le
+  vol reste disponible pour une nouvelle tentative.
+
+### Record personnel et score classé
+
+Le classement retient le meilleur résultat accepté pour le compte, tous
+appareils confondus. Le serveur vérifie ensemble les points, la distance,
+la durée de vol hors pauses et le multiplicateur de départ. Il peut refuser
+un résultat impossible, mais ne distingue pas un résultat inventé qui
+respecte ces limites.
+
+Jusqu’à la 0.41.0 incluse, un vol invité ne laissait pas assez
+d’informations pour le classer après coup. Le record personnel reste
+acquis. Pour entrer au classement, il suffit de terminer un vol admissible
+avec le compte lié, même si le score est inférieur au record. Le jeu
+reprend l’envoi des résultats complets déjà en attente pour ce compte.
