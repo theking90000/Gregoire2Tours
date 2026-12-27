@@ -68,9 +68,14 @@ aucune partie. Voir le [guide](../EN-LIGNE.md) et le
   et fournit l’identifiant du compte. [`GameAccount::bind`](../../app/game_account.cpp)
   confirme le rattachement du profil après écriture locale. Cette étape
   est commune à la création, à la liaison et à la récupération.
+- Seule une réponse de création valide autorise la reprise. Le jeu garde
+  la clé publique et le pseudo confirmé dans `created-account-<service>`
+  jusqu’au transfert. Au redémarrage, il vérifie à nouveau l’appareil.
+  Après rattachement, `ScoreQueue::take_guest` conserve le meilleur des
+  deux résultats et écrit la file du compte avant de retirer le vol invité.
 - `update_leaderboard` envoie le résultat de `ScoreQueue` par `POST /v1/score`.
-  En 0.41.0, l’acceptation ne déclenche pas à elle seule une nouvelle
-  lecture par `GET /v1/leaderboard` si le trophée est déjà ouvert.
+  L’acceptation déclenche une nouvelle lecture par `GET /v1/leaderboard`
+  si le trophée est déjà ouvert, sinon à la prochaine ouverture.
 
 ## Diagnostic T1 sur la 0.41.0
 
@@ -139,11 +144,9 @@ Le serveur laisse le classement intact.
    le classement ouvert et afficher le rang actuel. Le serveur sait déjà
    traiter ce résultat.
 
-En cas d’échec, garder le vol invité. Pour une réponse perdue, conserver
-la trace de la création en cours. La liste des appareils seule ne distingue
-pas une création d’une liaison ou d’une récupération. En cas de doute,
-suspendre le transfert. Vérifier ce cas à T3 avant de conclure sur le
-besoin d’une confirmation supplémentaire du serveur.
+En cas d’échec, garder le vol invité. Si la réponse de création elle-même
+se perd, la liste des appareils ne prouve pas qu’il s’agissait d’une
+création. Dans ce cas, conserver le protocole actuel et suspendre l’envoi.
 
 ## Tâches
 
@@ -178,10 +181,9 @@ comportement à la création du compte approuvés.
 
 ## Risques et questions ouvertes
 
-Un ancien record isolé ne suffit pas au serveur actuel. Vérifier dès T1
-les données réellement disponibles avant de promettre une reprise rétroactive.
-Une création interrompue doit rester récupérable sans attribuer le score
-au mauvais compte.
+Une fermeture peut faire perdre un résultat ou une confirmation de création
+que l’appareil n’a pas pu écrire. Un ancien record isolé ne suffit pas
+pour soumettre un vol. Aucun champ manquant n’est reconstitué.
 
 ## Journal
 
@@ -208,3 +210,13 @@ au mauvais compte.
   sans création de clé. Un profil déjà rattaché reste exclu après
   suppression du compte. Avec ×2 et jetpack achetés, le résultat de test
   garde 9 000 points, 81 240 m, 382 400 ms et la base ×1.
+- 2026-12-27 — T3. Décision confirmée pour la perte de la réponse de
+  création. Après « Actualiser », le profil conserve ses 9 000 points
+  sans envoi du vol. Aucun changement de protocole. Avec la confirmation,
+  le classement indique 9 000 et le rang 3 en natif et sous Chromium,
+  même après redémarrage. Vérifications sur serveur local avec un pseudo
+  refusé puis corrigé, une fermeture à l’écran du code, une réponse de
+  vérification perdue et une écriture de la file du compte refusée puis
+  rétablie. Le trophée déjà ouvert affiche le rang à la reprise du réseau.
+  La perte de la réponse du score laisse une seule ligne après nouvel envoi.
+  Un vol de 11 000 terminé pendant l’envoi de 9 000 prend la 2ᵉ place.

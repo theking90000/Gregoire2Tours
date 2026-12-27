@@ -20,9 +20,13 @@ namespace g2t::app {
 // An in-flight POST may finish after a better flight has been queued.
 class ScoreQueue {
 public:
-    // An empty name selects this service's local guest record. It can never
-    // be sent by next(), even when an account is later identified.
+    // An empty name selects this service's guest record, never sent by next().
     void identify(platform::Storage& storage, std::string_view name);
+    // Retry a failed local write before changing identity.
+    [[nodiscard]] bool flush(platform::Storage& storage);
+    // Only after verified creation and local binding. False means retry later.
+    [[nodiscard]] bool take_guest(platform::Storage& storage);
+    void               discard_guest(platform::Storage& storage);
     void record(platform::Storage& storage, const progress::FinishedGame& flight, Seconds play_time,
                 f32 base);
     [[nodiscard]] std::optional<std::string> next(Seconds now);
@@ -34,6 +38,7 @@ private:
     std::string      slot_;
     std::string      body_;
     bool             guest_    = false;
+    bool             dirty_    = false;
     u64              best_     = 0;
     u64              sent_     = 0;
     Seconds          retry_at_ = 0;

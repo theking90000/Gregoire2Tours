@@ -37,6 +37,56 @@ TEST_CASE("ranking: the best complete guest flight survives restart and stays lo
     CHECK(storage.text(slot) == best);
 }
 
+TEST_CASE("ranking: interrupted signup keeps a durable copy until the account queue is ready") {
+    testing::TestStorage storage;
+    const auto           service = platform::SignedClient::account_slot();
+    const auto           guest   = std::format("score-{}-guest", service);
+    const auto           account = std::format("score-{}-{}", service, kOwner);
+    app::ScoreQueue      queue;
+    queue.identify(storage, {});
+    queue.record(storage, kFirst, 6.1, 1);
+    storage.refused = guest;
+    queue.record(storage, kSecond, 9.8127, 2);
+    CHECK_FALSE(queue.flush(storage));
+    CHECK_FALSE(queue.next(0));
+    storage.refused = {};
+    REQUIRE(queue.flush(storage));
+    const auto best = storage.text(guest);
+    REQUIRE(best == R"({"score":450,"distance":2000,"duration_ms":9813,"multiplier":2})");
+
+    queue.identify(storage, kOwner);
+    storage.refused = account;
+    CHECK_FALSE(queue.take_guest(storage));
+    CHECK_FALSE(storage.has(account));
+    CHECK(storage.text(guest) == best);
+    storage.refused = {};
+    app::ScoreQueue restarted;
+    restarted.identify(storage, kOwner);
+    REQUIRE(restarted.take_guest(storage));
+    CHECK_FALSE(storage.has(guest));
+    CHECK(storage.text(account) == best);
+    CHECK(restarted.next(0) == best);
+    restarted.receive(storage, 200, 1);
+    CHECK_FALSE(storage.has(account));
+    restarted.identify(storage, "88888888");
+    REQUIRE(restarted.take_guest(storage));
+    CHECK_FALSE(restarted.next(2));
+}
+
+TEST_CASE("ranking: a guest record never replaces a better pending flight") {
+    testing::TestStorage storage;
+    app::ScoreQueue      queue;
+    queue.identify(storage, {});
+    queue.record(storage, kFirst, 6.1, 1);
+    queue.identify(storage, kOwner);
+    queue.record(storage, kSecond, 9.8127, 2);
+    app::ScoreQueue restarted;
+    restarted.identify(storage, kOwner);
+    REQUIRE(restarted.take_guest(storage));
+    CHECK(restarted.next(0) ==
+          R"({"score":450,"distance":2000,"duration_ms":9813,"multiplier":2})");
+}
+
 TEST_CASE("ranking: a better score survives an older reply and a restart") {
     auto            storage = platform::make_memory_storage();
     app::ScoreQueue queue;

@@ -20,6 +20,20 @@ constexpr std::string_view kInvalid = "Réponse invalide. Actualisez le compte."
     return text.size() == length && text.find_first_not_of(alphabet) == std::string_view::npos;
 }
 
+[[nodiscard]] std::string creation_slot() {
+    return std::format("created-{}", platform::SignedClient::account_slot());
+}
+
+[[nodiscard]] std::string read_hint(const platform::Storage& storage, std::string_view slot) {
+    const auto bytes = storage.read(slot);
+    if (!bytes || bytes->size() > 65 + view::kUsernameMax) {
+        return {};
+    }
+    std::string text(bytes->size(), ' ');
+    std::ranges::copy(*bytes, std::as_writable_bytes(std::span(text)).begin());
+    return text;
+}
+
 [[nodiscard]] std::string_view word(const yyjson_val* value) {
     return yyjson_is_str(value) ? std::string_view(yyjson_get_str(value), yyjson_get_len(value))
                                 : std::string_view{};
@@ -78,13 +92,14 @@ GameAccount::GameAccount(platform::Storage& storage) : storage_(storage), client
     if (!frame_.can_manage) {
         return;
     }
-    if (const auto bytes = storage_.read(platform::SignedClient::account_slot());
-        bytes && bytes->size() == 8) {
-        std::string name(8, ' ');
-        std::ranges::copy(*bytes, std::as_writable_bytes(std::span(name)).begin());
-        if (valid(name, 8)) {
-            frame_.name = std::move(name);
-        }
+    if (auto name = read_hint(storage_, platform::SignedClient::account_slot()); valid(name, 8)) {
+        frame_.name = std::move(name);
+    }
+    auto                   created = read_hint(storage_, creation_slot());
+    const std::string_view hint    = created;
+    if (hint.size() > 65 && hint[64] == ':' && valid(hint.substr(0, 64), 64) &&
+        view::valid_username(hint.substr(65))) {
+        creation_ = std::move(created);
     }
     scores_.identify(storage_, frame_.name);
 }
@@ -100,7 +115,20 @@ void GameAccount::page(Page next) {
     }
 }
 
+void GameAccount::clear_creation() {
+    if (!creation_.empty()) {
+        creation_.clear();
+        if (!storage_.remove(creation_slot())) {
+            frame_.message = "Stockage local indisponible.";
+        }
+    }
+}
+
 void GameAccount::identify(std::string name) {
+    if (name.empty() && (!frame_.name.empty() || !creation_.empty())) {
+        scores_.discard_guest(storage_);
+        clear_creation();
+    }
     if (frame_.name != name) {
         frame_.username.clear();
         scores_.identify(storage_, name);
@@ -120,8 +148,8 @@ void GameAccount::identify(std::string name) {
         if (!storage_.remove(platform::SignedClient::account_slot())) {
             frame_.message = "Accès retiré. Stockage local indisponible.";
         }
-    } else if (!storage_.write(platform::SignedClient::account_slot(),
-                               std::as_bytes(std::span(frame_.name)))) {
+    } else if (creation_.empty() && !storage_.write(platform::SignedClient::account_slot(),
+                                                    std::as_bytes(std::span(frame_.name)))) {
         frame_.message = "Compte lié. Stockage local indisponible.";
     }
 }
@@ -274,12 +302,20 @@ AccountChange GameAccount::read_devices(const yyjson_val* root, const std::strin
         frame_.message = kInvalid;
         return AccountChange::None;
     }
-    page(frame_.page == Page::Devices ? Page::Devices : Page::Home);
-    frame_.devices     = std::move(keys);
-    frame_.selected    = 0;
-    frame_.self        = key;
-    frame_.message     = frame_.name.empty() ? "Appareil lié." : "Compte vérifié.";
     const bool changed = frame_.name != name;
+    if (!creation_.empty() &&
+        ((!frame_.name.empty() && changed) || creation_ != std::format("{}:{}", key, username))) {
+        scores_.discard_guest(storage_);
+        clear_creation();
+    } else if (!creation_.empty() && !scores_.flush(storage_)) {
+        frame_.message = "Stockage local indisponible.";
+        return AccountChange::None;
+    }
+    page(frame_.page == Page::Devices ? Page::Devices : Page::Home);
+    frame_.devices  = std::move(keys);
+    frame_.selected = 0;
+    frame_.self     = key;
+    frame_.message  = frame_.name.empty() ? "Appareil lié." : "Compte vérifié.";
     identify(std::string(name));
     frame_.username = username;
     reload_ranking_ = viewing_ranking_;
@@ -306,6 +342,31 @@ void GameAccount::type(char key) {
     }
 }
 
+void GameAccount::read_backup(const yyjson_val* root, const std::string& key, bool created) {
+    const auto backup   = word(yyjson_obj_get(root, "recovery"));
+    const auto username = word(yyjson_obj_get(root, "username"));
+    if (!valid(backup, view::kRecoveryDigits, kDigits) || !view::valid_username(username)) {
+        page(Page::Home);
+        frame_.message = kInvalid;
+        return;
+    }
+    if (created) {
+        if (username != frame_.code || !valid(key, 64)) {
+            frame_.message = kInvalid;
+            return;
+        }
+        // Only a successful creation can authorize carrying the guest score.
+        // A device list alone could equally mean a link or recovery.
+        creation_ = std::format("{}:{}", key, username);
+    }
+    page(Page::Backup);
+    if (created && !storage_.write(creation_slot(), std::as_bytes(std::span(creation_)))) {
+        frame_.message = "Compte créé. Stockage local indisponible.";
+    }
+    frame_.code          = backup;
+    frame_.recovery_name = username;
+}
+
 AccountChange GameAccount::receive(const platform::SignedReply& reply) {
     const auto path = std::exchange(pending_, {});
     frame_.busy     = false;
@@ -324,6 +385,12 @@ AccountChange GameAccount::receive(const platform::SignedReply& reply) {
     if (reply.status != 200) {
         show_failure(frame_, reply.status, path, root);
         return AccountChange::None;
+    }
+    // A different association has superseded an interrupted signup.
+    if (!creation_.empty() && (path == "/v1/link" || path == "/v1/recover" ||
+                               (path == "/v1/account" && frame_.page == Page::Create))) {
+        scores_.discard_guest(storage_);
+        clear_creation();
     }
     if (!yyjson_is_obj(root)) {
         frame_.message = kInvalid;
@@ -366,16 +433,7 @@ AccountChange GameAccount::receive(const platform::SignedReply& reply) {
         frame_.devices.clear();
         request("GET", "/v1/devices");
     } else {
-        const auto backup   = word(yyjson_obj_get(root, "recovery"));
-        const auto username = word(yyjson_obj_get(root, "username"));
-        if (!valid(backup, view::kRecoveryDigits, kDigits) || !view::valid_username(username)) {
-            page(Page::Home);
-            frame_.message = kInvalid;
-            return AccountChange::None;
-        }
-        page(Page::Backup);
-        frame_.code          = backup;
-        frame_.recovery_name = username;
+        read_backup(root, reply.public_key, path == "/v1/account");
     }
     return AccountChange::None;
 }
@@ -404,16 +462,28 @@ bool GameAccount::bind(save::Saves& saves) {
     if (binding_ == Binding::Declined || frame_.page == Page::Merge) {
         return false;
     }
-    if (saves.settings_read_only() || saves.profile_read_only() || !saves.profile_checked()) {
+    if (saves.settings_read_only() || saves.profile_read_only() || !saves.profile_checked() ||
+        saves.profile().best_of(kTrialProfile) != 0) {
         frame_.sync = "Profil local protégé.";
+        return false;
+    }
+    if (!creation_.empty() && !storage_.write(platform::SignedClient::account_slot(),
+                                              std::as_bytes(std::span(frame_.name)))) {
+        frame_.sync = "Stockage local indisponible.";
         return false;
     }
     const auto previous = saves.settings().word(kOwner);
     const auto owner    = std::format("{}:{}", platform::SignedClient::account_slot(), frame_.name);
     if (previous != owner) {
+        if (saves.settings().has(kOwner)) {
+            clear_creation();
+        }
         if (!previous.empty() && binding_ != Binding::Allowed) {
             page(Page::Merge);
             return false;
+        }
+        if (creation_.empty()) {
+            scores_.discard_guest(storage_);
         }
         saves.change_settings().set(kOwner, owner);
     }
@@ -422,6 +492,15 @@ bool GameAccount::bind(save::Saves& saves) {
     if (saves.pending()) {
         frame_.sync = "Stockage local indisponible.";
         return false;
+    }
+    if (!creation_.empty()) {
+        // Keep the receipt until both the account and its queue survive a restart.
+        scores_.identify(storage_, frame_.name);
+        if (!scores_.take_guest(storage_)) {
+            frame_.sync = "Stockage local indisponible.";
+            return false;
+        }
+        clear_creation();
     }
     binding_ = Binding::Bound;
     return true;
@@ -451,7 +530,7 @@ bool GameAccount::exchange_profile(save::Saves& saves, Seconds now) {
 }
 
 bool GameAccount::synchronize(save::Saves& saves, Seconds now) {
-    if (!frame_.can_manage || frame_.name.empty() || !pending_.empty()) {
+    if (!frame_.can_manage || (frame_.name.empty() && creation_.empty()) || !pending_.empty()) {
         return false;
     }
     if (frame_.self.empty()) {
@@ -463,7 +542,7 @@ bool GameAccount::synchronize(save::Saves& saves, Seconds now) {
         return false;
     }
     if (!confirmed() && (now < verify_at_ || !bind(saves))) {
-        if (saves.pending() && now >= verify_at_) {
+        if ((saves.pending() || !creation_.empty()) && now >= verify_at_) {
             verify_at_ = now + 5;
         }
         return false;
@@ -533,6 +612,9 @@ void GameAccount::update_leaderboard(Seconds now, bool visible) {
             read_board(*reply);
         } else {
             scores_.receive(storage_, reply->status, now);
+            if (reply->status == 200) {
+                reload_ranking_ = true;
+            }
         }
     }
     if (client_.busy()) {

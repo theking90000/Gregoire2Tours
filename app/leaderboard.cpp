@@ -18,6 +18,11 @@ namespace g2t::app {
 namespace {
 using Document = std::unique_ptr<yyjson_doc, decltype(&yyjson_doc_free)>;
 
+[[nodiscard]] std::string score_slot(std::string_view name) {
+    return std::format("score-{}-{}", platform::SignedClient::account_slot(),
+                       name.empty() ? "guest" : name);
+}
+
 void forget(platform::Storage& storage, std::string_view slot) {
     if (!storage.remove(slot)) {
         // Repeating a score on the same account cannot raise its maximum.
@@ -109,8 +114,7 @@ std::optional<view::Ranking> read_ranking(std::string_view body, std::string_vie
 }
 
 void ScoreQueue::identify(platform::Storage& storage, std::string_view name) {
-    auto slot = std::format("score-{}-{}", platform::SignedClient::account_slot(),
-                            name.empty() ? "guest" : name);
+    auto slot = score_slot(name);
     if (slot_ == slot) {
         return;
     }
@@ -122,20 +126,66 @@ void ScoreQueue::identify(platform::Storage& storage, std::string_view name) {
     slot_            = std::move(slot);
     guest_           = name.empty();
     const auto bytes = storage.read(slot_);
-    if (!bytes || bytes->empty() || bytes->size() > 256) {
+    if (!bytes) {
+        if (bytes.error().kind != platform::StorageErrorKind::NotFound) {
+            slot_.clear(); // Never overwrite a potentially better unreadable record.
+        }
+        return;
+    }
+    if (bytes->empty() || bytes->size() > 256) {
         return;
     }
     std::string text(bytes->size(), ' ');
     std::ranges::copy(*bytes, std::as_writable_bytes(std::span(text)).begin());
     const Document doc(yyjson_read(text.data(), text.size(), 0), yyjson_doc_free);
-    const auto*    root  = yyjson_doc_get_root(doc.get());
-    const auto     score = number(root, "score");
+    const auto*    root     = yyjson_doc_get_root(doc.get());
+    const auto     score    = number(root, "score");
+    const auto     distance = number(root, "distance");
+    const auto     duration = number(root, "duration_ms");
+    const auto     base     = number(root, "multiplier");
     // Never pass arbitrary storage contents through the signed client.
-    if (score > 0 && text == encode(score, number(root, "distance"), number(root, "duration_ms"),
-                                    number(root, "multiplier"))) {
+    if (score > 0 && distance > 0 && duration > 0 && duration <= 86'400'000 && base > 0 &&
+        base <= 30 && text == encode(score, distance, duration, base)) {
         best_    = score;
         body_    = std::move(text);
         message_ = "Score en attente.";
+    }
+}
+
+bool ScoreQueue::flush(platform::Storage& storage) {
+    if (dirty_) {
+        dirty_   = !storage.write(slot_, std::as_bytes(std::span(body_)));
+        message_ = dirty_ ? "Score en mémoire seulement." : "Score en attente.";
+    }
+    return !dirty_;
+}
+
+bool ScoreQueue::take_guest(platform::Storage& storage) {
+    if (guest_ || slot_.empty()) {
+        return false;
+    }
+    ScoreQueue guest;
+    guest.identify(storage, {});
+    if (guest.slot_.empty()) {
+        return false;
+    }
+    // A restart between the write and the removal may find both records.
+    // The account may also hold a newer flight kept only in memory.
+    if (guest.best_ > best_) {
+        best_  = guest.best_;
+        body_  = std::move(guest.body_);
+        dirty_ = true;
+    }
+    return flush(storage) && storage.remove(guest.slot_).has_value();
+}
+
+void ScoreQueue::discard_guest(platform::Storage& storage) {
+    forget(storage, score_slot({}));
+    if (guest_) {
+        best_  = 0;
+        dirty_ = false;
+        body_.clear();
+        message_ = {};
     }
 }
 
@@ -147,12 +197,11 @@ void ScoreQueue::record(platform::Storage& storage, const progress::FinishedGame
         !valid_duration || !valid_base) {
         return;
     }
-    best_    = flight.score;
-    body_    = encode(best_, flight.distance, static_cast<u64>(std::round(play_time * 1000)),
-                      static_cast<u64>(base));
-    message_ = storage.write(slot_, std::as_bytes(std::span(body_)))
-                   ? "Score en attente."
-                   : "Score en mémoire seulement.";
+    best_  = flight.score;
+    body_  = encode(best_, flight.distance, static_cast<u64>(std::round(play_time * 1000)),
+                    static_cast<u64>(base));
+    dirty_ = true;
+    static_cast<void>(flush(storage));
 }
 
 std::optional<std::string> ScoreQueue::next(Seconds now) {
@@ -177,6 +226,7 @@ void ScoreQueue::receive(platform::Storage& storage, int status, Seconds now) {
         if (status != 200) {
             best_ = 0;
         }
+        dirty_ = false;
         body_.clear();
         forget(storage, slot_);
         message_ = status == 200 ? "" : "Score refusé par le serveur.";

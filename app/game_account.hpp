@@ -45,6 +45,7 @@ private:
     bool          exchange_profile(save::Saves& saves, Seconds now);
     void          start_board();
     AccountChange read_devices(const yyjson_val* root, const std::string& key);
+    void          read_backup(const yyjson_val* root, const std::string& key, bool created);
     void          read_board(const platform::SignedReply& reply);
     void          act(view::AccountInput input);
     void          type(char key);
@@ -52,12 +53,14 @@ private:
     void          request(const char* method, const char* path, std::string body = {});
     AccountChange receive(const platform::SignedReply& reply);
     void          identify(std::string name);
+    void          clear_creation();
     void          page(view::AccountPage next);
 
     platform::Storage&     storage_;
     platform::SignedClient client_;
     view::AccountFrame     frame_;
     std::string_view       pending_;
+    std::string            creation_; // public key and username from a successful signup
     ProfileSync            sync_;
     ScoreQueue             scores_;
     bool                   reload_ranking_  = false;
