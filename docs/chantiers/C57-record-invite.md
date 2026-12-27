@@ -242,5 +242,5 @@ pour soumettre un vol. Aucun champ manquant n’est reconstitué.
   T1. Même avertissement de version Binaryen à la compilation WebGPU.
   Le trophée tient dans les zones sûres en 280 × 540 et 568 × 280,
   y compris avec un score invité de dix chiffres. Serveur local arrêté.
-- 2026-12-27 — Validation finale et intégration sur `main` avec C50.
-  Aucun changement de serveur ou de protocole. Publication à venir.
+- 2026-12-27 — Validation finale et intégration sur `main` avec C50 pour
+  la 0.42.0. Aucun changement de serveur ou de protocole.

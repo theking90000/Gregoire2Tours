@@ -4,6 +4,11 @@
 
 - D'autres nouveautés.
 
+## 0.42.0 — Record invité et jauges de bonus (27/12/2026)
+
+- Si vous créez un compte sur le même appareil, votre meilleur vol admissible en invité rejoint automatiquement le classement.
+- Les jauges de bonus s’affichent pleines dès la prise et se vident progressivement.
+
 ## 0.41.0 — Brainrot italien (26/12/2026)
 
 - Dans « Skins », vous pouvez débloquer cinq nouveaux personnages pour 5 000 pièces chacun.

@@ -22,8 +22,9 @@ Je peux l'équiper tout de suite ou la retrouver plus tard au Hangar. »
 
 À la sortie des boîtes, **seules les boîtes permettront de débloquer un
 Brainrot**. Ces personnages seront plus rares que les livrées. La règle
-s’applique aux cinq personnages de [C53](C53-brainrot-italien.md) et à
-Brr Brr Patapim dès qu’il rejoint le catalogue avec [C56](C56-finitions-brainrot.md).
+s’applique aux cinq personnages de [C53](C53-brainrot-italien.md), ainsi
+qu’à Brr Brr Patapim et Ballerina Cappuccina dès leur arrivée au catalogue
+avec [C56](C56-finitions-brainrot.md).
 Avant la sortie des boîtes, les cinq personnages de la 0.41.0 restent achetables.
 
 Conserver tous les personnages déjà obtenus, y compris ceux retrouvés

@@ -240,5 +240,5 @@ Les captures et relevés locaux sont dans `build/c50/current/` et
   WebGPU. Aucun blocage sur les 45 369 raccords et 100 parcours de
   `just check`. Dernier `just test` réussi après T2 avec 78 groupes
   natifs et 190 tests JavaScript.
-- 2026-12-27 — Rendu validé et intégré sur `main` avec C57. Les durées
-  et les prix sont inchangés. Publication à venir.
+- 2026-12-27 — Rendu validé et intégré sur `main` avec C57 pour la 0.42.0.
+  Les durées et les prix sont inchangés.

@@ -234,8 +234,9 @@ besoin (pas forcément terminés).
 | C53 | Skins 3D « Brainrot italien » | C15, C22, C33, C46 | Terminé | [C53](chantiers/C53-brainrot-italien.md) |
 | C54 | Mons, des quais aux toits | C24, C22, C08 | Terminé | [C54](chantiers/C54-mons.md) |
 | C55 | Bruxelles, de Flagey au Solbosch | C24, C22, C08 | Terminé | [C55](chantiers/C55-bruxelles.md) |
-| C56 | Brainrot — Finitions et Brr Brr Patapim | C53 | En cours | [C56](chantiers/C56-finitions-brainrot.md) |
+| C56 | Brainrot — Finitions, Brr Brr Patapim et Ballerina Cappuccina | C53 | En cours | [C56](chantiers/C56-finitions-brainrot.md) |
 | C57 | Classement — Reprendre le record invité à la création du compte | C26, C28, C29 | Terminé | [C57](chantiers/C57-record-invite.md) |
+| C58 | Revoir le tutoriel du premier vol | C42, C46, C47 | Brouillon | [C58](chantiers/C58-revision-tutoriel.md) |
 
 ### C01 — Rendu 3D et scène
 Caméra perspective, éclairage simple (directionnel + ambiant teinté), brouillard de
@@ -804,13 +805,14 @@ les repères de la galerie.
   contourner les kiosques et retrouver les allées du Solbosch et les façades
   dorées de la Grand-Place.
 
-### C56 — Brainrot, finitions et Brr Brr Patapim
+### C56 — Brainrot, finitions, Brr Brr Patapim et Ballerina Cappuccina
 
 La [fiche C56](chantiers/C56-finitions-brainrot.md) donne la priorité aux
 animations des cinq personnages en jeu. Corriger le z-fighting de Bombardino
-Crocodilo. Revoir aussi les modèles, le cadrage
-dans « Skins », les effets et la perception des contacts. Ajouter Brr Brr
-Patapim comme sixième personnage après validation de son apparence.
+Crocodilo. Revoir aussi les modèles, le cadrage dans « Skins », les effets et
+la perception des contacts. Préparer les modèles 3D de Brr Brr Patapim et
+Ballerina Cappuccina à partir de références visuelles. Présenter les deux
+maquettes animées à l’échelle de la piste avant toute intégration.
 
 ### C57 — Reprendre le record invité à la création du compte
 
@@ -819,6 +821,12 @@ joué en invité sur cet appareil. Après création confirmée et rattachement
 du profil, le jeu envoie le résultat au serveur et actualise le classement
 sans exiger une nouvelle partie. Les anciens records incomplets restent
 personnels. Voir le [guide du classement](EN-LIGNE.md#5-consulter-le-classement).
+
+### C58 — Revoir le tutoriel du premier vol
+
+La [fiche C58](chantiers/C58-revision-tutoriel.md) prévoit de revoir la
+lisibilité des consignes, le rythme des quatre gestes et la reprise du vol.
+Commencer par observer la séquence actuelle. Le chantier reste en brouillon.
 
 ## 5. Jalons
 
@@ -843,13 +851,15 @@ Sept décors participent au vol ordinaire et au défi du jour.
 La [version 0.41.0](https://github.com/theking90000/Gregoire2Tours/releases/tag/v0.41.0)
 livre les cinq personnages de [C53](chantiers/C53-brainrot-italien.md).
 
-**Intégrés sur `main`, en attente de publication.** Les corrections du
-classement [C57](chantiers/C57-record-invite.md) et des jauges
-[C50](chantiers/C50-jauges-bonus.md) sont validées. C56 reste en cours.
+La [version 0.42.0](https://github.com/theking90000/Gregoire2Tours/releases/tag/v0.42.0)
+réunit la reprise du record invité [C57](chantiers/C57-record-invite.md)
+et la correction des jauges [C50](chantiers/C50-jauges-bonus.md).
+C56 reste en cours. [C58](chantiers/C58-revision-tutoriel.md) reste en
+brouillon, sans lancement ni changement du tutoriel.
 
 | Chantier | Branche | Prochaine validation |
 |---|---|---|
-| [C56](chantiers/C56-finitions-brainrot.md) | `c56-brainrot` | Après T6, valider la maquette de Brr Brr Patapim, ses mouvements et ses conditions d’obtention avant intégration |
+| [C56](chantiers/C56-finitions-brainrot.md) | `c56-brainrot` | Après T6, valider les deux maquettes, leurs mouvements et leurs conditions d’obtention avant intégration |
 
 **Ordre validé pour J7** — C45 → C47 → C46 → C48 → C49.
 Les fiches C48 et C49 restent en brouillon. L’utilisateur validera leur contenu et
@@ -1026,6 +1036,11 @@ Le 27/12/2026, C57 et C50 sont validés et intégrés sur `main` sans publicatio
 C56 reprend après T3 sur sa branche avec les mouvements de Chimpanzini,
 Lirili et Bombardino, les finitions des cinq personnages et la maquette
 du sixième. La prochaine pause précède T7.
+
+Le 27/12/2026, Ballerina Cappuccina rejoint Brr Brr Patapim dans le
+périmètre de C56. C58 est demandé pour revoir le tutoriel ultérieurement.
+La publication **0.42.0 — Record invité et jauges de bonus** est autorisée
+pour C57 et C50 uniquement.
 
 Ordre suivi dans J1 : **C04** (il apporte aussi la bibliothèque
 mathématique dont tout le reste a besoin) → C03 → C21 → C02 → C22 → C01 → C05 → C06 → C07 (base)
