@@ -11,8 +11,10 @@ l'écrire**.
 
 ## 1. Comment travailler avec ce plan
 
-Le projet est réalisé par **plusieurs agents successifs** (un seul à la fois). Chacun
-doit pouvoir reprendre là où le précédent s'est arrêté sans rien casser ni refaire.
+Le **chat principal** pilote le projet sur `main`. Il tient cette roadmap,
+coordonne les dépendances, fusionne les branches et gère les versions.
+Chaque **chat de chantier** suit une seule fiche dans son propre dossier
+de travail Git (worktree), sur une branche dédiée.
 
 ### Organisation
 
@@ -29,63 +31,69 @@ doit pouvoir reprendre là où le précédent s'est arrêté sans rien casser ni
   | `À planifier` | seulement décrit dans ce fichier |
   | `Brouillon` | fiche écrite, en attente de validation |
   | `Planifié` | fiche écrite **et validée par l'utilisateur** |
-  | `En cours` | des tâches sont réalisées |
-  | `Terminé` | critères de fin atteints, validé par l'utilisateur |
+  | `En cours` | chantier lancé, y compris pendant une pause de validation ou en attente de fusion |
+  | `Terminé` | résultat intégré sur `main`, validé et clôturé |
 
-- **Un seul chantier `En cours` à la fois.**
+- Plusieurs chantiers indépendants peuvent être `En cours` en parallèle.
+  **Un chantier par chat, branche et worktree. Un seul sous-agent actif
+  par chantier.** La priorité et les dépendances restent celles des §4 et §5.
+- Le chat principal consigne les lancements au §4 et indique au §5, pour
+  chaque chantier actif, sa branche et la prochaine validation attendue.
+  Il tient les statuts à jour sur `main`. Pour le détail des travaux,
+  consulter la fiche sur la branche concernée jusqu'à son intégration.
 
-Pour piloter le projet (état des lieux, planification, lancement des sous-agents),
-inclure [`docs/MANAGER.md`](MANAGER.md) au début d'une conversation : c'est le prompt
-du rôle de chef de projet.
+Voir [MANAGER.md](MANAGER.md) pour le lancement, le suivi et la fusion.
+Martin demande explicitement chaque lancement et chaque fusion. Valider
+un plan ne lance aucun travail.
 
 ### Protocole de reprise (à suivre au début de chaque session)
 
-1. Lire `AGENT.md`, ce fichier, puis la fiche du chantier `En cours`.
-2. Lire le journal de la fiche et `git log --oneline -20` pour savoir où on en est.
-3. Prendre la **première tâche non cochée** de la fiche. S'y tenir.
-4. S'il n'y a pas de chantier `En cours` : prendre le prochain chantier du jalon courant.
-   S'il est `À planifier`, **écrire sa fiche d'abord** et la faire valider par
-   l'utilisateur avant d'écrire du code.
+1. Vérifier le rôle du chat, le dossier et la branche avec `git worktree list`
+   et `git status -sb`. Lire `AGENT.md`, le présent protocole et le journal
+   de la fiche concernée. Comparer à `git log --oneline -20`.
+2. **Chat principal.** Reprendre le suivi au §5 de `main`. Vérifier les
+   travaux déjà engagés avant de proposer la suite. Si un chantier est
+   `À planifier`, préparer sa fiche et la faire valider avant tout lancement.
+3. **Chat de chantier.** Suivre uniquement la mission attribuée sur sa branche.
+   Reprendre à la première tâche inachevée de cette mission en respectant les
+   pauses de validation. En fin de mission, rendre le bilan accessible au
+   chat principal dans la fiche de la branche.
 
 ### Protocole de fin de session (ou de tâche)
 
-1. Cocher les tâches faites ; ajouter une entrée au **journal** de la fiche (date, ce
-   qui est fait, ce qui reste, pièges rencontrés).
-2. Mettre à jour le statut du chantier dans ce fichier (§4) si besoin.
-3. Si une API publique a été créée ou changée : la décrire dans la section
-   « Interfaces » de la fiche, c'est ce que les chantiers suivants utiliseront.
-4. Committer le code **et** la documentation dans le même commit.
+1. Sur la branche du chantier, cocher les tâches vérifiées selon `AGENT.md` §10.
+   Dater le journal de la fiche, préciser les décisions, le reste à faire et
+   les difficultés. Décrire les changements d'API dans « Interfaces ».
+2. Réunir le code et sa documentation dans le même commit. Fournir la branche, le
+   commit, les contrôles effectués, les fichiers partagés et les validations
+   attendues. Signaler les idées hors périmètre au chat principal.
+3. Le chat principal intègre une branche à la fois sur demande de Martin,
+   vérifie le résultat combiné et met à jour les §4 et §5. Si Martin souhaite
+   tester après fusion, le chantier reste `En cours` jusqu'à sa validation finale.
 
 ### Versions et journal des nouveautés
 
-Règle validée par l'utilisateur le 2026-12-11. À chaque **clôture de chantier**, le
-chef de projet fait ce qui suit. Exception (validée par l'utilisateur le 2026-12-11,
-à la clôture de C23) : un chantier qui ne change rien pour le joueur (outillage,
-coulisses seules) se clôt **sans nouvelle version**, sans entrée au changelog ni
-étiquette ; la version suivante reprend au numéro libre suivant.
+Le chat principal peut réunir plusieurs chantiers clôturés dans une même
+version. Une modification invisible pour le joueur (outillage, coulisses)
+se clôt sans entrée au changelog, sans étiquette et sans nouvelle version.
 
-1. donne au jeu une nouvelle version `0.N.0` (N = rang de clôture : C04 a été la
-   `0.1.0`, C09 la `0.12.0`) ; une retouche notable pour le joueur entre deux clôtures
-   peut donner une `0.N.P` ; `1.0.0` sera la première sortie publique ;
-2. ajoute son entrée en tête de [`CHANGELOG.md`](../CHANGELOG.md), écrite pour le
-   joueur (ce qu'il voit, ressent ou peut faire ; pas de jargon ni de nom de chantier).
-   Style validé par l'utilisateur le 2026-12-11 : titre court et descriptif
-   (« Nouveaux obstacles »), date JJ/MM/AAAA, une phrase complète et sobre par ligne,
-   vouvoiement (« vous », « votre avion »), pas de formule imagée ; les changements
-   invisibles pour le joueur (outils, coulisses) ne figurent pas. **Court** (rappelé
-   par l'utilisateur le 2026-12-16) : une ou deux lignes, seulement l'essentiel pour le
-   joueur. Modèle : les entrées existantes ;
-3. pose l'étiquette annotée `v0.N.0` sur le commit de clôture (message
-   « Grégoire2Tours 0.N.0 — <titre court> »), sans la pousser.
-
-L'affichage du numéro dans le jeu viendra avec C12/C13 (numéro injecté à la
-compilation par CMake).
+1. Vérifier sur `main` les changements depuis la dernière version, y compris
+   les fusions encore en essai. Confirmer le périmètre à livrer avec Martin.
+   Choisir le prochain numéro libre `0.N.0` pour la version entière. Une
+   retouche peut donner une `0.N.P`. La date de la 1.0 reste ouverte.
+2. Ajouter une entrée commune en tête de [CHANGELOG.md](../CHANGELOG.md),
+   selon le modèle existant. Titre court, date JJ/MM/AAAA et une ou deux
+   phrases au vouvoiement sur ce que le joueur voit ou peut faire.
+   Éviter les termes techniques, les noms de chantier et les formules imagées.
+3. Poser l'étiquette annotée `v0.N.0` sur le commit de version
+   (« Grégoire2Tours 0.N.0 — <titre court> »). Envoyer `main` sans étiquette.
+   **Publier uniquement sur accord distinct de Martin** en envoyant ensuite
+   cette seule étiquette. Voir [PUBLIER.md](PUBLIER.md).
 
 ### Règles pour ne pas gêner les autres
 
-- **Rester dans le périmètre** de la tâche. Une idée ou un problème hors périmètre se
-  note dans §7 (« Idées et dettes ») ou dans la fiche du chantier concerné, sans le
-  traiter.
+- **Rester dans le périmètre** de la tâche. Seul le chat principal reporte
+  au §7 (« Idées et dettes ») les sujets signalés par les chats de chantier.
 - **Ne pas changer une décision validée** (§3, ou section « Décisions » d'une fiche)
   sans l'accord de l'utilisateur. Une fois l'accord obtenu, la consigner avec sa date.
 - Une tâche doit tenir dans **une session** et laisser le dépôt dans un état qui compile,
@@ -160,6 +168,7 @@ Décollage (court, depuis la piste du biome de la partie, voir C13) → vol qui 
 | 2026-12-26 | C46 — Commencer par des propositions visuelles. L'avion posé sur un tapis volant est volontairement absurde. Garder l'apparence du support indépendante de celle de l'avion pour accueillir plus tard plusieurs modèles de tapis ou de hoverboards. |
 | 2026-12-26 | C46 — Martin choisit le nom « Hoverboard ». Il veut acheter des Hoverboards, en conserver un stock et en déployer plusieurs au cours du même vol. À zéro, le geste de déploiement achète et utilise immédiatement un Hoverboard si le solde le permet. |
 | 2026-12-26 | C46 — Apprendre le double tap dans le tutoriel du premier vol. En partie, afficher le témoin uniquement quand il est actif, avec le temps restant avant son expiration. |
+| 2026-12-27 | Martin valide les chantiers parallèles, chacun dans un chat, une branche et un worktree dédiés, avec un seul sous-agent actif par chantier. Le chat principal garde la roadmap et les envois sur `main`, fusionne sur demande et peut regrouper plusieurs chantiers par version. La publication reste soumise à un accord distinct. |
 
 ---
 
@@ -824,7 +833,7 @@ priorité le cas des joueurs qui ont déjà créé leur compte après leur recor
 | **J6 — En ligne** | Compte sans e-mail (clés par appareil), sauvegarde synchronisée, classement | C27, C26, C28, C29 |
 | **J7 — Bonus et collection** | Choisir ses aides en vol, personnaliser ses appareils et gagner des livrées | C45 → C47 → C46 → C48 → C49 |
 
-**Point au 26/12/2026.** J1 à J6 terminés. [C45](chantiers/C45-bonus.md),
+**Point au 27/12/2026.** J1 à J6 terminés. [C45](chantiers/C45-bonus.md),
 [C47](chantiers/C47-depart.md) et [C46](chantiers/C46-tapis.md) sont terminés.
 La [version 0.40.0](https://github.com/theking90000/Gregoire2Tours/releases/tag/v0.40.0)
 réunit [C52](chantiers/C52-collisions-toits.md), [C54](chantiers/C54-mons.md)

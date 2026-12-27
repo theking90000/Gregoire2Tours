@@ -4,9 +4,9 @@ Ce fichier décrit les conventions et la logique du dépôt. Tout agent (ou huma
 reprend le travail doit le lire en entier avant de toucher au code, et le tenir à jour
 quand une convention change.
 
-**Quoi faire ensuite** : voir [`docs/ROADMAP.md`](docs/ROADMAP.md) (chantiers, jalons,
-décisions validées, protocole de reprise et de fin de session) et la fiche du chantier
-en cours dans `docs/chantiers/`. Ce fichier-ci dit **comment** écrire le code.
+**Avant de travailler**, vérifier le rôle du chat, le worktree et la branche (§11).
+Le chat principal suit [la roadmap](docs/ROADMAP.md) sur `main`. Chaque chat de
+chantier suit sa fiche dans `docs/chantiers/` sur la branche attribuée.
 
 **Avant d'écrire un utilitaire** (maths, animation…) : il existe sûrement déjà, voir
 §5 « Réutiliser avant d'écrire » et chercher avec `rg`.
@@ -869,11 +869,11 @@ n'ont pas d'équivalent web (C19, décisions 14 et 15).
 
 **Publier le site** (C34) : pas de commande `just`, c'est GitHub qui construit et
 publie (`.github/workflows/publish.yml`) sur
-`https://theking90000.github.io/Gregoire2Tours/`. Envoyer une étiquette de version
-(`git push origin main --tags`, avec l'accord de l'utilisateur) publie cette
-version ; republier une autre version (retour arrière, essai de `main`) :
-`gh workflow run publish.yml -f ref=v0.24.0`, suivi par `gh run watch`. Mode
-d'emploi complet, pour l'utilisateur : [`docs/PUBLIER.md`](docs/PUBLIER.md).
+`https://theking90000.github.io/Gregoire2Tours/`. Après l'envoi de `main` et
+avec l'accord de Martin, le chat principal publie la version choisie avec
+`git push origin refs/tags/v0.N.0`. Pour republier une version autorisée,
+utiliser par exemple `gh workflow run publish.yml -f ref=v0.24.0`, puis
+`gh run watch`. Voir [`docs/PUBLIER.md`](docs/PUBLIER.md).
 
 **Appli Android** (C35). **Règle de l'utilisateur : rien d'Android sur son
 ordinateur** : n'installer ni lancer aucun outil Android (SDK, NDK, Gradle,
@@ -977,23 +977,42 @@ Trois niveaux : **même exigence, sans tout relancer à chaque commit**.
 
 ## 11. Git et façon de travailler
 
-- **On travaille directement sur `main`.** Pas de branches de fonctionnalité sauf demande
-  explicite.
+### Worktrees et branches
+
+- **Chat principal.** Garder le dossier principal sur `main`. Sur demande de
+  Martin, attribuer à chaque chantier son propre chat, son worktree et une
+  branche courte et descriptive issue de `main`, sans préfixe `codex/`.
+  Plusieurs chantiers peuvent avancer en parallèle avec un seul sous-agent
+  actif par chantier. Voir [MANAGER.md](docs/MANAGER.md) pour la coordination.
+- **Chat de chantier et sous-agent.** Avant d'écrire, vérifier `git worktree list`,
+  `git status -sb` et le chemin du dépôt. Si la branche attendue manque ou que
+  `HEAD` est détachée, retrouver le worktree attribué avec le chat principal.
+  Rester dans ce dossier pour les modifications, les builds et les tests.
+  Préserver les changements locaux. Utiliser des ports distincts pour les
+  serveurs locaux autorisés qui tournent simultanément.
+- Tenir à jour la fiche du chantier et la documentation technique associée
+  (dont le tableau du §5). Signaler les fichiers partagés et les changements
+  de règles générales au chat principal. Lui réserver `docs/ROADMAP.md`,
+  `docs/MANAGER.md`, `CHANGELOG.md` et les étiquettes.
+
+### Commits et intégration
+
 - Commits petits et cohérents, **messages en anglais** à l'impératif
   (`Add chunk recycling to world generator`).
-- Martin autorise les envois directs sur `main` (ROADMAP §3). Depuis le poste
-  local, le chef de projet envoie chaque étape vérifiée avec
-  `git push --no-follow-tags origin HEAD:refs/heads/main`, sans forcer.
-  Les étiquettes et publications nécessitent un accord distinct.
+- Un chat de chantier crée ses commits sur sa branche. En local, il la pousse si
+  Martin le demande. En session cloud, il pousse la branche imposée après
+  chaque commit. Ne jamais forcer un envoi.
 - Avancer une étape à la fois et **faire valider** les grandes étapes (nouveau module,
   changement d'architecture ou de mécanique) avant d'enchaîner.
 - Avant chaque commit : le code compile sans warning sur au moins `native-debug` et
   `just test` passe (formatage compris) ; avant de cocher une tâche : `just check`
   avec les options de ce qu'elle a touché (§10, « Quoi lancer, quand »). Ne pas
   relancer les vérifications lourdes à chaque commit intermédiaire.
-- `CHANGELOG.md` (journal des nouveautés pour le joueur) et les étiquettes de version
-  `v0.N.0` sont tenus par le chef de projet à la clôture d'un chantier (règle :
-  `docs/ROADMAP.md` §1, « Versions et journal des nouveautés ») ; un agent de chantier
-  n'y touche pas.
+- Pour la remise, indiquer la branche, le commit, les contrôles réalisés et
+  les réserves dans le rapport. Le chat principal fusionne une branche à la
+  fois sur demande de Martin, vérifie le résultat et garde l'exclusivité des
+  envois sur `main` avec `git push --no-follow-tags origin HEAD:refs/heads/main`.
+- Le chat principal clôture après validation. Il peut réunir plusieurs chantiers
+  dans une version. La publication nécessite un accord distinct (§1 de la roadmap).
 - Ce fichier fait référence : s'il devient faux, le corriger dans le même commit que le
   changement qui le rend faux.
