@@ -25,7 +25,7 @@ durées de validité. Contrat et exploitation dans `server/`.
 
 ## Journal
 
-- 2026-12-25 — Lancement autonome demandé par Martin. L'API commune est
+- 2026-12-25 — Lancement autonome demandé par l’utilisateur. L'API commune est
   réalisée ici avant son raccordement au jeu dans C26 à C29.
 - 2026-12-26 — Serveur et [contrat HTTP](../../server/README.md) dans
   `1c808c5`. Six tests Go, compilation et analyse réussis. Des clients
@@ -51,4 +51,4 @@ durées de validité. Contrat et exploitation dans `server/`.
   une base migrée vérifiées avec ce binaire. Le [script systemd](../../server/deploy.sh)
   installe la dernière release dans `/usr/local/bin`, avec les données
   sous `/var/lib/greg2`. Installation et redémarrage simulés localement.
-  Aucun accès à l'hébergement de Martin.
+  Aucun accès à l'hébergement de l’utilisateur.

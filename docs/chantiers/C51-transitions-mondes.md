@@ -69,5 +69,5 @@ Limiter les superpositions de modèles, particulièrement sur téléphone.
 
 ## Journal
 
-- 2026-12-26 — Martin demande des transitions entre les mondes. Le raccord
+- 2026-12-26 — L’utilisateur demande des transitions entre les mondes. Le raccord
   et le fondu de C24 existent déjà. Leur habillage reste à valider séparément de C45.

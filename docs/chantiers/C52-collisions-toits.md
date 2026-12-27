@@ -70,7 +70,7 @@ les divergences observées avant de choisir une correction commune.
 
 ## Journal
 
-- 2026-12-26 — Martin clôture C45 et demande une fiche distincte pour
+- 2026-12-26 — L’utilisateur clôture C45 et demande une fiche distincte pour
   les collisions. Reprise des constats existants. Aucun diagnostic lancé.
 - 2026-12-26 — Sur `mons-bruxelles`, le départ de Bruxelles à la graine 19
   avec les transitions de contrôle toutes les 10 s reproduit un heurt
@@ -85,7 +85,7 @@ les divergences observées avant de choisir une correction commune.
 - 2026-12-26 — Correctif intégré sur `main` avec `dcba0b2`. Sur les cinq
   décors d'origine, les six raccords et la graine 21 passent avec le
   validateur corrigé.
-- 2026-12-26 — Martin valide la clôture de C52 en **0.40.0**. Le contrôle
+- 2026-12-26 — L’utilisateur valide la clôture de C52 en **0.40.0**. Le contrôle
   ciblé sur les cinq décors d’origine reproduit les six heurts avant le
   correctif et aucun après. La graine 21 passe sur les deux configurations
   de cinq et sept décors (`build/revue-mons/`). Le contrôle complet des sept

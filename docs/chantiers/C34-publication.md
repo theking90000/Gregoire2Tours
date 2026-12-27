@@ -269,7 +269,7 @@ Précisions prises pendant la réalisation (2026-12-19, par l'agent du chantier)
   Restent à voir sur téléphone, quand l'utilisateur pourra : installation iPhone et
   Android, plein écran, mode avion, mise à jour de l'appli installée. T7 (serveur SSH)
   reste à faire plus tard.
-- 2026-12-26 — Martin garde la main sur l'hébergement. Le workflow Web
+- 2026-12-26 — L’utilisateur garde la main sur l'hébergement. Le workflow Web
   prépare séparément le site Pages (`/Gregoire2Tours/`) et le ZIP à extraire
   sous `/greg2/`. Chacun utilise sa propre adresse pour l'installation
   et la variable de dépôt `G2T_ONLINE_URL` pour l'API. Les déclenchements

@@ -282,4 +282,4 @@ Tenue à jour au fil des tâches.
   reprendre. L'étiquette `v0.26.0` crée la première vraie Release avec l'APK.
   **Pas encore essayé sur un téléphone** : l'utilisateur l'installera quand il
   pourra ; un défaut se corrigera en 0.26.x.
-- 2026-12-26 — Martin confirme avoir effectué les essais sur téléphone.
+- 2026-12-26 — L’utilisateur confirme avoir effectué les essais sur téléphone.

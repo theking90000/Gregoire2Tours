@@ -870,7 +870,7 @@ n'ont pas d'équivalent web (C19, décisions 14 et 15).
 **Publier le site** (C34) : pas de commande `just`, c'est GitHub qui construit et
 publie (`.github/workflows/publish.yml`) sur
 `https://theking90000.github.io/Gregoire2Tours/`. Après l'envoi de `main` et
-avec l'accord de Martin, le chat principal publie la version choisie avec
+avec l'accord de l’utilisateur, le chat principal publie la version choisie avec
 `git push origin refs/tags/v0.N.0`. Pour republier une version autorisée,
 utiliser par exemple `gh workflow run publish.yml -f ref=v0.24.0`, puis
 `gh run watch`. Voir [`docs/PUBLIER.md`](docs/PUBLIER.md).
@@ -980,7 +980,7 @@ Trois niveaux : **même exigence, sans tout relancer à chaque commit**.
 ### Worktrees et branches
 
 - **Chat principal.** Garder le dossier principal sur `main`. Sur demande de
-  Martin, attribuer à chaque chantier son propre chat, son worktree et une
+  l’utilisateur, attribuer à chaque chantier son propre chat, son worktree et une
   branche courte et descriptive issue de `main`, sans préfixe `codex/`.
   Plusieurs chantiers peuvent avancer en parallèle avec un seul sous-agent
   actif par chantier. Voir [MANAGER.md](docs/MANAGER.md) pour la coordination.
@@ -1000,7 +1000,7 @@ Trois niveaux : **même exigence, sans tout relancer à chaque commit**.
 - Commits petits et cohérents, **messages en anglais** à l'impératif
   (`Add chunk recycling to world generator`).
 - Un chat de chantier crée ses commits sur sa branche. En local, il la pousse si
-  Martin le demande. En session cloud, il pousse la branche imposée après
+  l’utilisateur le demande. En session cloud, il pousse la branche imposée après
   chaque commit. Ne jamais forcer un envoi.
 - Avancer une étape à la fois et **faire valider** les grandes étapes (nouveau module,
   changement d'architecture ou de mécanique) avant d'enchaîner.
@@ -1010,7 +1010,7 @@ Trois niveaux : **même exigence, sans tout relancer à chaque commit**.
   relancer les vérifications lourdes à chaque commit intermédiaire.
 - Pour la remise, indiquer la branche, le commit, les contrôles réalisés et
   les réserves dans le rapport. Le chat principal fusionne une branche à la
-  fois sur demande de Martin, vérifie le résultat et garde l'exclusivité des
+  fois sur demande de l’utilisateur, vérifie le résultat et garde l'exclusivité des
   envois sur `main` avec `git push --no-follow-tags origin HEAD:refs/heads/main`.
 - Le chat principal clôture après validation. Il peut réunir plusieurs chantiers
   dans une version. La publication nécessite un accord distinct (§1 de la roadmap).

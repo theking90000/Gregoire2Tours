@@ -43,7 +43,7 @@ de travail Git (worktree), sur une branche dédiée.
   consulter la fiche sur la branche concernée jusqu'à son intégration.
 
 Voir [MANAGER.md](MANAGER.md) pour le lancement, le suivi et la fusion.
-Martin demande explicitement chaque lancement et chaque fusion. Valider
+L’utilisateur demande explicitement chaque lancement et chaque fusion. Valider
 un plan ne lance aucun travail.
 
 ### Protocole de reprise (à suivre au début de chaque session)
@@ -67,8 +67,8 @@ un plan ne lance aucun travail.
 2. Réunir le code et sa documentation dans le même commit. Fournir la branche, le
    commit, les contrôles effectués, les fichiers partagés et les validations
    attendues. Signaler les idées hors périmètre au chat principal.
-3. Le chat principal intègre une branche à la fois sur demande de Martin,
-   vérifie le résultat combiné et met à jour les §4 et §5. Si Martin souhaite
+3. Le chat principal intègre une branche à la fois sur demande de l’utilisateur,
+   vérifie le résultat combiné et met à jour les §4 et §5. Si l’utilisateur souhaite
    tester après fusion, le chantier reste `En cours` jusqu'à sa validation finale.
 
 ### Versions et journal des nouveautés
@@ -78,7 +78,7 @@ version. Une modification invisible pour le joueur (outillage, coulisses)
 se clôt sans entrée au changelog, sans étiquette et sans nouvelle version.
 
 1. Vérifier sur `main` les changements depuis la dernière version, y compris
-   les fusions encore en essai. Confirmer le périmètre à livrer avec Martin.
+   les fusions encore en essai. Confirmer le périmètre à livrer avec l’utilisateur.
    Choisir le prochain numéro libre `0.N.0` pour la version entière. Une
    retouche peut donner une `0.N.P`. La date de la 1.0 reste ouverte.
 2. Ajouter une entrée commune en tête de [CHANGELOG.md](../CHANGELOG.md),
@@ -87,7 +87,7 @@ se clôt sans entrée au changelog, sans étiquette et sans nouvelle version.
    Éviter les termes techniques, les noms de chantier et les formules imagées.
 3. Poser l'étiquette annotée `v0.N.0` sur le commit de version
    (« Grégoire2Tours 0.N.0 — <titre court> »). Envoyer `main` sans étiquette.
-   **Publier uniquement sur accord distinct de Martin** en envoyant ensuite
+   **Publier uniquement sur accord distinct de l’utilisateur** en envoyant ensuite
    cette seule étiquette. Voir [PUBLIER.md](PUBLIER.md).
 
 ### Règles pour ne pas gêner les autres
@@ -160,15 +160,15 @@ Décollage (court, depuis la piste du biome de la partie, voir C13) → vol qui 
 | 2026-12-08 | **Pas d'ImGui ni de réglages en direct** : outils de debug par texte à l'écran (`sokol_debugtext`), options de lancement et touches, éteints par défaut ; ImGui reconsidéré seulement si un vrai besoin apparaît, voir [C19](chantiers/C19-debug.md) |
 | 2026-12-06 | **Bibliothèque mathématique maison** dans `core` (`g2t/core/math/…`, pas de glm) ; nouveau module **`anim`** (easing, lissage, ressorts, tweens), voir [C04](chantiers/C04-animation.md) |
 | 2026-12-14 | **100 % local** jusqu'au jalon J6 : aucun appel réseau autre que le téléchargement du jeu et de ses assets ; la sauvegarde reste sur l'appareil (voir [C30](chantiers/C30-stockage.md), décision 10) |
-| 2026-12-26 | Martin autorise les envois directs sur `main` après chaque étape significative. Ne jamais forcer. Envoyer la branche seule sans étiquette. Toute publication de version reste soumise à un accord distinct. |
+| 2026-12-26 | L’utilisateur autorise les envois directs sur `main` après chaque étape significative. Ne jamais forcer. Envoyer la branche seule sans étiquette. Toute publication de version reste soumise à un accord distinct. |
 | 2026-12-26 | Le trophée de l’accueil ouvre directement le classement public. La gestion du compte et du pseudo se trouve dans les réglages. Il faut un compte lié pour inscrire un score et voir son rang personnel. |
-| 2026-12-26 | Martin confirme les essais sur téléphone et valide la synchronisation du compte. |
-| 2026-12-26 | Pour les appareils jouables et leurs livrées, Martin demande le niveau de détail du premier avion, sans aspect low-poly. La direction artistique des décors reste inchangée. |
+| 2026-12-26 | L’utilisateur confirme les essais sur téléphone et valide la synchronisation du compte. |
+| 2026-12-26 | Pour les appareils jouables et leurs livrées, l’utilisateur demande le niveau de détail du premier avion, sans aspect low-poly. La direction artistique des décors reste inchangée. |
 | 2026-12-26 | C47 — Lancer ou rejouer une partie reste immédiat. Pendant les huit premières secondes de vol ordinaire, deux boutons en bas à droite permettent d'acheter le score ×2 (50 pièces) et la postcombustion (150 pièces). Ils affichent leur prix, restent grisés si le solde est insuffisant et clignotent avant de disparaître. Aucun solde ni compte à rebours à côté des offres. Les vols avec achat comptent pour le classement comme les autres. Aucune offre pendant le tutoriel ou le défi du jour. |
 | 2026-12-26 | C46 — Commencer par des propositions visuelles. L'avion posé sur un tapis volant est volontairement absurde. Garder l'apparence du support indépendante de celle de l'avion pour accueillir plus tard plusieurs modèles de tapis ou de hoverboards. |
-| 2026-12-26 | C46 — Martin choisit le nom « Hoverboard ». Il veut acheter des Hoverboards, en conserver un stock et en déployer plusieurs au cours du même vol. À zéro, le geste de déploiement achète et utilise immédiatement un Hoverboard si le solde le permet. |
+| 2026-12-26 | C46 — L’utilisateur choisit le nom « Hoverboard ». Il veut acheter des Hoverboards, en conserver un stock et en déployer plusieurs au cours du même vol. À zéro, le geste de déploiement achète et utilise immédiatement un Hoverboard si le solde le permet. |
 | 2026-12-26 | C46 — Apprendre le double tap dans le tutoriel du premier vol. En partie, afficher le témoin uniquement quand il est actif, avec le temps restant avant son expiration. |
-| 2026-12-27 | Martin valide les chantiers parallèles, chacun dans un chat, une branche et un worktree dédiés, avec un seul sous-agent actif par chantier. Le chat principal garde la roadmap et les envois sur `main`, fusionne sur demande et peut regrouper plusieurs chantiers par version. La publication reste soumise à un accord distinct. |
+| 2026-12-27 | L’utilisateur valide les chantiers parallèles, chacun dans un chat, une branche et un worktree dédiés, avec un seul sous-agent actif par chantier. Le chat principal garde la roadmap et les envois sur `main`, fusionne sur demande et peut regrouper plusieurs chantiers par version. La publication reste soumise à un accord distinct. |
 
 ---
 
@@ -228,14 +228,14 @@ besoin (pas forcément terminés).
 | C47 | Achat du score ×2 et du jetpack en début de vol | C28, C29, C42, C45 | Terminé | [C47](chantiers/C47-depart.md) |
 | C48 | Refonte et extension de la flotte et des livrées | C15, C22, C33 | Brouillon | [C48](chantiers/C48-flotte.md) |
 | C49 | Boîtes de livrées et Brainrot rares | C11, C28, C44, C48, C53 | Brouillon | [C49](chantiers/C49-boites.md) |
-| C50 | Finitions — Jauges des bonus en vol | C12, C25, C45 | Brouillon | [C50](chantiers/C50-jauges-bonus.md) |
+| C50 | Finitions — Jauges des bonus en vol | C12, C25, C45 | En cours | [C50](chantiers/C50-jauges-bonus.md) |
 | C51 | Finitions — Transitions entre les mondes | C24, C38, C39, C40, C41 | Brouillon | [C51](chantiers/C51-transitions-mondes.md) |
 | C52 | Heurts latéraux contre les toits | C06, C07, C44 | Terminé | [C52](chantiers/C52-collisions-toits.md) |
 | C53 | Skins 3D « Brainrot italien » | C15, C22, C33, C46 | Terminé | [C53](chantiers/C53-brainrot-italien.md) |
 | C54 | Mons, des quais aux toits | C24, C22, C08 | Terminé | [C54](chantiers/C54-mons.md) |
 | C55 | Bruxelles, de Flagey au Solbosch | C24, C22, C08 | Terminé | [C55](chantiers/C55-bruxelles.md) |
-| C56 | Brainrot — Finitions et Brr Brr Patapim | C53 | Brouillon | [C56](chantiers/C56-finitions-brainrot.md) |
-| C57 | Classement — Reprendre le record invité à la création du compte | C26, C28, C29 | Brouillon | [C57](chantiers/C57-record-invite.md) |
+| C56 | Brainrot — Finitions et Brr Brr Patapim | C53 | En cours | [C56](chantiers/C56-finitions-brainrot.md) |
+| C57 | Classement — Reprendre le record invité à la création du compte | C26, C28, C29 | En cours | [C57](chantiers/C57-record-invite.md) |
 
 ### C01 — Rendu 3D et scène
 Caméra perspective, éclairage simple (directionnel + ambiant teinté), brouillard de
@@ -712,9 +712,9 @@ juste ; modèles faits dans l'atelier C22. Juste après C15.
 ### C34 — Publication web et sortie 1.0
 Sur envoi d'une étiquette de version, GitHub Actions publie le jeu sur
 **GitHub Pages** sous `/Gregoire2Tours/`. L'application est installable et
-peut revenir à une version précédente. À la demande de Martin (2026-12-26),
+peut revenir à une version précédente. À la demande de l’utilisateur (2026-12-26),
 les releases incluent aussi un ZIP web pour `/greg2/`, le serveur Linux
-x86-64 et ARM64 et son script d'installation systemd. Martin gère
+x86-64 et ARM64 et son script d'installation systemd. L’utilisateur gère
 l'hébergement. Voir le [guide](PUBLIER.md).
 
 ### C35 — Application Android native
@@ -753,7 +753,7 @@ achats ajoutent respectivement 2, 4, 6, 8 et 10 secondes.
 
 ### C45 à C49 — Bonus et collection
 
-Martin demande cinq chantiers le 26/12/2026. Il valide la grille de
+L’utilisateur demande cinq chantiers le 26/12/2026. Il valide la grille de
 l'accueil et les durées de C45. Les prix actuels sont conservés.
 C47 et C46 sont terminés. Les fiches de C48 et C49 restent à valider.
 
@@ -772,7 +772,7 @@ C47 et C46 sont terminés. Les fiches de C48 et C49 restent à valider.
 
 ### C50 et C51 — Finitions
 
-- [C50](chantiers/C50-jauges-bonus.md) — Martin voit les jauges démarrer
+- [C50](chantiers/C50-jauges-bonus.md) — L’utilisateur voit les jauges démarrer
   aux trois quarts. Afficher chaque bonus plein dès sa prise, puis rendre
   le temps restant lisible jusqu'à la fin de l'effet.
 - [C51](chantiers/C51-transitions-mondes.md) — Relier visuellement les cinq
@@ -842,11 +842,18 @@ Sept décors participent au vol ordinaire et au défi du jour.
 
 La [version 0.41.0](https://github.com/theking90000/Gregoire2Tours/releases/tag/v0.41.0)
 livre les cinq personnages de [C53](chantiers/C53-brainrot-italien.md).
-**Prochain chantier demandé par Martin — [C57](chantiers/C57-record-invite.md).**
-La fiche est en brouillon. Aucun chantier en cours. C56 et C48 attendent.
+
+**Chantiers en cours dans trois chats distincts.** C57 reste prioritaire.
+Chaque chat s’arrête après T1 pour recueillir les retours de l’utilisateur.
+
+| Chantier | Branche | Prochaine validation |
+|---|---|---|
+| [C57](chantiers/C57-record-invite.md) | `c57-record-invite` | Reprise des anciens records et comportement à l’inscription |
+| [C50](chantiers/C50-jauges-bonus.md) | `c50-jauges` | Origine du décalage et rendu des jauges |
+| [C56](chantiers/C56-finitions-brainrot.md) | `c56-brainrot` | Diagnostic des animations et du scintillement de Bombardino, gestes proposés |
 
 **Ordre validé pour J7** — C45 → C47 → C46 → C48 → C49.
-Les fiches C48 et C49 restent en brouillon. Martin validera leur contenu et
+Les fiches C48 et C49 restent en brouillon. L’utilisateur validera leur contenu et
 demandera le lancement de chaque chantier séparément. La date de la 1.0 reste ouverte.
 
 ### Historique des jalons
@@ -895,11 +902,11 @@ Le 2026-12-25, le propriétaire lance [C44](chantiers/C44-stabilisation.md)
 pour la 0.35.1 avant J6. Les placements et le suivi des rampes sont
 corrigés. La vitesse et la difficulté restent inchangées. Le travail de stabilisation est terminé sans publication ni étiquette.
 
-Le 2026-12-25, Martin lance **J6** en autonomie, dans l'ordre C27 → C26 →
+Le 2026-12-25, l’utilisateur lance **J6** en autonomie, dans l'ordre C27 → C26 →
 C28 → C29. Un seul chantier à la fois. Tests ciblés, sans partie manuelle
 ni grande campagne combinatoire. Envoyer chaque étape sur `main` sans
 étiquette. Aucun changement de version, aucune publication ni mise en ligne.
-Les essais en jeu sont réservés à Martin.
+Les essais en jeu sont réservés à l’utilisateur.
 
 Le 2026-12-26, **J6 terminé** sur `main`, sans nouvelle version ni
 déploiement. Le serveur local, les comptes par appareil, la synchronisation
@@ -909,64 +916,64 @@ Le jeu reste hors ligne par défaut. Vérifications ciblées sur Fedora,
 service et compilations web WebGL2 et WebGPU. Aucun essai de jeu manuel,
 sur téléphone physique ou sur un hébergement public.
 
-Le 2026-12-26, Martin demande de préparer la **0.36.0** avec J6 et les
+Le 2026-12-26, l’utilisateur demande de préparer la **0.36.0** avec J6 et les
 correctifs de C44 initialement prévus pour la 0.35.1. Après les corrections
 des rampes et escaliers et l'ajout des fichiers d'hébergement, la 0.36.0
 est publiée le même jour. Le site et le classement public répondent.
 
-Le 2026-12-26, rédaction des cinq brouillons C45 à C49. Martin confirme
+Le 2026-12-26, rédaction des cinq brouillons C45 à C49. L’utilisateur confirme
 les essais sur téléphone et la synchronisation. Il valide l'ordre
 C45 → C47 → C46 → C48 → C49 et demande de ne lancer aucun chantier pour l'instant.
 
-Le 2026-12-26, Martin lance [C45](chantiers/C45-bonus.md). Il valide
+Le 2026-12-26, l’utilisateur lance [C45](chantiers/C45-bonus.md). Il valide
 le raccourci près du Hangar et les durées de postcombustion
 de 12, 14, 16, 18, 20 et 22 s. Il autorise la maquette après les contrôles
 de T1. Les prix restent à confirmer avant T3.
 
-Le 2026-12-26, après la première maquette de C45, Martin demande de
+Le 2026-12-26, après la première maquette de C45, l’utilisateur demande de
 nommer le raccourci « Améliorations » et de centrer verticalement les
 libellés des quatre icônes de l'accueil. Il valide ensuite la grille de
 quatre boutons identiques sur deux rangées et lance l'intégration.
 Les achats gardent les prix de C43.
 
-Le 2026-12-26, Martin demande deux finitions distinctes de C45.
+Le 2026-12-26, l’utilisateur demande deux finitions distinctes de C45.
 Les fiches C50 et C51 restent en brouillon, sans date de lancement
 ni place imposée dans l'ordre de J7.
 
-Le 2026-12-26, Martin clôture C45 en **0.37.0**. « Skins » ouvre les
+Le 2026-12-26, l’utilisateur clôture C45 en **0.37.0**. « Skins » ouvre les
 appareils et « Améliorations » ouvre les bonus. Le contrôle complet
-échoue sur des heurts déjà observés avant C45. Martin demande de les
+échoue sur des heurts déjà observés avant C45. L’utilisateur demande de les
 traiter séparément dans [C52](chantiers/C52-collisions-toits.md),
 qui reste en brouillon. L'ordre de J7 est inchangé.
 
-Le 2026-12-26, Martin lance [C47](chantiers/C47-depart.md). T1 compare
+Le 2026-12-26, l’utilisateur lance [C47](chantiers/C47-depart.md). T1 compare
 le prix du jetpack aux pièces accessibles en altitude et vérifie les
 limites du classement avec les deux bonus au départ.
 
-Le 2026-12-26, Martin valide les prix et les modes de C47. Après la première maquette, il
+Le 2026-12-26, l’utilisateur valide les prix et les modes de C47. Après la première maquette, il
 précise que l'accueil et « Rejouer » doivent rester inchangés. Les deux
 offres apparaissent en bas à droite une fois la partie lancée. La nouvelle
 maquette essaie une durée de 8 secondes dans la plage demandée de 5 à 10 s.
 
-Le 2026-12-26, Martin valide la maquette en vol et demande de retirer
+Le 2026-12-26, l’utilisateur valide la maquette en vol et demande de retirer
 la barre du solde et du temps restant. Les boutons clignotent en fin
 d'offre et restent grisés si les pièces manquent. Il revient sur la
 restriction de classement initiale. Un achat laisse le score admissible
 au classement public selon les règles de C29.
 
-Le 2026-12-26, Martin clôture C47 en **0.38.0**. Les seize vols de
+Le 2026-12-26, l’utilisateur clôture C47 en **0.38.0**. Les seize vols de
 contrôle avec et sans achat sont acceptés par le serveur local. Les heurts
 qui bloquent le contrôle complet restent suivis séparément dans [C52](chantiers/C52-collisions-toits.md).
 
-Le 2026-12-26, Martin lance [C46](chantiers/C46-tapis.md). Il demande des
+Le 2026-12-26, l’utilisateur lance [C46](chantiers/C46-tapis.md). Il demande des
 propositions visuelles avant de choisir le premier support et les règles de jeu.
 
-Le 2026-12-26, Martin demande des supports plus petits et plus proches de
+Le 2026-12-26, l’utilisateur demande des supports plus petits et plus proches de
 l'univers du jeu pour C46. Six modèles sont à l'essai dans la galerie locale.
 À sa demande, [publication de la 0.38.0](https://github.com/theking90000/Gregoire2Tours/actions/runs/51987607350)
 sur le commit de clôture de C47. Les essais de C46 restent hors de cette version.
 
-Le 2026-12-26, Martin juge la posture de C46 encore peu crédible et demande
+Le 2026-12-26, l’utilisateur juge la posture de C46 encore peu crédible et demande
 de poursuivre en autonomie. Les commandes et la protection sont mises à
 l'essai avec le tapis brodé. Les six supports restent à l'étude pour les skins.
 
@@ -975,14 +982,14 @@ déployer son tapis. Il protège pendant 15 s contre une fin de partie.
 Un premier heurt léger déclenche toujours la poursuite si le joueur
 n'a pas de bouclier. Le bouclier ramassé en vol reste prioritaire.
 
-Le 26/12/2026, Martin demande plusieurs déploiements par vol, un stock
+Le 26/12/2026, l’utilisateur demande plusieurs déploiements par vol, un stock
 achetable et l'achat au moment du geste si le stock est vide. Le tarif
-proposé est de 50 pièces par Hoverboard dans les deux cas. Martin choisit
+proposé est de 50 pièces par Hoverboard dans les deux cas. L’utilisateur choisit
 « Hoverboard » pour le nom affiché en jeu et retire l’indication E en vol.
 
-Le 26/12/2026, Martin clôture C46 avec la version **0.39.0**. Le premier
+Le 26/12/2026, l’utilisateur clôture C46 avec la version **0.39.0**. Le premier
 vol enseigne le double tap avec un essai gratuit. En partie, la jauge et
-le décompte apparaissent uniquement pendant la protection. Martin demande
+le décompte apparaissent uniquement pendant la protection. L’utilisateur demande
 de suspendre la suite de J7 jusqu'à son feu vert pour C48.
 
 Le 26/12/2026, [mise en ligne de la 0.39.0](https://github.com/theking90000/Gregoire2Tours/actions/runs/52008580591)
@@ -991,26 +998,30 @@ avec Clang 19 après l’étiquette. Les règles du tutoriel et le serveur
 restent inchangés.
 
 Le 26/12/2026, intégration de `mons-bruxelles` dans `main` par avance
-rapide jusqu'à `dcba0b2`. Martin valide la clôture de C52, C54 et C55
+rapide jusqu'à `dcba0b2`. L’utilisateur valide la clôture de C52, C54 et C55
 et la publication commune **0.40.0 — Mons et Bruxelles** sur le site
 et GitHub. Les six raccords et la graine 21 de C52 passent avec les
 cinq décors d’origine. Le contrôle des sept décors couvre 213 tronçons,
 45 369 raccords et 2 000 parcours sans blocage.
 
-Le 26/12/2026, Martin autorise l’intégration de `main` à `abd6277` dans
+Le 26/12/2026, l’utilisateur autorise l’intégration de `main` à `abd6277` dans
 `brainrot-3d` pour essayer ensemble C53, le Hoverboard et les sept décors.
 La version publiée reste la 0.40.0.
 
-Le 26/12/2026, Martin valide la fusion de `brainrot-3d` sur `main`
+Le 26/12/2026, l’utilisateur valide la fusion de `brainrot-3d` sur `main`
 (`a27713e`) et demande de publier **0.41.0 — Brainrot italien** en l’état.
 Il juge les animations insuffisantes. Le chantier distinct C56 reprend les
 finitions des cinq personnages et l’ajout de Brr Brr Patapim.
-Martin demande aussi de traiter le z-fighting de Bombardino dans C56 et
+L’utilisateur demande aussi de traiter le z-fighting de Bombardino dans C56 et
 de faire des Brainrot des récompenses rares exclusives aux boîtes de C49.
 
-Le 26/12/2026, Martin donne la priorité à C57 après le signalement d’un
+Le 26/12/2026, l’utilisateur donne la priorité à C57 après le signalement d’un
 joueur dont le record aurait pu atteindre le podium avant son inscription.
 Le correctif est à préparer avant les finitions de C56 et la suite de J7.
+
+Le 27/12/2026, l’utilisateur demande le lancement parallèle de C57, C50 et C56
+dans trois chats Codex avec des worktrees distincts. Les fusions se feront
+sur demande dans le chat principal.
 
 Ordre suivi dans J1 : **C04** (il apporte aussi la bibliothèque
 mathématique dont tout le reste a besoin) → C03 → C21 → C02 → C22 → C01 → C05 → C06 → C07 (base)

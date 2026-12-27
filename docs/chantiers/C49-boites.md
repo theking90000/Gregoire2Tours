@@ -121,9 +121,9 @@ suffisent avant de produire toutes les livrées de C48.
 
 ## Journal
 
-- 2026-12-26 — Martin demande des objets à récupérer pour gagner des
+- 2026-12-26 — L’utilisateur demande des objets à récupérer pour gagner des
   boîtes débloquant des skins bonus. L'écusson, les seuils et les deux
   collections sont des propositions.
-- 2026-12-26 — Martin demande de réserver les nouveaux déblocages de
+- 2026-12-26 — L’utilisateur demande de réserver les nouveaux déblocages de
   Brainrot aux boîtes dès leur lancement et de les rendre plus rares.
   Le mécanisme et la fréquence restent à valider.

@@ -49,7 +49,7 @@ contrôles et exclure les parties aidées par les outils de développement.
   Le test du client Wasm sous Chromium a vérifié la lecture invitée sans
   défi de signature ni création de clé. Un compte temporaire a aussi permis
   de vérifier la saisie et l'affichage du pseudo dans les menus.
-- 2026-12-26 — Refonte visuelle demandée par Martin. Podium or, argent
+- 2026-12-26 — Refonte visuelle demandée par l’utilisateur. Podium or, argent
   et bronze pour les trois premiers, médailles sur des lignes pleine largeur
   si les pseudos ne tiennent pas. Les autres places ont chacune une ligne
   avec un score aligné à droite. Le rang du joueur se distingue en turquoise

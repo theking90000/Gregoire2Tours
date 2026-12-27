@@ -25,12 +25,12 @@ compte. Tu peux modifier les documents de pilotage et faire de petites correctio
 
 | Qui | Responsabilités |
 |---|---|
-| Chat principal sur `main` | Tenir la roadmap, coordonner les dépendances, intégrer les branches à la demande de Martin, clôturer les chantiers et gérer les versions. |
-| Chat de chantier dans son worktree | Piloter un seul chantier sur sa branche, déléguer à un seul sous-agent actif à la fois, recueillir les retours de Martin, vérifier les travaux et tenir sa fiche. |
+| Chat principal sur `main` | Tenir la roadmap, coordonner les dépendances, intégrer les branches à la demande de l’utilisateur, clôturer les chantiers et gérer les versions. |
+| Chat de chantier dans son worktree | Piloter un seul chantier sur sa branche, déléguer à un seul sous-agent actif à la fois, recueillir les retours de l’utilisateur, vérifier les travaux et tenir sa fiche. |
 
 Plusieurs chats de chantier peuvent avancer en parallèle. Commencer de préférence
 avec trois chantiers au maximum pour limiter les compilations simultanées.
-Martin choisit lesquels démarrer. La validation d'une fiche ou d'une maquette
+L’utilisateur choisit lesquels démarrer. La validation d'une fiche ou d'une maquette
 ne déclenche ni création de chat, ni lancement, ni fusion.
 
 ## Où se trouve l'état (à lire au démarrage, dans cet ordre)
@@ -89,7 +89,7 @@ que s'il le demande.
 
 ## Méthode 2 — Lancer et suivre un chantier
 
-### Dans le chat principal, sur demande de Martin
+### Dans le chat principal, sur demande de l’utilisateur
 
 1. Vérifier les dépendances, les fichiers partagés et les autres branches actives.
    Si deux chantiers modifient le même catalogue, générateur ou module, répartir
@@ -106,7 +106,7 @@ que s'il le demande.
 > Tu pilotes uniquement CXX dans le worktree `<chemin>` sur `<branche>`,
 > issu de `<commit>`. Applique les méthodes 2 et 3 de `docs/MANAGER.md`.
 > Suis `docs/chantiers/<fiche>`, de `T<a>` à `T<b>`. Arrête-toi à `<pause>`.
-> Périmètre et décisions de Martin — `<résumé>`. Donne ton bilan dans ce chat
+> Périmètre et décisions de l’utilisateur — `<résumé>`. Donne ton bilan dans ce chat
 > et dans la fiche. Le chat principal se chargera de la fusion sur demande.
 
 ### Dans le chat de chantier
@@ -159,7 +159,7 @@ d'envoi de la mission. Aucun envoi vers main, aucune étiquette.
 Après chaque tâche : cocher dans la fiche, compléter « Interfaces », et le tableau
 « Réutiliser avant d'écrire » de AGENT.md si un outil réutilisable est ajouté.
 Dater le journal de la fiche (fait, reste, pièges). Si une décision validée
-doit changer, expliquer pourquoi et attendre l'accord de Martin sur ce point.
+doit changer, expliquer pourquoi et attendre l'accord de l’utilisateur sur ce point.
 
 ## Rapport final (court, en français)
 Chantier, branche, commit final et état du worktree. Résumer les changements,
@@ -187,13 +187,13 @@ relayer.
      regarder précisément ;
    - la question pour continuer.
 4. Inscrire les décisions validées dans la fiche. Une fois le travail prêt,
-   y consigner le bilan et donner à Martin la branche et le commit à intégrer.
+   y consigner le bilan et donner à l’utilisateur la branche et le commit à intégrer.
    Attendre sa demande de fusion dans le chat principal. Une branche locale
    du même dépôt suffit.
 
 ## Méthode 4 — Intégrer depuis le chat principal
 
-1. Quand Martin demande « fusionne CXX », retrouver la branche au §5 et
+1. Quand l’utilisateur demande « fusionne CXX », retrouver la branche au §5 et
    vérifier le dernier commit, le journal et l'état du worktree. Comparer
    `git log --oneline main..<branche>` et `git diff --stat main...<branche>`
    au périmètre validé. Préserver les changements locaux. Si des travaux
@@ -207,22 +207,22 @@ relayer.
    `AGENT.md`. En cas d'échec, corriger avant l'envoi. Vérifier les déclencheurs
    de `.github/workflows/publish.yml`, puis envoyer uniquement `main` avec
    `git push --no-follow-tags origin HEAD:refs/heads/main`. Confirmer le
-   commit distant. Si Martin souhaite tester avant clôture, le préciser au §5.
+   commit distant. Si l’utilisateur souhaite tester avant clôture, le préciser au §5.
 4. À la validation finale, clôturer sur `main` les chantiers concernés
    (fiches, journaux, tableau §4 et suivi §5). Plusieurs chantiers peuvent
    partager une version selon le §1 de la roadmap. Une fusion seule ne vaut
    ni clôture ni autorisation de publier.
-5. Pour publier, attendre l'accord distinct de Martin puis envoyer uniquement
+5. Pour publier, attendre l'accord distinct de l’utilisateur puis envoyer uniquement
    l'étiquette prévue après `main` (`git push origin refs/tags/v0.N.0`).
    Suivre la publication et vérifier le site et la release GitHub selon
    [PUBLIER.md](PUBLIER.md).
 
 ## Règles
 
-- Martin décide des lancements, des fusions, des changements de décisions
+- L’utilisateur décide des lancements, des fusions, des changements de décisions
   validées et des publications. En local, seul le chat principal envoie les
   étapes vérifiées sur `main`. Un chat de chantier peut pousser sa branche
-  si Martin le demande. Ne jamais forcer ni envoyer d'étiquette avec le code.
+  si l’utilisateur le demande. Ne jamais forcer ni envoyer d'étiquette avec le code.
 - **Session cloud** (agent dans un conteneur distant). Préciser dans la mission
   que le sous-agent travaille sur la branche imposée par la session et pousse
   cette branche après chaque commit pour préserver le travail (décision du

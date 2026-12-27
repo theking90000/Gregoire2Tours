@@ -121,7 +121,7 @@ ne doit pas s’écraser à cause de la fin du tutoriel.
   ou « Glissez vers le bas ». Détection web contrôlée séparément dans Chromium
   en simulant téléphone, tablette et ordinateur.
 - 2026-12-26 — [C46](C46-tapis.md) ajoute une quatrième commande
-  à la demande de Martin. L'essai gratuit préserve les pièces et le
+  à la demande de l’utilisateur. L'essai gratuit préserve les pièces et le
   stock du profil. La limite globale reste de 30 secondes.
 - 2026-12-26 — Finition des quatre consignes demandée pendant C46.
   La main dégage la pointe de la flèche et montre les deux appuis sur

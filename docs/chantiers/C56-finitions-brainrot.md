@@ -2,7 +2,7 @@
 
 | Statut | Jalon | Dépend de |
 |---|---|---|
-| Brouillon | À placer | C53 |
+| En cours | À placer | C53 |
 
 ## Objectif
 
@@ -90,6 +90,8 @@ Le contrôle de la lisibilité des contacts et l’essai sur téléphone restent
 
 ## Journal
 
-- 2026-12-26 — Martin demande de reprendre l’ensemble des Brainrot, en priorité
+- 2026-12-26 — L’utilisateur demande de reprendre l’ensemble des Brainrot, en priorité
   les animations, d’ajouter Brr Brr Patapim et de corriger le z-fighting de
   Bombardino Crocodilo. Fiche en attente de validation. Aucun travail lancé.
+- 2026-12-27 — Lancement de T1 sur `c56-brainrot`. Examiner les cinq
+  personnages et le scintillement de Bombardino avant validation des retouches.

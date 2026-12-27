@@ -19,7 +19,7 @@ la main au pilote assez vite pour qu'il continue à esquiver les obstacles.
 
 ## Décisions de conception
 
-Martin a validé le raccourci, les six durées et la grille de la maquette
+L’utilisateur a validé le raccourci, les six durées et la grille de la maquette
 `8d022bf` le 2026-12-26.
 
 1. Ajouter un raccourci **Améliorations** avec une flèche de progression près
@@ -151,20 +151,20 @@ Les captures locales sont dans `build/c45/maquette/`.
 
 ## Tâches
 
-Clôture validée par Martin le 26/12/2026. Les quatre tâches sont réalisées.
+Clôture validée par l’utilisateur le 26/12/2026. Les quatre tâches sont réalisées.
 L'échec antérieur de `just check` reste ouvert dans [C52](C52-collisions-toits.md).
 
 - [x] T1 — Relever sur un même parcours, aux niveaux 1, 3 et 6, le temps
   sans pilotage vertical et les pièces accessibles. Conserver ces trois
   mesures pour comparer les réglages.
 
-**⏸ Pause levée le 2026-12-26.** Martin valide le raccourci et les six
+**⏸ Pause levée le 2026-12-26.** L’utilisateur valide le raccourci et les six
 durées. La maquette peut commencer après les contrôles de T1.
 
 - [x] T2 — Maquetter l'accueil en portrait et paysage, petit téléphone
   compris. Montrer le trajet jusqu'au prix de la prochaine amélioration.
 
-**⏸ Pause levée le 2026-12-26.** Martin valide la grille et demande la suite.
+**⏸ Pause levée le 2026-12-26.** L’utilisateur valide la grille et demande la suite.
 
 - [x] T3 — Relier le raccourci au Hangar. Vérifier au toucher et au clavier
   qu'une ouverture ne déclenche ni dépense ni départ.
@@ -184,11 +184,11 @@ Les derniers achats donnent moins de secondes au même prix.
 
 ## Journal
 
-- 2026-12-26 — Demande de Martin. Accès simplifié et réduction des gains
+- 2026-12-26 — Demande de l’utilisateur. Accès simplifié et réduction des gains
   de durée à planifier. Emplacement, prix et courbe à valider.
-- 2026-12-26 — Martin lance C45. Mesurer d'abord la postcombustion actuelle
+- 2026-12-26 — L’utilisateur lance C45. Mesurer d'abord la postcombustion actuelle
   avant de lui soumettre le raccourci et les six durées.
-- 2026-12-26 — Mesures T1 reproduites à l'identique. Martin valide
+- 2026-12-26 — Mesures T1 reproduites à l'identique. L’utilisateur valide
   « Améliorer » près du Hangar, les six durées et le passage à la maquette
   après les contrôles. Prix à confirmer avant T3. Deux `just test` réussis.
   Les deux `just check` ont reçu un signal d'arrêt pendant la vérification
@@ -206,13 +206,13 @@ Les derniers achats donnent moins de secondes au même prix.
   annulation du geste, onglets et retour vérifiés. Contrôles de disposition
   et des offres des cinq bonus aux six niveaux réussis, ainsi que
   `just test`. T2 reste ouverte en raison du contrôle complet signalé en T1.
-- 2026-12-26 — Martin demande « Améliorations » et le centrage vertical
+- 2026-12-26 — L’utilisateur demande « Améliorations » et le centrage vertical
   des quatre libellés de l’accueil. Les boutons s’adaptent à la longueur
   des mots pour garder la même taille de texte. Chaque médaillon fait
   partie du bouton. La pastille ×30 tient sous « Missions » sur 280 points
   dans les deux orientations. Centrage, zones tactiles et navigation
   vérifiés dans la galerie. `just test` réussi. Maquette et prix à valider.
-- 2026-12-26 — Martin demande quatre boutons de même taille. Après
+- 2026-12-26 — L’utilisateur demande quatre boutons de même taille. Après
   comparaison avec une rangée, la maquette propose une grille 2 × 2
   pour afficher « Améliorations » en entier à la même taille que les
   trois autres libellés. La pastille revient en haut à droite de Missions.
@@ -220,7 +220,7 @@ Les derniers achats donnent moins de secondes au même prix.
   Dimensions, espacements et centrage contrôlés sur sept formats.
   Clic sur la pastille, toucher simulé sur les icônes, navigation et
   `just test` réussis. Maquette et prix à valider avant T3.
-- 2026-12-26 — Martin valide la grille 2 × 2 et demande de poursuivre.
+- 2026-12-26 — L’utilisateur valide la grille 2 × 2 et demande de poursuivre.
   Les prix de C43 sont maintenus. T3 intègre les quatre boutons au jeu
   avec la pastille des missions cliquable et le ruban adapté en paysage.
   Le trophée continue à ouvrir le classement en ligne. L'aperçu de C47
@@ -250,7 +250,7 @@ Les derniers achats donnent moins de secondes au même prix.
   Résultats locaux dans `build/c45/integration/`. Le défaut visuel signalé
   sur les jauges en vol sera étudié dans [C50](C50-jauges-bonus.md).
 - 2026-12-26 — Le bouton « Hangar » devient « Skins » dans le jeu et la
-  galerie (`086c800`). Martin valide la clôture de C45 en 0.37.0 et
+  galerie (`086c800`). L’utilisateur valide la clôture de C45 en 0.37.0 et
   sépare les heurts latéraux dans [C52](C52-collisions-toits.md).
   Cette décision de clôture concerne uniquement C45. Le contrôle complet
   reste en échec et les règles de vérification des autres chantiers sont inchangées.

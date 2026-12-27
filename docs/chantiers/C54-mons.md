@@ -93,7 +93,7 @@ et sauter l’abri bas. Chaque route propose une file de pièces.
   Les versions allégées et les collisions des villes sont actives.
   Les vues de cette fiche restent les maquettes de conception.
   La fluidité sur téléphone physique reste à mesurer.
-- 2026-12-26 — Martin valide la clôture de C54 en **0.40.0**. Intégration
+- 2026-12-26 — L’utilisateur valide la clôture de C54 en **0.40.0**. Intégration
   sur `main` avec `dcba0b2`. Départ à Mons avec le Hoverboard et passage
   de Mons à Bruxelles (graine 28) vérifiés en WebGL2 dans Chromium.
   Les captures locales sont dans `build/revue-mons/`.

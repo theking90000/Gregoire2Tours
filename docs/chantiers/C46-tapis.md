@@ -30,7 +30,7 @@ depuis la caméra du joueur. Conserver la silhouette et la livrée de l'avion
 quand on change de support. Prévoir des skins de tapis ou de hoverboards
 qui pourront différer par leur forme et leur mouvement.
 
-Martin demande des supports plus petits et plus proches de l'univers
+L’utilisateur demande des supports plus petits et plus proches de l'univers
 du jeu. Pour le deuxième essai, centrer chaque support sous le train
 principal. Dégager le nez, les ailes et la queue. Placer les détails
 distinctifs sur les côtés, entre les ailes et l'empennage. La collection
@@ -53,7 +53,7 @@ vérifier la place laissée aux boutons de C47.
 
 ### Maquette animée de T1
 
-Martin valide le principe d'une figure de sélection propre à chaque
+L’utilisateur valide le principe d'une figure de sélection propre à chaque
 support. Le mouvement de l'avion fait partie du gag. La démonstration
 dure 2,7 s. En vol, l'activation doit être courte et garder l'avion visible.
 La maquette essaie 0,6 s. En jeu, le modèle retenu se déroule en 0,52 s.
@@ -76,7 +76,7 @@ ni du geste d'activation ni des règles de collision.
 
 ### Vol continu dans les Cimes
 
-Martin souhaite conserver les apparitions et revoir le mouvement des
+L’utilisateur souhaite conserver les apparitions et revoir le mouvement des
 supports pendant que l'avion avance. Ouvrir `build/c46/v4/index.html`
 pour comparer les deux essais sur le même trajet. « Avant » reprend
 les mouvements de la maquette précédente. « Après » ajoute les réactions
@@ -95,7 +95,7 @@ achats, ni les scores, ni les collisions.
 
 ### Mouvement de l'avion
 
-Martin veut que l'avion se comporte comme un personnage qui maîtrise sa
+L’utilisateur veut que l'avion se comporte comme un personnage qui maîtrise sa
 planche. Le balancement continu de la V5 le faisait paraître hésitant.
 La V6 vise une assiette stable en ligne droite, une prise d'angle franche
 au changement de voie et une réception amortie sans rebonds successifs.
@@ -129,7 +129,7 @@ Les cinq autres propositions restent des maquettes.
 
 ### Stock et achat en vol
 
-Martin demande un stock achetable et l'achat immédiat à zéro le 26/12/2026.
+L’utilisateur demande un stock achetable et l'achat immédiat à zéro le 26/12/2026.
 Le tarif est de **50 pièces par Hoverboard** dans les deux cas.
 
 - Depuis « Améliorations », acheter à l'unité. Le stock est commun à
@@ -267,36 +267,36 @@ Vérifier que le tapis ne rend pas le bouclier inutile.
 
 ## Journal
 
-- 2026-12-26 — Martin demande un tapis volant activable en vol. La réserve,
+- 2026-12-26 — L’utilisateur demande un tapis volant activable en vol. La réserve,
   le déclenchement et les interactions avec les autres aides restent à valider.
-- 2026-12-26 — Après C47, Martin lance C46 en commençant par l'aspect de
+- 2026-12-26 — Après C47, l’utilisateur lance C46 en commençant par l'aspect de
   l'avion sur son support. La comparaison visuelle devient T1. Les anciennes
   tâches T1 à T4 deviennent T2 à T5. Le geste et les règles restent ouverts.
 - 2026-12-26 — T1. Six silhouettes proposées et étude en 3D du tapis
   brodé sur l'Aerolis de la galerie. Dans `build/c46/`, les illustrations
   de recherche sont distinctes de l'étude 3D autonome `tapis.html`.
   Pause avant T2 pour le choix du premier modèle. Aucun changement en jeu.
-- 2026-12-26 — T1, deuxième essai demandé par Martin. Six supports 3D
+- 2026-12-26 — T1, deuxième essai demandé par l’utilisateur. Six supports 3D
   compacts dans `build/c46/v2/index.html`, consultables hors ligne.
   Vues de trois quarts et de dos dans `front.png` et `rear.png`.
   Les aperçus `flight.png` et `wide.png` utilisent la galerie des Cimes
   avec un cadrage proche de celui du jeu. Le tapis et la valise ont été
   avancés pour dégager le ×2. La pause de T1 reste en place.
-- 2026-12-26 — Martin demande de privilégier le mouvement et lance la
+- 2026-12-26 — L’utilisateur demande de privilégier le mouvement et lance la
   réalisation de la maquette animée des six supports. Essai local avec
   l'Aerolis et vidéo de 33 s dans `build/c46/v3/` (`C46.mp4`).
   Pause avant T2 pour valider le rendu et le premier support.
-- 2026-12-26 — T1. Martin apprécie les apparitions et demande une
+- 2026-12-26 — T1. L’utilisateur apprécie les apparitions et demande une
   révision du vol continu. Comparaison interactive des six supports dans
   les Cimes, en portrait et paysage dans Chromium. Apparitions conservées
   dans la V3. La V4 reste à valider avant de passer aux règles.
-- 2026-12-26 — T1. Martin demande d'animer aussi l'avion. La V5 isole
+- 2026-12-26 — T1. L’utilisateur demande d'animer aussi l'avion. La V5 isole
   ce mouvement sur les six supports dans les Cimes. Essai local à valider
   avant T2, sans changement des règles ni des collisions.
-- 2026-12-26 — T1. Martin écarte le mouvement de la V5. La V6 privilégie
+- 2026-12-26 — T1. L’utilisateur écarte le mouvement de la V5. La V6 privilégie
   les appuis de l'avion lors des manœuvres. Pause avant T2 pour valider
   le mouvement et choisir le premier support.
-- 2026-12-26 — Martin ne juge pas la V6 plus crédible et demande de
+- 2026-12-26 — L’utilisateur ne juge pas la V6 plus crédible et demande de
   poursuivre C46 en autonomie. T2 identifie E comme touche libre et
   précise les priorités entre bouclier, tapis, heurts et capture. Essai
   des commandes et du sauvetage sans attendre le choix définitif de la posture.
@@ -321,14 +321,14 @@ Vérifier que le tapis ne rend pas le bouclier inutile.
   Les 77 groupes de `just test` passent. Aucun nouvel avertissement de
   lint. Le tactile a été simulé. Essai sur téléphone physique, posture
   et validation des règles encore attendus.
-- 2026-12-26 — T6. Martin écarte la limite d'un tapis par vol du premier
+- 2026-12-26 — T6. L’utilisateur écarte la limite d'un tapis par vol du premier
   essai. Il demande de pouvoir acheter des tapis à l'avance et en déployer
   plusieurs par partie, avec achat immédiat si le stock est vide.
-- 2026-12-26 — Martin demande de retirer la lettre E de l'écran.
+- 2026-12-26 — L’utilisateur demande de retirer la lettre E de l'écran.
   Le raccourci clavier reste disponible.
-- 2026-12-26 — Martin choisit « Hoverboard » comme nom en jeu. Le tapis
+- 2026-12-26 — L’utilisateur choisit « Hoverboard » comme nom en jeu. Le tapis
   volant désigne le premier modèle. Les clés de sauvegarde restent stables.
-- 2026-12-26 — Martin demande de réserver l'affichage en vol au temps
+- 2026-12-26 — L’utilisateur demande de réserver l'affichage en vol au temps
   de protection restant et d'enseigner le double tap dans le tutoriel.
 - 2026-12-26 — T6. Achat de deux Hoverboards, rechargement du jeu et
   deux déploiements en un vol sans débit supplémentaire. Avec un seul
@@ -343,21 +343,21 @@ Vérifier que le tapis ne rend pas le bouclier inutile.
   consigne à la relance. Vidéo dans
   `build/c46/integration/Tutoriel-Hoverboard.mp4`. Les 92 tests ciblés
   et les 77 groupes de `just test` passent. Journaux natifs dans
-  `build/c46/stock/`. Le test physique et la validation de Martin restent
+  `build/c46/stock/`. Le test physique et la validation de l’utilisateur restent
   à faire. Le contrôle étendu du monde reste bloqué par C52.
 - 2026-12-26 — T6 et T7. Vérification du tarif à stock vide en WebGL2.
   À 49 pièces, le geste reste sans effet. À 50, le déploiement est
   immédiat. Le film `build/c46/integration/Hoverboard-en-vol.mp4`
   montre un achat en boutique puis deux doubles touchers au cours du
   même vol. Compilations WebGL2 et WebGPU réussies.
-- 2026-12-26 — Martin demande la clôture de C46 et la version **0.39.0**.
+- 2026-12-26 — L’utilisateur demande la clôture de C46 et la version **0.39.0**.
   Le tutoriel final montre les deux appuis sur le Hoverboard. La jauge
   n’apparaît que pendant la protection. Les essais WebGL2 en portrait et
   en paysage sont dans `build/c46/polish/`. Les deux versions web compilent.
   Les gestes sur téléphone ont été simulés dans Chromium. Il reste à
   les confirmer sur un appareil physique. Le contrôle Metal n’a pas été
   effectué sur ce poste Linux.
-- 2026-12-26 — Martin autorise la publication sur le site et GitHub.
+- 2026-12-26 — L’utilisateur autorise la publication sur le site et GitHub.
   Les 77 groupes de `just test` passent, avec 177 tronçons et 20 parcours
   sans blocage. T1 à T7 sont cochées sur décision de clôture. Le contrôle
   étendu reste distinct de cette validation. Sur les 100 parcours de C46,

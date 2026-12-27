@@ -2,11 +2,11 @@
 
 | Statut | Jalon | Dépend de |
 |---|---|---|
-| Brouillon | À placer | C12, C25, C45 |
+| En cours | À placer | C12, C25, C45 |
 
 ## Objectif
 
-Martin voit des bonus commencer avec une jauge déjà vide d'environ un quart.
+L’utilisateur voit des bonus commencer avec une jauge déjà vide d'environ un quart.
 À la prise, le disque doit paraître plein. À mi-durée, il en reste la moitié.
 Le pilote doit reconnaître le bonus et voir ce qu'il lui reste d'un coup d'œil.
 
@@ -61,5 +61,7 @@ le bonus ni retarder le compte à rebours pour compenser un défaut visuel.
 
 ## Journal
 
-- 2026-12-26 — Martin signale un départ visuel aux trois quarts et demande
+- 2026-12-26 — L’utilisateur signale un départ visuel aux trois quarts et demande
   de revoir l'affichage des bonus. Finition séparée de C45, à planifier.
+- 2026-12-27 — Lancement de T1 sur `c50-jauges`. Comparer les temps et
+  le premier affichage des cinq bonus pour validation avant T2.

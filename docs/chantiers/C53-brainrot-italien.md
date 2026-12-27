@@ -19,7 +19,7 @@ de livrées [C49](C49-boites.md) gardent leur périmètre actuel.
 
 ## Références et direction artistique
 
-Les cinq PNG fournis par Martin sont conservés à l'identique. Cliquer sur
+Les cinq PNG fournis par l’utilisateur sont conservés à l'identique. Cliquer sur
 une image pour consulter l'original. Reprendre les proportions, les couleurs
 et l'expression du personnage. Ne lui ajouter ni ailes ni cockpit pour
 justifier son vol.
@@ -93,7 +93,7 @@ Le test de résidence du catalogue complet mesure 316 maillages sur 320 et
 
 ## Livraison et suivi
 
-Fusion validée sur `main` à `a27713e`. Martin demande de publier les cinq
+Fusion validée sur `main` à `a27713e`. L’utilisateur demande de publier les cinq
 personnages en l’état dans la 0.41.0. Les essais tactiles ont été émulés.
 [C56](C56-finitions-brainrot.md) reprend les animations, la vérification
 sur téléphone et la lisibilité des contacts. De dos, Tung couvre environ
@@ -107,19 +107,19 @@ Le passage aux récompenses rares exclusives aux boîtes interviendra avec
 
 ## Journal
 
-- 2026-12-26 — Martin fournit les cinq images et donne priorité à la
+- 2026-12-26 — L’utilisateur fournit les cinq images et donne priorité à la
   ressemblance avec les personnages. Références archivées, fiche en
   brouillon. Modélisation à venir.
-- 2026-12-26 — À la demande de Martin, les [cinq modèles 3D autonomes](../../assets-src/models/brainrot-italien/)
+- 2026-12-26 — À la demande de l’utilisateur, les [cinq modèles 3D autonomes](../../assets-src/models/brainrot-italien/)
   sont préparés sur `brainrot-3d`. Les rendus proviennent des GLB rouverts
   dans Blender. Leur échelle et leur niveau de détail sont prévus pour la
   présentation. L'intégration et les essais en vol restent à faire.
-- 2026-12-26 — À la demande de Martin, essai des cinq achats sur la branche
+- 2026-12-26 — À la demande de l’utilisateur, essai des cinq achats sur la branche
   dédiée, personnages tournés vers le parcours et animés. Aperçus WebGL2
   en paysage et portrait émulé. Fusion et essai sur téléphone à venir.
 - 2026-12-26 — Ajout des cinq poses basses et des cinq sauts articulés.
   Contrôle des esquives en campagne et des sauts sur la côte dans WebGL2.
-- 2026-12-26 — Martin autorise l’intégration sur `brainrot-3d`. Deux
+- 2026-12-26 — L’utilisateur autorise l’intégration sur `brainrot-3d`. Deux
   générations de `just assets` produisent les mêmes catalogues et modèles.
   Le catalogue commun contient neuf choix jouables et 294 variantes.
   `just test` passe, ainsi que le lint des onze fichiers C++ contrôlés
@@ -135,6 +135,6 @@ Le passage aux récompenses rares exclusives aux boîtes interviendra avec
   et retour à la livrée Pivoine. Le score, les améliorations et le stock de
   Hoverboards sont conservés. À 4 999 pièces, l’achat de Lirili reste grisé
   et le solde ne change pas.
-- 2026-12-26 — Fusion et livraison de la 0.41.0 à la demande de Martin.
-  Les finitions et Brr Brr Patapim sont confiés à C56. Martin signale
+- 2026-12-26 — Fusion et livraison de la 0.41.0 à la demande de l’utilisateur.
+  Les finitions et Brr Brr Patapim sont confiés à C56. L’utilisateur signale
   aussi un scintillement de surfaces sur Bombardino Crocodilo.

@@ -78,5 +78,5 @@ Aucune modification des interfaces publiques.
   avec un cache Emscripten local en écriture. Les huit avertissements de
   l'analyse complète concernent des fichiers inchangés. Empreinte et
   progression identiques à la 0.35.0 sur le rapport final. Journal local
-  dans `build/c44/revue/validation.log`. Fin du travail local. Martin demande
+  dans `build/c44/revue/validation.log`. Fin du travail local. L’utilisateur demande
   de conserver ces commits et de passer à J6 sans publier de version.

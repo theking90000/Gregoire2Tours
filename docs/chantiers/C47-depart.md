@@ -21,7 +21,7 @@ et je garde toutes mes pièces. »
 
 ## Décisions de conception
 
-Martin a validé le 26/12/2026 les deux boutons en bas à droite pendant
+L’utilisateur a validé le 26/12/2026 les deux boutons en bas à droite pendant
 les **8 premières secondes de vol** avec les ajustements ci-dessous.
 
 1. Afficher les boutons dès que le pilote a la main après le décollage.
@@ -132,7 +132,7 @@ Dans les deux cas, remplacer la base par 60 ou porter le score à `6d + 4`
 donne HTTP 422. Aucun seuil à relever. La sonde applique les effets dans
 `rules::Game`. L'option de test `--bonus` reste exclue du classement.
 
-**Décision finale.** Martin autorise les scores des vols avec achat au
+**Décision finale.** L’utilisateur autorise les scores des vols avec achat au
 classement public. Les vérifications ordinaires du serveur restent en place.
 
 ## Maquette interactive de T2
@@ -210,7 +210,7 @@ acheté le ×2. Après le vol, le second appareil de test a lu le score de
   avec un solde suffisant puis insuffisant. Montrer leur apparition,
   leur activation et leur disparition. Vérifier le départ et la relance.
 
-**⏸ Pause levée le 26/12/2026.** Martin valide la maquette en vol avec
+**⏸ Pause levée le 26/12/2026.** L’utilisateur valide la maquette en vol avec
 le clignotement, les offres grisées et le maintien du classement.
 
 - [x] T3 — Relier chaque bouton à l'achat et à l'activation en vol.
@@ -239,17 +239,17 @@ Vérifier que le clignotement laisse les prix lisibles.
 
 ## Journal
 
-- 2026-12-26 — Martin demande le ×2 et le jetpack dès le début du vol.
+- 2026-12-26 — L’utilisateur demande le ×2 et le jetpack dès le début du vol.
   Prix, accès et conditions de compétition proposés, à valider.
-- 2026-12-26 — Martin lance C47 après la clôture de C45. Mesures de T1
+- 2026-12-26 — L’utilisateur lance C47 après la clôture de C45. Mesures de T1
   et essais hors ligne dans `build/c47/` (`t1-probe.log`, `t1-server.log`).
   `just test` réussi. T1 reste non cochée car `just check` n'a pas été
   relancé en raison du blocage suivi dans C52.
   Pause avant T2 pour valider les prix, les modes et le classement.
-- 2026-12-26 — Martin valide les achats pour un vol ordinaire à 50, 150
+- 2026-12-26 — L’utilisateur valide les achats pour un vol ordinaire à 50, 150
   ou 200 pièces, le maintien des records personnels et le classement
   réservé aux vols sans achat. Début de la maquette T2.
-- 2026-12-26 — Première maquette T2 (`d2045dc`) refusée. Martin exclut
+- 2026-12-26 — Première maquette T2 (`d2045dc`) refusée. L’utilisateur exclut
   tout ajout à l'accueil et au bilan pour lancer une partie. Il demande
   deux boutons d'achat en bas à droite pendant les 5 à 10 premières secondes
   du vol. Les prix et la règle de classement sont conservés.
@@ -259,7 +259,7 @@ Vérifier que le clignotement laisse les prix lisibles.
   ordres d'achat, un solde insuffisant, la pause, les glissements et le
   relâchement après expiration. Captures et contrôles dans `build/c47/vol/`.
   Pause avant T3 pour validation des boutons et de la durée.
-- 2026-12-26 — Martin valide la disposition en vol. Il retire la restriction
+- 2026-12-26 — L’utilisateur valide la disposition en vol. Il retire la restriction
   de classement et demande de supprimer la barre de solde et de temps,
   de faire clignoter les offres avant leur disparition et de garder les
   offres trop chères grisées. La pause de T2 est levée.
@@ -282,12 +282,12 @@ Vérifier que le clignotement laisse les prix lisibles.
   `just test` et `just lint-changed` passent sans nouvel avertissement.
   La validation sur téléphone reste ouverte. T4 reste non cochée en
   raison du blocage suivi dans C52.
-- 2026-12-26 — Martin valide la clôture de C47 en 0.38.0. T1 à T4
+- 2026-12-26 — L’utilisateur valide la clôture de C47 en 0.38.0. T1 à T4
   sont cochées sur cette décision. Les essais tactiles de C47 ont été
   simulés dans Chromium. Il reste à les confirmer sur téléphone physique.
   Le blocage de `just check` suivi dans [C52](C52-collisions-toits.md)
   reste ouvert. Cette exception de clôture vaut uniquement pour C47.
-- 2026-12-26 — Martin demande la publication de la [0.38.0](https://github.com/theking90000/Gregoire2Tours/releases/tag/v0.38.0).
+- 2026-12-26 — L’utilisateur demande la publication de la [0.38.0](https://github.com/theking90000/Gregoire2Tours/releases/tag/v0.38.0).
   Étiquette `v0.38.0` envoyée sur `76b5d11`. Publication réussie.
   Le site indique `0.38.0-api-f89f5664504e`. Les huit fichiers de la
   release sont disponibles sur GitHub.

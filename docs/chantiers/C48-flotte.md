@@ -22,7 +22,7 @@ du fuselage et de la queue. Avoir beaucoup plus de choix au Hangar.
 
 ## Décisions de conception proposées
 
-1. **Référence visuelle demandée par Martin** — l'avion de ligne avec sa
+1. **Référence visuelle demandée par l’utilisateur** — l'avion de ligne avec sa
    livrée Aerolis. Fuselages arrondis, raccords lisses, vitrages en relief,
    moteurs détaillés et marquages nets. Supprimer l'aspect facetté des
    appareils. Faire varier le dessin des motifs autant que les couleurs.
@@ -100,6 +100,6 @@ vol et réserver les plus petits détails à la présentation au Hangar.
 
 ## Journal
 
-- 2026-12-26 — Martin demande de reprendre tous les skins au niveau de
+- 2026-12-26 — L’utilisateur demande de reprendre tous les skins au niveau de
   détail du premier avion, sans aspect low-poly, et d'en créer beaucoup
   plus. Quantités et modèles proposés, à valider.

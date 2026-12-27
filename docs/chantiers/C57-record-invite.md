@@ -2,7 +2,7 @@
 
 | Statut | Jalon | Dépend de |
 |---|---|---|
-| Brouillon | Suivi de J6 | C26, C28, C29 |
+| En cours | Suivi de J6 | C26, C28, C29 |
 
 ## Objectif
 
@@ -53,7 +53,7 @@ aucune partie. Voir le [guide](../EN-LIGNE.md) et le
    vol et son rattachement. Les maxima de points et de distance peuvent
    provenir de parties différentes. Ne pas inventer les champs manquants.
    Si le total seul subsiste, préserver le record personnel et présenter
-   à Martin les possibilités de reprise et leurs limites avant toute
+   à l’utilisateur les possibilités de reprise et leurs limites avant toute
    dérogation aux contrôles actuels.
 
 ## Interfaces
@@ -105,6 +105,8 @@ au mauvais compte.
 
 ## Journal
 
-- 2026-12-26 — Martin désigne C57 comme prochain chantier. Un joueur
+- 2026-12-26 — L’utilisateur désigne C57 comme prochain chantier. Un joueur
   explique avoir manqué le podium après avoir créé son compte à la suite
   de son meilleur vol. Fiche préparée, réalisation en attente de validation.
+- 2026-12-27 — Lancement de T1 sur `c57-record-invite`. Reproduire le cas
+  sur un serveur de test et soumettre les options de reprise à l’utilisateur avant T2.

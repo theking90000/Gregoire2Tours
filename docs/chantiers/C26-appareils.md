@@ -44,7 +44,7 @@ commune aux plateformes. Le code de secours est indépendant du fournisseur.
   vérifié ce parcours sans lancer de partie. Essais de saisie tactiles
   simulés sur petit écran. Compilations Fedora avec et sans service, WebGL2
   connecté. Aucun essai physique sur téléphone.
-- 2026-12-26 — À la demande de Martin, déplacer la gestion du compte dans
+- 2026-12-26 — À la demande de l’utilisateur, déplacer la gestion du compte dans
   **Réglages → Compte** et réserver le trophée de l'accueil au classement.
   Le joueur peut choisir puis modifier son pseudo public. La saisie accepte
   de 3 à 16 lettres latines sans accent, chiffres, tirets ou tirets bas. La
@@ -52,13 +52,13 @@ commune aux plateformes. Le code de secours est indépendant du fournisseur.
   requête signée. `username` change sans toucher à l'identifiant permanent
   `name`, aux appareils, au profil ni aux scores. Les comptes existants
   gardent leur identifiant comme libellé tant qu'aucun pseudo n'est choisi.
-- 2026-12-26 — Martin demande de passer de huit à six chiffres pour la
+- 2026-12-26 — L’utilisateur demande de passer de huit à six chiffres pour la
   liaison. Le code à usage unique reste valable trois minutes. Le code
   de secours et les identifiants de compte ne changent pas.
-- 2026-12-26 — Martin demande que tout nouveau compte ait un pseudo
+- 2026-12-26 — L’utilisateur demande que tout nouveau compte ait un pseudo
   choisi dès l'inscription. Le serveur réserve le pseudo et crée le compte
   en une seule transaction. Les anciens comptes restent utilisables.
-- 2026-12-26 — Martin choisit huit chiffres pour le secours. Le joueur
+- 2026-12-26 — L’utilisateur choisit huit chiffres pour le secours. Le joueur
   utilise son pseudo actuel, ou l'identifiant affiché pour un ancien compte
   sans pseudo. L'option **Ancien code** accepte les 32 caractères jusqu'à
   utilisation ou renouvellement. La récupération révoque les anciens
