@@ -58,16 +58,91 @@ aucune partie. Voir le [guide](../EN-LIGNE.md) et le
 
 ## Interfaces
 
-Suivre le résultat de `progress::FinishedGame` jusqu’à
-`GameAccount::record_score` et `ScoreQueue`. Vérifier quand
-`GameAccount::bind` confirme la création et comment
-`update_leaderboard` recharge le classement. Réutiliser
-`POST /v1/score` et `GET /v1/leaderboard`. Évaluer à T1 si une évolution
-du serveur est nécessaire pour les profils antérieurs.
+- `POST /v1/account` renvoie le pseudo et le code de secours. Après
+  « J’ai noté le code », `GET /v1/devices` vérifie la clé de l’appareil
+  et fournit l’identifiant du compte. [`GameAccount::bind`](../../app/game_account.cpp)
+  confirme le rattachement du profil après écriture locale. Cette étape
+  est commune à la création, à la liaison et à la récupération.
+- `update_leaderboard` envoie le résultat de `ScoreQueue` par `POST /v1/score`.
+  En 0.41.0, l’acceptation ne déclenche pas à elle seule une nouvelle
+  lecture par `GET /v1/leaderboard` si le trophée est déjà ouvert.
+
+## Diagnostic T1 sur la 0.41.0
+
+Le code du jeu et du serveur testé est identique à celui de `v0.41.0`.
+Essais sans interface en natif et en WebAssembly sous Chromium,
+avec le serveur Go sur `127.0.0.1:5757`, une base SQLite neuve par série
+et des comptes de test. Le simulateur du jeu calcule les résultats à
+200 m/s, sans obstacle, avec une fin déclenchée au score voulu. Aucun
+accès à la production ni aux données du joueur qui a signalé le problème.
+
+### Résultats observés
+
+Le serveur a accepté les trois scores de départ de 12 000, 10 000 et
+8 000 points. Les deux clients donnent les mêmes résultats après relance
+du programme ou rechargement de la page.
+
+| Étape | Record du profil | Résultat en attente | Classement du joueur |
+|---|---|---|---|
+| 9 000 puis 4 000 en invité | 9 000 sur l’appareil | Aucun | Consultation anonyme, podium inchangé |
+| Création confirmée et profil synchronisé | 9 000 sur l’appareil et le serveur | Aucun | Aucune ligne, score et rang à zéro |
+| Redémarrage et vérification du compte | 9 000 des deux côtés | Aucun | Toujours sans rang |
+| Nouveau vol de 4 000 sur ce compte, fermeture avant envoi | 9 000 des deux côtés | 4 000, 40 000 m, 200 000 ms, ×1 | Toujours sans rang |
+| Redémarrage et envoi automatique | 9 000 des deux côtés | Aucun | 4 000, 4ᵉ place |
+
+Sur le web, le défaut se reproduit aussi en créant le compte juste après
+les 9 000 points. À l’inscription, le client envoie `PUT /v1/profile`
+sans appeler `POST /v1/score`. Le profil enregistré dans SQLite est
+identique à celui de l’appareil. Le trophée invite alors à terminer un vol.
+
+Deux contrôles isolent la cause. En natif, un autre compte créé **avant**
+son vol de 9 000 obtient la 3ᵉ place. Sur les deux clients, un envoi de
+test signé du seul champ `score` à 9 000 reçoit `422 implausible_score`.
+Le serveur laisse le classement intact.
+
+### Ce qui reste d’un ancien vol
+
+- En fin de partie, [le jeu](../../app/main.cpp) transmet les points et
+  les mètres de `FinishedGame`, le temps de simulation hors pauses et le
+  multiplicateur de départ. [`GameAccount::record_score`](../../app/game_account.cpp)
+  s’arrête si le joueur est invité. Le retour à l’accueil réinitialise le vol.
+- [Le profil](../../game/progress/src/progress.cpp) conserve des maxima
+  indépendants, y compris lors d’un abandon. Après les deux vols, le
+  profil et sa copie de secours contiennent 9 000 points et 90 000 m,
+  sans durée ni multiplicateur de départ. Ces fichiers en natif et les
+  entrées de `localStorage` sur le web ne permettent pas d’associer les
+  deux maxima à un même vol. Les journaux éventuels ne donnent pas la
+  durée requise. La table `scores` ne garde que le meilleur total accepté
+  par compte.
+- [La file d’envoi](../../app/leaderboard.cpp) peut encore contenir les
+  quatre valeurs pour un compte déjà lié au même service. Elle reprend
+  après vérification de ce compte. La 0.41.0 n’y écrit aucun vol invité.
+  Un vol ultérieur, même classé, ne permet pas de compléter l’ancien.
+
+### Recommandation à valider
+
+1. **Anciens records.** Garder le record personnel. Reprendre uniquement
+   un résultat admissible complet dont le rattachement est établi. Si le
+   joueur du cas signalé ne dispose que du profil, il faudra un nouveau
+   vol admissible pour entrer au classement. Un score inférieur suffit.
+   Classer le total seul demanderait de modifier le serveur et de déroger
+   à ses [contrôles](../../server/scores.go).
+2. **Prochaines créations.** Garder le meilleur vol invité admissible sur
+   l’appareil. Après création confirmée et rattachement du profil, le
+   transférer automatiquement une seule fois à la file du nouveau compte.
+   Exclure la liaison et la récupération. Après acceptation, actualiser
+   le classement ouvert et afficher le rang actuel. Le serveur sait déjà
+   traiter ce résultat.
+
+En cas d’échec, garder le vol invité. Pour une réponse perdue, conserver
+la trace de la création en cours. La liste des appareils seule ne distingue
+pas une création d’une liaison ou d’une récupération. En cas de doute,
+suspendre le transfert. Vérifier ce cas à T3 avant de conclure sur le
+besoin d’une confirmation supplémentaire du serveur.
 
 ## Tâches
 
-- [ ] T1 — Reproduire sur la 0.41.0 avec un serveur de test et un podium
+- [x] T1 — Reproduire sur la 0.41.0 avec un serveur de test et un podium
   connu. Comparer les données avant et après inscription et redémarrage.
   Déterminer ce qui est récupérable pour un compte déjà créé. Présenter
   les cas avec et sans résultat complet et l’impact éventuel sur le serveur.
@@ -110,3 +185,13 @@ au mauvais compte.
   de son meilleur vol. Fiche préparée, réalisation en attente de validation.
 - 2026-12-27 — Lancement de T1 sur `c57-record-invite`. Reproduire le cas
   sur un serveur de test et soumettre les options de reprise à l’utilisateur avant T2.
+- 2026-12-27 — T1 terminée. Défaut reproduit en natif et sous Chromium. Le jeu
+  synchronise le record invité sans le soumettre. La reprise fonctionne
+  pour un vol déjà dans la file du compte. Voir le diagnostic ci-dessus.
+  Aucun changement du jeu ou du serveur. `go test ./...` dans `server/`
+  et `just check` réussis, dont `just test`, 45 369 raccords et 100 parcours.
+  Compilation native de débogage sans avertissement. L’analyse statique
+  en signale 15 dans des fichiers inchangés. La compilation WebGPU
+  réussit avec Binaryen 134 au lieu de la version 133 attendue.
+  Pause avant T2 pour valider le traitement des anciens records et la
+  reprise à la création du compte.
