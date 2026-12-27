@@ -77,3 +77,19 @@ Limiter les superpositions de modèles, particulièrement sur téléphone.
 - 2026-12-27 — Lancement sur `c51-transitions`. Inclure Mons et Bruxelles
   et avancer en autonomie jusqu’à T4. Préparer les comparatifs aux pauses
   prévues et conserver le choix du prototype pour la validation finale.
+- 2026-12-27 — T1. Sur `2314d13`, huit passages au rythme ordinaire, sans
+  forcer le décor de départ. Graines aller et retour 7 et 66 (canyon, côte),
+  128 et 71 (port, campagne), 28 et 12 (Mons, Bruxelles), 50 et 21 (cimes,
+  canyon). Vues avant, pendant et après dans `build/c51/avant/` et
+  `avant-haut/`, avec les distances et vitesses dans chaque `stats.csv`.
+  Rendu OpenGL hors écran, 844 × 390, caméra et HUD du jeu, qualité basse,
+  vol invincible. La postcombustion a été déclenchée pour le second relevé
+  à l’approche du même raccord. À 260 m, le joint sous les voies quitte
+  le champ avant le survol. Il faut regarder dès l’arrivée des reliefs.
+- 2026-12-27 — Premier choix provisoire. Le fondu du ciel, de la brume et
+  des ombres suit déjà le vol. En revanche, la mer commence sur une ligne
+  droite au pied des parois. Le béton passe au pré d’un seul coup, la chaussée
+  change de couleur sous les rails et un mur horizontal apparaît devant
+  les dernières tours. Retenir le canyon et la côte dans les deux sens
+  pour éprouver ensemble la hauteur du relief et la limite de deux sols.
+  Garder les modèles existants et la lumière de C24. Choix à confirmer.
