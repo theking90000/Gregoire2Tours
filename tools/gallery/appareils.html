@@ -37,6 +37,7 @@
       .liveries { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
       .liveries button { padding: 2px 7px; font-size: 12px; display: inline-flex; gap: 4px; align-items: center; }
       .chips { display: inline-flex; gap: 3px; }
+      .liveries button.exclusive:not(.on) { background: #f1ecff; color: #522b94; }
       .chip { width: 12px; height: 12px; border-radius: 4px; border: 1px solid rgba(0, 0, 0, .15); }
       .tier { font-size: 11px; padding: 0 6px; border-radius: 6px; background: #e9eef2; color: #4b5863; }
       .tier.sketch { background: #f3e9d2; color: #6b4a33; }
@@ -54,14 +55,13 @@
     <canvas id="view"></canvas>
     <div id="labels"></div>
     <div class="panel" id="panel">
-      <h1><span>Appareils (C33)</span><button type="button" id="toggle">Réduire</button></h1>
+      <h1><span>Appareils et collections</span><button type="button" id="toggle">Réduire</button></h1>
       <div class="body">
         <div class="muted"><a href="./">← Galerie des modèles</a> · <a href="./livrees.html">Livrées</a> · <a href="./cimes.html">Vue des cimes</a></div>
         <div class="row muted">
-          Les appareils du hangar sur la grille des couloirs, au-dessus des cimes, comme en jeu : le choisi au
-          milieu, l'avion de ligne à gauche, les jets de chasse derrière. Cadre rouge : la boîte de collision de
-          l'avion de ligne, la même pour tous. Remplissage : part de cette boîte couverte vue de derrière, de
-          dessus, de côté (l'avion de ligne : 46 %, 45 %, 83 %).
+          L’appareil sélectionné vole au milieu, à côté de l’avion de ligne et devant les jets de chasse.
+          Le cadre rouge délimite la boîte de collision commune. Les pourcentages indiquent la part de
+          cette boîte que couvre la silhouette de dos, de dessus et de profil.
         </div>
         <div class="buttons">
           <button type="button" id="one">Un appareil</button>
@@ -84,7 +84,8 @@
           <label><input type="checkbox" id="decor" checked /> Décor des cimes</label>
           <label><input type="checkbox" id="lines" checked /> Lignes de la grille</label>
         </div>
-        <h2>Retenus (2026-12-19)</h2>
+        <h2>Appareils du Hangar</h2>
+        <p class="muted">Les collections Solstice et Astrale, en violet, sont visibles uniquement dans la galerie.</p>
         <div class="cards" id="crafts"></div>
         <h2>Autres candidats (esquisses)</h2>
         <div class="cards" id="sketches"></div>

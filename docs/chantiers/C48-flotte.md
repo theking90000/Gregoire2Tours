@@ -213,3 +213,23 @@ ont lieu à la génération des modèles et dans la galerie.
   Les vues agrandies et la boîte rouge figurent dans
   `build/c48/silhouettes.png`. Les prix des 16 ajouts sont réunis dans
   `build/c48/hangar.png`.
+
+### T7 · Collections réservées à la galerie
+
+- 2026-12-27 · Pause T7. Proposition de Solstice pour la première
+  collection (tons safran, grenat et ivoire), Astrale pour la seconde
+  (bleu nuit, violet et reflets turquoise). La planche
+  `build/c48/collections.png` présente les deux vues par peinture.
+  Les seize sélections ont été parcourues dans la galerie. Aucun achat
+  ni déblocage de ces livrées n’entre dans le jeu. L’ordre reste proposé.
+
+| Appareil | 1 · Solstice | 2 · Astrale |
+|---|---|---|
+| `airliner` | Cadran (`sundial`) | Nebula (`nebula`) |
+| `biplane` | Safran (`saffron`) | Pulsar (`pulsar`) |
+| `helicopter` | Halo (`sun-halo`) | Arc céleste (`sky-arc`) |
+| `flying-wing` | Éruption (`flare`) | Supernova (`supernova`) |
+| `aerobatic` | Oiseau de feu (`firebird`) | Comète (`comet`) |
+| `bizjet` | Ambre (`amber`) | Poussière d’étoile (`stardust`) |
+| `seaplane` | Récif (`reef`) | Marée lunaire (`tide`) |
+| `cargo` | Méridien (`meridian`) | Quasar (`quasar`) |
