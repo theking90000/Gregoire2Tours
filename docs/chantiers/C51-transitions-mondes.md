@@ -2,18 +2,19 @@
 
 | Statut | Jalon | Dépend de |
 |---|---|---|
-| Brouillon | À placer | C24, C38, C39, C40, C41 |
+| En cours | Hors jalon | C24, C38, C39, C40, C41, C54, C55 |
 
 ## Objectif
 
 En quittant le canyon pour la côte, voir les parois s'écarter puis la mer
-apparaître au loin. Donner la même continuité aux passages entre les cinq
+apparaître au loin. Donner la même continuité aux passages entre les sept
 mondes, sans couper le vol ni cacher le prochain obstacle.
 
 ## Périmètre
 
 Habiller la sortie d'un décor et l'entrée du suivant dans les cimes, la ville
-portuaire, la campagne, le canyon et la côte. Conserver les parcours, le
+portuaire, la campagne, le canyon, la côte, [Mons](C54-mons.md) et
+[Bruxelles](C55-bruxelles.md). Conserver les parcours, le
 rythme des changements, les collisions et le défi du jour de [C24](C24-socle-decors.md).
 Aucun nouveau monde à créer.
 
@@ -40,7 +41,8 @@ L'option `--biome-every` permet de rapprocher les passages pour les essais.
 
 - [ ] T1 — Repérer, à parcours identique, les ruptures de sol, d'horizon
   et de lumière. Garder des vues avant, pendant et après dans les deux sens
-  pour canyon et côte, puis port et campagne.
+  pour canyon et côte, port et campagne, puis Mons et Bruxelles. Inclure
+  un passage par les cimes. Identifier ce qui change avec le jetpack.
 
 **⏸ Pause : validation par l'utilisateur** du passage à prototyper et de son style.
 
@@ -49,8 +51,9 @@ L'option `--biome-every` permet de rapprocher les passages pour les essais.
 
 **⏸ Pause : validation par l'utilisateur** du prototype avant généralisation.
 
-- [ ] T3 — Décliner les entrées et sorties pour les cinq décors. Vérifier
-  les vingt couples orientés sans ajouter de modèles propres à chaque paire.
+- [ ] T3 — Décliner les entrées et sorties pour les sept décors. Vérifier
+  les 42 passages orientés entre décors distincts sans ajouter de modèle
+  propre à chaque paire. Distinguer les passages naturels des essais forcés.
 - [ ] T4 — Vérifier la lisibilité des premières esquives, le chargement et
   la fluidité sur téléphone. Comparer les parcours et le défi du jour avant
   et après à graine identique.
@@ -71,3 +74,6 @@ Limiter les superpositions de modèles, particulièrement sur téléphone.
 
 - 2026-12-26 — L’utilisateur demande des transitions entre les mondes. Le raccord
   et le fondu de C24 existent déjà. Leur habillage reste à valider séparément de C45.
+- 2026-12-27 — Lancement sur `c51-transitions`. Inclure Mons et Bruxelles
+  et avancer en autonomie jusqu’à T4. Préparer les comparatifs aux pauses
+  prévues et conserver le choix du prototype pour la validation finale.

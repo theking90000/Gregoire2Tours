@@ -2,7 +2,7 @@
 
 | Statut | Jalon | Dépend de |
 |---|---|---|
-| Brouillon | J7 | C15, C22, C33 |
+| En cours | J7 | C15, C22, C33 |
 
 ## Objectif
 
@@ -12,13 +12,16 @@ du fuselage et de la queue. Avoir beaucoup plus de choix au Hangar.
 
 ## Périmètre
 
-- Revoir les quatre appareils jouables et leurs **17 livrées** (8 sur
+- Revoir les quatre appareils de C33 et leurs **17 livrées** (8 sur
   l'avion de ligne, 3 sur chacun des autres). Garder les acquisitions,
   les sélections et l'identité visuelle de chaque livrée.
 - Proposer de nouveaux modèles et des livrées inédites. Préparer les
   récompenses de [C49](C49-boites.md), qui gère leur obtention.
 - Conserver les décors, les obstacles et les règles de vol. Toutes les
   compagnies, marques et livrées sont inventées.
+- Les personnages de C53 et C56 restent hors de la refonte. Les compter
+  séparément dans le budget du catalogue. T1 peut avancer en parallèle de
+  C56 sans modifier les modèles, le catalogue ni le moteur.
 
 ## Décisions de conception proposées
 
@@ -71,7 +74,7 @@ candidats et des deux collections prévues pour C49.
   Comparer chaque version avant et après à la même échelle.
 - [ ] T4 — Reprendre le biplan, l'hélicoptère et l'aile volante, leurs neuf
   livrées et les quatre ajouts à la boutique existante. Vérifier les rotors,
-  les hélices, les traînées et le tapis de C46 s'il est intégré.
+  les hélices, les traînées et le Hoverboard de C46.
 - [ ] T5 — Modéliser le jet et l'hydravion, trois livrées chacun. Vérifier
   les silhouettes avec la boîte de collision superposée.
 - [ ] T6 — Même contrôle pour le cargo et le monoplan, trois livrées chacun.
@@ -83,7 +86,7 @@ candidats et des deux collections prévues pour C49.
 - [ ] T8 — Intégrer les 33 livrées du Hangar. Reprendre une ancienne
   sauvegarde, parcourir les huit appareils, équiper une livrée et vérifier
   la synchronisation. Comparer les mesures mobiles à T1 et la lisibilité
-  dans les cinq décors.
+  dans les sept décors. Vérifier aussi les sélections et achats des Brainrot.
 
 ## Critères de fin
 
@@ -103,3 +106,8 @@ vol et réserver les plus petits détails à la présentation au Hangar.
 - 2026-12-26 — L’utilisateur demande de reprendre tous les skins au niveau de
   détail du premier avion, sans aspect low-poly, et d'en créer beaucoup
   plus. Quantités et modèles proposés, à valider.
+- 2026-12-27 — Lancement sur `c48-flotte` depuis la 0.42.0. Poursuivre
+  en autonomie jusqu’à T8 dans la mesure du possible. Préparer les planches
+  aux pauses prévues et signaler les choix proposés pour la validation finale.
+  Préserver les personnages de C56. Les livrées exclusives restent en galerie
+  jusqu’à leur mise en jeu par C49.

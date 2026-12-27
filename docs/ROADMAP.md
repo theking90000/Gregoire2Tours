@@ -226,10 +226,10 @@ besoin (pas forcément terminés).
 | C45 | Accès aux améliorations et durée du jetpack | C43 | Terminé | [C45](chantiers/C45-bonus.md) |
 | C46 | Hoverboard | C03, C06, C25, C28, C42, C43, C47 | Terminé | [C46](chantiers/C46-tapis.md) |
 | C47 | Achat du score ×2 et du jetpack en début de vol | C28, C29, C42, C45 | Terminé | [C47](chantiers/C47-depart.md) |
-| C48 | Refonte et extension de la flotte et des livrées | C15, C22, C33 | Brouillon | [C48](chantiers/C48-flotte.md) |
+| C48 | Refonte et extension de la flotte et des livrées | C15, C22, C33 | En cours | [C48](chantiers/C48-flotte.md) |
 | C49 | Boîtes de livrées et Brainrot rares | C11, C28, C44, C48, C53 | Brouillon | [C49](chantiers/C49-boites.md) |
 | C50 | Finitions — Jauges des bonus en vol | C12, C25, C45 | Terminé | [C50](chantiers/C50-jauges-bonus.md) |
-| C51 | Finitions — Transitions entre les mondes | C24, C38, C39, C40, C41 | Brouillon | [C51](chantiers/C51-transitions-mondes.md) |
+| C51 | Finitions — Transitions entre les mondes | C24, C38, C39, C40, C41, C54, C55 | En cours | [C51](chantiers/C51-transitions-mondes.md) |
 | C52 | Heurts latéraux contre les toits | C06, C07, C44 | Terminé | [C52](chantiers/C52-collisions-toits.md) |
 | C53 | Skins 3D « Brainrot italien » | C15, C22, C33, C46 | Terminé | [C53](chantiers/C53-brainrot-italien.md) |
 | C54 | Mons, des quais aux toits | C24, C22, C08 | Terminé | [C54](chantiers/C54-mons.md) |
@@ -756,7 +756,8 @@ achats ajoutent respectivement 2, 4, 6, 8 et 10 secondes.
 
 L’utilisateur demande cinq chantiers le 26/12/2026. Il valide la grille de
 l'accueil et les durées de C45. Les prix actuels sont conservés.
-C47 et C46 sont terminés. Les fiches de C48 et C49 restent à valider.
+C47 et C46 sont terminés. C48 commence par un inventaire de la flotte.
+Les modèles proposés restent à valider. C49 dépend des livrées de C48.
 
 - [C45](chantiers/C45-bonus.md) — Ouvrir les améliorations en un geste
   depuis l'accueil et réduire les gains de durée de la postcombustion (jetpack).
@@ -776,9 +777,9 @@ C47 et C46 sont terminés. Les fiches de C48 et C49 restent à valider.
 - [C50](chantiers/C50-jauges-bonus.md) — Les jauges s’affichent pleines à la
   prise et au renouvellement. Le disque se vide en proportion du temps écoulé.
   Le bandeau de mission laisse les jauges dégagées en portrait.
-- [C51](chantiers/C51-transitions-mondes.md) — Relier visuellement les cinq
-  mondes pendant le passage prévu par C24. Garder la piste et les gestes
-  lisibles pendant tout le changement de décor.
+- [C51](chantiers/C51-transitions-mondes.md) — Relier visuellement les sept
+  mondes, dont Mons et Bruxelles, pendant le passage prévu par C24. Garder
+  la piste et les gestes lisibles pendant tout le changement de décor.
 
 ### C52 — Heurts latéraux contre les toits
 
@@ -810,9 +811,9 @@ les repères de la galerie.
 La [fiche C56](chantiers/C56-finitions-brainrot.md) donne la priorité aux
 animations des cinq personnages en jeu. Corriger le z-fighting de Bombardino
 Crocodilo. Revoir aussi les modèles, le cadrage dans « Skins », les effets et
-la perception des contacts. Préparer les modèles 3D de Brr Brr Patapim et
-Ballerina Cappuccina à partir de références visuelles. Présenter les deux
-maquettes animées à l’échelle de la piste avant toute intégration.
+la perception des contacts. Les maquettes de Brr Brr Patapim et Ballerina
+Cappuccina sont validées. Chaque personnage coûtera 5 000 pièces jusqu’à
+l’arrivée des boîtes de C49.
 
 ### C57 — Reprendre le record invité à la création du compte
 
@@ -854,16 +855,40 @@ livre les cinq personnages de [C53](chantiers/C53-brainrot-italien.md).
 La [version 0.42.0](https://github.com/theking90000/Gregoire2Tours/releases/tag/v0.42.0)
 réunit la reprise du record invité [C57](chantiers/C57-record-invite.md)
 et la correction des jauges [C50](chantiers/C50-jauges-bonus.md).
-C56 reste en cours. [C58](chantiers/C58-revision-tutoriel.md) reste en
-brouillon, sans lancement ni changement du tutoriel.
+
+### Chantiers en cours
 
 | Chantier | Branche | Prochaine validation |
 |---|---|---|
-| [C56](chantiers/C56-finitions-brainrot.md) | `c56-brainrot` | Après T6, valider les deux maquettes, leurs mouvements et leurs conditions d’obtention avant intégration |
+| [C56](chantiers/C56-finitions-brainrot.md) | `c56-brainrot` | T7 et T8, valider les sept personnages jouables et le budget graphique avant fusion |
+| [C51](chantiers/C51-transitions-mondes.md) | `c51-transitions` | Présenter les raccords des sept décors à vitesse de jeu et le bilan de T4 |
+| [C48](chantiers/C48-flotte.md) | `c48-flotte` | Présenter les appareils, les livrées, les prix proposés et les résultats des contrôles jusqu’à T8 |
+
+Les trois chats avancent en autonomie sur leurs branches. Les pauses de
+conception servent à préparer les comparatifs et à consigner les choix
+provisoires. Une décision déjà validée reste en vigueur. Signaler les
+arbitrages bloquants et poursuivre les tâches indépendantes. Les fusions
+et les publications restent réservées au chat principal sur demande.
+
+C56 garde la priorité pour les personnages et le budget graphique. C48
+isole les avions et leurs livrées, C51 les décors. À l’intégration, réunir
+les sources puis régénérer les catalogues et vérifier le budget cumulé.
+
+### Versions proposées après la 0.42.0
+
+| Version cible | Contenu | Condition de livraison |
+|---|---|---|
+| 0.43.0 | **Brainrot** — C56, les cinq personnages retravaillés et deux nouveaux | Valider les achats, les anciens profils, les animations et la fluidité des sept personnages. |
+| 0.44.0 | **Du premier vol aux sept décors** — C51 et, si son lancement est demandé, C58 | Vérifier les transitions dans les deux sens et la lisibilité de la piste. C51 peut sortir seul si le tutoriel reste en attente. |
+| 0.45.0 | **Flotte et livrées** — C48 | Valider les appareils et leurs livrées en jeu, préserver les achats et préparer les récompenses exclusives de C49. |
+| 0.46.0 | **Collection** — C49, objets à ramasser, boîtes et Brainrot rares | Attendre le catalogue de C48. Vérifier les déblocages sans doublon, la synchronisation et la conservation des sept Brainrot déjà achetés. |
+
+Ce calendrier reste indicatif. [C58](chantiers/C58-revision-tutoriel.md)
+reste en brouillon à la demande de l’utilisateur. Chaque fusion et chaque
+publication attendent son accord.
 
 **Ordre validé pour J7** — C45 → C47 → C46 → C48 → C49.
-Les fiches C48 et C49 restent en brouillon. L’utilisateur validera leur contenu et
-demandera le lancement de chaque chantier séparément. La date de la 1.0 reste ouverte.
+La date de la 1.0 reste ouverte.
 
 ### Historique des jalons
 
@@ -1041,6 +1066,12 @@ Le 27/12/2026, Ballerina Cappuccina rejoint Brr Brr Patapim dans le
 périmètre de C56. C58 est demandé pour revoir le tutoriel ultérieurement.
 La publication **0.42.0 — Record invité et jauges de bonus** est autorisée
 pour C57 et C50 uniquement.
+
+Le 27/12/2026, reprise de C56 après validation des deux maquettes, de la
+capacité de 352 maillages et du prix de 5 000 pièces par personnage.
+Lancement parallèle de C48 et C51 dans deux chats dédiés. L’utilisateur
+demande d’avancer au maximum en autonomie sur les worktrees.
+Les versions 0.43.0 à 0.46.0 sont proposées.
 
 Ordre suivi dans J1 : **C04** (il apporte aussi la bibliothèque
 mathématique dont tout le reste a besoin) → C03 → C21 → C02 → C22 → C01 → C05 → C06 → C07 (base)
