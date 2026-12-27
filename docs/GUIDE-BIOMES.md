@@ -323,6 +323,12 @@ et mise à l’échelle, sa boîte doit rester entièrement hors des trois voies
 (au-delà de 69 m de part ou d’autre de l’axe). Vérifier aussi sa profondeur,
 notamment entre une dalle de 120 m et une de 240 m.
 
+À l’annonce du décor suivant, `App::prepare_crossing` donne la priorité
+au sol de la première rangée et, depuis les cimes, à la bordure `edge`.
+Les variantes de `crossing` suivent dans la même file de téléchargement.
+Garder peu de variantes différentes pour laisser la suite du décor arriver
+à temps sur une connexion lente.
+
 La teinte de raccord suit le joint au sol. Elle porte sur le modèle de la
 première rangée et les dalles latérales dont le sommet affleure le sol
 à moins d’un mètre. `waterLevel` place l’écume du côté de l’eau. Les cimes

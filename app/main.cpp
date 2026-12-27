@@ -1915,6 +1915,29 @@ private:
                    : 0;
     }
 
+    // The ground and the first silhouettes on the far bank are already
+    // in sight before the light changes. Prioritize just those variants
+    // within the existing stream, once when the next biome enters it.
+    void prepare_crossing(usize current, usize next) {
+        const auto  revision = library_.revision();
+        const auto& from     = biomes_.at(current);
+        const auto& to       = biomes_.at(next);
+        library_.keep_biomes(from.models, to.models);
+        if (current == next || library_.revision() == revision || to.scene.layers.empty()) {
+            return;
+        }
+        constexpr assets::Priority kGroundPriority = 4;
+        constexpr assets::Priority kBankPriority   = 3;
+        const auto&                ground          = to.scene.layers.front();
+        library_.request(ground.model, kGroundPriority, ground.variant);
+        if (from.scene.layers.empty() && to.scene.edge) {
+            library_.request(to.scene.edge->model, kGroundPriority);
+        }
+        for (const auto& bank : to.scene.crossing) {
+            library_.request(bank.model, kBankPriority, bank.variant);
+        }
+    }
+
     // Use the same interpolated distance as the view. Pausing or slowing
     // down also pauses or slows the transition.
     void dress_game(view::SceneView& scene, const world::World& world, u64 seed, f64 distance) {
@@ -1928,7 +1951,7 @@ private:
                 next = ahead.next_biome;
             }
         });
-        library_.keep_biomes(biomes_.at(block->biome).models, biomes_.at(next).models);
+        prepare_crossing(block->biome, next);
         // On the first frame of a layered start, put the deck and title
         // scenery ahead of distant models, still below the shop's craft.
         const auto& departure = biomes_.at(block->biome).scene.departure;

@@ -49,6 +49,11 @@ rotation et échelle comprises. `world::for_each_scene_decor` transmet
 remplacement des silhouettes. Le shader `lit` traite leur couleur avant
 éclairage dans la passe existante. Aucune texture ni passe supplémentaire.
 
+`App::prepare_crossing` surveille la révision de `Library` lors de
+`keep_biomes`. Dès l’arrivée du prochain décor dans la file, le sol et le
+soutènement éventuel passent en premier, suivis des variantes de
+`crossing`. La limite de deux téléchargements simultanés reste inchangée.
+
 ## Tâches
 
 - [ ] T1 — Repérer, à parcours identique, les ruptures de sol, d'horizon
@@ -128,3 +133,47 @@ Limiter les superpositions de modèles, particulièrement sur téléphone.
   variantes attendues du décor suivant sont disponibles en mémoire CPU
   sur disque local. Au plus 36 appels de dessin et 446 objets en qualité
   basse sur ces 336 vues. Les essais rapprochés sont comptés séparément.
+- 2026-12-27 — Le comparateur local `build/c51/index.html` reprend aussi
+  les 42 trajets en déclenchant le jetpack à l’approche du joint, sans
+  changer de graine ni de cadence. Huit vues de plus par sens, à 260 m.
+  Les 672 paires avant/après ont les mêmes positions et les mêmes vitesses.
+  À cette altitude, le maximum reste de 33 appels et 493 objets. Détail
+  dans `panorama.csv`, synthèse dans `42-altitude.jpg`.
+- 2026-12-27 — T4. Sur les 42 vols naturels, 32 vols accélérés à cadence
+  forcée (5, 28, 32 ou 35 s) et le défi du 27 décembre, les traces sont
+  identiques à celles de `2314d13` sur 140 837 instants. Même parcours,
+  mêmes obstacles, 962 contacts identiques et même défi (monde
+  `0x4eca4ee182eae957`).
+  Trois descentes ont aussi été rejouées avec les collisions actives en
+  390 × 844. Les mêmes commandes passent les premières barrières de la
+  côte, les colonnes du canyon et la rampe de Bruxelles. Comparatifs dans
+  `build/c51/index.html`, `films/retour-au-sol.mp4` et `parcours.csv`.
+- 2026-12-27 — Sur les 2 521 images des 19 séquences avant/après, les
+  moyennes passent de 20,54 à 21 appels de dessin et de 48 249 à 48 694
+  triangles par image. Même maximum de 439 objets et 138 986 triangles.
+  Le jetpack atteint déjà la limite de 96 particules en qualité basse sur
+  la référence. Détail par image dans `build/c51/films.csv`.
+- 2026-12-27 — Réseau simulé à 700 Kio/s et 85 ms de latence, graine 7,
+  jetpack au départ, `--start-time=180 --biome-every=5`. À horloge fixe,
+  la priorité au sol et aux berges fait arriver l’eau à 2,73 s au lieu de
+  3,83 s et les falaises à 2,83 s au lieu de 3,93 s après le démarrage.
+  Les silhouettes restent nécessaires à cette cadence, avec 11 variantes
+  sur 33 disponibles dès la première vue (`build/c51/priorite.jpg`).
+- 2026-12-27 — Émulation tactile Chromium hors écran en 390 × 844,
+  SwiftShader sur trois cœurs partagés, qualité basse. Deux balayages par
+  vol, quatre arrivées sur la côte au sol et en altitude sous WebGL2 et
+  WebGPU. Le premier essai WebGPU perdait le périphérique au démarrage.
+  Activer Vulkan dans Chromium a permis de rendre les images avec les
+  mêmes binaires. Les 3,62 à 12,42 rappels d’affichage par seconde de ce
+  rendu logiciel sous charge ne permettent aucune conclusion sur téléphone
+  (`build/c51/emulation.jpg`, `mesures-web.csv`).
+- À mesurer sur téléphone physique, cache froid puis chaud, avec le profil
+  automatique. Essayer `?perf=1&seed=7&start_time=180&biome-every=32&bonus=afterburner`
+  puis les graines 66 et 28. Vérifier la première esquive au toucher et
+  relever la durée des images pendant le passage dans le rapport de C20.
+  Garder T4 ouverte jusqu’à cet essai. La direction visuelle reste à
+  confirmer, ainsi que l’autorisation du smoke de rendu avant fusion.
+- 2026-12-27 — Complément demandé après les raccords fixes. Donner du
+  mouvement à la sortie, à la traversée et à l’arrivée sur les sept décors.
+  Conserver ces premiers relevés comme référence et refaire les comparaisons
+  en jeu, à vitesse normale et en altitude, sans ajouter de modèle au catalogue.
