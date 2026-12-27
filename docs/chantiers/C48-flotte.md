@@ -111,3 +111,39 @@ vol et réserver les plus petits détails à la présentation au Hangar.
   aux pauses prévues et signaler les choix proposés pour la validation finale.
   Préserver les personnages de C56. Les livrées exclusives restent en galerie
   jusqu’à leur mise en jeu par C49.
+
+### T1 · Référence du 27 décembre 2026
+
+Les 17 livrées C33 occupent 26 fichiers GLB distincts, soit 576 380 octets.
+Les pièces mobiles figurent dans ce total. Les quatre appareils utilisent
+le centre (0, 7,747, 0) et la même boîte de 18 × 5,9 × 43 m.
+Les positions exactes avant refonte sont conservées dans
+`build/c48/avant/crafts.json` avec les modèles et les deux autres catalogues.
+
+| Appareil | Prix | Livrées par ordre de prix | Pièces mobiles |
+|---|---:|---|---|
+| Avion de ligne | 0 | Aerolis, Pivoine, Altivo, Sapinia, Lavandine, Cerisaie, Obsidia, Dorane | Aucune |
+| Biplan | 2 000 | Coquelicot, Mimosa, Vermeil | Hélice autour de z, 16 rad/s |
+| Hélicoptère | 3 000 | Azur, Menthe, Nocturne | Rotor autour de y, 9 rad/s et fenestron autour de x, −30 rad/s |
+| Aile volante | 4 500 | Aurore, Lagune, Éclipse | Aucune |
+
+La première livrée est incluse. Les trois suivantes de l’avion de ligne
+coûtent 400 pièces, les deux suivantes 1 200 et les dernières 3 500.
+Les autres appareils ont chacun une commune à 400 et une rare à 3 500.
+Les traînées partent des extrémités des ailes ou des nacelles. Les tuyères
+et le centre d’explosion restent propres à chaque appareil.
+
+| Référence | Triangles | GLB (octets) | Sommets et indices décodés (octets) |
+|---|---:|---:|---:|
+| Aerolis | 5 626 | 50 596 | 206 784 |
+| Azur avec ses deux rotors | 974 | 22 900 | 67 184 |
+
+Le volume décodé compte 28 octets par sommet et 4 par indice pour une
+copie des données. Il ne couvre ni les allocations du pilote ni la mémoire
+résidente du jeu. Sans téléphone physique, T1 reste ouvert pour le relevé
+C20 de trois minutes sur appareil réel.
+
+- 2026-12-27 · Pause T1. Proposition maintenue de quatre silhouettes,
+  16 ajouts au Hangar et deux collections de huit en galerie. Poursuite
+  locale autorisée pour les décisions réversibles, sans validation visuelle
+  ni tarifaire à ce stade. Inventaire détaillé dans `build/c48/inventaire.txt`.
