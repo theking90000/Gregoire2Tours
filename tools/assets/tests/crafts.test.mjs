@@ -73,7 +73,7 @@ describe("the airliner is the reference", () => {
   });
 });
 
-describe("every C33 aircraft sits in the airliner and fills its box (decision 2)", () => {
+describe("every classic aircraft sits in the airliner and fills its box (decision 2)", () => {
   for (const craft of AIRCRAFT) {
     test(`${craft.id}: in the airliner's bounds, spinning parts swept`, () => {
       const { envelope } = assembled(craft);
@@ -101,7 +101,7 @@ describe("every C33 aircraft sits in the airliner and fills its box (decision 2)
 describe("crafts, liveries and prices", () => {
   test("the airliner first and free, then paid crafts by increasing price", () => {
     expect(CRAFTS.map((c) => c.id)).toEqual(["airliner", "biplane", "helicopter", "flying-wing",
-      "tung", "tralalero", "chimpanzini", "bombardino", "lirili"]);
+      "bizjet", "seaplane", "tung", "tralalero", "chimpanzini", "bombardino", "lirili"]);
     expect(CRAFTS[0].price).toBe(0);
     const prices = PAID.map((c) => c.price);
     expect([...prices].sort((a, b) => a - b)).toEqual(prices);
@@ -111,7 +111,7 @@ describe("crafts, liveries and prices", () => {
 
   test("the first livery comes with each aircraft, extras follow the shop tiers", () => {
     for (const craft of AIRCRAFT) {
-      expect(craft.liveries).toHaveLength(4);
+      expect(craft.liveries).toHaveLength(["biplane", "helicopter", "flying-wing"].includes(craft.id) ? 4 : 3);
       expect(craft.liveries[0].tier).toBe("free");
       for (const livery of craft.liveries.slice(1)) {
         expect(livery.tier in TIERS).toBe(true);
@@ -159,7 +159,8 @@ describe("the crafts' models and catalog (T2)", () => {
       for (const livery of craft.liveries) {
         const ids = [craftModel(craft, livery), ...craft.parts.map((part) => partModel(craft, livery, part))];
         for (const [i, id] of ids.entries()) {
-          const builder = craft.source ? { builder: "character" } : { family: craft.family };
+          const family = i && craft.propeller ? "craft-biplane" : craft.family;
+          const builder = craft.source ? { builder: "character" } : { family };
           expect(MODELS.find((m) => m.id === id)).toMatchObject({ category: "plane", onDemand: true, ...builder, ...(i ? { part: true } : {}) });
           const entry = catalog.assets.find((e) => e.id === id);
           expect(entry).toMatchObject({ category: "plane", on_demand: true, biomes: ["*"] });

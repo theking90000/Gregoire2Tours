@@ -548,6 +548,114 @@
       ]
     },
     {
+      "id": "plane.bizjet.satin",
+      "category": "plane",
+      "essential": false,
+      "on_demand": true,
+      "biomes": ["*"],
+      "variants": [
+        {
+          "file": "models/plane-bizjet-satin.glb",
+          "silhouette": "plane.bizjet.satin",
+          "bounds": {
+            "min": [-22.65, 0, -23.685],
+            "max": [22.65, 15.309, 23.685]
+          },
+          "triangles": 5290
+        }
+      ]
+    },
+    {
+      "id": "plane.bizjet.silk",
+      "category": "plane",
+      "essential": false,
+      "on_demand": true,
+      "biomes": ["*"],
+      "variants": [
+        {
+          "file": "models/plane-bizjet-silk.glb",
+          "silhouette": "plane.bizjet.silk",
+          "bounds": {
+            "min": [-22.65, 0, -23.685],
+            "max": [22.65, 15.309, 23.685]
+          },
+          "triangles": 5230
+        }
+      ]
+    },
+    {
+      "id": "plane.bizjet.opal",
+      "category": "plane",
+      "essential": false,
+      "on_demand": true,
+      "biomes": ["*"],
+      "variants": [
+        {
+          "file": "models/plane-bizjet-opal.glb",
+          "silhouette": "plane.bizjet.opal",
+          "bounds": {
+            "min": [-22.65, 0, -23.685],
+            "max": [22.65, 15.309, 23.685]
+          },
+          "triangles": 5238
+        }
+      ]
+    },
+    {
+      "id": "plane.seaplane.estuary",
+      "category": "plane",
+      "essential": false,
+      "on_demand": true,
+      "biomes": ["*"],
+      "variants": [
+        {
+          "file": "models/plane-seaplane-estuary.glb",
+          "silhouette": "plane.seaplane.estuary",
+          "bounds": {
+            "min": [-22.96, 0, -21.652],
+            "max": [22.96, 15.345, 21.652]
+          },
+          "triangles": 4546
+        }
+      ]
+    },
+    {
+      "id": "plane.seaplane.foam",
+      "category": "plane",
+      "essential": false,
+      "on_demand": true,
+      "biomes": ["*"],
+      "variants": [
+        {
+          "file": "models/plane-seaplane-foam.glb",
+          "silhouette": "plane.seaplane.foam",
+          "bounds": {
+            "min": [-22.96, 0, -21.652],
+            "max": [22.96, 15.345, 21.652]
+          },
+          "triangles": 4702
+        }
+      ]
+    },
+    {
+      "id": "plane.seaplane.lagoon-dusk",
+      "category": "plane",
+      "essential": false,
+      "on_demand": true,
+      "biomes": ["*"],
+      "variants": [
+        {
+          "file": "models/plane-seaplane-lagoon-dusk.glb",
+          "silhouette": "plane.seaplane.lagoon-dusk",
+          "bounds": {
+            "min": [-22.96, 0, -21.652],
+            "max": [22.96, 15.345, 21.652]
+          },
+          "triangles": 4598
+        }
+      ]
+    },
+    {
       "id": "plane.tung",
       "category": "plane",
       "essential": false,

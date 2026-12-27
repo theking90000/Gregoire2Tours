@@ -1,5 +1,5 @@
 /**
- * The crafts of the hangar (C33): the airliner, three other aircraft
+ * The crafts of the hangar (C33): the airliner, five other aircraft
  * and the five Italian brainrots, each with its liveries and its
  * price; and the other candidates, sketched for the gallery only
  * (SKETCHES). The one source: models.mjs makes their models from it
@@ -64,7 +64,7 @@ function character(id, name, file, previewYaw, poses, joints, tip, nozzle, color
   };
 }
 
-/** The first livery is included. Only the C33 aircraft have extra paid liveries. */
+/** The first livery is included. Only the classic aircraft have extra paid liveries. */
 export const CRAFTS = [
   {
     id: "airliner",
@@ -112,6 +112,26 @@ export const CRAFTS = [
       { id: "lagune", pattern: "rays", name: "Lagune", tier: "common", idea: "Bleu-vert profond, bandes blanches, lumières vert vif.", colors: { body: "#1F4E5F", main: "#E9EDF2", accent: "#7CFF6B" } },
       { id: "eclipse", pattern: "orbit", name: "Éclipse", tier: "rare", idea: "Rare : noir, bandes or, lumières orangées.", colors: { body: "#17181C", main: "#C9A23F", accent: "#FF9F1C" } },
       { id: "plasma", name: "Plasma", pattern: "bolts", tier: "rare", idea: "Éclairs anis sur une aile violette.", colors: { body: "#5026A4", main: "#D3FA44", accent: "#F893CF" } },
+    ],
+  },
+  {
+    id: "bizjet", name: "Jet d’affaires", family: "craft-bizjet", price: 4500,
+    idea: "Ailes à pointes relevées, moteurs arrière et empennage en T.",
+    parts: [],
+    liveries: [
+      { id: "satin", name: "Satin", tier: "free", pattern: "chevron", colors: { body: "#F6F6F4", main: "#1E2A44", accent: "#C49A51" } },
+      { id: "silk", name: "Soie", tier: "common", pattern: "wave", colors: { body: "#F7C7BA", main: "#9D2350", accent: "#FFF9E8" } },
+      { id: "opal", name: "Opale", tier: "rare", pattern: "diamond", colors: { body: "#15233D", main: "#82EDDB", accent: "#F7F1DE" } },
+    ],
+  },
+  {
+    id: "seaplane", name: "Hydravion", family: "craft-seaplane", price: 5000,
+    idea: "Aile haute, hélices de sens opposés et flotteurs à redan.",
+    parts: ["left", "right"], propeller: "plane.biplane.coquelicot.propeller",
+    liveries: [
+      { id: "estuary", name: "Estuaire", tier: "free", pattern: "wave", colors: { body: "#F4F1E8", main: "#2D6A4F", accent: "#E8590C" } },
+      { id: "foam", name: "Écume", tier: "common", pattern: "feather", colors: { body: "#1B91BF", main: "#FCFEFF", accent: "#1A3264" } },
+      { id: "lagoon-dusk", name: "Ponant", tier: "fine", pattern: "rays", colors: { body: "#672953", main: "#FC965C", accent: "#FCF0C0" } },
     ],
   },
   // Hips fold over the thighs, shins hinge back underneath.
@@ -166,8 +186,8 @@ export const CRAFTS = [
 
 /** The other candidates (decision 1), sketched in one livery for the gallery; never built for the game. */
 export const SKETCHES = [
-  { id: "seaplane", name: "Hydravion", family: "craft-sketch", idea: "Aile haute, deux moteurs, deux flotteurs.", params: { kind: "seaplane", body: "#F4F1E8", main: "#2D6A4F", accent: "#E8590C" } },
-  { id: "bizjet", name: "Jet d'affaires", family: "craft-sketch", idea: "Fin et luxueux : ailes en flèche, réacteurs à l'arrière, empennage en T.", params: { kind: "bizjet", body: "#F6F6F4", main: "#1E2A44", accent: "#B08D57" } },
+  { id: "sketch-seaplane", name: "Hydravion · esquisse C33", family: "craft-sketch", idea: "Aile haute, deux moteurs, deux flotteurs.", params: { kind: "seaplane", body: "#F4F1E8", main: "#2D6A4F", accent: "#E8590C" } },
+  { id: "sketch-bizjet", name: "Jet d’affaires · esquisse C33", family: "craft-sketch", idea: "Fin et luxueux : ailes en flèche, réacteurs à l'arrière, empennage en T.", params: { kind: "bizjet", body: "#F6F6F4", main: "#1E2A44", accent: "#B08D57" } },
   { id: "glider", name: "Planeur", family: "craft-sketch", idea: "Très grandes ailes fines, une roue ; nacelles ajoutées pour remplir la boîte.", params: { kind: "glider", body: "#F7F7F2", main: "#C1121F", accent: "#F2B705" } },
   { id: "blimp", name: "Mini-dirigeable", family: "craft-sketch", idea: "Ballon allongé, nacelle et deux hélices dessous, quatre empennages.", params: { kind: "blimp", body: "#DCD3EC", main: "#5B3FA8", accent: "#F7C548" } },
 ];
@@ -186,6 +206,7 @@ export const craftModel = (craft, livery) => craft.source ? `plane.${craft.id}` 
 
 /** The catalog id of a spinning part in a livery: plane.<craft>.<livery>.<part>. */
 export function partModel(craft, livery, part) {
+  if (craft.propeller) return craft.propeller;
   const body = livery.shared ? craftModel(craft, { id: livery.shared }) : craftModel(craft, livery);
   return `${body}.${part}`;
 }
@@ -210,7 +231,7 @@ export function craftModels() {
   return CRAFTS.filter((craft) => craft.family).flatMap((craft) =>
     craft.liveries.flatMap((livery) => [
       { id: craftModel(craft, livery), category: "plane", onDemand: true, biomes: ["*"], family: craft.family, params: piece(livery, "body") },
-      ...(livery.shared ? [] : craft.parts).map((part) => ({
+      ...(craft.propeller || livery.shared ? [] : craft.parts).map((part) => ({
         id: partModel(craft, livery, part), category: "plane", onDemand: true, biomes: ["*"], part: true,
         family: craft.family, params: piece(livery, part),
       })),

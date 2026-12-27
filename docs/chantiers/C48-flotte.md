@@ -186,3 +186,17 @@ ont lieu à la génération des modèles et dans la galerie.
   l’hélice de Vermeil, Polaire les deux rotors d’Azur. Les 17 entrées
   historiques de `crafts.json` et leurs points d’attache sont identiques
   à la référence. Les cinq personnages gardent leurs fiches et leurs GLB.
+
+### T5 · Jet d’affaires et hydravion
+
+- 2026-12-27 · Proposition du jet à 4 500 pièces (Satin, Soie, Opale) et
+  de l’hydravion à 5 000 (Estuaire, Écume, Ponant). Les deux axes de
+  l’hydravion portent deux instances de l’hélice Coquelicot qui tournent en
+  sens opposés. Les flotteurs ne modifient pas la collision. Les deux
+  esquisses C33 restent consultables sous `sketch-bizjet` et
+  `sketch-seaplane`. Relevés par motif dans `build/c48/bizjet-geometry.json`
+  et `build/c48/seaplane-geometry.json`.
+- Les 304 variantes du catalogue intermédiaire, le remplacement et les
+  21 maillages d’effets demandent 326 places. La capacité de 320 au départ
+  passe à 352, plafond prévu avec C56. Aucun changement de shader, de
+  chargement ou de logique de jeu.
