@@ -30,13 +30,16 @@ restent inchangés.
 
 ## Interfaces
 
-Comparer `rules::PowerUpRules::duration` au temps restant fourni par
-`view::HudFrame::power_ups` et à la durée pleine de `HudFrame::durations`.
-Suivre le dessin de `power_up_badge` jusqu'au secteur de `ui::Batch::pie`.
+`rules::Game::activate` remet le temps restant à `PowerUpRules::duration`
+après le décompte du pas. `app::Interface::build` envoie au HUD les secondes
+restantes et la durée du niveau dans `HudFrame::power_ups` et `durations`.
+`Hud::draw_power_up` divise les deux valeurs. `power_up_badge` et
+`ui::Batch::pie` transmettent cette fraction au dessin du disque
+(`params.x` du quad). Aucune interface modifiée en T1.
 
 ## Tâches
 
-- [ ] T1 — Relever la première fraction affichée à la prise et au
+- [x] T1 — Relever la première fraction affichée à la prise et au
   renouvellement pour les cinq bonus aux niveaux 1 et 6. Comparer les
   valeurs à l'image observée et isoler la première divergence.
 
@@ -56,8 +59,72 @@ Suivre le dessin de `power_up_badge` jusqu'au secteur de `ui::Batch::pie`.
 
 ## Risques et questions ouvertes
 
-Une animation d'entrée peut masquer le début de l'effet. Ne pas rallonger
-le bonus ni retarder le compte à rebours pour compenser un défaut visuel.
+Une image peut couvrir plusieurs pas de jeu. Ne pas rallonger le bonus
+ni retarder le compte à rebours pour compenser un défaut visuel.
+
+## Diagnostic T1
+
+### Mesures au contact et au renouvellement
+
+Sur `fff3b07`, à un dessin par pas de 1/60 s, **les 20 contacts donnent
+100 %** dans les règles, dans le HUD et dans la commande de dessin.
+La première image montre un disque plein. Puis le quart supérieur droit
+s'assombrit d'un coup. Chaque bonus a été mesuré séparément. La prise et
+le renouvellement donnent les mêmes valeurs et les mêmes images.
+
+| Bonus | Niveau | Restant / durée au contact | Disque à 75 % après | Part restante à cet instant (jeu et HUD) |
+|---|---:|---:|---:|---:|
+| Postcombustion | 1 | 12 / 12 s | 16,7 ms | 99,861 % |
+| Postcombustion | 6 | 22 / 22 s | 33,3 ms | 99,848 % |
+| Aimant, score ×2, super-saut | 1 | 20 / 20 s | 33,3 ms | 99,833 % |
+| Aimant, score ×2, super-saut | 6 | 50 / 50 s | 50,0 ms | 99,900 % |
+| Bouclier | 1 | 30 / 30 s | 33,3 ms | 99,889 % |
+| Bouclier | 6 | 60 / 60 s | 66,7 ms | 99,889 % |
+
+L'animation d'entrée déplace le HUD entre 0,15 et 0,40 s du décollage.
+Le vol commence à 1,20 s. À chaque contact, le HUD est déjà en place,
+sans décalage vertical et à pleine opacité. La jauge n'a pas d'entrée propre.
+
+### Première divergence
+
+Dans [`pie` du shader de l'interface](../../shaders/ui.glsl#L317-L323),
+`share > 0.999` donne un disque plein. Dès que cette condition cesse
+d'être vraie, `max(from, noon)` masque tout le quart supérieur droit.
+Dans ce quart, `noon` vaut la coordonnée horizontale positive du pixel,
+même si l'angle calculé dans `from` le place dans la partie restante.
+Ce calcul explique aussi pourquoi le secteur sombre ne peut plus grandir
+avant qu'un quart de la durée soit réellement écoulé.
+
+### Conditions et limites
+
+- Deux contacts par bonus et par niveau sur une piste de test à bonus
+  unique, avec les règles de capture et les durées du jeu. La deuxième
+  postcombustion se prend sur une marche pendant la montée. Ces placements
+  rapprochés servent à provoquer le renouvellement pendant l'effet.
+- Rendu natif hors écran avec `ui::Renderer` et le shader du jeu, OpenGL
+  logiciel, 390 × 844, disque de 44 pixels, fond uni. Sur les 16 images
+  par contact de 0 à 250 ms, la couronne entre 16 et 18,5 pixels du centre
+  évite le symbole et la bordure. Elle passe de 248 à 186 pixels colorés
+  sur 248. Les 62 pixels perdus sont tous dans le quart supérieur droit.
+- À 30 images/s simulées, si la postcombustion de niveau 1 est prise
+  au premier des deux pas d'une image, le premier dessin montre déjà
+  75 %. Si la prise a lieu au second pas, le premier dessin est plein.
+  À 15 images/s, tous les bonus sauf le bouclier de niveau 6 peuvent
+  apparaître à 75 %.
+- **Hypothèse pour la partie signalée.** L'image pleine a pu passer
+  inaperçue ou ne jamais être dessinée. La cadence de l'appareil reste
+  inconnue. Aucun essai du jeu en navigateur ou sur téléphone
+  à ce stade. Les images et les mesures locales sont dans `build/c50/releve.html`
+  et `build/c50/contacts.csv`.
+
+### Rendu proposé à la validation
+
+Conserver le disque de 44 points et le symbole blanc au centre. À la prise
+et au renouvellement, le disque paraît plein puis la zone sombre progresse
+depuis midi dans le sens horaire, en proportion du temps écoulé. À mi-durée,
+la moitié gauche reste colorée. Garder le symbole lisible pendant le
+clignotement final. Corriger le calcul du secteur sans figer la jauge
+au départ ni décaler le décompte.
 
 ## Journal
 
@@ -65,3 +132,12 @@ le bonus ni retarder le compte à rebours pour compenser un défaut visuel.
   de revoir l'affichage des bonus. Finition séparée de C45, à planifier.
 - 2026-12-27 — Lancement de T1 sur `c50-jauges`. Comparer les temps et
   le premier affichage des cinq bonus pour validation avant T2.
+- 2026-12-27 — T1 reproduit le quart manquant sur les cinq bonus aux
+  niveaux 1 et 6, à la prise et au renouvellement. Le calcul du secteur
+  dans `shaders/ui.glsl` est en cause. Le jeu, le serveur, les durées et
+  les prix restent inchangés. `just test` et `just check` réussis après
+  une interruption du premier contrôle des raccords. Aucun blocage sur
+  45 369 raccords et 100 parcours. L'analyse signale 15 avertissements sur
+  du code inchangé. La compilation WebGPU passe avec un avertissement de
+  version de Binaryen (134 au lieu de 133). **Pause avant T2** pour
+  valider le diagnostic et le rendu proposé.
