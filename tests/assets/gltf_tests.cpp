@@ -206,8 +206,8 @@ TEST_CASE("glb: invalid files are refused with a readable message") {
 TEST_CASE("glb: the game's plane, quantized and meshopt-compressed") {
     const auto mesh = assets::load_glb(read_plane(), "plane.glb");
     REQUIRE(mesh.has_value());
-    CHECK(mesh->vertices.size() == 4974);
-    CHECK(mesh->triangle_count() == 5626);
+    CHECK(mesh->vertices.size() == 7023);
+    CHECK(mesh->triangle_count() == 6946);
 
     // At the common scale: 48 m long, base centred at the origin.
     CHECK(near(mesh->bounds.size().z, 48.0f, 0.01f));

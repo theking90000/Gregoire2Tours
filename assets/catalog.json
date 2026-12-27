@@ -21,7 +21,7 @@
               "max": [9, 7.1, 23]
             }
           ],
-          "triangles": 5626
+          "triangles": 6946
         }
       ]
     },
@@ -39,7 +39,7 @@
             "min": [-23.209, -0.001, -24],
             "max": [23.209, 15.495, 24]
           },
-          "triangles": 5606
+          "triangles": 6870
         }
       ]
     },
@@ -57,7 +57,7 @@
             "min": [-23.209, -0.001, -24],
             "max": [23.209, 15.495, 24]
           },
-          "triangles": 5482
+          "triangles": 6770
         }
       ]
     },
@@ -75,7 +75,7 @@
             "min": [-23.209, -0.001, -24],
             "max": [23.209, 15.495, 24]
           },
-          "triangles": 5618
+          "triangles": 6922
         }
       ]
     },
@@ -93,7 +93,7 @@
             "min": [-23.209, -0.001, -24],
             "max": [23.209, 15.495, 24]
           },
-          "triangles": 5694
+          "triangles": 7070
         }
       ]
     },
@@ -111,7 +111,7 @@
             "min": [-23.209, -0.001, -24],
             "max": [23.209, 15.495, 24]
           },
-          "triangles": 5678
+          "triangles": 7022
         }
       ]
     },
@@ -129,7 +129,7 @@
             "min": [-23.209, -0.001, -24],
             "max": [23.209, 15.495, 24]
           },
-          "triangles": 5686
+          "triangles": 6982
         }
       ]
     },
@@ -147,7 +147,25 @@
             "min": [-23.209, -0.001, -24],
             "max": [23.209, 15.495, 24]
           },
-          "triangles": 5618
+          "triangles": 6930
+        }
+      ]
+    },
+    {
+      "id": "plane.airliner.zenith",
+      "category": "plane",
+      "essential": false,
+      "on_demand": true,
+      "biomes": ["*"],
+      "variants": [
+        {
+          "file": "models/plane-zenith.glb",
+          "silhouette": "plane.airliner.zenith",
+          "bounds": {
+            "min": [-23.209, -0.001, -24],
+            "max": [23.209, 15.495, 24]
+          },
+          "triangles": 6798
         }
       ]
     },

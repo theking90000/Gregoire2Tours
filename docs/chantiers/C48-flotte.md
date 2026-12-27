@@ -165,3 +165,13 @@ Les rubans de couleur découpent les profils d’aile aux changements de
 section. Les normales de sommets sont partagées de part et d’autre d’une
 frontière de couleur. Les arêtes franches restent marquées. Les calculs
 ont lieu à la génération des modèles et dans la galerie.
+
+### T3 · Avion de ligne
+
+- 2026-12-27 · Les huit peintures C15 gardent leur nom, leurs couleurs,
+  leur monogramme et leur prix. Les hublots sont séparés, les soufflantes
+  ont des aubes et les couleurs se prolongent sur les nacelles, le dos et
+  les empennages. La planche `build/c48/ligne.png` présente chaque paire
+  avant et après dans le même cadrage. La neuvième livrée, Zenith, est
+  proposée à 3 500 pièces. Aerolis reste le seul appareil indispensable au
+  démarrage.

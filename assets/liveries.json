@@ -104,6 +104,19 @@
         "accent": "#1E2A44",
         "body": "#C9A23F"
       }
+    },
+    {
+      "id": "zenith",
+      "name": "Zenith",
+      "tier": "rare",
+      "tier_name": "Rare",
+      "price": 3500,
+      "model": "plane.airliner.zenith",
+      "colors": {
+        "main": "#0D3657",
+        "accent": "#E87943",
+        "body": "#BEE7DE"
+      }
     }
   ]
 }

@@ -27,7 +27,7 @@ export const TIERS = {
 
 const METAL = "#C8CCD2"; // the default body: polished metal
 
-/** The eight liveries, in the shop's order. */
+/** The airliner liveries, in the shop's order. */
 export const LIVERIES = [
   {
     id: "aerolis",
@@ -39,43 +39,49 @@ export const LIVERIES = [
     id: "pivoine",
     tier: "common",
     idea: "Framboise et indigo sur métal : vive, se détache du ciel pâle.",
-    livery: { text: "Pivoine", color: "#C2185B", accent: "#3A0CA3", body: METAL, tail: "#C2185B", monogram: "P" },
+    livery: { text: "Pivoine", pattern: "wave", color: "#C2185B", accent: "#3A0CA3", body: METAL, tail: "#C2185B", monogram: "P" },
   },
   {
     id: "altivo",
     tier: "common",
     idea: "Orange franc et bleu nuit : la plus lisible sur le gris des cimes.",
-    livery: { text: "Altivo", color: "#E8590C", accent: "#1D3557", body: METAL, tail: "#E8590C", monogram: "AV" },
+    livery: { text: "Altivo", pattern: "bolts", color: "#E8590C", accent: "#1D3557", body: METAL, tail: "#E8590C", monogram: "AV" },
   },
   {
     id: "sapinia",
     tier: "common",
     idea: "Vert sapin et rouille : calme, montagnarde.",
-    livery: { text: "Sapinia", color: "#2D6A4F", accent: "#B5562B", body: METAL, tail: "#2D6A4F", monogram: "S" },
+    livery: { text: "Sapinia", pattern: "peaks", color: "#2D6A4F", accent: "#B5562B", body: METAL, tail: "#2D6A4F", monogram: "S" },
   },
   {
     id: "lavandine",
     tier: "fine",
     idea: "Violet et aubergine sur un fuselage lilas pâle : le fuselage teinté distingue les belles.",
-    livery: { text: "Lavandine", color: "#5B3FA8", accent: "#2E1A47", body: "#E4DDF2", monogram: "L" },
+    livery: { text: "Lavandine", pattern: "feather", color: "#5B3FA8", accent: "#2E1A47", body: "#E4DDF2", monogram: "L" },
   },
   {
     id: "cerisaie",
     tier: "fine",
     idea: "Rouge cerise et bleu marine sur un fuselage blanc rosé.",
-    livery: { text: "Cerisaie", color: "#C1121F", accent: "#1F2A44", body: "#F6ECEE", monogram: "C" },
+    livery: { text: "Cerisaie", pattern: "checks", color: "#C1121F", accent: "#1F2A44", body: "#F6ECEE", monogram: "C" },
   },
   {
     id: "obsidia",
     tier: "rare",
     idea: "Rare : fuselage noir mat, lettres or et ivoire.",
-    livery: { text: "Obsidia", color: "#D9A62E", accent: "#F4F1E8", body: "#2A2B30", monogram: "O" },
+    livery: { text: "Obsidia", pattern: "diamond", color: "#D9A62E", accent: "#F4F1E8", body: "#2A2B30", monogram: "O" },
   },
   {
     id: "dorane",
     tier: "rare",
     idea: "Rare : fuselage doré, bordeaux et bleu nuit.",
-    livery: { text: "Dorane", color: "#6D1A36", accent: "#1E2A44", body: "#C9A23F", monogram: "D" },
+    livery: { text: "Dorane", pattern: "sunburst", color: "#6D1A36", accent: "#1E2A44", body: "#C9A23F", monogram: "D" },
+  },
+  {
+    id: "zenith",
+    tier: "rare",
+    idea: "Disques de cuivre sur un fond bleu pétrole.",
+    livery: { text: "Zenith", pattern: "orbit", color: "#0D3657", accent: "#E87943", body: "#BEE7DE", monogram: "Z" },
   },
 ];
 

@@ -6,6 +6,7 @@ import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.j
 import { PALETTE } from "../assets/modeling/palette.mjs";
 import { buildPlaneMesh } from "../assets/plane-model.mjs";
 import { MODELS } from "../assets/models.mjs";
+import { CRAFT_CREASE } from "../assets/families/craft-paint.mjs";
 import { toArrays } from "../assets/modeling/mesh.mjs";
 
 export const SKY = 0xdde8f0;
@@ -13,7 +14,7 @@ export const GROUND = PALETTE.ground.hex;
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 
-/** Lambert, flat faces, vertex colours: close to the game's planned look (C01). */
+/** Lambert, exported normals, vertex colours: close to the game's planned look (C01). */
 export function gameMaterials(root) {
   root.traverse((object) => {
     if (!object.isMesh) return;
@@ -22,7 +23,7 @@ export function gameMaterials(root) {
       color: 0xffffff,
       map: old.map ?? null,
       vertexColors: Boolean(object.geometry.attributes.color),
-      flatShading: true,
+      flatShading: !object.geometry.attributes.normal,
     });
     old.dispose();
   });
@@ -85,11 +86,11 @@ export function liveryPlane(livery) {
 
 /**
  * A Mesh of the modeling library (tools/assets/modeling/), built in the
- * page, as the game will see its .glb (flat faces, linear vertex colours),
+ * page, as the game will see its .glb (crease normals, linear vertex colours),
  * in the coordinates it was given (no recentring): the crafts of C33.
  */
 export function meshObject(mesh) {
-  const { positions, normals, colors, indices } = toArrays(mesh);
+  const { positions, normals, colors, indices } = toArrays(mesh, CRAFT_CREASE);
   const geometry = new THREE.BufferGeometry()
     .setAttribute("position", new THREE.BufferAttribute(positions, 3))
     .setAttribute("normal", new THREE.BufferAttribute(normals, 3))

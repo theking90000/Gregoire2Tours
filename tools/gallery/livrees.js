@@ -1,9 +1,9 @@
-// Board of the liveries (C15 T1): the eight proposed liveries on the plane,
+// Board of the liveries (C15 T1): the airliner liveries on the plane,
 // on its grid over the world of peaks, as in the game. The planes are built
 // in the page by the plane's script (buildPlaneMesh), no .glb needed; the
 // decor comes from the catalog, like the view of the peaks (cimes.js).
 //
-// ?livery=<id> picks one, ?mode=all shows the eight side by side,
+// ?livery=<id> picks one, ?mode=all shows them side by side,
 // #quarter, #side or #top picks the camera (the game's by default).
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
@@ -181,9 +181,9 @@ if (import.meta.hot) {
 
 /* ------------------------------------------------------------------ frame */
 
-/** The cells of the side-by-side view: 4 × 2, or 2 × 4 in portrait. */
+/** The cells of the side-by-side view: one square grid. */
 function cells(w, h) {
-  const [columns, rows] = w >= h ? [4, 2] : [2, 4];
+  const columns = Math.ceil(Math.sqrt(LIVERIES.length)), rows = Math.ceil(LIVERIES.length / columns);
   const cw = w / columns, ch = h / rows;
   return LIVERIES.map((_, i) => ({ x: (i % columns) * cw, y: Math.floor(i / columns) * ch, w: cw, h: ch }));
 }
