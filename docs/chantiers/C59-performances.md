@@ -51,6 +51,9 @@ la capacité réservée des ressources effectivement utilisées pendant un vol.
 - [ ] T1 — Établir la référence sur une version optimisée, sans compilation
   concurrente. Répéter les parcours sur le même appareil. Localiser les
   ralentissements reproductibles et distinguer calcul, dessin et chargement.
+  Comparer la 0.43.0 et la 0.44.0 sur téléphone physique, cache froid puis
+  chaud. Vérifier la lisibilité de la première esquive, le confort de la
+  caméra et les pics de particules au jetpack pendant les traversées de C51.
 
 **⏸ Pause : validation par l'utilisateur** des priorités mesurées et des
 éventuels compromis visuels.

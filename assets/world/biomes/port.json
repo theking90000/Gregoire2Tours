@@ -35,15 +35,22 @@
     { "model": "port.sea",       "x": 330,  "y": -11, "spacing": 120, "phase": 60 },
     { "model": "port.sea",       "x": 810,  "y": -11, "spacing": 120, "phase": 60 },
     { "model": "port.sea",       "x": 1290, "y": -11, "spacing": 120, "phase": 60 },
-    { "model": "port.warehouse", "x": -175, "y": 0,   "spacing": 120, "phase": 60,  "chance": 0.86 },
-    { "model": "port.yard",      "x": -116, "y": 0,   "spacing": 120, "phase": 85,  "chance": 0.72 },
-    { "model": "port.cargo",     "x": 222,  "y": -10, "spacing": 720, "phase": 350, "turn": 1, "variant": 0 },
-    { "model": "port.cargo",     "x": 248,  "y": -10, "spacing": 720, "phase": 710, "turn": 3 },
-    { "model": "port.cargo",     "x": 425,  "y": -10, "spacing": 480, "phase": 185, "turn": 1 },
-    { "model": "port.crane",     "x": 553,  "y": -10, "spacing": 480, "phase": 275, "turn": 2 },
-    { "model": "port.crane",     "x": -241, "y": -11, "spacing": 480, "phase": 265 },
-    { "model": "port.city",      "x": -356, "y": -10, "spacing": 240, "phase": 120 },
-    { "model": "port.city",      "x": 935,  "y": -10, "spacing": 240, "phase": 120, "turn": 2 }
+    { "model": "port.warehouse", "x": -175, "y": 0,   "spacing": 120, "phase": 60,  "chance": 0.86, "setback": 120 },
+    { "model": "port.yard",      "x": -116, "y": 0,   "spacing": 120, "phase": 85,  "chance": 0.72, "setback": 120 },
+    { "model": "port.cargo",     "x": 222,  "y": -10, "spacing": 720, "phase": 350, "turn": 1, "variant": 0, "setback": 170 },
+    { "model": "port.cargo",     "x": 248,  "y": -10, "spacing": 720, "phase": 710, "turn": 3, "setback": 170 },
+    { "model": "port.cargo",     "x": 425,  "y": -10, "spacing": 480, "phase": 185, "turn": 1, "setback": 60 },
+    { "model": "port.crane",     "x": 553,  "y": -10, "spacing": 480, "phase": 275, "turn": 2, "setback": 100 },
+    { "model": "port.crane",     "x": -241, "y": -11, "spacing": 480, "phase": 265, "setback": 165 },
+    { "model": "port.city",      "x": -356, "y": -10, "spacing": 240, "phase": 120, "setback": 60 },
+    { "model": "port.city",      "x": 935,  "y": -10, "spacing": 240, "phase": 120, "turn": 2, "setback": 120 }
+  ],
+  "crossing": [
+    { "model": "port.yard",      "x": -138, "y": 0,   "z": 42, "variant": 1, "scale": 0.55 },
+    { "model": "port.warehouse", "x": -190, "y": 0,   "z": 78, "variant": 1, "scale": 0.80 },
+    { "model": "port.quay",      "x": 272,  "y": -13, "z": 60 },
+    { "model": "port.quay",      "x": 632,  "y": -13, "z": 60 },
+    { "model": "port.cargo",     "x": 185,  "y": -10, "z": 138, "variant": 1, "scale": 0.60, "turn": 1 }
   ],
   "departure": [
     { "model": "port.sea",       "x": -150,  "y": -11, "spacing": 120, "phase": 60 },

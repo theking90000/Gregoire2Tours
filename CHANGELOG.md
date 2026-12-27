@@ -4,6 +4,11 @@
 
 - D'autres nouveautés.
 
+## 0.44.0 — D’un monde à l’autre (27/12/2026)
+
+- Survolez le viaduc entre Mons et Bruxelles.
+- Quittez le canyon par une grotte qui débouche sur la mer.
+
 ## 0.43.0 — Deux nouveaux Brainrot (27/12/2026)
 
 - Pilotez Brr Brr Patapim et Ballerina Cappuccina.

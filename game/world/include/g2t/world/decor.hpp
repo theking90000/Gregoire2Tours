@@ -1,6 +1,7 @@
 #pragma once
 
 #include <g2t/core/asset_id.hpp>
+#include <g2t/core/math/scalar.hpp>
 #include <g2t/core/math/vec3d.hpp>
 #include <g2t/core/types.hpp>
 #include <g2t/sim/collision.hpp>
@@ -9,6 +10,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <limits>
 #include <numeric>
 #include <optional>
 #include <span>
@@ -33,13 +35,6 @@ namespace models {
 inline constexpr AssetId kDecor   = asset_id("tower.decor");   // tops under the floor
 inline constexpr AssetId kSkyline = asset_id("tower.skyline"); // taller than the flight
 } // namespace models
-
-struct DecorPiece {
-    AssetId          model;
-    u32              variant = 0;
-    Vec3d            position; // the model's base
-    sim::QuarterTurn turn = sim::QuarterTurn::None;
-};
 
 using DecorTower = DecorPiece;
 
@@ -103,7 +98,9 @@ void for_each_decor_tower(const World& world, f64 from, f64 to, const DecorSetti
 // interval, frame rate or block recycling. Draw only the intersecting rows.
 template <typename Visit>
 void for_each_layer(const World& world, std::span<const DecorLayer> layers, f64 from, f64 to,
-                    bool departure, const Visit& visit) {
+                    bool departure, const Visit& visit,
+                    f64 entry = -std::numeric_limits<f64>::infinity(),
+                    f64 exit  = std::numeric_limits<f64>::infinity()) {
     const f64 origin = world.start_distance();
     const f64 low    = departure ? origin - to : from - origin;
     const f64 high   = departure ? origin - from : to - origin;
@@ -116,16 +113,19 @@ void for_each_layer(const World& world, std::span<const DecorLayer> layers, f64 
         const auto  stop  = static_cast<i64>(std::ceil((high - phase) / step));
         const u64   salt  = mix64(world.seed() ^ 0xC38, i);
         for (i64 n = first; n < stop; ++n) {
+            const f64 offset = phase + step * static_cast<f64>(n);
+            const f64 z      = origin + (departure ? -offset : offset);
+            if (layer.setback > 0 && std::min(z - entry, exit - z) <= layer.setback) {
+                continue;
+            }
             Random draw(mix64(salt, static_cast<u64>(n)));
             if (draw.unit() >= layer.chance) {
                 continue;
             }
-            const f64 offset = phase + step * static_cast<f64>(n);
-            visit(DecorPiece{
-                .model    = layer.model,
-                .variant  = layer.variant.value_or(draw.below(layer.variants)),
-                .position = {layer.x, base + layer.y, origin + (departure ? -offset : offset)},
-                .turn     = layer.turn});
+            visit(DecorPiece{.model    = layer.model,
+                             .variant  = layer.variant.value_or(draw.below(layer.variants)),
+                             .position = {layer.x, base + layer.y, z},
+                             .turn     = layer.turn});
         }
     }
 }
@@ -182,29 +182,56 @@ void for_each_edge(const BiomeScene& before, const BiomeScene& after, f64 z, con
     return before.water_level;
 }
 
+// A scene runs from entry to exit. Only its intersection with the
+// camera window [from, to) is submitted.
+template <typename Visit>
+void for_each_landscape(const World& world, const BiomeScene& scene, const DecorSettings& settings,
+                        f64 entry, f64 exit, f64 from, f64 to, const Visit& visit) {
+    // Keep the nearest tower block clear of the new surface.
+    const f64 margin = scene.layers.empty() ? settings.block_length : 0.0;
+    const f64 begin  = std::max(from, entry + margin);
+    const f64 end    = std::min(to, exit - margin);
+    if (begin >= end) {
+        return;
+    }
+    const auto emit = [&](const DecorPiece& piece) { visit(piece, scene); };
+    if (scene.layers.empty()) {
+        // Step down the skyline and bring low rooftops up towards
+        // the bank. Leave the towers under the flight path alone.
+        const f64 lanes = 1.5 * world.flight().lanes.lane_spacing;
+        for_each_decor_tower(world, begin, end, settings, [&](DecorTower tower) {
+            constexpr f32 kReach = 200.0f;
+            const f64     gap    = std::min(tower.position.z - entry, exit - tower.position.z);
+            if (gap < kReach && std::abs(tower.position.x) > lanes) {
+                const f32 near = 1.0f - smoothstep(0.0f, kReach, static_cast<f32>(gap));
+                if (tower.model == models::kSkyline) {
+                    tower.scale = lerp(1.0f, 0.55f, near);
+                } else {
+                    tower.position.y += 25.0f * near;
+                }
+            }
+            emit(tower);
+        });
+        return;
+    }
+    if (begin < world.start_distance()) {
+        for_each_layer(world, scene.departure, begin, end, true, emit);
+    }
+    for_each_layer(world, scene.layers, begin, end, false, emit, entry, exit);
+}
+
 // Scenery changes in space, midway through each clear crossing. It is
 // already in sight ahead of the plane while the old biome is still lit.
 template <typename Visit>
 void for_each_scene_decor(const World& world, f64 from, f64 to, const DecorSettings& settings,
                           const Visit& visit) {
     const auto& biomes = world.settings().biomes;
-    const auto  draw   = [&](usize biome, f64 begin, f64 end) {
-        if (begin >= end) {
-            return;
-        }
-        const auto& scene = biomes.at(biome).scene;
-        const auto  emit  = [&](const DecorPiece& piece) { visit(piece, scene); };
-        if (scene.layers.empty()) {
-            for_each_decor_tower(world, begin, end, settings, emit);
-            return;
-        }
-        if (begin < world.start_distance()) {
-            for_each_layer(world, scene.departure, begin, end, true, emit);
-        }
-        for_each_layer(world, scene.layers, begin, end, false, emit);
-    };
-    usize current = 0;
-    bool  first   = true;
+    // Keep the true joints separate from the camera window. A crossing
+    // remains in place even when its centre is already behind the camera.
+    constexpr f64 kFar    = std::numeric_limits<f64>::infinity();
+    f64           entry   = -kFar;
+    usize         current = 0;
+    bool          first   = true;
     world.for_each_block([&](const Block& block) {
         if (first) {
             current = block.biome;
@@ -213,26 +240,35 @@ void for_each_scene_decor(const World& world, f64 from, f64 to, const DecorSetti
         if (!block.transition()) {
             return;
         }
-        const auto& before = biomes.at(current).scene.layers;
-        const auto& after  = biomes.at(block.next_biome).scene.layers;
-        if (before.empty() && after.empty()) {
+        const auto& before = biomes.at(current).scene;
+        const auto& after  = biomes.at(block.next_biome).scene;
+        if (before.layers.empty() && after.layers.empty()) {
             // Keep a single continuous forest, with no repeated block.
             current = block.next_biome;
             return;
         }
-        const f64 boundary = ground_joint(world.start_distance(), block, before, after);
+        const f64 boundary =
+            ground_joint(world.start_distance(), block, before.layers, after.layers);
+        for_each_landscape(world, before, settings, entry, boundary, from, to, visit);
+        const auto bank = [&](const BiomeScene& scene, f64 sign) {
+            for (auto piece : scene.crossing) {
+                piece.position.z = boundary + sign * piece.position.z;
+                if (piece.position.z >= from && piece.position.z < to) {
+                    visit(piece, scene);
+                }
+            }
+        };
+        bank(before, -1.0);
+        bank(after, 1.0);
         if (boundary >= from && boundary < to) {
-            const auto& tiled = biomes.at(before.empty() ? block.next_biome : current).scene;
-            for_each_edge(biomes.at(current).scene, biomes.at(block.next_biome).scene, boundary,
+            const auto& tiled = before.layers.empty() ? after : before;
+            for_each_edge(before, after, boundary,
                           [&](const DecorPiece& piece) { visit(piece, tiled); });
         }
-        // Keep the nearest tower block clear of the new surface.
-        const f64 margin = settings.block_length;
-        draw(current, from, std::min(before.empty() ? boundary - margin : boundary, to));
-        from    = std::max(from, after.empty() ? boundary + margin : boundary);
+        entry   = boundary;
         current = block.next_biome;
     });
-    draw(current, from, to);
+    for_each_landscape(world, biomes.at(current).scene, settings, entry, kFar, from, to, visit);
 }
 
 template <typename Visit>

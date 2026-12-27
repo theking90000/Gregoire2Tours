@@ -38,16 +38,21 @@
   "edge": { "model": "farm.bank", "x": -960, "y": -220, "spacing": 480, "count": 5 },
   "layers": [
     { "model": "farm.meadow",  "x": 0,    "y": -8,  "spacing": 240, "phase": 120 },
-    { "model": "farm.hills",   "x": 480,  "y": -8,  "spacing": 240, "phase": 120 },
-    { "model": "farm.hills",   "x": -480, "y": -8,  "spacing": 240, "phase": 120, "turn": 2 },
+    { "model": "farm.hills",   "x": 480,  "y": -8,  "spacing": 240, "phase": 120, "setback": 120 },
+    { "model": "farm.hills",   "x": -480, "y": -8,  "spacing": 240, "phase": 120, "turn": 2, "setback": 120 },
     { "model": "farm.ridge",   "x": 960,  "y": -8,  "spacing": 240, "phase": 120 },
     { "model": "farm.ridge",   "x": -960, "y": -8,  "spacing": 240, "phase": 120, "turn": 2 },
-    { "model": "farm.estate",  "x": 158,  "y": 0,   "spacing": 720, "phase": 230 },
-    { "model": "farm.estate",  "x": -158, "y": 0,   "spacing": 960, "phase": 535 },
-    { "model": "farm.turbine", "x": 144,  "y": 0,   "spacing": 360, "phase": 346 },
-    { "model": "farm.turbine", "x": -178, "y": 0,   "spacing": 480, "phase": 232, "chance": 0.72 },
+    { "model": "farm.estate",  "x": 158,  "y": 0,   "spacing": 720, "phase": 230, "setback": 240 },
+    { "model": "farm.estate",  "x": -158, "y": 0,   "spacing": 960, "phase": 535, "setback": 100 },
+    { "model": "farm.turbine", "x": 144,  "y": 0,   "spacing": 360, "phase": 346, "setback": 100 },
+    { "model": "farm.turbine", "x": -178, "y": 0,   "spacing": 480, "phase": 232, "chance": 0.72, "setback": 110 },
     { "model": "farm.balloon", "x": -270, "y": 132, "spacing": 1520, "phase": 760 },
     { "model": "farm.balloon", "x": 305,  "y": 158, "spacing": 1880, "phase": 1260, "chance": 0.64 }
+  ],
+  "crossing": [
+    { "model": "farm.estate", "x": 167,  "y": 0,  "z": 52,  "variant": 1, "scale": 0.62 },
+    { "model": "farm.hills",  "x": 480,  "y": -8, "z": 120, "variant": 0 },
+    { "model": "farm.hills",  "x": -480, "y": -8, "z": 120, "variant": 2, "turn": 2 }
   ],
   "departure": [
     { "model": "farm.meadow",  "x": 0,    "y": -8.5, "spacing": 240, "phase": 120, "variant": 2 },

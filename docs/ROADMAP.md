@@ -229,7 +229,7 @@ besoin (pas forcément terminés).
 | C48 | Refonte et extension de la flotte et des livrées | C15, C22, C33 | En cours | [C48](chantiers/C48-flotte.md) |
 | C49 | Boîtes de livrées et Brainrot rares | C11, C28, C44, C48, C53 | Brouillon | [C49](chantiers/C49-boites.md) |
 | C50 | Finitions — Jauges des bonus en vol | C12, C25, C45 | Terminé | [C50](chantiers/C50-jauges-bonus.md) |
-| C51 | Finitions — Transitions entre les mondes | C24, C38, C39, C40, C41, C54, C55 | En cours | [C51](chantiers/C51-transitions-mondes.md) |
+| C51 | Finitions — Transitions entre les mondes | C24, C38, C39, C40, C41, C54, C55 | Terminé | [C51](chantiers/C51-transitions-mondes.md) |
 | C52 | Heurts latéraux contre les toits | C06, C07, C44 | Terminé | [C52](chantiers/C52-collisions-toits.md) |
 | C53 | Skins 3D « Brainrot italien » | C15, C22, C33, C46 | Terminé | [C53](chantiers/C53-brainrot-italien.md) |
 | C54 | Mons, des quais aux toits | C24, C22, C08 | Terminé | [C54](chantiers/C54-mons.md) |
@@ -778,10 +778,10 @@ Les modèles proposés restent à valider. C49 dépend des livrées de C48.
 - [C50](chantiers/C50-jauges-bonus.md) — Les jauges s’affichent pleines à la
   prise et au renouvellement. Le disque se vide en proportion du temps écoulé.
   Le bandeau de mission laisse les jauges dégagées en portrait.
-- [C51](chantiers/C51-transitions-mondes.md) — Quitter une piste, franchir
-  un relief ou survoler une ville et rejoindre une autre piste sur un nouvel
-  axe. Adapter la traversée aux deux lieux et garder les commandes actives.
-  Les sept mondes, dont Mons et Bruxelles, sont concernés.
+- [C51](chantiers/C51-transitions-mondes.md) — Les 42 liaisons entre les
+  sept mondes ont leur propre tracé. L’avion traverse une grotte, survole
+  un viaduc ou longe un quai avant de rejoindre la nouvelle piste.
+  Les commandes restent actives pendant toute la traversée.
 
 ### C52 — Heurts latéraux contre les toits
 
@@ -868,11 +868,15 @@ La [version 0.43.0](https://github.com/theking90000/Gregoire2Tours/releases/tag/
 livre les deux nouveaux personnages et les animations de [C56](chantiers/C56-finitions-brainrot.md).
 Les mesures de fluidité sur téléphone physique restent à faire dans [C59](chantiers/C59-performances.md).
 
+La [version 0.44.0](https://github.com/theking90000/Gregoire2Tours/releases/tag/v0.44.0)
+livre les transitions de [C51](chantiers/C51-transitions-mondes.md).
+Le contrôle sur téléphone physique des raccords au jetpack et de la
+première esquive est repris dans [C59](chantiers/C59-performances.md).
+
 ### Chantiers en cours
 
 | Chantier | Branche | Prochaine validation |
 |---|---|---|
-| [C51](chantiers/C51-transitions-mondes.md) | `c51-transitions` | Montrer le départ de l’ancienne piste et l’arrivée dans un autre lieu sur un axe différent. Le virage au-dessus d’une piste droite a été refusé. |
 | [C48](chantiers/C48-flotte.md) | `c48-flotte` | Valider les huit appareils, les 33 livrées et les prix proposés. Mesurer la fluidité sur téléphone. |
 
 Les chats avancent en autonomie sur leurs branches. Les pauses de
@@ -885,17 +889,16 @@ Conserver les sept personnages lors de l’intégration de C48. Régénérer
 les catalogues et vérifier leur chargement pendant les transitions de C51.
 Sur copie, la flotte complète utilise les 352 emplacements graphiques.
 
-### Versions proposées après la 0.43.0
+### Versions proposées après la 0.44.0
 
 | Version cible | Contenu | Condition de livraison |
 |---|---|---|
-| 0.44.0 | **Du premier vol aux sept décors** — C51 et, si son lancement est demandé, C58 | Vérifier les transitions dans les deux sens et la lisibilité de la piste. C51 peut sortir seul si le tutoriel reste en attente. |
 | 0.45.0 | **Flotte et performances** — C48 et C59 | Valider les livrées, les anciens achats et les récompenses préparées pour C49. Mesurer le chargement et la fluidité sur téléphone avant et après l’extension de la flotte. |
 | 0.46.0 | **Collection** — C49, objets à ramasser, boîtes et Brainrot rares | Attendre le catalogue de C48. Vérifier les déblocages sans doublon, la synchronisation et la conservation des sept Brainrot déjà achetés. |
 
 Ce calendrier reste indicatif. [C58](chantiers/C58-revision-tutoriel.md)
 reste en brouillon à la demande de l’utilisateur. [C59](chantiers/C59-performances.md)
-prendra la 0.43.0 comme référence pour les mesures. Chaque fusion et chaque
+comparera la 0.43.0 et la 0.44.0 avant l’ajout de la flotte. Chaque fusion et chaque
 publication attendent l’accord de l’utilisateur.
 
 **Ordre validé pour J7** — C45 → C47 → C46 → C48 → C49.
@@ -1090,6 +1093,10 @@ les performances. La cible proposée est la version de la nouvelle flotte.
 Le 27/12/2026, intégration de C56 et publication de la 0.43.0 demandées.
 C51 reprend la transition entre deux pistes d’orientations différentes.
 C48 et C51 restent sur leurs branches.
+
+Le 27/12/2026, après validation des traversées de la V5, l’utilisateur
+demande l’intégration de C51 et la publication de la 0.44.0. Les visuels
+de C48 restent à examiner avant toute fusion.
 
 Ordre suivi dans J1 : **C04** (il apporte aussi la bibliothèque
 mathématique dont tout le reste a besoin) → C03 → C21 → C02 → C22 → C01 → C05 → C06 → C07 (base)

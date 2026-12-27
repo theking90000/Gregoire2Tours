@@ -129,7 +129,7 @@ layout(location = 5) in vec4 row2;   // (camera-relative) in w
 
 out vec3 relative; // camera-relative position, in fog lengths
 out vec3 face_normal;
-out vec3 albedo;
+out vec3 vertex_color;
 out vec3 shadow_coord; // where the shadow map sees it: u, v, depth
 
 void main() {
@@ -146,7 +146,7 @@ void main() {
     // Uniform scale only: the rotated normal just needs renormalizing,
     // done per fragment.
     face_normal = vec3(dot(row0.xyz, normal), dot(row1.xyz, normal), dot(row2.xyz, normal));
-    albedo = color0.rgb;
+    vertex_color = color0.rgb;
 }
 @end
 
@@ -162,7 +162,7 @@ layout(binding = 0) uniform sampler shadow_sampler;
 
 in vec3 relative;
 in vec3 face_normal;
-in vec3 albedo;
+in vec3 vertex_color;
 in vec3 shadow_coord;
 out vec4 frag_color;
 
@@ -170,9 +170,12 @@ out vec4 frag_color;
 // plane and the obstacles, which must stand out; the ambiance's share for
 // the scenery); y, how much the fogs spare it (C16 T6: the obstacles read
 // first, 0 for the scenery); z, the share of its colour it gives off, unlit
-// (C11 T5: the coins' gold stays bright under a low sun).
+// (C11 T5: the coins' gold stays bright under a low sun); w: surface band.
 layout(binding = 2) uniform batch {
     vec4 emphasis;
+    vec4 surface_band;   // xyz: centre in fog lengths, w: inverse reach
+    vec4 surface_color;  // rgb: diffuse colour at the joint, w: signed fringe strength
+    vec4 surface_axis;   // xy: shore normal in the moving frame (x,z)
 };
 
 // How much of the sun reaches this fragment: the shadow map, four lookups
@@ -205,8 +208,32 @@ float sun_visibility() {
     return mix(1.0, visibility, shadow.x);
 }
 
+void tint_surface(inout vec3 albedo, inout vec3 n) {
+    // Stagger the edge across the terrain. The two sides meet in the
+    // same colour even on slightly uneven or quantized tiles.
+    vec3 p = (relative - surface_band.xyz) * surface_band.w;
+    p.xz = vec2(dot(p.xz, vec2(surface_axis.y, -surface_axis.x)), dot(p.xz, surface_axis.xy));
+    float ripple = abs(fract(1.7 * p.x) - 0.5) + 0.4 * abs(fract(4.3 * p.x) - 0.5);
+    float d = abs(p.z) * (1.0 + 0.6 * ripple);
+    float low = 1.0 - smoothstep(0.003, 0.014, p.y);
+    // Keep painted lines and the posts of fences built into a tile.
+    float paint = smoothstep(0.50, 0.83, min(min(albedo.r, albedo.g), albedo.b));
+    low *= 1.0 - max(paint, smoothstep(0.0, 0.004, p.y) * (1.0 - abs(n.y)));
+    float offset = p.z * sign(surface_color.w) - 0.08 - 0.25 * ripple;
+    float crest = 1.0 - smoothstep(0.0, 0.035, abs(offset));
+    vec3 tint = mix(surface_color.rgb, vec3(1.0), abs(surface_color.w) * crest);
+    albedo = mix(albedo, tint, low * (1.0 - smoothstep(0.0, 1.0, d)));
+    // The small vertical lip between the tiles should catch the same
+    // sun as the ground, not draw a dark line through the shallows.
+    n = mix(n, vec3(0.0, 1.0, 0.0), low * (1.0 - smoothstep(0.0, 0.02, d)));
+}
+
 void main() {
     vec3 n = normalize(face_normal);
+    vec3 albedo = vertex_color;
+    if (emphasis.w > 0.0) {
+        tint_surface(albedo, n);
+    }
     vec3 color = shade(albedo, n, sun_visibility());
     // The hangar roof already blocks the sun. Fade the ambient light
     // near the contact point, only on the floor beneath the character.

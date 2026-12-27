@@ -35,10 +35,16 @@
     { "model": "coast.water", "x": 480, "y": -2, "spacing": 120, "phase": 60 },
     { "model": "coast.water", "x": 960, "y": -2, "spacing": 120, "phase": 60 },
     { "model": "coast.water", "x": -480, "y": -2, "spacing": 120, "phase": 60 },
-    { "model": "coast.cliff", "x": -201, "y": -4, "spacing": 240, "phase": 120, "chance": 0.87 },
-    { "model": "coast.cliff", "x": -370, "y": -3, "spacing": 240, "phase": 120, "turn": 2 },
-    { "model": "coast.village", "x": 274, "y": -3, "spacing": 840, "phase": 275 },
-    { "model": "coast.village", "x": 632, "y": -3, "spacing": 960, "phase": 680, "turn": 2 }
+    { "model": "coast.cliff", "x": -201, "y": -4, "spacing": 240, "phase": 120, "chance": 0.87, "setback": 240 },
+    { "model": "coast.cliff", "x": -370, "y": -3, "spacing": 240, "phase": 120, "turn": 2, "setback": 240 },
+    { "model": "coast.village", "x": 274, "y": -3, "spacing": 840, "phase": 275, "setback": 96 },
+    { "model": "coast.village", "x": 632, "y": -3, "spacing": 960, "phase": 680, "turn": 2, "setback": 72 }
+  ],
+  "crossing": [
+    { "model": "coast.cliff", "x": -314, "y": -5,   "z": 144, "scale": 0.81, "turn": 2 },
+    { "model": "coast.cliff", "x": -173, "y": -4,   "z": 171, "scale": 0.58 },
+    { "model": "coast.cliff", "x": -164, "y": -3,   "z": 61,  "scale": 0.31 },
+    { "model": "coast.cliff", "x": 151,  "y": -2.5, "z": 31,  "scale": 0.21, "turn": 2 }
   ],
   "departure": [
     { "model": "coast.water", "x": 0, "y": -2, "spacing": 120, "phase": 60 },

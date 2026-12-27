@@ -38,14 +38,17 @@
     { "model": "mons.station", "x": 220, "y": 0, "spacing": 1920, "phase": 600, "turn": 3 },
     { "model": "mons.belfry", "x": -132, "y": 0, "spacing": 1920, "phase": 600, "turn": 1 },
     { "model": "mons.houses", "x": 131, "y": 0, "spacing": 960, "phase": 120, "turn": 3 },
-    { "model": "mons.houses", "x": -131, "y": 0, "spacing": 960, "phase": 120, "turn": 1 },
+    { "model": "mons.houses", "x": -131, "y": 0, "spacing": 960, "phase": 120, "turn": 1, "setback": 120 },
     { "model": "mons.polytech", "x": 168, "y": 0, "spacing": 1920, "phase": 1320, "turn": 3 },
     { "model": "mons.houzeau", "x": -158, "y": 0, "spacing": 1920, "phase": 1320, "turn": 1 },
     { "model": "mons.church", "x": 140, "y": 0, "spacing": 1920, "phase": 840, "turn": 3 },
-    { "model": "mons.houses", "x": -159, "y": 0, "spacing": 1920, "phase": 840, "turn": 1, "chance": 0.8 },
+    { "model": "mons.houses", "x": -159, "y": 0, "spacing": 1920, "phase": 840, "turn": 1, "chance": 0.8, "setback": 120 },
     { "model": "mons.houses", "x": 136, "y": 0, "spacing": 1920, "phase": 1800, "turn": 3, "chance": 0.65 },
     { "model": "mons.houses", "x": 169, "y": 0, "spacing": 1920, "phase": 360, "turn": 3, "chance": 0.57 },
-    { "model": "mons.houses", "x": -135, "y": 0, "spacing": 1920, "phase": 1800, "turn": 1, "chance": 0.8 }
+    { "model": "mons.houses", "x": -135, "y": 0, "spacing": 1920, "phase": 1800, "turn": 1, "chance": 0.8, "setback": 120 }
+  ],
+  "crossing": [
+    { "model": "mons.houses", "x": -258, "y": -0.25, "z": 109, "turn": 1, "scale": 0.68 }
   ],
   "departure": [
     { "model": "mons.street", "x": 0, "y": -8.65, "spacing": 240, "phase": 120 },

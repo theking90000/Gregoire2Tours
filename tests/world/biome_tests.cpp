@@ -15,6 +15,8 @@
 #include <cmath>
 #include <filesystem>
 #include <string>
+#include <tuple>
+#include <vector>
 
 using namespace g2t;
 
@@ -206,6 +208,9 @@ TEST_CASE("biome: scenery fields reject typos, duplicates and out-of-budget valu
     }
     CHECK(rejects(prefix + R"({"model":"sea","x":0,"y":0,"spacing":0,"phase":0}])"));
     CHECK(rejects(prefix + R"({"model":"sea","x":2001,"y":0,"spacing":60,"phase":0}])"));
+    CHECK(rejects(prefix + row.substr(0, row.size() - 1) + R"(,"setback":120}])"));
+    CHECK(rejects(R"("crossing":[{"model":"rock","x":150,"y":0,"z":120,"scale":0}])"));
+    CHECK(rejects(R"("crossing":[{"model":"rock","x":150,"y":0,"z":241}])"));
 }
 
 TEST_CASE("biome: the catalog must supply each role, tag and variant before play") {
@@ -235,6 +240,11 @@ TEST_CASE("biome: the catalog must supply each role, tag and variant before play
     }
     SUBCASE("not enough widths") {
         biome->scene.pieces.skybridge = asset_id("port.hoist");
+    }
+    SUBCASE("a rotated bank would reach into a lane") {
+        biome->scene.crossing.push_back({.model    = asset_id("port.warehouse"),
+                                         .position = {112, 0, 60},
+                                         .turn     = sim::QuarterTurn::Quarter});
     }
     SUBCASE("missing piece") {
         biome->scene.pieces.mast = asset_id("absent");
@@ -548,6 +558,79 @@ TEST_CASE("biome: ground tiles join both ways at large distances") {
         });
     }
     CHECK(seen == 8);
+}
+
+TEST_CASE("biome: banks stay fixed as the window crosses the joint and recycles its block") {
+    const auto           library = testing::game_library();
+    sim::FlightSettings  flight;
+    world::WorldSettings settings;
+    REQUIRE(world::read_difficulty(testing::read_source_file("assets/world/difficulty.json"),
+                                   "difficulty", flight, settings));
+    settings.biomes      = testing::playable_biomes(library);
+    settings.biome_every = 5;
+    world::World  route(library, testing::game_shapes().table, flight, settings);
+    constexpr f64 kOrigin = 1'000'000.25;
+    // Both directions through each landscape, including the shorter sea tiles.
+    for (const u64 seed : {7u, 66u, 1u, 158u, 50u, 21u, 128u, 71u, 28u, 12u}) {
+        CAPTURE(seed);
+        route.reset(seed, kOrigin);
+        const world::Block* crossing = nullptr;
+        for (f64 z = kOrigin; z < kOrigin + 20'000; z += 100) {
+            route.advance(z);
+            crossing = route.block_at(z);
+            REQUIRE(crossing);
+            if (crossing->transition()) {
+                break;
+            }
+        }
+        REQUIRE(crossing->transition());
+        const auto& before  = settings.biomes.at(crossing->biome).scene;
+        const auto& after   = settings.biomes.at(crossing->next_biome).scene;
+        const f64   joint   = world::ground_joint(kOrigin, *crossing, before.layers, after.layers);
+        const auto  collect = [&](f64 from, f64 to) {
+            std::vector<std::tuple<AssetId, Vec3d, u32, sim::QuarterTurn, f32>> result;
+            world::for_each_decor(route, from, to, {}, [&](const world::DecorPiece& piece) {
+                result.emplace_back(piece.model, piece.position, piece.variant, piece.turn,
+                                    piece.scale);
+            });
+            return result;
+        };
+        const auto check_bank = [&](const world::BiomeScene& scene, f64 sign) {
+            if (scene.layers.empty()) {
+                // In the first rows of peaks only the side towers change.
+                const f64  at    = joint + sign * 135.0;
+                const auto row   = collect(at, at + 1);
+                usize      count = 0;
+                world::for_each_decor_tower(
+                    route, at, at + 1, {}, [&](const world::DecorTower& tower) {
+                        ++count;
+                        const auto original = std::tuple(tower.model, tower.position, tower.variant,
+                                                         tower.turn, tower.scale);
+                        const bool under =
+                            std::abs(tower.position.x) < 1.5 * flight.lanes.lane_spacing;
+                        CHECK(std::ranges::contains(row, original) == under);
+                    });
+                CHECK(row.size() == count);
+            }
+            for (const auto& bank : scene.crossing) {
+                auto position  = bank.position;
+                position.z     = joint + sign * position.z;
+                const auto row = collect(position.z, position.z + 1);
+                const auto expected =
+                    std::tuple(bank.model, position, bank.variant, bank.turn, bank.scale);
+                CHECK(std::ranges::count(row, expected) == 1);
+            }
+        };
+        REQUIRE_FALSE((before.crossing.empty() && after.crossing.empty()));
+        check_bank(before, -1.0);
+        check_bank(after, 1.0);
+
+        const f64 recycle = crossing->end + settings.behind;
+        route.advance(recycle);
+        const auto last = collect(recycle - 150, recycle + 250);
+        route.advance(recycle + 1);
+        CHECK(collect(recycle - 150, recycle + 250) == last);
+    }
 }
 
 TEST_CASE("biome: the wake follows the coast tile in both directions") {

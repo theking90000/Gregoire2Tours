@@ -25,6 +25,9 @@ using json::failure;
 using json::Reader;
 
 constexpr usize kMaxLayers = 16;
+// One large ground tile on either side. The three-second crossing
+// must still be in the world's ring while its banks are on screen.
+constexpr f32 kBankReach = 240.0f;
 
 [[nodiscard]] bool valid_id(std::string_view name) noexcept {
     return name.size() <= 64 && is_data_name(name);
@@ -80,8 +83,30 @@ bool read_edge(Reader& reader, const yyjson_val* edge, BiomeScene& scene) {
     return true;
 }
 
-bool read_layers(Reader& reader, const yyjson_val* list, std::string_view key,
-                 std::vector<DecorLayer>& layers) {
+bool read_layer(Reader& reader, const yyjson_val* item, std::string_view where, DecorLayer& layer) {
+    const auto model = reader.string(item, where, "model");
+    if (!model || !valid_id(*model)) {
+        return reader.fail(where, "invalid model");
+    }
+    layer.model = asset_id(*model);
+    layer.x     = reader.number(item, where, "x", -2000, 2000).value_or(0);
+    layer.y     = reader.number(item, where, "y", -500, 500).value_or(0);
+    if (const auto* turn = yyjson_obj_get(item, "turn")) {
+        if (!yyjson_is_uint(turn) || yyjson_get_uint(turn) > 3) {
+            return reader.fail(where, "turn must be 0 to 3 quarter turns");
+        }
+        layer.turn = static_cast<sim::QuarterTurn>(yyjson_get_uint(turn));
+    }
+    if (const auto* variant = yyjson_obj_get(item, "variant")) {
+        if (!yyjson_is_uint(variant) || yyjson_get_uint(variant) >= 32) {
+            return reader.fail(where, "variant must be 0 to 31");
+        }
+        layer.variant = static_cast<u32>(yyjson_get_uint(variant));
+    }
+    return !reader.failed();
+}
+
+bool read_layers(Reader& reader, const yyjson_val* list, std::string_view key, BiomeScene& scene) {
     if (!yyjson_is_arr(list) || yyjson_arr_size(list) == 0 || yyjson_arr_size(list) > kMaxLayers) {
         return reader.fail(key, "expected 1 to {} layers", kMaxLayers);
     }
@@ -89,19 +114,33 @@ bool read_layers(Reader& reader, const yyjson_val* list, std::string_view key,
     usize             count = 0;
     const yyjson_val* item  = nullptr;
     yyjson_arr_foreach(list, index, count, item) {
-        const auto where = std::format("{}[{}]", key, index);
-        if (!reader.only(item, where,
-                         {"model", "x", "y", "spacing", "phase", "chance", "turn", "variant"})) {
+        const auto where    = std::format("{}[{}]", key, index);
+        const bool crossing = key == "crossing";
+        const bool valid =
+            crossing
+                ? reader.only(item, where, {"model", "x", "y", "z", "scale", "turn", "variant"})
+                : reader.only(item, where,
+                              {"model", "x", "y", "spacing", "phase", "chance", "turn", "variant",
+                               "setback"});
+        DecorLayer layer;
+        if (!valid || !read_layer(reader, item, where, layer)) {
             return false;
         }
-        const auto model = reader.string(item, where, "model");
-        if (!model || !valid_id(*model)) {
-            return reader.fail(where, "invalid model");
+        if (crossing) {
+            const auto z     = reader.number(item, where, "z", 0, kBankReach);
+            const auto scale = yyjson_obj_get(item, "scale") != nullptr
+                                   ? reader.number(item, where, "scale", 0.1, 1.0)
+                                   : std::optional{1.0f};
+            if (!z || !scale) {
+                return false;
+            }
+            scene.crossing.push_back({.model    = layer.model,
+                                      .variant  = layer.variant.value_or(0),
+                                      .position = {layer.x, layer.y, *z},
+                                      .turn     = layer.turn,
+                                      .scale    = *scale});
+            continue;
         }
-        DecorLayer layer;
-        layer.model   = asset_id(*model);
-        layer.x       = reader.number(item, where, "x", -2000, 2000).value_or(0);
-        layer.y       = reader.number(item, where, "y", -500, 500).value_or(0);
         layer.spacing = reader.number(item, where, "spacing", 60, 2000).value_or(0);
         layer.phase   = reader.number(item, where, "phase", 0, 2000).value_or(0);
         if (yyjson_obj_get(item, "chance") != nullptr) {
@@ -110,22 +149,16 @@ bool read_layers(Reader& reader, const yyjson_val* list, std::string_view key,
                 return reader.fail(where, "chance must be positive");
             }
         }
-        if (const auto* turn = yyjson_obj_get(item, "turn")) {
-            if (!yyjson_is_uint(turn) || yyjson_get_uint(turn) > 3) {
-                return reader.fail(where, "turn must be 0 to 3 quarter turns");
+        if (yyjson_obj_get(item, "setback") != nullptr) {
+            if (key != "layers" || index == 0) {
+                return reader.fail(where, "setback requires a side layer");
             }
-            layer.turn = static_cast<sim::QuarterTurn>(yyjson_get_uint(turn));
-        }
-        if (const auto* variant = yyjson_obj_get(item, "variant")) {
-            if (!yyjson_is_uint(variant) || yyjson_get_uint(variant) >= 32) {
-                return reader.fail(where, "variant must be 0 to 31");
-            }
-            layer.variant = static_cast<u32>(yyjson_get_uint(variant));
+            layer.setback = reader.number(item, where, "setback", 0, kBankReach).value_or(0);
         }
         if (reader.failed()) {
             return false;
         }
-        layers.push_back(layer);
+        (key == "departure" ? scene.departure : scene.layers).push_back(layer);
     }
     return true;
 }
@@ -188,13 +221,11 @@ bool read_scene(Reader& reader, const yyjson_val* root, BiomeScene& scene) {
         pieces != nullptr && !read_pieces(reader, pieces, scene.pieces)) {
         return false;
     }
-    if (const auto* layers = yyjson_obj_get(root, "layers");
-        layers != nullptr && !read_layers(reader, layers, "layers", scene.layers)) {
-        return false;
-    }
-    if (const auto* departure = yyjson_obj_get(root, "departure");
-        departure != nullptr && !read_layers(reader, departure, "departure", scene.departure)) {
-        return false;
+    for (const auto* key : {"layers", "departure", "crossing"}) {
+        if (const auto* list = yyjson_obj_get(root, key);
+            list != nullptr && !read_layers(reader, list, key, scene)) {
+            return false;
+        }
     }
     if (scene.layers.empty() != scene.departure.empty()) {
         return reader.fail("layers", "layers and departure must be supplied together");
@@ -291,7 +322,7 @@ std::expected<Biome, Error> read_biome(std::string_view json, std::string_view s
     if (!reader.only(root, "the file",
                      {"version", "biome", "description", "opening", "models", "music", "runway",
                       "runwayLift", "segments", "ambiances", "pieces", "layers", "departure",
-                      "edge", "rotors", "waterLevel"})) {
+                      "edge", "rotors", "waterLevel", "crossing"})) {
         return Fail(reader.error());
     }
     const std::optional<f32> version = reader.number(root, "version", "version", 0, 1e9);

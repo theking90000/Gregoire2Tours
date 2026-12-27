@@ -1,3 +1,5 @@
+#include <g2t/core/math/box.hpp>
+#include <g2t/sim/lanes.hpp>
 #include <g2t/view/biome_layout.hpp>
 #include <g2t/world/decor.hpp>
 
@@ -27,6 +29,27 @@ namespace {
     const auto* model = streamed_entry(catalog, edge->model, biome.models);
     return model != nullptr && model->category == assets::Category::Scenery &&
            model->variants.size() == 1 && model->variants.front().bounds.max.y + edge->y <= 0;
+}
+
+[[nodiscard]] bool valid_layer(const world::DecorLayer& layer,
+                               const assets::Entry*     model) noexcept {
+    return model != nullptr && model->category == assets::Category::Scenery &&
+           model->variants.size() <= 32 && layer.variant.value_or(0) < model->variants.size();
+}
+
+// Keep even the streaming silhouette outside all three lanes.
+[[nodiscard]] bool valid_bank(const world::BiomeScene& scene, const world::DecorPiece& piece,
+                              const assets::Entry* model) noexcept {
+    if (model == nullptr || model->category != assets::Category::Scenery ||
+        piece.variant >= model->variants.size() ||
+        scene.rotor(piece.model, piece.variant) != nullptr) {
+        return false;
+    }
+    const Box bounds =
+        quarter_turned(model->variants[piece.variant].bounds, static_cast<u32>(piece.turn));
+    constexpr f32 kEdge = 1.5f * sim::kLanes.lane_spacing;
+    return piece.position.x + bounds.min.x * piece.scale >= kEdge ||
+           piece.position.x + bounds.max.x * piece.scale <= -kEdge;
 }
 
 [[nodiscard]] bool has_parent(const world::BiomeScene& scene, const world::Rotor& rotor) noexcept {
@@ -88,23 +111,27 @@ std::expected<world::BiomeLayout, world::Error> biome_layout(const world::Biome&
     if (!valid_edge(biome, catalog)) {
         return invalid("edge");
     }
+    for (usize i = 0; i < layout.scene.crossing.size(); ++i) {
+        const auto& piece = layout.scene.crossing[i];
+        if (!valid_bank(layout.scene, piece, streamed(piece.model))) {
+            return invalid(std::format("crossing[{}]", i));
+        }
+    }
     for (auto* layers : {&layout.scene.layers, &layout.scene.departure}) {
         for (usize i = 0; i < layers->size(); ++i) {
             auto&       layer = layers->at(i);
             const auto* model = streamed(layer.model);
-            if (model == nullptr || model->category != assets::Category::Scenery ||
-                model->variants.size() > 32 ||
-                layer.variant.value_or(0) >= model->variants.size()) {
+            if (!valid_layer(layer, model)) {
                 return invalid(std::format(
                     "{}[{}]", layers == &layout.scene.layers ? "layers" : "departure", i));
             }
             layer.variants = static_cast<u32>(model->variants.size());
         }
     }
-    for (const auto& rotor : layout.scene.rotors) {
-        if (!valid_rotor(biome, catalog, rotor)) {
-            return invalid("rotor or parent");
-        }
+    if (!std::ranges::all_of(layout.scene.rotors, [&](const world::Rotor& rotor) {
+            return valid_rotor(biome, catalog, rotor);
+        })) {
+        return invalid("rotor or parent");
     }
     return layout;
 }

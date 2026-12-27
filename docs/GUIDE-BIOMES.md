@@ -165,6 +165,8 @@ champs facultatifs, voir aussi [le décor d’essai](../assets/world/biomes/essa
 | `runwayLift` | 0 | Surélévation de la piste et du hangar en mètres, de 0 à 100. |
 | `pieces` | Modèles des cimes | Modèles des obstacles et des surfaces par rôle (§4). |
 | `layers` et `departure` | Tours des cimes | Rangées de décor en vol et autour de la piste (§4). |
+| `crossing` | Aucun | Éléments latéraux à placer une fois près de chaque joint, à l’entrée comme à la sortie (§4). |
+| `edge` | Aucun | Rangée de soutènement à la limite des cimes (§4). |
 | `waterLevel` | Aucun | Niveau de l’eau sous les voies, de −10 à 0 m, pour les décors à dalles. Active le sillage au ras de la surface. |
 | `rotors` | Aucun | Pièces tournantes visuelles sans collision sur les mâts et les tours (§4). |
 | `music` | `music.race` | Identifiant de la musique de course dans le catalogue sonore. Les décors actuels partagent la même piste. |
@@ -249,11 +251,11 @@ accepte de 1 à 16 rangées de modèles sans collision, de catégorie
 Le départ du vol sert d’origine. Les mètres comptent vers l’avant dans
 `layers` et vers l’arrière dans `departure`. Avec ces valeurs, la première
 dalle est centrée à 60 m, puis une autre à 180 m et ainsi de suite.
-La première rangée de `layers` sert de référence pour placer la jonction
-entre deux décors au milieu du passage calme. Y mettre le sol, avec
+La première rangée de `layers` fixe la grille de la rive de chaque décor.
+Y mettre le sol, avec
 `phase` égal à la moitié de `spacing` pour commencer au bord d’une dalle.
-Entre deux sols, le moteur choisit le joint de la plus grande dalle
-le plus proche du milieu du passage. Employer des pas dont le plus
+Pour le raccord droit, le moteur choisit le joint de la plus grande
+dalle le plus proche du milieu du passage. Employer des pas dont le plus
 grand est un multiple entier du plus petit, tous calés sur le départ.
 Ainsi une dalle de 240 m en campagne rejoint deux dalles de 120 m au
 port dans les deux sens. Garder le plus grand pas sous la longueur
@@ -275,6 +277,7 @@ la base en pente des parois recouvre le sable sur un mètre. Elle reste
 | `turn` | Entier de 0 à 3, 0 par défaut | Quarts de tour autour de l’axe vertical |
 | `variant` | Entier de 0 à 31, variante existante | Sans ce champ, tirage parmi les variantes disponibles |
 | `chance` | Plus de 0 et jusqu’à 1, 1 par défaut | Probabilité de poser chaque copie |
+| `setback` | 0 à 240 m, 0 par défaut | Si positif, écarter les copies dont le centre tombe à cette distance du joint ou plus près. Réservé aux rangées de `layers` après la première. |
 
 Le tirage dépend de la graine, du rang dans la liste et du numéro de la
 copie. Il reste stable quand la caméra avance. Vérifier le départ pendant
@@ -295,6 +298,70 @@ demi-tour à la sortie. Placer de 1 à 8 exemplaires espacés de 60 à 500 m,
 avec tous les centres entre −2 000 et 2 000 m en x. La base en y doit
 rester entre −500 et 0 m, le sommet au niveau du sol ou dessous. Vérifier
 les deux sens de passage. Cette bordure ne sert qu’entre tours et dalles.
+
+### Composer une entrée et une sortie
+
+La même composition se lit dans les deux sens. La première rangée de
+`layers` conserve le sol jusqu’à la rive. Pour ouvrir les côtés, réserver
+la place avec `setback`, puis placer de 1 à 16 copies dans `crossing`.
+Par exemple, deux ressauts du [canyon](../assets/world/biomes/canyon.json)
+laissent une ouverture de plus en plus large vers la rive.
+
+```json
+"crossing": [
+  { "model": "canyon.wall", "x": 253, "y": -25, "z": 162, "variant": 0, "scale": 0.66 },
+  { "model": "canyon.wall", "x": 279, "y": -19, "z": 45,  "variant": 3, "scale": 0.35 }
+]
+```
+
+`z` mesure la distance **à l’intérieur du décor**, de 0 à 240 m à partir
+de la rive. Seul le signe du décalage longitudinal change à la sortie.
+`x`, `y` et `turn` ont le même sens que dans `layers`. La variante vaut
+0 par défaut. L’échelle uniforme `scale` va de 0,1 à 1 et vaut 1 par défaut.
+Choisir un modèle `scenery` du même chargement, sans rotor. Après rotation
+et mise à l’échelle, sa boîte doit rester entièrement hors des trois voies
+(au-delà de 69 m de part ou d’autre de l’axe). Vérifier aussi sa profondeur,
+notamment entre une dalle de 120 m et une de 240 m.
+
+À l’annonce du décor suivant, `App::prepare_crossing` donne la priorité
+au sol de la première rangée et, depuis les cimes, à la bordure `edge`.
+Les variantes de `crossing` suivent dans la même file de téléchargement.
+Garder peu de variantes différentes pour laisser la suite du décor arriver
+à temps sur une connexion lente.
+
+### Accorder le décor au virage
+
+Dans un bloc dégagé, `view::CrossingPath` relie deux pistes distinctes.
+Le premier virage dépend du décor quitté, le profil d’approche de celui
+rejoint. Le tracé est échantillonné entre 6,5 et 84 % du bloc. Sa tangente
+définit le repère de vol. Les deux pistes conservent chacune leur orientation
+dans le paysage. La simulation et le changement de voie suivent toujours la
+distance de course. `view::CrossingFlight` accompagne la pente et rend le
+cadrage normal avant le prochain obstacle.
+
+Dans [scene_banks.cpp](../game/view/src/scene_banks.cpp), les rives se
+calent sur les bords de dalle les plus proches de 15 % du bloc au départ
+et de 72 % à l’arrivée. Le sol de la baie, de la vallée ou du quartier bas
+passe sous les deux rives. Vérifier l’intérieur des virages depuis les
+trois voies. La normale de la rive oriente l’écume sur les sols proches
+de l’eau. Les cimes étagent les tours latérales sur 200 m.
+
+[scene_crossing.cpp](../game/view/src/scene_crossing.cpp) associe le
+mouvement des rives à leur première rangée, ou aux tours en l’absence de
+rangées. Un changement de modèle de sol demande de revoir cette association.
+[scene_interlude.cpp](../game/view/src/scene_interlude.cpp) choisit la scène
+intermédiaire selon les deux identifiants de tronçons. Ses assemblages
+emploient les maillages résidents. L’animation suit la distance parcourue,
+y compris en pause et en postcombustion. Voir la
+[répartition des scènes](chantiers/C51-transitions-mondes.md#traversées-de-la-v5).
+
+Observer l’approche dès 1 km. À 260 m d’altitude en paysage, le sol sort
+du champ bien avant le survol. Contrôler aussi le dégagement des ailes
+et la première esquive en portrait, en changeant de voie dans le virage.
+Les graines 521, 136 et 28 montrent la grotte, la grue et le viaduc.
+Pour tester les deux sens entre canyon et côte avec une descente du jetpack,
+utiliser les graines 7 et 66 avec
+`--start-time=180 --biome-every=32 --bonus=afterburner`.
 
 ### Animer des pales
 

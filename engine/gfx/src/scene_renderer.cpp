@@ -17,7 +17,7 @@ namespace {
 static_assert(sizeof(lighting_t) == 15 * sizeof(Vec4), "lighting block: vec4s only (std140)");
 static_assert(sizeof(frame_t) == (2 * sizeof(Mat4)) + sizeof(Vec4));
 static_assert(sizeof(shadow_frame_t) == sizeof(Mat4));
-static_assert(sizeof(batch_t) == sizeof(Vec4));
+static_assert(sizeof(batch_t) == 4 * sizeof(Vec4));
 static_assert(sizeof(sky_frame_t) == 4 * sizeof(Vec4));
 static_assert(sizeof(bubble_frame_t) == sizeof(Mat4) + (5 * sizeof(Vec4)));
 
@@ -128,6 +128,10 @@ void instanced_layout(sg_pipeline_desc& desc, int position, int normal, int colo
 struct Emphasis {
     std::span<const bool> emphasized;
     std::span<const f32>  glow;
+    std::span<const bool> surface;
+    Vec4                  surface_band;
+    Vec4                  surface_color;
+    Vec4                  surface_axis;
     f32                   scenery   = 0.0f;
     f32                   clearance = 0.0f;
 };
@@ -142,14 +146,19 @@ void draw_batches(const DrawList& list, const MeshStore& meshes, sg_buffer insta
             const bool full =
                 batch.mesh < emphasis->emphasized.size() && emphasis->emphasized[batch.mesh];
             const f32 glow = batch.mesh < emphasis->glow.size() ? emphasis->glow[batch.mesh] : 0.0f;
+            const bool surface =
+                batch.mesh < emphasis->surface.size() && emphasis->surface[batch.mesh];
             const Vec4 wanted{
                 full ? 1.0f : emphasis->scenery,
                 full ? emphasis->clearance : 0.0f,
                 glow,
-                0.0f,
+                surface ? 1.0f : 0.0f,
             };
-            if (!applied || wanted.x != last.x || wanted.y != last.y || wanted.z != last.z) {
-                const batch_t block{.emphasis = wanted};
+            if (!applied || wanted != last) {
+                const batch_t block{.emphasis      = wanted,
+                                    .surface_band  = emphasis->surface_band,
+                                    .surface_color = emphasis->surface_color,
+                                    .surface_axis  = emphasis->surface_axis};
                 sg_apply_uniforms(UB_batch, SG_RANGE(block));
                 applied = true;
                 last    = wanted;
@@ -374,8 +383,14 @@ void SceneRenderer::draw(const FrameParams& frame, const DrawList& list, const M
         const Emphasis emphasis{
             .emphasized = emphasized,
             .glow       = glow,
-            .scenery    = frame.lighting.rim_scenery,
-            .clearance  = frame.lighting.emphasized_clearance,
+            .surface    = frame.surface.meshes,
+            .surface_band =
+                xyz(frame.surface.centre * (1.0f / frame.fog.end),
+                    frame.surface.reach > 0.0f ? frame.fog.end / frame.surface.reach : 0.0f),
+            .surface_color = rgb(frame.surface.color, frame.surface.fringe),
+            .surface_axis  = {frame.surface.normal.x, frame.surface.normal.y, 0, 0},
+            .scenery       = frame.lighting.rim_scenery,
+            .clearance     = frame.lighting.emphasized_clearance,
         };
         draw_batches(list, meshes, instances_.get(), shadow_texture_.get(), shadow_sampler_.get(),
                      counters_, &emphasis);

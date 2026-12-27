@@ -65,7 +65,8 @@ void SceneView::add_power_ups(const world::World& world, Vec3d plane, f32 speed,
         plane.z - kBehind, plane.z + static_cast<f64>(frame_.fog.end),
         [&](world::PowerUpRef ref, const world::PowerUpSpot& spot) {
             if (taken == nullptr || !taken->contains(ref)) {
-                place(spot.kind, spot.centre + Vec3d{0.0, static_cast<f64>(bob), 0.0}, 1.0f);
+                place(spot.kind, path_.place(spot.centre) + Vec3d{0.0, static_cast<f64>(bob), 0.0},
+                      1.0f);
             }
         });
     if (taken == nullptr) {
@@ -82,8 +83,8 @@ void SceneView::add_power_ups(const world::World& world, Vec3d plane, f32 speed,
             return;
         }
         const Seconds ridden = std::max(flown - taking.time, 0.0);
-        const Vec3d   at =
-            spot->centre + Vec3d{0.0, static_cast<f64>(bob), static_cast<f64>(speed) * ridden};
+        const Vec3d   at     = path_.place(spot->centre) +
+                               Vec3d{0.0, static_cast<f64>(bob), static_cast<f64>(speed) * ridden};
         if (since < look.pop_swell) {
             const f32 t = anim::ease(anim::Ease::QuadOut, static_cast<f32>(since / look.pop_swell));
             place(taking.kind, at, lerp(1.0f, look.pop_scale, t));
