@@ -65,7 +65,7 @@ inline constexpr u32 kCraftCatalogVersion = 1;
 
 // At most this many moving parts, trail points and nozzles a craft: the
 // view draws them from fixed memory (view::CraftLook).
-inline constexpr usize kMaxCraftParts  = 4;
+inline constexpr usize kMaxCraftParts  = 7;
 inline constexpr usize kMaxCraftPoints = 2;
 
 // Every craft of the hangar, in its order: the first is free and flown by

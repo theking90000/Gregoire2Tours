@@ -40,9 +40,23 @@ static_assert(std::tuple_size_v<decltype(view::CraftLook::nozzles)> == progress:
     return view::ShopTier::Free;
 }
 
-// Whether `model` can be drawn: the standard plane always (essential).
-[[nodiscard]] bool arrived(const assets::Library& library, AssetId model) noexcept {
-    return model == view::kPlaneModel || library.state(model) == assets::LoadState::Ready;
+// The renderer keeps the previous character on screen until the full
+// silhouette arrives. Keep the shop's loading hint for the same interval.
+[[nodiscard]] assets::LoadState preview_state(const assets::Library& library,
+                                              const view::CraftLook& look) noexcept {
+    if (look.model == view::kPlaneModel) {
+        return assets::LoadState::Ready;
+    }
+    const auto body = library.state(look.model);
+    if (body == assets::LoadState::Ready && look.articulated()) {
+        for (const auto& part : look.spinning()) {
+            const auto state = library.state(part.model);
+            if (state != assets::LoadState::Ready) {
+                return state;
+            }
+        }
+    }
+    return body;
 }
 
 // Asks for a craft's model and its spinning parts'.
@@ -230,7 +244,8 @@ PlaneLooks GameShop::update(view::GameScreen screen, std::optional<usize> looked
     }
     const view::CraftLook flown = look_of(flown_craft(catalog), flown_livery(catalog));
     request(library, flown, kWornPriority);
-    if (arrived(library, flown.model)) {
+    if (flown.model == view::kPlaneModel ||
+        library.state(flown.model) == assets::LoadState::Ready) {
         shown_.plane = flown;
     }
     // The craft parked in the hangar: the card looked at, in the shop only;
@@ -246,9 +261,10 @@ PlaneLooks GameShop::update(view::GameScreen screen, std::optional<usize> looked
     stale_look_                  = false;
     const view::CraftLook wanted = look_of(craft, craft.liveries[card]);
     request(library, wanted, kLookedPriority);
-    if (arrived(library, wanted.model)) {
+    const auto state = preview_state(library, wanted);
+    if (state == assets::LoadState::Ready) {
         shown_.parked = wanted;
-    } else if (library.state(wanted.model) == assets::LoadState::Failed) {
+    } else if (state == assets::LoadState::Failed) {
         // Logged by the library, never retried: the craft keeps the livery
         // it has; it can still be bought.
         unavailable_ = true;

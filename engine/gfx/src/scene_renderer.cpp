@@ -14,7 +14,7 @@ namespace g2t::gfx {
 
 namespace {
 
-static_assert(sizeof(lighting_t) == 14 * sizeof(Vec4), "lighting block: vec4s only (std140)");
+static_assert(sizeof(lighting_t) == 15 * sizeof(Vec4), "lighting block: vec4s only (std140)");
 static_assert(sizeof(frame_t) == (2 * sizeof(Mat4)) + sizeof(Vec4));
 static_assert(sizeof(shadow_frame_t) == sizeof(Mat4));
 static_assert(sizeof(batch_t) == sizeof(Vec4));
@@ -71,9 +71,11 @@ static_assert(sizeof(bubble_frame_t) == sizeof(Mat4) + (5 * sizeof(Vec4)));
                 shadow_texel,
                 with_map ? 1.0f : 0.0f,
             },
-        .blob = xyz(frame.shadow.blob_centre * (1.0f / frame.fog.end),
-                    with_map ? 0.0f : frame.shadow.blob_radius / frame.fog.end),
-        .rim  = rgb(light.rim, light.rim_sharpness),
+        .blob    = xyz(frame.shadow.blob_centre * (1.0f / frame.fog.end),
+                       with_map ? 0.0f : frame.shadow.blob_radius / frame.fog.end),
+        .contact = xyz(frame.shadow.contact_centre * (1.0f / frame.fog.end),
+                       frame.shadow.contact_radius / frame.fog.end),
+        .rim     = rgb(light.rim, light.rim_sharpness),
     };
 }
 

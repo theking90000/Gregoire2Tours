@@ -1,6 +1,6 @@
 /**
  * The crafts of the hangar (C33): the airliner, three other aircraft
- * and the five Italian brainrots, each with its liveries and its
+ * and the seven Italian brainrots, each with its liveries and its
  * price; and the other candidates, sketched for the gallery only
  * (SKETCHES). The one source: models.mjs makes their models from it
  * (craftModels) and `just assets` writes the game's craft catalog,
@@ -10,7 +10,7 @@
  * Fair play (decision 2): every craft has the airliner's collision box
  * (PLANE_BOX) and flight; only the look changes. All sit within the airliner's
  * bounds. The C33 aircraft also have minimum fill ratios (craft-fit.mjs).
- * The five upright C53 silhouettes deliberately stay character-shaped.
+ * The upright character silhouettes deliberately stay character-shaped.
  *
  * Model ids (all on demand, category plane):
  *   plane.<character>[.<part>]     character body or moving part
@@ -111,54 +111,87 @@ export const CRAFTS = [
       { id: "eclipse", name: "Éclipse", tier: "rare", idea: "Rare : noir, bandes or, lumières orangées.", colors: { body: "#17181C", main: "#C9A23F", accent: "#FF9F1C" } },
     ],
   },
-  // Hips fold over the thighs, shins hinge back underneath.
-  character("tung", "Tung Tung Tung Sahur", "tung-tung-tung-sahur", 160,
-    { duck_pitch: 58, duck_shift: [0, -5.2, -2.1], jump_turn: [10, -32, 9] },
+  // Shins and feet form a single piece. All running angles are relative
+  // to the course: the bat can counter the stride independently of the legs.
+  character("tung", "Tung Tung Tung Sahur", "tung-tung-tung-sahur", 154,
+    { duck_pitch: 58, duck_shift: [0, -0.85, -1.95], jump_turn: [10, -32, 9] },
     [
-      { ...stride("left", [1.4, 6.1, 0.45], 0.39), fold: [-126, 16, 20], jump_fold: [-91, 4, 15] },
-      { ...stride("right", [0.1, 6.1, 0.45], -0.39), fold: [-126, -16, -20], jump_fold: [18, 0, -13] },
-      hinge("shin-left", [1.871, 3.416, 0.484], [109, 0, 0], { parent: 1, jump_fold: [101, 0, 0] }),
-      hinge("shin-right", [-0.330, 3.416, 0.411], [109, 0, 0], { parent: 2, jump_fold: [53, 0, 0] }),
+      { ...stride("left", [1.4, 6.1, 0.45], 0.39), fold: [-55, 10, 25], jump_fold: [-85, 4, 15] },
+      { ...stride("right", [0.1, 6.1, 0.45], -0.39), fold: [-55, -10, -25], jump_fold: [22, 0, -13] },
+      hinge("shin-left", [1.871, 3.416, 0.484], [14, 0, 0], { parent: 1, jump_fold: [18, 0, 0] }),
+      hinge("shin-right", [-0.330, 3.416, 0.411], [14, 0, 0], { parent: 2, jump_fold: [78, 0, 0] }),
     ],
     [1.4, 1, 0.4], [1.4, 1, 0.4], { body: "#BC742E", main: "#793F25", accent: "#F5C36C" }),
-  // Spread the front fins and sweep the trailing sneaker back. Flatten the dorsal fin.
-  character("tralalero", "Tralalero Tralala", "tralalero-tralala", 122,
-    { duck_pitch: -3, duck_shift: [0, -4.7, 0], jump_turn: [-13, 30, -10] },
+  // The collars are the three ankles. Each fin reaches from a shoulder
+  // on the moving body to the corresponding shoe, even when riding.
+  character("tralalero", "Tralalero Tralala", "tralalero-tralala", 127,
+    { duck_pitch: -3, duck_shift: [0, -1.1, 0.55], jump_turn: [-10, 19, -8] },
     [
-      { ...stride("left", [2, 8, 3.4], 0.28), fold: [5, 0, 41], jump_fold: [54, 6, 25] },
-      { ...stride("right", [-2, 8, 3.4], -0.28), fold: [5, 0, -41], jump_fold: [-46, -5, -17] },
-      { ...stride("rear", [-1, 6, -4], 0.2, 20), fold: [64, 0, 0], jump_fold: [46, 0, 0] },
+      { ...stride("left", [6.24, 2.5, 2.85], 0.28, 8), slide: [0.7, 0, -1], jump_fold: [38, 6, 12], jump_slide: [1, 3, -2.8] },
+      { ...stride("right", [-5.74, 2.5, 3.8], -0.28, 8), slide: [-0.7, 0, -1], jump_fold: [-24, -5, -12], jump_slide: [0.6, 2.2, 2.8] },
+      { ...stride("rear", [-0.5, 1.9, -6.5], 0.2, 8), slide: [0, 0, -1], jump_fold: [40, 0, 0], jump_slide: [-2.4, 2.8, -1] },
       hinge("dorsal", [0.25, 11.8, 2.9], [0, 0, 70]),
+      hinge("fin-left", [2.4, 8, 3.4], [0, 0, 0]),
+      hinge("fin-right", [-1.9, 8, 3.4], [0, 0, 0]),
+      hinge("fin-rear", [-0.95, 6.1, -2.4], [0, 0, 0]),
     ],
     [6.4, 1, 3], [6.4, 1, 3], { body: "#476C93", main: "#008AE2", accent: "#F2FBFF" }),
   // The monkey ducks back into its banana and spreads the side peels.
-  character("chimpanzini", "Chimpanzini Bananini", "chimpanzini-bananini", -154,
-    { duck_pitch: 4, duck_shift: [0, -3.1, 0], jump_turn: [-16, -34, -18] },
+  character("chimpanzini", "Chimpanzini Bananini", "chimpanzini-bananini", -159,
+    { duck_pitch: 4, duck_shift: [0, 0.25, 0], jump_turn: [-12, -20, -13] },
     [
-      { ...stride("left", [2, 7.4, 0], 0.24), fold: [0, 0, 43], jump_fold: [18, 0, 85] },
-      { ...stride("right", [-2, 7.4, -0.4], -0.24), fold: [0, 0, -43], jump_fold: [-15, 0, -77] },
+      { ...stride("left", [2, 7.4, 0], 0.24, 8.6), fold: [0, 0, 43], jump_fold: [18, 0, 73] },
+      { ...stride("right", [-2, 7.4, -0.4], -0.24, 8.6), fold: [0, 0, -43], jump_fold: [-15, 0, -71] },
       hinge("head", [0, 8, 0], [52, 0, 0], { slide: [0, -1.6, -0.75], jump_fold: [-12, 0, 0], jump_slide: [0, 1.1, 0] }),
     ],
     [5.6, 4.5, 0], [1.5, 2.5, -1], { body: "#F6BE21", main: "#6F951B", accent: "#FFEAA3" }),
   // Lower the snout and tail and reel the payload into the belly.
   character("bombardino", "Bombardino Crocodilo", "bombardino-crocodilo", 151,
-    { duck_pitch: -4, duck_shift: [0, -5.6, 0], jump_turn: [-7, -15, 15] },
+    { duck_pitch: -4, duck_shift: [0, -2.05, 0], jump_turn: [-5, -4, 4] },
     [
       propeller("left", 8.725), propeller("right", -8.725),
       hinge("head", [0, 8.8, 5], [21, 0, 0], { jump_fold: [-12, 0, 0] }),
       hinge("payload", [0, 5.7, 0.65], [8, 0, 0], { slide: [0, 3.4, -1.5], jump_fold: [18, 0, 0] }),
     ],
     [21, 8.8, -5], [8.7, 7.9, -6.4], { body: "#C2CFDB", main: "#36675C", accent: "#FBB32C" }),
-  // The cactus kneels, folding each sandal back under its own leg.
-  character("lirili", "Lirili Larila", "lirili-larila", -133,
-    { duck_pitch: 9, duck_shift: [0, -6.7, 0], jump_turn: [-10, -32, 6] },
+  // The legs connect the moving hips to the two sandals. The lower trunk
+  // hangs from the jaw independently of the fixed tusks.
+  character("lirili", "Lirili Larila", "lirili-larila", -141,
+    { duck_pitch: 7, duck_shift: [0, -2.6, 0], jump_turn: [-9, -19, 5] },
     [
-      hinge("front-leg", [-0.19, 6.604, 1.057], [-40, 0, -24], { slide: [0, 1.8, 0], jump_fold: [-41, 0, -10] }),
-      hinge("back-leg", [0.184, 6.666, -4.001], [24, 0, 27], { slide: [0, 1.8, 0], jump_fold: [42, 0, 11] }),
-      { ...stride("front", [-0.5, 1.5, 2.3], 0.16, 8), parent: 1, fold: [29, 0, 23], jump_fold: [13, 0, 5] },
-      { ...stride("back", [0.6, 1.5, -4.5], -0.16, 8), parent: 2, fold: [-35, 0, -26], jump_fold: [18, 0, -8] },
+      hinge("front-leg", [-0.19, 6.604, 1.057], [0, 0, 0]),
+      hinge("back-leg", [0.184, 6.666, -4.001], [0, 0, 0]),
+      { ...stride("front", [-0.5, 1.5, 2.3], 0.16, 7.2), slide: [-0.3, 0, 1.3], jump_fold: [-26, -8, 3], jump_slide: [-0.9, 2.6, 2.2] },
+      { ...stride("back", [0.6, 1.5, -4.5], -0.16, 7.2), slide: [0.3, 0, -1.2], jump_fold: [34, 8, -4], jump_slide: [0.3, 2.1, -2.3] },
+      hinge("trunk", [0, 9.97, 5.89], [-35, 0, 20], { jump_fold: [-38, 0, 39] }),
     ],
     [1.7, 1, -3.8], [1.7, 1, -3.8], { body: "#809639", main: "#764729", accent: "#EDC789" }),
+  // The head and arms follow the torso. Hip and shoe pairs share the
+  // same order on both rigs, with the left (+x) before the right.
+  character("patapim", "Brr Brr Patapim", "brr-brr-patapim", 157,
+    { duck_pitch: 7, duck_shift: [0, -2.65, 0] },
+    [
+      hinge("head", [0, 11.976, 0.011], [0, 0, 0]),
+      hinge("arm-left", [2.42, 10.81, -2.269], [0, 0, 0]),
+      hinge("arm-right", [-2.42, 10.81, -2.269], [0, 0, 0]),
+      hinge("leg-left", [1.7, 8.68, -2.039], [0, 0, 0]),
+      hinge("leg-right", [-1.7, 8.68, -2.039], [0, 0, 0]),
+      stride("foot-left", [2.63, 0, -1.944], 0.3, 2 * Math.PI * 1.14),
+      stride("foot-right", [-2.63, 0, -2.384], -0.3, 2 * Math.PI * 1.14),
+    ],
+    [3.7, 6, -2], [2.63, 0.8, -4.4], { body: "#86502A", main: "#488332", accent: "#EEAC65" }),
+  character("cappuccina", "Ballerina Cappuccina", "ballerina-cappuccina", -155,
+    { duck_pitch: 9, duck_shift: [0, -2.8, 0] },
+    [
+      hinge("head", [-0.13, 11.013, 0.145], [0, 0, 0]),
+      hinge("arm-left", [1.233, 9.91, 0.163], [0, 0, 0]),
+      hinge("arm-right", [-1.493, 9.91, 0.163], [0, 0, 0]),
+      hinge("leg-left", [0.481, 6.564, 0.145], [0, 0, 0]),
+      hinge("leg-right", [-0.742, 6.564, 0.145], [0, 0, 0]),
+      stride("shoe-left", [0.421, 0, 0.666], 0.3, 2 * Math.PI / 0.99),
+      stride("shoe-right", [-0.681, 0, -0.376], -0.3, 2 * Math.PI / 0.99),
+    ],
+    [3.85, 5.3, 0], [0.65, 0.45, -0.4], { body: "#FFF1DB", main: "#EF618E", accent: "#CF8D32" }),
 ];
 
 /** The other candidates (decision 1), sketched in one livery for the gallery; never built for the game. */

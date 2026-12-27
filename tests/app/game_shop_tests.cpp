@@ -364,10 +364,12 @@ TEST_CASE("game shop: each brainrot is previewed, bought once and flown from the
     const auto&            catalog = testing::game_crafts();
     auto                   menu    = std::make_unique<view::ShopScreen>(testing::game_font().font);
     constexpr input::Event kEnter{.type = input::EventType::KeyDown, .key = input::Key::Enter};
-    for (const auto* id : {"tung", "tralalero", "chimpanzini", "bombardino", "lirili"}) {
+    for (const auto* id :
+         {"tung", "tralalero", "chimpanzini", "bombardino", "lirili", "patapim", "cappuccina"}) {
         CAPTURE(id);
         const auto& craft = craft_named(id);
         REQUIRE(craft.liveries.size() == 1);
+        CHECK(craft.price == 5000);
         const AssetId model = craft.liveries.front().model_id;
         static_cast<void>(shop.shop.update(GameScreen::Shop, 0, shop.library));
         const u64 balance = shop.shop.frame().balance;
@@ -376,9 +378,14 @@ TEST_CASE("game shop: each brainrot is previewed, bought once and flown from the
             return drawn.parked.model == model;
         });
         CHECK(preview.parked.model == model);
+        CHECK_FALSE(shop.shop.frame().loading);
+        for (const auto& part : preview.parked.spinning()) {
+            CHECK(shop.library.state(part.model) == assets::LoadState::Ready);
+        }
         CHECK(preview.plane.model != model);
+        CHECK(preview.parked.preview_yaw == craft.preview_yaw);
+        CHECK(preview.parked.preview_yaw != 0.0f);
         if (craft.id == "tung") {
-            CHECK(preview.parked.preview_yaw == 160.0f);
             CHECK(preview.parked.body_at.y > 5.0f);
             CHECK(preview.parked.body_at.y < 7.0f);
             CHECK(preview.parked.duck_pitch != 0.0f);
@@ -420,6 +427,11 @@ TEST_CASE("game shop: each brainrot is previewed, bought once and flown from the
         save::Saves reloaded{*shop.storage, 42, fixed_clock};
         reloaded.load();
         CHECK(progress::flown(reloaded.profile(), catalog).id == id);
+        // Keep all earlier purchases as the new characters are equipped.
+        for (const auto& owned :
+             catalog.crafts().first(craft_index(id) + 1).subspan(craft_index("tung"))) {
+            CHECK(progress::owns(reloaded.profile(), owned));
+        }
     }
 }
 

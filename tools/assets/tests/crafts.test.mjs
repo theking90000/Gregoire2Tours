@@ -101,7 +101,7 @@ describe("every C33 aircraft sits in the airliner and fills its box (decision 2)
 describe("crafts, liveries and prices", () => {
   test("the airliner first and free, then paid crafts by increasing price", () => {
     expect(CRAFTS.map((c) => c.id)).toEqual(["airliner", "biplane", "helicopter", "flying-wing",
-      "tung", "tralalero", "chimpanzini", "bombardino", "lirili"]);
+      "tung", "tralalero", "chimpanzini", "bombardino", "lirili", "patapim", "cappuccina"]);
     expect(CRAFTS[0].price).toBe(0);
     const prices = PAID.map((c) => c.price);
     expect([...prices].sort((a, b) => a - b)).toEqual(prices);

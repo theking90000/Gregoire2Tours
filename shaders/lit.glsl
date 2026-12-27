@@ -38,6 +38,7 @@ layout(binding = 1) uniform lighting {
                          // bias, z: one texel of the shadow map, w: 1 with a shadow map
     vec4 blob;           // the fallback shadow (C16 T4, without a map): a sphere around the
                          // plane, xyz: its centre (camera-relative, in fog lengths), w: radius
+    vec4 contact;        // xyz: point on the hangar floor, w: radius in fog lengths
     vec4 rim;            // rgb: the rim light (C16 T5), w: its sharpness (an exponent)
 };
 
@@ -207,6 +208,14 @@ float sun_visibility() {
 void main() {
     vec3 n = normalize(face_normal);
     vec3 color = shade(albedo, n, sun_visibility());
+    // The hangar roof already blocks the sun. Fade the ambient light
+    // near the contact point, only on the floor beneath the character.
+    if (contact.w > 0.0 && n.y > 0.9) {
+        vec3 delta = (relative - contact.xyz) / contact.w;
+        float floor_mask = 1.0 - smoothstep(0.015, 0.06, abs(delta.y));
+        float falloff = 1.0 - smoothstep(0.08, 1.0, length(delta.xz));
+        color *= 1.0 - 0.48 * floor_mask * falloff;
+    }
     // Rim light (C16 T5): faces seen edge-on glow, detaching the shape from
     // what is behind it.
     vec3 towards_eye = normalize(-relative);

@@ -172,8 +172,9 @@ void SceneView::make_afterburner() {
     flame_.meshes.count = static_cast<u32>(look.flame_colors.size());
 }
 
-void SceneView::add_afterburner(const CraftLook& craft, std::optional<Quat> rotation, Vec3d centre,
-                                Seconds time, f32 boost, Vec3d eye) noexcept {
+void SceneView::add_afterburner(const CraftLook& craft, const CraftPose& pose,
+                                std::optional<Quat> rotation, Vec3d centre, Seconds time, f32 boost,
+                                Vec3d eye) noexcept {
     const PowerUpLook& look = power_up_look_;
     if (!rotation || time < flame_until_ - 1.0) {
         flame_until_ = -1.0; // not flying, or a new game
@@ -186,10 +187,24 @@ void SceneView::add_afterburner(const CraftLook& craft, std::optional<Quat> rota
     }
     // A burst every period, out of each nozzle, riding along with the
     // plane: those born while it burnt, still alive.
+    const auto life = static_cast<Seconds>(anim::burst_duration(flame_.burst));
+    if (time - flame_until_ > life) {
+        return;
+    }
+    const auto           anchors = craft_nozzles(craft, pose);
+    std::array<Vec3d, 2> origins{};
+    for (usize i = 0; i < craft.nozzle_count; ++i) {
+        origins.at(i) = craft_point(craft, anchors.at(i), centre, *rotation);
+    }
     ParticleEffect flame = flame_;
-    flame.burst.normal   = *rotation * Vec3{0.0f, 0.0f, -1.0f};
+    if (craft.articulated() && craft.model != asset_id("plane.bombardino")) {
+        // Keep the heels visible and angle the jets over the receding deck.
+        flame.burst.size *= 0.52f;
+        flame.burst.spread *= 0.7f;
+        flame.burst.normal.y = 0.12f * runner_.riding;
+    }
+    flame.burst.normal = *rotation * flame.burst.normal;
     flame.burst.speed *= lerp(1.0f, look.flame_stretch, boost); // longer, faster
-    const auto life   = static_cast<Seconds>(anim::burst_duration(flame.burst));
     const auto last   = static_cast<i64>(std::floor(time / look.flame_period));
     const auto bursts = static_cast<i64>(std::ceil(life / look.flame_period));
     for (i64 k = last; k >= last - bursts; --k) {
@@ -197,9 +212,8 @@ void SceneView::add_afterburner(const CraftLook& craft, std::optional<Quat> rota
         if (born > flame_until_) {
             continue;
         }
-        const std::span<const Vec3> nozzles = craft.nozzle_points();
-        for (usize i = 0; i < nozzles.size(); ++i) {
-            const Vec3d nozzle = craft_point(craft, nozzles[i], centre, *rotation);
+        for (usize i = 0; i < craft.nozzle_count; ++i) {
+            const Vec3d nozzle = origins.at(i);
             const u64   seed   = mix64((static_cast<u64>(k) * 2u) + i);
             particles_.burst(flame, seed, static_cast<f32>(time - born),
                              [&](ModelRef mesh, const anim::Spark& spark) {

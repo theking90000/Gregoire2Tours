@@ -42,7 +42,7 @@ struct ParticleEffect {
 //     particles.burst(effect, seed, since, [&](ModelRef mesh, const anim::Spark& spark) {
 //         add(mesh, origin + to_vec3d(spark.offset), spark.spin, spark.size);
 //     });
-//     particles.draw_emitted(now, effects, [&](ModelRef mesh, Vec3d origin, const anim::Spark&)
+//     particles.draw_emitted(now, effects, x, [&](ModelRef mesh, Vec3d origin, const anim::Spark&)
 //     {…}); particles.finish();
 //
 // The draw lists batch the copies by mesh: one draw call per look in view.
@@ -55,6 +55,7 @@ public:
         u32   effect = 0; // into the effects given to draw_emitted()
         Vec3d origin{};
         Vec3  normal{0.0f, 0.0f, 1.0f}; // replaces the effect's
+        bool  relative_x = false;       // origin.x is relative to the moving craft
     };
 
     struct Stats {
@@ -104,7 +105,7 @@ public:
     // The live particles of the emitted bursts at `now`:
     // draw(ModelRef, Vec3d origin, const anim::Spark&).
     template <typename Draw>
-    void draw_emitted(Seconds now, std::span<const ParticleEffect> effects,
+    void draw_emitted(Seconds now, std::span<const ParticleEffect> effects, f64 craft_x,
                       const Draw& draw) noexcept {
         Seconds longest = 0.0;
         for (const ParticleEffect& effect : effects) {
@@ -116,10 +117,12 @@ public:
             }
             ParticleEffect effect = effects[entry.where.effect];
             effect.burst.normal   = entry.where.normal;
+            Vec3d origin          = entry.where.origin;
+            if (entry.where.relative_x) {
+                origin.x += craft_x;
+            }
             burst(effect, entry.seed, static_cast<f32>(now - entry.start),
-                  [&](ModelRef mesh, const anim::Spark& spark) {
-                      draw(mesh, entry.where.origin, spark);
-                  });
+                  [&](ModelRef mesh, const anim::Spark& spark) { draw(mesh, origin, spark); });
         });
     }
 

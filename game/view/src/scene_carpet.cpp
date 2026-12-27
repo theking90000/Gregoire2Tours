@@ -22,7 +22,7 @@ CarpetRide CarpetMotion::update(const CarpetFrame& frame, Quat attitude, Vec2 ve
     const f32  open = anim::ease(anim::Ease::SineInOut, age / 0.52f);
     const f32  size = anim::ease(anim::Ease::QuadOut, age / 0.12f) *
                       anim::ease(anim::Ease::SineInOut, static_cast<f32>(frame.left) / 0.48f) *
-                      (1.0f - smoothstep(0.0f, 0.6f, boost));
+                      (1.0f - carpet_boost(boost));
     // Lead the normal attitude springs at the start of the lane change.
     // The hem carries on moving for a moment when the wheels straighten.
     lean_             = anim::damp(lean_, clamp(velocity.x / 200.0f, -1.0f, 1.0f), 0.021f, dt);

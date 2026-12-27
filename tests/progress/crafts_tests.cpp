@@ -64,7 +64,7 @@ constexpr std::string_view kRotor =
 
 TEST_CASE("crafts: the airliner first and free, its liveries C15's") {
     const CraftCatalog& catalog = testing::game_crafts();
-    REQUIRE(catalog.size() == 9);
+    REQUIRE(catalog.size() == 11);
     CHECK(catalog.standard().id == "airliner");
     CHECK(catalog.standard().price == 0);
     CHECK(catalog.standard().livery_key == "livery"); // C15's key: old saves read as they were
@@ -236,10 +236,15 @@ TEST_CASE("crafts: a faulty catalog is refused, naming the craft, the livery and
     CHECK(
         error_of(with_second(helicopter("", "") + R"(, "preview_yaw": 181)")) ==
         R"(crafts.json: crafts[1] "helicopter": preview_yaw: expected an angle between -180 and 180 degrees)");
-    // Five parts: more than the view draws.
-    const std::string five = std::format("{0}, {0}, {0}, {0}, {0}", kRotor);
-    CHECK(error_of(with_second(helicopter(five, ""))) ==
-          R"(crafts.json: crafts[1] "helicopter": parts: expected a list of at most 4 parts)");
+    // One more part than the view can draw.
+    std::string too_many(kRotor);
+    for (usize i = 0; i < progress::kMaxCraftParts; ++i) {
+        too_many += std::format(", {}", kRotor);
+    }
+    CHECK(error_of(with_second(helicopter(too_many, ""))) ==
+          std::format(
+              R"(crafts.json: crafts[1] "helicopter": parts: expected a list of at most {} parts)",
+              progress::kMaxCraftParts));
     // A livery of two crafts.
     CHECK(
         error_of(with_second(helicopter(kRotor, R"("plane.helicopter.azur.rotor")", "aerolis"))) ==

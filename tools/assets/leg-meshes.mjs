@@ -74,3 +74,7 @@ export function splitCactus(mesh, front, back) {
   cut(mesh, front, (x, y, z) => z > 0 ? y - 1.06 : 1, 0.29);
   cut(mesh, back, (x, y, z) => z < 0 ? y - 1.07 : 1, 0.29);
 }
+
+export function splitTrunk(mesh, trunk) {
+  cut(mesh, trunk, (x, y, z) => z > 0.9 ? y - 1.60 : 1, 0.11);
+}

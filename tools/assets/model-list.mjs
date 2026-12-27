@@ -41,7 +41,9 @@ export const PART_LIMITS = { triangles: 600, min: [0.2, 0.1, 0.1], max: [48, 16,
 // difference, keeping each articulated character within the plane budget.
 export function characterPartBudget(name) {
   if (name === "head") return 3500;
+  if (name.startsWith("foot-")) return 1200;
   if (name === "dorsal" || name === "payload") return 300;
+  if (name.startsWith("fin-")) return 170;
   if (name.endsWith("-leg")) return 1000;
   return PART_LIMITS.triangles;
 }
@@ -218,7 +220,10 @@ export const variantLabel = (v) => (v.variant ? `${v.id} ${v.variant}` : v.id);
  */
 export function checkMeasures(variant, { triangles, bounds }) {
   const label = variantLabel(variant);
+  // The trunk of a character on its own can be shorter than a plane.
+  // The assembled dimensions are checked in crafts.test.mjs.
   const limit = variant.part ? PART_LIMITS : variant.tile ? TILE_LIMITS : LIMITS[variant.category];
+  const min = variant.builder === "character" && !variant.part ? [5, 2, 4] : limit.min;
   const warnings = [];
   const budget = variant.part && variant.builder === "character"
     ? characterPartBudget(variant.id.split(".").at(-1)) : limit.triangles;
@@ -227,9 +232,9 @@ export function checkMeasures(variant, { triangles, bounds }) {
   const size = bounds.max.map((v, a) => v - bounds.min[a]);
   const axes = ["width", "height", "length"];
   for (let a = 0; a < 3; a++) {
-    if (size[a] < limit.min[a] || size[a] > limit.max[a])
+    if (size[a] < min[a] || size[a] > limit.max[a])
       throw new Error(`${label}: ${axes[a]} ${size[a].toFixed(1)} m is not plausible for a ${variant.category} ` +
-        `(expected ${limit.min[a]} to ${limit.max[a]} m)`);
+        `(expected ${min[a]} to ${limit.max[a]} m)`);
   }
   const slack = 0.01; // bounds are rounded outwards to the millimetre
   for (const box of variant.collision ?? []) {

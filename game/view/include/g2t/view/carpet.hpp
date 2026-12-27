@@ -6,6 +6,11 @@
 
 namespace g2t::view {
 
+// Shared by the disappearing cloth and the rider's transition to a glide.
+[[nodiscard]] constexpr f32 carpet_boost(f32 boost) noexcept {
+    return smoothstep(0.0f, 0.6f, boost);
+}
+
 struct CarpetFrame {
     Seconds left     = 0.0;
     Seconds duration = 0.0;

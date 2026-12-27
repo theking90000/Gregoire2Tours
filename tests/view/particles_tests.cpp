@@ -90,21 +90,23 @@ TEST_CASE("particles: emitted bursts in fixed memory, drawn while alive, from th
     Particles                           particles;
     const std::array<ParticleEffect, 2> effects{effect_of(2), effect_of(3)};
     particles.emit({.effect = 0, .origin = {1.0, 0.0, 0.0}}, 1.0, 7);
-    particles.emit({.effect = 1, .origin = {2.0, 0.0, 0.0}}, 1.5, 8);
+    particles.emit({.effect = 1, .origin = {9.0, 0.0, 0.0}, .relative_x = true}, 1.5, 8);
     particles.emit({.effect = 5, .origin = {3.0, 0.0, 0.0}}, 1.5, 9); // no such effect
 
-    const auto origins_at = [&](Seconds now) {
+    const auto origins_at = [&](Seconds now, f64 x = 0.0) {
         std::vector<f64> origins;
         particles.begin();
-        particles.draw_emitted(now, effects, [&](ModelRef, Vec3d origin, const anim::Spark&) {
+        particles.draw_emitted(now, effects, x, [&](ModelRef, Vec3d origin, const anim::Spark&) {
             origins.push_back(origin.x);
         });
         return origins;
     };
-    CHECK(origins_at(0.9).empty());                                      // none yet
-    CHECK(origins_at(1.2) == std::vector<f64>{1.0, 1.0});                // the first
-    CHECK(origins_at(1.7) == std::vector<f64>{1.0, 1.0, 2.0, 2.0, 2.0}); // both
-    CHECK(origins_at(2.2) == std::vector<f64>{2.0, 2.0, 2.0});           // the first is over
+    CHECK(origins_at(0.9).empty());                       // none yet
+    CHECK(origins_at(1.2) == std::vector<f64>{1.0, 1.0}); // the first
+    // Through a wall kick only the sparks on the flank follow the sideways motion.
+    CHECK(origins_at(1.7, 46) == std::vector<f64>{1.0, 1.0, 55.0, 55.0, 55.0});
+    CHECK(origins_at(1.8, 66) == std::vector<f64>{1.0, 1.0, 75.0, 75.0, 75.0});
+    CHECK(origins_at(2.2, 46) == std::vector<f64>{55.0, 55.0, 55.0}); // the first is over
     particles.clear();
     CHECK(origins_at(1.7).empty());
 

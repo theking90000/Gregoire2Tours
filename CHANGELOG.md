@@ -4,6 +4,12 @@
 
 - D'autres nouveautés.
 
+## 0.43.0 — Deux nouveaux Brainrot (27/12/2026)
+
+- Pilotez Brr Brr Patapim et Ballerina Cappuccina.
+- Chaque personnage a sa propre démarche.
+- Bombardino ne scintille plus.
+
 ## 0.42.0 — Record invité et jauges de bonus (27/12/2026)
 
 - Si vous créez un compte sur le même appareil, votre meilleur vol admissible en invité rejoint automatiquement le classement.

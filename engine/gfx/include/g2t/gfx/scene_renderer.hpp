@@ -93,6 +93,10 @@ struct Shadow {
     f32  depth_range     = 1.0f; // metres, the box's near to far
     Vec3 blob_centre{};
     f32  blob_radius = 0.0f;
+    // Soft contact on a floor in shade, where the sun map cannot
+    // distinguish a foot from its surroundings. Camera-relative metres.
+    Vec3 contact_centre{};
+    f32  contact_radius = 0.0f;
 };
 
 // An energy bubble (C25: the shield): a sphere whose edge glows and whose

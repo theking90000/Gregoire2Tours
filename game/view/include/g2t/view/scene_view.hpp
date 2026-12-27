@@ -336,6 +336,8 @@ private:
     void add_streak(ModelRef model, Vec3d from, Vec3d to, f32 thickness, Vec3d eye) noexcept;
     void make_carpet();
     void add_carpet_tear(Vec3d base, Seconds time, Vec3d eye) noexcept;
+    void ride_carpet(const sim::Lanes& lanes, Seconds time, Vec2 velocity, f32 boost, f32 dt,
+                     CraftMotion& motion, Vec3d& centre, Quat& rotation) noexcept;
     void add_carpet(const CarpetRide& ride, Vec3d base, Seconds time, Vec3d eye) noexcept;
     void make_explosion();
     void make_actions();
@@ -344,10 +346,9 @@ private:
     // in a game, by the real time under the title and in the shop.
     void spin(const FrameContext& context, f32 played) noexcept;
     // A craft's `body` turned by `rotation` about the point the flight puts
-    // at `centre` (CraftLook::centre), its moving parts with it. Legs rest
-    // at time zero in the shop, rotors keep spinning.
+    // at `centre` (CraftLook::centre), its moving parts with it.
     void add_craft(ModelRef body, const CraftLook& look, Vec3d centre, Quat rotation, Vec3d eye,
-                   Seconds run_time = 0.0, CraftMotion motion = {}) noexcept;
+                   const CraftPose& poses) noexcept;
     void add_rotor(const world::Rotor& rotor, Vec3d position, Quat turn, Vec3d eye) noexcept;
     // A point of the craft (its own terms) where it flies, centred at
     // `centre`, turned by `rotation`.
@@ -379,16 +380,16 @@ private:
     void add_shield(Vec3d centre, Seconds time, Vec3d eye) noexcept;
     // The afterburner's flames out of the plane at `centre` turned by
     // `rotation` (none: not flying), at `time` played (C25 T5).
-    void add_afterburner(const CraftLook& craft, std::optional<Quat> rotation, Vec3d centre,
-                         Seconds time, f32 boost, Vec3d eye) noexcept;
+    void add_afterburner(const CraftLook& craft, const CraftPose& pose,
+                         std::optional<Quat> rotation, Vec3d centre, Seconds time, f32 boost,
+                         Vec3d eye) noexcept;
     void make_afterburner();
     void add_jets(const sim::Simulation& simulation, Seconds time, Vec3d plane, Vec3d eye,
                   const FrameContext& context, f32 dt) noexcept;
-    // The camera shaken (and the plane jolted) by new bumps; sparks off the
-    // wingtip that hit (C18; the craft's trail points, C33), the plane at
-    // `plane`, at `time` played.
+    // Shake the camera, jolt the plane and spark at the wingtip or the
+    // character's collision flank when a new bump occurs.
     void follow_bumps(const sim::Flight& flight, const FrameContext& context, Vec3d plane,
-                      Seconds time, const CraftLook& look) noexcept;
+                      Seconds time, const CraftLook& look, const Box& plane_box) noexcept;
     // A puff of air at a jump, a landing, a duck (C18).
     void follow_hops(const sim::Flight& flight, Vec3d plane, Seconds time) noexcept;
     // The plane's wingtip trails while it moves (C18, decision 9), from the
@@ -437,6 +438,8 @@ private:
     std::optional<u32>        edge_bumps_;     // seen so far: a new one shakes the camera
     std::optional<u32>        side_bumps_;     // the same against obstacles (C06)
     std::optional<BumpCounts> bump_counts_;    // last frame's, all of them (C18)
+    CraftMotion               runner_;         // previous pose weights through interrupted gestures
+    std::optional<Seconds>    jump_;           // start of an upward jump, not a fall off a ledge
     std::optional<Seconds>    landing_;        // play time of the last touchdown
     std::optional<sim::Hop>   last_hop_;       // last frame's (C18)
     ExplosionLook             explosion_look_;

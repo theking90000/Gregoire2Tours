@@ -353,11 +353,11 @@
       "id": "tung",
       "name": "Tung Tung Tung Sahur",
       "price": 5000,
-      "preview_yaw": 160,
+      "preview_yaw": 154,
       "centre": [0, 7.747, 0],
       "body_at": [-0.001, 5.836, -0.001],
       "duck_pitch": 58,
-      "duck_shift": [0, -5.2, -2.1],
+      "duck_shift": [0, -0.85, -1.95],
       "jump_turn": [10, -32, 9],
       "trails": [
         [1.4, 1, 0.4],
@@ -375,8 +375,8 @@
           "axis": [1, 0, 0],
           "speed": 10,
           "swing": 0.39,
-          "fold": [-126, 16, 20],
-          "jump_fold": [-91, 4, 15],
+          "fold": [-55, 10, 25],
+          "jump_fold": [-85, 4, 15],
           "pivot": [-0.219, 3.002, 0.001]
         },
         {
@@ -385,8 +385,8 @@
           "axis": [1, 0, 0],
           "speed": 10,
           "swing": -0.39,
-          "fold": [-126, -16, -20],
-          "jump_fold": [18, 0, -13],
+          "fold": [-55, -10, -25],
+          "jump_fold": [22, 0, -13],
           "pivot": [0.178, 3.002, 0.004]
         },
         {
@@ -394,9 +394,9 @@
           "at": [1.871, 3.416, 0.484],
           "axis": [1, 0, 0],
           "speed": 0,
-          "fold": [109, 0, 0],
+          "fold": [14, 0, 0],
           "parent": 1,
-          "jump_fold": [101, 0, 0],
+          "jump_fold": [18, 0, 0],
           "pivot": [-0.57, 3.416, -0.981]
         },
         {
@@ -404,9 +404,9 @@
           "at": [-0.33, 3.416, 0.411],
           "axis": [1, 0, 0],
           "speed": 0,
-          "fold": [109, 0, 0],
+          "fold": [14, 0, 0],
           "parent": 2,
-          "jump_fold": [53, 0, 0],
+          "jump_fold": [78, 0, 0],
           "pivot": [0.827, 3.416, -0.882]
         }
       ],
@@ -436,12 +436,12 @@
       "id": "tralalero",
       "name": "Tralalero Tralala",
       "price": 5000,
-      "preview_yaw": 122,
+      "preview_yaw": 127,
       "centre": [0, 7.747, 0],
       "body_at": [0.247, 4.367, 0],
       "duck_pitch": -3,
-      "duck_shift": [0, -4.7, 0],
-      "jump_turn": [-13, 30, -10],
+      "duck_shift": [0, -1.1, 0.55],
+      "jump_turn": [-10, 19, -8],
       "trails": [
         [6.4, 1, 3],
         [-6.4, 1, 3]
@@ -454,33 +454,36 @@
       "parts": [
         {
           "name": "left",
-          "at": [2, 8, 3.4],
+          "at": [6.24, 2.5, 2.85],
           "axis": [1, 0, 0],
-          "speed": 10,
+          "speed": 8,
           "swing": 0.28,
-          "fold": [5, 0, 41],
-          "jump_fold": [54, 6, 25],
-          "pivot": [-2.694, 7.978, -1.69]
+          "slide": [0.7, 0, -1],
+          "jump_fold": [38, 6, 12],
+          "jump_slide": [1, 3, -2.8],
+          "pivot": [-0.517, 2.475, -2.233]
         },
         {
           "name": "right",
-          "at": [-2, 8, 3.4],
+          "at": [-5.74, 2.5, 3.8],
           "axis": [1, 0, 0],
-          "speed": 10,
+          "speed": 8,
           "swing": -0.28,
-          "fold": [5, 0, -41],
-          "jump_fold": [-46, -5, -17],
-          "pivot": [2.467, 7.971, -2.47]
+          "slide": [-0.7, 0, -1],
+          "jump_fold": [-24, -5, -12],
+          "jump_slide": [0.6, 2.2, 2.8],
+          "pivot": [0.722, 2.479, -2.174]
         },
         {
           "name": "rear",
-          "at": [-1, 6, -4],
+          "at": [-0.5, 1.9, -6.5],
           "axis": [1, 0, 0],
-          "speed": 20,
+          "speed": 8,
           "swing": 0.2,
-          "fold": [64, 0, 0],
-          "jump_fold": [46, 0, 0],
-          "pivot": [-1.055, 5.982, 0.497]
+          "slide": [0, 0, -1],
+          "jump_fold": [40, 0, 0],
+          "jump_slide": [-2.4, 2.8, -1],
+          "pivot": [-0.661, 1.878, -1.455]
         },
         {
           "name": "dorsal",
@@ -489,6 +492,30 @@
           "speed": 0,
           "fold": [0, 0, 70],
           "pivot": [-0.001, 0.244, 0.14]
+        },
+        {
+          "name": "fin-left",
+          "at": [2.4, 8, 3.4],
+          "axis": [1, 0, 0],
+          "speed": 0,
+          "fold": [0, 0, 0],
+          "pivot": [-1.474, 6.186, 0.07]
+        },
+        {
+          "name": "fin-right",
+          "at": [-1.9, 8, 3.4],
+          "axis": [1, 0, 0],
+          "speed": 0,
+          "fold": [0, 0, 0],
+          "pivot": [1.534, 6.195, -0.102]
+        },
+        {
+          "name": "fin-rear",
+          "at": [-0.95, 6.1, -2.4],
+          "axis": [1, 0, 0],
+          "speed": 0,
+          "fold": [0, 0, 0],
+          "pivot": [-0.051, 4.611, 1.782]
         }
       ],
       "liveries": [
@@ -508,7 +535,10 @@
             "plane.tralalero.left",
             "plane.tralalero.right",
             "plane.tralalero.rear",
-            "plane.tralalero.dorsal"
+            "plane.tralalero.dorsal",
+            "plane.tralalero.fin-left",
+            "plane.tralalero.fin-right",
+            "plane.tralalero.fin-rear"
           ]
         }
       ]
@@ -517,12 +547,12 @@
       "id": "chimpanzini",
       "name": "Chimpanzini Bananini",
       "price": 5000,
-      "preview_yaw": -154,
+      "preview_yaw": -159,
       "centre": [0, 7.747, 0],
-      "body_at": [0.653, 0.004, -0.001],
+      "body_at": [0.651, 0.004, -0.002],
       "duck_pitch": 4,
-      "duck_shift": [0, -3.1, 0],
-      "jump_turn": [-16, -34, -18],
+      "duck_shift": [0, 0.25, 0],
+      "jump_turn": [-12, -20, -13],
       "trails": [
         [5.6, 4.5, 0],
         [-5.6, 4.5, 0]
@@ -537,21 +567,21 @@
           "name": "left",
           "at": [2, 7.4, 0],
           "axis": [1, 0, 0],
-          "speed": 10,
+          "speed": 8.6,
           "swing": 0.24,
           "fold": [0, 0, 43],
-          "jump_fold": [18, 0, 85],
-          "pivot": [-2.04, 3.633, 0.1]
+          "jump_fold": [18, 0, 73],
+          "pivot": [-2.045, 3.634, 0.105]
         },
         {
           "name": "right",
           "at": [-2, 7.4, -0.4],
           "axis": [1, 0, 0],
-          "speed": 10,
+          "speed": 8.6,
           "swing": -0.24,
           "fold": [0, 0, -43],
-          "jump_fold": [-15, 0, -77],
-          "pivot": [1.838, 5.186, 0.451]
+          "jump_fold": [-15, 0, -71],
+          "pivot": [1.837, 5.186, 0.451]
         },
         {
           "name": "head",
@@ -592,10 +622,10 @@
       "price": 5000,
       "preview_yaw": 151,
       "centre": [0, 7.747, 0],
-      "body_at": [0, 5.507, -5.539],
+      "body_at": [0, 5.508, -5.522],
       "duck_pitch": -4,
-      "duck_shift": [0, -5.6, 0],
-      "jump_turn": [-7, -15, 15],
+      "duck_shift": [0, -2.05, 0],
+      "jump_turn": [-5, -4, 4],
       "trails": [
         [21, 8.8, -5],
         [-21, 8.8, -5]
@@ -666,12 +696,12 @@
       "id": "lirili",
       "name": "Lirili Larila",
       "price": 5000,
-      "preview_yaw": -133,
+      "preview_yaw": -141,
       "centre": [0, 7.747, 0],
-      "body_at": [0.002, 4.598, 0.374],
-      "duck_pitch": 9,
-      "duck_shift": [0, -6.7, 0],
-      "jump_turn": [-10, -32, 6],
+      "body_at": [0.002, 4.797, 0.365],
+      "duck_pitch": 7,
+      "duck_shift": [0, -2.6, 0],
+      "jump_turn": [-9, -19, 5],
       "trails": [
         [1.7, 1, -3.8],
         [-1.7, 1, -3.8]
@@ -687,9 +717,7 @@
           "at": [-0.19, 6.604, 1.057],
           "axis": [1, 0, 0],
           "speed": 0,
-          "fold": [-40, 0, -24],
-          "slide": [0, 1.8, 0],
-          "jump_fold": [-41, 0, -10],
+          "fold": [0, 0, 0],
           "pivot": [0.177, 5.483, -1.157]
         },
         {
@@ -697,32 +725,39 @@
           "at": [0.184, 6.666, -4.001],
           "axis": [1, 0, 0],
           "speed": 0,
-          "fold": [24, 0, 27],
-          "slide": [0, 1.8, 0],
-          "jump_fold": [42, 0, 11],
+          "fold": [0, 0, 0],
           "pivot": [-0.052, 5.545, 0.529]
         },
         {
           "name": "front",
           "at": [-0.5, 1.5, 2.3],
           "axis": [1, 0, 0],
-          "speed": 8,
+          "speed": 7.2,
           "swing": 0.16,
-          "parent": 1,
-          "fold": [29, 0, 23],
-          "jump_fold": [13, 0, 5],
+          "slide": [-0.3, 0, 1.3],
+          "jump_fold": [-26, -8, 3],
+          "jump_slide": [-0.9, 2.6, 2.2],
           "pivot": [0.064, 1.5, -0.663]
         },
         {
           "name": "back",
           "at": [0.6, 1.5, -4.5],
           "axis": [1, 0, 0],
-          "speed": 8,
+          "speed": 7.2,
           "swing": -0.16,
-          "parent": 2,
-          "fold": [-35, 0, -26],
-          "jump_fold": [18, 0, -8],
+          "slide": [0.3, 0, -1.2],
+          "jump_fold": [34, 8, -4],
+          "jump_slide": [0.3, 2.1, -2.3],
           "pivot": [-0.039, 1.5, -0.322]
+        },
+        {
+          "name": "trunk",
+          "at": [0, 9.97, 5.89],
+          "axis": [1, 0, 0],
+          "speed": 0,
+          "fold": [-35, 0, 20],
+          "jump_fold": [-38, 0, 39],
+          "pivot": [0.005, 5.372, 0.217]
         }
       ],
       "liveries": [
@@ -742,7 +777,210 @@
             "plane.lirili.front-leg",
             "plane.lirili.back-leg",
             "plane.lirili.front",
-            "plane.lirili.back"
+            "plane.lirili.back",
+            "plane.lirili.trunk"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "patapim",
+      "name": "Brr Brr Patapim",
+      "price": 5000,
+      "preview_yaw": 157,
+      "centre": [0, 7.747, 0],
+      "body_at": [-0.085, 7.993, -2.563],
+      "duck_pitch": 7,
+      "duck_shift": [0, -2.65, 0],
+      "trails": [
+        [3.7, 6, -2],
+        [-3.7, 6, -2]
+      ],
+      "explosion": [0, 7.747, 0],
+      "nozzles": [
+        [2.63, 0.8, -4.4],
+        [-2.63, 0.8, -4.4]
+      ],
+      "parts": [
+        {
+          "name": "head",
+          "at": [0, 11.976, 0.011],
+          "axis": [1, 0, 0],
+          "speed": 0,
+          "fold": [0, 0, 0],
+          "pivot": [0.049, 3.39, -0.085]
+        },
+        {
+          "name": "arm-left",
+          "at": [2.42, 10.81, -2.269],
+          "axis": [1, 0, 0],
+          "speed": 0,
+          "fold": [0, 0, 0],
+          "pivot": [-0.615, 5.024, -0.516]
+        },
+        {
+          "name": "arm-right",
+          "at": [-2.42, 10.81, -2.269],
+          "axis": [1, 0, 0],
+          "speed": 0,
+          "fold": [0, 0, 0],
+          "pivot": [0.633, 5.024, -0.488]
+        },
+        {
+          "name": "leg-left",
+          "at": [1.7, 8.68, -2.039],
+          "axis": [1, 0, 0],
+          "speed": 0,
+          "fold": [0, 0, 0],
+          "pivot": [-0.563, 6.681, -0.087]
+        },
+        {
+          "name": "leg-right",
+          "at": [-1.7, 8.68, -2.039],
+          "axis": [1, 0, 0],
+          "speed": 0,
+          "fold": [0, 0, 0],
+          "pivot": [0.552, 6.619, 0.17]
+        },
+        {
+          "name": "foot-left",
+          "at": [2.63, 0, -1.944],
+          "axis": [1, 0, 0],
+          "speed": 7.162831250184728,
+          "swing": 0.3,
+          "pivot": [-0.419, 0, -2.136]
+        },
+        {
+          "name": "foot-right",
+          "at": [-2.63, 0, -2.384],
+          "axis": [1, 0, 0],
+          "speed": 7.162831250184728,
+          "swing": -0.3,
+          "pivot": [0.419, 0, -2.136]
+        }
+      ],
+      "liveries": [
+        {
+          "id": "patapim",
+          "name": "Brr Brr Patapim",
+          "tier": "free",
+          "tier_name": "Offerte",
+          "price": 0,
+          "model": "plane.patapim",
+          "colors": {
+            "main": "#488332",
+            "accent": "#EEAC65",
+            "body": "#86502A"
+          },
+          "parts": [
+            "plane.patapim.head",
+            "plane.patapim.arm-left",
+            "plane.patapim.arm-right",
+            "plane.patapim.leg-left",
+            "plane.patapim.leg-right",
+            "plane.patapim.foot-left",
+            "plane.patapim.foot-right"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cappuccina",
+      "name": "Ballerina Cappuccina",
+      "price": 5000,
+      "preview_yaw": -155,
+      "centre": [0, 7.747, 0],
+      "body_at": [-0.13, 4.966, 0],
+      "duck_pitch": 9,
+      "duck_shift": [0, -2.8, 0],
+      "trails": [
+        [3.85, 5.3, 0],
+        [-3.85, 5.3, 0]
+      ],
+      "explosion": [0, 7.747, 0],
+      "nozzles": [
+        [0.65, 0.45, -0.4],
+        [-0.65, 0.45, -0.4]
+      ],
+      "parts": [
+        {
+          "name": "head",
+          "at": [-0.13, 11.013, 0.145],
+          "axis": [1, 0, 0],
+          "speed": 0,
+          "fold": [0, 0, 0],
+          "pivot": [0.839, 0.001, -0.029]
+        },
+        {
+          "name": "arm-left",
+          "at": [1.233, 9.91, 0.163],
+          "axis": [1, 0, 0],
+          "speed": 0,
+          "fold": [0, 0, 0],
+          "pivot": [-2.113, 0.41, -0.085]
+        },
+        {
+          "name": "arm-right",
+          "at": [-1.493, 9.91, 0.163],
+          "axis": [1, 0, 0],
+          "speed": 0,
+          "fold": [0, 0, 0],
+          "pivot": [1.999, 1.417, -0.041]
+        },
+        {
+          "name": "leg-left",
+          "at": [0.481, 6.564, 0.145],
+          "axis": [1, 0, 0],
+          "speed": 0,
+          "fold": [0, 0, 0],
+          "pivot": [-0.001, 3.677, -0.172]
+        },
+        {
+          "name": "leg-right",
+          "at": [-0.742, 6.564, 0.145],
+          "axis": [1, 0, 0],
+          "speed": 0,
+          "fold": [0, 0, 0],
+          "pivot": [0.001, 3.677, 0.173]
+        },
+        {
+          "name": "shoe-left",
+          "at": [0.421, 0, 0.666],
+          "axis": [1, 0, 0],
+          "speed": 6.346651825433925,
+          "swing": 0.3,
+          "pivot": [-0.178, 0, -0.409]
+        },
+        {
+          "name": "shoe-right",
+          "at": [-0.681, 0, -0.376],
+          "axis": [1, 0, 0],
+          "speed": 6.346651825433925,
+          "swing": -0.3,
+          "pivot": [0.178, 0, -0.409]
+        }
+      ],
+      "liveries": [
+        {
+          "id": "cappuccina",
+          "name": "Ballerina Cappuccina",
+          "tier": "free",
+          "tier_name": "Offerte",
+          "price": 0,
+          "model": "plane.cappuccina",
+          "colors": {
+            "main": "#EF618E",
+            "accent": "#CF8D32",
+            "body": "#FFF1DB"
+          },
+          "parts": [
+            "plane.cappuccina.head",
+            "plane.cappuccina.arm-left",
+            "plane.cappuccina.arm-right",
+            "plane.cappuccina.leg-left",
+            "plane.cappuccina.leg-right",
+            "plane.cappuccina.shoe-left",
+            "plane.cappuccina.shoe-right"
           ]
         }
       ]
