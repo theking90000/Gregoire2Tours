@@ -873,25 +873,28 @@ livre les transitions de [C51](chantiers/C51-transitions-mondes.md).
 Le contrôle sur téléphone physique des raccords au jetpack et de la
 première esquive est repris dans [C59](chantiers/C59-performances.md).
 
+La [version 0.45.0](https://github.com/theking90000/Gregoire2Tours/releases/tag/v0.45.0)
+livre la flotte de [C48](chantiers/C48-flotte.md) avec huit appareils
+et 33 livrées. Les 17 livrées d’origine conservent leurs identifiants
+et leurs prix.
+
 ### Chantiers en cours
 
-Aucun chantier actif. [C48](chantiers/C48-flotte.md) est intégré sur
-`main` et attend sa publication. Le jeu en ligne reste en 0.44.0.
+Aucun chantier actif.
 Les 33 livrées et les sept personnages occupent les 352 emplacements
 graphiques dans le test de chargement maximal. La suite recommandée est
 [C59](chantiers/C59-performances.md) pour mesurer la fluidité sur téléphone
 et préparer la place nécessaire aux seize livrées de C49.
 
-### Versions proposées après la 0.44.0
+### Versions proposées après la 0.45.0
 
 | Version cible | Contenu | Condition de livraison |
 |---|---|---|
-| 0.45.0 | **Flotte et performances** — C48 et C59 | Mesurer le chargement et la fluidité sur téléphone avant et après l’extension de la flotte. |
 | 0.46.0 | **Collection** — C49, objets à ramasser, boîtes et Brainrot rares | Vérifier le budget graphique, les déblocages sans doublon, la synchronisation et la conservation des sept Brainrot déjà achetés. |
 
 Ce calendrier reste indicatif. [C58](chantiers/C58-revision-tutoriel.md)
 reste en brouillon à la demande de l’utilisateur. [C59](chantiers/C59-performances.md)
-comparera la 0.43.0, la 0.44.0 et la flotte étendue. Chaque fusion et chaque
+comparera les versions 0.43.0, 0.44.0 et 0.45.0. Chaque fusion et chaque
 publication attendent l’accord de l’utilisateur.
 
 **Ordre validé pour J7** — C45 → C47 → C46 → C48 → C49.
@@ -1095,6 +1098,9 @@ Le 27/12/2026, validation de la flotte et intégration de C48 sur `main`.
 Les mesures sur téléphone physique sont reprises dans C59. Le second
 site sous `/greg2/` a rejoint la 0.44.0. Sa mise à jour après chaque
 publication est décrite dans [PUBLIER.md](PUBLIER.md).
+
+Le 27/12/2026, publication de la 0.45.0 demandée pour la flotte de C48,
+avec mise à jour du second site après la CI. C59 reste en brouillon.
 
 Ordre suivi dans J1 : **C04** (il apporte aussi la bibliothèque
 mathématique dont tout le reste a besoin) → C03 → C21 → C02 → C22 → C01 → C05 → C06 → C07 (base)

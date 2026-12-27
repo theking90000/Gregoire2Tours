@@ -4,6 +4,12 @@
 
 - D'autres nouveautés.
 
+## 0.45.0 — Huit appareils, 33 livrées (27/12/2026)
+
+- Pilotez un monoplan de voltige ou un jet d’affaires.
+- Essayez aussi l’hydravion et le cargo.
+- Vos achats sont conservés.
+
 ## 0.44.0 — D’un monde à l’autre (27/12/2026)
 
 - Survolez le viaduc entre Mons et Bruxelles.
