@@ -239,6 +239,7 @@ besoin (pas forcément terminés).
 | C58 | Revoir le tutoriel du premier vol | C42, C46, C47 | Brouillon | [C58](chantiers/C58-revision-tutoriel.md) |
 | C59 | Optimiser les performances en jeu et le chargement | C20, C32, C56 | Brouillon | [C59](chantiers/C59-performances.md) |
 | C60 | Hauteur des sauts sur les rampes à grande vitesse | C05, C07 | À planifier | — |
+| C61 | Bug visuel — Apparition d’eau entre les gratte-ciel des cimes | C16, C24 | À planifier | — |
 
 ### C01 — Rendu 3D et scène
 Caméra perspective, éclairage simple (directionnel + ambiant teinté), brouillard de
@@ -844,6 +845,13 @@ Sur une rampe, plus l’avion va vite, plus le saut semble haut, jusqu’à
 atteindre une hauteur excessive à grande vitesse. Pour le vérifier, sauter
 au même point de la rampe à plusieurs vitesses, sans bonus, et comparer
 la hauteur au-dessus de la piste avec celle d’un saut sur le plat.
+
+### C61 — Apparition d’eau entre les gratte-ciel des cimes
+
+Une surface d’eau turquoise apparaît sous les obstacles, entre les
+gratte-ciel, alors que le plancher des cimes devrait rester invisible.
+L’eau est visible sur l’écran de fin de partie. Vérifier si elle apparaît
+déjà pendant le vol.
 
 ## 5. Jalons
 
